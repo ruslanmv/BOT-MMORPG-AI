@@ -277,3 +277,8 @@ max-statements = 60
 dev = [
     "ruff>=0.15.0",
 ]
+
+[tool.ruff.lint.per-file-ignores]
+# Imports follow pytest.importorskip("torch") on purpose, so the module skips
+# cleanly without torch. (ruff 0.15, pinned in uv.lock, checks E402 by default.)
+"tests/test_autoteach_runner.py" = ["E402"]

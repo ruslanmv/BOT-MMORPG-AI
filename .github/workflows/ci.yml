@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main, master, develop]
+    branches: [main, master, develop, ultimate]
   pull_request:
-    branches: [main, master, develop]
+    branches: [main, master, develop, ultimate]
 
 env:
   PYTHON_VERSION: "3.10"

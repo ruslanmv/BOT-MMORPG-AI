@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Optional
 
 from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel
@@ -50,17 +50,17 @@ class StartBody(BaseModel):
 class GatewayBody(BaseModel):
     route: str
     model: str
-    base_url: str | None = None
+    base_url: Optional[str] = None
     cloud_consent: bool = False
 
 
-def _auth(provided: str | None, expected: str | None) -> None:
+def _auth(provided: Optional[str], expected: Optional[str]) -> None:
     if expected and provided != expected:
         raise HTTPException(status_code=401, detail="invalid x-auth-token")
 
 
 def gateway_config_from_env(
-    route: str, model: str, base_url: str | None, consent: bool, max_requests: int
+    route: str, model: str, base_url: Optional[str], consent: bool, max_requests: int
 ) -> GatewayConfig:
     if route == "local":
         base = base_url or os.environ.get(
@@ -90,9 +90,9 @@ def plan_gateway_factory(plan):
 
 def make_router(
     *,
-    expected_token: str | None,
+    expected_token: Optional[str],
     data_root: Path | Callable[[], Path],
-    manager: AutoTeachManager | None = None,
+    manager: Optional[AutoTeachManager] = None,
 ) -> APIRouter:
     """``data_root`` may be a callable so the sidecar resolves it at first use
     (no directories are created at import/app-construction time)."""
@@ -110,7 +110,7 @@ def make_router(
         return holder["m"]
 
     @router.get("/status")
-    async def status(x_auth_token: str | None = Header(default=None)):
+    async def status(x_auth_token: Optional[str] = Header(default=None)):
         _auth(x_auth_token, expected_token)
         return {
             "ok": True,
@@ -121,7 +121,7 @@ def make_router(
         }
 
     @router.get("/catalog")
-    async def catalog(x_auth_token: str | None = Header(default=None)):
+    async def catalog(x_auth_token: Optional[str] = Header(default=None)):
         _auth(x_auth_token, expected_token)
         return {
             "ok": True,
@@ -134,7 +134,7 @@ def make_router(
         }
 
     @router.post("/plan")
-    async def plan(body: PlanBody, x_auth_token: str | None = Header(default=None)):
+    async def plan(body: PlanBody, x_auth_token: Optional[str] = Header(default=None)):
         _auth(x_auth_token, expected_token)
         sel = body.selection or {}
         try:
@@ -160,7 +160,7 @@ def make_router(
 
     @router.post("/gateway/preflight")
     async def gateway_preflight(
-        body: GatewayBody, x_auth_token: str | None = Header(default=None)
+        body: GatewayBody, x_auth_token: Optional[str] = Header(default=None)
     ):
         _auth(x_auth_token, expected_token)
         try:
@@ -178,7 +178,9 @@ def make_router(
         return {"ok": res.ok, "preflight": res.to_dict(), "audit": client.audit}
 
     @router.post("/jobs")
-    async def start(body: StartBody, x_auth_token: str | None = Header(default=None)):
+    async def start(
+        body: StartBody, x_auth_token: Optional[str] = Header(default=None)
+    ):
         _auth(x_auth_token, expected_token)
         try:
             rec = get_mgr().start(body.plan, body.approved_hash)
@@ -189,12 +191,12 @@ def make_router(
         return {"ok": True, "job": rec.to_dict()}
 
     @router.get("/jobs")
-    async def list_jobs(x_auth_token: str | None = Header(default=None)):
+    async def list_jobs(x_auth_token: Optional[str] = Header(default=None)):
         _auth(x_auth_token, expected_token)
         return {"ok": True, "jobs": [r.to_dict() for r in get_mgr().list()]}
 
     @router.get("/jobs/{job_id}")
-    async def get_job(job_id: str, x_auth_token: str | None = Header(default=None)):
+    async def get_job(job_id: str, x_auth_token: Optional[str] = Header(default=None)):
         _auth(x_auth_token, expected_token)
         rec = get_mgr().get(job_id)
         if rec is None:
@@ -202,7 +204,9 @@ def make_router(
         return {"ok": True, "job": rec.to_dict()}
 
     @router.delete("/jobs/{job_id}")
-    async def cancel_job(job_id: str, x_auth_token: str | None = Header(default=None)):
+    async def cancel_job(
+        job_id: str, x_auth_token: Optional[str] = Header(default=None)
+    ):
         _auth(x_auth_token, expected_token)
         rec = get_mgr().cancel(job_id)
         if rec is None:
@@ -211,7 +215,7 @@ def make_router(
 
     @router.get("/lineage/{game_id}/{task_id}")
     async def lineage(
-        game_id: str, task_id: str, x_auth_token: str | None = Header(default=None)
+        game_id: str, task_id: str, x_auth_token: Optional[str] = Header(default=None)
     ):
         _auth(x_auth_token, expected_token)
         try:
@@ -221,7 +225,7 @@ def make_router(
 
     @router.post("/lineage/{game_id}/{task_id}/rollback")
     async def rollback(
-        game_id: str, task_id: str, x_auth_token: str | None = Header(default=None)
+        game_id: str, task_id: str, x_auth_token: Optional[str] = Header(default=None)
     ):
         _auth(x_auth_token, expected_token)
         try:
