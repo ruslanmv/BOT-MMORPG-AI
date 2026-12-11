@@ -6,3 +6,6 @@ Every handoff: mission/scope, baseline and candidate SHAs, source findings, exac
 
 ## AutoTeach extension
 Read docs/autoteach-platform-bridge.md. Start with fixture capture/capability discovery, then PS5 Elgato GTA V Story Mode observation, official Remote Play alternative and Switch/Steam/PC profiles. Prove teacher-generated training on an authorized isolated simulator first. Console action learning requires verified permitted telemetry/interface. OllaBridge Local/Cloud vision and route policy must pass synthetic contract tests; offline student must work disconnected. No unapproved control, API calls or model downloads. Coordinate GamePilot PR #2 and gateway compatibility PRs; no duplicate adapters.
+
+## Premium AutoTeach UI
+Read docs/premium-autoteach-roadmap.md. Implement existing launcher tab and three-step wizard incrementally, M0/M1 fixture only first. Premium is feature label, not billing authorization. Use truthful capability gates, typed local jobs, bounded improvement, independent evaluation and offline export. GTA V capture before GTA VI PS5; Steam GTA VI waits for official availability. No unverified console control or online automation. Coordinate gateway and GamePilot PRs. Record actual test evidence.
