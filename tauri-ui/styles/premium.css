@@ -1,0 +1,32 @@
+/* Premium AutoTeach tab. Uses the launcher's existing CSS variables. */
+.pm-wrap { max-width: 980px; margin: 0 auto; padding: 8px 4px 40px; }
+.pm-head h2 { margin: 0 0 6px; color: var(--ai-color); }
+.pm-dim { color: var(--text-dim); font-size: var(--ui-fs-helper, 0.75rem); }
+.pm-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-top: 14px; }
+.pm-card h3 { margin: 16px 0 8px; font-size: 1rem; }
+.pm-card select, .pm-field input[type="text"] { background: var(--bg-panel); color: var(--text-main); border: 1px solid var(--border); border-radius: 8px; padding: 8px; min-width: 280px; }
+.pm-field { display: block; margin: 10px 0; }
+.pm-stepper, .pm-timeline { display: flex; gap: 8px; list-style: none; padding: 0; margin: 12px 0; flex-wrap: wrap; }
+.pm-stepper li, .pm-timeline li { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); color: var(--text-dim); font-size: 0.85rem; text-transform: capitalize; }
+.pm-stepper li.active, .pm-timeline li.active { border-color: var(--primary); color: var(--text-main); background: var(--glass-strong); }
+.pm-stepper li.done, .pm-timeline li.done { border-color: var(--success); color: var(--success); }
+.pm-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.pm-choice { background: var(--bg-panel); color: var(--text-main); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; cursor: pointer; text-align: left; }
+.pm-choice.selected, .pm-conn.selected { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary) inset; }
+.pm-choice:focus-visible, .pm-conn:focus-within { outline: 2px solid var(--secondary); outline-offset: 2px; }
+.pm-conn { display: block; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin: 8px 0; cursor: pointer; }
+.pm-conn input { margin-right: 8px; }
+.pm-setup { margin: 6px 0 6px 18px; font-size: 0.85rem; }
+.pm-caps { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 6px 0; }
+.pm-cap { font-size: 0.75rem; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--border); }
+.pm-cap--ok { color: var(--success); border-color: var(--success); }
+.pm-cap--declared { color: var(--secondary); border-color: var(--secondary); }
+.pm-cap--no { color: var(--text-dim); text-decoration: line-through; }
+.pm-restrict { margin: 4px 0 0 18px; }
+.pm-nav { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; }
+.pm-kv { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; }
+.pm-kv dt { color: var(--text-dim); }
+.pm-kv dd { margin: 0; }
+.pm-alert { border: 1px solid var(--accent); color: var(--accent); border-radius: 8px; padding: 10px 12px; margin: 10px 0; }
+.pm-info { border: 1px solid var(--success); color: var(--success); border-radius: 8px; padding: 10px 12px; margin: 10px 0; }
+.pm-live { font-family: ui-monospace, monospace; font-size: 0.85rem; }

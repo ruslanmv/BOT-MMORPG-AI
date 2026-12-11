@@ -277,6 +277,7 @@ window.showTab = function (tabId) {
     strategist: "AI Strategist",
     models: "ModelHub",
     wizard: "Training School",
+    premium: "Premium · AutoTeach",
   };
 
   const pageTitle = document.getElementById("page-title");
@@ -298,6 +299,15 @@ window.showTab = function (tabId) {
   const selectedBtn =
     document.getElementById("btn-" + tabId) || document.querySelector(`button[data-tab="${tabId}"]`);
   if (selectedBtn) selectedBtn.classList.add("active");
+
+  // Premium AutoTeach: load catalog/status when the tab opens.
+  if (tabId === "premium" && window.PremiumAutoTeach) {
+    try {
+      window.PremiumAutoTeach.onShow();
+    } catch (e) {
+      console.warn("[premium] onShow failed", e);
+    }
+  }
 
   // Phase 22: when the user navigates to the Teach tab, populate the
   // dataset-name input if empty. Belt-and-suspenders for the Phase 21

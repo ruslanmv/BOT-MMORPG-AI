@@ -190,6 +190,21 @@ def _normalize_game_id(game_id: Optional[str]) -> str:
     return gid if gid else DEFAULT_GAME_ID
 
 
+def _ensure_src_on_path() -> None:
+    """Make `bot_mmorpg` importable in a dev checkout (src layout)."""
+    try:
+        import bot_mmorpg  # noqa: F401, PLC0415
+
+        return
+    except ImportError:
+        pass
+    for root in (repo_root, RESOURCE_ROOT, RESOURCE_ROOT / "resources"):
+        candidate = Path(root) / "src"
+        if (candidate / "bot_mmorpg").is_dir() and str(candidate) not in sys.path:
+            sys.path.insert(0, str(candidate))
+            return
+
+
 def _import_grabscreen():
     """Import the screen-capture module, whatever the layout.
 
@@ -1070,6 +1085,24 @@ def create_app(token: str):
         app.include_router(_make_jobs_router(expected_token=token))
     except Exception as _jobs_err:  # noqa: BLE001
         print(f"[Sidecar] jobs router not mounted: {_jobs_err}", flush=True)
+
+    # Premium AutoTeach (optional plugin). Typed plans only: no argv/paths.
+    # Soft-fail like the routers above; when the plugin cannot import (e.g.
+    # a shipped install without the src tree) /premium/status says why so
+    # the Premium tab can show it instead of a blank page.
+    try:
+        _ensure_src_on_path()
+        from bot_mmorpg.plugins.ai_training.api import make_router as _make_premium_router
+
+        app.include_router(_make_premium_router(expected_token=token, data_root=lambda: DATA_ROOT))
+    except Exception as _prem_err:  # noqa: BLE001
+        print(f"[Sidecar] premium router not mounted: {_prem_err}", flush=True)
+        _prem_reason = f"{type(_prem_err).__name__}: {_prem_err}"
+
+        @app.get("/premium/status")
+        async def premium_status(x_auth_token: Optional[str] = Header(default=None)):
+            _auth(x_auth_token)
+            return {"ok": True, "available": False, "reason": _prem_reason}
 
     return app
 

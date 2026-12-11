@@ -1,0 +1,948 @@
+"""Trusted AutoTeach job runner.
+
+Pipeline (each phase is a job state; see ``schemas.JOB_STATES``)::
+
+    queued -> preflight -> collecting -> training -> evaluating
+           -> [improving -> collecting -> training -> evaluating]*  (bounded)
+           -> exporting -> review_ready        (gates passed)
+           -> rejected                         (gates failed; previous model kept)
+    any    -> failed | cancelled | blocked
+
+Training reuses the existing PyTorch trainer functions
+(``train_model.train_epoch`` / ``train_model.validate``) and the existing model
+registry (``models_pytorch.get_model``). Nothing here sends input to a real
+game; the only environment that executes actions is the in-process research
+simulator.
+
+Trust boundary: the runner accepts only a validated :class:`AutoTeachPlan`
+whose hash matches the hash the user approved. It never runs shell commands,
+downloads weights (``pretrained=False``) or reads paths outside its data root.
+"""
+
+from __future__ import annotations
+
+import builtins
+import copy
+import json
+import os
+import shutil
+import threading
+import time
+import traceback
+import uuid
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Callable
+
+import numpy as np
+
+from ..platform_bridge import simulator as simmod
+from ..platform_bridge.capabilities import Capability
+from ..platform_bridge.platform_profiles import get_connector
+from ..platform_bridge.session_policy import decide_session
+from . import dataset as ds
+from . import evaluation as ev
+from . import export as ex
+from .schemas import TERMINAL_STATES, AutoTeachPlan, PlanValidationError, can_transition
+
+COURIER_CLASSES = list(simmod.ACTIONS)
+SCENE_CLASSES = ["goal_up", "goal_down", "goal_left", "goal_right"]
+
+
+class Cancelled(Exception):
+    pass
+
+
+class WallTimeExceeded(Exception):
+    pass
+
+
+class Blocked(Exception):
+    pass
+
+
+class ApprovalError(PermissionError):
+    pass
+
+
+class BusyError(RuntimeError):
+    pass
+
+
+# ---------------------------------------------------------------------------
+# Job record
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class JobRecord:
+    job_id: str
+    plan: dict[str, Any]
+    plan_hash: str
+    state: str = "queued"
+    history: list[dict[str, Any]] = field(default_factory=list)
+    metrics: dict[str, Any] = field(default_factory=dict)
+    artifacts: dict[str, Any] = field(default_factory=dict)
+    reason: str = ""
+    progress: dict[str, Any] = field(default_factory=dict)
+    created_at: float = field(default_factory=time.time)
+    finished_at: float | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "job_id": self.job_id,
+            "plan_hash": self.plan_hash,
+            "plan": self.plan,
+            "state": self.state,
+            "terminal": self.state in TERMINAL_STATES,
+            "history": list(self.history),
+            "metrics": self.metrics,
+            "artifacts": self.artifacts,
+            "reason": self.reason,
+            "progress": self.progress,
+            "created_at": self.created_at,
+            "finished_at": self.finished_at,
+        }
+
+
+class JobContext:
+    def __init__(self, deadline: float):
+        self.cancel_event = threading.Event()
+        self.deadline = deadline
+
+    def check(self) -> None:
+        if self.cancel_event.is_set():
+            raise Cancelled()
+        if time.monotonic() > self.deadline:
+            raise WallTimeExceeded()
+
+
+class CancellableLoader:
+    """Wraps a DataLoader so cancellation/timeout is honored per batch while
+    still looking like a DataLoader to ``train_epoch`` (len, batch_size)."""
+
+    def __init__(self, loader, ctx: JobContext):
+        self.loader = loader
+        self.ctx = ctx
+        self.batch_size = loader.batch_size
+
+    def __len__(self) -> int:
+        return len(self.loader)
+
+    def __iter__(self):
+        for batch in self.loader:
+            self.ctx.check()
+            yield batch
+
+
+def recalibrate_batchnorm(model, loader) -> None:
+    """Re-estimate BatchNorm running statistics with a no-grad pass.
+
+    M1 finding: torchvision MobileNetV3 uses BN momentum 0.01, so after a
+    short from-scratch run the running stats are still near init and eval-mode
+    predictions collapse to one class (measured: 89% train-mode accuracy vs
+    25% eval-mode on the same frames). A cumulative pass fixes this.
+    """
+    import torch
+
+    bns = [
+        m
+        for m in model.modules()
+        if isinstance(m, torch.nn.modules.batchnorm._BatchNorm)
+    ]
+    if not bns:
+        return
+    saved = [b.momentum for b in bns]
+    for b in bns:
+        b.reset_running_stats()
+        b.momentum = None
+    model.train()
+    with torch.no_grad():
+        for x, _y in loader:
+            model(x)
+    for b, mom in zip(bns, saved):
+        b.momentum = mom
+    model.eval()
+
+
+# ---------------------------------------------------------------------------
+# Lineage (accepted versions, rollback)
+# ---------------------------------------------------------------------------
+
+
+class Lineage:
+    def __init__(self, root: Path, game_id: str, task_id: str):
+        self.path = ds.contained(
+            root, "lineage", f"{ds.safe_id(game_id)}__{ds.safe_id(task_id)}.json"
+        )
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+
+    def load(self) -> dict[str, Any]:
+        if self.path.exists():
+            return json.loads(self.path.read_text(encoding="utf-8"))
+        return {"accepted": [], "rejected": [], "current": None, "events": []}
+
+    def _save(self, data: dict[str, Any]) -> None:
+        tmp = self.path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(data, indent=2, sort_keys=True), encoding="utf-8")
+        os.replace(tmp, self.path)
+
+    def current(self) -> dict[str, Any] | None:
+        d = self.load()
+        return next((a for a in d["accepted"] if a["model_id"] == d["current"]), None)
+
+    def accept(self, entry: dict[str, Any]) -> None:
+        d = self.load()
+        d["accepted"].append(entry)
+        d["current"] = entry["model_id"]
+        d["events"].append(
+            {"t": time.time(), "event": "accepted", "model_id": entry["model_id"]}
+        )
+        self._save(d)
+
+    def reject(self, entry: dict[str, Any]) -> None:
+        d = self.load()
+        d["rejected"].append(entry)
+        d["events"].append(
+            {"t": time.time(), "event": "rejected", "job_id": entry.get("job_id")}
+        )
+        self._save(d)
+
+    def rollback(self) -> dict[str, Any]:
+        """Make the previous accepted version current. Nothing is deleted."""
+        d = self.load()
+        ids = [a["model_id"] for a in d["accepted"]]
+        if d["current"] not in ids or ids.index(d["current"]) == 0:
+            raise ValueError("no earlier accepted version to roll back to")
+        prev = ids[ids.index(d["current"]) - 1]
+        d["events"].append(
+            {"t": time.time(), "event": "rollback", "from": d["current"], "to": prev}
+        )
+        d["current"] = prev
+        self._save(d)
+        return d
+
+
+# ---------------------------------------------------------------------------
+# Manager
+# ---------------------------------------------------------------------------
+
+
+class AutoTeachManager:
+    def __init__(
+        self,
+        data_root: Path,
+        *,
+        sim_factory: Callable[[], Any] = simmod.CourierGrid,
+        gateway_factory: Callable[[AutoTeachPlan], Any] | None = None,
+        register_root: Path | None = None,
+    ) -> None:
+        self.data_root = Path(data_root)
+        self.root = self.data_root / "premium"
+        for sub in ("jobs", "runs", "datasets", "lineage"):
+            (self.root / sub).mkdir(parents=True, exist_ok=True)
+        self.register_root = Path(register_root) if register_root else self.data_root
+        self.sim_factory = sim_factory
+        self.gateway_factory = gateway_factory
+        self._jobs: dict[str, JobRecord] = {}
+        self._ctx: dict[str, JobContext] = {}
+        self._threads: dict[str, threading.Thread] = {}
+        self._gateway_clients: dict[str, Any] = {}
+        self._lock = threading.RLock()
+        self.load_errors: list[str] = []
+        self._load_persisted()
+
+    # ---- persistence ----------------------------------------------------
+    def _load_persisted(self) -> None:
+        for p in sorted((self.root / "jobs").glob("job_*.json")):
+            try:
+                d = json.loads(p.read_text(encoding="utf-8"))
+                rec = JobRecord(
+                    job_id=d["job_id"],
+                    plan=d["plan"],
+                    plan_hash=d["plan_hash"],
+                    state=d["state"],
+                    history=d.get("history", []),
+                    metrics=d.get("metrics", {}),
+                    artifacts=d.get("artifacts", {}),
+                    reason=d.get("reason", ""),
+                    created_at=d.get("created_at", 0.0),
+                    finished_at=d.get("finished_at"),
+                )
+                if rec.state not in TERMINAL_STATES:
+                    # The process ended mid-run. Never resume silently.
+                    rec.state = "failed"
+                    rec.reason = "interrupted (app restarted); start again from the approved plan"
+                    rec.finished_at = time.time()
+                self._jobs[rec.job_id] = rec
+                self._persist(rec)
+            except Exception as e:  # noqa: BLE001 -- a corrupt record must not block startup
+                self.load_errors.append(f"{p.name}: {type(e).__name__}: {e}")
+
+    def _persist(self, rec: JobRecord) -> None:
+        p = self.root / "jobs" / f"{rec.job_id}.json"
+        tmp = p.with_suffix(".tmp")
+        tmp.write_text(
+            json.dumps(rec.to_dict(), indent=2, sort_keys=True, default=str),
+            encoding="utf-8",
+        )
+        os.replace(tmp, p)
+
+    def _set(self, rec: JobRecord, state: str, note: str = "") -> None:
+        with self._lock:
+            if not can_transition(rec.state, state):
+                raise RuntimeError(f"illegal transition {rec.state} -> {state}")
+            rec.state = state
+            rec.history.append({"state": state, "t": time.time(), "note": note})
+            if state in TERMINAL_STATES:
+                rec.finished_at = time.time()
+                if note:
+                    rec.reason = note
+            self._persist(rec)
+
+    def _progress(self, rec: JobRecord, **kw) -> None:
+        with self._lock:
+            rec.progress.update(kw)
+            self._persist(rec)
+
+    # ---- public API -----------------------------------------------------
+    def start(
+        self, plan_data: dict[str, Any], approved_hash: str, *, run_async: bool = True
+    ) -> JobRecord:
+        plan = AutoTeachPlan.from_dict(plan_data).validate()
+        if not approved_hash or approved_hash != plan.plan_hash:
+            raise ApprovalError(
+                "plan changed after approval (hash mismatch); review and approve again"
+            )
+        with self._lock:
+            for rec in self._jobs.values():
+                if rec.state not in TERMINAL_STATES:
+                    if rec.plan_hash == plan.plan_hash:
+                        return rec  # idempotent start
+                    raise BusyError(
+                        f"job {rec.job_id} is still running; cancel it first"
+                    )
+            rec = JobRecord(
+                job_id="job_" + uuid.uuid4().hex[:12],
+                plan=plan.to_dict(),
+                plan_hash=plan.plan_hash,
+            )
+            rec.history.append(
+                {"state": "queued", "t": time.time(), "note": "approved plan accepted"}
+            )
+            self._jobs[rec.job_id] = rec
+            ctx = JobContext(deadline=time.monotonic() + plan.max_wall_time_s)
+            self._ctx[rec.job_id] = ctx
+            self._persist(rec)
+        if run_async:
+            t = threading.Thread(
+                target=self._run, args=(rec, plan, ctx), daemon=True, name=rec.job_id
+            )
+            self._threads[rec.job_id] = t
+            t.start()
+        else:
+            self._run(rec, plan, ctx)
+        return rec
+
+    def get(self, job_id: str) -> JobRecord | None:
+        return self._jobs.get(job_id)
+
+    def list(self) -> builtins.list[JobRecord]:
+        return sorted(self._jobs.values(), key=lambda r: r.created_at, reverse=True)
+
+    def cancel(self, job_id: str, wait: float = 0.0) -> JobRecord | None:
+        rec = self._jobs.get(job_id)
+        if rec is None:
+            return None
+        ctx = self._ctx.get(job_id)
+        if ctx is not None:
+            ctx.cancel_event.set()
+        t = self._threads.get(job_id)
+        if wait and t is not None:
+            t.join(wait)
+        return rec
+
+    def wait(self, job_id: str, timeout: float | None = None) -> JobRecord:
+        t = self._threads.get(job_id)
+        if t is not None:
+            t.join(timeout)
+        return self._jobs[job_id]
+
+    def lineage(self, game_id: str, task_id: str) -> Lineage:
+        return Lineage(self.root, game_id, task_id)
+
+    # ---- pipeline -------------------------------------------------------
+    def _run(self, rec: JobRecord, plan: AutoTeachPlan, ctx: JobContext) -> None:
+        run_dir = ds.contained(self.root, "runs", rec.job_id)
+        run_dir.mkdir(parents=True, exist_ok=True)
+        try:
+            self._set(rec, "preflight")
+            self._preflight(rec, plan)
+            ctx.check()
+            if plan.mode == "simulator_teacher":
+                self._run_simulator_teacher(rec, plan, ctx, run_dir)
+            else:
+                self._run_visual(rec, plan, ctx, run_dir)
+        except Cancelled:
+            self._set(
+                rec,
+                "cancelled",
+                "cancelled by user; resources released, nothing registered",
+            )
+        except WallTimeExceeded:
+            self._set(
+                rec,
+                "failed",
+                f"wall-time limit {plan.max_wall_time_s}s reached; partial run not registered",
+            )
+        except Blocked as e:
+            self._set(rec, "blocked", str(e))
+        except Exception as e:  # noqa: BLE001
+            rec.artifacts["error_trace"] = traceback.format_exc()[-4000:]
+            self._set(rec, "failed", f"{type(e).__name__}: {e}")
+        finally:
+            self._ctx.pop(rec.job_id, None)
+            self._gateway_clients.pop(rec.job_id, None)
+
+    def _preflight(self, rec: JobRecord, plan: AutoTeachPlan) -> None:
+        conn = get_connector(plan.connector_id)
+        if conn is None:
+            raise Blocked(f"unknown connector {plan.connector_id}")
+        record = conn.capabilities
+        checks: dict[str, Any] = {}
+        if conn.source_kind == "simulator":
+            probe = simmod.probe(self.sim_factory())
+            checks["simulator_probe"] = probe
+            if not probe["ok"]:
+                raise Blocked("simulator probe failed")
+            for cap in (
+                Capability.VIDEO,
+                Capability.OBSERVATION_PERMITTED,
+                Capability.SIMULATOR_INTERACTION,
+            ):
+                record = record.with_verified(
+                    cap, "in-process probe: reset/step/render/determinism"
+                )
+        decision = decide_session(
+            plan.game_id, plan.platform_id, plan.connector_id, plan.mode, record
+        )
+        checks["session"] = decision.to_dict()
+        try:
+            import torch
+
+            checks["torch"] = torch.__version__
+        except ImportError as e:
+            raise Blocked(
+                "PyTorch is not installed; install the ML runtime first"
+            ) from e
+        if plan.teacher_route.startswith("ollabridge"):
+            if self.gateway_factory is None:
+                raise Blocked("no OllaBridge gateway configured")
+            client = self.gateway_factory(plan)
+            pre = client.preflight()
+            checks["gateway"] = pre.to_dict()
+            if not pre.ok:
+                raise Blocked("gateway preflight failed: " + "; ".join(pre.blockers))
+            self._gateway_clients[rec.job_id] = (
+                client  # in memory only, never persisted
+            )
+        rec.metrics["preflight"] = checks
+        self._persist(rec)
+        if not decision.allowed:
+            raise Blocked("; ".join(decision.reasons))
+
+    # ---- simulator teacher -> student -------------------------------------
+    def _teacher_episode(
+        self, sim, seed: int, policy=None
+    ) -> tuple[np.ndarray, np.ndarray, dict[str, Any]]:
+        """Teacher labels every visited state; ``policy`` (student) executes
+        if given, otherwise the teacher's action is the one applied."""
+        obs = sim.reset(seed)
+        frames, labels = [], []
+        info: dict[str, Any] = {"reached_goal": False}
+        while not sim.done:
+            label = simmod.oracle_action(sim.state())
+            frames.append(obs)
+            labels.append(label)
+            obs, _r, _d, info = sim.step(label if policy is None else policy(obs))
+        return (
+            np.stack(frames),
+            np.asarray(labels, np.int64),
+            {"seed": seed, "reached_goal": bool(info["reached_goal"])},
+        )
+
+    def _storage_check(
+        self, plan: AutoTeachPlan, run_dir: Path, dataset_dir: Path
+    ) -> None:
+        used = ex.bundle_size_mb(run_dir) + ex.bundle_size_mb(dataset_dir)
+        if used > plan.max_storage_mb:
+            raise Blocked(
+                f"storage limit reached ({used:.1f} MB > {plan.max_storage_mb} MB)"
+            )
+
+    def _run_simulator_teacher(self, rec, plan, ctx, run_dir) -> None:
+        dataset_id = f"{rec.job_id}-courier"
+        writer = ds.DatasetWriter(
+            self.root / "datasets",
+            dataset_id,
+            purpose="AutoTeach simulator teacher demonstrations (research)",
+            game_id=plan.game_id,
+            platform_id=plan.platform_id,
+            label_classes=COURIER_CLASSES,
+            source="CourierGrid in-process simulator",
+        )
+        sim = self.sim_factory()
+
+        def collect(seed_list, policy=None, tag="teacher"):
+            for i, s in enumerate(seed_list):
+                ctx.check()
+                frames, labels, meta = self._teacher_episode(sim, s, policy)
+                meta["policy_executed"] = "teacher" if policy is None else "student"
+                writer.add_episode(
+                    f"{tag}-{s}",
+                    frames,
+                    labels,
+                    provenance="teacher_simulator",
+                    meta=meta,
+                )
+                self._progress(
+                    rec, phase_detail=f"{tag} episode {i + 1}/{len(seed_list)}"
+                )
+            self._storage_check(plan, run_dir, writer.dir)
+
+        self._set(rec, "collecting", f"{plan.teacher_episodes} teacher episodes")
+        collect(ev.seeds("teacher", plan.teacher_episodes))
+
+        model = None
+        best_state, best_val, rounds = None, -1.0, []
+        improve_offset = 0
+        for rnd in range(plan.max_improvement_rounds + 1):
+            if rnd > 0:
+                self._set(
+                    rec,
+                    "improving",
+                    f"round {rnd}: student acts, teacher labels visited states",
+                )
+                self._set(rec, "collecting", f"round {rnd} on-policy episodes")
+                n = max(1, plan.teacher_episodes // 2)
+                collect(
+                    ev.seeds("improve", n, improve_offset),
+                    policy=ev.model_policy(model),
+                    tag=f"r{rnd}",
+                )
+                improve_offset += n
+            self._set(rec, "training", f"round {rnd}")
+            model, train_info = self._train(
+                rec,
+                plan,
+                ctx,
+                self.root / "datasets",
+                dataset_id,
+                len(COURIER_CLASSES),
+                model,
+            )
+            self._set(rec, "evaluating", f"round {rnd} on validation seeds")
+            val = ev.rollout_eval(
+                ev.model_policy(model),
+                ev.seeds("val", plan.eval_episodes),
+                self.sim_factory,
+                ctx.check,
+            )
+            rounds.append({"round": rnd, "val_rollout": val, **train_info})
+            self._progress(rec, rounds=rounds)
+            if val["success_rate"] > best_val:
+                best_val, best_state = (
+                    val["success_rate"],
+                    copy.deepcopy(model.state_dict()),
+                )
+            elif best_state is not None:
+                # No evidence of improvement: restore the best round and stop
+                # spending budget (bounded improvement, roadmap rule).
+                model.load_state_dict(best_state)
+                rec.metrics["stopped_early"] = (
+                    f"round {rnd} did not improve validation success"
+                )
+                break
+            if best_val >= 0.999:
+                break
+        model.load_state_dict(best_state)
+        rec.metrics["rounds"] = rounds
+
+        # Final independent test: evaluated once, teacher disconnected.
+        test_seeds = ev.seeds("test", plan.eval_episodes)
+        cand = ev.rollout_eval(
+            ev.model_policy(model), test_seeds, self.sim_factory, ctx.check
+        )
+        base = ev.rollout_eval(
+            ev.random_policy(len(COURIER_CLASSES), plan.seed),
+            test_seeds,
+            self.sim_factory,
+        )
+        prev_entry = self.lineage(plan.game_id, plan.task_id).current()
+        prev = None
+        if prev_entry:
+            try:
+                pmodel, _ = ex.load_bundle(Path(prev_entry["bundle_dir"]))
+                prev = ev.rollout_eval(
+                    ev.model_policy(pmodel), test_seeds, self.sim_factory
+                )
+            except Exception as e:  # noqa: BLE001
+                rec.metrics["previous_model_error"] = str(e)
+        offline = self._offline_split_metrics(
+            plan, dataset_id, model, len(COURIER_CLASSES)
+        )
+        rec.metrics["test"] = {
+            "metric": "rollout_success_rate (student alone, held-out seeds)",
+            "candidate": cand,
+            "baseline_random": base,
+            "previous_accepted": prev,
+            "frame_level_test_split": offline,
+            "teacher_note": "teacher is the shortest-path planner; not evaluated as a competitor",
+        }
+        g = ev.gate(
+            cand["success_rate"],
+            base["success_rate"],
+            plan.min_improvement,
+            prev["success_rate"] if prev else None,
+        )
+        rec.metrics["gate"] = g
+        self._finish(rec, plan, model, g, dataset_id, run_dir)
+
+    # ---- visual-only (scene recognition) ------------------------------------
+    def _make_scene_fixture(self, rec, plan, ctx) -> str:
+        """Synthetic fixture: simulator frames labeled from documented state
+        (direction of goal relative to agent). Genuine labels, no AI."""
+        dataset_id = f"{rec.job_id}-scenes"
+        writer = ds.DatasetWriter(
+            self.root / "datasets",
+            dataset_id,
+            purpose="Synthetic visual-learning fixture (offline)",
+            game_id=plan.game_id,
+            platform_id=plan.platform_id,
+            label_classes=SCENE_CLASSES,
+            source="CourierGrid render + state labels",
+        )
+        sim = self.sim_factory()
+        rng = np.random.default_rng(plan.seed)
+        n_eps = max(12, min(60, plan.max_storage_mb // 4))
+        for e in range(n_eps):
+            ctx.check()
+            frames, labels = [], []
+            for k in range(12):
+                sim.reset(int(e * 100 + k))
+                for _ in range(int(rng.integers(0, 3))):
+                    if not sim.done:
+                        sim.step(int(rng.integers(0, 5)))
+                st = sim.state()
+                dr, dc = st["goal"][0] - st["agent"][0], st["goal"][1] - st["agent"][1]
+                lab = (
+                    (0 if dr < 0 else 1) if abs(dr) >= abs(dc) else (2 if dc < 0 else 3)
+                )
+                frames.append(sim.render())
+                labels.append(lab)
+            writer.add_episode(
+                f"scene-{e}",
+                np.stack(frames),
+                np.asarray(labels),
+                provenance="simulator_state",
+            )
+        return dataset_id
+
+    def _run_visual(self, rec, plan, ctx, run_dir) -> None:
+        self._set(rec, "collecting", "dataset")
+        if plan.dataset_id:
+            dataset_id = ds.safe_id(plan.dataset_id, "dataset_id")
+        elif plan.platform_id == "research_sim":
+            dataset_id = self._make_scene_fixture(rec, plan, ctx)
+        else:
+            raise Blocked("no approved dataset for visual learning")
+        report = ds.inspect_dataset(self.root / "datasets", dataset_id)
+        rec.metrics["dataset_report"] = report
+        if not report["ok"]:
+            raise Blocked("dataset failed inspection: " + "; ".join(report["issues"]))
+        classes = ds.load_manifest(self.root / "datasets", dataset_id)["label_schema"][
+            "classes"
+        ]
+        client = self._gateway_clients.get(rec.job_id)
+        if client is not None:
+            from .advisor import gateway_advice
+
+            rec.metrics["advisor"] = gateway_advice(client, report, plan)
+
+        # Bounded trials: learning-rate variants, selected on validation only.
+        lr_variants = [
+            plan.learning_rate,
+            plan.learning_rate * 0.3,
+            plan.learning_rate * 3.0,
+        ][: plan.max_trials]
+        best = None
+        trials = []
+        for i, lr in enumerate(lr_variants):
+            if i > 0:
+                self._set(
+                    rec, "improving", f"trial {i + 1}/{len(lr_variants)} lr={lr:g}"
+                )
+            self._set(rec, "training", f"trial {i + 1}")
+            trial_plan = copy.copy(plan)
+            trial_plan.learning_rate = float(min(max(lr, 1e-6), 1e-1))
+            model, info = self._train(
+                rec,
+                trial_plan,
+                ctx,
+                self.root / "datasets",
+                dataset_id,
+                len(classes),
+                None,
+            )
+            self._set(rec, "evaluating", f"trial {i + 1} on validation episodes")
+            val = self._split_metrics(plan, dataset_id, model, len(classes), "val")
+            trials.append(
+                {
+                    "trial": i + 1,
+                    "learning_rate": trial_plan.learning_rate,
+                    "val": val,
+                    **info,
+                }
+            )
+            self._progress(rec, trials=trials)
+            if best is None or val["macro_f1"] > best[0]:
+                best = (val["macro_f1"], model, trial_plan.learning_rate)
+        rec.metrics["trials"] = trials
+        model = best[1]
+        test = self._split_metrics(plan, dataset_id, model, len(classes), "test")
+        test_labels = self._split_labels(plan, dataset_id, "test")
+        majority = int(np.bincount(test_labels).argmax())
+        base = ev.macro_f1(
+            test_labels, np.full_like(test_labels, majority), len(classes)
+        )
+        prev_entry = self.lineage(plan.game_id, plan.task_id).current()
+        prev = None
+        if prev_entry:
+            try:
+                pmodel, _ = ex.load_bundle(Path(prev_entry["bundle_dir"]))
+                prev = self._split_metrics(
+                    plan, dataset_id, pmodel, len(classes), "test"
+                )
+            except Exception as e:  # noqa: BLE001
+                rec.metrics["previous_model_error"] = str(e)
+        rec.metrics["test"] = {
+            "metric": "macro_f1 on held-out test episodes",
+            "candidate": test,
+            "baseline_majority": base,
+            "previous_accepted": prev,
+        }
+        g = ev.gate(
+            test["macro_f1"],
+            base["macro_f1"],
+            plan.min_improvement,
+            prev["macro_f1"] if prev else None,
+        )
+        rec.metrics["gate"] = g
+        self._finish(rec, plan, model, g, dataset_id, run_dir)
+
+    # ---- shared pieces --------------------------------------------------------
+    def _split(self, plan, dataset_id) -> dict[str, builtins.list[str]]:
+        m = ds.load_manifest(self.root / "datasets", dataset_id)
+        return ds.split_episodes(
+            [e["episode_id"] for e in m["episodes"]], plan.split, plan.seed
+        )
+
+    def _split_labels(self, plan, dataset_id, part) -> np.ndarray:
+        return ds.collect_split(
+            self.root / "datasets", dataset_id, self._split(plan, dataset_id)[part]
+        ).labels
+
+    def _split_metrics(self, plan, dataset_id, model, n_cls, part) -> dict[str, Any]:
+        arr = ds.collect_split(
+            self.root / "datasets", dataset_id, self._split(plan, dataset_id)[part]
+        )
+        out = ev.macro_f1(arr.labels, ev.predict_classes(model, arr.frames), n_cls)
+        out["episodes"] = len(arr.episodes)
+        return out
+
+    def _offline_split_metrics(self, plan, dataset_id, model, n_cls) -> dict[str, Any]:
+        return self._split_metrics(plan, dataset_id, model, n_cls, "test")
+
+    def _train(self, rec, plan, ctx, droot, dataset_id, n_cls, model=None):
+        import torch
+        from torch.utils.data import DataLoader
+
+        from bot_mmorpg.scripts.models_pytorch import get_model
+        from bot_mmorpg.scripts.train_model import train_epoch, validate
+
+        split = self._split(plan, dataset_id)
+        rec.artifacts["split_id"] = ds.split_id(split)
+        rec.artifacts["split_episode_counts"] = {k: len(v) for k, v in split.items()}
+        tr = ds.collect_split(droot, dataset_id, split["train"])
+        va = ds.collect_split(droot, dataset_id, split["val"])
+        torch.manual_seed(plan.seed)
+        g = torch.Generator().manual_seed(plan.seed)
+        train_ds = ds.make_torch_dataset(tr, n_cls)
+        train_dl = DataLoader(
+            train_ds,
+            batch_size=plan.batch_size,
+            shuffle=True,
+            generator=g,
+            num_workers=0,
+        )
+        calib_dl = DataLoader(
+            train_ds, batch_size=plan.batch_size, shuffle=False, num_workers=0
+        )
+        val_dl = DataLoader(
+            ds.make_torch_dataset(va, n_cls), batch_size=plan.batch_size, shuffle=False
+        )
+        device = torch.device("cpu")
+        if model is None:
+            model = get_model(plan.architecture, num_actions=n_cls, pretrained=False)
+        opt = torch.optim.AdamW(
+            model.parameters(), lr=plan.learning_rate, weight_decay=0.01
+        )
+        crit = torch.nn.BCEWithLogitsLoss()  # same loss as the legacy trainer
+        best_loss, best_state, history = float("inf"), None, []
+        t0 = time.monotonic()
+        for epoch in range(plan.epochs):
+            ctx.check()
+            loss = train_epoch(
+                model, CancellableLoader(train_dl, ctx), opt, crit, device, epoch
+            )
+            recalibrate_batchnorm(model, CancellableLoader(calib_dl, ctx))
+            vloss, vacc = validate(model, val_dl, crit, device)
+            history.append(
+                {
+                    "epoch": epoch + 1,
+                    "train_loss": round(loss, 5),
+                    "val_loss": round(vloss, 5),
+                    "val_exact_acc": round(vacc, 4),
+                }
+            )
+            self._progress(rec, epoch=epoch + 1, epochs=plan.epochs, last=history[-1])
+            if vloss < best_loss:
+                best_loss, best_state = vloss, copy.deepcopy(model.state_dict())
+        model.load_state_dict(best_state)
+        model.eval()
+        return model, {
+            "train_frames": len(tr.labels),
+            "val_frames": len(va.labels),
+            "epochs": history,
+            "train_seconds": round(time.monotonic() - t0, 2),
+        }
+
+    def _finish(self, rec, plan, model, gate_result, dataset_id, run_dir) -> None:
+        lineage = self.lineage(plan.game_id, plan.task_id)
+        if not gate_result["accepted"]:
+            lineage.reject(
+                {
+                    "job_id": rec.job_id,
+                    "plan_hash": plan.plan_hash,
+                    "metrics": rec.metrics.get("test"),
+                }
+            )
+            self._set(
+                rec,
+                "rejected",
+                "evaluation gate failed: "
+                + "; ".join(gate_result["reasons"])
+                + "; previous model kept",
+            )
+            return
+        self._set(rec, "exporting")
+        model_id = f"autoteach-{plan.game_id}-{rec.job_id[4:]}"
+        manifest = ds.load_manifest(self.root / "datasets", dataset_id)
+        prov: dict[str, int] = {}
+        for e in manifest["episodes"]:
+            prov[e["provenance"]] = prov.get(e["provenance"], 0) + e["frames"]
+        shape = ds.dataset_frames_shape(self.root / "datasets", dataset_id)
+        prev = lineage.current()
+        man = {
+            "model_id": model_id,
+            "game_id": plan.game_id,
+            "platform_id": plan.platform_id,
+            "task_id": plan.task_id,
+            "mode": plan.mode,
+            "teacher_route": plan.teacher_route,
+            "architecture": plan.architecture,
+            "plan_hash": plan.plan_hash,
+            "dataset_id": dataset_id,
+            "split_id": rec.artifacts.get("split_id"),
+            "label_schema": manifest["label_schema"],
+            "label_provenance": prov,
+            "preprocessing": {
+                "input_shape": list(shape),
+                "color": "RGB",
+                "scale": "x/255",
+                "layout": "NCHW",
+            },
+            "metrics": rec.metrics.get("test"),
+            "learning_rate": plan.learning_rate,
+            "batch_size": plan.batch_size,
+            "epochs_total": plan.epochs,
+            "parent_model_id": prev["model_id"] if prev else None,
+            "intended_use": "offline research on the stated game/task; review before any use",
+        }
+        bundle = run_dir / "bundle"
+        man = ex.export_bundle(model, bundle, man)
+        sample = ds.collect_split(
+            self.root / "datasets", dataset_id, self._split(plan, dataset_id)["test"]
+        ).frames[:16]
+        parity = ex.parity_check(model, bundle, sample)
+        offline_check: dict[str, Any] = {"parity": parity}
+        if plan.mode == "simulator_teacher":
+            with ex.deny_network():
+                loaded, _ = ex.load_bundle(bundle)
+                offline_check["rollout_network_denied"] = ev.rollout_eval(
+                    ev.model_policy(loaded),
+                    ev.seeds("test", min(10, plan.eval_episodes)),
+                    self.sim_factory,
+                )
+        rec.metrics["offline_validation"] = offline_check
+        if not parity["ok"]:
+            raise RuntimeError("exported bundle failed parity check")
+        dest = ex.register_candidate(bundle, self.register_root, plan.game_id, model_id)
+        rec.artifacts.update(
+            {
+                "bundle_dir": str(bundle),
+                "modelhub_candidate_dir": str(dest),
+                "model_id": model_id,
+                "weights_sha256": man["weights_sha256"],
+                "activated": False,
+            }
+        )
+        lineage.accept(
+            {
+                "model_id": model_id,
+                "job_id": rec.job_id,
+                "plan_hash": plan.plan_hash,
+                "bundle_dir": str(bundle),
+                "modelhub_dir": str(dest),
+                "metrics": rec.metrics.get("test"),
+                "t": time.time(),
+            }
+        )
+        self._set(
+            rec,
+            "review_ready",
+            "candidate registered in ModelHub for review (not activated)",
+        )
+
+
+def default_manager(data_root: Path) -> AutoTeachManager:
+    return AutoTeachManager(data_root)
+
+
+def cleanup_run(manager: AutoTeachManager, job_id: str) -> None:
+    """Delete a finished run's working files (bundle copies in ModelHub stay)."""
+    rec = manager.get(job_id)
+    if rec is None or rec.state not in TERMINAL_STATES:
+        raise ValueError("job is not finished")
+    shutil.rmtree(ds.contained(manager.root, "runs", job_id), ignore_errors=True)
+
+
+__all__ = [
+    "ApprovalError",
+    "AutoTeachManager",
+    "BusyError",
+    "JobRecord",
+    "Lineage",
+    "PlanValidationError",
+    "recalibrate_batchnorm",
+]

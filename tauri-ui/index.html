@@ -2048,6 +2048,10 @@
         <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
         Run Bot
       </a>
+      <a data-tab="premium" class="nav-btn" id="btn-premium" href="#">
+        <svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.9L22 10l-5.5 4.8L18.2 22 12 18.3 5.8 22l1.7-7.2L2 10l7.1-1.1z"/></svg>
+        Premium · AutoTeach
+      </a>
       <a data-tab="strategist" class="nav-btn" id="btn-strategist" href="#">
         <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H6l-2 2V4h16v12z"/></svg>
         AI Strategist ✨
@@ -3014,6 +3018,19 @@
       </div>
     </div>
 
+    <!-- PREMIUM AUTOTEACH (feature label only; no billing) -->
+    <div id="tab-premium" class="tab-content">
+      <div class="pm-wrap">
+        <header class="pm-head">
+          <h2>⭐ Premium · AutoTeach</h2>
+          <p class="pm-dim">Pick a platform, game, capture source, AI teacher and effort. Review the plan, approve it,
+            and AutoTeach trains, evaluates, improves within limits and exports an offline model to ModelHub for your review.
+            Observation only on consoles: nothing is sent to your PS5, Switch or PC game.</p>
+        </header>
+        <div id="premium-root"></div>
+      </div>
+    </div>
+
     <!-- STRATEGIST -->
     <div id="tab-strategist" class="tab-content">
       <div class="chat-container">
@@ -3741,6 +3758,8 @@
        Static script tags below are the AAA-grade pattern Tauri's
        own examples use. -->
   <script src="./js/wizard.js"></script>
+  <link rel="stylesheet" href="./styles/premium.css">
+  <script src="./js/premium.js"></script>
   <!-- IMPORTANT: load main.js LAST. -->
   <script src="./main.js"></script>
 

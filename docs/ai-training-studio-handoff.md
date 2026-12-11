@@ -9,3 +9,28 @@ Read docs/autoteach-platform-bridge.md. Start with fixture capture/capability di
 
 ## Premium AutoTeach UI
 Read docs/premium-autoteach-roadmap.md. Implement existing launcher tab and three-step wizard incrementally, M0/M1 fixture only first. Premium is feature label, not billing authorization. Use truthful capability gates, typed local jobs, bounded improvement, independent evaluation and offline export. GTA V capture before GTA VI PS5; Steam GTA VI waits for official availability. No unverified console control or online automation. Coordinate gateway and GamePilot PRs. Record actual test evidence.
+
+## Implementation status — M0/M1 and simulator proof (2026-12-11, Claude Code)
+Branch `claude/brave-tesla-anes7c` (contains PR #95's docs at b82cd21 plus the implementation). Evidence, commands, measured numbers and unrun checks: **docs/premium-autoteach-m0-m1-evidence.md**.
+
+Done:
+- M0 audit (findings F1-F6 in the evidence doc): legacy loader unpickles before validating; `random_split` over temporal windows leaks adjacent frames between train/val and windows cross recordings; `load_model` uses `torch.load(weights_only=False)`; MobileNetV3 BN momentum 0.01 collapses eval after short from-scratch runs; `pretrained=True` default downloads weights; ruff 0.17 default rules report 376 pre-existing findings. Legacy trainer/collector left unchanged (owner decision; see "Decisions needed").
+- Plugin `src/bot_mmorpg/plugins/`: `platform_bridge` (capability records with "unknown is false", 7 connectors incl. PS5 Elgato, PS Remote Play window, Switch/Switch 2 dock, Steam/PC window, Steam Remote Play, research simulator; game profiles GTA V / GTA VI / custom / simulator; session policy; frame sources with health checks and single-owner device claim; CourierGrid simulator) and `ai_training` (typed plan + hash approval, effort presets with ceilings, pickle-free episode datasets + inspector + episode-level split, deterministic and gateway advisors behind an allowlist, OllaBridge Local/Cloud client with verified contract, trusted runner reusing `train_epoch`/`validate`/`get_model`, independent evaluation, bounded improvement, cancellation, wall-time/storage limits, rejection + lineage rollback, offline bundle with network-denied parity, ModelHub `testing` candidate registration, `/premium/*` sidecar routes, CLI).
+- Launcher: "Premium · AutoTeach" tab (3-step wizard, plan review, approve, timeline, cancel, results, rollback) and Rust `premium_api` command with a method/path allowlist.
+
+Not done / next missions (keep at most two active):
+1. M2 hardening: run Balanced/Advanced evidence on owner hardware (GPU optional), add teacher-quality report and per-episode outcome table to the UI; consider Optuna only if the fixed LR variants plateau (not added: no new dependency without approval).
+2. M4 capture: wire `UVCCaptureSource`/`WindowCaptureSource` into a preflight endpoint and a "record approved footage" flow for GTA V Story Mode on PS5 (Elgato) and Steam/PC; visual labels must be human-reviewed (`human_reviewed` provenance). Report actual card/OS/game revision.
+3. M5 gateway: run `POST /premium/gateway/preflight` against a real OllaBridge Local with an owner-approved vision model; record route source, latency and image result. Cloud only with consent; spend stays $0 until approved.
+4. M6/M7 GTA VI: PS5 visual-only first; Steam stays blocked until an official release is verified.
+
+Decisions needed from the owner:
+- Whether to change the legacy trainer to `allow_untrusted=False` + episode-level split (behavior change for existing users' datasets).
+- Whether to add `httpx` to the `dev` extra so FastAPI route tests (existing `/jobs` tests and new `/premium` tests) run in CI instead of skipping.
+- Whether to fix or pin ruff in CI (lint job currently reports pre-existing findings with ruff 0.17 defaults).
+
+Ecosystem coordination (no changes pushed to other repos from this mission):
+- GamePilot #2: reuse `platform_bridge.frame_source` (FrameSource, FrameHealth, `claim_device`) for read-only capture so the same capture card is never opened twice; GamePilot stays read-only.
+- OllaBridge #54: client relies on `/v1/models` `source` for local-only proof and on 501 `unsupported_capability` for images (verified in source at 6a49b4f). Gap to raise: chat responses do not expose serving route/fallback, so per-request no-fallback cannot be proven client-side.
+- OllaBridge Cloud #73: client maps 503 `provider_unavailable`, 400 alias errors and refuses model substitution; cloud requires consent, https and $0 budget. Needs: published vision model + tenant-scoped key for an approved synthetic test.
+- Ecosystem #17 ("Ecosystem v4: repository intelligence, research and verified repair", ruslanmv/ecosystem, not attached to this session, not read): register this mission's evidence doc and the two-active-missions rule there; no changes made from this mission.

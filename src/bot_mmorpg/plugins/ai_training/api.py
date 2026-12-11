@@ -1,0 +1,236 @@
+"""FastAPI router for the Premium tab: ``/premium/*`` on the existing sidecar.
+
+Same ``x-auth-token`` scheme as ``/jobs`` and ``/diagnostics``. Unlike the
+generic ``/jobs`` route, nothing here accepts argv, paths or commands: the
+only way to run work is ``POST /premium/jobs`` with a plan whose hash the
+user approved.
+"""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+from typing import Any, Callable
+
+from fastapi import APIRouter, Header, HTTPException
+from pydantic import BaseModel
+
+from ..platform_bridge.platform_profiles import public_catalog
+from ..platform_bridge.session_policy import decide_session
+from . import PLUGIN_VERSION
+from .advisor import hardware_report, propose_plan
+from .gateway import LOCAL_DEFAULT_BASE, GatewayConfig, GatewayError, OllaBridgeClient
+from .runner import ApprovalError, AutoTeachManager, BusyError
+from .schemas import (
+    ARCHITECTURES,
+    EFFORT_PRESETS,
+    JOB_STATES,
+    TASKS,
+    TEACHER_ROUTES,
+    PlanValidationError,
+)
+
+TEACHERS = {
+    "none": "No AI (deterministic plan, real labels only)",
+    "planner": "Simulator planner (reads documented simulator state)",
+    "ollabridge_local": "OllaBridge Local (loopback, local Ollama models only)",
+    "ollabridge_cloud": "OllaBridge Cloud (explicit consent; frames leave this PC)",
+}
+
+
+class PlanBody(BaseModel):
+    selection: dict[str, Any]
+
+
+class StartBody(BaseModel):
+    plan: dict[str, Any]
+    approved_hash: str
+
+
+class GatewayBody(BaseModel):
+    route: str
+    model: str
+    base_url: str | None = None
+    cloud_consent: bool = False
+
+
+def _auth(provided: str | None, expected: str | None) -> None:
+    if expected and provided != expected:
+        raise HTTPException(status_code=401, detail="invalid x-auth-token")
+
+
+def gateway_config_from_env(
+    route: str, model: str, base_url: str | None, consent: bool, max_requests: int
+) -> GatewayConfig:
+    if route == "local":
+        base = base_url or os.environ.get(
+            "BOTMMO_OLLABRIDGE_LOCAL_URL", LOCAL_DEFAULT_BASE
+        )
+        key = os.environ.get("BOTMMO_OLLABRIDGE_LOCAL_KEY", "")
+    else:
+        base = base_url or os.environ.get("BOTMMO_OLLABRIDGE_CLOUD_URL", "")
+        key = os.environ.get("BOTMMO_OLLABRIDGE_CLOUD_KEY", "")
+    return GatewayConfig(
+        route=route,
+        base_url=base,
+        model=model,
+        api_key=key,
+        cloud_consent=consent,
+        max_requests=max_requests,
+    )
+
+
+def plan_gateway_factory(plan):
+    route = "local" if plan.teacher_route == "ollabridge_local" else "cloud"
+    cfg = gateway_config_from_env(
+        route, plan.teacher_model, None, plan.cloud_consent, plan.max_teacher_requests
+    )
+    return OllaBridgeClient(cfg)
+
+
+def make_router(
+    *,
+    expected_token: str | None,
+    data_root: Path | Callable[[], Path],
+    manager: AutoTeachManager | None = None,
+) -> APIRouter:
+    """``data_root`` may be a callable so the sidecar resolves it at first use
+    (no directories are created at import/app-construction time)."""
+    router = APIRouter(prefix="/premium", tags=["premium"])
+    holder: dict[str, AutoTeachManager] = {}
+    if manager is not None:
+        holder["m"] = manager
+
+    def get_mgr() -> AutoTeachManager:
+        if "m" not in holder:
+            root = data_root() if callable(data_root) else data_root
+            holder["m"] = AutoTeachManager(
+                Path(root), gateway_factory=plan_gateway_factory
+            )
+        return holder["m"]
+
+    @router.get("/status")
+    async def status(x_auth_token: str | None = Header(default=None)):
+        _auth(x_auth_token, expected_token)
+        return {
+            "ok": True,
+            "available": True,
+            "version": PLUGIN_VERSION,
+            "hardware": hardware_report(),
+            "label": "Premium (feature label; no billing)",
+        }
+
+    @router.get("/catalog")
+    async def catalog(x_auth_token: str | None = Header(default=None)):
+        _auth(x_auth_token, expected_token)
+        return {
+            "ok": True,
+            **public_catalog(),
+            "efforts": EFFORT_PRESETS,
+            "tasks": TASKS,
+            "teachers": [{"id": t, "label": TEACHERS[t]} for t in TEACHER_ROUTES],
+            "architectures": list(ARCHITECTURES),
+            "job_states": list(JOB_STATES),
+        }
+
+    @router.post("/plan")
+    async def plan(body: PlanBody, x_auth_token: str | None = Header(default=None)):
+        _auth(x_auth_token, expected_token)
+        sel = body.selection or {}
+        try:
+            p = propose_plan(sel)
+        except PlanValidationError as e:
+            decision = decide_session(
+                str(sel.get("game_id", "")),
+                str(sel.get("platform_id", "")),
+                str(sel.get("connector_id", "")),
+                str(sel.get("mode", "")),
+            )
+            raise HTTPException(
+                status_code=422,
+                detail={"errors": e.errors, "session": decision.to_dict()},
+            ) from e
+        decision = decide_session(p.game_id, p.platform_id, p.connector_id, p.mode)
+        return {
+            "ok": True,
+            "plan": p.to_dict(),
+            "plan_hash": p.plan_hash,
+            "session": decision.to_dict(),
+        }
+
+    @router.post("/gateway/preflight")
+    async def gateway_preflight(
+        body: GatewayBody, x_auth_token: str | None = Header(default=None)
+    ):
+        _auth(x_auth_token, expected_token)
+        try:
+            cfg = gateway_config_from_env(
+                body.route, body.model, body.base_url, body.cloud_consent, 3
+            )
+            client = OllaBridgeClient(cfg)
+        except GatewayError as e:
+            raise HTTPException(
+                status_code=422, detail={"code": e.code, "error": str(e)}
+            ) from e
+        import asyncio
+
+        res = await asyncio.to_thread(client.preflight)
+        return {"ok": res.ok, "preflight": res.to_dict(), "audit": client.audit}
+
+    @router.post("/jobs")
+    async def start(body: StartBody, x_auth_token: str | None = Header(default=None)):
+        _auth(x_auth_token, expected_token)
+        try:
+            rec = get_mgr().start(body.plan, body.approved_hash)
+        except PlanValidationError as e:
+            raise HTTPException(status_code=422, detail={"errors": e.errors}) from e
+        except (ApprovalError, BusyError) as e:
+            raise HTTPException(status_code=409, detail=str(e)) from e
+        return {"ok": True, "job": rec.to_dict()}
+
+    @router.get("/jobs")
+    async def list_jobs(x_auth_token: str | None = Header(default=None)):
+        _auth(x_auth_token, expected_token)
+        return {"ok": True, "jobs": [r.to_dict() for r in get_mgr().list()]}
+
+    @router.get("/jobs/{job_id}")
+    async def get_job(job_id: str, x_auth_token: str | None = Header(default=None)):
+        _auth(x_auth_token, expected_token)
+        rec = get_mgr().get(job_id)
+        if rec is None:
+            raise HTTPException(status_code=404, detail="job not found")
+        return {"ok": True, "job": rec.to_dict()}
+
+    @router.delete("/jobs/{job_id}")
+    async def cancel_job(job_id: str, x_auth_token: str | None = Header(default=None)):
+        _auth(x_auth_token, expected_token)
+        rec = get_mgr().cancel(job_id)
+        if rec is None:
+            raise HTTPException(status_code=404, detail="job not found")
+        return {"ok": True, "job": rec.to_dict(), "cancel_requested": True}
+
+    @router.get("/lineage/{game_id}/{task_id}")
+    async def lineage(
+        game_id: str, task_id: str, x_auth_token: str | None = Header(default=None)
+    ):
+        _auth(x_auth_token, expected_token)
+        try:
+            return {"ok": True, "lineage": get_mgr().lineage(game_id, task_id).load()}
+        except ValueError as e:
+            raise HTTPException(status_code=422, detail=str(e)) from e
+
+    @router.post("/lineage/{game_id}/{task_id}/rollback")
+    async def rollback(
+        game_id: str, task_id: str, x_auth_token: str | None = Header(default=None)
+    ):
+        _auth(x_auth_token, expected_token)
+        try:
+            return {
+                "ok": True,
+                "lineage": get_mgr().lineage(game_id, task_id).rollback(),
+            }
+        except ValueError as e:
+            raise HTTPException(status_code=409, detail=str(e)) from e
+
+    router.get_manager = get_mgr  # type: ignore[attr-defined]  # for tests
+    return router
