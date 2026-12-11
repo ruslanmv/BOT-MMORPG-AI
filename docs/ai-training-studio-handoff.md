@@ -115,3 +115,23 @@ step plus "Training labels" in the review. Tests:
 Results in `docs/premium-autoteach-m0-m1-evidence.md`. Next (needs owner
 decision): approved real recordings, which need a human-labeled test set to
 score the student honestly.
+
+## Settings -> Capture card (2026-12-11)
+
+- New Settings tab: lists video devices by name without opening them
+  (`platform_bridge/capture_devices.py`; DirectShow names via pygrabber on
+  Windows, capture cards ranked first with GamePilot's ranking), **Test** opens
+  the chosen device ~2 s through `UVCCaptureSource` (shared capture lock) and
+  reports resolution, fps and a fix for black/busy/unopenable/slow, **Use this
+  source** saves `<data>/premium/capture.json`. AutoTeach's capture-card sources
+  show the saved card with "Change in Settings". The recorder still captures the
+  screen (HDMI has no controller data to pair with frames).
+- `UVCCaptureSource` now opens with DirectShow first on Windows (its numbers
+  match the listed names), then Media Foundation.
+- Routes `GET /premium/capture/devices|selected`, `POST /premium/capture/select|test`
+  (Rust allowlist + tests). UI: `tauri-ui/js/capture-settings.js`.
+- Diagrams: `tauri-ui/images/diagram-console-capture.svg` (also in the Settings
+  help and both READMEs), `docs/images/diagram-autoteach.svg`.
+- Browser check with a simulated device list (no card in the sandbox): Elgato
+  pre-selected, test "Ready 1920x1080 59.8 fps", saved to the real sidecar,
+  AutoTeach shows it; 0 page errors. Not tested with a real card.

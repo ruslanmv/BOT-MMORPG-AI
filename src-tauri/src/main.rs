@@ -4813,6 +4813,9 @@ fn premium_route_allowed(method: &str, path: &str) -> bool {
         ("GET", ["ollabridge", "account"]) | ("DELETE", ["ollabridge", "account"]) => true,
         ("POST", ["ollabridge", "signin"]) | ("GET", ["ollabridge", "signin"]) => true,
         ("GET", ["ollabridge", "models"]) => true,
+        // Capture card chosen in Settings.
+        ("GET", ["capture", "devices"]) | ("GET", ["capture", "selected"]) => true,
+        ("POST", ["capture", "select"]) | ("POST", ["capture", "test"]) => true,
         _ => false,
     }
 }
@@ -7256,6 +7259,10 @@ mod tests {
         assert!(premium_route_allowed("POST", "/premium/ollabridge/signin"));
         assert!(premium_route_allowed("GET", "/premium/ollabridge/signin"));
         assert!(premium_route_allowed("GET", "/premium/ollabridge/models"));
+        assert!(premium_route_allowed("GET", "/premium/capture/devices"));
+        assert!(premium_route_allowed("GET", "/premium/capture/selected"));
+        assert!(premium_route_allowed("POST", "/premium/capture/select"));
+        assert!(premium_route_allowed("POST", "/premium/capture/test"));
     }
 
     #[test]
@@ -7272,6 +7279,8 @@ mod tests {
         assert!(!premium_route_allowed("PUT", "/premium/ollabridge/account"));
         assert!(!premium_route_allowed("GET", "/premium/ollabridge/token"));
         assert!(!premium_route_allowed("GET", "/premium/ollabridge/signin/x"));
+        assert!(!premium_route_allowed("DELETE", "/premium/capture/select"));
+        assert!(!premium_route_allowed("GET", "/premium/capture/devices/0"));
         assert!(!premium_route_allowed("GET", "/premium/lineage/../x"));
     }
 

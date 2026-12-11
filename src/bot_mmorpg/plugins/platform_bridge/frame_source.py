@@ -16,6 +16,7 @@ capability stays "declared" until a session's health check passes.
 
 from __future__ import annotations
 
+import sys
 import threading
 import time
 from collections import deque
@@ -249,6 +250,23 @@ class SimulatorFrameSource(FrameSource):
         return self.sim.render()
 
 
+def _default_opener(index: int):
+    """On Windows, DirectShow first: its device numbers match the names listed
+    in Settings (pygrabber). Media Foundation as the fallback. OpenCV's default
+    backend elsewhere."""
+    import cv2
+
+    if sys.platform != "win32":
+        return cv2.VideoCapture(index)
+    for backend in (cv2.CAP_DSHOW, cv2.CAP_MSMF):
+        cap = cv2.VideoCapture(index, backend)
+        if cap is not None and cap.isOpened():
+            return cap
+        if cap is not None:
+            cap.release()
+    return None
+
+
 class UVCCaptureSource(FrameSource):
     """OS video device (UVC capture card or OBS Virtual Camera). Read-only.
 
@@ -276,9 +294,7 @@ class UVCCaptureSource(FrameSource):
         claim_device(self._key, self.owner)
         try:
             if self._opener is None:
-                import cv2
-
-                self._opener = cv2.VideoCapture
+                self._opener = _default_opener
             self._cap = self._opener(self.device_index)
             if self._cap is None or not self._cap.isOpened():
                 raise CaptureError(f"could not open video device {self.device_index}")

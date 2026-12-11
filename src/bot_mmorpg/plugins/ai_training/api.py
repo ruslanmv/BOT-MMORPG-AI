@@ -47,6 +47,16 @@ class StartBody(BaseModel):
     approved_hash: str
 
 
+class CaptureSelectBody(BaseModel):
+    kind: str = "uvc"  # "uvc" (a capture card) or "screen"
+    device_index: Optional[int] = None
+    name: str = ""
+
+
+class CaptureTestBody(BaseModel):
+    device_index: int
+
+
 class GatewayBody(BaseModel):
     route: str
     model: str
@@ -95,6 +105,7 @@ def make_router(
     data_root: Path | Callable[[], Path],
     manager: Optional[AutoTeachManager] = None,
     ollabridge_transport=None,
+    capture_source_factory=None,
 ) -> APIRouter:
     """``data_root`` may be a callable so the sidecar resolves it at first use
     (no directories are created at import/app-construction time)."""
@@ -178,6 +189,56 @@ def make_router(
 
         res = await asyncio.to_thread(client.preflight)
         return {"ok": res.ok, "preflight": res.to_dict(), "audit": client.audit}
+
+    # ---- capture card chosen in Settings (names only until "Test") ----
+    def _data_root() -> Path:
+        return Path(data_root() if callable(data_root) else data_root)
+
+    @router.get("/capture/devices")
+    async def capture_devices_list(x_auth_token: Optional[str] = Header(default=None)):
+        _auth(x_auth_token, expected_token)
+        import asyncio
+
+        from ..platform_bridge import capture_devices as cd
+
+        devices = await asyncio.to_thread(cd.list_video_devices)
+        return {"devices": devices, "selected": cd.load_selection(_data_root())}
+
+    @router.get("/capture/selected")
+    async def capture_selected(x_auth_token: Optional[str] = Header(default=None)):
+        _auth(x_auth_token, expected_token)
+        from ..platform_bridge import capture_devices as cd
+
+        return cd.load_selection(_data_root())
+
+    @router.post("/capture/select")
+    async def capture_select(
+        body: CaptureSelectBody, x_auth_token: Optional[str] = Header(default=None)
+    ):
+        _auth(x_auth_token, expected_token)
+        from ..platform_bridge import capture_devices as cd
+
+        try:
+            return cd.save_selection(
+                _data_root(), body.kind, body.device_index, body.name
+            )
+        except ValueError as e:
+            raise HTTPException(status_code=422, detail=str(e)) from e
+
+    @router.post("/capture/test")
+    async def capture_test(
+        body: CaptureTestBody, x_auth_token: Optional[str] = Header(default=None)
+    ):
+        _auth(x_auth_token, expected_token)
+        if not 0 <= body.device_index <= 64:
+            raise HTTPException(status_code=422, detail="device_index out of range")
+        import asyncio
+
+        from ..platform_bridge import capture_devices as cd
+
+        return await asyncio.to_thread(
+            cd.test_device, body.device_index, 45, capture_source_factory
+        )
 
     # ---- optional OllaBridge account (adds Cloud teacher features only) ----
     def _account_call(fn, *args):

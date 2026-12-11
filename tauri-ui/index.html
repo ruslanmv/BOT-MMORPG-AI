@@ -550,6 +550,27 @@
     .settings-section h3 { font-size: 14px; font-weight: 700; margin: 0 0 14px;
       color: var(--text-main); letter-spacing: 0.02em; }
     .settings-section h3:not(:first-child) { margin-top: 22px; }
+    /* Capture card settings: one choice, one main action, plain status. */
+    .cap-intro { color: var(--text-dim); font-size: 13px; line-height: 1.5; margin: 0 0 14px; }
+    .cap-card { border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 16px; background: rgba(255,255,255,0.02); }
+    .cap-row { display: flex; gap: 10px; align-items: center; }
+    .cap-row .form-select { flex: 1 1 auto; min-width: 0; }
+    .cap-row .btn { white-space: nowrap; }
+    .cap-hint { font-size: 12px; color: var(--text-dim); margin: 8px 0 14px; }
+    .cap-status { display: flex; gap: 10px; align-items: center; font-size: 13px; margin-bottom: 6px; }
+    .cap-chip { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 3px 9px; border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.18); color: var(--text-dim); white-space: nowrap; }
+    .cap-chip[data-state="ok"] { color: var(--success); border-color: var(--success); }
+    .cap-chip[data-state="warn"] { color: #FFB74D; border-color: #FFB74D; }
+    .cap-chip[data-state="bad"] { color: var(--accent); border-color: var(--accent); }
+    .cap-chip[data-state="busy"] { color: var(--primary); border-color: var(--primary); }
+    .cap-tips { margin: 6px 0 0 18px; padding: 0; font-size: 12px; color: #FFB74D; line-height: 1.5; }
+    .cap-actions { display: flex; gap: 10px; align-items: center; margin-top: 14px; }
+    .cap-saved { font-size: 12px; color: var(--success); }
+    .cap-help { margin-top: 14px; font-size: 13px; color: var(--text-dim); }
+    .cap-help summary { cursor: pointer; color: var(--text-main); }
+    .cap-help ol { margin: 10px 0 0 18px; line-height: 1.6; }
+    .cap-diagram { display: block; width: 100%; max-width: 560px; margin: 10px 0; }
     .settings-row { display: flex; justify-content: space-between; align-items: center;
       padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.04); font-size: 13px; gap: 12px; }
     .settings-row:last-child { border-bottom: none; }
@@ -3073,6 +3094,9 @@
             <button class="settings-rail-btn" data-settings-tab="ai-provider" role="tab">
               <span class="rail-icon">🧠</span> AI Provider
             </button>
+            <button class="settings-rail-btn" data-settings-tab="capture" role="tab">
+              <span class="rail-icon">🎥</span> Capture card
+            </button>
 
             <div class="settings-rail-divider"></div>
             <div class="settings-rail-section">Status</div>
@@ -3127,6 +3151,41 @@
                   Stored locally in <code>.env</code> (dev: repo root, prod: app config dir).
                 </p>
               </div>
+            </section>
+
+            <!-- CAPTURE CARD ========================================= -->
+            <section class="settings-section" data-settings-pane="capture" aria-labelledby="cap-title">
+              <h3 id="cap-title">Capture card</h3>
+              <p class="cap-intro">Pick the card that brings your console's picture to this PC (for example an
+                Elgato). HDMI carries picture and sound only: the bot never controls your console.</p>
+              <div class="cap-card">
+                <label class="form-label" for="cap-device">Video source</label>
+                <div class="cap-row">
+                  <select class="form-select" id="cap-device" aria-describedby="cap-hint"></select>
+                  <button type="button" class="btn btn-secondary" id="cap-refresh" title="Look for devices again">↻ Refresh</button>
+                </div>
+                <p class="cap-hint" id="cap-hint">Capture cards are listed first and marked ★. Plugged it in just now? Press Refresh.</p>
+                <div class="cap-status" id="cap-status" role="status" aria-live="polite">
+                  <span class="cap-chip" id="cap-chip" data-state="idle">Not tested</span>
+                  <span id="cap-status-text">Press Test to check the picture (about 2 seconds).</span>
+                </div>
+                <ul class="cap-tips" id="cap-tips"></ul>
+                <div class="cap-actions">
+                  <button type="button" class="btn btn-secondary" id="cap-test">Test</button>
+                  <button type="button" class="btn btn--primary" id="cap-save">Use this source</button>
+                  <span class="cap-saved" id="cap-saved" aria-live="polite"></span>
+                </div>
+              </div>
+              <details class="cap-help">
+                <summary>How to connect a PS5 or Switch</summary>
+                <img src="./images/diagram-console-capture.svg" alt="Console HDMI OUT to the capture card HDMI IN; card HDMI OUT to the TV; card USB to the PC" class="cap-diagram" onerror="this.remove()">
+                <ol>
+                  <li>Console <b>HDMI OUT</b> → card <b>HDMI IN</b>. Card <b>HDMI OUT</b> → your TV.</li>
+                  <li>Card <b>USB</b> → a USB 3 port on this PC.</li>
+                  <li>PS5: turn off HDCP (Settings → System → HDMI → Enable HDCP).</li>
+                  <li>Close Elgato 4K Capture Utility, OBS or GamePilot if they are using the card.</li>
+                </ol>
+              </details>
             </section>
 
             <!-- RUNTIME (read-only status) =========================== -->
@@ -3322,6 +3381,7 @@
       // Auto-populate the Runtime tab when it's opened so the user
       // doesn't have to click anything to see status.
       if (tabId === 'runtime')      populateRuntimeTab();
+      if (tabId === 'capture' && window.captureSettings) window.captureSettings.open();
       if (tabId === 'system-tools') ensureDiagnosisIdle();
     }
 
@@ -3760,6 +3820,7 @@
   <script src="./js/wizard.js"></script>
   <link rel="stylesheet" href="./styles/premium.css">
   <script src="./js/premium.js"></script>
+  <script src="./js/capture-settings.js"></script>
   <!-- IMPORTANT: load main.js LAST. -->
   <script src="./main.js"></script>
 

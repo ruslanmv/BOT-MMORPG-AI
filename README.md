@@ -27,6 +27,8 @@ it trains, tests the new model on data it has never seen, keeps it only if it is
 better, and hands you an offline model in ModelHub.
 *"Premium" is just the name of the tab: it is free, nothing to buy.*
 
+![How AutoTeach works: choose, approve, train, test on unseen data, keep only a better model](docs/images/diagram-autoteach.svg)
+
 | 1 · Game & source | 2 · Goal, teacher & effort |
 |---|---|
 | ![Pick platform, game and capture source](docs/images/premium-autoteach/step1-source.png) | ![Choose the goal, an AI teacher and the effort](docs/images/premium-teacher-labels.png) |
@@ -51,9 +53,20 @@ better, and hands you an offline model in ModelHub.
   Measured live: the free OllaBridge route labeled the simulator scenes with
   **87-89 % agreement**, and a student trained only on those labels beat the
   baseline (macro-F1 **0.27-0.31 vs 0.14**) and passed the gate.
-- 🎥 **Capture from PS5 (Elgato), Switch or a PC game window**, sharing the card
-  safely with [GamePilot](https://github.com/ruslanmv/GamePilot): only one app
-  holds the card at a time.
+- 🎥 **Pick your capture card once** in **Settings → Capture card** (★ marks
+  cards like Elgato), press **Test** to see the resolution and frame rate, then
+  **Use this source**. Works with PS5 or Switch through a card, or a PC game
+  window, and shares the card safely with
+  [GamePilot](https://github.com/ruslanmv/GamePilot): only one app holds it at a time.
+
+![Console HDMI to the capture card, card HDMI to the TV, card USB to the PC](tauri-ui/images/diagram-console-capture.svg)
+
+<details>
+<summary>Settings → Capture card</summary>
+
+![Settings: choose the capture card, test it and use it](docs/images/settings-capture-card.png)
+
+</details>
 
 <details>
 <summary>Sign in with OllaBridge (optional)</summary>

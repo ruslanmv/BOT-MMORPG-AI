@@ -185,6 +185,8 @@
           )
         );
       }
+      const chosen = connectorsFor(s.platform_id).find((c) => c.connector_id === s.connector_id);
+      if (chosen && chosen.source_kind === "uvc_capture") box.appendChild(captureCardNote());
     }
     box.appendChild(
       h("div", { class: "pm-nav" }, h("button", { class: "btn btn--primary", type: "button", disabled: !(s.platform_id && s.game_id && s.connector_id), onclick: () => { state.step = 1; render(); } }, "Next"))
@@ -288,6 +290,27 @@
       )
     );
     return box;
+  }
+
+  // ------------------------------------------------- capture card (from Settings)
+  window.addEventListener("capture-selected", (e) => { state.capture = e.detail; render(); });
+  function captureCardNote() {
+    if (state.capture === undefined) {
+      state.capture = null;
+      api("GET", "/premium/capture/selected").then((r) => { state.capture = r; render(); }).catch(() => { state.capture = { kind: "screen" }; render(); });
+    }
+    const c = state.capture;
+    const openSettings = () => {
+      document.getElementById("settings-modal-overlay")?.classList.add("open");
+      if (typeof window.switchSettingsTab === "function") window.switchSettingsTab("capture");
+      else document.querySelector('[data-settings-tab="capture"]')?.click();
+    };
+    const text = !c ? "Checking the capture card…"
+      : c.kind === "uvc" ? `Capture card: ${c.name || "device " + c.device_index}`
+      : "No capture card chosen yet.";
+    return h("div", { class: "pm-account" + (c && c.kind === "uvc" ? " ok" : "") },
+      h("strong", {}, text), " ",
+      h("button", { type: "button", class: "btn btn-secondary", onclick: openSettings }, c && c.kind === "uvc" ? "Change in Settings" : "Choose in Settings"));
   }
 
   // ------------------------------------------------- optional OllaBridge account

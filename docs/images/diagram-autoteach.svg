@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 300" width="900" height="300" role="img" aria-labelledby="t d">
+  <title id="t">How AutoTeach trains a model</title>
+  <desc id="d">Choose the game, source, teacher and effort. Approve the exact plan. AutoTeach trains, then tests the model on data it has never seen. If it beats the baseline and your previous model it is kept and exported as an offline model to ModelHub for your review; if not, it is rejected and your previous model stays. Improvement rounds are limited.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#BB86FC"/>
+    </marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#CF6679"/>
+    </marker>
+  </defs>
+  <style>
+    .panel { fill: #13131b; }
+    .step { fill: #1e1e2a; stroke: #3a3a4d; stroke-width: 1.5; }
+    .ok { fill: #12261c; stroke: #00E676; stroke-width: 2; }
+    .no { fill: #2a161b; stroke: #CF6679; stroke-width: 1.5; }
+    .num { font: 800 12px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #BB86FC; letter-spacing: .08em; }
+    .title { font: 700 16px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #f2f2f7; }
+    .sub { font: 400 12px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #a9a9bd; }
+    .flow { stroke: #BB86FC; stroke-width: 2.5; fill: none; }
+    .back { stroke: #BB86FC; stroke-width: 2; fill: none; stroke-dasharray: 6 5; }
+    .rej { stroke: #CF6679; stroke-width: 2; fill: none; }
+    .lbl { font: 600 12px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #d9c8ff; }
+    .lblr { font: 600 12px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #f0a3b3; }
+    .lblg { font: 700 13px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #00E676; }
+  </style>
+  <rect class="panel" x="0" y="0" width="900" height="300" rx="18"/>
+
+  <rect class="step" x="24" y="70" width="150" height="96" rx="14"/>
+  <text class="num" x="40" y="96">1 · CHOOSE</text>
+  <text class="title" x="40" y="122">Game &amp; source</text>
+  <text class="sub" x="40" y="144">teacher · effort</text>
+
+  <rect class="step" x="198" y="70" width="150" height="96" rx="14"/>
+  <text class="num" x="214" y="96">2 · APPROVE</text>
+  <text class="title" x="214" y="122">Exact plan</text>
+  <text class="sub" x="214" y="144">limits · $0 · consent</text>
+
+  <rect class="step" x="372" y="70" width="150" height="96" rx="14"/>
+  <text class="num" x="388" y="96">3 · TRAIN</text>
+  <text class="title" x="388" y="122">On this PC</text>
+  <text class="sub" x="388" y="144">offline · stop anytime</text>
+
+  <rect class="step" x="546" y="70" width="150" height="96" rx="14"/>
+  <text class="num" x="562" y="96">4 · TEST</text>
+  <text class="title" x="562" y="122">Unseen data</text>
+  <text class="sub" x="562" y="144">must beat the old one</text>
+
+  <rect class="ok" x="726" y="70" width="152" height="96" rx="14"/>
+  <text class="num" x="742" y="96" style="fill:#00E676">5 · KEEP</text>
+  <text class="title" x="742" y="122">Better model</text>
+  <text class="sub" x="742" y="144">offline, in ModelHub</text>
+
+  <path class="flow" d="M174,118 L196,118" marker-end="url(#a)"/>
+  <path class="flow" d="M348,118 L370,118" marker-end="url(#a)"/>
+  <path class="flow" d="M522,118 L544,118" marker-end="url(#a)"/>
+  <path class="flow" d="M696,118 L724,118" marker-end="url(#a)"/>
+  <text class="lblg" x="711" y="58" text-anchor="middle">better?</text>
+
+  <!-- bounded improvement loop -->
+  <path class="back" d="M621,70 C621,24 447,24 447,68" marker-end="url(#a)"/>
+  <text class="lbl" x="534" y="30" text-anchor="middle">improve (limited rounds)</text>
+
+  <!-- rejected -->
+  <path class="rej" d="M621,166 L621,206" marker-end="url(#r)"/>
+  <rect class="no" x="512" y="208" width="218" height="58" rx="12"/>
+  <text class="title" x="621" y="232" text-anchor="middle" style="font-size:14px">Worse? Rejected</text>
+  <text class="lblr" x="621" y="252" text-anchor="middle">your previous model stays</text>
+
+  <text class="sub" x="24" y="250">New models are saved for review:</text>
+  <text class="sub" x="24" y="268">you decide when to use them. Roll back in one click.</text>
+</svg>
