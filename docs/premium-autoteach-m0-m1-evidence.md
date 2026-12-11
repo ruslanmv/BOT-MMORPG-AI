@@ -166,3 +166,22 @@ the free tier began returning 503 after ~60 requests. Conclusion: keep the plann
 simulator teacher; use Cloud routes for low-rate advice or labelling, with the request budget,
 and treat 503 as normal back-pressure. Requests sent in total: about 100, all to free routes or
 `homepilot-vision`.
+
+
+## Vision models as teachers: what exists and what was measured (2026-12-11)
+
+- **What the OllaBridge teacher does today:** in visual learning it runs the
+  preflight (one synthetic image) and `gateway_advice` (bounded
+  hyperparameter suggestions from dataset metadata, no frames). It does
+  **not** label frames: every training label comes from the simulator state
+  or the approved dataset. The roadmap's "teacher supplies semantic labels"
+  (M5) is designed, not built.
+- **Measured, live, free route** (`free-fast`, served by `gemini-2.5-flash`,
+  after preflight): direction of the goal relative to the agent on 30
+  CourierGrid frames (the visual-learning classes up/down/left/right, ground
+  truth from simulator state): **27/30 correct (90%; chance ~25%)**, median
+  1.7 s, 1 request failed (provider unavailable), errors: 2 x up -> left.
+- Earlier, choosing the next *action* on simulator frames: free-best 9/20,
+  homepilot-vision 4/20 (chance ~4/20). Vision models describe a scene well
+  and choose actions poorly; the simulator planner stays the action teacher.
+- These are simple synthetic frames; no claim about real game frames.
