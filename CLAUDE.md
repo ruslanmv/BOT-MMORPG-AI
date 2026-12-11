@@ -61,6 +61,8 @@ Space; https, or http on loopback for a local container) with
 - OllaBridge Local must be served by local Ollama; Cloud needs explicit consent. A concrete model must not be swapped; a Cloud route alias (`x_kind: route`) may resolve upstream and the served model is recorded.
 - Keep the existing app working; add a regression test with every fix.
 - Do not merge, deploy or spend without the owner's approval.
+- Work on `ultimate` only: branch from it and open PRs into it. Never merge
+  into `master` or `main`; the owner does that.
 
 ## Local development with GTA V
 
