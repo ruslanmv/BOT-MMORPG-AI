@@ -1,0 +1,21 @@
+{
+  "enabledMcpjsonServers": ["bot-mmorpg-dev"],
+  "permissions": {
+    "allow": [
+      "mcp__bot-mmorpg-dev__project_map",
+      "mcp__bot-mmorpg-dev__environment_check",
+      "mcp__bot-mmorpg-dev__run_tests",
+      "mcp__bot-mmorpg-dev__lint",
+      "mcp__bot-mmorpg-dev__sidecar_status",
+      "mcp__bot-mmorpg-dev__sidecar_logs",
+      "mcp__bot-mmorpg-dev__recent_errors",
+      "mcp__bot-mmorpg-dev__premium_jobs",
+      "mcp__bot-mmorpg-dev__premium_job",
+      "mcp__bot-mmorpg-dev__premium_lineage",
+      "mcp__bot-mmorpg-dev__premium_policy",
+      "mcp__bot-mmorpg-dev__premium_plan",
+      "mcp__bot-mmorpg-dev__modelhub_models",
+      "mcp__bot-mmorpg-dev__debug_recipe"
+    ]
+  }
+}

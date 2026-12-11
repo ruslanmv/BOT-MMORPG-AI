@@ -341,6 +341,51 @@ def test_gateway_error_mapping():
     assert not _client(FakeGateway(models=[])).preflight().model_listed
 
 
+def test_gateway_sends_explicit_user_agent():
+    # The hosted gateway's edge answers Python's default urllib UA with 403
+    # (Cloudflare error 1010), observed live on 2026-12-11.
+    t = FakeGateway()
+    _client(t).list_models()
+    ua = t.calls[0][2].get("User-Agent", "")
+    assert ua and not ua.lower().startswith("python-urllib")
+
+
+def test_cloud_route_alias_may_resolve_but_concrete_model_may_not():
+    served = {
+        "model": "gemini-2.5-flash",
+        "choices": [{"message": {"content": '{"color":"red"}'}}],
+    }
+    alias = [{"id": "free-best", "x_source": "route_alias", "x_kind": "route"}]
+    cloud = {
+        "route": "cloud",
+        "base_url": "https://gateway.example/v1",
+        "model": "free-best",
+        "cloud_consent": True,
+    }
+    c = _client(FakeGateway(models=alias, chat=served), **cloud)
+    r = c.preflight()
+    assert r.ok and r.model_kind == "route" and r.model_source == "route_alias"
+    assert r.served_model == "gemini-2.5-flash"
+    assert c.audit[-1]["served_model"] == "gemini-2.5-flash"
+    # Same reply for a concrete (non-route) model is a substitution.
+    concrete = [{"id": "free-best", "x_kind": "model"}]
+    r = _client(FakeGateway(models=concrete, chat=served), **cloud).preflight()
+    assert not r.ok and "model_substituted" in r.blockers[0]
+    # chat() before list_models() knows nothing about the id: strict.
+    c = _client(FakeGateway(models=alias, chat=served), **cloud)
+    with pytest.raises(GatewayError, match="model_substituted"):
+        c.chat([{"role": "user", "content": "hi"}])
+
+
+def test_gateway_maps_403():
+    class Edge(FakeGateway):
+        def __call__(self, method, url, headers, body, timeout):
+            return 403, b"error code: 1010"
+
+    with pytest.raises(GatewayError, match="forbidden"):
+        _client(Edge()).list_models()
+
+
 def test_gateway_config_policy_and_budget():
     with pytest.raises(GatewayError, match="egress_denied"):
         _client(FakeGateway(), base_url="https://gw.example.com/v1")

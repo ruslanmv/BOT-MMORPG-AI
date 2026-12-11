@@ -113,3 +113,56 @@ Other checks:
 - Optuna/MLflow not added (no new dependency without approval). Improvement is bounded on-policy rounds (simulator) or fixed learning-rate variants (visual), selected on validation only.
 - Simulator success rates are research-simulator results only. They do not transfer to GTA V, GTA VI or any console title, and nothing here automates a real game.
 - The first Balanced attempt was stopped by the 30-minute session limit while sharing the CPU; its persisted job record is marked `failed (interrupted)` on the next start, by design.
+
+## Live OllaBridge Cloud check (2026-12-11)
+
+The owner paired a device to their OllaBridge Cloud account (`https://app.ollabridge.com`,
+device `dev_hSi9Q2hh1Sdw`, label "BOT-MMORPG-AI dev (Claude Code)"). The device token is
+stored outside the repository (`~/.config/botmmo/pair.json`, mode 600) and was never
+printed or committed. Only free routes were exercised, plus `homepilot-vision`, whose
+paid rungs are used only if the account's policy authorises paid fallback.
+
+**Listed routes (`GET /v1/models`, 9):** `homepilot-auto`, `homepilot-vision`, `free-best`,
+`free-fast`, `qwen2.5:1.5b`, `free-flex`, `free-reasoning`, `cheap-reasoning`, `grok-best`.
+All are `x_kind: route`, `x_source: route_alias`, status healthy. `homepilot-auto`,
+`cheap-reasoning` and `grok-best` were not called (they may use paid providers).
+
+**Two client bugs found only by the live call, both fixed with regression tests:**
+
+1. Every request returned **403 "error code: 1010"**: the gateway's Cloudflare edge rejects
+   Python's default `Python-urllib/x.y` User-Agent. The client now sends
+   `bot-mmorpg-ai-autoteach/0.1`, and 403 maps to a `forbidden` error.
+2. After that, every call was refused as **`model_substituted`**: Cloud route aliases answer
+   with the upstream model (`free-best` → `openai/gpt-oss-120b`). The client now learns from
+   `/v1/models` whether the id is a route alias; for an alias the served model is accepted and
+   recorded (`served_model` in the preflight and the audit). A concrete model, or an id not
+   yet looked up, stays strict.
+
+**Results (through the app's own `OllaBridgeClient`):**
+
+| Route | Text (2+3 → JSON) | Served by | Vision preflight (red image) | Served by |
+|---|---|---|---|---|
+| free-fast | ok, 0.6 s | openai/gpt-oss-20b | **verified**, 1.3 s | gemini-2.5-flash |
+| free-best | ok, 1.8 s | openai/gpt-oss-120b | **verified**, 1.5 s | gemini-2.5-flash |
+| free-flex | ok, 1.9 s | nvidia/nemotron-3.5-lightning:free | not run | |
+| free-reasoning | ok, 0.8 s | openai/gpt-oss-120b | not run | |
+| qwen2.5:1.5b | ok, 0.8 s | openai/gpt-oss-120b (legacy name, not Qwen) | not run | |
+| homepilot-vision | not run | | **verified**, 1.3 s | gemini-2.5-flash |
+
+The gateway routes by capability: text and image requests to the same alias reach different
+upstreams. A verified image probe therefore says the *route* handled an image at that moment,
+not that every later request will reach the same model.
+
+**Can a Cloud route act as the courier teacher?** Exploratory, 20 held-out simulator frames
+(seeds 700000+, upscaled ×4), asking for the shortest-path move:
+
+| Route | Agreed with the planner | Errors | Random baseline |
+|---|---|---|---|
+| free-best | 9/20 | 3 (503 provider_unavailable) | 4/20 |
+| homepilot-vision | 4/20 | 8 (503 provider_unavailable) | 4/20 |
+
+Better than chance on free-best, far below the in-simulator planner (100% by construction), and
+the free tier began returning 503 after ~60 requests. Conclusion: keep the planner as the
+simulator teacher; use Cloud routes for low-rate advice or labelling, with the request budget,
+and treat 503 as normal back-pressure. Requests sent in total: about 100, all to free routes or
+`homepilot-vision`.

@@ -34,3 +34,11 @@ Ecosystem coordination (no changes pushed to other repos from this mission):
 - OllaBridge #54: client relies on `/v1/models` `source` for local-only proof and on 501 `unsupported_capability` for images (verified in source at 6a49b4f). Gap to raise: chat responses do not expose serving route/fallback, so per-request no-fallback cannot be proven client-side.
 - OllaBridge Cloud #73: client maps 503 `provider_unavailable`, 400 alias errors and refuses model substitution; cloud requires consent, https and $0 budget. Needs: published vision model + tenant-scoped key for an approved synthetic test.
 - Ecosystem #17 ("Ecosystem v4: repository intelligence, research and verified repair", ruslanmv/ecosystem, not attached to this session, not read): register this mission's evidence doc and the two-active-missions rule there; no changes made from this mission.
+
+### Claude Code developer connector (2026-12-11)
+
+`.mcp.json` registers `bot-mmorpg-dev` (`devtools/claude_connector/server.py`): tests, lint,
+sidecar start/status/logs/errors, AutoTeach jobs/lineage/policy/plan/demo, ModelHub listing
+and OllaBridge models/preflight/chat. Project guidance is in `CLAUDE.md`; slash commands in
+`.claude/commands/`. Live OllaBridge Cloud results and two client fixes (User-Agent, route
+aliases) are in `docs/premium-autoteach-m0-m1-evidence.md`.

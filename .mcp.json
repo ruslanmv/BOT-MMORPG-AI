@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "bot-mmorpg-dev": {
+      "type": "stdio",
+      "command": "python",
+      "args": ["devtools/claude_connector/server.py"],
+      "env": {}
+    }
+  }
+}

@@ -192,11 +192,16 @@ class PreflightResult:
     model_source: str | None = None
     local_inference_evidence: bool = False
     image_input: str = "unknown"  # verified | unsupported | unverified | unknown
+    model_kind: str | None = None  # "route" for a Cloud route alias
+    served_model: str | None = None  # upstream that answered the probe
     blockers: list[str] = field(default_factory=list)
     requests_used: int = 0
 
     def to_dict(self) -> dict[str, Any]:
         return dict(self.__dict__)
+
+
+USER_AGENT = "bot-mmorpg-ai-autoteach/0.1"
 
 
 class OllaBridgeClient:
@@ -208,10 +213,22 @@ class OllaBridgeClient:
         )
         self.requests_used = 0
         self.audit: list[dict[str, Any]] = []  # sizes/hashes only, never content
+        # Set by list_models(): "route" when the requested id is a published
+        # route alias (OllaBridge Cloud `x_kind: route`), which resolves to a
+        # concrete upstream model per request. Unknown means strict.
+        self.model_kind: str | None = None
+        self.last_served_model: str | None = None
 
     # ---- low level -------------------------------------------------------
     def _headers(self) -> dict[str, str]:
-        h = {"Content-Type": "application/json", "Accept": "application/json"}
+        # An explicit User-Agent is required: the hosted gateway sits behind
+        # Cloudflare, which answers Python's default "Python-urllib/x.y" with
+        # 403 "error code: 1010" before the request reaches OllaBridge.
+        h = {
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "User-Agent": USER_AGENT,
+        }
         if self.cfg.api_key:
             h["Authorization"] = f"Bearer {self.cfg.api_key}"
         return h
@@ -256,13 +273,21 @@ class OllaBridgeClient:
         status, data = self._call("GET", "/models")
         if status == 401:
             raise GatewayError("unauthorized", "gateway rejected the credentials")
+        if status == 403:
+            raise GatewayError(
+                "forbidden", "gateway or its edge refused the request (403)"
+            )
         if (
             status != 200
             or not isinstance(data, dict)
             or not isinstance(data.get("data"), list)
         ):
             raise GatewayError("models_unavailable", f"GET /models returned {status}")
-        return [m for m in data["data"] if isinstance(m, dict)]
+        models = [m for m in data["data"] if isinstance(m, dict)]
+        entry = next((m for m in models if m.get("id") == self.cfg.model), None)
+        if entry is not None:
+            self.model_kind = str(entry.get("x_kind") or entry.get("kind") or "model")
+        return models
 
     def chat(self, messages: list[dict[str, Any]], max_tokens: int = 200) -> str:
         payload = {
@@ -283,10 +308,20 @@ class OllaBridgeClient:
             )
         if status == 401:
             raise GatewayError("unauthorized", "gateway rejected the credentials")
+        if status == 403:
+            raise GatewayError(
+                "forbidden", "gateway or its edge refused the request (403)"
+            )
         if status != 200 or not isinstance(data, dict):
             raise GatewayError("bad_response", f"chat returned {status}")
         served = data.get("model")
-        if served and served != self.cfg.model:
+        self.last_served_model = str(served) if served else None
+        if self.audit:
+            self.audit[-1]["served_model"] = self.last_served_model
+        if served and served != self.cfg.model and self.model_kind != "route":
+            # A concrete model must never be silently swapped. A listed route
+            # alias is *expected* to resolve to an upstream model; that model
+            # is recorded above so evidence names what actually answered.
             raise GatewayError(
                 "model_substituted", f"requested {self.cfg.model!r}, served {served!r}"
             )
@@ -323,12 +358,16 @@ class OllaBridgeClient:
             return res
         entry = next((m for m in models if m.get("id") == self.cfg.model), None)
         res.model_listed = entry is not None
+        res.model_kind = self.model_kind
         if entry is None:
             res.blockers.append(
                 f"model {self.cfg.model!r} is not listed by the gateway"
             )
         else:
-            res.model_source = str(entry.get("source") or "") or None
+            # OllaBridge Local lists `source`; OllaBridge Cloud lists `x_source`.
+            res.model_source = (
+                str(entry.get("source") or entry.get("x_source") or "") or None
+            )
             res.local_inference_evidence = res.model_source in LOCAL_SOURCES
             if self.cfg.route == "local" and not res.local_inference_evidence:
                 res.blockers.append(
@@ -344,6 +383,7 @@ class OllaBridgeClient:
                     ),
                     max_tokens=30,
                 )
+                res.served_model = self.last_served_model
                 obj = extract_json(reply) or {}
                 res.image_input = (
                     "verified"

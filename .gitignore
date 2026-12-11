@@ -234,3 +234,9 @@ settings/session/
 !package.json
 !package-lock.json
 !tsconfig.json
+# Claude Code project connector + settings (shared with the team)
+!.mcp.json
+!.claude/settings.json
+# Personal Claude Code settings and dev data stay local
+.claude/settings.local.json
+.dev-data/
