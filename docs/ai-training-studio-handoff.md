@@ -88,3 +88,18 @@ Test: `tests/test_autoteach_platform.py::test_uvc_source_respects_another_apps_c
   first run on GitHub passed everything except Python 3.9 on Ubuntu, because
   `ubuntu-latest` (26.04) has no 3.9: that job now runs on ubuntu-24.04. Owner
   decision: drop Python 3.9 (end of life) or keep it.
+
+## Owner decisions (2026-12-11)
+
+- **Legacy datasets and split: left as they are.** The recorder saves pickled
+  `.npy` object arrays and the trainer unpickles them (the "secure" loader only
+  warns for untrusted files); the trainer's `random_split` over overlapping
+  windows leaks near-duplicate frames into validation. The owner trains only
+  on recordings they made, so neither is changed. Do not change them without a
+  new owner decision. (AutoTeach's own datasets already load with
+  `allow_pickle=False` and split by episode.)
+- **httpx: no change needed.** CI installs `.[dev,backend]`, which brings
+  httpx, so the route tests run (only installer-only checks skip).
+- **Python 3.9: kept.** Tested on ubuntu-24.04 because ubuntu-latest has no 3.9.
+- CI on `ultimate` is green (run on 09ab4ae: all test jobs, lint, security,
+  build).
