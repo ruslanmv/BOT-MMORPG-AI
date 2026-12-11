@@ -13,7 +13,8 @@ Design rules
   Python (``probes.py``).
 * Local first. Sidecar HTTP goes to loopback only. The ollabridge_* tools
   are the one exception: they call the OllaBridge gateway you configured
-  (Cloud or Local), a few requests per call, through the app's own client.
+  (Cloud or Local), a few requests per call, through the app's own client,
+  and the voice tools, which call the SonicAgent service (BOTMMO_SONIC_URL).
 * Read-mostly. The only things it changes are a sidecar it started itself
   (start/stop), demo runs written under ``.dev-data/claude/`` and requests
   you explicitly send to a loopback sidecar. It never edits source files,
@@ -999,6 +1000,347 @@ def t_ob_chat(a: dict[str, Any]) -> Any:
     )
 
 
+# ---------------------------------------------------------------------------
+# voice (SonicAgent speech-to-text / text-to-speech)
+# ---------------------------------------------------------------------------
+
+SONIC_DEFAULT_URL = "https://ruslanmv-sonicagent.hf.space"
+VOICE_DIR = DEV_DATA / "claude" / "voice"
+VOICE_MAX_UPLOAD = 2_000_000  # SonicAgent's default limit is 2 MiB
+VOICE_MAX_CHARS = 2000
+
+
+def sonic_base() -> str:
+    base = (
+        os.environ.get("BOTMMO_SONIC_URL", "").strip().rstrip("/") or SONIC_DEFAULT_URL
+    )
+    u = urllib.parse.urlsplit(base)
+    if u.username or u.password:
+        raise ToolError("credentials must not be embedded in BOTMMO_SONIC_URL")
+    if u.scheme != "https" and not is_loopback_url(base):
+        raise ToolError("BOTMMO_SONIC_URL must be https, or http on loopback")
+    return base
+
+
+def sonic_request(
+    method: str,
+    path: str,
+    *,
+    body: bytes | None = None,
+    content_type: str | None = None,
+    auth: bool = True,
+    timeout: float = 120,
+) -> tuple[int, dict[str, str], bytes]:
+    base = sonic_base()
+    headers = {"User-Agent": "bot-mmorpg-dev-connector/0.1", "Accept": "*/*"}
+    key = (
+        os.environ.get("BOTMMO_SONIC_API_KEY", "").strip()
+        or os.environ.get("SONIC_API_KEY", "").strip()
+    )
+    # No key in the environment: send none. Where a network proxy injects the
+    # key (cloud sessions), it adds the header itself.
+    if auth and key:
+        headers["Authorization"] = f"Bearer {key}"
+    if content_type:
+        headers["Content-Type"] = content_type
+    req = urllib.request.Request(base + path, data=body, method=method, headers=headers)
+    if is_loopback_url(base):
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    else:
+        opener = urllib.request.build_opener()
+    try:
+        with opener.open(
+            req, timeout=timeout
+        ) as resp:  # https or loopback, checked above
+            return resp.status, dict(resp.headers.items()), resp.read()
+    except urllib.error.HTTPError as e:
+        return e.code, dict(e.headers.items()), e.read()
+    except (urllib.error.URLError, OSError) as e:
+        raise ToolError(f"SonicAgent not reachable at {base}: {e}") from e
+
+
+def _sonic_error(status: int, raw: bytes) -> ToolError:
+    try:
+        err = json.loads(raw.decode("utf-8")).get("error", {})
+        msg = f"{err.get('code', 'error')}: {err.get('message', '')}"
+    except (ValueError, AttributeError):
+        msg = raw[:200].decode("utf-8", "replace")
+    hint = ""
+    if status == 401:
+        hint = " (set BOTMMO_SONIC_API_KEY to the service's SONIC_API_KEY)"
+    return ToolError(f"SonicAgent answered {status}: {msg}{hint}")
+
+
+def wav_info(data: bytes) -> dict[str, Any]:
+    import io
+    import wave
+
+    try:
+        with wave.open(io.BytesIO(data)) as w:
+            frames, rate = w.getnframes(), w.getframerate()
+            return {
+                "sample_rate": rate,
+                "channels": w.getnchannels(),
+                "seconds": round(frames / float(rate), 2) if rate else None,
+            }
+    except (wave.Error, EOFError) as e:
+        return {"error": f"not a readable WAV: {e}"}
+
+
+def _multipart(fields: dict[str, str], file_field: str, filename: str, data: bytes):
+    boundary = "----botmmo" + secrets.token_hex(12)
+    parts = []
+    for k, v in fields.items():
+        parts.append(
+            f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode()
+        )
+    parts.append(
+        (
+            f"--{boundary}\r\nContent-Disposition: form-data; "
+            f'name="{file_field}"; filename="{filename}"\r\n'
+            "Content-Type: audio/wav\r\n\r\n"
+        ).encode()
+        + data
+        + b"\r\n"
+    )
+    parts.append(f"--{boundary}--\r\n".encode())
+    return b"".join(parts), f"multipart/form-data; boundary={boundary}"
+
+
+def _play(path: Path) -> str:
+    """Play a WAV on this machine with a standard player. Best effort."""
+    if sys.platform == "win32":
+        try:
+            import winsound
+
+            winsound.PlaySound(str(path), winsound.SND_FILENAME)
+            return "played (winsound)"
+        except Exception as e:  # noqa: BLE001
+            return f"not played: {e}"
+    for player, args in (
+        ("afplay", []),
+        ("paplay", []),
+        ("aplay", ["-q"]),
+        ("ffplay", ["-nodisp", "-autoexit", "-loglevel", "quiet"]),
+    ):
+        exe = shutil.which(player)
+        if exe:
+            r = run([exe, *args, str(path)], 120)
+            return (
+                f"played ({player})"
+                if r["exit_code"] == 0
+                else f"{player} failed: {tail(r['stderr'], 3)}"
+            )
+    return "not played: no audio player found (afplay, paplay, aplay or ffplay)"
+
+
+def _speak(
+    text: str, voice: str | None, language: str | None
+) -> tuple[Path, dict[str, Any]]:
+    text = (text or "").strip()
+    if not text:
+        raise ToolError("text is empty")
+    if len(text) > VOICE_MAX_CHARS:
+        raise ToolError(f"text is longer than {VOICE_MAX_CHARS} characters")
+    payload: dict[str, Any] = {"text": text, "format": "wav"}
+    if voice:
+        payload["voice"] = voice
+    if language:
+        payload["language"] = language
+    status, headers, raw = sonic_request(
+        "POST",
+        "/v1/audio/speech",
+        body=json.dumps(payload).encode(),
+        content_type="application/json",
+    )
+    if status != 200:
+        raise _sonic_error(status, raw)
+    VOICE_DIR.mkdir(parents=True, exist_ok=True)
+    path = (
+        VOICE_DIR
+        / f"speech_{time.strftime('%Y%m%d-%H%M%S')}_{secrets.token_hex(3)}.wav"
+    )
+    path.write_bytes(raw)
+    h = {k.lower(): v for k, v in headers.items()}
+    return path, {
+        "path": str(path),
+        "bytes": len(raw),
+        "voice": h.get("x-sonic-voice"),
+        "request_id": h.get("x-request-id"),
+        **wav_info(raw),
+    }
+
+
+def _transcribe(path: Path, language: str | None) -> dict[str, Any]:
+    data = path.read_bytes()
+    if len(data) > VOICE_MAX_UPLOAD:
+        raise ToolError(
+            f"{path.name} is {len(data)} bytes; the limit is {VOICE_MAX_UPLOAD}"
+        )
+    fields = {"language": language} if language else {}
+    body, ctype = _multipart(fields, "file", path.name, data)
+    status, _, raw = sonic_request(
+        "POST", "/v1/audio/transcriptions", body=body, content_type=ctype
+    )
+    if status != 200:
+        raise _sonic_error(status, raw)
+    return json.loads(raw.decode("utf-8"))
+
+
+def _words(s: str) -> list[str]:
+    return [
+        "".join(c for c in w.lower() if c.isalnum())
+        for w in s.split()
+        if any(c.isalnum() for c in w)
+    ]
+
+
+def word_error_rate(ref: str, hyp: str) -> float:
+    r, h = _words(ref), _words(hyp)
+    if not r:
+        return 0.0 if not h else 1.0
+    prev = list(range(len(h) + 1))
+    for i, rw in enumerate(r, 1):
+        cur = [i] + [0] * len(h)
+        for j, hw in enumerate(h, 1):
+            cur[j] = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (rw != hw))
+        prev = cur
+    return round(prev[-1] / len(r), 3)
+
+
+_LANG = {"type": "string", "description": "en, es, fr, de, it or pt"}
+
+
+@tool(
+    "voice_status",
+    "Is the SonicAgent speech service ready (speech-to-text model, voices, languages) and does "
+    "the configured key work? Service: BOTMMO_SONIC_URL (default the Hugging Face Space).",
+)
+def t_voice_status(_: dict[str, Any]) -> dict[str, Any]:
+    out: dict[str, Any] = {"base_url": sonic_base()}
+    status, _, raw = sonic_request("GET", "/health/ready", auth=False, timeout=60)
+    try:
+        ready = json.loads(raw.decode("utf-8"))
+        tts = ready.get("tts", {})
+        out["ready"] = {
+            "status": ready.get("status"),
+            "stt": {
+                k: ready.get("stt", {}).get(k)
+                for k in ("ready", "model", "device", "languages")
+            },
+            "tts": {"ready": tts.get("ready"), "voices": len(tts.get("voices") or [])},
+        }
+    except ValueError:
+        out["ready"] = {"http_status": status}
+    status, _, raw = sonic_request("GET", "/v1/audio/capabilities", timeout=60)
+    out["authenticated"] = status == 200
+    if status != 200:
+        out["auth_error"] = str(_sonic_error(status, raw))
+    return out
+
+
+@tool(
+    "voice_list",
+    "Voices SonicAgent offers (id, language, gender label, Companion/Secretary profile).",
+    _obj({"language": _LANG}),
+)
+def t_voice_list(a: dict[str, Any]) -> Any:
+    status, _, raw = sonic_request("GET", "/v1/voices", auth=False, timeout=60)
+    if status != 200:
+        raise _sonic_error(status, raw)
+    data = json.loads(raw.decode("utf-8"))
+    voices = data.get("voices") or data.get("data") or []
+    lang = (a.get("language") or "").lower()
+    keep = (
+        "id",
+        "name",
+        "language",
+        "locale",
+        "gender",
+        "profile",
+        "profiles",
+        "quality",
+        "ready",
+    )
+    rows = []
+    for v in voices:
+        if not isinstance(v, dict):
+            continue
+        blob = json.dumps(v).lower()
+        if lang and f'"{lang}' not in blob and f"{lang}_" not in blob:
+            continue
+        rows.append({k: v[k] for k in keep if k in v})
+    return {"count": len(rows), "styles": data.get("styles"), "voices": rows}
+
+
+@tool(
+    "speak",
+    "Text to speech with SonicAgent. Saves a WAV under .dev-data/claude/voice/ and can play it "
+    "on this machine. Use it to voice-test app messages or to announce a finished task.",
+    _obj(
+        {
+            "text": {"type": "string", "maxLength": VOICE_MAX_CHARS},
+            "voice": {
+                "type": "string",
+                "description": "voice id from voice_list; default: service default",
+            },
+            "language": _LANG,
+            "play": {"type": "boolean", "default": False},
+        },
+        ["text"],
+    ),
+)
+def t_speak(a: dict[str, Any]) -> dict[str, Any]:
+    path, info = _speak(a["text"], a.get("voice"), a.get("language"))
+    if a.get("play"):
+        info["playback"] = _play(path)
+    return info
+
+
+@tool(
+    "transcribe",
+    "Speech to text with SonicAgent (Whisper). The WAV must be inside the repository (e.g. "
+    ".dev-data/...) and at most 2 MB; the service limits clip length (15 s by default).",
+    _obj({"path": {"type": "string"}, "language": _LANG}, ["path"]),
+)
+def t_transcribe(a: dict[str, Any]) -> dict[str, Any]:
+    p = inside(REPO, a["path"])
+    if not p.is_file():
+        raise ToolError(f"no file {p}")
+    return _transcribe(p, a.get("language"))
+
+
+@tool(
+    "voice_roundtrip",
+    "Self-test: speak a sentence, transcribe the audio back, report the word error rate.",
+    _obj(
+        {
+            "text": {
+                "type": "string",
+                "default": "Training finished. The new model passed evaluation.",
+            },
+            "voice": {"type": "string"},
+            "language": _LANG,
+        }
+    ),
+)
+def t_voice_roundtrip(a: dict[str, Any]) -> dict[str, Any]:
+    text = a.get("text") or "Training finished. The new model passed evaluation."
+    t0 = time.monotonic()
+    path, spoken = _speak(text, a.get("voice"), a.get("language"))
+    t1 = time.monotonic()
+    heard = _transcribe(path, a.get("language"))
+    t2 = time.monotonic()
+    return {
+        "text": text,
+        "heard": heard.get("text"),
+        "word_error_rate": word_error_rate(text, heard.get("text", "")),
+        "speech": spoken,
+        "transcription_model": heard.get("model"),
+        "seconds": {"speak": round(t1 - t0, 2), "transcribe": round(t2 - t1, 2)},
+    }
+
+
 @tool(
     "debug_recipe", "The project's own tiered debug recipe (scripts/debug_recipe.txt)."
 )
@@ -1034,7 +1376,8 @@ def handle(msg: dict[str, Any]) -> dict[str, Any] | None:
             "instructions": (
                 "Developer tools for BOT-MMORPG-AI. Start with project_map or environment_check; "
                 "run_tests/lint to verify a change; sidecar_start + sidecar_status + recent_errors "
-                "to debug the backend; premium_* to inspect AutoTeach jobs and policy; ollabridge_* to check the "
+                "to debug the backend; premium_* to inspect AutoTeach jobs and policy; voice_*/speak/transcribe for "
+                "SonicAgent speech; ollabridge_* to check the "
                 "gateway models the app's teacher would use."
             ),
         }

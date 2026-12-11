@@ -184,3 +184,179 @@ def test_sidecar_lifecycle(conn):
     finally:
         err, text = conn.call("sidecar_stop")
         assert json.loads(text)["stopped"] is True
+
+
+# ---- voice tools against a fake loopback SonicAgent ---------------------------
+
+
+def _fake_sonic(key):
+    import io
+    import threading
+    import wave
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    seen = {}
+
+    def wav_bytes():
+        buf = io.BytesIO()
+        with wave.open(buf, "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(22050)
+            w.writeframes(b"\0\0" * 22050)
+        return buf.getvalue()
+
+    class H(BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def _send(self, code, body, ctype="application/json", extra=None):
+            data = body if isinstance(body, bytes) else json.dumps(body).encode()
+            self.send_response(code)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(data)))
+            for k, v in (extra or {}).items():
+                self.send_header(k, v)
+            self.end_headers()
+            self.wfile.write(data)
+
+        def _authed(self):
+            if self.headers.get("Authorization") != f"Bearer {key}":
+                self._send(401, {"error": {"code": "unauthenticated", "message": "no"}})
+                return False
+            return True
+
+        def do_GET(self):
+            if self.path == "/health/ready":
+                self._send(
+                    200,
+                    {
+                        "status": "ready",
+                        "stt": {
+                            "ready": True,
+                            "model": "whisper-tiny",
+                            "languages": ["en"],
+                        },
+                        "tts": {"ready": True, "voices": ["en_US-lessac-medium"]},
+                    },
+                )
+            elif self.path == "/v1/voices":
+                self._send(
+                    200,
+                    {
+                        "voices": [
+                            {
+                                "id": "en_US-lessac-medium",
+                                "language": "en",
+                                "gender": "female",
+                            },
+                            {
+                                "id": "it_IT-paola-medium",
+                                "language": "it",
+                                "gender": "female",
+                            },
+                        ]
+                    },
+                )
+            elif self.path == "/v1/audio/capabilities" and self._authed():
+                self._send(200, {"version": 1})
+
+        def do_POST(self):
+            body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+            if not self._authed():
+                return
+            if self.path == "/v1/audio/speech":
+                seen["speech"] = json.loads(body)
+                self._send(
+                    200,
+                    wav_bytes(),
+                    "audio/wav",
+                    {"X-Sonic-Voice": "en_US-lessac-medium"},
+                )
+            elif self.path == "/v1/audio/transcriptions":
+                seen["upload"] = body
+                self._send(
+                    200,
+                    {
+                        "text": "Training finished. The new model passed evaluation.",
+                        "language": "en",
+                        "model": "whisper-tiny",
+                        "is_final": True,
+                        "request_id": "r1",
+                        "duration_ms": 1000,
+                    },
+                )
+
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv, seen
+
+
+def test_voice_tools_round_trip_against_fake_service():
+    key = "k" * 32
+    srv, seen = _fake_sonic(key)
+    c = Conn(
+        {
+            "BOTMMO_SONIC_URL": f"http://127.0.0.1:{srv.server_address[1]}",
+            "BOTMMO_SONIC_API_KEY": key,
+        }
+    )
+    try:
+        c.send("initialize", {"protocolVersion": "2025-06-18"})
+        err, text = c.call("voice_status")
+        st = json.loads(text)
+        assert not err and st["authenticated"] and st["ready"]["tts"]["voices"] == 1
+        err, text = c.call("voice_list", {"language": "it"})
+        assert [v["id"] for v in json.loads(text)["voices"]] == ["it_IT-paola-medium"]
+        err, text = c.call("voice_roundtrip", {"language": "en"})
+        rt = json.loads(text)
+        assert not err and rt["word_error_rate"] == 0.0
+        assert rt["speech"]["seconds"] == 1.0 and rt["speech"]["sample_rate"] == 22050
+        assert seen["speech"]["text"].startswith("Training finished")
+        assert b'name="file"' in seen["upload"] and b"RIFF" in seen["upload"]
+        assert key not in text
+        wav = Path(rt["speech"]["path"])
+        assert wav.is_file() and (REPO / ".dev-data") in wav.parents
+        wav.unlink()
+        err, text = c.call("transcribe", {"path": "/etc/hostname"})
+        assert err and "outside" in text
+        err, text = c.call("speak", {"text": "x" * 2001})
+        assert err
+    finally:
+        c.close()
+        srv.shutdown()
+
+
+def test_voice_wrong_key_and_remote_http_are_refused():
+    srv, _ = _fake_sonic("k" * 32)
+    c = Conn(
+        {
+            "BOTMMO_SONIC_URL": f"http://127.0.0.1:{srv.server_address[1]}",
+            "BOTMMO_SONIC_API_KEY": "wrong-key-wrong-key-wrong",
+        }
+    )
+    try:
+        c.send("initialize", {"protocolVersion": "2025-06-18"})
+        err, text = c.call("speak", {"text": "hello"})
+        assert err and "401" in text and "BOTMMO_SONIC_API_KEY" in text
+    finally:
+        c.close()
+        srv.shutdown()
+    c = Conn({"BOTMMO_SONIC_URL": "http://example.com"})
+    try:
+        c.send("initialize", {"protocolVersion": "2025-06-18"})
+        err, text = c.call("speak", {"text": "hello"})
+        assert err and "https" in text
+    finally:
+        c.close()
+
+
+def test_word_error_rate():
+    sys.path.insert(0, str(SERVER.parent))
+    try:
+        import server as conn_server
+    finally:
+        sys.path.remove(str(SERVER.parent))
+    wer = conn_server.word_error_rate
+    assert wer("Hello, world.", "hello world") == 0.0
+    assert wer("a b c d", "a x c") == 0.5

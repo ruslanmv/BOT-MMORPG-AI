@@ -42,3 +42,9 @@ sidecar start/status/logs/errors, AutoTeach jobs/lineage/policy/plan/demo, Model
 and OllaBridge models/preflight/chat. Project guidance is in `CLAUDE.md`; slash commands in
 `.claude/commands/`. Live OllaBridge Cloud results and two client fixes (User-Agent, route
 aliases) are in `docs/premium-autoteach-m0-m1-evidence.md`.
+
+Voice tools (SonicAgent, `ruslanmv/sonicagent`): `voice_status`, `voice_list`, `speak`,
+`transcribe`, `voice_roundtrip` (speak → transcribe → word error rate). Configure with
+`BOTMMO_SONIC_URL` and `BOTMMO_SONIC_API_KEY`. Tested against a fake loopback service; the
+live Space is ready (Whisper Tiny, 54 voices) but rejected the key saved on 2026-12-11 with 401,
+so no live round trip is claimed yet.

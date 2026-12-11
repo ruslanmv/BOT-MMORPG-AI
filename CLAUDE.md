@@ -19,6 +19,7 @@ ad-hoc shell commands:
 | AutoTeach job failed/blocked/rejected | `premium_jobs`, `premium_job`, `premium_lineage`, `premium_policy`, `premium_plan`, `premium_demo` |
 | Models on disk | `modelhub_models` |
 | OllaBridge teacher check | `ollabridge_models`, `ollabridge_preflight`, `ollabridge_chat` |
+| Voice (SonicAgent) | `voice_status`, `voice_list`, `speak` (optionally plays it), `transcribe`, `voice_roundtrip` |
 
 Slash commands: `/debug-sidecar`, `/debug-autoteach-job`, `/check`.
 
@@ -26,7 +27,10 @@ The connector uses `.venv` (or `BOTMMO_PYTHON`) for anything needing torch. To
 inspect an app that is already running, set `BOTMMO_SIDECAR_URL` (loopback) and
 `BOTMMO_SIDECAR_TOKEN` before starting Claude Code. OllaBridge Cloud credentials
 come from `BOTMMO_OLLABRIDGE_CLOUD_KEY` or a device paired into
-`~/.config/botmmo/pair.json` — never commit or print them.
+`~/.config/botmmo/pair.json` — never commit or print them. Voice tools call
+SonicAgent at `BOTMMO_SONIC_URL` (default the `ruslanmv/SonicAgent` Hugging Face
+Space; https, or http on loopback for a local container) with
+`BOTMMO_SONIC_API_KEY` (the service's `SONIC_API_KEY`). WAVs go to `.dev-data/claude/voice/`.
 
 ## Layout
 

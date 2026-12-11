@@ -1,5 +1,7 @@
 {
-  "enabledMcpjsonServers": ["bot-mmorpg-dev"],
+  "enabledMcpjsonServers": [
+    "bot-mmorpg-dev"
+  ],
   "permissions": {
     "allow": [
       "mcp__bot-mmorpg-dev__project_map",
@@ -15,7 +17,9 @@
       "mcp__bot-mmorpg-dev__premium_policy",
       "mcp__bot-mmorpg-dev__premium_plan",
       "mcp__bot-mmorpg-dev__modelhub_models",
-      "mcp__bot-mmorpg-dev__debug_recipe"
+      "mcp__bot-mmorpg-dev__debug_recipe",
+      "mcp__bot-mmorpg-dev__voice_status",
+      "mcp__bot-mmorpg-dev__voice_list"
     ]
   }
 }
