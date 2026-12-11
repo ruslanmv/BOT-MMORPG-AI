@@ -103,3 +103,15 @@ Test: `tests/test_autoteach_platform.py::test_uvc_source_respects_another_apps_c
 - **Python 3.9: kept.** Tested on ubuntu-24.04 because ubuntu-latest has no 3.9.
 - CI on `ultimate` is green (run on 09ab4ae: all test jobs, lint, security,
   build).
+
+## AI teacher labels (2026-12-11)
+
+Owner-approved, simulator first. Plan field `label_source` ("genuine" default,
+"teacher"); rules: visual_only, OllaBridge teacher, research_sim only.
+`AutoTeachManager._teacher_label` labels training frames; `_train(...,
+train_arrays=)` uses them; val/test stay genuine. UI: checkbox in the teacher
+step plus "Training labels" in the review. Tests:
+`tests/test_autoteach_teacher_labels.py` (fake teacher that reads the PNG).
+Results in `docs/premium-autoteach-m0-m1-evidence.md`. Next (needs owner
+decision): approved real recordings, which need a human-labeled test set to
+score the student honestly.

@@ -100,6 +100,7 @@ def propose_plan(
         else 0,
         teacher_model=str(selection.get("teacher_model", "")),
         cloud_consent=bool(selection.get("cloud_consent", False)),
+        label_source=str(selection.get("label_source", "genuine") or "genuine"),
         dataset_id=str(selection.get("dataset_id", "")),
         rationale=rationale,
         caveats=caveats,

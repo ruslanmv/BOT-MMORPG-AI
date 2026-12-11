@@ -27,7 +27,7 @@
     status: null,
     catalog: null,
     step: 0,
-    sel: { platform_id: "", game_id: "", connector_id: "", task_id: "", mode: "", teacher_route: "", effort: "quick", teacher_model: "", cloud_consent: false, dataset_id: "", max_teacher_requests: 0 },
+    sel: { platform_id: "", game_id: "", connector_id: "", task_id: "", mode: "", teacher_route: "", effort: "quick", teacher_model: "", cloud_consent: false, dataset_id: "", max_teacher_requests: 0, label_source: "genuine" },
     plan: null,
     planHash: "",
     session: null,
@@ -253,6 +253,13 @@
       if (s.teacher_route === "ollabridge_cloud") {
         box.appendChild(h("label", { class: "pm-field" }, h("input", { type: "checkbox", checked: s.cloud_consent, onchange: (e) => { s.cloud_consent = e.target.checked; } }), " I consent to sending approved frames to my OllaBridge Cloud endpoint. Spending stays at $0."));
       }
+      if (s.teacher_route.startsWith("ollabridge") && s.mode === "visual_only" && s.platform_id === "research_sim") {
+        box.appendChild(h("label", { class: "pm-field" },
+          h("input", { type: "checkbox", checked: s.label_source === "teacher", onchange: (e) => { s.label_source = e.target.checked ? "teacher" : "genuine"; if (e.target.checked && s.max_teacher_requests < 100) s.max_teacher_requests = 100; render(); } }),
+          " Let the teacher label the training frames (AI-inferred labels; the student is still scored on the simulator's real labels). Uses up to ",
+          h("input", { type: "number", min: "10", max: "500", value: s.max_teacher_requests, style: "width:5em", oninput: (e) => { s.max_teacher_requests = Math.max(1, Math.min(500, parseInt(e.target.value || "0", 10))); } }),
+          " teacher requests."));
+      } else if (s.label_source === "teacher") { s.label_source = "genuine"; }
       if (s.platform_id !== "research_sim") {
         box.appendChild(h("label", { class: "pm-field" }, "Approved dataset id ", h("input", { type: "text", value: s.dataset_id, oninput: (e) => { s.dataset_id = e.target.value.trim(); } })));
       }
@@ -399,6 +406,7 @@
         ["Source", p.connector_id],
         ["Learning mode", p.mode.replace(/_/g, " ")],
         ["Teacher", p.teacher_route],
+        ["Training labels", p.label_source === "teacher" ? "AI teacher (" + p.teacher_model + "), scored on real labels" : "genuine"],
         ["Student model", `${p.architecture} (no pretrained download)`],
         ["Epochs per round", p.epochs],
         ["Improvement rounds (max)", p.max_improvement_rounds],

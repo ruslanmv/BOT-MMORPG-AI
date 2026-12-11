@@ -47,6 +47,22 @@ from .schemas import TERMINAL_STATES, AutoTeachPlan, PlanValidationError, can_tr
 
 COURIER_CLASSES = list(simmod.ACTIONS)
 SCENE_CLASSES = ["goal_up", "goal_down", "goal_left", "goal_right"]
+# What a vision teacher is told about the research-simulator frames.
+SCENE_TEACHER_CONTEXT = (
+    "Top-down grid game. The BLUE square is the player, the GREEN square is the "
+    "goal, grey squares are walls, the background is black. Up means towards the "
+    "top of the image."
+)
+SCENE_TEACHER_HELP = {
+    "goal_up": "the green goal is mostly above the blue player",
+    "goal_down": "the green goal is mostly below the blue player",
+    "goal_left": "the green goal is mostly to the left of the blue player",
+    "goal_right": "the green goal is mostly to the right of the blue player",
+}
+TEACHER_MAX_CONSECUTIVE_FAILURES = 5
+# Pause after a failed teacher request, growing with each failure in a row, so a
+# brief provider outage (free tiers) does not end labeling early.
+TEACHER_BACKOFF_S = 1.5
 
 
 class Cancelled(Exception):
@@ -668,6 +684,13 @@ class AutoTeachManager:
             from .advisor import gateway_advice
 
             rec.metrics["advisor"] = gateway_advice(client, report, plan)
+        teacher_train = None
+        if plan.label_source == "teacher":
+            if client is None:
+                raise Blocked("teacher labels need a working OllaBridge teacher")
+            teacher_train = self._teacher_label(
+                rec, plan, ctx, client, dataset_id, classes, run_dir
+            )
 
         # Bounded trials: learning-rate variants, selected on validation only.
         lr_variants = [
@@ -693,6 +716,7 @@ class AutoTeachManager:
                 dataset_id,
                 len(classes),
                 None,
+                train_arrays=teacher_train,
             )
             self._set(rec, "evaluating", f"trial {i + 1} on validation episodes")
             val = self._split_metrics(plan, dataset_id, model, len(classes), "val")
@@ -741,6 +765,114 @@ class AutoTeachManager:
         self._finish(rec, plan, model, g, dataset_id, run_dir)
 
     # ---- shared pieces --------------------------------------------------------
+    # ---- vision teacher labels (simulator first) ---------------------------
+    def _teacher_label(self, rec, plan, ctx, client, dataset_id, classes, run_dir):
+        """Have the gateway vision model label a bounded, reproducible sample of
+        the *training* split. Only answers that name one of the classes are
+        used (no guessing); the request budget, consecutive failures and
+        cancellation stop it. Agreement with the genuine labels is reported for
+        information only and never feeds training."""
+        from .gateway import BudgetExceeded, GatewayError, extract_json
+
+        # Still in "collecting": labeling is part of preparing the training data.
+        self._progress(rec, phase="teacher labeling training frames")
+        split = self._split(plan, dataset_id)
+        tr = ds.collect_split(self.root / "datasets", dataset_id, split["train"])
+        n = len(tr.labels)
+        budget = max(0, plan.max_teacher_requests - getattr(client, "requests_used", 0))
+        order = np.random.default_rng(plan.seed).permutation(n)[:budget]
+        sim = plan.platform_id == "research_sim"
+        context = SCENE_TEACHER_CONTEXT if sim else "A game screenshot."
+        helps = SCENE_TEACHER_HELP if sim else {}
+        options = "; ".join(f"{c}: {helps.get(c, c)}" for c in classes)
+        prompt = (
+            f"{context} Choose the ONE label that fits this image. Labels: {options}. "
+            'Reply ONLY with JSON {"label": "<one of the labels>"}.'
+        )
+        picked, labels, log = [], [], []
+        failures = consecutive = 0
+        for k, idx in enumerate(order):
+            ctx.check()
+            frame = tr.frames[idx]
+            scale = max(1, 128 // max(1, min(frame.shape[:2])))
+            img = (
+                np.kron(frame, np.ones((scale, scale, 1), np.uint8))
+                if scale > 1
+                else frame
+            )
+            try:
+                reply = client.chat(client.image_message(prompt, img), max_tokens=40)
+            except BudgetExceeded:
+                break
+            except GatewayError as e:
+                failures += 1
+                consecutive += 1
+                log.append({"frame": int(idx), "error": e.code})
+                if consecutive >= TEACHER_MAX_CONSECUTIVE_FAILURES:
+                    break
+                pause_until = time.monotonic() + TEACHER_BACKOFF_S * consecutive
+                while time.monotonic() < pause_until:
+                    ctx.check()  # cancellation still stops it at once
+                    time.sleep(0.1)
+                continue
+            consecutive = 0
+            # A route alias may switch upstream models between requests; record
+            # which model labeled each frame (some upstreams cannot see images).
+            last = (getattr(client, "audit", None) or [{}])[-1]
+            served_by = last.get("served_model") or plan.teacher_model
+            name = str((extract_json(reply) or {}).get("label", "")).strip()
+            if name not in classes:
+                log.append(
+                    {"frame": int(idx), "unusable": True, "served_by": served_by}
+                )
+                continue
+            picked.append(int(idx))
+            labels.append(classes.index(name))
+            log.append({"frame": int(idx), "label": name, "served_by": served_by})
+            if k % 5 == 0:
+                self._progress(rec, teacher_labeled=len(picked), teacher_asked=k + 1)
+        audit = getattr(client, "audit", []) or []
+        served = sorted({a.get("served_model") for a in audit if a.get("served_model")})
+        genuine = tr.labels[picked] if picked else np.array([], np.int64)
+        agree = float(np.mean(genuine == np.asarray(labels))) if picked else None
+        by_model: dict = {}
+        for entry, lab_i in zip([x for x in log if "label" in x], range(len(picked))):
+            m = by_model.setdefault(entry["served_by"], {"labeled": 0, "agree": 0})
+            m["labeled"] += 1
+            m["agree"] += int(genuine[lab_i] == labels[lab_i])
+        for m in by_model.values():
+            m["agreement_with_genuine"] = round(m.pop("agree") / m["labeled"], 4)
+        report = {
+            "label_source": "teacher",
+            "by_served_model": by_model,
+            "teacher_model": plan.teacher_model,
+            "served_models": served,
+            "train_frames_available": int(n),
+            "asked": len(log),
+            "labeled": len(picked),
+            "unusable_answers": sum(1 for x in log if x.get("unusable")),
+            "failed_requests": failures,
+            "requests_used": int(getattr(client, "requests_used", 0)),
+            # Information only (the simulator knows the truth); not used to train.
+            "agreement_with_genuine": None if agree is None else round(agree, 4),
+            "provenance": "teacher_inferred",
+        }
+        rec.metrics["teacher_labels"] = report
+        (Path(run_dir) / "teacher_labels.json").write_text(
+            json.dumps({"report": report, "labels": log}, indent=1), encoding="utf-8"
+        )
+        minimum = max(8, 2 * len(classes))
+        if len(picked) < minimum:
+            raise Blocked(
+                f"the teacher labeled only {len(picked)} frames (need {minimum}); "
+                "raise the request budget or check the teacher"
+            )
+        return ds.ArraysForSplit(
+            tr.frames[picked],
+            np.asarray(labels, dtype=tr.labels.dtype),
+            list(tr.episodes),
+        )
+
     def _split(self, plan, dataset_id) -> dict[str, builtins.list[str]]:
         m = ds.load_manifest(self.root / "datasets", dataset_id)
         return ds.split_episodes(
@@ -763,7 +895,9 @@ class AutoTeachManager:
     def _offline_split_metrics(self, plan, dataset_id, model, n_cls) -> dict[str, Any]:
         return self._split_metrics(plan, dataset_id, model, n_cls, "test")
 
-    def _train(self, rec, plan, ctx, droot, dataset_id, n_cls, model=None):
+    def _train(
+        self, rec, plan, ctx, droot, dataset_id, n_cls, model=None, train_arrays=None
+    ):
         import torch
         from torch.utils.data import DataLoader
 
@@ -773,7 +907,13 @@ class AutoTeachManager:
         split = self._split(plan, dataset_id)
         rec.artifacts["split_id"] = ds.split_id(split)
         rec.artifacts["split_episode_counts"] = {k: len(v) for k, v in split.items()}
-        tr = ds.collect_split(droot, dataset_id, split["train"])
+        # Teacher-labeled training frames replace the train split's labels;
+        # validation (and the test, elsewhere) keep genuine labels.
+        tr = (
+            train_arrays
+            if train_arrays is not None
+            else ds.collect_split(droot, dataset_id, split["train"])
+        )
         va = ds.collect_split(droot, dataset_id, split["val"])
         torch.manual_seed(plan.seed)
         g = torch.Generator().manual_seed(plan.seed)

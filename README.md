@@ -13,9 +13,63 @@
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.0%2B-ee4c2c.svg)](https://pytorch.org/)
 [![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
 
-[🎮 Gamer Guide](GAMER_GUIDE.md) • [Features](#-why-gamers-love-bot-mmorpg-ai) • [Quick Start](#-quick-start-for-gamers) • [See It In Action](#-see-it-in-action) • [Setup Guide](USAGE.md) • [Support](#-community--support)
+[✨ New: AutoTeach](#-new-premium-autoteach) • [🎮 Gamer Guide](GAMER_GUIDE.md) • [Features](#-why-gamers-love-bot-mmorpg-ai) • [Quick Start](#-quick-start-for-gamers) • [See It In Action](#-see-it-in-action) • [Setup Guide](USAGE.md) • [Support](#-community--support)
 
 </div>
+
+---
+
+## ✨ New: Premium AutoTeach
+
+**Teach the bot in a few clicks.** Pick your game and capture source, choose an
+AI teacher and how hard to train, approve the plan, and AutoTeach does the rest:
+it trains, tests the new model on data it has never seen, keeps it only if it is
+better, and hands you an offline model in ModelHub.
+*"Premium" is just the name of the tab: it is free, nothing to buy.*
+
+| 1 · Game & source | 2 · Goal, teacher & effort |
+|---|---|
+| ![Pick platform, game and capture source](docs/images/premium-autoteach/step1-source.png) | ![Choose the goal, an AI teacher and the effort](docs/images/premium-teacher-labels.png) |
+| **3 · Review & approve** | **Result** |
+| ![Review the exact plan before anything runs](docs/images/premium-autoteach/step3-review.png) | ![Held-out score vs baseline, registered for review](docs/images/premium-autoteach/result.png) |
+
+**What you get**
+
+- 🧭 **Three steps, no setup files.** The plan shows every limit up front (time,
+  storage, AI requests, $0 spending) and only the exact plan you approve can run.
+- 📊 **Honest results.** Each new model is scored on held-out episodes against a
+  simple baseline and your previous model. Worse models are rejected; better
+  ones are registered *for review*, never switched on behind your back.
+  Cancel at any time; roll back with one click.
+- 🤖 **Pick your AI teacher.** No AI (fully offline), **OllaBridge Local**
+  (vision models running on your PC through Ollama) or **OllaBridge Cloud**.
+- 🔑 **Optional Sign in with OllaBridge.** One click, approve on
+  app.ollabridge.com, and your account's AI models appear in a list, free ones
+  first. Everything else works without an account.
+- 🏷️ **New: AI teacher labels** (research simulator). A vision AI labels the
+  training frames and the student learns from them, still scored on real labels.
+  Measured live: the free OllaBridge route labeled the simulator scenes with
+  **87-89 % agreement**, and a student trained only on those labels beat the
+  baseline (macro-F1 **0.27-0.31 vs 0.14**) and passed the gate.
+- 🎥 **Capture from PS5 (Elgato), Switch or a PC game window**, sharing the card
+  safely with [GamePilot](https://github.com/ruslanmv/GamePilot): only one app
+  holds the card at a time.
+
+<details>
+<summary>Sign in with OllaBridge (optional)</summary>
+
+![Optional OllaBridge account box in the teacher step](docs/images/premium-ollabridge-signin.png)
+![Signed in: the account's models as the teacher list](docs/images/premium-ollabridge-signed-in.png)
+
+</details>
+
+**Good to know.** Automatic teaching is proven in the built-in research
+simulator (the student went from 10 % to 90 % success). In real games AutoTeach
+records and learns from what it *sees*; it never sends input to consoles, never
+automates online modes and never bypasses platform protections. Details:
+[AI Training Studio](docs/ai-training-studio.md) ·
+[handoff](docs/ai-training-studio-handoff.md) ·
+[evidence](docs/premium-autoteach-m0-m1-evidence.md).
 
 ---
 

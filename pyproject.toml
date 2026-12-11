@@ -282,3 +282,4 @@ dev = [
 # Imports follow pytest.importorskip("torch") on purpose, so the module skips
 # cleanly without torch. (ruff 0.15, pinned in uv.lock, checks E402 by default.)
 "tests/test_autoteach_runner.py" = ["E402"]
+"tests/test_autoteach_teacher_labels.py" = ["E402"]

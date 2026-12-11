@@ -185,3 +185,29 @@ and treat 503 as normal back-pressure. Requests sent in total: about 100, all to
   homepilot-vision 4/20 (chance ~4/20). Vision models describe a scene well
   and choose actions poorly; the simulator planner stays the action teacher.
 - These are simple synthetic frames; no claim about real game frames.
+
+## AI teacher labels in visual learning: built and measured (2026-12-11)
+
+`label_source: "teacher"` (plan field, omitted from the hash at its default):
+the gateway vision model labels a bounded, seeded sample of the *training*
+split; only answers naming a class are used; validation and the held-out test
+keep genuine labels; per-frame audit in `runs/<job>/teacher_labels.json`
+(label, served model); request budget, 5 consecutive failures (with growing
+backoff) and cancellation stop it; too few labels -> blocked. Research
+simulator only for now (genuine labels exist to score the teacher).
+
+Live runs, real gate, same quick plan, research simulator:
+
+| Training labels | Frames | Agreement with genuine | Held-out macro-F1 | Baseline | Gate |
+|---|---|---|---|---|---|
+| Genuine (simulator state) | 396 | 100 % | 0.47 | 0.14 | accepted |
+| Fake teacher, perfect, same size (control) | 99 | 100 % | 0.35 | 0.14 | accepted |
+| Fake teacher, 12 % wrong, same size (control) | 99 | 88 % | 0.29 | 0.14 | accepted |
+| `free-fast` via OllaBridge Cloud, run 1 | 91 | 86.8 % | 0.27 | 0.14 | accepted |
+| `free-fast` via OllaBridge Cloud, run 2 | 44 | 88.6 % (all gemini-2.5-flash) | 0.31 | 0.14 | accepted |
+
+Most of the gap to genuine labels is fewer frames (0.47 -> 0.35 at equal label
+quality); label noise costs the rest. Run 2 stopped early after 5 consecutive
+free-tier failures; the backoff was added afterwards. Run 1's served models
+included `openai/gpt-oss-20b`, most likely for the text-only advisor request;
+per-frame tracking since then shows which model labeled each frame.

@@ -138,6 +138,11 @@ class AutoTeachPlan:
     max_cost_usd: float = 0.0
     teacher_model: str = ""
     cloud_consent: bool = False
+    # Where training labels come from. "genuine": the dataset/simulator labels
+    # (default). "teacher": the gateway vision model labels training frames
+    # (AI-inferred, kept apart); validation and the held-out test always use
+    # genuine labels, so the gate still measures real performance.
+    label_source: str = "genuine"
     # Managed dataset id (resolved under the plugin data root, never a path).
     # "" means the job collects its own data (simulator) or uses a fixture.
     dataset_id: str = ""
@@ -158,6 +163,10 @@ class AutoTeachPlan:
     def canonical(self) -> dict[str, Any]:
         d = asdict(self)
         d.pop("created_at", None)
+        # Omitted at its default so plans that do not use teacher labels keep
+        # the hash they had before the field existed.
+        if d.get("label_source") == "genuine":
+            d.pop("label_source")
         return d
 
     @property
@@ -291,6 +300,17 @@ class AutoTeachPlan:
             and self.max_teacher_requests
         ):
             e.append("max_teacher_requests must be 0 without a gateway teacher")
+        if self.label_source not in ("genuine", "teacher"):
+            e.append("label_source must be 'genuine' or 'teacher'")
+        if self.label_source == "teacher":
+            if self.mode != "visual_only":
+                e.append("teacher labels are only for visual learning")
+            if not self.teacher_route.startswith("ollabridge"):
+                e.append("teacher labels need an OllaBridge teacher")
+            if self.platform_id != "research_sim":
+                e.append(
+                    "teacher labels run in the research simulator first (genuine labels to score them)"
+                )
 
         for name in ("rationale", "caveats"):
             v = getattr(self, name)
