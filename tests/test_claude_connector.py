@@ -360,3 +360,28 @@ def test_word_error_rate():
     wer = conn_server.word_error_rate
     assert wer("Hello, world.", "hello world") == 0.0
     assert wer("a b c d", "a x c") == 0.5
+
+
+def test_sidecar_token_is_passed_as_one_argument():
+    """A URL-safe random token can start with "-"; as a separate argument argparse
+    reads it as a missing value (CI: "argument --token: expected one argument")."""
+    import argparse
+    from pathlib import Path
+
+    src = (
+        Path(__file__).resolve().parents[1]
+        / "devtools"
+        / "claude_connector"
+        / "server.py"
+    ).read_text(encoding="utf-8")
+    assert (
+        'f"--token={self.token}"' in src
+        and '"--token",\n                    self.token' not in src
+    )
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--token", type=str, default=""
+    )  # as modelhub/tauri.py declares it
+    with pytest.raises(SystemExit):
+        parser.parse_args(["--token", "-abc123"])
+    assert parser.parse_args(["--token=-abc123"]).token == "-abc123"

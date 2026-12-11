@@ -261,8 +261,9 @@ class Sidecar:
                     str(REPO / "backend" / "entry_main.py"),
                     "--port",
                     "0",
-                    "--token",
-                    self.token,
+                    # "--token=<value>": a URL-safe token can start with "-",
+                    # which argparse would read as a missing value.
+                    f"--token={self.token}",
                     "--resource-root",
                     str(REPO),
                     "--data-root",
