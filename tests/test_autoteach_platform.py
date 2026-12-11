@@ -208,3 +208,43 @@ def test_oracle_teacher_solves_every_episode():
         while not sim.done:
             _, _, _, info = sim.step(oracle_action(sim.state()))
         assert info["reached_goal"], s
+
+
+def test_uvc_source_respects_another_apps_capture_lock():
+    """capture-ownership/1: a card held by GamePilot (another process) is refused."""
+    import os
+    import subprocess
+    import sys
+    import textwrap
+
+    from bot_mmorpg.plugins.platform_bridge import capture_lock
+
+    holder = textwrap.dedent("""
+        import sys
+        from bot_mmorpg.plugins.platform_bridge.capture_lock import CaptureLock
+        lock = CaptureLock("uvc-4", app="GamePilot", owner="guide")
+        lock.acquire(); print("held", flush=True)
+        sys.stdin.readline(); lock.release()
+        """)
+    p = subprocess.Popen(
+        [sys.executable, "-c", holder],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        text=True,
+        env=dict(os.environ),
+    )
+    opened = []
+    try:
+        assert p.stdout.readline().strip() == "held"
+        assert capture_lock.read_owner("uvc-4")["app"] == "GamePilot"
+        src = fs.UVCCaptureSource(4, owner="premium", opener=lambda i: opened.append(i))
+        with pytest.raises(fs.DeviceBusyError, match="GamePilot"):
+            src.open()
+        assert opened == []  # the device was never touched
+    finally:
+        p.communicate("\n", timeout=10)
+    src = fs.UVCCaptureSource(4, owner="premium", opener=lambda i: _FakeCap(i))
+    src.open()
+    assert capture_lock.read_owner("uvc-4")["app"] == "BOT-MMORPG-AI"
+    src.close()
+    assert capture_lock.read_owner("uvc-4") is None

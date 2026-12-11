@@ -35,3 +35,9 @@ def temp_model_path(tmp_path) -> Generator[str, None, None]:
     model_dir = tmp_path / "models"
     model_dir.mkdir()
     yield str(model_dir)
+
+
+@pytest.fixture(autouse=True)
+def _capture_lock_dir(tmp_path, monkeypatch):
+    """Keep capture-ownership/1 lock files out of the real per-user folder."""
+    monkeypatch.setenv("GAMECAPTURE_LOCK_DIR", str(tmp_path / "capture-locks"))

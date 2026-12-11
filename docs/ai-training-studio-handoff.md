@@ -48,3 +48,17 @@ Voice tools (SonicAgent, `ruslanmv/sonicagent`): `voice_status`, `voice_list`, `
 `BOTMMO_SONIC_URL` and `BOTMMO_SONIC_API_KEY`. Tested against a fake loopback service; the
 live Space is ready (Whisper Tiny, 54 voices) but rejected the key saved on 2026-12-11 with 401,
 so no live round trip is claimed yet.
+
+## Cross-app capture lock with GamePilot (2026-12-11)
+
+`platform_bridge/capture_lock.py` implements `capture-ownership/1`, shared verbatim
+with GamePilot (`gamepilot/guide/capture_lock.py`; keep the copies identical).
+`claim_device("uvc:N", owner)` now also takes an OS lock on `uvc-N.lock` in
+`%LOCALAPPDATA%\GameCaptureLocks` (or `~/.cache/gamecapture-locks`, override
+`GAMECAPTURE_LOCK_DIR`) and writes an owner note, so BOT-MMORPG-AI and GamePilot
+never open the same capture card at once; the error names the app that holds it.
+Verified in both directions with the two real code bases (Linux `flock`; the
+Windows `msvcrt` path is not run yet). GamePilot's Premium area reads
+`GET /premium/status` and `GET /premium/jobs` (with the sidecar token) to show
+AutoTeach status read-only; it never starts, cancels or activates anything.
+Test: `tests/test_autoteach_platform.py::test_uvc_source_respects_another_apps_capture_lock`.

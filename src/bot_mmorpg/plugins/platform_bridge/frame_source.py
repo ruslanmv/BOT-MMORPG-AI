@@ -24,6 +24,8 @@ from typing import Callable, Iterator
 
 import numpy as np
 
+from .capture_lock import CaptureLock, DeviceBusy
+
 
 @dataclass
 class Frame:
@@ -41,9 +43,17 @@ class DeviceBusyError(CaptureError):
 
 
 # Process-wide ownership so the same capture card is never opened twice
-# (e.g. by the Premium wizard and the Teach tab at the same time).
+# (e.g. by the Premium wizard and the Teach tab at the same time), plus the
+# shared cross-application lock (capture-ownership/1, see capture_lock.py) so
+# BOT-MMORPG-AI and GamePilot never open the same card at once.
 _OWNERS: dict[str, str] = {}
 _OWNERS_LOCK = threading.Lock()
+_OS_LOCKS: dict[str, CaptureLock] = {}
+
+
+def _contract_key(device_key: str) -> str | None:
+    kind, _, index = device_key.partition(":")
+    return f"uvc-{index}" if kind == "uvc" and index.isdigit() else None
 
 
 def claim_device(device_key: str, owner: str) -> None:
@@ -51,6 +61,18 @@ def claim_device(device_key: str, owner: str) -> None:
         cur = _OWNERS.get(device_key)
         if cur is not None and cur != owner:
             raise DeviceBusyError(f"{device_key} is already open by {cur}")
+        key = _contract_key(device_key)
+        if key is not None and device_key not in _OS_LOCKS:
+            lock = CaptureLock(key, app="BOT-MMORPG-AI", owner=owner)
+            try:
+                lock.acquire()
+            except DeviceBusy as e:
+                who = e.holder.get("app") or "another application"
+                raise DeviceBusyError(
+                    f"{device_key} is in use by {who}; close it there or share it "
+                    "through OBS Virtual Camera"
+                ) from e
+            _OS_LOCKS[device_key] = lock
         _OWNERS[device_key] = owner
 
 
@@ -58,6 +80,9 @@ def release_device(device_key: str, owner: str) -> None:
     with _OWNERS_LOCK:
         if _OWNERS.get(device_key) == owner:
             del _OWNERS[device_key]
+            lock = _OS_LOCKS.pop(device_key, None)
+            if lock is not None:
+                lock.release()
 
 
 @dataclass
