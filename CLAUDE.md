@@ -61,3 +61,13 @@ Space; https, or http on loopback for a local container) with
 - OllaBridge Local must be served by local Ollama; Cloud needs explicit consent. A concrete model must not be swapped; a Cloud route alias (`x_kind: route`) may resolve upstream and the served model is recorded.
 - Keep the existing app working; add a regression test with every fix.
 - Do not merge, deploy or spend without the owner's approval.
+
+## Local development with GTA V
+
+A local Claude Code session on the owner's PC may develop against GTA V Story Mode:
+see GamePilot's `docs/local-gta5-dev-handoff.md`. Capture only (screen, window or
+Elgato); never send input to the game, read its memory, use trainers/Script Hook or
+touch GTA Online. Any GTA V input or telemetry for training is a separate owner
+decision and must be verified as permitted first. Automatic teaching stays in the
+simulator. The capture lock (`platform_bridge/capture_lock.py`) is shared verbatim
+with GamePilot.
