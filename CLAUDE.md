@@ -27,7 +27,10 @@ The connector uses `.venv` (or `BOTMMO_PYTHON`) for anything needing torch. To
 inspect an app that is already running, set `BOTMMO_SIDECAR_URL` (loopback) and
 `BOTMMO_SIDECAR_TOKEN` before starting Claude Code. OllaBridge Cloud credentials
 come from `BOTMMO_OLLABRIDGE_CLOUD_KEY` or a device paired into
-`~/.config/botmmo/pair.json` — never commit or print them. Voice tools call
+`~/.config/botmmo/pair.json` — never commit or print them. The Premium tab's
+optional **Sign in with OllaBridge** (`plugins/ai_training/account.py`,
+`/premium/ollabridge/*`) writes that file; it only adds Cloud teacher features,
+and nothing offline depends on it. Voice tools call
 SonicAgent at `BOTMMO_SONIC_URL` (default the `ruslanmv/SonicAgent` Hugging Face
 Space; https, or http on loopback for a local container) with
 `BOTMMO_SONIC_API_KEY` (the service's `SONIC_API_KEY`). WAVs go to `.dev-data/claude/voice/`.
@@ -45,8 +48,11 @@ Space; https, or http on loopback for a local container) with
 ## Commands
 
 - Tests: `.venv/bin/python -m pytest tests -q` (~2 min; torch on CPU is fine).
-- Lint like CI: `ruff check src/ tests/` and `ruff format --check src/ tests/`. The existing code has
-  many pre-existing findings with the latest ruff: lint the files you change, don't mass-reformat.
+- Lint like CI: `uv run ruff check src/ tests/` and `uv run ruff format --check src/ tests/` with the
+  ruff pinned in `uv.lock` (0.15.0), which CI uses and which passes on the whole repo. A newer ruff
+  reports hundreds of findings in existing code and suggests `X | None`: don't apply that. The
+  package supports Python 3.9 (CI tests it), and FastAPI/pydantic evaluate annotations at runtime,
+  so keep `Optional[...]` in signatures they read.
 - Offline AutoTeach demo: `python -m bot_mmorpg.plugins.ai_training.cli demo --mode visual --data-root .dev-data/demo`.
 - Sidecar only: `make dev-sidecar`; smoke test: `make dev-sidecar-test`; full app: `make dev` (needs WebKitGTK on Linux).
 

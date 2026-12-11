@@ -34,6 +34,8 @@
     job: null,
     pollTimer: null,
     error: "",
+    // Optional OllaBridge account: adds Cloud teacher features, never required.
+    account: null, signin: null, signinTimer: null, models: null,
   };
 
   // ------------------------------------------------------------------ api
@@ -237,7 +239,14 @@
           )
         );
       }
-      if (s.teacher_route.startsWith("ollabridge")) {
+      if (s.teacher_route === "ollabridge_cloud") box.appendChild(accountBox());
+      if (s.teacher_route === "ollabridge_cloud" && state.models && state.models.length) {
+        if (!s.teacher_model) s.teacher_model = state.modelsRecommended || state.models[0].id;
+        box.appendChild(h("label", { class: "pm-field" }, "Teacher model (from your OllaBridge account) ",
+          h("select", { onchange: (e) => { s.teacher_model = e.target.value; } },
+            state.models.map((m) => h("option", { value: m.id, selected: m.id === s.teacher_model },
+              m.name + (m.cost === "free" ? " · free" : m.cost === "may_cost" ? " · may use paid providers" : "") + (m.vision_checked ? " · reads images" : ""))))));
+      } else if (s.teacher_route.startsWith("ollabridge")) {
         box.appendChild(h("label", { class: "pm-field" }, "Teacher model (explicit, as listed by OllaBridge) ", h("input", { type: "text", value: s.teacher_model, oninput: (e) => { s.teacher_model = e.target.value.trim(); } })));
         box.appendChild(h("button", { type: "button", class: "btn btn-secondary", onclick: gatewayCheck }, "Check gateway (synthetic image)"));
       }
@@ -272,6 +281,74 @@
       )
     );
     return box;
+  }
+
+  // ------------------------------------------------- optional OllaBridge account
+  // Signing in is optional: the simulator teacher, offline training, evaluation
+  // and export never need it. It only lets the OllaBridge Cloud teacher work
+  // without environment variables and lists the account's models. The device
+  // key stays in the sidecar (pair.json); this page only sees "signed in".
+  function accountBox() {
+    const a = state.account;
+    if (!a) { loadAccount(); return h("div", { class: "pm-account" }, h("span", { class: "pm-dim" }, "Checking OllaBridge account…")); }
+    if (a.env_key) return h("div", { class: "pm-account ok" }, h("strong", {}, "OllaBridge Cloud"), h("span", { class: "pm-dim" }, " · key from BOTMMO_OLLABRIDGE_CLOUD_KEY"));
+    if (a.signed_in) {
+      return h("div", { class: "pm-account ok" },
+        h("strong", {}, "Signed in to OllaBridge"), h("span", { class: "pm-dim" }, ` · this PC is ${a.device_id || "linked"}`), " ",
+        h("button", { type: "button", class: "btn btn-secondary", onclick: signOut }, "Sign out"));
+    }
+    if (state.signin) {
+      return h("div", { class: "pm-account" },
+        h("div", {}, h("strong", {}, "Approve on app.ollabridge.com · code ")), h("div", { class: "pm-code" }, state.signin.user_code),
+        h("div", { class: "pm-dim" }, "Not logged in there? Log in, then type this code. "),
+        h("button", { type: "button", class: "btn btn-secondary", onclick: () => openExternal(state.signin.verification_url) }, "Open the page again"), " ",
+        h("button", { type: "button", class: "btn btn-secondary", onclick: cancelSignIn }, "Cancel"));
+    }
+    return h("div", { class: "pm-account" },
+      h("strong", {}, "OllaBridge account (optional)"),
+      h("div", { class: "pm-dim" }, "Sign in to use OllaBridge Cloud as the teacher without setting environment variables, and pick from your account's models. Everything else works without it."), " ",
+      h("button", { type: "button", class: "btn btn--primary", onclick: signIn }, "Sign in with OllaBridge"));
+  }
+  async function loadAccount() {
+    try { state.account = await api("GET", "/premium/ollabridge/account"); } catch (e) { state.account = { optional: true, signed_in: false }; }
+    if (state.account.signed_in || state.account.env_key) loadModels(); else render();
+  }
+  async function loadModels() {
+    try {
+      const r = await api("GET", "/premium/ollabridge/models");
+      state.models = r.models; state.modelsRecommended = r.recommended;
+    } catch (e) { state.models = null; }
+    render();
+  }
+  function openExternal(url) {
+    const shell = window.__TAURI__ && window.__TAURI__.shell;
+    if (shell && shell.open) shell.open(url).catch(() => window.open(url, "_blank", "noopener"));
+    else window.open(url, "_blank", "noopener");
+  }
+  async function signIn() {
+    try {
+      state.signin = await api("POST", "/premium/ollabridge/signin");
+      openExternal(state.signin.verification_url);
+      clearInterval(state.signinTimer);
+      state.signinTimer = setInterval(pollSignIn, 2000);
+    } catch (e) { state.error = "Sign-in could not start: " + errText(e); }
+    render();
+  }
+  async function pollSignIn() {
+    if (!state.signin) { clearInterval(state.signinTimer); return; }
+    try {
+      const r = await api("GET", "/premium/ollabridge/signin");
+      if (r.state === "pending") return;
+      clearInterval(state.signinTimer); state.signin = null;
+      if (r.state === "approved") { state.account = r; state.sel.teacher_model = ""; await loadModels(); return; }
+      state.error = r.state === "expired" ? "The sign-in code expired. Press Sign in again." : "";
+    } catch (e) { clearInterval(state.signinTimer); state.signin = null; state.error = errText(e); }
+    render();
+  }
+  function cancelSignIn() { clearInterval(state.signinTimer); state.signin = null; render(); }
+  async function signOut() {
+    try { state.account = await api("DELETE", "/premium/ollabridge/account"); } catch (e) { state.error = errText(e); }
+    state.models = null; state.sel.teacher_model = ""; render();
   }
 
   async function gatewayCheck() {

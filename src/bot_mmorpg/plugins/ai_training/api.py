@@ -17,7 +17,7 @@ from pydantic import BaseModel
 
 from ..platform_bridge.platform_profiles import public_catalog
 from ..platform_bridge.session_policy import decide_session
-from . import PLUGIN_VERSION
+from . import PLUGIN_VERSION, account
 from .advisor import hardware_report, propose_plan
 from .gateway import LOCAL_DEFAULT_BASE, GatewayConfig, GatewayError, OllaBridgeClient
 from .runner import ApprovalError, AutoTeachManager, BusyError
@@ -68,8 +68,9 @@ def gateway_config_from_env(
         )
         key = os.environ.get("BOTMMO_OLLABRIDGE_LOCAL_KEY", "")
     else:
-        base = base_url or os.environ.get("BOTMMO_OLLABRIDGE_CLOUD_URL", "")
-        key = os.environ.get("BOTMMO_OLLABRIDGE_CLOUD_KEY", "")
+        # Environment first, then this PC's optional "Sign in with OllaBridge".
+        base = base_url or account.cloud_base_url()
+        key = account.cloud_key()
     return GatewayConfig(
         route=route,
         base_url=base,
@@ -93,6 +94,7 @@ def make_router(
     expected_token: Optional[str],
     data_root: Path | Callable[[], Path],
     manager: Optional[AutoTeachManager] = None,
+    ollabridge_transport=None,
 ) -> APIRouter:
     """``data_root`` may be a callable so the sidecar resolves it at first use
     (no directories are created at import/app-construction time)."""
@@ -176,6 +178,55 @@ def make_router(
 
         res = await asyncio.to_thread(client.preflight)
         return {"ok": res.ok, "preflight": res.to_dict(), "audit": client.audit}
+
+    # ---- optional OllaBridge account (adds Cloud teacher features only) ----
+    def _account_call(fn, *args):
+        try:
+            return fn(*args)
+        except GatewayError as e:
+            status = 401 if e.code == "not_signed_in" else 502
+            raise HTTPException(
+                status_code=status, detail={"code": e.code, "error": str(e)}
+            ) from e
+
+    @router.get("/ollabridge/account")
+    async def ollabridge_account(x_auth_token: Optional[str] = Header(default=None)):
+        _auth(x_auth_token, expected_token)
+        return account.status()
+
+    @router.post("/ollabridge/signin")
+    async def ollabridge_signin(x_auth_token: Optional[str] = Header(default=None)):
+        _auth(x_auth_token, expected_token)
+        import asyncio
+
+        return await asyncio.to_thread(
+            _account_call, account.start_signin, ollabridge_transport
+        )
+
+    @router.get("/ollabridge/signin")
+    async def ollabridge_signin_poll(
+        x_auth_token: Optional[str] = Header(default=None),
+    ):
+        _auth(x_auth_token, expected_token)
+        import asyncio
+
+        return await asyncio.to_thread(
+            _account_call, account.poll_signin, ollabridge_transport
+        )
+
+    @router.delete("/ollabridge/account")
+    async def ollabridge_sign_out(x_auth_token: Optional[str] = Header(default=None)):
+        _auth(x_auth_token, expected_token)
+        return account.sign_out()
+
+    @router.get("/ollabridge/models")
+    async def ollabridge_models(x_auth_token: Optional[str] = Header(default=None)):
+        _auth(x_auth_token, expected_token)
+        import asyncio
+
+        return await asyncio.to_thread(
+            _account_call, account.models, ollabridge_transport
+        )
 
     @router.post("/jobs")
     async def start(

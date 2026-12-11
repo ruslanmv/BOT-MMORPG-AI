@@ -30,3 +30,8 @@
 .pm-alert { border: 1px solid var(--accent); color: var(--accent); border-radius: 8px; padding: 10px 12px; margin: 10px 0; }
 .pm-info { border: 1px solid var(--success); color: var(--success); border-radius: 8px; padding: 10px 12px; margin: 10px 0; }
 .pm-live { font-family: ui-monospace, monospace; font-size: 0.85rem; }
+/* Optional OllaBridge account box (teacher step) */
+.pm-account { border: 1px dashed var(--border, #33415580); border-radius: 8px; padding: 10px 12px; margin: 10px 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pm-account > .pm-dim { flex-basis: 100%; }
+.pm-account.ok { border-style: solid; border-color: var(--success); }
+.pm-code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 24px; letter-spacing: .14em; padding: 4px 12px; border: 1px dashed var(--success); border-radius: 8px; }

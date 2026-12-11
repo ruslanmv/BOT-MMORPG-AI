@@ -4809,6 +4809,10 @@ fn premium_route_allowed(method: &str, path: &str) -> bool {
         ("GET", ["jobs", id]) | ("DELETE", ["jobs", id]) => premium_segment_ok(id),
         ("GET", ["lineage", g, t]) => premium_segment_ok(g) && premium_segment_ok(t),
         ("POST", ["lineage", g, t, "rollback"]) => premium_segment_ok(g) && premium_segment_ok(t),
+        // Optional "Sign in with OllaBridge": the device token stays in the sidecar.
+        ("GET", ["ollabridge", "account"]) | ("DELETE", ["ollabridge", "account"]) => true,
+        ("POST", ["ollabridge", "signin"]) | ("GET", ["ollabridge", "signin"]) => true,
+        ("GET", ["ollabridge", "models"]) => true,
         _ => false,
     }
 }
@@ -7247,6 +7251,11 @@ mod tests {
         assert!(premium_route_allowed("DELETE", "/premium/jobs/job_abc123"));
         assert!(premium_route_allowed("POST", "/premium/gateway/preflight"));
         assert!(premium_route_allowed("POST", "/premium/lineage/autoteach_courier/courier_navigation/rollback"));
+        assert!(premium_route_allowed("GET", "/premium/ollabridge/account"));
+        assert!(premium_route_allowed("DELETE", "/premium/ollabridge/account"));
+        assert!(premium_route_allowed("POST", "/premium/ollabridge/signin"));
+        assert!(premium_route_allowed("GET", "/premium/ollabridge/signin"));
+        assert!(premium_route_allowed("GET", "/premium/ollabridge/models"));
     }
 
     #[test]
@@ -7259,6 +7268,10 @@ mod tests {
         assert!(!premium_route_allowed("GET", "/premium/jobs/x?y=1"));
         assert!(!premium_route_allowed("GET", "/premium//status"));
         assert!(!premium_route_allowed("PUT", "/premium/plan"));
+        assert!(!premium_route_allowed("POST", "/premium/ollabridge/models"));
+        assert!(!premium_route_allowed("PUT", "/premium/ollabridge/account"));
+        assert!(!premium_route_allowed("GET", "/premium/ollabridge/token"));
+        assert!(!premium_route_allowed("GET", "/premium/ollabridge/signin/x"));
         assert!(!premium_route_allowed("GET", "/premium/lineage/../x"));
     }
 

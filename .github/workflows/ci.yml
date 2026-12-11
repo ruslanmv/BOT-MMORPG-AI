@@ -62,6 +62,14 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
         python-version: ["3.9", "3.10", "3.11"]
+        # ubuntu-latest (26.04) no longer ships Python 3.9 (end of life Oct 2025):
+        # keep testing 3.9 on 24.04 until the owner decides to drop it.
+        exclude:
+          - os: ubuntu-latest
+            python-version: "3.9"
+        include:
+          - os: ubuntu-24.04
+            python-version: "3.9"
 
     steps:
       - uses: actions/checkout@v4

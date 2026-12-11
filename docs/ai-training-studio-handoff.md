@@ -62,3 +62,29 @@ Windows `msvcrt` path is not run yet). GamePilot's Premium area reads
 `GET /premium/status` and `GET /premium/jobs` (with the sidecar token) to show
 AutoTeach status read-only; it never starts, cancels or activates anything.
 Test: `tests/test_autoteach_platform.py::test_uvc_source_respects_another_apps_capture_lock`.
+
+
+## Optional OllaBridge sign-in and CI on ultimate (2026-12-11)
+
+- **Optional** "Sign in with OllaBridge" in the Premium tab (teacher step, shown
+  only when the OllaBridge Cloud teacher is chosen). Nothing offline needs it:
+  recording, training, the simulator teacher, evaluation and export work as
+  before. Device-code flow (`/device/start`, approve on app.ollabridge.com,
+  `/device/poll`), as in GamePilot; the key goes to `~/.config/botmmo/pair.json`
+  (0600, the file the Claude Code connector reads) and never reaches the page.
+  `BOTMMO_OLLABRIDGE_CLOUD_KEY`/`_URL` still win; the local route never uses it.
+  Signed in, the teacher model is a picker of the account's models (free first,
+  Free Fast pre-selected). Sidecar routes `GET/DELETE /premium/ollabridge/account`,
+  `POST/GET /premium/ollabridge/signin`, `GET /premium/ollabridge/models`, added
+  to the Rust `premium_route_allowed` allowlist (+ tests).
+- Live: start and poll against app.ollabridge.com (pending), the account's
+  models listed, and the Cloud teacher preflight passed with only the sign-in
+  (route verified, image input confirmed). The approve step needs the owner's
+  login, so the full UI loop ran against a local stand-in: signed in, models
+  listed, sign out deleted the key file; 0 page errors.
+- CI now runs on `ultimate`. Before enabling it, CI's checks were run locally
+  with CI's versions: the plugin did not load on Python 3.9 (`str | None` in
+  FastAPI signatures) and ruff 0.15 (uv.lock) flagged 3 E402; both fixed. The
+  first run on GitHub passed everything except Python 3.9 on Ubuntu, because
+  `ubuntu-latest` (26.04) has no 3.9: that job now runs on ubuntu-24.04. Owner
+  decision: drop Python 3.9 (end of life) or keep it.
