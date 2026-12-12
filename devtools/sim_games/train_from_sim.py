@@ -49,6 +49,8 @@ SIZE = {
     "kaz": (320, 180),
     "stk": (224, 126),
     "flightgear": (224, 126),
+    "stk_steer": (224, 126),
+    "stk_karts": (224, 126),
 }
 BLOCK = {
     "metadrive": 40,
@@ -64,6 +66,8 @@ BLOCK = {
     "kaz": 30,
     "stk": 30,
     "flightgear": 30,
+    "stk_steer": 30,
+    "stk_karts": 30,
 }  # frames per episode (consecutive)
 
 
@@ -114,6 +118,27 @@ def load_rows(sim: str, runs: list[Path], balanced: bool = True):
         classes = list(STEER_BINS)
         for r, s in zip(rows, smoothed_steering(rows)):
             r["label"] = steer_bin(s)
+    elif sim == "stk_karts":  # another kart close ahead, from the karts' positions
+        classes = ["kart_close", "clear"]
+        for r in rows:
+            r["label"] = r.get("karts_scene")
+    elif sim == "stk_steer":  # copy the SuperTuxKart AI's steering from the picture
+        classes = ["steer_left", "straight", "steer_right"]
+        for i, r in enumerate(rows):
+            nxt = rows[i + 1] if i + 1 < len(rows) else r
+            same = nxt.get("track") == r.get("track") and nxt.get("episode") == r.get(
+                "episode"
+            )
+            s = (r["steer"] + (nxt["steer"] if same else r["steer"])) / 2
+            r["label"] = (
+                "steer_left"
+                if s < -0.3
+                else "steer_right"
+                if s > 0.3
+                else "straight"
+                if abs(s) < 0.1
+                else None
+            )
     else:
         classes = SCENE_CLASSES[sim]
         for r in rows:

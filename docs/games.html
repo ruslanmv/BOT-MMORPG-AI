@@ -562,9 +562,14 @@ footer a{color:var(--gold)}
   <div class="section-inner reveal">
     <span class="section-label cyan">Ready Now</span>
     <h2>Download, Then Play</h2>
-    <p class="section-desc">These AIs are ready today. They come from our test worlds: simple free games we use to train and test the AI. They work, and we tell you exactly how well.</p>
+    <p class="section-desc">These AIs are ready today. Most come from our test worlds: free games we use to train and test the AI. They work, and we tell you exactly how well.</p>
     <div class="chips" role="group" aria-label="Filter by genre"><button type="button" class="chip" data-f="all" aria-pressed="true">All</button><button type="button" class="chip" data-f="driving" aria-pressed="false">Driving & Racing</button><button type="button" class="chip" data-f="rpg" aria-pressed="false">RPG</button><button type="button" class="chip" data-f="shooter" aria-pressed="false">Shooter</button><button type="button" class="chip" data-f="strategy" aria-pressed="false">Strategy</button><button type="button" class="chip" data-f="flying" aria-pressed="false">Flying</button><button type="button" class="chip" data-f="survival" aria-pressed="false">Survival & 3D</button></div>
     <div class="shelf" id="readyShelf">
+      <article class="game" data-genre="flying">
+        <div class="cover"><a href="videos/flightgear-demo.mp4"><img src="images/catalog/flightgear.jpg" alt="FlightGear screenshot" loading="lazy"></a><span class="badge test">🆕 New · test world</span></div>
+        <div class="body"><h4>FlightGear</h4><div class="meta">Flight simulator · GPL-2.0</div><p>Tells if the plane is banking left, flying level or banking right. <a href="videos/flightgear-demo.mp4">▶ 1-minute flight</a></p><div class="score">🏆 92% right at new airports</div>
+          <div class="acts"><a href="https://www.flightgear.org/" rel="noopener">Get the game</a><a class="ai" href="https://huggingface.co/ruslanmv/autoteach-flightgear-bank" rel="noopener">Get the AI</a></div></div>
+      </article>
       <article class="game" data-genre="driving">
         <div class="cover"><img src="images/catalog/metadrive.jpg" alt="MetaDrive screenshot" loading="lazy"><span class="badge test">🧪 Test world</span></div>
         <div class="body"><h4>MetaDrive</h4><div class="meta">Driving · Apache-2.0</div><p>Spots when a car is close ahead, from the car camera.</p><div class="score">🏆 93% right on new maps</div>
@@ -629,11 +634,6 @@ footer a{color:var(--gold)}
         <div class="cover"><img src="images/catalog/stk.jpg" alt="SuperTuxKart screenshot" loading="lazy"><span class="badge soon">🏁 Training now</span></div>
         <div class="body"><h4>SuperTuxKart</h4><div class="meta">3D kart racing · GPL-3.0 · art CC-BY-SA</div><p>Beautiful 3D tracks. Our AI is learning to read the road, then to drive by itself.</p>
           <div class="acts"><a href="https://supertuxkart.net/" rel="noopener">Get the game</a><a class="ai off" aria-disabled="true">AI coming soon</a></div></div>
-      </article>
-      <article class="game" data-genre="flying">
-        <div class="cover"><img src="images/catalog/flightgear.jpg" alt="FlightGear screenshot" loading="lazy"><span class="badge soon">🛫 Recording now</span></div>
-        <div class="body"><h4>FlightGear</h4><div class="meta">Flight simulator · GPL-2.0</div><p>A real flight simulator. It runs in our test sandbox; our AI is learning to tell when the plane banks left, flies level or banks right.</p>
-          <div class="acts"><a href="https://www.flightgear.org/" rel="noopener">Get the game</a><a class="ai off" aria-disabled="true">AI coming soon</a></div></div>
       </article>
       <article class="game" data-genre="flying">
         <div class="cover"><img src="images/catalog/pyflyt.jpg" alt="PyFlyt drones &amp; planes screenshot" loading="lazy"><span class="badge soon">🧪 Planned test world</span></div>

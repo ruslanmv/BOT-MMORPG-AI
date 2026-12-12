@@ -64,6 +64,31 @@ def bend_deg(nodes, dists, i: int, ahead_m: float = AHEAD_M) -> float:
     return -math.degrees(math.atan2(cross, ax * bx + az * bz))
 
 
+CLOSE_M, CLEAR_M, LANE_M, WIDE_M = 12.0, 35.0, 3.5, 6.0
+
+
+def karts_around(me_loc, me_front, others) -> list[tuple[float, float]]:
+    """(metres ahead, metres to the side) of every other kart, seen from ours."""
+    fx, fz = me_front[0] - me_loc[0], me_front[2] - me_loc[2]
+    n = math.hypot(fx, fz) or 1.0
+    fx, fz = fx / n, fz / n
+    out = []
+    for loc in others:
+        rx, rz = loc[0] - me_loc[0], loc[2] - me_loc[2]
+        out.append((round(rx * fx + rz * fz, 1), round(abs(rx * fz - rz * fx), 1)))
+    return out
+
+
+def kart_scene(around) -> str | None:
+    """kart_close: another kart under 12 m ahead, nearly in our path; clear: none
+    within 35 m ahead in a wide cone. In between: left out (looks the same)."""
+    if any(0 < a < CLOSE_M and side < LANE_M for a, side in around):
+        return "kart_close"
+    if not any(0 < a < CLEAR_M and side < WIDE_M for a, side in around):
+        return "clear"
+    return None
+
+
 def scene_for(deg: float) -> str | None:
     if abs(deg) < STRAIGHT_DEG:
         return "straight"
@@ -110,6 +135,9 @@ def run_frames(args) -> dict:
                 node = int(k.node) if 0 <= int(k.node) < len(nodes) else 0
                 deg = bend_deg(nodes, dists, node)
                 act = race.get_kart_action(0)
+                around = karts_around(
+                    k.location, k.front, [o.location for o in st.karts[1:]]
+                )
                 name = f"frame_{n:05d}.jpg"
                 Image.fromarray(np.asarray(race.render_data[0].image)).save(
                     out / name, quality=90
@@ -128,6 +156,8 @@ def run_frames(args) -> dict:
                     "speed": round(float(np.linalg.norm(k.velocity)), 2),
                     "on_road": bool(k.is_on_road),
                     "progress_m": round(float(k.distance_down_track), 1),
+                    "karts": around,
+                    "karts_scene": kart_scene(around),
                 }
                 tf.write(json.dumps(row) + "\n")
                 key = row["scene"] or "left_out"

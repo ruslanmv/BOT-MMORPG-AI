@@ -181,3 +181,16 @@ def test_flightgear_bank_labels_and_airport_split():
     args = factory.recorder_args("flightgear", 900, 5)
     airports = args[0].split("=", 1)[1].split(",")
     assert airports and not set(airports) & set(factory.FG_TEST_AIRPORTS)
+
+
+def test_stk_kart_close_from_positions():
+    import stk_run as sk
+
+    me, front = (0, 0, 0), (0, 0, 1)  # facing +z
+    assert sk.kart_scene(sk.karts_around(me, front, [(0.5, 0, 8)])) == "kart_close"
+    assert (
+        sk.kart_scene(sk.karts_around(me, front, [(0, 0, -5), (20, 0, 10)])) == "clear"
+    )
+    assert (
+        sk.kart_scene(sk.karts_around(me, front, [(0, 0, 20)])) is None
+    )  # 12-35 m: left out

@@ -205,7 +205,8 @@
       "uses": [
         "banking model: bank left / level / bank right from the chase view (fresh test at other airports and times of day)"
       ],
-      "official_site": "https://www.flightgear.org/"
+      "official_site": "https://www.flightgear.org/",
+      "model": "ruslanmv/autoteach-flightgear-bank"
     },
     {
       "id": "pyflyt",
