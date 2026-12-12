@@ -385,3 +385,56 @@ def test_sidecar_token_is_passed_as_one_argument():
     with pytest.raises(SystemExit):
         parser.parse_args(["--token", "-abc123"])
     assert parser.parse_args(["--token=-abc123"]).token == "-abc123"
+
+
+def _server_module():
+    sys.path.insert(0, str(SERVER.parent))
+    try:
+        import server as conn_server
+    finally:
+        sys.path.remove(str(SERVER.parent))
+    return conn_server
+
+
+def test_sim_catalog_is_dev_only_and_lists_metadrive(conn):
+    err, text = conn.call("sim_catalog")
+    assert not err
+    cat = json.loads(text)
+    assert "never shipped" in cat["note"].lower()
+    ids = {s["id"]: s for s in cat["simulators"]}
+    assert (
+        ids["metadrive"]["runnable_here"] is True
+        and ids["metadrive"]["status"] == "verified"
+    )
+    for s in cat["simulators"]:
+        assert s["license"] and s["install"] and isinstance(s["installed"], bool)
+
+
+def test_sim_frames_needs_install_and_builds_a_headless_command(tmp_path, monkeypatch):
+    srv = _server_module()
+    monkeypatch.setattr(srv, "SIMS_DATA", tmp_path / "sims")
+    with pytest.raises(srv.ToolError, match="not installed"):
+        srv._sim_python("metadrive")
+    with pytest.raises(srv.ToolError, match="no runner"):
+        srv._sim_python("gta_v")
+    assert srv._safe_name("../../etc x") == "etcx"
+    monkeypatch.delenv("DISPLAY", raising=False)
+    monkeypatch.setattr(srv.shutil, "which", lambda n: "/usr/bin/" + n)
+    monkeypatch.setattr(srv.os, "name", "posix")
+    cmd, env = srv.sim_command({"steps": 9, "every": 3}, Path("/py"), tmp_path / "out")
+    assert cmd[:2] == ["xvfb-run", "-a"] and "--steps=9" in cmd and "--every=3" in cmd
+    assert env == {"LIBGL_ALWAYS_SOFTWARE": "1"}
+    monkeypatch.setenv("DISPLAY", ":0")
+    cmd, env = srv.sim_command({}, Path("/py"), tmp_path / "out")
+    assert cmd[0] == "/py" and env is None
+
+
+def test_sim_files_are_not_shipped():
+    """devtools/ (simulators included) must stay out of the wheel and the desktop bundle."""
+    pyproject = (REPO / "pyproject.toml").read_text(encoding="utf-8")
+    assert 'packages = ["src/bot_mmorpg"]' in pyproject
+    conf = json.loads(
+        (REPO / "src-tauri" / "tauri.conf.json").read_text(encoding="utf-8")
+    )
+    resources = json.dumps(conf)
+    assert "devtools" not in resources and "sim_games" not in resources

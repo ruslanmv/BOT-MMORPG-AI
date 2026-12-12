@@ -1355,6 +1355,122 @@ def t_debug_recipe(_: dict[str, Any]) -> str:
 
 
 # ---------------------------------------------------------------------------
+# Development-only test worlds (devtools/sim_games, never shipped to clients)
+# ---------------------------------------------------------------------------
+
+SIM_DIR = REPO / "devtools" / "sim_games"
+SIMS_DATA = DEV_DATA / "sims"
+SIM_RUNNERS = {"metadrive": "metadrive_run.py"}
+
+
+def _sim_catalog() -> dict[str, Any]:
+    return json.loads((SIM_DIR / "catalog.json").read_text(encoding="utf-8"))
+
+
+def _sim_python(sim: str) -> Path:
+    if sim not in SIM_RUNNERS:
+        raise ToolError(f"no runner for {sim!r}; runnable: {sorted(SIM_RUNNERS)}")
+    rel = "Scripts/python.exe" if os.name == "nt" else "bin/python"
+    py = SIMS_DATA / f"venv-{sim}" / rel
+    if not py.exists():
+        raise ToolError(f"{sim} is not installed; run sim_setup with sim={sim!r}")
+    return py
+
+
+def _safe_name(value: Any) -> str:
+    name = "".join(ch for ch in str(value or "run") if ch.isalnum() or ch in "-_")
+    return name[:40] or "run"
+
+
+@tool(
+    "sim_catalog",
+    "Development-only test worlds (GTA-like driving, open world, first person) with licence, "
+    "install method and whether each is installed. Bots may send input only to these local "
+    "simulators, never to GTA V/VI, consoles or public servers.",
+)
+def t_sim_catalog(_: dict[str, Any]) -> dict[str, Any]:
+    cat = _sim_catalog()
+    for s in cat["simulators"]:
+        s["installed"] = (SIMS_DATA / f"venv-{s['id']}").exists()
+        s["runnable_here"] = s["id"] in SIM_RUNNERS
+    cat["virtual_screen"] = bool(shutil.which("xvfb-run"))
+    return cat
+
+
+@tool(
+    "sim_setup",
+    "Install a development-only simulator into .dev-data/sims/venv-<sim> (pip; a few minutes).",
+    _obj({"sim": {"type": "string", "enum": sorted(SIM_RUNNERS)}}, ["sim"]),
+)
+def t_sim_setup(a: dict[str, Any]) -> dict[str, Any]:
+    sim = a["sim"]
+    if sim not in SIM_RUNNERS:
+        raise ToolError(f"unknown simulator {sim!r}")
+    if os.name == "nt":
+        raise ToolError(
+            "sim_setup uses bash; on Windows run devtools/sim_games/setup.sh from Git Bash or WSL"
+        )
+    return run(["bash", str(SIM_DIR / "setup.sh"), sim], timeout=900)
+
+
+def sim_command(a: dict[str, Any], py: Path, out: Path) -> tuple[list[str], Any]:
+    """Command line (and extra env) for one recorded run; a virtual screen when headless."""
+    sim = a.get("sim") or "metadrive"
+    cmd = [
+        str(py),
+        str(SIM_DIR / SIM_RUNNERS[sim]),
+        "frames",
+        f"--steps={int(a.get('steps', 200))}",
+        f"--every={int(a.get('every', 5))}",
+        f"--seed={int(a.get('seed', 0))}",
+        f"--traffic={float(a.get('traffic', 0.2))}",
+        f"--out={out}",
+    ]
+    if os.name == "nt" or os.environ.get("DISPLAY"):
+        return cmd, None
+    if not shutil.which("xvfb-run"):
+        raise ToolError(
+            "no screen: install xvfb (apt-get install -y xvfb libgl1-mesa-dri)"
+        )
+    return ["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", *cmd], {
+        "LIBGL_ALWAYS_SOFTWARE": "1"
+    }
+
+
+@tool(
+    "sim_frames",
+    "Drive a development-only simulator with its built-in rule-based driver and save every Nth "
+    "frame plus ground truth (speed, steering, vehicle ahead in our lane, crashes) to "
+    ".dev-data/sims/runs/<name>. Use the frames to check labeling, capture and Guide answers. "
+    "MetaDrive on CPU takes about 1 s per step.",
+    _obj(
+        {
+            "sim": {
+                "type": "string",
+                "enum": sorted(SIM_RUNNERS),
+                "default": "metadrive",
+            },
+            "name": {"type": "string", "default": "run"},
+            "steps": {"type": "integer", "default": 200, "minimum": 1, "maximum": 3000},
+            "every": {"type": "integer", "default": 5, "minimum": 1, "maximum": 100},
+            "seed": {"type": "integer", "default": 0},
+            "traffic": {"type": "number", "default": 0.2, "minimum": 0, "maximum": 1},
+        }
+    ),
+)
+def t_sim_frames(a: dict[str, Any]) -> dict[str, Any]:
+    py = _sim_python(a.get("sim") or "metadrive")
+    out = SIMS_DATA / "runs" / _safe_name(a.get("name"))
+    cmd, env = sim_command(a, py, out)
+    steps = max(1, min(3000, int(a.get("steps", 200))))
+    res = run(cmd, timeout=min(3000, 60 + steps * 3), env=env)
+    summary = out / "summary.json"
+    if summary.exists():
+        res["summary"] = json.loads(summary.read_text(encoding="utf-8"))
+    return res
+
+
+# ---------------------------------------------------------------------------
 # MCP stdio loop
 # ---------------------------------------------------------------------------
 
@@ -1379,7 +1495,11 @@ def handle(msg: dict[str, Any]) -> dict[str, Any] | None:
                 "run_tests/lint to verify a change; sidecar_start + sidecar_status + recent_errors "
                 "to debug the backend; premium_* to inspect AutoTeach jobs and policy; voice_*/speak/transcribe for "
                 "SonicAgent speech; ollabridge_* to check the "
-                "gateway models the app's teacher would use."
+                "gateway models the app's teacher would use; sim_* for development-only "
+                "test worlds (MetaDrive) with ground truth. "
+                "Audience: players are teenagers, so READMEs and player-facing text use plain, "
+                "non-technical words and pictures first; keep master's README and add new things "
+                "as a short section at the end."
             ),
         }
     elif method == "ping":

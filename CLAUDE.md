@@ -20,6 +20,7 @@ ad-hoc shell commands:
 | Models on disk | `modelhub_models` |
 | OllaBridge teacher check | `ollabridge_models`, `ollabridge_preflight`, `ollabridge_chat` |
 | Voice (SonicAgent) | `voice_status`, `voice_list`, `speak` (optionally plays it), `transcribe`, `voice_roundtrip` |
+| GTA-like test world (dev only, never shipped) | `sim_catalog`, `sim_setup`, `sim_frames` (MetaDrive frames + ground truth, `devtools/sim_games/`) |
 
 Slash commands: `/debug-sidecar`, `/debug-autoteach-job`, `/check`.
 
@@ -55,6 +56,13 @@ Space; https, or http on loopback for a local container) with
   so keep `Optional[...]` in signatures they read.
 - Offline AutoTeach demo: `python -m bot_mmorpg.plugins.ai_training.cli demo --mode visual --data-root .dev-data/demo`.
 - Sidecar only: `make dev-sidecar`; smoke test: `make dev-sidecar-test`; full app: `make dev` (needs WebKitGTK on Linux).
+
+## Who reads the README
+
+Players are young people, mostly teenagers (about 15). Every README and
+player-facing text: plain words, no jargon, pictures first, short sentences.
+Keep the original README text as it is on `master`; add new things as a short
+section at the end.
 
 ## Rules that must not regress
 
