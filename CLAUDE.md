@@ -75,6 +75,11 @@ for models of good, modern free games, and only on the owner's word. Models for
 commercial games (GTA, Genshin Impact, …) are never published: players train those
 themselves on their own PC with the same pipeline.
 
+**Start here in a new session:** `docs/claude-session-handoff.md` (rebuild the sandbox,
+gotchas, what works and what failed). Saved scripts: `devtools/ui_checks/` (Playwright
+UI checks and screenshots), `devtools/sim_games/batch/` (recording batches, AI-label
+measurements), `devtools/sim_games/{demo_video,gallery,fg_pilot}.py`.
+
 Public games: the plan and the researched list of free games our AI may play
 (SuperTuxKart 1.5 first, verified running here via `pystk2`) are in
 `docs/free-games-ai-play-plan.md`. Real-time play runs on our small models; OllaBridge
