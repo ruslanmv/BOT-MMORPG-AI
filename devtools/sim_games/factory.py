@@ -46,6 +46,7 @@ RECORDERS: dict[str, dict[str, Any]] = {
     "highway": {"runner": "highway_run.py", "venv": "metadrive", "screen": True},
     "metadrive": {"runner": "metadrive_run.py", "venv": "metadrive", "screen": False},
     "flare": {"runner": "flare_run.py", "venv": None, "screen": False},
+    "vizdoom": {"runner": "vizdoom_run.py", "venv": "metadrive", "screen": False},
 }
 EFFORTS = ["quick", "balanced", "advanced"]
 MIN_MARGIN = 0.10  # fresh macro-F1 must beat "always the most common label" by this
@@ -55,7 +56,7 @@ def recorder_args(sim: str, pictures: int, seed: int) -> list[str]:
     n = max(20, int(pictures))
     if sim == "carracing":  # about 280 pictures per track
         return [f"--tracks={math.ceil(n / 280)}", "--every=3", f"--seed={seed}"]
-    if sim == "crafter":
+    if sim in ("crafter", "vizdoom"):
         return [f"--steps={n * 2}", "--every=2", f"--seed={seed}"]
     if sim == "highway":
         return [f"--steps={n}", "--every=1", f"--seed={seed}"]

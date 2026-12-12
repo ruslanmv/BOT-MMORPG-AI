@@ -58,3 +58,30 @@ def test_crafter_reads_the_tile_the_player_faces():
     assert cf.facing_scene(world, P) is None
     world[(6, 5)] = ("diamond", None)  # rare blocks are left out
     assert cf.facing_scene(world, P) is None
+
+
+def test_vizdoom_finds_the_biggest_real_monster():
+    import vizdoom_run as vd
+
+    class L:
+        def __init__(self, name, x, w=20, h=30):
+            self.object_name, self.x, self.y, self.width, self.height = (
+                name,
+                x,
+                50,
+                w,
+                h,
+            )
+
+    assert vd.monster_scene([]) == "none"
+    assert vd.monster_scene([L("DoomImp", 10)]) == "left"
+    assert vd.monster_scene([L("Demon", 150)]) == "center"
+    assert vd.monster_scene([L("Demon", 280)]) == "right"
+    assert vd.monster_scene([L("Demon", 100)]) is None  # between zones: left out
+    assert vd.monster_scene([L("BulletPuff", 150), L("DoomImpBall", 10)]) == "none"
+    assert (
+        vd.monster_scene([L("DoomImp", 150, 4, 4)]) is None
+    )  # too small to see: left out
+    assert (
+        vd.monster_scene([L("DoomImp", 10, 10, 15), L("Demon", 280, 40, 50)]) == "right"
+    )

@@ -1367,9 +1367,15 @@ SIM_RUNNERS = {
     "highway": "highway_run.py",
     "carracing": "carracing_run.py",
     "crafter": "crafter_run.py",
+    "vizdoom": "vizdoom_run.py",
 }
 # these share the MetaDrive simulator environment (one Python, one install)
-SIM_VENV = {"highway": "metadrive", "carracing": "metadrive", "crafter": "metadrive"}
+SIM_VENV = {
+    "highway": "metadrive",
+    "carracing": "metadrive",
+    "crafter": "metadrive",
+    "vizdoom": "metadrive",
+}
 
 
 def _sim_catalog() -> dict[str, Any]:
@@ -1454,7 +1460,7 @@ def sim_command(a: dict[str, Any], py: Path, out: Path) -> tuple[list[str], Any]
             f"--seed={int(a.get('seed', 0))}",
             f"--out={out}",
         ], None
-    if sim == "crafter":  # draws off-screen; one picture every `every` steps
+    if sim in ("crafter", "vizdoom"):  # off-screen; one picture every `every` steps
         every = int(a.get("every", 2))
         return [
             str(py),
@@ -1558,6 +1564,7 @@ TRAIN_SIMS = [
     "highway",
     "carracing",
     "crafter",
+    "vizdoom",
 ]
 
 
@@ -1781,7 +1788,7 @@ def t_model_approve(a: dict[str, Any]) -> dict[str, Any]:
 
 FACTORY = SIM_DIR / "factory.py"
 FACTORY_JOBS = SIMS_DATA / "factory"
-FACTORY_SIMS = ["carracing", "crafter", "highway", "metadrive", "flare"]
+FACTORY_SIMS = ["carracing", "crafter", "highway", "metadrive", "flare", "vizdoom"]
 
 
 def _job_id(value: Any) -> str:

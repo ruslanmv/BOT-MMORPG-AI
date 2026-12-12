@@ -11,6 +11,7 @@ case "$id" in
   highway) pkgs=("highway-env") ; needs_x=1 ; venv="$repo/.dev-data/sims/venv-metadrive" ;;
   carracing) pkgs=("gymnasium" "box2d") ; needs_x=0 ; venv="$repo/.dev-data/sims/venv-metadrive" ;;
   crafter) pkgs=("crafter") ; needs_x=0 ; venv="$repo/.dev-data/sims/venv-metadrive" ;;
+  vizdoom) pkgs=("vizdoom") ; needs_x=0 ; venv="$repo/.dev-data/sims/venv-metadrive" ;;  # ships Freedoom
   flare)
     # System packages (Ubuntu/Debian). Flare is installed from the distribution, never bundled here.
     if command -v flare >/dev/null 2>&1 || [ -x /usr/games/flare ]; then echo "ready: flare"; exit 0; fi
