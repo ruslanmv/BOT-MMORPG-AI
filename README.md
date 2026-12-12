@@ -776,7 +776,9 @@ limitations under the License.
 
 **🎮 Tested on free games.** Here is our AI on pictures it never saw before. ✓ means it was right.
 
-<p align="center"><img src="docs/images/models-gallery/autoteach-metadrive-traffic.jpg" alt="MetaDrive: the AI tells if a car is close" width="720"></p>
+**🚗 Watch it drive.** One minute on a road it never saw. ✓ means the AI was right.
+
+<p align="center"><a href="docs/videos/metadrive-demo.mp4"><img src="docs/videos/metadrive-demo.gif" alt="MetaDrive: the AI says car close or road clear while driving" width="560"></a><br><a href="docs/videos/metadrive-demo.mp4">▶ Watch the full 1-minute video</a></p>
 <p align="center"><img src="docs/images/models-gallery/autoteach-flare-screens.jpg" alt="Flare: the AI tells which screen is open" width="720"></p>
 
 [See all results](https://ruslanmv.com/BOT-MMORPG-AI/premium.html) · [Try it yourself](docs/test-worlds.md) · [All models](docs/images/models-gallery/all-models.jpg)
