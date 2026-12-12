@@ -75,6 +75,11 @@ for models of good, modern free games, and only on the owner's word. Models for
 commercial games (GTA, Genshin Impact, …) are never published: players train those
 themselves on their own PC with the same pipeline.
 
+Public games: the plan and the researched list of free games our AI may play
+(SuperTuxKart 1.5 first, verified running here via `pystk2`) are in
+`docs/free-games-ai-play-plan.md`. Real-time play runs on our small models; OllaBridge
+is the single gateway for slower "smart brain" calls (plans, advice, turn-based moves).
+
 ## Who reads the README
 
 Players are young people, mostly teenagers (about 15). Every README and
