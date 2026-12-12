@@ -21,6 +21,12 @@ case "$id" in
     sudo_cmd=""; [ "$(id -u)" = 0 ] || sudo_cmd="sudo"
     $sudo_cmd apt-get install -y --no-install-recommends flightgear dbus xvfb
     echo "ready: flightgear"; exit 0 ;;
+  luanti)
+    # Luanti (formerly Minetest) + Minetest Game + the Ethereal biomes mod, from the distribution.
+    if command -v minetest >/dev/null 2>&1 || [ -x /usr/games/minetest ]; then echo "ready: luanti"; exit 0; fi
+    sudo_cmd=""; [ "$(id -u)" = 0 ] || sudo_cmd="sudo"
+    $sudo_cmd apt-get install -y --no-install-recommends minetest minetest-data minetest-mod-ethereal xdotool imagemagick xvfb
+    echo "ready: luanti"; exit 0 ;;
   vizdoom) pkgs=("vizdoom") ; needs_x=0 ; venv="$repo/.dev-data/sims/venv-metadrive" ;;  # ships Freedoom
   flare)
     # System packages (Ubuntu/Debian). Flare is installed from the distribution, never bundled here.

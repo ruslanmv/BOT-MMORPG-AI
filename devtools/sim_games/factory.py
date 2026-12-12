@@ -54,6 +54,7 @@ RECORDERS: dict[str, dict[str, Any]] = {
     "kaz": {"runner": "kaz_run.py", "venv": "metadrive", "screen": False},
     "stk": {"runner": "stk_run.py", "venv": "stk", "screen": True},
     "flightgear": {"runner": "fg_run.py", "venv": None, "screen": True},
+    "luanti": {"runner": "mt_run.py", "venv": None, "screen": False},
 }
 EFFORTS = ["quick", "balanced", "advanced"]
 # FlightGear: Bay Area airports for training; KHAF, KPAO and KCCR are kept for tests
@@ -113,6 +114,15 @@ def recorder_args(sim: str, pictures: int, seed: int) -> list[str]:
             "--interval=0.3",
             f"--seed={seed}",
         ]
+    if sim == "luanti":  # new world seeds each time; mt_run starts its own display
+        k = max(1, min(6, math.ceil(n / 350)))
+        return [
+            f"--worlds={k}",
+            f"--samples={math.ceil(n / k)}",
+            f"--seed={seed}",
+            f"--display=:{90 + seed % 9}",
+            f"--port={30010 + seed % 50}",
+        ]
     if sim == "flare":  # six labelled screens per round
         return [f"--rounds={math.ceil(n / 6)}", f"--seed={seed}"]
     raise ValueError(f"no recorder for {sim!r}")
@@ -129,6 +139,8 @@ def sim_python(sim: str) -> Path:
 def installed(sim: str) -> bool:
     if sim == "flightgear":
         return bool(shutil.which("fgfs") or Path("/usr/games/fgfs").exists())
+    if sim == "luanti":
+        return bool(shutil.which("minetest") or Path("/usr/games/minetest").exists())
     if sim == "flare":
         return bool(shutil.which("flare") or Path("/usr/games/flare").exists())
     return sim_python(sim).exists()
@@ -279,8 +291,143 @@ def fresh_score(
         pictures=s["pictures"],
         macro_f1=s["macro_f1"],
         baseline=s["baseline_always_most_common"]["macro_f1"],
+        per_class_f1=s.get("per_class_f1"),
     )
+    remember(sim, label, bundle, test_run, s)
     return s
+
+
+SCOREBOARD = JOBS / "scoreboard.jsonl"
+
+
+def remember(sim: str, label: str, bundle: str, test_run: Path, s: dict) -> None:
+    """Every fresh-test score, kept so later sessions can see what to improve next."""
+    SCOREBOARD.parent.mkdir(parents=True, exist_ok=True)
+    row = {
+        "time": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "sim": sim,
+        "model": label,
+        "bundle": str(bundle),
+        "test_run": Path(test_run).name,
+        "correct": s.get("correct"),
+        "pictures": s.get("pictures"),
+        "macro_f1": s.get("macro_f1"),
+        "baseline": (s.get("baseline_always_most_common") or {}).get("macro_f1"),
+        "per_class_f1": s.get("per_class_f1"),
+    }
+    with SCOREBOARD.open("a") as f:
+        f.write(json.dumps(row) + "\n")
+
+
+def scores(sim: Optional[str] = None) -> list[dict[str, Any]]:
+    """Scoreboard rows plus fresh-test steps of older jobs (before the scoreboard)."""
+    rows: list[dict[str, Any]] = []
+    if SCOREBOARD.exists():
+        for line in SCOREBOARD.read_text().splitlines():
+            try:
+                rows.append(json.loads(line))
+            except ValueError:
+                continue
+    seen = {(r["sim"], r.get("bundle")) for r in rows}
+    for f in JOBS.glob("*/status.json"):
+        try:
+            st = json.loads(f.read_text())
+        except (OSError, ValueError):
+            continue
+        for step in st.get("steps", []):
+            if step.get("stage") != "fresh_test":
+                continue
+            key = (st.get("sim"), step.get("bundle"))
+            if key in seen:
+                continue
+            rows.append(
+                {
+                    "time": step.get("time"),
+                    "sim": st.get("sim"),
+                    "model": step.get("model"),
+                    "job": st.get("job"),
+                    "correct": step.get("correct"),
+                    "pictures": step.get("pictures"),
+                    "macro_f1": step.get("macro_f1"),
+                    "baseline": step.get("baseline"),
+                    "per_class_f1": step.get("per_class_f1"),
+                }
+            )
+    rows = [r for r in rows if sim is None or r.get("sim") == sim]
+    return sorted(rows, key=lambda r: str(r.get("time") or ""))
+
+
+WEAK_CLASS = 0.7  # per-class F1 under this is worth more pictures
+
+
+def advise() -> dict[str, Any]:
+    """What to improve next, most useful first, with the exact factory_start call."""
+    st = status()["games"]
+    running = [j for j in status()["recent_jobs"] if j.get("state") == "running"]
+    plan = []
+    for sim, g in st.items():
+        if not g["installed"]:
+            plan.append(
+                {
+                    "sim": sim,
+                    "priority": 9,
+                    "next": "install",
+                    "how": f"bash devtools/sim_games/setup.sh {sim}",
+                    "why": "game not installed here",
+                }
+            )
+            continue
+        if not g["current_model"]:
+            plan.append(
+                {
+                    "sim": sim,
+                    "priority": 1,
+                    "next": "make",
+                    "how": {"sim": sim, "mode": "make"},
+                    "why": "no model yet",
+                }
+            )
+            continue
+        hist = scores(sim)
+        last = hist[-1] if hist else None
+        weak = sorted(
+            (
+                (c, v)
+                for c, v in ((last or {}).get("per_class_f1") or {}).items()
+                if v is not None and v < WEAK_CLASS
+            ),
+            key=lambda cv: cv[1],
+        )
+        f1 = (last or {}).get("macro_f1")
+        if f1 is None:
+            why, prio = "no fresh-test score on record yet", 2
+        elif weak:
+            names = ", ".join(f"{c} ({v:.2f})" for c, v in weak)
+            why, prio = f"weak on new recordings: {names}", 3 if f1 < 0.8 else 4
+        elif f1 < 0.9:
+            why, prio = f"fresh macro-F1 {f1:.2f}: room to grow", 5
+        else:
+            why, prio = f"fresh macro-F1 {f1:.2f}: already strong", 8
+        mode = "measure" if f1 is None else "optimize"
+        plan.append(
+            {
+                "sim": sim,
+                "priority": prio,
+                "next": mode,
+                "how": {"sim": sim, "mode": mode},
+                "why": why,
+                "last_fresh": last,
+                "published": g["published"],
+            }
+        )
+    plan.sort(key=lambda p: (p["priority"], p["sim"]))
+    return {
+        "busy": bool(running),
+        "running": running,
+        "plan": plan,
+        "rules": "one job at a time; publish only if ready_to_publish; "
+        "public audience only on the owner's word",
+    }
 
 
 def verdict(fresh: Optional[dict], before: Optional[dict]) -> dict[str, Any]:
@@ -378,6 +525,22 @@ def optimize(job: Job, sim: str, pictures: int, test_pictures: int, seed: int) -
     }
 
 
+def measure(job: Job, sim: str, test_pictures: int, seed: int) -> dict:
+    """Score the current model on a brand-new recording; no training."""
+    current = lineage_current(sim)
+    if current is None:
+        return {"ready_to_publish": False, "why": "no model yet: use make"}
+    tag = job.status["job"]
+    test_run = record(job, sim, f"fac-{sim}-{tag}-test", test_pictures, seed + 5000)
+    s = fresh_score(job, sim, current["bundle_dir"], test_run, "current")
+    return {
+        "current_model": current["model_id"],
+        "fresh": s,
+        "ready_to_publish": False,
+        "why": "measurement only; nothing new to publish",
+    }
+
+
 def status() -> dict[str, Any]:
     catalog = json.loads((HERE / "catalog.json").read_text())
     published = {
@@ -406,7 +569,7 @@ def status() -> dict[str, Any]:
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = p.add_subparsers(dest="cmd", required=True)
-    for name in ("make", "optimize"):
+    for name in ("make", "optimize", "measure"):
         q = sub.add_parser(name)
         q.add_argument("sim", choices=sorted(RECORDERS))
         q.add_argument("--pictures", type=int, default=3000)
@@ -416,14 +579,25 @@ def main(argv=None) -> int:
         if name == "make":
             q.add_argument("--effort", default="balanced", choices=EFFORTS)
     sub.add_parser("status")
+    sub.add_parser("advise")
+    q = sub.add_parser("scores")
+    q.add_argument("sim", nargs="?")
     a = p.parse_args(argv)
     if a.cmd == "status":
         print(json.dumps(status(), indent=2, default=str))
+        return 0
+    if a.cmd == "advise":
+        print(json.dumps(advise(), indent=2, default=str))
+        return 0
+    if a.cmd == "scores":
+        print(json.dumps(scores(a.sim), indent=2, default=str))
         return 0
     job = Job(a.job or time.strftime("%m%d-%H%M%S"), a.sim, a.cmd)
     try:
         if a.cmd == "make":
             res = make(job, a.sim, a.pictures, a.test_pictures, a.effort, a.seed)
+        elif a.cmd == "measure":
+            res = measure(job, a.sim, a.test_pictures, a.seed)
         else:
             res = optimize(job, a.sim, a.pictures, a.test_pictures, a.seed)
         final = job.finish("done", res)

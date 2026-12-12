@@ -579,7 +579,13 @@ def test_carracing_records_without_a_screen_and_trains():
 
 def test_factory_jobs_start_in_background_and_report(tmp_path, monkeypatch):
     srv = _server_module()
-    assert {"factory_status", "factory_start", "factory_job"} <= set(srv.TOOLS)
+    assert {
+        "factory_status",
+        "factory_start",
+        "factory_job",
+        "factory_advise",
+        "factory_scores",
+    } <= set(srv.TOOLS)
     monkeypatch.setattr(srv, "FACTORY_JOBS", tmp_path)
     with pytest.raises(srv.ToolError):
         srv.t_factory_start({"sim": "gta_v", "mode": "make"})

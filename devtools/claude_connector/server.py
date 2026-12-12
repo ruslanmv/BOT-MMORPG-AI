@@ -1874,6 +1874,7 @@ FACTORY_SIMS = [
     "kaz",
     "stk",
     "flightgear",
+    "luanti",
 ]
 
 
@@ -1926,18 +1927,47 @@ def t_factory_status(a: dict[str, Any]) -> Any:
 
 
 @tool(
+    "factory_advise",
+    "What to improve next across all free test games, most useful first: games with no "
+    "model (make), models weak on fresh recordings (named weak classes), models with no "
+    "fresh score yet, then strong ones. Each entry gives the exact factory_start "
+    "arguments and the reason. Start here when asked to improve the models.",
+    _obj({}, []),
+)
+def t_factory_advise(a: dict[str, Any]) -> Any:
+    res = _with_result(run([project_python(), str(FACTORY), "advise"], timeout=120))
+    return res.get("result", res)
+
+
+@tool(
+    "factory_scores",
+    "History of fresh-recording scores (macro-F1, per-class F1, correct/pictures, "
+    "baseline) for one game or all, oldest first: shows whether a model really improved.",
+    _obj({"sim": {"type": "string", "enum": FACTORY_SIMS}}, []),
+)
+def t_factory_scores(a: dict[str, Any]) -> Any:
+    cmd = [project_python(), str(FACTORY), "scores"]
+    if a.get("sim"):
+        if a["sim"] not in FACTORY_SIMS:
+            raise ToolError(f"sim must be one of {FACTORY_SIMS}")
+        cmd.append(a["sim"])
+    res = _with_result(run(cmd, timeout=120))
+    return res.get("result", res)
+
+
+@tool(
     "factory_start",
     "Start a model-factory job in the background and return its id at once. "
     "mode 'make': record training + test pictures (new seeds), train with AutoTeach "
     "(gate), score on the fresh test. mode 'optimize': record more pictures and a new "
     "test, retrain on all factory recordings (balanced, then advanced effort) and keep "
     "a result only if the gate accepts it AND it beats the current model on the same "
-    "fresh pictures. Follow it with factory_job. Takes 5-40 min on CPU. Publishing is a "
+    "fresh pictures. mode 'measure': score the current model on a new recording only. Follow it with factory_job. Takes 5-40 min on CPU. Publishing is a "
     "separate admin step (model_publish, model_approve).",
     _obj(
         {
             "sim": {"type": "string", "enum": FACTORY_SIMS},
-            "mode": {"type": "string", "enum": ["make", "optimize"]},
+            "mode": {"type": "string", "enum": ["make", "optimize", "measure"]},
             "pictures": {"type": "integer", "minimum": 100, "maximum": 30000},
             "test_pictures": {"type": "integer", "minimum": 100, "maximum": 10000},
             "effort": {"type": "string", "enum": ["quick", "balanced", "advanced"]},
@@ -1947,8 +1977,10 @@ def t_factory_status(a: dict[str, Any]) -> Any:
 )
 def t_factory_start(a: dict[str, Any]) -> dict[str, Any]:
     sim, mode = a["sim"], a["mode"]
-    if sim not in FACTORY_SIMS or mode not in ("make", "optimize"):
-        raise ToolError(f"sim must be one of {FACTORY_SIMS}; mode make or optimize")
+    if sim not in FACTORY_SIMS or mode not in ("make", "optimize", "measure"):
+        raise ToolError(
+            f"sim must be one of {FACTORY_SIMS}; mode make, optimize or measure"
+        )
     for f in FACTORY_JOBS.glob("*/status.json"):  # one job at a time: the CPU is shared
         try:
             st = json.loads(f.read_text())

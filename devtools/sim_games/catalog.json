@@ -210,6 +210,19 @@
       "model": "ruslanmv/autoteach-flightgear-bank"
     },
     {
+      "id": "luanti",
+      "name": "Luanti (formerly Minetest) + Ethereal biomes",
+      "like": "Block-building open world (Minecraft-like)",
+      "license": "LGPL-2.1 (engine), CC-BY-SA-3.0 (Minetest Game art), MIT (Ethereal)",
+      "install": "apt: minetest minetest-data minetest-mod-ethereal (setup.sh luanti); runs on CPU under Xvfb",
+      "status": "verified",
+      "runner": "mt_run.py",
+      "uses": [
+        "what am I looking at: sky / ground / tree / leaves / stone / water / sand / snow (fresh test on new world seeds)"
+      ],
+      "official_site": "https://www.luanti.org/"
+    },
+    {
       "id": "pyflyt",
       "name": "PyFlyt (drones and a fixed-wing plane)",
       "like": "Drone and plane physics",

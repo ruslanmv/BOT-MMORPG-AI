@@ -49,6 +49,7 @@ SIZE = {
     "kaz": (320, 180),
     "stk": (224, 126),
     "flightgear": (224, 126),
+    "luanti": (224, 126),
     "stk_steer": (224, 126),
     "stk_karts": (224, 126),
 }
@@ -66,6 +67,7 @@ BLOCK = {
     "kaz": 30,
     "stk": 30,
     "flightgear": 30,
+    "luanti": 30,
     "stk_steer": 30,
     "stk_karts": 30,
 }  # frames per episode (consecutive)
@@ -84,6 +86,7 @@ SCENE_CLASSES = {
     "kaz": ["danger", "safe"],
     "stk": ["left_turn", "straight", "right_turn"],
     "flightgear": ["bank_left", "level", "bank_right"],
+    "luanti": ["sky", "ground", "tree", "leaves", "stone", "water", "sand", "snow"],
 }
 UNBALANCED = ("flare", "highway")  # already even; the rest are thinned to 2-3x
 

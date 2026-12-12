@@ -194,3 +194,55 @@ def test_stk_kart_close_from_positions():
     assert (
         sk.kart_scene(sk.karts_around(me, front, [(0, 0, 20)])) is None
     )  # 12-35 m: left out
+
+
+def test_luanti_block_labels_and_recorder_args():
+    import factory
+    import mt_run
+
+    assert mt_run.scene_of("air", -0.3) == "sky"
+    assert mt_run.scene_of("air", 0.2) is None  # looking down at nothing: no label
+    assert mt_run.scene_of("default:water_source") == "water"
+    assert mt_run.scene_of("default:leaves") == "leaves"
+    assert mt_run.scene_of("default:tree") == "tree"
+    assert mt_run.scene_of("ethereal:bamboo_grass") == "ground"  # biome grass merged
+    assert mt_run.scene_of("default:dirt_with_grass") == "ground"
+    assert mt_run.scene_of("default:sandstone") != "sand"
+    assert mt_run.scene_of("default:desert_sand") == "sand"
+    assert mt_run.scene_of("default:snowblock") == "snow"
+    assert mt_run.scene_of("default:cobble") == "stone"
+    args = factory.recorder_args("luanti", 1000, 7)
+    assert "--seed=7" in args and any(a.startswith("--port=") for a in args)
+
+
+def test_factory_advise_ranks_missing_and_weak_models(tmp_path, monkeypatch):
+    import factory
+
+    monkeypatch.setattr(factory, "JOBS", tmp_path)
+    monkeypatch.setattr(factory, "SCOREBOARD", tmp_path / "scoreboard.jsonl")
+    games = {
+        "a": {"installed": True, "current_model": None, "published": None},
+        "b": {"installed": True, "current_model": "m1", "published": "x/b"},
+        "c": {"installed": True, "current_model": "m2", "published": None},
+        "d": {"installed": False, "current_model": None, "published": None},
+        "e": {"installed": True, "current_model": "m3", "published": None},
+    }
+    monkeypatch.setattr(factory, "status", lambda: {"games": games, "recent_jobs": []})
+    fresh = {"correct": 9, "pictures": 10, "baseline_always_most_common": {}}
+    factory.remember(
+        "b", "current", "bb", tmp_path / "t", {**fresh, "macro_f1": 0.75,
+        "per_class_f1": {"left": 0.4, "right": 0.95}}
+    )  # fmt: skip
+    factory.remember(
+        "c", "current", "cc", tmp_path / "t", {**fresh, "macro_f1": 0.96,
+        "per_class_f1": {"x": 0.95}}
+    )  # fmt: skip
+    plan = factory.advise()["plan"]
+    order = [p["sim"] for p in plan]
+    assert order[0] == "a" and plan[0]["next"] == "make"  # no model first
+    assert order.index("e") < order.index("b") < order.index("c")
+    assert next(p for p in plan if p["sim"] == "e")["next"] == "measure"
+    b = next(p for p in plan if p["sim"] == "b")
+    assert b["next"] == "optimize" and "left (0.40)" in b["why"]
+    assert next(p for p in plan if p["sim"] == "d")["next"] == "install"
+    assert [r["sim"] for r in factory.scores("b")] == ["b"]
