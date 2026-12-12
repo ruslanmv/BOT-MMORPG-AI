@@ -2892,6 +2892,13 @@
         </div>
       </div>
 
+      <!-- ModelHub sub-tabs: "My models" is everything below, unchanged;
+           "Download models" shows #mh-store-view (js/modelstore.js). -->
+      <div class="mh-subtabs" id="mh-subtabs" role="tablist" aria-label="ModelHub sections">
+        <button type="button" class="mh-subtab active" role="tab" data-sub="mine" aria-selected="true" aria-controls="tab-models">My models</button>
+        <button type="button" class="mh-subtab" role="tab" data-sub="store" aria-selected="false" tabindex="-1" aria-controls="mh-store-view">Download models <span class="mh-new">New</span></button>
+      </div>
+
       <!-- Just-trained celebration banner. Hidden by default; main.js reveals
            it on the training_finalized event with a CTA pointing at the
            freshly trained model in the gallery below. -->
@@ -2998,6 +3005,9 @@
         <button id="btnSetActiveModel" type="button">Set Active Model</button>
         <button id="btnDeleteModel" type="button">Delete Local Model</button>
       </div>
+
+      <!-- ModelHub -> Download models (js/modelstore.js) -->
+      <div id="mh-store-view" role="tabpanel" aria-label="Download models"></div>
     </div>
 
     <!-- QUICK START WIZARD -->
@@ -3831,6 +3841,7 @@
   <script src="./js/capture-settings.js"></script>
   <script src="./js/labeling.js"></script>
   <script src="./js/store.js"></script>
+  <script src="./js/modelstore.js"></script>
   <!-- IMPORTANT: load main.js LAST. -->
   <script src="./main.js"></script>
 

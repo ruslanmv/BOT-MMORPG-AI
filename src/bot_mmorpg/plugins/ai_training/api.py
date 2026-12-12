@@ -69,6 +69,12 @@ class StoreSearchBody(BaseModel):
 
 class StoreDownloadBody(BaseModel):
     repo_id: str
+    accept_community: bool = False
+
+
+class StoreTryBody(BaseModel):
+    repo_id: str
+    image_b64: str
 
 
 class CaptureSelectBody(BaseModel):
@@ -515,10 +521,45 @@ def make_router(
         body: StoreDownloadBody, x_auth_token: Optional[str] = Header(default=None)
     ):
         _auth(x_auth_token, expected_token)
-        root = _data_root()
-        return _store_call(
-            store_mod.download, body.repo_id, root, get_mgr().register_root
-        )
+        kw = {"accept_community": body.accept_community}
+        if store_fetch is not None:
+            kw["fetch"] = store_fetch
+        try:
+            return store_mod.download(
+                body.repo_id, _data_root(), get_mgr().register_root, **kw
+            )
+        except store_mod.CommunityNotAccepted as e:
+            raise HTTPException(
+                status_code=409, detail={"code": "community_ok_needed", "error": str(e)}
+            ) from e
+        except store_mod.StoreError as e:
+            raise HTTPException(status_code=502, detail=str(e)) from e
+
+    @router.post("/store/details")
+    def store_details(
+        body: StoreDownloadBody, x_auth_token: Optional[str] = Header(default=None)
+    ):
+        _auth(x_auth_token, expected_token)
+        return _store_call(store_mod.details, body.repo_id)
+
+    @router.post("/store/try")
+    def store_try(
+        body: StoreTryBody, x_auth_token: Optional[str] = Header(default=None)
+    ):
+        _auth(x_auth_token, expected_token)
+        import base64
+        import binascii
+
+        try:
+            raw = base64.b64decode(body.image_b64.split(",", 1)[-1], validate=True)
+        except (binascii.Error, ValueError) as e:
+            raise HTTPException(
+                status_code=422, detail="that picture could not be read"
+            ) from e
+        try:
+            return store_mod.try_image(body.repo_id, _data_root(), raw)
+        except store_mod.StoreError as e:
+            raise HTTPException(status_code=422, detail=str(e)) from e
 
     @router.get("/store/installed")
     async def store_installed(x_auth_token: Optional[str] = Header(default=None)):

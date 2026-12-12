@@ -1,0 +1,70 @@
+"""ModelHub -> Download models sub-tab: wiring and safety rules (static checks).
+
+The interactive flow (browse, details, download, Try it, community confirmation)
+is exercised in a browser against the real sidecar; see docs/model-store.md.
+"""
+
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+HTML = (ROOT / "tauri-ui" / "index.html").read_text(encoding="utf-8")
+JS = (ROOT / "tauri-ui" / "js" / "modelstore.js").read_text(encoding="utf-8")
+CSS = (ROOT / "tauri-ui" / "styles" / "premium.css").read_text(encoding="utf-8")
+
+
+def test_subtabs_wrap_modelhub_without_moving_it():
+    tab = HTML[HTML.index('id="tab-models"') : HTML.index('id="tab-wizard"')]
+    assert (
+        'id="mh-subtabs"' in tab
+        and 'data-sub="mine"' in tab
+        and 'data-sub="store"' in tab
+    )
+    assert 'id="mh-store-view"' in tab
+    # the existing ModelHub elements and their ids are still inside the tab
+    for el in (
+        "game-select",
+        "btnSetActiveModel",
+        "btnDeleteModel",
+        "mh-refresh",
+        "active-model",
+    ):
+        assert f'id="{el}"' in tab, el
+    assert 'src="./js/modelstore.js"' in HTML
+    # "My models" parts are only hidden by a class while the store is shown
+    assert (
+        "#tab-models.mh-store-on > :not(.hero-status):not(.mh-subtabs):not(#mh-store-view)"
+        in CSS
+    )
+
+
+def test_only_premium_api_and_no_html_injection():
+    assert "innerHTML" not in JS and "insertAdjacentHTML" not in JS
+    assert set(re.findall(r'invoke\("([a-z_]+)"', JS)) == {"premium_api"}
+    for route in (
+        "/premium/store/search",
+        "/premium/store/download",
+        "/premium/store/details",
+        "/premium/store/try",
+        "/premium/store/installed",
+    ):
+        assert route in JS
+
+
+def test_official_vs_community_and_no_upload_in_the_app():
+    assert "✓ Official" in JS and "Community" in JS
+    # community installs need an explicit OK, sent to the backend
+    assert (
+        "accept_community: !!accepted" in JS and "I understand, install it anyway" in JS
+    )
+    assert "disabled: !st.accept" in JS
+    # only the admin publishes: the app has no upload
+    for word in (
+        "upload_folder",
+        "create_repo",
+        "/premium/store/publish",
+        "/premium/store/approve",
+    ):
+        assert word not in JS
+    for word in ("subscribe", "checkout", "payment", "price"):
+        assert word not in JS.lower()

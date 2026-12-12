@@ -1,0 +1,269 @@
+/* ModelHub -> "Download models" sub-tab.
+ *
+ * Lists compatible models from Hugging Face (repo name starts with "autoteach-",
+ * tagged bot-mmorpg-ai). "Official" models are on the admin's approved list and
+ * match its file fingerprint; everything else is "Community": still installable,
+ * but only after the player confirms it is not approved by BOT-MMORPG-AI.
+ * Downloads are checked by the sidecar and added to My models as "testing";
+ * nothing is switched on by itself. "Try it" runs a model on a screenshot on this
+ * PC. Only premium_api is used; DOM built with textContent only.
+ */
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const ICON = { driving: "🚗", racing: "🏎️", rpg: "⚔️", mmorpg: "⚔️", shooter: "🎯", strategy: "♟️", sports: "⚽", puzzle: "🧩", other: "🎮" };
+  const CHIPS = [["all", "All"], ["official", "Official"], ["driving", "Driving"], ["rpg", "RPG / MMORPG"], ["racing", "Racing"], ["installed", "Installed"]];
+  const st = {
+    view: "browse", loaded: false, loading: false, error: "", models: [], installed: new Set(), chip: "all", query: "",
+    busy: new Set(), msg: "", bad: false, detail: null, detailRepo: "", confirm: null, accept: false,
+    tryRepo: "", tryImg: "", tryOut: null, tryBusy: false, tryErr: "",
+  };
+
+  async function api(method, path, payload) {
+    const t = window.__TAURI__;
+    if (!t || !t.invoke) throw new Error("Desktop runtime not available");
+    return t.invoke("premium_api", { method, path, payload: payload === undefined ? null : payload });
+  }
+  function errInfo(e) {
+    const s = String((e && e.message) || e);
+    try { const o = JSON.parse(s); const d = o.detail || o; if (typeof d === "string") return { text: d }; return { text: d.error || s, code: d.code }; } catch (_) { return { text: s }; }
+  }
+  function h(tag, attrs, ...kids) {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v === undefined || v === null || v === false) continue;
+      if (k === "class") n.className = v;
+      else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+      else n.setAttribute(k, v === true ? "" : String(v));
+    }
+    for (const kid of kids.flat(Infinity)) if (kid !== null && kid !== undefined && kid !== false) n.appendChild(typeof kid === "string" || typeof kid === "number" ? document.createTextNode(String(kid)) : kid);
+    return n;
+  }
+  function openExternal(url) {
+    const sh = window.__TAURI__ && window.__TAURI__.shell;
+    if (sh && sh.open) sh.open(url).catch(() => window.open(url, "_blank", "noopener")); else window.open(url, "_blank", "noopener");
+  }
+  function say(text, bad) { st.msg = text || ""; st.bad = !!bad; const m = $("ms-live"); if (m) { m.textContent = st.msg; m.className = "ms-msg" + (bad ? " bad" : ""); } }
+
+  // ------------------------------------------------------------ sub-tabs
+  function setSub(which) {
+    const tab = $("tab-models"); if (!tab) return;
+    const store = which === "store";
+    tab.classList.toggle("mh-store-on", store);
+    document.querySelectorAll(".mh-subtab").forEach((b) => {
+      const on = b.dataset.sub === which;
+      b.classList.toggle("active", on); b.setAttribute("aria-selected", on ? "true" : "false"); b.tabIndex = on ? 0 : -1;
+    });
+    if (store && !st.loaded && !st.loading) search("");
+  }
+
+  // ------------------------------------------------------------ data
+  async function search(q) {
+    st.loading = true; st.error = ""; st.query = q || ""; render();
+    try {
+      const [res, inst] = await Promise.all([api("POST", "/premium/store/search", { query: st.query }), api("GET", "/premium/store/installed")]);
+      st.models = res.models || [];
+      st.installed = new Set((inst.models || []).map((m) => m.repo_id));
+      st.loaded = true;
+    } catch (e) { st.error = errInfo(e).text; }
+    st.loading = false; render();
+  }
+
+  function visible() {
+    return st.models.filter((m) => st.chip === "all" ? true
+      : st.chip === "official" ? m.approved
+      : st.chip === "installed" ? st.installed.has(m.repo_id)
+      : st.chip === "rpg" ? (m.genre === "rpg" || m.genre === "mmorpg") : m.genre === st.chip);
+  }
+
+  async function download(m, accepted) {
+    if (!m.approved && !accepted) { st.confirm = m; st.accept = false; render(); return; }
+    st.confirm = null; st.busy.add(m.repo_id); say(`Downloading and checking ${m.title}…`); render();
+    try {
+      const out = await api("POST", "/premium/store/download", { repo_id: m.repo_id, accept_community: !!accepted });
+      st.installed.add(m.repo_id);
+      say(out.already_installed ? `${m.title} is already in My models.` : `✓ ${m.title} added to My models as testing. Your active model did not change.`);
+    } catch (e) {
+      const info = errInfo(e);
+      if (info.code === "community_ok_needed") { st.confirm = m; st.accept = false; }
+      say(info.code === "community_ok_needed" ? "" : "Download refused: " + info.text, info.code !== "community_ok_needed");
+    }
+    st.busy.delete(m.repo_id); render();
+  }
+
+  async function openDetails(m) {
+    st.detailRepo = m.repo_id; st.detail = { loading: true, card: m }; render();
+    try { st.detail = { card: m, info: await api("POST", "/premium/store/details", { repo_id: m.repo_id }) }; }
+    catch (e) { st.detail = { card: m, error: errInfo(e).text }; }
+    render();
+    $("ms-drawer")?.focus();
+  }
+  function closeDetails() { const repo = st.detailRepo; st.detail = null; st.detailRepo = ""; render(); document.querySelector(`[data-repo="${CSS.escape(repo)}"]`)?.focus(); }
+
+  // ------------------------------------------------------------ render
+  function render() {
+    const r = $("mh-store-view"); if (!r) return;
+    r.replaceChildren();
+    if (st.view === "try") { r.appendChild(renderTry()); return; }
+    const q = h("input", { type: "search", id: "ms-q", class: "ms-search", placeholder: "Search games or models…", value: st.query, "aria-label": "Search games or models",
+      onkeydown: (e) => { if (e.key === "Enter") search(e.target.value); } });
+    r.appendChild(h("div", { class: "ms-searchrow" }, q, h("button", { type: "button", class: "ms-btn ms-btn--primary", onclick: () => search($("ms-q").value) }, "Search")));
+    const chips = h("div", { class: "ms-chips", role: "group", "aria-label": "Filter" },
+      CHIPS.map(([k, label]) => h("button", { type: "button", class: "ms-chip" + (st.chip === k ? " on" : ""), "aria-pressed": st.chip === k ? "true" : "false", onclick: () => { st.chip = k; render(); } }, label)));
+    const list = visible();
+    r.appendChild(h("div", { class: "ms-toolbar" }, chips, st.loaded ? h("span", { class: "ms-dim" }, `${list.length} model${list.length === 1 ? "" : "s"} · tap a card for details`) : null));
+    r.appendChild(h("div", { id: "ms-live", class: "ms-msg" + (st.bad ? " bad" : ""), role: "status", "aria-live": "polite" }, st.msg));
+    if (st.loading) {
+      r.appendChild(h("div", { class: "ms-grid", "aria-busy": "true" }, [0, 1, 2].map(() => h("div", { class: "ms-card ms-skel" }, h("div", { class: "ms-skel-icon" }), h("div", { class: "ms-skel-line" }), h("div", { class: "ms-skel-line short" })))));
+    } else if (st.error) {
+      r.appendChild(h("div", { class: "ms-state bad" }, h("strong", {}, "📡 Couldn't reach Hugging Face"), h("p", {}, st.error), h("p", { class: "ms-dim" }, "Your own models in My models still work."),
+        h("button", { type: "button", class: "ms-btn ms-btn--primary", onclick: () => search(st.query) }, "Try again")));
+    } else if (st.loaded && !list.length) {
+      r.appendChild(h("div", { class: "ms-state" }, h("strong", {}, "🔍 Nothing found"), h("p", { class: "ms-dim" }, st.query ? `No model for “${st.query}”. Try another word or show all.` : "No models in this group yet."),
+        h("button", { type: "button", class: "ms-btn ms-btn--primary", onclick: () => { st.chip = "all"; search(""); } }, "Show all")));
+    } else {
+      r.appendChild(h("div", { class: "ms-grid" }, list.map(card)));
+    }
+    r.appendChild(h("div", { class: "ms-note" },
+      h("strong", {}, "🎮 Share your own models"),
+      h("p", { class: "ms-dim" }, "Models made with BOT-MMORPG-AI and uploaded to Hugging Face with a name starting with “autoteach-” show up here. ✓ Official ones are approved by the BOT-MMORPG-AI team. Community ones are shared by players and are not our responsibility."),
+      h("p", { class: "ms-dim" }, "Every download is checked, then added to My models as “testing”. Nothing is switched on by itself.")));
+    if (st.detail) r.appendChild(renderDrawer());
+    if (st.confirm) r.appendChild(renderConfirm());
+  }
+
+  function badge(m) {
+    return m.approved ? h("span", { class: "ms-badge official", title: "Approved by the BOT-MMORPG-AI team" }, "✓ Official")
+      : h("span", { class: "ms-badge community", title: "Shared by a player; not approved by BOT-MMORPG-AI" }, "Community");
+  }
+  function owner(m) { return m.repo_id.split("/")[0]; }
+
+  function card(m) {
+    const have = st.installed.has(m.repo_id), busy = st.busy.has(m.repo_id);
+    const actions = busy ? h("div", { class: "ms-progress", role: "progressbar", "aria-label": "Downloading and checking" }, h("span", {}), "Downloading & checking…")
+      : have ? h("div", { class: "ms-actions" },
+        h("button", { type: "button", class: "ms-btn", disabled: true }, "✓ Installed"),
+        h("button", { type: "button", class: "ms-btn ms-btn--primary", onclick: (e) => { e.stopPropagation(); startTry(m); } }, "Try it"))
+      : h("div", { class: "ms-actions" }, h("button", { type: "button", class: "ms-btn ms-btn--primary ms-wide", onclick: (e) => { e.stopPropagation(); download(m, false); } }, "Download"));
+    return h("article", { class: "ms-card", tabindex: "0", role: "button", "data-repo": m.repo_id, "aria-label": `${m.title}, ${m.approved ? "official" : "community"} model for ${m.game || "a game"}. Open details.`,
+      onclick: () => openDetails(m), onkeydown: (e) => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); openDetails(m); } } },
+      h("div", { class: "ms-card-top" },
+        h("div", { class: "ms-icon", "aria-hidden": "true" }, ICON[m.genre] || "🎮"),
+        h("div", { class: "ms-head" }, h("h4", {}, m.title), h("p", { class: "ms-dim" }, [m.game || "Game", m.license].filter(Boolean).join(" · "))),
+        badge(m)),
+      h("p", { class: "ms-sum" }, m.summary || "No description yet."),
+      h("div", { class: "ms-meta" }, m.score ? h("span", { class: "ms-score" }, "🏆 " + m.score) : null, !m.approved ? h("span", { class: "ms-dim" }, "by " + owner(m)) : null),
+      actions);
+  }
+
+  function renderDrawer() {
+    const d = st.detail, m = d.card;
+    const panel = h("aside", { id: "ms-drawer", class: "ms-drawer", role: "dialog", "aria-modal": "true", "aria-label": m.title + " details", tabindex: "-1",
+      onkeydown: (e) => { if (e.key === "Escape") closeDetails(); } });
+    panel.appendChild(h("div", { class: "ms-drawer-head" },
+      h("div", {}, h("h3", {}, (ICON[m.genre] || "🎮") + " " + m.title), h("p", { class: "ms-dim" }, [m.game, m.license, "by " + owner(m)].filter(Boolean).join(" · "))),
+      h("button", { type: "button", class: "ms-close", "aria-label": "Close", onclick: closeDetails }, "✕")));
+    panel.appendChild(badge(m));
+    if (!m.approved) panel.appendChild(h("p", { class: "ms-warn" }, "Community model: shared by a player, not approved or signed by BOT-MMORPG-AI. You use it at your own risk."));
+    if (d.loading) panel.appendChild(h("p", { class: "ms-dim" }, "Loading details…"));
+    if (d.error) panel.appendChild(h("p", { class: "ms-msg bad" }, d.error));
+    const i = d.info;
+    if (i) {
+      if (i.example_b64) panel.appendChild(h("img", { class: "ms-example", alt: "Example picture from the model page", src: `data:${i.example_type};base64,${i.example_b64}` }));
+      if (i.classes && i.classes.length) {
+        panel.appendChild(h("h4", {}, "What it can tell"));
+        panel.appendChild(h("div", { class: "ms-tags" }, i.classes.map((c) => h("span", { class: "ms-tag" }, c.replace(/_/g, " ")))));
+      }
+      const t = i.test || {};
+      if (typeof t.candidate === "number") {
+        panel.appendChild(h("h4", {}, "How well it works"));
+        panel.appendChild(bar(t.metric === "success_rate" ? "Success on test runs" : "Learning score on new pictures", t.candidate, "new"));
+        if (typeof t.baseline === "number") panel.appendChild(bar("Guessing", t.baseline, "base"));
+        panel.appendChild(h("p", { class: "ms-dim" }, (t.samples ? `Tested on ${t.samples} ${t.metric === "success_rate" ? "runs" : "pictures"} it never saw. ` : "") + (m.score ? `Model page says: ${m.score}.` : "")));
+      }
+      if (!i.compatible) panel.appendChild(h("p", { class: "ms-msg bad" }, "This model was made for a different version of the app."));
+      panel.appendChild(h("p", { class: "ms-dim" }, (i.size_bytes ? `Download ~${(i.size_bytes / 1e6).toFixed(1)} MB · ` : "") + "checked (fingerprint + safe loading) · added as “testing”"));
+    }
+    const have = st.installed.has(m.repo_id);
+    panel.appendChild(h("div", { class: "ms-actions" },
+      have ? h("button", { type: "button", class: "ms-btn ms-btn--primary", onclick: () => { st.detail = null; startTry(m); } }, "Try it")
+        : h("button", { type: "button", class: "ms-btn ms-btn--primary", disabled: st.busy.has(m.repo_id) || (i && !i.compatible), onclick: () => download(m, false) }, "Download"),
+      h("button", { type: "button", class: "ms-btn", onclick: () => openExternal(m.page) }, "Model page ↗")));
+    return h("div", { class: "ms-overlay", onclick: (e) => { if (e.target === e.currentTarget) closeDetails(); } }, panel);
+  }
+
+  function bar(label, v, cls) {
+    const pct = Math.round(Math.max(0, Math.min(1, v)) * 100);
+    return h("div", { class: "ms-bar-row" }, h("div", { class: "ms-bar-label" }, h("span", {}, label), h("span", {}, pct + "%")),
+      h("div", { class: "ms-bar " + cls, role: "img", "aria-label": `${label}: ${pct}%` }, h("span", { style: `width:${pct}%` })));
+  }
+
+  function renderConfirm() {
+    const m = st.confirm;
+    const box = h("div", { class: "ms-dialog", role: "alertdialog", "aria-modal": "true", "aria-labelledby": "ms-confirm-h", tabindex: "-1",
+      onkeydown: (e) => { if (e.key === "Escape") { st.confirm = null; render(); } } },
+      h("h3", { id: "ms-confirm-h" }, "Install a community model?"),
+      h("p", {}, `“${m.title}” was shared by ${owner(m)}. It is not approved or signed by BOT-MMORPG-AI.`),
+      h("p", { class: "ms-dim" }, "You install it at your own risk and BOT-MMORPG-AI is not responsible for it. The app still checks the file, loads it safely and adds it as “testing”."),
+      h("label", { class: "ms-accept" }, h("input", { type: "checkbox", checked: st.accept, onchange: (e) => { st.accept = e.target.checked; render(); } }), " I understand, install it anyway"),
+      h("div", { class: "ms-actions" },
+        h("button", { type: "button", class: "ms-btn", onclick: () => { st.confirm = null; render(); } }, "Cancel"),
+        h("button", { type: "button", class: "ms-btn ms-btn--primary", disabled: !st.accept, onclick: () => download(m, true) }, "Install")));
+    setTimeout(() => box.querySelector("input")?.focus(), 0);
+    return h("div", { class: "ms-overlay center" }, box);
+  }
+
+  // ------------------------------------------------------------ try it
+  function startTry(m) { st.view = "try"; st.tryRepo = m.repo_id; st.tryTitle = m.title; st.tryImg = ""; st.tryOut = null; st.tryErr = ""; render(); }
+
+  function readFile(file) {
+    if (!file) return;
+    if (!/^image\//.test(file.type)) { st.tryErr = "Choose a PNG or JPG picture."; render(); return; }
+    if (file.size > 8 * 1024 * 1024) { st.tryErr = "Choose a picture up to 8 MB."; render(); return; }
+    const fr = new FileReader();
+    fr.onload = async () => {
+      st.tryImg = String(fr.result); st.tryOut = null; st.tryErr = ""; st.tryBusy = true; render();
+      try { st.tryOut = await api("POST", "/premium/store/try", { repo_id: st.tryRepo, image_b64: st.tryImg }); }
+      catch (e) { st.tryErr = errInfo(e).text; }
+      st.tryBusy = false; render();
+    };
+    fr.readAsDataURL(file);
+  }
+
+  function renderTry() {
+    const file = h("input", { type: "file", accept: "image/png,image/jpeg,image/webp", id: "ms-file", class: "ms-hidden", onchange: (e) => readFile(e.target.files[0]) });
+    const drop = h("div", { class: "ms-drop", tabindex: "0", role: "button", "aria-label": "Choose a screenshot",
+      onclick: () => file.click(), onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); file.click(); } },
+      ondragover: (e) => { e.preventDefault(); }, ondrop: (e) => { e.preventDefault(); readFile(e.dataTransfer.files[0]); } },
+      st.tryImg ? h("img", { src: st.tryImg, alt: "Your screenshot" }) : h("span", { class: "ms-dim" }, "Drop a screenshot here or press Choose image"));
+    const o = st.tryOut;
+    const result = h("div", { class: "ms-result", role: "status", "aria-live": "polite" },
+      st.tryBusy ? h("p", { class: "ms-dim" }, "Looking at your picture…")
+        : st.tryErr ? h("p", { class: "ms-msg bad" }, st.tryErr)
+        : o ? [h("p", { class: "ms-dim" }, "The model sees"), h("p", { class: "ms-big" }, o.label.replace(/_/g, " ")), h("p", { class: "ms-sure" }, o.sure),
+          o.scores.slice(0, 6).map((s, i) => bar(s.label.replace(/_/g, " "), s.p, i === 0 ? "new" : "base"))]
+        : h("p", { class: "ms-dim" }, "Pick a screenshot from the game to see what the model thinks."));
+    return h("section", { class: "ms-try", "aria-labelledby": "ms-try-h" },
+      h("button", { type: "button", class: "ms-link", onclick: () => { st.view = "browse"; render(); } }, "← Back to models"),
+      h("h3", { id: "ms-try-h" }, "Try it: " + (st.tryTitle || st.tryRepo)),
+      h("p", { class: "ms-dim" }, "The model runs on your PC: your picture is not uploaded."),
+      h("div", { class: "ms-try-body" }, drop, result), file,
+      h("div", { class: "ms-actions" },
+        h("button", { type: "button", class: "ms-btn", onclick: () => file.click() }, "Choose image"),
+        h("button", { type: "button", class: "ms-btn ms-btn--primary", onclick: () => { st.view = "browse"; render(); setSub("mine"); } }, "Open in My models")),
+      h("p", { class: "ms-dim" }, "These models recognise screens. To let the bot play, train your own model and use Run Bot. Downloaded models stay “testing” until you choose Set Active in My models."));
+  }
+
+  // ------------------------------------------------------------ init
+  function init() {
+    const bar = $("mh-subtabs"); if (!bar) return;
+    bar.addEventListener("click", (e) => { const b = e.target.closest(".mh-subtab"); if (b) setSub(b.dataset.sub); });
+    bar.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+      const tabs = [...bar.querySelectorAll(".mh-subtab")]; const i = tabs.indexOf(document.activeElement); if (i < 0) return;
+      const n = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length]; n.focus(); setSub(n.dataset.sub);
+    });
+  }
+  window.modelStore = { show: () => setSub("store"), search };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();

@@ -4827,6 +4827,7 @@ fn premium_route_allowed(method: &str, path: &str) -> bool {
         }
         // Model Store: search and download models tagged bot-mmorpg-ai on Hugging Face.
         ("POST", ["store", "search"]) | ("POST", ["store", "download"]) | ("GET", ["store", "installed"]) => true,
+        ("POST", ["store", "details"]) | ("POST", ["store", "try"]) => true,
         _ => false,
     }
 }
@@ -7282,6 +7283,8 @@ mod tests {
         assert!(premium_route_allowed("POST", "/premium/store/search"));
         assert!(premium_route_allowed("POST", "/premium/store/download"));
         assert!(premium_route_allowed("GET", "/premium/store/installed"));
+        assert!(premium_route_allowed("POST", "/premium/store/details"));
+        assert!(premium_route_allowed("POST", "/premium/store/try"));
     }
 
     #[test]
@@ -7308,6 +7311,7 @@ mod tests {
         assert!(!premium_route_allowed("GET", "/premium/store/search"));
         assert!(!premium_route_allowed("POST", "/premium/store/download/x"));
         assert!(!premium_route_allowed("DELETE", "/premium/store/installed"));
+        assert!(!premium_route_allowed("GET", "/premium/store/try"));
     }
 
     // --- normalize_game_id ---

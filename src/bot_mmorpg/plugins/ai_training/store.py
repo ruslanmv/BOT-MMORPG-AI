@@ -1,6 +1,18 @@
 """Model Store: find ready-made AutoTeach models on Hugging Face and add them to ModelHub.
 
-Only public repositories tagged ``bot-mmorpg-ai`` are listed. A download fetches
+Compatible models follow one naming rule so anyone can publish them: a public
+Hugging Face model repo whose name starts with ``autoteach-`` (for example
+``someone/autoteach-flare-screens``) and that carries the tag ``bot-mmorpg-ai``.
+Only those are listed, from any uploader.
+
+Approved models: the admin keeps a list (``approved.json`` in the Hugging Face
+dataset ``ruslanmv/bot-mmorpg-ai-approved``, writable only by the admin account)
+of repo ids and the SHA-256 of their exact weights. A model is shown as approved
+only when it is on that list AND the downloaded weights match the listed hash.
+Everything else is "community": still listed and installable, but only after the
+player confirms that it is not approved or signed by BOT-MMORPG-AI and that they
+install it at their own risk. If ``signing.TRUSTED_KEYS`` is set, the list must
+also carry a valid admin signature. A download fetches
 ``model.pth`` and ``student_manifest.json`` from one exact revision, checks the
 weights' SHA-256 and loads them with ``torch.load(weights_only=True)`` before
 anything is kept, then registers the model in ModelHub as a *testing* candidate
@@ -14,6 +26,7 @@ import re
 import shutil
 import tempfile
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -23,6 +36,29 @@ from . import export as ex
 
 HF_BASE = "https://huggingface.co"
 TAG = "bot-mmorpg-ai"
+PREFIX = "autoteach-"  # repo name prefix of every compatible model
+SUPPORTED_BUNDLE_VERSIONS = (1,)
+GENRES = (
+    "driving",
+    "racing",
+    "rpg",
+    "mmorpg",
+    "shooter",
+    "strategy",
+    "sports",
+    "puzzle",
+    "other",
+)
+MAX_EXAMPLE_BYTES = 1024 * 1024
+MAX_TRY_BYTES = 8 * 1024 * 1024
+COMMUNITY_NOTICE = (
+    "This model is not approved or signed by BOT-MMORPG-AI. It was made by someone "
+    "else; you install it at your own risk and BOT-MMORPG-AI is not responsible for it. "
+    "The app still checks the file and loads it safely."
+)
+APPROVED_URL = (
+    f"{HF_BASE}/datasets/ruslanmv/bot-mmorpg-ai-approved/resolve/main/approved.json"
+)
 REQUIRED = ("model.pth", "student_manifest.json")
 MAX_BYTES = {"model.pth": 200 * 1024 * 1024, "student_manifest.json": 1024 * 1024}
 MAX_API_BYTES = 4 * 1024 * 1024
@@ -37,6 +73,10 @@ class StoreError(Exception):
     """Shown to the player as is."""
 
 
+class CommunityNotAccepted(StoreError):
+    """A community (not approved) model needs the player's explicit OK first."""
+
+
 def _fetch(url: str, max_bytes: int) -> bytes:
     if not url.startswith(HF_BASE + "/"):
         raise StoreError("the Model Store only talks to huggingface.co")
@@ -46,6 +86,12 @@ def _fetch(url: str, max_bytes: int) -> bytes:
     try:
         with urllib.request.urlopen(req, timeout=TIMEOUT_S) as r:  # noqa: S310 -- fixed https host
             data = r.read(max_bytes + 1)
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            raise StoreError(
+                "not found on Hugging Face (it may have been removed)"
+            ) from e
+        raise StoreError(f"Hugging Face answered HTTP {e.code}; try again later") from e
     except OSError as e:
         raise StoreError(
             f"could not reach Hugging Face ({e}); check your internet"
@@ -62,11 +108,28 @@ def _json(fetch: Fetch, url: str) -> Any:
         raise StoreError("Hugging Face sent an answer we could not read") from e
 
 
+def compatible_name(repo_id: str) -> bool:
+    """owner/autoteach-<something>: the naming rule for models this app can load."""
+    return bool(_REPO.match(repo_id or "")) and repo_id.split("/", 1)[1].startswith(
+        PREFIX
+    )
+
+
+def _example_file(files) -> str:
+    for f in ("example.jpg", "example.png", "example.jpeg", "example.webp"):
+        if f in files:
+            return f
+    return ""
+
+
 def _card(m: Dict[str, Any]) -> Dict[str, Any]:
     card = m.get("cardData") or {}
     files = {s.get("rfilename") for s in m.get("siblings") or []}
     name = m["id"].split("/", 1)[1]
+    genre = str(card.get("game_genre") or "").lower()
     return {
+        "genre": genre if genre in GENRES else "other",
+        "example": _example_file(files),
         "repo_id": m["id"],
         "title": str(card.get("title") or name.replace("-", " ").title())[:80],
         "game": str(card.get("game_name") or "")[:60],
@@ -81,6 +144,41 @@ def _card(m: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+def approved_list(fetch: Fetch = _fetch) -> Dict[str, Dict[str, Any]]:
+    """repo_id -> entry from the admin's approved list; {} if it can't be read."""
+    from . import signing
+
+    try:
+        data = _json(fetch, APPROVED_URL)
+    except StoreError:
+        return {}
+    if not isinstance(data, dict) or not isinstance(data.get("models"), list):
+        return {}
+    if (
+        signing.TRUSTED_KEYS
+    ):  # when the admin has a key, an unsigned list counts for nothing
+        sig, kid = data.get("signature"), data.get("key_id")
+        body = json.dumps(
+            data.get("models"), sort_keys=True, separators=(",", ":")
+        ).encode()
+        pub = signing.TRUSTED_KEYS.get(str(kid))
+        if not (
+            isinstance(sig, str)
+            and pub
+            and signing.verify(bytes.fromhex(pub), body, bytes.fromhex(sig))
+        ):
+            return {}
+    out = {}
+    for e in data["models"]:
+        if (
+            isinstance(e, dict)
+            and isinstance(e.get("repo_id"), str)
+            and isinstance(e.get("weights_sha256"), str)
+        ):
+            out[e["repo_id"]] = e
+    return out
+
+
 def search(query: str = "", fetch: Fetch = _fetch) -> List[Dict[str, Any]]:
     """Public models tagged bot-mmorpg-ai, best first (most downloaded)."""
     params = {"filter": TAG, "full": "true", "cardData": "true", "limit": "50"}
@@ -88,6 +186,7 @@ def search(query: str = "", fetch: Fetch = _fetch) -> List[Dict[str, Any]]:
     if q:
         params["search"] = q
     data = _json(fetch, f"{HF_BASE}/api/models?{urllib.parse.urlencode(params)}")
+    approved = approved_list(fetch)
     if not isinstance(data, list):
         raise StoreError("Hugging Face sent an unexpected answer")
     out = []
@@ -98,16 +197,146 @@ def search(query: str = "", fetch: Fetch = _fetch) -> List[Dict[str, Any]]:
             or TAG not in (m.get("tags") or [])
         ):
             continue
-        if not isinstance(m.get("id"), str) or not _REPO.match(m["id"]):
+        if not isinstance(m.get("id"), str) or not compatible_name(m["id"]):
             continue
         c = _card(m)
         if c["ready"]:
+            c["approved"] = c["repo_id"] in approved
             out.append(c)
-    return sorted(out, key=lambda c: (-c["downloads"], -c["likes"], c["repo_id"]))
+    return sorted(
+        out,
+        key=lambda c: (not c["approved"], -c["downloads"], -c["likes"], c["repo_id"]),
+    )
 
 
 def _store_dir(data_root: Path) -> Path:
     return Path(data_root) / "premium" / "store"
+
+
+def _model_info(repo_id: str, fetch: Fetch) -> Dict[str, Any]:
+    if not isinstance(repo_id, str) or not _REPO.match(repo_id):
+        raise StoreError(
+            "that does not look like a Hugging Face model name (owner/name)"
+        )
+    if not compatible_name(repo_id):
+        raise StoreError(
+            f"compatible model names start with '{PREFIX}' (owner/{PREFIX}...)"
+        )
+    info = _json(fetch, f"{HF_BASE}/api/models/{repo_id}")
+    if not isinstance(info, dict) or info.get("private"):
+        raise StoreError("model not found")
+    if TAG not in (info.get("tags") or []):
+        raise StoreError(f"only models tagged '{TAG}' can be added from the store")
+    return info
+
+
+def details(repo_id: str, fetch: Fetch = _fetch) -> Dict[str, Any]:
+    """Card fields + the model's labels and scores + its example picture (base64)."""
+    import base64
+
+    info = _model_info(repo_id, fetch)
+    sha = str(info.get("sha") or "")
+    if not _SHA.match(sha):
+        raise StoreError("Hugging Face did not say which version to show")
+    files = {s.get("rfilename") for s in info.get("siblings") or []}
+    out = _card(info)
+    entry = approved_list(fetch).get(repo_id)
+    url = f"{HF_BASE}/{repo_id}/resolve/{sha}/student_manifest.json"
+    try:
+        man = json.loads(fetch(url, MAX_BYTES["student_manifest.json"]).decode("utf-8"))
+    except (ValueError, UnicodeDecodeError) as e:
+        raise StoreError("the model's manifest could not be read") from e
+    metrics = man.get("metrics") or {}
+    cand = metrics.get("candidate") or {}
+    base = metrics.get("baseline_majority") or metrics.get("baseline_random") or {}
+    size = next(
+        (
+            int(s.get("size") or 0)
+            for s in info.get("siblings") or []
+            if s.get("rfilename") == "model.pth"
+        ),
+        0,
+    )
+    out.update(
+        classes=[str(c) for c in (man.get("label_schema") or {}).get("classes", [])][
+            :32
+        ],
+        architecture=str(man.get("architecture") or ""),
+        input_shape=(man.get("preprocessing") or {}).get("input_shape"),
+        compatible=man.get("bundle_version") in SUPPORTED_BUNDLE_VERSIONS,
+        test={
+            "metric": "success_rate" if "success_rate" in cand else "macro_f1",
+            "candidate": cand.get("success_rate", cand.get("macro_f1")),
+            "baseline": base.get("success_rate", base.get("macro_f1")),
+            # success_rate counts test runs (episodes); macro_f1 counts pictures (samples)
+            "samples": cand.get("episodes")
+            if "success_rate" in cand
+            else cand.get("samples"),
+        },
+        size_bytes=size or None,
+        revision=sha,
+        # listed by the admin and the listed hash is this exact file's hash
+        approved=bool(entry)
+        and entry.get("weights_sha256") == man.get("weights_sha256"),
+        example_b64="",
+        example_type="",
+    )
+    ex_file = _example_file(files)
+    if ex_file:
+        try:
+            raw = fetch(
+                f"{HF_BASE}/{repo_id}/resolve/{sha}/{ex_file}", MAX_EXAMPLE_BYTES
+            )
+            out["example_b64"] = base64.b64encode(raw).decode()
+            out["example_type"] = {"png": "image/png", "webp": "image/webp"}.get(
+                ex_file.rsplit(".", 1)[1], "image/jpeg"
+            )
+        except StoreError:
+            pass  # the details still work without the picture
+    return out
+
+
+def try_image(repo_id: str, data_root: Path, image_bytes: bytes) -> Dict[str, Any]:
+    """Run a downloaded model on one picture, on this PC. Returns label + confidences."""
+    import io
+
+    import numpy as np
+    import torch
+    from PIL import Image
+
+    if not compatible_name(repo_id):
+        raise StoreError(f"compatible model names start with '{PREFIX}'")
+    if not image_bytes or len(image_bytes) > MAX_TRY_BYTES:
+        raise StoreError("choose a picture up to 8 MB")
+    bundle = _store_dir(data_root) / repo_id.replace("/", "__")
+    if not (bundle / "student_manifest.json").is_file():
+        raise StoreError("download this model first")
+    try:
+        model, man = ex.load_bundle(bundle)
+    except Exception as e:  # noqa: BLE001
+        raise StoreError(f"the downloaded model failed its safety check ({e})") from e
+    try:
+        img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
+    except Exception as e:  # noqa: BLE001 -- any decoding problem
+        raise StoreError("that file is not a picture we can read (PNG or JPG)") from e
+    h, w = man["preprocessing"]["input_shape"][:2]
+    x = np.asarray(img.resize((w, h)), np.float32) / 255.0
+    with torch.no_grad():
+        logits = model(torch.from_numpy(x).permute(2, 0, 1)[None])
+        probs = torch.softmax(logits, dim=1)[0].tolist()
+    ranked = sorted(zip(man["label_schema"]["classes"], probs), key=lambda t: -t[1])
+    top = ranked[0][1]
+    return {
+        "label": ranked[0][0],
+        "confidence": round(top, 4),
+        "sure": "very sure"
+        if top >= 0.8
+        else "fairly sure"
+        if top >= 0.5
+        else "not sure",
+        "scores": [{"label": c, "p": round(p, 4)} for c, p in ranked],
+        "model_id": man["model_id"],
+    }
 
 
 def download(
@@ -115,17 +344,10 @@ def download(
     data_root: Path,
     register_root: Optional[Path] = None,
     fetch: Fetch = _fetch,
+    accept_community: bool = False,
 ) -> Dict[str, Any]:
     """Fetch, verify and register one model. Returns what was added to ModelHub."""
-    if not isinstance(repo_id, str) or not _REPO.match(repo_id):
-        raise StoreError(
-            "that does not look like a Hugging Face model name (owner/name)"
-        )
-    info = _json(fetch, f"{HF_BASE}/api/models/{repo_id}")
-    if not isinstance(info, dict) or info.get("private"):
-        raise StoreError("model not found")
-    if TAG not in (info.get("tags") or []):
-        raise StoreError(f"only models tagged '{TAG}' can be added from the store")
+    info = _model_info(repo_id, fetch)
     sha = str(info.get("sha") or "")
     if not _SHA.match(sha):
         raise StoreError("Hugging Face did not say which version to download")
@@ -144,10 +366,23 @@ def download(
             url = f"{HF_BASE}/{repo_id}/resolve/{sha}/{urllib.parse.quote(name)}"
             (bundle / name).write_bytes(fetch(url, MAX_BYTES[name]))
         try:
+            pre = json.loads(
+                (bundle / "student_manifest.json").read_text(encoding="utf-8")
+            )
+        except ValueError as e:
+            raise StoreError("the model's manifest could not be read") from e
+        if pre.get("bundle_version") not in SUPPORTED_BUNDLE_VERSIONS:
+            raise StoreError("this model was made for a different version of the app")
+        try:
             _model, man = ex.load_bundle(bundle)  # hash check + weights_only load
         except Exception as e:  # noqa: BLE001 -- any failure means: do not keep it
             raise StoreError(f"the model failed its safety check ({e})") from e
         model_id, game_id = str(man["model_id"]), str(man["game_id"])
+        # Approved only if listed by the admin AND the list's hash is this exact file.
+        entry = approved_list(fetch).get(repo_id)
+        approved = bool(entry) and entry.get("weights_sha256") == man["weights_sha256"]
+        if not approved and not accept_community:
+            raise CommunityNotAccepted(COMMUNITY_NOTICE)
         (bundle / "store_source.json").write_text(
             json.dumps(
                 {
@@ -155,6 +390,8 @@ def download(
                     "revision": sha,
                     "page": f"{HF_BASE}/{repo_id}",
                     "license": (info.get("cardData") or {}).get("license"),
+                    "approved": approved,
+                    "community_notice_accepted": not approved,
                     "downloaded_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                 },
                 indent=2,
@@ -179,6 +416,7 @@ def download(
         "classes": man["label_schema"]["classes"],
         "modelhub_dir": str(dest),
         "status": "testing",
+        "approved": approved,
         "already_installed": already,
     }
 

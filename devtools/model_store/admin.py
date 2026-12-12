@@ -1,0 +1,235 @@
+"""Admin-only tools for the ModelHub "Download models" store (development only, never shipped).
+
+Only the BOT-MMORPG-AI admin publishes. The app itself has no upload button: it only
+searches, shows, installs and tries models.
+
+    # 1. publish a trained AutoTeach bundle as an official model repo
+    python devtools/model_store/admin.py publish BUNDLE_DIR --name autoteach-flare-screens \
+        --title "Flare screens" --game "Flare" --genre rpg --license cc-by-sa-3.0 \
+        --summary "Knows which screen is open" --score "90/90 on a new play session" \
+        --example example.jpg --readme README.md
+
+    # 2. put it on the approved list (pins the exact weights fingerprint)
+    python devtools/model_store/admin.py approve ruslanmv/autoteach-flare-screens
+
+    # list / remove
+    python devtools/model_store/admin.py list
+    python devtools/model_store/admin.py unapprove ruslanmv/autoteach-flare-screens
+
+Needs ``huggingface_hub`` and the admin's Hugging Face token (HF_TOKEN or a logged-in
+CLI). The approved list lives in the dataset repo ``ruslanmv/bot-mmorpg-ai-approved``
+(file ``approved.json``), which only the admin account can change. If an admin
+signing key is configured (``--key``), the list is also signed (Ed25519).
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "src"))
+
+from bot_mmorpg.plugins.ai_training import export as ex  # noqa: E402
+from bot_mmorpg.plugins.ai_training import signing, store  # noqa: E402
+
+ADMIN = "ruslanmv"
+LIST_REPO = f"{ADMIN}/bot-mmorpg-ai-approved"
+TAGS = ["game-ai", store.TAG, "autoteach", "research"]
+
+
+def _api():
+    from huggingface_hub import HfApi
+
+    return HfApi()
+
+
+def card_front_matter(a) -> str:
+    fields = {
+        "title": a.title,
+        "game_name": a.game,
+        "game_genre": a.genre,
+        "summary": a.summary,
+        "score": a.score,
+        "license": a.license,
+        "library_name": "pytorch",
+        "pipeline_tag": "image-classification",
+    }
+    lines = ["---"] + [
+        f'{k}: "{v}"'
+        if k in ("title", "game_name", "summary", "score")
+        else f"{k}: {v}"
+        for k, v in fields.items()
+        if v
+    ]
+    lines += ["tags:"] + [f"  - {t}" for t in TAGS + [a.genre]]
+    return "\n".join(lines + ["---", ""])
+
+
+def publish(a) -> None:
+    if not a.name.startswith(store.PREFIX):
+        raise SystemExit(f"model names must start with '{store.PREFIX}'")
+    if a.genre not in store.GENRES:
+        raise SystemExit(f"genre must be one of {store.GENRES}")
+    bundle = Path(a.bundle)
+    ex.load_bundle(bundle)  # refuse anything that would not load safely in the app
+    repo_id = f"{ADMIN}/{a.name}"
+    with tempfile.TemporaryDirectory() as tmp:
+        t = Path(tmp)
+        for f in ("model.pth", "student_manifest.json"):
+            (t / f).write_bytes((bundle / f).read_bytes())
+        if a.example:
+            ext = Path(a.example).suffix.lower()
+            (t / f"example{ext}").write_bytes(Path(a.example).read_bytes())
+        body = (
+            Path(a.readme).read_text(encoding="utf-8")
+            if a.readme
+            else f"# {a.title}\n\n{a.summary}\n"
+        )
+        if body.startswith("---"):
+            body = body.split("---", 2)[2].lstrip()
+        (t / "README.md").write_text(card_front_matter(a) + body, encoding="utf-8")
+        api = _api()
+        api.create_repo(repo_id, repo_type="model", private=False, exist_ok=True)
+        api.upload_folder(
+            repo_id=repo_id,
+            folder_path=str(t),
+            commit_message="Publish AutoTeach model (BOT-MMORPG-AI admin)",
+        )
+    print(
+        f"published https://huggingface.co/{repo_id}  (not approved yet: run `approve {repo_id}`)"
+    )
+
+
+def _read_list(api) -> dict:
+    from huggingface_hub import hf_hub_download
+
+    try:
+        p = hf_hub_download(LIST_REPO, "approved.json", repo_type="dataset")
+        return json.loads(Path(p).read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001 -- first run: no list yet
+        return {"models": []}
+
+
+def _write_list(api, data: dict, key: str | None) -> None:
+    data["updated"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    data["about"] = (
+        "Models approved by the BOT-MMORPG-AI admin. The app shows them as Official only if the downloaded weights match weights_sha256."
+    )
+    if key:
+        secret = bytes.fromhex(Path(key).read_text().strip())
+        body = json.dumps(
+            data["models"], sort_keys=True, separators=(",", ":")
+        ).encode()
+        data["key_id"] = signing.key_id(signing.public_key(secret))
+        data["signature"] = signing.sign(secret, body).hex()
+    api.create_repo(LIST_REPO, repo_type="dataset", private=False, exist_ok=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        f = Path(tmp) / "approved.json"
+        f.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+        api.upload_file(
+            path_or_fileobj=str(f),
+            path_in_repo="approved.json",
+            repo_id=LIST_REPO,
+            repo_type="dataset",
+            commit_message="Update approved models (BOT-MMORPG-AI admin)",
+        )
+
+
+def approve(a) -> None:
+    from huggingface_hub import hf_hub_download
+
+    if not store.compatible_name(a.repo_id):
+        raise SystemExit(f"not a compatible name (owner/{store.PREFIX}...)")
+    api = _api()
+    info = api.model_info(a.repo_id)
+    with tempfile.TemporaryDirectory() as tmp:
+        b = Path(tmp)
+        for f in ("model.pth", "student_manifest.json"):
+            Path(hf_hub_download(a.repo_id, f, revision=info.sha, local_dir=tmp))
+        _model, man = ex.load_bundle(
+            b
+        )  # hash-checked, weights_only: the same check the app runs
+        actual = hashlib.sha256((b / "model.pth").read_bytes()).hexdigest()
+    if actual != man["weights_sha256"]:
+        raise SystemExit("weights do not match their manifest; not approving")
+    data = _read_list(api)
+    data["models"] = [
+        m for m in data.get("models", []) if m.get("repo_id") != a.repo_id
+    ]
+    data["models"].append(
+        {
+            "repo_id": a.repo_id,
+            "weights_sha256": actual,
+            "revision": info.sha,
+            "model_id": man["model_id"],
+            "approved_at": time.strftime("%Y-%m-%d", time.gmtime()),
+        }
+    )
+    data["models"].sort(key=lambda m: m["repo_id"])
+    _write_list(api, data, a.key)
+    print(
+        f"approved {a.repo_id} (weights {actual[:12]}…); the app now shows it as Official"
+    )
+
+
+def unapprove(a) -> None:
+    api = _api()
+    data = _read_list(api)
+    before = len(data.get("models", []))
+    data["models"] = [
+        m for m in data.get("models", []) if m.get("repo_id") != a.repo_id
+    ]
+    if len(data["models"]) == before:
+        raise SystemExit("not on the list")
+    _write_list(api, data, a.key)
+    print(f"removed {a.repo_id} from the approved list")
+
+
+def show(a) -> None:
+    for m in _read_list(_api()).get("models", []):
+        print(
+            f"{m['repo_id']:50s} {m['weights_sha256'][:12]}…  {m.get('approved_at', '')}"
+        )
+
+
+def main(argv=None) -> int:
+    p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    sub = p.add_subparsers(dest="cmd", required=True)
+    pub = sub.add_parser("publish")
+    pub.add_argument("bundle")
+    for f in (
+        "--name",
+        "--title",
+        "--game",
+        "--genre",
+        "--license",
+        "--summary",
+        "--score",
+    ):
+        pub.add_argument(
+            f, required=f in ("--name", "--title", "--game", "--genre", "--license")
+        )
+    pub.add_argument("--example")
+    pub.add_argument("--readme")
+    for name in ("approve", "unapprove"):
+        sp = sub.add_parser(name)
+        sp.add_argument("repo_id")
+        sp.add_argument(
+            "--key", help="file with the admin's hex Ed25519 secret (optional)"
+        )
+    sub.add_parser("list")
+    a = p.parse_args(argv)
+    {"publish": publish, "approve": approve, "unapprove": unapprove, "list": show}[
+        a.cmd
+    ](a)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
