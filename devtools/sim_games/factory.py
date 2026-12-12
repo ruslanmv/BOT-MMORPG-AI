@@ -49,6 +49,8 @@ RECORDERS: dict[str, dict[str, Any]] = {
     "vizdoom": {"runner": "vizdoom_run.py", "venv": "metadrive", "screen": False},
     "lunar": {"runner": "lunar_run.py", "venv": "metadrive", "screen": False},
     "nethack": {"runner": "nethack_run.py", "venv": "metadrive", "screen": False},
+    "miniworld": {"runner": "miniworld_run.py", "venv": "metadrive", "screen": True},
+    "kaz": {"runner": "kaz_run.py", "venv": "metadrive", "screen": False},
 }
 EFFORTS = ["quick", "balanced", "advanced"]
 MIN_MARGIN = 0.10  # fresh macro-F1 must beat "always the most common label" by this
@@ -58,7 +60,7 @@ def recorder_args(sim: str, pictures: int, seed: int) -> list[str]:
     n = max(20, int(pictures))
     if sim == "carracing":  # about 280 pictures per track
         return [f"--tracks={math.ceil(n / 280)}", "--every=3", f"--seed={seed}"]
-    if sim in ("crafter", "vizdoom", "lunar", "nethack"):
+    if sim in ("crafter", "vizdoom", "lunar", "nethack", "miniworld", "kaz"):
         return [f"--steps={n * 2}", "--every=2", f"--seed={seed}"]
     if sim == "highway":
         return [f"--steps={n}", "--every=1", f"--seed={seed}"]
@@ -142,7 +144,13 @@ def record(job: Job, sim: str, name: str, pictures: int, seed: int) -> Path:
     if RECORDERS[sim]["screen"] and os.name != "nt" and not os.environ.get("DISPLAY"):
         if not shutil.which("xvfb-run"):
             raise RuntimeError("this game needs a screen: apt-get install -y xvfb")
-        cmd = ["xvfb-run", "-a", *cmd]
+        cmd = [
+            "xvfb-run",
+            "-a",
+            "-s",
+            "-screen 0 1024x768x24",
+            *cmd,
+        ]  # 24-bit for OpenGL
     job.step("recording", run=name, seed=seed, pictures=pictures)
     with open(job.dir / "log.txt", "a") as log:
         p = subprocess.run(cmd, cwd=REPO, stdout=subprocess.PIPE, stderr=log, text=True)

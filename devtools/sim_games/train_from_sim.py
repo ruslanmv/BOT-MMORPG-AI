@@ -45,6 +45,8 @@ SIZE = {
     "vizdoom": (160, 120),
     "lunar": (192, 128),
     "nethack": (189, 182),
+    "miniworld": (160, 120),
+    "kaz": (320, 180),
 }
 BLOCK = {
     "metadrive": 40,
@@ -56,6 +58,8 @@ BLOCK = {
     "vizdoom": 30,
     "lunar": 30,
     "nethack": 30,
+    "miniworld": 30,
+    "kaz": 30,
 }  # frames per episode (consecutive)
 
 
@@ -68,6 +72,8 @@ SCENE_CLASSES = {
     "vizdoom": ["left", "center", "right", "none"],
     "lunar": ["pad_left", "pad_below", "pad_right"],
     "nethack": ["creature", "doorway", "open"],
+    "miniworld": ["left", "ahead", "right", "not_visible"],
+    "kaz": ["danger", "safe"],
 }
 UNBALANCED = ("flare", "highway")  # already even; the rest are thinned to 2-3x
 

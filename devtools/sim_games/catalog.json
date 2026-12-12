@@ -85,13 +85,15 @@
     {
       "id": "vizdoom",
       "name": "ViZDoom + Freedoom",
-      "like": "First-person on foot",
-      "license": "MIT (ViZDoom), BSD (Freedoom assets)",
-      "install": "pip: vizdoom",
-      "status": "planned",
+      "like": "First-person shooter arenas",
+      "license": "MIT (engine), BSD (Freedoom art)",
+      "install": "pip: vizdoom (ships Freedoom; setup.sh vizdoom)",
+      "status": "verified",
       "uses": [
-        "first-person scene labels"
-      ]
+        "where-is-the-monster model: left / center / right / none"
+      ],
+      "runner": "vizdoom_run.py",
+      "official_site": "https://vizdoom.farama.org/"
     },
     {
       "id": "carla",
@@ -125,6 +127,58 @@
       "uses": [
         "real MMORPG loop on a private server only, never the public one"
       ]
+    },
+    {
+      "id": "lunar",
+      "name": "Gymnasium LunarLander",
+      "like": "Land a rocket on a pad",
+      "license": "MIT",
+      "install": "pip: gymnasium box2d (setup.sh lunar)",
+      "status": "verified",
+      "runner": "lunar_run.py",
+      "uses": [
+        "where-is-the-pad model: pad_left / pad_below / pad_right"
+      ],
+      "official_site": "https://gymnasium.farama.org/environments/box2d/lunar_lander/"
+    },
+    {
+      "id": "nethack",
+      "name": "NetHack (NLE)",
+      "like": "Classic dungeon RPG",
+      "license": "NetHack GPL (game), MIT (NLE)",
+      "install": "pip: nle (setup.sh nethack)",
+      "status": "verified",
+      "runner": "nethack_run.py",
+      "uses": [
+        "what-is-next-to-the-hero model: creature / doorway / open"
+      ],
+      "official_site": "https://www.nethack.org/"
+    },
+    {
+      "id": "miniworld",
+      "name": "Miniworld",
+      "like": "Small 3D rooms in first person",
+      "license": "Apache-2.0",
+      "install": "pip: miniworld + apt libglu1-mesa, xvfb (setup.sh miniworld)",
+      "status": "verified",
+      "runner": "miniworld_run.py",
+      "uses": [
+        "find-the-box model: left / ahead / right / not_visible"
+      ],
+      "official_site": "https://miniworld.farama.org/"
+    },
+    {
+      "id": "kaz",
+      "name": "Knights Archers Zombies (PettingZoo)",
+      "like": "Top-down fantasy defence: knights and archers vs zombies",
+      "license": "MIT",
+      "install": "pip: pettingzoo[butterfly] (setup.sh kaz)",
+      "status": "verified",
+      "runner": "kaz_run.py",
+      "uses": [
+        "danger model: danger / safe"
+      ],
+      "official_site": "https://pettingzoo.farama.org/environments/butterfly/knights_archers_zombies/"
     }
   ]
 }

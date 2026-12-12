@@ -1370,6 +1370,8 @@ SIM_RUNNERS = {
     "vizdoom": "vizdoom_run.py",
     "lunar": "lunar_run.py",
     "nethack": "nethack_run.py",
+    "miniworld": "miniworld_run.py",
+    "kaz": "kaz_run.py",
 }
 # these share the MetaDrive simulator environment (one Python, one install)
 SIM_VENV = {
@@ -1379,6 +1381,8 @@ SIM_VENV = {
     "vizdoom": "metadrive",
     "lunar": "metadrive",
     "nethack": "metadrive",
+    "miniworld": "metadrive",
+    "kaz": "metadrive",
 }
 
 
@@ -1469,6 +1473,7 @@ def sim_command(a: dict[str, Any], py: Path, out: Path) -> tuple[list[str], Any]
         "vizdoom",
         "lunar",
         "nethack",
+        "kaz",
     ):  # off-screen; one picture every `every` steps
         every = int(a.get("every", 2))
         return [
@@ -1480,6 +1485,22 @@ def sim_command(a: dict[str, Any], py: Path, out: Path) -> tuple[list[str], Any]
             f"--seed={int(a.get('seed', 0))}",
             f"--out={out}",
         ], None
+    if sim == "miniworld":  # OpenGL: needs a 24-bit (virtual) screen
+        every = int(a.get("every", 2))
+        cmd = [
+            str(py),
+            str(SIM_DIR / SIM_RUNNERS[sim]),
+            "frames",
+            f"--steps={int(a.get('steps', 300)) * every}",
+            f"--every={every}",
+            f"--seed={int(a.get('seed', 0))}",
+            f"--out={out}",
+        ]
+        if _on_windows() or os.environ.get("DISPLAY"):
+            return cmd, None
+        if not shutil.which("xvfb-run"):
+            raise ToolError("no screen: install xvfb (apt-get install -y xvfb)")
+        return ["xvfb-run", "-a", "-s", "-screen 0 1024x768x24", *cmd], None
     if sim == "highway":
         cmd = [
             str(py),
@@ -1576,6 +1597,8 @@ TRAIN_SIMS = [
     "vizdoom",
     "lunar",
     "nethack",
+    "miniworld",
+    "kaz",
 ]
 
 
@@ -1808,6 +1831,8 @@ FACTORY_SIMS = [
     "vizdoom",
     "lunar",
     "nethack",
+    "miniworld",
+    "kaz",
 ]
 
 

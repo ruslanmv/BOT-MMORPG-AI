@@ -114,3 +114,34 @@ def test_nethack_neighbours_from_the_game_map():
     grid2 = [[floor] * 5 for _ in range(5)]
     grid2[2][1] = doorless
     assert nr.neighbours_scene(grid2, 2, 2) is None  # can't be seen: left out
+
+
+def test_miniworld_box_side_needs_engine_and_picture_to_agree():
+    import miniworld_run as mw
+
+    # looking along +x: a box ahead-left (z negative is to the left in Miniworld)
+    assert mw.box_angle((0, 0, 0), (1, 0, 0), (5, 0, 0)) == pytest.approx(0.0)
+    assert mw.box_angle((0, 0, 0), (1, 0, 0), (5, 0, -2)) > 0  # + is left
+    assert mw.box_scene(True, 25.0, red=300, red_angle=24.0) == "left"
+    assert mw.box_scene(True, -25.0, red=300, red_angle=-23.0) == "right"
+    assert mw.box_scene(True, 2.0, red=300, red_angle=1.0) == "ahead"
+    assert (
+        mw.box_scene(True, -4.0, red=300, red_angle=-30.0) is None
+    )  # disagree: left out
+    assert mw.box_scene(False, 90.0, red=0) == "not_visible"
+    assert (
+        mw.box_scene(False, 3.0, red=400) is None
+    )  # engine says hidden, picture shows it
+    pic = np.zeros((120, 160, 3), np.uint8)
+    pic[50:60, 10:20] = (200, 0, 0)  # red on the left side
+    n, ang = mw.red_box(pic)
+    assert n == 100 and ang > 25
+
+
+def test_kaz_danger_from_the_lowest_zombie():
+    import kaz_run as kz
+
+    assert kz.danger_scene([]) == "safe"
+    assert kz.danger_scene([100.0, 300.0]) == "safe"  # all in the top half
+    assert kz.danger_scene([100.0, 600.0]) == "danger"  # one near the defenders
+    assert kz.danger_scene([420.0]) is None  # in between: left out

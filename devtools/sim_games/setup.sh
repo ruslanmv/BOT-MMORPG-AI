@@ -12,6 +12,8 @@ case "$id" in
   carracing) pkgs=("gymnasium" "box2d") ; needs_x=0 ; venv="$repo/.dev-data/sims/venv-metadrive" ;;
   crafter) pkgs=("crafter") ; needs_x=0 ; venv="$repo/.dev-data/sims/venv-metadrive" ;;
   lunar) pkgs=("gymnasium" "box2d") ; needs_x=0 ; venv="$repo/.dev-data/sims/venv-metadrive" ;;
+  miniworld) pkgs=("miniworld") ; needs_x=1 ; venv="$repo/.dev-data/sims/venv-metadrive" ;;  # also needs libglu1-mesa
+  kaz) pkgs=("pettingzoo[butterfly]") ; needs_x=0 ; venv="$repo/.dev-data/sims/venv-metadrive" ;;
   vizdoom) pkgs=("vizdoom") ; needs_x=0 ; venv="$repo/.dev-data/sims/venv-metadrive" ;;  # ships Freedoom
   flare)
     # System packages (Ubuntu/Debian). Flare is installed from the distribution, never bundled here.
