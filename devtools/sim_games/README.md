@@ -14,11 +14,25 @@ xvfb-run -a -s "-screen 0 1280x720x24" .dev-data/sims/venv-metadrive/bin/python 
 ```
 
 Claude Code: use the connector tools `sim_catalog`, `sim_setup`, `sim_frames`.
-`catalog.json` lists the candidates; only `metadrive` is wired up so far.
+`catalog.json` lists the candidates; `metadrive` (GTA-like driving) and `flare`
+(MMORPG-like screen) are wired up.
 
 | Mode | What it does |
 |---|---|
-| `frames` | Saves every Nth driver's-view picture plus `truth.jsonl`: speed, steering, route progress, crashes, and whether a car is close ahead in our lane |
+| `frames` | Saves every Nth driver's-view picture plus `truth.jsonl`: speed, steering, route progress, crashes, whether a car is close ahead (our lane or the next), and nearby cars |
 | `window` | Opens a 1280x720 window and keeps driving, so GamePilot's screen capture can watch it |
 
 Measured here (Linux, no GPU, Xvfb + Mesa software rendering): about 1 s per step.
+
+## Flare (MMORPG-like)
+
+```bash
+devtools/sim_games/setup.sh flare     # apt: flare-game xdotool imagemagick xvfb
+python3 devtools/sim_games/flare_run.py frames --rounds 20 --out .dev-data/sims/runs/flare1
+```
+
+Starts Flare offline on its own virtual screen, loads the character saved in
+`flare_profile/` (made here; skips the intro), walks around and opens one panel
+at a time. Each screenshot's label is the panel the script opened: `walking`,
+`inventory`, `character`, `powers`, `log`, `game_menu`. Flare is installed from
+the system packages or flarerpg.org; this project never redistributes it.

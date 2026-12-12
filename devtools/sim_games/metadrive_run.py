@@ -26,8 +26,9 @@ import math
 import time
 from pathlib import Path
 
-AHEAD_M = 25.0  # "vehicle ahead" when a car in our lane is this close in front
-LANE_HALF_M = 2.0  # lateral offset that still counts as our lane
+CLOSE_M = 20.0  # "car_close": a car this close ahead ...
+NEAR_LANES_M = 5.5  # ... in our lane or the lane next to it (lanes are ~3.5 m wide)
+NEARBY_M = 60.0  # cars saved in truth.jsonl, so the rule can be changed later
 
 
 def _env(args, window: bool):
@@ -56,28 +57,25 @@ def _env(args, window: bool):
     return MetaDriveEnv(cfg)
 
 
-def _vehicle_ahead(env):
-    """Distance to the nearest vehicle in front of us in our own lane, else None."""
+def _nearby(env):
+    """Other vehicles as (metres ahead, metres to the left) relative to our car."""
     me = env.agent
     c, sn = math.cos(me.heading_theta), math.sin(me.heading_theta)
-    best = None
+    out = []
     for obj in env.engine.get_objects(lambda o: hasattr(o, "speed_km_h")).values():
         if obj is me:
             continue
         dx, dy = obj.position[0] - me.position[0], obj.position[1] - me.position[1]
         along, across = dx * c + dy * sn, -dx * sn + dy * c
-        if (
-            0.0 < along
-            and abs(across) <= LANE_HALF_M
-            and (best is None or along < best)
-        ):
-            best = along
-    return best
+        if math.hypot(along, across) <= NEARBY_M:
+            out.append((round(along, 1), round(across, 1)))
+    return sorted(out, key=lambda p: math.hypot(*p))
 
 
 def _truth(env, info, step):
     me = env.agent
-    ahead = _vehicle_ahead(env)
+    near = _nearby(env)
+    close = [a for a, x in near if 0.0 < a <= CLOSE_M and abs(x) <= NEAR_LANES_M]
     speed = float(me.speed_km_h)
     return {
         "step": step,
@@ -87,11 +85,10 @@ def _truth(env, info, step):
         "route_completion": round(float(info.get("route_completion", 0.0)), 4),
         "crash": bool(info.get("crash", False)),
         "out_of_road": bool(info.get("out_of_road", False)),
-        "vehicle_ahead_m": None if ahead is None else round(ahead, 1),
-        "scene": "vehicle_ahead"
-        if ahead is not None and ahead <= AHEAD_M
-        else "clear_road",
+        "closest_ahead_m": min(close) if close else None,
+        "scene": "car_close" if close else "road_clear",
         "moving": speed >= 3.0,
+        "nearby": near[:8],
     }
 
 

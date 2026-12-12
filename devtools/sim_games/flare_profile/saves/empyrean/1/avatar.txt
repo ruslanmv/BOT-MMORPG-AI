@@ -1,0 +1,21 @@
+## flare-engine save file ##
+name=Ichijo
+permadeath=0
+option=male,head_short,images/portraits/male13.png
+class=Brute,Exiled
+xp=0
+build=5,1,1,2
+equipped_quantity=1,0,1,0,1,1,1,0,0,1,0,0,0,0,0,0,0,0,0,0
+equipped=7,0,8,0,4,5,6,0,0,11,0,0,0,0,0,0,0,0,0,0
+active_equipment_set=1
+carried_quantity=5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+carried=2,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+spawn=maps/arrival.txt,20,20
+actionbar=162,163,0,0,0,0,0,0,0,0,1,7
+transformed=
+powers=7,1,42,116
+campaign=empyrean_backstory,emp_arrival
+time_played=106
+engine_version=1.14
+questlog_dismissed=1
+stash_tab=0

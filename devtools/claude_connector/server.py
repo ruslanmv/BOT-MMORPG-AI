@@ -1360,7 +1360,7 @@ def t_debug_recipe(_: dict[str, Any]) -> str:
 
 SIM_DIR = REPO / "devtools" / "sim_games"
 SIMS_DATA = DEV_DATA / "sims"
-SIM_RUNNERS = {"metadrive": "metadrive_run.py"}
+SIM_RUNNERS = {"metadrive": "metadrive_run.py", "flare": "flare_run.py"}
 
 
 def _sim_catalog() -> dict[str, Any]:
@@ -1370,11 +1370,26 @@ def _sim_catalog() -> dict[str, Any]:
 def _sim_python(sim: str) -> Path:
     if sim not in SIM_RUNNERS:
         raise ToolError(f"no runner for {sim!r}; runnable: {sorted(SIM_RUNNERS)}")
+    if sim == "flare":  # system package, run with this Python (stdlib only)
+        missing = [
+            t for t in ("flare", "Xvfb", "xdotool", "import") if not _which_game(t)
+        ]
+        if missing:
+            raise ToolError(
+                f"flare is not installed (missing {missing}); run sim_setup with sim='flare'"
+            )
+        return Path(sys.executable)
     rel = "Scripts/python.exe" if os.name == "nt" else "bin/python"
     py = SIMS_DATA / f"venv-{sim}" / rel
     if not py.exists():
         raise ToolError(f"{sim} is not installed; run sim_setup with sim={sim!r}")
     return py
+
+
+def _which_game(tool: str) -> str | None:
+    return shutil.which(tool) or (
+        "/usr/games/" + tool if Path("/usr/games/" + tool).exists() else None
+    )
 
 
 def _safe_name(value: Any) -> str:
@@ -1416,6 +1431,18 @@ def t_sim_setup(a: dict[str, Any]) -> dict[str, Any]:
 def sim_command(a: dict[str, Any], py: Path, out: Path) -> tuple[list[str], Any]:
     """Command line (and extra env) for one recorded run; a virtual screen when headless."""
     sim = a.get("sim") or "metadrive"
+    if sim == "flare":  # starts its own virtual screen
+        rounds = max(
+            1, -(-int(a.get("steps", 60)) // 6)
+        )  # six labeled screenshots per round
+        return [
+            str(py),
+            str(SIM_DIR / SIM_RUNNERS[sim]),
+            "frames",
+            f"--rounds={rounds}",
+            f"--seed={int(a.get('seed', 0))}",
+            f"--out={out}",
+        ], None
     cmd = [
         str(py),
         str(SIM_DIR / SIM_RUNNERS[sim]),
@@ -1439,10 +1466,10 @@ def sim_command(a: dict[str, Any], py: Path, out: Path) -> tuple[list[str], Any]
 
 @tool(
     "sim_frames",
-    "Drive a development-only simulator with its built-in rule-based driver and save every Nth "
-    "frame plus ground truth (speed, steering, vehicle ahead in our lane, crashes) to "
-    ".dev-data/sims/runs/<name>. Use the frames to check labeling, capture and Guide answers. "
-    "MetaDrive on CPU takes about 1 s per step.",
+    "Record a development-only test world with known truth to .dev-data/sims/runs/<name>. "
+    "metadrive: a rule-based driver drives; every Nth frame with speed, steering, car close "
+    "ahead, crashes (about 1 s per step on CPU). flare: an MMORPG-like screen; `steps` "
+    "labeled screenshots of walking, inventory, character, powers, log, game menu (~3 s each).",
     _obj(
         {
             "sim": {

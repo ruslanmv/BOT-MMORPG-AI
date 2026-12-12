@@ -8,6 +8,12 @@ repo="$(cd "$(dirname "$0")/../.." && pwd)"
 venv="$repo/.dev-data/sims/venv-$id"
 case "$id" in
   metadrive) pkgs=("metadrive-simulator==0.4.3") ; needs_x=1 ;;
+  flare)
+    # System packages (Ubuntu/Debian). Flare is installed from the distribution, never bundled here.
+    if command -v flare >/dev/null 2>&1 || [ -x /usr/games/flare ]; then echo "ready: flare"; exit 0; fi
+    sudo_cmd=""; [ "$(id -u)" = 0 ] || sudo_cmd="sudo"
+    $sudo_cmd apt-get install -y flare-game xdotool imagemagick xvfb
+    echo "ready: flare"; exit 0 ;;
   *) echo "unknown simulator '$id' (see devtools/sim_games/catalog.json)" >&2; exit 2 ;;
 esac
 mkdir -p "$repo/.dev-data/sims"
