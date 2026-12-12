@@ -44,13 +44,18 @@ your PC: no account, no internet needed.
 | Flare: the AI teacher (free OllaBridge route), before any training | **29 / 30** | 5 / 30 |
 | MetaDrive: GamePilot answers about the road that matched the picture | **3 / 3** | |
 | MetaDrive: the AI teacher spotting "car close ahead" | **21 / 30** | 15 / 30 |
-| MetaDrive: our trained model, on pictures it never saw | **76 / 80** | 42 / 80 |
+| Flare: our model on a brand-new play session, recorded later | **90 / 90** | 15 / 90 |
+| MetaDrive: our trained model, on held-out pictures from the same drives | 76 / 80 | 42 / 80 |
+| MetaDrive: the same model on new maps, recorded later | **121 / 167** | 112 / 167 |
 
 Honest notes:
 - Flare's screens look very different from each other, so that test is easy. It
   shows the whole system works from start to finish.
 - For MetaDrive, "close" means under 12 m and "clear" means nothing within 40 m.
   Pictures in between are skipped, because 19 m and 21 m look the same.
+- The MetaDrive model does worse on new maps (72 %) than on pictures from the
+  drives it learned from (95 %). It misses some close cars. We're training a
+  better one; use it for learning, not as something to rely on.
 - Every model is checked by AutoTeach's test: it must clearly beat guessing, or
   it's thrown away. Our first MetaDrive model failed that test (it always said
   "car close"), so we balanced the pictures and trained again.
