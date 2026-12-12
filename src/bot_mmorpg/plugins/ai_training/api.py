@@ -18,6 +18,7 @@ from pydantic import BaseModel
 from ..platform_bridge.platform_profiles import public_catalog
 from ..platform_bridge.session_policy import decide_session
 from . import PLUGIN_VERSION, account
+from . import teacher as teacher_mod
 from . import dataset as ds_mod
 from .advisor import hardware_report, propose_plan
 from .gateway import LOCAL_DEFAULT_BASE, GatewayConfig, GatewayError, OllaBridgeClient
@@ -61,6 +62,12 @@ class LabelBody(BaseModel):
     episode_id: str
     index: int
     label: Optional[str] = None  # None clears the label (undo)
+
+
+class TeacherPrefsBody(BaseModel):
+    route: str = "none"
+    local_model: str = ""
+    cloud_model: str = ""
 
 
 class StoreSearchBody(BaseModel):
@@ -213,7 +220,17 @@ def make_router(
             ) from e
         import asyncio
 
-        res = await asyncio.to_thread(client.preflight)
+        try:
+            res = await asyncio.to_thread(client.preflight)
+        except OSError as e:  # nothing listening, DNS failure, timeout
+            where = "OllaBridge Local" if body.route == "local" else "OllaBridge Cloud"
+            raise HTTPException(
+                status_code=502,
+                detail={
+                    "code": "gateway_unavailable",
+                    "error": f"{where} is not answering. Is it running? ({type(e).__name__})",
+                },
+            ) from e
         return {"ok": res.ok, "preflight": res.to_dict(), "audit": client.audit}
 
     # ---- capture card chosen in Settings (names only until "Test") ----
@@ -428,9 +445,12 @@ def make_router(
         _auth(x_auth_token, expected_token)
         import asyncio
 
-        return await asyncio.to_thread(
+        res = await asyncio.to_thread(
             _account_call, account.models, ollabridge_transport
         )
+        # Which hosted routes can be used under AutoTeach's $0 spending policy.
+        res["models"] = teacher_mod.annotate_cloud(res.get("models") or [])
+        return res
 
     @router.post("/jobs")
     async def start(
@@ -492,6 +512,42 @@ def make_router(
             raise HTTPException(status_code=409, detail=str(e)) from e
 
     router.get_manager = get_mgr  # type: ignore[attr-defined]  # for tests
+
+    # ---- AI Teacher settings (non-secret preferences + local model discovery) -----
+    @router.get("/teacher/settings")
+    async def teacher_settings(x_auth_token: Optional[str] = Header(default=None)):
+        _auth(x_auth_token, expected_token)
+        return {
+            "prefs": teacher_mod.load_prefs(_data_root()),
+            "local": teacher_mod.local_endpoint(),
+            "routes": list(teacher_mod.ROUTES),
+        }
+
+    @router.post("/teacher/settings")
+    async def teacher_settings_save(
+        body: TeacherPrefsBody, x_auth_token: Optional[str] = Header(default=None)
+    ):
+        _auth(x_auth_token, expected_token)
+        try:
+            prefs = teacher_mod.save_prefs(
+                _data_root(), body.route, body.local_model, body.cloud_model
+            )
+        except ValueError as e:
+            raise HTTPException(status_code=422, detail=str(e)) from e
+        return {"prefs": prefs}
+
+    @router.post("/teacher/local/models")
+    def teacher_local_models(x_auth_token: Optional[str] = Header(default=None)):
+        _auth(x_auth_token, expected_token)
+        try:
+            models = teacher_mod.local_models(transport=ollabridge_transport)
+        except GatewayError as e:
+            raise HTTPException(
+                status_code=502,
+                detail={"code": e.code, "error": teacher_mod.describe_error(e)},
+            ) from e
+        return {"models": models, "endpoint": teacher_mod.local_endpoint()}
+
     # ---- Model Store (Hugging Face, models tagged bot-mmorpg-ai) -----------------
     from . import store as store_mod
 

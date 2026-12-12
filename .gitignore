@@ -226,6 +226,7 @@ frontend/assets/backup/
 settings/session/
 *.json
 !devtools/sim_games/catalog.json
+!tests/fixtures/original_ui_buttons.json
 
 # Whitelist Tauri/app config JSON files that must be tracked
 !src-tauri/tauri.conf.json

@@ -4827,6 +4827,8 @@ fn premium_route_allowed(method: &str, path: &str) -> bool {
         }
         // Model Store: search and download models tagged bot-mmorpg-ai on Hugging Face.
         ("POST", ["store", "search"]) | ("POST", ["store", "download"]) | ("GET", ["store", "installed"]) => true,
+        // AutoTeach AI Teacher settings: non-secret preferences, local model discovery.
+        ("GET", ["teacher", "settings"]) | ("POST", ["teacher", "settings"]) | ("POST", ["teacher", "local", "models"]) => true,
         _ => false,
     }
 }
@@ -7282,6 +7284,9 @@ mod tests {
         assert!(premium_route_allowed("POST", "/premium/store/search"));
         assert!(premium_route_allowed("POST", "/premium/store/download"));
         assert!(premium_route_allowed("GET", "/premium/store/installed"));
+        assert!(premium_route_allowed("GET", "/premium/teacher/settings"));
+        assert!(premium_route_allowed("POST", "/premium/teacher/settings"));
+        assert!(premium_route_allowed("POST", "/premium/teacher/local/models"));
     }
 
     #[test]
@@ -7308,6 +7313,9 @@ mod tests {
         assert!(!premium_route_allowed("GET", "/premium/store/search"));
         assert!(!premium_route_allowed("POST", "/premium/store/download/x"));
         assert!(!premium_route_allowed("DELETE", "/premium/store/installed"));
+        assert!(!premium_route_allowed("DELETE", "/premium/teacher/settings"));
+        assert!(!premium_route_allowed("GET", "/premium/teacher/local/models"));
+        assert!(!premium_route_allowed("POST", "/premium/teacher/cloud/models"));
     }
 
     // --- normalize_game_id ---
