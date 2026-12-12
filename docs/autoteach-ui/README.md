@@ -2,7 +2,7 @@
 
 ## Task for Claude Code
 
-Implement a production-quality frontend redesign of **only the Premium · AutoTeach feature** on the `ultimate` branch. Make it approachable for teenagers and first-time users, without reducing capabilities or changing the existing security boundaries. The core message is: **Choose a game → Set up your AI → Train → Review.**
+Implement a production-quality frontend redesign of **the Premium · AutoTeach feature and its dedicated AI Teacher settings only** on the `ultimate` branch. Make it approachable for teenagers and first-time users, without reducing capabilities or changing the existing security boundaries. The core message is: **Choose a game → Set up your AI → Train → Review.**
 
 This is a design specification, not an implementation. The attached SVGs are editable visual references based on the proposed dark-purple gaming mockup; they are illustrative, not runtime screenshots. Do not copy example values into production.
 
@@ -23,7 +23,7 @@ The current flow exposes architecture names, plan hashes, epochs, capability dec
 ## Scope and implementation
 
 - Inspect `tauri-ui/js/premium.js`, `tauri-ui/styles/premium.css`, and the Premium markup in `tauri-ui/index.html`; verify the current paths and existing tests before editing. The actual wizard has `renderStepSource`, `renderStepGoal`, `renderStepReview`, `renderStepper`, `renderJob`, `proposePlan`, `startJob`, `poll`, `cancelJob`, and `rollback`.
-- Use the existing HTML/CSS/JavaScript and DOM helper `h()`. Scope selectors to the Premium feature; do not redesign the sidebar, other tabs, global theme, ModelHub, Rust or Python APIs. Avoid new dependencies and remote decorative assets.
+- Use the existing HTML/CSS/JavaScript and DOM helper `h()`. Scope selectors to Premium and its dedicated AI Teacher settings; do not redesign the sidebar, unrelated tabs, global theme or ModelHub. Preserve Rust/Python API contracts; any strictly necessary teacher-settings extensions must be minimal and allowlisted. Avoid new dependencies and remote decorative assets.
 - Preserve the existing `premium_api` transport, route allowlist, server-side plan validation, approved hash, catalog IDs, job state machine and polling. No hardcoded catalog entries or training metrics. Keep server text as text nodes, not HTML.
 - Maintain access to optional OllaBridge account/model settings, approved datasets, frame labeling, teacher request limits and capture settings. Do not remove capabilities to simplify the happy path. No new billing or paywall; Premium is a feature label.
 
@@ -42,6 +42,41 @@ Rename Capture source to Game connection, suggest a source only when valid, and 
 Choose a permitted learning goal and a catalog-backed training effort. Default to Quick when valid; show the actual maximum duration in minutes, not an estimated promise or raw epochs. Use the existing permitted teacher-route defaults, never automatically select cloud. Keep required dataset/teacher inputs visible when applicable. Optional advanced options may disclose local/cloud teacher selection, model, label source, request limits, technical capability details and related diagnostics.
 
 Retain a real review boundary: use the existing plan proposal call, then display a concise server-generated approval summary in the same logical Setup stage (a separate subview is fine). Show game, source, learning mode, teacher and data/label provenance, maximum duration, storage, requests, spending, relevant restrictions and privacy implications. Provide an expandable full plan including architecture, epochs, improvement rounds, rationale, caveats, evaluation threshold and plan hash. Surface blocking preflight reasons in plain language. The primary button must be **Approve & start training**, only for the current valid plan/hash; any change must require a fresh proposal/approval. Prevent duplicate start clicks and provide loading/error/retry feedback. Preserve explicit cloud consent and approved-frame boundaries; do not silently send data, spend money or require sign-in for offline paths.
+
+## Optional AI Teacher settings — OllaBridge Local and dedicated OllaBridge Cloud
+
+The Settings scope is extended **only for AutoTeach teacher configuration**. Add a dedicated Settings → AI Teacher pane (or equivalent AutoTeach-specific settings) without changing the existing Gemini/OpenAI AI Provider configuration used elsewhere. The Setup screen should show a simple teacher selector and a Manage teacher link.
+
+Present three clearly differentiated options:
+
+| Choice | Behavior |
+| --- | --- |
+| Built-in learning (default where permitted) | No external LLM, account or cloud dependency. Keep the built-in simulator planner where the selected mode requires it. |
+| OllaBridge Local (optional) | Connect the user's local OllaBridge installation and select a compatible vision-capable model. |
+| OllaBridge Cloud (optional) | Connect the user's OllaBridge account and use dedicated OllaBridge Cloud hosted services/models available to that account, without requiring a local LLM or local inference server. |
+
+### Dedicated cloud service compatibility
+
+- Reuse the existing OllaBridge Cloud device-link sign-in, account status, sign-out and account model discovery from `premium.js`. Support the existing environment-configured authentication path as appropriate. Do not invent a separate cloud API, service URL, entitlement, model list or authentication scheme.
+- Discover dedicated cloud services/models actually available under the connected account; if the OllaBridge API distinguishes dedicated hosted services from other routed providers, expose the distinction and retain the exact service/model IDs. Inspect the existing gateway and supported OllaBridge API contracts before implementing; do not assume that a dedicated service selector or discovery metadata already exists. If unsupported, document the limitation and retain the verified existing cloud model route.
+- Display real availability, image-input capability, account/entitlement status and cost information where returned. Unknown is not free, verified or available. Existing AutoTeach spending remains $0 and request caps remain enforced; do not enable paid services or add billing. If dedicated services require charges incompatible with current policy, disable them with a clear explanation rather than bypassing limits.
+- Let users select an account-authorized vision model and explicitly test image input using a synthetic image via the existing gateway preflight. If testing uses cloud resources, obtain appropriate consent and honor request/cost limits before making the request. Distinguish declared vision support from an actual successful test. A cloud sign-in or model listing alone does not establish vision compatibility.
+- Use only approved frames for authorized cloud teacher requests, with explicit per-plan cloud consent and disclosure of what is shared, destination, selected service/model, request limit and spending limit. Never silently upload gameplay frames, switch to another cloud provider, or fall back from local to cloud. Keep credentials and device keys in the existing secure sidecar storage; never expose keys in frontend state, logs or screenshots.
+- Handle disconnected accounts, expired sessions, unavailable models, unsupported vision, quota/rate limits, network errors, and unavailable dedicated services. Offer retry, change teacher or explicitly choose offline; never make cloud a requirement for using AutoTeach.
+
+### Local models and shared preferences
+
+- Support explicit local model ID and existing configured OllaBridge local endpoint; offer model discovery only if the supported API allows it. Validate connection and image input. Example model families may include Qwen-VL, LLaVA or Gemma 3, but never hardcode availability or compatibility.
+- Persist only appropriate non-secret AutoTeach teacher preferences (route, model ID, supported service ID if any); reuse them when the selected game/task permits, and clearly show the teacher used. A remembered cloud preference must not silently initiate cloud activity or reuse consent for a new plan. Cloud use requires an affirmative choice and fresh approval; incompatible modes retain their permitted teacher options. Changing route, model, service, dataset or consent invalidates stale preflight results and plan approval as applicable.
+- Reuse the currently observed frontend calls: GET /premium/ollabridge/account, GET /premium/ollabridge/models, POST and GET /premium/ollabridge/signin, DELETE /premium/ollabridge/account, POST /premium/gateway/preflight, POST /premium/plan. Inspect backend contracts and tests before changes. Any missing discovery or persistence functionality should be implemented only as a minimal, scoped, allowlisted extension if necessary; preserve existing APIs, security boundaries and zero-spend policy.
+
+### Additional acceptance criteria
+
+- [ ] Offline/default, local vision, and optional dedicated OllaBridge Cloud are distinct choices; no forced sign-in or local server requirement for cloud.
+- [ ] Cloud sign-in, model/service discovery and synthetic vision verification use actual supported APIs; dedicated service availability is verified rather than assumed.
+- [ ] Unsupported, unentitled, paid or unknown-cost cloud routes are handled within the existing zero-spend policy; no hidden costs or silent fallback.
+- [ ] Teacher preferences are reused safely; fresh consent and hash-bound approval remain mandatory for cloud plans.
+- [ ] Test local connection/model errors, cloud sign-in/sign-out, dedicated service availability/unavailability, invalid vision input, consent rejection and offline fallback by explicit choice. Document any untested live service integration.
 
 ## Screen 3 — Train
 
