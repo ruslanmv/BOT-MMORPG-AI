@@ -40,13 +40,24 @@ SIZE = {
     "metadrive_steer": (160, 90),
     "flare": (160, 120),
     "highway": (320, 80),
+    "carracing": (96, 84),
 }
 BLOCK = {
     "metadrive": 40,
     "metadrive_steer": 50,
     "flare": 24,
     "highway": 25,
+    "carracing": 30,
 }  # frames per episode (consecutive)
+
+
+# Games whose recorder writes the label as `scene` (None = left out on purpose).
+SCENE_CLASSES = {
+    "flare": ["walking", "inventory", "character", "powers", "log", "game_menu"],
+    "highway": ["lane_1", "lane_2", "lane_3", "lane_4"],
+    "carracing": ["left_turn", "straight", "right_turn"],
+}
+UNBALANCED = ("flare", "highway")  # already even; the rest are thinned to 2-3x
 
 
 def metadrive_label(row: dict) -> str | None:
@@ -79,20 +90,18 @@ def load_rows(sim: str, runs: list[Path], balanced: bool = True):
         classes = list(STEER_BINS)
         for r, s in zip(rows, smoothed_steering(rows)):
             r["label"] = steer_bin(s)
-    elif sim == "highway":
-        classes = ["lane_1", "lane_2", "lane_3", "lane_4"]
-        for r in rows:
-            r["label"] = r["scene"]
     else:
-        classes = ["walking", "inventory", "character", "powers", "log", "game_menu"]
+        classes = SCENE_CLASSES[sim]
         for r in rows:
-            r["label"] = r["scene"]
+            r["label"] = r.get("scene")
     rows = [r for r in rows if r["label"] in classes]
-    if not balanced or sim in ("flare", "highway"):
+    if not balanced or sim in UNBALANCED:
         return classes, rows
     # "car close" is lopsided (heavy traffic): at most 2x. Steering keeps every turn
     # and thins out "straight" to 3x the rarest turn.
-    return classes, balance(rows, classes, ratio=2.0 if sim == "metadrive" else 3.0)
+    return classes, balance(
+        rows, classes, ratio=3.0 if sim == "metadrive_steer" else 2.0
+    )
 
 
 def balance(rows: list, classes: list, ratio: float = 2.0) -> list:

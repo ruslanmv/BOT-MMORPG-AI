@@ -1365,8 +1365,10 @@ SIM_RUNNERS = {
     "metadrive": "metadrive_run.py",
     "flare": "flare_run.py",
     "highway": "highway_run.py",
+    "carracing": "carracing_run.py",
 }
-SIM_VENV = {"highway": "metadrive"}  # highway-env shares the simulator environment
+# these share the MetaDrive simulator environment (one Python, one install)
+SIM_VENV = {"highway": "metadrive", "carracing": "metadrive"}
 
 
 def _sim_catalog() -> dict[str, Any]:
@@ -1441,6 +1443,16 @@ def t_sim_setup(a: dict[str, Any]) -> dict[str, Any]:
 def sim_command(a: dict[str, Any], py: Path, out: Path) -> tuple[list[str], Any]:
     """Command line (and extra env) for one recorded run; a virtual screen when headless."""
     sim = a.get("sim") or "metadrive"
+    if sim == "carracing":  # draws off-screen; about 280 pictures per track
+        return [
+            str(py),
+            str(SIM_DIR / SIM_RUNNERS[sim]),
+            "frames",
+            f"--tracks={max(1, -(-int(a.get('steps', 280)) // 280))}",
+            f"--every={int(a.get('every', 3))}",
+            f"--seed={int(a.get('seed', 0))}",
+            f"--out={out}",
+        ], None
     if sim == "highway":
         cmd = [
             str(py),
@@ -1527,7 +1539,7 @@ def t_sim_frames(a: dict[str, Any]) -> dict[str, Any]:
 # (development only; publish/approve are admin actions and need confirm=true)
 # ---------------------------------------------------------------------------
 
-TRAIN_SIMS = ["metadrive", "metadrive_steer", "flare", "highway"]
+TRAIN_SIMS = ["metadrive", "metadrive_steer", "flare", "highway", "carracing"]
 
 
 def _run_dirs(names: Any) -> list[str]:

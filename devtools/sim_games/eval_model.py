@@ -24,7 +24,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parents[1] / "src"))
 
-from train_from_sim import load_rows  # noqa: E402
+from train_from_sim import SIZE, load_rows  # noqa: E402
 
 from bot_mmorpg.plugins.ai_training import evaluation as ev  # noqa: E402
 from bot_mmorpg.plugins.ai_training import export as ex  # noqa: E402
@@ -82,7 +82,7 @@ def evaluate(sim: str, bundle: Path, runs: list[Path]) -> dict:
 
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    p.add_argument("sim", choices=["metadrive", "metadrive_steer", "flare", "highway"])
+    p.add_argument("sim", choices=sorted(SIZE))
     p.add_argument("bundle")
     p.add_argument("runs", nargs="+")
     a = p.parse_args(argv)

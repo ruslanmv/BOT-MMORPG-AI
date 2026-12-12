@@ -560,3 +560,13 @@ def test_eval_explains_a_rejected_job(monkeypatch, tmp_path):
         srv._bundle_dir("job_abc")
     with pytest.raises(srv.ToolError, match="no training job"):
         srv._bundle_dir("job_zzz")
+
+
+def test_carracing_records_without_a_screen_and_trains():
+    srv = _server_module()
+    assert "carracing" in srv.TRAIN_SIMS and srv.SIM_VENV["carracing"] == "metadrive"
+    cmd, env = srv.sim_command(
+        {"sim": "carracing", "steps": 600, "seed": 4}, Path("/py"), Path("/o")
+    )
+    assert cmd[0] == "/py" and "--tracks=3" in cmd and "--seed=4" in cmd and env is None
+    assert "xvfb-run" not in cmd

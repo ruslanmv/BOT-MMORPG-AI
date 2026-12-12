@@ -45,11 +45,14 @@
       "name": "Gymnasium CarRacing",
       "like": "Top-down driving track",
       "license": "MIT",
-      "install": "pip: gymnasium[box2d]",
-      "status": "planned",
+      "install": "pip: gymnasium box2d (setup.sh carracing)",
+      "status": "verified",
       "uses": [
-        "tiny smoke test"
-      ]
+        "road-ahead model: left turn / straight / right turn (96x84 driver view)"
+      ],
+      "runner": "carracing_run.py",
+      "official_site": "https://gymnasium.farama.org/environments/box2d/car_racing/",
+      "model": "ruslanmv/autoteach-carracing-road"
     },
     {
       "id": "craftium",
