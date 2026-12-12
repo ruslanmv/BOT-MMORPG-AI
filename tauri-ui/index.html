@@ -3043,11 +3043,10 @@
     <div id="tab-premium" class="tab-content">
       <div class="pm-wrap">
         <header class="pm-head">
-          <h2>⭐ Premium · AutoTeach</h2>
-          <p class="pm-dim">Pick a platform, game, capture source, AI teacher and effort. Review the plan, approve it,
-            and AutoTeach trains, evaluates, improves within limits and exports an offline model to ModelHub for your review.
-            Observation only on consoles: nothing is sent to your PS5, Switch or PC game.</p>
+          <h2>Premium · AutoTeach AI</h2>
+          <p>Choose a game, train your AI, review the result.</p>
         </header>
+        <div id="pm-live" class="pm-sr" role="status" aria-live="polite"></div>
         <div id="premium-root"></div>
         <details class="pm-card lb-panel" id="store-panel">
           <summary><strong>🛒 Get ready-made models</strong> <span class="pm-dim">· free, from Hugging Face</span></summary>
@@ -3101,6 +3100,9 @@
             </button>
             <button class="settings-rail-btn" data-settings-tab="ai-provider" role="tab">
               <span class="rail-icon">🧠</span> AI Provider
+            </button>
+            <button class="settings-rail-btn" data-settings-tab="ai-teacher" role="tab">
+              <span class="rail-icon">🎓</span> AI Teacher
             </button>
             <button class="settings-rail-btn" data-settings-tab="capture" role="tab">
               <span class="rail-icon">🎥</span> Capture card
@@ -3159,6 +3161,13 @@
                   Stored locally in <code>.env</code> (dev: repo root, prod: app config dir).
                 </p>
               </div>
+            </section>
+
+            <!-- AI TEACHER (Premium AutoTeach only) ===================== -->
+            <section class="settings-section tt-pane" data-settings-pane="ai-teacher" aria-labelledby="tt-title">
+              <h3 id="tt-title">AI Teacher</h3>
+              <p class="tt-intro">Choose how AutoTeach learns from images. Only used by Premium · AutoTeach.</p>
+              <div id="tt-root"></div>
             </section>
 
             <!-- CAPTURE CARD ========================================= -->
@@ -3390,6 +3399,7 @@
       // doesn't have to click anything to see status.
       if (tabId === 'runtime')      populateRuntimeTab();
       if (tabId === 'capture' && window.captureSettings) window.captureSettings.open();
+      if (tabId === 'ai-teacher' && window.teacherSettings) window.teacherSettings.open();
       if (tabId === 'system-tools') ensureDiagnosisIdle();
     }
 
@@ -3831,6 +3841,7 @@
   <script src="./js/capture-settings.js"></script>
   <script src="./js/labeling.js"></script>
   <script src="./js/store.js"></script>
+  <script src="./js/teacher-settings.js"></script>
   <!-- IMPORTANT: load main.js LAST. -->
   <script src="./main.js"></script>
 
