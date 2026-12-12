@@ -1768,6 +1768,7 @@ def t_store_search(a: dict[str, Any]) -> Any:
                 "description": "model card body (markdown) inside the repo",
             },
             "confirm": {"type": "boolean"},
+            "audience": {"type": "string", "enum": ["dev", "public"]},
         },
         [
             "bundle",
@@ -1795,15 +1796,25 @@ def t_model_publish(a: dict[str, Any]) -> dict[str, Any]:
     for k in ("example", "readme"):
         if a.get(k):
             cmd += [f"--{k}={inside(REPO, a[k])}"]
+    audience = a.get("audience") or "dev"  # test worlds stay off the players' list
+    if audience not in ("dev", "public"):
+        raise ToolError("audience must be dev or public")
+    cmd += [f"--audience={audience}"]
     return run(cmd, timeout=900)
 
 
 @tool(
     "model_approve",
     "ADMIN: put a published model on the approved list (shows as ✓ Official in the app). "
-    "The tool downloads it, runs the app's safety check and pins its weights hash. Needs confirm=true.",
+    "The tool downloads it, runs the app's safety check and pins its weights hash. "
+    "audience 'dev' (default) keeps a test-world model hidden from players; 'public' "
+    "is for models of good modern free games, on the owner's word. Needs confirm=true.",
     _obj(
-        {"repo_id": {"type": "string"}, "confirm": {"type": "boolean"}},
+        {
+            "repo_id": {"type": "string"},
+            "confirm": {"type": "boolean"},
+            "audience": {"type": "string", "enum": ["dev", "public"]},
+        },
         ["repo_id", "confirm"],
     ),
 )
@@ -1813,7 +1824,13 @@ def t_model_approve(a: dict[str, Any]) -> dict[str, Any]:
     repo_id = str(a["repo_id"])
     if not re.match(r"^[A-Za-z0-9][A-Za-z0-9._-]*/autoteach-[A-Za-z0-9._-]+$", repo_id):
         raise ToolError("repo id must look like owner/autoteach-name")
-    return run([project_python(), str(ADMIN), "approve", repo_id], timeout=900)
+    audience = a.get("audience") or "dev"
+    if audience not in ("dev", "public"):
+        raise ToolError("audience must be dev or public")
+    return run(
+        [project_python(), str(ADMIN), "approve", repo_id, f"--audience={audience}"],
+        timeout=900,
+    )
 
 
 # ---------------------------------------------------------------------------

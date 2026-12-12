@@ -68,3 +68,12 @@ def test_official_vs_community_and_no_upload_in_the_app():
         assert word not in JS
     for word in ("subscribe", "checkout", "payment", "price"):
         assert word not in JS.lower()
+
+
+def test_test_worlds_are_visible_but_not_recommended():
+    js = (
+        Path(__file__).resolve().parents[1] / "tauri-ui" / "js" / "modelstore.js"
+    ).read_text(encoding="utf-8")
+    assert '["dev", "🧪 Test worlds"]' in js  # visible under their own filter
+    assert 'm.audience === "dev" ? false' in js  # never among the recommended ones
+    assert "🧪 Test world" in js

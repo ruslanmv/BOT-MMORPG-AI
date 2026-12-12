@@ -352,3 +352,54 @@ def test_missing_model_is_not_reported_as_an_internet_problem(monkeypatch):
     monkeypatch.setattr(store.urllib.request, "urlopen", gone)
     with pytest.raises(store.StoreError, match="not found on Hugging Face"):
         store._fetch("https://huggingface.co/api/models/x/autoteach-y", 10)
+
+
+def test_dev_test_worlds_are_hidden_from_players_unless_asked(bundle, tmp_path):
+    """The admin marks retro test-world models "dev": players don't see them by default."""
+    w = weights_sha(bundle)
+    approved = [
+        {"repo_id": "me/autoteach-retro", "weights_sha256": w, "audience": "dev"},
+        {"repo_id": "me/autoteach-modern", "weights_sha256": w, "audience": "public"},
+        {"repo_id": "me/autoteach-old-entry", "weights_sha256": w},  # before audiences
+    ]
+    hub = FakeHub(
+        [
+            hub_entry("me/autoteach-retro"),
+            hub_entry("me/autoteach-modern"),
+            hub_entry("me/autoteach-old-entry"),
+            hub_entry("you/autoteach-shared"),
+            hub_entry("you/autoteach-test", tags=("bot-mmorpg-ai", store.DEV_TAG)),
+        ],
+        approved=approved,
+    )
+    players = {c["repo_id"]: c["audience"] for c in store.search("", fetch=hub)}
+    assert players == {
+        "me/autoteach-modern": "public",
+        "me/autoteach-old-entry": "public",
+        "you/autoteach-shared": "community",
+    }
+    devs = {
+        c["repo_id"]: c["audience"]
+        for c in store.search("", fetch=hub, include_dev=True)
+    }
+    assert devs["me/autoteach-retro"] == "dev" and devs["you/autoteach-test"] == "dev"
+
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from bot_mmorpg.plugins.ai_training.api import make_router
+
+    app = FastAPI()
+    app.include_router(
+        make_router(expected_token="t", data_root=tmp_path, store_fetch=hub)
+    )
+    c = TestClient(app)
+    h = {"X-Auth-Token": "t"}
+    got = c.post("/premium/store/search", json={"query": ""}, headers=h).json()[
+        "models"
+    ]
+    assert "me/autoteach-retro" not in {m["repo_id"] for m in got}
+    got = c.post(
+        "/premium/store/search", json={"query": "", "include_dev": True}, headers=h
+    )
+    assert "me/autoteach-retro" in {m["repo_id"] for m in got.json()["models"]}

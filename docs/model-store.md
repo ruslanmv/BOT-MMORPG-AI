@@ -58,3 +58,20 @@ tags: [bot-mmorpg-ai, autoteach]
 
 `devtools/model_store/admin.py` (never shipped): `publish`, `approve`, `unapprove`,
 `list`. See the top of that file.
+
+
+## 🧪 Test worlds vs. recommended models
+
+Some models are made on simple free games we use to tune and test the AI (CarRacing,
+Crafter, ViZDoom, LunarLander and others). They work, but they are made for
+developers, not for playing. The admin marks them **dev** on the approved list:
+
+- They are **visible** under the **🧪 Test worlds** filter, with a "Test world" badge.
+- They are **never among the recommended models** (All, Official, Driving, RPG…).
+
+Only models for good, modern free games are marked **public**. Models for commercial
+games (GTA, Genshin Impact, …) are never shared: you can train those yourself, on your
+own PC, with the same AutoTeach pipeline.
+
+Admin: `admin.py approve REPO --audience dev|public` (default dev), or change it later
+with `admin.py audience REPO dev|public`.

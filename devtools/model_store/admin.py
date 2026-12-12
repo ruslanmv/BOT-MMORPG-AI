@@ -67,7 +67,8 @@ def card_front_matter(a) -> str:
         for k, v in fields.items()
         if v
     ]
-    lines += ["tags:"] + [f"  - {t}" for t in TAGS + [a.genre]]
+    extra = [store.DEV_TAG] if getattr(a, "audience", "dev") == "dev" else []
+    lines += ["tags:"] + [f"  - {t}" for t in TAGS + [a.genre] + extra]
     return "\n".join(lines + ["---", ""])
 
 
@@ -168,14 +169,31 @@ def approve(a) -> None:
             "weights_sha256": actual,
             "revision": info.sha,
             "model_id": man["model_id"],
+            "audience": a.audience,
             "approved_at": time.strftime("%Y-%m-%d", time.gmtime()),
         }
     )
     data["models"].sort(key=lambda m: m["repo_id"])
     _write_list(api, data, a.key)
     print(
-        f"approved {a.repo_id} (weights {actual[:12]}…); the app now shows it as Official"
+        f"approved {a.repo_id} (weights {actual[:12]}…, audience {a.audience}); "
+        + (
+            "players see it as Official"
+            if a.audience == "public"
+            else "listed under 🧪 Test worlds, not among the recommended models"
+        )
     )
+
+
+def set_audience(a) -> None:
+    api = _api()
+    data = _read_list(api)
+    hit = [m for m in data.get("models", []) if m.get("repo_id") == a.repo_id]
+    if not hit:
+        raise SystemExit(f"{a.repo_id} is not on the approved list")
+    hit[0]["audience"] = a.value
+    _write_list(api, data, a.key)
+    print(f"{a.repo_id}: audience {a.value}")
 
 
 def unapprove(a) -> None:
@@ -192,14 +210,15 @@ def unapprove(a) -> None:
 
 
 def find(a) -> None:
-    """What players see in ModelHub -> Download models (no token needed)."""
-    print(json.dumps(store.search(a.query or ""), indent=2))
+    """Every compatible model with its audience; players see the non-"dev" ones."""
+    print(json.dumps(store.search(a.query or "", include_dev=True), indent=2))
 
 
 def show(a) -> None:
     for m in _read_list(_api()).get("models", []):
         print(
-            f"{m['repo_id']:50s} {m['weights_sha256'][:12]}…  {m.get('approved_at', '')}"
+            f"{m['repo_id']:50s} {m['weights_sha256'][:12]}…  "
+            f"{m.get('audience', 'public'):6s} {m.get('approved_at', '')}"
         )
 
 
@@ -222,12 +241,19 @@ def main(argv=None) -> int:
         )
     pub.add_argument("--example")
     pub.add_argument("--readme")
+    pub.add_argument("--audience", choices=store.AUDIENCES, default="dev")
     for name in ("approve", "unapprove"):
         sp = sub.add_parser(name)
         sp.add_argument("repo_id")
         sp.add_argument(
             "--key", help="file with the admin's hex Ed25519 secret (optional)"
         )
+        if name == "approve":  # nothing reaches players by accident
+            sp.add_argument("--audience", choices=store.AUDIENCES, default="dev")
+    au = sub.add_parser("audience", help="mark an approved model public or dev")
+    au.add_argument("repo_id")
+    au.add_argument("value", choices=store.AUDIENCES)
+    au.add_argument("--key")
     sub.add_parser("list")
     fs = sub.add_parser("search")
     fs.add_argument("query", nargs="?", default="")
@@ -237,6 +263,7 @@ def main(argv=None) -> int:
         "approve": approve,
         "unapprove": unapprove,
         "list": show,
+        "audience": set_audience,
         "search": find,
     }
     cmds[a.cmd](a)

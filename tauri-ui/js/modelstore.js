@@ -12,7 +12,7 @@
   "use strict";
   const $ = (id) => document.getElementById(id);
   const ICON = { driving: "🚗", racing: "🏎️", rpg: "⚔️", mmorpg: "⚔️", shooter: "🎯", strategy: "♟️", sports: "⚽", puzzle: "🧩", other: "🎮" };
-  const CHIPS = [["all", "All"], ["official", "Official"], ["driving", "Driving"], ["rpg", "RPG / MMORPG"], ["racing", "Racing"], ["installed", "Installed"]];
+  const CHIPS = [["all", "All"], ["official", "Official"], ["driving", "Driving"], ["rpg", "RPG / MMORPG"], ["racing", "Racing"], ["installed", "Installed"], ["dev", "🧪 Test worlds"]];
   const st = {
     view: "browse", loaded: false, loading: false, error: "", models: [], installed: new Set(), chip: "all", query: "",
     busy: new Set(), msg: "", bad: false, detail: null, detailRepo: "", confirm: null, accept: false,
@@ -61,7 +61,7 @@
   async function search(q) {
     st.loading = true; st.error = ""; st.query = q || ""; render();
     try {
-      const [res, inst] = await Promise.all([api("POST", "/premium/store/search", { query: st.query }), api("GET", "/premium/store/installed")]);
+      const [res, inst] = await Promise.all([api("POST", "/premium/store/search", { query: st.query, include_dev: true }), api("GET", "/premium/store/installed")]);
       st.models = res.models || [];
       st.installed = new Set((inst.models || []).map((m) => m.repo_id));
       st.loaded = true;
@@ -70,7 +70,10 @@
   }
 
   function visible() {
-    return st.models.filter((m) => st.chip === "all" ? true
+    // test worlds are visible under their own filter, never among the recommended ones
+    if (st.chip === "dev") return st.models.filter((m) => m.audience === "dev");
+    return st.models.filter((m) => st.chip !== "installed" && m.audience === "dev" ? false
+      : st.chip === "all" ? true
       : st.chip === "official" ? m.approved
       : st.chip === "installed" ? st.installed.has(m.repo_id)
       : st.chip === "rpg" ? (m.genre === "rpg" || m.genre === "mmorpg") : m.genre === st.chip);
@@ -119,11 +122,12 @@
       r.appendChild(h("div", { class: "ms-state bad" }, h("strong", {}, "📡 Couldn't reach Hugging Face"), h("p", {}, st.error), h("p", { class: "ms-dim" }, "Your own models in My models still work."),
         h("button", { type: "button", class: "ms-btn ms-btn--primary", onclick: () => search(st.query) }, "Try again")));
     } else if (st.loaded && !list.length) {
-      r.appendChild(h("div", { class: "ms-state" }, h("strong", {}, "🔍 Nothing found"), h("p", { class: "ms-dim" }, st.query ? `No model for “${st.query}”. Try another word or show all.` : "No models in this group yet."),
+      r.appendChild(h("div", { class: "ms-state" }, h("strong", {}, "🔍 Nothing found"), h("p", { class: "ms-dim" }, st.query ? `No model for “${st.query}”. Try another word or show all.` : (st.chip === "all" ? "Models for great free games are on the way. Developers: see 🧪 Test worlds." : "No models in this group yet.")),
         h("button", { type: "button", class: "ms-btn ms-btn--primary", onclick: () => { st.chip = "all"; search(""); } }, "Show all")));
     } else {
       r.appendChild(h("div", { class: "ms-grid" }, list.map(card)));
     }
+    if (st.chip === "dev") r.appendChild(h("p", { class: "ms-dim ms-devnote" }, "🧪 Test worlds are simple free games we use to tune and test the AI. They work, but they are made for developers, not for playing."));
     r.appendChild(h("div", { class: "ms-note" },
       h("strong", {}, "🎮 Share your own models"),
       h("p", { class: "ms-dim" }, "Models made with BOT-MMORPG-AI and uploaded to Hugging Face with a name starting with “autoteach-” show up here. ✓ Official ones are approved by the BOT-MMORPG-AI team. Community ones are shared by players and are not our responsibility."),
@@ -133,6 +137,7 @@
   }
 
   function badge(m) {
+    if (m.audience === "dev") return h("span", { class: "ms-badge dev", title: "A test world we use to tune and test the AI (for developers)" }, "🧪 Test world");
     return m.approved ? h("span", { class: "ms-badge official", title: "Approved by the BOT-MMORPG-AI team" }, "✓ Official")
       : h("span", { class: "ms-badge community", title: "Shared by a player; not approved by BOT-MMORPG-AI" }, "Community");
   }

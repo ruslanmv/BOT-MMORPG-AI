@@ -144,6 +144,19 @@ def _card(m: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+DEV_TAG = (
+    "dev-test-world"  # retro test worlds that tune the algorithms; not for players
+)
+AUDIENCES = ("public", "dev")
+
+
+def audience_of(card: Dict[str, Any], entry: Optional[Dict[str, Any]]) -> str:
+    """public, dev (developer test worlds, hidden from players by default) or community."""
+    if entry:
+        return entry.get("audience") if entry.get("audience") in AUDIENCES else "public"
+    return "dev" if DEV_TAG in (card.get("tags") or []) else "community"
+
+
 def approved_list(fetch: Fetch = _fetch) -> Dict[str, Dict[str, Any]]:
     """repo_id -> entry from the admin's approved list; {} if it can't be read."""
     from . import signing
@@ -179,8 +192,11 @@ def approved_list(fetch: Fetch = _fetch) -> Dict[str, Dict[str, Any]]:
     return out
 
 
-def search(query: str = "", fetch: Fetch = _fetch) -> List[Dict[str, Any]]:
-    """Public models tagged bot-mmorpg-ai, best first (most downloaded)."""
+def search(
+    query: str = "", fetch: Fetch = _fetch, include_dev: bool = False
+) -> List[Dict[str, Any]]:
+    """Models tagged bot-mmorpg-ai, best first. Developer test-world models are left
+    out unless include_dev (the admin marks them "dev" on the approved list)."""
     params = {"filter": TAG, "full": "true", "cardData": "true", "limit": "50"}
     q = (query or "").strip()[:60]
     if q:
@@ -202,6 +218,11 @@ def search(query: str = "", fetch: Fetch = _fetch) -> List[Dict[str, Any]]:
         c = _card(m)
         if c["ready"]:
             c["approved"] = c["repo_id"] in approved
+            c["audience"] = audience_of(
+                {"tags": m.get("tags")}, approved.get(c["repo_id"])
+            )
+            if c["audience"] == "dev" and not include_dev:
+                continue
             out.append(c)
     return sorted(
         out,

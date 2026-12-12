@@ -153,3 +153,7 @@
 .ms-sure { margin: 0 0 8px; color: var(--ms-t); font-weight: 700; }
 .ms-hidden { display: none; }
 @media (max-width: 760px) { .ms-try-body { grid-template-columns: 1fr; } }
+
+/* developer test worlds: hidden by default, marked when shown */
+.ms-badge.dev { background: rgba(250, 204, 21, 0.14); color: #facc15; border: 1px solid rgba(250, 204, 21, 0.35); }
+.ms-devnote { margin: 4px 0 10px; }

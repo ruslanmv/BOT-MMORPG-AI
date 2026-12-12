@@ -68,6 +68,13 @@ linked to their official sites and never bundled. The approved list
 (`ruslanmv/bot-mmorpg-ai-approved`) is changed only through `model_approve`, which
 re-checks the file and pins its weights hash. See `docs/model-store.md`.
 
+Two audiences on the approved list: **dev** (default) for the retro test worlds in
+`devtools/sim_games/` that tune the algorithms and unit tests: players can still see
+them under 🧪 Test worlds, but never among the recommended models; **public** only
+for models of good, modern free games, and only on the owner's word. Models for
+commercial games (GTA, Genshin Impact, …) are never published: players train those
+themselves on their own PC with the same pipeline.
+
 ## Who reads the README
 
 Players are young people, mostly teenagers (about 15). Every README and

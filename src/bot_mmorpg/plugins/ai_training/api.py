@@ -65,6 +65,7 @@ class LabelBody(BaseModel):
 
 class StoreSearchBody(BaseModel):
     query: str = ""
+    include_dev: bool = False  # developer test-world models (hidden from players)
 
 
 class StoreDownloadBody(BaseModel):
@@ -514,7 +515,14 @@ def make_router(
         body: StoreSearchBody, x_auth_token: Optional[str] = Header(default=None)
     ):
         _auth(x_auth_token, expected_token)
-        return {"models": _store_call(store_mod.search, body.query)}
+        if store_fetch is not None:
+            kw = {"fetch": store_fetch, "include_dev": body.include_dev}
+        else:
+            kw = {"include_dev": body.include_dev}
+        try:
+            return {"models": store_mod.search(body.query, **kw)}
+        except store_mod.StoreError as e:
+            raise HTTPException(status_code=502, detail=str(e)) from e
 
     @router.post("/store/download")
     def store_download(
