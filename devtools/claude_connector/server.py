@@ -2037,6 +2037,93 @@ def t_factory_job(a: dict[str, Any]) -> dict[str, Any]:
     return st
 
 
+BASE_FACTORY = SIM_DIR / "base_factory.py"
+BASE_FAMILIES = ["racing", "flying", "rpg", "openworld", "shooter", "universal"]
+
+
+@tool(
+    "smartbase_list",
+    "AutoTeach Smart Bases built here (dev only): id, version, source games, "
+    "leave-one-out benchmark and licence (Apache-2.0). Every version is kept.",
+    _obj({}, []),
+)
+def t_smartbase_list(a: dict[str, Any]) -> Any:
+    res = _with_result(run([project_python(), str(BASE_FACTORY), "list"], timeout=120))
+    return res.get("result", res)
+
+
+@tool(
+    "smartbase_build",
+    "Build a NEW version of a Smart Base for one family in the background (replays "
+    "every earlier game of the family; never changes older versions). leave_out "
+    "keeps games out for a fair test. Follow with smartbase_job. Takes 5-30 min on "
+    "CPU. Uploading and use in the app are separate, owner-approved steps.",
+    _obj(
+        {
+            "family": {"type": "string", "enum": BASE_FAMILIES},
+            "leave_out": {"type": "array", "items": {"type": "string"}},
+        },
+        ["family"],
+    ),
+)
+def t_smartbase_build(a: dict[str, Any]) -> dict[str, Any]:
+    fam = a.get("family")
+    if fam not in BASE_FAMILIES:
+        raise ToolError(f"family must be one of {BASE_FAMILIES}")
+    leave = [_safe_name(x) for x in (a.get("leave_out") or [])]
+    for f in FACTORY_JOBS.glob("*/status.json"):  # one job at a time: shared CPU
+        try:
+            st = json.loads(f.read_text())
+        except (OSError, ValueError):
+            continue
+        if st.get("state") == "running" and _alive(st.get("pid")):
+            raise ToolError(f"job {st.get('job')} is still running")
+    job = f"smartbase-{fam}-{time.strftime('%m%d%H%M%S')}"
+    d = FACTORY_JOBS / job
+    d.mkdir(parents=True, exist_ok=True)
+    cmd = [project_python(), str(BASE_FACTORY), "build", fam]
+    if leave:
+        cmd += ["--leave-out", *leave]
+    kw: dict[str, Any] = {"start_new_session": True} if os.name != "nt" else {}
+    proc = subprocess.Popen(
+        cmd,
+        cwd=REPO,
+        stdout=open(d / "stdout.txt", "w"),
+        stderr=subprocess.STDOUT,
+        stdin=subprocess.DEVNULL,
+        **kw,
+    )
+    (d / "status.json").write_text(
+        json.dumps(
+            {"job": job, "kind": "smartbase", "state": "running", "pid": proc.pid}
+        )
+    )
+    return {"job": job, "pid": proc.pid, "next": "call smartbase_job with this id"}
+
+
+@tool(
+    "smartbase_job",
+    "Progress or result of a smartbase_build job: running, or the new base "
+    "reference (id, version, hashes) and where it was written.",
+    _obj({"job": {"type": "string"}}, ["job"]),
+)
+def t_smartbase_job(a: dict[str, Any]) -> dict[str, Any]:
+    d = FACTORY_JOBS / _job_id(a.get("job"))
+    if not (d / "status.json").exists():
+        raise ToolError(f"no smartbase job {a.get('job')!r}")
+    st = json.loads((d / "status.json").read_text())
+    log = (d / "stdout.txt").read_text() if (d / "stdout.txt").exists() else ""
+    if st.get("state") == "running" and not _alive(st.get("pid")):
+        result = _last_json(log)
+        st["state"] = (
+            "done" if isinstance(result, dict) and "ref" in result else "failed"
+        )
+        st["result"] = result
+        (d / "status.json").write_text(json.dumps(st))
+    st["log"] = log[-1500:]
+    return st
+
+
 # ---------------------------------------------------------------------------
 # MCP stdio loop
 # ---------------------------------------------------------------------------

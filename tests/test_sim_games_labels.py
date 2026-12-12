@@ -261,3 +261,17 @@ def test_smartbase_benchmark_keeps_class_mix_and_leaves_target_out(tmp_path):
             ["--sources", "stk=stk-train", "--target", "stk_karts",
              "--target-train", "x", "--target-test", "y", "--out", str(tmp_path)]
         )  # fmt: skip
+
+
+def test_smartbase_factory_versions_and_families(tmp_path, monkeypatch):
+    import base_factory as bf
+
+    monkeypatch.setattr(bf, "STORE", tmp_path)
+    assert bf.next_version("smartbase-racing-mobilenet") == "v1"
+    (tmp_path / "smartbase-racing-mobilenet" / "v1").mkdir(parents=True)
+    (tmp_path / "smartbase-racing-mobilenet" / "v2").mkdir()
+    assert bf.next_version("smartbase-racing-mobilenet") == "v3"  # never reuses one
+    assert set(bf.FAMILY_GAMES["universal"]) == set(bf.GAMES)
+    assert all(g in bf.GAMES for gs in bf.FAMILY_GAMES.values() for g in gs)
+    listed = bf.list_store()  # empty folders are reported, not used
+    assert listed and all("error" in x for x in listed)

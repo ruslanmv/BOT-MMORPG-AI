@@ -585,7 +585,12 @@ def test_factory_jobs_start_in_background_and_report(tmp_path, monkeypatch):
         "factory_job",
         "factory_advise",
         "factory_scores",
+        "smartbase_list",
+        "smartbase_build",
+        "smartbase_job",
     } <= set(srv.TOOLS)
+    with pytest.raises(srv.ToolError, match="family"):
+        srv.t_smartbase_build({"family": "gta"})
     monkeypatch.setattr(srv, "FACTORY_JOBS", tmp_path)
     with pytest.raises(srv.ToolError):
         srv.t_factory_start({"sim": "gta_v", "mode": "make"})
