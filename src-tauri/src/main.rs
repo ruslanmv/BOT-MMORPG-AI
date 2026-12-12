@@ -4825,6 +4825,8 @@ fn premium_route_allowed(method: &str, path: &str) -> bool {
         ("GET", ["label", d, "frame", e, i]) => {
             premium_segment_ok(d) && premium_segment_ok(e) && !i.is_empty() && i.len() <= 6 && i.chars().all(|c| c.is_ascii_digit())
         }
+        // Model Store: search and download models tagged bot-mmorpg-ai on Hugging Face.
+        ("POST", ["store", "search"]) | ("POST", ["store", "download"]) | ("GET", ["store", "installed"]) => true,
         _ => false,
     }
 }
@@ -7277,6 +7279,9 @@ mod tests {
         assert!(premium_route_allowed("GET", "/premium/label/gta_run1/queue"));
         assert!(premium_route_allowed("POST", "/premium/label/gta_run1/set"));
         assert!(premium_route_allowed("GET", "/premium/label/gta_run1/frame/seg-0004/12"));
+        assert!(premium_route_allowed("POST", "/premium/store/search"));
+        assert!(premium_route_allowed("POST", "/premium/store/download"));
+        assert!(premium_route_allowed("GET", "/premium/store/installed"));
     }
 
     #[test]
@@ -7300,6 +7305,9 @@ mod tests {
         assert!(!premium_route_allowed("DELETE", "/premium/label/d/set"));
         assert!(!premium_route_allowed("GET", "/premium/label/d/frame/../12"));
         assert!(!premium_route_allowed("GET", "/premium/lineage/../x"));
+        assert!(!premium_route_allowed("GET", "/premium/store/search"));
+        assert!(!premium_route_allowed("POST", "/premium/store/download/x"));
+        assert!(!premium_route_allowed("DELETE", "/premium/store/installed"));
     }
 
     // --- normalize_game_id ---

@@ -49,7 +49,7 @@ def metadrive_label(row: dict) -> str | None:
     return "car_close" if m <= 12 else ("road_clear" if m > 40 else None)
 
 
-def load_rows(sim: str, runs: list[Path]):
+def load_rows(sim: str, runs: list[Path], balanced: bool = True):
     rows = []
     for run in runs:
         for line in open(run / "truth.jsonl"):
@@ -78,9 +78,11 @@ def load_rows(sim: str, runs: list[Path]):
         for r in rows:
             r["label"] = r["scene"]
     rows = [r for r in rows if r["label"] in classes]
-    # "car close" is lopsided (heavy traffic); steering is not balanced: rare hard
-    # turns would make it throw away most of the driving.
-    return classes, balance(rows, classes) if sim == "metadrive" else rows
+    if not balanced or sim == "flare":
+        return classes, rows
+    # "car close" is lopsided (heavy traffic): at most 2x. Steering keeps every turn
+    # and thins out "straight" to 15x the rarest turn (the dataset check refuses >20x).
+    return classes, balance(rows, classes, ratio=2.0 if sim == "metadrive" else 15.0)
 
 
 def balance(rows: list, classes: list, ratio: float = 2.0) -> list:

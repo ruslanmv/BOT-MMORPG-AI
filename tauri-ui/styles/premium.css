@@ -60,3 +60,16 @@
 .lb-choice kbd { font: 700 11px ui-monospace, Menlo, Consolas, monospace; border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; margin-right: 6px; color: var(--primary); }
 .lb-tools { display: flex; gap: 10px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
 .lb-readybox { border: 1px solid var(--success); border-radius: 10px; padding: 10px 12px; margin-top: 12px; font-size: 13px; }
+
+/* Model Store */
+.st-search { display: flex; gap: 8px; margin: 8px 0 4px; }
+.st-search input { flex: 1; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.12); background: rgba(0,0,0,.25); color: inherit; font-size: 15px; }
+.st-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 10px; }
+.st-card { display: grid; grid-template-columns: 48px 1fr; gap: 10px; padding: 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.03); }
+.st-icon { font-size: 30px; line-height: 48px; text-align: center; background: rgba(168,85,247,.12); border-radius: 12px; height: 48px; }
+.st-body h4 { margin: 0 0 2px; font-size: 16px; }
+.st-game { margin: 0; font-size: 12px; opacity: .7; }
+.st-sum { margin: 6px 0; font-size: 13px; line-height: 1.45; }
+.st-score { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(255,215,0,.12); color: #ffd84d; }
+.st-actions { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; }
+.st-link { background: none; border: none; color: #8fd3ff; cursor: pointer; font-size: 13px; padding: 0; }

@@ -63,6 +63,14 @@ class LabelBody(BaseModel):
     label: Optional[str] = None  # None clears the label (undo)
 
 
+class StoreSearchBody(BaseModel):
+    query: str = ""
+
+
+class StoreDownloadBody(BaseModel):
+    repo_id: str
+
+
 class CaptureSelectBody(BaseModel):
     kind: str = "uvc"  # "uvc" (a capture card) or "screen"
     device_index: Optional[int] = None
@@ -123,6 +131,7 @@ def make_router(
     ollabridge_transport=None,
     capture_source_factory=None,
     label_source_factory=None,
+    store_fetch=None,
 ) -> APIRouter:
     """``data_root`` may be a callable so the sidecar resolves it at first use
     (no directories are created at import/app-construction time)."""
@@ -483,4 +492,37 @@ def make_router(
             raise HTTPException(status_code=409, detail=str(e)) from e
 
     router.get_manager = get_mgr  # type: ignore[attr-defined]  # for tests
+    # ---- Model Store (Hugging Face, models tagged bot-mmorpg-ai) -----------------
+    from . import store as store_mod
+
+    def _store_call(fn, *args):
+        try:
+            if store_fetch is not None:
+                return fn(*args, fetch=store_fetch)
+            return fn(*args)
+        except store_mod.StoreError as e:
+            raise HTTPException(status_code=502, detail=str(e)) from e
+
+    @router.post("/store/search")
+    def store_search(
+        body: StoreSearchBody, x_auth_token: Optional[str] = Header(default=None)
+    ):
+        _auth(x_auth_token, expected_token)
+        return {"models": _store_call(store_mod.search, body.query)}
+
+    @router.post("/store/download")
+    def store_download(
+        body: StoreDownloadBody, x_auth_token: Optional[str] = Header(default=None)
+    ):
+        _auth(x_auth_token, expected_token)
+        root = _data_root()
+        return _store_call(
+            store_mod.download, body.repo_id, root, get_mgr().register_root
+        )
+
+    @router.get("/store/installed")
+    async def store_installed(x_auth_token: Optional[str] = Header(default=None)):
+        _auth(x_auth_token, expected_token)
+        return {"models": store_mod.installed(_data_root())}
+
     return router
