@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 360" width="900" height="360" role="img" aria-labelledby="t d">
+  <title id="t">Genre base models</title>
+  <desc id="d">Recordings from many free games train genre base models (racing, flying, RPG, open world, shooter, all games). A new game starts from the base of its genre instead of from zero, and gets its own small answer layer. The finished game model must still pass the gate and the fresh test.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#BB86FC"/>
+    </marker>
+  </defs>
+  <style>
+    .panel { fill: #13131b; }
+    .box { fill: #1e1e2a; stroke: #3a3a4d; stroke-width: 1.5; }
+    .base { fill: #1d1630; stroke: #BB86FC; stroke-width: 2; }
+    .ok { fill: #12261c; stroke: #00E676; stroke-width: 2; }
+    .h { font: 800 12px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #BB86FC; letter-spacing: .08em; }
+    .t { font: 700 15px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #f2f2f7; }
+    .s { font: 400 12px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #a9a9bd; }
+    .flow { stroke: #BB86FC; stroke-width: 2; fill: none; marker-end: url(#a); }
+  </style>
+  <rect class="panel" width="900" height="360" rx="16"/>
+
+  <text class="h" x="40" y="40">1 · FREE GAMES WE RECORD</text>
+  <rect class="box" x="30" y="56" width="230" height="270" rx="12"/>
+  <text class="s" x="46" y="86">🏎️ SuperTuxKart · MetaDrive</text>
+  <text class="s" x="46" y="112">🛣️ CarRacing · highway-env</text>
+  <text class="s" x="46" y="138">✈️ FlightGear · 🚀 LunarLander</text>
+  <text class="s" x="46" y="164">🗡️ Flare · 🧙 NetHack</text>
+  <text class="s" x="46" y="190">⛏️ Luanti · Crafter · Miniworld</text>
+  <text class="s" x="46" y="216">👾 ViZDoom · 🏹 KAZ</text>
+  <text class="t" x="46" y="262">Pictures + the game's</text>
+  <text class="t" x="46" y="284">own right answers</text>
+
+  <path class="flow" d="M262 190 H318"/>
+
+  <text class="h" x="330" y="40">2 · GENRE BASE MODELS</text>
+  <rect class="base" x="320" y="56" width="250" height="40" rx="10"/>
+  <text class="t" x="336" y="82">🏎️ Racing base</text>
+  <rect class="base" x="320" y="102" width="250" height="40" rx="10"/>
+  <text class="t" x="336" y="128">✈️ Flying base</text>
+  <rect class="base" x="320" y="148" width="250" height="40" rx="10"/>
+  <text class="t" x="336" y="174">🗡️ RPG base</text>
+  <rect class="base" x="320" y="194" width="250" height="40" rx="10"/>
+  <text class="t" x="336" y="220">⛏️ Open-world base</text>
+  <rect class="base" x="320" y="240" width="250" height="40" rx="10"/>
+  <text class="t" x="336" y="266">👾 Shooter base</text>
+  <rect class="base" x="320" y="286" width="250" height="40" rx="10"/>
+  <text class="t" x="336" y="312">🌐 All-games base</text>
+
+  <path class="flow" d="M572 190 H628"/>
+
+  <text class="h" x="640" y="40">3 · YOUR NEW GAME</text>
+  <rect class="box" x="630" y="56" width="240" height="120" rx="12"/>
+  <text class="t" x="646" y="86">Start from its genre base</text>
+  <text class="s" x="646" y="110">+ a new small answer layer</text>
+  <text class="s" x="646" y="132">Fewer pictures, less time</text>
+  <text class="s" x="646" y="154">"Start from zero" still works</text>
+  <rect class="ok" x="630" y="196" width="240" height="130" rx="12"/>
+  <text class="t" x="646" y="226">Same checks as today</text>
+  <text class="s" x="646" y="250">✓ gate: beats guessing and</text>
+  <text class="s" x="660" y="270">the previous AI</text>
+  <text class="s" x="646" y="294">✓ fresh test on a new level</text>
+  <text class="s" x="646" y="316">✓ admin approves to publish</text>
+</svg>

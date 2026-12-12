@@ -80,6 +80,8 @@ The Claude Code connector has a model factory (`devtools/sim_games/factory.py`):
 - `factory_start` with `make`, `optimize` or `measure`, then `factory_job` for the result.
 - `factory_scores`: each game's history of scores on new recordings.
 
+Planned: genre base models, so a new game can start from a racing, flying, RPG, open-world or shooter base instead of from zero. See [genre-base-models.md](genre-base-models.md).
+
 An AI is published only if it passes the gate **and** a fresh recording with a new seed. See [model-store.md](model-store.md) and [claude-session-handoff.md](claude-session-handoff.md).
 
 </details>

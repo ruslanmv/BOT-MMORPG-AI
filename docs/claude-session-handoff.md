@@ -104,3 +104,16 @@ ruslanmv.com/BOT-MMORPG-AI/ only after the owner merges `ultimate` into `master`
 4. Play mode in the app (free games only, Stop always works).
 5. Luanti (Minecraft-like, popular with teens) feasibility; 0 A.D. RL interface.
 6. Ask the owner which models become **public** (store) — never decide that alone.
+
+## Luanti and genre bases (2026-12-12)
+
+- Luanti recorder `devtools/sim_games/mt_run.py` (minetest 5.6.1 + Ethereal; the
+  `--port` flag is required when two run at once). Recordings: `mt-train` (seeds
+  101-106), `mt-train2` (111-116), fresh test `mt-test` (201-203, never trained on).
+- First model `luanti-look-v1` (7 answers, snow dropped): gate 0.48 vs 0.07;
+  fresh test **376/713 (53%)**, macro-F1 0.45 vs 0.06 for guessing. Weak on sand
+  (0.06) and tree (0.12). **Not published yet**: record desert and forest worlds,
+  then `factory_start optimize luanti`.
+- Factory now has `advise` / `scores` / `measure` (connector: `factory_advise`,
+  `factory_scores`). Fresh scores go to `.dev-data/sims/factory/scoreboard.jsonl`.
+- Design for genre base models: `docs/genre-base-models.md` (B0 to B4, additive).
