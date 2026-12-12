@@ -8,8 +8,8 @@ evaluation gate and offline export a player gets. Nothing is invented here.
     .venv/bin/python devtools/sim_games/train_from_sim.py metadrive .dev-data/sims/runs/md-drive \
         --effort balanced
 
-``metadrive_steer`` learns the rule-based driver's steering (five labels from hard
-left to hard right) for ``metadrive_run.py drive``.
+``metadrive_steer`` learns the rule-based driver's steering (left, straight or right,
+from the steering over the next few steps) for ``metadrive_run.py drive``.
 
 MetaDrive labels use a gap so the test is fair: ``car_close`` (a car within 12 m
 ahead, our lane or the next), ``road_clear`` (nothing within 40 m); in-between
@@ -35,11 +35,17 @@ from bot_mmorpg.plugins.ai_training import export as ex  # noqa: E402
 from bot_mmorpg.plugins.ai_training import runner as rn  # noqa: E402
 from bot_mmorpg.plugins.ai_training.advisor import propose_plan  # noqa: E402
 
-SIZE = {"metadrive": (160, 90), "metadrive_steer": (160, 90), "flare": (160, 120)}
+SIZE = {
+    "metadrive": (160, 90),
+    "metadrive_steer": (160, 90),
+    "flare": (160, 120),
+    "highway": (320, 80),
+}
 BLOCK = {
     "metadrive": 40,
     "metadrive_steer": 50,
     "flare": 24,
+    "highway": 25,
 }  # frames per episode (consecutive)
 
 
@@ -68,21 +74,25 @@ def load_rows(sim: str, runs: list[Path], balanced: bool = True):
         sim == "metadrive_steer"
     ):  # copy the rule-based driver's steering from the picture
         sys.path.insert(0, str(Path(__file__).resolve().parent))
-        from metadrive_run import STEER_BINS, steer_bin
+        from metadrive_run import STEER_BINS, smoothed_steering, steer_bin
 
         classes = list(STEER_BINS)
+        for r, s in zip(rows, smoothed_steering(rows)):
+            r["label"] = steer_bin(s)
+    elif sim == "highway":
+        classes = ["lane_1", "lane_2", "lane_3", "lane_4"]
         for r in rows:
-            r["label"] = steer_bin(r["steering"])
+            r["label"] = r["scene"]
     else:
         classes = ["walking", "inventory", "character", "powers", "log", "game_menu"]
         for r in rows:
             r["label"] = r["scene"]
     rows = [r for r in rows if r["label"] in classes]
-    if not balanced or sim == "flare":
+    if not balanced or sim in ("flare", "highway"):
         return classes, rows
     # "car close" is lopsided (heavy traffic): at most 2x. Steering keeps every turn
-    # and thins out "straight" to 15x the rarest turn (the dataset check refuses >20x).
-    return classes, balance(rows, classes, ratio=2.0 if sim == "metadrive" else 15.0)
+    # and thins out "straight" to 3x the rarest turn.
+    return classes, balance(rows, classes, ratio=2.0 if sim == "metadrive" else 3.0)
 
 
 def balance(rows: list, classes: list, ratio: float = 2.0) -> list:

@@ -167,27 +167,31 @@ def run_window(args) -> dict:
 
 
 # ---- drive: our model steers ---------------------------------------------------
-STEER_BINS = {
-    "hard_left": 0.5,
-    "left": 0.15,
-    "straight": 0.0,
-    "right": -0.15,
-    "hard_right": -0.5,
-}
+STEER_BINS = {"left": 0.25, "straight": 0.0, "right": -0.25}
+STEER_LOOKAHEAD = 5  # label = mean steering over the next 5 steps (the bend in view)
 TARGET_KMH = 25.0
 
 
 def steer_bin(steering: float) -> str:
-    """The teacher's steering as one of five labels (MetaDrive: positive = left)."""
-    if steering > 0.3:
-        return "hard_left"
+    """The teacher's (smoothed) steering as a label (MetaDrive: positive = left)."""
     if steering > 0.05:
         return "left"
-    if steering < -0.3:
-        return "hard_right"
     if steering < -0.05:
         return "right"
     return "straight"
+
+
+def smoothed_steering(rows: list) -> list:
+    """Mean steering over the next STEER_LOOKAHEAD steps of the same episode."""
+    out = []
+    for i, r in enumerate(rows):
+        ahead = [
+            x["steering"]
+            for x in rows[i : i + STEER_LOOKAHEAD]
+            if x.get("episode") == r.get("episode")
+        ]
+        out.append(sum(ahead) / len(ahead))
+    return out
 
 
 def _speed_keeper(speed_kmh: float) -> float:
