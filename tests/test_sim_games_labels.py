@@ -85,3 +85,32 @@ def test_vizdoom_finds_the_biggest_real_monster():
     assert (
         vd.monster_scene([L("DoomImp", 10, 10, 15), L("Demon", 280, 40, 50)]) == "right"
     )
+
+
+def test_lunar_pad_side_and_fair_gaps():
+    import lunar_run as ln
+
+    # pad from x=8 to x=12; the lander must be on screen
+    assert ln.pad_scene(4.0, 8, 12, 6) == "pad_right"
+    assert ln.pad_scene(16.0, 8, 12, 6) == "pad_left"
+    assert ln.pad_scene(10.0, 8, 12, 6) == "pad_below"
+    assert ln.pad_scene(8.2, 8, 12, 6) is None  # near the pad's edge: left out
+    assert ln.pad_scene(10.0, 8, 12, 13.0) is None  # above the screen: left out
+
+
+def test_nethack_neighbours_from_the_game_map():
+    nh = pytest.importorskip("nle.nethack")
+    import nethack_run as nr
+
+    floor = nh.GLYPH_CMAP_OFF + 19
+    door = nh.GLYPH_CMAP_OFF + 15  # closed door, drawn in orange
+    doorless = nh.GLYPH_CMAP_OFF + 12  # looks like floor
+    grid = [[floor] * 5 for _ in range(5)]
+    assert nr.neighbours_scene(grid, 2, 2) == "open"
+    grid[1][2] = door
+    assert nr.neighbours_scene(grid, 2, 2) == "doorway"
+    grid[3][3] = nh.GLYPH_MON_OFF  # a monster beats the door
+    assert nr.neighbours_scene(grid, 2, 2) == "creature"
+    grid2 = [[floor] * 5 for _ in range(5)]
+    grid2[2][1] = doorless
+    assert nr.neighbours_scene(grid2, 2, 2) is None  # can't be seen: left out

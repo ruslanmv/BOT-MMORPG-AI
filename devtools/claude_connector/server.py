@@ -1368,6 +1368,8 @@ SIM_RUNNERS = {
     "carracing": "carracing_run.py",
     "crafter": "crafter_run.py",
     "vizdoom": "vizdoom_run.py",
+    "lunar": "lunar_run.py",
+    "nethack": "nethack_run.py",
 }
 # these share the MetaDrive simulator environment (one Python, one install)
 SIM_VENV = {
@@ -1375,6 +1377,8 @@ SIM_VENV = {
     "carracing": "metadrive",
     "crafter": "metadrive",
     "vizdoom": "metadrive",
+    "lunar": "metadrive",
+    "nethack": "metadrive",
 }
 
 
@@ -1460,7 +1464,12 @@ def sim_command(a: dict[str, Any], py: Path, out: Path) -> tuple[list[str], Any]
             f"--seed={int(a.get('seed', 0))}",
             f"--out={out}",
         ], None
-    if sim in ("crafter", "vizdoom"):  # off-screen; one picture every `every` steps
+    if sim in (
+        "crafter",
+        "vizdoom",
+        "lunar",
+        "nethack",
+    ):  # off-screen; one picture every `every` steps
         every = int(a.get("every", 2))
         return [
             str(py),
@@ -1565,6 +1574,8 @@ TRAIN_SIMS = [
     "carracing",
     "crafter",
     "vizdoom",
+    "lunar",
+    "nethack",
 ]
 
 
@@ -1788,7 +1799,16 @@ def t_model_approve(a: dict[str, Any]) -> dict[str, Any]:
 
 FACTORY = SIM_DIR / "factory.py"
 FACTORY_JOBS = SIMS_DATA / "factory"
-FACTORY_SIMS = ["carracing", "crafter", "highway", "metadrive", "flare", "vizdoom"]
+FACTORY_SIMS = [
+    "carracing",
+    "crafter",
+    "highway",
+    "metadrive",
+    "flare",
+    "vizdoom",
+    "lunar",
+    "nethack",
+]
 
 
 def _job_id(value: Any) -> str:

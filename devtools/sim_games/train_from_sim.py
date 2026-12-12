@@ -43,6 +43,8 @@ SIZE = {
     "carracing": (96, 84),
     "crafter": (128, 128),
     "vizdoom": (160, 120),
+    "lunar": (192, 128),
+    "nethack": (189, 182),
 }
 BLOCK = {
     "metadrive": 40,
@@ -52,6 +54,8 @@ BLOCK = {
     "carracing": 30,
     "crafter": 30,
     "vizdoom": 30,
+    "lunar": 30,
+    "nethack": 30,
 }  # frames per episode (consecutive)
 
 
@@ -62,6 +66,8 @@ SCENE_CLASSES = {
     "carracing": ["left_turn", "straight", "right_turn"],
     "crafter": ["grass", "tree", "water", "stone", "sand"],
     "vizdoom": ["left", "center", "right", "none"],
+    "lunar": ["pad_left", "pad_below", "pad_right"],
+    "nethack": ["creature", "doorway", "open"],
 }
 UNBALANCED = ("flare", "highway")  # already even; the rest are thinned to 2-3x
 
