@@ -493,8 +493,10 @@ def test_train_and_eval_refuse_unknown_runs_and_bundles(conn):
 def test_highway_frames_command_uses_shared_venv_and_a_screen(tmp_path, monkeypatch):
     srv = _server_module()
     monkeypatch.setattr(srv, "SIMS_DATA", tmp_path / "sims")
-    (tmp_path / "sims" / "venv-metadrive" / "bin").mkdir(parents=True)
-    (tmp_path / "sims" / "venv-metadrive" / "bin" / "python").write_text("")
+    for rel in ("bin/python", "Scripts/python.exe"):  # Linux/macOS and Windows venvs
+        py = tmp_path / "sims" / "venv-metadrive" / rel
+        py.parent.mkdir(parents=True, exist_ok=True)
+        py.write_text("")
     assert srv._sim_python("highway").parent.parent.name == "venv-metadrive"
     monkeypatch.delenv("DISPLAY", raising=False)
     monkeypatch.setattr(srv, "_on_windows", lambda: False)
