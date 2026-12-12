@@ -179,6 +179,20 @@
         "danger model: danger / safe"
       ],
       "official_site": "https://pettingzoo.farama.org/environments/butterfly/knights_archers_zombies/"
+    },
+    {
+      "id": "stk",
+      "name": "SuperTuxKart 1.5",
+      "like": "Modern 3D kart racing (good-looking, popular, free)",
+      "license": "GPL-3.0 (code), CC-BY-SA (art)",
+      "install": "pip: pystk2-gymnasium (setup.sh stk); game data downloaded on first run",
+      "status": "verified",
+      "runner": "stk_run.py",
+      "uses": [
+        "road-ahead model: left turn / straight / right turn (fresh test on 6 unseen tracks)",
+        "the game AI's controls are recorded for a model that drives"
+      ],
+      "official_site": "https://supertuxkart.net/"
     }
   ]
 }

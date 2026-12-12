@@ -38,6 +38,7 @@ REPO = HERE.parents[1]
 SIMS = REPO / ".dev-data" / "sims"
 RUNS = SIMS / "runs"
 JOBS = SIMS / "factory"
+sys.path.insert(0, str(HERE))  # sibling recorders (stk_run track list)
 
 # game -> how to record N labelled pictures with a seed
 RECORDERS: dict[str, dict[str, Any]] = {
@@ -51,8 +52,18 @@ RECORDERS: dict[str, dict[str, Any]] = {
     "nethack": {"runner": "nethack_run.py", "venv": "metadrive", "screen": False},
     "miniworld": {"runner": "miniworld_run.py", "venv": "metadrive", "screen": True},
     "kaz": {"runner": "kaz_run.py", "venv": "metadrive", "screen": False},
+    "stk": {"runner": "stk_run.py", "venv": "stk", "screen": True},
 }
 EFFORTS = ["quick", "balanced", "advanced"]
+# SuperTuxKart tracks kept for fresh tests only (the model never trains on them)
+STK_TEST_TRACKS = (
+    "candela_city",
+    "cocoa_temple",
+    "snowmountain",
+    "xr591",
+    "ravenbridge_mansion",
+    "sandtrack",
+)
 MIN_MARGIN = 0.10  # fresh macro-F1 must beat "always the most common label" by this
 
 
@@ -70,6 +81,21 @@ def recorder_args(sim: str, pictures: int, seed: int) -> list[str]:
             "--every=5",
             f"--scenarios={max(10, n // 40)}",
             "--traffic=0.35",
+            f"--seed={seed}",
+        ]
+    if (
+        sim == "stk"
+    ):  # ~360 pictures per track; tracks picked by seed, never the test six
+        import random as _r
+
+        from stk_run import RACE_TRACKS
+
+        pool = [t for t in RACE_TRACKS if t not in STK_TEST_TRACKS]
+        k = max(1, min(len(pool), math.ceil(n / 360)))
+        return [
+            f"--tracks={','.join(_r.Random(seed).sample(pool, k))}",
+            "--steps=1500",
+            "--every=4",
             f"--seed={seed}",
         ]
     if sim == "flare":  # six labelled screens per round

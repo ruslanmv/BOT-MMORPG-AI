@@ -1372,6 +1372,7 @@ SIM_RUNNERS = {
     "nethack": "nethack_run.py",
     "miniworld": "miniworld_run.py",
     "kaz": "kaz_run.py",
+    "stk": "stk_run.py",
 }
 # these share the MetaDrive simulator environment (one Python, one install)
 SIM_VENV = {
@@ -1383,6 +1384,7 @@ SIM_VENV = {
     "nethack": "metadrive",
     "miniworld": "metadrive",
     "kaz": "metadrive",
+    "stk": "stk",
 }
 
 
@@ -1485,6 +1487,25 @@ def sim_command(a: dict[str, Any], py: Path, out: Path) -> tuple[list[str], Any]
             f"--seed={int(a.get('seed', 0))}",
             f"--out={out}",
         ], None
+    if (
+        sim == "stk"
+    ):  # SuperTuxKart: OpenGL, 24-bit (virtual) screen; ~360 pictures per track
+        tracks = str(a.get("tracks") or "lighthouse")
+        cmd = [
+            str(py),
+            str(SIM_DIR / SIM_RUNNERS[sim]),
+            "frames",
+            f"--tracks={tracks}",
+            f"--steps={max(200, int(a.get('steps', 1500)))}",
+            f"--every={int(a.get('every', 4))}",
+            f"--seed={int(a.get('seed', 0))}",
+            f"--out={out}",
+        ]
+        if _on_windows() or os.environ.get("DISPLAY"):
+            return cmd, None
+        if not shutil.which("xvfb-run"):
+            raise ToolError("no screen: install xvfb (apt-get install -y xvfb)")
+        return ["xvfb-run", "-a", "-s", "-screen 0 1024x768x24", *cmd], None
     if sim == "miniworld":  # OpenGL: needs a 24-bit (virtual) screen
         every = int(a.get("every", 2))
         cmd = [
@@ -1599,6 +1620,7 @@ TRAIN_SIMS = [
     "nethack",
     "miniworld",
     "kaz",
+    "stk",
 ]
 
 
@@ -1850,6 +1872,7 @@ FACTORY_SIMS = [
     "nethack",
     "miniworld",
     "kaz",
+    "stk",
 ]
 
 

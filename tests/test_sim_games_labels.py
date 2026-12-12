@@ -145,3 +145,23 @@ def test_kaz_danger_from_the_lowest_zombie():
     assert kz.danger_scene([100.0, 300.0]) == "safe"  # all in the top half
     assert kz.danger_scene([100.0, 600.0]) == "danger"  # one near the defenders
     assert kz.danger_scene([420.0]) is None  # in between: left out
+
+
+def test_stk_bend_sign_matches_the_game_and_test_tracks_stay_out():
+    import factory
+    import stk_run as sk
+
+    # a straight segment along +z, then one turning towards -x: in STK's left-handed
+    # world (x right, z forward) -x is LEFT, which the game AI steers negative for
+    nodes = [
+        ((0, 0, 0), (0, 0, 10)),
+        ((0, 0, 10), (0, 0, 20)),
+        ((0, 0, 20), (-10, 0, 30)),
+    ]
+    dists = [(0, 10), (10, 20), (20, 34)]
+    deg = sk.bend_deg(nodes, dists, 0, ahead_m=15)
+    assert deg > 0 and sk.scene_for(deg) == "left_turn"
+    assert sk.scene_for(5.0) == "straight" and sk.scene_for(20.0) is None
+    args = factory.recorder_args("stk", 2000, 3)
+    tracks = args[0].split("=", 1)[1].split(",")
+    assert tracks and not set(tracks) & set(factory.STK_TEST_TRACKS)

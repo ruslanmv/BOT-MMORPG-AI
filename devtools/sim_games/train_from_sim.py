@@ -47,6 +47,7 @@ SIZE = {
     "nethack": (189, 182),
     "miniworld": (160, 120),
     "kaz": (320, 180),
+    "stk": (224, 126),
 }
 BLOCK = {
     "metadrive": 40,
@@ -60,6 +61,7 @@ BLOCK = {
     "nethack": 30,
     "miniworld": 30,
     "kaz": 30,
+    "stk": 30,
 }  # frames per episode (consecutive)
 
 
@@ -74,6 +76,7 @@ SCENE_CLASSES = {
     "nethack": ["creature", "doorway", "open"],
     "miniworld": ["left", "ahead", "right", "not_visible"],
     "kaz": ["danger", "safe"],
+    "stk": ["left_turn", "straight", "right_turn"],
 }
 UNBALANCED = ("flare", "highway")  # already even; the rest are thinned to 2-3x
 
