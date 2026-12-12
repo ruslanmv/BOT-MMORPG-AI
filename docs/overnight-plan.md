@@ -1,0 +1,59 @@
+# Overnight work queue (Claude Code, every 30 minutes)
+
+Each check-in: read this file, finish or advance the **first unchecked item**,
+commit and push to `ultimate` (via `claude/brave-tesla-anes7c`), tick the box with
+a one-line result, and stop. Never start a second heavy job while one runs (check
+`pgrep -f "base_benchmark|factory.py|_run.py frames|train_from_sim"`).
+
+## Rules (never break)
+
+- Free, open-source games only, offline, under Xvfb. Never commercial games,
+  online play, game memory or input to anything but our own test copy.
+- Additive only: don't change existing behaviour, models, plans or tests' meaning.
+  Keep `master` untouched. Lint with ruff 0.15; add a test with every code change.
+- Publish a model only if it passes the gate AND a fresh recording with a new seed
+  clearly beats guessing (+0.10 macro-F1). New models: **audience dev**. Public only
+  on the owner's word (list candidates in the morning report).
+- Smart Bases: private only; never public without the owner.
+- $0 spend: free OllaBridge routes only, no paid APIs.
+- Be honest: write real numbers, including failures.
+
+## Queue
+
+### A. Smart Base (in order)
+- [ ] A1. Read B0 result (`.dev-data/sims/smartbase/b0-racing/results.json`). Write the
+      verdict (gain per fraction, seeds won) into `docs/genre-base-models.md` "B0 results".
+- [ ] A2. If B0 shows transfer: `base_factory.py build racing` (all 4 games) → v1;
+      `smartbase_admin.py publish` (private) → `approve`. If not: try 10 base epochs
+      or the universal family once, then record the result either way.
+- [ ] A3. B0 for open world: base from crafter + miniworld, target luanti
+      (`--target luanti --target-train mt-train,mt-train2 --target-test mt-test`).
+- [ ] A4. B4 (UI, off by default): in the AutoTeach Setup step an "Use existing AI
+      knowledge" switch, hidden unless a verified base is installed; resolver
+      suggestion text; existing UI/button tests must still pass.
+
+### B. Ten more good-looking free games (one model each)
+Label truth must come from the game or from what we control (e.g. which screen we
+opened). Per game: setup case in `setup.sh`, recorder `<game>_run.py`, catalog entry,
+label test, train with factory, fresh test on new seeds, publish dev if it passes,
+card + Game Library card ("Coming soon" until published).
+
+- [ ] B1. Luanti: record desert + forest worlds (more sand/tree), `factory optimize`.
+- [ ] B2. SuperTux (apt `supertux`): screen/scene model (level / worldmap / menu).
+- [ ] B3. Battle for Wesnoth (apt `wesnoth`): screen model (map / recruit / battle / menu).
+- [ ] B4. OpenTTD (apt `openttd` + `openttd-opengfx`): view model (train / road / water / town).
+- [ ] B5. Hedgewars (apt `hedgewars`): scene model (aiming / flying / menu / map overview).
+- [ ] B6. Endless Sky (apt `endless-sky`): space view (planet / space / map / shop).
+- [ ] B7. Freeciv (apt `freeciv-client-gtk3`): screen model (map / city / tech / diplomacy).
+- [ ] B8. Widelands (apt `widelands`): screen model.
+- [ ] B9. Red Eclipse or Xonotic (apt; heavier): first-person scene model, if it runs on CPU.
+- [ ] B10. 0 A.D. (apt `0ad`, large): RL interface probe; scene model if feasible.
+
+If a game won't run here, write why in this file and move to the next.
+
+### C. Funnel (after each published model)
+- [ ] C1. Game Library card moved to "Ready now" with a real screenshot (and a GIF when cheap).
+- [ ] C2. `docs/which-model.md` row; `docs/claude-session-handoff.md` model table.
+- [ ] C3. Morning report: append a dated section at the end of this file.
+
+## Log
