@@ -544,14 +544,14 @@ footer a{color:var(--gold)}
   <div class="section-inner reveal">
     <span class="section-label gold">Featured</span>
     <div class="feature">
-      <a href="videos/metadrive-demo.mp4"><img src="videos/metadrive-demo.gif" alt="The MetaDrive AI says car close or road clear while driving"></a>
+      <a href="videos/supertuxkart-demo.mp4"><img src="videos/supertuxkart-demo.gif" alt="The SuperTuxKart AI spots karts close ahead while racing"></a>
       <div class="info">
-        <span class="badge test" style="position:static">🧪 Test world</span>
-        <h3>MetaDrive: is a car close?</h3>
-        <p>Watch our AI ride along for a whole minute on a road it never saw. It says <b>car close</b> or <b>road clear</b> on every frame, and gets it right 93% of the time on new maps.</p>
+        <span class="badge test" style="position:static">🆕 New · test world</span>
+        <h3>SuperTuxKart: is a kart close ahead?</h3>
+        <p>A beautiful free 3D racer. Our AI watches the race and calls out when another kart is right in front of you, even on tracks it has never seen (72% right on 6 new tracks).</p>
         <div class="hero-buttons" style="justify-content:flex-start;margin-top:18px">
-          <a class="btn btn-primary" href="videos/metadrive-demo.mp4">▶ Watch 1 minute</a>
-          <a class="btn btn-secondary" href="https://huggingface.co/ruslanmv/autoteach-metadrive-traffic">Get the AI</a>
+          <a class="btn btn-primary" href="videos/supertuxkart-demo.mp4">▶ Watch 1 minute</a>
+          <a class="btn btn-secondary" href="https://huggingface.co/ruslanmv/autoteach-supertuxkart-karts">Get the AI</a>
         </div>
       </div>
     </div>
@@ -565,6 +565,11 @@ footer a{color:var(--gold)}
     <p class="section-desc">These AIs are ready today. Most come from our test worlds: free games we use to train and test the AI. They work, and we tell you exactly how well.</p>
     <div class="chips" role="group" aria-label="Filter by genre"><button type="button" class="chip" data-f="all" aria-pressed="true">All</button><button type="button" class="chip" data-f="driving" aria-pressed="false">Driving & Racing</button><button type="button" class="chip" data-f="rpg" aria-pressed="false">RPG</button><button type="button" class="chip" data-f="shooter" aria-pressed="false">Shooter</button><button type="button" class="chip" data-f="strategy" aria-pressed="false">Strategy</button><button type="button" class="chip" data-f="flying" aria-pressed="false">Flying</button><button type="button" class="chip" data-f="survival" aria-pressed="false">Survival & 3D</button></div>
     <div class="shelf" id="readyShelf">
+      <article class="game" data-genre="driving">
+        <div class="cover"><a href="videos/supertuxkart-demo.mp4"><img src="images/catalog/stk.jpg" alt="SuperTuxKart screenshot" loading="lazy"></a><span class="badge test">🆕 New · test world</span></div>
+        <div class="body"><h4>SuperTuxKart</h4><div class="meta">3D kart racing · GPL-3.0 · art CC-BY-SA</div><p>Calls out when another kart is close ahead. <a href="videos/supertuxkart-demo.mp4">▶ 1-minute race</a></p><div class="score">🏆 72% right on 6 new tracks</div>
+          <div class="acts"><a href="https://supertuxkart.net/" rel="noopener">Get the game</a><a class="ai" href="https://huggingface.co/ruslanmv/autoteach-supertuxkart-karts" rel="noopener">Get the AI</a></div></div>
+      </article>
       <article class="game" data-genre="flying">
         <div class="cover"><a href="videos/flightgear-demo.mp4"><img src="images/catalog/flightgear.jpg" alt="FlightGear screenshot" loading="lazy"></a><span class="badge test">🆕 New · test world</span></div>
         <div class="body"><h4>FlightGear</h4><div class="meta">Flight simulator · GPL-2.0</div><p>Tells if the plane is banking left, flying level or banking right, and can <b>fly the wings level by itself</b>. <a href="videos/flightgear-demo.mp4">▶ 1-minute flight</a> · <a href="videos/flightgear-pilot.mp4">▶ AI pilot</a></p><div class="score">🏆 92% right at new airports</div>
@@ -630,11 +635,6 @@ footer a{color:var(--gold)}
     <h2>Better-Looking Games Are On The Way</h2>
     <p class="section-desc">Free, good-looking games we are teaching our AI right now. Only games whose licence allows it, played offline.</p>
     <div class="shelf" id="soonShelf">
-      <article class="game" data-genre="driving">
-        <div class="cover"><img src="images/catalog/stk.jpg" alt="SuperTuxKart screenshot" loading="lazy"><span class="badge soon">🏁 Training now</span></div>
-        <div class="body"><h4>SuperTuxKart</h4><div class="meta">3D kart racing · GPL-3.0 · art CC-BY-SA</div><p>Beautiful 3D tracks. Our AI is learning to read the road, then to drive by itself.</p>
-          <div class="acts"><a href="https://supertuxkart.net/" rel="noopener">Get the game</a><a class="ai off" aria-disabled="true">AI coming soon</a></div></div>
-      </article>
       <article class="game" data-genre="flying">
         <div class="cover"><img src="images/catalog/pyflyt.jpg" alt="PyFlyt drones &amp; planes screenshot" loading="lazy"><span class="badge soon">🧪 Planned test world</span></div>
         <div class="body"><h4>PyFlyt drones &amp; planes</h4><div class="meta">Drone and plane physics · MIT</div><p>Drones and a small plane, made for AI pilots. A test world for flying.</p>

@@ -66,6 +66,7 @@ Published (all audience **dev** until the owner says public), fresh-test scores:
 
 | Model | Fresh test |
 |---|---|
+| autoteach-supertuxkart-karts | 1283/1782 (72%) on 6 unseen tracks (kart close ahead) |
 | autoteach-flightgear-bank | 391/427 (92%) at new airports and times of day |
 | autoteach-metadrive-traffic (v2) | 155/167 (93%) new maps; 467/574 one-minute drive |
 | autoteach-crafter-facing (v2) | 3601/3610 |
@@ -80,8 +81,9 @@ Published (all audience **dev** until the owner says public), fresh-test scores:
 
 Tried and **not** published (honest failures):
 - SuperTuxKart road-ahead (37% on 6 unseen tracks) and AI-steering copy (34%): the small
-  from-scratch model memorises tracks. Next: `stk_karts` ("kart close ahead", like
-  MetaDrive), recorded with `batch/stk_record_karts.sh`.
+  from-scratch model memorises tracks. `stk_karts` ("kart close ahead", like MetaDrive)
+  worked instead: 72% on unseen tracks, published. Its weak spot: "kart close" when a
+  kart is only beside you (399 of 499 mistakes).
 - MetaDrive self-driving (23% of route vs 25% for "always straight").
 
 Playing (closed loop): `devtools/sim_games/fg_pilot.py` flies FlightGear's ailerons from
@@ -95,7 +97,7 @@ ruslanmv.com/BOT-MMORPG-AI/ only after the owner merges `ultimate` into `master`
 
 ## 4. Next steps (agreed direction)
 
-1. Finish SuperTuxKart `stk_karts`; publish only if the unseen-track test passes; video.
+1. Improve SuperTuxKart `stk_karts` (more tracks/rivals; it over-calls "kart close").
 2. FlightGear pilot video; then a "playing" catalog badge for models that play.
 3. CarRacing driver, ViZDoom aimer, LunarLander pilot: closed-loop scores vs baselines.
 4. Play mode in the app (free games only, Stop always works).

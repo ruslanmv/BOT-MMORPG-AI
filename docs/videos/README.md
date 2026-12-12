@@ -8,6 +8,7 @@ and the real published models.
 | [tutorial-download-and-try-model.mp4](tutorial-download-and-try-model.mp4) | **ModelHub → Download models → 🧪 Test worlds → Flare → Download → Try it.** The model says "Inventory, very sure". 29 s. |
 | [metadrive-demo.mp4](metadrive-demo.mp4) · [GIF preview](metadrive-demo.gif) | **One minute (64 s) of driving** on a new map the MetaDrive model (version 2) never saw: "car close" or "road clear" on every frame. ✓ = the game agrees, grey = a car 12-40 m away (not scored). **467 of 574** scored frames right (version 1 got 306). |
 | [flightgear-demo.mp4](flightgear-demo.mp4) · [GIF preview](flightgear-demo.gif) | **One minute of flying** in FlightGear at airports and times of day the model never saw: bank left, level or bank right on every frame. **208 of 236** scored frames right. |
+| [supertuxkart-demo.mp4](supertuxkart-demo.mp4) · [GIF preview](supertuxkart-demo.gif) | **One minute of racing** on Cocoa Temple, a SuperTuxKart track the model never saw: "kart close" or "clear" on every frame. **225 of 280** scored frames right. |
 | [flightgear-pilot.mp4](flightgear-pilot.mp4) · [GIF](flightgear-pilot.gif) | **The AI flies the plane.** After each gust it looks at the picture and moves the wings back to level. At an airport it never saw it got back to level in **6 of 6** rounds (hands off: 2 of 6). 18 s. |
 | [flare-demo.mp4](flare-demo.mp4) · [GIF](flare-demo.gif) | The Flare model on a **new play session**: which screen is open. 42 of 42 right. |
 

@@ -189,10 +189,11 @@
       "status": "verified",
       "runner": "stk_run.py",
       "uses": [
-        "road-ahead model: left turn / straight / right turn (fresh test on 6 unseen tracks)",
-        "the game AI's controls are recorded for a model that drives"
+        "kart-close-ahead model (72% on 6 unseen tracks)",
+        "road-ahead and steering-copy models failed on unseen tracks (not published)"
       ],
-      "official_site": "https://supertuxkart.net/"
+      "official_site": "https://supertuxkart.net/",
+      "model": "ruslanmv/autoteach-supertuxkart-karts"
     },
     {
       "id": "flightgear",
