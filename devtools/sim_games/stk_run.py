@@ -75,7 +75,7 @@ def karts_around(me_loc, me_front, others) -> list[tuple[float, float]]:
     out = []
     for loc in others:
         rx, rz = loc[0] - me_loc[0], loc[2] - me_loc[2]
-        out.append((round(rx * fx + rz * fz, 1), round(abs(rx * fz - rz * fx), 1)))
+        out.append((round(float(rx * fx + rz * fz), 1), round(float(abs(rx * fz - rz * fx)), 1)))
     return out
 
 

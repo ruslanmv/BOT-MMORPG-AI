@@ -200,6 +200,9 @@ frontend/assets/backup/
 *.avi
 *.mp4
 *.gif
+# ...except the short tutorial clips the README and the site link to
+!docs/videos/*.mp4
+!docs/videos/*.gif
 *.data-00000-of-00001
 
 # ==========================================
