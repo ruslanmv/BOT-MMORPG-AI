@@ -33,11 +33,12 @@
       "name": "highway-env",
       "like": "Top-down traffic: highway, merges, roundabouts, parking",
       "license": "MIT",
-      "install": "pip: highway-env",
-      "status": "planned",
+      "install": "pip: highway-env (needs Xvfb for pictures)",
+      "status": "verified",
       "uses": [
         "fast AutoTeach driving experiments"
-      ]
+      ],
+      "verified": "Linux, CPU, Xvfb: ~0.05 s per step; model ruslanmv/autoteach-highway-lanes 300/300 on new drives"
     },
     {
       "id": "carracing",

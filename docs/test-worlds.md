@@ -9,6 +9,7 @@ and see our AI work on your own PC.
 
 | Game | Like | Get it |
 |---|---|---|
+| 🛣️ **highway-env** | Top-down highway traffic | Type `pip install highway-env`. Official page: [github.com/Farama-Foundation/HighwayEnv](https://github.com/Farama-Foundation/HighwayEnv) |
 | 🚗 **MetaDrive** | GTA driving: roads, traffic, junctions | Install [Python 3.11](https://www.python.org/downloads/), then type `pip install metadrive-simulator`. Official page: [github.com/metadriverse/metadrive](https://github.com/metadriverse/metadrive) |
 | ⚔️ **Flare** | An MMORPG: hero, monsters, items, skills | Download from [flarerpg.org](https://flarerpg.org/). On Ubuntu or Debian: `sudo apt install flare-game` |
 
@@ -16,6 +17,7 @@ and see our AI work on your own PC.
 
 | Model | What it does | Download |
 |---|---|---|
+| Highway lanes | Tells which of the 4 lanes your car is in (highway-env) | [ruslanmv/autoteach-highway-lanes](https://huggingface.co/ruslanmv/autoteach-highway-lanes) |
 | Flare screens | Tells you what's on screen: walking, inventory, character, powers, quest log or pause menu | [ruslanmv/autoteach-flare-screens](https://huggingface.co/ruslanmv/autoteach-flare-screens) |
 | MetaDrive traffic | Tells you if a car is close ahead | [ruslanmv/autoteach-metadrive-traffic](https://huggingface.co/ruslanmv/autoteach-metadrive-traffic) |
 
@@ -47,6 +49,8 @@ your PC: no account, no internet needed.
 | Flare: our model on a brand-new play session, recorded later | **90 / 90** | 15 / 90 |
 | MetaDrive: our trained model, on held-out pictures from the same drives | 76 / 80 | 42 / 80 |
 | MetaDrive: the same model on new maps, recorded later | **121 / 167** | 112 / 167 |
+| highway-env: "which lane am I in?" on new drives | **300 / 300** | 107 / 300 |
+| MetaDrive: a model that steers the car by itself, share of the route driven on 3 new maps | 23 % | 25 % (always straight) |
 
 Honest notes:
 - Flare's screens look very different from each other, so that test is easy. It
@@ -56,6 +60,9 @@ Honest notes:
 - The MetaDrive model does worse on new maps (72 %) than on pictures from the
   drives it learned from (95 %). It misses some close cars. We're training a
   better one; use it for learning, not as something to rely on.
+- Our self-driving try did not beat "always steer straight", so we didn't
+  publish it. Copying steering from single pictures needs more data or a model
+  that sees several frames.
 - Every model is checked by AutoTeach's test: it must clearly beat guessing, or
   it's thrown away. Our first MetaDrive model failed that test (it always said
   "car close"), so we balanced the pictures and trained again.
