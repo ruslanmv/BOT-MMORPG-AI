@@ -53,6 +53,13 @@ better, and hands you an offline model in ModelHub.
   Measured live: the free OllaBridge route labeled the simulator scenes with
   **87-89 % agreement**, and a student trained only on those labels beat the
   baseline (macro-F1 **0.27-0.31 vs 0.14**) and passed the gate.
+- 🏷️ **New: label your own frames** for real games. Play as usual while the app
+  takes a frame every few seconds from your capture card or screen, then tag
+  about 50 of them with the number keys (driving, on foot, map, menu, cutscene…).
+  The AI teacher labels the rest; your labels are kept apart and only used to
+  score the model honestly.
+
+  <img src="docs/images/premium-labeling.png" alt="Labeling screen: a game frame, one button per label, progress 34 of 50" width="560">
 - 🎥 **Pick your capture card once** in **Settings → Capture card** (★ marks
   cards like Elgato), press **Test** to see the resolution and frame rate, then
   **Use this source**. Works with PS5 or Switch through a card, or a PC game

@@ -214,7 +214,7 @@ def test_a_dead_teacher_stops_after_consecutive_failures(tmp_path):
 
 
 def test_teacher_labels_plan_rules_and_unchanged_hashes():
-    with pytest.raises(PlanValidationError, match="research simulator first"):
+    with pytest.raises(PlanValidationError, match="dataset collected for labeling"):
         plan(platform_id="steam_pc", connector_id="steam_window").validate()
     base = dict(
         plan().to_dict(), teacher_route="none", teacher_model="", max_teacher_requests=0

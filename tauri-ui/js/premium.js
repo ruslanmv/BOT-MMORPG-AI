@@ -255,10 +255,12 @@
       if (s.teacher_route === "ollabridge_cloud") {
         box.appendChild(h("label", { class: "pm-field" }, h("input", { type: "checkbox", checked: s.cloud_consent, onchange: (e) => { s.cloud_consent = e.target.checked; } }), " I consent to sending approved frames to my OllaBridge Cloud endpoint. Spending stays at $0."));
       }
-      if (s.teacher_route.startsWith("ollabridge") && s.mode === "visual_only" && s.platform_id === "research_sim") {
+      if (s.teacher_route.startsWith("ollabridge") && s.mode === "visual_only" && (s.platform_id === "research_sim" || s.dataset_id)) {
         box.appendChild(h("label", { class: "pm-field" },
           h("input", { type: "checkbox", checked: s.label_source === "teacher", onchange: (e) => { s.label_source = e.target.checked ? "teacher" : "genuine"; if (e.target.checked && s.max_teacher_requests < 100) s.max_teacher_requests = 100; render(); } }),
-          " Let the teacher label the training frames (AI-inferred labels; the student is still scored on the simulator's real labels). Uses up to ",
+          s.platform_id === "research_sim"
+            ? " Let the teacher label the training frames (AI-inferred labels; the student is still scored on the simulator's real labels). Uses up to "
+            : " Let the teacher label the training frames (AI-inferred labels; the student is scored on your own labels). Uses up to ",
           h("input", { type: "number", min: "10", max: "500", value: s.max_teacher_requests, style: "width:5em", oninput: (e) => { s.max_teacher_requests = Math.max(1, Math.min(500, parseInt(e.target.value || "0", 10))); } }),
           " teacher requests."));
       } else if (s.label_source === "teacher") { s.label_source = "genuine"; }
@@ -294,6 +296,14 @@
 
   // ------------------------------------------------- capture card (from Settings)
   window.addEventListener("capture-selected", (e) => { state.capture = e.detail; render(); });
+  // From "Label your own frames": train on that dataset with AI teacher labels.
+  window.addEventListener("label-dataset-ready", (e) => {
+    state.sel.dataset_id = e.detail.dataset_id;
+    state.sel.label_source = "teacher";
+    if (state.sel.max_teacher_requests < 100) state.sel.max_teacher_requests = 100;
+    render();
+    document.getElementById("premium-root")?.scrollIntoView({ behavior: "smooth" });
+  });
   function captureCardNote() {
     if (state.capture === undefined) {
       state.capture = null;

@@ -18,6 +18,7 @@ from pydantic import BaseModel
 from ..platform_bridge.platform_profiles import public_catalog
 from ..platform_bridge.session_policy import decide_session
 from . import PLUGIN_VERSION, account
+from . import dataset as ds_mod
 from .advisor import hardware_report, propose_plan
 from .gateway import LOCAL_DEFAULT_BASE, GatewayConfig, GatewayError, OllaBridgeClient
 from .runner import ApprovalError, AutoTeachManager, BusyError
@@ -45,6 +46,21 @@ class PlanBody(BaseModel):
 class StartBody(BaseModel):
     plan: dict[str, Any]
     approved_hash: str
+
+
+class CollectBody(BaseModel):
+    dataset_id: str
+    game_id: str
+    platform_id: str
+    classes: list[str]
+    every_s: float = 2.0
+    duration_s: float = 300.0
+
+
+class LabelBody(BaseModel):
+    episode_id: str
+    index: int
+    label: Optional[str] = None  # None clears the label (undo)
 
 
 class CaptureSelectBody(BaseModel):
@@ -106,6 +122,7 @@ def make_router(
     manager: Optional[AutoTeachManager] = None,
     ollabridge_transport=None,
     capture_source_factory=None,
+    label_source_factory=None,
 ) -> APIRouter:
     """``data_root`` may be a callable so the sidecar resolves it at first use
     (no directories are created at import/app-construction time)."""
@@ -238,6 +255,123 @@ def make_router(
 
         return await asyncio.to_thread(
             cd.test_device, body.device_index, 45, capture_source_factory
+        )
+
+    # ---- labeling: collect frames, label a held-out test set by hand ----
+    from . import labeling as lab
+
+    collector = lab.Collector()
+
+    def _datasets_root() -> Path:
+        return _data_root() / "premium" / "datasets"
+
+    def _default_label_source():
+        from ..platform_bridge import capture_devices as cd
+        from ..platform_bridge.frame_source import UVCCaptureSource, WindowCaptureSource
+
+        sel = cd.load_selection(_data_root())
+        if sel.get("kind") == "uvc":
+            return UVCCaptureSource(
+                int(sel["device_index"]), owner="labeling collect"
+            ), sel.get("name") or "capture card"
+        return WindowCaptureSource((0, 0, 1920, 1080)), "screen"
+
+    def _label_call(fn, *args):
+        try:
+            return fn(*args)
+        except (ds_mod.DatasetError, ValueError, KeyError) as e:
+            raise HTTPException(status_code=422, detail=str(e)) from e
+
+    @router.get("/label/presets")
+    async def label_presets(x_auth_token: Optional[str] = Header(default=None)):
+        _auth(x_auth_token, expected_token)
+        return {
+            "presets": lab.CLASS_PRESETS,
+            "target": lab.LABEL_TARGET,
+            "min_needed": lab.MIN_HUMAN_LABELS,
+        }
+
+    @router.get("/label/datasets")
+    async def label_datasets(x_auth_token: Optional[str] = Header(default=None)):
+        _auth(x_auth_token, expected_token)
+        return {"datasets": lab.list_labeling_datasets(_datasets_root())}
+
+    @router.post("/label/collect")
+    async def label_collect(
+        body: CollectBody, x_auth_token: Optional[str] = Header(default=None)
+    ):
+        _auth(x_auth_token, expected_token)
+        make = label_source_factory or _default_label_source
+        src, name = make()
+        return _label_call(
+            collector.start,
+            _datasets_root(),
+            body.dataset_id,
+            body.classes,
+            body.game_id,
+            body.platform_id,
+            lambda: src,
+            name,
+            body.every_s,
+            body.duration_s,
+        )
+
+    @router.get("/label/collect")
+    async def label_collect_status(x_auth_token: Optional[str] = Header(default=None)):
+        _auth(x_auth_token, expected_token)
+        return collector.status()
+
+    @router.post("/label/stop")
+    async def label_stop(x_auth_token: Optional[str] = Header(default=None)):
+        _auth(x_auth_token, expected_token)
+        import asyncio
+
+        return await asyncio.to_thread(collector.stop)
+
+    @router.get("/label/{dataset_id}/progress")
+    async def label_progress(
+        dataset_id: str, x_auth_token: Optional[str] = Header(default=None)
+    ):
+        _auth(x_auth_token, expected_token)
+        return _label_call(lab.progress, _datasets_root(), dataset_id)
+
+    @router.get("/label/{dataset_id}/queue")
+    async def label_queue(
+        dataset_id: str, x_auth_token: Optional[str] = Header(default=None)
+    ):
+        _auth(x_auth_token, expected_token)
+        items = _label_call(lab.queue, _datasets_root(), dataset_id)
+        return {"items": [{"episode_id": e, "index": i} for e, i in items]}
+
+    @router.get("/label/{dataset_id}/frame/{episode_id}/{index}")
+    async def label_frame(
+        dataset_id: str,
+        episode_id: str,
+        index: int,
+        x_auth_token: Optional[str] = Header(default=None),
+    ):
+        _auth(x_auth_token, expected_token)
+        import base64
+
+        png = _label_call(
+            lab.frame_png, _datasets_root(), dataset_id, episode_id, index
+        )
+        return {"png_b64": base64.b64encode(png).decode()}
+
+    @router.post("/label/{dataset_id}/set")
+    async def label_set(
+        dataset_id: str,
+        body: LabelBody,
+        x_auth_token: Optional[str] = Header(default=None),
+    ):
+        _auth(x_auth_token, expected_token)
+        return _label_call(
+            lab.set_label,
+            _datasets_root(),
+            dataset_id,
+            body.episode_id,
+            body.index,
+            body.label,
         )
 
     # ---- optional OllaBridge account (adds Cloud teacher features only) ----

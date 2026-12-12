@@ -685,6 +685,11 @@ class AutoTeachManager:
 
             rec.metrics["advisor"] = gateway_advice(client, report, plan)
         teacher_train = None
+        if plan.label_source == "teacher" and plan.platform_id != "research_sim":
+            if client is None:
+                raise Blocked("teacher labels need a working OllaBridge teacher")
+            self._run_visual_real(rec, plan, ctx, run_dir, dataset_id, classes, client)
+            return
         if plan.label_source == "teacher":
             if client is None:
                 raise Blocked("teacher labels need a working OllaBridge teacher")
@@ -766,25 +771,22 @@ class AutoTeachManager:
 
     # ---- shared pieces --------------------------------------------------------
     # ---- vision teacher labels (simulator first) ---------------------------
-    def _teacher_label(self, rec, plan, ctx, client, dataset_id, classes, run_dir):
-        """Have the gateway vision model label a bounded, reproducible sample of
-        the *training* split. Only answers that name one of the classes are
-        used (no guessing); the request budget, consecutive failures and
-        cancellation stop it. Agreement with the genuine labels is reported for
-        information only and never feeds training."""
+    def _ai_label(
+        self, rec, plan, ctx, client, frames, classes, budget, genuine=None, sim=False
+    ):
+        """Core of the vision teacher: label up to ``budget`` frames, sampled
+        reproducibly. Only answers naming a class are used (no guessing); the
+        budget, consecutive failures (with growing backoff) and cancellation
+        stop it. Returns (picked indices, labels, per-frame log, report)."""
         from .gateway import BudgetExceeded, GatewayError, extract_json
 
-        # Still in "collecting": labeling is part of preparing the training data.
-        self._progress(rec, phase="teacher labeling training frames")
-        split = self._split(plan, dataset_id)
-        tr = ds.collect_split(self.root / "datasets", dataset_id, split["train"])
-        n = len(tr.labels)
-        budget = max(0, plan.max_teacher_requests - getattr(client, "requests_used", 0))
-        order = np.random.default_rng(plan.seed).permutation(n)[:budget]
-        sim = plan.platform_id == "research_sim"
-        context = SCENE_TEACHER_CONTEXT if sim else "A game screenshot."
+        n = len(frames)
+        order = np.random.default_rng(plan.seed).permutation(n)[: max(0, budget)]
+        context = SCENE_TEACHER_CONTEXT if sim else "A video game screenshot."
         helps = SCENE_TEACHER_HELP if sim else {}
-        options = "; ".join(f"{c}: {helps.get(c, c)}" for c in classes)
+        options = "; ".join(
+            f"{c}: {helps.get(c, c.replace('_', ' '))}" for c in classes
+        )
         prompt = (
             f"{context} Choose the ONE label that fits this image. Labels: {options}. "
             'Reply ONLY with JSON {"label": "<one of the labels>"}.'
@@ -793,7 +795,7 @@ class AutoTeachManager:
         failures = consecutive = 0
         for k, idx in enumerate(order):
             ctx.check()
-            frame = tr.frames[idx]
+            frame = frames[idx]
             scale = max(1, 128 // max(1, min(frame.shape[:2])))
             img = (
                 np.kron(frame, np.ones((scale, scale, 1), np.uint8))
@@ -832,31 +834,65 @@ class AutoTeachManager:
             if k % 5 == 0:
                 self._progress(rec, teacher_labeled=len(picked), teacher_asked=k + 1)
         audit = getattr(client, "audit", []) or []
-        served = sorted({a.get("served_model") for a in audit if a.get("served_model")})
-        genuine = tr.labels[picked] if picked else np.array([], np.int64)
-        agree = float(np.mean(genuine == np.asarray(labels))) if picked else None
-        by_model: dict = {}
-        for entry, lab_i in zip([x for x in log if "label" in x], range(len(picked))):
-            m = by_model.setdefault(entry["served_by"], {"labeled": 0, "agree": 0})
-            m["labeled"] += 1
-            m["agree"] += int(genuine[lab_i] == labels[lab_i])
-        for m in by_model.values():
-            m["agreement_with_genuine"] = round(m.pop("agree") / m["labeled"], 4)
         report = {
             "label_source": "teacher",
-            "by_served_model": by_model,
             "teacher_model": plan.teacher_model,
-            "served_models": served,
-            "train_frames_available": int(n),
+            "served_models": sorted(
+                {a.get("served_model") for a in audit if a.get("served_model")}
+            ),
+            "frames_available": int(n),
             "asked": len(log),
             "labeled": len(picked),
             "unusable_answers": sum(1 for x in log if x.get("unusable")),
             "failed_requests": failures,
             "requests_used": int(getattr(client, "requests_used", 0)),
-            # Information only (the simulator knows the truth); not used to train.
-            "agreement_with_genuine": None if agree is None else round(agree, 4),
             "provenance": "teacher_inferred",
         }
+        by_model: dict = {}
+        for entry in (x for x in log if "label" in x):
+            by_model.setdefault(entry["served_by"], {"labeled": 0})["labeled"] += 1
+        if genuine is not None and picked:
+            g = np.asarray(genuine)[picked]
+            report["agreement_with_genuine"] = round(
+                float(np.mean(g == np.asarray(labels))), 4
+            )
+            pos = 0
+            agree: dict = {}
+            for entry in log:
+                if "label" in entry:
+                    agree[entry["served_by"]] = agree.get(entry["served_by"], 0) + int(
+                        g[pos] == labels[pos]
+                    )
+                    pos += 1
+            for name_, m in by_model.items():
+                m["agreement_with_genuine"] = round(
+                    agree.get(name_, 0) / m["labeled"], 4
+                )
+        elif genuine is not None:
+            report["agreement_with_genuine"] = None
+        report["by_served_model"] = by_model
+        return picked, labels, log, report
+
+    def _teacher_label(self, rec, plan, ctx, client, dataset_id, classes, run_dir):
+        """Simulator: the teacher labels a sample of the training split; the
+        simulator's genuine labels are compared for information only."""
+        # Still in "collecting": labeling is part of preparing the training data.
+        self._progress(rec, phase="teacher labeling training frames")
+        split = self._split(plan, dataset_id)
+        tr = ds.collect_split(self.root / "datasets", dataset_id, split["train"])
+        budget = max(0, plan.max_teacher_requests - getattr(client, "requests_used", 0))
+        picked, labels, log, report = self._ai_label(
+            rec,
+            plan,
+            ctx,
+            client,
+            tr.frames,
+            classes,
+            budget,
+            genuine=tr.labels,
+            sim=plan.platform_id == "research_sim",
+        )
+        report["train_frames_available"] = report.pop("frames_available")
         rec.metrics["teacher_labels"] = report
         (Path(run_dir) / "teacher_labels.json").write_text(
             json.dumps({"report": report, "labels": log}, indent=1), encoding="utf-8"
@@ -871,6 +907,124 @@ class AutoTeachManager:
             tr.frames[picked],
             np.asarray(labels, dtype=tr.labels.dtype),
             list(tr.episodes),
+        )
+
+    # ---- real recordings: AI-labeled training, person-labeled test ---------
+    def _raw_frames(self, dataset_id, entries):
+        droot = self.root / "datasets"
+        frames = [ds.load_episode(droot, dataset_id, e)[0] for e in entries]
+        return np.concatenate(frames) if frames else np.zeros((0, 1, 1, 3), np.uint8)
+
+    def _run_visual_real(
+        self, rec, plan, ctx, run_dir, dataset_id, classes, client
+    ) -> None:
+        """A dataset collected for labeling: the vision teacher labels frames from
+        the training segments (a few whole segments are AI-labeled for
+        validation), and the student is scored only on the player's labels from
+        the reserved test segments."""
+        from . import labeling
+
+        prog = labeling.progress(self.root / "datasets", dataset_id)
+        if not prog["ready_for_training"]:
+            raise Blocked(
+                f"label at least {prog['min_needed']} test frames (2+ labels used) first; "
+                f"{prog['human_labeled']} labeled"
+            )
+        m = ds.load_manifest(self.root / "datasets", dataset_id)
+        tests = [
+            e for e in m["episodes"] if (e.get("meta") or {}).get("role") == "test"
+        ]
+        trains = [
+            e for e in m["episodes"] if (e.get("meta") or {}).get("role") == "train"
+        ]
+        if len(trains) < 2:
+            raise Blocked(
+                "collect more frames: at least two training segments are needed"
+            )
+        val_eps = trains[3::4] or trains[-1:]
+        fit_eps = [e for e in trains if e not in val_eps]
+        fit_frames = self._raw_frames(dataset_id, fit_eps)
+        val_frames = self._raw_frames(dataset_id, val_eps)
+        budget = max(0, plan.max_teacher_requests - getattr(client, "requests_used", 0))
+        val_budget = max(len(classes) * 2, budget // 5)
+        self._progress(rec, phase="teacher labeling training frames")
+        tp, tl, tlog, trep = self._ai_label(
+            rec, plan, ctx, client, fit_frames, classes, budget - val_budget
+        )
+        self._progress(rec, phase="teacher labeling validation frames")
+        vp, vl, vlog, vrep = self._ai_label(
+            rec, plan, ctx, client, val_frames, classes, val_budget
+        )
+        report = dict(trep, validation=vrep, human_test_labels=prog["human_labeled"])
+        rec.metrics["teacher_labels"] = report
+        (Path(run_dir) / "teacher_labels.json").write_text(
+            json.dumps({"report": report, "train": tlog, "validation": vlog}, indent=1),
+            encoding="utf-8",
+        )
+        minimum = max(8, 2 * len(classes))
+        if len(tp) < minimum or len(vp) < 2:
+            raise Blocked(
+                f"the teacher labeled only {len(tp)} training and {len(vp)} validation frames; "
+                "raise the request budget or check the teacher"
+            )
+        train = ds.ArraysForSplit(
+            fit_frames[tp], np.asarray(tl, np.int64), [e["episode_id"] for e in fit_eps]
+        )
+        val = ds.ArraysForSplit(
+            val_frames[vp], np.asarray(vl, np.int64), [e["episode_id"] for e in val_eps]
+        )
+        test = ds.collect_split(
+            self.root / "datasets", dataset_id, [e["episode_id"] for e in tests]
+        )
+        rec.artifacts["split_id"] = "labeling:" + ds.split_id(
+            {"train": train.episodes, "val": val.episodes, "test": test.episodes}
+        )
+        self._set(rec, "training", "student learns from the teacher's labels")
+        model, info = self._train(
+            rec,
+            plan,
+            ctx,
+            self.root / "datasets",
+            dataset_id,
+            len(classes),
+            None,
+            train_arrays=train,
+            val_arrays=val,
+        )
+        self._set(rec, "evaluating", "scored on your labels (held-out test segments)")
+        n_cls = len(classes)
+        cand = ev.macro_f1(test.labels, ev.predict_classes(model, test.frames), n_cls)
+        cand["episodes"] = len(test.episodes)
+        majority = int(np.bincount(test.labels, minlength=n_cls).argmax())
+        base = ev.macro_f1(test.labels, np.full_like(test.labels, majority), n_cls)
+        prev_entry = self.lineage(plan.game_id, plan.task_id).current()
+        prev = None
+        if prev_entry:
+            try:
+                pmodel, _ = ex.load_bundle(Path(prev_entry["bundle_dir"]))
+                prev = ev.macro_f1(
+                    test.labels, ev.predict_classes(pmodel, test.frames), n_cls
+                )
+            except Exception as e:  # noqa: BLE001
+                rec.metrics["previous_eval_error"] = str(e)
+        rec.metrics["trials"] = [
+            dict(trial=1, learning_rate=plan.learning_rate, **info)
+        ]
+        rec.metrics["test"] = {
+            "metric": "macro_f1 on your labels (held-out test segments)",
+            "candidate": cand,
+            "baseline_majority": base,
+            "previous_accepted": prev,
+        }
+        g = ev.gate(
+            cand["macro_f1"],
+            base["macro_f1"],
+            plan.min_improvement,
+            prev["macro_f1"] if prev else None,
+        )
+        rec.metrics["gate"] = g
+        self._finish(
+            rec, plan, model, g, dataset_id, run_dir, parity_sample=test.frames
         )
 
     def _split(self, plan, dataset_id) -> dict[str, builtins.list[str]]:
@@ -896,7 +1050,16 @@ class AutoTeachManager:
         return self._split_metrics(plan, dataset_id, model, n_cls, "test")
 
     def _train(
-        self, rec, plan, ctx, droot, dataset_id, n_cls, model=None, train_arrays=None
+        self,
+        rec,
+        plan,
+        ctx,
+        droot,
+        dataset_id,
+        n_cls,
+        model=None,
+        train_arrays=None,
+        val_arrays=None,
     ):
         import torch
         from torch.utils.data import DataLoader
@@ -905,8 +1068,11 @@ class AutoTeachManager:
         from bot_mmorpg.scripts.train_model import train_epoch, validate
 
         split = self._split(plan, dataset_id)
-        rec.artifacts["split_id"] = ds.split_id(split)
-        rec.artifacts["split_episode_counts"] = {k: len(v) for k, v in split.items()}
+        if val_arrays is None:  # a labeling dataset records its own split
+            rec.artifacts["split_id"] = ds.split_id(split)
+            rec.artifacts["split_episode_counts"] = {
+                k: len(v) for k, v in split.items()
+            }
         # Teacher-labeled training frames replace the train split's labels;
         # validation (and the test, elsewhere) keep genuine labels.
         tr = (
@@ -914,7 +1080,11 @@ class AutoTeachManager:
             if train_arrays is not None
             else ds.collect_split(droot, dataset_id, split["train"])
         )
-        va = ds.collect_split(droot, dataset_id, split["val"])
+        va = (
+            val_arrays
+            if val_arrays is not None
+            else ds.collect_split(droot, dataset_id, split["val"])
+        )
         torch.manual_seed(plan.seed)
         g = torch.Generator().manual_seed(plan.seed)
         train_ds = ds.make_torch_dataset(tr, n_cls)
@@ -967,7 +1137,9 @@ class AutoTeachManager:
             "train_seconds": round(time.monotonic() - t0, 2),
         }
 
-    def _finish(self, rec, plan, model, gate_result, dataset_id, run_dir) -> None:
+    def _finish(
+        self, rec, plan, model, gate_result, dataset_id, run_dir, parity_sample=None
+    ) -> None:
         lineage = self.lineage(plan.game_id, plan.task_id)
         if not gate_result["accepted"]:
             lineage.reject(
@@ -1021,9 +1193,14 @@ class AutoTeachManager:
         }
         bundle = run_dir / "bundle"
         man = ex.export_bundle(model, bundle, man)
-        sample = ds.collect_split(
-            self.root / "datasets", dataset_id, self._split(plan, dataset_id)["test"]
-        ).frames[:16]
+        if parity_sample is not None:
+            sample = parity_sample[:16]
+        else:
+            sample = ds.collect_split(
+                self.root / "datasets",
+                dataset_id,
+                self._split(plan, dataset_id)["test"],
+            ).frames[:16]
         parity = ex.parity_check(model, bundle, sample)
         offline_check: dict[str, Any] = {"parity": parity}
         if plan.mode == "simulator_teacher":

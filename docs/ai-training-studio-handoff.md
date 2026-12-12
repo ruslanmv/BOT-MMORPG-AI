@@ -135,3 +135,32 @@ score the student honestly.
 - Browser check with a simulated device list (no card in the sandbox): Elgato
   pre-selected, test "Ready 1920x1080 59.8 fps", saved to the real sidecar,
   AutoTeach shows it; 0 page errors. Not tested with a real card.
+
+## Label your own frames: AI labels on real recordings (2026-12-12)
+
+Premium tab -> "🏷️ Label your own frames" (`tauri-ui/js/labeling.js`,
+`plugins/ai_training/labeling.py`, routes `/premium/label/*`, allowlisted in
+`premium_route_allowed`).
+
+- **Collect:** one frame every 1/2/5 s for 2-20 min from the Settings capture card
+  (else the screen), shrunk to <=256 px, saved as npz segments of 30 frames with
+  no labels (`provenance=captured_frames`). Every 5th segment is reserved as
+  `test`; the rest are `train`. Stops at the planned frame count, on Stop, or with
+  a clear message after 15 empty reads (card unplugged or held by another app);
+  frames already collected are kept.
+- **Label:** the player labels only test-segment frames (keys 1-9, S skip,
+  Backspace undo), spread across segments. Each label rewrites the episode
+  atomically and updates its SHA-256 (`provenance=human_reviewed`). Ready at
+  >=30 labels covering >=2 classes; the target is 50.
+- **Train:** "Use in AutoTeach" sets `dataset_id` and `label_source=teacher`.
+  `_run_visual_real` has the OllaBridge teacher label the train segments (a
+  quarter of them become validation, also AI-labeled), trains the student and
+  scores it **only on the player's labels**, against the majority baseline and
+  the previous accepted model, through the unchanged gate. The plan schema
+  refuses teacher labels outside the simulator without such a dataset.
+- **Tests:** `tests/test_autoteach_labeling.py` (collector, test/train roles,
+  label/undo/hash, empty-read stop, end-to-end run scored on human labels,
+  blocked when too few labels, routes). Browser check with a simulated Elgato:
+  collect -> 34 labels by keyboard -> undo -> "Use in AutoTeach", 0 page errors.
+- **Not verified:** a real capture card or GTA frames, and AI label quality on
+  real game scenes (only simulator scenes were measured).

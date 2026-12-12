@@ -4816,6 +4816,15 @@ fn premium_route_allowed(method: &str, path: &str) -> bool {
         // Capture card chosen in Settings.
         ("GET", ["capture", "devices"]) | ("GET", ["capture", "selected"]) => true,
         ("POST", ["capture", "select"]) | ("POST", ["capture", "test"]) => true,
+        // Labeling: collect frames, label a held-out test set by hand.
+        ("GET", ["label", "presets"]) | ("GET", ["label", "datasets"]) => true,
+        ("POST", ["label", "collect"]) | ("GET", ["label", "collect"]) | ("POST", ["label", "stop"]) => true,
+        ("GET", ["label", d, "progress"]) | ("GET", ["label", d, "queue"]) | ("POST", ["label", d, "set"]) => {
+            premium_segment_ok(d)
+        }
+        ("GET", ["label", d, "frame", e, i]) => {
+            premium_segment_ok(d) && premium_segment_ok(e) && !i.is_empty() && i.len() <= 6 && i.chars().all(|c| c.is_ascii_digit())
+        }
         _ => false,
     }
 }
@@ -7263,6 +7272,11 @@ mod tests {
         assert!(premium_route_allowed("GET", "/premium/capture/selected"));
         assert!(premium_route_allowed("POST", "/premium/capture/select"));
         assert!(premium_route_allowed("POST", "/premium/capture/test"));
+        assert!(premium_route_allowed("GET", "/premium/label/presets"));
+        assert!(premium_route_allowed("POST", "/premium/label/collect"));
+        assert!(premium_route_allowed("GET", "/premium/label/gta_run1/queue"));
+        assert!(premium_route_allowed("POST", "/premium/label/gta_run1/set"));
+        assert!(premium_route_allowed("GET", "/premium/label/gta_run1/frame/seg-0004/12"));
     }
 
     #[test]
@@ -7281,6 +7295,10 @@ mod tests {
         assert!(!premium_route_allowed("GET", "/premium/ollabridge/signin/x"));
         assert!(!premium_route_allowed("DELETE", "/premium/capture/select"));
         assert!(!premium_route_allowed("GET", "/premium/capture/devices/0"));
+        assert!(!premium_route_allowed("GET", "/premium/label/../queue"));
+        assert!(!premium_route_allowed("GET", "/premium/label/d/frame/seg-1/x1"));
+        assert!(!premium_route_allowed("DELETE", "/premium/label/d/set"));
+        assert!(!premium_route_allowed("GET", "/premium/label/d/frame/../12"));
         assert!(!premium_route_allowed("GET", "/premium/lineage/../x"));
     }
 

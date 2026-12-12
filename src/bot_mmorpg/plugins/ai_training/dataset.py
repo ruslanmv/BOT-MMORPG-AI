@@ -48,6 +48,7 @@ PROVENANCE = (
     "teacher_simulator",  # actions the teacher actually applied in the simulator
     "simulator_state",  # labels derived from documented simulator state
     "teacher_inferred",  # AI-suggested labels: never ground truth
+    "captured_frames",  # picture only (capture card / screen); labeled by a person later
     "synthetic_fixture",
 )
 

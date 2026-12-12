@@ -307,9 +307,10 @@ class AutoTeachPlan:
                 e.append("teacher labels are only for visual learning")
             if not self.teacher_route.startswith("ollabridge"):
                 e.append("teacher labels need an OllaBridge teacher")
-            if self.platform_id != "research_sim":
+            if self.platform_id != "research_sim" and not self.dataset_id:
                 e.append(
-                    "teacher labels run in the research simulator first (genuine labels to score them)"
+                    "outside the research simulator, teacher labels need a dataset collected "
+                    "for labeling, with your own labels to score the student"
                 )
 
         for name in ("rationale", "caveats"):
