@@ -61,6 +61,23 @@ Checked on 2026-12-12. "Runs here" means it ran in this CPU-only sandbox.
 
 Steam app numbers were checked with Steam's store search.
 
+### Flying (drones and planes), checked 2026-12-12
+
+| Game | Licence | Runs here | Looks | Plan |
+|---|---|---|---|---|
+| **FlightGear 2020.3** | GPL-2 | Ubuntu package (1.8 GB data); speed on a CPU without a graphics card being measured | Real flight simulator, whole-world scenery | If fast enough: "attitude" model (climbing / level / descending, banking left / right) from its own property tree; its autopilot can be the teacher |
+| **PyFlyt** (drones + fixed-wing) | MIT | ✅ pip, ~160 steps/s | Basic (plain shapes on a checkerboard) | Test world only (dev), not a featured game |
+| gym-pybullet-drones | MIT | ❌ no install for Python 3.11/3.12 here | — | skipped |
+
+## Game Library page
+
+`docs/games.html` (linked from a new section on the home page) is the Steam-like
+catalog: a featured game with a video, a "Ready now" shelf (every downloadable model,
+honestly marked 🧪 Test world while they come from test worlds), a "Coming soon"
+shelf of good-looking free games, genre filters and 3 steps. Every card links to the
+game's official site (or its free Steam page) and to the model on Hugging Face. It
+goes live at ruslanmv.com/BOT-MMORPG-AI/games.html when `ultimate` is merged.
+
 ## The player ("Play" mode)
 
 1. **Pick a game and a model** from ModelHub → Download models (or your own).
