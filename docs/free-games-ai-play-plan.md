@@ -65,7 +65,7 @@ Steam app numbers were checked with Steam's store search.
 
 | Game | Licence | Runs here | Looks | Plan |
 |---|---|---|---|---|
-| **FlightGear 2020.3** | GPL-2 | Ubuntu package (1.8 GB data); speed on a CPU without a graphics card being measured | Real flight simulator, whole-world scenery | If fast enough: "attitude" model (climbing / level / descending, banking left / right) from its own property tree; its autopilot can be the teacher |
+| **FlightGear 2020.3** | GPL-2 | ✅ ~12 fps on CPU under Xvfb (needs `dbus-run-session`), 35 s start-up, 0.25 s per screenshot; property tree over its loopback web server | Real flight simulator, whole-world scenery | Recording: "banking" model (bank left / level / bank right) from the chase view; fresh test at other airports and times of day (`fg_run.py`) |
 | **PyFlyt** (drones + fixed-wing) | MIT | ✅ pip, ~160 steps/s | Basic (plain shapes on a checkerboard) | Test world only (dev), not a featured game |
 | gym-pybullet-drones | MIT | ❌ no install for Python 3.11/3.12 here | — | skipped |
 
