@@ -420,7 +420,9 @@ def test_sim_frames_needs_install_and_builds_a_headless_command(tmp_path, monkey
     assert srv._safe_name("../../etc x") == "etcx"
     monkeypatch.delenv("DISPLAY", raising=False)
     monkeypatch.setattr(srv.shutil, "which", lambda n: "/usr/bin/" + n)
-    monkeypatch.setattr(srv.os, "name", "posix")
+    monkeypatch.setattr(
+        srv, "_on_windows", lambda: False
+    )  # not os.name: pathlib reads it
     cmd, env = srv.sim_command({"steps": 9, "every": 3}, Path("/py"), tmp_path / "out")
     assert cmd[:2] == ["xvfb-run", "-a"] and "--steps=9" in cmd and "--every=3" in cmd
     assert env == {"LIBGL_ALWAYS_SOFTWARE": "1"}

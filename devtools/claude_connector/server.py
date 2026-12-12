@@ -1392,6 +1392,10 @@ def _which_game(tool: str) -> str | None:
     )
 
 
+def _on_windows() -> bool:
+    return os.name == "nt"
+
+
 def _safe_name(value: Any) -> str:
     name = "".join(ch for ch in str(value or "run") if ch.isalnum() or ch in "-_")
     return name[:40] or "run"
@@ -1453,7 +1457,7 @@ def sim_command(a: dict[str, Any], py: Path, out: Path) -> tuple[list[str], Any]
         f"--traffic={float(a.get('traffic', 0.2))}",
         f"--out={out}",
     ]
-    if os.name == "nt" or os.environ.get("DISPLAY"):
+    if _on_windows() or os.environ.get("DISPLAY"):
         return cmd, None
     if not shutil.which("xvfb-run"):
         raise ToolError(
