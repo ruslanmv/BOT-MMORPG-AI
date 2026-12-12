@@ -1,0 +1,109 @@
+{
+  "note": "Development-only test worlds. Never shipped to clients (not in the wheel, not in the desktop bundle). Install with ./setup.sh <id>; data goes to .dev-data/sims/. Bots may send input ONLY to these local, isolated simulators, never to GTA V/VI, consoles or any public online server. MMORPG candidates are used offline or on a private server on this machine only.",
+  "simulators": [
+    {
+      "id": "metadrive",
+      "name": "MetaDrive",
+      "like": "GTA driving: generated city roads, traffic, intersections, driver's view",
+      "license": "Apache-2.0",
+      "install": "pip: metadrive-simulator==0.4.3 (+ apt xvfb for the camera)",
+      "status": "verified",
+      "verified": "Linux, CPU only, Xvfb + Mesa software GL: ~0.7 s per step at 320x180",
+      "uses": [
+        "GamePilot window/screen capture with a moving game",
+        "labeling accuracy against simulator truth",
+        "AutoTeach research simulator (driving)"
+      ]
+    },
+    {
+      "id": "flare",
+      "name": "Flare (Empyrean Campaign)",
+      "like": "MMORPG-style screen: hero, monsters, health and mana bars, minimap, skill bar, inventory, character and powers panels",
+      "license": "GPL-3.0 engine, CC-BY-SA 3.0 art",
+      "install": "apt: flare-game xdotool imagemagick xvfb (Ubuntu/Debian); official downloads at flarerpg.org",
+      "status": "verified",
+      "verified": "Linux, CPU only, Xvfb: loads the saved character in flare_profile/, ~3 s per labeled screenshot",
+      "uses": [
+        "MMORPG scene labels with known truth (walking, inventory, character, powers, log, game menu)",
+        "BOT-MMORPG-AI bot tests in an offline game"
+      ]
+    },
+    {
+      "id": "highway_env",
+      "name": "highway-env",
+      "like": "Top-down traffic: highway, merges, roundabouts, parking",
+      "license": "MIT",
+      "install": "pip: highway-env",
+      "status": "planned",
+      "uses": [
+        "fast AutoTeach driving experiments"
+      ]
+    },
+    {
+      "id": "carracing",
+      "name": "Gymnasium CarRacing",
+      "like": "Top-down driving track",
+      "license": "MIT",
+      "install": "pip: gymnasium[box2d]",
+      "status": "planned",
+      "uses": [
+        "tiny smoke test"
+      ]
+    },
+    {
+      "id": "craftium",
+      "name": "Craftium (Luanti engine)",
+      "like": "Open world on foot",
+      "license": "GPL-3.0 engine; check each game's asset licence",
+      "install": "pip: craftium",
+      "status": "planned",
+      "uses": [
+        "on-foot exploration scenes"
+      ]
+    },
+    {
+      "id": "vizdoom",
+      "name": "ViZDoom + Freedoom",
+      "like": "First-person on foot",
+      "license": "MIT (ViZDoom), BSD (Freedoom assets)",
+      "install": "pip: vizdoom",
+      "status": "planned",
+      "uses": [
+        "first-person scene labels"
+      ]
+    },
+    {
+      "id": "carla",
+      "name": "CARLA",
+      "like": "Closest to GTA: realistic towns, pedestrians, weather",
+      "license": "MIT code, CC-BY assets",
+      "install": "binary release; needs a GPU",
+      "status": "owner PC only",
+      "uses": [
+        "realistic driving scenes on a GPU machine"
+      ]
+    },
+    {
+      "id": "luanti",
+      "name": "Luanti (formerly Minetest) with a private local server",
+      "like": "Open world, many players on your own server",
+      "license": "LGPL-2.1 engine; check each game's assets",
+      "install": "apt: minetest minetest-server",
+      "status": "planned",
+      "uses": [
+        "multi-character tests on a private server only"
+      ]
+    },
+    {
+      "id": "stendhal",
+      "name": "Stendhal (self-hosted server)",
+      "like": "Classic 2D MMORPG",
+      "license": "GPL-2.0 (code and art)",
+      "install": "Java; server and client from stendhalgame.org",
+      "status": "planned",
+      "uses": [
+        "real MMORPG loop on a private server only, never the public one"
+      ]
+    }
+  ]
+}
