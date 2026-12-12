@@ -1366,9 +1366,10 @@ SIM_RUNNERS = {
     "flare": "flare_run.py",
     "highway": "highway_run.py",
     "carracing": "carracing_run.py",
+    "crafter": "crafter_run.py",
 }
 # these share the MetaDrive simulator environment (one Python, one install)
-SIM_VENV = {"highway": "metadrive", "carracing": "metadrive"}
+SIM_VENV = {"highway": "metadrive", "carracing": "metadrive", "crafter": "metadrive"}
 
 
 def _sim_catalog() -> dict[str, Any]:
@@ -1450,6 +1451,17 @@ def sim_command(a: dict[str, Any], py: Path, out: Path) -> tuple[list[str], Any]
             "frames",
             f"--tracks={max(1, -(-int(a.get('steps', 280)) // 280))}",
             f"--every={int(a.get('every', 3))}",
+            f"--seed={int(a.get('seed', 0))}",
+            f"--out={out}",
+        ], None
+    if sim == "crafter":  # draws off-screen; one picture every `every` steps
+        every = int(a.get("every", 2))
+        return [
+            str(py),
+            str(SIM_DIR / SIM_RUNNERS[sim]),
+            "frames",
+            f"--steps={int(a.get('steps', 300)) * every}",
+            f"--every={every}",
             f"--seed={int(a.get('seed', 0))}",
             f"--out={out}",
         ], None
@@ -1539,7 +1551,14 @@ def t_sim_frames(a: dict[str, Any]) -> dict[str, Any]:
 # (development only; publish/approve are admin actions and need confirm=true)
 # ---------------------------------------------------------------------------
 
-TRAIN_SIMS = ["metadrive", "metadrive_steer", "flare", "highway", "carracing"]
+TRAIN_SIMS = [
+    "metadrive",
+    "metadrive_steer",
+    "flare",
+    "highway",
+    "carracing",
+    "crafter",
+]
 
 
 def _run_dirs(names: Any) -> list[str]:

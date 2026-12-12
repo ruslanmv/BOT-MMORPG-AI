@@ -55,6 +55,20 @@
       "model": "ruslanmv/autoteach-carracing-road"
     },
     {
+      "id": "crafter",
+      "name": "Crafter",
+      "like": "2D survival world like Minecraft (gather, craft, survive the night)",
+      "license": "MIT",
+      "install": "pip: crafter (setup.sh crafter)",
+      "status": "verified",
+      "runner": "crafter_run.py",
+      "uses": [
+        "what-am-I-facing model: grass / tree / water / stone / sand (128x128)"
+      ],
+      "official_site": "https://github.com/danijar/crafter",
+      "model": "ruslanmv/autoteach-crafter-facing"
+    },
+    {
       "id": "craftium",
       "name": "Craftium (Luanti engine)",
       "like": "Open world on foot",

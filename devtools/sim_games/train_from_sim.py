@@ -41,6 +41,7 @@ SIZE = {
     "flare": (160, 120),
     "highway": (320, 80),
     "carracing": (96, 84),
+    "crafter": (128, 128),
 }
 BLOCK = {
     "metadrive": 40,
@@ -48,6 +49,7 @@ BLOCK = {
     "flare": 24,
     "highway": 25,
     "carracing": 30,
+    "crafter": 30,
 }  # frames per episode (consecutive)
 
 
@@ -56,6 +58,7 @@ SCENE_CLASSES = {
     "flare": ["walking", "inventory", "character", "powers", "log", "game_menu"],
     "highway": ["lane_1", "lane_2", "lane_3", "lane_4"],
     "carracing": ["left_turn", "straight", "right_turn"],
+    "crafter": ["grass", "tree", "water", "stone", "sand"],
 }
 UNBALANCED = ("flare", "highway")  # already even; the rest are thinned to 2-3x
 

@@ -44,3 +44,17 @@ def test_scene_games_share_one_loader(tmp_path):
     assert classes == ["left_turn", "straight", "right_turn"]
     assert [r["label"] for r in got] == ["straight", "left_turn", "right_turn"]
     assert set(tfs.SCENE_CLASSES) <= set(tfs.SIZE) and set(tfs.SIZE) <= set(tfs.BLOCK)
+
+
+def test_crafter_reads_the_tile_the_player_faces():
+    import crafter_run as cf
+
+    class P:
+        pos, facing = (5, 5), (1, 0)
+
+    world = {(6, 5): ("tree", None), (4, 5): ("grass", None)}
+    assert cf.facing_scene(world, P) == "tree"
+    world[(6, 5)] = ("water", object())  # a creature in the way: left out
+    assert cf.facing_scene(world, P) is None
+    world[(6, 5)] = ("diamond", None)  # rare blocks are left out
+    assert cf.facing_scene(world, P) is None
