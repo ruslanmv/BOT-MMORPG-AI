@@ -39,7 +39,7 @@ label test, train with factory, fresh test on new seeds, publish dev if it passe
 card + Game Library card ("Coming soon" until published).
 
 - [ ] B1. Luanti: record desert + forest worlds (more sand/tree), `factory optimize`.
-- [ ] B2. SuperTux (apt `supertux`): screen/scene model (level / worldmap / menu).
+- [ ] B2. SuperTux (apt `supertux`): world model ice / forest / night, split by level name (recorder `stx_run.py` done; train recording `stx-train` started, then `--split test` → `stx-test`, train, eval, publish dev if it passes).
 - [ ] B3. Battle for Wesnoth (apt `wesnoth`): screen model (map / recruit / battle / menu).
 - [ ] B4. OpenTTD (apt `openttd` + `openttd-opengfx`): view model (train / road / water / town).
 - [ ] B5. Hedgewars (apt `hedgewars`): scene model (aiming / flying / menu / map overview).
@@ -57,3 +57,4 @@ If a game won't run here, write why in this file and move to the next.
 - [ ] C3. Morning report: append a dated section at the end of this file.
 
 ## Log
+- 2026-12-12 22:50 SuperTux recorder works (probe: 16 usable frames, 3 levels); full train recording started. B0 rerun with BN recalibration in progress.

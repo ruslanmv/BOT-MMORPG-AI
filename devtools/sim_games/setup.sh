@@ -21,6 +21,11 @@ case "$id" in
     sudo_cmd=""; [ "$(id -u)" = 0 ] || sudo_cmd="sudo"
     $sudo_cmd apt-get install -y --no-install-recommends flightgear dbus xvfb
     echo "ready: flightgear"; exit 0 ;;
+  supertux)
+    if command -v supertux2 >/dev/null 2>&1 || [ -x /usr/games/supertux2 ]; then echo "ready: supertux"; exit 0; fi
+    sudo_cmd=""; [ "$(id -u)" = 0 ] || sudo_cmd="sudo"
+    $sudo_cmd apt-get install -y --no-install-recommends supertux xdotool imagemagick xvfb
+    echo "ready: supertux"; exit 0 ;;
   luanti)
     # Luanti (formerly Minetest) + Minetest Game + the Ethereal biomes mod, from the distribution.
     if command -v minetest >/dev/null 2>&1 || [ -x /usr/games/minetest ]; then echo "ready: luanti"; exit 0; fi

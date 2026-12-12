@@ -223,6 +223,19 @@
       "official_site": "https://www.luanti.org/"
     },
     {
+      "id": "supertux",
+      "name": "SuperTux 0.6",
+      "like": "2D platformer (Tux runs and jumps)",
+      "license": "GPL-3.0 (code), CC-BY-SA / GPL (art)",
+      "install": "apt: supertux (setup.sh supertux); runs on CPU under Xvfb",
+      "status": "verified",
+      "runner": "stx_run.py",
+      "uses": [
+        "which world is this level in: ice / forest / night (fresh test on levels never trained on)"
+      ],
+      "official_site": "https://www.supertux.org/"
+    },
+    {
       "id": "pyflyt",
       "name": "PyFlyt (drones and a fixed-wing plane)",
       "like": "Drone and plane physics",

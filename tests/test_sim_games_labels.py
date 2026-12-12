@@ -275,3 +275,13 @@ def test_smartbase_factory_versions_and_families(tmp_path, monkeypatch):
     assert all(g in bf.GAMES for gs in bf.FAMILY_GAMES.values() for g in gs)
     listed = bf.list_store()  # empty folders are reported, not used
     assert listed and all("error" in x for x in listed)
+
+
+def test_supertux_levels_split_by_name_never_overlap():
+    import stx_run as sx
+
+    assert sx.split_of("icy_valley") == sx.split_of("icy_valley")  # stable
+    names = [f"level_{i}" for i in range(200)]
+    test = [n for n in names if sx.split_of(n) == "test"]
+    assert 30 < len(test) < 70  # about one in four
+    assert "worldmap" in sx.SKIP and "cutscene" in sx.SKIP  # not real play
