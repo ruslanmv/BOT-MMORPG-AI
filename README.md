@@ -770,11 +770,16 @@ limitations under the License.
 
 <p align="center"><img src="docs/images/premium-labeling.png" alt="Tag a picture with one key" width="560"></p>
 
-**🎮 Tested on free games.** Our AI learned to read these screens, and you can try it yourself.
+**🛒 Get ready-made AIs.** Open **ModelHub → Download models**, pick one, press **Download**.
 
-<p align="center"><img src="docs/results/img/flare-walking.jpg" alt="Flare: a fantasy RPG" width="360"> <img src="docs/results/img/metadrive-drive.jpg" alt="MetaDrive: a driving game" width="400"></p>
+<p align="center"><img src="docs/images/model-store/store-test-worlds.png" alt="ModelHub: download ready-made AI models" width="720"></p>
 
-[See the results](https://ruslanmv.com/BOT-MMORPG-AI/premium.html) · [Try it yourself](docs/test-worlds.md)
+**🎮 Tested on free games.** Here is our AI on pictures it never saw before. ✓ means it was right.
+
+<p align="center"><img src="docs/images/models-gallery/autoteach-metadrive-traffic.jpg" alt="MetaDrive: the AI tells if a car is close" width="720"></p>
+<p align="center"><img src="docs/images/models-gallery/autoteach-flare-screens.jpg" alt="Flare: the AI tells which screen is open" width="720"></p>
+
+[See all results](https://ruslanmv.com/BOT-MMORPG-AI/premium.html) · [Try it yourself](docs/test-worlds.md) · [All models](docs/images/models-gallery/all-models.jpg)
 
 - 🔒 Works offline. Signing in with OllaBridge is optional.
 - 🎮 It only watches your console. It never presses buttons for you.

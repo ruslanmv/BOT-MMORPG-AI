@@ -79,10 +79,11 @@ for sim, run, title, repo in GAMES:
     _, rows = tfs.load_rows(sim, [Path(".dev-data/sims/runs") / run], balanced=False)
     rnd = random.Random(7)
     picks = []
+    per = max(1, 4 // len(classes))  # two-answer models show two examples of each
     for c in classes:
         cand = [r for r in rows if r["label"] == c]
-        if cand:
-            picks.append(rnd.choice(cand[len(cand) // 4 :] or cand))
+        cand = cand[len(cand) // 4 :] or cand
+        picks += rnd.sample(cand, min(per, len(cand)))
     picks = picks[:4]
     x = np.stack(
         [
