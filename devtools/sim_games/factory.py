@@ -44,7 +44,7 @@ RECORDERS: dict[str, dict[str, Any]] = {
     "carracing": {"runner": "carracing_run.py", "venv": "metadrive", "screen": False},
     "crafter": {"runner": "crafter_run.py", "venv": "metadrive", "screen": False},
     "highway": {"runner": "highway_run.py", "venv": "metadrive", "screen": True},
-    "metadrive": {"runner": "metadrive_run.py", "venv": "metadrive", "screen": False},
+    "metadrive": {"runner": "metadrive_run.py", "venv": "metadrive", "screen": True},
     "flare": {"runner": "flare_run.py", "venv": None, "screen": False},
     "vizdoom": {"runner": "vizdoom_run.py", "venv": "metadrive", "screen": False},
     "lunar": {"runner": "lunar_run.py", "venv": "metadrive", "screen": False},

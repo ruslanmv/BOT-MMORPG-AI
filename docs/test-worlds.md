@@ -47,8 +47,9 @@ your PC: no account, no internet needed.
 | MetaDrive: GamePilot answers about the road that matched the picture | **3 / 3** | |
 | MetaDrive: the AI teacher spotting "car close ahead" | **21 / 30** | 15 / 30 |
 | Flare: our model on a brand-new play session, recorded later | **90 / 90** | 15 / 90 |
-| MetaDrive: our trained model, on held-out pictures from the same drives | 76 / 80 | 42 / 80 |
-| MetaDrive: the same model on new maps, recorded later | **121 / 167** | 112 / 167 |
+| MetaDrive (version 2): our trained model, on held-out pictures from the same drives | 97.5 % | 43 % |
+| MetaDrive (version 2): the same model on new maps, recorded later | **155 / 167** (version 1: 121) | 112 / 167 |
+| MetaDrive (version 2): a one-minute drive on another new map ([video](videos/metadrive-demo.mp4)) | **467 / 574** (version 1: 306) | |
 | highway-env: "which lane am I in?" on new drives | **300 / 300** | 107 / 300 |
 | MetaDrive: a model that steers the car by itself, share of the route driven on 3 new maps | 23 % | 25 % (always straight) |
 
@@ -57,9 +58,10 @@ Honest notes:
   shows the whole system works from start to finish.
 - For MetaDrive, "close" means under 12 m and "clear" means nothing within 40 m.
   Pictures in between are skipped, because 19 m and 21 m look the same.
-- The MetaDrive model does worse on new maps (72 %) than on pictures from the
-  drives it learned from (95 %). It misses some close cars. We're training a
-  better one; use it for learning, not as something to rely on.
+- MetaDrive version 1 got only 72 % on new maps and missed close cars. Version 2
+  learned from 11x more pictures (light, normal and heavy traffic) and gets 93 %.
+  In heavy traffic it still sometimes calls a clear road "car close"; use it for
+  learning, not as something to rely on.
 - Our self-driving try did not beat "always steer straight", so we didn't
   publish it. Copying steering from single pictures needs more data or a model
   that sees several frames.
