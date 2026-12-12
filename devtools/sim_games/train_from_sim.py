@@ -6,7 +6,7 @@ with the product's own AutoTeach runner: the same plan check, held-out test spli
 evaluation gate and offline export a player gets. Nothing is invented here.
 
     .venv/bin/python devtools/sim_games/train_from_sim.py metadrive .dev-data/sims/runs/md-drive \
-        --data-root .dev-data/sims/autoteach --effort balanced
+        --effort balanced
 
 MetaDrive labels use a gap so the test is fair: ``car_close`` (a car within 12 m
 ahead, our lane or the next), ``road_clear`` (nothing within 40 m); in-between
@@ -61,7 +61,24 @@ def load_rows(sim: str, runs: list[Path]):
         classes = ["walking", "inventory", "character", "powers", "log", "game_menu"]
         for r in rows:
             r["label"] = r["scene"]
-    return classes, [r for r in rows if r["label"] in classes]
+    rows = [r for r in rows if r["label"] in classes]
+    return classes, balance(rows, classes)
+
+
+def balance(rows: list, classes: list, ratio: float = 2.0) -> list:
+    """Keep at most `ratio` x the rarest class of each label, taking every Nth frame
+    so the kept frames stay in time order. A model that always answers the common
+    label must not look good."""
+    counts = {c: sum(1 for r in rows if r["label"] == c) for c in classes}
+    cap = int(max(1, min(v for v in counts.values() if v)) * ratio)
+    out, seen = [], {c: 0 for c in classes}
+    for r in rows:
+        c = r["label"]
+        stride = max(1.0, counts[c] / cap)
+        if seen[c] % stride < 1.0:
+            out.append(r)
+        seen[c] += 1
+    return out
 
 
 def build_dataset(sim: str, runs: list[Path], root: Path, dataset_id: str) -> dict:
@@ -125,13 +142,17 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("sim", choices=sorted(SIZE))
     p.add_argument("runs", nargs="+", help="one or more recorded run folders")
-    p.add_argument("--data-root", default=".dev-data/sims/autoteach")
+    p.add_argument(
+        "--data-root",
+        help="default: .dev-data/sims/autoteach-<sim> (one model history per game)",
+    )
     p.add_argument("--dataset-id")
     p.add_argument(
         "--effort", default="balanced", choices=["quick", "balanced", "advanced"]
     )
     args = p.parse_args(argv)
-    runs, root = [Path(r) for r in args.runs], Path(args.data_root)
+    runs = [Path(r) for r in args.runs]
+    root = Path(args.data_root or f".dev-data/sims/autoteach-{args.sim}")
     dataset_id = args.dataset_id or f"{args.sim}-{runs[0].name}"
     built = build_dataset(args.sim, runs, root / "premium" / "datasets", dataset_id)
     result = train(root, dataset_id, args.effort)

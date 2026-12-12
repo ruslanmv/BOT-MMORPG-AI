@@ -164,3 +164,21 @@ Premium tab -> "🏷️ Label your own frames" (`tauri-ui/js/labeling.js`,
   collect -> 34 labels by keyboard -> undo -> "Use in AutoTeach", 0 page errors.
 - **Not verified:** a real capture card or GTA frames, and AI label quality on
   real game scenes (only simulator scenes were measured).
+
+## Test worlds, published models and the Premium page (2026-12-12)
+
+- `devtools/sim_games/` (dev only, never shipped): MetaDrive (GTA-like driving) and
+  Flare (MMORPG-like) record pictures with known truth; `train_from_sim.py` trains
+  through the app's own AutoTeach runner (one model history per game in
+  `.dev-data/sims/autoteach-<sim>`). Connector tools: `sim_catalog`, `sim_setup`, `sim_frames`.
+- Results: Flare model 48/48 held-out screenshots (guessing 8/48, easy task);
+  MetaDrive model 76/80 (guessing 42/80; first attempt rejected by the gate,
+  passed after balancing classes). Free AI teacher: Flare 29/30, MetaDrive 21/30
+  with a 12 m / 40 m gap rule. GamePilot answered 3/3 about a live MetaDrive window.
+- Published (owner approved, public): huggingface.co/ruslanmv/autoteach-flare-screens
+  (CC-BY-SA 3.0, as Flare's art) and huggingface.co/ruslanmv/autoteach-metadrive-traffic
+  (Apache-2.0). Downloaded back and checked with `autoteach predict`.
+- `docs/premium.html`: selling page in the same look as `docs/index.html` (untouched);
+  it goes live at ruslanmv.com/BOT-MMORPG-AI/premium.html when `ultimate` is merged
+  into `master`. Details live in `docs/test-worlds.md`. Games are linked to their
+  official pages only; no game files are shared.

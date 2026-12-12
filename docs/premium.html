@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BOT-MMORPG-AI Premium &mdash; AutoTeach</title>
+<meta name="description" content="Premium AutoTeach: train your own game AI in 3 clicks, tested on free games, offline and free.">
+<meta property="og:title" content="BOT-MMORPG-AI Premium - AutoTeach">
+<meta property="og:description" content="Teach your AI. Watch it level up. Tested on free games.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ruslanmv.github.io/BOT-MMORPG-AI/premium.html">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>">
+<style>
+/* ================================================================
+   CSS RESET & ROOT
+   ================================================================ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --gold:#FFD700;--gold-dim:#B8860B;--cyan:#00F0FF;--purple:#A855F7;
+  --red:#FF4444;--green:#22C55E;--bg:#0A0E17;--bg-card:#111827;
+  --bg-glass:rgba(17,24,39,.55);--border:rgba(255,215,0,.15);
+  --text:#E5E7EB;--text-dim:#9CA3AF;--text-bright:#F9FAFB;
+  --font:'Segoe UI',system-ui,-apple-system,sans-serif;
+  --mono:'Cascadia Code','Fira Code','JetBrains Mono',monospace;
+}
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--font);color:var(--text);background:var(--bg);
+  overflow-x:hidden;line-height:1.6;
+}
+a{color:var(--cyan);text-decoration:none;transition:color .2s}
+a:hover{color:var(--gold)}
+
+/* ================================================================
+   ANIMATED BACKGROUND — PARTICLE FIELD
+   ================================================================ */
+#bg-canvas{
+  position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;
+  pointer-events:none;opacity:.35;
+}
+
+/* Radial gradient overlays */
+.bg-glow{
+  position:fixed;border-radius:50%;filter:blur(120px);
+  pointer-events:none;z-index:0;
+}
+.bg-glow.g1{
+  width:600px;height:600px;top:-200px;left:-100px;
+  background:radial-gradient(circle,rgba(168,85,247,.25),transparent 70%);
+  animation:float-glow 12s ease-in-out infinite alternate;
+}
+.bg-glow.g2{
+  width:500px;height:500px;bottom:-150px;right:-80px;
+  background:radial-gradient(circle,rgba(0,240,255,.2),transparent 70%);
+  animation:float-glow 15s ease-in-out infinite alternate-reverse;
+}
+.bg-glow.g3{
+  width:400px;height:400px;top:40%;left:50%;transform:translate(-50%,-50%);
+  background:radial-gradient(circle,rgba(255,215,0,.1),transparent 70%);
+  animation:float-glow 10s ease-in-out infinite alternate;
+}
+@keyframes float-glow{
+  0%{transform:translate(0,0) scale(1)}
+  100%{transform:translate(30px,-40px) scale(1.15)}
+}
+
+/* ================================================================
+   NAVIGATION
+   ================================================================ */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  background:rgba(10,14,23,.85);backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--border);
+}
+nav .inner{
+  max-width:1200px;margin:0 auto;padding:0 24px;
+  display:flex;align-items:center;justify-content:space-between;height:64px;
+}
+nav .logo{
+  font-size:20px;font-weight:800;letter-spacing:1px;
+  background:linear-gradient(135deg,var(--gold),var(--cyan));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+nav .links{display:flex;gap:24px}
+nav .links a{
+  color:var(--text-dim);font-size:14px;font-weight:500;
+  transition:color .2s;position:relative;
+}
+nav .links a::after{
+  content:'';position:absolute;bottom:-4px;left:0;width:0;height:2px;
+  background:var(--gold);transition:width .3s;
+}
+nav .links a:hover{color:var(--text-bright)}
+nav .links a:hover::after{width:100%}
+.nav-cta{
+  padding:8px 20px;border-radius:8px;font-size:13px;font-weight:600;
+  background:linear-gradient(135deg,var(--gold),var(--gold-dim));
+  color:#000;border:none;cursor:pointer;transition:transform .2s,box-shadow .2s;
+}
+.nav-cta:hover{transform:translateY(-1px);box-shadow:0 4px 20px rgba(255,215,0,.3)}
+
+/* ================================================================
+   HERO SECTION
+   ================================================================ */
+.hero{
+  position:relative;z-index:1;min-height:100vh;
+  display:flex;align-items:center;justify-content:center;text-align:center;
+  padding:120px 24px 80px;
+}
+.hero-content{max-width:800px}
+.hero-badge{
+  display:inline-block;padding:6px 16px;border-radius:999px;
+  background:rgba(168,85,247,.15);border:1px solid rgba(168,85,247,.3);
+  color:var(--purple);font-size:12px;font-weight:600;letter-spacing:1px;
+  text-transform:uppercase;margin-bottom:24px;
+  animation:pulse-badge 3s ease-in-out infinite;
+}
+@keyframes pulse-badge{
+  0%,100%{box-shadow:0 0 0 0 rgba(168,85,247,.3)}
+  50%{box-shadow:0 0 20px 4px rgba(168,85,247,.15)}
+}
+.hero h1{
+  font-size:clamp(2.5rem,6vw,4.5rem);font-weight:900;line-height:1.1;
+  margin-bottom:24px;
+}
+.hero h1 .grad{
+  background:linear-gradient(135deg,var(--gold) 0%,var(--cyan) 50%,var(--purple) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-size:200% 200%;animation:grad-shift 4s ease infinite;
+}
+@keyframes grad-shift{
+  0%,100%{background-position:0% 50%}50%{background-position:100% 50%}
+}
+.hero p{
+  font-size:clamp(1rem,2vw,1.25rem);color:var(--text-dim);
+  max-width:600px;margin:0 auto 40px;
+}
+.hero-buttons{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+.btn{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:14px 32px;border-radius:12px;font-size:15px;font-weight:700;
+  cursor:pointer;border:none;transition:all .25s;
+}
+.btn-primary{
+  background:linear-gradient(135deg,var(--gold),#FFA500);color:#000;
+  box-shadow:0 4px 24px rgba(255,215,0,.25);
+}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(255,215,0,.4)}
+.btn-secondary{
+  background:var(--bg-glass);color:var(--text-bright);
+  border:1px solid var(--border);backdrop-filter:blur(8px);
+}
+.btn-secondary:hover{border-color:var(--cyan);color:var(--cyan)}
+
+/* Hero stats bar */
+.hero-stats{
+  display:flex;gap:32px;justify-content:center;flex-wrap:wrap;margin-top:40px;
+  padding:20px 0;border-top:1px solid rgba(255,255,255,.06);
+}
+.stat{display:flex;flex-direction:column;align-items:center;gap:2px}
+.stat-num{
+  font-size:28px;font-weight:900;
+  background:linear-gradient(135deg,var(--gold),var(--cyan));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.stat-label{font-size:11px;color:var(--text-dim);text-transform:uppercase;letter-spacing:1px;font-weight:600}
+
+/* GitHub Star CTA Banner */
+.star-banner{
+  position:relative;z-index:1;text-align:center;padding:60px 24px;
+  background:linear-gradient(135deg,rgba(255,215,0,.06),rgba(168,85,247,.06));
+  border-top:1px solid var(--border);border-bottom:1px solid var(--border);
+}
+.star-banner h2{font-size:clamp(1.5rem,3vw,2.2rem);font-weight:800;margin-bottom:12px}
+.star-banner p{color:var(--text-dim);font-size:1rem;max-width:550px;margin:0 auto 28px}
+.star-btn-big{
+  display:inline-flex;align-items:center;gap:10px;
+  padding:16px 40px;border-radius:14px;font-size:17px;font-weight:800;
+  background:linear-gradient(135deg,var(--gold),#FFA500);color:#000;
+  border:none;cursor:pointer;transition:all .3s;text-decoration:none;
+  box-shadow:0 4px 24px rgba(255,215,0,.25);
+  animation:star-glow 3s ease-in-out infinite;
+}
+.star-btn-big:hover{transform:translateY(-3px) scale(1.03);box-shadow:0 8px 40px rgba(255,215,0,.4)}
+@keyframes star-glow{
+  0%,100%{box-shadow:0 4px 24px rgba(255,215,0,.25)}
+  50%{box-shadow:0 4px 32px rgba(255,215,0,.45)}
+}
+
+/* Scroll indicator */
+.scroll-hint{
+  position:absolute;bottom:32px;left:50%;transform:translateX(-50%);
+  animation:bounce 2s infinite;
+}
+.scroll-hint svg{width:24px;height:24px;stroke:var(--text-dim)}
+@keyframes bounce{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(10px)}}
+
+/* ================================================================
+   SECTION LAYOUT
+   ================================================================ */
+section{position:relative;z-index:1;padding:100px 24px}
+.section-inner{max-width:1100px;margin:0 auto}
+.section-label{
+  display:inline-block;padding:4px 12px;border-radius:6px;
+  font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;
+  margin-bottom:12px;
+}
+.section-label.gold{background:rgba(255,215,0,.1);color:var(--gold)}
+.section-label.cyan{background:rgba(0,240,255,.1);color:var(--cyan)}
+.section-label.purple{background:rgba(168,85,247,.1);color:var(--purple)}
+.section-label.green{background:rgba(34,197,94,.1);color:var(--green)}
+.section-label.red{background:rgba(255,68,68,.1);color:var(--red)}
+h2{font-size:clamp(1.8rem,4vw,2.8rem);font-weight:800;margin-bottom:16px;color:var(--text-bright)}
+.section-desc{font-size:1.1rem;color:var(--text-dim);max-width:650px;margin-bottom:48px}
+
+/* ================================================================
+   FEATURE CARDS
+   ================================================================ */
+.card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px}
+.card{
+  background:var(--bg-glass);backdrop-filter:blur(12px);
+  border:1px solid var(--border);border-radius:16px;padding:32px;
+  transition:transform .3s,border-color .3s,box-shadow .3s;
+  position:relative;overflow:hidden;
+}
+.card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:3px;
+  background:linear-gradient(90deg,var(--gold),var(--cyan));
+  opacity:0;transition:opacity .3s;
+}
+.card:hover{
+  transform:translateY(-4px);border-color:rgba(255,215,0,.3);
+  box-shadow:0 12px 40px rgba(0,0,0,.3);
+}
+.card:hover::before{opacity:1}
+.card-icon{
+  width:48px;height:48px;border-radius:12px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:24px;margin-bottom:16px;
+}
+.card-icon.gold{background:rgba(255,215,0,.1)}
+.card-icon.cyan{background:rgba(0,240,255,.1)}
+.card-icon.purple{background:rgba(168,85,247,.1)}
+.card-icon.green{background:rgba(34,197,94,.1)}
+.card h3{font-size:18px;font-weight:700;color:var(--text-bright);margin-bottom:8px}
+.card p{font-size:14px;color:var(--text-dim);line-height:1.7}
+
+/* ================================================================
+   GAME GRID
+   ================================================================ */
+.game-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;
+}
+.game-tile{
+  background:var(--bg-glass);backdrop-filter:blur(8px);
+  border:1px solid var(--border);border-radius:14px;
+  padding:24px 16px;text-align:center;
+  transition:all .3s;cursor:default;position:relative;overflow:hidden;
+}
+.game-tile:hover{
+  transform:translateY(-4px);border-color:var(--gold);
+  box-shadow:0 8px 30px rgba(255,215,0,.15);
+}
+.game-tile .icon{font-size:36px;margin-bottom:10px;display:block}
+.game-tile .name{font-size:13px;font-weight:700;color:var(--text-bright);line-height:1.3}
+.game-tile .meta{font-size:11px;color:var(--text-dim);margin-top:6px}
+
+/* ================================================================
+   ARCHITECTURE SVG DIAGRAM
+   ================================================================ */
+.arch-diagram{
+  background:var(--bg-card);border:1px solid var(--border);border-radius:20px;
+  padding:40px 24px;margin:40px auto;max-width:900px;overflow-x:auto;
+}
+.arch-diagram svg{display:block;margin:0 auto;max-width:100%;height:auto}
+/* SVG animations */
+.arch-diagram .data-flow{
+  stroke-dasharray:8 4;
+  animation:dash-flow 1.5s linear infinite;
+}
+@keyframes dash-flow{to{stroke-dashoffset:-24}}
+.arch-diagram .pulse-node{
+  animation:node-pulse 2s ease-in-out infinite;
+}
+@keyframes node-pulse{
+  0%,100%{opacity:.8;filter:drop-shadow(0 0 4px rgba(0,240,255,.3))}
+  50%{opacity:1;filter:drop-shadow(0 0 12px rgba(0,240,255,.6))}
+}
+
+/* ================================================================
+   MODEL TABLE
+   ================================================================ */
+.model-table{
+  width:100%;border-collapse:separate;border-spacing:0;
+  background:var(--bg-glass);border-radius:16px;overflow:hidden;
+  border:1px solid var(--border);backdrop-filter:blur(8px);
+}
+.model-table thead{background:rgba(255,215,0,.08)}
+.model-table th{
+  padding:14px 20px;text-align:left;font-size:12px;
+  font-weight:700;letter-spacing:1px;text-transform:uppercase;
+  color:var(--gold);border-bottom:1px solid var(--border);
+}
+.model-table td{
+  padding:14px 20px;font-size:14px;border-bottom:1px solid rgba(255,255,255,.04);
+}
+.model-table tr:last-child td{border-bottom:none}
+.model-table tr:hover td{background:rgba(255,215,0,.03)}
+.badge{
+  display:inline-block;padding:2px 10px;border-radius:999px;
+  font-size:11px;font-weight:600;
+}
+.badge.rec{background:rgba(34,197,94,.15);color:var(--green)}
+.badge.adv{background:rgba(168,85,247,.15);color:var(--purple)}
+.badge.leg{background:rgba(156,163,175,.15);color:var(--text-dim)}
+
+/* ================================================================
+   INSTALL STEPS
+   ================================================================ */
+.steps{display:flex;flex-direction:column;gap:24px;counter-reset:step}
+.step{
+  display:flex;gap:20px;align-items:flex-start;
+  background:var(--bg-glass);backdrop-filter:blur(8px);
+  border:1px solid var(--border);border-radius:16px;padding:28px;
+  transition:border-color .3s;counter-increment:step;
+}
+.step:hover{border-color:rgba(0,240,255,.3)}
+.step-num{
+  flex-shrink:0;width:44px;height:44px;border-radius:12px;
+  background:linear-gradient(135deg,var(--cyan),var(--purple));
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;font-weight:900;color:#000;
+}
+.step-body h3{font-size:16px;font-weight:700;color:var(--text-bright);margin-bottom:6px}
+.step-body p{font-size:14px;color:var(--text-dim)}
+pre.code-block{
+  background:#0D1117;border:1px solid rgba(255,255,255,.08);
+  border-radius:10px;padding:16px 20px;margin-top:12px;
+  font-family:var(--mono);font-size:13px;color:#C9D1D9;
+  overflow-x:auto;line-height:1.7;
+}
+pre.code-block .comment{color:#8B949E}
+pre.code-block .cmd{color:var(--cyan)}
+pre.code-block .flag{color:var(--purple)}
+
+/* ================================================================
+   GAME RECOMMENDATION TABLE
+   ================================================================ */
+.rec-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px;
+}
+.rec-card{
+  background:var(--bg-glass);backdrop-filter:blur(8px);
+  border:1px solid var(--border);border-radius:16px;padding:24px;
+  transition:all .3s;
+}
+.rec-card:hover{border-color:var(--gold);transform:translateY(-2px)}
+.rec-card .header{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.rec-card .header .icon{font-size:28px}
+.rec-card .header h3{font-size:16px;font-weight:700;color:var(--text-bright)}
+.rec-card .specs{display:flex;flex-wrap:wrap;gap:8px}
+.spec-tag{
+  padding:4px 12px;border-radius:8px;font-size:12px;font-weight:600;
+  background:rgba(0,240,255,.08);color:var(--cyan);
+  border:1px solid rgba(0,240,255,.15);
+}
+
+/* ================================================================
+   FOOTER
+   ================================================================ */
+footer{
+  position:relative;z-index:1;border-top:1px solid var(--border);
+  padding:48px 24px;text-align:center;
+}
+footer p{font-size:13px;color:var(--text-dim)}
+footer a{color:var(--gold)}
+
+/* ================================================================
+   SCROLL ANIMATIONS
+   ================================================================ */
+.reveal{opacity:0;transform:translateY(30px);transition:opacity .7s,transform .7s}
+.reveal.visible{opacity:1;transform:translateY(0)}
+
+/* ================================================================
+   ANIMATED SVG ICONS
+   ================================================================ */
+.icon-spin{animation:icon-spin 8s linear infinite}
+@keyframes icon-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+.icon-float{animation:icon-float 3s ease-in-out infinite}
+@keyframes icon-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.icon-pulse{animation:icon-pulse 2s ease-in-out infinite}
+@keyframes icon-pulse{0%,100%{transform:scale(1);opacity:.8}50%{transform:scale(1.1);opacity:1}}
+
+/* Floating runes background per section */
+.section-runes{
+  position:absolute;top:0;left:0;width:100%;height:100%;
+  overflow:hidden;pointer-events:none;z-index:0;
+}
+.rune{
+  position:absolute;font-size:24px;opacity:.04;
+  animation:rune-drift linear infinite;
+}
+@keyframes rune-drift{
+  0%{transform:translateY(100vh) rotate(0deg);opacity:0}
+  10%{opacity:.06}
+  90%{opacity:.06}
+  100%{transform:translateY(-100px) rotate(360deg);opacity:0}
+}
+
+/* Hero sword animation */
+.hero-sword{
+  position:absolute;right:5%;top:20%;width:120px;height:120px;
+  opacity:.08;animation:sword-float 6s ease-in-out infinite;
+  pointer-events:none;
+}
+@keyframes sword-float{
+  0%,100%{transform:translateY(0) rotate(-15deg)}
+  50%{transform:translateY(-20px) rotate(5deg)}
+}
+
+/* Glowing border on game tiles */
+.game-tile::after{
+  content:'';position:absolute;inset:0;border-radius:14px;
+  background:linear-gradient(135deg,transparent 40%,rgba(255,215,0,.05) 50%,transparent 60%);
+  background-size:200% 200%;
+  animation:shine-sweep 4s ease-in-out infinite;
+}
+@keyframes shine-sweep{
+  0%{background-position:200% 200%}
+  100%{background-position:-200% -200%}
+}
+
+/* Card hover glow ring */
+.card::after{
+  content:'';position:absolute;inset:-1px;border-radius:16px;
+  background:linear-gradient(135deg,rgba(255,215,0,.15),rgba(0,240,255,.15),rgba(168,85,247,.15));
+  opacity:0;transition:opacity .3s;z-index:-1;filter:blur(8px);
+}
+.card:hover::after{opacity:1}
+
+/* Step number glow */
+.step-num{
+  position:relative;overflow:visible;
+}
+.step-num::after{
+  content:'';position:absolute;inset:-4px;border-radius:16px;
+  background:inherit;opacity:.3;filter:blur(8px);z-index:-1;
+}
+
+/* Table row highlight animation */
+.model-table tbody tr{
+  transition:background .3s,transform .2s;
+}
+.model-table tbody tr:hover{
+  background:rgba(255,215,0,.04);
+}
+
+/* Recommendation box pulse */
+.rec-box-glow{
+  animation:rec-glow 3s ease-in-out infinite;
+}
+@keyframes rec-glow{
+  0%,100%{box-shadow:0 0 0 0 rgba(34,197,94,.1)}
+  50%{box-shadow:0 0 20px 4px rgba(34,197,94,.08)}
+}
+
+/* ================================================================
+   RESPONSIVE
+   ================================================================ */
+@media(max-width:768px){
+  nav .links{display:none}
+  .card-grid{grid-template-columns:1fr}
+  .game-grid{grid-template-columns:repeat(2,1fr)}
+  .rec-grid{grid-template-columns:1fr}
+  .step{flex-direction:column}
+  .arch-diagram{padding:20px 12px}
+}
+</style>
+<style>
+/* premium.html additions: screenshots and score tiles, same palette as index.html */
+.shot{width:100%;display:block;border-radius:14px;border:1px solid var(--border);box-shadow:0 12px 40px rgba(0,0,0,.35)}
+.shot-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:14px;margin-top:20px}
+.shot-grid figure{margin:0}
+.shot-grid figcaption{font-size:13px;color:var(--text-dim);text-align:center;margin-top:6px}
+.proof{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:28px;align-items:start}
+.score-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-top:20px}
+.score{background:var(--bg-glass);border:1px solid var(--border);border-radius:14px;padding:16px;text-align:center}
+.score b{display:block;font-size:2rem;font-weight:800;color:var(--gold);line-height:1.1}
+.score b.cyan{color:var(--cyan)} .score b.green{color:var(--green)}
+.score span{font-size:13px;color:var(--text-dim)}
+.chat{background:var(--bg-glass);border:1px solid var(--border);border-radius:14px;padding:14px 18px;margin-top:12px;font-size:15px}
+.chat .q{color:var(--gold);font-weight:700}
+.chat .a{color:var(--text);margin-top:4px}
+.diagram{width:100%;max-width:900px;display:block;margin:0 auto;border-radius:14px}
+.more{margin-top:28px;text-align:center}
+.more a{color:var(--cyan);font-weight:700}
+</style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+<div class="bg-glow g1"></div>
+<div class="bg-glow g2"></div>
+<div class="bg-glow g3"></div>
+
+<nav>
+  <div class="inner">
+    <a class="logo" href="index.html" style="text-decoration:none">BOT-MMORPG-AI</a>
+    <div class="links">
+      <a href="#autoteach">AutoTeach</a>
+      <a href="#proof">Proof</a>
+      <a href="#how">How It Works</a>
+      <a href="#try">Try It</a>
+      <a href="#fair">Fair Play</a>
+    </div>
+    <a class="nav-cta" href="https://github.com/ruslanmv/BOT-MMORPG-AI/releases">Download</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="hero-content">
+    <div class="hero-badge">Premium &middot; AutoTeach &middot; Free &amp; Offline</div>
+    <h1>Teach Your AI.<br><span class="grad">Watch It Level Up.</span></h1>
+    <p>Pick your game, press go. AutoTeach trains your own AI, tests it on things it has never seen, and keeps it only if it got better. No grinding through settings. No cloud bill.</p>
+    <div class="hero-buttons">
+      <a class="btn btn-primary" href="https://github.com/ruslanmv/BOT-MMORPG-AI/releases">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+        Get It Free
+      </a>
+      <a class="btn btn-secondary" href="#proof">See The Proof</a>
+    </div>
+    <div class="hero-stats">
+      <div class="stat"><span class="stat-num">3</span><span class="stat-label">Clicks To Train</span></div>
+      <div class="stat"><span class="stat-num">48/48</span><span class="stat-label">Screens Nailed</span></div>
+      <div class="stat"><span class="stat-num">$0</span><span class="stat-label">To Run</span></div>
+      <div class="stat"><span class="stat-num">100%</span><span class="stat-label">On Your PC</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="autoteach">
+  <div class="section-inner reveal">
+    <span class="section-label gold">Premium Powers</span>
+    <h2>Your Own AI. Trained Your Way.</h2>
+    <p class="section-desc">Everything you loved about BOT-MMORPG-AI, now with a coach that trains, tests and upgrades your AI for you.</p>
+    <div class="card-grid">
+      <div class="card"><div class="card-icon gold">🎯</div><h3>3-Click Setup</h3><p>Choose your game, how you play it and how long to train. Check the plan. Hit start. That's it.</p></div>
+      <div class="card"><div class="card-icon cyan">🎥</div><h3>Console Ready</h3><p>PS5 or Switch? Plug in a capture card like Elgato. Pick it once in Settings. The AI watches the picture and never touches your console.</p></div>
+      <div class="card"><div class="card-icon purple">🧠</div><h3>AI Teacher</h3><p>A smart AI can tag your screenshots for you. Sign in with OllaBridge if you want it. Everything else works without an account.</p></div>
+      <div class="card"><div class="card-icon green">🏆</div><h3>Only Gets Better</h3><p>Every new AI is tested on fresh pictures. If it's not better than the last one, it's thrown away. Your best AI always stays.</p></div>
+      <div class="card"><div class="card-icon gold">🏷️</div><h3>Tag In Seconds</h3><p>Press 1, 2, 3 to tag a few screenshots. Your tags are the scoreboard, so you always know how good your AI really is.</p></div>
+      <div class="card"><div class="card-icon cyan">🎙️</div><h3>Talk To GamePilot</h3><p>Ask out loud while you play: "Where do I go?" Our companion app looks at your screen and answers with voice.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="proof" style="background:rgba(0,0,0,.2)">
+  <div class="section-inner reveal">
+    <span class="section-label cyan">Real Results</span>
+    <h2>We Tested It On Free Games. It Works.</h2>
+    <p class="section-desc">Real screenshots. Real scores. Two free, open-source games you can try yourself.</p>
+    <div class="proof">
+      <div>
+        <h3 style="font-size:22px;color:var(--text-bright);margin-bottom:10px">🚗 MetaDrive &mdash; like GTA driving</h3>
+        <img class="shot" src="results/img/metadrive-drive.jpg" alt="A red car on a highway with traffic ahead" loading="lazy">
+        <div class="chat"><div class="q">“What am I doing right now?”</div><div class="a">“You are driving a red car on a multi-lane highway, following traffic ahead of you.”</div></div>
+        <div class="chat"><div class="q">“Is it safe to move left?”</div><div class="a">“You're in the middle lane. The lane to your left looks clear.”</div></div>
+        <div class="score-row">
+          <div class="score"><b class="green">3/3</b><span>GamePilot answers that matched the screen</span></div>
+          <div class="score" id="md-model-score"><b class="cyan">76/80</b><span>Times our AI knew if a car was close, on new pictures</span></div>
+        </div>
+      </div>
+      <div>
+        <h3 style="font-size:22px;color:var(--text-bright);margin-bottom:10px">⚔️ Flare &mdash; like an MMORPG</h3>
+        <img class="shot" src="results/img/flare-walking.jpg" alt="A hero in a fantasy world with health bars and a minimap" loading="lazy">
+        <div class="shot-grid">
+          <figure><img class="shot" src="results/img/flare-inventory.jpg" alt="Inventory" loading="lazy"><figcaption>Inventory</figcaption></figure>
+          <figure><img class="shot" src="results/img/flare-powers.jpg" alt="Skills" loading="lazy"><figcaption>Powers</figcaption></figure>
+          <figure><img class="shot" src="results/img/flare-character.jpg" alt="Character" loading="lazy"><figcaption>Character</figcaption></figure>
+        </div>
+        <div class="score-row">
+          <div class="score"><b>48/48</b><span>Screens our AI got right that it never saw before</span></div>
+          <div class="score"><b class="cyan">29/30</b><span>Right on day one with the AI teacher</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="section-inner reveal">
+    <span class="section-label purple">How It Works</span>
+    <h2>Choose. Train. Test. Keep The Winner.</h2>
+    <p class="section-desc">Your AI trains on your PC, gets tested, and only the better one survives.</p>
+    <img class="diagram" src="images/diagram-autoteach.svg" alt="Choose your game, check the plan, train on your PC, test on new pictures, keep the better AI" loading="lazy">
+  </div>
+</section>
+
+<section id="try" style="background:rgba(0,0,0,.2)">
+  <div class="section-inner reveal">
+    <span class="section-label green">Try It Yourself</span>
+    <h2>Free Games. Free Models. Your PC.</h2>
+    <p class="section-desc">Grab the free games from their official sites, download our trained models, and see it work with your own eyes.</p>
+    <div class="card-grid">
+      <div class="card"><div class="card-icon cyan">🚗</div><h3>MetaDrive</h3><p>Free driving game. Get it from the <a href="https://github.com/metadriverse/metadrive" style="color:var(--cyan)">official page</a>.</p></div>
+      <div class="card"><div class="card-icon gold">⚔️</div><h3>Flare</h3><p>Free fantasy RPG. Get it from <a href="https://flarerpg.org/" style="color:var(--cyan)">flarerpg.org</a>.</p></div>
+      <div class="card"><div class="card-icon purple">🧠</div><h3>Our Models</h3><p>Free on Hugging Face: <a href="https://huggingface.co/ruslanmv/autoteach-flare-screens" style="color:var(--cyan)">Flare screens</a> and <a href="https://huggingface.co/ruslanmv/autoteach-metadrive-traffic" style="color:var(--cyan)">MetaDrive traffic</a>. Point one at your screenshot.</p></div>
+    </div>
+    <p class="more"><a href="https://github.com/ruslanmv/BOT-MMORPG-AI/blob/master/docs/test-worlds.md">Step-by-step guide &rarr;</a></p>
+  </div>
+</section>
+
+<section id="fair">
+  <div class="section-inner reveal">
+    <span class="section-label red">Fair Play</span>
+    <h2>Play Smart. Play Fair.</h2>
+    <div class="card-grid">
+      <div class="card"><div class="card-icon green">✅</div><h3>Free Games Only</h3><p>We test on free, open-source games and follow their licences.</p></div>
+      <div class="card"><div class="card-icon cyan">🔗</div><h3>Official Downloads</h3><p>We link to each game's own site. We never share game files.</p></div>
+      <div class="card"><div class="card-icon gold">🎮</div><h3>Single-Player</h3><p>Offline and single-player only. Never online games.</p></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p style="font-size:14px;color:var(--text-dim)">
+    <strong style="color:var(--gold)">BOT-MMORPG-AI</strong> &mdash; Apache 2.0 License &mdash; Free &amp; Open Source Forever
+  </p>
+  <p style="margin-top:8px;font-size:12px">
+    MetaDrive (Apache-2.0) and Flare (GPL-3.0, art CC-BY-SA 3.0) belong to their creators. Screenshots taken by us while testing. &middot;
+    <a href="index.html">Home</a> &middot; <a href="https://github.com/ruslanmv/BOT-MMORPG-AI">GitHub</a>
+  </p>
+</footer>
+
+
+<!-- ============================================================
+     SCRIPTS
+     ============================================================ -->
+<script>
+// =============================================
+// PARTICLE BACKGROUND ANIMATION
+// =============================================
+(function(){
+  const canvas = document.getElementById('bg-canvas');
+  const ctx = canvas.getContext('2d');
+  let W, H;
+  const particles = [];
+  const PARTICLE_COUNT = 80;
+  const CONNECT_DIST = 150;
+
+  function resize(){
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  class Particle {
+    constructor(){
+      this.x = Math.random() * W;
+      this.y = Math.random() * H;
+      this.vx = (Math.random() - 0.5) * 0.4;
+      this.vy = (Math.random() - 0.5) * 0.4;
+      this.r = Math.random() * 2 + 0.5;
+      const colors = ['rgba(255,215,0,','rgba(0,240,255,','rgba(168,85,247,'];
+      this.color = colors[Math.floor(Math.random()*colors.length)];
+    }
+    update(){
+      this.x += this.vx;
+      this.y += this.vy;
+      if(this.x < 0 || this.x > W) this.vx *= -1;
+      if(this.y < 0 || this.y > H) this.vy *= -1;
+    }
+    draw(){
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+      ctx.fillStyle = this.color + '0.6)';
+      ctx.fill();
+    }
+  }
+
+  for(let i = 0; i < PARTICLE_COUNT; i++) particles.push(new Particle());
+
+  function animate(){
+    ctx.clearRect(0, 0, W, H);
+    for(let i = 0; i < particles.length; i++){
+      particles[i].update();
+      particles[i].draw();
+      for(let j = i + 1; j < particles.length; j++){
+        const dx = particles[i].x - particles[j].x;
+        const dy = particles[i].y - particles[j].y;
+        const dist = Math.sqrt(dx*dx + dy*dy);
+        if(dist < CONNECT_DIST){
+          ctx.beginPath();
+          ctx.moveTo(particles[i].x, particles[i].y);
+          ctx.lineTo(particles[j].x, particles[j].y);
+          ctx.strokeStyle = 'rgba(255,215,0,' + (1 - dist/CONNECT_DIST) * 0.08 + ')';
+          ctx.lineWidth = 0.5;
+          ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(animate);
+  }
+  animate();
+})();
+
+// =============================================
+// SCROLL REVEAL ANIMATIONS
+// =============================================
+(function(){
+  const observer = new IntersectionObserver(function(entries){
+    entries.forEach(function(entry){
+      if(entry.isIntersecting){
+        entry.target.classList.add('visible');
+      }
+    });
+  }, {threshold: 0.1});
+
+  document.querySelectorAll('.reveal').forEach(function(el){
+    observer.observe(el);
+  });
+})();
+
+// =============================================
+// FLOATING RUNE PARTICLES (per section)
+// =============================================
+(function(){
+  const runes = ['\u2694','\u2728','\u269B','\u2726','\u272A','\u2742','\u2756','\u25C6','\u2605','\u2661'];
+  const sections = document.querySelectorAll('section');
+  sections.forEach(function(sec){
+    const container = document.createElement('div');
+    container.className = 'section-runes';
+    sec.style.position = 'relative';
+    sec.insertBefore(container, sec.firstChild);
+    for(let i = 0; i < 8; i++){
+      const rune = document.createElement('span');
+      rune.className = 'rune';
+      rune.textContent = runes[Math.floor(Math.random() * runes.length)];
+      rune.style.left = Math.random() * 100 + '%';
+      rune.style.fontSize = (16 + Math.random() * 20) + 'px';
+      rune.style.animationDuration = (15 + Math.random() * 20) + 's';
+      rune.style.animationDelay = (-Math.random() * 20) + 's';
+      container.appendChild(rune);
+    }
+  });
+})();
+
+// =============================================
+// NAV SCROLL EFFECT (shrink on scroll)
+// =============================================
+(function(){
+  var nav = document.querySelector('nav');
+  window.addEventListener('scroll', function(){
+    if(window.scrollY > 50){
+      nav.style.background = 'rgba(10,14,23,.95)';
+      nav.style.boxShadow = '0 4px 24px rgba(0,0,0,.3)';
+    } else {
+      nav.style.background = 'rgba(10,14,23,.85)';
+      nav.style.boxShadow = 'none';
+    }
+  });
+})();
+
+// =============================================
+// SMOOTH SCROLL FOR NAV LINKS
+// =============================================
+document.querySelectorAll('nav a[href^="#"]').forEach(function(link){
+  link.addEventListener('click', function(e){
+    e.preventDefault();
+    const target = document.querySelector(this.getAttribute('href'));
+    if(target){
+      target.scrollIntoView({behavior:'smooth', block:'start'});
+    }
+  });
+});
+
+// =============================================
+// ANIMATED STAT COUNTERS
+// =============================================
+(function(){
+  var animated = false;
+  var observer = new IntersectionObserver(function(entries){
+    entries.forEach(function(entry){
+      if(entry.isIntersecting && !animated){
+        animated = true;
+        document.querySelectorAll('.stat-num').forEach(function(el){
+          var text = el.textContent.trim();
+          if(text.match(/^\d+$/)){
+            var target = parseInt(text);
+            var current = 0;
+            var step = Math.max(1, Math.floor(target / 40));
+            var interval = setInterval(function(){
+              current += step;
+              if(current >= target){
+                current = target;
+                clearInterval(interval);
+              }
+              el.textContent = current;
+            }, 30);
+          }
+        });
+      }
+    });
+  }, {threshold: 0.5});
+  var stats = document.querySelector('.hero-stats');
+  if(stats) observer.observe(stats);
+})();
+</script>
+</body>
+</html>
+

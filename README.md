@@ -770,6 +770,12 @@ limitations under the License.
 
 <p align="center"><img src="docs/images/premium-labeling.png" alt="Tag a picture with one key" width="560"></p>
 
+**🎮 Tested on free games.** Our AI learned to read these screens, and you can try it yourself.
+
+<p align="center"><img src="docs/results/img/flare-walking.jpg" alt="Flare: a fantasy RPG" width="360"> <img src="docs/results/img/metadrive-drive.jpg" alt="MetaDrive: a driving game" width="400"></p>
+
+[See the results](https://ruslanmv.com/BOT-MMORPG-AI/premium.html) · [Try it yourself](docs/test-worlds.md)
+
 - 🔒 Works offline. Signing in with OllaBridge is optional.
 - 🎮 It only watches your console. It never presses buttons for you.
 - 🚫 Single-player only. No online games.
