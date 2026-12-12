@@ -782,7 +782,7 @@ limitations under the License.
 
 <p align="center"><a href="docs/videos/metadrive-demo.mp4"><img src="docs/videos/metadrive-demo.gif" alt="MetaDrive: the AI says car close or road clear while driving" width="560"></a><br><a href="docs/videos/metadrive-demo.mp4">▶ Watch the full 1-minute video</a></p>
 
-[See all results](https://ruslanmv.com/BOT-MMORPG-AI/premium.html) · [Try it yourself](docs/test-worlds.md) · [All models](docs/images/models-gallery/all-models.jpg)
+[See all results](https://ruslanmv.com/BOT-MMORPG-AI/premium.html) · [Try it yourself](docs/test-worlds.md) · [All models](docs/images/models-gallery/all-models.jpg) · [🎯 Which AI for my game?](docs/which-model.md)
 
 - 🔒 Works offline. Signing in with OllaBridge is optional.
 - 🎮 It only watches your console. It never presses buttons for you.
