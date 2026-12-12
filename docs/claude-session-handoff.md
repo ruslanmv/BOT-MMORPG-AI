@@ -62,7 +62,8 @@ UI checks and screenshots: `devtools/ui_checks/README.md`.
 
 ## 3. Where things stand
 
-Published (all audience **dev** until the owner says public), fresh-test scores:
+Published, fresh-test scores. **public** (owner-approved 2026-12-12): SuperTuxKart and
+FlightGear; all others **dev** (test worlds):
 
 | Model | Fresh test |
 |---|---|

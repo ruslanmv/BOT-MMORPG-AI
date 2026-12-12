@@ -75,3 +75,6 @@ own PC, with the same AutoTeach pipeline.
 
 Admin: `admin.py approve REPO --audience dev|public` (default dev), or change it later
 with `admin.py audience REPO dev|public`.
+
+**Recommended now (public):** SuperTuxKart (kart close ahead) and FlightGear (banking),
+both made for good-looking free games and approved by the owner on 2026-12-12.
