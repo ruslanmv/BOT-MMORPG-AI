@@ -8,6 +8,7 @@ repo="$(cd "$(dirname "$0")/../.." && pwd)"
 venv="$repo/.dev-data/sims/venv-$id"
 case "$id" in
   metadrive) pkgs=("metadrive-simulator==0.4.3") ; needs_x=1 ;;
+  highway) pkgs=("highway-env") ; needs_x=1 ; venv="$repo/.dev-data/sims/venv-metadrive" ;;
   flare)
     # System packages (Ubuntu/Debian). Flare is installed from the distribution, never bundled here.
     if command -v flare >/dev/null 2>&1 || [ -x /usr/games/flare ]; then echo "ready: flare"; exit 0; fi

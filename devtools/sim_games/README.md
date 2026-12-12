@@ -36,3 +36,16 @@ Starts Flare offline on its own virtual screen, loads the character saved in
 at a time. Each screenshot's label is the panel the script opened: `walking`,
 `inventory`, `character`, `powers`, `log`, `game_menu`. Flare is installed from
 the system packages or flarerpg.org; this project never redistributes it.
+
+## Model factory (Claude Code connector)
+
+```text
+sim_setup    {sim}                         install a test world
+sim_frames   {sim, name, steps, seed}      record frames + truth (training run)
+sim_frames   {sim, name, steps, seed: new} record a separate test run
+sim_train    {sim, runs: [train run]}      train with AutoTeach (gate decides)
+sim_eval     {sim, bundle: job id, runs: [test run]}   score on unseen data
+model_publish {..., confirm: true}         admin: publish ruslanmv/autoteach-...
+model_approve {repo_id, confirm: true}     admin: put it on the approved list
+store_search {query}                       what players see (Official or not)
+```

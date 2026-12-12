@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import ipaddress
 import json
+import re
 import os
 import secrets
 import shutil
@@ -1360,7 +1361,12 @@ def t_debug_recipe(_: dict[str, Any]) -> str:
 
 SIM_DIR = REPO / "devtools" / "sim_games"
 SIMS_DATA = DEV_DATA / "sims"
-SIM_RUNNERS = {"metadrive": "metadrive_run.py", "flare": "flare_run.py"}
+SIM_RUNNERS = {
+    "metadrive": "metadrive_run.py",
+    "flare": "flare_run.py",
+    "highway": "highway_run.py",
+}
+SIM_VENV = {"highway": "metadrive"}  # highway-env shares the simulator environment
 
 
 def _sim_catalog() -> dict[str, Any]:
@@ -1380,7 +1386,7 @@ def _sim_python(sim: str) -> Path:
             )
         return Path(sys.executable)
     rel = "Scripts/python.exe" if os.name == "nt" else "bin/python"
-    py = SIMS_DATA / f"venv-{sim}" / rel
+    py = SIMS_DATA / f"venv-{SIM_VENV.get(sim, sim)}" / rel
     if not py.exists():
         raise ToolError(f"{sim} is not installed; run sim_setup with sim={sim!r}")
     return py
@@ -1435,6 +1441,21 @@ def t_sim_setup(a: dict[str, Any]) -> dict[str, Any]:
 def sim_command(a: dict[str, Any], py: Path, out: Path) -> tuple[list[str], Any]:
     """Command line (and extra env) for one recorded run; a virtual screen when headless."""
     sim = a.get("sim") or "metadrive"
+    if sim == "highway":
+        cmd = [
+            str(py),
+            str(SIM_DIR / SIM_RUNNERS[sim]),
+            "frames",
+            f"--steps={int(a.get('steps', 200))}",
+            f"--every={int(a.get('every', 1))}",
+            f"--seed={int(a.get('seed', 0))}",
+            f"--out={out}",
+        ]
+        if _on_windows() or os.environ.get("DISPLAY"):
+            return cmd, None
+        if not shutil.which("xvfb-run"):
+            raise ToolError("no screen: install xvfb (apt-get install -y xvfb)")
+        return ["xvfb-run", "-a", *cmd], None
     if sim == "flare":  # starts its own virtual screen
         rounds = max(
             1, -(-int(a.get("steps", 60)) // 6)
@@ -1502,6 +1523,228 @@ def t_sim_frames(a: dict[str, Any]) -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
+# Model factory: record -> train -> check on fresh data -> publish -> approve
+# (development only; publish/approve are admin actions and need confirm=true)
+# ---------------------------------------------------------------------------
+
+TRAIN_SIMS = ["metadrive", "metadrive_steer", "flare", "highway"]
+
+
+def _run_dirs(names: Any) -> list[str]:
+    if not isinstance(names, list) or not names:
+        raise ToolError("give at least one recorded run name (see sim_frames)")
+    out = []
+    for n in names:
+        p = SIMS_DATA / "runs" / _safe_name(n)
+        if not (p / "truth.jsonl").exists():
+            raise ToolError(f"no recorded run {n!r} in .dev-data/sims/runs")
+        out.append(str(p))
+    return out
+
+
+def _with_result(res: dict[str, Any]) -> dict[str, Any]:
+    """Attach the script's final JSON as `result`; keep only the tail of the logs."""
+    out = _last_json(res.get("stdout") or "")
+    if isinstance(out, (dict, list)):
+        res["result"] = out
+        res.pop("stdout", None)
+    else:
+        res["stdout"] = (res.get("stdout") or "")[-1500:]
+    res["stderr"] = (res.get("stderr") or "")[-1500:]
+    return res
+
+
+def _last_json(text: str) -> Any:
+    """The JSON object a script printed last (training logs come before it)."""
+    i = text.rfind("\n{")
+    i = 0 if text.startswith("{") and i < 0 else i + 1
+    try:
+        return json.loads(text[i:])
+    except ValueError:
+        return None
+
+
+def _bundle_dir(value: str) -> Path:
+    """A bundle folder inside the repo, or a job id from a sim_train result."""
+    v = str(value or "")
+    if v.startswith("job_"):
+        hits = list(SIMS_DATA.glob(f"autoteach-*/premium/runs/{_safe_name(v)}/bundle"))
+        if not hits:
+            jobs = list(SIMS_DATA.glob(f"autoteach-*/premium/runs/{_safe_name(v)}"))
+            if jobs:
+                raise ToolError(
+                    f"{v} kept no model: only jobs the evaluation gate accepted "
+                    "export one (see the sim_train result for the reason)"
+                )
+            raise ToolError(f"no training job {v} in .dev-data/sims")
+        return hits[0]
+    p = inside(REPO, v)
+    if not (p / "student_manifest.json").exists():
+        raise ToolError(f"{v} is not a model bundle (no student_manifest.json)")
+    return p
+
+
+@tool(
+    "sim_train",
+    "Train an AutoTeach model from recorded test-world runs with the app's own runner "
+    "(plan hash, held-out test, evaluation gate, offline export). Returns the gate "
+    "decision, held-out scores and the bundle/job id. Slow on CPU (5-30 min).",
+    _obj(
+        {
+            "sim": {"type": "string", "enum": TRAIN_SIMS},
+            "runs": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "run names under .dev-data/sims/runs",
+            },
+            "dataset_id": {"type": "string"},
+            "effort": {
+                "type": "string",
+                "enum": ["quick", "balanced", "advanced"],
+                "default": "balanced",
+            },
+        },
+        ["sim", "runs"],
+    ),
+)
+def t_sim_train(a: dict[str, Any]) -> dict[str, Any]:
+    sim = a["sim"]
+    if sim not in TRAIN_SIMS:
+        raise ToolError(f"sim must be one of {TRAIN_SIMS}")
+    cmd = [
+        project_python(),
+        str(SIM_DIR / "train_from_sim.py"),
+        sim,
+        *_run_dirs(a.get("runs")),
+    ]
+    cmd += [f"--effort={a.get('effort') or 'balanced'}"]
+    # a fresh dataset per call, so a retry never stops on "already exists"
+    base = _safe_name(a.get("dataset_id") or f"{sim}-{_safe_name(a['runs'][0])}")
+    cmd += [f"--dataset-id={base}{time.strftime('-%m%d%H%M%S')}"]
+    return _with_result(run(cmd, timeout=3600))
+
+
+@tool(
+    "sim_eval",
+    "Score a trained model on a recording it never saw (accuracy, macro-F1, guessing "
+    "baseline, mistakes, CPU ms per picture). Use a fresh run with a new seed.",
+    _obj(
+        {
+            "sim": {"type": "string", "enum": TRAIN_SIMS},
+            "bundle": {
+                "type": "string",
+                "description": "job id from sim_train, or a bundle folder",
+            },
+            "runs": {"type": "array", "items": {"type": "string"}},
+        },
+        ["sim", "bundle", "runs"],
+    ),
+)
+def t_sim_eval(a: dict[str, Any]) -> dict[str, Any]:
+    cmd = [
+        project_python(),
+        str(SIM_DIR / "eval_model.py"),
+        a["sim"],
+        str(_bundle_dir(a["bundle"])),
+        *_run_dirs(a.get("runs")),
+    ]
+    return _with_result(run(cmd, timeout=1800))
+
+
+ADMIN = REPO / "devtools" / "model_store" / "admin.py"
+
+
+@tool(
+    "store_search",
+    "What players see in ModelHub -> Download models: compatible models on Hugging Face "
+    "(name starts with autoteach-, tagged bot-mmorpg-ai) and whether each is Official.",
+    _obj({"query": {"type": "string", "default": ""}}),
+)
+def t_store_search(a: dict[str, Any]) -> Any:
+    q = str(a.get("query") or "")[:60]
+    res = _with_result(run([project_python(), str(ADMIN), "search", q], timeout=120))
+    return res.get("result", res)
+
+
+@tool(
+    "model_publish",
+    "ADMIN: publish a trained bundle as an official model repo ruslanmv/autoteach-... on "
+    "Hugging Face (public). Only after the owner approved publishing, and only for free "
+    "test games; never GTA or other commercial games. Needs confirm=true.",
+    _obj(
+        {
+            "bundle": {"type": "string"},
+            "name": {"type": "string", "description": "must start with autoteach-"},
+            "title": {"type": "string"},
+            "game": {"type": "string"},
+            "genre": {"type": "string"},
+            "license": {
+                "type": "string",
+                "description": "match the game's licence (e.g. mit, apache-2.0, cc-by-sa-3.0)",
+            },
+            "summary": {"type": "string"},
+            "score": {
+                "type": "string",
+                "description": "the fresh-data result, e.g. '300/300 on new drives'",
+            },
+            "example": {
+                "type": "string",
+                "description": "picture inside the repo for the card",
+            },
+            "readme": {
+                "type": "string",
+                "description": "model card body (markdown) inside the repo",
+            },
+            "confirm": {"type": "boolean"},
+        },
+        [
+            "bundle",
+            "name",
+            "title",
+            "game",
+            "genre",
+            "license",
+            "summary",
+            "score",
+            "confirm",
+        ],
+    ),
+)
+def t_model_publish(a: dict[str, Any]) -> dict[str, Any]:
+    if a.get("confirm") is not True:
+        raise ToolError(
+            "publishing is public and needs confirm=true (owner-approved only)"
+        )
+    if not str(a["name"]).startswith("autoteach-"):
+        raise ToolError("the name must start with autoteach-")
+    cmd = [project_python(), str(ADMIN), "publish", str(_bundle_dir(a["bundle"]))]
+    for k in ("name", "title", "game", "genre", "license", "summary", "score"):
+        cmd += [f"--{k}={a[k]}"]
+    for k in ("example", "readme"):
+        if a.get(k):
+            cmd += [f"--{k}={inside(REPO, a[k])}"]
+    return run(cmd, timeout=900)
+
+
+@tool(
+    "model_approve",
+    "ADMIN: put a published model on the approved list (shows as ✓ Official in the app). "
+    "The tool downloads it, runs the app's safety check and pins its weights hash. Needs confirm=true.",
+    _obj(
+        {"repo_id": {"type": "string"}, "confirm": {"type": "boolean"}},
+        ["repo_id", "confirm"],
+    ),
+)
+def t_model_approve(a: dict[str, Any]) -> dict[str, Any]:
+    if a.get("confirm") is not True:
+        raise ToolError("approving changes the public list and needs confirm=true")
+    repo_id = str(a["repo_id"])
+    if not re.match(r"^[A-Za-z0-9][A-Za-z0-9._-]*/autoteach-[A-Za-z0-9._-]+$", repo_id):
+        raise ToolError("repo id must look like owner/autoteach-name")
+    return run([project_python(), str(ADMIN), "approve", repo_id], timeout=900)
+
+
+# ---------------------------------------------------------------------------
 # MCP stdio loop
 # ---------------------------------------------------------------------------
 
@@ -1527,7 +1770,8 @@ def handle(msg: dict[str, Any]) -> dict[str, Any] | None:
                 "to debug the backend; premium_* to inspect AutoTeach jobs and policy; voice_*/speak/transcribe for "
                 "SonicAgent speech; ollabridge_* to check the "
                 "gateway models the app's teacher would use; sim_* for development-only "
-                "test worlds (MetaDrive) with ground truth. "
+                "test worlds (MetaDrive, Flare, highway-env) with ground truth; sim_train / sim_eval / "
+                "store_search / model_publish / model_approve make and ship models for them (admin). "
                 "Audience: players are teenagers, so READMEs and player-facing text use plain, "
                 "non-technical words and pictures first; keep master's README and add new things "
                 "as a short section at the end."

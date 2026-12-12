@@ -191,6 +191,11 @@ def unapprove(a) -> None:
     print(f"removed {a.repo_id} from the approved list")
 
 
+def find(a) -> None:
+    """What players see in ModelHub -> Download models (no token needed)."""
+    print(json.dumps(store.search(a.query or ""), indent=2))
+
+
 def show(a) -> None:
     for m in _read_list(_api()).get("models", []):
         print(
@@ -224,10 +229,17 @@ def main(argv=None) -> int:
             "--key", help="file with the admin's hex Ed25519 secret (optional)"
         )
     sub.add_parser("list")
+    fs = sub.add_parser("search")
+    fs.add_argument("query", nargs="?", default="")
     a = p.parse_args(argv)
-    {"publish": publish, "approve": approve, "unapprove": unapprove, "list": show}[
-        a.cmd
-    ](a)
+    cmds = {
+        "publish": publish,
+        "approve": approve,
+        "unapprove": unapprove,
+        "list": show,
+        "search": find,
+    }
+    cmds[a.cmd](a)
     return 0
 
 

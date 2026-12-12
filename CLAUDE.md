@@ -20,7 +20,8 @@ ad-hoc shell commands:
 | Models on disk | `modelhub_models` |
 | OllaBridge teacher check | `ollabridge_models`, `ollabridge_preflight`, `ollabridge_chat` |
 | Voice (SonicAgent) | `voice_status`, `voice_list`, `speak` (optionally plays it), `transcribe`, `voice_roundtrip` |
-| GTA-like test world (dev only, never shipped) | `sim_catalog`, `sim_setup`, `sim_frames` (MetaDrive frames + ground truth, `devtools/sim_games/`) |
+| Free test worlds (dev only, never shipped) | `sim_catalog`, `sim_setup`, `sim_frames` (MetaDrive, Flare, highway-env frames + ground truth, `devtools/sim_games/`) |
+| Model factory (dev only) | `sim_train` → `sim_eval` (fresh recording, new seed) → `store_search`; admin only, owner-approved, free games only: `model_publish`, `model_approve` (need `confirm: true`) |
 
 Slash commands: `/debug-sidecar`, `/debug-autoteach-job`, `/check`.
 
@@ -56,6 +57,16 @@ Space; https, or http on loopback for a local container) with
   so keep `Optional[...]` in signatures they read.
 - Offline AutoTeach demo: `python -m bot_mmorpg.plugins.ai_training.cli demo --mode visual --data-root .dev-data/demo`.
 - Sidecar only: `make dev-sidecar`; smoke test: `make dev-sidecar-test`; full app: `make dev` (needs WebKitGTK on Linux).
+
+## Model factory rules
+
+Official models are made here for free, open-source test games only (never GTA or
+other commercial games). Publish one only after it passes AutoTeach's gate AND a
+fresh recording with a new seed (`sim_eval`); write the honest fresh-data score on
+its card. Repo names start with `autoteach-`, licence matches the game's, games are
+linked to their official sites and never bundled. The approved list
+(`ruslanmv/bot-mmorpg-ai-approved`) is changed only through `model_approve`, which
+re-checks the file and pins its weights hash. See `docs/model-store.md`.
 
 ## Who reads the README
 

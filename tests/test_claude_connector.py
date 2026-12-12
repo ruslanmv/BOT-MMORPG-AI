@@ -440,3 +440,121 @@ def test_sim_files_are_not_shipped():
     )
     resources = json.dumps(conf)
     assert "devtools" not in resources and "sim_games" not in resources
+
+
+def test_model_factory_tools_are_listed(conn):
+    tools = {t["name"]: t for t in conn.send("tools/list")["result"]["tools"]}
+    for name in (
+        "sim_frames",
+        "sim_train",
+        "sim_eval",
+        "store_search",
+        "model_publish",
+        "model_approve",
+    ):
+        assert name in tools, name
+    assert "highway" in tools["sim_frames"]["inputSchema"]["properties"]["sim"]["enum"]
+    assert tools["model_publish"]["description"].startswith("ADMIN")
+
+
+def test_publish_and_approve_need_explicit_confirm(conn):
+    err, text = conn.call(
+        "model_publish",
+        {
+            "bundle": "x",
+            "name": "autoteach-x",
+            "title": "t",
+            "game": "g",
+            "genre": "other",
+            "license": "mit",
+            "summary": "s",
+            "score": "1/1",
+            "confirm": False,
+        },
+    )
+    assert err and "confirm=true" in text
+    err, text = conn.call("model_approve", {"repo_id": "ruslanmv/autoteach-x"})
+    assert err and "confirm=true" in text
+    err, text = conn.call(
+        "model_approve", {"repo_id": "ruslanmv/not-prefixed", "confirm": True}
+    )
+    assert err and "autoteach-" in text
+
+
+def test_train_and_eval_refuse_unknown_runs_and_bundles(conn):
+    err, text = conn.call("sim_train", {"sim": "flare", "runs": ["does-not-exist"]})
+    assert err and "no recorded run" in text
+    err, text = conn.call(
+        "sim_eval", {"sim": "flare", "bundle": "../../etc", "runs": ["x"]}
+    )
+    assert err
+
+
+def test_highway_frames_command_uses_shared_venv_and_a_screen(tmp_path, monkeypatch):
+    srv = _server_module()
+    monkeypatch.setattr(srv, "SIMS_DATA", tmp_path / "sims")
+    (tmp_path / "sims" / "venv-metadrive" / "bin").mkdir(parents=True)
+    (tmp_path / "sims" / "venv-metadrive" / "bin" / "python").write_text("")
+    assert srv._sim_python("highway").parent.parent.name == "venv-metadrive"
+    monkeypatch.delenv("DISPLAY", raising=False)
+    monkeypatch.setattr(srv, "_on_windows", lambda: False)
+    monkeypatch.setattr(srv.shutil, "which", lambda n: "/usr/bin/" + n)
+    cmd, env = srv.sim_command(
+        {"sim": "highway", "steps": 50}, Path("/py"), tmp_path / "o"
+    )
+    assert (
+        cmd[:2] == ["xvfb-run", "-a"]
+        and "--steps=50" in cmd
+        and not any(c.startswith("--traffic") for c in cmd)
+    )
+
+
+def test_factory_results_are_parsed_and_datasets_are_fresh(monkeypatch):
+    """Regression: the factory read a missing "output" key and returned nothing,
+    and a retry stopped on "dataset already exists"."""
+    srv = _server_module()
+    res = srv._with_result(
+        {
+            "exit_code": 0,
+            "stdout": 'log line\n{"job_id": "job_1", "state": "rejected"}\n',
+            "stderr": "",
+        }
+    )
+    assert res["result"] == {"job_id": "job_1", "state": "rejected"}
+    assert "stdout" not in res
+    plain = srv._with_result(
+        {"exit_code": 1, "stdout": "x" * 5000, "stderr": "y" * 5000}
+    )
+    assert (
+        "result" not in plain
+        and len(plain["stdout"]) == 1500
+        and len(plain["stderr"]) == 1500
+    )
+
+    seen = []
+    monkeypatch.setattr(srv, "_run_dirs", lambda names: ["/runs/a"])
+    monkeypatch.setattr(
+        srv,
+        "run",
+        lambda cmd, timeout=0: seen.append(cmd) or {"stdout": "{}", "stderr": ""},
+    )
+    times = iter(["-1212000001", "-1212000002"])
+    monkeypatch.setattr(srv.time, "strftime", lambda fmt: next(times))
+    srv.t_sim_train({"sim": "highway", "runs": ["hw-a"]})
+    srv.t_sim_train({"sim": "highway", "runs": ["hw-a"]})
+    ids = [next(c for c in cmd if c.startswith("--dataset-id=")) for cmd in seen]
+    assert ids[0] != ids[1] and all(
+        i.startswith("--dataset-id=highway-hw-a-") for i in ids
+    )
+
+
+def test_eval_explains_a_rejected_job(monkeypatch, tmp_path):
+    srv = _server_module()
+    (tmp_path / "autoteach-highway" / "premium" / "runs" / "job_abc").mkdir(
+        parents=True
+    )
+    monkeypatch.setattr(srv, "SIMS_DATA", tmp_path)
+    with pytest.raises(srv.ToolError, match="kept no model"):
+        srv._bundle_dir("job_abc")
+    with pytest.raises(srv.ToolError, match="no training job"):
+        srv._bundle_dir("job_zzz")
