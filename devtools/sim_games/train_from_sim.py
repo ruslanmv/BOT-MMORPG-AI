@@ -86,7 +86,15 @@ SCENE_CLASSES = {
     "kaz": ["danger", "safe"],
     "stk": ["left_turn", "straight", "right_turn"],
     "flightgear": ["bank_left", "level", "bank_right"],
-    "luanti": ["sky", "ground", "tree", "leaves", "stone", "water", "sand", "snow"],
+    "luanti": [
+        "sky",
+        "ground",
+        "tree",
+        "leaves",
+        "stone",
+        "water",
+        "sand",
+    ],  # snow: too rare in our seeds
 }
 UNBALANCED = ("flare", "highway")  # already even; the rest are thinned to 2-3x
 
@@ -152,7 +160,7 @@ def load_rows(sim: str, runs: list[Path], balanced: bool = True):
     # "car close" is lopsided (heavy traffic): at most 2x. Steering keeps every turn
     # and thins out "straight" to 3x the rarest turn.
     return classes, balance(
-        rows, classes, ratio=3.0 if sim == "metadrive_steer" else 2.0
+        rows, classes, ratio={"metadrive_steer": 3.0, "luanti": 6.0}.get(sim, 2.0)
     )
 
 
