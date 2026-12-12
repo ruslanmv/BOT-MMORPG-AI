@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 360" width="900" height="360" role="img" aria-labelledby="t d">
-  <title id="t">Genre base models</title>
+  <title id="t">AutoTeach Smart Base</title>
   <desc id="d">Recordings from many free games train genre base models (racing, flying, RPG, open world, shooter, all games). A new game starts from the base of its genre instead of from zero, and gets its own small answer layer. The finished game model must still pass the gate and the fresh test.</desc>
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
@@ -31,7 +31,7 @@
 
   <path class="flow" d="M262 190 H318"/>
 
-  <text class="h" x="330" y="40">2 · GENRE BASE MODELS</text>
+  <text class="h" x="330" y="40">2 · SMART BASES (OPTIONAL)</text>
   <rect class="base" x="320" y="56" width="250" height="40" rx="10"/>
   <text class="t" x="336" y="82">🏎️ Racing base</text>
   <rect class="base" x="320" y="102" width="250" height="40" rx="10"/>

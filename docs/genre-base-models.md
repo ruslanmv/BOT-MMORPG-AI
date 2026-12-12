@@ -1,107 +1,182 @@
-# Genre base models (design)
+# AutoTeach Smart Base (design)
 
-Status: **design, not built yet**. Strictly additive: nothing that exists today
-changes unless a player or developer picks a base model.
+Status: **design, plus experiment B0 in `devtools/` only.** Strictly additive:
+nothing that exists today changes unless someone picks a Smart Base.
 
-![Genre base models](images/diagram-base-models.svg)
+![Smart Base](images/diagram-base-models.svg)
 
-## The idea in one line
+## Two kinds of model
 
-Today every game's AI starts from zero. Instead, we train a few **base models**,
-one per type of game, from all our free-game recordings. A new game then starts
-from the base of its genre, so it needs fewer pictures and learns things that carry
-over to new levels. Every game we add makes its genre's base better.
-
-## What a base model is
-
-- **The same small networks as today:** MobileNetV3-Small (about 1.1 M parameters,
-  fast on any PC) and, optionally, EfficientNet-simple (about 4.3 M). No new heavy
-  models.
-- **Only the "eyes":** the feature layers (backbone), without any game's answer
-  layer. A base can't answer anything by itself; it's a starting point for training.
-- **One per genre**, plus one for all games:
-
-| Base | Trained on (free games) | Good start for |
+| | **AutoTeach model** (exists today) | **Smart Base** (new, optional) |
 |---|---|---|
-| `autoteach-base-racing` | SuperTuxKart, MetaDrive, CarRacing, highway-env | kart and car games |
-| `autoteach-base-flying` | FlightGear, LunarLander (+ PyFlyt later) | planes, drones, space |
-| `autoteach-base-rpg` | Flare, NetHack, Knights Archers Zombies | RPG/MMORPG screens, menus, top-down fights |
-| `autoteach-base-openworld` | Luanti, Crafter, Miniworld | block and sandbox worlds, first-person exploring |
-| `autoteach-base-shooter` | ViZDoom | first-person enemies |
-| `autoteach-base-all` | every game above | anything else |
+| What it is | An AI for **one game**: it sees or plays that game | General "eyes" for **a type of game**, with no answers of its own |
+| Used for | Predictions in the app (Try it, Run Bot, GamePilot) | Only as a **starting point** to train a new AutoTeach model |
+| Made by | AutoTeach on one game's recordings | The Smart Base factory, from many free games of one genre |
+| Required? | — | **Never.** "Start from zero" always works, exactly as today |
 
-Each gets one variant per network: `-mobilenet` (default) and `-efficientnet`.
+In one line: learn once, transfer the knowledge, improve with every game. Players
+just see "Choose a game → Teach AI → Test → Use".
 
-## How a base is trained
+## What changes and what doesn't
 
-1. **Pool recordings:** take the recordings of every game in the genre. Each game
-   keeps its own labels.
-2. **One shared backbone, one small answer layer per game** (multi-task). Each
-   batch mixes the games in equal shares, so a big game doesn't drown a small one.
-3. **Held-out test per game:** whole episodes are kept apart, as today.
-4. **Save only the backbone** in a `base` bundle (`safetensors`/`weights_only`),
-   with a manifest giving the kind (`base`), genre, network, input size, version,
-   weights SHA-256, and **every game it learned from with that game's licence**.
+| Component | Action |
+|---|---|
+| AutoTeach training, gate, fresh test | Preserve |
+| Existing AutoTeach models, plans, plan hashes | Preserve |
+| ModelHub, Model Store, `approved.json` | Preserve |
+| Game connectors, capture, Run Bot | Preserve |
+| Smart Base factory and benchmark (`devtools/`) | Add |
+| Smart Base registry, resolver, loader (`plugins/ai_training/smartbase/`) | Add |
+| Optional `base_model` in a plan | Add (default: none) |
+| Base versioning and rollback | Add |
 
-## How a game model uses a base (the only change to AutoTeach)
+The app must work fully without any Smart Base.
 
-- A new optional plan field, **`base_model`**: `none` (default, exactly today's
-  behaviour) or a base id plus its pinned weights hash.
-- **Plan hash:** the field is left out of the hash when it's `none`, so every
-  existing plan keeps its hash. This is the same pattern `label_source` already uses.
-- **Training:** load the base backbone (hash checked, `weights_only=True`), add a
-  fresh answer layer for this game, train the answer layer for the first epochs,
-  then lightly fine-tune everything.
-- **Gate and fresh test: unchanged.** A model from a base must pass exactly the
-  same checks as one from zero.
+## Six families, two sizes
 
-## Proof before a base is published: "leave one game out"
-
-A base must make new games better. For each genre:
-
-1. Build the base **without** one game (for example racing without SuperTuxKart).
-2. Train that game twice, from zero and from the base, with the same pictures,
-   effort and seeds.
-3. Compare both on that game's **fresh recording**.
-
-The base is published only if **starting from the base wins**:
-
-- by at least +0.03 macro-F1 on the fresh test, or
-- by reaching the same score with half the pictures,
-
-and it must not lose badly on any game in its genre. The results go on its card.
-
-## Sharing on Hugging Face
-
-- Repos `ruslanmv/autoteach-base-<genre>-<network>`, tagged `bot-mmorpg-ai`
-  and `autoteach-base`.
-- **A separate approved list for bases** (`approved-bases.json` in the same
-  approved-list repo). Today's app never reads it, so older versions can't mistake
-  a base for a playable model. Today's `approved.json` doesn't change.
-- **Licence:** a base learns from games with different licences (GPL-2.0/3.0,
-  CC-BY-SA-3.0, MIT, Apache-2.0). It's unclear whether those licences carry over to
-  the weights, so bases start **private (dev only)**. A base becomes public only on
-  the owner's decision, with every source game and licence listed on its card.
-
-## In the app (later, small)
-
-The AutoTeach Setup step gets one extra choice under the AI Teacher:
-**"Start from: Racing base (recommended for racing games) / Start from zero"**. The
-recommendation comes from the game's genre; the player can always choose zero.
-
-## Building it step by step
-
-| Step | What | Changes existing behaviour? |
+| Family | Learns from (free games) | Good start for |
 |---|---|---|
-| B0 | Offline experiment: a racing base from MetaDrive + CarRacing + highway-env, leave SuperTuxKart out, compare on STK's 6 unseen tracks | No (scripts in `devtools/` only) |
-| B1 | `base_model` plan field (hash-preserving), loading a base in the runner, tests that old plans keep their hash | No, default `none` |
-| B2 | Factory: `factory.py base <genre>` builds a base and runs leave-one-out; connector tool `factory_base` | No |
-| B3 | Publish bases privately to Hugging Face; `approved-bases.json`; `admin.py approve --kind base` | No |
-| B4 | Setup step "Start from" choice; store section "Starting points" | No: an extra option, default zero |
+| Racing | SuperTuxKart, MetaDrive, CarRacing, highway-env | karts, cars |
+| Flying | FlightGear, LunarLander (+ PyFlyt later) | planes, drones, space |
+| RPG / MMORPG | Flare, NetHack, Knights Archers Zombies | screens, menus, top-down fights |
+| Open world | Luanti, Crafter, Miniworld | block and sandbox worlds |
+| Shooter | ViZDoom (+ future first-person games) | first-person enemies |
+| Universal | every eligible recording | anything else |
 
-## Rules that stay the same
+- Each family has two sizes: **MobileNetV3-Small** (about 1.1 M parameters, the
+  default) and **EfficientNet-simple** (about 4.3 M, only where benchmarks show it
+  pays off).
+- That's 12 variants internally, but **players never pick among 12**: the resolver
+  picks one.
 
-- Free, open-source games only; commercial games never get a shared base or model.
-- `allow_pickle=False`, `weights_only=True`, hash-pinned downloads.
-- The gate and the fresh test are never loosened for a model from a base.
-- New models stay `testing`; nothing is activated by itself.
+## Keeping bases apart from playable models
+
+Today's store finds any repo whose name starts with `autoteach-` and carries the tag
+`bot-mmorpg-ai`, including community repos not on the approved list (see
+`plugins/ai_training/store.py`). A base named `autoteach-base-*` would show up as a
+broken "community model" in today's app. So bases are kept apart in every property:
+
+| Property | AutoTeach model | Smart Base |
+|---|---|---|
+| Repo name | `autoteach-…` | `smartbase-<family>-<network>` |
+| Discovery tag | `bot-mmorpg-ai` | `bot-mmorpg-ai-base` (never `bot-mmorpg-ai`) |
+| Manifest | `student_manifest.json` | `base_manifest.json` |
+| Weights | `model.pth` | `backbone.safetensors` |
+| Approved list | `approved.json` | `approved-bases.json` |
+| Purpose | predictions | training start only |
+
+Example: `ruslanmv/smartbase-racing-mobilenet`, `ruslanmv/smartbase-openworld-efficientnet`.
+
+`base_manifest.json` gives:
+- kind `smartbase`, family, network, input size and preprocessing
+- version and parent version
+- SHA-256 of the weights and of the manifest
+- the exact tensor names and shapes
+- every source game with its licence and recording ids
+- the benchmark results
+
+The approved list pins an exact Hugging Face revision and both hashes, and it can
+be signed with the same admin key as `approved.json`.
+
+## How an AutoTeach model starts from a base
+
+1. **Resolve before approval.** `SmartBaseResolver` suggests a base from the game's
+   genre, the measured transfer results, the network, licence eligibility, app
+   compatibility and what is cached locally. It suggests Universal if that measures
+   better than the genre base, and "from zero" if nothing compatible is approved.
+2. **Pin.** The approved plan carries `base_model = {id, version, revision,
+   weights_sha256}`. The system never swaps it for another during training.
+3. **Hash stays the same when unused.** `base_model` is left out of the plan hash
+   when it's empty, the same pattern `label_source` uses, so old plans keep their hashes.
+4. **Load safely.** The base is downloaded and verified before training; training is
+   fully offline. Loading checks the network type, input contract, tensor names,
+   shapes, data types, size limits and hashes, with `weights_only` /
+   `safetensors`. Then a fresh answer layer is added for this game.
+5. **Train:** the answer layer alone first, then light fine-tuning of everything.
+6. **Same gate, same fresh test.** A model built from a base is checked exactly like
+   one from zero, and stays `testing` until a person activates it.
+
+| Situation | What happens |
+|---|---|
+| Smart Base off (default) | Exactly today's path |
+| No approved base | Offer "from zero" |
+| Offline | A cached, verified base, or "from zero" |
+| Download interrupted | Existing files untouched |
+| Hash or shape mismatch | Base rejected, nothing loaded |
+| Pinned base missing at training time | Stop safely; offer a revised plan |
+| Training fails | Current model untouched |
+
+## Improving with every new game, never destroying
+
+- **Every version is kept.** Racing v1, v2, v3… are separate repos/revisions. A
+  failed v4 never replaces an approved v3.
+- **Each new version replays earlier recordings.** A new version always trains on
+  representative recordings of the earlier games too, so it doesn't forget them.
+- **A new game can feed several families.** For example, a new block game feeds both
+  Open world and Universal.
+- **A new base never touches a player's active model.** It can only be used to
+  train a *candidate*: "Improved AI knowledge is available — Keep current model /
+  Train improved version". No forced retraining, no automatic activation.
+
+## Proof before a base is promoted
+
+"Leave one game out": build the base without the target game, then train the target
+from zero and from the base with the same loop, pictures and seeds. Score both on
+the target's **fresh recording**.
+
+| Requirement | Value |
+|---|---|
+| Better generalisation | +0.03 fresh macro-F1, **or** the same score with half the pictures |
+| Previous games | no big drop |
+| Seeds | at least 3 |
+| Independence | separate games, tracks/worlds and recording sessions |
+| Integrity | hashes verified; training offline |
+
+The answer can be "this base doesn't help this game", and it's reported as such.
+Validation recordings tune settings; the final fresh test is used once.
+
+## Licences
+
+A base learns from games under different licences (GPL-2.0/3.0, CC-BY-SA-3.0, MIT,
+Apache-2.0). Whether those carry over to the weights is unclear, so bases stay
+**private (dev only)** until the owner decides, with every source listed.
+Commercial games never feed a base.
+
+## Code layout
+
+```
+devtools/sim_games/
+  base_benchmark.py      B0: leave-one-out experiment (exists)
+  base_factory.py        build / version bases (B2)
+src/bot_mmorpg/plugins/ai_training/smartbase/   (B1+)
+  schemas.py   registry.py   resolver.py   loader.py   transfer.py   cache.py
+tests/
+  test_smartbase_compatibility.py   test_smartbase_security.py   test_smartbase_transfer.py
+```
+
+Small additive edits to existing files, each a no-op when no base is chosen:
+
+| File | Edit |
+|---|---|
+| `schemas.py` | optional `base_model`, left out of the hash when empty |
+| `advisor.py` | ask the resolver for a suggestion |
+| `runner.py` | load a verified backbone before training |
+| `api.py` | optional base availability endpoint |
+| `export.py` | record the base in the model's provenance |
+| AutoTeach UI | one switch: "Use existing AI knowledge" (off at first) |
+
+## Roadmap
+
+| Step | What | Touches the app? |
+|---|---|---|
+| **B0** | Prove transfer: Racing base without SuperTuxKart, test on STK's 6 unseen tracks; then Open world without Luanti | No |
+| B1 | `base_model` field (hash-safe), strict loader, tests that old plans and bundles are unchanged | Yes, but off by default |
+| B2 | Factory: build, benchmark and version bases, with replay | No |
+| B3 | Private HF repos with isolated names and tags, `approved-bases.json` | No |
+| B4 | One optional switch in Setup, resolver suggestion, safe fallback | Yes, off at first |
+| B5 | "Improved knowledge available" → train candidate → review → rollback | Yes |
+| B6 | More families only where transfer is proven | No |
+
+Before B4 reaches players, the full test suite must show that every existing plan,
+model bundle, offline workflow, download, activation and rollback still works with
+Smart Base off.

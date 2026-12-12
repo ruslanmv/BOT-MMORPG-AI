@@ -246,3 +246,18 @@ def test_factory_advise_ranks_missing_and_weak_models(tmp_path, monkeypatch):
     assert b["next"] == "optimize" and "left (0.40)" in b["why"]
     assert next(p for p in plan if p["sim"] == "d")["next"] == "install"
     assert [r["sim"] for r in factory.scores("b")] == ["b"]
+
+
+def test_smartbase_benchmark_keeps_class_mix_and_leaves_target_out(tmp_path):
+    import base_benchmark as bb
+
+    x = np.zeros((100, 2, 2, 3), np.uint8)
+    y = np.array([0] * 80 + [1] * 20)
+    xs, ys = bb.fraction(x, y, 0.25, seed=1)
+    assert (ys == 0).sum() == 20 and (ys == 1).sum() == 5  # same mix, a quarter
+    assert bb.fraction(x, y, 1.0, 0)[1] is y
+    with pytest.raises(SystemExit, match="leave it out"):
+        bb.main(
+            ["--sources", "stk=stk-train", "--target", "stk_karts",
+             "--target-train", "x", "--target-test", "y", "--out", str(tmp_path)]
+        )  # fmt: skip
