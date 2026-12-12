@@ -598,3 +598,24 @@ def test_factory_jobs_start_in_background_and_report(tmp_path, monkeypatch):
     )
     with pytest.raises(srv.ToolError, match="still running"):
         srv.t_factory_start({"sim": "crafter", "mode": "make"})
+
+
+def test_alive_check_never_signals_on_windows(monkeypatch):
+    """Regression: os.kill(pid, 0) is CTRL_C_EVENT on Windows and interrupted CI."""
+    srv = _server_module()
+    assert srv._alive(__import__("os").getpid()) is True
+    assert (
+        srv._alive(99999999) is False
+        and srv._alive("x") is False
+        and srv._alive(0) is False
+    )
+    if __import__("os").name == "nt":
+        return
+    calls = []
+    monkeypatch.setattr(srv.os, "name", "nt")
+    monkeypatch.setattr(srv.os, "kill", lambda *a: calls.append(a))
+    try:
+        srv._alive(12345)
+    except (AttributeError, OSError):
+        pass  # no ctypes.windll here; the point is that os.kill is never used
+    assert calls == []
