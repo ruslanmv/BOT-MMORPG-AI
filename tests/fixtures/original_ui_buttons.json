@@ -1,0 +1,219 @@
+{
+ "source": "tauri-ui/index.html on ultimate before the Premium redesign (PR #96)",
+ "buttons": [
+  {
+   "id": "btn-open-settings"
+  },
+  {
+   "id": "btn-restart-sidecar"
+  },
+  {
+   "id": "btn-chip-diagnosis"
+  },
+  {
+   "id": "btn-chip-repair"
+  },
+  {
+   "id": "install-health-retry"
+  },
+  {
+   "id": "install-health-open-logs"
+  },
+  {
+   "id": "install-health-restart-sidecar"
+  },
+  {
+   "id": "install-health-repair"
+  },
+  {
+   "id": "install-health-pip-repair"
+  },
+  {
+   "id": "install-health-av"
+  },
+  {
+   "id": "install-health-open-diagnosis"
+  },
+  {
+   "id": "install-health-dismiss"
+  },
+  {
+   "id": "btn-update-notes"
+  },
+  {
+   "id": "btn-update-later"
+  },
+  {
+   "id": "update-close"
+  },
+  {
+   "onclick": "window.showTab && window.showTab('wizard')"
+  },
+  {
+   "onclick": "window.showTab && window.showTab('run')"
+  },
+  {
+   "onclick": "window.showTab && window.showTab('wizard')"
+  },
+  {
+   "onclick": "window.showTab && window.showTab('teach')"
+  },
+  {
+   "onclick": "window.showTab && window.showTab('train')"
+  },
+  {
+   "onclick": "window.showTab && window.showTab('models')"
+  },
+  {
+   "onclick": "window.showTab && window.showTab('strategist')"
+  },
+  {
+   "id": "btnRefreshTeachPreview"
+  },
+  {
+   "id": "btnAutoGenDataset"
+  },
+  {
+   "id": "btnRecord"
+  },
+  {
+   "id": "btnRefreshDatasets"
+  },
+  {
+   "id": "btn-copy-terminal"
+  },
+  {
+   "id": "btnAnalyzeLogs"
+  },
+  {
+   "onclick": "window.showTab && window.showTab('models')"
+  },
+  {
+   "id": "btnRefreshTrainDatasets"
+  },
+  {
+   "id": "btnStartTraining"
+  },
+  {
+   "id": "btnStartBot"
+  },
+  {
+   "id": "btnRunChooseModel"
+  },
+  {
+   "id": "btnRefreshRunPreview"
+  },
+  {
+   "id": "btnInstallDrivers"
+  },
+  {
+   "id": "btn-drivers-run-diagnosis"
+  },
+  {
+   "id": "btn-drivers-copy-details"
+  },
+  {
+   "id": "mh-jt-set-active"
+  },
+  {
+   "id": "mh-jt-dismiss"
+  },
+  {
+   "id": "mh-go-run"
+  },
+  {
+   "id": "mh-refresh"
+  },
+  {
+   "id": "btnValidateModel"
+  },
+  {
+   "id": "btnOfflineEval"
+  },
+  {
+   "id": "btnSetActiveModel"
+  },
+  {
+   "id": "btnDeleteModel"
+  },
+  {
+   "id": "btn-start-wizard"
+  },
+  {
+   "id": "btn-wizard-back"
+  },
+  {
+   "id": "btn-wizard-next"
+  },
+  {
+   "id": "btnSendChat"
+  },
+  {
+   "id": "btn-close-settings-x"
+  },
+  {
+   "data-settings-tab": "general"
+  },
+  {
+   "data-settings-tab": "ai-provider"
+  },
+  {
+   "data-settings-tab": "capture"
+  },
+  {
+   "data-settings-tab": "runtime"
+  },
+  {
+   "data-settings-tab": "system-tools"
+  },
+  {
+   "id": "cap-refresh"
+  },
+  {
+   "id": "cap-test"
+  },
+  {
+   "id": "cap-save"
+  },
+  {
+   "id": "btn-doctor-rerun"
+  },
+  {
+   "id": "btn-doctor-copy"
+  },
+  {
+   "id": "btn-run-diagnosis"
+  },
+  {
+   "id": "btn-copy-support-report"
+  },
+  {
+   "id": "btn-copy-logs"
+  },
+  {
+   "id": "btn-install-gpu-pytorch"
+  },
+  {
+   "id": "btn-check-gpu"
+  },
+  {
+   "id": "btn-copy-ai-bundle"
+  },
+  {
+   "id": "btn-clear-ai-errors"
+  },
+  {
+   "id": "btn-cancel-settings"
+  },
+  {
+   "id": "btn-save-settings",
+   "onclick": "saveSettings()"
+  },
+  {
+   "id": "btn-close-patch-notes"
+  },
+  {
+   "id": "btn-patch-notes-dismiss"
+  }
+ ]
+}
