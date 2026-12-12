@@ -6,14 +6,16 @@ they answer on recordings they never trained on, right or wrong.
     .venv/bin/python devtools/sim_games/gallery.py
 """
 
-import sys, random
+import sys
+import random
 from pathlib import Path
 
 sys.path.insert(0, "devtools/sim_games")
 sys.path.insert(0, "src")
-import numpy as np, torch
+import numpy as np
+import torch
 from PIL import Image, ImageDraw, ImageFont
-import factory, train_from_sim as tfs
+import train_from_sim as tfs
 from bot_mmorpg.plugins.ai_training import export as ex
 
 GAMES = [  # sim, fresh test run, title, published repo
