@@ -568,7 +568,12 @@ def test_carracing_records_without_a_screen_and_trains():
     cmd, env = srv.sim_command(
         {"sim": "carracing", "steps": 600, "seed": 4}, Path("/py"), Path("/o")
     )
-    assert cmd[0] == "/py" and "--tracks=3" in cmd and "--seed=4" in cmd and env is None
+    assert (
+        cmd[0] == str(Path("/py"))
+        and "--tracks=3" in cmd
+        and "--seed=4" in cmd
+        and env is None
+    )
     assert "xvfb-run" not in cmd
 
 
