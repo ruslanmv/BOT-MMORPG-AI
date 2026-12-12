@@ -213,3 +213,53 @@ def test_training_from_a_base_records_it_and_zero_is_unchanged(tmp_path, monkeyp
             p2.to_dict(), p2.plan_hash, run_async=False
         )
     assert rec2.state == "failed" and "not in the local cache" in (rec2.reason or "")
+
+
+def test_approved_bases_download_is_pinned_verified_and_isolated(tmp_path):
+    from bot_mmorpg.plugins.ai_training import store
+    from bot_mmorpg.plugins.ai_training.smartbase import registry
+
+    _, src, ref = make_base(tmp_path)
+    rev = "a" * 40
+    files = {
+        n: (src / n).read_bytes()
+        for n in ("base_manifest.json", "backbone.safetensors")
+    }
+    listing = {
+        "bases": [
+            {
+                "repo_id": "ruslanmv/smartbase-racing-mobilenet",
+                "revision": rev,
+                "weights_sha256": ref["weights_sha256"],
+                "manifest_sha256": ref["manifest_sha256"],
+            },
+            {"repo_id": "someone/autoteach-sneaky", "revision": rev},  # dropped
+        ]
+    }
+
+    def fetch(url, limit):
+        assert url.startswith(store.HF_BASE + "/")
+        if url == registry.LIST_URL:
+            return json.dumps(listing).encode()
+        for name, data in files.items():
+            if url.endswith(f"/resolve/{rev}/{name}"):
+                return data
+        raise store.StoreError("not found")
+
+    assert list(registry.approved_bases(fetch)) == [
+        "ruslanmv/smartbase-racing-mobilenet"
+    ]
+    assert registry.BASE_TAG != store.TAG and registry.LIST_URL != store.APPROVED_URL
+    root = tmp_path / "premium"
+    got = registry.install_approved("ruslanmv/smartbase-racing-mobilenet", root, fetch)
+    assert got["revision"] == rev and got["weights_sha256"] == ref["weights_sha256"]
+    with pytest.raises(BaseRefError, match="not an approved"):
+        registry.install_approved("someone/autoteach-sneaky", tmp_path / "p2", fetch)
+    files["backbone.safetensors"] = files["backbone.safetensors"][:-1] + b"\x00"
+    with pytest.raises(BaseRefError, match="weights"):
+        registry.install_approved(
+            "ruslanmv/smartbase-racing-mobilenet", tmp_path / "p3", fetch
+        )
+    assert not store.compatible_name(
+        "ruslanmv/smartbase-racing-mobilenet"
+    )  # store ignores it
