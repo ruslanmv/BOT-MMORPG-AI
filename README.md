@@ -13,83 +13,9 @@
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.0%2B-ee4c2c.svg)](https://pytorch.org/)
 [![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
 
-[✨ New: AutoTeach](#-new-premium-autoteach) • [🎮 Gamer Guide](GAMER_GUIDE.md) • [Features](#-why-gamers-love-bot-mmorpg-ai) • [Quick Start](#-quick-start-for-gamers) • [See It In Action](#-see-it-in-action) • [Setup Guide](USAGE.md) • [Support](#-community--support)
+[🎮 Gamer Guide](GAMER_GUIDE.md) • [Features](#-why-gamers-love-bot-mmorpg-ai) • [Quick Start](#-quick-start-for-gamers) • [See It In Action](#-see-it-in-action) • [Setup Guide](USAGE.md) • [Support](#-community--support)
 
 </div>
-
----
-
-## ✨ New: Premium AutoTeach
-
-**Teach the bot in a few clicks.** Pick your game and capture source, choose an
-AI teacher and how hard to train, approve the plan, and AutoTeach does the rest:
-it trains, tests the new model on data it has never seen, keeps it only if it is
-better, and hands you an offline model in ModelHub.
-*"Premium" is just the name of the tab: it is free, nothing to buy.*
-
-![How AutoTeach works: choose, approve, train, test on unseen data, keep only a better model](docs/images/diagram-autoteach.svg)
-
-| 1 · Game & source | 2 · Goal, teacher & effort |
-|---|---|
-| ![Pick platform, game and capture source](docs/images/premium-autoteach/step1-source.png) | ![Choose the goal, an AI teacher and the effort](docs/images/premium-teacher-labels.png) |
-| **3 · Review & approve** | **Result** |
-| ![Review the exact plan before anything runs](docs/images/premium-autoteach/step3-review.png) | ![Held-out score vs baseline, registered for review](docs/images/premium-autoteach/result.png) |
-
-**What you get**
-
-- 🧭 **Three steps, no setup files.** The plan shows every limit up front (time,
-  storage, AI requests, $0 spending) and only the exact plan you approve can run.
-- 📊 **Honest results.** Each new model is scored on held-out episodes against a
-  simple baseline and your previous model. Worse models are rejected; better
-  ones are registered *for review*, never switched on behind your back.
-  Cancel at any time; roll back with one click.
-- 🤖 **Pick your AI teacher.** No AI (fully offline), **OllaBridge Local**
-  (vision models running on your PC through Ollama) or **OllaBridge Cloud**.
-- 🔑 **Optional Sign in with OllaBridge.** One click, approve on
-  app.ollabridge.com, and your account's AI models appear in a list, free ones
-  first. Everything else works without an account.
-- 🏷️ **New: AI teacher labels** (research simulator). A vision AI labels the
-  training frames and the student learns from them, still scored on real labels.
-  Measured live: the free OllaBridge route labeled the simulator scenes with
-  **87-89 % agreement**, and a student trained only on those labels beat the
-  baseline (macro-F1 **0.27-0.31 vs 0.14**) and passed the gate.
-- 🏷️ **New: label your own frames** for real games. Play as usual while the app
-  takes a frame every few seconds from your capture card or screen, then tag
-  about 50 of them with the number keys (driving, on foot, map, menu, cutscene…).
-  The AI teacher labels the rest; your labels are kept apart and only used to
-  score the model honestly.
-
-  <img src="docs/images/premium-labeling.png" alt="Labeling screen: a game frame, one button per label, progress 34 of 50" width="560">
-- 🎥 **Pick your capture card once** in **Settings → Capture card** (★ marks
-  cards like Elgato), press **Test** to see the resolution and frame rate, then
-  **Use this source**. Works with PS5 or Switch through a card, or a PC game
-  window, and shares the card safely with
-  [GamePilot](https://github.com/ruslanmv/GamePilot): only one app holds it at a time.
-
-![Console HDMI to the capture card, card HDMI to the TV, card USB to the PC](tauri-ui/images/diagram-console-capture.svg)
-
-<details>
-<summary>Settings → Capture card</summary>
-
-![Settings: choose the capture card, test it and use it](docs/images/settings-capture-card.png)
-
-</details>
-
-<details>
-<summary>Sign in with OllaBridge (optional)</summary>
-
-![Optional OllaBridge account box in the teacher step](docs/images/premium-ollabridge-signin.png)
-![Signed in: the account's models as the teacher list](docs/images/premium-ollabridge-signed-in.png)
-
-</details>
-
-**Good to know.** Automatic teaching is proven in the built-in research
-simulator (the student went from 10 % to 90 % success). In real games AutoTeach
-records and learns from what it *sees*; it never sends input to consoles, never
-automates online modes and never bypasses platform protections. Details:
-[AI Training Studio](docs/ai-training-studio.md) ·
-[handoff](docs/ai-training-studio-handoff.md) ·
-[evidence](docs/premium-autoteach-m0-m1-evidence.md).
 
 ---
 
@@ -823,3 +749,27 @@ limitations under the License.
 [⬆ back to top](#bot-mmorpg-ai)
 
 </div>
+
+---
+
+## ⭐ New: Premium AutoTeach
+
+**Teach your own AI in 3 steps.** It watches, learns, and shows you how good it got.
+
+<p align="center"><img src="docs/images/diagram-autoteach.svg" alt="Choose, approve, train, test, keep only a better model" width="720"></p>
+
+| 1 · Pick your game | 2 · Check the plan | 3 · See the result |
+|:---:|:---:|:---:|
+| <img src="docs/images/premium-autoteach/step1-source.png" width="260"> | <img src="docs/images/premium-autoteach/step3-review.png" width="260"> | <img src="docs/images/premium-autoteach/result.png" width="260"> |
+
+**🎥 Playing on PS5 or Switch?** Plug in a capture card like Elgato, then pick it in **Settings → Capture card**.
+
+<p align="center"><img src="tauri-ui/images/diagram-console-capture.svg" alt="Console to capture card, card to TV and PC" width="640"></p>
+
+**🏷️ Show it what's on screen:** press 1, 2, 3… to tag a few pictures. The AI does the rest.
+
+<p align="center"><img src="docs/images/premium-labeling.png" alt="Tag a picture with one key" width="560"></p>
+
+- 🔒 Works offline. Signing in with OllaBridge is optional.
+- 🎮 It only watches your console. It never presses buttons for you.
+- 🚫 Single-player only. No online games.

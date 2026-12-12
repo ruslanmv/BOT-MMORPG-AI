@@ -28,28 +28,28 @@
 
   <rect class="step" x="24" y="70" width="150" height="96" rx="14"/>
   <text class="num" x="40" y="96">1 · CHOOSE</text>
-  <text class="title" x="40" y="122">Game &amp; source</text>
-  <text class="sub" x="40" y="144">teacher · effort</text>
+  <text class="title" x="40" y="122">Your game</text>
+  <text class="sub" x="40" y="144">and how long</text>
 
   <rect class="step" x="198" y="70" width="150" height="96" rx="14"/>
   <text class="num" x="214" y="96">2 · APPROVE</text>
-  <text class="title" x="214" y="122">Exact plan</text>
-  <text class="sub" x="214" y="144">limits · $0 · consent</text>
+  <text class="title" x="214" y="122">Check the plan</text>
+  <text class="sub" x="214" y="144">free · your OK</text>
 
   <rect class="step" x="372" y="70" width="150" height="96" rx="14"/>
   <text class="num" x="388" y="96">3 · TRAIN</text>
-  <text class="title" x="388" y="122">On this PC</text>
-  <text class="sub" x="388" y="144">offline · stop anytime</text>
+  <text class="title" x="388" y="122">On your PC</text>
+  <text class="sub" x="388" y="144">stop anytime</text>
 
   <rect class="step" x="546" y="70" width="150" height="96" rx="14"/>
   <text class="num" x="562" y="96">4 · TEST</text>
-  <text class="title" x="562" y="122">Unseen data</text>
-  <text class="sub" x="562" y="144">must beat the old one</text>
+  <text class="title" x="562" y="122">New pictures</text>
+  <text class="sub" x="562" y="144">must beat the old AI</text>
 
   <rect class="ok" x="726" y="70" width="152" height="96" rx="14"/>
   <text class="num" x="742" y="96" style="fill:#00E676">5 · KEEP</text>
-  <text class="title" x="742" y="122">Better model</text>
-  <text class="sub" x="742" y="144">offline, in ModelHub</text>
+  <text class="title" x="742" y="122">Better AI</text>
+  <text class="sub" x="742" y="144">saved on your PC</text>
 
   <path class="flow" d="M174,118 L196,118" marker-end="url(#a)"/>
   <path class="flow" d="M348,118 L370,118" marker-end="url(#a)"/>
@@ -59,14 +59,14 @@
 
   <!-- bounded improvement loop -->
   <path class="back" d="M621,70 C621,24 447,24 447,68" marker-end="url(#a)"/>
-  <text class="lbl" x="534" y="30" text-anchor="middle">improve (limited rounds)</text>
+  <text class="lbl" x="534" y="30" text-anchor="middle">try again (a few times)</text>
 
   <!-- rejected -->
   <path class="rej" d="M621,166 L621,206" marker-end="url(#r)"/>
   <rect class="no" x="512" y="208" width="218" height="58" rx="12"/>
-  <text class="title" x="621" y="232" text-anchor="middle" style="font-size:14px">Worse? Rejected</text>
-  <text class="lblr" x="621" y="252" text-anchor="middle">your previous model stays</text>
+  <text class="title" x="621" y="232" text-anchor="middle" style="font-size:14px">Worse? Thrown away</text>
+  <text class="lblr" x="621" y="252" text-anchor="middle">your old AI stays</text>
 
-  <text class="sub" x="24" y="250">New models are saved for review:</text>
-  <text class="sub" x="24" y="268">you decide when to use them. Roll back in one click.</text>
+  <text class="sub" x="24" y="250">You decide when to use a new AI.</text>
+  <text class="sub" x="24" y="268">Go back to the old one in one click.</text>
 </svg>
