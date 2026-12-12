@@ -48,6 +48,7 @@ SIZE = {
     "miniworld": (160, 120),
     "kaz": (320, 180),
     "stk": (224, 126),
+    "flightgear": (224, 126),
 }
 BLOCK = {
     "metadrive": 40,
@@ -62,6 +63,7 @@ BLOCK = {
     "miniworld": 30,
     "kaz": 30,
     "stk": 30,
+    "flightgear": 30,
 }  # frames per episode (consecutive)
 
 
@@ -77,6 +79,7 @@ SCENE_CLASSES = {
     "miniworld": ["left", "ahead", "right", "not_visible"],
     "kaz": ["danger", "safe"],
     "stk": ["left_turn", "straight", "right_turn"],
+    "flightgear": ["bank_left", "level", "bank_right"],
 }
 UNBALANCED = ("flare", "highway")  # already even; the rest are thinned to 2-3x
 

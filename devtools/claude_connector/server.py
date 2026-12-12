@@ -1873,6 +1873,7 @@ FACTORY_SIMS = [
     "miniworld",
     "kaz",
     "stk",
+    "flightgear",
 ]
 
 

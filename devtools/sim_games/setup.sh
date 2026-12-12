@@ -15,6 +15,12 @@ case "$id" in
   miniworld) pkgs=("miniworld") ; needs_x=1 ; venv="$repo/.dev-data/sims/venv-metadrive" ;;  # also needs libglu1-mesa
   kaz) pkgs=("pettingzoo[butterfly]") ; needs_x=0 ; venv="$repo/.dev-data/sims/venv-metadrive" ;;
   stk) pkgs=("pystk2-gymnasium" "pillow") ; needs_x=1 ;;  # SuperTuxKart 1.5; game data downloaded by pystk2
+  flightgear)
+    # System package (Ubuntu/Debian) with the San Francisco Bay area scenery. Never bundled here.
+    if command -v fgfs >/dev/null 2>&1 || [ -x /usr/games/fgfs ]; then echo "ready: flightgear"; exit 0; fi
+    sudo_cmd=""; [ "$(id -u)" = 0 ] || sudo_cmd="sudo"
+    $sudo_cmd apt-get install -y --no-install-recommends flightgear dbus xvfb
+    echo "ready: flightgear"; exit 0 ;;
   vizdoom) pkgs=("vizdoom") ; needs_x=0 ; venv="$repo/.dev-data/sims/venv-metadrive" ;;  # ships Freedoom
   flare)
     # System packages (Ubuntu/Debian). Flare is installed from the distribution, never bundled here.

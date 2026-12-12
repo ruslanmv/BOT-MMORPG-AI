@@ -193,6 +193,28 @@
         "the game AI's controls are recorded for a model that drives"
       ],
       "official_site": "https://supertuxkart.net/"
+    },
+    {
+      "id": "flightgear",
+      "name": "FlightGear 2020.3",
+      "like": "Real flight simulator (Cessna 172P over the San Francisco Bay)",
+      "license": "GPL-2.0",
+      "install": "apt: flightgear (setup.sh flightgear); runs on CPU at ~12 fps under Xvfb with dbus-run-session",
+      "status": "verified",
+      "runner": "fg_run.py",
+      "uses": [
+        "banking model: bank left / level / bank right from the chase view (fresh test at other airports and times of day)"
+      ],
+      "official_site": "https://www.flightgear.org/"
+    },
+    {
+      "id": "pyflyt",
+      "name": "PyFlyt (drones and a fixed-wing plane)",
+      "like": "Drone and plane physics",
+      "license": "MIT",
+      "install": "pip: PyFlyt",
+      "status": "verified (runs; basic looks: test world only)",
+      "official_site": "https://github.com/jjshoots/PyFlyt"
     }
   ]
 }

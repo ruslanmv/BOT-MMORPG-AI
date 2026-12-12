@@ -53,8 +53,12 @@ RECORDERS: dict[str, dict[str, Any]] = {
     "miniworld": {"runner": "miniworld_run.py", "venv": "metadrive", "screen": True},
     "kaz": {"runner": "kaz_run.py", "venv": "metadrive", "screen": False},
     "stk": {"runner": "stk_run.py", "venv": "stk", "screen": True},
+    "flightgear": {"runner": "fg_run.py", "venv": None, "screen": True},
 }
 EFFORTS = ["quick", "balanced", "advanced"]
+# FlightGear: Bay Area airports for training; KHAF, KPAO and KCCR are kept for tests
+FG_TRAIN_AIRPORTS = ("KSFO", "KOAK", "KSJC", "KLVK", "KHWD", "KSQL", "KNUQ")
+FG_TEST_AIRPORTS = ("KHAF", "KPAO", "KCCR")
 # SuperTuxKart tracks kept for fresh tests only (the model never trains on them)
 STK_TEST_TRACKS = (
     "candela_city",
@@ -98,6 +102,17 @@ def recorder_args(sim: str, pictures: int, seed: int) -> list[str]:
             "--every=4",
             f"--seed={seed}",
         ]
+    if sim == "flightgear":  # Bay Area airports; the test three are never used here
+        import random as _r
+
+        pool = [a for a in FG_TRAIN_AIRPORTS]
+        k = max(1, min(len(pool), math.ceil(n / 300)))
+        return [
+            f"--airports={','.join(_r.Random(seed).sample(pool, k))}",
+            f"--samples={math.ceil(n / k)}",
+            "--interval=0.3",
+            f"--seed={seed}",
+        ]
     if sim == "flare":  # six labelled screens per round
         return [f"--rounds={math.ceil(n / 6)}", f"--seed={seed}"]
     raise ValueError(f"no recorder for {sim!r}")
@@ -112,6 +127,8 @@ def sim_python(sim: str) -> Path:
 
 
 def installed(sim: str) -> bool:
+    if sim == "flightgear":
+        return bool(shutil.which("fgfs") or Path("/usr/games/fgfs").exists())
     if sim == "flare":
         return bool(shutil.which("flare") or Path("/usr/games/flare").exists())
     return sim_python(sim).exists()

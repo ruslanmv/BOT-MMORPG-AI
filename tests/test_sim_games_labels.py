@@ -165,3 +165,19 @@ def test_stk_bend_sign_matches_the_game_and_test_tracks_stay_out():
     args = factory.recorder_args("stk", 2000, 3)
     tracks = args[0].split("=", 1)[1].split(",")
     assert tracks and not set(tracks) & set(factory.STK_TEST_TRACKS)
+
+
+def test_flightgear_bank_labels_and_airport_split():
+    import factory
+    import fg_run
+
+    assert (
+        fg_run.bank_scene(-30.0) == "bank_left"
+        and fg_run.bank_scene(25.0) == "bank_right"
+    )
+    assert (
+        fg_run.bank_scene(2.0) == "level" and fg_run.bank_scene(10.0) is None
+    )  # in between
+    args = factory.recorder_args("flightgear", 900, 5)
+    airports = args[0].split("=", 1)[1].split(",")
+    assert airports and not set(airports) & set(factory.FG_TEST_AIRPORTS)
