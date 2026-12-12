@@ -428,7 +428,7 @@ def test_sim_frames_needs_install_and_builds_a_headless_command(tmp_path, monkey
     assert env == {"LIBGL_ALWAYS_SOFTWARE": "1"}
     monkeypatch.setenv("DISPLAY", ":0")
     cmd, env = srv.sim_command({}, Path("/py"), tmp_path / "out")
-    assert cmd[0] == "/py" and env is None
+    assert cmd[0] == str(Path("/py")) and env is None  # "\\py" on Windows
 
 
 def test_sim_files_are_not_shipped():

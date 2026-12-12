@@ -8,6 +8,9 @@ evaluation gate and offline export a player gets. Nothing is invented here.
     .venv/bin/python devtools/sim_games/train_from_sim.py metadrive .dev-data/sims/runs/md-drive \
         --effort balanced
 
+``metadrive_steer`` learns the rule-based driver's steering (five labels from hard
+left to hard right) for ``metadrive_run.py drive``.
+
 MetaDrive labels use a gap so the test is fair: ``car_close`` (a car within 12 m
 ahead, our lane or the next), ``road_clear`` (nothing within 40 m); in-between
 frames are left out. Episodes are blocks of consecutive frames, so test frames
@@ -32,8 +35,12 @@ from bot_mmorpg.plugins.ai_training import export as ex  # noqa: E402
 from bot_mmorpg.plugins.ai_training import runner as rn  # noqa: E402
 from bot_mmorpg.plugins.ai_training.advisor import propose_plan  # noqa: E402
 
-SIZE = {"metadrive": (160, 90), "flare": (160, 120)}
-BLOCK = {"metadrive": 40, "flare": 24}  # frames per episode (consecutive)
+SIZE = {"metadrive": (160, 90), "metadrive_steer": (160, 90), "flare": (160, 120)}
+BLOCK = {
+    "metadrive": 40,
+    "metadrive_steer": 50,
+    "flare": 24,
+}  # frames per episode (consecutive)
 
 
 def metadrive_label(row: dict) -> str | None:
@@ -57,12 +64,23 @@ def load_rows(sim: str, runs: list[Path]):
         classes = ["car_close", "road_clear"]
         for r in rows:
             r["label"] = metadrive_label(r)
+    elif (
+        sim == "metadrive_steer"
+    ):  # copy the rule-based driver's steering from the picture
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from metadrive_run import STEER_BINS, steer_bin
+
+        classes = list(STEER_BINS)
+        for r in rows:
+            r["label"] = steer_bin(r["steering"])
     else:
         classes = ["walking", "inventory", "character", "powers", "log", "game_menu"]
         for r in rows:
             r["label"] = r["scene"]
     rows = [r for r in rows if r["label"] in classes]
-    return classes, balance(rows, classes)
+    # "car close" is lopsided (heavy traffic); steering is not balanced: rare hard
+    # turns would make it throw away most of the driving.
+    return classes, balance(rows, classes) if sim == "metadrive" else rows
 
 
 def balance(rows: list, classes: list, ratio: float = 2.0) -> list:
