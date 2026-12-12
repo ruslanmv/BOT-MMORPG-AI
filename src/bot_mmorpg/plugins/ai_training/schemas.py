@@ -17,7 +17,7 @@ import math
 import time
 import uuid
 from dataclasses import asdict, dataclass, field, fields
-from typing import Any
+from typing import Any, Optional
 
 # ---------------------------------------------------------------------------
 # Effort presets: explicit limits, no unlimited self-improvement.
@@ -143,6 +143,10 @@ class AutoTeachPlan:
     # (AI-inferred, kept apart); validation and the held-out test always use
     # genuine labels, so the gate still measures real performance.
     label_source: str = "genuine"
+    # Optional AutoTeach Smart Base to start from (a pinned, verified reference:
+    # id, version, weights/manifest SHA-256, revision). None = train from zero,
+    # exactly as before; then it is left out of the hash, so older plans keep theirs.
+    base_model: Optional[dict] = None
     # Managed dataset id (resolved under the plugin data root, never a path).
     # "" means the job collects its own data (simulator) or uses a fixture.
     dataset_id: str = ""
@@ -167,6 +171,8 @@ class AutoTeachPlan:
         # the hash they had before the field existed.
         if d.get("label_source") == "genuine":
             d.pop("label_source")
+        if not d.get("base_model"):
+            d.pop("base_model", None)
         return d
 
     @property
@@ -300,6 +306,10 @@ class AutoTeachPlan:
             and self.max_teacher_requests
         ):
             e.append("max_teacher_requests must be 0 without a gateway teacher")
+        if self.base_model is not None:
+            from .smartbase.schemas import validate_ref
+
+            e.extend(validate_ref(self.base_model, self.architecture))
         if self.label_source not in ("genuine", "teacher"):
             e.append("label_source must be 'genuine' or 'teacher'")
         if self.label_source == "teacher":

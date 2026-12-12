@@ -135,12 +135,14 @@ the target's **fresh recording**.
 The answer can be "this base doesn't help this game", and it's reported as such.
 Validation recordings tune settings; the final fresh test is used once.
 
-## Licences
+## Licence and author
 
-A base learns from games under different licences (GPL-2.0/3.0, CC-BY-SA-3.0, MIT,
-Apache-2.0). Whether those carry over to the weights is unclear, so bases stay
-**private (dev only)** until the owner decides, with every source listed.
-Commercial games never feed a base.
+**Owner decision (2026-12-12):** Smart Base models are released under
+**Apache-2.0**, author **Ruslan Magana Vsevolodovna** ([ruslanmv.com](https://ruslanmv.com)).
+Every base card and `base_manifest.json` carries `license: apache-2.0`, the author,
+and the list of free games it learned from with each game's own licence (credit,
+not bundling: no game files are ever included). Bases are uploaded private first
+and made public by the owner. Commercial games never feed a base.
 
 ## Code layout
 
@@ -164,6 +166,18 @@ Small additive edits to existing files, each a no-op when no base is chosen:
 | `api.py` | optional base availability endpoint |
 | `export.py` | record the base in the model's provenance |
 | AutoTeach UI | one switch: "Use existing AI knowledge" (off at first) |
+
+## Development plan
+
+| Step | Deliverable | Done when |
+|---|---|---|
+| B0 | `devtools/sim_games/base_benchmark.py`: Racing base without SuperTuxKart; 3 seeds, full and quarter data | results.json with an honest verdict |
+| B1 | `plugins/ai_training/smartbase/` (schemas, safe tensor file, cache, loader, registry, resolver); optional `base_model` in plans; runner loads a verified backbone | old plan hashes and bundles unchanged; tests for hash, validation, tampering, shape/arch mismatch, end-to-end training from a base |
+| B2 | `devtools/sim_games/base_factory.py` + connector tools (`smartbase_build`, `smartbase_list`); versions side by side, replay of earlier games | a base built, benchmarked and versioned by one call |
+| B3 | Private HF repos `ruslanmv/smartbase-<family>-<network>` (Apache-2.0), `approved-bases.json`, `admin.py approve --kind base` | download + verify into the local cache, isolated from the store |
+| B4 | Setup switch "Use existing AI knowledge" (off by default) + resolver suggestion | existing UI and buttons tests still pass |
+| B5 | "Improved knowledge available" → candidate → review → rollback | no automatic activation |
+| B6 | More families where B0-style tests show transfer | per-family evidence |
 
 ## Roadmap
 

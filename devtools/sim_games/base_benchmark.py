@@ -157,7 +157,18 @@ def train_target(
             )
             loss.backward()
             opt.step()
+    recalibrate(model, x, batch)
     return model
+
+
+def recalibrate(model, x, batch: int = 48) -> None:
+    """Same BatchNorm re-estimation AutoTeach's trainer runs (MobileNetV3's BN
+    momentum is 0.01, so a short run otherwise collapses to one answer in eval)."""
+    from bot_mmorpg.plugins.ai_training.runner import recalibrate_batchnorm
+
+    recalibrate_batchnorm(
+        model, ((to_tensor(x[s : s + batch]), None) for s in range(0, len(x), batch))
+    )
 
 
 def score(model, x, y, n_cls: int) -> dict:

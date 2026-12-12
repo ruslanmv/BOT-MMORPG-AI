@@ -1104,6 +1104,12 @@ class AutoTeachManager:
         device = torch.device("cpu")
         if model is None:
             model = get_model(plan.architecture, num_actions=n_cls, pretrained=False)
+            if plan.base_model:  # optional Smart Base; absent = exactly as before
+                from .smartbase.loader import load_verified_backbone
+
+                rec.artifacts["base_model"] = load_verified_backbone(
+                    model, plan.base_model, self.root, plan.architecture
+                )
         opt = torch.optim.AdamW(
             model.parameters(), lr=plan.learning_rate, weight_decay=0.01
         )
@@ -1173,6 +1179,7 @@ class AutoTeachManager:
             "mode": plan.mode,
             "teacher_route": plan.teacher_route,
             "architecture": plan.architecture,
+            **({"base_model": dict(plan.base_model)} if plan.base_model else {}),
             "plan_hash": plan.plan_hash,
             "dataset_id": dataset_id,
             "split_id": rec.artifacts.get("split_id"),

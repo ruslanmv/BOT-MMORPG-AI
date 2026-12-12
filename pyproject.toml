@@ -284,3 +284,4 @@ dev = [
 "tests/test_autoteach_runner.py" = ["E402"]
 "tests/test_autoteach_teacher_labels.py" = ["E402"]
 "tests/test_autoteach_labeling.py" = ["E402"]
+"tests/test_smartbase.py" = ["E402"]
