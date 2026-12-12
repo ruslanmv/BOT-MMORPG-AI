@@ -2,7 +2,7 @@
 
 ## Task for Claude Code
 
-Implement a production-quality frontend redesign of **the Premium · AutoTeach feature and its dedicated AI Teacher settings only** on the `ultimate` branch. Make it approachable for teenagers and first-time users, without reducing capabilities or changing the existing security boundaries. The core message is: **Choose a game → Set up your AI → Train → Review.**
+Implement a production-quality frontend redesign of **the Premium · AutoTeach feature and its dedicated AI Teacher settings only** on the `ultimate` branch. Make it approachable for teenagers and first-time users, without reducing capabilities or changing the existing security boundaries. The core message is: **Choose a game → Set up your AI → Train → Review.** Offline learning is the simplest default where permitted; optional OllaBridge Local and dedicated OllaBridge Cloud services are first-class teacher choices, configured once in Settings and explicitly selected for compatible plans.
 
 This is a design specification, not an implementation. The attached SVGs are editable visual references based on the proposed dark-purple gaming mockup; they are illustrative, not runtime screenshots. Do not copy example values into production.
 
@@ -15,6 +15,8 @@ This is a design specification, not an implementation. The attached SVGs are edi
 | ![Setup and approval](03-setup-approval.svg) | ![Training](04-training.svg) |
 | **Results** | |
 | ![Results](05-results.svg) | |
+| **AI Teacher settings — Local** | **AI Teacher settings — Cloud** |
+| ![Local vision model](06-ai-teacher-local.svg) | ![Dedicated Cloud services](07-ai-teacher-cloud.svg) |
 
 ## Why
 
@@ -39,7 +41,7 @@ Rename Capture source to Game connection, suggest a source only when valid, and 
 
 ## Screen 2 — Setup and explicit approval
 
-Choose a permitted learning goal and a catalog-backed training effort. Default to Quick when valid; show the actual maximum duration in minutes, not an estimated promise or raw epochs. Use the existing permitted teacher-route defaults, never automatically select cloud. Keep required dataset/teacher inputs visible when applicable. Optional advanced options may disclose local/cloud teacher selection, model, label source, request limits, technical capability details and related diagnostics.
+Choose a permitted learning goal and a catalog-backed training effort. Default to Quick when valid; show the actual maximum duration in minutes, not an estimated promise or raw epochs. Use the existing permitted teacher-route defaults, never automatically select cloud. Keep required dataset/teacher inputs visible when applicable. Show the compatible teacher choice (built-in, local, optional cloud) in the main Setup view, with a Manage teacher link to the dedicated Settings pane. Keep endpoint, model, service and account configuration in that pane; advanced options may disclose label source, request limits, technical capability details and related diagnostics.
 
 Retain a real review boundary: use the existing plan proposal call, then display a concise server-generated approval summary in the same logical Setup stage (a separate subview is fine). Show game, source, learning mode, teacher and data/label provenance, maximum duration, storage, requests, spending, relevant restrictions and privacy implications. Provide an expandable full plan including architecture, epochs, improvement rounds, rationale, caveats, evaluation threshold and plan hash. Surface blocking preflight reasons in plain language. The primary button must be **Approve & start training**, only for the current valid plan/hash; any change must require a fresh proposal/approval. Prevent duplicate start clicks and provide loading/error/retry feedback. Preserve explicit cloud consent and approved-frame boundaries; do not silently send data, spend money or require sign-in for offline paths.
 
@@ -109,7 +111,8 @@ Dark background #121217, surfaces #1E1E2E / #252535, primary purple #BB86FC, suc
 
 - [ ] The actual beginner flow is easy to understand without ML knowledge and visually matches the attached references.
 - [ ] All existing catalog-supported platforms, tasks, connectors, efforts, teacher routes and dataset flows remain usable; unsupported/blocked paths cannot bypass checks.
-- [ ] Offline Practice mode works without external teacher or account where supported.
+- [ ] Offline Practice mode works without external teacher or account where supported; both optional teacher settings mockups are implemented, and the Setup view displays the actual selected route/model/service where applicable.
+- [ ] Verify dedicated OllaBridge Cloud service support and local model compatibility according to the additional teacher acceptance criteria above.
 - [ ] Review and explicit hash-bound approval are mandatory before starting; changed settings invalidate old approval; cloud consent remains explicit.
 - [ ] Progress, cancel, reconnect and terminal states are driven by real backend state, not mock data.
 - [ ] Macro F1 and success-rate results are labeled correctly; missing metrics, ties and regressions are handled.
