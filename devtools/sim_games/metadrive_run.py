@@ -26,7 +26,8 @@ import math
 import time
 from pathlib import Path
 
-CLOSE_M = 20.0  # "car_close": a car this close ahead ...
+CLOSE_M = 12.0  # "car_close": a car this close ahead ...
+CLEAR_M = 40.0  # "road_clear": no car this close ahead; in between is "unsure"
 NEAR_LANES_M = 5.5  # ... in our lane or the lane next to it (lanes are ~3.5 m wide)
 NEARBY_M = 60.0  # cars saved in truth.jsonl, so the rule can be changed later
 
@@ -75,7 +76,8 @@ def _nearby(env):
 def _truth(env, info, step):
     me = env.agent
     near = _nearby(env)
-    close = [a for a, x in near if 0.0 < a <= CLOSE_M and abs(x) <= NEAR_LANES_M]
+    ahead = [a for a, x in near if a > 0.0 and abs(x) <= NEAR_LANES_M]
+    closest = min(ahead) if ahead else None
     speed = float(me.speed_km_h)
     return {
         "step": step,
@@ -85,8 +87,11 @@ def _truth(env, info, step):
         "route_completion": round(float(info.get("route_completion", 0.0)), 4),
         "crash": bool(info.get("crash", False)),
         "out_of_road": bool(info.get("out_of_road", False)),
-        "closest_ahead_m": min(close) if close else None,
-        "scene": "car_close" if close else "road_clear",
+        "closest_ahead_m": closest,
+        # A gap between the two labels: 19 m and 21 m look the same in a picture.
+        "scene": "car_close"
+        if closest is not None and closest <= CLOSE_M
+        else ("road_clear" if closest is None or closest > CLEAR_M else "unsure"),
         "moving": speed >= 3.0,
         "nearby": near[:8],
     }

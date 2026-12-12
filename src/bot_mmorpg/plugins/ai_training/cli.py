@@ -40,6 +40,27 @@ SELECTIONS = {
 }
 
 
+def predict(bundle_dir, images) -> list:
+    """Label screenshots with an exported model (offline; weights load safely)."""
+    import numpy as np
+    from PIL import Image
+
+    from . import evaluation as ev
+    from . import export as ex
+
+    model, man = ex.load_bundle(Path(bundle_dir))
+    h, w = man["preprocessing"]["input_shape"][:2]
+    classes = man["label_schema"]["classes"]
+    frames = np.stack(
+        [
+            np.asarray(Image.open(p).convert("RGB").resize((w, h)), np.uint8)
+            for p in images
+        ]
+    )
+    picks = ev.predict_classes(model, frames)
+    return [{"image": str(p), "label": classes[int(k)]} for p, k in zip(images, picks)]
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="autoteach")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -56,7 +77,16 @@ def main(argv=None) -> int:
     )
     d.add_argument("--rounds", type=int, default=-1, help="override improvement rounds")
     d.add_argument("--json-out", default="")
+    pr = sub.add_parser("predict", help="try an exported model on your own pictures")
+    pr.add_argument(
+        "--bundle", required=True, help="model folder with student_manifest.json"
+    )
+    pr.add_argument("images", nargs="+", help="PNG or JPG screenshots")
     args = ap.parse_args(argv)
+
+    if args.cmd == "predict":
+        print(json.dumps(predict(args.bundle, args.images), indent=2))
+        return 0
 
     if args.cmd == "catalog":
         from ..platform_bridge.platform_profiles import public_catalog

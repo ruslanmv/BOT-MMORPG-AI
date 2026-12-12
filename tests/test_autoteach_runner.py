@@ -299,3 +299,23 @@ def test_bundle_hash_tamper_rejected(mgr, tmp_path, accept_gate):
     with pytest.raises(ex.ExportError):
         ex.load_bundle(b.parent)
     assert np.isfinite(rec.metrics["test"]["candidate"]["macro_f1"])
+
+
+def test_cli_predict_labels_pictures_with_an_exported_model(mgr, tmp_path, accept_gate):
+    from PIL import Image
+
+    from bot_mmorpg.plugins.ai_training import cli
+
+    p = tiny(VISUAL, min_improvement=0.0)
+    rec = mgr.start(p.to_dict(), p.plan_hash, run_async=False)
+    assert rec.state == "review_ready"
+    bundle = tmp_path / "premium" / "runs" / rec.job_id / "bundle"
+    pics = []
+    for i, color in enumerate([(200, 30, 30), (30, 30, 200)]):
+        path = tmp_path / f"shot{i}.png"
+        Image.new("RGB", (300, 200), color).save(path)
+        pics.append(str(path))
+    out = cli.predict(bundle, pics)
+    classes = ex.load_bundle(bundle)[1]["label_schema"]["classes"]
+    assert [o["image"] for o in out] == pics
+    assert all(o["label"] in classes for o in out)

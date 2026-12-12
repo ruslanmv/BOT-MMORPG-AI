@@ -1,0 +1,143 @@
+"""Train an AutoTeach scene model from a recorded test-world run (development only).
+
+Turns frames recorded by ``metadrive_run.py`` or ``flare_run.py`` into an AutoTeach
+dataset (labels = simulator truth, provenance ``simulator_state``), then trains it
+with the product's own AutoTeach runner: the same plan check, held-out test split,
+evaluation gate and offline export a player gets. Nothing is invented here.
+
+    .venv/bin/python devtools/sim_games/train_from_sim.py metadrive .dev-data/sims/runs/md-drive \
+        --data-root .dev-data/sims/autoteach --effort balanced
+
+MetaDrive labels use a gap so the test is fair: ``car_close`` (a car within 12 m
+ahead, our lane or the next), ``road_clear`` (nothing within 40 m); in-between
+frames are left out. Episodes are blocks of consecutive frames, so test frames
+never sit right next to training frames.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "src"))
+
+from bot_mmorpg.plugins.ai_training import dataset as ds  # noqa: E402
+from bot_mmorpg.plugins.ai_training import export as ex  # noqa: E402
+from bot_mmorpg.plugins.ai_training import runner as rn  # noqa: E402
+from bot_mmorpg.plugins.ai_training.advisor import propose_plan  # noqa: E402
+
+SIZE = {"metadrive": (160, 90), "flare": (160, 120)}
+BLOCK = {"metadrive": 40, "flare": 24}  # frames per episode (consecutive)
+
+
+def metadrive_label(row: dict) -> str | None:
+    ahead = [a for a, x in row.get("nearby", []) if a > 0 and abs(x) <= 5.5]
+    m = min(ahead) if ahead else 99.0
+    return "car_close" if m <= 12 else ("road_clear" if m > 40 else None)
+
+
+def load_rows(sim: str, runs: list[Path]):
+    rows = []
+    for run in runs:
+        for line in open(run / "truth.jsonl"):
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError:
+                continue  # a recording still in progress may end mid-line
+            if (run / row["frame"]).exists():
+                row["path"] = run / row["frame"]
+                rows.append(row)
+    if sim == "metadrive":
+        classes = ["car_close", "road_clear"]
+        for r in rows:
+            r["label"] = metadrive_label(r)
+    else:
+        classes = ["walking", "inventory", "character", "powers", "log", "game_menu"]
+        for r in rows:
+            r["label"] = r["scene"]
+    return classes, [r for r in rows if r["label"] in classes]
+
+
+def build_dataset(sim: str, runs: list[Path], root: Path, dataset_id: str) -> dict:
+    classes, rows = load_rows(sim, runs)
+    w = ds.DatasetWriter(
+        root,
+        dataset_id,
+        purpose=f"Scene recognition in the {sim} test world (development only)",
+        game_id="custom",
+        platform_id="steam_pc",
+        label_classes=classes,
+        source=f"devtools/sim_games {sim} runs " + ", ".join(r.name for r in runs),
+    )
+    if w.episode_ids:
+        raise SystemExit(f"dataset {dataset_id} already exists in {root}")
+    block, size = BLOCK[sim], SIZE[sim]
+    for e, start in enumerate(range(0, len(rows), block)):
+        chunk = rows[start : start + block]
+        if len(chunk) < 4:
+            break
+        frames = np.stack(
+            [
+                np.asarray(Image.open(r["path"]).convert("RGB").resize(size), np.uint8)
+                for r in chunk
+            ]
+        )
+        labels = np.array([classes.index(r["label"]) for r in chunk], np.int64)
+        w.add_episode(f"ep-{e:04d}", frames, labels, provenance="simulator_state")
+    w.save()
+    counts = {c: sum(1 for r in rows if r["label"] == c) for c in classes}
+    return {"dataset_id": dataset_id, "frames": len(rows), "per_class": counts}
+
+
+def train(root: Path, dataset_id: str, effort: str) -> dict:
+    sel = {
+        "game_id": "custom",
+        "platform_id": "steam_pc",
+        "connector_id": "steam_pc_window",
+        "mode": "visual_only",
+        "task_id": "scene_recognition",
+        "effort": effort,
+        "teacher_route": "none",
+        "dataset_id": dataset_id,
+    }
+    plan = propose_plan(sel, hardware={"cuda": False}).validate()
+    mgr = rn.AutoTeachManager(root)
+    with ex.deny_network():  # training and evaluation are fully offline
+        rec = mgr.start(plan.to_dict(), plan.plan_hash, run_async=False)
+    return {
+        "state": rec.state,
+        "reason": rec.reason,
+        "test": rec.metrics.get("test"),
+        "gate": rec.metrics.get("gate"),
+        "model_id": rec.artifacts.get("model_id"),
+        "bundle_dir": rec.artifacts.get("bundle_dir"),
+        "job_id": rec.job_id,
+    }
+
+
+def main(argv=None) -> int:
+    p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    p.add_argument("sim", choices=sorted(SIZE))
+    p.add_argument("runs", nargs="+", help="one or more recorded run folders")
+    p.add_argument("--data-root", default=".dev-data/sims/autoteach")
+    p.add_argument("--dataset-id")
+    p.add_argument(
+        "--effort", default="balanced", choices=["quick", "balanced", "advanced"]
+    )
+    args = p.parse_args(argv)
+    runs, root = [Path(r) for r in args.runs], Path(args.data_root)
+    dataset_id = args.dataset_id or f"{args.sim}-{runs[0].name}"
+    built = build_dataset(args.sim, runs, root / "premium" / "datasets", dataset_id)
+    result = train(root, dataset_id, args.effort)
+    print(json.dumps({"dataset": built, "training": result}, indent=2, default=str))
+    return 0 if result["state"] == "review_ready" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
