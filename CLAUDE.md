@@ -20,8 +20,8 @@ ad-hoc shell commands:
 | Models on disk | `modelhub_models` |
 | OllaBridge teacher check | `ollabridge_models`, `ollabridge_preflight`, `ollabridge_chat` |
 | Voice (SonicAgent) | `voice_status`, `voice_list`, `speak` (optionally plays it), `transcribe`, `voice_roundtrip` |
-| Free test worlds (dev only, never shipped) | `sim_catalog`, `sim_setup`, `sim_frames` (MetaDrive, Flare, highway-env frames + ground truth, `devtools/sim_games/`) |
-| Model factory (dev only) | `sim_train` → `sim_eval` (fresh recording, new seed) → `store_search`; admin only, owner-approved, free games only: `model_publish`, `model_approve` (need `confirm: true`) |
+| Free test worlds (dev only, never shipped) | `sim_catalog`, `sim_setup`, `sim_frames` (MetaDrive, Flare, highway-env, CarRacing, Crafter frames + ground truth, `devtools/sim_games/`) |
+| Model factory (dev only) | **One step:** `factory_status` → `factory_start` (`make` a model or `optimize` the current one; runs in the background) → `factory_job` (gate + fresh-test verdict, `ready_to_publish`, card score). Step by step: `sim_train` → `sim_eval` → `store_search`. Admin only, owner-approved, free games only: `model_publish`, `model_approve` (need `confirm: true`) |
 
 Slash commands: `/debug-sidecar`, `/debug-autoteach-job`, `/check`.
 

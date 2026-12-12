@@ -42,6 +42,7 @@ SIZE = {
     "highway": (320, 80),
     "carracing": (96, 84),
     "crafter": (128, 128),
+    "vizdoom": (160, 120),
 }
 BLOCK = {
     "metadrive": 40,
@@ -50,6 +51,7 @@ BLOCK = {
     "highway": 25,
     "carracing": 30,
     "crafter": 30,
+    "vizdoom": 30,
 }  # frames per episode (consecutive)
 
 
@@ -59,6 +61,7 @@ SCENE_CLASSES = {
     "highway": ["lane_1", "lane_2", "lane_3", "lane_4"],
     "carracing": ["left_turn", "straight", "right_turn"],
     "crafter": ["grass", "tree", "water", "stone", "sand"],
+    "vizdoom": ["left", "center", "right", "none"],
 }
 UNBALANCED = ("flare", "highway")  # already even; the rest are thinned to 2-3x
 

@@ -13,7 +13,8 @@
         "GamePilot window/screen capture with a moving game",
         "labeling accuracy against simulator truth",
         "AutoTeach research simulator (driving)"
-      ]
+      ],
+      "model": "ruslanmv/autoteach-metadrive-traffic"
     },
     {
       "id": "flare",
@@ -26,7 +27,8 @@
       "uses": [
         "MMORPG scene labels with known truth (walking, inventory, character, powers, log, game menu)",
         "BOT-MMORPG-AI bot tests in an offline game"
-      ]
+      ],
+      "model": "ruslanmv/autoteach-flare-screens"
     },
     {
       "id": "highway_env",
@@ -38,7 +40,8 @@
       "uses": [
         "fast AutoTeach driving experiments"
       ],
-      "verified": "Linux, CPU, Xvfb: ~0.05 s per step; model ruslanmv/autoteach-highway-lanes 300/300 on new drives"
+      "verified": "Linux, CPU, Xvfb: ~0.05 s per step; model ruslanmv/autoteach-highway-lanes 300/300 on new drives",
+      "model": "ruslanmv/autoteach-highway-lanes"
     },
     {
       "id": "carracing",

@@ -39,6 +39,22 @@ the system packages or flarerpg.org; this project never redistributes it.
 
 ## Model factory (Claude Code connector)
 
+The simple way, one job in the background:
+
+```text
+factory_status                              every game: installed, current model, published
+factory_start {sim, mode: "make"}           record + train + test on a fresh recording
+factory_start {sim, mode: "optimize"}       try to beat the current model (bounded: 2 trainings)
+factory_job   {job}                         progress, gate, fresh score, ready_to_publish
+```
+
+The same from a shell: `.venv/bin/python devtools/sim_games/factory.py make crafter`.
+A model is "ready to publish" only if the gate accepts it, it beats guessing by 0.10
+macro-F1 on a fresh recording with a new seed, and (when optimizing) it beats the
+current model on those same fresh pictures.
+
+Step by step, when you need control:
+
 ```text
 sim_setup    {sim}                         install a test world
 sim_frames   {sim, name, steps, seed}      record frames + truth (training run)

@@ -1776,6 +1776,122 @@ def t_model_approve(a: dict[str, Any]) -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
+# One-command model factory (devtools/sim_games/factory.py), run in the background
+# ---------------------------------------------------------------------------
+
+FACTORY = SIM_DIR / "factory.py"
+FACTORY_JOBS = SIMS_DATA / "factory"
+FACTORY_SIMS = ["carracing", "crafter", "highway", "metadrive", "flare"]
+
+
+def _job_id(value: Any) -> str:
+    v = _safe_name(value)
+    if not v:
+        raise ToolError("give the job id from factory_start")
+    return v
+
+
+def _alive(pid: Any) -> bool:
+    try:
+        os.kill(int(pid), 0)
+        return True
+    except (OSError, ValueError, TypeError):
+        return False
+
+
+@tool(
+    "factory_status",
+    "Model factory overview: for every free test game, whether it is installed, how many "
+    "recordings exist, the current AutoTeach model and its held-out score, the published "
+    "Hugging Face model, and the latest factory jobs. Fast.",
+    _obj({}, []),
+)
+def t_factory_status(a: dict[str, Any]) -> Any:
+    res = _with_result(run([project_python(), str(FACTORY), "status"], timeout=120))
+    return res.get("result", res)
+
+
+@tool(
+    "factory_start",
+    "Start a model-factory job in the background and return its id at once. "
+    "mode 'make': record training + test pictures (new seeds), train with AutoTeach "
+    "(gate), score on the fresh test. mode 'optimize': record more pictures and a new "
+    "test, retrain on all factory recordings (balanced, then advanced effort) and keep "
+    "a result only if the gate accepts it AND it beats the current model on the same "
+    "fresh pictures. Follow it with factory_job. Takes 5-40 min on CPU. Publishing is a "
+    "separate admin step (model_publish, model_approve).",
+    _obj(
+        {
+            "sim": {"type": "string", "enum": FACTORY_SIMS},
+            "mode": {"type": "string", "enum": ["make", "optimize"]},
+            "pictures": {"type": "integer", "minimum": 100, "maximum": 30000},
+            "test_pictures": {"type": "integer", "minimum": 100, "maximum": 10000},
+            "effort": {"type": "string", "enum": ["quick", "balanced", "advanced"]},
+        },
+        ["sim", "mode"],
+    ),
+)
+def t_factory_start(a: dict[str, Any]) -> dict[str, Any]:
+    sim, mode = a["sim"], a["mode"]
+    if sim not in FACTORY_SIMS or mode not in ("make", "optimize"):
+        raise ToolError(f"sim must be one of {FACTORY_SIMS}; mode make or optimize")
+    for f in FACTORY_JOBS.glob("*/status.json"):  # one job at a time: the CPU is shared
+        try:
+            st = json.loads(f.read_text())
+        except (OSError, ValueError):
+            continue
+        if st.get("state") == "running" and _alive(st.get("pid")):
+            raise ToolError(
+                f"factory job {st.get('job')} is still running; see factory_job"
+            )
+    job = f"{sim}-{mode}-{time.strftime('%m%d%H%M%S')}"
+    cmd = [project_python(), str(FACTORY), mode, sim, f"--job={job}"]
+    cmd += [f"--pictures={int(a.get('pictures') or 3000)}"]
+    cmd += [f"--test-pictures={int(a.get('test_pictures') or 1000)}"]
+    if mode == "make":
+        cmd += [f"--effort={a.get('effort') or 'balanced'}"]
+    (FACTORY_JOBS / job).mkdir(parents=True, exist_ok=True)
+    out = open(FACTORY_JOBS / job / "stdout.txt", "w")
+    kw: dict[str, Any] = {"start_new_session": True} if os.name != "nt" else {}
+    proc = subprocess.Popen(
+        cmd,
+        cwd=REPO,
+        stdout=out,
+        stderr=subprocess.STDOUT,
+        stdin=subprocess.DEVNULL,
+        **kw,
+    )
+    return {"job": job, "pid": proc.pid, "next": "call factory_job with this id"}
+
+
+@tool(
+    "factory_job",
+    "Progress or result of a factory job: stage, each step (recordings, gate decision, "
+    "held-out and fresh-test scores), and at the end ready_to_publish with the reason "
+    "and the honest score for the model card.",
+    _obj({"job": {"type": "string"}}, ["job"]),
+)
+def t_factory_job(a: dict[str, Any]) -> dict[str, Any]:
+    d = FACTORY_JOBS / _job_id(a.get("job"))
+    f = d / "status.json"
+    if not f.exists():
+        if (d / "stdout.txt").exists():
+            return {
+                "state": "starting",
+                "stdout": (d / "stdout.txt").read_text()[-1500:],
+            }
+        raise ToolError(f"no factory job {a.get('job')!r}")
+    st = json.loads(f.read_text())
+    if st.get("state") == "running" and not _alive(st.get("pid")):
+        st["state"] = "stopped"
+        st["note"] = "the job ended without a result; see log"
+        st["log"] = (
+            (d / "stdout.txt").read_text() if (d / "stdout.txt").exists() else ""
+        )[-1500:]
+    return st
+
+
+# ---------------------------------------------------------------------------
 # MCP stdio loop
 # ---------------------------------------------------------------------------
 

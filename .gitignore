@@ -241,3 +241,6 @@ settings/session/
 # Personal Claude Code settings and dev data stay local
 .claude/settings.local.json
 .dev-data/
+
+# ViZDoom writes its settings next to where it runs (dev test worlds)
+_vizdoom.ini
