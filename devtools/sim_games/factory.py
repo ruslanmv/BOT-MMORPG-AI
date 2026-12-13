@@ -55,6 +55,7 @@ RECORDERS: dict[str, dict[str, Any]] = {
     "stk": {"runner": "stk_run.py", "venv": "stk", "screen": True},
     "flightgear": {"runner": "fg_run.py", "venv": None, "screen": True},
     "luanti": {"runner": "mt_run.py", "venv": None, "screen": False},
+    "openttd": {"runner": "ottd_run.py", "venv": None, "screen": False},
 }
 EFFORTS = ["quick", "balanced", "advanced"]
 # FlightGear: Bay Area airports for training; KHAF, KPAO and KCCR are kept for tests
@@ -114,6 +115,8 @@ def recorder_args(sim: str, pictures: int, seed: int) -> list[str]:
             "--interval=0.3",
             f"--seed={seed}",
         ]
+    if sim == "openttd":  # 20 pictures per new random map; map seeds = seed*1000+game
+        return [f"--games={math.ceil(n / 20)}", f"--seed={seed}"]
     if sim == "luanti":  # new world seeds each time; mt_run starts its own display
         k = max(1, min(6, math.ceil(n / 350)))
         return [
@@ -139,6 +142,8 @@ def sim_python(sim: str) -> Path:
 def installed(sim: str) -> bool:
     if sim == "flightgear":
         return bool(shutil.which("fgfs") or Path("/usr/games/fgfs").exists())
+    if sim == "openttd":
+        return bool(shutil.which("openttd") or Path("/usr/games/openttd").exists())
     if sim == "luanti":
         return bool(shutil.which("minetest") or Path("/usr/games/minetest").exists())
     if sim == "flare":

@@ -260,7 +260,8 @@
       "uses": [
         "which climate is this map: temperate / arctic / tropic / toyland (fresh test on new map seeds)"
       ],
-      "official_site": "https://www.openttd.org/"
+      "official_site": "https://www.openttd.org/",
+      "model": "ruslanmv/autoteach-openttd-climate"
     },
     {
       "id": "pyflyt",

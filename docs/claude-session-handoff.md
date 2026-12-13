@@ -79,6 +79,7 @@ FlightGear; all others **dev** (test worlds):
 | autoteach-lunar-pad | 1704/1705 |
 | autoteach-miniworld-box | 1345/1346 |
 | autoteach-highway-lanes | 300/300 |
+| autoteach-openttd-climate (dev) | 164/240 on 12 new maps (macro-F1 0.69; arctic weakest) |
 | autoteach-supertux-world (dev) | 142/231 on 13 unseen levels: ice 92/92, forest 38/38, night 12/101 |
 
 Tried and **not** published (honest failures):

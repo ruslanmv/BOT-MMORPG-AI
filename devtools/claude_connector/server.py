@@ -1875,6 +1875,7 @@ FACTORY_SIMS = [
     "stk",
     "flightgear",
     "luanti",
+    "openttd",
 ]
 
 

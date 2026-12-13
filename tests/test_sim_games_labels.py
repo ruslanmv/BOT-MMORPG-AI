@@ -311,3 +311,15 @@ def test_openttd_skips_off_map_views(tmp_path):
     assert not ot.usable(tmp_path / "black.png") and ot.usable(tmp_path / "grass.png")
     ot.config(tmp_path / "c.cfg", "arctic")
     assert "landscape = arctic" in (tmp_path / "c.cfg").read_text()
+
+
+def test_factory_openttd_uses_new_map_seeds():
+    import factory
+
+    a, b = (
+        factory.recorder_args("openttd", 480, 1),
+        factory.recorder_args("openttd", 240, 5001),
+    )
+    assert (
+        "--games=24" in a and "--seed=1" in a and "--seed=5001" in b
+    )  # disjoint map seeds
