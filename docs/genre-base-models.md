@@ -156,6 +156,26 @@ published. Next: a universal base from all other games (more variety) is tried o
 The first run's +0.46 "gain" was an artefact of missing BatchNorm re-estimation and
 has been discarded.
 
+### Second try: a universal base (14 games, SuperTuxKart left out)
+
+Same test, base learned from MetaDrive, CarRacing, highway-env, FlightGear,
+LunarLander, Flare, NetHack, KAZ, Luanti, Crafter, Miniworld, ViZDoom, SuperTux and
+OpenTTD (up to 1,200 pictures each, 4 epochs).
+
+| Training pictures | From zero | From universal base | Gain | Base won |
+|---|---|---|---|---|
+| 2,984 (all) | 0.800 | 0.784 | **-0.017** | 0 of 3 |
+| 745 (a quarter) | 0.749 | 0.666 | **-0.083** | 0 of 3 |
+
+**Verdict: still no transfer.** More variety hurt less than the racing-only base with
+full data, but the base never won. What we learned: "eyes" trained from zero on our
+small game recordings are too narrow to give a new game a head start, especially with
+little data, which is exactly when a base should help. Nothing is published, and the
+app switch (B4) stays unbuilt: clients should not see an option that makes their AI
+worse. The next attempt needs a different method, chosen on a validation split and
+not on the fresh test: for example a much lower learning rate for the base layers,
+or a base trained on far more pictures per game.
+
 ## Licence and author
 
 **Owner decision (2026-12-12):** Smart Base models are released under

@@ -23,14 +23,9 @@ a one-line result, and stop. Never start a second heavy job while one runs (chec
 ### A. Smart Base (in order)
 - [x] A1. **Done:** Racing base hurt STK (-0.044 full data, -0.072 quarter, 0/6 seeds); written to genre-base-models.md. Read B0 result (`.dev-data/sims/smartbase/b0-racing/results.json`). Write the
       verdict (gain per fraction, seeds won) into `docs/genre-base-models.md` "B0 results".
-- [ ] A2. (B0 showed no transfer → try the universal base once, then record) If B0 shows transfer: `base_factory.py build racing` (all 4 games) → v1;
-      `smartbase_admin.py publish` (private) → `approve`. If not: try 10 base epochs
-      or the universal family once, then record the result either way.
-- [ ] A3. B0 for open world: base from crafter + miniworld, target luanti
-      (`--target luanti --target-train mt-train,mt-train2 --target-test mt-test`).
-- [ ] A4. B4 (UI, off by default): in the AutoTeach Setup step an "Use existing AI
-      knowledge" switch, hidden unless a verified base is installed; resolver
-      suggestion text; existing UI/button tests must still pass.
+- [x] A2. **Done, no transfer:** universal base (14 games) also lost to "from zero" on STK in 6/6 runs (-0.017 full data, -0.083 quarter). Nothing built or published.
+- [x] A3. **Deferred:** the same method failed twice; a Luanti run would test the method again, not a new idea. Needs a method change first (see genre-base-models.md).
+- [x] A4. **Deferred on purpose:** no base helps yet, so no app switch (clients first: never offer an option that makes their AI worse). Code (B1-B3) stays in place, off by default.
 
 ### B. Ten more good-looking free games (one model each)
 Label truth must come from the game or from what we control (e.g. which screen we
@@ -66,3 +61,4 @@ If a game won't run here, write why in this file and move to the next.
 - 2026-12-13 04:40 Full test suite green: 776 passed, 4 skipped. Endless Sky probed (see B6). Luanti extra recording at 440+/2400.
 - 2026-12-13 05:00 Luanti v2 (3,099 pictures, balanced) rejected by the gate: 0.473 vs current 0.554 (current also scored on some of its own training worlds). One bounded retry with advanced effort running.
 - 2026-12-13 05:50 Luanti advanced retry rejected (0.549 vs 0.554); v1 published as test world with honest per-answer scores.
+- 2026-12-13 07:00 Universal base: no transfer (0/6). A2 done, A3/A4 deferred with reasons.
