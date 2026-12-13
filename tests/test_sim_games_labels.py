@@ -363,3 +363,11 @@ def test_widelands_skips_open_water(tmp_path):
     assert wl.mostly_water(tmp_path / "sea.png") and not wl.mostly_water(
         tmp_path / "land.png"
     )
+
+
+def test_trainer_labels_match_published_supertux_model():
+    import train_from_sim as t
+
+    # the published autoteach-supertux-world has three answers; videos and fresh
+    # tests must use the same list, or night frames silently disappear
+    assert t.SCENE_CLASSES["supertux"] == ["ice", "forest", "night"]

@@ -47,11 +47,9 @@ card + Game Library card ("Coming soon" until published).
 If a game won't run here, write why in this file and move to the next.
 
 ### D. Evidence videos (owner request, 2026-12-13)
-- [ ] D1. A 30-60 s video for every published model, made from its fresh test recording
-      with the published model (`devtools/sim_games/batch/make_model_videos.sh`).
-- [ ] D2. Upload all videos to the HF dataset `ruslanmv/bot-mmorpg-ai-videos` and link
-      each from its model card (`batch/upload_model_videos.py --cards`).
-- [ ] D3. YouTube: prepare titles/descriptions only; uploading needs the owner's account.
+- [x] D1. **Done:** 12 new videos (36-50 s) from fresh recordings + 4 earlier clips = 16 videos. SuperTux re-made after a label-list bug hid its night levels (now honest 142/231).
+- [x] D2. **Done:** all 16 on `ruslanmv/bot-mmorpg-ai-videos` (public dataset), linked from every model card and from the Game Library ("▶ Watch"); store still marks the models approved.
+- [x] D3. **Prepared:** titles and descriptions in `docs/videos/youtube.md`; the owner uploads (needs their YouTube account).
 
 ### C. Funnel (after each published model)
 - [x] C1. (done for each published model) Game Library card moved to "Ready now" with a real screenshot (and a GIF when cheap).
@@ -102,3 +100,4 @@ via a save file.
 - 2026-12-13 06:15 Widelands recorder works (editor view, theme from the map file); Freeciv installed.
 - 2026-12-13 07:15 Endless Sky published (104/108). Widelands recording.
 - 2026-12-13 07:45 Widelands recording started for real (a wait loop matched its own command line and waited forever; fixed by starting directly). Freeciv refuses root (deferred).
+- 2026-12-13 08:45 Evidence videos done and uploaded (16), card + Game Library links, YouTube texts prepared.

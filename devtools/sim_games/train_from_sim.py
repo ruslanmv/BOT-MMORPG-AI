@@ -100,10 +100,8 @@ SCENE_CLASSES = {
     "openttd": ["temperate", "arctic", "tropic", "toyland"],
     "endless_sky": ["landed", "flying", "map", "info"],
     "widelands": ["summer", "winter", "desert", "wasteland"],
-    "supertux": [
-        "ice",
-        "forest",
-    ],  # night: only 6 Halloween levels exist (v1 test: 89/101 wrong)
+    # the published model's three answers; night is weak (only 6 Halloween levels exist)
+    "supertux": ["ice", "forest", "night"],
     "luanti": [
         "sky",
         "ground",
