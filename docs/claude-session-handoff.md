@@ -121,3 +121,15 @@ ruslanmv.com/BOT-MMORPG-AI/ only after the owner merges `ultimate` into `master`
 - Factory now has `advise` / `scores` / `measure` (connector: `factory_advise`,
   `factory_scores`). Fresh scores go to `.dev-data/sims/factory/scoreboard.jsonl`.
 - Design for genre base models: `docs/genre-base-models.md` (B0 to B4, additive).
+
+## Overnight 2026-12-13 (read this next)
+
+- New test-world models: SuperTux, OpenTTD, Luanti, Endless Sky (see the model table above).
+  Widelands recording/training was in progress; check `.dev-data/sims/runs/wl-*`.
+- Smart Base: racing and universal bases both gave no transfer (12/12 runs worse); details
+  in `docs/genre-base-models.md`. Code is in place, off by default.
+- Not feasible yet (reasons in `docs/overnight-plan.md`): Wesnoth factions, Hedgewars,
+  Freeciv (needs a non-root user).
+- How to add the next game: `docs/adding-a-free-game.md`. Reusable steps:
+  `devtools/sim_games/batch/{fresh_eval.py,card_images.py,make_model_videos.sh,upload_model_videos.py}`.
+- Work queue and morning report: `docs/overnight-plan.md`.

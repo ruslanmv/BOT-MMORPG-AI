@@ -11,3 +11,17 @@
 
 Shell scripts write logs to `$OUT` (default `/tmp/ui-checks`). OllaBridge scripts use the
 paired device in `~/.config/botmmo/pair.json` and free routes only.
+
+## Added 2026-12-13
+
+| Script | What it does |
+|---|---|
+| `fresh_eval.py` | Score a trained bundle on a fresh recording, print the honest numbers and the publish rule, append to the factory scoreboard |
+| `card_images.py` | 2x2 example grid for the HF card + Game Library cover from a fresh recording |
+| `make_model_videos.sh` | 30-60 s evidence video for every published model (fresh recording, published model) |
+| `upload_model_videos.py` | Upload the videos to `ruslanmv/bot-mmorpg-ai-videos` and link them from each model card (`--cards`) |
+
+Recorders added tonight (in `devtools/sim_games/`): `stx_run.py` (SuperTux), `ottd_run.py`
+(OpenTTD), `es_run.py` (Endless Sky), `wl_run.py` (Widelands), `wesnoth_run.py` (Wesnoth, model failed),
+`mt_run.py` (Luanti). Smart Base: `base_benchmark.py`, `base_factory.py`,
+`devtools/model_store/smartbase_admin.py`. Recipe: `docs/adding-a-free-game.md`.
