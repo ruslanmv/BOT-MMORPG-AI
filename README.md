@@ -749,3 +749,41 @@ limitations under the License.
 [⬆ back to top](#bot-mmorpg-ai)
 
 </div>
+
+---
+
+## ⭐ New: Premium AutoTeach
+
+**Teach your own AI in 3 steps.** It watches, learns, and shows you how good it got.
+
+<p align="center"><img src="docs/images/diagram-autoteach.svg" alt="Choose, approve, train, test, keep only a better model" width="720"></p>
+
+| 1 · Pick your game | 2 · Check the plan | 3 · See the result |
+|:---:|:---:|:---:|
+| <img src="docs/images/premium-autoteach/step1-source.png" width="260"> | <img src="docs/images/premium-autoteach/step3-review.png" width="260"> | <img src="docs/images/premium-autoteach/result.png" width="260"> |
+
+**🎥 Playing on PS5 or Switch?** Plug in a capture card like Elgato, then pick it in **Settings → Capture card**.
+
+<p align="center"><img src="tauri-ui/images/diagram-console-capture.svg" alt="Console to capture card, card to TV and PC" width="640"></p>
+
+**🏷️ Show it what's on screen:** press 1, 2, 3… to tag a few pictures. The AI does the rest.
+
+<p align="center"><img src="docs/images/premium-labeling.png" alt="Tag a picture with one key" width="560"></p>
+
+**🛒 Get ready-made AIs.** Open **ModelHub → Download models**, pick one, press **Download**.
+
+<p align="center"><img src="docs/images/model-store/store-test-worlds.png" alt="ModelHub: download ready-made AI models" width="720"></p>
+
+**🎮 Tested on free games.** Here is our AI on pictures it never saw before. ✓ means it was right.
+
+<p align="center"><img src="docs/images/models-gallery/autoteach-flare-screens.jpg" alt="Flare: the AI tells which screen is open" width="720"></p>
+
+**🚗 Watch it drive.** One minute on a road it never saw. ✓ means the AI was right.
+
+<p align="center"><a href="docs/videos/metadrive-demo.mp4"><img src="docs/videos/metadrive-demo.gif" alt="MetaDrive: the AI says car close or road clear while driving" width="560"></a><br><a href="docs/videos/metadrive-demo.mp4">▶ Watch the full 1-minute video</a></p>
+
+[See all results](https://ruslanmv.com/BOT-MMORPG-AI/premium.html) · [Try it yourself](docs/test-worlds.md) · [All models](docs/images/models-gallery/all-models.jpg) · [🎯 Which AI for my game?](docs/which-model.md)
+
+- 🔒 Works offline. Signing in with OllaBridge is optional.
+- 🎮 It only watches your console. It never presses buttons for you.
+- 🚫 Single-player only. No online games.

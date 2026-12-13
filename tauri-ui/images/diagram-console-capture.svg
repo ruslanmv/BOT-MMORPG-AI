@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 320" width="760" height="320" role="img" aria-labelledby="t d">
+  <title id="t">Connecting a console through a capture card</title>
+  <desc id="d">Console HDMI OUT goes to the capture card HDMI IN. The card's HDMI OUT goes to the TV, where you play. The card's USB goes to the PC running BOT-MMORPG-AI or GamePilot. Picture and sound only: the PC never controls the console.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#BB86FC"/>
+    </marker>
+    <linearGradient id="card" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2a2140"/><stop offset="1" stop-color="#1c1a2b"/>
+    </linearGradient>
+  </defs>
+  <style>
+    .panel { fill: #13131b; }
+    .box { fill: #1e1e2a; stroke: #3a3a4d; stroke-width: 1.5; }
+    .hero { fill: url(#card); stroke: #BB86FC; stroke-width: 2; }
+    .title { font: 700 17px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #f2f2f7; }
+    .sub { font: 400 12.5px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #a9a9bd; }
+    .port { font: 700 10.5px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #BB86FC; letter-spacing: .06em; }
+    .wire { stroke: #BB86FC; stroke-width: 2.5; fill: none; }
+    .label { font: 600 12px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #d9c8ff; }
+    .note { font: 600 13px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #00E676; }
+  </style>
+  <rect class="panel" x="0" y="0" width="760" height="320" rx="18"/>
+
+  <!-- Console -->
+  <rect class="box" x="30" y="115" width="160" height="84" rx="14"/>
+  <text class="title" x="110" y="152" text-anchor="middle">Console</text>
+  <text class="sub" x="110" y="174" text-anchor="middle">PS5 · Switch dock</text>
+
+  <!-- Capture card -->
+  <rect class="hero" x="285" y="96" width="190" height="122" rx="16"/>
+  <text class="title" x="380" y="146" text-anchor="middle">Capture card</text>
+  <text class="sub" x="380" y="168" text-anchor="middle">e.g. Elgato HD60 X</text>
+  <text class="port" x="295" y="206">HDMI IN</text>
+  <text class="port" x="465" y="114" text-anchor="end">HDMI OUT</text>
+  <text class="port" x="465" y="206" text-anchor="end">USB</text>
+
+  <!-- TV -->
+  <rect class="box" x="580" y="34" width="150" height="76" rx="14"/>
+  <text class="title" x="655" y="68" text-anchor="middle">TV</text>
+  <text class="sub" x="655" y="90" text-anchor="middle">you play here</text>
+
+  <!-- PC -->
+  <rect class="box" x="580" y="190" width="150" height="86" rx="14"/>
+  <text class="title" x="655" y="224" text-anchor="middle">PC</text>
+  <text class="sub" x="655" y="245" text-anchor="middle">BOT-MMORPG-AI</text>
+  <text class="sub" x="655" y="262" text-anchor="middle">GamePilot</text>
+
+  <!-- Wires -->
+  <path class="wire" d="M190,157 L283,157" marker-end="url(#arrow)"/>
+  <text class="label" x="236" y="148" text-anchor="middle">HDMI</text>
+  <path class="wire" d="M475,120 C525,120 530,72 578,72" marker-end="url(#arrow)"/>
+  <text class="label" x="528" y="84" text-anchor="middle">HDMI</text>
+  <path class="wire" d="M475,198 C525,198 530,233 578,233" marker-end="url(#arrow)"/>
+  <text class="label" x="532" y="256" text-anchor="middle">USB 3</text>
+
+  <text class="note" x="380" y="302" text-anchor="middle">Picture and sound only · the PC never controls the console</text>
+</svg>

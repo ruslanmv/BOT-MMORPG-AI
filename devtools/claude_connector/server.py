@@ -1,0 +1,2241 @@
+"""BOT-MMORPG-AI developer connector for Claude Code (a local MCP server).
+
+It gives Claude Code first-hand access to the things a developer looks at
+when debugging this app: the test suite, the linter, the FastAPI sidecar
+and its captured errors, Premium AutoTeach jobs and lineage, ModelHub
+models and the platform/session policy.
+
+Design rules
+------------
+* Stdlib only. It must start even when the project's own dependencies are
+  broken, because that is exactly when you need it. Anything that needs
+  torch or ``bot_mmorpg`` runs in a child process with the project's
+  Python (``probes.py``).
+* Local first. Sidecar HTTP goes to loopback only. The ollabridge_* tools
+  are the one exception: they call the OllaBridge gateway you configured
+  (Cloud or Local), a few requests per call, through the app's own client,
+  and the voice tools, which call the SonicAgent service (BOTMMO_SONIC_URL).
+* Read-mostly. The only things it changes are a sidecar it started itself
+  (start/stop), demo runs written under ``.dev-data/claude/`` and requests
+  you explicitly send to a loopback sidecar. It never edits source files,
+  never touches ``active_model.json``, never pushes, never installs.
+* Bounded. Every subprocess has a timeout and every answer is truncated.
+
+Transport: MCP over stdio (newline-delimited JSON-RPC 2.0). Register it
+with Claude Code through the repository's ``.mcp.json``.
+"""
+
+from __future__ import annotations
+
+import ipaddress
+import json
+import re
+import os
+import secrets
+import shutil
+import subprocess
+import sys
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from collections import deque
+from pathlib import Path
+from typing import Any, Callable
+
+SERVER_NAME = "bot-mmorpg-dev"
+SERVER_VERSION = "0.1.0"
+DEFAULT_PROTOCOL = "2025-06-18"
+REPO = Path(__file__).resolve().parents[2]
+HERE = Path(__file__).resolve().parent
+DEV_DATA = REPO / ".dev-data"
+MAX_TEXT = 60_000
+
+
+class ToolError(Exception):
+    """A user-facing error: returned as an MCP tool error, not a crash."""
+
+
+# ---------------------------------------------------------------------------
+# helpers
+# ---------------------------------------------------------------------------
+
+
+def project_python() -> str:
+    """The interpreter that has the project's dependencies."""
+    env = os.environ.get("BOTMMO_PYTHON", "").strip()
+    if env:
+        return env
+    for cand in (
+        REPO / ".venv" / "bin" / "python",
+        REPO / ".venv" / "Scripts" / "python.exe",
+    ):
+        if cand.exists():
+            return str(cand)
+    return sys.executable
+
+
+def clip(text: str, limit: int = MAX_TEXT) -> str:
+    if len(text) <= limit:
+        return text
+    half = limit // 2
+    return (
+        text[:half] + f"\n... [{len(text) - limit} characters cut] ...\n" + text[-half:]
+    )
+
+
+def tail(text: str, lines: int) -> str:
+    return "\n".join(text.splitlines()[-lines:])
+
+
+def run(
+    cmd: list[str], timeout: float, env: dict[str, str] | None = None
+) -> dict[str, Any]:
+    """Run a command (no shell) inside the repo with a hard timeout."""
+    full_env = dict(os.environ)
+    full_env["PYTHONPATH"] = os.pathsep.join(
+        [str(REPO / "src"), str(REPO), full_env.get("PYTHONPATH", "")]
+    ).rstrip(os.pathsep)
+    full_env.setdefault("PYTHONIOENCODING", "utf-8")
+    if env:
+        full_env.update(env)
+    t0 = time.monotonic()
+    try:
+        p = subprocess.run(
+            cmd,
+            check=False,
+            cwd=REPO,
+            env=full_env,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout,
+            stdin=subprocess.DEVNULL,
+        )
+    except subprocess.TimeoutExpired as e:
+        out = (e.stdout or "") if isinstance(e.stdout, str) else ""
+        return {
+            "exit_code": None,
+            "timed_out": True,
+            "seconds": round(time.monotonic() - t0, 1),
+            "stdout": out,
+            "stderr": "",
+        }
+    except FileNotFoundError as e:
+        raise ToolError(f"command not found: {cmd[0]} ({e})") from e
+    return {
+        "exit_code": p.returncode,
+        "timed_out": False,
+        "seconds": round(time.monotonic() - t0, 1),
+        "stdout": p.stdout,
+        "stderr": p.stderr,
+    }
+
+
+def probe(name: str, args: dict[str, Any] | None = None, timeout: float = 120) -> Any:
+    r = run(
+        [project_python(), str(HERE / "probes.py"), name, json.dumps(args or {})],
+        timeout=timeout,
+    )
+    if r["timed_out"]:
+        raise ToolError(f"probe {name} timed out after {timeout}s")
+    out = r["stdout"].strip().splitlines()
+    if not out:
+        raise ToolError(
+            f"probe {name} printed nothing. stderr:\n{tail(r['stderr'], 40)}"
+        )
+    return json.loads(out[-1])
+
+
+def inside(base: Path, candidate: str | os.PathLike[str]) -> Path:
+    """Resolve ``candidate`` (relative to the repo) and require it under ``base``."""
+    p = Path(candidate)
+    if not p.is_absolute():
+        p = REPO / p
+    p = p.resolve()
+    b = base.resolve()
+    if p != b and b not in p.parents:
+        raise ToolError(f"path {candidate!r} is outside {b}")
+    return p
+
+
+def allowed_data_roots() -> list[Path]:
+    roots = [REPO]
+    env = os.environ.get("MODELHUB_DATA_ROOT", "").strip()
+    if env:
+        roots.append(Path(env).expanduser().resolve())
+    return roots
+
+
+def data_root(arg: str | None) -> Path:
+    """A data root the connector may read: the repo (incl. .dev-data) or MODELHUB_DATA_ROOT."""
+    if not arg:
+        env = os.environ.get("MODELHUB_DATA_ROOT", "").strip()
+        if env:
+            return Path(env).expanduser().resolve()
+        return DEV_DATA if (DEV_DATA / "premium").exists() else REPO
+    errors = []
+    for base in allowed_data_roots():
+        try:
+            return inside(base, arg)
+        except ToolError as e:
+            errors.append(str(e))
+    raise ToolError("; ".join(errors))
+
+
+def read_json(p: Path) -> Any:
+    return json.loads(p.read_text(encoding="utf-8"))
+
+
+def is_loopback_url(url: str) -> bool:
+    try:
+        u = urllib.parse.urlsplit(url)
+    except ValueError:
+        return False
+    if u.scheme != "http" or not u.hostname:
+        return False
+    if u.hostname == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(u.hostname).is_loopback
+    except ValueError:
+        return False
+
+
+# ---------------------------------------------------------------------------
+# sidecar management
+# ---------------------------------------------------------------------------
+
+
+class Sidecar:
+    """At most one dev sidecar started by this connector, plus an optional attached one."""
+
+    def __init__(self) -> None:
+        self.proc: subprocess.Popen[str] | None = None
+        self.url: str | None = None
+        self.token: str | None = None
+        self.data_root: Path | None = None
+        self.log: deque[str] = deque(maxlen=2000)
+        self.lock = threading.Lock()
+        env_url = os.environ.get("BOTMMO_SIDECAR_URL", "").strip()
+        if env_url:
+            if not is_loopback_url(env_url):
+                print(
+                    f"[{SERVER_NAME}] ignoring non-loopback BOTMMO_SIDECAR_URL",
+                    file=sys.stderr,
+                )
+            else:
+                self.url = env_url.rstrip("/")
+                self.token = os.environ.get("BOTMMO_SIDECAR_TOKEN", "") or None
+
+    def owned_running(self) -> bool:
+        return self.proc is not None and self.proc.poll() is None
+
+    def _reader(self, stream, ready: threading.Event) -> None:
+        for line in stream:
+            line = line.rstrip("\n")
+            self.log.append(line)
+            if line.startswith("READY url="):
+                parts = dict(kv.split("=", 1) for kv in line.split()[1:] if "=" in kv)
+                self.url = parts.get("url", "").rstrip("/")
+                self.token = parts.get("token") or self.token
+                ready.set()
+
+    def start(self, root: Path, timeout: float) -> dict[str, Any]:
+        with self.lock:
+            if self.owned_running():
+                return {"already_running": True, **self.describe()}
+            root.mkdir(parents=True, exist_ok=True)
+            self.log.clear()
+            self.url = None
+            self.token = secrets.token_urlsafe(18)
+            self.data_root = root
+            env = dict(os.environ)
+            env["PYTHONPATH"] = os.pathsep.join([str(REPO / "src"), str(REPO)])
+            env["PYTHONUNBUFFERED"] = "1"
+            env["PYTHONIOENCODING"] = "utf-8"
+            self.proc = subprocess.Popen(
+                [
+                    project_python(),
+                    str(REPO / "backend" / "entry_main.py"),
+                    "--port",
+                    "0",
+                    # "--token=<value>": a URL-safe token can start with "-",
+                    # which argparse would read as a missing value.
+                    f"--token={self.token}",
+                    "--resource-root",
+                    str(REPO),
+                    "--data-root",
+                    str(root),
+                ],
+                cwd=REPO,
+                env=env,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+            )
+            ready = threading.Event()
+            threading.Thread(
+                target=self._reader, args=(self.proc.stdout, ready), daemon=True
+            ).start()
+        t0 = time.monotonic()
+        while time.monotonic() - t0 < timeout:
+            if ready.wait(0.25):
+                return {
+                    "started": True,
+                    "seconds": round(time.monotonic() - t0, 1),
+                    **self.describe(),
+                }
+            if self.proc.poll() is not None:
+                code = self.proc.returncode
+                raise ToolError(
+                    f"sidecar exited with code {code} before READY. Output:\n"
+                    + "\n".join(list(self.log)[-60:])
+                )
+        self.stop()
+        raise ToolError(
+            f"sidecar did not print READY within {timeout}s (stopped it). Output:\n"
+            + "\n".join(list(self.log)[-60:])
+        )
+
+    def stop(self) -> dict[str, Any]:
+        with self.lock:
+            if self.proc is None:
+                return {
+                    "stopped": False,
+                    "reason": "this connector has not started a sidecar",
+                }
+            if self.proc.poll() is None:
+                self.proc.terminate()
+                try:
+                    self.proc.wait(10)
+                except subprocess.TimeoutExpired:
+                    self.proc.kill()
+                    self.proc.wait(5)
+            code = self.proc.returncode
+            self.proc = None
+            self.url = None
+            return {"stopped": True, "exit_code": code}
+
+    def describe(self) -> dict[str, Any]:
+        return {
+            "url": self.url,
+            "owned_by_connector": self.proc is not None,
+            "running": self.owned_running() if self.proc is not None else None,
+            "pid": self.proc.pid if self.proc is not None else None,
+            "data_root": str(self.data_root) if self.data_root else None,
+        }
+
+    def request(
+        self, method: str, path: str, body: Any = None, timeout: float = 30
+    ) -> dict[str, Any]:
+        if not self.url:
+            raise ToolError(
+                "no sidecar: call sidecar_start, or set BOTMMO_SIDECAR_URL and "
+                "BOTMMO_SIDECAR_TOKEN for an app that is already running"
+            )
+        if not path.startswith("/") or "://" in path or ".." in path:
+            raise ToolError("path must be an absolute API path such as /health")
+        url = self.url + path
+        if not is_loopback_url(url):
+            raise ToolError("refusing a non-loopback URL")
+        data = None
+        headers = {"Accept": "application/json"}
+        if self.token:
+            headers["X-Auth-Token"] = self.token
+        if body is not None:
+            data = json.dumps(body).encode("utf-8")
+            headers["Content-Type"] = "application/json"
+        req = urllib.request.Request(
+            url, data=data, method=method.upper(), headers=headers
+        )
+        # Loopback only: never go through an HTTP proxy.
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        try:
+            with opener.open(req, timeout=timeout) as resp:
+                raw = resp.read().decode("utf-8", "replace")
+                status = resp.status
+        except urllib.error.HTTPError as e:
+            raw = e.read().decode("utf-8", "replace")
+            status = e.code
+        except (urllib.error.URLError, OSError) as e:
+            raise ToolError(f"sidecar not reachable at {self.url}: {e}") from e
+        try:
+            payload: Any = json.loads(raw)
+        except ValueError:
+            payload = raw
+        return {"status": status, "body": payload}
+
+
+SIDECAR = Sidecar()
+
+
+# ---------------------------------------------------------------------------
+# tools
+# ---------------------------------------------------------------------------
+
+TOOLS: dict[str, dict[str, Any]] = {}
+
+
+def tool(name: str, description: str, schema: dict[str, Any] | None = None):
+    def deco(fn: Callable[[dict[str, Any]], Any]):
+        TOOLS[name] = {
+            "fn": fn,
+            "spec": {
+                "name": name,
+                "description": description,
+                "inputSchema": schema or {"type": "object", "properties": {}},
+            },
+        }
+        return fn
+
+    return deco
+
+
+def _obj(props: dict[str, Any], required: list[str] | None = None) -> dict[str, Any]:
+    s: dict[str, Any] = {
+        "type": "object",
+        "properties": props,
+        "additionalProperties": False,
+    }
+    if required:
+        s["required"] = required
+    return s
+
+
+PROJECT_MAP = """\
+BOT-MMORPG-AI layout (what to open for what)
+
+App shell
+  src-tauri/src/main.rs        Tauri 1.x commands; spawns the Python sidecar; premium_api allowlist
+  tauri-ui/                    launcher UI (index.html, main.js, js/premium.js, wizard.js)
+  backend/entry_main.py        sidecar entry point -> modelhub.tauri.main
+  modelhub/tauri.py            FastAPI sidecar: /health, /diagnostics, /modelhub/*, /jobs, /premium/*
+  modelhub/diagnostics/        captured exceptions -> GET /diagnostics/recent(/ai|/markdown)
+  modelhub/jobs/               legacy training/recording job runner
+
+Training and models
+  src/bot_mmorpg/scripts/train_model.py     legacy trainer (train_epoch, validate)
+  src/bot_mmorpg/scripts/models_pytorch.py  model registry (get_model, save_model)
+  <data_root>/trained_models/<game>/<model_id>/metadata.json   ModelHub entries
+
+Premium AutoTeach plugin
+  src/bot_mmorpg/plugins/platform_bridge/   capabilities, platforms/connectors/games, session policy,
+                                            frame sources, CourierGrid research simulator
+  src/bot_mmorpg/plugins/ai_training/       schemas (plan + hash), runner (jobs, lineage), dataset,
+                                            evaluation (gate), export, gateway (OllaBridge), api, cli
+  <data_root>/premium/{jobs,runs,datasets,lineage}/   persisted state
+
+Docs: docs/ai-training-studio*.md, docs/premium-autoteach-*.md, scripts/debug_recipe.txt
+Tests: tests/ (pytest). CI lints src/ and tests/ with ruff and runs pytest.
+
+Debug ladder: run_tests on the area -> sidecar_start -> sidecar_status -> recent_errors
+-> premium_job (error_trace) -> premium_demo to reproduce offline.
+"""
+
+
+@tool(
+    "project_map",
+    "Where things live in BOT-MMORPG-AI, the git branch and uncommitted changes.",
+)
+def t_project_map(_: dict[str, Any]) -> str:
+    git = shutil.which("git")
+    extra = ""
+    if git:
+        b = run([git, "rev-parse", "--abbrev-ref", "HEAD"], 15)["stdout"].strip()
+        h = run([git, "log", "-1", "--format=%h %s"], 15)["stdout"].strip()
+        st = run([git, "status", "--short"], 15)["stdout"].strip() or "(clean)"
+        extra = f"\nGit: branch {b}, last commit {h}\nWorking tree:\n{clip(st, 4000)}\n"
+    return PROJECT_MAP + extra
+
+
+@tool(
+    "environment_check",
+    "Python, torch/CUDA, FastAPI, httpx and tool versions, and whether the project's packages "
+    "import. Run this first when anything fails to start.",
+)
+def t_env(_: dict[str, Any]) -> dict[str, Any]:
+    out: dict[str, Any] = {
+        "repo": str(REPO),
+        "project_python": project_python(),
+        "connector_python": sys.version.split()[0],
+    }
+    try:
+        out["project"] = probe("env", timeout=180)
+    except ToolError as e:
+        out["project_error"] = str(e)
+    tools = {}
+    for name, args in (
+        ("ruff", ["--version"]),
+        ("node", ["--version"]),
+        ("cargo", ["--version"]),
+        ("git", ["--version"]),
+        ("uv", ["--version"]),
+    ):
+        exe = shutil.which(name)
+        if not exe and name == "ruff":
+            cand = Path(project_python()).parent / "ruff"
+            exe = str(cand) if cand.exists() else None
+        tools[name] = run([exe, *args], 20)["stdout"].strip() if exe else "not found"
+    out["tools"] = tools
+    return out
+
+
+def _test_target(target: str) -> str:
+    node, _, rest = target.partition("::")
+    inside(REPO / "tests", node)  # validates the file/dir part
+    return node + ("::" + rest if rest else "")
+
+
+@tool(
+    "run_tests",
+    "Run pytest on a file, directory or node id under tests/ (default: all tests). "
+    "Returns the exit code, the summary and the failure details.",
+    _obj(
+        {
+            "target": {
+                "type": "string",
+                "description": "e.g. tests/test_autoteach_runner.py or tests/x.py::test_y",
+            },
+            "keyword": {"type": "string", "description": "pytest -k expression"},
+            "timeout_s": {
+                "type": "integer",
+                "minimum": 10,
+                "maximum": 1800,
+                "default": 600,
+            },
+            "verbose": {"type": "boolean", "default": False},
+        }
+    ),
+)
+def t_run_tests(a: dict[str, Any]) -> dict[str, Any]:
+    target = _test_target(a.get("target") or "tests")
+    cmd = [
+        project_python(),
+        "-m",
+        "pytest",
+        target,
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "--tb=short",
+    ]
+    if a.get("verbose"):
+        cmd.append("-v")
+    if a.get("keyword"):
+        cmd += ["-k", str(a["keyword"])]
+    r = run(cmd, timeout=float(a.get("timeout_s") or 600))
+    out = r["stdout"]
+    summary = next(
+        (
+            ln
+            for ln in reversed(out.splitlines())
+            if " passed" in ln or " failed" in ln or " error" in ln
+        ),
+        "",
+    )
+    return {
+        "command": " ".join(cmd[1:]),
+        "exit_code": r["exit_code"],
+        "timed_out": r["timed_out"],
+        "seconds": r["seconds"],
+        "summary": summary.strip("= "),
+        "output": clip(out if r["exit_code"] else tail(out, 30)),
+        "stderr": clip(tail(r["stderr"], 60), 8000),
+    }
+
+
+def _changed_python_files(base: str) -> list[str]:
+    git = shutil.which("git")
+    if not git:
+        return []
+    names = set()
+    for cmd in (
+        [git, "diff", "--name-only", "--diff-filter=d", f"{base}...HEAD"],
+        [git, "diff", "--name-only", "--diff-filter=d"],
+        [git, "ls-files", "--others", "--exclude-standard"],
+    ):
+        names.update(run(cmd, 30)["stdout"].split())
+    return sorted(n for n in names if n.endswith(".py") and (REPO / n).exists())
+
+
+def _ruff() -> list[str]:
+    exe = shutil.which("ruff")
+    if exe:
+        return [exe]
+    return [project_python(), "-m", "ruff"]
+
+
+@tool(
+    "lint",
+    "ruff check + ruff format --check, the same tools CI runs. Default: the Python files changed "
+    "against the base branch (the existing code has many pre-existing findings).",
+    _obj(
+        {
+            "paths": {"type": "array", "items": {"type": "string"}},
+            "base": {"type": "string", "default": "origin/master"},
+        }
+    ),
+)
+def t_lint(a: dict[str, Any]) -> dict[str, Any]:
+    paths = a.get("paths") or _changed_python_files(a.get("base") or "origin/master")
+    if not paths:
+        return {"message": "no changed Python files to lint"}
+    rel = [str(inside(REPO, p).relative_to(REPO)) for p in paths]
+    check = run([*_ruff(), "check", *rel], 180)
+    fmt = run([*_ruff(), "format", "--check", *rel], 180)
+    return {
+        "files": rel,
+        "check_exit": check["exit_code"],
+        "check": clip(check["stdout"] + check["stderr"], 20000),
+        "format_exit": fmt["exit_code"],
+        "format": clip(fmt["stdout"] + fmt["stderr"], 8000),
+    }
+
+
+@tool(
+    "sidecar_start",
+    "Start the FastAPI sidecar from source on a loopback port with a fresh token (like "
+    "`make dev-sidecar`), using a dev data root (default .dev-data). Only one at a time.",
+    _obj(
+        {
+            "data_root": {
+                "type": "string",
+                "description": "under the repo; default .dev-data",
+            },
+            "timeout_s": {
+                "type": "integer",
+                "minimum": 5,
+                "maximum": 300,
+                "default": 90,
+            },
+        }
+    ),
+)
+def t_sidecar_start(a: dict[str, Any]) -> dict[str, Any]:
+    root = inside(REPO, a.get("data_root") or ".dev-data")
+    return SIDECAR.start(root, float(a.get("timeout_s") or 90))
+
+
+@tool(
+    "sidecar_stop",
+    "Stop the sidecar this connector started. Never touches other processes.",
+)
+def t_sidecar_stop(_: dict[str, Any]) -> dict[str, Any]:
+    return SIDECAR.stop()
+
+
+@tool(
+    "sidecar_status",
+    "Health of the sidecar: /health, /diagnostics and /premium/status in one call.",
+)
+def t_sidecar_status(_: dict[str, Any]) -> dict[str, Any]:
+    out: dict[str, Any] = {"sidecar": SIDECAR.describe()}
+    for path in ("/health", "/diagnostics", "/premium/status"):
+        try:
+            out[path] = SIDECAR.request("GET", path)
+        except ToolError as e:
+            out[path] = {"error": str(e)}
+    return out
+
+
+@tool(
+    "sidecar_logs",
+    "Recent stdout/stderr lines of the sidecar this connector started.",
+    _obj({"lines": {"type": "integer", "minimum": 1, "maximum": 2000, "default": 200}}),
+)
+def t_sidecar_logs(a: dict[str, Any]) -> str:
+    lines = list(SIDECAR.log)[-int(a.get("lines") or 200) :]
+    return "\n".join(lines) or "(no output captured; start one with sidecar_start)"
+
+
+@tool(
+    "recent_errors",
+    "Exceptions the sidecar captured (GET /diagnostics/recent/ai), with file and line.",
+    _obj({"limit": {"type": "integer", "minimum": 1, "maximum": 200, "default": 20}}),
+)
+def t_recent_errors(a: dict[str, Any]) -> Any:
+    return SIDECAR.request(
+        "GET", f"/diagnostics/recent/ai?limit={int(a.get('limit') or 20)}"
+    )
+
+
+@tool(
+    "sidecar_request",
+    "Send one request to the loopback sidecar (auth header added). Use for any route, e.g. "
+    "GET /premium/catalog or POST /premium/plan.",
+    _obj(
+        {
+            "method": {"type": "string", "enum": ["GET", "POST", "PUT", "DELETE"]},
+            "path": {"type": "string"},
+            "body": {"description": "JSON body for POST/PUT"},
+            "timeout_s": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 300,
+                "default": 30,
+            },
+        },
+        ["method", "path"],
+    ),
+)
+def t_sidecar_request(a: dict[str, Any]) -> Any:
+    return SIDECAR.request(
+        a["method"], a["path"], a.get("body"), float(a.get("timeout_s") or 30)
+    )
+
+
+def _job_summary(d: dict[str, Any]) -> dict[str, Any]:
+    plan = d.get("plan", {})
+    return {
+        "job_id": d.get("job_id"),
+        "state": d.get("state"),
+        "reason": d.get("reason"),
+        "game": plan.get("game_id"),
+        "task": plan.get("task_id"),
+        "mode": plan.get("mode"),
+        "effort": plan.get("effort"),
+        "created_at": d.get("created_at"),
+        "finished_at": d.get("finished_at"),
+        "has_error_trace": "error_trace" in (d.get("artifacts") or {}),
+    }
+
+
+@tool(
+    "premium_jobs",
+    "List Premium AutoTeach jobs persisted under <data_root>/premium/jobs, newest first.",
+    _obj(
+        {"data_root": {"type": "string"}, "limit": {"type": "integer", "default": 20}}
+    ),
+)
+def t_premium_jobs(a: dict[str, Any]) -> dict[str, Any]:
+    root = data_root(a.get("data_root"))
+    jobs_dir = root / "premium" / "jobs"
+    rows, errors = [], []
+    for p in jobs_dir.glob("job_*.json") if jobs_dir.exists() else []:
+        try:
+            rows.append(_job_summary(read_json(p)))
+        except Exception as e:  # noqa: BLE001
+            errors.append(f"{p.name}: {type(e).__name__}: {e}")
+    rows.sort(key=lambda r: r.get("created_at") or 0, reverse=True)
+    return {
+        "data_root": str(root),
+        "jobs": rows[: int(a.get("limit") or 20)],
+        "unreadable": errors,
+    }
+
+
+@tool(
+    "premium_job",
+    "Full record of one AutoTeach job: plan, state history, metrics, artifacts, error trace, "
+    "and the files in its run folder.",
+    _obj({"job_id": {"type": "string"}, "data_root": {"type": "string"}}, ["job_id"]),
+)
+def t_premium_job(a: dict[str, Any]) -> dict[str, Any]:
+    root = data_root(a.get("data_root"))
+    job_id = str(a["job_id"])
+    if not job_id.startswith("job_") or not job_id[4:].isalnum():
+        raise ToolError("job_id looks like job_<hex>")
+    p = root / "premium" / "jobs" / f"{job_id}.json"
+    if not p.exists():
+        raise ToolError(f"no record {p}")
+    rec = read_json(p)
+    run_dir = root / "premium" / "runs" / job_id
+    files = []
+    if run_dir.exists():
+        for f in sorted(run_dir.rglob("*")):
+            if f.is_file():
+                files.append(f"{f.relative_to(run_dir)} ({f.stat().st_size} B)")
+    rec["run_files"] = files[:200]
+    return rec
+
+
+@tool(
+    "premium_lineage",
+    "Accepted/rejected model versions, the current one and rollback events for a game+task.",
+    _obj(
+        {
+            "game_id": {"type": "string"},
+            "task_id": {"type": "string"},
+            "data_root": {"type": "string"},
+        },
+        ["game_id", "task_id"],
+    ),
+)
+def t_premium_lineage(a: dict[str, Any]) -> Any:
+    root = data_root(a.get("data_root"))
+    safe = lambda s: "".join(c for c in str(s) if c.isalnum() or c in "_-")
+    p = (
+        root
+        / "premium"
+        / "lineage"
+        / f"{safe(a['game_id'])}__{safe(a['task_id'])}.json"
+    )
+    if not p.exists():
+        return {"path": str(p), "exists": False}
+    return read_json(p)
+
+
+@tool(
+    "premium_policy",
+    "Explain whether a game/platform/connector/mode session is allowed and why (the same "
+    "fail-closed policy the app uses). Omit everything to get the full catalog.",
+    _obj(
+        {
+            "game_id": {"type": "string"},
+            "platform_id": {"type": "string"},
+            "connector_id": {"type": "string"},
+            "mode": {
+                "type": "string",
+                "enum": ["visual_only", "human_demonstration", "simulator_teacher"],
+            },
+        }
+    ),
+)
+def t_premium_policy(a: dict[str, Any]) -> Any:
+    if not a.get("game_id"):
+        return probe("catalog")
+    return probe("session", a)
+
+
+@tool(
+    "premium_plan",
+    "Propose and validate a plan (with its approval hash) for wizard selections, without "
+    "running anything. Useful to reproduce a 422 from the UI.",
+    _obj(
+        {
+            "selection": {
+                "type": "object",
+                "description": "game_id, platform_id, connector_id, mode, task_id, teacher_route, effort, ...",
+            }
+        },
+        ["selection"],
+    ),
+)
+def t_premium_plan(a: dict[str, Any]) -> Any:
+    return probe("plan", a["selection"])
+
+
+@tool(
+    "premium_demo",
+    "Reproduce the AutoTeach pipeline offline (CPU, network denied) in a fresh folder under "
+    ".dev-data/claude/. visual takes ~10 s; simulator quick ~3 min.",
+    _obj(
+        {
+            "mode": {
+                "type": "string",
+                "enum": ["visual", "simulator"],
+                "default": "visual",
+            },
+            "effort": {
+                "type": "string",
+                "enum": ["quick", "balanced", "advanced"],
+                "default": "quick",
+            },
+            "timeout_s": {
+                "type": "integer",
+                "minimum": 30,
+                "maximum": 3600,
+                "default": 900,
+            },
+        }
+    ),
+)
+def t_premium_demo(a: dict[str, Any]) -> dict[str, Any]:
+    mode = a.get("mode") or "visual"
+    effort = a.get("effort") or "quick"
+    if mode not in ("visual", "simulator") or effort not in (
+        "quick",
+        "balanced",
+        "advanced",
+    ):
+        raise ToolError(
+            "mode must be visual|simulator and effort quick|balanced|advanced"
+        )
+    out_dir = (
+        DEV_DATA / "claude" / f"demo_{mode}_{effort}_{time.strftime('%Y%m%d-%H%M%S')}"
+    )
+    out_dir.mkdir(parents=True, exist_ok=True)
+    result_file = out_dir / "result.json"
+    r = run(
+        [
+            project_python(),
+            "-m",
+            "bot_mmorpg.plugins.ai_training.cli",
+            "demo",
+            "--mode",
+            mode,
+            "--effort",
+            effort,
+            "--data-root",
+            str(out_dir),
+            "--json-out",
+            str(result_file),
+        ],
+        timeout=float(a.get("timeout_s") or 900),
+    )
+    out: dict[str, Any] = {
+        "data_root": str(out_dir),
+        "exit_code": r["exit_code"],
+        "timed_out": r["timed_out"],
+        "seconds": r["seconds"],
+    }
+    if result_file.exists():
+        rec = read_json(result_file)
+        out["job"] = _job_summary(rec)
+        out["metrics"] = rec.get("metrics")
+        if (rec.get("artifacts") or {}).get("error_trace"):
+            out["error_trace"] = rec["artifacts"]["error_trace"]
+    else:
+        out["stdout"] = clip(tail(r["stdout"], 80), 10000)
+        out["stderr"] = clip(tail(r["stderr"], 80), 10000)
+    return out
+
+
+@tool(
+    "modelhub_models",
+    "Trained models on disk (<data_root>/trained_models/<game>/<id>/metadata.json) and which one "
+    "active_model.json points to. Read only.",
+    _obj({"data_root": {"type": "string"}, "game_id": {"type": "string"}}),
+)
+def t_modelhub_models(a: dict[str, Any]) -> dict[str, Any]:
+    root = data_root(a.get("data_root"))
+    base = root / "trained_models"
+    models = []
+    if base.exists():
+        games = [base / a["game_id"]] if a.get("game_id") else sorted(base.iterdir())
+        for g in games:
+            if not g.is_dir():
+                continue
+            for m in sorted(g.iterdir()):
+                meta = m / "metadata.json"
+                if not meta.exists():
+                    continue
+                try:
+                    d = read_json(meta)
+                except Exception as e:  # noqa: BLE001
+                    models.append({"path": str(m), "error": f"{type(e).__name__}: {e}"})
+                    continue
+                models.append(
+                    {
+                        "game": g.name,
+                        "model_id": m.name,
+                        "status": d.get("status"),
+                        "architecture": d.get("architecture") or d.get("model_type"),
+                        "created_at": d.get("created_at"),
+                        "files": sorted(f.name for f in m.iterdir())[:30],
+                    }
+                )
+    active = None
+    for cand in (root / "active_model.json", REPO / "active_model.json"):
+        if cand.exists():
+            try:
+                active = {"path": str(cand), "value": read_json(cand)}
+            except Exception as e:  # noqa: BLE001
+                active = {"path": str(cand), "error": str(e)}
+            break
+    return {"data_root": str(root), "models": models, "active_model": active}
+
+
+_OB_ROUTE = {"type": "string", "enum": ["cloud", "local"], "default": "cloud"}
+
+
+@tool(
+    "ollabridge_models",
+    "Models/routes the OllaBridge gateway lists (Cloud by default: the device paired into "
+    "~/.config/botmmo/pair.json or BOTMMO_OLLABRIDGE_CLOUD_KEY; Local: BOTMMO_OLLABRIDGE_LOCAL_URL). "
+    "One request. The credential is never returned.",
+    _obj({"route": _OB_ROUTE}),
+)
+def t_ob_models(a: dict[str, Any]) -> Any:
+    return probe("ollabridge", {"route": a.get("route", "cloud"), "action": "models"})
+
+
+@tool(
+    "ollabridge_preflight",
+    "Run the app's own multimodal preflight against a model: listed? local or cloud? can it "
+    "read a synthetic red image? Two requests. Free routes are free; a route with paid rungs "
+    "may cost a fraction of a cent if the account authorises paid fallback.",
+    _obj({"model": {"type": "string"}, "route": _OB_ROUTE}, ["model"]),
+)
+def t_ob_preflight(a: dict[str, Any]) -> Any:
+    return probe(
+        "ollabridge",
+        {"route": a.get("route", "cloud"), "action": "preflight", "model": a["model"]},
+    )
+
+
+@tool(
+    "ollabridge_chat",
+    "One text prompt to a gateway model through the app's client (strict about model "
+    "substitution; route aliases report the upstream that answered). Two requests.",
+    _obj(
+        {
+            "model": {"type": "string"},
+            "prompt": {"type": "string"},
+            "max_tokens": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000,
+                "default": 300,
+            },
+            "route": _OB_ROUTE,
+        },
+        ["model", "prompt"],
+    ),
+)
+def t_ob_chat(a: dict[str, Any]) -> Any:
+    return probe(
+        "ollabridge",
+        {
+            "route": a.get("route", "cloud"),
+            "action": "chat",
+            "model": a["model"],
+            "prompt": a["prompt"],
+            "max_tokens": a.get("max_tokens", 300),
+        },
+    )
+
+
+# ---------------------------------------------------------------------------
+# voice (SonicAgent speech-to-text / text-to-speech)
+# ---------------------------------------------------------------------------
+
+SONIC_DEFAULT_URL = "https://ruslanmv-sonicagent.hf.space"
+VOICE_DIR = DEV_DATA / "claude" / "voice"
+VOICE_MAX_UPLOAD = 2_000_000  # SonicAgent's default limit is 2 MiB
+VOICE_MAX_CHARS = 2000
+
+
+def sonic_base() -> str:
+    base = (
+        os.environ.get("BOTMMO_SONIC_URL", "").strip().rstrip("/") or SONIC_DEFAULT_URL
+    )
+    u = urllib.parse.urlsplit(base)
+    if u.username or u.password:
+        raise ToolError("credentials must not be embedded in BOTMMO_SONIC_URL")
+    if u.scheme != "https" and not is_loopback_url(base):
+        raise ToolError("BOTMMO_SONIC_URL must be https, or http on loopback")
+    return base
+
+
+def sonic_request(
+    method: str,
+    path: str,
+    *,
+    body: bytes | None = None,
+    content_type: str | None = None,
+    auth: bool = True,
+    timeout: float = 120,
+) -> tuple[int, dict[str, str], bytes]:
+    base = sonic_base()
+    headers = {"User-Agent": "bot-mmorpg-dev-connector/0.1", "Accept": "*/*"}
+    key = (
+        os.environ.get("BOTMMO_SONIC_API_KEY", "").strip()
+        or os.environ.get("SONIC_API_KEY", "").strip()
+    )
+    # No key in the environment: send none. Where a network proxy injects the
+    # key (cloud sessions), it adds the header itself.
+    if auth and key:
+        headers["Authorization"] = f"Bearer {key}"
+    if content_type:
+        headers["Content-Type"] = content_type
+    req = urllib.request.Request(base + path, data=body, method=method, headers=headers)
+    if is_loopback_url(base):
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    else:
+        opener = urllib.request.build_opener()
+    try:
+        with opener.open(
+            req, timeout=timeout
+        ) as resp:  # https or loopback, checked above
+            return resp.status, dict(resp.headers.items()), resp.read()
+    except urllib.error.HTTPError as e:
+        return e.code, dict(e.headers.items()), e.read()
+    except (urllib.error.URLError, OSError) as e:
+        raise ToolError(f"SonicAgent not reachable at {base}: {e}") from e
+
+
+def _sonic_error(status: int, raw: bytes) -> ToolError:
+    try:
+        err = json.loads(raw.decode("utf-8")).get("error", {})
+        msg = f"{err.get('code', 'error')}: {err.get('message', '')}"
+    except (ValueError, AttributeError):
+        msg = raw[:200].decode("utf-8", "replace")
+    hint = ""
+    if status == 401:
+        hint = " (set BOTMMO_SONIC_API_KEY to the service's SONIC_API_KEY)"
+    return ToolError(f"SonicAgent answered {status}: {msg}{hint}")
+
+
+def wav_info(data: bytes) -> dict[str, Any]:
+    import io
+    import wave
+
+    try:
+        with wave.open(io.BytesIO(data)) as w:
+            frames, rate = w.getnframes(), w.getframerate()
+            return {
+                "sample_rate": rate,
+                "channels": w.getnchannels(),
+                "seconds": round(frames / float(rate), 2) if rate else None,
+            }
+    except (wave.Error, EOFError) as e:
+        return {"error": f"not a readable WAV: {e}"}
+
+
+def _multipart(fields: dict[str, str], file_field: str, filename: str, data: bytes):
+    boundary = "----botmmo" + secrets.token_hex(12)
+    parts = []
+    for k, v in fields.items():
+        parts.append(
+            f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode()
+        )
+    parts.append(
+        (
+            f"--{boundary}\r\nContent-Disposition: form-data; "
+            f'name="{file_field}"; filename="{filename}"\r\n'
+            "Content-Type: audio/wav\r\n\r\n"
+        ).encode()
+        + data
+        + b"\r\n"
+    )
+    parts.append(f"--{boundary}--\r\n".encode())
+    return b"".join(parts), f"multipart/form-data; boundary={boundary}"
+
+
+def _play(path: Path) -> str:
+    """Play a WAV on this machine with a standard player. Best effort."""
+    if sys.platform == "win32":
+        try:
+            import winsound
+
+            winsound.PlaySound(str(path), winsound.SND_FILENAME)
+            return "played (winsound)"
+        except Exception as e:  # noqa: BLE001
+            return f"not played: {e}"
+    for player, args in (
+        ("afplay", []),
+        ("paplay", []),
+        ("aplay", ["-q"]),
+        ("ffplay", ["-nodisp", "-autoexit", "-loglevel", "quiet"]),
+    ):
+        exe = shutil.which(player)
+        if exe:
+            r = run([exe, *args, str(path)], 120)
+            return (
+                f"played ({player})"
+                if r["exit_code"] == 0
+                else f"{player} failed: {tail(r['stderr'], 3)}"
+            )
+    return "not played: no audio player found (afplay, paplay, aplay or ffplay)"
+
+
+def _speak(
+    text: str, voice: str | None, language: str | None
+) -> tuple[Path, dict[str, Any]]:
+    text = (text or "").strip()
+    if not text:
+        raise ToolError("text is empty")
+    if len(text) > VOICE_MAX_CHARS:
+        raise ToolError(f"text is longer than {VOICE_MAX_CHARS} characters")
+    payload: dict[str, Any] = {"text": text, "format": "wav"}
+    if voice:
+        payload["voice"] = voice
+    if language:
+        payload["language"] = language
+    status, headers, raw = sonic_request(
+        "POST",
+        "/v1/audio/speech",
+        body=json.dumps(payload).encode(),
+        content_type="application/json",
+    )
+    if status != 200:
+        raise _sonic_error(status, raw)
+    VOICE_DIR.mkdir(parents=True, exist_ok=True)
+    path = (
+        VOICE_DIR
+        / f"speech_{time.strftime('%Y%m%d-%H%M%S')}_{secrets.token_hex(3)}.wav"
+    )
+    path.write_bytes(raw)
+    h = {k.lower(): v for k, v in headers.items()}
+    return path, {
+        "path": str(path),
+        "bytes": len(raw),
+        "voice": h.get("x-sonic-voice"),
+        "request_id": h.get("x-request-id"),
+        **wav_info(raw),
+    }
+
+
+def _transcribe(path: Path, language: str | None) -> dict[str, Any]:
+    data = path.read_bytes()
+    if len(data) > VOICE_MAX_UPLOAD:
+        raise ToolError(
+            f"{path.name} is {len(data)} bytes; the limit is {VOICE_MAX_UPLOAD}"
+        )
+    fields = {"language": language} if language else {}
+    body, ctype = _multipart(fields, "file", path.name, data)
+    status, _, raw = sonic_request(
+        "POST", "/v1/audio/transcriptions", body=body, content_type=ctype
+    )
+    if status != 200:
+        raise _sonic_error(status, raw)
+    return json.loads(raw.decode("utf-8"))
+
+
+def _words(s: str) -> list[str]:
+    return [
+        "".join(c for c in w.lower() if c.isalnum())
+        for w in s.split()
+        if any(c.isalnum() for c in w)
+    ]
+
+
+def word_error_rate(ref: str, hyp: str) -> float:
+    r, h = _words(ref), _words(hyp)
+    if not r:
+        return 0.0 if not h else 1.0
+    prev = list(range(len(h) + 1))
+    for i, rw in enumerate(r, 1):
+        cur = [i] + [0] * len(h)
+        for j, hw in enumerate(h, 1):
+            cur[j] = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (rw != hw))
+        prev = cur
+    return round(prev[-1] / len(r), 3)
+
+
+_LANG = {"type": "string", "description": "en, es, fr, de, it or pt"}
+
+
+@tool(
+    "voice_status",
+    "Is the SonicAgent speech service ready (speech-to-text model, voices, languages) and does "
+    "the configured key work? Service: BOTMMO_SONIC_URL (default the Hugging Face Space).",
+)
+def t_voice_status(_: dict[str, Any]) -> dict[str, Any]:
+    out: dict[str, Any] = {"base_url": sonic_base()}
+    status, _, raw = sonic_request("GET", "/health/ready", auth=False, timeout=60)
+    try:
+        ready = json.loads(raw.decode("utf-8"))
+        tts = ready.get("tts", {})
+        out["ready"] = {
+            "status": ready.get("status"),
+            "stt": {
+                k: ready.get("stt", {}).get(k)
+                for k in ("ready", "model", "device", "languages")
+            },
+            "tts": {"ready": tts.get("ready"), "voices": len(tts.get("voices") or [])},
+        }
+    except ValueError:
+        out["ready"] = {"http_status": status}
+    status, _, raw = sonic_request("GET", "/v1/audio/capabilities", timeout=60)
+    out["authenticated"] = status == 200
+    if status != 200:
+        out["auth_error"] = str(_sonic_error(status, raw))
+    return out
+
+
+@tool(
+    "voice_list",
+    "Voices SonicAgent offers (id, language, gender label, Companion/Secretary profile).",
+    _obj({"language": _LANG}),
+)
+def t_voice_list(a: dict[str, Any]) -> Any:
+    status, _, raw = sonic_request("GET", "/v1/voices", auth=False, timeout=60)
+    if status != 200:
+        raise _sonic_error(status, raw)
+    data = json.loads(raw.decode("utf-8"))
+    voices = data.get("voices") or data.get("data") or []
+    lang = (a.get("language") or "").lower()
+    keep = (
+        "id",
+        "name",
+        "language",
+        "locale",
+        "gender",
+        "profile",
+        "profiles",
+        "quality",
+        "ready",
+    )
+    rows = []
+    for v in voices:
+        if not isinstance(v, dict):
+            continue
+        blob = json.dumps(v).lower()
+        if lang and f'"{lang}' not in blob and f"{lang}_" not in blob:
+            continue
+        rows.append({k: v[k] for k in keep if k in v})
+    return {"count": len(rows), "styles": data.get("styles"), "voices": rows}
+
+
+@tool(
+    "speak",
+    "Text to speech with SonicAgent. Saves a WAV under .dev-data/claude/voice/ and can play it "
+    "on this machine. Use it to voice-test app messages or to announce a finished task.",
+    _obj(
+        {
+            "text": {"type": "string", "maxLength": VOICE_MAX_CHARS},
+            "voice": {
+                "type": "string",
+                "description": "voice id from voice_list; default: service default",
+            },
+            "language": _LANG,
+            "play": {"type": "boolean", "default": False},
+        },
+        ["text"],
+    ),
+)
+def t_speak(a: dict[str, Any]) -> dict[str, Any]:
+    path, info = _speak(a["text"], a.get("voice"), a.get("language"))
+    if a.get("play"):
+        info["playback"] = _play(path)
+    return info
+
+
+@tool(
+    "transcribe",
+    "Speech to text with SonicAgent (Whisper). The WAV must be inside the repository (e.g. "
+    ".dev-data/...) and at most 2 MB; the service limits clip length (15 s by default).",
+    _obj({"path": {"type": "string"}, "language": _LANG}, ["path"]),
+)
+def t_transcribe(a: dict[str, Any]) -> dict[str, Any]:
+    p = inside(REPO, a["path"])
+    if not p.is_file():
+        raise ToolError(f"no file {p}")
+    return _transcribe(p, a.get("language"))
+
+
+@tool(
+    "voice_roundtrip",
+    "Self-test: speak a sentence, transcribe the audio back, report the word error rate.",
+    _obj(
+        {
+            "text": {
+                "type": "string",
+                "default": "Training finished. The new model passed evaluation.",
+            },
+            "voice": {"type": "string"},
+            "language": _LANG,
+        }
+    ),
+)
+def t_voice_roundtrip(a: dict[str, Any]) -> dict[str, Any]:
+    text = a.get("text") or "Training finished. The new model passed evaluation."
+    t0 = time.monotonic()
+    path, spoken = _speak(text, a.get("voice"), a.get("language"))
+    t1 = time.monotonic()
+    heard = _transcribe(path, a.get("language"))
+    t2 = time.monotonic()
+    return {
+        "text": text,
+        "heard": heard.get("text"),
+        "word_error_rate": word_error_rate(text, heard.get("text", "")),
+        "speech": spoken,
+        "transcription_model": heard.get("model"),
+        "seconds": {"speak": round(t1 - t0, 2), "transcribe": round(t2 - t1, 2)},
+    }
+
+
+@tool(
+    "debug_recipe", "The project's own tiered debug recipe (scripts/debug_recipe.txt)."
+)
+def t_debug_recipe(_: dict[str, Any]) -> str:
+    p = REPO / "scripts" / "debug_recipe.txt"
+    return (
+        p.read_text(encoding="utf-8")
+        if p.exists()
+        else "scripts/debug_recipe.txt not found"
+    )
+
+
+# ---------------------------------------------------------------------------
+# Development-only test worlds (devtools/sim_games, never shipped to clients)
+# ---------------------------------------------------------------------------
+
+SIM_DIR = REPO / "devtools" / "sim_games"
+SIMS_DATA = DEV_DATA / "sims"
+SIM_RUNNERS = {
+    "metadrive": "metadrive_run.py",
+    "flare": "flare_run.py",
+    "highway": "highway_run.py",
+    "carracing": "carracing_run.py",
+    "crafter": "crafter_run.py",
+    "vizdoom": "vizdoom_run.py",
+    "lunar": "lunar_run.py",
+    "nethack": "nethack_run.py",
+    "miniworld": "miniworld_run.py",
+    "kaz": "kaz_run.py",
+    "stk": "stk_run.py",
+}
+# these share the MetaDrive simulator environment (one Python, one install)
+SIM_VENV = {
+    "highway": "metadrive",
+    "carracing": "metadrive",
+    "crafter": "metadrive",
+    "vizdoom": "metadrive",
+    "lunar": "metadrive",
+    "nethack": "metadrive",
+    "miniworld": "metadrive",
+    "kaz": "metadrive",
+    "stk": "stk",
+}
+
+
+def _sim_catalog() -> dict[str, Any]:
+    return json.loads((SIM_DIR / "catalog.json").read_text(encoding="utf-8"))
+
+
+def _sim_python(sim: str) -> Path:
+    if sim not in SIM_RUNNERS:
+        raise ToolError(f"no runner for {sim!r}; runnable: {sorted(SIM_RUNNERS)}")
+    if sim == "flare":  # system package, run with this Python (stdlib only)
+        missing = [
+            t for t in ("flare", "Xvfb", "xdotool", "import") if not _which_game(t)
+        ]
+        if missing:
+            raise ToolError(
+                f"flare is not installed (missing {missing}); run sim_setup with sim='flare'"
+            )
+        return Path(sys.executable)
+    rel = "Scripts/python.exe" if os.name == "nt" else "bin/python"
+    py = SIMS_DATA / f"venv-{SIM_VENV.get(sim, sim)}" / rel
+    if not py.exists():
+        raise ToolError(f"{sim} is not installed; run sim_setup with sim={sim!r}")
+    return py
+
+
+def _which_game(tool: str) -> str | None:
+    return shutil.which(tool) or (
+        "/usr/games/" + tool if Path("/usr/games/" + tool).exists() else None
+    )
+
+
+def _on_windows() -> bool:
+    return os.name == "nt"
+
+
+def _safe_name(value: Any) -> str:
+    name = "".join(ch for ch in str(value or "run") if ch.isalnum() or ch in "-_")
+    return name[:40] or "run"
+
+
+@tool(
+    "sim_catalog",
+    "Development-only test worlds (GTA-like driving, open world, first person) with licence, "
+    "install method and whether each is installed. Bots may send input only to these local "
+    "simulators, never to GTA V/VI, consoles or public servers.",
+)
+def t_sim_catalog(_: dict[str, Any]) -> dict[str, Any]:
+    cat = _sim_catalog()
+    for s in cat["simulators"]:
+        s["installed"] = (SIMS_DATA / f"venv-{s['id']}").exists()
+        s["runnable_here"] = s["id"] in SIM_RUNNERS
+    cat["virtual_screen"] = bool(shutil.which("xvfb-run"))
+    return cat
+
+
+@tool(
+    "sim_setup",
+    "Install a development-only simulator into .dev-data/sims/venv-<sim> (pip; a few minutes).",
+    _obj({"sim": {"type": "string", "enum": sorted(SIM_RUNNERS)}}, ["sim"]),
+)
+def t_sim_setup(a: dict[str, Any]) -> dict[str, Any]:
+    sim = a["sim"]
+    if sim not in SIM_RUNNERS:
+        raise ToolError(f"unknown simulator {sim!r}")
+    if os.name == "nt":
+        raise ToolError(
+            "sim_setup uses bash; on Windows run devtools/sim_games/setup.sh from Git Bash or WSL"
+        )
+    return run(["bash", str(SIM_DIR / "setup.sh"), sim], timeout=900)
+
+
+def sim_command(a: dict[str, Any], py: Path, out: Path) -> tuple[list[str], Any]:
+    """Command line (and extra env) for one recorded run; a virtual screen when headless."""
+    sim = a.get("sim") or "metadrive"
+    if sim == "carracing":  # draws off-screen; about 280 pictures per track
+        return [
+            str(py),
+            str(SIM_DIR / SIM_RUNNERS[sim]),
+            "frames",
+            f"--tracks={max(1, -(-int(a.get('steps', 280)) // 280))}",
+            f"--every={int(a.get('every', 3))}",
+            f"--seed={int(a.get('seed', 0))}",
+            f"--out={out}",
+        ], None
+    if sim in (
+        "crafter",
+        "vizdoom",
+        "lunar",
+        "nethack",
+        "kaz",
+    ):  # off-screen; one picture every `every` steps
+        every = int(a.get("every", 2))
+        return [
+            str(py),
+            str(SIM_DIR / SIM_RUNNERS[sim]),
+            "frames",
+            f"--steps={int(a.get('steps', 300)) * every}",
+            f"--every={every}",
+            f"--seed={int(a.get('seed', 0))}",
+            f"--out={out}",
+        ], None
+    if (
+        sim == "stk"
+    ):  # SuperTuxKart: OpenGL, 24-bit (virtual) screen; ~360 pictures per track
+        tracks = str(a.get("tracks") or "lighthouse")
+        cmd = [
+            str(py),
+            str(SIM_DIR / SIM_RUNNERS[sim]),
+            "frames",
+            f"--tracks={tracks}",
+            f"--steps={max(200, int(a.get('steps', 1500)))}",
+            f"--every={int(a.get('every', 4))}",
+            f"--seed={int(a.get('seed', 0))}",
+            f"--out={out}",
+        ]
+        if _on_windows() or os.environ.get("DISPLAY"):
+            return cmd, None
+        if not shutil.which("xvfb-run"):
+            raise ToolError("no screen: install xvfb (apt-get install -y xvfb)")
+        return ["xvfb-run", "-a", "-s", "-screen 0 1024x768x24", *cmd], None
+    if sim == "miniworld":  # OpenGL: needs a 24-bit (virtual) screen
+        every = int(a.get("every", 2))
+        cmd = [
+            str(py),
+            str(SIM_DIR / SIM_RUNNERS[sim]),
+            "frames",
+            f"--steps={int(a.get('steps', 300)) * every}",
+            f"--every={every}",
+            f"--seed={int(a.get('seed', 0))}",
+            f"--out={out}",
+        ]
+        if _on_windows() or os.environ.get("DISPLAY"):
+            return cmd, None
+        if not shutil.which("xvfb-run"):
+            raise ToolError("no screen: install xvfb (apt-get install -y xvfb)")
+        return ["xvfb-run", "-a", "-s", "-screen 0 1024x768x24", *cmd], None
+    if sim == "highway":
+        cmd = [
+            str(py),
+            str(SIM_DIR / SIM_RUNNERS[sim]),
+            "frames",
+            f"--steps={int(a.get('steps', 200))}",
+            f"--every={int(a.get('every', 1))}",
+            f"--seed={int(a.get('seed', 0))}",
+            f"--out={out}",
+        ]
+        if _on_windows() or os.environ.get("DISPLAY"):
+            return cmd, None
+        if not shutil.which("xvfb-run"):
+            raise ToolError("no screen: install xvfb (apt-get install -y xvfb)")
+        return ["xvfb-run", "-a", *cmd], None
+    if sim == "flare":  # starts its own virtual screen
+        rounds = max(
+            1, -(-int(a.get("steps", 60)) // 6)
+        )  # six labeled screenshots per round
+        return [
+            str(py),
+            str(SIM_DIR / SIM_RUNNERS[sim]),
+            "frames",
+            f"--rounds={rounds}",
+            f"--seed={int(a.get('seed', 0))}",
+            f"--out={out}",
+        ], None
+    cmd = [
+        str(py),
+        str(SIM_DIR / SIM_RUNNERS[sim]),
+        "frames",
+        f"--steps={int(a.get('steps', 200))}",
+        f"--every={int(a.get('every', 5))}",
+        f"--seed={int(a.get('seed', 0))}",
+        f"--traffic={float(a.get('traffic', 0.2))}",
+        f"--out={out}",
+    ]
+    if _on_windows() or os.environ.get("DISPLAY"):
+        return cmd, None
+    if not shutil.which("xvfb-run"):
+        raise ToolError(
+            "no screen: install xvfb (apt-get install -y xvfb libgl1-mesa-dri)"
+        )
+    return ["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", *cmd], {
+        "LIBGL_ALWAYS_SOFTWARE": "1"
+    }
+
+
+@tool(
+    "sim_frames",
+    "Record a development-only test world with known truth to .dev-data/sims/runs/<name>. "
+    "metadrive: a rule-based driver drives; every Nth frame with speed, steering, car close "
+    "ahead, crashes (about 1 s per step on CPU). flare: an MMORPG-like screen; `steps` "
+    "labeled screenshots of walking, inventory, character, powers, log, game menu (~3 s each).",
+    _obj(
+        {
+            "sim": {
+                "type": "string",
+                "enum": sorted(SIM_RUNNERS),
+                "default": "metadrive",
+            },
+            "name": {"type": "string", "default": "run"},
+            "steps": {"type": "integer", "default": 200, "minimum": 1, "maximum": 3000},
+            "every": {"type": "integer", "default": 5, "minimum": 1, "maximum": 100},
+            "seed": {"type": "integer", "default": 0},
+            "traffic": {"type": "number", "default": 0.2, "minimum": 0, "maximum": 1},
+        }
+    ),
+)
+def t_sim_frames(a: dict[str, Any]) -> dict[str, Any]:
+    py = _sim_python(a.get("sim") or "metadrive")
+    out = SIMS_DATA / "runs" / _safe_name(a.get("name"))
+    cmd, env = sim_command(a, py, out)
+    steps = max(1, min(3000, int(a.get("steps", 200))))
+    res = run(cmd, timeout=min(3000, 60 + steps * 3), env=env)
+    summary = out / "summary.json"
+    if summary.exists():
+        res["summary"] = json.loads(summary.read_text(encoding="utf-8"))
+    return res
+
+
+# ---------------------------------------------------------------------------
+# Model factory: record -> train -> check on fresh data -> publish -> approve
+# (development only; publish/approve are admin actions and need confirm=true)
+# ---------------------------------------------------------------------------
+
+TRAIN_SIMS = [
+    "metadrive",
+    "metadrive_steer",
+    "flare",
+    "highway",
+    "carracing",
+    "crafter",
+    "vizdoom",
+    "lunar",
+    "nethack",
+    "miniworld",
+    "kaz",
+    "stk",
+]
+
+
+def _run_dirs(names: Any) -> list[str]:
+    if not isinstance(names, list) or not names:
+        raise ToolError("give at least one recorded run name (see sim_frames)")
+    out = []
+    for n in names:
+        p = SIMS_DATA / "runs" / _safe_name(n)
+        if not (p / "truth.jsonl").exists():
+            raise ToolError(f"no recorded run {n!r} in .dev-data/sims/runs")
+        out.append(str(p))
+    return out
+
+
+def _with_result(res: dict[str, Any]) -> dict[str, Any]:
+    """Attach the script's final JSON as `result`; keep only the tail of the logs."""
+    out = _last_json(res.get("stdout") or "")
+    if isinstance(out, (dict, list)):
+        res["result"] = out
+        res.pop("stdout", None)
+    else:
+        res["stdout"] = (res.get("stdout") or "")[-1500:]
+    res["stderr"] = (res.get("stderr") or "")[-1500:]
+    return res
+
+
+def _last_json(text: str) -> Any:
+    """The JSON object a script printed last (training logs come before it)."""
+    i = text.rfind("\n{")
+    i = 0 if text.startswith("{") and i < 0 else i + 1
+    try:
+        return json.loads(text[i:])
+    except ValueError:
+        return None
+
+
+def _bundle_dir(value: str) -> Path:
+    """A bundle folder inside the repo, or a job id from a sim_train result."""
+    v = str(value or "")
+    if v.startswith("job_"):
+        hits = list(SIMS_DATA.glob(f"autoteach-*/premium/runs/{_safe_name(v)}/bundle"))
+        if not hits:
+            jobs = list(SIMS_DATA.glob(f"autoteach-*/premium/runs/{_safe_name(v)}"))
+            if jobs:
+                raise ToolError(
+                    f"{v} kept no model: only jobs the evaluation gate accepted "
+                    "export one (see the sim_train result for the reason)"
+                )
+            raise ToolError(f"no training job {v} in .dev-data/sims")
+        return hits[0]
+    p = inside(REPO, v)
+    if not (p / "student_manifest.json").exists():
+        raise ToolError(f"{v} is not a model bundle (no student_manifest.json)")
+    return p
+
+
+@tool(
+    "sim_train",
+    "Train an AutoTeach model from recorded test-world runs with the app's own runner "
+    "(plan hash, held-out test, evaluation gate, offline export). Returns the gate "
+    "decision, held-out scores and the bundle/job id. Slow on CPU (5-30 min).",
+    _obj(
+        {
+            "sim": {"type": "string", "enum": TRAIN_SIMS},
+            "runs": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "run names under .dev-data/sims/runs",
+            },
+            "dataset_id": {"type": "string"},
+            "effort": {
+                "type": "string",
+                "enum": ["quick", "balanced", "advanced"],
+                "default": "balanced",
+            },
+        },
+        ["sim", "runs"],
+    ),
+)
+def t_sim_train(a: dict[str, Any]) -> dict[str, Any]:
+    sim = a["sim"]
+    if sim not in TRAIN_SIMS:
+        raise ToolError(f"sim must be one of {TRAIN_SIMS}")
+    cmd = [
+        project_python(),
+        str(SIM_DIR / "train_from_sim.py"),
+        sim,
+        *_run_dirs(a.get("runs")),
+    ]
+    cmd += [f"--effort={a.get('effort') or 'balanced'}"]
+    # a fresh dataset per call, so a retry never stops on "already exists"
+    base = _safe_name(a.get("dataset_id") or f"{sim}-{_safe_name(a['runs'][0])}")
+    cmd += [f"--dataset-id={base}{time.strftime('-%m%d%H%M%S')}"]
+    return _with_result(run(cmd, timeout=3600))
+
+
+@tool(
+    "sim_eval",
+    "Score a trained model on a recording it never saw (accuracy, macro-F1, guessing "
+    "baseline, mistakes, CPU ms per picture). Use a fresh run with a new seed.",
+    _obj(
+        {
+            "sim": {"type": "string", "enum": TRAIN_SIMS},
+            "bundle": {
+                "type": "string",
+                "description": "job id from sim_train, or a bundle folder",
+            },
+            "runs": {"type": "array", "items": {"type": "string"}},
+        },
+        ["sim", "bundle", "runs"],
+    ),
+)
+def t_sim_eval(a: dict[str, Any]) -> dict[str, Any]:
+    cmd = [
+        project_python(),
+        str(SIM_DIR / "eval_model.py"),
+        a["sim"],
+        str(_bundle_dir(a["bundle"])),
+        *_run_dirs(a.get("runs")),
+    ]
+    return _with_result(run(cmd, timeout=1800))
+
+
+ADMIN = REPO / "devtools" / "model_store" / "admin.py"
+
+
+@tool(
+    "store_search",
+    "What players see in ModelHub -> Download models: compatible models on Hugging Face "
+    "(name starts with autoteach-, tagged bot-mmorpg-ai) and whether each is Official.",
+    _obj({"query": {"type": "string", "default": ""}}),
+)
+def t_store_search(a: dict[str, Any]) -> Any:
+    q = str(a.get("query") or "")[:60]
+    res = _with_result(run([project_python(), str(ADMIN), "search", q], timeout=120))
+    return res.get("result", res)
+
+
+@tool(
+    "model_publish",
+    "ADMIN: publish a trained bundle as an official model repo ruslanmv/autoteach-... on "
+    "Hugging Face (public). Only after the owner approved publishing, and only for free "
+    "test games; never GTA or other commercial games. Needs confirm=true.",
+    _obj(
+        {
+            "bundle": {"type": "string"},
+            "name": {"type": "string", "description": "must start with autoteach-"},
+            "title": {"type": "string"},
+            "game": {"type": "string"},
+            "genre": {"type": "string"},
+            "license": {
+                "type": "string",
+                "description": "match the game's licence (e.g. mit, apache-2.0, cc-by-sa-3.0)",
+            },
+            "summary": {"type": "string"},
+            "score": {
+                "type": "string",
+                "description": "the fresh-data result, e.g. '300/300 on new drives'",
+            },
+            "example": {
+                "type": "string",
+                "description": "picture inside the repo for the card",
+            },
+            "readme": {
+                "type": "string",
+                "description": "model card body (markdown) inside the repo",
+            },
+            "video": {
+                "type": "string",
+                "description": "evidence video (.mp4) inside the repo: the model on "
+                "data it never trained on (factory_job gives evidence_video)",
+            },
+            "confirm": {"type": "boolean"},
+            "audience": {"type": "string", "enum": ["dev", "public"]},
+        },
+        [
+            "bundle",
+            "name",
+            "title",
+            "game",
+            "genre",
+            "license",
+            "summary",
+            "score",
+            "video",
+            "confirm",
+        ],
+    ),
+)
+def t_model_publish(a: dict[str, Any]) -> dict[str, Any]:
+    if a.get("confirm") is not True:
+        raise ToolError(
+            "publishing is public and needs confirm=true (owner-approved only)"
+        )
+    if not str(a["name"]).startswith("autoteach-"):
+        raise ToolError("the name must start with autoteach-")
+    cmd = [project_python(), str(ADMIN), "publish", str(_bundle_dir(a["bundle"]))]
+    for k in ("name", "title", "game", "genre", "license", "summary", "score"):
+        cmd += [f"--{k}={a[k]}"]
+    for k in ("example", "readme", "video"):
+        if a.get(k):
+            cmd += [f"--{k}={inside(REPO, a[k])}"]
+    audience = a.get("audience") or "dev"  # test worlds stay off the players' list
+    if audience not in ("dev", "public"):
+        raise ToolError("audience must be dev or public")
+    cmd += [f"--audience={audience}"]
+    return run(cmd, timeout=900)
+
+
+@tool(
+    "model_approve",
+    "ADMIN: put a published model on the approved list (shows as ✓ Official in the app). "
+    "The tool downloads it, runs the app's safety check and pins its weights hash. "
+    "audience 'dev' (default) keeps a test-world model hidden from players; 'public' "
+    "is for models of good modern free games, on the owner's word. Needs confirm=true.",
+    _obj(
+        {
+            "repo_id": {"type": "string"},
+            "confirm": {"type": "boolean"},
+            "audience": {"type": "string", "enum": ["dev", "public"]},
+        },
+        ["repo_id", "confirm"],
+    ),
+)
+def t_model_approve(a: dict[str, Any]) -> dict[str, Any]:
+    if a.get("confirm") is not True:
+        raise ToolError("approving changes the public list and needs confirm=true")
+    repo_id = str(a["repo_id"])
+    if not re.match(r"^[A-Za-z0-9][A-Za-z0-9._-]*/autoteach-[A-Za-z0-9._-]+$", repo_id):
+        raise ToolError("repo id must look like owner/autoteach-name")
+    audience = a.get("audience") or "dev"
+    if audience not in ("dev", "public"):
+        raise ToolError("audience must be dev or public")
+    return run(
+        [project_python(), str(ADMIN), "approve", repo_id, f"--audience={audience}"],
+        timeout=900,
+    )
+
+
+# ---------------------------------------------------------------------------
+# One-command model factory (devtools/sim_games/factory.py), run in the background
+# ---------------------------------------------------------------------------
+
+FACTORY = SIM_DIR / "factory.py"
+FACTORY_JOBS = SIMS_DATA / "factory"
+FACTORY_SIMS = [
+    "carracing",
+    "crafter",
+    "highway",
+    "metadrive",
+    "flare",
+    "vizdoom",
+    "lunar",
+    "nethack",
+    "miniworld",
+    "kaz",
+    "stk",
+    "flightgear",
+    "luanti",
+    "openttd",
+]
+
+
+def _job_id(value: Any) -> str:
+    v = _safe_name(value)
+    if not v:
+        raise ToolError("give the job id from factory_start")
+    return v
+
+
+def _alive(pid: Any) -> bool:
+    """Is this process still running? Never sends a signal (on Windows, os.kill with
+    signal 0 is CTRL_C_EVENT and would interrupt our own console)."""
+    try:
+        pid = int(pid)
+    except (TypeError, ValueError):
+        return False
+    if pid <= 0:
+        return False
+    if os.name == "nt":
+        import ctypes
+
+        k32 = ctypes.windll.kernel32  # type: ignore[attr-defined]
+        handle = k32.OpenProcess(
+            0x1000, False, pid
+        )  # PROCESS_QUERY_LIMITED_INFORMATION
+        if not handle:
+            return False
+        code = ctypes.c_ulong()
+        ok = k32.GetExitCodeProcess(handle, ctypes.byref(code))
+        k32.CloseHandle(handle)
+        return bool(ok) and code.value == 259  # STILL_ACTIVE
+    try:
+        os.kill(pid, 0)
+        return True
+    except OSError:
+        return False
+
+
+@tool(
+    "factory_status",
+    "Model factory overview: for every free test game, whether it is installed, how many "
+    "recordings exist, the current AutoTeach model and its held-out score, the published "
+    "Hugging Face model, and the latest factory jobs. Fast.",
+    _obj({}, []),
+)
+def t_factory_status(a: dict[str, Any]) -> Any:
+    res = _with_result(run([project_python(), str(FACTORY), "status"], timeout=120))
+    return res.get("result", res)
+
+
+@tool(
+    "factory_advise",
+    "What to improve next across all free test games, most useful first: games with no "
+    "model (make), models weak on fresh recordings (named weak classes), models with no "
+    "fresh score yet, then strong ones. Each entry gives the exact factory_start "
+    "arguments and the reason. Start here when asked to improve the models.",
+    _obj({}, []),
+)
+def t_factory_advise(a: dict[str, Any]) -> Any:
+    res = _with_result(run([project_python(), str(FACTORY), "advise"], timeout=120))
+    return res.get("result", res)
+
+
+@tool(
+    "factory_scores",
+    "History of fresh-recording scores (macro-F1, per-class F1, correct/pictures, "
+    "baseline) for one game or all, oldest first: shows whether a model really improved.",
+    _obj({"sim": {"type": "string", "enum": FACTORY_SIMS}}, []),
+)
+def t_factory_scores(a: dict[str, Any]) -> Any:
+    cmd = [project_python(), str(FACTORY), "scores"]
+    if a.get("sim"):
+        if a["sim"] not in FACTORY_SIMS:
+            raise ToolError(f"sim must be one of {FACTORY_SIMS}")
+        cmd.append(a["sim"])
+    res = _with_result(run(cmd, timeout=120))
+    return res.get("result", res)
+
+
+@tool(
+    "factory_start",
+    "Start a model-factory job in the background and return its id at once. "
+    "mode 'make': record training + test pictures (new seeds), train with AutoTeach "
+    "(gate), score on the fresh test. mode 'optimize': record more pictures and a new "
+    "test, retrain on all factory recordings (balanced, then advanced effort) and keep "
+    "a result only if the gate accepts it AND it beats the current model on the same "
+    "fresh pictures. mode 'measure': score the current model on a new recording only. Follow it with factory_job. Takes 5-40 min on CPU. Publishing is a "
+    "separate admin step (model_publish, model_approve).",
+    _obj(
+        {
+            "sim": {"type": "string", "enum": FACTORY_SIMS},
+            "mode": {"type": "string", "enum": ["make", "optimize", "measure"]},
+            "pictures": {"type": "integer", "minimum": 100, "maximum": 30000},
+            "test_pictures": {"type": "integer", "minimum": 100, "maximum": 10000},
+            "effort": {"type": "string", "enum": ["quick", "balanced", "advanced"]},
+        },
+        ["sim", "mode"],
+    ),
+)
+def t_factory_start(a: dict[str, Any]) -> dict[str, Any]:
+    sim, mode = a["sim"], a["mode"]
+    if sim not in FACTORY_SIMS or mode not in ("make", "optimize", "measure"):
+        raise ToolError(
+            f"sim must be one of {FACTORY_SIMS}; mode make, optimize or measure"
+        )
+    for f in FACTORY_JOBS.glob("*/status.json"):  # one job at a time: the CPU is shared
+        try:
+            st = json.loads(f.read_text())
+        except (OSError, ValueError):
+            continue
+        if st.get("state") == "running" and _alive(st.get("pid")):
+            raise ToolError(
+                f"factory job {st.get('job')} is still running; see factory_job"
+            )
+    job = f"{sim}-{mode}-{time.strftime('%m%d%H%M%S')}"
+    cmd = [project_python(), str(FACTORY), mode, sim, f"--job={job}"]
+    cmd += [f"--pictures={int(a.get('pictures') or 3000)}"]
+    cmd += [f"--test-pictures={int(a.get('test_pictures') or 1000)}"]
+    if mode == "make":
+        cmd += [f"--effort={a.get('effort') or 'balanced'}"]
+    (FACTORY_JOBS / job).mkdir(parents=True, exist_ok=True)
+    out = open(FACTORY_JOBS / job / "stdout.txt", "w")
+    kw: dict[str, Any] = {"start_new_session": True} if os.name != "nt" else {}
+    proc = subprocess.Popen(
+        cmd,
+        cwd=REPO,
+        stdout=out,
+        stderr=subprocess.STDOUT,
+        stdin=subprocess.DEVNULL,
+        **kw,
+    )
+    return {"job": job, "pid": proc.pid, "next": "call factory_job with this id"}
+
+
+@tool(
+    "factory_job",
+    "Progress or result of a factory job: stage, each step (recordings, gate decision, "
+    "held-out and fresh-test scores), and at the end ready_to_publish with the reason "
+    "and the honest score for the model card.",
+    _obj({"job": {"type": "string"}}, ["job"]),
+)
+def t_factory_job(a: dict[str, Any]) -> dict[str, Any]:
+    d = FACTORY_JOBS / _job_id(a.get("job"))
+    f = d / "status.json"
+    if not f.exists():
+        if (d / "stdout.txt").exists():
+            return {
+                "state": "starting",
+                "stdout": (d / "stdout.txt").read_text()[-1500:],
+            }
+        raise ToolError(f"no factory job {a.get('job')!r}")
+    st = json.loads(f.read_text())
+    if st.get("state") == "running" and not _alive(st.get("pid")):
+        st["state"] = "stopped"
+        st["note"] = "the job ended without a result; see log"
+        st["log"] = (
+            (d / "stdout.txt").read_text() if (d / "stdout.txt").exists() else ""
+        )[-1500:]
+    return st
+
+
+BASE_FACTORY = SIM_DIR / "base_factory.py"
+BASE_FAMILIES = ["racing", "flying", "rpg", "openworld", "shooter", "universal"]
+
+
+@tool(
+    "smartbase_list",
+    "AutoTeach Smart Bases built here (dev only): id, version, source games, "
+    "leave-one-out benchmark and licence (Apache-2.0). Every version is kept.",
+    _obj({}, []),
+)
+def t_smartbase_list(a: dict[str, Any]) -> Any:
+    res = _with_result(run([project_python(), str(BASE_FACTORY), "list"], timeout=120))
+    return res.get("result", res)
+
+
+@tool(
+    "smartbase_build",
+    "Build a NEW version of a Smart Base for one family in the background (replays "
+    "every earlier game of the family; never changes older versions). leave_out "
+    "keeps games out for a fair test. Follow with smartbase_job. Takes 5-30 min on "
+    "CPU. Uploading and use in the app are separate, owner-approved steps.",
+    _obj(
+        {
+            "family": {"type": "string", "enum": BASE_FAMILIES},
+            "leave_out": {"type": "array", "items": {"type": "string"}},
+        },
+        ["family"],
+    ),
+)
+def t_smartbase_build(a: dict[str, Any]) -> dict[str, Any]:
+    fam = a.get("family")
+    if fam not in BASE_FAMILIES:
+        raise ToolError(f"family must be one of {BASE_FAMILIES}")
+    leave = [_safe_name(x) for x in (a.get("leave_out") or [])]
+    for f in FACTORY_JOBS.glob("*/status.json"):  # one job at a time: shared CPU
+        try:
+            st = json.loads(f.read_text())
+        except (OSError, ValueError):
+            continue
+        if st.get("state") == "running" and _alive(st.get("pid")):
+            raise ToolError(f"job {st.get('job')} is still running")
+    job = f"smartbase-{fam}-{time.strftime('%m%d%H%M%S')}"
+    d = FACTORY_JOBS / job
+    d.mkdir(parents=True, exist_ok=True)
+    cmd = [project_python(), str(BASE_FACTORY), "build", fam]
+    if leave:
+        cmd += ["--leave-out", *leave]
+    kw: dict[str, Any] = {"start_new_session": True} if os.name != "nt" else {}
+    proc = subprocess.Popen(
+        cmd,
+        cwd=REPO,
+        stdout=open(d / "stdout.txt", "w"),
+        stderr=subprocess.STDOUT,
+        stdin=subprocess.DEVNULL,
+        **kw,
+    )
+    (d / "status.json").write_text(
+        json.dumps(
+            {"job": job, "kind": "smartbase", "state": "running", "pid": proc.pid}
+        )
+    )
+    return {"job": job, "pid": proc.pid, "next": "call smartbase_job with this id"}
+
+
+@tool(
+    "smartbase_job",
+    "Progress or result of a smartbase_build job: running, or the new base "
+    "reference (id, version, hashes) and where it was written.",
+    _obj({"job": {"type": "string"}}, ["job"]),
+)
+def t_smartbase_job(a: dict[str, Any]) -> dict[str, Any]:
+    d = FACTORY_JOBS / _job_id(a.get("job"))
+    if not (d / "status.json").exists():
+        raise ToolError(f"no smartbase job {a.get('job')!r}")
+    st = json.loads((d / "status.json").read_text())
+    log = (d / "stdout.txt").read_text() if (d / "stdout.txt").exists() else ""
+    if st.get("state") == "running" and not _alive(st.get("pid")):
+        result = _last_json(log)
+        st["state"] = (
+            "done" if isinstance(result, dict) and "ref" in result else "failed"
+        )
+        st["result"] = result
+        (d / "status.json").write_text(json.dumps(st))
+    st["log"] = log[-1500:]
+    return st
+
+
+# ---------------------------------------------------------------------------
+# MCP stdio loop
+# ---------------------------------------------------------------------------
+
+
+def _result_content(value: Any) -> list[dict[str, Any]]:
+    text = value if isinstance(value, str) else json.dumps(value, indent=2, default=str)
+    return [{"type": "text", "text": clip(text)}]
+
+
+def handle(msg: dict[str, Any]) -> dict[str, Any] | None:
+    method = msg.get("method")
+    mid = msg.get("id")
+    is_request = "id" in msg
+    if method == "initialize":
+        proto = (msg.get("params") or {}).get("protocolVersion") or DEFAULT_PROTOCOL
+        result: Any = {
+            "protocolVersion": proto,
+            "capabilities": {"tools": {"listChanged": False}},
+            "serverInfo": {"name": SERVER_NAME, "version": SERVER_VERSION},
+            "instructions": (
+                "Developer tools for BOT-MMORPG-AI. Start with project_map or environment_check; "
+                "run_tests/lint to verify a change; sidecar_start + sidecar_status + recent_errors "
+                "to debug the backend; premium_* to inspect AutoTeach jobs and policy; voice_*/speak/transcribe for "
+                "SonicAgent speech; ollabridge_* to check the "
+                "gateway models the app's teacher would use; sim_* for development-only "
+                "test worlds (MetaDrive, Flare, highway-env) with ground truth; sim_train / sim_eval / "
+                "store_search / model_publish / model_approve make and ship models for them (admin). "
+                "Audience: players are teenagers, so READMEs and player-facing text use plain, "
+                "non-technical words and pictures first; keep master's README and add new things "
+                "as a short section at the end."
+            ),
+        }
+    elif method == "ping":
+        result = {}
+    elif method == "tools/list":
+        result = {"tools": [t["spec"] for t in TOOLS.values()]}
+    elif method == "tools/call":
+        params = msg.get("params") or {}
+        name = params.get("name")
+        entry = TOOLS.get(name)
+        if entry is None:
+            return _error(mid, -32602, f"unknown tool {name!r}")
+        try:
+            value = entry["fn"](params.get("arguments") or {})
+            result = {"content": _result_content(value), "isError": False}
+        except ToolError as e:
+            result = {"content": _result_content(str(e)), "isError": True}
+        except Exception as e:  # noqa: BLE001 -- a tool bug must not kill the server
+            import traceback
+
+            result = {
+                "content": _result_content(
+                    f"internal error in {name}: {type(e).__name__}: {e}\n{traceback.format_exc()[-2000:]}"
+                ),
+                "isError": True,
+            }
+    elif isinstance(method, str) and method.startswith("notifications/"):
+        return None
+    else:
+        if not is_request:
+            return None
+        return _error(mid, -32601, f"method not found: {method}")
+    if not is_request:
+        return None
+    return {"jsonrpc": "2.0", "id": mid, "result": result}
+
+
+def _error(mid: Any, code: int, message: str) -> dict[str, Any]:
+    return {"jsonrpc": "2.0", "id": mid, "error": {"code": code, "message": message}}
+
+
+def serve(stdin=None, stdout=None) -> None:
+    stdin = stdin or sys.stdin
+    stdout = stdout or sys.stdout
+    write_lock = threading.Lock()
+
+    def send(obj: dict[str, Any]) -> None:
+        with write_lock:
+            stdout.write(json.dumps(obj) + "\n")
+            stdout.flush()
+
+    try:
+        for line in stdin:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                msg = json.loads(line)
+            except ValueError:
+                send(_error(None, -32700, "parse error"))
+                continue
+            batch = msg if isinstance(msg, list) else [msg]
+            for m in batch:
+                if not isinstance(m, dict):
+                    send(_error(None, -32600, "invalid request"))
+                    continue
+                resp = handle(m)
+                if resp is not None:
+                    send(resp)
+    finally:
+        if SIDECAR.owned_running():
+            SIDECAR.stop()
+
+
+if __name__ == "__main__":
+    # Keep stdout for protocol messages only.
+    serve()

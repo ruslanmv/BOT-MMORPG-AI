@@ -1,0 +1,305 @@
+{
+  "note": "Development-only test worlds. Never shipped to clients (not in the wheel, not in the desktop bundle). Install with ./setup.sh <id>; data goes to .dev-data/sims/. Bots may send input ONLY to these local, isolated simulators, never to GTA V/VI, consoles or any public online server. MMORPG candidates are used offline or on a private server on this machine only.",
+  "simulators": [
+    {
+      "id": "metadrive",
+      "name": "MetaDrive",
+      "like": "GTA driving: generated city roads, traffic, intersections, driver's view",
+      "license": "Apache-2.0",
+      "install": "pip: metadrive-simulator==0.4.3 (+ apt xvfb for the camera)",
+      "status": "verified",
+      "verified": "Linux, CPU only, Xvfb + Mesa software GL: ~0.7 s per step at 320x180",
+      "uses": [
+        "GamePilot window/screen capture with a moving game",
+        "labeling accuracy against simulator truth",
+        "AutoTeach research simulator (driving)"
+      ],
+      "model": "ruslanmv/autoteach-metadrive-traffic"
+    },
+    {
+      "id": "flare",
+      "name": "Flare (Empyrean Campaign)",
+      "like": "MMORPG-style screen: hero, monsters, health and mana bars, minimap, skill bar, inventory, character and powers panels",
+      "license": "GPL-3.0 engine, CC-BY-SA 3.0 art",
+      "install": "apt: flare-game xdotool imagemagick xvfb (Ubuntu/Debian); official downloads at flarerpg.org",
+      "status": "verified",
+      "verified": "Linux, CPU only, Xvfb: loads the saved character in flare_profile/, ~3 s per labeled screenshot",
+      "uses": [
+        "MMORPG scene labels with known truth (walking, inventory, character, powers, log, game menu)",
+        "BOT-MMORPG-AI bot tests in an offline game"
+      ],
+      "model": "ruslanmv/autoteach-flare-screens"
+    },
+    {
+      "id": "highway_env",
+      "name": "highway-env",
+      "like": "Top-down traffic: highway, merges, roundabouts, parking",
+      "license": "MIT",
+      "install": "pip: highway-env (needs Xvfb for pictures)",
+      "status": "verified",
+      "uses": [
+        "fast AutoTeach driving experiments"
+      ],
+      "verified": "Linux, CPU, Xvfb: ~0.05 s per step; model ruslanmv/autoteach-highway-lanes 300/300 on new drives",
+      "model": "ruslanmv/autoteach-highway-lanes"
+    },
+    {
+      "id": "carracing",
+      "name": "Gymnasium CarRacing",
+      "like": "Top-down driving track",
+      "license": "MIT",
+      "install": "pip: gymnasium box2d (setup.sh carracing)",
+      "status": "verified",
+      "uses": [
+        "road-ahead model: left turn / straight / right turn (96x84 driver view)"
+      ],
+      "runner": "carracing_run.py",
+      "official_site": "https://gymnasium.farama.org/environments/box2d/car_racing/",
+      "model": "ruslanmv/autoteach-carracing-road"
+    },
+    {
+      "id": "crafter",
+      "name": "Crafter",
+      "like": "2D survival world like Minecraft (gather, craft, survive the night)",
+      "license": "MIT",
+      "install": "pip: crafter (setup.sh crafter)",
+      "status": "verified",
+      "runner": "crafter_run.py",
+      "uses": [
+        "what-am-I-facing model: grass / tree / water / stone / sand (128x128)"
+      ],
+      "official_site": "https://github.com/danijar/crafter",
+      "model": "ruslanmv/autoteach-crafter-facing"
+    },
+    {
+      "id": "craftium",
+      "name": "Craftium (Luanti engine)",
+      "like": "Open world on foot",
+      "license": "GPL-3.0 engine; check each game's asset licence",
+      "install": "pip: craftium",
+      "status": "planned",
+      "uses": [
+        "on-foot exploration scenes"
+      ]
+    },
+    {
+      "id": "vizdoom",
+      "name": "ViZDoom + Freedoom",
+      "like": "First-person shooter arenas",
+      "license": "MIT (engine), BSD (Freedoom art)",
+      "install": "pip: vizdoom (ships Freedoom; setup.sh vizdoom)",
+      "status": "verified",
+      "uses": [
+        "where-is-the-monster model: left / center / right / none"
+      ],
+      "runner": "vizdoom_run.py",
+      "official_site": "https://vizdoom.farama.org/"
+    },
+    {
+      "id": "carla",
+      "name": "CARLA",
+      "like": "Closest to GTA: realistic towns, pedestrians, weather",
+      "license": "MIT code, CC-BY assets",
+      "install": "binary release; needs a GPU",
+      "status": "owner PC only",
+      "uses": [
+        "realistic driving scenes on a GPU machine"
+      ]
+    },
+    {
+      "id": "luanti",
+      "name": "Luanti (formerly Minetest) with a private local server",
+      "like": "Open world, many players on your own server",
+      "license": "LGPL-2.1 engine; check each game's assets",
+      "install": "apt: minetest minetest-server",
+      "status": "planned",
+      "uses": [
+        "multi-character tests on a private server only"
+      ],
+      "model": "ruslanmv/autoteach-luanti-look"
+    },
+    {
+      "id": "stendhal",
+      "name": "Stendhal (self-hosted server)",
+      "like": "Classic 2D MMORPG",
+      "license": "GPL-2.0 (code and art)",
+      "install": "Java; server and client from stendhalgame.org",
+      "status": "planned",
+      "uses": [
+        "real MMORPG loop on a private server only, never the public one"
+      ]
+    },
+    {
+      "id": "lunar",
+      "name": "Gymnasium LunarLander",
+      "like": "Land a rocket on a pad",
+      "license": "MIT",
+      "install": "pip: gymnasium box2d (setup.sh lunar)",
+      "status": "verified",
+      "runner": "lunar_run.py",
+      "uses": [
+        "where-is-the-pad model: pad_left / pad_below / pad_right"
+      ],
+      "official_site": "https://gymnasium.farama.org/environments/box2d/lunar_lander/"
+    },
+    {
+      "id": "nethack",
+      "name": "NetHack (NLE)",
+      "like": "Classic dungeon RPG",
+      "license": "NetHack GPL (game), MIT (NLE)",
+      "install": "pip: nle (setup.sh nethack)",
+      "status": "verified",
+      "runner": "nethack_run.py",
+      "uses": [
+        "what-is-next-to-the-hero model: creature / doorway / open"
+      ],
+      "official_site": "https://www.nethack.org/"
+    },
+    {
+      "id": "miniworld",
+      "name": "Miniworld",
+      "like": "Small 3D rooms in first person",
+      "license": "Apache-2.0",
+      "install": "pip: miniworld + apt libglu1-mesa, xvfb (setup.sh miniworld)",
+      "status": "verified",
+      "runner": "miniworld_run.py",
+      "uses": [
+        "find-the-box model: left / ahead / right / not_visible"
+      ],
+      "official_site": "https://miniworld.farama.org/"
+    },
+    {
+      "id": "kaz",
+      "name": "Knights Archers Zombies (PettingZoo)",
+      "like": "Top-down fantasy defence: knights and archers vs zombies",
+      "license": "MIT",
+      "install": "pip: pettingzoo[butterfly] (setup.sh kaz)",
+      "status": "verified",
+      "runner": "kaz_run.py",
+      "uses": [
+        "danger model: danger / safe"
+      ],
+      "official_site": "https://pettingzoo.farama.org/environments/butterfly/knights_archers_zombies/"
+    },
+    {
+      "id": "stk",
+      "name": "SuperTuxKart 1.5",
+      "like": "Modern 3D kart racing (good-looking, popular, free)",
+      "license": "GPL-3.0 (code), CC-BY-SA (art)",
+      "install": "pip: pystk2-gymnasium (setup.sh stk); game data downloaded on first run",
+      "status": "verified",
+      "runner": "stk_run.py",
+      "uses": [
+        "kart-close-ahead model (72% on 6 unseen tracks)",
+        "road-ahead and steering-copy models failed on unseen tracks (not published)"
+      ],
+      "official_site": "https://supertuxkart.net/",
+      "model": "ruslanmv/autoteach-supertuxkart-karts"
+    },
+    {
+      "id": "flightgear",
+      "name": "FlightGear 2020.3",
+      "like": "Real flight simulator (Cessna 172P over the San Francisco Bay)",
+      "license": "GPL-2.0",
+      "install": "apt: flightgear (setup.sh flightgear); runs on CPU at ~12 fps under Xvfb with dbus-run-session",
+      "status": "verified",
+      "runner": "fg_run.py",
+      "uses": [
+        "banking model: bank left / level / bank right from the chase view (fresh test at other airports and times of day)"
+      ],
+      "official_site": "https://www.flightgear.org/",
+      "model": "ruslanmv/autoteach-flightgear-bank"
+    },
+    {
+      "id": "luanti",
+      "name": "Luanti (formerly Minetest) + Ethereal biomes",
+      "like": "Block-building open world (Minecraft-like)",
+      "license": "LGPL-2.1 (engine), CC-BY-SA-3.0 (Minetest Game art), MIT (Ethereal)",
+      "install": "apt: minetest minetest-data minetest-mod-ethereal (setup.sh luanti); runs on CPU under Xvfb",
+      "status": "verified",
+      "runner": "mt_run.py",
+      "uses": [
+        "what am I looking at: sky / ground / tree / leaves / stone / water / sand / snow (fresh test on new world seeds)"
+      ],
+      "official_site": "https://www.luanti.org/",
+      "model": "ruslanmv/autoteach-luanti-look"
+    },
+    {
+      "id": "supertux",
+      "name": "SuperTux 0.6",
+      "like": "2D platformer (Tux runs and jumps)",
+      "license": "GPL-3.0 (code), CC-BY-SA / GPL (art)",
+      "install": "apt: supertux (setup.sh supertux); runs on CPU under Xvfb",
+      "status": "verified",
+      "runner": "stx_run.py",
+      "uses": [
+        "which world is this level in: ice / forest / night (fresh test on levels never trained on)"
+      ],
+      "official_site": "https://www.supertux.org/",
+      "model": "ruslanmv/autoteach-supertux-world"
+    },
+    {
+      "id": "wesnoth",
+      "name": "Battle for Wesnoth 1.16",
+      "like": "Turn-based fantasy strategy (hex maps)",
+      "license": "GPL-2.0",
+      "install": "apt: wesnoth (setup.sh wesnoth); AI vs AI matches run on CPU under Xvfb",
+      "status": "verified",
+      "runner": "wesnoth_run.py",
+      "uses": [
+        "which faction is playing (mirror matches): loyalists / rebels / northerners / undead / knalgans / drakes; fresh test on unseen maps"
+      ],
+      "official_site": "https://www.wesnoth.org/"
+    },
+    {
+      "id": "openttd",
+      "name": "OpenTTD 13 + OpenGFX",
+      "like": "Transport tycoon (trains, roads, towns)",
+      "license": "GPL-2.0",
+      "install": "apt: openttd openttd-opengfx (setup.sh openttd); runs on CPU under Xvfb",
+      "status": "verified",
+      "runner": "ottd_run.py",
+      "uses": [
+        "which climate is this map: temperate / arctic / tropic / toyland (fresh test on new map seeds)"
+      ],
+      "official_site": "https://www.openttd.org/",
+      "model": "ruslanmv/autoteach-openttd-climate"
+    },
+    {
+      "id": "endless_sky",
+      "name": "Endless Sky 0.10",
+      "like": "2D space trading and combat",
+      "license": "GPL-3.0 (code), CC-BY-SA (art)",
+      "install": "apt: endless-sky (setup.sh endless_sky); Xvfb 1600x900, keyboard only",
+      "status": "verified",
+      "runner": "es_run.py",
+      "uses": [
+        "which screen: landed / flying / map / info (fresh test on star systems never trained on)"
+      ],
+      "official_site": "https://endless-sky.github.io/",
+      "model": "ruslanmv/autoteach-endless-sky-screens"
+    },
+    {
+      "id": "widelands",
+      "name": "Widelands 1.1",
+      "like": "Settlers-style building strategy",
+      "license": "GPL-2.0",
+      "install": "apt: widelands (setup.sh widelands); maps opened in the editor under Xvfb",
+      "status": "verified",
+      "runner": "wl_run.py",
+      "uses": [
+        "which map theme: summer / winter / desert / wasteland (from the map file; fresh test on maps never trained on)"
+      ],
+      "official_site": "https://www.widelands.org/"
+    },
+    {
+      "id": "pyflyt",
+      "name": "PyFlyt (drones and a fixed-wing plane)",
+      "like": "Drone and plane physics",
+      "license": "MIT",
+      "install": "pip: PyFlyt",
+      "status": "verified (runs; basic looks: test world only)",
+      "official_site": "https://github.com/jjshoots/PyFlyt"
+    }
+  ]
+}

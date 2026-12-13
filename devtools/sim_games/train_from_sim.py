@@ -1,0 +1,286 @@
+"""Train an AutoTeach scene model from a recorded test-world run (development only).
+
+Turns frames recorded by ``metadrive_run.py`` or ``flare_run.py`` into an AutoTeach
+dataset (labels = simulator truth, provenance ``simulator_state``), then trains it
+with the product's own AutoTeach runner: the same plan check, held-out test split,
+evaluation gate and offline export a player gets. Nothing is invented here.
+
+    .venv/bin/python devtools/sim_games/train_from_sim.py metadrive .dev-data/sims/runs/md-drive \
+        --effort balanced
+
+``metadrive_steer`` learns the rule-based driver's steering (left, straight or right,
+from the steering over the next few steps) for ``metadrive_run.py drive``.
+
+MetaDrive labels use a gap so the test is fair: ``car_close`` (a car within 12 m
+ahead, our lane or the next), ``road_clear`` (nothing within 40 m); in-between
+frames are left out. Episodes are blocks of consecutive frames, so test frames
+never sit right next to training frames.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "src"))
+
+from bot_mmorpg.plugins.ai_training import dataset as ds  # noqa: E402
+from bot_mmorpg.plugins.ai_training import export as ex  # noqa: E402
+from bot_mmorpg.plugins.ai_training import runner as rn  # noqa: E402
+from bot_mmorpg.plugins.ai_training.advisor import propose_plan  # noqa: E402
+
+SIZE = {
+    "metadrive": (160, 90),
+    "metadrive_steer": (160, 90),
+    "flare": (160, 120),
+    "highway": (320, 80),
+    "carracing": (96, 84),
+    "crafter": (128, 128),
+    "vizdoom": (160, 120),
+    "lunar": (192, 128),
+    "nethack": (189, 182),
+    "miniworld": (160, 120),
+    "kaz": (320, 180),
+    "stk": (224, 126),
+    "flightgear": (224, 126),
+    "luanti": (224, 126),
+    "supertux": (192, 144),
+    "wesnoth": (256, 224),
+    "openttd": (224, 160),
+    "endless_sky": (240, 128),
+    "widelands": (224, 162),
+    "stk_steer": (224, 126),
+    "stk_karts": (224, 126),
+}
+BLOCK = {
+    "metadrive": 40,
+    "metadrive_steer": 50,
+    "flare": 24,
+    "highway": 25,
+    "carracing": 30,
+    "crafter": 30,
+    "vizdoom": 30,
+    "lunar": 30,
+    "nethack": 30,
+    "miniworld": 30,
+    "kaz": 30,
+    "stk": 30,
+    "flightgear": 30,
+    "luanti": 30,
+    "supertux": 24,
+    "wesnoth": 20,
+    "openttd": 20,
+    "endless_sky": 5,
+    "widelands": 24,
+    "stk_steer": 30,
+    "stk_karts": 30,
+}  # frames per episode (consecutive)
+
+
+# Games whose recorder writes the label as `scene` (None = left out on purpose).
+SCENE_CLASSES = {
+    "flare": ["walking", "inventory", "character", "powers", "log", "game_menu"],
+    "highway": ["lane_1", "lane_2", "lane_3", "lane_4"],
+    "carracing": ["left_turn", "straight", "right_turn"],
+    "crafter": ["grass", "tree", "water", "stone", "sand"],
+    "vizdoom": ["left", "center", "right", "none"],
+    "lunar": ["pad_left", "pad_below", "pad_right"],
+    "nethack": ["creature", "doorway", "open"],
+    "miniworld": ["left", "ahead", "right", "not_visible"],
+    "kaz": ["danger", "safe"],
+    "stk": ["left_turn", "straight", "right_turn"],
+    "flightgear": ["bank_left", "level", "bank_right"],
+    "wesnoth": ["loyalists", "rebels", "northerners", "undead", "knalgans", "drakes"],
+    "openttd": ["temperate", "arctic", "tropic", "toyland"],
+    "endless_sky": ["landed", "flying", "map", "info"],
+    "widelands": ["summer", "winter", "desert", "wasteland"],
+    # the published model's three answers; night is weak (only 6 Halloween levels exist)
+    "supertux": ["ice", "forest", "night"],
+    "luanti": [
+        "sky",
+        "ground",
+        "tree",
+        "leaves",
+        "stone",
+        "water",
+        "sand",
+    ],  # snow: too rare in our seeds
+}
+UNBALANCED = ("flare", "highway")  # already even; the rest are thinned to 2-3x
+
+
+def metadrive_label(row: dict) -> str | None:
+    ahead = [a for a, x in row.get("nearby", []) if a > 0 and abs(x) <= 5.5]
+    m = min(ahead) if ahead else 99.0
+    return "car_close" if m <= 12 else ("road_clear" if m > 40 else None)
+
+
+def load_rows(sim: str, runs: list[Path], balanced: bool = True):
+    rows = []
+    for run in runs:
+        for line in open(run / "truth.jsonl"):
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError:
+                continue  # a recording still in progress may end mid-line
+            if (run / row["frame"]).exists():
+                row["path"] = run / row["frame"]
+                rows.append(row)
+    if sim == "metadrive":
+        classes = ["car_close", "road_clear"]
+        for r in rows:
+            r["label"] = metadrive_label(r)
+    elif (
+        sim == "metadrive_steer"
+    ):  # copy the rule-based driver's steering from the picture
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from metadrive_run import STEER_BINS, smoothed_steering, steer_bin
+
+        classes = list(STEER_BINS)
+        for r, s in zip(rows, smoothed_steering(rows)):
+            r["label"] = steer_bin(s)
+    elif sim == "stk_karts":  # another kart close ahead, from the karts' positions
+        classes = ["kart_close", "clear"]
+        for r in rows:
+            r["label"] = r.get("karts_scene")
+    elif sim == "stk_steer":  # copy the SuperTuxKart AI's steering from the picture
+        classes = ["steer_left", "straight", "steer_right"]
+        for i, r in enumerate(rows):
+            nxt = rows[i + 1] if i + 1 < len(rows) else r
+            same = nxt.get("track") == r.get("track") and nxt.get("episode") == r.get(
+                "episode"
+            )
+            s = (r["steer"] + (nxt["steer"] if same else r["steer"])) / 2
+            r["label"] = (
+                "steer_left"
+                if s < -0.3
+                else "steer_right"
+                if s > 0.3
+                else "straight"
+                if abs(s) < 0.1
+                else None
+            )
+    else:
+        classes = SCENE_CLASSES[sim]
+        for r in rows:
+            r["label"] = r.get("scene")
+    rows = [r for r in rows if r["label"] in classes]
+    if not balanced or sim in UNBALANCED:
+        return classes, rows
+    # "car close" is lopsided (heavy traffic): at most 2x. Steering keeps every turn
+    # and thins out "straight" to 3x the rarest turn.
+    return classes, balance(
+        rows,
+        classes,
+        ratio={
+            "metadrive_steer": 3.0,
+            "luanti": 6.0,
+            "supertux": 6.0,
+            "endless_sky": 4.0,
+        }.get(sim, 2.0),
+    )
+
+
+def balance(rows: list, classes: list, ratio: float = 2.0) -> list:
+    """Keep at most `ratio` x the rarest class of each label, taking every Nth frame
+    so the kept frames stay in time order. A model that always answers the common
+    label must not look good."""
+    counts = {c: sum(1 for r in rows if r["label"] == c) for c in classes}
+    cap = int(max(1, min(v for v in counts.values() if v)) * ratio)
+    out, seen = [], {c: 0 for c in classes}
+    for r in rows:
+        c = r["label"]
+        stride = max(1.0, counts[c] / cap)
+        if seen[c] % stride < 1.0:
+            out.append(r)
+        seen[c] += 1
+    return out
+
+
+def build_dataset(sim: str, runs: list[Path], root: Path, dataset_id: str) -> dict:
+    classes, rows = load_rows(sim, runs)
+    w = ds.DatasetWriter(
+        root,
+        dataset_id,
+        purpose=f"Scene recognition in the {sim} test world (development only)",
+        game_id="custom",
+        platform_id="steam_pc",
+        label_classes=classes,
+        source=f"devtools/sim_games {sim} runs " + ", ".join(r.name for r in runs),
+    )
+    if w.episode_ids:
+        raise SystemExit(f"dataset {dataset_id} already exists in {root}")
+    block, size = BLOCK[sim], SIZE[sim]
+    for e, start in enumerate(range(0, len(rows), block)):
+        chunk = rows[start : start + block]
+        if len(chunk) < 4:
+            break
+        frames = np.stack(
+            [
+                np.asarray(Image.open(r["path"]).convert("RGB").resize(size), np.uint8)
+                for r in chunk
+            ]
+        )
+        labels = np.array([classes.index(r["label"]) for r in chunk], np.int64)
+        w.add_episode(f"ep-{e:04d}", frames, labels, provenance="simulator_state")
+    w.save()
+    counts = {c: sum(1 for r in rows if r["label"] == c) for c in classes}
+    return {"dataset_id": dataset_id, "frames": len(rows), "per_class": counts}
+
+
+def train(root: Path, dataset_id: str, effort: str) -> dict:
+    sel = {
+        "game_id": "custom",
+        "platform_id": "steam_pc",
+        "connector_id": "steam_pc_window",
+        "mode": "visual_only",
+        "task_id": "scene_recognition",
+        "effort": effort,
+        "teacher_route": "none",
+        "dataset_id": dataset_id,
+    }
+    plan = propose_plan(sel, hardware={"cuda": False}).validate()
+    mgr = rn.AutoTeachManager(root)
+    with ex.deny_network():  # training and evaluation are fully offline
+        rec = mgr.start(plan.to_dict(), plan.plan_hash, run_async=False)
+    return {
+        "state": rec.state,
+        "reason": rec.reason,
+        "test": rec.metrics.get("test"),
+        "gate": rec.metrics.get("gate"),
+        "model_id": rec.artifacts.get("model_id"),
+        "bundle_dir": rec.artifacts.get("bundle_dir"),
+        "job_id": rec.job_id,
+    }
+
+
+def main(argv=None) -> int:
+    p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    p.add_argument("sim", choices=sorted(SIZE))
+    p.add_argument("runs", nargs="+", help="one or more recorded run folders")
+    p.add_argument(
+        "--data-root",
+        help="default: .dev-data/sims/autoteach-<sim> (one model history per game)",
+    )
+    p.add_argument("--dataset-id")
+    p.add_argument(
+        "--effort", default="balanced", choices=["quick", "balanced", "advanced"]
+    )
+    args = p.parse_args(argv)
+    runs = [Path(r) for r in args.runs]
+    root = Path(args.data_root or f".dev-data/sims/autoteach-{args.sim}")
+    dataset_id = args.dataset_id or f"{args.sim}-{runs[0].name}"
+    built = build_dataset(args.sim, runs, root / "premium" / "datasets", dataset_id)
+    result = train(root, dataset_id, args.effort)
+    print(json.dumps({"dataset": built, "training": result}, indent=2, default=str))
+    return 0 if result["state"] == "review_ready" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

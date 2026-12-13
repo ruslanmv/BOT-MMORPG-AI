@@ -1,0 +1,135 @@
+# Handoff for the next Claude Code session (test worlds, models, store, site)
+
+Written 2026-12-12 at the end of a long cloud session. Read `CLAUDE.md` first; this file
+is the practical memory: how to rebuild the sandbox, what works, what failed and why.
+
+## 1. Rebuild the sandbox (cloud container, CPU only, no GPU)
+
+```bash
+# project env (torch on CPU): already managed by uv / .venv
+# MetaDrive + highway-env + CarRacing + Crafter + ViZDoom + LunarLander + NetHack + Miniworld + KAZ
+bash devtools/sim_games/setup.sh metadrive          # creates .dev-data/sims/venv-metadrive
+for s in highway carracing crafter vizdoom lunar nethack miniworld kaz; do bash devtools/sim_games/setup.sh $s; done
+apt-get install -y libglu1-mesa xvfb                # Miniworld needs GLU
+# SuperTuxKart 1.5 (game data downloads on first run)
+bash devtools/sim_games/setup.sh stk                # venv-stk; for driving tests also: uv pip install torch --index-url https://download.pytorch.org/whl/cpu
+# FlightGear (system package, Bay Area scenery included)
+bash devtools/sim_games/setup.sh flightgear
+# Flare (system package)
+bash devtools/sim_games/setup.sh flare
+```
+
+Gotchas that cost time:
+- **Virtual screen:** OpenGL games need `xvfb-run -a -s "-screen 0 1024x768x24"` (24-bit).
+  MetaDrive, highway-env, Miniworld, SuperTuxKart and FlightGear all need a screen.
+- **FlightGear:** start it inside `dbus-run-session` (it aborts without D-Bus). Write
+  properties with `POST /json/<path> {"value": ...}`; `GET /props/...?submit=set` does nothing.
+  Positive roll = right bank; positive elevator = nose down. `fg_run.py` handles all of it.
+- **SuperTuxKart world is left-handed**: a naive cross product gives the wrong turn
+  direction (fixed in `stk_run.py`, checked against the game AI's steering).
+  `abyss`/`alien_signal` (and `mines`) crash with "no kind of lap line"; `lighthouse`,
+  `minigolf`, `olivermath`, `zengarden` crash mid-race (frames before are kept). Record one
+  track per process (`devtools/sim_games/batch/stk_record_tracks.sh`).
+- **AutoTeach wall-time limits** (balanced 30 min, advanced 60 min) are real: when other
+  recordings share the 4 CPUs a run fails with "wall-time limit reached". Pause recordings
+  (`kill -STOP`/`-CONT`) or train when the CPU is free; don't loosen the limit.
+- **Lint** with ruff 0.15 (the version in `uv.lock`); keep `Optional[...]` for Python 3.9.
+- **`.gitignore` ignores `*.mp4`/`*.gif` and `.gitattributes` sends `*.gif` to LFS.**
+  `docs/videos/` is excepted in both (GitHub Pages cannot serve LFS). Check new media with
+  `git ls-files` after committing.
+- **Hugging Face uploads** go through the proxy: `HF_TOKEN=hf_placeholder_replaced_by_proxy`.
+- Container restarts can happen; background loops started with `nohup` usually survive,
+  but check `pgrep -fa` and the `*.done` marker files before assuming.
+
+## 2. Make, test and publish a model (the honest path)
+
+```bash
+# record training data and a SEPARATE fresh test (other tracks / airports / seeds)
+xvfb-run -a -s "-screen 0 1280x800x24" python3 devtools/sim_games/fg_run.py frames --airports KSFO,KOAK --samples 300 --out .dev-data/sims/runs/fg-train
+# train with the product's own AutoTeach runner (plan hash, gate, export)
+.venv/bin/python devtools/sim_games/train_from_sim.py flightgear .dev-data/sims/runs/fg-train --effort balanced
+# fresh test on data it never saw
+.venv/bin/python devtools/sim_games/eval_model.py flightgear <bundle> .dev-data/sims/runs/fg-test
+# publish only if the gate passed AND the fresh test is clearly above guessing (admin, owner-approved)
+HF_TOKEN=hf_placeholder_replaced_by_proxy .venv/bin/python devtools/model_store/admin.py publish <bundle> --name autoteach-... --audience dev ...
+HF_TOKEN=... .venv/bin/python devtools/model_store/admin.py approve ruslanmv/autoteach-... --audience dev
+```
+
+Or one step from Claude Code: connector tools `factory_status` → `factory_start` → `factory_job`.
+Videos: `devtools/sim_games/demo_video.py` (`--all-frames` for smooth one-minute clips).
+Gallery: `devtools/sim_games/gallery.py`. App tutorial video: `devtools/sim_games/tutorial_video.js`.
+UI checks and screenshots: `devtools/ui_checks/README.md`.
+
+## 3. Where things stand
+
+Published, fresh-test scores. **public** (owner-approved 2026-12-12): SuperTuxKart and
+FlightGear; all others **dev** (test worlds):
+
+| Model | Fresh test |
+|---|---|
+| autoteach-supertuxkart-karts | 1283/1782 (72%) on 6 unseen tracks (kart close ahead) |
+| autoteach-flightgear-bank | 391/427 (92%) at new airports and times of day |
+| autoteach-metadrive-traffic (v2) | 155/167 (93%) new maps; 467/574 one-minute drive |
+| autoteach-crafter-facing (v2) | 3601/3610 |
+| autoteach-vizdoom-monster (v2) | 1564/1611 |
+| autoteach-carracing-road | 2880/2959 |
+| autoteach-flare-screens | 90/90 |
+| autoteach-nethack-neighbours | 3384/3473 |
+| autoteach-kaz-danger | 1674/1687 |
+| autoteach-lunar-pad | 1704/1705 |
+| autoteach-miniworld-box | 1345/1346 |
+| autoteach-highway-lanes | 300/300 |
+| autoteach-endless-sky-screens (dev) | 104/108 in 12 new star systems (self-written save, keyboard only) |
+| autoteach-luanti-look (dev) | 376/713 in 3 new worlds (sky 0.79, water 0.89, tree 0.12, sand 0.06); v2/v3 retrains rejected by the gate |
+| autoteach-openttd-climate (dev) | 164/240 on 12 new maps (macro-F1 0.69; arctic weakest) |
+| autoteach-supertux-world (dev) | 142/231 on 13 unseen levels: ice 92/92, forest 38/38, night 12/101 |
+
+Tried and **not** published (honest failures):
+- SuperTuxKart road-ahead (37% on 6 unseen tracks) and AI-steering copy (34%): the small
+  from-scratch model memorises tracks. `stk_karts` ("kart close ahead", like MetaDrive)
+  worked instead: 72% on unseen tracks, published. Its weak spot: "kart close" when a
+  kart is only beside you (399 of 499 mistakes).
+- MetaDrive self-driving (23% of route vs 25% for "always straight").
+
+Playing (closed loop): `devtools/sim_games/fg_pilot.py` flies FlightGear's ailerons from
+the picture alone with the banking model (elevator uses a simple height hold). First run
+at Half Moon Bay: back to level in 6 of 6 rounds (41% of the time level, median 8 s) vs hands
+off 2 of 6 (7%).
+
+Site: `docs/games.html` (Game Library, linked from the home page), `docs/premium.html`,
+`docs/videos/` (MetaDrive, FlightGear, Flare clips and the app tutorial). Live on
+ruslanmv.com/BOT-MMORPG-AI/ only after the owner merges `ultimate` into `master`.
+
+## 4. Next steps (agreed direction)
+
+1. Improve SuperTuxKart `stk_karts` (more tracks/rivals; it over-calls "kart close").
+2. FlightGear pilot video; then a "playing" catalog badge for models that play.
+3. CarRacing driver, ViZDoom aimer, LunarLander pilot: closed-loop scores vs baselines.
+4. Play mode in the app (free games only, Stop always works).
+5. Luanti (Minecraft-like, popular with teens) feasibility; 0 A.D. RL interface.
+6. Ask the owner which models become **public** (store) — never decide that alone.
+
+## Luanti and genre bases (2026-12-12)
+
+- Luanti recorder `devtools/sim_games/mt_run.py` (minetest 5.6.1 + Ethereal; the
+  `--port` flag is required when two run at once). Recordings: `mt-train` (seeds
+  101-106), `mt-train2` (111-116), fresh test `mt-test` (201-203, never trained on).
+- First model `luanti-look-v1` (7 answers, snow dropped): gate 0.48 vs 0.07;
+  fresh test **376/713 (53%)**, macro-F1 0.45 vs 0.06 for guessing. Weak on sand
+  (0.06) and tree (0.12). **Not published yet**: record desert and forest worlds,
+  then `factory_start optimize luanti`.
+- Factory now has `advise` / `scores` / `measure` (connector: `factory_advise`,
+  `factory_scores`). Fresh scores go to `.dev-data/sims/factory/scoreboard.jsonl`.
+- Design for genre base models: `docs/genre-base-models.md` (B0 to B4, additive).
+
+## Overnight 2026-12-13 (read this next)
+
+- New test-world models: SuperTux, OpenTTD, Luanti, Endless Sky (see the model table above).
+  Widelands recording/training was in progress; check `.dev-data/sims/runs/wl-*`.
+- Smart Base: racing and universal bases both gave no transfer (12/12 runs worse); details
+  in `docs/genre-base-models.md`. Code is in place, off by default.
+- Not feasible yet (reasons in `docs/overnight-plan.md`): Wesnoth factions, Hedgewars,
+  Freeciv (needs a non-root user).
+- How to add the next game: `docs/adding-a-free-game.md`. Reusable steps:
+  `devtools/sim_games/batch/{fresh_eval.py,card_images.py,make_model_videos.sh,upload_model_videos.py}`.
+- Work queue and morning report: `docs/overnight-plan.md`.

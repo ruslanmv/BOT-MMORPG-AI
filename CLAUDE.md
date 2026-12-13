@@ -1,0 +1,120 @@
+# BOT-MMORPG-AI — guide for Claude Code
+
+Desktop app (Tauri 1.x shell + Python FastAPI sidecar) that records gameplay,
+trains PyTorch models and runs them. The Premium AutoTeach plugin adds a guided
+teacher→student training workflow on top of the existing trainer and ModelHub.
+
+## Use the project connector
+
+`.mcp.json` registers **bot-mmorpg-dev** (`devtools/claude_connector/server.py`,
+stdlib-only, starts even when dependencies are broken). Prefer its tools over
+ad-hoc shell commands:
+
+| Need | Tool |
+|---|---|
+| Orientation, branch, dirty files | `project_map` |
+| Why won't it start / import | `environment_check` |
+| Verify a change | `run_tests` (file, dir or node id), `lint` (changed files) |
+| Backend bug | `sidecar_start` → `sidecar_status` → `sidecar_request` → `recent_errors` / `sidecar_logs` → `sidecar_stop` |
+| AutoTeach job failed/blocked/rejected | `premium_jobs`, `premium_job`, `premium_lineage`, `premium_policy`, `premium_plan`, `premium_demo` |
+| Models on disk | `modelhub_models` |
+| OllaBridge teacher check | `ollabridge_models`, `ollabridge_preflight`, `ollabridge_chat` |
+| Voice (SonicAgent) | `voice_status`, `voice_list`, `speak` (optionally plays it), `transcribe`, `voice_roundtrip` |
+| Free test worlds (dev only, never shipped) | `sim_catalog`, `sim_setup`, `sim_frames` (MetaDrive, Flare, highway-env, CarRacing, Crafter, ViZDoom, LunarLander, NetHack, Miniworld, Knights Archers Zombies: frames + ground truth, `devtools/sim_games/`) |
+| Model factory (dev only) | **Improve models:** `factory_advise` (what to do next, ranked) → `factory_start` (`make`, `optimize` or `measure`) → `factory_job`; `factory_scores` shows each game's fresh-score history. **Smart Base (optional genre starting points, Apache-2.0):** `smartbase_list`, `smartbase_build` (new version, never overwrites) → `smartbase_job`; design `docs/genre-base-models.md`. **One step:** `factory_status` → `factory_start` (`make` a model or `optimize` the current one; runs in the background) → `factory_job` (gate + fresh-test verdict, `ready_to_publish`, card score). Step by step: `sim_train` → `sim_eval` → `store_search`. Admin only, owner-approved, free games only: `model_publish`, `model_approve` (need `confirm: true`) |
+
+Slash commands: `/debug-sidecar`, `/debug-autoteach-job`, `/check`.
+
+The connector uses `.venv` (or `BOTMMO_PYTHON`) for anything needing torch. To
+inspect an app that is already running, set `BOTMMO_SIDECAR_URL` (loopback) and
+`BOTMMO_SIDECAR_TOKEN` before starting Claude Code. OllaBridge Cloud credentials
+come from `BOTMMO_OLLABRIDGE_CLOUD_KEY` or a device paired into
+`~/.config/botmmo/pair.json` — never commit or print them. The Premium tab's
+optional **Sign in with OllaBridge** (`plugins/ai_training/account.py`,
+`/premium/ollabridge/*`) writes that file; it only adds Cloud teacher features,
+and nothing offline depends on it. Voice tools call
+SonicAgent at `BOTMMO_SONIC_URL` (default the `ruslanmv/SonicAgent` Hugging Face
+Space; https, or http on loopback for a local container) with
+`BOTMMO_SONIC_API_KEY` (the service's `SONIC_API_KEY`). WAVs go to `.dev-data/claude/voice/`.
+
+## Layout
+
+- `src-tauri/src/main.rs` — Rust commands; `premium_api` forwards only allowlisted `/premium/*` routes.
+- `tauri-ui/` — launcher UI (`main.js`, `js/premium.js`, `wizard.js`).
+- `modelhub/tauri.py` — the sidecar (`/health`, `/diagnostics`, `/modelhub/*`, `/jobs`, `/premium/*`).
+- `src/bot_mmorpg/scripts/train_model.py`, `models_pytorch.py` — legacy trainer and model registry.
+- `src/bot_mmorpg/plugins/platform_bridge/` — capabilities, platform/connector/game catalog, session policy, frame sources, research simulator.
+- `src/bot_mmorpg/plugins/ai_training/` — plan schema + hash, runner (jobs, lineage, rollback), dataset, evaluation gate, export, OllaBridge gateway client, API, CLI.
+- Docs: `docs/ai-training-studio*.md`, `docs/premium-autoteach-*.md`, `scripts/debug_recipe.txt`.
+
+## Commands
+
+- Tests: `.venv/bin/python -m pytest tests -q` (~2 min; torch on CPU is fine).
+- Lint like CI: `uv run ruff check src/ tests/` and `uv run ruff format --check src/ tests/` with the
+  ruff pinned in `uv.lock` (0.15.0), which CI uses and which passes on the whole repo. A newer ruff
+  reports hundreds of findings in existing code and suggests `X | None`: don't apply that. The
+  package supports Python 3.9 (CI tests it), and FastAPI/pydantic evaluate annotations at runtime,
+  so keep `Optional[...]` in signatures they read.
+- Offline AutoTeach demo: `python -m bot_mmorpg.plugins.ai_training.cli demo --mode visual --data-root .dev-data/demo`.
+- Sidecar only: `make dev-sidecar`; smoke test: `make dev-sidecar-test`; full app: `make dev` (needs WebKitGTK on Linux).
+
+## Model factory rules
+
+Official models are made here for free, open-source test games only (never GTA or
+other commercial games). Publish one only after it passes AutoTeach's gate AND a
+fresh recording with a new seed (`sim_eval`); write the honest fresh-data score on
+its card. Every published model also has an **evidence video** (30-60 s of the model on
+that fresh recording): the factory makes it when a model passes (`evidence_video` in
+`factory_job`), `model_publish` requires it (uploaded as `evidence.mp4`), and it goes to
+`ruslanmv/bot-mmorpg-ai-videos` (`devtools/sim_games/batch/upload_model_videos.py`). Repo names start with `autoteach-`, licence matches the game's, games are
+linked to their official sites and never bundled. The approved list
+(`ruslanmv/bot-mmorpg-ai-approved`) is changed only through `model_approve`, which
+re-checks the file and pins its weights hash. See `docs/model-store.md`.
+
+Two audiences on the approved list: **dev** (default) for the retro test worlds in
+`devtools/sim_games/` that tune the algorithms and unit tests: players can still see
+them under 🧪 Test worlds, but never among the recommended models; **public** only
+for models of good, modern free games, and only on the owner's word. Models for
+commercial games (GTA, Genshin Impact, …) are never published: players train those
+themselves on their own PC with the same pipeline.
+
+**Start here in a new session:** `docs/claude-session-handoff.md` (rebuild the sandbox,
+gotchas, what works and what failed). To add a free game: `docs/adding-a-free-game.md`. Saved scripts: `devtools/ui_checks/` (Playwright
+UI checks and screenshots), `devtools/sim_games/batch/` (recording batches, AI-label
+measurements), `devtools/sim_games/{demo_video,gallery,fg_pilot}.py`.
+
+Public games: the plan and the researched list of free games our AI may play
+(SuperTuxKart 1.5 first, verified running here via `pystk2`) are in
+`docs/free-games-ai-play-plan.md`. Real-time play runs on our small models; OllaBridge
+is the single gateway for slower "smart brain" calls (plans, advice, turn-based moves).
+
+## Who reads the README
+
+Players are young people, mostly teenagers (about 15). Every README and
+player-facing text: plain words, no jargon, pictures first, short sentences.
+Keep the original README text as it is on `master`; add new things as a short
+section at the end.
+
+## Rules that must not regress
+
+- HDMI/capture cards give video and audio only. Never treat them as controller telemetry or a console control API.
+- Privileged capabilities require **verified** evidence; unknown means no. Console control is never granted.
+- No online-multiplayer automation, no bypassing platform protections. GTA VI on Steam/PC stays blocked until a release is verified.
+- A training run starts only from the exact plan the user approved (hash check). Cost ceiling is $0 unless the owner says otherwise.
+- New models are registered as `testing`; never write `active_model.json` from the plugin. The evaluation gate must beat baseline and the previous accepted model; do not loosen it to make a run pass.
+- Datasets load with `allow_pickle=False`; bundles with `torch.load(weights_only=True)`.
+- OllaBridge Local must be served by local Ollama; Cloud needs explicit consent. A concrete model must not be swapped; a Cloud route alias (`x_kind: route`) may resolve upstream and the served model is recorded.
+- Keep the existing app working; add a regression test with every fix.
+- Do not merge, deploy or spend without the owner's approval.
+- Work on `ultimate` only: branch from it and open PRs into it. Never merge
+  into `master` or `main`; the owner does that.
+
+## Local development with GTA V
+
+A local Claude Code session on the owner's PC may develop against GTA V Story Mode:
+see GamePilot's `docs/local-gta5-dev-handoff.md`. Capture only (screen, window or
+Elgato); never send input to the game, read its memory, use trainers/Script Hook or
+touch GTA Online. Any GTA V input or telemetry for training is a separate owner
+decision and must be verified as permitted first. Automatic teaching stays in the
+simulator. The capture lock (`platform_bridge/capture_lock.py`) is shared verbatim
+with GamePilot.

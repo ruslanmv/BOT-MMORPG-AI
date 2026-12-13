@@ -4777,6 +4777,82 @@ async fn stop_process(state: tauri::State<'_, AppState>, window: Window) -> Resu
     Ok(msg)
 }
 
+// ---------------------------
+// Premium AutoTeach (sidecar /premium/*)
+// ---------------------------
+
+/// One path segment the Premium routes accept as an id (job, game, task).
+fn premium_segment_ok(seg: &str) -> bool {
+    !seg.is_empty()
+        && seg.len() <= 96
+        && seg != "."
+        && seg != ".."
+        && seg
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-' || c == '.')
+}
+
+/// Allowlist of (method, path) pairs the UI may call. Unlike the generic
+/// /jobs route, nothing here can carry argv or filesystem paths: the sidecar
+/// only runs a plan whose hash the user approved.
+fn premium_route_allowed(method: &str, path: &str) -> bool {
+    if path.contains('?') || path.contains('#') || path.contains("//") {
+        return false;
+    }
+    let segs: Vec<&str> = match path.strip_prefix("/premium/") {
+        Some(rest) => rest.split('/').collect(),
+        None => return false,
+    };
+    match (method, segs.as_slice()) {
+        ("GET", ["status"]) | ("GET", ["catalog"]) | ("GET", ["jobs"]) => true,
+        ("POST", ["plan"]) | ("POST", ["jobs"]) | ("POST", ["gateway", "preflight"]) => true,
+        ("GET", ["jobs", id]) | ("DELETE", ["jobs", id]) => premium_segment_ok(id),
+        ("GET", ["lineage", g, t]) => premium_segment_ok(g) && premium_segment_ok(t),
+        ("POST", ["lineage", g, t, "rollback"]) => premium_segment_ok(g) && premium_segment_ok(t),
+        // Optional "Sign in with OllaBridge": the device token stays in the sidecar.
+        ("GET", ["ollabridge", "account"]) | ("DELETE", ["ollabridge", "account"]) => true,
+        ("POST", ["ollabridge", "signin"]) | ("GET", ["ollabridge", "signin"]) => true,
+        ("GET", ["ollabridge", "models"]) => true,
+        // Capture card chosen in Settings.
+        ("GET", ["capture", "devices"]) | ("GET", ["capture", "selected"]) => true,
+        ("POST", ["capture", "select"]) | ("POST", ["capture", "test"]) => true,
+        // Labeling: collect frames, label a held-out test set by hand.
+        ("GET", ["label", "presets"]) | ("GET", ["label", "datasets"]) => true,
+        ("POST", ["label", "collect"]) | ("GET", ["label", "collect"]) | ("POST", ["label", "stop"]) => true,
+        ("GET", ["label", d, "progress"]) | ("GET", ["label", d, "queue"]) | ("POST", ["label", d, "set"]) => {
+            premium_segment_ok(d)
+        }
+        ("GET", ["label", d, "frame", e, i]) => {
+            premium_segment_ok(d) && premium_segment_ok(e) && !i.is_empty() && i.len() <= 6 && i.chars().all(|c| c.is_ascii_digit())
+        }
+        // Model Store: search and download models tagged bot-mmorpg-ai on Hugging Face.
+        ("POST", ["store", "search"]) | ("POST", ["store", "download"]) | ("GET", ["store", "installed"]) => true,
+        ("POST", ["store", "details"]) | ("POST", ["store", "try"]) => true,
+        // AutoTeach AI Teacher settings: non-secret preferences, local model discovery.
+        ("GET", ["teacher", "settings"]) | ("POST", ["teacher", "settings"]) | ("POST", ["teacher", "local", "models"]) => true,
+        _ => false,
+    }
+}
+
+#[tauri::command]
+async fn premium_api(
+    state: tauri::State<'_, AppState>,
+    method: String,
+    path: String,
+    payload: Option<Value>,
+) -> Result<Value, String> {
+    let m = method.to_ascii_uppercase();
+    if !premium_route_allowed(&m, &path) {
+        return Err(format!("premium route not allowed: {} {}", m, path));
+    }
+    match m.as_str() {
+        "GET" => api_get_with(&state.inner, &path).await,
+        "POST" => api_post_with(&state.inner, &path, payload.unwrap_or_else(|| json!({}))).await,
+        "DELETE" => api_delete_with(&state.inner, &path).await,
+        _ => Err("method not allowed".to_string()),
+    }
+}
+
 #[tauri::command]
 async fn modelhub_is_available(state: tauri::State<'_, AppState>) -> Result<Value, String> {
     api_get_with(&state.inner, "/modelhub/available").await
@@ -7162,6 +7238,7 @@ fn main() {
             recent_errors_for_ai,
             clear_recent_errors,
             get_sidecar_launch_report,
+            premium_api,
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
@@ -7178,6 +7255,72 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // --- premium_route_allowed ---
+
+    #[test]
+    fn test_premium_routes_allowlisted() {
+        assert!(premium_route_allowed("GET", "/premium/status"));
+        assert!(premium_route_allowed("GET", "/premium/catalog"));
+        assert!(premium_route_allowed("POST", "/premium/plan"));
+        assert!(premium_route_allowed("POST", "/premium/jobs"));
+        assert!(premium_route_allowed("GET", "/premium/jobs/job_abc123"));
+        assert!(premium_route_allowed("DELETE", "/premium/jobs/job_abc123"));
+        assert!(premium_route_allowed("POST", "/premium/gateway/preflight"));
+        assert!(premium_route_allowed("POST", "/premium/lineage/autoteach_courier/courier_navigation/rollback"));
+        assert!(premium_route_allowed("GET", "/premium/ollabridge/account"));
+        assert!(premium_route_allowed("DELETE", "/premium/ollabridge/account"));
+        assert!(premium_route_allowed("POST", "/premium/ollabridge/signin"));
+        assert!(premium_route_allowed("GET", "/premium/ollabridge/signin"));
+        assert!(premium_route_allowed("GET", "/premium/ollabridge/models"));
+        assert!(premium_route_allowed("GET", "/premium/capture/devices"));
+        assert!(premium_route_allowed("GET", "/premium/capture/selected"));
+        assert!(premium_route_allowed("POST", "/premium/capture/select"));
+        assert!(premium_route_allowed("POST", "/premium/capture/test"));
+        assert!(premium_route_allowed("GET", "/premium/label/presets"));
+        assert!(premium_route_allowed("POST", "/premium/label/collect"));
+        assert!(premium_route_allowed("GET", "/premium/label/gta_run1/queue"));
+        assert!(premium_route_allowed("POST", "/premium/label/gta_run1/set"));
+        assert!(premium_route_allowed("GET", "/premium/label/gta_run1/frame/seg-0004/12"));
+        assert!(premium_route_allowed("POST", "/premium/store/search"));
+        assert!(premium_route_allowed("POST", "/premium/store/download"));
+        assert!(premium_route_allowed("GET", "/premium/store/installed"));
+        assert!(premium_route_allowed("POST", "/premium/store/details"));
+        assert!(premium_route_allowed("POST", "/premium/store/try"));
+        assert!(premium_route_allowed("GET", "/premium/teacher/settings"));
+        assert!(premium_route_allowed("POST", "/premium/teacher/settings"));
+        assert!(premium_route_allowed("POST", "/premium/teacher/local/models"));
+    }
+
+    #[test]
+    fn test_premium_routes_rejected() {
+        assert!(!premium_route_allowed("POST", "/jobs"));
+        assert!(!premium_route_allowed("GET", "/modelhub/catalog"));
+        assert!(!premium_route_allowed("DELETE", "/premium/jobs"));
+        assert!(!premium_route_allowed("GET", "/premium/jobs/.."));
+        assert!(!premium_route_allowed("GET", "/premium/jobs/a/b"));
+        assert!(!premium_route_allowed("GET", "/premium/jobs/x?y=1"));
+        assert!(!premium_route_allowed("GET", "/premium//status"));
+        assert!(!premium_route_allowed("PUT", "/premium/plan"));
+        assert!(!premium_route_allowed("POST", "/premium/ollabridge/models"));
+        assert!(!premium_route_allowed("PUT", "/premium/ollabridge/account"));
+        assert!(!premium_route_allowed("GET", "/premium/ollabridge/token"));
+        assert!(!premium_route_allowed("GET", "/premium/ollabridge/signin/x"));
+        assert!(!premium_route_allowed("DELETE", "/premium/capture/select"));
+        assert!(!premium_route_allowed("GET", "/premium/capture/devices/0"));
+        assert!(!premium_route_allowed("GET", "/premium/label/../queue"));
+        assert!(!premium_route_allowed("GET", "/premium/label/d/frame/seg-1/x1"));
+        assert!(!premium_route_allowed("DELETE", "/premium/label/d/set"));
+        assert!(!premium_route_allowed("GET", "/premium/label/d/frame/../12"));
+        assert!(!premium_route_allowed("GET", "/premium/lineage/../x"));
+        assert!(!premium_route_allowed("GET", "/premium/store/search"));
+        assert!(!premium_route_allowed("POST", "/premium/store/download/x"));
+        assert!(!premium_route_allowed("DELETE", "/premium/store/installed"));
+        assert!(!premium_route_allowed("GET", "/premium/store/try"));
+        assert!(!premium_route_allowed("DELETE", "/premium/teacher/settings"));
+        assert!(!premium_route_allowed("GET", "/premium/teacher/local/models"));
+        assert!(!premium_route_allowed("POST", "/premium/teacher/cloud/models"));
+    }
 
     // --- normalize_game_id ---
 
