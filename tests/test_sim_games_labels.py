@@ -294,4 +294,4 @@ def test_wesnoth_maps_split_and_factions():
     names = [f"map_{i}" for i in range(300)]
     test = [n for n in names if wr.split_of(n) == "test"]
     assert 70 < len(test) < 130  # about one in three
-    assert len(wr.LABELS) == 6 and set(wr.FACTIONS.values()) >= {"Drakes", "Undead"}
+    assert len(wr.LABELS) == 6 and set(wr.FACTIONS.values()) >= {"Drakes", "Undead", "Knalgan Alliance"}

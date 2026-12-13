@@ -37,7 +37,7 @@ FACTIONS = {
     "rebels": "Rebels",
     "northerners": "Northerners",
     "undead": "Undead",
-    "knalgans": "Knalgans",
+    "knalgans": "Knalgan Alliance",
     "drakes": "Drakes",
 }
 LABELS = list(FACTIONS)
