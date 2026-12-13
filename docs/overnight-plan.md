@@ -37,7 +37,7 @@ card + Game Library card ("Coming soon" until published).
 - [x] B2. **SuperTux published (dev)**: `autoteach-supertux-world`, 142/231 on 13 unseen levels (ice 92/92, forest 38/38, night 12/101: only 3 night levels to learn from); Game Library card + which-model row.
 - [x] B3. Battle for Wesnoth: **not feasible as planned** — faction model failed the gate (0.06 vs 0.13): units are a few pixels at 1024x768 and zooming barely helped, so it learned maps. Recorder `wesnoth_run.py` kept for a later idea (e.g. time of day).
 - [x] B4. **OpenTTD published (dev)**: `autoteach-openttd-climate`, 164/240 (68%) on 12 new maps, macro-F1 0.69 vs 0.10; arctic weakest (0.51). In factory for later `optimize`.
-- [ ] B5. Hedgewars (apt `hedgewars`): scene model (aiming / flying / menu / map overview).
+- [x] B5. Hedgewars: **not feasible for now** — games start only through the Qt frontend, which drives `hwengine` over a private IPC protocol; automating that is a project of its own. Skipped.
 - [ ] B6. Endless Sky: runs (Xvfb 1600x900, `-c <dir>/` must exist); keyboard hotkeys work but mouse clicks do not, so the new-pilot flow stops at the shipyard. Next: write a plain-text save with a ship already bought (landed on several planets), then a screen model (landed / flying / map / info).
 - [ ] B7. Freeciv (apt `freeciv-client-gtk3`): screen model (map / city / tech / diplomacy).
 - [ ] B8. Widelands (apt `widelands`): screen model.
@@ -47,8 +47,8 @@ card + Game Library card ("Coming soon" until published).
 If a game won't run here, write why in this file and move to the next.
 
 ### C. Funnel (after each published model)
-- [ ] C1. Game Library card moved to "Ready now" with a real screenshot (and a GIF when cheap).
-- [ ] C2. `docs/which-model.md` row; `docs/claude-session-handoff.md` model table.
+- [x] C1. (done for each published model) Game Library card moved to "Ready now" with a real screenshot (and a GIF when cheap).
+- [x] C2. (done for each published model) `docs/which-model.md` row; `docs/claude-session-handoff.md` model table.
 - [ ] C3. Morning report: append a dated section at the end of this file.
 
 ## Log
@@ -62,3 +62,32 @@ If a game won't run here, write why in this file and move to the next.
 - 2026-12-13 05:00 Luanti v2 (3,099 pictures, balanced) rejected by the gate: 0.473 vs current 0.554 (current also scored on some of its own training worlds). One bounded retry with advanced effort running.
 - 2026-12-13 05:50 Luanti advanced retry rejected (0.549 vs 0.554); v1 published as test world with honest per-answer scores.
 - 2026-12-13 07:00 Universal base: no transfer (0/6). A2 done, A3/A4 deferred with reasons.
+
+## Morning report (2026-12-13)
+
+**New models published (all as 🧪 test worlds, audience dev):**
+
+| Model | What it tells | Fresh test (never-seen levels/maps/worlds) |
+|---|---|---|
+| `autoteach-supertux-world` | SuperTux world: ice / forest / night | 142/231; ice 92/92, forest 38/38, night 12/101 |
+| `autoteach-openttd-climate` | OpenTTD climate: temperate / arctic / tropic / toyland | 164/240 (68%) |
+| `autoteach-luanti-look` | Luanti: what's under the crosshair (7 answers) | 376/713 (53%); sky & water good, tree & sand weak |
+
+All three have Game Library cards, which-model rows and honest cards. Candidates
+for **public** (your call): none yet. They work, but each has a clear weak spot.
+
+**Smart Base:** both experiments said no. A racing base and a universal base (14
+games) each made SuperTuxKart worse than training from zero, in 12 of 12 runs.
+Nothing was published and the app switch was deliberately not built. B1-B3 code
+stays in place, off by default, so a better method can reuse it.
+
+**Not feasible (written down):**
+- Wesnoth: units too small to tell factions.
+- Hedgewars: no way to start games without its Qt frontend.
+- Endless Sky: mouse clicks don't work under Xvfb; a hand-made save may fix it.
+
+**Health:** full test suite green (776 passed, 4 skipped); every change is additive;
+`master` untouched; $0 spent.
+
+**Next in the queue:** Freeciv, Widelands, Red Eclipse, 0 A.D. (B7-B10), then Endless Sky
+via a save file.
