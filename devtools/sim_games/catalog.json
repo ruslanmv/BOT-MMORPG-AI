@@ -115,7 +115,8 @@
       "status": "planned",
       "uses": [
         "multi-character tests on a private server only"
-      ]
+      ],
+      "model": "ruslanmv/autoteach-luanti-look"
     },
     {
       "id": "stendhal",
@@ -220,7 +221,8 @@
       "uses": [
         "what am I looking at: sky / ground / tree / leaves / stone / water / sand / snow (fresh test on new world seeds)"
       ],
-      "official_site": "https://www.luanti.org/"
+      "official_site": "https://www.luanti.org/",
+      "model": "ruslanmv/autoteach-luanti-look"
     },
     {
       "id": "supertux",

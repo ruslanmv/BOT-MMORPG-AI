@@ -38,7 +38,7 @@ opened). Per game: setup case in `setup.sh`, recorder `<game>_run.py`, catalog e
 label test, train with factory, fresh test on new seeds, publish dev if it passes,
 card + Game Library card ("Coming soon" until published).
 
-- [ ] B1. Luanti: record 8 more worlds (seeds 121-128, more sand/tree), retrain on all, fresh test on mt-test; publish dev if it passes.
+- [x] B1. **Luanti published (dev)**: `autoteach-luanti-look` v1, 376/713 in 3 new worlds; two retrains on 17 worlds (balanced 0.473, advanced 0.549) did not beat v1 (0.554) at the gate, so v1 stays.
 - [x] B2. **SuperTux published (dev)**: `autoteach-supertux-world`, 142/231 on 13 unseen levels (ice 92/92, forest 38/38, night 12/101: only 3 night levels to learn from); Game Library card + which-model row.
 - [x] B3. Battle for Wesnoth: **not feasible as planned** — faction model failed the gate (0.06 vs 0.13): units are a few pixels at 1024x768 and zooming barely helped, so it learned maps. Recorder `wesnoth_run.py` kept for a later idea (e.g. time of day).
 - [x] B4. **OpenTTD published (dev)**: `autoteach-openttd-climate`, 164/240 (68%) on 12 new maps, macro-F1 0.69 vs 0.10; arctic weakest (0.51). In factory for later `optimize`.
@@ -65,3 +65,4 @@ If a game won't run here, write why in this file and move to the next.
 - 2026-12-13 04:05 Wesnoth parked (see B3). Luanti extra worlds recording.
 - 2026-12-13 04:40 Full test suite green: 776 passed, 4 skipped. Endless Sky probed (see B6). Luanti extra recording at 440+/2400.
 - 2026-12-13 05:00 Luanti v2 (3,099 pictures, balanced) rejected by the gate: 0.473 vs current 0.554 (current also scored on some of its own training worlds). One bounded retry with advanced effort running.
+- 2026-12-13 05:50 Luanti advanced retry rejected (0.549 vs 0.554); v1 published as test world with honest per-answer scores.
