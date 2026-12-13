@@ -57,6 +57,10 @@ HF_TOKEN=... .venv/bin/python devtools/model_store/admin.py approve ruslanmv/aut
 ```
 
 - Publish only if the gate accepted it **and** fresh macro-F1 ≥ guessing + 0.10.
+- **Every model gets an evidence video** (30-60 s on the fresh recording):
+  `demo_video.py <sim> <test-run> local/model .dev-data/videos/<name> --bundle <bundle>`
+  (the factory does this automatically for passing models). `admin.py publish` refuses
+  a model without `--video` and uploads it as `evidence.mp4`.
 - Write the honest fresh score on the card, including the weak answers.
 - If a retry is rejected by the gate, keep the old model; don't loosen the gate.
 - Then: Game Library card (`docs/games.html`), row in `docs/which-model.md`, line in

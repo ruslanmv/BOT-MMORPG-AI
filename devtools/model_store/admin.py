@@ -77,6 +77,15 @@ def publish(a) -> None:
         raise SystemExit(f"model names must start with '{store.PREFIX}'")
     if a.genre not in store.GENRES:
         raise SystemExit(f"genre must be one of {store.GENRES}")
+    if not a.video:
+        raise SystemExit(
+            "every published model needs its evidence video (--video): a 30-60 s clip of "
+            "this model on a recording it never trained on (factory makes it; or "
+            "devtools/sim_games/demo_video.py --bundle)"
+        )
+    video = Path(a.video)
+    if video.suffix.lower() != ".mp4" or not video.is_file():
+        raise SystemExit(f"--video must be an existing .mp4 file: {video}")
     bundle = Path(a.bundle)
     ex.load_bundle(bundle)  # refuse anything that would not load safely in the app
     repo_id = f"{ADMIN}/{a.name}"
@@ -84,6 +93,7 @@ def publish(a) -> None:
         t = Path(tmp)
         for f in ("model.pth", "student_manifest.json"):
             (t / f).write_bytes((bundle / f).read_bytes())
+        (t / "evidence.mp4").write_bytes(video.read_bytes())
         if a.example:
             ext = Path(a.example).suffix.lower()
             (t / f"example{ext}").write_bytes(Path(a.example).read_bytes())
@@ -94,6 +104,11 @@ def publish(a) -> None:
         )
         if body.startswith("---"):
             body = body.split("---", 2)[2].lstrip()
+        if "evidence.mp4" not in body:
+            body += (
+                "\n<!-- evidence-video -->\n## ▶ Watch it work\n\n"
+                "[A short video of this AI on a recording it never saw](evidence.mp4).\n"
+            )
         (t / "README.md").write_text(card_front_matter(a) + body, encoding="utf-8")
         api = _api()
         api.create_repo(repo_id, repo_type="model", private=False, exist_ok=True)
@@ -240,6 +255,9 @@ def main(argv=None) -> int:
             f, required=f in ("--name", "--title", "--game", "--genre", "--license")
         )
     pub.add_argument("--example")
+    pub.add_argument(
+        "--video", help="evidence video (.mp4, 30-60 s, on unseen data); required"
+    )
     pub.add_argument("--readme")
     pub.add_argument("--audience", choices=store.AUDIENCES, default="dev")
     for name in ("approve", "unapprove"):

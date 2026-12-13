@@ -371,3 +371,55 @@ def test_trainer_labels_match_published_supertux_model():
     # the published autoteach-supertux-world has three answers; videos and fresh
     # tests must use the same list, or night frames silently disappear
     assert t.SCENE_CLASSES["supertux"] == ["ice", "forest", "night"]
+
+
+def test_factory_makes_an_evidence_video_with_the_local_model(tmp_path, monkeypatch):
+    import subprocess as sp
+
+    import factory
+
+    monkeypatch.setattr(factory, "VIDEOS", tmp_path)
+    job = factory.Job.__new__(factory.Job)
+    job.status, steps = {"job": "j1"}, []
+    job.step = lambda stage, **kw: steps.append((stage, kw))
+    seen = {}
+
+    def fake_run(cmd, **kw):
+        seen["cmd"], seen["cwd"] = cmd, kw.get("cwd")
+        (tmp_path / "openttd-j1.mp4").write_bytes(b"x")
+        return sp.CompletedProcess(cmd, 0, "ok", "")
+
+    monkeypatch.setattr(factory.subprocess, "run", fake_run)
+    out = factory.evidence_video(job, "openttd", "/b/bundle", tmp_path / "ottd-test")
+    assert out.endswith("openttd-j1.mp4") and steps[-1][0] == "evidence_video"
+    assert (
+        "--bundle" in seen["cmd"]
+        and "/b/bundle" in seen["cmd"]
+        and "ottd-test" in seen["cmd"]
+    )
+    assert (
+        seen["cwd"] == factory.REPO
+    )  # the video script reads runs relative to the repo
+
+    monkeypatch.setattr(
+        factory.subprocess,
+        "run",
+        lambda cmd, **kw: sp.CompletedProcess(cmd, 1, "", "boom"),
+    )
+    (tmp_path / "openttd-j1.mp4").unlink()
+    assert (
+        factory.evidence_video(job, "openttd", "/b", tmp_path / "t") is None
+    )  # reported
+
+
+def test_publishing_refuses_a_model_without_its_evidence_video(tmp_path):
+    pytest.importorskip("torch")
+    sys.path.insert(0, str(SIM_DIR.parent / "model_store"))
+    import admin
+
+    base = ["publish", str(tmp_path), "--name", "autoteach-x", "--title", "X",
+            "--game", "X", "--genre", "other", "--license", "mit"]  # fmt: skip
+    with pytest.raises(SystemExit, match="evidence video"):
+        admin.main(base)
+    with pytest.raises(SystemExit, match="existing .mp4"):
+        admin.main([*base, "--video", str(tmp_path / "missing.mp4")])

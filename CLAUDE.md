@@ -63,7 +63,10 @@ Space; https, or http on loopback for a local container) with
 Official models are made here for free, open-source test games only (never GTA or
 other commercial games). Publish one only after it passes AutoTeach's gate AND a
 fresh recording with a new seed (`sim_eval`); write the honest fresh-data score on
-its card. Repo names start with `autoteach-`, licence matches the game's, games are
+its card. Every published model also has an **evidence video** (30-60 s of the model on
+that fresh recording): the factory makes it when a model passes (`evidence_video` in
+`factory_job`), `model_publish` requires it (uploaded as `evidence.mp4`), and it goes to
+`ruslanmv/bot-mmorpg-ai-videos` (`devtools/sim_games/batch/upload_model_videos.py`). Repo names start with `autoteach-`, licence matches the game's, games are
 linked to their official sites and never bundled. The approved list
 (`ruslanmv/bot-mmorpg-ai-approved`) is changed only through `model_approve`, which
 re-checks the file and pins its weights hash. See `docs/model-store.md`.

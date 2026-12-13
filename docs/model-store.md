@@ -80,3 +80,11 @@ Which AI suits which game: see [which-model.md](which-model.md).
 
 **Recommended now (public):** SuperTuxKart (kart close ahead) and FlightGear (banking),
 both made for good-looking free games and approved by the owner on 2026-12-12.
+
+## Evidence video (required)
+
+Every published model ships with `evidence.mp4` in its repo: 30-60 seconds of the model
+answering on a recording it never trained on, with the score counter checked against the
+game's own truth. The factory makes it automatically when a model passes the gate and the
+fresh test; `admin.py publish --video` requires it. All videos are also collected in the
+dataset `ruslanmv/bot-mmorpg-ai-videos`.

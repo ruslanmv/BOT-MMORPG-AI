@@ -1789,6 +1789,11 @@ def t_store_search(a: dict[str, Any]) -> Any:
                 "type": "string",
                 "description": "model card body (markdown) inside the repo",
             },
+            "video": {
+                "type": "string",
+                "description": "evidence video (.mp4) inside the repo: the model on "
+                "data it never trained on (factory_job gives evidence_video)",
+            },
             "confirm": {"type": "boolean"},
             "audience": {"type": "string", "enum": ["dev", "public"]},
         },
@@ -1801,6 +1806,7 @@ def t_store_search(a: dict[str, Any]) -> Any:
             "license",
             "summary",
             "score",
+            "video",
             "confirm",
         ],
     ),
@@ -1815,7 +1821,7 @@ def t_model_publish(a: dict[str, Any]) -> dict[str, Any]:
     cmd = [project_python(), str(ADMIN), "publish", str(_bundle_dir(a["bundle"]))]
     for k in ("name", "title", "game", "genre", "license", "summary", "score"):
         cmd += [f"--{k}={a[k]}"]
-    for k in ("example", "readme"):
+    for k in ("example", "readme", "video"):
         if a.get(k):
             cmd += [f"--{k}={inside(REPO, a[k])}"]
     audience = a.get("audience") or "dev"  # test worlds stay off the players' list

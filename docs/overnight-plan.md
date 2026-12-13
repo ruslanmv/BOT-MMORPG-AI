@@ -101,3 +101,4 @@ via a save file.
 - 2026-12-13 07:15 Endless Sky published (104/108). Widelands recording.
 - 2026-12-13 07:45 Widelands recording started for real (a wait loop matched its own command line and waited forever; fixed by starting directly). Freeciv refuses root (deferred).
 - 2026-12-13 08:45 Evidence videos done and uploaded (16), card + Game Library links, YouTube texts prepared.
+- 2026-12-13 09:00 Evidence video is now part of the pipeline: factory makes it for every passing model; publish requires it.

@@ -435,6 +435,37 @@ def advise() -> dict[str, Any]:
     }
 
 
+VIDEOS = REPO / ".dev-data" / "videos"
+
+
+def evidence_video(job: Job, sim: str, bundle: str, test_run: Path) -> Optional[str]:
+    """A 30-60 s video of the new model on its fresh test recording: the reference
+    that it worked. Made for every model that passes; publishing requires it."""
+    VIDEOS.mkdir(parents=True, exist_ok=True)
+    out = VIDEOS / f"{sim}-{job.status['job']}"
+    cmd = [
+        sys.executable, str(HERE / "demo_video.py"), sim, Path(test_run).name,
+        "local/model", str(out), "--bundle", str(bundle),
+        "--title", f"{sim}: AutoTeach model on new data", "--fps", "6", "--frames", "300",
+    ]  # fmt: skip
+    r = subprocess.run(
+        cmd,
+        cwd=REPO,
+        capture_output=True,
+        text=True,
+        stdin=subprocess.DEVNULL,
+        timeout=1800,
+    )
+    mp4 = out.with_suffix(".mp4")
+    ok = r.returncode == 0 and mp4.exists()
+    job.step(
+        "evidence_video",
+        video=str(mp4) if ok else None,
+        log=(r.stdout + r.stderr)[-300:],
+    )
+    return str(mp4) if ok else None
+
+
 def verdict(fresh: Optional[dict], before: Optional[dict]) -> dict[str, Any]:
     if not fresh:
         return {
@@ -474,6 +505,9 @@ def make(
     fresh = None
     if result["state"] == "review_ready":
         fresh = fresh_score(job, sim, result["bundle_dir"], test_run, "new")
+    v = verdict(fresh, before_fresh)
+    if v["ready_to_publish"]:
+        v["evidence_video"] = evidence_video(job, sim, result["bundle_dir"], test_run)
     return {
         "training": {
             k: result.get(k) for k in ("state", "reason", "job_id", "bundle_dir")
@@ -481,7 +515,7 @@ def make(
         "held_out": (result.get("test") or {}).get("candidate"),
         "fresh": fresh,
         "current_on_fresh": before_fresh,
-        **verdict(fresh, before_fresh),
+        **v,
     }
 
 
@@ -505,6 +539,10 @@ def optimize(job: Job, sim: str, pictures: int, test_pictures: int, seed: int) -
                 job, sim, result["bundle_dir"], test_run, f"new ({effort})"
             )
         v = verdict(fresh, before)
+        if v["ready_to_publish"]:
+            v["evidence_video"] = evidence_video(
+                job, sim, result["bundle_dir"], test_run
+            )
         tries.append(
             {
                 "effort": effort,
