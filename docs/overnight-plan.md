@@ -46,6 +46,13 @@ card + Game Library card ("Coming soon" until published).
 
 If a game won't run here, write why in this file and move to the next.
 
+### D. Evidence videos (owner request, 2026-12-13)
+- [ ] D1. A 30-60 s video for every published model, made from its fresh test recording
+      with the published model (`devtools/sim_games/batch/make_model_videos.sh`).
+- [ ] D2. Upload all videos to the HF dataset `ruslanmv/bot-mmorpg-ai-videos` and link
+      each from its model card (`batch/upload_model_videos.py --cards`).
+- [ ] D3. YouTube: prepare titles/descriptions only; uploading needs the owner's account.
+
 ### C. Funnel (after each published model)
 - [x] C1. (done for each published model) Game Library card moved to "Ready now" with a real screenshot (and a GIF when cheap).
 - [x] C2. (done for each published model) `docs/which-model.md` row; `docs/claude-session-handoff.md` model table.
