@@ -233,7 +233,21 @@
       "uses": [
         "which world is this level in: ice / forest / night (fresh test on levels never trained on)"
       ],
-      "official_site": "https://www.supertux.org/"
+      "official_site": "https://www.supertux.org/",
+      "model": "ruslanmv/autoteach-supertux-world"
+    },
+    {
+      "id": "wesnoth",
+      "name": "Battle for Wesnoth 1.16",
+      "like": "Turn-based fantasy strategy (hex maps)",
+      "license": "GPL-2.0",
+      "install": "apt: wesnoth (setup.sh wesnoth); AI vs AI matches run on CPU under Xvfb",
+      "status": "verified",
+      "runner": "wesnoth_run.py",
+      "uses": [
+        "which faction is playing (mirror matches): loyalists / rebels / northerners / undead / knalgans / drakes; fresh test on unseen maps"
+      ],
+      "official_site": "https://www.wesnoth.org/"
     },
     {
       "id": "pyflyt",

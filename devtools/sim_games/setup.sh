@@ -21,6 +21,11 @@ case "$id" in
     sudo_cmd=""; [ "$(id -u)" = 0 ] || sudo_cmd="sudo"
     $sudo_cmd apt-get install -y --no-install-recommends flightgear dbus xvfb
     echo "ready: flightgear"; exit 0 ;;
+  wesnoth)
+    if command -v wesnoth >/dev/null 2>&1 || [ -x /usr/games/wesnoth ]; then echo "ready: wesnoth"; exit 0; fi
+    sudo_cmd=""; [ "$(id -u)" = 0 ] || sudo_cmd="sudo"
+    $sudo_cmd apt-get install -y --no-install-recommends wesnoth imagemagick xvfb
+    echo "ready: wesnoth"; exit 0 ;;
   supertux)
     if command -v supertux2 >/dev/null 2>&1 || [ -x /usr/games/supertux2 ]; then echo "ready: supertux"; exit 0; fi
     sudo_cmd=""; [ "$(id -u)" = 0 ] || sudo_cmd="sudo"

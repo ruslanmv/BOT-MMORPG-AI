@@ -31,6 +31,7 @@ Simple games we use to test the app. They work well, but they look old.
 | 🚀 LunarLander | Where is the landing pad? | 99.9% |
 | 📦 Miniworld | Where is the red box? | 99.9% |
 | 🛻 highway-env | Which lane am I in? | 100% |
+| 🐧 SuperTux | Which world: ice, forest or night? | 130/130 ice & forest; night weak (12/101) |
 
 The scores were all measured on recordings with a new seed, never on the pictures the AI learned from.
 

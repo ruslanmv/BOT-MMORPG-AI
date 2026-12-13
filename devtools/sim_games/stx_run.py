@@ -162,7 +162,8 @@ def run_frames(args) -> dict:
                     left_out += 1
                     continue
                 row = {
-                    "path": str(p),
+                    "frame": p.name,
+                    "episode": pool.index((label, path)),
                     "scene": label,
                     "level": path.stem,
                     "world": WORLDS[label],

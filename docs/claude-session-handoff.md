@@ -79,6 +79,7 @@ FlightGear; all others **dev** (test worlds):
 | autoteach-lunar-pad | 1704/1705 |
 | autoteach-miniworld-box | 1345/1346 |
 | autoteach-highway-lanes | 300/300 |
+| autoteach-supertux-world (dev) | 142/231 on 13 unseen levels: ice 92/92, forest 38/38, night 12/101 |
 
 Tried and **not** published (honest failures):
 - SuperTuxKart road-ahead (37% on 6 unseen tracks) and AI-steering copy (34%): the small

@@ -285,3 +285,13 @@ def test_supertux_levels_split_by_name_never_overlap():
     test = [n for n in names if sx.split_of(n) == "test"]
     assert 30 < len(test) < 70  # about one in four
     assert "worldmap" in sx.SKIP and "cutscene" in sx.SKIP  # not real play
+
+
+def test_wesnoth_maps_split_and_factions():
+    import wesnoth_run as wr
+
+    assert wr.split_of("The_Freelands") == wr.split_of("The_Freelands")
+    names = [f"map_{i}" for i in range(300)]
+    test = [n for n in names if wr.split_of(n) == "test"]
+    assert 70 < len(test) < 130  # about one in three
+    assert len(wr.LABELS) == 6 and set(wr.FACTIONS.values()) >= {"Drakes", "Undead"}
