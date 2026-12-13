@@ -64,3 +64,4 @@ If a game won't run here, write why in this file and move to the next.
 - 2026-12-13 03:55 OpenTTD published as test world (68% on new maps); added to the factory.
 - 2026-12-13 04:05 Wesnoth parked (see B3). Luanti extra worlds recording.
 - 2026-12-13 04:40 Full test suite green: 776 passed, 4 skipped. Endless Sky probed (see B6). Luanti extra recording at 440+/2400.
+- 2026-12-13 05:00 Luanti v2 (3,099 pictures, balanced) rejected by the gate: 0.473 vs current 0.554 (current also scored on some of its own training worlds). One bounded retry with advanced effort running.
