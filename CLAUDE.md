@@ -118,3 +118,7 @@ touch GTA Online. Any GTA V input or telemetry for training is a separate owner
 decision and must be verified as permitted first. Automatic teaching stays in the
 simulator. The capture lock (`platform_bridge/capture_lock.py`) is shared verbatim
 with GamePilot.
+
+## Next-generation model factory and AI Video Studio
+
+Read [docs/next-generation-model-factory.md](docs/next-generation-model-factory.md) before choosing new model-factory work. The separate AI Video Studio session owns media production; this session owns verified models, offline controllers, real evidence and the versioned model-ready export. Finish or safely resume active authorized work, then favor the G01–G12 priorities (SuperTuxKart, FlightGear, shared adapters and manifest handoff) over adding low-value classifiers. Preserve the overnight queue, all gates, approval constraints and branch/PR rules above. Do not assume the proposed exporter or gameplay APIs already exist.

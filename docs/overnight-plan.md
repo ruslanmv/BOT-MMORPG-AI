@@ -102,3 +102,7 @@ via a save file.
 - 2026-12-13 07:45 Widelands recording started for real (a wait loop matched its own command line and waited forever; fixed by starting directly). Freeciv refuses root (deferred).
 - 2026-12-13 08:45 Evidence videos done and uploaded (16), card + Game Library links, YouTube texts prepared.
 - 2026-12-13 09:00 Evidence video is now part of the pipeline: factory makes it for every passing model; publish requires it.
+
+## Next-generation priority overlay (2026-12-14)
+
+Keep the historical queue and completed boxes above. For new work after the current authorized heavy job finishes, consult [next-generation-model-factory.md](next-generation-model-factory.md). Its G01–G12 queue gives flagship closed-loop controllers (STK, FlightGear) and the model-ready export priority over low-value new classifiers. Continue remaining B7–B10 feasibility work when it does not delay those milestones. Do not repeat failed Smart Base methodology. Record actual outcomes and blockers in the log; do not tick a box simply because a plan exists. Follow CLAUDE.md: branch from ultimate and open PRs into ultimate; no direct master changes, merging, deployment or spending without owner approval.

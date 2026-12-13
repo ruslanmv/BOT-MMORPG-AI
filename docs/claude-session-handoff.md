@@ -133,3 +133,7 @@ ruslanmv.com/BOT-MMORPG-AI/ only after the owner merges `ultimate` into `master`
 - How to add the next game: `docs/adding-a-free-game.md`. Reusable steps:
   `devtools/sim_games/batch/{fresh_eval.py,card_images.py,make_model_videos.sh,upload_model_videos.py}`.
 - Work queue and morning report: `docs/overnight-plan.md`.
+
+## Next-generation handoff (2026-12-14)
+
+The owner is developing AI Video Studio in a separate session. Read [next-generation-model-factory.md](next-generation-model-factory.md) for the next implementation batches, flagship priorities, model-ready exchange contract and continuation prompt. Reconcile actual model registry, active jobs and evidence first; the historical tables above are not live status. Complete or safely resume the current authorized work, then prioritize genuine offline SuperTuxKart racing and the bounded FlightGear pilot, reusable control adapters and an additive Model Ready Exporter. Perception-only models remain valuable for tutorials but must never be advertised as gameplay policies. Continue useful new games in the existing overnight queue when resources permit. Keep existing public/dev rules, zero-spend default, tests, and PRs targeting ultimate; no automatic publication or merge. This handoff is a plan, not a new training or certification result.
