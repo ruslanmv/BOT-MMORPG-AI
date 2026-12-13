@@ -266,6 +266,19 @@
       "model": "ruslanmv/autoteach-openttd-climate"
     },
     {
+      "id": "endless_sky",
+      "name": "Endless Sky 0.10",
+      "like": "2D space trading and combat",
+      "license": "GPL-3.0 (code), CC-BY-SA (art)",
+      "install": "apt: endless-sky (setup.sh endless_sky); Xvfb 1600x900, keyboard only",
+      "status": "verified",
+      "runner": "es_run.py",
+      "uses": [
+        "which screen: landed / flying / map / info (fresh test on star systems never trained on)"
+      ],
+      "official_site": "https://endless-sky.github.io/"
+    },
+    {
       "id": "pyflyt",
       "name": "PyFlyt (drones and a fixed-wing plane)",
       "like": "Drone and plane physics",

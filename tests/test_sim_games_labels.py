@@ -323,3 +323,19 @@ def test_factory_openttd_uses_new_map_seeds():
     assert (
         "--games=24" in a and "--seed=1" in a and "--seed=5001" in b
     )  # disjoint map seeds
+
+
+def test_endless_sky_save_and_system_split(tmp_path):
+    import es_run as es
+
+    names = [f"system_{i}" for i in range(200)]
+    test = [n for n in names if es.split_of(n) == "test"]
+    assert 30 < len(test) < 70  # about one in four, by star system
+    if not es.DATA.exists():
+        pytest.skip("Endless Sky data not installed")
+    es.write_save(tmp_path, "Rutilicus", "New Boston")
+    save = (tmp_path / "saves" / "Test Pilot.txt").read_text()
+    assert 'planet "New Boston"' in save and "\tcrew 1" in save and "attributes" in save
+    assert not set(s for s, _ in es.planets("train")) & set(
+        s for s, _ in es.planets("test")
+    )
