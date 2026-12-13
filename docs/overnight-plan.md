@@ -43,7 +43,7 @@ card + Game Library card ("Coming soon" until published).
 - [x] B3. Battle for Wesnoth: **not feasible as planned** — faction model failed the gate (0.06 vs 0.13): units are a few pixels at 1024x768 and zooming barely helped, so it learned maps. Recorder `wesnoth_run.py` kept for a later idea (e.g. time of day).
 - [x] B4. **OpenTTD published (dev)**: `autoteach-openttd-climate`, 164/240 (68%) on 12 new maps, macro-F1 0.69 vs 0.10; arctic weakest (0.51). In factory for later `optimize`.
 - [ ] B5. Hedgewars (apt `hedgewars`): scene model (aiming / flying / menu / map overview).
-- [ ] B6. Endless Sky (apt `endless-sky`): space view (planet / space / map / shop).
+- [ ] B6. Endless Sky: runs (Xvfb 1600x900, `-c <dir>/` must exist); keyboard hotkeys work but mouse clicks do not, so the new-pilot flow stops at the shipyard. Next: write a plain-text save with a ship already bought (landed on several planets), then a screen model (landed / flying / map / info).
 - [ ] B7. Freeciv (apt `freeciv-client-gtk3`): screen model (map / city / tech / diplomacy).
 - [ ] B8. Widelands (apt `widelands`): screen model.
 - [ ] B9. Red Eclipse or Xonotic (apt; heavier): first-person scene model, if it runs on CPU.
@@ -63,3 +63,4 @@ If a game won't run here, write why in this file and move to the next.
 - 2026-12-13 03:00 Wesnoth attempt 1 rejected by the gate (honest: learned maps, not factions). OpenTTD recorder works (waits for the map to draw; skips off-map views); recordings running.
 - 2026-12-13 03:55 OpenTTD published as test world (68% on new maps); added to the factory.
 - 2026-12-13 04:05 Wesnoth parked (see B3). Luanti extra worlds recording.
+- 2026-12-13 04:40 Full test suite green: 776 passed, 4 skipped. Endless Sky probed (see B6). Luanti extra recording at 440+/2400.
