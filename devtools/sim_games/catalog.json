@@ -250,6 +250,19 @@
       "official_site": "https://www.wesnoth.org/"
     },
     {
+      "id": "openttd",
+      "name": "OpenTTD 13 + OpenGFX",
+      "like": "Transport tycoon (trains, roads, towns)",
+      "license": "GPL-2.0",
+      "install": "apt: openttd openttd-opengfx (setup.sh openttd); runs on CPU under Xvfb",
+      "status": "verified",
+      "runner": "ottd_run.py",
+      "uses": [
+        "which climate is this map: temperate / arctic / tropic / toyland (fresh test on new map seeds)"
+      ],
+      "official_site": "https://www.openttd.org/"
+    },
+    {
       "id": "pyflyt",
       "name": "PyFlyt (drones and a fixed-wing plane)",
       "like": "Drone and plane physics",

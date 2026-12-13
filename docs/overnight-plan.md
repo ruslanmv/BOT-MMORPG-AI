@@ -40,8 +40,8 @@ card + Game Library card ("Coming soon" until published).
 
 - [ ] B1. Luanti: record desert + forest worlds (more sand/tree), `factory optimize`.
 - [x] B2. **SuperTux published (dev)**: `autoteach-supertux-world`, 142/231 on 13 unseen levels (ice 92/92, forest 38/38, night 12/101: only 3 night levels to learn from); Game Library card + which-model row.
-- [ ] B3. Battle for Wesnoth (apt `wesnoth`): screen model (map / recruit / battle / menu).
-- [ ] B4. OpenTTD (apt `openttd` + `openttd-opengfx`): view model (train / road / water / town).
+- [ ] B3. Battle for Wesnoth: faction model from AI mirror matches. **Attempt 1 failed the gate** (0.06 vs 0.13 baseline: units too small at default zoom, it learned maps). Retry once zoomed in (`+` key) after OpenTTD.
+- [ ] B4. OpenTTD: climate model (temperate / arctic / tropic / toyland), new map seeds for the test; recorder `ottd_run.py` done, recordings `ottd-train` (seed 1) then `ottd-test` (seed 900) running.
 - [ ] B5. Hedgewars (apt `hedgewars`): scene model (aiming / flying / menu / map overview).
 - [ ] B6. Endless Sky (apt `endless-sky`): space view (planet / space / map / shop).
 - [ ] B7. Freeciv (apt `freeciv-client-gtk3`): screen model (map / city / tech / diplomacy).
@@ -60,3 +60,4 @@ If a game won't run here, write why in this file and move to the next.
 - 2026-12-12 22:50 SuperTux recorder works (probe: 16 usable frames, 3 levels); full train recording started. B0 rerun with BN recalibration in progress.
 - 2026-12-13 01:40 B0 verdict: no transfer (base worse in 6/6 runs). SuperTux recorded: 477 train / 231 test pictures (17 unseen levels).
 - 2026-12-13 02:10 SuperTux published as test world; a 2-class retry was correctly rejected by the gate (v1 already 1.00 on ice/forest). Wesnoth recorder written (mirror matches, maps split train/test); recordings running.
+- 2026-12-13 03:00 Wesnoth attempt 1 rejected by the gate (honest: learned maps, not factions). OpenTTD recorder works (waits for the map to draw; skips off-map views); recordings running.

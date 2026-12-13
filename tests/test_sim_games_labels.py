@@ -294,4 +294,20 @@ def test_wesnoth_maps_split_and_factions():
     names = [f"map_{i}" for i in range(300)]
     test = [n for n in names if wr.split_of(n) == "test"]
     assert 70 < len(test) < 130  # about one in three
-    assert len(wr.LABELS) == 6 and set(wr.FACTIONS.values()) >= {"Drakes", "Undead", "Knalgan Alliance"}
+    assert len(wr.LABELS) == 6 and set(wr.FACTIONS.values()) >= {
+        "Drakes",
+        "Undead",
+        "Knalgan Alliance",
+    }
+
+
+def test_openttd_skips_off_map_views(tmp_path):
+    from PIL import Image
+
+    import ottd_run as ot
+
+    Image.new("RGB", (64, 48), (0, 0, 0)).save(tmp_path / "black.png")
+    Image.new("RGB", (64, 48), (40, 120, 40)).save(tmp_path / "grass.png")
+    assert not ot.usable(tmp_path / "black.png") and ot.usable(tmp_path / "grass.png")
+    ot.config(tmp_path / "c.cfg", "arctic")
+    assert "landscape = arctic" in (tmp_path / "c.cfg").read_text()

@@ -21,6 +21,11 @@ case "$id" in
     sudo_cmd=""; [ "$(id -u)" = 0 ] || sudo_cmd="sudo"
     $sudo_cmd apt-get install -y --no-install-recommends flightgear dbus xvfb
     echo "ready: flightgear"; exit 0 ;;
+  openttd)
+    if command -v openttd >/dev/null 2>&1 || [ -x /usr/games/openttd ]; then echo "ready: openttd"; exit 0; fi
+    sudo_cmd=""; [ "$(id -u)" = 0 ] || sudo_cmd="sudo"
+    $sudo_cmd apt-get install -y --no-install-recommends openttd openttd-opengfx xdotool imagemagick xvfb
+    echo "ready: openttd"; exit 0 ;;
   wesnoth)
     if command -v wesnoth >/dev/null 2>&1 || [ -x /usr/games/wesnoth ]; then echo "ready: wesnoth"; exit 0; fi
     sudo_cmd=""; [ "$(id -u)" = 0 ] || sudo_cmd="sudo"

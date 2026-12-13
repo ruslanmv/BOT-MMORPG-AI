@@ -52,6 +52,7 @@ SIZE = {
     "luanti": (224, 126),
     "supertux": (192, 144),
     "wesnoth": (256, 224),
+    "openttd": (224, 160),
     "stk_steer": (224, 126),
     "stk_karts": (224, 126),
 }
@@ -72,6 +73,7 @@ BLOCK = {
     "luanti": 30,
     "supertux": 24,
     "wesnoth": 20,
+    "openttd": 20,
     "stk_steer": 30,
     "stk_karts": 30,
 }  # frames per episode (consecutive)
@@ -91,6 +93,7 @@ SCENE_CLASSES = {
     "stk": ["left_turn", "straight", "right_turn"],
     "flightgear": ["bank_left", "level", "bank_right"],
     "wesnoth": ["loyalists", "rebels", "northerners", "undead", "knalgans", "drakes"],
+    "openttd": ["temperate", "arctic", "tropic", "toyland"],
     "supertux": [
         "ice",
         "forest",
