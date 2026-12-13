@@ -1,0 +1,425 @@
+"""Dev-only test worlds: labels come from the game itself and are fair (no game needed)."""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+SIM_DIR = Path(__file__).resolve().parents[1] / "devtools" / "sim_games"
+sys.path.insert(0, str(SIM_DIR))
+
+np = pytest.importorskip("numpy")
+pytest.importorskip("PIL")
+
+
+def test_carracing_bend_signs_and_gap():
+    import carracing_run as cr
+
+    # track tiles: (alpha, beta, x, y); beta rising = turning left (counter-clockwise)
+    left = [(0, 0.06 * i, 0, i) for i in range(30)]
+    right = [(0, -0.06 * i, 0, i) for i in range(30)]
+    flat = [(0, 0.0, 0, i) for i in range(30)]
+    assert cr.scene_for(cr.bend(left, 0)) == "left_turn"
+    assert cr.scene_for(cr.bend(right, 0)) == "right_turn"
+    assert cr.scene_for(cr.bend(flat, 0)) == "straight"
+    assert cr.scene_for(0.2) is None  # in-between bends are left out
+
+
+def test_scene_games_share_one_loader(tmp_path):
+    from PIL import Image
+
+    import train_from_sim as tfs
+
+    run = tmp_path / "run"
+    run.mkdir()
+    rows = [("straight", 0), ("left_turn", 1), (None, 2), ("right_turn", 3)]
+    with open(run / "truth.jsonl", "w") as f:
+        for scene, i in rows:
+            Image.new("RGB", (8, 8)).save(run / f"f{i}.png")
+            f.write(json.dumps({"frame": f"f{i}.png", "scene": scene}) + "\n")
+    classes, got = tfs.load_rows("carracing", [run], balanced=False)
+    assert classes == ["left_turn", "straight", "right_turn"]
+    assert [r["label"] for r in got] == ["straight", "left_turn", "right_turn"]
+    assert set(tfs.SCENE_CLASSES) <= set(tfs.SIZE) and set(tfs.SIZE) <= set(tfs.BLOCK)
+
+
+def test_crafter_reads_the_tile_the_player_faces():
+    import crafter_run as cf
+
+    class P:
+        pos, facing = (5, 5), (1, 0)
+
+    world = {(6, 5): ("tree", None), (4, 5): ("grass", None)}
+    assert cf.facing_scene(world, P) == "tree"
+    world[(6, 5)] = ("water", object())  # a creature in the way: left out
+    assert cf.facing_scene(world, P) is None
+    world[(6, 5)] = ("diamond", None)  # rare blocks are left out
+    assert cf.facing_scene(world, P) is None
+
+
+def test_vizdoom_finds_the_biggest_real_monster():
+    import vizdoom_run as vd
+
+    class L:
+        def __init__(self, name, x, w=20, h=30):
+            self.object_name, self.x, self.y, self.width, self.height = (
+                name,
+                x,
+                50,
+                w,
+                h,
+            )
+
+    assert vd.monster_scene([]) == "none"
+    assert vd.monster_scene([L("DoomImp", 10)]) == "left"
+    assert vd.monster_scene([L("Demon", 150)]) == "center"
+    assert vd.monster_scene([L("Demon", 280)]) == "right"
+    assert vd.monster_scene([L("Demon", 100)]) is None  # between zones: left out
+    assert vd.monster_scene([L("BulletPuff", 150), L("DoomImpBall", 10)]) == "none"
+    assert (
+        vd.monster_scene([L("DoomImp", 150, 4, 4)]) is None
+    )  # too small to see: left out
+    assert (
+        vd.monster_scene([L("DoomImp", 10, 10, 15), L("Demon", 280, 40, 50)]) == "right"
+    )
+
+
+def test_lunar_pad_side_and_fair_gaps():
+    import lunar_run as ln
+
+    # pad from x=8 to x=12; the lander must be on screen
+    assert ln.pad_scene(4.0, 8, 12, 6) == "pad_right"
+    assert ln.pad_scene(16.0, 8, 12, 6) == "pad_left"
+    assert ln.pad_scene(10.0, 8, 12, 6) == "pad_below"
+    assert ln.pad_scene(8.2, 8, 12, 6) is None  # near the pad's edge: left out
+    assert ln.pad_scene(10.0, 8, 12, 13.0) is None  # above the screen: left out
+
+
+def test_nethack_neighbours_from_the_game_map():
+    nh = pytest.importorskip("nle.nethack")
+    import nethack_run as nr
+
+    floor = nh.GLYPH_CMAP_OFF + 19
+    door = nh.GLYPH_CMAP_OFF + 15  # closed door, drawn in orange
+    doorless = nh.GLYPH_CMAP_OFF + 12  # looks like floor
+    grid = [[floor] * 5 for _ in range(5)]
+    assert nr.neighbours_scene(grid, 2, 2) == "open"
+    grid[1][2] = door
+    assert nr.neighbours_scene(grid, 2, 2) == "doorway"
+    grid[3][3] = nh.GLYPH_MON_OFF  # a monster beats the door
+    assert nr.neighbours_scene(grid, 2, 2) == "creature"
+    grid2 = [[floor] * 5 for _ in range(5)]
+    grid2[2][1] = doorless
+    assert nr.neighbours_scene(grid2, 2, 2) is None  # can't be seen: left out
+
+
+def test_miniworld_box_side_needs_engine_and_picture_to_agree():
+    import miniworld_run as mw
+
+    # looking along +x: a box ahead-left (z negative is to the left in Miniworld)
+    assert mw.box_angle((0, 0, 0), (1, 0, 0), (5, 0, 0)) == pytest.approx(0.0)
+    assert mw.box_angle((0, 0, 0), (1, 0, 0), (5, 0, -2)) > 0  # + is left
+    assert mw.box_scene(True, 25.0, red=300, red_angle=24.0) == "left"
+    assert mw.box_scene(True, -25.0, red=300, red_angle=-23.0) == "right"
+    assert mw.box_scene(True, 2.0, red=300, red_angle=1.0) == "ahead"
+    assert (
+        mw.box_scene(True, -4.0, red=300, red_angle=-30.0) is None
+    )  # disagree: left out
+    assert mw.box_scene(False, 90.0, red=0) == "not_visible"
+    assert (
+        mw.box_scene(False, 3.0, red=400) is None
+    )  # engine says hidden, picture shows it
+    pic = np.zeros((120, 160, 3), np.uint8)
+    pic[50:60, 10:20] = (200, 0, 0)  # red on the left side
+    n, ang = mw.red_box(pic)
+    assert n == 100 and ang > 25
+
+
+def test_kaz_danger_from_the_lowest_zombie():
+    import kaz_run as kz
+
+    assert kz.danger_scene([]) == "safe"
+    assert kz.danger_scene([100.0, 300.0]) == "safe"  # all in the top half
+    assert kz.danger_scene([100.0, 600.0]) == "danger"  # one near the defenders
+    assert kz.danger_scene([420.0]) is None  # in between: left out
+
+
+def test_stk_bend_sign_matches_the_game_and_test_tracks_stay_out():
+    import factory
+    import stk_run as sk
+
+    # a straight segment along +z, then one turning towards -x: in STK's left-handed
+    # world (x right, z forward) -x is LEFT, which the game AI steers negative for
+    nodes = [
+        ((0, 0, 0), (0, 0, 10)),
+        ((0, 0, 10), (0, 0, 20)),
+        ((0, 0, 20), (-10, 0, 30)),
+    ]
+    dists = [(0, 10), (10, 20), (20, 34)]
+    deg = sk.bend_deg(nodes, dists, 0, ahead_m=15)
+    assert deg > 0 and sk.scene_for(deg) == "left_turn"
+    assert sk.scene_for(5.0) == "straight" and sk.scene_for(20.0) is None
+    args = factory.recorder_args("stk", 2000, 3)
+    tracks = args[0].split("=", 1)[1].split(",")
+    assert tracks and not set(tracks) & set(factory.STK_TEST_TRACKS)
+
+
+def test_flightgear_bank_labels_and_airport_split():
+    import factory
+    import fg_run
+
+    assert (
+        fg_run.bank_scene(-30.0) == "bank_left"
+        and fg_run.bank_scene(25.0) == "bank_right"
+    )
+    assert (
+        fg_run.bank_scene(2.0) == "level" and fg_run.bank_scene(10.0) is None
+    )  # in between
+    args = factory.recorder_args("flightgear", 900, 5)
+    airports = args[0].split("=", 1)[1].split(",")
+    assert airports and not set(airports) & set(factory.FG_TEST_AIRPORTS)
+
+
+def test_stk_kart_close_from_positions():
+    import stk_run as sk
+
+    me, front = (0, 0, 0), (0, 0, 1)  # facing +z
+    assert sk.kart_scene(sk.karts_around(me, front, [(0.5, 0, 8)])) == "kart_close"
+    assert (
+        sk.kart_scene(sk.karts_around(me, front, [(0, 0, -5), (20, 0, 10)])) == "clear"
+    )
+    assert (
+        sk.kart_scene(sk.karts_around(me, front, [(0, 0, 20)])) is None
+    )  # 12-35 m: left out
+
+
+def test_luanti_block_labels_and_recorder_args():
+    import factory
+    import mt_run
+
+    assert mt_run.scene_of("air", -0.3) == "sky"
+    assert mt_run.scene_of("air", 0.2) is None  # looking down at nothing: no label
+    assert mt_run.scene_of("default:water_source") == "water"
+    assert mt_run.scene_of("default:leaves") == "leaves"
+    assert mt_run.scene_of("default:tree") == "tree"
+    assert mt_run.scene_of("ethereal:bamboo_grass") == "ground"  # biome grass merged
+    assert mt_run.scene_of("default:dirt_with_grass") == "ground"
+    assert mt_run.scene_of("default:sandstone") != "sand"
+    assert mt_run.scene_of("default:desert_sand") == "sand"
+    assert mt_run.scene_of("default:snowblock") == "snow"
+    assert mt_run.scene_of("default:cobble") == "stone"
+    args = factory.recorder_args("luanti", 1000, 7)
+    assert "--seed=7" in args and any(a.startswith("--port=") for a in args)
+
+
+def test_factory_advise_ranks_missing_and_weak_models(tmp_path, monkeypatch):
+    import factory
+
+    monkeypatch.setattr(factory, "JOBS", tmp_path)
+    monkeypatch.setattr(factory, "SCOREBOARD", tmp_path / "scoreboard.jsonl")
+    games = {
+        "a": {"installed": True, "current_model": None, "published": None},
+        "b": {"installed": True, "current_model": "m1", "published": "x/b"},
+        "c": {"installed": True, "current_model": "m2", "published": None},
+        "d": {"installed": False, "current_model": None, "published": None},
+        "e": {"installed": True, "current_model": "m3", "published": None},
+    }
+    monkeypatch.setattr(factory, "status", lambda: {"games": games, "recent_jobs": []})
+    fresh = {"correct": 9, "pictures": 10, "baseline_always_most_common": {}}
+    factory.remember(
+        "b", "current", "bb", tmp_path / "t", {**fresh, "macro_f1": 0.75,
+        "per_class_f1": {"left": 0.4, "right": 0.95}}
+    )  # fmt: skip
+    factory.remember(
+        "c", "current", "cc", tmp_path / "t", {**fresh, "macro_f1": 0.96,
+        "per_class_f1": {"x": 0.95}}
+    )  # fmt: skip
+    plan = factory.advise()["plan"]
+    order = [p["sim"] for p in plan]
+    assert order[0] == "a" and plan[0]["next"] == "make"  # no model first
+    assert order.index("e") < order.index("b") < order.index("c")
+    assert next(p for p in plan if p["sim"] == "e")["next"] == "measure"
+    b = next(p for p in plan if p["sim"] == "b")
+    assert b["next"] == "optimize" and "left (0.40)" in b["why"]
+    assert next(p for p in plan if p["sim"] == "d")["next"] == "install"
+    assert [r["sim"] for r in factory.scores("b")] == ["b"]
+
+
+def test_smartbase_benchmark_keeps_class_mix_and_leaves_target_out(tmp_path):
+    import base_benchmark as bb
+
+    x = np.zeros((100, 2, 2, 3), np.uint8)
+    y = np.array([0] * 80 + [1] * 20)
+    xs, ys = bb.fraction(x, y, 0.25, seed=1)
+    assert (ys == 0).sum() == 20 and (ys == 1).sum() == 5  # same mix, a quarter
+    assert bb.fraction(x, y, 1.0, 0)[1] is y
+    with pytest.raises(SystemExit, match="leave it out"):
+        bb.main(
+            ["--sources", "stk=stk-train", "--target", "stk_karts",
+             "--target-train", "x", "--target-test", "y", "--out", str(tmp_path)]
+        )  # fmt: skip
+
+
+def test_smartbase_factory_versions_and_families(tmp_path, monkeypatch):
+    import base_factory as bf
+
+    monkeypatch.setattr(bf, "STORE", tmp_path)
+    assert bf.next_version("smartbase-racing-mobilenet") == "v1"
+    (tmp_path / "smartbase-racing-mobilenet" / "v1").mkdir(parents=True)
+    (tmp_path / "smartbase-racing-mobilenet" / "v2").mkdir()
+    assert bf.next_version("smartbase-racing-mobilenet") == "v3"  # never reuses one
+    assert set(bf.FAMILY_GAMES["universal"]) == set(bf.GAMES)
+    assert all(g in bf.GAMES for gs in bf.FAMILY_GAMES.values() for g in gs)
+    listed = bf.list_store()  # empty folders are reported, not used
+    assert listed and all("error" in x for x in listed)
+
+
+def test_supertux_levels_split_by_name_never_overlap():
+    import stx_run as sx
+
+    assert sx.split_of("icy_valley") == sx.split_of("icy_valley")  # stable
+    names = [f"level_{i}" for i in range(200)]
+    test = [n for n in names if sx.split_of(n) == "test"]
+    assert 30 < len(test) < 70  # about one in four
+    assert "worldmap" in sx.SKIP and "cutscene" in sx.SKIP  # not real play
+
+
+def test_wesnoth_maps_split_and_factions():
+    import wesnoth_run as wr
+
+    assert wr.split_of("The_Freelands") == wr.split_of("The_Freelands")
+    names = [f"map_{i}" for i in range(300)]
+    test = [n for n in names if wr.split_of(n) == "test"]
+    assert 70 < len(test) < 130  # about one in three
+    assert len(wr.LABELS) == 6 and set(wr.FACTIONS.values()) >= {
+        "Drakes",
+        "Undead",
+        "Knalgan Alliance",
+    }
+
+
+def test_openttd_skips_off_map_views(tmp_path):
+    from PIL import Image
+
+    import ottd_run as ot
+
+    Image.new("RGB", (64, 48), (0, 0, 0)).save(tmp_path / "black.png")
+    Image.new("RGB", (64, 48), (40, 120, 40)).save(tmp_path / "grass.png")
+    assert not ot.usable(tmp_path / "black.png") and ot.usable(tmp_path / "grass.png")
+    ot.config(tmp_path / "c.cfg", "arctic")
+    assert "landscape = arctic" in (tmp_path / "c.cfg").read_text()
+
+
+def test_factory_openttd_uses_new_map_seeds():
+    import factory
+
+    a, b = (
+        factory.recorder_args("openttd", 480, 1),
+        factory.recorder_args("openttd", 240, 5001),
+    )
+    assert (
+        "--games=24" in a and "--seed=1" in a and "--seed=5001" in b
+    )  # disjoint map seeds
+
+
+def test_endless_sky_save_and_system_split(tmp_path):
+    import es_run as es
+
+    names = [f"system_{i}" for i in range(200)]
+    test = [n for n in names if es.split_of(n) == "test"]
+    assert 30 < len(test) < 70  # about one in four, by star system
+    if not es.DATA.exists():
+        pytest.skip("Endless Sky data not installed")
+    es.write_save(tmp_path, "Rutilicus", "New Boston")
+    save = (tmp_path / "saves" / "Test Pilot.txt").read_text()
+    assert 'planet "New Boston"' in save and "\tcrew 1" in save and "attributes" in save
+    assert not set(s for s, _ in es.planets("train")) & set(
+        s for s, _ in es.planets("test")
+    )
+
+
+def test_widelands_theme_and_per_theme_split():
+    import wl_run as wl
+
+    assert wl.theme_of('name="X"\ntheme="winter"\n') == "winter"
+    assert wl.theme_of('theme="moon"') is None
+    if not wl.MAPS.exists():
+        pytest.skip("Widelands not installed")
+    tr, te = wl.maps("train"), wl.maps("test")
+    assert not {m for _, m in tr} & {m for _, m in te}
+    assert {t for t, _ in te} == {t for t, _ in tr}  # every theme in both splits
+
+
+def test_widelands_skips_open_water(tmp_path):
+    from PIL import Image
+
+    import wl_run as wl
+
+    Image.new("RGB", (64, 46), (30, 70, 160)).save(tmp_path / "sea.png")
+    Image.new("RGB", (64, 46), (60, 120, 40)).save(tmp_path / "land.png")
+    assert wl.mostly_water(tmp_path / "sea.png") and not wl.mostly_water(
+        tmp_path / "land.png"
+    )
+
+
+def test_trainer_labels_match_published_supertux_model():
+    import train_from_sim as t
+
+    # the published autoteach-supertux-world has three answers; videos and fresh
+    # tests must use the same list, or night frames silently disappear
+    assert t.SCENE_CLASSES["supertux"] == ["ice", "forest", "night"]
+
+
+def test_factory_makes_an_evidence_video_with_the_local_model(tmp_path, monkeypatch):
+    import subprocess as sp
+
+    import factory
+
+    monkeypatch.setattr(factory, "VIDEOS", tmp_path)
+    job = factory.Job.__new__(factory.Job)
+    job.status, steps = {"job": "j1"}, []
+    job.step = lambda stage, **kw: steps.append((stage, kw))
+    seen = {}
+
+    def fake_run(cmd, **kw):
+        seen["cmd"], seen["cwd"] = cmd, kw.get("cwd")
+        (tmp_path / "openttd-j1.mp4").write_bytes(b"x")
+        return sp.CompletedProcess(cmd, 0, "ok", "")
+
+    monkeypatch.setattr(factory.subprocess, "run", fake_run)
+    out = factory.evidence_video(job, "openttd", "/b/bundle", tmp_path / "ottd-test")
+    assert out.endswith("openttd-j1.mp4") and steps[-1][0] == "evidence_video"
+    assert (
+        "--bundle" in seen["cmd"]
+        and "/b/bundle" in seen["cmd"]
+        and "ottd-test" in seen["cmd"]
+    )
+    assert (
+        seen["cwd"] == factory.REPO
+    )  # the video script reads runs relative to the repo
+
+    monkeypatch.setattr(
+        factory.subprocess,
+        "run",
+        lambda cmd, **kw: sp.CompletedProcess(cmd, 1, "", "boom"),
+    )
+    (tmp_path / "openttd-j1.mp4").unlink()
+    assert (
+        factory.evidence_video(job, "openttd", "/b", tmp_path / "t") is None
+    )  # reported
+
+
+def test_publishing_refuses_a_model_without_its_evidence_video(tmp_path):
+    pytest.importorskip("torch")
+    sys.path.insert(0, str(SIM_DIR.parent / "model_store"))
+    import admin
+
+    base = ["publish", str(tmp_path), "--name", "autoteach-x", "--title", "X",
+            "--game", "X", "--genre", "other", "--license", "mit"]  # fmt: skip
+    with pytest.raises(SystemExit, match="evidence video"):
+        admin.main(base)
+    with pytest.raises(SystemExit, match="existing .mp4"):
+        admin.main([*base, "--video", str(tmp_path / "missing.mp4")])

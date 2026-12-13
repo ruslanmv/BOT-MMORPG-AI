@@ -1,0 +1,6 @@
+# maps/spawn.txt
+[layer]
+type=fow_dark
+data=
+0
+

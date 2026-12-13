@@ -1,0 +1,21 @@
+const { chromium } = require('playwright'); const path = require('path');
+const [,, sidecar, token, repo] = process.argv;
+(async () => {
+  const b = await chromium.launch(); const page = await b.newPage({ viewport: { width: 1360, height: 1100 } }); const errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  await page.exposeFunction('__bridge', async (method, p, payload) => { const r = await fetch(sidecar + p, { method, headers: { 'x-auth-token': token, 'content-type': 'application/json' }, body: method === 'GET' || method === 'DELETE' ? undefined : JSON.stringify(payload || {}) }); return { ok: r.ok, body: await r.text() }; });
+  await page.addInitScript(() => { window.__TAURI__ = { invoke: async (cmd, args) => { const r = await window.__bridge(args.method, args.path, args.payload); if (!r.ok) throw new Error(r.body); return JSON.parse(r.body); }, event: { listen: async () => () => {} } }; });
+  await page.goto('file://' + path.join(repo, 'tauri-ui/index.html')); await page.waitForTimeout(800);
+  await page.click('#btn-premium'); await page.waitForSelector('.pm-choice');
+  await page.click('text=Research simulator (isolated, offline)'); await page.selectOption('#premium-root select', 'autoteach_courier');
+  await page.click('#premium-root >> text=Next'); await page.click('text=Recognize scenes / HUD state (visual learning)');
+  console.log('label option before choosing a teacher:', await page.isVisible('text=Let the teacher label the training frames'));
+  await page.click('text=OllaBridge Local');
+  await page.fill('.pm-field input[type=text] >> nth=0', 'llava');
+  console.log('label option with an OllaBridge teacher:', await page.isVisible('text=Let the teacher label the training frames'));
+  await page.check('text=Let the teacher label the training frames >> xpath=preceding-sibling::input[1]').catch(async () => { await page.locator('.pm-field', { hasText: 'Let the teacher label' }).locator('input[type=checkbox]').check(); });
+  await page.screenshot({ path: './docs/images/premium-teacher-labels.png' });
+  await page.click('text=Review plan'); await page.waitForSelector('#pm-start', { timeout: 15000 });
+  const card = (await page.textContent('.pm-card')).replace(/\s+/g, ' '); const rows = ['Training labels', 'Teacher requests (max)'].map(k => { const i = card.indexOf(k); return card.slice(i, i + 75); });
+  console.log('review:', rows); console.log('page errors:', errors); await b.close();
+})().catch(e => { console.error(e); process.exit(1); });

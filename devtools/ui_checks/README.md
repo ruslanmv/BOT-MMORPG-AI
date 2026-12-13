@@ -1,0 +1,29 @@
+# UI checks (development only)
+
+Playwright scripts that drive the real launcher UI (`tauri-ui/index.html`) in Chromium
+with a mocked Tauri bridge talking to a real AutoTeach sidecar. Used for screenshots,
+end-to-end checks and README pictures. Run from the repository root; output goes to
+`$OUT` (default `/tmp/ui-checks`).
+
+```bash
+# 1) a sidecar on a fresh data root (token "tok", port 8798)
+PYTHONPATH=$PWD/src:$PWD .venv/bin/python devtools/ui_checks/premium_sidecar.py /tmp/ui-root tok 8798 &
+# 2) a script: node <script> SIDECAR_URL TOKEN REPO_ROOT [extra]
+OUT=/tmp/ui-checks node devtools/ui_checks/readme_shots.js http://127.0.0.1:8798 tok "$PWD"
+```
+
+| Script | What it does |
+|---|---|
+| `bridge.js` | Shared helper: opens the UI with `window.__TAURI__.invoke('premium_api')` forwarded to the sidecar |
+| `premium_sidecar.py` | Minimal sidecar app with the `/premium/*` router (`ROOT TOKEN PORT`) |
+| `label_sidecar.py` | Sidecar variant used for the labelling screen |
+| `readme_shots.js` | README pictures: Premium steps 1-3 + a real training run + ModelHub store (Test worlds) |
+| `mstore.js` | ModelHub → Download models end to end (search, filters, details, download, Try it); extra arg: an image |
+| `tabs.js` | Screenshot of every original tab (regression check) |
+| `click_all_buttons.js` | Clicks every original button and reports page errors (no-regression check) |
+| `bot_capture_ui.js` | Settings → Capture card with a simulated device list |
+| `bot_labels_ui.js` | Labelling screen (tag pictures with 1, 2, 3) |
+| `bot_signin_e2e.js` + `bot_fake_ob.py` | Optional "Sign in with OllaBridge" against a local fake OllaBridge |
+| `games_shot.js` | The site's Game Library page (`docs/games.html`): full screenshot, filters, broken images; serve `docs/` first: `python3 -m http.server 8790 --directory docs` |
+
+The app's own tutorial video recorder is `devtools/sim_games/tutorial_video.js`.

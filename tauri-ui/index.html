@@ -550,6 +550,27 @@
     .settings-section h3 { font-size: 14px; font-weight: 700; margin: 0 0 14px;
       color: var(--text-main); letter-spacing: 0.02em; }
     .settings-section h3:not(:first-child) { margin-top: 22px; }
+    /* Capture card settings: one choice, one main action, plain status. */
+    .cap-intro { color: var(--text-dim); font-size: 13px; line-height: 1.5; margin: 0 0 14px; }
+    .cap-card { border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 16px; background: rgba(255,255,255,0.02); }
+    .cap-row { display: flex; gap: 10px; align-items: center; }
+    .cap-row .form-select { flex: 1 1 auto; min-width: 0; }
+    .cap-row .btn { white-space: nowrap; }
+    .cap-hint { font-size: 12px; color: var(--text-dim); margin: 8px 0 14px; }
+    .cap-status { display: flex; gap: 10px; align-items: center; font-size: 13px; margin-bottom: 6px; }
+    .cap-chip { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 3px 9px; border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.18); color: var(--text-dim); white-space: nowrap; }
+    .cap-chip[data-state="ok"] { color: var(--success); border-color: var(--success); }
+    .cap-chip[data-state="warn"] { color: #FFB74D; border-color: #FFB74D; }
+    .cap-chip[data-state="bad"] { color: var(--accent); border-color: var(--accent); }
+    .cap-chip[data-state="busy"] { color: var(--primary); border-color: var(--primary); }
+    .cap-tips { margin: 6px 0 0 18px; padding: 0; font-size: 12px; color: #FFB74D; line-height: 1.5; }
+    .cap-actions { display: flex; gap: 10px; align-items: center; margin-top: 14px; }
+    .cap-saved { font-size: 12px; color: var(--success); }
+    .cap-help { margin-top: 14px; font-size: 13px; color: var(--text-dim); }
+    .cap-help summary { cursor: pointer; color: var(--text-main); }
+    .cap-help ol { margin: 10px 0 0 18px; line-height: 1.6; }
+    .cap-diagram { display: block; width: 100%; max-width: 560px; margin: 10px 0; }
     .settings-row { display: flex; justify-content: space-between; align-items: center;
       padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.04); font-size: 13px; gap: 12px; }
     .settings-row:last-child { border-bottom: none; }
@@ -2048,6 +2069,10 @@
         <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
         Run Bot
       </a>
+      <a data-tab="premium" class="nav-btn" id="btn-premium" href="#">
+        <svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.9L22 10l-5.5 4.8L18.2 22 12 18.3 5.8 22l1.7-7.2L2 10l7.1-1.1z"/></svg>
+        Premium · AutoTeach
+      </a>
       <a data-tab="strategist" class="nav-btn" id="btn-strategist" href="#">
         <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H6l-2 2V4h16v12z"/></svg>
         AI Strategist ✨
@@ -2867,6 +2892,13 @@
         </div>
       </div>
 
+      <!-- ModelHub sub-tabs: "My models" is everything below, unchanged;
+           "Download models" shows #mh-store-view (js/modelstore.js). -->
+      <div class="mh-subtabs" id="mh-subtabs" role="tablist" aria-label="ModelHub sections">
+        <button type="button" class="mh-subtab active" role="tab" data-sub="mine" aria-selected="true" aria-controls="tab-models">My models</button>
+        <button type="button" class="mh-subtab" role="tab" data-sub="store" aria-selected="false" tabindex="-1" aria-controls="mh-store-view">Download models <span class="mh-new">New</span></button>
+      </div>
+
       <!-- Just-trained celebration banner. Hidden by default; main.js reveals
            it on the training_finalized event with a CTA pointing at the
            freshly trained model in the gallery below. -->
@@ -2973,6 +3005,9 @@
         <button id="btnSetActiveModel" type="button">Set Active Model</button>
         <button id="btnDeleteModel" type="button">Delete Local Model</button>
       </div>
+
+      <!-- ModelHub -> Download models (js/modelstore.js) -->
+      <div id="mh-store-view" role="tabpanel" aria-label="Download models"></div>
     </div>
 
     <!-- QUICK START WIZARD -->
@@ -3011,6 +3046,26 @@
             <button class="btn" id="btn-wizard-next">Next</button>
           </div>
         </div>
+      </div>
+    </div>
+
+    <!-- PREMIUM AUTOTEACH (feature label only; no billing) -->
+    <div id="tab-premium" class="tab-content">
+      <div class="pm-wrap">
+        <header class="pm-head">
+          <h2>Premium · AutoTeach AI</h2>
+          <p>Choose a game, train your AI, review the result.</p>
+        </header>
+        <div id="pm-live" class="pm-sr" role="status" aria-live="polite"></div>
+        <div id="premium-root"></div>
+        <details class="pm-card lb-panel" id="store-panel">
+          <summary><strong>🛒 Get ready-made models</strong> <span class="pm-dim">· free, from Hugging Face</span></summary>
+          <div id="store-root"></div>
+        </details>
+        <details class="pm-card lb-panel" id="label-panel">
+          <summary><strong>🏷️ Label your own frames</strong> <span class="pm-dim">· so AI-taught models are scored on real gameplay</span></summary>
+          <div id="label-root"></div>
+        </details>
       </div>
     </div>
 
@@ -3055,6 +3110,12 @@
             </button>
             <button class="settings-rail-btn" data-settings-tab="ai-provider" role="tab">
               <span class="rail-icon">🧠</span> AI Provider
+            </button>
+            <button class="settings-rail-btn" data-settings-tab="ai-teacher" role="tab">
+              <span class="rail-icon">🎓</span> AI Teacher
+            </button>
+            <button class="settings-rail-btn" data-settings-tab="capture" role="tab">
+              <span class="rail-icon">🎥</span> Capture card
             </button>
 
             <div class="settings-rail-divider"></div>
@@ -3110,6 +3171,48 @@
                   Stored locally in <code>.env</code> (dev: repo root, prod: app config dir).
                 </p>
               </div>
+            </section>
+
+            <!-- AI TEACHER (Premium AutoTeach only) ===================== -->
+            <section class="settings-section tt-pane" data-settings-pane="ai-teacher" aria-labelledby="tt-title">
+              <h3 id="tt-title">AI Teacher</h3>
+              <p class="tt-intro">Choose how AutoTeach learns from images. Only used by Premium · AutoTeach.</p>
+              <div id="tt-root"></div>
+            </section>
+
+            <!-- CAPTURE CARD ========================================= -->
+            <section class="settings-section" data-settings-pane="capture" aria-labelledby="cap-title">
+              <h3 id="cap-title">Capture card</h3>
+              <p class="cap-intro">Pick the card that brings your console's picture to this PC (for example an
+                Elgato). HDMI carries picture and sound only: the bot never controls your console.</p>
+              <div class="cap-card">
+                <label class="form-label" for="cap-device">Video source</label>
+                <div class="cap-row">
+                  <select class="form-select" id="cap-device" aria-describedby="cap-hint"></select>
+                  <button type="button" class="btn btn-secondary" id="cap-refresh" title="Look for devices again">↻ Refresh</button>
+                </div>
+                <p class="cap-hint" id="cap-hint">Capture cards are listed first and marked ★. Plugged it in just now? Press Refresh.</p>
+                <div class="cap-status" id="cap-status" role="status" aria-live="polite">
+                  <span class="cap-chip" id="cap-chip" data-state="idle">Not tested</span>
+                  <span id="cap-status-text">Press Test to check the picture (about 2 seconds).</span>
+                </div>
+                <ul class="cap-tips" id="cap-tips"></ul>
+                <div class="cap-actions">
+                  <button type="button" class="btn btn-secondary" id="cap-test">Test</button>
+                  <button type="button" class="btn btn--primary" id="cap-save">Use this source</button>
+                  <span class="cap-saved" id="cap-saved" aria-live="polite"></span>
+                </div>
+              </div>
+              <details class="cap-help">
+                <summary>How to connect a PS5 or Switch</summary>
+                <img src="./images/diagram-console-capture.svg" alt="Console HDMI OUT to the capture card HDMI IN; card HDMI OUT to the TV; card USB to the PC" class="cap-diagram" onerror="this.remove()">
+                <ol>
+                  <li>Console <b>HDMI OUT</b> → card <b>HDMI IN</b>. Card <b>HDMI OUT</b> → your TV.</li>
+                  <li>Card <b>USB</b> → a USB 3 port on this PC.</li>
+                  <li>PS5: turn off HDCP (Settings → System → HDMI → Enable HDCP).</li>
+                  <li>Close Elgato 4K Capture Utility, OBS or GamePilot if they are using the card.</li>
+                </ol>
+              </details>
             </section>
 
             <!-- RUNTIME (read-only status) =========================== -->
@@ -3305,6 +3408,8 @@
       // Auto-populate the Runtime tab when it's opened so the user
       // doesn't have to click anything to see status.
       if (tabId === 'runtime')      populateRuntimeTab();
+      if (tabId === 'capture' && window.captureSettings) window.captureSettings.open();
+      if (tabId === 'ai-teacher' && window.teacherSettings) window.teacherSettings.open();
       if (tabId === 'system-tools') ensureDiagnosisIdle();
     }
 
@@ -3741,6 +3846,13 @@
        Static script tags below are the AAA-grade pattern Tauri's
        own examples use. -->
   <script src="./js/wizard.js"></script>
+  <link rel="stylesheet" href="./styles/premium.css">
+  <script src="./js/premium.js"></script>
+  <script src="./js/capture-settings.js"></script>
+  <script src="./js/labeling.js"></script>
+  <script src="./js/store.js"></script>
+  <script src="./js/modelstore.js"></script>
+  <script src="./js/teacher-settings.js"></script>
   <!-- IMPORTANT: load main.js LAST. -->
   <script src="./main.js"></script>
 

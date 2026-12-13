@@ -200,6 +200,9 @@ frontend/assets/backup/
 *.avi
 *.mp4
 *.gif
+# ...except the short tutorial clips the README and the site link to
+!docs/videos/*.mp4
+!docs/videos/*.gif
 *.data-00000-of-00001
 
 # ==========================================
@@ -225,6 +228,8 @@ frontend/assets/backup/
 # User session data
 settings/session/
 *.json
+!devtools/sim_games/catalog.json
+!tests/fixtures/original_ui_buttons.json
 
 # Whitelist Tauri/app config JSON files that must be tracked
 !src-tauri/tauri.conf.json
@@ -234,3 +239,12 @@ settings/session/
 !package.json
 !package-lock.json
 !tsconfig.json
+# Claude Code project connector + settings (shared with the team)
+!.mcp.json
+!.claude/settings.json
+# Personal Claude Code settings and dev data stay local
+.claude/settings.local.json
+.dev-data/
+
+# ViZDoom writes its settings next to where it runs (dev test worlds)
+_vizdoom.ini
