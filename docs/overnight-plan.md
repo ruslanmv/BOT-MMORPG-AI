@@ -39,8 +39,8 @@ card + Game Library card ("Coming soon" until published).
 - [x] B4. **OpenTTD published (dev)**: `autoteach-openttd-climate`, 164/240 (68%) on 12 new maps, macro-F1 0.69 vs 0.10; arctic weakest (0.51). In factory for later `optimize`.
 - [x] B5. Hedgewars: **not feasible for now** — games start only through the Qt frontend, which drives `hwengine` over a private IPC protocol; automating that is a project of its own. Skipped.
 - [ ] B6. Endless Sky: **unblocked** — `es_run.py` writes its own save (pilot landed, Sparrow copied from game data) and uses keyboard only; screen model landed / flying / map / info, star systems split train/test. Recordings `es-train` (30 planets) then `es-test` (12) running.
-- [ ] B7. Freeciv (apt `freeciv-client-gtk3`): screen model (map / city / tech / diplomacy).
-- [ ] B8. Widelands (apt `widelands`): screen model.
+- [ ] B7. Freeciv: installed (`freeciv-gtk3.22`, `freeciv-server`); needs a server start script + an observer client; not started yet.
+- [ ] B8. Widelands: map-theme model (summer / winter / desert / wasteland from each map's `elemental` file), maps opened in the editor; split per theme so every theme is in both sets. Recorder `wl_run.py` done; recordings queued after Endless Sky.
 - [ ] B9. Red Eclipse or Xonotic (apt; heavier): first-person scene model, if it runs on CPU.
 - [ ] B10. 0 A.D. (apt `0ad`, large): RL interface probe; scene model if feasible.
 
@@ -92,3 +92,4 @@ stays in place, off by default, so a better method can reuse it.
 **Next in the queue:** Freeciv, Widelands, Red Eclipse, 0 A.D. (B7-B10), then Endless Sky
 via a save file.
 - 2026-12-13 05:30 Endless Sky unblocked with a self-written save; recorder works (probe: all 4 screens right); recordings running.
+- 2026-12-13 06:15 Widelands recorder works (editor view, theme from the map file); Freeciv installed.

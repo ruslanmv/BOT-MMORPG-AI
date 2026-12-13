@@ -339,3 +339,15 @@ def test_endless_sky_save_and_system_split(tmp_path):
     assert not set(s for s, _ in es.planets("train")) & set(
         s for s, _ in es.planets("test")
     )
+
+
+def test_widelands_theme_and_per_theme_split():
+    import wl_run as wl
+
+    assert wl.theme_of('name="X"\ntheme="winter"\n') == "winter"
+    assert wl.theme_of('theme="moon"') is None
+    if not wl.MAPS.exists():
+        pytest.skip("Widelands not installed")
+    tr, te = wl.maps("train"), wl.maps("test")
+    assert not {m for _, m in tr} & {m for _, m in te}
+    assert {t for t, _ in te} == {t for t, _ in tr}  # every theme in both splits

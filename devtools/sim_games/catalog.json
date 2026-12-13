@@ -279,6 +279,19 @@
       "official_site": "https://endless-sky.github.io/"
     },
     {
+      "id": "widelands",
+      "name": "Widelands 1.1",
+      "like": "Settlers-style building strategy",
+      "license": "GPL-2.0",
+      "install": "apt: widelands (setup.sh widelands); maps opened in the editor under Xvfb",
+      "status": "verified",
+      "runner": "wl_run.py",
+      "uses": [
+        "which map theme: summer / winter / desert / wasteland (from the map file; fresh test on maps never trained on)"
+      ],
+      "official_site": "https://www.widelands.org/"
+    },
+    {
       "id": "pyflyt",
       "name": "PyFlyt (drones and a fixed-wing plane)",
       "like": "Drone and plane physics",

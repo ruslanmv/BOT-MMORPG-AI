@@ -54,6 +54,7 @@ SIZE = {
     "wesnoth": (256, 224),
     "openttd": (224, 160),
     "endless_sky": (240, 128),
+    "widelands": (224, 162),
     "stk_steer": (224, 126),
     "stk_karts": (224, 126),
 }
@@ -76,6 +77,7 @@ BLOCK = {
     "wesnoth": 20,
     "openttd": 20,
     "endless_sky": 10,
+    "widelands": 24,
     "stk_steer": 30,
     "stk_karts": 30,
 }  # frames per episode (consecutive)
@@ -97,6 +99,7 @@ SCENE_CLASSES = {
     "wesnoth": ["loyalists", "rebels", "northerners", "undead", "knalgans", "drakes"],
     "openttd": ["temperate", "arctic", "tropic", "toyland"],
     "endless_sky": ["landed", "flying", "map", "info"],
+    "widelands": ["summer", "winter", "desert", "wasteland"],
     "supertux": [
         "ice",
         "forest",

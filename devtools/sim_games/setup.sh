@@ -21,6 +21,11 @@ case "$id" in
     sudo_cmd=""; [ "$(id -u)" = 0 ] || sudo_cmd="sudo"
     $sudo_cmd apt-get install -y --no-install-recommends flightgear dbus xvfb
     echo "ready: flightgear"; exit 0 ;;
+  widelands)
+    if command -v widelands >/dev/null 2>&1 || [ -x /usr/games/widelands ]; then echo "ready: widelands"; exit 0; fi
+    sudo_cmd=""; [ "$(id -u)" = 0 ] || sudo_cmd="sudo"
+    $sudo_cmd apt-get install -y --no-install-recommends widelands xdotool imagemagick xvfb
+    echo "ready: widelands"; exit 0 ;;
   endless_sky)
     if command -v endless-sky >/dev/null 2>&1 || [ -x /usr/games/endless-sky ]; then echo "ready: endless_sky"; exit 0; fi
     sudo_cmd=""; [ "$(id -u)" = 0 ] || sudo_cmd="sudo"
