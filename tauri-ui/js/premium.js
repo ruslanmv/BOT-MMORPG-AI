@@ -1,49 +1,69 @@
 /**
- * Premium AutoTeach tab.
+ * Premium AutoTeach tab: Choose a game -> Set up your AI -> Train -> Review.
  *
- * Three-step wizard -> plan review -> approve (hash) -> job timeline.
- * Talks only to the sidecar's /premium/* routes through the Rust
- * `premium_api` command (method/path allowlisted in Rust). Nothing here
- * starts capture, sends input or activates a model. "Premium" is a feature
- * label; there is no billing.
+ * Talks only to the sidecar's /premium/* routes through the Rust `premium_api`
+ * command (method/path allowlisted in Rust). Nothing here starts capture, sends
+ * input to a game or activates a model. "Premium" is a feature label; there is
+ * no billing. All server strings are inserted as text nodes, never parsed as HTML.
  *
- * All server strings are inserted as text nodes, never parsed as HTML.
+ * Safety rules kept from the previous wizard:
+ *  - a job starts only from the plan the server proposed, with its exact hash;
+ *    any change to the selection drops that plan and asks for a new one;
+ *  - cloud teacher use needs a fresh tick for every plan (never remembered);
+ *  - the default teacher is built-in/offline; cloud is never chosen for you;
+ *  - new models stay "testing" in ModelHub; restore needs a confirmation.
  */
 (function () {
   "use strict";
 
   const PHASES = ["preflight", "collecting", "training", "evaluating", "improving", "exporting", "review_ready"];
   const TERMINAL = new Set(["review_ready", "rejected", "failed", "cancelled", "blocked"]);
-  const CAP_LABEL = {
-    video: "Video",
-    audio: "Audio",
-    observation_permitted: "Observation",
-    human_action_telemetry: "Human action telemetry",
-    simulator_interaction: "Simulator interaction",
-    console_control: "Console control",
+  const PHASE_TEXT = {
+    preflight: "Getting everything ready",
+    collecting: "Collecting examples",
+    training: "Learning from examples",
+    evaluating: "Testing your AI",
+    improving: "Improving your AI",
+    exporting: "Saving your AI",
+    review_ready: "Ready to review",
   };
+  const HEADLINE = {
+    queued: ["Getting ready…", "Your training is about to start."],
+    preflight: ["Getting ready…", "Checking that everything is in place."],
+    collecting: ["Collecting examples", "Gathering the pictures your AI will learn from."],
+    training: ["Your AI is learning!", "Learning from examples and checking its skills."],
+    evaluating: ["Testing your AI", "Checking it on examples it has never seen."],
+    improving: ["Improving your AI", "Trying a little more, within the limits you approved."],
+    exporting: ["Saving your AI", "Putting the new AI in ModelHub for you to review."],
+  };
+  const PLATFORM_ICON = { ps5: "PS", switch: "NS", switch2: "NS2", steam_pc: "PC", research_sim: "◎" };
+  const CAP_LABEL = {
+    video: "Video", audio: "Audio", observation_permitted: "Watching the game",
+    human_action_telemetry: "Your button presses", simulator_interaction: "Playing in the simulator",
+    console_control: "Controlling the console",
+  };
+  const TEACHER_TEXT = {
+    none: ["Built-in learning", "Offline · no account needed"],
+    planner: ["Built-in planner", "The practice simulator teaches your AI"],
+    ollabridge_local: ["OllaBridge Local", "Your own vision AI on this PC"],
+    ollabridge_cloud: ["OllaBridge Cloud", "Optional hosted AI with your account"],
+  };
+  const WELCOMED = "botmmo.autoteach.welcomed";
 
   const state = {
-    status: null,
-    catalog: null,
-    step: 0,
+    status: null, catalog: null, view: "game", lastView: "", showMore: false,
     sel: { platform_id: "", game_id: "", connector_id: "", task_id: "", mode: "", teacher_route: "", effort: "quick", teacher_model: "", cloud_consent: false, dataset_id: "", max_teacher_requests: 0, label_source: "genuine" },
-    plan: null,
-    planHash: "",
-    session: null,
-    job: null,
-    pollTimer: null,
-    error: "",
-    // Optional OllaBridge account: adds Cloud teacher features, never required.
-    account: null, signin: null, signinTimer: null, models: null,
+    plan: null, planHash: "", planKey: "", session: null, planBusy: false, planError: "", planTimer: null,
+    starting: false, job: null, pollTimer: null, pollFails: 0, lost: false, cancelling: false,
+    error: "", notice: "", confirmRestore: false, lastLive: "",
+    teacher: null, teacherTouched: false, account: null, models: null, capture: undefined,
   };
 
   // ------------------------------------------------------------------ api
   async function api(method, path, payload) {
     const tauri = window.__TAURI__;
     if (!tauri || !tauri.invoke) throw new Error("Desktop runtime not available");
-    const res = await tauri.invoke("premium_api", { method, path, payload: payload === undefined ? null : payload });
-    return res;
+    return tauri.invoke("premium_api", { method, path, payload: payload === undefined ? null : payload });
   }
 
   function errText(e) {
@@ -76,501 +96,672 @@
     return el;
   }
 
+  function svg(tag, attrs, ...kids) {
+    const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, String(v));
+    for (const kid of kids) el.appendChild(kid);
+    return el;
+  }
+
+  function robot(size) {
+    return svg("svg", { viewBox: "0 0 120 120", width: size, height: size, "aria-hidden": "true", class: "pm-robot" },
+      svg("circle", { cx: 60, cy: 60, r: 58, fill: "#252535" }),
+      svg("line", { x1: 60, y1: 18, x2: 60, y2: 32, stroke: "#BB86FC", "stroke-width": 4 }),
+      svg("circle", { cx: 60, cy: 15, r: 6, fill: "#03DAC6" }),
+      svg("rect", { x: 22, y: 32, width: 76, height: 58, rx: 16, fill: "#BB86FC" }),
+      svg("rect", { x: 32, y: 42, width: 56, height: 38, rx: 10, fill: "#121217" }),
+      svg("rect", { x: 44, y: 52, width: 7, height: 13, rx: 3.5, fill: "#03DAC6" }),
+      svg("rect", { x: 69, y: 52, width: 7, height: 13, rx: 3.5, fill: "#03DAC6" }),
+      svg("path", { d: "M51 70 q9 7 18 0", stroke: "#03DAC6", "stroke-width": 3, fill: "none", "stroke-linecap": "round" }));
+  }
+
   function root() {
     return document.getElementById("premium-root");
+  }
+
+  function live(text) {
+    // One polite announcement per change; never steals focus.
+    const el = document.getElementById("pm-live");
+    if (el && text !== state.lastLive) { el.textContent = text; state.lastLive = text; }
   }
 
   function render() {
     const r = root();
     if (!r) return;
     r.replaceChildren();
-    if (state.error) r.appendChild(h("div", { class: "pm-alert", role: "alert" }, state.error));
-    if (!state.status) {
-      r.appendChild(h("p", { class: "pm-dim" }, "Connecting to the local engine…"));
-      return;
-    }
+    if (!state.status) { r.appendChild(h("p", { class: "pm-dim" }, "Connecting to the local engine…")); return; }
     if (!state.status.available) {
-      r.appendChild(h("div", { class: "pm-alert" }, "Premium AutoTeach is not available in this install: ", state.status.reason || "unknown reason"));
+      r.appendChild(h("div", { class: "pm-alert", role: "alert" }, "Premium AutoTeach is not available in this install: ", state.status.reason || "unknown reason"));
       return;
     }
-    if (state.job) return renderJob(r);
-    r.appendChild(renderStepper());
-    if (state.step === 0) r.appendChild(renderStepSource());
-    else if (state.step === 1) r.appendChild(renderStepGoal());
-    else r.appendChild(renderStepReview());
+    let view = state.view;
+    if (state.job) view = TERMINAL.has(state.job.state) ? "review" : "train";
+    if (view !== "welcome") r.appendChild(renderStepper(view));
+    if (state.error) r.appendChild(h("div", { class: "pm-alert", role: "alert" }, state.error));
+    if (state.notice) r.appendChild(h("div", { class: "pm-info", role: "status" }, state.notice));
+    const card = view === "welcome" ? renderWelcome() : view === "game" ? renderGame() : view === "setup" ? renderSetup() : view === "train" ? renderTrain() : renderReview();
+    r.appendChild(card);
+    if (view !== state.lastView) {
+      // Move focus to the new screen's heading once, when the screen changes.
+      if (state.lastView) card.querySelector("h2")?.focus({ preventScroll: false });
+      state.lastView = view;
+    }
   }
 
-  function renderStepper() {
-    const labels = ["1 · Game & source", "2 · Goal, teacher & effort", "3 · Review & approve"];
-    return h(
-      "ol",
-      { class: "pm-stepper", "aria-label": "AutoTeach steps" },
-      labels.map((l, i) => h("li", { class: i === state.step ? "active" : i < state.step ? "done" : "", "aria-current": i === state.step ? "step" : null }, l))
-    );
+  function renderStepper(view) {
+    const steps = [["game", "Game"], ["setup", "Setup"], ["train", "Train"], ["review", "Review"]];
+    const at = steps.findIndex(([k]) => k === view);
+    return h("ol", { class: "pm-steps", "aria-label": "AutoTeach steps" },
+      steps.map(([k, label], i) => h("li", { class: i < at ? "done" : i === at ? "active" : "", "aria-current": i === at ? "step" : null },
+        h("span", { class: "pm-step-dot", "aria-hidden": "true" }, i < at ? "✓" : String(i + 1)),
+        h("span", { class: "pm-step-label" }, label, i < at ? h("span", { class: "pm-sr" }, " (done)") : null))));
   }
 
-  // ------------------------------------------------------------ step 1
-  function connectorsFor(pid) {
-    return state.catalog.connectors.filter((c) => c.platform_id === pid);
+  // Arrow keys move between radio-like cards; Enter/Space choose (native button).
+  function radioKeys(group) {
+    group.addEventListener("keydown", (e) => {
+      if (!["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp"].includes(e.key)) return;
+      const items = [...group.querySelectorAll('[role="radio"]:not([disabled])')];
+      const i = items.indexOf(document.activeElement);
+      if (i < 0) return;
+      e.preventDefault();
+      const next = items[(i + (e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length];
+      next.focus(); next.click();
+    });
+    return group;
   }
 
-  function gamesFor(pid) {
-    return state.catalog.games.filter((g) => g.platforms[pid] || g.blocked_platforms[pid]);
+  function radioCard(selected, attrs, ...kids) {
+    return h("button", Object.assign({ type: "button", role: "radio", "aria-checked": selected ? "true" : "false", tabindex: selected ? "0" : "-1", class: "pm-card-choice" + (selected ? " selected" : "") }, attrs), ...kids);
   }
 
-  function capBadges(conn) {
-    return h(
-      "ul",
-      { class: "pm-caps" },
-      Object.entries(conn.capabilities).map(([k, v]) =>
-        h("li", { class: "pm-cap pm-cap--" + (v.allowed ? (v.state === "verified" ? "ok" : "declared") : "no"), title: v.evidence || "" }, (CAP_LABEL[k] || k) + ": " + (v.allowed ? v.state : v.state === "declared" ? "needs verification" : v.state))
-      )
-    );
+  // ------------------------------------------------------------ welcome
+  function renderWelcome() {
+    return h("section", { class: "pm-panel pm-welcome", "aria-labelledby": "pm-h" },
+      robot(150),
+      h("h2", { id: "pm-h", tabindex: "-1" }, "Meet your AI gaming companion"),
+      h("p", { class: "pm-lead" }, "Choose a game, train your AI and see what it has learned."),
+      h("ol", { class: "pm-mini-steps" }, h("li", {}, "Choose a game"), h("li", {}, "Let AI learn"), h("li", {}, "Review the result")),
+      h("button", { type: "button", class: "pm-btn pm-btn--primary pm-btn--wide", onclick: () => { try { localStorage.setItem(WELCOMED, "1"); } catch (_) {} state.view = "game"; render(); } }, "Get started →"),
+      h("p", { class: "pm-dim" }, "No coding required. You're always in control."));
   }
 
-  function renderStepSource() {
+  // ------------------------------------------------------------ game
+  function connectorsFor(pid) { return state.catalog.connectors.filter((c) => c.platform_id === pid); }
+  function gamesFor(pid) { return state.catalog.games.filter((g) => g.platforms[pid] || g.blocked_platforms[pid]); }
+  function platformName(p) { return p.platform_id === "research_sim" ? "Practice mode" : p.name.replace(" / Switch OLED", ""); }
+
+  function invalidatePlan() {
+    clearTimeout(state.planTimer);
+    state.plan = null; state.planHash = ""; state.planKey = ""; state.session = null; state.planError = "";
+    state.sel.cloud_consent = false; // consent is per plan: never carried over
+  }
+
+  function setPlatform(pid) {
     const s = state.sel;
-    const box = h("section", { class: "pm-card" });
-    box.appendChild(h("h3", {}, "Platform"));
-    box.appendChild(
-      h(
-        "div",
-        { class: "pm-choices", role: "radiogroup", "aria-label": "Platform" },
-        state.catalog.platforms.map((p) =>
-          h(
-            "button",
-            {
-              type: "button",
-              role: "radio",
-              "aria-checked": s.platform_id === p.platform_id ? "true" : "false",
-              class: "pm-choice" + (s.platform_id === p.platform_id ? " selected" : ""),
-              onclick: () => {
-                s.platform_id = p.platform_id;
-                s.game_id = "";
-                const cs = connectorsFor(p.platform_id);
-                s.connector_id = cs.length === 1 ? cs[0].connector_id : "";
-                render();
-              },
-            },
-            p.name
-          )
-        )
-      )
-    );
+    if (s.platform_id === pid) return;
+    Object.assign(s, { platform_id: pid, game_id: "", connector_id: "", task_id: "", mode: "", teacher_route: "", dataset_id: "", label_source: "genuine" });
+    state.teacherTouched = false;
+    const cs = connectorsFor(pid);
+    if (cs.length === 1) s.connector_id = cs[0].connector_id;
+    const gs = gamesFor(pid).filter((g) => !g.blocked_platforms[pid]);
+    if (gs.length === 1) s.game_id = gs[0].game_id;
+    invalidatePlan();
+    render();
+  }
+
+  function renderGame() {
+    const s = state.sel;
+    const box = h("section", { class: "pm-panel", "aria-labelledby": "pm-h" });
+    box.appendChild(h("h2", { id: "pm-h", tabindex: "-1" }, "Choose your game"));
+    box.appendChild(h("p", { class: "pm-lead" }, "What do you play on?"));
+    const plats = [...state.catalog.platforms].sort((a, b) => (a.platform_id === "research_sim") - (b.platform_id === "research_sim"));
+    box.appendChild(radioKeys(h("div", { class: "pm-platforms", role: "radiogroup", "aria-label": "Platform" },
+      plats.map((p, i) => radioCard(s.platform_id === p.platform_id, { onclick: () => setPlatform(p.platform_id), "data-platform": p.platform_id, tabindex: s.platform_id ? (s.platform_id === p.platform_id ? "0" : "-1") : (i === 0 ? "0" : "-1") },
+        h("span", { class: "pm-plat-icon", "aria-hidden": "true" }, PLATFORM_ICON[p.platform_id] || "🎮"),
+        h("span", { class: "pm-plat-name" }, platformName(p)))))));
+
     if (s.platform_id) {
-      box.appendChild(h("h3", {}, "Game"));
-      const sel = h("select", { "aria-label": "Game", onchange: (e) => { s.game_id = e.target.value; render(); } }, h("option", { value: "" }, "Choose a game…"));
-      for (const g of gamesFor(s.platform_id)) {
+      const games = gamesFor(s.platform_id);
+      box.appendChild(h("label", { class: "pm-label", for: "pm-game" }, "Game"));
+      const sel = h("select", { id: "pm-game", class: "pm-select", onchange: (e) => { s.game_id = e.target.value; s.task_id = ""; s.teacher_route = ""; invalidatePlan(); render(); } },
+        h("option", { value: "" }, "Choose a game…"));
+      for (const g of games) {
         const blocked = g.blocked_platforms[s.platform_id];
-        sel.appendChild(h("option", { value: g.game_id, disabled: !!blocked, selected: s.game_id === g.game_id }, g.name + (blocked ? " — unavailable" : "")));
+        sel.appendChild(h("option", { value: g.game_id, disabled: !!blocked, selected: s.game_id === g.game_id }, g.name + (blocked ? " — not available here" : "")));
       }
       box.appendChild(sel);
-      for (const g of gamesFor(s.platform_id)) {
-        if (g.blocked_platforms[s.platform_id]) box.appendChild(h("p", { class: "pm-dim" }, g.name + ": " + g.blocked_platforms[s.platform_id]));
+      const blocked = games.filter((g) => g.blocked_platforms[s.platform_id]);
+      if (blocked.length) {
+        box.appendChild(h("details", { class: "pm-more" }, h("summary", {}, "Why are some games not available?"),
+          h("ul", {}, blocked.map((g) => h("li", {}, h("strong", {}, g.name + ": "), g.blocked_platforms[s.platform_id])))));
       }
       const game = state.catalog.games.find((g) => g.game_id === s.game_id);
       if (game && game.notes) box.appendChild(h("p", { class: "pm-dim" }, game.notes));
 
-      box.appendChild(h("h3", {}, "Capture source"));
-      for (const c of connectorsFor(s.platform_id)) {
-        box.appendChild(
-          h(
-            "label",
-            { class: "pm-conn" + (s.connector_id === c.connector_id ? " selected" : "") },
-            h("input", { type: "radio", name: "pm-conn", value: c.connector_id, checked: s.connector_id === c.connector_id, onchange: () => { s.connector_id = c.connector_id; render(); } }),
-            h("strong", {}, c.name),
-            h("ol", { class: "pm-setup" }, c.setup.map((x) => h("li", {}, x))),
-            capBadges(c),
-            h("ul", { class: "pm-dim pm-restrict" }, c.restrictions.map((x) => h("li", {}, x)))
-          )
-        );
+      const conns = connectorsFor(s.platform_id);
+      if (s.platform_id === "research_sim") {
+        box.appendChild(h("div", { class: "pm-callout" },
+          h("strong", {}, "Practice mode works offline. No extra hardware needed."),
+          h("span", {}, "Console and PC game sources are observation-only.")));
+      } else {
+        box.appendChild(h("h3", { class: "pm-label" }, "Game connection"));
+        box.appendChild(radioKeys(h("div", { class: "pm-conns", role: "radiogroup", "aria-label": "Game connection" },
+          conns.map((c) => radioCard(s.connector_id === c.connector_id, { onclick: () => { if (s.connector_id !== c.connector_id) { s.connector_id = c.connector_id; invalidatePlan(); render(); } } },
+            h("span", { class: "pm-conn-name" }, c.name),
+            h("span", { class: "pm-dim" }, c.source_kind === "uvc_capture" ? "Capture card (like Elgato)" : "A window on this PC"))))));
+        const chosen = conns.find((c) => c.connector_id === s.connector_id);
+        box.appendChild(h("div", { class: "pm-callout" },
+          h("strong", {}, "AutoTeach only watches the picture."),
+          h("span", {}, "It never presses buttons or controls your console or PC game.")));
+        if (chosen) {
+          if (chosen.source_kind === "uvc_capture") box.appendChild(captureCardNote());
+          box.appendChild(h("details", { class: "pm-more" }, h("summary", {}, "How to connect"),
+            h("ol", {}, chosen.setup.map((x) => h("li", {}, x)))));
+          box.appendChild(h("details", { class: "pm-more" }, h("summary", {}, "What this connection can do"),
+            h("p", { class: "pm-dim" }, "“Declared” means the maker says so; “verified” means it was checked. Choosing a device here does not prove the picture works: use Test in Settings → Capture card."),
+            h("ul", { class: "pm-caps" }, Object.entries(chosen.capabilities).map(([k, v]) =>
+              h("li", { class: "pm-cap pm-cap--" + (v.allowed ? (v.state === "verified" ? "ok" : "declared") : "no"), title: v.evidence || "" },
+                (CAP_LABEL[k] || k) + ": " + (v.allowed ? v.state : "no")))),
+            chosen.restrictions.length ? h("ul", { class: "pm-dim" }, chosen.restrictions.map((x) => h("li", {}, x))) : null));
+        }
       }
-      const chosen = connectorsFor(s.platform_id).find((c) => c.connector_id === s.connector_id);
-      if (chosen && chosen.source_kind === "uvc_capture") box.appendChild(captureCardNote());
     }
-    box.appendChild(
-      h("div", { class: "pm-nav" }, h("button", { class: "btn btn--primary", type: "button", disabled: !(s.platform_id && s.game_id && s.connector_id), onclick: () => { state.step = 1; render(); } }, "Next"))
-    );
+    const ok = s.platform_id && s.game_id && s.connector_id;
+    box.appendChild(h("div", { class: "pm-actions" },
+      h("span", {}),
+      h("button", { type: "button", class: "pm-btn pm-btn--primary", disabled: !ok, onclick: () => { state.view = "setup"; defaultsForSetup(); render(); } }, "Continue →")));
     return box;
   }
 
-  // ------------------------------------------------------------ step 2
-  function tasksFor(gid) {
-    return Object.entries(state.catalog.tasks).filter(([, t]) => t.game_ids.includes(gid));
-  }
-
-  function renderStepGoal() {
-    const s = state.sel;
-    const game = state.catalog.games.find((g) => g.game_id === s.game_id);
-    const box = h("section", { class: "pm-card" });
-    box.appendChild(h("h3", {}, "Goal"));
-    for (const [tid, t] of tasksFor(s.game_id)) {
-      const mode = t.modes[0];
-      const permitted = game.permitted_modes.includes(mode) && !game.prohibited_modes.includes(mode);
-      box.appendChild(
-        h(
-          "label",
-          { class: "pm-conn" + (s.task_id === tid ? " selected" : "") },
-          h("input", {
-            type: "radio",
-            name: "pm-task",
-            disabled: !permitted,
-            checked: s.task_id === tid,
-            onchange: () => {
-              s.task_id = tid;
-              s.mode = mode;
-              s.teacher_route = mode === "simulator_teacher" ? "planner" : "none";
-              render();
-            },
-          }),
-          h("strong", {}, t.label),
-          h("span", { class: "pm-dim" }, " (" + mode.replace(/_/g, " ") + (permitted ? "" : " — not permitted for this game") + ")")
-        )
-      );
-    }
-    if (s.task_id) {
-      box.appendChild(h("h3", {}, "AI teacher"));
-      const allowed = s.mode === "simulator_teacher" ? ["planner"] : ["none", "ollabridge_local", "ollabridge_cloud"];
-      for (const t of state.catalog.teachers.filter((x) => allowed.includes(x.id))) {
-        box.appendChild(
-          h(
-            "label",
-            { class: "pm-conn" + (s.teacher_route === t.id ? " selected" : "") },
-            h("input", { type: "radio", name: "pm-teacher", checked: s.teacher_route === t.id, onchange: () => { s.teacher_route = t.id; s.max_teacher_requests = t.id.startsWith("ollabridge") ? 20 : 0; render(); } }),
-            h("strong", {}, t.label)
-          )
-        );
-      }
-      if (s.teacher_route === "ollabridge_cloud") box.appendChild(accountBox());
-      if (s.teacher_route === "ollabridge_cloud" && state.models && state.models.length) {
-        if (!s.teacher_model) s.teacher_model = state.modelsRecommended || state.models[0].id;
-        box.appendChild(h("label", { class: "pm-field" }, "Teacher model (from your OllaBridge account) ",
-          h("select", { onchange: (e) => { s.teacher_model = e.target.value; } },
-            state.models.map((m) => h("option", { value: m.id, selected: m.id === s.teacher_model },
-              m.name + (m.cost === "free" ? " · free" : m.cost === "may_cost" ? " · may use paid providers" : "") + (m.vision_checked ? " · reads images" : ""))))));
-      } else if (s.teacher_route.startsWith("ollabridge")) {
-        box.appendChild(h("label", { class: "pm-field" }, "Teacher model (explicit, as listed by OllaBridge) ", h("input", { type: "text", value: s.teacher_model, oninput: (e) => { s.teacher_model = e.target.value.trim(); } })));
-        box.appendChild(h("button", { type: "button", class: "btn btn-secondary", onclick: gatewayCheck }, "Check gateway (synthetic image)"));
-      }
-      if (s.teacher_route === "ollabridge_cloud") {
-        box.appendChild(h("label", { class: "pm-field" }, h("input", { type: "checkbox", checked: s.cloud_consent, onchange: (e) => { s.cloud_consent = e.target.checked; } }), " I consent to sending approved frames to my OllaBridge Cloud endpoint. Spending stays at $0."));
-      }
-      if (s.teacher_route.startsWith("ollabridge") && s.mode === "visual_only" && (s.platform_id === "research_sim" || s.dataset_id)) {
-        box.appendChild(h("label", { class: "pm-field" },
-          h("input", { type: "checkbox", checked: s.label_source === "teacher", onchange: (e) => { s.label_source = e.target.checked ? "teacher" : "genuine"; if (e.target.checked && s.max_teacher_requests < 100) s.max_teacher_requests = 100; render(); } }),
-          s.platform_id === "research_sim"
-            ? " Let the teacher label the training frames (AI-inferred labels; the student is still scored on the simulator's real labels). Uses up to "
-            : " Let the teacher label the training frames (AI-inferred labels; the student is scored on your own labels). Uses up to ",
-          h("input", { type: "number", min: "10", max: "500", value: s.max_teacher_requests, style: "width:5em", oninput: (e) => { s.max_teacher_requests = Math.max(1, Math.min(500, parseInt(e.target.value || "0", 10))); } }),
-          " teacher requests."));
-      } else if (s.label_source === "teacher") { s.label_source = "genuine"; }
-      if (s.platform_id !== "research_sim") {
-        box.appendChild(h("label", { class: "pm-field" }, "Approved dataset id ", h("input", { type: "text", value: s.dataset_id, oninput: (e) => { s.dataset_id = e.target.value.trim(); } })));
-      }
-      box.appendChild(h("h3", {}, "Training effort"));
-      box.appendChild(
-        h(
-          "div",
-          { class: "pm-choices", role: "radiogroup", "aria-label": "Effort" },
-          Object.entries(state.catalog.efforts).map(([k, e]) =>
-            h(
-              "button",
-              { type: "button", role: "radio", "aria-checked": s.effort === k ? "true" : "false", class: "pm-choice" + (s.effort === k ? " selected" : ""), onclick: () => { s.effort = k; render(); } },
-              h("strong", {}, e.label),
-              h("span", { class: "pm-dim" }, ` ≤${e.epochs} epochs · ≤${e.max_improvement_rounds} improve rounds · ≤${Math.round(e.max_wall_time_s / 60)} min`)
-            )
-          )
-        )
-      );
-    }
-    box.appendChild(
-      h(
-        "div",
-        { class: "pm-nav" },
-        h("button", { class: "btn btn-secondary", type: "button", onclick: () => { state.step = 0; render(); } }, "Back"),
-        h("button", { class: "btn btn--primary", type: "button", disabled: !(s.task_id && s.teacher_route), onclick: proposePlan }, "Review plan")
-      )
-    );
-    return box;
-  }
-
-  // ------------------------------------------------- capture card (from Settings)
   window.addEventListener("capture-selected", (e) => { state.capture = e.detail; render(); });
-  // From "Label your own frames": train on that dataset with AI teacher labels.
-  window.addEventListener("label-dataset-ready", (e) => {
-    state.sel.dataset_id = e.detail.dataset_id;
-    state.sel.label_source = "teacher";
-    if (state.sel.max_teacher_requests < 100) state.sel.max_teacher_requests = 100;
-    render();
-    document.getElementById("premium-root")?.scrollIntoView({ behavior: "smooth" });
-  });
   function captureCardNote() {
     if (state.capture === undefined) {
       state.capture = null;
       api("GET", "/premium/capture/selected").then((r) => { state.capture = r; render(); }).catch(() => { state.capture = { kind: "screen" }; render(); });
     }
     const c = state.capture;
-    const openSettings = () => {
-      document.getElementById("settings-modal-overlay")?.classList.add("open");
-      if (typeof window.switchSettingsTab === "function") window.switchSettingsTab("capture");
-      else document.querySelector('[data-settings-tab="capture"]')?.click();
-    };
-    const text = !c ? "Checking the capture card…"
-      : c.kind === "uvc" ? `Capture card: ${c.name || "device " + c.device_index}`
-      : "No capture card chosen yet.";
-    return h("div", { class: "pm-account" + (c && c.kind === "uvc" ? " ok" : "") },
-      h("strong", {}, text), " ",
-      h("button", { type: "button", class: "btn btn-secondary", onclick: openSettings }, c && c.kind === "uvc" ? "Change in Settings" : "Choose in Settings"));
+    const text = !c ? "Checking the capture card…" : c.kind === "uvc" ? `Capture card: ${c.name || "device " + c.device_index}` : "No capture card chosen yet.";
+    return h("div", { class: "pm-note" + (c && c.kind === "uvc" ? " ok" : "") },
+      h("span", {}, text),
+      h("button", { type: "button", class: "pm-link", onclick: () => openSettings("capture") }, c && c.kind === "uvc" ? "Change in Settings" : "Choose in Settings"));
   }
 
-  // ------------------------------------------------- optional OllaBridge account
-  // Signing in is optional: the simulator teacher, offline training, evaluation
-  // and export never need it. It only lets the OllaBridge Cloud teacher work
-  // without environment variables and lists the account's models. The device
-  // key stays in the sidecar (pair.json); this page only sees "signed in".
-  function accountBox() {
-    const a = state.account;
-    if (!a) { loadAccount(); return h("div", { class: "pm-account" }, h("span", { class: "pm-dim" }, "Checking OllaBridge account…")); }
-    if (a.env_key) return h("div", { class: "pm-account ok" }, h("strong", {}, "OllaBridge Cloud"), h("span", { class: "pm-dim" }, " · key from BOTMMO_OLLABRIDGE_CLOUD_KEY"));
-    if (a.signed_in) {
-      return h("div", { class: "pm-account ok" },
-        h("strong", {}, "Signed in to OllaBridge"), h("span", { class: "pm-dim" }, ` · this PC is ${a.device_id || "linked"}`), " ",
-        h("button", { type: "button", class: "btn btn-secondary", onclick: signOut }, "Sign out"));
-    }
-    if (state.signin) {
-      return h("div", { class: "pm-account" },
-        h("div", {}, h("strong", {}, "Approve on app.ollabridge.com · code ")), h("div", { class: "pm-code" }, state.signin.user_code),
-        h("div", { class: "pm-dim" }, "Not logged in there? Log in, then type this code. "),
-        h("button", { type: "button", class: "btn btn-secondary", onclick: () => openExternal(state.signin.verification_url) }, "Open the page again"), " ",
-        h("button", { type: "button", class: "btn btn-secondary", onclick: cancelSignIn }, "Cancel"));
-    }
-    return h("div", { class: "pm-account" },
-      h("strong", {}, "OllaBridge account (optional)"),
-      h("div", { class: "pm-dim" }, "Sign in to use OllaBridge Cloud as the teacher without setting environment variables, and pick from your account's models. Everything else works without it."), " ",
-      h("button", { type: "button", class: "btn btn--primary", onclick: signIn }, "Sign in with OllaBridge"));
-  }
-  async function loadAccount() {
-    try { state.account = await api("GET", "/premium/ollabridge/account"); } catch (e) { state.account = { optional: true, signed_in: false }; }
-    if (state.account.signed_in || state.account.env_key) loadModels(); else render();
-  }
-  async function loadModels() {
-    try {
-      const r = await api("GET", "/premium/ollabridge/models");
-      state.models = r.models; state.modelsRecommended = r.recommended;
-    } catch (e) { state.models = null; }
-    render();
-  }
-  function openExternal(url) {
-    const shell = window.__TAURI__ && window.__TAURI__.shell;
-    if (shell && shell.open) shell.open(url).catch(() => window.open(url, "_blank", "noopener"));
-    else window.open(url, "_blank", "noopener");
-  }
-  async function signIn() {
-    try {
-      state.signin = await api("POST", "/premium/ollabridge/signin");
-      openExternal(state.signin.verification_url);
-      clearInterval(state.signinTimer);
-      state.signinTimer = setInterval(pollSignIn, 2000);
-    } catch (e) { state.error = "Sign-in could not start: " + errText(e); }
-    render();
-  }
-  async function pollSignIn() {
-    if (!state.signin) { clearInterval(state.signinTimer); return; }
-    try {
-      const r = await api("GET", "/premium/ollabridge/signin");
-      if (r.state === "pending") return;
-      clearInterval(state.signinTimer); state.signin = null;
-      if (r.state === "approved") { state.account = r; state.sel.teacher_model = ""; await loadModels(); return; }
-      state.error = r.state === "expired" ? "The sign-in code expired. Press Sign in again." : "";
-    } catch (e) { clearInterval(state.signinTimer); state.signin = null; state.error = errText(e); }
-    render();
-  }
-  function cancelSignIn() { clearInterval(state.signinTimer); state.signin = null; render(); }
-  async function signOut() {
-    try { state.account = await api("DELETE", "/premium/ollabridge/account"); } catch (e) { state.error = errText(e); }
-    state.models = null; state.sel.teacher_model = ""; render();
+  function openSettings(tab) {
+    document.getElementById("settings-modal-overlay")?.classList.add("open");
+    if (typeof window.switchSettingsTab === "function") window.switchSettingsTab(tab);
+    else document.querySelector(`[data-settings-tab="${tab}"]`)?.click();
   }
 
-  async function gatewayCheck() {
+  // ------------------------------------------------------------ setup
+  function tasksFor(gid) { return Object.entries(state.catalog.tasks).filter(([, t]) => t.game_ids.includes(gid)); }
+  function gameOf(gid) { return state.catalog.games.find((g) => g.game_id === gid); }
+  function permitted(game, mode) { return game.permitted_modes.includes(mode) && !game.prohibited_modes.includes(mode); }
+  function teachersFor(mode) { return mode === "simulator_teacher" ? ["planner"] : ["none", "ollabridge_local", "ollabridge_cloud"]; }
+
+  function defaultsForSetup() {
     const s = state.sel;
-    try {
-      const res = await api("POST", "/premium/gateway/preflight", { route: s.teacher_route === "ollabridge_cloud" ? "cloud" : "local", model: s.teacher_model, cloud_consent: s.cloud_consent });
-      const p = res.preflight;
-      state.error = res.ok ? "" : "Gateway not ready: " + p.blockers.join(" • ");
-      if (res.ok) alertInfo(`Gateway OK · model source ${p.model_source} · image input ${p.image_input}`);
-    } catch (e) {
-      state.error = "Gateway check failed: " + errText(e);
+    const game = gameOf(s.game_id);
+    if (!s.task_id) {
+      const first = tasksFor(s.game_id).find(([, t]) => permitted(game, t.modes[0]));
+      if (first) { s.task_id = first[0]; s.mode = first[1].modes[0]; }
     }
-    render();
+    if (!state.catalog.efforts[s.effort]) s.effort = Object.keys(state.catalog.efforts)[0];
+    if (!s.teacher_route || !teachersFor(s.mode).includes(s.teacher_route)) chooseTeacher(defaultTeacher());
+    loadTeacher();
+    schedulePlan();
   }
 
-  function alertInfo(msg) {
-    state.error = "";
-    const r = root();
-    if (r) r.prepend(h("div", { class: "pm-info", role: "status" }, msg));
+  function defaultTeacher() {
+    const allowed = teachersFor(state.sel.mode);
+    const pref = state.teacher && state.teacher.prefs && state.teacher.prefs.route;
+    // A saved Local preference is reused; Cloud is never picked automatically.
+    if (pref === "ollabridge_local" && allowed.includes(pref)) return pref;
+    return allowed[0];
+  }
+
+  function chooseTeacher(route) {
+    const s = state.sel;
+    s.teacher_route = route;
+    const prefs = (state.teacher && state.teacher.prefs) || {};
+    s.teacher_model = route === "ollabridge_local" ? prefs.local_model || "" : route === "ollabridge_cloud" ? prefs.cloud_model || "" : "";
+    s.max_teacher_requests = route.startsWith("ollabridge") ? Math.max(20, s.label_source === "teacher" ? 100 : 20) : 0;
+    if (!route.startsWith("ollabridge")) s.label_source = "genuine";
+    if (route === "ollabridge_cloud") loadAccount();
+    invalidatePlan();
+  }
+
+  function changed(fn) { return (e) => { fn(e); invalidatePlan(); render(); schedulePlan(); }; }
+
+  function setupBlockers() {
+    const s = state.sel;
+    const out = [];
+    if (!s.task_id) out.push("Choose a learning goal.");
+    if (s.platform_id !== "research_sim" && !s.dataset_id) out.push("This game needs an approved set of recorded frames (dataset). Collect and label one below in “Label your own frames”, then enter its name.");
+    if (s.teacher_route.startsWith("ollabridge") && !s.teacher_model) out.push("Choose the teacher's vision model in Settings → AI Teacher.");
+    if (s.teacher_route === "ollabridge_cloud" && state.account && !state.account.signed_in && !state.account.env_key) out.push("Connect your OllaBridge account in Settings → AI Teacher, or pick another teacher.");
+    if (s.teacher_route === "ollabridge_cloud" && !s.cloud_consent && !out.length) out.push("Tick the box below to allow OllaBridge Cloud for this plan, or pick another teacher.");
+    return out;
+  }
+
+  function schedulePlan() {
+    clearTimeout(state.planTimer);
+    if (state.view !== "setup" || setupBlockers().length) return;
+    state.planTimer = setTimeout(proposePlan, 250);
   }
 
   async function proposePlan() {
+    const key = JSON.stringify(state.sel);
+    if (state.planKey === key && state.plan) return;
+    state.planBusy = true; state.planError = ""; render();
     try {
       const res = await api("POST", "/premium/plan", { selection: state.sel });
-      state.plan = res.plan;
-      state.planHash = res.plan_hash;
-      state.session = res.session;
-      state.error = "";
-      state.step = 2;
+      if (JSON.stringify(state.sel) !== key) return; // selection changed meanwhile
+      state.plan = res.plan; state.planHash = res.plan_hash; state.session = res.session; state.planKey = key;
     } catch (e) {
-      state.error = "Plan not possible: " + errText(e);
+      state.plan = null; state.planHash = ""; state.planKey = "";
+      state.planError = errText(e);
+    } finally {
+      state.planBusy = false;
+      render();
     }
-    render();
   }
 
-  // ------------------------------------------------------------ step 3
-  function kv(rows) {
-    return h("dl", { class: "pm-kv" }, rows.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, String(v))]));
-  }
+  function minutes(sec) { return Math.max(1, Math.round(sec / 60)); }
 
-  function renderStepReview() {
-    const p = state.plan;
-    const box = h("section", { class: "pm-card" });
-    box.appendChild(h("h3", {}, "Plan"));
-    box.appendChild(
-      kv([
-        ["Game / platform", `${p.game_id} / ${p.platform_id}`],
-        ["Source", p.connector_id],
-        ["Learning mode", p.mode.replace(/_/g, " ")],
-        ["Teacher", p.teacher_route],
-        ["Training labels", p.label_source === "teacher" ? "AI teacher (" + p.teacher_model + "), scored on real labels" : "genuine"],
-        ["Student model", `${p.architecture} (no pretrained download)`],
-        ["Epochs per round", p.epochs],
-        ["Improvement rounds (max)", p.max_improvement_rounds],
-        ["Teacher episodes", p.teacher_episodes],
-        ["Wall-time limit", `${Math.round(p.max_wall_time_s / 60)} min`],
-        ["Storage limit", `${p.max_storage_mb} MB`],
-        ["Teacher requests (max)", p.max_teacher_requests],
-        ["Spending", `$${p.max_cost_usd.toFixed(2)}`],
-        ["Evaluation", `held-out test; must beat baseline by ${p.min_improvement}`],
-        ["Plan hash", p.plan_hash.slice(0, 16) + "…"],
-      ])
-    );
-    box.appendChild(h("h4", {}, "Why"));
-    box.appendChild(h("ul", {}, p.rationale.map((x) => h("li", {}, x))));
-    box.appendChild(h("h4", {}, "Caveats"));
-    box.appendChild(h("ul", { class: "pm-dim" }, p.caveats.map((x) => h("li", {}, x))));
-    if (state.session && !state.session.allowed) {
-      box.appendChild(h("p", { class: "pm-dim" }, "Pre-checks: " + state.session.reasons.join(" • ")));
+  function renderSetup() {
+    const s = state.sel;
+    const game = gameOf(s.game_id);
+    const plat = state.catalog.platforms.find((p) => p.platform_id === s.platform_id);
+    const box = h("section", { class: "pm-panel", "aria-labelledby": "pm-h" });
+    box.appendChild(h("h2", { id: "pm-h", tabindex: "-1" }, "Let's train your AI"));
+    box.appendChild(h("p", { class: "pm-lead" }, `${game ? game.name : s.game_id} · ${plat ? platformName(plat) : s.platform_id}`));
+
+    // Learning goal
+    box.appendChild(h("label", { class: "pm-label", for: "pm-goal" }, "Learning goal"));
+    const goal = h("select", { id: "pm-goal", class: "pm-select", onchange: changed((e) => {
+      const t = state.catalog.tasks[e.target.value]; s.task_id = e.target.value; s.mode = t.modes[0];
+      if (!teachersFor(s.mode).includes(s.teacher_route)) chooseTeacher(defaultTeacher());
+    }) });
+    for (const [tid, t] of tasksFor(s.game_id)) {
+      const ok = permitted(game, t.modes[0]);
+      goal.appendChild(h("option", { value: tid, disabled: !ok, selected: s.task_id === tid }, goalText(tid, t) + (ok ? "" : " — not available for this game")));
     }
-    box.appendChild(
-      h(
-        "div",
-        { class: "pm-nav" },
-        h("button", { class: "btn btn-secondary", type: "button", onclick: () => { state.step = 1; render(); } }, "Back"),
-        h("button", { class: "btn btn--primary", type: "button", id: "pm-start", onclick: startJob }, "Approve & Start AutoTeach")
-      )
-    );
+    box.appendChild(goal);
+
+    // Training time
+    box.appendChild(h("h3", { class: "pm-label" }, "Training time"));
+    const efforts = Object.entries(state.catalog.efforts);
+    const quick = efforts.find(([k]) => k === "quick") || efforts[0];
+    const others = efforts.filter(([k]) => k !== quick[0]);
+    const shown = state.showMore || s.effort !== quick[0] ? [quick, ...others] : [quick];
+    const grid = radioKeys(h("div", { class: "pm-efforts", role: "radiogroup", "aria-label": "Training time" },
+      shown.map(([k, e]) => radioCard(s.effort === k, { onclick: changed(() => { s.effort = k; }) },
+        h("span", { class: "pm-eff-name" }, k === "quick" ? "Quick training" : e.label),
+        h("span", { class: "pm-dim" }, `Up to ${minutes(e.max_wall_time_s)} minutes`)))));
+    if (!(state.showMore || s.effort !== quick[0]) && others.length) {
+      grid.appendChild(h("button", { type: "button", class: "pm-card-choice pm-more-choice", onclick: () => { state.showMore = true; render(); } },
+        h("span", { class: "pm-eff-name" }, "Other training options"), h("span", { class: "pm-dim" }, "Choose from available presets")));
+    }
+    box.appendChild(grid);
+
+    // Data (real games need an approved, labeled dataset)
+    if (s.platform_id !== "research_sim") {
+      box.appendChild(h("label", { class: "pm-label", for: "pm-dataset" }, "Your recorded frames (dataset name)"));
+      box.appendChild(h("input", { id: "pm-dataset", class: "pm-input", type: "text", value: s.dataset_id, placeholder: "e.g. my-recording-2026-12-12", oninput: (e) => { s.dataset_id = e.target.value.trim(); invalidatePlan(); schedulePlanSoon(); }, onchange: () => render() }));
+      box.appendChild(h("p", { class: "pm-dim" }, "Collect and tag your own frames in “Label your own frames” below. Only those frames are used."));
+    }
+
+    box.appendChild(teacherBox());
+    box.appendChild(advanced());
+
+    const blockers = setupBlockers();
+    const cloudNeedsConsent = s.teacher_route === "ollabridge_cloud" && !s.cloud_consent;
+    const ready = !blockers.length && state.plan && state.planKey === JSON.stringify(s) && !state.planBusy && !state.starting;
+    box.appendChild(h("div", { class: "pm-actions" },
+      h("button", { type: "button", class: "pm-btn", onclick: () => { state.view = "game"; invalidatePlan(); render(); } }, "Back"),
+      h("button", { type: "button", id: "pm-start", class: "pm-btn pm-btn--primary", disabled: !ready || cloudNeedsConsent, "aria-busy": state.starting ? "true" : null, onclick: startJob },
+        state.starting ? "Starting…" : "Approve & start training")));
     return box;
   }
 
-  async function startJob() {
-    try {
-      const res = await api("POST", "/premium/jobs", { plan: state.plan, approved_hash: state.planHash });
-      state.job = res.job;
-      state.error = "";
-      poll();
-    } catch (e) {
-      state.error = "Could not start: " + errText(e);
-    }
-    render();
+  let planSoon = null;
+  function schedulePlanSoon() { clearTimeout(planSoon); planSoon = setTimeout(() => { render(); schedulePlan(); }, 600); }
+
+  function goalText(tid, t) {
+    const easy = { scene_recognition: "Learn from game images", courier_navigation: "Learn to reach the target (practice simulator)", imitate_recorded_play: "Copy how you play (recorded play)" };
+    return easy[tid] || t.label;
   }
 
-  // ------------------------------------------------------------ job view
+  function teacherBox() {
+    const s = state.sel;
+    const allowed = teachersFor(s.mode);
+    const [title] = TEACHER_TEXT[s.teacher_route] || [s.teacher_route];
+    const box = h("div", { class: "pm-teacher" });
+    const head = h("div", { class: "pm-teacher-head" });
+    if (allowed.length > 1) {
+      head.appendChild(h("label", { class: "pm-teacher-title", for: "pm-teacher-sel" }, "AI Teacher · "));
+      head.appendChild(h("select", { id: "pm-teacher-sel", class: "pm-inline-select", onchange: changed((e) => { state.teacherTouched = true; chooseTeacher(e.target.value); }) },
+        allowed.map((t) => h("option", { value: t, selected: s.teacher_route === t }, TEACHER_TEXT[t][0]))));
+    } else {
+      head.appendChild(h("span", { class: "pm-teacher-title" }, "AI Teacher · " + title));
+    }
+    if (s.teacher_route !== "planner") head.appendChild(h("button", { type: "button", class: "pm-link", onclick: () => openSettings("ai-teacher") }, "Manage teacher ↗"));
+    box.appendChild(head);
+
+    const lines = [];
+    if (s.teacher_route === "none") lines.push("Works offline. No account, no internet.");
+    if (s.teacher_route === "planner") lines.push("The practice simulator shows your AI the right moves. Offline.");
+    if (s.teacher_route.startsWith("ollabridge")) lines.push(s.teacher_model ? `Vision model: ${s.teacher_model}` : "No vision model chosen yet.");
+    if (s.teacher_route === "ollabridge_cloud") {
+      const a = state.account;
+      lines.push(!a ? "Checking your OllaBridge account…" : a.signed_in || a.env_key ? "Account connected." : "Account not connected.");
+    }
+    lines.forEach((l) => box.appendChild(h("p", { class: "pm-dim" }, l)));
+
+    // Plan status: the server's plan is the approval boundary.
+    const blockers = setupBlockers();
+    if (blockers.length) {
+      box.appendChild(h("ul", { class: "pm-blockers" }, blockers.map((b) => h("li", {}, b))));
+    } else if (state.planBusy) {
+      box.appendChild(h("p", { class: "pm-status", role: "status" }, "Preparing your training plan…"));
+    } else if (state.planError) {
+      box.appendChild(h("div", { class: "pm-blockers", role: "alert" }, h("strong", {}, "This plan can't start yet: "), state.planError, " ",
+        h("button", { type: "button", class: "pm-link", onclick: () => { state.planKey = ""; proposePlan(); } }, "Try again")));
+    } else if (state.plan) {
+      const p = state.plan;
+      box.appendChild(h("p", { class: "pm-plan-line" },
+        `Plan ready for approval • $${p.max_cost_usd.toFixed(2)} spending • ${p.max_storage_mb} MB limit • up to ${minutes(p.max_wall_time_s)} min`
+        + (p.max_teacher_requests ? ` • up to ${p.max_teacher_requests} teacher requests` : "")));
+      box.appendChild(h("p", { class: "pm-ok" }, "Your current AI will not be replaced automatically."));
+      if (state.session && !state.session.allowed) box.appendChild(h("p", { class: "pm-dim" }, "Checks: " + state.session.reasons.join(" • ")));
+    }
+
+    // Cloud: a fresh tick for every plan, before the plan is made (the server
+    // refuses a cloud plan without it). Any later change clears the tick again.
+    if (s.teacher_route === "ollabridge_cloud" && s.teacher_model) {
+      box.appendChild(h("label", { class: "pm-consent" },
+        h("input", { type: "checkbox", checked: s.cloud_consent, onchange: (e) => { s.cloud_consent = e.target.checked; state.plan = null; state.planKey = ""; state.planError = ""; render(); schedulePlan(); } }),
+        h("span", {}, `For this plan only: send up to ${s.max_teacher_requests} of my approved frames to OllaBridge Cloud (${s.teacher_model}). Spending stays at $0. Nothing else is shared.`)));
+    }
+    return box;
+  }
+
+  function advanced() {
+    const s = state.sel;
+    const d = h("details", { class: "pm-more" }, h("summary", {}, "Advanced settings & full training plan"));
+    if (s.teacher_route.startsWith("ollabridge") && s.mode === "visual_only" && (s.platform_id === "research_sim" || s.dataset_id)) {
+      d.appendChild(h("label", { class: "pm-field" },
+        h("input", { type: "checkbox", checked: s.label_source === "teacher", onchange: changed((e) => { s.label_source = e.target.checked ? "teacher" : "genuine"; if (e.target.checked && s.max_teacher_requests < 100) s.max_teacher_requests = 100; }) }),
+        s.platform_id === "research_sim"
+          ? " Let the teacher label the training frames (AI labels; your AI is still scored on the simulator's real labels)."
+          : " Let the teacher label the training frames (AI labels; your AI is scored on your own labels)."));
+      d.appendChild(h("label", { class: "pm-field" }, "Teacher request limit ",
+        h("input", { type: "number", min: "1", max: "500", value: s.max_teacher_requests, class: "pm-num", onchange: changed((e) => { s.max_teacher_requests = Math.max(1, Math.min(500, parseInt(e.target.value || "0", 10) || 1)); }) })));
+    }
+    const p = state.plan;
+    if (!p) { d.appendChild(h("p", { class: "pm-dim" }, "The full plan appears here once it is ready.")); return d; }
+    const rows = [
+      ["Game / platform", `${p.game_id} / ${p.platform_id}`],
+      ["Game connection", p.connector_id],
+      ["Learning mode", p.mode.replace(/_/g, " ")],
+      ["Teacher", p.teacher_route + (p.teacher_model ? ` (${p.teacher_model})` : "")],
+      ["Training labels", p.label_source === "teacher" ? "AI teacher labels, scored on real labels" : "real labels"],
+      ["Data", p.dataset_id || "made by the practice simulator"],
+      ["Student model", `${p.architecture} (no pretrained download)`],
+      ["Epochs per round", p.epochs],
+      ["Improvement rounds (max)", p.max_improvement_rounds],
+      ["Time limit", `${minutes(p.max_wall_time_s)} min`],
+      ["Storage limit", `${p.max_storage_mb} MB`],
+      ["Teacher requests (max)", p.max_teacher_requests],
+      ["Spending", `$${p.max_cost_usd.toFixed(2)}`],
+      ["Evaluation", `held-out test; must beat baseline by ${p.min_improvement}`],
+      ["Plan hash", p.plan_hash],
+    ];
+    d.appendChild(h("dl", { class: "pm-kv" }, rows.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, String(v))])));
+    d.appendChild(h("h4", {}, "Why this plan"));
+    d.appendChild(h("ul", {}, p.rationale.map((x) => h("li", {}, x))));
+    d.appendChild(h("h4", {}, "Good to know"));
+    d.appendChild(h("ul", { class: "pm-dim" }, p.caveats.map((x) => h("li", {}, x))));
+    return d;
+  }
+
+  async function startJob() {
+    const s = state.sel;
+    if (state.starting || !state.plan || state.planKey !== JSON.stringify(s)) return; // stale or duplicate click
+    if (s.teacher_route === "ollabridge_cloud" && !s.cloud_consent) return;
+    state.starting = true; state.error = ""; render();
+    try {
+      const res = await api("POST", "/premium/jobs", { plan: state.plan, approved_hash: state.planHash });
+      state.job = res.job; state.lost = false; state.pollFails = 0; state.cancelling = false;
+      invalidatePlan();
+      poll();
+    } catch (e) {
+      state.error = "Training could not start: " + errText(e);
+    } finally {
+      state.starting = false;
+      render();
+    }
+  }
+
+  // ------------------------------------------------------------ train
   function poll() {
     clearTimeout(state.pollTimer);
     if (!state.job || TERMINAL.has(state.job.state)) return;
     state.pollTimer = setTimeout(async () => {
       try {
         const res = await api("GET", "/premium/jobs/" + encodeURIComponent(state.job.job_id));
-        state.job = res.job;
+        state.job = res.job; state.pollFails = 0; state.lost = false;
       } catch (e) {
-        state.error = "Lost contact with job: " + errText(e);
+        state.pollFails += 1;
+        if (state.pollFails >= 3) state.lost = true;
       }
       render();
-      poll();
+      if (!state.lost) poll();
     }, 1500);
   }
 
   async function cancelJob() {
+    state.cancelling = true; render();
     try {
       await api("DELETE", "/premium/jobs/" + encodeURIComponent(state.job.job_id));
     } catch (e) {
-      state.error = "Cancel failed: " + errText(e);
+      state.cancelling = false;
+      state.error = "Could not stop the training: " + errText(e);
     }
     render();
   }
 
-  async function rollback() {
-    const p = state.job.plan;
-    try {
-      const res = await api("POST", `/premium/lineage/${encodeURIComponent(p.game_id)}/${encodeURIComponent(p.task_id)}/rollback`);
-      alertInfo("Current version is now " + res.lineage.current + " (nothing deleted).");
-    } catch (e) {
-      state.error = "Rollback not possible: " + errText(e);
-      render();
-    }
+  function phaseList(j) {
+    const seen = new Set(j.history.map((x) => x.state));
+    const list = PHASES.filter((p) => p !== "review_ready" && (p !== "improving" || seen.has("improving") || j.state === "improving"));
+    const idx = list.indexOf(j.state);
+    return list.map((p, i) => ({
+      phase: p,
+      status: j.state === p ? "now" : seen.has(p) || (idx >= 0 && i < idx) ? "done" : "todo",
+    }));
   }
 
-  function renderJob(r) {
+  function renderTrain() {
     const j = state.job;
-    const seen = new Set(j.history.map((x) => x.state));
-    r.appendChild(
-      h(
-        "ol",
-        { class: "pm-timeline", "aria-label": "AutoTeach progress" },
-        PHASES.map((ph) => h("li", { class: j.state === ph ? "active" : seen.has(ph) ? "done" : "" }, ph.replace(/_/g, " ")))
-      )
-    );
+    const [title, sub] = HEADLINE[j.state] || ["Working on it…", ""];
+    const box = h("section", { class: "pm-panel pm-train", "aria-labelledby": "pm-h" });
     const pr = j.progress || {};
-    const live = [];
-    if (pr.phase_detail) live.push(pr.phase_detail);
-    if (pr.epoch) live.push(`epoch ${pr.epoch}/${pr.epochs}` + (pr.last ? ` · val loss ${pr.last.val_loss}` : ""));
-    r.appendChild(h("p", { class: "pm-live", "aria-live": "polite" }, `State: ${j.state}` + (live.length ? " · " + live.join(" · ") : "")));
-    if (!TERMINAL.has(j.state)) {
-      r.appendChild(h("button", { class: "btn btn-secondary", type: "button", onclick: cancelJob }, "Cancel"));
-      return;
+    const phaseProgress = pr.epoch && pr.epochs ? `${PHASE_TEXT[j.state] || j.state} · epoch ${pr.epoch} of ${pr.epochs} (this step only)` : pr.phase_detail || "";
+    box.appendChild(h("div", { class: "pm-train-top" },
+      h("div", { class: "pm-ring", "aria-hidden": "true" }, robot(130)),
+      h("div", {},
+        h("h2", { id: "pm-h", tabindex: "-1" }, title),
+        h("p", { class: "pm-lead" }, sub),
+        phaseProgress ? h("p", { class: "pm-phase" }, phaseProgress) : null)));
+    live(`${title}. ${phaseProgress}`);
+    box.appendChild(h("ol", { class: "pm-timeline", "aria-label": "Training steps" },
+      phaseList(j).map(({ phase, status }) => h("li", { class: "pm-tl-" + status },
+        h("span", { class: "pm-tl-icon", "aria-hidden": "true" }, status === "done" ? "✓" : status === "now" ? "●" : "○"),
+        h("span", { class: "pm-tl-text" }, PHASE_TEXT[phase]),
+        h("span", { class: "pm-tl-state" }, status === "done" ? "Done" : status === "now" ? "In progress" : "Pending")))));
+    if (state.lost) {
+      box.appendChild(h("div", { class: "pm-alert", role: "alert" }, "Lost contact with the training engine. Your training may still be running. ",
+        h("button", { type: "button", class: "pm-link", onclick: () => { state.lost = false; state.pollFails = 0; poll(); render(); } }, "Try again")));
     }
-    if (j.reason) r.appendChild(h("p", { class: j.state === "review_ready" ? "pm-info" : "pm-alert" }, j.reason));
+    box.appendChild(h("div", { class: "pm-actions pm-actions--center" },
+      h("button", { type: "button", class: "pm-btn", disabled: state.cancelling, onclick: cancelJob }, state.cancelling ? "Stopping…" : "Cancel training")));
+    return box;
+  }
+
+  // ------------------------------------------------------------ review
+  function metricOf(t) {
+    const c = t.candidate || {};
+    return c.success_rate !== undefined ? "success_rate" : "macro_f1";
+  }
+
+  function score100(v) { return typeof v === "number" ? v * 100 : null; }
+  function one(v) { return v === null ? "—" : v.toFixed(1); }
+
+  function delta(a, b) {
+    if (a === null || b === null) return null;
+    return Math.round((a - b) * 10) / 10;
+  }
+
+  function deltaText(d) {
+    if (d === null) return "—";
+    if (d === 0) return "0 points";
+    return (d > 0 ? "+" : "−") + Math.abs(d).toFixed(1) + " points";
+  }
+
+  function renderReview() {
+    const j = state.job;
+    const a = j.artifacts || {};
+    const heads = {
+      review_ready: ["✓ Your AI is ready to review!", "It passed the test. Your current AI has not changed."],
+      rejected: ["Your new AI didn't pass the test", "It was not better than before, so nothing changed. Your current AI stays."],
+      blocked: ["Training couldn't start", "A safety or setup check stopped it before anything ran."],
+      failed: ["Something went wrong", "The training stopped with an error. Nothing changed."],
+      cancelled: ["Training cancelled", "You stopped it. Nothing changed."],
+    };
+    const [title, sub] = heads[j.state] || [j.state, ""];
+    const box = h("section", { class: "pm-panel", "aria-labelledby": "pm-h" });
+    box.appendChild(h("h2", { id: "pm-h", tabindex: "-1", class: j.state === "review_ready" ? "pm-good" : "" }, title));
+    box.appendChild(h("p", { class: "pm-lead" }, sub));
+    live(title);
+    if (j.reason && j.state !== "review_ready") box.appendChild(h("p", { class: "pm-reason" }, j.reason));
+
     const t = j.metrics && j.metrics.test;
     if (t) {
+      const m = metricOf(t);
       const c = t.candidate || {};
       const b = t.baseline_random || t.baseline_majority || {};
       const prev = t.previous_accepted;
-      const metric = c.success_rate !== undefined ? "success_rate" : "macro_f1";
-      r.appendChild(h("h4", {}, "Independent held-out result (" + t.metric + ")"));
-      r.appendChild(
-        kv([
-          ["Candidate", fmt(c[metric]) + denom(c)],
-          ["Baseline", fmt(b[metric]) + denom(b)],
-          ["Previous accepted", prev ? fmt(prev[metric]) : "none"],
-        ])
-      );
+      const cand = score100(c[m]), base = score100(b[m]), prevv = prev ? score100(prev[m]) : null;
+      const isF1 = m === "macro_f1";
+      const card = h("div", { class: "pm-score" });
+      const left = h("div", { class: "pm-score-main" },
+        h("p", { class: "pm-dim" }, isF1 ? "Learning score · out of 100" : "Success rate on test runs"),
+        h("p", { class: "pm-big" }, cand === null ? "—" : isF1 ? `${Math.round(cand)} / 100` : `${Math.round(cand)}%`),
+        bar("Basic baseline", base, "pm-bar--base"),
+        prevv !== null ? bar("Previous AI", prevv, "pm-bar--prev") : null,
+        bar("New AI", cand, "pm-bar--new"),
+        h("p", { class: "pm-dim" }, isF1 ? "Macro F1 score, not gameplay success rate." : `Share of ${c.episodes ?? "?"} test runs where the goal was reached.`));
+      const right = h("div", { class: "pm-score-side" },
+        h("p", { class: "pm-delta" + ((delta(cand, base) ?? 0) > 0 ? " up" : (delta(cand, base) ?? 0) < 0 ? " down" : "") }, deltaText(delta(cand, base))),
+        h("p", { class: "pm-dim" }, "Compared with basic baseline"),
+        h("p", { class: "pm-delta" + (prevv === null ? "" : (delta(cand, prevv) ?? 0) > 0 ? " up" : (delta(cand, prevv) ?? 0) < 0 ? " down" : "") }, prevv === null ? "First AI" : deltaText(delta(cand, prevv))),
+        h("p", { class: "pm-dim" }, prevv === null ? "No previous AI to compare with" : "Compared with previous AI"));
+      card.append(left, right);
+      box.appendChild(card);
+      const raw = (o) => (typeof o[m] === "number" ? o[m].toFixed(3) : "missing") + (o.samples !== undefined ? ` (${o.samples} samples)` : o.episodes !== undefined ? ` (${o.successes ?? "?"}/${o.episodes} episodes)` : "");
+      const rows = [
+        ["Metric", t.metric || m], ["New AI", raw(c)], ["Basic baseline", raw(b)], ["Previous AI", prev ? raw(prev) : "none"],
+      ];
+      if (a.model_id) rows.push(["Model id", a.model_id]);
+      const lastLoss = j.progress && j.progress.last && j.progress.last.val_loss;
+      if (lastLoss !== undefined) rows.push(["Last validation loss", String(lastLoss)]);
+      box.appendChild(h("details", { class: "pm-more" }, h("summary", {}, "View test details"),
+        h("dl", { class: "pm-kv" }, rows.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, String(v))])),
+        h("p", { class: "pm-dim" }, "Scores come from examples kept aside during training. Small tests can move a few points either way; a difference is not proof of a real improvement."),
+        j.plan && j.plan.caveats ? h("ul", { class: "pm-dim" }, j.plan.caveats.map((x) => h("li", {}, x))) : null));
     }
-    const a = j.artifacts || {};
-    if (a.model_id) {
-      r.appendChild(h("p", {}, "Candidate registered in ModelHub for review (not activated): ", h("code", {}, a.model_id)));
-      r.appendChild(h("button", { class: "btn", type: "button", onclick: () => window.showTab && window.showTab("models") }, "Open ModelHub"));
-      r.appendChild(h("button", { class: "btn btn-secondary", type: "button", onclick: rollback }, "Roll back to previous version"));
-    }
-    r.appendChild(h("button", { class: "btn btn--primary", type: "button", onclick: () => { state.job = null; state.step = 0; state.error = ""; render(); } }, "New AutoTeach"));
+
+    box.appendChild(h("div", { class: "pm-actions" },
+      h("button", { type: "button", class: "pm-btn", onclick: newRun }, j.state === "review_ready" ? "Train another AI" : "Try again"),
+      a.model_id && j.state === "review_ready" ? h("button", { type: "button", class: "pm-btn pm-btn--primary", onclick: () => window.showTab && window.showTab("models") }, "Review AI in ModelHub") : null));
+
+    if (a.model_id && j.plan) box.appendChild(manageModels(j));
+    return box;
   }
 
-  function fmt(v) {
-    return typeof v === "number" ? v.toFixed(3) : "n/a";
+  function bar(label, v, cls) {
+    const pct = v === null ? 0 : Math.max(0, Math.min(100, v));
+    return h("div", { class: "pm-bar-row" },
+      h("div", { class: "pm-bar-label" }, h("span", {}, label), h("span", {}, one(v))),
+      h("div", { class: "pm-bar " + cls, role: "img", "aria-label": `${label}: ${one(v)} out of 100` }, h("span", { style: `width:${pct}%` })));
   }
 
-  function denom(m) {
-    if (m.episodes !== undefined && m.successes !== undefined) return ` (${m.successes}/${m.episodes} episodes)`;
-    if (m.samples !== undefined) return ` (${m.samples} samples)`;
-    return "";
+  function manageModels(j) {
+    const d = h("details", { class: "pm-more" }, h("summary", {}, "Manage models"));
+    if (!state.confirmRestore) {
+      d.appendChild(h("p", { class: "pm-dim" }, "Changed your mind about an earlier version? You can make the previous AI the current one again. Nothing is deleted."));
+      d.appendChild(h("button", { type: "button", class: "pm-btn", onclick: () => { state.confirmRestore = true; render(); } }, "Restore previous AI…"));
+    } else {
+      d.setAttribute("open", "");
+      d.appendChild(h("div", { class: "pm-confirm", role: "alertdialog", "aria-label": "Restore previous AI" },
+        h("p", {}, `This makes the previous accepted version of “${j.plan.game_id} · ${j.plan.task_id}” the current one again. The new AI stays in ModelHub. Nothing is deleted.`),
+        h("div", { class: "pm-actions" },
+          h("button", { type: "button", class: "pm-btn", onclick: () => { state.confirmRestore = false; render(); } }, "Keep things as they are"),
+          h("button", { type: "button", class: "pm-btn pm-btn--primary", onclick: rollback }, "Yes, restore previous AI"))));
+    }
+    return d;
   }
+
+  async function rollback() {
+    const p = state.job.plan;
+    state.confirmRestore = false;
+    try {
+      const res = await api("POST", `/premium/lineage/${encodeURIComponent(p.game_id)}/${encodeURIComponent(p.task_id)}/rollback`);
+      state.notice = "Done: the current version is now " + res.lineage.current + ". Nothing was deleted.";
+      state.error = "";
+    } catch (e) {
+      state.error = "Couldn't restore the previous AI: " + errText(e);
+    }
+    render();
+  }
+
+  function newRun() {
+    clearTimeout(state.pollTimer);
+    state.job = null; state.error = ""; state.notice = ""; state.confirmRestore = false;
+    invalidatePlan();
+    state.view = "setup";
+    defaultsForSetup();
+    render();
+  }
+
+  // ------------------------------------------------------------ teacher data
+  async function loadTeacher() {
+    try { state.teacher = await api("GET", "/premium/teacher/settings"); } catch (_) { state.teacher = { prefs: { route: "none", local_model: "", cloud_model: "" } }; }
+    const s = state.sel;
+    if (!state.teacherTouched && s.mode && s.teacher_route !== defaultTeacher()) chooseTeacher(defaultTeacher());
+    else if (s.teacher_route.startsWith("ollabridge") && !s.teacher_model) chooseTeacher(s.teacher_route);
+    render(); schedulePlan();
+  }
+  async function loadAccount() {
+    try { state.account = await api("GET", "/premium/ollabridge/account"); } catch (_) { state.account = { optional: true, signed_in: false }; }
+    render(); schedulePlan();
+  }
+  // Settings -> AI Teacher saved new preferences: drop any plan made with the old ones.
+  window.addEventListener("teacher-prefs-changed", async () => {
+    await loadTeacher();
+    if (state.sel.teacher_route.startsWith("ollabridge")) chooseTeacher(state.sel.teacher_route);
+    if (state.sel.teacher_route === "ollabridge_cloud") await loadAccount();
+    render(); schedulePlan();
+  });
+  // From "Label your own frames": train on that dataset with AI teacher labels.
+  window.addEventListener("label-dataset-ready", (e) => {
+    state.sel.dataset_id = e.detail.dataset_id;
+    state.sel.label_source = "teacher";
+    if (state.sel.max_teacher_requests < 100) state.sel.max_teacher_requests = 100;
+    invalidatePlan(); render(); schedulePlan();
+    document.getElementById("premium-root")?.scrollIntoView({ behavior: "smooth" });
+  });
 
   // ------------------------------------------------------------ init
   async function onShow() {
@@ -580,11 +771,14 @@
       if (state.status.available && !state.job) {
         const jobs = (await api("GET", "/premium/jobs")).jobs || [];
         const running = jobs.find((x) => !TERMINAL.has(x.state));
-        if (running) {
-          state.job = running;
-          poll();
-        }
+        if (running) { state.job = running; state.lost = false; state.pollFails = 0; poll(); }
       }
+      if (!state.job && !state.lastView) {
+        let welcomed = false;
+        try { welcomed = !!localStorage.getItem(WELCOMED); } catch (_) {}
+        state.view = welcomed ? "game" : "welcome";
+      }
+      if (!state.teacher) loadTeacher();
       state.error = "";
     } catch (e) {
       state.status = state.status || { available: false, reason: errText(e) };

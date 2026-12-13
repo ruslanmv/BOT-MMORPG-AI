@@ -222,6 +222,11 @@ def models(transport: Optional[Transport] = None) -> Dict[str, Any]:
                 if (mid.startswith("free-") or mid.endswith("-free"))
                 else ("may_cost" if mid in _MAY_COST else "unknown"),
                 "vision_checked": mid in VISION_CHECKED,
+                # As reported by OllaBridge Cloud (no entitlement or price fields).
+                "kind": str(m.get("x_kind") or "model"),
+                "source": str(m.get("x_source") or ""),
+                "available": m.get("x_available") is not False,
+                "candidates": m.get("x_candidate_count"),
             }
         )
     rank = {"free-fast": 0, "free-best": 1, "homepilot-vision": 2}
