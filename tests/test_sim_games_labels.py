@@ -351,3 +351,15 @@ def test_widelands_theme_and_per_theme_split():
     tr, te = wl.maps("train"), wl.maps("test")
     assert not {m for _, m in tr} & {m for _, m in te}
     assert {t for t, _ in te} == {t for t, _ in tr}  # every theme in both splits
+
+
+def test_widelands_skips_open_water(tmp_path):
+    from PIL import Image
+
+    import wl_run as wl
+
+    Image.new("RGB", (64, 46), (30, 70, 160)).save(tmp_path / "sea.png")
+    Image.new("RGB", (64, 46), (60, 120, 40)).save(tmp_path / "land.png")
+    assert wl.mostly_water(tmp_path / "sea.png") and not wl.mostly_water(
+        tmp_path / "land.png"
+    )

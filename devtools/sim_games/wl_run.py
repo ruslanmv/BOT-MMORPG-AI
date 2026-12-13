@@ -62,6 +62,15 @@ def maps(split: str) -> list:
     return sorted(out, key=lambda tm: tm[1].stem)
 
 
+def mostly_water(img_path: Path, limit: float = 0.6) -> bool:
+    """True when open water fills the view: water looks the same in every theme."""
+    from PIL import Image
+
+    im = Image.open(img_path).convert("RGB").resize((64, 46))
+    water = sum(1 for r, g, b in im.getdata() if b > 110 and b > r + 40 and b > g + 10)
+    return water > limit * 64 * 46
+
+
 def run_frames(args) -> dict:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -125,6 +134,9 @@ def run_frames(args) -> dict:
                      "-quality", "90", str(p)],
                     env=env, check=True, timeout=20,
                 )  # fmt: skip
+                if mostly_water(p):
+                    p.unlink(missing_ok=True)
+                    continue
                 row = {"frame": p.name, "episode": ep, "scene": theme, "map": m.stem}
                 rows.append(row)
                 truth.write(json.dumps(row) + "\n")
