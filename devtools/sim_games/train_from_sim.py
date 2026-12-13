@@ -163,7 +163,7 @@ def load_rows(sim: str, runs: list[Path], balanced: bool = True):
     # "car close" is lopsided (heavy traffic): at most 2x. Steering keeps every turn
     # and thins out "straight" to 3x the rarest turn.
     return classes, balance(
-        rows, classes, ratio={"metadrive_steer": 3.0, "luanti": 6.0}.get(sim, 2.0)
+        rows, classes, ratio={"metadrive_steer": 3.0, "luanti": 6.0, "supertux": 6.0}.get(sim, 2.0)
     )
 
 

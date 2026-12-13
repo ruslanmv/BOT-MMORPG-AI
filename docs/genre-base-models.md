@@ -135,6 +135,27 @@ the target's **fresh recording**.
 The answer can be "this base doesn't help this game", and it's reported as such.
 Validation recordings tune settings; the final fresh test is used once.
 
+## B0 results (2026-12-13): the Racing base did not help
+
+Racing base built from MetaDrive (1,308 pictures), CarRacing (2,500) and highway-env
+(1,300), with SuperTuxKart left out. SuperTuxKart "kart close ahead" was then trained
+from zero and from the base with the same loop, pictures and seeds (BatchNorm
+re-estimated for both), and scored on 1,782 pictures from 6 unseen tracks.
+Guessing scores 0.35.
+
+| Training pictures | From zero (macro-F1, 3 seeds) | From base | Gain | Base won |
+|---|---|---|---|---|
+| 2,984 (all) | 0.800 | 0.756 | **-0.044** | 0 of 3 |
+| 746 (a quarter) | 0.749 | 0.677 | **-0.072** | 0 of 3 |
+
+**Verdict: no transfer; the base made SuperTuxKart worse**, most of all with less data.
+Likely reasons: the three source games look very different from SuperTuxKart's 3D
+view (two are top-down, one is a tiny 96x84 picture), and the base fitted its
+source tasks almost perfectly (loss 0.06), so its features are narrow. Nothing is
+published. Next: a universal base from all other games (more variety) is tried once.
+The first run's +0.46 "gain" was an artefact of missing BatchNorm re-estimation and
+has been discarded.
+
 ## Licence and author
 
 **Owner decision (2026-12-12):** Smart Base models are released under

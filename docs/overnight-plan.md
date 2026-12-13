@@ -21,7 +21,7 @@ a one-line result, and stop. Never start a second heavy job while one runs (chec
 ## Queue
 
 ### A. Smart Base (in order)
-- [ ] A1. Read B0 result (`.dev-data/sims/smartbase/b0-racing/results.json`). Write the
+- [x] A1. **Done:** Racing base hurt STK (-0.044 full data, -0.072 quarter, 0/6 seeds); written to genre-base-models.md. Read B0 result (`.dev-data/sims/smartbase/b0-racing/results.json`). Write the
       verdict (gain per fraction, seeds won) into `docs/genre-base-models.md` "B0 results".
 - [ ] A2. If B0 shows transfer: `base_factory.py build racing` (all 4 games) → v1;
       `smartbase_admin.py publish` (private) → `approve`. If not: try 10 base epochs
@@ -58,3 +58,4 @@ If a game won't run here, write why in this file and move to the next.
 
 ## Log
 - 2026-12-12 22:50 SuperTux recorder works (probe: 16 usable frames, 3 levels); full train recording started. B0 rerun with BN recalibration in progress.
+- 2026-12-13 01:40 B0 verdict: no transfer (base worse in 6/6 runs). SuperTux recorded: 477 train / 231 test pictures (17 unseen levels).
