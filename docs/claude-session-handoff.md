@@ -79,6 +79,7 @@ FlightGear; all others **dev** (test worlds):
 | autoteach-lunar-pad | 1704/1705 |
 | autoteach-miniworld-box | 1345/1346 |
 | autoteach-highway-lanes | 300/300 |
+| autoteach-endless-sky-screens (dev) | 104/108 in 12 new star systems (self-written save, keyboard only) |
 | autoteach-luanti-look (dev) | 376/713 in 3 new worlds (sky 0.79, water 0.89, tree 0.12, sand 0.06); v2/v3 retrains rejected by the gate |
 | autoteach-openttd-climate (dev) | 164/240 on 12 new maps (macro-F1 0.69; arctic weakest) |
 | autoteach-supertux-world (dev) | 142/231 on 13 unseen levels: ice 92/92, forest 38/38, night 12/101 |

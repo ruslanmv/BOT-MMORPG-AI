@@ -276,7 +276,8 @@
       "uses": [
         "which screen: landed / flying / map / info (fresh test on star systems never trained on)"
       ],
-      "official_site": "https://endless-sky.github.io/"
+      "official_site": "https://endless-sky.github.io/",
+      "model": "ruslanmv/autoteach-endless-sky-screens"
     },
     {
       "id": "widelands",

@@ -76,7 +76,7 @@ BLOCK = {
     "supertux": 24,
     "wesnoth": 20,
     "openttd": 20,
-    "endless_sky": 10,
+    "endless_sky": 5,
     "widelands": 24,
     "stk_steer": 30,
     "stk_karts": 30,
@@ -180,7 +180,12 @@ def load_rows(sim: str, runs: list[Path], balanced: bool = True):
     return classes, balance(
         rows,
         classes,
-        ratio={"metadrive_steer": 3.0, "luanti": 6.0, "supertux": 6.0}.get(sim, 2.0),
+        ratio={
+            "metadrive_steer": 3.0,
+            "luanti": 6.0,
+            "supertux": 6.0,
+            "endless_sky": 4.0,
+        }.get(sim, 2.0),
     )
 
 

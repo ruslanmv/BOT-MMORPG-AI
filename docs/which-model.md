@@ -34,6 +34,7 @@ Simple games we use to test the app. They work well, but they look old.
 | 🐧 SuperTux | Which world: ice, forest or night? | 130/130 ice & forest; night weak (12/101) |
 | 🚂 OpenTTD | Which climate: temperate, arctic, tropic, toyland? | 68% on new maps |
 | ⛏️ Luanti | What am I looking at: sky, water, tree…? | 53% in new worlds (sky, water best) |
+| 🚀 Endless Sky | Which screen: landed, flying, map, info? | 96% in new star systems |
 
 The scores were all measured on recordings with a new seed, never on the pictures the AI learned from.
 

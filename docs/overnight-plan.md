@@ -38,7 +38,7 @@ card + Game Library card ("Coming soon" until published).
 - [x] B3. Battle for Wesnoth: **not feasible as planned** — faction model failed the gate (0.06 vs 0.13): units are a few pixels at 1024x768 and zooming barely helped, so it learned maps. Recorder `wesnoth_run.py` kept for a later idea (e.g. time of day).
 - [x] B4. **OpenTTD published (dev)**: `autoteach-openttd-climate`, 164/240 (68%) on 12 new maps, macro-F1 0.69 vs 0.10; arctic weakest (0.51). In factory for later `optimize`.
 - [x] B5. Hedgewars: **not feasible for now** — games start only through the Qt frontend, which drives `hwengine` over a private IPC protocol; automating that is a project of its own. Skipped.
-- [ ] B6. Endless Sky: **unblocked** — `es_run.py` writes its own save (pilot landed, Sparrow copied from game data) and uses keyboard only; screen model landed / flying / map / info, star systems split train/test. Recordings `es-train` (30 planets) then `es-test` (12) running.
+- [x] B6. **Endless Sky published (dev)**: `autoteach-endless-sky-screens`, 104/108 (96%) in 12 new star systems. Round-2 "landed" shots were mislabelled (still in flight) and were dropped; recorder now does one round per planet.
 - [ ] B7. Freeciv: installed (`freeciv-gtk3.22`, `freeciv-server`); needs a server start script + an observer client; not started yet.
 - [ ] B8. Widelands: map-theme model (summer / winter / desert / wasteland from each map's `elemental` file), maps opened in the editor; split per theme so every theme is in both sets. Recorder `wl_run.py` done; recordings queued after Endless Sky.
 - [ ] B9. Red Eclipse or Xonotic (apt; heavier): first-person scene model, if it runs on CPU.
@@ -93,3 +93,4 @@ stays in place, off by default, so a better method can reuse it.
 via a save file.
 - 2026-12-13 05:30 Endless Sky unblocked with a self-written save; recorder works (probe: all 4 screens right); recordings running.
 - 2026-12-13 06:15 Widelands recorder works (editor view, theme from the map file); Freeciv installed.
+- 2026-12-13 07:15 Endless Sky published (104/108). Widelands recording.

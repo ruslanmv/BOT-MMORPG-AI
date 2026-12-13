@@ -158,8 +158,9 @@ def run_frames(args) -> dict:
             time.sleep(args.warmup)
             key("e")  # enter ship: landed on the planet
             time.sleep(5)
-            for _ in range(args.rounds):
-                shot("landed", ep, system, planet)
+            for rnd in range(args.rounds):
+                if rnd == 0:  # later "landed" shots were often still in flight
+                    shot("landed", ep, system, planet)
                 key("i")
                 time.sleep(2)
                 shot("info", ep, system, planet)
@@ -212,7 +213,12 @@ def main(argv=None) -> int:
     f = sub.add_parser("frames")
     f.add_argument("--split", choices=["train", "test"], default="train")
     f.add_argument("--planets", type=int, default=30)
-    f.add_argument("--rounds", type=int, default=2, help="land/fly cycles per planet")
+    f.add_argument(
+        "--rounds",
+        type=int,
+        default=1,
+        help="cycles per planet; >1 is unreliable: landing again often has not finished",
+    )
     f.add_argument("--warmup", type=float, default=25.0)
     f.add_argument("--seed", type=int, default=0)
     f.add_argument("--display", default=":94")
