@@ -448,3 +448,35 @@ def test_stk_drive_steer_bins_and_pursuit_direction():
         0.0,
         5.0,
     ]  # wraps
+
+
+def test_carracing_drive_bins_speed_rule_and_safe_adapter():
+    import cr_drive as cd
+
+    assert [cd.steer_bin(s) for s in (-1, -0.3, 0.0, 0.3, 1)] == [
+        "hard_left", "left", "straight", "right", "hard_right",
+    ]  # fmt: skip
+    assert set(cd.STEER_BINS) == {
+        "hard_left",
+        "left",
+        "straight",
+        "right",
+        "hard_right",
+    }
+    slow, fast = cd.speed_rule(10.0), cd.speed_rule(cd.TARGET_KMH + 20)
+    assert (
+        slow["gas"] > 0
+        and slow["brake"] == 0
+        and fast["gas"] == 0
+        and fast["brake"] > 0
+    )
+    assert cd.parse_seeds("1-3,7") == [1, 2, 3, 7]
+    # every non-teacher driver is labelled honestly in the event log
+    assert cd.SOURCE == {"teacher": "teacher", "student": "hybrid",
+                         "straight": "baseline", "random": "baseline"}  # fmt: skip
+    assert (
+        cd.CarRacingAdapter.game_id
+        in __import__(
+            "bot_mmorpg.plugins.gameplay.adapter", fromlist=["x"]
+        ).ALLOWED_OFFLINE_GAMES
+    )

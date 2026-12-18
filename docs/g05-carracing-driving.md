@@ -32,3 +32,49 @@ On the final test tracks the student passes only if **all** hold:
 1. mean track covered ≥ straight's + 0.25, and ≥ 0.40;
 2. mean grass share ≤ 0.25.
 Otherwise it fails and nothing is published as a driver.
+
+## Training (after the rule above was written)
+- Teacher data, tracks 100-139: 16,653 pictures. Student v1 (balanced effort): AutoTeach gate
+  passed, held-out macro-F1 **0.80** vs 0.09 guessing.
+- Validation (200-204): v1 covered **0.58** of the track, grass 0.00 (straight 0.11).
+  The first try stopped at step 1: the watchdog caught a 0.5 s first decision (PyTorch
+  warm-up). Fixed by warming the model up once at load; the watchdog was not loosened.
+- One DAgger round (tracks 140-179, beta 0.5): 17,738 more pictures. Student v2 was
+  **rejected by the AutoTeach gate** (0.820 vs v1's 0.834 on the same held-out pictures),
+  so v1 stayed the accepted student and went to the final test.
+
+## Final test — run once (tracks 300-309, 1000 steps each)
+
+Track covered (grass share):
+
+| Track | Student v1 | Straight | Random | Teacher |
+|---|---|---|---|---|
+| 300 | **0.57** (0.00) | 0.07 (0.79) | 0.05 (0.64) | 0.79 (0.00) |
+| 301 | **0.57** (0.00) | 0.07 (0.78) | 0.04 (0.90) | 0.77 (0.00) |
+| 302 | **0.57** (0.00) | 0.07 (0.78) | 0.01 (0.84) | 0.79 (0.00) |
+| 303 | **0.60** (0.00) | 0.07 (0.78) | 0.06 (0.85) | 0.81 (0.00) |
+| 304 | **0.59** (0.00) | 0.07 (0.79) | 0.08 (0.74) | 0.81 (0.00) |
+| 305 | **0.62** (0.00) | 0.08 (0.79) | 0.02 (0.81) | 0.83 (0.00) |
+| 306 | **0.56** (0.00) | 0.06 (0.79) | 0.07 (0.76) | 0.74 (0.00) |
+| 307 | **0.49** (0.00) | 0.13 (0.35) | 0.07 (0.75) | 0.65 (0.00) |
+| 308 | **0.55** (0.00) | 0.07 (0.79) | 0.12 (0.67) | 0.76 (0.00) |
+| 309 | **0.66** (0.00) | 0.15 (0.38) | 0.03 (0.92) | 0.89 (0.00) |
+| **Mean** | **0.58 (0.00)** | 0.08 (0.70) | 0.05 (0.79) | 0.79 (0.00) |
+
+All 10 student runs ended normally (no watchdog or refusal).
+
+**Verdict: PASS.** Rule 1: 0.58 ≥ straight 0.08 + 0.25 and ≥ 0.40. Rule 2: grass 0.00 ≤ 0.25.
+
+What this shows: a small model **steers CarRacing from the picture alone** on tracks it never
+saw, through the G04 safe controller, staying on the road. Honest limits: speed is a simple
+shared rule (not learned), it is slower than the teacher (0.58 vs 0.79 of the track in 20 s,
+the teacher speeds up on straights) and no lap is finished in 1000 steps by anyone. Not
+published: publishing a driving model needs the owner's OK.
+
+Video: `docs/videos/carracing-ai-steering.mp4` — student v1 on final-test track 301
+(19 s, real game speed, 57% of the track covered, never on grass).
+Reproduce: `cr_drive.py eval --controller student --bundle <v1 bundle> --seeds 301 --video out.mp4`.
+
+## Next (not done)
+- Learn speed too (a second head or gas classes), then a full-lap test with a longer budget.
+- LunarLander and Crafter/Miniworld closed-loop tasks with the same adapter (rest of G05).

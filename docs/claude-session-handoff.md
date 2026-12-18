@@ -166,3 +166,12 @@ factory or the evidence videos. QA: 1280x720 native, H.264 yuv420p, exactly 900 
 Done for all 17 published models (table in `devtools/showcase/README.md`).
 To add a game: write `drive_<game>()` in `showcase.py`. Widelands also published as a dev
 test world (owner OK, 2026-12-18).
+
+## G05 CarRacing closed loop (2026-12-18)
+
+`devtools/sim_games/cr_drive.py` drives CarRacing through the G04 safe controller. Student
+v1 (learned steering from the 96x84 picture, shared rule-based speed) **passed the
+pre-declared rule** on 10 unseen tracks, run once: 0.58 of the track in 20 s, never on
+grass, vs straight 0.08 and random 0.05 (teacher 0.79). A DAgger student was rejected by
+the AutoTeach gate. Details, per-track table and next steps: `docs/g05-carracing-driving.md`.
+Not published (driving models need the owner's OK).

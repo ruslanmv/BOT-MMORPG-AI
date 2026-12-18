@@ -93,6 +93,7 @@ class CarRacingAdapter(gp.GameAdapter):
         self.env = gym.make("CarRacing-v3", render_mode="rgb_array")
         self.frame = 0
         self.done = False
+        self.video: Optional[list] = None  # set to [] to keep every rendered frame
 
     def reset(self, seed: int, challenge: str) -> gp.Observation:
         import numpy as np
@@ -122,6 +123,8 @@ class CarRacingAdapter(gp.GameAdapter):
             [action["steer"], action["gas"], action["brake"]], dtype=np.float32
         )
         self.obs, _r, term, trunc, _ = self.env.step(a)
+        if self.video is not None:
+            self.video.append(self.env.render())
         self.frame += 1
         self.steps += 1
         h = u.car.hull
@@ -164,6 +167,8 @@ class Student:
         self.model.eval()
         self.classes = man["label_schema"]["classes"]
         self.h, self.w = man["preprocessing"]["input_shape"][:2]
+        with torch.no_grad():  # warm up once, so the first real decision is not slow
+            self.model(torch.zeros(1, 3, self.h, self.w))
 
     def steer(self, image) -> float:
         from PIL import Image
@@ -210,14 +215,48 @@ SOURCE = {
 }
 
 
+def write_video(frames: list, path: Path, label: str, row: dict) -> None:
+    """The run at real game speed: 50 game steps/s rendered, encoded at 30 fps."""
+    import subprocess
+
+    from PIL import Image, ImageDraw, ImageFont
+
+    try:
+        font = ImageFont.truetype(
+            "/usr/share/fonts/opentype/inter/Inter-SemiBold.otf", 18
+        )
+    except OSError:
+        font = ImageFont.load_default()
+    h, w = frames[0].shape[:2]
+    enc = subprocess.Popen(
+        ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "rawvideo",
+         "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", "50", "-i", "-", "-r", "30",
+         "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+         str(path)],
+        stdin=subprocess.PIPE,
+    )  # fmt: skip
+    text = f"AI steers from the picture · {label} · {row['progress']:.0%} covered"
+    for f in frames:
+        img = Image.fromarray(f)
+        d = ImageDraw.Draw(img, "RGBA")
+        d.rounded_rectangle(
+            (8, 8, 16 + d.textlength(text, font=font), 38), 8, fill=(12, 14, 22, 190)
+        )
+        d.text((14, 12), text, font=font, fill=(255, 255, 255, 255))
+        enc.stdin.write(img.tobytes())
+    enc.stdin.close()
+    enc.wait()
+
+
 def evaluate(args) -> dict:
     ad = CarRacingAdapter()
     student = Student(Path(args.bundle)) if args.controller == "student" else None
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     results = []
-    for seed in parse_seeds(args.seeds):
+    for k, seed in enumerate(parse_seeds(args.seeds)):
         rnd = random.Random(seed)
+        ad.video = [] if (args.video and k == 0) else None
         rec = gp.EventRecorder(out / f"events-{args.controller}-{seed}.jsonl")
         loop = gp.ControlLoop(ad, make_policy(args.controller, ad, rnd, student),
                               SOURCE[args.controller], rec, max_steps=STEPS + 5)  # fmt: skip
@@ -226,6 +265,11 @@ def evaluate(args) -> dict:
         row = {"seed": seed, "reason": r["reason"], **r["status"]}
         results.append(row)
         print(json.dumps(row), flush=True)
+        if ad.video:
+            write_video(
+                ad.video, Path(args.video), f"{args.controller} · track {seed}", row
+            )
+            ad.video = None
     ad.env.close()
     n = len(results)
     summary = {
@@ -309,6 +353,7 @@ def main(argv=None) -> int:
     e.add_argument("--bundle")
     e.add_argument("--seeds", required=True)
     e.add_argument("--out", default=".dev-data/sims/runs/crd-eval")
+    e.add_argument("--video", help="save the first track's run as an .mp4")
     a = p.parse_args(argv)
     res = record(a) if a.cmd == "record" else evaluate(a)
     print(json.dumps({k: v for k, v in res.items() if k != "results"}, indent=1))
