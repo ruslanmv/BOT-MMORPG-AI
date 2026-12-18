@@ -14,7 +14,8 @@
         "labeling accuracy against simulator truth",
         "AutoTeach research simulator (driving)"
       ],
-      "model": "ruslanmv/autoteach-metadrive-traffic"
+      "model": "ruslanmv/autoteach-metadrive-traffic",
+      "official_site": "https://metadriverse.github.io/metadrive/"
     },
     {
       "id": "flare",
@@ -28,7 +29,8 @@
         "MMORPG scene labels with known truth (walking, inventory, character, powers, log, game menu)",
         "BOT-MMORPG-AI bot tests in an offline game"
       ],
-      "model": "ruslanmv/autoteach-flare-screens"
+      "model": "ruslanmv/autoteach-flare-screens",
+      "official_site": "https://flarerpg.org/"
     },
     {
       "id": "highway_env",
@@ -41,7 +43,8 @@
         "fast AutoTeach driving experiments"
       ],
       "verified": "Linux, CPU, Xvfb: ~0.05 s per step; model ruslanmv/autoteach-highway-lanes 300/300 on new drives",
-      "model": "ruslanmv/autoteach-highway-lanes"
+      "model": "ruslanmv/autoteach-highway-lanes",
+      "official_site": "https://github.com/Farama-Foundation/HighwayEnv"
     },
     {
       "id": "carracing",
@@ -93,7 +96,8 @@
         "where-is-the-monster model: left / center / right / none"
       ],
       "runner": "vizdoom_run.py",
-      "official_site": "https://vizdoom.farama.org/"
+      "official_site": "https://vizdoom.farama.org/",
+      "model": "ruslanmv/autoteach-vizdoom-monster"
     },
     {
       "id": "carla",
@@ -140,7 +144,8 @@
       "uses": [
         "where-is-the-pad model: pad_left / pad_below / pad_right"
       ],
-      "official_site": "https://gymnasium.farama.org/environments/box2d/lunar_lander/"
+      "official_site": "https://gymnasium.farama.org/environments/box2d/lunar_lander/",
+      "model": "ruslanmv/autoteach-lunar-pad"
     },
     {
       "id": "nethack",
@@ -153,7 +158,8 @@
       "uses": [
         "what-is-next-to-the-hero model: creature / doorway / open"
       ],
-      "official_site": "https://www.nethack.org/"
+      "official_site": "https://www.nethack.org/",
+      "model": "ruslanmv/autoteach-nethack-neighbours"
     },
     {
       "id": "miniworld",
@@ -166,7 +172,8 @@
       "uses": [
         "find-the-box model: left / ahead / right / not_visible"
       ],
-      "official_site": "https://miniworld.farama.org/"
+      "official_site": "https://miniworld.farama.org/",
+      "model": "ruslanmv/autoteach-miniworld-box"
     },
     {
       "id": "kaz",
@@ -179,7 +186,8 @@
       "uses": [
         "danger model: danger / safe"
       ],
-      "official_site": "https://pettingzoo.farama.org/environments/butterfly/knights_archers_zombies/"
+      "official_site": "https://pettingzoo.farama.org/environments/butterfly/knights_archers_zombies/",
+      "model": "ruslanmv/autoteach-kaz-danger"
     },
     {
       "id": "stk",
