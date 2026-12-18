@@ -178,6 +178,35 @@ Both repos currently call their file `model-ready.v1`, with different shapes. Pr
 4. **Freeze** after one model (FlightGear) round-trips: BOT export → Studio sync verifies → tutorial
    renders without hand edits. The Studio side then reads the export as an optional input.
 
+## 5b. Every new model goes into the Game Library, as a store page (owner, 2026-12-18)
+
+The live Game Library is https://ruslanmv.com/BOT-MMORPG-AI/games.html, built from `master` (`docs/games.html`);
+`ultimate` reaches it when the owner merges it into `master`. Players are gamers, mostly teenagers: the page
+should feel like Steam or the PlayStation Store, but **simpler**.
+
+**Reference: the SuperTuxKart store block** (`#stkStore` in `docs/games.html`, PR from AI Video Studio):
+big player with poster + English captions (muted autoplay only when on screen, never on reduced-motion or
+data-saver), a media strip (🎓 Tutorial · ▶ Gameplay showcase · 📱 Short · 🔬 Test clip), clickable chapters,
+an honest verdict box (the card's fresh-test score, with what "new" means), 4–5 plain facts (what the AI does,
+runs on, AI size, game, licences), tags, a **Free** price box with **Get the AI** + **Get the game**,
+collapsible system requirements, and a credit line (made with AI Video Studio, AI-voice narration, real gameplay).
+
+**For every newly published public model:**
+1. Its tutorial is made with AI Video Studio and approved by the owner (sections 2–3), then published with the
+   Studio's `tools/publish_to_library.py` to `bot-mmorpg-ai-videos/tutorials/<repo-name>/`
+   (`tutorial-16x9.mp4`, `tutorial-9x16.mp4`, `captions-en.srt`/`.vtt`, `thumbnail.jpg`, `tutorial.json` with
+   titles, chapters and hashes).
+2. The game gets a store page in the same style. Make it data-driven instead of copying HTML: one
+   `docs/games/catalog.json` (per game: title, one-line pitch, verdict, facts, tags, links, media from
+   `tutorial.json` and `showcase/`) and one small renderer, so the library grid card opens the game's store
+   page and new games need only a JSON entry. Keep the SuperTuxKart block working while migrating.
+3. Library cards stay simple: cover, one line, score, "▶ Watch", "🎓 Tutorial", "Get the AI".
+4. Check in a real browser: desktop and phone, media loads from Hugging Face, captions show, no page errors,
+   every number matches the model card. Then PR into `ultimate`.
+
+Dev test-world models stay under 🧪 Test worlds with a showcase video only (no store page) unless the owner
+says otherwise.
+
 ## 6. Things the Studio found for BOT-MMORPG-AI to fix (not changed by the Studio)
 
 1. **ModelHub label:** the details drawer shows the held-out macro-F1 as *"Learning Score On New
@@ -206,7 +235,9 @@ Both repos currently call their file `model-ready.v1`, with different shapes. Pr
 > `video-studio-models check-presentation`, add tests, and publish to
 > `bot-mmorpg-ai-videos/presentation/` only with the owner's approval. Then run AI Video Studio's
 > `tools/produce_tutorial.sh` for the model and hand the review pack to the owner. Also fix the
-> ModelHub metric label (section 6.1) and investigate 6.2. Otherwise continue the plan in the owner's
+> ModelHub metric label (section 6.1) and investigate 6.2. Every new public model also gets a Game Library store
+> page (section 5b): make the store block data-driven (catalog.json + renderer) using the SuperTuxKart block as
+> the reference. Otherwise continue the plan in the owner's
 > order (section 5): G02 SuperTuxKart retry, 0 A.D., G03 steady flight, G07 Play mode, G06 review (with
 > the Studio's format position), G05 LunarLander, G08 Luanti, G09. Work on a branch from ultimate and
 > open a PR into ultimate; never merge master; no upload or approval without the owner.
