@@ -51,6 +51,25 @@ New seeds, maps, levels and worlds are used, never the training or test ones. Ga
 run in Python use `gym_capture.py` (the test-world venv) and SuperTuxKart uses
 `stk_capture.py` (pystk2 venv); the desktop games are recorded live with FFmpeg x11grab.
 
+## Clean presentation capture for AI Video Studio (`--clean`)
+
+`showcase.py make <game> --repo <approved repo> --clean --seconds 60` writes, in
+`.dev-data/presentation/<repo-name>/`, what a tutorial needs (contract:
+`docs/video-tutorials-handoff.md` section 2), and changes nothing else:
+
+- `<repo-name>.mp4`: the clean game picture, 30 fps, 1280x720 native, H.264 yuv420p, CRF 18, no overlay
+- `<repo-name>.events.jsonl` (`presentation-events.v1`): every frame's answer from the **approved**
+  weights (revision and hash from the approved list; a mismatch stops the run) and the truth from the
+  training-label rule
+- `<repo-name>.json` (`presentation-capture.v1`): game, version, level, seed, driver, timing, counters, hashes
+
+Check before any upload: `video-studio-models check-presentation <mp4> <json>` (in AI Video Studio).
+Publishing to `bot-mmorpg-ai-videos/presentation/` needs the owner's approval.
+
+| Game | Result |
+|---|---|
+| FlightGear (`autoteach-flightgear-bank`) | KHWD morning, scripted pilot, 1800 frames; FlightGear 2020.3 has no fixed-step mode, so the sim ran at 0.25x and was grabbed 7.5 times a second = 1/30 s of game time per frame (measured 59.8 game seconds). Studio check: ok, 149/150 distinct in 5 s (1741/1800 overall). 1122/1141 scored frames right; 18 confident mistakes. |
+
 ## Smaller files
 
 `showcase.py compress <dir> [--crf 26] [--preset slower]` re-encodes a video smaller and

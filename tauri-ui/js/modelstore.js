@@ -182,9 +182,11 @@
       const t = i.test || {};
       if (typeof t.candidate === "number") {
         panel.appendChild(h("h4", {}, "How well it works"));
-        panel.appendChild(bar(t.metric === "success_rate" ? "Success on test runs" : "Learning score on new pictures", t.candidate, "new"));
-        if (typeof t.baseline === "number") panel.appendChild(bar("Guessing", t.baseline, "base"));
-        panel.appendChild(h("p", { class: "ms-dim" }, (t.samples ? `Tested on ${t.samples} ${t.metric === "success_rate" ? "runs" : "pictures"} it never saw. ` : "") + (m.score ? `Model page says: ${m.score}.` : "")));
+        // macro-F1 is a 0-1 score, not a percentage or "accuracy"; success rate is a share of runs
+        const f1 = t.metric !== "success_rate";
+        panel.appendChild(bar(f1 ? "Test score (macro-F1)" : "Success on test runs", t.candidate, "new", f1));
+        if (typeof t.baseline === "number") panel.appendChild(bar("Guessing", t.baseline, "base", f1));
+        panel.appendChild(h("p", { class: "ms-dim" }, (t.samples ? (f1 ? `Held-out test: ${t.samples} pictures not used for training (0 to 1, higher is better). ` : `Tested on ${t.samples} runs it never saw. `) : "") + (m.score ? `Model page says: ${m.score}.` : "")));
       }
       if (!i.compatible) panel.appendChild(h("p", { class: "ms-msg bad" }, "This model was made for a different version of the app."));
       panel.appendChild(h("p", { class: "ms-dim" }, (i.size_bytes ? `Download ~${(i.size_bytes / 1e6).toFixed(1)} MB · ` : "") + "checked (fingerprint + safe loading) · added as “testing”"));
@@ -197,10 +199,11 @@
     return h("div", { class: "ms-overlay", onclick: (e) => { if (e.target === e.currentTarget) closeDetails(); } }, panel);
   }
 
-  function bar(label, v, cls) {
-    const pct = Math.round(Math.max(0, Math.min(1, v)) * 100);
-    return h("div", { class: "ms-bar-row" }, h("div", { class: "ms-bar-label" }, h("span", {}, label), h("span", {}, pct + "%")),
-      h("div", { class: "ms-bar " + cls, role: "img", "aria-label": `${label}: ${pct}%` }, h("span", { style: `width:${pct}%` })));
+  function bar(label, v, cls, score01) {
+    const x = Math.max(0, Math.min(1, v)), pct = Math.round(x * 100);
+    const shown = score01 ? x.toFixed(2) : pct + "%";
+    return h("div", { class: "ms-bar-row" }, h("div", { class: "ms-bar-label" }, h("span", {}, label), h("span", {}, shown)),
+      h("div", { class: "ms-bar " + cls, role: "img", "aria-label": `${label}: ${shown}` }, h("span", { style: `width:${pct}%` })));
   }
 
   function renderConfirm() {
