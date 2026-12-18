@@ -111,7 +111,7 @@ class Student:
 
 def run_episode(track, controller, *, seed, max_steps, out=None, record=False, perturb=0.0, rng=None,
                 student=None, trace=None, frame_every=3, ep=0, counter=None, beta=1.0,
-                speed_target=None, rescue_on=True, stuck_steps=150):  # fmt: skip
+                speed_target=None, rescue_on=True, stuck_steps=150, record_from=40):  # fmt: skip
     import numpy as np
     import pystk2
     from PIL import Image
@@ -186,7 +186,7 @@ def run_episode(track, controller, *, seed, max_steps, out=None, record=False, p
         off += 0 if k.is_on_road else 1
         if (
             record
-            and step > 40
+            and step > record_from
             and step % frame_every == 0
             and source != "perturbation"
         ):
@@ -252,6 +252,12 @@ def main(argv=None) -> int:
         "--perturb", type=float, default=0.03, help="chance per step to start a push"
     )
     rec.add_argument("--frame-every", type=int, default=3)
+    rec.add_argument(
+        "--record-from",
+        type=int,
+        default=40,
+        help="first step saved (5 = include the countdown)",
+    )
     rec.add_argument("--bundle", help="DAgger: a student that drives part of the time")
     rec.add_argument(
         "--beta",
@@ -291,7 +297,7 @@ def main(argv=None) -> int:
                         perturb=getattr(a, "perturb", 0.0), rng=rng, student=student, trace=trace,
                         frame_every=getattr(a, "frame_every", 3), ep=ep, counter=counter,
                         beta=getattr(a, "beta", 1.0), speed_target=a.speed_target,
-                        rescue_on=not a.no_rescue,
+                        rescue_on=not a.no_rescue, record_from=getattr(a, "record_from", 40),
                     )  # fmt: skip
                 except Exception as e:  # noqa: BLE001 -- some tracks crash the game
                     res, rows = (
