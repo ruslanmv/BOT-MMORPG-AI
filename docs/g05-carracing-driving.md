@@ -78,3 +78,8 @@ Reproduce: `cr_drive.py eval --controller student --bundle <v1 bundle> --seeds 3
 ## Next (not done)
 - Learn speed too (a second head or gas classes), then a full-lap test with a longer budget.
 - LunarLander and Crafter/Miniworld closed-loop tasks with the same adapter (rest of G05).
+
+## LunarLander (paused, owner: second priority)
+`devtools/sim_games/lunar_pilot.py` is written (motion picture input: now / 2 / 4 steps ago
+in R/G/B, teacher = Gymnasium heuristic, noop/random baselines, safe-landing score) but
+**not run yet**: the owner moved good-looking games ahead of LunarLander on 2026-12-18.
