@@ -39,6 +39,7 @@ BIN_NAMES = list(STEER_BINS)
 # pystk2 world: x/z plane; with this sign a positive cross product means "target is to the
 # left", which needs a NEGATIVE steer value in SuperTuxKart (checked by driving full laps).
 STEER_SIGN = -1.0
+MAX_NODE_JUMP = 4  # segments the kart may advance in one step and still count as progress
 
 
 def steer_bin(steer: float) -> str:
@@ -93,7 +94,7 @@ class Student:
 
 
 def run_episode(track, controller, *, seed, max_steps, out=None, record=False, perturb=0.0, rng=None,
-                student=None, trace=None, frame_every=3, ep=0, counter=None):  # fmt: skip
+                student=None, trace=None, frame_every=3, ep=0, counter=None, beta=1.0):  # fmt: skip
     import numpy as np
     import pystk2
     from PIL import Image
@@ -107,15 +108,20 @@ def run_episode(track, controller, *, seed, max_steps, out=None, record=False, p
     nodes, dists, length = tr.path_nodes, tr.path_distance, float(tr.length)
     st = pystk2.WorldState()
     a = pystk2.Action()
-    best, off, rescues, slow, lat, push = 0.0, 0, 0, 0, [], 0
+    best, off, rescues, slow, lat, push, confirmed = 0.0, 0, 0, 0, [], 0, 0
     finished, lap_time, steps = False, None, 0
     rows = []
     for step in range(max_steps):
         st.update()
         k = st.karts[0]
         d = float(k.distance_down_track)
-        if 0 <= d <= length:
-            best = max(best, d / length)
+        # Honest progress: the kart must reach the track's segments IN ORDER (at most a few
+        # ahead at a time). Start-line offsets, shortcuts, wrong-way laps and rescue jumps
+        # never count. distance_down_track / overall_distance both over-reported this.
+        node = int(k.node)
+        if 0 < node - confirmed <= MAX_NODE_JUMP:
+            confirmed = node
+        best = max(best, float(dists[confirmed][1]) / length if confirmed else 0.0)
         teacher = pursuit_steer(k.location, k.front, lookahead_point(nodes, dists, length, d, 12.0))
         t0 = time.perf_counter()
         if controller == "straight":
@@ -126,6 +132,9 @@ def run_episode(track, controller, *, seed, max_steps, out=None, record=False, p
             steer = student(race.render_data[0].image)
         lat.append((time.perf_counter() - t0) * 1000)
         source = controller
+        if record and student is not None and rng is not None:  # DAgger: student drives part
+            if rng.random() >= beta:  # of the time; every label is still the teacher's
+                steer, source = student(race.render_data[0].image), "student"
         if record and rng is not None:  # corrective data: perturb, but label = teacher
             if push > 0:
                 steer, push, source = rng.choice([-1.0, 1.0]), push - 1, "perturbation"
@@ -184,6 +193,8 @@ def main(argv=None) -> int:
     rec, ev = sub.choices["record"], sub.choices["eval"]
     rec.add_argument("--perturb", type=float, default=0.03, help="chance per step to start a push")
     rec.add_argument("--frame-every", type=int, default=3)
+    rec.add_argument("--bundle", help="DAgger: a student that drives part of the time")
+    rec.add_argument("--beta", type=float, default=0.5, help="DAgger: share of steps the teacher drives")
     ev.add_argument("--controller", choices=["straight", "pursuit", "student"], required=True)
     ev.add_argument("--bundle")
     a = p.parse_args(argv)
@@ -196,7 +207,8 @@ def main(argv=None) -> int:
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     rng = random.Random(a.seed)
-    student = Student(a.bundle) if getattr(a, "controller", "") == "student" else None
+    want_student = getattr(a, "controller", "") == "student" or (a.cmd == "record" and a.bundle)
+    student = Student(a.bundle) if want_student else None
     results, counter = [], [0]
     truth = open(out / "truth.jsonl", "w") if a.cmd == "record" else None
     with open(out / "action-trace.jsonl", "w") as trace:
@@ -210,6 +222,7 @@ def main(argv=None) -> int:
                         max_steps=a.max_steps, out=out, record=a.cmd == "record",
                         perturb=getattr(a, "perturb", 0.0), rng=rng, student=student, trace=trace,
                         frame_every=getattr(a, "frame_every", 3), ep=ep, counter=counter,
+                        beta=getattr(a, "beta", 1.0),
                     )  # fmt: skip
                 except Exception as e:  # noqa: BLE001 -- some tracks crash the game
                     res, rows = {"track": track, "error": str(e)[:200], "seed": seed}, []
