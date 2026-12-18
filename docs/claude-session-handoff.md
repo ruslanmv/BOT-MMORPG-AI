@@ -186,3 +186,24 @@ template v3, the owner reviews. Full contract, YouTube checklist, G06 format pos
 G02 SuperTuxKart retry → 0 A.D. (new) → G03 steady flight → G07 Play mode → G06 review → G05 LunarLander
 → G08 Luanti → G09.
 
+## FlightGear tutorial draft + clean capture (2026-12-18, video-tutorials-handoff)
+
+- **Clean capture** (`showcase.py make flightgear --clean`, `devtools/showcase/presentation.py`):
+  KHWD morning, scripted pilot, 1800 frames at 30 fps, 1280x720, CRF 18, no overlay. FlightGear 2020.3
+  has no fixed-step mode (`fixed-dt` is ignored), so the sim ran at 0.25x and was grabbed 7.5 times a
+  second = 1/30 s of game time per frame (measured 59.8 game s). AI Video Studio
+  `check-presentation`: **ok** (149/150 distinct in 5 s; a first try at 1/3 speed failed with 125).
+  1122/1141 scored frames right. **Not uploaded** to `presentation/` (needs the owner's OK).
+- **Tutorial draft** (Studio `ultimate` 111dde1 + a local patch): 16:9 `bdecdcc0f2ec…` and 9:16
+  `50b06cea022e…`, 2:24 each; all machine checks pass (30 fps, H.264, yuv420p, −16.0 LUFS, −2.8 dBTP,
+  captions). With the owner for review; nothing uploaded or approved.
+- **Studio patch needed** (this session could only read ai-video-studio; the diff went to the owner as
+  `studio-driver-wording.patch`): the overlay hard-coded "Driver: game AI" and the script said "race"
+  (now read from the capture's `driver`; SuperTuxKart wording unchanged); the fresh-test card overflowed
+  on long card scores (now shrinks to the metric floor); `produce_tutorial.sh review` copied the 9:16
+  package as the 16:9 one. With the patch the draft's template fingerprint differs from the v3
+  candidate. Studio tests: 50 passed.
+- Owner to listen for: "BOT-MMORPG-AI" heard as "bottom/beot M O R P G A I" and an extra "slash" (asr.json).
+  No "confident mistake" moment: the capture's longest wrong streak is 5 frames; the template needs 9.
+- ModelHub drawer label fixed (6.1); STK height check (6.2): `docs/stk-truth-height-check.md`.
+
