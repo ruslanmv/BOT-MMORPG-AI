@@ -1,0 +1,20 @@
+# 0 A.D. in the sandbox: feasibility (2026-12-18)
+
+0 A.D. is a free, open-source historical real-time strategy game (Wildfire Games; code GPL-2.0,
+art CC-BY-SA 3.0). Official site: https://play0ad.com/. It is never bundled with BOT-MMORPG-AI.
+
+**Works here (measured):**
+- Installed from Ubuntu: `apt-get install 0ad` → 0 A.D. **0.0.26 (A26)**, about 3.4 GB on disk.
+- It refuses to run as root, so it runs as an unprivileged `gameplay` user (`useradd -m gameplay`,
+  then `runuser -u gameplay -- env XDG_RUNTIME_DIR=/tmp xvfb-run -a ...`). `-nonvisual` still opens
+  an SDL window and crashes without a display, so it runs on Xvfb.
+- The **official RL interface** (`pyrogenesis -mod=public --rl-interface=127.0.0.1:<port>`) answers
+  the official Python client `zero_ad` (A26: `source/tools/rlclient/python`, stdlib only; not on PyPI,
+  fetched from the official GitHub mirror at tag A26).
+- Sample scenario "Arcadia": `reset` in 3.7 s; 9 units per side (Spartan spearmen, javelin cavalry,
+  women, civic centre); `step()` works; ~0.47 s per step on this CPU while another game was recording.
+
+**Plan (next, not done):** a small "unit micro" fight on a scenario map: our soldiers vs the same
+number of enemy soldiers. Baselines: do nothing (units defend themselves), "everyone attacks the
+nearest enemy", random. Score: fights won and health left, over new seeds, rule written first.
+OllaBridge stays the slow "smart brain" (build order, advice), never the real-time hand.
