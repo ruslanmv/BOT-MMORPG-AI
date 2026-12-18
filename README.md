@@ -294,7 +294,7 @@ make test-model
 
 ## 🎮 Interactive Launcher
 
-![](assets/2025-12-26-22-05-39.png)
+![The launcher dashboard](docs/images/launcher/dashboard.png)
 
 The **BOT-MMORPG-AI Launcher** is a gaming-style dashboard that lets you manage the entire AI lifecycle without touching the command line. Built with `Eel`, it acts as a central control panel where you can collect data, train your models, and run the bot with a single click.
 
@@ -317,7 +317,7 @@ Ensure you have your API keys set up. Create a `.env` file in the project root (
 GEMINI_API_KEY=your_key_here
 
 ```
-![](assets/2025-12-26-22-12-56.png)
+![Settings: choose the AI provider and paste its API key](docs/images/launcher/settings-ai-provider.png)
 ### 3. How to Run
 
 Launch the dashboard using the following command:
@@ -333,7 +333,7 @@ uv run python launcher/launcher.py
 * **🧠 Train Model:** Runs `2-train_model.py` to process the data and train the deep learning model. You will see real-time training logs in the launcher terminal.
 * **▶️ Start Bot:** Runs `3-test_model.py` to activate the AI agent and let it play the game autonomously.
 
-![](assets/2025-12-26-22-13-23.png)
+![Run Bot: choose a model and start](docs/images/launcher/run-bot.png)
 ---
 
 ## 🎥 Complete Tutorial Video
@@ -341,43 +341,6 @@ uv run python launcher/launcher.py
 *Coming soon! Subscribe to our YouTube channel for the full walkthrough.*
 
 For now, check our **[detailed written guide](USAGE.md)** with screenshots!
-
----
-
-## Project Structure
-
-```
-BOT-MMORPG-AI/
-├── src/
-│   └── bot_mmorpg/          # Main package source code
-│       ├── __init__.py
-│       ├── models/          # Neural network architectures
-│       ├── utils/           # Utility functions
-│       └── scripts/         # Entry point scripts
-│           ├── models_pytorch.py  # PyTorch model architectures
-│           ├── train_model.py     # Training script
-│           └── test_model.py      # Inference script
-├── versions/
-│   └── 0.01/                # Version-specific implementations
-│       ├── 1-collect_data.py
-│       ├── 2-train_model.py
-│       ├── 3-test_model.py
-│       ├── models_pytorch.py  # PyTorch models (EfficientNet, MobileNet, etc.)
-│       ├── grabscreen.py      # Screen capture
-│       ├── getkeys.py         # Keyboard input
-│       ├── getgamepad.py      # Gamepad input
-│       └── directkeys.py      # Key simulation
-├── frontend/
-│   ├── input_record/        # Input recording utilities
-│   └── video_record/        # Video recording utilities
-├── modelhub/                # Model metadata and versioning
-├── tests/                   # Test suite
-├── assets/                  # Images and resources
-├── pyproject.toml          # Project configuration
-├── Makefile                # Build automation
-├── LICENSE                 # Apache 2.0 License
-└── README.md              # This file
-```
 
 ---
 
