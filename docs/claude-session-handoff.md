@@ -134,6 +134,10 @@ ruslanmv.com/BOT-MMORPG-AI/ only after the owner merges `ultimate` into `master`
   `devtools/sim_games/batch/{fresh_eval.py,card_images.py,make_model_videos.sh,upload_model_videos.py}`.
 - Work queue and morning report: `docs/overnight-plan.md`.
 
+## Next-generation handoff (2026-12-14)
+
+The owner is developing AI Video Studio in a separate session. Read [next-generation-model-factory.md](next-generation-model-factory.md) for the next implementation batches, flagship priorities, model-ready exchange contract and continuation prompt. Reconcile actual model registry, active jobs and evidence first; the historical tables above are not live status. Complete or safely resume the current authorized work, then prioritize genuine offline SuperTuxKart racing and the bounded FlightGear pilot, reusable control adapters and an additive Model Ready Exporter. Perception-only models remain valuable for tutorials but must never be advertised as gameplay policies. Continue useful new games in the existing overnight queue when resources permit. Keep existing public/dev rules, zero-spend default, tests, and PRs targeting ultimate; no automatic publication or merge. This handoff is a plan, not a new training or certification result.
+
 ## Next-generation factory G01-G06 (2026-12-18, PR #101)
 
 Plan: `docs/next-generation-model-factory.md` (owner PR #100). Done in this session, all on
@@ -146,7 +150,7 @@ Plan: `docs/next-generation-model-factory.md` (owner PR #100). Done in this sess
 | G03 FlightGear | Recovery reproduced on KSQL/KHWD/KNUQ: learned 17/18 rounds levelled (45% level) vs hands-off 7/18 (17%) vs classical-on-true-roll 18/18 (82%). Hybrid (classical elevator). `docs/g03-flightgear-pilot.md` |
 | G04 adapter | `src/bot_mmorpg/plugins/gameplay/` (allowlist, ControlLoop with clamp/watchdog/stale stop, EventRecorder) + 5 tests |
 | G06 exporter | `devtools/model_ready/exporter.py`, draft `model-ready.v1` (fields follow AI Video Studio `docs/GAME_MEDIA_FACTORY.md`), 16 example manifests, 3 tests |
-| Widelands | gate 0.50 vs 0.145; fresh 197/364, macro-F1 0.48 vs 0.17 (wasteland weak). **Not published: needs owner OK** |
+| Widelands | gate 0.50 vs 0.145; fresh 197/364, macro-F1 0.48 vs 0.17 (wasteland weak). published as a dev test world on 2026-12-18 (owner OK) |
 
 Next, in order: G02 retry only with a new pre-declared gate (no auto-rescue, temporal input,
 pretrained encoder); G05 closed-loop CarRacing/LunarLander with outcome baselines; G07 Play
