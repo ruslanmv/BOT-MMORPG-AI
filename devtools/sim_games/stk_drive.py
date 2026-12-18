@@ -34,12 +34,20 @@ import time
 from pathlib import Path
 
 W, H = 224, 126  # render size = the student's input size
-STEER_BINS = {"hard_left": -1.0, "left": -0.45, "straight": 0.0, "right": 0.45, "hard_right": 1.0}
+STEER_BINS = {
+    "hard_left": -1.0,
+    "left": -0.45,
+    "straight": 0.0,
+    "right": 0.45,
+    "hard_right": 1.0,
+}
 BIN_NAMES = list(STEER_BINS)
 # pystk2 world: x/z plane; with this sign a positive cross product means "target is to the
 # left", which needs a NEGATIVE steer value in SuperTuxKart (checked by driving full laps).
 STEER_SIGN = -1.0
-MAX_NODE_JUMP = 4  # segments the kart may advance in one step and still count as progress
+MAX_NODE_JUMP = (
+    4  # segments the kart may advance in one step and still count as progress
+)
 
 
 def steer_bin(steer: float) -> str:
@@ -81,20 +89,29 @@ class Student:
         self.classes = man["label_schema"]["classes"]
         self.h, self.w = man["preprocessing"]["input_shape"][:2]
 
+        with torch.no_grad():  # warm up once, so the first real decision is not slow
+            self.model(torch.zeros(1, 3, self.h, self.w))
+
     def __call__(self, image) -> float:
         import numpy as np
         import torch
         from PIL import Image
 
         im = Image.fromarray(np.asarray(image)).convert("RGB").resize((self.w, self.h))
-        x = torch.from_numpy(np.asarray(im, np.uint8)[None]).permute(0, 3, 1, 2).float().div(255)
+        x = (
+            torch.from_numpy(np.asarray(im, np.uint8)[None])
+            .permute(0, 3, 1, 2)
+            .float()
+            .div(255)
+        )
         with torch.no_grad():
             c = self.classes[int(self.model(x).argmax(1))]
         return STEER_BINS[c]
 
 
 def run_episode(track, controller, *, seed, max_steps, out=None, record=False, perturb=0.0, rng=None,
-                student=None, trace=None, frame_every=3, ep=0, counter=None, beta=1.0):  # fmt: skip
+                student=None, trace=None, frame_every=3, ep=0, counter=None, beta=1.0,
+                speed_target=None, rescue_on=True, stuck_steps=150):  # fmt: skip
     import numpy as np
     import pystk2
     from PIL import Image
@@ -109,6 +126,7 @@ def run_episode(track, controller, *, seed, max_steps, out=None, record=False, p
     st = pystk2.WorldState()
     a = pystk2.Action()
     best, off, rescues, slow, lat, push, confirmed = 0.0, 0, 0, 0, [], 0, 0
+    last_gain, stuck = 0, False
     finished, lap_time, steps = False, None, 0
     rows = []
     for step in range(max_steps):
@@ -120,9 +138,11 @@ def run_episode(track, controller, *, seed, max_steps, out=None, record=False, p
         # never count. distance_down_track / overall_distance both over-reported this.
         node = int(k.node)
         if 0 < node - confirmed <= MAX_NODE_JUMP:
-            confirmed = node
+            confirmed, last_gain = node, step
         best = max(best, float(dists[confirmed][1]) / length if confirmed else 0.0)
-        teacher = pursuit_steer(k.location, k.front, lookahead_point(nodes, dists, length, d, 12.0))
+        teacher = pursuit_steer(
+            k.location, k.front, lookahead_point(nodes, dists, length, d, 12.0)
+        )
         t0 = time.perf_counter()
         if controller == "straight":
             steer = 0.0
@@ -132,7 +152,9 @@ def run_episode(track, controller, *, seed, max_steps, out=None, record=False, p
             steer = student(race.render_data[0].image)
         lat.append((time.perf_counter() - t0) * 1000)
         source = controller
-        if record and student is not None and rng is not None:  # DAgger: student drives part
+        if (
+            record and student is not None and rng is not None
+        ):  # DAgger: student drives part
             if rng.random() >= beta:  # of the time; every label is still the teacher's
                 steer, source = student(race.render_data[0].image), "student"
         if record and rng is not None:  # corrective data: perturb, but label = teacher
@@ -140,16 +162,38 @@ def run_episode(track, controller, *, seed, max_steps, out=None, record=False, p
                 steer, push, source = rng.choice([-1.0, 1.0]), push - 1, "perturbation"
             elif rng.random() < perturb:
                 push = rng.randint(4, 12)
-        a.acceleration, a.steer, a.brake, a.drift, a.nitro = 1.0, float(steer), False, False, False
         speed = float(np.linalg.norm(k.velocity))
+        # G02b: one shared speed rule (every driver, teacher too) so only steering differs;
+        # None keeps the original full throttle of the first attempt
+        accel, brake = (
+            (1.0, False)
+            if speed_target is None
+            else ((1.0 if speed < speed_target else 0.0), speed > speed_target + 4)
+        )
+        a.acceleration, a.steer, a.brake, a.drift, a.nitro = (
+            accel,
+            float(steer),
+            brake,
+            False,
+            False,
+        )
         slow = slow + 1 if (step > 60 and speed < 1.0) else 0
-        a.rescue = slow > 40  # stuck for ~3 s: the in-game rescue (counted)
+        a.rescue = (
+            rescue_on and slow > 40
+        )  # stuck for ~3 s: the in-game rescue (counted)
         if a.rescue:
             rescues, slow = rescues + 1, 0
         off += 0 if k.is_on_road else 1
-        if record and step > 40 and step % frame_every == 0 and source != "perturbation":
+        if (
+            record
+            and step > 40
+            and step % frame_every == 0
+            and source != "perturbation"
+        ):
             name = f"frame_{counter[0]:05d}.jpg"
-            Image.fromarray(np.asarray(race.render_data[0].image)).save(out / name, quality=90)
+            Image.fromarray(np.asarray(race.render_data[0].image)).save(
+                out / name, quality=90
+            )
             rows.append({"frame": name, "episode": ep, "track": track, "step": step,
                          "teacher_steer": round(teacher, 3), "scene": steer_bin(teacher),
                          "on_road": bool(k.is_on_road), "progress": round(d / length, 4)})  # fmt: skip
@@ -164,6 +208,9 @@ def run_episode(track, controller, *, seed, max_steps, out=None, record=False, p
         if int(k.finished_laps) >= 1 or k.has_finished_race:
             finished, lap_time = True, round(float(st.time), 1)
             break
+        if not rescue_on and step - last_gain > stuck_steps and step > 60:
+            stuck = True  # no new progress for stuck_steps: the run ends (no rescue)
+            break
     race.stop()
     del race
     return {
@@ -176,6 +223,7 @@ def run_episode(track, controller, *, seed, max_steps, out=None, record=False, p
         "rescues": rescues,
         "off_road_share": round(off / max(1, steps), 3),
         "steps": steps,
+        "stuck": stuck,
         "ms_per_decision": round(sum(lat) / max(1, len(lat)), 2),
     }, rows
 
@@ -191,11 +239,29 @@ def main(argv=None) -> int:
         q.add_argument("--max-steps", type=int, default=3000)
         q.add_argument("--out", required=True)
     rec, ev = sub.choices["record"], sub.choices["eval"]
-    rec.add_argument("--perturb", type=float, default=0.03, help="chance per step to start a push")
+    for q in (sub.choices["record"], sub.choices["eval"]):
+        q.add_argument(
+            "--speed-target",
+            type=float,
+            help="shared speed rule (m/s); default full throttle",
+        )
+        q.add_argument(
+            "--no-rescue", action="store_true", help="no in-game rescue; end when stuck"
+        )
+    rec.add_argument(
+        "--perturb", type=float, default=0.03, help="chance per step to start a push"
+    )
     rec.add_argument("--frame-every", type=int, default=3)
     rec.add_argument("--bundle", help="DAgger: a student that drives part of the time")
-    rec.add_argument("--beta", type=float, default=0.5, help="DAgger: share of steps the teacher drives")
-    ev.add_argument("--controller", choices=["straight", "pursuit", "student"], required=True)
+    rec.add_argument(
+        "--beta",
+        type=float,
+        default=0.5,
+        help="DAgger: share of steps the teacher drives",
+    )
+    ev.add_argument(
+        "--controller", choices=["straight", "pursuit", "student"], required=True
+    )
     ev.add_argument("--bundle")
     a = p.parse_args(argv)
 
@@ -207,7 +273,9 @@ def main(argv=None) -> int:
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     rng = random.Random(a.seed)
-    want_student = getattr(a, "controller", "") == "student" or (a.cmd == "record" and a.bundle)
+    want_student = getattr(a, "controller", "") == "student" or (
+        a.cmd == "record" and a.bundle
+    )
     student = Student(a.bundle) if want_student else None
     results, counter = [], [0]
     truth = open(out / "truth.jsonl", "w") if a.cmd == "record" else None
@@ -222,10 +290,14 @@ def main(argv=None) -> int:
                         max_steps=a.max_steps, out=out, record=a.cmd == "record",
                         perturb=getattr(a, "perturb", 0.0), rng=rng, student=student, trace=trace,
                         frame_every=getattr(a, "frame_every", 3), ep=ep, counter=counter,
-                        beta=getattr(a, "beta", 1.0),
+                        beta=getattr(a, "beta", 1.0), speed_target=a.speed_target,
+                        rescue_on=not a.no_rescue,
                     )  # fmt: skip
                 except Exception as e:  # noqa: BLE001 -- some tracks crash the game
-                    res, rows = {"track": track, "error": str(e)[:200], "seed": seed}, []
+                    res, rows = (
+                        {"track": track, "error": str(e)[:200], "seed": seed},
+                        [],
+                    )
                 results.append(res)
                 print(json.dumps(res), flush=True)
                 for r in rows:
@@ -240,7 +312,9 @@ def main(argv=None) -> int:
         "bundle": getattr(a, "bundle", None),
         "episodes": len(results),
         "laps_finished": sum(r["finished_lap"] for r in ok),
-        "mean_best_progress": round(sum(r["best_progress"] for r in ok) / max(1, len(ok)), 3),
+        "mean_best_progress": round(
+            sum(r["best_progress"] for r in ok) / max(1, len(ok)), 3
+        ),
         "rescues": sum(r["rescues"] for r in ok),
         "frames": counter[0],
         "results": results,

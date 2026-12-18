@@ -92,3 +92,23 @@ is made. Traces: `.dev-data/sims/runs/stkd-final-*/action-trace.jsonl` (not in G
   strong driver and hides steering quality), as a second, separately declared gate.
 - Temporal input (2-3 stacked frames) and a larger/pretrained encoder; more DAgger rounds.
 - Speed control (the student always floors it; the teacher's laps are 1.5-4x faster).
+
+## G02b — retry with the CarRacing lessons (written before any G02b training)
+
+Changes from the first attempt (owner order 2026-12-18; the first result above stands as written):
+1. **One shared speed rule** for every driver, teacher included (`--speed-target 15` m/s: throttle
+   below 15, brake above 19). Only steering is learned, as in G05 CarRacing.
+2. **No automatic rescue** (`--no-rescue`): a run with no new in-order progress for 150 steps
+   (15 s) ends as "stuck". The rescue made "drive straight" look strong in the first test.
+3. The student is warmed up at load (a slow first decision is not a driving error).
+
+Validation probe (seed 5, before training): teacher finishes scotland in 85.9 s and
+volcano_island in 138.6 s; straight gets stuck at 0.03 and 0.05 of the track.
+
+Splits as before: train = the 10 train tracks, validation = scotland + volcano_island, final test =
+candela_city, cocoa_temple, snowmountain, xr591, ravenbridge_mansion, sandtrack (seed 77, max 3000
+steps), **run once** with the student chosen on validation.
+
+**Pass rule (pre-declared):** the student finishes **≥ 3 of 6** test laps AND its mean progress is
+**≥ straight's + 0.25**, both with the shared speed rule and no rescue. Otherwise it fails and nothing
+is published as a driver.
