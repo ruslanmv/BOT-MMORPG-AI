@@ -298,7 +298,9 @@
       "uses": [
         "which map theme: summer / winter / desert / wasteland (from the map file; fresh test on maps never trained on)"
       ],
-      "official_site": "https://www.widelands.org/"
+      "official_site": "https://www.widelands.org/",
+      "model": "ruslanmv/autoteach-widelands-world",
+      "showcase_video": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-widelands-world.mp4"
     },
     {
       "id": "pyflyt",
