@@ -260,6 +260,41 @@ def drive_flightgear(display: str, seconds: float, work: Path, seed: int) -> lis
     return segs
 
 
+def drive_supertuxkart(
+    display: str, seconds: float, work: Path, seed: int
+) -> list[dict]:
+    """Race two tracks the kart model never trained on, among game-AI rivals. pystk2
+    renders off-screen, so ``stk_capture.py`` (in the pystk2 venv) steps the game 1/30 s
+    per frame and saves every frame: 30 fps of game time, frame-stepped."""
+    venv = REPO / ".dev-data" / "sims" / "venv-stk" / "bin" / "python"
+    rng = random.Random(seed)
+    tracks = rng.sample(
+        ["cocoa_temple", "snowmountain", "candela_city", "ravenbridge_mansion"], 2
+    )
+    per = seconds / len(tracks)
+    segs = []
+    for i, tr in enumerate(tracks):
+        seg, tj = work / f"seg{i:02d}.mkv", work / f"seg{i:02d}.json"
+        t0 = time.monotonic()
+        r = subprocess.run(
+            [str(venv), str(HERE / "stk_capture.py"), "--track", tr, "--seconds",
+             f"{per + 0.5:.2f}", "--seed", str(seed * 10 + i), "--out", str(seg),
+             "--truth", str(tj)],
+            env=dict(os.environ, DISPLAY=display), capture_output=True, text=True,
+            timeout=1800,
+        )  # fmt: skip
+        if r.returncode != 0 or not seg.exists():
+            print(f"skip {tr}: {(r.stderr or r.stdout)[-300:]}", flush=True)
+            continue
+        info = json.loads(tj.read_text())
+        segs.append({"file": seg.name, "map": tr, "capture_fps": FPS,
+                     "clock": "frame-stepped game time (1/30 s per frame), not wall clock",
+                     "wall_seconds": round(time.monotonic() - t0, 1),
+                     "truth_track": info["truth_track"]})  # fmt: skip
+        print(f"recorded {tr}, {segs[-1]['wall_seconds']} s wall", flush=True)
+    return segs
+
+
 DRIVERS: dict[str, dict[str, Any]] = {
     "widelands": {
         "drive": drive_widelands,
@@ -272,6 +307,13 @@ DRIVERS: dict[str, dict[str, Any]] = {
         "drive": drive_flightgear,
         "title": "FlightGear",
         "question": "Are the wings level?",
+        "crop": (0, 0, W, H),
+        "footer_y": H - 52,
+    },
+    "supertuxkart": {
+        "drive": drive_supertuxkart,
+        "title": "SuperTuxKart",
+        "question": "Kart close ahead?",
         "crop": (0, 0, W, H),
         "footer_y": H - 52,
     },

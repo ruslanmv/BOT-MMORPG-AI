@@ -202,7 +202,8 @@
         "road-ahead and steering-copy models failed on unseen tracks (not published)"
       ],
       "official_site": "https://supertuxkart.net/",
-      "model": "ruslanmv/autoteach-supertuxkart-karts"
+      "model": "ruslanmv/autoteach-supertuxkart-karts",
+      "showcase_video": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-supertuxkart-karts.mp4"
     },
     {
       "id": "flightgear",

@@ -28,5 +28,6 @@ Games with a driver so far:
 | Game | What is recorded | Result |
 |---|---|---|
 | Widelands | unseen test maps of each land type, camera panning smoothly | 900 frames, 100% distinct; AI matched the map type in 100/152 answers |
-| FlightGear | 2 airports never used before, scripted classical pilot banking left/level/right, chase view. FlightGear renders ~13 fps here, so the sim runs at 0.5x and is captured at 15 fps; at 30 fps playback that is real game speed | 900 frames, 100% distinct; AI matched the true bank in 94/96 clear answers | Add a game by writing a `drive_<game>()` that starts it on the given
+| FlightGear | 2 airports never used before, scripted classical pilot banking left/level/right, chase view. FlightGear renders ~13 fps here, so the sim runs at 0.5x and is captured at 15 fps; at 30 fps playback that is real game speed | 900 frames, 100% distinct; AI matched the true bank in 94/96 clear answers |
+| SuperTuxKart | 2 tracks the kart model never trained on, our kart driven by the game's AI among 5 rivals. pystk2 renders off-screen, so `stk_capture.py` steps the game 1/30 s per frame (frame-stepped game time, not wall clock) | 900 frames, 100% distinct; AI matched "kart close / clear" in 85/147 clear answers (58%, below its 72% fresh-test score) | Add a game by writing a `drive_<game>()` that starts it on the given
 display and calls `record()` for each segment.

@@ -151,3 +151,14 @@ Plan: `docs/next-generation-model-factory.md` (owner PR #100). Done in this sess
 Next, in order: G02 retry only with a new pre-declared gate (no auto-rescue, temporal input,
 pretrained encoder); G05 closed-loop CarRacing/LunarLander with outcome baselines; G07 Play
 mode; review `model-ready.v1` with the Studio session before freezing it.
+
+## Showcase videos (2026-12-18, owner request)
+
+Separate worker `devtools/showcase/` (README there): smooth 30 fps presentation videos of
+**live gameplay** for the Game Library, never training/test pictures. It does not touch the
+factory or the evidence videos. QA: 1280x720 native, H.264 yuv420p, exactly 900 frames
+(ffprobe), ≥85% distinct frames, manifest `showcase.v1`. Uploaded to
+`ruslanmv/bot-mmorpg-ai-videos/showcase/`; the catalog cards' ▶ Watch links point there.
+Done: Widelands (100/152 answers right), FlightGear (94/96), SuperTuxKart (85/147).
+To add a game: write `drive_<game>()` in `showcase.py`. Widelands also published as a dev
+test world (owner OK, 2026-12-18).
