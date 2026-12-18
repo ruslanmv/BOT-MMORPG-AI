@@ -216,7 +216,8 @@
         "banking model: bank left / level / bank right from the chase view (fresh test at other airports and times of day)"
       ],
       "official_site": "https://www.flightgear.org/",
-      "model": "ruslanmv/autoteach-flightgear-bank"
+      "model": "ruslanmv/autoteach-flightgear-bank",
+      "showcase_video": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-flightgear-bank.mp4"
     },
     {
       "id": "luanti",

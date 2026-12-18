@@ -23,6 +23,10 @@ is real time, and a capture with fewer than 85% distinct frames is marked "not s
 not uploaded. `showcase.json` (schema `showcase.v1`) records the model hash, each recorded
 segment, the AI's answers and how many matched the truth.
 
-Games with a driver so far: **Widelands** (unseen test maps of each land type, camera
-panning smoothly). Add a game by writing a `drive_<game>()` that starts it on the given
+Games with a driver so far:
+
+| Game | What is recorded | Result |
+|---|---|---|
+| Widelands | unseen test maps of each land type, camera panning smoothly | 900 frames, 100% distinct; AI matched the map type in 100/152 answers |
+| FlightGear | 2 airports never used before, scripted classical pilot banking left/level/right, chase view. FlightGear renders ~13 fps here, so the sim runs at 0.5x and is captured at 15 fps; at 30 fps playback that is real game speed | 900 frames, 100% distinct; AI matched the true bank in 94/96 clear answers | Add a game by writing a `drive_<game>()` that starts it on the given
 display and calls `record()` for each segment.

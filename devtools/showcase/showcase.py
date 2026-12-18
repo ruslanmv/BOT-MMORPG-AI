@@ -78,17 +78,21 @@ class Display:
             self.proc.kill()
 
 
-def record(display: str, seconds: float, out: Path) -> dict:
-    """Grab the display at 30 fps for ``seconds`` of wall-clock time (near-lossless)."""
+def record(display: str, seconds: float, out: Path, fps: int = FPS) -> dict:
+    """Grab the display at ``fps`` for ``seconds`` of wall-clock time (near-lossless).
+
+    A game that can't render 30 fps here runs its simulation slower and is captured at
+    15 fps; played back at 30 fps it is real game speed again (said in the manifest)."""
     t0 = time.monotonic()
     subprocess.run(
         ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "x11grab",
-         "-framerate", str(FPS), "-video_size", f"{W}x{H}", "-draw_mouse", "0",
+         "-framerate", str(fps), "-video_size", f"{W}x{H}", "-draw_mouse", "0",
          "-i", f"{display}.0", "-t", f"{seconds:.3f}", "-c:v", "libx264",
          "-preset", "ultrafast", "-crf", "10", "-pix_fmt", "yuv444p", str(out)],
         check=True, timeout=seconds + 60,
     )  # fmt: skip
-    return {"file": out.name, "wall_seconds": round(time.monotonic() - t0, 2)}
+    return {"file": out.name, "wall_seconds": round(time.monotonic() - t0, 2),
+            "capture_fps": fps}  # fmt: skip
 
 
 # ------------------------------------------------------------------ game drivers
@@ -165,12 +169,111 @@ def drive_widelands(display: str, seconds: float, work: Path, seed: int) -> list
     return segs
 
 
+def drive_flightgear(display: str, seconds: float, work: Path, seed: int) -> list[dict]:
+    """Fly the Cessna 172P over airports never used for training or testing, banking gently
+    left, level and right (scripted classical pilot), chase view. FlightGear renders ~13 fps here, so the simulation runs at
+    half speed and is captured at 15 fps: played at 30 fps it is real game speed. The true
+    roll is logged per captured frame so the overlay's answers can be checked."""
+    import threading
+
+    import fg_run
+
+    rng = random.Random(seed)
+    spots = [("KSQL", "noon"), ("KHWD", "morning"), ("KNUQ", "afternoon")]
+    rng.shuffle(spots)
+    spots = spots[:2]
+    per = seconds / len(spots)
+    segs = []
+    for i, (apt, tod) in enumerate(spots):
+        port = 5560 + i
+        env = dict(os.environ, DISPLAY=display)
+        proc = subprocess.Popen(
+            ["dbus-run-session", "--", fg_run.FGFS, "--launcher=false", "--disable-sound",
+             f"--geometry={W}x{H}", f"--timeofday={tod}", "--aircraft=c172p",
+             f"--airport={apt}", "--in-air", "--altitude=3000", "--vc=100",
+             f"--httpd={port}", "--disable-random-objects", "--fog-fastest"],
+            env=env, stdout=open(work / f"fg{i}.log", "w"), stderr=subprocess.STDOUT,
+            start_new_session=True,
+        )  # fmt: skip
+        fg = fg_run.FG.__new__(fg_run.FG)  # reuse its property helpers, own window size
+        fg.base, fg.proc = f"http://127.0.0.1:{port}", proc
+        try:
+            deadline = time.time() + 240
+            while time.time() < deadline:
+                try:
+                    fg.get("position/altitude-ft")
+                    break
+                except OSError:
+                    time.sleep(3)
+            else:
+                print(f"skip {apt}: FlightGear did not start", flush=True)
+                continue
+            time.sleep(10)
+            fg.set("sim/menubar/visibility", False)
+            fg.set("sim/current-view/view-number", 1)
+            fg.set("controls/engines/engine/throttle", 0.9)
+            fg.set("sim/speed-up", 0.5)
+            time.sleep(4)
+            stop, track = threading.Event(), []
+            t_rec = [None]
+
+            def fly():
+                # scripted pilot (classical, uses the true roll): left, level, right, level,
+                # each held ~3.5 s of game time. The AI only says what it sees.
+                targets = [-28.0, 0.0, 28.0, 0.0]
+                start = rng.randrange(4)
+                while not stop.is_set():
+                    try:
+                        st = float(fg.get("sim/time/elapsed-sec") or 0)
+                        o = fg.node("orientation")
+                        roll = float(o.get("roll-deg") or 0)
+                        pitch = float(o.get("pitch-deg") or 0)
+                        alt = float(fg.get("position/altitude-ft") or 3000)
+                    except (OSError, ValueError, TypeError):
+                        continue
+                    want_roll = targets[(start + int(st / 3.5)) % 4]
+                    fg.set("controls/flight/aileron",
+                           round(max(-0.4, min(0.4, 0.03 * (want_roll - roll))), 3))  # fmt: skip
+                    want = max(-4.0, min(8.0, 3.0 + 0.004 * (3000 - alt)))
+                    fg.set("controls/flight/elevator",
+                           round(max(-0.4, min(0.4, 0.05 * (pitch - want))), 3))  # fmt: skip
+                    if t_rec[0] is not None:
+                        track.append(
+                            (time.monotonic() - t_rec[0], fg_run.bank_scene(roll), roll)
+                        )
+                    time.sleep(0.1)
+
+            th = threading.Thread(target=fly, daemon=True)
+            th.start()
+            time.sleep(6)  # let the banking start before recording
+            seg = work / f"seg{i:02d}.mkv"
+            t_rec[0] = time.monotonic()
+            info = record(display, per * 2 + 1.0, seg, fps=FPS // 2)
+            stop.set()
+            th.join(5)
+            segs.append({**info, "map": f"{apt} {tod}", "sim_speed": 0.5,
+                         "playback": "15 fps capture of a 0.5x simulation, played at 30 fps = 1.0x",
+                         "truth_track": [(round(t, 2), lab) for t, lab, _ in track]})  # fmt: skip
+            print(f"recorded {apt} ({tod}), {info['wall_seconds']} s", flush=True)
+        finally:
+            fg.close()
+    return segs
+
+
 DRIVERS: dict[str, dict[str, Any]] = {
     "widelands": {
         "drive": drive_widelands,
         "title": "Widelands",
         "question": "Which land type is this?",
         "crop": (0, 0, W, H - 28),  # what the model sees: no bottom toolbar
+        "footer_y": H - 28 - 44,
+    },
+    "flightgear": {
+        "drive": drive_flightgear,
+        "title": "FlightGear",
+        "question": "Are the wings level?",
+        "crop": (0, 0, W, H),
+        "footer_y": H - 52,
     },
 }
 
@@ -211,8 +314,9 @@ def frames_of(path: Path):
 
 
 def overlay(
-    img, title: str, question: str, answer: Optional[str], conf: float, foot: str
-):
+    img, title: str, question: str, answer: Optional[str], conf: float, foot: str,
+    foot_y: int = H - 28 - 44,
+):  # fmt: skip
     from PIL import ImageDraw
 
     d = ImageDraw.Draw(img, "RGBA")
@@ -223,7 +327,7 @@ def overlay(
     if answer:
         d.text(
             (44, 72),
-            f"AI: {answer.capitalize()}",
+            f"AI: {answer.replace('_', ' ').capitalize()}",
             font=f_big,
             fill=(255, 255, 255, 255),
         )
@@ -233,10 +337,22 @@ def overlay(
                             fill=(88, 214, 141, 255))  # fmt: skip
     # footer
     tw = d.textlength(foot, font=f_small)
-    y = H - 28 - 44  # above the game's own bottom toolbar
+    y = foot_y  # above the game's own bottom toolbar, if it has one
     d.rounded_rectangle((W - tw - 48, y, W - 24, y + 30), 12, fill=(12, 14, 22, 170))
     d.text((W - tw - 36, y + 5), foot, font=f_small, fill=(220, 225, 235, 255))
     return img
+
+
+def truth_at(seg: dict, k: int) -> Optional[str]:
+    """The truth for captured frame ``k``: one label for the whole segment, or the
+    nearest sample of a logged track (time since recording started)."""
+    if "truth_track" not in seg:
+        return seg.get("truth")
+    t = k / seg.get("capture_fps", FPS)
+    track = seg["truth_track"]
+    if not track:
+        return None
+    return min(track, key=lambda e: abs(e[0] - t))[1]
 
 
 def render(segs: list[dict], work: Path, out_mp4: Path, seconds: int, driver: dict,
@@ -281,12 +397,12 @@ def render(segs: list[dict], work: Path, out_mp4: Path, seconds: int, driver: di
                 answer = max(set(names), key=names.count)
                 conf = sum(c for n, c in recent if n == answer) / names.count(answer)
                 timeline.append({"frame": written, "answer": answer, "confidence": round(conf, 3),
-                                 "truth": seg["truth"]})  # fmt: skip
+                                 "truth": truth_at(seg, k)})  # fmt: skip
             h = hashlib.md5(frame.tobytes()).digest()
             uniq += h != prev_hash
             prev_hash = h
             img = overlay(Image.fromarray(frame), driver["title"], driver["question"],
-                          answer, conf, foot)  # fmt: skip
+                          answer, conf, foot, driver.get("footer_y", H - 52))  # fmt: skip
             enc.stdin.write(img.tobytes())
             written += 1
             k += 1
@@ -298,12 +414,14 @@ def render(segs: list[dict], work: Path, out_mp4: Path, seconds: int, driver: di
     enc.stdin.close()
     if enc.wait() != 0:
         raise RuntimeError("ffmpeg encode failed")
-    right = sum(t["answer"] == t["truth"] for t in timeline)
+    known = [t for t in timeline if t["truth"] is not None]
+    right = sum(t["answer"] == t["truth"] for t in known)
     return {
         "frames_written": written,
         "unique_frame_share": round(uniq / max(1, written), 3),
         "predictions": len(timeline),
-        "predictions_matching_map_theme": right,
+        "predictions_with_known_truth": len(known),
+        "predictions_matching_truth": right,
         "timeline": timeline,
     }
 
