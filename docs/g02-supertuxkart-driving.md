@@ -112,3 +112,34 @@ steps), **run once** with the student chosen on validation.
 **Pass rule (pre-declared):** the student finishes **≥ 3 of 6** test laps AND its mean progress is
 **≥ straight's + 0.25**, both with the shared speed rule and no rescue. Otherwise it fails and nothing
 is published as a driver.
+
+### G02b results (2026-12-18)
+
+- Teacher data with the shared speed rule: 20/20 laps on the 10 train tracks, 4,542 pictures (+3,673
+  from the first attempt). Student v1: AutoTeach gate passed (held-out macro-F1 0.570 vs 0.081
+  guessing, previous accepted 0.557).
+- Validation (no rescue): v1 got stuck at 0.02 (scotland) and 0.01 (volcano_island). The trace shows
+  full right lock during the countdown (frames before step 40 were never in training), so the kart
+  veered off at the start.
+- One DAgger round (student drives half, frames from step 5, 20/20 laps, 5,133 pictures). Student v2:
+  **rejected by the AutoTeach gate** (0.646 vs v1's 0.661 on the same held-out pictures); v1 stayed the
+  accepted student. Frame-level macro-F1 does not measure driving; the gate was not loosened.
+
+**Final test, run once** (6 held-out tracks, seed 77, speed rule, no rescue):
+
+| Track | Student v1 | Straight |
+|---|---|---|
+| candela_city | 0.124 stuck | 0.168 stuck |
+| cocoa_temple | 0.055 stuck | 0.033 stuck |
+| snowmountain | 0.220 stuck | 0.120 stuck |
+| xr591 | 0.077 stuck | 0.193 stuck |
+| ravenbridge_mansion | 0.047 stuck | 0.350 stuck |
+| sandtrack | 0.030 stuck | 0.269 stuck |
+| **Laps / mean** | **0/6 · 0.092** | 0/6 · 0.189 |
+
+**Verdict: FAIL** (needed ≥ 3/6 laps and ≥ straight + 0.25). Nothing published.
+
+What it teaches (not done): (1) a driving gate should be a short closed-loop drive, not frame-F1
+(an AutoTeach change needs the owner); (2) the student needs the start phase and off-road recovery
+in its data from the first round; (3) a single frame at 224x126 may be too little; try 2-3 stacked
+frames or a pretrained encoder. CarRacing (G05) passed because its view is simple and top-down.
