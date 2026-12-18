@@ -55,6 +55,7 @@ SIZE = {
     "openttd": (224, 160),
     "endless_sky": (240, 128),
     "widelands": (224, 162),
+    "stk_drive": (224, 126),
     "stk_steer": (224, 126),
     "stk_karts": (224, 126),
 }
@@ -78,6 +79,7 @@ BLOCK = {
     "openttd": 20,
     "endless_sky": 5,
     "widelands": 24,
+    "stk_drive": 40,
     "stk_steer": 30,
     "stk_karts": 30,
 }  # frames per episode (consecutive)
@@ -100,6 +102,8 @@ SCENE_CLASSES = {
     "openttd": ["temperate", "arctic", "tropic", "toyland"],
     "endless_sky": ["landed", "flying", "map", "info"],
     "widelands": ["summer", "winter", "desert", "wasteland"],
+    # G02 driving student: steering bins labelled by the pursuit teacher (stk_drive.py)
+    "stk_drive": ["hard_left", "left", "straight", "right", "hard_right"],
     # the published model's three answers; night is weak (only 6 Halloween levels exist)
     "supertux": ["ice", "forest", "night"],
     "luanti": [

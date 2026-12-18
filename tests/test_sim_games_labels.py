@@ -423,3 +423,28 @@ def test_publishing_refuses_a_model_without_its_evidence_video(tmp_path):
         admin.main(base)
     with pytest.raises(SystemExit, match="existing .mp4"):
         admin.main([*base, "--video", str(tmp_path / "missing.mp4")])
+
+
+def test_stk_drive_steer_bins_and_pursuit_direction():
+    import stk_drive as sd
+    import train_from_sim as t
+
+    assert t.SCENE_CLASSES["stk_drive"] == sd.BIN_NAMES  # trainer and driver agree
+    assert sd.steer_bin(-0.9) == "hard_left" and sd.steer_bin(0.05) == "straight"
+    assert sd.steer_bin(0.5) == "right"
+    # facing +z, target straight ahead -> no steer; target off to one side -> steer
+    loc, front = (0, 0, 0), (0, 0, 1)
+    assert sd.pursuit_steer(loc, front, (0, 0, 10)) == 0.0
+    left, right = (
+        sd.pursuit_steer(loc, front, (5, 0, 5)),
+        sd.pursuit_steer(loc, front, (-5, 0, 5)),
+    )
+    assert left == -right and abs(left) > 0.5  # symmetric, and clipped to -1..1
+    nodes = [((0, 0, 0), (0, 0, 10)), ((0, 0, 10), (0, 0, 20))]
+    dists = [(0.0, 10.0), (10.0, 20.0)]
+    assert sd.lookahead_point(nodes, dists, 20.0, 5.0, 10.0) == [0.0, 0.0, 15.0]
+    assert sd.lookahead_point(nodes, dists, 20.0, 15.0, 10.0) == [
+        0.0,
+        0.0,
+        5.0,
+    ]  # wraps
