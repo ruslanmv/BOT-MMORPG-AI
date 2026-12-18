@@ -62,3 +62,19 @@ controller, run once.
 controller is reported, not a bar to beat. Claim if it passes: "keeps the wings level for a minute
 through repeated gusts, from the picture alone (height held by a simple rule)". No claim about
 heading, navigation, take-off or landing.
+
+### Part 2 results (2026-12-18, run once; KNUQ re-run after a container restart cut it short)
+
+| Airport | AI level share | Hands-off | Classical (true roll) |
+|---|---|---|---|
+| KSQL (noon) | 0.573 | 0.053 | 0.637 |
+| KHWD (morning) | 0.555 | 0.062 | 0.629 |
+| KNUQ (afternoon) | 0.582 | 0.052 | 0.596 |
+| **All 9 runs** | **0.570** (worst run 0.506) | 0.056 | 0.621 |
+| Mean worst roll | 39° | 79° | 34° |
+
+Level share counts the gust seconds too (2 s of every 8 s are forced banks), so no controller can
+reach 1.0. **Verdict: PASS** (0.570 ≥ hands-off 0.056 + 0.25 = 0.306, and ≥ 0.50). Claim allowed:
+"keeps the wings level through a minute of repeated gusts, from the picture alone (height held by a
+simple rule)". It stays below the classical controller that reads the true roll. Not claimed:
+heading, navigation, take-off or landing. Per-run data: `docs/g03-results/steady-*.json`.
