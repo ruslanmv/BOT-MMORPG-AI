@@ -51,5 +51,18 @@ New seeds, maps, levels and worlds are used, never the training or test ones. Ga
 run in Python use `gym_capture.py` (the test-world venv) and SuperTuxKart uses
 `stk_capture.py` (pystk2 venv); the desktop games are recorded live with FFmpeg x11grab.
 
+## Smaller files
+
+`showcase.py compress <dir> [--crf 26] [--preset slower]` re-encodes a video smaller and
+keeps the original next to it (`showcase-original.mp4`); `upload` then also stores the
+original under `showcase/originals/`, so a different encode can be made later from it.
+The manifest records both files' sizes and hashes, the exact FFmpeg command and the SSIM
+against the original.
+
+| Video | Original (CRF 20) | Compressed | SSIM |
+|---|---|---|---|
+| SuperTuxKart | 68.0 MB | 19.5 MB (CRF 28) | 0.904 |
+| OpenTTD | 26.3 MB | 10.0 MB (CRF 26) | 0.957 |
+
 To add a game: write a `drive_<game>()` in `showcase.py` (desktop game) or a `Game` class
 in `gym_capture.py` (Python game) and register it in `DRIVERS`.

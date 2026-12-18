@@ -63,3 +63,24 @@ def test_showcase_is_separate_from_factory_and_evidence():
     assert 'f"showcase/{name}.mp4"' in src
     factory = (ROOT / "devtools" / "sim_games" / "factory.py").read_text()
     assert "showcase" not in factory
+
+
+def test_compress_keeps_the_original_and_records_how(tmp_path):
+    import json
+
+    import showcase as sc
+
+    d = tmp_path / "autoteach-x"
+    d.mkdir()
+    _video(d / "showcase.mp4", 2)
+    (d / "showcase.json").write_text(json.dumps({"qa": {"passed": True}}))
+    enc = sc.compress(
+        __import__("argparse").Namespace(dir=str(d), crf=30, preset="veryfast")
+    )
+    assert (d / "showcase-original.mp4").exists() and (d / "showcase.mp4").exists()
+    assert enc["original"]["hf_path"] == "showcase/originals/autoteach-x.mp4"
+    assert "crf 30" in enc["compressed"]["settings"]
+    assert 0 < enc["compressed"]["ssim_vs_original"] <= 1
+    assert sc.qa(sc.probe(d / "showcase.mp4"), 2) == []
+    man = json.loads((d / "showcase.json").read_text())
+    assert man["encodes"]["compressed"]["bytes"] == (d / "showcase.mp4").stat().st_size

@@ -1014,6 +1014,50 @@ def make(args) -> dict:
     return {k: manifest[k] for k in ("video", "qa", "render")}
 
 
+def ssim(a: Path, b: Path) -> float:
+    """Average SSIM of video ``a`` against ``b`` (1.0 = identical)."""
+    r = subprocess.run(
+        ["ffmpeg", "-hide_banner", "-i", str(a), "-i", str(b), "-lavfi", "ssim", "-f", "null", "-"],
+        capture_output=True, text=True, check=True,
+    )  # fmt: skip
+    line = [x for x in r.stderr.splitlines() if "SSIM" in x and "All:" in x][-1]
+    return float(line.split("All:")[1].split()[0])
+
+
+def compress(args) -> dict:
+    """Re-encode a showcase smaller. The original stays next to it as
+    ``showcase-original.mp4`` (uploaded under ``showcase/originals/``) and the exact
+    settings, sizes, hashes and SSIM go in the manifest, so it can be redone later."""
+    d = Path(args.dir)
+    man = json.loads((d / "showcase.json").read_text())
+    orig = d / "showcase-original.mp4"
+    if not orig.exists():
+        (d / "showcase.mp4").rename(orig)
+    out = d / "showcase.mp4"
+    cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(orig),
+           "-c:v", "libx264", "-preset", args.preset, "-crf", str(args.crf),
+           "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-r", str(FPS), str(out)]  # fmt: skip
+    subprocess.run(cmd, check=True)
+    p = probe(out)
+    problems = qa(p, round(p["duration"]))
+    if problems:
+        raise SystemExit(f"compressed video fails QA: {problems}")
+    q = ssim(out, orig)
+    man["video"] = {**p, "sha256": sha256_file(out)}
+    man["encodes"] = {
+        "original": {"file": "showcase-original.mp4", "bytes": orig.stat().st_size,
+                     "sha256": sha256_file(orig), "settings": "libx264 preset slow crf 20 yuv420p",
+                     "hf_path": f"showcase/originals/{d.name}.mp4"},
+        "compressed": {"file": "showcase.mp4", "bytes": out.stat().st_size,
+                       "settings": f"libx264 preset {args.preset} crf {args.crf} yuv420p +faststart",
+                       "command": " ".join(cmd[:6] + ["showcase-original.mp4"] + cmd[7:-1]
+                                           + ["showcase.mp4"]),
+                       "ssim_vs_original": round(q, 4)},
+    }  # fmt: skip
+    (d / "showcase.json").write_text(json.dumps(man, indent=1) + "\n")
+    return man["encodes"]
+
+
 def upload(args) -> dict:
     from huggingface_hub import HfApi
 
@@ -1023,8 +1067,11 @@ def upload(args) -> dict:
         raise SystemExit(f"QA did not pass: {man['qa']}")
     name = d.name
     api = HfApi()
-    for f, dest in (("showcase.mp4", f"showcase/{name}.mp4"),
-                    ("showcase.json", f"showcase/{name}.json")):  # fmt: skip
+    files = [("showcase.mp4", f"showcase/{name}.mp4"),
+             ("showcase.json", f"showcase/{name}.json")]  # fmt: skip
+    if (d / "showcase-original.mp4").exists():  # kept so a smaller encode can be redone
+        files.append(("showcase-original.mp4", f"showcase/originals/{name}.mp4"))
+    for f, dest in files:
         api.upload_file(
             path_or_fileobj=str(d / f), path_in_repo=dest, repo_id=DATASET,
             repo_type="dataset", commit_message=f"Showcase video for {name}",
@@ -1054,8 +1101,14 @@ def main(argv=None) -> int:
         "upload", help="upload a QA-passed showcase to the videos dataset"
     )
     u.add_argument("dir")
+    c = sub.add_parser(
+        "compress", help="re-encode smaller; keeps the original for later"
+    )
+    c.add_argument("dir")
+    c.add_argument("--crf", type=int, default=26)
+    c.add_argument("--preset", default="slower")
     a = p.parse_args(argv)
-    res = make(a) if a.cmd == "make" else upload(a)
+    res = {"make": make, "upload": upload, "compress": compress}[a.cmd](a)
     print(json.dumps(res, indent=1))
     return 0
 
