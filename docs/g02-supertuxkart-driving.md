@@ -60,6 +60,35 @@ Validation tracks (seed 21, one lap each, max 3000 steps):
 | straight (baseline) | 0.94 progress, 4 rescues | 0.05 progress, 3 rescues |
 | **student v1** (picture only) | **0.01** progress, 91% off-road | **0.09** progress, 72% off-road |
 
-Verdict: student v1 does not drive; worse than straight. One bounded improvement round
-(DAgger: the student drives half of each step, the teacher labels every picture) is running.
-The final test is run once, with the best student by validation.
+Verdict: student v1 does not drive; worse than straight.
+
+### Student v2 (one DAgger round)
+The v1 student drove half of each lap on the 10 training tracks; the teacher labelled every
+picture (10/10 laps, 2,507 more pictures). Retrained on all 6,180 (advanced effort):
+held-out pictures macro-F1 **0.54** (v1 0.36, guessing 0.11). Validation: scotland 0.40
+progress (v1 0.01), volcano_island 0.10 (v1 0.09); still 68-80% off-road. Best by
+validation, so v2 went to the final test.
+
+### Final test — run once (6 unseen tracks, seed 77, max 3000 steps, same seeds for all)
+
+| Track | Student v2 | Straight (baseline) | Pursuit (teacher) |
+|---|---|---|---|
+| candela_city | 0.10 | lap 172 s | lap 52 s |
+| cocoa_temple | 0.35 | lap 224 s | lap 66 s |
+| snowmountain | **lap 205 s** (5 rescues) | 0.83 | lap 65 s |
+| xr591 | 0.54 (26 rescues) | 0.56 | lap 64 s |
+| ravenbridge_mansion | **lap 102 s** (2 rescues) | lap 191 s | lap 86 s |
+| sandtrack | 0.24 | lap 288 s | lap 57 s |
+| **Laps / mean progress / rescues** | **2/6 · 0.54 · 34** | 4/6 · 0.90 · 18 | 6/6 · 1.00 · 1 |
+
+**Gate: FAILED** (needed ≥ 3/6 laps and mean progress ≥ straight + 0.25 = 1.15, which can't be
+reached because the auto-rescued straight baseline is so strong). The student did finish two
+real laps by itself on unseen tracks, but it is not a driver: nothing is published, the
+published kart-close-ahead model stays a perception model, and no "plays SuperTuxKart" claim
+is made. Traces: `.dev-data/sims/runs/stkd-final-*/action-trace.jsonl` (not in Git).
+
+### What to try next (not done)
+- Measure **without** automatic rescue for every controller (rescue makes "drive straight" a
+  strong driver and hides steering quality), as a second, separately declared gate.
+- Temporal input (2-3 stacked frames) and a larger/pretrained encoder; more DAgger rounds.
+- Speed control (the student always floors it; the teacher's laps are 1.5-4x faster).
