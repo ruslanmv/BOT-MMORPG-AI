@@ -166,3 +166,14 @@ factory or the evidence videos. QA: 1280x720 native, H.264 yuv420p, exactly 900 
 Done for all 17 published models (table in `devtools/showcase/README.md`).
 To add a game: write `drive_<game>()` in `showcase.py`. Widelands also published as a dev
 test world (owner OK, 2026-12-18).
+
+## Tutorial videos with AI Video Studio (2026-12-18, owner request)
+
+Standing rule: after each newly published public model, make its YouTube tutorial with AI Video
+Studio (`ultimate`): BOT adds a clean capture + `presentation-events.v1` sidecar, the Studio renders
+template v3, the owner reviews. Full contract, YouTube checklist, G06 format position and fixes found:
+[video-tutorials-handoff.md](video-tutorials-handoff.md). **SuperTuxKart's tutorial is already made
+(16:9 + 9:16, with the owner); do not redo it.** Next video: FlightGear. Plan order:
+G02 SuperTuxKart retry → 0 A.D. (new) → G03 steady flight → G07 Play mode → G06 review → G05 LunarLander
+→ G08 Luanti → G09.
+
