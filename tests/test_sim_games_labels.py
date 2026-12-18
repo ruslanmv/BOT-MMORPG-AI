@@ -496,3 +496,43 @@ def test_fg_steady_gusts_are_the_same_for_every_controller():
         fs.gust_at(plan, t0 + 0.5) == a0
         and fs.gust_at(plan, t0 + fs.GUST_S + 0.1) is None
     )
+
+
+def test_zad_fight_baseline_rules():
+    import random
+    import types
+
+    import zad_fight as zf
+
+    class U:
+        def __init__(self, i, x, hp):
+            self._i, self._x, self._hp = i, x, hp
+
+        def id(self):
+            return self._i
+
+        def position(self):
+            return (self._x, 0.0)
+
+        def health(self, ratio=False):
+            return self._hp
+
+    acts = types.SimpleNamespace(
+        attack=lambda units, target: ("attack", [u.id() for u in units], target.id())
+    )
+    za = types.SimpleNamespace(actions=acts)
+    mine, theirs = [U(1, 0, 1.0), U(2, 10, 1.0)], [U(7, 2, 0.9), U(8, 12, 0.2)]
+    rnd = random.Random(0)
+    assert zf.orders("idle", mine, theirs, 0, rnd, za, {}) == []
+    assert zf.orders("nearest", mine, theirs, 0, rnd, za, {}) == [
+        ("attack", [1], 7),
+        ("attack", [2], 8),
+    ]
+    assert zf.orders("focus", mine, theirs, 0, rnd, za, {}) == [("attack", [1, 2], 8)]
+    mem = {}
+    first = zf.orders("random", mine, theirs, 0, rnd, za, mem)
+    assert (
+        first[0][2] in (7, 8)
+        and zf.orders("random", mine, theirs, 1, rnd, za, mem) == first
+    )  # kept until step 10
+    assert zf.orders("nearest", mine, [], 0, rnd, za, {}) == []

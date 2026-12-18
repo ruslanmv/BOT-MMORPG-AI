@@ -1,0 +1,159 @@
+"""0 A.D. unit fight: a harness with simple baselines (development only, offline).
+
+0 A.D. (Wildfire Games; code GPL-2.0, art CC-BY-SA 3.0, https://play0ad.com/) runs with its
+official RL interface. Our soldiers (player 1) meet the enemy's soldiers (player 2) in the
+sample "Arcadia" scenario; the enemy army is ordered to attack ours. Our side is played by a
+**rule**, not a learned model yet:
+
+* ``idle``     no orders (units still defend themselves, the game's default stance)
+* ``nearest``  each soldier attacks the nearest enemy soldier
+* ``focus``    everyone attacks the weakest enemy soldier (classic "focus fire")
+* ``random``   a random enemy soldier, re-chosen every 10 steps
+
+Score per fight (max ``--steps`` steps): soldiers left on each side and the share of our
+soldiers' health left. Win = every enemy soldier gone while some of ours remain.
+This batch only measures baselines and checks the harness; a learned or OllaBridge-planned
+player is compared against these later, with its rule written first.
+
+Must run as a normal user (0 A.D. refuses root) on a display, with the A26 ``zero_ad`` client:
+    runuser -u gameplay -- env XDG_RUNTIME_DIR=/tmp xvfb-run -a -s "-screen 0 1280x720x24" \\
+        python3 zad_fight.py --client /home/gameplay/zad-src --seeds 1-5 --out /home/gameplay/fight
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import random
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+SOLDIER = ("infantry", "cavalry", "champion")
+
+
+def parse_seeds(text):
+    out = []
+    for part in text.split(","):
+        if "-" in part:
+            a, b = part.split("-")
+            out += list(range(int(a), int(b) + 1))
+        elif part.strip():
+            out.append(int(part))
+    return out
+
+
+def soldiers(state, owner):
+    return [u for u in state.units(owner=owner) if any(k in u.type() for k in SOLDIER)]
+
+
+def dist(a, b):
+    pa, pb = a.position(), b.position()
+    return math.hypot(pa[0] - pb[0], pa[1] - pb[1])
+
+
+def orders(policy, mine, theirs, step, rnd, za, memory):
+    """The actions our side sends this step (pure rules; tested)."""
+    if not mine or not theirs or policy == "idle":
+        return []
+    if policy == "nearest":
+        return [
+            za.actions.attack([u], min(theirs, key=lambda e: dist(u, e))) for u in mine
+        ]
+    if policy == "focus":
+        return [za.actions.attack(mine, min(theirs, key=lambda e: e.health(True)))]
+    if policy == "random":
+        if step % 10 == 0 or memory.get("target") not in {e.id() for e in theirs}:
+            memory["target"] = rnd.choice(theirs).id()
+        target = next(e for e in theirs if e.id() == memory["target"])
+        return [za.actions.attack(mine, target)]
+    raise ValueError(policy)
+
+
+def fight(game, za, config, policy, seed, steps):
+    rnd, memory = random.Random(seed), {}
+    cfg = json.loads(config)
+    cfg["settings"]["Seed"] = cfg["settings"]["AISeed"] = seed
+    state = game.reset(json.dumps(cfg))
+    start_mine = soldiers(state, 1)
+    hp0 = sum(u.health() for u in start_mine) or 1.0
+    first = True
+    for step in range(steps):
+        mine, theirs = soldiers(state, 1), soldiers(state, 2)
+        if not mine or not theirs:
+            break
+        acts = [(1, a) for a in orders(policy, mine, theirs, step, rnd, za, memory)]
+        if first:  # the enemy army marches on ours (same order for every policy)
+            acts += [(2, za.actions.attack(theirs, mine[0]))]
+            first = False
+        state = game.step(acts)
+    mine, theirs = soldiers(state, 1), soldiers(state, 2)
+    return {
+        "policy": policy, "seed": seed, "steps": step + 1,
+        "ours_left": len(mine), "ours_start": len(start_mine), "enemies_left": len(theirs),
+        "health_left": round(sum(u.health() for u in mine) / hp0, 3),
+        "win": bool(mine) and not theirs,
+    }  # fmt: skip
+
+
+def main(argv=None) -> int:
+    p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    p.add_argument(
+        "--client", required=True, help="folder with the A26 zero_ad package"
+    )
+    p.add_argument(
+        "--config", help="scenario JSON (default: the client's samples/arcadia.json)"
+    )
+    p.add_argument("--seeds", default="1-5")
+    p.add_argument("--policies", default="idle,nearest,focus,random")
+    p.add_argument("--steps", type=int, default=300)
+    p.add_argument("--port", type=int, default=6020)
+    p.add_argument("--out", required=True)
+    a = p.parse_args(argv)
+    sys.path.insert(0, a.client)
+    import zero_ad as za
+
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    config = Path(a.config or Path(a.client) / "samples" / "arcadia.json").read_text()
+    proc = subprocess.Popen(["/usr/games/pyrogenesis", "-mod=public", f"--rl-interface=127.0.0.1:{a.port}"],
+                            stdout=open(out / "0ad.log", "w"), stderr=subprocess.STDOUT)  # fmt: skip
+    game = za.ZeroAD(f"http://127.0.0.1:{a.port}")
+    rows = []
+    try:
+        t0 = time.time()
+        while True:  # wait for the RL interface
+            try:
+                game.reset(config)
+                break
+            except Exception:  # noqa: BLE001
+                if time.time() - t0 > 180 or proc.poll() is not None:
+                    raise SystemExit("0 A.D. RL interface did not start (see 0ad.log)")
+                time.sleep(2)
+        for seed in parse_seeds(a.seeds):
+            for pol in [x.strip() for x in a.policies.split(",") if x.strip()]:
+                r = fight(game, za, config, pol, seed, a.steps)
+                rows.append(r)
+                print(json.dumps(r), flush=True)
+    finally:
+        proc.terminate()
+        try:
+            proc.wait(15)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+    summary = {}
+    for pol in sorted({r["policy"] for r in rows}):
+        rs = [r for r in rows if r["policy"] == pol]
+        summary[pol] = {"fights": len(rs), "wins": sum(r["win"] for r in rs),
+                        "mean_health_left": round(sum(r["health_left"] for r in rs) / len(rs), 3)}  # fmt: skip
+    (out / "summary.json").write_text(
+        json.dumps({"summary": summary, "fights": rows}, indent=1)
+    )
+    print(json.dumps(summary, indent=1))
+    return 0 if rows else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

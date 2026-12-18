@@ -18,3 +18,12 @@ art CC-BY-SA 3.0). Official site: https://play0ad.com/. It is never bundled with
 number of enemy soldiers. Baselines: do nothing (units defend themselves), "everyone attacks the
 nearest enemy", random. Score: fights won and health left, over new seeds, rule written first.
 OllaBridge stays the slow "smart brain" (build order, advice), never the real-time hand.
+
+## Unit-fight harness (written before any result, 2026-12-18)
+
+`devtools/sim_games/zad_fight.py`: in "Arcadia", the enemy army attacks ours; our side is played
+by a **rule**: `idle`, `nearest` (each soldier hits the nearest enemy), `focus` (everyone hits
+the weakest enemy), `random`. Score: wins (every enemy soldier gone, some of ours left) and
+our soldiers' health left, over seeds 1-5, max 300 steps. **This batch measures baselines only**;
+no learned or OllaBridge player is claimed. A future player is compared with these numbers under
+a rule written before its test.
