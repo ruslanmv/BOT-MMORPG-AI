@@ -133,3 +133,21 @@ ruslanmv.com/BOT-MMORPG-AI/ only after the owner merges `ultimate` into `master`
 - How to add the next game: `docs/adding-a-free-game.md`. Reusable steps:
   `devtools/sim_games/batch/{fresh_eval.py,card_images.py,make_model_videos.sh,upload_model_videos.py}`.
 - Work queue and morning report: `docs/overnight-plan.md`.
+
+## Next-generation factory G01-G06 (2026-12-18, PR #101)
+
+Plan: `docs/next-generation-model-factory.md` (owner PR #100). Done in this session, all on
+`claude/brave-tesla-anes7c`, PR #101 into `ultimate`:
+
+| Batch | Result |
+|---|---|
+| G01 inventory | `devtools/sim_games/batch/inventory.py` → `docs/model-inventory.md/.json`: 16 approved (2 public: STK, FlightGear), all weights match approval, 16/16 evidence videos, 0 gameplay policies |
+| G02 SuperTuxKart driving | `devtools/sim_games/stk_drive.py` (pure-pursuit teacher, DAgger, in-order progress). Pre-declared gate **FAILED**: student 2/6 laps, mean progress 0.54 vs straight 0.90 (teacher 6/6). Nothing published. `docs/g02-supertuxkart-driving.md` |
+| G03 FlightGear | Recovery reproduced on KSQL/KHWD/KNUQ: learned 17/18 rounds levelled (45% level) vs hands-off 7/18 (17%) vs classical-on-true-roll 18/18 (82%). Hybrid (classical elevator). `docs/g03-flightgear-pilot.md` |
+| G04 adapter | `src/bot_mmorpg/plugins/gameplay/` (allowlist, ControlLoop with clamp/watchdog/stale stop, EventRecorder) + 5 tests |
+| G06 exporter | `devtools/model_ready/exporter.py`, draft `model-ready.v1` (fields follow AI Video Studio `docs/GAME_MEDIA_FACTORY.md`), 16 example manifests, 3 tests |
+| Widelands | gate 0.50 vs 0.145; fresh 197/364, macro-F1 0.48 vs 0.17 (wasteland weak). **Not published: needs owner OK** |
+
+Next, in order: G02 retry only with a new pre-declared gate (no auto-rescue, temporal input,
+pretrained encoder); G05 closed-loop CarRacing/LunarLander with outcome baselines; G07 Play
+mode; review `model-ready.v1` with the Studio session before freezing it.
