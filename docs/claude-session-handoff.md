@@ -175,3 +175,14 @@ pre-declared rule** on 10 unseen tracks, run once: 0.58 of the track in 20 s, ne
 grass, vs straight 0.08 and random 0.05 (teacher 0.79). A DAgger student was rejected by
 the AutoTeach gate. Details, per-track table and next steps: `docs/g05-carracing-driving.md`.
 Not published (driving models need the owner's OK).
+
+## Tutorial videos with AI Video Studio (2026-12-18, owner request)
+
+Standing rule: after each newly published public model, make its YouTube tutorial with AI Video
+Studio (`ultimate`): BOT adds a clean capture + `presentation-events.v1` sidecar, the Studio renders
+template v3, the owner reviews. Full contract, YouTube checklist, G06 format position and fixes found:
+[video-tutorials-handoff.md](video-tutorials-handoff.md). **SuperTuxKart's tutorial is already made
+(16:9 + 9:16, with the owner); do not redo it.** Next video: FlightGear. Plan order:
+G02 SuperTuxKart retry → 0 A.D. (new) → G03 steady flight → G07 Play mode → G06 review → G05 LunarLander
+→ G08 Luanti → G09.
+
