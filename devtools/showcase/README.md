@@ -23,11 +23,33 @@ is real time, and a capture with fewer than 85% distinct frames is marked "not s
 not uploaded. `showcase.json` (schema `showcase.v1`) records the model hash, each recorded
 segment, the AI's answers and how many matched the truth.
 
-Games with a driver so far:
+All 17 published models have a showcase video (each 900 frames, QA passed). "AI right"
+counts the AI's answers (5 a second, smoothed over 1 s) that match the game's own truth,
+only where the truth is clear-cut.
 
-| Game | What is recorded | Result |
+| Game | How it is recorded | AI right |
 |---|---|---|
-| Widelands | unseen test maps of each land type, camera panning smoothly | 900 frames, 100% distinct; AI matched the map type in 100/152 answers |
-| FlightGear | 2 airports never used before, scripted classical pilot banking left/level/right, chase view. FlightGear renders ~13 fps here, so the sim runs at 0.5x and is captured at 15 fps; at 30 fps playback that is real game speed | 900 frames, 100% distinct; AI matched the true bank in 94/96 clear answers |
-| SuperTuxKart | 2 tracks the kart model never trained on, our kart driven by the game's AI among 5 rivals. pystk2 renders off-screen, so `stk_capture.py` steps the game 1/30 s per frame (frame-stepped game time, not wall clock) | 900 frames, 100% distinct; AI matched "kart close / clear" in 85/147 clear answers (58%, below its 72% fresh-test score) | Add a game by writing a `drive_<game>()` that starts it on the given
-display and calls `record()` for each segment.
+| Widelands | live, unseen maps of each land type, camera panning | 100/152 |
+| FlightGear | live, 2 new airports, scripted pilot banks left/level/right; sim at 0.5x captured at 15 fps = real speed | 94/96 |
+| SuperTuxKart | frame-stepped 1/30 s, 2 unseen tracks, game AI racing 5 rivals | 85/147 |
+| Flare | live, saved character walks and opens each panel (640x480 window) | 127/127 |
+| SuperTux | live, one unseen level per world, Tux runs and jumps (800x600) | 100/150 |
+| Luanti | live, 2 new worlds, walking and hopping; truth = the game's own raycast (800x450) | 42/128 |
+| OpenTTD | live, a new random map per climate, camera scrolling (1024x768) | 122/152 |
+| Endless Sky | live, unseen star system: landed, info, take-off, flying, galaxy map (1600x900) | 99/99 |
+| CarRacing | frame-stepped game time, new tracks (600x400; model sees its 96x84 view) | 99/134 |
+| LunarLander | frame-stepped, game's autopilot with drift (600x400) | 147/148 |
+| highway-env | frame-stepped at 30 Hz (1280x320; model sees 600x150) | 133/150 |
+| MetaDrive | frame-stepped 50 Hz physics, IDM driver in traffic (camera 1280x720; model sees 160x90) | 124/127 |
+| Knights Archers Zombies | frame-stepped; game runs at 15 steps/s, each shown 2 frames | 129/134 |
+| ViZDoom | 1 tic per frame (0.86x speed), rendered 320x240 shown 3x with sharp pixels | 79/116 |
+| Miniworld | step-based, each move shown 3 frames (960x720; model sees 160x120) | 76/106 |
+| Crafter | turn-based, each move shown 5 frames (720x720; model sees 128x128) | 124/150 |
+| NetHack | turn-based, each turn shown 10 frames | 111/121 |
+
+New seeds, maps, levels and worlds are used, never the training or test ones. Games that
+run in Python use `gym_capture.py` (the test-world venv) and SuperTuxKart uses
+`stk_capture.py` (pystk2 venv); the desktop games are recorded live with FFmpeg x11grab.
+
+To add a game: write a `drive_<game>()` in `showcase.py` (desktop game) or a `Game` class
+in `gym_capture.py` (Python game) and register it in `DRIVERS`.

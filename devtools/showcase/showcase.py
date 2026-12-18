@@ -30,7 +30,7 @@ import sys
 import tempfile
 import time
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
@@ -78,7 +78,9 @@ class Display:
             self.proc.kill()
 
 
-def record(display: str, seconds: float, out: Path, fps: int = FPS) -> dict:
+def record(
+    display: str, seconds: float, out: Path, fps: int = FPS, size=(W, H), offset=(0, 0)
+) -> dict:
     """Grab the display at ``fps`` for ``seconds`` of wall-clock time (near-lossless).
 
     A game that can't render 30 fps here runs its simulation slower and is captured at
@@ -86,13 +88,40 @@ def record(display: str, seconds: float, out: Path, fps: int = FPS) -> dict:
     t0 = time.monotonic()
     subprocess.run(
         ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "x11grab",
-         "-framerate", str(fps), "-video_size", f"{W}x{H}", "-draw_mouse", "0",
-         "-i", f"{display}.0", "-t", f"{seconds:.3f}", "-c:v", "libx264",
+         "-framerate", str(fps), "-video_size", f"{size[0]}x{size[1]}", "-draw_mouse", "0",
+         "-i", f"{display}.0+{offset[0]},{offset[1]}", "-t", f"{seconds:.3f}", "-c:v", "libx264",
          "-preset", "ultrafast", "-crf", "10", "-pix_fmt", "yuv444p", str(out)],
         check=True, timeout=seconds + 60,
     )  # fmt: skip
     return {"file": out.name, "wall_seconds": round(time.monotonic() - t0, 2),
-            "capture_fps": fps}  # fmt: skip
+            "capture_fps": fps, "size": list(size)}  # fmt: skip
+
+
+def record_playing(display, seconds, out, play, size=(W, H), offset=(0, 0)) -> dict:
+    """Record while ``play(now, stop, label)`` plays the game in a thread; ``label(x)``
+    logs what is on screen (or None while it changes) every 0.1 s as the truth."""
+    import threading
+
+    stop, track, cur, t0 = threading.Event(), [], [None], [time.monotonic()]
+
+    def label(x):
+        cur[0] = x
+
+    def sampler():
+        while not stop.is_set():
+            track.append((round(time.monotonic() - t0[0], 2), cur[0]))
+            time.sleep(0.1)
+
+    th = [threading.Thread(target=play, args=(lambda: time.monotonic() - t0[0], stop, label),
+                           daemon=True), threading.Thread(target=sampler, daemon=True)]  # fmt: skip
+    t0[0] = time.monotonic()
+    for t in th:
+        t.start()
+    info = record(display, seconds, out, size=size, offset=offset)
+    stop.set()
+    for t in th:
+        t.join(10)
+    return {**info, "truth_track": track}
 
 
 # ------------------------------------------------------------------ game drivers
@@ -295,6 +324,304 @@ def drive_supertuxkart(
     return segs
 
 
+def gym_driver(game: str) -> Callable[..., list[dict]]:
+    """Driver for a Python test world: ``gym_capture.py`` (in the test-world venv) steps
+    the game in game time and saves the big picture, the model's view and the truth.
+    Two segments with new seeds, never the training or test seeds."""
+
+    def drive(display: str, seconds: float, work: Path, seed: int) -> list[dict]:
+        venv = REPO / ".dev-data" / "sims" / "venv-metadrive" / "bin" / "python"
+        segs = []
+        for i in range(2):
+            v, m, tj = (
+                work / f"seg{i:02d}{x}" for x in (".mkv", "-model.mkv", ".json")
+            )
+            t0 = time.monotonic()
+            r = subprocess.run(
+                [str(venv), str(HERE / "gym_capture.py"), game, "--seconds",
+                 f"{seconds / 2 + 0.5:.2f}", "--seed", str(4242 + seed * 10 + i),
+                 "--out", str(v), "--model-out", str(m), "--truth", str(tj)],
+                env=dict(os.environ, DISPLAY=display),
+                capture_output=True, text=True, timeout=3600,
+            )  # fmt: skip
+            if r.returncode != 0 or not v.exists():
+                print(f"skip segment {i}: {(r.stderr or r.stdout)[-400:]}", flush=True)
+                continue
+            info = json.loads(tj.read_text())
+            segs.append({"file": v.name, "model_file": m.name, "size": info["video_size"],
+                         "model_size": info["model_size"], "map": f"seed {info['seed']}",
+                         "capture_fps": FPS, "clock": info["clock"], "note": info["note"],
+                         "wall_seconds": round(time.monotonic() - t0, 1),
+                         "truth_track": info["truth_track"]})  # fmt: skip
+            print(f"recorded {game} seed {info['seed']}, {segs[-1]['wall_seconds']} s wall",
+                  flush=True)  # fmt: skip
+        return segs
+
+    return drive
+
+
+def _gym(game, title, question, **kw):
+    return {"drive": gym_driver(game), "title": title, "question": question,
+            "crop": (0, 0, W, H), "footer_y": H - 52, **kw}  # fmt: skip
+
+
+def drive_flare(display: str, seconds: float, work: Path, seed: int) -> list[dict]:
+    """Flare: the saved character walks around and opens one panel at a time (the label
+    is the panel the script opened). Flare's window is 640x480 on a 1280x720 screen."""
+    import flare_run as fr
+
+    rng = random.Random(seed)
+    g = fr.Flare(display, work / "flarehome")
+    try:
+        g.start()
+        g.load_character()
+        order = ["inventory", "character", "powers", "log", "game_menu"]
+        rng.shuffle(order)
+
+        def play(now, stop, label):
+            for panel in order + [None]:
+                end = now() + 3.0
+                label("walking")
+                while now() < end and not stop.is_set():
+                    g.key(rng.choice(fr.WALK_KEYS), hold=0.6)
+                if panel is None or stop.is_set():
+                    continue
+                label(None)
+                g.key(fr.PANELS[panel])
+                time.sleep(0.5)
+                label(panel)
+                time.sleep(2.0)
+                label(None)
+                g.key(fr.PANELS[panel])
+                time.sleep(0.4)
+            label("walking")
+            while not stop.is_set():
+                g.key(rng.choice(fr.WALK_KEYS), hold=0.6)
+
+        seg = record_playing(display, seconds + 0.5, work / "seg00.mkv", play,
+                             size=(640, 480), offset=g.origin)  # fmt: skip
+        return [{**seg, "map": "saved character"}]
+    finally:
+        g.stop()
+
+
+def drive_supertux(display: str, seconds: float, work: Path, seed: int) -> list[dict]:
+    """SuperTux: one level the model never saw from each world; Tux runs right and jumps."""
+    import stx_run as sx
+
+    rng = random.Random(seed)
+    by: dict[str, list] = {}
+    for label, path in sx.levels("test"):
+        by.setdefault(label, []).append(path)
+    picks = [(lab, rng.choice(ps)) for lab, ps in sorted(by.items())]
+    g = sx.Game(display, work / "home")
+    log = open(work / "game.log", "w")
+    segs = []
+    try:
+        for i, (lab, path) in enumerate(picks):
+            try:
+                g.open_level(path, log)
+            except RuntimeError as e:
+                print(e, flush=True)
+                continue
+            g.key("keydown", "Right")
+
+            def play(now, stop, label, lab=lab):
+                label(lab)
+                while not stop.is_set():
+                    if rng.random() < 0.5:
+                        g.key("key", "--delay", "350", "space")
+                    time.sleep(rng.uniform(0.4, 1.0))
+
+            seg = record_playing(display, seconds / len(picks) + 0.5, work / f"seg{i:02d}.mkv",
+                                 play, size=(800, 600))  # fmt: skip
+            g.key("keyup", "Right")
+            segs.append({**seg, "map": path.stem})
+            print(f"recorded {path.stem} ({lab})", flush=True)
+    finally:
+        g.close()
+        log.close()
+    return segs
+
+
+def drive_luanti(display: str, seconds: float, work: Path, seed: int) -> list[dict]:
+    """Luanti: two new worlds (seeds never used), the player walks and hops; the truth is
+    the game's own raycast under the crosshair, written by the dev-only truth mod."""
+    import mt_run as mt
+
+    rng = random.Random(seed)
+    segs = []
+    for i, (wseed, tod) in enumerate([(7700 + seed, 0.45), (7800 + seed, 0.6)]):
+        g = mt.Luanti(work / f"world-{wseed}", wseed, display, tod, 30100 + i)
+        try:
+            g.key("keydown", "w")
+
+            def play(now, stop, label):
+                while not stop.is_set():
+                    if rng.random() < 0.08:
+                        g.key("key", "space")
+                    r = g.last_truth(1)
+                    label(
+                        mt.scene_of(str(r[-1].get("node")), r[-1].get("pitch"))
+                        if r
+                        else None
+                    )
+                    time.sleep(0.1)
+
+            seg = record_playing(display, seconds / 2 + 0.5, work / f"seg{i:02d}.mkv", play,
+                                 size=(800, 450))  # fmt: skip
+            segs.append({**seg, "map": f"world seed {wseed}"})
+            print(f"recorded world {wseed}", flush=True)
+        finally:
+            g.key("keyup", "w")
+            g.close()
+    return segs
+
+
+def drive_openttd(display: str, seconds: float, work: Path, seed: int) -> list[dict]:
+    """OpenTTD: a brand-new random map (seeds never used) for each climate; the camera
+    scrolls smoothly (arrow key held)."""
+    import ottd_run as ot
+
+    rng = random.Random(seed)
+    env = dict(
+        os.environ, DISPLAY=display, SDL_AUDIODRIVER="dummy", HOME=str(work / "home")
+    )
+    xvfb = subprocess.Popen(["Xvfb", display, "-screen", "0", "1024x768x24"],
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)  # fmt: skip
+    time.sleep(1.5)
+    log, segs = open(work / "game.log", "w"), []
+    try:
+        for i, climate in enumerate(ot.LABELS):
+            cfg = work / f"game-{i}.cfg"
+            ot.config(cfg, climate)
+            proc = subprocess.Popen(
+                [ot.OPENTTD, "-g", "-G", str(880000 + seed * 10 + i), "-c", str(cfg),
+                 "-s", "null", "-m", "null", "-r", "1024x768"],
+                env=env, stdout=log, stderr=subprocess.STDOUT, start_new_session=True,
+            )  # fmt: skip
+            try:
+                probe = work / "probe.jpg"
+                time.sleep(8)
+                for _ in range(30):
+                    subprocess.run(
+                        ["import", "-window", "root", str(probe)], env=env, timeout=20
+                    )
+                    if ot.usable(probe):
+                        break
+                    time.sleep(2)
+                key = rng.choice(["Left", "Right", "Up", "Down"])
+
+                def play(now, stop, label, climate=climate, key=key):
+                    label(climate)
+                    subprocess.run(["xdotool", "keydown", key], env=env, timeout=10)
+                    stop.wait()
+                    subprocess.run(["xdotool", "keyup", key], env=env, timeout=10)
+
+                seg = record_playing(display, seconds / 4 + 0.5, work / f"seg{i:02d}.mkv",
+                                     play, size=(1024, 768))  # fmt: skip
+                segs.append({**seg, "map": f"{climate} map"})
+                print(f"recorded {climate}", flush=True)
+            finally:
+                os.killpg(proc.pid, 15)
+                try:
+                    proc.wait(10)
+                except subprocess.TimeoutExpired:
+                    os.killpg(proc.pid, 9)
+    finally:
+        log.close()
+        xvfb.terminate()
+    return segs
+
+
+def drive_endless_sky(
+    display: str, seconds: float, work: Path, seed: int
+) -> list[dict]:
+    """Endless Sky: landed on a planet from a star system the model never saw, then the
+    info screen, take-off, flying and the galaxy map (keyboard only, as in training)."""
+    import es_run as es
+
+    rng = random.Random(seed)
+    system, planet = rng.choice(es.planets("test"))
+    cfg = work / "cfg"
+    cfg.mkdir(parents=True, exist_ok=True)
+    es.write_save(cfg, system, planet)
+    env = dict(os.environ, DISPLAY=display, SDL_AUDIODRIVER="dummy",
+               LIBGL_ALWAYS_SOFTWARE="1", HOME=str(work / "home"))  # fmt: skip
+    xvfb = subprocess.Popen(["Xvfb", display, "-screen", "0", "1600x900x24"],
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)  # fmt: skip
+    time.sleep(1.5)
+    proc = subprocess.Popen([es.ES, "-c", str(cfg) + "/"], env=env,
+                            stdout=open(work / "game.log", "w"), stderr=subprocess.STDOUT,
+                            start_new_session=True)  # fmt: skip
+
+    def key(*keys, hold=0.0):
+        w = subprocess.run(["xdotool", "search", "--class", "endless"], env=env,
+                           capture_output=True, text=True, timeout=10).stdout.split()  # fmt: skip
+        if not w:
+            return
+        if hold:
+            subprocess.run(
+                ["xdotool", "keydown", "--window", w[-1], *keys], env=env, timeout=10
+            )
+            time.sleep(hold)
+            subprocess.run(
+                ["xdotool", "keyup", "--window", w[-1], *keys], env=env, timeout=10
+            )
+        else:
+            subprocess.run(
+                ["xdotool", "key", "--window", w[-1], *keys], env=env, timeout=10
+            )
+
+    try:
+        time.sleep(20)
+        key("e")  # enter the ship: landed
+        time.sleep(5)
+
+        def play(now, stop, label):
+            label("landed")
+            time.sleep(3.5)
+            label(None)
+            key("i")
+            time.sleep(0.8)
+            label("info")
+            time.sleep(3.5)
+            label(None)
+            key("Escape")
+            time.sleep(1)
+            key("d")  # depart: take-off animation, then space
+            time.sleep(6)
+            key("Return")
+            label("flying")
+            for _ in range(3):
+                key(rng.choice(["Left", "Right"]), hold=rng.uniform(0.3, 0.8))
+                key("Up", hold=rng.uniform(0.8, 1.5))
+            label(None)
+            key("m")
+            time.sleep(1.2)
+            key("Return")
+            label("map")
+            time.sleep(4)
+            label(None)
+            key("Escape")
+            time.sleep(1)
+            label("flying")
+            while not stop.is_set():
+                key(rng.choice(["Left", "Right", "Up"]), hold=0.6)
+
+        seg = record_playing(
+            display, seconds + 0.5, work / "seg00.mkv", play, size=(1600, 900)
+        )
+        return [{**seg, "map": f"{planet} ({system})"}]
+    finally:
+        os.killpg(proc.pid, 15)
+        try:
+            proc.wait(10)
+        except subprocess.TimeoutExpired:
+            os.killpg(proc.pid, 9)
+        xvfb.terminate()
+
+
 DRIVERS: dict[str, dict[str, Any]] = {
     "widelands": {
         "drive": drive_widelands,
@@ -310,6 +637,81 @@ DRIVERS: dict[str, dict[str, Any]] = {
         "crop": (0, 0, W, H),
         "footer_y": H - 52,
     },
+    "flare": {
+        "drive": drive_flare,
+        "title": "Flare",
+        "question": "Which screen is open?",
+        "crop": (0, 0, 640, 480),
+        "footer_y": H - 52,
+        "own_display": True,
+    },
+    "supertux": {
+        "drive": drive_supertux,
+        "title": "SuperTux",
+        "question": "Which world is this?",
+        "crop": (0, 0, 800, 600),
+        "footer_y": H - 52,
+        "own_display": True,
+    },
+    "luanti": {
+        "drive": drive_luanti,
+        "title": "Luanti",
+        "question": "What am I looking at?",
+        "crop": (0, 0, 800, 450),
+        "footer_y": H - 52,
+        "own_display": True,
+    },
+    "openttd": {
+        "drive": drive_openttd,
+        "title": "OpenTTD",
+        "question": "Which climate?",
+        "crop": (0, 24, 1024, 752),
+        "footer_y": H - 52,
+        "own_display": True,
+    },
+    "endless_sky": {
+        "drive": drive_endless_sky,
+        "title": "Endless Sky",
+        "question": "Which screen is open?",
+        "crop": (50, 50, 1550, 850),
+        "footer_y": H - 52,
+        "own_display": True,
+    },
+    "carracing": _gym("carracing", "CarRacing", "Which way does the road go?"),
+    "lunar": _gym("lunar", "LunarLander", "Where is the landing pad?"),
+    "metadrive": _gym("metadrive", "MetaDrive", "Car close ahead?"),
+    "highway": _gym("highway", "highway-env", "Which lane am I in?"),
+    "kaz": _gym(
+        "kaz",
+        "Knights Archers Zombies",
+        "Danger or safe?",
+        min_unique=0.45,
+        motion="the game runs at 15 steps/s: each step shown for 2 frames",
+    ),
+    "vizdoom": _gym("vizdoom", "ViZDoom", "Where is the monster?", pixel=True),
+    "miniworld": _gym(
+        "miniworld",
+        "Miniworld",
+        "Where is the red box?",
+        min_unique=0.3,
+        motion="step-based: each move shown for 3 frames",
+    ),
+    "crafter": _gym(
+        "crafter",
+        "Crafter",
+        "What is in front of me?",
+        pixel=True,
+        min_unique=0.15,
+        motion="turn-based: each move shown for 5 frames",
+    ),
+    "nethack": _gym(
+        "nethack",
+        "NetHack",
+        "What is next to the hero?",
+        pixel=True,
+        min_unique=0.07,
+        motion="turn-based: each turn shown for 10 frames",
+    ),
     "supertuxkart": {
         "drive": drive_supertuxkart,
         "title": "SuperTuxKart",
@@ -332,8 +734,8 @@ def _font(size: int):
     return ImageFont.load_default()
 
 
-def frames_of(path: Path):
-    """Yield RGB frames (H, W, 3 uint8) of a recorded segment at 30 fps."""
+def frames_of(path: Path, w: int = W, h: int = H):
+    """Yield RGB frames (h, w, 3 uint8) of a recorded segment at 30 fps."""
     import numpy as np
 
     p = subprocess.Popen(
@@ -342,13 +744,13 @@ def frames_of(path: Path):
         stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL,
     )  # fmt: skip
-    n = W * H * 3
+    n = w * h * 3
     try:
         while True:
             b = p.stdout.read(n)
             if len(b) < n:
                 break
-            yield np.frombuffer(b, np.uint8).reshape(H, W, 3)
+            yield np.frombuffer(b, np.uint8).reshape(h, w, 3)
     finally:  # the caller may stop early: end the decoder quietly
         p.stdout.close()
         p.terminate()
@@ -364,8 +766,10 @@ def overlay(
     d = ImageDraw.Draw(img, "RGBA")
     f_big, f_mid, f_small = _font(34), _font(22), _font(16)
     # top-left card: question + the AI's answer
-    d.rounded_rectangle((24, 24, 470, 132), 18, fill=(12, 14, 22, 200))
-    d.text((44, 38), f"{title} · {question}", font=f_mid, fill=(170, 180, 200, 255))
+    head = f"{title} · {question}"
+    right = max(470, 44 + int(d.textlength(head, font=f_mid)) + 24)  # fit the question
+    d.rounded_rectangle((24, 24, right, 132), 18, fill=(12, 14, 22, 200))
+    d.text((44, 38), head, font=f_mid, fill=(170, 180, 200, 255))
     if answer:
         d.text(
             (44, 72),
@@ -397,6 +801,22 @@ def truth_at(seg: dict, k: int) -> Optional[str]:
     return min(track, key=lambda e: abs(e[0] - t))[1]
 
 
+def fit(frame, pixel: bool = False):
+    """Place a game picture on the 1280x720 canvas without distortion. Smaller pictures
+    are scaled up to fit (sharp pixels for pixel-art games); the manifest says so."""
+    from PIL import Image
+
+    img = Image.fromarray(frame)
+    if img.size == (W, H):
+        return img
+    s = min(W / img.width, H / img.height)
+    size = (round(img.width * s), round(img.height * s))
+    img = img.resize(size, Image.NEAREST if pixel else Image.LANCZOS)
+    canvas = Image.new("RGB", (W, H), (12, 14, 22))
+    canvas.paste(img, ((W - size[0]) // 2, (H - size[1]) // 2))
+    return canvas
+
+
 def render(segs: list[dict], work: Path, out_mp4: Path, seconds: int, driver: dict,
            model, classes: list[str], size: tuple, repo: str) -> dict:  # fmt: skip
     import numpy as np
@@ -419,14 +839,19 @@ def render(segs: list[dict], work: Path, out_mp4: Path, seconds: int, driver: di
     for seg, take in zip(segs, plan):
         recent: list[tuple[str, float]] = []
         answer, conf, k = None, 0.0, 0
-        frames = frames_of(work / seg["file"])
+        vw, vh = seg.get("size", (W, H))
+        frames = frames_of(work / seg["file"], vw, vh)
+        mframes = (
+            frames_of(work / seg["model_file"], *seg["model_size"])
+            if seg.get("model_file")
+            else None
+        )
         for frame in frames:
             if k >= take:
                 break
+            view = next(mframes) if mframes is not None else frame[y0:y1, x0:x1]
             if k % PREDICT_EVERY == 0:
-                x = np.asarray(
-                    Image.fromarray(frame[y0:y1, x0:x1]).resize((size[1], size[0]))
-                )
+                x = np.asarray(Image.fromarray(view).resize((size[1], size[0])))
                 with torch.no_grad():
                     p = torch.softmax(
                         model(torch.from_numpy(x.copy()[None]).permute(0, 3, 1, 2).float().div(255)),
@@ -443,12 +868,15 @@ def render(segs: list[dict], work: Path, out_mp4: Path, seconds: int, driver: di
             h = hashlib.md5(frame.tobytes()).digest()
             uniq += h != prev_hash
             prev_hash = h
-            img = overlay(Image.fromarray(frame), driver["title"], driver["question"],
+            img = overlay(fit(frame, driver.get("pixel", False)), driver["title"],
+                          driver["question"],
                           answer, conf, foot, driver.get("footer_y", H - 52))  # fmt: skip
             enc.stdin.write(img.tobytes())
             written += 1
             k += 1
         frames.close()
+        if mframes is not None:
+            mframes.close()
         if k < take:
             raise RuntimeError(
                 f"segment {seg['file']} has only {k} frames, needed {take}"
@@ -529,12 +957,13 @@ def make(args) -> dict:
     out = Path(args.out) / name
     out.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix="showcase-", dir=str(out)))
-    disp = Display(args.display)
+    disp = None if driver.get("own_display") else Display(args.display)
     t0 = time.monotonic()
     try:
-        segs = driver["drive"](disp.name, args.seconds, work, args.seed)
+        segs = driver["drive"](f":{args.display}", args.seconds, work, args.seed)
     finally:
-        disp.close()
+        if disp:
+            disp.close()
     if not segs:
         raise SystemExit("no gameplay was recorded")
     mp4 = out / "showcase.mp4"
@@ -543,7 +972,8 @@ def make(args) -> dict:
     )
     p = probe(mp4)
     problems = qa(p, args.seconds)
-    smooth = stats["unique_frame_share"] >= MIN_UNIQUE_SHARE
+    min_unique = driver.get("min_unique", MIN_UNIQUE_SHARE)
+    smooth = stats["unique_frame_share"] >= min_unique
     manifest = {
         "schema": SCHEMA,
         "game": args.game,
@@ -551,7 +981,16 @@ def make(args) -> dict:
         "source": "live gameplay captured with FFmpeg x11grab on a private Xvfb display "
         "(not training or test pictures)",
         "capture": {
-            "resolution": f"{W}x{H} (native, not upscaled)",
+            "resolution": f"{W}x{H} output; game drawn at "
+            + ", ".join(
+                sorted({"x".join(map(str, sg.get("size", (W, H)))) for sg in segs})
+            )
+            + (
+                " (scaled to fit)"
+                if any(tuple(sg.get("size", (W, H))) != (W, H) for sg in segs)
+                else " (native, not upscaled)"
+            ),  # fmt: skip
+            "motion": driver.get("motion", "continuous"),
             "fps": FPS,
             "segments": [{k: v for k, v in s.items() if k != "file"} for s in segs],
             "recording_clock": "wall clock, real time",
@@ -563,7 +1002,7 @@ def make(args) -> dict:
             "passed": not problems and smooth,
             "problems": problems,
             "smooth": smooth,
-            "min_unique_frame_share": MIN_UNIQUE_SHARE,
+            "min_unique_frame_share": min_unique,
         },  # fmt: skip
         "overlay": "AI answer smoothed over 1 s (majority of 5 answers at 5 Hz)",
         "made_by": "BOT-MMORPG-AI devtools/showcase/showcase.py",
