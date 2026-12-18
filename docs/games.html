@@ -505,6 +505,42 @@ footer a{color:var(--gold)}
 .steps div{background:var(--bg-glass);border:1px solid var(--border);border-radius:14px;padding:18px;text-align:center}
 .steps b{display:block;font-size:30px}
 @media (max-width:800px){.feature{grid-template-columns:1fr}}
+/* Featured store page (Steam-style): media viewer + strip + chapters, info panel with price box */
+.store{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(280px,1fr);gap:22px;border:1px solid var(--border);border-radius:18px;padding:18px;background:var(--bg-glass);box-shadow:0 18px 50px rgba(0,0,0,.4)}
+.store .player{position:relative;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
+.store video{width:100%;height:100%;object-fit:contain;display:block;background:#000}
+.store .now{position:absolute;top:10px;left:10px;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.65);border:1px solid var(--border);pointer-events:none}
+.store .strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
+.store .strip button{all:unset;cursor:pointer;display:block;border:2px solid transparent;border-radius:10px;overflow:hidden;background:var(--bg-card);transition:border-color .2s,transform .2s}
+.store .strip button:hover{transform:translateY(-2px)}
+.store .strip button[aria-pressed="true"]{border-color:var(--cyan)}
+.store .strip button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.store .strip img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
+.store .strip span{display:block;padding:6px 8px;font-weight:700;font-size:13px;color:var(--text-bright)}
+.store .strip small{display:block;font-weight:400;color:var(--text-dim);font-size:12px}
+.store .chapters{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.store .chapters button{font:inherit;font-size:13px;cursor:pointer;color:var(--text);background:var(--bg-card);border:1px solid var(--border);border-radius:999px;padding:6px 12px}
+.store .chapters button:hover,.store .chapters button:focus-visible{border-color:var(--cyan);color:var(--cyan)}
+.store .chapters b{color:var(--cyan);margin-right:4px}
+.store-side h3{font-size:24px;color:var(--text-bright);margin:10px 0 8px;line-height:1.25}
+.store-side p{font-size:15px}
+.store .verdict{margin:14px 0;padding:10px 12px;border-radius:10px;background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.35);color:var(--text-bright)}
+.store .verdict b{color:var(--green)}
+.store .verdict small{display:block;color:var(--text-dim)}
+.store .facts{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:13px;margin:12px 0}
+.store .facts dt{color:var(--text-dim)}
+.store .facts dd{color:var(--text-bright)}
+.store .tags{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px}
+.store .tags span{font-size:12px;padding:3px 10px;border-radius:6px;background:rgba(0,240,255,.08);color:var(--cyan);border:1px solid rgba(0,240,255,.25)}
+.store .buy{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px;border-radius:12px;background:rgba(0,0,0,.35);border:1px solid var(--border)}
+.store .buy .price{font-weight:800;font-size:18px;color:var(--green);margin-right:auto}
+.store .buy .btn{padding:10px 18px;font-size:15px}
+.store .sysreq{margin-top:12px;font-size:13px}
+.store .sysreq summary{cursor:pointer;color:var(--text-bright);font-weight:700}
+.store .sysreq ul{margin:8px 0 0 18px}
+.store .fine{margin-top:10px;font-size:12px;color:var(--text-dim)}
+@media (max-width:900px){.store{grid-template-columns:1fr}.store .strip{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 </style>
 </head>
 <body>
@@ -543,18 +579,66 @@ footer a{color:var(--gold)}
 <section id="featured">
   <div class="section-inner reveal">
     <span class="section-label gold">Featured</span>
-    <div class="feature">
-      <a href="videos/supertuxkart-demo.mp4"><img src="videos/supertuxkart-demo.gif" alt="The SuperTuxKart AI spots karts close ahead while racing"></a>
-      <div class="info">
+    <div class="store" id="stkStore">
+      <div class="store-media">
+        <div class="player">
+          <video id="stkPlayer" controls playsinline muted preload="metadata" crossorigin="anonymous"
+                 poster="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/autoteach-supertuxkart-karts/thumbnail.jpg" aria-label="SuperTuxKart AI tutorial video">
+            <source src="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/autoteach-supertuxkart-karts/tutorial-16x9.mp4" type="video/mp4">
+            <track kind="captions" srclang="en" label="English" src="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/autoteach-supertuxkart-karts/captions-en.vtt" default>
+          </video>
+          <span class="now" id="stkNow">🎓 Tutorial · 2:38</span>
+        </div>
+        <div class="strip" role="group" aria-label="Videos">
+          <button type="button" aria-pressed="true" data-src="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/autoteach-supertuxkart-karts/tutorial-16x9.mp4" data-poster="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/autoteach-supertuxkart-karts/thumbnail.jpg" data-cc="1" data-label="🎓 Tutorial · 2:38">
+            <img src="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/autoteach-supertuxkart-karts/thumbnail.jpg" alt="" loading="lazy"><span>🎓 Tutorial<small>2:38 · how it works</small></span></button>
+          <button type="button" aria-pressed="false" data-src="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-supertuxkart-karts.mp4" data-poster="images/catalog/stk.jpg" data-label="▶ Gameplay · 0:30">
+            <img src="images/catalog/stk.jpg" alt="" loading="lazy"><span>▶ Gameplay<small>0:30 · live race</small></span></button>
+          <button type="button" aria-pressed="false" data-src="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/autoteach-supertuxkart-karts/tutorial-9x16.mp4" data-poster="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/autoteach-supertuxkart-karts/thumbnail.jpg" data-cc="1" data-label="📱 Short · vertical">
+            <img src="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/autoteach-supertuxkart-karts/thumbnail.jpg" alt="" loading="lazy"><span>📱 Short<small>2:38 · for phones</small></span></button>
+          <button type="button" aria-pressed="false" data-src="videos/supertuxkart-demo.mp4" data-poster="videos/supertuxkart-demo.gif" data-label="🔬 Test clip · 1:00">
+            <img src="videos/supertuxkart-demo.gif" alt="" loading="lazy"><span>🔬 Test clip<small>1:00 · new track</small></span></button>
+        </div>
+        <ol class="chapters" id="stkChapters" aria-label="Tutorial chapters">
+          <li><button type="button" data-t="0"><b>0:00</b> A confident mistake</button></li>
+          <li><button type="button" data-t="17"><b>0:17</b> What this AI is</button></li>
+          <li><button type="button" data-t="28"><b>0:28</b> How it works</button></li>
+          <li><button type="button" data-t="53"><b>0:53</b> The honest score</button></li>
+          <li><button type="button" data-t="83"><b>1:23</b> Right, wrong, not scored</button></li>
+          <li><button type="button" data-t="103"><b>1:43</b> Back to the race</button></li>
+          <li><button type="button" data-t="125"><b>2:05</b> Try it yourself</button></li>
+          <li><button type="button" data-t="145"><b>2:25</b> Get it free</button></li>
+        </ol>
+      </div>
+      <aside class="store-side">
         <span class="badge ready" style="position:static">✅ Recommended</span>
         <h3>SuperTuxKart: is a kart close ahead?</h3>
-        <p>A beautiful free 3D racer. Our AI watches the race and calls out when another kart is right in front of you, even on tracks it has never seen (72% right on 6 new tracks).</p>
-        <div class="hero-buttons" style="justify-content:flex-start;margin-top:18px">
-          <a class="btn btn-primary" href="videos/supertuxkart-demo.mp4">▶ Watch 1 minute</a>
-          <a class="btn btn-secondary" href="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/autoteach-supertuxkart-karts/tutorial-16x9.mp4" rel="noopener">🎓 How it works (2-min tutorial)</a>
-          <a class="btn btn-secondary" href="https://huggingface.co/ruslanmv/autoteach-supertuxkart-karts">Get the AI</a>
+        <p>A beautiful free 3D racer. Our AI watches every frame and calls out when another kart is right in front of you, even on tracks it has never seen.</p>
+        <div class="verdict"><b>72% right</b> on 6 new tracks <small>(the honest test: tracks it never trained on)</small></div>
+        <dl class="facts">
+          <dt>What the AI does</dt><dd>Watches and calls out. It does not drive.</dd>
+          <dt>Runs on</dt><dd>Your PC, offline. No graphics card needed.</dd>
+          <dt>AI size</dt><dd>4.4 MB</dd>
+          <dt>Game</dt><dd>SuperTuxKart · free · open source</dd>
+          <dt>Licences</dt><dd>Game GPL-3.0, art CC-BY-SA · AI GPL-3.0</dd>
+        </dl>
+        <div class="tags"><span>Racing</span><span>3D</span><span>Free</span><span>Open source</span><span>Offline</span><span>Beginner friendly</span></div>
+        <div class="buy">
+          <div class="price">Free</div>
+          <a class="btn btn-primary" href="https://huggingface.co/ruslanmv/autoteach-supertuxkart-karts" rel="noopener">Get the AI</a>
+          <a class="btn btn-secondary" href="https://supertuxkart.net/" rel="noopener">Get the game</a>
         </div>
-      </div>
+        <details class="sysreq">
+          <summary>System requirements</summary>
+          <ul>
+            <li><b>App:</b> BOT-MMORPG-AI for Windows 10/11 (installer on the <a href="https://github.com/ruslanmv/BOT-MMORPG-AI/releases" rel="noopener">Download</a> page); Linux and macOS from source.</li>
+            <li><b>Game:</b> SuperTuxKart from <a href="https://supertuxkart.net/" rel="noopener">supertuxkart.net</a>.</li>
+            <li><b>AI:</b> a normal CPU is enough; everything stays on your computer.</li>
+            <li><b>Play fair:</b> offline races only, never online games.</li>
+          </ul>
+        </details>
+        <p class="fine">Tutorial made with <a href="https://github.com/ruslanmv/ai-video-studio" rel="noopener">AI Video Studio</a> · narrated by an AI voice · real gameplay.</p>
+      </aside>
     </div>
   </div>
 </section>
@@ -907,6 +991,38 @@ document.querySelectorAll('nav a[href^="#"]').forEach(function(link){
   }, {threshold: 0.5});
   var stats = document.querySelector('.hero-stats');
   if(stats) observer.observe(stats);
+})();
+</script>
+<script>
+/* Featured store: media strip, chapters, muted autoplay only when visible (Steam-style). */
+(function(){
+  var v=document.getElementById('stkPlayer'); if(!v) return;
+  var now=document.getElementById('stkNow'), ch=document.getElementById('stkChapters');
+  var btns=[].slice.call(document.querySelectorAll('#stkStore .strip button'));
+  var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var save=navigator.connection&&navigator.connection.saveData;
+  function pick(b,seek){
+    btns.forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});
+    if(v.getAttribute('data-current')!==b.dataset.src){
+      v.setAttribute('data-current',b.dataset.src);
+      v.poster=b.dataset.poster; v.src=b.dataset.src;
+      for(var i=0;i<v.textTracks.length;i++){v.textTracks[i].mode=b.dataset.cc?'showing':'disabled'}
+      ch.style.display=b.dataset.cc?'':'none';
+    }
+    now.textContent=b.dataset.label;
+    if(typeof seek==='number'){v.currentTime=seek;v.muted=false;v.play().catch(function(){})}
+  }
+  btns.forEach(function(b){b.addEventListener('click',function(){pick(b);v.play().catch(function(){})})});
+  ch.addEventListener('click',function(e){var t=e.target.closest('button[data-t]'); if(!t) return;
+    var cur=btns.filter(function(x){return x.getAttribute('aria-pressed')==='true'})[0];
+    pick(cur&&cur.dataset.cc?cur:btns[0], +t.dataset.t)});  // chapters belong to the tutorial cuts
+  v.setAttribute('data-current',btns[0].dataset.src);
+  if(!reduce&&!save&&'IntersectionObserver' in window){
+    new IntersectionObserver(function(es){es.forEach(function(e){
+      if(e.isIntersecting&&v.paused&&v.muted&&!v.dataset.started){v.dataset.started='1';v.play().catch(function(){})}
+      else if(!e.isIntersecting&&v.muted&&!v.paused){v.pause()}
+    })},{threshold:.6}).observe(v);
+  }
 })();
 </script>
 </body>
