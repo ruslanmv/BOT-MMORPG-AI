@@ -206,4 +206,23 @@ G02 SuperTuxKart retry → 0 A.D. (new) → G03 steady flight → G07 Play mode 
 - Owner to listen for: "BOT-MMORPG-AI" heard as "bottom/beot M O R P G A I" and an extra "slash" (asr.json).
   No "confident mistake" moment: the capture's longest wrong streak is 5 frames; the template needs 9.
 - ModelHub drawer label fixed (6.1); STK height check (6.2): `docs/stk-truth-height-check.md`.
+- FlightGear clean capture **published** (owner OK) at `bot-mmorpg-ai-videos/presentation/autoteach-flightgear-bank.*`
+  (commit d0f9b25); never overwrite.
+
+## Game Library store pages (2026-12-18, handoff section 5b)
+
+- Data: `docs/games/catalog.json` (`games-catalog.v1`), one entry per public game (title, pitch, verdict,
+  facts, tags, links, requirements, media). Its `tutorial` blocks are filled by
+  `devtools/games/sync_catalog.py` from `tutorials/<repo-name>/tutorial.json` (only owner-approved,
+  files checked on the Hub, durations read). Run it after the Studio publishes a tutorial;
+  `--check` tells if the file is stale.
+- Renderer: `docs/games/store.js` (DOM + textContent only; muted autoplay only when on screen, never
+  with reduced motion or data saver). `games.html#game=<id>` opens a store page; library cards with
+  `data-store` open theirs. The static `#stkStore` block stays as the no-JavaScript fallback.
+- Pages: SuperTuxKart (tutorial, gameplay, short, test clip; 8 chapters; captions) and FlightGear
+  (gameplay, test clip, wing levelling; no tutorial until the owner approves and the Studio publishes it).
+- Checked in Chromium (desktop 1366x900 + iPhone 13): media loads from Hugging Face, captions show
+  (35 cues), no page errors, numbers match the cards. Tests: `tests/test_games_catalog.py`.
+- New public model → clean capture → Studio tutorial → owner approval → `publish_to_library.py` →
+  add/extend its catalog entry → `sync_catalog.py` → browser check → PR into `ultimate`.
 

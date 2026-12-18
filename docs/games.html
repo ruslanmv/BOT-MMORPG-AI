@@ -494,6 +494,7 @@ footer a{color:var(--gold)}
 .badge.ready{color:var(--green);border-color:var(--green)} .badge.test{color:var(--gold);border-color:var(--gold-dim)} .badge.soon{color:var(--purple);border-color:var(--purple)}
 .game .body{padding:16px;display:flex;flex-direction:column;gap:8px;flex:1}
 .game h4{margin:0;color:var(--text-bright);font-size:18px}
+.game h4 a{color:inherit;text-decoration:none}.game h4 a:hover{color:var(--cyan)}
 .game .meta{font-size:12px;color:var(--text-dim)}
 .game p{margin:0;font-size:14px;color:var(--text)}
 .game .score{font-size:13px;color:var(--gold);font-weight:700}
@@ -509,7 +510,7 @@ footer a{color:var(--gold)}
 .store{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(280px,1fr);gap:22px;border:1px solid var(--border);border-radius:18px;padding:18px;background:var(--bg-glass);box-shadow:0 18px 50px rgba(0,0,0,.4)}
 .store .player{position:relative;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
 .store video{width:100%;height:100%;object-fit:contain;display:block;background:#000}
-.store .now{position:absolute;top:10px;left:10px;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.65);border:1px solid var(--border);pointer-events:none}
+.store .now{position:absolute;top:10px;right:10px;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.65);border:1px solid var(--border);pointer-events:none}
 .store .strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
 .store .strip button{all:unset;cursor:pointer;display:block;border:2px solid transparent;border-radius:10px;overflow:hidden;background:var(--bg-card);transition:border-color .2s,transform .2s}
 .store .strip button:hover{transform:translateY(-2px)}
@@ -650,15 +651,15 @@ footer a{color:var(--gold)}
     <p class="section-desc">These AIs are ready today. ✅ Recommended ones are made for good-looking free games. 🧪 Test worlds are simpler games we use to train and test the AI. All of them work, and we tell you exactly how well.</p>
     <div class="chips" role="group" aria-label="Filter by genre"><button type="button" class="chip" data-f="all" aria-pressed="true">All</button><button type="button" class="chip" data-f="driving" aria-pressed="false">Driving & Racing</button><button type="button" class="chip" data-f="rpg" aria-pressed="false">RPG</button><button type="button" class="chip" data-f="shooter" aria-pressed="false">Shooter</button><button type="button" class="chip" data-f="strategy" aria-pressed="false">Strategy</button><button type="button" class="chip" data-f="flying" aria-pressed="false">Flying</button><button type="button" class="chip" data-f="survival" aria-pressed="false">Survival & 3D</button><button type="button" class="chip" data-f="platformer" aria-pressed="false">Platformer</button></div>
     <div class="shelf" id="readyShelf">
-      <article class="game" data-genre="driving">
-        <div class="cover"><a href="videos/supertuxkart-demo.mp4"><img src="images/catalog/stk.jpg" alt="SuperTuxKart screenshot" loading="lazy"></a><span class="badge ready">✅ Recommended</span></div>
-        <div class="body"><h4>SuperTuxKart</h4><div class="meta">3D kart racing · GPL-3.0 · art CC-BY-SA</div><p>Calls out when another kart is close ahead. <a href="videos/supertuxkart-demo.mp4">▶ 1-minute race</a></p><div class="score">🏆 72% right on 6 new tracks</div>
-          <div class="acts"><a href="https://supertuxkart.net/" rel="noopener">Get the game</a><a href="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-supertuxkart-karts.mp4" rel="noopener">▶ Watch</a><a href="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/autoteach-supertuxkart-karts/tutorial-16x9.mp4" rel="noopener">🎓 Tutorial</a><a class="ai" href="https://huggingface.co/ruslanmv/autoteach-supertuxkart-karts" rel="noopener">Get the AI</a></div></div>
+      <article class="game" data-genre="driving" data-store="supertuxkart">
+        <div class="cover"><a href="#game=supertuxkart" aria-label="SuperTuxKart store page"><img src="images/catalog/stk.jpg" alt="SuperTuxKart screenshot" loading="lazy"></a><span class="badge ready">✅ Recommended</span></div>
+        <div class="body"><h4><a href="#game=supertuxkart">SuperTuxKart</a></h4><p>Calls out when another kart is close ahead.</p><div class="score">🏆 72% right on 6 new tracks</div>
+          <div class="acts"><a href="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-supertuxkart-karts.mp4" rel="noopener">▶ Watch</a><a href="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/autoteach-supertuxkart-karts/tutorial-16x9.mp4" rel="noopener">🎓 Tutorial</a><a class="ai" href="https://huggingface.co/ruslanmv/autoteach-supertuxkart-karts" rel="noopener">Get the AI</a></div></div>
       </article>
-      <article class="game" data-genre="flying">
-        <div class="cover"><a href="videos/flightgear-demo.mp4"><img src="images/catalog/flightgear.jpg" alt="FlightGear screenshot" loading="lazy"></a><span class="badge ready">✅ Recommended</span></div>
-        <div class="body"><h4>FlightGear</h4><div class="meta">Flight simulator · GPL-2.0</div><p>Tells if the plane is banking left, flying level or banking right, and can <b>fly the wings level by itself</b>. <a href="videos/flightgear-demo.mp4">▶ 1-minute flight</a> · <a href="videos/flightgear-pilot.mp4">▶ AI pilot</a></p><div class="score">🏆 92% right at new airports</div>
-          <div class="acts"><a href="https://www.flightgear.org/" rel="noopener">Get the game</a><a href="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-flightgear-bank.mp4" rel="noopener">▶ Watch</a><a class="ai" href="https://huggingface.co/ruslanmv/autoteach-flightgear-bank" rel="noopener">Get the AI</a></div></div>
+      <article class="game" data-genre="flying" data-store="flightgear">
+        <div class="cover"><a href="#game=flightgear" aria-label="FlightGear store page"><img src="images/catalog/flightgear.jpg" alt="FlightGear screenshot" loading="lazy"></a><span class="badge ready">✅ Recommended</span></div>
+        <div class="body"><h4><a href="#game=flightgear">FlightGear</a></h4><p>Tells if the plane banks left, flies level or banks right.</p><div class="score">🏆 92% right at new airports</div>
+          <div class="acts"><a href="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-flightgear-bank.mp4" rel="noopener">▶ Watch</a><a class="ai" href="https://huggingface.co/ruslanmv/autoteach-flightgear-bank" rel="noopener">Get the AI</a></div></div>
       </article>
       <article class="game" data-genre="driving">
         <div class="cover"><img src="images/catalog/metadrive.jpg" alt="MetaDrive screenshot" loading="lazy"><span class="badge test">🧪 Test world</span></div>
@@ -1025,6 +1026,7 @@ document.querySelectorAll('nav a[href^="#"]').forEach(function(link){
   }
 })();
 </script>
+<script src="games/store.js" defer></script>
 </body>
 </html>
 

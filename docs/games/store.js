@@ -1,0 +1,155 @@
+/* Game Library store pages (Steam-style, simpler), rendered from games/catalog.json.
+ * One renderer for every game: the static #stkStore block in games.html stays as the
+ * no-JavaScript fallback. Text goes in with textContent only (never innerHTML).
+ * Muted autoplay only when the player is on screen, never with reduced motion or data saver. */
+(function () {
+  "use strict";
+  var holder = document.getElementById("featured");
+  if (!holder || !window.fetch) return;
+  var catalog = null, observer = null;
+
+  function el(tag, attrs, kids) {
+    var e = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      if (k === "text") e.textContent = attrs[k];
+      else if (k === "class") e.className = attrs[k];
+      else if (attrs[k] !== null && attrs[k] !== undefined) e.setAttribute(k, attrs[k]);
+    });
+    (kids || []).forEach(function (c) { if (c) e.appendChild(c); });
+    return e;
+  }
+  function url(path, local) { return local ? path : catalog.videos_base + path; }
+
+  function mediaOf(g) {
+    var t = g.tutorial, out = [];
+    g.media.forEach(function (m) {
+      if (m.kind === "tutorial") {
+        if (!t) return;
+        out.push({label: m.label + " · " + t.duration, strip: m.label, sub: t.duration + " · " + m.sub,
+                  src: url(t.video), poster: url(t.thumbnail), cc: url(t.captions_vtt)});
+      } else if (m.kind === "short") {
+        if (!t || !t.short) return;
+        out.push({label: m.label + " · vertical", strip: m.label, sub: t.short_duration + " · " + m.sub,
+                  src: url(t.short), poster: url(t.thumbnail), cc: url(t.captions_vtt)});
+      } else {
+        out.push({label: m.label + (m.duration ? " · " + m.duration : ""), strip: m.label, sub: m.sub,
+                  src: url(m.src, m.local), poster: url(m.poster, true), cc: null});
+      }
+    });
+    return out;
+  }
+
+  function render(g) {
+    var media = mediaOf(g), t = g.tutorial;
+    var video = el("video", {controls: "", playsinline: "", muted: "", preload: "metadata", crossorigin: "anonymous",
+                             poster: media[0].poster, "aria-label": g.title + " video", "class": "store-video"});
+    video.muted = true;
+    var track = el("track", {kind: "captions", srclang: "en", label: "English", src: t ? url(t.captions_vtt) : null});
+    if (t) { track.default = true; video.appendChild(track); }
+    var now = el("span", {"class": "now", text: media[0].label});
+    var strip = el("div", {"class": "strip", role: "group", "aria-label": "Videos"});
+    var chapters = el("ol", {"class": "chapters", "aria-label": "Tutorial chapters"});
+    (t ? t.chapters : []).forEach(function (c) {
+      var m = Math.floor(c[0] / 60), s = ("0" + (c[0] % 60)).slice(-2);
+      chapters.appendChild(el("li", {}, [el("button", {type: "button", "data-t": String(c[0])},
+        [el("b", {text: m + ":" + s}), document.createTextNode(" " + c[1])])]));
+    });
+    var buttons = media.map(function (m, i) {
+      var b = el("button", {type: "button", "aria-pressed": i === 0 ? "true" : "false"},
+        [el("img", {src: m.poster, alt: "", loading: "lazy"}),
+         el("span", {text: m.strip}, [el("small", {text: m.sub})])]);
+      b._m = m;
+      strip.appendChild(b);
+      return b;
+    });
+    function pick(b, seek) {
+      buttons.forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+      if (video.getAttribute("data-current") !== b._m.src) {
+        video.setAttribute("data-current", b._m.src);
+        video.poster = b._m.poster;
+        video.src = b._m.src;
+        for (var i = 0; i < video.textTracks.length; i++) video.textTracks[i].mode = b._m.cc ? "showing" : "disabled";
+        chapters.style.display = b._m.cc && t && t.chapters.length ? "" : "none";
+      }
+      now.textContent = b._m.label;
+      if (typeof seek === "number") { video.currentTime = seek; video.muted = false; video.play().catch(function () {}); }
+    }
+    buttons.forEach(function (b) { b.addEventListener("click", function () { pick(b); video.play().catch(function () {}); }); });
+    chapters.addEventListener("click", function (e) {
+      var c = e.target.closest("button[data-t]"); if (!c) return;
+      var cur = buttons.filter(function (x) { return x.getAttribute("aria-pressed") === "true"; })[0];
+      pick(cur && cur._m.cc ? cur : buttons[0], +c.getAttribute("data-t"));  // chapters belong to the tutorial cuts
+    });
+    video.src = media[0].src;
+    video.setAttribute("data-current", media[0].src);
+    chapters.style.display = media[0].cc && t && t.chapters.length ? "" : "none";
+
+    var facts = el("dl", {"class": "facts"});
+    g.facts.forEach(function (f) { facts.appendChild(el("dt", {text: f[0]})); facts.appendChild(el("dd", {text: f[1]})); });
+    var req = el("ul");
+    g.requirements.forEach(function (r) {
+      var li = el("li", {}, [el("b", {text: r[0] + ": "})]);
+      if (r[2]) li.appendChild(el("a", {href: r[2], rel: "noopener", text: r[1]}));
+      else li.appendChild(document.createTextNode(r[1]));
+      req.appendChild(li);
+    });
+    var fine = el("p", {"class": "fine"});
+    if (t) {
+      fine.appendChild(document.createTextNode("Tutorial made with "));
+      fine.appendChild(el("a", {href: "https://github.com/ruslanmv/ai-video-studio", rel: "noopener", text: "AI Video Studio"}));
+      fine.appendChild(document.createTextNode(" · narrated by an AI voice · real gameplay."));
+    } else {
+      fine.textContent = "All videos show real gameplay, recorded offline. A narrated tutorial comes after the owner's review.";
+    }
+    var side = el("aside", {"class": "store-side"}, [
+      el("span", {"class": "badge ready", style: "position:static", text: g.badge}),
+      el("h3", {text: g.title}),
+      el("p", {text: g.pitch}),
+      el("div", {"class": "verdict"}, [el("b", {text: g.verdict.headline}), document.createTextNode(" " + g.verdict.detail + " "),
+                                       el("small", {text: g.verdict.note})]),
+      facts,
+      el("div", {"class": "tags"}, g.tags.map(function (x) { return el("span", {text: x}); })),
+      el("div", {"class": "buy"}, [el("div", {"class": "price", text: "Free"}),
+        el("a", {"class": "btn btn-primary", href: g.links.ai, rel: "noopener", text: "Get the AI"}),
+        el("a", {"class": "btn btn-secondary", href: g.links.game, rel: "noopener", text: "Get the game"})]),
+      el("details", {"class": "sysreq"}, [el("summary", {text: "System requirements"}), req]),
+      fine
+    ]);
+    var store = el("div", {"class": "store", id: g.id === "supertuxkart" ? "stkStore" : "store-" + g.id, "data-game": g.id}, [
+      el("div", {"class": "store-media"}, [el("div", {"class": "player"}, [video, now]), strip, chapters]),
+      side
+    ]);
+    var old = holder.querySelector(".store");
+    if (old) old.parentNode.replaceChild(store, old); else holder.querySelector(".section-inner").appendChild(store);
+
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var save = navigator.connection && navigator.connection.saveData;
+    if (observer) observer.disconnect();
+    if (!reduce && !save && "IntersectionObserver" in window) {
+      observer = new IntersectionObserver(function (es) {
+        es.forEach(function (e) {
+          if (e.isIntersecting && video.paused && video.muted && !video.dataset.started) { video.dataset.started = "1"; video.play().catch(function () {}); }
+          else if (!e.isIntersecting && video.muted && !video.paused) video.pause();
+        });
+      }, {threshold: 0.6});
+      observer.observe(video);
+    }
+  }
+
+  function wanted() {
+    var m = /game=([a-z0-9_-]+)/.exec(location.hash);
+    var id = m ? m[1] : null;
+    return catalog.games.filter(function (g) { return g.id === id; })[0] || catalog.games[0];
+  }
+  function show(scroll) {
+    render(wanted());
+    if (scroll) holder.scrollIntoView({behavior: "smooth", block: "start"});
+  }
+
+  fetch("games/catalog.json").then(function (r) { return r.json(); }).then(function (c) {
+    if (!c || c.schema !== "games-catalog.v1" || !c.games || !c.games.length) return;
+    catalog = c;
+    show(/game=/.test(location.hash));
+    window.addEventListener("hashchange", function () { if (/game=/.test(location.hash)) show(true); });
+  }).catch(function () { /* keep the static block */ });
+})();
