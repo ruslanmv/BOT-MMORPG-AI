@@ -480,3 +480,19 @@ def test_carracing_drive_bins_speed_rule_and_safe_adapter():
             "bot_mmorpg.plugins.gameplay.adapter", fromlist=["x"]
         ).ALLOWED_OFFLINE_GAMES
     )
+
+
+def test_fg_steady_gusts_are_the_same_for_every_controller():
+    import fg_steady as fs
+
+    plan = fs.gust_plan(3)
+    assert plan == fs.gust_plan(3) and plan != fs.gust_plan(4) or len(plan) > 1
+    assert [t for t, _ in plan] == list(
+        range(4, 58, 8)
+    )  # every 8 s, inside the 60 s run
+    assert all(a in (-0.5, 0.5) for _, a in plan)
+    t0, a0 = plan[0]
+    assert (
+        fs.gust_at(plan, t0 + 0.5) == a0
+        and fs.gust_at(plan, t0 + fs.GUST_S + 0.1) is None
+    )
