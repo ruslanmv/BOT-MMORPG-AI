@@ -721,7 +721,7 @@ limitations under the License.
 
 <p align="center"><img src="docs/images/diagram-autoteach.svg" alt="Choose, approve, train, test, keep only a better model" width="720"></p>
 
-| 1 · Pick your game | 2 · Check the plan | 3 · See the result |
+| 1 · Pick your game | 2 · Pick a recording, press Approve | 3 · See the result |
 |:---:|:---:|:---:|
 | <img src="docs/images/premium-autoteach/step1-source.png" width="260"> | <img src="docs/images/premium-autoteach/step3-review.png" width="260"> | <img src="docs/images/premium-autoteach/result.png" width="260"> |
 
@@ -729,7 +729,7 @@ limitations under the License.
 
 <p align="center"><img src="tauri-ui/images/diagram-console-capture.svg" alt="Console to capture card, card to TV and PC" width="640"></p>
 
-**🏷️ Show it what's on screen:** press 1, 2, 3… to tag a few pictures. The AI does the rest.
+**🏷️ Show it what's on screen:** press 1, 2, 3… to tag a few pictures. Your recording then shows **Ready**. Stuck? Open **💡 Game tips**.
 
 <p align="center"><img src="docs/images/premium-labeling.png" alt="Tag a picture with one key" width="560"></p>
 
@@ -749,4 +749,4 @@ limitations under the License.
 
 - 🔒 Works offline. Signing in with OllaBridge is optional.
 - 🎮 It only watches your console. It never presses buttons for you.
-- 🚫 Single-player only. No online games.
+- 🤖 Bots only where the game allows them (like Screeps, Battlesnake or your own server). Never in games that forbid bots.
