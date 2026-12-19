@@ -32,6 +32,11 @@ import time
 from pathlib import Path
 
 SOLDIER = ("infantry", "cavalry", "champion")
+STEP_S = 0.2  # one RL step = one 200 ms simulation turn (measured)
+MARCH_STEPS = 150  # 30 s: both armies walk toward the middle (they start ~700 m apart)
+ORDER_EVERY = (
+    10  # our rule gives orders every 2 s (re-ordering every turn restarts paths)
+)
 
 
 def parse_seeds(text):
@@ -47,6 +52,12 @@ def parse_seeds(text):
 
 def soldiers(state, owner):
     return [u for u in state.units(owner=owner) if any(k in u.type() for k in SOLDIER)]
+
+
+def midpoint(units):
+    xs = [u.position()[0] for u in units]
+    zs = [u.position()[1] for u in units]
+    return sum(xs) / len(xs), sum(zs) / len(zs)
 
 
 def dist(a, b):
@@ -79,16 +90,29 @@ def fight(game, za, config, policy, seed, steps):
     state = game.reset(json.dumps(cfg))
     start_mine = soldiers(state, 1)
     hp0 = sum(u.health() for u in start_mine) or 1.0
-    first = True
     for step in range(steps):
         mine, theirs = soldiers(state, 1), soldiers(state, 2)
         if not mine or not theirs:
             break
-        acts = [(1, a) for a in orders(policy, mine, theirs, step, rnd, za, memory)]
-        if first:  # the enemy army marches on ours (same order for every policy)
-            acts += [(2, za.actions.attack(theirs, mine[0]))]
-            first = False
-        state = game.step(acts)
+        acts = []
+        if (
+            step == 0
+        ):  # the same opening for every policy: both armies march to the middle
+            mx, mz = midpoint(mine + theirs)
+            acts = [
+                (1, za.actions.walk(mine, mx, mz)),
+                (2, za.actions.walk(theirs, mx, mz)),
+            ]
+        elif step == MARCH_STEPS:  # then the enemy attacks (the game's own fighting)
+            acts = [(2, za.actions.attack(theirs, mine[0]))]
+        if (
+            step >= MARCH_STEPS and step % ORDER_EVERY == 0
+        ):  # our rule, every 2 s of game time
+            acts += [
+                (1, a) for a in orders(policy, mine, theirs, step, rnd, za, memory)
+            ]
+        # the client takes the actions and their player ids as two lists
+        state = game.step([a for _, a in acts], player=[p for p, _ in acts])
     mine, theirs = soldiers(state, 1), soldiers(state, 2)
     return {
         "policy": policy, "seed": seed, "steps": step + 1,
@@ -108,7 +132,7 @@ def main(argv=None) -> int:
     )
     p.add_argument("--seeds", default="1-5")
     p.add_argument("--policies", default="idle,nearest,focus,random")
-    p.add_argument("--steps", type=int, default=300)
+    p.add_argument("--steps", type=int, default=600)
     p.add_argument("--port", type=int, default=6020)
     p.add_argument("--out", required=True)
     a = p.parse_args(argv)

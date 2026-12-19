@@ -27,3 +27,9 @@ the weakest enemy), `random`. Score: wins (every enemy soldier gone, some of our
 our soldiers' health left, over seeds 1-5, max 300 steps. **This batch measures baselines only**;
 no learned or OllaBridge player is claimed. A future player is compared with these numbers under
 a rule written before its test.
+
+Harness fixes before any valid fight (2026-12-18): the first try sent every order as a
+(player, action) pair, which the A26 client ignores (it takes actions and player ids as two lists),
+so nothing moved; the armies also start ~700 m apart and one RL step is a 200 ms turn. Now every
+fight opens the same way (both armies walk to the middle for 30 s, then the enemy attacks), our rule
+gives orders every 2 s, and a fight lasts 600 steps (2 minutes of game time).
