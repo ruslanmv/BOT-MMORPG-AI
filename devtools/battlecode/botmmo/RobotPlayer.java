@@ -13,7 +13,8 @@ public class RobotPlayer {
     static MapLocation explore = null;
     static MapLocation mine = null;
     static final int CARRY_HOME = 20;     // bring cheese home once carrying this much
-    static final int START_RATS = 2;      // cheap starters; later rats only from profit
+    static final int START_RATS = 6;      // early pack (half hunt); later rats only from profit
+    static final int START_FLOOR = 2200;  // the early pack is built only while this much cheese is left
     static final int MAX_RATS = 10;       // rats built by this king (counted, not sensed)
     static final int MAX_RAT_COST = 40;   // rats get dearer as more are built
     static int built = 0;
@@ -45,7 +46,7 @@ public class RobotPlayer {
         int cost = rc.getCurrentRatCost();
         // spend only profit: stay above where we would be with no income at all
         int noIncome = GameConstants.INITIAL_TEAM_CHEESE - GameConstants.RAT_KING_CHEESE_CONSUMPTION * rc.getRoundNum();
-        boolean afford = built < START_RATS || rc.getAllCheese() - cost >= noIncome;
+        boolean afford = (built < START_RATS && rc.getAllCheese() - cost >= START_FLOOR) || rc.getAllCheese() - cost >= noIncome;
         if (rc.isActionReady() && afford && built < MAX_RATS && cost <= MAX_RAT_COST) {
             for (Direction d : DIRS) {
                 MapLocation at = rc.getLocation().add(d).add(d);
@@ -77,14 +78,20 @@ public class RobotPlayer {
         int kx = rc.readSharedArray(0), ky = rc.readSharedArray(1);
         if (kx > 0 && ky > 0) king = new MapLocation(kx - 1, ky - 1);
         biteNearby(rc);
-        // an enemy king in sight: go for it
+        // an enemy king in sight: tell everyone (shared array 2,3 = spot, 4 = round) and go for it
         for (RobotInfo r : rc.senseNearbyRobots(-1, rc.getTeam().opponent())) {
-            if (r.getType() == UnitType.RAT_KING) { step(rc, r.getLocation()); return; }
+            if (r.getType() == UnitType.RAT_KING) {
+                rc.writeSharedArray(2, r.getLocation().x + 1);
+                rc.writeSharedArray(3, r.getLocation().y + 1);
+                rc.writeSharedArray(4, Math.min(rc.getRoundNum() / 2, GameConstants.COMM_ARRAY_MAX_VALUE));
+                step(rc, r.getLocation());
+                return;
+            }
         }
-        // hunters only once we are rich: visit the mirror images of our king's start
-        int noIncome = GameConstants.INITIAL_TEAM_CHEESE - GameConstants.RAT_KING_CHEESE_CONSUMPTION * rc.getRoundNum();
-        boolean rich = rc.getRoundNum() > 600 && rc.getAllCheese() > noIncome + 200;
-        if (rich && rc.getID() % 2 == 1 && king != null) {
+        // hunters (odd IDs): a recent sighting first, else the mirror images of our king's start
+        if (rc.getID() % 2 == 1 && king != null) {
+            int ex = rc.readSharedArray(2), ey = rc.readSharedArray(3), seen = rc.readSharedArray(4) * 2;
+            if (ex > 0 && ey > 0 && rc.getRoundNum() - seen <= 60) { step(rc, new MapLocation(ex - 1, ey - 1)); return; }
             int w = rc.getMapWidth() - 1, h = rc.getMapHeight() - 1;
             if (guesses == null) guesses = new MapLocation[] {
                 new MapLocation(w - king.x, h - king.y), new MapLocation(w - king.x, king.y), new MapLocation(king.x, h - king.y)};
