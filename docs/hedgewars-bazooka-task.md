@@ -65,3 +65,22 @@ target, or let it pick among a few candidate shots that a quick terrain check co
 - **New final test, run once:** maps **Cake, Eyes, Hydrant, PirateFlag, Islands, Ruler**, seeds
   1-3, 6 scenarios each, winds −50, 0, 50; the student is frozen (hash here) first.
 - Same baselines and the same pass rule: student ≥ random + 0.25 AND ≥ no-wind + 0.05.
+
+### v2 tuning (v1 test maps, already used up; final maps not touched) — 2026-12-19
+Share of hittable scenarios hit, on the 6 v1 test maps (no-wind baseline 0.447, random 0.022):
+
+| Student version | Trained on | Score |
+|---|---|---|
+| full 24 × 12 picture | 10 training maps | 0.132 |
+| pooled 12 × 6 picture | 10 training maps | 0.157 |
+| height profile only | 10 training maps | 0.305 |
+| blank picture (picture removed) | 10 training maps | 0.350 |
+| pooled 12 × 6 picture | 10 + 21 extra maps (535 more scenarios, 1,927 training rows) | 0.239 |
+
+No version came close to the no-wind aim (0.447), so **v2 stops here** and the final test was
+**not run**: the 6 final maps (Cake, Eyes, Hydrant, PirateFlag, Islands, Ruler) stay unused for a
+better design. What we learned: the terrain picture makes the student worse, not better (the less
+picture, the higher the score), and more maps did not fix it. The no-wind aim is simple physics
+and already strong; a better next design is a student that only **corrects** the no-wind aim for
+wind and obstacles, instead of choosing a shot from scratch. Extra-map data:
+`.dev-data/sims/runs/hw-train2.jsonl` (ClimbHome had no usable spots; Control timed out).
