@@ -45,6 +45,7 @@ type of game"): update both together.
 | OpenTTD | PASS | official GameScript/AI API only |
 | Wesnoth | PASS (narrow) | — |
 | Neural MMO 2.0 | PASS 40/40 (1.69× life) | remember tiles, BFS to water/food, drink/eat to 90 before leaving, avoid NPCs (`docs/neural-mmo-task.md`) |
+| Hungry Geese (Kaggle) | PASS 141/200 first vs 3 greedy | the score is mostly survival time: staying short (no food once 6 long) raised wins from 62 % to 72 %; flood fill + avoid cells another head can reach (`docs/hungry-geese-task.md`) |
 | ConnectX (Kaggle) | PASS 99/100 | plain alpha-beta search with bitboards and iterative deepening inside a 0.8 s budget; random opening moves per seed because the built-in bots are deterministic (`docs/connectx-task.md`) |
 | Kore Fleets (Kaggle) | paused (~30 % vs built-in) | the built-in bot wins by founding shipyards faster; a "save ships to expand" rule deadlocked (no mining, no income). Kept: home guard sized to nearby enemy ships; predict enemy fleet paths and avoid bigger fleets (`docs/kore-fleets-task.md`) |
 | Battlecode | 11/16, no pass yet | shared mine spots did not help; next: attack the enemy king early (`docs/battlecode-task.md`) |

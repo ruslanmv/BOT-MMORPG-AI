@@ -32,3 +32,15 @@ its final reward is strictly the highest (a tie for first is not a win).
 | v2 (seeds 1-25) | **69 / 100** | **100 / 100** | |
 
 **Frozen before the final:** `devtools/geese/bots.py` sha256 `4bbf64c3cf5cac32…`.
+
+## Final result (2026-12-20): **PASS**
+Seeds 4001-4050, our bot in each seat, run once; `bots.py` hash unchanged after the run
+(`4bbf64c3…`).
+
+| Opponents | Our bot first (strictly) | Rule |
+|---|---|---|
+| 3 × greedy | **141 / 200 (70.5 %)** | ≥ 50 % (one seat alone: 25 %) |
+| 3 × random | **200 / 200** | ≥ 90 % |
+
+Both opponents are the engine's built-in bots. Entering the online Kaggle competition would
+be a public entry and needs the owner's OK.
