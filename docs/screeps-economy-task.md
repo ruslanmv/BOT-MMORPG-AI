@@ -69,3 +69,17 @@ naive in ≥ 8 of 10 rooms AND mean ≥ 1.2 × naive), same fixed naive bot (`5b
 - Design/tuning seeds: 1-5 and the used-up v1 test seeds 1001-1010.
 - **New final test seeds: 2001-2010, run once** after the v2 planner is frozen (hash written
   here before the test).
+
+### v2 tuning results (tuning seeds 1001-1005 only; final seeds 2001-2010 not played)
+| Seed | naive | v2 (5 workers) | v2b (6 workers) | v3 (static miners) |
+|---|---|---|---|---|
+| 1001 | 1,771 | 2,422 | 2,334 | 2,038 |
+| 1002 | 1,387 | 1,234 | 1,233 | 1,219 |
+| 1003 | 1,597 | 2,200 | 2,211 | 1,972 |
+| 1004 | 1,085 | 1,129 | 1,160 | 1,336 |
+| 1005 | 1,259 | 1,354 | 1,376 | 1,356 |
+| wins / mean ratio | | 4 / 1.17 | 4 / **1.171** | 4 / 1.116 |
+
+None reaches the 1.2 ratio on the tuning seeds. v3 (miners + pickup workers; extensions dropped
+because each costs 3,000 energy) spends too long setting up to pay back inside 1,000 ticks.
+`bots/planner.js` is back to v2b, the best; not frozen and the final test is not run yet.
