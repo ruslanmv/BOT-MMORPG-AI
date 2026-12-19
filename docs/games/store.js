@@ -167,7 +167,10 @@
       el("a", {href: "#game=" + g.id, "aria-label": g.title + " store page"}, [img]),
       el("span", {"class": "badge " + (g.audience === "public" ? "ready" : "test"), text: g.badge}),
       g.needs_review ? el("span", {"class": "badge new", text: "🆕 New"}) : null,
-      el("span", {"class": "count", text: "🎞 " + media.length + (media.length === 1 ? " video" : " videos")})
+      (function () {
+        var vids = media.filter(function (m) { return !m.img; }).length, shots = media.length - vids;
+        return el("span", {"class": "count", text: "🎞 " + vids + (vids === 1 ? " video" : " videos") + (shots ? " · 📷 " + shots : "")});
+      })()
     ]);
     if (preview && previewOk()) {
       var v = el("video", {muted: "", loop: "", playsinline: "", preload: "none", "aria-hidden": "true", tabindex: "-1"});
