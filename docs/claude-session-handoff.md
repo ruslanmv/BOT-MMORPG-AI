@@ -244,3 +244,7 @@ Gotchas: OpenTTD `-c <cfg>` makes that folder the personal folder (AI in `<dir>/
 via `scripts/game_start.scr` (`start_ai BotRoute mode=1`); 13.4 has no `build_public_roads`;
 nested `foreach` over one AIList breaks it. `docs/*results/*.json` is git-ignored: add with `-f`.
 Owner decisions: G06 freeze, G07 mounting + UI, Endless Sky dev-sandbox keys, publishing.
+
+**Owner decision (2026-12-19):** no more SuperTuxKart driving retries (G02/G02b). The published
+SuperTuxKart model (kart close ahead, 72% on unseen tracks) and its tutorial already work; keep
+them as they are. The G02/G02b write-ups stay as history only.

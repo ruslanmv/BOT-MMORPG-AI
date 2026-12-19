@@ -143,7 +143,7 @@ The video rule above is **added to** the next-generation factory plan
 ([next-generation-model-factory.md](next-generation-model-factory.md)); it does not replace it, and the
 SuperTuxKart video is **not** made again (section 0). Continue the plan in this priority order:
 
-**G02 SuperTuxKart retry → 0 A.D. (new) → G03 steady flight → G07 Play mode → G06 review →
+**~~G02 SuperTuxKart retry~~ (dropped by the owner on 2026-12-19: the SuperTuxKart model and tutorial already work) → 0 A.D. (new) → G03 steady flight → G07 Play mode → G06 review →
 G05 LunarLander → G08 Luanti → G09**
 
 | Item | Status | What | Video step |
