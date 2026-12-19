@@ -144,6 +144,17 @@
       "design": ".dev-data/sims/venv-kaggle/bin/python devtools/connectx/duel.py --a searcher --b negamax --seeds 1-30 --out runs.jsonl",
       "needs": "pip install kaggle-environments==1.33.3 into .dev-data/sims/venv-kaggle",
       "next": "a stronger opponent (e.g. a deeper searcher) before any online entry"
+    },
+    {
+      "id": "neural-mmo",
+      "title": "Neural MMO 2.0 (free MMO, own local world)",
+      "status": "PASS (40/40 vs forager 1.69x life; 40/40 vs random)",
+      "doc": "docs/neural-mmo-task.md",
+      "data": "docs/neural-mmo-results/",
+      "bot": "devtools/nmmo/bots.py",
+      "design": ".dev-data/sims/venv-nmmo/bin/python devtools/nmmo/arena.py --a survivor --b forager --seeds 1-20 --out runs.jsonl",
+      "needs": "pip install nmmo==2.1.2 into .dev-data/sims/venv-nmmo (Python 3.10)",
+      "next": "combat and gathering tasks; a stronger opponent"
     }
   ]
 }
