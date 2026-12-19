@@ -236,7 +236,7 @@ G02 SuperTuxKart retry → 0 A.D. (new) → G03 steady flight → G07 Play mode 
 | G07 Play mode | Backend `plugins/gameplay/{play,api}.py`, tested end to end on CarRacing; **not mounted** in the sidecar, no UI yet | `docs/g07-play-mode.md` |
 | G06 review | Exporter writes `bot-model-export.v1` (reads `model-ready.v1`); schema **not frozen** (owner) | `devtools/model_ready/` |
 | G05 LunarLander | **FAIL** at validation: teacher 9/10, students v1 and v2 (+1 DAgger round) 0/10; final test seeds 1000-1019 **unused** | `docs/g05-carracing-driving.md` |
-| G08 Luanti v2 | **FAIL** on the pre-declared sand criterion (sand F1 0.00; the test worlds held only 1 sand picture). v2 beat v1 elsewhere: 580 vs 528 of 900, macro-F1 0.537 vs 0.467, tree 0.30, leaves 0.60. Not published | `docs/g08-luanti.md` |
+| G08 Luanti v2 | **FAIL** on the pre-declared sand criterion (sand F1 0.00; the test worlds held only 1 sand picture). v2 beat v1 elsewhere: 580 vs 528 of 900, macro-F1 0.537 vs 0.467, tree 0.30, leaves 0.60. Not published. Fair retry on desert-rich worlds: only 33 sand pictures (rule needed 40), so not measurable | `docs/g08-luanti.md` |
 | G09 OpenTTD bus route | **PASS** (official NoAI script, headless, 3 game years ≈ 1 s): planner beats idle 9/10 new maps, mean cash 39,381 vs random −4,716 / idle −6,709 | `docs/g09-openttd-route.md`, `devtools/sim_games/ottd_route.py`, `ottd_ai/BotRoute/` |
 | G09 Endless Sky | Blocked for closed-loop control via an official interface (test runner is scripted, no live channel); perception stays | `docs/g09-endless-sky.md` |
 
