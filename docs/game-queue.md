@@ -2,7 +2,7 @@
 
 **Focus changed (owner, 2026-12-19):** online multiplayer automation where bots are allowed
 (see CLAUDE.md). New videos and model publishing are paused unless the owner asks. First online
-candidates: Screeps (programmable MMO; local server works, `docs/screeps-feasibility.md`), Battlesnake, MIT Battlecode, Robocode Tank Royale, Lux AI,
+candidates: Screeps (programmable MMO; local server works, `docs/screeps-feasibility.md`), Battlesnake (local engine works, `docs/battlesnake-feasibility.md`), MIT Battlecode, Robocode Tank Royale, Lux AI,
 and our own servers for OpenTTD / Warzone 2100 / Wesnoth / Luanti. Each needs a check of its bot
 rules and official API, a local test first, and the owner's OK before going online.
 
