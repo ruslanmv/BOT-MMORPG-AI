@@ -59,3 +59,13 @@ upgrading much sooner; the planner only wins where its bigger economy pays off b
 Next try (new rule first): stop spawning earlier (target by source capacity), send energy to
 the controller first once 4 workers exist, and test over a longer horizon too. Data:
 `docs/screeps-results/`.
+
+## Retry v2 (owner asked, 2026-12-19) — written before any v2 test
+Same setup, same score (controller points after 1,000 ticks), same pass rule (planner beats
+naive in ≥ 8 of 10 rooms AND mean ≥ 1.2 × naive), same fixed naive bot (`5baedbcc…`).
+- Planner v2 changes: start with 2 cheap workers; then 2-WORK workers up to what the sources can
+  feed (5 workers ≈ 10 WORK parts); once 4 workers exist, energy goes to the controller first and
+  the spawn is refilled only when another worker is really needed.
+- Design/tuning seeds: 1-5 and the used-up v1 test seeds 1001-1010.
+- **New final test seeds: 2001-2010, run once** after the v2 planner is frozen (hash written
+  here before the test).
