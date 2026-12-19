@@ -48,6 +48,18 @@
       "next": "add sap (fighting) and energy management; an online entry needs the owner's OK"
     },
     {
+      "id": "robocode",
+      "game": "Robocode Tank Royale 1.6.0 (official runner, local)",
+      "kind": "online-allowed bot platform",
+      "status": "pass",
+      "doc": "docs/robocode-task.md",
+      "data": "docs/robocode-results/",
+      "bot": "devtools/robocode/bots/Hunter/Hunter.java",
+      "design": "cd devtools/robocode && java -cp lib/robocode-tankroyale-runner.jar:. Bench Hunter Spinner 20 10",
+      "needs": "Java 21; devtools/robocode/fetch_lib.sh (jars from Maven Central)",
+      "next": "test against stronger community bots; an online league needs the owner's OK"
+    },
+    {
       "id": "openttd",
       "game": "OpenTTD bus route (own game, GameScript/AI API)",
       "kind": "own/private server",

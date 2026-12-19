@@ -235,3 +235,27 @@ Small additive edits to existing files, each a no-op when no base is chosen:
 Before B4 reaches players, the full test suite must show that every existing plan,
 model bundle, offline workflow, download, activation and rollback still works with
 Smart Base off.
+
+### Third try: gentle training of the universal base (rule written 2026-12-19, before any run)
+
+Same universal base as the second try (file `b0-universal/backbone_features.pt`, sha256
+`7b115d0161c28902…`, SuperTuxKart never seen), new way of training on top of it. Candidates:
+
+| Name | New layers only first | Base layers then learn at |
+|---|---|---|
+| G1 | 1 epoch | 0.1× the normal rate |
+| G2 | 2 epochs | 0.1× |
+| G3 | 1 epoch | 0.01× |
+| G4 | all 6 epochs | 0 (frozen base) |
+
+**Choosing (validation only):** train on 7 SuperTuxKart training tracks (abyss, black_forest,
+cornfield_crossing, fortmagma, gran_paradiso_island, snowtuxpeak, stk_enterprise), score
+on 3 held-out training tracks (hacienda, scotland, volcano_island). Seeds 0-2, full and
+quarter data. The candidate with the best mean gain over "from zero" (both data sizes
+averaged) is chosen. The 6 fresh-test tracks are not touched while choosing.
+
+**Final (once):** the chosen candidate, all 10 training tracks, scored on the 6 fresh-test
+tracks, seeds 0-2, full and quarter data. **The base passes** if its mean gain is at least
+**+0.03 macro-F1** at full data, or with a quarter of the pictures it is **within 0.01 of
+"from zero" at full data** (0.800). Otherwise it fails and stays unpublished, and the
+app switch stays unbuilt.

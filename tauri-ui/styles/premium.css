@@ -294,3 +294,7 @@ div.pm-blockers { padding-left: 14px; }
 /* developer test worlds: hidden by default, marked when shown */
 .ms-badge.dev { background: rgba(250, 204, 21, 0.14); color: #facc15; border: 1px solid rgba(250, 204, 21, 0.35); }
 .ms-devnote { margin: 4px 0 10px; }
+.pm-recipe { margin: 12px 0; padding: 8px 12px; border-radius: 10px; background: rgba(255,255,255,0.04); }
+.pm-recipe summary { cursor: pointer; font-weight: 600; }
+.pm-recipe-list { margin: 8px 0 4px 18px; line-height: 1.5; }
+.pm-recipe-general { margin-top: 6px; }

@@ -21,6 +21,7 @@ from . import PLUGIN_VERSION, account
 from . import teacher as teacher_mod
 from . import dataset as ds_mod
 from .advisor import hardware_report, propose_plan
+from .recipes import all_recipes, recipe_for
 from .gateway import LOCAL_DEFAULT_BASE, GatewayConfig, GatewayError, OllaBridgeClient
 from .runner import ApprovalError, AutoTeachManager, BusyError
 from .schemas import (
@@ -184,6 +185,7 @@ def make_router(
             "teachers": [{"id": t, "label": TEACHERS[t]} for t in TEACHER_ROUTES],
             "architectures": list(ARCHITECTURES),
             "job_states": list(JOB_STATES),
+            "recipes": all_recipes(),
         }
 
     @router.post("/plan")
@@ -209,6 +211,8 @@ def make_router(
             "plan": p.to_dict(),
             "plan_hash": p.plan_hash,
             "session": decision.to_dict(),
+            # Suggestions only: not part of the plan or its hash.
+            "recipe": recipe_for(sel.get("genre")),
         }
 
     @router.post("/gateway/preflight")

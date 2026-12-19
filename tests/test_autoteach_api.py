@@ -137,3 +137,35 @@ def test_sidecar_mounts_premium_routes(monkeypatch, tmp_path):
     assert (tmp_path / "premium").is_dir()
     # existing routers still mounted
     assert c.get("/jobs", headers={"x-auth-token": "tok"}).status_code == 200
+
+
+def test_genre_recipes_are_suggestions_and_never_change_the_plan(client):
+    """Tips per type of game come with the catalog and the plan, but a genre in the
+    selection never changes the plan or its hash."""
+    from bot_mmorpg.plugins.ai_training.recipes import GENRE_RECIPES, recipe_for
+
+    cat = client.get("/premium/catalog", headers=H).json()
+    genres = {r["genre"] for r in cat["recipes"]}
+    assert genres == set(GENRE_RECIPES)
+    for r in cat["recipes"]:
+        assert r["start_from"] == "zero" and r["teach"] and r["avoid"]
+        assert r["effort"] in cat["efforts"] and r["general_tips"]
+
+    plain = client.post("/premium/plan", json={"selection": SEL}, headers=H).json()
+    racing = client.post(
+        "/premium/plan", json={"selection": dict(SEL, genre="racing")}, headers=H
+    ).json()
+
+    def same(plan):  # every plan gets a fresh id and time; compare the rest
+        return {
+            k: v
+            for k, v in plan.items()
+            if k not in ("plan_id", "created_at", "plan_hash")
+        }
+
+    assert same(racing["plan"]) == same(plain["plan"])
+    assert "genre" not in racing["plan"]
+    assert racing["recipe"]["genre"] == "driving"
+    assert plain["recipe"]["genre"] == "other"
+    assert recipe_for("MMORPG")["genre"] == "rpg"
+    assert recipe_for(None)["genre"] == "other"
