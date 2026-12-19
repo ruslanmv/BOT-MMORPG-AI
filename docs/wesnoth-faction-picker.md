@@ -31,3 +31,19 @@ Baselines on the test maps: **fixed** = the faction with the best overall traini
 ## Pass rule (pre-declared)
 On the test maps the picker's score is **≥ random + 0.10** AND **≥ fixed**. A tie with fixed is
 reported as "no gain over always picking the best faction".
+
+## Result (2026-12-19): PASS (narrow)
+720 training games on 12 maps (67 draws, no errors); 360 test games on 6 new maps (73 draws, no
+errors). Training scores: Undead 0.64, Northerners 0.63, Knalgans 0.50, Rebels 0.49,
+Drakes 0.42, Loyalists 0.33. Picks: vs Drakes → Undead, vs Knalgans → Northerners,
+vs Loyalists → Undead, vs Northerners → Undead, vs Rebels → Knalgans, vs Undead → Rebels.
+
+| On the 6 test maps | Score |
+|---|---|
+| **picker** | **0.611** |
+| fixed (always Undead) | 0.583 |
+| random | 0.500 |
+
+Rule: ≥ random + 0.10 ✅ (0.611 ≥ 0.600), ≥ fixed ✅ (0.611 ≥ 0.583). **PASS**, but narrowly
+(margins 0.011 and 0.028) and each counter-pick is judged on only 12 test games, so the gain is
+small and noisy. Data: `docs/wesnoth-results/`.

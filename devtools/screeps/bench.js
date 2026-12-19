@@ -4,8 +4,8 @@ const fs = require('fs');
 const path = require('path');
 const { ScreepsServer, TerrainMatrix } = require('screeps-server-mockup');
 
-const PLAYERS = ['idle', 'naive', 'planner'];
-const ROOMS = ['W1N1', 'W5N5', 'W9N9']; // far apart; every room is sealed by edge walls
+let PLAYERS = ['idle', 'naive', 'planner']; // --players adds e.g. planner2 (a file in bots/)
+const ROOMS = ['W1N1', 'W5N5', 'W9N9', 'W13N13', 'W17N17']; // far apart; every room is sealed by edge walls
 const CONTROLLER_LEVELS = { 1: 200, 2: 45000, 3: 135000, 4: 405000, 5: 1215000, 6: 3645000, 7: 10935000 };
 
 function rng(seed) { // mulberry32
@@ -68,7 +68,8 @@ async function runSeed(seed, ticks) {
   }
   for (let i = 0; i < PLAYERS.length; i++) {
     const code = fs.readFileSync(path.join(__dirname, 'bots', PLAYERS[i] + '.js'), 'utf8');
-    await server.world.addBot({ username: PLAYERS[i], room: ROOMS[i], x: lay.spawn[0], y: lay.spawn[1], modules: { main: code } });
+    const bot = await server.world.addBot({ username: PLAYERS[i], room: ROOMS[i], x: lay.spawn[0], y: lay.spawn[1], modules: { main: code } });
+    if (process.env.BENCH_LOG === PLAYERS[i]) bot.on('console', (logs) => logs.forEach((l) => console.error(PLAYERS[i] + ': ' + l)));
   }
   await server.start();
   const t0 = Date.now();
@@ -89,6 +90,7 @@ function parseSeeds(s) { return s.split(',').flatMap((p) => { const [a, b] = p.s
 (async () => {
   const args = Object.fromEntries(process.argv.slice(2).reduce((acc, v, i, arr) => (v.startsWith('--') ? acc.concat([[v.slice(2), arr[i + 1]]]) : acc), []));
   const ticks = Number(args.ticks || 1000);
+  if (args.players) PLAYERS = args.players.split(',');
   for (const seed of parseSeeds(args.seeds || '1')) {
     const r = await runSeed(seed, ticks);
     console.log(JSON.stringify(r));

@@ -1,0 +1,30 @@
+{
+ "model": {
+  "pick": {
+   "Drakes": "Undead",
+   "Knalgan Alliance": "Northerners",
+   "Loyalists": "Undead",
+   "Northerners": "Undead",
+   "Rebels": "Knalgan Alliance",
+   "Undead": "Rebels"
+  },
+  "fixed": "Undead",
+  "overall": {
+   "Drakes": 0.421,
+   "Knalgan Alliance": 0.496,
+   "Loyalists": 0.331,
+   "Northerners": 0.625,
+   "Rebels": 0.487,
+   "Undead": 0.64
+  }
+ },
+ "test": {
+  "picker": 0.611,
+  "fixed": 0.583,
+  "random": 0.5
+ },
+ "pass": true,
+ "gain_over_fixed": true,
+ "test_games": 360,
+ "errors": 0
+}

@@ -115,7 +115,7 @@ def orders(policy, mine, theirs, step, rnd, za, memory):
     raise ValueError(policy)
 
 
-def fight(game, za, config, policy, seed, steps, variety=False):
+def fight(game, za, config, policy, seed, steps, variety=False, enemy_policy="once"):
     rnd, memory = random.Random(seed), {}
     cfg = json.loads(config)
     cfg["settings"]["Seed"] = cfg["settings"]["AISeed"] = seed
@@ -129,7 +129,7 @@ def fight(game, za, config, policy, seed, steps, variety=False):
         for owner, extra in ((1, plan["ours"]), (2, plan["enemy"])):
             cx, cz = midpoint(soldiers(state, owner))
             for i, t in enumerate(extra):
-                spawn(game, t, owner, cx + 6 * (i + 1), cz - 6 * (i + 1))
+                spawn(game, t, owner, cx + 3 * (i + 1), cz - 3 * (i + 1))
         state = game.step([])
     start_mine = soldiers(state, 1)
     start_theirs = len(soldiers(state, 2))
@@ -150,6 +150,11 @@ def fight(game, za, config, policy, seed, steps, variety=False):
             ]
         elif step == MARCH_STEPS:  # then the enemy attacks (the game's own fighting)
             acts = [(2, za.actions.attack(theirs, mine[0]))]
+        elif (
+            enemy_policy == "nearest" and step > MARCH_STEPS and step % ORDER_EVERY == 0
+        ):
+            # setup v2: the enemy keeps fighting, every soldier attacks our nearest soldier
+            acts = [(2, a) for a in orders("nearest", theirs, mine, step, rnd, za, {})]
         if (
             step >= MARCH_STEPS and step % ORDER_EVERY == 0
         ):  # our rule, every 2 s of game time
@@ -162,7 +167,9 @@ def fight(game, za, config, policy, seed, steps, variety=False):
     return {
         "policy": policy, "seed": seed, "steps": step + 1,
         "ours_left": len(mine), "ours_start": len(start_mine), "enemies_left": len(theirs),
-        "enemies_start": start_theirs, "variety": variety,
+        "enemies_start": start_theirs, "variety": variety, "enemy_policy": enemy_policy,
+        "exchange": (start_theirs - len(theirs)) - (len(start_mine) - len(mine)),
+        "decided": (not mine) or (not theirs),
         "health_left": round(sum(u.health() for u in mine) / hp0, 3),
         "win": bool(mine) and not theirs,
     }  # fmt: skip
@@ -182,6 +189,12 @@ def main(argv=None) -> int:
     p.add_argument("--port", type=int, default=6020)
     p.add_argument(
         "--variety", action="store_true", help="per-seed extra soldiers + meeting point"
+    )
+    p.add_argument(
+        "--enemy-policy",
+        default="once",
+        choices=["once", "nearest"],
+        help="once: one attack order (v1); nearest: re-order every 2 s (setup v2)",
     )
     p.add_argument("--out", required=True)
     a = p.parse_args(argv)
@@ -207,7 +220,16 @@ def main(argv=None) -> int:
                 time.sleep(2)
         for seed in parse_seeds(a.seeds):
             for pol in [x.strip() for x in a.policies.split(",") if x.strip()]:
-                r = fight(game, za, config, pol, seed, a.steps, variety=a.variety)
+                r = fight(
+                    game,
+                    za,
+                    config,
+                    pol,
+                    seed,
+                    a.steps,
+                    variety=a.variety,
+                    enemy_policy=a.enemy_policy,
+                )
                 rows.append(r)
                 print(json.dumps(r), flush=True)
     finally:

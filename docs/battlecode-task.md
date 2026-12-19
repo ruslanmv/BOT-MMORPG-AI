@@ -1,0 +1,43 @@
+# MIT Battlecode 2026 — first task: beat the example bot (written before any test, 2026-12-19)
+
+Battlecode 2026 (MIT, https://battlecode.org/): the official scaffold
+(`battlecode/battlecode26-scaffold`, engine 1.2.4 from Battlecode's own package server) runs whole
+matches headless here with `./gradlew run`. Local only; entering the online competition needs the
+owner's OK and the competition's eligibility rules.
+
+Game facts used (engine constants): each team starts with 2,500 cheese and one rat king, which
+eats 2 cheese per round and loses health without it (so an unfed king starves around round
+1,250-1,300). A match is won by killing every enemy rat king; at round 2,000 by more points, then
+more robots alive, then more cheese, then a coin flip.
+
+## Players
+- `examplefuncsplayer` (the scaffold's example bot: walks forward, turns at walls).
+- `botmmo` (ours): the king builds rats while cheese allows; rats pick up cheese, bring it back to
+  the king, and bite enemy rats and kings in reach.
+
+## Games
+Every map is played twice, once on each side (A and B). **Score:** wins of `botmmo`.
+- Design maps (to build and tune `botmmo`): the 33 maps not listed below.
+- **Final test maps, run once** (after `botmmo` is frozen, its hash written here first):
+  averyfineline, cheesefarm, evileye, jail, knifefight, minimaze, pipes, rift, thunderdome,
+  whereisthecheese (10 maps × 2 sides = 20 games).
+
+## Pass rule (pre-declared)
+`botmmo` wins **≥ 18 of the 20** final games, and **none** of those counted wins is a coin flip
+("won arbitrarily").
+
+## Design progress (design maps only; no final-test map played) — 2026-12-19
+Each row: 8 design maps × both sides = 16 games vs `examplefuncsplayer`.
+
+| Version | Wins | What changed / what we learned |
+|---|---|---|
+| v1 | 11 (2 coin flips) | King spent its cheese on rats; on cheese-poor maps it starved first (round 1,250) |
+| v2 | 8 | Half the rats hunted the enemy king at map-mirror spots: no kills, less cheese, starved at 1,220 |
+| v3 | 9 | Spend only profit (stay above the "no income" line); rats camp at cheese mines |
+| v4 | **11** (0 coin-flip wins) | Rats never saw their king (vision is a cone): king now writes its spot to the shared array; blocked rats dig dirt |
+
+How matches are decided here: an unfed king starves at about round 1,310 (2,500 cheese ÷ 2 per
+round, then health), so a team that earns back more than it spends outlives the example bot.
+Still losing: cheesebottles and canyoudig (our king starves at 1,300) and closeup (coin flips).
+Not yet ready for the final test (rule: 18 of 20). Matches: `./gradlew run -PteamA=… -PteamB=…
+-Pmaps=…` in the scaffold; `./gradlew build` also compiles tests and hit Maven Central 429, `run` does not.

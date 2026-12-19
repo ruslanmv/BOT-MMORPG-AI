@@ -33,3 +33,19 @@ Baselines on the test maps: **fixed** = the playstyle with the best overall trai
 ## Pass rule (pre-declared)
 On the test maps the picker's win rate is **≥ random + 0.10** AND **≥ fixed**. If the picker
 only ties fixed, it is reported as "no gain over always picking the best AI".
+
+## Result (2026-12-19): FAIL (no gain over always picking the best AI)
+160 training games on 8 maps, 100 test games on 5 new maps (all decided; no errors or
+timeouts). Training win rates: SemperFi 0.88, Cobra 0.88, NullBot 0.41, Nexus 0.34,
+BoneCrusher 0.00. The picker chose SemperFi against everyone except SemperFi (→ Cobra).
+
+| On the 5 test maps | Win rate |
+|---|---|
+| picker | 0.78 |
+| fixed (always SemperFi) | **0.85** |
+| random | 0.50 |
+
+Rule: ≥ random + 0.10 ✅ (0.78 ≥ 0.60), ≥ fixed ❌ (0.78 < 0.85). **FAIL.** With one or two
+playstyles clearly strongest against everyone, counter-picking has little to win here; the one
+counter-pick (Cobra vs SemperFi) did worse on the new maps. Data: `docs/wz2100-results/`.
+Honest note: matches that ended with neither AI beaten were decided by extracted power (proxy).

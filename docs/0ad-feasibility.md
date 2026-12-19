@@ -48,3 +48,33 @@ Honest notes: these are rules, not a learned AI. The scenario barely changes wit
 is compared, the starting positions and army sizes need to vary per seed. Our side wins with any
 sensible rule because the enemy attacks into our defence; switching targets at random loses.
 Data: `docs/0ad-results/baseline-fights.json`.
+
+## Varied fights (`--variety`, seeds 1-10, 4 rules, 2026-12-19) — setup not good enough yet
+| Rule | Wins | Our health left (mean) |
+|---|---|---|
+| idle | 1/10 | 0.11 |
+| nearest | 1/10 | 0.50 |
+| focus | 1/10 | 0.53 |
+| random | 1/10 | 0.55 |
+
+What the per-fight data shows (`docs/0ad-results/variety-design-fights.jsonl`): most `focus`,
+`nearest` and `random` fights hit the 2-minute limit with the enemy still at full strength (e.g.
+7 of 7 enemy soldiers left) while our soldiers kept 77-80 % health, so often **no real fight
+happened**; probably our soldiers chased an extra enemy soldier spawned in an awkward place. Idle
+soldiers usually died (0 left) after the enemy attacked. So wins are rare for every rule and
+"health left" is not comparable when no fight took place: **no conclusion about tactics** from
+this batch. A batch takes ~2 h here.
+
+Fix to try next (new rule first): spawn the extra soldiers inside each army's group, fight for
+longer (e.g. 1,500 steps = 5 min), and score the **exchange** (enemy soldiers killed minus ours
+lost) instead of wins only.
+
+## Fight setup v2 (written before running it, 2026-12-19)
+Fixes for the varied fights: the enemy is a fixed scripted opponent that re-orders every soldier
+to attack the **nearest** of ours every 2 s (so a fight always happens); extra soldiers spawn
+tightly inside their own army (3 m apart); fights last up to **1,500 steps (5 min)**; every fight
+records the **exchange** = enemy soldiers killed − our soldiers lost, plus wins and health left.
+This batch checks the setup, not a model: seeds 1-5, rules idle / nearest / focus / random.
+**The setup is good enough** if ≥ 80 % of fights end before the limit (one side wiped out) and
+the rules do not all get the same exchange. Only then is a learned or OllaBridge player compared,
+under its own rule written first.

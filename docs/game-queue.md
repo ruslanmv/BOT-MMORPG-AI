@@ -20,7 +20,7 @@ Free and open source; online only on bot-competition platforms that allow bots (
 ## From the owner's research list (order to be refined by sandbox checks)
 | Game | Why | Interface | First check |
 |---|---|---|---|
-| Mindustry | Top new pick (4.8/5 itch.io, ~30k GitHub stars), factory + tower defence | headless server + scripting (Java) | server jar size, Java, headless speed |
+| Mindustry (blocked for now, `docs/mindustry-feasibility.md`) | Top new pick (4.8/5 itch.io, ~30k GitHub stars), factory + tower defence | headless server + scripting (Java) | server jar size, Java, headless speed |
 | Craftium / VoxeLibre | 3D voxel survival research env (Luanti based) | Gymnasium | pip install, CPU frame rate |
 | SuperTuxKart soccer | Car football with pystk2 (not driving; driving retries stay dropped) | pystk2 soccer mode | soccer state in pystk2 here |
 | Google Research Football | Real 3D football for AI research (repo archived) | Python | build on Ubuntu 24.04 / Python 3.13 |
