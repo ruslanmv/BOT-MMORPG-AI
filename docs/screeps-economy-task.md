@@ -35,3 +35,27 @@ full, then fill the spawn or upgrade until empty). This makes the comparison **s
 pass rule is unchanged. The planner was not tuned on the design seeds.
 - Frozen planner: `devtools/screeps/bots/planner.js`, sha256 prefix `abbe5f6e13f29d55`.
 - Fixed naive: `devtools/screeps/bots/naive.js` (sha256 in the result commit).
+
+## Result (2026-12-19): FAIL
+Final test seeds 1001-1010, run once, 1,000 ticks (planner `abbe5f6e…`, fixed naive `5baedbcc…`):
+
+| Seed | naive | planner |
+|---|---|---|
+| 1001 | 1,768 | **2,213** |
+| 1002 | **1,387** | 660 |
+| 1003 | 1,597 | **2,074** |
+| 1004 | **1,085** | 605 |
+| 1005 | **1,259** | 651 |
+| 1006 | **1,200** | 990 |
+| 1007 | **1,190** | 600 |
+| 1008 | 1,597 | **2,433** |
+| 1009 | **921** | 490 |
+| 1010 | **1,210** | 842 |
+
+Planner beat naive in **3 of 10** rooms (rule: ≥ 8); mean 1,156 vs 1,321 (rule: ≥ 1.2 ×).
+**FAIL.** idle scored 0 everywhere. Likely cause: the planner builds 8 workers of 300 energy
+each and spends most of the 1,000 ticks refilling the spawn, while naive's 4 cheap workers start
+upgrading much sooner; the planner only wins where its bigger economy pays off before the end.
+Next try (new rule first): stop spawning earlier (target by source capacity), send energy to
+the controller first once 4 workers exist, and test over a longer horizon too. Data:
+`docs/screeps-results/`.

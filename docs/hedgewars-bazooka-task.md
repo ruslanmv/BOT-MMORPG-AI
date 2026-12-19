@@ -37,3 +37,21 @@ Training data: 10 maps × 5 seeds × 6 scenarios × 4 winds × 162 shots; 740 (s
 pairs had at least one hit. Student trained once (400 epochs, no tuning on any test data).
 Frozen model sha256 prefix **`c5484f4ba42ceac6`** (`.dev-data/sims/runs/hw-student.pt`, made by
 `hw_student.py train`). No test-map shot existed when this was written.
+
+## Result (2026-12-19): FAIL
+Final test, run once: 6 new maps × 3 seeds × 6 scenarios × new winds (−50, 0, 50); 197 of the
+(scenario, wind) cases were hittable by the teacher's grid. Model hash checked: `c5484f4b…`.
+
+| Shot chooser | Hit rate |
+|---|---|
+| teacher (best grid shot at the real wind; ceiling) | 1.000 |
+| no-wind (best grid shot on that spot without wind) | **0.447** |
+| **student** | **0.386** |
+| random grid shot | 0.022 |
+
+Rule: ≥ random + 0.25 ✅ (0.386 ≥ 0.272), ≥ no-wind + 0.05 ❌ (0.386 < 0.497). **FAIL.**
+The student never sees the map, while the no-wind baseline searches the real terrain of each
+spot; on hand-drawn maps the terrain (walls in the way, hill shapes) decides more than the wind.
+Next try (new rule first): give the student a small picture of the terrain between shooter and
+target, or let it pick among a few candidate shots that a quick terrain check confirms. Data:
+`docs/hedgewars-results/hw-test.jsonl`.
