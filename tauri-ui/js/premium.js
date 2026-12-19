@@ -412,6 +412,7 @@
       box.appendChild(h("p", { class: "pm-dim" }, "Collect and tag your own frames in “Label your own frames” below. Only those frames are used."));
     }
 
+    if (s.platform_id !== "research_sim") box.appendChild(recipeBox());
     box.appendChild(teacherBox());
     box.appendChild(advanced());
 
@@ -423,6 +424,34 @@
       h("button", { type: "button", id: "pm-start", class: "pm-btn pm-btn--primary", disabled: !ready || cloudNeedsConsent, "aria-busy": state.starting ? "true" : null, onclick: startJob },
         state.starting ? "Starting…" : "Approve & start training")));
     return box;
+  }
+
+  // Tips per type of game, learned from our own tested models. Suggestions only:
+  // they never change the plan.
+  function recipeBox() {
+    const recipes = (state.catalog && state.catalog.recipes) || [];
+    const d = h("details", { class: "pm-recipe", id: "pm-recipe" });
+    if (!recipes.length) return d;
+    if (!state.recipeGenre) state.recipeGenre = recipes[0].genre;
+    const r = recipes.find((x) => x.genre === state.recipeGenre) || recipes[0];
+    d.open = !!state.recipeOpen;
+    d.addEventListener("toggle", () => { state.recipeOpen = d.open; });
+    d.appendChild(h("summary", {}, "💡 Tips for your type of game"));
+    d.appendChild(h("label", { class: "pm-label", for: "pm-recipe-genre" }, "Type of game"));
+    const sel = h("select", { id: "pm-recipe-genre", class: "pm-select", onchange: (e) => { state.recipeGenre = e.target.value; render(); } });
+    for (const x of recipes) sel.appendChild(h("option", { value: x.genre, selected: x.genre === r.genre }, x.label));
+    d.appendChild(sel);
+    const ul = h("ul", { class: "pm-recipe-list" },
+      h("li", {}, h("b", {}, "Teach: "), r.teach),
+      h("li", {}, h("b", {}, "Avoid: "), r.avoid),
+      h("li", {}, h("b", {}, "Record: "), r.record),
+      h("li", {}, h("b", {}, "Training time: "), (state.catalog.efforts[r.effort] || {}).label || r.effort));
+    d.appendChild(ul);
+    if (r.evidence && r.evidence.length) d.appendChild(h("p", { class: "pm-dim" }, "Tested by us: " + r.evidence.join(" · ")));
+    const g = h("details", { class: "pm-recipe-general" }, h("summary", {}, "Tips for every game"),
+      h("ul", { class: "pm-recipe-list" }, (r.general_tips || []).map((t) => h("li", {}, t))));
+    d.appendChild(g);
+    return d;
   }
 
   let planSoon = null;
