@@ -55,3 +55,13 @@ spot; on hand-drawn maps the terrain (walls in the way, hill shapes) decides mor
 Next try (new rule first): give the student a small picture of the terrain between shooter and
 target, or let it pick among a few candidate shots that a quick terrain check confirms. Data:
 `docs/hedgewars-results/hw-test.jsonl`.
+
+## Retry v2 with a terrain picture (owner asked, 2026-12-19) — written before any v2 test
+- The student also gets a **terrain picture**: a 24 × 12 grid of solid/empty cells covering the
+  box from 100 px left of the leftmost hedgehog to 100 px right of the rightmost, and from 600 px
+  above the higher one to 50 px below the lower one (filled with the game's obstacle test).
+- Shots to the left are mirrored (picture, dx, wind and angle) so the network learns one side.
+- Training/tuning data: the 10 training maps plus the 6 v1 test maps (used up), seeds 1-5 / 1-3.
+- **New final test, run once:** maps **Cake, Eyes, Hydrant, PirateFlag, Islands, Ruler**, seeds
+  1-3, 6 scenarios each, winds −50, 0, 50; the student is frozen (hash here) first.
+- Same baselines and the same pass rule: student ≥ random + 0.25 AND ≥ no-wind + 0.05.
