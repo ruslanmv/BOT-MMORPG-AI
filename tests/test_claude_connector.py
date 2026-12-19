@@ -677,5 +677,8 @@ def test_every_assistant_gets_the_same_connector_and_rules():
     assert mcp["args"] == [script] and gem["bot-mmorpg-dev"]["args"] == [script]
     assert "[mcp_servers.bot-mmorpg-dev]" in codex and script in codex
     agents = (REPO / "AGENTS.md").read_text()
+    assert "docs/lessons-learned.md" in agents
+    assert (REPO / "docs" / "lessons-learned.md").exists()
+    assert "docs/lessons-learned.md" in (REPO / "CLAUDE.md").read_text()
     assert "CLAUDE.md" in agents and "bot_arena_run" in agents
     assert "@AGENTS.md" in (REPO / "GEMINI.md").read_text()

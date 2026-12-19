@@ -82,7 +82,7 @@ for models of good, modern free games, and only on the owner's word. Models for
 commercial games (GTA, Genshin Impact, …) are never published: players train those
 themselves on their own PC with the same pipeline.
 
-**Start here in a new session:** `docs/claude-session-handoff.md` (rebuild the sandbox,
+**Start here in a new session:** `docs/lessons-learned.md` (what worked, what failed, the honest-test process; add to it whenever you learn something), then `docs/claude-session-handoff.md` (rebuild the sandbox,
 gotchas, what works and what failed). To add a free game: `docs/adding-a-free-game.md`. Saved scripts: `devtools/ui_checks/` (Playwright
 UI checks and screenshots), `devtools/sim_games/batch/` (recording batches, AI-label
 measurements), `devtools/sim_games/{demo_video,gallery,fg_pilot}.py`.

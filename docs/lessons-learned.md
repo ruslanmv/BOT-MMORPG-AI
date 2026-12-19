@@ -1,0 +1,82 @@
+# Lessons learned (read this before improving models or bots)
+
+One page of what worked, what failed and why, from every model and bot built in this
+repo. Keep it short and honest: add a line when you learn something, never delete a
+failure. Details live in the linked docs. The player-facing version of the model
+lessons is `src/bot_mmorpg/plugins/ai_training/recipes.py` (Premium → "Tips for your
+type of game"): update both together.
+
+## 1. The process that keeps results honest
+
+1. **Write the pass rule first** (`docs/<game>-task.md`): opponent/baseline, design
+   seeds or maps, final seeds or maps, the exact bar. Commit it before any test.
+2. **Tune only on design seeds/maps/tracks.** Choose between variants on a
+   validation split, never on the final test.
+3. **Freeze**: write the sha256 of the bot/model in the doc and commit it.
+4. **Run the final once** on new seeds/maps. Re-check the hash after.
+5. **Record pass or fail**, including when it fails. Never loosen a gate or re-run a
+   final to fish for a pass. If a test design was flawed (e.g. too few examples of a
+   class), say so and design a new final with new seeds.
+6. Save the script that did it (`devtools/...`) and add it to a README table.
+
+## 2. Picture models (AutoTeach)
+
+| Lesson | Evidence |
+|---|---|
+| Teach things that look the same on every level (cars, karts, enemies, menus, horizon) | STK kart close 72% on 6 new tracks; MetaDrive 93%; FlightGear bank 92% |
+| Things that change per level (road shape, ground colour) fail on new levels | STK road/steer models failed; see `docs/free-games-ai-play-plan.md` |
+| Split by level/track/map, not by frame: neighbour frames leak and inflate scores | every fresh test |
+| Fewer than ~40 pictures of a class means a weak class | Luanti sand 0.06; Widelands wasteland; SuperTux night |
+| Re-estimate BatchNorm after short training (MobileNetV3 BN momentum 0.01), or eval collapses to one answer | `runner.recalibrate_batchnorm`; Smart Base B0 first run was an artefact |
+| Always compare with guessing (most common answer) | every model card |
+| Driving: let a simple rule set the speed, learn only steering | CarRacing student 58% of new tracks, never on grass |
+| Warm up the model before a real-time control loop, or the safety watchdog stops it | CarRacing G05 |
+| Shared "Smart Base" models did not help yet (12/12 runs worse than from zero) | `docs/genre-base-models.md` (third try: gentle training, in progress) |
+| A scripted or game-AI "driver" must be named honestly in videos | FlightGear tutorial fix |
+
+## 3. Bots in games built for bots (online-allowed, run locally)
+
+| Game | Result | What made the difference |
+|---|---|---|
+| Battlesnake | PASS | flood-fill space check + avoid head-to-head with longer snakes (`docs/battlesnake-duel-task.md`) |
+| Screeps (private server) | PASS 10/10, 1.29× | economy planner; stronger "fill every extension" version stalled at level 2: spend energy on upgrading too (`docs/screeps-economy-task.md`) |
+| Lux AI S3 | PASS 99/100 | learn which tiles score from the point change **after** the move (v1 credited the previous tile); use map symmetry for unseen relics (`docs/luxai-s3-task.md`) |
+| Robocode Tank Royale | PASS 30/30 | the bot object persists between rounds and the turn counter resets: reset state in `onRoundStarted` (v2/v3 froze); wall smoothing instead of flipping direction; circular aim for circling enemies (`docs/robocode-task.md`) |
+| OpenTTD | PASS | official GameScript/AI API only |
+| Wesnoth | PASS (narrow) | — |
+| Neural MMO 2.0 | design 40/40 | remember tiles, BFS to water/food, drink/eat to 90 before leaving, avoid NPCs (`docs/neural-mmo-task.md`) |
+| Kore Fleets (Kaggle) | in progress | keep a home guard sized to nearby enemy ships; predict enemy fleet paths and avoid bigger fleets (`docs/kore-fleets-task.md`) |
+| Battlecode | 11/16, no pass yet | shared mine spots did not help; next: attack the enemy king early (`docs/battlecode-task.md`) |
+| Hedgewars | FAIL (v1, v2) | a learned aim lost to the "ignore wind" rule; next: learn only a correction to that rule |
+| Warzone 2100, LunarLander | FAIL | recorded in their docs |
+| 0 A.D. | setup not good enough | too many undecided fights; count timeouts as losses for the smaller army |
+| Mindustry, Endless Sky | blocked | no official bot interface usable here |
+
+General: start from the game's own example bot, measure it, then beat it with plain
+rules before trying learning. Check asymmetric results (first vs second player): a big
+gap is usually a bug, not luck.
+
+## 4. Sandbox and tooling gotchas
+
+- Lint with the pinned ruff 0.15 (`uv.lock`), not a newer one; keep `Optional[...]`.
+- `*.json` and results folders are gitignored: commit evidence with `git add -f`.
+- Never patch the real `os.name` in tests (pathlib then builds `WindowsPath` and pytest
+  ends early): patch the module's `os` with a `SimpleNamespace`.
+- `nmmo` writes `./maps` into the current folder: run it from a temp dir and resolve
+  `--out` to an absolute path first.
+- Robocode jars come from Maven Central (sometimes 429: retry); never commit them
+  (`devtools/robocode/fetch_lib.sh`).
+- GitHub downloads are blocked here; PyPI, apt and Maven work.
+- 4 CPUs, no GPU: run at most two heavy jobs at once; pick light games meanwhile.
+- `ruff format` changes a file's hash: freeze **after** formatting and re-check the
+  design seeds if the hash changed.
+- Kaggle engines (`kaggle-environments`): built-in agents use Python `random`; seed it
+  per game for replays.
+
+## 5. Where things are
+
+- Rules and connector: `CLAUDE.md`, `AGENTS.md`, `devtools/claude_connector/server.py`
+  (`bot_tasks`, `bot_arena_run`, `factory_*`, `smartbase_*`).
+- Bot task registry: `devtools/bot_arena/tasks.json`.
+- Session handoff: `docs/claude-session-handoff.md`.
+- Saved scripts: `devtools/sim_games/batch/README.md`, `devtools/ui_checks/README.md`.
