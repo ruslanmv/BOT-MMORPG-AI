@@ -9,7 +9,7 @@ Free and open source; online only on bot-competition platforms that allow bots (
 |---|---|---|---|
 | 1 | Warzone 2100 | Strategy picker (which AI playstyle vs an opponent) | running (`docs/wz2100-strategy-picker.md`) |
 | 2 | Battle for Wesnoth | Faction picker (counter-pick) | queued (`docs/wesnoth-faction-picker.md`) |
-| 3 | Hedgewars | Feasibility: headless AI games, then a bounded task | next |
+| 3 | Hedgewars | Feasible (whole bot game ~17 s headless, winner printed); task proposal: learned bazooka shot | rule next (`docs/hedgewars-feasibility.md`) |
 
 ## From the owner's research list (order to be refined by sandbox checks)
 | Game | Why | Interface | First check |
