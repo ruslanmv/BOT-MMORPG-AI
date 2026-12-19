@@ -1,5 +1,11 @@
 # Game queue (owner's order, 2026-12-19)
 
+**Focus changed (owner, 2026-12-19):** online multiplayer automation where bots are allowed
+(see CLAUDE.md). New videos and model publishing are paused unless the owner asks. First online
+candidates: Screeps (programmable MMO), Battlesnake, MIT Battlecode, Robocode Tank Royale, Lux AI,
+and our own servers for OpenTTD / Warzone 2100 / Wesnoth / Luanti. Each needs a check of its bot
+rules and official API, a local test first, and the owner's OK before going online.
+
 Every game: check it runs in the sandbox (CPU only, no GPU, ~8 GB disk free), find an official or
 research interface, write the pass rule first, test once on new maps/seeds, report honestly.
 Free and open source; online only on bot-competition platforms that allow bots (CLAUDE.md).
