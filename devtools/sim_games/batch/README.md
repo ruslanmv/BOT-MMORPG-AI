@@ -25,3 +25,15 @@ Recorders added tonight (in `devtools/sim_games/`): `stx_run.py` (SuperTux), `ot
 (OpenTTD), `es_run.py` (Endless Sky), `wl_run.py` (Widelands), `wesnoth_run.py` (Wesnoth, model failed),
 `mt_run.py` (Luanti). Smart Base: `base_benchmark.py`, `base_factory.py`,
 `devtools/model_store/smartbase_admin.py`. Recipe: `docs/adding-a-free-game.md`.
+
+## Added 2026-12-19
+| Script | What it does |
+|---|---|
+| `fg_steady_batch.sh` | G03 steady flight: the frozen FlightGear model flies 3 seeds at 3 new airports through gusts (`BUNDLE=`, `LOGS=`) |
+| `stk_truth_height.py` | SuperTuxKart "kart close" truth: how many labels change if karts on another level are ignored |
+| `zad_rl_probe.py` | 0 A.D. RL-interface probe (start headless, load a scenario, count units, time 50 steps); `ZAD_SRC=` |
+| `../../showcase/batch_all.sh` | Re-make every published model's 30 fps showcase video (local; upload is separate) |
+| `../../battlecode/run_design.sh` | Battlecode: botmmo vs examplefuncsplayer on the 8 design maps, both sides |
+| `../../screeps/bench.js` | Screeps local-server benchmark (`--seeds`, `--ticks`, `--players`) |
+| `../../battlesnake/duel.py` | Battlesnake duels with the official rules engine (`--engine`, `--seeds`, `--opponent`) |
+| `../hedgewars/hw_shots.py` | Hedgewars shot grid: place scenarios, fire every angle/power/wind, record hits and terrain |

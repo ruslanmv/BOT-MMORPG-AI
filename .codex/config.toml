@@ -1,0 +1,7 @@
+# Project MCP server for OpenAI Codex (CLI / IDE). If your Codex version ignores project config,
+# copy this block into ~/.codex/config.toml and use the absolute path to server.py.
+[mcp_servers.bot-mmorpg-dev]
+command = "python"
+args = ["devtools/claude_connector/server.py"]
+startup_timeout_sec = 30
+tool_timeout_sec = 600

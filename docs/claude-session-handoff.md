@@ -248,3 +248,17 @@ Owner decisions: G06 freeze, G07 mounting + UI, Endless Sky dev-sandbox keys, pu
 **Owner decision (2026-12-19):** no more SuperTuxKart driving retries (G02/G02b). The published
 SuperTuxKart model (kart close ahead, 72% on unseen tracks) and its tutorial already work; keep
 them as they are. The G02/G02b write-ups stay as history only.
+
+## Saved scripts + every-assistant connector (2026-12-19, owner request)
+- **Bot arena** in the connector: `bot_tasks`, `bot_task`, `bot_arena_run` (design seeds/maps only,
+  local, background), `bot_arena_job`. Registry: `devtools/bot_arena/tasks.json` (game, status,
+  rule doc, bot file, design command, next idea). Add a new online-allowed task there first.
+- **Other assistants:** `AGENTS.md` (ChatGPT/Codex and others), `GEMINI.md` (imports AGENTS.md),
+  `.codex/config.toml`, `.gemini/settings.json`; setup and limits in `docs/ai-assistants.md`.
+  The ChatGPT web app needs a remote HTTPS MCP server; ours stays local on purpose.
+- **Newly saved scripts:** `devtools/battlecode/run_design.sh`, `devtools/showcase/batch_all.sh`,
+  `devtools/sim_games/batch/{fg_steady_batch.sh,stk_truth_height.py,zad_rl_probe.py}` (list in
+  `devtools/sim_games/batch/README.md`).
+- **Test fix:** `test_alive_check_never_signals_on_windows` set the real `os.name` to `"nt"`, which
+  made pathlib build WindowsPath objects and ended the pytest session early (the last tests of
+  `test_claude_connector.py` never ran). It now patches only the server module's `os`.

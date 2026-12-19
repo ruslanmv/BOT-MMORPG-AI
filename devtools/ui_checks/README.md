@@ -27,3 +27,6 @@ OUT=/tmp/ui-checks node devtools/ui_checks/readme_shots.js http://127.0.0.1:8798
 | `games_shot.js` | The site's Game Library page (`docs/games.html`): full screenshot, filters, broken images; serve `docs/` first: `python3 -m http.server 8790 --directory docs` |
 
 The app's own tutorial video recorder is `devtools/sim_games/tutorial_video.js`.
+
+
+Game Library checks: `game_library_check.js` (cards, store pages, media) and `game_library_banner_check.js` (rotating Featured banner, desktop + iPhone 13); serve `docs/` on port 8765 first.
