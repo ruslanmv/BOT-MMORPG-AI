@@ -74,6 +74,18 @@ def parse_final(log: str) -> dict:
     return {"game_time_s": int(t.group(1)) / 1000 if t else None, "players": rows}
 
 
+def decide(a: dict, b: dict):
+    """Pre-declared result (docs/wz2100-strategy-picker.md): 0 = first compared AI, 1 = second.
+    If exactly one is defeated, the other wins; else more extracted power wins; else None."""
+    if not a or not b:
+        return None
+    if a["defeated"] != b["defeated"]:
+        return 1 if a["defeated"] else 0
+    if a["extracted"] != b["extracted"]:
+        return 0 if a["extracted"] > b["extracted"] else 1
+    return None
+
+
 def run_match(
     map_name: str,
     p0: str,
@@ -101,6 +113,7 @@ def run_match(
                 ],
                 capture_output=True,
                 text=True,
+                errors="replace",
                 timeout=wall_timeout,
             )
             log, timed_out = proc.stdout + proc.stderr, False
@@ -113,8 +126,7 @@ def run_match(
             )
     res = parse_final(log)
     pl = res.get("players", {})
-    d0, d1 = pl.get(1, {}).get("defeated"), pl.get(2, {}).get("defeated")
-    winner = 0 if (d1 and not d0) else 1 if (d0 and not d1) else None
+    winner = decide(pl.get(1, {}), pl.get(2, {}))
     return {
         "map": map_name,
         "p0": p0,
