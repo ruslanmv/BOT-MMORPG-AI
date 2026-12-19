@@ -13,8 +13,7 @@ public class RobotPlayer {
     static MapLocation explore = null;
     static MapLocation mine = null;
     static final int CARRY_HOME = 20;     // bring cheese home once carrying this much
-    static final int START_RATS = 6;      // early pack (half hunt); later rats only from profit
-    static final int START_FLOOR = 2200;  // the early pack is built only while this much cheese is left
+    static final int START_RATS = 2;      // one hunter + one gatherer; later rats only from profit
     static final int MAX_RATS = 10;       // rats built by this king (counted, not sensed)
     static final int MAX_RAT_COST = 40;   // rats get dearer as more are built
     static int built = 0;
@@ -46,7 +45,7 @@ public class RobotPlayer {
         int cost = rc.getCurrentRatCost();
         // spend only profit: stay above where we would be with no income at all
         int noIncome = GameConstants.INITIAL_TEAM_CHEESE - GameConstants.RAT_KING_CHEESE_CONSUMPTION * rc.getRoundNum();
-        boolean afford = (built < START_RATS && rc.getAllCheese() - cost >= START_FLOOR) || rc.getAllCheese() - cost >= noIncome;
+        boolean afford = built < START_RATS || rc.getAllCheese() - cost >= noIncome;
         if (rc.isActionReady() && afford && built < MAX_RATS && cost <= MAX_RAT_COST) {
             for (Direction d : DIRS) {
                 MapLocation at = rc.getLocation().add(d).add(d);
@@ -155,7 +154,7 @@ public class RobotPlayer {
         // blocked: dig through dirt in the way if the team can afford it, else pick a new target
         MapLocation ahead = rc.getLocation().add(want);
         int noIncome = GameConstants.INITIAL_TEAM_CHEESE - GameConstants.RAT_KING_CHEESE_CONSUMPTION * rc.getRoundNum();
-        if (rc.canRemoveDirt(ahead) && rc.getAllCheese() - GameConstants.DIG_DIRT_CHEESE_COST >= noIncome - 100) {
+        if (rc.canRemoveDirt(ahead) && rc.getAllCheese() - GameConstants.DIG_DIRT_CHEESE_COST >= noIncome) {
             rc.removeDirt(ahead);
         } else {
             explore = null;

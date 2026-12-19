@@ -93,3 +93,16 @@ Same setup (sealed seeded rooms, same layout for every player), same fixed naive
   extensions at level 2, which may pay back in 3,000 ticks). One of them is chosen on the tuning
   seeds only.
 - **New final test seeds: 3001-3010, run once**, with the chosen planner frozen first (hash here).
+
+### Rule v3 tuning (3,000 ticks, tuning seeds 1001-1003) and choice — before the final test
+| Seed | naive | planner (v2b) | planner2 (v3x) |
+|---|---|---|---|
+| 1001 | 6,206 | **9,851** | 201 |
+| 1002 | 4,960 | **6,303** | 201 |
+| 1003 | 5,633 | **9,014** | 202 |
+| wins / mean ratio | | **3 / 1.50** | 0 / 0.04 |
+
+v3x stalled at level 2 (workers put everything into building and filling extensions). Chosen on
+tuning seeds only: **v2b**, frozen as `devtools/screeps/bots/planner.js` sha256 prefix
+**`8efc715cab49845e`**; naive `5baedbcc692781a4`. The final test (seeds 3001-3010, 3,000 ticks, players idle / naive /
+planner) has not been played when this is written.
