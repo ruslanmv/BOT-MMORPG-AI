@@ -83,3 +83,13 @@ naive in ≥ 8 of 10 rooms AND mean ≥ 1.2 × naive), same fixed naive bot (`5b
 None reaches the 1.2 ratio on the tuning seeds. v3 (miners + pickup workers; extensions dropped
 because each costs 3,000 energy) spends too long setting up to pay back inside 1,000 ticks.
 `bots/planner.js` is back to v2b, the best; not frozen and the final test is not run yet.
+
+## Rule v3: a 3,000-tick game (owner asked, 2026-12-19) — written before any 3,000-tick test
+Same setup (sealed seeded rooms, same layout for every player), same fixed naive bot
+(`5baedbcc…`), same score (controller points), but measured after **3,000 ticks**.
+- Pass rule unchanged: planner beats naive in **≥ 8 of 10** rooms AND mean **≥ 1.2 ×** naive.
+- Tuning seeds: 1-5 and 1001-1010 (used up). Two candidates are tuned side by side (a 4th room):
+  `planner` = v2b (simple workers) and `planner2` = v3x (static miners + pickup workers, with
+  extensions at level 2, which may pay back in 3,000 ticks). One of them is chosen on the tuning
+  seeds only.
+- **New final test seeds: 3001-3010, run once**, with the chosen planner frozen first (hash here).
