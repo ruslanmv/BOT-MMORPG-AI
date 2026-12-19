@@ -19,3 +19,30 @@ On worlds 211-214, scoring v1 and v2 on the same pictures (only pictures with a 
 
 If v2 fails, it is not published and the result is written here. No publishing overnight in
 any case: publishing and the public/dev choice stay with the owner.
+
+## Result (2026-12-19): FAIL (sand criterion), v2 not published
+
+v2 = `luanti-look-g08` (job `job_36ad4dea2e7b`; dataset renamed because `luanti-look-v2` was taken
+by an earlier rejected try). Trained on worlds 101-106, 121-128, 131-146. Scored with v1 on the
+same 900 pictures of new worlds 211-214 (`docs/g08-results/`):
+
+| | v1 | v2 |
+|---|---|---|
+| Right | 528 / 900 (58.7%) | **580 / 900 (64.4%)** |
+| Macro-F1 | 0.467 | **0.537** (+0.069) |
+| sky / ground / water | 0.75 / 0.69 / 0.92 | 0.79 / 0.69 / 0.92 |
+| tree | 0.21 | **0.30** |
+| leaves | 0.36 | **0.60** |
+| stone | 0.33 | **0.47** |
+| sand | 0.00 | **0.00** |
+| Always "ground" | 41.9% (macro-F1 0.08) | |
+
+Rule: gate ✅ (0.595 vs 0.056 baseline), macro-F1 +0.05 ✅ (+0.069), tree ≥ 0.25 ✅ (0.30),
+**sand ≥ 0.25 ❌ (0.00)**. **FAIL**, so v2 is not proposed for publishing.
+
+Honest note: the test worlds 211-214 contain **1 sand picture out of 900**, so this test could
+not measure sand at all; my rule did not check that the test worlds had enough sand. The rule is
+not changed after the fact. v2 is clearly better than v1 on everything that was measurable.
+Next try (new rule written first): choose desert-rich test worlds by checking their truth
+counts **before** training (e.g. at least 40 sand pictures), and record desert-biased training
+worlds; then judge v2 again on that new set.
