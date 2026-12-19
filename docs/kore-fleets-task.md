@@ -22,3 +22,19 @@ games can be replayed.
 
 **Pass:** our bot wins **at least 70 %** of games against `balanced` **and at least 80 %**
 against `attacker` and against `miner`. Otherwise it fails and the failure is recorded.
+
+## Design progress (seeds 1-5, sides swapped, vs `balanced`)
+
+| Version | Wins | What changed / what we learned |
+|---|---|---|
+| balanced vs balanced | 5/10 | the map decides a lot: the same side won both games of a seed, so sides must be swapped (they are) |
+| v1 | 3/6 (seeds 1-3) | best round-trip mining; lost every game as first player, knocked out early |
+| v2 | 3/10 | + home guard (80 % of nearby enemy ships): still knocked out |
+| v3 | 2/10 | + avoid routes that meet a bigger enemy fleet |
+| v4 | 0/10 | + hold ships home to save for a new shipyard: deadlock (no mining, no kore, no ships) |
+| v5 | 3/10 | v3 + lower expansion bar (40 ships per shipyard) |
+
+**Paused 2026-12-19** at about 30 % against `balanced` (rule needs 70 %); no final test was
+run, so seeds 2001-2050 are unused. The built-in bot founds shipyards faster (5-6 by step
+220 vs our 2-3) and each shipyard's spawn limit grows with time held. Next ideas: found
+shipyards early with small fleets, and mine with fewer, bigger fleets.

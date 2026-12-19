@@ -18,6 +18,9 @@ from kaggle_environments.envs.kore_fleets.helpers import (
 )
 
 LAST_STEP = 399
+EXPAND_UNTIL = 100  # stop founding shipyards this many steps before the end
+EXPAND_PER_YARD = 40  # total ships per shipyard before founding another
+MAX_YARDS = 8
 DIRS = "NESW"
 VEC = {"N": (0, 1), "E": (1, 0), "S": (0, -1), "W": (-1, 0)}
 
@@ -95,7 +98,9 @@ def unsafe(cells, ships: int, paths, size: int) -> bool:
     return False
 
 
-def plan_value(board: Board, start: Point, plan: str, ships: int, steps_left: int, paths=None):
+def plan_value(
+    board: Board, start: Point, plan: str, ships: int, steps_left: int, paths=None
+):
     size = board.configuration.size
     cells, back = walk(start, plan, size)
     if not back or len(cells) > steps_left - 1:
@@ -109,7 +114,9 @@ def plan_value(board: Board, start: Point, plan: str, ships: int, steps_left: in
             continue
         seen.add(c)
         cell = board.cells.get(c)
-        if cell.fleet is not None or (cell.shipyard and cell.shipyard.player_id != board.current_player_id):
+        if cell.fleet is not None or (
+            cell.shipyard and cell.shipyard.player_id != board.current_player_id
+        ):
             return -1.0, len(cells)  # do not fly into others
         kore += (cell.kore or 0) * rate
     return kore / len(cells), len(cells)
@@ -159,7 +166,11 @@ def best_new_yard(board: Board, yard) -> Point | None:
             if any(p.distance_to(s.position, size) < 4 for s in me.shipyards):
                 continue
             enemy = min(
-                (p.distance_to(s.position, size) for s in board.shipyards.values() if s.player_id != me.id),
+                (
+                    p.distance_to(s.position, size)
+                    for s in board.shipyards.values()
+                    if s.player_id != me.id
+                ),
                 default=99,
             )
             if enemy < 6:
@@ -183,9 +194,12 @@ def planner(obs, config):
     spawn_cost = board.configuration.spawn_cost
     convert = board.configuration.convert_cost
     kore = me.kore
-    my_ships = sum(s.ship_count for s in me.shipyards) + sum(f.ship_count for f in me.fleets)
+    my_ships = sum(s.ship_count for s in me.shipyards) + sum(
+        f.ship_count for f in me.fleets
+    )
     enemy_yards = [s for s in board.shipyards.values() if s.player_id != me.id]
     paths = enemy_paths(board)
+    expanded = any("C" in (f.flight_plan or "") for f in me.fleets)
 
     for yard in me.shipyards:
         n = yard.ship_count
@@ -199,28 +213,38 @@ def planner(obs, config):
                 kore -= k * spawn_cost
             continue
         # 2) attack an enemy shipyard when clearly stronger
-        target = min(enemy_yards, key=lambda s: yard.position.distance_to(s.position, size), default=None)
+        target = min(
+            enemy_yards,
+            key=lambda s: yard.position.distance_to(s.position, size),
+            default=None,
+        )
         if target is not None and steps_left > 20:
             dist = yard.position.distance_to(target.position, size)
             need = target.ship_count + threats_against(board, target) + 25
             if dist <= 10 and n >= max(need * 1.3, 40):
                 plan = path_to(yard.position, target.position, size)
                 if len(plan) <= math.floor(2 * math.log(n)) + 1:
-                    yard.next_action = ShipyardAction.launch_fleet_with_flight_plan(n, plan)
+                    yard.next_action = ShipyardAction.launch_fleet_with_flight_plan(
+                        n, plan
+                    )
                     continue
         # 3) expand: a new shipyard on a rich spot
-        if (
-            n >= convert + 20
-            and steps_left > 80
-            and my_ships >= 60 * len(me.shipyards)
-            and len(me.shipyards) < 6
-        ):
+        saving = (
+            steps_left > EXPAND_UNTIL
+            and my_ships >= EXPAND_PER_YARD * len(me.shipyards)
+            and len(me.shipyards) < MAX_YARDS
+            and not expanded
+        )
+        if saving and n - guard >= convert + 8:
             spot = best_new_yard(board, yard)
             if spot is not None:
                 plan = path_to(yard.position, spot, size) + "C"
-                send = convert + 10
+                send = convert + 8
                 if len(plan) <= math.floor(2 * math.log(send)) + 1:
-                    yard.next_action = ShipyardAction.launch_fleet_with_flight_plan(send, plan)
+                    yard.next_action = ShipyardAction.launch_fleet_with_flight_plan(
+                        send, plan
+                    )
+                    expanded = True
                     continue
         # 4) mine: best round trip for the ships above the home guard
         free = n - guard
@@ -238,7 +262,9 @@ def planner(obs, config):
                 v, _ = plan_value(board, yard.position, p, n, steps_left, paths)
                 if v > best_v:
                     best, best_v = p, v
-            big_enough = n >= 21 or (n >= min_ships(len(best or "")) and (kore < spawn_cost or step < 30))
+            big_enough = n >= 21 or (
+                n >= min_ships(len(best or "")) and (kore < spawn_cost or step < 30)
+            )
             if best and big_enough:
                 yard.next_action = ShipyardAction.launch_fleet_with_flight_plan(n, best)
                 continue
@@ -256,7 +282,8 @@ def threats_against(board: Board, yard) -> int:
     return sum(
         f.ship_count
         for f in board.fleets.values()
-        if f.player_id == yard.player_id and f.position.distance_to(yard.position, size) <= 6
+        if f.player_id == yard.player_id
+        and f.position.distance_to(yard.position, size) <= 6
     )
 
 
@@ -274,7 +301,8 @@ def home_guard(board: Board, yard) -> int:
         near = sum(
             f.ship_count
             for f in board.fleets.values()
-            if f.player_id == s.player_id and f.position.distance_to(s.position, size) <= 3
+            if f.player_id == s.player_id
+            and f.position.distance_to(s.position, size) <= 3
         )
         strongest = max(strongest, s.ship_count + near)
     for f in board.fleets.values():
