@@ -68,7 +68,8 @@ async function runSeed(seed, ticks) {
   }
   for (let i = 0; i < PLAYERS.length; i++) {
     const code = fs.readFileSync(path.join(__dirname, 'bots', PLAYERS[i] + '.js'), 'utf8');
-    await server.world.addBot({ username: PLAYERS[i], room: ROOMS[i], x: lay.spawn[0], y: lay.spawn[1], modules: { main: code } });
+    const bot = await server.world.addBot({ username: PLAYERS[i], room: ROOMS[i], x: lay.spawn[0], y: lay.spawn[1], modules: { main: code } });
+    if (process.env.BENCH_LOG === PLAYERS[i]) bot.on('console', (logs) => logs.forEach((l) => console.error(PLAYERS[i] + ': ' + l)));
   }
   await server.start();
   const t0 = Date.now();
