@@ -259,3 +259,17 @@ tracks, seeds 0-2, full and quarter data. **The base passes** if its mean gain i
 **+0.03 macro-F1** at full data, or with a quarter of the pictures it is **within 0.01 of
 "from zero" at full data** (0.800). Otherwise it fails and stays unpublished, and the
 app switch stays unbuilt.
+
+#### Third try, validation results (2026-12-20, 3 held-out training tracks; guessing 0.42)
+
+| Candidate | Full data: zero → base (gain) | Quarter data: zero → base (gain) | Mean gain |
+|---|---|---|---|
+| G1 (1 warm epoch, base at 0.1×) | 0.871 → 0.630 (-0.241) | 0.738 → 0.659 (-0.079) | **-0.160** (best) |
+| G2 (2 warm epochs, 0.1×) | 0.871 → 0.550 (-0.320) | 0.738 → 0.655 (-0.083) | -0.202 |
+| G3 (1 warm epoch, 0.01×) | 0.871 → 0.409 (-0.461) | 0.738 → 0.607 (-0.132) | -0.296 |
+| G4 (frozen base) | 0.871 → 0.343 (-0.528) | 0.738 → 0.567 (-0.171) | -0.350 |
+
+The base lost on every seed of every candidate, and the **gentler the training, the worse**:
+a frozen base is the worst. So the problem is the base's features themselves, not how fast
+they are changed. G1 (the best on validation) is run once on the 6 fresh-test tracks, as
+the rule says.
