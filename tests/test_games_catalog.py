@@ -102,3 +102,49 @@ def test_renderer_is_safe_and_respects_motion_and_data_saver():
         and '<script src="games/store.js" defer></script>' in HTML
     )
     assert re.search(r'"stkStore" : "store-" \+ g\.id', JS)
+
+
+def test_released_models_join_the_catalog_with_their_videos():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "sync_catalog", ROOT / "devtools" / "games" / "sync_catalog.py"
+    )
+    sc = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(sc)
+    base = {"schema": "games-catalog.v1", "games": [
+        {"id": "old", "repo": "ruslanmv/autoteach-old", "audience": "dev", "cover": "images/old.jpg",
+         "media": [{"kind": "test", "src": "videos/old.mp4", "local": True}]},
+        {"id": "gone", "repo": "ruslanmv/autoteach-gone", "audience": "dev", "media": []},
+    ]}  # fmt: skip
+    approved = [{"repo_id": "ruslanmv/autoteach-old", "audience": "public"},
+                {"repo_id": "ruslanmv/autoteach-new-game", "audience": "dev"}]  # fmt: skip
+    on_hub = {sc.BASE + "showcase/autoteach-old.mp4", sc.BASE + "autoteach-old.mp4",
+              sc.BASE + "showcase/autoteach-new-game.mp4"}  # fmt: skip
+    out = sc.sync_released(base, approved, lambda u: u in on_hub)
+    by = {g["id"]: g for g in out["games"]}
+    assert (
+        by["old"]["audience"] == "public" and by["old"]["listed"]
+    )  # audience follows the list
+    assert [m["kind"] for m in by["old"]["media"]] == [
+        "showcase",
+        "evidence",
+        "test",
+    ]  # local kept
+    new = by["new-game"]  # a newly approved model shows up at once, flagged for review
+    assert (
+        new["needs_review"]
+        and new["listed"]
+        and new["media"][0]["src"] == "showcase/autoteach-new-game.mp4"
+    )
+    assert new["links"]["ai"] == "https://huggingface.co/ruslanmv/autoteach-new-game"
+    assert by["gone"]["listed"] is False  # withdrawn: hidden, not deleted
+    assert out["games"][0]["id"] == "old"  # public first, hidden last
+    assert out["games"][-1]["id"] == "gone"
+
+
+def test_every_catalog_game_has_a_cover_and_video():
+    for g in CATALOG["games"]:
+        if g.get("listed", True):
+            assert g.get("cover"), g["id"]
+            assert any(m.get("src") for m in g["media"]), g["id"]

@@ -1,4 +1,14 @@
-"""Fill docs/games/catalog.json's `tutorial` blocks from the published tutorials (dev tool).
+"""Keep docs/games/catalog.json in step with what is released (dev tool, run after every approval).
+
+1. Every model on the approved list (``bot-mmorpg-ai-approved/approved.json``) gets a catalog
+   entry; a newly approved model gets a starter entry (``needs_review: true``) built from its repo
+   name, so it shows up in the Game Library at once. Its audience (public / dev) comes from the
+   list; an entry whose model left the list is hidden (``listed: false``), never deleted.
+2. Each entry's videos are refreshed from what is really on the Hub: the 30 fps showcase
+   (``showcase/<name>.mp4``), the clean capture (``presentation/<name>.mp4``) and the evidence
+   video (``<name>.mp4`` at the top of the videos dataset, else ``evidence.mp4`` in the model
+   repo). Local clips (``local: true``) are kept.
+3. The tutorial block, as below.
 
 For every game in the catalog, read
 ``bot-mmorpg-ai-videos/tutorials/<repo-name>/tutorial.json`` (``library-tutorial.v1``, written by
@@ -25,6 +35,94 @@ from typing import Callable, Optional
 REPO = Path(__file__).resolve().parents[2]
 CATALOG = REPO / "docs" / "games" / "catalog.json"
 BASE = "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/"
+APPROVED = "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-approved/resolve/main/approved.json"
+MODEL = "https://huggingface.co/{repo}/resolve/main/{path}"
+AUTO_KINDS = ("showcase", "clean", "evidence")
+
+
+def starter_entry(repo: str, audience: str) -> dict:
+    """Catalog entry for a newly approved model: shows at once, flagged for a human to polish."""
+    name = repo.split("/")[-1]
+    gid = name.replace("autoteach-", "")
+    title = gid.replace("-", " ").title()
+    return {
+        "id": gid, "repo": repo, "audience": audience, "needs_review": True,
+        "badge": "✅ Recommended" if audience == "public" else "🧪 Test world",
+        "genre": "other", "title": title, "cover": None,
+        "card_line": "New AI model: see the model card for what it does.",
+        "score_line": "see the model card's honest test",
+        "pitch": "New AI model, just released. Its model card has the honest test score.",
+        "verdict": {"headline": "New", "detail": "", "note": "(the model card has the honest fresh-test score)"},
+        "facts": [["Runs on", "Your PC, offline. No graphics card needed for the AI."]],
+        "tags": ["New", "Free", "Offline"],
+        "links": {"ai": f"https://huggingface.co/{repo}", "game": f"https://huggingface.co/{repo}"},
+        "requirements": [["App", "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+                          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"]],
+        "media": [], "tutorial": None,
+    }  # fmt: skip
+
+
+def auto_media(repo: str, cover, exists: Callable[[str], bool]) -> list:
+    """The released videos of one model, in gallery order (pure apart from ``exists``; tested)."""
+    name = repo.split("/")[-1]
+    out = []
+    if exists(BASE + f"showcase/{name}.mp4"):
+        out.append(
+            {
+                "kind": "showcase",
+                "label": "▶ Gameplay",
+                "sub": "30 fps · real gameplay",
+                "src": f"showcase/{name}.mp4",
+                "poster": cover,
+            }
+        )
+    if exists(BASE + f"presentation/{name}.mp4"):
+        out.append(
+            {
+                "kind": "clean",
+                "label": "🎬 Clean capture",
+                "sub": "no overlay",
+                "src": f"presentation/{name}.mp4",
+                "poster": cover,
+            }
+        )
+    ev = {
+        "kind": "evidence",
+        "label": "🔬 Test clip",
+        "sub": "the AI on new levels",
+        "poster": cover,
+    }
+    if exists(
+        BASE + f"{name}.mp4"
+    ):  # evidence videos live at the top of the videos dataset
+        out.append(dict(ev, src=f"{name}.mp4"))
+    elif exists(
+        MODEL.format(repo=repo, path="evidence.mp4")
+    ):  # and newer models carry a copy
+        out.append(dict(ev, src=MODEL.format(repo=repo, path="evidence.mp4"), abs=True))
+    return out
+
+
+def sync_released(catalog: dict, approved: list, exists: Callable[[str], bool]) -> dict:
+    """Add/flag entries from the approved list and refresh their released videos (tested)."""
+    out = json.loads(json.dumps(catalog))
+    by_repo = {g["repo"]: g for g in out["games"]}
+    aud = {m["repo_id"]: m.get("audience", "dev") for m in approved}
+    for repo, a in aud.items():
+        if repo not in by_repo:
+            g = starter_entry(repo, a)
+            out["games"].append(g)
+            by_repo[repo] = g
+    for g in out["games"]:
+        g["listed"] = g["repo"] in aud
+        if g["listed"]:
+            g["audience"] = aud[g["repo"]]
+        kept = [m for m in g.get("media", []) if m.get("kind") not in AUTO_KINDS]
+        g["media"] = auto_media(g["repo"], g.get("cover"), exists) + kept
+    out["games"].sort(
+        key=lambda g: (not g.get("listed", True), g.get("audience") != "public")
+    )
+    return out
 
 
 def mmss(seconds: float) -> str:
@@ -99,14 +197,22 @@ def tutorial_block(tj: Optional[dict], exists: Callable[[str], bool],
 
 
 def sync(catalog: dict, get_json=_get_json, exists=_exists, duration=_duration) -> dict:
-    out = json.loads(json.dumps(catalog))
+    approved = (get_json(APPROVED) or {}).get("models", [])
+    out = sync_released(catalog, approved, exists)
     for g in out["games"]:
+        if not g.get("listed", True):
+            continue
         name = g["repo"].split("/")[-1]
         g["tutorial"] = tutorial_block(
             get_json(f"{BASE}tutorials/{name}/tutorial.json"), exists, duration
         )
         for m in g["media"]:
-            if m.get("src") and not m.get("local") and not exists(BASE + m["src"]):
+            if (
+                m.get("src")
+                and not m.get("local")
+                and not m.get("abs")
+                and not exists(BASE + m["src"])
+            ):
                 raise SystemExit(f"{g['id']}: media not on the Hub: {m['src']}")
     return out
 

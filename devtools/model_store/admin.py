@@ -198,6 +198,26 @@ def approve(a) -> None:
             else "listed under 🧪 Test worlds, not among the recommended models"
         )
     )
+    update_catalog()
+
+
+def update_catalog() -> None:
+    """Every approval updates the website's Game Library (docs/games/catalog.json) at once:
+    the new model gets its entry and its released videos. Commit the file in the next PR."""
+    import subprocess
+    import sys
+
+    script = Path(__file__).resolve().parents[1] / "games" / "sync_catalog.py"
+    r = subprocess.run([sys.executable, str(script)], capture_output=True, text=True)
+    if r.returncode == 0:
+        print(
+            "Game Library updated: docs/games/catalog.json (commit it in the next PR)"
+        )
+    else:
+        print(
+            "Game Library NOT updated, run devtools/games/sync_catalog.py:",
+            (r.stderr or r.stdout)[-300:],
+        )
 
 
 def set_audience(a) -> None:
