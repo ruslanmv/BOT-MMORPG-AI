@@ -57,11 +57,21 @@ def run_shots(
         script = Path(tmp) / "shots.lua"
         script.write_text(lua)
         env = dict(os.environ, HOME=tmp)
-        proc = subprocess.run(["xvfb-run", "-a", "-s", "-screen 0 1024x768x24", ENGINE, "--prefix", DATA,
-                               "--user-prefix", str(Path(tmp) / "user"), "--nosound", "--nomusic",
-                               "--lua-test", str(script)],
-                              capture_output=True, text=True, errors="replace", timeout=timeout, env=env)  # fmt: skip
-    log = proc.stdout + proc.stderr
+        try:
+            proc = subprocess.run(["xvfb-run", "-a", "-s", "-screen 0 1024x768x24", ENGINE, "--prefix", DATA,
+                                   "--user-prefix", str(Path(tmp) / "user"), "--nosound", "--nomusic",
+                                   "--lua-test", str(script)],
+                                  capture_output=True, text=True, errors="replace", timeout=timeout, env=env)  # fmt: skip
+            log = proc.stdout + proc.stderr
+        except (
+            subprocess.TimeoutExpired
+        ):  # a map run that hangs is skipped, never guessed
+            return {
+                "map": map_name,
+                "seed": seed,
+                "scenarios": [],
+                "error": f"timed out after {timeout} s",
+            }
     scen = {}
     for m in SCEN.finditer(log):
         n, sx, sy, tx, ty = map(int, m.groups())
