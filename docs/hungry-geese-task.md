@@ -1,0 +1,24 @@
+# Hungry Geese (Kaggle bot competition): rule
+
+Written **2026-12-19 23:40 UTC, before any bot was written or tested.**
+
+**Game:** Hungry Geese, Kaggle's 2021 simulation competition: 4 geese on an 11x7 wrap-around
+board, 200 steps, eat food to grow, crash into bodies or heads and you are out, every 40
+steps each goose shrinks. Run **locally** with Kaggle's official engine
+(`kaggle-environments` 1.33.3); nothing is sent to Kaggle.
+
+**Opponents (built into the engine):** `greedy` (nearest food, avoids bodies and heads)
+and `random`.
+
+**Games:** our bot plus 3 copies of one opponent. Each seed is played **4 times, our bot
+in each seat once**. Python's `random` is seeded per game. Our bot **wins** a game only if
+its final reward is strictly the highest (a tie for first is not a win).
+
+**Design (tuning):** seeds 1-25 only (100 games per opponent).
+
+**Freeze:** our bot's file hash is written here and committed before the final test.
+
+**Final (once):** seeds 4001-4050 (200 games per opponent).
+
+**Pass:** our bot wins **at least 50 %** of games against 3 `greedy` (a seat alone would be
+25 %) **and at least 90 %** against 3 `random`. Otherwise it fails and the failure is recorded.
