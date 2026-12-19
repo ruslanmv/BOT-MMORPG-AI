@@ -22,3 +22,8 @@ the planner is frozen (file hash written here before the test).
 ## Pass rule (pre-declared)
 On the 200 final games against `safe`: planner score **≥ 0.70**. And on 200 final games against
 `random`: score **≥ 0.90**.
+
+## Before the final test (2026-12-19)
+Design seeds 1-200: planner vs safe **0.98** (195 wins, 2 draws), vs random **1.00** (200/200).
+No tuning was needed. Frozen: `devtools/battlesnake/snakes.py` sha256 prefix `8fc0af75e33ed4d5`;
+runner `devtools/battlesnake/duel.py`.
