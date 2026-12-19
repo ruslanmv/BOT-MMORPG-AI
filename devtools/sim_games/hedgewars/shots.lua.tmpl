@@ -1,0 +1,67 @@
+-- BOT-MMORPG-AI dev: bazooka shots on a hand-drawn map; logs where each shell lands.
+-- Filled in by hw_shots.py: @SEED@, @MAP@, @THEME@, @NSCEN@, @SHOTS@ (per scenario: list of {angle, power, wind}).
+HedgewarsScriptLoad("/Scripts/Locale.lua")
+local SHOTS = @SHOTS@
+local NSCEN = @NSCEN@
+local shooter, target, shell = nil, nil, nil
+local scen, j, k = {}, 1, 0
+function onGameInit()
+    Seed = "@SEED@"; Map = "@MAP@"; Theme = "@THEME@"; TurnTime = 60000000
+    GameFlags = gfInfAttack + gfSolidLand + gfDisableWind + gfInvulnerable
+    AddTeam("A", -1, "Simple", "Island", "Default"); shooter = AddHog("s", 0, 100, "NoHat")
+    AddTeam("B", -2, "Simple", "Island", "Default"); target = AddHog("t", 0, 100, "NoHat")
+end
+local function ground(x)  -- first solid land from the top at column x, or nil (gap / water)
+    for y = 20, LAND_HEIGHT - 60, 4 do
+        if TestRectForObstacle(x - 6, y, x + 6, y + 4, true) then return y - 14 end
+    end
+    return nil
+end
+local function pick()
+    for tries = 1, 400 do
+        local sx = 80 + GetRandom(LAND_WIDTH - 160)
+        local dir = (GetRandom(2) == 0) and -1 or 1
+        local tx = sx + dir * (250 + GetRandom(651))
+        if tx > 60 and tx < LAND_WIDTH - 60 then
+            local sy, ty = ground(sx), ground(tx)
+            if sy and ty and not TestRectForObstacle(sx - 6, sy - 60, sx + 6, sy - 20, true) then
+                return {sx, sy, tx, ty}
+            end
+        end
+    end
+    return nil
+end
+function onGameStart()
+    for n = 1, NSCEN do scen[n] = pick() end  -- all positions fixed before any shot
+    for n = 1, NSCEN do
+        local s = scen[n]
+        if s then WriteLnToConsole(string.format("BOTMMO scen %d %d %d %d %d", n, s[1], s[2], s[3], s[4]))
+        else WriteLnToConsole(string.format("BOTMMO scen %d none", n)) end
+    end
+end
+local function fire()
+    while true do
+        k = k + 1
+        if j > NSCEN then WriteLnToConsole("BOTMMO done"); EndLuaTest(TEST_SUCCESSFUL); return end
+        if scen[j] and SHOTS[j] and k <= #SHOTS[j] then break end
+        j, k = j + 1, 0
+    end
+    local s, sh = scen[j], SHOTS[j][k]
+    SetGearPosition(shooter, s[1], s[2]); SetGearPosition(target, s[3], s[4])
+    SetWind(sh[3])
+    local a = math.rad(sh[1])
+    shell = AddGear(math.floor(s[1] + math.cos(a) * 35), math.floor(s[2] - math.sin(a) * 35 - 8), gtShell, 0,
+        math.floor(math.cos(a) * sh[2] * 1000000), math.floor(-math.sin(a) * sh[2] * 1000000), 0)
+end
+local started = false
+function onGameTick()
+    if not started and GameTime > 1500 then started = true; fire() end
+end
+function onGearDelete(g)
+    if g == shell then
+        local x, y = GetGearPosition(g)
+        local sh = SHOTS[j][k]
+        WriteLnToConsole(string.format("BOTMMO shot %d %d %d %d %d %d %d", j, k, sh[1], math.floor(sh[2] * 1000 + 0.5), sh[3], x, y))
+        fire()
+    end
+end
