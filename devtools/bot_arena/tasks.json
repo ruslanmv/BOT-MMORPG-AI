@@ -133,6 +133,17 @@
       "design": ".dev-data/sims/venv-kaggle/bin/python devtools/kore/duel.py --a planner --b balanced --seeds 1-30 --out runs.jsonl",
       "needs": "pip install kaggle-environments==1.33.3 into .dev-data/sims/venv-kaggle",
       "next": "found shipyards earlier with small fleets; fewer, bigger mining fleets"
+    },
+    {
+      "id": "connectx",
+      "title": "ConnectX (Kaggle bot game, local engine)",
+      "status": "PASS (99/100 vs negamax, 100/100 vs random)",
+      "doc": "docs/connectx-task.md",
+      "data": "docs/connectx-results/",
+      "bot": "devtools/connectx/bots.py",
+      "design": ".dev-data/sims/venv-kaggle/bin/python devtools/connectx/duel.py --a searcher --b negamax --seeds 1-30 --out runs.jsonl",
+      "needs": "pip install kaggle-environments==1.33.3 into .dev-data/sims/venv-kaggle",
+      "next": "a stronger opponent (e.g. a deeper searcher) before any online entry"
     }
   ]
 }

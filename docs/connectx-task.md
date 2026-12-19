@@ -31,3 +31,14 @@ against `random`. Otherwise it fails and the failure is recorded.
 
 About 4.5 s per game; no timeouts. **Frozen before the final:** `devtools/connectx/bots.py`
 sha256 `f3a0cdc652cfda96…`.
+
+## Final result (2026-12-19): **PASS**
+Seeds 3001-3050, sides swapped, run once; `bots.py` hash unchanged after the run (`f3a0cdc6…`).
+
+| Opponent | searcher wins | Draws | Rule |
+|---|---|---|---|
+| negamax | **99 / 100** | 0 | ≥ 80 % |
+| random | **100 / 100** | 0 | ≥ 95 % |
+
+Both opponents are the engine's built-in bots (negamax looks only 4 moves ahead). Entering
+the online Kaggle ConnectX competition would be a public entry and needs the owner's OK.
