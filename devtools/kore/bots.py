@@ -12,7 +12,6 @@ import math
 
 from kaggle_environments.envs.kore_fleets.helpers import (
     Board,
-    Direction,
     Point,
     ShipyardAction,
 )
