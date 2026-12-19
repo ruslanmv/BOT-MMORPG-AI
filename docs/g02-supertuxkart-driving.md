@@ -92,3 +92,54 @@ is made. Traces: `.dev-data/sims/runs/stkd-final-*/action-trace.jsonl` (not in G
   strong driver and hides steering quality), as a second, separately declared gate.
 - Temporal input (2-3 stacked frames) and a larger/pretrained encoder; more DAgger rounds.
 - Speed control (the student always floors it; the teacher's laps are 1.5-4x faster).
+
+## G02b — retry with the CarRacing lessons (written before any G02b training)
+
+Changes from the first attempt (owner order 2026-12-18; the first result above stands as written):
+1. **One shared speed rule** for every driver, teacher included (`--speed-target 15` m/s: throttle
+   below 15, brake above 19). Only steering is learned, as in G05 CarRacing.
+2. **No automatic rescue** (`--no-rescue`): a run with no new in-order progress for 150 steps
+   (15 s) ends as "stuck". The rescue made "drive straight" look strong in the first test.
+3. The student is warmed up at load (a slow first decision is not a driving error).
+
+Validation probe (seed 5, before training): teacher finishes scotland in 85.9 s and
+volcano_island in 138.6 s; straight gets stuck at 0.03 and 0.05 of the track.
+
+Splits as before: train = the 10 train tracks, validation = scotland + volcano_island, final test =
+candela_city, cocoa_temple, snowmountain, xr591, ravenbridge_mansion, sandtrack (seed 77, max 3000
+steps), **run once** with the student chosen on validation.
+
+**Pass rule (pre-declared):** the student finishes **≥ 3 of 6** test laps AND its mean progress is
+**≥ straight's + 0.25**, both with the shared speed rule and no rescue. Otherwise it fails and nothing
+is published as a driver.
+
+### G02b results (2026-12-18)
+
+- Teacher data with the shared speed rule: 20/20 laps on the 10 train tracks, 4,542 pictures (+3,673
+  from the first attempt). Student v1: AutoTeach gate passed (held-out macro-F1 0.570 vs 0.081
+  guessing, previous accepted 0.557).
+- Validation (no rescue): v1 got stuck at 0.02 (scotland) and 0.01 (volcano_island). The trace shows
+  full right lock during the countdown (frames before step 40 were never in training), so the kart
+  veered off at the start.
+- One DAgger round (student drives half, frames from step 5, 20/20 laps, 5,133 pictures). Student v2:
+  **rejected by the AutoTeach gate** (0.646 vs v1's 0.661 on the same held-out pictures); v1 stayed the
+  accepted student. Frame-level macro-F1 does not measure driving; the gate was not loosened.
+
+**Final test, run once** (6 held-out tracks, seed 77, speed rule, no rescue):
+
+| Track | Student v1 | Straight |
+|---|---|---|
+| candela_city | 0.124 stuck | 0.168 stuck |
+| cocoa_temple | 0.055 stuck | 0.033 stuck |
+| snowmountain | 0.220 stuck | 0.120 stuck |
+| xr591 | 0.077 stuck | 0.193 stuck |
+| ravenbridge_mansion | 0.047 stuck | 0.350 stuck |
+| sandtrack | 0.030 stuck | 0.269 stuck |
+| **Laps / mean** | **0/6 · 0.092** | 0/6 · 0.189 |
+
+**Verdict: FAIL** (needed ≥ 3/6 laps and ≥ straight + 0.25). Nothing published.
+
+What it teaches (not done): (1) a driving gate should be a short closed-loop drive, not frame-F1
+(an AutoTeach change needs the owner); (2) the student needs the start phase and off-road recovery
+in its data from the first round; (3) a single frame at 224x126 may be too little; try 2-3 stacked
+frames or a pretrained encoder. CarRacing (G05) passed because its view is simple and top-down.

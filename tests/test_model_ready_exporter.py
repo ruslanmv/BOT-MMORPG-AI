@@ -1,4 +1,4 @@
-"""G06: model-ready.v1 exporter -- deterministic, verified, refuses what it can't prove."""
+"""G06: bot-model-export.v1 exporter (was model-ready.v1) -- deterministic, verified, refuses what it can't prove."""
 
 from __future__ import annotations
 
@@ -20,7 +20,10 @@ W = "b" * 64
 MAN = json.dumps({"weights_sha256": W, "task_id": "scene_recognition", "architecture": "mobilenet_v3",
                   "model_id": "autoteach-custom-x", "label_schema": {"classes": ["a", "b"]},
                   "preprocessing": {"input_shape": [126, 224, 3]}}).encode()  # fmt: skip
-CARD = b'---\nlicense: gpl-3.0\ngame_name: "SuperTuxKart"\nscore: "72% on 6 new tracks"\n---\n# x\n'
+CARD = (
+    b'---\nlicense: gpl-3.0\ngame_name: "SuperTuxKart"\nscore: "72% on 6 new tracks"\n---\n# x\n'
+    b"| **6 tracks it never saw (the honest test)** | **1283 / 1782 (72 %)** |\n"
+)
 VIDEO = b"\x00\x00\x00\x18ftypmp42fake"
 GAME = {"id": "stk", "name": "SuperTuxKart 1.5", "license": "GPL-3.0", "official_site": "https://supertuxkart.net/",
         "install": "pystk2"}  # fmt: skip
@@ -48,7 +51,7 @@ def build(**kw):
 def test_export_is_deterministic_and_verified():
     a, b = build(), build()
     assert mr.dumps(a) == mr.dumps(b)  # same input -> byte-identical file
-    assert a["schema"] == "model-ready.v1" and a["status"] == "draft"
+    assert a["schema"] == "bot-model-export.v1" and a["status"] == "draft"
     m = a["model"]
     assert m["hf_commit"] == REV and m["weights_sha256"] == W
     assert m["manifest_sha256"] == hashlib.sha256(MAN).hexdigest()
@@ -91,4 +94,46 @@ def test_rejects_missing_rights_fake_control_traversal_and_secrets():
     ev = copy.deepcopy(doc)
     ev["evidence"]["sha256"] = "123"
     assert any("evidence.sha256" in e for e in mr.validate(ev))
-    assert mr.validate({"schema": "other"}) == ["schema must be model-ready.v1"]
+    assert mr.validate({"schema": "other"}) == ["schema must be bot-model-export.v1"]
+
+
+def test_g06_draft_adds_fresh_test_limitations_presentation_and_checks_the_card():
+    prov = json.dumps({"schema": "presentation-capture.v1", "video_sha256": "c" * 64,
+                       "events_sha256": "d" * 64, "frames": 1800, "fps": 30}).encode()  # fmt: skip
+
+    def with_presentation(url, limit):
+        if url.endswith("/presentation/autoteach-supertuxkart-karts.json"):
+            return prov
+        return fetch(url, limit)
+
+    doc = mr.build(
+        REPO_ID,
+        fetch=with_presentation,
+        approved=APPROVED,
+        bot_commit="b" * 40,
+        game=GAME,
+    )
+    assert doc["schema"] == "bot-model-export.v1"
+    ft = doc["metrics"]["fresh_test"]
+    assert (ft["numerator"], ft["denominator"]) == (1283, 1782) and len(
+        ft["levels"]
+    ) == 6
+    assert doc["limitations"][0]["count"] == 399 and "only watches" in doc["driver"]
+    assert (
+        doc["presentation"]["video_sha256"] == "c" * 64
+        and doc["control_certification"] is None
+    )
+    assert mr.validate(doc) == []
+    # an older model-ready.v1 export still validates
+    assert mr.validate(dict(doc, schema="model-ready.v1")) == []
+
+    # the reviewed numbers must agree with the card
+    def other_card(url, limit):
+        if url.endswith("/README.md"):
+            return CARD.replace(b"1283 / 1782", b"1200 / 1782")
+        return fetch(url, limit)
+
+    with pytest.raises(mr.ExportError, match="differ from the model card"):
+        mr.build(
+            REPO_ID, fetch=other_card, approved=APPROVED, bot_commit="b" * 40, game=GAME
+        )

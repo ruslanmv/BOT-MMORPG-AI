@@ -448,3 +448,105 @@ def test_stk_drive_steer_bins_and_pursuit_direction():
         0.0,
         5.0,
     ]  # wraps
+
+
+def test_carracing_drive_bins_speed_rule_and_safe_adapter():
+    import cr_drive as cd
+
+    assert [cd.steer_bin(s) for s in (-1, -0.3, 0.0, 0.3, 1)] == [
+        "hard_left", "left", "straight", "right", "hard_right",
+    ]  # fmt: skip
+    assert set(cd.STEER_BINS) == {
+        "hard_left",
+        "left",
+        "straight",
+        "right",
+        "hard_right",
+    }
+    slow, fast = cd.speed_rule(10.0), cd.speed_rule(cd.TARGET_KMH + 20)
+    assert (
+        slow["gas"] > 0
+        and slow["brake"] == 0
+        and fast["gas"] == 0
+        and fast["brake"] > 0
+    )
+    assert cd.parse_seeds("1-3,7") == [1, 2, 3, 7]
+    # every non-teacher driver is labelled honestly in the event log
+    assert cd.SOURCE == {"teacher": "teacher", "student": "hybrid",
+                         "straight": "baseline", "random": "baseline"}  # fmt: skip
+    assert (
+        cd.CarRacingAdapter.game_id
+        in __import__(
+            "bot_mmorpg.plugins.gameplay.adapter", fromlist=["x"]
+        ).ALLOWED_OFFLINE_GAMES
+    )
+
+
+def test_fg_steady_gusts_are_the_same_for_every_controller():
+    import fg_steady as fs
+
+    plan = fs.gust_plan(3)
+    assert plan == fs.gust_plan(3) and plan != fs.gust_plan(4) or len(plan) > 1
+    assert [t for t, _ in plan] == list(
+        range(4, 58, 8)
+    )  # every 8 s, inside the 60 s run
+    assert all(a in (-0.5, 0.5) for _, a in plan)
+    t0, a0 = plan[0]
+    assert (
+        fs.gust_at(plan, t0 + 0.5) == a0
+        and fs.gust_at(plan, t0 + fs.GUST_S + 0.1) is None
+    )
+
+
+def test_zad_fight_baseline_rules():
+    import random
+    import types
+
+    import zad_fight as zf
+
+    class U:
+        def __init__(self, i, x, hp):
+            self._i, self._x, self._hp = i, x, hp
+
+        def id(self):
+            return self._i
+
+        def position(self):
+            return (self._x, 0.0)
+
+        def health(self, ratio=False):
+            return self._hp
+
+    acts = types.SimpleNamespace(
+        attack=lambda units, target: ("attack", [u.id() for u in units], target.id())
+    )
+    za = types.SimpleNamespace(actions=acts)
+    mine, theirs = [U(1, 0, 1.0), U(2, 10, 1.0)], [U(7, 2, 0.9), U(8, 12, 0.2)]
+    rnd = random.Random(0)
+    assert zf.orders("idle", mine, theirs, 0, rnd, za, {}) == []
+    assert zf.orders("nearest", mine, theirs, 0, rnd, za, {}) == [
+        ("attack", [1], 7),
+        ("attack", [2], 8),
+    ]
+    assert zf.orders("focus", mine, theirs, 0, rnd, za, {}) == [("attack", [1, 2], 8)]
+    mem = {}
+    first = zf.orders("random", mine, theirs, 0, rnd, za, mem)
+    assert (
+        first[0][2] in (7, 8)
+        and zf.orders("random", mine, theirs, 1, rnd, za, mem) == first
+    )  # kept until step 10
+    assert zf.orders("nearest", mine, [], 0, rnd, za, {}) == []
+
+
+def test_ottd_route_parses_seeds_and_money_log():
+    import ottd_route as r
+
+    assert r.parse_seeds("2000-2002,2005") == [2000, 2001, 2002, 2005]
+    log = (
+        "dbg: [script] [0] [I] BOTSTAT month 1992-11 bank=150000 loan=100000 vehicles=5 profit_this_year=9000\n"
+        "dbg: [script] [0] [I] BOTSTAT month 1992-12 bank=139381 loan=100000 vehicles=5 profit_this_year=-12\n"
+    )
+    last = [m.groups() for m in r.MONTH.finditer(log)][-1]
+    assert last == ("1992", "12", "139381", "100000", "5", "-12")
+    assert set(r.MODES) == {"idle", "planner", "random"}
+    assert (r.AI_DIR / "main.nut").exists() and (r.AI_DIR / "info.nut").exists()

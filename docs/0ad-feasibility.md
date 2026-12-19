@@ -1,0 +1,50 @@
+# 0 A.D. in the sandbox: feasibility (2026-12-18)
+
+0 A.D. is a free, open-source historical real-time strategy game (Wildfire Games; code GPL-2.0,
+art CC-BY-SA 3.0). Official site: https://play0ad.com/. It is never bundled with BOT-MMORPG-AI.
+
+**Works here (measured):**
+- Installed from Ubuntu: `apt-get install 0ad` → 0 A.D. **0.0.26 (A26)**, about 3.4 GB on disk.
+- It refuses to run as root, so it runs as an unprivileged `gameplay` user (`useradd -m gameplay`,
+  then `runuser -u gameplay -- env XDG_RUNTIME_DIR=/tmp xvfb-run -a ...`). `-nonvisual` still opens
+  an SDL window and crashes without a display, so it runs on Xvfb.
+- The **official RL interface** (`pyrogenesis -mod=public --rl-interface=127.0.0.1:<port>`) answers
+  the official Python client `zero_ad` (A26: `source/tools/rlclient/python`, stdlib only; not on PyPI,
+  fetched from the official GitHub mirror at tag A26).
+- Sample scenario "Arcadia": `reset` in 3.7 s; 9 units per side (Spartan spearmen, javelin cavalry,
+  women, civic centre); `step()` works; ~0.47 s per step on this CPU while another game was recording.
+
+**Plan (next, not done):** a small "unit micro" fight on a scenario map: our soldiers vs the same
+number of enemy soldiers. Baselines: do nothing (units defend themselves), "everyone attacks the
+nearest enemy", random. Score: fights won and health left, over new seeds, rule written first.
+OllaBridge stays the slow "smart brain" (build order, advice), never the real-time hand.
+
+## Unit-fight harness (written before any result, 2026-12-18)
+
+`devtools/sim_games/zad_fight.py`: in "Arcadia", the enemy army attacks ours; our side is played
+by a **rule**: `idle`, `nearest` (each soldier hits the nearest enemy), `focus` (everyone hits
+the weakest enemy), `random`. Score: wins (every enemy soldier gone, some of ours left) and
+our soldiers' health left, over seeds 1-5, max 300 steps. **This batch measures baselines only**;
+no learned or OllaBridge player is claimed. A future player is compared with these numbers under
+a rule written before its test.
+
+Harness fixes before any valid fight (2026-12-18): the first try sent every order as a
+(player, action) pair, which the A26 client ignores (it takes actions and player ids as two lists),
+so nothing moved; the armies also start ~700 m apart and one RL step is a 200 ms turn. Now every
+fight opens the same way (both armies walk to the middle for 30 s, then the enemy attacks), our rule
+gives orders every 2 s, and a fight lasts 600 steps (2 minutes of game time).
+
+## Baseline fights (run 2026-12-19, seeds 1-5, 4 vs 4 soldiers, max 600 steps = 2 min)
+
+| Our rule | Fights won | Our health left (mean) |
+|---|---|---|
+| focus (everyone hits the weakest enemy) | 5/5 | **0.52** |
+| nearest (each soldier hits the nearest enemy) | 5/5 | 0.43 |
+| idle (no orders; units defend themselves) | 5/5 | 0.35 |
+| random (new random target every 2 s) | 1/5 | 0.08 |
+
+Honest notes: these are rules, not a learned AI. The scenario barely changes with the seed
+(`nearest` and `focus` give the same result on seeds 2-5), so before a learned or OllaBridge player
+is compared, the starting positions and army sizes need to vary per seed. Our side wins with any
+sensible rule because the enemy attacks into our defence; switching targets at random loses.
+Data: `docs/0ad-results/baseline-fights.json`.

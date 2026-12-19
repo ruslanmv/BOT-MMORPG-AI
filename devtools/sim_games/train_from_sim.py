@@ -56,6 +56,8 @@ SIZE = {
     "endless_sky": (240, 128),
     "widelands": (224, 162),
     "stk_drive": (224, 126),
+    "carracing_drive": (96, 84),
+    "lunar_pilot": (150, 100),
     "stk_steer": (224, 126),
     "stk_karts": (224, 126),
 }
@@ -80,6 +82,8 @@ BLOCK = {
     "endless_sky": 5,
     "widelands": 24,
     "stk_drive": 40,
+    "carracing_drive": 40,
+    "lunar_pilot": 40,
     "stk_steer": 30,
     "stk_karts": 30,
 }  # frames per episode (consecutive)
@@ -104,6 +108,8 @@ SCENE_CLASSES = {
     "widelands": ["summer", "winter", "desert", "wasteland"],
     # G02 driving student: steering bins labelled by the pursuit teacher (stk_drive.py)
     "stk_drive": ["hard_left", "left", "straight", "right", "hard_right"],
+    "carracing_drive": ["hard_left", "left", "straight", "right", "hard_right"],
+    "lunar_pilot": ["noop", "left", "main", "right"],
     # the published model's three answers; night is weak (only 6 Halloween levels exist)
     "supertux": ["ice", "forest", "night"],
     "luanti": [

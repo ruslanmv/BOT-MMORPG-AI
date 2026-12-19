@@ -77,3 +77,18 @@ def test_test_worlds_are_visible_but_not_recommended():
     assert '["dev", "🧪 Test worlds"]' in js  # visible under their own filter
     assert 'm.audience === "dev" ? false' in js  # never among the recommended ones
     assert "🧪 Test world" in js
+
+
+def test_details_drawer_shows_macro_f1_as_a_0_to_1_test_score_not_a_percentage():
+    # AI Video Studio handoff 6.1: held-out macro-F1 was shown as "Learning score on new
+    # pictures 90%"; held-out test pictures are not "new", and macro-F1 is not a percentage
+    assert "Learning score on new pictures" not in JS
+    assert '"Test score (macro-F1)"' in JS
+    assert "x.toFixed(2)" in JS  # 0.90, not 90%
+    assert 'bar("Guessing", t.baseline, "base", f1)' in JS
+    assert (
+        "pictures not used for training" in JS
+        and 'it never saw. ` : "") + (m.score' not in JS
+    )
+    # success rate (a share of runs) still reads as a percentage
+    assert '"Success on test runs"' in JS and 'pct + "%"' in JS

@@ -43,3 +43,38 @@ Per-round numbers including max altitude and heading deviation: `docs/g03-result
 ## Next (not done)
 - Finer roll classes (or regression) to reduce overshoot; then a stable-flight task
   (hold level for 60 s under repeated gusts) as a separate, pre-declared test.
+
+## Part 2 — steady flight through repeated gusts (pre-declared 2026-12-18, before any run)
+
+**Task:** one continuous 60 s flight per run. Every 8 s a gust rolls the plane (ailerons ±0.5 for
+2 s, direction random per gust, the same sequence for every controller in a run). Between gusts the
+controller keeps the wings level. Elevator: the same classical height hold for every controller.
+
+**Controllers:** `ai` (the published banking model, ailerons from the picture only), `hands_off`,
+`classical` (P controller on the true roll, privileged reference).
+
+**Runs:** KSQL, KHWD, KNUQ (never used for training or the fresh test) × 3 seeds each = 9 runs per
+controller, run once.
+
+**Score:** share of the 60 s with |roll| ≤ 10° (gust seconds included), plus the worst roll.
+
+**Pass rule:** the AI's mean level share is **≥ hands-off's + 0.25** and **≥ 0.50**. The classical
+controller is reported, not a bar to beat. Claim if it passes: "keeps the wings level for a minute
+through repeated gusts, from the picture alone (height held by a simple rule)". No claim about
+heading, navigation, take-off or landing.
+
+### Part 2 results (2026-12-18, run once; KNUQ re-run after a container restart cut it short)
+
+| Airport | AI level share | Hands-off | Classical (true roll) |
+|---|---|---|---|
+| KSQL (noon) | 0.573 | 0.053 | 0.637 |
+| KHWD (morning) | 0.555 | 0.062 | 0.629 |
+| KNUQ (afternoon) | 0.582 | 0.052 | 0.596 |
+| **All 9 runs** | **0.570** (worst run 0.506) | 0.056 | 0.621 |
+| Mean worst roll | 39° | 79° | 34° |
+
+Level share counts the gust seconds too (2 s of every 8 s are forced banks), so no controller can
+reach 1.0. **Verdict: PASS** (0.570 ≥ hands-off 0.056 + 0.25 = 0.306, and ≥ 0.50). Claim allowed:
+"keeps the wings level through a minute of repeated gusts, from the picture alone (height held by a
+simple rule)". It stays below the classical controller that reads the true roll. Not claimed:
+heading, navigation, take-off or landing. Per-run data: `docs/g03-results/steady-*.json`.

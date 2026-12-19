@@ -167,6 +167,15 @@ Done for all 17 published models (table in `devtools/showcase/README.md`).
 To add a game: write `drive_<game>()` in `showcase.py`. Widelands also published as a dev
 test world (owner OK, 2026-12-18).
 
+## G05 CarRacing closed loop (2026-12-18)
+
+`devtools/sim_games/cr_drive.py` drives CarRacing through the G04 safe controller. Student
+v1 (learned steering from the 96x84 picture, shared rule-based speed) **passed the
+pre-declared rule** on 10 unseen tracks, run once: 0.58 of the track in 20 s, never on
+grass, vs straight 0.08 and random 0.05 (teacher 0.79). A DAgger student was rejected by
+the AutoTeach gate. Details, per-track table and next steps: `docs/g05-carracing-driving.md`.
+Not published (driving models need the owner's OK).
+
 ## Tutorial videos with AI Video Studio (2026-12-18, owner request)
 
 Standing rule: after each newly published public model, make its YouTube tutorial with AI Video
@@ -177,3 +186,65 @@ template v3, the owner reviews. Full contract, YouTube checklist, G06 format pos
 G02 SuperTuxKart retry → 0 A.D. (new) → G03 steady flight → G07 Play mode → G06 review → G05 LunarLander
 → G08 Luanti → G09.
 
+## FlightGear tutorial draft + clean capture (2026-12-18, video-tutorials-handoff)
+
+- **Clean capture** (`showcase.py make flightgear --clean`, `devtools/showcase/presentation.py`):
+  KHWD morning, scripted pilot, 1800 frames at 30 fps, 1280x720, CRF 18, no overlay. FlightGear 2020.3
+  has no fixed-step mode (`fixed-dt` is ignored), so the sim ran at 0.25x and was grabbed 7.5 times a
+  second = 1/30 s of game time per frame (measured 59.8 game s). AI Video Studio
+  `check-presentation`: **ok** (149/150 distinct in 5 s; a first try at 1/3 speed failed with 125).
+  1122/1141 scored frames right. **Not uploaded** to `presentation/` (needs the owner's OK).
+- **Tutorial draft** (Studio `ultimate` 111dde1 + a local patch): 16:9 `bdecdcc0f2ec…` and 9:16
+  `50b06cea022e…`, 2:24 each; all machine checks pass (30 fps, H.264, yuv420p, −16.0 LUFS, −2.8 dBTP,
+  captions). With the owner for review; nothing uploaded or approved.
+- **Studio patch needed** (this session could only read ai-video-studio; the diff went to the owner as
+  `studio-driver-wording.patch`): the overlay hard-coded "Driver: game AI" and the script said "race"
+  (now read from the capture's `driver`; SuperTuxKart wording unchanged); the fresh-test card overflowed
+  on long card scores (now shrinks to the metric floor); `produce_tutorial.sh review` copied the 9:16
+  package as the 16:9 one. With the patch the draft's template fingerprint differs from the v3
+  candidate. Studio tests: 50 passed.
+- Owner to listen for: "BOT-MMORPG-AI" heard as "bottom/beot M O R P G A I" and an extra "slash" (asr.json).
+  No "confident mistake" moment: the capture's longest wrong streak is 5 frames; the template needs 9.
+- ModelHub drawer label fixed (6.1); STK height check (6.2): `docs/stk-truth-height-check.md`.
+- FlightGear clean capture **published** (owner OK) at `bot-mmorpg-ai-videos/presentation/autoteach-flightgear-bank.*`
+  (commit d0f9b25); never overwrite.
+
+## Game Library store pages (2026-12-18, handoff section 5b)
+
+- Data: `docs/games/catalog.json` (`games-catalog.v1`), one entry per public game (title, pitch, verdict,
+  facts, tags, links, requirements, media). Its `tutorial` blocks are filled by
+  `devtools/games/sync_catalog.py` from `tutorials/<repo-name>/tutorial.json` (only owner-approved,
+  files checked on the Hub, durations read). Run it after the Studio publishes a tutorial;
+  `--check` tells if the file is stale.
+- Renderer: `docs/games/store.js` (DOM + textContent only; muted autoplay only when on screen, never
+  with reduced motion or data saver). `games.html#game=<id>` opens a store page; library cards with
+  `data-store` open theirs. The static `#stkStore` block stays as the no-JavaScript fallback.
+- Pages: SuperTuxKart (tutorial, gameplay, short, test clip; 8 chapters; captions) and FlightGear
+  (gameplay, test clip, wing levelling; no tutorial until the owner approves and the Studio publishes it).
+- Checked in Chromium (desktop 1366x900 + iPhone 13): media loads from Hugging Face, captions show
+  (35 cues), no page errors, numbers match the cards. Tests: `tests/test_games_catalog.py`.
+- New public model → clean capture → Studio tutorial → owner approval → `publish_to_library.py` →
+  add/extend its catalog entry → `sync_catalog.py` → browser check → PR into `ultimate`.
+
+
+## Overnight 2026-12-19 (plan in the owner's order; every rule written before its test)
+| Batch | Result | Where |
+|---|---|---|
+| G02b SuperTuxKart driving retry | **FAIL** 0/6 laps (0.092 of the lap vs straight 0.189); v2 rejected by the gate, gate not loosened | `docs/g02-supertuxkart-driving.md` |
+| 0 A.D. A26 | Runs here (non-root user `gameplay`, RL interface, `devtools/sim_games/zad_fight.py`); fight baselines: focus 5/5, nearest 5/5, idle 5/5, random 1/5. Needs per-seed variety before training | `docs/0ad-feasibility.md` |
+| G03 part 2 FlightGear steady flight | **PASS**: wings level 0.570 of the time vs hands-off 0.056 (classical 0.621) | `docs/g03-flightgear-pilot.md` |
+| G07 Play mode | Backend `plugins/gameplay/{play,api}.py`, tested end to end on CarRacing; **not mounted** in the sidecar, no UI yet | `docs/g07-play-mode.md` |
+| G06 review | Exporter writes `bot-model-export.v1` (reads `model-ready.v1`); schema **not frozen** (owner) | `devtools/model_ready/` |
+| G05 LunarLander | **FAIL** at validation: teacher 9/10, students v1 and v2 (+1 DAgger round) 0/10; final test seeds 1000-1019 **unused** | `docs/g05-carracing-driving.md` |
+| G08 Luanti v2 | **FAIL** on the pre-declared sand criterion (sand F1 0.00; the test worlds held only 1 sand picture). v2 beat v1 elsewhere: 580 vs 528 of 900, macro-F1 0.537 vs 0.467, tree 0.30, leaves 0.60. Not published. Fair retry on desert-rich worlds: only 33 sand pictures (rule needed 40), so not measurable | `docs/g08-luanti.md` |
+| G09 OpenTTD bus route | **PASS** (official NoAI script, headless, 3 game years ≈ 1 s): planner beats idle 9/10 new maps, mean cash 39,381 vs random −4,716 / idle −6,709 | `docs/g09-openttd-route.md`, `devtools/sim_games/ottd_route.py`, `ottd_ai/BotRoute/` |
+| G09 Endless Sky | Blocked for closed-loop control via an official interface (test runner is scripted, no live channel); perception stays | `docs/g09-endless-sky.md` |
+
+Gotchas: OpenTTD `-c <cfg>` makes that folder the personal folder (AI in `<dir>/ai/`); AIs start
+via `scripts/game_start.scr` (`start_ai BotRoute mode=1`); 13.4 has no `build_public_roads`;
+nested `foreach` over one AIList breaks it. `docs/*results/*.json` is git-ignored: add with `-f`.
+Owner decisions: G06 freeze, G07 mounting + UI, Endless Sky dev-sandbox keys, publishing.
+
+**Owner decision (2026-12-19):** no more SuperTuxKart driving retries (G02/G02b). The published
+SuperTuxKart model (kart close ahead, 72% on unseen tracks) and its tutorial already work; keep
+them as they are. The G02/G02b write-ups stay as history only.

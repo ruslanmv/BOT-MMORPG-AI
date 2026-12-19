@@ -949,6 +949,21 @@ def load_model(repo: str, bundle: Optional[str]):
 
 
 def make(args) -> dict:
+    if args.clean:  # presentation capture for AI Video Studio (separate outputs)
+        import presentation
+
+        if args.game not in presentation.CLEAN:
+            raise SystemExit(f"--clean is not available for {args.game} yet")
+        name = args.repo.split("/")[-1]
+        out = (
+            Path(args.out).parent / "presentation" / name
+            if args.out_default
+            else Path(args.out) / name
+        )
+        prov = presentation.CLEAN[args.game](args.repo, out, args.seconds, args.seed,
+                                             args.display, args.bundle)  # fmt: skip
+        return {k: prov[k] for k in ("frames", "fps", "size", "scored_frames", "right",
+                                     "distinct_frames_mpdecimate", "video_sha256")}  # fmt: skip
     driver = DRIVERS[args.game]
     model, man, src = load_model(args.repo, args.bundle)
     classes = man["label_schema"]["classes"]
@@ -1097,6 +1112,12 @@ def main(argv=None) -> int:
     m.add_argument("--display", type=int, default=97)
     m.add_argument("--out", default=str(REPO / ".dev-data" / "showcase"))
     m.add_argument("--keep-raw", action="store_true")
+    m.add_argument(
+        "--clean",
+        action="store_true",
+        help="presentation capture for AI Video Studio: clean 30 fps video + per-frame "
+        "presentation-events.v1 + presentation-capture.v1 (in .dev-data/presentation/)",
+    )
     u = sub.add_parser(
         "upload", help="upload a QA-passed showcase to the videos dataset"
     )
@@ -1108,6 +1129,8 @@ def main(argv=None) -> int:
     c.add_argument("--crf", type=int, default=26)
     c.add_argument("--preset", default="slower")
     a = p.parse_args(argv)
+    if a.cmd == "make":
+        a.out_default = a.out == str(REPO / ".dev-data" / "showcase")
     res = {"make": make, "upload": upload, "compress": compress}[a.cmd](a)
     print(json.dumps(res, indent=1))
     return 0
