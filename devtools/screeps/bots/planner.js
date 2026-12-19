@@ -1,5 +1,5 @@
 // Planner v2 economy bot (tuned on seeds 1-5 and 1001-1010 only; frozen before the v2 final test).
-const TARGET = 5; // 2 sources x 5 WORK each = ~10 WORK parts; 2-WORK workers -> 5 workers
+const TARGET = 6; // tuned on seeds 1001-1005: 6 workers (2-WORK) after 2 cheap ones
 const CHEAP = [WORK, CARRY, MOVE];
 const BIG = [WORK, WORK, CARRY, MOVE];
 function freeSpots(src) {
@@ -36,8 +36,8 @@ module.exports.loop = function () {
       if (s && c.harvest(s) === ERR_NOT_IN_RANGE) c.moveTo(s, { reusePath: 10 });
       continue;
     }
-    // with 4+ workers only one feeds the spawn; the rest upgrade
-    const feed = needSpawn && (creeps.length < 4 || feeders < 1);
+    // with 3+ workers only one feeds the spawn; the rest upgrade
+    const feed = needSpawn && (creeps.length < 3 || feeders < 1);
     if (feed) {
       feeders++;
       if (c.transfer(spawn, RESOURCE_ENERGY) === ERR_NOT_IN_RANGE) c.moveTo(spawn, { reusePath: 10 });
