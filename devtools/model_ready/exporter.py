@@ -31,7 +31,11 @@ sys.path.insert(0, str(REPO / "src"))
 
 from bot_mmorpg.plugins.ai_training import store  # noqa: E402
 
-SCHEMA = "model-ready.v1"
+SCHEMA = "bot-model-export.v1"  # G06 draft name (Studio keeps "model-ready.v1" for its own manifest)
+LEGACY_SCHEMAS = ("model-ready.v1",)  # earlier exports still validate
+FRESH_TESTS = (
+    Path(__file__).resolve().parents[2] / "docs" / "model-ready" / "fresh_tests.json"
+)
 VIDEOS = "ruslanmv/bot-mmorpg-ai-videos"
 KINDS = ("perception", "policy", "hybrid")
 MAX_VIDEO_BYTES = 80 * 1024 * 1024
@@ -75,6 +79,48 @@ def _git_commit() -> Optional[str]:
         return None
 
 
+def _fresh_test(repo_id: str, card: str) -> Optional[Dict[str, Any]]:
+    """The fresh test as BOT knows it, re-checked against the card's own numbers."""
+    try:
+        known = json.loads(FRESH_TESTS.read_text(encoding="utf-8")).get(repo_id)
+    except (OSError, ValueError):
+        known = None
+    if not known:
+        return None
+    row = next((ln for ln in card.splitlines() if "honest test" in ln.lower()), "")
+    m = re.search(r"(\d+)\s*/\s*(\d+)", row)
+    if not m or (int(m.group(1)), int(m.group(2))) != (
+        known["numerator"],
+        known["denominator"],
+    ):
+        raise ExportError(
+            f"{repo_id}: fresh_tests.json numbers differ from the model card"
+        )
+    return {
+        k: known[k]
+        for k in (
+            "metric_name",
+            "numerator",
+            "denominator",
+            "baseline",
+            "levels",
+            "excluded",
+        )
+    }
+
+
+def _presentation(name: str, fetch: Fetch) -> Optional[Dict[str, Any]]:
+    """The published clean capture (presentation/<name>.*), if any: hashes from its provenance."""
+    base = f"{store.HF_BASE}/datasets/{VIDEOS}/resolve/main/presentation/{name}"
+    try:
+        prov = json.loads(fetch(base + ".json", 1 << 20).decode("utf-8"))
+    except Exception:  # noqa: BLE001 -- not published (yet)
+        return None
+    return {"path": f"presentation/{name}.mp4", "video_sha256": prov.get("video_sha256"),
+            "events": f"presentation/{name}.events.jsonl", "events_sha256": prov.get("events_sha256"),
+            "provenance_schema": prov.get("schema"), "frames": prov.get("frames"), "fps": prov.get("fps")}  # fmt: skip
+
+
 def build(repo_id: str, fetch: Fetch = store._fetch, approved: Optional[dict] = None,
           bot_commit: Optional[str] = None, game: Optional[dict] = None) -> Dict[str, Any]:  # fmt: skip
     approved = store.approved_list(fetch) if approved is None else approved
@@ -104,6 +150,11 @@ def build(repo_id: str, fetch: Fetch = store._fetch, approved: Optional[dict] = 
     except Exception:  # noqa: BLE001
         evidence = None
     game = _catalog_game(repo_id) if game is None else game
+    fresh = _fresh_test(repo_id, card)
+    try:
+        _known = json.loads(FRESH_TESTS.read_text(encoding="utf-8")).get(repo_id)
+    except (OSError, ValueError):
+        _known = None
     controller_report = None  # no published model has one yet; perception only
     kind = "perception" if controller_report is None else "policy"
     event_key = f"{repo_id}|{rev}|{weights}"
@@ -144,18 +195,23 @@ def build(repo_id: str, fetch: Fetch = store._fetch, approved: Optional[dict] = 
             if kind == "perception"
             else None,  # fmt: skip
         },
+        "limitations": (_known.get("limitations") if _known else None),
         "evaluation": {
             "card_score": _card_field(card, "score"),
             "metrics": man.get("metrics"),
             "baseline": "always the most common answer (macro-F1); gate needs +0.10 on fresh data",
             "evaluation_report_sha256": None,
         },
+        "metrics": {"fresh_test": fresh},
+        "driver": (_known.get("driver") if _known else None),
+        "presentation": _presentation(name, fetch),
         "evidence": evidence,
         "control_certification": controller_report,
         "rights": {
             "game_license": game.get("license"),
             "model_license": _card_field(card, "license"),
-            "credits": game.get("official_site"),
+            "credits": f"{_card_field(card, 'game_name') or game.get('name')} by its developers "
+            f"({game.get('official_site')}); model by BOT-MMORPG-AI",
             "footage": "free open-source game, recorded locally offline; game assets keep their licence",
         },
         "approvals": {
@@ -186,7 +242,7 @@ def _walk(obj, path=""):
 
 def validate(doc: Any) -> List[str]:
     e: List[str] = []
-    if not isinstance(doc, dict) or doc.get("schema") != SCHEMA:
+    if not isinstance(doc, dict) or doc.get("schema") not in (SCHEMA, *LEGACY_SCHEMAS):
         return [f"schema must be {SCHEMA}"]
     for sec in ("game", "source", "model", "evaluation", "rights", "approvals"):
         if not isinstance(doc.get(sec), dict):
@@ -214,6 +270,15 @@ def validate(doc: Any) -> List[str]:
         "public",
     ):
         e.append("approvals: only approved dev/public models can be exported")
+    pres = doc.get("presentation")
+    if pres is not None and not all(
+        isinstance(pres.get(k), str) and len(pres[k]) == 64
+        for k in ("video_sha256", "events_sha256")
+    ):
+        e.append("presentation hashes must be SHA-256")
+    ft = (doc.get("metrics") or {}).get("fresh_test")
+    if ft is not None and not (0 < ft.get("numerator", -1) <= ft.get("denominator", 0)):
+        e.append("metrics.fresh_test needs 0 < numerator <= denominator")
     ev = doc.get("evidence")
     if ev is not None and not (
         isinstance(ev.get("sha256"), str) and len(ev["sha256"]) == 64
