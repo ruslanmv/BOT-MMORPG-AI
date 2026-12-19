@@ -46,3 +46,14 @@ not changed after the fact. v2 is clearly better than v1 on everything that was 
 Next try (new rule written first): choose desert-rich test worlds by checking their truth
 counts **before** training (e.g. at least 40 sand pictures), and record desert-biased training
 worlds; then judge v2 again on that new set.
+
+## Retry with a fair test set (written before the new test worlds are chosen, 2026-12-19)
+The models are **not** retrained or changed: v1 (`job_0228dd8fd08d`) and v2
+(`job_36ad4dea2e7b`) are judged again on a new test set that can actually measure sand.
+- Candidate worlds 301-320 are scanned (60 pictures each). The 4 test worlds are chosen
+  **only by truth counts** (most sand, with trees too), never by any model score.
+- Those 4 worlds are recorded at 300 pictures each (`mt-test3`). Before scoring, the set must
+  hold **at least 40 sand and 40 tree pictures**; if not, the retry is reported as "not
+  measurable" and nothing is scored.
+- Same criteria as before: v2 passed the gate; v2 macro-F1 ≥ v1 + 0.05; v2 F1 ≥ 0.25 for sand
+  and for tree. Scored once; mt-test3 is never used for training or tuning.
