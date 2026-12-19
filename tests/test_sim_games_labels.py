@@ -550,3 +550,16 @@ def test_ottd_route_parses_seeds_and_money_log():
     assert last == ("1992", "12", "139381", "100000", "5", "-12")
     assert set(r.MODES) == {"idle", "planner", "random"}
     assert (r.AI_DIR / "main.nut").exists() and (r.AI_DIR / "info.nut").exists()
+
+
+def test_zad_fight_army_plan_varies_per_seed_and_is_stable():
+    import zad_fight as zf
+
+    plans = [zf.army_plan(s) for s in range(1, 11)]
+    assert plans[0] == zf.army_plan(1)  # same seed, same fight
+    assert len({(len(p["ours"]), len(p["enemy"])) for p in plans}) > 2  # armies vary
+    for p in plans:
+        assert 1 <= len(p["enemy"]) <= 3 and 0 <= len(p["ours"]) <= 2
+        assert all(t in zf.ENEMY_EXTRA for t in p["enemy"])
+        assert all(t in zf.OURS_EXTRA for t in p["ours"])
+        assert abs(p["meet_dx"]) <= 40 and abs(p["meet_dz"]) <= 40
