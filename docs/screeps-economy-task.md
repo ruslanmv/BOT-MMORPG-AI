@@ -25,3 +25,13 @@ after the planner code is frozen (its file hash is written in this doc before th
 ## Pass rule (pre-declared)
 On the 10 final-test rooms: `planner` scores more than `naive` in **≥ 8 of 10** rooms AND its
 mean score is **≥ 1.2 × naive's mean**. `idle` is reported (it should score 0).
+
+## Before the final test (2026-12-19)
+Design seeds 1-5 (1,000 ticks): planner 619 / 1,493 / 800 / 914 / 2,088 points, naive 0 on all 5,
+idle 0. Naive's 0 was a **bug in the baseline**: a full worker with a full spawn walked toward the
+controller, was then out of the spawn's reach, turned back, and never upgraded. Beating that
+proves nothing, so before any final-test room was played the naive bot was fixed (harvest until
+full, then fill the spawn or upgrade until empty). This makes the comparison **stricter**; the
+pass rule is unchanged. The planner was not tuned on the design seeds.
+- Frozen planner: `devtools/screeps/bots/planner.js`, sha256 prefix `abbe5f6e13f29d55`.
+- Fixed naive: `devtools/screeps/bots/naive.js` (sha256 in the result commit).
