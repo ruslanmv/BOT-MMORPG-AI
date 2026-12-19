@@ -226,3 +226,21 @@ G02 SuperTuxKart retry → 0 A.D. (new) → G03 steady flight → G07 Play mode 
 - New public model → clean capture → Studio tutorial → owner approval → `publish_to_library.py` →
   add/extend its catalog entry → `sync_catalog.py` → browser check → PR into `ultimate`.
 
+
+## Overnight 2026-12-19 (plan in the owner's order; every rule written before its test)
+| Batch | Result | Where |
+|---|---|---|
+| G02b SuperTuxKart driving retry | **FAIL** 0/6 laps (0.092 of the lap vs straight 0.189); v2 rejected by the gate, gate not loosened | `docs/g02-supertuxkart-driving.md` |
+| 0 A.D. A26 | Runs here (non-root user `gameplay`, RL interface, `devtools/sim_games/zad_fight.py`); fight baselines: focus 5/5, nearest 5/5, idle 5/5, random 1/5. Needs per-seed variety before training | `docs/0ad-feasibility.md` |
+| G03 part 2 FlightGear steady flight | **PASS**: wings level 0.570 of the time vs hands-off 0.056 (classical 0.621) | `docs/g03-flightgear-pilot.md` |
+| G07 Play mode | Backend `plugins/gameplay/{play,api}.py`, tested end to end on CarRacing; **not mounted** in the sidecar, no UI yet | `docs/g07-play-mode.md` |
+| G06 review | Exporter writes `bot-model-export.v1` (reads `model-ready.v1`); schema **not frozen** (owner) | `devtools/model_ready/` |
+| G05 LunarLander | **FAIL** at validation: teacher 9/10, students v1 and v2 (+1 DAgger round) 0/10; final test seeds 1000-1019 **unused** | `docs/g05-carracing-driving.md` |
+| G08 Luanti v2 | Rule first; 16 more training worlds (131-146) + 4 new test worlds (211-214); result in the doc | `docs/g08-luanti.md` |
+| G09 OpenTTD bus route | **PASS** (official NoAI script, headless, 3 game years ≈ 1 s): planner beats idle 9/10 new maps, mean cash 39,381 vs random −4,716 / idle −6,709 | `docs/g09-openttd-route.md`, `devtools/sim_games/ottd_route.py`, `ottd_ai/BotRoute/` |
+| G09 Endless Sky | Blocked for closed-loop control via an official interface (test runner is scripted, no live channel); perception stays | `docs/g09-endless-sky.md` |
+
+Gotchas: OpenTTD `-c <cfg>` makes that folder the personal folder (AI in `<dir>/ai/`); AIs start
+via `scripts/game_start.scr` (`start_ai BotRoute mode=1`); 13.4 has no `build_public_roads`;
+nested `foreach` over one AIList breaks it. `docs/*results/*.json` is git-ignored: add with `-f`.
+Owner decisions: G06 freeze, G07 mounting + UI, Endless Sky dev-sandbox keys, publishing.
