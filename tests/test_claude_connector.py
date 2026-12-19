@@ -643,7 +643,7 @@ def test_bot_arena_tools_list_tasks_and_refuse_final_or_unknown_runs(
     assert {"bot_tasks", "bot_task", "bot_arena_run", "bot_arena_job"} <= set(srv.TOOLS)
     listed = srv.t_bot_tasks({})
     ids = {t["id"] for t in listed["tasks"]}
-    assert {"screeps", "battlesnake", "battlecode", "openttd"} <= ids
+    assert {"screeps", "battlesnake", "battlecode", "openttd", "luxai-s3"} <= ids
     for t in listed["tasks"]:  # every task points at its pre-declared rule doc
         assert (REPO / t["doc"]).exists(), t["doc"]
     one = srv.t_bot_task({"id": "screeps"})
@@ -653,7 +653,7 @@ def test_bot_arena_tools_list_tasks_and_refuse_final_or_unknown_runs(
     with pytest.raises(srv.ToolError, match="must be one of"):
         srv.t_bot_arena_run({"task": "gta_online"})
     # design runs only: no runner may name a final-test seed range or map
-    finals = ["10001-10200", "3001-3010", "Cake", "averyfineline"]
+    finals = ["10001-10200", "3001-3010", "5001-5050", "Cake", "averyfineline"]
     for name, make in srv.ARENA_RUNS.items():
         cmd = " ".join(make(str(tmp_path / "r.jsonl")))
         assert not any(f in cmd for f in finals), (name, cmd)
