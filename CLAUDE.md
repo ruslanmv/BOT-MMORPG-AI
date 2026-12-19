@@ -21,9 +21,13 @@ ad-hoc shell commands:
 | OllaBridge teacher check | `ollabridge_models`, `ollabridge_preflight`, `ollabridge_chat` |
 | Voice (SonicAgent) | `voice_status`, `voice_list`, `speak` (optionally plays it), `transcribe`, `voice_roundtrip` |
 | Free test worlds (dev only, never shipped) | `sim_catalog`, `sim_setup`, `sim_frames` (MetaDrive, Flare, highway-env, CarRacing, Crafter, ViZDoom, LunarLander, NetHack, Miniworld, Knights Archers Zombies: frames + ground truth, `devtools/sim_games/`) |
+| Bot arena (online games where bots are allowed, own servers) | `bot_tasks` → `bot_task` (rule doc, results) → change the bot → `bot_arena_run` (design seeds/maps only, local) → `bot_arena_job`; registry `devtools/bot_arena/tasks.json` |
 | Model factory (dev only) | **Improve models:** `factory_advise` (what to do next, ranked) → `factory_start` (`make`, `optimize` or `measure`) → `factory_job`; `factory_scores` shows each game's fresh-score history. **Smart Base (optional genre starting points, Apache-2.0):** `smartbase_list`, `smartbase_build` (new version, never overwrites) → `smartbase_job`; design `docs/genre-base-models.md`. **One step:** `factory_status` → `factory_start` (`make` a model or `optimize` the current one; runs in the background) → `factory_job` (gate + fresh-test verdict, `ready_to_publish`, card score). Step by step: `sim_train` → `sim_eval` → `store_search`. Admin only, owner-approved, free games only: `model_publish`, `model_approve` (need `confirm: true`) |
 
 Slash commands: `/debug-sidecar`, `/debug-autoteach-job`, `/check`.
+
+Other assistants (ChatGPT/Codex, Gemini, Cursor, …) use the same connector and the same rules:
+`AGENTS.md`, `GEMINI.md`, `.codex/config.toml`, `.gemini/settings.json`; see `docs/ai-assistants.md`.
 
 The connector uses `.venv` (or `BOTMMO_PYTHON`) for anything needing torch. To
 inspect an app that is already running, set `BOTMMO_SIDECAR_URL` (loopback) and
