@@ -57,3 +57,15 @@ The models are **not** retrained or changed: v1 (`job_0228dd8fd08d`) and v2
   measurable" and nothing is scored.
 - Same criteria as before: v2 passed the gate; v2 macro-F1 ≥ v1 + 0.05; v2 F1 ≥ 0.25 for sand
   and for tree. Scored once; mt-test3 is never used for training or tuning.
+
+### Retry result (2026-12-19): not measurable, nothing scored
+Scan of worlds 301-320 (60 pictures each): sand is rare everywhere (at most 3 of 60; 15 of 20
+worlds had none). Chosen by truth counts only: 302, 318 (3 sand each), 311, 312 (2 each).
+Recorded at 300 pictures each (`mt-test3-*`): **33 sand** (302: 19, 312: 10, 318: 2, 311: 2) and
+56 tree pictures. 33 < 40, so by the rule written before recording the retry is **not
+measurable** and neither model was scored on it.
+
+What this tells us: with the default Ethereal map generator and random camera spots, deserts
+are too rare to test sand fairly. Next step (owner's call, new rule first): either drop "sand"
+as a class (merge it into "ground", like snow was dropped), or make a recorder option that
+teleports the camera into desert biomes for both training and testing.
