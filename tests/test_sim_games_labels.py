@@ -623,3 +623,52 @@ def test_wes_picker_scores_draws_as_half_and_picks_counters():
     assert (
         wp.judge(rows, rows)["test"]["picker"] >= wp.judge(rows, rows)["test"]["random"]
     )
+
+
+def test_battlesnake_planner_avoids_walls_pockets_and_risky_heads():
+    import importlib.util
+    from pathlib import Path
+
+    p = Path(__file__).resolve().parents[1] / "devtools" / "battlesnake" / "snakes.py"
+    spec = importlib.util.spec_from_file_location("bs_snakes", p)
+    bs = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bs)
+
+    def snake(sid, body, health=90):
+        pts = [{"x": x, "y": y} for x, y in body]
+        return {
+            "id": sid,
+            "head": pts[0],
+            "body": pts,
+            "length": len(pts),
+            "health": health,
+        }
+
+    me = snake("me", [(0, 5), (0, 4), (0, 3)])
+    state = {
+        "board": {"width": 11, "height": 11, "food": [], "snakes": [me]},
+        "you": me,
+    }
+    assert bs.planner_move(state) in (
+        "up",
+        "right",
+    )  # never into the wall (left) or itself (down)
+    # a longer rival head next to the square up: prefer the safe square
+    rival = snake("r", [(1, 7), (2, 7), (3, 7), (4, 7)])
+    state = {
+        "board": {"width": 11, "height": 11, "food": [], "snakes": [me, rival]},
+        "you": me,
+    }
+    assert bs.planner_move(state) == "right"
+    # hungry: go toward the food when the room is the same
+    me2 = snake("me", [(5, 5), (5, 4), (5, 3)], health=20)
+    state = {
+        "board": {
+            "width": 11,
+            "height": 11,
+            "food": [{"x": 8, "y": 5}],
+            "snakes": [me2],
+        },
+        "you": me2,
+    }
+    assert bs.planner_move(state) == "right"
