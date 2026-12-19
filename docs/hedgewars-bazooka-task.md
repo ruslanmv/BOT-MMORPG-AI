@@ -31,3 +31,9 @@ the game's physics (gravity and wind). **Hit** = the shell explodes within 40 px
 
 ## Pass rule (pre-declared)
 Over the hittable test scenarios: student hit rate **≥ random + 0.25** AND **≥ no-wind + 0.05**.
+
+## Before the final test (2026-12-19)
+Training data: 10 maps × 5 seeds × 6 scenarios × 4 winds × 162 shots; 740 (scenario, wind)
+pairs had at least one hit. Student trained once (400 epochs, no tuning on any test data).
+Frozen model sha256 prefix **`c5484f4ba42ceac6`** (`.dev-data/sims/runs/hw-student.pt`, made by
+`hw_student.py train`). No test-map shot existed when this was written.
