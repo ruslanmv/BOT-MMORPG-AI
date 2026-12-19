@@ -8,7 +8,9 @@
    (``showcase/<name>.mp4``), the clean capture (``presentation/<name>.mp4``) and the evidence
    video (``<name>.mp4`` at the top of the videos dataset, else ``evidence.mp4`` in the model
    repo). Local clips (``local: true``) are kept.
-3. The tutorial block, as below.
+3. Each listed game gets 4 screenshots (``docs/images/gallery/<id>-<n>.jpg``), real frames
+   taken with ffmpeg from its showcase video at 20/40/60/80 %, made once and kept.
+4. The tutorial block, as below.
 
 For every game in the catalog, read
 ``bot-mmorpg-ai-videos/tutorials/<repo-name>/tutorial.json`` (``library-tutorial.v1``, written by
@@ -101,6 +103,34 @@ def auto_media(repo: str, cover, exists: Callable[[str], bool]) -> list:
     ):  # and newer models carry a copy
         out.append(dict(ev, src=MODEL.format(repo=repo, path="evidence.mp4"), abs=True))
     return out
+
+
+GALLERY = REPO / "docs" / "images" / "gallery"
+SHOT_AT = (0.2, 0.4, 0.6, 0.8)
+
+
+def screenshot_paths(gid: str) -> list:
+    return [f"images/gallery/{gid}-{i + 1}.jpg" for i in range(len(SHOT_AT))]
+
+
+def make_screenshots(g: dict, duration=None) -> list:
+    """Real frames from the game's showcase video; existing files are kept (made once)."""
+    want = screenshot_paths(g["id"])
+    if all((REPO / "docs" / p).exists() for p in want):
+        return want
+    show = next((m for m in g.get("media", []) if m.get("kind") == "showcase"), None)
+    if not show:
+        return [p for p in want if (REPO / "docs" / p).exists()]
+    src = show["src"] if show.get("abs") else BASE + show["src"]
+    length = (duration or _duration)(src)
+    GALLERY.mkdir(parents=True, exist_ok=True)
+    for frac, path in zip(SHOT_AT, want):
+        out = REPO / "docs" / path
+        if not out.exists():
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{length * frac:.2f}", "-i", src,
+                            "-frames:v", "1", "-vf", "scale=960:-2", "-q:v", "4", str(out)],
+                           check=True, timeout=180)  # fmt: skip
+    return want
 
 
 def sync_released(catalog: dict, approved: list, exists: Callable[[str], bool]) -> dict:
@@ -196,12 +226,16 @@ def tutorial_block(tj: Optional[dict], exists: Callable[[str], bool],
     return block
 
 
-def sync(catalog: dict, get_json=_get_json, exists=_exists, duration=_duration) -> dict:
+def sync(
+    catalog: dict, get_json=_get_json, exists=_exists, duration=_duration, shots=True
+) -> dict:
     approved = (get_json(APPROVED) or {}).get("models", [])
     out = sync_released(catalog, approved, exists)
     for g in out["games"]:
         if not g.get("listed", True):
             continue
+        if shots:
+            g["screenshots"] = make_screenshots(g, duration)
         name = g["repo"].split("/")[-1]
         g["tutorial"] = tutorial_block(
             get_json(f"{BASE}tutorials/{name}/tutorial.json"), exists, duration

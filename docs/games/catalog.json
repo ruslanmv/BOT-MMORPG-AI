@@ -156,7 +156,14 @@
       "card_line": "Calls out when another kart is close ahead.",
       "score_line": "72% right on 6 new tracks",
       "audience": "public",
-      "listed": true
+      "listed": true,
+      "screenshots": [
+        "images/gallery/supertuxkart-1.jpg",
+        "images/gallery/supertuxkart-2.jpg",
+        "images/gallery/supertuxkart-3.jpg",
+        "images/gallery/supertuxkart-4.jpg"
+      ],
+      "featured": true
     },
     {
       "id": "flightgear",
@@ -271,7 +278,14 @@
       "card_line": "Tells if the plane banks left, flies level or banks right.",
       "score_line": "92% right at new airports",
       "audience": "public",
-      "listed": true
+      "listed": true,
+      "screenshots": [
+        "images/gallery/flightgear-1.jpg",
+        "images/gallery/flightgear-2.jpg",
+        "images/gallery/flightgear-3.jpg",
+        "images/gallery/flightgear-4.jpg"
+      ],
+      "featured": true
     },
     {
       "id": "metadrive-traffic",
@@ -352,7 +366,14 @@
         }
       ],
       "tutorial": null,
-      "listed": true
+      "listed": true,
+      "screenshots": [
+        "images/gallery/metadrive-traffic-1.jpg",
+        "images/gallery/metadrive-traffic-2.jpg",
+        "images/gallery/metadrive-traffic-3.jpg",
+        "images/gallery/metadrive-traffic-4.jpg"
+      ],
+      "featured": true
     },
     {
       "id": "flare-screens",
@@ -433,7 +454,14 @@
         }
       ],
       "tutorial": null,
-      "listed": true
+      "listed": true,
+      "screenshots": [
+        "images/gallery/flare-screens-1.jpg",
+        "images/gallery/flare-screens-2.jpg",
+        "images/gallery/flare-screens-3.jpg",
+        "images/gallery/flare-screens-4.jpg"
+      ],
+      "featured": true
     },
     {
       "id": "supertux-world",
@@ -514,7 +542,13 @@
         }
       ],
       "tutorial": null,
-      "listed": true
+      "listed": true,
+      "screenshots": [
+        "images/gallery/supertux-world-1.jpg",
+        "images/gallery/supertux-world-2.jpg",
+        "images/gallery/supertux-world-3.jpg",
+        "images/gallery/supertux-world-4.jpg"
+      ]
     },
     {
       "id": "openttd-climate",
@@ -595,7 +629,13 @@
         }
       ],
       "tutorial": null,
-      "listed": true
+      "listed": true,
+      "screenshots": [
+        "images/gallery/openttd-climate-1.jpg",
+        "images/gallery/openttd-climate-2.jpg",
+        "images/gallery/openttd-climate-3.jpg",
+        "images/gallery/openttd-climate-4.jpg"
+      ]
     },
     {
       "id": "luanti-look",
@@ -676,7 +716,14 @@
         }
       ],
       "tutorial": null,
-      "listed": true
+      "listed": true,
+      "screenshots": [
+        "images/gallery/luanti-look-1.jpg",
+        "images/gallery/luanti-look-2.jpg",
+        "images/gallery/luanti-look-3.jpg",
+        "images/gallery/luanti-look-4.jpg"
+      ],
+      "featured": true
     },
     {
       "id": "endless-sky-screens",
@@ -757,7 +804,13 @@
         }
       ],
       "tutorial": null,
-      "listed": true
+      "listed": true,
+      "screenshots": [
+        "images/gallery/endless-sky-screens-1.jpg",
+        "images/gallery/endless-sky-screens-2.jpg",
+        "images/gallery/endless-sky-screens-3.jpg",
+        "images/gallery/endless-sky-screens-4.jpg"
+      ]
     },
     {
       "id": "widelands-world",
@@ -838,7 +891,14 @@
         }
       ],
       "tutorial": null,
-      "listed": true
+      "listed": true,
+      "screenshots": [
+        "images/gallery/widelands-world-1.jpg",
+        "images/gallery/widelands-world-2.jpg",
+        "images/gallery/widelands-world-3.jpg",
+        "images/gallery/widelands-world-4.jpg"
+      ],
+      "featured": true
     },
     {
       "id": "crafter-facing",
@@ -919,7 +979,13 @@
         }
       ],
       "tutorial": null,
-      "listed": true
+      "listed": true,
+      "screenshots": [
+        "images/gallery/crafter-facing-1.jpg",
+        "images/gallery/crafter-facing-2.jpg",
+        "images/gallery/crafter-facing-3.jpg",
+        "images/gallery/crafter-facing-4.jpg"
+      ]
     },
     {
       "id": "vizdoom-monster",
@@ -1000,7 +1066,13 @@
         }
       ],
       "tutorial": null,
-      "listed": true
+      "listed": true,
+      "screenshots": [
+        "images/gallery/vizdoom-monster-1.jpg",
+        "images/gallery/vizdoom-monster-2.jpg",
+        "images/gallery/vizdoom-monster-3.jpg",
+        "images/gallery/vizdoom-monster-4.jpg"
+      ]
     },
     {
       "id": "carracing-road",
@@ -1081,7 +1153,13 @@
         }
       ],
       "tutorial": null,
-      "listed": true
+      "listed": true,
+      "screenshots": [
+        "images/gallery/carracing-road-1.jpg",
+        "images/gallery/carracing-road-2.jpg",
+        "images/gallery/carracing-road-3.jpg",
+        "images/gallery/carracing-road-4.jpg"
+      ]
     },
     {
       "id": "nethack-neighbours",
@@ -1162,7 +1240,13 @@
         }
       ],
       "tutorial": null,
-      "listed": true
+      "listed": true,
+      "screenshots": [
+        "images/gallery/nethack-neighbours-1.jpg",
+        "images/gallery/nethack-neighbours-2.jpg",
+        "images/gallery/nethack-neighbours-3.jpg",
+        "images/gallery/nethack-neighbours-4.jpg"
+      ]
     },
     {
       "id": "kaz-danger",
@@ -1243,7 +1327,13 @@
         }
       ],
       "tutorial": null,
-      "listed": true
+      "listed": true,
+      "screenshots": [
+        "images/gallery/kaz-danger-1.jpg",
+        "images/gallery/kaz-danger-2.jpg",
+        "images/gallery/kaz-danger-3.jpg",
+        "images/gallery/kaz-danger-4.jpg"
+      ]
     },
     {
       "id": "miniworld-box",
@@ -1324,7 +1414,13 @@
         }
       ],
       "tutorial": null,
-      "listed": true
+      "listed": true,
+      "screenshots": [
+        "images/gallery/miniworld-box-1.jpg",
+        "images/gallery/miniworld-box-2.jpg",
+        "images/gallery/miniworld-box-3.jpg",
+        "images/gallery/miniworld-box-4.jpg"
+      ]
     },
     {
       "id": "lunar-pad",
@@ -1405,7 +1501,13 @@
         }
       ],
       "tutorial": null,
-      "listed": true
+      "listed": true,
+      "screenshots": [
+        "images/gallery/lunar-pad-1.jpg",
+        "images/gallery/lunar-pad-2.jpg",
+        "images/gallery/lunar-pad-3.jpg",
+        "images/gallery/lunar-pad-4.jpg"
+      ]
     },
     {
       "id": "highway-lanes",
@@ -1486,7 +1588,13 @@
         }
       ],
       "tutorial": null,
-      "listed": true
+      "listed": true,
+      "screenshots": [
+        "images/gallery/highway-lanes-1.jpg",
+        "images/gallery/highway-lanes-2.jpg",
+        "images/gallery/highway-lanes-3.jpg",
+        "images/gallery/highway-lanes-4.jpg"
+      ]
     }
   ]
 }

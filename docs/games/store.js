@@ -39,6 +39,10 @@
                   src: url(m.src, m.local), poster: url(m.poster || g.cover, true), cc: null});
       }
     });
+    (g.screenshots || []).forEach(function (path, i) {
+      out.push({label: "📷 Screenshot " + (i + 1), strip: "📷 Screenshot", sub: "real gameplay frame",
+                img: url(path, true), poster: url(path, true), cc: null});
+    });
     return out;
   }
 
@@ -50,6 +54,7 @@
     var track = el("track", {kind: "captions", srclang: "en", label: "English", src: t ? url(t.captions_vtt) : null});
     if (t) { track.default = true; video.appendChild(track); }
     var now = el("span", {"class": "now", text: media[0].label});
+    var shot = el("img", {"class": "store-shot", alt: g.title + " screenshot", hidden: ""});
     var strip = el("div", {"class": "strip", role: "group", "aria-label": "Videos"});
     var chapters = el("ol", {"class": "chapters", "aria-label": "Tutorial chapters"});
     (t ? t.chapters : []).forEach(function (c) {
@@ -67,6 +72,12 @@
     });
     function pick(b, seek) {
       buttons.forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+      if (b._m.img) {  // a screenshot: show it large in the player, pause the video
+        video.pause(); video.hidden = true; shot.src = b._m.img; shot.hidden = false;
+        now.textContent = b._m.label; chapters.style.display = "none";
+        return;
+      }
+      video.hidden = false; shot.hidden = true;
       if (video.getAttribute("data-current") !== b._m.src) {
         video.setAttribute("data-current", b._m.src);
         video.poster = b._m.poster;
@@ -77,7 +88,7 @@
       now.textContent = b._m.label;
       if (typeof seek === "number") { video.currentTime = seek; video.muted = false; video.play().catch(function () {}); }
     }
-    buttons.forEach(function (b) { b.addEventListener("click", function () { pick(b); video.play().catch(function () {}); }); });
+    buttons.forEach(function (b) { b.addEventListener("click", function () { pick(b); if (!b._m.img) video.play().catch(function () {}); }); });
     chapters.addEventListener("click", function (e) {
       var c = e.target.closest("button[data-t]"); if (!c) return;
       var cur = buttons.filter(function (x) { return x.getAttribute("aria-pressed") === "true"; })[0];
@@ -119,7 +130,7 @@
       fine
     ]);
     var store = el("div", {"class": "store", id: g.id === "supertuxkart" ? "stkStore" : "store-" + g.id, "data-game": g.id}, [
-      el("div", {"class": "store-media"}, [el("div", {"class": "player"}, [video, now]), strip, chapters]),
+      el("div", {"class": "store-media"}, [el("div", {"class": "player"}, [video, shot, now]), strip, chapters]),
       side
     ]);
     var old = holder.querySelector(".store");
@@ -193,6 +204,63 @@
     shelf.setAttribute("data-rendered", "catalog");
   }
 
+  /* Rotating Featured banner (Steam-style): featured, recommended and newly released games.
+   * Auto-rotates every 6 s; stops on hover/focus and never rotates with reduced motion. */
+  function renderBanner() {
+    var games = catalog.games.filter(function (g) {
+      return g.listed !== false && (g.featured || g.audience === "public" || g.needs_review);
+    });
+    if (!games.length) return;
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var i = 0, timer = null;
+    var backdrop = el("img", {"class": "bn-bg", alt: ""});
+    var badge = el("span", {"class": "badge"}), title = el("h3"), line = el("p"), score = el("div", {"class": "score"});
+    var open = el("a", {"class": "btn btn-primary", text: "Open store page"});
+    var ai = el("a", {"class": "btn btn-secondary", rel: "noopener", text: "Get the AI"});
+    var thumbs = el("div", {"class": "bn-thumbs"});
+    var dots = el("div", {"class": "bn-dots", role: "group", "aria-label": "Choose a featured game"});
+    var live = el("div", {"class": "bn-text", "aria-live": "polite"}, [badge, title, line, score, el("div", {"class": "bn-acts"}, [open, ai])]);
+    function show(k, manual) {
+      i = (k + games.length) % games.length;
+      var g = games[i], shots = g.screenshots && g.screenshots.length ? g.screenshots : [g.cover];
+      backdrop.src = url(shots[0], true);
+      badge.className = "badge " + (g.audience === "public" ? "ready" : "test");
+      badge.textContent = g.needs_review ? "🆕 New" : g.badge;
+      title.textContent = g.title.split(":")[0];
+      line.textContent = g.card_line || g.pitch;
+      score.textContent = "🏆 " + (g.score_line || g.verdict.headline);
+      open.href = "#game=" + g.id; ai.href = g.links.ai;
+      thumbs.textContent = "";
+      shots.slice(0, 4).forEach(function (s) {
+        var b = el("button", {type: "button", "aria-label": "Show screenshot"}, [el("img", {src: url(s, true), alt: "", loading: "lazy"})]);
+        b.addEventListener("click", function () { backdrop.src = url(s, true); stop(); });
+        thumbs.appendChild(b);
+      });
+      Array.prototype.forEach.call(dots.children, function (d, n) { d.setAttribute("aria-pressed", n === i ? "true" : "false"); });
+      live.setAttribute("aria-live", manual ? "polite" : "off");
+    }
+    function stop() { if (timer) { clearInterval(timer); timer = null; } }
+    function start() { if (!reduce && !timer && games.length > 1) timer = setInterval(function () { show(i + 1, false); }, 6000); }
+    games.forEach(function (g, n) {
+      var d = el("button", {type: "button", "aria-label": g.title.split(":")[0]});
+      d.addEventListener("click", function () { show(n, true); stop(); });
+      dots.appendChild(d);
+    });
+    var prev = el("button", {type: "button", "class": "bn-nav prev", "aria-label": "Previous game", text: "‹"});
+    var next = el("button", {type: "button", "class": "bn-nav next", "aria-label": "Next game", text: "›"});
+    prev.addEventListener("click", function () { show(i - 1, true); stop(); });
+    next.addEventListener("click", function () { show(i + 1, true); stop(); });
+    var banner = el("div", {"class": "banner", id: "featuredBanner", "aria-roledescription": "carousel", "aria-label": "Featured games"},
+      [el("div", {"class": "bn-main"}, [backdrop, el("div", {"class": "bn-shade"}), live, prev, next]), thumbs, dots]);
+    banner.addEventListener("mouseenter", stop); banner.addEventListener("focusin", stop);
+    banner.addEventListener("mouseleave", start);
+    var inner = holder.querySelector(".section-inner");
+    var label = inner.querySelector(".section-label");
+    if (label && label.nextSibling) inner.insertBefore(banner, label.nextSibling); else inner.insertBefore(banner, inner.firstChild);
+    show(0, false);
+    start();
+  }
+
   function wanted() {
     var m = /game=([a-z0-9_-]+)/.exec(location.hash);
     var id = m ? m[1] : null;
@@ -208,6 +276,7 @@
     if (!c || c.schema !== "games-catalog.v1" || !c.games || !c.games.length) return;
     catalog = c;
     renderLibrary();
+    renderBanner();
     show(/game=/.test(location.hash));
     window.addEventListener("hashchange", function () { if (/game=/.test(location.hash)) show(true); });
   }).catch(function () { /* keep the static block */ });
