@@ -21,3 +21,13 @@ is played twice with the sides swapped. A draw is not a win.
 
 **Pass:** our bot wins **at least 80 %** of games against `negamax` **and at least 95 %**
 against `random`. Otherwise it fails and the failure is recorded.
+
+## Design results (seeds 1-30, sides swapped)
+
+| Opponent | searcher wins | Draws |
+|---|---|---|
+| negamax | **60 / 60** | 0 |
+| random | **60 / 60** | 0 |
+
+About 4.5 s per game; no timeouts. **Frozen before the final:** `devtools/connectx/bots.py`
+sha256 `f3a0cdc652cfda96…`.
