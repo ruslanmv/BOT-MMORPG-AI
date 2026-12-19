@@ -39,3 +39,16 @@ Both baselines were written before `Hunter` and are not changed afterwards.
 
 ## Frozen before the final test
 `devtools/robocode/bots/Hunter/Hunter.java` sha256 `2c8d3dbbaef4ecf1…`; baselines unchanged.
+
+## Final result (2026-12-19): **PASS**
+30 new battles (10 rounds each) against each baseline, run once; `Hunter.java` hash unchanged
+after the run (`2c8d3dbbaef4ecf1…`).
+
+| Opponent | Hunter wins | Mean total score | Rule |
+|---|---|---|---|
+| Spinner | **30 / 30** | 1,531 vs 72 | ≥ 80 % |
+| Walls | **30 / 30** | 1,606 vs 22 | ≥ 80 % |
+
+Both baselines are simple (written by us, like the classic sample bots); the next step is to
+test against stronger community bots. Entering an online Robocode league needs the owner's OK.
+Data: `docs/robocode-results/`.
