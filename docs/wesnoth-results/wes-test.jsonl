@@ -1,0 +1,360 @@
+{"map": "Aethermaw", "p0": "Drakes", "p1": "Knalgan Alliance", "seed": 1, "winner": 0, "end_turn": 13, "wall_s": 3.0, "error": null}
+{"map": "Aethermaw", "p0": "Drakes", "p1": "Knalgan Alliance", "seed": 2, "winner": 1, "end_turn": 15, "wall_s": 2.7, "error": null}
+{"map": "Aethermaw", "p0": "Drakes", "p1": "Loyalists", "seed": 1, "winner": 0, "end_turn": 8, "wall_s": 2.2, "error": null}
+{"map": "Aethermaw", "p0": "Drakes", "p1": "Loyalists", "seed": 2, "winner": null, "end_turn": 31, "wall_s": 4.3, "error": null}
+{"map": "Aethermaw", "p0": "Drakes", "p1": "Northerners", "seed": 1, "winner": 0, "end_turn": 26, "wall_s": 4.9, "error": null}
+{"map": "Aethermaw", "p0": "Drakes", "p1": "Northerners", "seed": 2, "winner": 1, "end_turn": 16, "wall_s": 3.3, "error": null}
+{"map": "Aethermaw", "p0": "Drakes", "p1": "Rebels", "seed": 1, "winner": 1, "end_turn": 15, "wall_s": 3.3, "error": null}
+{"map": "Aethermaw", "p0": "Drakes", "p1": "Rebels", "seed": 2, "winner": 0, "end_turn": 8, "wall_s": 2.4, "error": null}
+{"map": "Aethermaw", "p0": "Drakes", "p1": "Undead", "seed": 1, "winner": 1, "end_turn": 17, "wall_s": 3.7, "error": null}
+{"map": "Aethermaw", "p0": "Drakes", "p1": "Undead", "seed": 2, "winner": 1, "end_turn": 17, "wall_s": 3.5, "error": null}
+{"map": "Aethermaw", "p0": "Knalgan Alliance", "p1": "Drakes", "seed": 1, "winner": 0, "end_turn": 11, "wall_s": 2.8, "error": null}
+{"map": "Aethermaw", "p0": "Knalgan Alliance", "p1": "Drakes", "seed": 2, "winner": 0, "end_turn": 17, "wall_s": 3.3, "error": null}
+{"map": "Aethermaw", "p0": "Knalgan Alliance", "p1": "Loyalists", "seed": 1, "winner": null, "end_turn": 31, "wall_s": 4.6, "error": null}
+{"map": "Aethermaw", "p0": "Knalgan Alliance", "p1": "Loyalists", "seed": 2, "winner": 1, "end_turn": 22, "wall_s": 4.0, "error": null}
+{"map": "Aethermaw", "p0": "Knalgan Alliance", "p1": "Northerners", "seed": 1, "winner": 0, "end_turn": 11, "wall_s": 2.6, "error": null}
+{"map": "Aethermaw", "p0": "Knalgan Alliance", "p1": "Northerners", "seed": 2, "winner": 1, "end_turn": 17, "wall_s": 3.6, "error": null}
+{"map": "Aethermaw", "p0": "Knalgan Alliance", "p1": "Rebels", "seed": 1, "winner": null, "end_turn": 31, "wall_s": 4.1, "error": null}
+{"map": "Aethermaw", "p0": "Knalgan Alliance", "p1": "Rebels", "seed": 2, "winner": 0, "end_turn": 12, "wall_s": 2.7, "error": null}
+{"map": "Aethermaw", "p0": "Knalgan Alliance", "p1": "Undead", "seed": 1, "winner": 1, "end_turn": 12, "wall_s": 3.2, "error": null}
+{"map": "Aethermaw", "p0": "Knalgan Alliance", "p1": "Undead", "seed": 2, "winner": 1, "end_turn": 10, "wall_s": 2.7, "error": null}
+{"map": "Aethermaw", "p0": "Loyalists", "p1": "Drakes", "seed": 1, "winner": 0, "end_turn": 26, "wall_s": 4.0, "error": null}
+{"map": "Aethermaw", "p0": "Loyalists", "p1": "Drakes", "seed": 2, "winner": 1, "end_turn": 23, "wall_s": 4.0, "error": null}
+{"map": "Aethermaw", "p0": "Loyalists", "p1": "Knalgan Alliance", "seed": 1, "winner": 1, "end_turn": 16, "wall_s": 3.3, "error": null}
+{"map": "Aethermaw", "p0": "Loyalists", "p1": "Knalgan Alliance", "seed": 2, "winner": 0, "end_turn": 25, "wall_s": 3.9, "error": null}
+{"map": "Aethermaw", "p0": "Loyalists", "p1": "Northerners", "seed": 1, "winner": 1, "end_turn": 14, "wall_s": 3.0, "error": null}
+{"map": "Aethermaw", "p0": "Loyalists", "p1": "Northerners", "seed": 2, "winner": 1, "end_turn": 13, "wall_s": 2.9, "error": null}
+{"map": "Aethermaw", "p0": "Loyalists", "p1": "Rebels", "seed": 1, "winner": 0, "end_turn": 15, "wall_s": 3.2, "error": null}
+{"map": "Aethermaw", "p0": "Loyalists", "p1": "Rebels", "seed": 2, "winner": 0, "end_turn": 10, "wall_s": 2.6, "error": null}
+{"map": "Aethermaw", "p0": "Loyalists", "p1": "Undead", "seed": 1, "winner": 1, "end_turn": 27, "wall_s": 4.4, "error": null}
+{"map": "Aethermaw", "p0": "Loyalists", "p1": "Undead", "seed": 2, "winner": 0, "end_turn": 19, "wall_s": 3.7, "error": null}
+{"map": "Aethermaw", "p0": "Northerners", "p1": "Drakes", "seed": 1, "winner": 0, "end_turn": 12, "wall_s": 2.8, "error": null}
+{"map": "Aethermaw", "p0": "Northerners", "p1": "Drakes", "seed": 2, "winner": 1, "end_turn": 17, "wall_s": 3.2, "error": null}
+{"map": "Aethermaw", "p0": "Northerners", "p1": "Knalgan Alliance", "seed": 1, "winner": 0, "end_turn": 18, "wall_s": 3.4, "error": null}
+{"map": "Aethermaw", "p0": "Northerners", "p1": "Knalgan Alliance", "seed": 2, "winner": 0, "end_turn": 9, "wall_s": 2.4, "error": null}
+{"map": "Aethermaw", "p0": "Northerners", "p1": "Loyalists", "seed": 1, "winner": 1, "end_turn": 20, "wall_s": 4.1, "error": null}
+{"map": "Aethermaw", "p0": "Northerners", "p1": "Loyalists", "seed": 2, "winner": 1, "end_turn": 13, "wall_s": 2.8, "error": null}
+{"map": "Aethermaw", "p0": "Northerners", "p1": "Rebels", "seed": 1, "winner": 1, "end_turn": 10, "wall_s": 2.6, "error": null}
+{"map": "Aethermaw", "p0": "Northerners", "p1": "Rebels", "seed": 2, "winner": 0, "end_turn": 8, "wall_s": 2.3, "error": null}
+{"map": "Aethermaw", "p0": "Northerners", "p1": "Undead", "seed": 1, "winner": 0, "end_turn": 16, "wall_s": 3.4, "error": null}
+{"map": "Aethermaw", "p0": "Northerners", "p1": "Undead", "seed": 2, "winner": 0, "end_turn": 8, "wall_s": 2.3, "error": null}
+{"map": "Aethermaw", "p0": "Rebels", "p1": "Drakes", "seed": 1, "winner": 1, "end_turn": 25, "wall_s": 4.2, "error": null}
+{"map": "Aethermaw", "p0": "Rebels", "p1": "Drakes", "seed": 2, "winner": 0, "end_turn": 14, "wall_s": 2.9, "error": null}
+{"map": "Aethermaw", "p0": "Rebels", "p1": "Knalgan Alliance", "seed": 1, "winner": 1, "end_turn": 16, "wall_s": 3.5, "error": null}
+{"map": "Aethermaw", "p0": "Rebels", "p1": "Knalgan Alliance", "seed": 2, "winner": 1, "end_turn": 21, "wall_s": 4.1, "error": null}
+{"map": "Aethermaw", "p0": "Rebels", "p1": "Loyalists", "seed": 1, "winner": 1, "end_turn": 6, "wall_s": 2.2, "error": null}
+{"map": "Aethermaw", "p0": "Rebels", "p1": "Loyalists", "seed": 2, "winner": 0, "end_turn": 7, "wall_s": 2.1, "error": null}
+{"map": "Aethermaw", "p0": "Rebels", "p1": "Northerners", "seed": 1, "winner": null, "end_turn": 31, "wall_s": 5.7, "error": null}
+{"map": "Aethermaw", "p0": "Rebels", "p1": "Northerners", "seed": 2, "winner": 1, "end_turn": 14, "wall_s": 3.1, "error": null}
+{"map": "Aethermaw", "p0": "Rebels", "p1": "Undead", "seed": 1, "winner": 1, "end_turn": 10, "wall_s": 2.6, "error": null}
+{"map": "Aethermaw", "p0": "Rebels", "p1": "Undead", "seed": 2, "winner": 0, "end_turn": 17, "wall_s": 3.3, "error": null}
+{"map": "Aethermaw", "p0": "Undead", "p1": "Drakes", "seed": 1, "winner": 0, "end_turn": 13, "wall_s": 2.8, "error": null}
+{"map": "Aethermaw", "p0": "Undead", "p1": "Drakes", "seed": 2, "winner": 0, "end_turn": 9, "wall_s": 2.4, "error": null}
+{"map": "Aethermaw", "p0": "Undead", "p1": "Knalgan Alliance", "seed": 1, "winner": 0, "end_turn": 9, "wall_s": 2.4, "error": null}
+{"map": "Aethermaw", "p0": "Undead", "p1": "Knalgan Alliance", "seed": 2, "winner": 0, "end_turn": 21, "wall_s": 3.6, "error": null}
+{"map": "Aethermaw", "p0": "Undead", "p1": "Loyalists", "seed": 1, "winner": 0, "end_turn": 12, "wall_s": 2.7, "error": null}
+{"map": "Aethermaw", "p0": "Undead", "p1": "Loyalists", "seed": 2, "winner": 1, "end_turn": 24, "wall_s": 3.8, "error": null}
+{"map": "Aethermaw", "p0": "Undead", "p1": "Northerners", "seed": 1, "winner": 0, "end_turn": 14, "wall_s": 3.1, "error": null}
+{"map": "Aethermaw", "p0": "Undead", "p1": "Northerners", "seed": 2, "winner": null, "end_turn": 31, "wall_s": 5.3, "error": null}
+{"map": "Aethermaw", "p0": "Undead", "p1": "Rebels", "seed": 1, "winner": 1, "end_turn": 27, "wall_s": 4.2, "error": null}
+{"map": "Aethermaw", "p0": "Undead", "p1": "Rebels", "seed": 2, "winner": 1, "end_turn": 21, "wall_s": 3.9, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Drakes", "p1": "Knalgan Alliance", "seed": 1, "winner": null, "end_turn": 31, "wall_s": 8.4, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Drakes", "p1": "Knalgan Alliance", "seed": 2, "winner": null, "end_turn": 31, "wall_s": 8.4, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Drakes", "p1": "Loyalists", "seed": 1, "winner": null, "end_turn": 31, "wall_s": 11.2, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Drakes", "p1": "Loyalists", "seed": 2, "winner": 1, "end_turn": 25, "wall_s": 6.3, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Drakes", "p1": "Northerners", "seed": 1, "winner": null, "end_turn": 31, "wall_s": 9.4, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Drakes", "p1": "Northerners", "seed": 2, "winner": null, "end_turn": 31, "wall_s": 8.8, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Drakes", "p1": "Rebels", "seed": 1, "winner": null, "end_turn": 31, "wall_s": 9.9, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Drakes", "p1": "Rebels", "seed": 2, "winner": 1, "end_turn": 26, "wall_s": 9.4, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Drakes", "p1": "Undead", "seed": 1, "winner": null, "end_turn": 31, "wall_s": 11.5, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Drakes", "p1": "Undead", "seed": 2, "winner": null, "end_turn": 31, "wall_s": 9.4, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Knalgan Alliance", "p1": "Drakes", "seed": 1, "winner": null, "end_turn": 31, "wall_s": 8.5, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Knalgan Alliance", "p1": "Drakes", "seed": 2, "winner": null, "end_turn": 31, "wall_s": 8.6, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Knalgan Alliance", "p1": "Loyalists", "seed": 1, "winner": 1, "end_turn": 27, "wall_s": 7.4, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Knalgan Alliance", "p1": "Loyalists", "seed": 2, "winner": 1, "end_turn": 20, "wall_s": 4.8, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Knalgan Alliance", "p1": "Northerners", "seed": 1, "winner": 1, "end_turn": 27, "wall_s": 8.6, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Knalgan Alliance", "p1": "Northerners", "seed": 2, "winner": 1, "end_turn": 23, "wall_s": 6.8, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Knalgan Alliance", "p1": "Rebels", "seed": 1, "winner": null, "end_turn": 31, "wall_s": 9.8, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Knalgan Alliance", "p1": "Rebels", "seed": 2, "winner": null, "end_turn": 31, "wall_s": 9.4, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Knalgan Alliance", "p1": "Undead", "seed": 1, "winner": null, "end_turn": 31, "wall_s": 10.5, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Knalgan Alliance", "p1": "Undead", "seed": 2, "winner": null, "end_turn": 31, "wall_s": 9.8, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Loyalists", "p1": "Drakes", "seed": 1, "winner": 1, "end_turn": 30, "wall_s": 9.5, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Loyalists", "p1": "Drakes", "seed": 2, "winner": null, "end_turn": 31, "wall_s": 7.2, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Loyalists", "p1": "Knalgan Alliance", "seed": 1, "winner": null, "end_turn": 31, "wall_s": 7.8, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Loyalists", "p1": "Knalgan Alliance", "seed": 2, "winner": null, "end_turn": 31, "wall_s": 7.3, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Loyalists", "p1": "Northerners", "seed": 1, "winner": null, "end_turn": 31, "wall_s": 8.7, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Loyalists", "p1": "Northerners", "seed": 2, "winner": null, "end_turn": 31, "wall_s": 9.1, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Loyalists", "p1": "Rebels", "seed": 1, "winner": null, "end_turn": 31, "wall_s": 9.2, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Loyalists", "p1": "Rebels", "seed": 2, "winner": null, "end_turn": 31, "wall_s": 8.5, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Loyalists", "p1": "Undead", "seed": 1, "winner": null, "end_turn": 31, "wall_s": 11.7, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Loyalists", "p1": "Undead", "seed": 2, "winner": null, "end_turn": 31, "wall_s": 9.7, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Northerners", "p1": "Drakes", "seed": 1, "winner": 1, "end_turn": 28, "wall_s": 9.4, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Northerners", "p1": "Drakes", "seed": 2, "winner": 1, "end_turn": 29, "wall_s": 13.3, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Northerners", "p1": "Knalgan Alliance", "seed": 1, "winner": null, "end_turn": 31, "wall_s": 10.1, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Northerners", "p1": "Knalgan Alliance", "seed": 2, "winner": null, "end_turn": 31, "wall_s": 11.2, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Northerners", "p1": "Loyalists", "seed": 1, "winner": 1, "end_turn": 27, "wall_s": 8.6, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Northerners", "p1": "Loyalists", "seed": 2, "winner": null, "end_turn": 31, "wall_s": 9.9, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Northerners", "p1": "Rebels", "seed": 1, "winner": null, "end_turn": 31, "wall_s": 10.6, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Northerners", "p1": "Rebels", "seed": 2, "winner": null, "end_turn": 31, "wall_s": 12.1, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Northerners", "p1": "Undead", "seed": 1, "winner": null, "end_turn": 31, "wall_s": 12.9, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Northerners", "p1": "Undead", "seed": 2, "winner": null, "end_turn": 31, "wall_s": 14.0, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Rebels", "p1": "Drakes", "seed": 1, "winner": 1, "end_turn": 26, "wall_s": 6.7, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Rebels", "p1": "Drakes", "seed": 2, "winner": null, "end_turn": 31, "wall_s": 9.7, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Rebels", "p1": "Knalgan Alliance", "seed": 1, "winner": null, "end_turn": 31, "wall_s": 9.1, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Rebels", "p1": "Knalgan Alliance", "seed": 2, "winner": null, "end_turn": 31, "wall_s": 8.9, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Rebels", "p1": "Loyalists", "seed": 1, "winner": 0, "end_turn": 30, "wall_s": 8.6, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Rebels", "p1": "Loyalists", "seed": 2, "winner": 1, "end_turn": 25, "wall_s": 6.3, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Rebels", "p1": "Northerners", "seed": 1, "winner": 1, "end_turn": 28, "wall_s": 10.9, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Rebels", "p1": "Northerners", "seed": 2, "winner": 1, "end_turn": 29, "wall_s": 9.5, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Rebels", "p1": "Undead", "seed": 1, "winner": null, "end_turn": 31, "wall_s": 10.1, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Rebels", "p1": "Undead", "seed": 2, "winner": null, "end_turn": 31, "wall_s": 11.7, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Undead", "p1": "Drakes", "seed": 1, "winner": null, "end_turn": 31, "wall_s": 10.3, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Undead", "p1": "Drakes", "seed": 2, "winner": null, "end_turn": 31, "wall_s": 13.7, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Undead", "p1": "Knalgan Alliance", "seed": 1, "winner": null, "end_turn": 31, "wall_s": 13.0, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Undead", "p1": "Knalgan Alliance", "seed": 2, "winner": null, "end_turn": 31, "wall_s": 11.1, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Undead", "p1": "Loyalists", "seed": 1, "winner": 1, "end_turn": 29, "wall_s": 10.0, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Undead", "p1": "Loyalists", "seed": 2, "winner": 1, "end_turn": 27, "wall_s": 8.5, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Undead", "p1": "Northerners", "seed": 1, "winner": 1, "end_turn": 29, "wall_s": 12.4, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Undead", "p1": "Northerners", "seed": 2, "winner": 1, "end_turn": 29, "wall_s": 11.1, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Undead", "p1": "Rebels", "seed": 1, "winner": null, "end_turn": 31, "wall_s": 10.0, "error": null}
+{"map": "Cynsaun_Battlefield", "p0": "Undead", "p1": "Rebels", "seed": 2, "winner": 1, "end_turn": 28, "wall_s": 11.6, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Drakes", "p1": "Knalgan Alliance", "seed": 1, "winner": 1, "end_turn": 13, "wall_s": 2.3, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Drakes", "p1": "Knalgan Alliance", "seed": 2, "winner": 0, "end_turn": 25, "wall_s": 3.6, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Drakes", "p1": "Loyalists", "seed": 1, "winner": 0, "end_turn": 20, "wall_s": 3.1, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Drakes", "p1": "Loyalists", "seed": 2, "winner": 0, "end_turn": 22, "wall_s": 3.6, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Drakes", "p1": "Northerners", "seed": 1, "winner": null, "end_turn": 31, "wall_s": 4.4, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Drakes", "p1": "Northerners", "seed": 2, "winner": 0, "end_turn": 25, "wall_s": 4.8, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Drakes", "p1": "Rebels", "seed": 1, "winner": null, "end_turn": 31, "wall_s": 4.5, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Drakes", "p1": "Rebels", "seed": 2, "winner": 1, "end_turn": 25, "wall_s": 4.5, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Drakes", "p1": "Undead", "seed": 1, "winner": null, "end_turn": 31, "wall_s": 4.7, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Drakes", "p1": "Undead", "seed": 2, "winner": 0, "end_turn": 23, "wall_s": 3.8, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Knalgan Alliance", "p1": "Drakes", "seed": 1, "winner": 0, "end_turn": 17, "wall_s": 2.6, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Knalgan Alliance", "p1": "Drakes", "seed": 2, "winner": 0, "end_turn": 19, "wall_s": 2.9, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Knalgan Alliance", "p1": "Loyalists", "seed": 1, "winner": 0, "end_turn": 11, "wall_s": 2.5, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Knalgan Alliance", "p1": "Loyalists", "seed": 2, "winner": 0, "end_turn": 26, "wall_s": 4.1, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Knalgan Alliance", "p1": "Northerners", "seed": 1, "winner": 1, "end_turn": 25, "wall_s": 4.5, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Knalgan Alliance", "p1": "Northerners", "seed": 2, "winner": 1, "end_turn": 23, "wall_s": 4.0, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Knalgan Alliance", "p1": "Rebels", "seed": 1, "winner": 1, "end_turn": 15, "wall_s": 2.9, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Knalgan Alliance", "p1": "Rebels", "seed": 2, "winner": null, "end_turn": 31, "wall_s": 4.3, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Knalgan Alliance", "p1": "Undead", "seed": 1, "winner": null, "end_turn": 31, "wall_s": 4.5, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Knalgan Alliance", "p1": "Undead", "seed": 2, "winner": 0, "end_turn": 25, "wall_s": 4.3, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Loyalists", "p1": "Drakes", "seed": 1, "winner": null, "end_turn": 31, "wall_s": 3.6, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Loyalists", "p1": "Drakes", "seed": 2, "winner": 1, "end_turn": 15, "wall_s": 2.8, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Loyalists", "p1": "Knalgan Alliance", "seed": 1, "winner": 1, "end_turn": 27, "wall_s": 3.5, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Loyalists", "p1": "Knalgan Alliance", "seed": 2, "winner": 1, "end_turn": 17, "wall_s": 2.7, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Loyalists", "p1": "Northerners", "seed": 1, "winner": 0, "end_turn": 17, "wall_s": 3.1, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Loyalists", "p1": "Northerners", "seed": 2, "winner": 0, "end_turn": 20, "wall_s": 3.2, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Loyalists", "p1": "Rebels", "seed": 1, "winner": 1, "end_turn": 14, "wall_s": 3.0, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Loyalists", "p1": "Rebels", "seed": 2, "winner": 1, "end_turn": 13, "wall_s": 2.4, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Loyalists", "p1": "Undead", "seed": 1, "winner": 0, "end_turn": 22, "wall_s": 3.2, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Loyalists", "p1": "Undead", "seed": 2, "winner": 1, "end_turn": 22, "wall_s": 3.4, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Northerners", "p1": "Drakes", "seed": 1, "winner": 0, "end_turn": 22, "wall_s": 3.4, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Northerners", "p1": "Drakes", "seed": 2, "winner": 0, "end_turn": 18, "wall_s": 3.2, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Northerners", "p1": "Knalgan Alliance", "seed": 1, "winner": 0, "end_turn": 15, "wall_s": 2.9, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Northerners", "p1": "Knalgan Alliance", "seed": 2, "winner": 0, "end_turn": 21, "wall_s": 3.6, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Northerners", "p1": "Loyalists", "seed": 1, "winner": 0, "end_turn": 27, "wall_s": 4.1, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Northerners", "p1": "Loyalists", "seed": 2, "winner": null, "end_turn": 31, "wall_s": 4.5, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Northerners", "p1": "Rebels", "seed": 1, "winner": 0, "end_turn": 24, "wall_s": 4.0, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Northerners", "p1": "Rebels", "seed": 2, "winner": null, "end_turn": 31, "wall_s": 5.2, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Northerners", "p1": "Undead", "seed": 1, "winner": 1, "end_turn": 23, "wall_s": 5.2, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Northerners", "p1": "Undead", "seed": 2, "winner": null, "end_turn": 31, "wall_s": 5.7, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Rebels", "p1": "Drakes", "seed": 1, "winner": null, "end_turn": 31, "wall_s": 4.0, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Rebels", "p1": "Drakes", "seed": 2, "winner": 1, "end_turn": 29, "wall_s": 3.6, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Rebels", "p1": "Knalgan Alliance", "seed": 1, "winner": 1, "end_turn": 29, "wall_s": 4.0, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Rebels", "p1": "Knalgan Alliance", "seed": 2, "winner": null, "end_turn": 31, "wall_s": 3.5, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Rebels", "p1": "Loyalists", "seed": 1, "winner": null, "end_turn": 31, "wall_s": 5.0, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Rebels", "p1": "Loyalists", "seed": 2, "winner": null, "end_turn": 31, "wall_s": 3.6, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Rebels", "p1": "Northerners", "seed": 1, "winner": 1, "end_turn": 21, "wall_s": 3.1, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Rebels", "p1": "Northerners", "seed": 2, "winner": null, "end_turn": 31, "wall_s": 4.4, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Rebels", "p1": "Undead", "seed": 1, "winner": 1, "end_turn": 18, "wall_s": 2.9, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Rebels", "p1": "Undead", "seed": 2, "winner": 0, "end_turn": 28, "wall_s": 4.2, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Undead", "p1": "Drakes", "seed": 1, "winner": 1, "end_turn": 14, "wall_s": 3.3, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Undead", "p1": "Drakes", "seed": 2, "winner": 0, "end_turn": 14, "wall_s": 2.8, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Undead", "p1": "Knalgan Alliance", "seed": 1, "winner": 0, "end_turn": 18, "wall_s": 3.6, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Undead", "p1": "Knalgan Alliance", "seed": 2, "winner": null, "end_turn": 31, "wall_s": 4.9, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Undead", "p1": "Loyalists", "seed": 1, "winner": 0, "end_turn": 19, "wall_s": 3.8, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Undead", "p1": "Loyalists", "seed": 2, "winner": 0, "end_turn": 22, "wall_s": 4.1, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Undead", "p1": "Northerners", "seed": 1, "winner": 0, "end_turn": 28, "wall_s": 5.2, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Undead", "p1": "Northerners", "seed": 2, "winner": null, "end_turn": 31, "wall_s": 5.6, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Undead", "p1": "Rebels", "seed": 1, "winner": 0, "end_turn": 19, "wall_s": 3.8, "error": null}
+{"map": "Howling_Ghost_Badlands", "p0": "Undead", "p1": "Rebels", "seed": 2, "winner": 0, "end_turn": 24, "wall_s": 4.5, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Drakes", "p1": "Knalgan Alliance", "seed": 1, "winner": 0, "end_turn": 12, "wall_s": 2.8, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Drakes", "p1": "Knalgan Alliance", "seed": 2, "winner": 1, "end_turn": 20, "wall_s": 3.5, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Drakes", "p1": "Loyalists", "seed": 1, "winner": 1, "end_turn": 22, "wall_s": 3.3, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Drakes", "p1": "Loyalists", "seed": 2, "winner": 0, "end_turn": 12, "wall_s": 2.7, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Drakes", "p1": "Northerners", "seed": 1, "winner": null, "end_turn": 31, "wall_s": 4.6, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Drakes", "p1": "Northerners", "seed": 2, "winner": 0, "end_turn": 16, "wall_s": 2.8, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Drakes", "p1": "Rebels", "seed": 1, "winner": 1, "end_turn": 12, "wall_s": 2.5, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Drakes", "p1": "Rebels", "seed": 2, "winner": 0, "end_turn": 8, "wall_s": 2.5, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Drakes", "p1": "Undead", "seed": 1, "winner": 0, "end_turn": 12, "wall_s": 2.6, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Drakes", "p1": "Undead", "seed": 2, "winner": 1, "end_turn": 13, "wall_s": 2.5, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Knalgan Alliance", "p1": "Drakes", "seed": 1, "winner": 1, "end_turn": 19, "wall_s": 2.7, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Knalgan Alliance", "p1": "Drakes", "seed": 2, "winner": 1, "end_turn": 18, "wall_s": 3.3, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Knalgan Alliance", "p1": "Loyalists", "seed": 1, "winner": 0, "end_turn": 24, "wall_s": 3.3, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Knalgan Alliance", "p1": "Loyalists", "seed": 2, "winner": 0, "end_turn": 16, "wall_s": 2.6, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Knalgan Alliance", "p1": "Northerners", "seed": 1, "winner": 1, "end_turn": 18, "wall_s": 3.7, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Knalgan Alliance", "p1": "Northerners", "seed": 2, "winner": 1, "end_turn": 17, "wall_s": 2.9, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Knalgan Alliance", "p1": "Rebels", "seed": 1, "winner": 1, "end_turn": 18, "wall_s": 2.6, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Knalgan Alliance", "p1": "Rebels", "seed": 2, "winner": 1, "end_turn": 24, "wall_s": 3.9, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Knalgan Alliance", "p1": "Undead", "seed": 1, "winner": 0, "end_turn": 15, "wall_s": 3.5, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Knalgan Alliance", "p1": "Undead", "seed": 2, "winner": 1, "end_turn": 11, "wall_s": 3.0, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Loyalists", "p1": "Drakes", "seed": 1, "winner": 1, "end_turn": 27, "wall_s": 3.6, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Loyalists", "p1": "Drakes", "seed": 2, "winner": null, "end_turn": 31, "wall_s": 3.4, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Loyalists", "p1": "Knalgan Alliance", "seed": 1, "winner": 1, "end_turn": 23, "wall_s": 3.4, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Loyalists", "p1": "Knalgan Alliance", "seed": 2, "winner": 0, "end_turn": 22, "wall_s": 2.9, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Loyalists", "p1": "Northerners", "seed": 1, "winner": 1, "end_turn": 23, "wall_s": 3.6, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Loyalists", "p1": "Northerners", "seed": 2, "winner": 0, "end_turn": 15, "wall_s": 3.1, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Loyalists", "p1": "Rebels", "seed": 1, "winner": 1, "end_turn": 10, "wall_s": 1.9, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Loyalists", "p1": "Rebels", "seed": 2, "winner": 0, "end_turn": 17, "wall_s": 2.7, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Loyalists", "p1": "Undead", "seed": 1, "winner": 1, "end_turn": 13, "wall_s": 2.7, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Loyalists", "p1": "Undead", "seed": 2, "winner": 0, "end_turn": 14, "wall_s": 3.4, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Northerners", "p1": "Drakes", "seed": 1, "winner": 0, "end_turn": 15, "wall_s": 3.0, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Northerners", "p1": "Drakes", "seed": 2, "winner": 0, "end_turn": 29, "wall_s": 3.6, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Northerners", "p1": "Knalgan Alliance", "seed": 1, "winner": null, "end_turn": 31, "wall_s": 4.2, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Northerners", "p1": "Knalgan Alliance", "seed": 2, "winner": 0, "end_turn": 14, "wall_s": 2.9, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Northerners", "p1": "Loyalists", "seed": 1, "winner": 1, "end_turn": 9, "wall_s": 2.0, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Northerners", "p1": "Loyalists", "seed": 2, "winner": 0, "end_turn": 13, "wall_s": 2.5, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Northerners", "p1": "Rebels", "seed": 1, "winner": 1, "end_turn": 10, "wall_s": 2.5, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Northerners", "p1": "Rebels", "seed": 2, "winner": 1, "end_turn": 24, "wall_s": 3.3, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Northerners", "p1": "Undead", "seed": 1, "winner": 0, "end_turn": 27, "wall_s": 4.2, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Northerners", "p1": "Undead", "seed": 2, "winner": 1, "end_turn": 13, "wall_s": 2.9, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Rebels", "p1": "Drakes", "seed": 1, "winner": 1, "end_turn": 17, "wall_s": 2.9, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Rebels", "p1": "Drakes", "seed": 2, "winner": 0, "end_turn": 25, "wall_s": 3.7, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Rebels", "p1": "Knalgan Alliance", "seed": 1, "winner": 0, "end_turn": 27, "wall_s": 4.1, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Rebels", "p1": "Knalgan Alliance", "seed": 2, "winner": 1, "end_turn": 14, "wall_s": 2.7, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Rebels", "p1": "Loyalists", "seed": 1, "winner": 0, "end_turn": 13, "wall_s": 2.5, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Rebels", "p1": "Loyalists", "seed": 2, "winner": 1, "end_turn": 14, "wall_s": 2.8, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Rebels", "p1": "Northerners", "seed": 1, "winner": 0, "end_turn": 6, "wall_s": 1.9, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Rebels", "p1": "Northerners", "seed": 2, "winner": 0, "end_turn": 12, "wall_s": 2.5, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Rebels", "p1": "Undead", "seed": 1, "winner": 1, "end_turn": 6, "wall_s": 1.8, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Rebels", "p1": "Undead", "seed": 2, "winner": 0, "end_turn": 10, "wall_s": 2.1, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Undead", "p1": "Drakes", "seed": 1, "winner": 1, "end_turn": 18, "wall_s": 2.8, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Undead", "p1": "Drakes", "seed": 2, "winner": 0, "end_turn": 14, "wall_s": 2.9, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Undead", "p1": "Knalgan Alliance", "seed": 1, "winner": 0, "end_turn": 14, "wall_s": 2.8, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Undead", "p1": "Knalgan Alliance", "seed": 2, "winner": 0, "end_turn": 16, "wall_s": 3.1, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Undead", "p1": "Loyalists", "seed": 1, "winner": 0, "end_turn": 17, "wall_s": 3.4, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Undead", "p1": "Loyalists", "seed": 2, "winner": 0, "end_turn": 10, "wall_s": 2.4, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Undead", "p1": "Northerners", "seed": 1, "winner": 0, "end_turn": 23, "wall_s": 3.8, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Undead", "p1": "Northerners", "seed": 2, "winner": null, "end_turn": 31, "wall_s": 5.5, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Undead", "p1": "Rebels", "seed": 1, "winner": 1, "end_turn": 18, "wall_s": 3.6, "error": null}
+{"map": "Swamp_of_Dread", "p0": "Undead", "p1": "Rebels", "seed": 2, "winner": 1, "end_turn": 25, "wall_s": 4.6, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Drakes", "p1": "Knalgan Alliance", "seed": 1, "winner": 0, "end_turn": 8, "wall_s": 2.1, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Drakes", "p1": "Knalgan Alliance", "seed": 2, "winner": 1, "end_turn": 23, "wall_s": 3.0, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Drakes", "p1": "Loyalists", "seed": 1, "winner": 1, "end_turn": 14, "wall_s": 2.8, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Drakes", "p1": "Loyalists", "seed": 2, "winner": 0, "end_turn": 12, "wall_s": 2.4, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Drakes", "p1": "Northerners", "seed": 1, "winner": 1, "end_turn": 11, "wall_s": 2.5, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Drakes", "p1": "Northerners", "seed": 2, "winner": 1, "end_turn": 12, "wall_s": 2.8, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Drakes", "p1": "Rebels", "seed": 1, "winner": 1, "end_turn": 12, "wall_s": 2.2, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Drakes", "p1": "Rebels", "seed": 2, "winner": 1, "end_turn": 10, "wall_s": 2.2, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Drakes", "p1": "Undead", "seed": 1, "winner": 1, "end_turn": 17, "wall_s": 2.8, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Drakes", "p1": "Undead", "seed": 2, "winner": 1, "end_turn": 18, "wall_s": 2.9, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Knalgan Alliance", "p1": "Drakes", "seed": 1, "winner": 0, "end_turn": 25, "wall_s": 2.9, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Knalgan Alliance", "p1": "Drakes", "seed": 2, "winner": null, "end_turn": 31, "wall_s": 3.7, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Knalgan Alliance", "p1": "Loyalists", "seed": 1, "winner": 1, "end_turn": 14, "wall_s": 2.5, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Knalgan Alliance", "p1": "Loyalists", "seed": 2, "winner": 0, "end_turn": 11, "wall_s": 2.4, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Knalgan Alliance", "p1": "Northerners", "seed": 1, "winner": 1, "end_turn": 30, "wall_s": 3.9, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Knalgan Alliance", "p1": "Northerners", "seed": 2, "winner": null, "end_turn": 31, "wall_s": 3.6, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Knalgan Alliance", "p1": "Rebels", "seed": 1, "winner": null, "end_turn": 31, "wall_s": 3.4, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Knalgan Alliance", "p1": "Rebels", "seed": 2, "winner": 1, "end_turn": 13, "wall_s": 2.2, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Knalgan Alliance", "p1": "Undead", "seed": 1, "winner": 1, "end_turn": 15, "wall_s": 2.9, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Knalgan Alliance", "p1": "Undead", "seed": 2, "winner": 1, "end_turn": 16, "wall_s": 3.0, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Loyalists", "p1": "Drakes", "seed": 1, "winner": 1, "end_turn": 13, "wall_s": 2.2, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Loyalists", "p1": "Drakes", "seed": 2, "winner": 0, "end_turn": 29, "wall_s": 3.4, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Loyalists", "p1": "Knalgan Alliance", "seed": 1, "winner": 1, "end_turn": 23, "wall_s": 3.3, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Loyalists", "p1": "Knalgan Alliance", "seed": 2, "winner": 1, "end_turn": 18, "wall_s": 2.5, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Loyalists", "p1": "Northerners", "seed": 1, "winner": 1, "end_turn": 20, "wall_s": 2.8, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Loyalists", "p1": "Northerners", "seed": 2, "winner": 1, "end_turn": 16, "wall_s": 2.9, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Loyalists", "p1": "Rebels", "seed": 1, "winner": null, "end_turn": 31, "wall_s": 3.9, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Loyalists", "p1": "Rebels", "seed": 2, "winner": 1, "end_turn": 13, "wall_s": 2.5, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Loyalists", "p1": "Undead", "seed": 1, "winner": 1, "end_turn": 12, "wall_s": 2.6, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Loyalists", "p1": "Undead", "seed": 2, "winner": 1, "end_turn": 14, "wall_s": 2.4, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Northerners", "p1": "Drakes", "seed": 1, "winner": 0, "end_turn": 14, "wall_s": 2.3, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Northerners", "p1": "Drakes", "seed": 2, "winner": 0, "end_turn": 13, "wall_s": 2.3, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Northerners", "p1": "Knalgan Alliance", "seed": 1, "winner": 1, "end_turn": 30, "wall_s": 3.8, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Northerners", "p1": "Knalgan Alliance", "seed": 2, "winner": 1, "end_turn": 18, "wall_s": 2.9, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Northerners", "p1": "Loyalists", "seed": 1, "winner": 1, "end_turn": 26, "wall_s": 3.2, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Northerners", "p1": "Loyalists", "seed": 2, "winner": 1, "end_turn": 26, "wall_s": 3.7, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Northerners", "p1": "Rebels", "seed": 1, "winner": 1, "end_turn": 13, "wall_s": 2.2, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Northerners", "p1": "Rebels", "seed": 2, "winner": 1, "end_turn": 15, "wall_s": 2.7, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Northerners", "p1": "Undead", "seed": 1, "winner": 1, "end_turn": 14, "wall_s": 2.5, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Northerners", "p1": "Undead", "seed": 2, "winner": 1, "end_turn": 11, "wall_s": 2.4, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Rebels", "p1": "Drakes", "seed": 1, "winner": 1, "end_turn": 15, "wall_s": 2.3, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Rebels", "p1": "Drakes", "seed": 2, "winner": 0, "end_turn": 14, "wall_s": 2.2, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Rebels", "p1": "Knalgan Alliance", "seed": 1, "winner": 0, "end_turn": 21, "wall_s": 3.2, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Rebels", "p1": "Knalgan Alliance", "seed": 2, "winner": null, "end_turn": 31, "wall_s": 3.3, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Rebels", "p1": "Loyalists", "seed": 1, "winner": 1, "end_turn": 10, "wall_s": 2.1, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Rebels", "p1": "Loyalists", "seed": 2, "winner": 1, "end_turn": 24, "wall_s": 3.2, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Rebels", "p1": "Northerners", "seed": 1, "winner": 0, "end_turn": 24, "wall_s": 3.0, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Rebels", "p1": "Northerners", "seed": 2, "winner": 1, "end_turn": 14, "wall_s": 2.5, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Rebels", "p1": "Undead", "seed": 1, "winner": 0, "end_turn": 22, "wall_s": 3.4, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Rebels", "p1": "Undead", "seed": 2, "winner": 0, "end_turn": 13, "wall_s": 3.2, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Undead", "p1": "Drakes", "seed": 1, "winner": 0, "end_turn": 21, "wall_s": 3.0, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Undead", "p1": "Drakes", "seed": 2, "winner": 1, "end_turn": 13, "wall_s": 2.5, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Undead", "p1": "Knalgan Alliance", "seed": 1, "winner": 0, "end_turn": 8, "wall_s": 2.0, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Undead", "p1": "Knalgan Alliance", "seed": 2, "winner": 0, "end_turn": 11, "wall_s": 2.2, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Undead", "p1": "Loyalists", "seed": 1, "winner": 1, "end_turn": 16, "wall_s": 2.7, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Undead", "p1": "Loyalists", "seed": 2, "winner": 0, "end_turn": 10, "wall_s": 2.3, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Undead", "p1": "Northerners", "seed": 1, "winner": 1, "end_turn": 12, "wall_s": 3.3, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Undead", "p1": "Northerners", "seed": 2, "winner": 1, "end_turn": 14, "wall_s": 2.5, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Undead", "p1": "Rebels", "seed": 1, "winner": 1, "end_turn": 22, "wall_s": 3.6, "error": null}
+{"map": "The_Walls_of_Pyrennis", "p0": "Undead", "p1": "Rebels", "seed": 2, "winner": 1, "end_turn": 25, "wall_s": 3.5, "error": null}
+{"map": "elensefar_courtyard", "p0": "Drakes", "p1": "Knalgan Alliance", "seed": 1, "winner": 1, "end_turn": 29, "wall_s": 3.8, "error": null}
+{"map": "elensefar_courtyard", "p0": "Drakes", "p1": "Knalgan Alliance", "seed": 2, "winner": 0, "end_turn": 16, "wall_s": 2.7, "error": null}
+{"map": "elensefar_courtyard", "p0": "Drakes", "p1": "Loyalists", "seed": 1, "winner": 1, "end_turn": 21, "wall_s": 2.9, "error": null}
+{"map": "elensefar_courtyard", "p0": "Drakes", "p1": "Loyalists", "seed": 2, "winner": 1, "end_turn": 12, "wall_s": 2.6, "error": null}
+{"map": "elensefar_courtyard", "p0": "Drakes", "p1": "Northerners", "seed": 1, "winner": 0, "end_turn": 12, "wall_s": 2.6, "error": null}
+{"map": "elensefar_courtyard", "p0": "Drakes", "p1": "Northerners", "seed": 2, "winner": 0, "end_turn": 14, "wall_s": 3.5, "error": null}
+{"map": "elensefar_courtyard", "p0": "Drakes", "p1": "Rebels", "seed": 1, "winner": 1, "end_turn": 10, "wall_s": 2.3, "error": null}
+{"map": "elensefar_courtyard", "p0": "Drakes", "p1": "Rebels", "seed": 2, "winner": 1, "end_turn": 13, "wall_s": 2.6, "error": null}
+{"map": "elensefar_courtyard", "p0": "Drakes", "p1": "Undead", "seed": 1, "winner": 1, "end_turn": 12, "wall_s": 2.8, "error": null}
+{"map": "elensefar_courtyard", "p0": "Drakes", "p1": "Undead", "seed": 2, "winner": 1, "end_turn": 14, "wall_s": 2.9, "error": null}
+{"map": "elensefar_courtyard", "p0": "Knalgan Alliance", "p1": "Drakes", "seed": 1, "winner": 0, "end_turn": 11, "wall_s": 2.1, "error": null}
+{"map": "elensefar_courtyard", "p0": "Knalgan Alliance", "p1": "Drakes", "seed": 2, "winner": 1, "end_turn": 20, "wall_s": 3.5, "error": null}
+{"map": "elensefar_courtyard", "p0": "Knalgan Alliance", "p1": "Loyalists", "seed": 1, "winner": 0, "end_turn": 9, "wall_s": 2.5, "error": null}
+{"map": "elensefar_courtyard", "p0": "Knalgan Alliance", "p1": "Loyalists", "seed": 2, "winner": 0, "end_turn": 10, "wall_s": 2.4, "error": null}
+{"map": "elensefar_courtyard", "p0": "Knalgan Alliance", "p1": "Northerners", "seed": 1, "winner": 1, "end_turn": 16, "wall_s": 2.9, "error": null}
+{"map": "elensefar_courtyard", "p0": "Knalgan Alliance", "p1": "Northerners", "seed": 2, "winner": 1, "end_turn": 13, "wall_s": 2.7, "error": null}
+{"map": "elensefar_courtyard", "p0": "Knalgan Alliance", "p1": "Rebels", "seed": 1, "winner": 1, "end_turn": 15, "wall_s": 2.6, "error": null}
+{"map": "elensefar_courtyard", "p0": "Knalgan Alliance", "p1": "Rebels", "seed": 2, "winner": 1, "end_turn": 16, "wall_s": 3.2, "error": null}
+{"map": "elensefar_courtyard", "p0": "Knalgan Alliance", "p1": "Undead", "seed": 1, "winner": null, "end_turn": 31, "wall_s": 3.9, "error": null}
+{"map": "elensefar_courtyard", "p0": "Knalgan Alliance", "p1": "Undead", "seed": 2, "winner": 1, "end_turn": 18, "wall_s": 3.8, "error": null}
+{"map": "elensefar_courtyard", "p0": "Loyalists", "p1": "Drakes", "seed": 1, "winner": 0, "end_turn": 15, "wall_s": 2.6, "error": null}
+{"map": "elensefar_courtyard", "p0": "Loyalists", "p1": "Drakes", "seed": 2, "winner": 1, "end_turn": 15, "wall_s": 2.6, "error": null}
+{"map": "elensefar_courtyard", "p0": "Loyalists", "p1": "Knalgan Alliance", "seed": 1, "winner": 0, "end_turn": 13, "wall_s": 2.3, "error": null}
+{"map": "elensefar_courtyard", "p0": "Loyalists", "p1": "Knalgan Alliance", "seed": 2, "winner": 0, "end_turn": 14, "wall_s": 2.5, "error": null}
+{"map": "elensefar_courtyard", "p0": "Loyalists", "p1": "Northerners", "seed": 1, "winner": 1, "end_turn": 7, "wall_s": 2.2, "error": null}
+{"map": "elensefar_courtyard", "p0": "Loyalists", "p1": "Northerners", "seed": 2, "winner": 0, "end_turn": 21, "wall_s": 3.3, "error": null}
+{"map": "elensefar_courtyard", "p0": "Loyalists", "p1": "Rebels", "seed": 1, "winner": 1, "end_turn": 24, "wall_s": 3.5, "error": null}
+{"map": "elensefar_courtyard", "p0": "Loyalists", "p1": "Rebels", "seed": 2, "winner": 0, "end_turn": 14, "wall_s": 2.9, "error": null}
+{"map": "elensefar_courtyard", "p0": "Loyalists", "p1": "Undead", "seed": 1, "winner": 1, "end_turn": 11, "wall_s": 2.4, "error": null}
+{"map": "elensefar_courtyard", "p0": "Loyalists", "p1": "Undead", "seed": 2, "winner": 1, "end_turn": 13, "wall_s": 3.1, "error": null}
+{"map": "elensefar_courtyard", "p0": "Northerners", "p1": "Drakes", "seed": 1, "winner": 1, "end_turn": 11, "wall_s": 2.6, "error": null}
+{"map": "elensefar_courtyard", "p0": "Northerners", "p1": "Drakes", "seed": 2, "winner": 1, "end_turn": 14, "wall_s": 3.9, "error": null}
+{"map": "elensefar_courtyard", "p0": "Northerners", "p1": "Knalgan Alliance", "seed": 1, "winner": 0, "end_turn": 22, "wall_s": 3.6, "error": null}
+{"map": "elensefar_courtyard", "p0": "Northerners", "p1": "Knalgan Alliance", "seed": 2, "winner": 0, "end_turn": 10, "wall_s": 2.3, "error": null}
+{"map": "elensefar_courtyard", "p0": "Northerners", "p1": "Loyalists", "seed": 1, "winner": 1, "end_turn": 15, "wall_s": 3.5, "error": null}
+{"map": "elensefar_courtyard", "p0": "Northerners", "p1": "Loyalists", "seed": 2, "winner": null, "end_turn": 31, "wall_s": 4.3, "error": null}
+{"map": "elensefar_courtyard", "p0": "Northerners", "p1": "Rebels", "seed": 1, "winner": 0, "end_turn": 10, "wall_s": 2.9, "error": null}
+{"map": "elensefar_courtyard", "p0": "Northerners", "p1": "Rebels", "seed": 2, "winner": 0, "end_turn": 16, "wall_s": 3.2, "error": null}
+{"map": "elensefar_courtyard", "p0": "Northerners", "p1": "Undead", "seed": 1, "winner": 1, "end_turn": 18, "wall_s": 3.9, "error": null}
+{"map": "elensefar_courtyard", "p0": "Northerners", "p1": "Undead", "seed": 2, "winner": 1, "end_turn": 28, "wall_s": 4.5, "error": null}
+{"map": "elensefar_courtyard", "p0": "Rebels", "p1": "Drakes", "seed": 1, "winner": 1, "end_turn": 10, "wall_s": 3.0, "error": null}
+{"map": "elensefar_courtyard", "p0": "Rebels", "p1": "Drakes", "seed": 2, "winner": 0, "end_turn": 19, "wall_s": 2.7, "error": null}
+{"map": "elensefar_courtyard", "p0": "Rebels", "p1": "Knalgan Alliance", "seed": 1, "winner": 1, "end_turn": 17, "wall_s": 2.9, "error": null}
+{"map": "elensefar_courtyard", "p0": "Rebels", "p1": "Knalgan Alliance", "seed": 2, "winner": 1, "end_turn": 14, "wall_s": 2.4, "error": null}
+{"map": "elensefar_courtyard", "p0": "Rebels", "p1": "Loyalists", "seed": 1, "winner": 0, "end_turn": 12, "wall_s": 2.2, "error": null}
+{"map": "elensefar_courtyard", "p0": "Rebels", "p1": "Loyalists", "seed": 2, "winner": 0, "end_turn": 13, "wall_s": 2.6, "error": null}
+{"map": "elensefar_courtyard", "p0": "Rebels", "p1": "Northerners", "seed": 1, "winner": 1, "end_turn": 12, "wall_s": 2.8, "error": null}
+{"map": "elensefar_courtyard", "p0": "Rebels", "p1": "Northerners", "seed": 2, "winner": 1, "end_turn": 24, "wall_s": 4.2, "error": null}
+{"map": "elensefar_courtyard", "p0": "Rebels", "p1": "Undead", "seed": 1, "winner": 1, "end_turn": 9, "wall_s": 2.6, "error": null}
+{"map": "elensefar_courtyard", "p0": "Rebels", "p1": "Undead", "seed": 2, "winner": 0, "end_turn": 18, "wall_s": 3.9, "error": null}
+{"map": "elensefar_courtyard", "p0": "Undead", "p1": "Drakes", "seed": 1, "winner": 0, "end_turn": 15, "wall_s": 3.7, "error": null}
+{"map": "elensefar_courtyard", "p0": "Undead", "p1": "Drakes", "seed": 2, "winner": 1, "end_turn": 16, "wall_s": 3.1, "error": null}
+{"map": "elensefar_courtyard", "p0": "Undead", "p1": "Knalgan Alliance", "seed": 1, "winner": 0, "end_turn": 27, "wall_s": 3.9, "error": null}
+{"map": "elensefar_courtyard", "p0": "Undead", "p1": "Knalgan Alliance", "seed": 2, "winner": 1, "end_turn": 21, "wall_s": 3.4, "error": null}
+{"map": "elensefar_courtyard", "p0": "Undead", "p1": "Loyalists", "seed": 1, "winner": null, "end_turn": 31, "wall_s": 4.3, "error": null}
+{"map": "elensefar_courtyard", "p0": "Undead", "p1": "Loyalists", "seed": 2, "winner": 0, "end_turn": 28, "wall_s": 3.8, "error": null}
+{"map": "elensefar_courtyard", "p0": "Undead", "p1": "Northerners", "seed": 1, "winner": 1, "end_turn": 12, "wall_s": 2.8, "error": null}
+{"map": "elensefar_courtyard", "p0": "Undead", "p1": "Northerners", "seed": 2, "winner": 1, "end_turn": 9, "wall_s": 3.2, "error": null}
+{"map": "elensefar_courtyard", "p0": "Undead", "p1": "Rebels", "seed": 1, "winner": 0, "end_turn": 13, "wall_s": 2.8, "error": null}
+{"map": "elensefar_courtyard", "p0": "Undead", "p1": "Rebels", "seed": 2, "winner": 0, "end_turn": 21, "wall_s": 3.2, "error": null}
