@@ -79,6 +79,22 @@ Reproduce: `cr_drive.py eval --controller student --bundle <v1 bundle> --seeds 3
 - Learn speed too (a second head or gas classes), then a full-lap test with a longer budget.
 - LunarLander and Crafter/Miniworld closed-loop tasks with the same adapter (rest of G05).
 
+## LunarLander (written before any LunarLander student was trained, 2026-12-19)
+
+Tool: `devtools/sim_games/lunar_pilot.py` (G04 safe controller). The student sees only a small grey
+"motion picture" (the frame now, 2 and 4 steps ago in R/G/B, 150x100), never the state numbers, and
+picks one of 4 engines. Teacher: Gymnasium's built-in heuristic autopilot (reads the state).
+
+Splits (flight seeds): train 100-299 (+ at most one DAgger round on 300-399), validation 500-509,
+**final test 1000-1019, run once** with the student chosen on validation.
+
+Validation baselines (measured before training, 10 flights): teacher 9 safe landings (8 on the pad),
+`noop` 0 (10 crashes), `random` 0 (10 crashes).
+
+**Pass rule (pre-declared):** on the 20 final flights the student lands safely (comes to rest
+without crashing) in **≥ 10 of 20** AND at least **8 more** than the better of `noop`/`random`.
+Pad landings and the game's return are reported, not part of the rule.
+
 ## LunarLander (paused, owner: second priority)
 `devtools/sim_games/lunar_pilot.py` is written (motion picture input: now / 2 / 4 steps ago
 in R/G/B, teacher = Gymnasium heuristic, noop/random baselines, safe-landing score) but
