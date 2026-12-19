@@ -36,6 +36,12 @@ Each row: 8 design maps × both sides = 16 games vs `examplefuncsplayer`.
 | v3 | 9 | Spend only profit (stay above the "no income" line); rats camp at cheese mines |
 | v4 | **11** (0 coin-flip wins) | Rats never saw their king (vision is a cone): king now writes its spot to the shared array; blocked rats dig dirt |
 | v5 | 12 (2 coin flips → **10** clean) | Early pack of 6, half hunt with shared enemy-king sightings: real kills (round 719, 894) but the pack's cost makes the king starve earlier on cheese-poor maps (cheesebottles, canyoudig ~1,270) |
+| v6 | 11 (2 coin flips → 9 clean) | 2 starters (one hunts), profit-only growth, dig only from profit: no better |
+
+Best so far: **v4** (11 clean wins of 16); `devtools/battlecode/botmmo/RobotPlayer.java` is back to v4.
+Still below the final-test bar (18 of 20). The cheese-poor maps (cheesebottles, canyoudig) and
+closeup decide it; next idea: find the cheese mines systematically (share mine spots in the
+shared array) instead of random exploring.
 
 How matches are decided here: an unfed king starves at about round 1,310 (2,500 cheese ÷ 2 per
 round, then health), so a team that earns back more than it spends outlives the example bot.
