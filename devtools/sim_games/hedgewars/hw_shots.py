@@ -122,6 +122,12 @@ def main():
         action="store_true",
         help="place scenarios and draw terrain, fire nothing",
     )
+    g.add_argument(
+        "--timeout",
+        type=int,
+        default=300,
+        help="seconds per map run (a normal run takes ~25 s)",
+    )
     a = ap.parse_args()
     winds = [int(w) for w in a.winds.split(",")]
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
@@ -133,7 +139,7 @@ def main():
                     if a.terrain_only
                     else {j: grid_shots(winds) for j in range(1, a.scenarios + 1)}
                 )
-                r = run_shots(m, seed, a.scenarios, shots)
+                r = run_shots(m, seed, a.scenarios, shots, timeout=a.timeout)
                 for sc in r["scenarios"]:
                     f.write(json.dumps(sc) + "\n")
                 f.flush()
