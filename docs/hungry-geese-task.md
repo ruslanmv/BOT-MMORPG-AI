@@ -22,3 +22,13 @@ its final reward is strictly the highest (a tie for first is not a win).
 
 **Pass:** our bot wins **at least 50 %** of games against 3 `greedy` (a seat alone would be
 25 %) **and at least 90 %** against 3 `random`. Otherwise it fails and the failure is recorded.
+
+## Design results (seeds 1-25, our bot in each seat)
+
+| Version | vs 3 greedy | vs 3 random | What changed |
+|---|---|---|---|
+| v1 (seeds 1-10) | 25 / 40 | 40 / 40 | flood fill, avoid heads, nearest food we reach first |
+| v2 (seeds 1-10) | 29 / 40 | — | stay short: the score is mostly survival time, a long body traps itself |
+| v2 (seeds 1-25) | **69 / 100** | **100 / 100** | |
+
+**Frozen before the final:** `devtools/geese/bots.py` sha256 `4bbf64c3cf5cac32…`.
