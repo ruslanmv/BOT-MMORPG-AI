@@ -33,3 +33,32 @@ On the 10 final-test maps: `planner` ends with more cash than `idle` on **≥ 8 
 Honest scope: this is a scripted planner through the official interface, a first G09
 capability and baseline. A learned or OllaBridge-chosen route can be compared against it later
 under a new rule. Nothing is published.
+
+## Result (2026-12-19): PASS
+
+OpenTTD 13.4 has no `build_public_roads` setting (checked in the program), so the script builds
+its own road with a small A* planner (existing road cost 1, new road 4; water, houses and steep
+slopes blocked; on a failed piece the tile is blocked and it plans again, up to 6 tries).
+Code: `devtools/sim_games/ottd_ai/BotRoute/` + `devtools/sim_games/ottd_route.py`.
+
+Design maps 1000-1009 (used to build and debug, no tuning of the rule): planner > idle on
+10/10; mean cash planner **45,388**, random −11,303, idle −6,709.
+
+**Final test, maps 2000-2009, run once** (`docs/g09-results/final-2000-2009.json`):
+
+| Controller | Mean cash after 3 years | Beat idle |
+|---|---|---|
+| planner | **39,381** | **9 / 10** |
+| random | −4,716 | 5 / 10 |
+| idle | −6,709 | — |
+
+Rule: planner > idle on ≥ 8/10 ✅ (9) and planner mean > random mean ✅. **PASS.**
+
+The one loss (map 2002): a 90-tile hilly road ate the money, so only 2 buses were bought
+(−74,556). Next improvements (new rule needed): cap the road cost or prefer shorter roads,
+and keep cash for buses.
+
+Process note: the commit meant to freeze the script before the final test failed silently
+(`.gitignore` excludes the results JSON). The script file was not changed between the design
+run and the final test (main.nut sha256 prefix `85b32e3633251895`, taken before the test) and
+was committed right after.
