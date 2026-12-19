@@ -100,6 +100,10 @@ section at the end.
 - HDMI/capture cards give video and audio only. Never treat them as controller telemetry or a console control API.
 - Privileged capabilities require **verified** evidence; unknown means no. Console control is never granted.
 - No online-multiplayer automation, no bypassing platform protections. GTA VI on Steam/PC stays blocked until a release is verified.
+  **Owner exception (2026-12-19):** free online platforms built for bot competitions that explicitly
+  allow bots (Battlesnake, MIT Battlecode, Robocode Tank Royale, …) and our own private servers are
+  allowed, through their official interfaces only. Every public online entry or deployment needs
+  the owner's OK first. Never automate other online games, never bypass anti-cheat, never GTA Online.
 - A training run starts only from the exact plan the user approved (hash check). Cost ceiling is $0 unless the owner says otherwise.
 - New models are registered as `testing`; never write `active_model.json` from the plugin. The evaluation gate must beat baseline and the previous accepted model; do not loosen it to make a run pass.
 - Datasets load with `allow_pickle=False`; bundles with `torch.load(weights_only=True)`.
