@@ -26,6 +26,7 @@ HIT_PX = 40
 ANGLES = list(range(5, 180, 10))  # 18 angles, both directions
 POWERS = [round(0.2 + 0.1 * k, 2) for k in range(9)]  # 0.2 .. 1.0
 SHOT = re.compile(r"BOTMMO shot (\d+) (\d+) (-?\d+) (\d+) (-?\d+) (-?\d+) (-?\d+)")
+TERR = re.compile(r"BOTMMO tr (\d+) (\d+) ([01]{24})(?![01])")
 SCEN = re.compile(r"BOTMMO scen (\d+) (-?\d+) (-?\d+) (-?\d+) (-?\d+)")
 MAPS = Path("/usr/share/games/hedgewars/Data/Maps")
 
@@ -66,6 +67,12 @@ def run_shots(
         n, sx, sy, tx, ty = map(int, m.groups())
         scen[n] = {"map": map_name, "seed": seed, "scen": n, "shooter": [sx, sy], "target": [tx, ty],
                    "dx": tx - sx, "dy": ty - sy, "shots": {}}  # fmt: skip
+    rows = {}
+    for m in TERR.finditer(log):
+        rows.setdefault(int(m.group(1)), {})[int(m.group(2))] = m.group(3)
+    for n_, rr in rows.items():
+        if n_ in scen and len(rr) == 12:  # only a complete 24 x 12 picture counts
+            scen[n_]["terrain"] = "".join(rr[r] for r in range(12))
     for m in SHOT.finditer(log):
         jj, kk, a, p, w, x, y = map(int, m.groups())
         sc = scen.get(jj)
@@ -100,13 +107,22 @@ def main():
     g.add_argument("--scenarios", type=int, default=6)
     g.add_argument("--winds", default="-60,0,60")
     g.add_argument("--out", required=True)
+    g.add_argument(
+        "--terrain-only",
+        action="store_true",
+        help="place scenarios and draw terrain, fire nothing",
+    )
     a = ap.parse_args()
     winds = [int(w) for w in a.winds.split(",")]
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     with open(a.out, "a") as f:
         for m in a.maps.split(","):
             for seed in parse_seeds(a.seeds):
-                shots = {j: grid_shots(winds) for j in range(1, a.scenarios + 1)}
+                shots = (
+                    {}
+                    if a.terrain_only
+                    else {j: grid_shots(winds) for j in range(1, a.scenarios + 1)}
+                )
                 r = run_shots(m, seed, a.scenarios, shots)
                 for sc in r["scenarios"]:
                     f.write(json.dumps(sc) + "\n")
