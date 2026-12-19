@@ -33,3 +33,18 @@ Harness fixes before any valid fight (2026-12-18): the first try sent every orde
 so nothing moved; the armies also start ~700 m apart and one RL step is a 200 ms turn. Now every
 fight opens the same way (both armies walk to the middle for 30 s, then the enemy attacks), our rule
 gives orders every 2 s, and a fight lasts 600 steps (2 minutes of game time).
+
+## Baseline fights (run 2026-12-19, seeds 1-5, 4 vs 4 soldiers, max 600 steps = 2 min)
+
+| Our rule | Fights won | Our health left (mean) |
+|---|---|---|
+| focus (everyone hits the weakest enemy) | 5/5 | **0.52** |
+| nearest (each soldier hits the nearest enemy) | 5/5 | 0.43 |
+| idle (no orders; units defend themselves) | 5/5 | 0.35 |
+| random (new random target every 2 s) | 1/5 | 0.08 |
+
+Honest notes: these are rules, not a learned AI. The scenario barely changes with the seed
+(`nearest` and `focus` give the same result on seeds 2-5), so before a learned or OllaBridge player
+is compared, the starting positions and army sizes need to vary per seed. Our side wins with any
+sensible rule because the enemy attacks into our defence; switching targets at random loses.
+Data: `docs/0ad-results/baseline-fights.json`.
