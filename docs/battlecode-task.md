@@ -25,3 +25,19 @@ Every map is played twice, once on each side (A and B). **Score:** wins of `botm
 ## Pass rule (pre-declared)
 `botmmo` wins **≥ 18 of the 20** final games, and **none** of those counted wins is a coin flip
 ("won arbitrarily").
+
+## Design progress (design maps only; no final-test map played) — 2026-12-19
+Each row: 8 design maps × both sides = 16 games vs `examplefuncsplayer`.
+
+| Version | Wins | What changed / what we learned |
+|---|---|---|
+| v1 | 11 (2 coin flips) | King spent its cheese on rats; on cheese-poor maps it starved first (round 1,250) |
+| v2 | 8 | Half the rats hunted the enemy king at map-mirror spots: no kills, less cheese, starved at 1,220 |
+| v3 | 9 | Spend only profit (stay above the "no income" line); rats camp at cheese mines |
+| v4 | **11** (0 coin-flip wins) | Rats never saw their king (vision is a cone): king now writes its spot to the shared array; blocked rats dig dirt |
+
+How matches are decided here: an unfed king starves at about round 1,310 (2,500 cheese ÷ 2 per
+round, then health), so a team that earns back more than it spends outlives the example bot.
+Still losing: cheesebottles and canyoudig (our king starves at 1,300) and closeup (coin flips).
+Not yet ready for the final test (rule: 18 of 20). Matches: `./gradlew run -PteamA=… -PteamB=…
+-Pmaps=…` in the scaffold; `./gradlew build` also compiles tests and hit Maven Central 429, `run` does not.
