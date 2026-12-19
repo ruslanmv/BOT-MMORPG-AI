@@ -1,0 +1,114 @@
+{
+ "approvals": {
+  "audience": "dev",
+  "gameplay_approved": false,
+  "media_approved": false,
+  "model_approved": true,
+  "registry": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-approved/resolve/main/approved.json"
+ },
+ "control_certification": null,
+ "evaluation": {
+  "baseline": "always the most common answer (macro-F1); gate needs +0.10 on fresh data",
+  "card_score": "93% on new maps (155/167)",
+  "evaluation_report_sha256": null,
+  "metrics": {
+   "baseline_majority": {
+    "accuracy": 0.759375,
+    "classes_present": 2,
+    "macro_f1": 0.43161634103019536,
+    "num_classes": 2,
+    "per_class_f1": {
+     "0": 0.0,
+     "1": 0.8632
+    },
+    "samples": 960
+   },
+   "candidate": {
+    "accuracy": 0.98125,
+    "classes_present": 2,
+    "episodes": 24,
+    "macro_f1": 0.9750000000000001,
+    "num_classes": 2,
+    "per_class_f1": {
+     "0": 0.9625,
+     "1": 0.9875
+    },
+    "samples": 960
+   },
+   "metric": "macro_f1 on held-out test episodes",
+   "previous_accepted": {
+    "accuracy": 0.9739583333333334,
+    "classes_present": 2,
+    "episodes": 24,
+    "macro_f1": 0.9647327995250683,
+    "num_classes": 2,
+    "per_class_f1": {
+     "0": 0.9467,
+     "1": 0.9828
+    },
+    "samples": 960
+   }
+  }
+ },
+ "event_id": "46f769e47fc6ba55f6f9f39d27ebec19",
+ "evidence": {
+  "kind": "prediction_clip_on_unseen_data",
+  "sha256": "22e6a1216b1a91517b57dfa81c8c93fef609f2ee1324e91772363105f30670e0",
+  "url": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-metadrive-traffic.mp4"
+ },
+ "game": {
+  "game_digest": null,
+  "game_id": "metadrive",
+  "license": "Apache-2.0",
+  "official_url": "https://metadriverse.github.io/metadrive/",
+  "offline_interface": "pip: metadrive-simulator==0.4.3 (+ apt xvfb for the camera)",
+  "title": "MetaDrive",
+  "version": "MetaDrive"
+ },
+ "model": {
+  "architecture": "mobilenet_v3",
+  "hf_commit": "8a3149046188c6688127ee1dcd9fb5289959db06",
+  "label_schema": {
+   "classes": [
+    "car_close",
+    "road_clear"
+   ],
+   "type": "single_label"
+  },
+  "limitations": "Answers a question about one picture; it does not play the game.",
+  "manifest_sha256": "7f472b6e41168c0f45741d1d01292bbf0d11a8fe3fe4c1381de96d3ad83a8802",
+  "model_kind": "perception",
+  "model_license": "apache-2.0",
+  "model_repo": "ruslanmv/autoteach-metadrive-traffic",
+  "preprocessing": {
+   "color": "RGB",
+   "input_shape": [
+    90,
+    160,
+    3
+   ],
+   "layout": "NCHW",
+   "scale": "x/255"
+  },
+  "task": "scene_recognition",
+  "weights_sha256": "b8ad64e2b705e077c3a6f2ab75565f089e97737ff771ac603881253cad929c8e"
+ },
+ "occurred_at": "2026-12-12",
+ "rights": {
+  "credits": "https://metadriverse.github.io/metadrive/",
+  "footage": "free open-source game, recorded locally offline; game assets keep their licence",
+  "game_license": "Apache-2.0",
+  "model_license": "apache-2.0"
+ },
+ "schema": "model-ready.v1",
+ "signature": null,
+ "source": {
+  "bot_commit": "1e01c005082c0579e8261f6ad0baa3e6e198567e",
+  "bot_repo": "ruslanmv/BOT-MMORPG-AI",
+  "dataset_id": "md-all-v3",
+  "factory_job_id": "autoteach-custom-662c277d43e0",
+  "plan_hash": "f01da6bff94b772704fedc2242fef849d93701389fa87cf4e2b3fe8f6c89fb00",
+  "split_id": "split_e6274fe3cf463c08"
+ },
+ "status": "draft"
+}

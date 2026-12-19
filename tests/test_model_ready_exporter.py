@@ -137,3 +137,22 @@ def test_g06_draft_adds_fresh_test_limitations_presentation_and_checks_the_card(
         mr.build(
             REPO_ID, fetch=other_card, approved=APPROVED, bot_commit="b" * 40, game=GAME
         )
+
+
+def test_files_the_exporter_reads_are_committed():
+    """Regression: fresh_tests.json and the example manifests were ignored by the
+    repo's '*.json' rule, so a fresh checkout (CI) had no fresh-test numbers."""
+    import subprocess
+
+    root = Path(__file__).resolve().parents[1]
+    tracked = subprocess.run(
+        ["git", "-C", str(root), "ls-files", "docs/model-ready"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.split()
+    if not tracked:
+        pytest.skip("not a git checkout")
+    assert "docs/model-ready/fresh_tests.json" in tracked
+    assert any(p.startswith("docs/model-ready/bot-model-export/") for p in tracked)
+    assert len([p for p in tracked if p.startswith("docs/model-ready/examples/")]) >= 16
