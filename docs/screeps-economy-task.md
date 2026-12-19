@@ -106,3 +106,18 @@ v3x stalled at level 2 (workers put everything into building and filling extensi
 tuning seeds only: **v2b**, frozen as `devtools/screeps/bots/planner.js` sha256 prefix
 **`8efc715cab49845e`**; naive `5baedbcc692781a4`. The final test (seeds 3001-3010, 3,000 ticks, players idle / naive /
 planner) has not been played when this is written.
+
+## Rule v3 final result (2026-12-19): **PASS**
+Frozen planner v2b (`planner.js`, sha256 `8efc715cab49845e…`, checked again after the run), 10 new
+rooms (seeds 3001-3010), 3,000 ticks each, run once.
+
+| | Result | Rule |
+|---|---|---|
+| Rooms the planner beat naive | **10 of 10** | ≥ 8 |
+| Mean controller points | planner **6,379** vs naive 4,952 → **1.29 ×** | ≥ 1.2 × |
+| idle (does nothing) | 0 in every room | — |
+
+Closest room: 3005 (5,705 vs 5,447). Biggest win: 3002 (9,344 vs 5,708).
+Data: `docs/screeps-results/screeps-3k-final.jsonl`. This is a local private server
+(`screeps-server-mockup`); nothing was deployed to the official Screeps world, which needs the
+owner's OK first.

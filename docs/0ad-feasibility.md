@@ -78,3 +78,22 @@ This batch checks the setup, not a model: seeds 1-5, rules idle / nearest / focu
 **The setup is good enough** if ≥ 80 % of fights end before the limit (one side wiped out) and
 the rules do not all get the same exchange. Only then is a learned or OllaBridge player compared,
 under its own rule written first.
+
+### Setup v2 result: **not good enough** (2026-12-19)
+19 of the planned 20 fights finished (the last one, `random` on seed 5, never reported).
+Only **13 of 19 (68 %)** ended with one side wiped out; the rule needed 80 %. Even if the
+missing fight had been decided it would be 14 of 20 (70 %).
+
+| Rule | Wins | Mean exchange | Decided |
+|---|---|---|---|
+| idle | 1 / 5 | −1.8 | 5 / 5 |
+| nearest | 0 / 5 | −1.8 | 3 / 5 |
+| focus | 1 / 5 | +0.2 | 3 / 5 |
+| random | 1 / 4 | −1.0 | 2 / 4 |
+
+The rules do get different exchanges (focus best), but the undecided fights are the problem:
+in seed 5 both sides stood still with 3 of ours and 7 of theirs alive for the full 5 minutes,
+so the scripted enemy's "attack the nearest" orders are not always taken up. No model is
+compared on this setup. Next fix to try (new rule first): re-issue the enemy order whenever a
+soldier is idle, not only every 2 s, and count a timeout as a loss for the side with fewer
+soldiers. Data: `docs/0ad-results/setup-v2.jsonl`.
