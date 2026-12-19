@@ -32,3 +32,12 @@ Score = **ticks survived** per player (capped at 1,024), averaged over a bot's p
 `survivor` passes if, over the final games,
 - its mean lifetime is **≥ 1.25 ×** `forager`'s **and** it beats `forager` in **≥ 75 %** of games, and
 - its mean lifetime is **≥ 2 ×** `random`'s.
+
+## Design results (seeds 1-20, each twice with sides swapped)
+
+| Opponent | Survivor wins | Mean life (ticks) | Ratio |
+|---|---|---|---|
+| Forager | **40 / 40** | 819 vs 486 | 1.69× |
+| Random | **40 / 40** | 831 vs 62 | 13.5× |
+
+**Frozen before the final:** `devtools/nmmo/bots.py` sha256 `88a11b4229bf3cf0…`. The final (seeds 501-520) runs once.
