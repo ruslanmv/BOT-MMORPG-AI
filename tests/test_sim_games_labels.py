@@ -536,3 +536,17 @@ def test_zad_fight_baseline_rules():
         and zf.orders("random", mine, theirs, 1, rnd, za, mem) == first
     )  # kept until step 10
     assert zf.orders("nearest", mine, [], 0, rnd, za, {}) == []
+
+
+def test_ottd_route_parses_seeds_and_money_log():
+    import ottd_route as r
+
+    assert r.parse_seeds("2000-2002,2005") == [2000, 2001, 2002, 2005]
+    log = (
+        "dbg: [script] [0] [I] BOTSTAT month 1992-11 bank=150000 loan=100000 vehicles=5 profit_this_year=9000\n"
+        "dbg: [script] [0] [I] BOTSTAT month 1992-12 bank=139381 loan=100000 vehicles=5 profit_this_year=-12\n"
+    )
+    last = [m.groups() for m in r.MONTH.finditer(log)][-1]
+    assert last == ("1992", "12", "139381", "100000", "5", "-12")
+    assert set(r.MODES) == {"idle", "planner", "random"}
+    assert (r.AI_DIR / "main.nut").exists() and (r.AI_DIR / "info.nut").exists()
