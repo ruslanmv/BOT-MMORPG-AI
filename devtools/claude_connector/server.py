@@ -2218,6 +2218,10 @@ ARENA_RUNS: dict[str, Callable[[str], list[str]]] = {
         "--seeds", "1-20", "--opponent", "safe", "--out", out,
     ],
     "battlecode": lambda out: ["bash", "devtools/battlecode/run_design.sh", str(Path(out).parent)],
+    "luxai-s3": lambda out: [
+        str(DEV_DATA / "sims" / "venv-lux" / "bin" / "python"), "devtools/lux/duel.py",
+        "--a", "planner", "--b", "seeker", "--seeds", "1-50", "--out", out,
+    ],
     "hedgewars": lambda out: [
         project_python(), "devtools/sim_games/hedgewars/hw_shots.py", "grid",
         "--maps", "Bamboo", "--seeds", "1-2", "--timeout", "300", "--out", out,

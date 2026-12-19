@@ -37,3 +37,18 @@ run locally here; nothing goes online.
 
 ## Frozen before the final test
 `devtools/lux/bots.py` (all three bots), sha256 `c22e90fb533a00de…` (after ruff formatting only; design seeds 1-5 re-checked identical).
+
+## Final result (2026-12-19): **PASS**
+Seeds 5001-5050, each played twice with sides swapped, run once; `bots.py` hash unchanged after
+the run (`c22e90fb533a00de…`).
+
+| Opponent | planner wins | Rule |
+|---|---|---|
+| seeker (starter-kit style) | **99 / 100** | ≥ 70 % |
+| random | **100 / 100** | ≥ 95 % |
+
+What makes it work: it remembers relics and their mirror images, works out which tiles score from
+the team's point changes, parks one unit per scoring tile and sends the rest to explore unseen
+tiles. Limits: both opponents are simple; a real Lux AI entry would also need fighting (sap) and
+energy management. Entering the online Kaggle/Lux competition needs the owner's OK.
+Data: `docs/luxai-results/`.
