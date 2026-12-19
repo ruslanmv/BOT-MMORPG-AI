@@ -68,3 +68,13 @@ this batch. A batch takes ~2 h here.
 Fix to try next (new rule first): spawn the extra soldiers inside each army's group, fight for
 longer (e.g. 1,500 steps = 5 min), and score the **exchange** (enemy soldiers killed minus ours
 lost) instead of wins only.
+
+## Fight setup v2 (written before running it, 2026-12-19)
+Fixes for the varied fights: the enemy is a fixed scripted opponent that re-orders every soldier
+to attack the **nearest** of ours every 2 s (so a fight always happens); extra soldiers spawn
+tightly inside their own army (3 m apart); fights last up to **1,500 steps (5 min)**; every fight
+records the **exchange** = enemy soldiers killed − our soldiers lost, plus wins and health left.
+This batch checks the setup, not a model: seeds 1-5, rules idle / nearest / focus / random.
+**The setup is good enough** if ≥ 80 % of fights end before the limit (one side wiped out) and
+the rules do not all get the same exchange. Only then is a learned or OllaBridge player compared,
+under its own rule written first.
