@@ -593,3 +593,33 @@ def test_wz_result_rule_and_picker():
         set(j["test"]) == {"picker", "fixed", "random"}
         and j["test"]["picker"] >= j["test"]["random"]
     )
+
+
+def test_wes_picker_scores_draws_as_half_and_picks_counters():
+    import wes_picker as wp
+
+    rows = []
+    for a, b in wp.pairs():
+        w = (
+            0 if a == "Drakes" else 1 if b == "Drakes" else None
+        )  # Drakes beat all, rest draw
+        if {a, b} == {"Drakes", "Undead"}:
+            w = 0 if a == "Undead" else 1
+        rows.append({"p0": a, "p1": b, "winner": w, "error": None})
+    rows.append(
+        {
+            "p0": "Rebels",
+            "p1": "Undead",
+            "winner": 0,
+            "error": "no GAME_END_TURN in the log",
+        }
+    )
+    t = wp.score_table(rows)
+    assert (
+        wp.rate(t, "Rebels", "Loyalists") == 0.5
+    )  # draws are half a point; errors skipped
+    m = wp.train_picker(rows)
+    assert m["pick"]["Drakes"] == "Undead" and m["pick"]["Rebels"] == "Drakes"
+    assert (
+        wp.judge(rows, rows)["test"]["picker"] >= wp.judge(rows, rows)["test"]["random"]
+    )
