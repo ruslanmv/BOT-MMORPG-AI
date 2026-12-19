@@ -654,7 +654,7 @@ def test_battlesnake_planner_avoids_walls_pockets_and_risky_heads():
         "right",
     )  # never into the wall (left) or itself (down)
     # a longer rival head next to the square up: prefer the safe square
-    rival = snake("r", [(1, 7), (2, 7), (3, 7), (4, 7)])
+    rival = snake("r", [(0, 7), (1, 7), (2, 7), (3, 7)])
     state = {
         "board": {"width": 11, "height": 11, "food": [], "snakes": [me, rival]},
         "you": me,
