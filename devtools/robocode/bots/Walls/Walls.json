@@ -1,0 +1,1 @@
+{ "name": "Walls", "version": "1.0", "authors": ["BOT-MMORPG-AI"], "description": "Baseline like the classic Walls bot: drives along the walls, gun toward the centre, fires when it scans", "gameTypes": ["1v1", "classic", "melee"], "platform": "Java", "programmingLang": "Java" }
