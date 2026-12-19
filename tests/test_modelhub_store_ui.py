@@ -86,6 +86,9 @@ def test_details_drawer_shows_macro_f1_as_a_0_to_1_test_score_not_a_percentage()
     assert '"Test score (macro-F1)"' in JS
     assert "x.toFixed(2)" in JS  # 0.90, not 90%
     assert 'bar("Guessing", t.baseline, "base", f1)' in JS
-    assert "pictures not used for training" in JS and "it never saw. ` : \"\") + (m.score" not in JS
+    assert (
+        "pictures not used for training" in JS
+        and 'it never saw. ` : "") + (m.score' not in JS
+    )
     # success rate (a share of runs) still reads as a percentage
     assert '"Success on test runs"' in JS and 'pct + "%"' in JS
