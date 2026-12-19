@@ -95,7 +95,19 @@ Validation baselines (measured before training, 10 flights): teacher 9 safe land
 without crashing) in **≥ 10 of 20** AND at least **8 more** than the better of `noop`/`random`.
 Pad landings and the game's return are reported, not part of the rule.
 
-## LunarLander (paused, owner: second priority)
-`devtools/sim_games/lunar_pilot.py` is written (motion picture input: now / 2 / 4 steps ago
-in R/G/B, teacher = Gymnasium heuristic, noop/random baselines, safe-landing score) but
-**not run yet**: the owner moved good-looking games ahead of LunarLander on 2026-12-18.
+## LunarLander result (2026-12-19): FAIL at validation, final test not used
+
+| Validation flights (seeds 500-509) | Safe landings |
+|---|---|
+| Teacher (Gymnasium heuristic, reads the state) | 9 / 10 |
+| Student v1 (teacher data, seeds 100-299: 20,411 pictures; frame macro-F1 0.57 vs 0.12 baseline, gate passed) | **0 / 10** (10 crashes) |
+| Student v2 (+ the one allowed DAgger round, seeds 300-399, beta 0.5; frame macro-F1 0.60) | **0 / 10** (10 crashes) |
+| noop / random | 0 / 10 |
+
+The frame gate passed both times, yet the pilot crashed every flight: copying the engine choice
+picture by picture is not enough to land. The final test (seeds 1000-1019) was **not run**, so it
+stays unused for a better design. Likely causes: the 150x100 grey picture hides the small speed
+that decides a soft landing, and a single wrong "main engine off" near the ground is fatal.
+Ideas for a later try (new pre-declared rule): give the student the lander's numbers instead of
+pixels (like CarRacing's shared speed rule), a lower-resolution crop around the lander, or a
+speed-limiting safety rule the student cannot override.
