@@ -39,6 +39,38 @@ ORDER_EVERY = (
 )
 
 
+ENEMY_EXTRA = (
+    "units/gaul/infantry_spearman_b",
+    "units/gaul/infantry_javelineer_b",
+    "units/gaul/infantry_slinger_b",
+    "units/gaul/cavalry_swordsman_b",
+)
+OURS_EXTRA = ("units/spart/infantry_spearman_b", "units/spart/infantry_javelineer_b")
+
+
+def army_plan(seed):
+    """Per-seed variety (``--variety``): extra soldiers per side and a shifted meeting point.
+
+    Pure and deterministic, so a seed always gives the same fight setup (tested)."""
+    r = random.Random(1000003 * seed + 17)
+    enemy = [r.choice(ENEMY_EXTRA) for _ in range(r.randint(1, 3))]
+    ours = [r.choice(OURS_EXTRA) for _ in range(r.randint(0, 2))]
+    return {
+        "enemy": enemy,
+        "ours": ours,
+        "meet_dx": r.uniform(-40, 40),
+        "meet_dz": r.uniform(-40, 40),
+    }
+
+
+def spawn(game, template, owner, x, z):
+    """Add one soldier through the RL interface's evaluate (A26 simulation scripting)."""
+    code = (f'var id = Engine.AddEntity("{template}");'
+            f"Engine.QueryInterface(id, IID_Ownership).SetOwner({int(owner)});"
+            f"Engine.QueryInterface(id, IID_Position).JumpTo({x:.1f}, {z:.1f}); id;")  # fmt: skip
+    return game.evaluate(code)
+
+
 def parse_seeds(text):
     out = []
     for part in text.split(","):
@@ -83,12 +115,24 @@ def orders(policy, mine, theirs, step, rnd, za, memory):
     raise ValueError(policy)
 
 
-def fight(game, za, config, policy, seed, steps):
+def fight(game, za, config, policy, seed, steps, variety=False):
     rnd, memory = random.Random(seed), {}
     cfg = json.loads(config)
     cfg["settings"]["Seed"] = cfg["settings"]["AISeed"] = seed
     state = game.reset(json.dumps(cfg))
+    plan = (
+        army_plan(seed)
+        if variety
+        else {"enemy": [], "ours": [], "meet_dx": 0.0, "meet_dz": 0.0}
+    )
+    if variety:
+        for owner, extra in ((1, plan["ours"]), (2, plan["enemy"])):
+            cx, cz = midpoint(soldiers(state, owner))
+            for i, t in enumerate(extra):
+                spawn(game, t, owner, cx + 6 * (i + 1), cz - 6 * (i + 1))
+        state = game.step([])
     start_mine = soldiers(state, 1)
+    start_theirs = len(soldiers(state, 2))
     hp0 = sum(u.health() for u in start_mine) or 1.0
     for step in range(steps):
         mine, theirs = soldiers(state, 1), soldiers(state, 2)
@@ -99,6 +143,7 @@ def fight(game, za, config, policy, seed, steps):
             step == 0
         ):  # the same opening for every policy: both armies march to the middle
             mx, mz = midpoint(mine + theirs)
+            mx, mz = mx + plan["meet_dx"], mz + plan["meet_dz"]
             acts = [
                 (1, za.actions.walk(mine, mx, mz)),
                 (2, za.actions.walk(theirs, mx, mz)),
@@ -117,6 +162,7 @@ def fight(game, za, config, policy, seed, steps):
     return {
         "policy": policy, "seed": seed, "steps": step + 1,
         "ours_left": len(mine), "ours_start": len(start_mine), "enemies_left": len(theirs),
+        "enemies_start": start_theirs, "variety": variety,
         "health_left": round(sum(u.health() for u in mine) / hp0, 3),
         "win": bool(mine) and not theirs,
     }  # fmt: skip
@@ -134,6 +180,9 @@ def main(argv=None) -> int:
     p.add_argument("--policies", default="idle,nearest,focus,random")
     p.add_argument("--steps", type=int, default=600)
     p.add_argument("--port", type=int, default=6020)
+    p.add_argument(
+        "--variety", action="store_true", help="per-seed extra soldiers + meeting point"
+    )
     p.add_argument("--out", required=True)
     a = p.parse_args(argv)
     sys.path.insert(0, a.client)
@@ -158,7 +207,7 @@ def main(argv=None) -> int:
                 time.sleep(2)
         for seed in parse_seeds(a.seeds):
             for pol in [x.strip() for x in a.policies.split(",") if x.strip()]:
-                r = fight(game, za, config, pol, seed, a.steps)
+                r = fight(game, za, config, pol, seed, a.steps, variety=a.variety)
                 rows.append(r)
                 print(json.dumps(r), flush=True)
     finally:

@@ -485,6 +485,35 @@ footer a{color:var(--gold)}
 .chips{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 18px}
 .chip{border:1px solid var(--border);background:var(--bg-glass);color:var(--text);border-radius:999px;padding:8px 16px;font-weight:600;cursor:pointer;font:inherit}
 .chip[aria-pressed="true"]{border-color:var(--cyan);color:var(--cyan);background:rgba(0,240,255,.08)}
+#readyShelf .game .cover{position:relative;overflow:hidden}
+#readyShelf .game .cover video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s;pointer-events:none}
+#readyShelf .game .cover.playing video{opacity:1}
+#readyShelf .game .cover .count{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.65);color:#fff;font-size:12px;padding:3px 8px;border-radius:999px;z-index:2}
+#readyShelf .game .cover .badge.new{left:auto;right:8px;top:8px;background:rgba(255,196,0,.9);color:#111}
+#readyShelf .game{transition:transform .18s ease, box-shadow .18s ease}
+.store-shot{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;background:#000}
+.banner{display:grid;grid-template-columns:1fr 210px;gap:14px;margin:18px 0 28px}
+.bn-main{position:relative;border-radius:16px;overflow:hidden;aspect-ratio:16/7;background:#000;border:1px solid var(--border)}
+.bn-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .35s}
+.bn-shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,8,20,.92) 0%,rgba(5,8,20,.65) 38%,rgba(5,8,20,0) 70%)}
+.bn-text{position:absolute;left:72px;bottom:26px;max-width:46%;color:#fff}
+.bn-text .badge{position:static;display:inline-block;margin-bottom:10px}
+.bn-text h3{font-size:clamp(22px,3vw,38px);margin:0 0 8px;color:#fff}
+.bn-text p{margin:0 0 10px;color:#dfe6ff}
+.bn-text .score{font-weight:700;color:var(--green);margin-bottom:14px}
+.bn-acts{display:flex;gap:10px;flex-wrap:wrap}
+.bn-nav{position:absolute;top:50%;transform:translateY(-50%);width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.45);color:#fff;font-size:26px;line-height:1;cursor:pointer}
+.bn-nav.prev{left:10px}.bn-nav.next{right:10px}
+.bn-nav:focus-visible,.bn-thumbs button:focus-visible,.bn-dots button:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.bn-thumbs{display:grid;grid-template-rows:repeat(4,1fr);gap:10px;height:0;min-height:100%}
+.bn-thumbs button{padding:0;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:#000;cursor:pointer;min-height:0}
+.bn-thumbs img{display:block;width:100%;height:100%;object-fit:cover}
+.bn-dots{grid-column:1/-1;display:flex;justify-content:center;gap:8px}
+.bn-dots button{width:12px;height:12px;border-radius:50%;border:1px solid var(--cyan);background:transparent;padding:0;cursor:pointer}
+.bn-dots button[aria-pressed="true"]{background:var(--cyan)}
+@media (max-width:820px){.banner{grid-template-columns:1fr}.bn-thumbs{grid-template-rows:none;grid-template-columns:repeat(4,1fr);height:auto;min-height:0}.bn-thumbs button{aspect-ratio:16/9}.bn-main{aspect-ratio:auto;min-height:400px}.bn-text{max-width:none;right:20px;left:20px;bottom:18px}.bn-shade{background:linear-gradient(0deg,rgba(5,8,20,.95) 10%,rgba(5,8,20,.4) 60%,rgba(5,8,20,0) 100%)}.bn-nav{top:14px;transform:none}}
+#readyShelf .game:hover,#readyShelf .game:focus-within{transform:translateY(-3px);box-shadow:0 10px 30px rgba(0,240,255,.12)}
+@media (prefers-reduced-motion: reduce){#readyShelf .game{transition:none}#readyShelf .game:hover{transform:none}}
 .shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:22px}
 .game{background:var(--bg-glass);border:1px solid var(--border);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;transition:transform .2s,border-color .2s}
 .game:hover{transform:translateY(-4px);border-color:var(--cyan)}
@@ -661,79 +690,79 @@ footer a{color:var(--gold)}
         <div class="body"><h4><a href="#game=flightgear">FlightGear</a></h4><p>Tells if the plane banks left, flies level or banks right.</p><div class="score">🏆 92% right at new airports</div>
           <div class="acts"><a href="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-flightgear-bank.mp4" rel="noopener">▶ Watch</a><a class="ai" href="https://huggingface.co/ruslanmv/autoteach-flightgear-bank" rel="noopener">Get the AI</a></div></div>
       </article>
-      <article class="game" data-genre="driving">
+      <article class="game" data-store="metadrive-traffic" data-genre="driving">
         <div class="cover"><img src="images/catalog/metadrive.jpg" alt="MetaDrive screenshot" loading="lazy"><span class="badge test">🧪 Test world</span></div>
-        <div class="body"><h4>MetaDrive</h4><div class="meta">Driving · Apache-2.0</div><p>Spots when a car is close ahead, from the car camera.</p><div class="score">🏆 93% right on new maps</div>
+        <div class="body"><h4><a href="#game=metadrive-traffic">MetaDrive</a></h4><div class="meta">Driving · Apache-2.0</div><p>Spots when a car is close ahead, from the car camera.</p><div class="score">🏆 93% right on new maps</div>
           <div class="acts"><a href="https://github.com/metadriverse/metadrive" rel="noopener">Get the game</a><a href="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-metadrive-traffic.mp4" rel="noopener">▶ Watch</a><a class="ai" href="https://huggingface.co/ruslanmv/autoteach-metadrive-traffic" rel="noopener">Get the AI</a></div></div>
       </article>
-      <article class="game" data-genre="rpg">
+      <article class="game" data-store="flare-screens" data-genre="rpg">
         <div class="cover"><img src="images/catalog/flare.jpg" alt="Flare screenshot" loading="lazy"><span class="badge test">🧪 Test world</span></div>
-        <div class="body"><h4>Flare</h4><div class="meta">Fantasy RPG · GPL-3.0 · art CC-BY-SA</div><p>Knows which screen is open: walking, inventory, character, powers…</p><div class="score">🏆 90/90 on a new play session</div>
+        <div class="body"><h4><a href="#game=flare-screens">Flare</a></h4><div class="meta">Fantasy RPG · GPL-3.0 · art CC-BY-SA</div><p>Knows which screen is open: walking, inventory, character, powers…</p><div class="score">🏆 90/90 on a new play session</div>
           <div class="acts"><a href="https://flarerpg.org/" rel="noopener">Get the game</a><a href="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-flare-screens.mp4" rel="noopener">▶ Watch</a><a class="ai" href="https://huggingface.co/ruslanmv/autoteach-flare-screens" rel="noopener">Get the AI</a></div></div>
       </article>
-      <article class="game" data-genre="platformer">
+      <article class="game" data-store="supertux-world" data-genre="platformer">
         <div class="cover"><img src="images/catalog/supertux.jpg" alt="SuperTux screenshot" loading="lazy"><span class="badge test">🧪 Test world</span></div>
-        <div class="body"><h4>SuperTux</h4><div class="meta">Platformer · GPL-3.0</div><p>Knows which world you're in: ice, forest or night.</p><div class="score">🏆 130/130 ice &amp; forest on new levels (night: weak)</div>
+        <div class="body"><h4><a href="#game=supertux-world">SuperTux</a></h4><div class="meta">Platformer · GPL-3.0</div><p>Knows which world you're in: ice, forest or night.</p><div class="score">🏆 130/130 ice &amp; forest on new levels (night: weak)</div>
           <div class="acts"><a href="https://www.supertux.org/" rel="noopener">Get the game</a><a href="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-supertux-world.mp4" rel="noopener">▶ Watch</a><a class="ai" href="https://huggingface.co/ruslanmv/autoteach-supertux-world" rel="noopener">Get the AI</a></div></div>
       </article>
-      <article class="game" data-genre="strategy">
+      <article class="game" data-store="openttd-climate" data-genre="strategy">
         <div class="cover"><img src="images/catalog/openttd.jpg" alt="OpenTTD screenshot" loading="lazy"><span class="badge test">🧪 Test world</span></div>
-        <div class="body"><h4>OpenTTD</h4><div class="meta">Transport tycoon · GPL-2.0</div><p>Knows the map's climate: temperate, arctic, tropic or toyland.</p><div class="score">🏆 164/240 on new maps</div>
+        <div class="body"><h4><a href="#game=openttd-climate">OpenTTD</a></h4><div class="meta">Transport tycoon · GPL-2.0</div><p>Knows the map's climate: temperate, arctic, tropic or toyland.</p><div class="score">🏆 164/240 on new maps</div>
           <div class="acts"><a href="https://www.openttd.org/" rel="noopener">Get the game</a><a href="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-openttd-climate.mp4" rel="noopener">▶ Watch</a><a class="ai" href="https://huggingface.co/ruslanmv/autoteach-openttd-climate" rel="noopener">Get the AI</a></div></div>
       </article>
-      <article class="game" data-genre="survival">
+      <article class="game" data-store="luanti-look" data-genre="survival">
         <div class="cover"><img src="images/catalog/luanti.jpg" alt="Luanti screenshot" loading="lazy"><span class="badge test">🧪 Test world</span></div>
-        <div class="body"><h4>Luanti</h4><div class="meta">Block world, like Minecraft · LGPL-2.1</div><p>Says what you're looking at: sky, ground, tree, water, stone…</p><div class="score">🏆 376/713 in new worlds (sky &amp; water best)</div>
+        <div class="body"><h4><a href="#game=luanti-look">Luanti</a></h4><div class="meta">Block world, like Minecraft · LGPL-2.1</div><p>Says what you're looking at: sky, ground, tree, water, stone…</p><div class="score">🏆 376/713 in new worlds (sky &amp; water best)</div>
           <div class="acts"><a href="https://www.luanti.org/" rel="noopener">Get the game</a><a href="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-luanti-look.mp4" rel="noopener">▶ Watch</a><a class="ai" href="https://huggingface.co/ruslanmv/autoteach-luanti-look" rel="noopener">Get the AI</a></div></div>
       </article>
-      <article class="game" data-genre="flying">
+      <article class="game" data-store="endless-sky-screens" data-genre="flying">
         <div class="cover"><img src="images/catalog/endless-sky.jpg" alt="Endless Sky screenshot" loading="lazy"><span class="badge test">🧪 Test world</span></div>
-        <div class="body"><h4>Endless Sky</h4><div class="meta">Space trading &amp; combat · GPL-3.0</div><p>Knows which screen is open: landed, flying, map or pilot info.</p><div class="score">🏆 104/108 in new star systems</div>
+        <div class="body"><h4><a href="#game=endless-sky-screens">Endless Sky</a></h4><div class="meta">Space trading &amp; combat · GPL-3.0</div><p>Knows which screen is open: landed, flying, map or pilot info.</p><div class="score">🏆 104/108 in new star systems</div>
           <div class="acts"><a href="https://endless-sky.github.io/" rel="noopener">Get the game</a><a href="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-endless-sky-screens.mp4" rel="noopener">▶ Watch</a><a class="ai" href="https://huggingface.co/ruslanmv/autoteach-endless-sky-screens" rel="noopener">Get the AI</a></div></div>
       </article>
-      <article class="game" data-genre="strategy">
+      <article class="game" data-store="widelands-world" data-genre="strategy">
         <div class="cover"><img src="images/catalog/widelands.jpg" alt="Widelands screenshot" loading="lazy"><span class="badge test">🧪 Test world</span></div>
-        <div class="body"><h4>Widelands</h4><div class="meta">Settlers-style strategy · GPL-2.0</div><p>Knows the land type of the map: summer, winter, desert or wasteland.</p><div class="score">🏆 197/364 on new maps (wasteland is hard)</div>
+        <div class="body"><h4><a href="#game=widelands-world">Widelands</a></h4><div class="meta">Settlers-style strategy · GPL-2.0</div><p>Knows the land type of the map: summer, winter, desert or wasteland.</p><div class="score">🏆 197/364 on new maps (wasteland is hard)</div>
           <div class="acts"><a href="https://www.widelands.org/" rel="noopener">Get the game</a><a href="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-widelands-world.mp4" rel="noopener">▶ Watch</a><a class="ai" href="https://huggingface.co/ruslanmv/autoteach-widelands-world" rel="noopener">Get the AI</a></div></div>
       </article>
-      <article class="game" data-genre="survival">
+      <article class="game" data-store="crafter-facing" data-genre="survival">
         <div class="cover"><img src="images/catalog/crafter.jpg" alt="Crafter screenshot" loading="lazy"><span class="badge test">🧪 Test world</span></div>
-        <div class="body"><h4>Crafter</h4><div class="meta">Survival, like Minecraft · MIT</div><p>Says what is in front of you: grass, tree, water, stone or sand.</p><div class="score">🏆 3601/3610 in new worlds</div>
+        <div class="body"><h4><a href="#game=crafter-facing">Crafter</a></h4><div class="meta">Survival, like Minecraft · MIT</div><p>Says what is in front of you: grass, tree, water, stone or sand.</p><div class="score">🏆 3601/3610 in new worlds</div>
           <div class="acts"><a href="https://github.com/danijar/crafter" rel="noopener">Get the game</a><a href="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-crafter-facing.mp4" rel="noopener">▶ Watch</a><a class="ai" href="https://huggingface.co/ruslanmv/autoteach-crafter-facing" rel="noopener">Get the AI</a></div></div>
       </article>
-      <article class="game" data-genre="shooter">
+      <article class="game" data-store="vizdoom-monster" data-genre="shooter">
         <div class="cover"><img src="images/catalog/vizdoom.jpg" alt="ViZDoom + Freedoom screenshot" loading="lazy"><span class="badge test">🧪 Test world</span></div>
-        <div class="body"><h4>ViZDoom + Freedoom</h4><div class="meta">First-person shooter · MIT · Freedoom BSD</div><p>Finds the nearest monster: left, center, right or none.</p><div class="score">🏆 1564/1611 in new games</div>
+        <div class="body"><h4><a href="#game=vizdoom-monster">ViZDoom + Freedoom</a></h4><div class="meta">First-person shooter · MIT · Freedoom BSD</div><p>Finds the nearest monster: left, center, right or none.</p><div class="score">🏆 1564/1611 in new games</div>
           <div class="acts"><a href="https://vizdoom.farama.org/" rel="noopener">Get the game</a><a href="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-vizdoom-monster.mp4" rel="noopener">▶ Watch</a><a class="ai" href="https://huggingface.co/ruslanmv/autoteach-vizdoom-monster" rel="noopener">Get the AI</a></div></div>
       </article>
-      <article class="game" data-genre="driving">
+      <article class="game" data-store="carracing-road" data-genre="driving">
         <div class="cover"><img src="images/catalog/carracing.jpg" alt="CarRacing screenshot" loading="lazy"><span class="badge test">🧪 Test world</span></div>
-        <div class="body"><h4>CarRacing</h4><div class="meta">Top-down racing · MIT</div><p>Reads the road ahead: left turn, straight or right turn.</p><div class="score">🏆 2880/2959 on new tracks</div>
+        <div class="body"><h4><a href="#game=carracing-road">CarRacing</a></h4><div class="meta">Top-down racing · MIT</div><p>Reads the road ahead: left turn, straight or right turn.</p><div class="score">🏆 2880/2959 on new tracks</div>
           <div class="acts"><a href="https://gymnasium.farama.org/environments/box2d/car_racing/" rel="noopener">Get the game</a><a href="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-carracing-road.mp4" rel="noopener">▶ Watch</a><a class="ai" href="https://huggingface.co/ruslanmv/autoteach-carracing-road" rel="noopener">Get the AI</a></div></div>
       </article>
-      <article class="game" data-genre="rpg">
+      <article class="game" data-store="nethack-neighbours" data-genre="rpg">
         <div class="cover"><img src="images/catalog/nethack.jpg" alt="NetHack screenshot" loading="lazy"><span class="badge test">🧪 Test world</span></div>
-        <div class="body"><h4>NetHack</h4><div class="meta">Classic dungeon RPG · NetHack GPL</div><p>Tells what is next to your hero: a creature, a door or open floor.</p><div class="score">🏆 3384/3473 in new dungeons</div>
+        <div class="body"><h4><a href="#game=nethack-neighbours">NetHack</a></h4><div class="meta">Classic dungeon RPG · NetHack GPL</div><p>Tells what is next to your hero: a creature, a door or open floor.</p><div class="score">🏆 3384/3473 in new dungeons</div>
           <div class="acts"><a href="https://www.nethack.org/" rel="noopener">Get the game</a><a href="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-nethack-neighbours.mp4" rel="noopener">▶ Watch</a><a class="ai" href="https://huggingface.co/ruslanmv/autoteach-nethack-neighbours" rel="noopener">Get the AI</a></div></div>
       </article>
-      <article class="game" data-genre="strategy">
+      <article class="game" data-store="kaz-danger" data-genre="strategy">
         <div class="cover"><img src="images/catalog/kaz.jpg" alt="Knights Archers Zombies screenshot" loading="lazy"><span class="badge test">🧪 Test world</span></div>
-        <div class="body"><h4>Knights Archers Zombies</h4><div class="meta">Fantasy defence · MIT</div><p>Warns when zombies get close to your defenders.</p><div class="score">🏆 1674/1687 in new games</div>
+        <div class="body"><h4><a href="#game=kaz-danger">Knights Archers Zombies</a></h4><div class="meta">Fantasy defence · MIT</div><p>Warns when zombies get close to your defenders.</p><div class="score">🏆 1674/1687 in new games</div>
           <div class="acts"><a href="https://pettingzoo.farama.org/environments/butterfly/knights_archers_zombies/" rel="noopener">Get the game</a><a href="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-kaz-danger.mp4" rel="noopener">▶ Watch</a><a class="ai" href="https://huggingface.co/ruslanmv/autoteach-kaz-danger" rel="noopener">Get the AI</a></div></div>
       </article>
-      <article class="game" data-genre="survival">
+      <article class="game" data-store="miniworld-box" data-genre="survival">
         <div class="cover"><img src="images/catalog/miniworld.jpg" alt="Miniworld screenshot" loading="lazy"><span class="badge test">🧪 Test world</span></div>
-        <div class="body"><h4>Miniworld</h4><div class="meta">3D rooms, first person · Apache-2.0</div><p>Finds the red box: left, ahead, right or not visible.</p><div class="score">🏆 1345/1346 in new rooms</div>
+        <div class="body"><h4><a href="#game=miniworld-box">Miniworld</a></h4><div class="meta">3D rooms, first person · Apache-2.0</div><p>Finds the red box: left, ahead, right or not visible.</p><div class="score">🏆 1345/1346 in new rooms</div>
           <div class="acts"><a href="https://miniworld.farama.org/" rel="noopener">Get the game</a><a href="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-miniworld-box.mp4" rel="noopener">▶ Watch</a><a class="ai" href="https://huggingface.co/ruslanmv/autoteach-miniworld-box" rel="noopener">Get the AI</a></div></div>
       </article>
-      <article class="game" data-genre="flying">
+      <article class="game" data-store="lunar-pad" data-genre="flying">
         <div class="cover"><img src="images/catalog/lunar.jpg" alt="LunarLander screenshot" loading="lazy"><span class="badge test">🧪 Test world</span></div>
-        <div class="body"><h4>LunarLander</h4><div class="meta">Land a rocket · MIT</div><p>Knows where the landing pad is.</p><div class="score">🏆 1704/1705 on new flights</div>
+        <div class="body"><h4><a href="#game=lunar-pad">LunarLander</a></h4><div class="meta">Land a rocket · MIT</div><p>Knows where the landing pad is.</p><div class="score">🏆 1704/1705 on new flights</div>
           <div class="acts"><a href="https://gymnasium.farama.org/environments/box2d/lunar_lander/" rel="noopener">Get the game</a><a href="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-lunar-pad.mp4" rel="noopener">▶ Watch</a><a class="ai" href="https://huggingface.co/ruslanmv/autoteach-lunar-pad" rel="noopener">Get the AI</a></div></div>
       </article>
-      <article class="game" data-genre="driving">
+      <article class="game" data-store="highway-lanes" data-genre="driving">
         <div class="cover"><img src="images/catalog/highway.jpg" alt="highway-env screenshot" loading="lazy"><span class="badge test">🧪 Test world</span></div>
-        <div class="body"><h4>highway-env</h4><div class="meta">Highway traffic · MIT</div><p>Knows which lane your car is in.</p><div class="score">🏆 300/300 on new drives</div>
+        <div class="body"><h4><a href="#game=highway-lanes">highway-env</a></h4><div class="meta">Highway traffic · MIT</div><p>Knows which lane your car is in.</p><div class="score">🏆 300/300 on new drives</div>
           <div class="acts"><a href="https://github.com/Farama-Foundation/HighwayEnv" rel="noopener">Get the game</a><a href="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-highway-lanes.mp4" rel="noopener">▶ Watch</a><a class="ai" href="https://huggingface.co/ruslanmv/autoteach-highway-lanes" rel="noopener">Get the AI</a></div></div>
       </article>
     </div>

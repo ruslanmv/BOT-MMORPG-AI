@@ -550,3 +550,76 @@ def test_ottd_route_parses_seeds_and_money_log():
     assert last == ("1992", "12", "139381", "100000", "5", "-12")
     assert set(r.MODES) == {"idle", "planner", "random"}
     assert (r.AI_DIR / "main.nut").exists() and (r.AI_DIR / "info.nut").exists()
+
+
+def test_zad_fight_army_plan_varies_per_seed_and_is_stable():
+    import zad_fight as zf
+
+    plans = [zf.army_plan(s) for s in range(1, 11)]
+    assert plans[0] == zf.army_plan(1)  # same seed, same fight
+    assert len({(len(p["ours"]), len(p["enemy"])) for p in plans}) > 2  # armies vary
+    for p in plans:
+        assert 1 <= len(p["enemy"]) <= 3 and 0 <= len(p["ours"]) <= 2
+        assert all(t in zf.ENEMY_EXTRA for t in p["enemy"])
+        assert all(t in zf.OURS_EXTRA for t in p["ours"])
+        assert abs(p["meet_dx"]) <= 40 and abs(p["meet_dz"]) <= 40
+
+
+def test_wz_result_rule_and_picker():
+    import wz_match as wm
+    import wz_picker as wp
+
+    alive = {"defeated": False, "extracted": 100}
+    beaten = {"defeated": True, "extracted": 900}
+    assert wm.decide(alive, beaten) == 0 and wm.decide(beaten, alive) == 1
+    assert (
+        wm.decide(
+            {"defeated": False, "extracted": 5}, {"defeated": False, "extracted": 9}
+        )
+        == 1
+    )
+    assert wm.decide(alive, dict(alive)) is None and wm.decide({}, alive) is None
+    # cobra beats everyone in training; nexus beats cobra only
+    rows = []
+    for a, b in wp.pairs():
+        w = 0 if a == "cobra" else 1 if b == "cobra" else 0
+        if {a, b} == {"cobra", "nexus"}:
+            w = 0 if a == "nexus" else 1
+        rows.append({"p0": a, "p1": b, "winner": w})
+    m = wp.train_picker(rows)
+    assert m["pick"]["cobra"] == "nexus" and m["pick"]["semperfi"] == "cobra"
+    j = wp.judge(rows, rows)
+    assert (
+        set(j["test"]) == {"picker", "fixed", "random"}
+        and j["test"]["picker"] >= j["test"]["random"]
+    )
+
+
+def test_wes_picker_scores_draws_as_half_and_picks_counters():
+    import wes_picker as wp
+
+    rows = []
+    for a, b in wp.pairs():
+        w = (
+            0 if a == "Drakes" else 1 if b == "Drakes" else None
+        )  # Drakes beat all, rest draw
+        if {a, b} == {"Drakes", "Undead"}:
+            w = 0 if a == "Undead" else 1
+        rows.append({"p0": a, "p1": b, "winner": w, "error": None})
+    rows.append(
+        {
+            "p0": "Rebels",
+            "p1": "Undead",
+            "winner": 0,
+            "error": "no GAME_END_TURN in the log",
+        }
+    )
+    t = wp.score_table(rows)
+    assert (
+        wp.rate(t, "Rebels", "Loyalists") == 0.5
+    )  # draws are half a point; errors skipped
+    m = wp.train_picker(rows)
+    assert m["pick"]["Drakes"] == "Undead" and m["pick"]["Rebels"] == "Drakes"
+    assert (
+        wp.judge(rows, rows)["test"]["picker"] >= wp.judge(rows, rows)["test"]["random"]
+    )
