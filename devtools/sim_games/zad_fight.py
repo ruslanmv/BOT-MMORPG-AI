@@ -40,7 +40,9 @@ ORDER_EVERY = (
 
 
 FOCUS_NEAR_M = 40.0
-SIGHT_M = 60.0  # focus_near: farther than this, walk toward the target first  # focus_near: only enemies this close to our army count as targets
+SIGHT_M = 60.0
+RETREAT_HP = 0.3  # focus_retreat: soldiers below this health step back
+BACK_M = 25.0  # how far behind our line they go  # focus_near: farther than this, walk toward the target first  # focus_near: only enemies this close to our army count as targets
 
 ENEMY_EXTRA = (
     "units/gaul/infantry_spearman_b",
@@ -131,6 +133,18 @@ def orders(policy, mine, theirs, step, rnd, za, memory):
             return []
         memory["target"] = target.id()
         return [za.actions.attack(mine, target)]
+    if policy == "focus_retreat":
+        # focus_near, but soldiers below RETREAT_HP step back behind our line
+        hurt = [u for u in mine if u.health(True) < RETREAT_HP]
+        fit = [u for u in mine if u.health(True) >= RETREAT_HP] or mine
+        acts = orders("focus_near", fit, theirs, step, rnd, za, memory)
+        if hurt and len(hurt) < len(mine):
+            cx, cz = midpoint(fit)
+            ex, ez = midpoint(theirs)
+            d = math.hypot(cx - ex, cz - ez) or 1.0
+            bx, bz = cx + (cx - ex) / d * BACK_M, cz + (cz - ez) / d * BACK_M
+            acts.append(za.actions.walk(hurt, bx, bz))
+        return acts
     if policy == "random":
         if step % 10 == 0 or memory.get("target") not in {e.id() for e in theirs}:
             memory["target"] = rnd.choice(theirs).id()
