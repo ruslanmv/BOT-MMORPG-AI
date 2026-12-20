@@ -82,6 +82,9 @@ small built-in-bot games (ConnectX, Geese, RPS, Planet Wars) are quick test worl
   (`devtools/robocode/fetch_lib.sh`).
 - GitHub downloads are blocked here; PyPI, apt and Maven work.
 - 4 CPUs, no GPU: run at most two heavy jobs at once; pick light games meanwhile.
+- 0 A.D. probes start `pyrogenesis`; if the probe is killed by a timeout the engine keeps
+  running (one leftover used 130 % CPU and made the test suite 3x slower). Check
+  `pgrep -f pyrogenesis` after every probe and stop your own leftovers.
 - The cloud sandbox may be reclaimed while the session is idle (e.g. between overnight
   check-ins): background jobs die with it. Split long runs into small resumable pieces
   (one seed or data size per run) and finish each piece inside a turn.
