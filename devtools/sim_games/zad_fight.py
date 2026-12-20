@@ -110,27 +110,21 @@ def orders(policy, mine, theirs, step, rnd, za, memory):
     if policy == "focus":
         return [za.actions.attack(mine, min(theirs, key=lambda e: e.health(True)))]
     if policy == "focus_near":
-        # weakest enemy close to our army, else the nearest one (plain "focus" can stall
-        # on a weakest enemy that is out of reach)
+        # weakest enemy close to our army, else the nearest one; the order is only sent
+        # when the target changes (re-sending it restarts the approach)
         cx, cz = midpoint(mine)
-        near = [
-            e
-            for e in theirs
-            if math.hypot(e.position()[0] - cx, e.position()[1] - cz) <= FOCUS_NEAR_M
-        ]
-        if near:
-            return [za.actions.attack(mine, min(near, key=lambda e: e.health(True)))]
-        return [
-            za.actions.attack(
-                mine,
-                min(
-                    theirs,
-                    key=lambda e: math.hypot(
-                        e.position()[0] - cx, e.position()[1] - cz
-                    ),
-                ),
-            )
-        ]
+
+        def gap(e):
+            return math.hypot(e.position()[0] - cx, e.position()[1] - cz)
+
+        near = [e for e in theirs if gap(e) <= FOCUS_NEAR_M]
+        target = (
+            min(near, key=lambda e: e.health(True)) if near else min(theirs, key=gap)
+        )
+        if memory.get("target") == target.id():
+            return []
+        memory["target"] = target.id()
+        return [za.actions.attack(mine, target)]
     if policy == "random":
         if step % 10 == 0 or memory.get("target") not in {e.id() for e in theirs}:
             memory["target"] = rnd.choice(theirs).id()

@@ -731,3 +731,34 @@ def test_zad_fight_focus_near_prefers_close_weak_enemies():
     assert zf.orders(
         "focus_near", mine, [far_weak, U(13, 300, 0, 0.2)], 0, None, ZA, {}
     ) == [10]
+
+
+def test_zad_fight_focus_near_sends_an_order_only_when_the_target_changes():
+    """0 A.D.: re-sending the same attack order restarts the approach, so focus_near doesn't."""
+    import zad_fight as zf
+
+    class U:
+        def __init__(self, i, x, z, hp=1.0):
+            self._i, self._p, self._hp = i, (x, z), hp
+
+        def id(self):
+            return self._i
+
+        def position(self):
+            return self._p
+
+        def health(self, ratio=False):
+            return self._hp
+
+    class Actions:
+        @staticmethod
+        def attack(units, target):
+            return target.id()
+
+    class ZA:
+        actions = Actions
+
+    mine, theirs, mem = [U(1, 0, 0)], [U(5, 10, 0, 0.5), U(6, 12, 0, 0.9)], {}
+    assert zf.orders("focus_near", mine, theirs, 0, None, ZA, mem) == [5]
+    assert zf.orders("focus_near", mine, theirs, 10, None, ZA, mem) == []
+    assert zf.orders("focus_near", mine, theirs[1:], 20, None, ZA, mem) == [6]

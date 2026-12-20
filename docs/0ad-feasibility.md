@@ -145,3 +145,13 @@ centre**; if none is that close, the nearest enemy soldier. Setup v3 (`--variety
 **Design:** seeds 1-5 (the setup-check seeds). **Final (once):** seeds 101-110 for
 `focus_near`, `focus` and `idle`. **Pass:** `focus_near` has a higher mean exchange than both
 baselines on the final seeds **and** at least as many fights won as `focus`.
+
+### `focus_near` design notes (2026-12-20, seeds 1-2 only; no final run)
+- v1 (re-sends its order every 2 s): seed 1 undecided (4 vs 6, same stall as `focus`),
+  seed 2 exchange −1 (better than `focus` −2, `idle` −3).
+- v2 (order only when the target changes): seed 1 **still** undecided, exactly the same
+  (4 of ours, 6 untouched enemies, 5 minutes). So the seed-1 stall is not about which enemy
+  we pick or how often we order; something on that map keeps the armies apart (likely the
+  meeting point, terrain or vision). Next: watch seed 1 in a replay (the RL interface can save
+  one: `reset(..., save_replay=True)`) before changing the player again. The final seeds
+  101-110 are untouched.
