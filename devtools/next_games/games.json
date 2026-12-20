@@ -1,0 +1,258 @@
+{
+ "schema": "next-games.v1",
+ "updated": "2026-12-20",
+ "note": "Owner's priority list (2026-12-20). Viral stars are editorial guesses, not measured demand. 'verified' lists only checks actually run in the BOT session sandbox; anything else is unverified.",
+ "games": [
+  {
+   "id": "supertuxkart",
+   "priority": "reference",
+   "title": "SuperTuxKart",
+   "experiment": "Driving prediction and mistakes (published kart-close model)",
+   "viral": 4,
+   "kind": "perception model",
+   "interface": "pystk2 (official Python bindings)",
+   "bots_allowed": "open-source game, offline",
+   "runtime": "linux_headless",
+   "status": "PASSED",
+   "media": "TUTORIAL_APPROVED",
+   "publication": "PUBLISHED",
+   "verified": [
+    "2026-12-19: model published, 72% on 6 new tracks; tutorial approved"
+   ],
+   "blocker": null,
+   "next": "none (no more driving retries, owner 2026-12-19)",
+   "checks": []
+  },
+  {
+   "id": "flightgear",
+   "priority": "reference",
+   "title": "FlightGear",
+   "experiment": "Aircraft attitude prediction + steady flight controller",
+   "viral": 4,
+   "kind": "perception model + controller",
+   "interface": "FlightGear property server",
+   "bots_allowed": "open-source simulator, offline",
+   "runtime": "linux_headless",
+   "status": "PASSED",
+   "media": "TUTORIAL_APPROVED",
+   "publication": "PUBLISHED",
+   "verified": [
+    "2026-12-20: tutorial approved and published to the Game Library"
+   ],
+   "blocker": null,
+   "next": "G03 steady flight follow-ups",
+   "checks": []
+  },
+  {
+   "id": "beyond-all-reason",
+   "priority": 1,
+   "title": "Beyond All Reason",
+   "experiment": "AI commanding robot armies against the built-in AIs",
+   "viral": 5,
+   "kind": "game bot (Lua AI / skirmish AI API)",
+   "interface": "Recoil engine skirmish AI interface (built-in AIs: BARb, STAI)",
+   "bots_allowed": "yes: AI opponents are part of the game; own local skirmishes",
+   "runtime": "linux_headless (engine has a headless build)",
+   "status": "BLOCKED",
+   "media": "MISSING",
+   "publication": "LOCAL_ONLY",
+   "verified": [
+    "2026-12-20: launcher config and game data (pool-init.beyondallreason.dev/data.7z) reachable",
+    "2026-12-20: engine only on GitHub releases (beyond-all-reason/RecoilEngine): HTTP 403 from this sandbox"
+   ],
+   "blocker": "engine binary is a GitHub release of another project; this session can only reach GitHub for its attached repos",
+   "next": "owner uploads recoil_<version>_amd64-linux.7z to a private Hugging Face dataset (free); then install, run BARb vs BARb headless, write the rule",
+   "checks": [
+    {
+     "name": "game data",
+     "url": "https://pool-init.beyondallreason.dev/data.7z",
+     "expect": 200
+    },
+    {
+     "name": "launcher config",
+     "url": "https://launcher-config.beyondallreason.dev/config.json",
+     "expect": 200
+    },
+    {
+     "name": "engine (GitHub release)",
+     "url": "https://github.com/beyond-all-reason/RecoilEngine/releases/download/2026.11.06/recoil_2026.11.06_amd64-linux.7z",
+     "expect": 200
+    }
+   ]
+  },
+  {
+   "id": "starcraft2",
+   "priority": 2,
+   "title": "StarCraft II",
+   "experiment": "Strategy bot against Blizzard's built-in AI (Medium -> VeryHard)",
+   "viral": 5,
+   "kind": "game bot (programmed strategy)",
+   "interface": "Blizzard s2client API via burnysc2",
+   "bots_allowed": "yes: Blizzard's AI and ML License (owner accepted 2026-12-20); AI Arena ladder for bots",
+   "runtime": "linux_headless (no graphics; replays render on a PC)",
+   "status": "PASSED",
+   "media": "REPLAY_READY",
+   "publication": "LOCAL_ONLY",
+   "verified": [
+    "2026-12-20: Linux package 4.10 installed, round 1 PASS 48/48 (Medium + Hard)",
+    "2026-12-20: round 2 (Harder / VeryHard) final running",
+    "2026-12-20: round 2 final FAIL: Harder 16/24 (Terran 2/8), VeryHard 19/24; rule needed >=70% vs Harder"
+   ],
+   "blocker": null,
+   "next": "Terran plan vs Harder, then a new final on unused maps; AI Arena entry needs the owner's account; gameplay video from replays on a PC",
+   "checks": [
+    {
+     "name": "SC2 Linux package",
+     "url": "https://blzdistsc2-a.akamaihd.net/Linux/SC2.4.10.zip",
+     "expect": 200
+    },
+    {
+     "name": "installed",
+     "path": "/home/user/StarCraftII/Versions"
+    }
+   ]
+  },
+  {
+   "id": "rocket-league",
+   "priority": 3,
+   "title": "Rocket League",
+   "experiment": "AI learning to score goals (RLBot offline matches)",
+   "viral": 5,
+   "kind": "game bot",
+   "interface": "RLBot framework (rlbot on PyPI, offline / private matches only)",
+   "bots_allowed": "yes in offline/private matches through RLBot; never in online ranked play",
+   "runtime": "windows_pc (game client required)",
+   "status": "PLANNED",
+   "media": "MISSING",
+   "publication": "LOCAL_ONLY",
+   "verified": [
+    "2026-12-20: rlbot 1.68.0 on PyPI ('custom Rocket League bots that run offline')"
+   ],
+   "blocker": "Windows-only game client: runs on the owner's PC, not in this Linux sandbox",
+   "next": "runbook written (docs/pc-game-runbooks.md); next: write the bot code here, then the owner runs design matches on the PC",
+   "checks": [
+    {
+     "name": "rlbot package",
+     "url": "https://pypi.org/pypi/rlbot/json",
+     "expect": 200
+    }
+   ]
+  },
+  {
+   "id": "zero-k",
+   "priority": 4,
+   "title": "Zero-K",
+   "experiment": "AI surviving increasingly difficult battles",
+   "viral": 4,
+   "kind": "game bot (Spring/Recoil skirmish AI)",
+   "interface": "Spring skirmish AI interface (built-in CircuitAI)",
+   "bots_allowed": "yes: AI skirmishes are part of the game",
+   "runtime": "linux (engine from GitHub / Steam)",
+   "status": "BLOCKED",
+   "media": "MISSING",
+   "publication": "LOCAL_ONLY",
+   "verified": [
+    "2026-12-20: zero-k.info reachable; Linux engine downloads come from GitHub or Steam"
+   ],
+   "blocker": "same as Beyond All Reason: engine on GitHub releases (403 here) or Steam (account)",
+   "next": "after the BAR engine route works, reuse it (same engine family)",
+   "checks": [
+    {
+     "name": "site",
+     "url": "https://zero-k.info/",
+     "expect": 200
+    }
+   ]
+  },
+  {
+   "id": "xonotic",
+   "priority": 5,
+   "title": "Xonotic",
+   "experiment": "AI arena combat in local matches against built-in bots",
+   "viral": 4,
+   "kind": "game bot",
+   "interface": "DarkPlaces engine; built-in bots (havocbot). Our bot = havocbot changed in the server QuakeC (qcsrc), compiled with the gmqcc shipped in the release; runs as a userdir override on our own local server",
+   "bots_allowed": "yes on our own local server",
+   "runtime": "linux_headless (dedicated server, no GPU)",
+   "status": "PLANNED",
+   "media": "MISSING",
+   "publication": "LOCAL_ONLY",
+   "verified": [
+    "2026-12-20: dl.xonotic.org/xonotic-0.8.6.zip reachable (1.24 GB)",
+    "2026-12-20: 0.8.6 dedicated server runs headless; with bot_join_empty 1 four built-in bots join and fight (5 kills in 50 s), 3-4% of one core, ~0.4 GB RAM",
+    "2026-12-20: server game code builds from the release's own source (gmqcc + qcsrc); server reports 'SVQC version: botmmo' with our build"
+   ],
+   "blocker": null,
+   "next": "write the rule first (our havocbot variant vs stock havocbot, same skill, frags over design maps, then new maps), then change the bot; media: matches record .dem demos for the Studio (rendering needs a GUI client on Xvfb)",
+   "checks": [
+    {
+     "name": "release zip",
+     "url": "https://dl.xonotic.org/xonotic-0.8.6.zip",
+     "expect": 200
+    },
+    {
+     "name": "local release",
+     "path": "/home/user/Xonotic/xonotic-linux64-dedicated"
+    }
+   ]
+  },
+  {
+   "id": "veloren",
+   "priority": 6,
+   "title": "Veloren",
+   "experiment": "AI navigation and exploration on our own server",
+   "viral": 4,
+   "kind": "game bot",
+   "interface": "Veloren client crates (Rust) / bot client used for load tests",
+   "bots_allowed": "yes on our own server",
+   "runtime": "linux_headless (server) + Rust bot client",
+   "status": "PLANNED",
+   "media": "MISSING",
+   "publication": "LOCAL_ONLY",
+   "verified": [
+    "2026-12-20: download.veloren.net weekly Linux build reachable",
+    "2026-12-20: nightly (2026-12-18) downloads from download.veloren.net (its own server, not GitHub), 0.5 GB zip with veloren-server-cli",
+    "2026-12-20: server runs headless after removing the IPv6 listener (sandbox has no IPv6): world + 1,867 NPCs generated in ~20 s; bench at view distance 6 uses ~60% of one core and ~0.7 GB RAM"
+   ],
+   "blocker": null,
+   "next": "bot client: Veloren's Rust client crate (same version as the server) logging in to our --no-auth local server; check the source tarball from gitlab.com/veloren builds here (time, disk) before writing the rule (e.g. reach N waypoints / survive in the wild vs a random walker)",
+   "checks": [
+    {
+     "name": "weekly linux build",
+     "url": "https://download.veloren.net/latest/linux/x86_64/weekly",
+     "expect": 200
+    },
+    {
+     "name": "local server",
+     "path": "/home/user/Veloren/veloren-server-cli"
+    }
+   ]
+  },
+  {
+   "id": "dota2",
+   "priority": 7,
+   "title": "Dota 2",
+   "experiment": "AI understanding team fights (official bot scripting, private lobbies)",
+   "viral": 5,
+   "kind": "game bot (Lua bot scripts)",
+   "interface": "Valve's official Dota Bot Scripting (Lua), private lobbies vs bots",
+   "bots_allowed": "yes in private lobbies / custom bot matches; never in matchmaking",
+   "runtime": "windows_pc or linux with Steam (game client required)",
+   "status": "PLANNED",
+   "media": "MISSING",
+   "publication": "LOCAL_ONLY",
+   "verified": [
+    "2026-12-20: Valve developer wiki 'Dota Bot Scripting' reachable"
+   ],
+   "blocker": "needs Steam + the Dota 2 client (large, account): the owner's PC",
+   "next": "runbook written (docs/pc-game-runbooks.md); next: write the bot code here, then the owner runs design matches on the PC",
+   "checks": [
+    {
+     "name": "bot scripting docs",
+     "url": "https://developer.valvesoftware.com/wiki/Dota_Bot_Scripting",
+     "expect": 200
+    }
+   ]
+  }
+ ]
+}

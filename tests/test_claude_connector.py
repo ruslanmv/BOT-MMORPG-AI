@@ -682,3 +682,58 @@ def test_every_assistant_gets_the_same_connector_and_rules():
     assert "docs/lessons-learned.md" in (REPO / "CLAUDE.md").read_text()
     assert "CLAUDE.md" in agents and "bot_arena_run" in agents
     assert "@AGENTS.md" in (REPO / "GEMINI.md").read_text()
+
+
+def test_next_games_registry_is_consistent_and_checks_run_offline():
+    """Owner's next-games list: valid status words, blockers explained, checks callable."""
+    import importlib.util
+
+    p = REPO / "devtools" / "next_games" / "feasibility.py"
+    spec = importlib.util.spec_from_file_location("feasibility", p)
+    fz = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(fz)
+    reg = fz.load()
+    assert fz.problems(reg) == []
+    ids = [g["id"] for g in reg["games"]]
+    for gid in (
+        "beyond-all-reason",
+        "starcraft2",
+        "rocket-league",
+        "zero-k",
+        "xonotic",
+        "veloren",
+        "dota2",
+    ):
+        assert gid in ids
+    bad = {
+        "games": [
+            {
+                "id": "x",
+                "status": "BLOCKED",
+                "media": "NOPE",
+                "publication": "PUBLISHED",
+            }
+        ]
+    }
+    msgs = " ".join(fz.problems(bad))
+    assert (
+        "BLOCKED without a blocker" in msgs
+        and "media status" in msgs
+        and "published without" in msgs
+    )
+
+    class Resp:
+        status = 200
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    ok = fz.run_check(
+        {"name": "u", "url": "https://example.invalid/x", "expect": 200},
+        opener=lambda r, timeout: Resp(),
+    )
+    assert ok["ok"] and ok["detail"] == 200
+    assert fz.run_check({"name": "p", "path": str(p)})["ok"]
