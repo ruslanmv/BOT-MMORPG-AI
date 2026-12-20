@@ -97,3 +97,14 @@ so the scripted enemy's "attack the nearest" orders are not always taken up. No 
 compared on this setup. Next fix to try (new rule first): re-issue the enemy order whenever a
 soldier is idle, not only every 2 s, and count a timeout as a loss for the side with fewer
 soldiers. Data: `docs/0ad-results/setup-v2.jsonl`.
+
+### Setup v3: investigation notes (2026-12-20, no fights run)
+Idea: re-order only **idle** enemy soldiers (re-ordering all of them every 2 s may cancel attacks
+already under way, which would explain armies standing still), and score a timeout as a loss
+for the side with fewer soldiers. The A26 Python client has no idle flag on `Entity`, so the
+game's script hook was tried: `game.evaluate("Engine.QueryInterface(id, IID_UnitAI).IsIdle()")`
+returns `None` (the hook gives back no values this way), and a second probe wrapping the result
+hung past 5 minutes. Next session: read UnitAI state another way (e.g. compare each soldier's
+position and health between steps: an enemy that neither moved nor lost/caused damage for
+~2 s is treated as idle), then write the v3 rule and run seeds 1-5 one seed per run (each
+fight can take up to ~12 minutes here, and the sandbox is reclaimed while idle).
