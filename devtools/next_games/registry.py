@@ -255,6 +255,7 @@ def build() -> dict:
         "ready_for_recording": count(lambda g: g["media"]["status"] in ("REPLAY_READY", "RECORDING_READY", "CAPTURED")),
         "ready_for_studio": count(lambda g: g["media"]["status"] == "STUDIO_READY"),
         "published_tutorials": count(lambda g: g["media"]["tutorial"]),
+        "official_ai_license": count(lambda g: g["rights"]["category"] == "official_ai_license"),
         "research_only": count(lambda g: g["rights"]["category"] == "research_only"),
         "restricted": count(lambda g: g["rights"]["category"] == "restricted"),
     }  # fmt: skip

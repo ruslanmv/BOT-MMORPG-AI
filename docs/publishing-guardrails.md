@@ -15,19 +15,20 @@ those games and is not responsible for how individuals use the app with them.
 Our own development sessions follow `CLAUDE.md`: they may train locally on recorded gameplay of any game, but
 never send bot input into online games whose rules forbid bots, never read game memory and never touch GTA Online.
 
-## Three categories (every game has one: `devtools/next_games/rights.py`)
+## Four categories (every game has one: `devtools/next_games/rights.py`)
 
 | | Category | What we may publish |
 |---|---|---|
 | 🟢 | **distribution_eligible** | Free/open games whose code and assets allow it: models, videos, screenshots and store pages under the normal rules (honest test, evidence video, tutorial). |
+| 🔵 | **official_ai_license** | The publisher gives an official AI interface and a machine-learning licence (StarCraft II: Blizzard's API + AI and Machine Learning License). We develop, train and test AI models freely; publishing models, gameplay videos or promotion needs extra caution: the owner reviews each item against the licence and the publisher's video policy. |
 | 🟡 | **research_only** | Local experiments are fine. No public model, gameplay video, screenshot or promotion until the owner approves that exact material (and, for franchise IP, a lawyer reviews it). Numeric research results and our own original code are lower risk but still go through the owner. |
 | 🔴 | **restricted** | Online games whose terms forbid bots (Genshin Impact, Fortnite, Apex, …): **we publish nothing** for them (no models, videos, screenshots, pages or promotion). The app still works with them (see below). |
 
 The **software licence** is recorded separately from the **franchise IP**: e.g. Pokémon Showdown's simulator is
 MIT, but Pokémon characters, names, sprites and music are protected IP, so the game is 🟡 research only.
 
-Current split (100 games): 83 🟢, 10 🟡 (StarCraft II, Pokémon Showdown, Rocket League, Dota 2, TF2, CS2,
-Trackmania, Dwarf Fortress, GTA V Story Mode, StarCraft II real footage), 7 🔴.
+Current split (100 games): 83 🟢, 2 🔵 (StarCraft II, StarCraft II real footage), 8 🟡 (Pokémon Showdown,
+Rocket League, Dota 2, TF2, CS2, Trackmania, Dwarf Fortress, GTA V Story Mode), 7 🔴.
 
 ## Where it is enforced (automatic)
 - **Public roadmap / website** (`public_roadmap.py`): only 🟢 games appear.
