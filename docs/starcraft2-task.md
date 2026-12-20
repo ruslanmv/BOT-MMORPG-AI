@@ -30,3 +30,24 @@ least 70 %** against **Hard**. Otherwise it fails and the failure is recorded.
 | v2 | — | **9 / 9** (all won in under 13 game-minutes) | with nothing in sight, the fleet splits and sweeps every base **and the map corners/edges** |
 
 **Frozen before the final:** `devtools/sc2/bots.py` sha256 `fac31bd16ee1e56e…`.
+
+## Final result (2026-12-20): **PASS**
+4 new maps (Ephemeron, World of Sleepers, Disco Bloodbath, Winter's Gate) × 3 races × 2 games,
+run once; `bots.py` hash unchanged after the run (`fac31bd1…`).
+
+| Blizzard AI | Wins | Longest win | Rule |
+|---|---|---|---|
+| Medium | **24 / 24** | 10.8 game-min | ≥ 95 % |
+| Hard | **24 / 24** | 12.7 game-min | ≥ 70 % |
+
+Data: `docs/starcraft2-results/final.jsonl`. Honest scope: Blizzard's Hard AI is a mid-level
+opponent (above it: Harder, VeryHard, Elite and cheating levels), and void rays are a known
+weak spot of the built-in AI. Strong human-made bots on AI Arena are much tougher.
+
+**Watch it:** `docs/starcraft2-results/replays/skyfleet-vs-hard-zerg-thunderbird.SC2Replay`
+(a design-map win vs Hard Zerg; open it in StarCraft II on a PC). The Linux AI package has no
+graphics, so videos and a tutorial need a PC with StarCraft II to record the replay.
+
+**Online:** the free bot ladder is AI Arena (aiarena.net). Entering needs an AI Arena account
+(the owner's login) and uploading the bot; it costs nothing.
+**Next (new rule first):** Harder and VeryHard AI.
