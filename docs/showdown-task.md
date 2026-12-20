@@ -38,11 +38,14 @@ so versions compare fairly). Our bot plays p1 and p2 equally.
 | v6 | v4 + only "no switch when a KO is on" | 864/1000 (86.4 %) | 839/1000 |
 | v7 | v4 + switch on overall matchup incl. speed | 852/1000 (85.2 %) | 824/1000 |
 | v8 | v4 with no voluntary switching | 858/1000 (85.8 %) | 829/1000 |
+| v9 | v4 + the simulator's real random-battle sets: switch when the opponent is faster and its best real move could knock us out (`bot_v9_threat.js`) | 834/1000 (83.4 %) | 809/1000 |
 
 **Reading:** the 1,000-battle runs are the honest measure; v4 is best at 87.9 % vs random (the 300-battle 90.3 % was
 luck). Switching more gives a random opponent free hits; switching never is also worse. vs `maxpower` every version is
 far above the 60 % bar. The final needs 90 % vs random, so **no final yet**; the final seeds `[7,7,7,1-500]` are unused.
 
-**Next idea (biggest lever):** the simulator ships the real random-battle sets (`data/random-battles/gen9/sets.json`):
-each opposing Pokémon's possible moves are known, so the bot can estimate the opponent's real damage on us (not
-just its types), decide switches and speed ties from that, and play around its likely moves.
+**v9 tried the real sets:** planning for the opponent's *best* move is too pessimistic against a random player
+(it rarely picks it), so the bot switched too often. Four switching ideas (v5-v9) all lost to v4.
+
+**Next idea:** one-turn look-ahead with the simulator itself (copy the battle state, try each of our moves against
+the opponent's likely replies, keep the best average), or learning from many self-play battles. `bot.js` stays v4.

@@ -1,6 +1,6 @@
 {
  "schema": "game-scout.v2",
- "built": "2026-12-20T19:16Z",
+ "built": "2026-12-20T19:18Z",
  "counters": {
   "total_games": 100,
   "available_models": 17,
@@ -54,6 +54,12 @@
    "game_id": "pokemon-showdown-own-server",
    "event": "done",
    "text": "Design v1-v8: best v4 87.9% vs random (rule 90%), 82% vs max-power; no final yet"
+  },
+  {
+   "time": "2026-12-20T19:18Z",
+   "game_id": "pokemon-showdown-own-server",
+   "event": "done",
+   "text": "Design v9 (real random-battle sets) worse: 83.4%; bot stays v4 (87.9%); next idea: simulator look-ahead"
   }
  ],
  "games": [
@@ -4318,8 +4324,8 @@
     "stage": "QUEUED",
     "current_task": null,
     "active_job": null,
-    "last_activity": "2026-12-20T19:15Z",
-    "latest_milestone": "Design v1-v8: best v4 87.9% vs random (rule 90%), 82% vs max-power; no final yet",
+    "last_activity": "2026-12-20T19:18Z",
+    "latest_milestone": "Design v9 (real random-battle sets) worse: 83.4%; bot stays v4 (87.9%); next idea: simulator look-ahead",
     "next_action": "local server; Pokémon is Nintendo IP: check before any video",
     "blockers": []
    },
