@@ -172,3 +172,12 @@ farther than 60 m** before attacking (the v3 enemy script is unchanged).
 seeds (focus's two stalls stop at −1 because nobody fights). Its rule needs it to beat both,
 so it is **not frozen and the final seeds 101-110 stay unused**. Next: keep our soldiers
 together (retreat wounded units behind the line) and re-test on the design seeds.
+
+### `focus_retreat` (design seeds 1-5) and freeze before the final (2026-12-20)
+`focus_retreat` = `focus_near` v3, plus soldiers below 30 % health step 25 m back behind
+our line. Design: −2, −2, +5, **+3 (a win; every other rule lost seed 4)**, −1 → mean exchange
+**+0.6**, 2 wins, 5/5 decided (focus 0.0 / 1 win; idle −1.8 / 1 win).
+**It is the player sent to the final** under the `focus_near` rule above (higher mean
+exchange than both `focus` and `idle` on seeds 101-110, and at least as many wins as
+`focus`). **Frozen:** `devtools/sim_games/zad_fight.py` sha256 `71ba50906d4bb466…` (it holds the player
+and both baselines). The final runs one seed at a time.
