@@ -741,9 +741,14 @@ limitations under the License.
 
 <p align="center"><img src="docs/images/models-gallery/autoteach-flare-screens.jpg" alt="Flare: the AI tells which screen is open" width="720"></p>
 
-**🚗 Watch it drive.** One minute on a road it never saw. ✓ means the AI was right.
+**🎬 Watch our AI play.** Real gameplay. The AI says what it sees, live.
 
-<p align="center"><a href="docs/videos/metadrive-demo.mp4"><img src="docs/videos/metadrive-demo.gif" alt="MetaDrive: the AI says car close or road clear while driving" width="560"></a><br><a href="docs/videos/metadrive-demo.mp4">▶ Watch the full 1-minute video</a></p>
+<p align="center"><a href="docs/videos/ai-plays.mp4"><img src="docs/videos/ai-plays.gif" alt="SuperTuxKart, FlightGear, Widelands and SuperTux: the AI's answer shows live on screen" width="560"></a><br><a href="https://ruslanmv.com/BOT-MMORPG-AI/games.html">▶ See every game in the Game Library</a></p>
+
+| 🏎️ SuperTuxKart | ✈️ FlightGear | ⚽ Football |
+|:---:|:---:|:---:|
+| <img src="docs/images/readme/ai-supertuxkart.jpg" width="260" alt="SuperTuxKart: AI says the road is clear"> | <img src="docs/images/readme/ai-flightgear.jpg" width="260" alt="FlightGear: AI says the plane banks left"> | <img src="docs/images/readme/ai-football.jpg" width="260" alt="Football: AI says the ball is in midfield"> |
+| Is a kart close ahead? | Are the wings level? | Where is the ball? |
 
 [See all results](https://ruslanmv.com/BOT-MMORPG-AI/premium.html) · [Try it yourself](docs/test-worlds.md) · [All models](docs/images/models-gallery/all-models.jpg) · [🎯 Which AI for my game?](docs/which-model.md)
 
