@@ -66,3 +66,15 @@ Files: `docs/starcraft2-results/demonstrations/` (`.SC2Replay`, `.events.jsonl` 
 first_contact, own_army_lost, enemy_structures_down and result, and a `.json` summary).
 Editorial note: "won all 48 test matches" is supported (final run, every game a victory); Skyfleet is a
 programmed strategy bot, not a trained neural network.
+
+## Map view videos for YouTube (2026-12-20)
+
+The Linux game package has no graphics, so `docs/starcraft2-results/mapview/` has 3 new
+**demonstration** games (not the final test), each Victory vs Hard, with the same frozen bot
+(`fac31bd1`): Thunderbird vs Zerg (586 game-s), Acropolis vs Terran (560 game-s), Triton vs Protoss (758 game-s).
+- `*.positions.jsonl.gz`: map layout (walkable area, height, minerals) + every unit and building
+  position twice per game-second (`demo.py --positions`).
+- `gameplay/*-mapview.mp4`: a top-down map view drawn from that data (`render_mapview.py`):
+  ours blue, enemies red (only while visible), buildings squares, aircraft ringed, 60 s, 30 fps,
+  1280x720, no overlay. The `.json` next to each video records the speed and provenance.
+- `demo-*.events.jsonl` (first contact, losses, structures down, result) and the native `.SC2Replay`.
