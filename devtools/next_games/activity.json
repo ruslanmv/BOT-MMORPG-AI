@@ -60,6 +60,18 @@
    "game_id": "google-research-football",
    "event": "done",
    "text": "Screen model 'where is the ball' PASSED fresh test (744/863, 86%) and published: ruslanmv/autoteach-gfootball-ball (Test world)"
+  },
+  {
+   "time": "2026-12-20T20:19Z",
+   "game_id": "google-research-football",
+   "event": "start",
+   "text": "Model factory: 'who has the ball' screen model (ours / theirs / loose), same recordings, new label"
+  },
+  {
+   "time": "2026-12-20T20:26Z",
+   "game_id": "google-research-football",
+   "event": "done",
+   "text": "'Who has the ball' model: v1 barely clears the fresh bar (0.334 vs 0.329, 'theirs' F1 0.06), v2 rejected by the gate; not published"
   }
  ]
 }
