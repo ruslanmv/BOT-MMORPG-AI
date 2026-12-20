@@ -26,3 +26,31 @@ Otherwise it fails and the failure is recorded (with what went wrong).
 
 **Choice for the final:** v2, unchanged (`devtools/sc2/bots.py` sha256 `fac31bd16ee1e56e…`, the round-1 file),
 because v3 did not do better on the design maps. Final: `duel.py --bot v2` on the 4 final maps.
+
+## Final result: FAIL (2026-12-20)
+
+Bot unchanged during the final (sha256 `fac31bd16ee1e56e…` checked again afterwards).
+Raw games: `docs/starcraft2-harder-results/final.jsonl` (48 rows).
+
+| Opponent | Terran | Zerg | Protoss | Total | Rule |
+|---|---|---|---|---|---|
+| **Harder** | 2 / 8 | 8 / 8 | 6 / 8 | **16 / 24 (67 %)** | ≥ 70 % ❌ |
+| **VeryHard** | 5 / 8 | 8 / 8 | 6 / 8 | **19 / 24 (79 %)** | ≥ 50 % ✅ |
+
+It fails by one game against Harder (17 wins were needed).
+
+**What went wrong:** Terran. On the design maps every loss was against Protoss, so v3's extra
+defence aimed at the wrong problem. On the new maps Harder Terran won 6 of 8, with long games
+(about 19 minutes of game time) that the fleet didn't finish. Strangely, VeryHard did worse
+against us than Harder; with 8 games per race, that difference may just be chance.
+
+**How the final ran (honest note):** the batch script gave each map 40 minutes of real time for
+its 6 games. One game on two maps (Harder KingsCove Terran, VeryHard YearZero Terran) ran past
+that, and the rest of those maps' games never started, along with Harder NewRepugnancy's two
+Protoss games. Those 12 planned games were then played one by one with the same bot, maps,
+races and seeds (rows marked `note`), with a 15-minute real-time limit per game. One game
+(VeryHard YearZero Protoss, seed 1000) got stuck and counts as **no result, not a win**. No game
+was played twice for a better result.
+
+Next step if we come back: a Terran-specific plan, tuned on the design maps with Harder Terran
+only, then a new final on maps never used.

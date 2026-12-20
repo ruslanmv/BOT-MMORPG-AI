@@ -1,0 +1,48 @@
+{"bot": "v2", "map": "CyberForestLE", "enemy_race": "Terran", "difficulty": "Harder", "seed": 1000, "result": "Defeat", "won": false, "game_seconds": 1277.7, "seconds": 149.2}
+{"bot": "v2", "map": "CyberForestLE", "enemy_race": "Terran", "difficulty": "Harder", "seed": 1001, "result": "Victory", "won": true, "game_seconds": 655.4, "seconds": 62.5}
+{"bot": "v2", "map": "CyberForestLE", "enemy_race": "Zerg", "difficulty": "Harder", "seed": 1000, "result": "Victory", "won": true, "game_seconds": 607.3, "seconds": 57.6}
+{"bot": "v2", "map": "CyberForestLE", "enemy_race": "Zerg", "difficulty": "Harder", "seed": 1001, "result": "Victory", "won": true, "game_seconds": 599.8, "seconds": 61.5}
+{"bot": "v2", "map": "CyberForestLE", "enemy_race": "Protoss", "difficulty": "Harder", "seed": 1000, "result": "Defeat", "won": false, "game_seconds": 1142.9, "seconds": 121.2}
+{"bot": "v2", "map": "CyberForestLE", "enemy_race": "Protoss", "difficulty": "Harder", "seed": 1001, "result": "Victory", "won": true, "game_seconds": 568.9, "seconds": 58.6}
+{"bot": "v2", "map": "KingsCoveLE", "enemy_race": "Terran", "difficulty": "Harder", "seed": 1000, "result": "Defeat", "won": false, "game_seconds": 1276.4, "seconds": 145.6}
+{"bot": "v2", "map": "NewRepugnancyLE", "enemy_race": "Terran", "difficulty": "Harder", "seed": 1000, "result": "Defeat", "won": false, "game_seconds": 976.8, "seconds": 111.5}
+{"bot": "v2", "map": "NewRepugnancyLE", "enemy_race": "Terran", "difficulty": "Harder", "seed": 1001, "result": "Defeat", "won": false, "game_seconds": 823.4, "seconds": 81.4}
+{"bot": "v2", "map": "NewRepugnancyLE", "enemy_race": "Zerg", "difficulty": "Harder", "seed": 1000, "result": "Victory", "won": true, "game_seconds": 747.9, "seconds": 79.0}
+{"bot": "v2", "map": "NewRepugnancyLE", "enemy_race": "Zerg", "difficulty": "Harder", "seed": 1001, "result": "Victory", "won": true, "game_seconds": 610.7, "seconds": 68.6}
+{"bot": "v2", "map": "YearZeroLE", "enemy_race": "Terran", "difficulty": "Harder", "seed": 1000, "result": "Victory", "won": true, "game_seconds": 977.9, "seconds": 98.8}
+{"bot": "v2", "map": "YearZeroLE", "enemy_race": "Terran", "difficulty": "Harder", "seed": 1001, "result": "Defeat", "won": false, "game_seconds": 908.8, "seconds": 97.8}
+{"bot": "v2", "map": "YearZeroLE", "enemy_race": "Zerg", "difficulty": "Harder", "seed": 1000, "result": "Victory", "won": true, "game_seconds": 709.5, "seconds": 69.1}
+{"bot": "v2", "map": "YearZeroLE", "enemy_race": "Zerg", "difficulty": "Harder", "seed": 1001, "result": "Victory", "won": true, "game_seconds": 586.1, "seconds": 57.5}
+{"bot": "v2", "map": "YearZeroLE", "enemy_race": "Protoss", "difficulty": "Harder", "seed": 1000, "result": "Victory", "won": true, "game_seconds": 833.9, "seconds": 76.7}
+{"bot": "v2", "map": "YearZeroLE", "enemy_race": "Protoss", "difficulty": "Harder", "seed": 1001, "result": "Victory", "won": true, "game_seconds": 606.4, "seconds": 50.9}
+{"bot": "v2", "map": "CyberForestLE", "enemy_race": "Terran", "difficulty": "VeryHard", "seed": 1000, "result": "Victory", "won": true, "game_seconds": 583.0, "seconds": 50.7}
+{"bot": "v2", "map": "CyberForestLE", "enemy_race": "Terran", "difficulty": "VeryHard", "seed": 1001, "result": "Defeat", "won": false, "game_seconds": 1072.3, "seconds": 127.7}
+{"bot": "v2", "map": "CyberForestLE", "enemy_race": "Zerg", "difficulty": "VeryHard", "seed": 1000, "result": "Victory", "won": true, "game_seconds": 596.6, "seconds": 62.4}
+{"bot": "v2", "map": "CyberForestLE", "enemy_race": "Zerg", "difficulty": "VeryHard", "seed": 1001, "result": "Victory", "won": true, "game_seconds": 623.0, "seconds": 60.4}
+{"bot": "v2", "map": "CyberForestLE", "enemy_race": "Protoss", "difficulty": "VeryHard", "seed": 1000, "result": "Victory", "won": true, "game_seconds": 879.5, "seconds": 87.7}
+{"bot": "v2", "map": "CyberForestLE", "enemy_race": "Protoss", "difficulty": "VeryHard", "seed": 1001, "result": "Victory", "won": true, "game_seconds": 619.1, "seconds": 57.5}
+{"bot": "v2", "map": "KingsCoveLE", "enemy_race": "Terran", "difficulty": "VeryHard", "seed": 1000, "result": "Victory", "won": true, "game_seconds": 1059.8, "seconds": 114.8}
+{"bot": "v2", "map": "KingsCoveLE", "enemy_race": "Terran", "difficulty": "VeryHard", "seed": 1001, "result": "Victory", "won": true, "game_seconds": 684.8, "seconds": 72.3}
+{"bot": "v2", "map": "KingsCoveLE", "enemy_race": "Zerg", "difficulty": "VeryHard", "seed": 1000, "result": "Victory", "won": true, "game_seconds": 760.7, "seconds": 78.0}
+{"bot": "v2", "map": "KingsCoveLE", "enemy_race": "Zerg", "difficulty": "VeryHard", "seed": 1001, "result": "Victory", "won": true, "game_seconds": 711.2, "seconds": 80.3}
+{"bot": "v2", "map": "KingsCoveLE", "enemy_race": "Protoss", "difficulty": "VeryHard", "seed": 1000, "result": "Defeat", "won": false, "game_seconds": 781.1, "seconds": 71.9}
+{"bot": "v2", "map": "KingsCoveLE", "enemy_race": "Protoss", "difficulty": "VeryHard", "seed": 1001, "result": "Victory", "won": true, "game_seconds": 675.0, "seconds": 63.1}
+{"bot": "v2", "map": "NewRepugnancyLE", "enemy_race": "Terran", "difficulty": "VeryHard", "seed": 1000, "result": "Victory", "won": true, "game_seconds": 878.4, "seconds": 93.5}
+{"bot": "v2", "map": "NewRepugnancyLE", "enemy_race": "Terran", "difficulty": "VeryHard", "seed": 1001, "result": "Defeat", "won": false, "game_seconds": 681.4, "seconds": 66.0}
+{"bot": "v2", "map": "NewRepugnancyLE", "enemy_race": "Zerg", "difficulty": "VeryHard", "seed": 1000, "result": "Victory", "won": true, "game_seconds": 776.8, "seconds": 79.4}
+{"bot": "v2", "map": "NewRepugnancyLE", "enemy_race": "Zerg", "difficulty": "VeryHard", "seed": 1001, "result": "Victory", "won": true, "game_seconds": 715.9, "seconds": 71.9}
+{"bot": "v2", "map": "NewRepugnancyLE", "enemy_race": "Protoss", "difficulty": "VeryHard", "seed": 1000, "result": "Victory", "won": true, "game_seconds": 794.3, "seconds": 77.8}
+{"bot": "v2", "map": "NewRepugnancyLE", "enemy_race": "Protoss", "difficulty": "VeryHard", "seed": 1001, "result": "Victory", "won": true, "game_seconds": 606.6, "seconds": 54.8}
+{"bot": "v2", "map": "YearZeroLE", "enemy_race": "Terran", "difficulty": "VeryHard", "seed": 1000, "result": "Victory", "won": true, "game_seconds": 778.4, "seconds": 74.7}
+{"bot": "v2", "map": "KingsCoveLE", "enemy_race": "Terran", "difficulty": "Harder", "seed": 1001, "result": "Defeat", "won": false, "game_seconds": 1165.4, "seconds": 126.2, "note": "completed after the batch run cut this game off (per-map time limit)"}
+{"bot": "v2", "map": "KingsCoveLE", "enemy_race": "Zerg", "difficulty": "Harder", "seed": 1000, "result": "Victory", "won": true, "game_seconds": 614.6, "seconds": 60.8, "note": "completed after the batch run cut this game off (per-map time limit)"}
+{"bot": "v2", "map": "KingsCoveLE", "enemy_race": "Zerg", "difficulty": "Harder", "seed": 1001, "result": "Victory", "won": true, "game_seconds": 670.0, "seconds": 70.1, "note": "completed after the batch run cut this game off (per-map time limit)"}
+{"bot": "v2", "map": "KingsCoveLE", "enemy_race": "Protoss", "difficulty": "Harder", "seed": 1000, "result": "Defeat", "won": false, "game_seconds": 505.7, "seconds": 43.9, "note": "completed after the batch run cut this game off (per-map time limit)"}
+{"bot": "v2", "map": "KingsCoveLE", "enemy_race": "Protoss", "difficulty": "Harder", "seed": 1001, "result": "Victory", "won": true, "game_seconds": 641.8, "seconds": 65.7, "note": "completed after the batch run cut this game off (per-map time limit)"}
+{"bot": "v2", "map": "NewRepugnancyLE", "enemy_race": "Protoss", "difficulty": "Harder", "seed": 1000, "result": "Victory", "won": true, "game_seconds": 631.2, "seconds": 60.1, "note": "completed after the batch run cut this game off (per-map time limit)"}
+{"bot": "v2", "map": "NewRepugnancyLE", "enemy_race": "Protoss", "difficulty": "Harder", "seed": 1001, "result": "Victory", "won": true, "game_seconds": 604.6, "seconds": 59.4, "note": "completed after the batch run cut this game off (per-map time limit)"}
+{"bot": "v2", "map": "YearZeroLE", "enemy_race": "Terran", "difficulty": "VeryHard", "seed": 1001, "result": "Defeat", "won": false, "game_seconds": 1265.9, "seconds": 161.2, "note": "completed after the batch run cut this game off (per-map time limit)"}
+{"bot": "v2", "map": "YearZeroLE", "enemy_race": "Zerg", "difficulty": "VeryHard", "seed": 1000, "result": "Victory", "won": true, "game_seconds": 820.2, "seconds": 96.8, "note": "completed after the batch run cut this game off (per-map time limit)"}
+{"bot": "v2", "map": "YearZeroLE", "enemy_race": "Zerg", "difficulty": "VeryHard", "seed": 1001, "result": "Victory", "won": true, "game_seconds": 602.3, "seconds": 66.6, "note": "completed after the batch run cut this game off (per-map time limit)"}
+{"bot": "v2", "map": "YearZeroLE", "enemy_race": "Protoss", "difficulty": "VeryHard", "seed": 1000, "result": "no result (stuck, 15-min limit)", "won": false, "note": "completed after the batch run cut this game off (per-map time limit)"}
+{"bot": "v2", "map": "YearZeroLE", "enemy_race": "Protoss", "difficulty": "VeryHard", "seed": 1001, "result": "Victory", "won": true, "game_seconds": 608.8, "seconds": 65.8, "note": "completed after the batch run cut this game off (per-map time limit)"}

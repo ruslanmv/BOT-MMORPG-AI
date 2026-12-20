@@ -1,0 +1,56 @@
+# Xonotic arena bot (next game 5): rule written before any design match
+
+**Game:** Xonotic 0.8.6 (GPLv3, free, fast arena shooter), run on our own local dedicated
+server in this sandbox, with no humans and nothing online.
+**Our bot:** the game's own bot (havocbot) with our changes in its server code (QuakeC, built
+from the source shipped in the release, `devtools/xonotic/`). Our bots are picked out by name
+(`MMO-...`) from a custom bot list. Everything else is the same for both sides: skill, the
+per-bot skill offsets in the bot list (all 0), weapons, maps.
+**Opponent:** the unchanged havocbot (`STOCK-...`), at the same skill.
+
+## Match setup
+- Free-for-all deathmatch, 4 bots: 2 ours + 2 stock, `skill 6`, timelimit 5 minutes of game
+  time, no fraglimit, no warmup. Matches may run faster than real time (`slowmo`); game time
+  is what counts.
+- Score per match: frags of our two bots minus suicides, against the same for the stock bots
+  (from the server event log, `:kill:frag` and `:kill:suicide`).
+- The bot-list order alternates every match (`MMO-A,STOCK-A,...` then `STOCK-A,MMO-B,...`).
+  Reason (found in design, before any change to the bot): with a fixed order, 30 stock-vs-stock
+  matches came out 11 wins / 18 losses for the MMO-named pair, while 6 with the order swapped
+  came out 5 / 1, and 24 more with alternating order still 7 / 14 (accidents: 40 vs 25).
+  The cause was not found, so the setup cancels it instead: **which name group gets our code
+  also alternates** (cvar `g_botmmo_prefix`, every 2 matches), and the score always counts the
+  group running our code. Any name or list-position effect then falls on both sides equally.
+- The engine has no fixed match seed, so each match is a fresh random game. Repeats give the
+  variety.
+
+## Design (tuning allowed)
+Maps **stormkeep, solarium, afterslime**, as many matches as needed.
+
+## Final (once, bot frozen first: sha256 of the changed QuakeC files written here and committed)
+4 maps never used in design: **dance, implosion, silentsiege, vorix**, 5 matches each
+(20 matches).
+
+**PASS if both hold:**
+1. Our bots score more than the stock bots in at least **14 of 20** matches (70%).
+2. Total frags ours / stock across the 20 matches is at least **1.15**.
+
+Anything less is a FAIL, written down as such.
+
+## Design results so far (2026-12-20): no version beats the stock bot yet
+
+All on the design maps with the setup above (order and name group alternating).
+Kill totals are steadier than match wins, which swing a lot.
+
+| Version (patch in `devtools/xonotic/`) | Matches | Wins-losses | Kills ours : stock | Ratio |
+|---|---|---|---|---|
+| Fairness check: stock vs stock | 36 | 12-20 | 219 : 222 | 0.99 |
+| v1: pick the easiest target (health+armor vs distance), heal when hurt | 30 | 14-13 | 181 : 193 | 0.94 |
+| v2: item control (new weapons x2, health/armor x1.5-3), avoid fights when weak | 29 | 9-18 | 114 : 161 | 0.71 |
+| v3: random strafing + projectile dodging in fights | 31 | 10-18 | 171 : 206 | 0.83 |
+
+(v1 ran before the name group alternated: as "MMO-" it won 5/16, as "STOCK-" 9/14.)
+
+No final has been run, so nothing passed or failed yet. The 4 final maps are still unused.
+Ideas not tried yet: weapon choice by distance, keeping the high ground, ambushing at item
+spawns, better rocket leading.

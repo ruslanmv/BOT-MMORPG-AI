@@ -1,0 +1,51 @@
+diff -ru -x '*.d' qcsrc.orig/server/bot/default/bot.qc qcsrc/server/bot/default/bot.qc
+--- qcsrc.orig/server/bot/default/bot.qc	2026-12-20 15:19:19.128545395 +0000
++++ qcsrc/server/bot/default/bot.qc	2026-12-20 15:41:16.524360467 +0000
+@@ -336,6 +336,7 @@
+ 			this.netname = this.netname_freeme = strzone(strcat(prefix, name, suffix));
+ 	}
+ 	this.cleanname = strzone(name);
++	this.botmmo = (autocvar_g_botmmo_prefix != "" && substring(name, 0, strlen(autocvar_g_botmmo_prefix)) == autocvar_g_botmmo_prefix); // BOT-MMORPG-AI
+ 
+ 	// pick the model and skin
+ 	if(substring(bot_model, -4, 1) != ".")
+diff -ru -x '*.d' qcsrc.orig/server/bot/default/bot.qh qcsrc/server/bot/default/bot.qh
+--- qcsrc.orig/server/bot/default/bot.qh	2026-12-20 15:19:19.128558295 +0000
++++ qcsrc/server/bot/default/bot.qh	2026-12-20 15:41:16.524131747 +0000
+@@ -21,6 +21,8 @@
+ 
+ // Skill system
+ #define SUPERBOT (skill > 100)
++.bool botmmo; // BOT-MMORPG-AI: our bots (name starts with cvar g_botmmo_prefix) use our changes
++string autocvar_g_botmmo_prefix;
+ 
+ float autoskill_nextthink;
+ 
+diff -ru -x '*.d' qcsrc.orig/server/bot/default/havocbot/roles.qc qcsrc/server/bot/default/havocbot/roles.qc
+--- qcsrc.orig/server/bot/default/havocbot/roles.qc	2026-12-20 15:19:19.128643188 +0000
++++ qcsrc/server/bot/default/havocbot/roles.qc	2026-12-20 15:51:46.212780269 +0000
+@@ -168,6 +168,14 @@
+ 		it.bot_ratingscale_time = time;
+ 		it.bot_ratingscale = ratingscale;
+ 		float rating = it.bot_pickupevalfunc(this, it);
++		// BOT-MMORPG-AI: our bots control items: new weapons x2, health/armor x1.5 (x3 when hurt)
++		if(this.botmmo && rating > 0)
++		{
++			if(it.itemdef.instanceOfWeaponPickup && !(STAT(WEAPONS, this) & STAT(WEAPONS, it)))
++				rating *= 2;
++			else if(GetResource(it, RES_HEALTH) > 0 || GetResource(it, RES_ARMOR) > 0)
++				rating *= (GetResource(this, RES_HEALTH) + GetResource(this, RES_ARMOR) < 100) ? 3 : 1.5;
++		}
+ 		if(rating > 0)
+ 			navigation_routerating(this, it, rating * ratingscale, 2000);
+ 	});
+@@ -209,6 +217,9 @@
+ 		}
+ 		t += max(0, 8 - skill) * 0.05; // less skilled bots attack more mindlessly
+ 		ratingscale *= t;
++		// BOT-MMORPG-AI: our bots don't chase enemies while weak
++		if (this.botmmo && GetResource(this, RES_HEALTH) + GetResource(this, RES_ARMOR) < 80)
++			ratingscale *= 0.2;
+ 		if (ratingscale > 0)
+ 			navigation_routerating(this, it, ratingscale * BOT_RATING_ENEMY, 2000);
+ 	});

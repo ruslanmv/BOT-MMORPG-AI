@@ -95,10 +95,11 @@
    "publication": "LOCAL_ONLY",
    "verified": [
     "2026-12-20: Linux package 4.10 installed, round 1 PASS 48/48 (Medium + Hard)",
-    "2026-12-20: round 2 (Harder / VeryHard) final running"
+    "2026-12-20: round 2 (Harder / VeryHard) final running",
+    "2026-12-20: round 2 final FAIL: Harder 16/24 (Terran 2/8), VeryHard 19/24; rule needed >=70% vs Harder"
    ],
    "blocker": null,
-   "next": "round 2 result; AI Arena entry needs the owner's account; gameplay video from replays on a PC",
+   "next": "Terran plan vs Harder, then a new final on unused maps; AI Arena entry needs the owner's account; gameplay video from replays on a PC",
    "checks": [
     {
      "name": "SC2 Linux package",
