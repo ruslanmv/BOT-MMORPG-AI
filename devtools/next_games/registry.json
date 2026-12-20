@@ -1,6 +1,6 @@
 {
  "schema": "game-scout.v2",
- "built": "2026-12-20T21:47Z",
+ "built": "2026-12-20T22:30Z",
  "counters": {
   "total_games": 100,
   "available_models": 19,
@@ -99,6 +99,12 @@
    "game_id": "mujoco-humanoid-gymnasium",
    "event": "done",
    "text": "Published autoteach-mujoco-pose (test world): 91% on 15 new falls, macro-F1 0.88"
+  },
+  {
+   "time": "2026-12-20T22:30Z",
+   "game_id": "google-research-football",
+   "event": "done",
+   "text": "Owner: made the 'where is the ball' model public (Recommended)"
   }
  ],
  "games": [
@@ -4624,8 +4630,8 @@
     "stage": "COMPLETED",
     "current_task": null,
     "active_job": null,
-    "last_activity": "2026-12-20T20:26Z",
-    "latest_milestone": "'Who has the ball' model: v1 barely clears the fresh bar (0.334 vs 0.329, 'theirs' F1 0.06), v2 rejected by the gate; not published",
+    "last_activity": "2026-12-20T22:30Z",
+    "latest_milestone": "Owner: made the 'where is the ball' model public (Recommended)",
     "next_action": "3D football; 'AI learns football'",
     "blockers": []
    },
@@ -4636,7 +4642,7 @@
    },
    "model": {
     "repo": "ruslanmv/autoteach-gfootball-ball",
-    "audience": "dev",
+    "audience": "public",
     "verdict": "86% right on 3 new matches (744 of 863 pictures)"
    },
    "media": {

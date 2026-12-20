@@ -84,6 +84,12 @@
    "game_id": "mujoco-humanoid-gymnasium",
    "event": "done",
    "text": "Published autoteach-mujoco-pose (test world): 91% on 15 new falls, macro-F1 0.88"
+  },
+  {
+   "time": "2026-12-20T22:30Z",
+   "game_id": "google-research-football",
+   "event": "done",
+   "text": "Owner: made the 'where is the ball' model public (Recommended)"
   }
  ]
 }

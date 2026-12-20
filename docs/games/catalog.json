@@ -335,6 +335,82 @@
    "featured": true
   },
   {
+   "id": "gfootball-ball",
+   "repo": "ruslanmv/autoteach-gfootball-ball",
+   "audience": "public",
+   "badge": "✅ Recommended",
+   "genre": "sports",
+   "title": "Google Research Football",
+   "cover": "images/catalog/gfootball.jpg",
+   "card_line": "Says where the ball is: in defence, midfield or attack.",
+   "score_line": "744/863 right on 3 new matches (86%)",
+   "pitch": "A free 3D football game made for AI research. Our AI watches the match and says which third of the pitch the ball is in.",
+   "verdict": {
+    "headline": "86% right",
+    "detail": "on 3 new matches (744 of 863 pictures)",
+    "note": "(the honest test on matches the AI never trained on; see the model card)"
+   },
+   "facts": [
+    [
+     "What the AI does",
+     "Says where the ball is: in defence, midfield or attack."
+    ],
+    [
+     "Honest test",
+     "744/863 right on 3 new matches (86%), macro-F1 0.86; guessing 0.19"
+    ],
+    [
+     "Runs on",
+     "Your PC, offline. No graphics card needed for the AI."
+    ],
+    [
+     "Game",
+     "Google Research Football · free · open source · 3D football · Apache-2.0"
+    ]
+   ],
+   "tags": [
+    "Sports",
+    "3D football",
+    "Free",
+    "Open source",
+    "Offline"
+   ],
+   "links": {
+    "ai": "https://huggingface.co/ruslanmv/autoteach-gfootball-ball",
+    "game": "https://github.com/google-research/football"
+   },
+   "requirements": [
+    [
+     "App",
+     "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+     "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+    ]
+   ],
+   "media": [
+    {
+     "kind": "clean",
+     "label": "🎬 Clean capture",
+     "sub": "no overlay",
+     "src": "presentation/autoteach-gfootball-ball.mp4",
+     "poster": "images/catalog/gfootball.jpg"
+    },
+    {
+     "kind": "evidence",
+     "label": "🔬 Test clip",
+     "sub": "the AI on new levels",
+     "poster": "images/catalog/gfootball.jpg",
+     "src": "autoteach-gfootball-ball.mp4"
+    }
+   ],
+   "tutorial": null,
+   "listed": true,
+   "screenshots": [
+    "images/gallery/gfootball-ball-1.jpg",
+    "images/gallery/gfootball-ball-2.jpg",
+    "images/gallery/gfootball-ball-3.jpg"
+   ]
+  },
+  {
    "id": "metadrive-traffic",
    "repo": "ruslanmv/autoteach-metadrive-traffic",
    "audience": "dev",
@@ -1644,82 +1720,6 @@
    ]
   },
   {
-   "id": "gfootball-ball",
-   "repo": "ruslanmv/autoteach-gfootball-ball",
-   "audience": "dev",
-   "badge": "🧪 Test world",
-   "genre": "sports",
-   "title": "Google Research Football",
-   "cover": "images/catalog/gfootball.jpg",
-   "card_line": "Says where the ball is: in defence, midfield or attack.",
-   "score_line": "744/863 right on 3 new matches (86%)",
-   "pitch": "A free 3D football game made for AI research. Our AI watches the match and says which third of the pitch the ball is in.",
-   "verdict": {
-    "headline": "86% right",
-    "detail": "on 3 new matches (744 of 863 pictures)",
-    "note": "(the honest test on matches the AI never trained on; see the model card)"
-   },
-   "facts": [
-    [
-     "What the AI does",
-     "Says where the ball is: in defence, midfield or attack."
-    ],
-    [
-     "Honest test",
-     "744/863 right on 3 new matches (86%), macro-F1 0.86; guessing 0.19"
-    ],
-    [
-     "Runs on",
-     "Your PC, offline. No graphics card needed for the AI."
-    ],
-    [
-     "Game",
-     "Google Research Football · free · open source · 3D football · Apache-2.0"
-    ]
-   ],
-   "tags": [
-    "3D football",
-    "Test world",
-    "Free",
-    "Open source",
-    "Offline"
-   ],
-   "links": {
-    "ai": "https://huggingface.co/ruslanmv/autoteach-gfootball-ball",
-    "game": "https://github.com/google-research/football"
-   },
-   "requirements": [
-    [
-     "App",
-     "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
-     "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
-    ]
-   ],
-   "media": [
-    {
-     "kind": "clean",
-     "label": "🎬 Clean capture",
-     "sub": "no overlay",
-     "src": "presentation/autoteach-gfootball-ball.mp4",
-     "poster": "images/catalog/gfootball.jpg"
-    },
-    {
-     "kind": "evidence",
-     "label": "🔬 Test clip",
-     "sub": "the AI on new levels",
-     "poster": "images/catalog/gfootball.jpg",
-     "src": "autoteach-gfootball-ball.mp4"
-    }
-   ],
-   "tutorial": null,
-   "listed": true,
-   "screenshots": [
-    "images/gallery/gfootball-ball-1.jpg",
-    "images/gallery/gfootball-ball-2.jpg",
-    "images/gallery/gfootball-ball-3.jpg"
-   ]
-  },
-  {
    "id": "mujoco-pose",
    "repo": "ruslanmv/autoteach-mujoco-pose",
    "audience": "dev",
@@ -1775,7 +1775,7 @@
     {
      "kind": "evidence",
      "label": "🔬 Test clip",
-     "sub": "the AI on new falls",
+     "sub": "the AI on new levels",
      "poster": "images/catalog/mujoco-humanoid.jpg",
      "src": "autoteach-mujoco-pose.mp4"
     }
