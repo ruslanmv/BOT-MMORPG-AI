@@ -108,3 +108,32 @@ hung past 5 minutes. Next session: read UnitAI state another way (e.g. compare e
 position and health between steps: an enemy that neither moved nor lost/caused damage for
 ~2 s is treated as idle), then write the v3 rule and run seeds 1-5 one seed per run (each
 fight can take up to ~12 minutes here, and the sandbox is reclaimed while idle).
+
+## Fight setup v3 (written before running it, 2026-12-20)
+Same as v2 (`--variety`, up to 1,500 steps), with one change to the scripted enemy
+(`--enemy-policy stalled`): every 2 s, an enemy soldier that **has not moved more than 1 m in
+the last 2 s while our soldiers lost no health** gets a new "attack our nearest soldier" order;
+soldiers that are fighting or walking are left alone (re-ordering them cancels their attack).
+A fight that reaches the step limit is **scored as a loss for the side with fewer soldiers**
+(draw if equal), next to the existing "decided" flag.
+**Check (setup only, no model):** seeds 1-5, rules `idle` and `focus` (10 fights), run one seed
+at a time. **The setup is good enough** if ≥ 80 % of fights end with one side wiped out
+**and** the two rules do not get the same mean exchange. Only then is a learned or
+OllaBridge player compared, under its own rule written first.
+
+### Setup v3 result: **good enough, just** (2026-12-20)
+10 fights (seeds 1-5 × idle/focus), one seed per run. **8 of 10 (80 %)** ended with one side
+wiped out (rule: ≥ 80 %), and the rules got different mean exchanges, so the setup passes,
+at the bar exactly.
+
+| Rule | Wins | Mean exchange | Decided | Results (timeouts scored by soldiers left) |
+|---|---|---|---|---|
+| idle | 1 / 5 | −1.8 | 5 / 5 | loss, loss, win, loss, loss |
+| focus | 1 / 5 | **0.0** | 3 / 5 | loss, loss, win, loss, loss |
+
+Both undecided fights are `focus` on seeds 1 and 5: both armies stood still for the full
+5 minutes with ours at ~80 % health, so "everyone hits the weakest enemy" can still stall
+(the weakest enemy may be out of reach). Data: `docs/0ad-results/setup-v3.jsonl`.
+**Next:** a learned or OllaBridge-planned player can now be compared on this setup, under its
+own rule written first; a sensible first step is a `focus` that falls back to the nearest enemy
+when the weakest one is not reached within a few seconds.

@@ -115,6 +115,19 @@ def orders(policy, mine, theirs, step, rnd, za, memory):
     raise ValueError(policy)
 
 
+def stalled(theirs, last_seen, moved_m=1.0):
+    """Enemy soldiers that moved at most ``moved_m`` since the last check (pure; tested)."""
+    out = []
+    for e in theirs:
+        before = last_seen.get(e.id())
+        if before is None:
+            continue
+        x, z = e.position()
+        if math.hypot(x - before[0], z - before[1]) <= moved_m:
+            out.append(e)
+    return out
+
+
 def fight(game, za, config, policy, seed, steps, variety=False, enemy_policy="once"):
     rnd, memory = random.Random(seed), {}
     cfg = json.loads(config)
@@ -131,6 +144,8 @@ def fight(game, za, config, policy, seed, steps, variety=False, enemy_policy="on
             for i, t in enumerate(extra):
                 spawn(game, t, owner, cx + 3 * (i + 1), cz - 3 * (i + 1))
         state = game.step([])
+    last_seen = {}  # setup v3: enemy id -> position 2 s ago
+    hp_prev = None
     start_mine = soldiers(state, 1)
     start_theirs = len(soldiers(state, 2))
     hp0 = sum(u.health() for u in start_mine) or 1.0
@@ -155,6 +170,16 @@ def fight(game, za, config, policy, seed, steps, variety=False, enemy_policy="on
         ):
             # setup v2: the enemy keeps fighting, every soldier attacks our nearest soldier
             acts = [(2, a) for a in orders("nearest", theirs, mine, step, rnd, za, {})]
+        elif (
+            enemy_policy == "stalled" and step > MARCH_STEPS and step % ORDER_EVERY == 0
+        ):
+            # setup v3: re-order only enemy soldiers that stood still while we lost no health
+            hp_now = sum(u.health() for u in mine)
+            calm = hp_prev is not None and hp_now >= hp_prev - 1e-6
+            stuck = stalled(theirs, last_seen) if calm else []
+            acts = [(2, a) for a in orders("nearest", stuck, mine, step, rnd, za, {})]
+            last_seen = {e.id(): e.position() for e in theirs}
+            hp_prev = hp_now
         if (
             step >= MARCH_STEPS and step % ORDER_EVERY == 0
         ):  # our rule, every 2 s of game time
@@ -172,6 +197,8 @@ def fight(game, za, config, policy, seed, steps, variety=False, enemy_policy="on
         "decided": (not mine) or (not theirs),
         "health_left": round(sum(u.health() for u in mine) / hp0, 3),
         "win": bool(mine) and not theirs,
+        # setup v3: a timeout is a loss for the side with fewer soldiers (draw if equal)
+        "result": "win" if len(mine) > len(theirs) else "loss" if len(mine) < len(theirs) else "draw",
     }  # fmt: skip
 
 
@@ -193,8 +220,9 @@ def main(argv=None) -> int:
     p.add_argument(
         "--enemy-policy",
         default="once",
-        choices=["once", "nearest"],
-        help="once: one attack order (v1); nearest: re-order every 2 s (setup v2)",
+        choices=["once", "nearest", "stalled"],
+        help="once: one attack order (v1); nearest: re-order every 2 s (setup v2); "
+        "stalled: re-order only soldiers that stood still while we lost no health (v3)",
     )
     p.add_argument("--out", required=True)
     a = p.parse_args(argv)

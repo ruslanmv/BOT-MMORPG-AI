@@ -672,3 +672,23 @@ def test_battlesnake_planner_avoids_walls_pockets_and_risky_heads():
         "you": me2,
     }
     assert bs.planner_move(state) == "right"
+
+
+def test_zad_fight_stalled_picks_only_soldiers_that_stood_still():
+    """0 A.D. setup v3: only enemy soldiers that moved <= 1 m since the last check are re-ordered."""
+    import zad_fight as zf
+
+    class E:
+        def __init__(self, i, x, z):
+            self._i, self._p = i, (x, z)
+
+        def id(self):
+            return self._i
+
+        def position(self):
+            return self._p
+
+    before = {1: (0.0, 0.0), 2: (10.0, 10.0)}
+    now = [E(1, 0.5, 0.3), E(2, 14.0, 10.0), E(3, 5.0, 5.0)]  # 3 is new: not judged yet
+    assert [e.id() for e in zf.stalled(now, before)] == [1]
+    assert zf.stalled(now, {}) == []
