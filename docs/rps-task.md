@@ -21,3 +21,9 @@ is seeded per game. A game counts as won only if the engine's reward for our bot
 **Pass:** our bot wins **at least 90 %** of games against **every one** of the 7 opponents.
 Otherwise it fails and the failure is recorded. (These built-ins follow fixed patterns; a
 pass says our bot finds patterns, not that it beats strong players.)
+
+## Design results (seeds 1-5, sides swapped)
+
+v1 (several predictors, each also tried shifted by one or two signs; play the counter to
+the best recent predictor): **10 / 10 against each of the 7 opponents** (checked again after
+formatting). **Frozen before the final:** `devtools/rps/bots.py` sha256 `d62baac2d06a6f70…`.
