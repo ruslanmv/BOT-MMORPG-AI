@@ -255,6 +255,16 @@
           "src": "autoteach-flightgear-bank.mp4"
         },
         {
+          "kind": "tutorial",
+          "label": "🎓 Tutorial",
+          "sub": "how it works"
+        },
+        {
+          "kind": "short",
+          "label": "📱 Short",
+          "sub": "for phones"
+        },
+        {
           "kind": "test",
           "label": "🔬 Test clip",
           "sub": "1:00 · new airports",
@@ -272,7 +282,44 @@
           "local": true
         }
       ],
-      "tutorial": null,
+      "tutorial": {
+        "title": "Can AI Tell How a Plane Is Banking? FlightGear AI, Honestly Tested",
+        "video": "tutorials/autoteach-flightgear-bank/tutorial-16x9.mp4",
+        "video_sha256": "1e763f80574f410a8ce120bc4390ca1690d24da0e56ab62fde6e77e2b0189cfb",
+        "duration": "2:20",
+        "thumbnail": "tutorials/autoteach-flightgear-bank/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-flightgear-bank/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "The AI watches a flight"
+          ],
+          [
+            22,
+            "How it works"
+          ],
+          [
+            47,
+            "The honest score"
+          ],
+          [
+            79,
+            "Right, wrong and not scored"
+          ],
+          [
+            90,
+            "Back to the flight"
+          ],
+          [
+            112,
+            "Try it yourself"
+          ]
+        ],
+        "short": "tutorials/autoteach-flightgear-bank/tutorial-9x16.mp4",
+        "short_duration": "2:20",
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template v3",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; a scripted pilot flies the plane and the model only watches."
+      },
       "genre": "flying",
       "cover": "images/catalog/flightgear.jpg",
       "card_line": "Tells if the plane banks left, flies level or banks right.",
