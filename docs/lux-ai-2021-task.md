@@ -37,3 +37,14 @@ against `random_agent`. Otherwise it fails and the failure is recorded.
 | v7 (seeds 1-15) | **30 / 30** | **30 / 30** | keep fuel for two nights (or every night left) |
 
 **Frozen before the final:** `devtools/lux2021/bots.py` sha256 `59d0cc7450bcc737…`.
+
+## Final result (2026-12-20): **PASS**
+Seeds 7001-7040, sides swapped, run once; `bots.py` hash unchanged after the run (`59d0cc74…`).
+
+| Opponent | builder wins | Rule |
+|---|---|---|
+| simple_agent | **75 / 80 (93.8 %)** | ≥ 90 % |
+| random_agent | **80 / 80** | ≥ 95 % |
+
+Data: `docs/lux-ai-2021-results/`. `simple_agent` never builds cities, workers or research,
+so it is a modest opponent. Entering Kaggle online would need the owner's OK.

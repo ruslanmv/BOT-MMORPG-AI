@@ -45,6 +45,7 @@ type of game"): update both together.
 | OpenTTD | PASS | official GameScript/AI API only |
 | Wesnoth | PASS (narrow) | — |
 | Neural MMO 2.0 | PASS 40/40 (1.69× life) | remember tiles, BFS to water/food, drink/eat to 90 before leaving, avoid NPCs (`docs/neural-mmo-task.md`) |
+| Lux AI 2021 (Kaggle) | PASS 75/80 | fuel first: a city that runs dry at night loses every tile at once, so refuel for two nights before growing; never walk a loaded worker through your own city (it drops the cargo); plan routes, not greedy steps (`docs/lux-ai-2021-task.md`) |
 | Planet Wars (Kaggle) | PASS 98/100 | compute the ships a planet must keep from zero (fleets in flight + what a close enemy planet can still send), never from its current garrison: the v1/v2 bot sent away ships it needed and lost its home (`docs/planet-wars-task.md`) |
 | Rock Paper Scissors (Kaggle) | PASS 140/140 | several simple predictors, each also tried shifted by one or two signs; play the counter to whichever scored best recently (`docs/rps-task.md`) |
 | Hungry Geese (Kaggle) | PASS 141/200 first vs 3 greedy | the score is mostly survival time: staying short (no food once 6 long) raised wins from 62 % to 72 %; flood fill + avoid cells another head can reach (`docs/hungry-geese-task.md`) |
