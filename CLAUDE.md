@@ -118,6 +118,9 @@ section at the end.
   documented (task doc / model card with the honest score), has its video and its tutorial,
   and **costs nothing** ($0: free tiers only; anything paid, e.g. buying Screeps World, still
   needs the owner). Online entries already approved: Screeps official world, Battlesnake.
+  **Public or test world (owner, 2026-12-20):** good-looking games → publish the model as **public** with
+  its videos (tutorial via AI Video Studio); games that don't look good → publish the model only, as **dev**
+  (🧪 Test worlds, evidence video only). Google Research Football is public (owner).
   Never: automate an online game whose rules forbid bots, bypass anti-cheat, DRM or rate limits,
   read game memory, or touch GTA Online. GTA VI on Steam/PC stays blocked until a release is verified.
 - A training run starts only from the exact plan the user approved (hash check). Cost ceiling is $0 unless the owner says otherwise.
