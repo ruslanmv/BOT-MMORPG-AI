@@ -6,6 +6,26 @@ Keep the existing Factory running on approved work. Give the Lab spare capacity 
 
 This change ships two opt-in local reports and one deterministic simulator check. Scheduling, training, weights, defaults, approvals, Game Scout and Studio stay unchanged. The rest of this document is a rollout proposal. Follow [CLAUDE.md](../CLAUDE.md), the [factory brief](next-generation-model-factory.md), the [handoff](claude-session-handoff.md) and [lessons](lessons-learned.md) before acting.
 
+## Production compatibility is a release condition
+
+**Keep every currently published model exactly as shipped.** Preserve its files, weights, repository, revision, approved hash, metadata, audience, download links and availability. Keep existing clients able to discover, install, load and run their selected version offline. Never overwrite, hide, unlist, repoint, migrate or retire a published model as part of this initiative. A challenger always has a separate version, artifact path and identity.
+
+**All new technology is additive and disabled by default.** Keep the current app path, APIs, checkpoint formats, dependencies, configuration and saved profiles working unchanged. Isolate experimental storage, caches and lineage. No automatic upgrades, background downloads, silent settings writes, mandatory migrations or live-user experiments. Missing flags select the current behavior. A training win, approval of a package or merge of this plan cannot switch a default.
+
+### Required evidence before proposing a default change
+
+Use the actual desktop app on supported production platforms with disposable copies of profiles and offline or permitted test environments. Never use live customer data. Attach build IDs, model hashes, device details, outcomes and rollback evidence to a separate promotion PR. These checks are future release requirements. This reporting PR has no app rollout.
+
+| In-app check | Required outcome |
+|---|---|
+| Upgrade an existing installation with experiments off, then restart offline | Previously selected model, pins, settings, bindings and installed artifacts survive unchanged. Compare representative predictions against recorded baseline fixtures. |
+| Install from the existing catalog on a clean profile and reopen an older client | Published versions remain discoverable, downloadable and usable. Older clients can still read their supported catalog and files. |
+| Explicitly opt a test profile into a candidate | Verify actual capture, preprocessing, inference, output mapping, stop and neutral release where applicable. Compare against the incumbent on identical scenarios and hardware. |
+| Simulate unavailable network, missing dependencies, invalid weights and interrupted loading | The existing path still works independently. On active control failure stop safely and release inputs. Require explicit restart before resuming control. |
+| Disable the candidate and rehearse rollback | Restore the previous default by reverting only its versioned selection. Verify the prior model works offline after restart, with no redownload, data loss or manual profile repair. |
+
+**Promotion requires a separate owner-approved decision.** Choose the best compatible candidate for the specific game and task only after the sealed evaluation and in-app checks above pass with a meaningful measured gain and no safety, compatibility or performance regression. If any result is missing, tied or uncertain, retain the current default. Scope a future default to new profiles only. Existing installations, including profiles that previously relied on an implicit default, retain their prior effective selection until the user explicitly opts in. If the app cannot preserve that behavior, block promotion. Keep the prior version selectable. Roll back the recommendation on any regression and preserve user selections.
+
 ## Next shift
 
 1. Read the private Studio messages and existing task records. On the authorized worker check factory_status, factory_job for known jobs, factory_scores and factory_advise. Resume existing authorized work first. Record the current job ID, target, stage, blocker and next action. Never start a second copy when state is unknown.
