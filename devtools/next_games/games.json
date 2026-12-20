@@ -128,7 +128,7 @@
     "2026-12-20: rlbot 1.68.0 on PyPI ('custom Rocket League bots that run offline')"
    ],
    "blocker": "Windows-only game client: runs on the owner's PC, not in this Linux sandbox",
-   "next": "write the PC runbook (install RLBot, run the starter bot vs Psyonix bots, record locally); bot code + rule can be prepared here",
+   "next": "runbook written (docs/pc-game-runbooks.md); next: write the bot code here, then the owner runs design matches on the PC",
    "checks": [
     {
      "name": "rlbot package",
@@ -244,7 +244,7 @@
     "2026-12-20: Valve developer wiki 'Dota Bot Scripting' reachable"
    ],
    "blocker": "needs Steam + the Dota 2 client (large, account): the owner's PC",
-   "next": "PC runbook; Lua bot can be written here and tested on the owner's PC",
+   "next": "runbook written (docs/pc-game-runbooks.md); next: write the bot code here, then the owner runs design matches on the PC",
    "checks": [
     {
      "name": "bot scripting docs",
