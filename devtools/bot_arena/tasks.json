@@ -201,6 +201,18 @@
       "design": ".dev-data/sims/venv-kaggle/bin/python devtools/lux2021/duel.py --a builder --b simple_agent --seeds 1-15 --out runs.jsonl",
       "needs": "pip install kaggle-environments==1.33.3 into .dev-data/sims/venv-kaggle",
       "next": "carts, coal/uranium timing, and a stronger opponent"
+    },
+    {
+      "id": "starcraft2",
+      "title": "StarCraft II (Blizzard AI interface, Linux headless)",
+      "status": "PASS (24/24 vs Medium, 24/24 vs Hard on 4 new maps)",
+      "doc": "docs/starcraft2-task.md",
+      "data": "docs/starcraft2-results/",
+      "bot": "devtools/sc2/bots.py",
+      "design": "SC2PATH=/home/user/StarCraftII .dev-data/sims/venv-sc2/bin/python devtools/sc2/duel.py --maps AcropolisLE,ThunderbirdLE,TritonLE --difficulty Hard --out runs.jsonl",
+      "needs": "Blizzard SC2 Linux 4.10 package + ladder maps (owner accepted the AI and ML License; password iagreetotheeula), pip install burnysc2, symlink Maps -> maps",
+      "online": "AI Arena (aiarena.net): needs the owner's account; free",
+      "next": "Harder / VeryHard AI; video from the replay on a PC"
     }
   ]
 }
