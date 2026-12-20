@@ -22,3 +22,18 @@ bot's engine reward is higher than the opponent's.
 
 **Pass:** our bot wins **at least 90 %** against `simple_agent` **and at least 95 %**
 against `random_agent`. Otherwise it fails and the failure is recorded.
+
+## Design results (seeds 1-15, sides swapped)
+
+| Version | vs simple_agent | vs random | What changed |
+|---|---|---|---|
+| v1 (seeds 1-5) | 4 / 10 | 10 / 10 | workers mine, build next to the city, refuel before night |
+| v2 | 4 / 10 | — | + build farther away when no free tile touches the city |
+| v3 | 5 / 10 | — | + walk around our city when carrying wood (stepping on it drops the cargo) |
+| v4 | 7 / 10 | — | + near night, workers with cargo refuel; no new tiles right before night |
+| v5 | 8 / 10 | — | + shortest route around the city (greedy steps got stuck) |
+| v6 (seeds 1-5) | 10 / 10 | — | fuel first: never grow a city that can't last a night |
+| v6 (seeds 1-15) | 27 / 30 | 30 / 30 | a big city ran dry late and lost every tile at once |
+| v7 (seeds 1-15) | **30 / 30** | **30 / 30** | keep fuel for two nights (or every night left) |
+
+**Frozen before the final:** `devtools/lux2021/bots.py` sha256 `59d0cc7450bcc737…`.
