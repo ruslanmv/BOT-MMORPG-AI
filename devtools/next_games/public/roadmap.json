@@ -10,7 +10,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "armagetron-advanced",
@@ -20,7 +21,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "assaultcube",
@@ -30,7 +32,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "battle-for-wesnoth",
@@ -40,7 +43,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "battlecode",
@@ -50,7 +54,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "battlesnake",
@@ -60,7 +65,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "beyond-all-reason-graphics",
@@ -70,7 +76,8 @@
    "where": "PC",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "brogue-ce",
@@ -80,7 +87,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "carla",
@@ -90,7 +98,8 @@
    "where": "PC",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "cataclysm-dda",
@@ -100,7 +109,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "codingame-arenas",
@@ -110,7 +120,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "colosseum-airsim",
@@ -120,7 +131,8 @@
    "where": "PC",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "connectx",
@@ -130,7 +142,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": "img/connectx.jpg"
+   "image": "img/connectx.jpg",
+   "store": null
   },
   {
    "id": "counter-strike-2-offline-vs-bots",
@@ -140,7 +153,8 @@
    "where": "PC",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "cube-2-sauerbraten",
@@ -150,7 +164,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "dota-2",
@@ -160,7 +175,8 @@
    "where": "PC",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "dungeon-crawl-stone-soup",
@@ -170,7 +186,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "dwarf-fortress-classic",
@@ -180,7 +197,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "extreme-tux-racer",
@@ -190,7 +208,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "flightgear",
@@ -200,7 +219,8 @@
    "where": "PC (Linux & Windows)",
    "headline": "92% right at new airports (391 of 427 pictures)",
    "badge": null,
-   "image": "img/flightgear.jpg"
+   "image": "img/flightgear.jpg",
+   "store": "flightgear"
   },
   {
    "id": "freecol",
@@ -210,7 +230,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "freeciv",
@@ -220,7 +241,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "frogatto",
@@ -230,7 +252,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "generals-io-bot-server",
@@ -240,7 +263,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "godot-rl-agents-examples",
@@ -250,7 +274,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "google-research-football",
@@ -260,7 +285,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": "img/google-research-football.jpg"
+   "image": "img/google-research-football.jpg",
+   "store": null
   },
   {
    "id": "hungry-geese",
@@ -270,7 +296,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": "img/hungry-geese.jpg"
+   "image": "img/hungry-geese.jpg",
+   "store": null
   },
   {
    "id": "hypersomnia",
@@ -280,7 +307,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "lichess-bot",
@@ -290,7 +318,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "lux-ai-2021",
@@ -300,7 +329,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "lux-ai-s3",
@@ -310,7 +340,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "megaglest",
@@ -320,7 +351,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "mujoco-humanoid-gymnasium",
@@ -330,7 +362,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "naev",
@@ -340,7 +373,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "neural-mmo",
@@ -350,7 +384,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "ogs-go-bot",
@@ -360,7 +395,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "oolite",
@@ -370,7 +406,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "openarena",
@@ -380,7 +417,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "openclonk",
@@ -390,7 +428,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "openra",
@@ -400,7 +439,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "pioneer-space-sim",
@@ -410,7 +450,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "planet-wars",
@@ -420,7 +461,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": "img/planet-wars.jpg"
+   "image": "img/planet-wars.jpg",
+   "store": null
   },
   {
    "id": "pokemon-showdown-own-server",
@@ -430,7 +472,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "pyflyt-drones",
@@ -440,7 +483,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "red-eclipse-2",
@@ -450,7 +494,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "rigs-of-rods",
@@ -460,7 +505,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "robocode-tank-royale",
@@ -470,7 +516,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "rock-paper-scissors",
@@ -480,7 +527,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "rocket-league",
@@ -490,7 +538,8 @@
    "where": "PC",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "screeps",
@@ -500,7 +549,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "shattered-pixel-dungeon",
@@ -510,7 +560,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "simutrans",
@@ -520,7 +571,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "speed-dreams",
@@ -530,7 +582,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "starcraft-ii",
@@ -540,7 +593,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": "img/starcraft-ii.jpg"
+   "image": "img/starcraft-ii.jpg",
+   "store": null
   },
   {
    "id": "starcraft-ii-real-footage",
@@ -550,7 +604,8 @@
    "where": "PC",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "stunt-rally-3",
@@ -560,7 +615,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "supertuxkart",
@@ -570,7 +626,8 @@
    "where": "PC (Linux & Windows)",
    "headline": "72% right on 6 new tracks",
    "badge": null,
-   "image": "img/supertuxkart.jpg"
+   "image": "img/supertuxkart.jpg",
+   "store": "supertuxkart"
   },
   {
    "id": "torcs",
@@ -580,7 +637,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "team-fortress-2-own-server",
@@ -590,7 +648,8 @@
    "where": "PC",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "techmino",
@@ -600,7 +659,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "teeworlds-ddnet",
@@ -610,7 +670,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "trackmania-nations-forever",
@@ -620,7 +681,8 @@
    "where": "PC",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "unciv",
@@ -630,7 +692,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "unity-ml-agents-examples",
@@ -640,7 +703,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "unvanquished",
@@ -650,7 +714,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "vega-strike",
@@ -660,7 +725,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "veloren",
@@ -670,7 +736,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "xonotic",
@@ -680,7 +747,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": "img/xonotic.jpg"
+   "image": "img/xonotic.jpg",
+   "store": null
   },
   {
    "id": "yorg",
@@ -690,7 +758,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "gym-pybullet-drones",
@@ -700,7 +769,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "shapez-community-edition",
@@ -710,7 +780,8 @@
    "where": "PC (Linux & Windows)",
    "headline": null,
    "badge": null,
-   "image": null
+   "image": null,
+   "store": null
   },
   {
    "id": "carracing",
@@ -720,7 +791,8 @@
    "where": "PC (Linux & Windows)",
    "headline": "2880/2959 on new tracks",
    "badge": "Test world",
-   "image": "img/carracing.jpg"
+   "image": "img/carracing.jpg",
+   "store": "carracing-road"
   },
   {
    "id": "crafter",
@@ -730,7 +802,8 @@
    "where": "PC (Linux & Windows)",
    "headline": "3601/3610 in new worlds",
    "badge": "Test world",
-   "image": "img/crafter.jpg"
+   "image": "img/crafter.jpg",
+   "store": "crafter-facing"
   },
   {
    "id": "endless-sky",
@@ -740,7 +813,8 @@
    "where": "PC (Linux & Windows)",
    "headline": "104/108 in new star systems",
    "badge": "Test world",
-   "image": "img/endless-sky.jpg"
+   "image": "img/endless-sky.jpg",
+   "store": "endless-sky-screens"
   },
   {
    "id": "flare",
@@ -750,7 +824,8 @@
    "where": "PC (Linux & Windows)",
    "headline": "90/90 on a new play session",
    "badge": "Test world",
-   "image": "img/flare.jpg"
+   "image": "img/flare.jpg",
+   "store": "flare-screens"
   },
   {
    "id": "knights-archers-zombies",
@@ -760,7 +835,8 @@
    "where": "PC (Linux & Windows)",
    "headline": "1674/1687 in new games",
    "badge": "Test world",
-   "image": "img/knights-archers-zombies.jpg"
+   "image": "img/knights-archers-zombies.jpg",
+   "store": "kaz-danger"
   },
   {
    "id": "luanti-minetest",
@@ -770,7 +846,8 @@
    "where": "PC (Linux & Windows)",
    "headline": "376/713 in new worlds (sky & water best)",
    "badge": "Test world",
-   "image": "img/luanti-minetest.jpg"
+   "image": "img/luanti-minetest.jpg",
+   "store": "luanti-look"
   },
   {
    "id": "lunarlander",
@@ -780,7 +857,8 @@
    "where": "PC (Linux & Windows)",
    "headline": "1704/1705 on new flights",
    "badge": "Test world",
-   "image": "img/lunarlander.jpg"
+   "image": "img/lunarlander.jpg",
+   "store": "lunar-pad"
   },
   {
    "id": "metadrive",
@@ -790,7 +868,8 @@
    "where": "PC (Linux & Windows)",
    "headline": "93% right on new maps",
    "badge": "Test world",
-   "image": "img/metadrive.jpg"
+   "image": "img/metadrive.jpg",
+   "store": "metadrive-traffic"
   },
   {
    "id": "miniworld",
@@ -800,7 +879,8 @@
    "where": "PC (Linux & Windows)",
    "headline": "1345/1346 in new rooms",
    "badge": "Test world",
-   "image": "img/miniworld.jpg"
+   "image": "img/miniworld.jpg",
+   "store": "miniworld-box"
   },
   {
    "id": "nethack",
@@ -810,7 +890,8 @@
    "where": "PC (Linux & Windows)",
    "headline": "3384/3473 in new dungeons",
    "badge": "Test world",
-   "image": "img/nethack.jpg"
+   "image": "img/nethack.jpg",
+   "store": "nethack-neighbours"
   },
   {
    "id": "openttd",
@@ -820,7 +901,8 @@
    "where": "PC (Linux & Windows)",
    "headline": "164/240 on new maps",
    "badge": "Test world",
-   "image": "img/openttd.jpg"
+   "image": "img/openttd.jpg",
+   "store": "openttd-climate"
   },
   {
    "id": "supertux",
@@ -830,7 +912,8 @@
    "where": "PC (Linux & Windows)",
    "headline": "130/130 ice & forest on new levels (night: weak)",
    "badge": "Test world",
-   "image": "img/supertux.jpg"
+   "image": "img/supertux.jpg",
+   "store": "supertux-world"
   },
   {
    "id": "vizdoom-freedoom",
@@ -840,7 +923,8 @@
    "where": "PC (Linux & Windows)",
    "headline": "1564/1611 in new games",
    "badge": "Test world",
-   "image": "img/vizdoom-freedoom.jpg"
+   "image": "img/vizdoom-freedoom.jpg",
+   "store": "vizdoom-monster"
   },
   {
    "id": "widelands",
@@ -850,7 +934,8 @@
    "where": "PC (Linux & Windows)",
    "headline": "197/364 on new maps (wasteland is hard)",
    "badge": "Test world",
-   "image": "img/widelands.jpg"
+   "image": "img/widelands.jpg",
+   "store": "widelands-world"
   },
   {
    "id": "highway-env",
@@ -860,7 +945,8 @@
    "where": "PC (Linux & Windows)",
    "headline": "300/300 on new drives",
    "badge": "Test world",
-   "image": "img/highway-env.jpg"
+   "image": "img/highway-env.jpg",
+   "store": "highway-lanes"
   }
  ]
 }

@@ -27,6 +27,7 @@ PUBLIC_FIELDS = (
     "headline",
     "badge",
     "image",
+    "store",
 )
 SECTIONS = [
     (
@@ -48,6 +49,14 @@ SECTIONS = [
     ("planned", "Planned games", "On our list. Plans can change; no dates yet."),
 ]
 LIBRARY = "https://ruslanmv.com/BOT-MMORPG-AI/games.html"
+try:
+    import registry as _registry
+
+    STORE = dict(
+        _registry.CATALOG
+    )  # plan title -> Game Library store id (public pages only)
+except Exception:  # noqa: BLE001
+    STORE = {}
 
 
 def is_public_game(g: dict) -> bool:
@@ -93,6 +102,9 @@ def public_image(g: dict, img_dir: Path | None) -> str | None:
                 img_dir is not None
             ):  # only the page builders write files; build() stays read-only
                 shutil.copyfile(use, img_dir / name)
+                shutil.copyfile(
+                    src, img_dir / f"{g['game_id']}-hd.jpg"
+                )  # full size for the hero
             return f"img/{name}"
     return None
 
@@ -118,6 +130,7 @@ def build(write_images: bool = False) -> dict:
                 "verdict"
             )  # the published model card's fresh-test score only
         row = {"id": g["game_id"], "title": g["title"], "genre": g["genre"], "section": sec,
+               "store": STORE.get(g["title"]) if sec == "available" else None,
                "where": "PC" if g["platform"] == "windows" else "PC (Linux & Windows)",
                "headline": headline, "badge": "Test world" if g["model"].get("audience") == "dev" else None, "image": public_image(g, img_dir)}  # fmt: skip
         games.append({k: row[k] for k in PUBLIC_FIELDS})
@@ -195,27 +208,6 @@ def main() -> None:
 # images in docs/images/roadmap/. Goes live only when the owner releases ultimate to master.
 # ---------------------------------------------------------------------------
 DOCS = HERE.parents[1] / "docs"
-SITE_CSS = """
-.rm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px;margin-top:22px}
-.rm-card{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;overflow:hidden;transition:transform .2s,border-color .2s}
-.rm-card:hover{transform:translateY(-4px);border-color:var(--cyan)}
-.rm-card img,.rm-ph{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
-.rm-ph{display:flex;align-items:center;justify-content:center;color:var(--text-dim);font-size:14px;background:linear-gradient(135deg,#111827,#1b2638)}
-.rm-b{padding:12px 14px}.rm-b h3{font-size:17px;color:var(--text-bright)}.rm-b p{color:var(--text-dim);font-size:14px}
-.rm-b .hl{color:var(--green);margin-top:4px}.rm-badge{display:inline-block;margin-top:6px;font-size:12px;padding:1px 9px;border-radius:9px;border:1px solid var(--border);color:var(--text-dim)}
-.rm-count{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:26px}
-.rm-count div{background:var(--bg-glass);border:1px solid var(--border);border-radius:12px;padding:10px 18px;min-width:130px}
-.rm-count b{display:block;font-size:28px;color:var(--gold)}
-"""
-
-
-def site_card(r: dict) -> str:
-    img = (f'<img loading="lazy" src="images/roadmap/{html.escape(r["image"][4:])}" alt="{html.escape(r["title"])} gameplay">'
-           if r["image"] else '<div class="rm-ph">Gameplay preview coming soon</div>')  # fmt: skip
-    extra = f'<p class="hl">{html.escape(r["headline"])}</p>' if r["headline"] else ""
-    if r["badge"]:
-        extra += f'<span class="rm-badge">{html.escape(r["badge"])}</span>'
-    return f'<article class="rm-card">{img}<div class="rm-b"><h3>{html.escape(r["title"])}</h3><p>{html.escape(r["genre"])}</p>{extra}</div></article>'
 
 
 def counts(doc: dict) -> dict:
@@ -224,42 +216,10 @@ def counts(doc: dict) -> dict:
     return Counter(r["section"] for r in doc["games"])
 
 
-def site_page(doc: dict) -> str:
-    games_html = (DOCS / "games.html").read_text(encoding="utf-8")
-    style = games_html[
-        games_html.index("<style>") : games_html.index("</style>") + len("</style>")
-    ]
-    c = counts(doc)
-    nav = "".join(f'<a href="#{k}">{name}</a>' for k, name, _ in SECTIONS if c.get(k))
-    secs = []
-    for i, (key, name, sub) in enumerate(SECTIONS):
-        rows = [r for r in doc["games"] if r["section"] == key]
-        if rows:
-            bg = ' style="background:rgba(0,0,0,.2)"' if i % 2 else ""
-            secs.append(f'<section id="{key}"{bg}><div class="section-inner"><span class="section-label cyan">{len(rows)} games</span>'
-                        f'<h2>{name}</h2><p class="section-desc">{sub}</p><div class="rm-grid">{"".join(site_card(r) for r in rows)}</div></div></section>')  # fmt: skip
-    return f"""<!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Game Roadmap | BOT-MMORPG-AI</title>
-<meta name="description" content="The free games our AI plays, learns and gets tested in: available now, in development and coming next.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗺️</text></svg>">
-{style}<style>{SITE_CSS}</style></head><body>
-<nav><div class="inner"><a class="logo" href="index.html" style="text-decoration:none">BOT-MMORPG-AI</a>
-<div class="links">{nav}<a href="games.html">Game Library</a></div>
-<a class="nav-cta" href="https://github.com/ruslanmv/BOT-MMORPG-AI/releases">Download</a></div></nav>
-<section class="hero" style="min-height:auto;padding-top:140px;padding-bottom:30px"><div class="hero-content">
-<div class="hero-badge">Game Roadmap &middot; Free Games &middot; Honest Tests</div>
-<h1>What Our AI<br><span class="grad">Plays Next.</span></h1>
-<p>Every game here is free. Our AI only plays where bots are allowed: offline, on our own servers, or in official bot arenas. Every result comes from a real test on games it had never seen. No dates until they are sure.</p>
-<div class="rm-count"><div><b>{c.get("available", 0)}</b>available now</div><div><b>{c.get("in_development", 0)}</b>in development</div>
-<div><b>{c.get("coming_next", 0)}</b>coming next</div><div><b>{c.get("completed", 0)}</b>tests passed</div><div><b>{c.get("planned", 0)}</b>planned</div></div>
-<div class="hero-buttons" style="margin-top:26px"><a class="btn btn-primary" href="games.html">Get the AI in the Game Library</a><a class="btn btn-secondary" href="#in_development">See what's in development</a></div>
-</div></section>
-{"".join(secs)}
-<footer style="text-align:center;padding:40px 20px;color:var(--text-dim);font-size:14px">Games belong to their creators and are never bundled. Plans can change.
-<br><a href="index.html">Home</a> &middot; <a href="games.html">Game Library</a> &middot; <a href="https://github.com/ruslanmv/BOT-MMORPG-AI">GitHub</a></footer>
-</body></html>
-"""
+def site_page(doc: dict) -> str:  # Steam-style store front, see roadmap_site.py
+    import roadmap_site
+
+    return roadmap_site.page(doc, SECTIONS, DOCS)
 
 
 def build_site() -> dict:
