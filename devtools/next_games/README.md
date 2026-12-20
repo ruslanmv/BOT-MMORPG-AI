@@ -40,3 +40,10 @@ python3 devtools/next_games/audit_screenshots.py   # when screenshots change (ne
 python3 devtools/next_games/registry.py build && python3 devtools/next_games/mission.py && python3 devtools/next_games/public_roadmap.py
 ```
 A job with no heartbeat for 3 hours is not shown as active. Tests: `tests/test_game_scout.py`.
+
+### On the website (2026-12-20, owner request)
+`python3 devtools/next_games/public_roadmap.py --site` writes `docs/roadmap.html` (the site's own look: style copied
+from `docs/games.html`), its images to `docs/images/roadmap/`, and refreshes one section between
+`<!-- ROADMAP:START -->` and `<!-- ROADMAP:END -->` in `docs/index.html` (inserted once after the Game Library
+section; nothing else on the home page changes). `docs/games.html` gets a "Roadmap" nav link. Same allowlist and leak
+test as the draft. It goes live only when the owner releases `ultimate` to `master`.

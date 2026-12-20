@@ -93,3 +93,34 @@ def test_mission_control_page_builds_from_registry():
         and "mission.js" in html
         and "</script><script" not in html.split('id="data"')[1].split("</script>")[0]
     )
+
+
+def test_website_roadmap_is_safe_and_home_page_only_gains_one_section():
+    import public_roadmap
+
+    doc = public_roadmap.build()
+    site = public_roadmap.site_page(doc)
+    for bad in (
+        "docs/",
+        ".dev-data",
+        "/home/",
+        "token",
+        ".jsonl",
+        "research only",
+        "wikimedia",
+        "heartbeat",
+        "Draft",
+    ):
+        assert bad not in site, bad
+    urls = set(re.findall(r"https?://[^\"' <>)]+", site))
+    assert urls <= {"https://github.com/ruslanmv/BOT-MMORPG-AI/releases", "https://github.com/ruslanmv/BOT-MMORPG-AI",
+                    "http://www.w3.org/2000/svg"}, urls  # fmt: skip
+    for r in doc["games"]:
+        if r["image"]:
+            assert (ROOT / "docs" / "images" / "roadmap" / r["image"][4:]).exists()
+    home = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
+    assert home.count(public_roadmap.START) == 1 and home.count(public_roadmap.END) == 1
+    assert 'href="roadmap.html"' in home and '<section id="library">' in home
+    assert 'href="roadmap.html"' in (ROOT / "docs" / "games.html").read_text(
+        encoding="utf-8"
+    )
