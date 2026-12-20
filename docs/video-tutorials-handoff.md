@@ -1,6 +1,6 @@
 # Every new model gets a YouTube tutorial — made with AI Video Studio
 
-Date 2026-12-18 · Owner request · Handoff from the AI Video Studio session.
+Date 2026-12-18, updated 2026-12-20 · Owner request · Handoff from the AI Video Studio session.
 
 **Standing rule:** after a model passes AutoTeach's gate and the fresh test and is published
 (`model_publish`, `model_approve`), it gets a tutorial video draft, made with our
@@ -11,29 +11,37 @@ every video; **nothing is uploaded or approved automatically.**
 This document is the contract between the two repositories. It does not change training, the
 evaluation gate, evidence videos, showcase videos or the approved list.
 
-## 0. Already done — do not repeat
+## 0. Every new model → enable its tutorial (checklist, owner 2026-12-20)
 
-The AI Video Studio session has **already made the SuperTuxKart tutorial** with this pipeline
-(2026-12-18, AI Video Studio PR #4, merged to its `ultimate` at `111dde1`; the private archive `ruslanmv/ai-video-studio-media` holds every file, commit `fd5c4512`):
+Why: tutorials are how our games reach people on **YouTube** and bring players to BOT-MMORPG-AI and
+ruslanmv.com. A model that works but has no video is invisible. So **enabling the tutorial is the last
+step of publishing a public model**, not an optional extra. Do these steps every time, in this order:
 
-| Item | Status |
-|---|---|
-| `ruslanmv/autoteach-supertuxkart-karts` tutorial, template v3 candidate | rendered: **16:9** (video SHA-256 `914b5d06a369d6ff…`) and **9:16** (`a5fa746abb2dec8a…`), 2:38 each, all machine QA passed; **with the owner for review** |
-| SuperTuxKart clean capture + per-frame events | recorded by the Studio (`tools/stk_presentation.py --clean`, Cocoa Temple, seed 7, 1800 frames, 968/1564 scored frames right); local only, not on the Hub |
-| Real ModelHub walkthrough for SuperTuxKart | recorded from this repo's launcher UI + a real local sidecar, zoomed per step |
-| Earlier SuperTuxKart tutorials (v2 template, 6 fps and 30 fps footage) | done; the smooth 30 fps v2 tutorial is owner-approved for content |
+| # | Step | Who | Done when |
+|---|---|---|---|
+| 1 | Model passes the gate + fresh test, evidence video, `model_publish`, `model_approve` (audience **public**, owner's word) | BOT session | approved list pins it |
+| 2 | **Clean capture**: `devtools/showcase/` `--clean` → `presentation/<repo>.mp4` + `.json` (presentation-capture.v1) + `.events.jsonl` (presentation-events.v1), 30 fps, ≥1280×720, 60 s, a level the model never trained on; check with the Studio's `video-studio-models check-presentation`; publish to `bot-mmorpg-ai-videos/presentation/` with the owner's OK (section 2) | BOT session | file is on the Hub and passes the check |
+| 3 | **Catalog entry** in `docs/games/catalog.json` with its media and `"tutorial": null` (= tutorial enabled, waiting for the video) | BOT session | the store page shows the game |
+| 4 | **Tell the owner**: "model X is ready for its tutorial" (model repo, capture SHA-256). The Studio session (or this session, with the Studio's tools) runs `tools/produce_tutorial.sh` with the approved **template v3** (16:9 + 9:16), section 3 | owner → Studio | review pack delivered |
+| 5 | Owner watches and approves the exact videos | owner | approval record (`tools/review_record.py`) |
+| 6 | Publish to the Game Library (`tools/publish_to_library.py`), fill the catalog's `tutorial` block (title, video SHA-256, duration, chapters, captions, short) | Studio / BOT | store page plays the tutorial |
+| 7 | YouTube: private upload from the owner's PC (`fetch_for_upload.py` → `approve-private` → `upload-private`), then the owner makes it public | owner | YouTube video id recorded |
 
-So the next BOT-MMORPG-AI session should **not** make another SuperTuxKart video unless the owner asks
-for changes after reviewing it. Continue with the **next models**:
+Rules: only **public** models (good free games) get YouTube tutorials; dev test worlds and the bot
+games (`devtools/bot_arena/`) keep their showcase/replay videos unless the owner asks. Tutorials never say
+"use it only for offline play, never in online games" (owner, 2026-12-19); the AI-voice note, game credits
+and licences stay. Nothing is uploaded or approved without the owner.
 
-1. **FlightGear** (`autoteach-flightgear-bank`, the other public model): clean capture + events
-   (section 2), then the Studio pipeline (section 3).
-2. Every **newly published public model** from now on, right after it is approved.
-3. Dev test-world models only if the owner asks (internal media; they are not tutorial-ready by policy).
+### Status (2026-12-20)
 
-Still worth building for SuperTuxKart: the `--clean` mode in `devtools/showcase/` itself (so the
-capture is reproducible from this repo and can be published to `presentation/`), but reuse it for the
-next models rather than to re-render the existing SuperTuxKart video.
+| Model | Tutorial | Where |
+|---|---|---|
+| `autoteach-supertuxkart-karts` | **done, do not redo**: owner-approved 2026-12-19, no offline-only ending, 2:34 — 16:9 `122295a63bfa…`, 9:16 `176ea144891c…` | Game Library `tutorials/autoteach-supertuxkart-karts/` (dataset `9b9c2ca0`), catalog `tutorial` filled; YouTube bundles ready in the Studio's private archive (`2026-12-19/upload-*`), upload is the owner's step |
+| `autoteach-flightgear-bank` | clean capture published (`presentation/`); tutorial rendered 2:20 per cut (16:9 `fcc3b671…`, 9:16 `fceb956b…`) and **waiting for the owner's approval**; catalog `tutorial: null` | after approval: steps 6–7 |
+| next public models (0 A.D., …) | not yet | follow the checklist |
+
+Earlier SuperTuxKart cuts (v2 6 fps/30 fps, v3 2:38 `914b5d06…`/`a5fa746a…`) are superseded history in the
+private archive. Known issue for every video: the voice says "BOT-MMORPG-AI" as "bottom M O R P G A I".
 
 ## 1. Who does what
 
@@ -99,8 +107,8 @@ APPROVER="<who reviewed the walkthrough as a real capture>" \
 
 Read the Studio's `docs/VIDEO_PRODUCTION_PLAYBOOK.md` and `docs/TEMPLATE_V3.md` first. Output for the
 owner in `$WORK/deliver/<repo-name>/`: 16:9 and 9:16 MP4s, SRT captions, contact sheet, phone view,
-before/after, QA report (`review.json`), speech check (`asr.json`). Template v3 is a **candidate** until
-the owner approves it by fingerprint; v2 is the approved fallback.
+before/after, QA report (`review.json`), speech check (`asr.json`). Template v3 is **owner-approved** (re-approved 2026-12-19, fingerprint `3e50fb27…`); any change to it needs the
+owner's re-approval of the new fingerprint; v2 is the approved fallback.
 
 ## 4. YouTube standard every video must meet
 
@@ -226,18 +234,13 @@ says otherwise.
 
 ## 7. Prompt for the next BOT-MMORPG-AI session
 
-> Read CLAUDE.md and docs/video-tutorials-handoff.md. Standing rule: every newly published model gets a
-> tutorial draft made with AI Video Studio (branch ultimate). The SuperTuxKart tutorial is already done
-> and with the owner (section 0): do not redo it; start with FlightGear, then each new public model. Add a `--clean` mode to devtools/showcase
-> that writes a clean 30 fps capture plus a per-frame `presentation-events.v1` sidecar and
-> `presentation-capture.v1` provenance, without changing existing showcase or evidence outputs; use it
-> first for FlightGear, then every new public model. Validate with
-> `video-studio-models check-presentation`, add tests, and publish to
-> `bot-mmorpg-ai-videos/presentation/` only with the owner's approval. Then run AI Video Studio's
-> `tools/produce_tutorial.sh` for the model and hand the review pack to the owner. Also fix the
-> ModelHub metric label (section 6.1) and investigate 6.2. Every new public model also gets a Game Library store
-> page (section 5b): make the store block data-driven (catalog.json + renderer) using the SuperTuxKart block as
-> the reference. Otherwise continue the plan in the owner's
-> order (section 5): G02 SuperTuxKart retry, 0 A.D., G03 steady flight, G07 Play mode, G06 review (with
-> the Studio's format position), G05 LunarLander, G08 Luanti, G09. Work on a branch from ultimate and
-> open a PR into ultimate; never merge master; no upload or approval without the owner.
+> Read CLAUDE.md and docs/video-tutorials-handoff.md (section 0 first). Standing rule (owner, 2026-12-20):
+> after every new public model, **enable its tutorial** so we can spread our games on YouTube: clean 30 fps
+> capture + events published to `bot-mmorpg-ai-videos/presentation/` (with the owner's OK), a catalog entry
+> with `"tutorial": null`, and a note to the owner that the model is ready for its tutorial; the video is made
+> with AI Video Studio (branch ultimate, template v3, `tools/produce_tutorial.sh`) and approved by the owner,
+> then published to the Game Library and the catalog's `tutorial` block is filled. SuperTuxKart is done (do not
+> redo it); FlightGear's tutorial waits for the owner's approval. No tutorial says "offline play only / never
+> online games". Continue the plan in the owner's order: 0 A.D., G03 steady flight, G07 Play mode, G06 review,
+> G05 LunarLander, G08 Luanti, G09 (no more SuperTuxKart driving retries). Work on a branch from ultimate and
+> open a PR into ultimate; never merge master; no upload, publication or approval without the owner.
