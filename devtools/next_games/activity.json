@@ -72,6 +72,18 @@
    "game_id": "google-research-football",
    "event": "done",
    "text": "'Who has the ball' model: v1 barely clears the fresh bar (0.334 vs 0.329, 'theirs' F1 0.06), v2 rejected by the gate; not published"
+  },
+  {
+   "time": "2026-12-20T21:36Z",
+   "game_id": "mujoco-humanoid-gymnasium",
+   "event": "start",
+   "text": "Model factory: humanoid pose (standing / falling / down) screen model"
+  },
+  {
+   "time": "2026-12-20T21:47Z",
+   "game_id": "mujoco-humanoid-gymnasium",
+   "event": "done",
+   "text": "Published autoteach-mujoco-pose (test world): 91% on 15 new falls, macro-F1 0.88"
   }
  ]
 }

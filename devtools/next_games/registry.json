@@ -1,12 +1,12 @@
 {
  "schema": "game-scout.v2",
- "built": "2026-12-20T20:26Z",
+ "built": "2026-12-20T21:47Z",
  "counters": {
   "total_games": 100,
-  "available_models": 18,
+  "available_models": 19,
   "currently_developing": 0,
   "training": 0,
-  "passed_evaluation": 30,
+  "passed_evaluation": 31,
   "ready_for_recording": 1,
   "ready_for_studio": 3,
   "published_tutorials": 2,
@@ -87,6 +87,18 @@
    "game_id": "google-research-football",
    "event": "done",
    "text": "'Who has the ball' model: v1 barely clears the fresh bar (0.334 vs 0.329, 'theirs' F1 0.06), v2 rejected by the gate; not published"
+  },
+  {
+   "time": "2026-12-20T21:36Z",
+   "game_id": "mujoco-humanoid-gymnasium",
+   "event": "start",
+   "text": "Model factory: humanoid pose (standing / falling / down) screen model"
+  },
+  {
+   "time": "2026-12-20T21:47Z",
+   "game_id": "mujoco-humanoid-gymnasium",
+   "event": "done",
+   "text": "Published autoteach-mujoco-pose (test world): 91% on 15 new falls, macro-F1 0.88"
   }
  ],
  "games": [
@@ -4699,23 +4711,23 @@
    "viral": 5,
    "priority": 8,
    "development": {
-    "stage": "QUEUED",
+    "stage": "COMPLETED",
     "current_task": null,
     "active_job": null,
-    "last_activity": null,
-    "latest_milestone": null,
+    "last_activity": "2026-12-20T21:47Z",
+    "latest_milestone": "Published autoteach-mujoco-pose (test world): 91% on 15 new falls, macro-F1 0.88",
     "next_action": "'AI learns to walk' videos go viral",
     "blockers": []
    },
    "evaluation": {
-    "status": "NOT_TESTED",
-    "verdict": null,
-    "evidence": null
+    "status": "PASSED",
+    "verdict": "91% right",
+    "evidence": "docs/games/catalog.json"
    },
    "model": {
-    "repo": null,
-    "audience": null,
-    "verdict": null
+    "repo": "ruslanmv/autoteach-mujoco-pose",
+    "audience": "dev",
+    "verdict": "91% right on 15 new falls (1,022 of 1,125 pictures)"
    },
    "media": {
     "status": "SCREENSHOTS_READY",
@@ -4749,7 +4761,7 @@
     "in_studio_handoff": false
    },
    "release": {
-    "status": "INTERNAL",
+    "status": "AVAILABLE",
     "estimated_date": null
    },
    "notes": "'AI learns to walk' videos go viral",

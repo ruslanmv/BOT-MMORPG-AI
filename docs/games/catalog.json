@@ -1697,9 +1697,16 @@
    ],
    "media": [
     {
+     "kind": "clean",
+     "label": "🎬 Clean capture",
+     "sub": "no overlay",
+     "src": "presentation/autoteach-gfootball-ball.mp4",
+     "poster": "images/catalog/gfootball.jpg"
+    },
+    {
      "kind": "evidence",
      "label": "🔬 Test clip",
-     "sub": "the AI on new matches",
+     "sub": "the AI on new levels",
      "poster": "images/catalog/gfootball.jpg",
      "src": "autoteach-gfootball-ball.mp4"
     }
@@ -1710,6 +1717,75 @@
     "images/gallery/gfootball-ball-1.jpg",
     "images/gallery/gfootball-ball-2.jpg",
     "images/gallery/gfootball-ball-3.jpg"
+   ]
+  },
+  {
+   "id": "mujoco-pose",
+   "repo": "ruslanmv/autoteach-mujoco-pose",
+   "audience": "dev",
+   "badge": "🧪 Test world",
+   "genre": "other",
+   "title": "MuJoCo Humanoid",
+   "cover": "images/catalog/mujoco-humanoid.jpg",
+   "card_line": "Says if the robot body is standing, falling or down.",
+   "score_line": "1,022/1,125 right on 15 new falls (91%)",
+   "pitch": "A free 3D physics robot used by AI researchers everywhere. Our AI watches the body and says if it is standing, falling or already down.",
+   "verdict": {
+    "headline": "91% right",
+    "detail": "on 15 new falls (1,022 of 1,125 pictures)",
+    "note": "(the honest test on falls the AI never trained on; see the model card)"
+   },
+   "facts": [
+    [
+     "What the AI does",
+     "Says if the robot body is standing, falling or down."
+    ],
+    [
+     "Honest test",
+     "1,022/1,125 right on 15 new falls (91%), macro-F1 0.88; guessing 0.27. Hardest: \"falling\" (F1 0.74)"
+    ],
+    [
+     "Runs on",
+     "Your PC, offline. No graphics card needed for the AI."
+    ],
+    [
+     "Game",
+     "MuJoCo + Gymnasium · free · open source · 3D physics · Apache-2.0 / MIT"
+    ]
+   ],
+   "tags": [
+    "3D physics",
+    "Test world",
+    "Free",
+    "Open source",
+    "Offline"
+   ],
+   "links": {
+    "ai": "https://huggingface.co/ruslanmv/autoteach-mujoco-pose",
+    "game": "https://gymnasium.farama.org/environments/mujoco/humanoid/"
+   },
+   "requirements": [
+    [
+     "App",
+     "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+     "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+    ]
+   ],
+   "media": [
+    {
+     "kind": "evidence",
+     "label": "🔬 Test clip",
+     "sub": "the AI on new falls",
+     "poster": "images/catalog/mujoco-humanoid.jpg",
+     "src": "autoteach-mujoco-pose.mp4"
+    }
+   ],
+   "tutorial": null,
+   "listed": true,
+   "screenshots": [
+    "images/gallery/mujoco-pose-1.jpg",
+    "images/gallery/mujoco-pose-2.jpg",
+    "images/gallery/mujoco-pose-3.jpg"
    ]
   }
  ]
