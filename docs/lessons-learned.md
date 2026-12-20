@@ -31,7 +31,7 @@ type of game"): update both together.
 | Always compare with guessing (most common answer) | every model card |
 | Driving: let a simple rule set the speed, learn only steering | CarRacing student 58% of new tracks, never on grass |
 | Warm up the model before a real-time control loop, or the safety watchdog stops it | CarRacing G05 |
-| Shared "Smart Base" models did not help yet (12/12 runs worse than from zero) | `docs/genre-base-models.md` (third try: gentle training, in progress) |
+| Shared "Smart Base" models did not help (18/18 runs worse than from zero); gentler training on top of the base made it worse, so the base features themselves are the problem | `docs/genre-base-models.md` (three tries, all FAIL) |
 | A scripted or game-AI "driver" must be named honestly in videos | FlightGear tutorial fix |
 
 ## 3. Bots in games built for bots (online-allowed, run locally)
