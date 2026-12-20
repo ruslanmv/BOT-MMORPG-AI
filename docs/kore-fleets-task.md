@@ -38,3 +38,7 @@ against `attacker` and against `miner`. Otherwise it fails and the failure is re
 run, so seeds 2001-2050 are unused. The built-in bot founds shipyards faster (5-6 by step
 220 vs our 2-3) and each shipyard's spawn limit grows with time held. Next ideas: found
 shipyards early with small fleets, and mine with fewer, bigger fleets.
+
+**v6 try (2026-12-20, seeds 1-5 only):** founding shipyards earlier (40, 30, 25 or 20 ships
+per shipyard; stop 80-120 steps before the end) changed nothing: 3/10 in every setting. The
+expansion rule is not what limits the bot. Still paused; final seeds unused.
