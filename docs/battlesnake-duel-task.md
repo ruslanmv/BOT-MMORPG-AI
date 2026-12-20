@@ -39,3 +39,15 @@ Final test, seeds 10001-10200, run once (snake file hash unchanged, `8fc0af75e33
 Honest scope: these are simple local baselines, not the public arena's strong snakes. Next
 (new rule first): duels against stronger open-source snakes, 4-snake free-for-all, and, with the
 owner's OK, a public arena entry. Data: `docs/battlesnake-results/`.
+
+## Online (owner's OK, 2026-12-20)
+The planner snake is hosted for free as a Hugging Face Space (`devtools/battlesnake/space/`:
+`snakes.py planner` in a Docker image, listening on port 7860 with `BIND=0.0.0.0`; the move
+code is the tested one, only the bind address is new). To enter the public arena the owner
+adds the Space's URL as a Battlesnake in their own play.battlesnake.com account.
+
+**Deployed 2026-12-20:** https://ruslanmv-botmmo-battlesnake.hf.space (Space
+`ruslanmv/botmmo-battlesnake`, free `cpu-basic` hardware, $0). Checked: `GET /` returns the
+snake info and `POST /move` returns a move. Arena entry: the owner adds this URL in their
+play.battlesnake.com account (Create Battlesnake → URL), then picks a game mode (an account
+login can't be done from here).

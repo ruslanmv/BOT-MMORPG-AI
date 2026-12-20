@@ -12,7 +12,8 @@
       "bot": "devtools/screeps/bots/planner.js",
       "design": "node devtools/screeps/bench.js --seeds 1001-1003 --ticks 3000 --players idle,naive,planner",
       "needs": "node + npm install in devtools/screeps",
-      "next": "official server deployment needs the owner's OK"
+      "next": "official server deployment needs the owner's OK",
+      "online": "blocked: official world needs a paid Steam purchase + account token ($0 ceiling)"
     },
     {
       "id": "battlesnake",
@@ -22,7 +23,8 @@
       "doc": "docs/battlesnake-duel-task.md",
       "bot": "devtools/battlesnake/snakes.py",
       "design": "python devtools/battlesnake/duel.py --engine $BATTLESNAKE_ENGINE --seeds 1-20 --opponent safe",
-      "needs": "Go engine: GOPATH=... go install github.com/BattlesnakeOfficial/rules/cli/battlesnake@latest"
+      "needs": "Go engine: GOPATH=... go install github.com/BattlesnakeOfficial/rules/cli/battlesnake@latest",
+      "online": "https://ruslanmv-botmmo-battlesnake.hf.space (free HF Space; owner adds it in their Battlesnake account)"
     },
     {
       "id": "battlecode",
