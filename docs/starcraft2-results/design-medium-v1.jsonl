@@ -1,0 +1,9 @@
+{"map": "AcropolisLE", "enemy_race": "Terran", "difficulty": "Medium", "seed": 1000, "result": "Victory", "won": true, "game_seconds": 623.0, "seconds": 60.1}
+{"map": "AcropolisLE", "enemy_race": "Zerg", "difficulty": "Medium", "seed": 1000, "result": "Victory", "won": true, "game_seconds": 625.2, "seconds": 65.8}
+{"map": "AcropolisLE", "enemy_race": "Protoss", "difficulty": "Medium", "seed": 1000, "result": "Victory", "won": true, "game_seconds": 610.2, "seconds": 58.3}
+{"map": "ThunderbirdLE", "enemy_race": "Terran", "difficulty": "Medium", "seed": 1000, "result": "Victory", "won": true, "game_seconds": 653.8, "seconds": 65.2}
+{"map": "ThunderbirdLE", "enemy_race": "Zerg", "difficulty": "Medium", "seed": 1000, "result": "Victory", "won": true, "game_seconds": 643.6, "seconds": 66.6}
+{"map": "ThunderbirdLE", "enemy_race": "Protoss", "difficulty": "Medium", "seed": 1000, "result": "Victory", "won": true, "game_seconds": 621.1, "seconds": 58.4}
+{"map": "TritonLE", "enemy_race": "Terran", "difficulty": "Medium", "seed": 1000, "result": "Victory", "won": true, "game_seconds": 630.0, "seconds": 56.0}
+{"map": "TritonLE", "enemy_race": "Zerg", "difficulty": "Medium", "seed": 1000, "result": "Victory", "won": true, "game_seconds": 624.8, "seconds": 58.9}
+{"map": "TritonLE", "enemy_race": "Protoss", "difficulty": "Medium", "seed": 1000, "result": "Victory", "won": true, "game_seconds": 623.8, "seconds": 54.7}

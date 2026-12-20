@@ -21,3 +21,12 @@ WintersGateLE. Each final map is played against each race at each difficulty, tw
 
 **Pass:** our bot wins **at least 95 %** of the final games against **Medium** and **at
 least 70 %** against **Hard**. Otherwise it fails and the failure is recorded.
+
+## Design (2026-12-20, design maps only)
+
+| Version | vs Medium | vs Hard | Change |
+|---|---|---|---|
+| v1 | 9 / 9 | 9 / 9, then 2 / 3 on a re-check | a Terran game hit the 30-min limit: lifted-off buildings hid in a corner |
+| v2 | — | **9 / 9** (all won in under 13 game-minutes) | with nothing in sight, the fleet splits and sweeps every base **and the map corners/edges** |
+
+**Frozen before the final:** `devtools/sc2/bots.py` sha256 `fac31bd16ee1e56e…`.
