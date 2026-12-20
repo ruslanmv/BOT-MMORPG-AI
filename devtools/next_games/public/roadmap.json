@@ -245,17 +245,6 @@
    "store": null
   },
   {
-   "id": "google-research-football",
-   "title": "Google Research Football",
-   "genre": "football",
-   "section": "in_development",
-   "where": "PC (Linux & Windows)",
-   "headline": null,
-   "badge": null,
-   "image": "img/google-research-football.jpg",
-   "store": null
-  },
-  {
    "id": "hungry-geese",
    "title": "Hungry Geese",
    "genre": "arena",
@@ -727,6 +716,17 @@
    "badge": "Test world",
    "image": "img/flare.jpg",
    "store": "flare-screens"
+  },
+  {
+   "id": "google-research-football",
+   "title": "Google Research Football",
+   "genre": "football",
+   "section": "available",
+   "where": "PC (Linux & Windows)",
+   "headline": "86% right on 3 new matches (744 of 863 pictures)",
+   "badge": "Test world",
+   "image": "img/google-research-football.jpg",
+   "store": "gfootball-ball"
   },
   {
    "id": "knights-archers-zombies",
