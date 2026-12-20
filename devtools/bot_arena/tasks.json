@@ -177,6 +177,17 @@
       "design": ".dev-data/sims/venv-kaggle/bin/python devtools/rps/duel.py --a finder --seeds 1-5 --out runs.jsonl",
       "needs": "pip install kaggle-environments==1.33.3 into .dev-data/sims/venv-kaggle",
       "next": "opponents that adapt (e.g. our own bot, or a strong public RPS bot run locally)"
+    },
+    {
+      "id": "planet-wars",
+      "title": "Planet Wars (Kaggle / 2010 Google AI Challenge, local engine)",
+      "status": "PASS (98/100 vs nearest_enemy, 100/100 vs random)",
+      "doc": "docs/planet-wars-task.md",
+      "data": "docs/planet-wars-results/",
+      "bot": "devtools/planetwars/bots.py",
+      "design": ".dev-data/sims/venv-kaggle/bin/python devtools/planetwars/duel.py --a planner --b nearest_enemy --seeds 1-20 --out runs.jsonl",
+      "needs": "pip install kaggle-environments==1.33.3 into .dev-data/sims/venv-kaggle",
+      "next": "a stronger opponent (e.g. a classic AI Challenge bot ported locally)"
     }
   ]
 }

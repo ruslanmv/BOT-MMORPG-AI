@@ -32,3 +32,14 @@ against `random`. Otherwise it fails and the failure is recorded.
 | v3 (seeds 1-20) | **40 / 40** | **40 / 40** | (checked again after removing an unused line) |
 
 **Frozen before the final:** `devtools/planetwars/bots.py` sha256 `a8dcc35e709010aa…`.
+
+## Final result (2026-12-20): **PASS**
+Seeds 6001-6050, sides swapped, run once; `bots.py` hash unchanged after the run (`a8dcc35e…`).
+
+| Opponent | planner wins | Rule |
+|---|---|---|
+| nearest_enemy | **98 / 100** | ≥ 90 % |
+| random | **100 / 100** | ≥ 95 % |
+
+Data: `docs/planet-wars-results/`. Both opponents are the engine's built-in bots. Entering
+the online Kaggle competition would be a public entry and needs the owner's OK.
