@@ -311,17 +311,6 @@
    "store": null
   },
   {
-   "id": "mujoco-humanoid-gymnasium",
-   "title": "MuJoCo humanoid (Gymnasium)",
-   "genre": "physics",
-   "section": "coming_next",
-   "where": "PC (Linux & Windows)",
-   "headline": null,
-   "badge": null,
-   "image": null,
-   "store": null
-  },
-  {
    "id": "naev",
    "title": "Naev",
    "genre": "space",
@@ -782,6 +771,17 @@
    "badge": "Test world",
    "image": "img/miniworld.jpg",
    "store": "miniworld-box"
+  },
+  {
+   "id": "mujoco-humanoid-gymnasium",
+   "title": "MuJoCo humanoid (Gymnasium)",
+   "genre": "physics",
+   "section": "available",
+   "where": "PC (Linux & Windows)",
+   "headline": "91% right on 15 new falls (1,022 of 1,125 pictures)",
+   "badge": "Test world",
+   "image": null,
+   "store": "mujoco-pose"
   },
   {
    "id": "nethack",
