@@ -103,3 +103,39 @@ def test_ai_teacher_settings_pane_is_wired():
         "/premium/gateway/preflight",
     ):
         assert route in TEACHER_JS
+
+
+def test_compact_setup_panel_reuses_existing_data_and_keeps_safety():
+    """Compact Setup panel (frontend only): presets, recordings and plan summary come
+    from the existing APIs; consent, blockers and approval stay visible and required."""
+    js = PREMIUM_JS
+    # recordings come from the label panel's endpoint and its real fields, per game
+    assert '"/premium/label/datasets"' in js
+    for field in ("human_labeled", "min_needed", "train_frames", "ready_for_training"):
+        assert "d." + field in js, field
+    assert "d.game_id === s.game_id" in js
+    assert "disabled: !ready" in js  # incomplete recordings are not selectable
+    # presets are read from the catalog, never hardcoded
+    assert "Object.entries(state.catalog.efforts)" in js
+    assert "Up to 15" not in js and "Up to 30" not in js and "Up to 60" not in js
+    assert "Other training options" not in js
+    # manual dataset entry is kept under Advanced settings
+    adv = js[
+        js.index("  function advanced() {") : js.index("  async function startJob() {")
+    ]
+    assert 'id: "pm-dataset"' in adv and "teacherBox()" in adv
+    # consent and plan status are rendered outside the collapsed section
+    setup = js[
+        js.index("  function renderSetup() {") : js.index("  // Tips per type of game")
+    ]
+    assert "consentBox()" in setup and "planStatus()" in setup
+    assert "consentBox()" not in adv and "planStatus()" not in adv
+    # the summary shows the server plan's real limits
+    for key in (
+        "p.max_wall_time_s",
+        "p.max_storage_mb",
+        "p.max_cost_usd",
+        "p.max_teacher_requests",
+    ):
+        assert key in setup, key
+    assert "disabled: !ready || cloudNeedsConsent" in setup

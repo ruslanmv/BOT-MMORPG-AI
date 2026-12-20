@@ -57,6 +57,7 @@
     starting: false, job: null, pollTimer: null, pollFails: 0, lost: false, cancelling: false,
     error: "", notice: "", confirmRestore: false, lastLive: "",
     teacher: null, teacherTouched: false, account: null, models: null, capture: undefined,
+    datasets: null, datasetsError: "", advOpen: false, recipeOpen: false,
   };
 
   // ------------------------------------------------------------------ api
@@ -309,6 +310,7 @@
     if (!state.catalog.efforts[s.effort]) s.effort = Object.keys(state.catalog.efforts)[0];
     if (!s.teacher_route || !teachersFor(s.mode).includes(s.teacher_route)) chooseTeacher(defaultTeacher());
     loadTeacher();
+    if (s.platform_id !== "research_sim") loadDatasets();
     schedulePlan();
   }
 
@@ -337,7 +339,7 @@
     const s = state.sel;
     const out = [];
     if (!s.task_id) out.push("Choose a learning goal.");
-    if (s.platform_id !== "research_sim" && !s.dataset_id) out.push("This game needs an approved set of recorded frames (dataset). Collect and label one below in “Label your own frames”, then enter its name.");
+    if (s.platform_id !== "research_sim" && !s.dataset_id) out.push("Choose a ready recording above. No recording yet? Record and label one in “Label your own frames” below.");
     if (s.teacher_route.startsWith("ollabridge") && !s.teacher_model) out.push("Choose the teacher's vision model in Settings → AI Teacher.");
     if (s.teacher_route === "ollabridge_cloud" && state.account && !state.account.signed_in && !state.account.env_key) out.push("Connect your OllaBridge account in Settings → AI Teacher, or pick another teacher.");
     if (s.teacher_route === "ollabridge_cloud" && !s.cloud_consent && !out.length) out.push("Tick the box below to allow OllaBridge Cloud for this plan, or pick another teacher.");
@@ -369,60 +371,179 @@
 
   function minutes(sec) { return Math.max(1, Math.round(sec / 60)); }
 
+  // Small line icons for the Setup panel (stroke = currentColor).
+  const ICONS = {
+    gamepad: ["M6 11h4M8 9v4", "M15 12h.01M18 10h.01", "M17.3 5H6.7a4 4 0 0 0-3.9 3.2l-1.1 6.1A2.6 2.6 0 0 0 6.2 16.6L8 15h8l1.8 1.6a2.6 2.6 0 0 0 4.5-2.3l-1.1-6.1A4 4 0 0 0 17.3 5z"],
+    bolt: ["M13 2 4 14h7l-1 8 9-12h-7l1-8z"],
+    scale: ["M12 3v18", "M7 21h10", "M5 7h14", "M5 7l-3 7a3 3 0 0 0 6 0z", "M19 7l-3 7a3 3 0 0 0 6 0z"],
+    rocket: ["M4.5 16.5c-1.5 1.3-2 5-2 5s3.7-.5 5-2c.7-.8.7-2.1-.1-2.9a2.2 2.2 0 0 0-2.9-.1z", "M12 15l-3-3a22 22 0 0 1 2-4A12.9 12.9 0 0 1 22 2c0 2.7-.8 7.5-6 11a22 22 0 0 1-4 2z", "M9 12H4s.6-3 2-4c1.6-1.1 5 0 5 0", "M12 15v5s3-.6 4-2c1.1-1.6 0-5 0-5"],
+    clock: ["M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z", "M12 6v6l4 2"],
+    film: ["M3 4h18v16H3z", "M7 4v16M17 4v16M3 8h4M3 12h4M3 16h4M17 8h4M17 12h4M17 16h4"],
+    sliders: ["M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0", "M16 4v4M10 10v4M18 16v4"],
+    bulb: ["M9 18h6M10 22h4", "M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"],
+    swap: ["M16 3l4 4-4 4", "M20 7H4", "M8 21l-4-4 4-4", "M4 17h16"],
+    check: ["M20 6 9 17l-5-5"],
+    play: ["M7 4v16l13-8z"],
+  };
+  function icon(name, size) {
+    return svg("svg", { viewBox: "0 0 24 24", width: size || 24, height: size || 24, fill: "none", stroke: "currentColor", "stroke-width": 1.8, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", class: "pm-ico" },
+      ...(ICONS[name] || ICONS.clock).map((d) => svg("path", { d })));
+  }
+  const EFFORT_ICON = { quick: "bolt", balanced: "scale", advanced: "rocket" };
+
+  // Recordings (labeling datasets) from the existing label panel's endpoint.
+  async function loadDatasets() {
+    try { state.datasets = (await api("GET", "/premium/label/datasets")).datasets || []; }
+    catch (e) { state.datasets = []; state.datasetsError = errText(e); }
+    render();
+  }
+  function openLabelPanel() {
+    const panel = document.getElementById("label-panel");
+    if (!panel) return;
+    panel.open = true; // its own toggle handler shows the label list
+    panel.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  function chooseDataset(id) {
+    const s = state.sel;
+    if (s.dataset_id === id) return;
+    s.dataset_id = id;
+    invalidatePlan(); render(); schedulePlan();
+  }
+
+  function gameBanner(game, plat) {
+    const s = state.sel;
+    const name = game ? game.name.replace(/\s*\([^)]*\)\s*$/, "") : s.game_id;
+    const goals = tasksFor(s.game_id);
+    const usable = goals.filter(([, t]) => game && permitted(game, t.modes[0]));
+    const sub = h("div", { class: "pm-gb-sub" }, h("span", {}, plat ? platformName(plat) : s.platform_id), h("span", { class: "pm-gb-dot", "aria-hidden": "true" }, "·"));
+    if (usable.length > 1) {
+      sub.appendChild(h("label", { class: "pm-sr", for: "pm-goal" }, "Learning goal"));
+      const goal = h("select", { id: "pm-goal", class: "pm-inline-select pm-gb-goal", onchange: changed((e) => {
+        const t = state.catalog.tasks[e.target.value]; s.task_id = e.target.value; s.mode = t.modes[0];
+        if (!teachersFor(s.mode).includes(s.teacher_route)) chooseTeacher(defaultTeacher());
+      }) });
+      for (const [tid, t] of goals) {
+        const ok = permitted(game, t.modes[0]);
+        goal.appendChild(h("option", { value: tid, disabled: !ok, selected: s.task_id === tid }, goalText(tid, t) + (ok ? "" : " — not available for this game")));
+      }
+      sub.appendChild(goal);
+    } else {
+      const t = state.catalog.tasks[s.task_id];
+      sub.appendChild(h("span", { id: "pm-goal-text" }, t ? goalText(s.task_id, t) : "No learning goal available"));
+    }
+    return h("div", { class: "pm-gamebar" },
+      h("span", { class: "pm-gb-icon" }, icon("gamepad", 44)),
+      h("div", { class: "pm-gb-text" }, h("div", { class: "pm-gb-name" }, name), sub),
+      h("button", { type: "button", class: "pm-btn pm-gb-change", onclick: () => { state.view = "game"; invalidatePlan(); render(); } }, icon("swap", 20), "Change game"));
+  }
+
+  function effortCards() {
+    const s = state.sel;
+    const efforts = Object.entries(state.catalog.efforts);
+    return radioKeys(h("div", { class: "pm-efforts pm-efforts--row", role: "radiogroup", "aria-label": "Training time" },
+      efforts.map(([k, e]) => radioCard(s.effort === k, { class: "pm-card-choice pm-eff" + (s.effort === k ? " selected" : ""), "data-effort": k, onclick: changed(() => { s.effort = k; }) },
+        h("span", { class: "pm-eff-icon" }, icon(EFFORT_ICON[k] || "clock", 30)),
+        h("span", { class: "pm-eff-text" }, h("span", { class: "pm-eff-name" }, e.label), h("span", { class: "pm-eff-time" }, `Up to ${minutes(e.max_wall_time_s)} min`)),
+        s.effort === k ? h("span", { class: "pm-eff-check" }, icon("check", 16)) : null))));
+  }
+
+  function recordingsBox() {
+    const s = state.sel;
+    const box = h("div", { class: "pm-recs" });
+    box.appendChild(h("div", { class: "pm-sec-head" },
+      h("h3", { class: "pm-sec-title", id: "pm-recs-h" }, "Your recordings"),
+      h("button", { type: "button", class: "pm-link", onclick: openLabelPanel }, "Label frames")));
+    if (state.datasets === null) { box.appendChild(h("p", { class: "pm-dim", role: "status" }, "Loading your recordings…")); return box; }
+    const mine = state.datasets.filter((d) => d.game_id === s.game_id);
+    if (!mine.length) {
+      box.appendChild(h("div", { class: "pm-rec-empty" },
+        h("span", {}, "No recordings for this game yet. Record and label some frames first."),
+        h("button", { type: "button", class: "pm-link", onclick: openLabelPanel }, "Record & label frames →")));
+    } else {
+      const group = radioKeys(h("div", { class: "pm-rec-list", role: "radiogroup", "aria-labelledby": "pm-recs-h" }));
+      const anySel = mine.some((d) => d.dataset_id === s.dataset_id);
+      mine.forEach((d, i) => {
+        const sel = d.dataset_id === s.dataset_id;
+        const ready = !!d.ready_for_training;
+        const status = ready
+          ? h("span", { class: "pm-rec-status ok" }, h("span", { class: "pm-rec-dot", "aria-hidden": "true" }), "Ready")
+          : h("span", { class: "pm-rec-status warn" }, h("span", { class: "pm-rec-dot", "aria-hidden": "true" }), `Needs labels (${d.human_labeled} of ${d.min_needed})`);
+        group.appendChild(h("button", {
+          type: "button", role: "radio", class: "pm-rec" + (sel ? " selected" : ""), "aria-checked": sel ? "true" : "false",
+          "data-dataset": d.dataset_id, disabled: !ready,
+          tabindex: sel || (!anySel && ready && mine.findIndex((x) => x.ready_for_training) === i) ? "0" : "-1",
+          onclick: () => chooseDataset(d.dataset_id) },
+          h("span", { class: "pm-rec-radio", "aria-hidden": "true" }),
+          h("span", { class: "pm-rec-ico" }, icon("film", 26)),
+          h("span", { class: "pm-rec-text" }, h("span", { class: "pm-rec-name" }, d.dataset_id),
+            h("span", { class: "pm-rec-meta" }, `${d.human_labeled} labeled frames · ${d.train_frames} training frames`)),
+          status));
+      });
+      box.appendChild(group);
+    }
+    if (s.dataset_id && !mine.some((d) => d.dataset_id === s.dataset_id)) {
+      box.appendChild(h("p", { class: "pm-dim" }, `Using “${s.dataset_id}” (typed in Advanced settings).`));
+    }
+    return box;
+  }
+
+  // Plan status: the server's plan is the approval boundary. Always visible.
+  function planStatus() {
+    const blockers = setupBlockers();
+    if (blockers.length) return h("ul", { class: "pm-blockers" }, blockers.map((b) => h("li", {}, b)));
+    if (state.planBusy) return h("p", { class: "pm-status", role: "status" }, "Preparing your training plan…");
+    if (state.planError) {
+      return h("div", { class: "pm-blockers", role: "alert" }, h("strong", {}, "This plan can't start yet: "), state.planError, " ",
+        h("button", { type: "button", class: "pm-link", onclick: () => { state.planKey = ""; proposePlan(); } }, "Try again"));
+    }
+    if (state.session && !state.session.allowed) return h("p", { class: "pm-dim" }, "Checks: " + state.session.reasons.join(" • "));
+    return null;
+  }
+
+  function consentBox() {
+    const s = state.sel;
+    // Cloud: a fresh tick for every plan, before the plan is made (the server
+    // refuses a cloud plan without it). Any later change clears the tick again.
+    if (!(s.teacher_route === "ollabridge_cloud" && s.teacher_model)) return null;
+    return h("label", { class: "pm-consent" },
+      h("input", { type: "checkbox", checked: s.cloud_consent, onchange: (e) => { s.cloud_consent = e.target.checked; state.plan = null; state.planKey = ""; state.planError = ""; render(); schedulePlan(); } }),
+      h("span", {}, `For this plan only: send up to ${s.max_teacher_requests} of my approved frames to OllaBridge Cloud (${s.teacher_model}). Spending stays at $0. Nothing else is shared.`));
+  }
+
   function renderSetup() {
     const s = state.sel;
     const game = gameOf(s.game_id);
     const plat = state.catalog.platforms.find((p) => p.platform_id === s.platform_id);
-    const box = h("section", { class: "pm-panel", "aria-labelledby": "pm-h" });
-    box.appendChild(h("h2", { id: "pm-h", tabindex: "-1" }, "Let's train your AI"));
-    box.appendChild(h("p", { class: "pm-lead" }, `${game ? game.name : s.game_id} · ${plat ? platformName(plat) : s.platform_id}`));
+    const box = h("section", { class: "pm-panel pm-setup", "aria-labelledby": "pm-h" });
+    box.appendChild(h("h2", { id: "pm-h", tabindex: "-1", class: "pm-sr" }, "Let's train your AI"));
+    box.appendChild(gameBanner(game, plat));
 
-    // Learning goal
-    box.appendChild(h("label", { class: "pm-label", for: "pm-goal" }, "Learning goal"));
-    const goal = h("select", { id: "pm-goal", class: "pm-select", onchange: changed((e) => {
-      const t = state.catalog.tasks[e.target.value]; s.task_id = e.target.value; s.mode = t.modes[0];
-      if (!teachersFor(s.mode).includes(s.teacher_route)) chooseTeacher(defaultTeacher());
-    }) });
-    for (const [tid, t] of tasksFor(s.game_id)) {
-      const ok = permitted(game, t.modes[0]);
-      goal.appendChild(h("option", { value: tid, disabled: !ok, selected: s.task_id === tid }, goalText(tid, t) + (ok ? "" : " — not available for this game")));
-    }
-    box.appendChild(goal);
+    box.appendChild(h("h3", { class: "pm-sec-title" }, "Training time"));
+    box.appendChild(effortCards());
 
-    // Training time
-    box.appendChild(h("h3", { class: "pm-label" }, "Training time"));
-    const efforts = Object.entries(state.catalog.efforts);
-    const quick = efforts.find(([k]) => k === "quick") || efforts[0];
-    const others = efforts.filter(([k]) => k !== quick[0]);
-    const shown = state.showMore || s.effort !== quick[0] ? [quick, ...others] : [quick];
-    const grid = radioKeys(h("div", { class: "pm-efforts", role: "radiogroup", "aria-label": "Training time" },
-      shown.map(([k, e]) => radioCard(s.effort === k, { onclick: changed(() => { s.effort = k; }) },
-        h("span", { class: "pm-eff-name" }, k === "quick" ? "Quick training" : e.label),
-        h("span", { class: "pm-dim" }, `Up to ${minutes(e.max_wall_time_s)} minutes`)))));
-    if (!(state.showMore || s.effort !== quick[0]) && others.length) {
-      grid.appendChild(h("button", { type: "button", class: "pm-card-choice pm-more-choice", onclick: () => { state.showMore = true; render(); } },
-        h("span", { class: "pm-eff-name" }, "Other training options"), h("span", { class: "pm-dim" }, "Choose from available presets")));
-    }
-    box.appendChild(grid);
+    // Real games need an approved, labeled recording; the simulator makes its own data.
+    if (s.platform_id !== "research_sim") box.appendChild(recordingsBox());
 
-    // Data (real games need an approved, labeled dataset)
-    if (s.platform_id !== "research_sim") {
-      box.appendChild(h("label", { class: "pm-label", for: "pm-dataset" }, "Your recorded frames (dataset name)"));
-      box.appendChild(h("input", { id: "pm-dataset", class: "pm-input", type: "text", value: s.dataset_id, placeholder: "e.g. my-recording-2026-12-12", oninput: (e) => { s.dataset_id = e.target.value.trim(); invalidatePlan(); schedulePlanSoon(); }, onchange: () => render() }));
-      box.appendChild(h("p", { class: "pm-dim" }, "Collect and tag your own frames in “Label your own frames” below. Only those frames are used."));
-    }
-
-    if (s.platform_id !== "research_sim") box.appendChild(recipeBox());
-    box.appendChild(teacherBox());
     box.appendChild(advanced());
+    if (s.platform_id !== "research_sim") box.appendChild(recipeBox());
+    const consent = consentBox();
+    if (consent) box.appendChild(consent);
+    const status = planStatus();
+    if (status) box.appendChild(status);
 
     const blockers = setupBlockers();
     const cloudNeedsConsent = s.teacher_route === "ollabridge_cloud" && !s.cloud_consent;
     const ready = !blockers.length && state.plan && state.planKey === JSON.stringify(s) && !state.planBusy && !state.starting;
-    box.appendChild(h("div", { class: "pm-actions" },
-      h("button", { type: "button", class: "pm-btn", onclick: () => { state.view = "game"; invalidatePlan(); render(); } }, "Back"),
-      h("button", { type: "button", id: "pm-start", class: "pm-btn pm-btn--primary", disabled: !ready || cloudNeedsConsent, "aria-busy": state.starting ? "true" : null, onclick: startJob },
-        state.starting ? "Starting…" : "Approve & start training")));
+    const p = state.plan;
+    const summary = p
+      ? [h("div", { class: "pm-sum-main" }, `Up to ${minutes(p.max_wall_time_s)} min · ${p.max_storage_mb} MB limit · $${p.max_cost_usd.toFixed(2)}`
+          + (p.max_teacher_requests ? ` · up to ${p.max_teacher_requests} teacher requests` : "")),
+        h("div", { class: "pm-sum-sub" }, "Your current AI stays unchanged.")]
+      : [h("div", { class: "pm-sum-main" }, "Training plan"), h("div", { class: "pm-sum-sub" }, state.planBusy ? "Preparing your plan…" : "Appears when the setup is complete.")];
+    box.appendChild(h("div", { class: "pm-setup-foot" },
+      h("div", { class: "pm-sum" }, h("span", { class: "pm-sum-ico" }, icon("clock", 26)), h("div", {}, ...summary)),
+      h("button", { type: "button", id: "pm-start", class: "pm-btn pm-btn--primary pm-btn--go", disabled: !ready || cloudNeedsConsent, "aria-busy": state.starting ? "true" : null, onclick: startJob },
+        icon("play", 20), state.starting ? "Starting…" : "Approve & start training")));
     return box;
   }
 
@@ -430,13 +551,13 @@
   // they never change the plan.
   function recipeBox() {
     const recipes = (state.catalog && state.catalog.recipes) || [];
-    const d = h("details", { class: "pm-recipe", id: "pm-recipe" });
+    const d = h("details", { class: "pm-recipe pm-disclosure", id: "pm-recipe" });
     if (!recipes.length) return d;
     if (!state.recipeGenre) state.recipeGenre = recipes[0].genre;
     const r = recipes.find((x) => x.genre === state.recipeGenre) || recipes[0];
     d.open = !!state.recipeOpen;
     d.addEventListener("toggle", () => { state.recipeOpen = d.open; });
-    d.appendChild(h("summary", {}, "💡 Tips for your type of game"));
+    d.appendChild(h("summary", {}, icon("bulb", 20), h("span", {}, "Game tips")));
     d.appendChild(h("label", { class: "pm-label", for: "pm-recipe-genre" }, "Type of game"));
     const sel = h("select", { id: "pm-recipe-genre", class: "pm-select", onchange: (e) => { state.recipeGenre = e.target.value; render(); } });
     for (const x of recipes) sel.appendChild(h("option", { value: x.genre, selected: x.genre === r.genre }, x.label));
@@ -488,37 +609,21 @@
     }
     lines.forEach((l) => box.appendChild(h("p", { class: "pm-dim" }, l)));
 
-    // Plan status: the server's plan is the approval boundary.
-    const blockers = setupBlockers();
-    if (blockers.length) {
-      box.appendChild(h("ul", { class: "pm-blockers" }, blockers.map((b) => h("li", {}, b))));
-    } else if (state.planBusy) {
-      box.appendChild(h("p", { class: "pm-status", role: "status" }, "Preparing your training plan…"));
-    } else if (state.planError) {
-      box.appendChild(h("div", { class: "pm-blockers", role: "alert" }, h("strong", {}, "This plan can't start yet: "), state.planError, " ",
-        h("button", { type: "button", class: "pm-link", onclick: () => { state.planKey = ""; proposePlan(); } }, "Try again")));
-    } else if (state.plan) {
-      const p = state.plan;
-      box.appendChild(h("p", { class: "pm-plan-line" },
-        `Plan ready for approval • $${p.max_cost_usd.toFixed(2)} spending • ${p.max_storage_mb} MB limit • up to ${minutes(p.max_wall_time_s)} min`
-        + (p.max_teacher_requests ? ` • up to ${p.max_teacher_requests} teacher requests` : "")));
-      box.appendChild(h("p", { class: "pm-ok" }, "Your current AI will not be replaced automatically."));
-      if (state.session && !state.session.allowed) box.appendChild(h("p", { class: "pm-dim" }, "Checks: " + state.session.reasons.join(" • ")));
-    }
-
-    // Cloud: a fresh tick for every plan, before the plan is made (the server
-    // refuses a cloud plan without it). Any later change clears the tick again.
-    if (s.teacher_route === "ollabridge_cloud" && s.teacher_model) {
-      box.appendChild(h("label", { class: "pm-consent" },
-        h("input", { type: "checkbox", checked: s.cloud_consent, onchange: (e) => { s.cloud_consent = e.target.checked; state.plan = null; state.planKey = ""; state.planError = ""; render(); schedulePlan(); } }),
-        h("span", {}, `For this plan only: send up to ${s.max_teacher_requests} of my approved frames to OllaBridge Cloud (${s.teacher_model}). Spending stays at $0. Nothing else is shared.`)));
-    }
     return box;
   }
 
   function advanced() {
     const s = state.sel;
-    const d = h("details", { class: "pm-more" }, h("summary", {}, "Advanced settings & full training plan"));
+    const [teacherName] = TEACHER_TEXT[s.teacher_route] || [s.teacher_route || ""];
+    const d = h("details", { class: "pm-more pm-adv", id: "pm-adv" },
+      h("summary", {}, icon("sliders", 20), h("span", { class: "pm-adv-title" }, "Advanced settings"), h("span", { class: "pm-adv-teacher" }, teacherName)));
+    d.open = !!state.advOpen;
+    d.addEventListener("toggle", () => { state.advOpen = d.open; });
+    d.appendChild(teacherBox());
+    if (s.platform_id !== "research_sim") {
+      d.appendChild(h("label", { class: "pm-label", for: "pm-dataset" }, "Dataset name (other supported datasets)"));
+      d.appendChild(h("input", { id: "pm-dataset", class: "pm-input", type: "text", value: s.dataset_id, placeholder: "e.g. my-recording-2026-12-12", oninput: (e) => { s.dataset_id = e.target.value.trim(); invalidatePlan(); schedulePlanSoon(); }, onchange: () => render() }));
+    }
     if (s.teacher_route.startsWith("ollabridge") && s.mode === "visual_only" && (s.platform_id === "research_sim" || s.dataset_id)) {
       d.appendChild(h("label", { class: "pm-field" },
         h("input", { type: "checkbox", checked: s.label_source === "teacher", onchange: changed((e) => { s.label_source = e.target.checked ? "teacher" : "genuine"; if (e.target.checked && s.max_teacher_requests < 100) s.max_teacher_requests = 100; }) }),
@@ -529,7 +634,8 @@
         h("input", { type: "number", min: "1", max: "500", value: s.max_teacher_requests, class: "pm-num", onchange: changed((e) => { s.max_teacher_requests = Math.max(1, Math.min(500, parseInt(e.target.value || "0", 10) || 1)); }) })));
     }
     const p = state.plan;
-    if (!p) { d.appendChild(h("p", { class: "pm-dim" }, "The full plan appears here once it is ready.")); return d; }
+    if (!p) { d.appendChild(h("p", { class: "pm-dim" }, "The full training plan appears here once it is ready.")); return d; }
+    d.appendChild(h("h4", {}, "Full training plan"));
     const rows = [
       ["Game / platform", `${p.game_id} / ${p.platform_id}`],
       ["Game connection", p.connector_id],
@@ -785,6 +891,7 @@
   });
   // From "Label your own frames": train on that dataset with AI teacher labels.
   window.addEventListener("label-dataset-ready", (e) => {
+    loadDatasets();
     state.sel.dataset_id = e.detail.dataset_id;
     state.sel.label_source = "teacher";
     if (state.sel.max_teacher_requests < 100) state.sel.max_teacher_requests = 100;
@@ -814,6 +921,11 @@
     }
     render();
   }
+
+  // Closing "Label your own frames" refreshes the recording list.
+  document.addEventListener("toggle", (e) => {
+    if (e.target && e.target.id === "label-panel" && !e.target.open && state.view === "setup") loadDatasets();
+  }, true);
 
   window.PremiumAutoTeach = { onShow, _state: state };
 })();
