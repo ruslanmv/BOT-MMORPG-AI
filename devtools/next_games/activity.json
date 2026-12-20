@@ -90,6 +90,18 @@
    "game_id": "google-research-football",
    "event": "done",
    "text": "Owner: made the 'where is the ball' model public (Recommended)"
+  },
+  {
+   "time": "2026-12-20T22:39Z",
+   "game_id": "armagetron-advanced",
+   "event": "start",
+   "text": "Model factory: round phase (early / mid / late) screen model"
+  },
+  {
+   "time": "2026-12-20T23:00Z",
+   "game_id": "armagetron-advanced",
+   "event": "done",
+   "text": "Published autoteach-armagetron-phase (test world): 68% on 3 new sessions, macro-F1 0.69"
   }
  ]
 }

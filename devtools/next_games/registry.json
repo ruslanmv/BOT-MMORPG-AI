@@ -1,12 +1,12 @@
 {
  "schema": "game-scout.v2",
- "built": "2026-12-20T22:30Z",
+ "built": "2026-12-20T23:00Z",
  "counters": {
   "total_games": 100,
-  "available_models": 19,
+  "available_models": 20,
   "currently_developing": 0,
   "training": 0,
-  "passed_evaluation": 31,
+  "passed_evaluation": 32,
   "ready_for_recording": 1,
   "ready_for_studio": 3,
   "published_tutorials": 2,
@@ -105,6 +105,18 @@
    "game_id": "google-research-football",
    "event": "done",
    "text": "Owner: made the 'where is the ball' model public (Recommended)"
+  },
+  {
+   "time": "2026-12-20T22:39Z",
+   "game_id": "armagetron-advanced",
+   "event": "start",
+   "text": "Model factory: round phase (early / mid / late) screen model"
+  },
+  {
+   "time": "2026-12-20T23:00Z",
+   "game_id": "armagetron-advanced",
+   "event": "done",
+   "text": "Published autoteach-armagetron-phase (test world): 68% on 3 new sessions, macro-F1 0.69"
   }
  ],
  "games": [
@@ -6287,23 +6299,23 @@
    "viral": 3,
    "priority": 40,
    "development": {
-    "stage": "PLANNED",
+    "stage": "COMPLETED",
     "current_task": null,
     "active_job": null,
-    "last_activity": null,
-    "latest_milestone": null,
+    "last_activity": "2026-12-20T23:00Z",
+    "latest_milestone": "Published autoteach-armagetron-phase (test world): 68% on 3 new sessions, macro-F1 0.69",
     "next_action": "light cycles",
     "blockers": []
    },
    "evaluation": {
-    "status": "NOT_TESTED",
-    "verdict": null,
-    "evidence": null
+    "status": "PASSED",
+    "verdict": "68% right",
+    "evidence": "docs/games/catalog.json"
    },
    "model": {
-    "repo": null,
-    "audience": null,
-    "verdict": null
+    "repo": "ruslanmv/autoteach-armagetron-phase",
+    "audience": "dev",
+    "verdict": "68% right in 3 new game sessions (421 of 619 pictures)"
    },
    "media": {
     "status": "SCREENSHOTS_READY",
@@ -6334,7 +6346,7 @@
     "in_studio_handoff": false
    },
    "release": {
-    "status": "INTERNAL",
+    "status": "AVAILABLE",
     "estimated_date": null
    },
    "notes": "light cycles",
