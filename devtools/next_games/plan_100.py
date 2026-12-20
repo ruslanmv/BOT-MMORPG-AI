@@ -1,6 +1,6 @@
 """The 100-game plan: data + a local HTML page (dev only, not part of the public website).
 
-  python3 devtools/next_games/plan_100.py      -> devtools/next_games/plan_100.json + plan.html
+  python3 devtools/next_games/plan_100.py      -> devtools/next_games/plan_100.json + plan.html + scout.html
 
 Priority rule (owner, 2026-12-20): games that run in the Claude sandbox (Linux, CPU, 4 cores) first,
 then the best-looking, most viral free games, bots allowed (built for bots, own/private servers or
@@ -963,6 +963,7 @@ def page(rows: list[dict]) -> str:
     return f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>BOT-MMORPG-AI: 100-game plan (dev)</title>
 <meta name="robots" content="noindex"><style>{CSS}</style></head><body>
 <h1>100-game plan</h1>
+<a style="color:#67e1d0" href="scout.html">Open Game Scout →</a>
 <p class="sub">Dev only (not on the public site). Priority: runs in the Claude sandbox first, then best-looking and most viral free games where bots are allowed; Windows PC when needed.
 ★ looks and 🔥 viral are our estimates, not measurements. Status comes from our own test records (docs/*-task.md). Built by devtools/next_games/plan_100.py.</p>
 <div class="cards">{"".join(f"<div class='card'><b>{v}</b>{k}</div>" for k, v in cards)}</div>
@@ -979,6 +980,25 @@ for(const r of document.querySelectorAll('#t tr')){{r.style.display=(!w||r.datas
 """
 
 
+def scout_page(rows: list[dict]) -> str:
+    """Embed the plan so a local checkout works without a web server."""
+    data = json.dumps(rows, ensure_ascii=False, indent=2).replace("<", r"\u003c")
+    return f"""<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Game Scout · BOT-MMORPG-AI</title>
+<link rel="stylesheet" href="scout.css">
+<body>
+<script id="plan" type="application/json">{data}</script>
+<script src="previews.js"></script>
+<script src="scout.js"></script>
+</body></html>
+"""
+
+
 def main() -> None:
     rows = build()
     assert len(rows) == 100, len(rows)
@@ -989,7 +1009,8 @@ def main() -> None:
         + "\n"
     )
     (HERE / "plan.html").write_text(page(rows))
-    print(f"{len(rows)} games -> plan_100.json + plan.html")
+    (HERE / "scout.html").write_text(scout_page(rows), encoding="utf-8")
+    print(f"{len(rows)} games -> plan_100.json + plan.html + scout.html")
 
 
 if __name__ == "__main__":
