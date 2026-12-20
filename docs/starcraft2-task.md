@@ -51,3 +51,18 @@ graphics, so videos and a tutorial need a PC with StarCraft II to record the rep
 **Online:** the free bot ladder is AI Arena (aiarena.net). Entering needs an AI Arena account
 (the owner's login) and uploading the bot; it costs nothing.
 **Next (new rule first):** Harder and VeryHard AI.
+
+## Demonstration matches (2026-12-20, for video production; NOT the final test)
+New seeds (9001-9003), design maps, the same frozen bot (`bots.py` sha `fac31bd1…`, checked by
+`devtools/sc2/demo.py`, which adds a snapshot log every 10 game-seconds and saves the native replay).
+
+| Map | Enemy | AI | Seed | Result | Game minutes |
+|---|---|---|---|---|---|
+| AcropolisLE | Terran | Hard | 9002 | **Victory** | 9.1 |
+| ThunderbirdLE | Zerg | Hard | 9001 | **Victory** | 9.4 |
+| TritonLE | Protoss | Hard | 9003 | **Victory** | 12.2 |
+
+Files: `docs/starcraft2-results/demonstrations/` (`.SC2Replay`, `.events.jsonl` with snapshots,
+first_contact, own_army_lost, enemy_structures_down and result, and a `.json` summary).
+Editorial note: "won all 48 test matches" is supported (final run, every game a victory); Skyfleet is a
+programmed strategy bot, not a trained neural network.

@@ -1,0 +1,19 @@
+{
+ "schema": "bot-gameplay-capture.v1 (draft)",
+ "task": "hungry-geese",
+ "video": "hungry_geese-final-seed4003-clean.mp4",
+ "sha256": "295347cf76e5188e843255235d3134d9c0277ca44604de2eceeaa8ba0308af16",
+ "what": "Kaggle's official replay viewer recorded in Chromium (devtools/bot_arena/video/record_replay.js); no overlay or captions",
+ "game": "first final-test game our frozen bot won from seat 1 (one of the wins, not a cherry-picked best)",
+ "seed": 4003,
+ "rewards": [
+  18906,
+  201,
+  18821,
+  13911
+ ],
+ "player_speed": "4",
+ "fps": 30,
+ "size": "1280x720",
+ "seconds": 105.5
+}
