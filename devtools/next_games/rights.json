@@ -1127,7 +1127,7 @@
   "commercial_promotion": false,
   "youtube_clearance": "never",
   "legal_review_required": true,
-  "reason": "Online game whose terms forbid automation (or watch-only): never play it with a bot or publish models."
+  "reason": "Online game whose terms forbid bots: we publish nothing for it. The app still works with it; players use it on their own PC at their own responsibility."
  },
  "War Thunder (replays only)": {
   "category": "restricted",
@@ -1139,7 +1139,7 @@
   "commercial_promotion": false,
   "youtube_clearance": "never",
   "legal_review_required": true,
-  "reason": "Online game whose terms forbid automation (or watch-only): never play it with a bot or publish models."
+  "reason": "Online game whose terms forbid bots: we publish nothing for it. The app still works with it; players use it on their own PC at their own responsibility."
  },
  "World of Tanks (replays only)": {
   "category": "restricted",
@@ -1151,7 +1151,7 @@
   "commercial_promotion": false,
   "youtube_clearance": "never",
   "legal_review_required": true,
-  "reason": "Online game whose terms forbid automation (or watch-only): never play it with a bot or publish models."
+  "reason": "Online game whose terms forbid bots: we publish nothing for it. The app still works with it; players use it on their own PC at their own responsibility."
  },
  "Apex Legends (watch only)": {
   "category": "restricted",
@@ -1163,7 +1163,7 @@
   "commercial_promotion": false,
   "youtube_clearance": "never",
   "legal_review_required": true,
-  "reason": "Online game whose terms forbid automation (or watch-only): never play it with a bot or publish models."
+  "reason": "Online game whose terms forbid bots: we publish nothing for it. The app still works with it; players use it on their own PC at their own responsibility."
  },
  "Fortnite (watch only)": {
   "category": "restricted",
@@ -1175,7 +1175,7 @@
   "commercial_promotion": false,
   "youtube_clearance": "never",
   "legal_review_required": true,
-  "reason": "Online game whose terms forbid automation (or watch-only): never play it with a bot or publish models."
+  "reason": "Online game whose terms forbid bots: we publish nothing for it. The app still works with it; players use it on their own PC at their own responsibility."
  },
  "Path of Exile (watch only)": {
   "category": "restricted",
@@ -1187,7 +1187,7 @@
   "commercial_promotion": false,
   "youtube_clearance": "never",
   "legal_review_required": true,
-  "reason": "Online game whose terms forbid automation (or watch-only): never play it with a bot or publish models."
+  "reason": "Online game whose terms forbid bots: we publish nothing for it. The app still works with it; players use it on their own PC at their own responsibility."
  },
  "Warframe (watch only)": {
   "category": "restricted",
@@ -1199,6 +1199,6 @@
   "commercial_promotion": false,
   "youtube_clearance": "never",
   "legal_review_required": true,
-  "reason": "Online game whose terms forbid automation (or watch-only): never play it with a bot or publish models."
+  "reason": "Online game whose terms forbid bots: we publish nothing for it. The app still works with it; players use it on their own PC at their own responsibility."
  }
 }
