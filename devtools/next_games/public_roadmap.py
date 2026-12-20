@@ -60,6 +60,9 @@ except Exception:  # noqa: BLE001
 
 
 def is_public_game(g: dict) -> bool:
+    # publishing guardrail (rights.py): only distribution-eligible games appear on any public page
+    if g.get("rights", {}).get("category") != "distribution_eligible":
+        return False
     if (
         g["licence"] == "commercial"
         or "observe only" in g["connects"]

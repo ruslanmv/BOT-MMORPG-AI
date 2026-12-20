@@ -392,7 +392,7 @@ G = [
         4,
         5,
         "planned",
-        "open",
+        "MIT sim + franchise IP",
         "local server; Pokémon is Nintendo IP: check before any video",
     ),
     (

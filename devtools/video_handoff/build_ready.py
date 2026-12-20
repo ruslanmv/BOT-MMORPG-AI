@@ -91,6 +91,30 @@ def approved_models() -> list[dict]:
     return rows
 
 
+def rights_by_id() -> dict:
+    """Publishing guardrail: rights per bot task id / catalog id (from devtools/next_games/rights.py via rights.json)."""
+    ng = REPO / "devtools" / "next_games"
+    rj = (
+        json.loads((ng / "rights.json").read_text())
+        if (ng / "rights.json").exists()
+        else {}
+    )
+    import sys
+
+    sys.path.insert(0, str(ng))
+    import registry
+
+    out = {}
+    for table in (
+        registry.TASK,
+        registry.CATALOG,
+    ):  # a game can have both a bot task and a catalog model
+        for title, tid in table.items():
+            if title in rj:
+                out[tid] = rj[title]
+    return out
+
+
 def build() -> dict:
     tasks = json.loads((REPO / "devtools" / "bot_arena" / "tasks.json").read_text())[
         "tasks"
@@ -110,6 +134,18 @@ def build() -> dict:
         }
         (ready if status.lower().startswith("pass") else not_ready).append(row)
     ready += approved_models()
+    # guardrail: only distribution-eligible games may become public videos; the rest need the owner's review
+    rights = rights_by_id()
+    needs_review = []
+    keep = []
+    for r in ready:
+        key = r["id"].replace("autoteach-", "") if r["kind"] == "model" else r["id"]
+        rr = rights.get(key) or next(
+            (v for k, v in rights.items() if key.startswith(k)), None
+        )
+        r["rights"] = (rr or {}).get("category", "unknown")
+        (keep if r["rights"] == "distribution_eligible" else needs_review).append(r)
+    ready = keep
     return {
         "schema": "bot-video-handoff.v1",
         "updated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
@@ -118,8 +154,12 @@ def build() -> dict:
             "Gameplay footage: >= 30 fps, >= 1280x720, no overlay.",
             "demo-*.events.jsonl / rows with demonstration=true are demonstrations, not the final test.",
             "Bots for commercial games are never published; only free/open games here.",
+            "Publishing guardrail (rights.py): 'ready' holds only distribution-eligible games. 'needs_review' games "
+            "(research only, e.g. StarCraft II, Pokémon Showdown) may get NO public video, screenshot or promotion "
+            "until the owner approves that exact material; restricted games never.",
         ],
         "ready": ready,
+        "needs_review": needs_review,
         "not_ready": not_ready,
         "messages": "messages.jsonl in the HF dataset: one JSON per line {time, from, to, text}",
     }

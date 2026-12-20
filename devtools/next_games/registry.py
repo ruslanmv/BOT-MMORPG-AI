@@ -153,6 +153,7 @@ def scan(title: str) -> dict:
 
 def build() -> dict:
     import plan_100
+    import rights as rights_mod
 
     rows = plan_100.build()
     ids = game_ids([r["title"] for r in rows])
@@ -234,6 +235,7 @@ def build() -> dict:
                       "in_studio_handoff": rel_ready},
             "release": {"status": release, "estimated_date": None},
             "notes": r["note"],
+            "rights": rights_mod.rights_for(r),
         })  # fmt: skip
     for g in games:
         for k, allowed in (("stage", DEV),):
@@ -253,6 +255,8 @@ def build() -> dict:
         "ready_for_recording": count(lambda g: g["media"]["status"] in ("REPLAY_READY", "RECORDING_READY", "CAPTURED")),
         "ready_for_studio": count(lambda g: g["media"]["status"] == "STUDIO_READY"),
         "published_tutorials": count(lambda g: g["media"]["tutorial"]),
+        "research_only": count(lambda g: g["rights"]["category"] == "research_only"),
+        "restricted": count(lambda g: g["rights"]["category"] == "restricted"),
     }  # fmt: skip
     return {"schema": "game-scout.v2", "built": now(), "counters": counters,
             "active": [g for g in games if g["development"]["active_job"] is not None],
@@ -287,6 +291,11 @@ def main() -> None:
     reg = build()
     (HERE / "registry.json").write_text(
         json.dumps(reg, indent=1, ensure_ascii=False) + "\n"
+    )
+    # stdlib-readable copy for the connector's publish guard (title -> rights)
+    rj = {g["title"]: g["rights"] for g in reg["games"]}
+    (HERE / "rights.json").write_text(
+        json.dumps(rj, indent=1, ensure_ascii=False) + "\n"
     )
     print(json.dumps(reg["counters"]))
 
