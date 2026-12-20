@@ -39,6 +39,8 @@ ORDER_EVERY = (
 )
 
 
+FOCUS_NEAR_M = 40.0  # focus_near: only enemies this close to our army count as targets
+
 ENEMY_EXTRA = (
     "units/gaul/infantry_spearman_b",
     "units/gaul/infantry_javelineer_b",
@@ -107,6 +109,28 @@ def orders(policy, mine, theirs, step, rnd, za, memory):
         ]
     if policy == "focus":
         return [za.actions.attack(mine, min(theirs, key=lambda e: e.health(True)))]
+    if policy == "focus_near":
+        # weakest enemy close to our army, else the nearest one (plain "focus" can stall
+        # on a weakest enemy that is out of reach)
+        cx, cz = midpoint(mine)
+        near = [
+            e
+            for e in theirs
+            if math.hypot(e.position()[0] - cx, e.position()[1] - cz) <= FOCUS_NEAR_M
+        ]
+        if near:
+            return [za.actions.attack(mine, min(near, key=lambda e: e.health(True)))]
+        return [
+            za.actions.attack(
+                mine,
+                min(
+                    theirs,
+                    key=lambda e: math.hypot(
+                        e.position()[0] - cx, e.position()[1] - cz
+                    ),
+                ),
+            )
+        ]
     if policy == "random":
         if step % 10 == 0 or memory.get("target") not in {e.id() for e in theirs}:
             memory["target"] = rnd.choice(theirs).id()

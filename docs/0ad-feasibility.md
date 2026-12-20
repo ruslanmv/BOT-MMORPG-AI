@@ -137,3 +137,11 @@ Both undecided fights are `focus` on seeds 1 and 5: both armies stood still for 
 **Next:** a learned or OllaBridge-planned player can now be compared on this setup, under its
 own rule written first; a sensible first step is a `focus` that falls back to the nearest enemy
 when the weakest one is not reached within a few seconds.
+
+## First player: `focus_near` (rule written 2026-12-20, before any run)
+Our rule `focus_near`: everyone attacks the weakest enemy soldier **within 40 m of our army's
+centre**; if none is that close, the nearest enemy soldier. Setup v3 (`--variety`,
+`--enemy-policy stalled`, 1,500 steps), compared with the `idle` and `focus` baselines.
+**Design:** seeds 1-5 (the setup-check seeds). **Final (once):** seeds 101-110 for
+`focus_near`, `focus` and `idle`. **Pass:** `focus_near` has a higher mean exchange than both
+baselines on the final seeds **and** at least as many fights won as `focus`.
