@@ -79,3 +79,23 @@ def test_job_queue_only_accepts_fixed_kinds_and_worker_guide_keeps_rules():
         "$0",
     ):
         assert rule in worker
+
+
+def test_hundred_game_plan_is_complete_and_stays_out_of_the_public_site():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "plan", ROOT / "devtools" / "next_games" / "plan_100.py"
+    )
+    plan = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(plan)
+    rows = plan.build()
+    assert len(rows) == 100 and len({r["title"] for r in rows}) == 100
+    assert {r["where"] for r in rows} <= {"sandbox", "windows"}
+    assert {r["status"] for r in rows} <= set(plan.STATUS_ORDER)
+    todo = [r for r in rows if r["priority"]]
+    first = min(todo, key=lambda r: r["priority"])
+    assert first["where"] == "sandbox"  # owner rule: sandbox games first
+    assert not (
+        ROOT / "docs" / "plan.html"
+    ).exists()  # dev page, never on the public site
