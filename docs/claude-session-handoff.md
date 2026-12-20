@@ -304,3 +304,10 @@ Windows-only games run on the owner's PC through Claude Code Remote Control, man
 Read `docs/windows-pc-sessions.md` (connect steps, what runs where, rules). Scripts: `devtools/windows_pc/`
 (`pc_check.py`, `setup_pc.ps1`, `record_sc2_replays.py`), starter bots `devtools/rlbot/`, `devtools/dota2/bots/`.
 All untested until their first run on the PC.
+
+## Saved scripts index (2026-12-20)
+- StarCraft II: `devtools/sc2/{bots,bots_v3,duel,demo,render_mapview}.py`, `devtools/sc2/batch/run_games.py` (one game per process, own time limit, resumable).
+- Xonotic: `devtools/xonotic/{setup_and_check.sh,match.py,build_variant.py}`, patches `botmmo-*.patch`.
+- Veloren: `devtools/veloren/setup_and_check.sh`. Next-games registry: `devtools/next_games/`.
+- Video handoff: `devtools/video_handoff/{build_ready,messages}.py`. Windows PC: `devtools/windows_pc/`, `devtools/rlbot/`, `devtools/dota2/bots/`.
+- Kore sweep `devtools/kore/sweep.py`; Smart Base gentle validation `devtools/sim_games/batch/smartbase_gentle_val.sh`; interface probes `devtools/probes/`.
