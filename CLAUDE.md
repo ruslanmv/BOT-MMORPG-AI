@@ -109,6 +109,10 @@ section at the end.
   and our own or private servers (OpenTTD, Warzone 2100, Wesnoth, Luanti, 0 A.D., …) where players
   know they face bots. Use only official interfaces/APIs. Every public online entry or deployment
   needs the owner's OK first.
+  **Choosing the next game (owner, 2026-12-20):** prefer top-rated games with the best-looking
+  UI that run well in this sandbox (CPU only, 4 cores) and, where possible, can be played
+  online by bots (built for bots or bots allowed). Retro or numbers-only games only as quick
+  test worlds.
   Never: automate an online game whose rules forbid bots, bypass anti-cheat, DRM or rate limits,
   read game memory, or touch GTA Online. GTA VI on Steam/PC stays blocked until a release is verified.
 - A training run starts only from the exact plan the user approved (hash check). Cost ceiling is $0 unless the owner says otherwise.

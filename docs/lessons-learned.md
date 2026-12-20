@@ -61,6 +61,15 @@ General: start from the game's own example bot, measure it, then beat it with pl
 rules before trying learning. Check asymmetric results (first vs second player): a big
 gap is usually a bug, not luck.
 
+## 3b. Choosing the next game (owner, 2026-12-20)
+
+Top-rated, best-looking games first, that run well here (CPU only) and, where possible,
+can be played online by bots. Shortlist, best first: **0 A.D.** (fix the fight setup; own
+servers), **Luanti + VoxeLibre** (own server), **Screeps** and **Battlesnake** online (bot
+games; each online entry needs the owner's OK), **Lux AI S3** on Kaggle (owner's OK),
+**Robocode Tank Royale** online leagues (owner's OK), **Wesnoth** (own server). Kaggle's
+small built-in-bot games (ConnectX, Geese, RPS, Planet Wars) are quick test worlds only.
+
 ## 4. Sandbox and tooling gotchas
 
 - Lint with the pinned ruff 0.15 (`uv.lock`), not a newer one; keep `Optional[...]`.
