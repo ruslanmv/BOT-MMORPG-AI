@@ -298,3 +298,9 @@ Division of work: models and bots here, videos there. Shared area and scripts: `
 Live messages: claude-code-remote `send_message` to `session_01XyCrA5e3f9PZFk6weY9Sc2`. Next games registry:
 `devtools/next_games/games.json`; current model work: Xonotic bot variants (`docs/xonotic-task.md`,
 `devtools/xonotic/build_variant.py`, `match.py`).
+
+## Owner's Windows PC (2026-12-20)
+Windows-only games run on the owner's PC through Claude Code Remote Control, managed from the cloud session.
+Read `docs/windows-pc-sessions.md` (connect steps, what runs where, rules). Scripts: `devtools/windows_pc/`
+(`pc_check.py`, `setup_pc.ps1`, `record_sc2_replays.py`), starter bots `devtools/rlbot/`, `devtools/dota2/bots/`.
+All untested until their first run on the PC.
