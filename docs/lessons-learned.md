@@ -54,7 +54,7 @@ type of game"): update both together.
 | Battlecode | 11/16, no pass yet | shared mine spots did not help; next: attack the enemy king early (`docs/battlecode-task.md`) |
 | Hedgewars | FAIL (v1, v2) | a learned aim lost to the "ignore wind" rule; next: learn only a correction to that rule |
 | Warzone 2100, LunarLander | FAIL | recorded in their docs |
-| 0 A.D. | setup v3 good enough (8/10 decided) | re-order only enemy soldiers that stood still while nobody was hurt (re-ordering everyone cancels attacks); score timeouts by soldiers left (`docs/0ad-feasibility.md`) |
+| 0 A.D. | PASS, narrowly (focus_retreat −0.7 vs focus −0.8) | attack orders on unseen enemies are dropped: walk closer first; wounded soldiers stepping back won the deciding fights; re-order only stalled enemy soldiers | re-order only enemy soldiers that stood still while nobody was hurt (re-ordering everyone cancels attacks); score timeouts by soldiers left (`docs/0ad-feasibility.md`) |
 | Mindustry, Endless Sky | blocked | no official bot interface usable here |
 
 General: start from the game's own example bot, measure it, then beat it with plain

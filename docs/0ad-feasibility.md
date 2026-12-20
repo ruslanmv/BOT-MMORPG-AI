@@ -181,3 +181,19 @@ our line. Design: −2, −2, +5, **+3 (a win; every other rule lost seed 4)**, 
 exchange than both `focus` and `idle` on seeds 101-110, and at least as many wins as
 `focus`). **Frozen:** `devtools/sim_games/zad_fight.py` sha256 `71ba50906d4bb466…` (it holds the player
 and both baselines). The final runs one seed at a time.
+
+### Final result (2026-12-20): **PASS, narrowly**
+Seeds 101-110, one seed per run, `zad_fight.py` hash unchanged after the run (`71ba5090…`).
+
+| Rule | Mean exchange | Wins | Decided |
+|---|---|---|---|
+| **focus_retreat** | **−0.7** | **2 / 10** | 10 / 10 |
+| focus | −0.8 | 1 / 10 | 4 / 10 |
+| idle | −2.8 | 0 / 10 | 9 / 10 |
+
+Rule: higher mean exchange than both baselines (−0.7 > −0.8 and −2.8) and at least as many
+wins as `focus` (2 ≥ 1): **pass**. Honest reading: the margin over `focus` is small, and
+`focus` stalled in 6 of 10 fights (a stall stops its losses at about −1). Our player still
+loses more soldiers than it kills on average against the scripted enemy; it is a starting
+point, not a strong 0 A.D. player. Data: `docs/0ad-results/final-focus-retreat.jsonl`.
+Everything ran locally; nothing online.

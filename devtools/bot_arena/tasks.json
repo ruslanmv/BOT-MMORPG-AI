@@ -101,11 +101,11 @@
       "id": "0ad",
       "game": "0 A.D. small fights (RL interface)",
       "kind": "own/private server",
-      "status": "setup v3 good enough (8/10 fights decided); no player compared yet",
+      "status": "PASS, narrowly (focus_retreat: mean exchange -0.7 vs focus -0.8 / idle -2.8; 2 wins vs 1)",
       "doc": "docs/0ad-feasibility.md",
       "data": "docs/0ad-results/",
       "bot": "devtools/sim_games/zad_fight.py",
-      "next": "focus with a fallback to the nearest enemy, then a learned/OllaBridge player under its own rule"
+      "next": "a stronger player: keep formation, use ranged units, OllaBridge plans; then own-server games"
     },
     {
       "id": "mindustry",
