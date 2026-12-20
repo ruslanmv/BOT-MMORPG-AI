@@ -259,3 +259,37 @@ tracks, seeds 0-2, full and quarter data. **The base passes** if its mean gain i
 **+0.03 macro-F1** at full data, or with a quarter of the pictures it is **within 0.01 of
 "from zero" at full data** (0.800). Otherwise it fails and stays unpublished, and the
 app switch stays unbuilt.
+
+#### Third try, validation results (2026-12-20, 3 held-out training tracks; guessing 0.42)
+
+| Candidate | Full data: zero → base (gain) | Quarter data: zero → base (gain) | Mean gain |
+|---|---|---|---|
+| G1 (1 warm epoch, base at 0.1×) | 0.871 → 0.630 (-0.241) | 0.738 → 0.659 (-0.079) | **-0.160** (best) |
+| G2 (2 warm epochs, 0.1×) | 0.871 → 0.550 (-0.320) | 0.738 → 0.655 (-0.083) | -0.202 |
+| G3 (1 warm epoch, 0.01×) | 0.871 → 0.409 (-0.461) | 0.738 → 0.607 (-0.132) | -0.296 |
+| G4 (frozen base) | 0.871 → 0.343 (-0.528) | 0.738 → 0.567 (-0.171) | -0.350 |
+
+The base lost on every seed of every candidate, and the **gentler the training, the worse**:
+a frozen base is the worst. So the problem is the base's features themselves, not how fast
+they are changed. G1 (the best on validation) is run once on the 6 fresh-test tracks, as
+the rule says.
+
+#### Third try, final result (2026-12-20): **FAIL**
+G1 (1 warm epoch, base layers at 0.1x), all 10 training tracks, scored once on the 6
+fresh-test tracks (1,782 pictures; guessing 0.345). Data: `docs/smartbase-results/gentle-final-G1.jsonl`.
+
+| Training pictures | From zero (3 seeds) | From the universal base | Gain | Base won |
+|---|---|---|---|---|
+| 2,984 (all) | 0.800 | 0.527 | **-0.274** | 0 of 3 |
+| 745 (a quarter) | 0.749 | 0.504 | **-0.245** | 0 of 3 |
+
+The rule needed +0.03 at full data, or a quarter of the data within 0.01 of 0.800. Neither
+holds, so the base stays unpublished and the app switch (B4) stays unbuilt.
+Note: the sandbox machine restarted twice during the final. The run was finished one
+(data size, seed) piece at a time with the same frozen settings and fixed seeds; the first
+piece comes from the interrupted run.
+
+**What we learned:** a base learned from our small game recordings hurts new games, and
+the gentler we train on top of it, the worse it gets. Its features are worse than learning
+from zero. Next attempts need a different kind of base (far more and more varied pictures,
+or a self-supervised base), not a different training speed.

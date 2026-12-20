@@ -1,0 +1,106 @@
+{
+ "approvals": {
+  "audience": "dev",
+  "gameplay_approved": false,
+  "media_approved": false,
+  "model_approved": true,
+  "registry": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-approved/resolve/main/approved.json"
+ },
+ "control_certification": null,
+ "evaluation": {
+  "baseline": "always the most common answer (macro-F1); gate needs +0.10 on fresh data",
+  "card_score": "1704/1705 on new flights",
+  "evaluation_report_sha256": null,
+  "metrics": {
+   "baseline_majority": {
+    "accuracy": 0.48095238095238096,
+    "classes_present": 3,
+    "macro_f1": 0.2165058949624866,
+    "num_classes": 3,
+    "per_class_f1": {
+     "0": 0.0,
+     "1": 0.0,
+     "2": 0.6495
+    },
+    "samples": 630
+   },
+   "candidate": {
+    "accuracy": 1.0,
+    "classes_present": 3,
+    "episodes": 21,
+    "macro_f1": 1.0,
+    "num_classes": 3,
+    "per_class_f1": {
+     "0": 1.0,
+     "1": 1.0,
+     "2": 1.0
+    },
+    "samples": 630
+   },
+   "metric": "macro_f1 on held-out test episodes",
+   "previous_accepted": null
+  }
+ },
+ "event_id": "e0b5acfb944ef569e2f8a0b2388f5b29",
+ "evidence": {
+  "kind": "prediction_clip_on_unseen_data",
+  "sha256": "dd870e025a1fa9a8ec537cef20615819c110d65fb8005661ae992156ba05ab43",
+  "url": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-lunar-pad.mp4"
+ },
+ "game": {
+  "game_digest": null,
+  "game_id": "lunar",
+  "license": "MIT",
+  "official_url": "https://gymnasium.farama.org/environments/box2d/lunar_lander/",
+  "offline_interface": "pip: gymnasium box2d (setup.sh lunar)",
+  "title": "LunarLander",
+  "version": "Gymnasium LunarLander"
+ },
+ "model": {
+  "architecture": "mobilenet_v3",
+  "hf_commit": "f0257e40082557612f83c6b9e9186ac6a8455bf1",
+  "label_schema": {
+   "classes": [
+    "pad_left",
+    "pad_below",
+    "pad_right"
+   ],
+   "type": "single_label"
+  },
+  "limitations": "Answers a question about one picture; it does not play the game.",
+  "manifest_sha256": "cfce0ec65fe1f216720d12e0e17644b9fb45e01a09a14bd13cb3f06826c1eb3c",
+  "model_kind": "perception",
+  "model_license": "mit",
+  "model_repo": "ruslanmv/autoteach-lunar-pad",
+  "preprocessing": {
+   "color": "RGB",
+   "input_shape": [
+    128,
+    192,
+    3
+   ],
+   "layout": "NCHW",
+   "scale": "x/255"
+  },
+  "task": "scene_recognition",
+  "weights_sha256": "4ae8186872c08c032ef75a80240a24abad58757441b5c0c7aca09e7ca4262fe7"
+ },
+ "occurred_at": "2026-12-12",
+ "rights": {
+  "credits": "https://gymnasium.farama.org/environments/box2d/lunar_lander/",
+  "footage": "free open-source game, recorded locally offline; game assets keep their licence",
+  "game_license": "MIT",
+  "model_license": "mit"
+ },
+ "schema": "model-ready.v1",
+ "signature": null,
+ "source": {
+  "bot_commit": "1e01c005082c0579e8261f6ad0baa3e6e198567e",
+  "bot_repo": "ruslanmv/BOT-MMORPG-AI",
+  "dataset_id": "fac-lunar-lunar-make-1-balanced",
+  "factory_job_id": "autoteach-custom-ef1b1a081341",
+  "plan_hash": "e93d94ae8d9766a809c9433aa69148c01cf6ae49116f12b023a45a2bfd2819b1",
+  "split_id": "split_fee9ed58e0a94133"
+ },
+ "status": "draft"
+}

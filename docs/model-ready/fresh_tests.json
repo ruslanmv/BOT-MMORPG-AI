@@ -1,0 +1,21 @@
+{
+  "note": "What only BOT-MMORPG-AI knows about each public model's fresh test (G06 draft, handoff section 5). Numbers are re-checked against the model card at export time; a mismatch stops the export.",
+  "ruslanmv/autoteach-supertuxkart-karts": {
+    "metric_name": "accuracy on scored pictures (fresh test)",
+    "numerator": 1283, "denominator": 1782,
+    "baseline": {"name": "always guessing \"clear\"", "numerator": 940, "denominator": 1782},
+    "levels": ["Candela City", "Cocoa Temple", "Snow Mountain", "XR591", "Ravenbridge Mansion", "Sand Track"],
+    "excluded": "karts 12-35 m ahead (in between the two answers)",
+    "limitations": [{"mistake": "kart_close when the road is clear", "count": 399, "note": "often a kart just beside you"}],
+    "driver": "the game's own AI drives; the model only watches"
+  },
+  "ruslanmv/autoteach-flightgear-bank": {
+    "metric_name": "accuracy on scored pictures (fresh test)",
+    "numerator": 391, "denominator": 427,
+    "baseline": {"name": "always the most common answer", "numerator": 180, "denominator": 427},
+    "levels": ["Half Moon Bay (KHAF, dusk)", "Palo Alto (KPAO, afternoon)", "Concord (KCCR, morning)"],
+    "excluded": "rolls between 5 and 15 degrees (in between the answers)",
+    "limitations": [{"mistake": "a gentle right bank called level", "count": 26}],
+    "driver": "a scripted pilot flies; the model only watches"
+  }
+}

@@ -262,3 +262,6 @@ them as they are. The G02/G02b write-ups stay as history only.
 - **Test fix:** `test_alive_check_never_signals_on_windows` set the real `os.name` to `"nt"`, which
   made pathlib build WindowsPath objects and ended the pytest session early (the last tests of
   `test_claude_connector.py` never ran). It now patches only the server module's `os`.
+
+## Lessons learned (2026-12-19)
+All lessons from every model and bot (what worked, what failed, the honest-test process, sandbox gotchas) are now in `docs/lessons-learned.md`. Read it first; add a line whenever you learn something.

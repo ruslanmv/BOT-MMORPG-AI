@@ -41,3 +41,17 @@ Score = **ticks survived** per player (capped at 1,024), averaged over a bot's p
 | Random | **40 / 40** | 831 vs 62 | 13.5× |
 
 **Frozen before the final:** `devtools/nmmo/bots.py` sha256 `88a11b4229bf3cf0…`. The final (seeds 501-520) runs once.
+
+## Final result (2026-12-19): **PASS**
+Seeds 501-520, each twice with sides swapped, run once with the frozen bot (`bots.py`
+hash `88a11b42…`, unchanged after the run).
+
+| Opponent | Survivor wins | Mean life (ticks) | Ratio | Rule |
+|---|---|---|---|---|
+| Forager | **40 / 40** | 818 vs 484 | **1.69×** | ≥ 75 % wins and ≥ 1.25× |
+| Random | **40 / 40** | 837 vs 62 | **13.6×** | ≥ 2× |
+
+Note: the forager run hit its 1-hour time limit after 38 games (seeds 501-519); the two
+missing games (seed 520, both sides) were then played with the same frozen bot and
+appended. The outcome was already decided after 38 games. Data: `docs/neural-mmo-results/`.
+Everything ran locally on our own Neural MMO world; nothing was put online.

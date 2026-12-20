@@ -1,0 +1,106 @@
+{
+ "approvals": {
+  "audience": "dev",
+  "gameplay_approved": false,
+  "media_approved": false,
+  "model_approved": true,
+  "registry": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-approved/resolve/main/approved.json"
+ },
+ "control_certification": null,
+ "evaluation": {
+  "baseline": "always the most common answer (macro-F1); gate needs +0.10 on fresh data",
+  "card_score": "3384/3473 in new dungeons",
+  "evaluation_report_sha256": null,
+  "metrics": {
+   "baseline_majority": {
+    "accuracy": 0.41025641025641024,
+    "classes_present": 3,
+    "macro_f1": 0.19393939393939394,
+    "num_classes": 3,
+    "per_class_f1": {
+     "0": 0.5818,
+     "1": 0.0,
+     "2": 0.0
+    },
+    "samples": 780
+   },
+   "candidate": {
+    "accuracy": 0.9705128205128205,
+    "classes_present": 3,
+    "episodes": 26,
+    "macro_f1": 0.9704628018461804,
+    "num_classes": 3,
+    "per_class_f1": {
+     "0": 0.9728,
+     "1": 0.9704,
+     "2": 0.9682
+    },
+    "samples": 780
+   },
+   "metric": "macro_f1 on held-out test episodes",
+   "previous_accepted": null
+  }
+ },
+ "event_id": "9859cd7e035b297402acf11f6a29efc8",
+ "evidence": {
+  "kind": "prediction_clip_on_unseen_data",
+  "sha256": "aa1ab2e733b2266e8461876c2f283f3989d807fa34e098d43b93a886311876e7",
+  "url": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-nethack-neighbours.mp4"
+ },
+ "game": {
+  "game_digest": null,
+  "game_id": "nethack",
+  "license": "NetHack GPL (game), MIT (NLE)",
+  "official_url": "https://www.nethack.org/",
+  "offline_interface": "pip: nle (setup.sh nethack)",
+  "title": "NetHack",
+  "version": "NetHack (NLE)"
+ },
+ "model": {
+  "architecture": "mobilenet_v3",
+  "hf_commit": "e3a8caec3d9726c6400a651bcb256014360ccfca",
+  "label_schema": {
+   "classes": [
+    "creature",
+    "doorway",
+    "open"
+   ],
+   "type": "single_label"
+  },
+  "limitations": "Answers a question about one picture; it does not play the game.",
+  "manifest_sha256": "74c88630aa3f69dcfaa74fb780cfcb772e1ab77b31381ed448e5d8e347a36787",
+  "model_kind": "perception",
+  "model_license": "mit",
+  "model_repo": "ruslanmv/autoteach-nethack-neighbours",
+  "preprocessing": {
+   "color": "RGB",
+   "input_shape": [
+    182,
+    189,
+    3
+   ],
+   "layout": "NCHW",
+   "scale": "x/255"
+  },
+  "task": "scene_recognition",
+  "weights_sha256": "609d7c8389c3cc2202c1c86ae55225078aa9ca45a0c2d29d86f59c61c7907d9f"
+ },
+ "occurred_at": "2026-12-12",
+ "rights": {
+  "credits": "https://www.nethack.org/",
+  "footage": "free open-source game, recorded locally offline; game assets keep their licence",
+  "game_license": "NetHack GPL (game), MIT (NLE)",
+  "model_license": "mit"
+ },
+ "schema": "model-ready.v1",
+ "signature": null,
+ "source": {
+  "bot_commit": "1e01c005082c0579e8261f6ad0baa3e6e198567e",
+  "bot_repo": "ruslanmv/BOT-MMORPG-AI",
+  "dataset_id": "fac-nethack-nethack-make-1-balanced",
+  "factory_job_id": "autoteach-custom-b847b8316464",
+  "plan_hash": "9230e4102bffaeeeb93eaba9a0f1307d66880e0c1748cd6aee2e3396ddc74014",
+  "split_id": "split_67d5ca81814a26ef"
+ },
+ "status": "draft"
+}

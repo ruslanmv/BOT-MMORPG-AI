@@ -1,0 +1,115 @@
+{
+ "approvals": {
+  "audience": "dev",
+  "gameplay_approved": false,
+  "media_approved": false,
+  "model_approved": true,
+  "registry": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-approved/resolve/main/approved.json"
+ },
+ "control_certification": null,
+ "evaluation": {
+  "baseline": "always the most common answer (macro-F1); gate needs +0.10 on fresh data",
+  "card_score": "90/90 on a new play session",
+  "evaluation_report_sha256": null,
+  "metrics": {
+   "baseline_majority": {
+    "accuracy": 0.16666666666666666,
+    "classes_present": 6,
+    "macro_f1": 0.047619047619047616,
+    "num_classes": 6,
+    "per_class_f1": {
+     "0": 0.2857,
+     "1": 0.0,
+     "2": 0.0,
+     "3": 0.0,
+     "4": 0.0,
+     "5": 0.0
+    },
+    "samples": 48
+   },
+   "candidate": {
+    "accuracy": 1.0,
+    "classes_present": 6,
+    "episodes": 2,
+    "macro_f1": 1.0,
+    "num_classes": 6,
+    "per_class_f1": {
+     "0": 1.0,
+     "1": 1.0,
+     "2": 1.0,
+     "3": 1.0,
+     "4": 1.0,
+     "5": 1.0
+    },
+    "samples": 48
+   },
+   "metric": "macro_f1 on held-out test episodes",
+   "previous_accepted": null
+  }
+ },
+ "event_id": "3570e67ba7ff04c64518394c8b49ec54",
+ "evidence": {
+  "kind": "prediction_clip_on_unseen_data",
+  "sha256": "dd56160ae81d0b64498e93c5c037c31be5fa4f8477b37a94bbac9908d5fe7ff7",
+  "url": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-flare-screens.mp4"
+ },
+ "game": {
+  "game_digest": null,
+  "game_id": "flare",
+  "license": "GPL-3.0 engine, CC-BY-SA 3.0 art",
+  "official_url": "https://flarerpg.org/",
+  "offline_interface": "apt: flare-game xdotool imagemagick xvfb (Ubuntu/Debian); official downloads at flarerpg.org",
+  "title": "Flare",
+  "version": "Flare (Empyrean Campaign)"
+ },
+ "model": {
+  "architecture": "mobilenet_v3",
+  "hf_commit": "eeebc97847daa097c5d1c749896837064768a19a",
+  "label_schema": {
+   "classes": [
+    "walking",
+    "inventory",
+    "character",
+    "powers",
+    "log",
+    "game_menu"
+   ],
+   "type": "single_label"
+  },
+  "limitations": "Answers a question about one picture; it does not play the game.",
+  "manifest_sha256": "2b43ee0e4685b4ecbff61918b2c3cacf4f20913c9fba3052636909277f8723b1",
+  "model_kind": "perception",
+  "model_license": "cc-by-sa-3.0",
+  "model_repo": "ruslanmv/autoteach-flare-screens",
+  "preprocessing": {
+   "color": "RGB",
+   "input_shape": [
+    120,
+    160,
+    3
+   ],
+   "layout": "NCHW",
+   "scale": "x/255"
+  },
+  "task": "scene_recognition",
+  "weights_sha256": "eb83e1c2b34a60d5937d2631b68176722c7b42cc5fa9bb1aee669ee5e6432dc5"
+ },
+ "occurred_at": "2026-12-12",
+ "rights": {
+  "credits": "https://flarerpg.org/",
+  "footage": "free open-source game, recorded locally offline; game assets keep their licence",
+  "game_license": "GPL-3.0 engine, CC-BY-SA 3.0 art",
+  "model_license": "cc-by-sa-3.0"
+ },
+ "schema": "model-ready.v1",
+ "signature": null,
+ "source": {
+  "bot_commit": "1e01c005082c0579e8261f6ad0baa3e6e198567e",
+  "bot_repo": "ruslanmv/BOT-MMORPG-AI",
+  "dataset_id": "flare-flare-train",
+  "factory_job_id": "autoteach-custom-9f3442e57b2b",
+  "plan_hash": "9ecd85a5a12d5a3f530256a77fa5080c3b0ebbf138cf8f9156cdfd95db6fff99",
+  "split_id": "split_cee7683850743ece"
+ },
+ "status": "draft"
+}

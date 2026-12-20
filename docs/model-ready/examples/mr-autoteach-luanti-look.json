@@ -1,0 +1,118 @@
+{
+ "approvals": {
+  "audience": "dev",
+  "gameplay_approved": false,
+  "media_approved": false,
+  "model_approved": true,
+  "registry": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-approved/resolve/main/approved.json"
+ },
+ "control_certification": null,
+ "evaluation": {
+  "baseline": "always the most common answer (macro-F1); gate needs +0.10 on fresh data",
+  "card_score": "376/713 in 3 new worlds",
+  "evaluation_report_sha256": null,
+  "metrics": {
+   "baseline_majority": {
+    "accuracy": 0.30256410256410254,
+    "classes_present": 7,
+    "macro_f1": 0.06636670416197975,
+    "num_classes": 7,
+    "per_class_f1": {
+     "0": 0.0,
+     "1": 0.0,
+     "2": 0.0,
+     "3": 0.0,
+     "4": 0.0,
+     "5": 0.4646,
+     "6": 0.0
+    },
+    "samples": 390
+   },
+   "candidate": {
+    "accuracy": 0.6487179487179487,
+    "classes_present": 7,
+    "episodes": 13,
+    "macro_f1": 0.4825131151285803,
+    "num_classes": 7,
+    "per_class_f1": {
+     "0": 0.7042,
+     "1": 0.5732,
+     "2": 0.2727,
+     "3": 0.4068,
+     "4": 0.5147,
+     "5": 0.906,
+     "6": 0.0
+    },
+    "samples": 390
+   },
+   "metric": "macro_f1 on held-out test episodes",
+   "previous_accepted": null
+  }
+ },
+ "event_id": "f2b5862b287ec1433ccef8261dcdced1",
+ "evidence": {
+  "kind": "prediction_clip_on_unseen_data",
+  "sha256": "d97f8750f47e6877330f118a8280c30bb9577c6cdb50f0ea9f8a33c95e8b8008",
+  "url": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-luanti-look.mp4"
+ },
+ "game": {
+  "game_digest": null,
+  "game_id": "luanti",
+  "license": "LGPL-2.1 (engine), CC-BY-SA-3.0 (Minetest Game art), MIT (Ethereal)",
+  "official_url": "https://www.luanti.org/",
+  "offline_interface": "apt: minetest minetest-data minetest-mod-ethereal (setup.sh luanti); runs on CPU under Xvfb",
+  "title": "Luanti",
+  "version": "Luanti (formerly Minetest) + Ethereal biomes"
+ },
+ "model": {
+  "architecture": "mobilenet_v3",
+  "hf_commit": "efe74af50723a7068c90f92ccecc352a0f5e1ae4",
+  "label_schema": {
+   "classes": [
+    "sky",
+    "ground",
+    "tree",
+    "leaves",
+    "stone",
+    "water",
+    "sand"
+   ],
+   "type": "single_label"
+  },
+  "limitations": "Answers a question about one picture; it does not play the game.",
+  "manifest_sha256": "1f724fd0653e6b3b02250bcbe7ba676f7cad81598ac19efb95890884ea13ae32",
+  "model_kind": "perception",
+  "model_license": "lgpl-2.1",
+  "model_repo": "ruslanmv/autoteach-luanti-look",
+  "preprocessing": {
+   "color": "RGB",
+   "input_shape": [
+    126,
+    224,
+    3
+   ],
+   "layout": "NCHW",
+   "scale": "x/255"
+  },
+  "task": "scene_recognition",
+  "weights_sha256": "d881750f94d5b4d52c501c3d80092c58863afacd73f0feff8fa47a36cd2e2bf0"
+ },
+ "occurred_at": "2026-12-13",
+ "rights": {
+  "credits": "https://www.luanti.org/",
+  "footage": "free open-source game, recorded locally offline; game assets keep their licence",
+  "game_license": "LGPL-2.1 (engine), CC-BY-SA-3.0 (Minetest Game art), MIT (Ethereal)",
+  "model_license": "lgpl-2.1"
+ },
+ "schema": "model-ready.v1",
+ "signature": null,
+ "source": {
+  "bot_commit": "1e01c005082c0579e8261f6ad0baa3e6e198567e",
+  "bot_repo": "ruslanmv/BOT-MMORPG-AI",
+  "dataset_id": "luanti-look-v1",
+  "factory_job_id": "autoteach-custom-0228dd8fd08d",
+  "plan_hash": "ea54a07c07a4ea217c818025890ef521c4573fa8ef3de7f52462e571ab60fe1f",
+  "split_id": "split_cc872373da37e5ed"
+ },
+ "status": "draft"
+}

@@ -4,6 +4,9 @@ This file is for ChatGPT/Codex, Gemini, Claude and any other assistant that read
 **`CLAUDE.md` is the full rule set and applies to every assistant, not only Claude: read it first.**
 Then `docs/claude-session-handoff.md` (how to rebuild the sandbox, what works, what failed).
 
+Before improving a model or bot, read `docs/lessons-learned.md` (what worked, what
+failed, the honest-test process) and add what you learn to it.
+
 ## The project connector (MCP)
 
 `devtools/claude_connector/server.py` is a standard MCP server (stdio, Python standard library
