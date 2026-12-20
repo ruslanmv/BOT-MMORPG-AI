@@ -51,6 +51,18 @@ Kill totals are steadier than match wins, which swing a lot.
 
 (v1 ran before the name group alternated: as "MMO-" it won 5/16, as "STOCK-" 9/14.)
 
+| Fairness check 2: stock vs stock (run alongside v5) | 36 | 18-16 | 261 : 240 | 1.09 |
+| v4a: heal when hurt only | 36 | 20-15 | 215 : 183 | 1.17 |
+| v4b: easiest target only | 36 | 17-13 | 259 : 221 | 1.17 |
+| v4c: press the attack when 50+ health/armor stronger | 36 | 21-13 | 270 : 226 | 1.19 |
+| v5: v4a + v4b + v4c | 36 | 19-14 | 255 : 222 | 1.15 |
+
+**Reading (2026-12-20):** pure luck moves the ratio by about ±0.1 over 36 matches (two stock-vs-stock
+checks: 0.99 and 1.09). The four v4/v5 variants all land at 1.15-1.19, so there is likely a real but
+modest gain (about 10-15 % more kills), and combining the changes adds nothing. They win only about
+55-60 % of matches, while the final needs 70 % (14 of 20) plus a 1.15 ratio, so a final now would
+very likely fail. The rule stays as written; the bot needs a bigger improvement first.
+
 No final has been run, so nothing passed or failed yet. The 4 final maps are still unused.
 Ideas not tried yet: weapon choice by distance, keeping the high ground, ambushing at item
 spawns, better rocket leading.

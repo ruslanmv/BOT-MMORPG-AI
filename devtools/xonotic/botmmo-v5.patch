@@ -1,0 +1,59 @@
+diff -ru -x '*.d' qcsrc.orig/server/bot/default/bot.qc q-v5/server/bot/default/bot.qc
+--- qcsrc.orig/server/bot/default/bot.qc	2026-12-20 15:19:19.128545395 +0000
++++ q-v5/server/bot/default/bot.qc	2026-12-20 16:43:25.681807916 +0000
+@@ -336,6 +336,7 @@
+ 			this.netname = this.netname_freeme = strzone(strcat(prefix, name, suffix));
+ 	}
+ 	this.cleanname = strzone(name);
++	this.botmmo = (autocvar_g_botmmo_prefix != "" && substring(name, 0, strlen(autocvar_g_botmmo_prefix)) == autocvar_g_botmmo_prefix); // BOT-MMORPG-AI
+ 
+ 	// pick the model and skin
+ 	if(substring(bot_model, -4, 1) != ".")
+diff -ru -x '*.d' qcsrc.orig/server/bot/default/bot.qh q-v5/server/bot/default/bot.qh
+--- qcsrc.orig/server/bot/default/bot.qh	2026-12-20 15:19:19.128558295 +0000
++++ q-v5/server/bot/default/bot.qh	2026-12-20 16:43:25.681474460 +0000
+@@ -21,6 +21,8 @@
+ 
+ // Skill system
+ #define SUPERBOT (skill > 100)
++.bool botmmo; // BOT-MMORPG-AI
++string autocvar_g_botmmo_prefix;
+ 
+ float autoskill_nextthink;
+ 
+diff -ru -x '*.d' qcsrc.orig/server/bot/default/havocbot/havocbot.qc q-v5/server/bot/default/havocbot/havocbot.qc
+--- qcsrc.orig/server/bot/default/havocbot/havocbot.qc	2026-12-20 15:19:19.128606403 +0000
++++ q-v5/server/bot/default/havocbot/havocbot.qc	2026-12-20 16:43:25.682404748 +0000
+@@ -1405,7 +1405,7 @@
+ 			vector v = (it.absmin + it.absmax) * 0.5;
+ 			float distance = vlen2(v - eye);
+ 
+-			if (SUPERBOT)
++			if (SUPERBOT || this.botmmo) // BOT-MMORPG-AI: weigh target health + armor vs distance
+ 			{
+ 				if (bot_shouldattack(this, it))
+ 				{
+diff -ru -x '*.d' qcsrc.orig/server/bot/default/havocbot/roles.qc q-v5/server/bot/default/havocbot/roles.qc
+--- qcsrc.orig/server/bot/default/havocbot/roles.qc	2026-12-20 15:19:19.128643188 +0000
++++ q-v5/server/bot/default/havocbot/roles.qc	2026-12-20 16:43:25.682771917 +0000
+@@ -168,6 +168,10 @@
+ 		it.bot_ratingscale_time = time;
+ 		it.bot_ratingscale = ratingscale;
+ 		float rating = it.bot_pickupevalfunc(this, it);
++		// BOT-MMORPG-AI: when hurt, value health and armor pickups more
++		if(this.botmmo && rating > 0 && (GetResource(it, RES_HEALTH) > 0 || GetResource(it, RES_ARMOR) > 0)
++			&& GetResource(this, RES_HEALTH) + GetResource(this, RES_ARMOR) < 100)
++			rating *= 2.5;
+ 		if(rating > 0)
+ 			navigation_routerating(this, it, rating * ratingscale, 2000);
+ 	});
+@@ -209,6 +213,9 @@
+ 		}
+ 		t += max(0, 8 - skill) * 0.05; // less skilled bots attack more mindlessly
+ 		ratingscale *= t;
++		// BOT-MMORPG-AI: press the attack when clearly stronger than this enemy
++		if (this.botmmo && (GetResource(this, RES_HEALTH) + GetResource(this, RES_ARMOR)) - (GetResource(it, RES_HEALTH) + GetResource(it, RES_ARMOR)) > 50)
++			ratingscale *= 2;
+ 		if (ratingscale > 0)
+ 			navigation_routerating(this, it, ratingscale * BOT_RATING_ENEMY, 2000);
+ 	});
