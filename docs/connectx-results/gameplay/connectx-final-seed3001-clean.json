@@ -1,0 +1,17 @@
+{
+ "schema": "bot-gameplay-capture.v1 (draft)",
+ "task": "connectx",
+ "video": "connectx-final-seed3001-clean.mp4",
+ "sha256": "c2193f3904f0b7a6305e5245c8893317f3345ab92c106c1a6d43a1b16f68a005",
+ "what": "Kaggle's official replay viewer recorded in Chromium (devtools/bot_arena/video/record_replay.js); no overlay or captions",
+ "game": "first final-test game our frozen bot won from seat 1 (one of the wins, not a cherry-picked best)",
+ "seed": 3001,
+ "rewards": [
+  1,
+  -1
+ ],
+ "player_speed": "2",
+ "fps": 30,
+ "size": "1280x720",
+ "seconds": 23.0
+}
