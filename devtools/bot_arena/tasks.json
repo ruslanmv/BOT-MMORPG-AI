@@ -101,11 +101,11 @@
       "id": "0ad",
       "game": "0 A.D. small fights (RL interface)",
       "kind": "own/private server",
-      "status": "setup not good enough",
+      "status": "setup v3 good enough (8/10 fights decided); no player compared yet",
       "doc": "docs/0ad-feasibility.md",
       "data": "docs/0ad-results/",
       "bot": "devtools/sim_games/zad_fight.py",
-      "next": "re-order idle enemy soldiers; count a timeout as a loss for the smaller army"
+      "next": "focus with a fallback to the nearest enemy, then a learned/OllaBridge player under its own rule"
     },
     {
       "id": "mindustry",

@@ -97,3 +97,61 @@ so the scripted enemy's "attack the nearest" orders are not always taken up. No 
 compared on this setup. Next fix to try (new rule first): re-issue the enemy order whenever a
 soldier is idle, not only every 2 s, and count a timeout as a loss for the side with fewer
 soldiers. Data: `docs/0ad-results/setup-v2.jsonl`.
+
+### Setup v3: investigation notes (2026-12-20, no fights run)
+Idea: re-order only **idle** enemy soldiers (re-ordering all of them every 2 s may cancel attacks
+already under way, which would explain armies standing still), and score a timeout as a loss
+for the side with fewer soldiers. The A26 Python client has no idle flag on `Entity`, so the
+game's script hook was tried: `game.evaluate("Engine.QueryInterface(id, IID_UnitAI).IsIdle()")`
+returns `None` (the hook gives back no values this way), and a second probe wrapping the result
+hung past 5 minutes. Next session: read UnitAI state another way (e.g. compare each soldier's
+position and health between steps: an enemy that neither moved nor lost/caused damage for
+~2 s is treated as idle), then write the v3 rule and run seeds 1-5 one seed per run (each
+fight can take up to ~12 minutes here, and the sandbox is reclaimed while idle).
+
+## Fight setup v3 (written before running it, 2026-12-20)
+Same as v2 (`--variety`, up to 1,500 steps), with one change to the scripted enemy
+(`--enemy-policy stalled`): every 2 s, an enemy soldier that **has not moved more than 1 m in
+the last 2 s while our soldiers lost no health** gets a new "attack our nearest soldier" order;
+soldiers that are fighting or walking are left alone (re-ordering them cancels their attack).
+A fight that reaches the step limit is **scored as a loss for the side with fewer soldiers**
+(draw if equal), next to the existing "decided" flag.
+**Check (setup only, no model):** seeds 1-5, rules `idle` and `focus` (10 fights), run one seed
+at a time. **The setup is good enough** if ≥ 80 % of fights end with one side wiped out
+**and** the two rules do not get the same mean exchange. Only then is a learned or
+OllaBridge player compared, under its own rule written first.
+
+### Setup v3 result: **good enough, just** (2026-12-20)
+10 fights (seeds 1-5 × idle/focus), one seed per run. **8 of 10 (80 %)** ended with one side
+wiped out (rule: ≥ 80 %), and the rules got different mean exchanges, so the setup passes,
+at the bar exactly.
+
+| Rule | Wins | Mean exchange | Decided | Results (timeouts scored by soldiers left) |
+|---|---|---|---|---|
+| idle | 1 / 5 | −1.8 | 5 / 5 | loss, loss, win, loss, loss |
+| focus | 1 / 5 | **0.0** | 3 / 5 | loss, loss, win, loss, loss |
+
+Both undecided fights are `focus` on seeds 1 and 5: both armies stood still for the full
+5 minutes with ours at ~80 % health, so "everyone hits the weakest enemy" can still stall
+(the weakest enemy may be out of reach). Data: `docs/0ad-results/setup-v3.jsonl`.
+**Next:** a learned or OllaBridge-planned player can now be compared on this setup, under its
+own rule written first; a sensible first step is a `focus` that falls back to the nearest enemy
+when the weakest one is not reached within a few seconds.
+
+## First player: `focus_near` (rule written 2026-12-20, before any run)
+Our rule `focus_near`: everyone attacks the weakest enemy soldier **within 40 m of our army's
+centre**; if none is that close, the nearest enemy soldier. Setup v3 (`--variety`,
+`--enemy-policy stalled`, 1,500 steps), compared with the `idle` and `focus` baselines.
+**Design:** seeds 1-5 (the setup-check seeds). **Final (once):** seeds 101-110 for
+`focus_near`, `focus` and `idle`. **Pass:** `focus_near` has a higher mean exchange than both
+baselines on the final seeds **and** at least as many fights won as `focus`.
+
+### `focus_near` design notes (2026-12-20, seeds 1-2 only; no final run)
+- v1 (re-sends its order every 2 s): seed 1 undecided (4 vs 6, same stall as `focus`),
+  seed 2 exchange −1 (better than `focus` −2, `idle` −3).
+- v2 (order only when the target changes): seed 1 **still** undecided, exactly the same
+  (4 of ours, 6 untouched enemies, 5 minutes). So the seed-1 stall is not about which enemy
+  we pick or how often we order; something on that map keeps the armies apart (likely the
+  meeting point, terrain or vision). Next: watch seed 1 in a replay (the RL interface can save
+  one: `reset(..., save_replay=True)`) before changing the player again. The final seeds
+  101-110 are untouched.

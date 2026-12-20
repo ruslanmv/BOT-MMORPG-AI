@@ -54,12 +54,21 @@ type of game"): update both together.
 | Battlecode | 11/16, no pass yet | shared mine spots did not help; next: attack the enemy king early (`docs/battlecode-task.md`) |
 | Hedgewars | FAIL (v1, v2) | a learned aim lost to the "ignore wind" rule; next: learn only a correction to that rule |
 | Warzone 2100, LunarLander | FAIL | recorded in their docs |
-| 0 A.D. | setup not good enough | too many undecided fights; count timeouts as losses for the smaller army |
+| 0 A.D. | setup v3 good enough (8/10 decided) | re-order only enemy soldiers that stood still while nobody was hurt (re-ordering everyone cancels attacks); score timeouts by soldiers left (`docs/0ad-feasibility.md`) |
 | Mindustry, Endless Sky | blocked | no official bot interface usable here |
 
 General: start from the game's own example bot, measure it, then beat it with plain
 rules before trying learning. Check asymmetric results (first vs second player): a big
 gap is usually a bug, not luck.
+
+## 3b. Choosing the next game (owner, 2026-12-20)
+
+Top-rated, best-looking games first, that run well here (CPU only) and, where possible,
+can be played online by bots. Shortlist, best first: **0 A.D.** (fix the fight setup; own
+servers), **Luanti + VoxeLibre** (own server), **Screeps** and **Battlesnake** online (bot
+games; each online entry needs the owner's OK), **Lux AI S3** on Kaggle (owner's OK),
+**Robocode Tank Royale** online leagues (owner's OK), **Wesnoth** (own server). Kaggle's
+small built-in-bot games (ConnectX, Geese, RPS, Planet Wars) are quick test worlds only.
 
 ## 4. Sandbox and tooling gotchas
 

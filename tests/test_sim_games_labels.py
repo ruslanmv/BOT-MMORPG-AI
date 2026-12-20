@@ -672,3 +672,93 @@ def test_battlesnake_planner_avoids_walls_pockets_and_risky_heads():
         "you": me2,
     }
     assert bs.planner_move(state) == "right"
+
+
+def test_zad_fight_stalled_picks_only_soldiers_that_stood_still():
+    """0 A.D. setup v3: only enemy soldiers that moved <= 1 m since the last check are re-ordered."""
+    import zad_fight as zf
+
+    class E:
+        def __init__(self, i, x, z):
+            self._i, self._p = i, (x, z)
+
+        def id(self):
+            return self._i
+
+        def position(self):
+            return self._p
+
+    before = {1: (0.0, 0.0), 2: (10.0, 10.0)}
+    now = [E(1, 0.5, 0.3), E(2, 14.0, 10.0), E(3, 5.0, 5.0)]  # 3 is new: not judged yet
+    assert [e.id() for e in zf.stalled(now, before)] == [1]
+    assert zf.stalled(now, {}) == []
+
+
+def test_zad_fight_focus_near_prefers_close_weak_enemies():
+    """0 A.D.: focus_near hits the weakest enemy near our army, else the nearest enemy."""
+    import zad_fight as zf
+
+    class U:
+        def __init__(self, i, x, z, hp=1.0):
+            self._i, self._p, self._hp = i, (x, z), hp
+
+        def id(self):
+            return self._i
+
+        def position(self):
+            return self._p
+
+        def health(self, ratio=False):
+            return self._hp
+
+    class Actions:
+        @staticmethod
+        def attack(units, target):
+            return target.id()
+
+    class ZA:
+        actions = Actions
+
+    mine = [U(1, 0, 0), U(2, 2, 0)]
+    far_weak, near_strong, near_weak = (
+        U(10, 200, 0, 0.1),
+        U(11, 10, 0, 0.9),
+        U(12, 20, 0, 0.5),
+    )
+    assert zf.orders(
+        "focus_near", mine, [far_weak, near_strong, near_weak], 0, None, ZA, {}
+    ) == [12]
+    assert zf.orders(
+        "focus_near", mine, [far_weak, U(13, 300, 0, 0.2)], 0, None, ZA, {}
+    ) == [10]
+
+
+def test_zad_fight_focus_near_sends_an_order_only_when_the_target_changes():
+    """0 A.D.: re-sending the same attack order restarts the approach, so focus_near doesn't."""
+    import zad_fight as zf
+
+    class U:
+        def __init__(self, i, x, z, hp=1.0):
+            self._i, self._p, self._hp = i, (x, z), hp
+
+        def id(self):
+            return self._i
+
+        def position(self):
+            return self._p
+
+        def health(self, ratio=False):
+            return self._hp
+
+    class Actions:
+        @staticmethod
+        def attack(units, target):
+            return target.id()
+
+    class ZA:
+        actions = Actions
+
+    mine, theirs, mem = [U(1, 0, 0)], [U(5, 10, 0, 0.5), U(6, 12, 0, 0.9)], {}
+    assert zf.orders("focus_near", mine, theirs, 0, None, ZA, mem) == [5]
+    assert zf.orders("focus_near", mine, theirs, 10, None, ZA, mem) == []
+    assert zf.orders("focus_near", mine, theirs[1:], 20, None, ZA, mem) == [6]

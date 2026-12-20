@@ -265,3 +265,29 @@ them as they are. The G02/G02b write-ups stay as history only.
 
 ## Lessons learned (2026-12-19)
 All lessons from every model and bot (what worked, what failed, the honest-test process, sandbox gotchas) are now in `docs/lessons-learned.md`. Read it first; add a line whenever you learn something.
+
+## Morning report (2026-12-20 08:40 UTC)
+
+**Merged into `ultimate`** (owner's request): PR #115 (compact AutoTeach Setup panel + README
+screenshots) and PR #116 (overnight work). `master` untouched. Full suite on the merged code:
+934 passed, 4 skipped, 0 failed; ruff clean.
+
+**Passed overnight (rule first, frozen bot, one final on new seeds):** Neural MMO (40/40 vs
+forager, 1.69x life), ConnectX (99/100), Hungry Geese (first in 141/200 vs 3 greedy), Rock
+Paper Scissors (140/140), Planet Wars (98/100), Lux AI 2021 (75/80). Earlier: OpenTTD,
+Battlesnake, Wesnoth, Screeps, Lux AI S3, Robocode.
+
+**Failed / paused:** Smart Base third try FAIL (base 0.527 vs 0.800 from zero); Kore Fleets
+paused (~30 %). 0 A.D.: fight setup v3 good enough (8/10 decided); first player `focus_near`
+not yet better on seed 1 (a stall that is not caused by the player; watch a replay next).
+
+**After the merge (sandbox branch only):** 0 A.D. setup v3 + `focus_near` notes, the game
+choice rule (top-rated, best-looking, sandbox-friendly, online-for-bots) in `CLAUDE.md` and
+`docs/lessons-learned.md`, bot game videos (ConnectX, Hungry Geese, Planet Wars; not published).
+
+**Decisions for the owner:**
+1. FlightGear tutorial: approve for the Game Library?
+2. Online entries (each needs your OK): Screeps official world, Battlesnake public arena,
+   Kaggle (Lux AI S3, ConnectX, …), Robocode leagues.
+3. Publish the three bot game videos anywhere (Game Library, HF videos dataset)?
+4. Merge the post-merge sandbox work (0 A.D. v3, game rule) into `ultimate`.
