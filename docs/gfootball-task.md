@@ -64,3 +64,13 @@ Recorded with `devtools/sim_games/gfb_run.py` (our v1 controller vs the built-in
 
 Next idea for possession: higher resolution or the mini-map region as a second input (the ball and players
 show as dots there), then the same fresh test.
+
+## Clean presentation capture for the tutorial (2026-12-20)
+
+`bot-mmorpg-ai-videos/presentation/autoteach-gfootball-ball.{mp4,json,events.jsonl}`: a new match (engine seed 2001),
+1280x720, 1,800 frames at 30 fps in real time, no overlay. The engine ran 20 ms steps and every frame is the real
+rendered step nearest its 1/30 s slot (at most 10 ms off; no interpolated frames). The approved model was run on
+every frame: 1,619 of 1,715 scored frames right (frames outside normal play are not scored; consecutive frames are
+correlated, so this is not the model card's score). Passed AI Video Studio's `check-presentation`
+(150 distinct frames per 5 s, 135 required). Made with `devtools/showcase/gfb_clean_record.py` (stage 1, gfootball
+venv) + `gfb_clean_finish.py` (stage 2).
