@@ -1,6 +1,6 @@
 {
  "schema": "game-scout.v2",
- "built": "2026-12-20T19:23Z",
+ "built": "2026-12-20T19:27Z",
  "counters": {
   "total_games": 100,
   "available_models": 17,
@@ -8694,7 +8694,7 @@
     "commercial_promotion": false,
     "youtube_clearance": "never",
     "legal_review_required": true,
-    "reason": "Online game whose terms forbid automation (or watch-only): never play it with a bot or publish models."
+    "reason": "Online game whose terms forbid bots: we publish nothing for it. The app still works with it; players use it on their own PC at their own responsibility."
    }
   },
   {
@@ -8769,7 +8769,7 @@
     "commercial_promotion": false,
     "youtube_clearance": "never",
     "legal_review_required": true,
-    "reason": "Online game whose terms forbid automation (or watch-only): never play it with a bot or publish models."
+    "reason": "Online game whose terms forbid bots: we publish nothing for it. The app still works with it; players use it on their own PC at their own responsibility."
    }
   },
   {
@@ -8844,7 +8844,7 @@
     "commercial_promotion": false,
     "youtube_clearance": "never",
     "legal_review_required": true,
-    "reason": "Online game whose terms forbid automation (or watch-only): never play it with a bot or publish models."
+    "reason": "Online game whose terms forbid bots: we publish nothing for it. The app still works with it; players use it on their own PC at their own responsibility."
    }
   },
   {
@@ -8919,7 +8919,7 @@
     "commercial_promotion": false,
     "youtube_clearance": "never",
     "legal_review_required": true,
-    "reason": "Online game whose terms forbid automation (or watch-only): never play it with a bot or publish models."
+    "reason": "Online game whose terms forbid bots: we publish nothing for it. The app still works with it; players use it on their own PC at their own responsibility."
    }
   },
   {
@@ -8994,7 +8994,7 @@
     "commercial_promotion": false,
     "youtube_clearance": "never",
     "legal_review_required": true,
-    "reason": "Online game whose terms forbid automation (or watch-only): never play it with a bot or publish models."
+    "reason": "Online game whose terms forbid bots: we publish nothing for it. The app still works with it; players use it on their own PC at their own responsibility."
    }
   },
   {
@@ -9069,7 +9069,7 @@
     "commercial_promotion": false,
     "youtube_clearance": "never",
     "legal_review_required": true,
-    "reason": "Online game whose terms forbid automation (or watch-only): never play it with a bot or publish models."
+    "reason": "Online game whose terms forbid bots: we publish nothing for it. The app still works with it; players use it on their own PC at their own responsibility."
    }
   },
   {
@@ -9144,7 +9144,7 @@
     "commercial_promotion": false,
     "youtube_clearance": "never",
     "legal_review_required": true,
-    "reason": "Online game whose terms forbid automation (or watch-only): never play it with a bot or publish models."
+    "reason": "Online game whose terms forbid bots: we publish nothing for it. The app still works with it; players use it on their own PC at their own responsibility."
    }
   }
  ]

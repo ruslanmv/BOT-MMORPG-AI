@@ -7,8 +7,11 @@ is published - models, videos, screenshots, store pages or promotion.
                             promotion needs the owner's review (and, for franchise IP, a lawyer's review of
                             the exact material) first. Numeric research results and our own original code
                             are lower risk but still pass through the owner.
-  🔴 restricted             the game's terms forbid the proposed automation or use: no bot play, no published
-                            models; at most watch-and-describe on the owner's own PC, never shared.
+  🔴 restricted             online games whose terms forbid bots: WE never publish anything for them (no models,
+                            videos, screenshots, pages or promotion). The app still works with them: players may
+                            record, train and run models on their own PC at their own responsibility under the
+                            game's terms. Our own sessions may train locally on recorded gameplay, but never send
+                            bot input into those online games (CLAUDE.md).
 
 The software licence (e.g. a simulator under MIT) is recorded separately from the franchise IP (characters,
 names, art, music), because an open-source simulator does not license the franchise.
@@ -97,7 +100,7 @@ def default_rights(row: dict) -> dict:
         return {"category": "restricted", "software_license": lic, "franchise_ip": "third_party_protected",
                 "model_distribution": "never", "public_screenshots": False, "public_gameplay": False,
                 "commercial_promotion": False, "youtube_clearance": "never", "legal_review_required": True,
-                "reason": "Online game whose terms forbid automation (or watch-only): never play it with a bot or publish models."}  # fmt: skip
+                "reason": "Online game whose terms forbid bots: we publish nothing for it. The app still works with it; players use it on their own PC at their own responsibility."}  # fmt: skip
     if lic in ("open", "free server", "free"):
         return {"category": "distribution_eligible", "software_license": lic, "franchise_ip": "project_or_open",
                 "model_distribution": "allowed", "public_screenshots": True, "public_gameplay": True,

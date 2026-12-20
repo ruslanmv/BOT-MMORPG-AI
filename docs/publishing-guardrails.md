@@ -5,13 +5,23 @@ train and run their own AI for any game on their own PC (including commercial ga
 (bots, simulators, measurements) continues. The guardrail only decides what **we publish**: videos, models,
 screenshots, store and roadmap pages, and promotion.
 
+## The app keeps working with every game (players' responsibility)
+
+The categories never switch features off. Anyone can use BOT-MMORPG-AI to record, train and run their own AI
+for any game on their own PC, including 🟡 and 🔴 games. Doing so is **their own choice and responsibility**
+under that game's terms of service; the project does not publish, distribute or endorse models or media for
+those games and is not responsible for how individuals use the app with them.
+
+Our own development sessions follow `CLAUDE.md`: they may train locally on recorded gameplay of any game, but
+never send bot input into online games whose rules forbid bots, never read game memory and never touch GTA Online.
+
 ## Three categories (every game has one: `devtools/next_games/rights.py`)
 
 | | Category | What we may publish |
 |---|---|---|
 | 🟢 | **distribution_eligible** | Free/open games whose code and assets allow it: models, videos, screenshots and store pages under the normal rules (honest test, evidence video, tutorial). |
 | 🟡 | **research_only** | Local experiments are fine. No public model, gameplay video, screenshot or promotion until the owner approves that exact material (and, for franchise IP, a lawyer reviews it). Numeric research results and our own original code are lower risk but still go through the owner. |
-| 🔴 | **restricted** | The game's terms forbid the proposed automation or use (online games that forbid bots, watch-only titles): no bot play, no published models, nothing shared. |
+| 🔴 | **restricted** | Online games whose terms forbid bots (Genshin Impact, Fortnite, Apex, …): **we publish nothing** for them (no models, videos, screenshots, pages or promotion). The app still works with them (see below). |
 
 The **software licence** is recorded separately from the **franchise IP**: e.g. Pokémon Showdown's simulator is
 MIT, but Pokémon characters, names, sprites and music are protected IP, so the game is 🟡 research only.
