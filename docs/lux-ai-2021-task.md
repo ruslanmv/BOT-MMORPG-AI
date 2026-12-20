@@ -1,0 +1,24 @@
+# Lux AI 2021 (Kaggle bot competition): rule
+
+Written **2026-12-20 05:40 UTC, before any bot was written or tested.**
+
+**Game:** Lux AI Challenge season 1 (Kaggle 2021): workers gather wood, coal and uranium,
+build city tiles and keep them lit through each night; after 360 turns the team with more
+city tiles wins. Run **locally** with Kaggle's official engine (`kaggle-environments`
+1.33.3); nothing is sent to Kaggle.
+
+**Opponents (built into the engine):** `simple_agent` (mines the nearest resource and
+returns to its city; it never builds cities, workers or research, so it is a modest
+opponent) and `random_agent`.
+
+**Games:** each map seed is played twice with the sides swapped. A game is won only if our
+bot's engine reward is higher than the opponent's.
+
+**Design (tuning):** seeds 1-15 only.
+
+**Freeze:** our bot's file hash is written here and committed before the final test.
+
+**Final (once):** seeds 7001-7040 (80 games per opponent).
+
+**Pass:** our bot wins **at least 90 %** against `simple_agent` **and at least 95 %**
+against `random_agent`. Otherwise it fails and the failure is recorded.
