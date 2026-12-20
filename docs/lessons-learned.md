@@ -70,6 +70,9 @@ gap is usually a bug, not luck.
   (`devtools/robocode/fetch_lib.sh`).
 - GitHub downloads are blocked here; PyPI, apt and Maven work.
 - 4 CPUs, no GPU: run at most two heavy jobs at once; pick light games meanwhile.
+- The cloud sandbox may be reclaimed while the session is idle (e.g. between overnight
+  check-ins): background jobs die with it. Split long runs into small resumable pieces
+  (one seed or data size per run) and finish each piece inside a turn.
 - `ruff format` changes a file's hash: freeze **after** formatting and re-check the
   design seeds if the hash changed.
 - Kaggle engines (`kaggle-environments`): built-in agents use Python `random`; seed it
