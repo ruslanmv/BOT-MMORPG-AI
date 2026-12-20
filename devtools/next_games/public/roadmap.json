@@ -14,17 +14,6 @@
    "store": null
   },
   {
-   "id": "armagetron-advanced",
-   "title": "Armagetron Advanced",
-   "genre": "arena",
-   "section": "planned",
-   "where": "PC (Linux & Windows)",
-   "headline": null,
-   "badge": null,
-   "image": null,
-   "store": null
-  },
-  {
    "id": "assaultcube",
    "title": "AssaultCube",
    "genre": "shooter",
@@ -672,6 +661,17 @@
    "badge": null,
    "image": null,
    "store": null
+  },
+  {
+   "id": "armagetron-advanced",
+   "title": "Armagetron Advanced",
+   "genre": "arena",
+   "section": "available",
+   "where": "PC (Linux & Windows)",
+   "headline": "68% right in 3 new game sessions (421 of 619 pictures)",
+   "badge": "Test world",
+   "image": null,
+   "store": "armagetron-phase"
   },
   {
    "id": "carracing",

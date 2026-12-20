@@ -1787,6 +1787,75 @@
     "images/gallery/mujoco-pose-2.jpg",
     "images/gallery/mujoco-pose-3.jpg"
    ]
+  },
+  {
+   "id": "armagetron-phase",
+   "repo": "ruslanmv/autoteach-armagetron-phase",
+   "audience": "dev",
+   "badge": "🧪 Test world",
+   "genre": "racing",
+   "title": "Armagetron Advanced",
+   "cover": "images/catalog/armagetron.jpg",
+   "card_line": "Says how far the light-cycle round has gone: early, mid or late.",
+   "score_line": "421/619 right in 3 new sessions (68%)",
+   "pitch": "A free 3D light-cycle game: cycles leave walls behind them and the last one riding wins. Our AI watches and says how far the round has gone.",
+   "verdict": {
+    "headline": "68% right",
+    "detail": "in 3 new game sessions (421 of 619 pictures)",
+    "note": "(the honest test on rounds the AI never trained on; see the model card)"
+   },
+   "facts": [
+    [
+     "What the AI does",
+     "Says how far the round has gone: early, mid or late."
+    ],
+    [
+     "Honest test",
+     "421/619 right in 3 new sessions (68%), macro-F1 0.69; guessing 0.24. Hardest: \"mid\" (F1 0.49)"
+    ],
+    [
+     "Runs on",
+     "Your PC, offline. No graphics card needed for the AI."
+    ],
+    [
+     "Game",
+     "Armagetron Advanced · free · open source · light cycles · GPL-2.0"
+    ]
+   ],
+   "tags": [
+    "Light cycles",
+    "Test world",
+    "Free",
+    "Open source",
+    "Offline"
+   ],
+   "links": {
+    "ai": "https://huggingface.co/ruslanmv/autoteach-armagetron-phase",
+    "game": "https://www.armagetronad.org/"
+   },
+   "requirements": [
+    [
+     "App",
+     "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+     "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+    ]
+   ],
+   "media": [
+    {
+     "kind": "evidence",
+     "label": "🔬 Test clip",
+     "sub": "the AI on new rounds",
+     "poster": "images/catalog/armagetron.jpg",
+     "src": "autoteach-armagetron-phase.mp4"
+    }
+   ],
+   "tutorial": null,
+   "listed": true,
+   "screenshots": [
+    "images/gallery/armagetron-phase-1.jpg",
+    "images/gallery/armagetron-phase-2.jpg",
+    "images/gallery/armagetron-phase-3.jpg"
+   ]
   }
  ]
 }
