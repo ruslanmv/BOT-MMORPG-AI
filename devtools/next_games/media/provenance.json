@@ -1,0 +1,13 @@
+{
+ "schema": "scout-media-provenance.v1",
+ "note": "Our own real captures of free/open games, made in the sandbox. Licence: the project's; the game's own art stays under the game's licence (all free/open). public_ok only after the owner approves the public page.",
+ "captures": {
+  "ConnectX": {"what": "Kaggle's official replay viewer, our frozen bot (Player 1) in a final-test game", "made": "2026-12-20", "tool": "devtools/bot_arena/video/record_replay.js"},
+  "Hungry_Geese": {"what": "Kaggle's official replay viewer, our frozen bot (first goose) in a final-test game", "made": "2026-12-20", "tool": "devtools/bot_arena/video/record_replay.js"},
+  "Planet_Wars": {"what": "Kaggle's official replay viewer, our frozen bot (Player 1) in a final-test game", "made": "2026-12-20", "tool": "devtools/bot_arena/video/record_replay.js"},
+  "StarCraft_II": {"what": "top-down map view drawn from the game's own data (no graphics on Linux), our bot in blue, demonstration games", "made": "2026-12-20", "tool": "devtools/sc2/render_mapview.py"},
+  "Kore_Fleets": {"what": "Kaggle's official replay viewer, built-in agents (not our bot)", "made": "2026-12-20", "tool": "kaggle_environments render"},
+  "Xonotic": {"what": "the game's own client (software OpenGL), 4 built-in bots on our local server (not our bot)", "made": "2026-12-20", "tool": "devtools/xonotic/screenshot.sh"},
+  "Google_Research_Football": {"what": "the game's own 3D renderer, a random-play test match (not our bot)", "made": "2026-12-20", "tool": "devtools/gfootball/duel.py (pixels)"}
+ }
+}

@@ -1,0 +1,40 @@
+# Google Research Football: can our AI beat the built-in team? (rule written 2026-12-20, before any match)
+
+**Game:** Google Research Football 2.10.2 (Apache-2.0, free; a full 3D football game made for AI
+research), built here from source (`devtools/gfootball/setup.sh`): a 90-minute match (3,000 steps)
+takes about 18 s without graphics; with 3D graphics at 1280x720 about 7 steps/s (CPU only).
+
+**Our side:** `devtools/gfootball/agent.py`, a hand-written controller (no learning) that
+controls our currently active player from the game's raw state (ball, players, who owns the
+ball); the game moves our other players, as in a normal single-player match.
+**Opponent:** the game's own built-in AI. Two levels: `11_vs_11_easy_stochastic` (easy) and
+`11_vs_11_stochastic` (medium). Baselines: random actions and "do nothing".
+
+**Design (tuning allowed):** engine seeds 1-200, any number of matches.
+**Final (once, controller frozen first: sha256 of agent.py written here and committed):**
+engine seeds 5001-5020 against each level (40 full matches).
+
+**PASS if both hold:**
+1. vs **easy**: we win at least **14 of 20** matches (70 %).
+2. vs **medium**: our total goal difference over the 20 matches is **above 0**.
+
+A draw is not a win. Anything less is a FAIL, written down as such.
+
+## Design results (2026-12-20)
+
+| Version | Level | Matches | Won-drawn-lost | Goals ours : theirs |
+|---|---|---|---|---|
+| v1 | easy | 20 | 9-5-6 | 30 : 14 |
+| v1 | medium | 20 | 4-7-9 | 16 : 23 |
+| v2 | easy | 20 | 4-7-9 | 13 : 21 |
+| v2 | medium | 20 | 1-5-14 | 13 : 39 |
+| v3 | easy | 20 | 8-6-6 | 28 : 16 |
+| v3 | medium | 20 | 4-7-9 | 15 : 22 |
+
+Baselines vs easy (10 matches each): random 0-0-10 (0 : 25), do nothing 0-6-4 (0 : 6).
+
+- v1: run at goal, shoot near the box, pass when blocked, chase the ball, slide-tackle next to the ball carrier.
+- v2 (v1 + no slides, goal-side defending, set pieces, wider shooting, pass when pressed): much worse. Goal-side defending let the AI run at us.
+- v3 (v1 + set pieces only): no better than v1.
+
+Best so far: v1 (45% wins vs easy, -7 goals vs medium). The rule needs 70% and a positive goal difference, so **no final yet**; seeds 5001-5020 are unused. Next ideas: keep the ball longer (dribble away from pressure), shoot from wider angles only when the keeper is out, and use the off-ball runs of teammates for through passes.
