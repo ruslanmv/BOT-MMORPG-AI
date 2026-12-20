@@ -1,0 +1,35 @@
+diff -ru -x '*.d' qcsrc.orig/server/bot/default/bot.qc q-v4b/server/bot/default/bot.qc
+--- qcsrc.orig/server/bot/default/bot.qc	2026-12-20 15:19:19.128545395 +0000
++++ q-v4b/server/bot/default/bot.qc	2026-12-20 16:31:02.420642881 +0000
+@@ -336,6 +336,7 @@
+ 			this.netname = this.netname_freeme = strzone(strcat(prefix, name, suffix));
+ 	}
+ 	this.cleanname = strzone(name);
++	this.botmmo = (autocvar_g_botmmo_prefix != "" && substring(name, 0, strlen(autocvar_g_botmmo_prefix)) == autocvar_g_botmmo_prefix); // BOT-MMORPG-AI
+ 
+ 	// pick the model and skin
+ 	if(substring(bot_model, -4, 1) != ".")
+diff -ru -x '*.d' qcsrc.orig/server/bot/default/bot.qh q-v4b/server/bot/default/bot.qh
+--- qcsrc.orig/server/bot/default/bot.qh	2026-12-20 15:19:19.128558295 +0000
++++ q-v4b/server/bot/default/bot.qh	2026-12-20 16:31:02.420498868 +0000
+@@ -21,6 +21,8 @@
+ 
+ // Skill system
+ #define SUPERBOT (skill > 100)
++.bool botmmo; // BOT-MMORPG-AI
++string autocvar_g_botmmo_prefix;
+ 
+ float autoskill_nextthink;
+ 
+diff -ru -x '*.d' qcsrc.orig/server/bot/default/havocbot/havocbot.qc q-v4b/server/bot/default/havocbot/havocbot.qc
+--- qcsrc.orig/server/bot/default/havocbot/havocbot.qc	2026-12-20 15:19:19.128606403 +0000
++++ q-v4b/server/bot/default/havocbot/havocbot.qc	2026-12-20 16:31:02.420841530 +0000
+@@ -1405,7 +1405,7 @@
+ 			vector v = (it.absmin + it.absmax) * 0.5;
+ 			float distance = vlen2(v - eye);
+ 
+-			if (SUPERBOT)
++			if (SUPERBOT || this.botmmo) // BOT-MMORPG-AI: weigh target health + armor vs distance
+ 			{
+ 				if (bot_shouldattack(this, it))
+ 				{
