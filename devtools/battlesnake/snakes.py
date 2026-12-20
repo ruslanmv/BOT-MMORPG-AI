@@ -8,6 +8,7 @@ python3 snakes.py planner 8003  # ours: room (flood fill), head-to-head safety, 
 from __future__ import annotations
 
 import json
+import os
 import random
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -145,6 +146,8 @@ def make_handler(kind, rnd):
 
 if __name__ == "__main__":
     kind, port = sys.argv[1], int(sys.argv[2])
+    # loopback by default; the hosted snake sets BIND=0.0.0.0 (devtools/battlesnake/space)
+    bind = os.environ.get("BIND", "127.0.0.1")
     ThreadingHTTPServer(
-        ("127.0.0.1", port), make_handler(kind, random.Random(port))
+        (bind, port), make_handler(kind, random.Random(port))
     ).serve_forever()

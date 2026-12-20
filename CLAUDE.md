@@ -113,6 +113,11 @@ section at the end.
   UI that run well in this sandbox (CPU only, 4 cores) and, where possible, can be played
   online by bots (built for bots or bots allowed). Retro or numbers-only games only as quick
   test worlds.
+  **Publishing without asking (owner, 2026-12-20):** once a game's bot or model is ready and
+  passed its final test, publish it or enter it online without asking again, as long as it is
+  documented (task doc / model card with the honest score), has its video and its tutorial,
+  and **costs nothing** ($0: free tiers only; anything paid, e.g. buying Screeps World, still
+  needs the owner). Online entries already approved: Screeps official world, Battlesnake.
   Never: automate an online game whose rules forbid bots, bypass anti-cheat, DRM or rate limits,
   read game memory, or touch GTA Online. GTA VI on Steam/PC stays blocked until a release is verified.
 - A training run starts only from the exact plan the user approved (hash check). Cost ceiling is $0 unless the owner says otherwise.

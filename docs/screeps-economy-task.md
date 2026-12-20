@@ -121,3 +121,8 @@ Closest room: 3005 (5,705 vs 5,447). Biggest win: 3002 (9,344 vs 5,708).
 Data: `docs/screeps-results/screeps-3k-final.jsonl`. This is a local private server
 (`screeps-server-mockup`); nothing was deployed to the official Screeps world, which needs the
 owner's OK first.
+
+## Online (2026-12-20)
+The owner approved entering the official Screeps world, but it is **not done**: playing there
+needs Screeps World bought on Steam (paid) and an account token, and the cost ceiling is $0.
+It needs the owner (purchase + token), or a free community server that allows bots.
