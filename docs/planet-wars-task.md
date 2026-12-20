@@ -21,3 +21,14 @@ engine's reward for our bot is higher than the opponent's (a draw is not a win).
 
 **Pass:** our bot wins **at least 90 %** against `nearest_enemy` **and at least 95 %**
 against `random`. Otherwise it fails and the failure is recorded.
+
+## Design results (seeds 1-20, sides swapped)
+
+| Version | vs nearest_enemy | vs random | What changed |
+|---|---|---|---|
+| v1 (seeds 1-10) | 18 / 20 | 19 / 20 | defend vs fleets in flight; best growth per ship spent |
+| v2 | 18 / 20 | 20 / 20 | + keep ships against what a nearby enemy planet could still send |
+| v3 (seeds 1-10) | 20 / 20 | 20 / 20 | fix: the defence counted ships already at home as if they stayed, then sent them away |
+| v3 (seeds 1-20) | **40 / 40** | **40 / 40** | (checked again after removing an unused line) |
+
+**Frozen before the final:** `devtools/planetwars/bots.py` sha256 `a8dcc35e709010aa…`.
