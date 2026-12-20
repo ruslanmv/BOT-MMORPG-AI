@@ -36,6 +36,12 @@
    "game_id": "google-research-football",
    "event": "done",
    "text": "Design v4/v5 worse; paused after 5 versions (best v1 45% vs easy); next step is learning"
+  },
+  {
+   "time": "2026-12-20T19:15Z",
+   "game_id": "pokemon-showdown-own-server",
+   "event": "done",
+   "text": "Design v1-v8: best v4 87.9% vs random (rule 90%), 82% vs max-power; no final yet"
   }
  ]
 }

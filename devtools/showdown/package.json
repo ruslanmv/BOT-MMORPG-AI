@@ -1,0 +1,1 @@
+{"name": "botmmo-showdown", "private": true, "description": "Pokemon Showdown battle simulator (local, no server) for BOT-MMORPG-AI bot tests", "dependencies": {"pokemon-showdown": "0.11.11"}}
