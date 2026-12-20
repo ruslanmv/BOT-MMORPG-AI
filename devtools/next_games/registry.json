@@ -1,6 +1,6 @@
 {
  "schema": "game-scout.v2",
- "built": "2026-12-20T20:18Z",
+ "built": "2026-12-20T20:26Z",
  "counters": {
   "total_games": 100,
   "available_models": 18,
@@ -75,6 +75,18 @@
    "game_id": "google-research-football",
    "event": "done",
    "text": "Screen model 'where is the ball' PASSED fresh test (744/863, 86%) and published: ruslanmv/autoteach-gfootball-ball (Test world)"
+  },
+  {
+   "time": "2026-12-20T20:19Z",
+   "game_id": "google-research-football",
+   "event": "start",
+   "text": "Model factory: 'who has the ball' screen model (ours / theirs / loose), same recordings, new label"
+  },
+  {
+   "time": "2026-12-20T20:26Z",
+   "game_id": "google-research-football",
+   "event": "done",
+   "text": "'Who has the ball' model: v1 barely clears the fresh bar (0.334 vs 0.329, 'theirs' F1 0.06), v2 rejected by the gate; not published"
   }
  ],
  "games": [
@@ -4600,8 +4612,8 @@
     "stage": "COMPLETED",
     "current_task": null,
     "active_job": null,
-    "last_activity": "2026-12-20T20:18Z",
-    "latest_milestone": "Screen model 'where is the ball' PASSED fresh test (744/863, 86%) and published: ruslanmv/autoteach-gfootball-ball (Test world)",
+    "last_activity": "2026-12-20T20:26Z",
+    "latest_milestone": "'Who has the ball' model: v1 barely clears the fresh bar (0.334 vs 0.329, 'theirs' F1 0.06), v2 rejected by the gate; not published",
     "next_action": "3D football; 'AI learns football'",
     "blockers": []
    },

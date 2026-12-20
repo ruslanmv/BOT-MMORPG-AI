@@ -50,3 +50,17 @@ Baselines vs easy (10 matches each): random 0-0-10 (0 : 25), do nothing 0-6-4 (0
 **Next step if we come back:** hand-written rules plateau around 45% vs easy. The next real step is learning:
 imitation of v1 plus self-play or PPO on the `simple115v2` features (CPU is enough for small runs, about 166
 steps/s per core), then the same honest final on seeds 5001-5020.
+
+## Screen models (model factory, 2026-12-20)
+
+Recorded with `devtools/sim_games/gfb_run.py` (our v1 controller vs the built-in AI): train matches seeds 1-8
+(2,258 frames), fresh test matches seeds 1001-1003 (863 frames, never seen). Labels from the game state.
+
+| Model | Gate | Fresh test (3 new matches) | Decision |
+|---|---|---|---|
+| **Where is the ball?** (defence / midfield / attack) | accepted (90.7 %) | **744/863 (86 %)**, macro-F1 0.86, guessing 0.19 | ✅ published `ruslanmv/autoteach-gfootball-ball` (🧪 Test world) |
+| Who has the ball? (ours / theirs / loose) v1 | accepted (macro-F1 0.32) | 416/863 (48 %), macro-F1 0.334 vs bar 0.329 (guess 0.229 + 0.10); "theirs" F1 0.06 | ❌ not published: clears the bar by 0.005 and almost never spots the other team in possession |
+| Who has the ball? v2 (centre crop) | rejected (0.286 < baseline + 0.10 and < v1) | not run | ❌ kept v1; the crop removed context |
+
+Next idea for possession: higher resolution or the mini-map region as a second input (the ball and players
+show as dots there), then the same fresh test.
