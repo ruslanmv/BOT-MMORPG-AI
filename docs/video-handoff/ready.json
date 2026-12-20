@@ -1,6 +1,6 @@
 {
  "schema": "bot-video-handoff.v1",
- "updated": "2026-12-20T19:24Z",
+ "updated": "2026-12-20T19:33Z",
  "rules": [
   "Quote only the verdict text; a FAIL/paused/blocked task is never shown as a pass.",
   "Gameplay footage: >= 30 fps, >= 1280x720, no overlay.",
@@ -655,7 +655,7 @@
     "doc": "docs/starcraft2-harder-task.md",
     "data": "docs/starcraft2-harder-results/"
    },
-   "rights": "research_only"
+   "rights": "official_ai_license"
   }
  ],
  "not_ready": [

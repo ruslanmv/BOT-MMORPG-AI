@@ -25,7 +25,7 @@ def test_every_game_has_a_category_and_franchise_ip_is_separate():
         and p["public_screenshots"] is False
     )
     assert cats["Genshin Impact"]["category"] == "restricted"
-    assert cats["StarCraft II"]["category"] == "research_only"
+    assert cats["StarCraft II"]["category"] == "official_ai_license"  # develop freely, publish with owner review
     assert cats["SuperTuxKart"]["category"] == "distribution_eligible"
 
 

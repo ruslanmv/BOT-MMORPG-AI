@@ -24,7 +24,7 @@
   "reason": "Free/open game; check the asset licence when adding media."
  },
  "StarCraft II": {
-  "category": "research_only",
+  "category": "official_ai_license",
   "software_license": "Blizzard AI and Machine Learning License (accepted by the owner)",
   "franchise_ip": "third_party_protected (Blizzard)",
   "model_distribution": "pending_review",
@@ -33,7 +33,7 @@
   "commercial_promotion": false,
   "youtube_clearance": "owner_review (check Blizzard's video policy per video)",
   "legal_review_required": false,
-  "reason": "The AI licence is for research; Blizzard's own video policy decides gameplay videos, per video."
+  "reason": "Official AI interface + Blizzard's AI and Machine Learning License: we develop, train and test AI models freely. Publishing models, videos or promotion needs extra caution: owner review per item against the licence and Blizzard's video policy."
  },
  "0 A.D.": {
   "category": "distribution_eligible",
@@ -1022,7 +1022,7 @@
   "reason": "Free-to-play or commercial game: local research is fine; publishing needs the owner's review."
  },
  "StarCraft II real footage": {
-  "category": "research_only",
+  "category": "official_ai_license",
   "software_license": "Blizzard AI and Machine Learning License (accepted by the owner)",
   "franchise_ip": "third_party_protected (Blizzard)",
   "model_distribution": "pending_review",
@@ -1031,7 +1031,7 @@
   "commercial_promotion": false,
   "youtube_clearance": "owner_review (check Blizzard's video policy per video)",
   "legal_review_required": false,
-  "reason": "The AI licence is for research; Blizzard's own video policy decides gameplay videos, per video."
+  "reason": "Official AI interface + Blizzard's AI and Machine Learning License: we develop, train and test AI models freely. Publishing models, videos or promotion needs extra caution: owner review per item against the licence and Blizzard's video policy."
  },
  "Beyond All Reason (graphics)": {
   "category": "distribution_eligible",

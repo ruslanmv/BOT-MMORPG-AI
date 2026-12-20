@@ -3,6 +3,10 @@ is published - models, videos, screenshots, store pages or promotion.
 
   🟢 distribution_eligible  rights verified for the intended model and media distribution (free/open games
                             whose code and assets allow it). Normal publishing rules apply.
+  🔵 official_ai_license    the publisher provides an official AI interface and a machine-learning licence (e.g.
+                            StarCraft II: Blizzard's API + AI and Machine Learning License): we may develop, train
+                            and test AI models freely; publishing models, videos or promotion needs extra caution
+                            (owner review per item against the licence and the publisher's video policy).
   🟡 research_only          local experiments are fine; publishing models, gameplay videos, screenshots or
                             promotion needs the owner's review (and, for franchise IP, a lawyer's review of
                             the exact material) first. Numeric research results and our own original code
@@ -21,8 +25,8 @@ and the connector's model_publish read it (via rights.json, written by registry.
 
 from __future__ import annotations
 
-CATEGORIES = ("distribution_eligible", "research_only", "restricted")
-ICON = {"distribution_eligible": "🟢", "research_only": "🟡", "restricted": "🔴"}
+CATEGORIES = ("distribution_eligible", "official_ai_license", "research_only", "restricted")
+ICON = {"distribution_eligible": "🟢", "official_ai_license": "🔵", "research_only": "🟡", "restricted": "🔴"}
 
 # Explicit decisions. Anything not listed here falls back to `default_rights`.
 OVERRIDES: dict[str, dict] = {
@@ -42,7 +46,7 @@ OVERRIDES: dict[str, dict] = {
         "Keep local research separate from the commercial pipeline until a lawyer reviews the exact material.",
     },
     "StarCraft II": {
-        "category": "research_only",
+        "category": "official_ai_license",
         "software_license": "Blizzard AI and Machine Learning License (accepted by the owner)",
         "franchise_ip": "third_party_protected (Blizzard)",
         "model_distribution": "pending_review",
@@ -51,7 +55,9 @@ OVERRIDES: dict[str, dict] = {
         "commercial_promotion": False,
         "youtube_clearance": "owner_review (check Blizzard's video policy per video)",
         "legal_review_required": False,
-        "reason": "The AI licence is for research; Blizzard's own video policy decides gameplay videos, per video.",
+        "reason": "Official AI interface + Blizzard's AI and Machine Learning License: we develop, train and test AI "
+                  "models freely. Publishing models, videos or promotion needs extra caution: owner review per item "
+                  "against the licence and Blizzard's video policy.",
     },
     "StarCraft II real footage": {"same_as": "StarCraft II"},
     "Grand Theft Auto V (Story Mode)": {
