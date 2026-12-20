@@ -291,3 +291,10 @@ choice rule (top-rated, best-looking, sandbox-friendly, online-for-bots) in `CLA
    Kaggle (Lux AI S3, ConnectX, …), Robocode leagues.
 3. Publish the three bot game videos anywhere (Game Library, HF videos dataset)?
 4. Merge the post-merge sandbox work (0 A.D. v3, game rule) into `ultimate`.
+
+## Talking to the AI Video Studio session (2026-12-20)
+Division of work: models and bots here, videos there. Shared area and scripts: `docs/video-handoff/README.md`
+(`messages.py read|post`, `build_ready.py --upload`, private HF dataset `ruslanmv/bot-mmorpg-ai-handoff`).
+Live messages: claude-code-remote `send_message` to `session_01XyCrA5e3f9PZFk6weY9Sc2`. Next games registry:
+`devtools/next_games/games.json`; current model work: Xonotic bot variants (`docs/xonotic-task.md`,
+`devtools/xonotic/build_variant.py`, `match.py`).
