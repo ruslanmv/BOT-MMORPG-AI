@@ -166,6 +166,17 @@
       "design": ".dev-data/sims/venv-kaggle/bin/python devtools/geese/duel.py --a survivor --b greedy --seeds 1-25 --out runs.jsonl",
       "needs": "pip install kaggle-environments==1.33.3 into .dev-data/sims/venv-kaggle",
       "next": "look-ahead search over the other geese's moves; a stronger opponent"
+    },
+    {
+      "id": "rps",
+      "title": "Rock Paper Scissors (Kaggle bot game, local engine)",
+      "status": "PASS (140/140 vs the 7 built-ins)",
+      "doc": "docs/rps-task.md",
+      "data": "docs/rps-results/",
+      "bot": "devtools/rps/bots.py",
+      "design": ".dev-data/sims/venv-kaggle/bin/python devtools/rps/duel.py --a finder --seeds 1-5 --out runs.jsonl",
+      "needs": "pip install kaggle-environments==1.33.3 into .dev-data/sims/venv-kaggle",
+      "next": "opponents that adapt (e.g. our own bot, or a strong public RPS bot run locally)"
     }
   ]
 }

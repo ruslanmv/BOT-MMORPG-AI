@@ -27,3 +27,10 @@ pass says our bot finds patterns, not that it beats strong players.)
 v1 (several predictors, each also tried shifted by one or two signs; play the counter to
 the best recent predictor): **10 / 10 against each of the 7 opponents** (checked again after
 formatting). **Frozen before the final:** `devtools/rps/bots.py` sha256 `d62baac2d06a6f70…`.
+
+## Final result (2026-12-20): **PASS**
+Seeds 5001-5010, sides swapped, run once; `bots.py` hash unchanged after the run (`d62baac2…`).
+**20 / 20 against each of the 7 built-in opponents** (140 / 140; rule: at least 90 % against
+every one). Data: `docs/rps-results/final.jsonl`. These opponents follow fixed patterns, so
+this shows the bot finds patterns; it says nothing about strong players. Entering Kaggle
+online would be a public entry and needs the owner's OK.
