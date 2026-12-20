@@ -36,5 +36,17 @@ Baselines vs easy (10 matches each): random 0-0-10 (0 : 25), do nothing 0-6-4 (0
 - v1: run at goal, shoot near the box, pass when blocked, chase the ball, slide-tackle next to the ball carrier.
 - v2 (v1 + no slides, goal-side defending, set pieces, wider shooting, pass when pressed): much worse. Goal-side defending let the AI run at us.
 - v3 (v1 + set pieces only): no better than v1.
+- v4 (v1 + game's dribble move under pressure + shoot only from central angles): **0-0-20 vs easy (1 : 38)**.
+  The dribble action is "sticky" (stays on until released) and our player crawled; a bug in the idea, kept as a lesson.
+- v5 (v1 + high ball forward when pressed in our own half): 6-4-10 vs easy (27 : 31), 1-5-14 vs medium. Worse.
 
-Best so far: v1 (45% wins vs easy, -7 goals vs medium). The rule needs 70% and a positive goal difference, so **no final yet**; seeds 5001-5020 are unused. Next ideas: keep the ball longer (dribble away from pressure), shoot from wider angles only when the keeper is out, and use the off-ball runs of teammates for through passes.
+| v4 | easy | 20 | 0-0-20 | 1 : 38 |
+| v4 | medium | 20 | 0-2-18 | 2 : 52 |
+| v5 | easy | 20 | 6-4-10 | 27 : 31 |
+| v5 | medium | 20 | 1-5-14 | 7 : 37 |
+
+**Paused after 5 versions (2026-12-20).** Best so far: v1 (45% wins vs easy, -7 goals vs medium). The rule needs 70% and a positive goal difference, so **no final yet**; seeds 5001-5020 are unused. Next ideas: keep the ball longer (dribble away from pressure), shoot from wider angles only when the keeper is out, and use the off-ball runs of teammates for through passes.
+
+**Next step if we come back:** hand-written rules plateau around 45% vs easy. The next real step is learning:
+imitation of v1 plus self-play or PPO on the `simple115v2` features (CPU is enough for small runs, about 166
+steps/s per core), then the same honest final on seeds 5001-5020.
