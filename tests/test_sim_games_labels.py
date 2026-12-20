@@ -716,6 +716,10 @@ def test_zad_fight_focus_near_prefers_close_weak_enemies():
         def attack(units, target):
             return target.id()
 
+        @staticmethod
+        def walk(units, x, z):
+            return ("walk", x, z)
+
     class ZA:
         actions = Actions
 
@@ -728,9 +732,10 @@ def test_zad_fight_focus_near_prefers_close_weak_enemies():
     assert zf.orders(
         "focus_near", mine, [far_weak, near_strong, near_weak], 0, None, ZA, {}
     ) == [12]
+    # nobody near: the nearest enemy; out of sight (> SIGHT_M), so walk toward it first
     assert zf.orders(
         "focus_near", mine, [far_weak, U(13, 300, 0, 0.2)], 0, None, ZA, {}
-    ) == [10]
+    ) == [("walk", 200, 0)]
 
 
 def test_zad_fight_focus_near_sends_an_order_only_when_the_target_changes():

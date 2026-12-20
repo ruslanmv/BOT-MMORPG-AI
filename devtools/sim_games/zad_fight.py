@@ -39,7 +39,8 @@ ORDER_EVERY = (
 )
 
 
-FOCUS_NEAR_M = 40.0  # focus_near: only enemies this close to our army count as targets
+FOCUS_NEAR_M = 40.0
+SIGHT_M = 60.0  # focus_near: farther than this, walk toward the target first  # focus_near: only enemies this close to our army count as targets
 
 ENEMY_EXTRA = (
     "units/gaul/infantry_spearman_b",
@@ -121,6 +122,11 @@ def orders(policy, mine, theirs, step, rnd, za, memory):
         target = (
             min(near, key=lambda e: e.health(True)) if near else min(theirs, key=gap)
         )
+        if gap(target) > SIGHT_M:
+            # out of sight: an attack order on an unseen enemy is dropped, so walk closer
+            memory["target"] = None
+            tx, tz = target.position()
+            return [za.actions.walk(mine, tx, tz)]
         if memory.get("target") == target.id():
             return []
         memory["target"] = target.id()

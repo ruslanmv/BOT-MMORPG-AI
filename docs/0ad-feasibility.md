@@ -155,3 +155,20 @@ baselines on the final seeds **and** at least as many fights won as `focus`.
   meeting point, terrain or vision). Next: watch seed 1 in a replay (the RL interface can save
   one: `reset(..., save_replay=True)`) before changing the player again. The final seeds
   101-110 are untouched.
+
+### Why seed 1 stalled, and `focus_near` v3 (2026-12-20, design seeds only)
+A position log of seed 1 showed it: after the first clash both armies stood **98.4 m apart
+and never moved again** for 1,300 steps, although both kept receiving attack orders. An
+attack order on an enemy out of sight is dropped. `focus_near` v3 **walks toward a target
+farther than 60 m** before attacking (the v3 enemy script is unchanged).
+
+| Seed | 1 | 2 | 3 | 4 | 5 | Mean exchange | Decided |
+|---|---|---|---|---|---|---|---|
+| focus_near v3 | −2 | −2 | +5 | −1 | −1 | **−0.2** | 5 / 5 |
+| focus | −1 (timeout) | −2 | +5 | −1 | −1 (timeout) | 0.0 | 3 / 5 |
+| idle | −4 | −3 | +5 | −4 | −3 | −1.8 | 5 / 5 |
+
+`focus_near` now settles every fight and clearly beats `idle`, but not `focus` on the design
+seeds (focus's two stalls stop at −1 because nobody fights). Its rule needs it to beat both,
+so it is **not frozen and the final seeds 101-110 stay unused**. Next: keep our soldiers
+together (retreat wounded units behind the line) and re-test on the design seeds.
