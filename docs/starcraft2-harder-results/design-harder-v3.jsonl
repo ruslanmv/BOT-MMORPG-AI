@@ -1,0 +1,9 @@
+{"bot": "v3", "map": "AcropolisLE", "enemy_race": "Terran", "difficulty": "Harder", "seed": 1000, "result": "Victory", "won": true, "game_seconds": 775.7, "seconds": 78.6}
+{"bot": "v3", "map": "AcropolisLE", "enemy_race": "Zerg", "difficulty": "Harder", "seed": 1000, "result": "Victory", "won": true, "game_seconds": 681.8, "seconds": 68.1}
+{"bot": "v3", "map": "AcropolisLE", "enemy_race": "Protoss", "difficulty": "Harder", "seed": 1000, "result": "Victory", "won": true, "game_seconds": 772.0, "seconds": 66.8}
+{"bot": "v3", "map": "ThunderbirdLE", "enemy_race": "Terran", "difficulty": "Harder", "seed": 1000, "result": "Defeat", "won": false, "game_seconds": 996.1, "seconds": 111.1}
+{"bot": "v3", "map": "ThunderbirdLE", "enemy_race": "Zerg", "difficulty": "Harder", "seed": 1000, "result": "Victory", "won": true, "game_seconds": 878.0, "seconds": 98.1}
+{"bot": "v3", "map": "ThunderbirdLE", "enemy_race": "Protoss", "difficulty": "Harder", "seed": 1000, "result": "Defeat", "won": false, "game_seconds": 952.0, "seconds": 94.8}
+{"bot": "v3", "map": "TritonLE", "enemy_race": "Terran", "difficulty": "Harder", "seed": 1000, "result": "Victory", "won": true, "game_seconds": 650.4, "seconds": 59.9}
+{"bot": "v3", "map": "TritonLE", "enemy_race": "Zerg", "difficulty": "Harder", "seed": 1000, "result": "Victory", "won": true, "game_seconds": 652.0, "seconds": 65.4}
+{"bot": "v3", "map": "TritonLE", "enemy_race": "Protoss", "difficulty": "Harder", "seed": 1000, "result": "Victory", "won": true, "game_seconds": 1093.9, "seconds": 118.2}

@@ -17,15 +17,27 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 RACES = ("Terran", "Zerg", "Protoss")
 
 
-def play(map_name: str, race: str, difficulty: str, seed: int, limit_s: int) -> dict:
+def play(
+    map_name: str,
+    race: str,
+    difficulty: str,
+    seed: int,
+    limit_s: int,
+    bot_name: str = "v2",
+) -> dict:
     from sc2 import maps
     from sc2.data import Difficulty, Race, Result
     from sc2.main import run_game
     from sc2.player import Bot, Computer
 
-    import bots
+    if bot_name == "v3":
+        import bots_v3
 
-    bot = bots.SkyFleet()
+        bot = bots_v3.SkyFleetV3()
+    else:
+        import bots
+
+        bot = bots.SkyFleet()
     t = time.time()
     result = run_game(
         maps.get(map_name),
@@ -38,7 +50,7 @@ def play(map_name: str, race: str, difficulty: str, seed: int, limit_s: int) -> 
         random_seed=seed,
     )
     return {
-        "map": map_name, "enemy_race": race, "difficulty": difficulty, "seed": seed,
+        "bot": bot_name, "map": map_name, "enemy_race": race, "difficulty": difficulty, "seed": seed,
         "result": str(result).split(".")[-1], "won": result == Result.Victory,
         "game_seconds": round(bot.time, 1), "seconds": round(time.time() - t, 1),
     }  # fmt: skip
@@ -51,6 +63,9 @@ def main(argv=None) -> int:
     ap.add_argument("--difficulty", default="Medium")
     ap.add_argument("--repeats", type=int, default=1)
     ap.add_argument("--limit", type=int, default=1800, help="game seconds (30 min)")
+    ap.add_argument(
+        "--bot", default="v2", choices=["v2", "v3"], help="v2 = round 1 frozen bot"
+    )
     ap.add_argument("--out", required=True)
     o = ap.parse_args(argv)
     out = Path(o.out).resolve()
@@ -60,7 +75,7 @@ def main(argv=None) -> int:
         for m in o.maps.split(","):
             for race in o.races.split(","):
                 for r in range(o.repeats):
-                    row = play(m, race, o.difficulty, 1000 + r, o.limit)
+                    row = play(m, race, o.difficulty, 1000 + r, o.limit, o.bot)
                     f.write(json.dumps(row) + "\n")
                     f.flush()
                     games += 1
