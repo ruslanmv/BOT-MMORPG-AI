@@ -217,6 +217,18 @@
     "doc": "docs/starcraft2-harder-task.md",
     "data": "docs/starcraft2-harder-results/"
    }
+  },
+  {
+   "id": "pokemon-showdown",
+   "title": "Pokémon Showdown battle bot (local simulator, gen9 random battles)",
+   "status": "design (best v4: 87.9% vs random over 1,000 battles; rule needs 90%; 82% vs max-power, rule 60%)",
+   "doc": "docs/showdown-task.md",
+   "data": "docs/showdown-results/",
+   "bot": "devtools/showdown/bot.js",
+   "design": "cd devtools/showdown && npm install && node duel.js random design 301 1300 out.jsonl",
+   "needs": "Node 18+ and npm (pokemon-showdown 0.11.11, MIT)",
+   "online": "none: local simulator only; Pokémon IP needs the owner's OK before any public video",
+   "next": "use the simulator's random-battle sets to know the opponent's real moves; then the final on seeds [7,7,7,1-500]"
   }
  ]
 }

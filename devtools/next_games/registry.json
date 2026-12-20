@@ -1,6 +1,6 @@
 {
  "schema": "game-scout.v2",
- "built": "2026-12-20T18:55Z",
+ "built": "2026-12-20T19:16Z",
  "counters": {
   "total_games": 100,
   "available_models": 17,
@@ -48,6 +48,12 @@
    "game_id": "google-research-football",
    "event": "done",
    "text": "Design v4/v5 worse; paused after 5 versions (best v1 45% vs easy); next step is learning"
+  },
+  {
+   "time": "2026-12-20T19:15Z",
+   "game_id": "pokemon-showdown-own-server",
+   "event": "done",
+   "text": "Design v1-v8: best v4 87.9% vs random (rule 90%), 82% vs max-power; no final yet"
   }
  ],
  "games": [
@@ -4312,8 +4318,8 @@
     "stage": "QUEUED",
     "current_task": null,
     "active_job": null,
-    "last_activity": null,
-    "latest_milestone": null,
+    "last_activity": "2026-12-20T19:15Z",
+    "latest_milestone": "Design v1-v8: best v4 87.9% vs random (rule 90%), 82% vs max-power; no final yet",
     "next_action": "local server; Pokémon is Nintendo IP: check before any video",
     "blockers": []
    },
