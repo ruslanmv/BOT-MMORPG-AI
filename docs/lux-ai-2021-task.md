@@ -48,3 +48,6 @@ Seeds 7001-7040, sides swapped, run once; `bots.py` hash unchanged after the run
 
 Data: `docs/lux-ai-2021-results/`. `simple_agent` never builds cities, workers or research,
 so it is a modest opponent. Entering Kaggle online would need the owner's OK.
+
+Of the 5 games not won, 4 were ties (both sides kept 1 city tile on maps 7003 and 7017,
+played from both sides) and 1 was a real loss (map 7026, first player: our cities died).
