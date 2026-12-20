@@ -1760,6 +1760,34 @@ def t_store_search(a: dict[str, Any]) -> Any:
     return res.get("result", res)
 
 
+def _publish_rights_check(game: str) -> dict:
+    """Publishing guardrail (devtools/next_games/rights.py): a model may only be published for a game whose rights
+    category is distribution_eligible with model_distribution 'allowed'. Only publishing is gated: local
+    training and play of any game stay available."""
+    p = REPO / "devtools" / "next_games" / "rights.json"
+    rights = json.loads(p.read_text()) if p.exists() else {}
+    g = game.strip().lower()
+    hit = next((r for t, r in rights.items() if t.lower() == g), None) or next(
+        (
+            r
+            for t, r in rights.items()
+            if g and (g in t.lower() or t.lower().split(" (")[0] in g)
+        ),
+        None,
+    )
+    if hit is None:
+        raise ToolError(f"no publishing rights recorded for game '{game}': add it to devtools/next_games/rights.py "
+                        "(and the 100-game plan), rebuild registry.py, then publish")  # fmt: skip
+    if (
+        hit.get("category") != "distribution_eligible"
+        or hit.get("model_distribution") != "allowed"
+    ):
+        raise ToolError(f"publishing guardrail: '{game}' is {hit.get('category')} (models: "
+                        f"{hit.get('model_distribution')}). {hit.get('reason', '')} Local training stays allowed; "
+                        "publishing needs the owner's review first.")  # fmt: skip
+    return hit
+
+
 @tool(
     "model_publish",
     "ADMIN: publish a trained bundle as an official model repo ruslanmv/autoteach-... on "
@@ -1818,6 +1846,7 @@ def t_model_publish(a: dict[str, Any]) -> dict[str, Any]:
         )
     if not str(a["name"]).startswith("autoteach-"):
         raise ToolError("the name must start with autoteach-")
+    _publish_rights_check(str(a["game"]))
     cmd = [project_python(), str(ADMIN), "publish", str(_bundle_dir(a["bundle"]))]
     for k in ("name", "title", "game", "genre", "license", "summary", "score"):
         cmd += [f"--{k}={a[k]}"]

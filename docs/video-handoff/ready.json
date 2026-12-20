@@ -1,11 +1,12 @@
 {
  "schema": "bot-video-handoff.v1",
- "updated": "2026-12-20T17:10Z",
+ "updated": "2026-12-20T19:23Z",
  "rules": [
   "Quote only the verdict text; a FAIL/paused/blocked task is never shown as a pass.",
   "Gameplay footage: >= 30 fps, >= 1280x720, no overlay.",
   "demo-*.events.jsonl / rows with demonstration=true are demonstrations, not the final test.",
-  "Bots for commercial games are never published; only free/open games here."
+  "Bots for commercial games are never published; only free/open games here.",
+  "Publishing guardrail (rights.py): 'ready' holds only distribution-eligible games. 'needs_review' games (research only, e.g. StarCraft II, Pokémon Showdown) may get NO public video, screenshot or promotion until the owner approves that exact material; restricted games never."
  ],
  "ready": [
   {
@@ -24,7 +25,8 @@
     "event_logs": [],
     "gameplay": []
    },
-   "round2": null
+   "round2": null,
+   "rights": "distribution_eligible"
   },
   {
    "kind": "bot",
@@ -39,7 +41,8 @@
     "event_logs": [],
     "gameplay": []
    },
-   "round2": null
+   "round2": null,
+   "rights": "distribution_eligible"
   },
   {
    "kind": "bot",
@@ -57,7 +60,8 @@
     "event_logs": [],
     "gameplay": []
    },
-   "round2": null
+   "round2": null,
+   "rights": "distribution_eligible"
   },
   {
    "kind": "bot",
@@ -75,7 +79,8 @@
     "event_logs": [],
     "gameplay": []
    },
-   "round2": null
+   "round2": null,
+   "rights": "distribution_eligible"
   },
   {
    "kind": "bot",
@@ -90,7 +95,8 @@
     "event_logs": [],
     "gameplay": []
    },
-   "round2": null
+   "round2": null,
+   "rights": "distribution_eligible"
   },
   {
    "kind": "bot",
@@ -105,7 +111,8 @@
     "event_logs": [],
     "gameplay": []
    },
-   "round2": null
+   "round2": null,
+   "rights": "distribution_eligible"
   },
   {
    "kind": "bot",
@@ -122,7 +129,8 @@
     "event_logs": [],
     "gameplay": []
    },
-   "round2": null
+   "round2": null,
+   "rights": "distribution_eligible"
   },
   {
    "kind": "bot",
@@ -143,7 +151,8 @@
      "docs/connectx-results/gameplay/connectx-final-seed3001-clean.mp4"
     ]
    },
-   "round2": null
+   "round2": null,
+   "rights": "distribution_eligible"
   },
   {
    "kind": "bot",
@@ -161,7 +170,8 @@
     "event_logs": [],
     "gameplay": []
    },
-   "round2": null
+   "round2": null,
+   "rights": "distribution_eligible"
   },
   {
    "kind": "bot",
@@ -182,7 +192,8 @@
      "docs/hungry-geese-results/gameplay/hungry_geese-final-seed4003-clean.mp4"
     ]
    },
-   "round2": null
+   "round2": null,
+   "rights": "distribution_eligible"
   },
   {
    "kind": "bot",
@@ -199,7 +210,8 @@
     "event_logs": [],
     "gameplay": []
    },
-   "round2": null
+   "round2": null,
+   "rights": "distribution_eligible"
   },
   {
    "kind": "bot",
@@ -220,7 +232,8 @@
      "docs/planet-wars-results/gameplay/planet_wars-final-seed6001-clean.mp4"
     ]
    },
-   "round2": null
+   "round2": null,
+   "rights": "distribution_eligible"
   },
   {
    "kind": "bot",
@@ -238,49 +251,8 @@
     "event_logs": [],
     "gameplay": []
    },
-   "round2": null
-  },
-  {
-   "kind": "bot",
-   "id": "starcraft2",
-   "title": "StarCraft II (Blizzard AI interface, Linux headless)",
-   "verdict": "PASS round 1 (24/24 vs Medium, 24/24 vs Hard on 4 new maps); round 2 FAIL (Harder 16/24, needed 17; VeryHard 19/24)",
-   "doc": "docs/starcraft2-task.md",
-   "data": "docs/starcraft2-results/",
-   "media": {
-    "final_results": [
-     "docs/starcraft2-results/final.jsonl"
-    ],
-    "replays": [
-     "docs/starcraft2-results/demonstrations/skyfleet-AcropolisLE-terran-hard-s9002.SC2Replay",
-     "docs/starcraft2-results/demonstrations/skyfleet-ThunderbirdLE-zerg-hard-s9001.SC2Replay",
-     "docs/starcraft2-results/demonstrations/skyfleet-TritonLE-protoss-hard-s9003.SC2Replay",
-     "docs/starcraft2-results/mapview/skyfleet-AcropolisLE-terran-hard-s9002.SC2Replay",
-     "docs/starcraft2-results/mapview/skyfleet-ThunderbirdLE-zerg-hard-s9001.SC2Replay",
-     "docs/starcraft2-results/mapview/skyfleet-TritonLE-protoss-hard-s9003.SC2Replay",
-     "docs/starcraft2-results/replays/skyfleet-vs-hard-zerg-thunderbird.SC2Replay"
-    ],
-    "event_logs": [
-     "docs/starcraft2-results/demonstrations/skyfleet-AcropolisLE-terran-hard-s9002.events.jsonl",
-     "docs/starcraft2-results/demonstrations/skyfleet-ThunderbirdLE-zerg-hard-s9001.events.jsonl",
-     "docs/starcraft2-results/demonstrations/skyfleet-TritonLE-protoss-hard-s9003.events.jsonl",
-     "docs/starcraft2-results/mapview/demo-skyfleet-AcropolisLE-terran-hard-s9002.events.jsonl",
-     "docs/starcraft2-results/mapview/demo-skyfleet-ThunderbirdLE-zerg-hard-s9001.events.jsonl",
-     "docs/starcraft2-results/mapview/demo-skyfleet-TritonLE-protoss-hard-s9003.events.jsonl"
-    ],
-    "gameplay": [
-     "docs/starcraft2-results/mapview/gameplay/skyfleet-AcropolisLE-terran-hard-s9002-mapview.json",
-     "docs/starcraft2-results/mapview/gameplay/skyfleet-AcropolisLE-terran-hard-s9002-mapview.mp4",
-     "docs/starcraft2-results/mapview/gameplay/skyfleet-ThunderbirdLE-zerg-hard-s9001-mapview.json",
-     "docs/starcraft2-results/mapview/gameplay/skyfleet-ThunderbirdLE-zerg-hard-s9001-mapview.mp4",
-     "docs/starcraft2-results/mapview/gameplay/skyfleet-TritonLE-protoss-hard-s9003-mapview.json",
-     "docs/starcraft2-results/mapview/gameplay/skyfleet-TritonLE-protoss-hard-s9003-mapview.mp4"
-    ]
-   },
-   "round2": {
-    "doc": "docs/starcraft2-harder-task.md",
-    "data": "docs/starcraft2-harder-results/"
-   }
+   "round2": null,
+   "rights": "distribution_eligible"
   },
   {
    "kind": "model",
@@ -295,7 +267,8 @@
     "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-carracing-road.mp4"
    },
    "weights_sha256": "263e47f9ccdcb3ea7a2e3dbfe481255f45c7bc83eb7566518608e9448c4a7593",
-   "tutorial": null
+   "tutorial": null,
+   "rights": "distribution_eligible"
   },
   {
    "kind": "model",
@@ -310,7 +283,8 @@
     "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-crafter-facing.mp4"
    },
    "weights_sha256": "06188793483bcdcea3439a81cdd60393737838986ecd93b2a3de55fc211c0268",
-   "tutorial": null
+   "tutorial": null,
+   "rights": "distribution_eligible"
   },
   {
    "kind": "model",
@@ -325,7 +299,8 @@
     "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-endless-sky-screens.mp4"
    },
    "weights_sha256": "d4fa903b20518e3aad75f33df11c773e3634f31c734cd00eb5b01564c78bc7a4",
-   "tutorial": null
+   "tutorial": null,
+   "rights": "distribution_eligible"
   },
   {
    "kind": "model",
@@ -340,7 +315,8 @@
     "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-flare-screens.mp4"
    },
    "weights_sha256": "eb83e1c2b34a60d5937d2631b68176722c7b42cc5fa9bb1aee669ee5e6432dc5",
-   "tutorial": null
+   "tutorial": null,
+   "rights": "distribution_eligible"
   },
   {
    "kind": "model",
@@ -395,7 +371,8 @@
     "short_duration": "2:20",
     "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template v3",
     "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; a scripted pilot flies the plane and the model only watches."
-   }
+   },
+   "rights": "distribution_eligible"
   },
   {
    "kind": "model",
@@ -410,7 +387,8 @@
     "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-highway-lanes.mp4"
    },
    "weights_sha256": "3054ef5107fc5b2cbd069a6b177e4649aebf7fd4967eebeb1a0124b7efe19533",
-   "tutorial": null
+   "tutorial": null,
+   "rights": "distribution_eligible"
   },
   {
    "kind": "model",
@@ -425,7 +403,8 @@
     "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-kaz-danger.mp4"
    },
    "weights_sha256": "94ad4b40f869e97a72ec52a5d83ab4a688022f01448593942474e6a37305b7bf",
-   "tutorial": null
+   "tutorial": null,
+   "rights": "distribution_eligible"
   },
   {
    "kind": "model",
@@ -440,7 +419,8 @@
     "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-luanti-look.mp4"
    },
    "weights_sha256": "d881750f94d5b4d52c501c3d80092c58863afacd73f0feff8fa47a36cd2e2bf0",
-   "tutorial": null
+   "tutorial": null,
+   "rights": "distribution_eligible"
   },
   {
    "kind": "model",
@@ -455,7 +435,8 @@
     "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-lunar-pad.mp4"
    },
    "weights_sha256": "4ae8186872c08c032ef75a80240a24abad58757441b5c0c7aca09e7ca4262fe7",
-   "tutorial": null
+   "tutorial": null,
+   "rights": "distribution_eligible"
   },
   {
    "kind": "model",
@@ -470,7 +451,8 @@
     "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-metadrive-traffic.mp4"
    },
    "weights_sha256": "b8ad64e2b705e077c3a6f2ab75565f089e97737ff771ac603881253cad929c8e",
-   "tutorial": null
+   "tutorial": null,
+   "rights": "distribution_eligible"
   },
   {
    "kind": "model",
@@ -485,7 +467,8 @@
     "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-miniworld-box.mp4"
    },
    "weights_sha256": "efdb8f60cfbc8d5103067988ad19eb1ab8e799f475ef318afa6158b89452bda7",
-   "tutorial": null
+   "tutorial": null,
+   "rights": "distribution_eligible"
   },
   {
    "kind": "model",
@@ -500,7 +483,8 @@
     "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-nethack-neighbours.mp4"
    },
    "weights_sha256": "609d7c8389c3cc2202c1c86ae55225078aa9ca45a0c2d29d86f59c61c7907d9f",
-   "tutorial": null
+   "tutorial": null,
+   "rights": "distribution_eligible"
   },
   {
    "kind": "model",
@@ -515,7 +499,8 @@
     "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-openttd-climate.mp4"
    },
    "weights_sha256": "01f1849c0afd5f8b3a29989484292071dcd865afdb3d22c1af018ec9c3f52b6a",
-   "tutorial": null
+   "tutorial": null,
+   "rights": "distribution_eligible"
   },
   {
    "kind": "model",
@@ -530,7 +515,8 @@
     "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-supertux-world.mp4"
    },
    "weights_sha256": "1ddc2429852e17fc9fe15c2de4c8a114c9cfc76d5373653176ce28ef20d8765d",
-   "tutorial": null
+   "tutorial": null,
+   "rights": "distribution_eligible"
   },
   {
    "kind": "model",
@@ -591,7 +577,8 @@
     "short_duration": "2:34",
     "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template v3",
     "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; the game's own AI drives and the model only watches."
-   }
+   },
+   "rights": "distribution_eligible"
   },
   {
    "kind": "model",
@@ -606,7 +593,8 @@
     "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-vizdoom-monster.mp4"
    },
    "weights_sha256": "3f731a46b2eb842027d993dd8e76d5c9db7e730d0a1db849be97f10afc7d44c2",
-   "tutorial": null
+   "tutorial": null,
+   "rights": "distribution_eligible"
   },
   {
    "kind": "model",
@@ -621,7 +609,53 @@
     "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-widelands-world.mp4"
    },
    "weights_sha256": "0d64f5bdac3a3fe894be191f9363e986afa43f91ba8a8d5a868310cffbfaf44c",
-   "tutorial": null
+   "tutorial": null,
+   "rights": "distribution_eligible"
+  }
+ ],
+ "needs_review": [
+  {
+   "kind": "bot",
+   "id": "starcraft2",
+   "title": "StarCraft II (Blizzard AI interface, Linux headless)",
+   "verdict": "PASS round 1 (24/24 vs Medium, 24/24 vs Hard on 4 new maps); round 2 FAIL (Harder 16/24, needed 17; VeryHard 19/24)",
+   "doc": "docs/starcraft2-task.md",
+   "data": "docs/starcraft2-results/",
+   "media": {
+    "final_results": [
+     "docs/starcraft2-results/final.jsonl"
+    ],
+    "replays": [
+     "docs/starcraft2-results/demonstrations/skyfleet-AcropolisLE-terran-hard-s9002.SC2Replay",
+     "docs/starcraft2-results/demonstrations/skyfleet-ThunderbirdLE-zerg-hard-s9001.SC2Replay",
+     "docs/starcraft2-results/demonstrations/skyfleet-TritonLE-protoss-hard-s9003.SC2Replay",
+     "docs/starcraft2-results/mapview/skyfleet-AcropolisLE-terran-hard-s9002.SC2Replay",
+     "docs/starcraft2-results/mapview/skyfleet-ThunderbirdLE-zerg-hard-s9001.SC2Replay",
+     "docs/starcraft2-results/mapview/skyfleet-TritonLE-protoss-hard-s9003.SC2Replay",
+     "docs/starcraft2-results/replays/skyfleet-vs-hard-zerg-thunderbird.SC2Replay"
+    ],
+    "event_logs": [
+     "docs/starcraft2-results/demonstrations/skyfleet-AcropolisLE-terran-hard-s9002.events.jsonl",
+     "docs/starcraft2-results/demonstrations/skyfleet-ThunderbirdLE-zerg-hard-s9001.events.jsonl",
+     "docs/starcraft2-results/demonstrations/skyfleet-TritonLE-protoss-hard-s9003.events.jsonl",
+     "docs/starcraft2-results/mapview/demo-skyfleet-AcropolisLE-terran-hard-s9002.events.jsonl",
+     "docs/starcraft2-results/mapview/demo-skyfleet-ThunderbirdLE-zerg-hard-s9001.events.jsonl",
+     "docs/starcraft2-results/mapview/demo-skyfleet-TritonLE-protoss-hard-s9003.events.jsonl"
+    ],
+    "gameplay": [
+     "docs/starcraft2-results/mapview/gameplay/skyfleet-AcropolisLE-terran-hard-s9002-mapview.json",
+     "docs/starcraft2-results/mapview/gameplay/skyfleet-AcropolisLE-terran-hard-s9002-mapview.mp4",
+     "docs/starcraft2-results/mapview/gameplay/skyfleet-ThunderbirdLE-zerg-hard-s9001-mapview.json",
+     "docs/starcraft2-results/mapview/gameplay/skyfleet-ThunderbirdLE-zerg-hard-s9001-mapview.mp4",
+     "docs/starcraft2-results/mapview/gameplay/skyfleet-TritonLE-protoss-hard-s9003-mapview.json",
+     "docs/starcraft2-results/mapview/gameplay/skyfleet-TritonLE-protoss-hard-s9003-mapview.mp4"
+    ]
+   },
+   "round2": {
+    "doc": "docs/starcraft2-harder-task.md",
+    "data": "docs/starcraft2-harder-results/"
+   },
+   "rights": "research_only"
   }
  ],
  "not_ready": [
@@ -707,6 +741,21 @@
    "verdict": "paused (design ~30% vs balanced; final unused)",
    "doc": "docs/kore-fleets-task.md",
    "data": "docs/kore-fleets-task.md",
+   "media": {
+    "final_results": [],
+    "replays": [],
+    "event_logs": [],
+    "gameplay": []
+   },
+   "round2": null
+  },
+  {
+   "kind": "bot",
+   "id": "pokemon-showdown",
+   "title": "Pokémon Showdown battle bot (local simulator, gen9 random battles)",
+   "verdict": "design (best v4: 87.9% vs random over 1,000 battles; rule needs 90%; 82% vs max-power, rule 60%)",
+   "doc": "docs/showdown-task.md",
+   "data": "docs/showdown-results/",
    "media": {
     "final_results": [],
     "replays": [],

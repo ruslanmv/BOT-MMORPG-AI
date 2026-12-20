@@ -1,15 +1,17 @@
 {
  "schema": "game-scout.v2",
- "built": "2026-12-20T19:18Z",
+ "built": "2026-12-20T19:23Z",
  "counters": {
   "total_games": 100,
   "available_models": 17,
   "currently_developing": 0,
   "training": 0,
   "passed_evaluation": 29,
-  "ready_for_recording": 0,
-  "ready_for_studio": 4,
-  "published_tutorials": 2
+  "ready_for_recording": 1,
+  "ready_for_studio": 3,
+  "published_tutorials": 2,
+  "research_only": 10,
+  "restricted": 7
  },
  "active": [],
  "history": [
@@ -196,7 +198,19 @@
     "status": "PUBLISHED",
     "estimated_date": null
    },
-   "notes": "kart-close model public + tutorial"
+   "notes": "kart-close model public + tutorial",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "flightgear",
@@ -336,7 +350,19 @@
     "status": "PUBLISHED",
     "estimated_date": null
    },
-   "notes": "banking model public + tutorial"
+   "notes": "banking model public + tutorial",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "starcraft-ii",
@@ -368,7 +394,7 @@
     "verdict": null
    },
    "media": {
-    "status": "STUDIO_READY",
+    "status": "CAPTURED",
     "screenshots": [
      {
       "path": "devtools/next_games/media/StarCraft_II__1.jpg",
@@ -459,13 +485,25 @@
      "docs/starcraft2-results/final.jsonl"
     ],
     "tutorial": false,
-    "in_studio_handoff": true
+    "in_studio_handoff": false
    },
    "release": {
     "status": "UNDER_REVIEW",
     "estimated_date": null
    },
-   "notes": "48/48 vs Medium+Hard; round 2 failed; real footage needs the PC"
+   "notes": "48/48 vs Medium+Hard; round 2 failed; real footage needs the PC",
+   "rights": {
+    "category": "research_only",
+    "software_license": "Blizzard AI and Machine Learning License (accepted by the owner)",
+    "franchise_ip": "third_party_protected (Blizzard)",
+    "model_distribution": "pending_review",
+    "public_screenshots": false,
+    "public_gameplay": "owner_review",
+    "commercial_promotion": false,
+    "youtube_clearance": "owner_review (check Blizzard's video policy per video)",
+    "legal_review_required": false,
+    "reason": "The AI licence is for research; Blizzard's own video policy decides gameplay videos, per video."
+   }
   },
   {
    "game_id": "0-a-d",
@@ -528,7 +566,19 @@
     "status": "UNDER_REVIEW",
     "estimated_date": null
    },
-   "notes": "narrow pass; stronger player next"
+   "notes": "narrow pass; stronger player next",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "screeps",
@@ -591,7 +641,19 @@
     "status": "UNDER_REVIEW",
     "estimated_date": null
    },
-   "notes": "official world costs money"
+   "notes": "official world costs money",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "free server",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Bot game by design; server MIT; owner-approved entry."
+   }
   },
   {
    "game_id": "battlesnake",
@@ -654,7 +716,19 @@
     "status": "UNDER_REVIEW",
     "estimated_date": null
    },
-   "notes": "online on a free HF Space"
+   "notes": "online on a free HF Space",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "free",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Bot game by design; owner-approved entry."
+   }
   },
   {
    "game_id": "robocode-tank-royale",
@@ -699,7 +773,19 @@
     "status": "UNDER_REVIEW",
     "estimated_date": null
    },
-   "notes": ""
+   "notes": "",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "lux-ai-s3",
@@ -762,7 +848,19 @@
     "status": "UNDER_REVIEW",
     "estimated_date": null
    },
-   "notes": ""
+   "notes": "",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "lux-ai-2021",
@@ -828,7 +926,19 @@
     "status": "UNDER_REVIEW",
     "estimated_date": null
    },
-   "notes": ""
+   "notes": "",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "neural-mmo",
@@ -891,7 +1001,19 @@
     "status": "UNDER_REVIEW",
     "estimated_date": null
    },
-   "notes": ""
+   "notes": "",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "openttd",
@@ -1029,7 +1151,19 @@
     "status": "AVAILABLE",
     "estimated_date": null
    },
-   "notes": ""
+   "notes": "",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "battle-for-wesnoth",
@@ -1092,7 +1226,19 @@
     "status": "UNDER_REVIEW",
     "estimated_date": null
    },
-   "notes": "narrow pass"
+   "notes": "narrow pass",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "connectx",
@@ -1205,7 +1351,19 @@
     "status": "UNDER_REVIEW",
     "estimated_date": null
    },
-   "notes": "test world"
+   "notes": "test world",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "hungry-geese",
@@ -1318,7 +1476,19 @@
     "status": "UNDER_REVIEW",
     "estimated_date": null
    },
-   "notes": "test world"
+   "notes": "test world",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "planet-wars",
@@ -1434,7 +1604,19 @@
     "status": "UNDER_REVIEW",
     "estimated_date": null
    },
-   "notes": "test world"
+   "notes": "test world",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "rock-paper-scissors",
@@ -1497,7 +1679,19 @@
     "status": "UNDER_REVIEW",
     "estimated_date": null
    },
-   "notes": "test world"
+   "notes": "test world",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "xonotic",
@@ -1600,7 +1794,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": "+10-15% kills, not yet 70% wins"
+   "notes": "+10-15% kills, not yet 70% wins",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "battlecode",
@@ -1663,7 +1869,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": ""
+   "notes": "",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "kore-fleets",
@@ -1754,7 +1972,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": ""
+   "notes": "",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "warzone-2100",
@@ -1817,7 +2047,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": ""
+   "notes": "",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "hedgewars",
@@ -1880,7 +2122,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": ""
+   "notes": "",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "mindustry",
@@ -1945,7 +2199,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": ""
+   "notes": "",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "endless-sky",
@@ -2087,7 +2353,19 @@
     "status": "AVAILABLE",
     "estimated_date": null
    },
-   "notes": "no official bot input"
+   "notes": "no official bot input",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "veloren",
@@ -2150,7 +2428,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": "server runs headless"
+   "notes": "server runs headless",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "luanti-minetest",
@@ -2288,7 +2578,19 @@
     "status": "AVAILABLE",
     "estimated_date": null
    },
-   "notes": "look model; VoxeLibre next"
+   "notes": "look model; VoxeLibre next",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "widelands",
@@ -2428,7 +2730,19 @@
     "status": "AVAILABLE",
     "estimated_date": null
    },
-   "notes": "screen model"
+   "notes": "screen model",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "metadrive",
@@ -2568,7 +2882,19 @@
     "status": "AVAILABLE",
     "estimated_date": null
    },
-   "notes": "test world"
+   "notes": "test world",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "carracing",
@@ -2708,7 +3034,19 @@
     "status": "AVAILABLE",
     "estimated_date": null
    },
-   "notes": "test world"
+   "notes": "test world",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "highway-env",
@@ -2851,7 +3189,19 @@
     "status": "AVAILABLE",
     "estimated_date": null
    },
-   "notes": "test world"
+   "notes": "test world",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "crafter",
@@ -2993,7 +3343,19 @@
     "status": "AVAILABLE",
     "estimated_date": null
    },
-   "notes": "test world"
+   "notes": "test world",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "vizdoom-freedoom",
@@ -3133,7 +3495,19 @@
     "status": "AVAILABLE",
     "estimated_date": null
    },
-   "notes": "test world"
+   "notes": "test world",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "nethack",
@@ -3273,7 +3647,19 @@
     "status": "AVAILABLE",
     "estimated_date": null
    },
-   "notes": "test world"
+   "notes": "test world",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "miniworld",
@@ -3413,7 +3799,19 @@
     "status": "AVAILABLE",
     "estimated_date": null
    },
-   "notes": "test world"
+   "notes": "test world",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "knights-archers-zombies",
@@ -3553,7 +3951,19 @@
     "status": "AVAILABLE",
     "estimated_date": null
    },
-   "notes": "test world"
+   "notes": "test world",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "lunarlander",
@@ -3693,7 +4103,19 @@
     "status": "AVAILABLE",
     "estimated_date": null
    },
-   "notes": "control failed; screen model ok"
+   "notes": "control failed; screen model ok",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "flare",
@@ -3833,7 +4255,19 @@
     "status": "AVAILABLE",
     "estimated_date": null
    },
-   "notes": "test world"
+   "notes": "test world",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "supertux",
@@ -3971,7 +4405,19 @@
     "status": "AVAILABLE",
     "estimated_date": null
    },
-   "notes": "test world"
+   "notes": "test world",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "beyond-all-reason",
@@ -4036,7 +4482,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": "engine only on GitHub releases (403 here); upload to HF unblocks"
+   "notes": "engine only on GitHub releases (403 here); upload to HF unblocks",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "zero-k",
@@ -4101,7 +4559,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": "same engine as BAR"
+   "notes": "same engine as BAR",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "google-research-football",
@@ -4179,7 +4649,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": "3D football; 'AI learns football'"
+   "notes": "3D football; 'AI learns football'",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "mujoco-humanoid-gymnasium",
@@ -4245,7 +4727,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": "'AI learns to walk' videos go viral"
+   "notes": "'AI learns to walk' videos go viral",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "unity-ml-agents-examples",
@@ -4308,7 +4802,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": "Soccer Twos, Walker"
+   "notes": "Soccer Twos, Walker",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "pokemon-showdown-own-server",
@@ -4316,7 +4822,7 @@
    "genre": "battle sim",
    "platform": "sandbox",
    "connects": "official sim + bot protocol",
-   "licence": "open",
+   "licence": "MIT sim + franchise IP",
    "looks": 4,
    "viral": 5,
    "priority": 5,
@@ -4371,7 +4877,21 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": "local server; Pokémon is Nintendo IP: check before any video"
+   "notes": "local server; Pokémon is Nintendo IP: check before any video",
+   "rights": {
+    "category": "research_only",
+    "software_license": "MIT (simulator code)",
+    "franchise_ip": "third_party_protected (Nintendo / Game Freak / The Pokémon Company)",
+    "model_distribution": "pending_review",
+    "public_screenshots": false,
+    "public_gameplay": false,
+    "commercial_promotion": false,
+    "youtube_clearance": "pending_review",
+    "legal_review_required": true,
+    "reason": "MIT covers the simulator only; Pokémon characters, names, sprites and music are protected IP. Keep local research separate from the commercial pipeline until a lawyer reviews the exact material.",
+    "research_status": "local_only",
+    "training_data_review": "required"
+   }
   },
   {
    "game_id": "red-eclipse-2",
@@ -4429,7 +4949,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": ""
+   "notes": "",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "stunt-rally-3",
@@ -4492,7 +5024,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": "beautiful; needs Xvfb GPU-less check"
+   "notes": "beautiful; needs Xvfb GPU-less check",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "speed-dreams",
@@ -4550,7 +5094,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": ""
+   "notes": "",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "torcs",
@@ -4608,7 +5164,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": ""
+   "notes": "",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "rigs-of-rods",
@@ -4671,7 +5239,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": ""
+   "notes": "",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "openra",
@@ -4734,7 +5314,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": "classic C&C remakes (free assets)"
+   "notes": "classic C&C remakes (free assets)",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "unciv",
@@ -4797,7 +5389,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": "Civ V-like"
+   "notes": "Civ V-like",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "freeciv",
@@ -4860,7 +5464,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": ""
+   "notes": "",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "generals-io-bot-server",
@@ -4925,7 +5541,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": "online bots allowed; owner OK for entries"
+   "notes": "online bots allowed; owner OK for entries",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "free",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "lichess-bot",
@@ -4988,7 +5616,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": "lichess.org blocked from this sandbox"
+   "notes": "lichess.org blocked from this sandbox",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "free",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "ogs-go-bot",
@@ -5051,7 +5691,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": ""
+   "notes": "",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "free",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "codingame-arenas",
@@ -5114,7 +5766,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": "online, bots are the point"
+   "notes": "online, bots are the point",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "free",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "pioneer-space-sim",
@@ -5177,7 +5841,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": ""
+   "notes": "",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "naev",
@@ -5240,7 +5916,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": ""
+   "notes": "",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "oolite",
@@ -5303,7 +5991,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": ""
+   "notes": "",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "vega-strike",
@@ -5366,7 +6066,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": ""
+   "notes": "",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "pyflyt-drones",
@@ -5432,7 +6144,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": "earlier try not finished"
+   "notes": "earlier try not finished",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "gym-pybullet-drones",
@@ -5495,7 +6219,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": ""
+   "notes": "",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "armagetron-advanced",
@@ -5558,7 +6294,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": "light cycles"
+   "notes": "light cycles",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "openarena",
@@ -5621,7 +6369,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": ""
+   "notes": "",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "unvanquished",
@@ -5684,7 +6444,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": ""
+   "notes": "",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "assaultcube",
@@ -5747,7 +6519,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": ""
+   "notes": "",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "cube-2-sauerbraten",
@@ -5810,7 +6594,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": ""
+   "notes": "",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "teeworlds-ddnet",
@@ -5873,7 +6669,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": ""
+   "notes": "",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "hypersomnia",
@@ -5936,7 +6744,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": ""
+   "notes": "",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "openclonk",
@@ -5994,7 +6814,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": ""
+   "notes": "",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "techmino",
@@ -6057,7 +6889,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": "Tetris-like; never on online ladders"
+   "notes": "Tetris-like; never on online ladders",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "shapez-community-edition",
@@ -6120,7 +6964,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": ""
+   "notes": "",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "dwarf-fortress-classic",
@@ -6183,7 +7039,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": ""
+   "notes": "",
+   "rights": {
+    "category": "research_only",
+    "software_license": "free",
+    "franchise_ip": "third_party_protected (Bay 12 Games)",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free but not open; publishing needs the owner's review."
+   }
   },
   {
    "game_id": "dungeon-crawl-stone-soup",
@@ -6246,7 +7114,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": ""
+   "notes": "",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "brogue-ce",
@@ -6309,7 +7189,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": ""
+   "notes": "",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "cataclysm-dda",
@@ -6372,7 +7264,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": ""
+   "notes": "",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "shattered-pixel-dungeon",
@@ -6437,7 +7341,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": ""
+   "notes": "",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "frogatto",
@@ -6500,7 +7416,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": ""
+   "notes": "",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "extreme-tux-racer",
@@ -6563,7 +7491,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": ""
+   "notes": "",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "megaglest",
@@ -6626,7 +7566,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": ""
+   "notes": "",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "simutrans",
@@ -6689,7 +7641,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": ""
+   "notes": "",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "freecol",
@@ -6747,7 +7711,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": ""
+   "notes": "",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "godot-rl-agents-examples",
@@ -6810,7 +7786,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": ""
+   "notes": "",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "yorg",
@@ -6873,7 +7861,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": ""
+   "notes": "",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "rocket-league",
@@ -6936,7 +7936,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": "starter bot in devtools/rlbot"
+   "notes": "starter bot in devtools/rlbot",
+   "rights": {
+    "category": "research_only",
+    "software_license": "f2p",
+    "franchise_ip": "third_party_protected",
+    "model_distribution": "pending_review",
+    "public_screenshots": false,
+    "public_gameplay": "owner_review",
+    "commercial_promotion": false,
+    "youtube_clearance": "owner_review",
+    "legal_review_required": false,
+    "reason": "Free-to-play or commercial game: local research is fine; publishing needs the owner's review."
+   }
   },
   {
    "game_id": "dota-2",
@@ -6999,7 +8011,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": "scripts in devtools/dota2"
+   "notes": "scripts in devtools/dota2",
+   "rights": {
+    "category": "research_only",
+    "software_license": "f2p",
+    "franchise_ip": "third_party_protected",
+    "model_distribution": "pending_review",
+    "public_screenshots": false,
+    "public_gameplay": "owner_review",
+    "commercial_promotion": false,
+    "youtube_clearance": "owner_review",
+    "legal_review_required": false,
+    "reason": "Free-to-play or commercial game: local research is fine; publishing needs the owner's review."
+   }
   },
   {
    "game_id": "starcraft-ii-real-footage",
@@ -7062,7 +8086,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": "record our passed bot's replays"
+   "notes": "record our passed bot's replays",
+   "rights": {
+    "category": "research_only",
+    "software_license": "Blizzard AI and Machine Learning License (accepted by the owner)",
+    "franchise_ip": "third_party_protected (Blizzard)",
+    "model_distribution": "pending_review",
+    "public_screenshots": false,
+    "public_gameplay": "owner_review",
+    "commercial_promotion": false,
+    "youtube_clearance": "owner_review (check Blizzard's video policy per video)",
+    "legal_review_required": false,
+    "reason": "The AI licence is for research; Blizzard's own video policy decides gameplay videos, per video."
+   }
   },
   {
    "game_id": "beyond-all-reason-graphics",
@@ -7120,7 +8156,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": "AI army battles with full graphics"
+   "notes": "AI army battles with full graphics",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "trackmania-nations-forever",
@@ -7183,7 +8231,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": "offline only"
+   "notes": "offline only",
+   "rights": {
+    "category": "research_only",
+    "software_license": "free",
+    "franchise_ip": "third_party_protected (Nadeo / Ubisoft)",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Freeware from a commercial publisher; offline TMInterface research only until reviewed."
+   }
   },
   {
    "game_id": "team-fortress-2-own-server",
@@ -7246,7 +8306,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": "dedicated server could also run on Linux (disk!)"
+   "notes": "dedicated server could also run on Linux (disk!)",
+   "rights": {
+    "category": "research_only",
+    "software_license": "f2p",
+    "franchise_ip": "third_party_protected",
+    "model_distribution": "pending_review",
+    "public_screenshots": false,
+    "public_gameplay": "owner_review",
+    "commercial_promotion": false,
+    "youtube_clearance": "owner_review",
+    "legal_review_required": false,
+    "reason": "Free-to-play or commercial game: local research is fine; publishing needs the owner's review."
+   }
   },
   {
    "game_id": "counter-strike-2-offline-vs-bots",
@@ -7309,7 +8381,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": "never on VAC servers; owner decision"
+   "notes": "never on VAC servers; owner decision",
+   "rights": {
+    "category": "research_only",
+    "software_license": "f2p",
+    "franchise_ip": "third_party_protected",
+    "model_distribution": "pending_review",
+    "public_screenshots": false,
+    "public_gameplay": "owner_review",
+    "commercial_promotion": false,
+    "youtube_clearance": "owner_review",
+    "legal_review_required": false,
+    "reason": "Free-to-play or commercial game: local research is fine; publishing needs the owner's review."
+   }
   },
   {
    "game_id": "carla",
@@ -7372,7 +8456,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": "needs a GPU"
+   "notes": "needs a GPU",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "colosseum-airsim",
@@ -7435,7 +8531,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": "needs a GPU"
+   "notes": "needs a GPU",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
   },
   {
    "game_id": "grand-theft-auto-v-story-mode",
@@ -7498,7 +8606,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": "never input, never GTA Online; models stay local"
+   "notes": "never input, never GTA Online; models stay local",
+   "rights": {
+    "category": "research_only",
+    "software_license": "commercial",
+    "franchise_ip": "third_party_protected (Rockstar)",
+    "model_distribution": "never",
+    "public_screenshots": false,
+    "public_gameplay": false,
+    "commercial_promotion": false,
+    "youtube_clearance": "never",
+    "legal_review_required": true,
+    "reason": "Capture-only on the owner's PC (CLAUDE.md); models stay local; never GTA Online."
+   }
   },
   {
    "game_id": "genshin-impact",
@@ -7563,7 +8683,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": "terms forbid automation: record/describe only"
+   "notes": "terms forbid automation: record/describe only",
+   "rights": {
+    "category": "restricted",
+    "software_license": "commercial",
+    "franchise_ip": "third_party_protected",
+    "model_distribution": "never",
+    "public_screenshots": false,
+    "public_gameplay": false,
+    "commercial_promotion": false,
+    "youtube_clearance": "never",
+    "legal_review_required": true,
+    "reason": "Online game whose terms forbid automation (or watch-only): never play it with a bot or publish models."
+   }
   },
   {
    "game_id": "war-thunder-replays-only",
@@ -7626,7 +8758,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": "replays/screens only"
+   "notes": "replays/screens only",
+   "rights": {
+    "category": "restricted",
+    "software_license": "f2p",
+    "franchise_ip": "third_party_protected",
+    "model_distribution": "never",
+    "public_screenshots": false,
+    "public_gameplay": false,
+    "commercial_promotion": false,
+    "youtube_clearance": "never",
+    "legal_review_required": true,
+    "reason": "Online game whose terms forbid automation (or watch-only): never play it with a bot or publish models."
+   }
   },
   {
    "game_id": "world-of-tanks-replays-only",
@@ -7689,7 +8833,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": "replays/screens only"
+   "notes": "replays/screens only",
+   "rights": {
+    "category": "restricted",
+    "software_license": "f2p",
+    "franchise_ip": "third_party_protected",
+    "model_distribution": "never",
+    "public_screenshots": false,
+    "public_gameplay": false,
+    "commercial_promotion": false,
+    "youtube_clearance": "never",
+    "legal_review_required": true,
+    "reason": "Online game whose terms forbid automation (or watch-only): never play it with a bot or publish models."
+   }
   },
   {
    "game_id": "apex-legends-watch-only",
@@ -7752,7 +8908,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": "never input; screen-describing model only"
+   "notes": "never input; screen-describing model only",
+   "rights": {
+    "category": "restricted",
+    "software_license": "f2p",
+    "franchise_ip": "third_party_protected",
+    "model_distribution": "never",
+    "public_screenshots": false,
+    "public_gameplay": false,
+    "commercial_promotion": false,
+    "youtube_clearance": "never",
+    "legal_review_required": true,
+    "reason": "Online game whose terms forbid automation (or watch-only): never play it with a bot or publish models."
+   }
   },
   {
    "game_id": "fortnite-watch-only",
@@ -7815,7 +8983,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": "never input; screen-describing model only"
+   "notes": "never input; screen-describing model only",
+   "rights": {
+    "category": "restricted",
+    "software_license": "f2p",
+    "franchise_ip": "third_party_protected",
+    "model_distribution": "never",
+    "public_screenshots": false,
+    "public_gameplay": false,
+    "commercial_promotion": false,
+    "youtube_clearance": "never",
+    "legal_review_required": true,
+    "reason": "Online game whose terms forbid automation (or watch-only): never play it with a bot or publish models."
+   }
   },
   {
    "game_id": "path-of-exile-watch-only",
@@ -7878,7 +9058,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": "never input"
+   "notes": "never input",
+   "rights": {
+    "category": "restricted",
+    "software_license": "f2p",
+    "franchise_ip": "third_party_protected",
+    "model_distribution": "never",
+    "public_screenshots": false,
+    "public_gameplay": false,
+    "commercial_promotion": false,
+    "youtube_clearance": "never",
+    "legal_review_required": true,
+    "reason": "Online game whose terms forbid automation (or watch-only): never play it with a bot or publish models."
+   }
   },
   {
    "game_id": "warframe-watch-only",
@@ -7941,7 +9133,19 @@
     "status": "INTERNAL",
     "estimated_date": null
    },
-   "notes": "never input"
+   "notes": "never input",
+   "rights": {
+    "category": "restricted",
+    "software_license": "f2p",
+    "franchise_ip": "third_party_protected",
+    "model_distribution": "never",
+    "public_screenshots": false,
+    "public_gameplay": false,
+    "commercial_promotion": false,
+    "youtube_clearance": "never",
+    "legal_review_required": true,
+    "reason": "Online game whose terms forbid automation (or watch-only): never play it with a bot or publish models."
+   }
   }
  ]
 }

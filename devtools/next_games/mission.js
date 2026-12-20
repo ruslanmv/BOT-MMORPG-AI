@@ -10,7 +10,8 @@ const img = (g, big) => {
 };
 const LABELS = { total_games: 'Total games', available_models: 'Available models', currently_developing: 'Developing now',
   training: 'Training', passed_evaluation: 'Passed evaluation', ready_for_recording: 'Ready to record',
-  ready_for_studio: 'Ready for Studio', published_tutorials: 'Published tutorials' };
+  ready_for_studio: 'Ready for Studio', published_tutorials: 'Published tutorials', research_only: '🟡 Research only', restricted: '🔴 Restricted' };
+const RIGHTS = { distribution_eligible: '🟢 publishable', research_only: '🟡 research only', restricted: '🔴 restricted' };
 let view = 'grid';
 
 function featured() {
@@ -57,9 +58,9 @@ function draw() {
     el.innerHTML = `<div class="grid">${rows.map((g) => `<button class="card" data-id="${esc(g.game_id)}">${img(g)}<div class="body"><h3>${esc(g.title)}</h3>
       <div class="tags">${tag(g.dev.stage)}${tag(g.eval.status)}${tag(g.platform)}</div></div></button>`).join('')}</div>`;
   } else {
-    el.innerHTML = `<table><thead><tr><th>#</th><th>Game</th><th>Where</th><th>Stage</th><th>Test</th><th>Media</th><th>Release</th><th>Next action</th></tr></thead><tbody>
+    el.innerHTML = `<table><thead><tr><th>#</th><th>Game</th><th>Where</th><th>Stage</th><th>Test</th><th>Media</th><th>Release</th><th>Rights</th><th>Next action</th></tr></thead><tbody>
       ${rows.map((g) => `<tr class="row" data-id="${esc(g.game_id)}" tabindex="0"><td>${g.priority ?? '✓'}</td><td><b>${esc(g.title)}</b><br><small>${esc(g.genre)}</small></td>
-      <td>${tag(g.platform)}</td><td>${tag(g.dev.stage)}</td><td>${tag(g.eval.status)}</td><td>${tag(g.media.status)}</td><td>${tag(g.release.status)}</td>
+      <td>${tag(g.platform)}</td><td>${tag(g.dev.stage)}</td><td>${tag(g.eval.status)}</td><td>${tag(g.media.status)}</td><td>${tag(g.release.status)}</td><td>${esc(RIGHTS[g.rights.category])}</td>
       <td><small>${esc(g.dev.next_action || '')}</small></td></tr>`).join('')}</tbody></table>`;
   }
   el.querySelectorAll('[data-id]').forEach((n) => { n.onclick = () => open_(n.dataset.id); n.onkeydown = (e) => { if (e.key === 'Enter') open_(n.dataset.id); }; });
@@ -74,6 +75,7 @@ function open_(id) {
     ${ims.length ? `<img class="main" src="${esc(ims[0].src)}" alt="${esc(g.title)}"><div class="thumbs">${ims.map((m, i) => `<img src="${esc(m.card)}" data-i="${i}" class="${i ? '' : 'on'}" alt="">`).join('')}</div>
     <div class="credit" id="credit">${esc(ims[0].what)}</div>` : '<div class="ph" style="aspect-ratio:16/9">Gameplay preview coming soon</div>'}</div>
     <div class="side"><h2>${esc(g.title)}</h2><div class="tags">${tag(g.dev.stage)}${tag(g.eval.status)}${tag(g.media.status)}${tag(g.release.status)}${tag(g.platform)}</div>
+    <h4>Publishing rights</h4><p><b>${esc(RIGHTS[g.rights.category])}</b> · ${esc(g.rights.reason)}<br><small>software: ${esc(g.rights.software_license)} · franchise: ${esc(g.rights.franchise_ip)} · models: ${esc(g.rights.model_distribution)} · YouTube: ${esc(g.rights.youtube_clearance)}</small></p>
     <h4>How our AI connects</h4><p>${esc(g.connects)} · ${esc(g.licence)}</p>
     <h4>Test result</h4><p>${esc(g.eval.verdict || 'not tested yet')}${g.eval.evidence ? ` <small>(${esc(g.eval.evidence)})</small>` : ''}</p>
     <h4>Current task</h4><p>${esc(g.dev.current_task || 'none')}</p><h4>Next action</h4><p>${esc(g.dev.next_action || '—')}</p>

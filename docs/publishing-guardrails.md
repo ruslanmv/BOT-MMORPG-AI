@@ -1,0 +1,37 @@
+# Publishing guardrail for videos, models and pages (owner, 2026-12-20)
+
+**What this is NOT:** it does not limit the app. BOT-MMORPG-AI keeps every capability: players can record,
+train and run their own AI for any game on their own PC (including commercial games), and our local research
+(bots, simulators, measurements) continues. The guardrail only decides what **we publish**: videos, models,
+screenshots, store and roadmap pages, and promotion.
+
+## Three categories (every game has one: `devtools/next_games/rights.py`)
+
+| | Category | What we may publish |
+|---|---|---|
+| 🟢 | **distribution_eligible** | Free/open games whose code and assets allow it: models, videos, screenshots and store pages under the normal rules (honest test, evidence video, tutorial). |
+| 🟡 | **research_only** | Local experiments are fine. No public model, gameplay video, screenshot or promotion until the owner approves that exact material (and, for franchise IP, a lawyer reviews it). Numeric research results and our own original code are lower risk but still go through the owner. |
+| 🔴 | **restricted** | The game's terms forbid the proposed automation or use (online games that forbid bots, watch-only titles): no bot play, no published models, nothing shared. |
+
+The **software licence** is recorded separately from the **franchise IP**: e.g. Pokémon Showdown's simulator is
+MIT, but Pokémon characters, names, sprites and music are protected IP, so the game is 🟡 research only.
+
+Current split (100 games): 83 🟢, 10 🟡 (StarCraft II, Pokémon Showdown, Rocket League, Dota 2, TF2, CS2,
+Trackmania, Dwarf Fortress, GTA V Story Mode, StarCraft II real footage), 7 🔴.
+
+## Where it is enforced (automatic)
+- **Public roadmap / website** (`public_roadmap.py`): only 🟢 games appear.
+- **Video handoff** (`docs/video-handoff/ready.json`): `ready` holds only 🟢 games; 🟡 games go to
+  `needs_review`, where the AI Video Studio session must not make public videos, thumbnails or promotion.
+- **Model publishing** (connector `model_publish`): refuses any game that isn't 🟢 with model distribution
+  `allowed`, and any game with no recorded rights.
+- **Mission Control** shows each game's rights and the reason.
+- Tests: `tests/test_publishing_guardrails.py`.
+
+## Changing a game's category
+Only on the owner's word, by editing `OVERRIDES` in `rights.py` with the reason (and the review that cleared it),
+then `registry.py build`. Lower-risk formats for 🟡 games, once approved: original charts and diagrams of our
+own results ("Can an AI beat a random strategy?"), no franchise imagery, no suggestion of official endorsement.
+A disclaimer alone is not permission.
+
+This is a cautious engineering policy, not legal advice.

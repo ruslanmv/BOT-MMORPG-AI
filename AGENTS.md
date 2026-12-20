@@ -42,3 +42,5 @@ Without MCP, every tool has a plain command behind it (see `devtools/bot_arena/t
   (Python 3.9 is supported). Add a regression test with every fix.
 
 **Game Scout / Mission Control (2026-12-20):** `devtools/next_games/` is the dashboard of all 100 games. When you start or finish real work on a game, run `python3 devtools/next_games/registry.py activity start|done <game_id> "..."`, then rebuild (`registry.py build`, `mission.py`, `public_roadmap.py`). Statuses come from evidence only; never type a status by hand. See `devtools/next_games/README.md`.
+
+**Publishing guardrail (owner, 2026-12-20):** before publishing any video, model, screenshot, page or promotion, check the game's rights category in `devtools/next_games/rights.py`: 🟢 distribution_eligible (normal rules), 🟡 research_only (local work fine; nothing public until the owner approves the exact material), 🔴 restricted (no bot play, nothing published). It only limits what we publish; the app's capabilities stay the same. See `docs/publishing-guardrails.md`.

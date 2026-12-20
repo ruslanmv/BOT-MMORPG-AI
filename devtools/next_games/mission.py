@@ -57,7 +57,7 @@ def page(reg: dict) -> str:
         games.append({**{k: g[k] for k in ("game_id", "title", "genre", "platform", "connects", "licence", "looks", "viral", "priority", "notes")},
                       "dev": g["development"], "eval": g["evaluation"], "media": {"status": g["media"]["status"],
                       "gameplay": g["media"]["gameplay"], "replays": g["media"]["replays"], "event_logs": g["media"]["event_logs"],
-                      "tutorial": g["media"]["tutorial"]}, "release": g["release"], "model": g["model"], "images": image_list(g)})  # fmt: skip
+                      "tutorial": g["media"]["tutorial"]}, "release": g["release"], "model": g["model"], "rights": g["rights"], "images": image_list(g)})  # fmt: skip
     data = json.dumps({"built": reg["built"], "counters": reg["counters"], "history": reg["history"], "games": games},
                       ensure_ascii=False).replace("<", "\\u003c")  # fmt: skip
     return f"""<!doctype html>

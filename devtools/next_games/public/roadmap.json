@@ -146,17 +146,6 @@
    "store": null
   },
   {
-   "id": "counter-strike-2-offline-vs-bots",
-   "title": "Counter-Strike 2 (offline vs bots)",
-   "genre": "shooter",
-   "section": "planned",
-   "where": "PC",
-   "headline": null,
-   "badge": null,
-   "image": null,
-   "store": null
-  },
-  {
    "id": "cube-2-sauerbraten",
    "title": "Cube 2 Sauerbraten",
    "genre": "arena shooter",
@@ -168,31 +157,9 @@
    "store": null
   },
   {
-   "id": "dota-2",
-   "title": "Dota 2",
-   "genre": "MOBA",
-   "section": "planned",
-   "where": "PC",
-   "headline": null,
-   "badge": null,
-   "image": null,
-   "store": null
-  },
-  {
    "id": "dungeon-crawl-stone-soup",
    "title": "Dungeon Crawl Stone Soup",
    "genre": "roguelike",
-   "section": "planned",
-   "where": "PC (Linux & Windows)",
-   "headline": null,
-   "badge": null,
-   "image": null,
-   "store": null
-  },
-  {
-   "id": "dwarf-fortress-classic",
-   "title": "Dwarf Fortress Classic",
-   "genre": "simulation",
    "section": "planned",
    "where": "PC (Linux & Windows)",
    "headline": null,
@@ -465,17 +432,6 @@
    "store": null
   },
   {
-   "id": "pokemon-showdown-own-server",
-   "title": "Pokemon Showdown (own server)",
-   "genre": "battle sim",
-   "section": "coming_next",
-   "where": "PC (Linux & Windows)",
-   "headline": null,
-   "badge": null,
-   "image": null,
-   "store": null
-  },
-  {
    "id": "pyflyt-drones",
    "title": "PyFlyt drones",
    "genre": "flying",
@@ -531,17 +487,6 @@
    "store": null
   },
   {
-   "id": "rocket-league",
-   "title": "Rocket League",
-   "genre": "car football",
-   "section": "planned",
-   "where": "PC",
-   "headline": null,
-   "badge": null,
-   "image": null,
-   "store": null
-  },
-  {
    "id": "screeps",
    "title": "Screeps",
    "genre": "MMO coding",
@@ -586,28 +531,6 @@
    "store": null
   },
   {
-   "id": "starcraft-ii",
-   "title": "StarCraft II",
-   "genre": "strategy",
-   "section": "completed",
-   "where": "PC (Linux & Windows)",
-   "headline": null,
-   "badge": null,
-   "image": "img/starcraft-ii.jpg",
-   "store": null
-  },
-  {
-   "id": "starcraft-ii-real-footage",
-   "title": "StarCraft II real footage",
-   "genre": "strategy",
-   "section": "planned",
-   "where": "PC",
-   "headline": null,
-   "badge": null,
-   "image": null,
-   "store": null
-  },
-  {
    "id": "stunt-rally-3",
    "title": "Stunt Rally 3",
    "genre": "racing",
@@ -641,17 +564,6 @@
    "store": null
   },
   {
-   "id": "team-fortress-2-own-server",
-   "title": "Team Fortress 2 (own server)",
-   "genre": "shooter",
-   "section": "planned",
-   "where": "PC",
-   "headline": null,
-   "badge": null,
-   "image": null,
-   "store": null
-  },
-  {
    "id": "techmino",
    "title": "Techmino",
    "genre": "puzzle",
@@ -668,17 +580,6 @@
    "genre": "arena 2D",
    "section": "planned",
    "where": "PC (Linux & Windows)",
-   "headline": null,
-   "badge": null,
-   "image": null,
-   "store": null
-  },
-  {
-   "id": "trackmania-nations-forever",
-   "title": "Trackmania Nations Forever",
-   "genre": "racing",
-   "section": "planned",
-   "where": "PC",
    "headline": null,
    "badge": null,
    "image": null,
