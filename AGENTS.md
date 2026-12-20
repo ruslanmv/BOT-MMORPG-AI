@@ -40,3 +40,5 @@ Without MCP, every tool has a plain command behind it (see `devtools/bot_arena/t
 - Tests: `.venv/bin/python -m pytest tests -q`. Lint: ruff 0.15 from `uv.lock`
   (`uv run ruff check src/ tests/`, `uv run ruff format --check src/ tests/`). Keep `Optional[...]`
   (Python 3.9 is supported). Add a regression test with every fix.
+
+**Game Scout / Mission Control (2026-12-20):** `devtools/next_games/` is the dashboard of all 100 games. When you start or finish real work on a game, run `python3 devtools/next_games/registry.py activity start|done <game_id> "..."`, then rebuild (`registry.py build`, `mission.py`, `public_roadmap.py`). Statuses come from evidence only; never type a status by hand. See `devtools/next_games/README.md`.

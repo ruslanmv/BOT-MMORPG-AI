@@ -1,0 +1,29 @@
+{
+ "active": {},
+ "history": [
+  {
+   "time": "2026-12-20T18:10Z",
+   "game_id": "google-research-football",
+   "event": "start",
+   "text": "Design: tuning the football controller vs the built-in AI (v2)"
+  },
+  {
+   "time": "2026-12-20T18:17Z",
+   "game_id": "google-research-football",
+   "event": "done",
+   "text": "Design v2: worse than v1 (easy 4W-7D-9L), reverted"
+  },
+  {
+   "time": "2026-12-20T18:17Z",
+   "game_id": "google-research-football",
+   "event": "start",
+   "text": "Design v3: v1 + set pieces only"
+  },
+  {
+   "time": "2026-12-20T18:22Z",
+   "game_id": "google-research-football",
+   "event": "done",
+   "text": "Design v1-v3: best v1 (easy 9-5-6, medium -7); rule needs 70% wins, no final yet"
+  }
+ ]
+}
