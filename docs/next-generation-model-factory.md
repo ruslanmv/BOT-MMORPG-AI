@@ -2,6 +2,8 @@
 
 Date: 2026-12-14. Reviewed baseline: `cfa77247901b9547f6a2f45462c8f7476cd25834` on ultimate. This document is an implementation brief for existing BOT-MMORPG-AI Claude Code sessions, not evidence that new policies or integrations already exist. Preserve CLAUDE.md, all existing gates, the overnight queue and existing models.
 
+See the [Factory + Lab operating plan](factory-and-lab.md) for the 100-game coverage report, approved queue continuity, experiment cards, matched comparisons and reserve intake.
+
 ## Mission and repository boundaries
 
 Continue building the intelligence factory while the separate AI Video Studio session develops its media pipeline. The goal is genuine software adoption and education, not simply 100 classifier repositories.
