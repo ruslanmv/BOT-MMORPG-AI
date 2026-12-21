@@ -46,11 +46,13 @@ def bank_scene(roll: float) -> str | None:
 class FG:
     """A FlightGear process and its local property server (loopback only)."""
 
-    def __init__(self, airport: str, tod: str, port: int, log: Path):
+    def __init__(
+        self, airport: str, tod: str, port: int, log: Path, geometry: str = "800x450"
+    ):
         self.base = f"http://127.0.0.1:{port}"
         cmd = [
             "dbus-run-session", "--", FGFS, "--launcher=false", "--disable-sound",
-            "--geometry=800x450", f"--timeofday={tod}", "--aircraft=c172p",
+            f"--geometry={geometry}", f"--timeofday={tod}", "--aircraft=c172p",
             f"--airport={airport}", "--in-air", "--altitude=3000", "--vc=100",
             f"--httpd={port}", "--disable-random-objects", "--fog-fastest",
         ]  # fmt: skip
