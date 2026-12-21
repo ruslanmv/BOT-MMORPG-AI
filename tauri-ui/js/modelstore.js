@@ -100,22 +100,6 @@
     catch (e) { say(errInfo(e).text, true); return; }
     render(); pollPlay();
   }
-  // 📥 Install game: free games from a fixed list, installed by the app (the player types nothing)
-  async function installGame(m) {
-    const p = st.play.get(m.repo_id); if (!p || !p.install) return;
-    if (p.install.how === "site") { openExternal(p.install.url); return; }
-    try { await api("POST", "/premium/play/install", { game_id: p.game_id }); say("📥 Installing the game… this can take a few minutes."); }
-    catch (e) { say(errInfo(e).text, true); return; }
-    pollInstall(m);
-  }
-  async function pollInstall(m) {
-    await loadPlay(); render();
-    const p = st.play.get(m.repo_id), i = p && p.install;
-    if (i && i.state === "installing") { setTimeout(() => pollInstall(m), 3000); return; }
-    if (p && p.playable) { st.needGame = null; render(); say("✓ Game ready! Press ▶ Play."); }
-    else if (i && i.state === "error") say("The game could not be installed: " + (i.error || "unknown error"), true);
-    else if (i && i.state === "done") say("🔄 Installed. Restart the app to finish.");
-  }
   async function stopPlay() {
     try { st.playStatus = await api("POST", "/premium/play/stop"); } catch (e) { say(errInfo(e).text, true); }
     pollPlay();
@@ -308,15 +292,12 @@
   function renderNeedGame() {
     const m = st.needGame, p = st.play.get(m.repo_id) || {}, i = p.install || {};
     const close = () => { st.needGame = null; render(); };
-    const installing = i.state === "installing";
     const box = h("div", { class: "ms-dialog", role: "dialog", "aria-modal": "true", "aria-labelledby": "ms-game-h", tabindex: "-1",
       onkeydown: (e) => { if (e.key === "Escape") close(); } },
       h("h3", { id: "ms-game-h" }, "🎮 You need the game first"),
-      h("p", {}, `This AI plays ${m.game || "a free game"}. The game is free: get it once, then press ▶ Play.`),
+      h("p", {}, `This AI plays ${m.game || "a free game"}. The game is free: get it from its official website, then press ▶ Play.`),
       h("div", { class: "ms-actions" },
-        i.how === "pip" ? h("button", { type: "button", class: "ms-btn ms-btn--primary", disabled: installing, onclick: () => installGame(m) },
-          installing ? "📥 Installing…" : "📥 Install it for me") : null,
-        i.url ? h("button", { type: "button", class: "ms-btn", onclick: () => openExternal(i.url) }, "🌐 Game website ↗") : null,
+        i.url ? h("button", { type: "button", class: "ms-btn ms-btn--primary", onclick: () => { openExternal(i.url); close(); } }, "🌐 Game website ↗") : null,
         h("button", { type: "button", class: "ms-btn", onclick: close }, "Cancel")));
     setTimeout(() => box.querySelector("button")?.focus(), 0);
     return h("div", { class: "ms-overlay center" }, box);

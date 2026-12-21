@@ -1,5 +1,5 @@
 // Runnable cards show only Download / ▶ Play; ▶ Play without the game opens the "You need the game first" box
-// (Install it for me / Game website / Cancel). Usage: node play_install_ui.js SIDECAR_URL TOKEN REPO_DIR  (OUT=dir)
+// (Game website / Cancel). Usage: node play_install_ui.js SIDECAR_URL TOKEN REPO_DIR  (OUT=dir)
 const { open } = require('./bridge.js'); const S = (process.env.OUT || '/tmp/ui-checks') + '/';
 (async () => {
   const { b, page, errors } = await open(process.argv[2], process.argv[3], process.argv[4], { viewport: { width: 1360, height: 900 } });
