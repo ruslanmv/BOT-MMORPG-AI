@@ -153,6 +153,26 @@ def package(args) -> dict:
                  "--bundle <this package> --seeds 301 --out out/ --video out/track301.mp4",
         "requirements": {"python": ">=3.10", "pip": ["gymnasium[box2d]==1.2.0", "torch"]},
     }  # fmt: skip
+    # Fields the AI Video Studio play pipeline reads (additive; same facts as above).
+    man = json.loads((Path(args.bundle) / "student_manifest.json").read_text())
+    per_seed = {
+        c: {str(r["seed"]): r["progress"] for r in b["results"]}
+        for c, b in baselines.items()
+    }
+    per_seed["student"] = {str(r["seed"]): r["progress"] for r in summ["results"]}
+    ev = manifest["evidence"]
+    ev["metric"] = (
+        "track covered in 1000 steps (share of track tiles), higher is better"
+    )
+    ev["seeds"] = ev["final_test_tracks"]
+    ev["results"] = per_seed
+    ev["grass_share"] = {"student": {str(r["seed"]): r["grass_share"] for r in summ["results"]},
+                         **{c: {str(r["seed"]): r["grass_share"] for r in b["results"]} for c, b in baselines.items()}}  # fmt: skip
+    manifest["observation"]["input_size"] = man["preprocessing"]["input_shape"][:2]
+    manifest["action_space"][0]["steer_classes"] = {
+        c: crd.STEER_BINS[c] for c in man["label_schema"]["classes"]
+    }
+    manifest["controller"] = {"kind": "hybrid", "note": manifest.pop("controller_note")}
     (out / "play_manifest.json").write_text(json.dumps(manifest, indent=1))
     print(
         json.dumps(
