@@ -687,8 +687,8 @@
       "media": [
         {
           "kind": "evidence",
-          "label": "🎮 The AI flying",
-          "sub": "a new flight, real speed",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
           "poster": "images/catalog/flightgear-play.jpg",
           "src": "autoteach-flightgear-play.mp4"
         }
@@ -2318,6 +2318,73 @@
         "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template play-1",
         "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our AI (the frozen CarRacing student from BOT-MMORPG-AI) really drives: it steers from the picture; the speed is a simple shared rule; the side-by-side shows a fixed always-straight rule on the same track"
       },
+      "listed": true,
+      "screenshots": [],
+      "kind": "runnable"
+    },
+    {
+      "id": "miniworld-play",
+      "repo": "ruslanmv/autoteach-miniworld-play",
+      "audience": "dev",
+      "badge": "🎮 Runnable",
+      "genre": "other",
+      "title": "Miniworld (the AI walks to the box)",
+      "cover": "images/catalog/miniworld-play.jpg",
+      "card_line": "The AI walks to the red box by itself, from the 3D view.",
+      "score_line": "reached the box in 20/20 new rooms (random: 4/20)",
+      "pitch": "A free little 3D world. Our AI looks around, finds the red box and walks to it, with no help.",
+      "verdict": {
+        "headline": "20 / 20 rooms",
+        "detail": "reached the red box in every new room, in 34 steps on average",
+        "note": "(a real playing test: random moves 4/20, always forward 1/20; see the model card)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Finds the red box and walks to it (box model + a simple fixed rule)."
+        ],
+        [
+          "Honest test",
+          "20 new rooms: 20/20, 34 steps. Random 4/20, always forward 1/20. One room only."
+        ],
+        [
+          "Runs on",
+          "Your PC, offline."
+        ],
+        [
+          "Game",
+          "Miniworld (Farama) · free · open source · Apache-2.0"
+        ]
+      ],
+      "tags": [
+        "Runnable",
+        "3D",
+        "Test world",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-miniworld-play",
+        "game": "https://github.com/Farama-Foundation/Miniworld"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🎮 The AI walking",
+          "sub": "10 new rooms, real moves",
+          "poster": "images/catalog/miniworld-play.jpg",
+          "src": "autoteach-miniworld-play.mp4"
+        }
+      ],
+      "tutorial": null,
       "listed": true,
       "screenshots": [],
       "kind": "runnable"
