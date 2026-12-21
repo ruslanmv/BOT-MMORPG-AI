@@ -570,6 +570,46 @@ footer a{color:var(--gold)}
 .store .sysreq ul{margin:8px 0 0 18px}
 .store .fine{margin-top:10px;font-size:12px;color:var(--text-dim)}
 @media (max-width:900px){.store{grid-template-columns:1fr}.store .strip{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Store page gallery (Steam-style): one row of 16:9 thumbnails, info panel, folds below. */
+.store[data-game]{grid-template-columns:minmax(0,13fr) minmax(280px,7fr);row-gap:16px}
+.store .crumbs{grid-column:1/-1;font-size:14px;color:var(--text-dim)}
+.store .crumbs a{color:var(--text-dim)}
+.store .crumbs a:hover{color:var(--cyan)}
+.store .crumbs [aria-current]{color:var(--text-bright);font-weight:700}
+.store .store-shot{cursor:zoom-in;height:100%;border-radius:0}
+.store .store-shot:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
+.store .rail{display:flex;gap:8px;margin-top:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:thin;padding-bottom:2px}
+.store .rail button{all:unset;box-sizing:border-box;position:relative;flex:0 0 calc((100% - 40px)/6);aspect-ratio:16/9;border-radius:8px;overflow:hidden;cursor:pointer;scroll-snap-align:start;border:2px solid rgba(255,255,255,.06);background:var(--bg-card);transition:filter 180ms ease,border-color 180ms ease}
+.store .rail button:hover{filter:brightness(1.15)}
+.store .rail button[aria-pressed="true"]{border-color:var(--cyan)}
+.store .rail button:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+.store .rail img{width:100%;height:100%;object-fit:cover;display:block}
+.store .rail .cap{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:5px;padding:14px 8px 6px;font-size:12px;font-weight:700;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.8))}
+.store .rail .dur{position:absolute;top:5px;right:5px;font-size:11px;font-weight:700;color:#fff;padding:1px 6px;border-radius:4px;background:rgba(0,0,0,.7)}
+.store .ic{display:inline-flex;align-items:center}
+.store-side .pitch{font-size:15px;color:var(--text)}
+.store-side h3{font-size:30px;font-weight:800;margin:12px 0 8px}
+.store .verdict b{display:block;font-size:24px;line-height:1.25}
+.store .verdict small{font-size:14px;margin-top:2px}
+.store .store-more{grid-column:1/-1;display:flex;flex-direction:column;gap:10px}
+.store .fold{border:1px solid var(--border);border-radius:10px;background:rgba(0,0,0,.25)}
+.store .fold summary{display:flex;align-items:center;gap:12px;padding:12px 16px;cursor:pointer;list-style:none;color:var(--text-bright);font-weight:700;font-size:16px}
+.store .fold summary::-webkit-details-marker{display:none}
+.store .fold summary::after{content:"";margin-left:auto;width:9px;height:9px;border-right:2px solid var(--text-dim);border-bottom:2px solid var(--text-dim);transform:rotate(45deg);transition:transform 180ms ease}
+.store .fold[open] summary::after{transform:rotate(-135deg)}
+.store .fold summary:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
+.store .fold-body{padding:0 16px 14px;font-size:14px}
+.store .fold-body ul{margin:0 0 0 18px}
+.store .verdict-note{color:var(--text)}
+.store .facts.long{grid-template-columns:minmax(120px,auto) 1fr}
+.store .clips{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0}
+.store .clips button{all:unset;box-sizing:border-box;cursor:pointer;width:200px;border-radius:8px;overflow:hidden;border:1px solid var(--border);background:var(--bg-card);transition:filter 180ms ease}
+.store .clips button:hover{filter:brightness(1.15)}
+.store .clips button:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+.store .clips img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
+.store .clips span{display:flex;align-items:center;gap:5px;padding:6px 8px 0;font-weight:700;font-size:13px;color:var(--text-bright)}
+.store .clips small{display:block;padding:0 8px 6px;color:var(--text-dim);font-size:12px}
+@media (max-width:900px){.store[data-game]{grid-template-columns:1fr}.store .rail button{flex-basis:calc((100% - 16px)/3.2)}}
 
 </style>
 </head>
@@ -1111,6 +1151,7 @@ document.querySelectorAll('nav a[href^="#"]').forEach(function(link){
   }
 })();
 </script>
+<script src="games/gallery.js" defer></script>
 <script src="games/store.js" defer></script>
 </body>
 </html>
