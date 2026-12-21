@@ -1,12 +1,12 @@
 {
  "schema": "game-scout.v2",
- "built": "2026-12-20T23:00Z",
+ "built": "2026-12-21T00:00Z",
  "counters": {
   "total_games": 100,
-  "available_models": 20,
+  "available_models": 21,
   "currently_developing": 0,
   "training": 0,
-  "passed_evaluation": 32,
+  "passed_evaluation": 33,
   "ready_for_recording": 1,
   "ready_for_studio": 3,
   "published_tutorials": 2,
@@ -117,6 +117,18 @@
    "game_id": "armagetron-advanced",
    "event": "done",
    "text": "Published autoteach-armagetron-phase (test world): 68% on 3 new sessions, macro-F1 0.69"
+  },
+  {
+   "time": "2026-12-20T23:38Z",
+   "game_id": "openarena",
+   "event": "start",
+   "text": "Model factory: which arena (map) screen model"
+  },
+  {
+   "time": "2026-12-21T00:00Z",
+   "game_id": "openarena",
+   "event": "done",
+   "text": "Published autoteach-openarena-arena (test world): 66% on 5 new matches, macro-F1 0.66"
   }
  ],
  "games": [
@@ -6374,23 +6386,23 @@
    "viral": 3,
    "priority": 41,
    "development": {
-    "stage": "PLANNED",
+    "stage": "COMPLETED",
     "current_task": null,
     "active_job": null,
-    "last_activity": null,
-    "latest_milestone": null,
+    "last_activity": "2026-12-21T00:00Z",
+    "latest_milestone": "Published autoteach-openarena-arena (test world): 66% on 5 new matches, macro-F1 0.66",
     "next_action": null,
     "blockers": []
    },
    "evaluation": {
-    "status": "NOT_TESTED",
-    "verdict": null,
-    "evidence": null
+    "status": "PASSED",
+    "verdict": "66% right",
+    "evidence": "docs/games/catalog.json"
    },
    "model": {
-    "repo": null,
-    "audience": null,
-    "verdict": null
+    "repo": "ruslanmv/autoteach-openarena-arena",
+    "audience": "dev",
+    "verdict": "66% right in 5 new matches (506 of 764 pictures)"
    },
    "media": {
     "status": "SCREENSHOTS_READY",
@@ -6421,7 +6433,7 @@
     "in_studio_handoff": false
    },
    "release": {
-    "status": "INTERNAL",
+    "status": "AVAILABLE",
     "estimated_date": null
    },
    "notes": "",

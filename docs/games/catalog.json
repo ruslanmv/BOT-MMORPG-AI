@@ -1844,7 +1844,7 @@
     {
      "kind": "evidence",
      "label": "🔬 Test clip",
-     "sub": "the AI on new rounds",
+     "sub": "the AI on new levels",
      "poster": "images/catalog/armagetron.jpg",
      "src": "autoteach-armagetron-phase.mp4"
     }
@@ -1855,6 +1855,75 @@
     "images/gallery/armagetron-phase-1.jpg",
     "images/gallery/armagetron-phase-2.jpg",
     "images/gallery/armagetron-phase-3.jpg"
+   ]
+  },
+  {
+   "id": "openarena-arena",
+   "repo": "ruslanmv/autoteach-openarena-arena",
+   "audience": "dev",
+   "badge": "🧪 Test world",
+   "genre": "shooter",
+   "title": "OpenArena",
+   "cover": "images/catalog/openarena.jpg",
+   "card_line": "Says which of 5 arenas the match is in.",
+   "score_line": "506/764 right in 5 new matches (66%)",
+   "pitch": "A free arena shooter in the style of the classics. Bots fight, our camera follows them, and our AI says which arena it is.",
+   "verdict": {
+    "headline": "66% right",
+    "detail": "in 5 new matches (506 of 764 pictures)",
+    "note": "(the honest test on matches the AI never trained on; see the model card)"
+   },
+   "facts": [
+    [
+     "What the AI does",
+     "Says which of 5 arenas the match is in."
+    ],
+    [
+     "Honest test",
+     "506/764 right in 5 new matches (66%), macro-F1 0.66; guessing 0.07. The stone arenas look alike up close."
+    ],
+    [
+     "Runs on",
+     "Your PC, offline. No graphics card needed for the AI."
+    ],
+    [
+     "Game",
+     "OpenArena · free · open source · arena shooter · GPL-2.0"
+    ]
+   ],
+   "tags": [
+    "Shooter",
+    "Test world",
+    "Free",
+    "Open source",
+    "Offline"
+   ],
+   "links": {
+    "ai": "https://huggingface.co/ruslanmv/autoteach-openarena-arena",
+    "game": "https://openarena.ws/"
+   },
+   "requirements": [
+    [
+     "App",
+     "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+     "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+    ]
+   ],
+   "media": [
+    {
+     "kind": "evidence",
+     "label": "🔬 Test clip",
+     "sub": "the AI on new matches",
+     "poster": "images/catalog/openarena.jpg",
+     "src": "autoteach-openarena-arena.mp4"
+    }
+   ],
+   "tutorial": null,
+   "listed": true,
+   "screenshots": [
+    "images/gallery/openarena-arena-1.jpg",
+    "images/gallery/openarena-arena-2.jpg",
+    "images/gallery/openarena-arena-3.jpg"
    ]
   }
  ]

@@ -102,6 +102,18 @@
    "game_id": "armagetron-advanced",
    "event": "done",
    "text": "Published autoteach-armagetron-phase (test world): 68% on 3 new sessions, macro-F1 0.69"
+  },
+  {
+   "time": "2026-12-20T23:38Z",
+   "game_id": "openarena",
+   "event": "start",
+   "text": "Model factory: which arena (map) screen model"
+  },
+  {
+   "time": "2026-12-21T00:00Z",
+   "game_id": "openarena",
+   "event": "done",
+   "text": "Published autoteach-openarena-arena (test world): 66% on 5 new matches, macro-F1 0.66"
   }
  ]
 }
