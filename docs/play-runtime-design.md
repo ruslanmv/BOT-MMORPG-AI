@@ -103,3 +103,15 @@ Never: input into online games whose rules forbid bots, commercial games (captur
 
 Each phase is its own PR into `ultimate`, with tests (Stop always releases controls, refused for non-allowlisted games,
 no Play button without PASS evidence) and UI screenshots.
+
+## Progress
+
+- **2026-12-21: first runnable model.** `ruslanmv/autoteach-carracing-play` (🎮 Runnable, 🧪 test world): the G05 v1
+  student, unchanged. `devtools/play/carracing_play.py run` replayed the 10 final-test tracks with the frozen model and
+  **reproduced the final test exactly** (mean track covered 0.5781, grass 0.00); those runs are the package's
+  `play-events.v1` logs. `package` builds `play_manifest.json` (play-package.v1, verdict PASS vs straight 0.084).
+  Approved with `kind: "runnable"` (new optional field; `admin.py approve --kind runnable` checks the manifest says
+  PASS; every other approved entry stays "watch"). Game Library: new 🎮 Runnable shelf (`#runShelf`).
+  Re-run one final-test episode: `.dev-data/sims/venv-metadrive/bin/python devtools/play/carracing_play.py run
+  --bundle <package> --seeds 301 --out out/ --video out/track301.mp4` (expect progress 0.57, grass 0.00).
+- Next: ▶ Play / ■ Stop in the app's Model Store on the G07 backend; then the FlightGear pilot package.

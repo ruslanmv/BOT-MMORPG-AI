@@ -145,7 +145,11 @@ def test_benchmark_covers_every_published_model():
     spec.loader.exec_module(mod)
     cat = json.loads((root / "docs/games/catalog.json").read_text(encoding="utf-8"))
     games = cat.get("games", cat)
-    published = {g["repo"].split("/")[1] for g in games if g.get("repo")}
+    published = {  # runnable play packages are judged by their closed-loop play test, not this benchmark
+        g["repo"].split("/")[1]
+        for g in games
+        if g.get("repo") and g.get("kind") != "runnable"
+    }
     listed = {name for name, _, _ in mod.CHAMPIONS}
     assert published <= listed, sorted(published - listed)
 
