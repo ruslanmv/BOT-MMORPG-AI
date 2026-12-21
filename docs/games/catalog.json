@@ -699,6 +699,89 @@
       "kind": "runnable"
     },
     {
+      "id": "supertuxkart-play",
+      "repo": "ruslanmv/autoteach-supertuxkart-play",
+      "audience": "public",
+      "needs_review": true,
+      "badge": "🎮 Runnable",
+      "genre": "racing",
+      "title": "SuperTuxKart (the AI drives)",
+      "cover": "images/catalog/supertuxkart-play.jpg",
+      "card_line": "The AI drives the kart by itself, on tracks it never saw.",
+      "score_line": "3 of 6 new tracks finished (driving straight: 0 of 6)",
+      "pitch": "A free 3D kart racer. Our AI looks at the screen and the minimap and steers the kart itself, all the way to the finish line.",
+      "verdict": {
+        "headline": "Finished 3 of 6 new tracks",
+        "detail": "67% of each lap on average, with no help",
+        "note": "(a real driving test on 6 tracks it never trained on: driving straight 0 of 6 · 19%, random steering 0 of 6 · 17%; see the model card)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Steers the kart by itself from the picture and the minimap (speed: a simple shared rule)."
+        ],
+        [
+          "Honest test",
+          "6 new tracks, one lap each, no rescue: 3 laps finished, 67% on average. Straight 19%, random 17%, the teacher that reads the track 80%."
+        ],
+        [
+          "Runs on",
+          "Your PC, offline. No graphics card needed for the AI."
+        ],
+        [
+          "AI size",
+          "5 MB"
+        ],
+        [
+          "Game",
+          "SuperTuxKart · free · open source · GPL-3.0"
+        ]
+      ],
+      "tags": [
+        "Runnable",
+        "Racing",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-supertuxkart-play",
+        "game": "https://supertuxkart.net/"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ],
+        [
+          "Game for ▶ Play",
+          "SuperTuxKart for AI play (pystk2)",
+          "https://github.com/bpiwowar/pystk2-gymnasium"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "a full lap on a new track",
+          "poster": "images/catalog/supertuxkart-play.jpg",
+          "src": "https://huggingface.co/ruslanmv/autoteach-supertuxkart-play/resolve/main/evidence.mp4",
+          "abs": true,
+          "duration": "1:00"
+        }
+      ],
+      "tutorial": null,
+      "listed": true,
+      "screenshots": [
+        "images/gallery/supertuxkart-play-1.jpg",
+        "images/gallery/supertuxkart-play-2.jpg",
+        "images/gallery/supertuxkart-play-3.jpg",
+        "images/gallery/supertuxkart-play-4.jpg"
+      ],
+      "kind": "runnable"
+    },
+    {
       "id": "metadrive-traffic",
       "repo": "ruslanmv/autoteach-metadrive-traffic",
       "audience": "dev",
@@ -2269,6 +2352,13 @@
       ],
       "media": [
         {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/carracing-play.jpg",
+          "src": "autoteach-carracing-play.mp4"
+        },
+        {
           "kind": "tutorial",
           "label": "🎓 Tutorial",
           "sub": "how it works"
@@ -2277,13 +2367,6 @@
           "kind": "short",
           "label": "📱 Short",
           "sub": "for phones"
-        },
-        {
-          "kind": "evidence",
-          "label": "🔬 Test clip",
-          "sub": "the AI on new levels",
-          "poster": "images/catalog/carracing-play.jpg",
-          "src": "autoteach-carracing-play.mp4"
         }
       ],
       "tutorial": {
@@ -2387,6 +2470,13 @@
       ],
       "media": [
         {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/miniworld-play.jpg",
+          "src": "autoteach-miniworld-play.mp4"
+        },
+        {
           "kind": "tutorial",
           "label": "🎓 Tutorial",
           "sub": "how it works"
@@ -2395,13 +2485,6 @@
           "kind": "short",
           "label": "📱 Short",
           "sub": "for phones"
-        },
-        {
-          "kind": "evidence",
-          "label": "🔬 Test clip",
-          "sub": "the AI on new levels",
-          "poster": "images/catalog/miniworld-play.jpg",
-          "src": "autoteach-miniworld-play.mp4"
         }
       ],
       "tutorial": {

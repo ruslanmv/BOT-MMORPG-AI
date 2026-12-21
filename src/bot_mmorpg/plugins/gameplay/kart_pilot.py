@@ -204,9 +204,16 @@ def save(model, folder: Path, extra: Optional[Dict[str, Any]] = None) -> Dict[st
 
 
 def load(folder: Path):
-    """Rebuild the pilot from a folder: hash-checked, weights_only (no pickled code runs)."""
+    """Rebuild the pilot from a folder: hash-checked, weights_only (no pickled code runs).
+
+    A store package (``student_manifest.json``, architecture ``kart_pilot``) loads through the shared
+    ``export.load_bundle``; a training folder (``pilot_manifest.json``) loads here."""
     import torch
 
+    if (Path(folder) / "student_manifest.json").is_file():
+        from ..ai_training import export as ex
+
+        return ex.load_bundle(Path(folder))
     man = json.loads((Path(folder) / "pilot_manifest.json").read_text(encoding="utf-8"))
     w = Path(folder) / man["weights_file"]
     if w.name != "model.pth" or sha256(w) != man["weights_sha256"]:
