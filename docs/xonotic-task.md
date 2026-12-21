@@ -66,3 +66,22 @@ very likely fail. The rule stays as written; the bot needs a bigger improvement 
 No final has been run, so nothing passed or failed yet. The 4 final maps are still unused.
 Ideas not tried yet: weapon choice by distance, keeping the high ground, ambushing at item
 spawns, better rocket leading.
+
+## Screen model: which arena is this? (model factory, 2026-12-21)
+
+Separate from the bot task above. **Recorder:** `devtools/sim_games/xonotic_run.py` (official 0.8.6 client, llvmpipe
+under Xvfb, local listen server with built-in bots; we spectate and switch player every 7 s via a `botcam.cfg`
+alias; `togglemenu 0` sent three times because the welcome dialog can open late). Label = the map loaded:
+`stormkeep`, `solarium`, `glowplant`, `afterslime`, `catharsis`.
+
+| Split | Sessions | Bots / skill | Pictures |
+|---|---|---|---|
+| Train | 10 (2 per arena) × 90 s | 4 / 6 | 1,292 |
+| Fresh test | 5 (1 per arena, new matches) × 90 s | 3 / 8 | 494 |
+
+AutoTeach gate **accepted**. Fresh test **316 / 494 (64%)**, macro-F1 **0.63**; guessing 0.07 (bar 0.17). Per arena F1:
+solarium 0.81, catharsis 0.66, afterslime 0.64, stormkeep 0.61, glowplant 0.43. 5.8 ms per picture.
+
+✅ Published `ruslanmv/autoteach-xonotic-arena` as **public** (✅ Recommended): Xonotic is a modern-looking 3D game,
+so under the owner's rule (2026-12-20 22:20 UTC) it gets a public model and a tutorial. Evidence video uploaded;
+tutorial: clean 30 fps capture still to be made (`devtools/showcase` presentation mode), then AI Video Studio.

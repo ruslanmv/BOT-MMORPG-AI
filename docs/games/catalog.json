@@ -411,6 +411,75 @@
    ]
   },
   {
+   "id": "xonotic-arena",
+   "repo": "ruslanmv/autoteach-xonotic-arena",
+   "audience": "public",
+   "badge": "✅ Recommended",
+   "genre": "shooter",
+   "title": "Xonotic",
+   "cover": "images/catalog/xonotic.jpg",
+   "card_line": "Says which of 5 arenas the match is in.",
+   "score_line": "316/494 right in 5 new matches (64%)",
+   "pitch": "A free, fast 3D arena shooter with bright sci-fi arenas. Bots fight, our camera follows them, and our AI says which arena it is.",
+   "verdict": {
+    "headline": "64% right",
+    "detail": "in 5 new matches (316 of 494 pictures)",
+    "note": "(the honest test on matches the AI never trained on; see the model card)"
+   },
+   "facts": [
+    [
+     "What the AI does",
+     "Says which of 5 arenas the match is in."
+    ],
+    [
+     "Honest test",
+     "316/494 right in 5 new matches (64%), macro-F1 0.63; guessing 0.07. Grey metal walls are the hard part."
+    ],
+    [
+     "Runs on",
+     "Your PC, offline. No graphics card needed for the AI."
+    ],
+    [
+     "Game",
+     "Xonotic · free · open source · arena shooter · GPL"
+    ]
+   ],
+   "tags": [
+    "Shooter",
+    "3D",
+    "Free",
+    "Open source",
+    "Offline"
+   ],
+   "links": {
+    "ai": "https://huggingface.co/ruslanmv/autoteach-xonotic-arena",
+    "game": "https://xonotic.org/"
+   },
+   "requirements": [
+    [
+     "App",
+     "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+     "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+    ]
+   ],
+   "media": [
+    {
+     "kind": "evidence",
+     "label": "🔬 Test clip",
+     "sub": "the AI on new matches",
+     "poster": "images/catalog/xonotic.jpg",
+     "src": "autoteach-xonotic-arena.mp4"
+    }
+   ],
+   "tutorial": null,
+   "listed": true,
+   "screenshots": [
+    "images/gallery/xonotic-arena-1.jpg",
+    "images/gallery/xonotic-arena-2.jpg",
+    "images/gallery/xonotic-arena-3.jpg"
+   ]
+  },
+  {
    "id": "metadrive-traffic",
    "repo": "ruslanmv/autoteach-metadrive-traffic",
    "audience": "dev",
@@ -1913,7 +1982,7 @@
     {
      "kind": "evidence",
      "label": "🔬 Test clip",
-     "sub": "the AI on new matches",
+     "sub": "the AI on new levels",
      "poster": "images/catalog/openarena.jpg",
      "src": "autoteach-openarena-arena.mp4"
     }

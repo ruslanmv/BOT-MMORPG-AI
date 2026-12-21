@@ -1,12 +1,12 @@
 {
  "schema": "game-scout.v2",
- "built": "2026-12-21T00:00Z",
+ "built": "2026-12-21T02:04Z",
  "counters": {
   "total_games": 100,
-  "available_models": 21,
+  "available_models": 22,
   "currently_developing": 0,
   "training": 0,
-  "passed_evaluation": 33,
+  "passed_evaluation": 34,
   "ready_for_recording": 1,
   "ready_for_studio": 3,
   "published_tutorials": 2,
@@ -129,6 +129,18 @@
    "game_id": "openarena",
    "event": "done",
    "text": "Published autoteach-openarena-arena (test world): 66% on 5 new matches, macro-F1 0.66"
+  },
+  {
+   "time": "2026-12-21T01:41Z",
+   "game_id": "xonotic",
+   "event": "start",
+   "text": "Model factory: which arena (map) screen model from bot matches"
+  },
+  {
+   "time": "2026-12-21T02:04Z",
+   "game_id": "xonotic",
+   "event": "done",
+   "text": "Published autoteach-xonotic-arena as public (Recommended): 64% on 5 new matches, macro-F1 0.63; tutorial pending"
   }
  ],
  "games": [
@@ -1771,23 +1783,23 @@
    "viral": 4,
    "priority": 3,
    "development": {
-    "stage": "DEVELOPING",
+    "stage": "COMPLETED",
     "current_task": null,
     "active_job": null,
-    "last_activity": null,
-    "latest_milestone": null,
+    "last_activity": "2026-12-21T02:04Z",
+    "latest_milestone": "Published autoteach-xonotic-arena as public (Recommended): 64% on 5 new matches, macro-F1 0.63; tutorial pending",
     "next_action": "+10-15% kills, not yet 70% wins",
     "blockers": []
    },
    "evaluation": {
-    "status": "NOT_TESTED",
-    "verdict": null,
-    "evidence": null
+    "status": "PASSED",
+    "verdict": "64% right",
+    "evidence": "docs/games/catalog.json"
    },
    "model": {
-    "repo": null,
-    "audience": null,
-    "verdict": null
+    "repo": "ruslanmv/autoteach-xonotic-arena",
+    "audience": "public",
+    "verdict": "64% right in 5 new matches (316 of 494 pictures)"
    },
    "media": {
     "status": "SCREENSHOTS_READY",
@@ -1858,7 +1870,7 @@
     "in_studio_handoff": false
    },
    "release": {
-    "status": "INTERNAL",
+    "status": "AVAILABLE",
     "estimated_date": null
    },
    "notes": "+10-15% kills, not yet 70% wins",

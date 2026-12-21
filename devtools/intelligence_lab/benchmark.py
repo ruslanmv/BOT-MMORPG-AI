@@ -48,6 +48,7 @@ CHAMPIONS = [
     ("autoteach-mujoco-pose", "mujoco", ["mujoco-test"]),
     ("autoteach-armagetron-phase", "armagetron", ["aa-test"]),
     ("autoteach-openarena-arena", "openarena", ["oa-test"]),
+    ("autoteach-xonotic-arena", "xonotic", ["xon-test"]),
 ]
 
 
