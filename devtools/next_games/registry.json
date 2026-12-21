@@ -1,10 +1,10 @@
 {
  "schema": "game-scout.v2",
- "built": "2026-12-21T02:49Z",
+ "built": "2026-12-21T03:47Z",
  "counters": {
   "total_games": 100,
   "available_models": 22,
-  "currently_developing": 0,
+  "currently_developing": 1,
   "training": 0,
   "passed_evaluation": 34,
   "ready_for_recording": 1,
@@ -14,7 +14,83 @@
   "research_only": 8,
   "restricted": 7
  },
- "active": [],
+ "active": [
+  {
+   "game_id": "veloren",
+   "title": "Veloren",
+   "genre": "RPG/MMO",
+   "platform": "sandbox",
+   "connects": "Rust client (to build)",
+   "licence": "open",
+   "looks": 5,
+   "viral": 4,
+   "priority": 1,
+   "development": {
+    "stage": "INSTALLING",
+    "current_task": "Feasibility 2026-12-21: client renders on llvmpipe (WGPU_BACKEND=gl), Spectate World + /time work; recorder devtools/sim_games/veloren_run.py WIP (chat focus race opens the map, dark spawn spots, ~0.4 pictures/s); no model yet",
+    "active_job": "veloren-time",
+    "last_activity": "2026-12-21T03:47Z",
+    "latest_milestone": null,
+    "next_action": "server runs headless",
+    "blockers": []
+   },
+   "evaluation": {
+    "status": "NOT_TESTED",
+    "verdict": null,
+    "evidence": null
+   },
+   "model": {
+    "repo": null,
+    "audience": null,
+    "verdict": null
+   },
+   "media": {
+    "status": "SCREENSHOTS_READY",
+    "screenshots": [
+     {
+      "kind": "external_reference",
+      "url": "https://s3.eu-central-2.wasabisys.com/veloren-blog/cdn/597826574095613962/934018935450398750/screenshot_1642716043656.png",
+      "source": "https://veloren.net/blog/devblog-156",
+      "publisher": "veloren.net",
+      "licence": "unknown (research only)",
+      "public_ok": false,
+      "acquired": "2026-12-20",
+      "ok": true,
+      "width": 1920,
+      "height": 1080,
+      "format": "PNG",
+      "aspect": 1.778,
+      "sha256": "b54c4adbb42e689e792c475513cba755b43b5432bd27cd2a4fbb515384604205",
+      "problems": [],
+      "match_review": "needs human check: does it show this game?"
+     }
+    ],
+    "gameplay": [],
+    "replays": [],
+    "event_logs": [],
+    "final_results": [],
+    "tutorial": false,
+    "in_studio_handoff": false
+   },
+   "release": {
+    "status": "INTERNAL",
+    "estimated_date": null
+   },
+   "notes": "server runs headless",
+   "rights": {
+    "category": "distribution_eligible",
+    "software_license": "open",
+    "franchise_ip": "project_or_open",
+    "model_distribution": "allowed",
+    "public_screenshots": true,
+    "public_gameplay": true,
+    "commercial_promotion": "owner_ok",
+    "youtube_clearance": "allowed",
+    "legal_review_required": false,
+    "reason": "Free/open game; check the asset licence when adding media."
+   }
+  }
+ ],
  "history": [
   {
    "time": "2026-12-20T18:10Z",
@@ -147,6 +223,12 @@
    "game_id": "xonotic",
    "event": "done",
    "text": "Clean 30 fps presentation capture uploaded for the tutorial (passes check-presentation)"
+  },
+  {
+   "time": "2026-12-21T03:47Z",
+   "game_id": "veloren",
+   "event": "start",
+   "text": "Feasibility 2026-12-21: client renders on llvmpipe (WGPU_BACKEND=gl), Spectate World + /time work; recorder devtools/sim_games/veloren_run.py WIP (chat focus race opens the map, dark spawn spots, ~0.4 pictures/s); no model yet"
   }
  ],
  "games": [
@@ -2464,9 +2546,9 @@
    "priority": 1,
    "development": {
     "stage": "INSTALLING",
-    "current_task": null,
-    "active_job": null,
-    "last_activity": null,
+    "current_task": "Feasibility 2026-12-21: client renders on llvmpipe (WGPU_BACKEND=gl), Spectate World + /time work; recorder devtools/sim_games/veloren_run.py WIP (chat focus race opens the map, dark spawn spots, ~0.4 pictures/s); no model yet",
+    "active_job": "veloren-time",
+    "last_activity": "2026-12-21T03:47Z",
     "latest_milestone": null,
     "next_action": "server runs headless",
     "blockers": []

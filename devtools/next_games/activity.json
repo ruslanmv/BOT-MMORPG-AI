@@ -1,5 +1,13 @@
 {
- "active": {},
+ "active": {
+  "veloren": {
+   "task": "Feasibility 2026-12-21: client renders on llvmpipe (WGPU_BACKEND=gl), Spectate World + /time work; recorder devtools/sim_games/veloren_run.py WIP (chat focus race opens the map, dark spawn spots, ~0.4 pictures/s); no model yet",
+   "job": "veloren-time",
+   "stage": "INSTALLING",
+   "started": "2026-12-21T03:47Z",
+   "heartbeat": "2026-12-21T03:47Z"
+  }
+ },
  "history": [
   {
    "time": "2026-12-20T18:10Z",
@@ -132,6 +140,12 @@
    "game_id": "xonotic",
    "event": "done",
    "text": "Clean 30 fps presentation capture uploaded for the tutorial (passes check-presentation)"
+  },
+  {
+   "time": "2026-12-21T03:47Z",
+   "game_id": "veloren",
+   "event": "start",
+   "text": "Feasibility 2026-12-21: client renders on llvmpipe (WGPU_BACKEND=gl), Spectate World + /time work; recorder devtools/sim_games/veloren_run.py WIP (chat focus race opens the map, dark spawn spots, ~0.4 pictures/s); no model yet"
   }
  ]
 }
