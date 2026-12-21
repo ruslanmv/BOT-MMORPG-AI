@@ -143,3 +143,38 @@ The script registry and AutoTeach have different architecture contracts. Verify 
 5. **At release** follow [publishing guardrails](publishing-guardrails.md) for each asset. Preserve dev audience by default, owner approval, pinned weights, accurate model cards and fresh 30–60 second evidence. Use the existing [Studio handoff](video-handoff/README.md) for clean footage, events and reproducibility instructions. Keep demo counts separate from test scores. Studio owns editing and publication. A Lab win alone authorizes no upload.
 
 At 100, audit the full ledger and publish an internal comparison of recipes on matched held-out games. Report where transfer helped, where scratch won and which results remain uncertain. Keep the incumbent wherever the evidence does not justify a change.
+
+## Lab-1 benchmark (2026-12-21)
+
+`devtools/intelligence_lab/benchmark.py` re-measured all 21 published models with their **published weights** on the
+same fresh recordings used for their cards (never trained on). Single-picture CPU latency with 1 torch thread, 100 runs.
+Private full results: `.dev-data/lab/benchmark-2026-12-21.json`. All 21 reproduce their card scores.
+
+| Model | Fresh macro-F1 | Guessing | Margin | p50 ms | p95 ms |
+|---|---|---|---|---|---|
+| autoteach-widelands-world | 0.484 | 0.173 | +0.311 | 5.56 | 6.75 |
+| autoteach-supertux-world | 0.558 | 0.203 | +0.355 | 3.78 | 4.25 |
+| autoteach-supertuxkart-karts | 0.716 | 0.345 | +0.371 | 5.33 | 5.7 |
+| autoteach-luanti-look | 0.453 | 0.058 | +0.396 | 4.82 | 5.15 |
+| autoteach-armagetron-phase | 0.695 | 0.235 | +0.459 | 4.8 | 5.09 |
+| autoteach-metadrive-traffic | 0.915 | 0.401 | +0.514 | 5.79 | 6.19 |
+| autoteach-openarena-arena | 0.657 | 0.072 | +0.585 | 3.45 | 3.71 |
+| autoteach-openttd-climate | 0.687 | 0.100 | +0.587 | 8.09 | 8.43 |
+| autoteach-mujoco-pose | 0.884 | 0.274 | +0.610 | 6.12 | 7.89 |
+| autoteach-kaz-danger | 0.992 | 0.381 | +0.610 | 5.87 | 6.45 |
+| autoteach-gfootball-ball | 0.859 | 0.192 | +0.667 | 4.12 | 4.91 |
+| autoteach-nethack-neighbours | 0.939 | 0.238 | +0.701 | 7.03 | 8.09 |
+| autoteach-flightgear-bank | 0.899 | 0.198 | +0.701 | 8.12 | 8.81 |
+| autoteach-carracing-road | 0.969 | 0.243 | +0.726 | 3.49 | 5.96 |
+| autoteach-lunar-pad | 0.999 | 0.215 | +0.784 | 3.83 | 4.33 |
+| autoteach-vizdoom-monster | 0.960 | 0.162 | +0.798 | 3.77 | 4.5 |
+| autoteach-endless-sky-screens | 0.953 | 0.154 | +0.800 | 4.91 | 9.38 |
+| autoteach-miniworld-box | 0.998 | 0.183 | +0.815 | 4.01 | 4.83 |
+| autoteach-crafter-facing | 0.996 | 0.149 | +0.848 | 4.69 | 4.98 |
+| autoteach-highway-lanes | 1.000 | 0.131 | +0.869 | 4.03 | 4.51 |
+| autoteach-flare-screens | 1.000 | 0.048 | +0.952 | 3.42 | 3.7 |
+
+**Read-out:** every model runs in under 10 ms per picture (p95) on one CPU thread, so real-time use is not the
+bottleneck. The smallest margins over guessing (Luanti, Widelands, SuperTux, OpenTTD) are the first Lab targets:
+better data (dedup/idle sampling, more varied worlds) before bigger models. Champions stay as published; any
+challenger must beat these numbers on the same recordings.

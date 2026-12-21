@@ -129,3 +129,22 @@ def test_courier_regression_controls():
             if done:
                 break
         assert info["reached_goal"], seed
+
+
+def test_benchmark_covers_every_published_model():
+    """Lab-1 benchmark lists a fresh recording for every model in the Game Library catalog."""
+    import importlib.util
+    import json
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    spec = importlib.util.spec_from_file_location(
+        "lab_benchmark", root / "devtools/intelligence_lab/benchmark.py"
+    )
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    cat = json.loads((root / "docs/games/catalog.json").read_text(encoding="utf-8"))
+    games = cat.get("games", cat)
+    published = {g["repo"].split("/")[1] for g in games if g.get("repo")}
+    listed = {name for name, _, _ in mod.CHAMPIONS}
+    assert published <= listed, sorted(published - listed)
