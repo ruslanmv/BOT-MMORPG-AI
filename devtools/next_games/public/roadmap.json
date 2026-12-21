@@ -611,12 +611,12 @@
    "id": "xonotic",
    "title": "Xonotic",
    "genre": "arena shooter",
-   "section": "in_development",
+   "section": "available",
    "where": "PC (Linux & Windows)",
-   "headline": null,
+   "headline": "64% right in 5 new matches (316 of 494 pictures)",
    "badge": null,
    "image": "img/xonotic.jpg",
-   "store": null
+   "store": "xonotic-arena"
   },
   {
    "id": "yorg",
