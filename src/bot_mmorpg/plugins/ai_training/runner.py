@@ -1087,19 +1087,27 @@ class AutoTeachManager:
         )
         torch.manual_seed(plan.seed)
         g = torch.Generator().manual_seed(plan.seed)
-        train_ds = ds.make_torch_dataset(tr, n_cls)
+        train_ds = ds.compact_dataset(tr, n_cls)
         train_dl = DataLoader(
             train_ds,
             batch_size=plan.batch_size,
             shuffle=True,
             generator=g,
+            collate_fn=ds.normalized_batch,
             num_workers=0,
         )
         calib_dl = DataLoader(
-            train_ds, batch_size=plan.batch_size, shuffle=False, num_workers=0
+            train_ds,
+            batch_size=plan.batch_size,
+            shuffle=False,
+            num_workers=0,
+            collate_fn=ds.normalized_batch,
         )
         val_dl = DataLoader(
-            ds.make_torch_dataset(va, n_cls), batch_size=plan.batch_size, shuffle=False
+            ds.compact_dataset(va, n_cls),
+            batch_size=plan.batch_size,
+            shuffle=False,
+            collate_fn=ds.normalized_batch,
         )
         device = torch.device("cpu")
         if model is None:

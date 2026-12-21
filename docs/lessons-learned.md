@@ -121,3 +121,8 @@ small built-in-bot games (ConnectX, Geese, RPS, Planet Wars) are quick test worl
 - **ViZDoom play (2026-12-21): FAIL.** A 97%-accurate "where is the monster" model + a fixed turn/shoot rule got 5.75 kills vs spin-and-shoot 4.55 (needed +2.0; won 14/20 games). A great watch model does not make a strong player by itself: the rule only aims, it cannot manage ammo or threats behind. The Miniworld recipe works when "where is the target" is the whole task; for shooters add more inputs or learn the moves.
 - **SuperTuxKart Kart Pilot (G02c, 2026-12-21): PASS** 3/6 unseen laps, mean progress 0.672 vs straight 0.189 (no rescue), after two failed tries (2/6 with rescues, 0/6). What made the difference: (1) a top-down **minimap** next to the 3D picture (the same reason CarRacing worked); (2) **mistakes injected while recording** (DART) so recovery is in the data from the first round, plus the countdown; (3) a **frozen pretrained encoder** + 4-frame memory; (4) the student chosen by a **short real drive** on validation tracks, not by picture accuracy. One round of data (20 laps, ~16k steps) was enough; no DAgger round was needed.
 
+
+
+## AutoTeach training memory (2026-12-21)
+
+Converting a full uint8 split to float32 adds four times its frame storage. Normalize stacked batches instead. Raw episodes still occupy RAM. The [AutoTeach Lite handoff](autoteach-lite.md) includes the offline timing probe and limits of synthetic evidence.

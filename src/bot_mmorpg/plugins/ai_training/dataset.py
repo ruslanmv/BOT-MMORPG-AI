@@ -398,6 +398,24 @@ def make_torch_dataset(arrays: ArraysForSplit, num_classes: int):
     return TensorDataset(x, y)
 
 
+def compact_dataset(arrays: ArraysForSplit, num_classes: int):
+    """Share raw frames with NumPy. Pair with normalized_batch in DataLoader."""
+    import torch
+    from torch.utils.data import TensorDataset
+
+    frames = torch.from_numpy(arrays.frames).permute(0, 3, 1, 2)
+    labels = torch.nn.functional.one_hot(torch.from_numpy(arrays.labels), num_classes)
+    return TensorDataset(frames, labels.float())
+
+
+def normalized_batch(samples):
+    """Stack before normalizing so the source storage is never mutated."""
+    from torch.utils.data import default_collate
+
+    frames, labels = default_collate(samples)
+    return frames.float().div_(255.0), labels
+
+
 def dataset_frames_shape(root: Path, dataset_id: str) -> tuple[int, ...]:
     rep = inspect_dataset(root, dataset_id)
     if not rep["frame_shape"]:
