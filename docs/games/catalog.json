@@ -2269,6 +2269,16 @@
       ],
       "media": [
         {
+          "kind": "tutorial",
+          "label": "🎓 Tutorial",
+          "sub": "how it works"
+        },
+        {
+          "kind": "short",
+          "label": "📱 Short",
+          "sub": "for phones"
+        },
+        {
           "kind": "evidence",
           "label": "🔬 Test clip",
           "sub": "the AI on new levels",
@@ -2377,14 +2387,61 @@
       ],
       "media": [
         {
+          "kind": "tutorial",
+          "label": "🎓 Tutorial",
+          "sub": "how it works"
+        },
+        {
+          "kind": "short",
+          "label": "📱 Short",
+          "sub": "for phones"
+        },
+        {
           "kind": "evidence",
-          "label": "🎮 The AI walking",
-          "sub": "10 new rooms, real moves",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
           "poster": "images/catalog/miniworld-play.jpg",
           "src": "autoteach-miniworld-play.mp4"
         }
       ],
-      "tutorial": null,
+      "tutorial": {
+        "title": "Can AI Find the Red Box?",
+        "video": "tutorials/autoteach-miniworld-play/tutorial-16x9.mp4",
+        "video_sha256": "72de11604166b912ab39f203db843d08ca759cd5ef135f3389becf48e9a83f29",
+        "duration": "1:56",
+        "thumbnail": "tutorials/autoteach-miniworld-play/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-miniworld-play/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A real game"
+          ],
+          [
+            22,
+            "How it plays"
+          ],
+          [
+            51,
+            "Back to the game"
+          ],
+          [
+            64,
+            "The final test"
+          ],
+          [
+            93,
+            "Honest limits"
+          ],
+          [
+            106,
+            "Try it free"
+          ]
+        ],
+        "short": "tutorials/autoteach-miniworld-play/tutorial-9x16.mp4",
+        "short_duration": "1:56",
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template play-1",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our AI (BOT-MMORPG-AI's frozen 'where is the red box?' model) really plays: it answers left / ahead / right / not visible from the picture, and a fixed rule written before the test turns that into moves; one real picture per move, held 6 frames"
+      },
       "listed": true,
       "screenshots": [],
       "kind": "runnable"
