@@ -77,3 +77,4 @@ new runnable games with their play scores.
 - FlightGear game-time HD variant: not passed (0.393 filmed); HD film needs a GPU PC.
 - Next: tier B students (highway-env, MetaDrive, Crafter, Miniworld, ViZDoom, KAZ, LunarLander retry), one game per
   few check-ins, each with its pre-declared play test.
+- highway-env (tier B): **FAIL** on its pre-declared final test (917 m / 14 crashes vs bar 1,016 m / 12); not runnable. See `docs/highway-driving.md`.
