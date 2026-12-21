@@ -104,6 +104,27 @@ def _flightgear_policy(folder: Path, manifest: Dict[str, Any]) -> PlayPolicy:
     )
 
 
+def _supertuxkart_ready() -> Tuple[bool, str]:
+    return (True, "") if _have("pystk2", "torch", "torchvision") else (False, GET_FIRST)
+
+
+def _supertuxkart_policy(folder: Path, manifest: Dict[str, Any]) -> PlayPolicy:
+    from .games import supertuxkart
+
+    return PlayPolicy(
+        policy_id=f"store:{folder.name}",
+        game_id="supertuxkart",
+        title="SuperTuxKart: the AI drives",
+        source="policy",
+        evidence=str(folder / "play_manifest.json"),
+        adapter_factory=supertuxkart.SuperTuxKartAdapter,
+        policy_factory=supertuxkart.make_policy(folder, manifest),
+        max_steps=supertuxkart.MAX_STEPS + 5,
+        max_decision_s=1.0,
+        notes="the Kart Pilot steers from the picture and the minimap; speed follows a simple shared rule",
+    )
+
+
 # game_id -> (is the game installed here?, how to build its play policy)
 PLAYERS: Dict[
     str,
@@ -112,6 +133,7 @@ PLAYERS: Dict[
     "carracing": (_carracing_ready, _carracing_policy),
     "miniworld": (_miniworld_ready, _miniworld_policy),
     "flightgear": (_flightgear_ready, _flightgear_policy),
+    "supertuxkart": (_supertuxkart_ready, _supertuxkart_policy),
 }
 
 # Where each game comes from. The app never installs games: the player gets them from the official site.
@@ -121,6 +143,7 @@ GAMES: Dict[str, Dict[str, Any]] = {
                   "site": "https://gymnasium.farama.org/environments/box2d/car_racing/"},
     "miniworld": {"title": "Miniworld", "licence": "Apache-2.0", "site": "https://miniworld.farama.org/"},
     "flightgear": {"title": "FlightGear", "licence": "GPL-2.0", "site": "https://www.flightgear.org/download/"},
+    "supertuxkart": {"title": "SuperTuxKart", "licence": "GPL-3.0", "site": "https://github.com/bpiwowar/pystk2-gymnasium"},  # played through pystk2
 }  # fmt: skip
 
 

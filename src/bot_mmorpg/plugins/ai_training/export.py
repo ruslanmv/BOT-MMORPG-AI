@@ -104,6 +104,15 @@ def load_bundle(bundle_dir: Path):
     if weights.name != "model.pth" or _sha256(weights) != man["weights_sha256"]:
         raise ExportError("weights hash mismatch")
     ckpt = torch.load(weights, map_location="cpu", weights_only=True)
+    if (
+        man["architecture"] == "kart_pilot"
+    ):  # the SuperTuxKart driver: two inputs (3D frames + minimap)
+        from bot_mmorpg.plugins.gameplay.kart_pilot import build_model
+
+        model = build_model(pretrained=False)
+        model.load_state_dict(ckpt["model_state_dict"])
+        model.eval()
+        return model, man
     model = get_model(
         man["architecture"],
         num_actions=len(man["label_schema"]["classes"]),

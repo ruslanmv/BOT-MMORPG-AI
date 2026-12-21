@@ -40,6 +40,8 @@ APPROVED: Dict[str, Dict[str, Any]] = {
                   "pip": ["gymnasium==1.2.0", "box2d==2.3.10", "pygame==2.6.1", "numpy==2.4.6"]},
     "miniworld": {"licence": "Apache-2.0", "site": "https://miniworld.farama.org/",
                   "pip": ["miniworld==2.1.0", "gymnasium==1.2.0", "pyglet==1.5.31", "numpy==2.4.6"]},
+    "supertuxkart": {"licence": "GPL-3.0", "site": "https://github.com/bpiwowar/pystk2-gymnasium",
+                     "pip": ["pystk2-gymnasium==0.10.1"]},
     "flightgear": {"licence": "GPL-2.0", "site": "https://www.flightgear.org/download/",
                    "system": "sudo apt-get install -y flightgear   (Linux; Windows/macOS: the official installer)"},
 }  # fmt: skip

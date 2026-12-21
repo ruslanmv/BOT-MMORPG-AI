@@ -135,3 +135,10 @@ before any run.
   minimum) and 0.672. Honest notes: two tracks (candela_city, ravenbridge_mansion) also stop the teacher; the pilot
   is a little faster than the teacher on two of its three laps. Files: `docs/g02c-results/`. The earlier tries on the
   same tracks: G02 2/6 (with rescues), G02b 0/6.
+- **Step 4 done (2026-12-21): published as 🎮 Runnable, public.** `ruslanmv/autoteach-supertuxkart-play` (model card,
+  evidence.mp4 = a full lap on snowmountain, play_manifest.json, final-test summaries), approved `--kind runnable
+  --audience public` (weights 03fd4eee…, the frozen v0 weights re-saved in the store format; equality checked by
+  `devtools/play/stk_play_package.py`). App player `games/supertuxkart.py` registered in `packages.PLAYERS`.
+  End-to-end check like a player: store download (approved, Official) → playable (learned) → ▶ Play drove
+  snowmountain in a 1280x720 window and finished the lap. Website: Runnable shelf card + store page.
+  Next: the new tutorial with AI Video Studio.

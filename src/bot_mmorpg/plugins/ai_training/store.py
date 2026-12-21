@@ -357,6 +357,10 @@ def try_image(repo_id: str, data_root: Path, image_bytes: bytes) -> Dict[str, An
         img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
     except Exception as e:  # noqa: BLE001 -- any decoding problem
         raise StoreError("that file is not a picture we can read (PNG or JPG)") from e
+    if man.get("architecture") == "kart_pilot":
+        raise StoreError(
+            "this AI drives the game itself: press ▶ Play to watch it (one picture is not enough)"
+        )
     h, w = man["preprocessing"]["input_shape"][:2]
     x = np.asarray(img.resize((w, h)), np.float32) / 255.0
     with torch.no_grad():

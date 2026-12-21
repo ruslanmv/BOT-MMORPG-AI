@@ -118,11 +118,11 @@ def episode(track, controller, *, seed, max_steps, pilot=None, encoder=None, rng
             "steps": steps, "stuck": stuck, "rescues": rescues, "ms_per_decision": round(sum(lat) / max(1, len(lat)), 2)}  # fmt: skip
 
 
-def init_game():
+def init_game(width: int = kp.VIEW_W, height: int = kp.VIEW_H):
     import pystk2
 
     cfg = pystk2.GraphicsConfig.hd()
-    cfg.screen_width, cfg.screen_height = kp.VIEW_W, kp.VIEW_H
+    cfg.screen_width, cfg.screen_height = width, height  # bigger windows are scaled down for the model
     pystk2.init(cfg)
 
 
@@ -226,7 +226,7 @@ def cmd_train(a) -> dict:
 
 
 def cmd_drive(a) -> dict:
-    init_game()
+    init_game(a.width, a.height)
     pilot, enc = None, None
     if a.controller == "pilot":
         pilot, _ = kp.load(Path(a.bundle))
@@ -296,6 +296,8 @@ def main(argv=None) -> int:
     d.add_argument("--controller", choices=["pilot", "straight", "random", "teacher"], required=True)
     d.add_argument("--bundle")
     d.add_argument("--video")
+    d.add_argument("--width", type=int, default=kp.VIEW_W, help="game window (the model always sees 224x126)")
+    d.add_argument("--height", type=int, default=kp.VIEW_H)
     d.add_argument("--out", required=True)
     a = p.parse_args(argv)
     {"record": cmd_record, "train": cmd_train, "drive": cmd_drive}[a.cmd](a)

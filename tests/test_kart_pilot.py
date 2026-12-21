@@ -77,3 +77,39 @@ def test_encoder_is_frozen():
     assert not any(p.requires_grad for p in m.encoder.parameters())
     assert any(p.requires_grad for p in m.head.parameters())
     assert math.isclose(len(kp.STEER_BINS), 7)
+
+
+def test_store_package_loads_through_the_shared_safe_loader(tmp_path):
+    """A kart_pilot store package (student_manifest.json) loads via export.load_bundle with the hash check."""
+    import json
+
+    from bot_mmorpg.plugins.ai_training import export as ex
+
+    m = kp.build_model(pretrained=False).eval()
+    d = tmp_path / "pkg"
+    d.mkdir()
+    torch.save({"model_state_dict": m.state_dict()}, d / "model.pth")
+    man = {"bundle_version": 1, "architecture": "kart_pilot", "weights_file": "model.pth",
+           "weights_sha256": kp.sha256(d / "model.pth"), "model_id": "x", "game_id": "supertuxkart",
+           "preprocessing": {"input_shape": [kp.VIEW_H, kp.VIEW_W, 3]},
+           "label_schema": {"type": "single_label", "classes": [str(b) for b in kp.STEER_BINS]}}  # fmt: skip
+    (d / "student_manifest.json").write_text(json.dumps(man))
+    back, _ = ex.load_bundle(d)
+    assert all(
+        torch.equal(a, b)
+        for a, b in zip(back.state_dict().values(), m.state_dict().values())
+    )
+    loaded, _ = kp.load(d)  # the player uses the same path
+    assert type(loaded).__name__ == "KartPilot"
+    man["weights_sha256"] = "0" * 64
+    (d / "student_manifest.json").write_text(json.dumps(man))
+    with pytest.raises(ex.ExportError):
+        ex.load_bundle(d)
+
+
+def test_supertuxkart_is_a_registered_player_with_its_game_page():
+    from bot_mmorpg.plugins.gameplay import packages as pk
+    from bot_mmorpg.plugins.gameplay.adapter import ALLOWED_OFFLINE_GAMES
+
+    assert "supertuxkart" in pk.PLAYERS and "supertuxkart" in ALLOWED_OFFLINE_GAMES
+    assert pk.GAMES["supertuxkart"]["site"].startswith("https://")
