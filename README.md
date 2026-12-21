@@ -550,6 +550,49 @@ weights = [4.5, 0.1, 0.1, 0.1, 1.8, 1.8, 0.5, 0.5, 0.2, ...]
 
 ---
 
+## ⭐ New: Premium AutoTeach
+
+**Teach your own AI in 3 steps.** It watches, learns, and shows you how good it got.
+
+<p align="center"><img src="docs/images/diagram-autoteach.svg" alt="Choose, approve, train, test, keep only a better model" width="720"></p>
+
+| 1 · Pick your game | 2 · Pick a recording, press Approve | 3 · See the result |
+|:---:|:---:|:---:|
+| <img src="docs/images/premium-autoteach/step1-source.png" width="260"> | <img src="docs/images/premium-autoteach/step3-review.png" width="260"> | <img src="docs/images/premium-autoteach/result.png" width="260"> |
+
+**🎥 Playing on PS5 or Switch?** Plug in a capture card like Elgato, then pick it in **Settings → Capture card**.
+
+<p align="center"><img src="tauri-ui/images/diagram-console-capture.svg" alt="Console to capture card, card to TV and PC" width="640"></p>
+
+**🏷️ Show it what's on screen:** press 1, 2, 3… to tag a few pictures. Your recording then shows **Ready**. Stuck? Open **💡 Game tips**.
+
+<p align="center"><img src="docs/images/premium-labeling.png" alt="Tag a picture with one key" width="560"></p>
+
+**🛒 Get ready-made AIs.** Open **ModelHub → Download models**, pick one, press **Download**.
+
+<p align="center"><img src="docs/images/model-store/store-test-worlds.png" alt="ModelHub: download ready-made AI models" width="720"></p>
+
+**🎮 Tested on free games.** Here is our AI on pictures it never saw before. ✓ means it was right.
+
+<p align="center"><img src="docs/images/models-gallery/autoteach-flare-screens.jpg" alt="Flare: the AI tells which screen is open" width="720"></p>
+
+**🎬 Watch our AI play.** Real gameplay. The AI says what it sees, live.
+
+<p align="center"><a href="docs/videos/ai-plays.mp4"><img src="docs/videos/ai-plays.gif" alt="SuperTuxKart, FlightGear, Widelands and SuperTux: the AI's answer shows live on screen" width="560"></a><br><a href="https://ruslanmv.com/BOT-MMORPG-AI/games.html">▶ See every game in the Game Library</a></p>
+
+| 🏎️ SuperTuxKart | ✈️ FlightGear | ⚽ Football |
+|:---:|:---:|:---:|
+| <img src="docs/images/readme/ai-supertuxkart.jpg" width="260" alt="SuperTuxKart: AI says the road is clear"> | <img src="docs/images/readme/ai-flightgear.jpg" width="260" alt="FlightGear: AI says the plane banks left"> | <img src="docs/images/readme/ai-football.jpg" width="260" alt="Football: AI says the ball is in midfield"> |
+| Is a kart close ahead? | Are the wings level? | Where is the ball? |
+
+[See all results](https://ruslanmv.com/BOT-MMORPG-AI/premium.html) · [Try it yourself](docs/test-worlds.md) · [All models](docs/images/models-gallery/all-models.jpg) · [🎯 Which AI for my game?](docs/which-model.md)
+
+- 🔒 Works offline. Signing in with OllaBridge is optional.
+- 🎮 It only watches your console. It never presses buttons for you.
+- 🤖 Bots only where the game allows them (like Screeps, Battlesnake or your own server). Never in games that forbid bots.
+
+---
+
 ## Troubleshooting
 
 ### Common Issues
@@ -712,46 +755,3 @@ limitations under the License.
 [⬆ back to top](#bot-mmorpg-ai)
 
 </div>
-
----
-
-## ⭐ New: Premium AutoTeach
-
-**Teach your own AI in 3 steps.** It watches, learns, and shows you how good it got.
-
-<p align="center"><img src="docs/images/diagram-autoteach.svg" alt="Choose, approve, train, test, keep only a better model" width="720"></p>
-
-| 1 · Pick your game | 2 · Pick a recording, press Approve | 3 · See the result |
-|:---:|:---:|:---:|
-| <img src="docs/images/premium-autoteach/step1-source.png" width="260"> | <img src="docs/images/premium-autoteach/step3-review.png" width="260"> | <img src="docs/images/premium-autoteach/result.png" width="260"> |
-
-**🎥 Playing on PS5 or Switch?** Plug in a capture card like Elgato, then pick it in **Settings → Capture card**.
-
-<p align="center"><img src="tauri-ui/images/diagram-console-capture.svg" alt="Console to capture card, card to TV and PC" width="640"></p>
-
-**🏷️ Show it what's on screen:** press 1, 2, 3… to tag a few pictures. Your recording then shows **Ready**. Stuck? Open **💡 Game tips**.
-
-<p align="center"><img src="docs/images/premium-labeling.png" alt="Tag a picture with one key" width="560"></p>
-
-**🛒 Get ready-made AIs.** Open **ModelHub → Download models**, pick one, press **Download**.
-
-<p align="center"><img src="docs/images/model-store/store-test-worlds.png" alt="ModelHub: download ready-made AI models" width="720"></p>
-
-**🎮 Tested on free games.** Here is our AI on pictures it never saw before. ✓ means it was right.
-
-<p align="center"><img src="docs/images/models-gallery/autoteach-flare-screens.jpg" alt="Flare: the AI tells which screen is open" width="720"></p>
-
-**🎬 Watch our AI play.** Real gameplay. The AI says what it sees, live.
-
-<p align="center"><a href="docs/videos/ai-plays.mp4"><img src="docs/videos/ai-plays.gif" alt="SuperTuxKart, FlightGear, Widelands and SuperTux: the AI's answer shows live on screen" width="560"></a><br><a href="https://ruslanmv.com/BOT-MMORPG-AI/games.html">▶ See every game in the Game Library</a></p>
-
-| 🏎️ SuperTuxKart | ✈️ FlightGear | ⚽ Football |
-|:---:|:---:|:---:|
-| <img src="docs/images/readme/ai-supertuxkart.jpg" width="260" alt="SuperTuxKart: AI says the road is clear"> | <img src="docs/images/readme/ai-flightgear.jpg" width="260" alt="FlightGear: AI says the plane banks left"> | <img src="docs/images/readme/ai-football.jpg" width="260" alt="Football: AI says the ball is in midfield"> |
-| Is a kart close ahead? | Are the wings level? | Where is the ball? |
-
-[See all results](https://ruslanmv.com/BOT-MMORPG-AI/premium.html) · [Try it yourself](docs/test-worlds.md) · [All models](docs/images/models-gallery/all-models.jpg) · [🎯 Which AI for my game?](docs/which-model.md)
-
-- 🔒 Works offline. Signing in with OllaBridge is optional.
-- 🎮 It only watches your console. It never presses buttons for you.
-- 🤖 Bots only where the game allows them (like Screeps, Battlesnake or your own server). Never in games that forbid bots.

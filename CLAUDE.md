@@ -96,8 +96,9 @@ is the single gateway for slower "smart brain" calls (plans, advice, turn-based 
 
 Players are young people, mostly teenagers (about 15). Every README and
 player-facing text: plain words, no jargon, pictures first, short sentences.
-Keep the original README text as it is on `master`; add new things as a short
-section at the end.
+Keep the original README text as it is on `master`. New things go in the short
+"⭐ New: Premium AutoTeach" section, which sits just before "Troubleshooting"
+(owner, 2026-12-21), not at the end.
 
 ## Rules that must not regress
 
