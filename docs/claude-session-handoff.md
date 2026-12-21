@@ -311,3 +311,45 @@ All untested until their first run on the PC.
 - Veloren: `devtools/veloren/setup_and_check.sh`. Next-games registry: `devtools/next_games/`.
 - Video handoff: `devtools/video_handoff/{build_ready,messages}.py`. Windows PC: `devtools/windows_pc/`, `devtools/rlbot/`, `devtools/dota2/bots/`.
 - Kore sweep `devtools/kore/sweep.py`; Smart Base gentle validation `devtools/sim_games/batch/smartbase_gentle_val.sh`; interface probes `devtools/probes/`.
+
+## Morning report 2026-12-21
+
+Night of 2026-12-20/21 and this morning (PRs #150-#165, all merged into `ultimate`). Fresh scores are on data the
+model never trained on; "guess" = always the most common answer.
+
+**New models (5 published)**
+
+| Game | Model | Fresh test | Audience | PR |
+|---|---|---|---|---|
+| MuJoCo Humanoid | standing / falling / down | 91%, macro-F1 0.88 (guess 0.27) | 🧪 dev | #150 |
+| Armagetron Advanced | round phase | 68%, macro-F1 0.69 (guess 0.24) | 🧪 dev | #152 |
+| OpenArena | which arena | 66%, macro-F1 0.66 (guess 0.07) | 🧪 dev | #153 |
+| Xonotic | which arena | 64%, macro-F1 0.63 (guess 0.07) | ✅ public + clean capture for the tutorial | #155, #156 |
+| Veloren | time of day | 45%, macro-F1 0.50 (guess 0.12), 3 training worlds | ✅ public | #160 |
+
+Football "where is the ball" made public on the owner's word (#151). Public vs test world followed the owner's rule
+(good-looking → public). 23 watch models + 2 runnable.
+
+**Runnable models (the AI really plays)**: CarRacing (#161/#162; replay reproduced the final test exactly: 58% of
+10 new tracks, 0% grass, straight 8%) and the FlightGear pilot (#163, public; wings level 57% vs hands-off 6% on 9
+flights; new real-time re-runs 54-62%). The AI Video Studio filmed CarRacing in HD with 950/950 decisions matching
+and has a private draft waiting for the owner. ▶ Play backend in the app (#165): a downloaded package drove track
+301 to 0.57 exactly; Stop works. Plan for 100: `docs/runnable-100-plan.md` (#164).
+
+**Lab**: Lab-1 benchmark (#154): all 21 published models reproduce their card scores, p95 < 10 ms on one CPU thread.
+Lab-2 near-duplicate filter on Widelands (#158): no win (+0.03 within seed spread); finding: small datasets are
+unstable across training seeds.
+
+**What failed (recorded honestly)**: Veloren v1 (one world) never recognised dusk → not published (#159); first
+Xonotic clean capture was not smooth (59/135) → fixed with slow-motion capture; Veloren world seed 101 crashes the
+client; screen recording slows real-time play (FlightGear KNUQ 0.46 with vs 0.54 without).
+
+**Running**: the hourly check-in loop toward 100 runnable games (next: Model Store ▶ Play / ■ Stop buttons, generic
+package tool, tier-A bots).
+
+**Open decisions for the owner**
+1. OK for tier D: synthetic keyboard/mouse input into local free games on our own machine (Xonotic, OpenArena,
+   SuperTux, …)? Needed for ~26 of the 100.
+2. Do scripted bots (our hand-written players, labelled "scripted") count toward the 100?
+3. Publish the private CarRacing play-video draft and the FlightGear / Xonotic / Veloren tutorials when the Studio
+   sends them for review?
