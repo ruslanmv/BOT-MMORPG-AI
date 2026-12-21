@@ -105,3 +105,33 @@ before any run.
   `devtools/sim_games/stk_pilot.py` (record with DART + countdown, train, drive). Tests: `tests/test_kart_pilot.py`.
   Finding: SuperTuxKart already draws its own small minimap in the corner of the picture; ours is a bigger,
   heading-up copy of the same information.
+- **Steps 1-2 done (2026-12-21):** round 0 = 20/20 teacher laps on the 10 training tracks with injected mistakes
+  (milder pushes 0.3-0.8 s; recording may use the game's rescue, tests never do): 15,933 steps. Pilot v0 trained
+  12 epochs (check accuracy 0.84 on held-out steps).
+- **Validation drive check (no rescue, shared speed rule):**
+
+  | Track (seed) | Pilot v0 | Straight |
+  |---|---|---|
+  | scotland (21) | lap 86.9 s, off-road 0% | stuck 0.03 |
+  | volcano_island (21) | lap 144.4 s, off-road 2% | stuck 0.05 |
+  | scotland (22) | lap 86.9 s, off-road 0% | stuck 0.03 |
+  | volcano_island (22) | lap 147.5 s, off-road 2% | stuck 0.05 |
+
+  4/4 laps (the teacher's validation times were 85.9 s and 138.6 s), so no DAgger round is needed. **Pilot v0 is
+  frozen as the student for the final test** (weights sha256 in `pilot_manifest.json`), before any final-test run.
+- **Final test, run once (2026-12-21; 6 unseen tracks, seed 77, max 3,000 steps, no rescue, shared speed rule):**
+
+  | Track | **Kart Pilot v0** | Straight | Random | Teacher (reads the track; reference) |
+  |---|---|---|---|---|
+  | candela_city | 0.168 stuck | 0.168 stuck | 0.155 stuck | 0.224 stuck |
+  | cocoa_temple | **lap 86.8 s** | 0.033 stuck | 0.050 stuck | lap 92.3 s |
+  | snowmountain | **lap 83.2 s** | 0.120 stuck | 0.192 stuck | lap 82.8 s |
+  | xr591 | 0.303 stuck | 0.193 stuck | 0.207 stuck | lap 84.3 s |
+  | ravenbridge_mansion | 0.564 stuck | 0.350 stuck | 0.350 stuck | 0.564 stuck |
+  | sandtrack | **lap 79.6 s** | 0.269 stuck | 0.043 stuck | lap 82.2 s |
+  | **Laps / mean progress** | **3/6 · 0.672** | 0/6 · 0.189 | 0/6 · 0.166 | 4/6 · 0.798 |
+
+  **Verdict: PASS.** The rule (≥ 3 of 6 laps AND mean progress ≥ straight + 0.25 = 0.439) is met: 3 laps (exactly the
+  minimum) and 0.672. Honest notes: two tracks (candela_city, ravenbridge_mansion) also stop the teacher; the pilot
+  is a little faster than the teacher on two of its three laps. Files: `docs/g02c-results/`. The earlier tries on the
+  same tracks: G02 2/6 (with rescues), G02b 0/6.
