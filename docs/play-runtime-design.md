@@ -136,5 +136,3 @@ no Play button without PASS evidence) and UI screenshots.
     drew FlightGear about 3x slower that day (31 samples per minute vs 90). The score depends on how fast the PC draws
     the game; the decision time limit for FlightGear is 2 s so slow PCs are not stopped early.
 - **Simple card, as before** (owner, 2026-12-21): Download, then ✓ Installed + ▶ Play. If the game is missing, ▶ Play opens a small box: 📥 Install it for me / 🌐 Game website ↗ / Cancel (screenshot `docs/images/model-store/store-needgame.png`).
-  shows ▶ Play at once and says the next step. Getting the game stays the player's choice: one
-  click 📥 Install game where we can, or 🌐 Game page ↗ (official site) for every game.
