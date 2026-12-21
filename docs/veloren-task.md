@@ -1,4 +1,4 @@
-# Veloren: time-of-day screen model (work in progress, 2026-12-21)
+# Veloren: time-of-day screen model (2026-12-21: recorder works, first model not published)
 
 **Game:** [Veloren](https://veloren.net/) nightly (official build, `/home/user/Veloren`, ~0.7 GB unpacked), GPL-3.0, 🟢 eligible.
 Server side: `devtools/veloren/setup_and_check.sh` (headless server works, see that file).
@@ -19,3 +19,25 @@ Recorder `devtools/sim_games/veloren_run.py` (first version) recorded only 18 pi
 2. the spectator camera starts in dark hollows; fix: `/tp` or fly up first;
 3. screen grabs plus movement give ~0.4 pictures/s; fix: grab in a separate thread.
 No model was trained; nothing published.
+
+## Recorder fixed (2026-12-21, second check-in)
+
+`devtools/sim_games/veloren_run.py` v2: Escape twice, then `/` opens the chat box, numeric times (`/time 06:00`,
+`12:00`, `18:45`, `00:30`) so a stray key can do little, fly up after spawning, screen grabs in a thread, no pictures
+while a command is typed. Run it with `.venv/bin/python`. Gotcha: world seed 101 made the client quit every time
+(twice); seeds 202 and 303 worked.
+
+| Split | World seed | Pictures | dawn / noon / dusk / night |
+|---|---|---|---|
+| Train | 303 (4 cycles × 24 s per time) | 242 | 60 / 65 / 60 / 57 |
+| Fresh test | 202 (new world, 2 cycles) | 227 | 63 / 31 / 70 / 63 |
+
+AutoTeach gate **accepted**. Fresh test on the new world: **88 / 227 (39%)**, macro-F1 **0.304**; guessing 0.118
+(bar 0.218). Per class F1: dawn 0.57, noon 0.44, night 0.20, **dusk 0.00**. Mistakes: dusk → noon (47), night → dawn
+(38), dusk → dawn (23).
+
+**Decision: not published.** It clears the numeric bar, but it never recognises dusk and only 39% of answers are right:
+not good enough for a ✅ Recommended model of a good-looking game. Likely causes: one training world and only 242
+pictures (Lab-2 showed small datasets are unstable), and dusk/dawn skies look alike in a new biome.
+**Next:** record 3-4 training worlds (many more pictures), maybe merge dawn+dusk into "twilight", then the same
+fresh test on world 202.

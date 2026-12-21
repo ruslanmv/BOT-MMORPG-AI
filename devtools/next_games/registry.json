@@ -1,6 +1,6 @@
 {
  "schema": "game-scout.v2",
- "built": "2026-12-21T03:47Z",
+ "built": "2026-12-21T06:18Z",
  "counters": {
   "total_games": 100,
   "available_models": 22,
@@ -26,18 +26,18 @@
    "viral": 4,
    "priority": 1,
    "development": {
-    "stage": "INSTALLING",
-    "current_task": "Feasibility 2026-12-21: client renders on llvmpipe (WGPU_BACKEND=gl), Spectate World + /time work; recorder devtools/sim_games/veloren_run.py WIP (chat focus race opens the map, dark spawn spots, ~0.4 pictures/s); no model yet",
+    "stage": "EVALUATING",
+    "current_task": "Time-of-day model v1 trained: fresh 39% / macro-F1 0.30, dusk never recognised -> not published; next: 3-4 training worlds",
     "active_job": "veloren-time",
-    "last_activity": "2026-12-21T03:47Z",
+    "last_activity": "2026-12-21T06:18Z",
     "latest_milestone": null,
     "next_action": "server runs headless",
     "blockers": []
    },
    "evaluation": {
-    "status": "NOT_TESTED",
+    "status": "TESTING",
     "verdict": null,
-    "evidence": null
+    "evidence": "activity.json"
    },
    "model": {
     "repo": null,
@@ -229,6 +229,12 @@
    "game_id": "veloren",
    "event": "start",
    "text": "Feasibility 2026-12-21: client renders on llvmpipe (WGPU_BACKEND=gl), Spectate World + /time work; recorder devtools/sim_games/veloren_run.py WIP (chat focus race opens the map, dark spawn spots, ~0.4 pictures/s); no model yet"
+  },
+  {
+   "time": "2026-12-21T06:18Z",
+   "game_id": "veloren",
+   "event": "start",
+   "text": "Time-of-day model v1 trained: fresh 39% / macro-F1 0.30, dusk never recognised -> not published; next: 3-4 training worlds"
   }
  ],
  "games": [
@@ -2545,18 +2551,18 @@
    "viral": 4,
    "priority": 1,
    "development": {
-    "stage": "INSTALLING",
-    "current_task": "Feasibility 2026-12-21: client renders on llvmpipe (WGPU_BACKEND=gl), Spectate World + /time work; recorder devtools/sim_games/veloren_run.py WIP (chat focus race opens the map, dark spawn spots, ~0.4 pictures/s); no model yet",
+    "stage": "EVALUATING",
+    "current_task": "Time-of-day model v1 trained: fresh 39% / macro-F1 0.30, dusk never recognised -> not published; next: 3-4 training worlds",
     "active_job": "veloren-time",
-    "last_activity": "2026-12-21T03:47Z",
+    "last_activity": "2026-12-21T06:18Z",
     "latest_milestone": null,
     "next_action": "server runs headless",
     "blockers": []
    },
    "evaluation": {
-    "status": "NOT_TESTED",
+    "status": "TESTING",
     "verdict": null,
-    "evidence": null
+    "evidence": "activity.json"
    },
    "model": {
     "repo": null,
