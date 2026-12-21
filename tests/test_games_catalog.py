@@ -148,3 +148,89 @@ def test_every_catalog_game_has_a_cover_and_video():
         if g.get("listed", True):
             assert g.get("cover"), g["id"]
             assert any(m.get("src") for m in g["media"]), g["id"]
+
+
+def _gallery(game_id):
+    """Run docs/games/gallery.js (the store page's gallery rules) in Node for one catalog game."""
+    import shutil
+    import subprocess
+
+    import pytest
+
+    if not shutil.which("node"):
+        pytest.skip("node not installed")
+    js = (
+        "const G=require(process.argv[1]);const c=require(process.argv[2]);"
+        "const url=(p,l)=>p&&(l||/^https/.test(p)?p:c.videos_base+p);"
+        "const g=c.games.find(x=>x.id===process.argv[3]);"
+        "process.stdout.write(JSON.stringify(G.split(g,url)));"
+    )
+    out = subprocess.run(
+        ["node", "-e", js, str(ROOT / "docs/games/gallery.js"), str(ROOT / "docs/games/catalog.json"), game_id],
+        capture_output=True, text=True, check=True,
+    )  # fmt: skip
+    return json.loads(out.stdout)
+
+
+def test_store_gallery_is_gameplay_tutorial_then_screenshots_max_six():
+    fg = _gallery("flightgear")
+    assert [m["kind"] for m in fg["main"]] == ["gameplay", "tutorial"] + [
+        "screenshot"
+    ] * 4
+    assert [m["label"] for m in fg["main"][:2]] == ["Gameplay", "Tutorial"]
+    # clean capture, test clips, the short and the pilot clip move to "AI performance & testing" (kept, not deleted)
+    assert sorted(m["kind"] for m in fg["extra"]) == [
+        "clean",
+        "evidence",
+        "pilot",
+        "short",
+        "test",
+    ]
+    lu = _gallery("luanti-look")
+    assert [m["kind"] for m in lu["main"]] == ["gameplay"] + ["screenshot"] * 4
+    for g in CATALOG["games"]:
+        if g.get("listed", True):
+            main = _gallery(g["id"])["main"]
+            assert 1 <= len(main) <= 6 and main[0]["kind"] == "gameplay", g["id"]
+            # every video of the catalog is still reachable (main or extra)
+            gal = _gallery(g["id"])
+            n = sum(1 for m in gal["main"] if m["kind"] != "screenshot") + len(
+                gal["extra"]
+            )
+            t = g.get("tutorial") or {}
+            want = (
+                sum(1 for m in g["media"] if m.get("src"))
+                + (1 if t else 0)  # a published tutorial is always shown
+                + sum(1 for m in g["media"] if m["kind"] == "short" and t.get("short"))
+            )
+            assert n == want, g["id"]
+
+
+def test_store_gallery_fallback_without_showcase_or_screenshots():
+    cr = _gallery("carracing-play")  # no showcase video, no screenshots
+    assert [m["kind"] for m in cr["main"]] == ["gameplay", "tutorial"]
+    assert cr["main"][0]["from"] == "evidence"  # a real video stands in for Gameplay
+    ve = _gallery("veloren-time")  # no tutorial, 3 screenshots
+    assert [m["kind"] for m in ve["main"]] == ["gameplay"] + ["screenshot"] * 3
+
+
+def test_store_page_ui_rules():
+    assert '<script src="games/gallery.js" defer></script>' in HTML
+    assert HTML.index("games/gallery.js") < HTML.index("games/store.js")
+    assert (
+        '"class": "rail"' in JS
+        and "AI performance & testing" in JS
+        and "System requirements" in JS
+    )
+    assert (
+        "real gameplay frame" not in JS and "📷 Screenshot" not in JS
+    )  # no repeated text on thumbnails
+    assert (
+        "requestFullscreen" in JS and "ArrowRight" in JS
+    )  # fullscreen screenshots, keyboard along the rail
+    assert (
+        "times[current] = video.currentTime" in JS
+    )  # a video comes back at the same moment
+    assert (
+        ".store .rail{display:flex" in HTML and "scroll-snap-type:x mandatory" in HTML
+    )
