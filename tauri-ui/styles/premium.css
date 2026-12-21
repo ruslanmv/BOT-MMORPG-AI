@@ -409,3 +409,10 @@ div.pm-blockers { padding-left: 14px; }
   .pm-btn--go { min-height: 48px; }
   .pm-setup .pm-blockers, .pm-setup .pm-status, .pm-setup .pm-consent { margin-top: 10px; padding-top: 8px; padding-bottom: 8px; }
 }
+/* ▶ Play for runnable models (docs/play-runtime-design.md) */
+.ms-badges { display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
+.ms-badge.run { background: rgba(56,189,248,.14); color: #38bdf8; border: 1px solid rgba(56,189,248,.55); }
+.ms-btn--play { background: #16a34a; color: #fff; border-color: #16a34a; font-weight: 800; }
+.ms-btn--play:disabled { opacity: .5; cursor: not-allowed; }
+.ms-btn--stop { background: #dc2626; color: #fff; border-color: #dc2626; font-weight: 800; }
+.ms-playwhy { font-size: 12px; margin: 4px 0 0; }

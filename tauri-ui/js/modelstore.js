@@ -12,11 +12,12 @@
   "use strict";
   const $ = (id) => document.getElementById(id);
   const ICON = { driving: "🚗", racing: "🏎️", rpg: "⚔️", mmorpg: "⚔️", shooter: "🎯", strategy: "♟️", sports: "⚽", puzzle: "🧩", other: "🎮" };
-  const CHIPS = [["all", "All"], ["official", "Official"], ["driving", "Driving"], ["rpg", "RPG / MMORPG"], ["racing", "Racing"], ["installed", "Installed"], ["dev", "🧪 Test worlds"]];
+  const CHIPS = [["all", "All"], ["official", "Official"], ["runnable", "🎮 Runnable"], ["driving", "Driving"], ["rpg", "RPG / MMORPG"], ["racing", "Racing"], ["installed", "Installed"], ["dev", "🧪 Test worlds"]];
   const st = {
     view: "browse", loaded: false, loading: false, error: "", models: [], installed: new Set(), chip: "all", query: "",
     busy: new Set(), msg: "", bad: false, detail: null, detailRepo: "", confirm: null, accept: false,
     tryRepo: "", tryImg: "", tryOut: null, tryBusy: false, tryErr: "",
+    play: new Map(), playStatus: null, playTimer: null,  // ▶ Play: downloaded runnable packages by repo_id
   };
 
   async function api(method, path, payload) {
@@ -65,13 +66,48 @@
       st.models = res.models || [];
       st.installed = new Set((inst.models || []).map((m) => m.repo_id));
       st.loaded = true;
+      await loadPlay();
     } catch (e) { st.error = errInfo(e).text; }
     st.loading = false; render();
+  }
+
+  // ▶ Play (docs/play-runtime-design.md): only downloaded runnable packages the sidecar says are playable here.
+  async function loadPlay() {
+    try {
+      const r = await api("GET", "/premium/play/packages");
+      st.play = new Map((r.packages || []).filter((p) => p.repo_id).map((p) => [p.repo_id, p]));
+      st.playStatus = await api("GET", "/premium/play/status");
+    } catch (_) { st.play = new Map(); }  // older sidecar without Play: nothing changes
+  }
+  function playing() { const s = st.playStatus; return !!s && ["starting", "running", "stopping"].includes(s.state); }
+  function playResult(s) {
+    const g = s.game || {};
+    if (s.state === "error") return "The game stopped with an error: " + (s.error || "unknown");
+    if (s.state === "stopped") return "Stopped. Controls released.";
+    if (typeof g.progress === "number") return `Finished: the AI covered ${Math.round(g.progress * 100)}% of the track` + (typeof g.grass_share === "number" ? `, on grass ${Math.round(g.grass_share * 100)}% of the time.` : ".");
+    return "Finished.";
+  }
+  async function pollPlay() {
+    clearTimeout(st.playTimer);
+    try { st.playStatus = await api("GET", "/premium/play/status"); } catch (e) { say(errInfo(e).text, true); return; }
+    if (playing()) { st.playTimer = setTimeout(pollPlay, 2000); render(); return; }
+    say(playResult(st.playStatus), st.playStatus.state === "error"); render();
+  }
+  async function startPlay(m) {
+    const p = st.play.get(m.repo_id); if (!p || !p.playable) return;
+    try { st.playStatus = await api("POST", "/premium/play/start", { policy_id: p.policy_id, seed: Math.floor(Math.random() * 100000) }); say("▶ The AI is playing in the game window. Press ■ Stop any time."); }
+    catch (e) { say(errInfo(e).text, true); return; }
+    render(); pollPlay();
+  }
+  async function stopPlay() {
+    try { st.playStatus = await api("POST", "/premium/play/stop"); } catch (e) { say(errInfo(e).text, true); }
+    pollPlay();
   }
 
   function visible() {
     // test worlds are visible under their own filter, never among the recommended ones
     if (st.chip === "dev") return st.models.filter((m) => m.audience === "dev");
+    if (st.chip === "runnable") return st.models.filter((m) => m.kind === "runnable");
     return st.models.filter((m) => st.chip !== "installed" && m.audience === "dev" ? false
       : st.chip === "all" ? true
       : st.chip === "official" ? m.approved
@@ -127,6 +163,7 @@
     } else {
       r.appendChild(h("div", { class: "ms-grid" }, list.map(card)));
     }
+    if (st.chip === "runnable") r.appendChild(h("p", { class: "ms-dim ms-devnote" }, "🎮 Runnable: the AI really plays these games. Download one, install the free game, then press ▶ Play to watch it. ■ Stop always works."));
     if (st.chip === "dev") r.appendChild(h("p", { class: "ms-dim ms-devnote" }, "🧪 Test worlds are simple free games we use to tune and test the AI. They work, but they are made for developers, not for playing."));
     r.appendChild(h("div", { class: "ms-note" },
       h("strong", {}, "🎮 Share your own models"),
@@ -141,6 +178,20 @@
     return m.approved ? h("span", { class: "ms-badge official", title: "Approved by the BOT-MMORPG-AI team" }, "✓ Official")
       : h("span", { class: "ms-badge community", title: "Shared by a player; not approved by BOT-MMORPG-AI" }, "Community");
   }
+  function badges(m) {
+    return m.kind === "runnable"
+      ? h("div", { class: "ms-badges" }, h("span", { class: "ms-badge run", title: "The AI really plays this game (it passed a playing test)" }, "🎮 Runnable"), badge(m))
+      : badge(m);
+  }
+  function playButtons(m) {
+    const p = st.play.get(m.repo_id);
+    if (m.kind !== "runnable" || !st.installed.has(m.repo_id)) return null;
+    if (playing() && st.playStatus.policy_id === (p && p.policy_id))
+      return h("button", { type: "button", class: "ms-btn ms-btn--stop", onclick: (e) => { e.stopPropagation(); stopPlay(); } }, "■ Stop");
+    const why = !p ? "Restart the app to finish setting up this model." : p.playable ? "" : p.reason;
+    return h("button", { type: "button", class: "ms-btn ms-btn--play", disabled: !p || !p.playable || playing(), title: why || "The AI plays the game in its own window",
+      onclick: (e) => { e.stopPropagation(); startPlay(m); } }, "▶ Play");
+  }
   function owner(m) { return m.repo_id.split("/")[0]; }
 
   function card(m) {
@@ -148,14 +199,16 @@
     const actions = busy ? h("div", { class: "ms-progress", role: "progressbar", "aria-label": "Downloading and checking" }, h("span", {}), "Downloading & checking…")
       : have ? h("div", { class: "ms-actions" },
         h("button", { type: "button", class: "ms-btn", disabled: true }, "✓ Installed"),
-        h("button", { type: "button", class: "ms-btn ms-btn--primary", onclick: (e) => { e.stopPropagation(); startTry(m); } }, "Try it"))
+        playButtons(m) || h("button", { type: "button", class: "ms-btn ms-btn--primary", onclick: (e) => { e.stopPropagation(); startTry(m); } }, "Try it"))
       : h("div", { class: "ms-actions" }, h("button", { type: "button", class: "ms-btn ms-btn--primary ms-wide", onclick: (e) => { e.stopPropagation(); download(m, false); } }, "Download"));
     return h("article", { class: "ms-card", tabindex: "0", role: "button", "data-repo": m.repo_id, "aria-label": `${m.title}, ${m.approved ? "official" : "community"} model for ${m.game || "a game"}. Open details.`,
       onclick: () => openDetails(m), onkeydown: (e) => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); openDetails(m); } } },
       h("div", { class: "ms-card-top" },
         h("div", { class: "ms-icon", "aria-hidden": "true" }, ICON[m.genre] || "🎮"),
         h("div", { class: "ms-head" }, h("h4", {}, m.title), h("p", { class: "ms-dim" }, [m.game || "Game", m.license].filter(Boolean).join(" · "))),
-        badge(m)),
+        badges(m)),
+      m.kind === "runnable" && st.installed.has(m.repo_id) && st.play.get(m.repo_id) && !st.play.get(m.repo_id).playable
+        ? h("p", { class: "ms-dim ms-playwhy" }, "▶ " + st.play.get(m.repo_id).reason) : null,
       h("p", { class: "ms-sum" }, m.summary || "No description yet."),
       h("div", { class: "ms-meta" }, m.score ? h("span", { class: "ms-score" }, "🏆 " + m.score) : null, !m.approved ? h("span", { class: "ms-dim" }, "by " + owner(m)) : null),
       actions);

@@ -151,3 +151,19 @@ def test_register_installed_adds_a_play_policy_and_route_lists_it(
     assert (
         c.post("/premium/play/start", json={"policy_id": "store:ok"}).status_code == 401
     )  # control needs a token
+
+
+def test_model_store_ui_has_play_and_stop_for_runnable_only():
+    js = (ROOT / "tauri-ui/js/modelstore.js").read_text(encoding="utf-8")
+    assert (
+        '"/premium/play/start"' in js
+        and '"/premium/play/stop"' in js
+        and '"/premium/play/packages"' in js
+    )
+    assert '["runnable", "🎮 Runnable"]' in js
+    assert (
+        'm.kind !== "runnable"' in js
+    )  # ▶ Play only for runnable models; watch models keep "Try it"
+    assert (
+        "catch (_) { st.play = new Map(); }" in js
+    )  # an older sidecar without Play changes nothing
