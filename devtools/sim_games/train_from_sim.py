@@ -231,8 +231,29 @@ def balance(rows: list, classes: list, ratio: float = 2.0) -> list:
     return out
 
 
-def build_dataset(sim: str, runs: list[Path], root: Path, dataset_id: str) -> dict:
+def dedup_rows(rows: list, threshold: float) -> list:
+    """Lab-2 (optional, off by default): drop near-duplicate frames. A frame is dropped when its 32x18 grey
+    thumbnail differs from the previous KEPT frame of the same episode by less than `threshold` (mean absolute
+    difference, 0-255). Standing still, menus and slow pans then count once instead of many times."""
+    if threshold <= 0:
+        return rows
+    out, last = [], {}
+    for r in rows:
+        ep = r.get("episode") or r.get("track") or ""
+        g = np.asarray(Image.open(r["path"]).convert("L").resize((32, 18)), np.float32)
+        prev = last.get(ep)
+        if prev is not None and float(np.abs(g - prev).mean()) < threshold:
+            continue
+        last[ep] = g
+        out.append(r)
+    return out
+
+
+def build_dataset(
+    sim: str, runs: list[Path], root: Path, dataset_id: str, dedup: float = 0.0
+) -> dict:
     classes, rows = load_rows(sim, runs)
+    rows = dedup_rows(rows, dedup)
     w = ds.DatasetWriter(
         root,
         dataset_id,
@@ -262,7 +283,7 @@ def build_dataset(sim: str, runs: list[Path], root: Path, dataset_id: str) -> di
     return {"dataset_id": dataset_id, "frames": len(rows), "per_class": counts}
 
 
-def train(root: Path, dataset_id: str, effort: str) -> dict:
+def train(root: Path, dataset_id: str, effort: str, seed: int | None = None) -> dict:
     sel = {
         "game_id": "custom",
         "platform_id": "steam_pc",
@@ -273,7 +294,10 @@ def train(root: Path, dataset_id: str, effort: str) -> dict:
         "teacher_route": "none",
         "dataset_id": dataset_id,
     }
-    plan = propose_plan(sel, hardware={"cuda": False}).validate()
+    plan = propose_plan(sel, hardware={"cuda": False})
+    if seed is not None:  # Lab experiments only; default keeps the plan's own seed
+        plan.seed = seed
+    plan = plan.validate()
     mgr = rn.AutoTeachManager(root)
     with ex.deny_network():  # training and evaluation are fully offline
         rec = mgr.start(plan.to_dict(), plan.plan_hash, run_async=False)
@@ -300,12 +324,21 @@ def main(argv=None) -> int:
     p.add_argument(
         "--effort", default="balanced", choices=["quick", "balanced", "advanced"]
     )
+    p.add_argument("--seed", type=int, help="training seed (default: the plan's own)")
+    p.add_argument(
+        "--dedup",
+        type=float,
+        default=0.0,
+        help="Lab-2: drop near-duplicate frames (thumbnail difference below this, 0-255); 0 = off (default)",
+    )
     args = p.parse_args(argv)
     runs = [Path(r) for r in args.runs]
     root = Path(args.data_root or f".dev-data/sims/autoteach-{args.sim}")
     dataset_id = args.dataset_id or f"{args.sim}-{runs[0].name}"
-    built = build_dataset(args.sim, runs, root / "premium" / "datasets", dataset_id)
-    result = train(root, dataset_id, args.effort)
+    built = build_dataset(
+        args.sim, runs, root / "premium" / "datasets", dataset_id, dedup=args.dedup
+    )
+    result = train(root, dataset_id, args.effort, seed=args.seed)
     print(json.dumps({"dataset": built, "training": result}, indent=2, default=str))
     return 0 if result["state"] == "review_ready" else 1
 

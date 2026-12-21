@@ -148,3 +148,19 @@ def test_benchmark_covers_every_published_model():
     published = {g["repo"].split("/")[1] for g in games if g.get("repo")}
     listed = {name for name, _, _ in mod.CHAMPIONS}
     assert published <= listed, sorted(published - listed)
+
+
+def test_lab2_dedup_is_off_by_default():
+    """The Lab-2 near-duplicate filter and the training-seed override never change the default recipe."""
+    import inspect
+    import sys
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(root / "devtools" / "sim_games"))
+    import train_from_sim as t
+
+    assert inspect.signature(t.build_dataset).parameters["dedup"].default == 0.0
+    assert inspect.signature(t.train).parameters["seed"].default is None
+    rows = [{"episode": "a", "path": None}, {"episode": "a", "path": None}]
+    assert t.dedup_rows(rows, 0) is rows  # threshold 0: nothing read, nothing dropped
