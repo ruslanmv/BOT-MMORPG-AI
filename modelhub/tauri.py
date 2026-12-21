@@ -1095,6 +1095,22 @@ def create_app(token: str):
         from bot_mmorpg.plugins.ai_training.api import make_router as _make_premium_router
 
         app.include_router(_make_premium_router(expected_token=token, data_root=lambda: DATA_ROOT))
+        try:  # ▶ Play for downloaded runnable packages (docs/play-runtime-design.md); optional
+            from bot_mmorpg.plugins.gameplay.api import make_play_router as _make_play_router
+            from bot_mmorpg.plugins.gameplay.packages import register_installed as _register_play
+            from bot_mmorpg.plugins.gameplay.play import PlayManager as _PlayManager
+
+            _play_manager = _PlayManager(DATA_ROOT)
+            app.include_router(
+                _make_play_router(
+                    expected_token=token,
+                    manager=_play_manager,
+                    packages=lambda: _register_play(_play_manager, DATA_ROOT),
+                ),
+                prefix="/premium",
+            )
+        except Exception as _play_err:  # noqa: BLE001
+            print(f"[Sidecar] play routes not mounted: {_play_err}", flush=True)
     except Exception as _prem_err:  # noqa: BLE001
         print(f"[Sidecar] premium router not mounted: {_prem_err}", flush=True)
         _prem_reason = f"{type(_prem_err).__name__}: {_prem_err}"

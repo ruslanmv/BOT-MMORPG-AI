@@ -1,13 +1,14 @@
 """HTTP routes for Play mode (G07): /play/policies, /play/status, /play/start, /play/stop.
 
 Same ``x-auth-token`` header as the other sidecar routes; controlling a game (start/stop) always
-needs a token, even in development. Not mounted in the sidecar yet: mounting it also needs the Rust
-shell's ``premium_api`` allowlist and a UI, which come with the owner's go-ahead.
+needs a token, even in development. Mounted by the sidecar under ``/premium`` (owner go-ahead
+2026-12-21, docs/play-runtime-design.md), so the Rust shell's ``premium_api`` allowlist applies:
+``/premium/play/{packages,policies,status,start,stop}``.
 """
 
 from __future__ import annotations
 
-from typing import Optional
+from typing import Any, Callable, Dict, List, Optional
 
 from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel
@@ -22,7 +23,10 @@ class StartBody(BaseModel):
 
 
 def make_play_router(
-    *, expected_token: Optional[str], manager: PlayManager
+    *,
+    expected_token: Optional[str],
+    manager: PlayManager,
+    packages: Optional[Callable[[], List[Dict[str, Any]]]] = None,
 ) -> APIRouter:
     router = APIRouter(prefix="/play", tags=["play"])
 
@@ -41,6 +45,12 @@ def make_play_router(
     async def policies(x_auth_token: Optional[str] = Header(default=None)):
         read(x_auth_token)
         return {"policies": manager.policies()}
+
+    @router.get("/packages")
+    async def installed_packages(x_auth_token: Optional[str] = Header(default=None)):
+        """Downloaded runnable packages: playable here or not, and why (e.g. install the game first)."""
+        read(x_auth_token)
+        return {"packages": packages() if packages else []}
 
     @router.get("/status")
     async def status(x_auth_token: Optional[str] = Header(default=None)):
