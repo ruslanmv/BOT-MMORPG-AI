@@ -56,6 +56,7 @@ SIZE = {
     "xonotic": (192, 108),
     "veloren": (224, 98),
     "veloren3": (224, 98),
+    "highway_drive": (240, 60),
     "flightgear": (224, 126),
     "luanti": (224, 126),
     "supertux": (192, 144),
@@ -90,6 +91,7 @@ BLOCK = {
     "xonotic": 20,
     "veloren": 12,
     "veloren3": 12,
+    "highway_drive": 20,
     "flightgear": 30,
     "luanti": 30,
     "supertux": 24,
@@ -125,6 +127,7 @@ SCENE_CLASSES = {
     "xonotic": ["stormkeep", "solarium", "glowplant", "afterslime", "catharsis"],
     "veloren": ["dawn", "noon", "dusk", "night"],
     "veloren3": ["day", "twilight", "night"],  # dawn + dusk merged
+    "highway_drive": ["lane_left", "keep", "lane_right", "faster", "slower"],
     "flightgear": ["bank_left", "level", "bank_right"],
     "wesnoth": ["loyalists", "rebels", "northerners", "undead", "knalgans", "drakes"],
     "openttd": ["temperate", "arctic", "tropic", "toyland"],
