@@ -167,3 +167,26 @@ def test_model_store_ui_has_play_and_stop_for_runnable_only():
     assert (
         "catch (_) { st.play = new Map(); }" in js
     )  # an older sidecar without Play changes nothing
+
+
+def test_generic_package_builder_checks_required_fields(tmp_path):
+    sys.path.insert(0, str(ROOT / "devtools" / "play"))
+    import package as pkg
+
+    kw = dict(bundle=None, game_id="g", game="G", controller_kind="scripted", controller_note="bot",
+              metric="m", pass_rule="r", verdict="PASS", results={"player": {"1": 0.9}, "random": {"1": 0.1}},
+              seeds=[1], logs_dir=None, observation={}, action_space=[], safety={}, rerun="run it",
+              requirements={})  # fmt: skip
+    m = pkg.build_package(tmp_path / "ok", **kw)
+    assert m["evidence"]["means"] == {"player": 0.9, "random": 0.1}
+    assert pkg.validate_manifest(m) == []
+    with pytest.raises(ValueError):
+        pkg.build_package(
+            tmp_path / "bad", **{**kw, "results": {"player": {"1": 0.9}}}
+        )  # no baseline
+    with pytest.raises(ValueError):
+        pkg.build_package(tmp_path / "bad2", **{**kw, "controller_kind": "magic"})
+    for real in ("carracing", "flightgear"):
+        p = ROOT / ".dev-data" / "play" / real / "package" / "play_manifest.json"
+        if p.exists():  # the published packages satisfy the same check
+            assert pkg.validate_manifest(json.loads(p.read_text())) == [], real

@@ -64,3 +64,16 @@ failures are reported, never hidden.
 
 Game Scout gets a `runnable` count; the Game Library 🎮 Runnable shelf grows with each package; the morning report lists
 new runnable games with their play scores.
+
+## Status (2026-12-21, morning)
+
+- Runnable: **2** (CarRacing hybrid, FlightGear pilot hybrid). App ▶ Play / ■ Stop: done (#165, #167).
+- Generic builder `devtools/play/package.py` (`build_package`, `validate_manifest`): any game's play script can make a
+  package in one call; both published packages pass the same check.
+- **Tier A ready to package (13 bots with a passed final test):** Screeps, Battlesnake, Lux S3, Lux 2021, Robocode,
+  OpenTTD, Wesnoth (narrow), 0 A.D. (narrow), ConnectX, Neural MMO, Hungry Geese, Rock-Paper-Scissors, Planet Wars.
+  StarCraft II round 1 also passed, but it is 🔵 (owner reviews each item). Waiting on the owner's answer "do scripted
+  bots count?"; they also need a weights-free package path in the store (bot code + hash instead of model.pth).
+- FlightGear game-time HD variant: not passed (0.393 filmed); HD film needs a GPU PC.
+- Next: tier B students (highway-env, MetaDrive, Crafter, Miniworld, ViZDoom, KAZ, LunarLander retry), one game per
+  few check-ins, each with its pre-declared play test.
