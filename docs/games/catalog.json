@@ -1,2285 +1,2326 @@
 {
- "schema": "games-catalog.v1",
- "note": "One entry per game with a store page (public models only). Hand-written fields are edited here; the `tutorial` block is filled by devtools/games/sync_catalog.py from bot-mmorpg-ai-videos/tutorials/<repo-name>/tutorial.json. Numbers must match the model card.",
- "videos_base": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/",
- "games": [
-  {
-   "id": "supertuxkart",
-   "repo": "ruslanmv/autoteach-supertuxkart-karts",
-   "badge": "✅ Recommended",
-   "title": "SuperTuxKart: is a kart close ahead?",
-   "pitch": "A beautiful free 3D racer. Our AI watches every frame and calls out when another kart is right in front of you, even on tracks it has never seen.",
-   "verdict": {
-    "headline": "72% right",
-    "detail": "on 6 new tracks",
-    "note": "(the honest test: tracks it never trained on)"
-   },
-   "facts": [
-    [
-     "What the AI does",
-     "Watches and calls out. It does not drive."
-    ],
-    [
-     "Runs on",
-     "Your PC, offline. No graphics card needed."
-    ],
-    [
-     "AI size",
-     "4.4 MB"
-    ],
-    [
-     "Game",
-     "SuperTuxKart · free · open source"
-    ],
-    [
-     "Licences",
-     "Game GPL-3.0, art CC-BY-SA · AI GPL-3.0"
-    ]
-   ],
-   "tags": [
-    "Racing",
-    "3D",
-    "Free",
-    "Open source",
-    "Offline",
-    "Beginner friendly"
-   ],
-   "links": {
-    "ai": "https://huggingface.co/ruslanmv/autoteach-supertuxkart-karts",
-    "game": "https://supertuxkart.net/"
-   },
-   "requirements": [
-    [
-     "App",
-     "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
-     "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
-    ],
-    [
-     "Game",
-     "SuperTuxKart from supertuxkart.net.",
-     "https://supertuxkart.net/"
-    ],
-    [
-     "AI",
-     "a normal CPU is enough; everything stays on your computer.",
-     null
-    ],
-    [
-     "Play fair",
-     "offline races only, never online games.",
-     null
-    ]
-   ],
-   "media": [
+  "schema": "games-catalog.v1",
+  "note": "One entry per game with a store page (public models only). Hand-written fields are edited here; the `tutorial` block is filled by devtools/games/sync_catalog.py from bot-mmorpg-ai-videos/tutorials/<repo-name>/tutorial.json. Numbers must match the model card.",
+  "videos_base": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/",
+  "games": [
     {
-     "kind": "showcase",
-     "label": "▶ Gameplay",
-     "sub": "30 fps · real gameplay",
-     "src": "showcase/autoteach-supertuxkart-karts.mp4",
-     "poster": "images/catalog/stk.jpg"
+      "id": "supertuxkart",
+      "repo": "ruslanmv/autoteach-supertuxkart-karts",
+      "badge": "✅ Recommended",
+      "title": "SuperTuxKart: is a kart close ahead?",
+      "pitch": "A beautiful free 3D racer. Our AI watches every frame and calls out when another kart is right in front of you, even on tracks it has never seen.",
+      "verdict": {
+        "headline": "72% right",
+        "detail": "on 6 new tracks",
+        "note": "(the honest test: tracks it never trained on)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Watches and calls out. It does not drive."
+        ],
+        [
+          "Runs on",
+          "Your PC, offline. No graphics card needed."
+        ],
+        [
+          "AI size",
+          "4.4 MB"
+        ],
+        [
+          "Game",
+          "SuperTuxKart · free · open source"
+        ],
+        [
+          "Licences",
+          "Game GPL-3.0, art CC-BY-SA · AI GPL-3.0"
+        ]
+      ],
+      "tags": [
+        "Racing",
+        "3D",
+        "Free",
+        "Open source",
+        "Offline",
+        "Beginner friendly"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-supertuxkart-karts",
+        "game": "https://supertuxkart.net/"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ],
+        [
+          "Game",
+          "SuperTuxKart from supertuxkart.net.",
+          "https://supertuxkart.net/"
+        ],
+        [
+          "AI",
+          "a normal CPU is enough; everything stays on your computer.",
+          null
+        ],
+        [
+          "Play fair",
+          "offline races only, never online games.",
+          null
+        ]
+      ],
+      "media": [
+        {
+          "kind": "showcase",
+          "label": "▶ Gameplay",
+          "sub": "30 fps · real gameplay",
+          "src": "showcase/autoteach-supertuxkart-karts.mp4",
+          "poster": "images/catalog/stk.jpg"
+        },
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/stk.jpg",
+          "src": "autoteach-supertuxkart-karts.mp4"
+        },
+        {
+          "kind": "tutorial",
+          "label": "🎓 Tutorial",
+          "sub": "how it works"
+        },
+        {
+          "kind": "short",
+          "label": "📱 Short",
+          "sub": "for phones"
+        },
+        {
+          "kind": "test",
+          "label": "🔬 Test clip",
+          "sub": "1:00 · new track",
+          "src": "videos/supertuxkart-demo.mp4",
+          "poster": "videos/supertuxkart-demo.gif",
+          "duration": "1:00",
+          "local": true
+        }
+      ],
+      "tutorial": {
+        "title": "Can AI See the Kart Ahead? SuperTuxKart AI, Honestly Tested",
+        "video": "tutorials/autoteach-supertuxkart-karts/tutorial-16x9.mp4",
+        "video_sha256": "122295a63bfa30275c7208eba4be9f68495957a7d468f1c085c088644aba32f3",
+        "duration": "2:34",
+        "thumbnail": "tutorials/autoteach-supertuxkart-karts/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-supertuxkart-karts/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A confident mistake"
+          ],
+          [
+            17,
+            "What this AI is"
+          ],
+          [
+            28,
+            "How it works"
+          ],
+          [
+            53,
+            "The honest score"
+          ],
+          [
+            83,
+            "Right, wrong and not scored"
+          ],
+          [
+            103,
+            "Back to the race"
+          ],
+          [
+            125,
+            "Try it yourself"
+          ],
+          [
+            144,
+            "Get it free"
+          ]
+        ],
+        "short": "tutorials/autoteach-supertuxkart-karts/tutorial-9x16.mp4",
+        "short_duration": "2:34",
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template v3",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; the game's own AI drives and the model only watches."
+      },
+      "genre": "driving",
+      "cover": "images/catalog/stk.jpg",
+      "card_line": "Calls out when another kart is close ahead.",
+      "score_line": "72% right on 6 new tracks",
+      "audience": "public",
+      "listed": true,
+      "screenshots": [
+        "images/gallery/supertuxkart-1.jpg",
+        "images/gallery/supertuxkart-2.jpg",
+        "images/gallery/supertuxkart-3.jpg",
+        "images/gallery/supertuxkart-4.jpg"
+      ],
+      "featured": true
     },
     {
-     "kind": "evidence",
-     "label": "🔬 Test clip",
-     "sub": "the AI on new levels",
-     "poster": "images/catalog/stk.jpg",
-     "src": "autoteach-supertuxkart-karts.mp4"
+      "id": "flightgear",
+      "repo": "ruslanmv/autoteach-flightgear-bank",
+      "badge": "✅ Recommended",
+      "title": "FlightGear: banking left, level or right?",
+      "pitch": "A real flight simulator with the whole world to fly. Our AI watches the plane from behind and tells you if it is banking left, flying level or banking right, even at airports it has never seen.",
+      "verdict": {
+        "headline": "92% right",
+        "detail": "at new airports (391 of 427 pictures)",
+        "note": "(the honest test: Half Moon Bay, Palo Alto and Concord, at other times of day, places it never trained on)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Watches the plane and calls out how it flies. In a separate test it also levelled the wings after a gust (17 of 18 times; a simple rule kept the height)."
+        ],
+        [
+          "Runs on",
+          "Your PC, offline. No graphics card needed for the AI."
+        ],
+        [
+          "AI size",
+          "4.4 MB"
+        ],
+        [
+          "Game",
+          "FlightGear · free · open source"
+        ],
+        [
+          "Licences",
+          "Game GPL-2.0 · AI GPL-2.0"
+        ]
+      ],
+      "tags": [
+        "Flying",
+        "Simulator",
+        "3D",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-flightgear-bank",
+        "game": "https://www.flightgear.org/"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ],
+        [
+          "Game",
+          "FlightGear from flightgear.org (on Ubuntu: sudo apt install flightgear). Fly the Cessna 172P with the outside (chase) view.",
+          "https://www.flightgear.org/"
+        ],
+        [
+          "AI",
+          "a normal CPU is enough; everything stays on your computer.",
+          null
+        ],
+        [
+          "Play fair",
+          "offline flights only.",
+          null
+        ]
+      ],
+      "media": [
+        {
+          "kind": "showcase",
+          "label": "▶ Gameplay",
+          "sub": "30 fps · real gameplay",
+          "src": "showcase/autoteach-flightgear-bank.mp4",
+          "poster": "images/catalog/flightgear.jpg"
+        },
+        {
+          "kind": "clean",
+          "label": "🎬 Clean capture",
+          "sub": "no overlay",
+          "src": "presentation/autoteach-flightgear-bank.mp4",
+          "poster": "images/catalog/flightgear.jpg"
+        },
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/flightgear.jpg",
+          "src": "autoteach-flightgear-bank.mp4"
+        },
+        {
+          "kind": "tutorial",
+          "label": "🎓 Tutorial",
+          "sub": "how it works"
+        },
+        {
+          "kind": "short",
+          "label": "📱 Short",
+          "sub": "for phones"
+        },
+        {
+          "kind": "test",
+          "label": "🔬 Test clip",
+          "sub": "1:00 · new airports",
+          "src": "videos/flightgear-demo.mp4",
+          "poster": "videos/flightgear-demo.gif",
+          "duration": "1:00",
+          "local": true
+        },
+        {
+          "kind": "pilot",
+          "label": "✈ Wing levelling",
+          "sub": "the AI levels the wings",
+          "src": "videos/flightgear-pilot.mp4",
+          "poster": "videos/flightgear-pilot.gif",
+          "local": true
+        }
+      ],
+      "tutorial": {
+        "title": "Can AI Tell How a Plane Is Banking? FlightGear AI, Honestly Tested",
+        "video": "tutorials/autoteach-flightgear-bank/tutorial-16x9.mp4",
+        "video_sha256": "1e763f80574f410a8ce120bc4390ca1690d24da0e56ab62fde6e77e2b0189cfb",
+        "duration": "2:20",
+        "thumbnail": "tutorials/autoteach-flightgear-bank/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-flightgear-bank/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "The AI watches a flight"
+          ],
+          [
+            22,
+            "How it works"
+          ],
+          [
+            47,
+            "The honest score"
+          ],
+          [
+            79,
+            "Right, wrong and not scored"
+          ],
+          [
+            90,
+            "Back to the flight"
+          ],
+          [
+            112,
+            "Try it yourself"
+          ]
+        ],
+        "short": "tutorials/autoteach-flightgear-bank/tutorial-9x16.mp4",
+        "short_duration": "2:20",
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template v3",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; a scripted pilot flies the plane and the model only watches."
+      },
+      "genre": "flying",
+      "cover": "images/catalog/flightgear.jpg",
+      "card_line": "Tells if the plane banks left, flies level or banks right.",
+      "score_line": "92% right at new airports",
+      "audience": "public",
+      "listed": true,
+      "screenshots": [
+        "images/gallery/flightgear-1.jpg",
+        "images/gallery/flightgear-2.jpg",
+        "images/gallery/flightgear-3.jpg",
+        "images/gallery/flightgear-4.jpg"
+      ],
+      "featured": true
     },
     {
-     "kind": "tutorial",
-     "label": "🎓 Tutorial",
-     "sub": "how it works"
+      "id": "gfootball-ball",
+      "repo": "ruslanmv/autoteach-gfootball-ball",
+      "audience": "public",
+      "badge": "✅ Recommended",
+      "genre": "sports",
+      "title": "Google Research Football",
+      "cover": "images/catalog/gfootball.jpg",
+      "card_line": "Says where the ball is: in defence, midfield or attack.",
+      "score_line": "744/863 right on 3 new matches (86%)",
+      "pitch": "A free 3D football game made for AI research. Our AI watches the match and says which third of the pitch the ball is in.",
+      "verdict": {
+        "headline": "86% right",
+        "detail": "on 3 new matches (744 of 863 pictures)",
+        "note": "(the honest test on matches the AI never trained on; see the model card)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Says where the ball is: in defence, midfield or attack."
+        ],
+        [
+          "Honest test",
+          "744/863 right on 3 new matches (86%), macro-F1 0.86; guessing 0.19"
+        ],
+        [
+          "Runs on",
+          "Your PC, offline. No graphics card needed for the AI."
+        ],
+        [
+          "Game",
+          "Google Research Football · free · open source · 3D football · Apache-2.0"
+        ]
+      ],
+      "tags": [
+        "Sports",
+        "3D football",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-gfootball-ball",
+        "game": "https://github.com/google-research/football"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "clean",
+          "label": "🎬 Clean capture",
+          "sub": "no overlay",
+          "src": "presentation/autoteach-gfootball-ball.mp4",
+          "poster": "images/catalog/gfootball.jpg"
+        },
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/gfootball.jpg",
+          "src": "autoteach-gfootball-ball.mp4"
+        }
+      ],
+      "tutorial": {
+        "title": "Google Research Football AI: Where is the ball?",
+        "video": "tutorials/autoteach-gfootball-ball/tutorial-16x9.mp4",
+        "video_sha256": "207947ceda6a41bd8236af9b3580ba953e645a8a1cdcca89356d01ac33c36c40",
+        "duration": "2:35",
+        "thumbnail": "tutorials/autoteach-gfootball-ball/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-gfootball-ball/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "The AI in action"
+          ],
+          [
+            28,
+            "How it works"
+          ],
+          [
+            51,
+            "The honest score"
+          ],
+          [
+            83,
+            "Right, wrong and not scored"
+          ],
+          [
+            104,
+            "Back to the game"
+          ],
+          [
+            126,
+            "Try it yourself"
+          ]
+        ],
+        "short": "tutorials/autoteach-gfootball-ball/tutorial-9x16.mp4",
+        "short_duration": "2:35",
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template 3",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our rule-based controller plays the yellow team and the model only watches."
+      },
+      "listed": true,
+      "screenshots": [
+        "images/gallery/gfootball-ball-1.jpg",
+        "images/gallery/gfootball-ball-2.jpg",
+        "images/gallery/gfootball-ball-3.jpg"
+      ]
     },
     {
-     "kind": "short",
-     "label": "📱 Short",
-     "sub": "for phones"
+      "id": "xonotic-arena",
+      "repo": "ruslanmv/autoteach-xonotic-arena",
+      "audience": "public",
+      "badge": "✅ Recommended",
+      "genre": "shooter",
+      "title": "Xonotic",
+      "cover": "images/catalog/xonotic.jpg",
+      "card_line": "Says which of 5 arenas the match is in.",
+      "score_line": "316/494 right in 5 new matches (64%)",
+      "pitch": "A free, fast 3D arena shooter with bright sci-fi arenas. Bots fight, our camera follows them, and our AI says which arena it is.",
+      "verdict": {
+        "headline": "64% right",
+        "detail": "in 5 new matches (316 of 494 pictures)",
+        "note": "(the honest test on matches the AI never trained on; see the model card)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Says which of 5 arenas the match is in."
+        ],
+        [
+          "Honest test",
+          "316/494 right in 5 new matches (64%), macro-F1 0.63; guessing 0.07. Grey metal walls are the hard part."
+        ],
+        [
+          "Runs on",
+          "Your PC, offline. No graphics card needed for the AI."
+        ],
+        [
+          "Game",
+          "Xonotic · free · open source · arena shooter · GPL"
+        ]
+      ],
+      "tags": [
+        "Shooter",
+        "3D",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-xonotic-arena",
+        "game": "https://xonotic.org/"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "clean",
+          "label": "🎬 Clean capture",
+          "sub": "no overlay",
+          "src": "presentation/autoteach-xonotic-arena.mp4",
+          "poster": "images/catalog/xonotic.jpg"
+        },
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/xonotic.jpg",
+          "src": "autoteach-xonotic-arena.mp4"
+        }
+      ],
+      "tutorial": {
+        "title": "Why Was This Xonotic AI 100% Sure and Wrong?",
+        "video": "tutorials/autoteach-xonotic-arena/tutorial-16x9.mp4",
+        "video_sha256": "faf606af2f1d0dab78195136817a0cd12bbba0ab5e8f8f94be7d1066469f96b3",
+        "duration": "2:37",
+        "thumbnail": "tutorials/autoteach-xonotic-arena/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-xonotic-arena/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "The AI in action"
+          ],
+          [
+            26,
+            "How it works"
+          ],
+          [
+            51,
+            "The honest score"
+          ],
+          [
+            91,
+            "Right, wrong and not scored"
+          ],
+          [
+            107,
+            "Back to the game"
+          ],
+          [
+            129,
+            "Try it yourself"
+          ]
+        ],
+        "short": "tutorials/autoteach-xonotic-arena/tutorial-9x16.mp4",
+        "short_duration": "2:37",
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template 3",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; Xonotic's own built-in bots play; our client spectates and the model only watches."
+      },
+      "listed": true,
+      "screenshots": [
+        "images/gallery/xonotic-arena-1.jpg",
+        "images/gallery/xonotic-arena-2.jpg",
+        "images/gallery/xonotic-arena-3.jpg"
+      ]
     },
     {
-     "kind": "test",
-     "label": "🔬 Test clip",
-     "sub": "1:00 · new track",
-     "src": "videos/supertuxkart-demo.mp4",
-     "poster": "videos/supertuxkart-demo.gif",
-     "duration": "1:00",
-     "local": true
+      "id": "veloren-time",
+      "repo": "ruslanmv/autoteach-veloren-time",
+      "audience": "public",
+      "badge": "✅ Recommended",
+      "genre": "rpg",
+      "title": "Veloren",
+      "cover": "images/catalog/veloren.jpg",
+      "card_line": "Says the time of day: dawn, noon, dusk or night.",
+      "score_line": "102/227 right in a new world (45%)",
+      "pitch": "A free open-world voxel RPG with huge worlds, forests, snow and auroras. Our AI flies over a world it never saw and says the time of day.",
+      "verdict": {
+        "headline": "45% right",
+        "detail": "in a whole new world (102 of 227 pictures)",
+        "note": "(the honest test on a world the AI never trained on; see the model card)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Says the time of day: dawn, noon, dusk or night."
+        ],
+        [
+          "Honest test",
+          "102/227 right in a new world (45%), macro-F1 0.50; guessing 0.12. Noon is easy; dawn and dusk get swapped."
+        ],
+        [
+          "Runs on",
+          "Your PC, offline. No graphics card needed for the AI."
+        ],
+        [
+          "Game",
+          "Veloren · free · open source · open-world voxel RPG · GPL-3.0"
+        ]
+      ],
+      "tags": [
+        "RPG",
+        "Open world",
+        "3D",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-veloren-time",
+        "game": "https://veloren.net/"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/veloren.jpg",
+          "src": "autoteach-veloren-time.mp4"
+        }
+      ],
+      "tutorial": null,
+      "listed": true,
+      "screenshots": [
+        "images/gallery/veloren-time-1.jpg",
+        "images/gallery/veloren-time-2.jpg",
+        "images/gallery/veloren-time-3.jpg"
+      ]
+    },
+    {
+      "id": "flightgear-play",
+      "repo": "ruslanmv/autoteach-flightgear-play",
+      "audience": "public",
+      "badge": "🎮 Runnable",
+      "genre": "flying",
+      "title": "FlightGear (the AI flies)",
+      "cover": "images/catalog/flightgear-play.jpg",
+      "card_line": "The AI keeps the plane's wings level through gusts, from the picture alone.",
+      "score_line": "wings level 57% of each minute (hands-off 6%)",
+      "pitch": "A free, realistic flight simulator. Gusts keep rolling the plane; our AI watches the screen and moves the ailerons to level the wings.",
+      "verdict": {
+        "headline": "Wings level 57% of the time",
+        "detail": "9 one-minute flights at 3 airports it never trained on",
+        "note": "(a real flying test: hands-off 6%, an autopilot that reads the true roll 62%; see the model card)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Flies the ailerons from the picture (elevator: a simple height-hold rule)."
+        ],
+        [
+          "Honest test",
+          "9 flights through gusts: wings level 57% (hands-off 6%, autopilot 62%). New flights: 54-62%."
+        ],
+        [
+          "Runs on",
+          "Your PC, offline, with FlightGear installed."
+        ],
+        [
+          "Game",
+          "FlightGear · free · open source · flight simulator · GPL-2.0"
+        ]
+      ],
+      "tags": [
+        "Runnable",
+        "Flying",
+        "Simulator",
+        "3D",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-flightgear-play",
+        "game": "https://www.flightgear.org/"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🎮 The AI flying",
+          "sub": "a new flight, real speed",
+          "poster": "images/catalog/flightgear-play.jpg",
+          "src": "autoteach-flightgear-play.mp4"
+        }
+      ],
+      "tutorial": null,
+      "listed": true,
+      "screenshots": [],
+      "kind": "runnable"
+    },
+    {
+      "id": "metadrive-traffic",
+      "repo": "ruslanmv/autoteach-metadrive-traffic",
+      "audience": "dev",
+      "badge": "🧪 Test world",
+      "genre": "driving",
+      "title": "MetaDrive",
+      "cover": "images/catalog/metadrive.jpg",
+      "card_line": "Spots when a car is close ahead, from the car camera.",
+      "score_line": "93% right on new maps",
+      "pitch": "Spots when a car is close ahead, from the car camera.",
+      "verdict": {
+        "headline": "93% right on new maps",
+        "detail": "",
+        "note": "(the honest test on new levels, maps or worlds the AI never trained on; see the model card)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Spots when a car is close ahead, from the car camera."
+        ],
+        [
+          "Honest test",
+          "93% right on new maps (new levels, maps or worlds it never trained on)"
+        ],
+        [
+          "Runs on",
+          "Your PC, offline. No graphics card needed for the AI."
+        ],
+        [
+          "Game",
+          "MetaDrive · free · open source · Driving · Apache-2.0"
+        ]
+      ],
+      "tags": [
+        "Driving",
+        "Test world",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-metadrive-traffic",
+        "game": "https://github.com/metadriverse/metadrive"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ],
+        [
+          "Game",
+          "MetaDrive from its official site.",
+          "https://github.com/metadriverse/metadrive"
+        ],
+        [
+          "AI",
+          "a normal CPU is enough; everything stays on your computer.",
+          null
+        ]
+      ],
+      "media": [
+        {
+          "kind": "showcase",
+          "label": "▶ Gameplay",
+          "sub": "30 fps · real gameplay",
+          "src": "showcase/autoteach-metadrive-traffic.mp4",
+          "poster": "images/catalog/metadrive.jpg"
+        },
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/metadrive.jpg",
+          "src": "autoteach-metadrive-traffic.mp4"
+        }
+      ],
+      "tutorial": null,
+      "listed": true,
+      "screenshots": [
+        "images/gallery/metadrive-traffic-1.jpg",
+        "images/gallery/metadrive-traffic-2.jpg",
+        "images/gallery/metadrive-traffic-3.jpg",
+        "images/gallery/metadrive-traffic-4.jpg"
+      ],
+      "featured": true
+    },
+    {
+      "id": "flare-screens",
+      "repo": "ruslanmv/autoteach-flare-screens",
+      "audience": "dev",
+      "badge": "🧪 Test world",
+      "genre": "rpg",
+      "title": "Flare",
+      "cover": "images/catalog/flare.jpg",
+      "card_line": "Knows which screen is open: walking, inventory, character, powers…",
+      "score_line": "90/90 on a new play session",
+      "pitch": "Knows which screen is open: walking, inventory, character, powers…",
+      "verdict": {
+        "headline": "90/90 on a new play session",
+        "detail": "",
+        "note": "(the honest test on new levels, maps or worlds the AI never trained on; see the model card)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Knows which screen is open: walking, inventory, character, powers…"
+        ],
+        [
+          "Honest test",
+          "90/90 on a new play session (new levels, maps or worlds it never trained on)"
+        ],
+        [
+          "Runs on",
+          "Your PC, offline. No graphics card needed for the AI."
+        ],
+        [
+          "Game",
+          "Flare · free · open source · Fantasy RPG · GPL-3.0 · art CC-BY-SA"
+        ]
+      ],
+      "tags": [
+        "Fantasy RPG",
+        "Test world",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-flare-screens",
+        "game": "https://flarerpg.org/"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ],
+        [
+          "Game",
+          "Flare from its official site.",
+          "https://flarerpg.org/"
+        ],
+        [
+          "AI",
+          "a normal CPU is enough; everything stays on your computer.",
+          null
+        ]
+      ],
+      "media": [
+        {
+          "kind": "showcase",
+          "label": "▶ Gameplay",
+          "sub": "30 fps · real gameplay",
+          "src": "showcase/autoteach-flare-screens.mp4",
+          "poster": "images/catalog/flare.jpg"
+        },
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/flare.jpg",
+          "src": "autoteach-flare-screens.mp4"
+        }
+      ],
+      "tutorial": null,
+      "listed": true,
+      "screenshots": [
+        "images/gallery/flare-screens-1.jpg",
+        "images/gallery/flare-screens-2.jpg",
+        "images/gallery/flare-screens-3.jpg",
+        "images/gallery/flare-screens-4.jpg"
+      ],
+      "featured": true
+    },
+    {
+      "id": "supertux-world",
+      "repo": "ruslanmv/autoteach-supertux-world",
+      "audience": "dev",
+      "badge": "🧪 Test world",
+      "genre": "platformer",
+      "title": "SuperTux",
+      "cover": "images/catalog/supertux.jpg",
+      "card_line": "Knows which world you're in: ice, forest or night.",
+      "score_line": "130/130 ice & forest on new levels (night: weak)",
+      "pitch": "Knows which world you're in: ice, forest or night.",
+      "verdict": {
+        "headline": "130/130 ice & forest on new levels (night: weak)",
+        "detail": "",
+        "note": "(the honest test on new levels, maps or worlds the AI never trained on; see the model card)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Knows which world you're in: ice, forest or night."
+        ],
+        [
+          "Honest test",
+          "130/130 ice & forest on new levels (night: weak) (new levels, maps or worlds it never trained on)"
+        ],
+        [
+          "Runs on",
+          "Your PC, offline. No graphics card needed for the AI."
+        ],
+        [
+          "Game",
+          "SuperTux · free · open source · Platformer · GPL-3.0"
+        ]
+      ],
+      "tags": [
+        "Platformer",
+        "Test world",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-supertux-world",
+        "game": "https://www.supertux.org/"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ],
+        [
+          "Game",
+          "SuperTux from its official site.",
+          "https://www.supertux.org/"
+        ],
+        [
+          "AI",
+          "a normal CPU is enough; everything stays on your computer.",
+          null
+        ]
+      ],
+      "media": [
+        {
+          "kind": "showcase",
+          "label": "▶ Gameplay",
+          "sub": "30 fps · real gameplay",
+          "src": "showcase/autoteach-supertux-world.mp4",
+          "poster": "images/catalog/supertux.jpg"
+        },
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/supertux.jpg",
+          "src": "autoteach-supertux-world.mp4"
+        }
+      ],
+      "tutorial": null,
+      "listed": true,
+      "screenshots": [
+        "images/gallery/supertux-world-1.jpg",
+        "images/gallery/supertux-world-2.jpg",
+        "images/gallery/supertux-world-3.jpg",
+        "images/gallery/supertux-world-4.jpg"
+      ]
+    },
+    {
+      "id": "openttd-climate",
+      "repo": "ruslanmv/autoteach-openttd-climate",
+      "audience": "dev",
+      "badge": "🧪 Test world",
+      "genre": "strategy",
+      "title": "OpenTTD",
+      "cover": "images/catalog/openttd.jpg",
+      "card_line": "Knows the map's climate: temperate, arctic, tropic or toyland.",
+      "score_line": "164/240 on new maps",
+      "pitch": "Knows the map's climate: temperate, arctic, tropic or toyland.",
+      "verdict": {
+        "headline": "164/240 on new maps",
+        "detail": "",
+        "note": "(the honest test on new levels, maps or worlds the AI never trained on; see the model card)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Knows the map's climate: temperate, arctic, tropic or toyland."
+        ],
+        [
+          "Honest test",
+          "164/240 on new maps (new levels, maps or worlds it never trained on)"
+        ],
+        [
+          "Runs on",
+          "Your PC, offline. No graphics card needed for the AI."
+        ],
+        [
+          "Game",
+          "OpenTTD · free · open source · Transport tycoon · GPL-2.0"
+        ]
+      ],
+      "tags": [
+        "Transport tycoon",
+        "Test world",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-openttd-climate",
+        "game": "https://www.openttd.org/"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ],
+        [
+          "Game",
+          "OpenTTD from its official site.",
+          "https://www.openttd.org/"
+        ],
+        [
+          "AI",
+          "a normal CPU is enough; everything stays on your computer.",
+          null
+        ]
+      ],
+      "media": [
+        {
+          "kind": "showcase",
+          "label": "▶ Gameplay",
+          "sub": "30 fps · real gameplay",
+          "src": "showcase/autoteach-openttd-climate.mp4",
+          "poster": "images/catalog/openttd.jpg"
+        },
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/openttd.jpg",
+          "src": "autoteach-openttd-climate.mp4"
+        }
+      ],
+      "tutorial": null,
+      "listed": true,
+      "screenshots": [
+        "images/gallery/openttd-climate-1.jpg",
+        "images/gallery/openttd-climate-2.jpg",
+        "images/gallery/openttd-climate-3.jpg",
+        "images/gallery/openttd-climate-4.jpg"
+      ]
+    },
+    {
+      "id": "luanti-look",
+      "repo": "ruslanmv/autoteach-luanti-look",
+      "audience": "dev",
+      "badge": "🧪 Test world",
+      "genre": "survival",
+      "title": "Luanti",
+      "cover": "images/catalog/luanti.jpg",
+      "card_line": "Says what you're looking at: sky, ground, tree, water, stone…",
+      "score_line": "376/713 in new worlds (sky & water best)",
+      "pitch": "Says what you're looking at: sky, ground, tree, water, stone…",
+      "verdict": {
+        "headline": "376/713 in new worlds (sky & water best)",
+        "detail": "",
+        "note": "(the honest test on new levels, maps or worlds the AI never trained on; see the model card)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Says what you're looking at: sky, ground, tree, water, stone…"
+        ],
+        [
+          "Honest test",
+          "376/713 in new worlds (sky & water best) (new levels, maps or worlds it never trained on)"
+        ],
+        [
+          "Runs on",
+          "Your PC, offline. No graphics card needed for the AI."
+        ],
+        [
+          "Game",
+          "Luanti · free · open source · Block world, like Minecraft · LGPL-2.1"
+        ]
+      ],
+      "tags": [
+        "Block world, like Minecraft",
+        "Test world",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-luanti-look",
+        "game": "https://www.luanti.org/"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ],
+        [
+          "Game",
+          "Luanti from its official site.",
+          "https://www.luanti.org/"
+        ],
+        [
+          "AI",
+          "a normal CPU is enough; everything stays on your computer.",
+          null
+        ]
+      ],
+      "media": [
+        {
+          "kind": "showcase",
+          "label": "▶ Gameplay",
+          "sub": "30 fps · real gameplay",
+          "src": "showcase/autoteach-luanti-look.mp4",
+          "poster": "images/catalog/luanti.jpg"
+        },
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/luanti.jpg",
+          "src": "autoteach-luanti-look.mp4"
+        }
+      ],
+      "tutorial": null,
+      "listed": true,
+      "screenshots": [
+        "images/gallery/luanti-look-1.jpg",
+        "images/gallery/luanti-look-2.jpg",
+        "images/gallery/luanti-look-3.jpg",
+        "images/gallery/luanti-look-4.jpg"
+      ],
+      "featured": true
+    },
+    {
+      "id": "endless-sky-screens",
+      "repo": "ruslanmv/autoteach-endless-sky-screens",
+      "audience": "dev",
+      "badge": "🧪 Test world",
+      "genre": "flying",
+      "title": "Endless Sky",
+      "cover": "images/catalog/endless-sky.jpg",
+      "card_line": "Knows which screen is open: landed, flying, map or pilot info.",
+      "score_line": "104/108 in new star systems",
+      "pitch": "Knows which screen is open: landed, flying, map or pilot info.",
+      "verdict": {
+        "headline": "104/108 in new star systems",
+        "detail": "",
+        "note": "(the honest test on new levels, maps or worlds the AI never trained on; see the model card)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Knows which screen is open: landed, flying, map or pilot info."
+        ],
+        [
+          "Honest test",
+          "104/108 in new star systems (new levels, maps or worlds it never trained on)"
+        ],
+        [
+          "Runs on",
+          "Your PC, offline. No graphics card needed for the AI."
+        ],
+        [
+          "Game",
+          "Endless Sky · free · open source · Space trading & combat · GPL-3.0"
+        ]
+      ],
+      "tags": [
+        "Space trading & combat",
+        "Test world",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-endless-sky-screens",
+        "game": "https://endless-sky.github.io/"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ],
+        [
+          "Game",
+          "Endless Sky from its official site.",
+          "https://endless-sky.github.io/"
+        ],
+        [
+          "AI",
+          "a normal CPU is enough; everything stays on your computer.",
+          null
+        ]
+      ],
+      "media": [
+        {
+          "kind": "showcase",
+          "label": "▶ Gameplay",
+          "sub": "30 fps · real gameplay",
+          "src": "showcase/autoteach-endless-sky-screens.mp4",
+          "poster": "images/catalog/endless-sky.jpg"
+        },
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/endless-sky.jpg",
+          "src": "autoteach-endless-sky-screens.mp4"
+        }
+      ],
+      "tutorial": null,
+      "listed": true,
+      "screenshots": [
+        "images/gallery/endless-sky-screens-1.jpg",
+        "images/gallery/endless-sky-screens-2.jpg",
+        "images/gallery/endless-sky-screens-3.jpg",
+        "images/gallery/endless-sky-screens-4.jpg"
+      ]
+    },
+    {
+      "id": "widelands-world",
+      "repo": "ruslanmv/autoteach-widelands-world",
+      "audience": "dev",
+      "badge": "🧪 Test world",
+      "genre": "strategy",
+      "title": "Widelands",
+      "cover": "images/catalog/widelands.jpg",
+      "card_line": "Knows the land type of the map: summer, winter, desert or wasteland.",
+      "score_line": "197/364 on new maps (wasteland is hard)",
+      "pitch": "Knows the land type of the map: summer, winter, desert or wasteland.",
+      "verdict": {
+        "headline": "197/364 on new maps (wasteland is hard)",
+        "detail": "",
+        "note": "(the honest test on new levels, maps or worlds the AI never trained on; see the model card)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Knows the land type of the map: summer, winter, desert or wasteland."
+        ],
+        [
+          "Honest test",
+          "197/364 on new maps (wasteland is hard) (new levels, maps or worlds it never trained on)"
+        ],
+        [
+          "Runs on",
+          "Your PC, offline. No graphics card needed for the AI."
+        ],
+        [
+          "Game",
+          "Widelands · free · open source · Settlers-style strategy · GPL-2.0"
+        ]
+      ],
+      "tags": [
+        "Settlers-style strategy",
+        "Test world",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-widelands-world",
+        "game": "https://www.widelands.org/"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ],
+        [
+          "Game",
+          "Widelands from its official site.",
+          "https://www.widelands.org/"
+        ],
+        [
+          "AI",
+          "a normal CPU is enough; everything stays on your computer.",
+          null
+        ]
+      ],
+      "media": [
+        {
+          "kind": "showcase",
+          "label": "▶ Gameplay",
+          "sub": "30 fps · real gameplay",
+          "src": "showcase/autoteach-widelands-world.mp4",
+          "poster": "images/catalog/widelands.jpg"
+        },
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/widelands.jpg",
+          "src": "autoteach-widelands-world.mp4"
+        }
+      ],
+      "tutorial": null,
+      "listed": true,
+      "screenshots": [
+        "images/gallery/widelands-world-1.jpg",
+        "images/gallery/widelands-world-2.jpg",
+        "images/gallery/widelands-world-3.jpg",
+        "images/gallery/widelands-world-4.jpg"
+      ],
+      "featured": true
+    },
+    {
+      "id": "crafter-facing",
+      "repo": "ruslanmv/autoteach-crafter-facing",
+      "audience": "dev",
+      "badge": "🧪 Test world",
+      "genre": "survival",
+      "title": "Crafter",
+      "cover": "images/catalog/crafter.jpg",
+      "card_line": "Says what is in front of you: grass, tree, water, stone or sand.",
+      "score_line": "3601/3610 in new worlds",
+      "pitch": "Says what is in front of you: grass, tree, water, stone or sand.",
+      "verdict": {
+        "headline": "3601/3610 in new worlds",
+        "detail": "",
+        "note": "(the honest test on new levels, maps or worlds the AI never trained on; see the model card)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Says what is in front of you: grass, tree, water, stone or sand."
+        ],
+        [
+          "Honest test",
+          "3601/3610 in new worlds (new levels, maps or worlds it never trained on)"
+        ],
+        [
+          "Runs on",
+          "Your PC, offline. No graphics card needed for the AI."
+        ],
+        [
+          "Game",
+          "Crafter · free · open source · Survival, like Minecraft · MIT"
+        ]
+      ],
+      "tags": [
+        "Survival, like Minecraft",
+        "Test world",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-crafter-facing",
+        "game": "https://github.com/danijar/crafter"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ],
+        [
+          "Game",
+          "Crafter from its official site.",
+          "https://github.com/danijar/crafter"
+        ],
+        [
+          "AI",
+          "a normal CPU is enough; everything stays on your computer.",
+          null
+        ]
+      ],
+      "media": [
+        {
+          "kind": "showcase",
+          "label": "▶ Gameplay",
+          "sub": "30 fps · real gameplay",
+          "src": "showcase/autoteach-crafter-facing.mp4",
+          "poster": "images/catalog/crafter.jpg"
+        },
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/crafter.jpg",
+          "src": "autoteach-crafter-facing.mp4"
+        }
+      ],
+      "tutorial": null,
+      "listed": true,
+      "screenshots": [
+        "images/gallery/crafter-facing-1.jpg",
+        "images/gallery/crafter-facing-2.jpg",
+        "images/gallery/crafter-facing-3.jpg",
+        "images/gallery/crafter-facing-4.jpg"
+      ]
+    },
+    {
+      "id": "vizdoom-monster",
+      "repo": "ruslanmv/autoteach-vizdoom-monster",
+      "audience": "dev",
+      "badge": "🧪 Test world",
+      "genre": "shooter",
+      "title": "ViZDoom + Freedoom",
+      "cover": "images/catalog/vizdoom.jpg",
+      "card_line": "Finds the nearest monster: left, center, right or none.",
+      "score_line": "1564/1611 in new games",
+      "pitch": "Finds the nearest monster: left, center, right or none.",
+      "verdict": {
+        "headline": "1564/1611 in new games",
+        "detail": "",
+        "note": "(the honest test on new levels, maps or worlds the AI never trained on; see the model card)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Finds the nearest monster: left, center, right or none."
+        ],
+        [
+          "Honest test",
+          "1564/1611 in new games (new levels, maps or worlds it never trained on)"
+        ],
+        [
+          "Runs on",
+          "Your PC, offline. No graphics card needed for the AI."
+        ],
+        [
+          "Game",
+          "ViZDoom + Freedoom · free · open source · First-person shooter · MIT · Freedoom BSD"
+        ]
+      ],
+      "tags": [
+        "First-person shooter",
+        "Test world",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-vizdoom-monster",
+        "game": "https://vizdoom.farama.org/"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ],
+        [
+          "Game",
+          "ViZDoom + Freedoom from its official site.",
+          "https://vizdoom.farama.org/"
+        ],
+        [
+          "AI",
+          "a normal CPU is enough; everything stays on your computer.",
+          null
+        ]
+      ],
+      "media": [
+        {
+          "kind": "showcase",
+          "label": "▶ Gameplay",
+          "sub": "30 fps · real gameplay",
+          "src": "showcase/autoteach-vizdoom-monster.mp4",
+          "poster": "images/catalog/vizdoom.jpg"
+        },
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/vizdoom.jpg",
+          "src": "autoteach-vizdoom-monster.mp4"
+        }
+      ],
+      "tutorial": null,
+      "listed": true,
+      "screenshots": [
+        "images/gallery/vizdoom-monster-1.jpg",
+        "images/gallery/vizdoom-monster-2.jpg",
+        "images/gallery/vizdoom-monster-3.jpg",
+        "images/gallery/vizdoom-monster-4.jpg"
+      ]
+    },
+    {
+      "id": "carracing-road",
+      "repo": "ruslanmv/autoteach-carracing-road",
+      "audience": "dev",
+      "badge": "🧪 Test world",
+      "genre": "driving",
+      "title": "CarRacing",
+      "cover": "images/catalog/carracing.jpg",
+      "card_line": "Reads the road ahead: left turn, straight or right turn.",
+      "score_line": "2880/2959 on new tracks",
+      "pitch": "Reads the road ahead: left turn, straight or right turn.",
+      "verdict": {
+        "headline": "2880/2959 on new tracks",
+        "detail": "",
+        "note": "(the honest test on new levels, maps or worlds the AI never trained on; see the model card)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Reads the road ahead: left turn, straight or right turn."
+        ],
+        [
+          "Honest test",
+          "2880/2959 on new tracks (new levels, maps or worlds it never trained on)"
+        ],
+        [
+          "Runs on",
+          "Your PC, offline. No graphics card needed for the AI."
+        ],
+        [
+          "Game",
+          "CarRacing · free · open source · Top-down racing · MIT"
+        ]
+      ],
+      "tags": [
+        "Top-down racing",
+        "Test world",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-carracing-road",
+        "game": "https://gymnasium.farama.org/environments/box2d/car_racing/"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ],
+        [
+          "Game",
+          "CarRacing from its official site.",
+          "https://gymnasium.farama.org/environments/box2d/car_racing/"
+        ],
+        [
+          "AI",
+          "a normal CPU is enough; everything stays on your computer.",
+          null
+        ]
+      ],
+      "media": [
+        {
+          "kind": "showcase",
+          "label": "▶ Gameplay",
+          "sub": "30 fps · real gameplay",
+          "src": "showcase/autoteach-carracing-road.mp4",
+          "poster": "images/catalog/carracing.jpg"
+        },
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/carracing.jpg",
+          "src": "autoteach-carracing-road.mp4"
+        }
+      ],
+      "tutorial": null,
+      "listed": true,
+      "screenshots": [
+        "images/gallery/carracing-road-1.jpg",
+        "images/gallery/carracing-road-2.jpg",
+        "images/gallery/carracing-road-3.jpg",
+        "images/gallery/carracing-road-4.jpg"
+      ]
+    },
+    {
+      "id": "nethack-neighbours",
+      "repo": "ruslanmv/autoteach-nethack-neighbours",
+      "audience": "dev",
+      "badge": "🧪 Test world",
+      "genre": "rpg",
+      "title": "NetHack",
+      "cover": "images/catalog/nethack.jpg",
+      "card_line": "Tells what is next to your hero: a creature, a door or open floor.",
+      "score_line": "3384/3473 in new dungeons",
+      "pitch": "Tells what is next to your hero: a creature, a door or open floor.",
+      "verdict": {
+        "headline": "3384/3473 in new dungeons",
+        "detail": "",
+        "note": "(the honest test on new levels, maps or worlds the AI never trained on; see the model card)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Tells what is next to your hero: a creature, a door or open floor."
+        ],
+        [
+          "Honest test",
+          "3384/3473 in new dungeons (new levels, maps or worlds it never trained on)"
+        ],
+        [
+          "Runs on",
+          "Your PC, offline. No graphics card needed for the AI."
+        ],
+        [
+          "Game",
+          "NetHack · free · open source · Classic dungeon RPG · NetHack GPL"
+        ]
+      ],
+      "tags": [
+        "Classic dungeon RPG",
+        "Test world",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-nethack-neighbours",
+        "game": "https://www.nethack.org/"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ],
+        [
+          "Game",
+          "NetHack from its official site.",
+          "https://www.nethack.org/"
+        ],
+        [
+          "AI",
+          "a normal CPU is enough; everything stays on your computer.",
+          null
+        ]
+      ],
+      "media": [
+        {
+          "kind": "showcase",
+          "label": "▶ Gameplay",
+          "sub": "30 fps · real gameplay",
+          "src": "showcase/autoteach-nethack-neighbours.mp4",
+          "poster": "images/catalog/nethack.jpg"
+        },
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/nethack.jpg",
+          "src": "autoteach-nethack-neighbours.mp4"
+        }
+      ],
+      "tutorial": null,
+      "listed": true,
+      "screenshots": [
+        "images/gallery/nethack-neighbours-1.jpg",
+        "images/gallery/nethack-neighbours-2.jpg",
+        "images/gallery/nethack-neighbours-3.jpg",
+        "images/gallery/nethack-neighbours-4.jpg"
+      ]
+    },
+    {
+      "id": "kaz-danger",
+      "repo": "ruslanmv/autoteach-kaz-danger",
+      "audience": "dev",
+      "badge": "🧪 Test world",
+      "genre": "strategy",
+      "title": "Knights Archers Zombies",
+      "cover": "images/catalog/kaz.jpg",
+      "card_line": "Warns when zombies get close to your defenders.",
+      "score_line": "1674/1687 in new games",
+      "pitch": "Warns when zombies get close to your defenders.",
+      "verdict": {
+        "headline": "1674/1687 in new games",
+        "detail": "",
+        "note": "(the honest test on new levels, maps or worlds the AI never trained on; see the model card)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Warns when zombies get close to your defenders."
+        ],
+        [
+          "Honest test",
+          "1674/1687 in new games (new levels, maps or worlds it never trained on)"
+        ],
+        [
+          "Runs on",
+          "Your PC, offline. No graphics card needed for the AI."
+        ],
+        [
+          "Game",
+          "Knights Archers Zombies · free · open source · Fantasy defence · MIT"
+        ]
+      ],
+      "tags": [
+        "Fantasy defence",
+        "Test world",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-kaz-danger",
+        "game": "https://pettingzoo.farama.org/environments/butterfly/knights_archers_zombies/"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ],
+        [
+          "Game",
+          "Knights Archers Zombies from its official site.",
+          "https://pettingzoo.farama.org/environments/butterfly/knights_archers_zombies/"
+        ],
+        [
+          "AI",
+          "a normal CPU is enough; everything stays on your computer.",
+          null
+        ]
+      ],
+      "media": [
+        {
+          "kind": "showcase",
+          "label": "▶ Gameplay",
+          "sub": "30 fps · real gameplay",
+          "src": "showcase/autoteach-kaz-danger.mp4",
+          "poster": "images/catalog/kaz.jpg"
+        },
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/kaz.jpg",
+          "src": "autoteach-kaz-danger.mp4"
+        }
+      ],
+      "tutorial": null,
+      "listed": true,
+      "screenshots": [
+        "images/gallery/kaz-danger-1.jpg",
+        "images/gallery/kaz-danger-2.jpg",
+        "images/gallery/kaz-danger-3.jpg",
+        "images/gallery/kaz-danger-4.jpg"
+      ]
+    },
+    {
+      "id": "miniworld-box",
+      "repo": "ruslanmv/autoteach-miniworld-box",
+      "audience": "dev",
+      "badge": "🧪 Test world",
+      "genre": "survival",
+      "title": "Miniworld",
+      "cover": "images/catalog/miniworld.jpg",
+      "card_line": "Finds the red box: left, ahead, right or not visible.",
+      "score_line": "1345/1346 in new rooms",
+      "pitch": "Finds the red box: left, ahead, right or not visible.",
+      "verdict": {
+        "headline": "1345/1346 in new rooms",
+        "detail": "",
+        "note": "(the honest test on new levels, maps or worlds the AI never trained on; see the model card)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Finds the red box: left, ahead, right or not visible."
+        ],
+        [
+          "Honest test",
+          "1345/1346 in new rooms (new levels, maps or worlds it never trained on)"
+        ],
+        [
+          "Runs on",
+          "Your PC, offline. No graphics card needed for the AI."
+        ],
+        [
+          "Game",
+          "Miniworld · free · open source · 3D rooms, first person · Apache-2.0"
+        ]
+      ],
+      "tags": [
+        "3D rooms, first person",
+        "Test world",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-miniworld-box",
+        "game": "https://miniworld.farama.org/"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ],
+        [
+          "Game",
+          "Miniworld from its official site.",
+          "https://miniworld.farama.org/"
+        ],
+        [
+          "AI",
+          "a normal CPU is enough; everything stays on your computer.",
+          null
+        ]
+      ],
+      "media": [
+        {
+          "kind": "showcase",
+          "label": "▶ Gameplay",
+          "sub": "30 fps · real gameplay",
+          "src": "showcase/autoteach-miniworld-box.mp4",
+          "poster": "images/catalog/miniworld.jpg"
+        },
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/miniworld.jpg",
+          "src": "autoteach-miniworld-box.mp4"
+        }
+      ],
+      "tutorial": null,
+      "listed": true,
+      "screenshots": [
+        "images/gallery/miniworld-box-1.jpg",
+        "images/gallery/miniworld-box-2.jpg",
+        "images/gallery/miniworld-box-3.jpg",
+        "images/gallery/miniworld-box-4.jpg"
+      ]
+    },
+    {
+      "id": "lunar-pad",
+      "repo": "ruslanmv/autoteach-lunar-pad",
+      "audience": "dev",
+      "badge": "🧪 Test world",
+      "genre": "flying",
+      "title": "LunarLander",
+      "cover": "images/catalog/lunar.jpg",
+      "card_line": "Knows where the landing pad is.",
+      "score_line": "1704/1705 on new flights",
+      "pitch": "Knows where the landing pad is.",
+      "verdict": {
+        "headline": "1704/1705 on new flights",
+        "detail": "",
+        "note": "(the honest test on new levels, maps or worlds the AI never trained on; see the model card)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Knows where the landing pad is."
+        ],
+        [
+          "Honest test",
+          "1704/1705 on new flights (new levels, maps or worlds it never trained on)"
+        ],
+        [
+          "Runs on",
+          "Your PC, offline. No graphics card needed for the AI."
+        ],
+        [
+          "Game",
+          "LunarLander · free · open source · Land a rocket · MIT"
+        ]
+      ],
+      "tags": [
+        "Land a rocket",
+        "Test world",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-lunar-pad",
+        "game": "https://gymnasium.farama.org/environments/box2d/lunar_lander/"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ],
+        [
+          "Game",
+          "LunarLander from its official site.",
+          "https://gymnasium.farama.org/environments/box2d/lunar_lander/"
+        ],
+        [
+          "AI",
+          "a normal CPU is enough; everything stays on your computer.",
+          null
+        ]
+      ],
+      "media": [
+        {
+          "kind": "showcase",
+          "label": "▶ Gameplay",
+          "sub": "30 fps · real gameplay",
+          "src": "showcase/autoteach-lunar-pad.mp4",
+          "poster": "images/catalog/lunar.jpg"
+        },
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/lunar.jpg",
+          "src": "autoteach-lunar-pad.mp4"
+        }
+      ],
+      "tutorial": null,
+      "listed": true,
+      "screenshots": [
+        "images/gallery/lunar-pad-1.jpg",
+        "images/gallery/lunar-pad-2.jpg",
+        "images/gallery/lunar-pad-3.jpg",
+        "images/gallery/lunar-pad-4.jpg"
+      ]
+    },
+    {
+      "id": "highway-lanes",
+      "repo": "ruslanmv/autoteach-highway-lanes",
+      "audience": "dev",
+      "badge": "🧪 Test world",
+      "genre": "driving",
+      "title": "highway-env",
+      "cover": "images/catalog/highway.jpg",
+      "card_line": "Knows which lane your car is in.",
+      "score_line": "300/300 on new drives",
+      "pitch": "Knows which lane your car is in.",
+      "verdict": {
+        "headline": "300/300 on new drives",
+        "detail": "",
+        "note": "(the honest test on new levels, maps or worlds the AI never trained on; see the model card)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Knows which lane your car is in."
+        ],
+        [
+          "Honest test",
+          "300/300 on new drives (new levels, maps or worlds it never trained on)"
+        ],
+        [
+          "Runs on",
+          "Your PC, offline. No graphics card needed for the AI."
+        ],
+        [
+          "Game",
+          "highway-env · free · open source · Highway traffic · MIT"
+        ]
+      ],
+      "tags": [
+        "Highway traffic",
+        "Test world",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-highway-lanes",
+        "game": "https://github.com/Farama-Foundation/HighwayEnv"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ],
+        [
+          "Game",
+          "highway-env from its official site.",
+          "https://github.com/Farama-Foundation/HighwayEnv"
+        ],
+        [
+          "AI",
+          "a normal CPU is enough; everything stays on your computer.",
+          null
+        ]
+      ],
+      "media": [
+        {
+          "kind": "showcase",
+          "label": "▶ Gameplay",
+          "sub": "30 fps · real gameplay",
+          "src": "showcase/autoteach-highway-lanes.mp4",
+          "poster": "images/catalog/highway.jpg"
+        },
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/highway.jpg",
+          "src": "autoteach-highway-lanes.mp4"
+        }
+      ],
+      "tutorial": null,
+      "listed": true,
+      "screenshots": [
+        "images/gallery/highway-lanes-1.jpg",
+        "images/gallery/highway-lanes-2.jpg",
+        "images/gallery/highway-lanes-3.jpg",
+        "images/gallery/highway-lanes-4.jpg"
+      ]
+    },
+    {
+      "id": "mujoco-pose",
+      "repo": "ruslanmv/autoteach-mujoco-pose",
+      "audience": "dev",
+      "badge": "🧪 Test world",
+      "genre": "other",
+      "title": "MuJoCo Humanoid",
+      "cover": "images/catalog/mujoco-humanoid.jpg",
+      "card_line": "Says if the robot body is standing, falling or down.",
+      "score_line": "1,022/1,125 right on 15 new falls (91%)",
+      "pitch": "A free 3D physics robot used by AI researchers everywhere. Our AI watches the body and says if it is standing, falling or already down.",
+      "verdict": {
+        "headline": "91% right",
+        "detail": "on 15 new falls (1,022 of 1,125 pictures)",
+        "note": "(the honest test on falls the AI never trained on; see the model card)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Says if the robot body is standing, falling or down."
+        ],
+        [
+          "Honest test",
+          "1,022/1,125 right on 15 new falls (91%), macro-F1 0.88; guessing 0.27. Hardest: \"falling\" (F1 0.74)"
+        ],
+        [
+          "Runs on",
+          "Your PC, offline. No graphics card needed for the AI."
+        ],
+        [
+          "Game",
+          "MuJoCo + Gymnasium · free · open source · 3D physics · Apache-2.0 / MIT"
+        ]
+      ],
+      "tags": [
+        "3D physics",
+        "Test world",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-mujoco-pose",
+        "game": "https://gymnasium.farama.org/environments/mujoco/humanoid/"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/mujoco-humanoid.jpg",
+          "src": "autoteach-mujoco-pose.mp4"
+        }
+      ],
+      "tutorial": null,
+      "listed": true,
+      "screenshots": [
+        "images/gallery/mujoco-pose-1.jpg",
+        "images/gallery/mujoco-pose-2.jpg",
+        "images/gallery/mujoco-pose-3.jpg"
+      ]
+    },
+    {
+      "id": "armagetron-phase",
+      "repo": "ruslanmv/autoteach-armagetron-phase",
+      "audience": "dev",
+      "badge": "🧪 Test world",
+      "genre": "racing",
+      "title": "Armagetron Advanced",
+      "cover": "images/catalog/armagetron.jpg",
+      "card_line": "Says how far the light-cycle round has gone: early, mid or late.",
+      "score_line": "421/619 right in 3 new sessions (68%)",
+      "pitch": "A free 3D light-cycle game: cycles leave walls behind them and the last one riding wins. Our AI watches and says how far the round has gone.",
+      "verdict": {
+        "headline": "68% right",
+        "detail": "in 3 new game sessions (421 of 619 pictures)",
+        "note": "(the honest test on rounds the AI never trained on; see the model card)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Says how far the round has gone: early, mid or late."
+        ],
+        [
+          "Honest test",
+          "421/619 right in 3 new sessions (68%), macro-F1 0.69; guessing 0.24. Hardest: \"mid\" (F1 0.49)"
+        ],
+        [
+          "Runs on",
+          "Your PC, offline. No graphics card needed for the AI."
+        ],
+        [
+          "Game",
+          "Armagetron Advanced · free · open source · light cycles · GPL-2.0"
+        ]
+      ],
+      "tags": [
+        "Light cycles",
+        "Test world",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-armagetron-phase",
+        "game": "https://www.armagetronad.org/"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/armagetron.jpg",
+          "src": "autoteach-armagetron-phase.mp4"
+        }
+      ],
+      "tutorial": null,
+      "listed": true,
+      "screenshots": [
+        "images/gallery/armagetron-phase-1.jpg",
+        "images/gallery/armagetron-phase-2.jpg",
+        "images/gallery/armagetron-phase-3.jpg"
+      ]
+    },
+    {
+      "id": "openarena-arena",
+      "repo": "ruslanmv/autoteach-openarena-arena",
+      "audience": "dev",
+      "badge": "🧪 Test world",
+      "genre": "shooter",
+      "title": "OpenArena",
+      "cover": "images/catalog/openarena.jpg",
+      "card_line": "Says which of 5 arenas the match is in.",
+      "score_line": "506/764 right in 5 new matches (66%)",
+      "pitch": "A free arena shooter in the style of the classics. Bots fight, our camera follows them, and our AI says which arena it is.",
+      "verdict": {
+        "headline": "66% right",
+        "detail": "in 5 new matches (506 of 764 pictures)",
+        "note": "(the honest test on matches the AI never trained on; see the model card)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Says which of 5 arenas the match is in."
+        ],
+        [
+          "Honest test",
+          "506/764 right in 5 new matches (66%), macro-F1 0.66; guessing 0.07. The stone arenas look alike up close."
+        ],
+        [
+          "Runs on",
+          "Your PC, offline. No graphics card needed for the AI."
+        ],
+        [
+          "Game",
+          "OpenArena · free · open source · arena shooter · GPL-2.0"
+        ]
+      ],
+      "tags": [
+        "Shooter",
+        "Test world",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-openarena-arena",
+        "game": "https://openarena.ws/"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/openarena.jpg",
+          "src": "autoteach-openarena-arena.mp4"
+        }
+      ],
+      "tutorial": null,
+      "listed": true,
+      "screenshots": [
+        "images/gallery/openarena-arena-1.jpg",
+        "images/gallery/openarena-arena-2.jpg",
+        "images/gallery/openarena-arena-3.jpg"
+      ]
+    },
+    {
+      "id": "carracing-play",
+      "repo": "ruslanmv/autoteach-carracing-play",
+      "audience": "dev",
+      "badge": "🎮 Runnable",
+      "genre": "driving",
+      "title": "CarRacing (the AI drives)",
+      "cover": "images/catalog/carracing-play.jpg",
+      "card_line": "The AI steers the car by itself, from the picture alone.",
+      "score_line": "58% of 10 new tracks, never on grass (driving straight: 8%)",
+      "pitch": "A free top-down racing game. Our AI looks at the picture and steers the car itself, 50 times a second.",
+      "verdict": {
+        "headline": "Drives 58% of the track",
+        "detail": "on 10 new tracks in 20 s each, never on grass",
+        "note": "(a real playing test: driving straight covers 8%, random steering 5%; see the model card)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Steers the car by itself from the picture (gas and brake: a simple shared rule)."
+        ],
+        [
+          "Honest test",
+          "10 new tracks: 58% covered, 0% on grass. Straight 8%, random 5%, the teacher 79%."
+        ],
+        [
+          "Runs on",
+          "Your PC, offline. No graphics card needed."
+        ],
+        [
+          "Game",
+          "CarRacing (Gymnasium) · free · open source · MIT"
+        ]
+      ],
+      "tags": [
+        "Runnable",
+        "Racing",
+        "Test world",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-carracing-play",
+        "game": "https://gymnasium.farama.org/environments/box2d/car_racing/"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/carracing-play.jpg",
+          "src": "autoteach-carracing-play.mp4"
+        }
+      ],
+      "tutorial": {
+        "title": "Can AI Learn to Drive From Pixels? (CarRacing)",
+        "video": "tutorials/autoteach-carracing-play/tutorial-16x9.mp4",
+        "video_sha256": "a7f3391e4e25c1ca74a7cbf4f6650fe6278c195a1732639c23148720bae65ee7",
+        "duration": "2:03",
+        "thumbnail": "tutorials/autoteach-carracing-play/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-carracing-play/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A real game"
+          ],
+          [
+            24,
+            "How it plays"
+          ],
+          [
+            45,
+            "Back to the game"
+          ],
+          [
+            57,
+            "AI vs a simple rule"
+          ],
+          [
+            71,
+            "The final test"
+          ],
+          [
+            99,
+            "Honest limits"
+          ],
+          [
+            113,
+            "Try it free"
+          ]
+        ],
+        "short": "tutorials/autoteach-carracing-play/tutorial-9x16.mp4",
+        "short_duration": "2:03",
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template play-1",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our AI (the frozen CarRacing student from BOT-MMORPG-AI) really drives: it steers from the picture; the speed is a simple shared rule; the side-by-side shows a fixed always-straight rule on the same track"
+      },
+      "listed": true,
+      "screenshots": [],
+      "kind": "runnable"
     }
-   ],
-   "tutorial": {
-    "title": "Can AI See the Kart Ahead? SuperTuxKart AI, Honestly Tested",
-    "video": "tutorials/autoteach-supertuxkart-karts/tutorial-16x9.mp4",
-    "video_sha256": "122295a63bfa30275c7208eba4be9f68495957a7d468f1c085c088644aba32f3",
-    "duration": "2:34",
-    "thumbnail": "tutorials/autoteach-supertuxkart-karts/thumbnail.jpg",
-    "captions_vtt": "tutorials/autoteach-supertuxkart-karts/captions-en.vtt",
-    "chapters": [
-     [
-      0,
-      "A confident mistake"
-     ],
-     [
-      17,
-      "What this AI is"
-     ],
-     [
-      28,
-      "How it works"
-     ],
-     [
-      53,
-      "The honest score"
-     ],
-     [
-      83,
-      "Right, wrong and not scored"
-     ],
-     [
-      103,
-      "Back to the race"
-     ],
-     [
-      125,
-      "Try it yourself"
-     ],
-     [
-      144,
-      "Get it free"
-     ]
-    ],
-    "short": "tutorials/autoteach-supertuxkart-karts/tutorial-9x16.mp4",
-    "short_duration": "2:34",
-    "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template v3",
-    "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; the game's own AI drives and the model only watches."
-   },
-   "genre": "driving",
-   "cover": "images/catalog/stk.jpg",
-   "card_line": "Calls out when another kart is close ahead.",
-   "score_line": "72% right on 6 new tracks",
-   "audience": "public",
-   "listed": true,
-   "screenshots": [
-    "images/gallery/supertuxkart-1.jpg",
-    "images/gallery/supertuxkart-2.jpg",
-    "images/gallery/supertuxkart-3.jpg",
-    "images/gallery/supertuxkart-4.jpg"
-   ],
-   "featured": true
-  },
-  {
-   "id": "flightgear",
-   "repo": "ruslanmv/autoteach-flightgear-bank",
-   "badge": "✅ Recommended",
-   "title": "FlightGear: banking left, level or right?",
-   "pitch": "A real flight simulator with the whole world to fly. Our AI watches the plane from behind and tells you if it is banking left, flying level or banking right, even at airports it has never seen.",
-   "verdict": {
-    "headline": "92% right",
-    "detail": "at new airports (391 of 427 pictures)",
-    "note": "(the honest test: Half Moon Bay, Palo Alto and Concord, at other times of day, places it never trained on)"
-   },
-   "facts": [
-    [
-     "What the AI does",
-     "Watches the plane and calls out how it flies. In a separate test it also levelled the wings after a gust (17 of 18 times; a simple rule kept the height)."
-    ],
-    [
-     "Runs on",
-     "Your PC, offline. No graphics card needed for the AI."
-    ],
-    [
-     "AI size",
-     "4.4 MB"
-    ],
-    [
-     "Game",
-     "FlightGear · free · open source"
-    ],
-    [
-     "Licences",
-     "Game GPL-2.0 · AI GPL-2.0"
-    ]
-   ],
-   "tags": [
-    "Flying",
-    "Simulator",
-    "3D",
-    "Free",
-    "Open source",
-    "Offline"
-   ],
-   "links": {
-    "ai": "https://huggingface.co/ruslanmv/autoteach-flightgear-bank",
-    "game": "https://www.flightgear.org/"
-   },
-   "requirements": [
-    [
-     "App",
-     "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
-     "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
-    ],
-    [
-     "Game",
-     "FlightGear from flightgear.org (on Ubuntu: sudo apt install flightgear). Fly the Cessna 172P with the outside (chase) view.",
-     "https://www.flightgear.org/"
-    ],
-    [
-     "AI",
-     "a normal CPU is enough; everything stays on your computer.",
-     null
-    ],
-    [
-     "Play fair",
-     "offline flights only.",
-     null
-    ]
-   ],
-   "media": [
-    {
-     "kind": "showcase",
-     "label": "▶ Gameplay",
-     "sub": "30 fps · real gameplay",
-     "src": "showcase/autoteach-flightgear-bank.mp4",
-     "poster": "images/catalog/flightgear.jpg"
-    },
-    {
-     "kind": "clean",
-     "label": "🎬 Clean capture",
-     "sub": "no overlay",
-     "src": "presentation/autoteach-flightgear-bank.mp4",
-     "poster": "images/catalog/flightgear.jpg"
-    },
-    {
-     "kind": "evidence",
-     "label": "🔬 Test clip",
-     "sub": "the AI on new levels",
-     "poster": "images/catalog/flightgear.jpg",
-     "src": "autoteach-flightgear-bank.mp4"
-    },
-    {
-     "kind": "tutorial",
-     "label": "🎓 Tutorial",
-     "sub": "how it works"
-    },
-    {
-     "kind": "short",
-     "label": "📱 Short",
-     "sub": "for phones"
-    },
-    {
-     "kind": "test",
-     "label": "🔬 Test clip",
-     "sub": "1:00 · new airports",
-     "src": "videos/flightgear-demo.mp4",
-     "poster": "videos/flightgear-demo.gif",
-     "duration": "1:00",
-     "local": true
-    },
-    {
-     "kind": "pilot",
-     "label": "✈ Wing levelling",
-     "sub": "the AI levels the wings",
-     "src": "videos/flightgear-pilot.mp4",
-     "poster": "videos/flightgear-pilot.gif",
-     "local": true
-    }
-   ],
-   "tutorial": {
-    "title": "Can AI Tell How a Plane Is Banking? FlightGear AI, Honestly Tested",
-    "video": "tutorials/autoteach-flightgear-bank/tutorial-16x9.mp4",
-    "video_sha256": "1e763f80574f410a8ce120bc4390ca1690d24da0e56ab62fde6e77e2b0189cfb",
-    "duration": "2:20",
-    "thumbnail": "tutorials/autoteach-flightgear-bank/thumbnail.jpg",
-    "captions_vtt": "tutorials/autoteach-flightgear-bank/captions-en.vtt",
-    "chapters": [
-     [
-      0,
-      "The AI watches a flight"
-     ],
-     [
-      22,
-      "How it works"
-     ],
-     [
-      47,
-      "The honest score"
-     ],
-     [
-      79,
-      "Right, wrong and not scored"
-     ],
-     [
-      90,
-      "Back to the flight"
-     ],
-     [
-      112,
-      "Try it yourself"
-     ]
-    ],
-    "short": "tutorials/autoteach-flightgear-bank/tutorial-9x16.mp4",
-    "short_duration": "2:20",
-    "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template v3",
-    "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; a scripted pilot flies the plane and the model only watches."
-   },
-   "genre": "flying",
-   "cover": "images/catalog/flightgear.jpg",
-   "card_line": "Tells if the plane banks left, flies level or banks right.",
-   "score_line": "92% right at new airports",
-   "audience": "public",
-   "listed": true,
-   "screenshots": [
-    "images/gallery/flightgear-1.jpg",
-    "images/gallery/flightgear-2.jpg",
-    "images/gallery/flightgear-3.jpg",
-    "images/gallery/flightgear-4.jpg"
-   ],
-   "featured": true
-  },
-  {
-   "id": "gfootball-ball",
-   "repo": "ruslanmv/autoteach-gfootball-ball",
-   "audience": "public",
-   "badge": "✅ Recommended",
-   "genre": "sports",
-   "title": "Google Research Football",
-   "cover": "images/catalog/gfootball.jpg",
-   "card_line": "Says where the ball is: in defence, midfield or attack.",
-   "score_line": "744/863 right on 3 new matches (86%)",
-   "pitch": "A free 3D football game made for AI research. Our AI watches the match and says which third of the pitch the ball is in.",
-   "verdict": {
-    "headline": "86% right",
-    "detail": "on 3 new matches (744 of 863 pictures)",
-    "note": "(the honest test on matches the AI never trained on; see the model card)"
-   },
-   "facts": [
-    [
-     "What the AI does",
-     "Says where the ball is: in defence, midfield or attack."
-    ],
-    [
-     "Honest test",
-     "744/863 right on 3 new matches (86%), macro-F1 0.86; guessing 0.19"
-    ],
-    [
-     "Runs on",
-     "Your PC, offline. No graphics card needed for the AI."
-    ],
-    [
-     "Game",
-     "Google Research Football · free · open source · 3D football · Apache-2.0"
-    ]
-   ],
-   "tags": [
-    "Sports",
-    "3D football",
-    "Free",
-    "Open source",
-    "Offline"
-   ],
-   "links": {
-    "ai": "https://huggingface.co/ruslanmv/autoteach-gfootball-ball",
-    "game": "https://github.com/google-research/football"
-   },
-   "requirements": [
-    [
-     "App",
-     "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
-     "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
-    ]
-   ],
-   "media": [
-    {
-     "kind": "clean",
-     "label": "🎬 Clean capture",
-     "sub": "no overlay",
-     "src": "presentation/autoteach-gfootball-ball.mp4",
-     "poster": "images/catalog/gfootball.jpg"
-    },
-    {
-     "kind": "evidence",
-     "label": "🔬 Test clip",
-     "sub": "the AI on new levels",
-     "poster": "images/catalog/gfootball.jpg",
-     "src": "autoteach-gfootball-ball.mp4"
-    }
-   ],
-   "tutorial": {
-    "title": "Google Research Football AI: Where is the ball?",
-    "video": "tutorials/autoteach-gfootball-ball/tutorial-16x9.mp4",
-    "video_sha256": "207947ceda6a41bd8236af9b3580ba953e645a8a1cdcca89356d01ac33c36c40",
-    "duration": "2:35",
-    "thumbnail": "tutorials/autoteach-gfootball-ball/thumbnail.jpg",
-    "captions_vtt": "tutorials/autoteach-gfootball-ball/captions-en.vtt",
-    "chapters": [
-     [
-      0,
-      "The AI in action"
-     ],
-     [
-      28,
-      "How it works"
-     ],
-     [
-      51,
-      "The honest score"
-     ],
-     [
-      83,
-      "Right, wrong and not scored"
-     ],
-     [
-      104,
-      "Back to the game"
-     ],
-     [
-      126,
-      "Try it yourself"
-     ]
-    ],
-    "short": "tutorials/autoteach-gfootball-ball/tutorial-9x16.mp4",
-    "short_duration": "2:35",
-    "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template 3",
-    "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our rule-based controller plays the yellow team and the model only watches."
-   },
-   "listed": true,
-   "screenshots": [
-    "images/gallery/gfootball-ball-1.jpg",
-    "images/gallery/gfootball-ball-2.jpg",
-    "images/gallery/gfootball-ball-3.jpg"
-   ]
-  },
-  {
-   "id": "xonotic-arena",
-   "repo": "ruslanmv/autoteach-xonotic-arena",
-   "audience": "public",
-   "badge": "✅ Recommended",
-   "genre": "shooter",
-   "title": "Xonotic",
-   "cover": "images/catalog/xonotic.jpg",
-   "card_line": "Says which of 5 arenas the match is in.",
-   "score_line": "316/494 right in 5 new matches (64%)",
-   "pitch": "A free, fast 3D arena shooter with bright sci-fi arenas. Bots fight, our camera follows them, and our AI says which arena it is.",
-   "verdict": {
-    "headline": "64% right",
-    "detail": "in 5 new matches (316 of 494 pictures)",
-    "note": "(the honest test on matches the AI never trained on; see the model card)"
-   },
-   "facts": [
-    [
-     "What the AI does",
-     "Says which of 5 arenas the match is in."
-    ],
-    [
-     "Honest test",
-     "316/494 right in 5 new matches (64%), macro-F1 0.63; guessing 0.07. Grey metal walls are the hard part."
-    ],
-    [
-     "Runs on",
-     "Your PC, offline. No graphics card needed for the AI."
-    ],
-    [
-     "Game",
-     "Xonotic · free · open source · arena shooter · GPL"
-    ]
-   ],
-   "tags": [
-    "Shooter",
-    "3D",
-    "Free",
-    "Open source",
-    "Offline"
-   ],
-   "links": {
-    "ai": "https://huggingface.co/ruslanmv/autoteach-xonotic-arena",
-    "game": "https://xonotic.org/"
-   },
-   "requirements": [
-    [
-     "App",
-     "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
-     "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
-    ]
-   ],
-   "media": [
-    {
-     "kind": "clean",
-     "label": "🎬 Clean capture",
-     "sub": "no overlay",
-     "src": "presentation/autoteach-xonotic-arena.mp4",
-     "poster": "images/catalog/xonotic.jpg"
-    },
-    {
-     "kind": "evidence",
-     "label": "🔬 Test clip",
-     "sub": "the AI on new levels",
-     "poster": "images/catalog/xonotic.jpg",
-     "src": "autoteach-xonotic-arena.mp4"
-    }
-   ],
-   "tutorial": {
-    "title": "Why Was This Xonotic AI 100% Sure and Wrong?",
-    "video": "tutorials/autoteach-xonotic-arena/tutorial-16x9.mp4",
-    "video_sha256": "faf606af2f1d0dab78195136817a0cd12bbba0ab5e8f8f94be7d1066469f96b3",
-    "duration": "2:37",
-    "thumbnail": "tutorials/autoteach-xonotic-arena/thumbnail.jpg",
-    "captions_vtt": "tutorials/autoteach-xonotic-arena/captions-en.vtt",
-    "chapters": [
-     [
-      0,
-      "The AI in action"
-     ],
-     [
-      26,
-      "How it works"
-     ],
-     [
-      51,
-      "The honest score"
-     ],
-     [
-      91,
-      "Right, wrong and not scored"
-     ],
-     [
-      107,
-      "Back to the game"
-     ],
-     [
-      129,
-      "Try it yourself"
-     ]
-    ],
-    "short": "tutorials/autoteach-xonotic-arena/tutorial-9x16.mp4",
-    "short_duration": "2:37",
-    "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template 3",
-    "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; Xonotic's own built-in bots play; our client spectates and the model only watches."
-   },
-   "listed": true,
-   "screenshots": [
-    "images/gallery/xonotic-arena-1.jpg",
-    "images/gallery/xonotic-arena-2.jpg",
-    "images/gallery/xonotic-arena-3.jpg"
-   ]
-  },
-  {
-   "id": "veloren-time",
-   "repo": "ruslanmv/autoteach-veloren-time",
-   "audience": "public",
-   "badge": "✅ Recommended",
-   "genre": "rpg",
-   "title": "Veloren",
-   "cover": "images/catalog/veloren.jpg",
-   "card_line": "Says the time of day: dawn, noon, dusk or night.",
-   "score_line": "102/227 right in a new world (45%)",
-   "pitch": "A free open-world voxel RPG with huge worlds, forests, snow and auroras. Our AI flies over a world it never saw and says the time of day.",
-   "verdict": {
-    "headline": "45% right",
-    "detail": "in a whole new world (102 of 227 pictures)",
-    "note": "(the honest test on a world the AI never trained on; see the model card)"
-   },
-   "facts": [
-    [
-     "What the AI does",
-     "Says the time of day: dawn, noon, dusk or night."
-    ],
-    [
-     "Honest test",
-     "102/227 right in a new world (45%), macro-F1 0.50; guessing 0.12. Noon is easy; dawn and dusk get swapped."
-    ],
-    [
-     "Runs on",
-     "Your PC, offline. No graphics card needed for the AI."
-    ],
-    [
-     "Game",
-     "Veloren · free · open source · open-world voxel RPG · GPL-3.0"
-    ]
-   ],
-   "tags": [
-    "RPG",
-    "Open world",
-    "3D",
-    "Free",
-    "Open source",
-    "Offline"
-   ],
-   "links": {
-    "ai": "https://huggingface.co/ruslanmv/autoteach-veloren-time",
-    "game": "https://veloren.net/"
-   },
-   "requirements": [
-    [
-     "App",
-     "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
-     "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
-    ]
-   ],
-   "media": [
-    {
-     "kind": "evidence",
-     "label": "🔬 Test clip",
-     "sub": "the AI on new levels",
-     "poster": "images/catalog/veloren.jpg",
-     "src": "autoteach-veloren-time.mp4"
-    }
-   ],
-   "tutorial": null,
-   "listed": true,
-   "screenshots": [
-    "images/gallery/veloren-time-1.jpg",
-    "images/gallery/veloren-time-2.jpg",
-    "images/gallery/veloren-time-3.jpg"
-   ]
-  },
-  {
-   "id": "flightgear-play",
-   "repo": "ruslanmv/autoteach-flightgear-play",
-   "audience": "public",
-   "badge": "🎮 Runnable",
-   "genre": "flying",
-   "title": "FlightGear (the AI flies)",
-   "cover": "images/catalog/flightgear-play.jpg",
-   "card_line": "The AI keeps the plane's wings level through gusts, from the picture alone.",
-   "score_line": "wings level 57% of each minute (hands-off 6%)",
-   "pitch": "A free, realistic flight simulator. Gusts keep rolling the plane; our AI watches the screen and moves the ailerons to level the wings.",
-   "verdict": {
-    "headline": "Wings level 57% of the time",
-    "detail": "9 one-minute flights at 3 airports it never trained on",
-    "note": "(a real flying test: hands-off 6%, an autopilot that reads the true roll 62%; see the model card)"
-   },
-   "facts": [
-    [
-     "What the AI does",
-     "Flies the ailerons from the picture (elevator: a simple height-hold rule)."
-    ],
-    [
-     "Honest test",
-     "9 flights through gusts: wings level 57% (hands-off 6%, autopilot 62%). New flights: 54-62%."
-    ],
-    [
-     "Runs on",
-     "Your PC, offline, with FlightGear installed."
-    ],
-    [
-     "Game",
-     "FlightGear · free · open source · flight simulator · GPL-2.0"
-    ]
-   ],
-   "tags": [
-    "Runnable",
-    "Flying",
-    "Simulator",
-    "3D",
-    "Free",
-    "Open source",
-    "Offline"
-   ],
-   "links": {
-    "ai": "https://huggingface.co/ruslanmv/autoteach-flightgear-play",
-    "game": "https://www.flightgear.org/"
-   },
-   "requirements": [
-    [
-     "App",
-     "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
-     "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
-    ]
-   ],
-   "media": [
-    {
-     "kind": "evidence",
-     "label": "🎮 The AI flying",
-     "sub": "a new flight, real speed",
-     "poster": "images/catalog/flightgear-play.jpg",
-     "src": "autoteach-flightgear-play.mp4"
-    }
-   ],
-   "tutorial": null,
-   "listed": true,
-   "screenshots": [],
-   "kind": "runnable"
-  },
-  {
-   "id": "metadrive-traffic",
-   "repo": "ruslanmv/autoteach-metadrive-traffic",
-   "audience": "dev",
-   "badge": "🧪 Test world",
-   "genre": "driving",
-   "title": "MetaDrive",
-   "cover": "images/catalog/metadrive.jpg",
-   "card_line": "Spots when a car is close ahead, from the car camera.",
-   "score_line": "93% right on new maps",
-   "pitch": "Spots when a car is close ahead, from the car camera.",
-   "verdict": {
-    "headline": "93% right on new maps",
-    "detail": "",
-    "note": "(the honest test on new levels, maps or worlds the AI never trained on; see the model card)"
-   },
-   "facts": [
-    [
-     "What the AI does",
-     "Spots when a car is close ahead, from the car camera."
-    ],
-    [
-     "Honest test",
-     "93% right on new maps (new levels, maps or worlds it never trained on)"
-    ],
-    [
-     "Runs on",
-     "Your PC, offline. No graphics card needed for the AI."
-    ],
-    [
-     "Game",
-     "MetaDrive · free · open source · Driving · Apache-2.0"
-    ]
-   ],
-   "tags": [
-    "Driving",
-    "Test world",
-    "Free",
-    "Open source",
-    "Offline"
-   ],
-   "links": {
-    "ai": "https://huggingface.co/ruslanmv/autoteach-metadrive-traffic",
-    "game": "https://github.com/metadriverse/metadrive"
-   },
-   "requirements": [
-    [
-     "App",
-     "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
-     "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
-    ],
-    [
-     "Game",
-     "MetaDrive from its official site.",
-     "https://github.com/metadriverse/metadrive"
-    ],
-    [
-     "AI",
-     "a normal CPU is enough; everything stays on your computer.",
-     null
-    ]
-   ],
-   "media": [
-    {
-     "kind": "showcase",
-     "label": "▶ Gameplay",
-     "sub": "30 fps · real gameplay",
-     "src": "showcase/autoteach-metadrive-traffic.mp4",
-     "poster": "images/catalog/metadrive.jpg"
-    },
-    {
-     "kind": "evidence",
-     "label": "🔬 Test clip",
-     "sub": "the AI on new levels",
-     "poster": "images/catalog/metadrive.jpg",
-     "src": "autoteach-metadrive-traffic.mp4"
-    }
-   ],
-   "tutorial": null,
-   "listed": true,
-   "screenshots": [
-    "images/gallery/metadrive-traffic-1.jpg",
-    "images/gallery/metadrive-traffic-2.jpg",
-    "images/gallery/metadrive-traffic-3.jpg",
-    "images/gallery/metadrive-traffic-4.jpg"
-   ],
-   "featured": true
-  },
-  {
-   "id": "flare-screens",
-   "repo": "ruslanmv/autoteach-flare-screens",
-   "audience": "dev",
-   "badge": "🧪 Test world",
-   "genre": "rpg",
-   "title": "Flare",
-   "cover": "images/catalog/flare.jpg",
-   "card_line": "Knows which screen is open: walking, inventory, character, powers…",
-   "score_line": "90/90 on a new play session",
-   "pitch": "Knows which screen is open: walking, inventory, character, powers…",
-   "verdict": {
-    "headline": "90/90 on a new play session",
-    "detail": "",
-    "note": "(the honest test on new levels, maps or worlds the AI never trained on; see the model card)"
-   },
-   "facts": [
-    [
-     "What the AI does",
-     "Knows which screen is open: walking, inventory, character, powers…"
-    ],
-    [
-     "Honest test",
-     "90/90 on a new play session (new levels, maps or worlds it never trained on)"
-    ],
-    [
-     "Runs on",
-     "Your PC, offline. No graphics card needed for the AI."
-    ],
-    [
-     "Game",
-     "Flare · free · open source · Fantasy RPG · GPL-3.0 · art CC-BY-SA"
-    ]
-   ],
-   "tags": [
-    "Fantasy RPG",
-    "Test world",
-    "Free",
-    "Open source",
-    "Offline"
-   ],
-   "links": {
-    "ai": "https://huggingface.co/ruslanmv/autoteach-flare-screens",
-    "game": "https://flarerpg.org/"
-   },
-   "requirements": [
-    [
-     "App",
-     "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
-     "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
-    ],
-    [
-     "Game",
-     "Flare from its official site.",
-     "https://flarerpg.org/"
-    ],
-    [
-     "AI",
-     "a normal CPU is enough; everything stays on your computer.",
-     null
-    ]
-   ],
-   "media": [
-    {
-     "kind": "showcase",
-     "label": "▶ Gameplay",
-     "sub": "30 fps · real gameplay",
-     "src": "showcase/autoteach-flare-screens.mp4",
-     "poster": "images/catalog/flare.jpg"
-    },
-    {
-     "kind": "evidence",
-     "label": "🔬 Test clip",
-     "sub": "the AI on new levels",
-     "poster": "images/catalog/flare.jpg",
-     "src": "autoteach-flare-screens.mp4"
-    }
-   ],
-   "tutorial": null,
-   "listed": true,
-   "screenshots": [
-    "images/gallery/flare-screens-1.jpg",
-    "images/gallery/flare-screens-2.jpg",
-    "images/gallery/flare-screens-3.jpg",
-    "images/gallery/flare-screens-4.jpg"
-   ],
-   "featured": true
-  },
-  {
-   "id": "supertux-world",
-   "repo": "ruslanmv/autoteach-supertux-world",
-   "audience": "dev",
-   "badge": "🧪 Test world",
-   "genre": "platformer",
-   "title": "SuperTux",
-   "cover": "images/catalog/supertux.jpg",
-   "card_line": "Knows which world you're in: ice, forest or night.",
-   "score_line": "130/130 ice & forest on new levels (night: weak)",
-   "pitch": "Knows which world you're in: ice, forest or night.",
-   "verdict": {
-    "headline": "130/130 ice & forest on new levels (night: weak)",
-    "detail": "",
-    "note": "(the honest test on new levels, maps or worlds the AI never trained on; see the model card)"
-   },
-   "facts": [
-    [
-     "What the AI does",
-     "Knows which world you're in: ice, forest or night."
-    ],
-    [
-     "Honest test",
-     "130/130 ice & forest on new levels (night: weak) (new levels, maps or worlds it never trained on)"
-    ],
-    [
-     "Runs on",
-     "Your PC, offline. No graphics card needed for the AI."
-    ],
-    [
-     "Game",
-     "SuperTux · free · open source · Platformer · GPL-3.0"
-    ]
-   ],
-   "tags": [
-    "Platformer",
-    "Test world",
-    "Free",
-    "Open source",
-    "Offline"
-   ],
-   "links": {
-    "ai": "https://huggingface.co/ruslanmv/autoteach-supertux-world",
-    "game": "https://www.supertux.org/"
-   },
-   "requirements": [
-    [
-     "App",
-     "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
-     "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
-    ],
-    [
-     "Game",
-     "SuperTux from its official site.",
-     "https://www.supertux.org/"
-    ],
-    [
-     "AI",
-     "a normal CPU is enough; everything stays on your computer.",
-     null
-    ]
-   ],
-   "media": [
-    {
-     "kind": "showcase",
-     "label": "▶ Gameplay",
-     "sub": "30 fps · real gameplay",
-     "src": "showcase/autoteach-supertux-world.mp4",
-     "poster": "images/catalog/supertux.jpg"
-    },
-    {
-     "kind": "evidence",
-     "label": "🔬 Test clip",
-     "sub": "the AI on new levels",
-     "poster": "images/catalog/supertux.jpg",
-     "src": "autoteach-supertux-world.mp4"
-    }
-   ],
-   "tutorial": null,
-   "listed": true,
-   "screenshots": [
-    "images/gallery/supertux-world-1.jpg",
-    "images/gallery/supertux-world-2.jpg",
-    "images/gallery/supertux-world-3.jpg",
-    "images/gallery/supertux-world-4.jpg"
-   ]
-  },
-  {
-   "id": "openttd-climate",
-   "repo": "ruslanmv/autoteach-openttd-climate",
-   "audience": "dev",
-   "badge": "🧪 Test world",
-   "genre": "strategy",
-   "title": "OpenTTD",
-   "cover": "images/catalog/openttd.jpg",
-   "card_line": "Knows the map's climate: temperate, arctic, tropic or toyland.",
-   "score_line": "164/240 on new maps",
-   "pitch": "Knows the map's climate: temperate, arctic, tropic or toyland.",
-   "verdict": {
-    "headline": "164/240 on new maps",
-    "detail": "",
-    "note": "(the honest test on new levels, maps or worlds the AI never trained on; see the model card)"
-   },
-   "facts": [
-    [
-     "What the AI does",
-     "Knows the map's climate: temperate, arctic, tropic or toyland."
-    ],
-    [
-     "Honest test",
-     "164/240 on new maps (new levels, maps or worlds it never trained on)"
-    ],
-    [
-     "Runs on",
-     "Your PC, offline. No graphics card needed for the AI."
-    ],
-    [
-     "Game",
-     "OpenTTD · free · open source · Transport tycoon · GPL-2.0"
-    ]
-   ],
-   "tags": [
-    "Transport tycoon",
-    "Test world",
-    "Free",
-    "Open source",
-    "Offline"
-   ],
-   "links": {
-    "ai": "https://huggingface.co/ruslanmv/autoteach-openttd-climate",
-    "game": "https://www.openttd.org/"
-   },
-   "requirements": [
-    [
-     "App",
-     "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
-     "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
-    ],
-    [
-     "Game",
-     "OpenTTD from its official site.",
-     "https://www.openttd.org/"
-    ],
-    [
-     "AI",
-     "a normal CPU is enough; everything stays on your computer.",
-     null
-    ]
-   ],
-   "media": [
-    {
-     "kind": "showcase",
-     "label": "▶ Gameplay",
-     "sub": "30 fps · real gameplay",
-     "src": "showcase/autoteach-openttd-climate.mp4",
-     "poster": "images/catalog/openttd.jpg"
-    },
-    {
-     "kind": "evidence",
-     "label": "🔬 Test clip",
-     "sub": "the AI on new levels",
-     "poster": "images/catalog/openttd.jpg",
-     "src": "autoteach-openttd-climate.mp4"
-    }
-   ],
-   "tutorial": null,
-   "listed": true,
-   "screenshots": [
-    "images/gallery/openttd-climate-1.jpg",
-    "images/gallery/openttd-climate-2.jpg",
-    "images/gallery/openttd-climate-3.jpg",
-    "images/gallery/openttd-climate-4.jpg"
-   ]
-  },
-  {
-   "id": "luanti-look",
-   "repo": "ruslanmv/autoteach-luanti-look",
-   "audience": "dev",
-   "badge": "🧪 Test world",
-   "genre": "survival",
-   "title": "Luanti",
-   "cover": "images/catalog/luanti.jpg",
-   "card_line": "Says what you're looking at: sky, ground, tree, water, stone…",
-   "score_line": "376/713 in new worlds (sky & water best)",
-   "pitch": "Says what you're looking at: sky, ground, tree, water, stone…",
-   "verdict": {
-    "headline": "376/713 in new worlds (sky & water best)",
-    "detail": "",
-    "note": "(the honest test on new levels, maps or worlds the AI never trained on; see the model card)"
-   },
-   "facts": [
-    [
-     "What the AI does",
-     "Says what you're looking at: sky, ground, tree, water, stone…"
-    ],
-    [
-     "Honest test",
-     "376/713 in new worlds (sky & water best) (new levels, maps or worlds it never trained on)"
-    ],
-    [
-     "Runs on",
-     "Your PC, offline. No graphics card needed for the AI."
-    ],
-    [
-     "Game",
-     "Luanti · free · open source · Block world, like Minecraft · LGPL-2.1"
-    ]
-   ],
-   "tags": [
-    "Block world, like Minecraft",
-    "Test world",
-    "Free",
-    "Open source",
-    "Offline"
-   ],
-   "links": {
-    "ai": "https://huggingface.co/ruslanmv/autoteach-luanti-look",
-    "game": "https://www.luanti.org/"
-   },
-   "requirements": [
-    [
-     "App",
-     "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
-     "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
-    ],
-    [
-     "Game",
-     "Luanti from its official site.",
-     "https://www.luanti.org/"
-    ],
-    [
-     "AI",
-     "a normal CPU is enough; everything stays on your computer.",
-     null
-    ]
-   ],
-   "media": [
-    {
-     "kind": "showcase",
-     "label": "▶ Gameplay",
-     "sub": "30 fps · real gameplay",
-     "src": "showcase/autoteach-luanti-look.mp4",
-     "poster": "images/catalog/luanti.jpg"
-    },
-    {
-     "kind": "evidence",
-     "label": "🔬 Test clip",
-     "sub": "the AI on new levels",
-     "poster": "images/catalog/luanti.jpg",
-     "src": "autoteach-luanti-look.mp4"
-    }
-   ],
-   "tutorial": null,
-   "listed": true,
-   "screenshots": [
-    "images/gallery/luanti-look-1.jpg",
-    "images/gallery/luanti-look-2.jpg",
-    "images/gallery/luanti-look-3.jpg",
-    "images/gallery/luanti-look-4.jpg"
-   ],
-   "featured": true
-  },
-  {
-   "id": "endless-sky-screens",
-   "repo": "ruslanmv/autoteach-endless-sky-screens",
-   "audience": "dev",
-   "badge": "🧪 Test world",
-   "genre": "flying",
-   "title": "Endless Sky",
-   "cover": "images/catalog/endless-sky.jpg",
-   "card_line": "Knows which screen is open: landed, flying, map or pilot info.",
-   "score_line": "104/108 in new star systems",
-   "pitch": "Knows which screen is open: landed, flying, map or pilot info.",
-   "verdict": {
-    "headline": "104/108 in new star systems",
-    "detail": "",
-    "note": "(the honest test on new levels, maps or worlds the AI never trained on; see the model card)"
-   },
-   "facts": [
-    [
-     "What the AI does",
-     "Knows which screen is open: landed, flying, map or pilot info."
-    ],
-    [
-     "Honest test",
-     "104/108 in new star systems (new levels, maps or worlds it never trained on)"
-    ],
-    [
-     "Runs on",
-     "Your PC, offline. No graphics card needed for the AI."
-    ],
-    [
-     "Game",
-     "Endless Sky · free · open source · Space trading & combat · GPL-3.0"
-    ]
-   ],
-   "tags": [
-    "Space trading & combat",
-    "Test world",
-    "Free",
-    "Open source",
-    "Offline"
-   ],
-   "links": {
-    "ai": "https://huggingface.co/ruslanmv/autoteach-endless-sky-screens",
-    "game": "https://endless-sky.github.io/"
-   },
-   "requirements": [
-    [
-     "App",
-     "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
-     "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
-    ],
-    [
-     "Game",
-     "Endless Sky from its official site.",
-     "https://endless-sky.github.io/"
-    ],
-    [
-     "AI",
-     "a normal CPU is enough; everything stays on your computer.",
-     null
-    ]
-   ],
-   "media": [
-    {
-     "kind": "showcase",
-     "label": "▶ Gameplay",
-     "sub": "30 fps · real gameplay",
-     "src": "showcase/autoteach-endless-sky-screens.mp4",
-     "poster": "images/catalog/endless-sky.jpg"
-    },
-    {
-     "kind": "evidence",
-     "label": "🔬 Test clip",
-     "sub": "the AI on new levels",
-     "poster": "images/catalog/endless-sky.jpg",
-     "src": "autoteach-endless-sky-screens.mp4"
-    }
-   ],
-   "tutorial": null,
-   "listed": true,
-   "screenshots": [
-    "images/gallery/endless-sky-screens-1.jpg",
-    "images/gallery/endless-sky-screens-2.jpg",
-    "images/gallery/endless-sky-screens-3.jpg",
-    "images/gallery/endless-sky-screens-4.jpg"
-   ]
-  },
-  {
-   "id": "widelands-world",
-   "repo": "ruslanmv/autoteach-widelands-world",
-   "audience": "dev",
-   "badge": "🧪 Test world",
-   "genre": "strategy",
-   "title": "Widelands",
-   "cover": "images/catalog/widelands.jpg",
-   "card_line": "Knows the land type of the map: summer, winter, desert or wasteland.",
-   "score_line": "197/364 on new maps (wasteland is hard)",
-   "pitch": "Knows the land type of the map: summer, winter, desert or wasteland.",
-   "verdict": {
-    "headline": "197/364 on new maps (wasteland is hard)",
-    "detail": "",
-    "note": "(the honest test on new levels, maps or worlds the AI never trained on; see the model card)"
-   },
-   "facts": [
-    [
-     "What the AI does",
-     "Knows the land type of the map: summer, winter, desert or wasteland."
-    ],
-    [
-     "Honest test",
-     "197/364 on new maps (wasteland is hard) (new levels, maps or worlds it never trained on)"
-    ],
-    [
-     "Runs on",
-     "Your PC, offline. No graphics card needed for the AI."
-    ],
-    [
-     "Game",
-     "Widelands · free · open source · Settlers-style strategy · GPL-2.0"
-    ]
-   ],
-   "tags": [
-    "Settlers-style strategy",
-    "Test world",
-    "Free",
-    "Open source",
-    "Offline"
-   ],
-   "links": {
-    "ai": "https://huggingface.co/ruslanmv/autoteach-widelands-world",
-    "game": "https://www.widelands.org/"
-   },
-   "requirements": [
-    [
-     "App",
-     "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
-     "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
-    ],
-    [
-     "Game",
-     "Widelands from its official site.",
-     "https://www.widelands.org/"
-    ],
-    [
-     "AI",
-     "a normal CPU is enough; everything stays on your computer.",
-     null
-    ]
-   ],
-   "media": [
-    {
-     "kind": "showcase",
-     "label": "▶ Gameplay",
-     "sub": "30 fps · real gameplay",
-     "src": "showcase/autoteach-widelands-world.mp4",
-     "poster": "images/catalog/widelands.jpg"
-    },
-    {
-     "kind": "evidence",
-     "label": "🔬 Test clip",
-     "sub": "the AI on new levels",
-     "poster": "images/catalog/widelands.jpg",
-     "src": "autoteach-widelands-world.mp4"
-    }
-   ],
-   "tutorial": null,
-   "listed": true,
-   "screenshots": [
-    "images/gallery/widelands-world-1.jpg",
-    "images/gallery/widelands-world-2.jpg",
-    "images/gallery/widelands-world-3.jpg",
-    "images/gallery/widelands-world-4.jpg"
-   ],
-   "featured": true
-  },
-  {
-   "id": "crafter-facing",
-   "repo": "ruslanmv/autoteach-crafter-facing",
-   "audience": "dev",
-   "badge": "🧪 Test world",
-   "genre": "survival",
-   "title": "Crafter",
-   "cover": "images/catalog/crafter.jpg",
-   "card_line": "Says what is in front of you: grass, tree, water, stone or sand.",
-   "score_line": "3601/3610 in new worlds",
-   "pitch": "Says what is in front of you: grass, tree, water, stone or sand.",
-   "verdict": {
-    "headline": "3601/3610 in new worlds",
-    "detail": "",
-    "note": "(the honest test on new levels, maps or worlds the AI never trained on; see the model card)"
-   },
-   "facts": [
-    [
-     "What the AI does",
-     "Says what is in front of you: grass, tree, water, stone or sand."
-    ],
-    [
-     "Honest test",
-     "3601/3610 in new worlds (new levels, maps or worlds it never trained on)"
-    ],
-    [
-     "Runs on",
-     "Your PC, offline. No graphics card needed for the AI."
-    ],
-    [
-     "Game",
-     "Crafter · free · open source · Survival, like Minecraft · MIT"
-    ]
-   ],
-   "tags": [
-    "Survival, like Minecraft",
-    "Test world",
-    "Free",
-    "Open source",
-    "Offline"
-   ],
-   "links": {
-    "ai": "https://huggingface.co/ruslanmv/autoteach-crafter-facing",
-    "game": "https://github.com/danijar/crafter"
-   },
-   "requirements": [
-    [
-     "App",
-     "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
-     "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
-    ],
-    [
-     "Game",
-     "Crafter from its official site.",
-     "https://github.com/danijar/crafter"
-    ],
-    [
-     "AI",
-     "a normal CPU is enough; everything stays on your computer.",
-     null
-    ]
-   ],
-   "media": [
-    {
-     "kind": "showcase",
-     "label": "▶ Gameplay",
-     "sub": "30 fps · real gameplay",
-     "src": "showcase/autoteach-crafter-facing.mp4",
-     "poster": "images/catalog/crafter.jpg"
-    },
-    {
-     "kind": "evidence",
-     "label": "🔬 Test clip",
-     "sub": "the AI on new levels",
-     "poster": "images/catalog/crafter.jpg",
-     "src": "autoteach-crafter-facing.mp4"
-    }
-   ],
-   "tutorial": null,
-   "listed": true,
-   "screenshots": [
-    "images/gallery/crafter-facing-1.jpg",
-    "images/gallery/crafter-facing-2.jpg",
-    "images/gallery/crafter-facing-3.jpg",
-    "images/gallery/crafter-facing-4.jpg"
-   ]
-  },
-  {
-   "id": "vizdoom-monster",
-   "repo": "ruslanmv/autoteach-vizdoom-monster",
-   "audience": "dev",
-   "badge": "🧪 Test world",
-   "genre": "shooter",
-   "title": "ViZDoom + Freedoom",
-   "cover": "images/catalog/vizdoom.jpg",
-   "card_line": "Finds the nearest monster: left, center, right or none.",
-   "score_line": "1564/1611 in new games",
-   "pitch": "Finds the nearest monster: left, center, right or none.",
-   "verdict": {
-    "headline": "1564/1611 in new games",
-    "detail": "",
-    "note": "(the honest test on new levels, maps or worlds the AI never trained on; see the model card)"
-   },
-   "facts": [
-    [
-     "What the AI does",
-     "Finds the nearest monster: left, center, right or none."
-    ],
-    [
-     "Honest test",
-     "1564/1611 in new games (new levels, maps or worlds it never trained on)"
-    ],
-    [
-     "Runs on",
-     "Your PC, offline. No graphics card needed for the AI."
-    ],
-    [
-     "Game",
-     "ViZDoom + Freedoom · free · open source · First-person shooter · MIT · Freedoom BSD"
-    ]
-   ],
-   "tags": [
-    "First-person shooter",
-    "Test world",
-    "Free",
-    "Open source",
-    "Offline"
-   ],
-   "links": {
-    "ai": "https://huggingface.co/ruslanmv/autoteach-vizdoom-monster",
-    "game": "https://vizdoom.farama.org/"
-   },
-   "requirements": [
-    [
-     "App",
-     "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
-     "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
-    ],
-    [
-     "Game",
-     "ViZDoom + Freedoom from its official site.",
-     "https://vizdoom.farama.org/"
-    ],
-    [
-     "AI",
-     "a normal CPU is enough; everything stays on your computer.",
-     null
-    ]
-   ],
-   "media": [
-    {
-     "kind": "showcase",
-     "label": "▶ Gameplay",
-     "sub": "30 fps · real gameplay",
-     "src": "showcase/autoteach-vizdoom-monster.mp4",
-     "poster": "images/catalog/vizdoom.jpg"
-    },
-    {
-     "kind": "evidence",
-     "label": "🔬 Test clip",
-     "sub": "the AI on new levels",
-     "poster": "images/catalog/vizdoom.jpg",
-     "src": "autoteach-vizdoom-monster.mp4"
-    }
-   ],
-   "tutorial": null,
-   "listed": true,
-   "screenshots": [
-    "images/gallery/vizdoom-monster-1.jpg",
-    "images/gallery/vizdoom-monster-2.jpg",
-    "images/gallery/vizdoom-monster-3.jpg",
-    "images/gallery/vizdoom-monster-4.jpg"
-   ]
-  },
-  {
-   "id": "carracing-road",
-   "repo": "ruslanmv/autoteach-carracing-road",
-   "audience": "dev",
-   "badge": "🧪 Test world",
-   "genre": "driving",
-   "title": "CarRacing",
-   "cover": "images/catalog/carracing.jpg",
-   "card_line": "Reads the road ahead: left turn, straight or right turn.",
-   "score_line": "2880/2959 on new tracks",
-   "pitch": "Reads the road ahead: left turn, straight or right turn.",
-   "verdict": {
-    "headline": "2880/2959 on new tracks",
-    "detail": "",
-    "note": "(the honest test on new levels, maps or worlds the AI never trained on; see the model card)"
-   },
-   "facts": [
-    [
-     "What the AI does",
-     "Reads the road ahead: left turn, straight or right turn."
-    ],
-    [
-     "Honest test",
-     "2880/2959 on new tracks (new levels, maps or worlds it never trained on)"
-    ],
-    [
-     "Runs on",
-     "Your PC, offline. No graphics card needed for the AI."
-    ],
-    [
-     "Game",
-     "CarRacing · free · open source · Top-down racing · MIT"
-    ]
-   ],
-   "tags": [
-    "Top-down racing",
-    "Test world",
-    "Free",
-    "Open source",
-    "Offline"
-   ],
-   "links": {
-    "ai": "https://huggingface.co/ruslanmv/autoteach-carracing-road",
-    "game": "https://gymnasium.farama.org/environments/box2d/car_racing/"
-   },
-   "requirements": [
-    [
-     "App",
-     "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
-     "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
-    ],
-    [
-     "Game",
-     "CarRacing from its official site.",
-     "https://gymnasium.farama.org/environments/box2d/car_racing/"
-    ],
-    [
-     "AI",
-     "a normal CPU is enough; everything stays on your computer.",
-     null
-    ]
-   ],
-   "media": [
-    {
-     "kind": "showcase",
-     "label": "▶ Gameplay",
-     "sub": "30 fps · real gameplay",
-     "src": "showcase/autoteach-carracing-road.mp4",
-     "poster": "images/catalog/carracing.jpg"
-    },
-    {
-     "kind": "evidence",
-     "label": "🔬 Test clip",
-     "sub": "the AI on new levels",
-     "poster": "images/catalog/carracing.jpg",
-     "src": "autoteach-carracing-road.mp4"
-    }
-   ],
-   "tutorial": null,
-   "listed": true,
-   "screenshots": [
-    "images/gallery/carracing-road-1.jpg",
-    "images/gallery/carracing-road-2.jpg",
-    "images/gallery/carracing-road-3.jpg",
-    "images/gallery/carracing-road-4.jpg"
-   ]
-  },
-  {
-   "id": "nethack-neighbours",
-   "repo": "ruslanmv/autoteach-nethack-neighbours",
-   "audience": "dev",
-   "badge": "🧪 Test world",
-   "genre": "rpg",
-   "title": "NetHack",
-   "cover": "images/catalog/nethack.jpg",
-   "card_line": "Tells what is next to your hero: a creature, a door or open floor.",
-   "score_line": "3384/3473 in new dungeons",
-   "pitch": "Tells what is next to your hero: a creature, a door or open floor.",
-   "verdict": {
-    "headline": "3384/3473 in new dungeons",
-    "detail": "",
-    "note": "(the honest test on new levels, maps or worlds the AI never trained on; see the model card)"
-   },
-   "facts": [
-    [
-     "What the AI does",
-     "Tells what is next to your hero: a creature, a door or open floor."
-    ],
-    [
-     "Honest test",
-     "3384/3473 in new dungeons (new levels, maps or worlds it never trained on)"
-    ],
-    [
-     "Runs on",
-     "Your PC, offline. No graphics card needed for the AI."
-    ],
-    [
-     "Game",
-     "NetHack · free · open source · Classic dungeon RPG · NetHack GPL"
-    ]
-   ],
-   "tags": [
-    "Classic dungeon RPG",
-    "Test world",
-    "Free",
-    "Open source",
-    "Offline"
-   ],
-   "links": {
-    "ai": "https://huggingface.co/ruslanmv/autoteach-nethack-neighbours",
-    "game": "https://www.nethack.org/"
-   },
-   "requirements": [
-    [
-     "App",
-     "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
-     "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
-    ],
-    [
-     "Game",
-     "NetHack from its official site.",
-     "https://www.nethack.org/"
-    ],
-    [
-     "AI",
-     "a normal CPU is enough; everything stays on your computer.",
-     null
-    ]
-   ],
-   "media": [
-    {
-     "kind": "showcase",
-     "label": "▶ Gameplay",
-     "sub": "30 fps · real gameplay",
-     "src": "showcase/autoteach-nethack-neighbours.mp4",
-     "poster": "images/catalog/nethack.jpg"
-    },
-    {
-     "kind": "evidence",
-     "label": "🔬 Test clip",
-     "sub": "the AI on new levels",
-     "poster": "images/catalog/nethack.jpg",
-     "src": "autoteach-nethack-neighbours.mp4"
-    }
-   ],
-   "tutorial": null,
-   "listed": true,
-   "screenshots": [
-    "images/gallery/nethack-neighbours-1.jpg",
-    "images/gallery/nethack-neighbours-2.jpg",
-    "images/gallery/nethack-neighbours-3.jpg",
-    "images/gallery/nethack-neighbours-4.jpg"
-   ]
-  },
-  {
-   "id": "kaz-danger",
-   "repo": "ruslanmv/autoteach-kaz-danger",
-   "audience": "dev",
-   "badge": "🧪 Test world",
-   "genre": "strategy",
-   "title": "Knights Archers Zombies",
-   "cover": "images/catalog/kaz.jpg",
-   "card_line": "Warns when zombies get close to your defenders.",
-   "score_line": "1674/1687 in new games",
-   "pitch": "Warns when zombies get close to your defenders.",
-   "verdict": {
-    "headline": "1674/1687 in new games",
-    "detail": "",
-    "note": "(the honest test on new levels, maps or worlds the AI never trained on; see the model card)"
-   },
-   "facts": [
-    [
-     "What the AI does",
-     "Warns when zombies get close to your defenders."
-    ],
-    [
-     "Honest test",
-     "1674/1687 in new games (new levels, maps or worlds it never trained on)"
-    ],
-    [
-     "Runs on",
-     "Your PC, offline. No graphics card needed for the AI."
-    ],
-    [
-     "Game",
-     "Knights Archers Zombies · free · open source · Fantasy defence · MIT"
-    ]
-   ],
-   "tags": [
-    "Fantasy defence",
-    "Test world",
-    "Free",
-    "Open source",
-    "Offline"
-   ],
-   "links": {
-    "ai": "https://huggingface.co/ruslanmv/autoteach-kaz-danger",
-    "game": "https://pettingzoo.farama.org/environments/butterfly/knights_archers_zombies/"
-   },
-   "requirements": [
-    [
-     "App",
-     "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
-     "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
-    ],
-    [
-     "Game",
-     "Knights Archers Zombies from its official site.",
-     "https://pettingzoo.farama.org/environments/butterfly/knights_archers_zombies/"
-    ],
-    [
-     "AI",
-     "a normal CPU is enough; everything stays on your computer.",
-     null
-    ]
-   ],
-   "media": [
-    {
-     "kind": "showcase",
-     "label": "▶ Gameplay",
-     "sub": "30 fps · real gameplay",
-     "src": "showcase/autoteach-kaz-danger.mp4",
-     "poster": "images/catalog/kaz.jpg"
-    },
-    {
-     "kind": "evidence",
-     "label": "🔬 Test clip",
-     "sub": "the AI on new levels",
-     "poster": "images/catalog/kaz.jpg",
-     "src": "autoteach-kaz-danger.mp4"
-    }
-   ],
-   "tutorial": null,
-   "listed": true,
-   "screenshots": [
-    "images/gallery/kaz-danger-1.jpg",
-    "images/gallery/kaz-danger-2.jpg",
-    "images/gallery/kaz-danger-3.jpg",
-    "images/gallery/kaz-danger-4.jpg"
-   ]
-  },
-  {
-   "id": "miniworld-box",
-   "repo": "ruslanmv/autoteach-miniworld-box",
-   "audience": "dev",
-   "badge": "🧪 Test world",
-   "genre": "survival",
-   "title": "Miniworld",
-   "cover": "images/catalog/miniworld.jpg",
-   "card_line": "Finds the red box: left, ahead, right or not visible.",
-   "score_line": "1345/1346 in new rooms",
-   "pitch": "Finds the red box: left, ahead, right or not visible.",
-   "verdict": {
-    "headline": "1345/1346 in new rooms",
-    "detail": "",
-    "note": "(the honest test on new levels, maps or worlds the AI never trained on; see the model card)"
-   },
-   "facts": [
-    [
-     "What the AI does",
-     "Finds the red box: left, ahead, right or not visible."
-    ],
-    [
-     "Honest test",
-     "1345/1346 in new rooms (new levels, maps or worlds it never trained on)"
-    ],
-    [
-     "Runs on",
-     "Your PC, offline. No graphics card needed for the AI."
-    ],
-    [
-     "Game",
-     "Miniworld · free · open source · 3D rooms, first person · Apache-2.0"
-    ]
-   ],
-   "tags": [
-    "3D rooms, first person",
-    "Test world",
-    "Free",
-    "Open source",
-    "Offline"
-   ],
-   "links": {
-    "ai": "https://huggingface.co/ruslanmv/autoteach-miniworld-box",
-    "game": "https://miniworld.farama.org/"
-   },
-   "requirements": [
-    [
-     "App",
-     "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
-     "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
-    ],
-    [
-     "Game",
-     "Miniworld from its official site.",
-     "https://miniworld.farama.org/"
-    ],
-    [
-     "AI",
-     "a normal CPU is enough; everything stays on your computer.",
-     null
-    ]
-   ],
-   "media": [
-    {
-     "kind": "showcase",
-     "label": "▶ Gameplay",
-     "sub": "30 fps · real gameplay",
-     "src": "showcase/autoteach-miniworld-box.mp4",
-     "poster": "images/catalog/miniworld.jpg"
-    },
-    {
-     "kind": "evidence",
-     "label": "🔬 Test clip",
-     "sub": "the AI on new levels",
-     "poster": "images/catalog/miniworld.jpg",
-     "src": "autoteach-miniworld-box.mp4"
-    }
-   ],
-   "tutorial": null,
-   "listed": true,
-   "screenshots": [
-    "images/gallery/miniworld-box-1.jpg",
-    "images/gallery/miniworld-box-2.jpg",
-    "images/gallery/miniworld-box-3.jpg",
-    "images/gallery/miniworld-box-4.jpg"
-   ]
-  },
-  {
-   "id": "lunar-pad",
-   "repo": "ruslanmv/autoteach-lunar-pad",
-   "audience": "dev",
-   "badge": "🧪 Test world",
-   "genre": "flying",
-   "title": "LunarLander",
-   "cover": "images/catalog/lunar.jpg",
-   "card_line": "Knows where the landing pad is.",
-   "score_line": "1704/1705 on new flights",
-   "pitch": "Knows where the landing pad is.",
-   "verdict": {
-    "headline": "1704/1705 on new flights",
-    "detail": "",
-    "note": "(the honest test on new levels, maps or worlds the AI never trained on; see the model card)"
-   },
-   "facts": [
-    [
-     "What the AI does",
-     "Knows where the landing pad is."
-    ],
-    [
-     "Honest test",
-     "1704/1705 on new flights (new levels, maps or worlds it never trained on)"
-    ],
-    [
-     "Runs on",
-     "Your PC, offline. No graphics card needed for the AI."
-    ],
-    [
-     "Game",
-     "LunarLander · free · open source · Land a rocket · MIT"
-    ]
-   ],
-   "tags": [
-    "Land a rocket",
-    "Test world",
-    "Free",
-    "Open source",
-    "Offline"
-   ],
-   "links": {
-    "ai": "https://huggingface.co/ruslanmv/autoteach-lunar-pad",
-    "game": "https://gymnasium.farama.org/environments/box2d/lunar_lander/"
-   },
-   "requirements": [
-    [
-     "App",
-     "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
-     "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
-    ],
-    [
-     "Game",
-     "LunarLander from its official site.",
-     "https://gymnasium.farama.org/environments/box2d/lunar_lander/"
-    ],
-    [
-     "AI",
-     "a normal CPU is enough; everything stays on your computer.",
-     null
-    ]
-   ],
-   "media": [
-    {
-     "kind": "showcase",
-     "label": "▶ Gameplay",
-     "sub": "30 fps · real gameplay",
-     "src": "showcase/autoteach-lunar-pad.mp4",
-     "poster": "images/catalog/lunar.jpg"
-    },
-    {
-     "kind": "evidence",
-     "label": "🔬 Test clip",
-     "sub": "the AI on new levels",
-     "poster": "images/catalog/lunar.jpg",
-     "src": "autoteach-lunar-pad.mp4"
-    }
-   ],
-   "tutorial": null,
-   "listed": true,
-   "screenshots": [
-    "images/gallery/lunar-pad-1.jpg",
-    "images/gallery/lunar-pad-2.jpg",
-    "images/gallery/lunar-pad-3.jpg",
-    "images/gallery/lunar-pad-4.jpg"
-   ]
-  },
-  {
-   "id": "highway-lanes",
-   "repo": "ruslanmv/autoteach-highway-lanes",
-   "audience": "dev",
-   "badge": "🧪 Test world",
-   "genre": "driving",
-   "title": "highway-env",
-   "cover": "images/catalog/highway.jpg",
-   "card_line": "Knows which lane your car is in.",
-   "score_line": "300/300 on new drives",
-   "pitch": "Knows which lane your car is in.",
-   "verdict": {
-    "headline": "300/300 on new drives",
-    "detail": "",
-    "note": "(the honest test on new levels, maps or worlds the AI never trained on; see the model card)"
-   },
-   "facts": [
-    [
-     "What the AI does",
-     "Knows which lane your car is in."
-    ],
-    [
-     "Honest test",
-     "300/300 on new drives (new levels, maps or worlds it never trained on)"
-    ],
-    [
-     "Runs on",
-     "Your PC, offline. No graphics card needed for the AI."
-    ],
-    [
-     "Game",
-     "highway-env · free · open source · Highway traffic · MIT"
-    ]
-   ],
-   "tags": [
-    "Highway traffic",
-    "Test world",
-    "Free",
-    "Open source",
-    "Offline"
-   ],
-   "links": {
-    "ai": "https://huggingface.co/ruslanmv/autoteach-highway-lanes",
-    "game": "https://github.com/Farama-Foundation/HighwayEnv"
-   },
-   "requirements": [
-    [
-     "App",
-     "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
-     "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
-    ],
-    [
-     "Game",
-     "highway-env from its official site.",
-     "https://github.com/Farama-Foundation/HighwayEnv"
-    ],
-    [
-     "AI",
-     "a normal CPU is enough; everything stays on your computer.",
-     null
-    ]
-   ],
-   "media": [
-    {
-     "kind": "showcase",
-     "label": "▶ Gameplay",
-     "sub": "30 fps · real gameplay",
-     "src": "showcase/autoteach-highway-lanes.mp4",
-     "poster": "images/catalog/highway.jpg"
-    },
-    {
-     "kind": "evidence",
-     "label": "🔬 Test clip",
-     "sub": "the AI on new levels",
-     "poster": "images/catalog/highway.jpg",
-     "src": "autoteach-highway-lanes.mp4"
-    }
-   ],
-   "tutorial": null,
-   "listed": true,
-   "screenshots": [
-    "images/gallery/highway-lanes-1.jpg",
-    "images/gallery/highway-lanes-2.jpg",
-    "images/gallery/highway-lanes-3.jpg",
-    "images/gallery/highway-lanes-4.jpg"
-   ]
-  },
-  {
-   "id": "mujoco-pose",
-   "repo": "ruslanmv/autoteach-mujoco-pose",
-   "audience": "dev",
-   "badge": "🧪 Test world",
-   "genre": "other",
-   "title": "MuJoCo Humanoid",
-   "cover": "images/catalog/mujoco-humanoid.jpg",
-   "card_line": "Says if the robot body is standing, falling or down.",
-   "score_line": "1,022/1,125 right on 15 new falls (91%)",
-   "pitch": "A free 3D physics robot used by AI researchers everywhere. Our AI watches the body and says if it is standing, falling or already down.",
-   "verdict": {
-    "headline": "91% right",
-    "detail": "on 15 new falls (1,022 of 1,125 pictures)",
-    "note": "(the honest test on falls the AI never trained on; see the model card)"
-   },
-   "facts": [
-    [
-     "What the AI does",
-     "Says if the robot body is standing, falling or down."
-    ],
-    [
-     "Honest test",
-     "1,022/1,125 right on 15 new falls (91%), macro-F1 0.88; guessing 0.27. Hardest: \"falling\" (F1 0.74)"
-    ],
-    [
-     "Runs on",
-     "Your PC, offline. No graphics card needed for the AI."
-    ],
-    [
-     "Game",
-     "MuJoCo + Gymnasium · free · open source · 3D physics · Apache-2.0 / MIT"
-    ]
-   ],
-   "tags": [
-    "3D physics",
-    "Test world",
-    "Free",
-    "Open source",
-    "Offline"
-   ],
-   "links": {
-    "ai": "https://huggingface.co/ruslanmv/autoteach-mujoco-pose",
-    "game": "https://gymnasium.farama.org/environments/mujoco/humanoid/"
-   },
-   "requirements": [
-    [
-     "App",
-     "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
-     "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
-    ]
-   ],
-   "media": [
-    {
-     "kind": "evidence",
-     "label": "🔬 Test clip",
-     "sub": "the AI on new levels",
-     "poster": "images/catalog/mujoco-humanoid.jpg",
-     "src": "autoteach-mujoco-pose.mp4"
-    }
-   ],
-   "tutorial": null,
-   "listed": true,
-   "screenshots": [
-    "images/gallery/mujoco-pose-1.jpg",
-    "images/gallery/mujoco-pose-2.jpg",
-    "images/gallery/mujoco-pose-3.jpg"
-   ]
-  },
-  {
-   "id": "armagetron-phase",
-   "repo": "ruslanmv/autoteach-armagetron-phase",
-   "audience": "dev",
-   "badge": "🧪 Test world",
-   "genre": "racing",
-   "title": "Armagetron Advanced",
-   "cover": "images/catalog/armagetron.jpg",
-   "card_line": "Says how far the light-cycle round has gone: early, mid or late.",
-   "score_line": "421/619 right in 3 new sessions (68%)",
-   "pitch": "A free 3D light-cycle game: cycles leave walls behind them and the last one riding wins. Our AI watches and says how far the round has gone.",
-   "verdict": {
-    "headline": "68% right",
-    "detail": "in 3 new game sessions (421 of 619 pictures)",
-    "note": "(the honest test on rounds the AI never trained on; see the model card)"
-   },
-   "facts": [
-    [
-     "What the AI does",
-     "Says how far the round has gone: early, mid or late."
-    ],
-    [
-     "Honest test",
-     "421/619 right in 3 new sessions (68%), macro-F1 0.69; guessing 0.24. Hardest: \"mid\" (F1 0.49)"
-    ],
-    [
-     "Runs on",
-     "Your PC, offline. No graphics card needed for the AI."
-    ],
-    [
-     "Game",
-     "Armagetron Advanced · free · open source · light cycles · GPL-2.0"
-    ]
-   ],
-   "tags": [
-    "Light cycles",
-    "Test world",
-    "Free",
-    "Open source",
-    "Offline"
-   ],
-   "links": {
-    "ai": "https://huggingface.co/ruslanmv/autoteach-armagetron-phase",
-    "game": "https://www.armagetronad.org/"
-   },
-   "requirements": [
-    [
-     "App",
-     "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
-     "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
-    ]
-   ],
-   "media": [
-    {
-     "kind": "evidence",
-     "label": "🔬 Test clip",
-     "sub": "the AI on new levels",
-     "poster": "images/catalog/armagetron.jpg",
-     "src": "autoteach-armagetron-phase.mp4"
-    }
-   ],
-   "tutorial": null,
-   "listed": true,
-   "screenshots": [
-    "images/gallery/armagetron-phase-1.jpg",
-    "images/gallery/armagetron-phase-2.jpg",
-    "images/gallery/armagetron-phase-3.jpg"
-   ]
-  },
-  {
-   "id": "openarena-arena",
-   "repo": "ruslanmv/autoteach-openarena-arena",
-   "audience": "dev",
-   "badge": "🧪 Test world",
-   "genre": "shooter",
-   "title": "OpenArena",
-   "cover": "images/catalog/openarena.jpg",
-   "card_line": "Says which of 5 arenas the match is in.",
-   "score_line": "506/764 right in 5 new matches (66%)",
-   "pitch": "A free arena shooter in the style of the classics. Bots fight, our camera follows them, and our AI says which arena it is.",
-   "verdict": {
-    "headline": "66% right",
-    "detail": "in 5 new matches (506 of 764 pictures)",
-    "note": "(the honest test on matches the AI never trained on; see the model card)"
-   },
-   "facts": [
-    [
-     "What the AI does",
-     "Says which of 5 arenas the match is in."
-    ],
-    [
-     "Honest test",
-     "506/764 right in 5 new matches (66%), macro-F1 0.66; guessing 0.07. The stone arenas look alike up close."
-    ],
-    [
-     "Runs on",
-     "Your PC, offline. No graphics card needed for the AI."
-    ],
-    [
-     "Game",
-     "OpenArena · free · open source · arena shooter · GPL-2.0"
-    ]
-   ],
-   "tags": [
-    "Shooter",
-    "Test world",
-    "Free",
-    "Open source",
-    "Offline"
-   ],
-   "links": {
-    "ai": "https://huggingface.co/ruslanmv/autoteach-openarena-arena",
-    "game": "https://openarena.ws/"
-   },
-   "requirements": [
-    [
-     "App",
-     "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
-     "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
-    ]
-   ],
-   "media": [
-    {
-     "kind": "evidence",
-     "label": "🔬 Test clip",
-     "sub": "the AI on new levels",
-     "poster": "images/catalog/openarena.jpg",
-     "src": "autoteach-openarena-arena.mp4"
-    }
-   ],
-   "tutorial": null,
-   "listed": true,
-   "screenshots": [
-    "images/gallery/openarena-arena-1.jpg",
-    "images/gallery/openarena-arena-2.jpg",
-    "images/gallery/openarena-arena-3.jpg"
-   ]
-  },
-  {
-   "id": "carracing-play",
-   "repo": "ruslanmv/autoteach-carracing-play",
-   "audience": "dev",
-   "badge": "🎮 Runnable",
-   "genre": "driving",
-   "title": "CarRacing (the AI drives)",
-   "cover": "images/catalog/carracing-play.jpg",
-   "card_line": "The AI steers the car by itself, from the picture alone.",
-   "score_line": "58% of 10 new tracks, never on grass (driving straight: 8%)",
-   "pitch": "A free top-down racing game. Our AI looks at the picture and steers the car itself, 50 times a second.",
-   "verdict": {
-    "headline": "Drives 58% of the track",
-    "detail": "on 10 new tracks in 20 s each, never on grass",
-    "note": "(a real playing test: driving straight covers 8%, random steering 5%; see the model card)"
-   },
-   "facts": [
-    [
-     "What the AI does",
-     "Steers the car by itself from the picture (gas and brake: a simple shared rule)."
-    ],
-    [
-     "Honest test",
-     "10 new tracks: 58% covered, 0% on grass. Straight 8%, random 5%, the teacher 79%."
-    ],
-    [
-     "Runs on",
-     "Your PC, offline. No graphics card needed."
-    ],
-    [
-     "Game",
-     "CarRacing (Gymnasium) · free · open source · MIT"
-    ]
-   ],
-   "tags": [
-    "Runnable",
-    "Racing",
-    "Test world",
-    "Free",
-    "Open source",
-    "Offline"
-   ],
-   "links": {
-    "ai": "https://huggingface.co/ruslanmv/autoteach-carracing-play",
-    "game": "https://gymnasium.farama.org/environments/box2d/car_racing/"
-   },
-   "requirements": [
-    [
-     "App",
-     "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
-     "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
-    ]
-   ],
-   "media": [
-    {
-     "kind": "evidence",
-     "label": "🔬 Test clip",
-     "sub": "the AI on new levels",
-     "poster": "images/catalog/carracing-play.jpg",
-     "src": "autoteach-carracing-play.mp4"
-    }
-   ],
-   "tutorial": null,
-   "listed": true,
-   "screenshots": [],
-   "kind": "runnable"
-  }
- ]
+  ]
 }
