@@ -1,0 +1,106 @@
+{
+ "approvals": {
+  "audience": "dev",
+  "gameplay_approved": false,
+  "media_approved": false,
+  "model_approved": true,
+  "registry": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-approved/resolve/main/approved.json"
+ },
+ "control_certification": null,
+ "evaluation": {
+  "baseline": "always the most common answer (macro-F1); gate needs +0.10 on fresh data",
+  "card_score": "2880/2959 on new tracks",
+  "evaluation_report_sha256": null,
+  "metrics": {
+   "baseline_majority": {
+    "accuracy": 0.40614035087719297,
+    "classes_present": 3,
+    "macro_f1": 0.19255562487003533,
+    "num_classes": 3,
+    "per_class_f1": {
+     "0": 0.0,
+     "1": 0.5777,
+     "2": 0.0
+    },
+    "samples": 1140
+   },
+   "candidate": {
+    "accuracy": 0.9885964912280701,
+    "classes_present": 3,
+    "episodes": 38,
+    "macro_f1": 0.9894061523069709,
+    "num_classes": 3,
+    "per_class_f1": {
+     "0": 0.989,
+     "1": 0.9859,
+     "2": 0.9934
+    },
+    "samples": 1140
+   },
+   "metric": "macro_f1 on held-out test episodes",
+   "previous_accepted": null
+  }
+ },
+ "event_id": "1bbb9baaeb8784f3e43fe6cc932c8d53",
+ "evidence": {
+  "kind": "prediction_clip_on_unseen_data",
+  "sha256": "356807216408818ca2266cea098146ad39c27e605d285bd1e56cd3519b8aff2c",
+  "url": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-carracing-road.mp4"
+ },
+ "game": {
+  "game_digest": null,
+  "game_id": "carracing",
+  "license": "MIT",
+  "official_url": "https://gymnasium.farama.org/environments/box2d/car_racing/",
+  "offline_interface": "pip: gymnasium box2d (setup.sh carracing)",
+  "title": "CarRacing",
+  "version": "Gymnasium CarRacing"
+ },
+ "model": {
+  "architecture": "mobilenet_v3",
+  "hf_commit": "2ab9be18cc7b854ccdaf01d3aec47382bc053483",
+  "label_schema": {
+   "classes": [
+    "left_turn",
+    "straight",
+    "right_turn"
+   ],
+   "type": "single_label"
+  },
+  "limitations": "Answers a question about one picture; it does not play the game.",
+  "manifest_sha256": "261c1a4f5c0cc6424ddba4b142beed2a6aa9644835fd9af52af11544910ecc54",
+  "model_kind": "perception",
+  "model_license": "mit",
+  "model_repo": "ruslanmv/autoteach-carracing-road",
+  "preprocessing": {
+   "color": "RGB",
+   "input_shape": [
+    84,
+    96,
+    3
+   ],
+   "layout": "NCHW",
+   "scale": "x/255"
+  },
+  "task": "scene_recognition",
+  "weights_sha256": "263e47f9ccdcb3ea7a2e3dbfe481255f45c7bc83eb7566518608e9448c4a7593"
+ },
+ "occurred_at": "2026-12-12",
+ "rights": {
+  "credits": "https://gymnasium.farama.org/environments/box2d/car_racing/",
+  "footage": "free open-source game, recorded locally offline; game assets keep their licence",
+  "game_license": "MIT",
+  "model_license": "mit"
+ },
+ "schema": "model-ready.v1",
+ "signature": null,
+ "source": {
+  "bot_commit": "1e01c005082c0579e8261f6ad0baa3e6e198567e",
+  "bot_repo": "ruslanmv/BOT-MMORPG-AI",
+  "dataset_id": "carracing-cr-train",
+  "factory_job_id": "autoteach-custom-ee7f56a408fc",
+  "plan_hash": "1f9ea82577460f195751965ef917ab829322825fa16612ab5ee577bb88efd36b",
+  "split_id": "split_4d501187c65c4053"
+ },
+ "status": "draft"
+}

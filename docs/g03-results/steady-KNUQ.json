@@ -1,0 +1,92 @@
+{
+ "airport": "KNUQ",
+ "time_of_day": "afternoon",
+ "seeds": "1,2,3",
+ "note": "ailerons: ai from the picture only / none / classical on true roll; elevator: the same classical height hold for all",
+ "ai": {
+  "level_share": 0.582,
+  "worst_roll": 40.5
+ },
+ "hands_off": {
+  "level_share": 0.052,
+  "worst_roll": 79.233
+ },
+ "classical": {
+  "level_share": 0.596,
+  "worst_roll": 33.233
+ },
+ "runs": [
+  {
+   "seed": 1,
+   "mode": "ai",
+   "level_share": 0.662,
+   "worst_roll": 44.6,
+   "samples": 71,
+   "ai_decisions": 52
+  },
+  {
+   "seed": 1,
+   "mode": "hands_off",
+   "level_share": 0.112,
+   "worst_roll": 74.6,
+   "samples": 89,
+   "ai_decisions": 0
+  },
+  {
+   "seed": 1,
+   "mode": "classical",
+   "level_share": 0.663,
+   "worst_roll": 30.5,
+   "samples": 89,
+   "ai_decisions": 0
+  },
+  {
+   "seed": 2,
+   "mode": "ai",
+   "level_share": 0.577,
+   "worst_roll": 36.0,
+   "samples": 78,
+   "ai_decisions": 57
+  },
+  {
+   "seed": 2,
+   "mode": "hands_off",
+   "level_share": 0.022,
+   "worst_roll": 84.5,
+   "samples": 89,
+   "ai_decisions": 0
+  },
+  {
+   "seed": 2,
+   "mode": "classical",
+   "level_share": 0.562,
+   "worst_roll": 34.6,
+   "samples": 89,
+   "ai_decisions": 0
+  },
+  {
+   "seed": 3,
+   "mode": "ai",
+   "level_share": 0.506,
+   "worst_roll": 40.9,
+   "samples": 79,
+   "ai_decisions": 57
+  },
+  {
+   "seed": 3,
+   "mode": "hands_off",
+   "level_share": 0.022,
+   "worst_roll": 78.6,
+   "samples": 90,
+   "ai_decisions": 0
+  },
+  {
+   "seed": 3,
+   "mode": "classical",
+   "level_share": 0.562,
+   "worst_roll": 34.6,
+   "samples": 89,
+   "ai_decisions": 0
+  }
+ ]
+}

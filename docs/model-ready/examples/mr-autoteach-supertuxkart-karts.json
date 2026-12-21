@@ -1,0 +1,103 @@
+{
+ "approvals": {
+  "audience": "public",
+  "gameplay_approved": false,
+  "media_approved": false,
+  "model_approved": true,
+  "registry": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-approved/resolve/main/approved.json"
+ },
+ "control_certification": null,
+ "evaluation": {
+  "baseline": "always the most common answer (macro-F1); gate needs +0.10 on fresh data",
+  "card_score": "72% on 6 new tracks",
+  "evaluation_report_sha256": null,
+  "metrics": {
+   "baseline_majority": {
+    "accuracy": 0.5927536231884057,
+    "classes_present": 2,
+    "macro_f1": 0.3721565059144677,
+    "num_classes": 2,
+    "per_class_f1": {
+     "0": 0.7443,
+     "1": 0.0
+    },
+    "samples": 690
+   },
+   "candidate": {
+    "accuracy": 0.9072463768115943,
+    "classes_present": 2,
+    "episodes": 23,
+    "macro_f1": 0.9027732520761962,
+    "num_classes": 2,
+    "per_class_f1": {
+     "0": 0.9236,
+     "1": 0.8819
+    },
+    "samples": 690
+   },
+   "metric": "macro_f1 on held-out test episodes",
+   "previous_accepted": null
+  }
+ },
+ "event_id": "a74ac7b6ee1a2851bd6e673113d1b751",
+ "evidence": {
+  "kind": "prediction_clip_on_unseen_data",
+  "sha256": "2712c9816dee2c1c088bde0c47782ccfe5a687b432e87654472521ad43350fb2",
+  "url": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-supertuxkart-karts.mp4"
+ },
+ "game": {
+  "game_digest": null,
+  "game_id": "stk",
+  "license": "GPL-3.0 (code), CC-BY-SA (art)",
+  "official_url": "https://supertuxkart.net/",
+  "offline_interface": "pip: pystk2-gymnasium (setup.sh stk); game data downloaded on first run",
+  "title": "SuperTuxKart",
+  "version": "SuperTuxKart 1.5"
+ },
+ "model": {
+  "architecture": "mobilenet_v3",
+  "hf_commit": "bdbf96decf232f7c2f10e92b61a5dff68af45f1d",
+  "label_schema": {
+   "classes": [
+    "kart_close",
+    "clear"
+   ],
+   "type": "single_label"
+  },
+  "limitations": "Answers a question about one picture; it does not play the game.",
+  "manifest_sha256": "13d40c2ebb1ad1d808c63ac0be2e7365ff07b7690573a7f2547c91af2b98f0c3",
+  "model_kind": "perception",
+  "model_license": "gpl-3.0",
+  "model_repo": "ruslanmv/autoteach-supertuxkart-karts",
+  "preprocessing": {
+   "color": "RGB",
+   "input_shape": [
+    126,
+    224,
+    3
+   ],
+   "layout": "NCHW",
+   "scale": "x/255"
+  },
+  "task": "scene_recognition",
+  "weights_sha256": "4829e1467dcd3022d60ee67abf27b6bbb91802ddee5030510849fc7ac229e0e4"
+ },
+ "occurred_at": "2026-12-12",
+ "rights": {
+  "credits": "https://supertuxkart.net/",
+  "footage": "free open-source game, recorded locally offline; game assets keep their licence",
+  "game_license": "GPL-3.0 (code), CC-BY-SA (art)",
+  "model_license": "gpl-3.0"
+ },
+ "schema": "model-ready.v1",
+ "signature": null,
+ "source": {
+  "bot_commit": "1e01c005082c0579e8261f6ad0baa3e6e198567e",
+  "bot_repo": "ruslanmv/BOT-MMORPG-AI",
+  "dataset_id": "stk-karts-v1",
+  "factory_job_id": "autoteach-custom-a85e3b1df50c",
+  "plan_hash": "e70ee97da35aff377148f67aad644ffb79eabd418bdb2f513459bcdc0da5b32a",
+  "split_id": "split_c28234446b9507d7"
+ },
+ "status": "draft"
+}

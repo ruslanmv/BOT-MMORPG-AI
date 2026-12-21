@@ -1,0 +1,234 @@
+{
+ "schema": "bot-arena-tasks.v1",
+ "note": "Every task has a pass rule written in its doc BEFORE the test. Tuning uses design seeds/maps only; the final test runs once on new seeds/maps after the bot is frozen (hash in the doc). Never loosen a rule to make a run pass.",
+ "tasks": [
+  {
+   "id": "screeps",
+   "game": "Screeps (local private server)",
+   "kind": "online-allowed bot platform",
+   "status": "pass",
+   "doc": "docs/screeps-economy-task.md",
+   "data": "docs/screeps-results/",
+   "bot": "devtools/screeps/bots/planner.js",
+   "design": "node devtools/screeps/bench.js --seeds 1001-1003 --ticks 3000 --players idle,naive,planner",
+   "needs": "node + npm install in devtools/screeps",
+   "next": "official server deployment needs the owner's OK",
+   "online": "blocked: official world needs a paid Steam purchase + account token ($0 ceiling)"
+  },
+  {
+   "id": "battlesnake",
+   "game": "Battlesnake (official rules engine, local)",
+   "kind": "online-allowed bot platform",
+   "status": "pass",
+   "doc": "docs/battlesnake-duel-task.md",
+   "bot": "devtools/battlesnake/snakes.py",
+   "design": "python devtools/battlesnake/duel.py --engine $BATTLESNAKE_ENGINE --seeds 1-20 --opponent safe",
+   "needs": "Go engine: GOPATH=... go install github.com/BattlesnakeOfficial/rules/cli/battlesnake@latest",
+   "online": "https://ruslanmv-botmmo-battlesnake.hf.space (free HF Space; owner adds it in their Battlesnake account)"
+  },
+  {
+   "id": "battlecode",
+   "game": "MIT Battlecode 2026 (local engine)",
+   "kind": "online-allowed bot platform",
+   "status": "design",
+   "doc": "docs/battlecode-task.md",
+   "bot": "devtools/battlecode/botmmo/RobotPlayer.java",
+   "design": "devtools/battlecode/run_design.sh",
+   "needs": "Battlecode 2026 scaffold (BOTMMO_BATTLECODE_DIR) + Java 21",
+   "next": "best is v4 (11/16 on design maps); bar is 18/20 on final maps; idea: attack the enemy king before round ~1,000"
+  },
+  {
+   "id": "luxai-s3",
+   "game": "Lux AI Season 3 (official engine, local)",
+   "kind": "online-allowed bot platform",
+   "status": "pass",
+   "doc": "docs/luxai-s3-task.md",
+   "data": "docs/luxai-results/",
+   "bot": "devtools/lux/bots.py",
+   "design": ".dev-data/sims/venv-lux/bin/python devtools/lux/duel.py --a planner --b seeker --seeds 1-50",
+   "needs": "uv venv .dev-data/sims/venv-lux && uv pip install luxai-s3 six",
+   "next": "add sap (fighting) and energy management; an online entry needs the owner's OK"
+  },
+  {
+   "id": "robocode",
+   "game": "Robocode Tank Royale 1.6.0 (official runner, local)",
+   "kind": "online-allowed bot platform",
+   "status": "pass",
+   "doc": "docs/robocode-task.md",
+   "data": "docs/robocode-results/",
+   "bot": "devtools/robocode/bots/Hunter/Hunter.java",
+   "design": "cd devtools/robocode && java -cp lib/robocode-tankroyale-runner.jar:. Bench Hunter Spinner 20 10",
+   "needs": "Java 21; devtools/robocode/fetch_lib.sh (jars from Maven Central)",
+   "next": "test against stronger community bots; an online league needs the owner's OK"
+  },
+  {
+   "id": "openttd",
+   "game": "OpenTTD bus route (own game, GameScript/AI API)",
+   "kind": "own/private server",
+   "status": "pass",
+   "doc": "docs/g09-openttd-route.md",
+   "data": "docs/g09-results/",
+   "bot": "devtools/sim_games/ottd_ai/BotRoute/",
+   "design": "python devtools/sim_games/ottd_route.py --seeds 1-3"
+  },
+  {
+   "id": "wesnoth",
+   "game": "Battle for Wesnoth faction picker",
+   "kind": "own/private server",
+   "status": "pass (narrow)",
+   "doc": "docs/wesnoth-faction-picker.md",
+   "data": "docs/wesnoth-results/",
+   "bot": "devtools/sim_games/wes_picker.py"
+  },
+  {
+   "id": "warzone2100",
+   "game": "Warzone 2100 strategy picker",
+   "kind": "own/private server",
+   "status": "fail",
+   "doc": "docs/wz2100-strategy-picker.md",
+   "data": "docs/wz2100-results/",
+   "bot": "devtools/sim_games/wz_picker.py"
+  },
+  {
+   "id": "hedgewars",
+   "game": "Hedgewars bazooka shots",
+   "kind": "own/private server",
+   "status": "fail (v1), v2 stopped at tuning",
+   "doc": "docs/hedgewars-bazooka-task.md",
+   "bot": "devtools/sim_games/hedgewars/hw_student.py",
+   "design": "python devtools/sim_games/hedgewars/hw_shots.py grid --maps Bamboo --seeds 1-2 --out .dev-data/claude/arena/hw.jsonl",
+   "next": "a student that only corrects the no-wind aim; final maps Cake, Eyes, Hydrant, PirateFlag, Islands, Ruler still unused"
+  },
+  {
+   "id": "0ad",
+   "game": "0 A.D. small fights (RL interface)",
+   "kind": "own/private server",
+   "status": "PASS, narrowly (focus_retreat: mean exchange -0.7 vs focus -0.8 / idle -2.8; 2 wins vs 1)",
+   "doc": "docs/0ad-feasibility.md",
+   "data": "docs/0ad-results/",
+   "bot": "devtools/sim_games/zad_fight.py",
+   "next": "a stronger player: keep formation, use ranged units, OllaBridge plans; then own-server games"
+  },
+  {
+   "id": "mindustry",
+   "game": "Mindustry",
+   "kind": "own/private server",
+   "status": "blocked",
+   "doc": "docs/mindustry-feasibility.md",
+   "next": "downloads blocked in the sandbox (GitHub 403, Maven 429)"
+  },
+  {
+   "id": "endless-sky",
+   "game": "Endless Sky navigation",
+   "kind": "own game",
+   "status": "blocked",
+   "doc": "docs/g09-endless-sky.md",
+   "next": "no official AI interface; needs the owner's decision on key presses in a private window"
+  },
+  {
+   "id": "kore-fleets",
+   "title": "Kore Fleets (Kaggle bot game, local engine)",
+   "status": "paused (design ~30% vs balanced; final unused)",
+   "doc": "docs/kore-fleets-task.md",
+   "data": "docs/kore-fleets-task.md",
+   "bot": "devtools/kore/bots.py",
+   "design": ".dev-data/sims/venv-kaggle/bin/python devtools/kore/duel.py --a planner --b balanced --seeds 1-30 --out runs.jsonl",
+   "needs": "pip install kaggle-environments==1.33.3 into .dev-data/sims/venv-kaggle",
+   "next": "found shipyards earlier with small fleets; fewer, bigger mining fleets"
+  },
+  {
+   "id": "connectx",
+   "title": "ConnectX (Kaggle bot game, local engine)",
+   "status": "PASS (99/100 vs negamax, 100/100 vs random)",
+   "doc": "docs/connectx-task.md",
+   "data": "docs/connectx-results/",
+   "bot": "devtools/connectx/bots.py",
+   "design": ".dev-data/sims/venv-kaggle/bin/python devtools/connectx/duel.py --a searcher --b negamax --seeds 1-30 --out runs.jsonl",
+   "needs": "pip install kaggle-environments==1.33.3 into .dev-data/sims/venv-kaggle",
+   "next": "a stronger opponent (e.g. a deeper searcher) before any online entry"
+  },
+  {
+   "id": "neural-mmo",
+   "title": "Neural MMO 2.0 (free MMO, own local world)",
+   "status": "PASS (40/40 vs forager 1.69x life; 40/40 vs random)",
+   "doc": "docs/neural-mmo-task.md",
+   "data": "docs/neural-mmo-results/",
+   "bot": "devtools/nmmo/bots.py",
+   "design": ".dev-data/sims/venv-nmmo/bin/python devtools/nmmo/arena.py --a survivor --b forager --seeds 1-20 --out runs.jsonl",
+   "needs": "pip install nmmo==2.1.2 into .dev-data/sims/venv-nmmo (Python 3.10)",
+   "next": "combat and gathering tasks; a stronger opponent"
+  },
+  {
+   "id": "hungry-geese",
+   "title": "Hungry Geese (Kaggle bot game, local engine)",
+   "status": "PASS (141/200 first vs 3 greedy, 200/200 vs random)",
+   "doc": "docs/hungry-geese-task.md",
+   "data": "docs/hungry-geese-results/",
+   "bot": "devtools/geese/bots.py",
+   "design": ".dev-data/sims/venv-kaggle/bin/python devtools/geese/duel.py --a survivor --b greedy --seeds 1-25 --out runs.jsonl",
+   "needs": "pip install kaggle-environments==1.33.3 into .dev-data/sims/venv-kaggle",
+   "next": "look-ahead search over the other geese's moves; a stronger opponent"
+  },
+  {
+   "id": "rps",
+   "title": "Rock Paper Scissors (Kaggle bot game, local engine)",
+   "status": "PASS (140/140 vs the 7 built-ins)",
+   "doc": "docs/rps-task.md",
+   "data": "docs/rps-results/",
+   "bot": "devtools/rps/bots.py",
+   "design": ".dev-data/sims/venv-kaggle/bin/python devtools/rps/duel.py --a finder --seeds 1-5 --out runs.jsonl",
+   "needs": "pip install kaggle-environments==1.33.3 into .dev-data/sims/venv-kaggle",
+   "next": "opponents that adapt (e.g. our own bot, or a strong public RPS bot run locally)"
+  },
+  {
+   "id": "planet-wars",
+   "title": "Planet Wars (Kaggle / 2010 Google AI Challenge, local engine)",
+   "status": "PASS (98/100 vs nearest_enemy, 100/100 vs random)",
+   "doc": "docs/planet-wars-task.md",
+   "data": "docs/planet-wars-results/",
+   "bot": "devtools/planetwars/bots.py",
+   "design": ".dev-data/sims/venv-kaggle/bin/python devtools/planetwars/duel.py --a planner --b nearest_enemy --seeds 1-20 --out runs.jsonl",
+   "needs": "pip install kaggle-environments==1.33.3 into .dev-data/sims/venv-kaggle",
+   "next": "a stronger opponent (e.g. a classic AI Challenge bot ported locally)"
+  },
+  {
+   "id": "lux-ai-2021",
+   "title": "Lux AI 2021 (Kaggle bot game, local engine)",
+   "status": "PASS (75/80 vs simple_agent, 80/80 vs random)",
+   "doc": "docs/lux-ai-2021-task.md",
+   "data": "docs/lux-ai-2021-results/",
+   "bot": "devtools/lux2021/bots.py",
+   "design": ".dev-data/sims/venv-kaggle/bin/python devtools/lux2021/duel.py --a builder --b simple_agent --seeds 1-15 --out runs.jsonl",
+   "needs": "pip install kaggle-environments==1.33.3 into .dev-data/sims/venv-kaggle",
+   "next": "carts, coal/uranium timing, and a stronger opponent"
+  },
+  {
+   "id": "starcraft2",
+   "title": "StarCraft II (Blizzard AI interface, Linux headless)",
+   "status": "PASS round 1 (24/24 vs Medium, 24/24 vs Hard on 4 new maps); round 2 FAIL (Harder 16/24, needed 17; VeryHard 19/24)",
+   "doc": "docs/starcraft2-task.md",
+   "data": "docs/starcraft2-results/",
+   "bot": "devtools/sc2/bots.py",
+   "design": "SC2PATH=/home/user/StarCraftII .dev-data/sims/venv-sc2/bin/python devtools/sc2/duel.py --maps AcropolisLE,ThunderbirdLE,TritonLE --difficulty Hard --out runs.jsonl",
+   "needs": "Blizzard SC2 Linux 4.10 package + ladder maps (owner accepted the AI and ML License; password iagreetotheeula), pip install burnysc2, symlink Maps -> maps",
+   "online": "AI Arena (aiarena.net): needs the owner's account; free",
+   "next": "Terran plan vs Harder (lost 6 of 8 to Harder Terran), new final on unused maps; video from the replays on a PC",
+   "round2": {
+    "doc": "docs/starcraft2-harder-task.md",
+    "data": "docs/starcraft2-harder-results/"
+   }
+  },
+  {
+   "id": "pokemon-showdown",
+   "title": "Pokémon Showdown battle bot (local simulator, gen9 random battles)",
+   "status": "design (best v4: 87.9% vs random over 1,000 battles; rule needs 90%; 82% vs max-power, rule 60%)",
+   "doc": "docs/showdown-task.md",
+   "data": "docs/showdown-results/",
+   "bot": "devtools/showdown/bot.js",
+   "design": "cd devtools/showdown && npm install && node duel.js random design 301 1300 out.jsonl",
+   "needs": "Node 18+ and npm (pokemon-showdown 0.11.11, MIT)",
+   "online": "none: local simulator only; Pokémon IP needs the owner's OK before any public video",
+   "next": "use the simulator's random-battle sets to know the opponent's real moves; then the final on seeds [7,7,7,1-500]"
+  }
+ ]
+}

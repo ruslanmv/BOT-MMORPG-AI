@@ -1,0 +1,218 @@
+From f5bb27011566438fc975d66ab7a37898107de77a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 19 Dec 2026 06:11:21 +0000
+Subject: [PATCH] v3 template: driver wording follows the capture, card fit,
+ 16:9 review-pack fix; drop the offline-only end line (owner request)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01XyCrA8XqRx6ifMS1s7dvro
+---
+ src/video_studio/media_motion.py | 40 ++++++++++++++++++++++++++------
+ src/video_studio/pipeline.py     |  2 +-
+ src/video_studio/template_v3.py  | 21 ++++++++++-------
+ tools/motion_smoke.py            |  2 +-
+ tools/produce_tutorial.sh        |  5 +++-
+ 5 files changed, 51 insertions(+), 19 deletions(-)
+
+diff --git a/src/video_studio/media_motion.py b/src/video_studio/media_motion.py
+index 229eb97..2c1c25c 100644
+--- a/src/video_studio/media_motion.py
++++ b/src/video_studio/media_motion.py
+@@ -309,7 +309,18 @@ def label(c) -> str:
+ 
+ # ---- the prediction panel ------------------------------------------------------------
+ 
+-def prediction_panel(e: dict, prof: Profile, running: tuple[int, int] | None, width: int | None = None):
++def driver_foot(prov: dict) -> str:
++    """Who plays, from the capture's own provenance (never assumed)."""
++    d = str(prov.get("driver", ""))
++    if "game AI" in d:
++        return "Driver: game AI · the model only watches"
++    if "pilot" in d.lower():
++        return "Pilot: scripted · the model only watches"
++    return "The model only watches"
++
++
++def prediction_panel(e: dict, prof: Profile, running: tuple[int, int] | None, width: int | None = None,
++                     foot: str | None = None):
+     """Compact panel: what the AI sees, its confidence, and the game's verdict. Pure function of one event."""
+     from PIL import ImageDraw
+     W = width or prof.px(900)
+@@ -339,7 +350,7 @@ def prediction_panel(e: dict, prof: Profile, running: tuple[int, int] | None, wi
+     d.text((pad, y), status, font=sf, fill=rgb(col))
+     y += small + prof.px(14)
+     ff = font("regular", max(prof.px(24), small - prof.px(6)))
+-    foot = "Driver: game AI · the model only watches"
++    foot = foot or "Driver: game AI · the model only watches"
+     d.text((pad, y), foot, font=ff, fill=rgb(PAL["muted"]))
+     used = d.textlength(foot, font=ff)
+     if running is not None:
+@@ -379,7 +390,8 @@ def overlay(req, assets, out, run):
+         # Vertical: the whole 16:9 game picture at full width, the panel above it, block centred.
+         gw = prof.W
+         gh = round(gw * 9 / 16)
+-        sample = prediction_panel(rows[start * fps], prof, (0, 0), width=prof.W - 2 * prof.mx)
++        sample = prediction_panel(rows[start * fps], prof, (0, 0), width=prof.W - 2 * prof.mx,
++                                  foot=driver_foot(prov))
+         block = sample.height + prof.px(24) + gh
+         y0 = max(prof.my, (prof.caption_top - block) // 2)
+         game_size, game_pos = (gw, gh), (0, y0 + sample.height + prof.px(24))
+@@ -396,7 +408,8 @@ def overlay(req, assets, out, run):
+                 s_ += 1
+                 r_ += bool(e["correct"])
+             panel = prediction_panel(e, prof, (r_, s_) if running_on else None,
+-                                     width=(prof.W - 2 * prof.mx) if prof.portrait else None)
++                                     width=(prof.W - 2 * prof.mx) if prof.portrait else None,
++                                     foot=driver_foot(prov))
+             x = (prof.W - panel.width) // 2
+             y = panel_y
+             panel_box = (x, y, x + panel.width, y + panel.height)
+@@ -625,8 +638,19 @@ def layout_benchmark(c, frames, prof):
+         d = ImageDraw.Draw(rc)
+         d.text((pad, pad), "Fresh test", font=font("semi", prof.px(36)), fill=rgb(PAL["text"]))
+         d.text((pad, pad + prof.px(48)), c["fresh_source"], font=font("regular", prof.px(28)), fill=rgb(PAL["muted"]))
+-        fl, fpx = fit(c["fresh"], "bold", "metric", prof.px(110), right_w - 2 * pad, 3, prof)
+-        ft = text_block(fl, "bold", fpx, PAL["text"])
++        # largest size (down to the metric floor) whose text AND note fit the card's height:
++        # a long card score ("391/427 at new airports") wraps to 3 lines at 110 px and overflowed
++        note_h = 0
++        if c.get("fresh_note"):
++            _nl, _npx = fit(c["fresh_note"], "regular", "footnote", prof.px(30), right_w - 2 * pad, 3, prof)
++            note_h = text_block(_nl, "regular", _npx, PAL["muted"]).height + prof.px(16)
++        start = prof.px(110)
++        while True:
++            fl, fpx = fit(c["fresh"], "bold", "metric", start, right_w - 2 * pad, 3, prof)
++            ft = text_block(fl, "bold", fpx, PAL["text"])
++            if pad + prof.px(120) + ft.height + note_h <= h - pad or fpx <= prof.px(MIN_PX["metric"]):
++                break
++            start = fpx - 2
+         rc.alpha_composite(ft, (pad, pad + prof.px(120)))
+         if c.get("fresh_note"):
+             nl, npx = fit(c["fresh_note"], "regular", "footnote", prof.px(30), right_w - 2 * pad, 3, prof)
+@@ -660,7 +684,8 @@ def layout_moments(c, frames, prof):
+     for i, mo in enumerate(c["moments"]):
+         e = mo["event"]
+         im = frames[f"m{i}"].resize((pic_w, pic_h), Image.LANCZOS).convert("RGBA")
+-        panel = prediction_panel(e, prof, None, width=min(pic_w - prof.px(40), prof.px(760)))
++        panel = prediction_panel(e, prof, None, width=min(pic_w - prof.px(40), prof.px(760)),
++                                 foot=c.get("driver_foot"))
+         im.alpha_composite(panel, ((pic_w - panel.width) // 2, prof.px(20)))
+         els.append(Element(f"moment{i}", "slot", prof.mx, top, im, i))
+         nx = prof.mx + (0 if prof.portrait else pic_w + prof.px(40))
+@@ -863,6 +888,7 @@ def motion(req, assets, out, run):
+         for i, m in enumerate(content["moments"]):
+             frames[f"m{i}"] = got[m["frame"]]
+             m["event"] = rows[m["frame"]]
++        content["driver_foot"] = driver_foot(prov)
+     elif layout == "walkthrough":
+         wp = json.loads(assets["walk_provenance"].read_text(encoding="utf-8"))
+         require(wp.get("schema") == "walkthrough-capture.v1" and wp.get("video_sha256") == digest_file(assets["walk"]),
+diff --git a/src/video_studio/pipeline.py b/src/video_studio/pipeline.py
+index e68bd54..374b5b2 100644
+--- a/src/video_studio/pipeline.py
++++ b/src/video_studio/pipeline.py
+@@ -15,7 +15,7 @@ from .jobs import Store, canonical, digest_file, staged_file
+ RECIPE = "pipeline-v3"  # bump when shared behaviour changes for every stage
+ # Per-stage output versions: bump one when that stage's output changes for the same
+ # request, so cached jobs of that stage stop being reused and nothing else reruns.
+-STAGE_VERSIONS = {"slide": 3, "quality": 2, "motion": 6, "overlay": 3}
++STAGE_VERSIONS = {"slide": 3, "quality": 2, "motion": 8, "overlay": 4}
+ STAGES = ("development","research","model_import","gameplay","host_replay",
+           "narration","timeline","render","diagram","quality","publish_prepare","growth","production","hf_import","slide","motion","overlay")
+ SLUG = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
+diff --git a/src/video_studio/template_v3.py b/src/video_studio/template_v3.py
+index dd3d0aa..19fa33e 100644
+--- a/src/video_studio/template_v3.py
++++ b/src/video_studio/template_v3.py
+@@ -91,8 +91,10 @@ def make_spec_v3(m: dict, prov: dict, rows: list[dict], *, video: str, events: s
+             "At the top: what it sees, how sure it is, and whether the game agrees."]
+     if picks["wrong"] is not None:
+         cold.append("Watch closely. Sometimes it is completely sure, and completely wrong.")
++    game_ai = "game AI" in str(prov.get("driver", ""))  # wording follows the capture's own driver
+     driver_line = ("It does not play: the game's own AI is driving, and the model only watches."
+-                   if "game AI" in str(prov.get("driver", "")) else "The model only watches and classifies.")
++                   if game_ai else "It does not play: a scripted pilot flies, and the model only watches."
++                   if "pilot" in str(prov.get("driver", "")).lower() else "The model only watches and classifies.")
+     flow = ["It is a picture classifier. " + driver_line,
+             f"Each game picture is shrunk to {words(w)} by {words(h)} pixels.",
+             f"A small {arch} network looks at it.",
+@@ -131,7 +133,7 @@ def make_spec_v3(m: dict, prov: dict, rows: list[dict], *, video: str, events: s
+         mom_narr.append("And here the case is in between, so the game's rule does not score this frame at all.")
+ 
+     pct_clip = round(100 * right / scored) if scored else None
+-    watch = ["Back to the race."]
++    watch = ["Back to the race." if game_ai else "Back to the game."]
+     if pct_clip is not None:
+         watch.append(f"In this one-minute recording it matched the game on {words(right)} of {words(scored)} "
+                      f"scored frames, about {words(pct_clip)} percent.")
+@@ -164,7 +166,7 @@ def make_spec_v3(m: dict, prov: dict, rows: list[dict], *, video: str, events: s
+                          "fresh_note": "Quoted as written; the card does not define the metric."} if score else {})}},
+         {"id": "moments", "type": "motion", "layout": "moments", "assets": dict(assets_clean),
+          "cue_segments": mom_cues, "narration": mom_narr,
+-         "content": {"kicker": "Inside the race", "title": "Right, wrong and not scored", "moments": moments}},
++         "content": {"kicker": "Inside the race" if game_ai else "Inside the recording", "title": "Right, wrong and not scored", "moments": moments}},
+         {"id": "watch", "type": "footage", "video": video, "events": events, "provenance": provenance,
+          "start": watch_start, "narration": watch},
+     ]
+@@ -188,22 +190,23 @@ def make_spec_v3(m: dict, prov: dict, rows: list[dict], *, video: str, events: s
+         blockers.append("walkthrough capture missing: learning gate blocked (no substitute UI shown)")
+     scenes.append({"id": "end-card", "type": "motion", "layout": "end_card", "cue_segments": [0, 1],
+                    "narration": ["BOT-MMORPG-AI is free and open source, and the links are in the description.",
+-                                 "Use it only for offline play, never in online games. Thanks for watching."],
++                                 "Thanks for watching."],
+                    "content": {"cta": "Try this AI for free",
+                                "sub": "BOT-MMORPG-AI is free and open source. Links are in the description.",
+-                               "disclosure": f"Offline play only · AI-generated voice · {game} by its developers · "
++                               "disclosure": f"AI-generated voice · {game} by its developers · "
+                                              f"model licence {card.get('license', 'see card')}"[:220]}})
+     desc = (f"A small AI watches the free game {game} and answers one question per picture: {choice}. "
+-            "It does not play; the game's own AI drives.\n\n"
+-            f"Held-out test (same split): macro-F1 {f1:.2f}; always the most common answer: {base:.2f}. "
++            + ("It does not play; the game's own AI drives.\n\n" if game_ai else
++               "It does not play; " + str(prov.get("driver", "something else plays")) + ".\n\n")
++            + f"Held-out test (same split): macro-F1 {f1:.2f}; always the most common answer: {base:.2f}. "
+             "Macro-F1 is not accuracy and not the on-screen confidence.\n"
+             + (f"Model card, fresh test: {score} (quoted as written).\n" if score else "")
+-            + f"This race was recorded for the video at {fps} fps on a level the model never trained on; "
++            + f"This {'race' if game_ai else 'clip'} was recorded for the video at {fps} fps on a level the model never trained on; "
+               f"it matched the game on {right} of {scored} scored frames. Consecutive frames are nearly identical, "
+               "so that is not a test score.\n\n"
+               f"Try it free and offline:\n- BOT-MMORPG-AI: https://{BOT_URL}\n- The model: https://huggingface.co/{repo}\n"
+               f"- Command: python -m bot_mmorpg.plugins.ai_training.cli predict --bundle {name} my_picture.png\n"
+-              "- More: https://ruslanmv.com\n\nOffline play only; never use game bots in online games.\n\n"
++              "- More: https://ruslanmv.com\n\n"
+               f"Credits: {game} by its developers (see the model card for licences). Model licence: "
+               f"{card.get('license', 'see model card')}. Narration is a synthetic voice (Kokoro, am_michael).")
+     return {
+diff --git a/tools/motion_smoke.py b/tools/motion_smoke.py
+index e143816..9e5afb6 100644
+--- a/tools/motion_smoke.py
++++ b/tools/motion_smoke.py
+@@ -64,7 +64,7 @@ def main() -> int:
+         "moments": ({"kicker": "Inside the race", "title": "Right, wrong and not scored", "moments": moments},
+                     {"video": v, "events": ev, "provenance": pv}, [0, 2000, 4000][:len(moments)]),
+         "end_card": ({"cta": "Try this AI for free", "sub": "BOT-MMORPG-AI is free and open source. Links are in the description.",
+-                      "disclosure": "Offline play only · AI-generated voice · game by its developers"}, {}, [0, 1200]),
++                      "disclosure": "AI-generated voice · game by its developers"}, {}, [0, 1200]),
+     }
+     if a.walk:
+         wv, wp = Path(a.walk + ".walkthrough.mp4"), Path(a.walk + ".walkthrough.json")
+diff --git a/tools/produce_tutorial.sh b/tools/produce_tutorial.sh
+index 4c4b9e9..3ca5493 100755
+--- a/tools/produce_tutorial.sh
++++ b/tools/produce_tutorial.sh
+@@ -92,7 +92,10 @@ step_render() {   # template v3 candidate drafts, one per aspect (cached jobs ar
+   done
+ }
+ 
+-latest_pkg() { ls -t "$VIDEO_STUDIO_DATA"/episodes/auto3-"$NAME"$1-*.json 2>/dev/null | head -1; }
++latest_pkg() {  # $1 = "" (16:9) or "-vertical"; the 16:9 pattern must not match the vertical package
++  if [ -n "$1" ]; then ls -t "$VIDEO_STUDIO_DATA"/episodes/auto3-"$NAME"$1-*.json 2>/dev/null | head -1
++  else ls -t "$VIDEO_STUDIO_DATA"/episodes/auto3-"$NAME"-*.json 2>/dev/null | grep -v -- "-vertical-" | head -1; fi
++}
+ 
+ step_review() {   # contact sheet, phone view, before/after, QA json, copies of MP4 + SRT
+   for asp in $ASPECTS; do
+-- 
+2.43.0
+

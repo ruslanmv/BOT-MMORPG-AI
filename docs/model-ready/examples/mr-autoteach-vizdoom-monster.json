@@ -1,0 +1,122 @@
+{
+ "approvals": {
+  "audience": "dev",
+  "gameplay_approved": false,
+  "media_approved": false,
+  "model_approved": true,
+  "registry": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-approved/resolve/main/approved.json"
+ },
+ "control_certification": null,
+ "evaluation": {
+  "baseline": "always the most common answer (macro-F1); gate needs +0.10 on fresh data",
+  "card_score": "1564/1611 on new games",
+  "evaluation_report_sha256": null,
+  "metrics": {
+   "baseline_majority": {
+    "accuracy": 0.28297872340425534,
+    "classes_present": 4,
+    "macro_f1": 0.11028192371475953,
+    "num_classes": 4,
+    "per_class_f1": {
+     "0": 0.0,
+     "1": 0.0,
+     "2": 0.4411,
+     "3": 0.0
+    },
+    "samples": 1410
+   },
+   "candidate": {
+    "accuracy": 0.9517730496453901,
+    "classes_present": 4,
+    "episodes": 47,
+    "macro_f1": 0.9489548249275843,
+    "num_classes": 4,
+    "per_class_f1": {
+     "0": 0.9636,
+     "1": 0.906,
+     "2": 0.9431,
+     "3": 0.9831
+    },
+    "samples": 1410
+   },
+   "metric": "macro_f1 on held-out test episodes",
+   "previous_accepted": {
+    "accuracy": 0.9056737588652483,
+    "classes_present": 4,
+    "episodes": 47,
+    "macro_f1": 0.9022508146525403,
+    "num_classes": 4,
+    "per_class_f1": {
+     "0": 0.9345,
+     "1": 0.8447,
+     "2": 0.8965,
+     "3": 0.9333
+    },
+    "samples": 1410
+   }
+  }
+ },
+ "event_id": "bbab609890b6f6273083be6d7e1f2191",
+ "evidence": {
+  "kind": "prediction_clip_on_unseen_data",
+  "sha256": "2e917072ba1aa0fead82252432f5908dc4b25d7b077231d9115b355d48844ce6",
+  "url": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-vizdoom-monster.mp4"
+ },
+ "game": {
+  "game_digest": null,
+  "game_id": "vizdoom",
+  "license": "MIT (engine), BSD (Freedoom art)",
+  "official_url": "https://vizdoom.farama.org/",
+  "offline_interface": "pip: vizdoom (ships Freedoom; setup.sh vizdoom)",
+  "title": "ViZDoom (Freedoom)",
+  "version": "ViZDoom + Freedoom"
+ },
+ "model": {
+  "architecture": "mobilenet_v3",
+  "hf_commit": "2c6c8ab2f6379565505a362f30227331b04259dc",
+  "label_schema": {
+   "classes": [
+    "left",
+    "center",
+    "right",
+    "none"
+   ],
+   "type": "single_label"
+  },
+  "limitations": "Answers a question about one picture; it does not play the game.",
+  "manifest_sha256": "362c950b3b18caee17f2ebcbd9c3ee686ab2c01c0e53cd66194426e39b917c7f",
+  "model_kind": "perception",
+  "model_license": "mit",
+  "model_repo": "ruslanmv/autoteach-vizdoom-monster",
+  "preprocessing": {
+   "color": "RGB",
+   "input_shape": [
+    120,
+    160,
+    3
+   ],
+   "layout": "NCHW",
+   "scale": "x/255"
+  },
+  "task": "scene_recognition",
+  "weights_sha256": "3f731a46b2eb842027d993dd8e76d5c9db7e730d0a1db849be97f10afc7d44c2"
+ },
+ "occurred_at": "2026-12-12",
+ "rights": {
+  "credits": "https://vizdoom.farama.org/",
+  "footage": "free open-source game, recorded locally offline; game assets keep their licence",
+  "game_license": "MIT (engine), BSD (Freedoom art)",
+  "model_license": "mit"
+ },
+ "schema": "model-ready.v1",
+ "signature": null,
+ "source": {
+  "bot_commit": "1e01c005082c0579e8261f6ad0baa3e6e198567e",
+  "bot_repo": "ruslanmv/BOT-MMORPG-AI",
+  "dataset_id": "fac-vizdoom-vizdoom-opt-1-balanced",
+  "factory_job_id": "autoteach-custom-67b64aa058bf",
+  "plan_hash": "e500fedf048f7ded0205c47f72105009dac03dea5edee78479edde3bd5ebb479",
+  "split_id": "split_dcf919827b498f69"
+ },
+ "status": "draft"
+}

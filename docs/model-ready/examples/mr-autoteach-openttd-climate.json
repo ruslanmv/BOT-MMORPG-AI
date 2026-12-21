@@ -1,0 +1,107 @@
+{
+ "approvals": {
+  "audience": "dev",
+  "gameplay_approved": false,
+  "media_approved": false,
+  "model_approved": true,
+  "registry": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-approved/resolve/main/approved.json"
+ },
+ "control_certification": null,
+ "evaluation": {
+  "baseline": "always the most common answer (macro-F1); gate needs +0.10 on fresh data",
+  "card_score": "164/240 on 12 new maps",
+  "evaluation_report_sha256": null,
+  "metrics": {
+   "baseline_majority": {
+    "accuracy": 0.5,
+    "classes_present": 3,
+    "macro_f1": 0.2222222222222222,
+    "num_classes": 4,
+    "per_class_f1": {
+     "0": 0.6667,
+     "2": 0.0,
+     "3": 0.0
+    },
+    "samples": 120
+   },
+   "candidate": {
+    "accuracy": 0.8,
+    "classes_present": 3,
+    "episodes": 6,
+    "macro_f1": 0.832958971572833,
+    "num_classes": 4,
+    "per_class_f1": {
+     "0": 0.7879,
+     "2": 0.9189,
+     "3": 0.7921
+    },
+    "samples": 120
+   },
+   "metric": "macro_f1 on held-out test episodes",
+   "previous_accepted": null
+  }
+ },
+ "event_id": "6227ed7798bcd55eeacac3d10f60bdd1",
+ "evidence": {
+  "kind": "prediction_clip_on_unseen_data",
+  "sha256": "8e2b3297451bee19418281d8e8e43cc083fe1a2de5ff97f3c1730bece67cede1",
+  "url": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-openttd-climate.mp4"
+ },
+ "game": {
+  "game_digest": null,
+  "game_id": "openttd",
+  "license": "GPL-2.0",
+  "official_url": "https://www.openttd.org/",
+  "offline_interface": "apt: openttd openttd-opengfx (setup.sh openttd); runs on CPU under Xvfb",
+  "title": "OpenTTD",
+  "version": "OpenTTD 13 + OpenGFX"
+ },
+ "model": {
+  "architecture": "mobilenet_v3",
+  "hf_commit": "9ed48685d39da9cfc8dd50fa658d46ea3e06fafc",
+  "label_schema": {
+   "classes": [
+    "temperate",
+    "arctic",
+    "tropic",
+    "toyland"
+   ],
+   "type": "single_label"
+  },
+  "limitations": "Answers a question about one picture; it does not play the game.",
+  "manifest_sha256": "bf1e1ebebd8bc7bf6ca384b4b2f5b45b27d5af124a74f24364eff466fb9c43f9",
+  "model_kind": "perception",
+  "model_license": "gpl-2.0",
+  "model_repo": "ruslanmv/autoteach-openttd-climate",
+  "preprocessing": {
+   "color": "RGB",
+   "input_shape": [
+    160,
+    224,
+    3
+   ],
+   "layout": "NCHW",
+   "scale": "x/255"
+  },
+  "task": "scene_recognition",
+  "weights_sha256": "01f1849c0afd5f8b3a29989484292071dcd865afdb3d22c1af018ec9c3f52b6a"
+ },
+ "occurred_at": "2026-12-13",
+ "rights": {
+  "credits": "https://www.openttd.org/",
+  "footage": "free open-source game, recorded locally offline; game assets keep their licence",
+  "game_license": "GPL-2.0",
+  "model_license": "gpl-2.0"
+ },
+ "schema": "model-ready.v1",
+ "signature": null,
+ "source": {
+  "bot_commit": "1e01c005082c0579e8261f6ad0baa3e6e198567e",
+  "bot_repo": "ruslanmv/BOT-MMORPG-AI",
+  "dataset_id": "openttd-climate-v1",
+  "factory_job_id": "autoteach-custom-635604b4b106",
+  "plan_hash": "d5e10f93fe274f0357c42657c4e6aeb835049582dff6bc406bee90f9e69de644",
+  "split_id": "split_f96c5999b0d774c3"
+ },
+ "status": "draft"
+}

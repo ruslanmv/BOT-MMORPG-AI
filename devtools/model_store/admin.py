@@ -188,6 +188,11 @@ def approve(a) -> None:
             "approved_at": time.strftime("%Y-%m-%d", time.gmtime()),
         }
     )
+    if (
+        getattr(a, "kind", "watch") == "runnable"
+    ):  # play package: only with PASS evidence
+        _check_play_package(api, a.repo_id, info.sha)
+        data["models"][-1]["kind"] = "runnable"
     data["models"].sort(key=lambda m: m["repo_id"])
     _write_list(api, data, a.key)
     print(
@@ -198,6 +203,45 @@ def approve(a) -> None:
             else "listed under 🧪 Test worlds, not among the recommended models"
         )
     )
+    update_catalog()
+
+
+def _check_play_package(api, repo_id: str, revision: str) -> None:
+    """A model is approved as "runnable" only if its play_manifest.json is a play package whose own
+    closed-loop evidence says PASS (docs/play-runtime-design.md)."""
+    from huggingface_hub import hf_hub_download
+
+    try:
+        m = json.loads(
+            Path(
+                hf_hub_download(repo_id, "play_manifest.json", revision=revision)
+            ).read_text()
+        )
+    except Exception as e:  # noqa: BLE001 - any missing/broken manifest means not runnable
+        raise SystemExit(f"not runnable: no readable play_manifest.json ({e})") from e
+    if m.get("schema") != "play-package.v1" or m.get("kind") != "runnable":
+        raise SystemExit("not runnable: play_manifest.json is not a play-package.v1")
+    if (m.get("evidence") or {}).get("verdict") != "PASS":
+        raise SystemExit("not runnable: the closed-loop evidence does not say PASS")
+
+
+def update_catalog() -> None:
+    """Every approval updates the website's Game Library (docs/games/catalog.json) at once:
+    the new model gets its entry and its released videos. Commit the file in the next PR."""
+    import subprocess
+    import sys
+
+    script = Path(__file__).resolve().parents[1] / "games" / "sync_catalog.py"
+    r = subprocess.run([sys.executable, str(script)], capture_output=True, text=True)
+    if r.returncode == 0:
+        print(
+            "Game Library updated: docs/games/catalog.json (commit it in the next PR)"
+        )
+    else:
+        print(
+            "Game Library NOT updated, run devtools/games/sync_catalog.py:",
+            (r.stderr or r.stdout)[-300:],
+        )
 
 
 def set_audience(a) -> None:
@@ -268,6 +312,12 @@ def main(argv=None) -> int:
         )
         if name == "approve":  # nothing reaches players by accident
             sp.add_argument("--audience", choices=store.AUDIENCES, default="dev")
+            sp.add_argument(
+                "--kind",
+                choices=store.KINDS,
+                default="watch",
+                help="runnable = play package with PASS evidence (the AI really plays)",
+            )
     au = sub.add_parser("audience", help="mark an approved model public or dev")
     au.add_argument("repo_id")
     au.add_argument("value", choices=store.AUDIENCES)

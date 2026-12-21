@@ -1,0 +1,46 @@
+# BOT-MMORPG-AI — guide for any AI coding assistant
+
+This file is for ChatGPT/Codex, Gemini, Claude and any other assistant that reads `AGENTS.md`.
+**`CLAUDE.md` is the full rule set and applies to every assistant, not only Claude: read it first.**
+Then `docs/claude-session-handoff.md` (how to rebuild the sandbox, what works, what failed).
+
+Before improving a model or bot, read `docs/lessons-learned.md` (what worked, what
+failed, the honest-test process) and add what you learn to it.
+
+## The project connector (MCP)
+
+`devtools/claude_connector/server.py` is a standard MCP server (stdio, Python standard library
+only; it starts even when dependencies are broken). Despite the folder name it works with any MCP
+client. How to connect ChatGPT/Codex, Gemini CLI or Claude Code: `docs/ai-assistants.md`.
+
+| Need | Tools |
+|---|---|
+| Orientation, health | `project_map`, `environment_check`, `run_tests`, `lint` |
+| Backend bugs | `sidecar_start` → `sidecar_status` → `sidecar_request` → `recent_errors` → `sidecar_stop` |
+| AutoTeach jobs | `premium_jobs`, `premium_job`, `premium_lineage`, `premium_plan`, `premium_demo` |
+| Improve vision models (free test games) | `factory_advise` → `factory_start` → `factory_job`; `factory_scores` |
+| Bot arena (online games where bots are allowed, own servers) | `bot_tasks` → `bot_task` → `bot_arena_run` → `bot_arena_job` |
+| Smart Bases | `smartbase_list`, `smartbase_build`, `smartbase_job` |
+
+Without MCP, every tool has a plain command behind it (see `devtools/bot_arena/tasks.json`,
+`devtools/sim_games/batch/README.md`, `devtools/ui_checks/README.md`).
+
+## Rules that must not regress (short version; CLAUDE.md wins)
+
+- Bots only where they are allowed: online platforms built for bots (Screeps, Battlesnake,
+  Battlecode, Robocode, Lux AI, …) and our own/private servers. Never automate an online game whose
+  rules forbid bots, bypass anti-cheat/DRM/rate limits, read game memory, or touch GTA Online.
+- Every public online entry, deployment, upload, publication or merge to `master`/`main` needs the
+  owner's OK. Work on a branch from `ultimate`; PRs go into `ultimate`. Cost ceiling: $0.
+- Every test has its pass rule written **before** the run. Tune on design seeds/maps only, freeze
+  the bot (hash in the doc), run the final test once, record failures honestly, never loosen a gate.
+- Datasets load with `allow_pickle=False`, bundles with `torch.load(weights_only=True)`.
+- Never commit or print keys (OllaBridge, Hugging Face, SonicAgent).
+- Players are teenagers: README and player text in plain words, pictures first.
+- Tests: `.venv/bin/python -m pytest tests -q`. Lint: ruff 0.15 from `uv.lock`
+  (`uv run ruff check src/ tests/`, `uv run ruff format --check src/ tests/`). Keep `Optional[...]`
+  (Python 3.9 is supported). Add a regression test with every fix.
+
+**Game Scout / Mission Control (2026-12-20):** `devtools/next_games/` is the dashboard of all 100 games. When you start or finish real work on a game, run `python3 devtools/next_games/registry.py activity start|done <game_id> "..."`, then rebuild (`registry.py build`, `mission.py`, `public_roadmap.py`). Statuses come from evidence only; never type a status by hand. See `devtools/next_games/README.md`.
+
+**Publishing guardrail (owner, 2026-12-20):** before publishing any video, model, screenshot, page or promotion, check the game's rights category in `devtools/next_games/rights.py`: 🟢 distribution_eligible (normal rules), 🔵 official_ai_license (e.g. StarCraft II: develop and train freely, publish only after the owner reviews each item), 🟡 research_only (local work fine; nothing public until the owner approves the exact material), 🔴 restricted (we publish nothing for it). It only limits what we publish: the app keeps working with every game, which players use on their own PC at their own responsibility; our sessions still never send bot input into online games that forbid bots. See `docs/publishing-guardrails.md`.

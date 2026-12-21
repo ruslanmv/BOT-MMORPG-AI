@@ -1,0 +1,109 @@
+{
+ "approvals": {
+  "audience": "dev",
+  "gameplay_approved": false,
+  "media_approved": false,
+  "model_approved": true,
+  "registry": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-approved/resolve/main/approved.json"
+ },
+ "control_certification": null,
+ "evaluation": {
+  "baseline": "always the most common answer (macro-F1); gate needs +0.10 on fresh data",
+  "card_score": "1345/1346 in new rooms",
+  "evaluation_report_sha256": null,
+  "metrics": {
+   "baseline_majority": {
+    "accuracy": 0.35,
+    "classes_present": 4,
+    "macro_f1": 0.12962962962962962,
+    "num_classes": 4,
+    "per_class_f1": {
+     "0": 0.0,
+     "1": 0.0,
+     "2": 0.0,
+     "3": 0.5185
+    },
+    "samples": 300
+   },
+   "candidate": {
+    "accuracy": 1.0,
+    "classes_present": 4,
+    "episodes": 10,
+    "macro_f1": 1.0,
+    "num_classes": 4,
+    "per_class_f1": {
+     "0": 1.0,
+     "1": 1.0,
+     "2": 1.0,
+     "3": 1.0
+    },
+    "samples": 300
+   },
+   "metric": "macro_f1 on held-out test episodes",
+   "previous_accepted": null
+  }
+ },
+ "event_id": "8a5dabc5a5d28a39c411cf2719ada327",
+ "evidence": {
+  "kind": "prediction_clip_on_unseen_data",
+  "sha256": "78ea5ba9f6cee5e925d370e17c2d7430a2cfc9b637afdbd446b261a2fce29ab2",
+  "url": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-miniworld-box.mp4"
+ },
+ "game": {
+  "game_digest": null,
+  "game_id": "miniworld",
+  "license": "Apache-2.0",
+  "official_url": "https://miniworld.farama.org/",
+  "offline_interface": "pip: miniworld + apt libglu1-mesa, xvfb (setup.sh miniworld)",
+  "title": "Miniworld",
+  "version": "Miniworld"
+ },
+ "model": {
+  "architecture": "mobilenet_v3",
+  "hf_commit": "6ec9c18da831315c49008adf6be1e3780129f180",
+  "label_schema": {
+   "classes": [
+    "left",
+    "ahead",
+    "right",
+    "not_visible"
+   ],
+   "type": "single_label"
+  },
+  "limitations": "Answers a question about one picture; it does not play the game.",
+  "manifest_sha256": "bfa9ecd2ae9521a437c14e7a2355a9d2a4fdb58ea20f47f6d7888e3517adffbb",
+  "model_kind": "perception",
+  "model_license": "apache-2.0",
+  "model_repo": "ruslanmv/autoteach-miniworld-box",
+  "preprocessing": {
+   "color": "RGB",
+   "input_shape": [
+    120,
+    160,
+    3
+   ],
+   "layout": "NCHW",
+   "scale": "x/255"
+  },
+  "task": "scene_recognition",
+  "weights_sha256": "efdb8f60cfbc8d5103067988ad19eb1ab8e799f475ef318afa6158b89452bda7"
+ },
+ "occurred_at": "2026-12-12",
+ "rights": {
+  "credits": "https://miniworld.farama.org/",
+  "footage": "free open-source game, recorded locally offline; game assets keep their licence",
+  "game_license": "Apache-2.0",
+  "model_license": "apache-2.0"
+ },
+ "schema": "model-ready.v1",
+ "signature": null,
+ "source": {
+  "bot_commit": "1e01c005082c0579e8261f6ad0baa3e6e198567e",
+  "bot_repo": "ruslanmv/BOT-MMORPG-AI",
+  "dataset_id": "fac-miniworld-miniworld-make-1-balanced",
+  "factory_job_id": "autoteach-custom-44e10df2dbaa",
+  "plan_hash": "08f20514e55b36c89ed910424443c20f6141623f3b115419ce115c968b17b2d6",
+  "split_id": "split_433b51b142526221"
+ },
+ "status": "draft"
+}

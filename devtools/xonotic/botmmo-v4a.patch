@@ -1,0 +1,37 @@
+diff -ru -x '*.d' qcsrc.orig/server/bot/default/bot.qc q-v4a/server/bot/default/bot.qc
+--- qcsrc.orig/server/bot/default/bot.qc	2026-12-20 15:19:19.128545395 +0000
++++ q-v4a/server/bot/default/bot.qc	2026-12-20 16:30:58.155417668 +0000
+@@ -336,6 +336,7 @@
+ 			this.netname = this.netname_freeme = strzone(strcat(prefix, name, suffix));
+ 	}
+ 	this.cleanname = strzone(name);
++	this.botmmo = (autocvar_g_botmmo_prefix != "" && substring(name, 0, strlen(autocvar_g_botmmo_prefix)) == autocvar_g_botmmo_prefix); // BOT-MMORPG-AI
+ 
+ 	// pick the model and skin
+ 	if(substring(bot_model, -4, 1) != ".")
+diff -ru -x '*.d' qcsrc.orig/server/bot/default/bot.qh q-v4a/server/bot/default/bot.qh
+--- qcsrc.orig/server/bot/default/bot.qh	2026-12-20 15:19:19.128558295 +0000
++++ q-v4a/server/bot/default/bot.qh	2026-12-20 16:30:58.155226221 +0000
+@@ -21,6 +21,8 @@
+ 
+ // Skill system
+ #define SUPERBOT (skill > 100)
++.bool botmmo; // BOT-MMORPG-AI
++string autocvar_g_botmmo_prefix;
+ 
+ float autoskill_nextthink;
+ 
+diff -ru -x '*.d' qcsrc.orig/server/bot/default/havocbot/roles.qc q-v4a/server/bot/default/havocbot/roles.qc
+--- qcsrc.orig/server/bot/default/havocbot/roles.qc	2026-12-20 15:19:19.128643188 +0000
++++ q-v4a/server/bot/default/havocbot/roles.qc	2026-12-20 16:30:58.155516478 +0000
+@@ -168,6 +168,10 @@
+ 		it.bot_ratingscale_time = time;
+ 		it.bot_ratingscale = ratingscale;
+ 		float rating = it.bot_pickupevalfunc(this, it);
++		// BOT-MMORPG-AI: when hurt, value health and armor pickups more
++		if(this.botmmo && rating > 0 && (GetResource(it, RES_HEALTH) > 0 || GetResource(it, RES_ARMOR) > 0)
++			&& GetResource(this, RES_HEALTH) + GetResource(this, RES_ARMOR) < 100)
++			rating *= 2.5;
+ 		if(rating > 0)
+ 			navigation_routerating(this, it, rating * ratingscale, 2000);
+ 	});

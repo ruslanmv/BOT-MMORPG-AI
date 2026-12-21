@@ -1,0 +1,109 @@
+{
+ "approvals": {
+  "audience": "dev",
+  "gameplay_approved": false,
+  "media_approved": false,
+  "model_approved": true,
+  "registry": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-approved/resolve/main/approved.json"
+ },
+ "control_certification": null,
+ "evaluation": {
+  "baseline": "always the most common answer (macro-F1); gate needs +0.10 on fresh data",
+  "card_score": "104/108 on 12 new star systems",
+  "evaluation_report_sha256": null,
+  "metrics": {
+   "baseline_majority": {
+    "accuracy": 0.4166666666666667,
+    "classes_present": 4,
+    "macro_f1": 0.14705882352941177,
+    "num_classes": 4,
+    "per_class_f1": {
+     "0": 0.0,
+     "1": 0.5882,
+     "2": 0.0,
+     "3": 0.0
+    },
+    "samples": 60
+   },
+   "candidate": {
+    "accuracy": 0.9833333333333333,
+    "classes_present": 4,
+    "episodes": 12,
+    "macro_f1": 0.9801920768307323,
+    "num_classes": 4,
+    "per_class_f1": {
+     "0": 0.9412,
+     "1": 0.9796,
+     "2": 1.0,
+     "3": 1.0
+    },
+    "samples": 60
+   },
+   "metric": "macro_f1 on held-out test episodes",
+   "previous_accepted": null
+  }
+ },
+ "event_id": "f84a56964602914b6725470d906090c8",
+ "evidence": {
+  "kind": "prediction_clip_on_unseen_data",
+  "sha256": "f5e20ffb7d5ba80ec6195fbc8451db2c78c5ccaaab44988ca65f25891ca34fa9",
+  "url": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-endless-sky-screens.mp4"
+ },
+ "game": {
+  "game_digest": null,
+  "game_id": "endless_sky",
+  "license": "GPL-3.0 (code), CC-BY-SA (art)",
+  "official_url": "https://endless-sky.github.io/",
+  "offline_interface": "apt: endless-sky (setup.sh endless_sky); Xvfb 1600x900, keyboard only",
+  "title": "Endless Sky",
+  "version": "Endless Sky 0.10"
+ },
+ "model": {
+  "architecture": "mobilenet_v3",
+  "hf_commit": "c5aae1addb09dc2c06137b993a87f52fd8e66b68",
+  "label_schema": {
+   "classes": [
+    "landed",
+    "flying",
+    "map",
+    "info"
+   ],
+   "type": "single_label"
+  },
+  "limitations": "Answers a question about one picture; it does not play the game.",
+  "manifest_sha256": "9df9b99eb7bdcb3375ed3510e3691259a039a4ed6c9278bc7457742169937fb6",
+  "model_kind": "perception",
+  "model_license": "gpl-3.0",
+  "model_repo": "ruslanmv/autoteach-endless-sky-screens",
+  "preprocessing": {
+   "color": "RGB",
+   "input_shape": [
+    128,
+    240,
+    3
+   ],
+   "layout": "NCHW",
+   "scale": "x/255"
+  },
+  "task": "scene_recognition",
+  "weights_sha256": "d4fa903b20518e3aad75f33df11c773e3634f31c734cd00eb5b01564c78bc7a4"
+ },
+ "occurred_at": "2026-12-13",
+ "rights": {
+  "credits": "https://endless-sky.github.io/",
+  "footage": "free open-source game, recorded locally offline; game assets keep their licence",
+  "game_license": "GPL-3.0 (code), CC-BY-SA (art)",
+  "model_license": "gpl-3.0"
+ },
+ "schema": "model-ready.v1",
+ "signature": null,
+ "source": {
+  "bot_commit": "1e01c005082c0579e8261f6ad0baa3e6e198567e",
+  "bot_repo": "ruslanmv/BOT-MMORPG-AI",
+  "dataset_id": "es-screen-v1",
+  "factory_job_id": "autoteach-custom-333b2579f90c",
+  "plan_hash": "6d2dc89f48f516d50021a3c7b66b092718059ea678557c47b44a8772f6aae434",
+  "split_id": "split_a7ab8da9f85805c4"
+ },
+ "status": "draft"
+}

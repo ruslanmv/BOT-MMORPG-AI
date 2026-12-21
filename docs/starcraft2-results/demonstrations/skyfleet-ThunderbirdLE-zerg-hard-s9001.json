@@ -1,0 +1,15 @@
+{
+ "schema": "sc2-demo-match.v1",
+ "label": "demonstration (not the frozen final evaluation)",
+ "map": "ThunderbirdLE",
+ "enemy_race": "Zerg",
+ "difficulty": "Hard",
+ "seed": 9001,
+ "result": "Victory",
+ "game_seconds": 561.1,
+ "bot": "devtools/sc2/bots.py",
+ "bot_sha256": "fac31bd16ee1e56e66bf136c3a89b923d2f4a93761a5386003250c25fefa1c27",
+ "replay": "skyfleet-ThunderbirdLE-zerg-hard-s9001.SC2Replay",
+ "events": "skyfleet-ThunderbirdLE-zerg-hard-s9001.events.jsonl",
+ "game_version": "StarCraft II 4.10 (Linux AI package)"
+}

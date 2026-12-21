@@ -1,0 +1,15 @@
+{
+ "schema": "sc2-demo-match.v1",
+ "label": "demonstration (not the frozen final evaluation)",
+ "map": "TritonLE",
+ "enemy_race": "Protoss",
+ "difficulty": "Hard",
+ "seed": 9003,
+ "result": "Victory",
+ "game_seconds": 730.9,
+ "bot": "devtools/sc2/bots.py",
+ "bot_sha256": "fac31bd16ee1e56e66bf136c3a89b923d2f4a93761a5386003250c25fefa1c27",
+ "replay": "skyfleet-TritonLE-protoss-hard-s9003.SC2Replay",
+ "events": "skyfleet-TritonLE-protoss-hard-s9003.events.jsonl",
+ "game_version": "StarCraft II 4.10 (Linux AI package)"
+}

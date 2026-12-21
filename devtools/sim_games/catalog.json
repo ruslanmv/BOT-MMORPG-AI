@@ -14,7 +14,9 @@
         "labeling accuracy against simulator truth",
         "AutoTeach research simulator (driving)"
       ],
-      "model": "ruslanmv/autoteach-metadrive-traffic"
+      "model": "ruslanmv/autoteach-metadrive-traffic",
+      "official_site": "https://metadriverse.github.io/metadrive/",
+      "showcase_video": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-metadrive-traffic.mp4"
     },
     {
       "id": "flare",
@@ -28,7 +30,9 @@
         "MMORPG scene labels with known truth (walking, inventory, character, powers, log, game menu)",
         "BOT-MMORPG-AI bot tests in an offline game"
       ],
-      "model": "ruslanmv/autoteach-flare-screens"
+      "model": "ruslanmv/autoteach-flare-screens",
+      "official_site": "https://flarerpg.org/",
+      "showcase_video": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-flare-screens.mp4"
     },
     {
       "id": "highway_env",
@@ -41,7 +45,9 @@
         "fast AutoTeach driving experiments"
       ],
       "verified": "Linux, CPU, Xvfb: ~0.05 s per step; model ruslanmv/autoteach-highway-lanes 300/300 on new drives",
-      "model": "ruslanmv/autoteach-highway-lanes"
+      "model": "ruslanmv/autoteach-highway-lanes",
+      "official_site": "https://github.com/Farama-Foundation/HighwayEnv",
+      "showcase_video": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-highway-lanes.mp4"
     },
     {
       "id": "carracing",
@@ -55,7 +61,8 @@
       ],
       "runner": "carracing_run.py",
       "official_site": "https://gymnasium.farama.org/environments/box2d/car_racing/",
-      "model": "ruslanmv/autoteach-carracing-road"
+      "model": "ruslanmv/autoteach-carracing-road",
+      "showcase_video": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-carracing-road.mp4"
     },
     {
       "id": "crafter",
@@ -69,7 +76,8 @@
         "what-am-I-facing model: grass / tree / water / stone / sand (128x128)"
       ],
       "official_site": "https://github.com/danijar/crafter",
-      "model": "ruslanmv/autoteach-crafter-facing"
+      "model": "ruslanmv/autoteach-crafter-facing",
+      "showcase_video": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-crafter-facing.mp4"
     },
     {
       "id": "craftium",
@@ -93,7 +101,9 @@
         "where-is-the-monster model: left / center / right / none"
       ],
       "runner": "vizdoom_run.py",
-      "official_site": "https://vizdoom.farama.org/"
+      "official_site": "https://vizdoom.farama.org/",
+      "model": "ruslanmv/autoteach-vizdoom-monster",
+      "showcase_video": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-vizdoom-monster.mp4"
     },
     {
       "id": "carla",
@@ -116,7 +126,8 @@
       "uses": [
         "multi-character tests on a private server only"
       ],
-      "model": "ruslanmv/autoteach-luanti-look"
+      "model": "ruslanmv/autoteach-luanti-look",
+      "showcase_video": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-luanti-look.mp4"
     },
     {
       "id": "stendhal",
@@ -140,7 +151,9 @@
       "uses": [
         "where-is-the-pad model: pad_left / pad_below / pad_right"
       ],
-      "official_site": "https://gymnasium.farama.org/environments/box2d/lunar_lander/"
+      "official_site": "https://gymnasium.farama.org/environments/box2d/lunar_lander/",
+      "model": "ruslanmv/autoteach-lunar-pad",
+      "showcase_video": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-lunar-pad.mp4"
     },
     {
       "id": "nethack",
@@ -153,7 +166,9 @@
       "uses": [
         "what-is-next-to-the-hero model: creature / doorway / open"
       ],
-      "official_site": "https://www.nethack.org/"
+      "official_site": "https://www.nethack.org/",
+      "model": "ruslanmv/autoteach-nethack-neighbours",
+      "showcase_video": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-nethack-neighbours.mp4"
     },
     {
       "id": "miniworld",
@@ -166,7 +181,9 @@
       "uses": [
         "find-the-box model: left / ahead / right / not_visible"
       ],
-      "official_site": "https://miniworld.farama.org/"
+      "official_site": "https://miniworld.farama.org/",
+      "model": "ruslanmv/autoteach-miniworld-box",
+      "showcase_video": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-miniworld-box.mp4"
     },
     {
       "id": "kaz",
@@ -179,7 +196,9 @@
       "uses": [
         "danger model: danger / safe"
       ],
-      "official_site": "https://pettingzoo.farama.org/environments/butterfly/knights_archers_zombies/"
+      "official_site": "https://pettingzoo.farama.org/environments/butterfly/knights_archers_zombies/",
+      "model": "ruslanmv/autoteach-kaz-danger",
+      "showcase_video": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-kaz-danger.mp4"
     },
     {
       "id": "stk",
@@ -194,7 +213,8 @@
         "road-ahead and steering-copy models failed on unseen tracks (not published)"
       ],
       "official_site": "https://supertuxkart.net/",
-      "model": "ruslanmv/autoteach-supertuxkart-karts"
+      "model": "ruslanmv/autoteach-supertuxkart-karts",
+      "showcase_video": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-supertuxkart-karts.mp4"
     },
     {
       "id": "flightgear",
@@ -208,7 +228,8 @@
         "banking model: bank left / level / bank right from the chase view (fresh test at other airports and times of day)"
       ],
       "official_site": "https://www.flightgear.org/",
-      "model": "ruslanmv/autoteach-flightgear-bank"
+      "model": "ruslanmv/autoteach-flightgear-bank",
+      "showcase_video": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-flightgear-bank.mp4"
     },
     {
       "id": "luanti",
@@ -222,7 +243,8 @@
         "what am I looking at: sky / ground / tree / leaves / stone / water / sand / snow (fresh test on new world seeds)"
       ],
       "official_site": "https://www.luanti.org/",
-      "model": "ruslanmv/autoteach-luanti-look"
+      "model": "ruslanmv/autoteach-luanti-look",
+      "showcase_video": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-luanti-look.mp4"
     },
     {
       "id": "supertux",
@@ -236,7 +258,8 @@
         "which world is this level in: ice / forest / night (fresh test on levels never trained on)"
       ],
       "official_site": "https://www.supertux.org/",
-      "model": "ruslanmv/autoteach-supertux-world"
+      "model": "ruslanmv/autoteach-supertux-world",
+      "showcase_video": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-supertux-world.mp4"
     },
     {
       "id": "wesnoth",
@@ -263,7 +286,8 @@
         "which climate is this map: temperate / arctic / tropic / toyland (fresh test on new map seeds)"
       ],
       "official_site": "https://www.openttd.org/",
-      "model": "ruslanmv/autoteach-openttd-climate"
+      "model": "ruslanmv/autoteach-openttd-climate",
+      "showcase_video": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-openttd-climate.mp4"
     },
     {
       "id": "endless_sky",
@@ -277,7 +301,8 @@
         "which screen: landed / flying / map / info (fresh test on star systems never trained on)"
       ],
       "official_site": "https://endless-sky.github.io/",
-      "model": "ruslanmv/autoteach-endless-sky-screens"
+      "model": "ruslanmv/autoteach-endless-sky-screens",
+      "showcase_video": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-endless-sky-screens.mp4"
     },
     {
       "id": "widelands",
@@ -290,7 +315,9 @@
       "uses": [
         "which map theme: summer / winter / desert / wasteland (from the map file; fresh test on maps never trained on)"
       ],
-      "official_site": "https://www.widelands.org/"
+      "official_site": "https://www.widelands.org/",
+      "model": "ruslanmv/autoteach-widelands-world",
+      "showcase_video": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-widelands-world.mp4"
     },
     {
       "id": "pyflyt",

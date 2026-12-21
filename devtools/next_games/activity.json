@@ -1,0 +1,155 @@
+{
+ "active": {},
+ "history": [
+  {
+   "time": "2026-12-20T18:10Z",
+   "game_id": "google-research-football",
+   "event": "start",
+   "text": "Design: tuning the football controller vs the built-in AI (v2)"
+  },
+  {
+   "time": "2026-12-20T18:17Z",
+   "game_id": "google-research-football",
+   "event": "done",
+   "text": "Design v2: worse than v1 (easy 4W-7D-9L), reverted"
+  },
+  {
+   "time": "2026-12-20T18:17Z",
+   "game_id": "google-research-football",
+   "event": "start",
+   "text": "Design v3: v1 + set pieces only"
+  },
+  {
+   "time": "2026-12-20T18:22Z",
+   "game_id": "google-research-football",
+   "event": "done",
+   "text": "Design v1-v3: best v1 (easy 9-5-6, medium -7); rule needs 70% wins, no final yet"
+  },
+  {
+   "time": "2026-12-20T18:45Z",
+   "game_id": "google-research-football",
+   "event": "start",
+   "text": "Design v4 (dribble under pressure) and v5 (high ball from own half)"
+  },
+  {
+   "time": "2026-12-20T18:55Z",
+   "game_id": "google-research-football",
+   "event": "done",
+   "text": "Design v4/v5 worse; paused after 5 versions (best v1 45% vs easy); next step is learning"
+  },
+  {
+   "time": "2026-12-20T19:15Z",
+   "game_id": "pokemon-showdown-own-server",
+   "event": "done",
+   "text": "Design v1-v8: best v4 87.9% vs random (rule 90%), 82% vs max-power; no final yet"
+  },
+  {
+   "time": "2026-12-20T19:18Z",
+   "game_id": "pokemon-showdown-own-server",
+   "event": "done",
+   "text": "Design v9 (real random-battle sets) worse: 83.4%; bot stays v4 (87.9%); next idea: simulator look-ahead"
+  },
+  {
+   "time": "2026-12-20T19:30Z",
+   "game_id": "google-research-football",
+   "event": "start",
+   "text": "Model factory: 'where is the ball' screen model (record 8 train matches + 3 fresh test matches)"
+  },
+  {
+   "time": "2026-12-20T20:18Z",
+   "game_id": "google-research-football",
+   "event": "done",
+   "text": "Screen model 'where is the ball' PASSED fresh test (744/863, 86%) and published: ruslanmv/autoteach-gfootball-ball (Test world)"
+  },
+  {
+   "time": "2026-12-20T20:19Z",
+   "game_id": "google-research-football",
+   "event": "start",
+   "text": "Model factory: 'who has the ball' screen model (ours / theirs / loose), same recordings, new label"
+  },
+  {
+   "time": "2026-12-20T20:26Z",
+   "game_id": "google-research-football",
+   "event": "done",
+   "text": "'Who has the ball' model: v1 barely clears the fresh bar (0.334 vs 0.329, 'theirs' F1 0.06), v2 rejected by the gate; not published"
+  },
+  {
+   "time": "2026-12-20T21:36Z",
+   "game_id": "mujoco-humanoid-gymnasium",
+   "event": "start",
+   "text": "Model factory: humanoid pose (standing / falling / down) screen model"
+  },
+  {
+   "time": "2026-12-20T21:47Z",
+   "game_id": "mujoco-humanoid-gymnasium",
+   "event": "done",
+   "text": "Published autoteach-mujoco-pose (test world): 91% on 15 new falls, macro-F1 0.88"
+  },
+  {
+   "time": "2026-12-20T22:30Z",
+   "game_id": "google-research-football",
+   "event": "done",
+   "text": "Owner: made the 'where is the ball' model public (Recommended)"
+  },
+  {
+   "time": "2026-12-20T22:39Z",
+   "game_id": "armagetron-advanced",
+   "event": "start",
+   "text": "Model factory: round phase (early / mid / late) screen model"
+  },
+  {
+   "time": "2026-12-20T23:00Z",
+   "game_id": "armagetron-advanced",
+   "event": "done",
+   "text": "Published autoteach-armagetron-phase (test world): 68% on 3 new sessions, macro-F1 0.69"
+  },
+  {
+   "time": "2026-12-20T23:38Z",
+   "game_id": "openarena",
+   "event": "start",
+   "text": "Model factory: which arena (map) screen model"
+  },
+  {
+   "time": "2026-12-21T00:00Z",
+   "game_id": "openarena",
+   "event": "done",
+   "text": "Published autoteach-openarena-arena (test world): 66% on 5 new matches, macro-F1 0.66"
+  },
+  {
+   "time": "2026-12-21T01:41Z",
+   "game_id": "xonotic",
+   "event": "start",
+   "text": "Model factory: which arena (map) screen model from bot matches"
+  },
+  {
+   "time": "2026-12-21T02:04Z",
+   "game_id": "xonotic",
+   "event": "done",
+   "text": "Published autoteach-xonotic-arena as public (Recommended): 64% on 5 new matches, macro-F1 0.63; tutorial pending"
+  },
+  {
+   "time": "2026-12-21T02:49Z",
+   "game_id": "xonotic",
+   "event": "done",
+   "text": "Clean 30 fps presentation capture uploaded for the tutorial (passes check-presentation)"
+  },
+  {
+   "time": "2026-12-21T03:47Z",
+   "game_id": "veloren",
+   "event": "start",
+   "text": "Feasibility 2026-12-21: client renders on llvmpipe (WGPU_BACKEND=gl), Spectate World + /time work; recorder devtools/sim_games/veloren_run.py WIP (chat focus race opens the map, dark spawn spots, ~0.4 pictures/s); no model yet"
+  },
+  {
+   "time": "2026-12-21T06:18Z",
+   "game_id": "veloren",
+   "event": "start",
+   "text": "Time-of-day model v1 trained: fresh 39% / macro-F1 0.30, dusk never recognised -> not published; next: 3-4 training worlds"
+  },
+  {
+   "time": "2026-12-21T06:54Z",
+   "game_id": "veloren",
+   "event": "done",
+   "text": "Published autoteach-veloren-time as public: 45% in a new world, macro-F1 0.50 (3 training worlds)"
+  }
+ ]
+}

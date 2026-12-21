@@ -1,0 +1,110 @@
+"""Job queue between the command center (cloud sandbox session) and worker sessions on the owner's PC.
+
+The queue lives in the private HF dataset ruslanmv/bot-mmorpg-ai-handoff under jobs/<id>.json.
+Command center:  jobs.py post <kind> '<json params>'     jobs.py list
+Worker (PC):     jobs.py next   -> claims the oldest open job it can run, prints it
+                 jobs.py done <id> '<json result>'   |   jobs.py fail <id> "reason"
+Workers run ONLY the kinds in KINDS (fixed scripts in this repo), never free-form commands from
+the queue, and always under CLAUDE.md's rules. Needs HF_TOKEN. Untested on the PC (2026-12-20).
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import json
+import sys
+import tempfile
+import uuid
+
+DATASET = "ruslanmv/bot-mmorpg-ai-handoff"
+# kind -> what the worker runs (from the repo root on the PC, inside .venv)
+KINDS = {
+    "pc_check": "python devtools/windows_pc/pc_check.py",
+    "git_pull": "git pull --ff-only origin ultimate",
+    "record_sc2_replays": "python devtools/windows_pc/record_sc2_replays.py <params.replays> --out <params.out>",
+    "rlbot_matches": "run RLBot matches per docs/pc-game-runbooks.md with devtools/rlbot (params: opponent, arena, count, phase)",
+    "dota_lobby": "copy devtools/dota2/bots into the Dota 2 vscripts/bots folder; the owner starts the local lobby",
+    "app_capture_session": "BOT-MMORPG app: window capture + recording for params.game (pc_games.json rules apply)",
+    "autoteach_train": "BOT-MMORPG app: AutoTeach plan for params.dataset; start only after the owner approves the plan",
+    "push_results": "commit result files to a branch from ultimate and push (never master/main)",
+}
+
+
+def _api():
+    from huggingface_hub import HfApi
+
+    return HfApi()
+
+
+def _now() -> str:
+    return dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
+
+
+def _load_all() -> list[dict]:
+    from huggingface_hub import hf_hub_download
+
+    api = _api()
+    files = [
+        f
+        for f in api.list_repo_files(DATASET, repo_type="dataset")
+        if f.startswith("jobs/")
+    ]
+    jobs = []
+    for f in sorted(files):
+        p = hf_hub_download(DATASET, f, repo_type="dataset", force_download=True)
+        jobs.append(json.load(open(p)))
+    return sorted(jobs, key=lambda j: j["created"])
+
+
+def _save(job: dict, msg: str) -> None:
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+        json.dump(job, f, indent=1)
+    _api().upload_file(path_or_fileobj=f.name, path_in_repo=f"jobs/{job['id']}.json", repo_id=DATASET,
+                       repo_type="dataset", commit_message=msg)  # fmt: skip
+
+
+def post(kind: str, params: dict) -> dict:
+    if kind not in KINDS:
+        raise SystemExit(f"unknown kind {kind}; allowed: {', '.join(KINDS)}")
+    job = {"id": f"{_now()[:10]}-{uuid.uuid4().hex[:6]}", "kind": kind, "params": params, "state": "open",
+           "created": _now(), "from": "command-center", "runs": KINDS[kind]}  # fmt: skip
+    _save(job, f"job {job['id']} posted: {kind}")
+    return job
+
+
+def next_job(worker: str) -> dict | None:
+    for j in _load_all():
+        if j["state"] == "open" and j["kind"] in KINDS:
+            j.update(state="claimed", worker=worker, claimed=_now())
+            _save(j, f"job {j['id']} claimed by {worker}")
+            return j
+    return None
+
+
+def finish(job_id: str, state: str, payload) -> dict:
+    j = next(x for x in _load_all() if x["id"] == job_id)
+    j.update(state=state, finished=_now(), result=payload)
+    _save(j, f"job {job_id} {state}")
+    return j
+
+
+def main() -> None:
+    a = sys.argv[1:]
+    if not a:
+        raise SystemExit(__doc__)
+    if a[0] == "post":
+        print(json.dumps(post(a[1], json.loads(a[2]) if len(a) > 2 else {})))
+    elif a[0] == "list":
+        for j in _load_all():
+            print(f"{j['id']}  {j['state']:8}  {j['kind']:20}  {j.get('worker', '')}")
+    elif a[0] == "next":
+        print(json.dumps(next_job(a[1] if len(a) > 1 else "windows-pc")))
+    elif a[0] in ("done", "fail"):
+        payload = json.loads(a[2]) if a[0] == "done" else {"reason": a[2]}
+        print(json.dumps(finish(a[1], "done" if a[0] == "done" else "failed", payload)))
+    else:
+        raise SystemExit(__doc__)
+
+
+if __name__ == "__main__":
+    main()

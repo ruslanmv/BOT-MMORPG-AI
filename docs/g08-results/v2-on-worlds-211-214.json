@@ -1,0 +1,58 @@
+{
+  "model_id": "autoteach-custom-36ad4dea2e7b",
+  "pictures": 900,
+  "per_class_count": {
+    "sky": 186,
+    "ground": 377,
+    "tree": 69,
+    "leaves": 171,
+    "stone": 53,
+    "water": 43,
+    "sand": 1
+  },
+  "correct": 580,
+  "accuracy": 0.6444,
+  "macro_f1": 0.5365,
+  "per_class_f1": {
+    "sky": 0.7902,
+    "ground": 0.6851,
+    "tree": 0.2953,
+    "leaves": 0.5969,
+    "stone": 0.4667,
+    "water": 0.9213,
+    "sand": 0.0
+  },
+  "baseline_always_most_common": {
+    "label": "ground",
+    "accuracy": 0.4189,
+    "macro_f1": 0.0843
+  },
+  "mistakes": [
+    [
+      "ground -> leaves",
+      47
+    ],
+    [
+      "ground -> stone",
+      47
+    ],
+    [
+      "ground -> tree",
+      42
+    ],
+    [
+      "sky -> leaves",
+      28
+    ],
+    [
+      "leaves -> ground",
+      20
+    ],
+    [
+      "tree -> leaves",
+      18
+    ]
+  ],
+  "ms_per_picture_cpu": 4.16,
+  "weights_mb": 4.43
+}

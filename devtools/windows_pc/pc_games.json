@@ -1,0 +1,23 @@
+{
+ "schema": "pc-games.v1",
+ "note": "Games the BOT-MMORPG app can work with on the owner's Windows PC. Add a game = add one entry. route bot_api: the game's official bot interface; route app_capture: the app's own pipeline (window capture -> record -> AutoTeach training), driven through the app's local API. allowed = what may be done; publish = whether a trained model may be shared (only free/open games, per CLAUDE.md).",
+ "routes": {
+  "bot_api": "official bot interface of the game (local/private matches only)",
+  "app_capture": "BOT-MMORPG app: window capture + recording + AutoTeach training (sidecar API); playing back a model only where allowed"
+ },
+ "allowed_values": {
+  "bot_matches": "our bot plays local or private bot matches through the official interface",
+  "offline_singleplayer": "record and train; a model may play offline single-player only",
+  "observe_only": "capture and record what the owner plays, train models that only describe the screen; never send input (online-only games or games that forbid automation)"
+ },
+ "games": [
+  {"id": "starcraft2", "title": "StarCraft II", "route": "bot_api", "interface": "python-sc2 (Blizzard AI API)", "licence": "free_commercial", "allowed": "bot_matches", "publish": "results and videos only", "detect": ["%ProgramFiles(x86)%\\StarCraft II\\Versions", "%ProgramFiles%\\StarCraft II\\Versions"], "files": ["devtools/sc2/", "devtools/windows_pc/record_sc2_replays.py"]},
+  {"id": "rocket_league", "title": "Rocket League", "route": "bot_api", "interface": "RLBot", "licence": "free_commercial", "allowed": "bot_matches", "publish": "results and videos only", "detect": ["%ProgramFiles%\\Epic Games\\rocketleague", "%ProgramFiles%\\Epic Games\\RocketLeague"], "files": ["devtools/rlbot/"]},
+  {"id": "dota2", "title": "Dota 2", "route": "bot_api", "interface": "Valve bot scripting (Lua)", "licence": "free_commercial", "allowed": "bot_matches", "publish": "results and videos only", "detect": ["%ProgramFiles(x86)%\\Steam\\steamapps\\common\\dota 2 beta", "%ProgramFiles%\\Steam\\steamapps\\common\\dota 2 beta"], "files": ["devtools/dota2/bots/"]},
+  {"id": "beyond_all_reason", "title": "Beyond All Reason", "route": "bot_api", "interface": "Recoil engine AI interface (headless or with graphics)", "licence": "free_open", "allowed": "bot_matches", "publish": "bot, results and videos", "detect": ["%LOCALAPPDATA%\\Programs\\Beyond-All-Reason", "%APPDATA%\\Beyond All Reason"], "files": []},
+  {"id": "supertuxkart", "title": "SuperTuxKart", "route": "app_capture", "interface": "window capture (also pystk2 in the sandbox)", "licence": "free_open", "allowed": "offline_singleplayer", "publish": "model, results and videos", "detect": ["%ProgramFiles%\\SuperTuxKart*"], "files": []},
+  {"id": "flightgear", "title": "FlightGear", "route": "app_capture", "interface": "window capture (also its property server in the sandbox)", "licence": "free_open", "allowed": "offline_singleplayer", "publish": "model, results and videos", "detect": ["%ProgramFiles%\\FlightGear*"], "files": []},
+  {"id": "gta_v", "title": "Grand Theft Auto V (Story Mode)", "route": "app_capture", "interface": "window capture only (GamePilot docs/local-gta5-dev-handoff.md)", "licence": "commercial", "allowed": "observe_only", "publish": "never", "detect": ["%ProgramFiles%\\Rockstar Games\\Grand Theft Auto V", "%ProgramFiles(x86)%\\Steam\\steamapps\\common\\Grand Theft Auto V"], "files": [], "notes": "Capture only: no input, no memory, no trainers, never GTA Online (CLAUDE.md)."},
+  {"id": "genshin_impact", "title": "Genshin Impact", "route": "app_capture", "interface": "window capture only", "licence": "commercial", "allowed": "observe_only", "publish": "never", "detect": ["%ProgramFiles%\\Genshin Impact"], "files": [], "notes": "Online game whose terms forbid automation: record and describe only, never send input."}
+ ]
+}

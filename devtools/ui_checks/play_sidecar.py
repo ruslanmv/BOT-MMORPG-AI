@@ -1,0 +1,26 @@
+"""Sidecar for UI checks of ▶ Play: the Premium routes plus /premium/play/* (as modelhub/tauri.py mounts them)."""
+
+import sys
+from pathlib import Path
+
+import uvicorn
+from fastapi import FastAPI
+
+from bot_mmorpg.plugins.ai_training.api import make_router
+from bot_mmorpg.plugins.gameplay.api import make_play_router
+from bot_mmorpg.plugins.gameplay.packages import register_installed
+from bot_mmorpg.plugins.gameplay.play import PlayManager
+
+root, token, port = Path(sys.argv[1]), sys.argv[2], int(sys.argv[3])
+app = FastAPI()
+app.include_router(make_router(expected_token=token, data_root=lambda: root))
+m = PlayManager(root)
+app.include_router(
+    make_play_router(
+        expected_token=token,
+        manager=m,
+        packages=lambda: register_installed(m, root),
+    ),
+    prefix="/premium",
+)
+uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")

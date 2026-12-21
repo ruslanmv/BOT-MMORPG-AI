@@ -1,0 +1,126 @@
+{
+ "approvals": {
+  "audience": "dev",
+  "gameplay_approved": false,
+  "media_approved": false,
+  "model_approved": true,
+  "registry": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-approved/resolve/main/approved.json"
+ },
+ "control_certification": null,
+ "evaluation": {
+  "baseline": "always the most common answer (macro-F1); gate needs +0.10 on fresh data",
+  "card_score": "3601/3610 in new worlds",
+  "evaluation_report_sha256": null,
+  "metrics": {
+   "baseline_majority": {
+    "accuracy": 0.234375,
+    "classes_present": 5,
+    "macro_f1": 0.0759493670886076,
+    "num_classes": 5,
+    "per_class_f1": {
+     "0": 0.0,
+     "1": 0.3797,
+     "2": 0.0,
+     "3": 0.0,
+     "4": 0.0
+    },
+    "samples": 960
+   },
+   "candidate": {
+    "accuracy": 0.996875,
+    "classes_present": 5,
+    "episodes": 32,
+    "macro_f1": 0.9964057330985788,
+    "num_classes": 5,
+    "per_class_f1": {
+     "0": 1.0,
+     "1": 0.9956,
+     "2": 1.0,
+     "3": 0.9974,
+     "4": 0.989
+    },
+    "samples": 960
+   },
+   "metric": "macro_f1 on held-out test episodes",
+   "previous_accepted": {
+    "accuracy": 0.9947916666666666,
+    "classes_present": 5,
+    "episodes": 32,
+    "macro_f1": 0.9951403404199624,
+    "num_classes": 5,
+    "per_class_f1": {
+     "0": 0.9948,
+     "1": 0.9956,
+     "2": 0.9904,
+     "3": 0.9949,
+     "4": 1.0
+    },
+    "samples": 960
+   }
+  }
+ },
+ "event_id": "0af66e207d836ede3128c19b1b5b7862",
+ "evidence": {
+  "kind": "prediction_clip_on_unseen_data",
+  "sha256": "4973af2026d1fbf9b445091270576fe76e696bf6cb5f1b07d8d776d492ab70c9",
+  "url": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-crafter-facing.mp4"
+ },
+ "game": {
+  "game_digest": null,
+  "game_id": "crafter",
+  "license": "MIT",
+  "official_url": "https://github.com/danijar/crafter",
+  "offline_interface": "pip: crafter (setup.sh crafter)",
+  "title": "Crafter",
+  "version": "Crafter"
+ },
+ "model": {
+  "architecture": "mobilenet_v3",
+  "hf_commit": "bdcc6b29e1ccdea9a8bf72c22d2328cb66bd5da3",
+  "label_schema": {
+   "classes": [
+    "grass",
+    "tree",
+    "water",
+    "stone",
+    "sand"
+   ],
+   "type": "single_label"
+  },
+  "limitations": "Answers a question about one picture; it does not play the game.",
+  "manifest_sha256": "6708649b6e17a4f91f351435707183b5bec10181c53b164e374920cb08a4dc1c",
+  "model_kind": "perception",
+  "model_license": "mit",
+  "model_repo": "ruslanmv/autoteach-crafter-facing",
+  "preprocessing": {
+   "color": "RGB",
+   "input_shape": [
+    128,
+    128,
+    3
+   ],
+   "layout": "NCHW",
+   "scale": "x/255"
+  },
+  "task": "scene_recognition",
+  "weights_sha256": "06188793483bcdcea3439a81cdd60393737838986ecd93b2a3de55fc211c0268"
+ },
+ "occurred_at": "2026-12-12",
+ "rights": {
+  "credits": "https://github.com/danijar/crafter",
+  "footage": "free open-source game, recorded locally offline; game assets keep their licence",
+  "game_license": "MIT",
+  "model_license": "mit"
+ },
+ "schema": "model-ready.v1",
+ "signature": null,
+ "source": {
+  "bot_commit": "1e01c005082c0579e8261f6ad0baa3e6e198567e",
+  "bot_repo": "ruslanmv/BOT-MMORPG-AI",
+  "dataset_id": "fac-crafter-crafter-optimize-1212123504-advanced",
+  "factory_job_id": "autoteach-custom-1d6f5fa9e802",
+  "plan_hash": "8d85704b9909a1daaf4808d40299ad94dc13b4c44a3d17c4339ac47a2b62af8d",
+  "split_id": "split_9c856e4ee9ab2f14"
+ },
+ "status": "draft"
+}

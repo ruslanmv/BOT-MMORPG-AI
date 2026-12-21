@@ -4830,6 +4830,9 @@ fn premium_route_allowed(method: &str, path: &str) -> bool {
         ("POST", ["store", "details"]) | ("POST", ["store", "try"]) => true,
         // AutoTeach AI Teacher settings: non-secret preferences, local model discovery.
         ("GET", ["teacher", "settings"]) | ("POST", ["teacher", "settings"]) | ("POST", ["teacher", "local", "models"]) => true,
+        // ▶ Play for downloaded runnable packages: free offline games only, Stop always allowed.
+        ("GET", ["play", "packages"]) | ("GET", ["play", "policies"]) | ("GET", ["play", "status"]) => true,
+        ("POST", ["play", "start"]) | ("POST", ["play", "stop"]) => true,
         _ => false,
     }
 }
@@ -7284,6 +7287,15 @@ mod tests {
         assert!(premium_route_allowed("GET", "/premium/label/gta_run1/frame/seg-0004/12"));
         assert!(premium_route_allowed("POST", "/premium/store/search"));
         assert!(premium_route_allowed("POST", "/premium/store/download"));
+        assert!(premium_route_allowed("GET", "/premium/play/packages"));
+        assert!(premium_route_allowed("GET", "/premium/play/status"));
+        assert!(premium_route_allowed("POST", "/premium/play/start"));
+        assert!(premium_route_allowed("POST", "/premium/play/stop"));
+        // the app never installs games (owner, 2026-12-21): no install route through the shell
+        assert!(!premium_route_allowed("POST", "/premium/play/install"));
+        assert!(!premium_route_allowed("GET", "/premium/play/install"));
+        assert!(!premium_route_allowed("POST", "/premium/play/packages"));
+        assert!(!premium_route_allowed("DELETE", "/premium/play/stop"));
         assert!(premium_route_allowed("GET", "/premium/store/installed"));
         assert!(premium_route_allowed("POST", "/premium/store/details"));
         assert!(premium_route_allowed("POST", "/premium/store/try"));

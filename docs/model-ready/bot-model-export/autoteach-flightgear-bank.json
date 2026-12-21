@@ -1,0 +1,140 @@
+{
+ "approvals": {
+  "audience": "public",
+  "gameplay_approved": false,
+  "media_approved": false,
+  "model_approved": true,
+  "registry": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-approved/resolve/main/approved.json"
+ },
+ "control_certification": null,
+ "driver": "a scripted pilot flies; the model only watches",
+ "evaluation": {
+  "baseline": "always the most common answer (macro-F1); gate needs +0.10 on fresh data",
+  "card_score": "391/427 at new airports",
+  "evaluation_report_sha256": null,
+  "metrics": {
+   "baseline_majority": {
+    "accuracy": 0.5111111111111111,
+    "classes_present": 3,
+    "macro_f1": 0.22549019607843138,
+    "num_classes": 3,
+    "per_class_f1": {
+     "0": 0.0,
+     "1": 0.0,
+     "2": 0.6765
+    },
+    "samples": 180
+   },
+   "candidate": {
+    "accuracy": 0.9944444444444445,
+    "classes_present": 3,
+    "episodes": 6,
+    "macro_f1": 0.9953491953491954,
+    "num_classes": 3,
+    "per_class_f1": {
+     "0": 0.9915,
+     "1": 1.0,
+     "2": 0.9946
+    },
+    "samples": 180
+   },
+   "metric": "macro_f1 on held-out test episodes",
+   "previous_accepted": null
+  }
+ },
+ "event_id": "808bc3757facac72e8a3d4f2c42c1e1d",
+ "evidence": {
+  "kind": "prediction_clip_on_unseen_data",
+  "sha256": "2df96a478a7cbff499b66f74c5ec05e7f4bd855a221da9b894fb4a8857bc41f1",
+  "url": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-flightgear-bank.mp4"
+ },
+ "game": {
+  "game_digest": null,
+  "game_id": "flightgear",
+  "license": "GPL-2.0",
+  "official_url": "https://www.flightgear.org/",
+  "offline_interface": "apt: flightgear (setup.sh flightgear); runs on CPU at ~12 fps under Xvfb with dbus-run-session",
+  "title": "FlightGear",
+  "version": "FlightGear 2020.3"
+ },
+ "limitations": [
+  {
+   "count": 26,
+   "mistake": "a gentle right bank called level"
+  }
+ ],
+ "metrics": {
+  "fresh_test": {
+   "baseline": {
+    "denominator": 427,
+    "name": "always the most common answer",
+    "numerator": 180
+   },
+   "denominator": 427,
+   "excluded": "rolls between 5 and 15 degrees (in between the answers)",
+   "levels": [
+    "Half Moon Bay (KHAF, dusk)",
+    "Palo Alto (KPAO, afternoon)",
+    "Concord (KCCR, morning)"
+   ],
+   "metric_name": "accuracy on scored pictures (fresh test)",
+   "numerator": 391
+  }
+ },
+ "model": {
+  "architecture": "mobilenet_v3",
+  "hf_commit": "44e2fa9e8b78e3a1927cf974e60fbcda6eb3ea5e",
+  "label_schema": {
+   "classes": [
+    "bank_left",
+    "level",
+    "bank_right"
+   ],
+   "type": "single_label"
+  },
+  "limitations": "Answers a question about one picture; it does not play the game.",
+  "manifest_sha256": "cd66356c00c17cdb05925f445fa62d5e9e0c8bc53643bfff370385f4a5a65a1e",
+  "model_kind": "perception",
+  "model_license": "gpl-2.0",
+  "model_repo": "ruslanmv/autoteach-flightgear-bank",
+  "preprocessing": {
+   "color": "RGB",
+   "input_shape": [
+    126,
+    224,
+    3
+   ],
+   "layout": "NCHW",
+   "scale": "x/255"
+  },
+  "task": "scene_recognition",
+  "weights_sha256": "676512c54a1366fa0b395b3c2862db9c5042caaf8c3c9e3cfccce37df0e41f02"
+ },
+ "occurred_at": "2026-12-12",
+ "presentation": {
+  "events": "presentation/autoteach-flightgear-bank.events.jsonl",
+  "events_sha256": "0b81dba5720c3aeba86c7f66eb3fc93c97c3a7e1e8f4c5ca0538e64cb2dc40af",
+  "fps": 30,
+  "frames": 1800,
+  "path": "presentation/autoteach-flightgear-bank.mp4",
+  "provenance_schema": "presentation-capture.v1",
+  "video_sha256": "5bad62061eb2bb2d338a0209fd17ea7f27391781cbda565cd133c3592bf3dfd4"
+ },
+ "rights": {
+  "credits": "FlightGear by its developers (https://www.flightgear.org/); model by BOT-MMORPG-AI",
+  "footage": "free open-source game, recorded locally offline; game assets keep their licence",
+  "game_license": "GPL-2.0",
+  "model_license": "gpl-2.0"
+ },
+ "schema": "bot-model-export.v1",
+ "signature": null,
+ "source": {
+  "bot_commit": "d71001f402e19445fdd0587311d36d5edc4cbf21",
+  "bot_repo": "ruslanmv/BOT-MMORPG-AI",
+  "dataset_id": "fg-bank-v1",
+  "factory_job_id": "autoteach-custom-348035b134d1",
+  "plan_hash": "4244fd0406fed8327ea9acbc6db3eaadad955c2088b181d9b2a3f5f5f761d911",
+  "split_id": "split_5d7bdcecfa56c515"
+ },
+ "status": "draft"
+}
