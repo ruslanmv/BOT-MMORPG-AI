@@ -1,0 +1,103 @@
+{
+ "approvals": {
+  "audience": "dev",
+  "gameplay_approved": false,
+  "media_approved": false,
+  "model_approved": true,
+  "registry": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-approved/resolve/main/approved.json"
+ },
+ "control_certification": null,
+ "evaluation": {
+  "baseline": "always the most common answer (macro-F1); gate needs +0.10 on fresh data",
+  "card_score": "1674/1687 in new games",
+  "evaluation_report_sha256": null,
+  "metrics": {
+   "baseline_majority": {
+    "accuracy": 0.5555555555555556,
+    "classes_present": 2,
+    "macro_f1": 0.35714285714285715,
+    "num_classes": 2,
+    "per_class_f1": {
+     "0": 0.0,
+     "1": 0.7143
+    },
+    "samples": 810
+   },
+   "candidate": {
+    "accuracy": 1.0,
+    "classes_present": 2,
+    "episodes": 27,
+    "macro_f1": 1.0,
+    "num_classes": 2,
+    "per_class_f1": {
+     "0": 1.0,
+     "1": 1.0
+    },
+    "samples": 810
+   },
+   "metric": "macro_f1 on held-out test episodes",
+   "previous_accepted": null
+  }
+ },
+ "event_id": "3be89ec43c9b68526733e53e94007117",
+ "evidence": {
+  "kind": "prediction_clip_on_unseen_data",
+  "sha256": "08e60d209a68b1066f08f2249c65d2bd4fef8d5b45c6781a1e0114a9b14b1a41",
+  "url": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-kaz-danger.mp4"
+ },
+ "game": {
+  "game_digest": null,
+  "game_id": "kaz",
+  "license": "MIT",
+  "official_url": "https://pettingzoo.farama.org/environments/butterfly/knights_archers_zombies/",
+  "offline_interface": "pip: pettingzoo[butterfly] (setup.sh kaz)",
+  "title": "Knights Archers Zombies",
+  "version": "Knights Archers Zombies (PettingZoo)"
+ },
+ "model": {
+  "architecture": "mobilenet_v3",
+  "hf_commit": "2208de9685d6e0501a615b5fd7fa4c0857c2bde6",
+  "label_schema": {
+   "classes": [
+    "danger",
+    "safe"
+   ],
+   "type": "single_label"
+  },
+  "limitations": "Answers a question about one picture; it does not play the game.",
+  "manifest_sha256": "3ba59c18c95a73ffa6d8105fbed2bdea2f09b8967082e2a11b54aaf6ebead28a",
+  "model_kind": "perception",
+  "model_license": "mit",
+  "model_repo": "ruslanmv/autoteach-kaz-danger",
+  "preprocessing": {
+   "color": "RGB",
+   "input_shape": [
+    180,
+    320,
+    3
+   ],
+   "layout": "NCHW",
+   "scale": "x/255"
+  },
+  "task": "scene_recognition",
+  "weights_sha256": "94ad4b40f869e97a72ec52a5d83ab4a688022f01448593942474e6a37305b7bf"
+ },
+ "occurred_at": "2026-12-12",
+ "rights": {
+  "credits": "https://pettingzoo.farama.org/environments/butterfly/knights_archers_zombies/",
+  "footage": "free open-source game, recorded locally offline; game assets keep their licence",
+  "game_license": "MIT",
+  "model_license": "mit"
+ },
+ "schema": "model-ready.v1",
+ "signature": null,
+ "source": {
+  "bot_commit": "1e01c005082c0579e8261f6ad0baa3e6e198567e",
+  "bot_repo": "ruslanmv/BOT-MMORPG-AI",
+  "dataset_id": "fac-kaz-kaz-make-1-balanced",
+  "factory_job_id": "autoteach-custom-b5edcf3a0958",
+  "plan_hash": "7beecab7b025dc888f9a809db7024565c435f919167c6be1d6ef136f3e2c21d5",
+  "split_id": "split_e374e292912fdd0a"
+ },
+ "status": "draft"
+}

@@ -1,0 +1,63 @@
+{"t": 0.0, "kind": "snapshot", "own_army": {}, "workers": 12, "own_structures": 1, "bases": 1, "enemy_units_seen": 0, "enemy_structures_known": 0, "army_supply": 0, "minerals": 0, "vespene": 0}
+{"t": 10.0, "kind": "snapshot", "own_army": {}, "workers": 13, "own_structures": 1, "bases": 1, "enemy_units_seen": 0, "enemy_structures_known": 0, "army_supply": 0, "minerals": 10, "vespene": 0}
+{"t": 20.0, "kind": "snapshot", "own_army": {}, "workers": 14, "own_structures": 1, "bases": 1, "enemy_units_seen": 0, "enemy_structures_known": 0, "army_supply": 0, "minerals": 85, "vespene": 0}
+{"t": 30.0, "kind": "snapshot", "own_army": {}, "workers": 15, "own_structures": 2, "bases": 1, "enemy_units_seen": 0, "enemy_structures_known": 0, "army_supply": 0, "minerals": 115, "vespene": 0}
+{"t": 40.0, "kind": "snapshot", "own_army": {}, "workers": 15, "own_structures": 2, "bases": 1, "enemy_units_seen": 0, "enemy_structures_known": 0, "army_supply": 0, "minerals": 245, "vespene": 0}
+{"t": 50.0, "kind": "snapshot", "own_army": {}, "workers": 15, "own_structures": 5, "bases": 1, "enemy_units_seen": 0, "enemy_structures_known": 0, "army_supply": 0, "minerals": 25, "vespene": 0}
+{"t": 60.0, "kind": "snapshot", "own_army": {}, "workers": 16, "own_structures": 5, "bases": 1, "enemy_units_seen": 0, "enemy_structures_known": 0, "army_supply": 0, "minerals": 105, "vespene": 0}
+{"t": 70.0, "kind": "snapshot", "own_army": {}, "workers": 17, "own_structures": 5, "bases": 1, "enemy_units_seen": 0, "enemy_structures_known": 0, "army_supply": 0, "minerals": 185, "vespene": 0}
+{"t": 80.0, "kind": "snapshot", "own_army": {}, "workers": 16, "own_structures": 5, "bases": 1, "enemy_units_seen": 0, "enemy_structures_known": 0, "army_supply": 0, "minerals": 285, "vespene": 20}
+{"t": 90.0, "kind": "snapshot", "own_army": {}, "workers": 18, "own_structures": 6, "bases": 1, "enemy_units_seen": 0, "enemy_structures_known": 0, "army_supply": 0, "minerals": 280, "vespene": 44}
+{"t": 100.0, "kind": "snapshot", "own_army": {}, "workers": 19, "own_structures": 7, "bases": 1, "enemy_units_seen": 0, "enemy_structures_known": 0, "army_supply": 0, "minerals": 220, "vespene": 68}
+{"t": 110.0, "kind": "snapshot", "own_army": {}, "workers": 20, "own_structures": 7, "bases": 1, "enemy_units_seen": 0, "enemy_structures_known": 0, "army_supply": 0, "minerals": 315, "vespene": 108}
+{"t": 120.0, "kind": "snapshot", "own_army": {}, "workers": 21, "own_structures": 7, "bases": 1, "enemy_units_seen": 0, "enemy_structures_known": 0, "army_supply": 0, "minerals": 70, "vespene": 152}
+{"t": 130.0, "kind": "snapshot", "own_army": {}, "workers": 20, "own_structures": 8, "bases": 2, "enemy_units_seen": 0, "enemy_structures_known": 0, "army_supply": 0, "minerals": 20, "vespene": 46}
+{"t": 140.0, "kind": "snapshot", "own_army": {}, "workers": 21, "own_structures": 9, "bases": 2, "enemy_units_seen": 0, "enemy_structures_known": 0, "army_supply": 0, "minerals": 0, "vespene": 48}
+{"t": 150.0, "kind": "snapshot", "own_army": {}, "workers": 22, "own_structures": 9, "bases": 2, "enemy_units_seen": 0, "enemy_structures_known": 0, "army_supply": 2, "minerals": 0, "vespene": 100}
+{"t": 160.0, "kind": "snapshot", "own_army": {}, "workers": 23, "own_structures": 10, "bases": 2, "enemy_units_seen": 0, "enemy_structures_known": 0, "army_supply": 2, "minerals": 10, "vespene": 152}
+{"t": 170.0, "kind": "snapshot", "own_army": {"Stalker": 1}, "workers": 24, "own_structures": 11, "bases": 2, "enemy_units_seen": 0, "enemy_structures_known": 0, "army_supply": 2, "minerals": 120, "vespene": 208}
+{"t": 180.0, "kind": "snapshot", "own_army": {"Stalker": 1}, "workers": 25, "own_structures": 11, "bases": 2, "enemy_units_seen": 0, "enemy_structures_known": 0, "army_supply": 4, "minerals": 110, "vespene": 210}
+{"t": 190.0, "kind": "snapshot", "own_army": {"Stalker": 1}, "workers": 25, "own_structures": 11, "bases": 2, "enemy_units_seen": 0, "enemy_structures_known": 0, "army_supply": 4, "minerals": 125, "vespene": 116}
+{"t": 200.0, "kind": "snapshot", "own_army": {"Stalker": 1}, "workers": 27, "own_structures": 13, "bases": 2, "enemy_units_seen": 0, "enemy_structures_known": 0, "army_supply": 4, "minerals": 30, "vespene": 172}
+{"t": 210.0, "kind": "snapshot", "own_army": {"Stalker": 2}, "workers": 29, "own_structures": 14, "bases": 2, "enemy_units_seen": 0, "enemy_structures_known": 0, "army_supply": 4, "minerals": 55, "vespene": 224}
+{"t": 220.0, "kind": "snapshot", "own_army": {"Stalker": 2}, "workers": 31, "own_structures": 14, "bases": 2, "enemy_units_seen": 0, "enemy_structures_known": 0, "army_supply": 6, "minerals": 85, "vespene": 230}
+{"t": 230.0, "kind": "snapshot", "own_army": {"Stalker": 2}, "workers": 31, "own_structures": 14, "bases": 2, "enemy_units_seen": 0, "enemy_structures_known": 0, "army_supply": 6, "minerals": 195, "vespene": 290}
+{"t": 240.0, "kind": "snapshot", "own_army": {"Stalker": 2}, "workers": 33, "own_structures": 14, "bases": 2, "enemy_units_seen": 0, "enemy_structures_known": 0, "army_supply": 10, "minerals": 75, "vespene": 216}
+{"t": 250.0, "kind": "snapshot", "own_army": {"Stalker": 3}, "workers": 35, "own_structures": 15, "bases": 2, "enemy_units_seen": 0, "enemy_structures_known": 0, "army_supply": 10, "minerals": 90, "vespene": 142}
+{"t": 260.0, "kind": "snapshot", "own_army": {"Stalker": 3}, "workers": 36, "own_structures": 15, "bases": 2, "enemy_units_seen": 0, "enemy_structures_known": 0, "army_supply": 12, "minerals": 80, "vespene": 164}
+{"t": 270.0, "kind": "snapshot", "own_army": {"Stalker": 3, "VoidRay": 1}, "workers": 37, "own_structures": 17, "bases": 2, "enemy_units_seen": 0, "enemy_structures_known": 0, "army_supply": 12, "minerals": 195, "vespene": 236}
+{"t": 280.0, "kind": "snapshot", "own_army": {"Stalker": 3, "VoidRay": 1}, "workers": 39, "own_structures": 17, "bases": 2, "enemy_units_seen": 0, "enemy_structures_known": 0, "army_supply": 16, "minerals": 125, "vespene": 166}
+{"t": 290.0, "kind": "snapshot", "own_army": {"Stalker": 4, "VoidRay": 1}, "workers": 42, "own_structures": 17, "bases": 2, "enemy_units_seen": 0, "enemy_structures_known": 0, "army_supply": 20, "minerals": 165, "vespene": 112}
+{"t": 300.0, "kind": "snapshot", "own_army": {"Stalker": 4, "VoidRay": 1}, "workers": 40, "own_structures": 17, "bases": 2, "enemy_units_seen": 0, "enemy_structures_known": 0, "army_supply": 24, "minerals": 225, "vespene": 62}
+{"t": 310.0, "kind": "snapshot", "own_army": {"Stalker": 4, "VoidRay": 1}, "workers": 40, "own_structures": 17, "bases": 2, "enemy_units_seen": 0, "enemy_structures_known": 0, "army_supply": 24, "minerals": 520, "vespene": 174}
+{"t": 320.0, "kind": "snapshot", "own_army": {"Stalker": 4, "VoidRay": 2}, "workers": 40, "own_structures": 17, "bases": 2, "enemy_units_seen": 0, "enemy_structures_known": 0, "army_supply": 28, "minerals": 380, "vespene": 128}
+{"t": 330.0, "kind": "snapshot", "own_army": {"Stalker": 4, "VoidRay": 3}, "workers": 40, "own_structures": 19, "bases": 2, "enemy_units_seen": 0, "enemy_structures_known": 0, "army_supply": 32, "minerals": 430, "vespene": 78}
+{"t": 340.0, "kind": "snapshot", "own_army": {"VoidRay": 4, "Stalker": 4}, "workers": 40, "own_structures": 19, "bases": 2, "enemy_units_seen": 0, "enemy_structures_known": 0, "army_supply": 36, "minerals": 390, "vespene": 40}
+{"t": 350.0, "kind": "snapshot", "own_army": {"VoidRay": 4, "Stalker": 4}, "workers": 40, "own_structures": 20, "bases": 2, "enemy_units_seen": 0, "enemy_structures_known": 0, "army_supply": 36, "minerals": 680, "vespene": 144}
+{"t": 360.0, "kind": "snapshot", "own_army": {"Stalker": 4, "VoidRay": 6}, "workers": 40, "own_structures": 20, "bases": 2, "enemy_units_seen": 0, "enemy_structures_known": 0, "army_supply": 40, "minerals": 735, "vespene": 106}
+{"t": 370.0, "kind": "snapshot", "own_army": {"Stalker": 4, "VoidRay": 6}, "workers": 40, "own_structures": 20, "bases": 2, "enemy_units_seen": 0, "enemy_structures_known": 0, "army_supply": 44, "minerals": 790, "vespene": 64}
+{"t": 380.0, "kind": "snapshot", "own_army": {"Stalker": 4, "VoidRay": 6}, "workers": 40, "own_structures": 20, "bases": 2, "enemy_units_seen": 0, "enemy_structures_known": 0, "army_supply": 44, "minerals": 1085, "vespene": 172}
+{"t": 390.0, "kind": "snapshot", "own_army": {"VoidRay": 7, "Stalker": 4}, "workers": 40, "own_structures": 20, "bases": 2, "enemy_units_seen": 0, "enemy_structures_known": 0, "army_supply": 48, "minerals": 1140, "vespene": 130}
+{"t": 400.0, "kind": "snapshot", "own_army": {"VoidRay": 9, "Stalker": 4}, "workers": 40, "own_structures": 22, "bases": 2, "enemy_units_seen": 0, "enemy_structures_known": 0, "army_supply": 52, "minerals": 995, "vespene": 80}
+{"t": 410.0, "kind": "first_contact", "enemy_units_seen": 1}
+{"t": 410.0, "kind": "snapshot", "own_army": {"Stalker": 4, "VoidRay": 9}, "workers": 40, "own_structures": 22, "bases": 2, "enemy_units_seen": 1, "enemy_structures_known": 0, "army_supply": 56, "minerals": 1060, "vespene": 34}
+{"t": 420.0, "kind": "snapshot", "own_army": {"VoidRay": 9, "Stalker": 4}, "workers": 40, "own_structures": 22, "bases": 2, "enemy_units_seen": 1, "enemy_structures_known": 0, "army_supply": 56, "minerals": 960, "vespene": 146}
+{"t": 430.0, "kind": "snapshot", "own_army": {"VoidRay": 11, "Stalker": 4}, "workers": 40, "own_structures": 23, "bases": 3, "enemy_units_seen": 20, "enemy_structures_known": 1, "army_supply": 60, "minerals": 895, "vespene": 104}
+{"t": 440.0, "kind": "own_army_lost", "count": 1}
+{"t": 440.0, "kind": "snapshot", "own_army": {"VoidRay": 10, "Stalker": 4}, "workers": 42, "own_structures": 24, "bases": 3, "enemy_units_seen": 4, "enemy_structures_known": 1, "army_supply": 56, "minerals": 935, "vespene": 46}
+{"t": 450.0, "kind": "snapshot", "own_army": {"VoidRay": 11, "Stalker": 4}, "workers": 42, "own_structures": 24, "bases": 3, "enemy_units_seen": 9, "enemy_structures_known": 1, "army_supply": 60, "minerals": 885, "vespene": 4}
+{"t": 460.0, "kind": "snapshot", "own_army": {"VoidRay": 11, "Stalker": 4}, "workers": 44, "own_structures": 26, "bases": 3, "enemy_units_seen": 4, "enemy_structures_known": 1, "army_supply": 60, "minerals": 975, "vespene": 108}
+{"t": 470.0, "kind": "snapshot", "own_army": {"VoidRay": 12, "Stalker": 4}, "workers": 46, "own_structures": 26, "bases": 3, "enemy_units_seen": 4, "enemy_structures_known": 13, "army_supply": 64, "minerals": 930, "vespene": 70}
+{"t": 480.0, "kind": "enemy_structures_down", "count": 1}
+{"t": 480.0, "kind": "snapshot", "own_army": {"VoidRay": 12, "Stalker": 4}, "workers": 48, "own_structures": 27, "bases": 3, "enemy_units_seen": 12, "enemy_structures_known": 12, "army_supply": 68, "minerals": 775, "vespene": 28}
+{"t": 490.0, "kind": "snapshot", "own_army": {"Stalker": 4, "VoidRay": 13}, "workers": 50, "own_structures": 27, "bases": 3, "enemy_units_seen": 2, "enemy_structures_known": 18, "army_supply": 68, "minerals": 875, "vespene": 128}
+{"t": 500.0, "kind": "enemy_structures_down", "count": 4}
+{"t": 500.0, "kind": "snapshot", "own_army": {"VoidRay": 13, "Stalker": 4}, "workers": 55, "own_structures": 28, "bases": 3, "enemy_units_seen": 1, "enemy_structures_known": 14, "army_supply": 72, "minerals": 0, "vespene": 82}
+{"t": 510.0, "kind": "enemy_structures_down", "count": 3}
+{"t": 510.0, "kind": "snapshot", "own_army": {"Stalker": 4, "VoidRay": 14}, "workers": 54, "own_structures": 30, "bases": 3, "enemy_units_seen": 0, "enemy_structures_known": 11, "army_supply": 76, "minerals": 550, "vespene": 4}
+{"t": 520.0, "kind": "enemy_structures_down", "count": 2}
+{"t": 520.0, "kind": "snapshot", "own_army": {"VoidRay": 15, "Stalker": 4}, "workers": 56, "own_structures": 30, "bases": 3, "enemy_units_seen": 0, "enemy_structures_known": 9, "army_supply": 76, "minerals": 815, "vespene": 92}
+{"t": 530.0, "kind": "enemy_structures_down", "count": 3}
+{"t": 530.0, "kind": "snapshot", "own_army": {"VoidRay": 16, "Stalker": 4}, "workers": 59, "own_structures": 30, "bases": 3, "enemy_units_seen": 0, "enemy_structures_known": 6, "army_supply": 80, "minerals": 835, "vespene": 62}
+{"t": 540.0, "kind": "snapshot", "own_army": {"VoidRay": 16, "Stalker": 4}, "workers": 59, "own_structures": 30, "bases": 3, "enemy_units_seen": 5, "enemy_structures_known": 6, "army_supply": 84, "minerals": 930, "vespene": 56}
+{"t": 548.6, "kind": "result", "result": "Victory"}

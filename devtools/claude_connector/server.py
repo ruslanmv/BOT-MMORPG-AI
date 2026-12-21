@@ -1760,6 +1760,34 @@ def t_store_search(a: dict[str, Any]) -> Any:
     return res.get("result", res)
 
 
+def _publish_rights_check(game: str) -> dict:
+    """Publishing guardrail (devtools/next_games/rights.py): a model may only be published for a game whose rights
+    category is distribution_eligible with model_distribution 'allowed'. Only publishing is gated: local
+    training and play of any game stay available."""
+    p = REPO / "devtools" / "next_games" / "rights.json"
+    rights = json.loads(p.read_text()) if p.exists() else {}
+    g = game.strip().lower()
+    hit = next((r for t, r in rights.items() if t.lower() == g), None) or next(
+        (
+            r
+            for t, r in rights.items()
+            if g and (g in t.lower() or t.lower().split(" (")[0] in g)
+        ),
+        None,
+    )
+    if hit is None:
+        raise ToolError(f"no publishing rights recorded for game '{game}': add it to devtools/next_games/rights.py "
+                        "(and the 100-game plan), rebuild registry.py, then publish")  # fmt: skip
+    if (
+        hit.get("category") != "distribution_eligible"
+        or hit.get("model_distribution") != "allowed"
+    ):
+        raise ToolError(f"publishing guardrail: '{game}' is {hit.get('category')} (models: "
+                        f"{hit.get('model_distribution')}). {hit.get('reason', '')} Local training stays allowed; "
+                        "publishing needs the owner's review first.")  # fmt: skip
+    return hit
+
+
 @tool(
     "model_publish",
     "ADMIN: publish a trained bundle as an official model repo ruslanmv/autoteach-... on "
@@ -1818,6 +1846,7 @@ def t_model_publish(a: dict[str, Any]) -> dict[str, Any]:
         )
     if not str(a["name"]).startswith("autoteach-"):
         raise ToolError("the name must start with autoteach-")
+    _publish_rights_check(str(a["game"]))
     cmd = [project_python(), str(ADMIN), "publish", str(_bundle_dir(a["bundle"]))]
     for k in ("name", "title", "game", "genre", "license", "summary", "score"):
         cmd += [f"--{k}={a[k]}"]
@@ -1842,6 +1871,11 @@ def t_model_publish(a: dict[str, Any]) -> dict[str, Any]:
             "repo_id": {"type": "string"},
             "confirm": {"type": "boolean"},
             "audience": {"type": "string", "enum": ["dev", "public"]},
+            "kind": {
+                "type": "string",
+                "enum": ["watch", "runnable"],
+                "description": "runnable = play package whose play_manifest.json evidence says PASS (the AI really plays)",
+            },
         },
         ["repo_id", "confirm"],
     ),
@@ -1855,8 +1889,20 @@ def t_model_approve(a: dict[str, Any]) -> dict[str, Any]:
     audience = a.get("audience") or "dev"
     if audience not in ("dev", "public"):
         raise ToolError("audience must be dev or public")
+    kind = (
+        a.get("kind") or "watch"
+    )  # "runnable" only for a play package with PASS evidence
+    if kind not in ("watch", "runnable"):
+        raise ToolError("kind must be watch or runnable")
     return run(
-        [project_python(), str(ADMIN), "approve", repo_id, f"--audience={audience}"],
+        [
+            project_python(),
+            str(ADMIN),
+            "approve",
+            repo_id,
+            f"--audience={audience}",
+            f"--kind={kind}",
+        ],
         timeout=900,
     )
 
@@ -2197,6 +2243,152 @@ def handle(msg: dict[str, Any]) -> dict[str, Any] | None:
     if not is_request:
         return None
     return {"jsonrpc": "2.0", "id": mid, "result": result}
+
+
+# ---------------------------------------------------------------------------
+# bot arena: online-allowed bot platforms and own/private servers (dev only)
+# ---------------------------------------------------------------------------
+
+ARENA_TASKS = REPO / "devtools" / "bot_arena" / "tasks.json"
+ARENA_JOBS = DEV_DATA / "claude" / "arena"
+# Design (tuning) runs only. Final tests run once, by hand, after the bot is frozen.
+# Screeps runs inside devtools/screeps (bench.js finds its bots/ there).
+ARENA_RUNS: dict[str, Callable[[str], list[str]]] = {
+    "screeps": lambda out: [
+        "node", "bench.js", "--seeds", "1001-1003", "--ticks", "3000",
+        "--players", "idle,naive,planner", "--out", out,
+    ],
+    "battlesnake": lambda out: [
+        project_python(), "devtools/battlesnake/duel.py",
+        "--engine", os.environ.get("BATTLESNAKE_ENGINE", "battlesnake"),
+        "--seeds", "1-20", "--opponent", "safe", "--out", out,
+    ],
+    "battlecode": lambda out: ["bash", "devtools/battlecode/run_design.sh", str(Path(out).parent)],
+    "luxai-s3": lambda out: [
+        str(DEV_DATA / "sims" / "venv-lux" / "bin" / "python"), "devtools/lux/duel.py",
+        "--a", "planner", "--b", "seeker", "--seeds", "1-50", "--out", out,
+    ],
+    "hedgewars": lambda out: [
+        project_python(), "devtools/sim_games/hedgewars/hw_shots.py", "grid",
+        "--maps", "Bamboo", "--seeds", "1-2", "--timeout", "300", "--out", out,
+    ],
+}  # fmt: skip
+
+
+def _arena_tasks() -> list[dict[str, Any]]:
+    try:
+        return json.loads(ARENA_TASKS.read_text(encoding="utf-8"))["tasks"]
+    except (OSError, ValueError, KeyError) as e:
+        raise ToolError(f"cannot read {ARENA_TASKS.relative_to(REPO)}: {e}") from e
+
+
+@tool(
+    "bot_tasks",
+    "Bot-arena tasks (online multiplayer automation where bots are allowed, and own/private "
+    "servers): game, status (pass/fail/design/blocked), doc with the pre-declared pass rule, "
+    "bot file, design command and next idea. Start here before improving a bot.",
+    _obj({}, []),
+)
+def t_bot_tasks(a: dict[str, Any]) -> Any:
+    return {
+        "tasks": [
+            {k: t.get(k) for k in ("id", "game", "kind", "status", "doc", "next")}
+            for t in _arena_tasks()
+        ],
+        "rule": "tune on design seeds/maps only; freeze (hash in the doc) before the one "
+        "final test; never loosen a rule; public/online deployment needs the owner's OK",
+    }
+
+
+@tool(
+    "bot_task",
+    "One bot-arena task in full: its registry entry, its doc (pass rule, design progress, "
+    "results) and the list of result files.",
+    _obj({"id": {"type": "string"}}, ["id"]),
+)
+def t_bot_task(a: dict[str, Any]) -> Any:
+    t = next((t for t in _arena_tasks() if t["id"] == a.get("id")), None)
+    if not t:
+        raise ToolError(f"unknown task; one of {[x['id'] for x in _arena_tasks()]}")
+    doc = REPO / t["doc"]
+    files: list[str] = []
+    if t.get("data") and (REPO / t["data"]).is_dir():
+        files = sorted(
+            str(p.relative_to(REPO))
+            for p in (REPO / t["data"]).iterdir()
+            if p.is_file()
+        )
+    return {
+        "task": t,
+        "doc": clip(doc.read_text(encoding="utf-8"), 30_000) if doc.exists() else None,
+        "result_files": files,
+    }
+
+
+@tool(
+    "bot_arena_run",
+    "Start a DESIGN (tuning) run of a bot-arena task in the background and return a job id: "
+    f"{sorted(ARENA_RUNS)}. Uses design seeds/maps only, never the final test. Local only: "
+    "nothing goes online. Follow it with bot_arena_job.",
+    _obj({"task": {"type": "string", "enum": sorted(ARENA_RUNS)}}, ["task"]),
+)
+def t_bot_arena_run(a: dict[str, Any]) -> dict[str, Any]:
+    task = a.get("task")
+    if task not in ARENA_RUNS:
+        raise ToolError(f"task must be one of {sorted(ARENA_RUNS)}")
+    job = f"{task}-{time.strftime('%m%d%H%M%S')}"
+    d = ARENA_JOBS / job
+    d.mkdir(parents=True, exist_ok=True)
+    cmd = ARENA_RUNS[task](str(d / "results.jsonl"))
+    cwd = REPO / "devtools" / "screeps" if task == "screeps" else REPO
+    kw: dict[str, Any] = {"start_new_session": True} if os.name != "nt" else {}
+    try:
+        proc = subprocess.Popen(
+            cmd,
+            cwd=cwd,
+            stdout=open(d / "stdout.txt", "w"),
+            stderr=subprocess.STDOUT,
+            stdin=subprocess.DEVNULL,
+            **kw,
+        )
+    except FileNotFoundError as e:
+        raise ToolError(f"cannot start {cmd[0]}: {e}") from e
+    (d / "job.json").write_text(
+        json.dumps({"job": job, "task": task, "pid": proc.pid, "cmd": cmd})
+    )
+    return {"job": job, "pid": proc.pid, "next": "call bot_arena_job with this id"}
+
+
+@tool(
+    "bot_arena_job",
+    "State of a bot-arena design run: running or finished, the last lines of its log and "
+    "its result rows.",
+    _obj({"job": {"type": "string"}}, ["job"]),
+)
+def t_bot_arena_job(a: dict[str, Any]) -> dict[str, Any]:
+    d = ARENA_JOBS / _job_id(a.get("job"))
+    if not (d / "job.json").exists():
+        raise ToolError(f"no bot-arena job {a.get('job')!r}")
+    meta = json.loads((d / "job.json").read_text())
+    log = (
+        (d / "stdout.txt").read_text(errors="replace")
+        if (d / "stdout.txt").exists()
+        else ""
+    )
+    rows: list[Any] = []
+    if (d / "results.jsonl").exists():
+        for line in (d / "results.jsonl").read_text().splitlines()[-50:]:
+            try:
+                rows.append(json.loads(line))
+            except ValueError:
+                pass
+    return {
+        "job": meta["job"],
+        "task": meta["task"],
+        "state": "running" if _alive(meta.get("pid")) else "finished",
+        "log_tail": log[-3000:],
+        "results": rows,
+    }
 
 
 def _error(mid: Any, code: int, message: str) -> dict[str, Any]:

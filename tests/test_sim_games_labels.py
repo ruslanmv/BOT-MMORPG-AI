@@ -423,3 +423,347 @@ def test_publishing_refuses_a_model_without_its_evidence_video(tmp_path):
         admin.main(base)
     with pytest.raises(SystemExit, match="existing .mp4"):
         admin.main([*base, "--video", str(tmp_path / "missing.mp4")])
+
+
+def test_stk_drive_steer_bins_and_pursuit_direction():
+    import stk_drive as sd
+    import train_from_sim as t
+
+    assert t.SCENE_CLASSES["stk_drive"] == sd.BIN_NAMES  # trainer and driver agree
+    assert sd.steer_bin(-0.9) == "hard_left" and sd.steer_bin(0.05) == "straight"
+    assert sd.steer_bin(0.5) == "right"
+    # facing +z, target straight ahead -> no steer; target off to one side -> steer
+    loc, front = (0, 0, 0), (0, 0, 1)
+    assert sd.pursuit_steer(loc, front, (0, 0, 10)) == 0.0
+    left, right = (
+        sd.pursuit_steer(loc, front, (5, 0, 5)),
+        sd.pursuit_steer(loc, front, (-5, 0, 5)),
+    )
+    assert left == -right and abs(left) > 0.5  # symmetric, and clipped to -1..1
+    nodes = [((0, 0, 0), (0, 0, 10)), ((0, 0, 10), (0, 0, 20))]
+    dists = [(0.0, 10.0), (10.0, 20.0)]
+    assert sd.lookahead_point(nodes, dists, 20.0, 5.0, 10.0) == [0.0, 0.0, 15.0]
+    assert sd.lookahead_point(nodes, dists, 20.0, 15.0, 10.0) == [
+        0.0,
+        0.0,
+        5.0,
+    ]  # wraps
+
+
+def test_carracing_drive_bins_speed_rule_and_safe_adapter():
+    import cr_drive as cd
+
+    assert [cd.steer_bin(s) for s in (-1, -0.3, 0.0, 0.3, 1)] == [
+        "hard_left", "left", "straight", "right", "hard_right",
+    ]  # fmt: skip
+    assert set(cd.STEER_BINS) == {
+        "hard_left",
+        "left",
+        "straight",
+        "right",
+        "hard_right",
+    }
+    slow, fast = cd.speed_rule(10.0), cd.speed_rule(cd.TARGET_KMH + 20)
+    assert (
+        slow["gas"] > 0
+        and slow["brake"] == 0
+        and fast["gas"] == 0
+        and fast["brake"] > 0
+    )
+    assert cd.parse_seeds("1-3,7") == [1, 2, 3, 7]
+    # every non-teacher driver is labelled honestly in the event log
+    assert cd.SOURCE == {"teacher": "teacher", "student": "hybrid",
+                         "straight": "baseline", "random": "baseline"}  # fmt: skip
+    assert (
+        cd.CarRacingAdapter.game_id
+        in __import__(
+            "bot_mmorpg.plugins.gameplay.adapter", fromlist=["x"]
+        ).ALLOWED_OFFLINE_GAMES
+    )
+
+
+def test_fg_steady_gusts_are_the_same_for_every_controller():
+    import fg_steady as fs
+
+    plan = fs.gust_plan(3)
+    assert plan == fs.gust_plan(3) and plan != fs.gust_plan(4) or len(plan) > 1
+    assert [t for t, _ in plan] == list(
+        range(4, 58, 8)
+    )  # every 8 s, inside the 60 s run
+    assert all(a in (-0.5, 0.5) for _, a in plan)
+    t0, a0 = plan[0]
+    assert (
+        fs.gust_at(plan, t0 + 0.5) == a0
+        and fs.gust_at(plan, t0 + fs.GUST_S + 0.1) is None
+    )
+
+
+def test_zad_fight_baseline_rules():
+    import random
+    import types
+
+    import zad_fight as zf
+
+    class U:
+        def __init__(self, i, x, hp):
+            self._i, self._x, self._hp = i, x, hp
+
+        def id(self):
+            return self._i
+
+        def position(self):
+            return (self._x, 0.0)
+
+        def health(self, ratio=False):
+            return self._hp
+
+    acts = types.SimpleNamespace(
+        attack=lambda units, target: ("attack", [u.id() for u in units], target.id())
+    )
+    za = types.SimpleNamespace(actions=acts)
+    mine, theirs = [U(1, 0, 1.0), U(2, 10, 1.0)], [U(7, 2, 0.9), U(8, 12, 0.2)]
+    rnd = random.Random(0)
+    assert zf.orders("idle", mine, theirs, 0, rnd, za, {}) == []
+    assert zf.orders("nearest", mine, theirs, 0, rnd, za, {}) == [
+        ("attack", [1], 7),
+        ("attack", [2], 8),
+    ]
+    assert zf.orders("focus", mine, theirs, 0, rnd, za, {}) == [("attack", [1, 2], 8)]
+    mem = {}
+    first = zf.orders("random", mine, theirs, 0, rnd, za, mem)
+    assert (
+        first[0][2] in (7, 8)
+        and zf.orders("random", mine, theirs, 1, rnd, za, mem) == first
+    )  # kept until step 10
+    assert zf.orders("nearest", mine, [], 0, rnd, za, {}) == []
+
+
+def test_ottd_route_parses_seeds_and_money_log():
+    import ottd_route as r
+
+    assert r.parse_seeds("2000-2002,2005") == [2000, 2001, 2002, 2005]
+    log = (
+        "dbg: [script] [0] [I] BOTSTAT month 1992-11 bank=150000 loan=100000 vehicles=5 profit_this_year=9000\n"
+        "dbg: [script] [0] [I] BOTSTAT month 1992-12 bank=139381 loan=100000 vehicles=5 profit_this_year=-12\n"
+    )
+    last = [m.groups() for m in r.MONTH.finditer(log)][-1]
+    assert last == ("1992", "12", "139381", "100000", "5", "-12")
+    assert set(r.MODES) == {"idle", "planner", "random"}
+    assert (r.AI_DIR / "main.nut").exists() and (r.AI_DIR / "info.nut").exists()
+
+
+def test_zad_fight_army_plan_varies_per_seed_and_is_stable():
+    import zad_fight as zf
+
+    plans = [zf.army_plan(s) for s in range(1, 11)]
+    assert plans[0] == zf.army_plan(1)  # same seed, same fight
+    assert len({(len(p["ours"]), len(p["enemy"])) for p in plans}) > 2  # armies vary
+    for p in plans:
+        assert 1 <= len(p["enemy"]) <= 3 and 0 <= len(p["ours"]) <= 2
+        assert all(t in zf.ENEMY_EXTRA for t in p["enemy"])
+        assert all(t in zf.OURS_EXTRA for t in p["ours"])
+        assert abs(p["meet_dx"]) <= 40 and abs(p["meet_dz"]) <= 40
+
+
+def test_wz_result_rule_and_picker():
+    import wz_match as wm
+    import wz_picker as wp
+
+    alive = {"defeated": False, "extracted": 100}
+    beaten = {"defeated": True, "extracted": 900}
+    assert wm.decide(alive, beaten) == 0 and wm.decide(beaten, alive) == 1
+    assert (
+        wm.decide(
+            {"defeated": False, "extracted": 5}, {"defeated": False, "extracted": 9}
+        )
+        == 1
+    )
+    assert wm.decide(alive, dict(alive)) is None and wm.decide({}, alive) is None
+    # cobra beats everyone in training; nexus beats cobra only
+    rows = []
+    for a, b in wp.pairs():
+        w = 0 if a == "cobra" else 1 if b == "cobra" else 0
+        if {a, b} == {"cobra", "nexus"}:
+            w = 0 if a == "nexus" else 1
+        rows.append({"p0": a, "p1": b, "winner": w})
+    m = wp.train_picker(rows)
+    assert m["pick"]["cobra"] == "nexus" and m["pick"]["semperfi"] == "cobra"
+    j = wp.judge(rows, rows)
+    assert (
+        set(j["test"]) == {"picker", "fixed", "random"}
+        and j["test"]["picker"] >= j["test"]["random"]
+    )
+
+
+def test_wes_picker_scores_draws_as_half_and_picks_counters():
+    import wes_picker as wp
+
+    rows = []
+    for a, b in wp.pairs():
+        w = (
+            0 if a == "Drakes" else 1 if b == "Drakes" else None
+        )  # Drakes beat all, rest draw
+        if {a, b} == {"Drakes", "Undead"}:
+            w = 0 if a == "Undead" else 1
+        rows.append({"p0": a, "p1": b, "winner": w, "error": None})
+    rows.append(
+        {
+            "p0": "Rebels",
+            "p1": "Undead",
+            "winner": 0,
+            "error": "no GAME_END_TURN in the log",
+        }
+    )
+    t = wp.score_table(rows)
+    assert (
+        wp.rate(t, "Rebels", "Loyalists") == 0.5
+    )  # draws are half a point; errors skipped
+    m = wp.train_picker(rows)
+    assert m["pick"]["Drakes"] == "Undead" and m["pick"]["Rebels"] == "Drakes"
+    assert (
+        wp.judge(rows, rows)["test"]["picker"] >= wp.judge(rows, rows)["test"]["random"]
+    )
+
+
+def test_battlesnake_planner_avoids_walls_pockets_and_risky_heads():
+    import importlib.util
+    from pathlib import Path
+
+    p = Path(__file__).resolve().parents[1] / "devtools" / "battlesnake" / "snakes.py"
+    spec = importlib.util.spec_from_file_location("bs_snakes", p)
+    bs = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bs)
+
+    def snake(sid, body, health=90):
+        pts = [{"x": x, "y": y} for x, y in body]
+        return {
+            "id": sid,
+            "head": pts[0],
+            "body": pts,
+            "length": len(pts),
+            "health": health,
+        }
+
+    me = snake("me", [(0, 5), (0, 4), (0, 3)])
+    state = {
+        "board": {"width": 11, "height": 11, "food": [], "snakes": [me]},
+        "you": me,
+    }
+    assert bs.planner_move(state) in (
+        "up",
+        "right",
+    )  # never into the wall (left) or itself (down)
+    # a longer rival head next to the square up: prefer the safe square
+    rival = snake("r", [(0, 7), (1, 7), (2, 7), (3, 7)])
+    state = {
+        "board": {"width": 11, "height": 11, "food": [], "snakes": [me, rival]},
+        "you": me,
+    }
+    assert bs.planner_move(state) == "right"
+    # hungry: go toward the food when the room is the same
+    me2 = snake("me", [(5, 5), (5, 4), (5, 3)], health=20)
+    state = {
+        "board": {
+            "width": 11,
+            "height": 11,
+            "food": [{"x": 8, "y": 5}],
+            "snakes": [me2],
+        },
+        "you": me2,
+    }
+    assert bs.planner_move(state) == "right"
+
+
+def test_zad_fight_stalled_picks_only_soldiers_that_stood_still():
+    """0 A.D. setup v3: only enemy soldiers that moved <= 1 m since the last check are re-ordered."""
+    import zad_fight as zf
+
+    class E:
+        def __init__(self, i, x, z):
+            self._i, self._p = i, (x, z)
+
+        def id(self):
+            return self._i
+
+        def position(self):
+            return self._p
+
+    before = {1: (0.0, 0.0), 2: (10.0, 10.0)}
+    now = [E(1, 0.5, 0.3), E(2, 14.0, 10.0), E(3, 5.0, 5.0)]  # 3 is new: not judged yet
+    assert [e.id() for e in zf.stalled(now, before)] == [1]
+    assert zf.stalled(now, {}) == []
+
+
+def test_zad_fight_focus_near_prefers_close_weak_enemies():
+    """0 A.D.: focus_near hits the weakest enemy near our army, else the nearest enemy."""
+    import zad_fight as zf
+
+    class U:
+        def __init__(self, i, x, z, hp=1.0):
+            self._i, self._p, self._hp = i, (x, z), hp
+
+        def id(self):
+            return self._i
+
+        def position(self):
+            return self._p
+
+        def health(self, ratio=False):
+            return self._hp
+
+    class Actions:
+        @staticmethod
+        def attack(units, target):
+            return target.id()
+
+        @staticmethod
+        def walk(units, x, z):
+            return ("walk", x, z)
+
+    class ZA:
+        actions = Actions
+
+    mine = [U(1, 0, 0), U(2, 2, 0)]
+    far_weak, near_strong, near_weak = (
+        U(10, 200, 0, 0.1),
+        U(11, 10, 0, 0.9),
+        U(12, 20, 0, 0.5),
+    )
+    assert zf.orders(
+        "focus_near", mine, [far_weak, near_strong, near_weak], 0, None, ZA, {}
+    ) == [12]
+    # nobody near: the nearest enemy; out of sight (> SIGHT_M), so walk toward it first
+    assert zf.orders(
+        "focus_near", mine, [far_weak, U(13, 300, 0, 0.2)], 0, None, ZA, {}
+    ) == [("walk", 200, 0)]
+
+
+def test_zad_fight_focus_near_sends_an_order_only_when_the_target_changes():
+    """0 A.D.: re-sending the same attack order restarts the approach, so focus_near doesn't."""
+    import zad_fight as zf
+
+    class U:
+        def __init__(self, i, x, z, hp=1.0):
+            self._i, self._p, self._hp = i, (x, z), hp
+
+        def id(self):
+            return self._i
+
+        def position(self):
+            return self._p
+
+        def health(self, ratio=False):
+            return self._hp
+
+    class Actions:
+        @staticmethod
+        def attack(units, target):
+            return target.id()
+
+    class ZA:
+        actions = Actions
+
+    mine, theirs, mem = [U(1, 0, 0)], [U(5, 10, 0, 0.5), U(6, 12, 0, 0.9)], {}
+    assert zf.orders("focus_near", mine, theirs, 0, None, ZA, mem) == [5]
+    assert zf.orders("focus_near", mine, theirs, 10, None, ZA, mem) == []
+    assert zf.orders("focus_near", mine, theirs[1:], 20, None, ZA, mem) == [6]

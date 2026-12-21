@@ -1,0 +1,226 @@
+{
+ "summary": {
+  "focus": {
+   "fights": 5,
+   "wins": 5,
+   "mean_health_left": 0.518
+  },
+  "idle": {
+   "fights": 5,
+   "wins": 5,
+   "mean_health_left": 0.353
+  },
+  "nearest": {
+   "fights": 5,
+   "wins": 5,
+   "mean_health_left": 0.434
+  },
+  "random": {
+   "fights": 5,
+   "wins": 1,
+   "mean_health_left": 0.079
+  }
+ },
+ "fights": [
+  {
+   "policy": "idle",
+   "seed": 1,
+   "steps": 408,
+   "ours_left": 2,
+   "ours_start": 4,
+   "enemies_left": 0,
+   "health_left": 0.253,
+   "win": true
+  },
+  {
+   "policy": "nearest",
+   "seed": 1,
+   "steps": 365,
+   "ours_left": 3,
+   "ours_start": 4,
+   "enemies_left": 0,
+   "health_left": 0.434,
+   "win": true
+  },
+  {
+   "policy": "focus",
+   "seed": 1,
+   "steps": 374,
+   "ours_left": 3,
+   "ours_start": 4,
+   "enemies_left": 0,
+   "health_left": 0.508,
+   "win": true
+  },
+  {
+   "policy": "random",
+   "seed": 1,
+   "steps": 379,
+   "ours_left": 3,
+   "ours_start": 4,
+   "enemies_left": 0,
+   "health_left": 0.396,
+   "win": true
+  },
+  {
+   "policy": "idle",
+   "seed": 2,
+   "steps": 389,
+   "ours_left": 3,
+   "ours_start": 4,
+   "enemies_left": 0,
+   "health_left": 0.413,
+   "win": true
+  },
+  {
+   "policy": "nearest",
+   "seed": 2,
+   "steps": 365,
+   "ours_left": 3,
+   "ours_start": 4,
+   "enemies_left": 0,
+   "health_left": 0.434,
+   "win": true
+  },
+  {
+   "policy": "focus",
+   "seed": 2,
+   "steps": 370,
+   "ours_left": 3,
+   "ours_start": 4,
+   "enemies_left": 0,
+   "health_left": 0.52,
+   "win": true
+  },
+  {
+   "policy": "random",
+   "seed": 2,
+   "steps": 395,
+   "ours_left": 0,
+   "ours_start": 4,
+   "enemies_left": 3,
+   "health_left": 0.0,
+   "win": false
+  },
+  {
+   "policy": "idle",
+   "seed": 3,
+   "steps": 400,
+   "ours_left": 2,
+   "ours_start": 4,
+   "enemies_left": 0,
+   "health_left": 0.275,
+   "win": true
+  },
+  {
+   "policy": "nearest",
+   "seed": 3,
+   "steps": 365,
+   "ours_left": 3,
+   "ours_start": 4,
+   "enemies_left": 0,
+   "health_left": 0.434,
+   "win": true
+  },
+  {
+   "policy": "focus",
+   "seed": 3,
+   "steps": 370,
+   "ours_left": 3,
+   "ours_start": 4,
+   "enemies_left": 0,
+   "health_left": 0.52,
+   "win": true
+  },
+  {
+   "policy": "random",
+   "seed": 3,
+   "steps": 407,
+   "ours_left": 0,
+   "ours_start": 4,
+   "enemies_left": 3,
+   "health_left": 0.0,
+   "win": false
+  },
+  {
+   "policy": "idle",
+   "seed": 4,
+   "steps": 389,
+   "ours_left": 3,
+   "ours_start": 4,
+   "enemies_left": 0,
+   "health_left": 0.413,
+   "win": true
+  },
+  {
+   "policy": "nearest",
+   "seed": 4,
+   "steps": 365,
+   "ours_left": 3,
+   "ours_start": 4,
+   "enemies_left": 0,
+   "health_left": 0.434,
+   "win": true
+  },
+  {
+   "policy": "focus",
+   "seed": 4,
+   "steps": 370,
+   "ours_left": 3,
+   "ours_start": 4,
+   "enemies_left": 0,
+   "health_left": 0.52,
+   "win": true
+  },
+  {
+   "policy": "random",
+   "seed": 4,
+   "steps": 449,
+   "ours_left": 0,
+   "ours_start": 4,
+   "enemies_left": 2,
+   "health_left": 0.0,
+   "win": false
+  },
+  {
+   "policy": "idle",
+   "seed": 5,
+   "steps": 389,
+   "ours_left": 3,
+   "ours_start": 4,
+   "enemies_left": 0,
+   "health_left": 0.413,
+   "win": true
+  },
+  {
+   "policy": "nearest",
+   "seed": 5,
+   "steps": 365,
+   "ours_left": 3,
+   "ours_start": 4,
+   "enemies_left": 0,
+   "health_left": 0.434,
+   "win": true
+  },
+  {
+   "policy": "focus",
+   "seed": 5,
+   "steps": 370,
+   "ours_left": 3,
+   "ours_start": 4,
+   "enemies_left": 0,
+   "health_left": 0.52,
+   "win": true
+  },
+  {
+   "policy": "random",
+   "seed": 5,
+   "steps": 397,
+   "ours_left": 0,
+   "ours_start": 4,
+   "enemies_left": 3,
+   "health_left": 0.0,
+   "win": false
+  }
+ ]
+}

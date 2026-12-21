@@ -93,7 +93,10 @@ def collect(root, name="gta-run", frames=400):
         duration_s=10_000,
         sleep=lambda s: None,
     )
-    c._thread.join(30)
+    # wait for the recorder to really finish: under CPU load 30 s was not always enough and
+    # the test then read a segment that was still being written (hash mismatch flake)
+    c._thread.join(300)
+    assert not c._thread.is_alive(), "fake collection did not finish"
     return c.status()
 
 

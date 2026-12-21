@@ -1,0 +1,113 @@
+# G05 — CarRacing: driving from the picture (closed loop)
+
+Written **before** any student was trained or the final test was run.
+
+## Setup
+- Game: Gymnasium `CarRacing-v3` (MIT), run through the G04 safe controller
+  (`bot_mmorpg.plugins.gameplay`): clamped actions, watchdog, frozen-picture stop, controls
+  released on exit, every step recorded with its source. Tool: `devtools/sim_games/cr_drive.py`.
+- Episode: 1000 steps (20 s of game time) after the 50-step zoom-in. Score: **share of track
+  tiles covered**, laps, and the share of steps with all four wheels on grass.
+- Drivers: `teacher` (the recorder's track-following driver, reads the track = privileged),
+  `student` (**learned steering** from the 96x84 picture; speed = a shared simple rule, so this
+  is hybrid), `straight` and `random` (same speed rule; steering 0 or random every 10 steps).
+- Student: 5 steering classes (hard_left, left, straight, right, hard_right) labelled by the
+  teacher; teacher data with short steering pushes (recoveries), then at most two DAgger
+  rounds (student drives half of the steps, the teacher labels every picture).
+
+## Splits (track seeds)
+- train: 100-139 (+ DAgger rounds on 140-179)
+- validation: 200-204 (to choose between students; may be used many times)
+- **final test: 300-309, run once** with the student chosen on validation.
+
+## Validation baselines (measured before training)
+| Driver | Mean track covered | Laps | Grass share |
+|---|---|---|---|
+| teacher | 0.79 | 0 | 0.00 |
+| straight | 0.11 | 0 | 0.60 |
+| random | 0.09 | 0 | 0.80 |
+
+## Pass rule (pre-declared)
+On the final test tracks the student passes only if **all** hold:
+1. mean track covered ≥ straight's + 0.25, and ≥ 0.40;
+2. mean grass share ≤ 0.25.
+Otherwise it fails and nothing is published as a driver.
+
+## Training (after the rule above was written)
+- Teacher data, tracks 100-139: 16,653 pictures. Student v1 (balanced effort): AutoTeach gate
+  passed, held-out macro-F1 **0.80** vs 0.09 guessing.
+- Validation (200-204): v1 covered **0.58** of the track, grass 0.00 (straight 0.11).
+  The first try stopped at step 1: the watchdog caught a 0.5 s first decision (PyTorch
+  warm-up). Fixed by warming the model up once at load; the watchdog was not loosened.
+- One DAgger round (tracks 140-179, beta 0.5): 17,738 more pictures. Student v2 was
+  **rejected by the AutoTeach gate** (0.820 vs v1's 0.834 on the same held-out pictures),
+  so v1 stayed the accepted student and went to the final test.
+
+## Final test — run once (tracks 300-309, 1000 steps each)
+
+Track covered (grass share):
+
+| Track | Student v1 | Straight | Random | Teacher |
+|---|---|---|---|---|
+| 300 | **0.57** (0.00) | 0.07 (0.79) | 0.05 (0.64) | 0.79 (0.00) |
+| 301 | **0.57** (0.00) | 0.07 (0.78) | 0.04 (0.90) | 0.77 (0.00) |
+| 302 | **0.57** (0.00) | 0.07 (0.78) | 0.01 (0.84) | 0.79 (0.00) |
+| 303 | **0.60** (0.00) | 0.07 (0.78) | 0.06 (0.85) | 0.81 (0.00) |
+| 304 | **0.59** (0.00) | 0.07 (0.79) | 0.08 (0.74) | 0.81 (0.00) |
+| 305 | **0.62** (0.00) | 0.08 (0.79) | 0.02 (0.81) | 0.83 (0.00) |
+| 306 | **0.56** (0.00) | 0.06 (0.79) | 0.07 (0.76) | 0.74 (0.00) |
+| 307 | **0.49** (0.00) | 0.13 (0.35) | 0.07 (0.75) | 0.65 (0.00) |
+| 308 | **0.55** (0.00) | 0.07 (0.79) | 0.12 (0.67) | 0.76 (0.00) |
+| 309 | **0.66** (0.00) | 0.15 (0.38) | 0.03 (0.92) | 0.89 (0.00) |
+| **Mean** | **0.58 (0.00)** | 0.08 (0.70) | 0.05 (0.79) | 0.79 (0.00) |
+
+All 10 student runs ended normally (no watchdog or refusal).
+
+**Verdict: PASS.** Rule 1: 0.58 ≥ straight 0.08 + 0.25 and ≥ 0.40. Rule 2: grass 0.00 ≤ 0.25.
+
+What this shows: a small model **steers CarRacing from the picture alone** on tracks it never
+saw, through the G04 safe controller, staying on the road. Honest limits: speed is a simple
+shared rule (not learned), it is slower than the teacher (0.58 vs 0.79 of the track in 20 s,
+the teacher speeds up on straights) and no lap is finished in 1000 steps by anyone. Not
+published: publishing a driving model needs the owner's OK.
+
+Video: `docs/videos/carracing-ai-steering.mp4` — student v1 on final-test track 301
+(19 s, real game speed, 57% of the track covered, never on grass).
+Reproduce: `cr_drive.py eval --controller student --bundle <v1 bundle> --seeds 301 --video out.mp4`.
+
+## Next (not done)
+- Learn speed too (a second head or gas classes), then a full-lap test with a longer budget.
+- LunarLander and Crafter/Miniworld closed-loop tasks with the same adapter (rest of G05).
+
+## LunarLander (written before any LunarLander student was trained, 2026-12-19)
+
+Tool: `devtools/sim_games/lunar_pilot.py` (G04 safe controller). The student sees only a small grey
+"motion picture" (the frame now, 2 and 4 steps ago in R/G/B, 150x100), never the state numbers, and
+picks one of 4 engines. Teacher: Gymnasium's built-in heuristic autopilot (reads the state).
+
+Splits (flight seeds): train 100-299 (+ at most one DAgger round on 300-399), validation 500-509,
+**final test 1000-1019, run once** with the student chosen on validation.
+
+Validation baselines (measured before training, 10 flights): teacher 9 safe landings (8 on the pad),
+`noop` 0 (10 crashes), `random` 0 (10 crashes).
+
+**Pass rule (pre-declared):** on the 20 final flights the student lands safely (comes to rest
+without crashing) in **≥ 10 of 20** AND at least **8 more** than the better of `noop`/`random`.
+Pad landings and the game's return are reported, not part of the rule.
+
+## LunarLander result (2026-12-19): FAIL at validation, final test not used
+
+| Validation flights (seeds 500-509) | Safe landings |
+|---|---|
+| Teacher (Gymnasium heuristic, reads the state) | 9 / 10 |
+| Student v1 (teacher data, seeds 100-299: 20,411 pictures; frame macro-F1 0.57 vs 0.12 baseline, gate passed) | **0 / 10** (10 crashes) |
+| Student v2 (+ the one allowed DAgger round, seeds 300-399, beta 0.5; frame macro-F1 0.60) | **0 / 10** (10 crashes) |
+| noop / random | 0 / 10 |
+
+The frame gate passed both times, yet the pilot crashed every flight: copying the engine choice
+picture by picture is not enough to land. The final test (seeds 1000-1019) was **not run**, so it
+stays unused for a better design. Likely causes: the 150x100 grey picture hides the small speed
+that decides a soft landing, and a single wrong "main engine off" near the ground is fatal.
+Ideas for a later try (new pre-declared rule): give the student the lander's numbers instead of
+pixels (like CarRacing's shared speed rule), a lower-resolution crop around the lander, or a
+speed-limiting safety rule the student cannot override.

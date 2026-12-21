@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "bot-mmorpg-dev": {
+      "command": "python",
+      "args": ["devtools/claude_connector/server.py"],
+      "timeout": 600000
+    }
+  }
+}

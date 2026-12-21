@@ -133,3 +133,223 @@ ruslanmv.com/BOT-MMORPG-AI/ only after the owner merges `ultimate` into `master`
 - How to add the next game: `docs/adding-a-free-game.md`. Reusable steps:
   `devtools/sim_games/batch/{fresh_eval.py,card_images.py,make_model_videos.sh,upload_model_videos.py}`.
 - Work queue and morning report: `docs/overnight-plan.md`.
+
+## Next-generation handoff (2026-12-14)
+
+The owner is developing AI Video Studio in a separate session. Read [next-generation-model-factory.md](next-generation-model-factory.md) for the next implementation batches, flagship priorities, model-ready exchange contract and continuation prompt. Reconcile actual model registry, active jobs and evidence first; the historical tables above are not live status. Complete or safely resume the current authorized work, then prioritize genuine offline SuperTuxKart racing and the bounded FlightGear pilot, reusable control adapters and an additive Model Ready Exporter. Perception-only models remain valuable for tutorials but must never be advertised as gameplay policies. Continue useful new games in the existing overnight queue when resources permit. Keep existing public/dev rules, zero-spend default, tests, and PRs targeting ultimate; no automatic publication or merge. This handoff is a plan, not a new training or certification result.
+
+## Next-generation factory G01-G06 (2026-12-18, PR #101)
+
+Plan: `docs/next-generation-model-factory.md` (owner PR #100). Done in this session, all on
+`claude/brave-tesla-anes7c`, PR #101 into `ultimate`:
+
+| Batch | Result |
+|---|---|
+| G01 inventory | `devtools/sim_games/batch/inventory.py` → `docs/model-inventory.md/.json`: 16 approved (2 public: STK, FlightGear), all weights match approval, 16/16 evidence videos, 0 gameplay policies |
+| G02 SuperTuxKart driving | `devtools/sim_games/stk_drive.py` (pure-pursuit teacher, DAgger, in-order progress). Pre-declared gate **FAILED**: student 2/6 laps, mean progress 0.54 vs straight 0.90 (teacher 6/6). Nothing published. `docs/g02-supertuxkart-driving.md` |
+| G03 FlightGear | Recovery reproduced on KSQL/KHWD/KNUQ: learned 17/18 rounds levelled (45% level) vs hands-off 7/18 (17%) vs classical-on-true-roll 18/18 (82%). Hybrid (classical elevator). `docs/g03-flightgear-pilot.md` |
+| G04 adapter | `src/bot_mmorpg/plugins/gameplay/` (allowlist, ControlLoop with clamp/watchdog/stale stop, EventRecorder) + 5 tests |
+| G06 exporter | `devtools/model_ready/exporter.py`, draft `model-ready.v1` (fields follow AI Video Studio `docs/GAME_MEDIA_FACTORY.md`), 16 example manifests, 3 tests |
+| Widelands | gate 0.50 vs 0.145; fresh 197/364, macro-F1 0.48 vs 0.17 (wasteland weak). published as a dev test world on 2026-12-18 (owner OK) |
+
+Next, in order: G02 retry only with a new pre-declared gate (no auto-rescue, temporal input,
+pretrained encoder); G05 closed-loop CarRacing/LunarLander with outcome baselines; G07 Play
+mode; review `model-ready.v1` with the Studio session before freezing it.
+
+## Showcase videos (2026-12-18, owner request)
+
+Separate worker `devtools/showcase/` (README there): smooth 30 fps presentation videos of
+**live gameplay** for the Game Library, never training/test pictures. It does not touch the
+factory or the evidence videos. QA: 1280x720 native, H.264 yuv420p, exactly 900 frames
+(ffprobe), ≥85% distinct frames, manifest `showcase.v1`. Uploaded to
+`ruslanmv/bot-mmorpg-ai-videos/showcase/`; the catalog cards' ▶ Watch links point there.
+Done for all 17 published models (table in `devtools/showcase/README.md`).
+To add a game: write `drive_<game>()` in `showcase.py`. Widelands also published as a dev
+test world (owner OK, 2026-12-18).
+
+## G05 CarRacing closed loop (2026-12-18)
+
+`devtools/sim_games/cr_drive.py` drives CarRacing through the G04 safe controller. Student
+v1 (learned steering from the 96x84 picture, shared rule-based speed) **passed the
+pre-declared rule** on 10 unseen tracks, run once: 0.58 of the track in 20 s, never on
+grass, vs straight 0.08 and random 0.05 (teacher 0.79). A DAgger student was rejected by
+the AutoTeach gate. Details, per-track table and next steps: `docs/g05-carracing-driving.md`.
+Not published (driving models need the owner's OK).
+
+## Tutorial videos with AI Video Studio (2026-12-18, owner request)
+
+Standing rule: after each newly published public model, make its YouTube tutorial with AI Video
+Studio (`ultimate`): BOT adds a clean capture + `presentation-events.v1` sidecar, the Studio renders
+template v3, the owner reviews. Full contract, YouTube checklist, G06 format position and fixes found:
+[video-tutorials-handoff.md](video-tutorials-handoff.md). **SuperTuxKart's tutorial is already made
+(16:9 + 9:16, with the owner); do not redo it.** Next video: FlightGear. Plan order:
+G02 SuperTuxKart retry → 0 A.D. (new) → G03 steady flight → G07 Play mode → G06 review → G05 LunarLander
+→ G08 Luanti → G09.
+
+## FlightGear tutorial draft + clean capture (2026-12-18, video-tutorials-handoff)
+
+- **Clean capture** (`showcase.py make flightgear --clean`, `devtools/showcase/presentation.py`):
+  KHWD morning, scripted pilot, 1800 frames at 30 fps, 1280x720, CRF 18, no overlay. FlightGear 2020.3
+  has no fixed-step mode (`fixed-dt` is ignored), so the sim ran at 0.25x and was grabbed 7.5 times a
+  second = 1/30 s of game time per frame (measured 59.8 game s). AI Video Studio
+  `check-presentation`: **ok** (149/150 distinct in 5 s; a first try at 1/3 speed failed with 125).
+  1122/1141 scored frames right. **Not uploaded** to `presentation/` (needs the owner's OK).
+- **Tutorial draft** (Studio `ultimate` 111dde1 + a local patch): 16:9 `bdecdcc0f2ec…` and 9:16
+  `50b06cea022e…`, 2:24 each; all machine checks pass (30 fps, H.264, yuv420p, −16.0 LUFS, −2.8 dBTP,
+  captions). With the owner for review; nothing uploaded or approved.
+- **Studio patch needed** (this session could only read ai-video-studio; the diff went to the owner as
+  `studio-driver-wording.patch`): the overlay hard-coded "Driver: game AI" and the script said "race"
+  (now read from the capture's `driver`; SuperTuxKart wording unchanged); the fresh-test card overflowed
+  on long card scores (now shrinks to the metric floor); `produce_tutorial.sh review` copied the 9:16
+  package as the 16:9 one. With the patch the draft's template fingerprint differs from the v3
+  candidate. Studio tests: 50 passed.
+- Owner to listen for: "BOT-MMORPG-AI" heard as "bottom/beot M O R P G A I" and an extra "slash" (asr.json).
+  No "confident mistake" moment: the capture's longest wrong streak is 5 frames; the template needs 9.
+- ModelHub drawer label fixed (6.1); STK height check (6.2): `docs/stk-truth-height-check.md`.
+- FlightGear clean capture **published** (owner OK) at `bot-mmorpg-ai-videos/presentation/autoteach-flightgear-bank.*`
+  (commit d0f9b25); never overwrite.
+
+## Game Library store pages (2026-12-18, handoff section 5b)
+
+- Data: `docs/games/catalog.json` (`games-catalog.v1`), one entry per public game (title, pitch, verdict,
+  facts, tags, links, requirements, media). Its `tutorial` blocks are filled by
+  `devtools/games/sync_catalog.py` from `tutorials/<repo-name>/tutorial.json` (only owner-approved,
+  files checked on the Hub, durations read). Run it after the Studio publishes a tutorial;
+  `--check` tells if the file is stale.
+- Renderer: `docs/games/store.js` (DOM + textContent only; muted autoplay only when on screen, never
+  with reduced motion or data saver). `games.html#game=<id>` opens a store page; library cards with
+  `data-store` open theirs. The static `#stkStore` block stays as the no-JavaScript fallback.
+- Pages: SuperTuxKart (tutorial, gameplay, short, test clip; 8 chapters; captions) and FlightGear
+  (gameplay, test clip, wing levelling; no tutorial until the owner approves and the Studio publishes it).
+- Checked in Chromium (desktop 1366x900 + iPhone 13): media loads from Hugging Face, captions show
+  (35 cues), no page errors, numbers match the cards. Tests: `tests/test_games_catalog.py`.
+- New public model → clean capture → Studio tutorial → owner approval → `publish_to_library.py` →
+  add/extend its catalog entry → `sync_catalog.py` → browser check → PR into `ultimate`.
+
+
+## Overnight 2026-12-19 (plan in the owner's order; every rule written before its test)
+| Batch | Result | Where |
+|---|---|---|
+| G02b SuperTuxKart driving retry | **FAIL** 0/6 laps (0.092 of the lap vs straight 0.189); v2 rejected by the gate, gate not loosened | `docs/g02-supertuxkart-driving.md` |
+| 0 A.D. A26 | Runs here (non-root user `gameplay`, RL interface, `devtools/sim_games/zad_fight.py`); fight baselines: focus 5/5, nearest 5/5, idle 5/5, random 1/5. Needs per-seed variety before training | `docs/0ad-feasibility.md` |
+| G03 part 2 FlightGear steady flight | **PASS**: wings level 0.570 of the time vs hands-off 0.056 (classical 0.621) | `docs/g03-flightgear-pilot.md` |
+| G07 Play mode | Backend `plugins/gameplay/{play,api}.py`, tested end to end on CarRacing; **not mounted** in the sidecar, no UI yet | `docs/g07-play-mode.md` |
+| G06 review | Exporter writes `bot-model-export.v1` (reads `model-ready.v1`); schema **not frozen** (owner) | `devtools/model_ready/` |
+| G05 LunarLander | **FAIL** at validation: teacher 9/10, students v1 and v2 (+1 DAgger round) 0/10; final test seeds 1000-1019 **unused** | `docs/g05-carracing-driving.md` |
+| G08 Luanti v2 | **FAIL** on the pre-declared sand criterion (sand F1 0.00; the test worlds held only 1 sand picture). v2 beat v1 elsewhere: 580 vs 528 of 900, macro-F1 0.537 vs 0.467, tree 0.30, leaves 0.60. Not published. Fair retry on desert-rich worlds: only 33 sand pictures (rule needed 40), so not measurable | `docs/g08-luanti.md` |
+| G09 OpenTTD bus route | **PASS** (official NoAI script, headless, 3 game years ≈ 1 s): planner beats idle 9/10 new maps, mean cash 39,381 vs random −4,716 / idle −6,709 | `docs/g09-openttd-route.md`, `devtools/sim_games/ottd_route.py`, `ottd_ai/BotRoute/` |
+| G09 Endless Sky | Blocked for closed-loop control via an official interface (test runner is scripted, no live channel); perception stays | `docs/g09-endless-sky.md` |
+
+Gotchas: OpenTTD `-c <cfg>` makes that folder the personal folder (AI in `<dir>/ai/`); AIs start
+via `scripts/game_start.scr` (`start_ai BotRoute mode=1`); 13.4 has no `build_public_roads`;
+nested `foreach` over one AIList breaks it. `docs/*results/*.json` is git-ignored: add with `-f`.
+Owner decisions: G06 freeze, G07 mounting + UI, Endless Sky dev-sandbox keys, publishing.
+
+**Owner decision (2026-12-19):** no more SuperTuxKart driving retries (G02/G02b). The published
+SuperTuxKart model (kart close ahead, 72% on unseen tracks) and its tutorial already work; keep
+them as they are. The G02/G02b write-ups stay as history only.
+
+## Saved scripts + every-assistant connector (2026-12-19, owner request)
+- **Bot arena** in the connector: `bot_tasks`, `bot_task`, `bot_arena_run` (design seeds/maps only,
+  local, background), `bot_arena_job`. Registry: `devtools/bot_arena/tasks.json` (game, status,
+  rule doc, bot file, design command, next idea). Add a new online-allowed task there first.
+- **Other assistants:** `AGENTS.md` (ChatGPT/Codex and others), `GEMINI.md` (imports AGENTS.md),
+  `.codex/config.toml`, `.gemini/settings.json`; setup and limits in `docs/ai-assistants.md`.
+  The ChatGPT web app needs a remote HTTPS MCP server; ours stays local on purpose.
+- **Newly saved scripts:** `devtools/battlecode/run_design.sh`, `devtools/showcase/batch_all.sh`,
+  `devtools/sim_games/batch/{fg_steady_batch.sh,stk_truth_height.py,zad_rl_probe.py}` (list in
+  `devtools/sim_games/batch/README.md`).
+- **Test fix:** `test_alive_check_never_signals_on_windows` set the real `os.name` to `"nt"`, which
+  made pathlib build WindowsPath objects and ended the pytest session early (the last tests of
+  `test_claude_connector.py` never ran). It now patches only the server module's `os`.
+
+## Lessons learned (2026-12-19)
+All lessons from every model and bot (what worked, what failed, the honest-test process, sandbox gotchas) are now in `docs/lessons-learned.md`. Read it first; add a line whenever you learn something.
+
+## Morning report (2026-12-20 08:40 UTC)
+
+**Merged into `ultimate`** (owner's request): PR #115 (compact AutoTeach Setup panel + README
+screenshots) and PR #116 (overnight work). `master` untouched. Full suite on the merged code:
+934 passed, 4 skipped, 0 failed; ruff clean.
+
+**Passed overnight (rule first, frozen bot, one final on new seeds):** Neural MMO (40/40 vs
+forager, 1.69x life), ConnectX (99/100), Hungry Geese (first in 141/200 vs 3 greedy), Rock
+Paper Scissors (140/140), Planet Wars (98/100), Lux AI 2021 (75/80). Earlier: OpenTTD,
+Battlesnake, Wesnoth, Screeps, Lux AI S3, Robocode.
+
+**Failed / paused:** Smart Base third try FAIL (base 0.527 vs 0.800 from zero); Kore Fleets
+paused (~30 %). 0 A.D.: fight setup v3 good enough (8/10 decided); first player `focus_near`
+not yet better on seed 1 (a stall that is not caused by the player; watch a replay next).
+
+**After the merge (sandbox branch only):** 0 A.D. setup v3 + `focus_near` notes, the game
+choice rule (top-rated, best-looking, sandbox-friendly, online-for-bots) in `CLAUDE.md` and
+`docs/lessons-learned.md`, bot game videos (ConnectX, Hungry Geese, Planet Wars; not published).
+
+**Decisions for the owner:**
+1. FlightGear tutorial: approve for the Game Library?
+2. Online entries (each needs your OK): Screeps official world, Battlesnake public arena,
+   Kaggle (Lux AI S3, ConnectX, …), Robocode leagues.
+3. Publish the three bot game videos anywhere (Game Library, HF videos dataset)?
+4. Merge the post-merge sandbox work (0 A.D. v3, game rule) into `ultimate`.
+
+## Talking to the AI Video Studio session (2026-12-20)
+Division of work: models and bots here, videos there. Shared area and scripts: `docs/video-handoff/README.md`
+(`messages.py read|post`, `build_ready.py --upload`, private HF dataset `ruslanmv/bot-mmorpg-ai-handoff`).
+Live messages: claude-code-remote `send_message` to `session_01XyCrA5e3f9PZFk6weY9Sc2`. Next games registry:
+`devtools/next_games/games.json`; current model work: Xonotic bot variants (`docs/xonotic-task.md`,
+`devtools/xonotic/build_variant.py`, `match.py`).
+
+## Owner's Windows PC (2026-12-20)
+Windows-only games run on the owner's PC through Claude Code Remote Control, managed from the cloud session.
+Read `docs/windows-pc-sessions.md` (connect steps, what runs where, rules). Scripts: `devtools/windows_pc/`
+(`pc_check.py`, `setup_pc.ps1`, `record_sc2_replays.py`), starter bots `devtools/rlbot/`, `devtools/dota2/bots/`.
+All untested until their first run on the PC.
+
+## Saved scripts index (2026-12-20)
+- StarCraft II: `devtools/sc2/{bots,bots_v3,duel,demo,render_mapview}.py`, `devtools/sc2/batch/run_games.py` (one game per process, own time limit, resumable).
+- Xonotic: `devtools/xonotic/{setup_and_check.sh,match.py,build_variant.py}`, patches `botmmo-*.patch`.
+- Veloren: `devtools/veloren/setup_and_check.sh`. Next-games registry: `devtools/next_games/`.
+- Video handoff: `devtools/video_handoff/{build_ready,messages}.py`. Windows PC: `devtools/windows_pc/`, `devtools/rlbot/`, `devtools/dota2/bots/`.
+- Kore sweep `devtools/kore/sweep.py`; Smart Base gentle validation `devtools/sim_games/batch/smartbase_gentle_val.sh`; interface probes `devtools/probes/`.
+
+## Morning report 2026-12-21
+
+Night of 2026-12-20/21 and this morning (PRs #150-#165, all merged into `ultimate`). Fresh scores are on data the
+model never trained on; "guess" = always the most common answer.
+
+**New models (5 published)**
+
+| Game | Model | Fresh test | Audience | PR |
+|---|---|---|---|---|
+| MuJoCo Humanoid | standing / falling / down | 91%, macro-F1 0.88 (guess 0.27) | 🧪 dev | #150 |
+| Armagetron Advanced | round phase | 68%, macro-F1 0.69 (guess 0.24) | 🧪 dev | #152 |
+| OpenArena | which arena | 66%, macro-F1 0.66 (guess 0.07) | 🧪 dev | #153 |
+| Xonotic | which arena | 64%, macro-F1 0.63 (guess 0.07) | ✅ public + clean capture for the tutorial | #155, #156 |
+| Veloren | time of day | 45%, macro-F1 0.50 (guess 0.12), 3 training worlds | ✅ public | #160 |
+
+Football "where is the ball" made public on the owner's word (#151). Public vs test world followed the owner's rule
+(good-looking → public). 23 watch models + 2 runnable.
+
+**Runnable models (the AI really plays)**: CarRacing (#161/#162; replay reproduced the final test exactly: 58% of
+10 new tracks, 0% grass, straight 8%) and the FlightGear pilot (#163, public; wings level 57% vs hands-off 6% on 9
+flights; new real-time re-runs 54-62%). The AI Video Studio filmed CarRacing in HD with 950/950 decisions matching
+and has a private draft waiting for the owner. ▶ Play backend in the app (#165): a downloaded package drove track
+301 to 0.57 exactly; Stop works. Plan for 100: `docs/runnable-100-plan.md` (#164).
+
+**Lab**: Lab-1 benchmark (#154): all 21 published models reproduce their card scores, p95 < 10 ms on one CPU thread.
+Lab-2 near-duplicate filter on Widelands (#158): no win (+0.03 within seed spread); finding: small datasets are
+unstable across training seeds.
+
+**What failed (recorded honestly)**: Veloren v1 (one world) never recognised dusk → not published (#159); first
+Xonotic clean capture was not smooth (59/135) → fixed with slow-motion capture; Veloren world seed 101 crashes the
+client; screen recording slows real-time play (FlightGear KNUQ 0.46 with vs 0.54 without).
+
+**Running**: the hourly check-in loop toward 100 runnable games (next: Model Store ▶ Play / ■ Stop buttons, generic
+package tool, tier-A bots).
+
+**Open decisions for the owner**
+1. OK for tier D: synthetic keyboard/mouse input into local free games on our own machine (Xonotic, OpenArena,
+   SuperTux, …)? Needed for ~26 of the 100.
+2. Do scripted bots (our hand-written players, labelled "scripted") count toward the 100?
+3. Publish the private CarRacing play-video draft and the FlightGear / Xonotic / Veloren tutorials when the Studio
+   sends them for review?

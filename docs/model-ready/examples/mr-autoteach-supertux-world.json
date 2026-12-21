@@ -1,0 +1,106 @@
+{
+ "approvals": {
+  "audience": "dev",
+  "gameplay_approved": false,
+  "media_approved": false,
+  "model_approved": true,
+  "registry": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-approved/resolve/main/approved.json"
+ },
+ "control_certification": null,
+ "evaluation": {
+  "baseline": "always the most common answer (macro-F1); gate needs +0.10 on fresh data",
+  "card_score": "130/130 ice+forest on unseen levels; night 12/101",
+  "evaluation_report_sha256": null,
+  "metrics": {
+   "baseline_majority": {
+    "accuracy": 0.49166666666666664,
+    "classes_present": 3,
+    "macro_f1": 0.21973929236499068,
+    "num_classes": 3,
+    "per_class_f1": {
+     "0": 0.0,
+     "1": 0.6592,
+     "2": 0.0
+    },
+    "samples": 120
+   },
+   "candidate": {
+    "accuracy": 0.9333333333333333,
+    "classes_present": 3,
+    "episodes": 5,
+    "macro_f1": 0.8748370273794003,
+    "num_classes": 3,
+    "per_class_f1": {
+     "0": 1.0,
+     "1": 0.9322,
+     "2": 0.6923
+    },
+    "samples": 120
+   },
+   "metric": "macro_f1 on held-out test episodes",
+   "previous_accepted": null
+  }
+ },
+ "event_id": "1cff4714844117a2264cd944f0950184",
+ "evidence": {
+  "kind": "prediction_clip_on_unseen_data",
+  "sha256": "7c3b30736d38ddfa40e65047d47568afd547971d4901891941fd97c6a5c9ea84",
+  "url": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-supertux-world.mp4"
+ },
+ "game": {
+  "game_digest": null,
+  "game_id": "supertux",
+  "license": "GPL-3.0 (code), CC-BY-SA / GPL (art)",
+  "official_url": "https://www.supertux.org/",
+  "offline_interface": "apt: supertux (setup.sh supertux); runs on CPU under Xvfb",
+  "title": "SuperTux",
+  "version": "SuperTux 0.6"
+ },
+ "model": {
+  "architecture": "mobilenet_v3",
+  "hf_commit": "7173ee650747aa303f2556c96784ebe65d9ff503",
+  "label_schema": {
+   "classes": [
+    "ice",
+    "forest",
+    "night"
+   ],
+   "type": "single_label"
+  },
+  "limitations": "Answers a question about one picture; it does not play the game.",
+  "manifest_sha256": "86ee9cd9d18fd9c0f70b9a73213d0d8f8fbbe9de5720e88ff249561c3f1f41cf",
+  "model_kind": "perception",
+  "model_license": "gpl-3.0",
+  "model_repo": "ruslanmv/autoteach-supertux-world",
+  "preprocessing": {
+   "color": "RGB",
+   "input_shape": [
+    144,
+    192,
+    3
+   ],
+   "layout": "NCHW",
+   "scale": "x/255"
+  },
+  "task": "scene_recognition",
+  "weights_sha256": "1ddc2429852e17fc9fe15c2de4c8a114c9cfc76d5373653176ce28ef20d8765d"
+ },
+ "occurred_at": "2026-12-13",
+ "rights": {
+  "credits": "https://www.supertux.org/",
+  "footage": "free open-source game, recorded locally offline; game assets keep their licence",
+  "game_license": "GPL-3.0 (code), CC-BY-SA / GPL (art)",
+  "model_license": "gpl-3.0"
+ },
+ "schema": "model-ready.v1",
+ "signature": null,
+ "source": {
+  "bot_commit": "1e01c005082c0579e8261f6ad0baa3e6e198567e",
+  "bot_repo": "ruslanmv/BOT-MMORPG-AI",
+  "dataset_id": "supertux-world-v1",
+  "factory_job_id": "autoteach-custom-24ea07527602",
+  "plan_hash": "760b9bb37bfbf573418b1b36f2f55be9c134f9e758093798f728083a596b503f",
+  "split_id": "split_72ba5f811accb7cd"
+ },
+ "status": "draft"
+}

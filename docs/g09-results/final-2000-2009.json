@@ -1,0 +1,468 @@
+{
+ "rows": [
+  {
+   "seed": 2000,
+   "controller": "planner",
+   "last_month": "1992-12",
+   "cash": 63555,
+   "bank": 163555,
+   "loan": 100000,
+   "vehicles": 5,
+   "profit_last_year": 42844,
+   "notes": [
+    "start mode=1 towns=30",
+    "pair Pleningway(2556)-Tenham(3955) dist=68",
+    "road built tiles=71 attempt=0",
+    "result built buses=5 engine=Foster Bus stopA=40136 stopB=52403 depot=39620 depot_front=39876 connected=true"
+   ]
+  },
+  {
+   "seed": 2000,
+   "controller": "random",
+   "last_month": "1992-12",
+   "cash": -3029,
+   "bank": 96971,
+   "loan": 100000,
+   "vehicles": 5,
+   "profit_last_year": 11149,
+   "notes": [
+    "start mode=2 towns=30",
+    "pair Flontfield(661)-Plenford(842) dist=41",
+    "road built tiles=42 attempt=0",
+    "result built buses=5 engine=Foster Bus stopA=9670 stopB=18635 depot=9667 depot_front=9668 connected=true"
+   ]
+  },
+  {
+   "seed": 2000,
+   "controller": "idle",
+   "last_month": "1992-12",
+   "cash": -6709,
+   "bank": 93291,
+   "loan": 100000,
+   "vehicles": 0,
+   "profit_last_year": 0,
+   "notes": [
+    "start mode=0 towns=30"
+   ]
+  },
+  {
+   "seed": 2001,
+   "controller": "planner",
+   "last_month": "1992-12",
+   "cash": 69435,
+   "bank": 169435,
+   "loan": 100000,
+   "vehicles": 5,
+   "profit_last_year": 42378,
+   "notes": [
+    "start mode=1 towns=30",
+    "pair Nuntbourne(2779)-Menfingburg(2258) dist=60",
+    "road built tiles=63 attempt=0",
+    "result built buses=5 engine=Foster Bus stopA=26241 stopB=39816 depot=26238 depot_front=26239 connected=true"
+   ]
+  },
+  {
+   "seed": 2001,
+   "controller": "random",
+   "last_month": "1992-12",
+   "cash": -38391,
+   "bank": 61609,
+   "loan": 100000,
+   "vehicles": 5,
+   "profit_last_year": 3570,
+   "notes": [
+    "start mode=2 towns=30",
+    "pair Flonfinghill City(212)-Grundtown(255) dist=57",
+    "road built tiles=58 attempt=0",
+    "result built buses=5 engine=Foster Bus stopA=28219 stopB=14139 depot=27708 depot_front=27707 connected=true"
+   ]
+  },
+  {
+   "seed": 2001,
+   "controller": "idle",
+   "last_month": "1992-12",
+   "cash": -6709,
+   "bank": 93291,
+   "loan": 100000,
+   "vehicles": 0,
+   "profit_last_year": 0,
+   "notes": [
+    "start mode=0 towns=30"
+   ]
+  },
+  {
+   "seed": 2002,
+   "controller": "planner",
+   "last_month": "1992-12",
+   "cash": -74556,
+   "bank": 25444,
+   "loan": 100000,
+   "vehicles": 2,
+   "profit_last_year": 10040,
+   "notes": [
+    "start mode=1 towns=29",
+    "pair Chontown(1401)-Fort Ratbridge(1662) dist=49",
+    "road built tiles=90 attempt=0",
+    "result built buses=2 engine=Foster Bus stopA=31564 stopB=27436 depot=30284 depot_front=30285 connected=true"
+   ]
+  },
+  {
+   "seed": 2002,
+   "controller": "random",
+   "last_month": "1992-12",
+   "cash": 46078,
+   "bank": 146078,
+   "loan": 100000,
+   "vehicles": 5,
+   "profit_last_year": 30455,
+   "notes": [
+    "start mode=2 towns=29",
+    "pair Fort Ratbridge(1662)-Netburg(1345) dist=64",
+    "road built tiles=71 attempt=0",
+    "result built buses=5 engine=Foster Bus stopA=27436 stopB=36623 depot=27433 depot_front=27434 connected=true"
+   ]
+  },
+  {
+   "seed": 2002,
+   "controller": "idle",
+   "last_month": "1992-12",
+   "cash": -6709,
+   "bank": 93291,
+   "loan": 100000,
+   "vehicles": 0,
+   "profit_last_year": 0,
+   "notes": [
+    "start mode=0 towns=29"
+   ]
+  },
+  {
+   "seed": 2003,
+   "controller": "planner",
+   "last_month": "1992-12",
+   "cash": 64267,
+   "bank": 164267,
+   "loan": 100000,
+   "vehicles": 5,
+   "profit_last_year": 42917,
+   "notes": [
+    "start mode=1 towns=30",
+    "pair Flarnway(4411)-Abernbridge(1718) dist=68",
+    "road built tiles=69 attempt=1",
+    "result built buses=5 engine=Foster Bus stopA=17487 stopB=27246 depot=16210 depot_front=16211 connected=true"
+   ]
+  },
+  {
+   "seed": 2003,
+   "controller": "random",
+   "last_month": "1992-12",
+   "cash": 3244,
+   "bank": 103244,
+   "loan": 100000,
+   "vehicles": 5,
+   "profit_last_year": 17026,
+   "notes": [
+    "start mode=2 towns=30",
+    "pair Linningbury(1364)-Dendston(495) dist=63",
+    "road built tiles=72 attempt=0",
+    "result built buses=5 engine=Foster Bus stopA=60827 stopB=53698 depot=58782 depot_front=58526 connected=true"
+   ]
+  },
+  {
+   "seed": 2003,
+   "controller": "idle",
+   "last_month": "1992-12",
+   "cash": -6709,
+   "bank": 93291,
+   "loan": 100000,
+   "vehicles": 0,
+   "profit_last_year": 0,
+   "notes": [
+    "start mode=0 towns=30"
+   ]
+  },
+  {
+   "seed": 2004,
+   "controller": "planner",
+   "last_month": "1992-12",
+   "cash": 41809,
+   "bank": 141809,
+   "loan": 100000,
+   "vehicles": 5,
+   "profit_last_year": 35112,
+   "notes": [
+    "start mode=1 towns=23",
+    "pair Munton(2014)-Brenfingway-on-sea(2376) dist=69",
+    "road built tiles=94 attempt=0",
+    "result built buses=5 engine=Foster Bus stopA=59632 stopB=61876 depot=60913 depot_front=60657 connected=true"
+   ]
+  },
+  {
+   "seed": 2004,
+   "controller": "random",
+   "last_month": "1992-12",
+   "cash": 11620,
+   "bank": 111620,
+   "loan": 100000,
+   "vehicles": 5,
+   "profit_last_year": 17277,
+   "notes": [
+    "start mode=2 towns=23",
+    "pair Honfingburg(1317)-Raston(833) dist=56",
+    "road built tiles=57 attempt=0",
+    "result built buses=5 engine=Foster Bus stopA=38326 stopB=39043 depot=38836 depot_front=39092 connected=true"
+   ]
+  },
+  {
+   "seed": 2004,
+   "controller": "idle",
+   "last_month": "1992-12",
+   "cash": -6709,
+   "bank": 93291,
+   "loan": 100000,
+   "vehicles": 0,
+   "profit_last_year": 0,
+   "notes": [
+    "start mode=0 towns=23"
+   ]
+  },
+  {
+   "seed": 2005,
+   "controller": "planner",
+   "last_month": "1992-12",
+   "cash": 73459,
+   "bank": 173459,
+   "loan": 100000,
+   "vehicles": 5,
+   "profit_last_year": 40178,
+   "notes": [
+    "start mode=1 towns=29",
+    "pair Frefinghill City(3682)-New Fleningpool(4004) dist=63",
+    "road built tiles=66 attempt=0",
+    "result built buses=5 engine=Foster Bus stopA=26024 stopB=31954 depot=27049 depot_front=27050 connected=true"
+   ]
+  },
+  {
+   "seed": 2005,
+   "controller": "random",
+   "last_month": "1992-12",
+   "cash": -15142,
+   "bank": 84858,
+   "loan": 100000,
+   "vehicles": 5,
+   "profit_last_year": 12954,
+   "notes": [
+    "start mode=2 towns=29",
+    "pair Trinham(1409)-Cheston(229) dist=50",
+    "road built tiles=57 attempt=2",
+    "result built buses=5 engine=Foster Bus stopA=24338 stopB=12558 depot=24343 depot_front=24599 connected=true"
+   ]
+  },
+  {
+   "seed": 2005,
+   "controller": "idle",
+   "last_month": "1992-12",
+   "cash": -6709,
+   "bank": 93291,
+   "loan": 100000,
+   "vehicles": 0,
+   "profit_last_year": 0,
+   "notes": [
+    "start mode=0 towns=29"
+   ]
+  },
+  {
+   "seed": 2006,
+   "controller": "planner",
+   "last_month": "1992-12",
+   "cash": 29830,
+   "bank": 129830,
+   "loan": 100000,
+   "vehicles": 5,
+   "profit_last_year": 30267,
+   "notes": [
+    "start mode=1 towns=25",
+    "pair Ronthill(2720)-Tefingpool Bridge(3803) dist=55",
+    "road built tiles=76 attempt=0",
+    "result built buses=5 engine=Foster Bus stopA=13498 stopB=11658 depot=12221 depot_front=12220 connected=true"
+   ]
+  },
+  {
+   "seed": 2006,
+   "controller": "random",
+   "last_month": "1992-12",
+   "cash": -22484,
+   "bank": 77516,
+   "loan": 100000,
+   "vehicles": 0,
+   "profit_last_year": 0,
+   "notes": [
+    "start mode=2 towns=25",
+    "pair Manfield(609)-Fruntbourne(516) dist=52",
+    "road failed",
+    "result build_failed road=false stopA=false stopB=false depot=false engine=true"
+   ]
+  },
+  {
+   "seed": 2006,
+   "controller": "idle",
+   "last_month": "1992-12",
+   "cash": -6709,
+   "bank": 93291,
+   "loan": 100000,
+   "vehicles": 0,
+   "profit_last_year": 0,
+   "notes": [
+    "start mode=0 towns=25"
+   ]
+  },
+  {
+   "seed": 2007,
+   "controller": "planner",
+   "last_month": "1992-12",
+   "cash": 59165,
+   "bank": 159165,
+   "loan": 100000,
+   "vehicles": 5,
+   "profit_last_year": 36960,
+   "notes": [
+    "start mode=1 towns=27",
+    "pair Darnville(2158)-Hondborough(1833) dist=57",
+    "road built tiles=58 attempt=4",
+    "result built buses=5 engine=Foster Bus stopA=45921 stopB=35186 depot=46431 depot_front=46430 connected=true"
+   ]
+  },
+  {
+   "seed": 2007,
+   "controller": "random",
+   "last_month": "1992-12",
+   "cash": 5638,
+   "bank": 105638,
+   "loan": 100000,
+   "vehicles": 5,
+   "profit_last_year": 13365,
+   "notes": [
+    "start mode=2 towns=27",
+    "pair Hindwood(2487)-Wranpool Bridge(1204) dist=22",
+    "road built tiles=23 attempt=0",
+    "result built buses=5 engine=Foster Bus stopA=20578 stopB=22611 depot=19297 depot_front=19298 connected=true"
+   ]
+  },
+  {
+   "seed": 2007,
+   "controller": "idle",
+   "last_month": "1992-12",
+   "cash": -6709,
+   "bank": 93291,
+   "loan": 100000,
+   "vehicles": 0,
+   "profit_last_year": 0,
+   "notes": [
+    "start mode=0 towns=27"
+   ]
+  },
+  {
+   "seed": 2008,
+   "controller": "planner",
+   "last_month": "1992-12",
+   "cash": -1188,
+   "bank": 98812,
+   "loan": 100000,
+   "vehicles": 5,
+   "profit_last_year": 13966,
+   "notes": [
+    "start mode=1 towns=24",
+    "pair Fontburg(1236)-Flarnville(839) dist=36",
+    "road built tiles=37 attempt=0",
+    "result built buses=5 engine=Foster Bus stopA=51103 stopB=56463 depot=50587 depot_front=50586 connected=true"
+   ]
+  },
+  {
+   "seed": 2008,
+   "controller": "random",
+   "last_month": "1992-12",
+   "cash": -8922,
+   "bank": 91078,
+   "loan": 100000,
+   "vehicles": 5,
+   "profit_last_year": 10009,
+   "notes": [
+    "start mode=2 towns=24",
+    "pair Bentfield(750)-Dredinghall(276) dist=67",
+    "road built tiles=68 attempt=0",
+    "result built buses=5 engine=Foster Bus stopA=44118 stopB=58973 depot=44116 depot_front=44372 connected=true"
+   ]
+  },
+  {
+   "seed": 2008,
+   "controller": "idle",
+   "last_month": "1992-12",
+   "cash": -6709,
+   "bank": 93291,
+   "loan": 100000,
+   "vehicles": 0,
+   "profit_last_year": 0,
+   "notes": [
+    "start mode=0 towns=24"
+   ]
+  },
+  {
+   "seed": 2009,
+   "controller": "planner",
+   "last_month": "1992-12",
+   "cash": 68036,
+   "bank": 168036,
+   "loan": 100000,
+   "vehicles": 5,
+   "profit_last_year": 37390,
+   "notes": [
+    "start mode=1 towns=29",
+    "pair Overdwood(1916)-Sutburg(1746) dist=66",
+    "road built tiles=67 attempt=0",
+    "result built buses=5 engine=Foster Bus stopA=13017 stopB=17835 depot=11993 depot_front=11994 connected=true"
+   ]
+  },
+  {
+   "seed": 2009,
+   "controller": "random",
+   "last_month": "1992-12",
+   "cash": -25776,
+   "bank": 74224,
+   "loan": 100000,
+   "vehicles": 5,
+   "profit_last_year": 5736,
+   "notes": [
+    "start mode=2 towns=29",
+    "pair Nefinghill(225)-Nunfingway(558) dist=50",
+    "road built tiles=53 attempt=0",
+    "result built buses=5 engine=Foster Bus stopA=14272 stopB=25799 depot=14015 depot_front=14016 connected=true"
+   ]
+  },
+  {
+   "seed": 2009,
+   "controller": "idle",
+   "last_month": "1992-12",
+   "cash": -6709,
+   "bank": 93291,
+   "loan": 100000,
+   "vehicles": 0,
+   "profit_last_year": 0,
+   "notes": [
+    "start mode=0 towns=29"
+   ]
+  }
+ ],
+ "summary": {
+  "planner": {
+   "maps": 10,
+   "mean_cash": 39381
+  },
+  "random": {
+   "maps": 10,
+   "mean_cash": -4716
+  },
+  "idle": {
+   "maps": 10,
+   "mean_cash": -6709
+  }
+ }
+}

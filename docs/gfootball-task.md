@@ -1,0 +1,76 @@
+# Google Research Football: can our AI beat the built-in team? (rule written 2026-12-20, before any match)
+
+**Game:** Google Research Football 2.10.2 (Apache-2.0, free; a full 3D football game made for AI
+research), built here from source (`devtools/gfootball/setup.sh`): a 90-minute match (3,000 steps)
+takes about 18 s without graphics; with 3D graphics at 1280x720 about 7 steps/s (CPU only).
+
+**Our side:** `devtools/gfootball/agent.py`, a hand-written controller (no learning) that
+controls our currently active player from the game's raw state (ball, players, who owns the
+ball); the game moves our other players, as in a normal single-player match.
+**Opponent:** the game's own built-in AI. Two levels: `11_vs_11_easy_stochastic` (easy) and
+`11_vs_11_stochastic` (medium). Baselines: random actions and "do nothing".
+
+**Design (tuning allowed):** engine seeds 1-200, any number of matches.
+**Final (once, controller frozen first: sha256 of agent.py written here and committed):**
+engine seeds 5001-5020 against each level (40 full matches).
+
+**PASS if both hold:**
+1. vs **easy**: we win at least **14 of 20** matches (70 %).
+2. vs **medium**: our total goal difference over the 20 matches is **above 0**.
+
+A draw is not a win. Anything less is a FAIL, written down as such.
+
+## Design results (2026-12-20)
+
+| Version | Level | Matches | Won-drawn-lost | Goals ours : theirs |
+|---|---|---|---|---|
+| v1 | easy | 20 | 9-5-6 | 30 : 14 |
+| v1 | medium | 20 | 4-7-9 | 16 : 23 |
+| v2 | easy | 20 | 4-7-9 | 13 : 21 |
+| v2 | medium | 20 | 1-5-14 | 13 : 39 |
+| v3 | easy | 20 | 8-6-6 | 28 : 16 |
+| v3 | medium | 20 | 4-7-9 | 15 : 22 |
+
+Baselines vs easy (10 matches each): random 0-0-10 (0 : 25), do nothing 0-6-4 (0 : 6).
+
+- v1: run at goal, shoot near the box, pass when blocked, chase the ball, slide-tackle next to the ball carrier.
+- v2 (v1 + no slides, goal-side defending, set pieces, wider shooting, pass when pressed): much worse. Goal-side defending let the AI run at us.
+- v3 (v1 + set pieces only): no better than v1.
+- v4 (v1 + game's dribble move under pressure + shoot only from central angles): **0-0-20 vs easy (1 : 38)**.
+  The dribble action is "sticky" (stays on until released) and our player crawled; a bug in the idea, kept as a lesson.
+- v5 (v1 + high ball forward when pressed in our own half): 6-4-10 vs easy (27 : 31), 1-5-14 vs medium. Worse.
+
+| v4 | easy | 20 | 0-0-20 | 1 : 38 |
+| v4 | medium | 20 | 0-2-18 | 2 : 52 |
+| v5 | easy | 20 | 6-4-10 | 27 : 31 |
+| v5 | medium | 20 | 1-5-14 | 7 : 37 |
+
+**Paused after 5 versions (2026-12-20).** Best so far: v1 (45% wins vs easy, -7 goals vs medium). The rule needs 70% and a positive goal difference, so **no final yet**; seeds 5001-5020 are unused. Next ideas: keep the ball longer (dribble away from pressure), shoot from wider angles only when the keeper is out, and use the off-ball runs of teammates for through passes.
+
+**Next step if we come back:** hand-written rules plateau around 45% vs easy. The next real step is learning:
+imitation of v1 plus self-play or PPO on the `simple115v2` features (CPU is enough for small runs, about 166
+steps/s per core), then the same honest final on seeds 5001-5020.
+
+## Screen models (model factory, 2026-12-20)
+
+Recorded with `devtools/sim_games/gfb_run.py` (our v1 controller vs the built-in AI): train matches seeds 1-8
+(2,258 frames), fresh test matches seeds 1001-1003 (863 frames, never seen). Labels from the game state.
+
+| Model | Gate | Fresh test (3 new matches) | Decision |
+|---|---|---|---|
+| **Where is the ball?** (defence / midfield / attack) | accepted (90.7 %) | **744/863 (86 %)**, macro-F1 0.86, guessing 0.19 | ✅ published `ruslanmv/autoteach-gfootball-ball` (🧪 Test world) |
+| Who has the ball? (ours / theirs / loose) v1 | accepted (macro-F1 0.32) | 416/863 (48 %), macro-F1 0.334 vs bar 0.329 (guess 0.229 + 0.10); "theirs" F1 0.06 | ❌ not published: clears the bar by 0.005 and almost never spots the other team in possession |
+| Who has the ball? v2 (centre crop) | rejected (0.286 < baseline + 0.10 and < v1) | not run | ❌ kept v1; the crop removed context |
+
+Next idea for possession: higher resolution or the mini-map region as a second input (the ball and players
+show as dots there), then the same fresh test.
+
+## Clean presentation capture for the tutorial (2026-12-20)
+
+`bot-mmorpg-ai-videos/presentation/autoteach-gfootball-ball.{mp4,json,events.jsonl}`: a new match (engine seed 2001),
+1280x720, 1,800 frames at 30 fps in real time, no overlay. The engine ran 20 ms steps and every frame is the real
+rendered step nearest its 1/30 s slot (at most 10 ms off; no interpolated frames). The approved model was run on
+every frame: 1,619 of 1,715 scored frames right (frames outside normal play are not scored; consecutive frames are
+correlated, so this is not the model card's score). Passed AI Video Studio's `check-presentation`
+(150 distinct frames per 5 s, 135 required). Made with `devtools/showcase/gfb_clean_record.py` (stage 1, gfootball
+venv) + `gfb_clean_finish.py` (stage 2).

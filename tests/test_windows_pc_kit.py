@@ -1,0 +1,101 @@
+"""The Windows PC kit stays usable: the read-only PC check runs anywhere and the guide lists its files."""
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_pc_check_runs_and_reports_the_basics():
+    out = subprocess.run(
+        [sys.executable, str(ROOT / "devtools" / "windows_pc" / "pc_check.py")],
+        capture_output=True, text=True, timeout=120, check=True,
+    ).stdout  # fmt: skip
+    rep = json.loads(out)
+    assert rep["schema"] == "pc-check.v1"
+    for key in ("os", "gpus", "disk_free_gb", "tools", "games", "torch_cuda"):
+        assert key in rep
+    assert set(rep["games"]) >= {
+        "starcraft2",
+        "rocket_league",
+        "dota2",
+        "beyond_all_reason",
+    }
+
+
+def test_guide_points_at_every_pc_file_and_keeps_the_rules():
+    guide = (ROOT / "docs" / "windows-pc-sessions.md").read_text()
+    for f in ("devtools/windows_pc/record_sc2_replays.py", "devtools/windows_pc/setup_pc.ps1",
+              "devtools/windows_pc/pc_check.py", "devtools/windows_pc/pc_games.json",
+              "devtools/rlbot/botmmo_striker.py", "devtools/dota2/bots/mode_team_roam_generic.lua"):  # fmt: skip
+        assert (ROOT / f).exists(), f
+    assert "pc_games.json" in guide
+    for rule in (
+        "never ranked or online matchmaking",
+        "Never read game memory",
+        "not published",
+    ):
+        assert rule in guide
+
+
+def test_game_registry_is_consistent_and_never_publishes_commercial_models():
+    reg = json.loads((ROOT / "devtools" / "windows_pc" / "pc_games.json").read_text())
+    ids = [g["id"] for g in reg["games"]]
+    assert len(ids) == len(set(ids))
+    for g in reg["games"]:
+        assert g["route"] in reg["routes"], g["id"]
+        assert g["allowed"] in reg["allowed_values"], g["id"]
+        assert g["detect"], g["id"]
+        if g["licence"] != "free_open":
+            assert "model" not in g["publish"].lower(), g[
+                "id"
+            ]  # commercial: results/videos at most
+        if g["licence"] == "commercial":
+            assert g["publish"] == "never" and g["allowed"] == "observe_only", g["id"]
+
+
+def test_job_queue_only_accepts_fixed_kinds_and_worker_guide_keeps_rules():
+    import importlib.util
+
+    import pytest
+
+    spec = importlib.util.spec_from_file_location(
+        "jobs", ROOT / "devtools" / "windows_pc" / "jobs.py"
+    )
+    jobs = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(jobs)
+    assert {"pc_check", "record_sc2_replays", "autoteach_train"} <= set(jobs.KINDS)
+    with pytest.raises(SystemExit):
+        jobs.post(
+            "run_shell", {"cmd": "anything"}
+        )  # free-form commands are refused before any upload
+    worker = (ROOT / "docs" / "windows-pc-worker.md").read_text()
+    for rule in (
+        "never ranked or online matchmaking",
+        "never read game memory",
+        "never send input",
+        "$0",
+    ):
+        assert rule in worker
+
+
+def test_hundred_game_plan_is_complete_and_stays_out_of_the_public_site():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "plan", ROOT / "devtools" / "next_games" / "plan_100.py"
+    )
+    plan = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(plan)
+    rows = plan.build()
+    assert len(rows) == 100 and len({r["title"] for r in rows}) == 100
+    assert {r["where"] for r in rows} <= {"sandbox", "windows"}
+    assert {r["status"] for r in rows} <= set(plan.STATUS_ORDER)
+    todo = [r for r in rows if r["priority"]]
+    first = min(todo, key=lambda r: r["priority"])
+    assert first["where"] == "sandbox"  # owner rule: sandbox games first
+    assert not (
+        ROOT / "docs" / "plan.html"
+    ).exists()  # dev page, never on the public site

@@ -1,0 +1,17 @@
+{
+ "schema": "bot-gameplay-capture.v1 (draft)",
+ "task": "planet-wars",
+ "video": "planet_wars-final-seed6001-clean.mp4",
+ "sha256": "abe858f8860d77c1e32d5e0e4585ee60fe025d3cb6a5c701e915f9d260155c28",
+ "what": "Kaggle's official replay viewer recorded in Chromium (devtools/bot_arena/video/record_replay.js); no overlay or captions",
+ "game": "first final-test game our frozen bot won from seat 1 (one of the wins, not a cherry-picked best)",
+ "seed": 6001,
+ "rewards": [
+  1,
+  -1
+ ],
+ "player_speed": "1",
+ "fps": 30,
+ "size": "1280x720",
+ "seconds": 10.4
+}

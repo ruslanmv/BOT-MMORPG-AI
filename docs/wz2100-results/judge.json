@@ -1,0 +1,27 @@
+{
+ "model": {
+  "pick": {
+   "bonecrusher": "semperfi",
+   "cobra": "semperfi",
+   "nb_generic": "semperfi",
+   "nexus": "semperfi",
+   "semperfi": "cobra"
+  },
+  "fixed": "semperfi",
+  "overall": {
+   "bonecrusher": 0.0,
+   "cobra": 0.875,
+   "nb_generic": 0.40625,
+   "nexus": 0.34375,
+   "semperfi": 0.875
+  }
+ },
+ "test": {
+  "picker": 0.78,
+  "fixed": 0.85,
+  "random": 0.5
+ },
+ "pass": false,
+ "gain_over_fixed": false,
+ "undecided_test_games": 0
+}

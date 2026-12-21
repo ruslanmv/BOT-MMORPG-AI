@@ -1,0 +1,122 @@
+# Lessons learned (read this before improving models or bots)
+
+One page of what worked, what failed and why, from every model and bot built in this
+repo. Keep it short and honest: add a line when you learn something, never delete a
+failure. Details live in the linked docs. The player-facing version of the model
+lessons is `src/bot_mmorpg/plugins/ai_training/recipes.py` (Premium → "Tips for your
+type of game"): update both together.
+
+## 1. The process that keeps results honest
+
+1. **Write the pass rule first** (`docs/<game>-task.md`): opponent/baseline, design
+   seeds or maps, final seeds or maps, the exact bar. Commit it before any test.
+2. **Tune only on design seeds/maps/tracks.** Choose between variants on a
+   validation split, never on the final test.
+3. **Freeze**: write the sha256 of the bot/model in the doc and commit it.
+4. **Run the final once** on new seeds/maps. Re-check the hash after.
+5. **Record pass or fail**, including when it fails. Never loosen a gate or re-run a
+   final to fish for a pass. If a test design was flawed (e.g. too few examples of a
+   class), say so and design a new final with new seeds.
+6. Save the script that did it (`devtools/...`) and add it to a README table.
+
+## 2. Picture models (AutoTeach)
+
+| Lesson | Evidence |
+|---|---|
+| Teach things that look the same on every level (cars, karts, enemies, menus, horizon) | STK kart close 72% on 6 new tracks; MetaDrive 93%; FlightGear bank 92% |
+| Things that change per level (road shape, ground colour) fail on new levels | STK road/steer models failed; see `docs/free-games-ai-play-plan.md` |
+| Split by level/track/map, not by frame: neighbour frames leak and inflate scores | every fresh test |
+| Fewer than ~40 pictures of a class means a weak class | Luanti sand 0.06; Widelands wasteland; SuperTux night |
+| Re-estimate BatchNorm after short training (MobileNetV3 BN momentum 0.01), or eval collapses to one answer | `runner.recalibrate_batchnorm`; Smart Base B0 first run was an artefact |
+| Always compare with guessing (most common answer) | every model card |
+| Driving: let a simple rule set the speed, learn only steering | CarRacing student 58% of new tracks, never on grass |
+| Warm up the model before a real-time control loop, or the safety watchdog stops it | CarRacing G05 |
+| Shared "Smart Base" models did not help (18/18 runs worse than from zero); gentler training on top of the base made it worse, so the base features themselves are the problem | `docs/genre-base-models.md` (three tries, all FAIL) |
+| A scripted or game-AI "driver" must be named honestly in videos | FlightGear tutorial fix |
+
+## 3. Bots in games built for bots (online-allowed, run locally)
+
+| Game | Result | What made the difference |
+|---|---|---|
+| Battlesnake | PASS | flood-fill space check + avoid head-to-head with longer snakes (`docs/battlesnake-duel-task.md`) |
+| Screeps (private server) | PASS 10/10, 1.29× | economy planner; stronger "fill every extension" version stalled at level 2: spend energy on upgrading too (`docs/screeps-economy-task.md`) |
+| Lux AI S3 | PASS 99/100 | learn which tiles score from the point change **after** the move (v1 credited the previous tile); use map symmetry for unseen relics (`docs/luxai-s3-task.md`) |
+| Robocode Tank Royale | PASS 30/30 | the bot object persists between rounds and the turn counter resets: reset state in `onRoundStarted` (v2/v3 froze); wall smoothing instead of flipping direction; circular aim for circling enemies (`docs/robocode-task.md`) |
+| OpenTTD | PASS | official GameScript/AI API only |
+| Wesnoth | PASS (narrow) | — |
+| Neural MMO 2.0 | PASS 40/40 (1.69× life) | remember tiles, BFS to water/food, drink/eat to 90 before leaving, avoid NPCs (`docs/neural-mmo-task.md`) |
+| StarCraft II | PASS 48/48 (Medium + Hard, new maps) | void rays beat the built-in AI; when nothing is in sight, split the fleet and sweep bases **and map corners** (Terran buildings lift off and hide); headless Linux package 4.10 + burnysc2, `Maps` symlinked to `maps` |
+| StarCraft II round 2 | FAIL (Harder 16/24, needed 17; VeryHard 19/24) | design maps showed only Protoss losses, the new maps showed Terran (2/8 vs Harder); a design set can hide a whole weakness. Give each game its own time limit: a per-map batch limit cut off 12 planned games, which had to be finished one by one |
+| Xonotic (design, no final yet) | no version beats stock havocbot yet (best: v1 0.94 kills ratio) | headless works (`bot_join_empty 1`, `slowmo 20`, ~20 s per 5-min match). **Run a stock-vs-stock (A/A) check first:** bot names/list order gave a hidden 11-18 lean; cancel it by alternating which name group runs our code. Kill totals are steadier than match wins. Random strafing and item hoarding made our bots worse |
+| Google Research Football (design, paused) | best hand-written controller 45% wins vs easy (rule needs 70%) | builds on Ubuntu 24.04 from source with Python 3.12 (Boost.Python); 3D renders on CPU. Sticky actions (dribble, sprint, directions) stay on until released: forgetting to release one ruined v4. More hand rules made things worse; next is learning |
+| Google Research Football "where is the ball" model | PASS fresh test: 744/863 (86%), macro-F1 0.86 on 3 new matches (guess 0.19); published under 🧪 Test worlds | the game's raw state gives exact labels (ball x) with every rendered 640x360 frame at ~18 steps/s on CPU; a screen model was the quick win where hand-written play rules plateaued |
+| MuJoCo Humanoid "standing / falling / down" model | PASS fresh test: 1,022/1,125 (91%), macro-F1 0.88 on 15 new falls (guess 0.27); published under 🧪 Test worlds | render with `MUJOCO_GL=egl` (osmesa fails here); random actions with a per-episode strength give all three poses; "falling" is the weak class (F1 0.74): borderline heights, a gap between classes could help next time |
+| Armagetron Advanced "round phase" model | PASS fresh test: 421/619 (68%), macro-F1 0.69 on 3 new sessions (guess 0.24); 🧪 Test worlds (retro look) | `CONSOLE_LADDER_LOG` streams the game log to stdout, so screen grabs line up with game time without any API; a fresh var dir replays the first-run setup, which starts a local game with three Return presses |
+| OpenArena "which arena" model | PASS fresh test: 506/764 (66%), macro-F1 0.66 on 5 new matches (guess 0.07); 🧪 Test worlds | ioquake3 renders on llvmpipe; spectator `follownext` gives moving bot views; similar-looking stone maps are the weak spot, so pick visually distinct maps |
+| Xonotic "which arena" model | PASS fresh test: 316/494 (64%), macro-F1 0.63 on 5 new matches (guess 0.07); public (modern look, owner rule) | DarkPlaces command-line `+alias` with quoted `;` does not survive: put aliases and `defer` lines in a cfg under the userdir and `+exec` it; send `togglemenu 0` more than once on software GL |
+| Xonotic clean capture | PASS check-presentation (150/135) after a first real-time try failed (59/135) | when software GL renders under 30 fps, slow the game down (`slowmo`) and grab at 30×slowmo fps: every frame is a real game frame and 30 fps playback is real game speed; say so in the provenance |
+| Veloren time-of-day model | v1 (1 world) not published (dusk F1 0.00); v2 (3 worlds, 562 pictures) PASS: 45%, macro-F1 0.50, public | chat-driven games: Escape, chat key, numeric arguments; more training worlds fixed a missing class (0.30 → 0.50); seed 101 crashed the client |
+| Lab-2 near-duplicate filter (Widelands) | NO WIN: +0.03 mean fresh macro-F1 but within seed spread; both recipes fail the gate on 1 of 3 seeds | small datasets swing a lot between training seeds: always compare challengers over 3+ seeds, and fix data size and variety before sampling tricks |
+| First runnable model (CarRacing play package) | PASS: frozen G05 student replayed the 10 final tracks and reproduced 0.5781 exactly; published as kind runnable | a play package = weights + play_manifest (rule, baselines, verdict) + per-step play logs + re-run command; replay the frozen model, never retrain or re-select on the final tracks |
+| Second runnable model (FlightGear play package) | PASS on the recorded 9 flights; re-runs 0.54-0.62 (real time, not identical) | real-time sims cannot reproduce exactly: keep the recorded evidence, add fresh re-run logs and say "close, not identical"; recording the screen while the AI plays steals CPU from its decisions |
+| FlightGear game-time HD variant | NOT PASSED: filmed flight 0.393, probe 0.508; batch cut by a sandbox restart | on llvmpipe FlightGear answers its property server once per drawn frame: a bigger window means fewer control steps even in game time; HD filming of heavy 3D sims belongs on a GPU machine; long batches die when the sandbox restarts, so keep each check-in step short |
+| highway-env driving student (tier B) | FAIL on the final test: 917 m / 14 crashes of 20 vs bar 1,016 m / 12 (keep 508 m / 20) | one picture without motion cannot judge closing speed in traffic; rare actions (lane changes ~4% of teacher moves) limit imitation; more data helped a lot (505 → 935 m on validation), DAgger rounds did not |
+| Miniworld hybrid player (tier B) | PASS: 20/20 new rooms (random 4/20) → runnable #3 | a strong watch model (fresh F1 > 0.95) plus a fixed, pre-declared rule is a fast, honest route to a runnable player; label it hybrid |
+| Pokémon Showdown (design) | best hand-written bot 87.9 % vs random over 1,000 battles (rule 90 %), 82 % vs max-power (rule 60 %) | 300-battle runs swing about ±2 points; measure on 1,000 paired seeds before believing a gain (v4's 90.3 % on 300 was luck). Against a random opponent, more switching = free hits for it. Next lever: the simulator's own random-battle sets reveal the opponent's real moves |
+| Lux AI 2021 (Kaggle) | PASS 75/80 | fuel first: a city that runs dry at night loses every tile at once, so refuel for two nights before growing; never walk a loaded worker through your own city (it drops the cargo); plan routes, not greedy steps (`docs/lux-ai-2021-task.md`) |
+| Planet Wars (Kaggle) | PASS 98/100 | compute the ships a planet must keep from zero (fleets in flight + what a close enemy planet can still send), never from its current garrison: the v1/v2 bot sent away ships it needed and lost its home (`docs/planet-wars-task.md`) |
+| Rock Paper Scissors (Kaggle) | PASS 140/140 | several simple predictors, each also tried shifted by one or two signs; play the counter to whichever scored best recently (`docs/rps-task.md`) |
+| Hungry Geese (Kaggle) | PASS 141/200 first vs 3 greedy | the score is mostly survival time: staying short (no food once 6 long) raised wins from 62 % to 72 %; flood fill + avoid cells another head can reach (`docs/hungry-geese-task.md`) |
+| ConnectX (Kaggle) | PASS 99/100 | plain alpha-beta search with bitboards and iterative deepening inside a 0.8 s budget; random opening moves per seed because the built-in bots are deterministic (`docs/connectx-task.md`) |
+| Kore Fleets (Kaggle) | paused (~30 % vs built-in) | the built-in bot wins by founding shipyards faster; a "save ships to expand" rule deadlocked (no mining, no income). Kept: home guard sized to nearby enemy ships; predict enemy fleet paths and avoid bigger fleets (`docs/kore-fleets-task.md`) |
+| Battlecode | 11/16, no pass yet | shared mine spots did not help; next: attack the enemy king early (`docs/battlecode-task.md`) |
+| Hedgewars | FAIL (v1, v2) | a learned aim lost to the "ignore wind" rule; next: learn only a correction to that rule |
+| Warzone 2100, LunarLander | FAIL | recorded in their docs |
+| 0 A.D. | PASS, narrowly (focus_retreat −0.7 vs focus −0.8) | attack orders on unseen enemies are dropped: walk closer first; wounded soldiers stepping back won the deciding fights; re-order only stalled enemy soldiers | re-order only enemy soldiers that stood still while nobody was hurt (re-ordering everyone cancels attacks); score timeouts by soldiers left (`docs/0ad-feasibility.md`) |
+| Mindustry, Endless Sky | blocked | no official bot interface usable here |
+
+General: start from the game's own example bot, measure it, then beat it with plain
+rules before trying learning. Check asymmetric results (first vs second player): a big
+gap is usually a bug, not luck.
+
+## 3b. Choosing the next game (owner, 2026-12-20)
+
+Top-rated, best-looking games first, that run well here (CPU only) and, where possible,
+can be played online by bots. Shortlist, best first: **0 A.D.** (fix the fight setup; own
+servers), **Luanti + VoxeLibre** (own server), **Screeps** and **Battlesnake** online (bot
+games; each online entry needs the owner's OK), **Lux AI S3** on Kaggle (owner's OK),
+**Robocode Tank Royale** online leagues (owner's OK), **Wesnoth** (own server). Kaggle's
+small built-in-bot games (ConnectX, Geese, RPS, Planet Wars) are quick test worlds only.
+
+## 4. Sandbox and tooling gotchas
+
+- Lint with the pinned ruff 0.15 (`uv.lock`), not a newer one; keep `Optional[...]`.
+- `*.json` and results folders are gitignored: commit evidence with `git add -f`.
+- Never patch the real `os.name` in tests (pathlib then builds `WindowsPath` and pytest
+  ends early): patch the module's `os` with a `SimpleNamespace`.
+- `nmmo` writes `./maps` into the current folder: run it from a temp dir and resolve
+  `--out` to an absolute path first.
+- Robocode jars come from Maven Central (sometimes 429: retry); never commit them
+  (`devtools/robocode/fetch_lib.sh`).
+- GitHub downloads are blocked here; PyPI, apt and Maven work.
+- 4 CPUs, no GPU: run at most two heavy jobs at once; pick light games meanwhile.
+- 0 A.D. probes start `pyrogenesis`; if the probe is killed by a timeout the engine keeps
+  running (one leftover used 130 % CPU and made the test suite 3x slower). Check
+  `pgrep -f pyrogenesis` after every probe and stop your own leftovers.
+- The cloud sandbox may be reclaimed while the session is idle (e.g. between overnight
+  check-ins): background jobs die with it. Split long runs into small resumable pieces
+  (one seed or data size per run) and finish each piece inside a turn.
+- `ruff format` changes a file's hash: freeze **after** formatting and re-check the
+  design seeds if the hash changed.
+- Kaggle engines (`kaggle-environments`): built-in agents use Python `random`; seed it
+  per game for replays.
+
+## 5. Where things are
+
+- Rules and connector: `CLAUDE.md`, `AGENTS.md`, `devtools/claude_connector/server.py`
+  (`bot_tasks`, `bot_arena_run`, `factory_*`, `smartbase_*`).
+- Bot task registry: `devtools/bot_arena/tasks.json`.
+- Session handoff: `docs/claude-session-handoff.md`.
+- Saved scripts: `devtools/sim_games/batch/README.md`, `devtools/ui_checks/README.md`.
+- **ViZDoom play (2026-12-21): FAIL.** A 97%-accurate "where is the monster" model + a fixed turn/shoot rule got 5.75 kills vs spin-and-shoot 4.55 (needed +2.0; won 14/20 games). A great watch model does not make a strong player by itself: the rule only aims, it cannot manage ammo or threats behind. The Miniworld recipe works when "where is the target" is the whole task; for shooters add more inputs or learn the moves.
+

@@ -1,0 +1,15 @@
+{
+ "schema": "sc2-demo-match.v1",
+ "label": "demonstration (not the frozen final evaluation)",
+ "map": "AcropolisLE",
+ "enemy_race": "Terran",
+ "difficulty": "Hard",
+ "seed": 9002,
+ "result": "Victory",
+ "game_seconds": 548.6,
+ "bot": "devtools/sc2/bots.py",
+ "bot_sha256": "fac31bd16ee1e56e66bf136c3a89b923d2f4a93761a5386003250c25fefa1c27",
+ "replay": "skyfleet-AcropolisLE-terran-hard-s9002.SC2Replay",
+ "events": "skyfleet-AcropolisLE-terran-hard-s9002.events.jsonl",
+ "game_version": "StarCraft II 4.10 (Linux AI package)"
+}

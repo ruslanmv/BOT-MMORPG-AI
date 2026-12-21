@@ -1,0 +1,19 @@
+{
+  "name": "botmmo-screeps-dev",
+  "version": "1.0.0",
+  "description": "Dev-only local Screeps test server (screeps-server-mockup), see docs/screeps-feasibility.md",
+  "scripts": {
+    "smoke": "node smoke.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "screeps": "^4.3.4",
+    "screeps-server-mockup": "^1.5.1"
+  },
+  "overrides": {
+    "@screeps/engine": "~4.3.4"
+  },
+  "private": true
+}

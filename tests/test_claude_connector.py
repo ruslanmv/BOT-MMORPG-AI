@@ -623,10 +623,121 @@ def test_alive_check_never_signals_on_windows(monkeypatch):
     if __import__("os").name == "nt":
         return
     calls = []
-    monkeypatch.setattr(srv.os, "name", "nt")
-    monkeypatch.setattr(srv.os, "kill", lambda *a: calls.append(a))
+    # Patch only the server module's view of os: setting the real os.name to "nt" made
+    # pathlib build WindowsPath objects and crashed the rest of the pytest session.
+    fake_os = __import__("types").SimpleNamespace(
+        name="nt", kill=lambda *a: calls.append(a)
+    )
+    monkeypatch.setattr(srv, "os", fake_os)
     try:
         srv._alive(12345)
     except (AttributeError, OSError):
         pass  # no ctypes.windll here; the point is that os.kill is never used
     assert calls == []
+
+
+def test_bot_arena_tools_list_tasks_and_refuse_final_or_unknown_runs(
+    tmp_path, monkeypatch
+):
+    srv = _server_module()
+    assert {"bot_tasks", "bot_task", "bot_arena_run", "bot_arena_job"} <= set(srv.TOOLS)
+    listed = srv.t_bot_tasks({})
+    ids = {t["id"] for t in listed["tasks"]}
+    assert {"screeps", "battlesnake", "battlecode", "openttd", "luxai-s3"} <= ids
+    for t in listed["tasks"]:  # every task points at its pre-declared rule doc
+        assert (REPO / t["doc"]).exists(), t["doc"]
+    one = srv.t_bot_task({"id": "screeps"})
+    assert "Final test" in one["doc"] and one["task"]["bot"].endswith("planner.js")
+    with pytest.raises(srv.ToolError, match="unknown task"):
+        srv.t_bot_task({"id": "gta_online"})
+    with pytest.raises(srv.ToolError, match="must be one of"):
+        srv.t_bot_arena_run({"task": "gta_online"})
+    # design runs only: no runner may name a final-test seed range or map
+    finals = ["10001-10200", "3001-3010", "5001-5050", "Cake", "averyfineline"]
+    for name, make in srv.ARENA_RUNS.items():
+        cmd = " ".join(make(str(tmp_path / "r.jsonl")))
+        assert not any(f in cmd for f in finals), (name, cmd)
+    monkeypatch.setattr(srv, "ARENA_JOBS", tmp_path)
+    with pytest.raises(srv.ToolError, match="no bot-arena job"):
+        srv.t_bot_arena_job({"job": "nope"})
+    (tmp_path / "j1").mkdir()
+    (tmp_path / "j1" / "job.json").write_text(
+        json.dumps({"job": "j1", "task": "battlesnake", "pid": 0, "cmd": []})
+    )
+    (tmp_path / "j1" / "results.jsonl").write_text('{"wins": 3}\nnot json\n')
+    st = srv.t_bot_arena_job({"job": "j1"})
+    assert st["state"] == "finished" and st["results"] == [{"wins": 3}]
+
+
+def test_every_assistant_gets_the_same_connector_and_rules():
+    mcp = json.loads((REPO / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"][
+        "bot-mmorpg-dev"
+    ]
+    gem = json.loads((REPO / ".gemini" / "settings.json").read_text(encoding="utf-8"))[
+        "mcpServers"
+    ]
+    codex = (REPO / ".codex" / "config.toml").read_text(encoding="utf-8")
+    script = "devtools/claude_connector/server.py"
+    assert mcp["args"] == [script] and gem["bot-mmorpg-dev"]["args"] == [script]
+    assert "[mcp_servers.bot-mmorpg-dev]" in codex and script in codex
+    agents = (REPO / "AGENTS.md").read_text(encoding="utf-8")
+    assert "docs/lessons-learned.md" in agents
+    assert (REPO / "docs" / "lessons-learned.md").exists()
+    assert "docs/lessons-learned.md" in (REPO / "CLAUDE.md").read_text(encoding="utf-8")
+    assert "CLAUDE.md" in agents and "bot_arena_run" in agents
+    assert "@AGENTS.md" in (REPO / "GEMINI.md").read_text(encoding="utf-8")
+
+
+def test_next_games_registry_is_consistent_and_checks_run_offline():
+    """Owner's next-games list: valid status words, blockers explained, checks callable."""
+    import importlib.util
+
+    p = REPO / "devtools" / "next_games" / "feasibility.py"
+    spec = importlib.util.spec_from_file_location("feasibility", p)
+    fz = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(fz)
+    reg = fz.load()
+    assert fz.problems(reg) == []
+    ids = [g["id"] for g in reg["games"]]
+    for gid in (
+        "beyond-all-reason",
+        "starcraft2",
+        "rocket-league",
+        "zero-k",
+        "xonotic",
+        "veloren",
+        "dota2",
+    ):
+        assert gid in ids
+    bad = {
+        "games": [
+            {
+                "id": "x",
+                "status": "BLOCKED",
+                "media": "NOPE",
+                "publication": "PUBLISHED",
+            }
+        ]
+    }
+    msgs = " ".join(fz.problems(bad))
+    assert (
+        "BLOCKED without a blocker" in msgs
+        and "media status" in msgs
+        and "published without" in msgs
+    )
+
+    class Resp:
+        status = 200
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    ok = fz.run_check(
+        {"name": "u", "url": "https://example.invalid/x", "expect": 200},
+        opener=lambda r, timeout: Resp(),
+    )
+    assert ok["ok"] and ok["detail"] == 200
+    assert fz.run_check({"name": "p", "path": str(p)})["ok"]

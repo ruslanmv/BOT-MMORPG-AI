@@ -128,8 +128,19 @@ def pretrain_base(tasks: dict, epochs: int, seed: int, batch: int = 48) -> dict:
 
 
 def train_target(
-    x, y, n_cls: int, base: dict | None, epochs: int, seed: int, batch: int = 48
+    x,
+    y,
+    n_cls: int,
+    base: dict | None,
+    epochs: int,
+    seed: int,
+    batch: int = 48,
+    warm_epochs: int = 1,
+    base_lr_mult: float = 1.0,
 ):
+    """Train one target model. With a base, the first ``warm_epochs`` train only the
+    new answer layers; after that the base layers learn at ``base_lr_mult`` times the
+    normal rate (0 keeps them frozen: the gentlest setting)."""
     import torch
 
     torch.manual_seed(seed)
@@ -137,16 +148,23 @@ def train_target(
     warm = 0
     if base is not None:
         model.backbone.features.load_state_dict(base["features"], strict=True)
-        warm = 1  # first epoch: only the new answer layers learn
+        warm = warm_epochs
     rng = np.random.default_rng(seed)
     head = list(model.backbone.classifier.parameters())
+    feats = list(model.backbone.features.parameters())
     for ep in range(epochs):
-        frozen = ep < warm
-        for p in model.backbone.features.parameters():
+        frozen = ep < warm or (base is not None and base_lr_mult <= 0)
+        for p in feats:
             p.requires_grad = not frozen
-        params = head if frozen else model.parameters()
         if ep in (0, warm):
-            opt = torch.optim.AdamW(params, lr=1e-3, weight_decay=1e-4)
+            if frozen or base is None:
+                groups = [{"params": head if frozen else model.parameters()}]
+            else:
+                groups = [
+                    {"params": head},
+                    {"params": feats, "lr": 1e-3 * base_lr_mult},
+                ]
+            opt = torch.optim.AdamW(groups, lr=1e-3, weight_decay=1e-4)
         model.train()
         order = rng.permutation(len(x))
         for s in range(0, len(order) - batch + 1, batch):
@@ -192,7 +210,7 @@ def score(model, x, y, n_cls: int) -> dict:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument(
-        "--sources", nargs="+", required=True, help="sim=run[,run...] (globs ok)"
+        "--sources", nargs="+", default=[], help="sim=run[,run...] (globs ok)"
     )
     ap.add_argument("--target", required=True)
     ap.add_argument("--target-train", required=True)
@@ -204,8 +222,21 @@ def main(argv=None) -> int:
     ap.add_argument(
         "--cap", type=int, default=2500, help="max pictures per source game"
     )
+    ap.add_argument(
+        "--base-file",
+        help="reuse a saved backbone_features.pt instead of building a base",
+    )
+    ap.add_argument("--warm-epochs", type=int, default=1)
+    ap.add_argument(
+        "--base-lr-mult",
+        type=float,
+        default=1.0,
+        help="learning rate of the base layers vs the new layers (0 = frozen)",
+    )
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
+    if not a.base_file and not a.sources:
+        raise SystemExit("give --sources or --base-file")
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
@@ -231,10 +262,14 @@ def main(argv=None) -> int:
         flush=True,
     )
 
-    base = pretrain_base(tasks, a.base_epochs, seed=1234)
     import torch
 
-    torch.save(base["features"], out / "backbone_features.pt")
+    if a.base_file:
+        feats = torch.load(a.base_file, map_location="cpu", weights_only=True)
+        base = {"features": feats, "loss_per_epoch": [], "file": a.base_file}
+    else:
+        base = pretrain_base(tasks, a.base_epochs, seed=1234)
+        torch.save(base["features"], out / "backbone_features.pt")
     print(
         f"base built in {time.time() - t0:.0f}s, loss {base['loss_per_epoch']}",
         flush=True,
@@ -246,7 +281,16 @@ def main(argv=None) -> int:
             x, y = fraction(xtr, ytr, frac, seed)
             row = {"fraction": frac, "seed": seed, "train_pictures": int(len(x))}
             for arm, b in (("zero", None), ("base", base)):
-                m = train_target(x, y, n, b, a.epochs, seed)
+                m = train_target(
+                    x,
+                    y,
+                    n,
+                    b,
+                    a.epochs,
+                    seed,
+                    warm_epochs=a.warm_epochs,
+                    base_lr_mult=a.base_lr_mult,
+                )
                 row[arm] = score(m, xte, yte, n)
             row["gain"] = round(row["base"]["macro_f1"] - row["zero"]["macro_f1"], 4)
             results.append(row)
@@ -284,6 +328,9 @@ def main(argv=None) -> int:
         "epochs": a.epochs,
         "base_epochs": a.base_epochs,
         "base_loss_per_epoch": base["loss_per_epoch"],
+        "base_file": a.base_file,
+        "warm_epochs": a.warm_epochs,
+        "base_lr_mult": a.base_lr_mult,
         "results": results,
         "summary": summary,
         "seconds": round(time.time() - t0),

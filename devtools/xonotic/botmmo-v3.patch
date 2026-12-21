@@ -1,0 +1,44 @@
+diff -ru -x '*.d' qcsrc.orig/server/bot/default/bot.qc qcsrc/server/bot/default/bot.qc
+--- qcsrc.orig/server/bot/default/bot.qc	2026-12-20 15:19:19.128545395 +0000
++++ qcsrc/server/bot/default/bot.qc	2026-12-20 15:41:16.524360467 +0000
+@@ -336,6 +336,7 @@
+ 			this.netname = this.netname_freeme = strzone(strcat(prefix, name, suffix));
+ 	}
+ 	this.cleanname = strzone(name);
++	this.botmmo = (autocvar_g_botmmo_prefix != "" && substring(name, 0, strlen(autocvar_g_botmmo_prefix)) == autocvar_g_botmmo_prefix); // BOT-MMORPG-AI
+ 
+ 	// pick the model and skin
+ 	if(substring(bot_model, -4, 1) != ".")
+diff -ru -x '*.d' qcsrc.orig/server/bot/default/bot.qh qcsrc/server/bot/default/bot.qh
+--- qcsrc.orig/server/bot/default/bot.qh	2026-12-20 15:19:19.128558295 +0000
++++ qcsrc/server/bot/default/bot.qh	2026-12-20 15:41:16.524131747 +0000
+@@ -21,6 +21,8 @@
+ 
+ // Skill system
+ #define SUPERBOT (skill > 100)
++.bool botmmo; // BOT-MMORPG-AI: our bots (name starts with cvar g_botmmo_prefix) use our changes
++string autocvar_g_botmmo_prefix;
+ 
+ float autoskill_nextthink;
+ 
+diff -ru -x '*.d' qcsrc.orig/server/bot/default/havocbot/havocbot.qc qcsrc/server/bot/default/havocbot/havocbot.qc
+--- qcsrc.orig/server/bot/default/havocbot/havocbot.qc	2026-12-20 15:19:19.128606403 +0000
++++ qcsrc/server/bot/default/havocbot/havocbot.qc	2026-12-20 16:02:56.312262839 +0000
+@@ -1277,7 +1277,7 @@
+ 	CS(this).movement_z = dir * v_up * maxspeed;
+ 
+ 	// when high enough skill bots engage in combat they move randomly
+-	if (SUPERBOT && this.aistatus == AI_STATUS_ATTACKING && !dodge)
++	if ((SUPERBOT || this.botmmo) && this.aistatus == AI_STATUS_ATTACKING && !dodge) // BOT-MMORPG-AI: our bots strafe unpredictably in fights
+ 	{
+ 		if (!this.randomdirectiontime || this.randomdirectiontime + 0.35 < time)
+ 		{
+@@ -1775,7 +1775,7 @@
+ {
+ 	// LordHavoc: disabled because this is too expensive
+ 	// Dr. Jaska: re-enable this but only for bots with high enough skill
+-	if (!SUPERBOT)
++	if (!SUPERBOT && !this.botmmo) // BOT-MMORPG-AI: our bots dodge dangerous projectiles
+ 		return '0 0 0';
+ 
+ #if 1

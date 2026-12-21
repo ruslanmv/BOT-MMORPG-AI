@@ -47,6 +47,7 @@ def pilot(args) -> dict:
     classes = man["label_schema"]["classes"]
     h, w = man["preprocessing"]["input_shape"][:2]
     rnd = random.Random(args.seed)
+    modes = [m.strip() for m in args.modes.split(",") if m.strip()]
     out = Path(args.frames_out) if args.frames_out else None
     if out:
         out.mkdir(parents=True, exist_ok=True)
@@ -55,14 +56,17 @@ def pilot(args) -> dict:
     truth = open(out / "truth.jsonl", "w") if out else None
     try:
         for rd in range(args.rounds):
-            for mode in ("ai", "hands_off"):
+            gust = rnd.choice([-0.5, 0.5])  # same gust for every controller this round
+            for mode in modes:
                 # the gust: hold a bank for a few seconds
-                gust = rnd.choice([-0.5, 0.5])
                 fg.set("controls/flight/aileron", gust)
                 time.sleep(args.gust_s)
                 fg.set("controls/flight/aileron", 0.0)
                 t0 = time.monotonic()
                 level_t, samples, first_level = 0, 0, None
+                h0 = float(fg.node("orientation").get("heading-deg") or 0)
+                a0 = float(fg.get("position/altitude-ft") or 3000)
+                max_roll, alt_dev, hdg_dev = 0.0, 0.0, 0.0
                 while time.monotonic() - t0 < args.control_s:
                     img = fg.screenshot()
                     o = fg.node("orientation")
@@ -77,6 +81,16 @@ def pilot(args) -> dict:
                         round(max(-0.4, min(0.4, 0.05 * (pitch - want))), 3),
                     )
                     said = None
+                    max_roll = max(max_roll, abs(roll))
+                    alt_dev = max(alt_dev, abs(alt - a0))
+                    hdg = float(o.get("heading-deg") or 0)
+                    hdg_dev = max(hdg_dev, abs((hdg - h0 + 180) % 360 - 180))
+                    if mode == "classical":
+                        # classical reference: reads the TRUE roll angle (privileged state)
+                        fg.set(
+                            "controls/flight/aileron",
+                            round(max(-0.35, min(0.35, -0.03 * roll)), 3),
+                        )
                     if mode == "ai":
                         rgb = np.asarray(
                             Image.open(io.BytesIO(img)).convert("RGB").resize((w, h))
@@ -116,7 +130,9 @@ def pilot(args) -> dict:
                 fg.set("controls/flight/aileron", 0.0)
                 rounds.append(
                     {"round": rd, "mode": mode, "gust": gust, "level_share": round(level_t / max(1, samples), 3),
-                     "seconds_to_level": first_level, "samples": samples}
+                     "seconds_to_level": first_level, "samples": samples, "max_roll": round(max_roll, 1),
+                     "max_alt_dev_ft": round(alt_dev), "max_heading_dev_deg": round(hdg_dev, 1),
+                     "interventions": 0}
                 )  # fmt: skip
                 print(json.dumps(rounds[-1]), flush=True)
     finally:
@@ -134,14 +150,21 @@ def pilot(args) -> dict:
             ),
             "leveled_rounds": len(got),
             "median_seconds_to_level": sorted(got)[len(got) // 2] if got else None,
+            "mean_max_alt_dev_ft": round(
+                sum(r["max_alt_dev_ft"] for r in rs) / max(1, len(rs))
+            ),
+            "mean_max_heading_dev_deg": round(
+                sum(r["max_heading_dev_deg"] for r in rs) / max(1, len(rs)), 1
+            ),
         }
 
     return {
         "airport": args.airport,
         "time_of_day": args.time_of_day,
-        "note": "the AI moves the ailerons from the picture only; the elevator uses a simple height hold",
-        "ai": summary("ai"),
-        "hands_off": summary("hands_off"),
+        "note": "ai = learned ailerons from the picture only (hybrid: elevator is a classical "
+        "height hold for every mode); classical = P controller on the TRUE roll angle (privileged "
+        "reference); hands_off = no aileron input",
+        **{m: summary(m) for m in modes},
         "rounds": rounds,
     }
 
@@ -156,6 +179,7 @@ def main(argv=None) -> int:
     p.add_argument("--control-s", type=float, default=15.0)
     p.add_argument("--port", type=int, default=5483)
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--modes", default="ai,hands_off,classical")
     p.add_argument("--frames-out", default="")
     p.add_argument("--log", default="/tmp/fg-pilot.log")
     args = p.parse_args(argv)

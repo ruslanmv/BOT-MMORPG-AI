@@ -1,0 +1,1 @@
+{ "name": "Hunter", "version": "1.0", "authors": ["BOT-MMORPG-AI"], "description": "Ours: radar lock, linear-aim gun, orbiting movement that changes direction when the enemy fires", "gameTypes": ["1v1", "classic", "melee"], "platform": "Java", "programmingLang": "Java" }

@@ -1,0 +1,109 @@
+{
+ "approvals": {
+  "audience": "dev",
+  "gameplay_approved": false,
+  "media_approved": false,
+  "model_approved": true,
+  "registry": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-approved/resolve/main/approved.json"
+ },
+ "control_certification": null,
+ "evaluation": {
+  "baseline": "always the most common answer (macro-F1); gate needs +0.10 on fresh data",
+  "card_score": "300/300 on new drives",
+  "evaluation_report_sha256": null,
+  "metrics": {
+   "baseline_majority": {
+    "accuracy": 0.3466666666666667,
+    "classes_present": 4,
+    "macro_f1": 0.12871287128712872,
+    "num_classes": 4,
+    "per_class_f1": {
+     "0": 0.0,
+     "1": 0.0,
+     "2": 0.0,
+     "3": 0.5149
+    },
+    "samples": 150
+   },
+   "candidate": {
+    "accuracy": 1.0,
+    "classes_present": 4,
+    "episodes": 6,
+    "macro_f1": 1.0,
+    "num_classes": 4,
+    "per_class_f1": {
+     "0": 1.0,
+     "1": 1.0,
+     "2": 1.0,
+     "3": 1.0
+    },
+    "samples": 150
+   },
+   "metric": "macro_f1 on held-out test episodes",
+   "previous_accepted": null
+  }
+ },
+ "event_id": "9a333a281198d8b78858bc89d7023c7c",
+ "evidence": {
+  "kind": "prediction_clip_on_unseen_data",
+  "sha256": "8471a1baf19f597ccc9d81b390f01d5bb6147b4bcadd60ad28b29cee4a71b331",
+  "url": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-highway-lanes.mp4"
+ },
+ "game": {
+  "game_digest": null,
+  "game_id": "highway_env",
+  "license": "MIT",
+  "official_url": "https://github.com/Farama-Foundation/HighwayEnv",
+  "offline_interface": "pip: highway-env (needs Xvfb for pictures)",
+  "title": "highway-env",
+  "version": "highway-env"
+ },
+ "model": {
+  "architecture": "mobilenet_v3",
+  "hf_commit": "b7a6d5a8416638d6bc80d95c705de7929041e506",
+  "label_schema": {
+   "classes": [
+    "lane_1",
+    "lane_2",
+    "lane_3",
+    "lane_4"
+   ],
+   "type": "single_label"
+  },
+  "limitations": "Answers a question about one picture; it does not play the game.",
+  "manifest_sha256": "cf51049f78456496495ea6fffcb842d3103a8d81d63135935ac7b56a34aecb0f",
+  "model_kind": "perception",
+  "model_license": "mit",
+  "model_repo": "ruslanmv/autoteach-highway-lanes",
+  "preprocessing": {
+   "color": "RGB",
+   "input_shape": [
+    80,
+    320,
+    3
+   ],
+   "layout": "NCHW",
+   "scale": "x/255"
+  },
+  "task": "scene_recognition",
+  "weights_sha256": "3054ef5107fc5b2cbd069a6b177e4649aebf7fd4967eebeb1a0124b7efe19533"
+ },
+ "occurred_at": "2026-12-12",
+ "rights": {
+  "credits": "https://github.com/Farama-Foundation/HighwayEnv",
+  "footage": "free open-source game, recorded locally offline; game assets keep their licence",
+  "game_license": "MIT",
+  "model_license": "mit"
+ },
+ "schema": "model-ready.v1",
+ "signature": null,
+ "source": {
+  "bot_commit": "1e01c005082c0579e8261f6ad0baa3e6e198567e",
+  "bot_repo": "ruslanmv/BOT-MMORPG-AI",
+  "dataset_id": "highway-lanes",
+  "factory_job_id": "autoteach-custom-8b5b02fa2a0a",
+  "plan_hash": "ddb8cc5a1445bc5265a704236811c51ad514804a0d9b85eb90a78ca48eee2254",
+  "split_id": "split_845f9ad7bf3c41bd"
+ },
+ "status": "draft"
+}

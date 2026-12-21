@@ -1,0 +1,6 @@
+{"fraction": 1.0, "seed": 0, "train_pictures": 2984, "zero": {"macro_f1": 0.8008, "accuracy": 0.8008}, "base": {"macro_f1": 0.5118, "accuracy": 0.5281}, "gain": -0.289}
+{"fraction": 1.0, "seed": 1, "train_pictures": 2984, "zero": {"macro_f1": 0.8045, "accuracy": 0.8047}, "base": {"macro_f1": 0.5337, "accuracy": 0.5466}, "gain": -0.2708}
+{"fraction": 1.0, "seed": 2, "train_pictures": 2984, "zero": {"macro_f1": 0.7957, "accuracy": 0.798}, "base": {"macro_f1": 0.5344, "accuracy": 0.5438}, "gain": -0.2613}
+{"fraction": 0.25, "seed": 0, "train_pictures": 745, "zero": {"macro_f1": 0.7405, "accuracy": 0.743}, "base": {"macro_f1": 0.5034, "accuracy": 0.5191}, "gain": -0.2371}
+{"fraction": 0.25, "seed": 1, "train_pictures": 745, "zero": {"macro_f1": 0.758, "accuracy": 0.7581}, "base": {"macro_f1": 0.4817, "accuracy": 0.4916}, "gain": -0.2763}
+{"fraction": 0.25, "seed": 2, "train_pictures": 745, "zero": {"macro_f1": 0.7473, "accuracy": 0.7486}, "base": {"macro_f1": 0.5256, "accuracy": 0.5281}, "gain": -0.2217}

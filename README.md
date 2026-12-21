@@ -294,7 +294,7 @@ make test-model
 
 ## 🎮 Interactive Launcher
 
-![](assets/2025-12-26-22-05-39.png)
+![The launcher dashboard](docs/images/launcher/dashboard.png)
 
 The **BOT-MMORPG-AI Launcher** is a gaming-style dashboard that lets you manage the entire AI lifecycle without touching the command line. Built with `Eel`, it acts as a central control panel where you can collect data, train your models, and run the bot with a single click.
 
@@ -317,7 +317,7 @@ Ensure you have your API keys set up. Create a `.env` file in the project root (
 GEMINI_API_KEY=your_key_here
 
 ```
-![](assets/2025-12-26-22-12-56.png)
+![Settings: choose the AI provider and paste its API key](docs/images/launcher/settings-ai-provider.png)
 ### 3. How to Run
 
 Launch the dashboard using the following command:
@@ -333,7 +333,7 @@ uv run python launcher/launcher.py
 * **🧠 Train Model:** Runs `2-train_model.py` to process the data and train the deep learning model. You will see real-time training logs in the launcher terminal.
 * **▶️ Start Bot:** Runs `3-test_model.py` to activate the AI agent and let it play the game autonomously.
 
-![](assets/2025-12-26-22-13-23.png)
+![Run Bot: choose a model and start](docs/images/launcher/run-bot.png)
 ---
 
 ## 🎥 Complete Tutorial Video
@@ -341,43 +341,6 @@ uv run python launcher/launcher.py
 *Coming soon! Subscribe to our YouTube channel for the full walkthrough.*
 
 For now, check our **[detailed written guide](USAGE.md)** with screenshots!
-
----
-
-## Project Structure
-
-```
-BOT-MMORPG-AI/
-├── src/
-│   └── bot_mmorpg/          # Main package source code
-│       ├── __init__.py
-│       ├── models/          # Neural network architectures
-│       ├── utils/           # Utility functions
-│       └── scripts/         # Entry point scripts
-│           ├── models_pytorch.py  # PyTorch model architectures
-│           ├── train_model.py     # Training script
-│           └── test_model.py      # Inference script
-├── versions/
-│   └── 0.01/                # Version-specific implementations
-│       ├── 1-collect_data.py
-│       ├── 2-train_model.py
-│       ├── 3-test_model.py
-│       ├── models_pytorch.py  # PyTorch models (EfficientNet, MobileNet, etc.)
-│       ├── grabscreen.py      # Screen capture
-│       ├── getkeys.py         # Keyboard input
-│       ├── getgamepad.py      # Gamepad input
-│       └── directkeys.py      # Key simulation
-├── frontend/
-│   ├── input_record/        # Input recording utilities
-│   └── video_record/        # Video recording utilities
-├── modelhub/                # Model metadata and versioning
-├── tests/                   # Test suite
-├── assets/                  # Images and resources
-├── pyproject.toml          # Project configuration
-├── Makefile                # Build automation
-├── LICENSE                 # Apache 2.0 License
-└── README.md              # This file
-```
 
 ---
 
@@ -587,6 +550,49 @@ weights = [4.5, 0.1, 0.1, 0.1, 1.8, 1.8, 0.5, 0.5, 0.2, ...]
 
 ---
 
+## ⭐ New: Premium AutoTeach
+
+**Teach your own AI in 3 steps.** It watches, learns, and shows you how good it got.
+
+<p align="center"><img src="docs/images/diagram-autoteach.svg" alt="Choose, approve, train, test, keep only a better model" width="720"></p>
+
+| 1 · Pick your game | 2 · Pick a recording, press Approve | 3 · See the result |
+|:---:|:---:|:---:|
+| <img src="docs/images/premium-autoteach/step1-source.png" width="260"> | <img src="docs/images/premium-autoteach/step3-review.png" width="260"> | <img src="docs/images/premium-autoteach/result.png" width="260"> |
+
+**🎥 Playing on PS5 or Switch?** Plug in a capture card like Elgato, then pick it in **Settings → Capture card**.
+
+<p align="center"><img src="tauri-ui/images/diagram-console-capture.svg" alt="Console to capture card, card to TV and PC" width="640"></p>
+
+**🏷️ Show it what's on screen:** press 1, 2, 3… to tag a few pictures. Your recording then shows **Ready**. Stuck? Open **💡 Game tips**.
+
+<p align="center"><img src="docs/images/premium-labeling.png" alt="Tag a picture with one key" width="560"></p>
+
+**🛒 Get ready-made AIs.** Open **ModelHub → Download models**, pick one, press **Download**.
+
+<p align="center"><img src="docs/images/model-store/store-test-worlds.png" alt="ModelHub: download ready-made AI models" width="720"></p>
+
+**🎮 Tested on free games.** Here is our AI on pictures it never saw before. ✓ means it was right.
+
+<p align="center"><img src="docs/images/models-gallery/autoteach-flare-screens.jpg" alt="Flare: the AI tells which screen is open" width="720"></p>
+
+**🎬 Watch our AI play.** Real gameplay. The AI says what it sees, live.
+
+<p align="center"><a href="docs/videos/ai-plays.mp4"><img src="docs/videos/ai-plays.gif" alt="SuperTuxKart, FlightGear, Widelands and SuperTux: the AI's answer shows live on screen" width="560"></a><br><a href="https://ruslanmv.com/BOT-MMORPG-AI/games.html">▶ See every game in the Game Library</a></p>
+
+| 🏎️ SuperTuxKart | ✈️ FlightGear | ⚽ Football |
+|:---:|:---:|:---:|
+| <img src="docs/images/readme/ai-supertuxkart.jpg" width="260" alt="SuperTuxKart: AI says the road is clear"> | <img src="docs/images/readme/ai-flightgear.jpg" width="260" alt="FlightGear: AI says the plane banks left"> | <img src="docs/images/readme/ai-football.jpg" width="260" alt="Football: AI says the ball is in midfield"> |
+| Is a kart close ahead? | Are the wings level? | Where is the ball? |
+
+[See all results](https://ruslanmv.com/BOT-MMORPG-AI/premium.html) · [Try it yourself](docs/test-worlds.md) · [All models](docs/images/models-gallery/all-models.jpg) · [🎯 Which AI for my game?](docs/which-model.md)
+
+- 🔒 Works offline. Signing in with OllaBridge is optional.
+- 🎮 It only watches your console. It never presses buttons for you.
+- 🤖 Bots only where the game allows them (like Screeps, Battlesnake or your own server). Never in games that forbid bots.
+
+---
+
 ## Troubleshooting
 
 ### Common Issues
@@ -749,41 +755,3 @@ limitations under the License.
 [⬆ back to top](#bot-mmorpg-ai)
 
 </div>
-
----
-
-## ⭐ New: Premium AutoTeach
-
-**Teach your own AI in 3 steps.** It watches, learns, and shows you how good it got.
-
-<p align="center"><img src="docs/images/diagram-autoteach.svg" alt="Choose, approve, train, test, keep only a better model" width="720"></p>
-
-| 1 · Pick your game | 2 · Check the plan | 3 · See the result |
-|:---:|:---:|:---:|
-| <img src="docs/images/premium-autoteach/step1-source.png" width="260"> | <img src="docs/images/premium-autoteach/step3-review.png" width="260"> | <img src="docs/images/premium-autoteach/result.png" width="260"> |
-
-**🎥 Playing on PS5 or Switch?** Plug in a capture card like Elgato, then pick it in **Settings → Capture card**.
-
-<p align="center"><img src="tauri-ui/images/diagram-console-capture.svg" alt="Console to capture card, card to TV and PC" width="640"></p>
-
-**🏷️ Show it what's on screen:** press 1, 2, 3… to tag a few pictures. The AI does the rest.
-
-<p align="center"><img src="docs/images/premium-labeling.png" alt="Tag a picture with one key" width="560"></p>
-
-**🛒 Get ready-made AIs.** Open **ModelHub → Download models**, pick one, press **Download**.
-
-<p align="center"><img src="docs/images/model-store/store-test-worlds.png" alt="ModelHub: download ready-made AI models" width="720"></p>
-
-**🎮 Tested on free games.** Here is our AI on pictures it never saw before. ✓ means it was right.
-
-<p align="center"><img src="docs/images/models-gallery/autoteach-flare-screens.jpg" alt="Flare: the AI tells which screen is open" width="720"></p>
-
-**🚗 Watch it drive.** One minute on a road it never saw. ✓ means the AI was right.
-
-<p align="center"><a href="docs/videos/metadrive-demo.mp4"><img src="docs/videos/metadrive-demo.gif" alt="MetaDrive: the AI says car close or road clear while driving" width="560"></a><br><a href="docs/videos/metadrive-demo.mp4">▶ Watch the full 1-minute video</a></p>
-
-[See all results](https://ruslanmv.com/BOT-MMORPG-AI/premium.html) · [Try it yourself](docs/test-worlds.md) · [All models](docs/images/models-gallery/all-models.jpg) · [🎯 Which AI for my game?](docs/which-model.md)
-
-- 🔒 Works offline. Signing in with OllaBridge is optional.
-- 🎮 It only watches your console. It never presses buttons for you.
-- 🚫 Single-player only. No online games.
