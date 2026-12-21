@@ -1,7 +1,8 @@
 # SuperTuxKart Runnable: design of a new driver model (G02c)
 
-**Status:** design only (owner request, 2026-12-21). Nothing is trained or published yet. The owner's earlier
-"no more SuperTuxKart driving retries" (2026-12-19) stays in force until the owner says "go" on this design.
+**Status:** **GO** (owner, 2026-12-21: "let's learn how to make runnable SuperTuxKart … then a new video tutorial
+of this new version"). This lifts the earlier "no more SuperTuxKart driving retries" rule for this design only.
+The minimap input is accepted. Progress is logged at the end of this file.
 
 **Goal:** a 🎮 Runnable SuperTuxKart package: download it, press ▶ Play, and the AI drives the kart by itself
 on tracks it never saw. It passes an honest closed-loop test written before the final run. The published watch
@@ -96,3 +97,11 @@ before any run.
 
 1. **Go for G02c** (this lifts the "no more SuperTuxKart driving retries" rule for this design only)?
 2. Is the **minimap** input OK? It is what a player sees on screen, drawn from the track map.
+
+## Progress log
+
+- **Step 0 done (2026-12-21):** `src/bot_mmorpg/plugins/gameplay/kart_pilot.py` (minimap, 4-frame buffer, KartPilot:
+  1.2 M parameters, 0.29 M trainable, 13 ms per decision on CPU; hash-checked weights_only load) and
+  `devtools/sim_games/stk_pilot.py` (record with DART + countdown, train, drive). Tests: `tests/test_kart_pilot.py`.
+  Finding: SuperTuxKart already draws its own small minimap in the corner of the picture; ours is a bigger,
+  heading-up copy of the same information.
