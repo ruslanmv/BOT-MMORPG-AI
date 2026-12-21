@@ -631,6 +631,74 @@
    ]
   },
   {
+   "id": "flightgear-play",
+   "repo": "ruslanmv/autoteach-flightgear-play",
+   "audience": "public",
+   "badge": "🎮 Runnable",
+   "genre": "flying",
+   "title": "FlightGear (the AI flies)",
+   "cover": "images/catalog/flightgear-play.jpg",
+   "card_line": "The AI keeps the plane's wings level through gusts, from the picture alone.",
+   "score_line": "wings level 57% of each minute (hands-off 6%)",
+   "pitch": "A free, realistic flight simulator. Gusts keep rolling the plane; our AI watches the screen and moves the ailerons to level the wings.",
+   "verdict": {
+    "headline": "Wings level 57% of the time",
+    "detail": "9 one-minute flights at 3 airports it never trained on",
+    "note": "(a real flying test: hands-off 6%, an autopilot that reads the true roll 62%; see the model card)"
+   },
+   "facts": [
+    [
+     "What the AI does",
+     "Flies the ailerons from the picture (elevator: a simple height-hold rule)."
+    ],
+    [
+     "Honest test",
+     "9 flights through gusts: wings level 57% (hands-off 6%, autopilot 62%). New flights: 54-62%."
+    ],
+    [
+     "Runs on",
+     "Your PC, offline, with FlightGear installed."
+    ],
+    [
+     "Game",
+     "FlightGear · free · open source · flight simulator · GPL-2.0"
+    ]
+   ],
+   "tags": [
+    "Runnable",
+    "Flying",
+    "Simulator",
+    "3D",
+    "Free",
+    "Open source",
+    "Offline"
+   ],
+   "links": {
+    "ai": "https://huggingface.co/ruslanmv/autoteach-flightgear-play",
+    "game": "https://www.flightgear.org/"
+   },
+   "requirements": [
+    [
+     "App",
+     "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+     "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+    ]
+   ],
+   "media": [
+    {
+     "kind": "evidence",
+     "label": "🎮 The AI flying",
+     "sub": "a new flight, real speed",
+     "poster": "images/catalog/flightgear-play.jpg",
+     "src": "autoteach-flightgear-play.mp4"
+    }
+   ],
+   "tutorial": null,
+   "listed": true,
+   "screenshots": [],
+   "kind": "runnable"
+  },
+  {
    "id": "metadrive-traffic",
    "repo": "ruslanmv/autoteach-metadrive-traffic",
    "audience": "dev",
@@ -2202,8 +2270,8 @@
    "media": [
     {
      "kind": "evidence",
-     "label": "🎮 The AI driving",
-     "sub": "2 new tracks, real speed",
+     "label": "🔬 Test clip",
+     "sub": "the AI on new levels",
      "poster": "images/catalog/carracing-play.jpg",
      "src": "autoteach-carracing-play.mp4"
     }
