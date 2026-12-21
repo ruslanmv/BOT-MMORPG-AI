@@ -118,3 +118,5 @@ small built-in-bot games (ConnectX, Geese, RPS, Planet Wars) are quick test worl
 - Bot task registry: `devtools/bot_arena/tasks.json`.
 - Session handoff: `docs/claude-session-handoff.md`.
 - Saved scripts: `devtools/sim_games/batch/README.md`, `devtools/ui_checks/README.md`.
+| 2026-12-21 | ViZDoom play (hybrid: 97%-accurate "where is the monster" model + fixed turn/shoot rule) | **FAIL** 5.75 kills vs spin-and-shoot 4.55 (needed +2.0); won 14/20 games | A great watch model does not make a strong player by itself: the rule only aims, it cannot manage ammo or threats behind. The Miniworld recipe works when "where is the target" is the whole task; for shooters add more inputs or learn the moves. |
+
