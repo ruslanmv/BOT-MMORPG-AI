@@ -60,7 +60,11 @@ APPROVED_URL = (
     f"{HF_BASE}/datasets/ruslanmv/bot-mmorpg-ai-approved/resolve/main/approved.json"
 )
 REQUIRED = ("model.pth", "student_manifest.json")
-MAX_BYTES = {"model.pth": 200 * 1024 * 1024, "student_manifest.json": 1024 * 1024}
+MAX_BYTES = {
+    "model.pth": 200 * 1024 * 1024,
+    "student_manifest.json": 1024 * 1024,
+    "play_manifest.json": 1024 * 1024,  # runnable play packages only (optional)
+}
 MAX_API_BYTES = 4 * 1024 * 1024
 TIMEOUT_S = 30.0
 _REPO = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,95}/[A-Za-z0-9][A-Za-z0-9._-]{0,95}$")
@@ -412,6 +416,16 @@ def download(
         except Exception as e:  # noqa: BLE001 -- any failure means: do not keep it
             raise StoreError(f"the model failed its safety check ({e})") from e
         model_id, game_id = str(man["model_id"]), str(man["game_id"])
+        if (
+            "play_manifest.json" in files
+        ):  # runnable play package: kept for ▶ Play (checked again there)
+            url = f"{HF_BASE}/{repo_id}/resolve/{sha}/play_manifest.json"
+            raw = fetch(url, MAX_BYTES["play_manifest.json"])
+            try:
+                json.loads(raw.decode("utf-8"))
+            except ValueError as e:
+                raise StoreError("the model's play manifest could not be read") from e
+            (bundle / "play_manifest.json").write_bytes(raw)
         # Approved only if listed by the admin AND the list's hash is this exact file.
         entry = approved_list(fetch).get(repo_id)
         approved = bool(entry) and entry.get("weights_sha256") == man["weights_sha256"]
@@ -425,6 +439,7 @@ def download(
                     "page": f"{HF_BASE}/{repo_id}",
                     "license": (info.get("cardData") or {}).get("license"),
                     "approved": approved,
+                    "kind": kind_of(entry) if approved else "watch",
                     "community_notice_accepted": not approved,
                     "downloaded_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                 },

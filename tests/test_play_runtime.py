@@ -64,3 +64,90 @@ def test_catalog_runnable_entries_are_marked():
         assert g["badge"].startswith("🎮"), g["id"]
     html = (ROOT / "docs/games.html").read_text(encoding="utf-8")
     assert 'id="runShelf"' in html and 'data-store="carracing-play"' in html
+
+
+def _package(
+    root, name, *, verdict="PASS", approved=True, kind="runnable", game="carracing"
+):
+    d = root / "premium" / "store" / name
+    d.mkdir(parents=True)
+    (d / "play_manifest.json").write_text(
+        json.dumps(
+            {
+                "schema": "play-package.v1",
+                "kind": "runnable",
+                "game_id": game,
+                "controller": {"kind": "hybrid"},
+                "evidence": {"verdict": verdict, "metric": "m"},
+            }
+        )  # fmt: skip
+    )
+    (d / "store_source.json").write_text(
+        json.dumps({"repo_id": f"r/{name}", "approved": approved, "kind": kind})
+    )
+    return d
+
+
+def test_only_passed_approved_runnable_packages_can_play(tmp_path, monkeypatch):
+    from bot_mmorpg.plugins.gameplay import packages as pk
+
+    _package(tmp_path, "ok")
+    _package(tmp_path, "failed", verdict="FAIL")
+    _package(tmp_path, "community", approved=False, kind="watch")
+    _package(tmp_path, "notallowed", game="gta_v")
+    w = tmp_path / "premium" / "store" / "watchmodel"
+    w.mkdir()
+    (w / "store_source.json").write_text(
+        json.dumps({"repo_id": "r/w", "approved": True})
+    )
+    monkeypatch.setitem(
+        pk.PLAYERS, "carracing", (lambda: (True, ""), pk.PLAYERS["carracing"][1])
+    )
+    rows = {r["folder"]: r for r in pk.scan(tmp_path)}
+    assert "watchmodel" not in rows  # watch models are untouched
+    assert rows["ok"]["playable"] is True
+    assert "did not pass" in rows["failed"]["reason"] and not rows["failed"]["playable"]
+    assert "approved list" in rows["community"]["reason"]
+    assert "allowlist" in rows["notallowed"]["reason"]
+
+
+def test_missing_game_says_install_first(tmp_path, monkeypatch):
+    from bot_mmorpg.plugins.gameplay import packages as pk
+
+    _package(tmp_path, "ok")
+    monkeypatch.setitem(
+        pk.PLAYERS,
+        "carracing",
+        (lambda: (False, "install the game first"), pk.PLAYERS["carracing"][1]),
+    )
+    (row,) = pk.scan(tmp_path)
+    assert row["playable"] is False and "install the game first" in row["reason"]
+
+
+def test_register_installed_adds_a_play_policy_and_route_lists_it(
+    tmp_path, monkeypatch
+):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from bot_mmorpg.plugins.gameplay import packages as pk
+    from bot_mmorpg.plugins.gameplay.api import make_play_router
+    from bot_mmorpg.plugins.gameplay.play import PlayManager
+
+    _package(tmp_path, "ok")
+    monkeypatch.setitem(
+        pk.PLAYERS, "carracing", (lambda: (True, ""), pk.PLAYERS["carracing"][1])
+    )
+    m = PlayManager(tmp_path)
+    app = FastAPI()
+    app.include_router(make_play_router(expected_token="t", manager=m,
+                                        packages=lambda: pk.register_installed(m, tmp_path)), prefix="/premium")  # fmt: skip
+    c = TestClient(app)
+    r = c.get("/premium/play/packages", headers={"x-auth-token": "t"}).json()
+    assert r["packages"][0]["playable"] is True
+    assert [p["policy_id"] for p in m.policies()] == ["store:ok"]
+    assert c.post("/premium/play/start", json={"policy_id": "store:ok", "online": True},
+                  headers={"x-auth-token": "t"}).status_code == 409  # online play is never automated  # fmt: skip
+    assert (
+        c.post("/premium/play/start", json={"policy_id": "store:ok"}).status_code == 401
+    )  # control needs a token
