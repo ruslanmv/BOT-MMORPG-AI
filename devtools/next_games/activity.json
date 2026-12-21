@@ -126,6 +126,12 @@
    "game_id": "xonotic",
    "event": "done",
    "text": "Published autoteach-xonotic-arena as public (Recommended): 64% on 5 new matches, macro-F1 0.63; tutorial pending"
+  },
+  {
+   "time": "2026-12-21T02:49Z",
+   "game_id": "xonotic",
+   "event": "done",
+   "text": "Clean 30 fps presentation capture uploaded for the tutorial (passes check-presentation)"
   }
  ]
 }

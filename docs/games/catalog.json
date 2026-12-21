@@ -464,6 +464,13 @@
    ],
    "media": [
     {
+     "kind": "clean",
+     "label": "🎬 Clean capture",
+     "sub": "no overlay",
+     "src": "presentation/autoteach-xonotic-arena.mp4",
+     "poster": "images/catalog/xonotic.jpg"
+    },
+    {
      "kind": "evidence",
      "label": "🔬 Test clip",
      "sub": "the AI on new matches",
