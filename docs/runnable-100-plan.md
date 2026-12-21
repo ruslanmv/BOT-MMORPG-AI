@@ -1,0 +1,66 @@
+# 100 runnable games: plan (2026-12-21)
+
+**Goal (owner, 2026-12-21):** 100 games where our AI really plays (🎮 Runnable, ▶ Play), using the existing plan
+(Game Scout 100-game list, model factory, Play runtime in `docs/play-runtime-design.md`). Nothing learned is redone:
+watch models stay; a runnable package is added next to them.
+
+**Today: 2 runnable** (CarRacing, FlightGear pilot). Every new one needs the same proof: a pre-declared closed-loop
+test on new levels/seeds, a baseline to beat, `play_manifest.json` with verdict PASS, per-step `play-events.v1` logs,
+a re-run command and an evidence video. Then the Studio makes the gameplay video.
+
+## The honest count
+
+| | Games |
+|---|---|
+| Game Scout list | 100 |
+| 🔴 restricted (watch only, we never publish) | −7 |
+| 🟡 research only / 🔵 official AI licence (owner reviews each item) | 10 (StarCraft II, GTA V story mode, Pokémon Showdown, …) |
+| Windows-only (owner's PC worker) | 12 (some overlap with the rows above) |
+| **Eligible and runnable in this sandbox** | **~79** |
+| **Missing to reach 100** | **~20-25 new eligible games** (see tier E) |
+
+## How each game becomes runnable (five tiers)
+
+Every package says honestly which kind of player it has: `learned` (end to end), `hybrid` (learned part + simple rule,
+like CarRacing and FlightGear) or `scripted` (our hand-written bot, no learning). All three really play; the card shows
+which.
+
+| Tier | Games (examples) | Player | Teacher / interface | Count |
+|---|---|---|---|---|
+| **A. Bots we already wrote** | Battlesnake, Screeps, Robocode, Lux S3, Lux 2021, Neural MMO, ConnectX, Hungry Geese, Planet Wars, Rock-Paper-Scissors, Battlecode, Kore Fleets, Football controller | scripted | the game's own bot API; most already have a frozen final test | ~13 |
+| **B. Gym-API games with a teacher** | MetaDrive, highway-env, LunarLander, Crafter, Miniworld, ViZDoom, Knights Archers Zombies, NetHack, MuJoCo, Football (learned), PyFlyt / pybullet drones, Unity ML-Agents and Godot RL examples | learned / hybrid | built-in or scripted teacher → student → DAgger → closed-loop gate (the CarRacing recipe) | ~15 |
+| **C. Real games with an official AI/bot API** | OpenTTD (AI script), Wesnoth (Lua AI), Widelands, Warzone 2100 (JS AI), 0 A.D. (bot API), Freeciv, Unciv, OpenRA, MegaGlest, Hedgewars, Mindustry, Simutrans, FreeCol, Lichess bot, OGS Go bot, generals.io, CodinGame, DCSS, Brogue, Cataclysm DDA, Shattered Pixel Dungeon | scripted first, learned later | the game's documented AI interface, our own server | ~21 |
+| **D. Local games driven by keyboard/mouse** | Xonotic, OpenArena, Armagetron, Red Eclipse, Teeworlds, AssaultCube, Sauerbraten, Unvanquished, SuperTux, Frogatto, Extreme Tux Racer, Stunt Rally, Speed Dreams, TORCS, Luanti, Veloren, Flare, Endless Sky, Pioneer, Naev, Oolite, Vega Strike, Techmino, shapez, OpenClonk, Hypersomnia | learned / hybrid | screen in, synthetic input to a **local window of a free game on our own machine/server only**; needs the allowlist review and the owner's OK before the first one | ~26 |
+| **E. New eligible games to fill the gap** | Procgen (16 distinct games: CoinRun, StarPilot, BigFish, Heist, …, Apache-2.0), MiniHack, Craftax, PettingZoo originals (Pistonball, Cooperative Pong), MiniGrid | learned | built-in env APIs, fast on CPU | ~20-25 |
+
+A + B + C + D + E ≈ 95-100. SuperTuxKart driving stays excluded (owner: no more driving retries) unless the owner says
+otherwise; Windows-only games can add more through the owner's PC worker.
+
+## Pipeline per game (factory "make play")
+
+1. Pre-declare the play test (task, metric, seeds/levels never used, baseline, pass margin) in the game's task doc.
+2. Player: reuse our bot (tier A/C) or train a student from a teacher (tier B/D/E) with DAgger rounds.
+3. Run the final test once; record `play-events.v1`.
+4. If PASS: `devtools/play/<game>_play.py package` → publish `autoteach-<game>-play` → `admin.py approve --kind runnable`
+   (checks PASS) → Game Library 🎮 Runnable card → Studio message (package, logs, re-run command).
+5. If FAIL: record it honestly; the game stays watch-only until a new idea.
+
+Shared code to build first (so each game is ~1 check-in, not a day): a generic `devtools/play/package.py` (manifest +
+logs + evidence from any adapter), the `PlayPolicy` registration in the app, and one adapter template per tier.
+
+## Order (fastest wins first, good-looking games preferred)
+
+1. **Tier A** packages from existing frozen final tests (no new training): ~13 in a few days.
+2. **Tier B** students for games with a teacher already in the code (MetaDrive, highway-env, Crafter, Miniworld,
+   ViZDoom, KAZ, LunarLander retry).
+3. **Tier E** Procgen batch (one recipe, 16 games).
+4. **Tier C** official AI interfaces, best-looking first (0 A.D., Wesnoth, Widelands, OpenTTD, Warzone 2100).
+5. **Tier D** after the owner's OK on synthetic input for local free games.
+
+Rough pace on this sandbox (4 CPU cores): 1-3 runnable games per day, so about 6-8 weeks to 100 if every test passes;
+failures are reported, never hidden.
+
+## Tracking
+
+Game Scout gets a `runnable` count; the Game Library 🎮 Runnable shelf grows with each package; the morning report lists
+new runnable games with their play scores.
