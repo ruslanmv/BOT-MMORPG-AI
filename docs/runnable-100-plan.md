@@ -78,3 +78,4 @@ new runnable games with their play scores.
 - Next: tier B students (highway-env, MetaDrive, Crafter, Miniworld, ViZDoom, KAZ, LunarLander retry), one game per
   few check-ins, each with its pre-declared play test.
 - highway-env (tier B): **FAIL** on its pre-declared final test (917 m / 14 crashes vs bar 1,016 m / 12); not runnable. See `docs/highway-driving.md`.
+- **Miniworld (tier B, hybrid): PASS** 20/20 new rooms vs random 4/20 → runnable #3 (`docs/miniworld-play.md`). Fast route found: published watch models with >0.95 fresh F1 + a fixed rule (pre-declared) can become runnable players; next ViZDoom (monster left/ahead/right → turn/shoot), Lunar pad, KAZ.
