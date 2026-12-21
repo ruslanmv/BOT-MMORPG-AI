@@ -6,8 +6,8 @@ A downloaded model is playable only if ALL of these hold:
   evidence says ``PASS``;
 * the model came from the approved list with ``kind`` "runnable" (recorded in ``store_source.json``);
 * the game is on :data:`~.adapter.ALLOWED_OFFLINE_GAMES` and this app version has a player for it;
-* the game itself is installed on this PC (otherwise the package is listed with "Get the game first" and, for
-  games that come from the Python package index, an Install button: :func:`start_install`).
+* the game itself is installed on this PC (otherwise the package is listed with "Get the game first" and the
+  game's official website; the app itself never installs games).
 
 Everything else stays a watch model. Nothing here changes how watch models are stored or used.
 """
@@ -17,9 +17,6 @@ from __future__ import annotations
 import importlib
 import importlib.util
 import json
-import subprocess
-import sys
-import threading
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
@@ -117,81 +114,14 @@ PLAYERS: Dict[
     "flightgear": (_flightgear_ready, _flightgear_policy),
 }
 
-# How each game is installed. "pip": free packages from the Python package index, installed into the app's own
-# Python by the Install button (fixed list, nothing typed by the player). "site": the player downloads the game
-# from its official website (the button opens it).
+# Where each game comes from. The app never installs games: the player gets them from the official site.
+# (The AI developer agent installs approved games into isolated folders with devtools/play/install_game.py.)
 GAMES: Dict[str, Dict[str, Any]] = {
-    "carracing": {
-        "title": "CarRacing",
-        "pip": ["gymnasium[box2d]"],
-        "licence": "MIT",
-        "site": "https://gymnasium.farama.org/environments/box2d/car_racing/",
-    },
-    "miniworld": {
-        "title": "Miniworld",
-        "pip": ["miniworld"],
-        "licence": "Apache-2.0",
-        "site": "https://miniworld.farama.org/",
-    },
-    "flightgear": {
-        "title": "FlightGear",
-        "site": "https://www.flightgear.org/download/",
-        "licence": "GPL-2.0",
-    },
-}
-
-_installs: Dict[str, Dict[str, Any]] = {}
-_install_lock = threading.Lock()
-
-
-def install_state(game_id: str) -> Dict[str, Any]:
-    return dict(_installs.get(game_id) or {"state": "idle"})
-
-
-def start_install(
-    game_id: str, runner: Optional[Callable[[List[str]], Tuple[int, str]]] = None
-) -> Dict[str, Any]:
-    """Install a free game from the fixed list into the app's own Python, in the background."""
-    g = GAMES.get(game_id)
-    if not g or not g.get("pip"):
-        raise ValueError(f"{game_id!r} cannot be installed from the app")
-    with _install_lock:
-        if install_state(game_id).get("state") == "installing":
-            return install_state(game_id)
-        _installs[game_id] = {"state": "installing", "game_id": game_id}
-
-    def run(cmd: List[str]) -> Tuple[int, str]:
-        p = subprocess.run(cmd, capture_output=True, text=True, timeout=1800)
-        return p.returncode, (p.stderr or p.stdout or "")[-400:]
-
-    def work() -> None:
-        cmd = [
-            sys.executable,
-            "-m",
-            "pip",
-            "install",
-            "--disable-pip-version-check",
-            *g["pip"],
-        ]
-        try:
-            code, tail = (runner or run)(cmd)
-        except Exception as e:  # noqa: BLE001 -- reported to the player, never raised
-            code, tail = 1, f"{type(e).__name__}: {e}"
-        _installs[game_id] = (
-            {"state": "done", "game_id": game_id}
-            if code == 0
-            else {
-                "state": "error",
-                "game_id": game_id,
-                "error": tail.strip()[-300:] or "install failed",
-            }
-        )
-
-    t = threading.Thread(target=work, name=f"install-{game_id}", daemon=True)
-    t.start()
-    if runner is not None:
-        t.join(30)  # tests pass a fake runner and want the result
-    return install_state(game_id)
+    "carracing": {"title": "CarRacing", "licence": "MIT",
+                  "site": "https://gymnasium.farama.org/environments/box2d/car_racing/"},
+    "miniworld": {"title": "Miniworld", "licence": "Apache-2.0", "site": "https://miniworld.farama.org/"},
+    "flightgear": {"title": "FlightGear", "licence": "GPL-2.0", "site": "https://www.flightgear.org/download/"},
+}  # fmt: skip
 
 
 def _read(path: Path) -> Optional[Dict[str, Any]]:
@@ -243,9 +173,10 @@ def scan(data_root: Path) -> List[Dict[str, Any]]:
             ok, why = PLAYERS[game][0]()
             row["playable"], row["reason"] = ok, why
             if not ok:
-                g = GAMES.get(game) or {}
-                row["install"] = {"how": "pip" if g.get("pip") else "site", "url": g.get("site"),
-                                  **install_state(game)}  # fmt: skip
+                row["install"] = {
+                    "how": "site",
+                    "url": (GAMES.get(game) or {}).get("site"),
+                }
         out.append(row)
     return out
 

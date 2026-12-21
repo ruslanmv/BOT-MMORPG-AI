@@ -122,9 +122,9 @@ def test_missing_game_says_install_first(tmp_path, monkeypatch):
     )
     (row,) = pk.scan(tmp_path)
     assert row["playable"] is False and "Get the game first" in row["reason"]
-    assert (
-        row["install"]["how"] == "pip" and row["install"]["state"] == "idle"
-    )  # 📥 Install game button
+    assert row["install"]["how"] == "site" and row["install"]["url"].startswith(
+        "https://"
+    )  # 🌐 Game website (the app never installs games)
 
 
 def test_register_installed_adds_a_play_policy_and_route_lists_it(
@@ -199,9 +199,9 @@ def test_miniworld_and_flightgear_have_players_and_install_paths():
     from bot_mmorpg.plugins.gameplay import packages as pk
 
     assert {"carracing", "miniworld", "flightgear"} <= set(pk.PLAYERS)
-    assert pk.GAMES["miniworld"]["pip"] == ["miniworld"] and pk.GAMES["carracing"][
-        "pip"
-    ] == ["gymnasium[box2d]"]
+    assert not any(
+        "pip" in g for g in pk.GAMES.values()
+    )  # the app never installs games
     assert pk.GAMES["flightgear"]["site"].startswith(
         "https://www.flightgear.org/"
     )  # downloaded by the player
@@ -234,26 +234,14 @@ def test_unknown_game_says_coming_soon(tmp_path):
     assert row["reason"] == pk.COMING_SOON and row["install"] is None
 
 
-def test_install_runs_only_the_fixed_list_and_reports_errors():
-    from bot_mmorpg.plugins.gameplay import packages as pk
-
-    seen = []
-    out = pk.start_install(
-        "miniworld", runner=lambda cmd: (seen.append(cmd), (0, ""))[1]
-    )
-    assert (
-        out["state"] == "done"
-        and seen[0][-1] == "miniworld"
-        and seen[0][1:4] == ["-m", "pip", "install"]
-    )
-    bad = pk.start_install("carracing", runner=lambda cmd: (1, "no wheel for box2d"))
-    assert bad["state"] == "error" and "box2d" in bad["error"]
-    for game in ("flightgear", "gta_v", "x; rm -rf /"):
-        with pytest.raises(ValueError):
-            pk.start_install(game, runner=lambda cmd: (0, ""))
+def test_download_button_stays_and_tells_the_next_step():
+    js = (ROOT / "tauri-ui/js/modelstore.js").read_text(encoding="utf-8")
+    assert '"Download")' in js  # the same Download button as in the tutorial videos
+    assert "afterRunnableDownload(m)" in js and "✓ AI downloaded." in js
 
 
-def test_install_route_needs_a_token_and_refuses_unknown_games(tmp_path):
+def test_the_app_never_installs_games():
+    """Owner, 2026-12-21: no install button, no install route, no install code in the app."""
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
 
@@ -261,62 +249,99 @@ def test_install_route_needs_a_token_and_refuses_unknown_games(tmp_path):
     from bot_mmorpg.plugins.gameplay.api import make_play_router
     from bot_mmorpg.plugins.gameplay.play import PlayManager
 
-    calls = []
-
-    def install(game_id):
-        if game_id not in pk.GAMES or not pk.GAMES[game_id].get("pip"):
-            raise ValueError("cannot be installed")
-        calls.append(game_id)
-        return {"state": "installing", "game_id": game_id}
-
+    assert not hasattr(pk, "start_install")
     app = FastAPI()
     app.include_router(
-        make_play_router(
-            expected_token="t", manager=PlayManager(tmp_path), install=install
-        ),
+        make_play_router(expected_token="t", manager=PlayManager(ROOT / ".nope")),
         prefix="/premium",
     )
-    c = TestClient(app)
-    assert (
-        c.post("/premium/play/install", json={"game_id": "miniworld"}).status_code
-        == 401
+    r = TestClient(app).post(
+        "/premium/play/install",
+        json={"game_id": "miniworld"},
+        headers={"x-auth-token": "t"},
     )
+    assert r.status_code in (404, 405)
+    rs = (ROOT / "src-tauri/src/main.rs").read_text(encoding="utf-8")
+    assert '("POST", ["play", "install"])' not in rs
+    assert 'assert!(!premium_route_allowed("POST", "/premium/play/install"));' in rs
+    js = (ROOT / "tauri-ui/js/modelstore.js").read_text(encoding="utf-8")
     assert (
-        c.post(
-            "/premium/play/install",
-            json={"game_id": "gta_v"},
-            headers={"x-auth-token": "t"},
-        ).status_code
-        == 409
+        "/premium/play/install" not in js
+        and "Install it for me" not in js
+        and "📥 Install game" not in js
     )
-    assert (
-        c.post(
-            "/premium/play/install",
-            json={"game_id": "miniworld"},
-            headers={"x-auth-token": "t"},
-        ).json()["state"]
-        == "installing"
-    )
-    assert calls == ["miniworld"]
 
 
 def test_model_store_ui_is_simple_download_then_play():
     js = (ROOT / "tauri-ui/js/modelstore.js").read_text(encoding="utf-8")
-    # the card shows only Download, then ▶ Play (owner, 2026-12-21: "make simpler as was before")
-    assert '📥 Install game"' not in js and "🌐 Game page ↗" not in js
-    # the game help opens only when ▶ Play is pressed and the game is missing
-    assert "function renderNeedGame()" in js and "🎮 You need the game first" in js
     assert (
-        '"/premium/play/install"' in js
-        and "📥 Install it for me" in js
+        "function renderNeedGame()" in js
+        and "🎮 You need the game first" in js
         and "🌐 Game website ↗" in js
     )
-    assert (
-        "Download one, then press ▶ Play." in js and "✓ Game ready! Press ▶ Play." in js
+    assert "Download one, then press ▶ Play." in js
+
+
+def _installer():
+    sys.path.insert(0, str(ROOT / "devtools" / "play"))
+    import install_game
+
+    return install_game
+
+
+def test_dev_installer_is_authorized_only_and_audited(tmp_path):
+    ig = _installer()
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    games = tmp_path / "games"
+    with pytest.raises(ig.Refused):  # not a git checkout
+        ig.install("miniworld", repo=repo, games_dir=games, env={"BOTMMO_DEV": "1"})
+    (repo / ".git").mkdir()
+    with pytest.raises(ig.Refused):  # BOTMMO_DEV missing
+        ig.install("miniworld", repo=repo, games_dir=games, env={})
+    with pytest.raises(
+        ig.Refused
+    ):  # no automatic installer (not a ban: installed by hand)
+        ig.install(
+            "some_store_game", repo=repo, games_dir=games, env={"BOTMMO_DEV": "1"}
+        )
+    log = [
+        json.loads(x) for x in (games / "install-audit.jsonl").read_text().splitlines()
+    ]
+    assert [x["result"] for x in log] == ["refused", "refused", "refused"]
+
+
+def test_dev_installer_uses_an_isolated_folder_and_pinned_versions(tmp_path):
+    ig = _installer()
+    repo = tmp_path / "repo"
+    (repo / ".git").mkdir(parents=True)
+    games = tmp_path / "games"
+    ran = []
+
+    class R:
+        returncode, stdout, stderr = 0, "", ""
+
+    out = ig.install("miniworld", repo=repo, games_dir=games, env={"BOTMMO_DEV": "1"},
+                     runner=lambda cmd, **kw: (ran.append(cmd), R)[1])  # fmt: skip
+    assert out["result"] == "installed" and out["venv"] == str(
+        games / "miniworld" / "venv"
     )
-
-
-def test_download_button_stays_and_tells_the_next_step():
-    js = (ROOT / "tauri-ui/js/modelstore.js").read_text(encoding="utf-8")
-    assert '"Download")' in js  # the same Download button as in the tutorial videos
-    assert "afterRunnableDownload(m)" in js and "✓ AI downloaded." in js
+    assert all(
+        "==" in p for p in ig.APPROVED["miniworld"]["pip"]
+    )  # exact versions only
+    assert all(
+        sys.executable not in " ".join(c[:1]) or "venv" in " ".join(c) for c in ran
+    )
+    assert not any(
+        "--python" in c and str(games) not in " ".join(c) for c in ran
+    )  # never the app's Python
+    fg = ig.install(
+        "flightgear",
+        repo=repo,
+        games_dir=games,
+        env={"BOTMMO_DEV": "1"},
+        runner=lambda *a, **k: R,
+    )
+    assert (
+        fg["result"] == "manual" and not fg["steps"]
+    )  # system programs: instructions only

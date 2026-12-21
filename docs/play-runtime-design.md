@@ -31,9 +31,9 @@ test game); the shelf shows both, with the badge.
 
 1. **Model Store → Download** (unchanged).
 2. On the model card: **▶ Play** (play models) or **👁 Watch AI** (watch models).
-3. **Ready check:** is the game installed? Gym-based test games (CarRacing, LunarLander, highway-env, MetaDrive, Crafter,
-   Miniworld, Football, MuJoCo) install into a separate local environment with one click ($0, pip). Real games
-   (SuperTuxKart, FlightGear, Xonotic, …) show the official download link; we never bundle a game.
+3. **Ready check:** is the game installed? If not, ▶ Play opens a small box with the game's official website. The
+   app never installs games and we never bundle one (owner, 2026-12-21); only the AI developer agent installs
+   approved test games, into isolated folders (`devtools/play/install_game.py`).
 4. **Play:** the game opens in its own window, the AI plays it. A side panel shows live what the AI sees and does
    (steering bar, keys, confidence), a timer and the score. **■ Stop** (and Esc) always works: controls are released.
 5. **Result card:** "AI covered 61% of the track. Driving straight: 8%. Random: 5%." The same honest comparison as the
@@ -125,14 +125,16 @@ no Play button without PASS evidence) and UI screenshots.
 ## Progress 2026-12-21: three runnable games play in the app
 
 - ▶ Play now has players for **CarRacing, Miniworld and FlightGear** (`src/bot_mmorpg/plugins/gameplay/games/`).
-- **📥 Install game**: CarRacing and Miniworld install with one click into the app's own Python (fixed list in
-  `packages.GAMES`, route `POST /premium/play/install`, token required). FlightGear shows **🌐 Get the game ↗**
-  (official site). Screenshot: `docs/images/model-store/store-install.png`.
-- Friendlier texts: "🎮 Get the game first 👉", "⏳ Play is coming soon for this game", "✓ Game ready! Press ▶ Play."
+- **The app never installs games** (owner, 2026-12-21): no install button, no install route (also blocked in the Rust
+  shell). If the game is missing, ▶ Play opens a small box with **🌐 Game website ↗** (official site).
+- **Installing is for the AI developer agent only**: `devtools/play/install_game.py` (development checkout +
+  `BOTMMO_DEV=1`; approved games, pinned versions, each in its own folder `.dev-data/games/<game>/venv`, never the
+  app's Python; every attempt in `.dev-data/games/install-audit.jsonl`).
+- Friendlier texts: "🎮 You need the game first", "⏳ Play is coming soon for this game".
 - Checked end to end with the real downloaded packages:
   - Miniworld: rooms 1000 and 1007 reached the box in 47 and 36 steps, **exactly** the recorded test; room 2042 also reached.
   - FlightGear: the app player and the original test script give the same result under the same conditions
     (32% vs 38% wings level on seed 1, with 36 vs 31 samples). Both are below the recorded 57% because this sandbox
     drew FlightGear about 3x slower that day (31 samples per minute vs 90). The score depends on how fast the PC draws
     the game; the decision time limit for FlightGear is 2 s so slow PCs are not stopped early.
-- **Simple card, as before** (owner, 2026-12-21): Download, then ✓ Installed + ▶ Play. If the game is missing, ▶ Play opens a small box: 📥 Install it for me / 🌐 Game website ↗ / Cancel (screenshot `docs/images/model-store/store-needgame.png`).
+- **Simple card, as before** (owner, 2026-12-21): Download, then ✓ Installed + ▶ Play. If the game is missing, ▶ Play opens a small box: 🌐 Game website ↗ / Cancel (screenshot `docs/images/model-store/store-needgame.png`).
