@@ -115,3 +115,9 @@ no Play button without PASS evidence) and UI screenshots.
   Re-run one final-test episode: `.dev-data/sims/venv-metadrive/bin/python devtools/play/carracing_play.py run
   --bundle <package> --seeds 301 --out out/ --video out/track301.mp4` (expect progress 0.57, grass 0.00).
 - Next: ▶ Play / ■ Stop in the app's Model Store on the G07 backend; then the FlightGear pilot package.
+- **2026-12-21: second runnable model.** `ruslanmv/autoteach-flightgear-play` (🎮 Runnable, ✅ public): the published
+  banking model flying the ailerons in the G03 part-2 steady-flight task (recorded 9 flights: 0.570 vs hands-off 0.056,
+  PASS). `devtools/play/flightgear_play.py run` re-flew seed 1 at each airport with per-step play-events.v1 and a screen
+  recording: 0.542 / 0.615 / 0.543 vs recorded 0.611 / 0.568 / 0.662 (real time: close, not identical). Screen
+  recording costs CPU and lowers the decision rate (KNUQ 0.464 with recording, 0.543 without), so Play runs without
+  recording by default.
