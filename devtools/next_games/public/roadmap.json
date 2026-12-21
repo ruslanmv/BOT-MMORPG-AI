@@ -355,17 +355,6 @@
    "store": null
   },
   {
-   "id": "openarena",
-   "title": "OpenArena",
-   "genre": "arena shooter",
-   "section": "planned",
-   "where": "PC (Linux & Windows)",
-   "headline": null,
-   "badge": null,
-   "image": null,
-   "store": null
-  },
-  {
    "id": "openclonk",
    "title": "OpenClonk",
    "genre": "action",
@@ -793,6 +782,17 @@
    "badge": "Test world",
    "image": "img/nethack.jpg",
    "store": "nethack-neighbours"
+  },
+  {
+   "id": "openarena",
+   "title": "OpenArena",
+   "genre": "arena shooter",
+   "section": "available",
+   "where": "PC (Linux & Windows)",
+   "headline": "66% right in 5 new matches (506 of 764 pictures)",
+   "badge": "Test world",
+   "image": null,
+   "store": "openarena-arena"
   },
   {
    "id": "openttd",
