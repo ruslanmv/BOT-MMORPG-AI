@@ -34,3 +34,22 @@ Otherwise it fails and is not published as a player.
   0.654 on the same held-out pictures); v1 stays accepted. The gate is not loosened.
 - Next: more teacher data (seeds 180-299, 8% random moves so recoveries are seen), then retrain in the same lineage and
   re-check on validation. If it still cannot clear the bar, stop and record a FAIL (the final test stays unused).
+- Extra teacher data (seeds 180-299, 8% random moves; cut at 6,289 pictures by a sandbox restart): **student v3**
+  (gate accepted): validation **935 m, 7 / 10 crashes**. Note: seeds 180-299 were used as teacher data instead of the
+  second DAgger range written above; they are training seeds either way (validation and final untouched).
+- **DAgger round 2** (seeds 300-339, beta 0.5, with v3): **student v4** gate accepted, validation 894 m, 8 / 10 crashes
+  → v3 chosen on validation.
+
+## Final test (seeds 1000-1019, run once with v3): **FAIL**
+
+| Driver | Mean distance | Crashes |
+|---|---|---|
+| **student v3 (picture only)** | **917 m** | **14 / 20** |
+| keep | 508 m | 20 / 20 |
+| random | 226 m | 20 / 20 |
+| teacher (privileged) | 1,397 m | 2 / 20 |
+
+Rule 1 needed ≥ max(2 × 508, 508 + 300) = 1,016 m → 917 m fails. Rule 2 needed ≤ 12 crashes → 14 fails.
+The student clearly learned something (1.8× keep's distance, 6 fewer crashes) but not enough: **not runnable, not
+published as a player.** Per-episode logs: `.dev-data/sims/runs/hwd-final/`. Ideas for a new attempt (new pre-declared
+test): frame stacking so the model sees speed and closing gaps, more lane-change examples, a learned speed head.
