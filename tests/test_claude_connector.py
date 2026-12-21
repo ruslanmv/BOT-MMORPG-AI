@@ -670,18 +670,22 @@ def test_bot_arena_tools_list_tasks_and_refuse_final_or_unknown_runs(
 
 
 def test_every_assistant_gets_the_same_connector_and_rules():
-    mcp = json.loads((REPO / ".mcp.json").read_text())["mcpServers"]["bot-mmorpg-dev"]
-    gem = json.loads((REPO / ".gemini" / "settings.json").read_text())["mcpServers"]
-    codex = (REPO / ".codex" / "config.toml").read_text()
+    mcp = json.loads((REPO / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"][
+        "bot-mmorpg-dev"
+    ]
+    gem = json.loads((REPO / ".gemini" / "settings.json").read_text(encoding="utf-8"))[
+        "mcpServers"
+    ]
+    codex = (REPO / ".codex" / "config.toml").read_text(encoding="utf-8")
     script = "devtools/claude_connector/server.py"
     assert mcp["args"] == [script] and gem["bot-mmorpg-dev"]["args"] == [script]
     assert "[mcp_servers.bot-mmorpg-dev]" in codex and script in codex
-    agents = (REPO / "AGENTS.md").read_text()
+    agents = (REPO / "AGENTS.md").read_text(encoding="utf-8")
     assert "docs/lessons-learned.md" in agents
     assert (REPO / "docs" / "lessons-learned.md").exists()
-    assert "docs/lessons-learned.md" in (REPO / "CLAUDE.md").read_text()
+    assert "docs/lessons-learned.md" in (REPO / "CLAUDE.md").read_text(encoding="utf-8")
     assert "CLAUDE.md" in agents and "bot_arena_run" in agents
-    assert "@AGENTS.md" in (REPO / "GEMINI.md").read_text()
+    assert "@AGENTS.md" in (REPO / "GEMINI.md").read_text(encoding="utf-8")
 
 
 def test_next_games_registry_is_consistent_and_checks_run_offline():
