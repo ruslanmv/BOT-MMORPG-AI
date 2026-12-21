@@ -118,10 +118,13 @@ def test_missing_game_says_install_first(tmp_path, monkeypatch):
     monkeypatch.setitem(
         pk.PLAYERS,
         "carracing",
-        (lambda: (False, "install the game first"), pk.PLAYERS["carracing"][1]),
+        (lambda: (False, pk.GET_FIRST), pk.PLAYERS["carracing"][1]),
     )
     (row,) = pk.scan(tmp_path)
-    assert row["playable"] is False and "install the game first" in row["reason"]
+    assert row["playable"] is False and "Get the game first" in row["reason"]
+    assert (
+        row["install"]["how"] == "pip" and row["install"]["state"] == "idle"
+    )  # 📥 Install game button
 
 
 def test_register_installed_adds_a_play_policy_and_route_lists_it(
@@ -190,3 +193,127 @@ def test_generic_package_builder_checks_required_fields(tmp_path):
         p = ROOT / ".dev-data" / "play" / real / "package" / "play_manifest.json"
         if p.exists():  # the published packages satisfy the same check
             assert pkg.validate_manifest(json.loads(p.read_text())) == [], real
+
+
+def test_miniworld_and_flightgear_have_players_and_install_paths():
+    from bot_mmorpg.plugins.gameplay import packages as pk
+
+    assert {"carracing", "miniworld", "flightgear"} <= set(pk.PLAYERS)
+    assert pk.GAMES["miniworld"]["pip"] == ["miniworld"] and pk.GAMES["carracing"][
+        "pip"
+    ] == ["gymnasium[box2d]"]
+    assert pk.GAMES["flightgear"]["site"].startswith(
+        "https://www.flightgear.org/"
+    )  # downloaded by the player
+
+
+def test_every_game_links_its_official_page():
+    from bot_mmorpg.plugins.gameplay import packages as pk
+
+    assert all(g["site"].startswith("https://") for g in pk.GAMES.values())
+
+
+def test_flightgear_missing_offers_the_official_site(tmp_path, monkeypatch):
+    from bot_mmorpg.plugins.gameplay import packages as pk
+
+    _package(tmp_path, "fg", game="flightgear")
+    monkeypatch.setitem(
+        pk.PLAYERS,
+        "flightgear",
+        (lambda: (False, pk.GET_FIRST), pk.PLAYERS["flightgear"][1]),
+    )
+    (row,) = pk.scan(tmp_path)
+    assert row["install"]["how"] == "site" and "flightgear.org" in row["install"]["url"]
+
+
+def test_unknown_game_says_coming_soon(tmp_path):
+    from bot_mmorpg.plugins.gameplay import packages as pk
+
+    _package(tmp_path, "ll", game="lunarlander")
+    (row,) = pk.scan(tmp_path)
+    assert row["reason"] == pk.COMING_SOON and row["install"] is None
+
+
+def test_install_runs_only_the_fixed_list_and_reports_errors():
+    from bot_mmorpg.plugins.gameplay import packages as pk
+
+    seen = []
+    out = pk.start_install(
+        "miniworld", runner=lambda cmd: (seen.append(cmd), (0, ""))[1]
+    )
+    assert (
+        out["state"] == "done"
+        and seen[0][-1] == "miniworld"
+        and seen[0][1:4] == ["-m", "pip", "install"]
+    )
+    bad = pk.start_install("carracing", runner=lambda cmd: (1, "no wheel for box2d"))
+    assert bad["state"] == "error" and "box2d" in bad["error"]
+    for game in ("flightgear", "gta_v", "x; rm -rf /"):
+        with pytest.raises(ValueError):
+            pk.start_install(game, runner=lambda cmd: (0, ""))
+
+
+def test_install_route_needs_a_token_and_refuses_unknown_games(tmp_path):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from bot_mmorpg.plugins.gameplay import packages as pk
+    from bot_mmorpg.plugins.gameplay.api import make_play_router
+    from bot_mmorpg.plugins.gameplay.play import PlayManager
+
+    calls = []
+
+    def install(game_id):
+        if game_id not in pk.GAMES or not pk.GAMES[game_id].get("pip"):
+            raise ValueError("cannot be installed")
+        calls.append(game_id)
+        return {"state": "installing", "game_id": game_id}
+
+    app = FastAPI()
+    app.include_router(
+        make_play_router(
+            expected_token="t", manager=PlayManager(tmp_path), install=install
+        ),
+        prefix="/premium",
+    )
+    c = TestClient(app)
+    assert (
+        c.post("/premium/play/install", json={"game_id": "miniworld"}).status_code
+        == 401
+    )
+    assert (
+        c.post(
+            "/premium/play/install",
+            json={"game_id": "gta_v"},
+            headers={"x-auth-token": "t"},
+        ).status_code
+        == 409
+    )
+    assert (
+        c.post(
+            "/premium/play/install",
+            json={"game_id": "miniworld"},
+            headers={"x-auth-token": "t"},
+        ).json()["state"]
+        == "installing"
+    )
+    assert calls == ["miniworld"]
+
+
+def test_model_store_ui_has_install_button_and_friendly_texts():
+    js = (ROOT / "tauri-ui/js/modelstore.js").read_text(encoding="utf-8")
+    assert (
+        '"/premium/play/install"' in js
+        and "📥 Install game" in js
+        and "🌐 Get the game ↗" in js
+    )
+    assert (
+        "🌐 Game page ↗" in js
+    )  # players can always download the game themselves instead
+    assert "then press ▶ Play" in js and "✓ Game ready! Press ▶ Play." in js
+
+
+def test_download_button_stays_and_tells_the_next_step():
+    js = (ROOT / "tauri-ui/js/modelstore.js").read_text(encoding="utf-8")
+    assert '"Download")' in js  # the same Download button as in the tutorial videos
+    assert "afterRunnableDownload(m)" in js and "✓ AI downloaded." in js

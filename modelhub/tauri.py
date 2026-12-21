@@ -1098,6 +1098,7 @@ def create_app(token: str):
         try:  # ▶ Play for downloaded runnable packages (docs/play-runtime-design.md); optional
             from bot_mmorpg.plugins.gameplay.api import make_play_router as _make_play_router
             from bot_mmorpg.plugins.gameplay.packages import register_installed as _register_play
+            from bot_mmorpg.plugins.gameplay.packages import start_install as _install_game
             from bot_mmorpg.plugins.gameplay.play import PlayManager as _PlayManager
 
             _play_manager = _PlayManager(DATA_ROOT)
@@ -1106,6 +1107,7 @@ def create_app(token: str):
                     expected_token=token,
                     manager=_play_manager,
                     packages=lambda: _register_play(_play_manager, DATA_ROOT),
+                    install=_install_game,
                 ),
                 prefix="/premium",
             )

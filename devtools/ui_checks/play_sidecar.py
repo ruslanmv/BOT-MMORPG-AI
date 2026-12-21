@@ -8,7 +8,7 @@ from fastapi import FastAPI
 
 from bot_mmorpg.plugins.ai_training.api import make_router
 from bot_mmorpg.plugins.gameplay.api import make_play_router
-from bot_mmorpg.plugins.gameplay.packages import register_installed
+from bot_mmorpg.plugins.gameplay.packages import register_installed, start_install
 from bot_mmorpg.plugins.gameplay.play import PlayManager
 
 root, token, port = Path(sys.argv[1]), sys.argv[2], int(sys.argv[3])
@@ -17,7 +17,10 @@ app.include_router(make_router(expected_token=token, data_root=lambda: root))
 m = PlayManager(root)
 app.include_router(
     make_play_router(
-        expected_token=token, manager=m, packages=lambda: register_installed(m, root)
+        expected_token=token,
+        manager=m,
+        packages=lambda: register_installed(m, root),
+        install=start_install,
     ),
     prefix="/premium",
 )
