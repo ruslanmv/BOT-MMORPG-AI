@@ -178,3 +178,22 @@ Private full results: `.dev-data/lab/benchmark-2026-12-21.json`. All 21 reproduc
 bottleneck. The smallest margins over guessing (Luanti, Widelands, SuperTux, OpenTTD) are the first Lab targets:
 better data (dedup/idle sampling, more varied worlds) before bigger models. Champions stay as published; any
 challenger must beat these numbers on the same recordings.
+
+## Lab-2: near-duplicate filter on Widelands (2026-12-21)
+
+**Question:** does dropping near-duplicate training pictures help a low-margin champion? Flag `--dedup T` in
+`devtools/sim_games/train_from_sim.py` (off by default; a frame is dropped when its 32x18 grey thumbnail differs from
+the last kept frame of the same episode by less than T on 0-255). With T = 4 it drops 82 of 444 Widelands training
+pictures (18%). Paired runs: identical data (`wl-train`), training seeds 1-3 (`--seed`), isolated roots
+`.dev-data/lab/lab2-wl/`, scored on the same fresh recording `wl-test` (364 pictures). Published champion: fresh 0.484.
+
+| Recipe | Seed 1 | Seed 2 | Seed 3 | Passed gate | Mean fresh macro-F1 (passed runs) |
+|---|---|---|---|---|---|
+| Current (no filter) | 0.484 | rejected (held-out 0.21) | 0.440 | 2 / 3 | 0.462 |
+| Near-duplicate filter T=4 | rejected (held-out 0.13) | 0.502 | 0.486 | 2 / 3 | 0.494 |
+
+**Verdict: no win.** The filter's mean is +0.03, but that is smaller than the spread between seeds, and both recipes
+fail the gate on one seed in three. The champion stays as published; the flag stays off by default.
+**Main finding:** Widelands training is unstable across seeds (held-out macro-F1 0.21 to 0.62 for the same data).
+That instability, from a small and uneven dataset, matters more than duplicates. Next Lab step for low-margin games:
+more and more varied recordings (new maps) before any sampling trick, and report seed spread for every challenger.
