@@ -105,3 +105,17 @@ before any run.
   `devtools/sim_games/stk_pilot.py` (record with DART + countdown, train, drive). Tests: `tests/test_kart_pilot.py`.
   Finding: SuperTuxKart already draws its own small minimap in the corner of the picture; ours is a bigger,
   heading-up copy of the same information.
+- **Steps 1-2 done (2026-12-21):** round 0 = 20/20 teacher laps on the 10 training tracks with injected mistakes
+  (milder pushes 0.3-0.8 s; recording may use the game's rescue, tests never do): 15,933 steps. Pilot v0 trained
+  12 epochs (check accuracy 0.84 on held-out steps).
+- **Validation drive check (no rescue, shared speed rule):**
+
+  | Track (seed) | Pilot v0 | Straight |
+  |---|---|---|
+  | scotland (21) | lap 86.9 s, off-road 0% | stuck 0.03 |
+  | volcano_island (21) | lap 144.4 s, off-road 2% | stuck 0.05 |
+  | scotland (22) | lap 86.9 s, off-road 0% | stuck 0.03 |
+  | volcano_island (22) | lap 147.5 s, off-road 2% | stuck 0.05 |
+
+  4/4 laps (the teacher's validation times were 85.9 s and 138.6 s), so no DAgger round is needed. **Pilot v0 is
+  frozen as the student for the final test** (weights sha256 in `pilot_manifest.json`), before any final-test run.

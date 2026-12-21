@@ -48,7 +48,7 @@ def episode(track, controller, *, seed, max_steps, pilot=None, encoder=None, rng
     st, a = pystk2.WorldState(), pystk2.Action()
     rnd = rng or random.Random(seed)
     feats, best, confirmed, last_gain, push, push_dir = [], 0.0, 0, 0, 0, 0.0
-    finished, stuck, lap_time, steps, off, lat = False, False, None, 0, 0, []
+    finished, stuck, lap_time, steps, off, lat, slow, rescues = False, False, None, 0, 0, [], 0, 0
     h = None  # pilot GRU input window of features
     for step in range(max_steps):
         st.update()
@@ -90,7 +90,7 @@ def episode(track, controller, *, seed, max_steps, pilot=None, encoder=None, rng
             if push > 0:
                 steer, push, source = push_dir, push - 1, "mistake"
             elif rnd.random() < dart:
-                push, push_dir = rnd.randint(5, 15), rnd.choice([-1.0, -0.6, 0.6, 1.0])
+                push, push_dir = rnd.randint(3, 8), rnd.choice([-0.6, -0.25, 0.25, 0.6])
         if record is not None:
             record.append({"feat": f.to(torch.float16).numpy(), "map": mmap, "label": kp.steer_bin(teacher),
                            "episode": f"{track}-{seed}", "step": step, "source": source})  # fmt: skip
@@ -99,20 +99,23 @@ def episode(track, controller, *, seed, max_steps, pilot=None, encoder=None, rng
         speed = float(np.linalg.norm(k.velocity))
         acc, brake = kp.speed_rule(speed)
         a.acceleration, a.steer, a.brake, a.drift, a.nitro, a.rescue = acc, float(steer), brake, False, False, False
+        slow = slow + 1 if (step > 60 and speed < 1.0) else 0
+        if record is not None and slow > 30:  # recording only: the game's rescue puts the kart back (never in tests)
+            a.rescue, slow, rescues = True, 0, rescues + 1
         off += 0 if k.is_on_road else 1
         race.step(a)
         steps = step + 1
         if int(k.finished_laps) >= 1 or k.has_finished_race:
             finished, lap_time = True, round(float(st.time), 1)
             break
-        if step - last_gain > stuck_steps and step > 60:
+        if record is None and step - last_gain > stuck_steps and step > 60:
             stuck = True
             break
     race.stop()
     del race
     return {"track": track, "controller": controller, "seed": seed, "finished_lap": finished, "lap_time_s": lap_time,
             "best_progress": round(1.0 if finished else best, 3), "off_road_share": round(off / max(1, steps), 3),
-            "steps": steps, "stuck": stuck, "ms_per_decision": round(sum(lat) / max(1, len(lat)), 2)}  # fmt: skip
+            "steps": steps, "stuck": stuck, "rescues": rescues, "ms_per_decision": round(sum(lat) / max(1, len(lat)), 2)}  # fmt: skip
 
 
 def init_game():
