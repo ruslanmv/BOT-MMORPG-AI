@@ -41,3 +41,14 @@ not good enough for a ✅ Recommended model of a good-looking game. Likely cause
 pictures (Lab-2 showed small datasets are unstable), and dusk/dawn skies look alike in a new biome.
 **Next:** record 3-4 training worlds (many more pictures), maybe merge dawn+dusk into "twilight", then the same
 fresh test on world 202.
+
+## Version 2: three training worlds → published (2026-12-21)
+
+Two more training worlds (seeds 404: 144 pictures, 505: 176 pictures) plus 303 → 562 training pictures. Same fresh
+world 202. AutoTeach gate **accepted**. Fresh test **102 / 227 (45%)**, macro-F1 **0.501** (guessing 0.118, bar 0.218).
+Per class F1: noon 0.94, dusk 0.47, dawn 0.31, night 0.29 (no class near zero). More worlds took macro-F1 from 0.30 to
+0.50. A 3-class version (day / twilight / night, `train_from_sim.py veloren3`) scored macro-F1 0.51 but only 61% vs 59%
+for always-"twilight", so the 4-class model was kept.
+
+✅ Published `ruslanmv/autoteach-veloren-time` as **public** (✅ Recommended; Veloren looks good, owner rule), evidence
+video, Game Library card, benchmark entry. Tutorial: a clean capture is still to be made.

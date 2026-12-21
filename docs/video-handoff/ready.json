@@ -1,6 +1,6 @@
 {
  "schema": "bot-video-handoff.v1",
- "updated": "2026-12-21T02:49Z",
+ "updated": "2026-12-21T06:54Z",
  "rules": [
   "Quote only the verdict text; a FAIL/paused/blocked task is never shown as a pass.",
   "Gameplay footage: >= 30 fps, >= 1280x720, no overlay.",
@@ -402,7 +402,44 @@
     "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-gfootball-ball.mp4"
    },
    "weights_sha256": "31abbae25daaeff487fc33c326ffeaf93462dcef75a095755bcdff98673bc4a7",
-   "tutorial": null,
+   "tutorial": {
+    "title": "Google Research Football AI: Where is the ball?",
+    "video": "tutorials/autoteach-gfootball-ball/tutorial-16x9.mp4",
+    "video_sha256": "207947ceda6a41bd8236af9b3580ba953e645a8a1cdcca89356d01ac33c36c40",
+    "duration": "2:35",
+    "thumbnail": "tutorials/autoteach-gfootball-ball/thumbnail.jpg",
+    "captions_vtt": "tutorials/autoteach-gfootball-ball/captions-en.vtt",
+    "chapters": [
+     [
+      0,
+      "The AI in action"
+     ],
+     [
+      28,
+      "How it works"
+     ],
+     [
+      51,
+      "The honest score"
+     ],
+     [
+      83,
+      "Right, wrong and not scored"
+     ],
+     [
+      104,
+      "Back to the game"
+     ],
+     [
+      126,
+      "Try it yourself"
+     ]
+    ],
+    "short": "tutorials/autoteach-gfootball-ball/tutorial-9x16.mp4",
+    "short_duration": "2:35",
+    "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template 3",
+    "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our rule-based controller plays the yellow team and the model only watches."
+   },
    "rights": "distribution_eligible"
   },
   {
@@ -643,6 +680,21 @@
   },
   {
    "kind": "model",
+   "id": "autoteach-veloren-time",
+   "hf_model": "https://huggingface.co/ruslanmv/autoteach-veloren-time",
+   "audience": "public",
+   "verdict": "45% right in a whole new world (102 of 227 pictures)",
+   "verdict_note": "(the honest test on a world the AI never trained on; see the model card)",
+   "hf_revision": "b3d51838d508d3e8d9003c1d75394928c6c2a4b0",
+   "media": {
+    "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-veloren-time.mp4"
+   },
+   "weights_sha256": "d6afe7370b402712b66f45a9027b5179c8cc6afbaa39d153880d70b12320da71",
+   "tutorial": null,
+   "rights": "distribution_eligible"
+  },
+  {
+   "kind": "model",
    "id": "autoteach-vizdoom-monster",
    "hf_model": "https://huggingface.co/ruslanmv/autoteach-vizdoom-monster",
    "audience": "dev",
@@ -686,7 +738,44 @@
     "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-xonotic-arena.mp4"
    },
    "weights_sha256": "bb55f15be50cd8fc679264cc180a3edee1299389fcb09abee1a4e3084f120d06",
-   "tutorial": null,
+   "tutorial": {
+    "title": "Why Was This Xonotic AI 100% Sure and Wrong?",
+    "video": "tutorials/autoteach-xonotic-arena/tutorial-16x9.mp4",
+    "video_sha256": "faf606af2f1d0dab78195136817a0cd12bbba0ab5e8f8f94be7d1066469f96b3",
+    "duration": "2:37",
+    "thumbnail": "tutorials/autoteach-xonotic-arena/thumbnail.jpg",
+    "captions_vtt": "tutorials/autoteach-xonotic-arena/captions-en.vtt",
+    "chapters": [
+     [
+      0,
+      "The AI in action"
+     ],
+     [
+      26,
+      "How it works"
+     ],
+     [
+      51,
+      "The honest score"
+     ],
+     [
+      91,
+      "Right, wrong and not scored"
+     ],
+     [
+      107,
+      "Back to the game"
+     ],
+     [
+      129,
+      "Try it yourself"
+     ]
+    ],
+    "short": "tutorials/autoteach-xonotic-arena/tutorial-9x16.mp4",
+    "short_duration": "2:37",
+    "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template 3",
+    "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; Xonotic's own built-in bots play; our client spectates and the model only watches."
+   },
    "rights": "distribution_eligible"
   }
  ],

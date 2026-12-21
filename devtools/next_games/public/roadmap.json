@@ -600,12 +600,12 @@
    "id": "veloren",
    "title": "Veloren",
    "genre": "RPG/MMO",
-   "section": "in_development",
+   "section": "available",
    "where": "PC (Linux & Windows)",
-   "headline": null,
+   "headline": "45% right in a whole new world (102 of 227 pictures)",
    "badge": null,
    "image": null,
-   "store": null
+   "store": "veloren-time"
   },
   {
    "id": "xonotic",

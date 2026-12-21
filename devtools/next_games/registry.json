@@ -1,96 +1,20 @@
 {
  "schema": "game-scout.v2",
- "built": "2026-12-21T06:18Z",
+ "built": "2026-12-21T06:54Z",
  "counters": {
   "total_games": 100,
-  "available_models": 22,
-  "currently_developing": 1,
+  "available_models": 23,
+  "currently_developing": 0,
   "training": 0,
-  "passed_evaluation": 34,
+  "passed_evaluation": 35,
   "ready_for_recording": 1,
   "ready_for_studio": 3,
-  "published_tutorials": 2,
+  "published_tutorials": 4,
   "official_ai_license": 2,
   "research_only": 8,
   "restricted": 7
  },
- "active": [
-  {
-   "game_id": "veloren",
-   "title": "Veloren",
-   "genre": "RPG/MMO",
-   "platform": "sandbox",
-   "connects": "Rust client (to build)",
-   "licence": "open",
-   "looks": 5,
-   "viral": 4,
-   "priority": 1,
-   "development": {
-    "stage": "EVALUATING",
-    "current_task": "Time-of-day model v1 trained: fresh 39% / macro-F1 0.30, dusk never recognised -> not published; next: 3-4 training worlds",
-    "active_job": "veloren-time",
-    "last_activity": "2026-12-21T06:18Z",
-    "latest_milestone": null,
-    "next_action": "server runs headless",
-    "blockers": []
-   },
-   "evaluation": {
-    "status": "TESTING",
-    "verdict": null,
-    "evidence": "activity.json"
-   },
-   "model": {
-    "repo": null,
-    "audience": null,
-    "verdict": null
-   },
-   "media": {
-    "status": "SCREENSHOTS_READY",
-    "screenshots": [
-     {
-      "kind": "external_reference",
-      "url": "https://s3.eu-central-2.wasabisys.com/veloren-blog/cdn/597826574095613962/934018935450398750/screenshot_1642716043656.png",
-      "source": "https://veloren.net/blog/devblog-156",
-      "publisher": "veloren.net",
-      "licence": "unknown (research only)",
-      "public_ok": false,
-      "acquired": "2026-12-20",
-      "ok": true,
-      "width": 1920,
-      "height": 1080,
-      "format": "PNG",
-      "aspect": 1.778,
-      "sha256": "b54c4adbb42e689e792c475513cba755b43b5432bd27cd2a4fbb515384604205",
-      "problems": [],
-      "match_review": "needs human check: does it show this game?"
-     }
-    ],
-    "gameplay": [],
-    "replays": [],
-    "event_logs": [],
-    "final_results": [],
-    "tutorial": false,
-    "in_studio_handoff": false
-   },
-   "release": {
-    "status": "INTERNAL",
-    "estimated_date": null
-   },
-   "notes": "server runs headless",
-   "rights": {
-    "category": "distribution_eligible",
-    "software_license": "open",
-    "franchise_ip": "project_or_open",
-    "model_distribution": "allowed",
-    "public_screenshots": true,
-    "public_gameplay": true,
-    "commercial_promotion": "owner_ok",
-    "youtube_clearance": "allowed",
-    "legal_review_required": false,
-    "reason": "Free/open game; check the asset licence when adding media."
-   }
-  }
- ],
+ "active": [],
  "history": [
   {
    "time": "2026-12-20T18:10Z",
@@ -235,6 +159,12 @@
    "game_id": "veloren",
    "event": "start",
    "text": "Time-of-day model v1 trained: fresh 39% / macro-F1 0.30, dusk never recognised -> not published; next: 3-4 training worlds"
+  },
+  {
+   "time": "2026-12-21T06:54Z",
+   "game_id": "veloren",
+   "event": "done",
+   "text": "Published autoteach-veloren-time as public: 45% in a new world, macro-F1 0.50 (3 training worlds)"
   }
  ],
  "games": [
@@ -1896,7 +1826,7 @@
     "verdict": "64% right in 5 new matches (316 of 494 pictures)"
    },
    "media": {
-    "status": "SCREENSHOTS_READY",
+    "status": "VIDEO_COMPLETED",
     "screenshots": [
      {
       "path": "devtools/next_games/media/Xonotic__1.jpg",
@@ -1960,11 +1890,11 @@
     "replays": [],
     "event_logs": [],
     "final_results": [],
-    "tutorial": false,
+    "tutorial": true,
     "in_studio_handoff": false
    },
    "release": {
-    "status": "AVAILABLE",
+    "status": "PUBLISHED",
     "estimated_date": null
    },
    "notes": "+10-15% kills, not yet 70% wins",
@@ -2551,23 +2481,23 @@
    "viral": 4,
    "priority": 1,
    "development": {
-    "stage": "EVALUATING",
-    "current_task": "Time-of-day model v1 trained: fresh 39% / macro-F1 0.30, dusk never recognised -> not published; next: 3-4 training worlds",
-    "active_job": "veloren-time",
-    "last_activity": "2026-12-21T06:18Z",
-    "latest_milestone": null,
+    "stage": "COMPLETED",
+    "current_task": null,
+    "active_job": null,
+    "last_activity": "2026-12-21T06:54Z",
+    "latest_milestone": "Published autoteach-veloren-time as public: 45% in a new world, macro-F1 0.50 (3 training worlds)",
     "next_action": "server runs headless",
     "blockers": []
    },
    "evaluation": {
-    "status": "TESTING",
-    "verdict": null,
-    "evidence": "activity.json"
+    "status": "PASSED",
+    "verdict": "45% right",
+    "evidence": "docs/games/catalog.json"
    },
    "model": {
-    "repo": null,
-    "audience": null,
-    "verdict": null
+    "repo": "ruslanmv/autoteach-veloren-time",
+    "audience": "public",
+    "verdict": "45% right in a whole new world (102 of 227 pictures)"
    },
    "media": {
     "status": "SCREENSHOTS_READY",
@@ -2598,7 +2528,7 @@
     "in_studio_handoff": false
    },
    "release": {
-    "status": "INTERNAL",
+    "status": "AVAILABLE",
     "estimated_date": null
    },
    "notes": "server runs headless",
@@ -4776,7 +4706,7 @@
     "verdict": "86% right on 3 new matches (744 of 863 pictures)"
    },
    "media": {
-    "status": "SCREENSHOTS_READY",
+    "status": "VIDEO_COMPLETED",
     "screenshots": [
      {
       "path": "devtools/next_games/media/Google_Research_Football__1.jpg",
@@ -4815,11 +4745,11 @@
     "replays": [],
     "event_logs": [],
     "final_results": [],
-    "tutorial": false,
+    "tutorial": true,
     "in_studio_handoff": false
    },
    "release": {
-    "status": "AVAILABLE",
+    "status": "PUBLISHED",
     "estimated_date": null
    },
    "notes": "3D football; 'AI learns football'",
