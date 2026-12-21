@@ -300,17 +300,20 @@ def test_install_route_needs_a_token_and_refuses_unknown_games(tmp_path):
     assert calls == ["miniworld"]
 
 
-def test_model_store_ui_has_install_button_and_friendly_texts():
+def test_model_store_ui_is_simple_download_then_play():
     js = (ROOT / "tauri-ui/js/modelstore.js").read_text(encoding="utf-8")
+    # the card shows only Download, then ▶ Play (owner, 2026-12-21: "make simpler as was before")
+    assert '📥 Install game"' not in js and "🌐 Game page ↗" not in js
+    # the game help opens only when ▶ Play is pressed and the game is missing
+    assert "function renderNeedGame()" in js and "🎮 You need the game first" in js
     assert (
         '"/premium/play/install"' in js
-        and "📥 Install game" in js
-        and "🌐 Get the game ↗" in js
+        and "📥 Install it for me" in js
+        and "🌐 Game website ↗" in js
     )
     assert (
-        "🌐 Game page ↗" in js
-    )  # players can always download the game themselves instead
-    assert "then press ▶ Play" in js and "✓ Game ready! Press ▶ Play." in js
+        "Download one, then press ▶ Play." in js and "✓ Game ready! Press ▶ Play." in js
+    )
 
 
 def test_download_button_stays_and_tells_the_next_step():

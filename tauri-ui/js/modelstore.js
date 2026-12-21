@@ -17,7 +17,7 @@
     view: "browse", loaded: false, loading: false, error: "", models: [], installed: new Set(), chip: "all", query: "",
     busy: new Set(), msg: "", bad: false, detail: null, detailRepo: "", confirm: null, accept: false,
     tryRepo: "", tryImg: "", tryOut: null, tryBusy: false, tryErr: "",
-    play: new Map(), playStatus: null, playTimer: null,  // ▶ Play: downloaded runnable packages by repo_id
+    play: new Map(), playStatus: null, playTimer: null, needGame: null,  // ▶ Play: downloaded runnable packages by repo_id
   };
 
   async function api(method, path, payload) {
@@ -103,7 +103,7 @@
   // 📥 Install game: free games from a fixed list, installed by the app (the player types nothing)
   async function installGame(m) {
     const p = st.play.get(m.repo_id); if (!p || !p.install) return;
-    if (p.install.how === "site") { openExternal(p.install.url); say("🌐 Get the game from its official website, then come back and press ▶ Play."); return; }
+    if (p.install.how === "site") { openExternal(p.install.url); return; }
     try { await api("POST", "/premium/play/install", { game_id: p.game_id }); say("📥 Installing the game… this can take a few minutes."); }
     catch (e) { say(errInfo(e).text, true); return; }
     pollInstall(m);
@@ -112,7 +112,7 @@
     await loadPlay(); render();
     const p = st.play.get(m.repo_id), i = p && p.install;
     if (i && i.state === "installing") { setTimeout(() => pollInstall(m), 3000); return; }
-    if (p && p.playable) say("✓ Game ready! Press ▶ Play.");
+    if (p && p.playable) { st.needGame = null; render(); say("✓ Game ready! Press ▶ Play."); }
     else if (i && i.state === "error") say("The game could not be installed: " + (i.error || "unknown error"), true);
     else if (i && i.state === "done") say("🔄 Installed. Restart the app to finish.");
   }
@@ -153,7 +153,8 @@
     await loadPlay(); render();
     const p = st.play.get(m.repo_id);
     if (p && p.playable) say("✓ AI downloaded. Press ▶ Play to watch it play.");
-    else if (p) say("✓ AI downloaded. " + p.reason + (p.install ? " 👉 press 📥 Install game or 🌐 Game page." : ""));
+    else if (p && p.install) say("✓ AI downloaded. Press ▶ Play.");
+    else if (p) say("✓ AI downloaded. " + p.reason);
   }
 
   async function openDetails(m) {
@@ -189,7 +190,7 @@
     } else {
       r.appendChild(h("div", { class: "ms-grid" }, list.map(card)));
     }
-    if (st.chip === "runnable") r.appendChild(h("p", { class: "ms-dim ms-devnote" }, "🎮 These AIs really play! Download one, get the game (📥 Install game or 🌐 Game page), then press ▶ Play. ■ Stop works any time."));
+    if (st.chip === "runnable") r.appendChild(h("p", { class: "ms-dim ms-devnote" }, "🎮 These AIs really play! Download one, then press ▶ Play. ■ Stop works any time."));
     if (st.chip === "dev") r.appendChild(h("p", { class: "ms-dim ms-devnote" }, "🧪 Test worlds are simple free games we use to tune and test the AI. They work, but they are made for developers, not for playing."));
     r.appendChild(h("div", { class: "ms-note" },
       h("strong", {}, "🎮 Share your own models"),
@@ -197,6 +198,7 @@
       h("p", { class: "ms-dim" }, "Every download is checked, then added to My models as “testing”. Nothing is switched on by itself.")));
     if (st.detail) r.appendChild(renderDrawer());
     if (st.confirm) r.appendChild(renderConfirm());
+    if (st.needGame) r.appendChild(renderNeedGame());
   }
 
   function badge(m) {
@@ -215,17 +217,10 @@
     if (playing() && st.playStatus.policy_id === (p && p.policy_id))
       return h("button", { type: "button", class: "ms-btn ms-btn--stop", onclick: (e) => { e.stopPropagation(); stopPlay(); } }, "■ Stop");
     const why = !p ? "🔄 Restart the app to finish" : p.playable ? "" : p.reason;
-    const play = h("button", { type: "button", class: "ms-btn ms-btn--play", disabled: !p || !p.playable || playing(), title: why || "The AI plays the game in its own window",
-      onclick: (e) => { e.stopPropagation(); startPlay(m); } }, "▶ Play");
-    const i = p && !p.playable && p.install;
-    if (!i) return play;
-    const installing = i.state === "installing";
-    const get = h("button", { type: "button", class: "ms-btn ms-btn--primary ms-btn--install", disabled: installing,
-      onclick: (e) => { e.stopPropagation(); installGame(m); } },
-      i.how === "site" ? "🌐 Get the game ↗" : installing ? "📥 Installing…" : "📥 Install game");
-    const page = i.how === "pip" && i.url ? h("button", { type: "button", class: "ms-btn", title: "Download the game yourself from its official page",
-      onclick: (e) => { e.stopPropagation(); openExternal(i.url); } }, "🌐 Game page ↗") : null;
-    return h("span", { class: "ms-playpair" }, get, page, play);
+    const needsGame = !!(p && !p.playable && p.install);  // ▶ Play opens the small "get the game" box
+    return h("button", { type: "button", class: "ms-btn ms-btn--play", disabled: !p || (!p.playable && !needsGame) || playing(),
+      title: why || "The AI plays the game in its own window",
+      onclick: (e) => { e.stopPropagation(); if (needsGame) { st.needGame = m; render(); } else startPlay(m); } }, "▶ Play");
   }
   function owner(m) { return m.repo_id.split("/")[0]; }
 
@@ -242,8 +237,8 @@
         h("div", { class: "ms-icon", "aria-hidden": "true" }, ICON[m.genre] || "🎮"),
         h("div", { class: "ms-head" }, h("h4", {}, m.title), h("p", { class: "ms-dim" }, [m.game || "Game", m.license].filter(Boolean).join(" · "))),
         badges(m)),
-      m.kind === "runnable" && st.installed.has(m.repo_id) && st.play.get(m.repo_id) && !st.play.get(m.repo_id).playable
-        ? h("p", { class: "ms-dim ms-playwhy" }, st.play.get(m.repo_id).reason + (st.play.get(m.repo_id).install ? " 👉" : "")) : null,
+      m.kind === "runnable" && st.installed.has(m.repo_id) && st.play.get(m.repo_id) && !st.play.get(m.repo_id).playable && !st.play.get(m.repo_id).install
+        ? h("p", { class: "ms-dim ms-playwhy" }, st.play.get(m.repo_id).reason) : null,
       h("p", { class: "ms-sum" }, m.summary || "No description yet."),
       h("div", { class: "ms-meta" }, m.score ? h("span", { class: "ms-score" }, "🏆 " + m.score) : null, !m.approved ? h("span", { class: "ms-dim" }, "by " + owner(m)) : null),
       actions);
@@ -306,6 +301,24 @@
         h("button", { type: "button", class: "ms-btn", onclick: () => { st.confirm = null; render(); } }, "Cancel"),
         h("button", { type: "button", class: "ms-btn ms-btn--primary", disabled: !st.accept, onclick: () => download(m, true) }, "Install")));
     setTimeout(() => box.querySelector("input")?.focus(), 0);
+    return h("div", { class: "ms-overlay center" }, box);
+  }
+
+  // the "get the game" box: opens only when ▶ Play is pressed and the free game is not on this PC yet
+  function renderNeedGame() {
+    const m = st.needGame, p = st.play.get(m.repo_id) || {}, i = p.install || {};
+    const close = () => { st.needGame = null; render(); };
+    const installing = i.state === "installing";
+    const box = h("div", { class: "ms-dialog", role: "dialog", "aria-modal": "true", "aria-labelledby": "ms-game-h", tabindex: "-1",
+      onkeydown: (e) => { if (e.key === "Escape") close(); } },
+      h("h3", { id: "ms-game-h" }, "🎮 You need the game first"),
+      h("p", {}, `This AI plays ${m.game || "a free game"}. The game is free: get it once, then press ▶ Play.`),
+      h("div", { class: "ms-actions" },
+        i.how === "pip" ? h("button", { type: "button", class: "ms-btn ms-btn--primary", disabled: installing, onclick: () => installGame(m) },
+          installing ? "📥 Installing…" : "📥 Install it for me") : null,
+        i.url ? h("button", { type: "button", class: "ms-btn", onclick: () => openExternal(i.url) }, "🌐 Game website ↗") : null,
+        h("button", { type: "button", class: "ms-btn", onclick: close }, "Cancel")));
+    setTimeout(() => box.querySelector("button")?.focus(), 0);
     return h("div", { class: "ms-overlay center" }, box);
   }
 

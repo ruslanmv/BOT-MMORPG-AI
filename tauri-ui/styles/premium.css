@@ -416,5 +416,3 @@ div.pm-blockers { padding-left: 14px; }
 .ms-btn--play:disabled { opacity: .5; cursor: not-allowed; }
 .ms-btn--stop { background: #dc2626; color: #fff; border-color: #dc2626; font-weight: 800; }
 .ms-playwhy { font-size: 12px; margin: 4px 0 0; }
-.ms-playpair { display: inline-flex; gap: 6px; flex-wrap: wrap; }
-.ms-btn--install { font-weight: 800; }

@@ -135,6 +135,6 @@ no Play button without PASS evidence) and UI screenshots.
     (32% vs 38% wings level on seed 1, with 36 vs 31 samples). Both are below the recorded 57% because this sandbox
     drew FlightGear about 3x slower that day (31 samples per minute vs 90). The score depends on how fast the PC draws
     the game; the decision time limit for FlightGear is 2 s so slow PCs are not stopped early.
-- **Download stays as it was** (owner, 2026-12-21: our videos show it). After Download of a runnable model the card
+- **Simple card, as before** (owner, 2026-12-21): Download, then ✓ Installed + ▶ Play. If the game is missing, ▶ Play opens a small box: 📥 Install it for me / 🌐 Game website ↗ / Cancel (screenshot `docs/images/model-store/store-needgame.png`).
   shows ▶ Play at once and says the next step. Getting the game stays the player's choice: one
   click 📥 Install game where we can, or 🌐 Game page ↗ (official site) for every game.
