@@ -81,3 +81,11 @@ new runnable games with their play scores.
 - **Miniworld (tier B, hybrid): PASS** 20/20 new rooms vs random 4/20 → runnable #3 (`docs/miniworld-play.md`). Fast route found: published watch models with >0.95 fresh F1 + a fixed rule (pre-declared) can become runnable players; next ViZDoom (monster left/ahead/right → turn/shoot), Lunar pad, KAZ.
 - **ViZDoom (tier B, hybrid): FAIL** 5.75 kills vs spin 4.55, needed +2.0 (`docs/vizdoom-play.md`). Not runnable. Runnable count stays 3 (CarRacing, FlightGear, Miniworld). Next: KAZ (danger/safe → move away) and Lunar pad.
 
+- **Check-in 2026-12-21 16:35 — the "watch model + fixed rule" shortcut is used up for tier B.** It worked for Miniworld,
+  where "where is the target?" is the whole task. It failed for ViZDoom (aiming alone is not enough). The remaining
+  watch models do not carry what a player needs: KAZ says only "danger / safe" for the whole field (no position, so
+  no aiming), and the Lunar pad model says where the pad is but nothing about speed or thrust. Hybrids on top of them
+  are not run (they would fail for a reason we already know). The remaining tier B games need **learned players**
+  (the CarRacing recipe: teacher → student → DAgger → closed-loop gate), one game at a time; the first such design is
+  SuperTuxKart (`docs/stk-runnable-design.md`, waiting for the owner's go). Tier A still waits for the owner's
+  "do scripted bots count?". Runnable count: 3.
