@@ -78,3 +78,13 @@ reach 1.0. **Verdict: PASS** (0.570 ≥ hands-off 0.056 + 0.25 = 0.306, and ≥ 
 "keeps the wings level through a minute of repeated gusts, from the picture alone (height held by a
 simple rule)". It stays below the classical controller that reads the true roll. Not claimed:
 heading, navigation, take-off or landing. Per-run data: `docs/g03-results/steady-*.json`.
+
+## Game-time variant for HD filming (2026-12-21): not passed, recorded
+
+Asked by the AI Video Studio (HD film on a CPU-only machine). Pre-declared in `devtools/play/fg_gametime.py`: sim at 0.25x,
+everything timed on `sim/time/elapsed-sec`, one AI decision per 1.0 s of game time, 1280x720 window, same pass rule.
+Probe (KSQL seed 1, not filmed): 0.508. Batch (`devtools/play/fg_gametime_batch.sh`): the first flight, filmed at
+7.5 fps, scored **0.393** (56 control steps in 60 s of game time: FlightGear draws ~2 fps at 1280x720 on llvmpipe and
+its property server answers once per drawn frame); the sandbox then restarted and stopped the batch. Verdict: this
+sandbox cannot run the pilot at 1280x720 well enough to film it in HD. The published real-time result (0.570, PASS)
+stays the evidence; an HD film needs the owner's PC with a GPU (devtools/windows_pc job queue).
