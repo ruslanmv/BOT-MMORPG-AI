@@ -4832,7 +4832,7 @@ fn premium_route_allowed(method: &str, path: &str) -> bool {
         ("GET", ["teacher", "settings"]) | ("POST", ["teacher", "settings"]) | ("POST", ["teacher", "local", "models"]) => true,
         // ▶ Play for downloaded runnable packages: free offline games only, Stop always allowed.
         ("GET", ["play", "packages"]) | ("GET", ["play", "policies"]) | ("GET", ["play", "status"]) => true,
-        ("POST", ["play", "start"]) | ("POST", ["play", "stop"]) => true,
+        ("POST", ["play", "start"]) | ("POST", ["play", "stop"]) | ("POST", ["play", "install"]) => true,
         _ => false,
     }
 }
@@ -7291,6 +7291,8 @@ mod tests {
         assert!(premium_route_allowed("GET", "/premium/play/status"));
         assert!(premium_route_allowed("POST", "/premium/play/start"));
         assert!(premium_route_allowed("POST", "/premium/play/stop"));
+        assert!(premium_route_allowed("POST", "/premium/play/install"));
+        assert!(!premium_route_allowed("GET", "/premium/play/install"));
         assert!(!premium_route_allowed("POST", "/premium/play/packages"));
         assert!(!premium_route_allowed("DELETE", "/premium/play/stop"));
         assert!(premium_route_allowed("GET", "/premium/store/installed"));

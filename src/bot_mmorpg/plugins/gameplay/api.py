@@ -3,7 +3,7 @@
 Same ``x-auth-token`` header as the other sidecar routes; controlling a game (start/stop) always
 needs a token, even in development. Mounted by the sidecar under ``/premium`` (owner go-ahead
 2026-12-21, docs/play-runtime-design.md), so the Rust shell's ``premium_api`` allowlist applies:
-``/premium/play/{packages,policies,status,start,stop}``.
+``/premium/play/{packages,policies,status,start,stop,install}``.
 """
 
 from __future__ import annotations
@@ -14,6 +14,10 @@ from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel
 
 from .play import PlayError, PlayManager
+
+
+class InstallBody(BaseModel):
+    game_id: str
 
 
 class StartBody(BaseModel):
@@ -27,6 +31,7 @@ def make_play_router(
     expected_token: Optional[str],
     manager: PlayManager,
     packages: Optional[Callable[[], List[Dict[str, Any]]]] = None,
+    install: Optional[Callable[[str], Dict[str, Any]]] = None,
 ) -> APIRouter:
     router = APIRouter(prefix="/play", tags=["play"])
 
@@ -51,6 +56,21 @@ def make_play_router(
         """Downloaded runnable packages: playable here or not, and why (e.g. install the game first)."""
         read(x_auth_token)
         return {"packages": packages() if packages else []}
+
+    @router.post("/install")
+    async def install_game(
+        body: InstallBody, x_auth_token: Optional[str] = Header(default=None)
+    ):
+        """Install a free game from the fixed list (Install button); progress shows in /packages."""
+        control(x_auth_token)
+        if install is None:
+            raise HTTPException(
+                status_code=404, detail="installing games is not available here"
+            )
+        try:
+            return install(body.game_id)
+        except ValueError as e:
+            raise HTTPException(status_code=409, detail=str(e)) from e
 
     @router.get("/status")
     async def status(x_auth_token: Optional[str] = Header(default=None)):

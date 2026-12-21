@@ -121,3 +121,20 @@ no Play button without PASS evidence) and UI screenshots.
   recording: 0.542 / 0.615 / 0.543 vs recorded 0.611 / 0.568 / 0.662 (real time: close, not identical). Screen
   recording costs CPU and lowers the decision rate (KNUQ 0.464 with recording, 0.543 without), so Play runs without
   recording by default.
+
+## Progress 2026-12-21: three runnable games play in the app
+
+- ▶ Play now has players for **CarRacing, Miniworld and FlightGear** (`src/bot_mmorpg/plugins/gameplay/games/`).
+- **📥 Install game**: CarRacing and Miniworld install with one click into the app's own Python (fixed list in
+  `packages.GAMES`, route `POST /premium/play/install`, token required). FlightGear shows **🌐 Get the game ↗**
+  (official site). Screenshot: `docs/images/model-store/store-install.png`.
+- Friendlier texts: "🎮 Get the game first 👉", "⏳ Play is coming soon for this game", "✓ Game ready! Press ▶ Play."
+- Checked end to end with the real downloaded packages:
+  - Miniworld: rooms 1000 and 1007 reached the box in 47 and 36 steps, **exactly** the recorded test; room 2042 also reached.
+  - FlightGear: the app player and the original test script give the same result under the same conditions
+    (32% vs 38% wings level on seed 1, with 36 vs 31 samples). Both are below the recorded 57% because this sandbox
+    drew FlightGear about 3x slower that day (31 samples per minute vs 90). The score depends on how fast the PC draws
+    the game; the decision time limit for FlightGear is 2 s so slow PCs are not stopped early.
+- **Download stays as it was** (owner, 2026-12-21: our videos show it). After Download of a runnable model the card
+  shows ▶ Play at once and says the next step. Getting the game stays the player's choice: one
+  click 📥 Install game where we can, or 🌐 Game page ↗ (official site) for every game.

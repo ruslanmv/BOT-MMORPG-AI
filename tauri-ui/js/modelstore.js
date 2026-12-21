@@ -84,6 +84,7 @@
     const g = s.game || {};
     if (s.state === "error") return "The game stopped with an error: " + (s.error || "unknown");
     if (s.state === "stopped") return "Stopped. Controls released.";
+    if (g.outcome) return "Finished: " + g.outcome + ".";
     if (typeof g.progress === "number") return `Finished: the AI covered ${Math.round(g.progress * 100)}% of the track` + (typeof g.grass_share === "number" ? `, on grass ${Math.round(g.grass_share * 100)}% of the time.` : ".");
     return "Finished.";
   }
@@ -98,6 +99,22 @@
     try { st.playStatus = await api("POST", "/premium/play/start", { policy_id: p.policy_id, seed: Math.floor(Math.random() * 100000) }); say("▶ The AI is playing in the game window. Press ■ Stop any time."); }
     catch (e) { say(errInfo(e).text, true); return; }
     render(); pollPlay();
+  }
+  // 📥 Install game: free games from a fixed list, installed by the app (the player types nothing)
+  async function installGame(m) {
+    const p = st.play.get(m.repo_id); if (!p || !p.install) return;
+    if (p.install.how === "site") { openExternal(p.install.url); say("🌐 Get the game from its official website, then come back and press ▶ Play."); return; }
+    try { await api("POST", "/premium/play/install", { game_id: p.game_id }); say("📥 Installing the game… this can take a few minutes."); }
+    catch (e) { say(errInfo(e).text, true); return; }
+    pollInstall(m);
+  }
+  async function pollInstall(m) {
+    await loadPlay(); render();
+    const p = st.play.get(m.repo_id), i = p && p.install;
+    if (i && i.state === "installing") { setTimeout(() => pollInstall(m), 3000); return; }
+    if (p && p.playable) say("✓ Game ready! Press ▶ Play.");
+    else if (i && i.state === "error") say("The game could not be installed: " + (i.error || "unknown error"), true);
+    else if (i && i.state === "done") say("🔄 Installed. Restart the app to finish.");
   }
   async function stopPlay() {
     try { st.playStatus = await api("POST", "/premium/play/stop"); } catch (e) { say(errInfo(e).text, true); }
@@ -128,6 +145,15 @@
       say(info.code === "community_ok_needed" ? "" : "Download refused: " + info.text, info.code !== "community_ok_needed");
     }
     st.busy.delete(m.repo_id); render();
+    if (m.kind === "runnable" && st.installed.has(m.repo_id)) await afterRunnableDownload(m);
+  }
+
+  // after Download of a runnable model: get the Play state right away and say the next step
+  async function afterRunnableDownload(m) {
+    await loadPlay(); render();
+    const p = st.play.get(m.repo_id);
+    if (p && p.playable) say("✓ AI downloaded. Press ▶ Play to watch it play.");
+    else if (p) say("✓ AI downloaded. " + p.reason + (p.install ? " 👉 press 📥 Install game or 🌐 Game page." : ""));
   }
 
   async function openDetails(m) {
@@ -163,7 +189,7 @@
     } else {
       r.appendChild(h("div", { class: "ms-grid" }, list.map(card)));
     }
-    if (st.chip === "runnable") r.appendChild(h("p", { class: "ms-dim ms-devnote" }, "🎮 Runnable: the AI really plays these games. Download one, install the free game, then press ▶ Play to watch it. ■ Stop always works."));
+    if (st.chip === "runnable") r.appendChild(h("p", { class: "ms-dim ms-devnote" }, "🎮 These AIs really play! Download one, get the game (📥 Install game or 🌐 Game page), then press ▶ Play. ■ Stop works any time."));
     if (st.chip === "dev") r.appendChild(h("p", { class: "ms-dim ms-devnote" }, "🧪 Test worlds are simple free games we use to tune and test the AI. They work, but they are made for developers, not for playing."));
     r.appendChild(h("div", { class: "ms-note" },
       h("strong", {}, "🎮 Share your own models"),
@@ -188,9 +214,18 @@
     if (m.kind !== "runnable" || !st.installed.has(m.repo_id)) return null;
     if (playing() && st.playStatus.policy_id === (p && p.policy_id))
       return h("button", { type: "button", class: "ms-btn ms-btn--stop", onclick: (e) => { e.stopPropagation(); stopPlay(); } }, "■ Stop");
-    const why = !p ? "Restart the app to finish setting up this model." : p.playable ? "" : p.reason;
-    return h("button", { type: "button", class: "ms-btn ms-btn--play", disabled: !p || !p.playable || playing(), title: why || "The AI plays the game in its own window",
+    const why = !p ? "🔄 Restart the app to finish" : p.playable ? "" : p.reason;
+    const play = h("button", { type: "button", class: "ms-btn ms-btn--play", disabled: !p || !p.playable || playing(), title: why || "The AI plays the game in its own window",
       onclick: (e) => { e.stopPropagation(); startPlay(m); } }, "▶ Play");
+    const i = p && !p.playable && p.install;
+    if (!i) return play;
+    const installing = i.state === "installing";
+    const get = h("button", { type: "button", class: "ms-btn ms-btn--primary ms-btn--install", disabled: installing,
+      onclick: (e) => { e.stopPropagation(); installGame(m); } },
+      i.how === "site" ? "🌐 Get the game ↗" : installing ? "📥 Installing…" : "📥 Install game");
+    const page = i.how === "pip" && i.url ? h("button", { type: "button", class: "ms-btn", title: "Download the game yourself from its official page",
+      onclick: (e) => { e.stopPropagation(); openExternal(i.url); } }, "🌐 Game page ↗") : null;
+    return h("span", { class: "ms-playpair" }, get, page, play);
   }
   function owner(m) { return m.repo_id.split("/")[0]; }
 
@@ -208,7 +243,7 @@
         h("div", { class: "ms-head" }, h("h4", {}, m.title), h("p", { class: "ms-dim" }, [m.game || "Game", m.license].filter(Boolean).join(" · "))),
         badges(m)),
       m.kind === "runnable" && st.installed.has(m.repo_id) && st.play.get(m.repo_id) && !st.play.get(m.repo_id).playable
-        ? h("p", { class: "ms-dim ms-playwhy" }, "▶ " + st.play.get(m.repo_id).reason) : null,
+        ? h("p", { class: "ms-dim ms-playwhy" }, st.play.get(m.repo_id).reason + (st.play.get(m.repo_id).install ? " 👉" : "")) : null,
       h("p", { class: "ms-sum" }, m.summary || "No description yet."),
       h("div", { class: "ms-meta" }, m.score ? h("span", { class: "ms-score" }, "🏆 " + m.score) : null, !m.approved ? h("span", { class: "ms-dim" }, "by " + owner(m)) : null),
       actions);
