@@ -16,5 +16,18 @@ of a round room; monsters come from all sides; 26 bullets; the episode ends at d
 hybrid mean kills ≥ max(random mean, spin mean) + 2.0. Seeds 500–504 are for checking the script only (no tuning
 of the rule or the model).
 
-## Results
-(filled in after the final run)
+## Results (final run, seeds 1000–1019, run once)
+
+| Player | Mean kills | Per game |
+|---|---|---|
+| hybrid (model + rule) | **5.75** | 4 7 5 6 7 5 4 7 5 7 5 6 5 4 6 7 7 5 7 6 |
+| spin (turn right + shoot) | 4.55 | 5 5 6 4 4 4 6 6 5 3 3 4 3 5 5 4 3 4 7 5 |
+| random | 1.35 | 0 2 1 1 2 1 0 3 0 1 4 0 1 2 2 2 2 2 1 0 |
+
+**Verdict: FAIL.** The rule needs hybrid ≥ 4.55 + 2.0 = 6.55; the hybrid got 5.75. It beats spin in 14 of 20 games
+(2 ties) and random in all of them, but not by the margin we set. ViZDoom is **not runnable**; the rule is not changed
+after the fact. Files: `docs/vizdoom-play-results/summary-*.json`.
+
+**Why (looking at the run, for the next attempt):** the hybrid dies in every game: it only knows where the nearest
+monster is, not that 26 bullets run out or that a monster behind it is hitting it. Ideas for a later, newly
+declared test: a "monster close / hurt" input, or a learned student instead of the fixed rule.
