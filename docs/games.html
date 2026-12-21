@@ -520,7 +520,7 @@ footer a{color:var(--gold)}
 .game .cover{position:relative;aspect-ratio:16/9;background:linear-gradient(135deg,#1b1f3a,#0b2a3a);display:flex;align-items:center;justify-content:center;font-size:56px}
 .game .cover img{width:100%;height:100%;object-fit:cover;display:block}
 .badge{position:absolute;top:10px;left:10px;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.65);border:1px solid var(--border)}
-.badge.ready{color:var(--green);border-color:var(--green)} .badge.test{color:var(--gold);border-color:var(--gold-dim)} .badge.soon{color:var(--purple);border-color:var(--purple)}
+.badge.ready{color:var(--green);border-color:var(--green)} .badge.run{color:#38bdf8;border-color:#38bdf8} .badge.test{color:var(--gold);border-color:var(--gold-dim)} .badge.soon{color:var(--purple);border-color:var(--purple)}
 .game .body{padding:16px;display:flex;flex-direction:column;gap:8px;flex:1}
 .game h4{margin:0;color:var(--text-bright);font-size:18px}
 .game h4 a{color:inherit;text-decoration:none}.game h4 a:hover{color:var(--cyan)}
@@ -670,6 +670,21 @@ footer a{color:var(--gold)}
         </details>
         <p class="fine">Tutorial made with <a href="https://github.com/ruslanmv/ai-video-studio" rel="noopener">AI Video Studio</a> · narrated by an AI voice · real gameplay.</p>
       </aside>
+    </div>
+  </div>
+</section>
+
+<section id="runnable">
+  <div class="section-inner reveal">
+    <span class="section-label cyan">🎮 Runnable</span>
+    <h2>The AI Plays the Game</h2>
+    <p class="section-desc">These AIs don't just watch: they press the controls and really play. Each one passed a real playing test on new levels, against simple drivers. Download it, press ▶ Play, and watch it go.</p>
+    <div class="shelf" id="runShelf">
+      <article class="game" data-store="carracing-play" data-genre="driving">
+        <div class="cover"><img src="images/catalog/carracing-play.jpg" alt="CarRacing: the AI driving" loading="lazy"><span class="badge run">🎮 Runnable</span></div>
+        <div class="body"><h4><a href="#game=carracing-play">CarRacing</a></h4><div class="meta">Top-down racing · MIT · 🧪 test world</div><p>The AI steers the car by itself, from the picture alone.</p><div class="score">🏁 58% of 10 new tracks, never on grass (driving straight: 8%)</div>
+          <div class="acts"><a href="https://gymnasium.farama.org/environments/box2d/car_racing/" rel="noopener">Get the game</a><a href="https://huggingface.co/ruslanmv/autoteach-carracing-play/resolve/main/evidence.mp4" rel="noopener">▶ Watch it drive</a><a class="ai" href="https://huggingface.co/ruslanmv/autoteach-carracing-play" rel="noopener">Get the AI</a></div></div>
+      </article>
     </div>
   </div>
 </section>

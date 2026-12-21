@@ -192,6 +192,18 @@ def approved_list(fetch: Fetch = _fetch) -> Dict[str, Dict[str, Any]]:
     return out
 
 
+KINDS = ("watch", "runnable")
+
+
+def kind_of(entry: Optional[Dict[str, Any]]) -> str:
+    """ "runnable" only for an approved play package (the AI really plays); every other model is "watch"."""
+    return (
+        "runnable"
+        if isinstance(entry, dict) and entry.get("kind") == "runnable"
+        else "watch"
+    )
+
+
 def search(
     query: str = "", fetch: Fetch = _fetch, include_dev: bool = False
 ) -> List[Dict[str, Any]]:
@@ -223,6 +235,7 @@ def search(
             )
             if c["audience"] == "dev" and not include_dev:
                 continue
+            c["kind"] = kind_of(approved.get(c["repo_id"]))
             out.append(c)
     return sorted(
         out,

@@ -1871,6 +1871,11 @@ def t_model_publish(a: dict[str, Any]) -> dict[str, Any]:
             "repo_id": {"type": "string"},
             "confirm": {"type": "boolean"},
             "audience": {"type": "string", "enum": ["dev", "public"]},
+            "kind": {
+                "type": "string",
+                "enum": ["watch", "runnable"],
+                "description": "runnable = play package whose play_manifest.json evidence says PASS (the AI really plays)",
+            },
         },
         ["repo_id", "confirm"],
     ),
@@ -1884,8 +1889,20 @@ def t_model_approve(a: dict[str, Any]) -> dict[str, Any]:
     audience = a.get("audience") or "dev"
     if audience not in ("dev", "public"):
         raise ToolError("audience must be dev or public")
+    kind = (
+        a.get("kind") or "watch"
+    )  # "runnable" only for a play package with PASS evidence
+    if kind not in ("watch", "runnable"):
+        raise ToolError("kind must be watch or runnable")
     return run(
-        [project_python(), str(ADMIN), "approve", repo_id, f"--audience={audience}"],
+        [
+            project_python(),
+            str(ADMIN),
+            "approve",
+            repo_id,
+            f"--audience={audience}",
+            f"--kind={kind}",
+        ],
         timeout=900,
     )
 

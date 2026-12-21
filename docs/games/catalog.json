@@ -617,7 +617,7 @@
     {
      "kind": "evidence",
      "label": "🔬 Test clip",
-     "sub": "the AI in a new world",
+     "sub": "the AI on new levels",
      "poster": "images/catalog/veloren.jpg",
      "src": "autoteach-veloren-time.mp4"
     }
@@ -2145,6 +2145,73 @@
     "images/gallery/openarena-arena-2.jpg",
     "images/gallery/openarena-arena-3.jpg"
    ]
+  },
+  {
+   "id": "carracing-play",
+   "repo": "ruslanmv/autoteach-carracing-play",
+   "audience": "dev",
+   "badge": "🎮 Runnable",
+   "genre": "driving",
+   "title": "CarRacing (the AI drives)",
+   "cover": "images/catalog/carracing-play.jpg",
+   "card_line": "The AI steers the car by itself, from the picture alone.",
+   "score_line": "58% of 10 new tracks, never on grass (driving straight: 8%)",
+   "pitch": "A free top-down racing game. Our AI looks at the picture and steers the car itself, 50 times a second.",
+   "verdict": {
+    "headline": "Drives 58% of the track",
+    "detail": "on 10 new tracks in 20 s each, never on grass",
+    "note": "(a real playing test: driving straight covers 8%, random steering 5%; see the model card)"
+   },
+   "facts": [
+    [
+     "What the AI does",
+     "Steers the car by itself from the picture (gas and brake: a simple shared rule)."
+    ],
+    [
+     "Honest test",
+     "10 new tracks: 58% covered, 0% on grass. Straight 8%, random 5%, the teacher 79%."
+    ],
+    [
+     "Runs on",
+     "Your PC, offline. No graphics card needed."
+    ],
+    [
+     "Game",
+     "CarRacing (Gymnasium) · free · open source · MIT"
+    ]
+   ],
+   "tags": [
+    "Runnable",
+    "Racing",
+    "Test world",
+    "Free",
+    "Open source",
+    "Offline"
+   ],
+   "links": {
+    "ai": "https://huggingface.co/ruslanmv/autoteach-carracing-play",
+    "game": "https://gymnasium.farama.org/environments/box2d/car_racing/"
+   },
+   "requirements": [
+    [
+     "App",
+     "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+     "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+    ]
+   ],
+   "media": [
+    {
+     "kind": "evidence",
+     "label": "🎮 The AI driving",
+     "sub": "2 new tracks, real speed",
+     "poster": "images/catalog/carracing-play.jpg",
+     "src": "autoteach-carracing-play.mp4"
+    }
+   ],
+   "tutorial": null,
+   "listed": true,
+   "screenshots": [],
+   "kind": "runnable"
   }
  ]
 }
