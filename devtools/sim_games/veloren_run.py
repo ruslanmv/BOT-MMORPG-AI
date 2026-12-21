@@ -4,12 +4,14 @@ Runs the real Veloren client (voxygen, wgpu GL backend on llvmpipe under Xvfb) i
 made from --seed, enters "Spectate World" (free camera, no character) and flies around. The label is the time of
 day we set with the game's own chat command, so the answer comes from the game:
 
-  time: dawn (/time dawn) | noon (/time noon) | dusk (/time dusk) | night (/time midnight)
+  time: dawn (/time 06:00) | noon (/time 12:00) | dusk (/time 18:45) | night (/time 00:30)
 
 Pictures are a centre crop of the 1280x720 screen (x 300-1100, y 200-550), so the chat (which echoes "Time changed
 to ..."), the minimap and the tutorial button are never in a training picture. Train and fresh-test use different
 world seeds, so the test world was never seen.
-Menu clicks are at fixed positions for 1280x720 (verified 2026-12-21 with build 3c8b90d2).
+Menu clicks are at fixed positions for 1280x720 (verified 2026-12-21 with build 3c8b90d2). Chat commands: Escape
+closes any map/menu, "/" opens the chat box, then the command is typed slowly; the times are numeric so a stray key
+can do little. Screens are grabbed in a thread while the main thread flies the camera.
 
   VEL=/home/user/Veloren python3 devtools/sim_games/veloren_run.py frames --seed 101 --cycles 3 --display :93 --out RUN
 """
@@ -23,10 +25,11 @@ import random
 import shutil
 import subprocess
 import tempfile
+import threading
 import time
 from pathlib import Path
 
-TIMES = {"dawn": "dawn", "noon": "noon", "dusk": "dusk", "night": "midnight"}
+TIMES = {"dawn": "06:00", "noon": "12:00", "dusk": "18:45", "night": "00:30"}
 CROP = (300, 200, 1100, 550)
 
 
@@ -35,10 +38,14 @@ def x(env, *args):
 
 
 def chat(env, text: str) -> None:
-    x(env, "key", "Return")
-    time.sleep(1.5)
-    x(env, "type", "--delay", "150", text)
-    time.sleep(0.5)
+    x(env, "key", "Escape")
+    time.sleep(0.8)
+    x(env, "key", "Escape")
+    time.sleep(0.8)
+    x(env, "key", "slash")  # opens the chat box with "/" already typed
+    time.sleep(2.0)
+    x(env, "type", "--delay", "160", text.lstrip("/"))
+    time.sleep(0.6)
     x(env, "key", "Return")
     time.sleep(1.0)
 
@@ -82,7 +89,31 @@ def start(a, env) -> subprocess.Popen:
     time.sleep(a.worldgen)
     x(env, "mousemove", 481, 692, "click", 1)  # Spectate World
     time.sleep(40)
+    x(env, "keydown", "space")  # fly up out of the dark spawn hollow
+    time.sleep(2.0)
+    x(env, "keyup", "space")
     return p
+
+
+class Grabber:
+    """Grab the screen every `every` seconds in a thread while the main thread flies the camera."""
+
+    def __init__(self, display: str, out: Path, every: float):
+        self.display, self.out, self.every = display, out, every
+        self.label, self.meta, self.rows, self.n = None, {}, [], 0
+        self.stop = threading.Event()
+        self.t = threading.Thread(target=self._run, daemon=True)
+
+    def _run(self):
+        while not self.stop.is_set():
+            t0 = time.monotonic()
+            lab, meta = self.label, dict(self.meta)
+            if lab is not None:
+                name = f"frame_{self.n:05d}.png"
+                if grab(self.display, self.out / name) and self.label == lab:
+                    self.rows.append({"frame": name, "scene": lab, **meta})
+                    self.n += 1
+            self.stop.wait(max(0.0, self.every - (time.monotonic() - t0)))
 
 
 def main(argv=None) -> int:
@@ -97,7 +128,7 @@ def main(argv=None) -> int:
     p.add_argument(
         "--seconds", type=float, default=24, help="flying per time of day per cycle"
     )
-    p.add_argument("--every", type=float, default=0.6)
+    p.add_argument("--every", type=float, default=0.5)
     p.add_argument("--worldgen", type=float, default=110)
     p.add_argument("--display", default=":93")
     p.add_argument("--out", default=".dev-data/sims/runs/veloren")
@@ -109,48 +140,55 @@ def main(argv=None) -> int:
         os.environ, DISPLAY=a.display, WGPU_BACKEND="gl", VELOREN_USERDATA=str(ud)
     )
     rnd = random.Random(a.seed)
-    t0, n, counts = time.monotonic(), 0, {}
+    t0 = time.monotonic()
     game = start(a, env)
+    g = Grabber(a.display, out, a.every)
+    g.t.start()
     try:
-        with open(out / "truth.jsonl", "w") as tf:
-            for cyc in range(a.cycles):
-                labels = list(TIMES)
-                rnd.shuffle(labels)
-                for lab in labels:
-                    chat(env, f"/time {TIMES[lab]}")
-                    time.sleep(3)  # let the sky settle
-                    t_end = time.monotonic() + a.seconds
-                    k = 0
-                    while time.monotonic() < t_end and game.poll() is None:
-                        if (
-                            k % 6 == 0
-                        ):  # fly: turn, then move forward (sometimes up) for a moment
-                            x(
-                                env,
-                                "mousemove_relative",
-                                "--",
-                                rnd.randint(-250, 250),
-                                rnd.randint(-40, 40),
-                            )
-                            key = rnd.choice(["w", "w", "w", "space"])
-                            x(env, "keydown", key)
-                            time.sleep(rnd.uniform(0.4, 1.5))
-                            x(env, "keyup", key)
-                        name = f"frame_{n:05d}.png"
-                        if grab(a.display, out / name):
-                            row = {"frame": name, "episode": f"seed{a.seed}-c{cyc}-{lab}", "world_seed": a.seed,
-                                   "scene": lab, "cycle": cyc}  # fmt: skip
-                            tf.write(json.dumps(row) + "\n")
-                            tf.flush()
-                            counts[lab] = counts.get(lab, 0) + 1
-                            n += 1
-                        k += 1
-                        time.sleep(a.every)
+        for cyc in range(a.cycles):
+            labels = list(TIMES)
+            rnd.shuffle(labels)
+            for lab in labels:
+                g.label = (
+                    None  # no pictures while the command is typed or the sky changes
+                )
+                chat(env, f"/time {TIMES[lab]}")
+                time.sleep(3)
+                g.meta = {
+                    "episode": f"seed{a.seed}-c{cyc}-{lab}",
+                    "world_seed": a.seed,
+                    "cycle": cyc,
+                }
+                g.label = lab
+                t_end = time.monotonic() + a.seconds
+                while (
+                    time.monotonic() < t_end and game.poll() is None
+                ):  # fly: turn, then move a moment
+                    x(
+                        env,
+                        "mousemove_relative",
+                        "--",
+                        rnd.randint(-250, 250),
+                        rnd.randint(-30, 30),
+                    )
+                    key = rnd.choice(["w", "w", "w", "space", "shift"])
+                    x(env, "keydown", key)
+                    time.sleep(rnd.uniform(0.5, 1.5))
+                    x(env, "keyup", key)
+                    time.sleep(rnd.uniform(0.5, 1.5))
+                g.label = None
     finally:
+        g.stop.set()
+        g.t.join(timeout=5)
         game.kill()
         game.wait()
         shutil.rmtree(ud, ignore_errors=True)
-    s = {"simulator": "veloren", "frames": n, "world_seed": a.seed, "cycles": a.cycles, "scenes": counts,
+    counts: dict = {}
+    with open(out / "truth.jsonl", "w") as tf:
+        for r in g.rows:
+            tf.write(json.dumps(r) + "\n")
+            counts[r["scene"]] = counts.get(r["scene"], 0) + 1
+    s = {"simulator": "veloren", "frames": g.n, "world_seed": a.seed, "cycles": a.cycles, "scenes": counts,
          "seconds": round(time.monotonic() - t0, 1), "out": str(out)}  # fmt: skip
     (out / "summary.json").write_text(json.dumps(s, indent=2))
     print(json.dumps(s))
