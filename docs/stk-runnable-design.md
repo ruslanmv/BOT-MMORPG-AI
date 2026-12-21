@@ -1,0 +1,98 @@
+# SuperTuxKart Runnable: design of a new driver model (G02c)
+
+**Status:** design only (owner request, 2026-12-21). Nothing is trained or published yet. The owner's earlier
+"no more SuperTuxKart driving retries" (2026-12-19) stays in force until the owner says "go" on this design.
+
+**Goal:** a 🎮 Runnable SuperTuxKart package: download it, press ▶ Play, and the AI drives the kart by itself
+on tracks it never saw. It passes an honest closed-loop test written before the final run. The published watch
+model (`autoteach-supertuxkart-karts`, "kart close ahead", 72%) and its tutorial stay exactly as they are.
+
+## 1. Why the two earlier tries failed (docs/g02-supertuxkart-driving.md)
+
+| Lesson | Evidence | What the new design does |
+|---|---|---|
+| One 3D picture at 224x126 does not show where the road goes next | v1/v2 students: 0-2 of 6 laps, 68-91% off-road | **Two views:** the 3D view + a small **minimap** (what the game's HUD shows a player) |
+| Frame accuracy is not driving | v2 had a better F1 and drove worse; the gate kept the wrong student | Students are chosen by a **short closed-loop drive** on validation tracks |
+| The student never saw the start or how to get back on the road | Full right lock during the countdown; stuck after leaving the road | **Recovery data from round 1:** countdown frames + injected mistakes (DART) + DAgger |
+| No memory: one frame cannot tell speed or turning | Oscillation, overshoot | **4 frames over 0.4 s** (a small temporal head) |
+| Too little picture knowledge from ~6,000 pictures | Gate F1 0.57 | **Pretrained encoder** (Smart Base racing / MobileNetV3, frozen at first) |
+
+CarRacing (G05) passed with the same pipeline because its view is top-down. The minimap gives SuperTuxKart
+the same top-down view.
+
+## 2. The new driver model: "Kart Pilot"
+
+```
+3D view (4 frames, 224x126) ─► pretrained encoder (shared, frozen) ─► 4 x 576 features ─┐
+                                                                                       ├─► GRU (128) ─► steer: 7 bins
+minimap (64x64, kart in the middle, heading up) ─► tiny CNN (3 conv) ─► 128 features ──┘            (-1 … +1)
+```
+
+- **Inputs (player-visible only):** the 3D picture and a minimap. pystk2 renders no HUD, so the minimap is drawn by
+  our adapter from the track's centre line and the kart's position and heading, as the real game's minimap shows
+  it on screen. No hidden state (no "distance to centre", no next waypoint) goes into the model. This is written
+  on the model card.
+- **Output:** steering in 7 bins (hard left … hard right). **Speed** uses the same shared rule for every driver,
+  teacher included (G02b: throttle below 15 m/s, brake above 19), as in CarRacing. Items and nitro are not used in v1.
+- **Size:** about 2.5 M parameters with a frozen encoder; under 10 ms per decision on a 4-core CPU (to be measured,
+  limit 50 ms at 10 decisions/s).
+- **Code:** a new architecture `kart_pilot` added to `models_pytorch.py` (additive; existing models and bundles are
+  untouched), loaded with `weights_only=True` like the others.
+
+## 3. Teacher and data
+
+- **Teacher:** the existing pursuit controller (`stk_drive.py`, reads the track; 20/20 training laps). It only
+  labels; it never drives in the final test.
+- **Round 0 (seed data):** teacher laps on the 10 training tracks, including the countdown, with **injected
+  mistakes**: every 3-6 s the steering is pushed off for 0.5-1.5 s and the teacher's correction is recorded
+  (DART). That puts recovery pictures in the very first dataset.
+- **Rounds 1-3 (DAgger):** the student drives, the teacher labels every picture, mixed 50/50 with earlier rounds.
+  Stop after 3 rounds or when validation stops improving.
+- **Splits (by whole track, unchanged from G02):** train = 10 tracks; validation = scotland + volcano_island;
+  final test = candela_city, cocoa_temple, snowmountain, xr591, ravenbridge_mansion, sandtrack (seed 77).
+  Tracks that crash the game (abyss, alien_signal, mines) stay out.
+
+## 4. How a student is chosen and tested (honest-test process)
+
+1. **AutoTeach gate stays as it is** (frame-level, beats baseline and the previous model). It is not loosened.
+2. **New drive check on validation tracks** (dev tool, not an AutoTeach change): 2 tracks x 2 seeds, 1 lap, no
+   rescue, shared speed rule. The student with the best mean progress is the one taken to the final test.
+3. **Final test, written now, run once:** on the 6 final tracks (seed 77, max 3,000 steps, no rescue):
+   **the student finishes ≥ 3 of 6 laps AND its mean progress is ≥ the straight baseline's + 0.25.**
+   The same rule as G02b, so the results compare. Baselines: straight, random steering, the teacher
+   (for reference only).
+4. FAIL → nothing is published; the result and the lesson go into `docs/g02-supertuxkart-driving.md` and
+   `docs/lessons-learned.md`.
+
+## 5. From model to ▶ Play (when it passes)
+
+- `play_manifest.json` (play-package.v1, kind runnable, controller **learned**, evidence = the final-test table
+  with all baselines, verdict PASS) via `devtools/play/package.py`.
+- App player `src/bot_mmorpg/plugins/gameplay/games/supertuxkart.py`: pystk2 adapter (window on screen, minimap
+  drawn the same way as in training), the ControlLoop with Stop, and a ready check ("You need the game first" → the
+  official website when pystk2 is missing). `supertuxkart` is already on the offline allowlist.
+- Model card + evidence video + a Studio clean capture → **public** (SuperTuxKart looks good), the Runnable shelf
+  on the website, and the tutorial by AI Video Studio.
+
+## 6. Plan, effort and stop points
+
+| Step | What | Time (CPU sandbox) | Stop if |
+|---|---|---|---|
+| 0 | Minimap renderer + 4-frame buffer + `kart_pilot` model; unit tests | ~2 h | the minimap cannot be drawn from pystk2 track data |
+| 1 | Round 0 data with DART on 10 tracks | ~2 h | the teacher can't recover from injected mistakes |
+| 2 | Train + drive check on validation | ~1 h per round | after round 0 + 3 DAgger rounds, validation progress < 0.5 |
+| 3 | Final test, once | ~1 h | — (the result is reported either way) |
+| 4 | Package, app player, card, video | ~3 h | the final test failed |
+
+Total about 1-2 days of sandbox time, $0. The plan stops early at the first "stop if".
+
+## 7. If it fails again
+
+The fallback is the hybrid racer: a fixed rule drives along the track, and the published "kart close ahead" model
+decides when to use items. It is honestly labelled "hybrid: rule drives, AI attacks", with its own pass rule written
+before any run.
+
+## 8. What the owner decides
+
+1. **Go for G02c** (this lifts the "no more SuperTuxKart driving retries" rule for this design only)?
+2. Is the **minimap** input OK? It is what a player sees on screen, drawn from the track map.
