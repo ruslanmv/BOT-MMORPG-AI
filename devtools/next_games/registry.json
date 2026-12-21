@@ -1,6 +1,6 @@
 {
  "schema": "game-scout.v2",
- "built": "2026-12-21T02:04Z",
+ "built": "2026-12-21T02:49Z",
  "counters": {
   "total_games": 100,
   "available_models": 22,
@@ -141,6 +141,12 @@
    "game_id": "xonotic",
    "event": "done",
    "text": "Published autoteach-xonotic-arena as public (Recommended): 64% on 5 new matches, macro-F1 0.63; tutorial pending"
+  },
+  {
+   "time": "2026-12-21T02:49Z",
+   "game_id": "xonotic",
+   "event": "done",
+   "text": "Clean 30 fps presentation capture uploaded for the tutorial (passes check-presentation)"
   }
  ],
  "games": [
@@ -1786,8 +1792,8 @@
     "stage": "COMPLETED",
     "current_task": null,
     "active_job": null,
-    "last_activity": "2026-12-21T02:04Z",
-    "latest_milestone": "Published autoteach-xonotic-arena as public (Recommended): 64% on 5 new matches, macro-F1 0.63; tutorial pending",
+    "last_activity": "2026-12-21T02:49Z",
+    "latest_milestone": "Clean 30 fps presentation capture uploaded for the tutorial (passes check-presentation)",
     "next_action": "+10-15% kills, not yet 70% wins",
     "blockers": []
    },

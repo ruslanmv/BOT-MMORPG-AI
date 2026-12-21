@@ -85,3 +85,13 @@ solarium 0.81, catharsis 0.66, afterslime 0.64, stormkeep 0.61, glowplant 0.43. 
 ✅ Published `ruslanmv/autoteach-xonotic-arena` as **public** (✅ Recommended): Xonotic is a modern-looking 3D game,
 so under the owner's rule (2026-12-20 22:20 UTC) it gets a public model and a tutorial. Evidence video uploaded;
 tutorial: clean 30 fps capture still to be made (`devtools/showcase` presentation mode), then AI Video Studio.
+
+### Clean presentation capture for the tutorial (2026-12-21)
+
+`bot-mmorpg-ai-videos/presentation/autoteach-xonotic-arena.{mp4,json,events.jsonl}`: a new bot match on catharsis,
+1,800 frames (60 s at 30 fps, 1280x720), made with `devtools/showcase/xon_clean_capture.py`. The model was right on
+1,237 of 1,800 frames (69%; neighbouring frames are correlated, so this is not the card's score).
+Timing, honestly: llvmpipe renders only ~12 distinct fps while following bots (a first real-time capture failed the
+smoothness check with 59 distinct frames per 5 s). So the game runs at `slowmo 0.3` and the window is grabbed at 9 fps:
+each frame is 1/30 s of game time and 30 fps playback is real game speed; no interpolated frames. Passed AI Video
+Studio's `check-presentation` (150 distinct frames per 5 s, 135 required).
