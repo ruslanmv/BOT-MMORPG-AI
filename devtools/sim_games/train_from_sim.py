@@ -55,6 +55,7 @@ SIZE = {
     "openarena": (192, 108),
     "xonotic": (192, 108),
     "veloren": (224, 98),
+    "veloren3": (224, 98),
     "flightgear": (224, 126),
     "luanti": (224, 126),
     "supertux": (192, 144),
@@ -88,6 +89,7 @@ BLOCK = {
     "openarena": 20,
     "xonotic": 20,
     "veloren": 12,
+    "veloren3": 12,
     "flightgear": 30,
     "luanti": 30,
     "supertux": 24,
@@ -122,6 +124,7 @@ SCENE_CLASSES = {
     "openarena": ["oa_dm1", "oa_dm4", "oa_dm7", "islanddm", "am_lavaarena"],
     "xonotic": ["stormkeep", "solarium", "glowplant", "afterslime", "catharsis"],
     "veloren": ["dawn", "noon", "dusk", "night"],
+    "veloren3": ["day", "twilight", "night"],  # dawn + dusk merged
     "flightgear": ["bank_left", "level", "bank_right"],
     "wesnoth": ["loyalists", "rebels", "northerners", "undead", "knalgans", "drakes"],
     "openttd": ["temperate", "arctic", "tropic", "toyland"],
@@ -197,6 +200,18 @@ def load_rows(sim: str, runs: list[Path], balanced: bool = True):
                 if abs(s) < 0.1
                 else None
             )
+    elif (
+        sim == "veloren3"
+    ):  # same recordings as "veloren"; dawn and dusk look alike, so one "twilight" class
+        classes = SCENE_CLASSES[sim]
+        merge = {
+            "noon": "day",
+            "dawn": "twilight",
+            "dusk": "twilight",
+            "night": "night",
+        }
+        for r in rows:
+            r["label"] = merge.get(r.get("scene"))
     else:
         classes = SCENE_CLASSES[sim]
         for r in rows:

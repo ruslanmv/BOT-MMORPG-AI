@@ -1,13 +1,5 @@
 {
- "active": {
-  "veloren": {
-   "task": "Time-of-day model v1 trained: fresh 39% / macro-F1 0.30, dusk never recognised -> not published; next: 3-4 training worlds",
-   "job": "veloren-time",
-   "stage": "EVALUATING",
-   "started": "2026-12-21T06:18Z",
-   "heartbeat": "2026-12-21T06:18Z"
-  }
- },
+ "active": {},
  "history": [
   {
    "time": "2026-12-20T18:10Z",
@@ -152,6 +144,12 @@
    "game_id": "veloren",
    "event": "start",
    "text": "Time-of-day model v1 trained: fresh 39% / macro-F1 0.30, dusk never recognised -> not published; next: 3-4 training worlds"
+  },
+  {
+   "time": "2026-12-21T06:54Z",
+   "game_id": "veloren",
+   "event": "done",
+   "text": "Published autoteach-veloren-time as public: 45% in a new world, macro-F1 0.50 (3 training worlds)"
   }
  ]
 }

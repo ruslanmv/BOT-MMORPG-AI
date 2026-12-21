@@ -49,6 +49,7 @@ CHAMPIONS = [
     ("autoteach-armagetron-phase", "armagetron", ["aa-test"]),
     ("autoteach-openarena-arena", "openarena", ["oa-test"]),
     ("autoteach-xonotic-arena", "xonotic", ["xon-test"]),
+    ("autoteach-veloren-time", "veloren", ["vel-test"]),
 ]
 
 

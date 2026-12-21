@@ -402,7 +402,44 @@
      "src": "autoteach-gfootball-ball.mp4"
     }
    ],
-   "tutorial": null,
+   "tutorial": {
+    "title": "Google Research Football AI: Where is the ball?",
+    "video": "tutorials/autoteach-gfootball-ball/tutorial-16x9.mp4",
+    "video_sha256": "207947ceda6a41bd8236af9b3580ba953e645a8a1cdcca89356d01ac33c36c40",
+    "duration": "2:35",
+    "thumbnail": "tutorials/autoteach-gfootball-ball/thumbnail.jpg",
+    "captions_vtt": "tutorials/autoteach-gfootball-ball/captions-en.vtt",
+    "chapters": [
+     [
+      0,
+      "The AI in action"
+     ],
+     [
+      28,
+      "How it works"
+     ],
+     [
+      51,
+      "The honest score"
+     ],
+     [
+      83,
+      "Right, wrong and not scored"
+     ],
+     [
+      104,
+      "Back to the game"
+     ],
+     [
+      126,
+      "Try it yourself"
+     ]
+    ],
+    "short": "tutorials/autoteach-gfootball-ball/tutorial-9x16.mp4",
+    "short_duration": "2:35",
+    "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template 3",
+    "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our rule-based controller plays the yellow team and the model only watches."
+   },
    "listed": true,
    "screenshots": [
     "images/gallery/gfootball-ball-1.jpg",
@@ -473,17 +510,124 @@
     {
      "kind": "evidence",
      "label": "🔬 Test clip",
-     "sub": "the AI on new matches",
+     "sub": "the AI on new levels",
      "poster": "images/catalog/xonotic.jpg",
      "src": "autoteach-xonotic-arena.mp4"
     }
    ],
-   "tutorial": null,
+   "tutorial": {
+    "title": "Why Was This Xonotic AI 100% Sure and Wrong?",
+    "video": "tutorials/autoteach-xonotic-arena/tutorial-16x9.mp4",
+    "video_sha256": "faf606af2f1d0dab78195136817a0cd12bbba0ab5e8f8f94be7d1066469f96b3",
+    "duration": "2:37",
+    "thumbnail": "tutorials/autoteach-xonotic-arena/thumbnail.jpg",
+    "captions_vtt": "tutorials/autoteach-xonotic-arena/captions-en.vtt",
+    "chapters": [
+     [
+      0,
+      "The AI in action"
+     ],
+     [
+      26,
+      "How it works"
+     ],
+     [
+      51,
+      "The honest score"
+     ],
+     [
+      91,
+      "Right, wrong and not scored"
+     ],
+     [
+      107,
+      "Back to the game"
+     ],
+     [
+      129,
+      "Try it yourself"
+     ]
+    ],
+    "short": "tutorials/autoteach-xonotic-arena/tutorial-9x16.mp4",
+    "short_duration": "2:37",
+    "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template 3",
+    "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; Xonotic's own built-in bots play; our client spectates and the model only watches."
+   },
    "listed": true,
    "screenshots": [
     "images/gallery/xonotic-arena-1.jpg",
     "images/gallery/xonotic-arena-2.jpg",
     "images/gallery/xonotic-arena-3.jpg"
+   ]
+  },
+  {
+   "id": "veloren-time",
+   "repo": "ruslanmv/autoteach-veloren-time",
+   "audience": "public",
+   "badge": "✅ Recommended",
+   "genre": "rpg",
+   "title": "Veloren",
+   "cover": "images/catalog/veloren.jpg",
+   "card_line": "Says the time of day: dawn, noon, dusk or night.",
+   "score_line": "102/227 right in a new world (45%)",
+   "pitch": "A free open-world voxel RPG with huge worlds, forests, snow and auroras. Our AI flies over a world it never saw and says the time of day.",
+   "verdict": {
+    "headline": "45% right",
+    "detail": "in a whole new world (102 of 227 pictures)",
+    "note": "(the honest test on a world the AI never trained on; see the model card)"
+   },
+   "facts": [
+    [
+     "What the AI does",
+     "Says the time of day: dawn, noon, dusk or night."
+    ],
+    [
+     "Honest test",
+     "102/227 right in a new world (45%), macro-F1 0.50; guessing 0.12. Noon is easy; dawn and dusk get swapped."
+    ],
+    [
+     "Runs on",
+     "Your PC, offline. No graphics card needed for the AI."
+    ],
+    [
+     "Game",
+     "Veloren · free · open source · open-world voxel RPG · GPL-3.0"
+    ]
+   ],
+   "tags": [
+    "RPG",
+    "Open world",
+    "3D",
+    "Free",
+    "Open source",
+    "Offline"
+   ],
+   "links": {
+    "ai": "https://huggingface.co/ruslanmv/autoteach-veloren-time",
+    "game": "https://veloren.net/"
+   },
+   "requirements": [
+    [
+     "App",
+     "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+     "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+    ]
+   ],
+   "media": [
+    {
+     "kind": "evidence",
+     "label": "🔬 Test clip",
+     "sub": "the AI in a new world",
+     "poster": "images/catalog/veloren.jpg",
+     "src": "autoteach-veloren-time.mp4"
+    }
+   ],
+   "tutorial": null,
+   "listed": true,
+   "screenshots": [
+    "images/gallery/veloren-time-1.jpg",
+    "images/gallery/veloren-time-2.jpg",
+    "images/gallery/veloren-time-3.jpg"
    ]
   },
   {
