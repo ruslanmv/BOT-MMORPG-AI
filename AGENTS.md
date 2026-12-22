@@ -16,6 +16,7 @@ client. How to connect ChatGPT/Codex, Gemini CLI or Claude Code: `docs/ai-assist
 | Need | Tools |
 |---|---|
 | Orientation, health | `project_map`, `environment_check`, `run_tests`, `lint` |
+| AutoTeach Lite | `autoteach_benchmark`, `autoteach_coverage` and the [review plugin](docs/ai-assistants.md) |
 | Backend bugs | `sidecar_start` → `sidecar_status` → `sidecar_request` → `recent_errors` → `sidecar_stop` |
 | AutoTeach jobs | `premium_jobs`, `premium_job`, `premium_lineage`, `premium_plan`, `premium_demo` |
 | Improve vision models (free test games) | `factory_advise` → `factory_start` → `factory_job`; `factory_scores` |

@@ -242,6 +242,9 @@ settings/session/
 # Claude Code project connector + settings (shared with the team)
 !.mcp.json
 !.claude/settings.json
+!.agents/plugins/marketplace.json
+!plugins/autoteach/.claude-plugin/plugin.json
+!plugins/autoteach/.codex-plugin/plugin.json
 # Personal Claude Code settings and dev data stay local
 .claude/settings.local.json
 .dev-data/

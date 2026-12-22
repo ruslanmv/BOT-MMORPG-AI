@@ -15,6 +15,7 @@ ad-hoc shell commands:
 | Orientation, branch, dirty files | `project_map` |
 | Why won't it start / import | `environment_check` |
 | Verify a change | `run_tests` (file, dir or node id), `lint` (changed files) |
+| AutoTeach Lite | `autoteach_benchmark`, `autoteach_coverage` and [the optional review plugin](docs/ai-assistants.md) |
 | Backend bug | `sidecar_start` → `sidecar_status` → `sidecar_request` → `recent_errors` / `sidecar_logs` → `sidecar_stop` |
 | AutoTeach job failed/blocked/rejected | `premium_jobs`, `premium_job`, `premium_lineage`, `premium_policy`, `premium_plan`, `premium_demo` |
 | Models on disk | `modelhub_models` |
@@ -27,8 +28,7 @@ ad-hoc shell commands:
 
 Slash commands: `/debug-sidecar`, `/debug-autoteach-job`, `/check`.
 
-Other assistants (ChatGPT/Codex, Gemini, Cursor, …) use the same connector and the same rules:
-`AGENTS.md`, `GEMINI.md`, `.codex/config.toml`, `.gemini/settings.json`; see `docs/ai-assistants.md`.
+Codex, Gemini and Cursor can use the same local connector. ChatGPT has a separate read-only review server. See [assistant setup](docs/ai-assistants.md) and [shared rules](AGENTS.md).
 
 The connector uses `.venv` (or `BOTMMO_PYTHON`) for anything needing torch. To
 inspect an app that is already running, set `BOTMMO_SIDECAR_URL` (loopback) and
