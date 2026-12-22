@@ -51,7 +51,12 @@ def macro_f1(
     }
 
 
-def predict_classes(model, frames: np.ndarray, batch: int = 64) -> np.ndarray:
+PREDICT_BATCH_SIZE = 64
+
+
+def predict_classes(
+    model, frames: np.ndarray, batch: int = PREDICT_BATCH_SIZE
+) -> np.ndarray:
     import torch
 
     model.eval()
