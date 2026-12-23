@@ -1,6 +1,6 @@
 {
  "schema": "bot-video-handoff.v1",
- "updated": "2026-12-21T06:54Z",
+ "updated": "2026-12-23T09:31Z",
  "rules": [
   "Quote only the verdict text; a FAIL/paused/blocked task is never shown as a pass.",
   "Gameplay footage: >= 30 fps, >= 1280x720, no overlay.",
@@ -391,6 +391,21 @@
   },
   {
    "kind": "model",
+   "id": "autoteach-flightgear-play",
+   "hf_model": "https://huggingface.co/ruslanmv/autoteach-flightgear-play",
+   "audience": "public",
+   "verdict": "Wings level 57% of the time 9 one-minute flights at 3 airports it never trained on",
+   "verdict_note": "(a real flying test: hands-off 6%, an autopilot that reads the true roll 62%; see the model card)",
+   "hf_revision": "274fff2bea637d96e50bf1eeabf6cb9e853c677f",
+   "media": {
+    "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-flightgear-play.mp4"
+   },
+   "weights_sha256": "676512c54a1366fa0b395b3c2862db9c5042caaf8c3c9e3cfccce37df0e41f02",
+   "tutorial": null,
+   "rights": "distribution_eligible"
+  },
+  {
+   "kind": "model",
    "id": "autoteach-gfootball-ball",
    "hf_model": "https://huggingface.co/ruslanmv/autoteach-gfootball-ball",
    "audience": "public",
@@ -487,7 +502,44 @@
     "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-luanti-look.mp4"
    },
    "weights_sha256": "d881750f94d5b4d52c501c3d80092c58863afacd73f0feff8fa47a36cd2e2bf0",
-   "tutorial": null,
+   "tutorial": {
+    "title": "Why Was This Luanti AI 100% Sure and Wrong?",
+    "video": "tutorials/autoteach-luanti-look/tutorial-16x9.mp4",
+    "video_sha256": "902880b02b2979b436ac100a8328ecd814b3ad62ad24479d174592530bdb92a0",
+    "duration": "2:38",
+    "thumbnail": "tutorials/autoteach-luanti-look/thumbnail.jpg",
+    "captions_vtt": "tutorials/autoteach-luanti-look/captions-en.vtt",
+    "chapters": [
+     [
+      0,
+      "The AI in action"
+     ],
+     [
+      27,
+      "How it works"
+     ],
+     [
+      52,
+      "The honest score"
+     ],
+     [
+      84,
+      "Right, wrong and not scored"
+     ],
+     [
+      104,
+      "Back to the game"
+     ],
+     [
+      127,
+      "Try it yourself"
+     ]
+    ],
+    "short": "tutorials/autoteach-luanti-look/tutorial-9x16.mp4",
+    "short_duration": "2:38",
+    "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template 3",
+    "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; a scripted walk with a slow camera pan in a new Luanti world; the model only watches and says what is under the crosshair"
+   },
    "rights": "distribution_eligible"
   },
   {
@@ -680,6 +732,22 @@
   },
   {
    "kind": "model",
+   "id": "autoteach-supertuxkart-play",
+   "hf_model": "https://huggingface.co/ruslanmv/autoteach-supertuxkart-play",
+   "audience": "public",
+   "verdict": "Finished 3 of 6 new tracks 67% of each lap on average, with no help",
+   "verdict_note": "(a real driving test on 6 tracks it never trained on: driving straight 0 of 6 · 19%, random steering 0 of 6 · 17%; see the model card)",
+   "hf_revision": "1d8851c36f1c8b3fdf0fa4fff8c6d36152f629bf",
+   "media": {
+    "clean": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/presentation/autoteach-supertuxkart-play.mp4",
+    "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-supertuxkart-play.mp4"
+   },
+   "weights_sha256": "03fd4eeee3d099afc599ac1e39ba309d427a55b19e2203a11a34b8a827cc621f",
+   "tutorial": null,
+   "rights": "distribution_eligible"
+  },
+  {
+   "kind": "model",
    "id": "autoteach-veloren-time",
    "hf_model": "https://huggingface.co/ruslanmv/autoteach-veloren-time",
    "audience": "public",
@@ -822,6 +890,114 @@
     "data": "docs/starcraft2-harder-results/"
    },
    "rights": "official_ai_license"
+  },
+  {
+   "kind": "model",
+   "id": "autoteach-carracing-play",
+   "hf_model": "https://huggingface.co/ruslanmv/autoteach-carracing-play",
+   "audience": "dev",
+   "verdict": "Drives 58% of the track on 10 new tracks in 20 s each, never on grass",
+   "verdict_note": "(a real playing test: driving straight covers 8%, random steering 5%; see the model card)",
+   "hf_revision": "58beebd3655030268ce5d5b1f07e4993e64c08df",
+   "media": {
+    "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-carracing-play.mp4"
+   },
+   "weights_sha256": "97fa6bb14f6aeae8cbe52b50f33550c7d36d127fb89ef70df412b99d5715f047",
+   "tutorial": {
+    "title": "Can AI Learn to Drive From Pixels? (CarRacing)",
+    "video": "tutorials/autoteach-carracing-play/tutorial-16x9.mp4",
+    "video_sha256": "a7f3391e4e25c1ca74a7cbf4f6650fe6278c195a1732639c23148720bae65ee7",
+    "duration": "2:03",
+    "thumbnail": "tutorials/autoteach-carracing-play/thumbnail.jpg",
+    "captions_vtt": "tutorials/autoteach-carracing-play/captions-en.vtt",
+    "chapters": [
+     [
+      0,
+      "A real game"
+     ],
+     [
+      24,
+      "How it plays"
+     ],
+     [
+      45,
+      "Back to the game"
+     ],
+     [
+      57,
+      "AI vs a simple rule"
+     ],
+     [
+      71,
+      "The final test"
+     ],
+     [
+      99,
+      "Honest limits"
+     ],
+     [
+      113,
+      "Try it free"
+     ]
+    ],
+    "short": "tutorials/autoteach-carracing-play/tutorial-9x16.mp4",
+    "short_duration": "2:03",
+    "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template play-1",
+    "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our AI (the frozen CarRacing student from BOT-MMORPG-AI) really drives: it steers from the picture; the speed is a simple shared rule; the side-by-side shows a fixed always-straight rule on the same track"
+   },
+   "rights": "unknown"
+  },
+  {
+   "kind": "model",
+   "id": "autoteach-miniworld-play",
+   "hf_model": "https://huggingface.co/ruslanmv/autoteach-miniworld-play",
+   "audience": "dev",
+   "verdict": "20 / 20 rooms reached the red box in every new room, in 34 steps on average",
+   "verdict_note": "(a real playing test: random moves 4/20, always forward 1/20; see the model card)",
+   "hf_revision": "8f6ebdda16ed59c427ca9804d65089bfbe8bb0a7",
+   "media": {
+    "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-miniworld-play.mp4"
+   },
+   "weights_sha256": "efdb8f60cfbc8d5103067988ad19eb1ab8e799f475ef318afa6158b89452bda7",
+   "tutorial": {
+    "title": "Can AI Find the Red Box?",
+    "video": "tutorials/autoteach-miniworld-play/tutorial-16x9.mp4",
+    "video_sha256": "72de11604166b912ab39f203db843d08ca759cd5ef135f3389becf48e9a83f29",
+    "duration": "1:56",
+    "thumbnail": "tutorials/autoteach-miniworld-play/thumbnail.jpg",
+    "captions_vtt": "tutorials/autoteach-miniworld-play/captions-en.vtt",
+    "chapters": [
+     [
+      0,
+      "A real game"
+     ],
+     [
+      22,
+      "How it plays"
+     ],
+     [
+      51,
+      "Back to the game"
+     ],
+     [
+      64,
+      "The final test"
+     ],
+     [
+      93,
+      "Honest limits"
+     ],
+     [
+      106,
+      "Try it free"
+     ]
+    ],
+    "short": "tutorials/autoteach-miniworld-play/tutorial-9x16.mp4",
+    "short_duration": "1:56",
+    "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template play-1",
+    "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our AI (BOT-MMORPG-AI's frozen 'where is the red box?' model) really plays: it answers left / ahead / right / not visible from the picture, and a fixed rule written before the test turns that into moves; one real picture per move, held 6 frames"
+   },
+   "rights": "unknown"
   }
  ],
  "not_ready": [
