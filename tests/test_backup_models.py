@@ -39,3 +39,17 @@ def test_find_models_finds_weights_with_manifests_and_skips_environments(tmp_pat
     assert b.DATASET.endswith(
         "-backups"
     )  # private backups, never the public model repos
+
+
+def test_extra_root_outside_the_repository(tmp_path):
+    import backup_models as bm
+
+    repo, extra = tmp_path / "repo", tmp_path / "botmmo-models"
+    (extra / "sc2-commander" / "v0-gpu").mkdir(parents=True)
+    (extra / "sc2-commander" / "v0-gpu" / "model.pth").write_bytes(b"x" * 2048)
+    (repo / ".dev-data").mkdir(parents=True)
+    found = bm.find_models((".dev-data", str(extra)), base=repo)
+    assert [m["rel"] for m in found] == [
+        ".dev-data/extra/botmmo-models/sc2-commander/v0-gpu/model.pth"
+    ]
+    assert found[0]["game"] == "botmmo-models/sc2-commander"
