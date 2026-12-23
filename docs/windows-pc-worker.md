@@ -20,7 +20,7 @@ and keeps the honest-test records. You run the PC-only parts and report back.
 
 ## Windows worker gotchas (learned on the first run, 2026-12-23)
 
-Start every PowerShell tool call with `. devtools\windows_pc\pc_env.ps1` (each call is a new shell):
+Start every PowerShell tool call with `. .\devtools\windows_pc\pc_env.ps1` (each call is a new shell):
 it loads `HF_TOKEN` from the user variables, the user PATH (winget's ffmpeg), `SC2PATH` and `FG_ROOT`.
 
 | Problem | Fix |

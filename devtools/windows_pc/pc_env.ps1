@@ -1,5 +1,5 @@
 # Worker environment for one PowerShell command on the owner's Windows PC. Dot-source it first:
-#   . devtools\windows_pc\pc_env.ps1; .\.venv\Scripts\python devtools\windows_pc\jobs.py next windows-pc
+#   . .\devtools\windows_pc\pc_env.ps1; .\.venv\Scripts\python devtools\windows_pc\jobs.py next windows-pc
 # Why (first run, 2026-12-23): user variables and PATH entries set after Claude Code started (HF_TOKEN, winget's
 # ffmpeg) are not in the session's environment, and every tool call starts a fresh shell. Never echoes secrets.
 $env:HF_TOKEN = if ($env:HF_TOKEN) { $env:HF_TOKEN } else { [Environment]::GetEnvironmentVariable('HF_TOKEN', 'User') }
