@@ -1,0 +1,111 @@
+# StarCraft II Commander: a learned AI that wins whole games (design, 2026-12-23)
+
+**Owner's goal (2026-12-23):** "design a complete gameplay of a complete session of StarCraft 2 such that we create a
+model capable to win a complete session; record this session once we created the best model, so it can become viral
+on YouTube; design the best architecture possible, create this model, upload it and use it with our BOT-MMORPG AI — it
+is our insignia. Do whatever you need on Windows; don't spend money, don't use my email, don't delete personal things."
+
+## 1. Where we start (facts)
+
+- **Skyfleet** (`devtools/sc2/bots.py`, frozen `fac31bd1`): a hand-written Protoss bot (economy, production, an air
+  fleet of void rays, attack/sweep). Round 1 final: **24/24 vs Medium, 24/24 vs Hard**. Round 2: **Harder 16/24
+  (needed 17: FAIL), VeryHard 19/24**. It has one plan; it doesn't adapt to what the enemy builds.
+- Hardware: cloud sandbox (4 CPU cores, Linux StarCraft II 4.10 package, no graphics) and the owner's Windows PC
+  (RTX 4080 Laptop 12 GB, 32 CPU cores, the current StarCraft II, real graphics, live recording).
+- Rights: StarCraft II is **🔵 official_ai_license** (Blizzard's AI and Machine Learning License). We develop and train
+  freely; every public item (model, video, screenshot) is reviewed by the owner first.
+
+## 2. The goal, measurable
+
+| Level | Built-in AI | Pass (pre-declared, run once, new maps × 3 races) |
+|---|---|---|
+| L1 (done) | Medium / Hard | ≥ 95% / ≥ 70% (Skyfleet: 24/24, 24/24) |
+| L2 | Harder / VeryHard | ≥ 70% each |
+| L3 | **Elite** | ≥ 60% |
+| L4 (stretch) | CheatVision / CheatMoney / CheatInsane | reported, no promise |
+
+"Wins a complete session" = the YouTube session: a best-of-5 against **Elite** on maps the model never trained on,
+played live on the PC in the real game and recorded from the first second to "Victory". Only after L3 passes.
+
+## 3. Architecture: "Commander" (learned) on top of "Skills" (scripted)
+
+End-to-end learning of every click (AlphaStar-style) needs thousands of GPU-days; we have one laptop GPU and $0. The
+best architecture for our budget is **hierarchical**: a small learned model makes the **decisions that win games**
+(what to build, when to expand, when to attack or retreat, which army counters the enemy), and proven scripted
+**skills** carry them out precisely.
+
+```
+ game state (python-sc2 raw API, no pixels)
+   ├─ scalars: time, minerals, gas, supply, workers, bases, tech, upgrades, army value by type (ours / seen enemy)
+   ├─ enemy memory: every enemy unit type ever seen + last-seen positions (fog of war remembered)
+   └─ map planes 32×32: our units, enemy units seen, our buildings, enemy buildings known, pathable, creep
+            │
+   Encoder: MLP(scalars) + small CNN(planes) → 256-d  ──►  GRU(256) over decisions (memory of the game)
+            │
+   Heads (one decision every ~4 game-seconds):
+     • macro    : expand / tech up / more workers / more army / save        (5)
+     • army comp: void ray / carrier / stalker / immortal / colossus / mix   (6)
+     • stance   : defend / harass / attack main army / attack base / retreat (5)
+     • target   : one of 16 map regions                                      (16)
+     • value    : chance to win from here (for training and the video's "win meter")
+            │
+ Skills (scripted, from Skyfleet, split into callable parts): economy, build order steps, production queue,
+ army movement, focus fire, retreat-when-weaker, scouting, defense of the main.
+```
+
+Size: ~1.5 M parameters; one decision ≈ 2 ms on CPU. It runs anywhere the app runs; the GPU is for training only.
+
+## 4. How it learns (all $0)
+
+1. **S0 Imitation:** play many games with Skyfleet *and* its variants (different army mixes and attack timings),
+   log (state, decision) every 4 s, train the Commander to copy them. It starts as good as Skyfleet, never worse.
+2. **S1 Reinforcement learning vs the built-in AI** (PPO, reward = win/loss + small shaped terms: army value traded,
+   bases), curriculum Hard → Harder → VeryHard → Elite. Runs on the **Windows PC**: 32 cores ≈ 8-12 games in parallel
+   at full game speed, GPU for the updates. One full curriculum is days of PC time, not months.
+3. **S2 League:** past versions of the Commander as extra opponents, so it doesn't overfit one built-in AI.
+4. Every version is **additive**: Skyfleet stays frozen and published results stay as they are; a version replaces the
+   previous champion only if it beats it on validation maps.
+
+## 5. Honest testing
+
+- Training maps ≠ validation maps ≠ final maps (Blizzard's ladder packs give 7+ maps; final maps never touched before).
+- Rule per level written in `docs/starcraft2-task.md` **before** its final; the model is frozen (sha256) first;
+  run once; PASS/FAIL recorded with every game (`.jsonl` + replays).
+- Same game build for the final and the video (the PC's Windows build).
+
+## 6. The YouTube session (only after L3 passes)
+
+Recorded live on the PC with `devtools/windows_pc/sc2_live.py` (real window, 30 fps, no overlay) + per-decision events
+(the Commander's choice, its confidence and its win-chance value), so the AI Video Studio can show "what the AI is
+thinking". Best-of-5 vs Elite on unseen maps. Owner reviews before anything is public.
+
+## 7. In the app ("our insignia")
+
+Packaged like the Kart Pilot: `model.pth` + manifest (architecture `sc2_commander`, controller **hybrid** = learned
+Commander + scripted skills) + the skills code + the play manifest with its final test. Runnable; ▶ Play works on a PC
+with StarCraft II installed (local games vs the built-in AI only, never Battle.net ladder). Uploaded **private** first;
+public only after the owner reviews it (licence rule).
+
+## 8. Plan
+
+| Step | Where | Output |
+|---|---|---|
+| P1 State encoder + decision set + skills split out of Skyfleet; game logger | sandbox | code + tests, no game needed |
+| P2 Windows build check of Skyfleet (running now on the PC) | PC | baseline on the PC's build |
+| P3 Imitation data: Skyfleet + variants, ~500 games | PC | dataset |
+| P4 Commander v0 (imitation) ≥ Skyfleet on validation | PC GPU | model v0 |
+| P5 RL curriculum Hard→Elite, league | PC GPU, days | v1, v2, … |
+| P6 L2 final, L3 final (rules first) | PC | PASS/FAIL |
+| P7 Elite best-of-5 session recorded | PC | the video's raw capture |
+| P8 Package, private upload, owner review, app ▶ Play | both | "our insignia" |
+
+Never: Battle.net ladder or online play, memory reading, anything paid, the owner's email, deleting the owner's files.
+
+## Progress log
+
+- **P1 done (2026-12-23):** `devtools/sc2/commander/` — `decisions.py` (decision set + Skyfleet's plan as the teacher, 5
+  variants), `features.py` (snapshot of the raw game state → 58 numbers + 5 maps of 32×32), `model.py` (the Commander
+  network, ~1.5 M params, hash-checked save/load), `bot.py` (CommanderBot: a decision every 4 game-s, carried out by
+  Skyfleet's skills, which also support carriers / stalkers / immortals / colossi), `play.py` (one game + the decision
+  log for imitation). Smoke game in the sandbox: teacher "skyfleet" vs Easy on Acropolis → **Victory** (516 game-s,
+  126 decisions logged). Skyfleet itself (`bots.py`) is untouched. Tests: `tests/test_sc2_commander.py`.
