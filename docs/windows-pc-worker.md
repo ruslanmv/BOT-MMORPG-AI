@@ -5,7 +5,8 @@ If you are Claude Code running on the owner's Windows PC in this repo, you are a
 and keeps the honest-test records. You run the PC-only parts and report back.
 
 ## Your loop
-1. `git pull --ff-only origin ultimate`, then read `CLAUDE.md` (its rules always win) and
+1. `git pull --ff-only origin ultimate`, then read `CLAUDE.md` (its rules always win),
+   `docs/windows-pc-starcraft-handoff.md` (the current work: StarCraft II, GPU training) and
    `docs/windows-pc-sessions.md`.
 2. Read messages: `python devtools/video_handoff/messages.py read --last 20` (from "bot" = the command center).
 3. Take a job: `python devtools/windows_pc/jobs.py next windows-pc`.
