@@ -54,6 +54,52 @@ def ffmpeg_cmd(out: Path, max_seconds: int, fps: int, size: str) -> list:
             "-pix_fmt", "yuv420p", str(out)]  # fmt: skip
 
 
+def fit_window(size: str, screen: tuple | None = None) -> str:
+    """The largest window with the video's shape that fits the screen (in the game's own, unscaled pixels).
+
+    A window bigger than the logical screen is not filled: with 125 % display scaling (1536x960 logical) a
+    1920x1080 window showed the game in 1508x980 and white beside it (owner's PC, 2026-12-23).
+    """
+    w, h = (int(x) for x in size.lower().split("x"))
+    if screen is None:
+        try:
+            import ctypes
+
+            # this process is not DPI-aware, so these are logical pixels, like the game's
+            m = ctypes.windll.user32.GetSystemMetrics
+            screen = (m(0), m(1))
+        except (AttributeError, OSError):
+            return f"{w}x{h}"
+    # room for the window border, title bar and taskbar (a 1536-wide window clipped the HUD)
+    sw, sh = screen[0] - 32, screen[1] - 96
+    k = min(1.0, sw / w, sh / h)
+    fw, fh = int(w * k) // 2 * 2, int(h * k) // 2 * 2
+    return f"{fw}x{fh}"
+
+
+def set_window_size(size: str) -> tuple:
+    """Open the game window at a fixed size with the video's shape, so the picture is never stretched.
+
+    First PC run (2026-12-23): run_game() gives SC2Process no resolution, so the window opened at 1024x768 (4:3)
+    and every 1280x720 / 1920x1080 recording was upscaled and stretched to 16:9. burnysc2's SC2Process takes a
+    resolution (-windowwidth/-windowheight); run_game() does not pass one, so it is set as the default here.
+    """
+    import sc2.sc2process as proc
+
+    w, h = (int(x) for x in size.lower().split("x"))
+    original = proc.SC2Process.__init__
+    if getattr(original, "_botmmo_size", None) == (w, h):
+        return (w, h)
+    base = getattr(original, "_botmmo_original", original)
+
+    def init(self, *args, resolution=None, **kwargs):
+        base(self, *args, resolution=resolution or (w, h), **kwargs)
+
+    init._botmmo_size, init._botmmo_original = (w, h), base
+    proc.SC2Process.__init__ = init
+    return (w, h)
+
+
 def find_window(title: str) -> bool:
     """True when a top-level window with exactly this title exists (Windows; False elsewhere)."""
     try:
@@ -204,6 +250,11 @@ def main(argv=None) -> int:
     ap.add_argument("--limit", type=int, default=1800, help="game seconds")
     ap.add_argument("--fps", type=int, default=30)
     ap.add_argument("--size", default="1280x720")
+    ap.add_argument(
+        "--window",
+        default="",
+        help="game window WxH (default: the largest window with the --size shape that fits the screen)",
+    )
     ap.add_argument("--out", required=True)
     ap.add_argument("--camera", choices=["follow", "base"], default="follow",
                     help="follow: the camera moves to fights / the army (recording only); base: never moves")  # fmt: skip
@@ -240,6 +291,8 @@ def main(argv=None) -> int:
 
     import demo
 
+    window = a.window or fit_window(a.size)
+    set_window_size(window)
     events: list = []
     bot = demo.logged_bot(events)
     if a.camera == "follow":
@@ -271,7 +324,7 @@ def main(argv=None) -> int:
         "label": "demonstration game (not the frozen final evaluation)",
         "what": "our frozen bot playing a new game in the real StarCraft II window on the owner's PC, screen-recorded; no overlay",
         "map": a.map, "enemy_race": a.race, "difficulty": a.difficulty, "seed": a.seed, "result": res,
-        "game_seconds": round(bot.time, 1), "wall_seconds": round(time.time() - t0, 1), "recording_started_after_s": rec.started_after_s,
+        "game_seconds": round(bot.time, 1), "wall_seconds": round(time.time() - t0, 1), "recording_started_after_s": rec.started_after_s, "game_window": window,
         "bot": "devtools/sc2/bots.py", "bot_sha256": sha, "game_version": plan["game_version"],
         "video": video.name, "fps": a.fps, "size": a.size,
         "camera": "follows fights and the army every 3 game-s (observer camera only; decisions untouched)" if a.camera == "follow" else "fixed on the base",

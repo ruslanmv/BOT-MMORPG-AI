@@ -398,6 +398,89 @@ def test_sc2_camera_looks_at_fights_then_army_then_base():
     assert live.camera_choice([], [], base) == (base, "base")
 
 
+def test_sc2_live_opens_the_game_window_at_the_recording_size():
+    """The game window opened at 1024x768 (4:3): every 16:9 video was upscaled and stretched (first PC run)."""
+    import importlib.util
+
+    import pytest
+
+    proc = pytest.importorskip("sc2.sc2process")
+    spec = importlib.util.spec_from_file_location(
+        "sc2_live", ROOT / "devtools" / "windows_pc" / "sc2_live.py"
+    )
+    live = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(live)
+    original = proc.SC2Process.__init__
+    try:
+        assert live.set_window_size("1920x1080") == (1920, 1080)
+        args = proc.SC2Process()._arguments
+        assert (args["-windowwidth"], args["-windowheight"]) == ("1920", "1080")
+        assert (
+            proc.SC2Process(resolution=(800, 600))._arguments["-windowwidth"] == "800"
+        )
+    finally:
+        proc.SC2Process.__init__ = original
+
+
+def test_sc2_live_fits_the_window_to_the_screen_without_stretching():
+    """125 % display scaling (1536x960 logical): a 1920x1080 window was only partly drawn (white beside the game)."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "sc2_live", ROOT / "devtools" / "windows_pc" / "sc2_live.py"
+    )
+    live = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(live)
+    for size, screen in (
+        ("1920x1080", (1536, 960)),
+        ("1280x720", (1366, 768)),
+        ("1920x1080", (2560, 1440)),
+    ):
+        w, h = (int(x) for x in live.fit_window(size, screen).split("x"))
+        assert w <= screen[0] - 32 and h <= screen[1] - 96
+        assert (
+            abs(w / h - 16 / 9) < 0.01
+        )  # same shape as the video: scaled, never stretched
+    assert live.fit_window("1920x1080", (2560, 1440)) == "1920x1080"
+
+
+def test_zad_windows_runs_the_frozen_harness_with_the_windows_game():
+    """0 A.D. on the PC: the frozen zad_fight.py starts /usr/games/pyrogenesis; the wrapper swaps only that path."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "zad_windows", ROOT / "devtools" / "windows_pc" / "zad_windows.py"
+    )
+    w = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(w)
+    assert w.harness_sha().startswith(w.FROZEN)  # zad_fight.py itself is never edited
+    linux = ["/usr/games/pyrogenesis", "-mod=public", "--rl-interface=127.0.0.1:6020"]
+    exe = r"E:\0AD-A26\binaries\system\pyrogenesis.exe"
+    assert w.game_cmd(linux, exe, None) == [exe, *linux[1:]]
+    assert w.game_cmd(linux, exe, "1280x720")[-4:] == [
+        "-conf=windowed:true",
+        "-conf=locale:en_US",
+        "-xres=1280",
+        "-yres=720",
+    ]
+    cmd = w.desktop_cmd((160, 150, 1600, 900), Path("v.mp4"), 30, "1280x720")
+    i = cmd.index("-offset_x")
+    assert cmd[i : i + 8] == [
+        "-offset_x",
+        "160",
+        "-offset_y",
+        "150",
+        "-video_size",
+        "1600x900",
+        "-i",
+        "desktop",
+    ]
+    assert w.game_cmd(["ffmpeg", "-y"], exe, None) == [
+        "ffmpeg",
+        "-y",
+    ]  # other programs untouched
+
+
 def test_sc2_camera_does_not_flip_flop():
     import importlib.util
 
