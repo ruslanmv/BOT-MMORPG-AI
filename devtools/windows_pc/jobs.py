@@ -29,6 +29,9 @@ KINDS = {
     "sc2_smoke": "python devtools/sc2/duel.py --maps <params.map> --races <params.race> --difficulty Easy --out <params.out> (real game window; one game)",
     "sc2_matches": "python devtools/sc2/duel.py --maps <params.maps> --races <params.races> --difficulty <params.difficulty> --out <params.out>; refuse unless sha256(devtools/sc2/bots.py) starts with params.frozen",
     "gpu_train": "python devtools/sim_games/train_from_sim.py (or stk_pilot.py train) on params.recording from the handoff dataset, with CUDA; return the bundle + log",
+    # installs the owner approved in chat (2026-12-23: "yes install ffmpeg and flightgear"); free software only
+    "install_ffmpeg": "winget install --id Gyan.FFmpeg -e (then check: ffmpeg -version)",
+    "install_flightgear": "FlightGear's official Windows installer from https://www.flightgear.org/download/ (2020.3 LTS if offered, else the latest release; install on E:), then report the version and install path",
     "push_results": "commit result files to a branch pc/<job-id> from ultimate and push (never master/main)",
 }
 
@@ -76,7 +79,13 @@ def post(kind: str, params: dict) -> dict:
 
 
 # checks first, pushing results last; otherwise oldest first
-FIRST = {"pc_check": 0, "git_pull": 1, "push_results": 9}
+FIRST = {
+    "pc_check": 0,
+    "git_pull": 1,
+    "install_ffmpeg": 2,
+    "install_flightgear": 3,
+    "push_results": 9,
+}
 
 
 def next_job(worker: str) -> dict | None:
