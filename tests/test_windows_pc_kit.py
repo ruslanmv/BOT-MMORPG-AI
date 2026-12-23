@@ -479,3 +479,34 @@ def test_zad_windows_runs_the_frozen_harness_with_the_windows_game():
         "ffmpeg",
         "-y",
     ]  # other programs untouched
+
+
+def test_sc2_camera_does_not_flip_flop():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "sc2_live", ROOT / "devtools" / "windows_pc" / "sc2_live.py"
+    )
+    live = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(live)
+    base = (20.0, 20.0)
+    army_edge = [
+        (36.0, 30.0),
+        (37.0, 31.0),
+        (35.0, 29.0),
+    ]  # ~16-18 tiles from home: between the two thresholds
+    assert (
+        live.camera_choice(army_edge, [], base)[1] == "base"
+    )  # not far enough to start following
+    assert (
+        live.camera_choice(army_edge, [], base, current="army", held_s=3)[1] == "army"
+    )  # keeps following
+    near = [(25.0, 22.0), (26.0, 21.0), (24.0, 23.0)]
+    assert (
+        live.camera_choice(near, [], base, current="army", held_s=3)[1] == "army"
+    )  # held at least HOLD_S
+    assert live.camera_choice(near, [], base, current="army", held_s=9)[1] == "base"
+    assert (
+        live.camera_choice(near, [(26.0, 22.0)], base, current="base", held_s=1)[1]
+        == "fight"
+    )  # fights win

@@ -155,9 +155,16 @@ CAMERA_EVERY = 3.0  # game seconds between camera moves
 FIGHT_RADIUS = 15.0
 
 
-def camera_choice(army: list, enemies: list, base) -> tuple:
+HOLD_S = 8.0  # a view is kept at least this long (no flip-flopping), except that a new fight always wins
+
+
+def camera_choice(
+    army: list, enemies: list, base, current: str | None = None, held_s: float = 1e9
+) -> tuple:
     """Where the camera should look (pure, tested): a fight if our army is near enemies, else our army when it is
-    out on the map, else our main base. Points are (x, y) tuples; returns (point, reason)."""
+    out on the map, else our main base. Points are (x, y) tuples; returns (point, reason).
+    current / held_s: the view shown now and for how long; a non-fight view is kept until HOLD_S has passed, and the
+    army view is entered beyond 20 tiles from home but left only within 14 (so the camera does not jitter)."""
 
     def dist(a, b):
         return ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5
@@ -173,8 +180,13 @@ def camera_choice(army: list, enemies: list, base) -> tuple:
                 + [u for u in army if any(dist(u, e) < FIGHT_RADIUS for e in fight)]
             ), "fight"
         c = center(army)
-        if base is None or dist(c, base) > 20 and len(army) >= 3:
+        away = base is None or dist(c, base) > (14 if current == "army" else 20)
+        if away and len(army) >= 3:
             return c, "army"
+        if current == "army" and held_s < HOLD_S:
+            return c, "army"  # keep following the army a little longer
+    if current == "fight" and held_s < HOLD_S and army:
+        return center(army), "fight"  # the fight just ended: stay on our army a moment
     return base, "base"
 
 
@@ -205,9 +217,13 @@ def with_camera(bot, events: list | None = None):
                 if not e.is_snapshot
             ]
             base = self.townhalls.first.position if self.townhalls else None
+            cur = getattr(self, "_cam_why", None)
+            held = self.time - getattr(self, "_cam_since", 0.0)
             point, why = camera_choice(
-                army, enemies, (base.x, base.y) if base else None
+                army, enemies, (base.x, base.y) if base else None, cur, held
             )
+            if why != cur:
+                self._cam_since = self.time
             if events is not None and why != getattr(self, "_cam_why", None):
                 # highlight log for the video: when the camera goes to a fight / the army / back home
                 events.append({"t": round(self.time, 1), "kind": "camera", "why": why, "army": len(army),
