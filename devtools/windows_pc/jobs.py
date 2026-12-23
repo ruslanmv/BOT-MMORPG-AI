@@ -75,8 +75,16 @@ def post(kind: str, params: dict) -> dict:
     return job
 
 
+# checks first, pushing results last; otherwise oldest first
+FIRST = {"pc_check": 0, "git_pull": 1, "push_results": 9}
+
+
 def next_job(worker: str) -> dict | None:
-    for j in _load_all():
+    jobs = sorted(
+        _load_all(),
+        key=lambda j: (FIRST.get(j["kind"], 5), j.get("created", ""), j["id"]),
+    )
+    for j in jobs:
         if j["state"] == "open" and j["kind"] in KINDS:
             j.update(state="claimed", worker=worker, claimed=_now())
             _save(j, f"job {j['id']} claimed by {worker}")

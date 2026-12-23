@@ -99,3 +99,44 @@ def test_hundred_game_plan_is_complete_and_stays_out_of_the_public_site():
     assert not (
         ROOT / "docs" / "plan.html"
     ).exists()  # dev page, never on the public site
+
+
+def test_worker_takes_checks_first_and_pushes_last(monkeypatch):
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "jobs", ROOT / "devtools" / "windows_pc" / "jobs.py"
+    )
+    jobs = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(jobs)
+    q = [
+        {
+            "id": "2026-12-23-1a",
+            "kind": "sc2_smoke",
+            "state": "open",
+            "created": "2026-12-23T13:26Z",
+        },
+        {
+            "id": "2026-12-23-2b",
+            "kind": "push_results",
+            "state": "open",
+            "created": "2026-12-23T13:26Z",
+        },
+        {
+            "id": "2026-12-23-3c",
+            "kind": "pc_check",
+            "state": "open",
+            "created": "2026-12-23T13:26Z",
+        },
+        {
+            "id": "2026-12-23-4d",
+            "kind": "rm_rf",
+            "state": "open",
+            "created": "2026-12-23T13:00Z",
+        },
+    ]
+    monkeypatch.setattr(jobs, "_load_all", lambda: q)
+    monkeypatch.setattr(jobs, "_save", lambda j, msg: None)
+    order = [jobs.next_job("pc")["kind"] for _ in range(3)]
+    assert order == ["pc_check", "sc2_smoke", "push_results"]
+    assert jobs.next_job("pc") is None  # unknown kinds are never run
