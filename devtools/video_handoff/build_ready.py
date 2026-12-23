@@ -115,6 +115,34 @@ def rights_by_id() -> dict:
     return out
 
 
+def pc_captures() -> list[dict]:
+    """Recordings made on the owner's Windows PC that the command center has CHECKED ok
+    (devtools/windows_pc/pc_capture.py: sha256, >= 30 fps / 1280x720, frozen bot). Unchecked ones are not listed."""
+    try:
+        from huggingface_hub import HfApi, hf_hub_download
+
+        files = HfApi().list_repo_files(HANDOFF_DATASET, repo_type="dataset")
+    except Exception:  # noqa: BLE001 - offline or no token: no PC captures listed
+        return []
+    out = []
+    for f in sorted(
+        x for x in files if x.startswith("pc-captures/") and x.endswith("/checked.json")
+    ):
+        try:
+            c = json.loads(
+                Path(
+                    hf_hub_download(HANDOFF_DATASET, f, repo_type="dataset")
+                ).read_text()
+            )
+        except Exception:  # noqa: BLE001
+            continue
+        if c.get("ok"):
+            base = f.rsplit("/", 1)[0]
+            out.append({"game": c["game"], "name": c["name"], "folder": f"{HANDOFF_DATASET}/{base}",
+                        "videos": c.get("videos", []), "label": c.get("label"), "result": c.get("result")})  # fmt: skip
+    return out
+
+
 def build() -> dict:
     tasks = json.loads((REPO / "devtools" / "bot_arena" / "tasks.json").read_text())[
         "tasks"
@@ -146,6 +174,13 @@ def build() -> dict:
         r["rights"] = (rr or {}).get("category", "unknown")
         (keep if r["rights"] == "distribution_eligible" else needs_review).append(r)
     ready = keep
+    # checked recordings from the owner's Windows PC join the row of their game (rights decide ready vs needs_review)
+    pcs = pc_captures()
+    for r in ready + needs_review:
+        key = r["id"].replace("autoteach-", "") if r["kind"] == "model" else r["id"]
+        mine = [c for c in pcs if key == c["game"] or key.startswith(c["game"])]
+        if mine:
+            r.setdefault("media", {})["pc_captures"] = mine
     return {
         "schema": "bot-video-handoff.v1",
         "updated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
@@ -157,7 +192,10 @@ def build() -> dict:
             "Publishing guardrail (rights.py): 'ready' holds only distribution-eligible games. 'needs_review' games "
             "(research only, e.g. StarCraft II, Pokémon Showdown) may get NO public video, screenshot or promotion "
             "until the owner approves that exact material; restricted games never.",
+            "pc_captures: recordings made on the owner's Windows PC, listed only after the command center checked them "
+            "(sha256, >= 30 fps / 1280x720, frozen bot); the game's rights still decide what may become public.",
         ],
+        "pc_captures": pcs,
         "ready": ready,
         "needs_review": needs_review,
         "not_ready": not_ready,

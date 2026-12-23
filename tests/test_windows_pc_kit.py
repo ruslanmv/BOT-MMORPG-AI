@@ -193,3 +193,48 @@ def test_sc2_live_refuses_a_changed_bot_and_plans_a_clean_recording(capsys, tmp_
         and "title=StarCraft II" in cmd
         and "drawtext" not in cmd
     )
+
+
+def test_pc_capture_check_accepts_a_clean_capture_and_refuses_bad_ones(tmp_path):
+    import importlib.util
+    import json
+    import shutil
+    import subprocess
+
+    import pytest
+
+    if not shutil.which("ffmpeg"):
+        pytest.skip("ffmpeg not installed")
+    spec = importlib.util.spec_from_file_location(
+        "pc_capture", ROOT / "devtools" / "windows_pc" / "pc_capture.py"
+    )
+    pc = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(pc)
+
+    def clip(name, size, fps):
+        p = tmp_path / name
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", f"testsrc=size={size}:rate={fps}",
+                        "-t", "1", "-pix_fmt", "yuv420p", str(p)], check=True)  # fmt: skip
+        return p
+
+    prov = tmp_path / "game.json"
+    prov.write_text(
+        json.dumps(
+            {
+                "bot_sha256": "fac31bd16ee1e56e" + "0" * 48,
+                "label": "demonstration",
+                "result": "Victory",
+            }
+        )
+    )
+    good = pc.manifest("starcraft2", "g1", [clip("g1.mp4", "1280x720", 30), prov])
+    assert pc.check_local(good, tmp_path)["ok"]
+    small = pc.manifest("starcraft2", "g2", [clip("g2.mp4", "640x360", 30), prov])
+    assert "1280x720" in pc.check_local(small, tmp_path)["problems"][0]
+    (tmp_path / "g1.mp4").write_bytes(b"changed")  # file differs from its fingerprint
+    assert any("sha256" in x for x in pc.check_local(good, tmp_path)["problems"])
+    prov.write_text(json.dumps({"bot_sha256": "deadbeef" + "0" * 56}))
+    changed_bot = pc.manifest(
+        "starcraft2", "g3", [clip("g3.mp4", "1280x720", 30), prov]
+    )
+    assert any("frozen" in x for x in pc.check_local(changed_bot, tmp_path)["problems"])
