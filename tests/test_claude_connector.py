@@ -741,3 +741,17 @@ def test_next_games_registry_is_consistent_and_checks_run_offline():
     )
     assert ok["ok"] and ok["detail"] == 200
     assert fz.run_check({"name": "p", "path": str(p)})["ok"]
+
+
+def test_team_orchestration_tools_are_listed_and_guarded(conn):
+    tools = {t["name"]: t for t in conn.send("tools/list")["result"]["tools"]}
+    for name in ("team_status", "pc_jobs", "pc_job_post", "team_messages", "pc_capture_check",
+                 "video_ready_build", "models_backup"):  # fmt: skip
+        assert name in tools and tools[name]["inputSchema"]["type"] == "object"
+    # the worker runs fixed job kinds only, and installs need the owner's OK (checked before any network call)
+    err, text = conn.call("pc_job_post", {"kind": "rm_rf", "params": {}})
+    assert err and "unknown job kind" in text
+    err, text = conn.call("pc_job_post", {"kind": "install_veloren", "params": {}})
+    assert err and "owner's OK" in text
+    err, text = conn.call("pc_capture_check", {"capture": "../../etc/passwd"})
+    assert err and "<game>/<name>" in text
