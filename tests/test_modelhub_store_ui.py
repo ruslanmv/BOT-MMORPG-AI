@@ -83,7 +83,11 @@ def test_details_drawer_shows_macro_f1_as_a_0_to_1_test_score_not_a_percentage()
     # AI Video Studio handoff 6.1: held-out macro-F1 was shown as "Learning score on new
     # pictures 90%"; held-out test pictures are not "new", and macro-F1 is not a percentage
     assert "Learning score on new pictures" not in JS
-    assert '"Test score (macro-F1)"' in JS
+    # Studio note 2026-12-21: say it is the held-out pictures, not the card's fresh-world score
+    assert (
+        '"Held-out pictures (macro-F1)"' in JS
+        and "The honest test on new levels (model page)" in JS
+    )
     assert "x.toFixed(2)" in JS  # 0.90, not 90%
     assert 'bar("Guessing", t.baseline, "base", f1)' in JS
     assert (

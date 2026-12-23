@@ -251,9 +251,9 @@
         panel.appendChild(h("h4", {}, "How well it works"));
         // macro-F1 is a 0-1 score, not a percentage or "accuracy"; success rate is a share of runs
         const f1 = t.metric !== "success_rate";
-        panel.appendChild(bar(f1 ? "Test score (macro-F1)" : "Success on test runs", t.candidate, "new", f1));
+        panel.appendChild(bar(f1 ? "Held-out pictures (macro-F1)" : "Success on test runs", t.candidate, "new", f1));
         if (typeof t.baseline === "number") panel.appendChild(bar("Guessing", t.baseline, "base", f1));
-        panel.appendChild(h("p", { class: "ms-dim" }, (t.samples ? (f1 ? `Held-out test: ${t.samples} pictures not used for training (0 to 1, higher is better). ` : `Tested on ${t.samples} runs it never saw. `) : "") + (m.score ? `Model page says: ${m.score}.` : "")));
+        panel.appendChild(h("p", { class: "ms-dim" }, (t.samples ? (f1 ? `Training check: ${t.samples} held-out pictures not used for training (0 to 1, higher is better). ` : `Tested on ${t.samples} runs it never saw. `) : "") + (m.score ? `The honest test on new levels (model page): ${m.score}.` : "")));
       }
       if (!i.compatible) panel.appendChild(h("p", { class: "ms-msg bad" }, "This model was made for a different version of the app."));
       panel.appendChild(h("p", { class: "ms-dim" }, (i.size_bytes ? `Download ~${(i.size_bytes / 1e6).toFixed(1)} MB · ` : "") + "checked (fingerprint + safe loading) · added as “testing”"));
