@@ -20,3 +20,20 @@ Baselines: straight, random steering; the IDM teacher as a reference only.
   road on 18/20 maps, and MetaDrive ends a run at the first solid-line touch, so only 3,464 short steps were recorded.
   Fix (recording only): runs continue after a line touch / off-road / crash so the teacher shows the recovery, and the
   mistakes are milder (±0.15-0.3 for 0.2-0.5 s). Tests keep MetaDrive's strict defaults. Rule above unchanged.
+- **Round 0 recording (2026-12-23):** 20 maps, 9,393 steps, recovery kept (runs continue after a line touch while
+  recording only). Pilot r0: held-out check 0.81.
+- **Validation, maps 500-504 (strict MetaDrive rules, no help):**
+
+  | Driver | Reached the end | Mean route completion |
+  |---|---|---|
+  | pilot r0 | 0 / 5 | 0.26 |
+  | straight | 0 / 5 | 0.34 |
+  | IDM teacher, 30 km/h | 2 / 5 | 0.65 |
+  | IDM teacher, 20 km/h | 2 / 5 | 0.68 (one more at 0.92 when time ran out) |
+
+  **Finding:** under MetaDrive's strict rules (a run ends at the first solid-line touch), even the teacher reaches the
+  end on only 2 of 5 maps, at either speed. The pass rule above (pilot arrives on ≥ 5 of 10) asks more than the teacher
+  does, so it is very likely out of reach for a student of this teacher. The rule is **not** changed here after seeing
+  data: that is the owner's call. Possible next rule (only if the owner agrees, written before any final test): pilot
+  mean route completion ≥ 0.8 × the teacher's AND ≥ straight + 0.25 on the 10 final maps. The final maps 1000-1009
+  have not been used. Pilot work is paused until then (DAgger recording is ready: `md_pilot.py record --bundle`).
