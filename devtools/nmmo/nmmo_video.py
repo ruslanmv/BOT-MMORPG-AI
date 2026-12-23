@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -44,6 +45,8 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     row = logged(a.log, a.seed, a.parity, a.opponent)
 
+    a.log, a.out = a.log.resolve(), a.out.resolve()
+    os.chdir(tempfile.mkdtemp(prefix="nmmo-"))  # nmmo writes generated maps into ./maps (as arena.py does)
     import nmmo
     from PIL import Image, ImageDraw, ImageFont
 
