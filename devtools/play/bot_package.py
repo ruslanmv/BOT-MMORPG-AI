@@ -241,6 +241,29 @@ BOTS = {
         "requirements": {"node": "18+", "npm": ["screeps-server-mockup"], "engine": "the open-source Screeps server engine through screeps-server-mockup (npm)"},
         "needs_note": "Node.js 18+ and `npm ci` in devtools/screeps (installs the open-source screeps-server-mockup)",
     },
+    "neural-mmo": {
+        "repo": "autoteach-neural-mmo-bot",
+        "title": "Neural MMO 2.0: the survivor bot that lives longest",
+        "game": "Neural MMO 2.0 (MIT, open-source massively multi-agent world; our own local world)",
+        "game_id": "neural_mmo",
+        "genre": "survival",
+        "site": "https://neuralmmo.github.io/",
+        "files": ["devtools/nmmo/bots.py", "devtools/nmmo/arena.py", "devtools/nmmo/nmmo_video.py"],
+        "frozen": "88a11b4229bf3cf0",
+        "doc": "docs/neural-mmo-task.md",
+        "finals": {"forager": "docs/neural-mmo-results/final-forager.jsonl",
+                   "random": "docs/neural-mmo-results/final-random.jsonl"},
+        "rule": {"forager": 0.75, "random": 0.0},
+        "min_ratio": {"forager": 1.25, "random": 2.0},
+        "rule_text": "half of the 128 players run our survivor, half the other bot (sides swapped per seed, seeds 501-520): >= 75% of games won AND >= 1.25x the mean life vs the forager; >= 2x the mean life vs random",
+        "how": "Keeps food and water up (walks to the nearest water and food tiles in time), avoids fights it cannot win and rests to heal.",
+        "rerun": "python devtools/nmmo/arena.py --a survivor --b forager --seeds 501-520 --out final-forager.jsonl",
+        "video": {"kind": "engine_replay", "tool": "devtools/nmmo/nmmo_video.py (replays a logged final game, films only if both mean lives match)"},
+        "rights": "distribution_eligible",
+        "limit": "the rivals are simple bots of ours (forager, random) on our own local world; no online play.",
+        "requirements": {"python": "3.10", "pip": ["nmmo"], "engine": "pip install nmmo (Neural MMO 2.0, CPU is fine)"},
+        "needs_note": "`pip install nmmo` (Neural MMO 2.0; CPU is fine)",
+    },
     "robocode": {
         "repo": "autoteach-robocode-bot",
         "title": "Robocode Tank Royale: Hunter, the tank that never stops aiming",
@@ -342,6 +365,8 @@ def count_finals(cfg: dict) -> dict:
             first = r.get("a_first", r.get("planner_first"))
             if "a_side" in r:  # Lux AI S3: each seed twice, sides swapped
                 first = r["a_side"] == 0
+            if "a_parity" in r:  # Neural MMO: even/odd player ids swapped on the second run
+                first = r["a_parity"] == 0
             side = r.get("seat", "first" if first else "second")
             if "map" in r:  # StarCraft II: one game per map x enemy race
                 side = f"{r['map']}-{r.get('enemy_race', '')}-{side}"
@@ -362,6 +387,10 @@ def count_finals(cfg: dict) -> dict:
             ),  # = wins/games when there are no draws
             "per_game": per,
         }
+        if cfg.get("min_ratio") and rows and "mean_life_a" in rows[0]:  # Neural MMO: mean life ours vs theirs
+            la = sum(r["mean_life_a"] for r in rows) / len(rows)
+            lb = sum(r["mean_life_b"] for r in rows) / len(rows)
+            out[opp].update(mean_ours=round(la, 1), mean_vs=round(lb, 1), ratio=round(la / max(lb, 1e-9), 3))
     return out
 
 
@@ -393,6 +422,8 @@ def verdict(cfg: dict, counted: dict) -> str:
             and counted[cfg["score_rows"]["vs"]]["ratio"]
             >= cfg["score_rows"]["min_ratio"]
         )
+    for o, m in (cfg.get("min_ratio") or {}).items():  # Neural MMO: and the mean-life ratio per opponent
+        ok = ok and counted[o].get("ratio", 0) >= m
     return "PASS" if ok else "FAIL"
 
 
@@ -477,8 +508,12 @@ def card(cfg: dict, counted: dict, man: dict) -> str:
             for o, c in counted.items()
         )
         head = "| Opponent | Games won | Needed |\n|---|---|---|"
-        rows = "\n".join(f"| {o.replace('_', ' ')} | **{c['wins']} / {c['games']}** | {int(cfg['rule'][o] * 100)}% |"
+        rows = "\n".join(f"| {o.replace('_', ' ')} | **{c['wins']} / {c['games']}** | {(str(int(cfg['rule'][o] * 100)) + '%') if cfg['rule'][o] else '—'} |"
                          for o, c in counted.items())  # fmt: skip
+    for o, m in (cfg.get("min_ratio") or {}).items():  # Neural MMO: the mean-life ratio is part of the rule
+        c = counted[o]
+        rows += f"\n| mean life vs {o}: {c['mean_ours']:,} vs {c['mean_vs']:,} ticks | **{c['ratio']:.2f}x** | {m}x |"
+        score += f", {c['ratio']:.2f}x the life vs {o}"
     if cfg.get("score_rows"):  # Screeps: the points ratio is part of the rule
         sr, c = cfg["score_rows"], counted[cfg["score_rows"]["vs"]]
         rows += f"\n| mean points: {sr['ours']} {c['mean_ours']:,} vs {sr['vs']} {c['mean_vs']:,} | **{c['ratio']:.2f}x** | {sr['min_ratio']}x |"
