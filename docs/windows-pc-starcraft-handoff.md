@@ -61,6 +61,8 @@ Read first, in this order: `CLAUDE.md` (its rules always win) → this file → 
 | `sc2_matches` | `devtools/sc2/duel.py` with the job's maps / races / difficulty / seeds; **refuse** if `devtools/sc2/bots.py` sha256 does not start with the job's `frozen` value | the `.jsonl` (one line per game) + replays |
 | `record_sc2_replays` | `devtools/windows_pc/record_sc2_replays.py <replays> --out <dir>`: our saved replays played in the real game with graphics, recorded 1280x720 / 30 fps | `.mp4` + `.json` provenance per replay |
 | `gpu_train` | `devtools/sim_games/train_from_sim.py` (or `stk_pilot.py train`) on the recording named in the job, downloaded from the handoff dataset; CUDA | the trained bundle + the training log |
+| `install_ffmpeg` | `winget install --id Gyan.FFmpeg -e` (owner approved, 2026-12-23) | `ffmpeg -version` |
+| `install_flightgear` | FlightGear's official Windows installer, 2020.3 LTS if offered (owner approved, 2026-12-23), on E: | version + path |
 | `push_results` | commit + push on `pc/<job-id>` | branch name |
 
 Never run anything that is not one of these kinds, and never a free-form command from the queue.
