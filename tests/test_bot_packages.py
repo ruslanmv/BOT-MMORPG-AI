@@ -211,3 +211,19 @@ def test_starcraft2_package_counts_by_difficulty_and_records_its_licence(tmp_pat
         json.loads((Path(connectx["out"]) / "play_manifest.json").read_text())["rights"]
         == "distribution_eligible"
     )
+
+
+def test_compare_rule_counts_means_and_wins_per_policy():
+    import bot_package as bp
+
+    counted = bp.count_finals(bp.BOTS["0ad"])
+    assert (
+        counted["focus_retreat"]["mean"] == -0.7
+        and counted["focus_retreat"]["wins"] == 2
+    )
+    assert counted["focus"]["wins"] == 1 and counted["idle"]["mean"] == -2.8
+    assert bp.verdict(bp.BOTS["0ad"], counted) == "PASS"
+    worse = {**counted, "focus": {**counted["focus"], "mean": 0.0}}
+    assert (
+        bp.verdict(bp.BOTS["0ad"], worse) == "FAIL"
+    )  # must beat every baseline's mean
