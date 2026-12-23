@@ -319,3 +319,23 @@ def test_cli_predict_labels_pictures_with_an_exported_model(mgr, tmp_path, accep
     classes = ex.load_bundle(bundle)[1]["label_schema"]["classes"]
     assert [o["image"] for o in out] == pics
     assert all(o["label"] in classes for o in out)
+
+
+def test_compact_reference_smoke(tmp_path, accept_gate):
+    from devtools.intelligence_lab.reference_check import audit
+
+    assert not rn.AutoTeachManager(tmp_path / "default").compact_batches
+    manager = rn.AutoTeachManager(tmp_path, compact_batches=True)
+    plan = tiny(VISUAL, min_improvement=0.0)
+    with ex.deny_network():
+        rec = manager.start(plan.to_dict(), plan.plan_hash, run_async=False)
+    assert rec.state == "review_ready", rec.reason
+    assert rec.artifacts["compact_batches"]
+    bundle = tmp_path / "trained_models" / plan.game_id / rec.artifacts["model_id"]
+    result = audit([bundle, bundle, tmp_path / "missing"])
+    assert result["distinct_game_ids_smoke_passed"] == 1
+    assert len(result["passed"]) == 2
+    assert len(result["failures"]) == 1
+    assert result["passed"][0]["plan_hash"] == plan.plan_hash
+    (bundle / "model.pth").write_bytes(b"damaged")
+    assert audit([bundle])["distinct_game_ids_smoke_passed"] == 0

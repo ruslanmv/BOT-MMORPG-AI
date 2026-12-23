@@ -252,12 +252,14 @@ class AutoTeachManager:
         sim_factory: Callable[[], Any] = simmod.CourierGrid,
         gateway_factory: Callable[[AutoTeachPlan], Any] | None = None,
         register_root: Path | None = None,
+        compact_batches: bool = False,
     ) -> None:
         self.data_root = Path(data_root)
         self.root = self.data_root / "premium"
         for sub in ("jobs", "runs", "datasets", "lineage"):
             (self.root / sub).mkdir(parents=True, exist_ok=True)
         self.register_root = Path(register_root) if register_root else self.data_root
+        self.compact_batches = compact_batches
         self.sim_factory = sim_factory
         self.gateway_factory = gateway_factory
         self._jobs: dict[str, JobRecord] = {}
@@ -1087,19 +1089,31 @@ class AutoTeachManager:
         )
         torch.manual_seed(plan.seed)
         g = torch.Generator().manual_seed(plan.seed)
-        train_ds = ds.make_torch_dataset(tr, n_cls)
+        dataset = ds.compact_dataset if self.compact_batches else ds.make_torch_dataset
+        collate = ds.normalized_batch if self.compact_batches else None
+        if self.compact_batches:
+            rec.artifacts["compact_batches"] = True
+        train_ds = dataset(tr, n_cls)
         train_dl = DataLoader(
             train_ds,
             batch_size=plan.batch_size,
             shuffle=True,
             generator=g,
+            collate_fn=collate,
             num_workers=0,
         )
         calib_dl = DataLoader(
-            train_ds, batch_size=plan.batch_size, shuffle=False, num_workers=0
+            train_ds,
+            batch_size=plan.batch_size,
+            shuffle=False,
+            num_workers=0,
+            collate_fn=collate,
         )
         val_dl = DataLoader(
-            ds.make_torch_dataset(va, n_cls), batch_size=plan.batch_size, shuffle=False
+            dataset(va, n_cls),
+            batch_size=plan.batch_size,
+            shuffle=False,
+            collate_fn=collate,
         )
         device = torch.device("cpu")
         if model is None:

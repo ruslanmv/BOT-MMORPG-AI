@@ -1,0 +1,82 @@
+"""Offline AutoTeach Lite regression tests. No downloads or game input."""
+
+import numpy as np
+import pytest
+
+
+def test_compact_batches_share_source_and_match_eager():
+    torch = pytest.importorskip("torch")
+    from bot_mmorpg.plugins.ai_training import dataset as ds
+
+    frames = np.arange(5 * 6 * 8 * 3, dtype=np.uint8).reshape(5, 6, 8, 3)
+    original = frames.copy()
+    arrays = ds.ArraysForSplit(frames, np.arange(5) % 3, ["episode"])
+    compact = ds.compact_dataset(arrays, 3)
+    assert compact.tensors[0].dtype == torch.uint8
+    assert np.shares_memory(frames, compact.tensors[0].numpy())
+    expected = ds.make_torch_dataset(arrays, 3)
+    for dataset in (expected, compact):
+        assert len(dataset) == 5
+    order = [4, 0, 3, 1, 2]
+    loader = torch.utils.data.DataLoader(
+        compact, batch_size=2, sampler=order, collate_fn=ds.normalized_batch
+    )
+    batches = list(loader)
+    assert [len(x) for x, _ in batches] == [2, 2, 1]
+    for i, tensor in enumerate(expected.tensors):
+        assert torch.equal(torch.cat([pair[i] for pair in batches]), tensor[order])
+    np.testing.assert_array_equal(frames, original)
+
+
+@pytest.mark.parametrize("length", [1, 4])
+def test_cached_logits_match_full_windows(length):
+    torch = pytest.importorskip("torch")
+    pytest.importorskip("torchvision")
+    from bot_mmorpg.scripts.models_pytorch import EfficientNetLSTM, EfficientNetWindow
+
+    with torch.random.fork_rng(devices=[]):
+        torch.manual_seed(7)
+        model = EfficientNetLSTM(temporal_frames=length, pretrained=False)
+        stream = EfficientNetWindow(model)
+        frames = torch.rand(length + 2, 3, 64, 96)
+        with pytest.raises(RuntimeError):
+            stream.step(frames[0])
+        model.eval()
+        with pytest.raises(ValueError):
+            stream.step(frames)
+        with torch.no_grad():
+            for i, frame in enumerate(frames, 1):
+                logits = stream.step(frame)
+                if i < length:
+                    assert logits is None
+                else:
+                    expected = model(frames[i - length : i].unsqueeze(0))
+                    torch.testing.assert_close(logits, expected, atol=1e-6, rtol=1e-5)
+        stream.reset()
+        assert len(stream.features) == 0
+        assert (stream.step(frames[0]) is None) == (length > 1)
+
+
+def test_each_frame_is_encoded_once_in_chronological_order():
+    torch = pytest.importorskip("torch")
+    from bot_mmorpg.scripts.models_pytorch import EfficientNetWindow
+
+    class Probe:
+        training = False
+        temporal_frames = 3
+        calls = 0
+
+        def backbone(self, x):
+            self.calls += 1
+            return x.flatten(1)
+
+        def predict_from_features(self, window):
+            return window[0, :, 0]
+
+    model = Probe()
+    stream = EfficientNetWindow(model)
+    for i in range(7):
+        result = stream.step(torch.full((3, 1, 1), i))
+        if i >= 2:
+            assert result.tolist() == [i - 2, i - 1, i]
+    assert model.calls == 7
