@@ -374,3 +374,25 @@ def test_training_provenance_measures_memory_without_unix_only_modules(monkeypat
     monkeypatch.setattr(builtins, "__import__", no_resource)
     peak = t._peak_rss_mib()
     assert peak is None or peak > 0
+
+
+def test_sc2_camera_looks_at_fights_then_army_then_base():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "sc2_live", ROOT / "devtools" / "windows_pc" / "sc2_live.py"
+    )
+    live = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(live)
+    base = (20.0, 20.0)
+    army = [(100.0, 100.0), (102.0, 100.0), (101.0, 103.0)]
+    point, why = live.camera_choice(army, [(105.0, 101.0), (300.0, 300.0)], base)
+    assert (
+        why == "fight" and 100 < point[0] < 106
+    )  # the far enemy is not part of the fight
+    assert live.camera_choice(army, [(300.0, 300.0)], base)[1] == "army"
+    assert live.camera_choice([(22.0, 21.0)], [], base) == (
+        base,
+        "base",
+    )  # army at home: show the base
+    assert live.camera_choice([], [], base) == (base, "base")

@@ -65,6 +65,9 @@ Read first, in this order: `CLAUDE.md` (its rules always win) → this file → 
 | `install_ffmpeg` | `winget install --id Gyan.FFmpeg -e` (owner approved, 2026-12-23) | `ffmpeg -version` |
 | `install_flightgear` | FlightGear's official Windows installer, 2020.3 LTS if offered (owner approved, 2026-12-23), on E: | version + path |
 | `upload_capture` | `devtools/windows_pc/pc_capture.py upload --game <game> --name <name> <files>`: a clean recording + its provenance json to the private handoff dataset (`pc-captures/<game>/<name>/`, sha256 per file) | the dataset path |
+| `install_0ad` / `install_veloren` | official installers (owner approved, 2026-12-23), on E: | version + path |
+| `zad_capture` | re-run one logged 0 A.D. final-test fight twice; film it only if both match the log | mp4 + json, or the mismatch |
+| `veloren_capture` | Veloren new world, free camera dawn/noon/dusk/night, 1280x720 30 fps, events | mp4 + json + events |
 | `push_results` | commit + push on `pc/<job-id>` | branch name |
 
 Never run anything that is not one of these kinds, and never a free-form command from the queue.
@@ -143,3 +146,14 @@ Games played or trained on the PC feed the same tutorial funnel as the games mad
 4. **build_ready.py** lists only checked captures (`pc_captures` + the game's row) for the AI Video Studio session,
    which makes the tutorial; the owner approves it before anything is public. The rights category still decides:
    StarCraft II (`official_ai_license`) stays under `needs_review` until the owner reviews each item.
+
+## 10. Premium footage (owner, 2026-12-23: "premium, viral, interesting scenes")
+
+- **Camera follows the action** (`sc2_live.py --camera follow`, the default): every 3 game-seconds the observer camera
+  moves to a fight (our army within 15 of enemies), else to our army when it is out on the map, else home. Only the
+  camera moves; the frozen bot's decisions are untouched. The first two recordings (14:38) used a fixed base camera:
+  they are kept as checked evidence, but the video uses the camera-follow ones.
+- **Highlight log**: every camera switch (`kind: camera`, why fight/army/base, time) goes into `.events.jsonl` with
+  first contact, losses, structures down and the result, so the AI Video Studio cuts straight to the battles.
+- **1920x1080** when the PC can (`--size 1920x1080`), 30 fps; **VeryHard** opponents give closer, more dramatic games
+  (Skyfleet won 19/24 there in round 2; the video states the real win rate, never only the wins).
