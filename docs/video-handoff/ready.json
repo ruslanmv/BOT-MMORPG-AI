@@ -1,6 +1,6 @@
 {
  "schema": "bot-video-handoff.v1",
- "updated": "2026-12-23T14:48Z",
+ "updated": "2026-12-23T16:37Z",
  "rules": [
   "Quote only the verdict text; a FAIL/paused/blocked task is never shown as a pass.",
   "Gameplay footage: >= 30 fps, >= 1280x720, no overlay.",
@@ -9,7 +9,104 @@
   "Publishing guardrail (rights.py): 'ready' holds only distribution-eligible games. 'needs_review' games (research only, e.g. StarCraft II, Pokémon Showdown) may get NO public video, screenshot or promotion until the owner approves that exact material; restricted games never.",
   "pc_captures: recordings made on the owner's Windows PC, listed only after the command center checked them (sha256, >= 30 fps / 1280x720, frozen bot); the game's rights still decide what may become public."
  ],
- "pc_captures": [],
+ "pc_captures": [
+  {
+   "game": "starcraft2",
+   "name": "skyfleet-live-AcropolisLE-terran-hard-s9101",
+   "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/starcraft2/skyfleet-live-AcropolisLE-terran-hard-s9101",
+   "videos": [
+    {
+     "name": "skyfleet-live-AcropolisLE-terran-hard-s9101.mp4",
+     "width": 1280,
+     "height": 720,
+     "fps": 30.0,
+     "seconds": 565.8
+    }
+   ],
+   "label": "demonstration game (not the frozen final evaluation)",
+   "result": "Victory"
+  },
+  {
+   "game": "starcraft2",
+   "name": "skyfleet-live-AcropolisLE-terran-veryhard-s9201",
+   "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/starcraft2/skyfleet-live-AcropolisLE-terran-veryhard-s9201",
+   "videos": [
+    {
+     "name": "skyfleet-live-AcropolisLE-terran-veryhard-s9201.mp4",
+     "width": 1920,
+     "height": 1080,
+     "fps": 30.0,
+     "seconds": 711.6
+    }
+   ],
+   "label": "demonstration game (not the frozen final evaluation)",
+   "result": "Defeat"
+  },
+  {
+   "game": "starcraft2",
+   "name": "skyfleet-live-ThunderbirdLE-zerg-hard-s9102",
+   "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/starcraft2/skyfleet-live-ThunderbirdLE-zerg-hard-s9102",
+   "videos": [
+    {
+     "name": "skyfleet-live-ThunderbirdLE-zerg-hard-s9102.mp4",
+     "width": 1280,
+     "height": 720,
+     "fps": 30.0,
+     "seconds": 586.7
+    }
+   ],
+   "label": "demonstration game (not the frozen final evaluation)",
+   "result": "Victory"
+  },
+  {
+   "game": "starcraft2",
+   "name": "skyfleet-live-ThunderbirdLE-zerg-veryhard-s9202",
+   "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/starcraft2/skyfleet-live-ThunderbirdLE-zerg-veryhard-s9202",
+   "videos": [
+    {
+     "name": "skyfleet-live-ThunderbirdLE-zerg-veryhard-s9202.mp4",
+     "width": 1920,
+     "height": 1080,
+     "fps": 30.0,
+     "seconds": 799.5
+    }
+   ],
+   "label": "demonstration game (not the frozen final evaluation)",
+   "result": "Victory"
+  },
+  {
+   "game": "starcraft2",
+   "name": "skyfleet-live-TritonLE-protoss-hard-s9103",
+   "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/starcraft2/skyfleet-live-TritonLE-protoss-hard-s9103",
+   "videos": [
+    {
+     "name": "skyfleet-live-TritonLE-protoss-hard-s9103.mp4",
+     "width": 1280,
+     "height": 720,
+     "fps": 30.0,
+     "seconds": 780.8
+    }
+   ],
+   "label": "demonstration game (not the frozen final evaluation)",
+   "result": "Victory"
+  },
+  {
+   "game": "starcraft2",
+   "name": "skyfleet-live-TritonLE-protoss-veryhard-s9203",
+   "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/starcraft2/skyfleet-live-TritonLE-protoss-veryhard-s9203",
+   "videos": [
+    {
+     "name": "skyfleet-live-TritonLE-protoss-veryhard-s9203.mp4",
+     "width": 1920,
+     "height": 1080,
+     "fps": 30.0,
+     "seconds": 705.3
+    }
+   ],
+   "label": "demonstration game (not the frozen final evaluation)",
+   "result": "Victory"
+  }
+ ],
  "ready": [
   {
    "kind": "bot",
@@ -276,10 +373,12 @@
    "id": "autoteach-battlesnake-bot",
    "hf_model": "https://huggingface.co/ruslanmv/autoteach-battlesnake-bot",
    "audience": "dev",
-   "verdict": null,
-   "verdict_note": null,
+   "verdict": "194 / 200 games won 194 of 200 new games against the 'safe' snake, and 200 of 200 against random",
+   "verdict_note": "(a real final test on new games, run once; both opponents are simple snakes we wrote, not the online arena's best)",
    "hf_revision": "d1a07bbc21963d5773194d2bb04e6bf1df77fbc3",
-   "media": {},
+   "media": {
+    "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-battlesnake-bot.mp4"
+   },
    "weights_sha256": "b72e1585bad91bdafc67a5db6148119a9ac5cc490f1c03fb13d15198483938f6",
    "tutorial": null,
    "rights": "distribution_eligible"
@@ -312,40 +411,7 @@
     "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-connectx-bot.mp4"
    },
    "weights_sha256": "0d8d30eed1fa4f1c373d1519078275fd0c58aa281dd02fb79d21b7d93aaec097",
-   "tutorial": {
-    "title": "Can My AI Beat the Negamax Bot at ConnectX?",
-    "video": "tutorials/bot-connectx/tutorial-16x9.mp4",
-    "video_sha256": "7abcfd81f3cdcfabd74abf56479d29cd6cf13a1cabcb891f1ecdf5b2361d085e",
-    "duration": "1:22",
-    "thumbnail": "tutorials/bot-connectx/thumbnail.jpg",
-    "captions_vtt": "tutorials/bot-connectx/captions-en.vtt",
-    "chapters": [
-     [
-      0,
-      "A real game"
-     ],
-     [
-      22,
-      "The challenge"
-     ],
-     [
-      38,
-      "The final test"
-     ],
-     [
-      55,
-      "Back to the game"
-     ],
-     [
-      66,
-      "Honest limits"
-     ]
-    ],
-    "short": "tutorials/bot-connectx/tutorial-9x16.mp4",
-    "short_duration": "1:22",
-    "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
-    "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; real final-test game(s) from the game's official replay viewer; our bot is Player 1, playing the game's built-in bots."
-   },
+   "tutorial": null,
    "rights": "distribution_eligible"
   },
   {
@@ -548,40 +614,7 @@
     "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-hungry-geese-bot.mp4"
    },
    "weights_sha256": "5b9b67dfb41182a232fcbc9888071f67e79c3e38862a4753886301ad8241fdb7",
-   "tutorial": {
-    "title": "Can My AI Beat 3 Greedy Bots at Hungry Geese?",
-    "video": "tutorials/bot-hungry-geese/tutorial-16x9.mp4",
-    "video_sha256": "10265cc53d6f940d2761dfc7e259682029f067e53a456a0ae9fac99ea2402cc4",
-    "duration": "1:24",
-    "thumbnail": "tutorials/bot-hungry-geese/thumbnail.jpg",
-    "captions_vtt": "tutorials/bot-hungry-geese/captions-en.vtt",
-    "chapters": [
-     [
-      0,
-      "A real game"
-     ],
-     [
-      23,
-      "The challenge"
-     ],
-     [
-      39,
-      "The final test"
-     ],
-     [
-      57,
-      "Back to the game"
-     ],
-     [
-      68,
-      "Honest limits"
-     ]
-    ],
-    "short": "tutorials/bot-hungry-geese/tutorial-9x16.mp4",
-    "short_duration": "1:24",
-    "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
-    "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; real final-test game(s) from the game's official replay viewer; our bot is Player 1, playing the game's built-in bots."
-   },
+   "tutorial": null,
    "rights": "distribution_eligible"
   },
   {
@@ -790,40 +823,7 @@
     "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-planet-wars-bot.mp4"
    },
    "weights_sha256": "805f1f3a2e8a6a1e2fa806f6385bb3630f5d04957bcee5fc6f14ff5fff8d070c",
-   "tutorial": {
-    "title": "Can My AI Beat the Nearest Enemy Bot at Planet Wars?",
-    "video": "tutorials/bot-planet-wars/tutorial-16x9.mp4",
-    "video_sha256": "8811870cb5a0c399b4fab5d043f4e7aa14919b23cc4486661976ea1bc57d2c86",
-    "duration": "1:30",
-    "thumbnail": "tutorials/bot-planet-wars/thumbnail.jpg",
-    "captions_vtt": "tutorials/bot-planet-wars/captions-en.vtt",
-    "chapters": [
-     [
-      0,
-      "A real game"
-     ],
-     [
-      24,
-      "The challenge"
-     ],
-     [
-      40,
-      "The final test"
-     ],
-     [
-      57,
-      "Back to the game"
-     ],
-     [
-      74,
-      "Honest limits"
-     ]
-    ],
-    "short": "tutorials/bot-planet-wars/tutorial-9x16.mp4",
-    "short_duration": "1:30",
-    "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
-    "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; real final-test game(s) from the game's official replay viewer; our bot is Player 1, playing the game's built-in bots."
-   },
+   "tutorial": null,
    "rights": "distribution_eligible"
   },
   {
@@ -1109,6 +1109,104 @@
      "docs/starcraft2-results/mapview/gameplay/skyfleet-ThunderbirdLE-zerg-hard-s9001-mapview.mp4",
      "docs/starcraft2-results/mapview/gameplay/skyfleet-TritonLE-protoss-hard-s9003-mapview.json",
      "docs/starcraft2-results/mapview/gameplay/skyfleet-TritonLE-protoss-hard-s9003-mapview.mp4"
+    ],
+    "pc_captures": [
+     {
+      "game": "starcraft2",
+      "name": "skyfleet-live-AcropolisLE-terran-hard-s9101",
+      "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/starcraft2/skyfleet-live-AcropolisLE-terran-hard-s9101",
+      "videos": [
+       {
+        "name": "skyfleet-live-AcropolisLE-terran-hard-s9101.mp4",
+        "width": 1280,
+        "height": 720,
+        "fps": 30.0,
+        "seconds": 565.8
+       }
+      ],
+      "label": "demonstration game (not the frozen final evaluation)",
+      "result": "Victory"
+     },
+     {
+      "game": "starcraft2",
+      "name": "skyfleet-live-AcropolisLE-terran-veryhard-s9201",
+      "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/starcraft2/skyfleet-live-AcropolisLE-terran-veryhard-s9201",
+      "videos": [
+       {
+        "name": "skyfleet-live-AcropolisLE-terran-veryhard-s9201.mp4",
+        "width": 1920,
+        "height": 1080,
+        "fps": 30.0,
+        "seconds": 711.6
+       }
+      ],
+      "label": "demonstration game (not the frozen final evaluation)",
+      "result": "Defeat"
+     },
+     {
+      "game": "starcraft2",
+      "name": "skyfleet-live-ThunderbirdLE-zerg-hard-s9102",
+      "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/starcraft2/skyfleet-live-ThunderbirdLE-zerg-hard-s9102",
+      "videos": [
+       {
+        "name": "skyfleet-live-ThunderbirdLE-zerg-hard-s9102.mp4",
+        "width": 1280,
+        "height": 720,
+        "fps": 30.0,
+        "seconds": 586.7
+       }
+      ],
+      "label": "demonstration game (not the frozen final evaluation)",
+      "result": "Victory"
+     },
+     {
+      "game": "starcraft2",
+      "name": "skyfleet-live-ThunderbirdLE-zerg-veryhard-s9202",
+      "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/starcraft2/skyfleet-live-ThunderbirdLE-zerg-veryhard-s9202",
+      "videos": [
+       {
+        "name": "skyfleet-live-ThunderbirdLE-zerg-veryhard-s9202.mp4",
+        "width": 1920,
+        "height": 1080,
+        "fps": 30.0,
+        "seconds": 799.5
+       }
+      ],
+      "label": "demonstration game (not the frozen final evaluation)",
+      "result": "Victory"
+     },
+     {
+      "game": "starcraft2",
+      "name": "skyfleet-live-TritonLE-protoss-hard-s9103",
+      "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/starcraft2/skyfleet-live-TritonLE-protoss-hard-s9103",
+      "videos": [
+       {
+        "name": "skyfleet-live-TritonLE-protoss-hard-s9103.mp4",
+        "width": 1280,
+        "height": 720,
+        "fps": 30.0,
+        "seconds": 780.8
+       }
+      ],
+      "label": "demonstration game (not the frozen final evaluation)",
+      "result": "Victory"
+     },
+     {
+      "game": "starcraft2",
+      "name": "skyfleet-live-TritonLE-protoss-veryhard-s9203",
+      "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/starcraft2/skyfleet-live-TritonLE-protoss-veryhard-s9203",
+      "videos": [
+       {
+        "name": "skyfleet-live-TritonLE-protoss-veryhard-s9203.mp4",
+        "width": 1920,
+        "height": 1080,
+        "fps": 30.0,
+        "seconds": 705.3
+       }
+      ],
+      "label": "demonstration game (not the frozen final evaluation)",
+      "result": "Victory"
+     }
     ]
    },
    "round2": {
