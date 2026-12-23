@@ -195,6 +195,29 @@ BOTS = {
         "requirements": {"python": "3.11", "pip": ["luxai-s3", "pygame"], "engine": "pip install luxai-s3 (JAX, CPU is fine)"},
         "needs_note": "`pip install luxai-s3` (the official engine; CPU is fine)",
     },
+    "0ad": {
+        "repo": "autoteach-0ad-bot",
+        "title": "0 A.D.: Focus & Retreat, the army rule that pulls hurt soldiers back",
+        "game": "0 A.D. Alpha 26 (Wildfire Games, free and open source; RL interface)",
+        "game_id": "0ad",
+        "genre": "strategy",
+        "site": "https://play0ad.com/",
+        "files": ["devtools/sim_games/zad_fight.py", "devtools/windows_pc/zad_replay.py", "devtools/windows_pc/zad_windows.py"],
+        "frozen": "71ba50906d4bb466",
+        "doc": "docs/0ad-feasibility.md",
+        "finals": {"all": "docs/0ad-results/final-focus-retreat.jsonl"},
+        "compare": {"key": "policy", "ours": "focus_retreat", "baselines": ["focus", "idle"], "metric": "exchange",
+                    "metric_label": "exchange (enemies killed minus ours lost)", "wins_vs": "focus"},
+        "rule": {},
+        "rule_text": "on 10 new fights (seeds 101-110, 6 vs 6 plus random extras), focus_retreat has a higher mean exchange than both baselines (focus, idle) AND wins at least as many fights as focus",
+        "how": "Every 2 s: attack the weakest enemy close to our army (walk closer if it is out of sight) and pull soldiers under 30% health back behind the line.",
+        "rerun": "python devtools/sim_games/zad_fight.py --client <A26 rlclient> --seeds 101-110 --policies focus_retreat,focus,idle --variety --enemy-policy stalled --steps 1500",
+        "video": {"kind": "pc_replay", "tool": "devtools/windows_pc/zad_replay.py (the logged fight seed 103, replayed with graphics)"},
+        "rights": "distribution_eligible",
+        "limit": "it passed narrowly: it wins 2 of 10 fights and on average still loses slightly more soldiers than it kills (-0.7) against the scripted enemy. A starting point, not a strong 0 A.D. player.",
+        "requirements": {"python": "3.11", "pip": ["zero_ad (A26 rlclient)"], "game": "0 A.D. Alpha 26 from play0ad.com"},
+        "needs_note": "0 A.D. Alpha 26 and its `zero_ad` RL client (source/tools/rlclient/python)",
+    },
     "robocode": {
         "repo": "autoteach-robocode-bot",
         "title": "Robocode Tank Royale: Hunter, the tank that never stops aiming",
@@ -239,8 +262,29 @@ def source(cfg: dict, rel: str) -> bytes:
     return (REPO / rel).read_bytes()
 
 
+def count_compare(cfg: dict) -> dict:
+    """Comparative finals (one file, our rule and baseline rules on the same seeds): per rule, games, wins and the mean of
+    the metric (0 A.D.: soldiers killed minus soldiers lost)."""
+    c = cfg["compare"]
+    rows = [json.loads(line) for rel in cfg["finals"].values()
+            for line in (REPO / rel).read_text(encoding="utf-8").splitlines() if line.strip()]  # fmt: skip
+    out = {}
+    for name in [c["ours"], *c["baselines"]]:
+        mine = [r for r in rows if r[c["key"]] == name]
+        out[name] = {
+            "games": len(mine),
+            "wins": sum(1 for r in mine if r["win"]),
+            "share": round(sum(1 for r in mine if r["win"]) / max(1, len(mine)), 3),
+            "mean": round(sum(r[c["metric"]] for r in mine) / max(1, len(mine)), 3),
+            "per_game": {str(r["seed"]): float(r[c["metric"]]) for r in mine},
+        }
+    return out
+
+
 def count_finals(cfg: dict) -> dict:
     """Per opponent: games, wins, share and per-game results counted from the saved final-test file."""
+    if cfg.get("compare"):
+        return count_compare(cfg)
     out = {}
     key = cfg.get("opponent_key", "b")
     for opp, rel in cfg["finals"].items():
@@ -284,6 +328,15 @@ def count_finals(cfg: dict) -> dict:
 
 
 def verdict(cfg: dict, counted: dict) -> str:
+    c = cfg.get("compare")
+    if c:  # our rule's mean beats every baseline's, and it wins at least as often as the named baseline
+        ours = counted[c["ours"]]
+        better = all(ours["mean"] > counted[b]["mean"] for b in c["baselines"])
+        return (
+            "PASS"
+            if better and ours["wins"] >= counted[c["wins_vs"]]["wins"]
+            else "FAIL"
+        )
     return (
         "PASS"
         if all(counted[o]["share"] >= m for o, m in cfg["rule"].items())
@@ -330,7 +383,7 @@ def build(bot_id: str, out_root: Path) -> dict:
     man = build_package(
         out, bundle=None, game_id=cfg["game_id"], game=cfg["game"], controller_kind="scripted",
         controller_note="a hand-written bot (rules + search), not a trained network: " + cfg["how"],
-        metric="share of final-test games won (the engine's own result)", pass_rule=cfg["rule_text"] + " (pre-declared)",
+        metric=(f"mean {cfg['compare']['metric_label']} per fight" if cfg.get("compare") else "share of final-test games won (the engine's own result)"), pass_rule=cfg["rule_text"] + " (pre-declared)",
         verdict=v, results={f"vs {o}": c["per_game"] for o, c in counted.items()},
         seeds=sorted({k.split("-")[0] for c in counted.values() for k in c["per_game"]}), logs_dir=None,
         observation={"state": "the engine's game state (no pictures)"}, action_space=[{"name": "move", "values": ["engine moves"]}],
@@ -357,12 +410,23 @@ def build(bot_id: str, out_root: Path) -> dict:
 
 
 def card(cfg: dict, counted: dict, man: dict) -> str:
-    score = ", ".join(
-        f"won {c['wins']}/{c['games']} vs {o.replace('_', ' ')}"
-        for o, c in counted.items()
-    )
-    rows = "\n".join(f"| {o.replace('_', ' ')} | **{c['wins']} / {c['games']}** | {int(cfg['rule'][o] * 100)}% |"
-                     for o, c in counted.items())  # fmt: skip
+    if cfg.get("compare"):
+        c = cfg["compare"]
+        score = ", ".join(
+            f"{o.replace('_', ' ')}: mean {v['mean']:+.1f}, won {v['wins']}/{v['games']}"
+            for o, v in counted.items()
+        )
+        head = f"| Rule | Mean {c['metric_label']} | Fights won |\n|---|---|---|"
+        rows = "\n".join(f"| {o.replace('_', ' ')}{' (ours)' if o == c['ours'] else ''} | **{v['mean']:+.1f}** | {v['wins']} / {v['games']} |"
+                         for o, v in counted.items())  # fmt: skip
+    else:
+        score = ", ".join(
+            f"won {c['wins']}/{c['games']} vs {o.replace('_', ' ')}"
+            for o, c in counted.items()
+        )
+        head = "| Opponent | Games won | Needed |\n|---|---|---|"
+        rows = "\n".join(f"| {o.replace('_', ' ')} | **{c['wins']} / {c['games']}** | {int(cfg['rule'][o] * 100)}% |"
+                         for o, c in counted.items())  # fmt: skip
     return f"""---
 title: "{cfg["title"]} (runnable bot)"
 game_name: "{cfg["game"].split(" (")[0]}"
@@ -392,12 +456,11 @@ official page.
 
 ## Score: the final test (run once, on new games)
 
-| Opponent | Games won | Needed |
-|---|---|---|
+{head}
 {rows}
 
 **Verdict: PASS** (rule written before the test: {cfg["rule_text"]}).
-Honest limit: these opponents are the simple built-in bots, not strong players.
+Honest limit: {cfg.get("limit", "these opponents are the simple built-in bots, not strong players.")}
 
 ## Files
 

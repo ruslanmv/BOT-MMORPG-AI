@@ -3473,9 +3473,85 @@
         {
           "kind": "evidence",
           "label": "🔬 Test clip",
-          "sub": "a final-test game, replayed",
+          "sub": "the AI on new levels",
           "poster": "images/catalog/lux-ai-s3-bot.jpg",
           "src": "autoteach-lux-ai-s3-bot.mp4"
+        }
+      ],
+      "tutorial": null,
+      "listed": true,
+      "screenshots": []
+    },
+    {
+      "id": "0ad-bot",
+      "repo": "ruslanmv/autoteach-0ad-bot",
+      "audience": "dev",
+      "badge": "🎮 Runnable",
+      "genre": "strategy",
+      "title": "0 A.D. (Focus & Retreat, the army rule that pulls hurt soldiers back)",
+      "cover": "images/catalog/0ad-bot.jpg",
+      "card_line": "An army rule for the free historical RTS: hit the weakest enemy nearby, pull hurt soldiers back.",
+      "score_line": "passed narrowly: mean exchange -0.7 vs -0.8 (focus) and -2.8 (idle); won 2 of 10 fights",
+      "pitch": "0 A.D. is a free, open-source historical strategy game with beautiful graphics. Our rule commands a small Spartan army in a 6-vs-6 fight through the game's own AI interface.",
+      "verdict": {
+        "headline": "Passed (narrowly)",
+        "detail": "on 10 new fights it lost fewer soldiers per kill than both simpler rules (-0.7 vs -0.8 and -2.8) and won 2 fights (focus: 1)",
+        "note": "(a real final test, run once; on average it still loses slightly more soldiers than it kills against the scripted enemy)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Commands an army every 2 s: focus the weakest enemy nearby, walk closer if it is out of sight, pull soldiers under 30% health back."
+        ],
+        [
+          "Honest test",
+          "10 new fights: mean exchange -0.7 (focus -0.8, idle -2.8); fights won 2 (focus 1, idle 0). A narrow pass."
+        ],
+        [
+          "The video",
+          "The last minute of one final-test fight (seed 103, a win: 3 soldiers left), replayed with real graphics."
+        ],
+        [
+          "What it is",
+          "A hand-written rule, not a trained network. A starting point, not a strong 0 A.D. player."
+        ],
+        [
+          "Game",
+          "0 A.D. Alpha 26 · free · open source (GPL / CC-BY-SA)"
+        ]
+      ],
+      "tags": [
+        "Runnable",
+        "Bot",
+        "Strategy",
+        "RTS",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-0ad-bot",
+        "game": "https://play0ad.com/"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ],
+        [
+          "Game",
+          "0 A.D. Alpha 26 from play0ad.com and its zero_ad RL client (in the A26 source).",
+          "https://play0ad.com/download/"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "a final-test fight, replayed",
+          "poster": "images/catalog/0ad-bot.jpg",
+          "src": "autoteach-0ad-bot.mp4"
         }
       ],
       "tutorial": null,
