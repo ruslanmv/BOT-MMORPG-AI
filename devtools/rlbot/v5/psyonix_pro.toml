@@ -1,0 +1,5 @@
+# Psyonix's own bot at Pro (the opponent named in docs/pc-game-runbooks.md). Built into Rocket League.
+skill = "Pro"
+
+[settings]
+name = "Psyonix Pro"
