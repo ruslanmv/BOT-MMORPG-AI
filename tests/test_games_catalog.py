@@ -186,8 +186,15 @@ def test_store_gallery_is_gameplay_tutorial_then_screenshots_max_six():
         "short",
         "test",
     ]
-    lu = _gallery("luanti-look")
-    assert [m["kind"] for m in lu["main"]] == ["gameplay"] + ["screenshot"] * 4
+    lu = _gallery(
+        "luanti-look"
+    )  # Luanti got its tutorial on 2026-12-23: gameplay, tutorial, 4 screenshots
+    has_tut = bool(
+        next(g for g in CATALOG["games"] if g["id"] == "luanti-look").get("tutorial")
+    )
+    assert [m["kind"] for m in lu["main"]] == ["gameplay"] + (
+        ["tutorial"] if has_tut else []
+    ) + ["screenshot"] * 4
     for g in CATALOG["games"]:
         if g.get("listed", True):
             main = _gallery(g["id"])["main"]
