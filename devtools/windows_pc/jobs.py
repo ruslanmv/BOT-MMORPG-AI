@@ -42,6 +42,7 @@ KINDS = {
     "install_veloren": "Veloren via its official launcher Airshipper from https://veloren.net/download/ (latest weekly or nightly), on E:; report version + path",
     "zad_capture": "0 A.D. with graphics: re-run ONE logged final-test fight twice (params.seed, policy focus_retreat, devtools/sim_games/zad_fight.py settings); only if both runs match the log, film it (game window, 1280x720, 30 fps, no overlay) with a provenance json; else report the mismatch",
     "veloren_capture": "Veloren: a NEW world (params.seed, never used in training or the fresh test), free camera, time set to dawn / noon / dusk / night ~15 s each, chat hidden, 1280x720 30 fps, presentation-capture.v1 json + per-frame events from autoteach-veloren-time",
+    "backup_models": "python devtools/windows_pc/hf_ipv4.py devtools/backup_models.py backup --host windows-pc (every trained model on the PC to the PRIVATE dataset ruslanmv/bot-mmorpg-ai-backups; run after every training job)",
     "upload_capture": "python devtools/windows_pc/pc_capture.py upload --game <params.game> --name <params.name> --job <job id> <the capture's .mp4 + .json (+ .events.jsonl)>; big files go to the private handoff dataset, never public",
     "push_results": "commit result files to a branch pc/<job-id> from ultimate and push (never master/main)",
 }
