@@ -150,3 +150,6 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
   save per unit, or send it to the Windows PC queue.
 - **MetaDrive DAgger round 1 barely moved the pilot (0.26 -> 0.28 route completion; straight 0.34).** The trainer kept the last
   epoch (0.63 check accuracy) instead of the best one (0.78): keep the best epoch next time before blaming the data.
+- **The local Screeps server is not perfectly deterministic (2026-12-23).** Re-running final room 3002 with the same layout
+  and frozen bots gave naive 5,708 (same as the log) but planner 9,338 (log: 9,344). Label such videos "a re-run", never
+  "a replay", and print both numbers. Lux AI S3 and 0 A.D. replays did match their logs exactly.

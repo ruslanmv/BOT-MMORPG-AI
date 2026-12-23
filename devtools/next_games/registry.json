@@ -1,6 +1,6 @@
 {
  "schema": "game-scout.v2",
- "built": "2026-12-23T21:40Z",
+ "built": "2026-12-23T23:02Z",
  "counters": {
   "total_games": 100,
   "available_models": 23,
@@ -10,7 +10,7 @@
   "ready_for_recording": 1,
   "ready_for_studio": 3,
   "published_tutorials": 5,
-  "runnable_games": 14,
+  "runnable_games": 15,
   "official_ai_license": 2,
   "research_only": 8,
   "restricted": 7
@@ -28,6 +28,7 @@
   "ruslanmv/autoteach-planet-wars-bot",
   "ruslanmv/autoteach-robocode-bot",
   "ruslanmv/autoteach-rps-bot",
+  "ruslanmv/autoteach-screeps-bot",
   "ruslanmv/autoteach-starcraft2-bot",
   "ruslanmv/autoteach-supertuxkart-play"
  ],

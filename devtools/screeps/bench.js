@@ -87,7 +87,8 @@ async function runSeed(seed, ticks) {
 
 function parseSeeds(s) { return s.split(',').flatMap((p) => { const [a, b] = p.split('-').map(Number); return b ? Array.from({ length: b - a + 1 }, (_, i) => a + i) : [a]; }); }
 
-(async () => {
+module.exports = { makeLayout, points, ROOMS, CONTROLLER_LEVELS };
+if (require.main === module) (async () => {
   const args = Object.fromEntries(process.argv.slice(2).reduce((acc, v, i, arr) => (v.startsWith('--') ? acc.concat([[v.slice(2), arr[i + 1]]]) : acc), []));
   const ticks = Number(args.ticks || 1000);
   if (args.players) PLAYERS = args.players.split(',');
