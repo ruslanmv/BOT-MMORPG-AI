@@ -126,3 +126,6 @@ small built-in-bot games (ConnectX, Geese, RPS, Planet Wars) are quick test worl
 ## AutoTeach training memory (2026-12-21)
 
 Converting a full uint8 split to float32 adds four times its frame storage. Normalize stacked batches instead. Raw episodes still occupy RAM. The [AutoTeach Lite handoff](autoteach-lite.md) includes the offline timing probe and limits of synthetic evidence.
+- **AutoTeach Lite compact batches (PR #194, verified 2026-12-23):** keeping frames uint8 and normalising per batch cut peak training memory by 36% (ViZDoom) and 41% (Luanti) with identical held-out scores and slightly faster training. Measure each mode in its own process; the gain grows with frame size. Watch for drift between `src/` and `versions/0.01/` copies (the packaged app imports the latter).
+- **Reference audit (2026-12-23):** 27 approved packages, 23 games, 4 runnable. Bundle manifests from `train_from_sim` say `game_id: custom`, so game identity has to come from the catalog; provenance (job, revision, environment, resources) was never recorded. New trainings now write `training-provenance.v1`.
+
