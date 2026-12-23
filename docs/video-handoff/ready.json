@@ -1,6 +1,6 @@
 {
  "schema": "bot-video-handoff.v1",
- "updated": "2026-12-23T09:31Z",
+ "updated": "2026-12-23T11:48Z",
  "rules": [
   "Quote only the verdict text; a FAIL/paused/blocked task is never shown as a pass.",
   "Gameplay footage: >= 30 fps, >= 1280x720, no overlay.",
@@ -287,6 +287,21 @@
   },
   {
    "kind": "model",
+   "id": "autoteach-connectx-bot",
+   "hf_model": "https://huggingface.co/ruslanmv/autoteach-connectx-bot",
+   "audience": "dev",
+   "verdict": "99 / 100 games won 99 of 100 new games against Kaggle's negamax bot, and 100 of 100 against random",
+   "verdict_note": "(a real final test on new games, run once; it is a hand-written bot, see the model card)",
+   "hf_revision": "d7519a6c5350ff0aa4a490d6725dc08a1f6e6fe0",
+   "media": {
+    "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-connectx-bot.mp4"
+   },
+   "weights_sha256": "0d8d30eed1fa4f1c373d1519078275fd0c58aa281dd02fb79d21b7d93aaec097",
+   "tutorial": null,
+   "rights": "distribution_eligible"
+  },
+  {
+   "kind": "model",
    "id": "autoteach-crafter-facing",
    "hf_model": "https://huggingface.co/ruslanmv/autoteach-crafter-facing",
    "audience": "dev",
@@ -475,6 +490,21 @@
   },
   {
    "kind": "model",
+   "id": "autoteach-hungry-geese-bot",
+   "hf_model": "https://huggingface.co/ruslanmv/autoteach-hungry-geese-bot",
+   "audience": "dev",
+   "verdict": "141 / 200 games finished first in 141 of 200 new games against 3 greedy geese (one seat alone would win about 50 of 200)",
+   "verdict_note": "(a real final test on new games, run once; it is a hand-written bot, see the model card)",
+   "hf_revision": "2cd34132b1ab845688c5563a02e018bc4a3cb90a",
+   "media": {
+    "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-hungry-geese-bot.mp4"
+   },
+   "weights_sha256": "5b9b67dfb41182a232fcbc9888071f67e79c3e38862a4753886301ad8241fdb7",
+   "tutorial": null,
+   "rights": "distribution_eligible"
+  },
+  {
+   "kind": "model",
    "id": "autoteach-kaz-danger",
    "hf_model": "https://huggingface.co/ruslanmv/autoteach-kaz-danger",
    "audience": "dev",
@@ -654,6 +684,21 @@
   },
   {
    "kind": "model",
+   "id": "autoteach-planet-wars-bot",
+   "hf_model": "https://huggingface.co/ruslanmv/autoteach-planet-wars-bot",
+   "audience": "dev",
+   "verdict": "98 / 100 games won 98 of 100 new games against the nearest-enemy bot, and 100 of 100 against random",
+   "verdict_note": "(a real final test on new games, run once; it is a hand-written bot, see the model card)",
+   "hf_revision": "df5f9271330279df05d8213161b983eb5da871e9",
+   "media": {
+    "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-planet-wars-bot.mp4"
+   },
+   "weights_sha256": "805f1f3a2e8a6a1e2fa806f6385bb3630f5d04957bcee5fc6f14ff5fff8d070c",
+   "tutorial": null,
+   "rights": "distribution_eligible"
+  },
+  {
+   "kind": "model",
    "id": "autoteach-supertux-world",
    "hf_model": "https://huggingface.co/ruslanmv/autoteach-supertux-world",
    "audience": "dev",
@@ -743,7 +788,44 @@
     "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-supertuxkart-play.mp4"
    },
    "weights_sha256": "03fd4eeee3d099afc599ac1e39ba309d427a55b19e2203a11a34b8a827cc621f",
-   "tutorial": null,
+   "tutorial": {
+    "title": "Can AI Drive a Lap It Never Saw?",
+    "video": "tutorials/autoteach-supertuxkart-play/tutorial-16x9.mp4",
+    "video_sha256": "a291c6c43e06f88c7694d26a358ff4f1ec58ec374e9b5f605f8036d38fad7e15",
+    "duration": "2:06",
+    "thumbnail": "tutorials/autoteach-supertuxkart-play/thumbnail.jpg",
+    "captions_vtt": "tutorials/autoteach-supertuxkart-play/captions-en.vtt",
+    "chapters": [
+     [
+      0,
+      "A real game"
+     ],
+     [
+      32,
+      "How it plays"
+     ],
+     [
+      54,
+      "Back to the game"
+     ],
+     [
+      66,
+      "The final test"
+     ],
+     [
+      99,
+      "Honest limits"
+     ],
+     [
+      116,
+      "Try it free"
+     ]
+    ],
+    "short": "tutorials/autoteach-supertuxkart-play/tutorial-9x16.mp4",
+    "short_duration": "2:06",
+    "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template play-1",
+    "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our AI (BOT-MMORPG-AI's frozen Kart Pilot) really drives: it steers from the 3D picture and a minimap; the speed is a simple shared rule; filmed lap of snowmountain, a final-test track"
+   },
    "rights": "distribution_eligible"
   },
   {
