@@ -762,13 +762,18 @@
       ],
       "media": [
         {
+          "kind": "clean",
+          "label": "🎬 Clean capture",
+          "sub": "no overlay",
+          "src": "presentation/autoteach-supertuxkart-play.mp4",
+          "poster": "images/catalog/supertuxkart-play.jpg"
+        },
+        {
           "kind": "evidence",
           "label": "🔬 Test clip",
-          "sub": "a full lap on a new track",
+          "sub": "the AI on new levels",
           "poster": "images/catalog/supertuxkart-play.jpg",
-          "src": "https://huggingface.co/ruslanmv/autoteach-supertuxkart-play/resolve/main/evidence.mp4",
-          "abs": true,
-          "duration": "1:00"
+          "src": "autoteach-supertuxkart-play.mp4"
         }
       ],
       "tutorial": null,
@@ -1209,7 +1214,44 @@
           "src": "autoteach-luanti-look.mp4"
         }
       ],
-      "tutorial": null,
+      "tutorial": {
+        "title": "Why Was This Luanti AI 100% Sure and Wrong?",
+        "video": "tutorials/autoteach-luanti-look/tutorial-16x9.mp4",
+        "video_sha256": "902880b02b2979b436ac100a8328ecd814b3ad62ad24479d174592530bdb92a0",
+        "duration": "2:38",
+        "thumbnail": "tutorials/autoteach-luanti-look/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-luanti-look/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "The AI in action"
+          ],
+          [
+            27,
+            "How it works"
+          ],
+          [
+            52,
+            "The honest score"
+          ],
+          [
+            84,
+            "Right, wrong and not scored"
+          ],
+          [
+            104,
+            "Back to the game"
+          ],
+          [
+            127,
+            "Try it yourself"
+          ]
+        ],
+        "short": "tutorials/autoteach-luanti-look/tutorial-9x16.mp4",
+        "short_duration": "2:38",
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template 3",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; a scripted walk with a slow camera pan in a new Luanti world; the model only watches and says what is under the crosshair"
+      },
       "listed": true,
       "screenshots": [
         "images/gallery/luanti-look-1.jpg",
