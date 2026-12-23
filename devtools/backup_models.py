@@ -44,7 +44,7 @@ def find_models(roots=ROOTS, base: Path = REPO) -> list:
     """Every weights file under the roots (skipping environments), with its folder's manifests. Pure: tests call it."""
     out = []
     for r in roots:
-        root = base / r
+        root = Path(r) if Path(r).is_absolute() else base / r
         if not root.is_dir():
             continue
         for pattern in WEIGHTS:
@@ -58,7 +58,12 @@ def find_models(roots=ROOTS, base: Path = REPO) -> list:
                 manifests = sorted(
                     p for p in w.parent.glob("*.json") if p.stat().st_size <= MAX_JSON
                 )
-                rel = w.relative_to(base).as_posix()
+                try:
+                    rel = w.relative_to(base).as_posix()
+                except ValueError:  # an extra folder outside the repository (--root), e.g. E:/botmmo-models
+                    rel = (
+                        Path(".dev-data") / "extra" / root.name / w.relative_to(root)
+                    ).as_posix()
                 parts = Path(rel).parts
                 game = next((p for p in parts if p.startswith("autoteach-")), "")
                 if not game:  # e.g. .dev-data/sims/runs/mdp/pilot-r0 -> "runs/mdp"
@@ -101,7 +106,7 @@ def backup(a) -> dict:
     new, seen_paths = 0, 0
     with tempfile.TemporaryDirectory() as tmp:
         stage = Path(tmp)
-        for m in find_models():
+        for m in find_models(ROOTS + tuple(a.root or ())):
             s = sha256(m["weights"])[:16]
             entry = index["models"].setdefault(
                 s,
@@ -167,6 +172,11 @@ def main(argv=None) -> int:
         "--host", help="name recorded in the index (default: this computer's name)"
     )
     b.add_argument("--dry-run", action="store_true")
+    b.add_argument(
+        "--root",
+        action="append",
+        help="also back up models in this folder (absolute path, e.g. E:/botmmo-models); repeatable",
+    )
     sub.add_parser("list")
     r = sub.add_parser("restore")
     r.add_argument("sha")
