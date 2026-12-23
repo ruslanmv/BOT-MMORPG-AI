@@ -33,6 +33,7 @@ KINDS = {
     # installs the owner approved in chat (2026-12-23: "yes install ffmpeg and flightgear"); free software only
     "install_ffmpeg": "winget install --id Gyan.FFmpeg -e (then check: ffmpeg -version)",
     "install_flightgear": "FlightGear's official Windows installer from https://www.flightgear.org/download/ (2020.3 LTS if offered, else the latest release; install on E:), then report the version and install path",
+    "sc2_commander_data": "set SC2PATH; .dev-data/sims/venv-sc2 python devtools/sc2/commander/gen_data.py --out <params.out> --seed <params.seed> --difficulties <params.difficulties> --parallel <params.parallel> (imitation data on training maps only; then upload the out folder to the handoff dataset under sc2-commander/<params.name>/)",
     "upload_capture": "python devtools/windows_pc/pc_capture.py upload --game <params.game> --name <params.name> --job <job id> <the capture's .mp4 + .json (+ .events.jsonl)>; big files go to the private handoff dataset, never public",
     "push_results": "commit result files to a branch pc/<job-id> from ultimate and push (never master/main)",
 }

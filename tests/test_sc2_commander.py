@@ -90,3 +90,13 @@ def test_model_forward_save_load_and_tamper(tmp_path):
     )
     with pytest.raises(ValueError, match="does not match"):
         M.load(tmp_path / "v0")
+
+
+def test_data_generation_never_uses_final_maps():
+    import gen_data
+
+    with pytest.raises(SystemExit, match="never used for training"):
+        gen_data.main(["--out", "x", "--maps", "AcropolisLE", "EphemeronLE"])
+    js = gen_data.jobs(gen_data.TRAIN_MAPS, ["Hard"], ["skyfleet", "carriers"], 100)
+    assert len(js) == 3 * 3 * 2 and len({j["seed"] for j in js}) == len(js)
+    assert not {j["map"] for j in js} & set(gen_data.FINAL_MAPS)
