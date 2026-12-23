@@ -141,3 +141,7 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
   hashing issue (`MOVES` is a dict, its order is fixed). Rule for new tests: seed each opponent per game
   (`seed × k + game index`), so any one logged game can be re-run and filmed. Robocode battles have no seed at all:
   film "a new battle", never "the final battle".
+- **The cloud sandbox can restart without warning (2026-12-23: twice in 20 minutes, ~17:35 and ~17:56 UTC, while a
+  MetaDrive recording and a Commander training ran together).** Cause unknown (no OOM message; 15 GB RAM). Keep long work
+  resumable: save per unit (per map, per game, per epoch), run one heavy job at a time here, resume from what is saved,
+  and send GPU training to the Windows PC (`gpu_train`) instead of the 4-core sandbox.
