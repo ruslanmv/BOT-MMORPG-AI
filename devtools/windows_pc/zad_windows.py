@@ -104,6 +104,24 @@ def raise_window(title: str) -> bool:
         return False
 
 
+def save_replays(rest: list) -> None:
+    """Ask the game to save every RL game as a normal 0 A.D. replay (A26 RL interface: reset?saveReplay=1).
+
+    The RL mode itself never leaves the loading screen, but its replay plays back with full graphics
+    (pyrogenesis -replay-visual=<folder>). Only the reset request changes; the fight is the same.
+    """
+    client = rest[rest.index("--client") + 1]
+    sys.path.insert(0, client)
+    import zero_ad
+
+    real_reset = zero_ad.ZeroAD.reset
+
+    def reset(self, config="", save_replay=False, player_id=1):
+        return real_reset(self, config, True, player_id)
+
+    zero_ad.ZeroAD.reset = reset
+
+
 def pace_steps(rest: list, step_s: float) -> None:
     """Make each RL step take its real game time, so a filmed fight plays at normal speed.
 
@@ -129,10 +147,33 @@ def pace_steps(rest: list, step_s: float) -> None:
     zero_ad.ZeroAD.step = step
 
 
+def load_harness():
+    """The frozen fight harness as a module (refuses a changed file)."""
+    sha = harness_sha()
+    if not sha.startswith(FROZEN):
+        raise SystemExit(
+            f"zad_fight.py is {sha[:16]}, not the frozen {FROZEN}: refusing to run"
+        )
+    spec = importlib.util.spec_from_file_location("zad_fight", HARNESS)
+    zad = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(zad)
+    return zad
+
+
 def main(argv=None) -> int:
+    return run(None, argv)
+
+
+def run(zad, argv=None, rest_extra=None) -> int:
+    """Run the harness with this wrapper's options (argv) and the harness's own arguments (the rest)."""
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], add_help=False)
     ap.add_argument("--pyrogenesis", required=True)
     ap.add_argument("--film", action="store_true")
+    ap.add_argument(
+        "--save-replay",
+        action="store_true",
+        help="save each RL game as a 0 A.D. replay",
+    )
     ap.add_argument(
         "--realtime", action="store_true", help="one RL step per 0.2 s of wall time"
     )
@@ -140,15 +181,8 @@ def main(argv=None) -> int:
     ap.add_argument("--size", default="1280x720")
     ap.add_argument("--fps", type=int, default=30)
     a, rest = ap.parse_known_args(argv)
-    sha = harness_sha()
-    if not sha.startswith(FROZEN):
-        raise SystemExit(
-            f"zad_fight.py is {sha[:16]}, not the frozen {FROZEN}: refusing to run"
-        )
-
-    spec = importlib.util.spec_from_file_location("zad_fight", HARNESS)
-    zad = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(zad)
+    rest = [*rest, *(rest_extra or [])]
+    zad = zad or load_harness()
 
     real_popen = subprocess.Popen
 
@@ -160,6 +194,8 @@ def main(argv=None) -> int:
         )
 
     zad.subprocess.Popen = popen
+    if a.save_replay:
+        save_replays(rest)
     if a.realtime:
         pace_steps(rest, getattr(zad, "STEP_S", 0.2))
     rec = None

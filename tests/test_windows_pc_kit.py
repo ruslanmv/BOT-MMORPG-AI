@@ -510,3 +510,48 @@ def test_sc2_camera_does_not_flip_flop():
         live.camera_choice(near, [(26.0, 22.0)], base, current="base", held_s=1)[1]
         == "fight"
     )  # fights win
+
+
+def test_zad_replay_makes_the_logged_fight_replayable_without_changing_its_commands():
+    """0 A.D. A26 on the PC: RL never renders, so the fight is filmed from its own replay (handoff 11.1)."""
+    import importlib.util
+    import json
+    import sys
+
+    sys.path.insert(0, str(ROOT / "devtools" / "windows_pc"))
+    spec = importlib.util.spec_from_file_location(
+        "zad_replay", ROOT / "devtools" / "windows_pc" / "zad_replay.py"
+    )
+    z = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(z)
+    start = {
+        "settings": {"Name": "Arcadia", "TriggerScripts": ["scripts/TriggerHelper.js"]},
+        "mods": [],
+    }
+    body = 'turn 0 200\r\nend\r\nturn 1 200\r\ncmd 1 {"type":"walk","entities":[4756,4776],"x":1,"z":2}\r\nend\r\n'
+    raw = ("start " + json.dumps(start) + "\r\n" + body).encode()
+    patched = z.patch_start_line(raw)
+    head, rest = patched.split(b"\r\n", 1)
+    s = json.loads(head[len(b"start ") :])
+    assert s["settings"]["mapName"] == "Arcadia"  # the loading screen needs it
+    assert s["settings"]["TriggerScripts"][-1] == "scripts/" + z.TRIGGER
+    assert rest == body.encode()  # every command byte kept
+    closed = z.with_closing_turn(patched, 2)
+    assert (
+        closed.endswith(b"turn 2 200\r\nend\r\nturn 3 200\r\nend\r\n")
+        and b"cmd" not in closed[len(patched) :]
+    )
+    spawns = [
+        {"template": "units/a", "owner": 1, "x": 1.04, "z": 2.0},
+        {"template": "units/b", "owner": 2, "x": 3.0, "z": 4.0},
+    ]
+    js = z.trigger_script(spawns)
+    assert (
+        js.count("{\n  let id") == 2
+        and "JumpTo(1.0, 2.0)" in js
+        and "BotmmoCount" in js
+    )
+    assert "BotmmoCount" not in z.trigger_script(
+        spawns, count=False
+    )  # no on-screen log lines while filming
+    assert z.entity_ids(body) == [4756, 4776]
