@@ -7,14 +7,19 @@ if (-not (Get-Command python -ErrorAction SilentlyContinue)) { throw "Install Py
 if (-not (Test-Path .venv)) { python -m venv .venv }
 .\.venv\Scripts\python -m pip install --upgrade pip
 .\.venv\Scripts\python -m pip install -e ".[dev]"
-# GPU training: CUDA build of PyTorch when an NVIDIA card is present, else CPU build
+# GPU training: `pip install -e .[dev]` above pulls the CPU build of PyTorch, so replace it with the CUDA build
+# when an NVIDIA card is present (first run on the owner's PC, 2026-12-23: the cu124 index stops at torch 2.6;
+# cu132 gave torch 2.16 + CUDA on an RTX 4080 Laptop).
 if (Get-Command nvidia-smi -ErrorAction SilentlyContinue) {
-  .\.venv\Scripts\python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
-} else {
-  .\.venv\Scripts\python -m pip install torch torchvision
+  .\.venv\Scripts\python -m pip install --upgrade --force-reinstall torch torchvision --index-url https://download.pytorch.org/whl/cu132
 }
-# StarCraft II replays / bots (same library as the sandbox)
-.\.venv\Scripts\python -m pip install burnysc2
-if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { winget install --id Gyan.FFmpeg -e --accept-source-agreements --accept-package-agreements }
+# StarCraft II bots: burnysc2 needs numpy>=2 while the app pins numpy<2, so it gets its own venv (as in the sandbox)
+if (-not (Test-Path .dev-data\sims\venv-sc2)) { python -m venv .dev-data\sims\venv-sc2 }
+.\.dev-data\sims\venv-sc2\Scripts\python -m pip install burnysc2
+# After a StarCraft II update, burnysc2's ability IDs can be out of date (KeyError in UnitOrder.from_proto):
+#   .dev-data\sims\venv-sc2\Scripts\python -m sc2.generate_ids   (reads Documents\StarCraft II\stableid.json)
+# ffmpeg records the game window; installing it with winget accepts its agreements, so the owner runs it:
+#   winget install --id Gyan.FFmpeg -e
+if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { Write-Host "ffmpeg is missing: run  winget install --id Gyan.FFmpeg -e  (needed to record videos)" }
 .\.venv\Scripts\python devtools\windows_pc\pc_check.py
 Write-Host "Setup done. Now run:  claude remote-control   (keep that window open)"

@@ -114,4 +114,13 @@ Never run anything that is not one of these kinds, and never a free-form command
 - It merges your `pc/<job-id>` branches into `ultimate` after checking them, updates `docs/starcraft2-task.md`, and tells
   the AI Video Studio session only about items the owner has cleared for publishing.
 
-All PC scripts are untested until their first run on the PC; report the first-run problems exactly.
+## 8. First run on the owner's PC (2026-12-23)
+
+- PC: RTX 4080 Laptop 12 GB, 32 CPU cores, CUDA PyTorch 2.16 (cu132). StarCraft II at `E:\StarCraft II` (set
+  `SC2PATH`); `pc_check` now also looks there. Free disk: C: 17 GB, E: 113 GB, so keep big files on E:.
+- `sc2_smoke`: **Victory** vs Easy on Acropolis in the real game (520 game-s), bot `fac31bd1` unchanged. On this game
+  build burnysc2's ability IDs were out of date (KeyError 4135); fixed with `python -m sc2.generate_ids` in
+  `.dev-data\sims\venv-sc2` (library tables only, the bot untouched). Results on this Windows build are not directly
+  comparable with the sandbox's Linux 4.10 package.
+- `setup_pc.ps1` fixed from the worker's report: burnysc2 in its own venv (numpy>=2), CUDA torch installed after
+  `-e .[dev]` from the cu132 index, ffmpeg left to the owner (`winget install --id Gyan.FFmpeg -e`).
