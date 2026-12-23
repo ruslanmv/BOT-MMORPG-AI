@@ -640,3 +640,13 @@ def test_veloren_watch_truth_comes_from_the_servers_own_clock():
         and "day_length: 4.0" in out
         and "start_time: 18000.0" in out
     )
+
+
+def test_sc2_live_refuses_to_film_another_window_called_starcraft_ii():
+    """A leftover BlizzardError.exe dialog titled 'StarCraft II' was filmed for a whole game (owner's PC)."""
+    src = (ROOT / "devtools" / "windows_pc" / "sc2_live.py").read_text(encoding="utf-8")
+    assert (
+        "def title_owners" in src
+        and "sc2_x64.exe" in src
+        and "another window is titled" in src
+    )

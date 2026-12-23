@@ -100,6 +100,47 @@ def set_window_size(size: str) -> tuple:
     return (w, h)
 
 
+def title_owners(title: str) -> list:
+    """Program names of the visible windows with exactly this title (Windows; [] elsewhere).
+
+    Owner's PC, 2026-12-23: a leftover Blizzard crash reporter (BlizzardError.exe) also had the title "StarCraft II",
+    and the recorder filmed its dialog for a whole game. Only SC2_x64.exe may own the filmed window.
+    """
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        u, k = ctypes.windll.user32, ctypes.windll.kernel32
+        names = []
+
+        @ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)
+        def cb(h, _):
+            n = u.GetWindowTextLengthW(h)
+            if n and u.IsWindowVisible(h):
+                buf = ctypes.create_unicode_buffer(n + 1)
+                u.GetWindowTextW(h, buf, n + 1)
+                if buf.value == title:
+                    pid = wintypes.DWORD()
+                    u.GetWindowThreadProcessId(h, ctypes.byref(pid))
+                    hp = k.OpenProcess(
+                        0x1000, False, pid.value
+                    )  # PROCESS_QUERY_LIMITED_INFORMATION
+                    path = ctypes.create_unicode_buffer(520)
+                    size = wintypes.DWORD(520)
+                    ok = hp and k.QueryFullProcessImageNameW(
+                        hp, 0, path, ctypes.byref(size)
+                    )
+                    if hp:
+                        k.CloseHandle(hp)
+                    names.append(Path(path.value).name if ok else "?")
+            return True
+
+        u.EnumWindows(cb, 0)
+        return names
+    except (AttributeError, OSError):
+        return []
+
+
 def find_window(title: str) -> bool:
     """True when a top-level window with exactly this title exists (Windows; False elsewhere)."""
     try:
@@ -297,6 +338,12 @@ def main(argv=None) -> int:
     bot = demo.logged_bot(events)
     if a.camera == "follow":
         bot = with_camera(bot, events)
+    stray = [n for n in title_owners("StarCraft II") if n.lower() != "sc2_x64.exe"]
+    if stray:
+        raise SystemExit(
+            f"another window is titled 'StarCraft II' ({', '.join(stray)}): close it first, "
+            "or the recording would show it instead of the game"
+        )
     rec = WindowRecorder(plan["ffmpeg"], "StarCraft II")
     rec.start()
     t0 = time.time()
