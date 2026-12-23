@@ -49,6 +49,10 @@ KINDS = {
     "veloren_watch_capture": "Veloren: start veloren-server-cli on a NEW world (params.seed), server sets the time of day; the OWNER "
     "joins and moves by hand (we send no input); we record the window and label each frame with autoteach-veloren-time "
     "(section 11)",
+    "fg_capture": "FlightGear HD: play the published pilot (ruslanmv/autoteach-flightgear-play, frozen bundle) on the Windows "
+    "FlightGear (swap fgfs for the installed fgfs.exe, like zad_windows.py does for 0 A.D.; telnet/props as fg_run.py), a NEW "
+    "airport/seed (params), window 1920x1080 or 1280x720, 30 fps, with per-frame events (bank, stick, AI label) + "
+    "presentation-capture.v1 json; the flight must reproduce the package's behaviour (report its own numbers)",
     "prepare_game": "params.game in rocket_league / dota2 / beyond_all_reason: get everything ready up to the owner's install "
     "and login (venvs, bot files, scripts, folders, a dry run without the game); install nothing, log in nowhere; report "
     "the exact steps left for the owner (section 11)",
