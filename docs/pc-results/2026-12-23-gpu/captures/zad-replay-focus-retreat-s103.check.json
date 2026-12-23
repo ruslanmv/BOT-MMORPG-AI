@@ -1,0 +1,22 @@
+{
+ "ok": true,
+ "logged": {
+  "ours_left": 3,
+  "enemies_left": 0,
+  "health_left": 0.273
+ },
+ "replay_end": {
+  "ours_left": 3,
+  "enemies_left": 0,
+  "health_left": 0.273
+ },
+ "last_count": {
+  "p1": 3,
+  "hp1": 226.7,
+  "p2": 0,
+  "hp2": 0,
+  "t": 99600
+ },
+ "counts_logged": 499,
+ "seconds": 156.1
+}

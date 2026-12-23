@@ -1,0 +1,18 @@
+{
+ "branch": "pc/gpu-work-2026-12-23 (ebd8e89)",
+ "installed": "nothing (owner installs + logs in)",
+ "check": "python devtools/windows_pc/prepare_game.py status <game>",
+ "recorder": "devtools/windows_pc/game_record.py --title <window> --seconds N --out ...",
+ "runbook": "docs/pc-game-runbooks.md: 'Ready before you install'",
+ "ready": [
+  "prepare_game.py dota2-install-bots: copies devtools/dota2/bots/*.lua into <Steam library>/steamapps/common/dota 2 beta/game/dota/scripts/vscripts/bots (backup bots.before-botmmo)",
+  "Steam library found through the registry SteamPath + libraryfolders.vdf"
+ ],
+ "owner_steps": [
+  "Steam + sign in",
+  "Dota 2 (free): install, start once, close",
+  "tell the PC session 'Dota 2 ready' (bots copied)",
+  "launch option -console",
+  "Custom Lobbies > Create: Local Host, Radiant = Local Dev Script, Dire = Hard bots, fill with bots, Start"
+ ]
+}

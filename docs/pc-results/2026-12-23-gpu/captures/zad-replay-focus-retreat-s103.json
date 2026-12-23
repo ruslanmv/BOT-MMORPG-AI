@@ -1,0 +1,59 @@
+{
+ "schema": "presentation-capture.v1 (0 A.D. replay)",
+ "game": "0 A.D. Alpha 26 (0.0.26), Windows, real graphics, -replay-visual of the logged fight",
+ "label": "the logged final-test fight, replayed (not a new fight)",
+ "harness": "devtools/sim_games/zad_fight.py",
+ "harness_sha256": "71ba50906d4bb466bcd5d1f5d8200f4beb09ed9c2f4bafa08e517b80a9331d88",
+ "fight": {
+  "policy": "focus_retreat",
+  "seed": 103,
+  "steps": 497,
+  "ours_left": 3,
+  "ours_start": 6,
+  "enemies_left": 0,
+  "enemies_start": 6,
+  "variety": true,
+  "enemy_policy": "stalled",
+  "exchange": 3,
+  "decided": true,
+  "health_left": 0.273,
+  "win": true,
+  "result": "win"
+ },
+ "replay_check": {
+  "ok": true,
+  "logged": {
+   "ours_left": 3,
+   "enemies_left": 0,
+   "health_left": 0.273
+  },
+  "replay_end": {
+   "ours_left": 3,
+   "enemies_left": 0,
+   "health_left": 0.273
+  },
+  "last_count": {
+   "p1": 3,
+   "hp1": 226.7,
+   "p2": 0,
+   "hp2": 0,
+   "t": 99600
+  },
+  "counts_logged": 499,
+  "seconds": 156.1
+ },
+ "replay_commands_sha256": "4a9427493e3b8768f0c31cc19644779fa83fe042b70f19dc962abb1911ae5fec",
+ "camera": "observer camera follows the middle of the living soldiers, distance 70.0 (view only)",
+ "video": "zad-replay-focus-retreat-s103.mp4",
+ "video_sha256": "6fe2af7c2b62b67e3969cadbf76f3faf9d000bdb2a21b05de9900fc2c255e3fe",
+ "fps": 30,
+ "size": "1280x720",
+ "capture_area": [
+  160,
+  150,
+  1600,
+  900
+ ],
+ "cut_before_end_dialog_s": 97.25,
+ "rights": "0 A.D.: code GPL-2.0, art CC-BY-SA 3.0 (Wildfire Games)"
+}
