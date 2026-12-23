@@ -1,0 +1,11 @@
+{
+ "ran": "SC2PATH=E:\\StarCraft II venv-sc2 python devtools/sc2/commander/gen_data.py --out E:/botmmo-data/sc2-commander/s0-pc-1 --seed 20000 --difficulties Medium Hard Harder VeryHard --parallel 8  (ultimate checkout, LF; training maps only)",
+ "wall_minutes": 47,
+ "games": 179, "played": 173, "failed_to_run": 6, "teacher_wins": 157,
+ "wins_by_difficulty": {"Medium": "43/43", "Hard": "45/45", "Harder": "33/43", "VeryHard": "36/42"},
+ "decisions": 28767,
+ "files": 175, "mb": 7.1,
+ "failed_jobs": "6 games printed no result line (game failed): likely SC2 launch failures with 8 windows at once; listed in gen_data.log (included). Re-run those seeds if needed.",
+ "uploaded": "ruslanmv/bot-mmorpg-ai-handoff (private) sc2-commander/s0-pc-1/ (commit 6382a698), with gen_data.log",
+ "env": "torch 2.16.0+cu132 (CUDA) in .dev-data/sims/venv-sc2; game build Base98745"
+}

@@ -1,0 +1,9 @@
+{
+ "ran": "SC2PATH=E:\\StarCraft II venv-sc2 python devtools/windows_pc/sc2_live.py --map AcropolisLE --race Terran --difficulty VeryHard --seed 9201 --frozen fac31bd16ee1e56e --camera follow --size 1920x1080 --out E:/botmmo-footage/sc2-premium  (ultimate 81f7c49 + camera follow; bots.py fac31bd1)",
+ "result": "Defeat", "game_seconds": 685.5, "wall_seconds": 714.4,
+ "video": {"file": "E:/botmmo-footage/sc2-premium/skyfleet-live-AcropolisLE-terran-veryhard-s9201.mp4", "bytes": 436370662, "width": 1920, "height": 1080, "fps": 30, "frames": 21347, "duration_s": 711.6, "sha256": "279069b48c3308670a2dd932ef75a7d64f7d3eaebc86ff6950bcb07093e8a93f"},
+ "camera": "follow (worked)",
+ "footage_problem": "The game window was 1024x768 (4:3): the 1920x1080 video is upscaled AND stretched to 16:9. Not premium quality. Fixed for the next games (fit_window: largest 16:9 window that fits the 125%-scaled screen, 1504x846, scaled to 1920x1080 without stretching).",
+ "uploaded": "pc-captures/starcraft2/skyfleet-live-AcropolisLE-terran-veryhard-s9201 (private), flagged stretched here",
+ "rights": "official_ai_license: private"
+}
