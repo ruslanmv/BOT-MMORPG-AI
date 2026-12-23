@@ -3398,9 +3398,84 @@
         {
           "kind": "evidence",
           "label": "🔬 Test clip",
-          "sub": "two new battles from the engine log",
+          "sub": "the AI on new levels",
           "poster": "images/catalog/robocode-bot.jpg",
           "src": "autoteach-robocode-bot.mp4"
+        }
+      ],
+      "tutorial": null,
+      "listed": true,
+      "screenshots": []
+    },
+    {
+      "id": "lux-ai-s3-bot",
+      "repo": "ruslanmv/autoteach-lux-ai-s3-bot",
+      "audience": "dev",
+      "badge": "🎮 Runnable",
+      "genre": "strategy",
+      "title": "Lux AI Season 3 (the planner that finds the scoring tiles)",
+      "cover": "images/catalog/lux-ai-s3-bot.jpg",
+      "card_line": "A team bot that finds the hidden scoring tiles near relics, parks a unit on each and explores the rest.",
+      "score_line": "won 99/100 new games vs the starter-kit 'seeker' bot (100/100 vs random)",
+      "pitch": "Lux AI Season 3 is the free NeurIPS 2024 AI competition game: two teams of ships explore a map and score near ancient relics. Our planner bot works out which tiles score and holds them.",
+      "verdict": {
+        "headline": "99 / 100 games",
+        "detail": "won 99 of 100 new games (50 seeds, sides swapped) against the 'seeker' bot and 100 of 100 against random",
+        "note": "(a real final test, run once; both opponents are simple bots, not competition entries)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Plays a whole Lux AI S3 game: remembers relics, finds the scoring tiles, holds them, explores."
+        ],
+        [
+          "Honest test",
+          "100 new games vs seeker: 99 won. 100 vs random: 100 won. Rule: at least 70% and 95%."
+        ],
+        [
+          "The video",
+          "A replay of one final-test game (seed 5001, won 5-0), drawn by the engine's own renderer."
+        ],
+        [
+          "What it is",
+          "A hand-written bot (rules), not a trained network."
+        ],
+        [
+          "Game",
+          "Lux AI Season 3 · free · open source · Apache-2.0"
+        ]
+      ],
+      "tags": [
+        "Runnable",
+        "Bot",
+        "Strategy",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-lux-ai-s3-bot",
+        "game": "https://github.com/Lux-AI-Challenge/Lux-Design-S3"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ],
+        [
+          "Python",
+          "Python 3.11 with the official engine: pip install luxai-s3 (CPU is fine).",
+          "https://github.com/Lux-AI-Challenge/Lux-Design-S3"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "a final-test game, replayed",
+          "poster": "images/catalog/lux-ai-s3-bot.jpg",
+          "src": "autoteach-lux-ai-s3-bot.mp4"
         }
       ],
       "tutorial": null,
