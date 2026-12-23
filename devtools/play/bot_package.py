@@ -173,6 +173,29 @@ BOTS = {
         "requirements": {"python": "3.11", "pip": [], "engine": "the official Battlesnake rules CLI (Go): go install github.com/BattlesnakeOfficial/rules/cli/battlesnake@latest"},
         "needs_note": "the official Battlesnake rules engine (`go install github.com/BattlesnakeOfficial/rules/cli/battlesnake@latest`)",
     },
+    "robocode": {
+        "repo": "autoteach-robocode-bot",
+        "title": "Robocode Tank Royale: Hunter, the tank that never stops aiming",
+        "game": "Robocode Tank Royale (official engine and bot API, Apache-2.0)",
+        "game_id": "robocode",
+        "genre": "action",
+        "site": "https://robocode-dev.github.io/tank-royale/",
+        "files": ["devtools/robocode/bots/Hunter/Hunter.java", "devtools/robocode/bots/Hunter/Hunter.json",
+                  "devtools/robocode/bots/Hunter/Hunter.sh", "devtools/robocode/Bench.java", "devtools/robocode/Replay.java",
+                  "devtools/robocode/fetch_lib.sh"],
+        "frozen": "2c8d3dbbaef4ecf1",
+        "doc": "docs/robocode-task.md",
+        "finals": {"Spinner": "docs/robocode-results/robocode-final-Spinner.jsonl",
+                   "Walls": "docs/robocode-results/robocode-final-Walls.jsonl"},
+        "rule": {"Spinner": 0.80, "Walls": 0.80},
+        "rule_text": "Hunter wins >= 80% of 30 new battles (10 rounds each) against Spinner and against Walls",
+        "how": "Keeps its radar locked on the enemy, aims where the enemy will be (linear targeting), moves sideways to dodge and fires harder when close.",
+        "rerun": "bash devtools/robocode/fetch_lib.sh && cd devtools/robocode && java -cp lib/robocode-tankroyale-runner.jar:. Bench Hunter Spinner 30 10",
+        "video": {"kind": "replay_render", "tool": "devtools/robocode/Replay.java + render_replay.py (new battles drawn from the engine's tick log)"},
+        "rights": "distribution_eligible",
+        "requirements": {"java": "17+", "pip": [], "engine": "the official Robocode Tank Royale jars (fetch_lib.sh, Maven Central)"},
+        "needs_note": "Java 17+ and the official Robocode Tank Royale jars (`bash devtools/robocode/fetch_lib.sh`)",
+    },
 }  # fmt: skip
 
 
@@ -208,6 +231,10 @@ def count_finals(cfg: dict) -> dict:
         rows = [r for r in rows if "summary" not in r and r.get(key, opp) == opp]
         per = {}
         for r in rows:
+            if (
+                "seed" not in r and "battle" in r
+            ):  # Robocode: battles are numbered, the engine has no seed
+                r = {**r, "seed": r["battle"]}
             first = r.get("a_first", r.get("planner_first"))
             side = r.get("seat", "first" if first else "second")
             if "map" in r:  # StarCraft II: one game per map x enemy race

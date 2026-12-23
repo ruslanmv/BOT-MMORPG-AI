@@ -894,7 +894,40 @@
           "sub": "how it works"
         }
       ],
-      "tutorial": null,
+      "tutorial": {
+        "title": "Can My AI Beat the Negamax Bot at ConnectX?",
+        "video": "tutorials/bot-connectx/tutorial-16x9.mp4",
+        "video_sha256": "7abcfd81f3cdcfabd74abf56479d29cd6cf13a1cabcb891f1ecdf5b2361d085e",
+        "duration": "1:22",
+        "thumbnail": "tutorials/bot-connectx/thumbnail.jpg",
+        "captions_vtt": "tutorials/bot-connectx/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A real game"
+          ],
+          [
+            22,
+            "The challenge"
+          ],
+          [
+            38,
+            "The final test"
+          ],
+          [
+            55,
+            "Back to the game"
+          ],
+          [
+            66,
+            "Honest limits"
+          ]
+        ],
+        "short": "tutorials/bot-connectx/tutorial-9x16.mp4",
+        "short_duration": "1:22",
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; real final-test game(s) from the game's official replay viewer; our bot is Player 1, playing the game's built-in bots."
+      },
       "listed": true,
       "screenshots": []
     },
@@ -969,7 +1002,40 @@
           "sub": "how it works"
         }
       ],
-      "tutorial": null,
+      "tutorial": {
+        "title": "Can My AI Beat the Nearest Enemy Bot at Planet Wars?",
+        "video": "tutorials/bot-planet-wars/tutorial-16x9.mp4",
+        "video_sha256": "8811870cb5a0c399b4fab5d043f4e7aa14919b23cc4486661976ea1bc57d2c86",
+        "duration": "1:30",
+        "thumbnail": "tutorials/bot-planet-wars/thumbnail.jpg",
+        "captions_vtt": "tutorials/bot-planet-wars/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A real game"
+          ],
+          [
+            24,
+            "The challenge"
+          ],
+          [
+            40,
+            "The final test"
+          ],
+          [
+            57,
+            "Back to the game"
+          ],
+          [
+            74,
+            "Honest limits"
+          ]
+        ],
+        "short": "tutorials/bot-planet-wars/tutorial-9x16.mp4",
+        "short_duration": "1:30",
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; real final-test game(s) from the game's official replay viewer; our bot is Player 1, playing the game's built-in bots."
+      },
       "listed": true,
       "screenshots": []
     },
@@ -1044,7 +1110,40 @@
           "sub": "how it works"
         }
       ],
-      "tutorial": null,
+      "tutorial": {
+        "title": "Can My AI Beat 3 Greedy Bots at Hungry Geese?",
+        "video": "tutorials/bot-hungry-geese/tutorial-16x9.mp4",
+        "video_sha256": "10265cc53d6f940d2761dfc7e259682029f067e53a456a0ae9fac99ea2402cc4",
+        "duration": "1:24",
+        "thumbnail": "tutorials/bot-hungry-geese/thumbnail.jpg",
+        "captions_vtt": "tutorials/bot-hungry-geese/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A real game"
+          ],
+          [
+            23,
+            "The challenge"
+          ],
+          [
+            39,
+            "The final test"
+          ],
+          [
+            57,
+            "Back to the game"
+          ],
+          [
+            68,
+            "Honest limits"
+          ]
+        ],
+        "short": "tutorials/bot-hungry-geese/tutorial-9x16.mp4",
+        "short_duration": "1:24",
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; real final-test game(s) from the game's official replay viewer; our bot is Player 1, playing the game's built-in bots."
+      },
       "listed": true,
       "screenshots": []
     },
@@ -1116,9 +1215,9 @@
       ],
       "media": [
         {
-          "kind": "showcase",
-          "label": "🎬 Gameplay",
-          "sub": "3 big moments of a win vs Very Hard (demo game, not the final test)",
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
           "poster": "images/catalog/starcraft2-bot.jpg",
           "src": "autoteach-starcraft2-bot.mp4"
         },
@@ -3021,7 +3120,40 @@
           "src": "autoteach-lux-ai-2021-bot.mp4"
         }
       ],
-      "tutorial": null,
+      "tutorial": {
+        "title": "Can My AI Beat the Simple Agent Bot at Lux AI 2021?",
+        "video": "tutorials/bot-lux-ai-2021/tutorial-16x9.mp4",
+        "video_sha256": "233ceece4b96d016ea51c4b606ff6486a7efc711d2aa4fec7444d20fbd9d219e",
+        "duration": "1:33",
+        "thumbnail": "tutorials/bot-lux-ai-2021/thumbnail.jpg",
+        "captions_vtt": "tutorials/bot-lux-ai-2021/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A real game"
+          ],
+          [
+            26,
+            "The challenge"
+          ],
+          [
+            44,
+            "The final test"
+          ],
+          [
+            60,
+            "Back to the game"
+          ],
+          [
+            77,
+            "Honest limits"
+          ]
+        ],
+        "short": "tutorials/bot-lux-ai-2021/tutorial-9x16.mp4",
+        "short_duration": "1:33",
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; real final-test game(s) from the game's official replay viewer; our bot is Team 0, playing the game's built-in bots."
+      },
       "listed": true,
       "screenshots": []
     },
@@ -3161,6 +3293,114 @@
           "sub": "the AI on new levels",
           "poster": "images/catalog/battlesnake-bot.jpg",
           "src": "autoteach-battlesnake-bot.mp4"
+        }
+      ],
+      "tutorial": {
+        "title": "Can My AI Beat the Safe Bot at Battlesnake?",
+        "video": "tutorials/bot-battlesnake/tutorial-16x9.mp4",
+        "video_sha256": "6a90db57fd08183ac9114a1d18a2bab4347150eae2e63fd57d119b4e097d7773",
+        "duration": "1:27",
+        "thumbnail": "tutorials/bot-battlesnake/thumbnail.jpg",
+        "captions_vtt": "tutorials/bot-battlesnake/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A real game"
+          ],
+          [
+            23,
+            "The challenge"
+          ],
+          [
+            40,
+            "The final test"
+          ],
+          [
+            57,
+            "Back to the game"
+          ],
+          [
+            68,
+            "Honest limits"
+          ]
+        ],
+        "short": "tutorials/bot-battlesnake/tutorial-9x16.mp4",
+        "short_duration": "1:27",
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our planner bot (blue) plays a final-test game against BOT-MMORPG-AI's simple 'safe' test snake (grey) on the official Battlesnake board; no people play"
+      },
+      "listed": true,
+      "screenshots": []
+    },
+    {
+      "id": "robocode-bot",
+      "repo": "ruslanmv/autoteach-robocode-bot",
+      "audience": "dev",
+      "badge": "🎮 Runnable",
+      "genre": "action",
+      "title": "Robocode Tank Royale (Hunter, the tank that never stops aiming)",
+      "cover": "images/catalog/robocode-bot.jpg",
+      "card_line": "A tank bot that locks its radar on the enemy, aims ahead of it and dodges sideways.",
+      "score_line": "won 30/30 new battles vs Spinner and 30/30 vs Walls",
+      "pitch": "Robocode Tank Royale is a free programming game: you write a tank's brain, the official engine runs the battle. Our bot Hunter wins every battle against the sample-style bots.",
+      "verdict": {
+        "headline": "30 / 30 battles",
+        "detail": "won all 30 new battles (10 rounds each) against Spinner and all 30 against Walls",
+        "note": "(a real final test, run once; both opponents are simple bots written by us, not the strongest community bots)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Drives a tank by itself: radar lock, aims where the enemy will be, dodges sideways."
+        ],
+        [
+          "Honest test",
+          "30 new battles vs each opponent: 30/30 and 30/30. Rule: at least 80% each."
+        ],
+        [
+          "The video",
+          "Two new battles drawn from the engine's own tick log (the engine has no seed, so the final battles cannot be replayed)."
+        ],
+        [
+          "What it is",
+          "A hand-written bot (rules), not a trained network."
+        ],
+        [
+          "Game",
+          "Robocode Tank Royale · free · open source · Apache-2.0"
+        ]
+      ],
+      "tags": [
+        "Runnable",
+        "Bot",
+        "Action",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-robocode-bot",
+        "game": "https://robocode-dev.github.io/tank-royale/"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ],
+        [
+          "Java",
+          "Java 17+ and the official Tank Royale jars (fetch_lib.sh downloads them).",
+          "https://robocode-dev.github.io/tank-royale/"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "two new battles from the engine log",
+          "poster": "images/catalog/robocode-bot.jpg",
+          "src": "autoteach-robocode-bot.mp4"
         }
       ],
       "tutorial": null,
