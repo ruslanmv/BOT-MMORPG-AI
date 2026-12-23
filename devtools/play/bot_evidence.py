@@ -87,7 +87,36 @@ def make(bot_id: str, out_root: Path) -> dict:
     dest.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
-        if cfg["video"]["kind"] == "speedup":
+        if (
+            cfg["video"]["kind"] == "kaggle_long"
+        ):  # one whole final-test game, shown faster to fit 58 s
+            import make_bot_video as mbv
+
+            game, opp = cfg["video"]["game"], cfg["video"]["opponent"]
+            rows = [
+                json.loads(x)
+                for x in (REPO / cfg["finals"][opp]).read_text().splitlines()
+                if x.strip()
+            ]
+            seed = next(r["seed"] for r in rows if r["a_won"] and r.get("a_first"))
+            html, rewards = mbv.replay_html(game, seed)
+            if not rewards or rewards[0] <= max(r or 0 for r in rewards[1:]):
+                raise SystemExit(
+                    f"{bot_id}: the replay of seed {seed} does not reproduce the saved win"
+                )
+            (work / "replay.html").write_text(html)
+            # the Lux viewer has its own speed + play buttons (record_steps.js); 8x shows a 360-turn game in ~47 s
+            rec = subprocess.run(["node", str(REPO / "devtools/bot_arena/video/record_steps.js"), str(work / "replay.html"),
+                                  str(work), "359", "3", "150"], capture_output=True, text=True, check=True)  # fmt: skip
+            info = json.loads(rec.stdout.strip().splitlines()[-1])
+            start, length = info["started_at_s"], info["total_s"] - info["started_at_s"]
+            f = max(1.0, length / MAX_S)
+            text = f"Final-test game {seed} - our bot (orange team) vs {opp.replace('_', ' ')} - won - replay at 8x speed"
+            subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-ss", f"{start:.2f}", "-i", str(work / "replay.webm"),
+                            "-t", f"{length:.2f}", "-vf", f"setpts=PTS/{f:.4f},fps=30,scale=1280:720," + label(text),
+                            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-an", str(dest)], check=True)  # fmt: skip
+            games = [seed]
+        elif cfg["video"]["kind"] == "speedup":
             src = REPO / cfg["video"]["src"]
             f = duration(src) / MAX_S
             text = f"A final-test game our goose won - shown {f:.1f}x faster"

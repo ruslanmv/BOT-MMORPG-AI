@@ -105,3 +105,7 @@ new runnable games with their play scores.
   SuperTuxKart + 3 bots = **7**.
 - Next bots (passed, 🟢): Rock-Paper-Scissors, Lux AI 2021, Neural MMO, Battlesnake, Lux AI S3, Robocode, Screeps,
   OpenTTD, Wesnoth (narrow), 0 A.D. (narrow); each needs its own evidence video. StarCraft II (🔵) waits for the owner.
+- 2026-12-23 (later): **Lux AI 2021** bot packaged and approved (won 75/80 new games vs simple_agent, 80/80 vs random;
+  evidence: final-test game 7001 filmed in Kaggle's Lux viewer at 8x, `devtools/bot_arena/video/record_steps.js`, because
+  the viewer has its own speed/play buttons). Runnable: **8**. Rock-Paper-Scissors needs its own video renderer (Kaggle's
+  replay page shows ~74 of 1,000 rounds in 43 s).

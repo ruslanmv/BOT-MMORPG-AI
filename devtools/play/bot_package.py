@@ -83,6 +83,24 @@ BOTS = {
         "rerun": "python devtools/planetwars/duel.py --a planner --b nearest_enemy --seeds 6001-6050 --out final-nearest_enemy.jsonl",
         "video": {"kind": "kaggle", "game": "planet_wars", "opponent": "nearest_enemy"},
     },
+    "lux-ai-2021": {
+        "repo": "autoteach-lux-ai-2021-bot",
+        "title": "Lux AI 2021: the bot builds cities that survive the night",
+        "game": "Lux AI Season 1 (2021, Kaggle, kaggle-environments, Apache-2.0)",
+        "game_id": "lux_ai_2021",
+        "genre": "strategy",
+        "site": KAGGLE_ENGINE,
+        "files": ["devtools/lux2021/bots.py", "devtools/lux2021/duel.py"],
+        "frozen": "59d0cc7450bcc737",
+        "doc": "docs/lux-ai-2021-task.md",
+        "finals": {"simple_agent": "docs/lux-ai-2021-results/final-simple_agent.jsonl",
+                   "random_agent": "docs/lux-ai-2021-results/final-random_agent.jsonl"},
+        "rule": {"simple_agent": 0.90, "random_agent": 0.95},
+        "rule_text": "wins >= 90% vs Kaggle's simple_agent and >= 95% vs random over 80 new games each (seeds 7001-7040, sides swapped)",
+        "how": "Workers mine and build next to the city; it never grows a city that cannot last the night and keeps fuel for two nights.",
+        "rerun": "python devtools/lux2021/duel.py --a builder --b simple_agent --seeds 7001-7040 --out final-simple_agent.jsonl",
+        "video": {"kind": "kaggle_long", "game": "lux_ai_2021", "opponent": "simple_agent"},
+    },
 }  # fmt: skip
 
 
