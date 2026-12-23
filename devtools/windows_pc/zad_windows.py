@@ -78,7 +78,7 @@ def desktop_cmd(
 ) -> list:
     """ffmpeg recording one rectangle of the desktop, scaled to the video size (same shape, no overlay)."""
     x, y, w, h = rect
-    return ["ffmpeg", "-loglevel", "error", "-y", "-f", "gdigrab", "-framerate", str(fps),
+    return ["ffmpeg", "-loglevel", "error", "-y", "-f", "gdigrab", "-draw_mouse", "0", "-framerate", str(fps),
             "-offset_x", str(x), "-offset_y", str(y), "-video_size", f"{w}x{h}", "-i", "desktop",
             "-t", str(max_seconds), "-vf", f"scale={size.replace('x', ':')}", "-c:v", "libx264", "-crf", "20",
             "-pix_fmt", "yuv420p", str(video)]  # fmt: skip

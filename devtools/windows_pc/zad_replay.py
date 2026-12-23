@@ -102,10 +102,15 @@ def camera_script(ids: list) -> str:
     """Session GUI script: in our replays only, keep the camera on the middle of the living soldiers."""
     return f"""// written by devtools/windows_pc/zad_replay.py: observer camera for our filmed replays only
 var g_BotmmoIds = {json.dumps(ids)};
+var g_BotmmoLastMove = 0;
 registerSimulationUpdateHandler(function() {{
   let scripts = (g_InitAttributes && g_InitAttributes.settings && g_InitAttributes.settings.TriggerScripts) || [];
   if (scripts.indexOf("scripts/{TRIGGER}") == -1)
     return;
+  let now = Date.now();  // re-centre once a second (steady picture, never left on an empty spot)
+  if (now - g_BotmmoLastMove < 1000)
+    return;
+  g_BotmmoLastMove = now;
   let xs = 0, zs = 0, n = 0;
   for (let id of g_BotmmoIds) {{
     let s = GetEntityState(id);
@@ -171,13 +176,19 @@ def with_closing_turn(raw: bytes, turns: int, extra: int = 2) -> bytes:
     return body
 
 
-def entity_ids(commands: str) -> list:
-    """Every entity id the fight's commands use (both armies)."""
+def entity_ids(commands: str, player: int | None = None) -> list:
+    """Entity ids the fight's commands use (all players, or one player's own soldiers)."""
     ids = set()
-    for m in re.finditer(r'"entities":\[([0-9,]+)\]', commands):
-        ids.update(int(x) for x in m.group(1).split(","))
-    for m in re.finditer(r'"target":(\d+)', commands):
-        ids.add(int(m.group(1)))
+    for line in commands.splitlines():
+        if not line.startswith("cmd ") or (
+            player is not None and not line.startswith(f"cmd {player} ")
+        ):
+            continue
+        for m in re.finditer(r'"entities":\[([0-9,]+)\]', line):
+            ids.update(int(x) for x in m.group(1).split(","))
+        if player is None:
+            for m in re.finditer(r'"target":(\d+)', line):
+                ids.add(int(m.group(1)))
     return sorted(ids)
 
 
@@ -330,7 +341,8 @@ def cmd_film(a) -> int:
             "the replay did not end like the log: not filming a different fight"
         )
     rec = json.loads((d / "fight.json").read_text(encoding="utf-8"))
-    ids = entity_ids((d / "commands.txt").read_text(encoding="utf-8"))
+    # follow our own soldiers: while the armies march the middle of both is empty ground
+    ids = entity_ids((d / "commands.txt").read_text(encoding="utf-8"), player=1)
     install_mod_files(
         trigger=trigger_script(rec["spawns"], count=False), camera=camera_script(ids)
     )
@@ -348,6 +360,7 @@ def cmd_film(a) -> int:
             f"-xres={w}",
             f"-yres={h}",
             f"-conf=view.zoom.default:{a.zoom}",
+            f"-conf=view.zoom.min:{min(a.zoom, 50)}",
         ]
     )  # fmt: skip (closer camera; A26 default 120)
     rec_proc, rect, t0 = None, None, time.time()
@@ -383,7 +396,7 @@ def cmd_film(a) -> int:
         "fight": rec["fight"],
         "replay_check": check,
         "replay_commands_sha256": rec["commands_sha256"],
-        "camera": f"observer camera follows the middle of the living soldiers, distance {a.zoom} (view only)",
+        "camera": f"observer camera follows the middle of our living soldiers (player 1), re-centred every second, distance {a.zoom} (view only)",
         "video": video.name,
         "video_sha256": sha256(video) if video.exists() else None,
         "fps": a.fps,
@@ -429,7 +442,10 @@ def main(argv=None) -> int:
     )
     f.add_argument("--tail-s", type=float, default=2.0)
     f.add_argument(
-        "--zoom", type=float, default=70.0, help="camera distance (A26 default 120)"
+        "--zoom",
+        type=float,
+        default=35.0,
+        help="camera distance (A26 default 120; 35: units about 1/3 of the height)",
     )
     a = ap.parse_args(argv)
     if a.cmd == "record":

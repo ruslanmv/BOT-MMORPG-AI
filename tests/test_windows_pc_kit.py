@@ -679,3 +679,24 @@ def test_fg_windows_runs_the_play_package_with_the_windows_flightgear():
     assert cmd[0] == r"E:\FG\bin\fgfs.exe" and "dbus-run-session" not in cmd
     assert "--geometry=1280x720" in cmd and "--airport=KSFO" in cmd
     assert cmd[-2:] == [r"--fg-root=E:\FG\data", r"--terrasync-dir=E:\TS"]
+
+
+def test_zad_replay_camera_follows_our_soldiers_and_hides_the_cursor():
+    """Studio feedback on the first 0 A.D. film: camera on empty ground while the armies marched, cursor visible."""
+    import importlib.util
+    import sys
+
+    sys.path.insert(0, str(ROOT / "devtools" / "windows_pc"))
+    spec = importlib.util.spec_from_file_location(
+        "zad_replay", ROOT / "devtools" / "windows_pc" / "zad_replay.py"
+    )
+    z = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(z)
+    body = 'cmd 1 {"type":"walk","entities":[1,2],"x":1}\ncmd 2 {"type":"attack","entities":[7],"target":1}\n'
+    assert z.entity_ids(body, player=1) == [1, 2] and z.entity_ids(body) == [1, 2, 7]
+    assert "g_BotmmoLastMove" in z.camera_script([1, 2])  # re-centred once a second
+    import zad_windows as zw
+
+    assert "-draw_mouse" in zw.desktop_cmd(
+        (0, 0, 1600, 900), Path("v.mp4"), 30, "1280x720"
+    )
