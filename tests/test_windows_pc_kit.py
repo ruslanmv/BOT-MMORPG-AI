@@ -396,3 +396,49 @@ def test_sc2_camera_looks_at_fights_then_army_then_base():
         "base",
     )  # army at home: show the base
     assert live.camera_choice([], [], base) == (base, "base")
+
+
+def test_sc2_live_opens_the_game_window_at_the_recording_size():
+    """The game window opened at 1024x768 (4:3): every 16:9 video was upscaled and stretched (first PC run)."""
+    import importlib.util
+
+    import pytest
+
+    proc = pytest.importorskip("sc2.sc2process")
+    spec = importlib.util.spec_from_file_location(
+        "sc2_live", ROOT / "devtools" / "windows_pc" / "sc2_live.py"
+    )
+    live = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(live)
+    original = proc.SC2Process.__init__
+    try:
+        assert live.set_window_size("1920x1080") == (1920, 1080)
+        args = proc.SC2Process()._arguments
+        assert (args["-windowwidth"], args["-windowheight"]) == ("1920", "1080")
+        assert (
+            proc.SC2Process(resolution=(800, 600))._arguments["-windowwidth"] == "800"
+        )
+    finally:
+        proc.SC2Process.__init__ = original
+
+
+def test_sc2_live_fits_the_window_to_the_screen_without_stretching():
+    """125 % display scaling (1536x960 logical): a 1920x1080 window was only partly drawn (white beside the game)."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "sc2_live", ROOT / "devtools" / "windows_pc" / "sc2_live.py"
+    )
+    live = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(live)
+    for size, screen in (
+        ("1920x1080", (1536, 960)),
+        ("1280x720", (1366, 768)),
+        ("1920x1080", (2560, 1440)),
+    ):
+        w, h = (int(x) for x in live.fit_window(size, screen).split("x"))
+        assert w <= screen[0] - 32 and h <= screen[1] - 96
+        assert (
+            abs(w / h - 16 / 9) < 0.01
+        )  # same shape as the video: scaled, never stretched
+    assert live.fit_window("1920x1080", (2560, 1440)) == "1920x1080"
