@@ -23,6 +23,21 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 LOCAL = Path(os.environ.get("LOCALAPPDATA", str(Path.home() / "AppData" / "Local")))
 PROGRAMDATA = Path(os.environ.get("PROGRAMDATA", "C:/ProgramData"))
+# Owner (2026-12-23): new games are installed on E: (C: is small). The installers' own records are read first.
+GAMES = Path(os.environ.get("BOTMMO_GAMES_DRIVE", "E:/"))
+
+
+def on_games_drive(path) -> bool:
+    return bool(path) and Path(path).drive.upper() == GAMES.drive.upper()
+
+
+def with_drive_note(status: dict, installed) -> dict:
+    """Flag a game that was installed somewhere other than the games drive (the owner wants E:)."""
+    if installed and not on_games_drive(installed):
+        status["note"] = (
+            f"installed on {Path(installed).drive}, not on {GAMES.drive} as the owner wants"
+        )
+    return status
 
 
 # ---------- Rocket League (Epic) + RLBot v5 ----------
@@ -45,7 +60,17 @@ def epic_install(display_name: str) -> Path | None:
 
 
 def status_rocket_league() -> dict:
-    game = epic_install("Rocket League")
+    game = epic_install("Rocket League") or next(
+        (
+            p
+            for p in (
+                GAMES / "Epic Games" / "rocketleague",
+                GAMES / "Epic Games" / "RocketLeague",
+            )
+            if p.exists()
+        ),
+        None,
+    )
     server = LOCAL / "RLBot5" / "bin" / "RLBotServer.exe"
     venv = REPO / ".dev-data" / "sims" / "venv-rlbot" / "Scripts" / "python.exe"
     ready = {
@@ -58,7 +83,8 @@ def status_rocket_league() -> dict:
     steps = []
     if not game:
         steps += ["Install the Epic Games Launcher (epicgames.com) and sign in with your Epic account.",
-                  "Get Rocket League (free) in the Epic store, install it, start it once, then close it."]  # fmt: skip
+                  f"Get Rocket League (free) and install it on E: (Epic asks for the folder: {GAMES / 'Epic Games'}); "
+                  "start it once, then close it."]  # fmt: skip
     if not server.exists():
         steps.append(
             "Install RLBot v5 from rlbot.org (official, free). Check its rules page: offline bot matches only."
@@ -66,7 +92,9 @@ def status_rocket_league() -> dict:
     steps.append(
         "Tell Claude 'Rocket League ready': it runs devtools/rlbot/v5/run_match.py and records the match."
     )
-    return {"game": "rocket_league", "ready": ready, "owner_steps": steps}
+    return with_drive_note(
+        {"game": "rocket_league", "ready": ready, "owner_steps": steps}, game
+    )
 
 
 # ---------- Dota 2 (Steam) ----------
@@ -80,7 +108,9 @@ def steam_libraries() -> list:
     except (ImportError, OSError):
         pass
     roots += [
-        Path(os.environ.get("ProgramFiles(x86)", "C:/Program Files (x86)")) / "Steam"
+        Path(os.environ.get("ProgramFiles(x86)", "C:/Program Files (x86)")) / "Steam",
+        GAMES / "SteamLibrary",
+        GAMES / "Steam",
     ]
     libs = []
     for root in roots:
@@ -121,14 +151,17 @@ def status_dota2() -> dict:
     steps = []
     if not game:
         steps += ["Install Steam (store.steampowered.com) and sign in with your Steam account.",
-                  "Install Dota 2 (free) from Steam, start it once, then close it."]  # fmt: skip
+                  f"In Steam: Settings > Storage > add drive E: (Steam makes {GAMES / 'SteamLibrary'}).",
+                  "Install Dota 2 (free) choosing that E: library, start it once, then close it."]  # fmt: skip
     steps += [
         "Tell Claude 'Dota 2 ready': it copies our bot scripts into the game.",
         "In Dota 2 add -console to the launch options (Steam > Dota 2 > Properties).",
         "Play > Custom Lobbies > Create: server location Local Host, Radiant bots = Local Dev Script, "
         "Dire bots = Hard, fill empty slots with bots, Start. (Local lobby: no matchmaking, nothing ranked.)",
     ]
-    return {"game": "dota2", "ready": ready, "owner_steps": steps}
+    return with_drive_note(
+        {"game": "dota2", "ready": ready, "owner_steps": steps}, game
+    )
 
 
 def dota2_install_bots() -> dict:
@@ -154,7 +187,7 @@ def dota2_install_bots() -> dict:
 
 # ---------- Beyond All Reason (Recoil engine) ----------
 def bar_folder() -> Path | None:
-    for p in (LOCAL / "Programs" / "Beyond-All-Reason", Path("E:/Beyond-All-Reason")):
+    for p in (GAMES / "Beyond-All-Reason", LOCAL / "Programs" / "Beyond-All-Reason"):
         if p.exists():
             return p
     return None
@@ -246,13 +279,16 @@ def status_beyond_all_reason() -> dict:
     }
     steps = []
     if not root:
-        steps += ["Download the official Windows installer from beyondallreason.info and run it (free, open source).",
+        steps += ["Download the official Windows installer from beyondallreason.info and run it (free, open source); "
+                  f"choose the install folder {GAMES / 'Beyond-All-Reason'}.",
                   "Start Beyond All Reason once and let it download the game and maps; a free BAR account is only "
                   "needed for online play, which we do not use."]  # fmt: skip
     steps.append(
         "Tell Claude 'BAR ready': it writes the skirmish script, starts an AI vs AI match and records it."
     )
-    return {"game": "beyond_all_reason", "ready": ready, "owner_steps": steps}
+    return with_drive_note(
+        {"game": "beyond_all_reason", "ready": ready, "owner_steps": steps}, root
+    )
 
 
 STATUS = {
