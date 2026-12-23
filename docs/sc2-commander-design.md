@@ -100,3 +100,12 @@ public only after the owner reviews it (licence rule).
 | P8 Package, private upload, owner review, app ▶ Play | both | "our insignia" |
 
 Never: Battle.net ladder or online play, memory reading, anything paid, the owner's email, deleting the owner's files.
+
+## Progress log
+
+- **P1 done (2026-12-23):** `devtools/sc2/commander/` — `decisions.py` (decision set + Skyfleet's plan as the teacher, 5
+  variants), `features.py` (snapshot of the raw game state → 58 numbers + 5 maps of 32×32), `model.py` (the Commander
+  network, ~1.5 M params, hash-checked save/load), `bot.py` (CommanderBot: a decision every 4 game-s, carried out by
+  Skyfleet's skills, which also support carriers / stalkers / immortals / colossi), `play.py` (one game + the decision
+  log for imitation). Smoke game in the sandbox: teacher "skyfleet" vs Easy on Acropolis → **Victory** (516 game-s,
+  126 decisions logged). Skyfleet itself (`bots.py`) is untouched. Tests: `tests/test_sc2_commander.py`.
