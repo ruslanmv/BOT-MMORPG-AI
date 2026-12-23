@@ -130,3 +130,9 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
 - **Reference audit (2026-12-23):** 27 approved packages, 23 games, 4 runnable. Bundle manifests from `train_from_sim` say `game_id: custom`, so game identity has to come from the catalog; provenance (job, revision, environment, resources) was never recorded. New trainings now write `training-provenance.v1`.
 - **Game environments must live in `.dev-data/sims/`, never as links into the scratch area (2026-12-23).** `venv-metadrive` and `venv-stk` were symlinks into the session scratchpad; freeing disk space there deleted the real MetaDrive/Miniworld/ViZDoom/KAZ/Crafter environment. Rebuilt with `devtools/sim_games/setup.sh <game>` (+ CPU torch/torchvision) as real folders; the Kart Pilot re-drove snowmountain to the same 83.2 s lap. Before deleting anything in scratch, run `for l in .dev-data/sims/venv-*; do [ -L "$l" ] && readlink "$l"; done`.
 
+- **Make every game replayable on its own (2026-12-23).** Battlesnake's baseline snakes run as long-lived servers with
+  one `random.Random(port)` each, so a game's random moves depend on every earlier game in the run: a single logged
+  final-test game can't be replayed exactly (the video session matched seed 10003 by re-running, others drift). Not a
+  hashing issue (`MOVES` is a dict, its order is fixed). Rule for new tests: seed each opponent per game
+  (`seed × k + game index`), so any one logged game can be re-run and filmed. Robocode battles have no seed at all:
+  film "a new battle", never "the final battle".
