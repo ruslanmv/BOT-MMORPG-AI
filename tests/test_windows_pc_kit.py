@@ -700,3 +700,25 @@ def test_zad_replay_camera_follows_our_soldiers_and_hides_the_cursor():
     assert "-draw_mouse" in zw.desktop_cmd(
         (0, 0, 1600, 900), Path("v.mp4"), 30, "1280x720"
     )
+
+
+def test_new_games_are_installed_on_the_games_drive():
+    """Owner, 2026-12-23: new games go on E: (more space); the owner's steps say so and a C: install is flagged."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "prepare_game", ROOT / "devtools" / "windows_pc" / "prepare_game.py"
+    )
+    pg = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(pg)
+    for game, fn in pg.STATUS.items():
+        steps = " ".join(fn()["owner_steps"])
+        if not fn()["ready"].get(f"{game}_installed") and game != "beyond_all_reason":
+            assert "E:" in steps, game
+    assert (
+        "E:" in " ".join(pg.status_beyond_all_reason()["owner_steps"])
+        or pg.bar_folder()
+    )
+    assert "note" in pg.with_drive_note(
+        {}, "C:/Games/X"
+    ) and "note" not in pg.with_drive_note({}, "E:/Games/X")
