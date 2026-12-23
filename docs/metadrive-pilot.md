@@ -49,3 +49,21 @@ no final-test map (1000-1009) has been played.
 - **Pass: pilot mean route completion ≥ 0.8 × the teacher's mean on the same 10 maps AND ≥ straight's mean + 0.25.**
 - Before the final: DAgger round 1 (the pilot drives half the steps, the teacher labels every step) on new training
   maps 20-39, train on rounds 0+1, check on validation maps 500-504, freeze (sha256 written here), then the final.
+
+## DAgger round 1 (2026-12-23): not good enough, final NOT run
+
+Round 1 recorded 20 more maps (seeds 20-39) with the round-0 pilot driving half the time and the teacher correcting it
+(`record --bundle pilot-r0 --beta 0.5`), then trained on rounds 0 + 1 (12 epochs; check accuracy peaked 0.78 at epoch 10
+and the LAST epoch, 0.63, was kept). Validation on the same 5 practice maps (500-504), mean route completion:
+
+| Driver | Reached the end | Mean route completion |
+|---|---|---|
+| pilot r1 | 0/5 | **0.28** (0.26, 0.10, 0.68, 0.18, 0.16) |
+| pilot r0 | 0/5 | 0.26 |
+| straight | 0/5 | 0.34 |
+| teacher (30 km/h) | 2/5 | 0.65 |
+
+Rule v2 needs at least 0.8 x teacher (0.52) and straight + 0.25 (0.59): far off, so the final on maps 1000-1009 was
+**not** run (it stays unused). Next ideas, in order: keep the best epoch instead of the last one; more DAgger rounds with
+the pilot driving more (beta 0.3); slower target speed (20 km/h); train on the Windows PC's GPU. MetaDrive is a plain-looking
+game, so per the owner's priority it waits behind the good-looking games.

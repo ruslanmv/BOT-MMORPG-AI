@@ -145,3 +145,8 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
   MetaDrive recording and a Commander training ran together).** Cause unknown (no OOM message; 15 GB RAM). Keep long work
   resumable: save per unit (per map, per game, per epoch), run one heavy job at a time here, resume from what is saved,
   and send GPU training to the Windows PC (`gpu_train`) instead of the 4-core sandbox.
+- **The cloud sandbox is reclaimed when a turn ends (2026-12-23: every restart came right after a reply).** Background jobs do
+  not survive between messages. Run long work inside one turn (start it in the background, poll with sleeps under 10 minutes),
+  save per unit, or send it to the Windows PC queue.
+- **MetaDrive DAgger round 1 barely moved the pilot (0.26 -> 0.28 route completion; straight 0.34).** The trainer kept the last
+  epoch (0.63 check accuracy) instead of the best one (0.78): keep the best epoch next time before blaming the data.
