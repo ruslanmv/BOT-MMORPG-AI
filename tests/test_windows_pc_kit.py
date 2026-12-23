@@ -274,3 +274,10 @@ def test_worker_reports_from_a_bom_json_file_and_finds_the_windows_kit(
     assert (
         '"numpy<2"' in setup
     )  # the CUDA torch reinstall must keep the app's numpy pin
+
+
+def test_python_sources_stay_lf_so_frozen_hashes_match_on_windows():
+    """Git for Windows (core.autocrlf=true) checked bots.py out as CRLF: its sha256 no longer matched."""
+    rules = (ROOT / ".gitattributes").read_text(encoding="utf-8").splitlines()
+    assert "*.py text eol=lf" in rules
+    assert b"\r\n" not in (ROOT / "devtools" / "sc2" / "bots.py").read_bytes()
