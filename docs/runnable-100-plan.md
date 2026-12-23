@@ -109,3 +109,7 @@ new runnable games with their play scores.
   evidence: final-test game 7001 filmed in Kaggle's Lux viewer at 8x, `devtools/bot_arena/video/record_steps.js`, because
   the viewer has its own speed/play buttons). Runnable: **8**. Rock-Paper-Scissors needs its own video renderer (Kaggle's
   replay page shows ~74 of 1,000 rounds in 43 s).
+- 2026-12-23: **Rock-Paper-Scissors** bot packaged and approved (140/140 vs Kaggle's 7 built-in bots). Evidence video
+  drawn from 2 real final-test games re-played on Kaggle's engine (`devtools/play/rps_video.py`, refuses unless the
+  re-play gives the saved score). Runnable: **9**. MetaDrive pilot paused (`docs/metadrive-pilot.md`: even the teacher
+  reaches the end on 2/5 validation maps; rule decision with the owner).
