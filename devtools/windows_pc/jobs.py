@@ -26,7 +26,10 @@ KINDS = {
     "dota_lobby": "copy devtools/dota2/bots into the Dota 2 vscripts/bots folder; the owner starts the local lobby",
     "app_capture_session": "BOT-MMORPG app: window capture + recording for params.game (pc_games.json rules apply)",
     "autoteach_train": "BOT-MMORPG app: AutoTeach plan for params.dataset; start only after the owner approves the plan",
-    "push_results": "commit result files to a branch from ultimate and push (never master/main)",
+    "sc2_smoke": "python devtools/sc2/duel.py --maps <params.map> --races <params.race> --difficulty Easy --out <params.out> (real game window; one game)",
+    "sc2_matches": "python devtools/sc2/duel.py --maps <params.maps> --races <params.races> --difficulty <params.difficulty> --out <params.out>; refuse unless sha256(devtools/sc2/bots.py) starts with params.frozen",
+    "gpu_train": "python devtools/sim_games/train_from_sim.py (or stk_pilot.py train) on params.recording from the handoff dataset, with CUDA; return the bundle + log",
+    "push_results": "commit result files to a branch pc/<job-id> from ultimate and push (never master/main)",
 }
 
 

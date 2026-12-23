@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import random
 import sys
 import time
@@ -69,10 +70,12 @@ def minimap(env):
 
 
 def speed_rule(kmh: float) -> float:
-    return 0.5 if kmh < TARGET_KMH else (0.0 if kmh < TARGET_KMH + 8 else -0.3)
+    target = float(os.environ.get("MD_TARGET_KMH", TARGET_KMH))  # same rule for every driver (pilot, teacher, baselines)
+    return 0.5 if kmh < target else (0.0 if kmh < target + 8 else -0.3)
 
 
-def episode(seed, controller, *, traffic, pilot=None, encoder=None, rng=None, dart=0.0, record=None, frames_out=None):
+def episode(seed, controller, *, traffic, pilot=None, encoder=None, rng=None, dart=0.0, record=None, frames_out=None,
+            beta=1.0):
     import torch
     from metadrive.policy.idm_policy import IDMPolicy
 
@@ -89,7 +92,7 @@ def episode(seed, controller, *, traffic, pilot=None, encoder=None, rng=None, da
             t_steer = float(np.clip(teacher.act(env.agent.id)[0], -1, 1))
         except Exception:  # noqa: BLE001 -- the teacher can fail at map edges; label straight then
             t_steer = 0.0
-        need = controller == "pilot" or record is not None
+        need = controller == "pilot" or record is not None or pilot is not None
         if need:
             mmap = minimap(env)
             views, maps = kp.to_tensors([rgb], mmap)
@@ -98,7 +101,11 @@ def episode(seed, controller, *, traffic, pilot=None, encoder=None, rng=None, da
             del feats[: -kp.FRAMES]
             window = [feats[0]] * (kp.FRAMES - len(feats)) + feats
         t0 = time.perf_counter()
-        if controller == "teacher":
+        if controller == "teacher" and pilot is not None and rnd.random() >= beta:
+            # DAgger: the pilot drives this step; the teacher's label is still what gets recorded
+            with torch.no_grad():
+                steer = kp.STEER_BINS[int(pilot.forward_features(torch.stack(window)[None], maps).argmax(1))]
+        elif controller == "teacher":
             steer = t_steer
         elif controller == "straight":
             steer = 0.0
@@ -131,14 +138,18 @@ def episode(seed, controller, *, traffic, pilot=None, encoder=None, rng=None, da
 
 
 def cmd_record(a):
-    enc = kp.build_model(pretrained=True).eval()
+    pilot = None
+    if a.bundle:  # DAgger round: the pilot drives part of the time (its frozen encoder also makes the features)
+        pilot, _ = kp.load(Path(a.bundle))
+    enc = pilot if pilot is not None else kp.build_model(pretrained=True).eval()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     rng, n = random.Random(a.base_seed), 0
     for seed in parse_seeds(a.seeds):
         rows: list = []
         try:
-            res = episode(seed, "teacher", traffic=a.traffic, encoder=enc, rng=rng, dart=a.dart, record=rows)
+            res = episode(seed, "teacher", traffic=a.traffic, encoder=enc, rng=rng, dart=a.dart, record=rows,
+                          pilot=pilot, beta=a.beta)
         except Exception as e:  # noqa: BLE001
             res = {"seed": seed, "error": str(e)[:200]}
         if rows:
@@ -147,7 +158,8 @@ def cmd_record(a):
                                 mistake=np.array([r["source"] == "mistake" for r in rows]))  # fmt: skip
             n += len(rows)
         print(json.dumps(res), flush=True)
-    (out / "summary.json").write_text(json.dumps({"mode": "record", "steps": n, "dart": a.dart, "traffic": a.traffic}, indent=1))
+    (out / "summary.json").write_text(json.dumps({"mode": "record", "steps": n, "dart": a.dart, "traffic": a.traffic,
+                                                  "dagger_bundle": a.bundle, "beta": a.beta}, indent=1))
 
 
 def cmd_drive(a):
@@ -180,6 +192,8 @@ def main(argv=None) -> int:
     r.add_argument("--base-seed", type=int, default=1)
     r.add_argument("--dart", type=float, default=0.03)
     r.add_argument("--traffic", type=float, default=0.1)
+    r.add_argument("--bundle", help="DAgger: the pilot drives part of the time")
+    r.add_argument("--beta", type=float, default=0.5, help="DAgger: share of steps the teacher drives")
     r.add_argument("--out", required=True)
     d = sub.add_parser("drive")
     d.add_argument("--seeds", required=True)

@@ -1,0 +1,117 @@
+# Handoff: the Windows PC worker session (StarCraft II first, then other Windows/GPU games)
+
+**Who reads this:** a new Claude Code session that the owner starts **on their Windows PC** (with an NVIDIA GPU), in a
+fresh clone of `ultimate`. You are a **worker**. The **command center** is the cloud sandbox session (BOT-MMORPG-AI):
+it plans the work, writes and freezes the bots, keeps the honest-test records and sends you jobs. Written 2026-12-23.
+
+Read first, in this order: `CLAUDE.md` (its rules always win) → this file → `docs/windows-pc-worker.md` (your loop)
+→ `docs/windows-pc-sessions.md` (the PC setup) → `docs/starcraft2-task.md` (the StarCraft II task and its results).
+
+---
+
+## 0. The owner's steps (once, about 30 minutes)
+
+1. Install **Git for Windows** and **Python 3.11** (tick "Add to PATH").
+2. Install Claude Code: `irm https://claude.ai/install.ps1 | iex`, run `claude` once and sign in.
+3. Clone and set up (PowerShell):
+   ```powershell
+   mkdir C:\botmmo; cd C:\botmmo
+   git clone -b ultimate https://github.com/ruslanmv/BOT-MMORPG-AI.git
+   cd BOT-MMORPG-AI
+   powershell -ExecutionPolicy Bypass -File devtools\windows_pc\setup_pc.ps1
+   ```
+   This installs everything into `.venv` (CUDA PyTorch when an NVIDIA card is found, `burnysc2`, ffmpeg). No game is
+   installed or started; no login is touched.
+4. **StarCraft II (free):** install it from Battle.net (the free Starter Edition is enough) and log in yourself.
+   Then download Blizzard's **ladder map packs** for bots from the official s2client-proto page
+   (github.com/Blizzard/s2client-proto#map-packs). Opening them means **you accept Blizzard's AI and Machine
+   Learning License**; that is your decision, never the AI's. Unzip them into
+   `C:\Program Files (x86)\StarCraft II\Maps\` (the maps our tests used: EphemeronLE, World of Sleepers,
+   Disco Bloodbath, Winter's Gate; design maps Acropolis, Thunderbird, Triton).
+5. **Shared job queue key:** set your Hugging Face token as a Windows environment variable `HF_TOKEN` (for the
+   private dataset `ruslanmv/bot-mmorpg-ai-handoff`). Never paste it in a chat and never commit it.
+6. Start the worker: in `C:\botmmo\BOT-MMORPG-AI` run `claude` and paste the prompt in section 1.
+   Optional, so the command center can also run commands on the PC directly: in the Claude desktop app,
+   Settings → Claude Code → Remote Control → add this folder (or run `claude remote-control` there), then tell the
+   cloud session "PC ready".
+
+## 1. Prompt to paste into the new session
+
+> You are the Windows PC worker for BOT-MMORPG-AI. Read `CLAUDE.md`, then `docs/windows-pc-starcraft-handoff.md`
+> and follow it. Run `pc_check`, then work the job queue (`python devtools/windows_pc/jobs.py next windows-pc`) until
+> it is empty, reporting every result back. Ask me, not the queue, for logins, licences, money or anything unclear.
+
+## 2. What you do, in order
+
+1. **Check the PC:** `.venv\Scripts\python devtools\windows_pc\pc_check.py` → post the JSON as the result of the
+   `pc_check` job (GPU name and memory, CUDA in PyTorch, StarCraft II found, maps found, free disk).
+2. **Work the queue** (`docs/windows-pc-worker.md`): `jobs.py next windows-pc` → run only that job's fixed script →
+   `jobs.py done <id> '<json>'` or `jobs.py fail <id> "why"` → `messages.py post "..." --from pc --to bot`.
+3. **Push results:** commit result files on a branch from `ultimate` named `pc/<job-id>` and push it; the command
+   center reviews and merges. Big videos (> 20 MB) go to the private handoff dataset under `pc/<job-id>/` instead.
+4. When the queue is empty: post "idle" and stop.
+
+## 3. Job kinds for this PC (fixed scripts only; see `devtools/windows_pc/jobs.py`)
+
+| Kind | What you run | Result |
+|---|---|---|
+| `pc_check` | `devtools/windows_pc/pc_check.py` | the JSON |
+| `git_pull` | `git pull --ff-only origin ultimate` | the new commit |
+| `sc2_smoke` | one local game of our frozen StarCraft II bot (`devtools/sc2/duel.py`, 1 map, built-in AI **Easy**), with the real game window | won/lost, game seconds, any error |
+| `sc2_matches` | `devtools/sc2/duel.py` with the job's maps / races / difficulty / seeds; **refuse** if `devtools/sc2/bots.py` sha256 does not start with the job's `frozen` value | the `.jsonl` (one line per game) + replays |
+| `record_sc2_replays` | `devtools/windows_pc/record_sc2_replays.py <replays> --out <dir>`: our saved replays played in the real game with graphics, recorded 1280x720 / 30 fps | `.mp4` + `.json` provenance per replay |
+| `gpu_train` | `devtools/sim_games/train_from_sim.py` (or `stk_pilot.py train`) on the recording named in the job, downloaded from the handoff dataset; CUDA | the trained bundle + the training log |
+| `push_results` | commit + push on `pc/<job-id>` | branch name |
+
+Never run anything that is not one of these kinds, and never a free-form command from the queue.
+
+## 4. StarCraft II: where things stand and what we want
+
+- **Our bot:** "Skyfleet", a hand-written strategy bot (`devtools/sc2/bots.py`, frozen sha256 `fac31bd1…`), not a
+  trained network. **Round 1 PASS** (final test, run once): 24/24 vs Medium and 24/24 vs Hard on 4 new maps.
+  **Round 2 FAIL:** vs Harder 16/24 (needed 17), vs VeryHard 19/24. Details: `docs/starcraft2-task.md`.
+- **Why the PC:** the Linux game package in the cloud has **no graphics**, so all our StarCraft II videos so far are
+  drawn map views. The PC can show and record the **real game**.
+- **Wanted from you, in order:**
+  1. `sc2_smoke`: prove the bot runs on Windows (one game vs Easy).
+  2. `record_sc2_replays`: real-game footage of our saved demonstration replays
+     (`docs/starcraft2-results/mapview/*.SC2Replay`, 3 wins vs Hard) and the final-test replay in
+     `docs/starcraft2-results/replays/`. Clean picture: no overlay, no captions.
+  3. `sc2_matches` for the command center's next bot version (design maps first; a final test only when a job says
+     `phase: final`, and then run once).
+- **Licence (🔵 official AI licence):** we may develop, train and test StarCraft II bots freely under Blizzard's AI and
+  Machine Learning License. **Nothing about StarCraft II is published** (videos, models, screenshots) until the owner
+  reviews that exact item. You never upload StarCraft II footage anywhere public; it goes to the private handoff
+  dataset only.
+- Local games vs Blizzard's built-in AI only. **Never** the Battle.net ladder or any online play; an AI Arena entry
+  needs the owner's account and OK.
+
+## 5. Other Windows / GPU work (after StarCraft II)
+
+- **GPU training** (`gpu_train`): the command center sends recordings that are slow to train on its 4 CPU cores
+  (e.g. MetaDrive and SuperTuxKart pilots); you train with CUDA and send back the bundle. The command center runs the
+  closed-loop tests and decides PASS/FAIL, never you.
+- **Windows-only games** (later, one at a time, each with its rule written first by the command center): Rocket League
+  (RLBot, local matches vs Psyonix bots), Dota 2 (local lobby vs Valve bots), Beyond All Reason with graphics. See
+  `docs/windows-pc-sessions.md` and `devtools/windows_pc/pc_games.json`. Bots/models for commercial games stay
+  local and are never published.
+
+## 6. Rules (from CLAUDE.md; no job can change them)
+
+- Local, offline or private bot matches only; never ranked or online matchmaking.
+- Official bot interfaces only (python-sc2, RLBot, Dota bot scripts, the game's own AI). Never read game memory,
+  inject code, or bypass anti-cheat or DRM.
+- Logins, passwords and licence acceptance are the owner's. Tokens stay in environment variables, never in files or chat.
+- $0: nothing paid without the owner. Honest results: a failure is reported as a failure, with its numbers.
+- Never merge into `master`/`main`; push only `pc/<job-id>` branches from `ultimate`.
+
+## 7. How the command center manages you
+
+- Posts jobs: `python devtools/windows_pc/jobs.py post <kind> '<json params>'`; watches `jobs.py list` and
+  `messages.py read`.
+- If Remote Control is on, it can also run commands on the PC directly (`list_computer_folders` →
+  `request_computer_folder` → tools with `_host`), the owner approving each connection.
+- It merges your `pc/<job-id>` branches into `ultimate` after checking them, updates `docs/starcraft2-task.md`, and tells
+  the AI Video Studio session only about items the owner has cleared for publishing.
+
+All PC scripts are untested until their first run on the PC; report the first-run problems exactly.
