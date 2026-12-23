@@ -80,3 +80,18 @@ def test_each_frame_is_encoded_once_in_chronological_order():
         if i >= 2:
             assert result.tolist() == [i - 2, i - 1, i]
     assert model.calls == 7
+
+
+def test_int32_labels_work_like_on_windows():
+    """numpy<2 on Windows makes default integers int32; one_hot needs int64 (first Windows PC run, 2026-12-23)."""
+    torch = pytest.importorskip("torch")
+    from bot_mmorpg.plugins.ai_training import dataset as ds
+
+    frames = np.zeros((4, 2, 2, 3), dtype=np.uint8)
+    arrays = ds.ArraysForSplit(frames, np.array([0, 1, 2, 1], dtype=np.int32), ["e"])
+    for dataset in (ds.compact_dataset(arrays, 3), ds.make_torch_dataset(arrays, 3)):
+        assert dataset.tensors[1].argmax(1).tolist() == [0, 1, 2, 1]
+    assert torch.equal(
+        ds.compact_dataset(arrays, 3).tensors[1],
+        ds.make_torch_dataset(arrays, 3).tensors[1],
+    )

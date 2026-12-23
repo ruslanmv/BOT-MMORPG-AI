@@ -334,12 +334,27 @@ def train(root: Path, dataset_id: str, effort: str, seed: int | None = None, com
     }
 
 
+def _peak_rss_mib():
+    """Peak memory of this process in MiB: `resource` is Unix-only (the Windows PC's gpu_train failed on it)."""
+    try:
+        import resource
+
+        return round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1)
+    except ImportError:
+        try:
+            import psutil
+
+            info = psutil.Process().memory_info()
+            return round(getattr(info, "peak_wset", info.rss) / 2**20, 1)
+        except ImportError:
+            return None
+
+
 def provenance_record(sim: str, runs, dataset_id: str, built: dict, result: dict, args, wall_s: float) -> dict:
     """Training provenance and resources for one run (written next to the dataset; nothing here is guessed)."""
     import hashlib
     import os
     import platform
-    import resource
     import subprocess as sp
 
     def git(*a):
@@ -372,7 +387,7 @@ def provenance_record(sim: str, runs, dataset_id: str, built: dict, result: dict
         "code_revision": git("rev-parse", "HEAD"), "code_dirty": bool(git("status", "--porcelain")),
         "environment": {"python": platform.python_version(), "torch": torch_v, "threads": threads,
                         "machine": platform.machine(), "cpu_count": os.cpu_count(), "ram_gib": mem},
-        "resources": {"wall_s": round(wall_s, 1), "peak_rss_mib": round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1),
+        "resources": {"wall_s": round(wall_s, 1), "peak_rss_mib": _peak_rss_mib(),
                       "gpu": False, "cost_usd": 0},
         "command": "devtools/sim_games/train_from_sim.py " + " ".join(sys.argv[1:]),
     }  # fmt: skip

@@ -352,3 +352,25 @@ def test_hf_ipv4_wrapper_sets_an_ipv4_client_and_runs_the_script(monkeypatch, tm
         assert client._transport._pool._local_address == "0.0.0.0"
     finally:
         client.close()
+
+
+def test_training_provenance_measures_memory_without_unix_only_modules(monkeypatch):
+    """train_from_sim imported `resource` (Unix only): gpu_train on the Windows PC would crash."""
+    import builtins
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "train_from_sim", ROOT / "devtools" / "sim_games" / "train_from_sim.py"
+    )
+    t = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(t)
+    real_import = builtins.__import__
+
+    def no_resource(name, *a, **k):
+        if name == "resource":
+            raise ImportError("Windows has no resource module")
+        return real_import(name, *a, **k)
+
+    monkeypatch.setattr(builtins, "__import__", no_resource)
+    peak = t._peak_rss_mib()
+    assert peak is None or peak > 0
