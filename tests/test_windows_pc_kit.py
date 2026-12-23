@@ -640,3 +640,9 @@ def test_veloren_watch_truth_comes_from_the_servers_own_clock():
         and "day_length: 4.0" in out
         and "start_time: 18000.0" in out
     )
+
+
+def test_0ad_capture_is_checked_against_the_frozen_fight_harness():
+    import pc_capture
+
+    assert pc_capture.FROZEN["0ad"] == "71ba5090"

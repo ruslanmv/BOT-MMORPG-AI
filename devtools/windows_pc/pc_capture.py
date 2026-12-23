@@ -26,7 +26,11 @@ from pathlib import Path
 DATASET = "ruslanmv/bot-mmorpg-ai-handoff"
 PREFIX = "pc-captures"
 # the frozen bot of each game (from its task doc); a capture of a changed bot is not ok
-FROZEN = {"starcraft2": "fac31bd1", "battlesnake": "8fc0af75"}
+FROZEN = {
+    "starcraft2": "fac31bd1",
+    "battlesnake": "8fc0af75",
+    "0ad": "71ba5090",
+}  # 0 A.D.: the fight harness
 MIN_FPS, MIN_W, MIN_H = 30, 1280, 720
 
 
@@ -85,7 +89,8 @@ def check_local(man: dict, folder: Path) -> dict:
     if not videos:
         problems.append("no .mp4 video in the capture")
     frozen = FROZEN.get(man["game"])
-    bot = (man.get("provenance") or {}).get("bot_sha256")
+    prov = man.get("provenance") or {}
+    bot = prov.get("bot_sha256") or prov.get("harness_sha256")
     if frozen and bot and not bot.startswith(frozen):
         problems.append(f"bot {bot[:12]} is not the frozen {frozen}")
     return {"schema": "pc-capture-check.v1", "game": man["game"], "name": man["name"], "checked": _now(),
