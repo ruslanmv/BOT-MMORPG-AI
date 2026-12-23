@@ -193,3 +193,39 @@ def test_sc2_live_refuses_a_changed_bot_and_plans_a_clean_recording(capsys, tmp_
         and "title=StarCraft II" in cmd
         and "drawtext" not in cmd
     )
+
+
+def test_worker_reports_from_a_bom_json_file_and_finds_the_windows_kit(
+    monkeypatch, tmp_path
+):
+    """PowerShell writes a BOM and breaks quoted JSON arguments (first PC run, 2026-12-23)."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "jobs", ROOT / "devtools" / "windows_pc" / "jobs.py"
+    )
+    jobs = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(jobs)
+    result = tmp_path / "result.json"
+    result.write_bytes(
+        '{"games": 12, "note": "E:\\\\StarCraft II"}'.encode("utf-8-sig")
+    )
+    assert jobs.read_payload(str(result)) == {"games": 12, "note": "E:\\StarCraft II"}
+    q = [{"id": "j1", "kind": "pc_check", "state": "claimed", "created": "x"}]
+    saved = []
+    monkeypatch.setattr(jobs, "_load_all", lambda: q)
+    monkeypatch.setattr(jobs, "_save", lambda j, msg: saved.append((j["state"], msg)))
+    monkeypatch.setattr(jobs.sys, "argv", ["jobs.py", "fail-file", "j1", str(result)])
+    jobs.main()
+    assert saved == [("failed", "job j1 failed")]
+    assert q[0]["result"]["reason"] == "see result" and q[0]["result"]["games"] == 12
+    for f in ("pc_env.ps1", "install_flightgear.ps1", "sc2_live.py"):
+        assert (ROOT / "devtools" / "windows_pc" / f).exists(), f
+    worker = (ROOT / "docs" / "windows-pc-worker.md").read_text(encoding="utf-8")
+    assert "pc_env.ps1" in worker and "generate_ids" in worker
+    setup = (ROOT / "devtools" / "windows_pc" / "setup_pc.ps1").read_text(
+        encoding="utf-8"
+    )
+    assert (
+        '"numpy<2"' in setup
+    )  # the CUDA torch reinstall must keep the app's numpy pin

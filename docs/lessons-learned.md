@@ -110,6 +110,11 @@ small built-in-bot games (ConnectX, Geese, RPS, Planet Wars) are quick test worl
   design seeds if the hash changed.
 - Kaggle engines (`kaggle-environments`): built-in agents use Python `random`; seed it
   per game for replays.
+- Windows PC worker (2026-12-23): StarCraft II replays only play on the exact game build
+  that made them, so sandbox (Linux 4.10) replays never open on the retail PC game: record
+  new games live (`sc2_live.py`). A newer game build breaks burnysc2's ID tables
+  (`KeyError` on step 1): run `python -m sc2.generate_ids` in the SC2 venv. The rest of the
+  Windows first-run fixes are in `docs/windows-pc-worker.md` ("Windows worker gotchas").
 
 ## 5. Where things are
 
