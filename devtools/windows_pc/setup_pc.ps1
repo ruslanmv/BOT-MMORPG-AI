@@ -6,7 +6,8 @@ $ErrorActionPreference = "Stop"
 if (-not (Get-Command python -ErrorAction SilentlyContinue)) { throw "Install Python 3.11 first (python.org, tick 'Add to PATH')." }
 if (-not (Test-Path .venv)) { python -m venv .venv }
 .\.venv\Scripts\python -m pip install --upgrade pip
-.\.venv\Scripts\python -m pip install -e ".[dev]"
+# backend = FastAPI + uvicorn for the app's sidecar (first PC run: the app failed with "No module named 'uvicorn'")
+.\.venv\Scripts\python -m pip install -e ".[dev,backend]"
 # GPU training: `pip install -e .[dev]` above pulls the CPU build of PyTorch, so replace it with the CUDA build
 # when an NVIDIA card is present (first run on the owner's PC, 2026-12-23: the cu124 index stops at torch 2.6;
 # cu132 gave torch 2.16 + CUDA on an RTX 4080 Laptop).
