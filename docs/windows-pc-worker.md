@@ -37,6 +37,7 @@ it loads `HF_TOKEN` from the user variables, the user PATH (winget's ffmpeg), `S
 | Frozen bot refused: `bots.py is 1cd9d809…, not the frozen fac31bd1` in a fresh Windows checkout | Git for Windows `core.autocrlf=true` made it CRLF; `.gitattributes` now keeps `*.py` LF. In an old checkout: delete the file and `git checkout -- <file>` |
 | `[WinError 10054]` / "client has been closed" talking to Hugging Face | this network resets IPv6 to huggingface.co (IPv4 works): run HF scripts through `devtools\windows_pc\hf_ipv4.py <script> <args>` |
 | App sidecar: `No module named 'uvicorn'` | `setup_pc.ps1` installs `.[dev,backend]`; check with `scripts/dev_sidecar_smoke.py` |
+| StarCraft II videos stretched / blurry / white beside the game | the window opened at 1024x768 (4:3) and was scaled to 16:9; a window larger than the logical screen (125 % scaling: 1536x960) is not filled. `sc2_live.py` now opens the largest 16:9 window that fits (`fit_window`, here 1504x846) and scales that to `--size`; check with one raw `ffmpeg -f gdigrab -i "title=StarCraft II" -frames:v 1` frame. Native 1080p needs 100 % display scaling (owner's setting) |
 | C: is small (17 GB free) | big files on E: (`E:\botmmo-footage`, `E:\botmmo-results`) |
 | `jobs.py next` may hand out a job whose `params.after` names one still open | keep it claimed, claim the next, run them in the stated order |
 
