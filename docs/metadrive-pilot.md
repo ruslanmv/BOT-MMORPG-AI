@@ -67,3 +67,8 @@ Rule v2 needs at least 0.8 x teacher (0.52) and straight + 0.25 (0.59): far off,
 **not** run (it stays unused). Next ideas, in order: keep the best epoch instead of the last one; more DAgger rounds with
 the pilot driving more (beta 0.3); slower target speed (20 km/h); train on the Windows PC's GPU. MetaDrive is a plain-looking
 game, so per the owner's priority it waits behind the good-looking games.
+
+**Best-epoch retrain (2026-12-23, late):** the same data with the trainer now keeping its best epoch (epoch 10, check 0.78)
+drove **0.24** mean route completion on 500-504 (0.28, 0.10, 0.27, 0.29, 0.24): no better. So the last-epoch issue was
+not the cause; copying the teacher from the picture + minimap is not enough here. MetaDrive is paused (plain-looking game,
+owner priority); next time, try feeding the route direction / lane offset the teacher uses, or a slower target speed.
