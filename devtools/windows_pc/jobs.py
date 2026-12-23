@@ -34,6 +34,11 @@ KINDS = {
     "install_ffmpeg": "winget install --id Gyan.FFmpeg -e (then check: ffmpeg -version)",
     "install_flightgear": "FlightGear's official Windows installer from https://www.flightgear.org/download/ (2020.3 LTS if offered, else the latest release; install on E:), then report the version and install path",
     "sc2_commander_data": "set SC2PATH; .dev-data/sims/venv-sc2 python devtools/sc2/commander/gen_data.py --out <params.out> --seed <params.seed> --difficulties <params.difficulties> --parallel <params.parallel> (imitation data on training maps only; then upload the out folder to the handoff dataset under sc2-commander/<params.name>/)",
+    # owner approved in chat (2026-12-23: "yes install 0 A.D. and Veloren"); free, open-source games, installed on E:
+    "install_0ad": "0 A.D.'s official Windows installer from https://play0ad.com/download/ (Release 26 if offered, as the sandbox's tests; else the latest), on E:; report version + path",
+    "install_veloren": "Veloren via its official launcher Airshipper from https://veloren.net/download/ (latest weekly or nightly), on E:; report version + path",
+    "zad_capture": "0 A.D. with graphics: re-run ONE logged final-test fight twice (params.seed, policy focus_retreat, devtools/sim_games/zad_fight.py settings); only if both runs match the log, film it (game window, 1280x720, 30 fps, no overlay) with a provenance json; else report the mismatch",
+    "veloren_capture": "Veloren: a NEW world (params.seed, never used in training or the fresh test), free camera, time set to dawn / noon / dusk / night ~15 s each, chat hidden, 1280x720 30 fps, presentation-capture.v1 json + per-frame events from autoteach-veloren-time",
     "upload_capture": "python devtools/windows_pc/pc_capture.py upload --game <params.game> --name <params.name> --job <job id> <the capture's .mp4 + .json (+ .events.jsonl)>; big files go to the private handoff dataset, never public",
     "push_results": "commit result files to a branch pc/<job-id> from ultimate and push (never master/main)",
 }
@@ -83,6 +88,8 @@ def post(kind: str, params: dict) -> dict:
 
 # checks first, pushing results last; otherwise oldest first
 FIRST = {
+    "install_0ad": 8,
+    "install_veloren": 8,
     "pc_check": 0,
     "git_pull": 1,
     "install_ffmpeg": 2,
