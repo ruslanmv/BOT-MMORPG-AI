@@ -442,3 +442,40 @@ def test_sc2_live_fits_the_window_to_the_screen_without_stretching():
             abs(w / h - 16 / 9) < 0.01
         )  # same shape as the video: scaled, never stretched
     assert live.fit_window("1920x1080", (2560, 1440)) == "1920x1080"
+
+
+def test_zad_windows_runs_the_frozen_harness_with_the_windows_game():
+    """0 A.D. on the PC: the frozen zad_fight.py starts /usr/games/pyrogenesis; the wrapper swaps only that path."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "zad_windows", ROOT / "devtools" / "windows_pc" / "zad_windows.py"
+    )
+    w = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(w)
+    assert w.harness_sha().startswith(w.FROZEN)  # zad_fight.py itself is never edited
+    linux = ["/usr/games/pyrogenesis", "-mod=public", "--rl-interface=127.0.0.1:6020"]
+    exe = r"E:\0AD-A26\binaries\system\pyrogenesis.exe"
+    assert w.game_cmd(linux, exe, None) == [exe, *linux[1:]]
+    assert w.game_cmd(linux, exe, "1280x720")[-4:] == [
+        "-conf=windowed:true",
+        "-conf=locale:en_US",
+        "-xres=1280",
+        "-yres=720",
+    ]
+    cmd = w.desktop_cmd((160, 150, 1600, 900), Path("v.mp4"), 30, "1280x720")
+    i = cmd.index("-offset_x")
+    assert cmd[i : i + 8] == [
+        "-offset_x",
+        "160",
+        "-offset_y",
+        "150",
+        "-video_size",
+        "1600x900",
+        "-i",
+        "desktop",
+    ]
+    assert w.game_cmd(["ffmpeg", "-y"], exe, None) == [
+        "ffmpeg",
+        "-y",
+    ]  # other programs untouched
