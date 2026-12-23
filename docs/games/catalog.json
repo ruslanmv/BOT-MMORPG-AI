@@ -2612,7 +2612,6 @@
       "id": "connectx-bot",
       "repo": "ruslanmv/autoteach-connectx-bot",
       "audience": "dev",
-      "needs_review": true,
       "badge": "🎮 Runnable",
       "genre": "puzzle",
       "title": "ConnectX (the bot plays Connect Four)",
@@ -2684,7 +2683,6 @@
       "id": "planet-wars-bot",
       "repo": "ruslanmv/autoteach-planet-wars-bot",
       "audience": "dev",
-      "needs_review": true,
       "badge": "🎮 Runnable",
       "genre": "strategy",
       "title": "Planet Wars (the bot conquers the galaxy)",
@@ -2756,7 +2754,6 @@
       "id": "hungry-geese-bot",
       "repo": "ruslanmv/autoteach-hungry-geese-bot",
       "audience": "dev",
-      "needs_review": true,
       "badge": "🎮 Runnable",
       "genre": "puzzle",
       "title": "Hungry Geese (the goose that stays alive)",
@@ -2818,6 +2815,77 @@
           "sub": "the AI on new levels",
           "poster": "images/catalog/hungry-geese-bot.jpg",
           "src": "autoteach-hungry-geese-bot.mp4"
+        }
+      ],
+      "tutorial": null,
+      "listed": true,
+      "screenshots": []
+    },
+    {
+      "id": "lux-ai-2021-bot",
+      "repo": "ruslanmv/autoteach-lux-ai-2021-bot",
+      "audience": "dev",
+      "badge": "🎮 Runnable",
+      "genre": "strategy",
+      "title": "Lux AI 2021 (the bot builds cities)",
+      "cover": "images/catalog/lux-ai-2021-bot.jpg",
+      "card_line": "A bot that mines wood, builds cities and keeps them alive through every night.",
+      "score_line": "won 75/80 new games vs Kaggle's simple_agent (80/80 vs random)",
+      "pitch": "Lux AI Season 1 from Kaggle's free engine. Our bot's workers mine and build, and it never grows a city that cannot last the night.",
+      "verdict": {
+        "headline": "75 / 80 games",
+        "detail": "won 75 of 80 new games against Kaggle's simple_agent, and 80 of 80 against random",
+        "note": "(a real final test on new games, run once; it is a hand-written bot, see the model card)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Mines, builds next to its cities and keeps fuel for two nights so cities survive."
+        ],
+        [
+          "Honest test",
+          "80 new games vs simple_agent: 75 won. 80 vs random: 80 won. Rule: at least 90% and 95%."
+        ],
+        [
+          "What it is",
+          "A hand-written bot (rules and search), not a trained network."
+        ],
+        [
+          "Runs on",
+          "Your PC, offline, next to the game (Python + kaggle-environments)."
+        ],
+        [
+          "Game",
+          "Kaggle Environments · free · open source · Apache-2.0"
+        ]
+      ],
+      "tags": [
+        "Runnable",
+        "Bot",
+        "Strategy",
+        "Test world",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-lux-ai-2021-bot",
+        "game": "https://github.com/Kaggle/kaggle-environments"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/lux-ai-2021-bot.jpg",
+          "src": "autoteach-lux-ai-2021-bot.mp4"
         }
       ],
       "tutorial": null,
