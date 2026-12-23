@@ -109,3 +109,11 @@ Never: Battle.net ladder or online play, memory reading, anything paid, the owne
   Skyfleet's skills, which also support carriers / stalkers / immortals / colossi), `play.py` (one game + the decision
   log for imitation). Smoke game in the sandbox: teacher "skyfleet" vs Easy on Acropolis → **Victory** (516 game-s,
   126 decisions logged). Skyfleet itself (`bots.py`) is untouched. Tests: `tests/test_sc2_commander.py`.
+- **P3 done (2026-12-23):** 252 imitation games: 78 in the sandbox (Medium/Hard, teacher won 77) + 174 on the PC
+  (Medium 43/43, Hard 45/45, Harder 33/43, VeryHard 36/42), ~40,000 decisions; training maps only (final maps refused).
+- **P4 done (2026-12-23):** Commander v0 trained on the PC's RTX 4080 in 78 s (`devtools/sc2/commander/train.py`, 30 epochs,
+  split by game, weights sha256 `1b3a1dcc9096c7da…`, backed up). Copying the teacher on 37 held-out games: macro 0.96,
+  army 0.85, stance 0.99, target 0.97, win prediction at the end 1.0. **Real games vs Hard** on the training maps (design
+  check, seeds 3001-3006, same seeds for both): **v0 6/6**, Skyfleet teacher 6/6; v0 is a bit slower (mean 663 game-s vs
+  626). So v0 plays whole games by itself at the teacher's level vs Hard. Next: P5, learning to beat Harder / VeryHard
+  (where the teacher only wins 77% / 86%), on the PC.
