@@ -35,6 +35,7 @@ it loads `HF_TOKEN` from the user variables, the user PATH (winget's ffmpeg), `S
 | FlightGear 2024.1 shows "data files setup required" | the installer has no base data: `install_flightgear.ps1` also unpacks the official data zip |
 | Claude Code refuses `rm -rf` / `Remove-Item` on folders | leave download folders (`E:\sc2-download`, `E:\fg-download`) and tell the owner; use a new output folder for retries |
 | Frozen bot refused: `bots.py is 1cd9d809…, not the frozen fac31bd1` in a fresh Windows checkout | Git for Windows `core.autocrlf=true` made it CRLF; `.gitattributes` now keeps `*.py` LF. In an old checkout: delete the file and `git checkout -- <file>` |
+| `[WinError 10054]` / "client has been closed" talking to Hugging Face | this network resets IPv6 to huggingface.co (IPv4 works): run HF scripts through `devtools\windows_pc\hf_ipv4.py <script> <args>` |
 | C: is small (17 GB free) | big files on E: (`E:\botmmo-footage`, `E:\botmmo-results`) |
 | `jobs.py next` may hand out a job whose `params.after` names one still open | keep it claimed, claim the next, run them in the stated order |
 

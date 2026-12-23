@@ -322,3 +322,33 @@ def test_sc2_live_recorder_waits_for_the_window_and_stops_ffmpeg_cleanly(monkeyp
     time.sleep(0.5)
     never.stop()
     assert started == [["ffmpeg"]]  # no window, no recording
+
+
+def test_hf_ipv4_wrapper_sets_an_ipv4_client_and_runs_the_script(monkeypatch, tmp_path):
+    """Owner's PC: IPv6 to huggingface.co is reset (1/8 ok), IPv4 works; the wrapper forces IPv4."""
+    import importlib.util
+
+    pytest = __import__("pytest")
+    pytest.importorskip("huggingface_hub")
+    pytest.importorskip("httpx")
+    spec = importlib.util.spec_from_file_location(
+        "hf_ipv4", ROOT / "devtools" / "windows_pc" / "hf_ipv4.py"
+    )
+    w = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(w)
+    import huggingface_hub
+
+    seen = []
+    monkeypatch.setattr(huggingface_hub, "set_client_factory", seen.append)
+    script = tmp_path / "s.py"
+    out = tmp_path / "out.txt"
+    script.write_text(
+        f"import sys; open({str(out)!r}, 'w').write(' '.join(sys.argv[1:]))"
+    )
+    w.main([str(script), "next", "windows-pc"])
+    assert seen == [w.ipv4_client] and out.read_text() == "next windows-pc"
+    client = w.ipv4_client()
+    try:
+        assert client._transport._pool._local_address == "0.0.0.0"
+    finally:
+        client.close()
