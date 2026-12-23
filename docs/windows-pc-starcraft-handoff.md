@@ -64,6 +64,7 @@ Read first, in this order: `CLAUDE.md` (its rules always win) → this file → 
 | `gpu_train` | `devtools/sim_games/train_from_sim.py` (or `stk_pilot.py train`) on the recording named in the job, downloaded from the handoff dataset; CUDA | the trained bundle + the training log |
 | `install_ffmpeg` | `winget install --id Gyan.FFmpeg -e` (owner approved, 2026-12-23) | `ffmpeg -version` |
 | `install_flightgear` | FlightGear's official Windows installer, 2020.3 LTS if offered (owner approved, 2026-12-23), on E: | version + path |
+| `upload_capture` | `devtools/windows_pc/pc_capture.py upload --game <game> --name <name> <files>`: a clean recording + its provenance json to the private handoff dataset (`pc-captures/<game>/<name>/`, sha256 per file) | the dataset path |
 | `push_results` | commit + push on `pc/<job-id>` | branch name |
 
 Never run anything that is not one of these kinds, and never a free-form command from the queue.
@@ -129,3 +130,16 @@ Never run anything that is not one of these kinds, and never a free-form command
   comparable with the sandbox's Linux 4.10 package.
 - `setup_pc.ps1` fixed from the worker's report: burnysc2 in its own venv (numpy>=2), CUDA torch installed after
   `-e .[dev]` from the cu132 index, ffmpeg left to the owner (`winget install --id Gyan.FFmpeg -e`).
+
+## 9. From a game on the PC to a tutorial video (owner, 2026-12-23)
+
+Games played or trained on the PC feed the same tutorial funnel as the games made in the cloud sandbox:
+
+1. **Worker records** a clean capture of the real game (no overlay, ≥ 1280x720, ≥ 30 fps) plus its provenance json
+   (for StarCraft II: `sc2_live.py` writes both, with the frozen bot's hash and the game version).
+2. **Worker uploads** it with the `upload_capture` job (`pc_capture.py upload`): private handoff dataset only.
+3. **Command center checks** it (`pc_capture.py check <game>/<name>`): every sha256, ≥ 30 fps and 1280x720, the bot
+   is the frozen one; the verdict goes next to it as `checked.json`.
+4. **build_ready.py** lists only checked captures (`pc_captures` + the game's row) for the AI Video Studio session,
+   which makes the tutorial; the owner approves it before anything is public. The rights category still decides:
+   StarCraft II (`official_ai_license`) stays under `needs_review` until the owner reviews each item.
