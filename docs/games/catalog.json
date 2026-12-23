@@ -776,7 +776,44 @@
           "src": "autoteach-supertuxkart-play.mp4"
         }
       ],
-      "tutorial": null,
+      "tutorial": {
+        "title": "Can AI Drive a Lap It Never Saw?",
+        "video": "tutorials/autoteach-supertuxkart-play/tutorial-16x9.mp4",
+        "video_sha256": "a291c6c43e06f88c7694d26a358ff4f1ec58ec374e9b5f605f8036d38fad7e15",
+        "duration": "2:06",
+        "thumbnail": "tutorials/autoteach-supertuxkart-play/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-supertuxkart-play/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A real game"
+          ],
+          [
+            32,
+            "How it plays"
+          ],
+          [
+            54,
+            "Back to the game"
+          ],
+          [
+            66,
+            "The final test"
+          ],
+          [
+            99,
+            "Honest limits"
+          ],
+          [
+            116,
+            "Try it free"
+          ]
+        ],
+        "short": "tutorials/autoteach-supertuxkart-play/tutorial-9x16.mp4",
+        "short_duration": "2:06",
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template play-1",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our AI (BOT-MMORPG-AI's frozen Kart Pilot) really drives: it steers from the 3D picture and a minimap; the speed is a simple shared rule; filmed lap of snowmountain, a final-test track"
+      },
       "listed": true,
       "screenshots": [
         "images/gallery/supertuxkart-play-1.jpg",
