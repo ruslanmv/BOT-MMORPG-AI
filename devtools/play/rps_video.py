@@ -1,6 +1,6 @@
 """Evidence video for the Rock-Paper-Scissors bot: real final-test games re-played on Kaggle's engine and drawn.
 
-Kaggle's replay page shows only ~74 of 1,000 rounds in 43 s, so this draws the game itself from the engine's own steps:
+Kaggle's replay page shows only ~74 of 999 rounds in 43 s, so this draws the game itself from the engine's own steps:
 both players' moves, round by round, and the running score. Each game is re-played with the final test's seed and
 must give exactly the saved result (``docs/rps-results/final.jsonl``), or the video is not made.
 
@@ -48,7 +48,7 @@ def saved_reward(opp: str, seed: int) -> float:
 def frames(opp, seed, moves, seconds, out_dir: Path, start_index: int) -> int:
     from PIL import Image, ImageDraw, ImageFont
 
-    big, mid, small = (ImageFont.truetype(FONT, s) for s in (64, 34, 24))
+    big, mid, small = (ImageFont.truetype(FONT, s) for s in (50, 34, 24))
     n = int(seconds * FPS)
     score, scores = 0, []
     for a, b in moves:
@@ -64,7 +64,7 @@ def frames(opp, seed, moves, seconds, out_dir: Path, start_index: int) -> int:
         im = Image.new("RGB", (W, H), (14, 18, 32))
         d = ImageDraw.Draw(im)
         d.rectangle([0, 0, W, 56], fill=(0, 0, 0))
-        d.text((W // 2, 28), f"Final-test game {seed} - our bot vs Kaggle's '{opp.replace('_', ' ')}' bot - 1,000 rounds",
+        d.text((W // 2, 28), f"Final-test game {seed} - our bot vs Kaggle's '{opp.replace('_', ' ')}' bot - {len(moves)} rounds",
                font=small, fill="white", anchor="mm")  # fmt: skip
         a, b = moves[i]
         for x, who, mv in (
