@@ -54,6 +54,57 @@ def ffmpeg_cmd(out: Path, max_seconds: int, fps: int, size: str) -> list:
             "-pix_fmt", "yuv420p", str(out)]  # fmt: skip
 
 
+def find_window(title: str) -> bool:
+    """True when a top-level window with exactly this title exists (Windows; False elsewhere)."""
+    try:
+        import ctypes
+
+        return bool(ctypes.windll.user32.FindWindowW(None, title))
+    except (AttributeError, OSError):
+        return False
+
+
+class WindowRecorder:
+    """Start ffmpeg only once the game window exists, and stop it so the mp4 is finalized.
+
+    First PC run (2026-12-23): ffmpeg started before StarCraft II opened its window and quit at once
+    ("Can't find window 'StarCraft II'"), so the game played unrecorded; and terminate() on Windows
+    kills ffmpeg before it writes the mp4 index. Now a thread waits for the window, and stop() sends
+    'q' on stdin, ffmpeg's normal way to finish the file.
+    """
+
+    def __init__(self, cmd: list, title: str, wait_s: float = 180, finder=find_window):
+        import threading
+
+        self.cmd, self.title, self.wait_s, self.finder = cmd, title, wait_s, finder
+        self.proc = None
+        self.started_after_s = None
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._run, daemon=True)
+
+    def start(self) -> None:
+        self._thread.start()
+
+    def _run(self) -> None:
+        t0 = time.time()
+        while not self._stop.is_set() and time.time() - t0 < self.wait_s:
+            if self.finder(self.title):
+                self.started_after_s = round(time.time() - t0, 1)
+                self.proc = subprocess.Popen(self.cmd, stdin=subprocess.PIPE)
+                return
+            time.sleep(0.25)
+
+    def stop(self) -> None:
+        self._stop.set()
+        self._thread.join(timeout=5)
+        if self.proc is None or self.proc.poll() is not None:
+            return
+        try:
+            self.proc.communicate(b"q", timeout=30)
+        except (subprocess.TimeoutExpired, OSError, ValueError):
+            self.proc.kill()
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--map", required=True)
@@ -104,7 +155,8 @@ def main(argv=None) -> int:
 
     events: list = []
     bot = demo.logged_bot(events)
-    ff = subprocess.Popen(plan["ffmpeg"])
+    rec = WindowRecorder(plan["ffmpeg"], "StarCraft II")
+    rec.start()
     t0 = time.time()
     try:
         result = run_game(
@@ -119,11 +171,7 @@ def main(argv=None) -> int:
             save_replay_as=str(out / f"{name}.SC2Replay"),
         )
     finally:
-        ff.terminate()
-        try:
-            ff.wait(timeout=30)
-        except subprocess.TimeoutExpired:
-            ff.kill()
+        rec.stop()
     res = str(result).split(".")[-1]
     events.append({"t": round(bot.time, 1), "kind": "result", "result": res})
     (out / f"{name}.events.jsonl").write_text(
@@ -134,7 +182,7 @@ def main(argv=None) -> int:
         "label": "demonstration game (not the frozen final evaluation)",
         "what": "our frozen bot playing a new game in the real StarCraft II window on the owner's PC, screen-recorded; no overlay",
         "map": a.map, "enemy_race": a.race, "difficulty": a.difficulty, "seed": a.seed, "result": res,
-        "game_seconds": round(bot.time, 1), "wall_seconds": round(time.time() - t0, 1),
+        "game_seconds": round(bot.time, 1), "wall_seconds": round(time.time() - t0, 1), "recording_started_after_s": rec.started_after_s,
         "bot": "devtools/sc2/bots.py", "bot_sha256": sha, "game_version": plan["game_version"],
         "video": video.name, "fps": a.fps, "size": a.size,
         "video_sha256": hashlib.sha256(video.read_bytes()).hexdigest() if video.exists() else None,

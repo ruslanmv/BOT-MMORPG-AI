@@ -281,3 +281,44 @@ def test_python_sources_stay_lf_so_frozen_hashes_match_on_windows():
     rules = (ROOT / ".gitattributes").read_text(encoding="utf-8").splitlines()
     assert "*.py text eol=lf" in rules
     assert b"\r\n" not in (ROOT / "devtools" / "sc2" / "bots.py").read_bytes()
+
+
+def test_sc2_live_recorder_waits_for_the_window_and_stops_ffmpeg_cleanly(monkeypatch):
+    """First PC run: ffmpeg started before the game window and quit; terminate() left a broken mp4."""
+    import importlib.util
+    import time
+
+    spec = importlib.util.spec_from_file_location(
+        "sc2_live", ROOT / "devtools" / "windows_pc" / "sc2_live.py"
+    )
+    live = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(live)
+    started, sent = [], []
+
+    class FakeProc:
+        def __init__(self, cmd, stdin=None):
+            started.append(cmd)
+
+        def poll(self):
+            return None
+
+        def communicate(self, data, timeout=None):
+            sent.append(data)
+
+    monkeypatch.setattr(live.subprocess, "Popen", FakeProc)
+    seen = iter([False, False, True])
+    rec = live.WindowRecorder(
+        ["ffmpeg"], "StarCraft II", wait_s=5, finder=lambda t: next(seen, True)
+    )
+    rec.start()
+    for _ in range(40):
+        if started:
+            break
+        time.sleep(0.1)
+    rec.stop()
+    assert started == [["ffmpeg"]] and sent == [b"q"]  # started late, stopped with 'q'
+    never = live.WindowRecorder(["ffmpeg"], "x", wait_s=0.3, finder=lambda t: False)
+    never.start()
+    time.sleep(0.5)
+    never.stop()
+    assert started == [["ffmpeg"]]  # no window, no recording
