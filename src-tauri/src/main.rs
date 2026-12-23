@@ -1707,11 +1707,19 @@ fn start_sidecar_server(app: &AppHandle) -> Result<(SidecarApi, Child), String> 
     // MODELHUB_RESOURCE_ROOT env -- arrive at Python in the plain
     // form. importlib silently fails to resolve packages on
     // sys.path entries that start with `\\?\`.
-    let resource_root = strip_extended_path_prefix(
-        &app.path_resolver()
-            .resource_dir()
-            .unwrap_or_else(|| std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))),
-    );
+    // Dev (debug build): the repo root, where catalog/ and game_profiles/ live. Tauri's
+    // resource_dir() is target/debug there, and it was passed as --resource-root and
+    // MODELHUB_RESOURCE_ROOT (overwriting the repo root set below), so dev mode showed an
+    // empty catalog and only one game (first Windows check, 2026-12-23).
+    let resource_root = if cfg!(debug_assertions) {
+        strip_extended_path_prefix(&dev_repo_root())
+    } else {
+        strip_extended_path_prefix(
+            &app.path_resolver()
+                .resource_dir()
+                .unwrap_or_else(|| std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))),
+        )
+    };
 
     let mut cmd = if cfg!(debug_assertions) {
         let py = find_python_for_app(app)?;

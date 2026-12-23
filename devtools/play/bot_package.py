@@ -201,7 +201,7 @@ def count_finals(cfg: dict) -> dict:
     for opp, rel in cfg["finals"].items():
         rows = [
             json.loads(line)
-            for line in (REPO / rel).read_text().splitlines()
+            for line in (REPO / rel).read_text(encoding="utf-8").splitlines()
             if line.strip()
         ]
         # a file may hold several opponents, and some end with a summary line
@@ -294,8 +294,8 @@ def build(bot_id: str, out_root: Path) -> dict:
     man.update(package="bot", game_site=cfg["site"],
                bot={"file": "bot.zip", "sha256": sha256(z), "files": [Path(f).name for f in cfg["files"]],
                     "language": "python", "entry": Path(cfg["files"][0]).name})  # fmt: skip
-    (out / "play_manifest.json").write_text(json.dumps(man, indent=1))
-    (out / "README.md").write_text(card(cfg, counted, man))
+    (out / "play_manifest.json").write_text(json.dumps(man, indent=1), encoding="utf-8")
+    (out / "README.md").write_text(card(cfg, counted, man), encoding="utf-8")
     return {
         "id": bot_id,
         "out": str(out),
