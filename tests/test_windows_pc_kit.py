@@ -611,3 +611,32 @@ def test_prepare_game_kits_work_before_any_install(tmp_path):
         and "Spectator=1;" in text
     )
     assert text.count("{") == text.count("}")
+
+
+def test_veloren_watch_truth_comes_from_the_servers_own_clock():
+    """Handoff 11.2: no input from us; the server's fast day sets the time, the model only watches."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "veloren_watch", ROOT / "devtools" / "windows_pc" / "veloren_watch.py"
+    )
+    v = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(v)
+    assert v.truth_at(0, v.hhmm("05:00"), 4.0) == 300.0
+    assert (
+        v.truth_at(10, v.hhmm("05:00"), 4.0) == 360.0
+    )  # 4-minute day: 6 game minutes per real second
+    assert v.truth_at(240, v.hhmm("05:00"), 4.0) == 300.0  # one full day later
+    assert (
+        v.truth_label(6 * 60 + 20, 30) == "dawn" and v.truth_label(9 * 60, 30) is None
+    )
+    assert (
+        v.truth_label(23 * 60 + 50, 45) == "night"
+    )  # 00:30 is reached across midnight
+    ron = "    world_seed: 130626853,\n    day_length: 30.0,\n        start_time: 32400.0,\n"
+    out = v.edit_settings(ron, 9091, 4.0, 18000)
+    assert (
+        "world_seed: 9091" in out
+        and "day_length: 4.0" in out
+        and "start_time: 18000.0" in out
+    )
