@@ -3549,9 +3549,83 @@
         {
           "kind": "evidence",
           "label": "🔬 Test clip",
-          "sub": "a final-test fight, replayed",
+          "sub": "the AI on new levels",
           "poster": "images/catalog/0ad-bot.jpg",
           "src": "autoteach-0ad-bot.mp4"
+        }
+      ],
+      "tutorial": null,
+      "listed": true,
+      "screenshots": []
+    },
+    {
+      "id": "screeps-bot",
+      "repo": "ruslanmv/autoteach-screeps-bot",
+      "audience": "dev",
+      "badge": "🎮 Runnable",
+      "genre": "strategy",
+      "title": "Screeps (the planner colony that grows its room faster)",
+      "cover": "images/catalog/screeps-bot.jpg",
+      "card_line": "A colony bot for the MMO where you program your units: it grows its room faster than a simple bot.",
+      "score_line": "beat the naive bot in 10/10 new rooms, with 1.29x the controller points",
+      "pitch": "Screeps is a strategy MMO where players write the code that runs their units. On our own local server, our planner colony grows its room faster than a simple bot on the same map.",
+      "verdict": {
+        "headline": "10 / 10 rooms",
+        "detail": "beat the naive bot in all 10 new rooms (3,000 ticks each), with 6,379 vs 4,952 mean controller points (1.29x)",
+        "note": "(a real final test, run once; colony growth in a sealed room, not combat; nothing entered on the official world)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Runs a whole colony: right workers in the right order, extensions and roads near the spawn, non-stop controller upgrades."
+        ],
+        [
+          "Honest test",
+          "10 new rooms: won 10, mean points 1.29x naive. Rule: at least 8 rooms and 1.2x."
+        ],
+        [
+          "The video",
+          "A re-run of final room 3002, both bots side by side (9,338 vs 5,708; the log had 9,344 vs 5,708)."
+        ],
+        [
+          "What it is",
+          "A hand-written bot (JavaScript rules), not a trained network."
+        ],
+        [
+          "Game",
+          "Screeps · open-source server engine (local private server) · the official world is a paid game"
+        ]
+      ],
+      "tags": [
+        "Runnable",
+        "Bot",
+        "Strategy",
+        "Programming game",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-screeps-bot",
+        "game": "https://screeps.com/"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ],
+        [
+          "Node.js",
+          "Node.js 18+ and npm ci in devtools/screeps (the open-source screeps-server-mockup).",
+          "https://github.com/screepers/screeps-server-mockup"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "a final-test room, re-run",
+          "poster": "images/catalog/screeps-bot.jpg",
+          "src": "autoteach-screeps-bot.mp4"
         }
       ],
       "tutorial": null,

@@ -227,3 +227,15 @@ def test_compare_rule_counts_means_and_wins_per_policy():
     assert (
         bp.verdict(bp.BOTS["0ad"], worse) == "FAIL"
     )  # must beat every baseline's mean
+
+
+def test_score_rows_rule_needs_rooms_and_points_ratio():
+    import bot_package as bp
+
+    cfg = bp.BOTS["screeps"]
+    c = bp.count_finals(cfg)["naive"]
+    assert (c["wins"], c["games"], c["ratio"]) == (10, 10, 1.288)
+    assert bp.verdict(cfg, {"naive": c}) == "PASS"
+    assert (
+        bp.verdict(cfg, {"naive": {**c, "ratio": 1.1}}) == "FAIL"
+    )  # rooms alone are not enough

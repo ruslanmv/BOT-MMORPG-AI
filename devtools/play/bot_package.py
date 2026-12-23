@@ -218,6 +218,29 @@ BOTS = {
         "requirements": {"python": "3.11", "pip": ["zero_ad (A26 rlclient)"], "game": "0 A.D. Alpha 26 from play0ad.com"},
         "needs_note": "0 A.D. Alpha 26 and its `zero_ad` RL client (source/tools/rlclient/python)",
     },
+    "screeps": {
+        "repo": "autoteach-screeps-bot",
+        "title": "Screeps: the planner colony that grows its room faster",
+        "game": "Screeps (open-source server engine, screeps-server-mockup, local private server)",
+        "game_id": "screeps",
+        "genre": "strategy",
+        "site": "https://screeps.com/",
+        "files": ["devtools/screeps/bots/planner.js", "devtools/screeps/bots/naive.js", "devtools/screeps/bench.js",
+                  "devtools/screeps/replay.js", "devtools/screeps/render_replay.py"],
+        "frozen": "8efc715cab49845e",
+        "doc": "docs/screeps-economy-task.md",
+        "finals": {"naive": "docs/screeps-results/screeps-3k-final.jsonl"},
+        "score_rows": {"ours": "planner", "vs": "naive", "min_ratio": 1.2},
+        "rule": {"naive": 0.80},
+        "rule_text": "on 10 new rooms (seeds 3001-3010, 3,000 ticks each) the planner beats the naive bot in >= 8 rooms AND its mean controller points are >= 1.2x naive's",
+        "how": "Builds the right workers in the right order (harvest, carry, upgrade), places extensions and roads near the spawn, and keeps the controller upgrading without stalls.",
+        "rerun": "cd devtools/screeps && npm ci && node bench.js --seeds 3001-3010 --ticks 3000 --out screeps-3k-final.jsonl",
+        "video": {"kind": "engine_replay", "tool": "devtools/screeps/replay.js + render_replay.py (a final room replayed, filmed only if its scores match the log)"},
+        "rights": "distribution_eligible",
+        "limit": "the rival is a simple naive bot of ours, in a sealed room with no enemies; this is colony growth, not combat. Nothing was entered on the official (paid) Screeps world.",
+        "requirements": {"node": "18+", "npm": ["screeps-server-mockup"], "engine": "the open-source Screeps server engine through screeps-server-mockup (npm)"},
+        "needs_note": "Node.js 18+ and `npm ci` in devtools/screeps (installs the open-source screeps-server-mockup)",
+    },
     "robocode": {
         "repo": "autoteach-robocode-bot",
         "title": "Robocode Tank Royale: Hunter, the tank that never stops aiming",
@@ -285,6 +308,21 @@ def count_finals(cfg: dict) -> dict:
     """Per opponent: games, wins, share and per-game results counted from the saved final-test file."""
     if cfg.get("compare"):
         return count_compare(cfg)
+    if cfg.get("score_rows"):  # Screeps: one row per room with every bot's score
+        sr = cfg["score_rows"]
+        rows = [json.loads(line) for rel in cfg["finals"].values()
+                for line in (REPO / rel).read_text(encoding="utf-8").splitlines() if line.strip()]  # fmt: skip
+        per = {
+            str(r["seed"]): 1.0
+            if r["scores"][sr["ours"]] > r["scores"][sr["vs"]]
+            else 0.0
+            for r in rows
+        }
+        ours = sum(r["scores"][sr["ours"]] for r in rows) / max(1, len(rows))
+        theirs = sum(r["scores"][sr["vs"]] for r in rows) / max(1, len(rows))
+        wins = int(sum(per.values()))
+        return {sr["vs"]: {"games": len(rows), "wins": wins, "share": round(wins / max(1, len(rows)), 3), "per_game": per,
+                           "mean_ours": round(ours), "mean_vs": round(theirs), "ratio": round(ours / max(1, theirs), 3)}}  # fmt: skip
     out = {}
     key = cfg.get("opponent_key", "b")
     for opp, rel in cfg["finals"].items():
@@ -327,6 +365,17 @@ def count_finals(cfg: dict) -> dict:
     return out
 
 
+def room_scores(cfg: dict) -> dict:
+    """Per bot, per room: the score (for the play manifest's evidence: the player and its baseline)."""
+    sr = cfg["score_rows"]
+    rows = [json.loads(line) for rel in cfg["finals"].values()
+            for line in (REPO / rel).read_text(encoding="utf-8").splitlines() if line.strip()]  # fmt: skip
+    return {
+        who: {str(r["seed"]): float(r["scores"][who]) for r in rows}
+        for who in (sr["ours"], sr["vs"])
+    }
+
+
 def verdict(cfg: dict, counted: dict) -> str:
     c = cfg.get("compare")
     if c:  # our rule's mean beats every baseline's, and it wins at least as often as the named baseline
@@ -337,11 +386,14 @@ def verdict(cfg: dict, counted: dict) -> str:
             if better and ours["wins"] >= counted[c["wins_vs"]]["wins"]
             else "FAIL"
         )
-    return (
-        "PASS"
-        if all(counted[o]["share"] >= m for o, m in cfg["rule"].items())
-        else "FAIL"
-    )
+    ok = all(counted[o]["share"] >= m for o, m in cfg["rule"].items())
+    if cfg.get("score_rows"):  # and the mean-points ratio
+        ok = (
+            ok
+            and counted[cfg["score_rows"]["vs"]]["ratio"]
+            >= cfg["score_rows"]["min_ratio"]
+        )
+    return "PASS" if ok else "FAIL"
 
 
 def build(bot_id: str, out_root: Path) -> dict:
@@ -384,7 +436,7 @@ def build(bot_id: str, out_root: Path) -> dict:
         out, bundle=None, game_id=cfg["game_id"], game=cfg["game"], controller_kind="scripted",
         controller_note="a hand-written bot (rules + search), not a trained network: " + cfg["how"],
         metric=(f"mean {cfg['compare']['metric_label']} per fight" if cfg.get("compare") else "share of final-test games won (the engine's own result)"), pass_rule=cfg["rule_text"] + " (pre-declared)",
-        verdict=v, results={f"vs {o}": c["per_game"] for o, c in counted.items()},
+        verdict=v, results=(room_scores(cfg) if cfg.get("score_rows") else {f"vs {o}": c["per_game"] for o, c in counted.items()}),
         seeds=sorted({k.split("-")[0] for c in counted.values() for k in c["per_game"]}), logs_dir=None,
         observation={"state": "the engine's game state (no pictures)"}, action_space=[{"name": "move", "values": ["engine moves"]}],
         safety={"local_only": True, "online": "never entered online without the owner's OK"}, rerun=cfg["rerun"],
@@ -427,6 +479,10 @@ def card(cfg: dict, counted: dict, man: dict) -> str:
         head = "| Opponent | Games won | Needed |\n|---|---|---|"
         rows = "\n".join(f"| {o.replace('_', ' ')} | **{c['wins']} / {c['games']}** | {int(cfg['rule'][o] * 100)}% |"
                          for o, c in counted.items())  # fmt: skip
+    if cfg.get("score_rows"):  # Screeps: the points ratio is part of the rule
+        sr, c = cfg["score_rows"], counted[cfg["score_rows"]["vs"]]
+        rows += f"\n| mean points: {sr['ours']} {c['mean_ours']:,} vs {sr['vs']} {c['mean_vs']:,} | **{c['ratio']:.2f}x** | {sr['min_ratio']}x |"
+        score += f", {c['ratio']:.2f}x the points"
     return f"""---
 title: "{cfg["title"]} (runnable bot)"
 game_name: "{cfg["game"].split(" (")[0]}"
