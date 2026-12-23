@@ -650,3 +650,26 @@ def test_sc2_live_refuses_to_film_another_window_called_starcraft_ii():
         and "sc2_x64.exe" in src
         and "another window is titled" in src
     )
+
+
+def test_fg_windows_runs_the_play_package_with_the_windows_flightgear():
+    """fg_capture: flightgear_play.py stays unchanged; only the Linux launch is swapped."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "fg_windows", ROOT / "devtools" / "windows_pc" / "fg_windows.py"
+    )
+    w = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(w)
+    linux = [
+        "dbus-run-session",
+        "--",
+        "/usr/games/fgfs",
+        "--launcher=false",
+        "--geometry=800x450",
+        "--airport=KSFO",
+    ]
+    cmd = w.fg_cmd(linux, r"E:\FG\bin\fgfs.exe", r"E:\FG\data", "1280x720", r"E:\TS")
+    assert cmd[0] == r"E:\FG\bin\fgfs.exe" and "dbus-run-session" not in cmd
+    assert "--geometry=1280x720" in cmd and "--airport=KSFO" in cmd
+    assert cmd[-2:] == [r"--fg-root=E:\FG\data", r"--terrasync-dir=E:\TS"]
