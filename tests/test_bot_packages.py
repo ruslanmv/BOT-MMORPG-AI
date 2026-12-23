@@ -192,3 +192,22 @@ def test_model_packages_are_unchanged_by_the_bot_path():
         {"model.pth", "student_manifest.json", "play_manifest.json"}
     )
     assert store.is_bot_package({"bot.zip", "play_manifest.json", "README.md"})
+
+
+def test_starcraft2_package_counts_by_difficulty_and_records_its_licence(tmp_path):
+    bp = _bot_package_module()
+    res = bp.build("starcraft2", tmp_path)
+    assert res["wins"] == {
+        "Hard": "24/24",
+        "Medium": "24/24",
+    }  # round 1 final test (docs/starcraft2-task.md)
+    man = json.loads((Path(res["out"]) / "play_manifest.json").read_text())
+    assert (
+        man["rights"] == "official_ai_license"
+    )  # published only after the owner reviews it
+    assert man["requirements"]["pip"] == ["burnysc2"]
+    connectx = bp.build("connectx", tmp_path)
+    assert (
+        json.loads((Path(connectx["out"]) / "play_manifest.json").read_text())["rights"]
+        == "distribution_eligible"
+    )

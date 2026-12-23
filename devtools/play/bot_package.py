@@ -129,6 +129,27 @@ BOTS = {
         "rerun": "python devtools/rps/duel.py --a finder --seeds 5001-5010 --out final.jsonl",
         "video": {"kind": "prebuilt", "tool": "devtools/play/rps_video.py --games statistical:5001 counter_reactionary:5001"},
     },
+    "starcraft2": {
+        "repo": "autoteach-starcraft2-bot",
+        "title": "StarCraft II: Skyfleet, the bot that wins with an air fleet",
+        "game": "StarCraft II (Blizzard; free Starter Edition; bots through Blizzard's official AI API, python-sc2)",
+        "game_id": "starcraft2",
+        "genre": "strategy",
+        "site": "https://starcraft2.blizzard.com/",
+        "files": ["devtools/sc2/bots.py", "devtools/sc2/duel.py"],
+        "frozen": "fac31bd16ee1e56e",
+        "doc": "docs/starcraft2-task.md",
+        "opponent_key": "difficulty",
+        "finals": {"Hard": "docs/starcraft2-results/final.jsonl", "Medium": "docs/starcraft2-results/final.jsonl"},
+        "rule": {"Hard": 0.70, "Medium": 0.95},
+        "rule_text": "wins >= 95% vs Blizzard's Medium AI and >= 70% vs Hard on 4 new maps x 3 races x 2 games (round 1)",
+        "how": "A Protoss strategy bot: defends its base, builds a fleet of void rays and attacks when the fleet is ready.",
+        "rerun": "SC2PATH=... python devtools/sc2/duel.py --maps EphemeronLE,WorldofSleepersLE,DiscoBloodbathLE,WintersGateLE --difficulty Hard --repeats 2 --out final-hard.jsonl",
+        "video": {"kind": "pc_live", "tool": "devtools/windows_pc/sc2_live.py (on the owner's PC)"},
+        "rights": "official_ai_license",
+        "requirements": {"python": "3.11", "pip": ["burnysc2"], "game": "StarCraft II (Battle.net, free Starter Edition) + Blizzard's ladder map packs"},
+        "needs_note": "the StarCraft II game, Blizzard's map packs and `pip install burnysc2`",
+    },
 }  # fmt: skip
 
 
@@ -145,13 +166,16 @@ def count_finals(cfg: dict) -> dict:
             for line in (REPO / rel).read_text().splitlines()
             if line.strip()
         ]
+        key = cfg.get("opponent_key", "b")
         rows = [
-            r for r in rows if r.get("b", opp) == opp
+            r for r in rows if r.get(key, opp) == opp
         ]  # a file may hold several opponents
         per = {}
         for r in rows:
             side = r.get("seat", "first" if r.get("a_first") else "second")
-            per[f"{r['seed']}-{side}"] = 1.0 if r["a_won"] else 0.0
+            if "map" in r:  # StarCraft II: one game per map x enemy race
+                side = f"{r['map']}-{r.get('enemy_race', '')}-{side}"
+            per[f"{r['seed']}-{side}"] = 1.0 if r.get("a_won", r.get("won")) else 0.0
         wins = int(sum(per.values()))
         out[opp] = {
             "games": len(rows),
@@ -203,10 +227,13 @@ def build(bot_id: str, out_root: Path) -> dict:
         seeds=sorted({k.split("-")[0] for c in counted.values() for k in c["per_game"]}), logs_dir=None,
         observation={"state": "the engine's game state (no pictures)"}, action_space=[{"name": "move", "values": ["engine moves"]}],
         safety={"local_only": True, "online": "never entered online without the owner's OK"}, rerun=cfg["rerun"],
-        requirements=KAGGLE_NEEDS, doc=cfg["doc"],
+        requirements=cfg.get("requirements", KAGGLE_NEEDS), doc=cfg["doc"],
         extra_evidence={"wins": wins, "final_logs": "final-test/*.jsonl (one game per line)", "bot_frozen_sha256_prefix": cfg["frozen"]},
     )  # fmt: skip
     z = out / "bot.zip"
+    # rights category (devtools/next_games/rights.py): anything but distribution_eligible is published only after
+    # the owner reviews that exact item (StarCraft II: official_ai_license)
+    man["rights"] = cfg.get("rights", "distribution_eligible")
     man.update(package="bot", game_site=cfg["site"],
                bot={"file": "bot.zip", "sha256": sha256(z), "files": [Path(f).name for f in cfg["files"]],
                     "language": "python", "entry": Path(cfg["files"][0]).name})  # fmt: skip
@@ -271,7 +298,7 @@ Honest limit: these opponents are the simple built-in bots, not strong players.
 - `final-test/*.jsonl`: one line per final-test game.
 - `evidence.mp4`: real final-test games our bot won.
 
-Re-run the final test: `{cfg["rerun"]}` (needs `pip install kaggle-environments==1.33.3`).
+Re-run the final test: `{cfg["rerun"]}` (needs {cfg.get("needs_note", "`pip install kaggle-environments==1.33.3`")}).
 
 Made with [BOT-MMORPG-AI](https://github.com/ruslanmv/BOT-MMORPG-AI) by Ruslan Magana Vsevolodovna (ruslanmv.com). Bot code: Apache-2.0.
 """

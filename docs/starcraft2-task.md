@@ -92,3 +92,11 @@ on it. This is a check of the same frozen bot on a different game build, **not**
   A fail is recorded as a fail; then the bot is not packaged for the Windows build until fixed and re-checked.
 - Footage: separate demonstration games on new seeds (`devtools/windows_pc/sc2_live.py`, realtime, live screen
   recording), never mixed with this check. Saved Linux replays do not open in the Windows game version.
+
+## Runnable bot package (built 2026-12-23, NOT published)
+
+`python3 devtools/play/bot_package.py build starcraft2` packages the frozen bot (`fac31bd1…`) with its round-1 final
+test counted from `final.jsonl` (24/24 vs Medium, 24/24 vs Hard; rule 95% / 70%), controller `scripted`, manifest
+`rights: official_ai_license`. It is kept local (`.dev-data/play/bots-private/`). Before anything is uploaded: the
+Windows build check above must pass, the evidence video comes from the PC (`sc2_live.py`), and the owner reviews the
+exact package and video (Blizzard's AI and Machine Learning License).
