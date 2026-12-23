@@ -3623,9 +3623,85 @@
         {
           "kind": "evidence",
           "label": "🔬 Test clip",
-          "sub": "a final-test room, re-run",
+          "sub": "the AI on new levels",
           "poster": "images/catalog/screeps-bot.jpg",
           "src": "autoteach-screeps-bot.mp4"
+        }
+      ],
+      "tutorial": null,
+      "listed": true,
+      "screenshots": []
+    },
+    {
+      "id": "neural-mmo-bot",
+      "repo": "ruslanmv/autoteach-neural-mmo-bot",
+      "audience": "dev",
+      "badge": "🎮 Runnable",
+      "genre": "survival",
+      "title": "Neural MMO 2.0 (the survivor bot that lives longest)",
+      "cover": "images/catalog/neural-mmo-bot.jpg",
+      "card_line": "A survival bot for the open-source MMO world: it keeps food and water up and dodges fights it can't win.",
+      "score_line": "won 40/40 games vs the forager (1.69x its life) and 40/40 vs random (13.6x)",
+      "pitch": "Neural MMO is a free, open-source massively multi-agent world built for AI research: 128 players forage, fight and survive. Half of them ran our survivor bot, half a simpler bot.",
+      "verdict": {
+        "headline": "40 / 40 games",
+        "detail": "our survivors lived longer in all 40 new games vs the forager (818 vs 484 ticks, 1.69x) and all 40 vs random (13.6x)",
+        "note": "(a real final test, run once on our own local world; the rivals are simple bots of ours)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Plays 64 characters at once: keeps food and water up, avoids fights it can't win, rests to heal."
+        ],
+        [
+          "Honest test",
+          "20 new seeds, sides swapped: 40/40 games, 1.69x the life vs forager; 40/40, 13.6x vs random. Rule: 75% and 1.25x; 2x."
+        ],
+        [
+          "The video",
+          "A replay of one final-test game (seed 501), drawn from the engine's state; it matches the log exactly."
+        ],
+        [
+          "What it is",
+          "A hand-written bot (rules), not a trained network."
+        ],
+        [
+          "Game",
+          "Neural MMO 2.0 · free · open source · MIT"
+        ]
+      ],
+      "tags": [
+        "Runnable",
+        "Bot",
+        "Survival",
+        "MMO",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-neural-mmo-bot",
+        "game": "https://neuralmmo.github.io/"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ],
+        [
+          "Python",
+          "Python 3.10 with pip install nmmo (Neural MMO 2.0; CPU is fine).",
+          "https://neuralmmo.github.io/"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "a final-test game, replayed",
+          "poster": "images/catalog/neural-mmo-bot.jpg",
+          "src": "autoteach-neural-mmo-bot.mp4"
         }
       ],
       "tutorial": null,

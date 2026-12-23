@@ -1,6 +1,6 @@
 {
  "schema": "game-scout.v2",
- "built": "2026-12-23T23:02Z",
+ "built": "2026-12-23T23:47Z",
  "counters": {
   "total_games": 100,
   "available_models": 23,
@@ -10,7 +10,7 @@
   "ready_for_recording": 1,
   "ready_for_studio": 3,
   "published_tutorials": 5,
-  "runnable_games": 15,
+  "runnable_games": 16,
   "official_ai_license": 2,
   "research_only": 8,
   "restricted": 7
@@ -25,6 +25,7 @@
   "ruslanmv/autoteach-lux-ai-2021-bot",
   "ruslanmv/autoteach-lux-ai-s3-bot",
   "ruslanmv/autoteach-miniworld-play",
+  "ruslanmv/autoteach-neural-mmo-bot",
   "ruslanmv/autoteach-planet-wars-bot",
   "ruslanmv/autoteach-robocode-bot",
   "ruslanmv/autoteach-rps-bot",

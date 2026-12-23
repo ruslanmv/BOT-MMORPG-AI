@@ -239,3 +239,16 @@ def test_score_rows_rule_needs_rooms_and_points_ratio():
     assert (
         bp.verdict(cfg, {"naive": {**c, "ratio": 1.1}}) == "FAIL"
     )  # rooms alone are not enough
+
+
+def test_life_ratio_is_part_of_the_neural_mmo_rule():
+    import bot_package as bp
+
+    cfg = bp.BOTS["neural-mmo"]
+    c = bp.count_finals(cfg)
+    assert (
+        c["forager"]["wins"] == 40 and c["forager"]["games"] == 40
+    )  # sides swapped: 20 seeds x 2
+    assert c["forager"]["ratio"] == 1.691 and c["random"]["ratio"] >= 13
+    assert bp.verdict(cfg, c) == "PASS"
+    assert bp.verdict(cfg, {**c, "forager": {**c["forager"], "ratio": 1.2}}) == "FAIL"
