@@ -1049,6 +1049,127 @@
       "screenshots": []
     },
     {
+      "id": "starcraft2-bot",
+      "repo": "ruslanmv/autoteach-starcraft2-bot",
+      "audience": "public",
+      "badge": "🎮 Runnable",
+      "genre": "strategy",
+      "title": "StarCraft II (Skyfleet, the bot that wins with an air fleet)",
+      "cover": "images/catalog/starcraft2-bot.jpg",
+      "card_line": "A Protoss bot that defends, builds a fleet of void rays and wipes out Blizzard's built-in AI.",
+      "score_line": "won 24/24 new games vs Hard and 24/24 vs Medium (Blizzard's built-in AI)",
+      "pitch": "StarCraft II through Blizzard's official AI API. Our bot plays a whole game by itself: it builds its base, defends, gathers an air fleet and attacks when it is ready.",
+      "verdict": {
+        "headline": "24 / 24 vs Hard",
+        "detail": "won all 24 new games against Blizzard's Hard AI and all 24 against Medium (4 new maps, 3 races, 2 games each)",
+        "note": "(a real final test, run once; a harder second round failed: 16/24 vs Harder, 17 needed; 19/24 vs Very Hard)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Plays full StarCraft II games by itself as Protoss: base, defence, void-ray fleet, attack."
+        ],
+        [
+          "Honest test",
+          "48 new games on 4 new maps: 24/24 vs Hard, 24/24 vs Medium. Rule: at least 70% and 95%. Round 2 (Harder) failed: 16/24."
+        ],
+        [
+          "The video",
+          "A demonstration win against Very Hard on Triton (not a final-test game), cut to its fights."
+        ],
+        [
+          "What it is",
+          "A hand-written bot (rules), not a trained network. A learned Commander is in training."
+        ],
+        [
+          "Game",
+          "StarCraft II · free Starter Edition · Blizzard's official AI API (python-sc2). Offline vs the built-in AI only."
+        ]
+      ],
+      "tags": [
+        "Runnable",
+        "Bot",
+        "Strategy",
+        "RTS",
+        "Free game",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-starcraft2-bot",
+        "game": "https://starcraft2.blizzard.com/"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ],
+        [
+          "Game",
+          "StarCraft II from Battle.net (free Starter Edition) + Blizzard's ladder map packs.",
+          "https://starcraft2.blizzard.com/"
+        ],
+        [
+          "Python",
+          "Python 3.11 with burnysc2 (pip install burnysc2)."
+        ]
+      ],
+      "media": [
+        {
+          "kind": "showcase",
+          "label": "🎬 Gameplay",
+          "sub": "3 big moments of a win vs Very Hard (demo game, not the final test)",
+          "poster": "images/catalog/starcraft2-bot.jpg",
+          "src": "autoteach-starcraft2-bot.mp4"
+        },
+        {
+          "kind": "tutorial",
+          "label": "🎓 Tutorial",
+          "sub": "a full win, cut to its fights"
+        }
+      ],
+      "tutorial": {
+        "title": "Can My AI Outsmart a StarCraft Bot?",
+        "video": "tutorials/bot-starcraft2/tutorial-16x9.mp4",
+        "video_sha256": "3b9391bd940de50bcb8e2f1c8a6aed9aec04c5420f08959cfd430cb9987d76be",
+        "duration": "2:21",
+        "thumbnail": "tutorials/bot-starcraft2/thumbnail.jpg",
+        "captions_vtt": "tutorials/bot-starcraft2/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A real game"
+          ],
+          [
+            23,
+            "The challenge"
+          ],
+          [
+            42,
+            "The final test"
+          ],
+          [
+            60,
+            "Back to the game"
+          ],
+          [
+            120,
+            "Honest limits"
+          ],
+          [
+            131,
+            "Try it free"
+          ]
+        ],
+        "short": "tutorials/bot-starcraft2/tutorial-9x16.mp4",
+        "short_duration": "2:21",
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our frozen bot plays a demonstration game against StarCraft II's built-in Very Hard AI on the owner's PC; real game footage cut to its fights; only the observer camera was moved; no people play"
+      },
+      "listed": true,
+      "screenshots": []
+    },
+    {
       "id": "metadrive-traffic",
       "repo": "ruslanmv/autoteach-metadrive-traffic",
       "audience": "dev",
