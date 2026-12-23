@@ -140,3 +140,56 @@ def test_worker_takes_checks_first_and_pushes_last(monkeypatch):
     order = [jobs.next_job("pc")["kind"] for _ in range(3)]
     assert order == ["pc_check", "sc2_smoke", "push_results"]
     assert jobs.next_job("pc") is None  # unknown kinds are never run
+
+
+def test_sc2_live_refuses_a_changed_bot_and_plans_a_clean_recording(capsys, tmp_path):
+    import importlib.util
+    import json
+
+    import pytest
+
+    spec = importlib.util.spec_from_file_location(
+        "sc2_live", ROOT / "devtools" / "windows_pc" / "sc2_live.py"
+    )
+    live = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(live)
+    with pytest.raises(SystemExit, match="refusing to play"):
+        live.main(
+            [
+                "--map",
+                "AcropolisLE",
+                "--seed",
+                "9101",
+                "--frozen",
+                "0000",
+                "--out",
+                str(tmp_path),
+                "--dry-run",
+            ]
+        )
+    sha = live.bot_sha()
+    assert sha.startswith(
+        "fac31bd1"
+    )  # the bot frozen before its StarCraft II final test
+    live.main(
+        [
+            "--map",
+            "AcropolisLE",
+            "--seed",
+            "9101",
+            "--frozen",
+            "fac31bd1",
+            "--out",
+            str(tmp_path),
+            "--dry-run",
+        ]
+    )
+    plan = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
+    assert plan["name"] == "skyfleet-live-AcropolisLE-terran-hard-s9101"
+    cmd = " ".join(plan["ffmpeg"])
+    assert (
+        "gdigrab" in cmd
+        and "-framerate 30" in cmd
+        and "title=StarCraft II" in cmd
+        and "drawtext" not in cmd
+    )
