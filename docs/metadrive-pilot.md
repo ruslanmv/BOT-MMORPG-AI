@@ -37,3 +37,15 @@ Baselines: straight, random steering; the IDM teacher as a reference only.
   data: that is the owner's call. Possible next rule (only if the owner agrees, written before any final test): pilot
   mean route completion ≥ 0.8 × the teacher's AND ≥ straight + 0.25 on the 10 final maps. The final maps 1000-1009
   have not been used. Pilot work is paused until then (DAgger recording is ready: `md_pilot.py record --bundle`).
+
+## Rule v2 (owner, 2026-12-23: "yes use the new MetaDrive rule") — written before any final-test game
+
+Reason: under MetaDrive's strict rules even the teacher reaches the end on only 2 of 5 validation maps, so rule v1
+(pilot arrives on ≥ 5 of 10) asked more than the teacher can do. Rule v1 is replaced, not loosened after a final:
+no final-test map (1000-1009) has been played.
+
+- Final test, run once after the pilot is frozen: maps 1000-1009, strict MetaDrive rules, no help, ≤ 700 steps,
+  speed rule 30 km/h for every driver. Drivers: pilot, straight, IDM teacher (reference, same maps).
+- **Pass: pilot mean route completion ≥ 0.8 × the teacher's mean on the same 10 maps AND ≥ straight's mean + 0.25.**
+- Before the final: DAgger round 1 (the pilot drives half the steps, the teacher labels every step) on new training
+  maps 20-39, train on rounds 0+1, check on validation maps 500-504, freeze (sha256 written here), then the final.
