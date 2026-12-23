@@ -125,6 +125,8 @@ def _supertuxkart_policy(folder: Path, manifest: Dict[str, Any]) -> PlayPolicy:
     )
 
 
+BOT_REASON = "This AI is a bot program: it plays next to the game, with the game's own engine (see its page)."
+
 # game_id -> (is the game installed here?, how to build its play policy)
 PLAYERS: Dict[
     str,
@@ -188,6 +190,15 @@ def scan(data_root: Path) -> List[Dict[str, Any]]:
             row["reason"] = "its playing test did not pass"
         elif not (src.get("approved") and src.get("kind") == "runnable"):
             row["reason"] = "not on the approved list as runnable"
+        elif man.get("package") == "bot":
+            # a hand-written bot runs next to its game (with the game's own engine), never inside this app
+            row["package"] = "bot"
+            row["reason"] = BOT_REASON
+            row["install"] = {
+                "how": "bot",
+                "url": man.get("game_site"),
+                "run": man.get("rerun"),
+            }
         elif game not in ALLOWED_OFFLINE_GAMES:
             row["reason"] = "this game is not on the free offline allowlist"
         elif game not in PLAYERS:

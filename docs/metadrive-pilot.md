@@ -16,3 +16,7 @@ Pass rule: **the pilot arrives on ≥ 5 of 10 maps AND its mean route completion
 Baselines: straight, random steering; the IDM teacher as a reference only.
 
 ## Progress log
+- **Round 0, first try (2026-12-23): unusable data, not a test.** With SuperTuxKart-sized mistakes the teacher left the
+  road on 18/20 maps, and MetaDrive ends a run at the first solid-line touch, so only 3,464 short steps were recorded.
+  Fix (recording only): runs continue after a line touch / off-road / crash so the teacher shows the recovery, and the
+  mistakes are milder (±0.15-0.3 for 0.2-0.5 s). Tests keep MetaDrive's strict defaults. Rule above unchanged.

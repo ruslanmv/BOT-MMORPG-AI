@@ -2607,6 +2607,222 @@
       "listed": true,
       "screenshots": [],
       "kind": "runnable"
+    },
+    {
+      "id": "connectx-bot",
+      "repo": "ruslanmv/autoteach-connectx-bot",
+      "audience": "dev",
+      "needs_review": true,
+      "badge": "🎮 Runnable",
+      "genre": "puzzle",
+      "title": "ConnectX (the bot plays Connect Four)",
+      "cover": "images/catalog/connectx-bot.jpg",
+      "card_line": "A bot that plays Connect Four to win: it looks ahead and blocks every four in a row.",
+      "score_line": "won 99/100 new games vs Kaggle's negamax (100/100 vs random)",
+      "pitch": "Connect Four from Kaggle's free game engine. Our bot looks ahead as many moves as it can in under a second.",
+      "verdict": {
+        "headline": "99 / 100 games",
+        "detail": "won 99 of 100 new games against Kaggle's negamax bot, and 100 of 100 against random",
+        "note": "(a real final test on new games, run once; it is a hand-written bot, see the model card)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Plays Connect Four by itself: looks ahead (search), takes every win, blocks every four in a row."
+        ],
+        [
+          "Honest test",
+          "100 new games vs negamax: 99 won. 100 vs random: 100 won. Rule: at least 80% and 95%."
+        ],
+        [
+          "What it is",
+          "A hand-written bot (rules and search), not a trained network."
+        ],
+        [
+          "Runs on",
+          "Your PC, offline, next to the game (Python + kaggle-environments)."
+        ],
+        [
+          "Game",
+          "Kaggle Environments · free · open source · Apache-2.0"
+        ]
+      ],
+      "tags": [
+        "Runnable",
+        "Bot",
+        "Puzzle",
+        "Test world",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-connectx-bot",
+        "game": "https://github.com/Kaggle/kaggle-environments"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/connectx-bot.jpg",
+          "src": "autoteach-connectx-bot.mp4"
+        }
+      ],
+      "tutorial": null,
+      "listed": true,
+      "screenshots": []
+    },
+    {
+      "id": "planet-wars-bot",
+      "repo": "ruslanmv/autoteach-planet-wars-bot",
+      "audience": "dev",
+      "needs_review": true,
+      "badge": "🎮 Runnable",
+      "genre": "strategy",
+      "title": "Planet Wars (the bot conquers the galaxy)",
+      "cover": "images/catalog/planet-wars-bot.jpg",
+      "card_line": "A bot that sends fleets of ships and takes the galaxy, planet by planet.",
+      "score_line": "won 98/100 new games vs Kaggle's nearest-enemy bot (100/100 vs random)",
+      "pitch": "The 2010 Google AI Challenge game, in Kaggle's free engine. Our bot defends its planets and grabs the fastest-growing ones.",
+      "verdict": {
+        "headline": "98 / 100 games",
+        "detail": "won 98 of 100 new games against the nearest-enemy bot, and 100 of 100 against random",
+        "note": "(a real final test on new games, run once; it is a hand-written bot, see the model card)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Keeps enough ships at home to survive attacks, then takes the planets that grow fastest for the fewest ships."
+        ],
+        [
+          "Honest test",
+          "100 new games vs nearest-enemy: 98 won. 100 vs random: 100 won. Rule: at least 90% and 95%."
+        ],
+        [
+          "What it is",
+          "A hand-written bot (rules and search), not a trained network."
+        ],
+        [
+          "Runs on",
+          "Your PC, offline, next to the game (Python + kaggle-environments)."
+        ],
+        [
+          "Game",
+          "Kaggle Environments · free · open source · Apache-2.0"
+        ]
+      ],
+      "tags": [
+        "Runnable",
+        "Bot",
+        "Strategy",
+        "Test world",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-planet-wars-bot",
+        "game": "https://github.com/Kaggle/kaggle-environments"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/planet-wars-bot.jpg",
+          "src": "autoteach-planet-wars-bot.mp4"
+        }
+      ],
+      "tutorial": null,
+      "listed": true,
+      "screenshots": []
+    },
+    {
+      "id": "hungry-geese-bot",
+      "repo": "ruslanmv/autoteach-hungry-geese-bot",
+      "audience": "dev",
+      "needs_review": true,
+      "badge": "🎮 Runnable",
+      "genre": "puzzle",
+      "title": "Hungry Geese (the goose that stays alive)",
+      "cover": "images/catalog/hungry-geese-bot.jpg",
+      "card_line": "A bot goose that keeps space around it and outlives three greedy geese.",
+      "score_line": "finished first in 141/200 new games vs 3 greedy geese (200/200 vs random)",
+      "pitch": "Four geese, one board, from Kaggle's free engine. Our goose keeps open space and stays short so it never traps itself.",
+      "verdict": {
+        "headline": "141 / 200 games",
+        "detail": "finished first in 141 of 200 new games against 3 greedy geese (one seat alone would win about 50 of 200)",
+        "note": "(a real final test on new games, run once; it is a hand-written bot, see the model card)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Keeps open space around it, avoids other heads and stays short on purpose."
+        ],
+        [
+          "Honest test",
+          "200 new games vs 3 greedy geese: first in 141. 200 vs 3 random: first in 200. Rule: at least 50% and 90%."
+        ],
+        [
+          "What it is",
+          "A hand-written bot (rules and search), not a trained network."
+        ],
+        [
+          "Runs on",
+          "Your PC, offline, next to the game (Python + kaggle-environments)."
+        ],
+        [
+          "Game",
+          "Kaggle Environments · free · open source · Apache-2.0"
+        ]
+      ],
+      "tags": [
+        "Runnable",
+        "Bot",
+        "Puzzle",
+        "Test world",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-hungry-geese-bot",
+        "game": "https://github.com/Kaggle/kaggle-environments"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/hungry-geese-bot.jpg",
+          "src": "autoteach-hungry-geese-bot.mp4"
+        }
+      ],
+      "tutorial": null,
+      "listed": true,
+      "screenshots": []
     }
   ]
 }

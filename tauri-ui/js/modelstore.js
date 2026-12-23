@@ -247,7 +247,11 @@
         panel.appendChild(h("div", { class: "ms-tags" }, i.classes.map((c) => h("span", { class: "ms-tag" }, c.replace(/_/g, " ")))));
       }
       const t = i.test || {};
-      if (typeof t.candidate === "number") {
+      if (typeof t.candidate === "number" && t.metric === "win_rate") {
+        panel.appendChild(h("h4", {}, "How well it plays"));
+        panel.appendChild(bar("Games won in the final test" + (t.opponent ? ` (vs ${t.opponent})` : ""), t.candidate, "new", false));
+        panel.appendChild(h("p", { class: "ms-dim" }, "🤖 A hand-written bot (rules and search), not a trained network." + (m.score ? ` Final test on new games: ${m.score}.` : "")));
+      } else if (typeof t.candidate === "number") {
         panel.appendChild(h("h4", {}, "How well it works"));
         // macro-F1 is a 0-1 score, not a percentage or "accuracy"; success rate is a share of runs
         const f1 = t.metric !== "success_rate";
@@ -260,7 +264,7 @@
     }
     const have = st.installed.has(m.repo_id);
     panel.appendChild(h("div", { class: "ms-actions" },
-      have ? h("button", { type: "button", class: "ms-btn ms-btn--primary", onclick: () => { st.detail = null; startTry(m); } }, "Try it")
+      have ? (m.package === "bot" ? null : h("button", { type: "button", class: "ms-btn ms-btn--primary", onclick: () => { st.detail = null; startTry(m); } }, "Try it"))
         : h("button", { type: "button", class: "ms-btn ms-btn--primary", disabled: st.busy.has(m.repo_id) || (i && !i.compatible), onclick: () => download(m, false) }, "Download"),
       h("button", { type: "button", class: "ms-btn", onclick: () => openExternal(m.page) }, "Model page ↗")));
     return h("div", { class: "ms-overlay", onclick: (e) => { if (e.target === e.currentTarget) closeDetails(); } }, panel);
@@ -294,10 +298,13 @@
     const close = () => { st.needGame = null; render(); };
     const box = h("div", { class: "ms-dialog", role: "dialog", "aria-modal": "true", "aria-labelledby": "ms-game-h", tabindex: "-1",
       onkeydown: (e) => { if (e.key === "Escape") close(); } },
-      h("h3", { id: "ms-game-h" }, "🎮 You need the game first"),
-      h("p", {}, `This AI plays ${m.game || "a free game"}. The game is free: get it from its official website, then press ▶ Play.`),
+      h("h3", { id: "ms-game-h" }, i.how === "bot" ? "🤖 This AI is a bot program" : "🎮 You need the game first"),
+      h("p", {}, i.how === "bot"
+        ? `It plays ${m.game || "the game"} by itself, next to the game (not inside this app). Get the free game from its official page, then follow the steps on the bot's page.`
+        : `This AI plays ${m.game || "a free game"}. The game is free: get it from its official website, then press ▶ Play.`),
       h("div", { class: "ms-actions" },
         i.url ? h("button", { type: "button", class: "ms-btn ms-btn--primary", onclick: () => { openExternal(i.url); close(); } }, "🌐 Game website ↗") : null,
+        i.how === "bot" && m.page ? h("button", { type: "button", class: "ms-btn", onclick: () => { openExternal(m.page); close(); } }, "Bot page ↗") : null,
         h("button", { type: "button", class: "ms-btn", onclick: close }, "Cancel")));
     setTimeout(() => box.querySelector("button")?.focus(), 0);
     return h("div", { class: "ms-overlay center" }, box);

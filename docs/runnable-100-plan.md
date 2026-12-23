@@ -89,3 +89,19 @@ new runnable games with their play scores.
   (the CarRacing recipe: teacher → student → DAgger → closed-loop gate), one game at a time; the first such design is
   SuperTuxKart (`docs/stk-runnable-design.md`, waiting for the owner's go). Tier A still waits for the owner's
   "do scripted bots count?". Runnable count: 3.
+
+## Status (2026-12-23): bots count (owner) → runnable 7
+
+- Owner, 2026-12-23: **"yes bots count, package them"**. Hand-written bots with a passed final test count toward the 100,
+  labelled honestly as `scripted` ("🤖 bot") everywhere.
+- New package type **bot** (no weights): `bot.zip` (frozen bot code) + `play_manifest.json` (play-package.v1,
+  `package: "bot"`, controller `scripted`) + `final-test/*.jsonl` + `evidence.mp4`. Builder `devtools/play/bot_package.py`
+  counts wins from the saved final files (never typed), refuses a bot whose file changed since its frozen hash or whose
+  counted result breaks its written rule. Evidence videos: `devtools/play/bot_evidence.py` (real final-test games only).
+- The app downloads and checks a bot (fingerprint against the manifest and the approved list, safe unzip, size limits)
+  and **never runs bot code**; ▶ Play opens a small box: game website + bot page. Admin `approve` pins the bot.zip hash.
+- Published as 🧪 test worlds (owner: these games are not good-looking): **ConnectX** 99/100 vs negamax, **Planet Wars**
+  98/100 vs nearest-enemy, **Hungry Geese** first in 141/200 vs 3 greedy. Runnable: CarRacing, FlightGear, Miniworld,
+  SuperTuxKart + 3 bots = **7**.
+- Next bots (passed, 🟢): Rock-Paper-Scissors, Lux AI 2021, Neural MMO, Battlesnake, Lux AI S3, Robocode, Screeps,
+  OpenTTD, Wesnoth (narrow), 0 A.D. (narrow); each needs its own evidence video. StarCraft II (🔵) waits for the owner.

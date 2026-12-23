@@ -1,0 +1,255 @@
+"""Play packages for our scripted bots (tier A of docs/runnable-100-plan.md; owner 2026-12-23: "bots count").
+
+A bot package has no weights: it ships the frozen bot code (``bot.zip``), its sha256, the final-test results and a
+play manifest (play-package.v1, controller kind ``scripted``, ``package: "bot"``). Numbers are counted here from the
+saved final-test files (one game per line with ``a_won``), never typed by hand, and the package is refused when the
+bot file no longer matches the hash frozen before its final test or the counted result breaks its pre-declared rule.
+
+    python3 devtools/play/bot_package.py list
+    python3 devtools/play/bot_package.py build connectx --out .dev-data/play/bots
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import shutil
+import sys
+import zipfile
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from package import build_package, validate_manifest  # noqa: E402,F401
+
+KAGGLE_ENGINE = "https://github.com/Kaggle/kaggle-environments"
+KAGGLE_NEEDS = {"python": "3.11", "pip": ["kaggle-environments==1.33.3"]}
+
+# id -> how to package it. "rule": {opponent: minimum share of games won}, copied from the task doc's pass rule.
+BOTS = {
+    "connectx": {
+        "repo": "autoteach-connectx-bot",
+        "title": "ConnectX (Connect Four): the bot plays to win",
+        "game": "ConnectX (Kaggle's Connect Four engine, kaggle-environments, Apache-2.0)",
+        "game_id": "connectx",
+        "genre": "puzzle",
+        "site": KAGGLE_ENGINE,
+        "files": ["devtools/connectx/bots.py", "devtools/connectx/duel.py"],
+        "frozen": "f3a0cdc652cfda96",
+        "doc": "docs/connectx-task.md",
+        "finals": {"negamax": "docs/connectx-results/final-negamax.jsonl",
+                   "random": "docs/connectx-results/final-random.jsonl"},
+        "rule": {"negamax": 0.80, "random": 0.95},
+        "rule_text": "wins >= 80% vs Kaggle's negamax and >= 95% vs random over 100 new games each (seeds 3001-3050, sides swapped)",
+        "how": "Looks ahead as many moves as it can in 0.8 s (alpha-beta search); always takes a win and blocks four in a row.",
+        "rerun": "python devtools/connectx/duel.py --a searcher --b negamax --seeds 3001-3050 --out final-negamax.jsonl",
+        "video": {"kind": "kaggle", "game": "connectx", "opponent": "negamax"},
+    },
+    "hungry-geese": {
+        "repo": "autoteach-hungry-geese-bot",
+        "title": "Hungry Geese: the goose that stays alive",
+        "game": "Hungry Geese (Kaggle, kaggle-environments, Apache-2.0)",
+        "game_id": "hungry_geese",
+        "genre": "puzzle",
+        "site": KAGGLE_ENGINE,
+        "files": ["devtools/geese/bots.py", "devtools/geese/duel.py"],
+        "frozen": "4bbf64c3cf5cac32",
+        "doc": "docs/hungry-geese-task.md",
+        "finals": {"greedy": "docs/hungry-geese-results/final-greedy.jsonl",
+                   "random": "docs/hungry-geese-results/final-random.jsonl"},
+        "rule": {"greedy": 0.50, "random": 0.90},
+        "rule_text": "finishes first in >= 50% of 200 new games vs 3 greedy geese (one seat alone would win 25%) and >= 90% vs 3 random geese (seeds 4001-4050, our goose in each seat)",
+        "how": "Keeps lots of open space (flood fill), stays away from other heads and stays short on purpose.",
+        "rerun": "python devtools/geese/duel.py --b greedy --seeds 4001-4050 --out final-greedy.jsonl",
+        "video": {"kind": "speedup", "src": "docs/hungry-geese-results/gameplay/hungry_geese-final-seed4003-clean.mp4"},
+    },
+    "planet-wars": {
+        "repo": "autoteach-planet-wars-bot",
+        "title": "Planet Wars: the bot conquers the galaxy",
+        "game": "Planet Wars (Google AI Challenge game, kaggle-environments, Apache-2.0)",
+        "game_id": "planet_wars",
+        "genre": "strategy",
+        "site": KAGGLE_ENGINE,
+        "files": ["devtools/planetwars/bots.py", "devtools/planetwars/duel.py"],
+        "frozen": "a8dcc35e709010aa",
+        "doc": "docs/planet-wars-task.md",
+        "finals": {"nearest_enemy": "docs/planet-wars-results/final-nearest_enemy.jsonl",
+                   "random": "docs/planet-wars-results/final-random.jsonl"},
+        "rule": {"nearest_enemy": 0.90, "random": 0.95},
+        "rule_text": "wins >= 90% vs Kaggle's nearest-enemy bot and >= 95% vs random over 100 new games each (seeds 6001-6050, sides swapped)",
+        "how": "Every planet keeps enough ships to survive attacks already on the way; spare ships take the planets that grow fastest for the fewest ships.",
+        "rerun": "python devtools/planetwars/duel.py --a planner --b nearest_enemy --seeds 6001-6050 --out final-nearest_enemy.jsonl",
+        "video": {"kind": "kaggle", "game": "planet_wars", "opponent": "nearest_enemy"},
+    },
+}  # fmt: skip
+
+
+def sha256(p: Path) -> str:
+    return hashlib.sha256(p.read_bytes()).hexdigest()
+
+
+def count_finals(cfg: dict) -> dict:
+    """Per opponent: games, wins, share and per-game results counted from the saved final-test file."""
+    out = {}
+    for opp, rel in cfg["finals"].items():
+        rows = [
+            json.loads(line)
+            for line in (REPO / rel).read_text().splitlines()
+            if line.strip()
+        ]
+        per = {}
+        for r in rows:
+            side = r.get("seat", "first" if r.get("a_first") else "second")
+            per[f"{r['seed']}-{side}"] = 1.0 if r["a_won"] else 0.0
+        wins = int(sum(per.values()))
+        out[opp] = {
+            "games": len(rows),
+            "wins": wins,
+            "share": round(wins / max(1, len(rows)), 4),
+            "per_game": per,
+        }
+    return out
+
+
+def verdict(cfg: dict, counted: dict) -> str:
+    return (
+        "PASS"
+        if all(counted[o]["share"] >= m for o, m in cfg["rule"].items())
+        else "FAIL"
+    )
+
+
+def build(bot_id: str, out_root: Path) -> dict:
+    cfg = BOTS[bot_id]
+    main = REPO / cfg["files"][0]
+    if not sha256(main).startswith(cfg["frozen"]):
+        raise SystemExit(
+            f"{bot_id}: {cfg['files'][0]} changed since its final test (frozen {cfg['frozen']}); not packaged"
+        )
+    counted = count_finals(cfg)
+    v = verdict(cfg, counted)
+    if v != "PASS":
+        raise SystemExit(
+            f"{bot_id}: the saved final test does not pass its own rule; not packaged"
+        )
+    out = out_root / cfg["repo"]
+    if out.exists():
+        shutil.rmtree(out)
+    out.mkdir(parents=True)
+    with zipfile.ZipFile(out / "bot.zip", "w", zipfile.ZIP_DEFLATED) as z:
+        for rel in cfg["files"]:
+            z.write(REPO / rel, arcname=Path(rel).name)
+    logs = out / "final-test"
+    logs.mkdir()
+    for rel in cfg["finals"].values():
+        shutil.copyfile(REPO / rel, logs / Path(rel).name)
+    wins = {o: f"{c['wins']}/{c['games']}" for o, c in counted.items()}
+    man = build_package(
+        out, bundle=None, game_id=cfg["game_id"], game=cfg["game"], controller_kind="scripted",
+        controller_note="a hand-written bot (rules + search), not a trained network: " + cfg["how"],
+        metric="share of final-test games won (the engine's own result)", pass_rule=cfg["rule_text"] + " (pre-declared)",
+        verdict=v, results={f"vs {o}": c["per_game"] for o, c in counted.items()},
+        seeds=sorted({k.split("-")[0] for c in counted.values() for k in c["per_game"]}), logs_dir=None,
+        observation={"state": "the engine's game state (no pictures)"}, action_space=[{"name": "move", "values": ["engine moves"]}],
+        safety={"local_only": True, "online": "never entered online without the owner's OK"}, rerun=cfg["rerun"],
+        requirements=KAGGLE_NEEDS, doc=cfg["doc"],
+        extra_evidence={"wins": wins, "final_logs": "final-test/*.jsonl (one game per line)", "bot_frozen_sha256_prefix": cfg["frozen"]},
+    )  # fmt: skip
+    z = out / "bot.zip"
+    man.update(package="bot", game_site=cfg["site"],
+               bot={"file": "bot.zip", "sha256": sha256(z), "files": [Path(f).name for f in cfg["files"]],
+                    "language": "python", "entry": Path(cfg["files"][0]).name})  # fmt: skip
+    (out / "play_manifest.json").write_text(json.dumps(man, indent=1))
+    (out / "README.md").write_text(card(cfg, counted, man))
+    return {
+        "id": bot_id,
+        "out": str(out),
+        "verdict": v,
+        "wins": wins,
+        "bot_sha256": man["bot"]["sha256"],
+    }
+
+
+def card(cfg: dict, counted: dict, man: dict) -> str:
+    score = ", ".join(
+        f"won {c['wins']}/{c['games']} vs {o.replace('_', ' ')}"
+        for o, c in counted.items()
+    )
+    rows = "\n".join(f"| {o.replace('_', ' ')} | **{c['wins']} / {c['games']}** | {int(cfg['rule'][o] * 100)}% |"
+                     for o, c in counted.items())  # fmt: skip
+    return f"""---
+title: "{cfg["title"]} (runnable bot)"
+game_name: "{cfg["game"].split(" (")[0]}"
+game_genre: {cfg["genre"]}
+summary: "Runnable bot: {cfg["how"][:150]}"
+score: "{score}"
+license: apache-2.0
+tags:
+  - game-ai
+  - bot-mmorpg-ai
+  - autoteach
+  - research
+  - bot
+  - {cfg["genre"]}
+  - dev-test-world
+---
+# 🎮 AutoTeach · {cfg["title"]} (runnable bot, test world)
+
+> 🎮 **Runnable:** this AI really plays the game by itself.
+> 🤖 It is a **hand-written bot** (rules and search), not a trained network.
+> 🧪 Test world: a simple free practice game, not yet a recommended model.
+
+Game: **[{cfg["game"].split(" (")[0]}]({cfg["site"]})** — {cfg["game"]}. The game is not included here; get it from its
+official page.
+
+**How it plays:** {cfg["how"]}
+
+## Score: the final test (run once, on new games)
+
+| Opponent | Games won | Needed |
+|---|---|---|
+{rows}
+
+**Verdict: PASS** (rule written before the test: {cfg["rule_text"]}).
+Honest limit: these opponents are the simple built-in bots, not strong players.
+
+## Files
+
+- `bot.zip`: the frozen bot code (sha256 `{man["bot"]["sha256"]}`); unzip and run it with the engine.
+- `play_manifest.json`: play package (play-package.v1) with every final-test game.
+- `final-test/*.jsonl`: one line per final-test game.
+- `evidence.mp4`: real final-test games our bot won.
+
+Re-run the final test: `{cfg["rerun"]}` (needs `pip install kaggle-environments==1.33.3`).
+
+Made with [BOT-MMORPG-AI](https://github.com/ruslanmv/BOT-MMORPG-AI) by Ruslan Magana Vsevolodovna (ruslanmv.com). Bot code: Apache-2.0.
+"""
+
+
+def main(argv=None) -> int:
+    p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    sub = p.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("list")
+    b = sub.add_parser("build")
+    b.add_argument("ids", nargs="+")
+    b.add_argument("--out", default=str(REPO / ".dev-data" / "play" / "bots"))
+    a = p.parse_args(argv)
+    if a.cmd == "list":
+        for k, c in BOTS.items():
+            counted = count_finals(c)
+            print(
+                k,
+                c["repo"],
+                verdict(c, counted),
+                {o: f"{x['wins']}/{x['games']}" for o, x in counted.items()},
+            )
+        return 0
+    for i in a.ids:
+        print(json.dumps(build(i, Path(a.out))))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

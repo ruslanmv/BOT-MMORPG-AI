@@ -164,6 +164,8 @@ def approve(a) -> None:
         raise SystemExit(f"not a compatible name (owner/{store.PREFIX}...)")
     api = _api()
     info = api.model_info(a.repo_id)
+    if store.is_bot_package({s.rfilename for s in info.siblings or []}):
+        return _approve_bot(a, api, info)
     with tempfile.TemporaryDirectory() as tmp:
         b = Path(tmp)
         for f in ("model.pth", "student_manifest.json"):
@@ -202,6 +204,43 @@ def approve(a) -> None:
             if a.audience == "public"
             else "listed under 🧪 Test worlds, not among the recommended models"
         )
+    )
+    update_catalog()
+
+
+def _approve_bot(a, api, info) -> None:
+    """A hand-written bot (no weights): its bot.zip must match the play manifest's sha256 and the manifest must say
+    PASS. Bots are always approved as runnable; the approved list pins the bot file's hash (``weights_sha256``)."""
+    from huggingface_hub import hf_hub_download
+
+    _check_play_package(api, a.repo_id, info.sha)
+    with tempfile.TemporaryDirectory() as tmp:
+        man = json.loads(
+            Path(
+                hf_hub_download(
+                    a.repo_id, "play_manifest.json", revision=info.sha, local_dir=tmp
+                )
+            ).read_text()
+        )
+        z = Path(
+            hf_hub_download(a.repo_id, "bot.zip", revision=info.sha, local_dir=tmp)
+        )
+        actual = hashlib.sha256(z.read_bytes()).hexdigest()
+    if man.get("package") != "bot" or actual != (man.get("bot") or {}).get("sha256"):
+        raise SystemExit("bot.zip does not match its play manifest; not approving")
+    data = _read_list(api)
+    data["models"] = [
+        m for m in data.get("models", []) if m.get("repo_id") != a.repo_id
+    ]
+    data["models"].append({
+        "repo_id": a.repo_id, "weights_sha256": actual, "revision": info.sha,
+        "model_id": a.repo_id.split("/", 1)[1], "audience": a.audience, "kind": "runnable", "package": "bot",
+        "approved_at": time.strftime("%Y-%m-%d", time.gmtime()),
+    })  # fmt: skip
+    data["models"].sort(key=lambda m: m["repo_id"])
+    _write_list(api, data, a.key)
+    print(
+        f"approved bot {a.repo_id} (bot.zip {actual[:12]}…, audience {a.audience}, runnable)"
     )
     update_catalog()
 
