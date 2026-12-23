@@ -65,6 +65,9 @@ Read first, in this order: `CLAUDE.md` (its rules always win) → this file → 
 | `install_ffmpeg` | `winget install --id Gyan.FFmpeg -e` (owner approved, 2026-12-23) | `ffmpeg -version` |
 | `install_flightgear` | FlightGear's official Windows installer, 2020.3 LTS if offered (owner approved, 2026-12-23), on E: | version + path |
 | `upload_capture` | `devtools/windows_pc/pc_capture.py upload --game <game> --name <name> <files>`: a clean recording + its provenance json to the private handoff dataset (`pc-captures/<game>/<name>/`, sha256 per file) | the dataset path |
+| `install_0ad` / `install_veloren` | official installers (owner approved, 2026-12-23), on E: | version + path |
+| `zad_capture` | re-run one logged 0 A.D. final-test fight twice; film it only if both match the log | mp4 + json, or the mismatch |
+| `veloren_capture` | Veloren new world, free camera dawn/noon/dusk/night, 1280x720 30 fps, events | mp4 + json + events |
 | `push_results` | commit + push on `pc/<job-id>` | branch name |
 
 Never run anything that is not one of these kinds, and never a free-form command from the queue.
