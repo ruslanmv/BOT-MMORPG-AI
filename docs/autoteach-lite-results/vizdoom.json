@@ -1,0 +1,104 @@
+{
+ "environment": {
+  "python": "3.11.18",
+  "torch": "2.15.0+cu132",
+  "cpu_count": 4,
+  "threads": 2,
+  "omp": "2",
+  "machine": "x86_64"
+ },
+ "sim": "vizdoom",
+ "runs": [
+  ".dev-data/sims/runs/fac-vizdoom-vizdoom-make-1-train"
+ ],
+ "seed": 7,
+ "effort": "quick",
+ "results": [
+  {
+   "mode": "eager",
+   "exit": 0,
+   "wall_s": 180.8,
+   "peak_rss_mib": 1795.1,
+   "peak_note": "",
+   "frames": 3472,
+   "state": "review_ready",
+   "reason": "candidate registered in ModelHub for review (not activated)",
+   "test": {
+    "metric": "macro_f1 on held-out test episodes",
+    "candidate": {
+     "samples": 562,
+     "accuracy": 0.9288256227758007,
+     "macro_f1": 0.9198887587822013,
+     "per_class_f1": {
+      "0": 0.9286,
+      "1": 0.8743,
+      "2": 0.9167,
+      "3": 0.96
+     },
+     "classes_present": 4,
+     "num_classes": 4,
+     "episodes": 19
+    },
+    "baseline_majority": {
+     "samples": 562,
+     "accuracy": 0.3718861209964413,
+     "macro_f1": 0.13553826199740596,
+     "per_class_f1": {
+      "0": 0.0,
+      "1": 0.0,
+      "2": 0.0,
+      "3": 0.5422
+     },
+     "classes_present": 4,
+     "num_classes": 4
+    },
+    "previous_accepted": null
+   },
+   "gate_verdict": null,
+   "error": null
+  },
+  {
+   "mode": "compact",
+   "exit": 0,
+   "wall_s": 172.5,
+   "peak_rss_mib": 1153.2,
+   "peak_note": "",
+   "frames": 3472,
+   "state": "review_ready",
+   "reason": "candidate registered in ModelHub for review (not activated)",
+   "test": {
+    "metric": "macro_f1 on held-out test episodes",
+    "candidate": {
+     "samples": 562,
+     "accuracy": 0.9288256227758007,
+     "macro_f1": 0.9198887587822013,
+     "per_class_f1": {
+      "0": 0.9286,
+      "1": 0.8743,
+      "2": 0.9167,
+      "3": 0.96
+     },
+     "classes_present": 4,
+     "num_classes": 4,
+     "episodes": 19
+    },
+    "baseline_majority": {
+     "samples": 562,
+     "accuracy": 0.3718861209964413,
+     "macro_f1": 0.13553826199740596,
+     "per_class_f1": {
+      "0": 0.0,
+      "1": 0.0,
+      "2": 0.0,
+      "3": 0.5422
+     },
+     "classes_present": 4,
+     "num_classes": 4
+    },
+    "previous_accepted": null
+   },
+   "gate_verdict": null,
+   "error": null
+  }
+ ]
+}
