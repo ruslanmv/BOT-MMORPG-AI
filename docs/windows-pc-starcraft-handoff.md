@@ -59,6 +59,7 @@ Read first, in this order: `CLAUDE.md` (its rules always win) → this file → 
 | `git_pull` | `git pull --ff-only origin ultimate` | the new commit |
 | `sc2_smoke` | one local game of our frozen StarCraft II bot (`devtools/sc2/duel.py`, 1 map, built-in AI **Easy**), with the real game window | won/lost, game seconds, any error |
 | `sc2_matches` | `devtools/sc2/duel.py` with the job's maps / races / difficulty / seeds; **refuse** if `devtools/sc2/bots.py` sha256 does not start with the job's `frozen` value | the `.jsonl` (one line per game) + replays |
+| `sc2_live_record` | `devtools/windows_pc/sc2_live.py`: the frozen bot plays a NEW game vs built-in AI in the real window (realtime) while ffmpeg records it at 30 fps; events + replay + provenance json | `.mp4` + `.events.jsonl` + `.SC2Replay` + `.json` |
 | `record_sc2_replays` | `devtools/windows_pc/record_sc2_replays.py <replays> --out <dir>`: our saved replays played in the real game with graphics, recorded 1280x720 / 30 fps | `.mp4` + `.json` provenance per replay |
 | `gpu_train` | `devtools/sim_games/train_from_sim.py` (or `stk_pilot.py train`) on the recording named in the job, downloaded from the handoff dataset; CUDA | the trained bundle + the training log |
 | `install_ffmpeg` | `winget install --id Gyan.FFmpeg -e` (owner approved, 2026-12-23) | `ffmpeg -version` |
@@ -76,10 +77,12 @@ Never run anything that is not one of these kinds, and never a free-form command
   drawn map views. The PC can show and record the **real game**.
 - **Wanted from you, in order:**
   1. `sc2_smoke`: prove the bot runs on Windows (one game vs Easy).
-  2. `record_sc2_replays`: real-game footage of our saved demonstration replays
+  2. `sc2_matches` **build check** (rule in `docs/starcraft2-task.md`, written before any game): 12 games vs Hard on
+     the 4 final maps; pass ≥ 10/12. Then `sc2_live_record` for new demonstration footage.
+  3. (likely to fail, report it) `record_sc2_replays`: real-game footage of our saved demonstration replays
      (`docs/starcraft2-results/mapview/*.SC2Replay`, 3 wins vs Hard) and the final-test replay in
      `docs/starcraft2-results/replays/`. Clean picture: no overlay, no captions.
-  3. `sc2_matches` for the command center's next bot version (design maps first; a final test only when a job says
+  4. `sc2_matches` for the command center's next bot version (design maps first; a final test only when a job says
      `phase: final`, and then run once).
 - **Licence (🔵 official AI licence):** we may develop, train and test StarCraft II bots freely under Blizzard's AI and
   Machine Learning License. **Nothing about StarCraft II is published** (videos, models, screenshots) until the owner

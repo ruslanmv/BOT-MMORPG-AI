@@ -78,3 +78,17 @@ The Linux game package has no graphics, so `docs/starcraft2-results/mapview/` ha
   ours blue, enemies red (only while visible), buildings squares, aircraft ringed, 60 s, 30 fps,
   1280x720, no overlay. The `.json` next to each video records the speed and provenance.
 - `demo-*.events.jsonl` (first contact, losses, structures down, result) and the native `.SC2Replay`.
+
+## Windows game build check (rule written 2026-12-23, before any game on the PC)
+
+The owner's PC runs the current Windows StarCraft II (version folder `Base98745`), not the Linux 4.10 AI package the
+final test used. Before any new footage or package claims, a **build check** confirms the frozen bot still plays well
+on it. This is a check of the same frozen bot on a different game build, **not** a new final test.
+- Bot: `devtools/sc2/bots.py` sha256 `fac31bd1…` (unchanged). burnysc2 ability IDs regenerated for this build
+  (`python -m sc2.generate_ids`); library tables only.
+- Games: the 4 final-test maps (EphemeronLE, WorldofSleepersLE, DiscoBloodbathLE, WintersGateLE) × 3 enemy races,
+  1 game each vs built-in **Hard** = 12 games (`duel.py --repeats 1`), on the PC.
+- **Pass: ≥ 10 of 12 wins.** (Round 1 on Linux was 24/24 vs Hard; the margin allows for the different build.)
+  A fail is recorded as a fail; then the bot is not packaged for the Windows build until fixed and re-checked.
+- Footage: separate demonstration games on new seeds (`devtools/windows_pc/sc2_live.py`, realtime, live screen
+  recording), never mixed with this check. Saved Linux replays do not open in the Windows game version.

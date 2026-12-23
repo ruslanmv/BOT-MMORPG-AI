@@ -28,6 +28,7 @@ KINDS = {
     "autoteach_train": "BOT-MMORPG app: AutoTeach plan for params.dataset; start only after the owner approves the plan",
     "sc2_smoke": "python devtools/sc2/duel.py --maps <params.map> --races <params.race> --difficulty Easy --out <params.out> (real game window; one game)",
     "sc2_matches": "python devtools/sc2/duel.py --maps <params.maps> --races <params.races> --difficulty <params.difficulty> --out <params.out>; refuse unless sha256(devtools/sc2/bots.py) starts with params.frozen",
+    "sc2_live_record": "set SC2PATH; .dev-data/sims/venv-sc2 python devtools/windows_pc/sc2_live.py --map <params.map> --race <params.race> --difficulty <params.difficulty> --seed <params.seed> --frozen <params.frozen> --out <params.out> (realtime game + live 30 fps window recording; needs ffmpeg)",
     "gpu_train": "python devtools/sim_games/train_from_sim.py (or stk_pilot.py train) on params.recording from the handoff dataset, with CUDA; return the bundle + log",
     # installs the owner approved in chat (2026-12-23: "yes install ffmpeg and flightgear"); free software only
     "install_ffmpeg": "winget install --id Gyan.FFmpeg -e (then check: ffmpeg -version)",
