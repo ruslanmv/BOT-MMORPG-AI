@@ -44,7 +44,7 @@ def parse_seeds(text: str):
     return out
 
 
-def make_env(seed: int, traffic: float):
+def make_env(seed: int, traffic: float, recording: bool = False):
     from metadrive.component.sensors.rgb_camera import RGBCamera
     from metadrive.envs import MetaDriveEnv
 
@@ -52,6 +52,10 @@ def make_env(seed: int, traffic: float):
         use_render=False, num_scenarios=1, start_seed=seed, traffic_density=traffic, map=MAP_BLOCKS, horizon=HORIZON,
         log_level=50, image_observation=True, norm_pixel=False, stack_size=1,
         sensors={"rgb_camera": (RGBCamera, kp.VIEW_W, kp.VIEW_H)}, vehicle_config=dict(image_source="rgb_camera"),
+        # recording only: keep going after a line touch / leaving the road so the teacher shows the recovery;
+        # tests use MetaDrive's strict defaults (every one of those ends the run)
+        **(dict(out_of_road_done=False, on_continuous_line_done=False, crash_vehicle_done=False, crash_object_done=False)
+           if recording else {}),
     ))  # fmt: skip
 
 
@@ -72,7 +76,7 @@ def episode(seed, controller, *, traffic, pilot=None, encoder=None, rng=None, da
     import torch
     from metadrive.policy.idm_policy import IDMPolicy
 
-    env = make_env(seed, traffic)
+    env = make_env(seed, traffic, recording=record is not None)
     obs, info = env.reset(seed=seed)
     teacher = IDMPolicy(env.agent, seed)
     rnd = rng or random.Random(seed)
@@ -109,7 +113,7 @@ def episode(seed, controller, *, traffic, pilot=None, encoder=None, rng=None, da
             if push > 0:
                 steer, push, source = push_dir, push - 1, "mistake"
             elif rnd.random() < dart:
-                push, push_dir = rnd.randint(3, 8), rnd.choice([-0.6, -0.25, 0.25, 0.6])
+                push, push_dir = rnd.randint(2, 5), rnd.choice([-0.3, -0.15, 0.15, 0.3])  # milder than karts
         if record is not None:
             record.append({"feat": feats[-1].to(torch.float16).numpy(), "map": mmap, "label": kp.steer_bin(t_steer),
                            "source": source})  # fmt: skip
