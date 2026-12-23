@@ -555,3 +555,59 @@ def test_zad_replay_makes_the_logged_fight_replayable_without_changing_its_comma
         spawns, count=False
     )  # no on-screen log lines while filming
     assert z.entity_ids(body) == [4756, 4776]
+
+
+def test_prepare_game_kits_work_before_any_install(tmp_path):
+    """Handoff 11.3: Rocket League / Dota 2 / BAR are prepared up to the owner's install + login."""
+    import importlib.util
+    import math
+    import sys
+
+    sys.path.insert(0, str(ROOT / "devtools" / "rlbot" / "v5"))
+    import striker_logic as s
+
+    # blue car behind the ball, facing it: full throttle, boost when far, no handbrake
+    d = s.decide((0, -3000), math.pi / 2, (0, 0), team=0, boost=50)
+    assert (
+        d["throttle"] == 1.0
+        and d["boost"]
+        and not d["handbrake"]
+        and abs(d["steer"]) < 0.1
+    )
+    # ball behind us near our own goal: go back to defend
+    assert s.decide((0, 2000), math.pi / 2, (0, -3500), team=0, boost=0)["target"] == (
+        0.0,
+        -4800.0,
+    )
+    for f in (
+        "bot.py",
+        "bot.toml",
+        "psyonix_pro.toml",
+        "match_1v1_vs_pro.toml",
+        "run_match.py",
+    ):
+        assert (ROOT / "devtools" / "rlbot" / "v5" / f).exists(), f
+    match = (ROOT / "devtools" / "rlbot" / "v5" / "match_1v1_vs_pro.toml").read_text(
+        encoding="utf-8"
+    )
+    assert 'type = "psyonix"' in match and "auto_save_replay = true" in match
+    spec = importlib.util.spec_from_file_location(
+        "prepare_game", ROOT / "devtools" / "windows_pc" / "prepare_game.py"
+    )
+    pg = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(pg)
+    for game, fn in pg.STATUS.items():
+        r = fn()
+        assert (
+            r["game"] == game and r["owner_steps"]
+        )  # always tells the owner what to do next
+    out = pg.bar_script(
+        tmp_path / "ai.txt", "SomeMap", "rapid://byar:test", "BARb", "SimpleAI"
+    )
+    text = (tmp_path / "ai.txt").read_text(encoding="utf-8")
+    assert (
+        out["ais"] == ["BARb", "SimpleAI"]
+        and "OnlyLocal=1;" in text
+        and "Spectator=1;" in text
+    )
+    assert text.count("{") == text.count("}")
