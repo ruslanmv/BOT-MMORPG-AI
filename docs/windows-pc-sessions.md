@@ -38,6 +38,9 @@ Queue and messages live in the private HF dataset `ruslanmv/bot-mmorpg-ai-handof
 | Dota 2 team-fight bots | `devtools/dota2/bots/mode_*_generic.lua` | install Dota 2 (Steam login) | copy the bots folder, run local lobbies vs Valve bots |
 | Beyond All Reason battles with graphics | (to write) | nothing (no account needed) | install from beyondallreason.info, AI vs built-in AI |
 | GPU training | `setup_pc.ps1` installs CUDA PyTorch | nothing | train models faster |
+| StarCraft II live demo games | `devtools/windows_pc/sc2_live.py` (frozen bot, realtime, 30 fps window recording) | close their own game window | play + record, return mp4 + events + replay + json |
+| FlightGear with graphics | `devtools/windows_pc/install_flightgear.ps1` (installer + base data on E:) | OK the install | fly and record on the GPU |
+| Worker shell setup | `devtools/windows_pc/pc_env.ps1` (HF_TOKEN, PATH, SC2PATH, FG_ROOT) | set `HF_TOKEN` once | dot-source it in every command |
 
 Every bot follows the honest-test process: rule written first, design matches, freeze (sha256),
 one final on new settings, pass or fail recorded. Results and footage come back to `ultimate`

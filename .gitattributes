@@ -4,3 +4,7 @@
 
 # Tutorial clips are served by GitHub Pages, which cannot serve LFS files: store them normally
 docs/videos/*.gif !filter !diff !merge -text
+
+# Frozen bots and models are checked by sha256 of their bytes: keep Python sources LF on every OS
+# (Git for Windows defaults to core.autocrlf=true, which changed bots.py from fac31bd1 to 1cd9d809).
+*.py text eol=lf

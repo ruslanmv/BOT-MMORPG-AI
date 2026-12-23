@@ -4,8 +4,11 @@ The queue lives in the private HF dataset ruslanmv/bot-mmorpg-ai-handoff under j
 Command center:  jobs.py post <kind> '<json params>'     jobs.py list
 Worker (PC):     jobs.py next   -> claims the oldest open job it can run, prints it
                  jobs.py done <id> '<json result>'   |   jobs.py fail <id> "reason"
+                 jobs.py done-file <id> result.json  |   jobs.py fail-file <id> result.json
+                 (use the -file forms in PowerShell: it breaks quoted JSON arguments)
 Workers run ONLY the kinds in KINDS (fixed scripts in this repo), never free-form commands from
-the queue, and always under CLAUDE.md's rules. Needs HF_TOKEN. Untested on the PC (2026-12-20).
+the queue, and always under CLAUDE.md's rules. Needs HF_TOKEN (on Windows also read from the user
+environment). Used on the owner's PC since 2026-12-23 (docs/windows-pc-worker.md).
 """
 
 from __future__ import annotations
@@ -44,10 +47,35 @@ KINDS = {
 }
 
 
+def _user_env(name: str) -> str | None:
+    """A Windows *user* environment variable set after this shell started (HKCU\\Environment), else None."""
+    try:
+        import winreg
+    except ImportError:  # not Windows
+        return None
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment") as k:
+            return winreg.QueryValueEx(k, name)[0] or None
+    except OSError:
+        return None
+
+
 def _api():
+    import os
+
+    # On the owner's PC the token is set once as a user variable; a session started before that
+    # does not see it in os.environ (first run, 2026-12-23). Never print it.
+    if not os.environ.get("HF_TOKEN") and _user_env("HF_TOKEN"):
+        os.environ["HF_TOKEN"] = _user_env("HF_TOKEN")
     from huggingface_hub import HfApi
 
     return HfApi()
+
+
+def read_payload(path: str) -> dict:
+    """A job result from a JSON file (PowerShell writes a BOM and mangles quotes in JSON arguments)."""
+    with open(path, encoding="utf-8-sig") as f:
+        return json.load(f)
 
 
 def _now() -> str:
@@ -132,6 +160,15 @@ def main() -> None:
     elif a[0] in ("done", "fail"):
         payload = json.loads(a[2]) if a[0] == "done" else {"reason": a[2]}
         print(json.dumps(finish(a[1], "done" if a[0] == "done" else "failed", payload)))
+    elif a[0] in (
+        "done-file",
+        "fail-file",
+    ):  # jobs.py done-file <id> result.json  (best on Windows)
+        payload = read_payload(a[2])
+        if a[0] == "fail-file":
+            payload.setdefault("reason", "see result")
+        state = "done" if a[0] == "done-file" else "failed"
+        print(json.dumps(finish(a[1], state, payload))[:600])
     else:
         raise SystemExit(__doc__)
 

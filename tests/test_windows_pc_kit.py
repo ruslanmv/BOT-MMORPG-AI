@@ -238,3 +238,117 @@ def test_pc_capture_check_accepts_a_clean_capture_and_refuses_bad_ones(tmp_path)
         "starcraft2", "g3", [clip("g3.mp4", "1280x720", 30), prov]
     )
     assert any("frozen" in x for x in pc.check_local(changed_bot, tmp_path)["problems"])
+
+
+def test_worker_reports_from_a_bom_json_file_and_finds_the_windows_kit(
+    monkeypatch, tmp_path
+):
+    """PowerShell writes a BOM and breaks quoted JSON arguments (first PC run, 2026-12-23)."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "jobs", ROOT / "devtools" / "windows_pc" / "jobs.py"
+    )
+    jobs = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(jobs)
+    result = tmp_path / "result.json"
+    result.write_bytes(
+        '{"games": 12, "note": "E:\\\\StarCraft II"}'.encode("utf-8-sig")
+    )
+    assert jobs.read_payload(str(result)) == {"games": 12, "note": "E:\\StarCraft II"}
+    q = [{"id": "j1", "kind": "pc_check", "state": "claimed", "created": "x"}]
+    saved = []
+    monkeypatch.setattr(jobs, "_load_all", lambda: q)
+    monkeypatch.setattr(jobs, "_save", lambda j, msg: saved.append((j["state"], msg)))
+    monkeypatch.setattr(jobs.sys, "argv", ["jobs.py", "fail-file", "j1", str(result)])
+    jobs.main()
+    assert saved == [("failed", "job j1 failed")]
+    assert q[0]["result"]["reason"] == "see result" and q[0]["result"]["games"] == 12
+    for f in ("pc_env.ps1", "install_flightgear.ps1", "sc2_live.py"):
+        assert (ROOT / "devtools" / "windows_pc" / f).exists(), f
+    worker = (ROOT / "docs" / "windows-pc-worker.md").read_text(encoding="utf-8")
+    assert "pc_env.ps1" in worker and "generate_ids" in worker
+    setup = (ROOT / "devtools" / "windows_pc" / "setup_pc.ps1").read_text(
+        encoding="utf-8"
+    )
+    assert (
+        '"numpy<2"' in setup
+    )  # the CUDA torch reinstall must keep the app's numpy pin
+
+
+def test_python_sources_stay_lf_so_frozen_hashes_match_on_windows():
+    """Git for Windows (core.autocrlf=true) checked bots.py out as CRLF: its sha256 no longer matched."""
+    rules = (ROOT / ".gitattributes").read_text(encoding="utf-8").splitlines()
+    assert "*.py text eol=lf" in rules
+    assert b"\r\n" not in (ROOT / "devtools" / "sc2" / "bots.py").read_bytes()
+
+
+def test_sc2_live_recorder_waits_for_the_window_and_stops_ffmpeg_cleanly(monkeypatch):
+    """First PC run: ffmpeg started before the game window and quit; terminate() left a broken mp4."""
+    import importlib.util
+    import time
+
+    spec = importlib.util.spec_from_file_location(
+        "sc2_live", ROOT / "devtools" / "windows_pc" / "sc2_live.py"
+    )
+    live = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(live)
+    started, sent = [], []
+
+    class FakeProc:
+        def __init__(self, cmd, stdin=None):
+            started.append(cmd)
+
+        def poll(self):
+            return None
+
+        def communicate(self, data, timeout=None):
+            sent.append(data)
+
+    monkeypatch.setattr(live.subprocess, "Popen", FakeProc)
+    seen = iter([False, False, True])
+    rec = live.WindowRecorder(
+        ["ffmpeg"], "StarCraft II", wait_s=5, finder=lambda t: next(seen, True)
+    )
+    rec.start()
+    for _ in range(40):
+        if started:
+            break
+        time.sleep(0.1)
+    rec.stop()
+    assert started == [["ffmpeg"]] and sent == [b"q"]  # started late, stopped with 'q'
+    never = live.WindowRecorder(["ffmpeg"], "x", wait_s=0.3, finder=lambda t: False)
+    never.start()
+    time.sleep(0.5)
+    never.stop()
+    assert started == [["ffmpeg"]]  # no window, no recording
+
+
+def test_hf_ipv4_wrapper_sets_an_ipv4_client_and_runs_the_script(monkeypatch, tmp_path):
+    """Owner's PC: IPv6 to huggingface.co is reset (1/8 ok), IPv4 works; the wrapper forces IPv4."""
+    import importlib.util
+
+    pytest = __import__("pytest")
+    pytest.importorskip("huggingface_hub")
+    pytest.importorskip("httpx")
+    spec = importlib.util.spec_from_file_location(
+        "hf_ipv4", ROOT / "devtools" / "windows_pc" / "hf_ipv4.py"
+    )
+    w = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(w)
+    import huggingface_hub
+
+    seen = []
+    monkeypatch.setattr(huggingface_hub, "set_client_factory", seen.append)
+    script = tmp_path / "s.py"
+    out = tmp_path / "out.txt"
+    script.write_text(
+        f"import sys; open({str(out)!r}, 'w').write(' '.join(sys.argv[1:]))"
+    )
+    w.main([str(script), "next", "windows-pc"])
+    assert seen == [w.ipv4_client] and out.read_text() == "next windows-pc"
+    client = w.ipv4_client()
+    try:
+        assert client._transport._pool._local_address == "0.0.0.0"
+    finally:
+        client.close()
