@@ -129,6 +129,50 @@ BOTS = {
         "rerun": "python devtools/rps/duel.py --a finder --seeds 5001-5010 --out final.jsonl",
         "video": {"kind": "prebuilt", "tool": "devtools/play/rps_video.py --games statistical:5001 counter_reactionary:5001"},
     },
+    "starcraft2": {
+        "repo": "autoteach-starcraft2-bot",
+        "title": "StarCraft II: Skyfleet, the bot that wins with an air fleet",
+        "game": "StarCraft II (Blizzard; free Starter Edition; bots through Blizzard's official AI API, python-sc2)",
+        "game_id": "starcraft2",
+        "genre": "strategy",
+        "site": "https://starcraft2.blizzard.com/",
+        "files": ["devtools/sc2/bots.py", "devtools/sc2/duel.py"],
+        "frozen": "fac31bd16ee1e56e",
+        "doc": "docs/starcraft2-task.md",
+        "opponent_key": "difficulty",
+        "finals": {"Hard": "docs/starcraft2-results/final.jsonl", "Medium": "docs/starcraft2-results/final.jsonl"},
+        "rule": {"Hard": 0.70, "Medium": 0.95},
+        "rule_text": "wins >= 95% vs Blizzard's Medium AI and >= 70% vs Hard on 4 new maps x 3 races x 2 games (round 1)",
+        "how": "A Protoss strategy bot: defends its base, builds a fleet of void rays and attacks when the fleet is ready.",
+        "rerun": "SC2PATH=... python devtools/sc2/duel.py --maps EphemeronLE,WorldofSleepersLE,DiscoBloodbathLE,WintersGateLE --difficulty Hard --repeats 2 --out final-hard.jsonl",
+        "video": {"kind": "pc_live", "tool": "devtools/windows_pc/sc2_live.py (on the owner's PC)"},
+        "rights": "official_ai_license",
+        "requirements": {"python": "3.11", "pip": ["burnysc2"], "game": "StarCraft II (Battle.net, free Starter Edition) + Blizzard's ladder map packs"},
+        "needs_note": "the StarCraft II game, Blizzard's map packs and `pip install burnysc2`",
+    },
+    "battlesnake": {
+        "repo": "autoteach-battlesnake-bot",
+        "title": "Battlesnake: the snake that keeps room to move",
+        "game": "Battlesnake (official rules engine, AGPL-3.0; play.battlesnake.com)",
+        "game_id": "battlesnake",
+        "genre": "puzzle",
+        "site": "https://play.battlesnake.com/",
+        "files": ["devtools/battlesnake/snakes.py", "devtools/battlesnake/duel.py"],
+        # the final test ran snakes.py at 0bbbc4a; today's file only adds the BIND address for hosting (moves identical)
+        "git_rev": {"devtools/battlesnake/snakes.py": "0bbbc4a"},
+        "frozen": "8fc0af75e33ed4d5",
+        "doc": "docs/battlesnake-duel-task.md",
+        "opponent_key": "opponent",
+        "finals": {"safe": "docs/battlesnake-results/bs-final-safe.jsonl",
+                   "random": "docs/battlesnake-results/bs-final-random.jsonl"},
+        "rule": {"safe": 0.70, "random": 0.90},
+        "rule_text": "score >= 0.70 vs the 'safe' snake and >= 0.90 vs random over 200 new games each (seeds 10001-10200; win 1, draw 0.5)",
+        "how": "Counts how much room each move leaves (flood fill), never risks a head-to-head with a longer snake, and goes for food when it is safe.",
+        "rerun": "python devtools/battlesnake/duel.py --engine $BATTLESNAKE_ENGINE --seeds 10001-10200 --opponent safe --out bs-final-safe.jsonl",
+        "video": {"kind": "studio_capture", "src": "handoff dataset bot-captures/battlesnake/battlesnake-final-10003.mp4"},
+        "requirements": {"python": "3.11", "pip": [], "engine": "the official Battlesnake rules CLI (Go): go install github.com/BattlesnakeOfficial/rules/cli/battlesnake@latest"},
+        "needs_note": "the official Battlesnake rules engine (`go install github.com/BattlesnakeOfficial/rules/cli/battlesnake@latest`)",
+    },
 }  # fmt: skip
 
 
@@ -136,27 +180,53 @@ def sha256(p: Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
 
+def source(cfg: dict, rel: str) -> bytes:
+    """The bot file exactly as it was frozen: from git when the config pins a commit (cfg["git_rev"])."""
+    rev = (cfg.get("git_rev") or {}).get(rel)
+    if rev:
+        import subprocess
+
+        return subprocess.run(
+            ["git", "-C", str(REPO), "show", f"{rev}:{rel}"],
+            capture_output=True,
+            check=True,
+        ).stdout
+    return (REPO / rel).read_bytes()
+
+
 def count_finals(cfg: dict) -> dict:
     """Per opponent: games, wins, share and per-game results counted from the saved final-test file."""
     out = {}
+    key = cfg.get("opponent_key", "b")
     for opp, rel in cfg["finals"].items():
         rows = [
             json.loads(line)
             for line in (REPO / rel).read_text().splitlines()
             if line.strip()
         ]
-        rows = [
-            r for r in rows if r.get("b", opp) == opp
-        ]  # a file may hold several opponents
+        # a file may hold several opponents, and some end with a summary line
+        rows = [r for r in rows if "summary" not in r and r.get(key, opp) == opp]
         per = {}
         for r in rows:
-            side = r.get("seat", "first" if r.get("a_first") else "second")
-            per[f"{r['seed']}-{side}"] = 1.0 if r["a_won"] else 0.0
-        wins = int(sum(per.values()))
+            first = r.get("a_first", r.get("planner_first"))
+            side = r.get("seat", "first" if first else "second")
+            if "map" in r:  # StarCraft II: one game per map x enemy race
+                side = f"{r['map']}-{r.get('enemy_race', '')}-{side}"
+            if (
+                "score" in r and "a_won" not in r and "won" not in r
+            ):  # Battlesnake: 1 win, 0.5 draw, 0 loss
+                per[f"{r['seed']}-{side}"] = float(r["score"])
+            else:
+                per[f"{r['seed']}-{side}"] = (
+                    1.0 if r.get("a_won", r.get("won")) else 0.0
+                )
+        wins = sum(1 for v in per.values() if v == 1.0)
         out[opp] = {
             "games": len(rows),
             "wins": wins,
-            "share": round(wins / max(1, len(rows)), 4),
+            "share": round(
+                sum(per.values()) / max(1, len(rows)), 4
+            ),  # = wins/games when there are no draws
             "per_game": per,
         }
     return out
@@ -172,8 +242,11 @@ def verdict(cfg: dict, counted: dict) -> str:
 
 def build(bot_id: str, out_root: Path) -> dict:
     cfg = BOTS[bot_id]
-    main = REPO / cfg["files"][0]
-    if not sha256(main).startswith(cfg["frozen"]):
+    if (
+        not hashlib.sha256(source(cfg, cfg["files"][0]))
+        .hexdigest()
+        .startswith(cfg["frozen"])
+    ):
         raise SystemExit(
             f"{bot_id}: {cfg['files'][0]} changed since its final test (frozen {cfg['frozen']}); not packaged"
         )
@@ -189,7 +262,15 @@ def build(bot_id: str, out_root: Path) -> dict:
     out.mkdir(parents=True)
     with zipfile.ZipFile(out / "bot.zip", "w", zipfile.ZIP_DEFLATED) as z:
         for rel in cfg["files"]:
-            z.write(REPO / rel, arcname=Path(rel).name)
+            if rel in (
+                cfg.get("git_rev") or {}
+            ):  # the frozen file from git, fixed timestamp
+                z.writestr(
+                    zipfile.ZipInfo(Path(rel).name, date_time=(2026, 12, 19, 0, 0, 0)),
+                    source(cfg, rel),
+                )
+            else:
+                z.write(REPO / rel, arcname=Path(rel).name)
     logs = out / "final-test"
     logs.mkdir()
     for rel in sorted(set(cfg["finals"].values())):
@@ -203,10 +284,13 @@ def build(bot_id: str, out_root: Path) -> dict:
         seeds=sorted({k.split("-")[0] for c in counted.values() for k in c["per_game"]}), logs_dir=None,
         observation={"state": "the engine's game state (no pictures)"}, action_space=[{"name": "move", "values": ["engine moves"]}],
         safety={"local_only": True, "online": "never entered online without the owner's OK"}, rerun=cfg["rerun"],
-        requirements=KAGGLE_NEEDS, doc=cfg["doc"],
+        requirements=cfg.get("requirements", KAGGLE_NEEDS), doc=cfg["doc"],
         extra_evidence={"wins": wins, "final_logs": "final-test/*.jsonl (one game per line)", "bot_frozen_sha256_prefix": cfg["frozen"]},
     )  # fmt: skip
     z = out / "bot.zip"
+    # rights category (devtools/next_games/rights.py): anything but distribution_eligible is published only after
+    # the owner reviews that exact item (StarCraft II: official_ai_license)
+    man["rights"] = cfg.get("rights", "distribution_eligible")
     man.update(package="bot", game_site=cfg["site"],
                bot={"file": "bot.zip", "sha256": sha256(z), "files": [Path(f).name for f in cfg["files"]],
                     "language": "python", "entry": Path(cfg["files"][0]).name})  # fmt: skip
@@ -271,7 +355,7 @@ Honest limit: these opponents are the simple built-in bots, not strong players.
 - `final-test/*.jsonl`: one line per final-test game.
 - `evidence.mp4`: real final-test games our bot won.
 
-Re-run the final test: `{cfg["rerun"]}` (needs `pip install kaggle-environments==1.33.3`).
+Re-run the final test: `{cfg["rerun"]}` (needs {cfg.get("needs_note", "`pip install kaggle-environments==1.33.3`")}).
 
 Made with [BOT-MMORPG-AI](https://github.com/ruslanmv/BOT-MMORPG-AI) by Ruslan Magana Vsevolodovna (ruslanmv.com). Bot code: Apache-2.0.
 """

@@ -36,6 +36,7 @@ KINDS = {
     # installs the owner approved in chat (2026-12-23: "yes install ffmpeg and flightgear"); free software only
     "install_ffmpeg": "winget install --id Gyan.FFmpeg -e (then check: ffmpeg -version)",
     "install_flightgear": "FlightGear's official Windows installer from https://www.flightgear.org/download/ (2020.3 LTS if offered, else the latest release; install on E:), then report the version and install path",
+    "upload_capture": "python devtools/windows_pc/pc_capture.py upload --game <params.game> --name <params.name> --job <job id> <the capture's .mp4 + .json (+ .events.jsonl)>; big files go to the private handoff dataset, never public",
     "push_results": "commit result files to a branch pc/<job-id> from ultimate and push (never master/main)",
 }
 
