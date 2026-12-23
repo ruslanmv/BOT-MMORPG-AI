@@ -1116,6 +1116,13 @@
       ],
       "media": [
         {
+          "kind": "showcase",
+          "label": "🎬 Gameplay",
+          "sub": "3 big moments of a win vs Very Hard (demo game, not the final test)",
+          "poster": "images/catalog/starcraft2-bot.jpg",
+          "src": "autoteach-starcraft2-bot.mp4"
+        },
+        {
           "kind": "tutorial",
           "label": "🎓 Tutorial",
           "sub": "a full win, cut to its fights"
