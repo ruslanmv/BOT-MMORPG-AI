@@ -173,6 +173,28 @@ BOTS = {
         "requirements": {"python": "3.11", "pip": [], "engine": "the official Battlesnake rules CLI (Go): go install github.com/BattlesnakeOfficial/rules/cli/battlesnake@latest"},
         "needs_note": "the official Battlesnake rules engine (`go install github.com/BattlesnakeOfficial/rules/cli/battlesnake@latest`)",
     },
+    "lux-ai-s3": {
+        "repo": "autoteach-lux-ai-s3-bot",
+        "title": "Lux AI Season 3: the planner that finds the scoring tiles",
+        "game": "Lux AI Season 3 (NeurIPS 2024 / Kaggle, official luxai-s3 engine, Apache-2.0)",
+        "game_id": "lux_ai_s3",
+        "genre": "strategy",
+        "site": "https://github.com/Lux-AI-Challenge/Lux-Design-S3",
+        "files": ["devtools/lux/bots.py", "devtools/lux/duel.py", "devtools/lux/lux_video.py"],
+        "frozen": "c22e90fb533a00de",
+        "doc": "docs/luxai-s3-task.md",
+        "opponent_key": "b",
+        "finals": {"seeker": "docs/luxai-results/lux-final-seeker.jsonl",
+                   "random": "docs/luxai-results/lux-final-random.jsonl"},
+        "rule": {"seeker": 0.70, "random": 0.95},
+        "rule_text": "wins >= 70% vs the starter-kit style 'seeker' and >= 95% vs random over 100 new games each (seeds 5001-5050, sides swapped)",
+        "how": "Remembers relics and their mirror images, works out which tiles score from the point changes, parks one unit per scoring tile and sends the rest to explore.",
+        "rerun": "python devtools/lux/duel.py --a planner --b seeker --seeds 5001-5050 --out lux-final-seeker.jsonl",
+        "video": {"kind": "engine_replay", "tool": "devtools/lux/lux_video.py (replays a logged final game, films only if the result matches)"},
+        "rights": "distribution_eligible",
+        "requirements": {"python": "3.11", "pip": ["luxai-s3", "pygame"], "engine": "pip install luxai-s3 (JAX, CPU is fine)"},
+        "needs_note": "`pip install luxai-s3` (the official engine; CPU is fine)",
+    },
     "robocode": {
         "repo": "autoteach-robocode-bot",
         "title": "Robocode Tank Royale: Hunter, the tank that never stops aiming",
@@ -236,6 +258,8 @@ def count_finals(cfg: dict) -> dict:
             ):  # Robocode: battles are numbered, the engine has no seed
                 r = {**r, "seed": r["battle"]}
             first = r.get("a_first", r.get("planner_first"))
+            if "a_side" in r:  # Lux AI S3: each seed twice, sides swapped
+                first = r["a_side"] == 0
             side = r.get("seat", "first" if first else "second")
             if "map" in r:  # StarCraft II: one game per map x enemy race
                 side = f"{r['map']}-{r.get('enemy_race', '')}-{side}"

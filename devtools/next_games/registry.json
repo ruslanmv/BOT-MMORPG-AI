@@ -1,6 +1,6 @@
 {
  "schema": "game-scout.v2",
- "built": "2026-12-23T20:11Z",
+ "built": "2026-12-23T20:42Z",
  "counters": {
   "total_games": 100,
   "available_models": 23,
@@ -10,7 +10,7 @@
   "ready_for_recording": 1,
   "ready_for_studio": 3,
   "published_tutorials": 5,
-  "runnable_games": 12,
+  "runnable_games": 13,
   "official_ai_license": 2,
   "research_only": 8,
   "restricted": 7
@@ -22,6 +22,7 @@
   "ruslanmv/autoteach-flightgear-play",
   "ruslanmv/autoteach-hungry-geese-bot",
   "ruslanmv/autoteach-lux-ai-2021-bot",
+  "ruslanmv/autoteach-lux-ai-s3-bot",
   "ruslanmv/autoteach-miniworld-play",
   "ruslanmv/autoteach-planet-wars-bot",
   "ruslanmv/autoteach-robocode-bot",
