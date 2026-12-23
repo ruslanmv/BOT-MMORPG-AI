@@ -100,3 +100,24 @@ def test_data_generation_never_uses_final_maps():
     js = gen_data.jobs(gen_data.TRAIN_MAPS, ["Hard"], ["skyfleet", "carriers"], 100)
     assert len(js) == 3 * 3 * 2 and len({j["seed"] for j in js}) == len(js)
     assert not {j["map"] for j in js} & set(gen_data.FINAL_MAPS)
+
+
+def test_training_data_is_read_per_game_and_split_by_game(tmp_path):
+    import gzip
+    import json
+
+    import train
+
+    for g in range(6):
+        rows = [{"t": 4.0 * i, "snap": snap(time=4.0 * i), "won": g % 2 == 0,
+                 "decision": D.teacher(snap(time=4.0 * i)).to_dict()} for i in range(8)]  # fmt: skip
+        with gzip.open(tmp_path / f"g{g}.decisions.jsonl.gz", "wt") as f:
+            f.write("".join(json.dumps(r) + "\n" for r in rows))
+    games = train.load_games([tmp_path])
+    assert len(games) == 6 and games[0]["scalars"].shape == (8, len(F.SCALARS))
+    assert set(games[0]["targets"]) == set(D.HEADS) and games[0]["won"] == 1.0
+    fit, check = train.split(games, 0.34, seed=0)
+    assert {g["name"] for g in fit}.isdisjoint(
+        {g["name"] for g in check}
+    )  # a game is never on both sides
+    assert len(check) == 2
