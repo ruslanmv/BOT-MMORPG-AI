@@ -1,0 +1,8 @@
+{
+ "ran": "SC2PATH=E:\\StarCraft II venv-sc2 python devtools/windows_pc/sc2_live.py --map ThunderbirdLE --race Zerg --difficulty VeryHard --seed 9202 --frozen fac31bd16ee1e56e --camera follow --size 1920x1080 --out E:/botmmo-footage/sc2-premium  (branch with fit_window; bots.py fac31bd1)",
+ "result": "Victory", "game_seconds": 772.5, "wall_seconds": 802.3,
+ "video": {"file": "E:/botmmo-footage/sc2-premium/skyfleet-live-ThunderbirdLE-zerg-veryhard-s9202.mp4", "bytes": 556489014, "width": 1920, "height": 1080, "fps": 30, "frames": 23984, "duration_s": 799.5, "sha256": "0dfd870c29b464995195d8aff4f3971957524055879988a0d46a96a8a85906b5", "game_window": "1536x864", "recording_started_after_s": 2.3},
+ "footage": "16:9 window 1536x864 scaled to 1920x1080 (no stretch; 1.25x scale because of 125% Windows display scaling). Camera follows fights. Contact sheet every 10 s for the first 8 min and every 60 s for the rest: clean, no other windows. Known: the rightmost ~28 px clip the HUD 'Menu' button (fixed for later games: window 1504x846).",
+ "first_attempt": "A 1920x1080 window drew only 1508x980 (125% scaling): stopped after 40 s, no files kept, replayed with the same seed.",
+ "rights": "official_ai_license: private"
+}

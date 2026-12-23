@@ -1,0 +1,6 @@
+{
+ "ran": "python devtools/windows_pc/hf_ipv4.py devtools/windows_pc/pc_capture.py upload --game starcraft2 --name skyfleet-live-AcropolisLE-terran-hard-s9101 --job 2026-12-23-79849b <mp4> <json> <events.jsonl>",
+ "uploaded": "ruslanmv/bot-mmorpg-ai-handoff (private): pc-captures/starcraft2/skyfleet-live-AcropolisLE-terran-hard-s9101",
+ "files": ["skyfleet-live-AcropolisLE-terran-hard-s9101.mp4 (204 MB, sha256 60121a66...)", "skyfleet-live-AcropolisLE-terran-hard-s9101.json", "skyfleet-live-AcropolisLE-terran-hard-s9101.events.jsonl"],
+ "note": "First try without the wrapper failed: this PC's IPv6 path to huggingface.co resets connections (1/8 ok; IPv4 8/8). hf_ipv4.py (branch pc/worker-tools-2026-12-23) forces IPv4 for huggingface_hub; the xet data upload worked too. Ready for 'pc_capture.py check'."
+}
