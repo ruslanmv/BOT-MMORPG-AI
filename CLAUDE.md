@@ -68,7 +68,7 @@ Space; https, or http on loopback for a local container) with
 Official models are made here for free, open-source test games only (never GTA or
 other commercial games). Publish one only after it passes AutoTeach's gate AND a
 fresh recording with a new seed (`sim_eval`); write the honest fresh-data score on
-its card. Every published model also has an **evidence video** (30-60 s of the model on
+its card. **Every trained model is backed up** (owner, 2026-12-23): `devtools/backup_models.py backup` copies each new weights file (by sha256) to the PRIVATE dataset `ruslanmv/bot-mmorpg-ai-backups` with an index of where it came from; run it after every training job (PC job `backup_models`), `restore <sha16> <dir>` brings one back. Private: publishing still only via `model_publish`/`admin.py approve`. Every published model also has an **evidence video** (30-60 s of the model on
 that fresh recording): the factory makes it when a model passes (`evidence_video` in
 `factory_job`), `model_publish` requires it (uploaded as `evidence.mp4`), and it goes to
 `ruslanmv/bot-mmorpg-ai-videos` (`devtools/sim_games/batch/upload_model_videos.py`). Repo names start with `autoteach-`, licence matches the game's, games are
