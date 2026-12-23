@@ -2611,7 +2611,7 @@
     {
       "id": "connectx-bot",
       "repo": "ruslanmv/autoteach-connectx-bot",
-      "audience": "dev",
+      "audience": "public",
       "badge": "🎮 Runnable",
       "genre": "puzzle",
       "title": "ConnectX (the bot plays Connect Four)",
@@ -2650,7 +2650,6 @@
         "Runnable",
         "Bot",
         "Puzzle",
-        "Test world",
         "Free",
         "Open source",
         "Offline"
@@ -2673,16 +2672,54 @@
           "sub": "the AI on new levels",
           "poster": "images/catalog/connectx-bot.jpg",
           "src": "autoteach-connectx-bot.mp4"
+        },
+        {
+          "kind": "tutorial",
+          "label": "🎓 Tutorial",
+          "sub": "how it works"
         }
       ],
-      "tutorial": null,
+      "tutorial": {
+        "title": "Can My AI Beat the Negamax Bot at ConnectX?",
+        "video": "tutorials/bot-connectx/tutorial-16x9.mp4",
+        "video_sha256": "7abcfd81f3cdcfabd74abf56479d29cd6cf13a1cabcb891f1ecdf5b2361d085e",
+        "duration": "1:22",
+        "thumbnail": "tutorials/bot-connectx/thumbnail.jpg",
+        "captions_vtt": "tutorials/bot-connectx/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A real game"
+          ],
+          [
+            22,
+            "The challenge"
+          ],
+          [
+            38,
+            "The final test"
+          ],
+          [
+            55,
+            "Back to the game"
+          ],
+          [
+            66,
+            "Honest limits"
+          ]
+        ],
+        "short": "tutorials/bot-connectx/tutorial-9x16.mp4",
+        "short_duration": "1:22",
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; real final-test game(s) from the game's official replay viewer; our bot is Player 1, playing the game's built-in bots."
+      },
       "listed": true,
       "screenshots": []
     },
     {
       "id": "planet-wars-bot",
       "repo": "ruslanmv/autoteach-planet-wars-bot",
-      "audience": "dev",
+      "audience": "public",
       "badge": "🎮 Runnable",
       "genre": "strategy",
       "title": "Planet Wars (the bot conquers the galaxy)",
@@ -2721,7 +2758,6 @@
         "Runnable",
         "Bot",
         "Strategy",
-        "Test world",
         "Free",
         "Open source",
         "Offline"
@@ -2744,16 +2780,54 @@
           "sub": "the AI on new levels",
           "poster": "images/catalog/planet-wars-bot.jpg",
           "src": "autoteach-planet-wars-bot.mp4"
+        },
+        {
+          "kind": "tutorial",
+          "label": "🎓 Tutorial",
+          "sub": "how it works"
         }
       ],
-      "tutorial": null,
+      "tutorial": {
+        "title": "Can My AI Beat the Nearest Enemy Bot at Planet Wars?",
+        "video": "tutorials/bot-planet-wars/tutorial-16x9.mp4",
+        "video_sha256": "8811870cb5a0c399b4fab5d043f4e7aa14919b23cc4486661976ea1bc57d2c86",
+        "duration": "1:30",
+        "thumbnail": "tutorials/bot-planet-wars/thumbnail.jpg",
+        "captions_vtt": "tutorials/bot-planet-wars/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A real game"
+          ],
+          [
+            24,
+            "The challenge"
+          ],
+          [
+            40,
+            "The final test"
+          ],
+          [
+            57,
+            "Back to the game"
+          ],
+          [
+            74,
+            "Honest limits"
+          ]
+        ],
+        "short": "tutorials/bot-planet-wars/tutorial-9x16.mp4",
+        "short_duration": "1:30",
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; real final-test game(s) from the game's official replay viewer; our bot is Player 1, playing the game's built-in bots."
+      },
       "listed": true,
       "screenshots": []
     },
     {
       "id": "hungry-geese-bot",
       "repo": "ruslanmv/autoteach-hungry-geese-bot",
-      "audience": "dev",
+      "audience": "public",
       "badge": "🎮 Runnable",
       "genre": "puzzle",
       "title": "Hungry Geese (the goose that stays alive)",
@@ -2792,7 +2866,6 @@
         "Runnable",
         "Bot",
         "Puzzle",
-        "Test world",
         "Free",
         "Open source",
         "Offline"
@@ -2815,9 +2888,47 @@
           "sub": "the AI on new levels",
           "poster": "images/catalog/hungry-geese-bot.jpg",
           "src": "autoteach-hungry-geese-bot.mp4"
+        },
+        {
+          "kind": "tutorial",
+          "label": "🎓 Tutorial",
+          "sub": "how it works"
         }
       ],
-      "tutorial": null,
+      "tutorial": {
+        "title": "Can My AI Beat 3 Greedy Bots at Hungry Geese?",
+        "video": "tutorials/bot-hungry-geese/tutorial-16x9.mp4",
+        "video_sha256": "10265cc53d6f940d2761dfc7e259682029f067e53a456a0ae9fac99ea2402cc4",
+        "duration": "1:24",
+        "thumbnail": "tutorials/bot-hungry-geese/thumbnail.jpg",
+        "captions_vtt": "tutorials/bot-hungry-geese/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A real game"
+          ],
+          [
+            23,
+            "The challenge"
+          ],
+          [
+            39,
+            "The final test"
+          ],
+          [
+            57,
+            "Back to the game"
+          ],
+          [
+            68,
+            "Honest limits"
+          ]
+        ],
+        "short": "tutorials/bot-hungry-geese/tutorial-9x16.mp4",
+        "short_duration": "1:24",
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; real final-test game(s) from the game's official replay viewer; our bot is Player 1, playing the game's built-in bots."
+      },
       "listed": true,
       "screenshots": []
     },

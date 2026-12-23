@@ -1,6 +1,6 @@
 {
  "schema": "bot-video-handoff.v1",
- "updated": "2026-12-23T11:48Z",
+ "updated": "2026-12-23T14:34Z",
  "rules": [
   "Quote only the verdict text; a FAIL/paused/blocked task is never shown as a pass.",
   "Gameplay footage: >= 30 fps, >= 1280x720, no overlay.",
@@ -289,7 +289,7 @@
    "kind": "model",
    "id": "autoteach-connectx-bot",
    "hf_model": "https://huggingface.co/ruslanmv/autoteach-connectx-bot",
-   "audience": "dev",
+   "audience": "public",
    "verdict": "99 / 100 games won 99 of 100 new games against Kaggle's negamax bot, and 100 of 100 against random",
    "verdict_note": "(a real final test on new games, run once; it is a hand-written bot, see the model card)",
    "hf_revision": "d7519a6c5350ff0aa4a490d6725dc08a1f6e6fe0",
@@ -297,7 +297,40 @@
     "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-connectx-bot.mp4"
    },
    "weights_sha256": "0d8d30eed1fa4f1c373d1519078275fd0c58aa281dd02fb79d21b7d93aaec097",
-   "tutorial": null,
+   "tutorial": {
+    "title": "Can My AI Beat the Negamax Bot at ConnectX?",
+    "video": "tutorials/bot-connectx/tutorial-16x9.mp4",
+    "video_sha256": "7abcfd81f3cdcfabd74abf56479d29cd6cf13a1cabcb891f1ecdf5b2361d085e",
+    "duration": "1:22",
+    "thumbnail": "tutorials/bot-connectx/thumbnail.jpg",
+    "captions_vtt": "tutorials/bot-connectx/captions-en.vtt",
+    "chapters": [
+     [
+      0,
+      "A real game"
+     ],
+     [
+      22,
+      "The challenge"
+     ],
+     [
+      38,
+      "The final test"
+     ],
+     [
+      55,
+      "Back to the game"
+     ],
+     [
+      66,
+      "Honest limits"
+     ]
+    ],
+    "short": "tutorials/bot-connectx/tutorial-9x16.mp4",
+    "short_duration": "1:22",
+    "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
+    "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; real final-test game(s) from the game's official replay viewer; our bot is Player 1, playing the game's built-in bots."
+   },
    "rights": "distribution_eligible"
   },
   {
@@ -492,7 +525,7 @@
    "kind": "model",
    "id": "autoteach-hungry-geese-bot",
    "hf_model": "https://huggingface.co/ruslanmv/autoteach-hungry-geese-bot",
-   "audience": "dev",
+   "audience": "public",
    "verdict": "141 / 200 games finished first in 141 of 200 new games against 3 greedy geese (one seat alone would win about 50 of 200)",
    "verdict_note": "(a real final test on new games, run once; it is a hand-written bot, see the model card)",
    "hf_revision": "2cd34132b1ab845688c5563a02e018bc4a3cb90a",
@@ -500,7 +533,40 @@
     "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-hungry-geese-bot.mp4"
    },
    "weights_sha256": "5b9b67dfb41182a232fcbc9888071f67e79c3e38862a4753886301ad8241fdb7",
-   "tutorial": null,
+   "tutorial": {
+    "title": "Can My AI Beat 3 Greedy Bots at Hungry Geese?",
+    "video": "tutorials/bot-hungry-geese/tutorial-16x9.mp4",
+    "video_sha256": "10265cc53d6f940d2761dfc7e259682029f067e53a456a0ae9fac99ea2402cc4",
+    "duration": "1:24",
+    "thumbnail": "tutorials/bot-hungry-geese/thumbnail.jpg",
+    "captions_vtt": "tutorials/bot-hungry-geese/captions-en.vtt",
+    "chapters": [
+     [
+      0,
+      "A real game"
+     ],
+     [
+      23,
+      "The challenge"
+     ],
+     [
+      39,
+      "The final test"
+     ],
+     [
+      57,
+      "Back to the game"
+     ],
+     [
+      68,
+      "Honest limits"
+     ]
+    ],
+    "short": "tutorials/bot-hungry-geese/tutorial-9x16.mp4",
+    "short_duration": "1:24",
+    "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
+    "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; real final-test game(s) from the game's official replay viewer; our bot is Player 1, playing the game's built-in bots."
+   },
    "rights": "distribution_eligible"
   },
   {
@@ -585,6 +651,21 @@
     "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-lunar-pad.mp4"
    },
    "weights_sha256": "4ae8186872c08c032ef75a80240a24abad58757441b5c0c7aca09e7ca4262fe7",
+   "tutorial": null,
+   "rights": "distribution_eligible"
+  },
+  {
+   "kind": "model",
+   "id": "autoteach-lux-ai-2021-bot",
+   "hf_model": "https://huggingface.co/ruslanmv/autoteach-lux-ai-2021-bot",
+   "audience": "dev",
+   "verdict": "75 / 80 games won 75 of 80 new games against Kaggle's simple_agent, and 80 of 80 against random",
+   "verdict_note": "(a real final test on new games, run once; it is a hand-written bot, see the model card)",
+   "hf_revision": "e672284128e2cbd0b761db290ce43b3d60672fa1",
+   "media": {
+    "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-lux-ai-2021-bot.mp4"
+   },
+   "weights_sha256": "2ba1750c4ed7243946f7a916931a8d83234129a3cd9848a649c8160126cbba0d",
    "tutorial": null,
    "rights": "distribution_eligible"
   },
@@ -686,7 +767,7 @@
    "kind": "model",
    "id": "autoteach-planet-wars-bot",
    "hf_model": "https://huggingface.co/ruslanmv/autoteach-planet-wars-bot",
-   "audience": "dev",
+   "audience": "public",
    "verdict": "98 / 100 games won 98 of 100 new games against the nearest-enemy bot, and 100 of 100 against random",
    "verdict_note": "(a real final test on new games, run once; it is a hand-written bot, see the model card)",
    "hf_revision": "df5f9271330279df05d8213161b983eb5da871e9",
@@ -694,6 +775,54 @@
     "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-planet-wars-bot.mp4"
    },
    "weights_sha256": "805f1f3a2e8a6a1e2fa806f6385bb3630f5d04957bcee5fc6f14ff5fff8d070c",
+   "tutorial": {
+    "title": "Can My AI Beat the Nearest Enemy Bot at Planet Wars?",
+    "video": "tutorials/bot-planet-wars/tutorial-16x9.mp4",
+    "video_sha256": "8811870cb5a0c399b4fab5d043f4e7aa14919b23cc4486661976ea1bc57d2c86",
+    "duration": "1:30",
+    "thumbnail": "tutorials/bot-planet-wars/thumbnail.jpg",
+    "captions_vtt": "tutorials/bot-planet-wars/captions-en.vtt",
+    "chapters": [
+     [
+      0,
+      "A real game"
+     ],
+     [
+      24,
+      "The challenge"
+     ],
+     [
+      40,
+      "The final test"
+     ],
+     [
+      57,
+      "Back to the game"
+     ],
+     [
+      74,
+      "Honest limits"
+     ]
+    ],
+    "short": "tutorials/bot-planet-wars/tutorial-9x16.mp4",
+    "short_duration": "1:30",
+    "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
+    "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; real final-test game(s) from the game's official replay viewer; our bot is Player 1, playing the game's built-in bots."
+   },
+   "rights": "distribution_eligible"
+  },
+  {
+   "kind": "model",
+   "id": "autoteach-rps-bot",
+   "hf_model": "https://huggingface.co/ruslanmv/autoteach-rps-bot",
+   "audience": "dev",
+   "verdict": "140 / 140 games won all 20 new games against each of Kaggle's 7 built-in bots",
+   "verdict_note": "(a real final test on new games, run once; these bots follow fixed patterns, so this does not say anything about strong players)",
+   "hf_revision": "039dd5b2f974e0f8e7d234995ea8e890589570cc",
+   "media": {
+    "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-rps-bot.mp4"
+   },
+   "weights_sha256": "ff5d48c8e6bd79b79c7b2a43bf17d53385614002affc6e8fe586192a873b483e",
    "tutorial": null,
    "rights": "distribution_eligible"
   },
