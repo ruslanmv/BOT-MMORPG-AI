@@ -1,0 +1,24 @@
+{
+ "ran": "SC2PATH=E:\\StarCraft II venv-sc2 python devtools/windows_pc/sc2_live.py (camera follow, fit_window, window-owner check)",
+ "map": "TritonLE",
+ "enemy_race": "Zerg",
+ "difficulty": "VeryHard",
+ "seed": 9303,
+ "result": "Victory",
+ "game_seconds": 633.0,
+ "wall_seconds": 660.5,
+ "video": {
+  "file": "E:\\botmmo-footage\\sc2-premium\\skyfleet-live-TritonLE-zerg-veryhard-s9303.mp4",
+  "width": 1920,
+  "height": 1080,
+  "frames": 19731,
+  "duration_s": 657.7,
+  "sha256": "ce261f4f4aff0be80a294353f0df972cdacd6e7fd3b129fce003233372d69838",
+  "game_window": "1504x846"
+ },
+ "bot_sha256": "fac31bd16ee1e56e66bf136c3a89b923d2f4a93761a5386003250c25fefa1c27",
+ "footage": "checked: contact sheet every 25 s shows the real game, camera on our base/army/fights, no other window",
+ "uploaded": "ruslanmv/bot-mmorpg-ai-handoff (private) pc-captures/starcraft2/skyfleet-live-TritonLE-zerg-veryhard-s9303",
+ "rights": "official_ai_license: private",
+ "first_attempt": "First recording filmed a leftover BlizzardError.exe crash dialog (also titled StarCraft II) for the whole game; that game was a Victory (589.8 game s). Files kept in sc2-premium/attempt1-crash-dialog-9303/. Fixed: sc2_live.py refuses to film when another program owns a window with that title."
+}

@@ -220,7 +220,10 @@ def cmd_record(a, harness_args: list) -> int:
         "harness_sha256": zw.harness_sha(),
         "fight": row,
         "spawns": spawns,
-        "replay_from": str(fight),
+        "replay_from": "~/"
+        + str(fight.relative_to(Path(os.path.expanduser("~")))).replace(
+            "\\", "/"
+        ),  # no user name
         "commands_sha256": sha256(out / "commands.original.txt"),
         "turns": raw.count(b"\nturn "),
         "commands": raw.count(b"\ncmd "),

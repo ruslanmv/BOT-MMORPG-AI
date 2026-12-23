@@ -1,0 +1,23 @@
+{
+ "ran": "SC2PATH=E:\\StarCraft II venv-sc2 python devtools/windows_pc/sc2_live.py (camera follow, fit_window, window-owner check)",
+ "map": "AcropolisLE",
+ "enemy_race": "Terran",
+ "difficulty": "VeryHard",
+ "seed": 9302,
+ "result": "Victory",
+ "game_seconds": 606.8,
+ "wall_seconds": 633.5,
+ "video": {
+  "file": "E:\\botmmo-footage\\sc2-premium\\skyfleet-live-AcropolisLE-terran-veryhard-s9302.mp4",
+  "width": 1920,
+  "height": 1080,
+  "frames": 18922,
+  "duration_s": 630.7,
+  "sha256": "7a6998608e0e65add980f32979b25be9eab7b073031ea14d26be4ec71a35b43e",
+  "game_window": "1504x846"
+ },
+ "bot_sha256": "fac31bd16ee1e56e66bf136c3a89b923d2f4a93761a5386003250c25fefa1c27",
+ "footage": "checked: contact sheet every 25 s shows the real game, camera on our base/army/fights, no other window",
+ "uploaded": "ruslanmv/bot-mmorpg-ai-handoff (private) pc-captures/starcraft2/skyfleet-live-AcropolisLE-terran-veryhard-s9302",
+ "rights": "official_ai_license: private"
+}

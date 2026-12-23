@@ -646,3 +646,36 @@ def test_0ad_capture_is_checked_against_the_frozen_fight_harness():
     import pc_capture
 
     assert pc_capture.FROZEN["0ad"] == "71ba5090"
+
+
+def test_sc2_live_refuses_to_film_another_window_called_starcraft_ii():
+    """A leftover BlizzardError.exe dialog titled 'StarCraft II' was filmed for a whole game (owner's PC)."""
+    src = (ROOT / "devtools" / "windows_pc" / "sc2_live.py").read_text(encoding="utf-8")
+    assert (
+        "def title_owners" in src
+        and "sc2_x64.exe" in src
+        and "another window is titled" in src
+    )
+
+
+def test_fg_windows_runs_the_play_package_with_the_windows_flightgear():
+    """fg_capture: flightgear_play.py stays unchanged; only the Linux launch is swapped."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "fg_windows", ROOT / "devtools" / "windows_pc" / "fg_windows.py"
+    )
+    w = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(w)
+    linux = [
+        "dbus-run-session",
+        "--",
+        "/usr/games/fgfs",
+        "--launcher=false",
+        "--geometry=800x450",
+        "--airport=KSFO",
+    ]
+    cmd = w.fg_cmd(linux, r"E:\FG\bin\fgfs.exe", r"E:\FG\data", "1280x720", r"E:\TS")
+    assert cmd[0] == r"E:\FG\bin\fgfs.exe" and "dbus-run-session" not in cmd
+    assert "--geometry=1280x720" in cmd and "--airport=KSFO" in cmd
+    assert cmd[-2:] == [r"--fg-root=E:\FG\data", r"--terrasync-dir=E:\TS"]
