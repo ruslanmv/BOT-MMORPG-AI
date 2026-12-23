@@ -105,6 +105,75 @@ class WindowRecorder:
             self.proc.kill()
 
 
+CAMERA_EVERY = 3.0  # game seconds between camera moves
+FIGHT_RADIUS = 15.0
+
+
+def camera_choice(army: list, enemies: list, base) -> tuple:
+    """Where the camera should look (pure, tested): a fight if our army is near enemies, else our army when it is
+    out on the map, else our main base. Points are (x, y) tuples; returns (point, reason)."""
+
+    def dist(a, b):
+        return ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5
+
+    def center(pts):
+        return (sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
+
+    if army:
+        fight = [e for e in enemies if any(dist(e, u) < FIGHT_RADIUS for u in army)]
+        if fight:
+            return center(
+                fight
+                + [u for u in army if any(dist(u, e) < FIGHT_RADIUS for e in fight)]
+            ), "fight"
+        c = center(army)
+        if base is None or dist(c, base) > 20 and len(army) >= 3:
+            return c, "army"
+    return base, "base"
+
+
+def with_camera(bot, events: list | None = None):
+    """Add camera moves to a bot for the recording. Only the observer camera moves; the bot's decisions are untouched
+    (the frozen bots.py is not changed)."""
+    from sc2.ids.unit_typeid import UnitTypeId as U
+    from sc2.position import Point2
+
+    base_cls = type(bot)
+
+    class Filmed(base_cls):
+        _cam_next = 0.0
+
+        async def on_step(self, iteration):
+            await super().on_step(iteration)
+            if self.time < self._cam_next:
+                return
+            self._cam_next = self.time + CAMERA_EVERY
+            army = [
+                (u.position.x, u.position.y)
+                for u in self.units
+                if u.type_id not in (U.PROBE, U.OBSERVER)
+            ]
+            enemies = [
+                (e.position.x, e.position.y)
+                for e in self.enemy_units
+                if not e.is_snapshot
+            ]
+            base = self.townhalls.first.position if self.townhalls else None
+            point, why = camera_choice(
+                army, enemies, (base.x, base.y) if base else None
+            )
+            if events is not None and why != getattr(self, "_cam_why", None):
+                # highlight log for the video: when the camera goes to a fight / the army / back home
+                events.append({"t": round(self.time, 1), "kind": "camera", "why": why, "army": len(army),
+                               "enemies_in_view": len(enemies) if why == "fight" else 0})  # fmt: skip
+            self._cam_why = why
+            if point is not None:
+                await self.client.move_camera(Point2(point))
+
+    bot.__class__ = Filmed
+    return bot
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--map", required=True)
@@ -120,6 +189,8 @@ def main(argv=None) -> int:
     ap.add_argument("--fps", type=int, default=30)
     ap.add_argument("--size", default="1280x720")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--camera", choices=["follow", "base"], default="follow",
+                    help="follow: the camera moves to fights / the army (recording only); base: never moves")  # fmt: skip
     ap.add_argument(
         "--dry-run",
         action="store_true",
@@ -155,6 +226,8 @@ def main(argv=None) -> int:
 
     events: list = []
     bot = demo.logged_bot(events)
+    if a.camera == "follow":
+        bot = with_camera(bot, events)
     rec = WindowRecorder(plan["ffmpeg"], "StarCraft II")
     rec.start()
     t0 = time.time()
@@ -185,6 +258,7 @@ def main(argv=None) -> int:
         "game_seconds": round(bot.time, 1), "wall_seconds": round(time.time() - t0, 1), "recording_started_after_s": rec.started_after_s,
         "bot": "devtools/sc2/bots.py", "bot_sha256": sha, "game_version": plan["game_version"],
         "video": video.name, "fps": a.fps, "size": a.size,
+        "camera": "follows fights and the army every 3 game-s (observer camera only; decisions untouched)" if a.camera == "follow" else "fixed on the base",
         "video_sha256": hashlib.sha256(video.read_bytes()).hexdigest() if video.exists() else None,
         "replay": f"{name}.SC2Replay", "events": f"{name}.events.jsonl",
         "rights": "official_ai_license: private until the owner reviews this item",

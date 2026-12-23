@@ -146,3 +146,14 @@ Games played or trained on the PC feed the same tutorial funnel as the games mad
 4. **build_ready.py** lists only checked captures (`pc_captures` + the game's row) for the AI Video Studio session,
    which makes the tutorial; the owner approves it before anything is public. The rights category still decides:
    StarCraft II (`official_ai_license`) stays under `needs_review` until the owner reviews each item.
+
+## 10. Premium footage (owner, 2026-12-23: "premium, viral, interesting scenes")
+
+- **Camera follows the action** (`sc2_live.py --camera follow`, the default): every 3 game-seconds the observer camera
+  moves to a fight (our army within 15 of enemies), else to our army when it is out on the map, else home. Only the
+  camera moves; the frozen bot's decisions are untouched. The first two recordings (14:38) used a fixed base camera:
+  they are kept as checked evidence, but the video uses the camera-follow ones.
+- **Highlight log**: every camera switch (`kind: camera`, why fight/army/base, time) goes into `.events.jsonl` with
+  first contact, losses, structures down and the result, so the AI Video Studio cuts straight to the battles.
+- **1920x1080** when the PC can (`--size 1920x1080`), 30 fps; **VeryHard** opponents give closer, more dramatic games
+  (Skyfleet won 19/24 there in round 2; the video states the real win rate, never only the wins).

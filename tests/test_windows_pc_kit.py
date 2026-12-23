@@ -352,3 +352,25 @@ def test_hf_ipv4_wrapper_sets_an_ipv4_client_and_runs_the_script(monkeypatch, tm
         assert client._transport._pool._local_address == "0.0.0.0"
     finally:
         client.close()
+
+
+def test_sc2_camera_looks_at_fights_then_army_then_base():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "sc2_live", ROOT / "devtools" / "windows_pc" / "sc2_live.py"
+    )
+    live = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(live)
+    base = (20.0, 20.0)
+    army = [(100.0, 100.0), (102.0, 100.0), (101.0, 103.0)]
+    point, why = live.camera_choice(army, [(105.0, 101.0), (300.0, 300.0)], base)
+    assert (
+        why == "fight" and 100 < point[0] < 106
+    )  # the far enemy is not part of the fight
+    assert live.camera_choice(army, [(300.0, 300.0)], base)[1] == "army"
+    assert live.camera_choice([(22.0, 21.0)], [], base) == (
+        base,
+        "base",
+    )  # army at home: show the base
+    assert live.camera_choice([], [], base) == (base, "base")
