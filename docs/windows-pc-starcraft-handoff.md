@@ -157,3 +157,58 @@ Games played or trained on the PC feed the same tutorial funnel as the games mad
   first contact, losses, structures down and the result, so the AI Video Studio cuts straight to the battles.
 - **1920x1080** when the PC can (`--size 1920x1080`), 30 fps; **VeryHard** opponents give closer, more dramatic games
   (Skyfleet won 19/24 there in round 2; the video states the real win rate, never only the wins).
+
+## 11. GPU PC work (owner, 2026-12-23): 0 A.D. and Veloren filming, Rocket League, Dota 2, Beyond All Reason ready to go
+
+The owner: "take profit of the GPU on the PC; continue with 0 A.D. and Veloren; prepare the artifacts for Rocket League,
+Dota 2 and Beyond All Reason so that when I install and log in, no time is lost". Job kinds: `zad_replay_capture`,
+`veloren_watch_capture`, `prepare_game`. Same rules as always: no synthetic input into any game, no online play, nothing
+public without the owner, report failures as failures.
+
+### 11.1 0 A.D.: film the logged fight through a replay (`zad_replay_capture`)
+
+The RL interface never renders and saves no replay (job zad_capture failed for that reason). 0 A.D. can replay a
+`commands.txt` with full graphics (`pyrogenesis -replay-visual=<folder>/commands.txt`). So:
+
+1. Write `devtools/windows_pc/zad_replay.py`: import the frozen `zad_fight.py` (hash check, as zad_windows.py does), wrap
+   `game.reset` / `game.step` / `game.evaluate` to record (a) the exact reset config (map, seed, players), (b) every
+   step's actions + player ids, one RL step = one 200 ms turn, (c) each `spawn` (template, owner, x, z) in order.
+2. Write the replay: `start <attributes json>` (the reset config), then per step `turn <n> 200` + `cmd <player> <action
+   json>` lines, then `end`; plus `metadata.json` if A26 needs it (check a replay A26 writes in a normal game for the exact
+   format: Documents/My Games/0ad/replays/0.0.26/...).
+3. The spawns are not commands: add them with a trigger script in the always-loaded **user mod**
+   (Documents/My Games/0ad/mods/user/maps/scripts/botmmo_spawns.js) and list it in the start attributes'
+   `settings.TriggerScripts`; spawn in the same order at the same point (before turn 0) so entity ids match. The same
+   trigger script `warn()`s the soldier count per side every 50 turns, so a headless `-replay` run shows the end state.
+4. Check: `pyrogenesis -replay=...` (headless) must end like the log (seed 103: win, +3 soldiers). Only then film:
+   `-replay-visual`, window 1280x720, record with sc2_live.WindowRecorder / zad_windows' DesktopRecorder, 30 fps, plus a
+   provenance json (fight hash 71ba5090…, seed, log line, replay sha256). Upload with `upload_capture --game 0ad`.
+5. If ids do not match or the end differs, report exactly where; do not film a different fight.
+
+### 11.2 Veloren: the owner plays, our model labels (`veloren_watch_capture`)
+
+Our Veloren model is a **watch** model (it tells the time of day from the picture); it does not play. So no input is
+needed from us: the owner moves the character by hand.
+
+1. `veloren-server-cli` from the installed weekly build, a NEW world seed (params.seed, never used in training or the
+   test), the server sets the time of day (admin command `/time dawn|noon|dusk|night` from the server console, ~15 s each).
+2. The owner starts Voxygen, joins `127.0.0.1`, hides the chat and walks or flies around.
+3. A script (`devtools/windows_pc/veloren_watch.py`) records the window (WindowRecorder, 1280x720 30 fps) and runs the
+   model on each frame (CUDA), writing per-frame events (`t`, `label`, `confidence`, `truth` = the time the server set) and
+   a presentation-capture.v1 json. Report accuracy against the server's time. Upload with `upload_capture --game veloren`.
+
+### 11.3 Rocket League, Dota 2, Beyond All Reason: ready before install and login (`prepare_game`)
+
+Get everything ready that does not need the game installed or an account; install nothing, log in nowhere:
+
+- **rocket_league:** RLBot v5 (official, free; the owner installs Rocket League from Epic and logs in). Prepare a venv
+  with RLBot, `devtools/rlbot/botmmo_striker.*`, a match config (1v1 vs Psyonix bots, offline LAN match), the recorder,
+  and a dry run of the bot code without the game. Report: RLBot version, what the owner must click.
+- **dota2:** Valve's bot scripting (Lua). Prepare the copy step for `devtools/dota2/bots/` into
+  `dota 2 beta/game/dota/scripts/vscripts/bots/`, a local lobby recipe (bots vs bots, no matchmaking), the recorder.
+  Report: the owner's steps (Steam install, Dota 2, start a local lobby).
+- **beyond_all_reason:** free open-source RTS (Recoil engine). Prepare: where the official installer puts the game,
+  a skirmish script (`script.txt`) for AI vs AI (our AI later: Lua widget or native AI interface), headless spring
+  binary use if available, the recorder. Report the owner's steps (official installer from beyondallreason.info).
+
+Each one ends with a short `docs/pc-game-runbooks.md` update and a pushed result branch.
