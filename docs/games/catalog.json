@@ -2891,6 +2891,77 @@
       "tutorial": null,
       "listed": true,
       "screenshots": []
+    },
+    {
+      "id": "rps-bot",
+      "repo": "ruslanmv/autoteach-rps-bot",
+      "audience": "dev",
+      "badge": "🎮 Runnable",
+      "genre": "puzzle",
+      "title": "Rock Paper Scissors (the bot finds patterns)",
+      "cover": "images/catalog/rps-bot.jpg",
+      "card_line": "A bot that spots the other player's habits and plays the move that beats them.",
+      "score_line": "won 140/140 new games vs Kaggle's 7 built-in bots",
+      "pitch": "Rock Paper Scissors, 999 rounds a game, from Kaggle's free engine. Our bot guesses the other bot's next move and plays the counter.",
+      "verdict": {
+        "headline": "140 / 140 games",
+        "detail": "won all 20 new games against each of Kaggle's 7 built-in bots",
+        "note": "(a real final test on new games, run once; these bots follow fixed patterns, so this does not say anything about strong players)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Tries several guesses of the other bot's next move and plays the counter to the guess that worked best lately."
+        ],
+        [
+          "Honest test",
+          "20 new games vs each of 7 built-in bots: 140 won. Rule: at least 90% vs every one."
+        ],
+        [
+          "What it is",
+          "A hand-written bot (pattern finding), not a trained network."
+        ],
+        [
+          "Runs on",
+          "Your PC, offline, next to the game (Python + kaggle-environments)."
+        ],
+        [
+          "Game",
+          "Kaggle Environments · free · open source · Apache-2.0"
+        ]
+      ],
+      "tags": [
+        "Runnable",
+        "Bot",
+        "Puzzle",
+        "Test world",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-rps-bot",
+        "game": "https://github.com/Kaggle/kaggle-environments"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/rps-bot.jpg",
+          "src": "autoteach-rps-bot.mp4"
+        }
+      ],
+      "tutorial": null,
+      "listed": true,
+      "screenshots": []
     }
   ]
 }

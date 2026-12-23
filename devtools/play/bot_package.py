@@ -27,6 +27,16 @@ from package import build_package, validate_manifest  # noqa: E402,F401
 KAGGLE_ENGINE = "https://github.com/Kaggle/kaggle-environments"
 KAGGLE_NEEDS = {"python": "3.11", "pip": ["kaggle-environments==1.33.3"]}
 
+RPS_OPPONENTS = (
+    "statistical",
+    "counter_reactionary",
+    "reactionary",
+    "copy_opponent",
+    "rock",
+    "paper",
+    "scissors",
+)
+
 # id -> how to package it. "rule": {opponent: minimum share of games won}, copied from the task doc's pass rule.
 BOTS = {
     "connectx": {
@@ -101,6 +111,24 @@ BOTS = {
         "rerun": "python devtools/lux2021/duel.py --a builder --b simple_agent --seeds 7001-7040 --out final-simple_agent.jsonl",
         "video": {"kind": "kaggle_long", "game": "lux_ai_2021", "opponent": "simple_agent"},
     },
+    "rps": {
+        "repo": "autoteach-rps-bot",
+        "title": "Rock Paper Scissors: the bot that finds patterns",
+        "game": "Rock Paper Scissors (Kaggle, kaggle-environments, Apache-2.0)",
+        "game_id": "rps",
+        "genre": "puzzle",
+        "site": KAGGLE_ENGINE,
+        "files": ["devtools/rps/bots.py", "devtools/rps/duel.py"],
+        "frozen": "d62baac2d06a6f70",
+        "doc": "docs/rps-task.md",
+        # one file holds every opponent (field "b"); counted per opponent
+        "finals": {o: "docs/rps-results/final.jsonl" for o in RPS_OPPONENTS},
+        "rule": {o: 0.90 for o in RPS_OPPONENTS},
+        "rule_text": "wins >= 90% against every one of Kaggle's 7 built-in opponents (seeds 5001-5010, sides swapped)",
+        "how": "Runs several predictors of the opponent's next move and plays the counter to the one that has been right most often lately.",
+        "rerun": "python devtools/rps/duel.py --a finder --seeds 5001-5010 --out final.jsonl",
+        "video": {"kind": "prebuilt", "tool": "devtools/play/rps_video.py --games statistical:5001 counter_reactionary:5001"},
+    },
 }  # fmt: skip
 
 
@@ -117,6 +145,9 @@ def count_finals(cfg: dict) -> dict:
             for line in (REPO / rel).read_text().splitlines()
             if line.strip()
         ]
+        rows = [
+            r for r in rows if r.get("b", opp) == opp
+        ]  # a file may hold several opponents
         per = {}
         for r in rows:
             side = r.get("seat", "first" if r.get("a_first") else "second")
@@ -161,7 +192,7 @@ def build(bot_id: str, out_root: Path) -> dict:
             z.write(REPO / rel, arcname=Path(rel).name)
     logs = out / "final-test"
     logs.mkdir()
-    for rel in cfg["finals"].values():
+    for rel in sorted(set(cfg["finals"].values())):
         shutil.copyfile(REPO / rel, logs / Path(rel).name)
     wins = {o: f"{c['wins']}/{c['games']}" for o, c in counted.items()}
     man = build_package(
