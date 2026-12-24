@@ -96,3 +96,25 @@ thread, at most 4 at a time; the published student v1 runs alone as the referenc
 3. **MobileNetV4 is worth it** if D ≥ B + 0.03 and D's latency ≤ B's × 1.2.
 A pass here is still offline evidence on one game: the rollout policy above applies (a second game must agree, then
 opt-in; the default stays).
+
+### Harder test v2 results (2026-12-24, test tracks 500-519 at 60 km/h, run once; every run ended "done")
+| Variant | Track covered (seed 1, seed 2) | Mean | Grass |
+|---|---|---|---|
+| A MobileNetV3-Small, one frame | 0.3411, 0.3452 | **0.343** | 0.59 |
+| B MobileNetV3-Small + causal TCN | 0.3218, 0.3246 | **0.323** | 0.60 |
+| C MobileNetV3-Small + LSTM | 0.3374, 0.3235 | **0.331** | 0.62 |
+| D MobileNetV4-Conv-Small + causal TCN | 0.3244, 0.3317 | **0.328** | 0.62 |
+| Reference: published student v1 (one frame, decides **every** step) | 0.3945 | 0.395 | 0.55 |
+Validation 200-204 at 60 km/h (reported only): all 8 models 0.26-0.33, grass 0.58-0.72.
+
+**Verdicts by rule v2:** 1. temporal helps at speed: **no** (B -0.020, C -0.013 vs A). 2. TCN better time model: **yes
+by the rule** (B within 0.02 of C, and faster), though both are slightly below one frame here. 3. MobileNetV4: **no**.
+**Conclusion: keep today's single-frame default. Nothing changes in the app.**
+
+**What we learned (hypotheses, to test next, not facts):**
+- The published student, the same kind of network, beat all 8 by +0.05. Its one clear difference: it decides
+  **every** step, the benchmark models every 2nd step. At speed, **deciding more often beat remembering more frames**.
+- All models learned from 30 km/h driving; at 60 km/h things move twice as far between frames, so the motion the
+  temporal models learned no longer matches, which can make memory hurt rather than help.
+- A fair test of memory needs training data recorded at the test speed (or a game where the answer truly depends on
+  motion, e.g. SuperTuxKart's Kart Pilot), with the decision rate equal for all variants. Pre-declare it first.
