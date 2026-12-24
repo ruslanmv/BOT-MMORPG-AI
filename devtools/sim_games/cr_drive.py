@@ -50,6 +50,22 @@ STEER_BINS = {
 }
 
 
+# v2: 9 finer steering positions (smaller jumps, and blended by confidence at play time)
+FINE_BINS = {
+    "hard_left": -0.8, "left": -0.5, "mid_left": -0.3, "slight_left": -0.12, "straight": 0.0,
+    "slight_right": 0.12, "mid_right": 0.3, "right": 0.5, "hard_right": 0.8,
+}  # fmt: skip
+
+
+def fine_bin(s: float) -> str:
+    return min(FINE_BINS, key=lambda k: abs(FINE_BINS[k] - s))
+
+
+def bins_for(classes) -> dict:
+    """The steering value of each class: 9 classes = FINE_BINS, else the original 5 (v1 unchanged)."""
+    return FINE_BINS if len(classes) == len(FINE_BINS) else STEER_BINS
+
+
 def steer_bin(s: float) -> str:
     if s <= -0.55:
         return "hard_left"
@@ -186,6 +202,7 @@ class Student:
         self.model, man = ex.load_bundle(bundle)
         self.model.eval()
         self.classes = man["label_schema"]["classes"]
+        self.bins = bins_for(self.classes)
         self.h, self.w = man["preprocessing"]["input_shape"][:2]
         with torch.no_grad():  # warm up once, so the first real decision is not slow
             self.model(torch.zeros(1, 3, self.h, self.w))
@@ -204,7 +221,7 @@ class Student:
                 .float()
                 .div(255)
             )
-            return STEER_BINS[self.classes[int(self.model(t)[0].argmax())]]
+            return self.bins[self.classes[int(self.model(t)[0].argmax())]]
 
     def steer_expected(self, image) -> float:
         """v2: the steering classes blended by the model's confidence (no snapping to one of 5 positions)."""
@@ -215,7 +232,7 @@ class Student:
         with self.torch.no_grad():
             t = self.torch.from_numpy(x.copy()[None]).permute(0, 3, 1, 2).float().div(255)
             p = self.torch.softmax(self.model(t)[0], 0).tolist()
-        return float(sum(pi * STEER_BINS[c] for pi, c in zip(p, self.classes)))
+        return float(sum(pi * self.bins[c] for pi, c in zip(p, self.classes)))
 
 
 # v2 "smooth hands": blended steering, eased (EMA) and limited per step like a person's hands (50 steps/s)
@@ -241,8 +258,11 @@ def wobble(steers: list) -> dict:
     d = [b - a for a, b in zip(steers, steers[1:])]
     moves = [x for x in d if abs(x) > 0.02]  # real wheel movements (holding still is skipped)
     flips = sum(1 for x, y in zip(moves, moves[1:]) if (x > 0) != (y > 0))  # left<->right reversals
+    big = [x for x in d if abs(x) >= 0.05]  # moves big enough to see in the video (report only)
+    big_flips = sum(1 for x, y in zip(big, big[1:]) if (x > 0) != (y > 0))
     return {"mean_abs_dsteer": round(sum(abs(x) for x in d) / max(1, len(d)), 4),
-            "flips_per_100": round(100 * flips / max(1, len(d)), 2)}  # fmt: skip
+            "flips_per_100": round(100 * flips / max(1, len(d)), 2),
+            "visible_flips_per_100": round(100 * big_flips / max(1, len(d)), 2)}  # fmt: skip
 
 
 def make_policy(kind: str, ad: CarRacingAdapter, rnd: random.Random,
@@ -356,6 +376,7 @@ def evaluate(args) -> dict:
         "mean_grass_share": round(sum(r["grass_share"] for r in results) / n, 4),
         "mean_abs_dsteer": round(sum(r["mean_abs_dsteer"] for r in results) / n, 4),
         "flips_per_100": round(sum(r["flips_per_100"] for r in results) / n, 2),
+        "visible_flips_per_100": round(sum(r["visible_flips_per_100"] for r in results) / n, 2),
         "results": results,
     }
     (out / f"summary-{args.controller}.json").write_text(json.dumps(summary, indent=1))

@@ -128,3 +128,15 @@ steps** (random noise every step + a sharp 5-tiles-ahead rule). Smoothing v1 aft
 - **Pass only if all hold:** (1) the G05 rule: v2 mean track covered ≥ straight + 0.25 and ≥ 0.40, grass ≤ 0.25;
   (2) **smoother:** v2's reversals per 100 steps ≤ 0.5 × v1's **and** mean steering change per step ≤ 0.6 × v1's;
   (3) **not worse at driving:** v2 mean track covered ≥ 0.9 × v1's.
+
+### v2 design (validation tracks 200-204 only) and freeze — before the final
+- 5-position student on smooth labels (macro-F1 0.91): steering change per step 0.058-0.067 vs v1 0.084 (not enough:
+  the 5 coarse positions still jump ~0.4). **9-position student** (`carracing_fine`, labels from the teacher's exact
+  steering, AutoTeach gate accepted: macro-F1 **0.82** vs 0.03 guessing): plain 0.026, blended 0.020, blended + light
+  ease 0.018, all covering 0.60 with no grass (v1 0.58).
+- Ease chosen to meet the reversal part of the rule: previous-wheel weight **0.7**, max **0.05** per step, no dead zone:
+  covered 0.555, grass 0.009, steering change 0.0225, reversals **4.0** per 100 (v1 7.0 on 200-202). Honest note: the
+  smooth teacher itself makes 6.4 micro-reversals per 100 steps (any move > 0.02), so "≤ 0.5 × v1" may fail narrowly;
+  the rule stays as written. A report-only count of **visible** reversals (moves ≥ 0.05 per step) is added.
+- **Frozen:** model.pth sha256 `94fa7bc1d0815db67fec100d2d70725debf2005b440d9170e0ccd41793e28506`
+  (job_669202633916); play-time setting CR_SMOOTH_ALPHA=0.7, CR_SMOOTH_MAX_STEP=0.05, CR_SMOOTH_DEADBAND=0.

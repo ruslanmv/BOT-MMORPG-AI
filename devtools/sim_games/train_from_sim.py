@@ -67,6 +67,7 @@ SIZE = {
     "widelands": (224, 162),
     "stk_drive": (224, 126),
     "carracing_drive": (96, 84),
+    "carracing_fine": (96, 84),
     "lunar_pilot": (150, 100),
     "stk_steer": (224, 126),
     "stk_karts": (224, 126),
@@ -102,6 +103,7 @@ BLOCK = {
     "widelands": 24,
     "stk_drive": 40,
     "carracing_drive": 40,
+    "carracing_fine": 40,
     "lunar_pilot": 40,
     "stk_steer": 30,
     "stk_karts": 30,
@@ -183,6 +185,13 @@ def load_rows(sim: str, runs: list[Path], balanced: bool = True):
         classes = list(STEER_BINS)
         for r, s in zip(rows, smoothed_steering(rows)):
             r["label"] = steer_bin(s)
+    elif sim == "carracing_fine":  # v2 smooth steering: 9 finer steering positions from the teacher's exact value
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from cr_drive import FINE_BINS, fine_bin
+
+        classes = list(FINE_BINS)
+        for r in rows:
+            r["label"] = fine_bin(r["teacher_steer"]) if "teacher_steer" in r else None
     elif sim == "stk_karts":  # another kart close ahead, from the karts' positions
         classes = ["kart_close", "clear"]
         for r in rows:
