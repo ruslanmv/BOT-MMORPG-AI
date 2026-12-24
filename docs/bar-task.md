@@ -33,3 +33,7 @@ game-minutes in 75 s real time (20x).
 
 - 2026-12-24: BAR installed (E:), game `Beyond All Reason test-32347-d46b6e9`, engine Recoil 2026.09.03, map Red
   Comet Remake 1.8 downloaded with BAR's own pr-downloader. Harness works (10x and 20x). Rule drafted.
+- 2026-12-24 baseline (rule step 1): default BARb vs default BARb, Red Comet Remake 1.8, seeds 1-10 with sides
+  swapped = 20 games: team 0 won 10, team 1 won 10, all finished (game length 21-99 min, mean 44.8; 98.6 real
+  minutes at 20x). The setup is even. Results: E:/botmmo-results/bar/baseline-mirror-redcomet.jsonl (replays kept).
+  The harness's first a_won column was wrong for mirror matches (equal names); fixed to judge by team number.
