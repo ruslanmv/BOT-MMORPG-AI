@@ -395,3 +395,42 @@ essential: send a command's first key the same frame, and never gate on `control
 **Checks:** store pages `devtools/ui_checks/store_pages_check.js` (Chromium: rail, page errors, screenshots); PC recordings
 `devtools/windows_pc/pc_capture.py check <game>/<name>`; backups `devtools/backup_models.py backup --host cloud-sandbox`
 (add `--root E:/botmmo-models` on the PC).
+
+## Morning report 2026-12-24
+
+**Playable games: 11 → 17** overnight (Game Scout counts from evidence). 7 are public: SuperTuxKart, FlightGear, ConnectX,
+Planet Wars, Hungry Geese, StarCraft II, and **0 A.D.** (made public after its tutorial was approved). The rest are 🧪 test worlds.
+
+New playable bots (each a frozen bot with a passed final test, an evidence video and a model card with the honest score):
+| Game | Final test (run once) | Evidence video |
+|---|---|---|
+| StarCraft II (public, owner-approved) | 24/24 vs Hard, 24/24 vs Medium (a harder round 2 failed: 16/24 vs Harder) | 60 s of a VeryHard win + 3 tutorials (Protoss, Terran, Zerg) |
+| Robocode Tank Royale | 30/30 vs Spinner, 30/30 vs Walls | 2 new battles drawn from the engine's tick log |
+| Lux AI Season 3 | 99/100 vs seeker, 100/100 vs random | a final game replayed (matches the log) |
+| 0 A.D. (public) | narrow pass: mean exchange -0.7 vs -0.8 / -2.8, 2 of 10 fights won | the logged fight replayed with graphics + tutorial |
+| Screeps | 10/10 rooms, 1.29x the points | a re-run of a final room (not fully deterministic: 9,338 vs logged 9,344) |
+| Neural MMO 2.0 | 40/40 vs forager (1.69x life), 40/40 vs random | a final game replayed (matches the log) |
+| OpenTTD | beat idle on 9/10 maps, mean cash 39,381 vs -4,716 | a final map replayed with real graphics (deterministic) |
+Not counted: **Wesnoth** (our "AI" only picks the faction; the game's AI plays).
+
+**StarCraft II Commander (learned AI):** v0 trained on the PC's RTX 4080 in 78 s from 252 games; **6/6 vs Hard** on practice
+maps (the teacher also 6/6). Next stage (expert iteration, `improve.py`) is coded and the PC has picked up the job.
+
+**Tutorials published (owner-approved, by the Studio):** FlightGear "Can AI Learn to Fly a Plane?", 0 A.D., and StarCraft II
+vs Very Hard Terran and Zerg. All on the Game Library pages (live when ultimate is released to master).
+
+**What failed (honestly):**
+- MetaDrive driver: still below its rule (best 0.28 route completion vs 0.59 needed); paused.
+- Warzone 2100 (our own JS AI): plays real games but loses to NullBot Medium (best 1 of 4 on practice maps).
+- DareFightingICE fighter (new, research-only rights): beats the 2-rule probe 6/6 but only 4/6 vs the built-in AI at
+  normal speed; an input-pipeline bug in its pressure mode is open (documented with the next step).
+
+**PC worker:** filmed 0 A.D. (v2, close camera), FlightGear HD at KSFO, 3 StarCraft II VeryHard wins (all checked ok);
+prepared Rocket League / Dota 2 / BAR; this morning started **Beyond All Reason** (you installed it): rule confirmed by me
+with honest labelling (a tuned BARb profile), design + final maps named.
+
+**Waiting for you:**
+1. **Veloren:** join the server on the PC and walk around for a few minutes (the model labels the time of day).
+2. **Rocket League / Dota 2:** install and log in when you want; everything else is ready.
+3. **Release ultimate to master** when you are happy, to put the new Game Library pages live.
+4. Any new StarCraft II material still needs your review item by item.
