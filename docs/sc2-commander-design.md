@@ -117,3 +117,10 @@ Never: Battle.net ladder or online play, memory reading, anything paid, the owne
   check, seeds 3001-3006, same seeds for both): **v0 6/6**, Skyfleet teacher 6/6; v0 is a bit slower (mean 663 game-s vs
   626). So v0 plays whole games by itself at the teacher's level vs Hard. Next: P5, learning to beat Harder / VeryHard
   (where the teacher only wins 77% / 86%), on the PC.
+- **P5 code ready (2026-12-24):** `devtools/sc2/commander/improve.py`: expert iteration. Each round the champion plays
+  games vs Harder/VeryHard on the training maps, sampling its choices (temperature 0.7) to explore; a candidate is
+  fine-tuned from the champion on the WON games only (`train.py --only-won --init`); champion and candidate then play the
+  same fixed check games (greedy); the candidate is promoted only if it wins more (ties keep the champion). Resumable per
+  round; final-test maps refused. Smoke-tested in the sandbox (a sampled game vs Harder; a one-epoch fine-tune from v0).
+  Queued for the PC as job `sc2_improve` (4 rounds x 48 games, 18 check games, 8 at once). The L2 final (Harder/VeryHard
+  ≥ 70%) and its rules are written before any final is run.

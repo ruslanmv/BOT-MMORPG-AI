@@ -56,6 +56,10 @@ KINDS = {
     "prepare_game": "params.game in rocket_league / dota2 / beyond_all_reason: get everything ready up to the owner's install "
     "and login (venvs, bot files, scripts, folders, a dry run without the game); install nothing, log in nowhere; report "
     "the exact steps left for the owner (section 11)",
+    "sc2_improve": "set SC2PATH; .dev-data/sims/venv-sc2 python devtools/sc2/commander/improve.py --start <params.start> --data "
+    "<params.data> --out <params.out> --rounds <params.rounds> --games <params.games> --difficulties <params.difficulties> "
+    "--parallel <params.parallel> (StarCraft II Commander P5, expert iteration on training maps; resumable per round; report "
+    "improve.jsonl, upload the champion folder to the handoff dataset sc2-commander/models/<params.name>/, then backup_models)",
     "backup_models": "python devtools/windows_pc/hf_ipv4.py devtools/backup_models.py backup --host windows-pc (every trained model on the PC to the PRIVATE dataset ruslanmv/bot-mmorpg-ai-backups; run after every training job)",
     "upload_capture": "python devtools/windows_pc/pc_capture.py upload --game <params.game> --name <params.name> --job <job id> <the capture's .mp4 + .json (+ .events.jsonl)>; big files go to the private handoff dataset, never public",
     "push_results": "commit result files to a branch pc/<job-id> from ultimate and push (never master/main)",

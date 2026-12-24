@@ -121,3 +121,18 @@ def test_training_data_is_read_per_game_and_split_by_game(tmp_path):
         {g["name"] for g in check}
     )  # a game is never on both sides
     assert len(check) == 2
+
+
+def test_improve_jobs_cover_maps_races_and_refuse_final_maps():
+    import improve
+
+    jobs = improve.play_jobs(
+        ["AcropolisLE", "TritonLE"], ["Harder", "VeryHard"], 12, 500
+    )
+    assert len(jobs) == 12 and len({j["seed"] for j in jobs}) == 12
+    assert {j["race"] for j in jobs} == {"Terran", "Zerg", "Protoss"}
+    assert {j["difficulty"] for j in jobs} == {"Harder", "VeryHard"}
+    import pytest
+
+    with pytest.raises(SystemExit):
+        improve.main(["--start", "x", "--out", "y", "--maps", "EphemeronLE"])
