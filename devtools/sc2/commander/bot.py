@@ -187,9 +187,14 @@ class CommanderBot(BotAI):
                 u.attack(threats.closest_to(u))
             return
         w, h = self.game_info.map_size
-        rally = self.townhalls.closest_to(self.game_info.map_center).position.towards(
-            self.game_info.map_center, 8
+        # with every base lost the game is not over yet: rally at the start location so it ends with a real result
+        # (a crash here left no result line, so lost games went missing from the checks; PC 2026-12-24)
+        home = (
+            self.townhalls.closest_to(self.game_info.map_center).position
+            if self.townhalls
+            else self.start_location
         )
+        rally = home.towards(self.game_info.map_center, 8)
         if d.stance in ("defend", "retreat"):
             for u in everyone:
                 if u.distance_to(rally) > 6:

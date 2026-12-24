@@ -136,3 +136,24 @@ def test_improve_jobs_cover_maps_races_and_refuse_final_maps():
 
     with pytest.raises(SystemExit):
         improve.main(["--start", "x", "--out", "y", "--maps", "EphemeronLE"])
+
+
+def test_commander_bot_keeps_playing_after_losing_every_base():
+    """A lost game must end with a result: with no townhall left, army() rallied via townhalls.closest_to and
+    crashed (AssertionError: Units object is empty), so lost games went missing from the checks (PC, 2026-12-24)."""
+    from pathlib import Path
+
+    src = (
+        Path(__file__).resolve().parents[1]
+        / "devtools"
+        / "sc2"
+        / "commander"
+        / "bot.py"
+    ).read_text(encoding="utf-8")
+    army = src[src.index("async def army") :]
+    army = (
+        army[: army.index("\n    async def ", 10)]
+        if "\n    async def " in army[10:]
+        else army
+    )
+    assert "if self.townhalls" in army and "self.start_location" in army
