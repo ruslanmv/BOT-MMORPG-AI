@@ -10,6 +10,9 @@
 (function () {
   "use strict";
   const $ = (id) => document.getElementById(id);
+  // the same job states as the Premium screen: review_ready = trained and passed the gate (not activated)
+  const DONE = new Set(["review_ready", "rejected", "failed", "cancelled", "blocked"]);
+  const finished = (job) => !!job && (job.terminal === true || DONE.has(job.state));
   const st = { status: null, plan: null, job: null, msg: "", bad: false, timer: null, play: null };
 
   async function api(method, path, payload) {
@@ -39,11 +42,11 @@
   async function refresh() {
     try {
       st.status = await api("GET", "/premium/play/teach/status");
-      if (st.job && !["accepted", "rejected", "failed", "cancelled", "blocked"].includes(st.job.state)) st.job = (await api("GET", "/premium/jobs/" + st.job.job_id)).job;
+      if (st.job && !finished(st.job)) st.job = (await api("GET", "/premium/jobs/" + st.job.job_id)).job;
       st.play = await api("GET", "/premium/play/status");
     } catch (e) { say(errText(e), true); return; }
     render();
-    const busy = (st.status && st.status.busy) || (st.job && !["accepted", "rejected", "failed", "cancelled", "blocked"].includes(st.job.state)) || (st.play && st.play.state === "running");
+    const busy = (st.status && st.status.busy) || (st.job && !finished(st.job)) || (st.play && st.play.state === "running");
     clearTimeout(st.timer); if (busy) st.timer = setTimeout(refresh, 2000);
   }
   async function teach(effort) {
@@ -105,11 +108,11 @@
               h("button", { type: "button", class: "ms-btn ms-btn--primary", onclick: () => teach("balanced") }, "Start teaching (24 tracks)"))]));
 
     // 2 Train
-    const trained = job && job.state === "accepted";
+    const trained = !!job && job.state === "review_ready";
     r.appendChild(step(2, "Train", !recorded ? "later" : trained ? "done" : "now",
       !recorded ? h("p", { class: "ms-dim" }, "After teaching.")
-        : job ? (job.state === "accepted" ? h("p", { class: "ms-dim" }, "✓ Your AI passed the training check.")
-          : ["rejected", "failed", "cancelled", "blocked"].includes(job.state) ? h("p", { class: "ms-msg bad" }, `Training ended: ${job.state}. ${job.reason || ""}`)
+        : job ? (job.state === "review_ready" ? h("p", { class: "ms-dim" }, "✓ Your AI passed the training check.")
+          : finished(job) ? h("p", { class: "ms-msg bad" }, `Training ended: ${job.state}. ${job.reason || ""}`)
             : [h("p", {}, "Training… (" + job.state + ")"), h("div", { class: "tp-bar busy" }, h("span", {}))])
           : st.plan ? [h("p", {}, `Plan: ${st.plan.plan.effort} effort, learns ${((st.plan.plan.label_schema || {}).classes || []).length || 5} steering moves from your recording.`),
             h("p", { class: "ms-dim" }, "Training starts only with this exact plan."),
@@ -133,7 +136,7 @@
     r.appendChild(step(4, "▶ Play", mine.length ? "now" : "later",
       !mine.length ? h("p", { class: "ms-dim" }, "After your AI passes its driving test.")
         : mine.map((m) => h("div", { class: "tp-mine" },
-          h("span", {}, `🚗 My AI (${pct(m.student && m.student.progress)} of new tracks)`),
+          h("span", {}, `🚗 My AI (${pct(m.student && m.student.progress)} of new tracks)`, !m.playable && m.reason ? h("span", { class: "ms-dim tp-why" }, " · " + m.reason) : null),
           running && st.play.policy_id === m.policy_id
             ? h("button", { type: "button", class: "ms-btn ms-btn--stop", onclick: stop }, "■ Stop")
             : h("button", { type: "button", class: "ms-btn ms-btn--play", disabled: !m.playable || running, title: m.reason || "Your AI drives in its own window", onclick: () => play(m.policy_id) }, "▶ Play")))));

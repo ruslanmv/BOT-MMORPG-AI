@@ -33,3 +33,13 @@ All four teach routes are on the Rust `premium_api` allowlist; record/test/stop 
 - Remembering a running training job across an app restart on this screen (the job itself keeps running).
 
 Tests: `tests/test_teach_play.py` (fake CarRacing in CI: recording, plan, rule, own-model Play, routes, UI).
+
+## First real end-to-end run (2026-12-24, this sandbox, CPU only)
+| Step | Result |
+|---|---|
+| 1 Teach (balanced, 24 new tracks) | 9,989 pictures, all 5 moves present, dataset check OK (no duplicates, no issues), ~4 min |
+| 2 Train (plan `08f91fd43882`, balanced, MobileNetV3, via `/premium/plan` + `/premium/jobs`) | gate **accepted**: 84% of held-out pictures right (always the most common move: 37%); state `review_ready` (registered for review, not activated); ~2 h 15 min on 4 CPU cores |
+| 3 Driving test (5 new tracks) | **PASS**: track covered **0.617**, grass 0.00 (driving straight 0.115, grass 0.61) |
+| 4 ▶ Play | `mine:job_a6e4845d6f1f` registered; started, drove in its window, ■ Stop ended it cleanly |
+A bug found by this run and fixed: a passed training job ends in `review_ready`, not `accepted`; the screen now uses the
+same job states as the Premium screen (regression test added). Screenshot: `docs/images/teach-to-play.png`.

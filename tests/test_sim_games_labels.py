@@ -472,7 +472,7 @@ def test_carracing_drive_bins_speed_rule_and_safe_adapter():
     )
     assert cd.parse_seeds("1-3,7") == [1, 2, 3, 7]
     # every non-teacher driver is labelled honestly in the event log
-    assert cd.SOURCE == {"teacher": "teacher", "student": "hybrid",
+    assert cd.SOURCE == {"teacher": "teacher", "teacher_rule": "teacher", "student": "hybrid",
                          "straight": "baseline", "random": "baseline"}  # fmt: skip
     assert (
         cd.CarRacingAdapter.game_id

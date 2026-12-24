@@ -287,3 +287,16 @@ def test_ui_sub_tab_is_additive_and_safe():
         "/premium/play/stop",
     ):
         assert route in js
+
+
+def test_ui_treats_review_ready_as_trained_like_the_premium_screen():
+    """Regression (found by the real end-to-end run): a passed job ends in review_ready, not 'accepted'."""
+    from bot_mmorpg.plugins.ai_training.schemas import JOB_STATES, TERMINAL_STATES
+
+    js = (ROOT / "tauri-ui" / "js" / "teachplay.js").read_text(encoding="utf-8")
+    assert "review_ready" in TERMINAL_STATES and "accepted" not in JOB_STATES
+    assert (
+        '"accepted"' not in js
+        and 'job.state === "review_ready"' in js
+        and "job.terminal === true" in js
+    )

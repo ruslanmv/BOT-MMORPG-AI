@@ -152,6 +152,10 @@ def test_benchmark_covers_every_published_model():
         if g.get("repo")
         and g.get("kind") != "runnable"
         and not g["repo"].endswith("-bot")
+        and "Helper"
+        not in g.get(
+            "tags", []
+        )  # helpers (e.g. the Wesnoth army picker) are pick tables judged by final-test games
     }
     listed = {name for name, _, _ in mod.CHAMPIONS}
     assert published <= listed, sorted(published - listed)
