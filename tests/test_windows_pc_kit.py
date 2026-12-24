@@ -971,3 +971,37 @@ def test_bar_slots_give_each_match_its_own_write_folder_but_read_bar_data():
         and "--swap" in cmd
     )
     assert tp.hs_seeds("1-5") == [1, 2, 3, 4, 5]
+
+
+def test_rocket_league_series_swaps_sides_and_reads_the_score_from_the_packet():
+    import importlib.util
+    import tomllib
+    from types import SimpleNamespace as NS
+
+    spec = importlib.util.spec_from_file_location(
+        "rl_series", ROOT / "devtools" / "rlbot" / "v5" / "series.py"
+    )
+    s = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(s)
+    blue = tomllib.loads(s.match_toml("bot.toml", "psyonix_pro.toml", "Stadium_P", 0))
+    orange = tomllib.loads(s.match_toml("bot.toml", "psyonix_pro.toml", "Stadium_P", 1))
+    assert (
+        blue["cars"][0]["config_file"].endswith("bot.toml")
+        and "type" not in blue["cars"][0]
+    )
+    assert orange["cars"][0]["type"] == "psyonix" and orange["cars"][1][
+        "config_file"
+    ].endswith("bot.toml")
+    assert (
+        blue["match"]["auto_save_replay"]
+        and blue["mutators"]["match_length"] == "FiveMinutes"
+    )
+    packet = NS(teams=[NS(team_index=0, score=1), NS(team_index=1, score=3)],
+                match_info=NS(is_overtime=False, seconds_elapsed=301.2))  # fmt: skip
+    row = s.result_row(packet, 1, {"match": 2})
+    assert (row["goals_for"], row["goals_against"], row["won"], row["winner"]) == (
+        3,
+        1,
+        True,
+        "A",
+    )
