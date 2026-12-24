@@ -252,3 +252,15 @@ def test_life_ratio_is_part_of_the_neural_mmo_rule():
     assert c["forager"]["ratio"] == 1.691 and c["random"]["ratio"] >= 13
     assert bp.verdict(cfg, c) == "PASS"
     assert bp.verdict(cfg, {**c, "forager": {**c["forager"], "ratio": 1.2}}) == "FAIL"
+
+
+def test_openttd_rule_counts_maps_beaten_and_mean_cash():
+    import bot_package as bp
+
+    cfg = bp.BOTS["openttd"]
+    c = bp.count_finals(cfg)
+    assert round(c["planner"]["mean"]) == 39381 and c["idle"]["beaten_by_ours"] == 9
+    assert bp.verdict(cfg, c) == "PASS"
+    assert (
+        bp.verdict(cfg, {**c, "idle": {**c["idle"], "beaten_by_ours": 7}}) == "FAIL"
+    )  # needs >= 8 maps

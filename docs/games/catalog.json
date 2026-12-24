@@ -3699,9 +3699,85 @@
         {
           "kind": "evidence",
           "label": "🔬 Test clip",
-          "sub": "a final-test game, replayed",
+          "sub": "the AI on new levels",
           "poster": "images/catalog/neural-mmo-bot.jpg",
           "src": "autoteach-neural-mmo-bot.mp4"
+        }
+      ],
+      "tutorial": null,
+      "listed": true,
+      "screenshots": []
+    },
+    {
+      "id": "openttd-bot",
+      "repo": "ruslanmv/autoteach-openttd-bot",
+      "audience": "dev",
+      "badge": "🎮 Runnable",
+      "genre": "strategy",
+      "title": "OpenTTD (the bus company AI that makes money)",
+      "cover": "images/catalog/openttd-bot.jpg",
+      "card_line": "An in-game AI for the free transport tycoon: it picks two towns, builds the road and runs buses for profit.",
+      "score_line": "more cash than doing nothing on 9/10 new maps; mean cash 39,381 vs -4,716 (random route)",
+      "pitch": "OpenTTD is the free, open-source transport tycoon game. Our AI runs a bus company through the game's own AI interface: it chooses a good town pair, builds the road and runs up to 5 buses.",
+      "verdict": {
+        "headline": "9 / 10 maps",
+        "detail": "ended 3 game years with more cash than doing nothing on 9 of 10 new maps; mean cash 39,381 vs -4,716 for a random town pair",
+        "note": "(a real final test, run once; one map lost money because a long hilly road ate the cash)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Runs a bus company by itself: picks towns, builds the road with path-finding, two stops, a depot and 5 buses."
+        ],
+        [
+          "Honest test",
+          "10 new maps: beat doing nothing on 9; mean cash 39,381 vs -4,716 (random pair) and -6,709 (idle)."
+        ],
+        [
+          "The video",
+          "The first months of one final-test map, played again with the game's graphics (the game is deterministic), 5x faster."
+        ],
+        [
+          "What it is",
+          "A hand-written in-game AI script (Squirrel), not a trained network."
+        ],
+        [
+          "Game",
+          "OpenTTD · free · open source · GPL-2.0 (free OpenGFX graphics)"
+        ]
+      ],
+      "tags": [
+        "Runnable",
+        "Bot",
+        "Strategy",
+        "Tycoon",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-openttd-bot",
+        "game": "https://www.openttd.org/"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ],
+        [
+          "Game",
+          "OpenTTD 13 with the free OpenGFX graphics (openttd.org or apt install openttd).",
+          "https://www.openttd.org/downloads/openttd-releases/latest"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "a final-test map, replayed",
+          "poster": "images/catalog/openttd-bot.jpg",
+          "src": "autoteach-openttd-bot.mp4"
         }
       ],
       "tutorial": null,

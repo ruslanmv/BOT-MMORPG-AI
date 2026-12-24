@@ -264,6 +264,30 @@ BOTS = {
         "requirements": {"python": "3.10", "pip": ["nmmo"], "engine": "pip install nmmo (Neural MMO 2.0, CPU is fine)"},
         "needs_note": "`pip install nmmo` (Neural MMO 2.0; CPU is fine)",
     },
+    "openttd": {
+        "repo": "autoteach-openttd-bot",
+        "title": "OpenTTD: the bus company AI that makes money",
+        "game": "OpenTTD 13.4 (GPL-2.0, free OpenGFX graphics; the official NoAI script interface)",
+        "game_id": "openttd",
+        "genre": "strategy",
+        "site": "https://www.openttd.org/",
+        "files": ["devtools/sim_games/ottd_ai/BotRoute/main.nut", "devtools/sim_games/ottd_ai/BotRoute/info.nut",
+                  "devtools/sim_games/ottd_route.py"],
+        "frozen": "85b32e3633251895",
+        "doc": "docs/g09-openttd-route.md",
+        "finals": {"all": "docs/g09-results/final-2000-2009.json"},
+        "compare": {"key": "controller", "ours": "planner", "baselines": ["random", "idle"], "metric": "cash",
+                    "metric_label": "cash after 3 years", "min_beats": {"idle": 8}},
+        "rule": {},
+        "rule_text": "on 10 new maps (seeds 2000-2009, 3 game years, at most 5 buses), planner ends with more cash than idle on >= 8 maps AND its mean cash is higher than random's",
+        "how": "An in-game AI script: picks the town pair (20-70 tiles apart) with the biggest smaller town, builds the road (A*), two bus stops and a depot, and runs up to 5 buses.",
+        "rerun": "python3 devtools/sim_games/ottd_route.py --seeds 2000-2009 --controllers planner,random,idle --out final.json",
+        "video": {"kind": "game_capture", "tool": "OpenTTD with graphics (Xvfb + ffmpeg), the same seed and frozen script; deterministic"},
+        "rights": "distribution_eligible",
+        "limit": "a scripted bus planner through the game's own AI interface; one map of 10 lost money (a long hilly road ate the cash); no competitors.",
+        "requirements": {"game": "OpenTTD 13.4 + OpenGFX (free; apt install openttd, or openttd.org)", "pip": []},
+        "needs_note": "OpenTTD 13 with the free OpenGFX graphics (`apt install openttd`, or openttd.org)",
+    },
     "robocode": {
         "repo": "autoteach-robocode-bot",
         "title": "Robocode Tank Royale: Hunter, the tank that never stops aiming",
@@ -310,20 +334,34 @@ def source(cfg: dict, rel: str) -> bytes:
 
 def count_compare(cfg: dict) -> dict:
     """Comparative finals (one file, our rule and baseline rules on the same seeds): per rule, games, wins and the mean of
-    the metric (0 A.D.: soldiers killed minus soldiers lost)."""
+    the metric (0 A.D.: soldiers killed minus soldiers lost; OpenTTD: cash). 'beats' counts the maps where ours scored more
+    than that baseline on the same seed."""
     c = cfg["compare"]
-    rows = [json.loads(line) for rel in cfg["finals"].values()
-            for line in (REPO / rel).read_text(encoding="utf-8").splitlines() if line.strip()]  # fmt: skip
+    rows = []
+    for rel in cfg["finals"].values():
+        text = (REPO / rel).read_text(encoding="utf-8")
+        if rel.endswith(".json"):  # one JSON file with a 'rows' list (OpenTTD)
+            rows += json.loads(text)["rows"]
+        else:
+            rows += [json.loads(line) for line in text.splitlines() if line.strip()]
+    by = {}
+    for r in rows:
+        by.setdefault(r[c["key"]], {})[r["seed"]] = r
+    ours = by[c["ours"]]
     out = {}
     for name in [c["ours"], *c["baselines"]]:
-        mine = [r for r in rows if r[c["key"]] == name]
+        mine = list(by[name].values())
+        won = sum(1 for r in mine if r.get("win"))
         out[name] = {
             "games": len(mine),
-            "wins": sum(1 for r in mine if r["win"]),
-            "share": round(sum(1 for r in mine if r["win"]) / max(1, len(mine)), 3),
+            "wins": won,
+            "share": round(won / max(1, len(mine)), 3),
             "mean": round(sum(r[c["metric"]] for r in mine) / max(1, len(mine)), 3),
             "per_game": {str(r["seed"]): float(r[c["metric"]]) for r in mine},
         }
+        if name != c["ours"]:  # maps where ours scored more than this baseline
+            out[name]["beaten_by_ours"] = sum(1 for sd, r in by[name].items()
+                                             if sd in ours and ours[sd][c["metric"]] > r[c["metric"]])  # fmt: skip
     return out
 
 
@@ -365,7 +403,9 @@ def count_finals(cfg: dict) -> dict:
             first = r.get("a_first", r.get("planner_first"))
             if "a_side" in r:  # Lux AI S3: each seed twice, sides swapped
                 first = r["a_side"] == 0
-            if "a_parity" in r:  # Neural MMO: even/odd player ids swapped on the second run
+            if (
+                "a_parity" in r
+            ):  # Neural MMO: even/odd player ids swapped on the second run
                 first = r["a_parity"] == 0
             side = r.get("seat", "first" if first else "second")
             if "map" in r:  # StarCraft II: one game per map x enemy race
@@ -387,10 +427,16 @@ def count_finals(cfg: dict) -> dict:
             ),  # = wins/games when there are no draws
             "per_game": per,
         }
-        if cfg.get("min_ratio") and rows and "mean_life_a" in rows[0]:  # Neural MMO: mean life ours vs theirs
+        if (
+            cfg.get("min_ratio") and rows and "mean_life_a" in rows[0]
+        ):  # Neural MMO: mean life ours vs theirs
             la = sum(r["mean_life_a"] for r in rows) / len(rows)
             lb = sum(r["mean_life_b"] for r in rows) / len(rows)
-            out[opp].update(mean_ours=round(la, 1), mean_vs=round(lb, 1), ratio=round(la / max(lb, 1e-9), 3))
+            out[opp].update(
+                mean_ours=round(la, 1),
+                mean_vs=round(lb, 1),
+                ratio=round(la / max(lb, 1e-9), 3),
+            )
     return out
 
 
@@ -410,6 +456,12 @@ def verdict(cfg: dict, counted: dict) -> str:
     if c:  # our rule's mean beats every baseline's, and it wins at least as often as the named baseline
         ours = counted[c["ours"]]
         better = all(ours["mean"] > counted[b]["mean"] for b in c["baselines"])
+        better = better and all(
+            counted[b]["beaten_by_ours"] >= n
+            for b, n in (c.get("min_beats") or {}).items()
+        )
+        if "wins_vs" not in c:
+            return "PASS" if better else "FAIL"
         return (
             "PASS"
             if better and ours["wins"] >= counted[c["wins_vs"]]["wins"]
@@ -422,7 +474,9 @@ def verdict(cfg: dict, counted: dict) -> str:
             and counted[cfg["score_rows"]["vs"]]["ratio"]
             >= cfg["score_rows"]["min_ratio"]
         )
-    for o, m in (cfg.get("min_ratio") or {}).items():  # Neural MMO: and the mean-life ratio per opponent
+    for o, m in (
+        cfg.get("min_ratio") or {}
+    ).items():  # Neural MMO: and the mean-life ratio per opponent
         ok = ok and counted[o].get("ratio", 0) >= m
     return "PASS" if ok else "FAIL"
 
@@ -462,7 +516,16 @@ def build(bot_id: str, out_root: Path) -> dict:
     logs.mkdir()
     for rel in sorted(set(cfg["finals"].values())):
         shutil.copyfile(REPO / rel, logs / Path(rel).name)
-    wins = {o: f"{c['wins']}/{c['games']}" for o, c in counted.items()}
+    if (cfg.get("compare") or {}).get(
+        "min_beats"
+    ):  # OpenTTD: maps where ours beat each baseline
+        wins = {
+            f"maps better than {o}": f"{c['beaten_by_ours']}/{c['games']}"
+            for o, c in counted.items()
+            if "beaten_by_ours" in c
+        }
+    else:
+        wins = {o: f"{c['wins']}/{c['games']}" for o, c in counted.items()}
     man = build_package(
         out, bundle=None, game_id=cfg["game_id"], game=cfg["game"], controller_kind="scripted",
         controller_note="a hand-written bot (rules + search), not a trained network: " + cfg["how"],
@@ -499,9 +562,15 @@ def card(cfg: dict, counted: dict, man: dict) -> str:
             f"{o.replace('_', ' ')}: mean {v['mean']:+.1f}, won {v['wins']}/{v['games']}"
             for o, v in counted.items()
         )
-        head = f"| Rule | Mean {c['metric_label']} | Fights won |\n|---|---|---|"
-        rows = "\n".join(f"| {o.replace('_', ' ')}{' (ours)' if o == c['ours'] else ''} | **{v['mean']:+.1f}** | {v['wins']} / {v['games']} |"
-                         for o, v in counted.items())  # fmt: skip
+        if c.get("min_beats"):  # OpenTTD: maps beaten instead of fights won
+            head = f"| Rule | Mean {c['metric_label']} | Maps where ours did better |\n|---|---|---|"
+            rows = "\n".join(f"| {o.replace('_', ' ')}{' (ours)' if o == c['ours'] else ''} | **{v['mean']:,.0f}** | "
+                             f"{'—' if o == c['ours'] else str(v['beaten_by_ours']) + ' / ' + str(v['games'])} |"
+                             for o, v in counted.items())  # fmt: skip
+        else:
+            head = f"| Rule | Mean {c['metric_label']} | Fights won |\n|---|---|---|"
+            rows = "\n".join(f"| {o.replace('_', ' ')}{' (ours)' if o == c['ours'] else ''} | **{v['mean']:+.1f}** | {v['wins']} / {v['games']} |"
+                             for o, v in counted.items())  # fmt: skip
     else:
         score = ", ".join(
             f"won {c['wins']}/{c['games']} vs {o.replace('_', ' ')}"
@@ -510,7 +579,9 @@ def card(cfg: dict, counted: dict, man: dict) -> str:
         head = "| Opponent | Games won | Needed |\n|---|---|---|"
         rows = "\n".join(f"| {o.replace('_', ' ')} | **{c['wins']} / {c['games']}** | {(str(int(cfg['rule'][o] * 100)) + '%') if cfg['rule'][o] else '—'} |"
                          for o, c in counted.items())  # fmt: skip
-    for o, m in (cfg.get("min_ratio") or {}).items():  # Neural MMO: the mean-life ratio is part of the rule
+    for o, m in (
+        cfg.get("min_ratio") or {}
+    ).items():  # Neural MMO: the mean-life ratio is part of the rule
         c = counted[o]
         rows += f"\n| mean life vs {o}: {c['mean_ours']:,} vs {c['mean_vs']:,} ticks | **{c['ratio']:.2f}x** | {m}x |"
         score += f", {c['ratio']:.2f}x the life vs {o}"
