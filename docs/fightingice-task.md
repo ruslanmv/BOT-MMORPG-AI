@@ -32,3 +32,20 @@ the competition's sound/blind track). That is why the rule below also compares a
   speed, character ZEN on both sides, our AI as P1 in 5 games and P2 in 5; the probe (frozen as it is now) plays the same 10
   games as a baseline.
 - **Pass:** our AI wins **≥ 70% of the 30 rounds** AND wins **more rounds than the probe** in the same 10 games.
+
+## Design results and rule v2 (2026-12-24 06:00; no final has been run)
+Design games, fast mode, 1 game per side (6 rounds) vs MctsAi23i:
+| AI | Rounds won |
+|---|---|
+| fighter v1 (guards a lot, specials, throws) | 1 / 6 |
+| fighter v2 (pressure + specials + anti-air, guards only fireballs) | 3 / 6 |
+| **probe** (walk forward, kick when close) | **6 / 6** |
+
+MctsAi23i loses every round to non-stop kicking, so it cannot tell a good fighter from a 2-rule one, and rule v1
+("≥ 70% vs MctsAi23i AND more rounds than the probe") cannot be passed when the probe wins all 30. Rule v1 was written
+before the probe was measured properly; that was the mistake (lesson recorded). **Rule v2 (replaces v1, written before
+any further tuning and before any final):** final = 10 games (30 rounds) of our fighter **vs the frozen probe**, ZEN on
+both sides, our fighter P1 in 5 games and P2 in 5, normal speed; **pass: our fighter wins ≥ 70% of the 30 rounds**, AND in
+a further 10 games vs MctsAi23i it also wins ≥ 70% of rounds. Probe frozen now: `probe.py` sha256 prefix written at
+freeze time below.
+- Probe frozen: `probe.py` sha256 prefix `f4661215084f318b`.
