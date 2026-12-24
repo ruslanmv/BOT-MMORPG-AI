@@ -37,3 +37,12 @@ game-minutes in 75 s real time (20x).
   swapped = 20 games: team 0 won 10, team 1 won 10, all finished (game length 21-99 min, mean 44.8; 98.6 real
   minutes at 20x). The setup is even. Results: E:/botmmo-results/bar/baseline-mirror-redcomet.jsonl (replays kept).
   The harness's first a_won column was wrong for mirror matches (equal names); fixed to judge by team number.
+- 2026-12-24 08:54 UTC: command center CONFIRMED the rule, with: label it honestly as "a tuned BARb profile (ours) vs
+  default BARb" (controller kind hybrid); baseline mirror on every design map before tuning. Design maps: Red Comet
+  Remake 1.8, Comet Catcher Redux, Altair Crossing. Final maps (once, after freezing the profile hashes): Supreme
+  Isthmus and All That Glitters, seeds 101-110, sides swapped = 40 games, PASS >= 24/40. After a pass: 60 s evidence
+  capture (1080p30, cursor hidden), upload_capture --game bar.
+- 2026-12-24: maps downloaded with BAR's pr-downloader under their exact names: "Comet Catcher Redux",
+  "Altair_Crossing_V4.1", "Supreme Isthmus v1.8", "All That Glitters v2.2" (the unversioned names fail).
+- 2026-12-24: bar_match.py --window-pos X,Y moves the engine window (the engine ignores WindowPosX/Y) so BAR matches
+  can run while another game is filmed. Baseline mirrors on Comet Catcher Redux and Altair Crossing started.
