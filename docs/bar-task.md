@@ -46,3 +46,11 @@ game-minutes in 75 s real time (20x).
   "Altair_Crossing_V4.1", "Supreme Isthmus v1.8", "All That Glitters v2.2" (the unversioned names fail).
 - 2026-12-24: bar_match.py --window-pos X,Y moves the engine window (the engine ignores WindowPosX/Y) so BAR matches
   can run while another game is filmed. Baseline mirrors on Comet Catcher Redux and Altair Crossing started.
+- 2026-12-24: default BARb loads the GAME's "hard" profile (LuaRules/Configs/BARb/stable, inside the game package), not
+  the engine's "dev" (attack quota 60 vs 30, raid [6, 150] vs [9, 420]). Tuning therefore starts from a copy of the
+  game's hard profile ("game-hard", extracted from the rapid pool), never from dev.
+- Tuning round 1 (written before it runs): Red Comet Remake 1.8, seeds 1-5, sides swapped = 10 games per profile vs
+  default BARb. Control "game-hard" (no change; must come out about even). Candidates, one change each vs hard:
+  c1 quota.attack 40 (attack earlier), c2 quota.attack 90 (attack later), c3 retreat.fighter [0.35, 1.0] (fight
+  longer), c4 economy.buildpower 1.5. A candidate goes on only with clearly more than half; noisy 10-game screens are
+  re-checked on the other design maps before anything is frozen. devtools/bar/tune_round.sh.
