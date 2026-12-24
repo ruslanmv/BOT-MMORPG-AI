@@ -27,9 +27,20 @@ PROGRAMDATA = Path(os.environ.get("PROGRAMDATA", "C:/ProgramData"))
 GAMES = Path(os.environ.get("BOTMMO_GAMES_DRIVE", "E:/"))
 
 
+# Owner, 2026-12-24: an external drive (H:) also holds games (Dota 2 in H:\SteamLibrary); C: stays free.
+GAME_DRIVES = {
+    d.strip().upper()
+    for d in os.environ.get("BOTMMO_GAME_DRIVES", "E:,H:").split(",")
+    if d.strip()
+}
+
+
 def on_games_drive(path) -> bool:
     # Windows drive letters, read the same way on any OS (the command center checks this on Linux)
-    return bool(path) and PureWindowsPath(str(path)).drive.upper() == PureWindowsPath(str(GAMES)).drive.upper()
+    if not path:
+        return False
+    drive = PureWindowsPath(str(path)).drive.upper()
+    return drive == PureWindowsPath(str(GAMES)).drive.upper() or drive in GAME_DRIVES
 
 
 def with_drive_note(status: dict, installed) -> dict:
