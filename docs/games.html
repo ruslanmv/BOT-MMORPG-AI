@@ -516,6 +516,7 @@ footer a{color:var(--gold)}
 @media (prefers-reduced-motion: reduce){#readyShelf .game{transition:none}#readyShelf .game:hover{transform:none}}
 .shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:22px}
 .shelf>.game[hidden]{display:none}
+.shelf:focus{outline:none} /* games/pager.js moves focus here after a page change, so Tab reaches the new games next */
 /* pagination (games/pager.js): 12 games per page */
 .pager{display:flex;flex-direction:column;align-items:center;gap:12px;margin:28px 0 6px}
 .pager:empty{display:none}
