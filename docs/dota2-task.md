@@ -42,3 +42,9 @@ lobby can be recorded with `devtools/windows_pc/game_record.py --title "Dota 2"`
 
 - 2026-12-24: Dota 2 found by `prepare_game.py status dota2` (Steam library list), bot scripts copied into
   `H:\SteamLibrary\steamapps\common\dota 2 beta\game\dota\scripts\vscripts\bots`. Rule drafted.
+- 2026-12-24: how a lobby works on this PC: PLAY DOTA > Custom Lobbies > Create; Server Location Local Host; Bot
+  Settings: Fill Empty Slots With Bots, Hard, Default Bots (both sides); don't use Edit afterwards (it reset bots to
+  NONE); the owner leaves the team slots through Toggle Broadcast Channels > join a channel (Spectators stays NO).
+  The match log is console.<match_id>.log next to console.log; the winner line is "Match signout: ... Winning team = N"
+  plus "winning_team: DOTA_GC_TEAM_GOOD_GUYS|BAD_GUYS".
+- Baseline game 1 (match 9165350928): Dire won in 42:04, kills 29-26 (docs/dota2-results/baseline-valve-hard.jsonl).
