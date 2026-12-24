@@ -52,6 +52,18 @@ graphics, so videos and a tutorial need a PC with StarCraft II to record the rep
 (the owner's login) and uploading the bot; it costs nothing.
 **Next (new rule first):** Harder and VeryHard AI.
 
+## Commander L2 final (rule written 2026-12-24, before any game)
+The learned **Commander** (docs/sc2-commander-design.md) on top of Skyfleet's skills, P5 champion.
+- **Frozen:** `model.pth` sha256 `ebc18a524c154b4785899a82577d03bfe949068cb56730d9fe9b49fe44759405`
+  (private handoff `sc2-commander/models/p5-champion/`). `devtools/sc2/commander/final.py` refuses any other file.
+- **Games:** the 4 final maps (EphemeronLE, WorldofSleepersLE, DiscoBloodbathLE, WintersGateLE; never used for
+  Commander training or design checks) × 3 races × **Harder** and **VeryHard** × 2 = 48 games, seeds 9101-9148, 30-min
+  game-time limit (a timeout is not a win). A crashed game counts as a loss; no re-runs.
+- **Pass:** the Commander wins **≥ 70 %** (≥ 17/24) vs Harder **and** ≥ 70 % vs VeryHard. Otherwise FAIL, recorded.
+- **Reported, not part of the rule:** the Skyfleet teacher on the same 48 games.
+- Run once on the PC (`sc2_commander_final`); results in `docs/starcraft2-results/commander-l2.jsonl` + `verdict.json`.
+- StarCraft II is `official_ai_license`: nothing from this is published without the owner's review.
+
 ## Demonstration matches (2026-12-20, for video production; NOT the final test)
 New seeds (9001-9003), design maps, the same frozen bot (`bots.py` sha `fac31bd1…`, checked by
 `devtools/sc2/demo.py`, which adds a snapshot log every 10 game-seconds and saves the native replay).

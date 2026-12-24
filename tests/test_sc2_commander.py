@@ -157,3 +157,41 @@ def test_commander_bot_keeps_playing_after_losing_every_base():
         else army
     )
     assert "if self.townhalls" in army and "self.start_location" in army
+
+
+def test_commander_l2_final_plan_and_freeze(tmp_path):
+    import sys
+
+    sys.path.insert(
+        0, str(Path(__file__).resolve().parents[1] / "devtools" / "sc2" / "commander")
+    )
+    import final
+    from gen_data import FINAL_MAPS, TRAIN_MAPS
+
+    g = final.games()
+    assert (
+        len(g) == 48
+        and {x["map"] for x in g} == set(FINAL_MAPS)
+        and not {x["map"] for x in g} & set(TRAIN_MAPS)
+    )
+    assert [x["seed"] for x in g] == list(range(9101, 9149))
+    rows = [
+        dict(x, who="model", won=i % 24 < 16) for i, x in enumerate(g)
+    ]  # 16/24 each: below 70 %
+    assert final.verdict(rows)["verdict"] == "FAIL"
+    (tmp_path / "model.pth").write_bytes(b"not the champion")
+    with pytest.raises(SystemExit, match="refused"):
+        final.main(
+            [
+                "--model",
+                str(tmp_path),
+                "--frozen",
+                "ebc18a524c154b47",
+                "--out",
+                str(tmp_path / "o"),
+            ]
+        )
+    rule = (
+        Path(__file__).resolve().parents[1] / "docs" / "starcraft2-task.md"
+    ).read_text(encoding="utf-8")
+    assert "ebc18a524c154b4785899a82577d03bfe949068cb56730d9fe9b49fe44759405" in rule

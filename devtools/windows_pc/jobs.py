@@ -57,6 +57,7 @@ KINDS = {
     "and login (venvs, bot files, scripts, folders, a dry run without the game); install nothing, log in nowhere; report "
     "the exact steps left for the owner (section 11)",
     "sc2_commander_check": "set SC2PATH; PY=.dev-data/sims/venv-sc2/Scripts/python bash devtools/sc2/commander/check_vs_teacher.sh <params.model> <params.difficulty> <params.out> (Commander vs the Skyfleet teacher on the same 6 seeds, TRAINING maps only; design check, not a final; at most 6 SC2 games at once)",
+    "sc2_commander_final": "set SC2PATH; .dev-data/sims/venv-sc2 python devtools/sc2/commander/final.py --model <params.model> --frozen <params.frozen> --out <params.out> --parallel <params.parallel> (Commander L2 FINAL, run ONCE: final maps x 3 races x Harder/VeryHard x 2 + the teacher on the same games; rule in docs/starcraft2-task.md; SC2 pinned to the NVIDIA GPU; commit final.jsonl + verdict.json to docs/starcraft2-results/commander-l2/ via push_results)",
     "sc2_improve": "set SC2PATH; .dev-data/sims/venv-sc2 python devtools/sc2/commander/improve.py --start <params.start> --data "
     "<params.data> --out <params.out> --rounds <params.rounds> --games <params.games> --difficulties <params.difficulties> "
     "--parallel <params.parallel> (StarCraft II Commander P5, expert iteration on training maps; resumable per round; report "
