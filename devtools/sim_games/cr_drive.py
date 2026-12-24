@@ -40,7 +40,9 @@ from bot_mmorpg.plugins.gameplay import adapter as gp  # noqa: E402
 
 STEPS = 1000
 SKIP = 50  # the camera zooms in during the first steps
-TARGET_KMH = float(os.environ.get("CR_TARGET_KMH", "30"))  # the shared speed rule (CarRacing speed units); harder tests raise it
+TARGET_KMH = float(
+    os.environ.get("CR_TARGET_KMH", "30")
+)  # the shared speed rule (CarRacing speed units); harder tests raise it
 STEER_BINS = {
     "hard_left": -0.8,
     "left": -0.35,
@@ -228,26 +230,47 @@ class Student:
         from PIL import Image
         import numpy as np
 
-        x = np.asarray(Image.fromarray(np.ascontiguousarray(image)).resize((self.w, self.h)))
+        x = np.asarray(
+            Image.fromarray(np.ascontiguousarray(image)).resize((self.w, self.h))
+        )
         with self.torch.no_grad():
-            t = self.torch.from_numpy(x.copy()[None]).permute(0, 3, 1, 2).float().div(255)
+            t = (
+                self.torch.from_numpy(x.copy()[None])
+                .permute(0, 3, 1, 2)
+                .float()
+                .div(255)
+            )
             p = self.torch.softmax(self.model(t)[0], 0).tolist()
         return float(sum(pi * self.bins[c] for pi, c in zip(p, self.classes)))
 
 
 # v2 "smooth hands": blended steering, eased (EMA) and limited per step like a person's hands (50 steps/s)
-SMOOTH_ALPHA = float(os.environ.get("CR_SMOOTH_ALPHA", "0.5"))  # weight of the previous steering
-SMOOTH_MAX_STEP = float(os.environ.get("CR_SMOOTH_MAX_STEP", "0.08"))  # most the wheel turns per step
+SMOOTH_ALPHA = float(
+    os.environ.get("CR_SMOOTH_ALPHA", "0.5")
+)  # weight of the previous steering
+SMOOTH_MAX_STEP = float(
+    os.environ.get("CR_SMOOTH_MAX_STEP", "0.08")
+)  # most the wheel turns per step
 
 
-SMOOTH_DEADBAND = float(os.environ.get("CR_SMOOTH_DEADBAND", "0"))  # ignore target changes smaller than this
+SMOOTH_DEADBAND = float(
+    os.environ.get("CR_SMOOTH_DEADBAND", "0")
+)  # ignore target changes smaller than this
 
 
-def smooth_steer(prev: float, target: float, alpha: float = None, max_step: float = None, deadband: float = None) -> float:
+def smooth_steer(
+    prev: float,
+    target: float,
+    alpha: float = None,
+    max_step: float = None,
+    deadband: float = None,
+) -> float:
     a = SMOOTH_ALPHA if alpha is None else alpha
     m = SMOOTH_MAX_STEP if max_step is None else max_step
     db = SMOOTH_DEADBAND if deadband is None else deadband
-    if abs(target - prev) < db:  # a tiny correction: keep the wheel where it is (no left-right dithering)
+    if (
+        abs(target - prev) < db
+    ):  # a tiny correction: keep the wheel where it is (no left-right dithering)
         return prev
     want = a * prev + (1 - a) * target
     return max(prev - m, min(prev + m, want))
@@ -256,9 +279,15 @@ def smooth_steer(prev: float, target: float, alpha: float = None, max_step: floa
 def wobble(steers: list) -> dict:
     """How wobbly the steering was: mean |change| per step and direction flips per 100 steps."""
     d = [b - a for a, b in zip(steers, steers[1:])]
-    moves = [x for x in d if abs(x) > 0.02]  # real wheel movements (holding still is skipped)
-    flips = sum(1 for x, y in zip(moves, moves[1:]) if (x > 0) != (y > 0))  # left<->right reversals
-    big = [x for x in d if abs(x) >= 0.05]  # moves big enough to see in the video (report only)
+    moves = [
+        x for x in d if abs(x) > 0.02
+    ]  # real wheel movements (holding still is skipped)
+    flips = sum(
+        1 for x, y in zip(moves, moves[1:]) if (x > 0) != (y > 0)
+    )  # left<->right reversals
+    big = [
+        x for x in d if abs(x) >= 0.05
+    ]  # moves big enough to see in the video (report only)
     big_flips = sum(1 for x, y in zip(big, big[1:]) if (x > 0) != (y > 0))
     return {"mean_abs_dsteer": round(sum(abs(x) for x in d) / max(1, len(d)), 4),
             "flips_per_100": round(100 * flips / max(1, len(d)), 2),
@@ -281,8 +310,13 @@ def make_policy(kind: str, ad: CarRacingAdapter, rnd: random.Random,
         if kind == "teacher":
             return teacher(ad, rnd)
         if kind == "smooth_teacher":  # v2 teacher with the shared speed rule
-            return {"steer": smooth_teacher_steer(ad, state), **speed_rule(obs.info["speed"])}
-        if kind == "teacher_rule":  # the teacher's steering with the shared speed rule (best case at a set speed)
+            return {
+                "steer": smooth_teacher_steer(ad, state),
+                **speed_rule(obs.info["speed"]),
+            }
+        if (
+            kind == "teacher_rule"
+        ):  # the teacher's steering with the shared speed rule (best case at a set speed)
             return {"steer": teacher(ad, rnd)["steer"], **speed_rule(obs.info["speed"])}
         if kind == "straight":
             s = 0.0
@@ -291,7 +325,9 @@ def make_policy(kind: str, ad: CarRacingAdapter, rnd: random.Random,
                 state["steer"] = rnd.choice(list(STEER_BINS.values()))
             s = state["steer"]
         elif kind == "student_smooth":
-            state["smooth"] = s = smooth_steer(state["smooth"], student.steer_expected(obs.image))
+            state["smooth"] = s = smooth_steer(
+                state["smooth"], student.steer_expected(obs.image)
+            )
         else:
             s = student.steer(obs.image)
         return {"steer": s, **speed_rule(obs.info["speed"])}
@@ -345,7 +381,11 @@ def write_video(frames: list, path: Path, label: str, row: dict) -> None:
 
 def evaluate(args) -> dict:
     ad = CarRacingAdapter()
-    student = Student(Path(args.bundle)) if args.controller in ("student", "student_smooth") else None
+    student = (
+        Student(Path(args.bundle))
+        if args.controller in ("student", "student_smooth")
+        else None
+    )
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     results = []
@@ -354,7 +394,9 @@ def evaluate(args) -> dict:
         ad.video = [] if (args.video and k == 0) else None
         rec = gp.EventRecorder(out / f"events-{args.controller}-{seed}.jsonl")
         pol = make_policy(args.controller, ad, rnd, student)
-        loop = gp.ControlLoop(ad, pol, SOURCE[args.controller], rec, max_steps=STEPS + 5)
+        loop = gp.ControlLoop(
+            ad, pol, SOURCE[args.controller], rec, max_steps=STEPS + 5
+        )
         r = loop.run(seed, "drive")
         rec.close()
         row = {"seed": seed, "reason": r["reason"], **r["status"], **wobble(pol.steers)}
@@ -376,7 +418,9 @@ def evaluate(args) -> dict:
         "mean_grass_share": round(sum(r["grass_share"] for r in results) / n, 4),
         "mean_abs_dsteer": round(sum(r["mean_abs_dsteer"] for r in results) / n, 4),
         "flips_per_100": round(sum(r["flips_per_100"] for r in results) / n, 2),
-        "visible_flips_per_100": round(sum(r["visible_flips_per_100"] for r in results) / n, 2),
+        "visible_flips_per_100": round(
+            sum(r["visible_flips_per_100"] for r in results) / n, 2
+        ),
         "results": results,
     }
     (out / f"summary-{args.controller}.json").write_text(json.dumps(summary, indent=1))
@@ -401,14 +445,21 @@ def record(args) -> dict:
         wobble = {"left": 0}
         tstate: dict = {}  # the smooth teacher's eased hands (one per track)
 
-        def pol(obs: gp.Observation, ep=ep, rnd=rnd, wobble=wobble, tstate=tstate) -> Dict[str, float]:
+        def pol(
+            obs: gp.Observation, ep=ep, rnd=rnd, wobble=wobble, tstate=tstate
+        ) -> Dict[str, float]:
             nonlocal n
             if args.smooth_teacher:  # v2: calm labels (with the shared speed rule)
-                label = {"steer": smooth_teacher_steer(ad, tstate), **speed_rule(obs.info["speed"])}
+                label = {
+                    "steer": smooth_teacher_steer(ad, tstate),
+                    **speed_rule(obs.info["speed"]),
+                }
             else:
                 label = teacher(ad, rnd)
             act = dict(label)
-            if args.speed_rule:  # the teacher steers, the shared speed rule holds CR_TARGET_KMH
+            if (
+                args.speed_rule
+            ):  # the teacher steers, the shared speed rule holds CR_TARGET_KMH
                 act = {"steer": label["steer"], **speed_rule(obs.info["speed"])}
             if student is not None and rnd.random() >= args.beta:
                 act = {
@@ -452,8 +503,16 @@ def main(argv=None) -> int:
     r.add_argument("--perturb", type=float, default=0.02)
     r.add_argument("--bundle")
     r.add_argument("--beta", type=float, default=0.5)
-    r.add_argument("--speed-rule", action="store_true", help="teacher steering + the shared speed rule (CR_TARGET_KMH)")
-    r.add_argument("--smooth-teacher", action="store_true", help="v2: the smooth teacher labels (no jitter)")
+    r.add_argument(
+        "--speed-rule",
+        action="store_true",
+        help="teacher steering + the shared speed rule (CR_TARGET_KMH)",
+    )
+    r.add_argument(
+        "--smooth-teacher",
+        action="store_true",
+        help="v2: the smooth teacher labels (no jitter)",
+    )
     e = sub.add_parser("eval")
     e.add_argument("--controller", choices=sorted(SOURCE), required=True)
     e.add_argument("--bundle")

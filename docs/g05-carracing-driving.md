@@ -140,3 +140,27 @@ steps** (random noise every step + a sharp 5-tiles-ahead rule). Smoothing v1 aft
   the rule stays as written. A report-only count of **visible** reversals (moves ≥ 0.05 per step) is added.
 - **Frozen:** model.pth sha256 `94fa7bc1d0815db67fec100d2d70725debf2005b440d9170e0ccd41793e28506`
   (job_669202633916); play-time setting CR_SMOOTH_ALPHA=0.7, CR_SMOOTH_MAX_STEP=0.05, CR_SMOOTH_DEADBAND=0.
+
+### Final test — run once (tracks 400-409, 2026-12-24)
+
+| Track | v2 covered (grass) | v2 reversals / visible | v1 covered | v1 reversals | straight covered |
+|---|---|---|---|---|---|
+| 400 | 0.69 (0.00) | 4.0 / 1.3 | 0.69 | 8.2 | 0.08 |
+| 401 | 0.58 (0.00) | 4.6 / 1.9 | 0.56 | 7.0 | 0.07 |
+| 402 | 0.48 (0.01) | 3.0 / 2.2 | 0.58 | 6.3 | 0.12 |
+| 403 | 0.59 (0.00) | 4.2 / 1.9 | 0.57 | 6.8 | 0.07 |
+| 404 | 0.62 (0.00) | 3.7 / 2.2 | 0.61 | 7.3 | 0.08 |
+| 405 | 0.59 (0.00) | 3.7 / 1.4 | 0.58 | 8.3 | 0.07 |
+| 406 | 0.64 (0.00) | 4.8 / 1.0 | 0.60 | 7.2 | 0.07 |
+| 407 | 0.63 (0.00) | 4.0 / 1.6 | 0.59 | 7.9 | 0.07 |
+| 408 | 0.60 (0.00) | 7.1 / 2.9 | 0.59 | 8.4 | 0.07 |
+| 409 | 0.54 (0.01) | 3.8 / 2.5 | 0.56 | 6.8 | 0.07 |
+| **Mean** | **0.597 (0.003)** | **4.28 / 1.89** | 0.594 | 7.44 | 0.078 |
+
+Steering change per step: v2 **0.0212**, v1 0.0821 (4x calmer). All 30 runs ended normally.
+
+**Verdict by the rule as written: FAIL (narrowly).** (1) ✅ 0.597 ≥ straight 0.078 + 0.25 and ≥ 0.40, grass 0.003 ≤ 0.25.
+(2) ❌ reversals 4.28 > 0.5 × v1 7.44 = 3.72; ✅ steering change 0.0212 ≤ 0.6 × 0.0821. (3) ✅ 0.597 ≥ 0.9 × 0.5944.
+What it shows: v2 drives as far as v1 with about 4x calmer steering and 4x fewer visible reversals (1.9 vs 7.4 per 100
+steps), but it still makes small corrections more often than the rule allowed (the rule asked for fewer reversals
+than even the smooth teacher makes). Not published as a PASS; the owner decides on a new video. Tracks 400-409 are now used.
