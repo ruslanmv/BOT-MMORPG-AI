@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import random
 import sys
 import time
@@ -39,7 +40,7 @@ from bot_mmorpg.plugins.gameplay import adapter as gp  # noqa: E402
 
 STEPS = 1000
 SKIP = 50  # the camera zooms in during the first steps
-TARGET_KMH = 30.0  # the shared speed rule (CarRacing speed units)
+TARGET_KMH = float(os.environ.get("CR_TARGET_KMH", "30"))  # the shared speed rule (CarRacing speed units); harder tests raise it
 STEER_BINS = {
     "hard_left": -0.8,
     "left": -0.35,

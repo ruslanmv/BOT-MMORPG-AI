@@ -78,3 +78,21 @@ every model already does. The next benchmark must make steering quality matter: 
 test (e.g. a higher target speed where late or jittery steering leaves the road, and/or a game where the
 answer depends on motion, like SuperTuxKart's Kart Pilot), written before it is run.
 Data: `.dev-data/sims/bench/` (models, train logs, per-track events). Harness: `devtools/sim_games/arch_bench.py`.
+
+## Harder test v2 (written 2026-12-24, before any benchmark model drove at this speed)
+**Why:** the first test saturated (any car that stays on the road covers ~0.58). **Headroom check, references only**
+(the published student v1 on validation tracks 200-204, no benchmark model used): 30 km/h 0.58 (grass 0.00),
+45 km/h 0.81 (0.00), **60 km/h 0.36 (grass 0.55)**, 75 km/h 0.24 (0.73). At 60 km/h late or jittery steering leaves
+the road, and a perfect driver would cover about 1.0, so better steering *can* score higher.
+
+**Setup:** the same 8 trained models (no retraining; all were trained on the same 30 km/h data, so this tests how
+well each steers when things happen faster), speed rule target **60 km/h** (`CR_TARGET_KMH=60`), decisions every 2nd
+step as before. Validation 200-204 reported only; **test: new tracks 500-519, run once**, every process on 1 CPU
+thread, at most 4 at a time; the published student v1 runs alone as the reference.
+
+**Rule v2:** score = mean track covered on the 20 test tracks (mean of 2 seeds); grass share reported.
+1. **Temporal helps at speed** if B or C ≥ A + 0.05.
+2. **TCN is the better time model** if B ≥ C - 0.02 and B's latency ≤ C's × 1.2 (latencies from above).
+3. **MobileNetV4 is worth it** if D ≥ B + 0.03 and D's latency ≤ B's × 1.2.
+A pass here is still offline evidence on one game: the rollout policy above applies (a second game must agree, then
+opt-in; the default stays).
