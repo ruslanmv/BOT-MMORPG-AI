@@ -159,3 +159,6 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
 - **Warzone 2100 scripts share one global namespace with the engine (2026-12-24).** A constant named `FACTORY` silently
   stopped our AI from loading (the slot then plays with no AI, which looks like a normal loss). Prefix every global, and
   always check the log for "Unable to ready instance" before reading results.
+- **Measure the baseline against the opponent before writing a rule that compares to it (2026-12-24, DareFightingICE).**
+  The 2-rule probe beat the built-in MctsAi23i in 6/6 rounds, which made "beat MctsAi23i and the probe" impossible to
+  pass. Rule v2 (before any final) makes the probe the main opponent.
