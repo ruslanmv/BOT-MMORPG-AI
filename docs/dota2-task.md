@@ -52,3 +52,7 @@ lobby can be recorded with `devtools/windows_pc/game_record.py --title "Dota 2"`
   desktop (other app windows were in front), so it is unusable and stays private on E:. Baseline games are not
   recorded (the result comes from the log). Our bot's games are filmed only with --on-top while the owner is not
   using the PC. devtools/dota2/watch_lobby.py finds each new match log and writes its result line.
+- 2026-12-24: the PC worker can make a lobby itself with computer use (owner allowed it): Dota accepts only real mouse
+  input, so it needs full-screen control for about a minute. Path: PLAY DOTA > Custom Lobbies > + CREATE (Dota
+  remembers the last settings: Local Host, Hard/Hard, Fill Empty Slots) > the broadcast panel opens > NEW CHANNEL
+  (joins it, both teams empty) > START GAME. Then release full control; watch_lobby.py scores the match from its log.
