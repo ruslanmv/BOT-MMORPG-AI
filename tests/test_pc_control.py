@@ -181,3 +181,50 @@ def test_input_record_refuses_never_list_games():
     rec = _load("input_record", "devtools/pc_control/input_record.py")
     with pytest.raises(rec.control.ControlError):
         rec.record("GenshinImpact.exe", 1, Path("x.npz"))
+
+
+def test_recording_becomes_a_safe_dataset_with_the_apps_keyboard_slots(
+    tmp_path, monkeypatch
+):
+    np = pytest.importorskip("numpy")
+    conv = _load("recording_to_dataset", "devtools/pc_control/recording_to_dataset.py")
+    assert conv.keys_to_slot({"W", "A"}) == conv.CLASSES.index("move_forward_left")
+    assert conv.keys_to_slot({"W"}) == conv.CLASSES.index("move_forward")
+    assert conv.keys_to_slot(set()) == conv.CLASSES.index("no_keys")
+    rec = _load("input_record", "devtools/pc_control/input_record.py")
+    n = 12
+    video = tmp_path / "play.mp4"
+    video.write_bytes(b"x")
+    video.with_suffix(".json").write_text(
+        json.dumps({"fps": 10, "video_t_start": 100.0})
+    )
+    keys = np.zeros((n, len(rec.KEY_LIST)), dtype=np.uint8)
+    keys[:6, rec.KEY_LIST.index("W")] = 1
+    fg = np.array([1] * 9 + [0] * 3, dtype=np.uint8)  # last frames: game not in front
+    mouse = np.zeros((n, 10), dtype=np.float32)
+    mouse[:, 2] = -1.0  # dx signed: maps to 0.0
+    np.savez_compressed(video.with_suffix(".inputs.npz"), t=100.0 + np.arange(n) / 10, mouse=mouse, keys=keys, fg=fg,
+                        rect=np.zeros((n, 4), dtype=np.int32))  # fmt: skip
+    video.with_suffix(".inputs.json").write_text(
+        json.dumps({"keys": rec.KEY_LIST, "mouse_labels": rec.MOUSE_LABELS})
+    )
+    monkeypatch.setattr(
+        conv,
+        "read_frames",
+        lambda v, fps, size: np.zeros((n, 18, 32, 3), dtype=np.uint8),
+    )
+    out = conv.convert(video, "play-set", "testgame", tmp_path / "ds", (32, 18))
+    assert out["frames"] == n and out["frames_in_play"] == 9
+    from bot_mmorpg.plugins.ai_training.dataset import load_episode, load_manifest
+
+    m = load_manifest(tmp_path / "ds", "play-set")
+    frames, labels, mask = load_episode(tmp_path / "ds", "play-set", m["episodes"][0])
+    assert m["episodes"][0]["provenance"] == "human_recorded"
+    assert labels[0] == conv.CLASSES.index("move_forward") and labels[
+        8
+    ] == conv.CLASSES.index("no_keys")
+    assert mask.tolist() == [True] * 9 + [False] * 3
+    with np.load(
+        tmp_path / "ds" / "play-set" / "episodes" / "play.mouse.npz", allow_pickle=False
+    ) as z:
+        assert z["mouse"].shape == (n, 10) and float(z["mouse"][0, 2]) == 0.0

@@ -61,3 +61,16 @@ the model answers with ONE JSON action → `control.py` does it (all guards appl
    are allowed (write the `scope`), `never` if its rules forbid bots.
 3. Write a recipe in `recipes.json` from what the screens look like, test it with `--dry-run`, then for real.
 4. Add a test line in `tests/test_pc_control.py`.
+
+## Recording the owner's own play as training data
+
+For games where the owner plays and the model learns from it (the base program's way: picture in, action out):
+
+1. `python devtools/windows_pc/game_record.py --title "<window title>" --exe <game.exe> --seconds 600 --inputs --out E:/rec/<game>/play1.mp4`
+   films the game window and, at the same time, records the owner's mouse and keys (`play1.inputs.npz`, same values
+   as `collect_data.py --mouse`) only while the game window is in front. The game must be on the policy's capture or
+   input list; the never list is refused.
+2. `.venv/Scripts/python devtools/pc_control/recording_to_dataset.py E:/rec/<game>/play1.mp4 --dataset <game>-play --game <game_id>`
+   adds the recording to an AutoTeach dataset (`.dev-data/datasets/<game>-play`), ready for the trainer. Record at
+   least 3 sessions: the dataset check needs 3 episodes for separate train, validation and test sets.
+
