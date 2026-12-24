@@ -294,8 +294,12 @@ making a model, what we did about it now, and what the release still needs.
   already saves the 10-value mouse vector; the PC tools filmed video only, so footage of real play had no labels to
   learn from. Done now: `devtools/pc_control/input_record.py` and `game_record.py --inputs` write
   `<video>.inputs.npz` (mouse `[x, y, dx, dy, vx, vy, lmb, rmb, mmb, scroll]` normalized to the game window, the base
-  key list, a front/back flag) next to the video, only while the game window is in front. Still to do: a loader that
-  turns video + `.inputs.npz` into the trainer's dataset format, a UI switch, and the base key list's missing `0`.
+  key list, a front/back flag) next to the video, only while the game window is in front. Also done:
+  `devtools/pc_control/recording_to_dataset.py` turns video + `.inputs.npz` into the AutoTeach dataset (safe `.npz`,
+  labels = the app's 9 keyboard slots, frames out of play masked, mouse block in `<episode>.mouse.npz`); checked with
+  the app's own loader. Still to do: a trainer head that uses the mouse file, a UI switch, game-specific key maps (the
+  9 movement slots fit driving games; an MMORPG needs skills, targeting and camera keys), and the base key list's
+  missing `0`.
 - [ ] **Film the game window, never a screen area.** The first Dota video showed the desktop and private windows because
   another window covered the game. Fixed: Windows Graphics Capture of the window itself (`--method window`, default).
   Release: the app's recorder should capture the same way.

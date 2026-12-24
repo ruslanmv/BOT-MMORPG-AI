@@ -41,8 +41,26 @@ def python_for_inputs() -> str:
     import os
 
     env = os.environ.get("BOTMMO_PYTHON")
-    venv = ROOT / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
-    return env or (str(venv) if venv.exists() else sys.executable)
+    if env:
+        return env
+    rel = "Scripts/python.exe" if os.name == "nt" else "bin/python"
+    # a git worktree has no .venv of its own: use the main checkout's (the first entry of `git worktree list`)
+    for base in (ROOT, _main_checkout()):
+        if base and (base / ".venv" / rel).exists():
+            return str(base / ".venv" / rel)
+    return sys.executable
+
+
+def _main_checkout():
+    try:
+        out = subprocess.run(["git", "-C", str(ROOT), "worktree", "list", "--porcelain"],
+                             capture_output=True, text=True, timeout=10).stdout  # fmt: skip
+    except (OSError, subprocess.SubprocessError):
+        return None
+    first = next(
+        (ln[9:] for ln in out.splitlines() if ln.startswith("worktree ")), None
+    )
+    return Path(first) if first else None
 
 
 def start_inputs(a, out: Path):
@@ -82,8 +100,16 @@ def record_window(a, out: Path) -> int:
             "note": "the game window's own pixels; no desktop, no cursor, no overlay, no input sent to the game",
             "video_t_start": t_video}  # fmt: skip
     if inputs is not None:
-        inputs.wait(timeout=120)
-        meta["inputs"] = out.with_suffix(".inputs.npz").name
+        code = inputs.wait(timeout=120)
+        npz = out.with_suffix(".inputs.npz")
+        if code == 0 and npz.exists():
+            meta["inputs"] = npz.name
+        else:  # never a silent video-only recording when inputs were asked for
+            meta["inputs"] = None
+            meta["inputs_error"] = (
+                f"input_record.py exited {code}; see its output (Python: {python_for_inputs()})"
+            )
+            print("WARNING: " + meta["inputs_error"], file=sys.stderr)
     out.with_suffix(".json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
     print(json.dumps(meta))
     return 0 if out.exists() else 1
