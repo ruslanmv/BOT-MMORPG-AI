@@ -515,6 +515,18 @@ footer a{color:var(--gold)}
 #readyShelf .game:hover,#readyShelf .game:focus-within{transform:translateY(-3px);box-shadow:0 10px 30px rgba(0,240,255,.12)}
 @media (prefers-reduced-motion: reduce){#readyShelf .game{transition:none}#readyShelf .game:hover{transform:none}}
 .shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:22px}
+.shelf>.game[hidden]{display:none}
+/* pagination (games/pager.js): 12 games per page */
+.pager{display:flex;flex-direction:column;align-items:center;gap:12px;margin:28px 0 6px}
+.pager:empty{display:none}
+.pg-info{color:var(--text-dim,#9aa4b8);font-size:14px}
+.pg-row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.pg{min-width:44px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--border);background:var(--bg-glass);color:var(--text);font:inherit;font-weight:600;cursor:pointer}
+.pg:hover:not(:disabled){border-color:var(--cyan)}
+.pg.on{border-color:var(--cyan);color:#06121a;background:var(--cyan)}
+.pg:disabled{opacity:.4;cursor:default}
+.pg:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.pg-gap{align-self:center;color:var(--text-dim,#9aa4b8);padding:0 4px}
 .game{background:var(--bg-glass);border:1px solid var(--border);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;transition:transform .2s,border-color .2s}
 .game:hover{transform:translateY(-4px);border-color:var(--cyan)}
 .game .cover{position:relative;aspect-ratio:16/9;background:linear-gradient(135deg,#1b1f3a,#0b2a3a);display:flex;align-items:center;justify-content:center;font-size:56px}
@@ -1014,6 +1026,7 @@ document.querySelectorAll('.chip').forEach(function (c) {
   c.addEventListener('click', function () {
     document.querySelectorAll('.chip').forEach(function (o) { o.setAttribute('aria-pressed', String(o === c)); });
     var f = c.dataset.f;
+    if (window.BotPager) { window.BotPager.filter(f); return; }  // games/pager.js: filter, then 12 per page
     document.querySelectorAll('#readyShelf .game, #soonShelf .game').forEach(function (g) { g.hidden = f !== 'all' && g.dataset.genre !== f; });
   });
 });
@@ -1228,6 +1241,7 @@ document.querySelectorAll('nav a[href^="#"]').forEach(function(link){
 </script>
 <script src="games/gallery.js" defer></script>
 <script src="games/store.js" defer></script>
+<script src="games/pager.js" defer></script>
 </body>
 </html>
 

@@ -204,7 +204,8 @@
   function card(g) {
     var gal = mediaOf(g), media = gal.main;
     var preview = media.concat(gal.extra).filter(function (m) { return !m.cc && !m.img; })[0];
-    var img = el("img", {src: g.cover || (media[0] && media[0].poster), alt: g.title + " screenshot", loading: "lazy"});
+    // loading must be set before src: a src set first starts the download at once, and lazy loading never applies
+    var img = el("img", {loading: "lazy", decoding: "async", src: g.cover || (media[0] && media[0].poster), alt: g.title + " screenshot"});
     var cover = el("div", {"class": "cover"}, [
       el("a", {href: "#game=" + g.id, "aria-label": g.title + " store page"}, [img]),
       el("span", {"class": "badge " + (g.audience === "public" ? "ready" : "test"), text: g.badge}),

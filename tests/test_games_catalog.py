@@ -241,3 +241,24 @@ def test_store_page_ui_rules():
     assert (
         ".store .rail{display:flex" in HTML and "scroll-snap-type:x mandatory" in HTML
     )
+
+
+def test_library_shows_at_most_12_games_per_page_and_loads_hidden_covers_lazily():
+    """Owner (2026-12-24): at most 12 games per page, numbered pages for the rest, so the page loads fast."""
+    pager = (ROOT / "docs" / "games" / "pager.js").read_text(encoding="utf-8")
+    assert re.search(r"var PER_PAGE = 12;", pager)
+    for shelf in ("runShelf", "readyShelf", "soonShelf"):
+        assert f'"{shelf}"' in pager and f'id="{shelf}"' in HTML
+    assert '<script src="games/pager.js" defer></script>' in HTML
+    store_tag = '<script src="games/store.js" defer></script>'
+    assert HTML.index(store_tag) < HTML.index('<script src="games/pager.js" defer>')
+    assert (
+        "window.BotPager.filter(f)" in HTML
+    )  # the genre chips filter first, then paginate
+    assert ".shelf>.game[hidden]{display:none}" in HTML
+    assert (
+        'aria-current", "page"' in pager and "min-height:44px" in HTML
+    )  # accessible, touch-sized buttons
+    # a cover's src set before loading="lazy" downloads at once, which defeats the hidden pages
+    card = re.search(r'var img = el\("img", \{(.*?)\}\);', JS).group(1)
+    assert card.index("loading") < card.index("src")
