@@ -3871,7 +3871,7 @@
         ],
         [
           "The video",
-          "A replay of one final-test game (seed 501), drawn from the engine's state; it matches the log exactly."
+          "A replay of final-test world 501 (frozen bot 88a11b42), drawn from the engine's state with Neural MMO's own tile art; it matches the log exactly (mean life 833.1 vs 532.6)."
         ],
         [
           "What it is",
@@ -3914,9 +3914,52 @@
           "sub": "the AI on new levels",
           "poster": "images/catalog/neural-mmo-bot.jpg",
           "src": "autoteach-neural-mmo-bot.mp4"
+        },
+        {
+          "kind": "tutorial",
+          "label": "🎓 Tutorial",
+          "sub": "Can AI Survive Longer in an MMO? (3:02)"
         }
       ],
-      "tutorial": null,
+      "tutorial": {
+        "title": "Can AI Survive Longer in an MMO?",
+        "video": "tutorials/bot-neural-mmo/tutorial-16x9.mp4",
+        "video_sha256": "ef01a6ff17173ad3a47b2a2d46661a3b13f33acf6f11d357e4274aece93d1e77",
+        "duration": "3:02",
+        "thumbnail": "tutorials/bot-neural-mmo/thumbnail.jpg",
+        "captions_vtt": "tutorials/bot-neural-mmo/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A real game"
+          ],
+          [
+            25,
+            "The challenge"
+          ],
+          [
+            54,
+            "The final test"
+          ],
+          [
+            74,
+            "Back to the game"
+          ],
+          [
+            156,
+            "Honest limits"
+          ],
+          [
+            172,
+            "Try it free"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; a replay of final-test world 501 that matches the test log; our survivor bots (gold) and BOT's forager bots (blue) on our own local Neural MMO world; drawn from the game's state with Neural MMO's own tile art",
+        "approval": "owner approved this exact video, 2026-12-24 (record df5ec037…)"
+      },
       "listed": true,
       "screenshots": []
     },
