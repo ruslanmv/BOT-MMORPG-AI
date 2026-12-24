@@ -5,13 +5,15 @@
  * opened: the first view loads 12 covers per shelf instead of every game. All cards stay in the HTML (search engines,
  * no-JavaScript readers and #game=<id> store links keep working). The genre chips filter first, then the result is
  * paginated; a new filter goes back to page 1. store.js rebuilds #readyShelf from catalog.json, so the pager re-applies
- * whenever a shelf's cards change.
+ * whenever a shelf's cards change. A link to games.html#library-page=3 opens the Ready Now shelf on page 3
+ * (used by the AI Gaming Lab on ruslanmv.com).
  */
 (function () {
   "use strict";
   var PER_PAGE = 12;
   var SHELVES = ["runShelf", "readyShelf", "soonShelf"];
   var state = {};
+  var want = {};  // a page asked for by a #library-page= link, kept until the full catalogue has that many pages
 
   function cards(shelf) {
     return Array.prototype.filter.call(shelf.children, function (c) { return c.classList.contains("game"); });
@@ -48,8 +50,9 @@
     var all = cards(shelf);
     var match = all.filter(function (c) { return !c.hasAttribute("data-filtered-out"); });
     var total = Math.max(1, Math.ceil(match.length / PER_PAGE));
-    var page = Math.min(Math.max(1, state[id] || 1), total);
+    var page = Math.min(Math.max(1, want[id] || state[id] || 1), total);
     state[id] = page;
+    if (want[id] === page) delete want[id];
     var from = (page - 1) * PER_PAGE, to = from + PER_PAGE;
     all.forEach(function (c) { c.hidden = true; });
     match.slice(from, to).forEach(function (c) { c.hidden = false; });
@@ -65,6 +68,7 @@
       nav.addEventListener("click", function (e) {
         var b = e.target.closest("button.pg");
         if (!b || b.disabled) return;
+        delete want[id];
         state[id] = Number(b.dataset.page);
         apply(id, true);
       });
@@ -105,16 +109,26 @@
         if (genre !== "all" && c.dataset.genre !== genre) c.setAttribute("data-filtered-out", "");
         else c.removeAttribute("data-filtered-out");
       });
+      delete want[id];
       state[id] = 1;
       apply(id, false);
     });
   }
 
+  function fromHash(scroll) {
+    var m = /library-page=(\d+)/.exec(location.hash);
+    if (!m) return;
+    want.readyShelf = Math.max(1, parseInt(m[1], 10));
+    apply("readyShelf", scroll);
+  }
+
   function init() {
+    fromHash(false);
+    window.addEventListener("hashchange", function () { fromHash(true); });
     SHELVES.forEach(function (id) {
       var shelf = document.getElementById(id);
       if (!shelf) return;
-      apply(id, false);
+      apply(id, id === "readyShelf" && /library-page=/.test(location.hash));
       var pending = false;
       new MutationObserver(function () {  // store.js re-renders #readyShelf from the catalogue
         if (pending) return;

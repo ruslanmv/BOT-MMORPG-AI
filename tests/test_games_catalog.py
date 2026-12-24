@@ -262,3 +262,5 @@ def test_library_shows_at_most_12_games_per_page_and_loads_hidden_covers_lazily(
     # a cover's src set before loading="lazy" downloads at once, which defeats the hidden pages
     card = re.search(r'var img = el\("img", \{(.*?)\}\);', JS).group(1)
     assert card.index("loading") < card.index("src")
+    # deep links from ruslanmv.com's AI Gaming Lab: games.html#library-page=N opens that page
+    assert "library-page=(\\d+)" in pager and 'addEventListener("hashchange"' in pager
