@@ -13,7 +13,7 @@
   // the same job states as the Premium screen: review_ready = trained and passed the gate (not activated)
   const DONE = new Set(["review_ready", "rejected", "failed", "cancelled", "blocked"]);
   const finished = (job) => !!job && (job.terminal === true || DONE.has(job.state));
-  const st = { mount: null, teacher: "me", meGame: "", editGame: false, meSeconds: 120, status: null, plan: null, job: null, msg: "", bad: false, timer: null, play: null };
+  const st = { mount: null, layout: "", teacher: "me", meGame: "", editGame: false, meSeconds: 120, status: null, plan: null, job: null, msg: "", bad: false, timer: null, play: null };
 
   async function api(method, path, payload) {
     const t = window.__TAURI__;
@@ -43,6 +43,12 @@
     let id = ""; try { id = localStorage.getItem("selected_game_preset") || ""; } catch (_) {}
     return id ? id.replace(/_/g, " ") : "";
   }
+  // MMORPG keys (1-5 skills, Tab, F) by default for the app's MMORPG presets (action space "combat" / "extended")
+  function defaultLayout() {
+    let id = ""; try { id = localStorage.getItem("selected_game_preset") || ""; } catch (_) {}
+    const p = (typeof GAME_PRESETS !== "undefined" && GAME_PRESETS[id]) || null;
+    return p && ["combat", "extended"].includes(p.action_space) ? "mmorpg" : "wasd";
+  }
   const gameName = () => (st.meGame || activeGame().replace(/^[^\p{L}\p{N}]+/u, "") || "my game").trim();
   function say(text, bad) { st.msg = text || ""; st.bad = !!bad; render(); }
   const pct = (x) => Math.round((x || 0) * 100) + "%";
@@ -66,7 +72,7 @@
   // "I'm the teacher": the player plays any PC game; the app records the screen + their W A S D / Space
   async function teachMe() {
     const game = gameName();
-    try { st.status = await api("POST", "/premium/play/teach/record", { teacher: "me", game, seconds: st.meSeconds || 120 }); st.plan = null; st.job = null; say("🙋 Switch to your game now. Recording starts in 5 seconds…"); }
+    try { st.status = await api("POST", "/premium/play/teach/record", { teacher: "me", game, seconds: st.meSeconds || 120, layout: st.layout || defaultLayout() }); st.plan = null; st.job = null; say("🙋 Switch to your game now. Recording starts in 5 seconds…"); }
     catch (e) { say(errText(e), true); }
     refresh();
   }
@@ -135,7 +141,9 @@
       gameLine,
       h("label", { class: "tp-field" }, "How long ", h("select", { onchange: (e) => { st.meSeconds = Number(e.target.value); } },
         [[120, "2 minutes"], [300, "5 minutes"], [600, "10 minutes"]].map(([v, l]) => h("option", { value: v, selected: st.meSeconds === v }, l)))),
-      h("p", { class: "ms-dim" }, "Play with W A S D and Space. The app watches your screen and your keys. It never presses keys for you, and nothing leaves your PC."),
+      h("label", { class: "tp-field" }, "Keys ", h("select", { onchange: (e) => { st.layout = e.target.value; } },
+        [["wasd", "W A S D + Space"], ["mmorpg", "MMORPG: W A S D + Space + skills 1-5 + Tab + F"]].map(([v, l]) => h("option", { value: v, selected: (st.layout || defaultLayout()) === v }, l)))),
+      h("p", { class: "ms-dim" }, "Just play. The app watches your screen and your keys. It never presses keys for you, and nothing leaves your PC."),
       h("p", { class: "ms-dim" }, "PC games only: on a console the app can't see your controller."),
       h("button", { type: "button", class: "ms-btn ms-btn--primary", onclick: teachMe }, "Start (5 second countdown)")];
     r.appendChild(step(1, "Teach", ["recording", "countdown"].includes(phase) ? "now" : recorded ? "done" : "now",

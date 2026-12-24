@@ -23,7 +23,7 @@ import time
 from pathlib import Path
 from typing import Any, Callable, Dict, Optional, Set
 
-from .teach_me import ME_CLASSES, SIZE
+from .teach_me import LAYOUTS, SIZE
 
 MAX_MINUTES = 30
 FPS = 10
@@ -37,7 +37,12 @@ MOVE_KEYS: Dict[str, Set[str]] = {
     "forward_right": {"W", "D"},
     "jump": {" "},
 }
-SCAN = {"W": 0x11, "A": 0x1E, "S": 0x1F, "D": 0x20, " ": 0x39}  # DirectInput scan codes
+# MMORPG layout: skills, target and interact are TAPPED (pressed and let go), never held
+TAPS: Dict[str, str] = {
+    "skill_1": "1", "skill_2": "2", "skill_3": "3", "skill_4": "4", "skill_5": "5", "target": "TAB", "interact": "F",
+}  # fmt: skip
+SCAN = {"W": 0x11, "A": 0x1E, "S": 0x1F, "D": 0x20, " ": 0x39,
+        "1": 0x02, "2": 0x03, "3": 0x04, "4": 0x05, "5": 0x06, "TAB": 0x0F, "F": 0x21}  # DirectInput scan codes  # fmt: skip
 RESPONSIBILITY = "Many online games forbid bots and can ban your account. You use this on your own PC at your own responsibility."
 
 
@@ -61,6 +66,12 @@ class KeySender:
             self._press(k)
         self.held = set(keys)
 
+    def tap(self, k: str) -> None:
+        """Press and let go of one key (a skill, Tab, F), after letting go of the movement keys."""
+        self.set(set())
+        self._press(k)
+        self._release(k)
+
     def release_all(self) -> None:
         for k in sorted(self.held):
             try:
@@ -80,7 +91,7 @@ def _system_keys():
     kb = Controller()
 
     def key(k):
-        return Key.space if k == " " else k.lower()
+        return Key.space if k == " " else Key.tab if k == "TAB" else k.lower()
 
     return (lambda k: kb.press(key(k))), (lambda k: kb.release(key(k)))
 
@@ -230,7 +241,10 @@ class RunMine:
                     fr = src.read()
                     if fr is not None:
                         m = move(getattr(fr, "image", fr))
-                        keys.set(MOVE_KEYS.get(m, set()))
+                        if m in TAPS:
+                            keys.tap(TAPS[m])
+                        else:
+                            keys.set(MOVE_KEYS.get(m, set()))
                         s = self.status()
                         self._set(
                             state="running",
@@ -268,10 +282,8 @@ def _load_mover(bundle: Path) -> Callable[[Any], str]:
     model, man = ex.load_bundle(bundle)
     model.eval()
     classes = man["label_schema"]["classes"]
-    if list(classes) != ME_CLASSES:
-        raise ValueError(
-            "this model was not taught with I'm the teacher (W A S D + Space)"
-        )
+    if list(classes) not in [v["classes"] for v in LAYOUTS.values()]:
+        raise ValueError("this model was not taught with I'm the teacher")
 
     def move(img) -> str:
         x = np.asarray(

@@ -683,3 +683,90 @@ def test_play_my_game_route(tmp_path):
         c.post("/premium/play/teach/stop", headers=H).status_code == 200
         and not run.busy()
     )
+
+
+# ---------------------------------------------------------------- MMORPG key layout (owner priority 2026-12-24)
+def test_mmorpg_layout_keys_to_move():
+    from bot_mmorpg.plugins.gameplay import teach_me as tm
+
+    assert (
+        tm.classes_for("mmorpg")[: len(tm.ME_CLASSES)] == tm.ME_CLASSES
+    )  # the basic moves stay first
+    assert tm.classes_for("mmorpg")[len(tm.ME_CLASSES) :] == tm.MMO_EXTRA
+    assert (
+        tm.keys_to_move(["W", "2"], "mmorpg") == "skill_2"
+    )  # a skill wins over walking
+    assert (
+        tm.keys_to_move(["TAB", "W"], "mmorpg") == "target"
+        and tm.keys_to_move(["F"], "mmorpg") == "interact"
+    )
+    assert tm.keys_to_move(["W", "A"], "mmorpg") == "forward_left"
+    assert (
+        tm.keys_to_move(["2"], "wasd") == "none"
+    )  # the basic layout ignores skill keys
+    assert tm.classes_for("unknown") == tm.ME_CLASSES
+
+
+def test_mmorpg_recording_saves_15_moves(tmp_path):
+    from bot_mmorpg.plugins.ai_training import dataset as ds
+    from bot_mmorpg.plugins.gameplay import teach_me as tm
+
+    seq = [["W"], ["1"], ["TAB"], ["F"], ["W", "D"], [" "], ["3"]]
+    state = {"i": 0}
+
+    def keys():
+        state["i"] += 1
+        return seq[state["i"] % len(seq)]
+
+    now = {"t": 0.0}
+
+    def clock():
+        now["t"] += 0.05
+        return now["t"]
+
+    t = tp.TeachPlay(
+        tmp_path,
+        key_check=keys,
+        me_source_factory=_Screen,
+        countdown_s=0.0,
+        me_clock=clock,
+        me_sleep=lambda s: None,
+    )
+    st = t.start_record_me("My MMO", seconds=30, layout="mmorpg")
+    st = _wait_long(t)
+    assert st["phase"] == "recorded" and st["layout"] == "mmorpg"
+    rep = ds.inspect_dataset(tmp_path / "premium" / "datasets", st["dataset_id"])
+    assert (
+        list(rep["class_counts"]) == tm.classes_for("mmorpg")
+        and rep["class_counts"]["skill_1"] > 0
+    )
+    assert rep["class_counts"]["target"] > 0 and rep["class_counts"]["interact"] > 0
+
+
+def test_play_my_game_taps_skill_keys(tmp_path):
+    job = _me_job(tmp_path)
+    r, kl, keys = _runner(
+        tmp_path,
+        ["My MMO"] * 100,
+        ["forward", "skill_3", "target", "forward"] + ["none"] * 100,
+    )
+    r.start(job, "my mmo", 0.5, accept_responsibility=True)
+    r._thread.join(timeout=10)
+    log = kl.log
+    i = log.index(("down", "3"))
+    assert log[i - 1] == ("up", "W") and log[i + 1] == (
+        "up",
+        "3",
+    )  # walking released, skill tapped
+    j = log.index(("down", "TAB"))
+    assert log[j + 1] == ("up", "TAB") and keys.held == set()
+
+
+def test_ui_picks_the_mmorpg_layout_for_mmorpg_presets():
+    js = (ROOT / "tauri-ui" / "js" / "teachplay.js").read_text(encoding="utf-8")
+    assert (
+        "layout: st.layout || defaultLayout()" in js
+        and '["combat", "extended"].includes(p.action_space)' in js
+    )
+    main = (ROOT / "tauri-ui" / "main.js").read_text(encoding="utf-8")
+    assert 'action_space: "combat"' in main  # the MMORPG presets the default relies on

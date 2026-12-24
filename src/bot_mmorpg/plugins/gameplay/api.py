@@ -21,6 +21,7 @@ class TeachRecordBody(BaseModel):
     teacher: str = "game"  # "game": the simulator's teacher (CarRacing); "me": the player plays any PC game
     game: str = ""
     seconds: float = 120
+    layout: str = "wasd"  # "wasd" or "mmorpg" (adds 1-5 skills, Tab target, F interact)
 
 
 class TeachTestBody(BaseModel):
@@ -120,7 +121,7 @@ def make_play_router(
         try:
             if body.teacher == "me":
                 return need_teach().start_record_me(
-                    body.game or "my game", body.seconds, body.effort
+                    body.game or "my game", body.seconds, body.effort, body.layout
                 )
             return need_teach().start_record(body.effort)
         except (RuntimeError, PermissionError) as e:

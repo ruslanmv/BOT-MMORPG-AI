@@ -215,7 +215,11 @@ class TeachPlay:
         return self._run(lambda: self._record(dataset_id, tracks, effort))
 
     def start_record_me(
-        self, game: str, seconds: float = 120, effort: str = "balanced"
+        self,
+        game: str,
+        seconds: float = 120,
+        effort: str = "balanced",
+        layout: str = "wasd",
     ) -> Dict[str, Any]:
         """ "I'm the teacher": the player plays any PC game; the app records the screen + their W A S D / Space."""
         from . import teach_me as tm
@@ -230,16 +234,17 @@ class TeachPlay:
         )  # PermissionError for capture cards
         key_check = self._key_check or tm.default_key_check()
         dataset_id = tm.dataset_id_for(game)
-        self.state = {"phase": "countdown", "teacher": "me", "game": game, "dataset_id": dataset_id,
+        layout = layout if layout in tm.LAYOUTS else "wasd"
+        self.state = {"phase": "countdown", "teacher": "me", "game": game, "dataset_id": dataset_id, "layout": layout,
                       "effort": effort, "seconds": seconds, "done": 0, "total": int(seconds * tm.FPS), "source": source_name}  # fmt: skip
         return self._run(
             lambda: self._record_me(
-                tm, source, key_check, game, dataset_id, seconds, effort
+                tm, source, key_check, game, dataset_id, seconds, effort, layout
             )
         )
 
     def _record_me(
-        self, tm, source, key_check, game, dataset_id, seconds, effort
+        self, tm, source, key_check, game, dataset_id, seconds, effort, layout="wasd"
     ) -> None:
         from ..ai_training import dataset as ds
 
@@ -272,6 +277,7 @@ class TeachPlay:
                 seconds=seconds,
                 stop=self._stop.is_set,
                 progress=lambda k, c: self._set(done=k, per_class=c),
+                layout=layout,
                 **self._me_time,
             )
             if n < 3 * tm.BLOCK:

@@ -40,9 +40,41 @@ CONSOLE_REFUSAL = (
 )
 
 
-def keys_to_move(keys: Iterable[str]) -> str:
-    """Held keys -> one move. Space wins (a jump), then forward/back with a turn, then turns."""
+# MMORPG layout: the same moves plus skills 1-5, Tab (target) and F (interact). Skills/Tab/F are short taps.
+MMO_EXTRA = [
+    "skill_1",
+    "skill_2",
+    "skill_3",
+    "skill_4",
+    "skill_5",
+    "target",
+    "interact",
+]
+LAYOUTS = {
+    "wasd": {"label": "W A S D + Space", "classes": list(ME_CLASSES)},
+    "mmorpg": {
+        "label": "MMORPG: W A S D + Space + 1-5 skills + Tab target + F interact",
+        "classes": list(ME_CLASSES) + MMO_EXTRA,
+    },
+}
+
+
+def classes_for(layout: str) -> List[str]:
+    return list(LAYOUTS.get(layout, LAYOUTS["wasd"])["classes"])
+
+
+def keys_to_move(keys: Iterable[str], layout: str = "wasd") -> str:
+    """Held keys -> one move. MMORPG layout: a skill (1-5) wins, then Tab (target), then F (interact); then, as in
+    the basic layout, Space (a jump), forward/back with a turn, then turns."""
     k = {str(x).upper() for x in keys}
+    if layout == "mmorpg":
+        for n in "12345":
+            if n in k:
+                return f"skill_{n}"
+        if "TAB" in k:
+            return "target"
+        if "F" in k:
+            return "interact"
     if " " in k:
         return "jump"
     w, s, a, d = "W" in k, "S" in k, "A" in k, "D" in k
@@ -66,11 +98,21 @@ def keys_to_move(keys: Iterable[str]) -> str:
 
 
 def default_key_check() -> Callable[[], List[str]]:
-    from bot_mmorpg.scripts.getkeys import (
-        key_check,
-    )  # the player's own keyboard (Teach/Record uses it too)
+    """The player's own keyboard (Teach/Record's key reading), plus Tab on Windows (not in its key list)."""
+    from bot_mmorpg.scripts.getkeys import key_check
 
-    return key_check
+    try:
+        import win32api as wapi  # Windows only
+    except ImportError:
+        return key_check
+
+    def check() -> List[str]:
+        keys = list(key_check())
+        if wapi.GetAsyncKeyState(0x09):  # VK_TAB
+            keys.append("TAB")
+        return keys
+
+    return check
 
 
 def safe_game_name(name: str) -> str:
@@ -95,6 +137,7 @@ def record(
     progress: Callable[[int, Dict[str, int]], None] = lambda n, c: None,
     sleep: Callable[[float], None] = time.sleep,
     clock: Callable[[], float] = time.monotonic,
+    layout: str = "wasd",
 ) -> Tuple[int, Dict[str, int]]:
     """Record pictures + the player's moves for ``seconds``; write them as dataset episodes. Returns (frames, counts)."""
     import numpy as np
@@ -102,7 +145,8 @@ def record(
 
     frames: List[Any] = []
     labels: List[int] = []
-    counts = {c: 0 for c in ME_CLASSES}
+    classes = classes_for(layout)
+    counts = {c: 0 for c in classes}
     period = 1.0 / max(1.0, float(fps))
     t_end = clock() + float(seconds)
     while clock() < t_end and not stop():
@@ -115,16 +159,16 @@ def record(
                 .convert("RGB")
                 .resize(SIZE)
             )
-            move = keys_to_move(key_check())
+            move = keys_to_move(key_check(), layout)
             frames.append(img)
-            labels.append(ME_CLASSES.index(move))
+            labels.append(classes.index(move))
             counts[move] += 1
             if len(frames) % 10 == 0:
                 progress(len(frames), dict(counts))
         left = period - (clock() - t0)
         if left > 0:
             sleep(left)
-    w = writer_factory(ME_CLASSES)
+    w = writer_factory(classes)
     n, e = 0, 0
     for start in range(0, len(frames), BLOCK):
         f, lab = frames[start : start + BLOCK], labels[start : start + BLOCK]
