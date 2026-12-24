@@ -1040,7 +1040,7 @@ def test_multi_player_holds_moves_taps_skills_and_moves_the_mouse():
     p.step(
         {
             "actions": {"move_forward", "skill_1"},
-            "mouse": [0.5, 0.5, 0.01, -0.5, 0, 0, 0.0, 1.0, 0.0, 0.0],
+            "mouse": [0.5, 0.5, 0.06, -0.5, 0, 0, 0.0, 1.0, 0.0, 0.0],
         }
     )
     assert (
@@ -1050,9 +1050,9 @@ def test_multi_player_holds_moves_taps_skills_and_moves_the_mouse():
     )
     assert (
         "move",
-        10,
+        40,
         -40,
-    ) in ml.log  # dx 0.01 * 1000 = 10; dy clamped to one step of 40
+    ) in ml.log  # dx 0.06 * 1000 = 60 and dy: each clamped to one step of 40
     assert ("down", "right") in ml.log  # right button held
     n1 = kl.log.count(("down", "1"))
     p.step({"actions": {"move_forward", "skill_1", "attack_basic"}, "mouse": zero})
@@ -1187,3 +1187,40 @@ def test_front_window_falls_back_to_keyboard_focus_without_a_window_manager(
         sp, "run", lambda cmd, **kw: sp.CompletedProcess(cmd, 1, stdout="", stderr="")
     )
     assert rm.foreground_title() is None  # unknown -> never press keys
+
+
+def test_mouse_dead_zone_ignores_model_noise():
+    """Real Flare chain check (2026-12-24): 'mouse still' predicted as 0.5 +- noise must not drift the cursor."""
+    ml = _Mouse()
+    m = ml.sender()
+    for v in (0.02, -0.03, 0.039):
+        m.apply([0.5, 0.5, v, -v, 0, 0, 0.0, 0.0, 0.0, 0.1])
+    assert ml.log == []
+    m.apply([0.5, 0.5, 0.05, 0.0, 0, 0, 0.0, 0.0, 0.0, 0.0])
+    assert ml.log == [("move", 40, 0)]
+
+
+def test_linux_key_reading_sees_space_and_tab(monkeypatch):
+    """Real Flare chain check (2026-12-24): pynput's Space has no .char and Tab is outside getkeys' list."""
+    import sys
+    import types
+
+    src = (ROOT / "src" / "bot_mmorpg" / "scripts" / "getkeys.py").read_text(
+        encoding="utf-8"
+    )
+    assert "keyboard.Key.space: " in src and 'keyboard.Key.tab: "TAB"' in src
+    fake = types.ModuleType("bot_mmorpg.scripts.getkeys")
+    fake._pressed_keys = {"W", "TAB"}
+    fake.key_check = lambda: ["W", " "]
+    monkeypatch.setitem(sys.modules, "bot_mmorpg.scripts.getkeys", fake)
+    import bot_mmorpg.scripts as scripts_pkg
+
+    monkeypatch.setattr(scripts_pkg, "getkeys", fake, raising=False)
+    monkeypatch.setitem(sys.modules, "win32api", None)  # not Windows
+    from bot_mmorpg.plugins.gameplay import teach_me as tm
+
+    keys = tm.default_key_check()()
+    assert (
+        keys == ["W", " ", "TAB"]
+        and tm.keys_to_move(keys, "mmorpg") == "target_nearest"
+    )

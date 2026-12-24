@@ -183,3 +183,6 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
 - **2026-12-24: test the real input path in a real window, not only with fake keyboards.** 33 unit tests passed, yet
   ▶ Play my game never pressed a key under Xvfb: `xdotool getactivewindow` needs a window manager. One run of
   `devtools/play/real_keys_check.py` in Flare found it in minutes.
+- **2026-12-24: a learned mouse needs a dead zone.** Offsets stored as (v + 1) / 2 make "still" = 0.5; a model's
+  0.51 is ~25 px per decision on a 1280-px screen. Found only by running the full chain in a real game window
+  (`devtools/play/mmorpg_chain_check.py`), as were the Linux Space/Tab gaps.
