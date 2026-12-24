@@ -74,7 +74,15 @@ def run(map_name, policy, seed, minutes, spacing, port, workdir: Path):
         send(f"js Vars.state.rules.waveSpacing = {spacing} * 60; Vars.state.wavetime = {spacing} * 60; Vars.state.rules.waveTimer = true; "
              "Events.on(GameOverEvent, function(e){ Log.info('RESULT over wave=' + Vars.state.wave); }); 'rules set'")  # fmt: skip
         if policy != "idle":
-            send('js eval(Core.files.local("bot.js").readString())')
+            for _try in range(
+                2
+            ):  # the bot must say it loaded; a game without the bot is invalid, not a loss
+                send('js eval(Core.files.local("bot.js").readString())')
+                if wait_for(r"bot v?\d* ?loaded", 20):
+                    res["bot_loaded"] = True
+                    break
+            else:
+                raise RuntimeError("bot did not load (invalid game)")
         t0 = time.time()
         over = None
         while time.time() - t0 < minutes * 60:
@@ -83,8 +91,19 @@ def run(map_name, policy, seed, minutes, spacing, port, workdir: Path):
                 "'STAT wave=' + Vars.state.wave + ' cores=' + _c.size + ' blocks=' + Vars.state.teams.get(Team.sharded).buildings.size + ' hp=' + (_c.size ? Math.round(_c.first().health) : 0) + ' duos=' + _d + ' armed=' + _a + ' copper=' + (_c.size ? _c.first().items.get(Items.copper) : 0) + ' enemies=' + Vars.state.enemies"
             )
             m = wait_for(
-                r"RESULT over wave=(\d+)|STAT wave=(\d+) cores=(\d+) blocks=(\d+)", 15
+                r"RESULT over wave=(\d+)|STAT wave=(\d+) cores=(\d+) blocks=(\d+)|(BOT error.*|.*bot v\d+ loaded|.*bot loaded|\[E\].*)",
+                15,
             )
+            while m and m.group(
+                5
+            ):  # the bot's own messages (load line, errors) are kept, never hidden
+                msgs = res.setdefault("bot_messages", [])
+                if len(msgs) < 20 and m.group(5) not in msgs:
+                    msgs.append(m.group(5)[-300:])
+                m = wait_for(
+                    r"RESULT over wave=(\d+)|STAT wave=(\d+) cores=(\d+) blocks=(\d+)|(BOT error.*|.*bot v\d+ loaded|.*bot loaded|\[E\].*)",
+                    15,
+                )
             if m and m.group(1):
                 over = int(m.group(1))
                 break
