@@ -985,13 +985,12 @@ def test_rocket_league_series_swaps_sides_and_reads_the_score_from_the_packet():
     spec.loader.exec_module(s)
     blue = tomllib.loads(s.match_toml("bot.toml", "psyonix_pro.toml", "Stadium_P", 0))
     orange = tomllib.loads(s.match_toml("bot.toml", "psyonix_pro.toml", "Stadium_P", 1))
+    assert blue["cars"][0]["config_file"].endswith("bot.toml")
+    assert blue["cars"][0]["type"] == "RLBot"  # RLBot v5 spells the types capitalised
     assert (
-        blue["cars"][0]["config_file"].endswith("bot.toml")
-        and "type" not in blue["cars"][0]
+        orange["cars"][0]["type"] == "Psyonix" and orange["cars"][0]["skill"] == "Pro"
     )
-    assert orange["cars"][0]["type"] == "psyonix" and orange["cars"][1][
-        "config_file"
-    ].endswith("bot.toml")
+    assert orange["cars"][1]["config_file"].endswith("bot.toml")
     assert (
         blue["match"]["auto_save_replay"]
         and blue["mutators"]["match_length"] == "FiveMinutes"
