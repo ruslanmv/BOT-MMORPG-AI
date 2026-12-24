@@ -1,5 +1,13 @@
 {
- "active": {},
+ "active": {
+  "mindustry": {
+   "task": "feasibility PASS: headless server 61 FPS, JS console reads state; rule drafted (docs/mindustry-task.md)",
+   "job": "mindustry-2026-12-24T20:01Z",
+   "stage": "DEVELOPING",
+   "started": "2026-12-24T20:01Z",
+   "heartbeat": "2026-12-24T20:01Z"
+  }
+ },
  "history": [
   {
    "time": "2026-12-20T18:10Z",
@@ -150,6 +158,18 @@
    "game_id": "veloren",
    "event": "done",
    "text": "Published autoteach-veloren-time as public: 45% in a new world, macro-F1 0.50 (3 training worlds)"
+  },
+  {
+   "time": "2026-12-24T20:01Z",
+   "game_id": "mindustry",
+   "event": "start",
+   "text": "feasibility PASS: headless server 61 FPS, JS console reads state; rule drafted (docs/mindustry-task.md)"
+  },
+  {
+   "time": "2026-12-24T20:01Z",
+   "game_id": "mindustry",
+   "event": "start",
+   "text": "feasibility PASS: headless server 61 FPS, JS console reads state; rule drafted (docs/mindustry-task.md)"
   }
  ]
 }
