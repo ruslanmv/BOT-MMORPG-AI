@@ -124,3 +124,9 @@ Never: Battle.net ladder or online play, memory reading, anything paid, the owne
   round; final-test maps refused. Smoke-tested in the sandbox (a sampled game vs Harder; a one-epoch fine-tune from v0).
   Queued for the PC as job `sc2_improve` (4 rounds x 48 games, 18 check games, 8 at once). The L2 final (Harder/VeryHard
   ≥ 70%) and its rules are written before any final is run.
+- **P5 done (PC, 2026-12-24 10:06):** expert iteration, 4 rounds. Champion = round-2 candidate (beat the previous
+  champion 16-13 in 18 check games), kept through rounds 3 (14-10) and 4 (11-10; 6 games crashed when SC2 ran on the
+  Intel iGPU, now pinned to the NVIDIA GPU). Weights `ebc18a52`, in the private handoff `sc2-commander/models/p5-champion/`.
+  18 check games is noisy, so next is a paired design check (champion vs the Skyfleet teacher, same 6 seeds, training
+  maps) vs Harder and vs VeryHard (jobs 803e02, 60918a, at most 6 games at once). The L2 final rule goes into
+  `docs/starcraft2-task.md` before any final.
