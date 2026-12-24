@@ -3990,9 +3990,51 @@
           "sub": "a final-test map, replayed",
           "poster": "images/catalog/openttd-bot.jpg",
           "src": "autoteach-openttd-bot.mp4"
+        },
+        {
+          "kind": "tutorial",
+          "label": "🎓 Tutorial",
+          "sub": "Can AI Build a Profitable Bus Line? (3:17)"
         }
       ],
-      "tutorial": null,
+      "tutorial": {
+        "title": "Can AI Build a Profitable Bus Line?",
+        "video": "tutorials/bot-openttd/tutorial-16x9.mp4",
+        "video_sha256": "5dd3d2d1ea24459adba74e1e80bc4b266a06798af0f4f1b6c47a913cc8c30c2e",
+        "duration": "3:17",
+        "thumbnail": "tutorials/bot-openttd/thumbnail.jpg",
+        "captions_vtt": "tutorials/bot-openttd/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A real game"
+          ],
+          [
+            26,
+            "The challenge"
+          ],
+          [
+            49,
+            "The final test"
+          ],
+          [
+            77,
+            "Back to the game"
+          ],
+          [
+            172,
+            "Honest limits"
+          ],
+          [
+            187,
+            "Try it free"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our AI runs the only company on the map through OpenTTD's official AI interface; a replay of final-test map 2000; the game's fast-forward between early 1990 and late 1992 is cut out"
+      },
       "listed": true,
       "screenshots": []
     }
