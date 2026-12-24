@@ -42,8 +42,9 @@ def incoming(fd, op, me, player) -> int:
 
 
 class Fighter(AIInterface):
-    def __init__(self, name: str = "BotMMO", window: int = 20, mode: str = "spacing"):
-        self.mode = mode
+    def __init__(self, name: str = "BotMMO", window: int = 20, mode: str = "combo", punish: str = "STAND_B",
+                 patience: int = 20):
+        self.mode, self.punish, self.patience = mode, punish, patience
         self._name = name
         self.window = window  # punish when the (late) data shows the kick started at most 23 - window frames ago
 
@@ -59,6 +60,7 @@ class Fighter(AIInterface):
         self.guards_seen = 0
         self.counts = {}
         self.cooldown = 0
+        self.quiet = 0
 
     def get_non_delay_frame_data(self, frame_data):
         pass
@@ -86,7 +88,32 @@ class Fighter(AIInterface):
         pass
 
     def choose(self, me, op) -> str:
+        if self.mode == "combo":
+            return self.choose_combo(me, op)
         return self.choose_spacing(me, op) if self.mode == "spacing" else self.choose_rhythm(me, op)
+
+    def choose_combo(self, me, op) -> str:
+        """Combo: guard by default inside its kick range; punish only in the predicted recovery window (rhythm);
+        the long kick when it stands in our band; wait (guarding) when far, never walk into its kicks."""
+        d = gap(me, op)
+        op_state, op_action = str(op.state), str(op.action)
+        speed = 10 if "DASH" in op_action else 5 if "WALK" in op_action else 0
+        at_hit = d - speed * 27
+        self.cooldown = max(0, self.cooldown - 1)
+        attacking = op.attack_data is not None and not op.attack_data.empty_flag and op.attack_data.hit_damage > 0
+        self.quiet = 0 if attacking or "STAND_B" in op_action else self.quiet + 1
+        if me.energy >= SUPER[1] and self.cooldown == 0 and "DOWN" not in op_state and "AIR" not in op_state:
+            self.cooldown = 30
+            return SUPER[0]
+        if self.quiet > self.patience:  # a passive opponent (no attack for a while): relentless pressure, walk in and kick
+            return "STAND_B" if d < 110 else "FORWARD_WALK"
+        if d < 115:
+            if "STAND_B" in op_action and op.remaining_frame >= self.window:
+                return QUICK[0] if me.energy >= QUICK[1] else self.punish
+            return "STAND_GUARD"
+        if 105 <= at_hit <= 195:
+            return "STAND_FB"
+        return "STAND_GUARD"
 
     def choose_spacing(self, me, op) -> str:
         """Spacing: our long kick STAND_FB lands 120-190 px beyond our body, the kicker's STAND_B only ~100; data is
