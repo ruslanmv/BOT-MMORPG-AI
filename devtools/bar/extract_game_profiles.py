@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import gzip
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -50,6 +51,23 @@ def extract(data: Path, game: str, out: Path) -> int:
     return count
 
 
+SHARED = re.compile(r'#include "((?:\.\./)+)(common|define|task|unit)\.as"')
+
+
+def rewire_includes(profile_dir: Path) -> int:
+    """'#include "../common.as"' -> '#include "../game-common/common.as"' in every script of one profile."""
+    count = 0
+    for f in profile_dir.rglob("*.as"):
+        text = f.read_text(encoding="utf-8")
+        new, n = SHARED.subn(
+            lambda m: f'#include "{m.group(1)}game-common/{m.group(2)}.as"', text
+        )
+        if n:
+            f.write_text(new, encoding="utf-8", newline="\n")
+            count += n
+    return count
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--data", default=str(bar_match.DATA))
@@ -64,8 +82,16 @@ def main(argv=None) -> int:
         dst = stable / kind / a.name
         shutil.rmtree(dst, ignore_errors=True)
         shutil.copytree(work / kind / a.profile, dst)
+    # The engine folder's shared scripts (common.as, unit.as, ...) are older than the game's (no Side::LEGION), and a
+    # profile that is not inside the game package is compiled from the engine folder: install the game's shared
+    # scripts as script/game-common and point the profile's includes at them.
+    common = stable / "script" / "game-common"
+    common.mkdir(parents=True, exist_ok=True)
+    for f in (work / "script").glob("*.as"):
+        shutil.copy2(f, common / f.name)
+    rewired = rewire_includes(stable / "script" / a.name)
     print(
-        f"extracted {n} files; installed the game's {a.profile!r} as {a.name!r} in {stable}"
+        f"extracted {n} files; installed the game's {a.profile!r} as {a.name!r} in {stable} ({rewired} includes rewired)"
     )
     return 0
 

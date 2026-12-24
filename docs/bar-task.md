@@ -59,3 +59,8 @@ game-minutes in 75 s real time (20x).
   Altair_Crossing_V4.1: side A won 9/20, first start position 15/20, mean 26.1 min. The mirrors are even; the start
   position matters on these two maps, so every tuning and final game swaps sides
   (docs/bar-results/baseline-mirror-{cometcatcher,altair}.jsonl).
+- 2026-12-24: first start of round 1 thrown away: a profile that is not inside the game package is compiled from the
+  engine folder, whose shared scripts (common.as, unit.as, ...) are older than the game's ("No matching symbol
+  'Side::LEGION'"); the AI did nothing and "lost" in 8 s. extract_game_profiles.py now installs the game's shared
+  scripts as script/game-common and rewires the profile's includes; bar_match.py marks a compile error as an error,
+  never a result. Check: game-hard played a full 56.8-min game. Round 1 restarted with the same plan.
