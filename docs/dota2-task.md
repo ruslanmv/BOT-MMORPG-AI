@@ -1,0 +1,44 @@
+# Dota 2: our team-fight bot scripts vs Valve's bots in local lobbies (draft rule, 2026-12-24)
+
+Dota 2 (Valve, free to play) is installed on the owner's PC in `H:\SteamLibrary` (external games drive, owner
+2026-12-24). Rights category: **research_only** (devtools/next_games/rights.py): we develop and test locally; nothing
+about Dota 2 is published (no model, no video) unless the owner approves the exact material, and CLAUDE.md never allows
+publishing a commercial game's model.
+
+## Rules of play
+
+- **Local lobbies only** (Custom Lobby, server location Local Host, all ten slots bots). Never matchmaking, never
+  ranked, never anyone else's games. Valve's own bot scripting API only (Lua in
+  `game/dota/scripts/vscripts/bots/`); no memory reading, no input injection, nothing that touches VAC.
+
+## Our bot (v0)
+
+`devtools/dota2/bots/` (copied into the game by `python devtools/windows_pc/prepare_game.py dota2-install-bots`):
+
+- `mode_team_roam_generic.lua`: team-fight mode: focus the weakest enemy hero in range, join a fight only with three
+  or more allies near.
+- `mode_retreat_generic.lua`: retreat below 30 % health.
+
+Everything else (laning, farming, items, pushing) stays Valve's default bot logic. v0 is hand-written, like the
+first StarCraft II bot; a learned part (from logged games) can come after v0 passes or fails honestly.
+
+## Rule (written before any match; to be confirmed by the command center)
+
+- Our side: Radiant with "Local Dev Script" (our files). Opponent: Dire, Valve's default bots at **Hard**.
+- Baseline first: Valve default bots on both sides (no files in `bots/`), Hard vs Hard, 6 lobbies, to measure the
+  Radiant/Dire side bias.
+- Design: up to 10 lobbies to tune (hero line-ups 1-10, logged), changes recorded here with the result of each.
+- Freeze: sha256 of every file in `devtools/dota2/bots/` written here before the final.
+- Final (run once): 10 lobbies with hero line-ups never used in design.
+- **PASS if our scripts win at least 6 of 10 against Valve Hard.** A fail is recorded as a fail.
+
+## Results and evidence
+
+The winner comes from the console log (launch options `-console -condebug` write `game/dota/console.log`); each
+lobby can be recorded with `devtools/windows_pc/game_record.py --title "Dota 2"`. Results go to
+`docs/dota2-results/` (private material stays in the private handoff dataset).
+
+## Progress log
+
+- 2026-12-24: Dota 2 found by `prepare_game.py status dota2` (Steam library list), bot scripts copied into
+  `H:\SteamLibrary\steamapps\common\dota 2 beta\game\dota\scripts\vscripts\bots`. Rule drafted.

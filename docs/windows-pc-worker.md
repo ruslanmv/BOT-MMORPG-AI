@@ -4,6 +4,8 @@ If you are Claude Code running on the owner's Windows PC in this repo, you are a
 **command center** is the BOT-MMORPG-AI cloud sandbox session: it plans the work, writes the bots
 and keeps the honest-test records. You run the PC-only parts and report back.
 
+**Check the machine first (owner, 2026-12-24):** run `system_health` (MCP) or `python devtools/windows_pc/health.py` before starting more heavy work. Verdict `full` (CPU >= 90 % or < 8 GB RAM free): wait; `busy` (CPU >= 70 %): at most one more light job, no real-time game or recording; `ok`: go. It also warns about low disk space, a hot GPU, more than 6 StarCraft II games at once and open Blizzard crash dialogs.
+
 ## Your loop
 1. `git pull --ff-only origin ultimate`, then read `CLAUDE.md` (its rules always win),
    `docs/windows-pc-starcraft-handoff.md` (the current work: StarCraft II, GPU training) and

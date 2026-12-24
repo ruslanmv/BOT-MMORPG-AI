@@ -53,3 +53,5 @@ repeatable for any future session (Claude, ChatGPT/Codex, Gemini, Cursor: same `
 - Git for Windows turns `.py` into CRLF and breaks frozen hashes: `.gitattributes *.py eol=lf`.
 - IPv6 to huggingface.co resets on the owner's network: Hugging Face scripts run through `hf_ipv4.py` on Windows.
 - A background job here stops after 2 h: long recordings run detached (`nohup`) and resume from what is saved.
+
+**Check the machine first (owner, 2026-12-24):** run `system_health` (MCP) or `python devtools/windows_pc/health.py` before starting more heavy work. Verdict `full` (CPU >= 90 % or < 8 GB RAM free): wait; `busy` (CPU >= 70 %): at most one more light job, no real-time game or recording; `ok`: go. It also warns about low disk space, a hot GPU, more than 6 StarCraft II games at once and open Blizzard crash dialogs.
