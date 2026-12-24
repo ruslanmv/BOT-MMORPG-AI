@@ -64,3 +64,14 @@ game-minutes in 75 s real time (20x).
   'Side::LEGION'"); the AI did nothing and "lost" in 8 s. extract_game_profiles.py now installs the game's shared
   scripts as script/game-common and rewires the profile's includes; bar_match.py marks a compile error as an error,
   never a result. Check: game-hard played a full 56.8-min game. Round 1 restarted with the same plan.
+- 2026-12-24 round 1 result (Red Comet, seeds 1-5 swapped, 10 games each vs default BARb): control game-hard 8/10,
+  c1 attack earlier 4/10, c2 attack later 8/10, c3 fight longer 5/10, c4 more build power 5/10
+  (docs/bar-results/tune-r1/). No candidate beat the control. The control itself came out 8/10, not "about even":
+  either chance (8/10 happens about 1 time in 9 for an even pair) or a real gap between our engine-folder copy of hard
+  and the game's own hard. Checked: each candidate loads its own config folder (profile=<name> in the start script,
+  quota.attack 90 in c2); the "hard AngelScript Rules!" log line is text copied into every profile, not proof of which
+  one ran. Decision written before round 2: c1, c3 and c4 are dropped.
+- Round 2 (written before it runs): control game-hard and c2 on the other design maps, Comet Catcher Redux and
+  Altair_Crossing_V4.1, seeds 1-5 swapped (10 games each per map). If the control stays clearly above half on both, the
+  copy itself differs from default BARb and every later comparison is made against the control, not against 50%.
+  c2 goes on only if it beats the control over all three maps together.
