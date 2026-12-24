@@ -78,4 +78,8 @@ For games where the owner plays and the model learns from it (the base program's
    keys. Copy `example_mmorpg.json`, change only the rebound actions, and set `camera_button` to the mouse button that
    turns the camera in that game (often RMB). The output gets `episodes/<episode>.actions.npz` (one row per frame, 1 for
    each action held) and the key map in `manifest.json`, including keys bound to two actions (`ambiguous`).
+4. Train: `.venv/Scripts/python -m bot_mmorpg.plugins.ai_training.mmorpg_trainer --data-root .dev-data --dataset <game>-play --game <game_id> --epochs 15 --register`.
+   It uses the GPU when there is one, splits by recording (a recording is never in two splits), tests once on the
+   held-out recordings, and keeps the model only if it beats "always do what is usual" (learned from the training
+   recordings) in micro- and macro-F1. A passing model becomes a ModelHub `testing` candidate; nothing is activated.
 
