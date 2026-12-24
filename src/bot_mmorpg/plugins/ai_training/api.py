@@ -304,14 +304,18 @@ def make_router(
 
     def _default_label_source():
         from ..platform_bridge import capture_devices as cd
-        from ..platform_bridge.frame_source import UVCCaptureSource, WindowCaptureSource
+        from ..platform_bridge.frame_source import (
+            UVCCaptureSource,
+            WindowCaptureSource,
+            primary_screen_region,
+        )
 
         sel = cd.load_selection(_data_root())
         if sel.get("kind") == "uvc":
             return UVCCaptureSource(
                 int(sel["device_index"]), owner="labeling collect"
             ), sel.get("name") or "capture card"
-        return WindowCaptureSource((0, 0, 1920, 1080)), "screen"
+        return WindowCaptureSource(primary_screen_region()), "screen"
 
     def _label_call(fn, *args):
         try:

@@ -191,6 +191,12 @@
   }
 
   // ------------------------------------------------------------ goal: one question first
+  // the game chosen when the app was set up (header pill): shown, never asked again
+  function playGameLine() {
+    const pill = document.getElementById("active-game-pill");
+    const g = pill && pill.textContent ? pill.textContent.trim() : "";
+    return g ? `Your game: ${g}` : "Any PC game you play with the keyboard.";
+  }
   function renderGoal() {
     const pick = (v) => { state.view = v; render(); };
     return h("section", { class: "pm-panel pm-goal", "aria-labelledby": "pm-h" },
@@ -205,8 +211,8 @@
         h("button", { type: "button", class: "pm-goal-card", "data-goal": "play", onclick: () => pick("play") },
           h("span", { class: "pm-goal-emoji", "aria-hidden": "true" }, "🎮"),
           h("strong", {}, "To play the game"),
-          h("span", {}, "It learns which buttons to press, takes a test, then plays by itself."),
-          h("span", { class: "pm-dim" }, "Starts with CarRacing (free). More games soon."))));
+          h("span", {}, "You play, it watches which buttons you press and learns to copy you."),
+          h("span", { class: "pm-dim" }, playGameLine()))));
   }
 
   // ------------------------------------------------------------ play: Teach it to play (js/teachplay.js)

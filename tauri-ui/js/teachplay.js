@@ -13,7 +13,7 @@
   // the same job states as the Premium screen: review_ready = trained and passed the gate (not activated)
   const DONE = new Set(["review_ready", "rejected", "failed", "cancelled", "blocked"]);
   const finished = (job) => !!job && (job.terminal === true || DONE.has(job.state));
-  const st = { mount: null, status: null, plan: null, job: null, msg: "", bad: false, timer: null, play: null };
+  const st = { mount: null, teacher: "me", meGame: "", editGame: false, meSeconds: 120, status: null, plan: null, job: null, msg: "", bad: false, timer: null, play: null };
 
   async function api(method, path, payload) {
     const t = window.__TAURI__;
@@ -35,6 +35,15 @@
     for (const kid of kids.flat(Infinity)) if (kid !== null && kid !== undefined && kid !== false) n.appendChild(typeof kid === "string" || typeof kid === "number" ? document.createTextNode(String(kid)) : kid);
     return n;
   }
+  // The game chosen when the app was set up (header pill / selected_game_preset): never asked twice.
+  function activeGame() {
+    const pill = document.getElementById("active-game-pill");
+    const t = pill && pill.textContent ? pill.textContent.trim() : "";
+    if (t) return t;
+    let id = ""; try { id = localStorage.getItem("selected_game_preset") || ""; } catch (_) {}
+    return id ? id.replace(/_/g, " ") : "";
+  }
+  const gameName = () => (st.meGame || activeGame().replace(/^[^\p{L}\p{N}]+/u, "") || "my game").trim();
   function say(text, bad) { st.msg = text || ""; st.bad = !!bad; render(); }
   const pct = (x) => Math.round((x || 0) * 100) + "%";
 
@@ -51,6 +60,13 @@
   }
   async function teach(effort) {
     try { st.status = await api("POST", "/premium/play/teach/record", { effort }); st.plan = null; st.job = null; say("🚗 The teacher is driving new tracks. The app records what it sees and how it steers…"); }
+    catch (e) { say(errText(e), true); }
+    refresh();
+  }
+  // "I'm the teacher": the player plays any PC game; the app records the screen + their W A S D / Space
+  async function teachMe() {
+    const game = gameName();
+    try { st.status = await api("POST", "/premium/play/teach/record", { teacher: "me", game, seconds: st.meSeconds || 120 }); st.plan = null; st.job = null; say("🙋 Switch to your game now. Recording starts in 5 seconds…"); }
     catch (e) { say(errText(e), true); }
     refresh();
   }
@@ -92,20 +108,39 @@
     const s = st.status || {}, phase = s.phase || "idle", job = st.job;
     r.replaceChildren();
     r.appendChild(h("div", { class: "tp-head" },
-      h("h3", {}, "🎮 Teach the AI to drive"),
-      h("p", { class: "ms-dim" }, "Four steps, all on this PC: a teacher drives, your AI learns, it takes a driving test, then it plays by itself. Game: CarRacing (free)."),
+      h("h3", {}, "🎮 Teach your AI to play"),
+      h("p", { class: "ms-dim" }, "Four steps, all on this PC: you play, your AI learns your moves, it gets checked, then it's ready."),
     ));
     r.appendChild(h("div", { class: "ms-msg" + (st.bad ? " bad" : ""), role: "status", "aria-live": "polite" }, st.msg));
 
-    // 1 Teach
+    // 1 Teach: the game's teacher (CarRacing) or "I'm the teacher" (any PC game)
+    const me = s.teacher === "me" || (phase === "idle" && st.teacher === "me");
     const recorded = ["recorded", "testing", "tested"].includes(phase) || !!job;
-    r.appendChild(step(1, "Teach", phase === "recording" ? "now" : recorded ? "done" : "now",
-      phase === "recording" ? [h("p", {}, `The teacher is driving track ${s.done || 0} of ${s.total}…`), bar(s.done, s.total)]
-        : recorded && s.frames ? h("p", { class: "ms-dim" }, `Recorded ${s.frames.toLocaleString()} pictures on ${s.total} new tracks.`)
-          : [h("p", { class: "ms-dim" }, "The game's built-in teacher drives new tracks while the app records the picture and the steering."),
-            h("div", { class: "ms-actions" },
-              h("button", { type: "button", class: "ms-btn", onclick: () => teach("quick") }, "Quick (12 tracks)"),
-              h("button", { type: "button", class: "ms-btn ms-btn--primary", onclick: () => teach("balanced") }, "Start teaching (24 tracks)"))]));
+    const g = activeGame();
+    const gameLine = st.editGame || !g
+      ? h("label", { class: "tp-field" }, "Game ", h("input", { type: "text", maxlength: "40", placeholder: "e.g. My racing game", value: st.meGame || g, oninput: (e) => { st.meGame = e.target.value; } }))
+      : h("p", { class: "tp-game" }, h("span", {}, "🙋 You teach: "), h("strong", {}, g), " ",
+        h("button", { type: "button", class: "tp-link", onclick: () => { st.editGame = true; render(); } }, "change"));
+    const practice = h("p", { class: "ms-dim tp-practice" }, "No game ready? ",
+      h("button", { type: "button", class: "tp-link", onclick: () => { st.teacher = st.teacher === "game" ? "me" : "game"; render(); } },
+        st.teacher === "game" ? "← Teach my own game instead" : "Try the practice game (a free racing game that teaches itself)"));
+    const meForm = [
+      gameLine,
+      h("label", { class: "tp-field" }, "How long ", h("select", { onchange: (e) => { st.meSeconds = Number(e.target.value); } },
+        [[120, "2 minutes"], [300, "5 minutes"], [600, "10 minutes"]].map(([v, l]) => h("option", { value: v, selected: st.meSeconds === v }, l)))),
+      h("p", { class: "ms-dim" }, "Play with W A S D and Space. The app watches your screen and your keys. It never presses keys for you, and nothing leaves your PC."),
+      h("p", { class: "ms-dim" }, "PC games only: on a console the app can't see your controller."),
+      h("button", { type: "button", class: "ms-btn ms-btn--primary", onclick: teachMe }, "Start (5 second countdown)")];
+    r.appendChild(step(1, "Teach", ["recording", "countdown"].includes(phase) ? "now" : recorded ? "done" : "now",
+      phase === "countdown" ? h("p", { class: "tp-pass" }, "🙋 Switch to your game… recording starts in a few seconds.")
+        : phase === "recording" && s.teacher === "me" ? [h("p", {}, `🔴 Recording your play in ${s.game}: ${s.done || 0} pictures`), bar(s.done, s.total),
+          h("button", { type: "button", class: "ms-btn", onclick: async () => { try { await api("POST", "/premium/play/teach/stop"); } catch (e) { say(errText(e), true); } refresh(); } }, "■ Stop recording")]
+        : phase === "recording" ? [h("p", {}, `The teacher is driving track ${s.done || 0} of ${s.total}…`), bar(s.done, s.total)]
+          : recorded && s.frames ? h("p", { class: "ms-dim" }, s.teacher === "me" ? `Recorded ${s.frames.toLocaleString()} pictures of your play in ${s.game}.` : `Recorded ${s.frames.toLocaleString()} pictures on ${s.total} new tracks.`)
+            : [...(st.teacher === "me" ? [...meForm, practice] : [h("p", { class: "ms-dim" }, "Practice game: its built-in driver shows the way while the app records the picture and the steering."), practice,
+              h("div", { class: "ms-actions" },
+                h("button", { type: "button", class: "ms-btn", onclick: () => teach("quick") }, "Quick (12 tracks)"),
+                h("button", { type: "button", class: "ms-btn ms-btn--primary", onclick: () => teach("balanced") }, "Start teaching (24 tracks)"))])]));
 
     // 2 Train
     const trained = !!job && job.state === "review_ready";
@@ -118,6 +153,19 @@
             h("p", { class: "ms-dim" }, "Training starts only with this exact plan."),
             h("button", { type: "button", class: "ms-btn ms-btn--primary", onclick: approve }, "Approve and train")]
             : h("button", { type: "button", class: "ms-btn ms-btn--primary", onclick: proposePlan }, "Show the training plan")));
+
+    // 3 Check. "I'm the teacher" games have no driving test yet: the honest check is on pictures it never saw.
+    if (s.teacher === "me") {
+      const t = (job && job.metrics && job.metrics.test) || {};
+      const cand = t.candidate || {}, base = t.baseline_majority || {};
+      r.appendChild(step(3, "Check", !trained ? "later" : "done",
+        !trained ? h("p", { class: "ms-dim" }, "After training.")
+          : [h("p", { class: "tp-pass" }, `✓ Your AI copies your moves on ${pct(cand.accuracy)} of pictures it never saw`),
+            h("p", { class: "ms-dim" }, `Always pressing your most common key would score ${pct(base.accuracy)}. This is a picture check only: we can't test it playing ${s.game} yet.`)]));
+      r.appendChild(step(4, "▶ Play", "later",
+        h("p", { class: "ms-dim" }, `Playing ${s.game} by itself isn't available yet: it needs a safe player made for that game. Your AI is saved in My models (as "testing").`)));
+      return;
+    }
 
     // 3 Play test
     const tested = phase === "tested";

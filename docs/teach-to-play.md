@@ -44,3 +44,23 @@ Tests: `tests/test_teach_play.py` (fake CarRacing in CI: recording, plan, rule, 
 | 4 ▶ Play | `mine:job_a6e4845d6f1f` registered; started, drove in its window, ■ Stop ended it cleanly |
 A bug found by this run and fixed: a passed training job ends in `review_ready`, not `accepted`; the screen now uses the
 same job states as the Premium screen (regression test added). Screenshot: `docs/images/teach-to-play.png`.
+
+## 🙋 "I'm the teacher" (any PC game), added 2026-12-24
+The default way to teach. The game is the one chosen when the app was set up (header pill / `selected_game_preset`):
+it is shown, never asked again ("change" lets the player type another). The CarRacing teacher is now the small
+"practice game" link.
+- **Teach:** after a 5-second countdown, the app records the screen (Settings → Screen; the real screen size,
+  `frame_source.primary_screen_region`) and which of **W A S D + Space** the player holds on their own keyboard
+  (`scripts/getkeys.key_check`, as Teach/Record), 10 times a second, 2/5/10 minutes (≥ 30 s). Moves: none, forward,
+  back, left, right, forward-left, forward-right, jump. Provenance `human_recorded`. Code: `plugins/gameplay/teach_me.py`.
+- **Never:** keys sent to the game, game memory read, anything uploaded. Consoles on a capture card are refused
+  (HDMI has no controller buttons). Route: the same `POST /premium/play/teach/record` with `teacher: "me"`.
+- **Train:** the same hash-approved plan and gate.
+- **Check:** "copies your moves on X% of pictures it never saw (always your most common key: Y%)": honestly a picture
+  check only, because there is no tested player for that game.
+- **Play:** not available for these games yet ("it needs a safe player made for that game"). Letting a model press
+  keys in a player's own game is a separate decision for the owner (rules: local single-player only, never online
+  games that forbid bots).
+Bugs found while building it and fixed (regression tests): capture sources must be opened before reading; the
+screen region was a fixed (0, 0, 1920, 1080), which `grab_screen` reads as 1921x1081 and fails (also fixed for AutoTeach's
+picture collection).
