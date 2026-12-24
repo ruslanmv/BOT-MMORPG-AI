@@ -145,11 +145,15 @@ class TeachPlay:
         countdown_s: float = 5.0,
         me_clock: Optional[Callable[[], float]] = None,
         me_sleep: Optional[Callable[[float], None]] = None,
+        mouse_snapshot: Optional[Callable[[], Any]] = None,
     ) -> None:
         self.data_root = Path(data_root)
         self._key_check = key_check  # "I'm the teacher": the player's own keyboard (tests pass a fake)
         self._me_source = me_source_factory
         self.countdown_s = countdown_s
+        self._mouse = (
+            mouse_snapshot  # MMORPG layout: the player's own mouse (tests pass a fake)
+        )
         self._me_time = {
             k: v for k, v in (("clock", me_clock), ("sleep", me_sleep)) if v
         }  # tests: fake time
@@ -270,6 +274,12 @@ class TeachPlay:
                     source=f"teach_me screen capture + the player's keyboard, {int(seconds)} s",
                 )
 
+            mouse, stop_mouse = self._mouse, (lambda: None)
+            if layout == "mmorpg" and mouse is None:
+                mouse, stop_mouse = (
+                    tm.default_mouse_snapshot()
+                )  # the player's own mouse, for the MMORPG trainer
+            self._stop_mouse = stop_mouse
             n, counts = tm.record(
                 writer_factory=writer,
                 source=source,
@@ -278,6 +288,7 @@ class TeachPlay:
                 stop=self._stop.is_set,
                 progress=lambda k, c: self._set(done=k, per_class=c),
                 layout=layout,
+                mouse_snapshot=mouse,
                 **self._me_time,
             )
             if n < 3 * tm.BLOCK:
@@ -293,6 +304,10 @@ class TeachPlay:
         except Exception as err:  # noqa: BLE001 - shown to the user, never hidden
             self._set(phase="error", error=f"{type(err).__name__}: {err}")
         finally:
+            try:
+                getattr(self, "_stop_mouse", lambda: None)()
+            except Exception:  # noqa: BLE001
+                pass
             stop = getattr(source, "stop", None) or getattr(source, "close", None)
             if callable(stop):
                 try:
