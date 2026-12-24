@@ -74,3 +74,9 @@ small parameter search (window, punish move, band edges) as the hourly step.
   (MctsAi23i plays better as P2). The final plays 5 games per side, so the fighter must improve as P1 to reach 70%. Tried: a
   high/high/low kick mix + throws vs a guarding opponent (`use_mix`): 3/6, worse, kept off. Next: find what MctsAi23i does
   differently as P2 (replay files in log/replay), and try P1-specific spacing.
+- **Side-specific pressure (2026-12-24 07:45):** pressure after 5 quiet frames as P1, 20 as P2 (a single value of 5 gave P1
+  3/6 but P2 4/6). Fast mode, 2 games per side: **vs MctsAi23i 10/12 (P1 5/6, P2 5/6); vs the probe 12/12.** Next: a
+  normal-speed check, then freeze (sha256 here) and the final under rule v2.
+- **Normal speed check (07:55):** the same fighter vs MctsAi23i at normal speed, 1 game per side: **3/6** (P1 1, P2 2).
+  Fast mode makes MctsAi23i weaker (less thinking time per frame), so fast-mode tuning over-estimates us. Not frozen; all
+  further tuning vs MctsAi23i at normal speed (slower: ~3 min per game).
