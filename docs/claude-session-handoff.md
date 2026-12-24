@@ -353,3 +353,45 @@ package tool, tier-A bots).
 2. Do scripted bots (our hand-written players, labelled "scripted") count toward the 100?
 3. Publish the private CarRacing play-video draft and the FlightGear / Xonotic / Veloren tutorials when the Studio
    sends them for review?
+
+## Reproduce and improve: the 2026-12-23/24 night (runnable 11 → 17, Warzone 2100, DareFightingICE)
+
+Everything below is in the repository; the heavy files (games, venvs, recordings) live in `.dev-data/` and are rebuilt
+by the commands. Lessons for all of it: `docs/lessons-learned.md`. The PC worker and the Studio: `docs/orchestration.md`.
+
+**Bot packages (play-package.v1, `package: bot`)** — `devtools/play/bot_package.py build <id> --out .dev-data/play/bots`
+counts the saved final files and refuses a bot whose frozen file changed or whose result breaks its written rule. Rule
+modes: win share per opponent (default), `compare` (ours vs baselines on the same seeds: higher mean metric + wins, or
+maps beaten via `min_beats`, JSON finals), `score_rows` (rooms won + points ratio), `min_ratio` (per-opponent life ratio).
+Then: upload the folder to `ruslanmv/autoteach-<id>-bot`, `devtools/model_store/admin.py approve <repo> --audience dev|public
+--kind runnable`, fill the catalog entry + card, `devtools/next_games/registry.py build`, `mission.py`, `public_roadmap.py`.
+
+| Game | Package id | Evidence video tool (replays/re-runs a logged final; films only if it matches) |
+|---|---|---|
+| Robocode Tank Royale | `robocode` | `devtools/robocode/Replay.java` (tick log of a new battle) + `render_replay.py` |
+| Lux AI S3 | `lux-ai-s3` | `devtools/lux/lux_video.py --seed 5001 --side 0 --opponent seeker --log docs/luxai-results/lux-final-seeker.jsonl` |
+| 0 A.D. | `0ad` | PC: `devtools/windows_pc/zad_replay.py` (A26 replay of the logged fight), then the last 60 s |
+| Screeps | `screeps` | `devtools/screeps/replay.js --seed 3002` + `render_replay.py` (a re-run: not fully deterministic) |
+| Neural MMO 2.0 | `neural-mmo` | `devtools/nmmo/nmmo_video.py --seed 501 --parity 0 --log docs/neural-mmo-results/final-forager.jsonl --every 2` |
+| OpenTTD | `openttd` | `devtools/openttd/film_route.py --seed 2000 --tile 46269` (real graphics; deterministic) |
+| StarCraft II | `starcraft2` | PC: `devtools/windows_pc/sc2_live.py` (camera follow); owner reviews each public item |
+
+**StarCraft II Commander** (`docs/sc2-commander-design.md`): data `gen_data.py` (training maps only) → `train.py` (v0 on the PC
+GPU in 78 s) → design check `bash devtools/sc2/commander/check_vs_teacher.sh <model> Hard` (v0 6/6, teacher 6/6) → P5
+`improve.py` (expert iteration; queued on the PC as job `sc2_improve`). No final without written rules.
+
+**Warzone 2100 own AI** (`docs/wz2100-own-ai.md`, rule written first): `devtools/wz2100/botmmo.js` (our JS AI; all globals
+prefixed `B_`), `wz_own.py --maps Sk-Rush,Sk-Mountain --sides both` (installs it as a mod in `mods/4.4.2/autoload`). Design so
+far v1-v4 lose to NullBot Medium (best v3: 1/4); the design log says why and what to try next.
+
+**DareFightingICE** (`docs/fightingice-task.md`, rule v2 written before any final; research-only rights, nothing public):
+game 6.3 in `.dev-data/sims/fightingice/` (official GitHub release), client `pyftg==2.1.1` in `.dev-data/sims/venv-ftg`
+(2.3 does not talk to 6.3; use the gRPC gateway, port 50051, game started with `--grpc-auto` under xvfb).
+`devtools/fightingice/duel.py --ours fighter --vs Probe|MctsAi23i --games N [--fast] --out r.jsonl`. Best design so far:
+`fighter.py` combo mode (guard by default, rhythm-timed punish with 15-frame-late data, long-kick band, pressure when the
+opponent is passive): normal speed 6/6 vs the frozen probe, 4/6 vs MctsAi23i (lost all 3 as P1). Two input-loop fixes are
+essential: send a command's first key the same frame, and never gate on `control` (late data).
+
+**Checks:** store pages `devtools/ui_checks/store_pages_check.js` (Chromium: rail, page errors, screenshots); PC recordings
+`devtools/windows_pc/pc_capture.py check <game>/<name>`; backups `devtools/backup_models.py backup --host cloud-sandbox`
+(add `--root E:/botmmo-models` on the PC).
