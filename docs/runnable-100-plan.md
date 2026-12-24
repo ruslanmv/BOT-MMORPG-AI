@@ -113,3 +113,8 @@ new runnable games with their play scores.
   drawn from 2 real final-test games re-played on Kaggle's engine (`devtools/play/rps_video.py`, refuses unless the
   re-play gives the saved score). Runnable: **9**. MetaDrive pilot paused (`docs/metadrive-pilot.md`: even the teacher
   reaches the end on 2/5 validation maps; rule decision with the owner).
+
+- 2026-12-24 (night): tier A finished: **Robocode, Lux AI S3, 0 A.D. (narrow), Screeps, Neural MMO, OpenTTD** packaged (all
+  test worlds; 0 A.D. goes public with its tutorial) → **runnable 17**. **Wesnoth is not counted:** its "player" only picks
+  the faction before the game and the game's own AI plays both sides, so our AI does not play. Next: tier C official AI
+  interfaces of good-looking games not started yet (Warzone 2100 first), then tier E (Procgen etc., plain-looking, last).
