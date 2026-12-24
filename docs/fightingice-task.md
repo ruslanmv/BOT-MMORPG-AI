@@ -80,3 +80,12 @@ small parameter search (window, punish move, band edges) as the hourly step.
 - **Normal speed check (07:55):** the same fighter vs MctsAi23i at normal speed, 1 game per side: **3/6** (P1 1, P2 2).
   Fast mode makes MctsAi23i weaker (less thinking time per frame), so fast-mode tuning over-estimates us. Not frozen; all
   further tuning vs MctsAi23i at normal speed (slower: ~3 min per game).
+- **Normal-speed tuning, 2026-12-24 08:00-08:40.** Reference: the probe beats MctsAi23i **6/6 at normal speed** too, so vs
+  MctsAi23i relentless pressure is the answer. New `read` mode (guard-and-punish only vs a repetitive attacker, else the probe's
+  walk-and-kick) scored **0/6** vs MctsAi23i at normal speed, three times (also with the probe's exact centre-distance
+  trigger, and with a release-then-press rule for attack buttons). Choice counts show it IS in pressure mode (~2,500-3,000 kick
+  choices per round) yet MctsAi23i keeps 370-400 HP, while the probe with the same choices wins. **Open bug: the fighter's
+  key pipeline (same-frame first key + no control gate + release logic) does not deliver kicks like the probe's simple
+  alternate-frame loop.** Next session: compare the two pipelines key by key (log the Key sent each frame), e.g. by running the
+  probe's processing() inside Fighter for the pressure branch only. Default mode back to `combo` (best normal-speed result so
+  far: 6/6 vs probe, 4/6 vs MctsAi23i).
