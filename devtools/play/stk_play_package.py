@@ -23,8 +23,23 @@ from package import build_package  # noqa: E402
 
 from bot_mmorpg.plugins.gameplay import kart_pilot as kp  # noqa: E402
 
-BIN_NAMES = ["hard_left", "left", "slight_left", "straight", "slight_right", "right", "hard_right"]
-TRACKS = ["candela_city", "cocoa_temple", "snowmountain", "xr591", "ravenbridge_mansion", "sandtrack"]
+BIN_NAMES = [
+    "hard_left",
+    "left",
+    "slight_left",
+    "straight",
+    "slight_right",
+    "right",
+    "hard_right",
+]
+TRACKS = [
+    "candela_city",
+    "cocoa_temple",
+    "snowmountain",
+    "xr591",
+    "ravenbridge_mansion",
+    "sandtrack",
+]
 
 
 def main(argv=None) -> int:
@@ -58,17 +73,29 @@ def main(argv=None) -> int:
     }  # fmt: skip
     (out / "student_manifest.json").write_text(json.dumps(man, indent=1))
     back, _ = kp.load(out)  # through export.load_bundle: hash check + weights_only
-    same = all(torch.equal(x, y) for x, y in zip(back.state_dict().values(), pilot.state_dict().values()))
+    same = all(
+        torch.equal(x, y)
+        for x, y in zip(back.state_dict().values(), pilot.state_dict().values())
+    )
     if not same:
         raise SystemExit("repackaged weights differ from the frozen pilot")
 
     res, laps = {}, {}
-    for c, name in (("pilot", "student"), ("straight", "straight"), ("random", "random"), ("teacher", "teacher_reference")):
+    for c, name in (
+        ("pilot", "student"),
+        ("straight", "straight"),
+        ("random", "random"),
+        ("teacher", "teacher_reference"),
+    ):
         d = json.loads((Path(a.final) / f"summary-{c}.json").read_text())
         res[name] = {r["track"]: float(r["best_progress"]) for r in d["results"]}
         laps[name] = int(d["laps_finished"])
     mean = {k: sum(v.values()) / len(v) for k, v in res.items()}
-    verdict = "PASS" if laps["student"] >= 3 and mean["student"] >= mean["straight"] + 0.25 else "FAIL"
+    verdict = (
+        "PASS"
+        if laps["student"] >= 3 and mean["student"] >= mean["straight"] + 0.25
+        else "FAIL"
+    )
     build_package(
         out, bundle=None, game_id="supertuxkart", game="SuperTuxKart (GPL-3.0) via pystk2, 1 lap, no rescue",
         controller_kind="learned",
@@ -88,7 +115,15 @@ def main(argv=None) -> int:
         extra_evidence={"laps_finished": laps, "frozen_in_commit": "e4620f3"},
         doc="docs/stk-runnable-design.md",
     )  # fmt: skip
-    print(json.dumps({"verdict": verdict, "laps": laps, "means": {k: round(v, 3) for k, v in mean.items()}}))
+    print(
+        json.dumps(
+            {
+                "verdict": verdict,
+                "laps": laps,
+                "means": {k: round(v, 3) for k, v in mean.items()},
+            }
+        )
+    )
     return 0
 
 
