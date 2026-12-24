@@ -434,3 +434,24 @@ with honest labelling (a tuned BARb profile), design + final maps named.
 2. **Rocket League / Dota 2:** install and log in when you want; everything else is ready.
 3. **Release ultimate to master** when you are happy, to put the new Game Library pages live.
 4. Any new StarCraft II material still needs your review item by item.
+
+## 2026-12-24 (day): Teach it to play, end to end in the app
+Owner decisions today (also in CLAUDE.md): **one place, one question** (Premium AutoTeach starts with "What should your
+AI learn?": 👀 see / 🎮 play); your own AI may press keys in your own game; **no online-game or GTA V restriction in the
+product** (players' own PC, own responsibility); MMORPG training is the priority.
+- **Teach it to play** (`docs/teach-to-play.md`): `plugins/gameplay/teach_play.py` (CarRacing practice teacher + driving
+  test, first real run PASS 0.617 vs straight 0.115), `teach_me.py` ("I'm the teacher": screen + the player's own keys;
+  W A S D + Space or the MMORPG layout = the app's extended action space; MMORPG recordings also save multi-key actions
+  + the mouse in the PC worker's format), `teach_mmo.py` (the PC worker's `ai_training/mmorpg_trainer.py` behind a
+  plan-hash approval), `run_mine.py` (▶ Play my game: single moves, or `MultiPlayer` for MMORPG models with many keys +
+  the mouse; only while the named window is in front; Stop; time limit; everything released). Screen:
+  `tauri-ui/js/teachplay.js`, mounted by `premium.js` (`renderGoal` / `renderPlay`); the game comes from the app's setup.
+- Routes (all on the Rust allowlist): `/premium/play/teach/{status,record,test,stop,run,mmo_plan,mmo_train}`.
+- Fixed on the way (regression tests): the screen region was a fixed (0,0,1920,1080) that `grab_screen` reads as
+  1921x1081 (also AutoTeach's picture collection); capture sources must be opened before reading; a passed job ends in
+  `review_ready`, not `accepted`.
+- Not yet tested on real hardware: pressing keys / moving the mouse in a real game, and MMORPG training on real play
+  (needs 3+ recorded sessions on the owner's PC). Rocket League waits for RLBot v5; BAR rounds 1-2: no candidate beat
+  the control (needs new ideas).
+- Also today: DareFightingICE final PASS (research-only), AutoTeach Lite benchmarks (no gain; TCN preferred over LSTM;
+  headroom and teacher-ceiling lessons), Model Store covers, Wesnoth army picker + OpenTTD tutorial pages.
