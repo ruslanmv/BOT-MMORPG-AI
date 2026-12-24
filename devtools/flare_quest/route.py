@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import re
 import sys
+import heapq
 from collections import deque
 
 KEYS = {
@@ -55,6 +56,45 @@ def route(coll, start, goal):
                 continue
             prev[n] = p
             q.append(n)
+    if goal not in prev:
+        return None
+    out, cur = [], goal
+    while cur:
+        out.append(cur)
+        cur = prev[cur]
+    return out[::-1]
+
+
+def route_clear(coll, start, goal, wall_cost=4.0):
+    """Like route(), but tiles next to a wall cost more, so the path keeps to the middle (the hero's body catches on
+    corners when a path hugs a wall; found on the River Trail, 2026-12-24)."""
+    h, w = len(coll), len(coll[0])
+    free = lambda x, y: 0 <= x < w and 0 <= y < h and coll[y][x] == "0"  # noqa: E731
+
+    def near_wall(x, y):
+        return any(not free(x + dx, y + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1))
+
+    dist, prev, pq = {start: 0.0}, {start: None}, [(0.0, start)]
+    while pq:
+        d, p = heapq.heappop(pq)
+        if p == goal:
+            break
+        if d > dist[p]:
+            continue
+        for dx, dy in KEYS:
+            n = (p[0] + dx, p[1] + dy)
+            if not free(*n) or (
+                dx and dy and not (free(p[0] + dx, p[1]) and free(p[0], p[1] + dy))
+            ):
+                continue
+            nd = (
+                d
+                + (1.414 if dx and dy else 1.0)
+                + (wall_cost if near_wall(*n) else 0.0)
+            )
+            if nd < dist.get(n, 1e18):
+                dist[n], prev[n] = nd, p
+                heapq.heappush(pq, (nd, n))
     if goal not in prev:
         return None
     out, cur = [], goal

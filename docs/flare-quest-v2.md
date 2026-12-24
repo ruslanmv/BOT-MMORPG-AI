@@ -62,3 +62,11 @@ CC-BY-SA) is the existing test world; v1 only *recognises* screens (`autoteach-f
   position text did not appear by itself (screenshot checked). Next: find the dev-HUD toggle / console command that
   prints the hero position; fallback: the minimap's white player dot (whole 80x40 River Trail fits the minimap).
 - Reusable: `route.py` (A* on collision layers), `probe.py`; leg Arrival → River Trail by keys (S 4 s, D 4 s).
+- **Hero position found (2026-12-25 00:xx UTC):** with `dev_mode=1`, F5 opens Flare's Developer Console; a right-click
+  inspects the tile under the cursor, and the camera keeps the hero at the screen centre, so inspecting the centre
+  prints `Entity: Ichijo | X=20.5, Y=20.5`; tesseract OCR reads it exactly. (The console's event commands could
+  teleport; the teacher never uses them.)
+- **Teacher walking (`devtools/flare_quest/teacher.py`):** reads its position, follows an A* route that keeps away from
+  walls (`route.route_clear`; a wall-hugging route got the hero stuck on a cliff corner), tries a neighbouring direction
+  when stuck, and ends an exit leg only when the save file shows the new map. **First run: Arrival → River Trail in 23 s,
+  River Trail → Perdition Harbor in 106 s** (save file: `maps/perdition_harbor.txt`). Next: find Udana, talk, accept.
