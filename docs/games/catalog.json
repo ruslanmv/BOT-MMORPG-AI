@@ -3715,6 +3715,13 @@
       ],
       "media": [
         {
+          "kind": "showcase",
+          "label": "🎬 Gameplay",
+          "sub": "a demonstration game, not a test game (8x speed)",
+          "poster": "images/catalog/wesnoth-picker.jpg",
+          "src": "autoteach-wesnoth-picker.mp4"
+        },
+        {
           "kind": "tutorial",
           "label": "🎓 Tutorial",
           "sub": "Can AI Pick the Right Army? (3:20)"
