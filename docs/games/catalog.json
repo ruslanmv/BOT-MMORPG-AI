@@ -3655,6 +3655,115 @@
       "screenshots": []
     },
     {
+      "id": "wesnoth-picker",
+      "repo": "ruslanmv/autoteach-wesnoth-picker",
+      "audience": "public",
+      "badge": "🎯 Helper",
+      "genre": "strategy",
+      "title": "Battle for Wesnoth (the army picker)",
+      "cover": "images/catalog/wesnoth-picker.jpg",
+      "card_line": "Picks your army against the enemy's army. The game's own AI plays both sides.",
+      "score_line": "0.611 on 6 new maps (always Undead 0.583, random 0.500): a narrow pass",
+      "pitch": "Battle for Wesnoth is a free, open-source fantasy strategy game with hand-drawn art. Our helper only chooses side 1's army; the game's own AI plays both sides.",
+      "verdict": {
+        "headline": "Passed (narrowly)",
+        "detail": "on 360 games on 6 new maps the picker scored 0.611, better than always picking the best army (0.583) and a random army (0.500)",
+        "note": "(a real final test, run once; each counter-pick was judged on 24 games, so the gain is small and noisy)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Chooses side 1's army (faction) against the enemy's army. It does not play: the game's own AI plays both sides."
+        ],
+        [
+          "Honest test",
+          "360 games on 6 new maps: picker 0.611, always Undead 0.583, random 0.500 (win = 1, draw = 0.5). A narrow pass."
+        ],
+        [
+          "The video",
+          "A demonstration game on Howling Ghost Badlands, not a test game; our pick (Rebels vs Undead) lost on turn 16."
+        ],
+        [
+          "What it is",
+          "A pick table learned from 720 AI-vs-AI games, not a trained network and not a player."
+        ]
+      ],
+      "tags": [
+        "Helper",
+        "Strategy",
+        "Turn-based",
+        "Fantasy",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-wesnoth-picker",
+        "game": "https://www.wesnoth.org/"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ],
+        [
+          "Game",
+          "Battle for Wesnoth 1.16 or newer from wesnoth.org (free); tested with 1.16.11.",
+          "https://www.wesnoth.org/"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "tutorial",
+          "label": "🎓 Tutorial",
+          "sub": "Can AI Pick the Right Army? (3:20)"
+        }
+      ],
+      "tutorial": {
+        "title": "Can AI Pick the Right Army?",
+        "video": "tutorials/bot-wesnoth/tutorial-16x9.mp4",
+        "video_sha256": "1bd7bc878b02d8ee94684508c3992b5966b2ab11740fdf1bcf50a37f264bc5c3",
+        "duration": "3:20",
+        "thumbnail": "tutorials/bot-wesnoth/thumbnail.jpg",
+        "captions_vtt": "tutorials/bot-wesnoth/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A real game"
+          ],
+          [
+            23,
+            "The challenge"
+          ],
+          [
+            47,
+            "The final test"
+          ],
+          [
+            64,
+            "Back to the game"
+          ],
+          [
+            175,
+            "Honest limits"
+          ],
+          [
+            190,
+            "Try it free"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; the game's own AI plays both sides; our AI only picked side 1's army (the Rebels)"
+      },
+      "screenshots": [],
+      "featured": false,
+      "listed": true,
+      "kind": null
+    },
+    {
       "id": "screeps-bot",
       "repo": "ruslanmv/autoteach-screeps-bot",
       "audience": "dev",
