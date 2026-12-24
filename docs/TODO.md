@@ -297,9 +297,12 @@ making a model, what we did about it now, and what the release still needs.
   key list, a front/back flag) next to the video, only while the game window is in front. Also done:
   `devtools/pc_control/recording_to_dataset.py` turns video + `.inputs.npz` into the AutoTeach dataset (safe `.npz`,
   labels = the app's 9 keyboard slots, frames out of play masked, mouse block in `<episode>.mouse.npz`); checked with
-  the app's own loader. Still to do: a trainer head that uses the mouse file, a UI switch, game-specific key maps (the
-  9 movement slots fit driving games; an MMORPG needs skills, targeting and camera keys), and the base key list's
-  missing `0`.
+  the app's own loader. MMORPG key maps also done (owner's choice, 2026-12-24): `src/bot_mmorpg/config/key_maps.py`
+  labels each frame with the app's "extended" (73) or "combat" (48) MMORPG actions (skills, combat, targeting, camera,
+  UI; multi-hot) from the held keys and mouse, with per-game rebinding (`devtools/pc_control/keymaps/*.json`) and a
+  list of keys bound twice; the recorder now also records 0 - = ` Tab Shift Ctrl Alt Escape Enter F1-F12 Home End.
+  Still to do: a trainer that learns the multi-hot actions (`<episode>.actions.npz`) and the mouse file (one head
+  each), a UI switch, and real key maps for each allowed game, checked against the game's own controls screen.
 - [ ] **Film the game window, never a screen area.** The first Dota video showed the desktop and private windows because
   another window covered the game. Fixed: Windows Graphics Capture of the window itself (`--method window`, default).
   Release: the app's recorder should capture the same way.

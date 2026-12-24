@@ -12,6 +12,8 @@ Output (src/bot_mmorpg/plugins/ai_training/dataset.py layout, loaded with allow_
   label_mask = False where the game window was not in front (that frame is not the owner's play)
   episodes/<episode>.mouse.npz: the mouse block per frame, already mapped with action_mapping.normalize_mouse_vector
   (signed fields as (v + 1) / 2), the same values collect_data.py --mouse appends, for a mouse head.
+  With --space extended|combat or --keymap <game>.json: episodes/<episode>.actions.npz, the MMORPG actions held in each
+  frame (skills, combat, targeting, camera, UI; multi-hot, config/key_maps.py), and the key map in the manifest.
 Provenance "human_recorded": the owner's own play in a listed game, read from the OS, nothing sent to the game.
 """
 
@@ -23,6 +25,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from typing import Optional
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
@@ -34,12 +37,14 @@ from bot_mmorpg.config.action_mapping import (  # noqa: E402
     NO_KEY_ACTION_ID,
     normalize_mouse_vector,
 )
+from bot_mmorpg.config.key_maps import KeyMap  # noqa: E402
 from bot_mmorpg.plugins.ai_training.dataset import (  # noqa: E402
     MAX_FRAMES_PER_EPISODE,
     DatasetWriter,
     safe_id,
 )
 
+_KEY_ALIASES = {" ": "Space", "\b": "Backspace"}
 SLOTS = [
     (a.id, tuple(a.key_binding.split("+")) if a.key_binding else ())
     for a in KEYBOARD_BASE_ACTIONS
@@ -93,6 +98,22 @@ def labels_from_inputs(inp: dict, rows: np.ndarray) -> tuple:
     return labels, fg.astype(bool), mouse_norm
 
 
+def mmorpg_actions(inp: dict, rows: np.ndarray, keymap: KeyMap) -> np.ndarray:
+    """Multi-hot MMORPG actions per frame (config/key_maps.py) from the held keys and the raw mouse block."""
+    names = [_KEY_ALIASES.get(k, k) for k in inp["key_names"]]
+    missing = sorted(set(keymap.keys_needed()) - set(names))
+    if missing:  # a key the map needs was not recorded: say so instead of silently labelling it "not pressed"
+        print(
+            f"WARNING: these keys were not recorded, their actions stay off: {missing}",
+            file=sys.stderr,
+        )
+    out = np.zeros((len(rows), len(keymap.actions)), dtype=np.uint8)
+    for i, r in enumerate(rows):
+        held = {names[j] for j in np.flatnonzero(inp["keys"][r])}
+        out[i] = keymap.encode(held, inp["mouse"][r])
+    return out
+
+
 def convert(
     video: Path,
     dataset: str,
@@ -100,6 +121,7 @@ def convert(
     root: Path,
     size: tuple = (320, 180),
     platform: str = "windows_pc",
+    keymap: Optional[KeyMap] = None,
 ) -> dict:
     meta = json.loads(video.with_suffix(".json").read_text(encoding="utf-8"))
     inputs_path = video.with_suffix(".inputs.npz")
@@ -117,6 +139,7 @@ def convert(
     frames = read_frames(video, fps, size)
     rows = align(len(frames), fps, float(meta["video_t_start"]), inp["t"])
     labels, mask, mouse = labels_from_inputs(inp, rows)
+    actions = mmorpg_actions(inp, rows, keymap) if keymap else None
     writer = DatasetWriter(
         root, dataset, purpose="imitation from the owner's own play", game_id=game,
         platform_id=platform, label_classes=CLASSES, source="pc_control/input_record + game_record",
@@ -134,11 +157,28 @@ def convert(
         np.savez_compressed(
             writer.dir / "episodes" / f"{ep}.mouse.npz", mouse=mouse[sl]
         )
+        if actions is not None:
+            np.savez_compressed(
+                writer.dir / "episodes" / f"{ep}.actions.npz", actions=actions[sl]
+            )
+            entry["meta"]["actions_file"] = f"episodes/{ep}.actions.npz"
         added.append(entry)
+    if actions is not None:
+        writer.manifest["mmorpg_actions"] = {
+            "space": keymap.space, "actions": keymap.actions,
+            "bindings": {n: "+".join(k) for n, k in keymap.bindings.items()},
+            "camera_button": keymap.camera_button, "ambiguous": [list(a) for a in keymap.ambiguous],
+        }  # fmt: skip
+        writer.save()
     counts = (
         np.bincount(labels[mask], minlength=len(CLASSES)).tolist() if mask.any() else []
     )
+    used = {}
+    if actions is not None and mask.any():
+        sums = actions[mask].sum(axis=0)
+        used = {n: int(c) for n, c in zip(keymap.actions, sums) if c}
     return {
+        "mmorpg_actions_used": used,
         "dataset": str(writer.dir),
         "episodes": [e["episode_id"] for e in added],
         "frames": int(len(frames)),
@@ -154,11 +194,27 @@ def main(argv=None) -> int:
     ap.add_argument("--game", required=True, help="game id, e.g. starcraft2")
     ap.add_argument("--root", default=str(ROOT / ".dev-data" / "datasets"))
     ap.add_argument("--size", default="320x180", help="frame size WxH (max side 1024)")
+    ap.add_argument(
+        "--space",
+        default=None,
+        help="also label MMORPG actions: 'extended' (73) or 'combat' (48)",
+    )
+    ap.add_argument(
+        "--keymap",
+        default=None,
+        help="game key map json (config/key_maps.py KeyMap.load); implies --space",
+    )
     a = ap.parse_args(argv)
     w, h = (int(v) for v in a.size.lower().split("x"))
+    km = (
+        KeyMap.load(Path(a.keymap))
+        if a.keymap
+        else (KeyMap.for_space(a.space) if a.space else None)
+    )
     print(
         json.dumps(
-            convert(Path(a.video), a.dataset, a.game, Path(a.root), (w, h)), indent=1
+            convert(Path(a.video), a.dataset, a.game, Path(a.root), (w, h), keymap=km),
+            indent=1,
         )
     )
     return 0
