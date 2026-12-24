@@ -120,13 +120,18 @@ def foreground_title() -> Optional[str]:
             return buf.value
         import subprocess
 
-        out = subprocess.run(
-            ["xdotool", "getactivewindow", "getwindowname"],
-            capture_output=True,
-            text=True,
-            timeout=2,
-        )
-        return out.stdout.strip() if out.returncode == 0 else None
+        # The active window (window managers that report it), else the window with keyboard focus (no window
+        # manager, or one that doesn't report _NET_ACTIVE_WINDOW): found in the real Flare check, 2026-12-24.
+        for cmd in (
+            ["getactivewindow", "getwindowname"],
+            ["getwindowfocus", "-f", "getwindowname"],
+        ):
+            out = subprocess.run(
+                ["xdotool", *cmd], capture_output=True, text=True, timeout=2
+            )
+            if out.returncode == 0 and out.stdout.strip():
+                return out.stdout.strip()
+        return None
     except Exception:  # noqa: BLE001
         return None
 
