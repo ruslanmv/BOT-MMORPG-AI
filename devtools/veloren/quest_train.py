@@ -22,12 +22,13 @@ import quest_net as qn  # noqa: E402
 
 def load(folders: list) -> tuple:
     parts = {k: [] for k in ("h", "w", "s", "d", "j")}
-    val = []
+    val = []  # and steps without any ground (land not loaded yet) are left out
     for f in sorted(p for d in folders for p in Path(d).glob("b*.npz")):
         with np.load(f, allow_pickle=False) as z:
-            n = len(z["d"])
+            ok = z["h"].reshape(len(z["d"]), -1).max(1) > -13
+            n = int(ok.sum())
             for k in parts:
-                parts[k].append(z[k])
+                parts[k].append(z[k][ok])
         bot = f"{f.parent.name}/{f.name.split('-')[0]}"
         val.append(
             np.full(n, int(hashlib.sha256(bot.encode()).hexdigest(), 16) % 10 == 0)

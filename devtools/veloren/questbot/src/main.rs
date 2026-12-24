@@ -39,6 +39,7 @@ struct Cmd {
     mv: Option<[f32; 2]>,
     jump: Option<bool>,
     glide: Option<bool>,
+    letgo: Option<bool>, // let go of a wall (Veloren characters grab walls by themselves)
     primary: Option<bool>,
     roll: Option<bool>,
     look: Option<[f32; 3]>,
@@ -136,6 +137,7 @@ fn main() {
     // the open dialogue per villager: id, tag, options
     let mut talks: HashMap<u64, (Dialogue<true>, HashMap<u16, Response>)> = HashMap::new();
     let mut jump_held = false;
+    let mut falling = 0u8;
     let mut taught: Option<(Value, u64)> = None;
 
     loop {
@@ -171,6 +173,10 @@ fn main() {
                     client.handle_input(InputKind::Jump, j, None, None);
                     jump_held = j;
                 }
+            }
+            if c.letgo == Some(true) {
+                client.cancel_climb();
+                falling = 6;
             }
             if let Some(p) = c.primary {
                 client.handle_input(InputKind::Primary, p, None, None);
@@ -232,7 +238,12 @@ fn main() {
             }
         }
 
-        let events = match client.tick(inputs.clone(), clock.game_dt()) {
+        let mut now = inputs.clone();
+        if falling > 0 {
+            falling -= 1;
+            now.move_dir = Vec2::zero(); // pressing towards the wall would grab it again
+        }
+        let events = match client.tick(now, clock.game_dt()) {
             Ok(e) => e,
             Err(e) => {
                 out(json!({"t": "fatal", "why": format!("{e:?}")}));

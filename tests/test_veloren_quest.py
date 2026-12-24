@@ -92,3 +92,17 @@ def test_turned_scenes_keep_label_goal_and_ground_together():
                 round(float(s2[0, 0])),
                 round(float(s2[0, 1])),
             )
+
+
+def test_character_lets_go_of_a_wall_only_when_the_way_leads_down():
+    p = _load("quest_player")
+    h = [0] * 625
+    o = {"ground": False, "water": False, "state": "Climb(Data {", "h": h}
+    assert not p.should_let_go(o, 1, 0)  # level ahead: climb on
+    for x in (13, 14):
+        h[12 * 25 + x] = -4
+    assert p.should_let_go(o, 1, 0) and not p.should_let_go(o, -1, 0)
+    assert not p.should_let_go({**o, "ground": True}, 1, 0)
+    for x in (13, 14):
+        h[12 * 25 + x] = -13
+    assert not p.should_let_go(o, 1, 0)  # too deep: a fall like that hurts

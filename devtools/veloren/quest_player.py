@@ -97,6 +97,23 @@ def arg(text: str, key: str) -> str | None:
     return (m.group(1) if m.group(1) is not None else m.group(2)) if m else None
 
 
+def should_let_go(o: dict, x: float, y: float) -> bool:
+    """Hanging on a wall although the way (x, y) leads down, at most 9 m deep: let go (falls deeper than that hurt)."""
+    if (
+        o["ground"]
+        or o["water"]
+        or not str(o["state"]).startswith(("Climb", "Wallrun"))
+    ):
+        return False
+    d = math.hypot(x, y)
+    if d < 0.1:
+        return False
+    ahead = [
+        o["h"][(12 + round(t * y / d)) * 25 + 12 + round(t * x / d)] for t in (1, 2)
+    ]
+    return min(ahead) <= -1 and max(ahead) <= 0 and max(ahead) >= -9
+
+
 class Player:
     """One character: senses, walks with `walker`, talks."""
 
@@ -104,10 +121,17 @@ class Player:
         self.bot, self.walker, self.on_step = bot, walker, on_step
         self.log, self.markers, self.names, self.gifts = [], [], {}, []
         self.obs, self.sites = None, []
+        self.ground_seen = False
 
     # ---- low level
     def step(self) -> dict | None:
         o = self.bot.wait_obs(6)
+        if (
+            o and not self.ground_seen
+        ):  # a new character floats until the land around it has arrived
+            self.ground_seen = max(o["h"]) > -13
+            if not self.ground_seen:
+                return None
         if o:
             self.obs = o
             self.sites = o["map"] or self.sites
@@ -184,6 +208,8 @@ class Player:
             a = self.walker.act(o, (sub[0], sub[1], sz))
             if self.on_step:
                 self.on_step(o, (sub[0], sub[1], sz), a)
+            if should_let_go(o, a[0], a[1]):
+                self.bot.send(letgo=True)
             self.bot.send(
                 mv=[a[0], a[1]],
                 jump=bool(a[2]),
