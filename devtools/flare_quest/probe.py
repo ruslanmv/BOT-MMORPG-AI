@@ -36,7 +36,7 @@ try:
 finally:
     for p in (fl.game, fl.xvfb):
         p and p.kill()
-from PIL import Image
+from PIL import Image  # noqa: E402 - only needed for the strip after the game closed
 
 ims = [Image.open(home / f"s{i:02d}.png").resize((256, 192)) for i in range(len(plan))]
 W = Image.new("RGB", (256 * min(6, len(ims)), 192 * ((len(ims) + 5) // 6)))
