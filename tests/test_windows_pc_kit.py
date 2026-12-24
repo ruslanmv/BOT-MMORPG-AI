@@ -5,6 +5,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -590,7 +592,9 @@ def test_prepare_game_kits_work_before_any_install(tmp_path):
     match = (ROOT / "devtools" / "rlbot" / "v5" / "match_1v1_vs_pro.toml").read_text(
         encoding="utf-8"
     )
-    assert 'type = "psyonix"' in match and "auto_save_replay = true" in match
+    assert (
+        'type = "Psyonix"' in match and "auto_save_replay = true" in match
+    )  # RLBot v5 spelling
     spec = importlib.util.spec_from_file_location(
         "prepare_game", ROOT / "devtools" / "windows_pc" / "prepare_game.py"
     )
@@ -947,9 +951,12 @@ def test_bar_slots_give_each_match_its_own_write_folder_but_read_bar_data():
     import os
 
     env = bm.slot_env(Path("E:/Beyond-All-Reason/data"), Path("E:/slots/1"))
-    assert env["SPRING_DATADIR"].split(";" if os.name == "nt" else ":")[0] == str(
-        Path("E:/Beyond-All-Reason/data")
+    # first entry is BAR's data folder (on Linux "E:/..." itself contains the ":" separator, so no split)
+    sep, data = (
+        (";" if os.name == "nt" else ":"),
+        str(Path("E:/Beyond-All-Reason/data")),
     )
+    assert env["SPRING_DATADIR"] == data or env["SPRING_DATADIR"].startswith(data + sep)
     spec2 = importlib.util.spec_from_file_location(
         "tune_parallel", ROOT / "devtools" / "bar" / "tune_parallel.py"
     )
@@ -975,7 +982,11 @@ def test_bar_slots_give_each_match_its_own_write_folder_but_read_bar_data():
 
 def test_rocket_league_series_swaps_sides_and_reads_the_score_from_the_packet():
     import importlib.util
-    import tomllib
+
+    try:
+        import tomllib  # Python 3.11+
+    except ImportError:  # CI also runs 3.9 / 3.10
+        tomllib = pytest.importorskip("tomli")
     from types import SimpleNamespace as NS
 
     spec = importlib.util.spec_from_file_location(
