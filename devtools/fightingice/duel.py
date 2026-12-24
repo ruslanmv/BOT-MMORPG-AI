@@ -55,6 +55,9 @@ async def play(ours: str, vs: str, games: int, ours_p1: bool, port: int) -> list
     agent.__dict__.update(ai.__dict__)
     g = Gateway(port=port)
     g.register_ai(agent.name(), agent)
+    if vs == "Probe":  # the frozen probe is a Python AI too
+        from probe import Probe
+        g.register_ai("Probe", Probe())
     names = [agent.name(), vs] if ours_p1 else [vs, agent.name()]
     await g.run_game(["ZEN", "ZEN"], names, games)
     await g.close()
@@ -64,7 +67,7 @@ async def play(ours: str, vs: str, games: int, ours_p1: bool, port: int) -> list
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--ours", default="fighter", choices=["fighter", "probe"])
-    ap.add_argument("--vs", default="MctsAi23i")
+    ap.add_argument("--vs", default="MctsAi23i", help="a built-in AI name, or Probe")
     ap.add_argument("--games", type=int, default=1, help="games per side")
     ap.add_argument("--fast", action="store_true")
     ap.add_argument("--out")
