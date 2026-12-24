@@ -190,17 +190,40 @@ def move_window_of(pid: int, pos, wait_s: float = 60) -> bool:
     return False
 
 
+def slot_env(data: Path, write: Path) -> dict:
+    """Environment for a match with its own write folder: maps, games and widgets are still read from BAR's data
+    folder (SPRING_DATADIR), while the log, cache and replays go to `write`, so matches no longer share infolog.txt."""
+    import os
+
+    env = dict(os.environ)
+    sep = ";" if os.name == "nt" else ":"
+    env["SPRING_DATADIR"] = sep.join(
+        p for p in (str(data), env.get("SPRING_DATADIR", "")) if p
+    )
+    return env
+
+
 def play(
-    data: Path, script: Path, timeout_s: float, settings: Path, window_pos=None
+    data: Path,
+    script: Path,
+    timeout_s: float,
+    settings: Path,
+    window_pos=None,
+    write: Path | None = None,
 ) -> dict:
     eng = engine_dir(data)
-    log = data / "infolog.txt"
+    write = (
+        Path(write) if write else data
+    )  # default: exactly as before (BAR's own folder)
+    write.mkdir(parents=True, exist_ok=True)
+    log = write / "infolog.txt"
     t0 = time.time()
     demos_before = (
-        set((data / "demos").glob("*.sdfz")) if (data / "demos").exists() else set()
+        set((write / "demos").glob("*.sdfz")) if (write / "demos").exists() else set()
     )
-    p = subprocess.Popen([str(eng / "spring.exe"), "--write-dir", str(data), "--config", str(settings), "--window",
-                          str(script)], cwd=eng)  # fmt: skip
+    env = slot_env(data, write) if write != data else None
+    p = subprocess.Popen([str(eng / "spring.exe"), "--write-dir", str(write), "--config", str(settings), "--window",
+                          str(script)], cwd=eng, env=env)  # fmt: skip
     if window_pos:
         move_window_of(p.pid, window_pos)
     try:
@@ -210,7 +233,7 @@ def play(
     text = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
     res = parse_result(text)
     new = sorted(
-        set((data / "demos").glob("*.sdfz")) - demos_before,
+        set((write / "demos").glob("*.sdfz")) - demos_before,
         key=lambda q: q.stat().st_mtime,
     )
     res.update(wall_s=round(time.time() - t0, 1), replay=new[-1].name if new else None)
@@ -267,6 +290,11 @@ def main(argv=None) -> int:
         default=None,
         help="X,Y of the game window, e.g. -2000,0 to keep it off screen while another game is being filmed",
     )
+    ap.add_argument(
+        "--slot",
+        default=None,
+        help="own write folder for this run (e.g. E:/botmmo-results/bar/slots/1): several runs can play at once",
+    )
     a = ap.parse_args(argv)
     data = Path(a.data)
     game = a.game or game_name(data)
@@ -289,7 +317,7 @@ def main(argv=None) -> int:
             script = write_script(out.parent / "scripts" / f"{out.stem}-s{seed}{'-sw' if swapped else ''}.txt",
                                   map_name=a.map, game=game, seed=seed, ai0=first[0], ai1=second[0], speed=a.speed,
                                   profile0=first[1], profile1=second[1])  # fmt: skip
-            res = play(data, script, a.timeout, settings, window_pos)
+            res = play(data, script, a.timeout, settings, window_pos, write=a.slot)
             names = [
                 f"{first[0]}{'/' + first[1] if first[1] else ''}",
                 f"{second[0]}{'/' + second[1] if second[1] else ''}",

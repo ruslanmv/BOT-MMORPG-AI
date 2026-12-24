@@ -373,8 +373,10 @@ making a model, what we did about it now, and what the release still needs.
   `BOTMMO_PC_CONTROL=1`) and the OllaBridge vision loop on the lobby recipe so lobbies start by themselves.
 - [ ] **The vision loop has never run with a real model.** No OllaBridge Cloud credential on the PC and no local model
   that reads images. Release: a tested vision model route.
-- [ ] **Spring (BAR) ignores its window position setting**; we move it with SetWindowPos. Only one BAR match at a time,
-  because matches share `infolog.txt`. Release: give each match its own data folder so matches can run in parallel.
+- [x] **Spring (BAR) ignores its window position setting**; we move it with SetWindowPos. Only one BAR match at a time,
+  because matches shared `infolog.txt`. Done 2026-12-24: `bar_match.py --slot <folder>` gives a run its own write
+  folder (BAR's data still read through SPRING_DATADIR); `devtools/bar/tune_parallel.py` plays several profiles at
+  once. Checked: two matches at the same time, both winners read from their own logs.
 - [ ] **Dota games are slow** (30-60 real minutes, one at a time), so Dota is a low-priority side project (owner,
   2026-12-24). Release: try `host_timescale` in local lobbies and check the bots behave the same.
 

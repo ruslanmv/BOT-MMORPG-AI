@@ -86,4 +86,8 @@ game-minutes in 75 s real time (20x).
 - Honest scores (`honest_score.py`, 2026-12-24) on rounds 1+2 pooled: control 20/29 (95 % range 51-83 %), c2 16/29
   (38-72 %); chance they have the same win rate 42 %, so the gap is luck either way; both are INCOMPLETE because one
   Comet Catcher game each timed out.
+- 2026-12-24: matches can run in parallel: `bar_match.py --slot` (own write folder per run) and
+  `devtools/bar/tune_parallel.py --parallel N`. Check: two BARb-vs-SimpleAI matches at once on Red Comet, both
+  finished with their own winner (263 s real time each). The old one-at-a-time wait in `tune_round.sh` is only needed
+  without slots.
 
