@@ -39,5 +39,20 @@ Latency = median time per decision on **one CPU thread**, batch 1, streaming (wi
 Anything else: keep the simpler/faster model. Results are written below whatever they are; the app's
 model registry is changed only after a rule says so, and in a separate, tested change.
 
+## How a winner reaches players (owner, 2026-12-24: keep the old base models; change the default only later)
+Standard champion/challenger practice; nothing is removed at any step.
+1. **Keep everything.** Today's architectures (`efficientnet_lstm`, `efficientnet_simple`, `mobilenet_v3`, …) and the
+   default stay in the app's model registry. Every published model keeps loading exactly as now (their bundles and
+   plan hashes do not change).
+2. **Add, do not replace.** A winning variant is added as a new registry name (e.g. `mobilenet_v3_tcn`), with
+   tests that old bundles and plans are untouched, and a model card that says which architecture it is.
+3. **Offline evidence first** (this benchmark): fixed data, pre-declared rule, 2+ seeds, closed-loop test on new
+   tracks, latency on one CPU thread. Then **a second game** (another genre) must agree before any wider use.
+4. **Opt-in.** Players can pick the new architecture in Train Brain's advanced options; the default stays.
+5. **Shadow / canary.** New official models are trained with both the champion and the challenger; the
+   AutoTeach gate keeps whichever beats the other on fresh data (the gate is never loosened).
+6. **Default switch only with the owner's OK**, after it has won on several games; one-click rollback (the old
+   default stays in the registry and in the app forever).
+
 ## Results
 (filled in after the run)
