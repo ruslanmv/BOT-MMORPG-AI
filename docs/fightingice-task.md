@@ -69,3 +69,8 @@ small parameter search (window, punish move, band edges) as the hourly step.
   frames late: a kick seen as just started is really in recovery), long kick in its band, and walk-in-and-kick pressure when
   the opponent has not attacked for 20 frames. Fast mode: 6/6 and 5/6 vs the probe, 4/6 vs MctsAi23i. **Normal speed: 6/6 vs
   the probe, 4/6 vs MctsAi23i** (all 3 losses as P1, all 3 wins as P2: a side effect to find before freezing).
+- **Side effect confirmed (2026-12-24 06:50):** combo vs MctsAi23i, 2 games per side (fast): **P1 1/6, P2 6/6** (7/12). The
+  built-in AI shows the same bias against itself (its mirror match: P2 won all 3 rounds), so P2 looks advantaged in this setup
+  (MctsAi23i plays better as P2). The final plays 5 games per side, so the fighter must improve as P1 to reach 70%. Tried: a
+  high/high/low kick mix + throws vs a guarding opponent (`use_mix`): 3/6, worse, kept off. Next: find what MctsAi23i does
+  differently as P2 (replay files in log/replay), and try P1-specific spacing.

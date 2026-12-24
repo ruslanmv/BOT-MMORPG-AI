@@ -43,8 +43,8 @@ def incoming(fd, op, me, player) -> int:
 
 class Fighter(AIInterface):
     def __init__(self, name: str = "BotMMO", window: int = 20, mode: str = "combo", punish: str = "STAND_B",
-                 patience: int = 20):
-        self.mode, self.punish, self.patience = mode, punish, patience
+                 patience: int = 20, use_mix: bool = False):
+        self.mode, self.punish, self.patience, self.use_mix = mode, punish, patience, use_mix
         self._name = name
         self.window = window  # punish when the (late) data shows the kick started at most 23 - window frames ago
 
@@ -61,6 +61,7 @@ class Fighter(AIInterface):
         self.counts = {}
         self.cooldown = 0
         self.quiet = 0
+        self.mix = 0
 
     def get_non_delay_frame_data(self, frame_data):
         pass
@@ -106,7 +107,12 @@ class Fighter(AIInterface):
             self.cooldown = 30
             return SUPER[0]
         if self.quiet > self.patience:  # a passive opponent (no attack for a while): relentless pressure, walk in and kick
-            return "STAND_B" if d < 110 else "FORWARD_WALK"
+            if self.use_mix and d < 25 and "GUARD" in op_action:
+                return "THROW_A"                      # a throw goes through any guard
+            if d < 110:
+                self.mix = (self.mix + 1) % 3         # high, high, low: a standing guard cannot block the low kick
+                return "CROUCH_B" if self.use_mix and self.mix == 2 else "STAND_B"
+            return "FORWARD_WALK"
         if d < 115:
             if "STAND_B" in op_action and op.remaining_frame >= self.window:
                 return QUICK[0] if me.energy >= QUICK[1] else self.punish
