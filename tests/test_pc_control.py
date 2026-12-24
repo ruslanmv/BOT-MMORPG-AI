@@ -335,3 +335,25 @@ def test_veloren_key_map_follows_veloren_defaults_and_every_key_is_recorded():
     rec = _load("input_record", "devtools/pc_control/input_record.py")
     names = {{" ": "Space"}.get(k, k) for k in rec.RECORDED_KEYS}
     assert set(km.keys_needed()) <= names
+
+
+def test_input_record_counts_any_window_of_the_game_program_as_in_front():
+    import ctypes
+
+    rec = _load("input_record", "devtools/pc_control/input_record.py")
+
+    class U:
+        def __init__(self, fg, owner):
+            self.fg, self.owner = fg, owner
+
+        def GetForegroundWindow(self):
+            return self.fg
+
+        def GetWindowThreadProcessId(self, hwnd, ref):
+            ref._obj.value = self.owner
+
+    assert rec.in_front(U(7, 0), ctypes, 7, 100)  # the game's own window
+    assert rec.in_front(U(9, 100), ctypes, 7, 100)  # another window of the same program
+    assert not rec.in_front(
+        U(9, 555), ctypes, 7, 100
+    )  # some other program: nothing recorded

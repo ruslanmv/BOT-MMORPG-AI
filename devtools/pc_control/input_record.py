@@ -60,6 +60,19 @@ def vk_codes() -> list:
     return [_VK_NAMED.get(k) or _VK_FIXES.get(k, ord(k)) for k in RECORDED_KEYS]
 
 
+def in_front(user32, ctypes, hwnd: int, pid) -> bool:
+    """The game is in front when the foreground window is its window or any other window of the same program
+    (some fullscreen games put a different top-level window in front)."""
+    fg = user32.GetForegroundWindow()
+    if fg == hwnd:
+        return True
+    if not pid or ctypes is None:
+        return False
+    owner = ctypes.c_ulong(0)
+    user32.GetWindowThreadProcessId(fg, ctypes.byref(owner))
+    return owner.value == pid
+
+
 def blank_row() -> tuple:
     return [0.0] * len(MOUSE_LABELS), [0] * len(RECORDED_KEYS)
 
@@ -101,7 +114,7 @@ def record(
             snap = (
                 mouse_capture.snapshot()
             )  # always taken, so deltas and scroll stay per-frame
-            front = user32.GetForegroundWindow() == hwnd
+            front = in_front(user32, ctypes, hwnd, w.get("pid"))
             if front:
                 mouse = [float(v) for v in snap.to_array()]
                 keys = [1 if user32.GetAsyncKeyState(vk) & 0x8000 else 0 for vk in vks]
