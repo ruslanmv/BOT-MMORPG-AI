@@ -267,8 +267,23 @@ def test_library_shows_at_most_12_games_per_page_and_loads_hidden_covers_lazily(
         1
     )  # the card's <img> attributes (a variable since the 640 px WebP covers)
     assert card.index("loading") < card.index("src")
-    # deep links from ruslanmv.com's AI Gaming Lab: games.html#library-page=N opens that page
-    assert "library-page=(\\d+)" in pager and 'addEventListener("hashchange"' in pager
+    # pages live in the address (Back/Forward, shareable, links from ruslanmv.com's AI Gaming Lab)
+    assert (
+        'readyShelf: "library"' in pager
+        and 'runShelf: "runnable"' in pager
+        and 'soonShelf: "soon"' in pager
+    )
+    assert "history.pushState" in pager and 'addEventListener("popstate"' in pager
+    assert (
+        'addEventListener("hashchange"' in pager
+        and "/game=/.test(location.hash)" in pager
+    )
+    # screen readers hear each page change; focus moves to the shelf
+    assert (
+        'setAttribute("aria-live", "polite")' in pager
+        and "shelf.focus({ preventScroll: true })" in pager
+    )
+    assert ".shelf:focus{outline:none}" in HTML
 
 
 def test_library_page_stays_light():
