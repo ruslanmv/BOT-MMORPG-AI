@@ -156,3 +156,6 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
 - **Run the touched test files before merging, and read failures even when they look unrelated (2026-12-24).** A PC-kit
   test merged by the Windows worker failed on Linux (Windows drive letters via `Path`); I merged #249 before reading it.
   Fixed with `PureWindowsPath` (#250). Code shared by the PC and the sandbox must not depend on the host OS's path rules.
+- **Warzone 2100 scripts share one global namespace with the engine (2026-12-24).** A constant named `FACTORY` silently
+  stopped our AI from loading (the slot then plays with no AI, which looks like a normal loss). Prefix every global, and
+  always check the log for "Unable to ready instance" before reading results.

@@ -26,3 +26,14 @@ AIs is defeated, the other wins; otherwise the one with more extracted power at 
 
 ## Pass rule (pre-declared)
 On the 10 final games our AI wins **≥ 7 of 10** against NullBot (Medium), AND wins more than the `idle` baseline.
+
+## Design log (practice maps only)
+- **2026-12-24 03:40, v0:** the first games looked like losses, but the script had **not loaded** at all: `FACTORY` is
+  already a constant in the game's script engine ("redeclaration of 'FACTORY'"), so slot 1 played with no AI. All our
+  names now start with `B_`; the runner keeps our debug lines (`wz_own.py`, `DEBUG_LOG`).
+- **v1 (loads and plays):** Sk-Rush vs NullBot Medium: 10-11 derricks, 4 labs, 2 factories, extracted 37,844 vs NullBot
+  42,774, but the army never passed 15 units → loss.
+- **v2:** 4 factories + a cyborg factory, 3 labs, the army gathers at home and attacks as a group of 14: extracted 48,852
+  vs 64,655, still a loss. Cause seen in the status lines: power is always low (~50-100) and the trucks die at far oil
+  (0 trucks at minute 8). Next: power upgrades early, fewer labs early, keep trucks near the base and escort far oil,
+  defensive towers at the base.
