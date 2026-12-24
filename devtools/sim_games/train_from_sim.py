@@ -67,6 +67,7 @@ SIZE = {
     "widelands": (224, 162),
     "stk_drive": (224, 126),
     "carracing_drive": (96, 84),
+    "carracing_fine": (96, 84),
     "lunar_pilot": (150, 100),
     "stk_steer": (224, 126),
     "stk_karts": (224, 126),
@@ -102,6 +103,7 @@ BLOCK = {
     "widelands": 24,
     "stk_drive": 40,
     "carracing_drive": 40,
+    "carracing_fine": 40,
     "lunar_pilot": 40,
     "stk_steer": 30,
     "stk_karts": 30,
@@ -183,6 +185,15 @@ def load_rows(sim: str, runs: list[Path], balanced: bool = True):
         classes = list(STEER_BINS)
         for r, s in zip(rows, smoothed_steering(rows)):
             r["label"] = steer_bin(s)
+    elif (
+        sim == "carracing_fine"
+    ):  # v2 smooth steering: 9 finer steering positions from the teacher's exact value
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from cr_drive import FINE_BINS, fine_bin
+
+        classes = list(FINE_BINS)
+        for r in rows:
+            r["label"] = fine_bin(r["teacher_steer"]) if "teacher_steer" in r else None
     elif sim == "stk_karts":  # another kart close ahead, from the karts' positions
         classes = ["kart_close", "clear"]
         for r in rows:
@@ -305,7 +316,13 @@ def build_dataset(
     return {"dataset_id": dataset_id, "frames": len(rows), "per_class": counts}
 
 
-def train(root: Path, dataset_id: str, effort: str, seed: int | None = None, compact_batches: bool = False) -> dict:
+def train(
+    root: Path,
+    dataset_id: str,
+    effort: str,
+    seed: int | None = None,
+    compact_batches: bool = False,
+) -> dict:
     sel = {
         "game_id": "custom",
         "platform_id": "steam_pc",
@@ -320,7 +337,9 @@ def train(root: Path, dataset_id: str, effort: str, seed: int | None = None, com
     if seed is not None:  # Lab experiments only; default keeps the plan's own seed
         plan.seed = seed
     plan = plan.validate()
-    mgr = rn.AutoTeachManager(root, compact_batches=compact_batches)  # PR #194: opt-in, default eager
+    mgr = rn.AutoTeachManager(
+        root, compact_batches=compact_batches
+    )  # PR #194: opt-in, default eager
     with ex.deny_network():  # training and evaluation are fully offline
         rec = mgr.start(plan.to_dict(), plan.plan_hash, run_async=False)
     return {
@@ -350,7 +369,9 @@ def _peak_rss_mib():
             return None
 
 
-def provenance_record(sim: str, runs, dataset_id: str, built: dict, result: dict, args, wall_s: float) -> dict:
+def provenance_record(
+    sim: str, runs, dataset_id: str, built: dict, result: dict, args, wall_s: float
+) -> dict:
     """Training provenance and resources for one run (written next to the dataset; nothing here is guessed)."""
     import hashlib
     import os
@@ -359,7 +380,15 @@ def provenance_record(sim: str, runs, dataset_id: str, built: dict, result: dict
 
     def git(*a):
         try:
-            return sp.run(["git", *a], capture_output=True, text=True, cwd=Path(__file__).resolve().parents[2]).stdout.strip() or None
+            return (
+                sp.run(
+                    ["git", *a],
+                    capture_output=True,
+                    text=True,
+                    cwd=Path(__file__).resolve().parents[2],
+                ).stdout.strip()
+                or None
+            )
         except OSError:
             return None
 
@@ -425,12 +454,28 @@ def main(argv=None) -> int:
     built = build_dataset(
         args.sim, runs, root / "premium" / "datasets", dataset_id, dedup=args.dedup
     )
-    result = train(root, dataset_id, args.effort, seed=args.seed, compact_batches=args.compact_batches)
-    prov = provenance_record(args.sim, runs, dataset_id, built, result, args, time.perf_counter() - t0)
+    result = train(
+        root,
+        dataset_id,
+        args.effort,
+        seed=args.seed,
+        compact_batches=args.compact_batches,
+    )
+    prov = provenance_record(
+        args.sim, runs, dataset_id, built, result, args, time.perf_counter() - t0
+    )
     pdir = root / "premium" / "provenance"
     pdir.mkdir(parents=True, exist_ok=True)
-    (pdir / f"{result.get('model_id') or dataset_id}.json").write_text(json.dumps(prov, indent=1, default=str))
-    print(json.dumps({"dataset": built, "training": result, "provenance": str(pdir)}, indent=2, default=str))
+    (pdir / f"{result.get('model_id') or dataset_id}.json").write_text(
+        json.dumps(prov, indent=1, default=str)
+    )
+    print(
+        json.dumps(
+            {"dataset": built, "training": result, "provenance": str(pdir)},
+            indent=2,
+            default=str,
+        )
+    )
     return 0 if result["state"] == "review_ready" else 1
 
 
