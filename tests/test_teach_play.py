@@ -1007,3 +1007,154 @@ def test_ui_uses_the_mmorpg_trainer_for_mmorpg_recordings():
         and '"/premium/play/teach/mmo_train"' in js
     )
     assert "approved_hash: st.mmoPlan.plan_hash" in js and 's.layout === "mmorpg"' in js
+
+
+# ---------------------------------------------------------------- playing with many keys + the mouse (2026-12-24)
+class _Mouse:
+    def __init__(self):
+        self.log = []
+
+    def sender(self):
+        from bot_mmorpg.plugins.gameplay import run_mine as rm
+
+        return rm.MouseSender(
+            move=lambda dx, dy: self.log.append(("move", dx, dy)),
+            press=lambda b: self.log.append(("down", b)),
+            release=lambda b: self.log.append(("up", b)),
+            scroll=lambda n: self.log.append(("scroll", n)),
+            size=(1000, 500),
+        )
+
+
+def test_multi_player_holds_moves_taps_skills_and_moves_the_mouse():
+    from bot_mmorpg.config.key_maps import KeyMap
+    from bot_mmorpg.plugins.gameplay import run_mine as rm
+
+    kl, ml = _Keys(), _Mouse()
+    p = rm.MultiPlayer(
+        rm.KeySender(kl.press, kl.release),
+        ml.sender(),
+        KeyMap.for_space("extended").bindings,
+    )
+    zero = [0.5, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    p.step(
+        {
+            "actions": {"move_forward", "skill_1"},
+            "mouse": [0.5, 0.5, 0.01, -0.5, 0, 0, 0.0, 1.0, 0.0, 0.0],
+        }
+    )
+    assert (
+        ("down", "W") in kl.log
+        and ("down", "1") in kl.log
+        and kl.log.index(("up", "1")) == kl.log.index(("down", "1")) + 1
+    )
+    assert (
+        "move",
+        10,
+        -40,
+    ) in ml.log  # dx 0.01 * 1000 = 10; dy clamped to one step of 40
+    assert ("down", "right") in ml.log  # right button held
+    n1 = kl.log.count(("down", "1"))
+    p.step({"actions": {"move_forward", "skill_1", "attack_basic"}, "mouse": zero})
+    assert kl.log.count(("down", "1")) == n1  # still on: not tapped again
+    assert ("down", "left") in ml.log and (
+        "up",
+        "right",
+    ) in ml.log  # attack_basic = a left click; right let go
+    p.step({"actions": set(), "mouse": zero})
+    assert ("up", "W") in kl.log and p.keys.held == set()
+    p.step(
+        {"actions": {"autorun"}, "mouse": zero}
+    )  # bound to NumLock: a key we cannot press is skipped, no crash
+    p.release_all()
+    assert p.keys.held == set() and p.mouse.held == set()
+
+
+def _mmo_bundle(root: Path, name="me-mmo-1-run", dataset="me-my-mmo-1") -> str:
+    b = root / "premium" / "mmorpg_runs" / name
+    b.mkdir(parents=True, exist_ok=True)
+    (b / "student_manifest.json").write_text(
+        json.dumps(
+            {
+                "task_id": "mmorpg_imitation",
+                "label_schema": {"type": "multi_head"},
+                "dataset_id": dataset,
+            }
+        )
+    )
+    return "mmo:" + name
+
+
+def test_play_my_game_with_an_mmorpg_model(tmp_path):
+    from bot_mmorpg.plugins.gameplay import run_mine as rm
+
+    ref = _mmo_bundle(tmp_path)
+    kl, ml = _Keys(), _Mouse()
+    outs = iter(
+        [
+            {
+                "actions": {"move_forward", "skill_2"},
+                "mouse": [0.5, 0.5, 0.0, 0.0, 0, 0, 1.0, 0, 0, 0],
+            }
+        ]
+        * 3
+    )
+
+    def factory(bundle):
+        f = lambda img: next(outs, {"actions": set(), "mouse": [0.5] * 2 + [0.0] * 8})  # noqa: E731
+        from bot_mmorpg.config.key_maps import KeyMap
+
+        f.bindings = KeyMap.for_space("extended").bindings
+        return f
+
+    now = {"t": 0.0}
+
+    def clock():
+        now["t"] += 0.02
+        return now["t"]
+
+    r = rm.RunMine(tmp_path, keys=rm.KeySender(kl.press, kl.release), mouse=ml.sender(), source_factory=_Screen,
+                   foreground=lambda: "My MMO", model_factory=factory, sleep=lambda s: None, clock=clock)  # fmt: skip
+    r.start(ref, "my mmo", 0.5, accept_responsibility=True)
+    r._thread.join(timeout=10)
+    assert (
+        ("down", "W") in kl.log
+        and ("down", "2") in kl.log
+        and ("down", "left") in ml.log
+    )
+    assert r.status()["state"] == "stopped" and ml.log[-1][0] in (
+        "up",
+        "move",
+        "scroll",
+    )
+    with pytest.raises(ValueError, match="taught yourself"):
+        r.start(
+            _mmo_bundle(tmp_path, "other", dataset="downloaded-1"),
+            "my mmo",
+            1,
+            accept_responsibility=True,
+        )
+
+
+def test_real_mmorpg_bundle_loads_and_answers(tmp_path):
+    """A real (1-epoch) MMORPG model exported from an in-app recording: the player loads it and gets actions + mouse."""
+    from bot_mmorpg.plugins.ai_training import mmorpg_trainer as mt
+    from bot_mmorpg.plugins.gameplay import run_mine as rm
+
+    st = _mmo_recording(tmp_path, seconds=40)
+    root = tmp_path / "premium" / "datasets"
+    res = mt.train(root, st["dataset_id"], epochs=1)
+    res["gate"] = {
+        "accepted": True,
+        "reasons": [],
+    }  # export the test model whatever it scored (format check only)
+    out = tmp_path / "premium" / "mmorpg_runs" / "real-run"
+    mt.export_candidate(res, root, st["dataset_id"], "my_mmo", out)
+    info = rm.is_mmo_model(tmp_path, "mmo:real-run")
+    move = rm._load_mover(info["bundle"])
+    o = move(np.zeros((90, 160, 3), np.uint8))
+    assert (
+        isinstance(o["actions"], set)
+        and len(o["mouse"]) == 10
+        and "skill_1" in move.bindings
+    )

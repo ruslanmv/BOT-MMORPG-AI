@@ -21,7 +21,7 @@ import platform
 import threading
 import time
 from pathlib import Path
-from typing import Any, Callable, Dict, Optional, Set
+from typing import Any, Callable, Dict, List, Optional, Set
 
 from .teach_me import LAYOUTS, SIZE
 
@@ -41,8 +41,13 @@ MOVE_KEYS: Dict[str, Set[str]] = {
 TAPS: Dict[str, str] = {
     "skill_1": "1", "skill_2": "2", "skill_3": "3", "skill_4": "4", "skill_5": "5", "target_nearest": "TAB", "interact": "E",
 }  # fmt: skip
-SCAN = {"W": 0x11, "A": 0x1E, "S": 0x1F, "D": 0x20, " ": 0x39,
-        "1": 0x02, "2": 0x03, "3": 0x04, "4": 0x05, "5": 0x06, "TAB": 0x0F, "E": 0x12}  # DirectInput scan codes  # fmt: skip
+SCAN = {  # DirectInput scan codes (Windows); names as config/key_maps.py writes them
+    **{k: v for k, v in zip("1234567890", range(0x02, 0x0C))},
+    **dict(zip("QWERTYUIOP", range(0x10, 0x1A))), **dict(zip("ASDFGHJKL", range(0x1E, 0x27))),
+    **dict(zip("ZXCVBNM", range(0x2C, 0x33))),
+    " ": 0x39, "SPACE": 0x39, "TAB": 0x0F, "SHIFT": 0x2A, "CTRL": 0x1D, "ALT": 0x38, "ESCAPE": 0x01,
+    "-": 0x0C, "=": 0x0D, "`": 0x29, "F1": 0x3B, "F2": 0x3C, "F3": 0x3D, "F4": 0x3E, "F5": 0x3F, "F6": 0x40,
+}  # fmt: skip
 RESPONSIBILITY = "Many online games forbid bots and can ban your account. You use this on your own PC at your own responsibility."
 
 
@@ -85,13 +90,18 @@ def _system_keys():
     if platform.system() == "Windows":
         from bot_mmorpg.scripts import directkeys as dk
 
-        return (lambda k: dk.PressKey(SCAN[k])), (lambda k: dk.ReleaseKey(SCAN[k]))
+        return (lambda k: dk.PressKey(SCAN[k.upper()])), (
+            lambda k: dk.ReleaseKey(SCAN[k.upper()])
+        )
     from pynput.keyboard import Controller, Key
 
     kb = Controller()
 
+    special = {" ": Key.space, "SPACE": Key.space, "TAB": Key.tab, "SHIFT": Key.shift, "CTRL": Key.ctrl,
+               "ALT": Key.alt, "ESCAPE": Key.esc, **{f"F{i}": getattr(Key, f"f{i}") for i in range(1, 7)}}  # fmt: skip
+
     def key(k):
-        return Key.space if k == " " else Key.tab if k == "TAB" else k.lower()
+        return special.get(k.upper(), k.lower())
 
     return (lambda k: kb.press(key(k))), (lambda k: kb.release(key(k)))
 
@@ -119,6 +129,138 @@ def foreground_title() -> Optional[str]:
         return out.stdout.strip() if out.returncode == 0 else None
     except Exception:  # noqa: BLE001
         return None
+
+
+class MouseSender:
+    """Moves the cursor and holds mouse buttons for an MMORPG model; remembers held buttons to let go of them."""
+
+    def __init__(
+        self, move=None, press=None, release=None, scroll=None, size=(1920, 1080)
+    ):
+        if move is None:
+            move, press, release, scroll = _system_mouse()
+        self._move, self._press, self._release, self._scroll = (
+            move,
+            press,
+            release,
+            scroll,
+        )
+        self.size = size
+        self.held: Set[str] = set()
+
+    def apply(self, raw: List[float], max_step: int = 40) -> None:
+        """raw = [x, y, dx, dy, vx, vy, lmb, rmb, mmb, scroll] in MouseState units (dx/dy: fraction of the screen)."""
+        dx = max(-max_step, min(max_step, int(round(raw[2] * self.size[0]))))
+        dy = max(-max_step, min(max_step, int(round(raw[3] * self.size[1]))))
+        if dx or dy:
+            self._move(dx, dy)
+        want = {b for b, v in zip(("left", "right", "middle"), raw[6:9]) if v > 0.5}
+        for b in sorted(self.held - want):
+            self._release(b)
+        for b in sorted(want - self.held):
+            self._press(b)
+        self.held = want
+        steps = int(round(raw[9] * 3))
+        if steps:
+            self._scroll(steps)
+
+    def click(self, b: str) -> None:
+        self._press(b)
+        self._release(b)
+
+    def release_all(self) -> None:
+        for b in sorted(self.held):
+            try:
+                self._release(b)
+            except Exception:  # noqa: BLE001
+                pass
+        self.held = set()
+
+
+def _system_mouse():
+    from pynput.mouse import Button, Controller
+
+    m = Controller()
+    btn = {"left": Button.left, "right": Button.right, "middle": Button.middle}
+    return (
+        (lambda dx, dy: m.move(dx, dy)),
+        (lambda b: m.press(btn[b])),
+        (lambda b: m.release(btn[b])),
+        (lambda n: m.scroll(0, n)),
+    )
+
+
+# MMORPG multi-key models: movement-like actions are held while on; everything else is tapped once when it turns on
+HOLD_PREFIXES = ("move_", "jump", "sprint", "crouch", "autorun", "swim_", "block")
+MOUSE_KEYS = {"LMB": "left", "RMB": "right", "MMB": "middle"}
+
+
+class MultiPlayer:
+    """Turns one MMORPG model output (actions on + mouse block) into key and mouse actions."""
+
+    def __init__(self, keys: "KeySender", mouse: MouseSender, bindings: Dict[str, Any]):
+        self.keys, self.mouse, self.bindings = keys, mouse, bindings
+        self.on: Set[str] = set()
+
+    def step(self, out: Dict[str, Any]) -> None:
+        on = set(out["actions"])
+        hold: Set[str] = set()
+        for a in sorted(on):
+            combo = [str(k).upper() for k in (self.bindings.get(a) or ())]
+            if not combo:
+                continue
+            if a.startswith(HOLD_PREFIXES):
+                hold |= {
+                    k for k in combo if k not in MOUSE_KEYS and k in SCAN
+                }  # keys we cannot press are skipped
+        self.keys.set(hold)
+        for a in sorted(
+            on - self.on
+        ):  # newly on: tap skills, interact, targeting, attacks
+            if a.startswith(HOLD_PREFIXES):
+                continue
+            combo = [str(k).upper() for k in (self.bindings.get(a) or ())]
+            if len(combo) == 1 and combo[0] in MOUSE_KEYS:
+                self.mouse.click(MOUSE_KEYS[combo[0]])
+            elif combo and all(k in SCAN for k in combo):
+                for k in combo:
+                    self.keys._press(k)
+                for k in reversed(combo):
+                    self.keys._release(k)
+        self.on = on
+        self.mouse.apply(list(out["mouse"]))
+
+    def release_all(self) -> None:
+        self.keys.release_all()
+        self.mouse.release_all()
+        self.on = set()
+
+
+def is_mmo_model(data_root: Path, ref: str) -> Dict[str, Any]:
+    """An MMORPG model the player trained in the app ("mmo:<run>"): passed its test (only those are exported)."""
+    from ..ai_training.dataset import safe_id
+
+    name = safe_id(ref.split(":", 1)[1], "run")
+    bundle = Path(data_root) / "premium" / "mmorpg_runs" / name
+    try:
+        man = json.loads((bundle / "student_manifest.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        raise ValueError("no trained MMORPG model with this name") from e
+    if (
+        man.get("task_id") != "mmorpg_imitation"
+        or (man.get("label_schema") or {}).get("type") != "multi_head"
+    ):
+        raise ValueError("not an MMORPG model")
+    if not str(man.get("dataset_id", "")).startswith("me-"):
+        raise ValueError(
+            "only AIs you taught yourself (I'm the teacher) can press keys in your game"
+        )
+    return {
+        "job_id": "mmo:" + name,
+        "bundle": bundle,
+        "dataset_id": man["dataset_id"],
+        "multi": True,
+    }
 
 
 def is_me_model(data_root: Path, job_id: str) -> Dict[str, Any]:
@@ -155,12 +297,14 @@ class RunMine:
         keys: Optional[KeySender] = None,
         source_factory: Optional[Callable[[], Any]] = None,
         foreground: Callable[[], Optional[str]] = foreground_title,
-        model_factory: Optional[Callable[[Path], Callable[[Any], str]]] = None,
+        model_factory: Optional[Callable[[Path], Callable[[Any], Any]]] = None,
+        mouse: Optional[MouseSender] = None,
         sleep: Callable[[float], None] = time.sleep,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self.data_root = Path(data_root)
         self._keys, self._source_factory, self._fg = keys, source_factory, foreground
+        self._mouse = mouse
         self._model_factory = model_factory or _load_mover
         self._sleep, self._clock = sleep, clock
         self._stop = threading.Event()
@@ -197,7 +341,11 @@ class RunMine:
             raise ValueError(
                 "type part of your game window's name, so keys go only to that window"
             )
-        info = is_me_model(self.data_root, job_id)
+        info = (
+            is_mmo_model(self.data_root, job_id)
+            if str(job_id).startswith("mmo:")
+            else is_me_model(self.data_root, job_id)
+        )
         minutes = max(0.5, min(float(minutes), MAX_MINUTES))
         self._stop.clear()
         self.state = {
@@ -216,9 +364,14 @@ class RunMine:
 
     def _run(self, info, window: str, minutes: float) -> None:
         keys = self._keys or KeySender()
+        player = None
         src = None
         try:
             move = self._model_factory(info["bundle"])
+            if info.get("multi"):
+                player = MultiPlayer(
+                    keys, self._mouse or MouseSender(), getattr(move, "bindings", {})
+                )
             if self._source_factory is not None:
                 src = self._source_factory()
             else:
@@ -236,12 +389,17 @@ class RunMine:
                 title = self._fg()
                 if not title or want not in title.lower():
                     keys.release_all()  # not in front (or unknown): never type into other apps
+                    if player is not None:
+                        player.release_all()
                     self._set(state="paused", why="your game window is not in front")
                 else:
                     fr = src.read()
                     if fr is not None:
                         m = move(getattr(fr, "image", fr))
-                        if m in TAPS:
+                        if player is not None:
+                            player.step(m)
+                            m = "+".join(sorted(m["actions"]))[:80] or "none"
+                        elif m in TAPS:
                             keys.tap(TAPS[m])
                         else:
                             keys.set(MOVE_KEYS.get(m, set()))
@@ -263,6 +421,8 @@ class RunMine:
             self._set(state="error", why=f"{type(err).__name__}: {err}")
         finally:
             keys.release_all()  # always let go of every key
+            if player is not None:
+                player.release_all()
             closer = getattr(src, "close", None)
             if callable(closer):
                 try:
@@ -271,7 +431,50 @@ class RunMine:
                     pass
 
 
-def _load_mover(bundle: Path) -> Callable[[Any], str]:
+def _load_multi(bundle: Path, man: Dict[str, Any]):
+    """MMORPG multi-head model -> picture to {"actions": set of names on, "mouse": 10 raw MouseState values}."""
+    import numpy as np
+    import torch
+    from PIL import Image
+
+    from bot_mmorpg.config.key_maps import KeyMap
+
+    from ..ai_training import export as ex
+
+    model, man = ex.load_bundle(bundle)
+    model.eval()
+    a0, a1 = man["heads"]["actions"]
+    m0, m1 = man["heads"]["mouse"]
+    names = man["label_schema"]["classes"][a0:a1]
+    h, w = man["preprocessing"]["input_shape"][:2]
+    space = (man.get("training") or {}).get("space") or "extended"
+    signed = (2, 3, 4, 5, 9)  # dx, dy, vx, vy, scroll were stored as (v + 1) / 2
+
+    def move(img) -> Dict[str, Any]:
+        x = np.asarray(
+            Image.fromarray(np.ascontiguousarray(img).astype(np.uint8))
+            .convert("RGB")
+            .resize((w, h))
+        )
+        with torch.no_grad():
+            out = torch.sigmoid(
+                model(
+                    torch.from_numpy(x.copy()[None])
+                    .permute(0, 3, 1, 2)
+                    .float()
+                    .div(255)
+                )[0]
+            )
+        acts = {n for n, p in zip(names, out[a0:a1].tolist()) if p > 0.5}
+        mo = out[m0:m1].tolist()
+        raw = [(v * 2 - 1) if i in signed else v for i, v in enumerate(mo)]
+        return {"actions": acts, "mouse": raw}
+
+    move.bindings = KeyMap.for_space(space).bindings
+    return move
+
+
+def _load_mover(bundle: Path) -> Callable[[Any], Any]:
     """Load the player's model (hash-checked, weights_only) -> picture to move name."""
     import numpy as np
     import torch
@@ -279,6 +482,11 @@ def _load_mover(bundle: Path) -> Callable[[Any], str]:
 
     from ..ai_training import export as ex
 
+    man0 = json.loads(
+        (Path(bundle) / "student_manifest.json").read_text(encoding="utf-8")
+    )
+    if (man0.get("label_schema") or {}).get("type") == "multi_head":
+        return _load_multi(bundle, man0)
     model, man = ex.load_bundle(bundle)
     model.eval()
     classes = man["label_schema"]["classes"]
