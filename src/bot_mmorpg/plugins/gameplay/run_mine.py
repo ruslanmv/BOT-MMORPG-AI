@@ -151,12 +151,17 @@ class MouseSender:
             scroll,
         )
         self.size = size
+        self.deadzone = 0.04  # of the screen per decision (~50 px on 1280); smaller predicted moves are noise
         self.held: Set[str] = set()
 
     def apply(self, raw: List[float], max_step: int = 40) -> None:
         """raw = [x, y, dx, dy, vx, vy, lmb, rmb, mmb, scroll] in MouseState units (dx/dy: fraction of the screen)."""
-        dx = max(-max_step, min(max_step, int(round(raw[2] * self.size[0]))))
-        dy = max(-max_step, min(max_step, int(round(raw[3] * self.size[1]))))
+        # Dead zone: a model's output for "mouse still" is ~0.5 ± noise, i.e. raw ±0.02 = ±25 px per decision on a 1280-px
+        # screen. Without it the cursor drifted onto the toolbar in the real Flare chain check (2026-12-24).
+        mx = 0.0 if abs(raw[2]) < self.deadzone else raw[2]
+        my = 0.0 if abs(raw[3]) < self.deadzone else raw[3]
+        dx = max(-max_step, min(max_step, int(round(mx * self.size[0]))))
+        dy = max(-max_step, min(max_step, int(round(my * self.size[1]))))
         if dx or dy:
             self._move(dx, dy)
         want = {b for b, v in zip(("left", "right", "middle"), raw[6:9]) if v > 0.5}
@@ -165,7 +170,7 @@ class MouseSender:
         for b in sorted(want - self.held):
             self._press(b)
         self.held = want
-        steps = int(round(raw[9] * 3))
+        steps = int(round(raw[9] * 3)) if abs(raw[9]) >= 0.2 else 0
         if steps:
             self._scroll(steps)
 

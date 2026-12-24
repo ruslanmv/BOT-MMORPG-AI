@@ -108,3 +108,18 @@ Result **PASS**: with Flare in front 5 key presses, the character left the start
 change 22.1); with another window in front, 0 keys. It found one bug, fixed with a regression test: without a window
 manager `xdotool getactivewindow` fails, so Play stayed paused forever; it now falls back to the window with keyboard
 focus. Picture: `docs/images/play-my-game-flare-check.png`. Still to do on the owner's Windows PC (SendInput path).
+
+## Full MMORPG chain check in Flare (2026-12-24)
+`devtools/play/mmorpg_chain_check.py` runs the whole in-app chain on Linux with nothing faked: "I'm the teacher"
+recording (real screen capture, the real pynput key listener, real mouse capture), the MMORPG trainer behind the
+approved plan hash, then ▶ Play my game with real keys. The "player" is a script with a rule the AI can see: inventory
+closed → walk forward (W) + tap Tab; inventory open → walk back (S) + tap Space.
+- **Recorded** 1,496 pictures in 150 s (W, S, Space and Tab all captured). **Trained** (quick, 6 epochs, CPU):
+  accepted, held-out micro-F1 **0.94** vs **0.30** for "always do the usual" (macro 0.56 vs 0.09).
+- **Played: PASS.** Panel closed → it held W; panel open → it held S (state read from the screen).
+- **Three bugs found and fixed (regression tests):** the Linux key listener never saw Space (no `.char` in pynput) or
+  Tab; the mouse had no dead zone, so "mouse still" (0.5 ± noise) became ~25 px of drift per decision and the cursor
+  wandered onto the toolbar; now moves under 4 % of the screen per decision (and tiny scrolls) are ignored.
+- **Honest limit:** after walking 12 s in one direction (further than the 6 s phases it learned from) it said "idle"
+  with the panel open: a small model taught for 150 s also learns *where* things happened. Teach longer and in more
+  places for real games.

@@ -105,7 +105,17 @@ def default_key_check() -> Callable[[], List[str]]:
     try:
         import win32api as wapi  # Windows only
     except ImportError:
-        return key_check
+        from bot_mmorpg.scripts import getkeys
+
+        def check_linux() -> List[
+            str
+        ]:  # Tab from the same key listener (not in getkeys' key list)
+            keys = list(key_check())
+            if "TAB" in getattr(getkeys, "_pressed_keys", ()):
+                keys.append("TAB")
+            return keys
+
+        return check_linux
 
     def check() -> List[str]:
         keys = list(key_check())
