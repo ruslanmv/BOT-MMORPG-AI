@@ -111,3 +111,20 @@ that decides a soft landing, and a single wrong "main engine off" near the groun
 Ideas for a later try (new pre-declared rule): give the student the lander's numbers instead of
 pixels (like CarRacing's shared speed rule), a lower-resolution crop around the lander, or a
 speed-limiting safety rule the student cannot override.
+
+## CarRacing v2 "smooth steering" (rule written 2026-12-24, before any v2 training)
+Why: in the v1 video the car wobbles left-right-left. Measured on validation tracks 200-202: v1 reverses its steering
+**7 times per 100 steps** (3.5 per second); the root cause is the teacher it copied, which reverses **52 times per 100
+steps** (random noise every step + a sharp 5-tiles-ahead rule). Smoothing v1 after the fact only traded wobble for lag
+(the calmest setting left the road half the time).
+- **v2 teacher** (`cr_drive.py smooth_teacher`, additive; the old teacher is unchanged): aims 6 tiles ahead, gain 2.0,
+  eased hands, no per-step noise. On 200-202: covered **0.62**, grass 0, 6 reversals per 100 steps, steering change per
+  step **0.013** (old teacher 0.60, 52, 0.100).
+- **v2 student:** retrained with the same AutoTeach pipeline on smooth-teacher pictures (tracks 100-139, same short
+  pushes off the line for recoveries), in its own data folder `autoteach-carracing_smooth` (new labels, so its own
+  lineage; the AutoTeach gate is unchanged). At play time the steering classes are blended by confidence and the
+  wheel is eased (`student_smooth`); settings chosen on validation tracks 200-204 only.
+- **Final test, run once on new tracks 400-409** (never used before), v2, v1 and straight on the same tracks.
+- **Pass only if all hold:** (1) the G05 rule: v2 mean track covered ≥ straight + 0.25 and ≥ 0.40, grass ≤ 0.25;
+  (2) **smoother:** v2's reversals per 100 steps ≤ 0.5 × v1's **and** mean steering change per step ≤ 0.6 × v1's;
+  (3) **not worse at driving:** v2 mean track covered ≥ 0.9 × v1's.
