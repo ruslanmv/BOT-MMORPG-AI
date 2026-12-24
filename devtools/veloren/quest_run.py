@@ -28,18 +28,40 @@ def make_walker(a):
     return qn.load(a.model)
 
 
+def settle(port: int, name: str, first_town: int, until: float):
+    """A new character in a starting town where somebody lives (a player picks the town on the character screen)."""
+    bot = None
+    for k in range(5):
+        bot = q.Bot(port, f"{name}t{k}"[:18], town=first_town + k)
+        t0 = time.time()
+        while time.time() - t0 < 25 and time.time() < until and not bot.dead:
+            o = bot.wait_obs(5)
+            if o and len(qp.humans(o, 120)) >= 2:
+                return bot, k + 1
+        if k < 4 and time.time() < until:
+            bot.close()
+    return bot, 5
+
+
 def one(port: int, n: int, a, lock) -> None:
     row = {"port": port, "n": n, "walker": a.walker, "won": False}
-    bot = q.Bot(port, f"{a.tag}{a.walker[:2]}{port % 1000}n{n}"[:18])
+    t0, bot = time.time(), None
     try:
+        bot, tried = settle(
+            port, f"{a.tag}{a.walker[:2]}{port % 1000}n{n}", n, t0 + a.find_s
+        )
         p = qp.Player(bot, make_walker(a))
-        row.update(qp.run_quest(p, max_m=a.max_m, find_s=a.find_s))
+        row.update(
+            qp.run_quest(p, max_m=a.max_m, find_s=a.find_s - (time.time() - t0)),
+            towns_tried=tried,
+        )
         if a.keep_log:
             row["log"] = p.log[-60:]
     except Exception as e:  # noqa: BLE001 - a crash is a failed quest, never a missing one
         row.update(won=False, error=f"{type(e).__name__}: {e}")
     finally:
-        bot.close()
+        if bot:
+            bot.close()
     with lock, open(a.out, "a", encoding="utf-8") as f:
         f.write(json.dumps(row) + "\n")
 

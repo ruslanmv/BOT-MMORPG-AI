@@ -93,12 +93,19 @@ class Server:
 class Bot:
     """One headless player. `obs` is always the newest observation; dialogue and errors arrive in `events`."""
 
-    def __init__(self, port: int, name: str, every: int = 6, log: Path | None = None):
+    def __init__(
+        self,
+        port: int,
+        name: str,
+        every: int = 6,
+        log: Path | None = None,
+        town: int | None = None,
+    ):
         env = dict(os.environ, VELOREN_ASSETS=str(GAME / "assets"), RUST_LOG="error")
         self.name, self.obs, self.events, self.dead = name, None, queue.Queue(), None
         self._new = threading.Event()
         self.proc = subprocess.Popen(
-            [str(QUESTBOT), f"127.0.0.1:{port}", name, str(every)], env=env, text=True, encoding="utf-8",
+            [str(QUESTBOT), f"127.0.0.1:{port}", name, str(every), *([str(town)] if town is not None else [])], env=env, text=True, encoding="utf-8",
             stdin=subprocess.PIPE, stdout=subprocess.PIPE,
             stderr=open(log, "w", encoding="utf-8") if log else subprocess.DEVNULL, errors="replace")  # fmt: skip
         threading.Thread(target=self._read, daemon=True).start()

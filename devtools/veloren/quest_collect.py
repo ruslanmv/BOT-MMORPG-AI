@@ -42,7 +42,7 @@ def worker(k: int, port: int, a, end: float, stats: list, lock) -> None:
                 v.clear()
 
     while time.time() < end:
-        bot = q.Bot(port, f"c{a.seed}x{k}x{walks}"[:18])
+        bot = q.Bot(port, f"c{a.seed}x{k}x{walks}"[:18], town=rnd.randrange(5))
         try:
             student = qn.load(a.model) if a.model else None
             teacher = qp.Teacher()

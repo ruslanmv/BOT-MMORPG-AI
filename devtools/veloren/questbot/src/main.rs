@@ -5,7 +5,7 @@
 //! creatures in view, the world map, dialogue) and can do what a player can do (move, jump, talk, fight). It connects to
 //! the address given on the command line, which must be loopback: this program refuses every other server.
 //!
-//!   questbot 127.0.0.1:14004 <name> [ticks per observation]
+//!   questbot 127.0.0.1:14004 <name> [ticks per observation] [starting town 0-4]
 use client::{addr::ConnectionArgs, Client, ClientType, EcsEntity, Event, Join, LendJoin, WorldExt};
 use common::{
     ViewDistances,
@@ -84,6 +84,8 @@ fn main() {
     let args: Vec<String> = std::env::args().collect();
     let addr = args.get(1).cloned().unwrap_or_else(|| "127.0.0.1:14004".into());
     let name = args.get(2).cloned().unwrap_or_else(|| "questbot".into());
+    // which of the starting towns the game offers (a player picks one on the character screen); none = the game's choice
+    let town: Option<usize> = args.get(4).and_then(|s| s.parse().ok());
     let every: u64 = args.get(3).and_then(|s| s.parse().ok()).unwrap_or(6);
     if !(addr.starts_with("127.0.0.1:") || addr.starts_with("localhost:")) {
         out(json!({"t": "fatal", "why": "only our own server on this machine (loopback) is allowed"}));
@@ -289,7 +291,10 @@ fn main() {
                     None,
                     comp::Body::Humanoid(comp::humanoid::Body::random()),
                     false,
-                    None,
+                    town.and_then(|i| {
+                        let sites = client.possible_starting_sites();
+                        (!sites.is_empty()).then(|| sites[i % sites.len()])
+                    }),
                 );
             }
         }
