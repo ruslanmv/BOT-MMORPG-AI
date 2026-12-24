@@ -121,7 +121,10 @@ def test_input_record_writes_the_base_mouse_vector_only_while_the_game_is_in_fro
 ):
     np = pytest.importorskip("numpy")
     rec = _load("input_record", "devtools/pc_control/input_record.py")
-    assert len(rec.vk_codes()) == len(rec.KEY_LIST) == 43
+    assert len(rec.vk_codes()) == len(rec.RECORDED_KEYS) == 43 + len(rec.EXTRA_KEYS)
+    assert len(set(rec.vk_codes()[43:])) == len(
+        rec.EXTRA_KEYS
+    )  # every MMORPG key has its own code
     assert rec.MOUSE_LABELS == [
         "x",
         "y",
@@ -168,13 +171,13 @@ def test_input_record_writes_the_base_mouse_vector_only_while_the_game_is_in_fro
         "spring.exe", 0.2, tmp_path / "a.inputs.npz", fps=20, mouse_capture=FakeMouse()
     )
     d = np.load(tmp_path / "a.inputs.npz", allow_pickle=False)
-    assert d["mouse"].shape[1] == 10 and d["keys"].shape[1] == 43
+    assert d["mouse"].shape[1] == 10 and d["keys"].shape[1] == len(rec.RECORDED_KEYS)
     front, back = d["fg"] == 1, d["fg"] == 0
     assert front.any() and back.any() and meta["frames_in_front"] == int(front.sum())
     assert (d["mouse"][back] == 0).all() and (
         d["keys"][back] == 0
     ).all()  # nothing from other windows
-    assert (d["keys"][front][:, rec.KEY_LIST.index("W")] == 1).all()
+    assert (d["keys"][front][:, rec.RECORDED_KEYS.index("W")] == 1).all()
 
 
 def test_input_record_refuses_never_list_games():
@@ -198,22 +201,34 @@ def test_recording_becomes_a_safe_dataset_with_the_apps_keyboard_slots(
     video.with_suffix(".json").write_text(
         json.dumps({"fps": 10, "video_t_start": 100.0})
     )
-    keys = np.zeros((n, len(rec.KEY_LIST)), dtype=np.uint8)
-    keys[:6, rec.KEY_LIST.index("W")] = 1
+    keys = np.zeros((n, len(rec.RECORDED_KEYS)), dtype=np.uint8)
+    keys[:6, rec.RECORDED_KEYS.index("W")] = 1
     fg = np.array([1] * 9 + [0] * 3, dtype=np.uint8)  # last frames: game not in front
     mouse = np.zeros((n, 10), dtype=np.float32)
     mouse[:, 2] = -1.0  # dx signed: maps to 0.0
     np.savez_compressed(video.with_suffix(".inputs.npz"), t=100.0 + np.arange(n) / 10, mouse=mouse, keys=keys, fg=fg,
                         rect=np.zeros((n, 4), dtype=np.int32))  # fmt: skip
     video.with_suffix(".inputs.json").write_text(
-        json.dumps({"keys": rec.KEY_LIST, "mouse_labels": rec.MOUSE_LABELS})
+        json.dumps({"keys": rec.RECORDED_KEYS, "mouse_labels": rec.MOUSE_LABELS})
     )
     monkeypatch.setattr(
         conv,
         "read_frames",
         lambda v, fps, size: np.zeros((n, 18, 32, 3), dtype=np.uint8),
     )
-    out = conv.convert(video, "play-set", "testgame", tmp_path / "ds", (32, 18))
+    from bot_mmorpg.config.key_maps import KeyMap
+
+    out = conv.convert(
+        video,
+        "play-set",
+        "testgame",
+        tmp_path / "ds",
+        (32, 18),
+        keymap=KeyMap.for_space("extended"),
+    )
+    used = out["mmorpg_actions_used"]
+    # the fake mouse moves left on every frame (dx = -1), so every frame in play is also a camera turn, never idle
+    assert used["move_forward"] == 6 and used["camera_left"] == 9 and "idle" not in used
     assert out["frames"] == n and out["frames_in_play"] == 9
     from bot_mmorpg.plugins.ai_training.dataset import load_episode, load_manifest
 
@@ -228,3 +243,73 @@ def test_recording_becomes_a_safe_dataset_with_the_apps_keyboard_slots(
         tmp_path / "ds" / "play-set" / "episodes" / "play.mouse.npz", allow_pickle=False
     ) as z:
         assert z["mouse"].shape == (n, 10) and float(z["mouse"][0, 2]) == 0.0
+    with np.load(
+        tmp_path / "ds" / "play-set" / "episodes" / "play.actions.npz",
+        allow_pickle=False,
+    ) as z:
+        assert z["actions"].shape == (n, 73)
+    assert (
+        m["mmorpg_actions"]["space"] == "extended"
+        and len(m["mmorpg_actions"]["actions"]) == 73
+    )
+
+
+def test_mmorpg_key_map_labels_skills_targeting_camera_and_rebinds():
+    from bot_mmorpg.config.key_maps import KeyMap
+
+    km = KeyMap.for_space("extended")
+    still = [0.5, 0.5, 0, 0, 0, 0, 0, 0, 0, 0]
+    assert km.active({"W", "A"}, still) == [
+        "move_forward_left"
+    ]  # one direction, the longest combination
+    assert set(km.active({"W", "1", "Tab"}, still)) == {
+        "move_forward",
+        "skill_1",
+        "target_nearest",
+    }
+    assert km.active({"Shift", "1"}, still) == [
+        "skill_shift_1"
+    ]  # not skill_1 and sprint as well
+    assert km.active(set(), still) == ["idle"]
+    turn = [
+        0.5,
+        0.5,
+        0.05,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0.5,
+    ]  # moving right with RMB held, scrolling up
+    assert {"camera_right", "attack_heavy", "zoom_in"} <= set(km.active(set(), turn))
+    # the same key on two actions: the first keeps it, the second is reported, not silently doubled
+    assert ("swim_up", "Space", "jump") in km.ambiguous
+    assert km.active({"Space"}, still) == ["jump"]
+    rebound = KeyMap.for_space(
+        "extended", {"skill_1": "Q", "use_item": None}, camera_button="RMB"
+    )
+    assert "skill_1" in rebound.active(
+        {"Q"}, still
+    ) and "use_item" not in rebound.active({"Q"}, still)
+    no_rmb = [0.5, 0.5, 0.05, 0, 0, 0, 0, 0, 0, 0]
+    assert "camera_right" not in rebound.active(
+        set(), no_rmb
+    )  # camera only while RMB is held
+    assert len(km.encode({"W"}, still)) == 73
+    with pytest.raises(ValueError):
+        KeyMap.for_space("extended", {"not_an_action": "Q"})
+
+
+def test_every_extended_key_is_recorded_and_the_example_key_map_loads():
+    from bot_mmorpg.config.key_maps import KeyMap
+
+    rec = _load("input_record", "devtools/pc_control/input_record.py")
+    km = KeyMap.load(
+        ROOT / "devtools" / "pc_control" / "keymaps" / "example_mmorpg.json"
+    )
+    recorded = {" ": "Space"}.get
+    names = {recorded(k, k) for k in rec.RECORDED_KEYS}
+    assert set(KeyMap.for_space("extended").keys_needed()) <= names
+    assert km.camera_button == "RMB" and km.bindings["dodge"] == ("V",)

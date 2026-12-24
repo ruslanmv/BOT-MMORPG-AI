@@ -253,3 +253,4 @@ _vizdoom.ini
 !devtools/bar/profiles/*.json
 !devtools/bar/profiles/candidates/*.json
 !devtools/pc_control/*.json
+!devtools/pc_control/keymaps/*.json
