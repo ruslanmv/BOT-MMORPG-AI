@@ -74,9 +74,9 @@ picture collection).
 
 ## MMORPG key layout (2026-12-24; owner priority: train MMORPG models)
 "I'm the teacher" has a **Keys** choice: `W A S D + Space` (8 moves) or **MMORPG** (15 moves: the same 8 plus skills
-1-5, Tab = target, F = interact). The MMORPG layout is the default when the app's game preset is an MMORPG
+1-5, Tab = target_nearest, E = interact: the names and default keys of the app's "extended" action space). The MMORPG layout is the default when the app's game preset is an MMORPG
 (`action_space` "combat" or "extended": Genshin Impact, World of Warcraft, FFXIV, Guild Wars 2, Lost Ark, …).
-Recording: a skill key wins over walking, then Tab, then F, then Space, then movement (`teach_me.keys_to_move`);
-Tab is read on Windows (it is not in Teach/Record's key list). Playing: skills, Tab and F are **tapped** (movement
+Recording: a skill key wins over walking, then Tab, then E, then Space, then movement (`teach_me.keys_to_move`);
+Tab is read on Windows (it is not in Teach/Record's key list). Playing: skills, Tab and E are **tapped** (movement
 keys let go, the key pressed and released), movement is held as before (`run_mine.TAPS`). Next (docs/TODO.md):
 mouse/camera, aligned with the PC worker's `devtools/pc_control/recording_to_dataset.py`.

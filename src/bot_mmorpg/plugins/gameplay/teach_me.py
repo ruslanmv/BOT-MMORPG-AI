@@ -40,20 +40,21 @@ CONSOLE_REFUSAL = (
 )
 
 
-# MMORPG layout: the same moves plus skills 1-5, Tab (target) and F (interact). Skills/Tab/F are short taps.
+# MMORPG layout: the same moves plus skills 1-5, Tab (target_nearest) and E (interact): the names and default keys of
+# the app's "extended" action space (config/action_mapping.py, config/key_maps.py). Skills/Tab/E are short taps.
 MMO_EXTRA = [
     "skill_1",
     "skill_2",
     "skill_3",
     "skill_4",
     "skill_5",
-    "target",
+    "target_nearest",
     "interact",
 ]
 LAYOUTS = {
     "wasd": {"label": "W A S D + Space", "classes": list(ME_CLASSES)},
     "mmorpg": {
-        "label": "MMORPG: W A S D + Space + 1-5 skills + Tab target + F interact",
+        "label": "MMORPG: W A S D + Space + 1-5 skills + Tab target + E interact",
         "classes": list(ME_CLASSES) + MMO_EXTRA,
     },
 }
@@ -64,7 +65,7 @@ def classes_for(layout: str) -> List[str]:
 
 
 def keys_to_move(keys: Iterable[str], layout: str = "wasd") -> str:
-    """Held keys -> one move. MMORPG layout: a skill (1-5) wins, then Tab (target), then F (interact); then, as in
+    """Held keys -> one move. MMORPG layout: a skill (1-5) wins, then Tab (target_nearest), then E (interact); then, as in
     the basic layout, Space (a jump), forward/back with a turn, then turns."""
     k = {str(x).upper() for x in keys}
     if layout == "mmorpg":
@@ -72,8 +73,8 @@ def keys_to_move(keys: Iterable[str], layout: str = "wasd") -> str:
             if n in k:
                 return f"skill_{n}"
         if "TAB" in k:
-            return "target"
-        if "F" in k:
+            return "target_nearest"
+        if "E" in k:
             return "interact"
     if " " in k:
         return "jump"

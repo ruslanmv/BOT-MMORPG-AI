@@ -39,10 +39,10 @@ MOVE_KEYS: Dict[str, Set[str]] = {
 }
 # MMORPG layout: skills, target and interact are TAPPED (pressed and let go), never held
 TAPS: Dict[str, str] = {
-    "skill_1": "1", "skill_2": "2", "skill_3": "3", "skill_4": "4", "skill_5": "5", "target": "TAB", "interact": "F",
+    "skill_1": "1", "skill_2": "2", "skill_3": "3", "skill_4": "4", "skill_5": "5", "target_nearest": "TAB", "interact": "E",
 }  # fmt: skip
 SCAN = {"W": 0x11, "A": 0x1E, "S": 0x1F, "D": 0x20, " ": 0x39,
-        "1": 0x02, "2": 0x03, "3": 0x04, "4": 0x05, "5": 0x06, "TAB": 0x0F, "F": 0x21}  # DirectInput scan codes  # fmt: skip
+        "1": 0x02, "2": 0x03, "3": 0x04, "4": 0x05, "5": 0x06, "TAB": 0x0F, "E": 0x12}  # DirectInput scan codes  # fmt: skip
 RESPONSIBILITY = "Many online games forbid bots and can ban your account. You use this on your own PC at your own responsibility."
 
 

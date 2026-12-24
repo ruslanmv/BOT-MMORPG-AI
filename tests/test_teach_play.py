@@ -697,8 +697,8 @@ def test_mmorpg_layout_keys_to_move():
         tm.keys_to_move(["W", "2"], "mmorpg") == "skill_2"
     )  # a skill wins over walking
     assert (
-        tm.keys_to_move(["TAB", "W"], "mmorpg") == "target"
-        and tm.keys_to_move(["F"], "mmorpg") == "interact"
+        tm.keys_to_move(["TAB", "W"], "mmorpg") == "target_nearest"
+        and tm.keys_to_move(["E"], "mmorpg") == "interact"
     )
     assert tm.keys_to_move(["W", "A"], "mmorpg") == "forward_left"
     assert (
@@ -711,7 +711,7 @@ def test_mmorpg_recording_saves_15_moves(tmp_path):
     from bot_mmorpg.plugins.ai_training import dataset as ds
     from bot_mmorpg.plugins.gameplay import teach_me as tm
 
-    seq = [["W"], ["1"], ["TAB"], ["F"], ["W", "D"], [" "], ["3"]]
+    seq = [["W"], ["1"], ["TAB"], ["E"], ["W", "D"], [" "], ["3"]]
     state = {"i": 0}
 
     def keys():
@@ -740,7 +740,10 @@ def test_mmorpg_recording_saves_15_moves(tmp_path):
         list(rep["class_counts"]) == tm.classes_for("mmorpg")
         and rep["class_counts"]["skill_1"] > 0
     )
-    assert rep["class_counts"]["target"] > 0 and rep["class_counts"]["interact"] > 0
+    assert (
+        rep["class_counts"]["target_nearest"] > 0
+        and rep["class_counts"]["interact"] > 0
+    )
 
 
 def test_play_my_game_taps_skill_keys(tmp_path):
@@ -748,7 +751,7 @@ def test_play_my_game_taps_skill_keys(tmp_path):
     r, kl, keys = _runner(
         tmp_path,
         ["My MMO"] * 100,
-        ["forward", "skill_3", "target", "forward"] + ["none"] * 100,
+        ["forward", "skill_3", "target_nearest", "forward"] + ["none"] * 100,
     )
     r.start(job, "my mmo", 0.5, accept_responsibility=True)
     r._thread.join(timeout=10)
@@ -770,3 +773,16 @@ def test_ui_picks_the_mmorpg_layout_for_mmorpg_presets():
     )
     main = (ROOT / "tauri-ui" / "main.js").read_text(encoding="utf-8")
     assert 'action_space: "combat"' in main  # the MMORPG presets the default relies on
+
+
+def test_mmorpg_layout_matches_the_apps_extended_action_space():
+    """Names and default keys come from config/action_mapping.py, so this and the PC's recording_to_dataset agree."""
+    from bot_mmorpg.config.action_mapping import get_action_space
+    from bot_mmorpg.plugins.gameplay import run_mine as rm
+    from bot_mmorpg.plugins.gameplay import teach_me as tm
+
+    sp = get_action_space("extended")
+    binding = {a.name: a.key_binding for a in getattr(sp, "actions", sp)}
+    for name in tm.MMO_EXTRA:
+        assert name in binding, name
+        assert rm.TAPS[name].upper() == binding[name].upper(), name
