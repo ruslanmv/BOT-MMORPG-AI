@@ -12,3 +12,7 @@ for p in "$@"; do
     --speed 20 --timeout 1500 --window-pos=-3000,0 --out "$out/$p.jsonl" > "$out/$p.log" 2>&1
   echo "done $p $(date +%H:%M)"
 done
+# honest summary of every profile: wins with their 95% range, errors and missing games (docs/TODO.md)
+for p in "$@"; do
+  echo "== $p"; PYTHONPATH=src C:/Python311/python.exe -m bot_mmorpg.plugins.ai_training.honest_score "$out/$p.jsonl" || true
+done

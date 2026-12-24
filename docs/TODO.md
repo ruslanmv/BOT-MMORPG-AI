@@ -329,6 +329,10 @@ making a model, what we did about it now, and what the release still needs.
   is compared with the control, not with 50 %.
 - [ ] **Small samples mislead.** 10-game screens and 18-game self-improvement checks (SC2 P5: 16 vs 13) are within luck.
   Release: the factory reports a confidence range next to every win rate and asks for more games before promoting.
+  Started 2026-12-24: `src/bot_mmorpg/plugins/ai_training/honest_score.py` gives every result file its 95 % range
+  (Wilson), the chance an even pair scores that far from 50 %, an exact A-vs-B test (Fisher), and marks a score
+  INCOMPLETE when games errored, timed out or are missing; BAR's `tune_round.sh` prints it after every round. Still to
+  do: use it in the SC2 improvement rounds and the factory's `factory_job` verdicts.
 - [ ] **Swap sides every time.** BAR's first start position won 14-15 of 20 on two maps; Dota's Dire won 3 of 3
   baseline games. Release: side swapping is the default in every match runner.
 - [ ] **Base the bot on what the opponent really runs.** BAR's default AI loads the game package's "hard" profile, not

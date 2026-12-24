@@ -83,3 +83,7 @@ game-minutes in 75 s real time (20x).
   default BARb; it stays the yardstick. No candidate has beaten the control yet: the next round needs new ideas (the
   four single-setting changes tried so far are all rejected). Comet Catcher games need a longer cap (2400 s) next
   time (docs/bar-results/tune-r2/).
+- Honest scores (`honest_score.py`, 2026-12-24) on rounds 1+2 pooled: control 20/29 (95 % range 51-83 %), c2 16/29
+  (38-72 %); chance they have the same win rate 42 %, so the gap is luck either way; both are INCOMPLETE because one
+  Comet Catcher game each timed out.
+
