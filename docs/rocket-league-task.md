@@ -38,3 +38,9 @@ One JSON line per match: arena, our team, goals for/against, winner, overtime ye
 ## Progress log
 - 2026-12-24: rule written by the command center at the PC worker's request (RLBot v5 install pending: the owner
   installs RLBotServer.exe from rlbot.org). Ready on the PC: venv-rlbot (rlbot 2.0.0b58), striker v5, match toml vs Pro.
+- 2026-12-24: RLBot v5 installed by the PC worker with the owner's OK (official `rlbot-v5-installer.msi` from
+  github.com/RLBot/launcher, per-user in %LOCALAPPDATA%\RLBot5; the launcher fetched `RLBotServer.exe` and the GUI).
+  `devtools/rlbot/v5/series.py` plays N matches that end by themselves (score read from the game packet when the match
+  phase is Ended; a match that does not end in time or crashes is an error row, never a result), side A alternating
+  blue/orange; `ball_chaser.py` is the step-1 trivial bot. Baselines next: Pro vs Pro and Ball Chaser vs Pro on
+  DFH Stadium, 10 matches each.
