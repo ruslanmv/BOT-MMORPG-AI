@@ -934,3 +934,40 @@ def test_files_frozen_by_hash_stay_lf_on_windows():
             ["git", "check-attr", "eol", path], capture_output=True, text=True, cwd=ROOT
         ).stdout
         assert out.strip().endswith("eol: lf"), out
+
+
+def test_bar_slots_give_each_match_its_own_write_folder_but_read_bar_data():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "bar_match", ROOT / "devtools" / "bar" / "bar_match.py"
+    )
+    bm = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bm)
+    import os
+
+    env = bm.slot_env(Path("E:/Beyond-All-Reason/data"), Path("E:/slots/1"))
+    assert env["SPRING_DATADIR"].split(";" if os.name == "nt" else ":")[0] == str(
+        Path("E:/Beyond-All-Reason/data")
+    )
+    spec2 = importlib.util.spec_from_file_location(
+        "tune_parallel", ROOT / "devtools" / "bar" / "tune_parallel.py"
+    )
+    tp = importlib.util.module_from_spec(spec2)
+    spec2.loader.exec_module(tp)
+
+    class A:
+        map, seeds, speed, timeout, out = (
+            "Comet Catcher Redux",
+            "1-5",
+            20,
+            2400,
+            "E:/r3",
+        )
+
+    cmd = tp.match_cmd("botmmo-x", A)
+    assert (
+        cmd[cmd.index("--slot") + 1].replace("\\", "/").endswith("r3/slots/botmmo-x")
+        and "--swap" in cmd
+    )
+    assert tp.hs_seeds("1-5") == [1, 2, 3, 4, 5]
