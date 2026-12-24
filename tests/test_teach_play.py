@@ -1158,3 +1158,32 @@ def test_real_mmorpg_bundle_loads_and_answers(tmp_path):
         and len(o["mouse"]) == 10
         and "skill_1" in move.bindings
     )
+
+
+def test_front_window_falls_back_to_keyboard_focus_without_a_window_manager(
+    monkeypatch,
+):
+    """Real Flare check (2026-12-24): with no window manager `xdotool getactivewindow` fails; the focused window is used."""
+    import subprocess as sp
+
+    from bot_mmorpg.plugins.gameplay import run_mine as rm
+
+    monkeypatch.setattr(rm.platform, "system", lambda: "Linux")
+    calls = []
+
+    def fake_run(cmd, **kw):
+        calls.append(cmd[1])
+        ok = cmd[1] == "getwindowfocus"
+        return sp.CompletedProcess(
+            cmd, 0 if ok else 1, stdout="Flare\n" if ok else "", stderr=""
+        )
+
+    monkeypatch.setattr(sp, "run", fake_run)
+    assert rm.foreground_title() == "Flare" and calls == [
+        "getactivewindow",
+        "getwindowfocus",
+    ]
+    monkeypatch.setattr(
+        sp, "run", lambda cmd, **kw: sp.CompletedProcess(cmd, 1, stdout="", stderr="")
+    )
+    assert rm.foreground_title() is None  # unknown -> never press keys

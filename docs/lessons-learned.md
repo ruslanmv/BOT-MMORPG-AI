@@ -179,3 +179,7 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
   cannot beat its teacher. In CarRacing the single-frame student already equalled the teacher at 50, 55 and 60 km/h,
   so no architecture could win there. Measure "student vs teacher" first; test new architectures only where the
   student falls clearly short.
+
+- **2026-12-24: test the real input path in a real window, not only with fake keyboards.** 33 unit tests passed, yet
+  ▶ Play my game never pressed a key under Xvfb: `xdotool getactivewindow` needs a window manager. One run of
+  `devtools/play/real_keys_check.py` in Flare found it in minutes.

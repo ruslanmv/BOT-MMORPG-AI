@@ -100,3 +100,11 @@ An "I'm the teacher" recording made with the **MMORPG** layout now trains with t
   too. Keys the sender cannot press (e.g. NumLock) are skipped. Same safety as every model: only while the named window
   is in front, ■ Stop, time limit, every key and button released on stop or error. Only the player's own models.
 Tests: `tests/test_teach_play.py` (format read back by the trainer, plan hash, routes, a real 1-epoch run).
+
+## Real-window check (2026-12-24)
+`devtools/play/real_keys_check.py` runs ▶ Play my game's real key path in **Flare** (free, GPL) under Xvfb: real pynput
+key presses, the real front-window check, an MMORPG-style model output (walk forward-right, skill 1 now and then).
+Result **PASS**: with Flare in front 5 key presses, the character left the start stone and the map scrolled (screen
+change 22.1); with another window in front, 0 keys. It found one bug, fixed with a regression test: without a window
+manager `xdotool getactivewindow` fails, so Play stayed paused forever; it now falls back to the window with keyboard
+focus. Picture: `docs/images/play-my-game-flare-check.png`. Still to do on the owner's Windows PC (SendInput path).
