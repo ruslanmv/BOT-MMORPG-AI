@@ -60,7 +60,11 @@ def backbone(kind: str):
     import timm
 
     m = timm.create_model("mobilenetv4_conv_small", pretrained=False, num_classes=0)
-    return m, m.num_features
+    with (
+        torch.no_grad()
+    ):  # timm's num_features (960) is before its 1280-wide head: measure the real size
+        nf = m.eval()(torch.zeros(1, 3, H, W)).shape[1]
+    return m.train(), nf
 
 
 class CausalTCN(nn.Module):
@@ -252,7 +256,7 @@ def cmd_drive(a) -> dict:
             }
 
         rec = gp.EventRecorder(out / f"events-{seed}.jsonl")
-        r = gp.ControlLoop(ad, pol, "learned", rec, max_steps=crd.STEPS + 5).run(
+        r = gp.ControlLoop(ad, pol, "hybrid", rec, max_steps=crd.STEPS + 5).run(
             seed, "drive"
         )
         rec.close()

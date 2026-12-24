@@ -165,3 +165,10 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
 - **Tune at the speed of the final (2026-12-24, DareFightingICE).** In fast mode the built-in MCTS AI thinks less and loses
   more: our fighter scored 10/12 vs it in fast mode but 3/6 at normal speed. Fast mode is fine for smoke tests, not for
   design numbers that decide a freeze.
+- **A benchmark can saturate (2026-12-24, AutoTeach Lite on CarRacing).** All four architectures and the published
+  student scored 0.575-0.584: with a fixed speed rule, "share of the track in 20 s" only checks that the car stays
+  on the road. Before comparing models, check that a better model *can* score higher (headroom), e.g. by testing a
+  stronger reference (the teacher reached 0.79) and making the task hard enough.
+- **Do not run timed closed-loop tests in parallel with multi-threaded models.** Four CarRacing tests at once made
+  the published student (4 torch threads) miss its decision deadline on the first step ("decision_too_slow",
+  0.007). Run references alone, or pin each process to 1 thread.

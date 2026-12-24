@@ -39,5 +39,42 @@ Latency = median time per decision on **one CPU thread**, batch 1, streaming (wi
 Anything else: keep the simpler/faster model. Results are written below whatever they are; the app's
 model registry is changed only after a rule says so, and in a separate, tested change.
 
-## Results
-(filled in after the run)
+## How a winner reaches players (owner, 2026-12-24: keep the old base models; change the default only later)
+Standard champion/challenger practice; nothing is removed at any step.
+1. **Keep everything.** Today's architectures (`efficientnet_lstm`, `efficientnet_simple`, `mobilenet_v3`, …) and the
+   default stay in the app's model registry. Every published model keeps loading exactly as now (their bundles and
+   plan hashes do not change).
+2. **Add, do not replace.** A winning variant is added as a new registry name (e.g. `mobilenet_v3_tcn`), with
+   tests that old bundles and plans are untouched, and a model card that says which architecture it is.
+3. **Offline evidence first** (this benchmark): fixed data, pre-declared rule, 2+ seeds, closed-loop test on new
+   tracks, latency on one CPU thread. Then **a second game** (another genre) must agree before any wider use.
+4. **Opt-in.** Players can pick the new architecture in Train Brain's advanced options; the default stays.
+5. **Shadow / canary.** New official models are trained with both the champion and the challenger; the
+   AutoTeach gate keeps whichever beats the other on fresh data (the gate is never loosened).
+6. **Default switch only with the owner's OK**, after it has won on several games; one-click rollback (the old
+   default stays in the registry and in the app forever).
+
+## Results (2026-12-24, test tracks 400-419 run once)
+| Variant | Track covered (seed 1, seed 2) | Mean | Grass | Median ms / decision (1 thread) | Parameters |
+|---|---|---|---|---|---|
+| A MobileNetV3-Small, one frame | 0.5756, 0.5752 | **0.575** | 0.00 | 5.0 | 0.93 M |
+| B MobileNetV3-Small + causal TCN | 0.5763, 0.5769 | **0.577** | 0.00 | 4.3 | 1.15 M |
+| C MobileNetV3-Small + LSTM | 0.5777, 0.5755 | **0.577** | 0.00 | 5.7 | 1.13 M |
+| D MobileNetV4-Conv-Small + causal TCN | 0.5755, 0.5770 | **0.576** | 0.00 | 9.5 | 2.81 M |
+| Reference: published student v1 (one frame) | 0.5842 | 0.584 | 0.00 | | |
+| Reference: driving straight | 0.0783 | 0.078 | 0.73 | | |
+Validation 200-204 (reported only): all 8 models 0.569-0.576, grass 0. Every test run ended normally ("done").
+
+**Verdicts by the rule:**
+1. Temporal helps: **no** (B/C +0.001 over A, needed +0.05).
+2. TCN is the better time model: **yes** (B = C on the track, and faster: 4.3 vs 5.7 ms).
+3. MobileNetV4 worth switching to: **no** (no gain, and 2.2x slower than B on one CPU thread).
+So nothing changes in the app: the current default stays. If a game needs memory of earlier frames, the
+time model to add is the causal TCN, not the LSTM; MobileNetV4-Conv-Small stays out for CPU players.
+
+**What this test could not show (ceiling effect):** with the shared speed rule (30 km/h), any driver that
+stays on the road covers about 0.58 of a track in 20 s, so the score measures "stays on the road", which
+every model already does. The next benchmark must make steering quality matter: a pre-declared harder
+test (e.g. a higher target speed where late or jittery steering leaves the road, and/or a game where the
+answer depends on motion, like SuperTuxKart's Kart Pilot), written before it is run.
+Data: `.dev-data/sims/bench/` (models, train logs, per-track events). Harness: `devtools/sim_games/arch_bench.py`.
