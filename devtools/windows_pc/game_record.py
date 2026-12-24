@@ -1,4 +1,4 @@
-"""Record one game window on the owner's PC (any game): its real drawing area, 30 fps, no overlay.
+"""Record one game window on the owner's PC (any game): only the window's own pixels (default), 30 fps, no overlay.
 
     python devtools/windows_pc/game_record.py --title "Rocket League" --seconds 330 --out E:/botmmo-footage/rl/match1.mp4
 
@@ -23,6 +23,45 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import zad_windows as zw  # noqa: E402
 
 
+def window_cmd(
+    match: str, by_exe: bool, out: Path, fps: int, size: str, seconds: int
+) -> list:
+    """ffmpeg gfxcapture (Windows Graphics Capture): only the matched window's pixels, cursor hidden."""
+    key = "window_exe" if by_exe else "window_title"
+    w = size.split("x")[0]
+    src = (f"gfxcapture={key}={match}:capture_cursor=0:max_framerate={fps},hwdownload,format=bgra,"
+           f"scale={w}:-2,format=yuv420p")  # fmt: skip
+    return ["ffmpeg", "-hide_banner", "-v", "error", "-y", "-filter_complex", src, "-t", str(seconds), "-r", str(fps),
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", str(out)]  # fmt: skip
+
+
+def record_window(a, out: Path) -> int:
+    import re
+
+    match = "(?i)" + re.escape(a.exe) if a.exe else "^" + re.escape(a.title) + "$"
+    t0 = time.time()
+    while time.time() - t0 < a.wait and not (a.exe or zw.client_rect(a.title)):
+        time.sleep(1)
+    proc = subprocess.Popen(
+        window_cmd(match, bool(a.exe), out, a.fps, a.size, int(a.seconds)),
+        stdin=subprocess.PIPE,
+    )
+    try:
+        proc.wait(timeout=a.seconds + 60)
+    except (KeyboardInterrupt, subprocess.TimeoutExpired):
+        pass
+    finally:
+        if proc.poll() is None:
+            proc.communicate(b"q", timeout=30)
+    meta = {"schema": "pc-game-capture.v1", "method": "windows-graphics-capture (window pixels only)",
+            "window": a.exe or a.title, "size": a.size, "fps": a.fps, "seconds": a.seconds, "video": out.name,
+            "video_sha256": hashlib.sha256(out.read_bytes()).hexdigest() if out.exists() else None,
+            "note": "the game window's own pixels; no desktop, no cursor, no overlay, no input sent to the game"}  # fmt: skip
+    out.with_suffix(".json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
+    print(json.dumps(meta))
+    return 0 if out.exists() else 1
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--title", required=True, help="the game window's exact title")
@@ -36,11 +75,25 @@ def main(argv=None) -> int:
     ap.add_argument(
         "--on-top",
         action="store_true",
-        help="keep the game window on top while filming",
+        help="keep the game window on top while filming (desktop method only)",
+    )
+    ap.add_argument(
+        "--method",
+        choices=("window", "desktop"),
+        default="window",
+        help="window (default): Windows Graphics Capture of the game window's own pixels, correct even when other "
+        "windows cover it, so videos never show the desktop; desktop: the old screen-rectangle method",
+    )
+    ap.add_argument(
+        "--exe",
+        default=None,
+        help="match the window by executable name (e.g. dota2.exe) instead of its title",
     )
     a = ap.parse_args(argv)
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
+    if a.method == "window":
+        return record_window(a, out)
     t0, rect = time.time(), None
     while time.time() - t0 < a.wait and rect is None:
         found = zw.raise_window(a.title) if a.on_top else bool(zw.client_rect(a.title))

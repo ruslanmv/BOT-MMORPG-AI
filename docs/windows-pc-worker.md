@@ -57,3 +57,8 @@ AutoTeach training plan, and anything the rules below don't clearly allow.
 - Official bot interfaces only; never read game memory, inject code, or bypass anti-cheat or DRM.
 - `observe_only` games (e.g. GTA V Story Mode, Genshin Impact): capture and record only, never send input.
 - No commercial-game model is published. $0. Honest results: report failures as failures.
+
+**Videos hold only the game (owner, 2026-12-24).** `game_record.py` films the game window's own pixels with
+Windows Graphics Capture (ffmpeg `gfxcapture`, cursor hidden) by default, so other windows in front never end up in a
+video. The old screen-rectangle method (`--method desktop`) filmed the owner's desktop during a Dota 2 match. Record
+only what a tutorial or evidence video needs; baseline and test games are scored from their logs, not filmed.

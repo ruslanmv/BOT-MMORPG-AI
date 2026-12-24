@@ -90,7 +90,7 @@ def main(argv=None) -> int:
         if a.record_dir:
             video = Path(a.record_dir) / f"{a.label}-{match_id}.mp4"
             video.parent.mkdir(parents=True, exist_ok=True)
-            rec = subprocess.Popen([sys.executable, str(RECORDER), "--title", "Dota 2", "--seconds",
+            rec = subprocess.Popen([sys.executable, str(RECORDER), "--title", "Dota 2", "--exe", "dota2.exe", "--seconds",
                                     str(a.record_max), "--out", str(video)])  # fmt: skip
         while time.time() < deadline:
             res = parse_match(log.read_text(encoding="utf-8", errors="replace"))
