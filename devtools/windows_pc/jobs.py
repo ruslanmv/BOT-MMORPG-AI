@@ -56,6 +56,7 @@ KINDS = {
     "prepare_game": "params.game in rocket_league / dota2 / beyond_all_reason: get everything ready up to the owner's install "
     "and login (venvs, bot files, scripts, folders, a dry run without the game); install nothing, log in nowhere; report "
     "the exact steps left for the owner (section 11)",
+    "sc2_commander_check": "set SC2PATH; PY=.dev-data/sims/venv-sc2/Scripts/python bash devtools/sc2/commander/check_vs_teacher.sh <params.model> <params.difficulty> <params.out> (Commander vs the Skyfleet teacher on the same 6 seeds, TRAINING maps only; design check, not a final; at most 6 SC2 games at once)",
     "sc2_improve": "set SC2PATH; .dev-data/sims/venv-sc2 python devtools/sc2/commander/improve.py --start <params.start> --data "
     "<params.data> --out <params.out> --rounds <params.rounds> --games <params.games> --difficulties <params.difficulties> "
     "--parallel <params.parallel> (StarCraft II Commander P5, expert iteration on training maps; resumable per round; report "
