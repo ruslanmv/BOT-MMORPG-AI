@@ -18,6 +18,9 @@ from .play import PlayError, PlayManager
 
 class TeachRecordBody(BaseModel):
     effort: str = "balanced"
+    teacher: str = "game"  # "game": the simulator's teacher (CarRacing); "me": the player plays any PC game
+    game: str = ""
+    seconds: float = 120
 
 
 class TeachTestBody(BaseModel):
@@ -102,8 +105,12 @@ def make_play_router(
     ):
         control(x_auth_token)
         try:
+            if body.teacher == "me":
+                return need_teach().start_record_me(
+                    body.game or "my game", body.seconds, body.effort
+                )
             return need_teach().start_record(body.effort)
-        except RuntimeError as e:
+        except (RuntimeError, PermissionError) as e:
             raise HTTPException(status_code=409, detail=str(e)) from e
 
     @router.post("/teach/test")

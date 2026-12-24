@@ -317,3 +317,174 @@ def test_premium_tab_asks_one_question_first():
     assert 'state.view = welcomed ? "goal" : "welcome"' in js
     tp = (ROOT / "tauri-ui" / "js" / "teachplay.js").read_text(encoding="utf-8")
     assert "window.teachPlay = { mount:" in tp
+
+
+# ---------------------------------------------------------------- "I'm the teacher" (any PC game)
+class _Screen:
+    def __init__(self):
+        self.rng, self.closed = np.random.default_rng(1), False
+
+    def read(self):
+        return SimpleNamespace(
+            image=self.rng.integers(0, 255, (270, 480, 3), dtype=np.uint8)
+        )
+
+    def close(self):
+        self.closed = True
+
+
+def _keys():
+    seq = [["W"], ["W", "A"], ["W", "D"], [], ["S"], [" "], ["A"], ["D"]]
+    state = {"i": 0}
+
+    def check():
+        state["i"] += 1
+        return seq[state["i"] % len(seq)]
+
+    return check
+
+
+def test_keys_to_move_covers_the_wasd_layout():
+    from bot_mmorpg.plugins.gameplay import teach_me as tm
+
+    assert tm.keys_to_move([]) == "none" and tm.keys_to_move(["w"]) == "forward"
+    assert (
+        tm.keys_to_move(["W", "A"]) == "forward_left"
+        and tm.keys_to_move(["W", "D"]) == "forward_right"
+    )
+    assert tm.keys_to_move(["A", "D"]) == "none"  # both turns cancel out
+    assert tm.keys_to_move(["W", " "]) == "jump" and tm.keys_to_move(["S"]) == "back"
+    assert tm.safe_game_name("My Racing Game! 2") == "my-racing-game-2"
+
+
+def test_im_the_teacher_records_your_play_as_a_normal_dataset(tmp_path):
+    from bot_mmorpg.plugins.ai_training import dataset as ds
+    from bot_mmorpg.plugins.gameplay import teach_me as tm
+
+    scr = _Screen()
+    now = {"t": 0.0}
+
+    def clock():  # fake time: each reading moves 0.05 s, so 30 "seconds" record instantly
+        now["t"] += 0.05
+        return now["t"]
+
+    t = tp.TeachPlay(
+        tmp_path,
+        key_check=_keys(),
+        me_source_factory=lambda: scr,
+        countdown_s=0.0,
+        me_clock=clock,
+        me_sleep=lambda s: None,
+    )
+    st = t.start_record_me("My Racing Game", seconds=30)
+    assert (
+        st["phase"] in ("countdown", "recording") and st["teacher"] == "me"
+    )  # countdown 0 here
+    st = _wait_long(t)
+    assert st["phase"] == "recorded", st
+    rep = ds.inspect_dataset(tmp_path / "premium" / "datasets", st["dataset_id"])
+    assert (
+        st["dataset_id"].startswith("me-my-racing-game-")
+        and rep["frames"] == st["frames"] >= 40
+    )
+    assert set(rep["provenance"]) == {"human_recorded"}  # the player's own key presses
+    assert list(rep["class_counts"]) == tm.ME_CLASSES and rep["frame_shape"] == [
+        90,
+        160,
+        3,
+    ]
+    assert (
+        st["selection"]["dataset_id"] == st["dataset_id"]
+    )  # trains through the same /premium/plan + /premium/jobs
+    assert scr.closed  # the capture is released
+
+
+def _wait_long(t):
+    for _ in range(400):
+        if not t.busy():
+            return t.status()
+        time.sleep(0.05)
+    raise AssertionError("still busy")
+
+
+def test_im_the_teacher_refuses_a_console_capture_card(tmp_path):
+    """HDMI carries picture and sound only: the controller's buttons can't be seen, so there is nothing to learn."""
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from bot_mmorpg.plugins.gameplay import teach_me as tm
+    from bot_mmorpg.plugins.gameplay.api import make_play_router
+    from bot_mmorpg.plugins.gameplay.play import PlayManager
+    from bot_mmorpg.plugins.platform_bridge import capture_devices as cd
+
+    (cd._file(tmp_path)).parent.mkdir(parents=True, exist_ok=True)
+    cd._file(tmp_path).write_text(
+        json.dumps({"kind": "uvc", "device_index": 0, "name": "Elgato"})
+    )
+    t = tp.TeachPlay(tmp_path, key_check=_keys(), countdown_s=0.0)
+    with pytest.raises(PermissionError, match="controller"):
+        t.start_record_me("GTA", seconds=10)
+    app = FastAPI()
+    app.include_router(
+        make_play_router(expected_token="tok", manager=PlayManager(tmp_path), teach=t),
+        prefix="/premium",
+    )
+    r = TestClient(app).post(
+        "/premium/play/teach/record",
+        json={"teacher": "me", "game": "x"},
+        headers={"x-auth-token": "tok"},
+    )
+    assert r.status_code == 409 and "controller" in r.json()["detail"]
+    assert tm.CONSOLE_REFUSAL in r.json()["detail"]
+
+
+def test_im_the_teacher_screen_never_sends_input_and_is_honest():
+    js = (ROOT / "tauri-ui" / "js" / "teachplay.js").read_text(encoding="utf-8")
+    assert 'teacher: "me"' in js and "I'm the teacher" in js
+    assert "It never presses keys for you" in js and "picture check only" in js
+    assert (
+        "isn't available yet" in js
+    )  # no self-play claim for games without a tested player
+    src = (ROOT / "src/bot_mmorpg/plugins/gameplay/teach_me.py").read_text(
+        encoding="utf-8"
+    )
+    for bad in (
+        "SendInput",
+        "keybd_event",
+        "pyautogui",
+        "pynput.keyboard.Controller",
+        "ReadProcessMemory",
+    ):
+        assert (
+            bad not in src
+        )  # record only: the player's own key state, never input or game memory
+
+
+def test_screen_region_is_inclusive_like_grab_screen(monkeypatch):
+    """Regression: a fixed (0, 0, 1920, 1080) asked grab_screen for 1921x1081 pixels (it adds 1), so screen capture
+    failed on a 1920x1080 screen. The region now comes from the real screen, right/bottom inclusive."""
+    import sys
+    import types
+
+    from bot_mmorpg.plugins.platform_bridge.frame_source import primary_screen_region
+
+    class _M:
+        monitors = [
+            {"left": 0, "top": 0, "width": 2560, "height": 1440},
+            {"left": 0, "top": 0, "width": 1280, "height": 800},
+        ]
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    monkeypatch.setitem(sys.modules, "mss", types.SimpleNamespace(mss=_M))
+    assert primary_screen_region() == (0, 0, 1279, 799)
+    api_src = (ROOT / "src/bot_mmorpg/plugins/ai_training/api.py").read_text(
+        encoding="utf-8"
+    )
+    assert (
+        "WindowCaptureSource((0, 0, 1920, 1080))" not in api_src
+    )  # AutoTeach picture collection fixed too

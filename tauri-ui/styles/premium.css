@@ -443,7 +443,7 @@ div.pm-blockers { padding-left: 14px; }
 .pm-goal-emoji { font-size: 44px; line-height: 1; }
 @media (prefers-reduced-motion: reduce) { .pm-goal-card { transition: none; } .pm-goal-card:hover { transform: none; } }
 .pm-back { margin: 0 0 8px; }
-.tp-root { color: var(--ms-text, #eee); max-width: 880px; }
+.tp-root { --ms-s1: #1E1E2E; --ms-s2: #252535; --ms-line: #34344a; --ms-p: #BB86FC; --ms-t: #03DAC6; --ms-text: #F3F2FA; --ms-dim: #B0B0C0; --ms-bad: #FF8A9A; --ms-gold: #FFD84D; color: var(--ms-text); max-width: 880px; }  /* same colours as ModelHub: the screen now lives in Premium AutoTeach */
 .tp-head h3 { margin: 4px 0; }
 .tp-step { display: grid; grid-template-columns: 44px 1fr; gap: 14px; padding: 16px; margin: 10px 0; border-radius: 16px; border: 1px solid var(--ms-line); background: var(--ms-s1); }
 .tp-step.later { opacity: .55; }
@@ -461,3 +461,13 @@ div.pm-blockers { padding-left: 14px; }
 .tp-mine { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; }
 .pm-btn--ghost { background: transparent; border-color: transparent; color: var(--pm-dim, #b8b0cc); padding-left: 0; }
 .pm-btn--ghost:hover { color: var(--pm-text, #fff); }
+.tp-teachers { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 6px 0 12px; }
+.tp-teacher { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px 16px; text-align: left; cursor: pointer; font: inherit; color: inherit; background: var(--ms-s2, #221b35); border: 2px solid var(--ms-line, #3a3155); border-radius: 14px; }
+.tp-teacher.on { border-color: #8b5cf6; background: #2f2547; }
+.tp-teacher:focus-visible { outline: 3px solid #22d3ee; outline-offset: 2px; }
+.tp-teacher strong { font-size: 17px; }
+.tp-field { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+.tp-field input, .tp-field select { min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--ms-line, #3a3155); background: #1b1530; color: inherit; font: inherit; }
+.tp-link { background: none; border: none; padding: 0; color: #a78bfa; text-decoration: underline; cursor: pointer; font: inherit; }
+.tp-game { font-size: 17px; margin: 4px 0 8px; }
+.tp-practice { margin-top: 10px; }

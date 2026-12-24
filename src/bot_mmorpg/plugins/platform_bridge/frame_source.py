@@ -349,6 +349,27 @@ class WindowCaptureSource(FrameSource):
         return img.astype(np.uint8, copy=False)
 
 
+def primary_screen_region() -> tuple[int, int, int, int]:
+    """The main screen as (left, top, right, bottom) with right/bottom INCLUSIVE, as grab_screen expects.
+
+    grab_screen adds 1 to right/bottom, so a fixed (0, 0, 1920, 1080) asked for 1921x1081 pixels and failed on a
+    1920x1080 screen (and on any smaller one). Falls back to 1920x1080 when the screen size cannot be read."""
+    try:
+        import mss
+
+        with mss.mss() as m:
+            mon = m.monitors[1] if len(m.monitors) > 1 else m.monitors[0]
+            left, top = int(mon["left"]), int(mon["top"])
+            return (
+                left,
+                top,
+                left + int(mon["width"]) - 1,
+                top + int(mon["height"]) - 1,
+            )
+    except Exception:  # noqa: BLE001 - no display library or no screen: keep a sane default
+        return (0, 0, 1919, 1079)
+
+
 def check_source(source: FrameSource, n: int = 30) -> HealthReport:
     """Open, read ``n`` frames, close. Used by preflight."""
     with source:

@@ -140,8 +140,19 @@ class TeachPlay:
         adapter_factory: Optional[Callable[[], Any]] = None,
         steps: Optional[int] = None,
         test_tracks: int = TEST_TRACKS,
+        key_check: Optional[Callable[[], List[str]]] = None,
+        me_source_factory: Optional[Callable[[], Any]] = None,
+        countdown_s: float = 5.0,
+        me_clock: Optional[Callable[[], float]] = None,
+        me_sleep: Optional[Callable[[float], None]] = None,
     ) -> None:
         self.data_root = Path(data_root)
+        self._key_check = key_check  # "I'm the teacher": the player's own keyboard (tests pass a fake)
+        self._me_source = me_source_factory
+        self.countdown_s = countdown_s
+        self._me_time = {
+            k: v for k, v in (("clock", me_clock), ("sleep", me_sleep)) if v
+        }  # tests: fake time
         self._factory = adapter_factory
         self._steps = steps
         self.test_tracks = test_tracks
@@ -202,6 +213,86 @@ class TeachPlay:
             "effort": effort,
         }
         return self._run(lambda: self._record(dataset_id, tracks, effort))
+
+    def start_record_me(
+        self, game: str, seconds: float = 120, effort: str = "balanced"
+    ) -> Dict[str, Any]:
+        """ "I'm the teacher": the player plays any PC game; the app records the screen + their W A S D / Space."""
+        from . import teach_me as tm
+
+        if self.busy():
+            raise RuntimeError("busy: wait for the current step to finish")
+        seconds = max(
+            30.0, min(float(seconds), tm.MAX_SECONDS)
+        )  # >= 3 dataset episodes for train/val/test
+        source, source_name = tm.open_source(
+            self.data_root, self._me_source
+        )  # PermissionError for capture cards
+        key_check = self._key_check or tm.default_key_check()
+        dataset_id = tm.dataset_id_for(game)
+        self.state = {"phase": "countdown", "teacher": "me", "game": game, "dataset_id": dataset_id,
+                      "effort": effort, "seconds": seconds, "done": 0, "total": int(seconds * tm.FPS), "source": source_name}  # fmt: skip
+        return self._run(
+            lambda: self._record_me(
+                tm, source, key_check, game, dataset_id, seconds, effort
+            )
+        )
+
+    def _record_me(
+        self, tm, source, key_check, game, dataset_id, seconds, effort
+    ) -> None:
+        from ..ai_training import dataset as ds
+
+        try:
+            end = (
+                time.monotonic() + self.countdown_s
+            )  # time to switch to the game window
+            while time.monotonic() < end and not self._stop.is_set():
+                time.sleep(0.1)
+            opener = getattr(source, "open", None)
+            if callable(opener):
+                opener()  # capture sources must be opened before reading (FrameSource contract)
+            self._set(phase="recording")
+
+            def writer(classes):
+                return ds.DatasetWriter(
+                    self.data_root / "premium" / "datasets",
+                    dataset_id,
+                    purpose=f"I'm the teacher: {game} (the player's own play, W A S D + Space)",
+                    game_id="custom",
+                    platform_id="steam_pc",
+                    label_classes=classes,
+                    source=f"teach_me screen capture + the player's keyboard, {int(seconds)} s",
+                )
+
+            n, counts = tm.record(
+                writer_factory=writer,
+                source=source,
+                key_check=key_check,
+                seconds=seconds,
+                stop=self._stop.is_set,
+                progress=lambda k, c: self._set(done=k, per_class=c),
+                **self._me_time,
+            )
+            if n < 3 * tm.BLOCK:
+                raise RuntimeError(
+                    "too few pictures were recorded; play a bit longer (at least 30 seconds)"
+                )
+            self._set(
+                phase="recorded",
+                frames=n,
+                per_class=counts,
+                selection=selection(dataset_id, effort),
+            )
+        except Exception as err:  # noqa: BLE001 - shown to the user, never hidden
+            self._set(phase="error", error=f"{type(err).__name__}: {err}")
+        finally:
+            stop = getattr(source, "stop", None) or getattr(source, "close", None)
+            if callable(stop):
+                try:
+                    stop()
+                except Exception:  # noqa: BLE001
+                    pass
 
     def _record(self, dataset_id: str, tracks: int, effort: str) -> None:
         import numpy as np
