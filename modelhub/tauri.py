@@ -1101,6 +1101,7 @@ def create_app(token: str):
             from bot_mmorpg.plugins.gameplay.play import PlayManager as _PlayManager
 
             from bot_mmorpg.plugins.gameplay.packages import register_mine as _register_mine
+            from bot_mmorpg.plugins.gameplay.run_mine import RunMine as _RunMine
             from bot_mmorpg.plugins.gameplay.teach_play import TeachPlay as _TeachPlay
 
             _play_manager = _PlayManager(DATA_ROOT)
@@ -1111,6 +1112,7 @@ def create_app(token: str):
                     packages=lambda: _register_play(_play_manager, DATA_ROOT),
                     teach=_TeachPlay(DATA_ROOT),  # Teach it to play (CarRacing), docs/teach-to-play.md
                     mine=lambda: _register_mine(_play_manager, DATA_ROOT),
+                    run=_RunMine(DATA_ROOT),  # your own taught AI presses keys in your game
                 ),
                 prefix="/premium",
             )

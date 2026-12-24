@@ -27,6 +27,13 @@ class TeachTestBody(BaseModel):
     job_id: str
 
 
+class TeachRunBody(BaseModel):
+    job_id: str
+    window: str
+    minutes: float = 10
+    accept_responsibility: bool = False
+
+
 class StartBody(BaseModel):
     policy_id: str
     seed: int = 0
@@ -40,6 +47,7 @@ def make_play_router(
     packages: Optional[Callable[[], List[Dict[str, Any]]]] = None,
     teach: Any = None,
     mine: Optional[Callable[[], List[Dict[str, Any]]]] = None,
+    run: Any = None,
 ) -> APIRouter:
     router = APIRouter(prefix="/play", tags=["play"])
 
@@ -97,7 +105,12 @@ def make_play_router(
     async def teach_status(x_auth_token: Optional[str] = Header(default=None)):
         read(x_auth_token)
         t = need_teach()
-        return {**t.status(), "busy": t.busy(), "mine": mine() if mine else []}
+        return {
+            **t.status(),
+            "busy": t.busy(),
+            "mine": mine() if mine else [],
+            "run": run.status() if run else None,
+        }
 
     @router.post("/teach/record")
     async def teach_record(
@@ -125,9 +138,30 @@ def make_play_router(
         except RuntimeError as e:
             raise HTTPException(status_code=409, detail=str(e)) from e
 
+    @router.post("/teach/run")
+    async def teach_run(
+        body: TeachRunBody, x_auth_token: Optional[str] = Header(default=None)
+    ):
+        """Your own "I'm the teacher" AI presses W A S D / Space in your game window (docs/teach-to-play.md)."""
+        control(x_auth_token)
+        if run is None:
+            raise HTTPException(
+                status_code=404, detail="playing in your game is not available"
+            )
+        try:
+            return run.start(
+                body.job_id, body.window, body.minutes, body.accept_responsibility
+            )
+        except PermissionError as e:
+            raise HTTPException(status_code=403, detail=str(e)) from e
+        except (ValueError, RuntimeError) as e:
+            raise HTTPException(status_code=409, detail=str(e)) from e
+
     @router.post("/teach/stop")
     async def teach_stop(x_auth_token: Optional[str] = Header(default=None)):
         control(x_auth_token)
+        if run is not None and run.busy():
+            run.stop()  # ■ Stop: your AI lets go of every key
         return need_teach().stop()
 
     return router

@@ -471,3 +471,4 @@ div.pm-blockers { padding-left: 14px; }
 .tp-link { background: none; border: none; padding: 0; color: #a78bfa; text-decoration: underline; cursor: pointer; font: inherit; }
 .tp-game { font-size: 17px; margin: 4px 0 8px; }
 .tp-practice { margin-top: 10px; }
+.tp-accept { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0; font-size: 14px; color: var(--ms-dim, #b0b0c0); }

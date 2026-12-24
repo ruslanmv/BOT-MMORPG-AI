@@ -443,8 +443,8 @@ def test_im_the_teacher_screen_never_sends_input_and_is_honest():
     assert 'teacher: "me"' in js and "I'm the teacher" in js
     assert "It never presses keys for you" in js and "picture check only" in js
     assert (
-        "isn't available yet" in js
-    )  # no self-play claim for games without a tested player
+        "own responsibility" in js and '"/premium/play/teach/run"' in js
+    )  # ▶ Play my game (owner, 2026-12-24)
     src = (ROOT / "src/bot_mmorpg/plugins/gameplay/teach_me.py").read_text(
         encoding="utf-8"
     )
@@ -488,3 +488,198 @@ def test_screen_region_is_inclusive_like_grab_screen(monkeypatch):
     assert (
         "WindowCaptureSource((0, 0, 1920, 1080))" not in api_src
     )  # AutoTeach picture collection fixed too
+
+
+# ---------------------------------------------------------------- ▶ Play my game (owner, 2026-12-24)
+def _me_job(
+    root: Path,
+    job: str = "job_me1",
+    state: str = "review_ready",
+    dataset: str = "me-my-game-1",
+) -> str:
+    (root / "premium" / "jobs").mkdir(parents=True, exist_ok=True)
+    (root / "premium" / "jobs" / f"{job}.json").write_text(
+        json.dumps({"job_id": job, "state": state, "plan": {"dataset_id": dataset}})
+    )
+    b = root / "premium" / "runs" / job / "bundle"
+    b.mkdir(parents=True, exist_ok=True)
+    (b / "student_manifest.json").write_text("{}")
+    return job
+
+
+class _Keys:
+    def __init__(self):
+        self.log = []
+
+    def press(self, k):
+        self.log.append(("down", k))
+
+    def release(self, k):
+        self.log.append(("up", k))
+
+
+def _runner(tmp_path, titles, moves):
+    from bot_mmorpg.plugins.gameplay import run_mine as rm
+
+    kl = _Keys()
+    keys = rm.KeySender(kl.press, kl.release)
+    t_iter, m_iter = iter(titles), iter(moves)
+    now = {"t": 0.0}
+
+    def clock():
+        now["t"] += 0.02
+        return now["t"]
+
+    r = rm.RunMine(
+        tmp_path,
+        keys=keys,
+        source_factory=_Screen,
+        foreground=lambda: next(t_iter, "My Game"),
+        model_factory=lambda bundle: lambda img: next(m_iter, "none"),
+        sleep=lambda s: None,
+        clock=clock,
+    )
+    return r, kl, keys
+
+
+def test_play_my_game_presses_keys_only_while_the_game_is_in_front(tmp_path):
+    job = _me_job(tmp_path)
+    titles = ["My Game - window", "My Game - window", "Discord", "My Game - window"] + [
+        "My Game - window"
+    ] * 100
+    moves = ["forward", "forward_left", "jump"] + ["none"] * 200
+    r, kl, keys = _runner(tmp_path, titles, moves)
+    r.start(job, "my game", 0.5, accept_responsibility=True)
+    r._thread.join(timeout=10)
+    log = kl.log
+    assert (
+        log[0] == ("down", "W") and ("down", "A") in log
+    )  # forward, then forward-left
+    i = log.index(("up", "A"))  # Discord in front: every key let go
+    assert ("up", "W") in log[i - 1 : i + 2]
+    assert ("down", " ") in log  # back in the game: jump
+    assert (
+        keys.held == set() and r.status()["state"] == "stopped"
+    )  # time limit: all released
+
+
+def test_play_my_game_never_presses_when_the_front_window_is_unknown(tmp_path):
+    job = _me_job(tmp_path)
+    r, kl, keys = _runner(tmp_path, [None] * 500, ["forward"] * 500)
+    r.start(job, "my game", 0.5, accept_responsibility=True)
+    r._thread.join(timeout=10)
+    assert not any(e[0] == "down" for e in kl.log) and keys.held == set()
+
+
+def test_play_my_game_needs_your_ok_and_your_own_taught_ai_and_has_no_game_list(
+    tmp_path,
+):
+    from bot_mmorpg.plugins.gameplay import run_mine as rm
+
+    job = _me_job(tmp_path)
+    r, _, _ = _runner(tmp_path, [], [])
+    with pytest.raises(PermissionError, match="own responsibility"):
+        r.start(job, "my game", 5, accept_responsibility=False)
+    _me_job(
+        tmp_path, "job_cr", dataset="carracing-play-1"
+    )  # taught by the game's teacher, not by you
+    with pytest.raises(ValueError, match="taught yourself"):
+        r.start("job_cr", "my game", 5, accept_responsibility=True)
+    _me_job(tmp_path, "job_bad", state="rejected")
+    with pytest.raises(ValueError, match="training check"):
+        r.start("job_bad", "my game", 5, accept_responsibility=True)
+    with pytest.raises(ValueError, match="window"):
+        r.start(job, " ", 5, accept_responsibility=True)
+    # owner, 2026-12-24: the app runs any game, local or online, on the player's own PC: no game list at all
+    src = (ROOT / "src/bot_mmorpg/plugins/gameplay/run_mine.py").read_text(
+        encoding="utf-8"
+    )
+    assert (
+        "RESTRICTED" not in src
+        and "Genshin" not in src
+        and "blocklist" not in src.lower().replace("none of it is a game blocklist", "")
+    )
+    r2, _, _ = _runner(tmp_path, ["Genshin Impact"] * 50, ["forward"] * 50)
+    r2.start(
+        job, "Genshin Impact", 0.5, accept_responsibility=True
+    )  # any game name is accepted
+    r2._thread.join(timeout=10)
+    assert r2.status()["state"] == "stopped" and rm.MAX_MINUTES == 30
+
+
+def test_play_my_game_releases_keys_on_errors(tmp_path):
+    from bot_mmorpg.plugins.gameplay import run_mine as rm
+
+    job = _me_job(tmp_path)
+    kl = _Keys()
+    keys = rm.KeySender(kl.press, kl.release)
+    calls = {"n": 0}
+
+    def mover(img):
+        calls["n"] += 1
+        if calls["n"] > 2:
+            raise RuntimeError("model crashed")
+        return "forward"
+
+    r = rm.RunMine(
+        tmp_path,
+        keys=keys,
+        source_factory=_Screen,
+        foreground=lambda: "My Game",
+        model_factory=lambda b: mover,
+        sleep=lambda s: None,
+    )
+    r.start(job, "my game", 5, accept_responsibility=True)
+    r._thread.join(timeout=10)
+    assert (
+        r.status()["state"] == "error"
+        and keys.held == set()
+        and kl.log[-1] == ("up", "W")
+    )
+
+
+def test_play_my_game_route(tmp_path):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from bot_mmorpg.plugins.gameplay import run_mine as rm
+    from bot_mmorpg.plugins.gameplay.api import make_play_router
+    from bot_mmorpg.plugins.gameplay.play import PlayManager
+
+    job = _me_job(tmp_path)
+    run = rm.RunMine(
+        tmp_path,
+        keys=rm.KeySender(lambda k: None, lambda k: None),
+        source_factory=_Screen,
+        foreground=lambda: None,
+        model_factory=lambda b: lambda i: "none",
+    )
+    app = FastAPI()
+    app.include_router(
+        make_play_router(
+            expected_token="tok",
+            manager=PlayManager(tmp_path),
+            teach=tp.TeachPlay(tmp_path),
+            run=run,
+        ),
+        prefix="/premium",
+    )
+    c, H = TestClient(app), {"x-auth-token": "tok"}
+    body = {"job_id": job, "window": "my game", "minutes": 1}
+    assert c.post("/premium/play/teach/run", json=body).status_code == 401
+    assert (
+        c.post("/premium/play/teach/run", json=body, headers=H).status_code == 403
+    )  # responsibility not ticked
+    assert (
+        c.post(
+            "/premium/play/teach/run",
+            json={**body, "accept_responsibility": True},
+            headers=H,
+        ).status_code
+        == 200
+    )
+    assert c.get("/premium/play/teach/status", headers=H).json()["run"]["job_id"] == job
+    assert (
+        c.post("/premium/play/teach/stop", headers=H).status_code == 200
+        and not run.busy()
+    )
