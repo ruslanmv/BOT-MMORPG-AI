@@ -2897,6 +2897,7 @@
       <div class="mh-subtabs" id="mh-subtabs" role="tablist" aria-label="ModelHub sections">
         <button type="button" class="mh-subtab active" role="tab" data-sub="mine" aria-selected="true" aria-controls="tab-models">My models</button>
         <button type="button" class="mh-subtab" role="tab" data-sub="store" aria-selected="false" tabindex="-1" aria-controls="mh-store-view">Download models <span class="mh-new">New</span></button>
+        <button type="button" class="mh-subtab" role="tab" data-sub="play" aria-selected="false" tabindex="-1" aria-controls="mh-play-view">🎮 Teach it to play <span class="mh-new">New</span></button>
       </div>
 
       <!-- Just-trained celebration banner. Hidden by default; main.js reveals
@@ -3008,6 +3009,8 @@
 
       <!-- ModelHub -> Download models (js/modelstore.js) -->
       <div id="mh-store-view" role="tabpanel" aria-label="Download models"></div>
+      <!-- ModelHub -> Teach it to play (js/teachplay.js, docs/teach-to-play.md) -->
+      <div id="mh-play-view" role="tabpanel" aria-label="Teach it to play"></div>
     </div>
 
     <!-- QUICK START WIZARD -->
@@ -3853,6 +3856,7 @@
   <script src="./js/store.js"></script>
   <script src="./js/store-meta.js"></script>
   <script src="./js/modelstore.js"></script>
+  <script src="./js/teachplay.js"></script>
   <script src="./js/teacher-settings.js"></script>
   <!-- IMPORTANT: load main.js LAST. -->
   <script src="./main.js"></script>

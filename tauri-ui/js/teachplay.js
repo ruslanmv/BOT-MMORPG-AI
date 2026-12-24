@@ -1,0 +1,143 @@
+/* ModelHub -> "🎮 Teach it to play" sub-tab (CarRacing first). docs/teach-to-play.md
+ *
+ * 1 Teach: the simulator's teacher drives new tracks; the app records the picture + steering.
+ * 2 Train: a normal AutoTeach plan (the existing /premium/plan), started only with the plan's approved
+ *   hash (the existing /premium/jobs); the usual gate decides.
+ * 3 Play test: the model drives 5 tracks it never saw vs driving straight (pre-declared rule).
+ * 4 ▶ Play: models whose play test passed play in their own game window; ■ Stop any time.
+ * Only premium_api is used; the DOM is built with textContent only. Nothing is uploaded.
+ */
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const st = { status: null, plan: null, job: null, msg: "", bad: false, timer: null, play: null };
+
+  async function api(method, path, payload) {
+    const t = window.__TAURI__;
+    if (!t || !t.invoke) throw new Error("Desktop runtime not available");
+    return t.invoke("premium_api", { method, path, payload: payload === undefined ? null : payload });
+  }
+  function errText(e) {
+    const s = String((e && e.message) || e);
+    try { const o = JSON.parse(s); const d = o.detail || o; return typeof d === "string" ? d : (d.error || (d.errors || []).join("; ") || s); } catch (_) { return s; }
+  }
+  function h(tag, attrs, ...kids) {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v === undefined || v === null || v === false) continue;
+      if (k === "class") n.className = v;
+      else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+      else n.setAttribute(k, v === true ? "" : String(v));
+    }
+    for (const kid of kids.flat(Infinity)) if (kid !== null && kid !== undefined && kid !== false) n.appendChild(typeof kid === "string" || typeof kid === "number" ? document.createTextNode(String(kid)) : kid);
+    return n;
+  }
+  function say(text, bad) { st.msg = text || ""; st.bad = !!bad; render(); }
+  const pct = (x) => Math.round((x || 0) * 100) + "%";
+
+  // ------------------------------------------------------------ data
+  async function refresh() {
+    try {
+      st.status = await api("GET", "/premium/play/teach/status");
+      if (st.job && !["accepted", "rejected", "failed", "cancelled", "blocked"].includes(st.job.state)) st.job = (await api("GET", "/premium/jobs/" + st.job.job_id)).job;
+      st.play = await api("GET", "/premium/play/status");
+    } catch (e) { say(errText(e), true); return; }
+    render();
+    const busy = (st.status && st.status.busy) || (st.job && !["accepted", "rejected", "failed", "cancelled", "blocked"].includes(st.job.state)) || (st.play && st.play.state === "running");
+    clearTimeout(st.timer); if (busy) st.timer = setTimeout(refresh, 2000);
+  }
+  async function teach(effort) {
+    try { st.status = await api("POST", "/premium/play/teach/record", { effort }); st.plan = null; st.job = null; say("🚗 The teacher is driving new tracks. The app records what it sees and how it steers…"); }
+    catch (e) { say(errText(e), true); }
+    refresh();
+  }
+  async function proposePlan() {
+    try { st.plan = await api("POST", "/premium/plan", { selection: st.status.selection }); say(""); }
+    catch (e) { say(errText(e), true); }
+    render();
+  }
+  async function approve() {
+    try { st.job = (await api("POST", "/premium/jobs", { plan: st.plan.plan, approved_hash: st.plan.plan_hash })).job; say("🧠 Training your AI. This takes a while on a normal PC…"); }
+    catch (e) { say(errText(e), true); }
+    refresh();
+  }
+  async function test() {
+    try { st.status = await api("POST", "/premium/play/teach/test", { job_id: st.job.job_id }); say("🏁 Your AI is driving 5 tracks it never saw…"); }
+    catch (e) { say(errText(e), true); }
+    refresh();
+  }
+  async function play(policy_id) {
+    try { await api("POST", "/premium/play/start", { policy_id, seed: Math.floor(Math.random() * 100000) }); say("▶ Your AI is driving in the game window. Press ■ Stop any time."); }
+    catch (e) { say(errText(e), true); }
+    refresh();
+  }
+  async function stop() { try { await api("POST", "/premium/play/stop"); } catch (e) { say(errText(e), true); } refresh(); }
+
+  // ------------------------------------------------------------ render
+  function step(n, title, state, ...body) {
+    return h("section", { class: "tp-step " + state, "aria-label": `Step ${n}: ${title}` },
+      h("div", { class: "tp-num", "aria-hidden": "true" }, state === "done" ? "✓" : String(n)),
+      h("div", { class: "tp-body" }, h("h4", {}, title), ...body));
+  }
+  function bar(done, total) {
+    const p = total ? Math.round((100 * done) / total) : 0;
+    return h("div", { class: "tp-bar", role: "progressbar", "aria-valuenow": p, "aria-valuemin": 0, "aria-valuemax": 100 }, h("span", { style: `width:${p}%` }));
+  }
+
+  function render() {
+    const r = $("mh-play-view"); if (!r) return;
+    const s = st.status || {}, phase = s.phase || "idle", job = st.job;
+    r.replaceChildren();
+    r.appendChild(h("div", { class: "tp-head" },
+      h("h3", {}, "🎮 Teach the AI to drive"),
+      h("p", { class: "ms-dim" }, "Four steps, all on this PC: a teacher drives, your AI learns, it takes a driving test, then it plays by itself. Game: CarRacing (free)."),
+    ));
+    r.appendChild(h("div", { class: "ms-msg" + (st.bad ? " bad" : ""), role: "status", "aria-live": "polite" }, st.msg));
+
+    // 1 Teach
+    const recorded = ["recorded", "testing", "tested"].includes(phase) || !!job;
+    r.appendChild(step(1, "Teach", phase === "recording" ? "now" : recorded ? "done" : "now",
+      phase === "recording" ? [h("p", {}, `The teacher is driving track ${s.done || 0} of ${s.total}…`), bar(s.done, s.total)]
+        : recorded && s.frames ? h("p", { class: "ms-dim" }, `Recorded ${s.frames.toLocaleString()} pictures on ${s.total} new tracks.`)
+          : [h("p", { class: "ms-dim" }, "The game's built-in teacher drives new tracks while the app records the picture and the steering."),
+            h("div", { class: "ms-actions" },
+              h("button", { type: "button", class: "ms-btn", onclick: () => teach("quick") }, "Quick (12 tracks)"),
+              h("button", { type: "button", class: "ms-btn ms-btn--primary", onclick: () => teach("balanced") }, "Start teaching (24 tracks)"))]));
+
+    // 2 Train
+    const trained = job && job.state === "accepted";
+    r.appendChild(step(2, "Train", !recorded ? "later" : trained ? "done" : "now",
+      !recorded ? h("p", { class: "ms-dim" }, "After teaching.")
+        : job ? (job.state === "accepted" ? h("p", { class: "ms-dim" }, "✓ Your AI passed the training check.")
+          : ["rejected", "failed", "cancelled", "blocked"].includes(job.state) ? h("p", { class: "ms-msg bad" }, `Training ended: ${job.state}. ${job.reason || ""}`)
+            : [h("p", {}, "Training… (" + job.state + ")"), h("div", { class: "tp-bar busy" }, h("span", {}))])
+          : st.plan ? [h("p", {}, `Plan: ${st.plan.plan.effort} effort, learns ${((st.plan.plan.label_schema || {}).classes || []).length || 5} steering moves from your recording.`),
+            h("p", { class: "ms-dim" }, "Training starts only with this exact plan."),
+            h("button", { type: "button", class: "ms-btn ms-btn--primary", onclick: approve }, "Approve and train")]
+            : h("button", { type: "button", class: "ms-btn ms-btn--primary", onclick: proposePlan }, "Show the training plan")));
+
+    // 3 Play test
+    const tested = phase === "tested";
+    r.appendChild(step(3, "Driving test", !trained ? "later" : tested ? "done" : "now",
+      !trained ? h("p", { class: "ms-dim" }, "After training.")
+        : phase === "testing" ? [h("p", {}, `Driving test ${Math.ceil((s.done || 0) / 2)} of ${(s.total || 10) / 2}…`), bar(s.done, s.total)]
+          : tested ? h("div", {}, h("p", { class: s.verdict === "PASS" ? "tp-pass" : "tp-fail" }, s.verdict === "PASS" ? "🏆 Passed!" : "Not yet: it needs more practice."),
+            h("p", { class: "ms-dim" }, `Your AI drove ${pct(s.student && s.student.progress)} of each new track (driving straight: ${pct(s.straight && s.straight.progress)}), on the grass ${pct(s.student && s.student.grass)} of the time.`),
+            h("p", { class: "ms-dim" }, "Rule: " + (s.rule || "")))
+            : [h("p", { class: "ms-dim" }, "Your AI drives 5 tracks it never saw. It passes if it clearly beats driving straight and stays on the road."),
+              h("button", { type: "button", class: "ms-btn ms-btn--primary", onclick: test }, "Start the driving test")]));
+
+    // 4 Play
+    const mine = (s.mine || []).filter((m) => m.verdict === "PASS");
+    const running = st.play && st.play.state === "running";
+    r.appendChild(step(4, "▶ Play", mine.length ? "now" : "later",
+      !mine.length ? h("p", { class: "ms-dim" }, "After your AI passes its driving test.")
+        : mine.map((m) => h("div", { class: "tp-mine" },
+          h("span", {}, `🚗 My AI (${pct(m.student && m.student.progress)} of new tracks)`),
+          running && st.play.policy_id === m.policy_id
+            ? h("button", { type: "button", class: "ms-btn ms-btn--stop", onclick: stop }, "■ Stop")
+            : h("button", { type: "button", class: "ms-btn ms-btn--play", disabled: !m.playable || running, title: m.reason || "Your AI drives in its own window", onclick: () => play(m.policy_id) }, "▶ Play")))));
+  }
+
+  window.teachPlay = { show: () => { render(); refresh(); } };
+})();

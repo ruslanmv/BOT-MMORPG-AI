@@ -51,11 +51,13 @@
     const tab = $("tab-models"); if (!tab) return;
     const store = which === "store";
     tab.classList.toggle("mh-store-on", store);
+    tab.classList.toggle("mh-play-on", which === "play");  // Teach it to play (js/teachplay.js)
     document.querySelectorAll(".mh-subtab").forEach((b) => {
       const on = b.dataset.sub === which;
       b.classList.toggle("active", on); b.setAttribute("aria-selected", on ? "true" : "false"); b.tabIndex = on ? 0 : -1;
     });
     if (store && !st.loaded && !st.loading) search("");
+    if (which === "play" && window.teachPlay) window.teachPlay.show();
   }
 
   // ------------------------------------------------------------ data

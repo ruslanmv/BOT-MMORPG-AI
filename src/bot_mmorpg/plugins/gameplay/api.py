@@ -16,6 +16,14 @@ from pydantic import BaseModel
 from .play import PlayError, PlayManager
 
 
+class TeachRecordBody(BaseModel):
+    effort: str = "balanced"
+
+
+class TeachTestBody(BaseModel):
+    job_id: str
+
+
 class StartBody(BaseModel):
     policy_id: str
     seed: int = 0
@@ -27,6 +35,8 @@ def make_play_router(
     expected_token: Optional[str],
     manager: PlayManager,
     packages: Optional[Callable[[], List[Dict[str, Any]]]] = None,
+    teach: Any = None,
+    mine: Optional[Callable[[], List[Dict[str, Any]]]] = None,
 ) -> APIRouter:
     router = APIRouter(prefix="/play", tags=["play"])
 
@@ -71,5 +81,40 @@ def make_play_router(
     async def stop(x_auth_token: Optional[str] = Header(default=None)):
         control(x_auth_token)
         return manager.stop()
+
+    # Teach it to play (docs/teach-to-play.md): Teach -> (existing /premium/plan + /premium/jobs) -> Play test.
+    def need_teach():
+        if teach is None:
+            raise HTTPException(status_code=404, detail="Teach it to play is not available")
+        return teach
+
+    @router.get("/teach/status")
+    async def teach_status(x_auth_token: Optional[str] = Header(default=None)):
+        read(x_auth_token)
+        t = need_teach()
+        return {**t.status(), "busy": t.busy(), "mine": mine() if mine else []}
+
+    @router.post("/teach/record")
+    async def teach_record(body: TeachRecordBody, x_auth_token: Optional[str] = Header(default=None)):
+        control(x_auth_token)
+        try:
+            return need_teach().start_record(body.effort)
+        except RuntimeError as e:
+            raise HTTPException(status_code=409, detail=str(e)) from e
+
+    @router.post("/teach/test")
+    async def teach_test(body: TeachTestBody, x_auth_token: Optional[str] = Header(default=None)):
+        control(x_auth_token)
+        try:
+            return need_teach().start_test(body.job_id)
+        except FileNotFoundError as e:
+            raise HTTPException(status_code=404, detail=str(e)) from e
+        except RuntimeError as e:
+            raise HTTPException(status_code=409, detail=str(e)) from e
+
+    @router.post("/teach/stop")
+    async def teach_stop(x_auth_token: Optional[str] = Header(default=None)):
+        control(x_auth_token)
+        return need_teach().stop()
 
     return router

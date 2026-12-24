@@ -14,6 +14,7 @@ Everything else stays a watch model. Nothing here changes how watch models are s
 
 from __future__ import annotations
 
+import dataclasses
 import importlib
 import importlib.util
 import json
@@ -224,4 +225,30 @@ def register_installed(manager: PlayManager, data_root: Path) -> List[Dict[str, 
             folder = _store_dir(data_root) / r["folder"]
             man = _read(folder / "play_manifest.json") or {}
             manager.register(PLAYERS[r["game_id"]][1](folder, man))
+    register_mine(manager, data_root, known)
+    return rows
+
+
+def register_mine(manager: PlayManager, data_root: Path, known: Optional[set] = None) -> List[Dict[str, Any]]:
+    """The user's own models that passed their play test (Teach it to play, ``origin: mine``) join ▶ Play.
+
+    Only CarRacing for now, only with a PASS verdict written by the app's own play test, and only if the game is
+    installed. Downloaded packages are unaffected (they still need the approved list)."""
+    from . import teach_play
+
+    known = known if known is not None else {p["policy_id"] for p in manager.policies()}
+    rows = teach_play.scan_mine(data_root)
+    for r in rows:
+        r["playable"] = False
+        if r["verdict"] != "PASS":
+            r["reason"] = "its play test did not pass"
+        elif r["game_id"] != teach_play.GAME_ID or r["game_id"] not in ALLOWED_OFFLINE_GAMES:
+            r["reason"] = COMING_SOON
+        else:
+            ok, why = PLAYERS[r["game_id"]][0]()
+            r["playable"], r["reason"] = ok, why
+            if ok and r["policy_id"] not in known:
+                folder = Path(r["folder"])
+                pol = _carracing_policy(folder, _read(folder / "play_manifest.json") or {})
+                manager.register(dataclasses.replace(pol, policy_id=r["policy_id"], title="CarRacing: my own AI drives"))
     return rows

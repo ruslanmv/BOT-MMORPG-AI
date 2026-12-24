@@ -434,3 +434,22 @@ div.pm-blockers { padding-left: 14px; }
 .ms-drawer-title { margin: 2px 0 0; color: var(--ms-dim, #b8b0cc); font-size: 13px; }
 .ms-score-line { margin: 6px 0; font-weight: 600; }
 .ms-drawer .ms-badges { flex-direction: row; align-items: center; gap: 8px; flex-wrap: wrap; }
+/* ModelHub -> Teach it to play */
+#mh-play-view { display: none; color: var(--ms-text); max-width: 880px; }
+#tab-models.mh-play-on #mh-play-view { display: block; }
+#tab-models.mh-play-on > :not(.hero-status):not(.mh-subtabs):not(#mh-play-view) { display: none !important; }
+.tp-head h3 { margin: 4px 0; }
+.tp-step { display: grid; grid-template-columns: 44px 1fr; gap: 14px; padding: 16px; margin: 10px 0; border-radius: 16px; border: 1px solid var(--ms-line); background: var(--ms-s1); }
+.tp-step.later { opacity: .55; }
+.tp-step.now { border-color: #8b5cf6; box-shadow: 0 0 0 1px rgba(139, 92, 246, .35); }
+.tp-num { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; background: #2f2547; }
+.tp-step.done .tp-num { background: #145c43; color: #7ee0b2; }
+.tp-body h4 { margin: 2px 0 6px; font-size: 17px; }
+.tp-bar { height: 10px; border-radius: 6px; background: #2a2340; overflow: hidden; margin: 8px 0; }
+.tp-bar span { display: block; height: 100%; background: linear-gradient(90deg, #8b5cf6, #22d3ee); transition: width .4s; }
+.tp-bar.busy span { width: 35%; animation: tp-slide 1.4s infinite ease-in-out; }
+@keyframes tp-slide { 0% { margin-left: -35%; } 100% { margin-left: 100%; } }
+@media (prefers-reduced-motion: reduce) { .tp-bar.busy span { animation: none; width: 100%; opacity: .5; } }
+.tp-pass { font-size: 20px; font-weight: 700; color: #7ee0b2; margin: 4px 0; }
+.tp-fail { font-size: 18px; font-weight: 700; color: #f5b971; margin: 4px 0; }
+.tp-mine { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; }

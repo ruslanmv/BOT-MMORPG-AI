@@ -4841,6 +4841,9 @@ fn premium_route_allowed(method: &str, path: &str) -> bool {
         // ▶ Play for downloaded runnable packages: free offline games only, Stop always allowed.
         ("GET", ["play", "packages"]) | ("GET", ["play", "policies"]) | ("GET", ["play", "status"]) => true,
         ("POST", ["play", "start"]) | ("POST", ["play", "stop"]) => true,
+        // Teach it to play (CarRacing): status + record/test/stop; training itself uses /premium/plan + /premium/jobs
+        ("GET", ["play", "teach", "status"]) => true,
+        ("POST", ["play", "teach", "record"]) | ("POST", ["play", "teach", "test"]) | ("POST", ["play", "teach", "stop"]) => true,
         _ => false,
     }
 }
@@ -7300,6 +7303,13 @@ mod tests {
         assert!(premium_route_allowed("POST", "/premium/play/start"));
         assert!(premium_route_allowed("POST", "/premium/play/stop"));
         // the app never installs games (owner, 2026-12-21): no install route through the shell
+        assert!(premium_route_allowed("GET", "/premium/play/teach/status"));
+        assert!(premium_route_allowed("POST", "/premium/play/teach/record"));
+        assert!(premium_route_allowed("POST", "/premium/play/teach/test"));
+        assert!(premium_route_allowed("POST", "/premium/play/teach/stop"));
+        assert!(!premium_route_allowed("POST", "/premium/play/teach/status"));
+        assert!(!premium_route_allowed("GET", "/premium/play/teach/record"));
+        assert!(!premium_route_allowed("POST", "/premium/play/teach/install"));
         assert!(!premium_route_allowed("POST", "/premium/play/install"));
         assert!(!premium_route_allowed("GET", "/premium/play/install"));
         assert!(!premium_route_allowed("POST", "/premium/play/packages"));
