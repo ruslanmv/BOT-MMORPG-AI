@@ -91,3 +91,18 @@ game-minutes in 75 s real time (20x).
   finished with their own winner (263 s real time each). The old one-at-a-time wait in `tune_round.sh` is only needed
   without slots.
 
+- Round 3 (written 2026-12-24 before it runs; levers not tried before, one change each vs the control game-hard):
+  r3a quota.thr_mod.attack [0.8, 1.0] (choose targets more carefully; BARb's own notes call 0.8-1.0 a good range),
+  r3b quota.thr_mod.defence [0.6, 0.8] (bigger groups when defending), r3c quota.raid [4.0, 100.0] (smaller, earlier
+  raids). Games: Red Comet Remake 1.8 and Altair_Crossing_V4.1, seeds 1-5, sides swapped = 20 games per profile vs
+  default BARb, control included, run in parallel slots (`tune_parallel.py --parallel 4`). A candidate goes on to a
+  Comet Catcher check only if, over the 20 games, it wins at least 13 AND more than the control, and its score is
+  COMPLETE (`honest_score.py`). Otherwise it is dropped and recorded.
+- 2026-12-24 round 3 result (Red Comet + Altair, seeds 1-5 swapped, 4 profiles in parallel slots vs default BARb):
+  control game-hard 8/20 (Red Comet 3/10, Altair 5/10); r3a careful targets 8/20 (4/10, 4/10); r3b bigger defence
+  7/20 (4/10, 3/10); r3c early raids 10/19 + 1 error (5/9, 5/10). Decision by the rule written before the round: no
+  candidate reaches 13/20, and r3c's score is INCOMPLETE (one Red Comet game hit the 1500 s cap: with 4 matches at once
+  each runs far slower than 20x; that game had reached only ~10 game-minutes). All three are dropped. Seven
+  single-setting changes have now been rejected (c1-c4, r3a-r3c); none beats the unchanged copy of hard. Lesson: with
+  `--parallel 4`, give `--timeout 3000`. Next BAR work needs a bigger change than one setting (e.g. a different build
+  or factory plan), designed with the command center (docs/bar-results/tune-r3/).

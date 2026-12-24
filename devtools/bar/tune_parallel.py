@@ -43,9 +43,18 @@ def main(argv=None) -> int:
     ap.add_argument("--out", required=True)
     ap.add_argument("--parallel", type=int, default=3)
     ap.add_argument("--speed", type=int, default=20)
-    ap.add_argument("--timeout", type=float, default=1500)
+    ap.add_argument(
+        "--timeout",
+        type=float,
+        default=None,
+        help="real seconds per match (default 1500, x parallel/2 when matches share the PC)",
+    )
     ap.add_argument("profiles", nargs="+")
     a = ap.parse_args(argv)
+    if (
+        a.timeout is None
+    ):  # round 3: with 4 matches at once a game ran far below 20x and hit a 1500 s cap
+        a.timeout = 1500 * max(1.0, a.parallel / 2)
     Path(a.out).mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(max_workers=max(1, a.parallel)) as pool:
         codes = list(pool.map(lambda p: run(p, a), a.profiles))
