@@ -852,3 +852,27 @@ def test_system_health_reports_load_and_a_verdict():
         encoding="utf-8"
     )
     assert '"system_health"' in server
+
+
+def test_game_record_films_only_the_game_window_by_default():
+    """Owner, 2026-12-24: tutorial videos hold only the game, never the desktop (Windows Graphics Capture)."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "game_record", ROOT / "devtools" / "windows_pc" / "game_record.py"
+    )
+    gr = importlib.util.module_from_spec(spec)
+    sys.path.insert(0, str(ROOT / "devtools" / "windows_pc"))
+    spec.loader.exec_module(gr)
+    cmd = " ".join(
+        gr.window_cmd("(?i)dota2\\.exe", True, ROOT / "x.mp4", 30, "1280x720", 60)
+    )
+    assert (
+        "gfxcapture=window_exe=" in cmd
+        and "capture_cursor=0" in cmd
+        and "gdigrab" not in cmd
+    )
+    src = (ROOT / "devtools" / "windows_pc" / "game_record.py").read_text(
+        encoding="utf-8"
+    )
+    assert 'default="window"' in src

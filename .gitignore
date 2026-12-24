@@ -251,3 +251,4 @@ _vizdoom.ini
 
 # BAR bot profiles are source (the test reads them); keep them out of the *.json ignore
 !devtools/bar/profiles/*.json
+!devtools/bar/profiles/candidates/*.json

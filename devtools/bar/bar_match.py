@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import gzip
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -146,7 +147,42 @@ def install_widget(data: Path) -> Path:
     return dst
 
 
-def play(data: Path, script: Path, timeout_s: float, settings: Path) -> dict:
+def move_window_of(pid: int, pos, wait_s: float = 60) -> bool:
+    """Move the engine window of process pid to pos=(x, y) (Windows only). The engine ignores WindowPosX/Y, so
+    a window move is the way to keep it off screen while another game is filmed. Moves a window; sends no input."""
+    if os.name != "nt" or not pos:
+        return False
+    import ctypes
+    from ctypes import wintypes
+
+    user32 = ctypes.windll.user32
+    found = []
+    proto = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+
+    def cb(hwnd, _):
+        owner = wintypes.DWORD()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+        if owner.value == pid and user32.IsWindowVisible(hwnd):
+            found.append(hwnd)
+        return True
+
+    end = time.time() + wait_s
+    while time.time() < end:
+        found.clear()
+        user32.EnumWindows(proto(cb), 0)
+        if found:
+            for hwnd in found:  # HWND_BOTTOM, SWP_NOSIZE | SWP_NOACTIVATE
+                user32.SetWindowPos(
+                    hwnd, 1, int(pos[0]), int(pos[1]), 0, 0, 0x0001 | 0x0010
+                )
+            return True
+        time.sleep(1)
+    return False
+
+
+def play(
+    data: Path, script: Path, timeout_s: float, settings: Path, window_pos=None
+) -> dict:
     eng = engine_dir(data)
     log = data / "infolog.txt"
     t0 = time.time()
@@ -155,6 +191,8 @@ def play(data: Path, script: Path, timeout_s: float, settings: Path) -> dict:
     )
     p = subprocess.Popen([str(eng / "spring.exe"), "--write-dir", str(data), "--config", str(settings), "--window",
                           str(script)], cwd=eng)  # fmt: skip
+    if window_pos:
+        move_window_of(p.pid, window_pos)
     try:
         p.wait(timeout=timeout_s)
     except subprocess.TimeoutExpired:
@@ -214,16 +252,22 @@ def main(argv=None) -> int:
     ap.add_argument("--speed", type=int, default=10)
     ap.add_argument("--timeout", type=float, default=900, help="real seconds per match")
     ap.add_argument("--out", required=True)
+    ap.add_argument(
+        "--window-pos",
+        default=None,
+        help="X,Y of the game window, e.g. -2000,0 to keep it off screen while another game is being filmed",
+    )
     a = ap.parse_args(argv)
     data = Path(a.data)
     game = a.game or game_name(data)
     install_widget(data)
     settings = Path(a.out).with_suffix(".springsettings.cfg")
     settings.parent.mkdir(parents=True, exist_ok=True)
-    settings.write_text(
-        "XResolutionWindowed = 960\nYResolutionWindowed = 540\nFullscreen = 0\n",
-        encoding="utf-8",
+    cfg = "XResolutionWindowed = 960\nYResolutionWindowed = 540\nFullscreen = 0\n"
+    window_pos = (
+        tuple(int(v) for v in a.window_pos.split(",")) if a.window_pos else None
     )
+    settings.write_text(cfg, encoding="utf-8")
     out = Path(a.out)
     for seed in parse_seeds(a.seeds):
         for swapped in (False, True) if a.swap else (False,):
@@ -235,7 +279,7 @@ def main(argv=None) -> int:
             script = write_script(out.parent / "scripts" / f"{out.stem}-s{seed}{'-sw' if swapped else ''}.txt",
                                   map_name=a.map, game=game, seed=seed, ai0=first[0], ai1=second[0], speed=a.speed,
                                   profile0=first[1], profile1=second[1])  # fmt: skip
-            res = play(data, script, a.timeout, settings)
+            res = play(data, script, a.timeout, settings, window_pos)
             names = [
                 f"{first[0]}{'/' + first[1] if first[1] else ''}",
                 f"{second[0]}{'/' + second[1] if second[1] else ''}",
