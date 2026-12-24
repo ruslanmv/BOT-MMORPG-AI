@@ -1,0 +1,42 @@
+# Veloren quest player: a model that completes a whole MMORPG quest (rule written 2026-12-25, before any training)
+
+**Owner's aim (2026-12-25):** models that complete missions end to end, or quests for an MMORPG/RPG.
+**Game:** Veloren weekly 2026-12-18 (commit 3c8b90d2), GPL-3.0, free and good-looking, 🟢 eligible. Our own offline
+server (`veloren-server-cli`, unmodified, bound to 127.0.0.1, no other players). Nothing here can join a public server.
+
+## The mission
+Veloren's own **"message" courier quest**, exactly as a player does it:
+1. walk to a villager and ask for work; accept a message quest (other offers are declined, then we ask again);
+2. travel to the person named in the quest, often in another village;
+3. find that person and tell them the message;
+4. **the game** pays the reward (coins handed over in the claim dialogue). That payment is the only proof of success.
+
+## What is learned and what is a rule (said on the card, kind: hybrid)
+- **Learned (neural network):** every step of the walking: which way to go and when to jump, from what the character
+  senses (the ground around it, water, its own speed) and the direction it wants to go. 5 decisions per second.
+- **Rules:** choosing dialogue answers, the rough route on the world map every player has, and which person to talk to.
+- **Teacher (training only, never in the test):** the path finder Veloren's own villagers walk with.
+- **What it sees:** the information the official server sends to every player's game. It does not read pixels or memory.
+
+## Worlds
+- **Practice (training and tuning, any number of runs):** seeds 1101-1109.
+- **Check (choosing the model):** seeds 1201-1202.
+- **Final (never generated before the final):** seeds **1301, 1302, 1303, 1304**.
+
+## Final test (once, model frozen first: sha256 written here)
+5 quests per final world = **20 quests**, each by a new character, target at most 1,500 m away in a straight line,
+time limit 60 s + 1 s per 2 m of straight-line distance (at least 5 minutes). A crash, death without finishing in
+time, or a lost connection is a failure; no re-runs. The same 20 quests are also tried by:
+- **straight line:** same rules, walking straight at the goal and jumping when blocked (the baseline to beat);
+- **the teacher:** for reference only.
+
+**PASS if both hold:** the model completes **at least 12 of 20 quests (60 %)**, and **at least 4 more than the straight
+line**. Anything less is a FAIL and is written down as one.
+
+## Progress log
+- 2026-12-25: the headless player works: it logs in to a freshly generated world in about 1 s, senses the ground,
+  talks to villagers and was given a real message quest after 53 s ("Keen Wodase", 209 m, 150 coins). Practice worlds
+  1101-1105 and check world 1201 are generated; the final worlds are not.
+- Teacher checked before use: first version silent 86 % of the time and arriving in 24 of 42 walks (path finder called
+  too rarely, target height not on the ground); after the fix it leaves houses, cliffs and villages by itself and is
+  silent only while swimming, where straight on is used.

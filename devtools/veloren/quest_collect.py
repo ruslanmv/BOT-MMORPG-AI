@@ -1,0 +1,152 @@
+"""Walk many characters to random places in our practice worlds and record what the teacher would do (dev only).
+
+The teacher (the villagers' own path finder) labels EVERY step. Who drives is mixed: `--beta` is the share of walks the
+teacher drives itself; in the rest the current network drives and the teacher only corrects it (DAgger), so the data
+contains the network's own mistakes and the way out of them.
+
+python devtools/veloren/quest_collect.py --ports 14100,14101 --bots 10 --minutes 20 --beta 1.0 --out E:/.../r0
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import random
+import sys
+import threading
+import time
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import quest_env as q  # noqa: E402
+import quest_net as qn  # noqa: E402
+import quest_player as qp  # noqa: E402
+
+
+def worker(k: int, port: int, a, end: float, stats: list, lock) -> None:
+    rnd = random.Random(a.seed * 1000 + k)
+    rows = {"h": [], "w": [], "s": [], "d": [], "j": []}
+    n_file, walks = 0, 0
+
+    def flush():
+        nonlocal n_file
+        if rows["d"]:
+            np.savez_compressed(Path(a.out) / f"b{k:03d}-{n_file:03d}.npz", h=np.stack(rows["h"]), w=np.stack(rows["w"]),
+                                s=np.stack(rows["s"]), d=np.array(rows["d"], np.int8), j=np.array(rows["j"], np.uint8),
+                                port=port)  # fmt: skip
+            n_file += 1
+            for v in rows.values():
+                v.clear()
+
+    while time.time() < end:
+        bot = q.Bot(port, f"c{a.seed}x{k}x{walks}"[:18])
+        try:
+            student = qn.load(a.model) if a.model else None
+            teacher = qp.Teacher()
+            feat = student or qn.Learned(qn.make_net())
+            p = qp.Player(bot, teacher)
+            t0 = time.time()
+            while p.step() is None and time.time() - t0 < 90 and not bot.dead:
+                pass
+            if not p.obs:
+                time.sleep(5)
+                continue
+            for _ in range(12):  # a new character (new starting village) every 12 walks
+                if time.time() > end or bot.dead:
+                    break
+                drives = (
+                    teacher if student is None or rnd.random() < a.beta else student
+                )
+                feat.reset()
+
+                class Mixed:
+                    kind = "mixed"
+
+                    def act(self, o, goal):
+                        f = feat.features(o, goal)
+                        t = teacher.act(o, goal)
+                        if (
+                            o.get("teacher") or o["water"]
+                        ):  # swimming: the path finder is silent, straight on is right
+                            rows["h"].append(f[0])
+                            rows["w"].append(f[1])
+                            rows["s"].append(f[2])
+                            rows["d"].append(qn.direction_class(t[0], t[1]))
+                            rows["j"].append(int(t[2]))
+                        act = t
+                        if drives is student and student is not None:
+                            feat.track.pop()
+                            act = student.act(o, goal)
+                        elif (
+                            rnd.random() < 0.06
+                        ):  # small stumbles, so the teacher also shows how to recover
+                            r = rnd.uniform(0, 2 * math.pi)
+                            act = (math.cos(r), math.sin(r), rnd.random() < 0.3)
+                        feat.last = (act[0], act[1], float(act[2]))
+                        return act
+
+                p.walker = Mixed()
+                x, y, _ = p.obs["pos"]
+                r, ang = rnd.uniform(80, 500), rnd.uniform(0, 2 * math.pi)
+                goal = (x + r * math.cos(ang), y + r * math.sin(ang))
+                t1 = time.time()
+                ok = p.walk(goal, min(end, time.time() + 40 + r / 2.0), near=8)
+                walks += 1
+                with lock:
+                    stats.append({"driver": drives.kind, "ok": bool(ok), "m": round(r), "s": round(time.time() - t1, 1),
+                                  "left": round(math.dist(p.obs["pos"][:2], goal))})  # fmt: skip
+                if len(rows["d"]) > 4000:
+                    flush()
+        finally:
+            bot.close()
+    flush()
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--ports", required=True)
+    ap.add_argument("--bots", type=int, default=10, help="characters per world")
+    ap.add_argument("--minutes", type=float, default=20)
+    ap.add_argument("--beta", type=float, default=1.0)
+    ap.add_argument("--model", default=None)
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--out", required=True)
+    a = ap.parse_args(argv)
+    Path(a.out).mkdir(parents=True, exist_ok=True)
+    try:
+        import torch
+
+        torch.set_num_threads(1)
+    except ImportError:
+        pass
+    stats, lock, end, ts = [], threading.Lock(), time.time() + a.minutes * 60, []
+    for i, port in enumerate(int(x) for x in a.ports.split(",")):
+        for b in range(a.bots):
+            ts.append(
+                threading.Thread(
+                    target=worker, args=(i * a.bots + b, port, a, end, stats, lock)
+                )
+            )
+            ts[-1].start()
+            time.sleep(0.4)
+    for t in ts:
+        t.join()
+    res = {}
+    for kind in sorted({s["driver"] for s in stats}):
+        g = [s for s in stats if s["driver"] == kind]
+        res[kind] = {
+            "walks": len(g),
+            "arrived": sum(s["ok"] for s in g),
+            "rate": round(sum(s["ok"] for s in g) / len(g), 3),
+        }
+    n = sum(len(np.load(f)["d"]) for f in Path(a.out).glob("*.npz"))
+    (Path(a.out) / "walks.json").write_text(json.dumps(stats), encoding="utf-8")
+    print(json.dumps({"steps": n, "walks": res}))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
