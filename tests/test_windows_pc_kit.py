@@ -1015,3 +1015,17 @@ def test_rocket_league_series_swaps_sides_and_reads_the_score_from_the_packet():
         True,
         "A",
     )
+
+
+def test_config_json_that_must_be_committed_is_not_hidden_by_gitignore():
+    """.gitignore ignores *.json; profiles, policy and key maps were silently left out of commits until excepted."""
+    import subprocess
+
+    for path in ("devtools/bar/profiles/botmmo.json", "devtools/bar/profiles/candidates/c1-attack-early.json",
+                 "devtools/pc_control/policy.json", "devtools/pc_control/recipes.json",
+                 "devtools/pc_control/keymaps/veloren.json"):  # fmt: skip
+        ignored = (
+            subprocess.run(["git", "check-ignore", "-q", path], cwd=ROOT).returncode
+            == 0
+        )
+        assert not ignored, f"{path} is hidden by .gitignore"
