@@ -18,7 +18,7 @@ import json
 import os
 import shutil
 import sys
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 REPO = Path(__file__).resolve().parents[2]
 LOCAL = Path(os.environ.get("LOCALAPPDATA", str(Path.home() / "AppData" / "Local")))
@@ -28,14 +28,15 @@ GAMES = Path(os.environ.get("BOTMMO_GAMES_DRIVE", "E:/"))
 
 
 def on_games_drive(path) -> bool:
-    return bool(path) and Path(path).drive.upper() == GAMES.drive.upper()
+    # Windows drive letters, read the same way on any OS (the command center checks this on Linux)
+    return bool(path) and PureWindowsPath(str(path)).drive.upper() == PureWindowsPath(str(GAMES)).drive.upper()
 
 
 def with_drive_note(status: dict, installed) -> dict:
     """Flag a game that was installed somewhere other than the games drive (the owner wants E:)."""
     if installed and not on_games_drive(installed):
         status["note"] = (
-            f"installed on {Path(installed).drive}, not on {GAMES.drive} as the owner wants"
+            f"installed on {PureWindowsPath(str(installed)).drive}, not on {PureWindowsPath(str(GAMES)).drive} as the owner wants"
         )
     return status
 
