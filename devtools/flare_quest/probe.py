@@ -3,7 +3,9 @@ screenshot after each step and the save file's map at the end. Run from the repo
   DISPLAY=:96 .venv/bin/python devtools/flare_quest/probe.py <out-folder> "<plan>"
 """
 
-import sys, time, re
+import sys
+import time
+import re
 from pathlib import Path
 
 sys.path.insert(0, "devtools/sim_games")
