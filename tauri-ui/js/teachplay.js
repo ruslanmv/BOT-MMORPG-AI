@@ -77,8 +77,8 @@
     refresh();
   }
   // ▶ Play for "I'm the teacher": your AI presses W A S D / Space only while your game window is in front
-  async function runMine() {
-    try { await api("POST", "/premium/play/teach/run", { job_id: st.job.job_id, window: (st.runWindow || gameName()).trim(), minutes: st.runMinutes || 10, accept_responsibility: !!st.runOk }); say("▶ Click your game window: your AI plays while it is in front."); }
+  async function runMine(ref) {
+    try { await api("POST", "/premium/play/teach/run", { job_id: ref || st.job.job_id, window: (st.runWindow || gameName()).trim(), minutes: st.runMinutes || 10, accept_responsibility: !!st.runOk }); say("▶ Click your game window: your AI plays while it is in front."); }
     catch (e) { say(errText(e), true); }
     refresh();
   }
@@ -114,6 +114,21 @@
     refresh();
   }
   async function stop() { try { await api("POST", "/premium/play/stop"); } catch (e) { say(errText(e), true); } refresh(); }
+
+  // ▶ Play my game form (single-move and MMORPG models alike)
+  function playForm(s, ref, note) {
+    const rs = s.run || {};
+    const on = ["starting", "running", "paused"].includes(rs.state);
+    if (on) return [h("p", { class: rs.state === "paused" ? "tp-fail" : "tp-pass" }, rs.state === "paused" ? "⏸ Paused: " + (rs.why || "") : `▶ Your AI is playing ${s.game}` + (rs.move ? ` (now: ${rs.move.replace(/_/g, " ")})` : "")),
+      h("p", { class: "ms-dim" }, note), h("button", { type: "button", class: "ms-btn ms-btn--stop", onclick: stopRun }, "■ Stop")];
+    return [h("label", { class: "tp-field" }, "Game window ", h("input", { type: "text", maxlength: "60", value: st.runWindow || gameName(), oninput: (e) => { st.runWindow = e.target.value; } })),
+      h("label", { class: "tp-field" }, "Play for ", h("select", { onchange: (e) => { st.runMinutes = Number(e.target.value); } },
+        [[5, "5 minutes"], [10, "10 minutes"], [30, "30 minutes"]].map(([v, l]) => h("option", { value: v, selected: (st.runMinutes || 10) === v }, l)))),
+      h("label", { class: "tp-accept" }, h("input", { type: "checkbox", checked: !!st.runOk, onchange: (e) => { st.runOk = e.target.checked; render(); } }),
+        " Many online games forbid bots and can ban your account. I use this on my own PC at my own responsibility."),
+      rs.state === "error" ? h("p", { class: "ms-msg bad" }, rs.why || "") : rs.state === "stopped" ? h("p", { class: "ms-dim" }, "Stopped: " + (rs.why || "")) : null,
+      h("button", { type: "button", class: "ms-btn ms-btn--play", disabled: !st.runOk, onclick: () => runMine(ref) }, "▶ Play my game")];
+  }
 
   // ------------------------------------------------------------ render
   function step(n, title, state, ...body) {
@@ -184,7 +199,8 @@
           : ok ? [h("p", { class: "tp-pass" }, `✓ Your AI copies your moves better than "always do the usual" (${(m.test || {}).micro_f1} vs ${(m.baseline || {}).micro_f1})`),
             h("p", { class: "ms-dim" }, "Tested on parts of your play it never saw. Saved in My models as \"testing\".")]
             : [h("p", { class: "tp-fail" }, "Not yet: it did not beat \"always do the usual\"."), h("p", { class: "ms-dim" }, (m.reasons || []).join("; ") + " Record more play and try again.")]));
-      r.appendChild(step(4, "▶ Play", "later", h("p", { class: "ms-dim" }, "Playing with many keys and the mouse at once comes next. Your AI is saved.")));
+      const ref = ok && m.bundle ? "mmo:" + String(m.bundle).split(/[\\/]/).pop() : "";
+      r.appendChild(step(4, "▶ Play", ok ? "now" : "later", ok ? playForm(s, ref, "Your AI presses many keys at once and moves the mouse, only while your game window is in front.") : h("p", { class: "ms-dim" }, "After your AI passes its check.")));
       return;
     }
 
@@ -208,20 +224,7 @@
         !trained ? h("p", { class: "ms-dim" }, "After training.")
           : [h("p", { class: "tp-pass" }, `✓ Your AI copies your moves on ${pct(cand.accuracy)} of pictures it never saw`),
             h("p", { class: "ms-dim" }, `Always pressing your most common key would score ${pct(base.accuracy)}. This is a picture check only: we can't test it playing ${s.game} yet.`)]));
-      const rs = s.run || {};
-      const on = ["starting", "running", "paused"].includes(rs.state);
-      r.appendChild(step(4, "▶ Play", !trained ? "later" : on ? "now" : "now",
-        !trained ? h("p", { class: "ms-dim" }, "After your AI passes its check.")
-          : on ? [h("p", { class: rs.state === "paused" ? "tp-fail" : "tp-pass" }, rs.state === "paused" ? "⏸ Paused: " + (rs.why || "") : `▶ Your AI is playing ${s.game}` + (rs.move ? ` (now: ${rs.move.replace(/_/g, " ")})` : "")),
-              h("p", { class: "ms-dim" }, "It presses keys only while your game window is in front. Click another window to pause it."),
-              h("button", { type: "button", class: "ms-btn ms-btn--stop", onclick: stopRun }, "■ Stop")]
-            : [h("label", { class: "tp-field" }, "Game window ", h("input", { type: "text", maxlength: "60", value: st.runWindow || gameName(), oninput: (e) => { st.runWindow = e.target.value; } })),
-              h("label", { class: "tp-field" }, "Play for ", h("select", { onchange: (e) => { st.runMinutes = Number(e.target.value); } },
-                [[5, "5 minutes"], [10, "10 minutes"], [30, "30 minutes"]].map(([v, l]) => h("option", { value: v, selected: (st.runMinutes || 10) === v }, l)))),
-              h("label", { class: "tp-accept" }, h("input", { type: "checkbox", checked: !!st.runOk, onchange: (e) => { st.runOk = e.target.checked; render(); } }),
-                " Many online games forbid bots and can ban your account. I use this on my own PC at my own responsibility."),
-              rs.state === "error" ? h("p", { class: "ms-msg bad" }, rs.why || "") : rs.state === "stopped" ? h("p", { class: "ms-dim" }, "Stopped: " + (rs.why || "")) : null,
-              h("button", { type: "button", class: "ms-btn ms-btn--play", disabled: !st.runOk, onclick: runMine }, "▶ Play my game")]));
+      r.appendChild(step(4, "▶ Play", !trained ? "later" : "now", !trained ? h("p", { class: "ms-dim" }, "After your AI passes its check.") : playForm(s, st.job && st.job.job_id, "It presses keys only while your game window is in front. Click another window to pause it.")));
       return;
     }
 

@@ -92,5 +92,11 @@ An "I'm the teacher" recording made with the **MMORPG** layout now trains with t
   approved hash** (a changed plan is refused). Code: `plugins/gameplay/teach_mmo.py`.
 - **Check:** the trainer's own honest test (held-out recordings vs "always do the usual", micro- and macro-F1);
   accepted models are exported and registered in ModelHub as `testing`, never activated.
-- **Play:** with many keys and the mouse at once: next (the run_mine player handles single moves today).
+- **▶ Play with many keys and the mouse** (`run_mine.MultiPlayer`): an MMORPG model that passed its test
+  (`premium/mmorpg_runs/<run>`, referenced as `mmo:<run>`) presses every action it switches on with its key from the
+  shared key map: movement-like actions (move, sprint, crouch, jump, autorun, swim, block) are held while on; skills,
+  interact, targeting and attacks are tapped once when they turn on (LMB/RMB attacks are clicks). The mouse block moves
+  the cursor (dx/dy as a fraction of the screen, at most 40 px per decision) and holds left/right/middle buttons; scroll
+  too. Keys the sender cannot press (e.g. NumLock) are skipped. Same safety as every model: only while the named window
+  is in front, ■ Stop, time limit, every key and button released on stop or error. Only the player's own models.
 Tests: `tests/test_teach_play.py` (format read back by the trainer, plan hash, routes, a real 1-epoch run).
