@@ -8,3 +8,8 @@ docs/videos/*.gif !filter !diff !merge -text
 # Frozen bots and models are checked by sha256 of their bytes: keep Python sources LF on every OS
 # (Git for Windows defaults to core.autocrlf=true, which changed bots.py from fac31bd1 to 1cd9d809).
 *.py text eol=lf
+# Bot files that get frozen by hash too (BAR profiles, Dota bot scripts, BAR widgets, key maps): LF on every OS
+*.lua text eol=lf
+*.as text eol=lf
+devtools/bar/profiles/**/*.json text eol=lf
+devtools/pc_control/**/*.json text eol=lf
