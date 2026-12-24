@@ -42,7 +42,7 @@ def incoming(fd, op, me, player) -> int:
 
 
 class Fighter(AIInterface):
-    def __init__(self, name: str = "BotMMO", window: int = 20, mode: str = "combo", punish: str = "STAND_B",
+    def __init__(self, name: str = "BotMMO", window: int = 20, mode: str = "read", punish: str = "STAND_B",
                  patience: int = 0, use_mix: bool = False):
         self.mode, self.punish, self.patience, self.use_mix = mode, punish, patience, use_mix
         self.patience_set = patience > 0
@@ -199,13 +199,8 @@ class Fighter(AIInterface):
         c = self.choose(me, op)
         self.counts[c] = self.counts.get(c, 0) + 1
         self.cc.command_call(c)
-        if self.cc.get_skill_flag():  # send the first key now (else holds like a guard drop every other frame)
-            k = self.cc.get_skill_key()
-            prev = self.prev_key
-            # attack buttons need a fresh press: a button held from the last frame does not start a new attack,
-            # so release it for one frame first (holding is right only for directions, e.g. a guard)
-            if prev is not None and ((k.A and prev.A) or (k.B and prev.B) or (k.C and prev.C)):
-                self.cc.skill_cancel()
-                k = Key()
-            self.key = k
-        self.prev_key = self.key
+        # Guards must be HELD every frame, so their key goes out this same frame. Everything else (attacks, walking)
+        # follows the probe's proven rhythm: queued now, sent from the next frame, so attack buttons are pressed and
+        # released on alternate frames (a button held down does not start a new attack).
+        if c in ("STAND_GUARD", "CROUCH_GUARD") and self.cc.get_skill_flag():
+            self.key = self.cc.get_skill_key()
