@@ -313,3 +313,25 @@ def test_every_extended_key_is_recorded_and_the_example_key_map_loads():
     names = {recorded(k, k) for k in rec.RECORDED_KEYS}
     assert set(KeyMap.for_space("extended").keys_needed()) <= names
     assert km.camera_button == "RMB" and km.bindings["dodge"] == ("V",)
+
+
+def test_veloren_key_map_follows_veloren_defaults_and_every_key_is_recorded():
+    from bot_mmorpg.config.key_maps import KeyMap
+
+    km = KeyMap.load(ROOT / "devtools" / "pc_control" / "keymaps" / "veloren.json")
+    still = [0.5, 0.5, 0, 0, 0, 0, 0, 0, 0, 0]
+    assert km.ambiguous == []
+    assert km.active({"W", "Shift"}, still) == [
+        "move_forward",
+        "crouch",
+    ]  # Shift is Sneak in Veloren
+    assert km.active({"Q"}, still) == ["skill_0"]  # Slot10
+    assert km.active(set(), [0.5, 0.5, 0, 0, 0, 0, 0, 0, 1, 0]) == [
+        "dodge"
+    ]  # Roll on the middle button
+    assert km.active({"Tab"}, still) == [
+        "weapon_swap"
+    ]  # SwapLoadout, no tab-targeting in Veloren
+    rec = _load("input_record", "devtools/pc_control/input_record.py")
+    names = {{" ": "Space"}.get(k, k) for k in rec.RECORDED_KEYS}
+    assert set(km.keys_needed()) <= names
