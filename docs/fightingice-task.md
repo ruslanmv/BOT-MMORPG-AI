@@ -97,3 +97,20 @@ small parameter search (window, punish move, band edges) as the hourly step.
 - **Stricter opponent reading (6 identical attacks in a row instead of 4), normal speed, 1 game per side:** **6/6 vs
   MctsAi23i** and **6/6 vs the probe**. Design target reached on both opponents; next: freeze `fighter.py` (sha256 written
   here) and run the rule-v2 final once (10 games vs the probe + 10 vs MctsAi23i, normal speed, sides swapped).
+
+## Frozen before the final (2026-12-24 10:00)
+`devtools/fightingice/fighter.py` sha256 prefix `7aa21686fad37e20` (read mode, strict reading, side-specific pressure); probe `f4661215084f318b`
+(unchanged since its freeze: f4661215084f318b). Final per rule v2: 10 games vs the probe and 10 vs MctsAi23i, normal speed,
+ZEN both sides, 5 games as P1 and 5 as P2 each; pass = ≥ 70% of the 30 rounds vs each. Run once:
+`duel.py --ours fighter --vs Probe --games 5 --out docs/fightingice-results/final-probe.jsonl` and the same with
+`--vs MctsAi23i` (`final-mcts.jsonl`).
+
+## Final result (2026-12-24, run once, normal speed): **PASS**
+Fighter `7aa21686fad37e20`, probe `f4661215084f318b`, 10 games each (5 as P1, 5 as P2), 30 rounds per opponent:
+| Opponent | Rounds won | as P1 | as P2 | Rule |
+|---|---|---|---|---|
+| Probe (frozen 2-rule kicker) | **30/30 (100%)** | 15/15 | 15/15 | ≥ 70% ✓ |
+| MctsAi23i (the game's built-in AI) | **26/30 (87%)** | 13/15 | 13/15 | ≥ 70% ✓ |
+Data: `docs/fightingice-results/final-probe.jsonl`, `final-mcts.jsonl`. Controller kind: **scripted** (hand-written
+rules that read the opponent), not a trained network. **Rights: research-only** (the game's repository has no licence
+file), so nothing is published (no package, video or page) until the owner approves the exact material.

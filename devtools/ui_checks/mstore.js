@@ -24,7 +24,7 @@ const { open } = require('./bridge.js'); const S = (process.env.OUT || '/tmp/ui-
   await page.click('.ms-chip:has-text("Driving")'); await page.waitForTimeout(200);
   console.log('Driving chip:', await page.$$eval('.ms-card h4', h => h.map(x => x.textContent)));
   await page.click('.ms-chip:has-text("All")');
-  await page.click('.ms-card:has-text("Flare screens")');
+  await page.click('.ms-card[data-repo="ruslanmv/autoteach-flare-screens"]');
   await page.waitForSelector('.ms-drawer .ms-tags', { timeout: 60000 });
   console.log('details labels:', await page.$$eval('.ms-tag', x => x.map(e => e.textContent).join(', ')), '| example img:', await page.$eval('.ms-example', i => i.naturalWidth > 0).catch(() => false));
   await page.screenshot({ path: S + 'mh-2-details.png' });

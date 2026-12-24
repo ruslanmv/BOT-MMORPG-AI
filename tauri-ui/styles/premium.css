@@ -416,3 +416,21 @@ div.pm-blockers { padding-left: 14px; }
 .ms-btn--play:disabled { opacity: .5; cursor: not-allowed; }
 .ms-btn--stop { background: #dc2626; color: #fff; border-color: #dc2626; font-weight: 800; }
 .ms-playwhy { font-size: 12px; margin: 4px 0 0; }
+/* Model Store covers (offline pictures from the website catalog) */
+.ms-card:has(.ms-cover) { padding-top: 0; overflow: hidden; }
+.ms-cover { position: relative; margin: 0 -16px; aspect-ratio: 16 / 9; background: #1b1530; overflow: hidden; }
+.ms-cover img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .25s; }
+.ms-card:hover .ms-cover img, .ms-card:focus-visible .ms-cover img { transform: scale(1.04); }
+.ms-cover-badges { position: absolute; top: 8px; right: 8px; }
+.ms-cover-badges .ms-badge { background: rgba(12, 9, 24, .82); backdrop-filter: blur(6px); box-shadow: 0 2px 8px rgba(0,0,0,.45); }
+.ms-card-top.has-cover { grid-template-columns: 1fr; }
+.ms-head h4 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ms-kind { font-weight: 600; }
+.ms-kind.learned { color: #7ee0b2; }
+.ms-kind.bot { color: #9ec5ff; }
+.ms-sum { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ms-score { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ms-drawer-cover { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; margin: 4px 0 8px; }
+.ms-drawer-title { margin: 2px 0 0; color: var(--ms-dim, #b8b0cc); font-size: 13px; }
+.ms-score-line { margin: 6px 0; font-weight: 600; }
+.ms-drawer .ms-badges { flex-direction: row; align-items: center; gap: 8px; flex-wrap: wrap; }
