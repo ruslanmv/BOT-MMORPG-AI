@@ -1,4 +1,24 @@
-# Flare v2 — teach a journey once, the AI repeats it alone (rule written 2026-12-24, before any agent exists)
+# Flare v2 — teach a whole quest, the AI repeats it alone
+
+## Owner decisions (2026-12-24, via the AI Video Studio; full design in ruslanmv/ai-video-studio
+## `docs/FLARE_QUEST_STRATEGY.md`) — these replace the draft "journey" rule below (no agent existed yet)
+- **Quest "Krolan's Missing"** (Empyrean campaign): accept from Udana in Perdition Harbor (`emp_krolan_init`) →
+  Salted Field → Perdition Mines (combat), Krolan's key (`emp_krolan_key`) → his chest, the emerald
+  (`emp_krolan_emerald`) → back to Udana (`emp_krolan_finish`). Score = the save file's `campaign=` flags (written on
+  every map change and on quit); the model never sees them.
+- **Teacher:** a scripted teacher in the cloud: position from Flare's own developer overlay (`dev_mode=1`,
+  `dev_hud=1`; OCR of that one area), routes by A* on each map's collision layer between per-step waypoints, attacks
+  near enemy health bars, potion below a threshold, interacts to accept/report. The overlay area is **masked** in every
+  recorded picture and in Play. The teacher must finish the quest reliably itself first (success over 10 runs).
+  15-20 lessons with different seeds.
+- **Student:** screen + a few recent frames + the quest step read from what a player sees (map name, quest log);
+  DAgger, 2-3 rounds. Builder: this BOT session; filming: the AI Video Studio (30 fps capture + per-step events).
+- **Final test:** 10 fresh runs, new seeds, 15 minutes each; reach rates per step; baselines random keys and blind
+  replay of the best lesson. **Pass: ≥ 6 of 10 runs finish the quest AND more finishes than blind replay.** Partial
+  results are reported as partial. **Milestones:** M1 accept (no combat), M2 key, M3 whole quest.
+
+---
+## Draft before the owner's decisions (kept for the record; superseded)
 
 Owner's request: "teach once how to do a quest and the AI must reproduce the full quest alone". Flare (free, GPL; art
 CC-BY-SA) is the existing test world; v1 only *recognises* screens (`autoteach-flare-screens`).
