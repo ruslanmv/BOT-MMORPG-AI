@@ -43,8 +43,9 @@ def incoming(fd, op, me, player) -> int:
 
 class Fighter(AIInterface):
     def __init__(self, name: str = "BotMMO", window: int = 20, mode: str = "combo", punish: str = "STAND_B",
-                 patience: int = 20, use_mix: bool = False):
+                 patience: int = 0, use_mix: bool = False):
         self.mode, self.punish, self.patience, self.use_mix = mode, punish, patience, use_mix
+        self.patience_set = patience > 0
         self._name = name
         self.window = window  # punish when the (late) data shows the kick started at most 23 - window frames ago
 
@@ -56,12 +57,16 @@ class Fighter(AIInterface):
 
     def initialize(self, game_data, player_number):
         self.cc, self.key, self.p = CommandCenter(), Key(), player_number
+        if not self.patience_set:  # design finding: more pressure pays as P1 (5 frames), less as P2 (20)
+            self.patience = 5 if player_number else 20
         self.fd = None
         self.guards_seen = 0
         self.counts = {}
         self.cooldown = 0
         self.quiet = 0
         self.mix = 0
+        self.op_attacks, self.last_op_action = [], ""
+        self.prev_key = None
 
     def get_non_delay_frame_data(self, frame_data):
         pass
@@ -89,9 +94,24 @@ class Fighter(AIInterface):
         pass
 
     def choose(self, me, op) -> str:
+        if self.mode == "read":
+            return self.choose_read(me, op)
         if self.mode == "combo":
             return self.choose_combo(me, op)
         return self.choose_spacing(me, op) if self.mode == "spacing" else self.choose_rhythm(me, op)
+
+    def choose_read(self, me, op) -> str:
+        """Read the opponent: a repetitive attacker (its last 4 attacks all the same move, like the kicker probe) is
+        predictable, so guard-and-punish (combo); anyone else gets relentless walk-and-kick pressure, which beat the
+        built-in MctsAi23i 6/6 at normal speed."""
+        a = str(op.action)
+        if a != self.last_op_action and any(k in a for k in ("STAND_", "CROUCH_", "AIR_", "THROW")) \
+                and "GUARD" not in a and "RECOV" not in a:
+            self.op_attacks = (self.op_attacks + [a])[-4:]
+        self.last_op_action = a
+        if len(self.op_attacks) == 4 and len(set(self.op_attacks)) == 1:
+            return self.choose_combo(me, op)
+        return "STAND_B" if abs(me.x - op.x) < 150 else "FORWARD_WALK"  # the probe's own trigger (centre distance)
 
     def choose_combo(self, me, op) -> str:
         """Combo: guard by default inside its kick range; punish only in the predicted recovery window (rhythm);
@@ -180,4 +200,12 @@ class Fighter(AIInterface):
         self.counts[c] = self.counts.get(c, 0) + 1
         self.cc.command_call(c)
         if self.cc.get_skill_flag():  # send the first key now (else holds like a guard drop every other frame)
-            self.key = self.cc.get_skill_key()
+            k = self.cc.get_skill_key()
+            prev = self.prev_key
+            # attack buttons need a fresh press: a button held from the last frame does not start a new attack,
+            # so release it for one frame first (holding is right only for directions, e.g. a guard)
+            if prev is not None and ((k.A and prev.A) or (k.B and prev.B) or (k.C and prev.C)):
+                self.cc.skill_cancel()
+                k = Key()
+            self.key = k
+        self.prev_key = self.key

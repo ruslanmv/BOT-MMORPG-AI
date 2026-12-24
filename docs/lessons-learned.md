@@ -162,3 +162,6 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
 - **Measure the baseline against the opponent before writing a rule that compares to it (2026-12-24, DareFightingICE).**
   The 2-rule probe beat the built-in MctsAi23i in 6/6 rounds, which made "beat MctsAi23i and the probe" impossible to
   pass. Rule v2 (before any final) makes the probe the main opponent.
+- **Tune at the speed of the final (2026-12-24, DareFightingICE).** In fast mode the built-in MCTS AI thinks less and loses
+  more: our fighter scored 10/12 vs it in fast mode but 3/6 at normal speed. Fast mode is fine for smoke tests, not for
+  design numbers that decide a freeze.

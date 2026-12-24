@@ -74,3 +74,18 @@ small parameter search (window, punish move, band edges) as the hourly step.
   (MctsAi23i plays better as P2). The final plays 5 games per side, so the fighter must improve as P1 to reach 70%. Tried: a
   high/high/low kick mix + throws vs a guarding opponent (`use_mix`): 3/6, worse, kept off. Next: find what MctsAi23i does
   differently as P2 (replay files in log/replay), and try P1-specific spacing.
+- **Side-specific pressure (2026-12-24 07:45):** pressure after 5 quiet frames as P1, 20 as P2 (a single value of 5 gave P1
+  3/6 but P2 4/6). Fast mode, 2 games per side: **vs MctsAi23i 10/12 (P1 5/6, P2 5/6); vs the probe 12/12.** Next: a
+  normal-speed check, then freeze (sha256 here) and the final under rule v2.
+- **Normal speed check (07:55):** the same fighter vs MctsAi23i at normal speed, 1 game per side: **3/6** (P1 1, P2 2).
+  Fast mode makes MctsAi23i weaker (less thinking time per frame), so fast-mode tuning over-estimates us. Not frozen; all
+  further tuning vs MctsAi23i at normal speed (slower: ~3 min per game).
+- **Normal-speed tuning, 2026-12-24 08:00-08:40.** Reference: the probe beats MctsAi23i **6/6 at normal speed** too, so vs
+  MctsAi23i relentless pressure is the answer. New `read` mode (guard-and-punish only vs a repetitive attacker, else the probe's
+  walk-and-kick) scored **0/6** vs MctsAi23i at normal speed, three times (also with the probe's exact centre-distance
+  trigger, and with a release-then-press rule for attack buttons). Choice counts show it IS in pressure mode (~2,500-3,000 kick
+  choices per round) yet MctsAi23i keeps 370-400 HP, while the probe with the same choices wins. **Open bug: the fighter's
+  key pipeline (same-frame first key + no control gate + release logic) does not deliver kicks like the probe's simple
+  alternate-frame loop.** Next session: compare the two pipelines key by key (log the Key sent each frame), e.g. by running the
+  probe's processing() inside Fighter for the pressure branch only. Default mode back to `combo` (best normal-speed result so
+  far: 6/6 vs probe, 4/6 vs MctsAi23i).
