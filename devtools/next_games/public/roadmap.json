@@ -311,6 +311,17 @@
    "store": null
   },
   {
+   "id": "mindustry",
+   "title": "Mindustry",
+   "genre": "factory/tower",
+   "section": "in_development",
+   "where": "PC (Linux & Windows)",
+   "headline": null,
+   "badge": null,
+   "image": null,
+   "store": null
+  },
+  {
    "id": "naev",
    "title": "Naev",
    "genre": "space",
