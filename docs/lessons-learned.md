@@ -172,3 +172,10 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
 - **Do not run timed closed-loop tests in parallel with multi-threaded models.** Four CarRacing tests at once made
   the published student (4 torch threads) miss its decision deadline on the first step ("decision_too_slow",
   0.007). Run references alone, or pin each process to 1 thread.
+- **Decision rate can matter more than architecture (2026-12-24, CarRacing at 60 km/h).** Four architectures that
+  decided every 2nd step scored 0.32-0.34; the published one-frame student deciding every step scored 0.39. Compare
+  architectures only at the same decision rate, and train on data that matches the test conditions (speed).
+- **Check the teacher's ceiling before testing a better student (2026-12-24).** In imitation learning a student
+  cannot beat its teacher. In CarRacing the single-frame student already equalled the teacher at 50, 55 and 60 km/h,
+  so no architecture could win there. Measure "student vs teacher" first; test new architectures only where the
+  student falls clearly short.

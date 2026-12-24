@@ -241,6 +241,8 @@ def load_model(path: Path) -> Player:
 
 def cmd_drive(a) -> dict:
     torch.set_num_threads(a.threads)
+    if a.target_kmh:
+        crd.TARGET_KMH = a.target_kmh  # speed_rule reads the module constant at call time
     ad = crd.CarRacingAdapter()
     out = Path(a.out or Path(a.model).parent / f"drive-{a.seeds}")
     out.mkdir(parents=True, exist_ok=True)
@@ -311,6 +313,7 @@ def main(argv=None) -> int:
     d.add_argument("--seeds", required=True)
     d.add_argument("--out")
     d.add_argument("--threads", type=int, default=2)
+    d.add_argument("--target-kmh", type=float, help="speed rule target (default: cr_drive's 30, or CR_TARGET_KMH)")
     lt = sub.add_parser("latency")
     lt.add_argument("--variant", choices=sorted(VARIANTS), required=True)
     lt.add_argument("--n", type=int, default=200)

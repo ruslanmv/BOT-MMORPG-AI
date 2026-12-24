@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import random
 import sys
 import time
@@ -39,7 +40,7 @@ from bot_mmorpg.plugins.gameplay import adapter as gp  # noqa: E402
 
 STEPS = 1000
 SKIP = 50  # the camera zooms in during the first steps
-TARGET_KMH = 30.0  # the shared speed rule (CarRacing speed units)
+TARGET_KMH = float(os.environ.get("CR_TARGET_KMH", "30"))  # the shared speed rule (CarRacing speed units); harder tests raise it
 STEER_BINS = {
     "hard_left": -0.8,
     "left": -0.35,
@@ -194,6 +195,8 @@ def make_policy(kind: str, ad: CarRacingAdapter, rnd: random.Random,
     def pol(obs: gp.Observation) -> Dict[str, float]:
         if kind == "teacher":
             return teacher(ad, rnd)
+        if kind == "teacher_rule":  # the teacher's steering with the shared speed rule (best case at a set speed)
+            return {"steer": teacher(ad, rnd)["steer"], **speed_rule(obs.info["speed"])}
         if kind == "straight":
             s = 0.0
         elif kind == "random":
@@ -209,6 +212,7 @@ def make_policy(kind: str, ad: CarRacingAdapter, rnd: random.Random,
 
 SOURCE = {
     "teacher": "teacher",
+    "teacher_rule": "teacher",
     "student": "hybrid",
     "straight": "baseline",
     "random": "baseline",
@@ -306,6 +310,8 @@ def record(args) -> dict:
             nonlocal n
             label = teacher(ad, rnd)
             act = dict(label)
+            if args.speed_rule:  # the teacher steers, the shared speed rule holds CR_TARGET_KMH
+                act = {"steer": label["steer"], **speed_rule(obs.info["speed"])}
             if student is not None and rnd.random() >= args.beta:
                 act = {
                     "steer": student.steer(obs.image),
@@ -348,6 +354,7 @@ def main(argv=None) -> int:
     r.add_argument("--perturb", type=float, default=0.02)
     r.add_argument("--bundle")
     r.add_argument("--beta", type=float, default=0.5)
+    r.add_argument("--speed-rule", action="store_true", help="teacher steering + the shared speed rule (CR_TARGET_KMH)")
     e = sub.add_parser("eval")
     e.add_argument("--controller", choices=sorted(SOURCE), required=True)
     e.add_argument("--bundle")

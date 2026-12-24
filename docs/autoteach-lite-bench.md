@@ -78,3 +78,59 @@ every model already does. The next benchmark must make steering quality matter: 
 test (e.g. a higher target speed where late or jittery steering leaves the road, and/or a game where the
 answer depends on motion, like SuperTuxKart's Kart Pilot), written before it is run.
 Data: `.dev-data/sims/bench/` (models, train logs, per-track events). Harness: `devtools/sim_games/arch_bench.py`.
+
+## Harder test v2 (written 2026-12-24, before any benchmark model drove at this speed)
+**Why:** the first test saturated (any car that stays on the road covers ~0.58). **Headroom check, references only**
+(the published student v1 on validation tracks 200-204, no benchmark model used): 30 km/h 0.58 (grass 0.00),
+45 km/h 0.81 (0.00), **60 km/h 0.36 (grass 0.55)**, 75 km/h 0.24 (0.73). At 60 km/h late or jittery steering leaves
+the road, and a perfect driver would cover about 1.0, so better steering *can* score higher.
+
+**Setup:** the same 8 trained models (no retraining; all were trained on the same 30 km/h data, so this tests how
+well each steers when things happen faster), speed rule target **60 km/h** (`CR_TARGET_KMH=60`), decisions every 2nd
+step as before. Validation 200-204 reported only; **test: new tracks 500-519, run once**, every process on 1 CPU
+thread, at most 4 at a time; the published student v1 runs alone as the reference.
+
+**Rule v2:** score = mean track covered on the 20 test tracks (mean of 2 seeds); grass share reported.
+1. **Temporal helps at speed** if B or C ≥ A + 0.05.
+2. **TCN is the better time model** if B ≥ C - 0.02 and B's latency ≤ C's × 1.2 (latencies from above).
+3. **MobileNetV4 is worth it** if D ≥ B + 0.03 and D's latency ≤ B's × 1.2.
+A pass here is still offline evidence on one game: the rollout policy above applies (a second game must agree, then
+opt-in; the default stays).
+
+### Harder test v2 results (2026-12-24, test tracks 500-519 at 60 km/h, run once; every run ended "done")
+| Variant | Track covered (seed 1, seed 2) | Mean | Grass |
+|---|---|---|---|
+| A MobileNetV3-Small, one frame | 0.3411, 0.3452 | **0.343** | 0.59 |
+| B MobileNetV3-Small + causal TCN | 0.3218, 0.3246 | **0.323** | 0.60 |
+| C MobileNetV3-Small + LSTM | 0.3374, 0.3235 | **0.331** | 0.62 |
+| D MobileNetV4-Conv-Small + causal TCN | 0.3244, 0.3317 | **0.328** | 0.62 |
+| Reference: published student v1 (one frame, decides **every** step) | 0.3945 | 0.395 | 0.55 |
+Validation 200-204 at 60 km/h (reported only): all 8 models 0.26-0.33, grass 0.58-0.72.
+
+**Verdicts by rule v2:** 1. temporal helps at speed: **no** (B -0.020, C -0.013 vs A). 2. TCN better time model: **yes
+by the rule** (B within 0.02 of C, and faster), though both are slightly below one frame here. 3. MobileNetV4: **no**.
+**Conclusion: keep today's single-frame default. Nothing changes in the app.**
+
+**What we learned (hypotheses, to test next, not facts):**
+- The published student, the same kind of network, beat all 8 by +0.05. Its one clear difference: it decides
+  **every** step, the benchmark models every 2nd step. At speed, **deciding more often beat remembering more frames**.
+- All models learned from 30 km/h driving; at 60 km/h things move twice as far between frames, so the motion the
+  temporal models learned no longer matches, which can make memory hurt rather than help.
+- A fair test of memory needs training data recorded at the test speed (or a game where the answer truly depends on
+  motion, e.g. SuperTuxKart's Kart Pilot), with the decision rate equal for all variants. Pre-declare it first.
+
+## Fair memory test v3: stopped at the headroom check (2026-12-24)
+Plan: record teacher data at the test speed (teacher steering + the speed rule, new `record --speed-rule`), every
+step, all variants deciding every step. **Headroom check first (references only, validation 200-204, each run alone):**
+| Speed | Teacher steering + speed rule (`teacher_rule`) | Published single-frame student |
+|---|---|---|
+| 50 km/h | 0.724 (grass 0.11) | 0.750 (grass 0.08) |
+| 55 km/h | 0.537 (grass 0.40) | 0.524 (grass 0.34) |
+| 60 km/h | 0.341 (grass 0.63) | 0.356 (grass 0.55) |
+**The single-frame student already matches its teacher at every speed.** A student that learns by copying cannot beat
+its teacher, so in CarRacing there is no room for memory to add anything; the test would only reproduce a tie, and it
+was not run (no models trained, no test tracks used). This also explains v2: at 60 km/h all models were already at the
+teacher's level.
+**Where a fair memory test has room:** a game where single-frame students fall clearly short of their teacher and the
+answer depends on motion, e.g. MetaDrive (best single-frame pilot 0.28 route completion vs the 0.59 its rule needs,
+in traffic) or the SuperTuxKart Kart Pilot. Same method: headroom check, rule first, same data and decision rate.
