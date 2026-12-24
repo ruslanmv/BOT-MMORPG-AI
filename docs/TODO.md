@@ -301,8 +301,13 @@ making a model, what we did about it now, and what the release still needs.
   labels each frame with the app's "extended" (73) or "combat" (48) MMORPG actions (skills, combat, targeting, camera,
   UI; multi-hot) from the held keys and mouse, with per-game rebinding (`devtools/pc_control/keymaps/*.json`) and a
   list of keys bound twice; the recorder now also records 0 - = ` Tab Shift Ctrl Alt Escape Enter F1-F12 Home End.
-  Still to do: a trainer that learns the multi-hot actions (`<episode>.actions.npz`) and the mouse file (one head
-  each), a UI switch, and real key maps for each allowed game, checked against the game's own controls screen.
+  Trainer also done (owner's go, 2026-12-24): `src/bot_mmorpg/plugins/ai_training/mmorpg_trainer.py` learns the
+  multi-hot actions and the mouse block together (an existing architecture with `actions + 10` outputs, BCE on both),
+  splits by recording, tests once on held-out recordings against a train-split "do what is usual" baseline (must beat
+  it in micro- and macro-F1), exports a bundle and registers it as a ModelHub `testing` candidate. Checked on synthetic
+  data (CPU tests; RTX 4080: 1,800 frames at 320x180 in 26 s); not yet on real recorded play. Still to do: record real
+  play of an allowed game (3+ sessions), real key maps checked against each game's controls screen, a UI switch, and
+  playback of the mouse head (`InferenceEngine.execute_mouse` exists for the legacy layout).
 - [ ] **Film the game window, never a screen area.** The first Dota video showed the desktop and private windows because
   another window covered the game. Fixed: Windows Graphics Capture of the window itself (`--method window`, default).
   Release: the app's recorder should capture the same way.
