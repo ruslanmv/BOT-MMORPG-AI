@@ -153,3 +153,6 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
 - **The local Screeps server is not perfectly deterministic (2026-12-23).** Re-running final room 3002 with the same layout
   and frozen bots gave naive 5,708 (same as the log) but planner 9,338 (log: 9,344). Label such videos "a re-run", never
   "a replay", and print both numbers. Lux AI S3 and 0 A.D. replays did match their logs exactly.
+- **Run the touched test files before merging, and read failures even when they look unrelated (2026-12-24).** A PC-kit
+  test merged by the Windows worker failed on Linux (Windows drive letters via `Path`); I merged #249 before reading it.
+  Fixed with `PureWindowsPath` (#250). Code shared by the PC and the sandbox must not depend on the host OS's path rules.
