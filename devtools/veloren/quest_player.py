@@ -260,7 +260,9 @@ def approach(p: Player, uid: int, deadline: float) -> bool:
     return False
 
 
-def get_quest(p: Player, max_m: float, deadline: float) -> dict | None:
+def get_quest(
+    p: Player, max_m: float, deadline: float, min_m: float = 0.0
+) -> dict | None:
     """Ask villagers for work until one gives a message quest within max_m. Declines everything else."""
     asked, start, strolls = (
         {},
@@ -324,12 +326,14 @@ def get_quest(p: Player, max_m: float, deadline: float) -> dict | None:
                 p.step()
                 p.pump()
             m = [m for m in p.markers[n_markers:] if m["kind"] == "Character"]
-            if m:
+            here = tuple(p.obs["pos"][:2])
+            # next door proves nothing: ask for another one
+            if m and math.dist(here, m[-1]["pos"]) >= min_m:
                 return {
                     **got,
                     "giver": uid,
                     "target": tuple(m[-1]["pos"]),
-                    "from": tuple(p.obs["pos"][:2]),
+                    "from": here,
                 }
     return None
 
@@ -369,7 +373,9 @@ def time_limit(q: dict) -> float:
     return max(300.0, 60.0 + math.dist(q["from"], q["target"]) / 2.0)
 
 
-def run_quest(p: Player, max_m: float = 1500.0, find_s: float = 600.0) -> dict:
+def run_quest(
+    p: Player, max_m: float = 1500.0, find_s: float = 600.0, min_m: float = 200.0
+) -> dict:
     """One full quest. `won` comes only from the game's own reward."""
     t0 = time.time()
     while p.step() is None and time.time() - t0 < 90 and not p.bot.dead:
@@ -377,7 +383,7 @@ def run_quest(p: Player, max_m: float = 1500.0, find_s: float = 600.0) -> dict:
     if not p.obs:
         return {"won": False, "error": f"no character in the world: {p.bot.dead}"}
     coins0 = p.obs["coins"]
-    q = get_quest(p, max_m, time.time() + find_s)
+    q = get_quest(p, max_m, time.time() + find_s, min_m)
     if not q:
         return {
             "won": False,

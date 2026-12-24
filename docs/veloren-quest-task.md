@@ -24,7 +24,9 @@ Veloren's own **"message" courier quest**, exactly as a player does it:
 - **Final (never generated before the final):** seeds **1301, 1302, 1303, 1304**.
 
 ## Final test (once, model frozen first: sha256 written here)
-5 quests per final world = **20 quests**, each by a new character, target at most 1,500 m away in a straight line,
+5 quests per final world = **20 quests**, each by a new character, target **200 to 1,500 m** away in a straight line
+(the 200 m minimum was added on 2026-12-25 before any model was trained: the first practice quest was 16 m, which
+proves nothing), up to 10 minutes to be given such a quest (none found = a failure),
 time limit 60 s + 1 s per 2 m of straight-line distance (at least 5 minutes). A crash, death without finishing in
 time, or a lost connection is a failure; no re-runs. The same 20 quests are also tried by:
 - **straight line:** same rules, walking straight at the goal and jumping when blocked (the baseline to beat);
