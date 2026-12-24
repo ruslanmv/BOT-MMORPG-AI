@@ -44,3 +44,10 @@ One JSON line per match: arena, our team, goals for/against, winner, overtime ye
   phase is Ended; a match that does not end in time or crashes is an error row, never a result), side A alternating
   blue/orange; `ball_chaser.py` is the step-1 trivial bot. Baselines next: Pro vs Pro and Ball Chaser vs Pro on
   DFH Stadium, 10 matches each.
+- 2026-12-24 first launch attempts (PC worker, owner away): **no match started yet.** `start_match` sends the start
+  command, the RLBot server accepts the connection and then logs nothing: Rocket League is never launched (Epic launcher
+  signed in, no prompt shown). Tried: the server the launcher installed (v5.0.1, 2026-12-02); the documented v5 car
+  format (`type = "RLBot"` / `"Psyonix"` capitalised, `skill` on the car; our files used lowercase); and RLBot core
+  v5.0.0-rc17 (2026-08-15, the release that matches our Python rlbot 2.0.0b58 / rlbot-flatbuffers 0.19.0; kept apart in
+  `E:\rlbot-core-rc17`, `series.py --server`). Same silence each time. Next: start one match from the RLBot GUI with
+  the owner at the PC (shows whether Epic launching works at all), or ask in RLBot's Discord / core issues.
