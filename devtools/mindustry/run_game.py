@@ -79,7 +79,8 @@ def run(map_name, policy, seed, minutes, spacing, port, workdir: Path):
         over = None
         while time.time() - t0 < minutes * 60:
             send(
-                "js 'STAT wave=' + Vars.state.wave + ' cores=' + Vars.state.teams.cores(Team.sharded).size + ' blocks=' + Vars.state.teams.get(Team.sharded).buildings.size"
+                "js var _c = Vars.state.teams.cores(Team.sharded); var _d = 0, _a = 0; Vars.state.teams.get(Team.sharded).buildings.each(function(b){ if (b.block == Blocks.duo) { _d++; if (b.totalAmmo > 0) _a++; } }); "
+                "'STAT wave=' + Vars.state.wave + ' cores=' + _c.size + ' blocks=' + Vars.state.teams.get(Team.sharded).buildings.size + ' hp=' + (_c.size ? Math.round(_c.first().health) : 0) + ' duos=' + _d + ' armed=' + _a + ' copper=' + (_c.size ? _c.first().items.get(Items.copper) : 0) + ' enemies=' + Vars.state.enemies"
             )
             m = wait_for(
                 r"RESULT over wave=(\d+)|STAT wave=(\d+) cores=(\d+) blocks=(\d+)", 15
@@ -92,6 +93,7 @@ def run(map_name, policy, seed, minutes, spacing, port, workdir: Path):
                 break
             if m:
                 res["last"] = {"wave": int(m.group(2)), "blocks": int(m.group(4))}
+                res.setdefault("trace", []).append(m.string.split("STAT ", 1)[-1])
             time.sleep(10)
         res["survived"] = over is None
         res["wave"] = over if over is not None else res.get("last", {}).get("wave")

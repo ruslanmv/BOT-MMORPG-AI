@@ -1,7 +1,7 @@
-// BOT-MMORPG-AI Mindustry bot v0 "miner" (docs/mindustry-task.md). Runs in the server's own JavaScript console.
+// BOT-MMORPG-AI Mindustry bot v2 "miner" (docs/mindustry-task.md). Runs in the server's own JavaScript console.
 // Fair play: one builder unit (alpha, the unit a player gets, respawned at the core like a player's), normal build
 // plans that cost core items. No instant builds, no free items, no map editing.
-var BOT = {team: Team.sharded, every: 60, n: 0, unit: null, reserved: {}, drills: 0, log: []};
+var BOT = {team: Team.sharded, every: 60, n: 0, unit: null, reserved: {}, drills: 0, log: [], routers: [], trunk: []};
 BOT.core = function(){ var cs = Vars.state.teams.cores(BOT.team); return cs.isEmpty() ? null : cs.first(); };
 BOT.key = function(x, y){ return x + "," + y; };
 BOT.free = function(x, y, block){ return !BOT.reserved[BOT.key(x, y)] && Build.validPlace(block, BOT.team, x, y, 0); };
@@ -36,7 +36,7 @@ BOT.path = function(x0, y0){
       var nx = p[0] + D[r][0], ny = p[1] + D[r][1], t = Vars.world.tile(nx, ny);
       if (!t) continue;
       var b = t.build;
-      if (b != null && b.team == BOT.team && (b.block == c.block || b.block == Blocks.conveyor)){ goal = p; into = r; break; }
+      if (b != null && b.team == BOT.team && (b.block == c.block || b.block == Blocks.conveyor)){ goal = p; into = r; BOT.toCore = (b.block == c.block); break; }
       var k = BOT.key(nx, ny);
       if (seen[k] || !BOT.free(nx, ny, Blocks.conveyor)) continue;
       seen[k] = 1; prev[k] = p; q.push([nx, ny]);
@@ -57,22 +57,36 @@ BOT.duoNear = function(x0, y0){
   for (var i = 0; i < cand.length; i++) if (BOT.free(cand[i][0], cand[i][1], Blocks.duo)) return cand[i];
   return null;
 };
+BOT.addDuoAtRouter = function(){
+  var D = [[1,0],[0,1],[-1,0],[0,-1]];
+  for (var k = 0; k < BOT.routers.length; k++){ var r = BOT.routers[k];
+    for (var d = 0; d < 4; d++){ var nx = r[0] + D[d][0], ny = r[1] + D[d][1]; if (BOT.free(nx, ny, Blocks.duo)) { BOT.plan(nx, ny, 0, Blocks.duo); return true; } } }
+  return false;
+};
 BOT.step = function(){
   if (!BOT.core() || !BOT.ensureUnit()) return;
   if (BOT.unit.plans.size > 0) return;
   var cu = BOT.copper();
+  // v2: economy first (4 drills, no turrets), then alternate: a duo beside a router, another drill
+  var wantDuo = BOT.drills >= 4 && BOT.routers.length > 0 && (BOT.n / BOT.every) % 2 == 0;
+  if (wantDuo){ if (cu >= 35) BOT.addDuoAtRouter(); return; }
   var ore = (BOT.drills % 3 == 2) ? Blocks.oreLead : Blocks.oreCopper;
-  if (cu < 12 + 15 + (ore == Blocks.oreCopper ? 35 : 0)) return;
   var d = BOT.findDrill(ore) || BOT.findDrill(Blocks.oreCopper);
-  if (!d) return;
+  if (!d) { if (cu >= 35) BOT.addDuoAtRouter(); return; }
   var p = BOT.path(d[0], d[1]);
   if (!p || p.length > 30) { BOT.reserved[BOT.key(d[0], d[1])] = 1; return; }
+  if (cu < 12 + p.length + 3) return;
   BOT.plan(d[0], d[1], 0, Blocks.mechanicalDrill);
   for (var i = 0; i < 2; i++) for (var j = 0; j < 2; j++) BOT.reserved[BOT.key(d[0]+i, d[1]+j)] = 1;
-  p.forEach(function(s){ BOT.plan(s[0], s[1], s[2], Blocks.conveyor); });
-  if (BOT.oreUnder(d[0], d[1], Blocks.oreCopper) >= 3){ var u = BOT.duoNear(d[0], d[1]); if (u) BOT.plan(u[0], u[1], 0, Blocks.duo); }
+  var toCore = BOT.toCore;
+  p.forEach(function(s, i){
+    var last = i == p.length - 1, mid = toCore && p.length >= 8 && i == p.length - 5;
+    var b = (toCore && (last || mid)) ? Blocks.router : Blocks.conveyor;
+    BOT.plan(s[0], s[1], s[2], b);
+    if (b == Blocks.router) BOT.routers.push([s[0], s[1]]);
+  });
   BOT.drills++;
 };
 BOT.listener = function(){ if (++BOT.n % BOT.every == 0) { try { BOT.step(); } catch (e) { Log.info("BOT error " + e); } } };
 Events.run(Trigger.update, BOT.listener);
-"miner bot v0 loaded";
+"miner bot v2 loaded";

@@ -17,7 +17,7 @@ that hold off enemy waves. The official builds are free on GitHub (the Steam cop
   normal build plans that cost core resources: no instant builds, no free items, no editing the map.
 - **Score:** the wave reached when the core falls (or the last wave at 20 min).
 - **Baselines:** `idle` (does nothing) and `random` (places affordable random blocks near the core).
-- **Design maps:** Fortress, Labyrinth, Glacier. **Final maps (never used while designing):** Ancient_Caldera, Triad,
+- **Design maps:** Fortress, Labyrinth, Tendrils (Glacier, Passage and Veins have enemy bases instead of waves: not used). **Final maps (never used while designing):** Ancient_Caldera, Triad,
   Fork, Maze, Islands — 2 seeds each = 10 games.
 - **Pass:** our bot's score beats `idle` and `random` in ≥ 8 of 10 final games, and its mean is ≥ 1.5× random's.
 
@@ -28,6 +28,17 @@ fed directly by each copper drill; `random.js` baseline). The builder unit built
 and the core paid 35 copper: fair play works.
 - Calibration with a wave every **20 s**, 6 min: idle fell at wave 5, random at 7, miner v0 at 7. Too harsh for
   everyone and v0 no better than random yet. Next calibration at the drafted 60 s.
+
+- Calibration at **60 s** waves, Fortress, 12 min: idle wave 3, random 5, miner v0 3. Two early units destroy an
+  unguarded core in ~2 min, so the core needs its own fed turrets.
+- **v1:** a path ending at the core ends in a router that feeds the core and 2 duos: Fortress 4, Labyrinth 9, Tendrils 8.
+  Trace (runner now logs core HP, duos, armed duos, copper): copper stayed at 0 all game: one drill is too slow and its
+  copper all went into turret ammo, so the bot could not afford anything else.
+- **v2:** economy first (4 drills, no turrets), then alternate duos beside routers and more drills; a second router on
+  the trunk: **Fortress 7, Labyrinth 9, Tendrils 8**. Economy works, but copper piles up unspent (151-634 at the end)
+  with only 4-6 duos.
+- Next (v3): spend the copper (duo whenever affordable, new router clusters when sides are full, walls in front),
+  then baselines on all 3 design maps, then freeze and run the final once.
 
 ## Next
 1. Bot v0 (JavaScript run in the server, or a small Java plugin): mine copper with drills + conveyors to the core,
