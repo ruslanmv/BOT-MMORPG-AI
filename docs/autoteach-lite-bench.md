@@ -118,3 +118,19 @@ by the rule** (B within 0.02 of C, and faster), though both are slightly below o
   temporal models learned no longer matches, which can make memory hurt rather than help.
 - A fair test of memory needs training data recorded at the test speed (or a game where the answer truly depends on
   motion, e.g. SuperTuxKart's Kart Pilot), with the decision rate equal for all variants. Pre-declare it first.
+
+## Fair memory test v3: stopped at the headroom check (2026-12-24)
+Plan: record teacher data at the test speed (teacher steering + the speed rule, new `record --speed-rule`), every
+step, all variants deciding every step. **Headroom check first (references only, validation 200-204, each run alone):**
+| Speed | Teacher steering + speed rule (`teacher_rule`) | Published single-frame student |
+|---|---|---|
+| 50 km/h | 0.724 (grass 0.11) | 0.750 (grass 0.08) |
+| 55 km/h | 0.537 (grass 0.40) | 0.524 (grass 0.34) |
+| 60 km/h | 0.341 (grass 0.63) | 0.356 (grass 0.55) |
+**The single-frame student already matches its teacher at every speed.** A student that learns by copying cannot beat
+its teacher, so in CarRacing there is no room for memory to add anything; the test would only reproduce a tie, and it
+was not run (no models trained, no test tracks used). This also explains v2: at 60 km/h all models were already at the
+teacher's level.
+**Where a fair memory test has room:** a game where single-frame students fall clearly short of their teacher and the
+answer depends on motion, e.g. MetaDrive (best single-frame pilot 0.28 route completion vs the 0.59 its rule needs,
+in traffic) or the SuperTuxKart Kart Pilot. Same method: headroom check, rule first, same data and decision rate.
