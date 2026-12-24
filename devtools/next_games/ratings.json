@@ -1,0 +1,626 @@
+{
+ "source": "Steam store pages (public review summary)",
+ "fetched": "2026-12-24T19:57Z",
+ "games": [
+  {
+   "game_id": "battlecode",
+   "title": "Battlecode",
+   "looks": 3,
+   "platform": "sandbox",
+   "stage": "DEVELOPING",
+   "on_steam": false
+  },
+  {
+   "game_id": "kore-fleets",
+   "title": "Kore Fleets",
+   "looks": 2,
+   "platform": "sandbox",
+   "stage": "PAUSED",
+   "on_steam": false
+  },
+  {
+   "game_id": "mindustry",
+   "title": "Mindustry",
+   "looks": 4,
+   "platform": "sandbox",
+   "stage": "BLOCKED",
+   "on_steam": true,
+   "steam_name": "Mindustry",
+   "appid": 1127400,
+   "free": false,
+   "positive_pct": 94,
+   "reviews": 10004,
+   "scope": "all languages"
+  },
+  {
+   "game_id": "endless-sky",
+   "title": "Endless Sky",
+   "looks": 4,
+   "platform": "sandbox",
+   "stage": "BLOCKED",
+   "on_steam": true,
+   "steam_name": "Endless Sky",
+   "appid": 404410,
+   "free": true,
+   "positive_pct": 93,
+   "reviews": 6520,
+   "scope": "all languages"
+  },
+  {
+   "game_id": "beyond-all-reason",
+   "title": "Beyond All Reason",
+   "looks": 5,
+   "platform": "sandbox",
+   "stage": "BLOCKED",
+   "on_steam": false
+  },
+  {
+   "game_id": "zero-k",
+   "title": "Zero-K",
+   "looks": 4,
+   "platform": "sandbox",
+   "stage": "BLOCKED",
+   "on_steam": true,
+   "steam_name": "Zero-K",
+   "appid": 334920,
+   "free": true,
+   "positive_pct": 93,
+   "reviews": 3287,
+   "scope": "all languages"
+  },
+  {
+   "game_id": "unity-ml-agents-examples",
+   "title": "Unity ML-Agents examples",
+   "looks": 4,
+   "platform": "sandbox",
+   "stage": "QUEUED",
+   "on_steam": false
+  },
+  {
+   "game_id": "pokemon-showdown-own-server",
+   "title": "Pokemon Showdown (own server)",
+   "looks": 4,
+   "platform": "sandbox",
+   "stage": "QUEUED",
+   "on_steam": false
+  },
+  {
+   "game_id": "red-eclipse-2",
+   "title": "Red Eclipse 2",
+   "looks": 4,
+   "platform": "sandbox",
+   "stage": "QUEUED",
+   "on_steam": false
+  },
+  {
+   "game_id": "stunt-rally-3",
+   "title": "Stunt Rally 3",
+   "looks": 5,
+   "platform": "sandbox",
+   "stage": "QUEUED",
+   "on_steam": false
+  },
+  {
+   "game_id": "speed-dreams",
+   "title": "Speed Dreams",
+   "looks": 4,
+   "platform": "sandbox",
+   "stage": "PLANNED",
+   "on_steam": false
+  },
+  {
+   "game_id": "torcs",
+   "title": "TORCS",
+   "looks": 3,
+   "platform": "sandbox",
+   "stage": "PLANNED",
+   "on_steam": false
+  },
+  {
+   "game_id": "rigs-of-rods",
+   "title": "Rigs of Rods",
+   "looks": 4,
+   "platform": "sandbox",
+   "stage": "PLANNED",
+   "on_steam": false
+  },
+  {
+   "game_id": "openra",
+   "title": "OpenRA",
+   "looks": 4,
+   "platform": "sandbox",
+   "stage": "PLANNED",
+   "on_steam": false
+  },
+  {
+   "game_id": "unciv",
+   "title": "Unciv",
+   "looks": 3,
+   "platform": "sandbox",
+   "stage": "PLANNED",
+   "on_steam": false
+  },
+  {
+   "game_id": "freeciv",
+   "title": "Freeciv",
+   "looks": 3,
+   "platform": "sandbox",
+   "stage": "PLANNED",
+   "on_steam": false
+  },
+  {
+   "game_id": "generals-io-bot-server",
+   "title": "Generals.io (bot server)",
+   "looks": 3,
+   "platform": "sandbox",
+   "stage": "PLANNED",
+   "on_steam": false
+  },
+  {
+   "game_id": "lichess-bot",
+   "title": "Lichess bot",
+   "looks": 3,
+   "platform": "sandbox",
+   "stage": "PLANNED",
+   "on_steam": false
+  },
+  {
+   "game_id": "ogs-go-bot",
+   "title": "OGS Go bot",
+   "looks": 2,
+   "platform": "sandbox",
+   "stage": "PLANNED",
+   "on_steam": false
+  },
+  {
+   "game_id": "codingame-arenas",
+   "title": "CodinGame arenas",
+   "looks": 3,
+   "platform": "sandbox",
+   "stage": "PLANNED",
+   "on_steam": false
+  },
+  {
+   "game_id": "pioneer-space-sim",
+   "title": "Pioneer Space Sim",
+   "looks": 5,
+   "platform": "sandbox",
+   "stage": "QUEUED",
+   "on_steam": false
+  },
+  {
+   "game_id": "naev",
+   "title": "Naev",
+   "looks": 4,
+   "platform": "sandbox",
+   "stage": "PLANNED",
+   "on_steam": true,
+   "steam_name": "Naev",
+   "appid": 598530,
+   "free": true,
+   "positive_pct": 81,
+   "reviews": 243,
+   "scope": "all languages"
+  },
+  {
+   "game_id": "oolite",
+   "title": "Oolite",
+   "looks": 3,
+   "platform": "sandbox",
+   "stage": "PLANNED",
+   "on_steam": false
+  },
+  {
+   "game_id": "vega-strike",
+   "title": "Vega Strike",
+   "looks": 3,
+   "platform": "sandbox",
+   "stage": "PLANNED",
+   "on_steam": false
+  },
+  {
+   "game_id": "pyflyt-drones",
+   "title": "PyFlyt drones",
+   "looks": 3,
+   "platform": "sandbox",
+   "stage": "PLANNED",
+   "on_steam": false
+  },
+  {
+   "game_id": "gym-pybullet-drones",
+   "title": "gym-pybullet-drones",
+   "looks": 3,
+   "platform": "sandbox",
+   "stage": "PLANNED",
+   "on_steam": false
+  },
+  {
+   "game_id": "unvanquished",
+   "title": "Unvanquished",
+   "looks": 4,
+   "platform": "sandbox",
+   "stage": "PLANNED",
+   "on_steam": false
+  },
+  {
+   "game_id": "assaultcube",
+   "title": "AssaultCube",
+   "looks": 3,
+   "platform": "sandbox",
+   "stage": "PLANNED",
+   "on_steam": false
+  },
+  {
+   "game_id": "cube-2-sauerbraten",
+   "title": "Cube 2 Sauerbraten",
+   "looks": 3,
+   "platform": "sandbox",
+   "stage": "PLANNED",
+   "on_steam": false
+  },
+  {
+   "game_id": "teeworlds-ddnet",
+   "title": "Teeworlds / DDNet",
+   "looks": 3,
+   "platform": "sandbox",
+   "stage": "PLANNED",
+   "on_steam": false
+  },
+  {
+   "game_id": "hypersomnia",
+   "title": "Hypersomnia",
+   "looks": 4,
+   "platform": "sandbox",
+   "stage": "PLANNED",
+   "on_steam": true,
+   "steam_name": "Hypersomnia",
+   "appid": 2660970,
+   "free": true,
+   "positive_pct": 94,
+   "reviews": 147,
+   "scope": "all languages"
+  },
+  {
+   "game_id": "openclonk",
+   "title": "OpenClonk",
+   "looks": 3,
+   "platform": "sandbox",
+   "stage": "PLANNED",
+   "on_steam": false
+  },
+  {
+   "game_id": "techmino",
+   "title": "Techmino",
+   "looks": 4,
+   "platform": "sandbox",
+   "stage": "PLANNED",
+   "on_steam": false
+  },
+  {
+   "game_id": "shapez-community-edition",
+   "title": "shapez (community edition)",
+   "looks": 4,
+   "platform": "sandbox",
+   "stage": "PLANNED",
+   "on_steam": false,
+   "note": "the free version we mean is not on Steam"
+  },
+  {
+   "game_id": "dwarf-fortress-classic",
+   "title": "Dwarf Fortress Classic",
+   "looks": 2,
+   "platform": "sandbox",
+   "stage": "PLANNED",
+   "on_steam": false,
+   "note": "the free version we mean is not on Steam"
+  },
+  {
+   "game_id": "dungeon-crawl-stone-soup",
+   "title": "Dungeon Crawl Stone Soup",
+   "looks": 2,
+   "platform": "sandbox",
+   "stage": "PLANNED",
+   "on_steam": false
+  },
+  {
+   "game_id": "brogue-ce",
+   "title": "Brogue CE",
+   "looks": 3,
+   "platform": "sandbox",
+   "stage": "PLANNED",
+   "on_steam": false
+  },
+  {
+   "game_id": "cataclysm-dda",
+   "title": "Cataclysm: DDA",
+   "looks": 3,
+   "platform": "sandbox",
+   "stage": "PLANNED",
+   "on_steam": true,
+   "steam_name": "Cataclysm: Dark Days Ahead",
+   "appid": 2330750,
+   "free": false,
+   "positive_pct": 86,
+   "reviews": 546,
+   "scope": "all languages"
+  },
+  {
+   "game_id": "shattered-pixel-dungeon",
+   "title": "Shattered Pixel Dungeon",
+   "looks": 4,
+   "platform": "sandbox",
+   "stage": "PLANNED",
+   "on_steam": true,
+   "steam_name": "Shattered Pixel Dungeon",
+   "appid": 1769170,
+   "free": false,
+   "positive_pct": 92,
+   "reviews": 897,
+   "scope": "all languages"
+  },
+  {
+   "game_id": "frogatto",
+   "title": "Frogatto",
+   "looks": 4,
+   "platform": "sandbox",
+   "stage": "PLANNED",
+   "on_steam": false
+  },
+  {
+   "game_id": "extreme-tux-racer",
+   "title": "Extreme Tux Racer",
+   "looks": 3,
+   "platform": "sandbox",
+   "stage": "PLANNED",
+   "on_steam": false
+  },
+  {
+   "game_id": "megaglest",
+   "title": "MegaGlest",
+   "looks": 3,
+   "platform": "sandbox",
+   "stage": "PLANNED",
+   "on_steam": true,
+   "steam_name": "MegaGlest",
+   "appid": 578870,
+   "free": false,
+   "positive_pct": 92,
+   "reviews": 75,
+   "scope": "all languages"
+  },
+  {
+   "game_id": "simutrans",
+   "title": "Simutrans",
+   "looks": 2,
+   "platform": "sandbox",
+   "stage": "PLANNED",
+   "on_steam": true,
+   "steam_name": "Simutrans",
+   "appid": 434520,
+   "free": true,
+   "positive_pct": 75,
+   "reviews": 696,
+   "scope": "all languages"
+  },
+  {
+   "game_id": "freecol",
+   "title": "FreeCol",
+   "looks": 2,
+   "platform": "sandbox",
+   "stage": "PLANNED",
+   "on_steam": false
+  },
+  {
+   "game_id": "godot-rl-agents-examples",
+   "title": "Godot RL Agents examples",
+   "looks": 3,
+   "platform": "sandbox",
+   "stage": "PLANNED",
+   "on_steam": false
+  },
+  {
+   "game_id": "yorg",
+   "title": "Yorg",
+   "looks": 3,
+   "platform": "sandbox",
+   "stage": "PLANNED",
+   "on_steam": false
+  },
+  {
+   "game_id": "rocket-league",
+   "title": "Rocket League",
+   "looks": 5,
+   "platform": "windows",
+   "stage": "PLANNED",
+   "on_steam": false
+  },
+  {
+   "game_id": "dota-2",
+   "title": "Dota 2",
+   "looks": 5,
+   "platform": "windows",
+   "stage": "PLANNED",
+   "on_steam": true,
+   "steam_name": "Dota 2",
+   "appid": 570,
+   "free": true,
+   "positive_pct": 87,
+   "reviews": 851687,
+   "scope": "all languages"
+  },
+  {
+   "game_id": "starcraft-ii-real-footage",
+   "title": "StarCraft II real footage",
+   "looks": 5,
+   "platform": "windows",
+   "stage": "PLANNED",
+   "on_steam": false
+  },
+  {
+   "game_id": "beyond-all-reason-graphics",
+   "title": "Beyond All Reason (graphics)",
+   "looks": 5,
+   "platform": "windows",
+   "stage": "PLANNED",
+   "on_steam": false
+  },
+  {
+   "game_id": "trackmania-nations-forever",
+   "title": "Trackmania Nations Forever",
+   "looks": 4,
+   "platform": "windows",
+   "stage": "PLANNED",
+   "on_steam": true,
+   "steam_name": "TrackMania Nations Forever",
+   "appid": 11020,
+   "free": true,
+   "positive_pct": 91,
+   "reviews": 11974,
+   "scope": "all languages"
+  },
+  {
+   "game_id": "team-fortress-2-own-server",
+   "title": "Team Fortress 2 (own server)",
+   "looks": 4,
+   "platform": "windows",
+   "stage": "PLANNED",
+   "on_steam": true,
+   "steam_name": "Team Fortress 2",
+   "appid": 440,
+   "free": true,
+   "positive_pct": 90,
+   "reviews": 748724,
+   "scope": "all languages"
+  },
+  {
+   "game_id": "counter-strike-2-offline-vs-bots",
+   "title": "Counter-Strike 2 (offline vs bots)",
+   "looks": 5,
+   "platform": "windows",
+   "stage": "PLANNED",
+   "on_steam": true,
+   "steam_name": "Counter-Strike 2",
+   "appid": 730,
+   "free": true,
+   "positive_pct": 85,
+   "reviews": 2662257,
+   "scope": "all languages"
+  },
+  {
+   "game_id": "carla",
+   "title": "CARLA",
+   "looks": 5,
+   "platform": "windows",
+   "stage": "PLANNED",
+   "on_steam": false
+  },
+  {
+   "game_id": "colosseum-airsim",
+   "title": "Colosseum (AirSim)",
+   "looks": 5,
+   "platform": "windows",
+   "stage": "PLANNED",
+   "on_steam": false
+  },
+  {
+   "game_id": "grand-theft-auto-v-story-mode",
+   "title": "Grand Theft Auto V (Story Mode)",
+   "looks": 5,
+   "platform": "windows",
+   "stage": "PLANNED",
+   "on_steam": true,
+   "steam_name": "Grand Theft Auto V Enhanced",
+   "appid": 3240220,
+   "free": false,
+   "positive_pct": 82,
+   "reviews": 88698,
+   "scope": "all languages"
+  },
+  {
+   "game_id": "genshin-impact",
+   "title": "Genshin Impact",
+   "looks": 5,
+   "platform": "windows",
+   "stage": "PLANNED",
+   "on_steam": false
+  },
+  {
+   "game_id": "war-thunder-replays-only",
+   "title": "War Thunder (replays only)",
+   "looks": 5,
+   "platform": "windows",
+   "stage": "PLANNED",
+   "on_steam": true,
+   "steam_name": "War Thunder",
+   "appid": 236390,
+   "free": true,
+   "positive_pct": 72,
+   "reviews": 336186,
+   "scope": "all languages"
+  },
+  {
+   "game_id": "world-of-tanks-replays-only",
+   "title": "World of Tanks (replays only)",
+   "looks": 4,
+   "platform": "windows",
+   "stage": "PLANNED",
+   "on_steam": true,
+   "steam_name": "World of Tanks",
+   "appid": 1407200,
+   "free": true,
+   "positive_pct": 72,
+   "reviews": 26064,
+   "scope": "all languages"
+  },
+  {
+   "game_id": "apex-legends-watch-only",
+   "title": "Apex Legends (watch only)",
+   "looks": 5,
+   "platform": "windows",
+   "stage": "PLANNED",
+   "on_steam": true,
+   "steam_name": "Apex Legends™",
+   "appid": 1172470,
+   "free": true,
+   "positive_pct": 76,
+   "reviews": 455816,
+   "scope": "all languages"
+  },
+  {
+   "game_id": "fortnite-watch-only",
+   "title": "Fortnite (watch only)",
+   "looks": 5,
+   "platform": "windows",
+   "stage": "PLANNED",
+   "on_steam": false
+  },
+  {
+   "game_id": "path-of-exile-watch-only",
+   "title": "Path of Exile (watch only)",
+   "looks": 4,
+   "platform": "windows",
+   "stage": "PLANNED",
+   "on_steam": true,
+   "steam_name": "Path of Exile",
+   "appid": 238960,
+   "free": true,
+   "positive_pct": 88,
+   "reviews": 144223,
+   "scope": "all languages"
+  },
+  {
+   "game_id": "warframe-watch-only",
+   "title": "Warframe (watch only)",
+   "looks": 5,
+   "platform": "windows",
+   "stage": "PLANNED",
+   "on_steam": true,
+   "steam_name": "Warframe",
+   "appid": 230410,
+   "free": true,
+   "positive_pct": 91,
+   "reviews": 306946,
+   "scope": "all languages"
+  }
+ ]
+}
