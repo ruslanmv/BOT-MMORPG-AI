@@ -4,7 +4,8 @@ The app could already **make** models (AutoTeach) and **play** downloaded playab
 two: a player teaches an AI to drive, trains it, tests it and presses ▶ Play, all inside the app, on their own PC.
 Everything is additive: My models, Download models, AutoTeach and ▶ Play work exactly as before.
 
-Where: **ModelHub → 🎮 Teach it to play** (`tauri-ui/js/teachplay.js`). Backend:
+Where: **Premium AutoTeach → "What should your AI learn?" → 🎮 To play the game** (one place, one question;
+"👀 To see the game" is the unchanged AutoTeach flow). Screen: `tauri-ui/js/teachplay.js`. Backend:
 `src/bot_mmorpg/plugins/gameplay/teach_play.py`.
 
 ## The four steps

@@ -137,10 +137,13 @@
     }
     let view = state.view;
     if (state.job) view = TERMINAL.has(state.job.state) ? "review" : "train";
-    if (view !== "welcome") r.appendChild(renderStepper(view));
+    if (!["welcome", "goal", "play"].includes(view)) {
+      r.appendChild(h("button", { type: "button", class: "pm-btn pm-btn--ghost pm-back", onclick: () => { state.view = "goal"; render(); } }, "← What should your AI learn?"));
+      r.appendChild(renderStepper(view));
+    }
     if (state.error) r.appendChild(h("div", { class: "pm-alert", role: "alert" }, state.error));
     if (state.notice) r.appendChild(h("div", { class: "pm-info", role: "status" }, state.notice));
-    const card = view === "welcome" ? renderWelcome() : view === "game" ? renderGame() : view === "setup" ? renderSetup() : view === "train" ? renderTrain() : renderReview();
+    const card = view === "welcome" ? renderWelcome() : view === "goal" ? renderGoal() : view === "play" ? renderPlay() : view === "game" ? renderGame() : view === "setup" ? renderSetup() : view === "train" ? renderTrain() : renderReview();
     r.appendChild(card);
     if (view !== state.lastView) {
       // Move focus to the new screen's heading once, when the screen changes.
@@ -183,8 +186,38 @@
       h("h2", { id: "pm-h", tabindex: "-1" }, "Meet your AI gaming companion"),
       h("p", { class: "pm-lead" }, "Choose a game, train your AI and see what it has learned."),
       h("ol", { class: "pm-mini-steps" }, h("li", {}, "Choose a game"), h("li", {}, "Let AI learn"), h("li", {}, "Review the result")),
-      h("button", { type: "button", class: "pm-btn pm-btn--primary pm-btn--wide", onclick: () => { try { localStorage.setItem(WELCOMED, "1"); } catch (_) {} state.view = "game"; render(); } }, "Get started →"),
+      h("button", { type: "button", class: "pm-btn pm-btn--primary pm-btn--wide", onclick: () => { try { localStorage.setItem(WELCOMED, "1"); } catch (_) {} state.view = "goal"; render(); } }, "Get started →"),
       h("p", { class: "pm-dim" }, "No coding required. You're always in control."));
+  }
+
+  // ------------------------------------------------------------ goal: one question first
+  function renderGoal() {
+    const pick = (v) => { state.view = v; render(); };
+    return h("section", { class: "pm-panel pm-goal", "aria-labelledby": "pm-h" },
+      h("h2", { id: "pm-h", tabindex: "-1" }, "What should your AI learn?"),
+      h("p", { class: "pm-lead" }, "Pick one. You can come back and try the other any time."),
+      h("div", { class: "pm-goal-grid" },
+        h("button", { type: "button", class: "pm-goal-card", "data-goal": "see", onclick: () => pick("game") },
+          h("span", { class: "pm-goal-emoji", "aria-hidden": "true" }, "👀"),
+          h("strong", {}, "To see the game"),
+          h("span", {}, "It learns what is on the screen: enemies, menus, the ball, the road."),
+          h("span", { class: "pm-dim" }, "Any game, even on a console with a capture card.")),
+        h("button", { type: "button", class: "pm-goal-card", "data-goal": "play", onclick: () => pick("play") },
+          h("span", { class: "pm-goal-emoji", "aria-hidden": "true" }, "🎮"),
+          h("strong", {}, "To play the game"),
+          h("span", {}, "It learns which buttons to press, takes a test, then plays by itself."),
+          h("span", { class: "pm-dim" }, "Starts with CarRacing (free). More games soon."))));
+  }
+
+  // ------------------------------------------------------------ play: Teach it to play (js/teachplay.js)
+  function renderPlay() {
+    const mount = h("div", { class: "tp-root" });
+    const sec = h("section", { class: "pm-panel pm-play", "aria-labelledby": "pm-h" },
+      h("button", { type: "button", class: "pm-btn pm-btn--ghost pm-back", onclick: () => { state.view = "goal"; render(); } }, "← What should your AI learn?"),
+      h("h2", { id: "pm-h", tabindex: "-1", class: "pm-sr" }, "Teach your AI to play"),
+      mount);
+    setTimeout(() => { if (window.teachPlay) window.teachPlay.mount(mount); else mount.textContent = "Teach it to play is not available in this install."; }, 0);
+    return sec;
   }
 
   // ------------------------------------------------------------ game
@@ -912,7 +945,7 @@
       if (!state.job && !state.lastView) {
         let welcomed = false;
         try { welcomed = !!localStorage.getItem(WELCOMED); } catch (_) {}
-        state.view = welcomed ? "game" : "welcome";
+        state.view = welcomed ? "goal" : "welcome";  // one place, one question: what should your AI learn?
       }
       if (!state.teacher) loadTeacher();
       state.error = "";

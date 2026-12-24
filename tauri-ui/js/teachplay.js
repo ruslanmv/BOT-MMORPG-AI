@@ -1,4 +1,4 @@
-/* ModelHub -> "🎮 Teach it to play" sub-tab (CarRacing first). docs/teach-to-play.md
+/* Premium AutoTeach -> "What should your AI learn?" -> 🎮 To play the game (CarRacing first). docs/teach-to-play.md
  *
  * 1 Teach: the simulator's teacher drives new tracks; the app records the picture + steering.
  * 2 Train: a normal AutoTeach plan (the existing /premium/plan), started only with the plan's approved
@@ -13,7 +13,7 @@
   // the same job states as the Premium screen: review_ready = trained and passed the gate (not activated)
   const DONE = new Set(["review_ready", "rejected", "failed", "cancelled", "blocked"]);
   const finished = (job) => !!job && (job.terminal === true || DONE.has(job.state));
-  const st = { status: null, plan: null, job: null, msg: "", bad: false, timer: null, play: null };
+  const st = { mount: null, status: null, plan: null, job: null, msg: "", bad: false, timer: null, play: null };
 
   async function api(method, path, payload) {
     const t = window.__TAURI__;
@@ -88,7 +88,7 @@
   }
 
   function render() {
-    const r = $("mh-play-view"); if (!r) return;
+    const r = st.mount; if (!r || !r.isConnected) return;
     const s = st.status || {}, phase = s.phase || "idle", job = st.job;
     r.replaceChildren();
     r.appendChild(h("div", { class: "tp-head" },
@@ -142,5 +142,6 @@
             : h("button", { type: "button", class: "ms-btn ms-btn--play", disabled: !m.playable || running, title: m.reason || "Your AI drives in its own window", onclick: () => play(m.policy_id) }, "▶ Play")))));
   }
 
-  window.teachPlay = { show: () => { render(); refresh(); } };
+  // mounted by the Premium AutoTeach tab ("What should your AI learn?" -> To play the game)
+  window.teachPlay = { mount: (el) => { st.mount = el; render(); refresh(); } };
 })();

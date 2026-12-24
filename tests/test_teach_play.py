@@ -264,13 +264,13 @@ def test_teach_routes_need_a_token_to_control_and_are_allowlisted(tmp_path):
 def test_ui_sub_tab_is_additive_and_safe():
     html = (ROOT / "tauri-ui" / "index.html").read_text(encoding="utf-8")
     js = (ROOT / "tauri-ui" / "js" / "teachplay.js").read_text(encoding="utf-8")
-    assert 'data-sub="play"' in html and 'id="mh-play-view"' in html
-    assert html.index('src="./js/modelstore.js"') < html.index(
-        'src="./js/teachplay.js"'
-    )
+    assert 'src="./js/teachplay.js"' in html
     assert (
         'data-sub="mine"' in html and 'data-sub="store"' in html
-    )  # the old sub-tabs stay
+    )  # ModelHub keeps its two sub-tabs (models only)
+    assert (
+        'data-sub="play"' not in html
+    )  # teaching lives in one place: the Premium AutoTeach tab
     assert "innerHTML" not in js and "insertAdjacentHTML" not in js
     assert set(re.findall(r'invoke\("([a-z_]+)"', js)) == {"premium_api"}
     # training goes only through the existing, hash-approved plan + job routes
@@ -300,3 +300,20 @@ def test_ui_treats_review_ready_as_trained_like_the_premium_screen():
         and 'job.state === "review_ready"' in js
         and "job.terminal === true" in js
     )
+
+
+def test_premium_tab_asks_one_question_first():
+    """One place, one question (owner, 2026-12-24): Premium AutoTeach starts with "What should your AI learn?";
+    "To see the game" is the unchanged AutoTeach flow, "To play the game" mounts Teach it to play."""
+    js = (ROOT / "tauri-ui" / "js" / "premium.js").read_text(encoding="utf-8")
+    assert "What should your AI learn?" in js
+    assert (
+        '"data-goal": "see", onclick: () => pick("game")' in js
+    )  # the existing flow, unchanged after it
+    assert (
+        '"data-goal": "play", onclick: () => pick("play")' in js
+        and "window.teachPlay.mount(mount)" in js
+    )
+    assert 'state.view = welcomed ? "goal" : "welcome"' in js
+    tp = (ROOT / "tauri-ui" / "js" / "teachplay.js").read_text(encoding="utf-8")
+    assert "window.teachPlay = { mount:" in tp

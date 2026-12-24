@@ -4,7 +4,7 @@ const { open } = require('./bridge.js'); const S = (process.env.OUT || '/tmp/ui-
   const { b, page, errors } = await open(process.argv[2], process.argv[3], process.argv[4], { viewport: { width: 1360, height: 1100 }, dsf: 1 });
   await page.click('[data-tab="premium"]'); await page.waitForSelector('#premium-root .pm-panel');
   await page.evaluate(() => { const c = document.getElementById('sidecar-status-chip'); if (c) c.hidden = true; });
-  const start = await page.$('text=Get started →'); if (start) { await start.click(); await page.waitForTimeout(400); }
+  const start = await page.$('text=Get started →'); if (start) { await start.click(); await page.waitForTimeout(400); } const see = await page.$('[data-goal="see"]'); if (see) { await see.click(); await page.waitForTimeout(400); }
   await page.click('[data-platform="steam_pc"]'); await page.waitForTimeout(500);
   const opts = await page.$$eval('#pm-game option', o => o.map(x => x.value).filter(Boolean));
   await page.selectOption('#pm-game', opts.includes('custom') ? 'custom' : opts[0]); await page.waitForTimeout(400);
