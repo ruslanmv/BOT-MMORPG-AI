@@ -722,3 +722,46 @@ def test_new_games_are_installed_on_the_games_drive():
     assert "note" in pg.with_drive_note(
         {}, "C:/Games/X"
     ) and "note" not in pg.with_drive_note({}, "E:/Games/X")
+
+
+def test_bar_match_writes_offline_scripts_and_reads_the_winner(tmp_path):
+    """Beyond All Reason on the PC: offline AI-vs-AI scripts, winner from our widget's log line."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "bar_match", ROOT / "devtools" / "bar" / "bar_match.py"
+    )
+    b = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(b)
+    s = b.write_script(tmp_path / "s.txt", map_name="M", game="G", seed=7, ai0="BARb", ai1="BARb", speed=20,
+                       profile0="botmmo").read_text(encoding="utf-8")  # fmt: skip
+    assert (
+        "OnlyLocal=1;" in s
+        and "Spectator=1;" in s
+        and "FixedRNGSeed=7;" in s
+        and "botmmo=1;" in s
+    )
+    assert (
+        "profile=botmmo;" in s
+        and s.count("profile=") == 1
+        and s.count("{") == s.count("}")
+    )
+    log = "x\n[t=1][f=31676] BOTMMO gameover frame=31676 winners=0\n"
+    assert b.parse_result(log) == {
+        "over": True,
+        "frame": 31676,
+        "game_minutes": 17.6,
+        "winners": [0],
+    }
+    assert b.parse_result("no end")["over"] is False and b.parse_seeds("1-3,7") == [
+        1,
+        2,
+        3,
+        7,
+    ]
+    lua = (ROOT / "devtools" / "bar" / "widgets" / "botmmo_fast_match.lua").read_text(
+        encoding="utf-8"
+    )
+    assert (
+        'mo.botmmo or ""' in lua and "RemoveWidget" in lua
+    )  # inactive in normal games

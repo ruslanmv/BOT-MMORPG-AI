@@ -1,0 +1,35 @@
+# Beyond All Reason: our tuned BARb profile vs default BARb (draft rule, 2026-12-24)
+
+Beyond All Reason (BAR, free and open source, Recoil engine, GPL; official site https://www.beyondallreason.info/)
+runs on the owner's Windows PC with graphics (installed on E:, owner 2026-12-24). Matches are **local offline
+skirmishes, AI against AI; we only spectate. Nothing goes online and no account is used.**
+
+## Our bot
+
+BAR ships BARb (BARbarIAn, a CircuitAI build), a native skirmish AI that reads its behaviour from JSON config files and
+AngelScript scripts in a *profile* folder (`AI/Skirmish/BARb/stable/{config,script}/<profile>/`; the script option
+`profile` picks it). **Our bot is a new profile `botmmo`**: a copy of BARb's `dev` profile whose settings we tune
+(economy, factory, behaviour, build chain, response). It uses only BAR's official AI interface; no memory reading.
+
+## Harness (`devtools/bar/`)
+
+`bar_match.py` writes the start script (fixed RNG seed, fixed start positions, both AIs, profiles, our mod option
+`botmmo=1`), runs BAR in a small window with our widget (`widgets/botmmo_fast_match.lua`: game speed 10-20x, logs
+the winning ally team, quits) and writes one JSON line per match; BAR saves each match as a replay (`.sdfz`) for
+filming at normal speed. Measured 2026-12-24: BARb vs SimpleAI, Red Comet Remake 1.8, seed 1: BARb won at 11.5
+game-minutes in 75 s real time (20x).
+
+## Rule (written before any tuning; to be confirmed by the command center)
+
+- Opponent: default BARb (no profile option), same side (Armada) for both teams.
+- Design (tuning) maps: Red Comet Remake 1.8 plus the design maps listed in the progress log; seeds 1-99.
+  Every design result is played with sides swapped (`--swap`), so a start position cannot decide.
+- Baseline first: default BARb vs default BARb, 10 seeds swapped (20 games), to measure how even the setup is.
+- Freeze: the sha256 of every file in the `botmmo` profile folders is written here before the final.
+- Final (run once): 2 maps never used in design, seeds 101-110, sides swapped = 40 games vs default BARb.
+- **PASS if `botmmo` wins at least 24 of 40 (60 %).** A fail is recorded as a fail.
+
+## Progress log
+
+- 2026-12-24: BAR installed (E:), game `Beyond All Reason test-32347-d46b6e9`, engine Recoil 2026.09.03, map Red
+  Comet Remake 1.8 downloaded with BAR's own pr-downloader. Harness works (10x and 20x). Rule drafted.
