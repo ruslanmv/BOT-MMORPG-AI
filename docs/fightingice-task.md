@@ -94,3 +94,6 @@ small parameter search (window, punish move, band edges) as the hourly step.
   frame; everything else uses the probe's rhythm (queued, sent next frame, button pressed/released on alternate frames).
   Read mode at **normal speed: 6/6 vs the probe** (three rounds without taking damage) and **4/6 vs MctsAi23i** (both losses
   by 14 HP); fast mode 5/6 vs MctsAi23i.
+- **Stricter opponent reading (6 identical attacks in a row instead of 4), normal speed, 1 game per side:** **6/6 vs
+  MctsAi23i** and **6/6 vs the probe**. Design target reached on both opponents; next: freeze `fighter.py` (sha256 written
+  here) and run the rule-v2 final once (10 games vs the probe + 10 vs MctsAi23i, normal speed, sides swapped).

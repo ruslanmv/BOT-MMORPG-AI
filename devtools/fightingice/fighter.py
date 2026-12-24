@@ -107,9 +107,9 @@ class Fighter(AIInterface):
         a = str(op.action)
         if a != self.last_op_action and any(k in a for k in ("STAND_", "CROUCH_", "AIR_", "THROW")) \
                 and "GUARD" not in a and "RECOV" not in a:
-            self.op_attacks = (self.op_attacks + [a])[-4:]
+            self.op_attacks = (self.op_attacks + [a])[-6:]
         self.last_op_action = a
-        if len(self.op_attacks) == 4 and len(set(self.op_attacks)) == 1:
+        if len(self.op_attacks) == 6 and len(set(self.op_attacks)) == 1:
             return self.choose_combo(me, op)
         return "STAND_B" if abs(me.x - op.x) < 150 else "FORWARD_WALK"  # the probe's own trigger (centre distance)
 
