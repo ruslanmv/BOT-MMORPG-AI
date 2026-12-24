@@ -43,8 +43,9 @@ def incoming(fd, op, me, player) -> int:
 
 class Fighter(AIInterface):
     def __init__(self, name: str = "BotMMO", window: int = 20, mode: str = "combo", punish: str = "STAND_B",
-                 patience: int = 20, use_mix: bool = False):
+                 patience: int = 0, use_mix: bool = False):
         self.mode, self.punish, self.patience, self.use_mix = mode, punish, patience, use_mix
+        self.patience_set = patience > 0
         self._name = name
         self.window = window  # punish when the (late) data shows the kick started at most 23 - window frames ago
 
@@ -56,6 +57,8 @@ class Fighter(AIInterface):
 
     def initialize(self, game_data, player_number):
         self.cc, self.key, self.p = CommandCenter(), Key(), player_number
+        if not self.patience_set:  # design finding: more pressure pays as P1 (5 frames), less as P2 (20)
+            self.patience = 5 if player_number else 20
         self.fd = None
         self.guards_seen = 0
         self.counts = {}
