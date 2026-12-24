@@ -922,3 +922,15 @@ def test_rocket_league_is_found_on_every_games_drive():
     folders = [str(p).replace("\\", "/").lower() for p in pg.rocket_league_folders()]
     assert any(f.startswith("h:/epic games/rocketleague") for f in folders)
     assert any(f.startswith("e:/epic games/rocketleague") for f in folders)
+
+
+def test_files_frozen_by_hash_stay_lf_on_windows():
+    """A Windows checkout (core.autocrlf=true) must not change bytes of anything frozen by sha256."""
+    import subprocess
+
+    for path in ("devtools/sc2/bots.py", "devtools/bar/profiles/botmmo.json", "devtools/dota2/bots/mode_retreat_generic.lua",
+                 "devtools/pc_control/keymaps/veloren.json"):  # fmt: skip
+        out = subprocess.run(
+            ["git", "check-attr", "eol", path], capture_output=True, text=True, cwd=ROOT
+        ).stdout
+        assert out.strip().endswith("eol: lf"), out
