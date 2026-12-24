@@ -75,3 +75,11 @@ game-minutes in 75 s real time (20x).
   Altair_Crossing_V4.1, seeds 1-5 swapped (10 games each per map). If the control stays clearly above half on both, the
   copy itself differs from default BARb and every later comparison is made against the control, not against 50%.
   c2 goes on only if it beats the control over all three maps together.
+- 2026-12-24 round 2 result (seeds 1-5 swapped vs default BARb): Comet Catcher Redux control 5/9, c2 3/9; Altair
+  control 7/10, c2 5/10. One game per profile on Comet Catcher hit the 1500 s wall-clock cap (mean game there is
+  ~55 game-minutes) and is recorded as an error, not a result. Over all three design maps: control 20/29, c2 16/29.
+  Decision by the rule written before round 2: c2 is dropped (it does not beat the control). The control is not
+  "clearly above half on both" new maps (5/9 and 7/10), so no conclusion that the engine-folder copy differs from
+  default BARb; it stays the yardstick. No candidate has beaten the control yet: the next round needs new ideas (the
+  four single-setting changes tried so far are all rejected). Comet Catcher games need a longer cap (2400 s) next
+  time (docs/bar-results/tune-r2/).
