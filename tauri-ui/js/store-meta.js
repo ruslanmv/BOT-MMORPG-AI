@@ -228,6 +228,12 @@ window.STORE_META = {
   "score": "1564/1611 in new games",
   "title": "ViZDoom + Freedoom"
  },
+ "ruslanmv/autoteach-wesnoth-picker": {
+  "cover": "images/store/autoteach-wesnoth-picker.jpg",
+  "line": "Picks your army against the enemy's army. The game's own AI plays both sides.",
+  "score": "0.611 on 6 new maps (always Undead 0.583, random 0.500): a narrow pass",
+  "title": "Battle for Wesnoth (the army picker)"
+ },
  "ruslanmv/autoteach-widelands-world": {
   "cover": "images/store/autoteach-widelands-world.jpg",
   "line": "Knows the land type of the map: summer, winter, desert or wasteland.",

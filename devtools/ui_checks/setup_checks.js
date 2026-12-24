@@ -6,7 +6,7 @@ const results = {}; const ok = (k, v, extra) => { results[k] = extra === undefin
 async function toSetup(page, platform, game) {
   await page.click('[data-tab="premium"]'); await page.waitForSelector('#premium-root .pm-panel');
   await page.evaluate(() => { const c = document.getElementById('sidecar-status-chip'); if (c) c.hidden = true; });
-  const start = await page.$('text=Get started →'); if (start) { await start.click(); await page.waitForTimeout(300); }
+  const start = await page.$('text=Get started →'); if (start) { await start.click(); await page.waitForTimeout(300); } const see = await page.$('[data-goal="see"]'); if (see) { await see.click(); await page.waitForTimeout(300); }
   await page.click(`[data-platform="${platform}"]`); await page.waitForTimeout(300);
   if (game) { await page.selectOption('#pm-game', game); await page.waitForTimeout(300); }
   const conn = await page.$('.pm-conns [role=radio]'); if (conn) { await conn.click(); await page.waitForTimeout(200); }
