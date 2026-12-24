@@ -26,3 +26,13 @@ CC-BY-SA) is the existing test world; v1 only *recognises* screens (`autoteach-f
 - **Pass:** the agent reaches Perdition Harbor in **≥ 8 of 10** starts **and** more often than `replay` and `random`.
 - Honest limits stated up front: one route on fixed maps (no generalisation to other maps claimed); fights are not
   part of the lesson (if enemies block the way, that counts as a failure).
+
+## Progress (2026-12-24, night)
+- Leg 1 (Arrival → River Trail) is trivial by keys (S 4 s, D 4 s): the save records `maps/river_trail.txt`.
+- River Trail by hand (keys chosen from screenshots): the character stops at cliff edges; slow.
+- `devtools/flare_quest/route.py`: the shortest walkable route from the map's collision layer (88 tiles, 27 straight
+  segments). Played open-loop by time (4 tiles/s) it walks far along the river but drifts and misses the exit, so a
+  timed key list is not a good enough teacher.
+- Next: a **closed-loop teacher** that reads its own position from the **minimap** (the whole 80x40 map is shown, the
+  player is a white dot, enemies red dots) and follows the route; record that run as the one lesson; then the
+  teach-and-repeat agent (pictures only) and the test. `devtools/flare_quest/probe.py` runs key plans with screenshots.
