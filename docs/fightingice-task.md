@@ -49,3 +49,19 @@ both sides, our fighter P1 in 5 games and P2 in 5, normal speed; **pass: our fig
 a further 10 games vs MctsAi23i it also wins ≥ 70% of rounds. Probe frozen now: `probe.py` sha256 prefix written at
 freeze time below.
 - Probe frozen: `probe.py` sha256 prefix `f4661215084f318b`.
+
+## Tuning log vs the frozen probe (design, fast mode, 6 rounds each; no final run)
+| Version | Rounds won | HP left (ours / probe), typical |
+|---|---|---|
+| v3 guard-on-incoming + punish | 0 | 0 / 160-390 |
+| v4 spacing with long kick (prediction bug: back-stepped almost always) | 0 | 0 / 244-400 |
+| v5 spacing, prediction fixed | 0 | 0 / 346-395 |
+| v6 rhythm-timed punish | 0 | 0 / 400 |
+| **input fix 1:** send the first key of a command the same frame (guards were held every other frame) | 0 | 0 / 388 |
+| **input fix 2:** no control gate (late data said "no control" exactly when the guard had to be held) → v6 | **1** | 12/0 win; others 0 / 39-168 |
+| v6 with a wider punish window (18) | 0 | 0 / 57-200 |
+| spacing with both input fixes | 0 | **80-190** / 280-400 (all go to time) |
+Lessons: the game's data is 15 frames late, so reacting to a 5-frame kick is impossible; guarding works only when the
+back key is held continuously. Rhythm punishing does damage but leaves us open; spacing defends but rarely hits. Next:
+combine them (guard by default in range, punish only in the predicted recovery window, long kick in its band), then a
+small parameter search (window, punish move, band edges) as the hourly step.

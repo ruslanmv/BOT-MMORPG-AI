@@ -42,7 +42,8 @@ def incoming(fd, op, me, player) -> int:
 
 
 class Fighter(AIInterface):
-    def __init__(self, name: str = "BotMMO", window: int = 18):
+    def __init__(self, name: str = "BotMMO", window: int = 20, mode: str = "spacing"):
+        self.mode = mode
         self._name = name
         self.window = window  # punish when the (late) data shows the kick started at most 23 - window frames ago
 
@@ -85,6 +86,27 @@ class Fighter(AIInterface):
         pass
 
     def choose(self, me, op) -> str:
+        return self.choose_spacing(me, op) if self.mode == "spacing" else self.choose_rhythm(me, op)
+
+    def choose_spacing(self, me, op) -> str:
+        """Spacing: our long kick STAND_FB lands 120-190 px beyond our body, the kicker's STAND_B only ~100; data is
+        15 frames late (a walking kicker is ~75 px closer than seen) and STAND_FB needs 12 more frames."""
+        d = gap(me, op)
+        op_state, op_action = str(op.state), str(op.action)
+        speed = 10 if "DASH" in op_action else 5 if "WALK" in op_action else 0
+        now, at_hit = d - speed * 15, d - speed * 27
+        cornered = me.left < 40 or me.right > 920
+        self.cooldown = max(0, self.cooldown - 1)
+        if me.energy >= SUPER[1] and self.cooldown == 0 and "DOWN" not in op_state and "AIR" not in op_state:
+            self.cooldown = 30
+            return SUPER[0]
+        if 105 <= at_hit <= 195 or (speed == 0 and 110 <= now <= 190):
+            return "STAND_FB"
+        if now < 105:
+            return "STAND_GUARD" if cornered else "BACK_STEP"
+        return "FORWARD_WALK" if now > 330 else "STAND_GUARD"
+
+    def choose_rhythm(self, me, op) -> str:
         """v6, rhythm timing: frame data is 15 frames late. When it shows the opponent's kick (23 frames, 5 to hit)
         has JUST started, the real kick is already in its recovery, so our 5-frame kick lands as its next kick starts.
         Otherwise guard inside its range (normal hits do no damage through a guard). Big moves when affordable."""
