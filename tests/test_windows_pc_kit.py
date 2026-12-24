@@ -765,3 +765,18 @@ def test_bar_match_writes_offline_scripts_and_reads_the_winner(tmp_path):
     assert (
         'mo.botmmo or ""' in lua and "RemoveWidget" in lua
     )  # inactive in normal games
+
+
+def test_bar_match_judges_mirror_matches_by_team():
+    """BARb vs BARb: the winner's name cannot tell the sides apart, the team number can (bug found in the baseline)."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "bar_match", ROOT / "devtools" / "bar" / "bar_match.py"
+    )
+    b = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(b)
+    names = ["BARb", "BARb"]
+    assert b.side_result([1], False, names)["a_won"] is False  # A was team 0
+    assert b.side_result([1], True, names)["a_won"] is True  # swapped: A was team 1
+    assert b.side_result([], False, names)["a_won"] is None

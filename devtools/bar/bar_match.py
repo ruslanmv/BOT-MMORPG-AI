@@ -176,6 +176,18 @@ def play(data: Path, script: Path, timeout_s: float, settings: Path) -> dict:
     return res
 
 
+def side_result(winners, swapped: bool, names: list) -> dict:
+    """Who won, by TEAM number: names alone cannot tell sides apart in a mirror match (BARb vs BARb)."""
+    if not winners:
+        return {"winner_team": None, "winner": None, "a_won": None}
+    team = winners[0]
+    return {
+        "winner_team": team,
+        "winner": names[team],
+        "a_won": team == (1 if swapped else 0),
+    }
+
+
 def parse_seeds(text: str) -> list:
     out = []
     for part in text.split(","):
@@ -228,9 +240,8 @@ def main(argv=None) -> int:
                 f"{first[0]}{'/' + first[1] if first[1] else ''}",
                 f"{second[0]}{'/' + second[1] if second[1] else ''}",
             ]
-            winner = names[res["winners"][0]] if res.get("winners") else None
             row = {"map": a.map, "game": game, "seed": seed, "team0": names[0], "team1": names[1], "swapped": swapped,
-                   "winner": winner, "a_won": None if winner is None else winner == names[1 if swapped else 0], **res}  # fmt: skip
+                   **side_result(res.get("winners"), swapped, names), **res}  # fmt: skip
             with out.open("a", encoding="utf-8") as f:
                 f.write(json.dumps(row) + "\n")
             print(json.dumps(row), flush=True)
