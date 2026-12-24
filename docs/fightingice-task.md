@@ -19,3 +19,16 @@ Python client `pyftg` is MIT.
   MCTS AI gets too little thinking time with our setup (fast mode / remote control). Check first: MctsAi23i vs a
   do-nothing AI and vs itself through the same gRPC path, and with and without `--fastmode`; only then pick the opponent
   and write the pass rule (characters ZEN / GARNET / LUD; new seeds for the final; sides swapped).
+
+## Opponent check (2026-12-24 05:30)
+Same probe vs MctsAi23i at **normal speed** (no `--fastmode`, rounds 34-39 s): MctsAi23i won 1 round, the probe 2
+(0/80, 50/0, 23/0 HP). So fast mode was not the main cause: MctsAi23i is a modest opponent in this setup (it was built for
+the competition's sound/blind track). That is why the rule below also compares against the probe.
+
+## Task and pass rule (written before our real AI exists)
+- Our AI = a new rule-based fighter (`devtools/fightingice/fighter.py`; may later be distilled into a small network).
+- **Design:** any number of games on character ZEN at normal speed.
+- **Final, run once after our script is frozen (sha256 written here first):** 10 games = 30 rounds vs MctsAi23i at normal
+  speed, character ZEN on both sides, our AI as P1 in 5 games and P2 in 5; the probe (frozen as it is now) plays the same 10
+  games as a baseline.
+- **Pass:** our AI wins **≥ 70% of the 30 rounds** AND wins **more rounds than the probe** in the same 10 games.
