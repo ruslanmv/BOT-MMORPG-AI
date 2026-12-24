@@ -260,7 +260,12 @@ def test_library_shows_at_most_12_games_per_page_and_loads_hidden_covers_lazily(
         'aria-current", "page"' in pager and "min-height:44px" in HTML
     )  # accessible, touch-sized buttons
     # a cover's src set before loading="lazy" downloads at once, which defeats the hidden pages
-    card = re.search(r'var img = el\("img", \{(.*?)\}\);', JS).group(1)
+    m = re.search(r"var attrs = \{(.*?)\};", JS) or re.search(
+        r'var img = el\("img", \{(.*?)\}\);', JS
+    )
+    card = m.group(
+        1
+    )  # the card's <img> attributes (a variable since the 640 px WebP covers)
     assert card.index("loading") < card.index("src")
     # pages live in the address (Back/Forward, shareable, links from ruslanmv.com's AI Gaming Lab)
     assert (
@@ -279,3 +284,36 @@ def test_library_shows_at_most_12_games_per_page_and_loads_hidden_covers_lazily(
         and "shelf.focus({ preventScroll: true })" in pager
     )
     assert ".shelf:focus{outline:none}" in HTML
+
+
+def test_library_page_stays_light():
+    """Owner request via AI Video Studio (2026-12-24): first view of games.html was ~5 MB, mostly pictures."""
+    import re
+
+    docs = Path(__file__).resolve().parents[1] / "docs"
+    html = (docs / "games.html").read_text(encoding="utf-8")
+    assert (
+        "supertuxkart-demo.gif" not in html
+    )  # the 2.8 MB GIF poster is a 45 KB still now
+    imgs = re.findall(r"<img\b[^>]*>", html)
+    assert imgs and all(" width=" in t and " height=" in t for t in imgs)
+    assert (
+        "img{max-width:100%;height:auto}" in html
+    )  # size attributes never override the CSS shapes
+    for small in re.findall(r"images/catalog/640/[\w.-]+\.(?:webp|jpg)", html):
+        assert (docs / small).exists(), small
+    cat = json.loads((docs / "games" / "catalog.json").read_text(encoding="utf-8"))
+    for g in cat["games"]:
+        if g.get("cover_small"):
+            assert (docs / g["cover_small"]).exists() and (
+                docs / g["cover_small"]
+            ).stat().st_size < 120_000
+    big = [
+        p
+        for p in (docs / "images" / "catalog" / "640").glob("*")
+        if p.stat().st_size > 120_000
+    ]
+    assert not big, big
+    assert (
+        "https://ruslanmv.com/ai-gaming/" in html
+    )  # the Library links back to the AI Gaming Lab

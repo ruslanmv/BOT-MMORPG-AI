@@ -61,7 +61,7 @@
     });
     var times = {}, current = null;
     function thumb(m) {
-      var kids = [el("img", {src: m.poster, alt: "", loading: "lazy"})];
+      var kids = [el("img", {loading: "lazy", src: m.poster, alt: "", width: "640", height: "360"})];
       if (!m.img) {
         kids.push(el("span", {"class": "cap"}, [playIcon(), el("span", {text: m.label})]));
         if (m.duration) kids.push(el("span", {"class": "dur", text: m.duration}));
@@ -134,7 +134,7 @@
     var clips = el("div", {"class": "clips"});
     gal.extra.forEach(function (m) {
       var b = el("button", {type: "button", "aria-label": "Play " + m.label + " in the player"},
-        [el("img", {src: m.poster, alt: "", loading: "lazy"}), el("span", {}, [playIcon(), el("span", {text: m.label})]),
+        [el("img", {loading: "lazy", src: m.poster, alt: "", width: "640", height: "360"}), el("span", {}, [playIcon(), el("span", {text: m.label})]),
          m.note || m.duration ? el("small", {text: [m.duration, m.note].filter(Boolean).join(" · ")}) : null]);
       b.addEventListener("click", function () {
         pick(m, null); video.play().catch(function () {});
@@ -205,7 +205,10 @@
     var gal = mediaOf(g), media = gal.main;
     var preview = media.concat(gal.extra).filter(function (m) { return !m.cc && !m.img; })[0];
     // loading must be set before src: a src set first starts the download at once, and lazy loading never applies
-    var img = el("img", {loading: "lazy", decoding: "async", src: g.cover || (media[0] && media[0].poster), alt: g.title + " screenshot"});
+    // a 640 px WebP for the small card when the catalog has one (the store page keeps the full-size picture)
+    var attrs = {loading: "lazy", decoding: "async", width: "640", height: "360", src: g.cover || (media[0] && media[0].poster), alt: g.title + " screenshot"};
+    if (g.cover_small) { attrs.srcset = g.cover_small + " 640w, " + g.cover + " 1280w"; attrs.sizes = "(max-width: 700px) 100vw, 360px"; }
+    var img = el("img", attrs);
     var cover = el("div", {"class": "cover"}, [
       el("a", {href: "#game=" + g.id, "aria-label": g.title + " store page"}, [img]),
       el("span", {"class": "badge " + (g.audience === "public" ? "ready" : "test"), text: g.badge}),
@@ -278,7 +281,7 @@
       open.href = "#game=" + g.id; ai.href = g.links.ai;
       thumbs.textContent = "";
       shots.slice(0, 4).forEach(function (s) {
-        var b = el("button", {type: "button", "aria-label": "Show screenshot"}, [el("img", {src: url(s, true), alt: "", loading: "lazy"})]);
+        var b = el("button", {type: "button", "aria-label": "Show screenshot"}, [el("img", {loading: "lazy", src: url(s, true), alt: "", width: "640", height: "360"})]);
         b.addEventListener("click", function () { backdrop.src = url(s, true); stop(); });
         thumbs.appendChild(b);
       });

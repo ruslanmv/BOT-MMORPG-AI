@@ -100,7 +100,7 @@
           "label": "🔬 Test clip",
           "sub": "1:00 · new track",
           "src": "videos/supertuxkart-demo.mp4",
-          "poster": "videos/supertuxkart-demo.gif",
+          "poster": "videos/supertuxkart-demo.jpg",
           "duration": "1:00",
           "local": true
         }
@@ -445,7 +445,8 @@
         "images/gallery/gfootball-ball-1.jpg",
         "images/gallery/gfootball-ball-2.jpg",
         "images/gallery/gfootball-ball-3.jpg"
-      ]
+      ],
+      "cover_small": "images/catalog/640/gfootball.webp"
     },
     {
       "id": "xonotic-arena",
@@ -863,7 +864,8 @@
         "images/gallery/supertuxkart-play-3.jpg",
         "images/gallery/supertuxkart-play-4.jpg"
       ],
-      "kind": "runnable"
+      "kind": "runnable",
+      "cover_small": "images/catalog/640/supertuxkart-play.webp"
     },
     {
       "id": "connectx-bot",
@@ -971,7 +973,8 @@
         "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; real final-test game(s) from the game's official replay viewer; our bot is Player 1, playing the game's built-in bots."
       },
       "listed": true,
-      "screenshots": []
+      "screenshots": [],
+      "cover_small": "images/catalog/640/connectx-bot.webp"
     },
     {
       "id": "planet-wars-bot",
@@ -1079,7 +1082,8 @@
         "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; real final-test game(s) from the game's official replay viewer; our bot is Player 1, playing the game's built-in bots."
       },
       "listed": true,
-      "screenshots": []
+      "screenshots": [],
+      "cover_small": "images/catalog/640/planet-wars-bot.webp"
     },
     {
       "id": "hungry-geese-bot",
@@ -1187,7 +1191,8 @@
         "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; real final-test game(s) from the game's official replay viewer; our bot is Player 1, playing the game's built-in bots."
       },
       "listed": true,
-      "screenshots": []
+      "screenshots": [],
+      "cover_small": "images/catalog/640/hungry-geese-bot.webp"
     },
     {
       "id": "starcraft2-bot",
@@ -1324,7 +1329,8 @@
         "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our frozen bot plays a demonstration game against StarCraft II's built-in Very Hard AI on the owner's PC; real game footage cut to its fights; only the observer camera was moved; no people play"
       },
       "listed": true,
-      "screenshots": []
+      "screenshots": [],
+      "cover_small": "images/catalog/640/starcraft2-bot.webp"
     },
     {
       "id": "metadrive-traffic",
@@ -3109,7 +3115,8 @@
       },
       "listed": true,
       "screenshots": [],
-      "kind": "runnable"
+      "kind": "runnable",
+      "cover_small": "images/catalog/640/miniworld-play.webp"
     },
     {
       "id": "lux-ai-2021-bot",
@@ -3213,7 +3220,8 @@
         "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; real final-test game(s) from the game's official replay viewer; our bot is Team 0, playing the game's built-in bots."
       },
       "listed": true,
-      "screenshots": []
+      "screenshots": [],
+      "cover_small": "images/catalog/640/lux-ai-2021-bot.webp"
     },
     {
       "id": "rps-bot",
@@ -3284,7 +3292,8 @@
       ],
       "tutorial": null,
       "listed": true,
-      "screenshots": []
+      "screenshots": [],
+      "cover_small": "images/catalog/640/rps-bot.webp"
     },
     {
       "id": "battlesnake-bot",
@@ -3388,7 +3397,8 @@
         "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our planner bot (blue) plays a final-test game against BOT-MMORPG-AI's simple 'safe' test snake (grey) on the official Battlesnake board; no people play"
       },
       "listed": true,
-      "screenshots": []
+      "screenshots": [],
+      "cover_small": "images/catalog/640/battlesnake-bot.webp"
     },
     {
       "id": "robocode-bot",
@@ -3463,7 +3473,8 @@
       ],
       "tutorial": null,
       "listed": true,
-      "screenshots": []
+      "screenshots": [],
+      "cover_small": "images/catalog/640/robocode-bot.webp"
     },
     {
       "id": "lux-ai-s3-bot",
@@ -3538,7 +3549,8 @@
       ],
       "tutorial": null,
       "listed": true,
-      "screenshots": []
+      "screenshots": [],
+      "cover_small": "images/catalog/640/lux-ai-s3-bot.webp"
     },
     {
       "id": "0ad-bot",
@@ -3652,7 +3664,8 @@
         "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; a replay, in the real game, of our bot's logged final-test fight against a scripted enemy (6 vs 6); filmed on the owner's PC; no people play"
       },
       "listed": true,
-      "screenshots": []
+      "screenshots": [],
+      "cover_small": "images/catalog/640/0ad-bot.webp"
     },
     {
       "id": "wesnoth-picker",
@@ -3768,7 +3781,8 @@
       "screenshots": [],
       "featured": false,
       "listed": true,
-      "kind": null
+      "kind": null,
+      "cover_small": "images/catalog/640/wesnoth-picker.webp"
     },
     {
       "id": "screeps-bot",
@@ -3842,7 +3856,8 @@
       ],
       "tutorial": null,
       "listed": true,
-      "screenshots": []
+      "screenshots": [],
+      "cover_small": "images/catalog/640/screeps-bot.webp"
     },
     {
       "id": "neural-mmo-bot",
@@ -3961,7 +3976,8 @@
         "approval": "owner approved this exact video, 2026-12-24 (record df5ec037…)"
       },
       "listed": true,
-      "screenshots": []
+      "screenshots": [],
+      "cover_small": "images/catalog/640/neural-mmo-bot.webp"
     },
     {
       "id": "openttd-bot",
@@ -4079,7 +4095,8 @@
         "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our AI runs the only company on the map through OpenTTD's official AI interface; a replay of final-test map 2000; the game's fast-forward between early 1990 and late 1992 is cut out"
       },
       "listed": true,
-      "screenshots": []
+      "screenshots": [],
+      "cover_small": "images/catalog/640/openttd-bot.webp"
     }
   ]
 }
