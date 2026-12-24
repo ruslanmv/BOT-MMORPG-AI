@@ -1,0 +1,20 @@
+{
+  "_about": "Which game windows the pc_control tools may see (capture) and drive (input). Input only where bots are allowed: local bot lobbies, our own servers, games built for bots (CLAUDE.md). The owner switches input on per PC with BOTMMO_PC_CONTROL=1. Every action is logged to .dev-data/pc_control/audit.jsonl.",
+  "capture": {
+    "sc2_x64.exe": {"game": "StarCraft II", "note": "official AI API games; publish nothing without the owner's review"},
+    "pyrogenesis.exe": {"game": "0 A.D."},
+    "fgfs.exe": {"game": "FlightGear"},
+    "veloren-voxygen.exe": {"game": "Veloren"},
+    "rocketleague.exe": {"game": "Rocket League", "note": "RLBot offline matches only; research_only"}
+  },
+  "input": {
+    "dota2.exe": {"game": "Dota 2", "scope": "menus of LOCAL bot lobbies only (PLAY DOTA, Custom Lobbies, Create, broadcast channel, Start, Back to Lobby); never matchmaking; heroes are played by Valve's bot API"},
+    "spring.exe": {"game": "Beyond All Reason", "scope": "our offline AI-vs-AI matches"}
+  },
+  "never": [
+    "GenshinImpact.exe", "YuanShen.exe", "HoYoPlay.exe",
+    "Gw2-64.exe", "Gw2.exe",
+    "GTA5.exe", "GTA5_Enhanced.exe", "PlayGTAV.exe",
+    "FortniteClient-Win64-Shipping.exe", "r5apex.exe", "Warframe.x64.exe", "PathOfExile.exe", "aces.exe", "WorldOfTanks.exe"
+  ]
+}

@@ -28,6 +28,7 @@ with Claude Code through the repository's ``.mcp.json``.
 from __future__ import annotations
 
 import ipaddress
+import base64
 import json
 import re
 import os
@@ -2183,6 +2184,13 @@ def t_smartbase_job(a: dict[str, Any]) -> dict[str, Any]:
 
 
 def _result_content(value: Any) -> list[dict[str, Any]]:
+    if isinstance(value, dict) and value.get(
+        "_image_png"
+    ):  # pc_screenshot: the picture itself, for vision models
+        meta = {k: v for k, v in value.items() if k != "_image_png"}
+        data = base64.b64encode(Path(value["_image_png"]).read_bytes()).decode()
+        return [{"type": "text", "text": clip(json.dumps(meta, indent=2, default=str))},
+                {"type": "image", "data": data, "mimeType": "image/png"}]  # fmt: skip
     text = value if isinstance(value, str) else json.dumps(value, indent=2, default=str)
     return [{"type": "text", "text": clip(text)}]
 
@@ -2483,6 +2491,109 @@ def t_system_health(_: dict[str, Any]) -> Any:
         raise ToolError(
             f"health check failed: {clip(r.get('stderr', '') or r.get('stdout', ''), 1500)}"
         ) from None
+
+
+def _pc_control():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "pc_control", REPO / "devtools" / "pc_control" / "control.py"
+    )
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _pc(call):
+    pc = _pc_control()
+    try:
+        return call(pc)
+    except pc.ControlError as e:
+        raise ToolError(str(e)) from None
+
+
+@tool(
+    "pc_windows",
+    "Game windows on this Windows PC that devtools/pc_control/policy.json lists (other apps stay private), with "
+    "whether input is allowed. Step 1 of driving a game: pc_windows -> pc_screenshot -> pc_click/pc_key -> "
+    "pc_screenshot to check. Guide: docs/pc-control.md.",
+    _obj({}, []),
+)
+def t_pc_windows(_: dict[str, Any]) -> Any:
+    return _pc(lambda pc: pc.windows())
+
+
+@tool(
+    "pc_screenshot",
+    "One frame of a listed game window's OWN pixels (Windows Graphics Capture: windows in front never appear, cursor "
+    "hidden), returned as an image. pc_click/pc_key take x, y in this image's pixels.",
+    _obj(
+        {
+            "exe": {"type": "string", "description": "e.g. dota2.exe"},
+            "width": {
+                "type": "integer",
+                "minimum": 320,
+                "maximum": 1920,
+                "default": 1280,
+            },
+        },
+        ["exe"],
+    ),  # fmt: skip
+)
+def t_pc_screenshot(a: dict[str, Any]) -> Any:
+    meta = _pc(lambda pc: pc.screenshot(a["exe"], None, int(a.get("width", 1280))))
+    return {**meta, "_image_png": meta["png"]}
+
+
+@tool(
+    "pc_click",
+    "Left click at (x, y) of the last pc_screenshot (same width) inside a game window. Only executables policy.json "
+    "allows for input, only with BOTMMO_PC_CONTROL=1 on the PC, never games whose rules forbid bots. Logged.",
+    _obj(
+        {
+            "exe": {"type": "string"},
+            "x": {"type": "number"},
+            "y": {"type": "number"},
+            "width": {"type": "integer", "default": 1280},
+            "why": {"type": "string"},
+        },
+        ["exe", "x", "y", "why"],
+    ),  # fmt: skip
+)
+def t_pc_click(a: dict[str, Any]) -> Any:
+    return _pc(
+        lambda pc: pc.click(
+            a["exe"], a["x"], a["y"], int(a.get("width", 1280)), a.get("why", "")
+        )
+    )
+
+
+@tool(
+    "pc_key",
+    "One plain key (enter, escape, tab, space, arrows, a-z, 0-9) to a game window; same rules as pc_click.",
+    _obj(
+        {
+            "exe": {"type": "string"},
+            "key": {"type": "string"},
+            "why": {"type": "string"},
+        },
+        ["exe", "key", "why"],
+    ),
+)
+def t_pc_key(a: dict[str, Any]) -> Any:
+    return _pc(lambda pc: pc.key(a["exe"], a["key"], a.get("why", "")))
+
+
+@tool(
+    "pc_move_window",
+    "Move a listed game window (e.g. -3000,0 keeps a fast AI match off screen while another game is filmed).",
+    _obj(
+        {"exe": {"type": "string"}, "x": {"type": "integer"}, "y": {"type": "integer"}},
+        ["exe", "x", "y"],
+    ),
+)
+def t_pc_move_window(a: dict[str, Any]) -> Any:
+    return _pc(lambda pc: pc.move_window(a["exe"], a["x"], a["y"]))
 
 
 @tool(
