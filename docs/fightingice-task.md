@@ -65,3 +65,7 @@ Lessons: the game's data is 15 frames late, so reacting to a 5-frame kick is imp
 back key is held continuously. Rhythm punishing does damage but leaves us open; spacing defends but rarely hits. Next:
 combine them (guard by default in range, punish only in the predicted recovery window, long kick in its band), then a
 small parameter search (window, punish move, band edges) as the hourly step.
+- **Combo mode (design, 2026-12-24 07:30):** guard by default in range, punish in the predicted recovery window (data is 15
+  frames late: a kick seen as just started is really in recovery), long kick in its band, and walk-in-and-kick pressure when
+  the opponent has not attacked for 20 frames. Fast mode: 6/6 and 5/6 vs the probe, 4/6 vs MctsAi23i. **Normal speed: 6/6 vs
+  the probe, 4/6 vs MctsAi23i** (all 3 losses as P1, all 3 wins as P2: a side effect to find before freezing).
