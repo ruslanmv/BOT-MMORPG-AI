@@ -56,3 +56,9 @@ CC-BY-SA) is the existing test world; v1 only *recognises* screens (`autoteach-f
 - Next: a **closed-loop teacher** that reads its own position from the **minimap** (the whole 80x40 map is shown, the
   player is a white dot, enemies red dots) and follows the route; record that run as the one lesson; then the
   teach-and-repeat agent (pictures only) and the test. `devtools/flare_quest/probe.py` runs key plans with screenshots.
+
+## M1 progress (2026-12-24, night)
+- `dev_mode=1` (set in the run's own profile copy before the game starts) draws only a crosshair at the hero; the
+  position text did not appear by itself (screenshot checked). Next: find the dev-HUD toggle / console command that
+  prints the hero position; fallback: the minimap's white player dot (whole 80x40 River Trail fits the minimap).
+- Reusable: `route.py` (A* on collision layers), `probe.py`; leg Arrival → River Trail by keys (S 4 s, D 4 s).
