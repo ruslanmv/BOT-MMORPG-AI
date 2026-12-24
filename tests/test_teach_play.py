@@ -1,0 +1,289 @@
+"""Teach it to play (CarRacing): recording, play-test rule, own-model ▶ Play, routes and UI (docs/teach-to-play.md).
+
+A tiny fake CarRacing (a straight track, simple car physics) stands in for gymnasium so this runs in CI."""
+
+from __future__ import annotations
+
+import json
+import re
+import time
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+from bot_mmorpg.plugins.gameplay import teach_play as tp
+from bot_mmorpg.plugins.gameplay.adapter import Observation
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class _Hull:
+    def __init__(self):
+        self.position = [0.0, 0.0]
+        self.linearVelocity = (0.0, 0.0)
+
+    def GetWorldVector(self, v):  # facing +y
+        return (0.0, 1.0)
+
+
+class FakeCarRacing:
+    """Enough of the adapter + env.unwrapped for the teacher and the ControlLoop."""
+
+    game_id = "carracing"
+
+    def __init__(self):
+        track = [(0.0, 0.0, 3.0 * np.sin(k / 6.0), float(k)) for k in range(200)]
+        self.env = SimpleNamespace(
+            unwrapped=SimpleNamespace(track=track, car=SimpleNamespace(hull=_Hull()))
+        )
+        self.steps, self.done, self.stopped = 0, False, False
+        self.rng = np.random.default_rng(0)
+
+    def reset(self, seed, challenge):
+        self.steps, self.done = 0, False
+        self.rng = np.random.default_rng(seed)
+        self.env.unwrapped.car.hull.position = [0.0, 0.0]
+        return self.observe()
+
+    def observe(self):
+        img = self.rng.integers(
+            0, 255, (96, 96, 3), dtype=np.uint8
+        )  # every picture different
+        return Observation(self.steps, time.monotonic(), img[:84], {"speed": 20.0})
+
+    def allowed_actions(self):
+        from bot_mmorpg.plugins.gameplay.adapter import ActionSpec
+
+        return [
+            ActionSpec("steer", -1, 1),
+            ActionSpec("gas", 0, 1),
+            ActionSpec("brake", 0, 1),
+        ]
+
+    def step(self, action):
+        h = self.env.unwrapped.car.hull
+        h.position = [h.position[0] + 0.3 * action["steer"], h.position[1] + 1.0]
+        self.steps += 1
+        self.done = self.steps >= 60
+
+    def status(self):
+        return {
+            "done": self.done,
+            "progress": round(self.steps / 100, 4),
+            "steps": self.steps,
+            "grass_share": 0.0,
+        }
+
+    def evaluator_truth(self):
+        return {}
+
+    def stop(self):
+        self.stopped = True
+
+
+def _wait(t):
+    for _ in range(200):
+        if not t.busy():
+            return t.status()
+        time.sleep(0.05)
+    raise AssertionError("still busy")
+
+
+def test_teach_records_a_dataset_the_runner_can_read(tmp_path):
+    from bot_mmorpg.plugins.ai_training import dataset as ds
+
+    t = tp.TeachPlay(tmp_path, adapter_factory=FakeCarRacing, steps=60)
+    st = t.start_record("quick")
+    assert st["phase"] == "recording" and st["total"] == tp.EFFORT_TRACKS["quick"]
+    st = _wait(t)
+    assert st["phase"] == "recorded", st
+    rep = ds.inspect_dataset(tmp_path / "premium" / "datasets", st["dataset_id"])
+    assert rep["ok"] and rep["frames"] == st["frames"] > 0
+    assert set(rep["provenance"]) == {
+        "teacher_simulator"
+    }  # labels come from the simulator's teacher
+    assert list(rep["class_counts"]) == tp.CLASSES and rep["frame_shape"] == [84, 96, 3]
+    sel = st["selection"]  # sent unchanged to the existing /premium/plan
+    assert sel["dataset_id"] == st["dataset_id"] and sel["teacher_route"] == "none"
+    assert sel["effort"] == "quick" and sel["task_id"] == "scene_recognition"
+
+
+def test_plan_for_the_recording_uses_the_normal_hash_checked_plan(tmp_path):
+    from bot_mmorpg.plugins.ai_training.advisor import propose_plan
+
+    t = tp.TeachPlay(tmp_path, adapter_factory=FakeCarRacing, steps=40)
+    t.start_record("quick")
+    st = _wait(t)
+    p = propose_plan(st["selection"]).validate()
+    assert p.dataset_id == st["dataset_id"] and len(p.plan_hash) == 64
+
+
+def test_play_test_rule_is_the_pre_declared_g05_rule():
+    straight = {"progress": 0.08, "grass": 0.7}
+    assert tp.verdict({"progress": 0.58, "grass": 0.0}, straight) == "PASS"
+    assert (
+        tp.verdict({"progress": 0.30, "grass": 0.0}, straight) == "FAIL"
+    )  # under 0.40
+    assert (
+        tp.verdict({"progress": 0.58, "grass": 0.30}, straight) == "FAIL"
+    )  # too much grass
+    assert (
+        tp.verdict({"progress": 0.45, "grass": 0.0}, {"progress": 0.30, "grass": 0.0})
+        == "FAIL"
+    )  # not +0.25
+    assert [tp.steer_bin(s) for s in (-0.9, -0.3, 0.0, 0.3, 0.9)] == tp.CLASSES
+
+
+def _own_model(root: Path, job: str, verdict: str) -> Path:
+    b = root / "premium" / "runs" / job / "bundle"
+    b.mkdir(parents=True)
+    man = tp.play_manifest(
+        job,
+        {
+            "student": {"progress": 0.6, "grass": 0.0},
+            "straight": {"progress": 0.1, "grass": 0.7},
+        },
+        verdict,
+    )
+    (b / "play_manifest.json").write_text(json.dumps(man))
+    return b
+
+
+def test_only_own_models_that_passed_join_play(tmp_path, monkeypatch):
+    from bot_mmorpg.plugins.gameplay import packages
+    from bot_mmorpg.plugins.gameplay.play import PlayManager
+
+    _own_model(tmp_path, "job_pass", "PASS")
+    _own_model(tmp_path, "job_fail", "FAIL")
+    monkeypatch.setitem(
+        packages.PLAYERS,
+        "carracing",
+        (lambda: (True, ""), packages.PLAYERS["carracing"][1]),
+    )
+    mgr = PlayManager(tmp_path)
+    rows = {r["job_id"]: r for r in packages.register_mine(mgr, tmp_path)}
+    assert rows["job_pass"]["playable"] and not rows["job_fail"]["playable"]
+    assert rows["job_fail"]["reason"] == "its play test did not pass"
+    ids = {p["policy_id"] for p in mgr.policies()}
+    assert ids == {"mine:job_pass"}
+    man = json.loads(
+        (tmp_path / "premium/runs/job_pass/bundle/play_manifest.json").read_text()
+    )
+    assert (
+        man["origin"] == "mine"
+        and man["kind"] == "runnable"
+        and man["schema"] == "play-package.v1"
+    )
+    # downloaded packages still need the approved list: an own manifest in the store folder is ignored there
+    assert packages.scan(tmp_path) == []
+
+
+def test_own_models_need_the_game_installed(tmp_path, monkeypatch):
+    from bot_mmorpg.plugins.gameplay import packages
+    from bot_mmorpg.plugins.gameplay.play import PlayManager
+
+    _own_model(tmp_path, "job_pass", "PASS")
+    monkeypatch.setitem(
+        packages.PLAYERS,
+        "carracing",
+        (lambda: (False, packages.GET_FIRST), packages.PLAYERS["carracing"][1]),
+    )
+    mgr = PlayManager(tmp_path)
+    (row,) = packages.register_mine(mgr, tmp_path)
+    assert (
+        not row["playable"]
+        and row["reason"] == packages.GET_FIRST
+        and mgr.policies() == []
+    )
+
+
+def test_play_test_needs_a_trained_model(tmp_path):
+    t = tp.TeachPlay(tmp_path, adapter_factory=FakeCarRacing, steps=40)
+    with pytest.raises(FileNotFoundError):
+        t.start_test("job_missing")
+
+
+def test_teach_routes_need_a_token_to_control_and_are_allowlisted(tmp_path):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from bot_mmorpg.plugins.gameplay.api import make_play_router
+    from bot_mmorpg.plugins.gameplay.play import PlayManager
+
+    t = tp.TeachPlay(tmp_path, adapter_factory=FakeCarRacing, steps=40)
+    app = FastAPI()
+    app.include_router(
+        make_play_router(
+            expected_token="tok",
+            manager=PlayManager(tmp_path),
+            teach=t,
+            mine=lambda: [],
+        ),
+        prefix="/premium",
+    )
+    c = TestClient(app)
+    assert (
+        c.post("/premium/play/teach/record", json={"effort": "quick"}).status_code
+        == 401
+    )
+    assert c.post("/premium/play/teach/test", json={"job_id": "x"}).status_code == 401
+    assert (
+        c.post(
+            "/premium/play/teach/record",
+            json={"effort": "quick"},
+            headers={"x-auth-token": "tok"},
+        ).status_code
+        == 200
+    )
+    _wait(t)
+    s = c.get("/premium/play/teach/status", headers={"x-auth-token": "tok"}).json()
+    assert s["phase"] == "recorded" and s["busy"] is False and s["mine"] == []
+    assert (
+        c.post(
+            "/premium/play/teach/test",
+            json={"job_id": "nope"},
+            headers={"x-auth-token": "tok"},
+        ).status_code
+        == 404
+    )
+    rust = (ROOT / "src-tauri" / "src" / "main.rs").read_text(encoding="utf-8")
+    for route in (
+        '("GET", ["play", "teach", "status"])',
+        '("POST", ["play", "teach", "record"])',
+        '("POST", ["play", "teach", "test"])',
+        '("POST", ["play", "teach", "stop"])',
+    ):
+        assert route in rust
+    assert (
+        '!premium_route_allowed("POST", "/premium/play/teach/install")' in rust
+    )  # no install route
+
+
+def test_ui_sub_tab_is_additive_and_safe():
+    html = (ROOT / "tauri-ui" / "index.html").read_text(encoding="utf-8")
+    js = (ROOT / "tauri-ui" / "js" / "teachplay.js").read_text(encoding="utf-8")
+    assert 'data-sub="play"' in html and 'id="mh-play-view"' in html
+    assert html.index('src="./js/modelstore.js"') < html.index(
+        'src="./js/teachplay.js"'
+    )
+    assert (
+        'data-sub="mine"' in html and 'data-sub="store"' in html
+    )  # the old sub-tabs stay
+    assert "innerHTML" not in js and "insertAdjacentHTML" not in js
+    assert set(re.findall(r'invoke\("([a-z_]+)"', js)) == {"premium_api"}
+    # training goes only through the existing, hash-approved plan + job routes
+    assert (
+        '"/premium/plan"' in js
+        and '"/premium/jobs"' in js
+        and "approved_hash: st.plan.plan_hash" in js
+    )
+    for route in (
+        "/premium/play/teach/status",
+        "/premium/play/teach/record",
+        "/premium/play/teach/test",
+        "/premium/play/start",
+        "/premium/play/stop",
+    ):
+        assert route in js

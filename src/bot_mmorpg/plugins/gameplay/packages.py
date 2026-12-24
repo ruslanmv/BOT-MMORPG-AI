@@ -229,7 +229,9 @@ def register_installed(manager: PlayManager, data_root: Path) -> List[Dict[str, 
     return rows
 
 
-def register_mine(manager: PlayManager, data_root: Path, known: Optional[set] = None) -> List[Dict[str, Any]]:
+def register_mine(
+    manager: PlayManager, data_root: Path, known: Optional[set] = None
+) -> List[Dict[str, Any]]:
     """The user's own models that passed their play test (Teach it to play, ``origin: mine``) join ▶ Play.
 
     Only CarRacing for now, only with a PASS verdict written by the app's own play test, and only if the game is
@@ -242,13 +244,24 @@ def register_mine(manager: PlayManager, data_root: Path, known: Optional[set] = 
         r["playable"] = False
         if r["verdict"] != "PASS":
             r["reason"] = "its play test did not pass"
-        elif r["game_id"] != teach_play.GAME_ID or r["game_id"] not in ALLOWED_OFFLINE_GAMES:
+        elif (
+            r["game_id"] != teach_play.GAME_ID
+            or r["game_id"] not in ALLOWED_OFFLINE_GAMES
+        ):
             r["reason"] = COMING_SOON
         else:
             ok, why = PLAYERS[r["game_id"]][0]()
             r["playable"], r["reason"] = ok, why
             if ok and r["policy_id"] not in known:
                 folder = Path(r["folder"])
-                pol = _carracing_policy(folder, _read(folder / "play_manifest.json") or {})
-                manager.register(dataclasses.replace(pol, policy_id=r["policy_id"], title="CarRacing: my own AI drives"))
+                pol = _carracing_policy(
+                    folder, _read(folder / "play_manifest.json") or {}
+                )
+                manager.register(
+                    dataclasses.replace(
+                        pol,
+                        policy_id=r["policy_id"],
+                        title="CarRacing: my own AI drives",
+                    )
+                )
     return rows

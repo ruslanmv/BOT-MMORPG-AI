@@ -29,7 +29,13 @@ from typing import Any, Callable, Dict, List, Optional
 
 GAME_ID = "carracing"
 CLASSES = ["hard_left", "left", "straight", "right", "hard_right"]
-STEER_VALUES = {"hard_left": -0.8, "left": -0.35, "straight": 0.0, "right": 0.35, "hard_right": 0.8}
+STEER_VALUES = {
+    "hard_left": -0.8,
+    "left": -0.35,
+    "straight": 0.0,
+    "right": 0.35,
+    "hard_right": 0.8,
+}
 EFFORT_TRACKS = {"quick": 12, "balanced": 24, "thorough": 40}
 EVERY = 2  # save every 2nd frame
 BLOCK = 40  # frames per dataset episode (consecutive)
@@ -110,9 +116,17 @@ def play_manifest(job_id: str, results: Dict[str, Any], v: str) -> Dict[str, Any
         "origin": "mine",  # trained on this PC by its user; never uploaded
         "game_id": GAME_ID,
         "job_id": job_id,
-        "controller": {"kind": "hybrid", "note": "the model steers from the picture; gas and brake follow a shared speed rule"},
+        "controller": {
+            "kind": "hybrid",
+            "note": "the model steers from the picture; gas and brake follow a shared speed rule",
+        },
         "action_space": [{"steer_classes": dict(STEER_VALUES)}],
-        "evidence": {"metric": "track_covered", "verdict": v, "pass_rule": RULE_TEXT, **results},
+        "evidence": {
+            "metric": "track_covered",
+            "verdict": v,
+            "pass_rule": RULE_TEXT,
+            **results,
+        },
         "created": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     }
 
@@ -142,7 +156,9 @@ class TeachPlay:
             return self._factory()
         from .games.carracing import CarRacingAdapter
 
-        return CarRacingAdapter(render="rgb_array")  # off-screen: teaching and testing need no window
+        return CarRacingAdapter(
+            render="rgb_array"
+        )  # off-screen: teaching and testing need no window
 
     def _n_steps(self) -> int:
         from .games import carracing
@@ -175,8 +191,16 @@ class TeachPlay:
     # ------------------------------------------------------------ 1. Teach
     def start_record(self, effort: str = "balanced") -> Dict[str, Any]:
         tracks = EFFORT_TRACKS.get(effort, EFFORT_TRACKS["balanced"])
-        dataset_id = "carracing-play-" + datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
-        self.state = {"phase": "recording", "done": 0, "total": tracks, "dataset_id": dataset_id, "effort": effort}
+        dataset_id = "carracing-play-" + datetime.now(timezone.utc).strftime(
+            "%Y%m%d-%H%M%S"
+        )
+        self.state = {
+            "phase": "recording",
+            "done": 0,
+            "total": tracks,
+            "dataset_id": dataset_id,
+            "effort": effort,
+        }
         return self._run(lambda: self._record(dataset_id, tracks, effort))
 
     def _record(self, dataset_id: str, tracks: int, effort: str) -> None:
@@ -189,7 +213,9 @@ class TeachPlay:
             ad = self._adapter()
             frames: List[Any] = []
             labels: List[int] = []
-            base = random.Random(time.time_ns()).randrange(10_000, 1_000_000)  # new tracks every time
+            base = random.Random(time.time_ns()).randrange(
+                10_000, 1_000_000
+            )  # new tracks every time
             for k in range(tracks):
                 if self._stop.is_set():
                     raise RuntimeError("stopped")
@@ -203,13 +229,17 @@ class TeachPlay:
                     s = teacher.steer(u)
                     obs = ad.observe()
                     act_s = s
-                    if push["left"] <= 0 and rnd.random() < 0.02:  # a short push off the line
+                    if (
+                        push["left"] <= 0 and rnd.random() < 0.02
+                    ):  # a short push off the line
                         push.update(left=rnd.randint(4, 10), s=rnd.choice([-0.8, 0.8]))
                     if push["left"] > 0:
                         push["left"] -= 1
                         act_s = push["s"]  # not saved as an example
                     elif step % EVERY == 0:
-                        ep_f.append(np.ascontiguousarray(obs.image[:84, :96], dtype=np.uint8))
+                        ep_f.append(
+                            np.ascontiguousarray(obs.image[:84, :96], dtype=np.uint8)
+                        )
                         ep_l.append(CLASSES.index(steer_bin(s)))
                     ad.step({"steer": act_s, **speed_rule(obs.info["speed"])})
                     if ad.status()["done"]:
@@ -233,11 +263,23 @@ class TeachPlay:
                     f, lab = ep_f[start : start + BLOCK], ep_l[start : start + BLOCK]
                     if len(f) < 4:
                         continue
-                    w.add_episode(f"ep-{e:04d}", np.stack(f), np.array(lab, np.int64), provenance="teacher_simulator")
+                    w.add_episode(
+                        f"ep-{e:04d}",
+                        np.stack(f),
+                        np.array(lab, np.int64),
+                        provenance="teacher_simulator",
+                    )
                     n, e = n + len(f), e + 1
             w.save()
-            counts = {c: sum(lab.count(i) for lab in labels) for i, c in enumerate(CLASSES)}
-            self._set(phase="recorded", frames=n, per_class=counts, selection=selection(dataset_id, effort))
+            counts = {
+                c: sum(lab.count(i) for lab in labels) for i, c in enumerate(CLASSES)
+            }
+            self._set(
+                phase="recorded",
+                frames=n,
+                per_class=counts,
+                selection=selection(dataset_id, effort),
+            )
         except Exception as err:  # noqa: BLE001 - shown to the user, never hidden
             self._set(phase="error", error=f"{type(err).__name__}: {err}")
 
@@ -251,16 +293,27 @@ class TeachPlay:
         b = self.bundle_dir(job_id)
         if not (b / "student_manifest.json").is_file():
             raise FileNotFoundError("no trained model for this job yet")
-        self.state = {"phase": "testing", "done": 0, "total": 2 * self.test_tracks, "job_id": job_id}
+        self.state = {
+            "phase": "testing",
+            "done": 0,
+            "total": 2 * self.test_tracks,
+            "job_id": job_id,
+        }
         return self._run(lambda: self._test(job_id, b))
 
     def _drive(self, ad, policy, seed: int) -> Dict[str, float]:
         from .adapter import ControlLoop, EventRecorder
 
         rec = EventRecorder(None)
-        r = ControlLoop(ad, policy, "hybrid", rec, max_steps=self._n_steps() + 5).run(seed, "play-test")
+        r = ControlLoop(ad, policy, "hybrid", rec, max_steps=self._n_steps() + 5).run(
+            seed, "play-test"
+        )
         st = r["status"]
-        return {"progress": float(st.get("progress", 0.0)), "grass": float(st.get("grass_share", 1.0)), "reason": r.get("reason")}
+        return {
+            "progress": float(st.get("progress", 0.0)),
+            "grass": float(st.get("grass_share", 1.0)),
+            "reason": r.get("reason"),
+        }
 
     def _test(self, job_id: str, folder: Path) -> None:
         from .games import carracing
@@ -277,17 +330,36 @@ class TeachPlay:
                 seed = base + k
                 s = self._drive(ad, student(ad), seed)
                 self._set(done=2 * k + 1)
-                b = self._drive(ad, lambda obs: {"steer": 0.0, **carracing.speed_rule(obs.info["speed"])}, seed)
+                b = self._drive(
+                    ad,
+                    lambda obs: {
+                        "steer": 0.0,
+                        **carracing.speed_rule(obs.info["speed"]),
+                    },
+                    seed,
+                )
                 self._set(done=2 * k + 2)
                 rows.append({"seed": seed, "student": s, "straight": b})
             ad.stop()
             mean = lambda who, key: round(sum(r[who][key] for r in rows) / len(rows), 4)  # noqa: E731
-            st = {"progress": mean("student", "progress"), "grass": mean("student", "grass")}
-            bl = {"progress": mean("straight", "progress"), "grass": mean("straight", "grass")}
+            st = {
+                "progress": mean("student", "progress"),
+                "grass": mean("student", "grass"),
+            }
+            bl = {
+                "progress": mean("straight", "progress"),
+                "grass": mean("straight", "grass"),
+            }
             v = verdict(st, bl)
-            out = play_manifest(job_id, {"student": st, "straight": bl, "tracks": rows}, v)
-            (folder / "play_manifest.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
-            self._set(phase="tested", verdict=v, student=st, straight=bl, rule=RULE_TEXT)
+            out = play_manifest(
+                job_id, {"student": st, "straight": bl, "tracks": rows}, v
+            )
+            (folder / "play_manifest.json").write_text(
+                json.dumps(out, indent=1), encoding="utf-8"
+            )
+            self._set(
+                phase="tested", verdict=v, student=st, straight=bl, rule=RULE_TEXT
+            )
         except Exception as err:  # noqa: BLE001
             self._set(phase="error", error=f"{type(err).__name__}: {err}")
 

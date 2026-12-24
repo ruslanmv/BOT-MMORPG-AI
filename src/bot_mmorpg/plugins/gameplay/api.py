@@ -85,7 +85,9 @@ def make_play_router(
     # Teach it to play (docs/teach-to-play.md): Teach -> (existing /premium/plan + /premium/jobs) -> Play test.
     def need_teach():
         if teach is None:
-            raise HTTPException(status_code=404, detail="Teach it to play is not available")
+            raise HTTPException(
+                status_code=404, detail="Teach it to play is not available"
+            )
         return teach
 
     @router.get("/teach/status")
@@ -95,7 +97,9 @@ def make_play_router(
         return {**t.status(), "busy": t.busy(), "mine": mine() if mine else []}
 
     @router.post("/teach/record")
-    async def teach_record(body: TeachRecordBody, x_auth_token: Optional[str] = Header(default=None)):
+    async def teach_record(
+        body: TeachRecordBody, x_auth_token: Optional[str] = Header(default=None)
+    ):
         control(x_auth_token)
         try:
             return need_teach().start_record(body.effort)
@@ -103,7 +107,9 @@ def make_play_router(
             raise HTTPException(status_code=409, detail=str(e)) from e
 
     @router.post("/teach/test")
-    async def teach_test(body: TeachTestBody, x_auth_token: Optional[str] = Header(default=None)):
+    async def teach_test(
+        body: TeachTestBody, x_auth_token: Optional[str] = Header(default=None)
+    ):
         control(x_auth_token)
         try:
             return need_teach().start_test(body.job_id)
