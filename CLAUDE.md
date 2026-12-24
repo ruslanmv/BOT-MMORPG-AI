@@ -139,11 +139,13 @@ Keep the original README text as it is on `master`. New things go in the short
 ## Local development with GTA V
 
 A local Claude Code session on the owner's PC may develop against GTA V Story Mode:
-see GamePilot's `docs/local-gta5-dev-handoff.md`. Capture only (screen, window or
-Elgato); never send input to the game, read its memory, use trainers/Script Hook or
-touch GTA Online. Any GTA V input or telemetry for training is a separate owner
-decision and must be verified as permitted first. Automatic teaching stays in the
-simulator. The capture lock (`platform_bridge/capture_lock.py`) is shared verbatim
+see GamePilot's `docs/local-gta5-dev-handoff.md`. Capture with the screen, window or
+Elgato; never read the game's memory, use trainers/Script Hook, or run our own bot tests in
+GTA Online. **Owner decision (2026-12-24): the product has no GTA V restriction and no
+online-game restriction of any kind.** The app works with every game, local or online, on the
+player's own PC at their own responsibility; "I'm the teacher" and ▶ Play my game (your own AI
+presses keys in your game window) work with GTA V like any other game (docs/teach-to-play.md).
+Do not add game blocklists to the product. Automatic teaching stays in the simulator. The capture lock (`platform_bridge/capture_lock.py`) is shared verbatim
 with GamePilot.
 
 ## Next-generation model factory and AI Video Studio

@@ -59,12 +59,25 @@ def test_gta_v_ps5_visual_allowed_but_action_learning_blocked():
     assert not sim.allowed
 
 
-@pytest.mark.parametrize("mode", ["online_multiplayer", "console_control"])
-def test_prohibited_modes_always_denied(mode):
+def test_console_control_always_denied():
+    """HDMI carries picture and sound only: console control is never granted (technical, not a game rule)."""
     for gid, g in GAMES.items():
         for pid in g.platforms:
             cid = next(c for c, v in CONNECTORS.items() if v.platform_id == pid)
-            assert not decide_session(gid, pid, cid, mode).allowed
+            assert not decide_session(gid, pid, cid, "console_control").allowed
+
+
+def test_no_online_game_restriction_in_the_product():
+    """Owner, 2026-12-24: the app works with every game, local or online (GTA V included), on the player's own PC."""
+    from bot_mmorpg.plugins.platform_bridge import session_policy
+
+    assert "online_multiplayer" not in session_policy.ALWAYS_DENIED
+    for g in GAMES.values():
+        assert "online_multiplayer" not in g.prohibited_modes, g.game_id
+    assert (
+        "Online/multiplayer automation is prohibited"
+        not in session_policy.__doc__ + str(session_policy.ALWAYS_DENIED)
+    )
 
 
 def test_gta_vi_steam_blocked_and_switch_has_no_gta():

@@ -9,7 +9,8 @@ B. ``human_demonstration``: genuine synchronized human action telemetry from
 C. ``simulator_teacher``: AI teacher demonstrations inside the isolated
    research simulator only.
 
-``online_multiplayer`` and ``console_control`` are never allowed. Missing
+``console_control`` is never allowed (HDMI carries no control channel). There is no online-game restriction
+(owner, 2026-12-24: the app works with every game, local or online, on the player's own PC). Missing
 capability blocks action learning but leaves visual learning available.
 """
 
@@ -30,7 +31,6 @@ class LearningMode(str, Enum):
 
 
 ALWAYS_DENIED = {
-    "online_multiplayer": "Online/multiplayer automation is prohibited.",
     "console_control": "Console control is not available in this plugin.",
 }
 

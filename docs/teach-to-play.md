@@ -58,9 +58,16 @@ it is shown, never asked again ("change" lets the player type another). The CarR
 - **Train:** the same hash-approved plan and gate.
 - **Check:** "copies your moves on X% of pictures it never saw (always your most common key: Y%)": honestly a picture
   check only, because there is no tested player for that game.
-- **Play:** not available for these games yet ("it needs a safe player made for that game"). Letting a model press
-  keys in a player's own game is a separate decision for the owner (rules: local single-player only, never online
-  games that forbid bots).
+- **▶ Play my game** (owner, 2026-12-24: "be allowed to press keys in your own game"; the app runs any game, local
+  or online, on the player's own PC at their own responsibility; **no game restriction or game list of any kind**).
+  The player's own "I'm the teacher" AI (dataset `me-*`, training check passed) looks at the screen and presses only
+  W A S D / Space with the app's existing key sending (`scripts/directkeys`, as Run Bot). Code: `plugins/gameplay/run_mine.py`,
+  route `POST /premium/play/teach/run` (■ Stop: `/premium/play/teach/stop`). Built in for every game alike:
+  keys go only to the window the player named while it is in front (anything else pauses and releases all keys, so
+  it never types into other apps); ■ Stop and a time limit (≤ 30 min); every key released on stop or error; one
+  responsibility tick ("many online games forbid bots and can ban your account"). Nothing hides that a program
+  presses the keys, and no game memory is read. Our developer sessions still never send bot input into online games
+  that forbid bots (CLAUDE.md); that is about our own testing, not the product.
 Bugs found while building it and fixed (regression tests): capture sources must be opened before reading; the
 screen region was a fixed (0, 0, 1920, 1080), which `grab_screen` reads as 1921x1081 and fails (also fixed for AutoTeach's
 picture collection).

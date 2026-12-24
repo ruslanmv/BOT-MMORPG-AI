@@ -10,6 +10,7 @@ from bot_mmorpg.plugins.ai_training.api import make_router
 from bot_mmorpg.plugins.gameplay.api import make_play_router
 from bot_mmorpg.plugins.gameplay.packages import register_installed, register_mine
 from bot_mmorpg.plugins.gameplay.play import PlayManager
+from bot_mmorpg.plugins.gameplay.run_mine import RunMine
 from bot_mmorpg.plugins.gameplay.teach_play import TeachPlay
 
 root, token, port = Path(sys.argv[1]), sys.argv[2], int(sys.argv[3])
@@ -23,6 +24,7 @@ app.include_router(
         packages=lambda: register_installed(m, root),
         teach=TeachPlay(root),  # Teach it to play, as modelhub/tauri.py mounts it
         mine=lambda: register_mine(m, root),
+        run=RunMine(root),
     ),
     prefix="/premium",
 )
