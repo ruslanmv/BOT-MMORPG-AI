@@ -19,6 +19,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+ROOT = Path(__file__).resolve().parents[2]
 
 import zad_windows as zw  # noqa: E402
 
@@ -35,6 +36,26 @@ def window_cmd(
             "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", str(out)]  # fmt: skip
 
 
+def python_for_inputs() -> str:
+    """The input recorder needs numpy and pynput: the repo's .venv (or BOTMMO_PYTHON), else this Python."""
+    import os
+
+    env = os.environ.get("BOTMMO_PYTHON")
+    venv = ROOT / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    return env or (str(venv) if venv.exists() else sys.executable)
+
+
+def start_inputs(a, out: Path):
+    """--inputs: record the owner's own mouse and keys in the base program's format, next to the video."""
+    if not getattr(a, "inputs", False):
+        return None
+    if not a.exe:
+        raise SystemExit("--inputs needs --exe (the game's program file)")
+    cmd = [python_for_inputs(), str(ROOT / "devtools/pc_control/input_record.py"), "--exe", a.exe,
+           "--seconds", str(a.seconds), "--fps", str(a.fps), "--out", str(out.with_suffix(".inputs.npz"))]  # fmt: skip
+    return subprocess.Popen(cmd)
+
+
 def record_window(a, out: Path) -> int:
     import re
 
@@ -42,6 +63,8 @@ def record_window(a, out: Path) -> int:
     t0 = time.time()
     while time.time() - t0 < a.wait and not (a.exe or zw.client_rect(a.title)):
         time.sleep(1)
+    inputs = start_inputs(a, out)
+    t_video = time.time()
     proc = subprocess.Popen(
         window_cmd(match, bool(a.exe), out, a.fps, a.size, int(a.seconds)),
         stdin=subprocess.PIPE,
@@ -56,7 +79,11 @@ def record_window(a, out: Path) -> int:
     meta = {"schema": "pc-game-capture.v1", "method": "windows-graphics-capture (window pixels only)",
             "window": a.exe or a.title, "size": a.size, "fps": a.fps, "seconds": a.seconds, "video": out.name,
             "video_sha256": hashlib.sha256(out.read_bytes()).hexdigest() if out.exists() else None,
-            "note": "the game window's own pixels; no desktop, no cursor, no overlay, no input sent to the game"}  # fmt: skip
+            "note": "the game window's own pixels; no desktop, no cursor, no overlay, no input sent to the game",
+            "video_t_start": t_video}  # fmt: skip
+    if inputs is not None:
+        inputs.wait(timeout=120)
+        meta["inputs"] = out.with_suffix(".inputs.npz").name
     out.with_suffix(".json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
     print(json.dumps(meta))
     return 0 if out.exists() else 1
@@ -88,6 +115,11 @@ def main(argv=None) -> int:
         "--exe",
         default=None,
         help="match the window by executable name (e.g. dota2.exe) instead of its title",
+    )
+    ap.add_argument(
+        "--inputs",
+        action="store_true",
+        help="also record the owner's own mouse and keys (base program format) to <out>.inputs.npz; needs --exe",
     )
     a = ap.parse_args(argv)
     out = Path(a.out)

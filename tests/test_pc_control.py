@@ -5,6 +5,8 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -112,3 +114,70 @@ def test_connector_returns_screenshots_as_images_and_lists_the_tools(tmp_path):
     ] == "image/png"
     for name in ("pc_windows", "pc_screenshot", "pc_click", "pc_key", "pc_move_window"):
         assert name in srv.TOOLS
+
+
+def test_input_record_writes_the_base_mouse_vector_only_while_the_game_is_in_front(
+    tmp_path, monkeypatch
+):
+    np = pytest.importorskip("numpy")
+    rec = _load("input_record", "devtools/pc_control/input_record.py")
+    assert len(rec.vk_codes()) == len(rec.KEY_LIST) == 43
+    assert rec.MOUSE_LABELS == [
+        "x",
+        "y",
+        "dx",
+        "dy",
+        "vx",
+        "vy",
+        "lmb",
+        "rmb",
+        "mmb",
+        "scroll",
+    ]
+
+    class FakeUser32:
+        calls = 0
+
+        def GetForegroundWindow(self):
+            FakeUser32.calls += 1
+            return 7 if FakeUser32.calls % 2 else 99  # in front every other frame
+
+        def GetAsyncKeyState(self, vk):
+            return 0x8000 if vk == ord("W") else 0
+
+    class FakeSnap:
+        def to_array(self):
+            return np.array([0.5, 0.5, 0.1, 0, 0, 0, 1, 0, 0, 0], dtype=np.float32)
+
+    class FakeMouse:
+        def start(self):
+            pass
+
+        def stop(self):
+            pass
+
+        def snapshot(self):
+            return FakeSnap()
+
+    monkeypatch.setattr(rec.control, "check", lambda exe, action: {})
+    monkeypatch.setattr(rec.control, "_win", lambda: (None, None, FakeUser32()))
+    monkeypatch.setattr(rec.control, "_find", lambda exe: {"hwnd": 7})
+    monkeypatch.setattr(rec.control, "client_rect", lambda hwnd: [0, 0, 800, 600])
+    monkeypatch.setattr(rec.control, "audit", lambda entry: None)
+    meta = rec.record(
+        "spring.exe", 0.2, tmp_path / "a.inputs.npz", fps=20, mouse_capture=FakeMouse()
+    )
+    d = np.load(tmp_path / "a.inputs.npz", allow_pickle=False)
+    assert d["mouse"].shape[1] == 10 and d["keys"].shape[1] == 43
+    front, back = d["fg"] == 1, d["fg"] == 0
+    assert front.any() and back.any() and meta["frames_in_front"] == int(front.sum())
+    assert (d["mouse"][back] == 0).all() and (
+        d["keys"][back] == 0
+    ).all()  # nothing from other windows
+    assert (d["keys"][front][:, rec.KEY_LIST.index("W")] == 1).all()
+
+
+def test_input_record_refuses_never_list_games():
+    rec = _load("input_record", "devtools/pc_control/input_record.py")
+    with pytest.raises(rec.control.ControlError):
+        rec.record("GenshinImpact.exe", 1, Path("x.npz"))

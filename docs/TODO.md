@@ -282,11 +282,100 @@ game processes, modify game memory, or hook game APIs.
 
 ---
 
+### Next release: what training and making models on the Windows PC taught us (2026-12-23/24)
+
+**Status:** To do for the next release. **Source:** the Windows PC worker's first two days (StarCraft II, Beyond All
+Reason, Dota 2, FlightGear, 0 A.D., Veloren on the owner's RTX 4080 PC). Each item is a problem we hit while training or
+making a model, what we did about it now, and what the release still needs.
+
+**Recording training data**
+
+- [ ] **Mouse and keys from the owner's own play, on the PC tools too.** The app's recorder (`collect_data.py --mouse`)
+  already saves the 10-value mouse vector; the PC tools filmed video only, so footage of real play had no labels to
+  learn from. Done now: `devtools/pc_control/input_record.py` and `game_record.py --inputs` write
+  `<video>.inputs.npz` (mouse `[x, y, dx, dy, vx, vy, lmb, rmb, mmb, scroll]` normalized to the game window, the base
+  key list, a front/back flag) next to the video, only while the game window is in front. Still to do: a loader that
+  turns video + `.inputs.npz` into the trainer's dataset format, a UI switch, and the base key list's missing `0`.
+- [ ] **Film the game window, never a screen area.** The first Dota video showed the desktop and private windows because
+  another window covered the game. Fixed: Windows Graphics Capture of the window itself (`--method window`, default).
+  Release: the app's recorder should capture the same way.
+- [ ] **Every result comes from the game's own record, not from the video.** Dota results are read from
+  `console.<match>.log` (needs the `-console -condebug` launch option), BAR from its infolog and our widget, SC2 from the
+  API. Release: one result reader per game, documented, so a model's score never depends on a person watching.
+
+**Making the test honest**
+
+- [ ] **A crash must count as a game, never vanish.** The SC2 Commander crashed when it lost its last base, and those lost
+  games were silently missing from the score. Fixed (rally falls back to the start location; test added). Release: every
+  match runner records crashed and unfinished games as errors in the result file and refuses to report a score while
+  any game is missing.
+- [ ] **An AI that fails to load must not score as a loss.** A BAR profile copied outside the game package compiled
+  against older shared scripts, did nothing and "lost" in 8 s. Fixed (game's shared scripts installed with the profile;
+  compile errors marked as errors). Release: a start check that every bot actually issued orders before a game counts.
+- [ ] **Always run an unchanged copy as a control.** BAR round 1: the unchanged copy of "hard" won 8/10 against the
+  original, so "beats 50 %" would have promoted noise. Release: every tuning round includes a control, and a candidate
+  is compared with the control, not with 50 %.
+- [ ] **Small samples mislead.** 10-game screens and 18-game self-improvement checks (SC2 P5: 16 vs 13) are within luck.
+  Release: the factory reports a confidence range next to every win rate and asks for more games before promoting.
+- [ ] **Swap sides every time.** BAR's first start position won 14-15 of 20 on two maps; Dota's Dire won 3 of 3
+  baseline games. Release: side swapping is the default in every match runner.
+- [ ] **Base the bot on what the opponent really runs.** BAR's default AI loads the game package's "hard" profile, not
+  the engine's "dev"; tuning from "dev" would have compared different bots. Release: the runner prints the exact
+  profile/config each side loaded (the BAR log line "hard AngelScript Rules!" is copied into every profile and proves
+  nothing).
+- [ ] **Training models need a test on new maps or seeds before anyone calls them better.** Commander v0 copies its
+  teacher 85-99 % of the time, but that is not playing strength. Release: a real-play final on held-out maps is part of
+  every model card.
+
+**Windows PC setup**
+
+- [ ] **`setup_pc.ps1` must give a working GPU and a working app in one run.** It installed CPU-only PyTorch, skipped the
+  CUDA step, clashed with burnysc2's numpy 2, and left out the sidecar's packages. Fixed by hand and in the script
+  (CUDA build from the matching index, numpy/pillow pinned, SC2 in its own venv). Release: one tested setup run and a
+  check that `torch.cuda.is_available()` is true at the end.
+- [ ] **`uv run` swaps the GPU PyTorch for the CPU one.** Lint with `uvx ruff@0.15.0` instead. Release: say so in the
+  setup guide and protect `.venv`.
+- [ ] **Games need the dedicated GPU.** SC2 crashed on the laptop's Intel chip until the owner set it to the NVIDIA GPU in
+  Windows Graphics settings. Release: `pc_check` warns when a game's executable has no GPU preference.
+- [ ] **Too many games at once freeze the PC.** 8 parallel SC2 games used 99 % CPU and 6 crashed. Release: the factory
+  checks `system_health` before starting work and caps SC2 at 6 games.
+- [ ] **Old replays need the old game build.** The saved SC2 replays (build 75689) cannot play on the current build.
+  Release: record new games' replays on the build we have, and store the build number with every replay.
+- [ ] **Line endings change frozen hashes.** Windows checkouts turned LF into CRLF and broke frozen bot hashes. Release:
+  `.gitattributes` keeps bot and profile files LF.
+- [ ] **Hugging Face over IPv6 hangs on this PC.** All uploads go through `devtools/windows_pc/hf_ipv4.py`. Release:
+  build that into the upload helpers.
+- [ ] **`.gitignore` hides `*.json`.** Profile and policy files were silently left out of commits. Release: explicit
+  exceptions for every folder that keeps config JSON (BAR profiles, pc_control) and a test that they are tracked.
+- [ ] **Disk space.** C: was nearly full; games go on E: (or H:), and downloads should be deleted after install.
+  Release: `pc_check` reports free space per drive and where each game is installed.
+
+**Driving games**
+
+- [ ] **Dota 2 accepts only real mouse clicks**, so each local lobby needs full-screen control; spectators cannot be
+  enabled in a local lobby, so a broadcast channel is used instead. Release: test `pc_click` (input on with
+  `BOTMMO_PC_CONTROL=1`) and the OllaBridge vision loop on the lobby recipe so lobbies start by themselves.
+- [ ] **The vision loop has never run with a real model.** No OllaBridge Cloud credential on the PC and no local model
+  that reads images. Release: a tested vision model route.
+- [ ] **Spring (BAR) ignores its window position setting**; we move it with SetWindowPos. Only one BAR match at a time,
+  because matches share `infolog.txt`. Release: give each match its own data folder so matches can run in parallel.
+- [ ] **Dota games are slow** (30-60 real minutes, one at a time), so Dota is a low-priority side project (owner,
+  2026-12-24). Release: try `host_timescale` in local lobbies and check the bots behave the same.
+
+**Never**
+
+- [ ] Genshin Impact, Guild Wars 2, GTA and other games whose rules forbid bots stay on the never list: no input from our
+  tools, even privately. Capture-only research from the owner's own play (video + `.inputs.npz`) is the allowed
+  path; it needs those executables moved from "never" to a capture-only list, which is the owner's decision.
+
+---
+
 ### Planned Features Summary
 
 | Feature | Version | Status |
 |---|---|---|
-| Mouse recording and replay | v2.1 | Planned |
+| Mouse recording and replay | v2.1 | Recording done in the app and the PC tools; replay planned |
+| Lessons from the Windows PC worker (above) | next release | To do |
 | Multi-monitor support | v2.1 | Planned |
 | Arduino/hardware input bridge | v2.2 | Research |
 | OBS virtual camera integration | v2.2 | Research |
