@@ -1,0 +1,55 @@
+# Mindustry (players' rating 94 % of 10,004 on Steam) — task doc
+
+Mindustry is a free, open-source (GPL-3.0) factory + tower-defence game: build mining and conveyor lines, then turrets
+that hold off enemy waves. The official builds are free on GitHub (the Steam copy is paid); we never bundle the game.
+
+## Feasibility (2026-12-24): PASS
+- The official headless server (`server-release.jar`, v8 build 160.9, 19 MB, Java 21) runs in this CPU sandbox at
+  **61 FPS using 29 MB**; 18 built-in survival maps; `runwave` forces waves; `status` reports wave / units / enemies.
+- The server's own JavaScript console (`js ...`, an official admin feature) reads the full game state: wave number,
+  enemy team (crux), our core (core-shard at 116,73 on Fortress) and its items (100 copper at start), and exposes the
+  game's build-order type (`BuildPlan`). So a bot can play through the game's normal rules.
+- Probe: `bash devtools/mindustry/probe.sh [map]`.
+
+## Rule draft (to be frozen before any final, then run once)
+- **Game:** survival, waves every 60 s (faster than default to keep tests short), 20 minutes of game time or until the
+  core falls. Our bot plays the `sharded` team through **one builder unit (alpha, the same unit a player gets)** and
+  normal build plans that cost core resources: no instant builds, no free items, no editing the map.
+- **Score:** the wave reached when the core falls (or the last wave at 20 min).
+- **Baselines:** `idle` (does nothing) and `random` (places affordable random blocks near the core).
+- **Design maps:** Fortress, Labyrinth, Tendrils (Glacier, Passage and Veins have enemy bases instead of waves: not used). **Final maps (never used while designing):** Ancient_Caldera, Triad,
+  Fork, Maze, Islands — 2 seeds each = 10 games.
+- **Invalid games:** a game where the bot script did not report "loaded" (or the server failed to start) is invalid and
+  re-run with the same map and seed; every other game counts, including crashes after loading (= the wave reached).
+- **Pass:** our bot's score beats `idle` and `random` in ≥ 8 of 10 final games, and its mean is ≥ 1.5× random's.
+
+## Design round 0 (2026-12-24, design map Fortress)
+Runner `devtools/mindustry/run_game.py` (one game per policy, own folder and port, several at once); bots in
+`devtools/mindustry/bots/` (`miner.js` v0: drills on the nearest copper/lead, shortest conveyor path to the core, a duo
+fed directly by each copper drill; `random.js` baseline). The builder unit built a duo through a normal build plan
+and the core paid 35 copper: fair play works.
+- Calibration with a wave every **20 s**, 6 min: idle fell at wave 5, random at 7, miner v0 at 7. Too harsh for
+  everyone and v0 no better than random yet. Next calibration at the drafted 60 s.
+
+- Calibration at **60 s** waves, Fortress, 12 min: idle wave 3, random 5, miner v0 3. Two early units destroy an
+  unguarded core in ~2 min, so the core needs its own fed turrets.
+- **v1:** a path ending at the core ends in a router that feeds the core and 2 duos: Fortress 4, Labyrinth 9, Tendrils 8.
+  Trace (runner now logs core HP, duos, armed duos, copper): copper stayed at 0 all game: one drill is too slow and its
+  copper all went into turret ammo, so the bot could not afford anything else.
+- **v2:** economy first (4 drills, no turrets), then alternate duos beside routers and more drills; a second router on
+  the trunk: **Fortress 7, Labyrinth 9, Tendrils 8**. Economy works, but copper piles up unspent (151-634 at the end)
+  with only 4-6 duos.
+- Next (v3): spend the copper (duo whenever affordable, new router clusters when sides are full, walls in front),
+  then baselines on all 3 design maps, then freeze and run the final once.
+
+- **v3:** spend copper: duo whenever affordable, new router on the trunk when sides are full: Tendrils **10**,
+  Fortress 5 (copper went to drills/conveyors, 2 duos), Labyrinth 7, but that game's bot never loaded (1 building):
+  **runner bug** — the runner now waits for the bot's "loaded" line, retries once, else the game is invalid (rule above).
+- **v4:** drills capped at 8; when no router side is left, a duo fed straight by a copper drill: **Labyrinth 9 vs idle 3**,
+  Tendrils 10, Fortress 5 (copper far away + two early spawns: a turret must come before the drills there).
+- Next (v5): one router-fed duo first, then drills; baselines (idle, random) on all 3 design maps.
+
+## Next
+1. Bot v0 (JavaScript run in the server, or a small Java plugin): mine copper with drills + conveyors to the core,
+   then ring the core with duos fed by copper; repair. 2. Baselines. 3. Design rounds on the 3 design maps. 4. Freeze,
+   final, evidence video (renderer from the game's state, as for Robocode / Neural MMO), then package and tutorial.

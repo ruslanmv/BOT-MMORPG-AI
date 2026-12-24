@@ -1,0 +1,12 @@
+# Trivial "drive at the ball" bot (difficulty yardstick for docs/rocket-league-task.md). Offline matches only.
+[settings]
+name = "Ball Chaser"
+agent_id = "botmmo/ball_chaser"
+run_command = "..\\..\\..\\.dev-data\\sims\\venv-rlbot\\Scripts\\python.exe ball_chaser.py"
+run_command_linux = "../../../.dev-data/sims/venv-rlbot/bin/python ball_chaser.py"
+
+[details]
+description = "Steers straight at the ball, full throttle, no boost: the yardstick for how hard the opponent is"
+developer = "BOT-MMORPG-AI"
+language = "python"
+tags = ["1v1", "offline"]

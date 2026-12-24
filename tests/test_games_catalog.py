@@ -241,3 +241,79 @@ def test_store_page_ui_rules():
     assert (
         ".store .rail{display:flex" in HTML and "scroll-snap-type:x mandatory" in HTML
     )
+
+
+def test_library_shows_at_most_12_games_per_page_and_loads_hidden_covers_lazily():
+    """Owner (2026-12-24): at most 12 games per page, numbered pages for the rest, so the page loads fast."""
+    pager = (ROOT / "docs" / "games" / "pager.js").read_text(encoding="utf-8")
+    assert re.search(r"var PER_PAGE = 12;", pager)
+    for shelf in ("runShelf", "readyShelf", "soonShelf"):
+        assert f'"{shelf}"' in pager and f'id="{shelf}"' in HTML
+    assert '<script src="games/pager.js" defer></script>' in HTML
+    store_tag = '<script src="games/store.js" defer></script>'
+    assert HTML.index(store_tag) < HTML.index('<script src="games/pager.js" defer>')
+    assert (
+        "window.BotPager.filter(f)" in HTML
+    )  # the genre chips filter first, then paginate
+    assert ".shelf>.game[hidden]{display:none}" in HTML
+    assert (
+        'aria-current", "page"' in pager and "min-height:44px" in HTML
+    )  # accessible, touch-sized buttons
+    # a cover's src set before loading="lazy" downloads at once, which defeats the hidden pages
+    m = re.search(r"var attrs = \{(.*?)\};", JS) or re.search(
+        r'var img = el\("img", \{(.*?)\}\);', JS
+    )
+    card = m.group(
+        1
+    )  # the card's <img> attributes (a variable since the 640 px WebP covers)
+    assert card.index("loading") < card.index("src")
+    # pages live in the address (Back/Forward, shareable, links from ruslanmv.com's AI Gaming Lab)
+    assert (
+        'readyShelf: "library"' in pager
+        and 'runShelf: "runnable"' in pager
+        and 'soonShelf: "soon"' in pager
+    )
+    assert "history.pushState" in pager and 'addEventListener("popstate"' in pager
+    assert (
+        'addEventListener("hashchange"' in pager
+        and "/game=/.test(location.hash)" in pager
+    )
+    # screen readers hear each page change; focus moves to the shelf
+    assert (
+        'setAttribute("aria-live", "polite")' in pager
+        and "shelf.focus({ preventScroll: true })" in pager
+    )
+    assert ".shelf:focus{outline:none}" in HTML
+
+
+def test_library_page_stays_light():
+    """Owner request via AI Video Studio (2026-12-24): first view of games.html was ~5 MB, mostly pictures."""
+    import re
+
+    docs = Path(__file__).resolve().parents[1] / "docs"
+    html = (docs / "games.html").read_text(encoding="utf-8")
+    assert (
+        "supertuxkart-demo.gif" not in html
+    )  # the 2.8 MB GIF poster is a 45 KB still now
+    imgs = re.findall(r"<img\b[^>]*>", html)
+    assert imgs and all(" width=" in t and " height=" in t for t in imgs)
+    assert (
+        "img{max-width:100%;height:auto}" in html
+    )  # size attributes never override the CSS shapes
+    for small in re.findall(r"images/catalog/640/[\w.-]+\.(?:webp|jpg)", html):
+        assert (docs / small).exists(), small
+    cat = json.loads((docs / "games" / "catalog.json").read_text(encoding="utf-8"))
+    for g in cat["games"]:
+        if g.get("cover_small"):
+            assert (docs / g["cover_small"]).exists() and (
+                docs / g["cover_small"]
+            ).stat().st_size < 120_000
+    big = [
+        p
+        for p in (docs / "images" / "catalog" / "640").glob("*")
+        if p.stat().st_size > 120_000
+    ]
+    assert not big, big
+    assert (
+        "https://ruslanmv.com/ai-gaming/" in html
+    )  # the Library links back to the AI Gaming Lab

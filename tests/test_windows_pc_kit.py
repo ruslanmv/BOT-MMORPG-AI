@@ -5,6 +5,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -590,7 +592,9 @@ def test_prepare_game_kits_work_before_any_install(tmp_path):
     match = (ROOT / "devtools" / "rlbot" / "v5" / "match_1v1_vs_pro.toml").read_text(
         encoding="utf-8"
     )
-    assert 'type = "psyonix"' in match and "auto_save_replay = true" in match
+    assert (
+        'type = "Psyonix"' in match and "auto_save_replay = true" in match
+    )  # RLBot v5 spelling
     spec = importlib.util.spec_from_file_location(
         "prepare_game", ROOT / "devtools" / "windows_pc" / "prepare_game.py"
     )
@@ -947,9 +951,12 @@ def test_bar_slots_give_each_match_its_own_write_folder_but_read_bar_data():
     import os
 
     env = bm.slot_env(Path("E:/Beyond-All-Reason/data"), Path("E:/slots/1"))
-    assert env["SPRING_DATADIR"].split(";" if os.name == "nt" else ":")[0] == str(
-        Path("E:/Beyond-All-Reason/data")
+    # first entry is BAR's data folder (on Linux "E:/..." itself contains the ":" separator, so no split)
+    sep, data = (
+        (";" if os.name == "nt" else ":"),
+        str(Path("E:/Beyond-All-Reason/data")),
     )
+    assert env["SPRING_DATADIR"] == data or env["SPRING_DATADIR"].startswith(data + sep)
     spec2 = importlib.util.spec_from_file_location(
         "tune_parallel", ROOT / "devtools" / "bar" / "tune_parallel.py"
     )
@@ -971,3 +978,54 @@ def test_bar_slots_give_each_match_its_own_write_folder_but_read_bar_data():
         and "--swap" in cmd
     )
     assert tp.hs_seeds("1-5") == [1, 2, 3, 4, 5]
+
+
+def test_rocket_league_series_swaps_sides_and_reads_the_score_from_the_packet():
+    import importlib.util
+
+    try:
+        import tomllib  # Python 3.11+
+    except ImportError:  # CI also runs 3.9 / 3.10
+        tomllib = pytest.importorskip("tomli")
+    from types import SimpleNamespace as NS
+
+    spec = importlib.util.spec_from_file_location(
+        "rl_series", ROOT / "devtools" / "rlbot" / "v5" / "series.py"
+    )
+    s = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(s)
+    blue = tomllib.loads(s.match_toml("bot.toml", "psyonix_pro.toml", "Stadium_P", 0))
+    orange = tomllib.loads(s.match_toml("bot.toml", "psyonix_pro.toml", "Stadium_P", 1))
+    assert blue["cars"][0]["config_file"].endswith("bot.toml")
+    assert blue["cars"][0]["type"] == "RLBot"  # RLBot v5 spells the types capitalised
+    assert (
+        orange["cars"][0]["type"] == "Psyonix" and orange["cars"][0]["skill"] == "Pro"
+    )
+    assert orange["cars"][1]["config_file"].endswith("bot.toml")
+    assert (
+        blue["match"]["auto_save_replay"]
+        and blue["mutators"]["match_length"] == "FiveMinutes"
+    )
+    packet = NS(teams=[NS(team_index=0, score=1), NS(team_index=1, score=3)],
+                match_info=NS(is_overtime=False, seconds_elapsed=301.2))  # fmt: skip
+    row = s.result_row(packet, 1, {"match": 2})
+    assert (row["goals_for"], row["goals_against"], row["won"], row["winner"]) == (
+        3,
+        1,
+        True,
+        "A",
+    )
+
+
+def test_config_json_that_must_be_committed_is_not_hidden_by_gitignore():
+    """.gitignore ignores *.json; profiles, policy and key maps were silently left out of commits until excepted."""
+    import subprocess
+
+    for path in ("devtools/bar/profiles/botmmo.json", "devtools/bar/profiles/candidates/c1-attack-early.json",
+                 "devtools/pc_control/policy.json", "devtools/pc_control/recipes.json",
+                 "devtools/pc_control/keymaps/veloren.json"):  # fmt: skip
+        ignored = (
+            subprocess.run(["git", "check-ignore", "-q", path], cwd=ROOT).returncode
+            == 0
+        )
+        assert not ignored, f"{path} is hidden by .gitignore"

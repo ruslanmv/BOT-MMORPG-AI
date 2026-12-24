@@ -345,11 +345,11 @@ making a model, what we did about it now, and what the release still needs.
 
 **Windows PC setup**
 
-- [ ] **`setup_pc.ps1` must give a working GPU and a working app in one run.** It installed CPU-only PyTorch, skipped the
+- [x] **`setup_pc.ps1` must give a working GPU and a working app in one run.** (Done: CUDA build with pinned numpy/pillow, backend extras, SC2 in its own venv, and a final `torch.cuda.is_available()` check.) It installed CPU-only PyTorch, skipped the
   CUDA step, clashed with burnysc2's numpy 2, and left out the sidecar's packages. Fixed by hand and in the script
   (CUDA build from the matching index, numpy/pillow pinned, SC2 in its own venv). Release: one tested setup run and a
   check that `torch.cuda.is_available()` is true at the end.
-- [ ] **`uv run` swaps the GPU PyTorch for the CPU one.** Lint with `uvx ruff@0.15.0` instead. Release: say so in the
+- [x] **`uv run` swaps the GPU PyTorch for the CPU one.** (Done: the worker guide says to lint with `uvx ruff@0.15.0`.) Lint with `uvx ruff@0.15.0` instead. Release: say so in the
   setup guide and protect `.venv`.
 - [ ] **Games need the dedicated GPU.** SC2 crashed on the laptop's Intel chip until the owner set it to the NVIDIA GPU in
   Windows Graphics settings. Release: `pc_check` warns when a game's executable has no GPU preference.
@@ -361,7 +361,7 @@ making a model, what we did about it now, and what the release still needs.
   `.gitattributes` keeps `*.py`, `*.lua`, `*.as`, BAR profile and pc_control JSON LF on every OS (test added).
 - [ ] **Hugging Face over IPv6 hangs on this PC.** All uploads go through `devtools/windows_pc/hf_ipv4.py`. Release:
   build that into the upload helpers.
-- [ ] **`.gitignore` hides `*.json`.** Profile and policy files were silently left out of commits. Release: explicit
+- [x] **`.gitignore` hides `*.json`.** (Done: exceptions for BAR profiles and pc_control incl. key maps; a test checks they are not ignored.) Profile and policy files were silently left out of commits. Release: explicit
   exceptions for every folder that keeps config JSON (BAR profiles, pc_control) and a test that they are tracked.
 - [ ] **Disk space.** C: was nearly full; games go on E: (or H:), and downloads should be deleted after install.
   Release: `pc_check` reports free space per drive and where each game is installed.

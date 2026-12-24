@@ -20,9 +20,11 @@ match_length = "FiveMinutes"
 
 [[cars]]
 team = 0
+type = "RLBot"
 config_file = "bot.toml"
 
 [[cars]]
 team = 1
-type = "psyonix"
+type = "Psyonix"
+skill = "Pro"
 config_file = "psyonix_pro.toml"

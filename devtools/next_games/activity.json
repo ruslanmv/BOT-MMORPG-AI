@@ -1,5 +1,13 @@
 {
- "active": {},
+ "active": {
+  "mindustry": {
+   "task": "design rounds 0-2: runner + miner bot v2 (Fortress 7, Labyrinth 9, Tendrils 8 waves; random 5 on Fortress); next v3 spends copper on more turrets",
+   "job": "mindustry-2026-12-24T20:50Z",
+   "stage": "DEVELOPING",
+   "started": "2026-12-24T20:50Z",
+   "heartbeat": "2026-12-24T20:50Z"
+  }
+ },
  "history": [
   {
    "time": "2026-12-20T18:10Z",
@@ -150,6 +158,24 @@
    "game_id": "veloren",
    "event": "done",
    "text": "Published autoteach-veloren-time as public: 45% in a new world, macro-F1 0.50 (3 training worlds)"
+  },
+  {
+   "time": "2026-12-24T20:01Z",
+   "game_id": "mindustry",
+   "event": "start",
+   "text": "feasibility PASS: headless server 61 FPS, JS console reads state; rule drafted (docs/mindustry-task.md)"
+  },
+  {
+   "time": "2026-12-24T20:01Z",
+   "game_id": "mindustry",
+   "event": "start",
+   "text": "feasibility PASS: headless server 61 FPS, JS console reads state; rule drafted (docs/mindustry-task.md)"
+  },
+  {
+   "time": "2026-12-24T20:50Z",
+   "game_id": "mindustry",
+   "event": "start",
+   "text": "design rounds 0-2: runner + miner bot v2 (Fortress 7, Labyrinth 9, Tendrils 8 waves; random 5 on Fortress); next v3 spends copper on more turrets"
   }
  ]
 }
