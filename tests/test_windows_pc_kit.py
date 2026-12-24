@@ -812,3 +812,43 @@ def test_botmmo_profile_reads_barb_configs_and_changes_existing_settings_only():
         )
         == {}
     )
+
+
+def test_system_health_reports_load_and_a_verdict():
+    """Owner, 2026-12-24: check a machine's load before starting more heavy work (MCP tool system_health)."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "health", ROOT / "devtools" / "windows_pc" / "health.py"
+    )
+    h = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(h)
+    snap = h.snapshot()
+    for key in (
+        "cpu_threads",
+        "disks",
+        "gpus",
+        "games_running",
+        "top_memory",
+        "verdict",
+    ):
+        assert key in snap, key
+    assert (
+        snap["verdict"]["level"] in ("ok", "busy", "full") and snap["verdict"]["advice"]
+    )
+    full = h.verdict(
+        {"cpu_pct": 99, "ram_free_gb": 28}, [], [], {"StarCraft II": 8}, []
+    )
+    assert full["level"] == "full" and any(
+        "6 StarCraft II" in x for x in full["advice"]
+    )
+    assert (
+        h.verdict({"cpu_pct": 75, "ram_free_gb": 30}, [], [], {}, [])["level"] == "busy"
+    )
+    assert (
+        h.verdict({"cpu_pct": 10, "ram_free_gb": 4}, [], [], {}, [])["level"] == "full"
+    )  # low memory
+    server = (ROOT / "devtools" / "claude_connector" / "server.py").read_text(
+        encoding="utf-8"
+    )
+    assert '"system_health"' in server

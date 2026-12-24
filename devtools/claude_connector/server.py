@@ -2468,6 +2468,24 @@ def _job_kinds() -> dict:
 
 
 @tool(
+    "system_health",
+    "How loaded is THIS machine (the PC worker or the sandbox, wherever this connector runs)? CPU load, free RAM, "
+    "GPU use and temperature, free space per drive, which games and recordings are running, the biggest processes "
+    "and a verdict: ok (start more), busy (one more light job at most) or full (wait). Check it before starting "
+    "more heavy work (owner, 2026-12-24). Stdlib only: devtools/windows_pc/health.py.",
+    _obj({}, []),
+)
+def t_system_health(_: dict[str, Any]) -> Any:
+    r = run([sys.executable, str(REPO / "devtools" / "windows_pc" / "health.py")], 90)
+    try:
+        return json.loads(r["stdout"])
+    except ValueError:
+        raise ToolError(
+            f"health check failed: {clip(r.get('stderr', '') or r.get('stdout', ''), 1500)}"
+        ) from None
+
+
+@tool(
     "team_status",
     "One look at the whole team: the Windows PC worker's job queue (open / claimed / recent results), the latest "
     "messages between the sessions, the PC captures and whether each is checked, and how many models are backed "
