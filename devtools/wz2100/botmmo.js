@@ -37,12 +37,13 @@ function buildNearBase(truck, stat) {
 	return at ? orderDroidBuild(truck, DORDER_BUILD, stat, at.x, at.y) : false;
 }
 
-const B_SAFE_OIL = 25;  // tiles from our base; farther oil only while the army is out
+const B_SAFE_OIL = 40;  // tiles from our base; farther oil only while the army is out
 const B_TOWER = "GuardTower1";
 function grabOil(truck) {
 	var b = base();
 	var oils = enumFeature(ALL_PLAYERS, B_OIL).filter(function (o) {
-		return attacking || distBetweenTwoPoints(b.x, b.y, o.x, o.y) <= B_SAFE_OIL;
+		// first 3 min: every truck rushes the oil; later only near oil unless the army is out
+		return gameTime < 180000 || attacking || distBetweenTwoPoints(b.x, b.y, o.x, o.y) <= B_SAFE_OIL;
 	}).sort(function (a, c) {
 		return distBetweenTwoPoints(truck.x, truck.y, a.x, a.y) - distBetweenTwoPoints(truck.x, truck.y, c.x, c.y);
 	});
@@ -69,11 +70,12 @@ function useTrucks() {
 		i++;
 		var labs = enumStruct(me, B_LAB).length, facs = enumStruct(me, B_FACTORY).length;
 		var gens = enumStruct(me, B_POWER).length, ders = enumStruct(me, B_DERRICK).length;
-		if (i % 2 === 1) {  // half the trucks build the base
+		if (i % 2 === 1 && (gameTime > 180000 || i === 1)) {  // half the trucks build the base (one during the oil rush)
 			if (gens * 4 < ders + 1 && buildNearBase(t, B_POWER)) return;
 			if (facs < 1 && buildNearBase(t, B_FACTORY)) return;
 			if (labs < 2 && buildNearBase(t, B_LAB)) return;
 			if (facs < B_MAX_FACTORIES && buildNearBase(t, B_FACTORY)) return;
+			if (facs < 5 && playerPower(me) > 500 && buildNearBase(t, B_FACTORY)) return;
 			if (labs < B_MAX_LABS && gameTime > 480000 && buildNearBase(t, B_LAB)) return;  // 3rd lab after 8 min
 			if (enumStruct(me, B_CYBORG).length < 1 && buildNearBase(t, B_CYBORG)) return;
 			var mod = first(built(B_FACTORY), function (f) { return f.modules < 1; });
@@ -126,9 +128,12 @@ function useArmy() {
 	if (!attacking && a.length >= B_ATTACK_SIZE) attacking = true;       // go as one group
 	if (attacking && a.length < B_ATTACK_SIZE / 2) attacking = false;    // too few left: regroup at home
 	var t = attacking ? target() : null;
+	var ders = enumStruct(me, B_DERRICK), home = b;  // when home, wait at the middle of our oil fields
+	if (ders.length) home = {x: Math.round(ders.reduce(function (s2, d) { return s2 + d.x; }, 0) / ders.length),
+	                         y: Math.round(ders.reduce(function (s2, d) { return s2 + d.y; }, 0) / ders.length)};
 	a.forEach(function (d) {
 		if (t) { if (d.order !== DORDER_SCOUT) orderDroidLoc(d, DORDER_SCOUT, t.x, t.y); }
-		else if (distBetweenTwoPoints(d.x, d.y, b.x, b.y) > 8 && d.order !== DORDER_ATTACK) orderDroidLoc(d, DORDER_MOVE, b.x, b.y);
+		else if (distBetweenTwoPoints(d.x, d.y, home.x, home.y) > 6 && d.order !== DORDER_ATTACK) orderDroidLoc(d, DORDER_SCOUT, home.x, home.y);
 	});
 }
 
