@@ -876,3 +876,36 @@ def test_game_record_films_only_the_game_window_by_default():
         encoding="utf-8"
     )
     assert 'default="window"' in src
+
+
+def test_bar_match_treats_an_ai_compile_error_as_a_broken_setup_not_a_loss():
+    """A BARb profile copied outside the game package compiled against older shared scripts (no Side::LEGION), did
+    nothing and 'lost' in seconds (PC, 2026-12-24). Such a match is an error, never a result."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "bar_match", ROOT / "devtools" / "bar" / "bar_match.py"
+    )
+    bm = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bm)
+    log = (
+        "Skirmish AI <BARbarIAn-stable>: E:/x/script/game-hard/init.as (20, 3) : ERR  : No matching symbol 'Side::LEGION'\n"
+        "Skirmish AI <BARbarIAn-stable>: Script: Fix compilation errors!\n"
+        "BOTMMO gameover frame=145 winners=1\n"
+    )
+    res = bm.parse_result(log)
+    assert (
+        res["over"] is False
+        and res["error"] == "AI script failed to compile"
+        and res["ai_errors"]
+    )
+    assert bm.parse_result("BOTMMO gameover frame=9000 winners=0")["winners"] == [0]
+    spec2 = importlib.util.spec_from_file_location(
+        "egp", ROOT / "devtools" / "bar" / "extract_game_profiles.py"
+    )
+    egp = importlib.util.module_from_spec(spec2)
+    spec2.loader.exec_module(egp)
+    assert egp.SHARED.sub(
+        lambda m: f'#include "{m.group(1)}game-common/{m.group(2)}.as"',
+        '#include "../../unit.as"',
+    ) == ('#include "../../game-common/unit.as"')

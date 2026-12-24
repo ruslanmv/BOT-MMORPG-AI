@@ -132,6 +132,16 @@ def write_script(path: Path, *, map_name: str, game: str, seed: int, ai0: str, a
 
 
 def parse_result(log: str) -> dict:
+    # An AI whose script does not compile does nothing and loses: that is a broken setup, not a result.
+    broken = re.findall(
+        r"Skirmish AI <[^>]+>: (\S+\.as \(\d+, \d+\) : ERR  : [^\r\n]*)", log
+    )
+    if broken or "Script: Fix compilation errors!" in log:
+        return {
+            "over": False,
+            "error": "AI script failed to compile",
+            "ai_errors": broken[:3],
+        }
     m = re.findall(r"BOTMMO gameover frame=(\d+) winners=([\d,]*)", log)
     if not m:
         return {"over": False}
@@ -204,7 +214,7 @@ def play(
         key=lambda q: q.stat().st_mtime,
     )
     res.update(wall_s=round(time.time() - t0, 1), replay=new[-1].name if new else None)
-    if not res["over"]:
+    if not res["over"] and not res.get("error"):
         res["error"] = (
             "no game over in time"
             if p.returncode is None or time.time() - t0 >= timeout_s

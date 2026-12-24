@@ -54,3 +54,13 @@ game-minutes in 75 s real time (20x).
   c1 quota.attack 40 (attack earlier), c2 quota.attack 90 (attack later), c3 retreat.fighter [0.35, 1.0] (fight
   longer), c4 economy.buildpower 1.5. A candidate goes on only with clearly more than half; noisy 10-game screens are
   re-checked on the other design maps before anything is frozen. devtools/bar/tune_round.sh.
+- 2026-12-24 baselines on the other design maps (default BARb vs default BARb, seeds 1-10, sides swapped, 20x):
+  Comet Catcher Redux: side A won 10/20, the first start position won 14/20, mean game 54.8 min;
+  Altair_Crossing_V4.1: side A won 9/20, first start position 15/20, mean 26.1 min. The mirrors are even; the start
+  position matters on these two maps, so every tuning and final game swaps sides
+  (docs/bar-results/baseline-mirror-{cometcatcher,altair}.jsonl).
+- 2026-12-24: first start of round 1 thrown away: a profile that is not inside the game package is compiled from the
+  engine folder, whose shared scripts (common.as, unit.as, ...) are older than the game's ("No matching symbol
+  'Side::LEGION'"); the AI did nothing and "lost" in 8 s. extract_game_profiles.py now installs the game's shared
+  scripts as script/game-common and rewires the profile's includes; bar_match.py marks a compile error as an error,
+  never a result. Check: game-hard played a full 56.8-min game. Round 1 restarted with the same plan.
