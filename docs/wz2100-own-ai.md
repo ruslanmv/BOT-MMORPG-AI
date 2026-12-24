@@ -42,3 +42,8 @@ On the 10 final games our AI wins **≥ 7 of 10** against NullBot (Medium), AND 
   58,447 vs 9,698 extracted). The other three were worse than v2 on oil (10,002-17,772 vs NullBot 28,928-40,928): the
   25-tile limit leaves most oil to NullBot, which fields 110-137 units. Next: no distance limit for the first 3 minutes
   (all trucks rush the oil), then towers; army defends trucks; more factories once power allows.
+- **v4 (2026-12-24 05:00):** oil rush for the first 3 min (no distance limit), then 40 tiles; the army waits at the
+  middle of our oil fields; a 5th factory with spare power. Sk-Rush + Sk-Mountain, both sides: **0 of 4** (oil 18,583-49,865
+  vs NullBot 26,808-68,603; NullBot 88-150 units). Worse than v3's 1/4. NullBot Medium out-produces every version so far;
+  next ideas: copy nothing, but study what makes NullBot's production so high (factory modules early, cyborgs en masse,
+  research of production upgrades) and measure units built per minute.

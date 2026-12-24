@@ -1,0 +1,34 @@
+# DareFightingICE — our fighting-game AI (feasibility, 2026-12-24; no rule or final yet)
+
+DareFightingICE 6.3 (Ritsumeikan University's fighting game made for AI competitions, IEEE CoG; Java 17+), downloaded from
+the official GitHub releases into `.dev-data/sims/fightingice/` (never redistributed). **Rights:** the game repository has
+no licence file, so it counts as research-only for publishing (local work fine; nothing public without the owner). The
+Python client `pyftg` is MIT.
+
+## What works (2026-12-24)
+- Headless: `xvfb-run ... java -cp "FightingICE.jar:./lib/*:./lib/lwjgl/*:./lib/lwjgl/natives/linux/amd64/*:./lib/grpc/*"
+  Main --limithp 400 400 --fastmode --disable-window --mute --grey-bg --grpc-auto` (it still needs a display; a game is 3
+  rounds; results in `log/point/*.csv`, replays in `log/replay/`).
+- Our Python AI connects with **pyftg 2.1.1** (released the same day as the game; 2.3 does not talk to 6.3) through the
+  gRPC gateway on port 50051: `devtools/fightingice/probe.py` (walk forward, kick when close) played a full game vs the
+  built-in `MctsAi23i` (the 2023 competition's MCTS AI, shipped in `data/ai/`).
+- Built-in AI vs itself (fast mode): 3 close rounds (HP left 322/330, 267/372, 345/362).
+
+## Open before a rule is written
+- The probe **won all 3 rounds** vs MctsAi23i (95/0, 26/0, 12/0 HP), which is not believable for a 2-rule bot. Likely the
+  MCTS AI gets too little thinking time with our setup (fast mode / remote control). Check first: MctsAi23i vs a
+  do-nothing AI and vs itself through the same gRPC path, and with and without `--fastmode`; only then pick the opponent
+  and write the pass rule (characters ZEN / GARNET / LUD; new seeds for the final; sides swapped).
+
+## Opponent check (2026-12-24 05:30)
+Same probe vs MctsAi23i at **normal speed** (no `--fastmode`, rounds 34-39 s): MctsAi23i won 1 round, the probe 2
+(0/80, 50/0, 23/0 HP). So fast mode was not the main cause: MctsAi23i is a modest opponent in this setup (it was built for
+the competition's sound/blind track). That is why the rule below also compares against the probe.
+
+## Task and pass rule (written before our real AI exists)
+- Our AI = a new rule-based fighter (`devtools/fightingice/fighter.py`; may later be distilled into a small network).
+- **Design:** any number of games on character ZEN at normal speed.
+- **Final, run once after our script is frozen (sha256 written here first):** 10 games = 30 rounds vs MctsAi23i at normal
+  speed, character ZEN on both sides, our AI as P1 in 5 games and P2 in 5; the probe (frozen as it is now) plays the same 10
+  games as a baseline.
+- **Pass:** our AI wins **≥ 70% of the 30 rounds** AND wins **more rounds than the probe** in the same 10 games.
