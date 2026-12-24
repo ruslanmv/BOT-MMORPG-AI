@@ -71,17 +71,17 @@ def epic_install(display_name: str) -> Path | None:
     return None
 
 
+def rocket_league_folders() -> list:
+    """Where Epic puts Rocket League on every games drive (owner, 2026-12-24: it is on H:\\Epic Games)."""
+    roots = [GAMES] + [Path(d + "/") for d in sorted(GAME_DRIVES)]
+    return [
+        r / "Epic Games" / n for r in roots for n in ("rocketleague", "RocketLeague")
+    ]
+
+
 def status_rocket_league() -> dict:
     game = epic_install("Rocket League") or next(
-        (
-            p
-            for p in (
-                GAMES / "Epic Games" / "rocketleague",
-                GAMES / "Epic Games" / "RocketLeague",
-            )
-            if p.exists()
-        ),
-        None,
+        (p for p in rocket_league_folders() if p.exists()), None
     )
     server = LOCAL / "RLBot5" / "bin" / "RLBotServer.exe"
     venv = REPO / ".dev-data" / "sims" / "venv-rlbot" / "Scripts" / "python.exe"
@@ -95,7 +95,7 @@ def status_rocket_league() -> dict:
     steps = []
     if not game:
         steps += ["Install the Epic Games Launcher (epicgames.com) and sign in with your Epic account.",
-                  f"Get Rocket League (free) and install it on E: (Epic asks for the folder: {GAMES / 'Epic Games'}); "
+                  f"Get Rocket League (free) and install it on E: or H: (Epic asks for the folder: {GAMES / 'Epic Games'}); "
                   "start it once, then close it."]  # fmt: skip
     if not server.exists():
         steps.append(

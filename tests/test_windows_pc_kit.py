@@ -909,3 +909,16 @@ def test_bar_match_treats_an_ai_compile_error_as_a_broken_setup_not_a_loss():
         lambda m: f'#include "{m.group(1)}game-common/{m.group(2)}.as"',
         '#include "../../unit.as"',
     ) == ('#include "../../game-common/unit.as"')
+
+
+def test_rocket_league_is_found_on_every_games_drive():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "prepare_game", ROOT / "devtools" / "windows_pc" / "prepare_game.py"
+    )
+    pg = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(pg)
+    folders = [str(p).replace("\\", "/").lower() for p in pg.rocket_league_folders()]
+    assert any(f.startswith("h:/epic games/rocketleague") for f in folders)
+    assert any(f.startswith("e:/epic games/rocketleague") for f in folders)
