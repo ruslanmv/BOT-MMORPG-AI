@@ -80,3 +80,17 @@ Recording: a skill key wins over walking, then Tab, then E, then Space, then mov
 Tab is read on Windows (it is not in Teach/Record's key list). Playing: skills, Tab and E are **tapped** (movement
 keys let go, the key pressed and released), movement is held as before (`run_mine.TAPS`). Next (docs/TODO.md):
 mouse/camera, aligned with the PC worker's `devtools/pc_control/recording_to_dataset.py`.
+
+## MMORPG trainer in the app (2026-12-24)
+An "I'm the teacher" recording made with the **MMORPG** layout now trains with the PC worker's
+`ai_training/mmorpg_trainer.py` (many actions at once + the mouse), from the app screen:
+- **Recording** also saves, per picture, the app's multi-key MMORPG actions (`config/key_maps.py`, "extended" space)
+  and the 10-value mouse block (`scripts/mouse_capture.py` + `normalize_mouse_vector`), as `<ep>.actions.npz` /
+  `<ep>.mouse.npz` with `mmorpg_actions` in the manifest: the same format as `devtools/pc_control/recording_to_dataset.py`.
+- **Train:** `POST /premium/play/teach/mmo_plan` shows the plan (game, recording, mobilenet_v3, epochs by effort:
+  quick 6 / balanced 15 / thorough 25) with its sha256; `POST /premium/play/teach/mmo_train` starts it **only with the
+  approved hash** (a changed plan is refused). Code: `plugins/gameplay/teach_mmo.py`.
+- **Check:** the trainer's own honest test (held-out recordings vs "always do the usual", micro- and macro-F1);
+  accepted models are exported and registered in ModelHub as `testing`, never activated.
+- **Play:** with many keys and the mouse at once: next (the run_mine player handles single moves today).
+Tests: `tests/test_teach_play.py` (format read back by the trainer, plan hash, routes, a real 1-epoch run).

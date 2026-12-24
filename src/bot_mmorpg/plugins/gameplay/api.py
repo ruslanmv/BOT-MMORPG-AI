@@ -28,6 +28,17 @@ class TeachTestBody(BaseModel):
     job_id: str
 
 
+class MmoPlanBody(BaseModel):
+    dataset_id: str
+    game: str = "my game"
+    effort: str = "balanced"
+
+
+class MmoTrainBody(BaseModel):
+    plan: Dict[str, Any]
+    approved_hash: str
+
+
 class TeachRunBody(BaseModel):
     job_id: str
     window: str
@@ -49,6 +60,7 @@ def make_play_router(
     teach: Any = None,
     mine: Optional[Callable[[], List[Dict[str, Any]]]] = None,
     run: Any = None,
+    mmo: Any = None,
 ) -> APIRouter:
     router = APIRouter(prefix="/play", tags=["play"])
 
@@ -111,6 +123,7 @@ def make_play_router(
             "busy": t.busy(),
             "mine": mine() if mine else [],
             "run": run.status() if run else None,
+            "mmo": mmo.status() if mmo else None,
         }
 
     @router.post("/teach/record")
@@ -136,6 +149,40 @@ def make_play_router(
             return need_teach().start_test(body.job_id)
         except FileNotFoundError as e:
             raise HTTPException(status_code=404, detail=str(e)) from e
+        except RuntimeError as e:
+            raise HTTPException(status_code=409, detail=str(e)) from e
+
+    @router.post("/teach/mmo_plan")
+    async def teach_mmo_plan(
+        body: MmoPlanBody, x_auth_token: Optional[str] = Header(default=None)
+    ):
+        """The MMORPG training plan for an "I'm the teacher" MMORPG recording; training starts only with its hash."""
+        control(x_auth_token)
+        if mmo is None:
+            raise HTTPException(
+                status_code=404, detail="MMORPG training is not available"
+            )
+        from .teach_mmo import make_plan
+
+        try:
+            p = make_plan(mmo.data_root, body.dataset_id, body.game, body.effort)
+        except (ValueError, OSError) as e:
+            raise HTTPException(status_code=422, detail=str(e)) from e
+        return {"plan": p, "plan_hash": p["plan_hash"]}
+
+    @router.post("/teach/mmo_train")
+    async def teach_mmo_train(
+        body: MmoTrainBody, x_auth_token: Optional[str] = Header(default=None)
+    ):
+        control(x_auth_token)
+        if mmo is None:
+            raise HTTPException(
+                status_code=404, detail="MMORPG training is not available"
+            )
+        try:
+            return mmo.start(body.plan, body.approved_hash)
+        except ValueError as e:
+            raise HTTPException(status_code=422, detail=str(e)) from e
         except RuntimeError as e:
             raise HTTPException(status_code=409, detail=str(e)) from e
 

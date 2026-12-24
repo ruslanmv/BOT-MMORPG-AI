@@ -61,7 +61,7 @@
       st.play = await api("GET", "/premium/play/status");
     } catch (e) { say(errText(e), true); return; }
     render();
-    const busy = (st.status && st.status.busy) || (st.job && !finished(st.job)) || (st.play && st.play.state === "running") || (st.status && st.status.run && ["starting", "running", "paused"].includes(st.status.run.state));
+    const busy = (st.status && st.status.busy) || (st.job && !finished(st.job)) || (st.play && st.play.state === "running") || (st.status && st.status.run && ["starting", "running", "paused"].includes(st.status.run.state)) || (st.status && st.status.mmo && st.status.mmo.phase === "training");
     clearTimeout(st.timer); if (busy) st.timer = setTimeout(refresh, 2000);
   }
   async function teach(effort) {
@@ -83,6 +83,16 @@
     refresh();
   }
   async function stopRun() { try { await api("POST", "/premium/play/teach/stop"); } catch (e) { say(errText(e), true); } refresh(); }
+  async function mmoPlan() {
+    try { st.mmoPlan = await api("POST", "/premium/play/teach/mmo_plan", { dataset_id: st.status.dataset_id, game: st.status.game, effort: st.status.effort || "balanced" }); say(""); }
+    catch (e) { say(errText(e), true); }
+    render();
+  }
+  async function approveMmo() {
+    try { await api("POST", "/premium/play/teach/mmo_train", { plan: st.mmoPlan.plan, approved_hash: st.mmoPlan.plan_hash }); say("🧠 Training your MMORPG AI…"); }
+    catch (e) { say(errText(e), true); }
+    refresh();
+  }
   async function proposePlan() {
     try { st.plan = await api("POST", "/premium/plan", { selection: st.status.selection }); say(""); }
     catch (e) { say(errText(e), true); }
@@ -156,6 +166,27 @@
               h("div", { class: "ms-actions" },
                 h("button", { type: "button", class: "ms-btn", onclick: () => teach("quick") }, "Quick (12 tracks)"),
                 h("button", { type: "button", class: "ms-btn ms-btn--primary", onclick: () => teach("balanced") }, "Start teaching (24 tracks)"))])]));
+
+    // MMORPG recording: the MMORPG trainer (many actions at once + the mouse), started only with the approved plan hash
+    if (s.teacher === "me" && s.layout === "mmorpg" && recorded) {
+      const m = s.mmo || {};
+      const done = m.phase === "trained", ok = done && m.accepted;
+      r.appendChild(step(2, "Train", done ? "done" : "now",
+        m.phase === "training" ? [h("p", {}, "🧠 Training your MMORPG AI (keys, skills and mouse)…"), h("div", { class: "tp-bar busy" }, h("span", {}))]
+          : m.phase === "error" ? h("p", { class: "ms-msg bad" }, m.error || "")
+            : done ? h("p", { class: "ms-dim" }, "✓ Training finished.")
+              : st.mmoPlan ? [h("p", {}, `Plan: ${st.mmoPlan.plan.effort} effort, ${st.mmoPlan.plan.epochs} rounds, learns ${st.mmoPlan.plan.actions} MMORPG actions and your mouse.`),
+                h("p", { class: "ms-dim" }, "Training starts only with this exact plan. It is tested on parts of your play it never saw."),
+                h("button", { type: "button", class: "ms-btn ms-btn--primary", onclick: approveMmo }, "Approve and train")]
+                : h("button", { type: "button", class: "ms-btn ms-btn--primary", onclick: mmoPlan }, "Show the training plan")));
+      r.appendChild(step(3, "Check", !done ? "later" : "done",
+        !done ? h("p", { class: "ms-dim" }, "After training.")
+          : ok ? [h("p", { class: "tp-pass" }, `✓ Your AI copies your moves better than "always do the usual" (${(m.test || {}).micro_f1} vs ${(m.baseline || {}).micro_f1})`),
+            h("p", { class: "ms-dim" }, "Tested on parts of your play it never saw. Saved in My models as \"testing\".")]
+            : [h("p", { class: "tp-fail" }, "Not yet: it did not beat \"always do the usual\"."), h("p", { class: "ms-dim" }, (m.reasons || []).join("; ") + " Record more play and try again.")]));
+      r.appendChild(step(4, "▶ Play", "later", h("p", { class: "ms-dim" }, "Playing with many keys and the mouse at once comes next. Your AI is saved.")));
+      return;
+    }
 
     // 2 Train
     const trained = !!job && job.state === "review_ready";

@@ -786,3 +786,224 @@ def test_mmorpg_layout_matches_the_apps_extended_action_space():
     for name in tm.MMO_EXTRA:
         assert name in binding, name
         assert rm.TAPS[name].upper() == binding[name].upper(), name
+
+
+# ---------------------------------------------------------------- MMORPG trainer in the app (2026-12-24)
+def _mmo_recording(tmp_path, seconds=30):
+    seq = [["W"], ["W", "1"], ["TAB"], ["E"], ["W", "D"], [" "], ["3"], ["S"]]
+    state = {"i": 0}
+
+    def keys():
+        state["i"] += 1
+        return seq[state["i"] % len(seq)]
+
+    now = {"t": 0.0}
+
+    def clock():
+        now["t"] += 0.05
+        return now["t"]
+
+    mouse = {"i": 0}
+
+    def snap():  # raw MouseState order: x, y, dx, dy, vx, vy, lmb, rmb, mmb, scroll
+        mouse["i"] += 1
+        return [
+            0.5,
+            0.5,
+            0.1 if mouse["i"] % 2 else -0.1,
+            0.0,
+            0.0,
+            0.0,
+            float(mouse["i"] % 3 == 0),
+            0.0,
+            0.0,
+            0.0,
+        ]
+
+    t = tp.TeachPlay(
+        tmp_path,
+        key_check=keys,
+        me_source_factory=_Screen,
+        countdown_s=0.0,
+        me_clock=clock,
+        me_sleep=lambda s: None,
+        mouse_snapshot=snap,
+    )
+    t.start_record_me("My MMO", seconds=seconds, layout="mmorpg")
+    return _wait_long(t)
+
+
+def test_mmorpg_recording_is_readable_by_the_mmorpg_trainer(tmp_path):
+    from bot_mmorpg.plugins.ai_training import dataset as ds
+    from bot_mmorpg.plugins.ai_training import mmorpg_trainer as mt
+
+    st = _mmo_recording(tmp_path)
+    assert st["phase"] == "recorded"
+    root = tmp_path / "premium" / "datasets"
+    schema = mt.mmorpg_schema(root, st["dataset_id"])
+    assert schema["space"] == "extended" and "skill_1" in schema["actions"]
+    eps = [
+        e["episode_id"] for e in ds.load_manifest(root, st["dataset_id"])["episodes"]
+    ]
+    arr = mt.load_split(root, st["dataset_id"], eps)
+    assert arr.actions.shape == (
+        len(arr.frames),
+        len(schema["actions"]),
+    ) and arr.mouse.shape == (len(arr.frames), 10)
+    i = schema["actions"].index("skill_1")
+    assert (
+        arr.actions[:, i].sum() > 0
+    )  # W+1 frames carry skill_1 (several actions at once)
+
+
+def test_mmorpg_plan_hash_must_match(tmp_path):
+    from bot_mmorpg.plugins.gameplay import teach_mmo as tmo
+
+    st = _mmo_recording(tmp_path)
+    plan = tmo.make_plan(tmp_path, st["dataset_id"], "My MMO", "quick")
+    assert plan["epochs"] == 6 and plan["plan_hash"] == tmo.plan_hash(plan)
+    calls = []
+    fake_res = {
+        "gate": {"accepted": True, "reasons": []},
+        "test": {"actions": {"micro_f1": 0.7, "macro_f1": 0.5}},
+        "baseline_test": {"actions": {"micro_f1": 0.4, "macro_f1": 0.1}},
+    }
+    m = tmo.MmoTrainer(
+        tmp_path,
+        train_fn=lambda *a, **k: calls.append(k) or fake_res,
+        export_fn=lambda *a: {"model_id": "autoteach-my_mmo-mmorpg-x"},
+    )
+    changed = dict(plan, epochs=99)
+    with pytest.raises(tmo.PlanError):
+        m.start(changed, plan["plan_hash"])  # the plan changed after approval
+    with pytest.raises(tmo.PlanError):
+        m.start(plan, "0" * 64)
+    m.start(plan, plan["plan_hash"])
+    m._thread.join(timeout=10)
+    s = m.status()
+    assert (
+        s["phase"] == "trained"
+        and s["accepted"]
+        and s["model_id"].startswith("autoteach-")
+        and calls[0]["epochs"] == 6
+    )
+    with pytest.raises(ValueError):
+        tmo.make_plan(
+            tmp_path, _wasd_dataset(tmp_path), "x"
+        )  # a W A S D recording has no MMORPG labels
+
+
+def _wasd_dataset(tmp_path):
+    now = {"t": 0.0}
+
+    def clock():
+        now["t"] += 0.05
+        return now["t"]
+
+    t = tp.TeachPlay(
+        tmp_path,
+        key_check=_keys(),
+        me_source_factory=_Screen,
+        countdown_s=0.0,
+        me_clock=clock,
+        me_sleep=lambda s: None,
+    )
+    t.start_record_me("Racer", seconds=30, layout="wasd")
+    return _wait_long(t)["dataset_id"]
+
+
+def test_mmorpg_routes(tmp_path):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from bot_mmorpg.plugins.gameplay import teach_mmo as tmo
+    from bot_mmorpg.plugins.gameplay.api import make_play_router
+    from bot_mmorpg.plugins.gameplay.play import PlayManager
+
+    st = _mmo_recording(tmp_path)
+    m = tmo.MmoTrainer(
+        tmp_path,
+        train_fn=lambda *a, **k: {
+            "gate": {"accepted": False, "reasons": ["x"]},
+            "test": {"actions": {}},
+            "baseline_test": {"actions": {}},
+        },
+    )
+    app = FastAPI()
+    app.include_router(
+        make_play_router(
+            expected_token="tok",
+            manager=PlayManager(tmp_path),
+            teach=tp.TeachPlay(tmp_path),
+            mmo=m,
+        ),
+        prefix="/premium",
+    )
+    c, H = TestClient(app), {"x-auth-token": "tok"}
+    assert (
+        c.post(
+            "/premium/play/teach/mmo_plan", json={"dataset_id": st["dataset_id"]}
+        ).status_code
+        == 401
+    )
+    p = c.post(
+        "/premium/play/teach/mmo_plan",
+        json={"dataset_id": st["dataset_id"], "game": "My MMO"},
+        headers=H,
+    ).json()
+    assert (
+        c.post(
+            "/premium/play/teach/mmo_train",
+            json={"plan": p["plan"], "approved_hash": "bad"},
+            headers=H,
+        ).status_code
+        == 422
+    )
+    assert (
+        c.post(
+            "/premium/play/teach/mmo_train",
+            json={"plan": p["plan"], "approved_hash": p["plan_hash"]},
+            headers=H,
+        ).status_code
+        == 200
+    )
+    m._thread.join(timeout=10)
+    s = c.get("/premium/play/teach/status", headers=H).json()["mmo"]
+    assert (
+        s["phase"] == "trained" and s["accepted"] is False and "model_id" not in s
+    )  # not exported when it fails
+    rust = (ROOT / "src-tauri" / "src" / "main.rs").read_text(encoding="utf-8")
+    assert (
+        '("POST", ["play", "teach", "mmo_plan"]) | ("POST", ["play", "teach", "mmo_train"])'
+        in rust
+    )
+
+
+def test_mmorpg_real_short_training_end_to_end(tmp_path):
+    """The real chain on a small recording: in-app MMORPG recording -> plan -> mmorpg_trainer (1 epoch, CPU)."""
+    from bot_mmorpg.plugins.gameplay import teach_mmo as tmo
+
+    st = _mmo_recording(tmp_path, seconds=40)
+    plan = tmo.make_plan(tmp_path, st["dataset_id"], "My MMO", "quick")
+    plan["epochs"] = 1
+    plan["plan_hash"] = tmo.plan_hash(plan)
+    m = tmo.MmoTrainer(tmp_path)
+    m.start(plan, plan["plan_hash"])
+    m._thread.join(timeout=300)
+    s = m.status()
+    assert s["phase"] == "trained", (
+        s
+    )  # finished honestly (accepted or not: random pictures here)
+    assert (
+        set(s["test"]) == {"micro_f1", "macro_f1", "exact_match"}
+        and s["frames"]["test"] > 0
+    )
+
+
+def test_ui_uses_the_mmorpg_trainer_for_mmorpg_recordings():
+    js = (ROOT / "tauri-ui" / "js" / "teachplay.js").read_text(encoding="utf-8")
+    assert (
+        '"/premium/play/teach/mmo_plan"' in js
+        and '"/premium/play/teach/mmo_train"' in js
+    )
+    assert "approved_hash: st.mmoPlan.plan_hash" in js and 's.layout === "mmorpg"' in js
