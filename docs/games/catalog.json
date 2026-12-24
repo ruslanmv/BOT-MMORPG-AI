@@ -691,9 +691,51 @@
           "sub": "the AI on new levels",
           "poster": "images/catalog/flightgear-play.jpg",
           "src": "autoteach-flightgear-play.mp4"
+        },
+        {
+          "kind": "tutorial",
+          "label": "🎓 Tutorial",
+          "sub": "how the AI flies"
         }
       ],
-      "tutorial": null,
+      "tutorial": {
+        "title": "Can AI Learn to Fly a Plane?",
+        "video": "tutorials/autoteach-flightgear-play/tutorial-16x9.mp4",
+        "video_sha256": "a183ff93cf3a6e017d2a8768c2d69ff8ac37c6dbaf755fdcfe11f2f8d04256a2",
+        "duration": "2:16",
+        "thumbnail": "tutorials/autoteach-flightgear-play/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-flightgear-play/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A real game"
+          ],
+          [
+            21,
+            "How it plays"
+          ],
+          [
+            52,
+            "Back to the game"
+          ],
+          [
+            75,
+            "The final test"
+          ],
+          [
+            104,
+            "Honest limits"
+          ],
+          [
+            126,
+            "Try it free"
+          ]
+        ],
+        "short": "tutorials/autoteach-flightgear-play/tutorial-9x16.mp4",
+        "short_duration": "2:16",
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template play-1",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our published AI pilot flies the plane live in FlightGear on the owner's PC (only the ailerons are learned; a height hold works the elevator; scripted gusts force the controls 2 s of every 8); real game footage, no replay"
+      },
       "listed": true,
       "screenshots": [],
       "kind": "runnable"
@@ -1225,6 +1267,14 @@
           "kind": "tutorial",
           "label": "🎓 Tutorial",
           "sub": "a full win, cut to its fights"
+        },
+        {
+          "kind": "clean",
+          "label": "🎓 Tutorial 2: vs Very Hard Terran",
+          "sub": "Can My AI Beat StarCraft's Very Hard Terran? (2:21)",
+          "poster": "tutorials/bot-starcraft2-terran/thumbnail.jpg",
+          "src": "tutorials/bot-starcraft2-terran/tutorial-16x9.mp4",
+          "cc": "tutorials/bot-starcraft2-terran/captions-en.vtt"
         }
       ],
       "tutorial": {
@@ -3485,7 +3535,7 @@
     {
       "id": "0ad-bot",
       "repo": "ruslanmv/autoteach-0ad-bot",
-      "audience": "dev",
+      "audience": "public",
       "badge": "🎮 Runnable",
       "genre": "strategy",
       "title": "0 A.D. (Focus & Retreat, the army rule that pulls hurt soldiers back)",
@@ -3552,9 +3602,47 @@
           "sub": "the AI on new levels",
           "poster": "images/catalog/0ad-bot.jpg",
           "src": "autoteach-0ad-bot.mp4"
+        },
+        {
+          "kind": "tutorial",
+          "label": "🎓 Tutorial",
+          "sub": "a real final-test fight, explained"
         }
       ],
-      "tutorial": null,
+      "tutorial": {
+        "title": "Can AI Play 0 A.D.?",
+        "video": "tutorials/bot-0ad/tutorial-16x9.mp4",
+        "video_sha256": "c21e01e61c92ff8c6f4411a58943a31707da9b517d2c0bcaf584d2f86f46a1f1",
+        "duration": "1:34",
+        "thumbnail": "tutorials/bot-0ad/thumbnail.jpg",
+        "captions_vtt": "tutorials/bot-0ad/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A real game"
+          ],
+          [
+            23,
+            "The challenge"
+          ],
+          [
+            40,
+            "The final test"
+          ],
+          [
+            51,
+            "Back to the game"
+          ],
+          [
+            75,
+            "Honest limits"
+          ]
+        ],
+        "short": "tutorials/bot-0ad/tutorial-9x16.mp4",
+        "short_duration": "1:34",
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; a replay, in the real game, of our bot's logged final-test fight against a scripted enemy (6 vs 6); filmed on the owner's PC; no people play"
+      },
       "listed": true,
       "screenshots": []
     },
