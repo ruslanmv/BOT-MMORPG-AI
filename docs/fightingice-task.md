@@ -104,3 +104,13 @@ small parameter search (window, punish move, band edges) as the hourly step.
 ZEN both sides, 5 games as P1 and 5 as P2 each; pass = ≥ 70% of the 30 rounds vs each. Run once:
 `duel.py --ours fighter --vs Probe --games 5 --out docs/fightingice-results/final-probe.jsonl` and the same with
 `--vs MctsAi23i` (`final-mcts.jsonl`).
+
+## Final result (2026-12-24, run once, normal speed): **PASS**
+Fighter `7aa21686fad37e20`, probe `f4661215084f318b`, 10 games each (5 as P1, 5 as P2), 30 rounds per opponent:
+| Opponent | Rounds won | as P1 | as P2 | Rule |
+|---|---|---|---|---|
+| Probe (frozen 2-rule kicker) | **30/30 (100%)** | 15/15 | 15/15 | ≥ 70% ✓ |
+| MctsAi23i (the game's built-in AI) | **26/30 (87%)** | 13/15 | 13/15 | ≥ 70% ✓ |
+Data: `docs/fightingice-results/final-probe.jsonl`, `final-mcts.jsonl`. Controller kind: **scripted** (hand-written
+rules that read the opponent), not a trained network. **Rights: research-only** (the game's repository has no licence
+file), so nothing is published (no package, video or page) until the owner approves the exact material.
