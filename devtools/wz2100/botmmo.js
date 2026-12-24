@@ -10,9 +10,10 @@ const B_FACTORY = "A0LightFactory";
 const B_DERRICK = "A0ResourceExtractor";
 const B_HQ = "A0CommandCentre";
 const B_RESEARCH = [
-	"R-Wpn-MG1Mk1", "R-Vehicle-Prop-Halftracks", "R-Struc-PowerModuleMk1", "R-Wpn-MG2Mk1", "R-Wpn-MG-Damage01",
-	"R-Vehicle-Body05", "R-Wpn-MG3Mk1", "R-Struc-Research-Module", "R-Struc-Factory-Module", "R-Wpn-MG-Damage02",
-	"R-Wpn-Rocket05-MiniPod", "R-Wpn-Rocket01-LtA-T", "R-Vehicle-Metals01", "R-Wpn-MG-Damage03", "R-Struc-Power-Upgrade01",
+	"R-Struc-PowerModuleMk1", "R-Wpn-MG1Mk1", "R-Struc-Power-Upgrade01", "R-Vehicle-Prop-Halftracks", "R-Wpn-MG2Mk1",
+	"R-Wpn-MG-Damage01", "R-Defense-Tower01", "R-Vehicle-Body05", "R-Wpn-MG3Mk1", "R-Struc-Power-Upgrade01b",
+	"R-Struc-Factory-Module", "R-Wpn-MG-Damage02", "R-Struc-Research-Module", "R-Struc-Power-Upgrade02",
+	"R-Wpn-Rocket05-MiniPod", "R-Wpn-Rocket01-LtA-T", "R-Vehicle-Metals01", "R-Wpn-MG-Damage03", "R-Struc-Power-Upgrade03",
 	"R-Vehicle-Body11", "R-Wpn-Rocket-Damage01", "R-Vehicle-Metals02", "R-Wpn-MG-ROF01", "R-Wpn-Rocket-ROF01",
 ];
 const B_BODIES = ["Body11ABT", "Body5REC", "Body1REC"];      // python, cobra, viper
@@ -36,12 +37,29 @@ function buildNearBase(truck, stat) {
 	return at ? orderDroidBuild(truck, DORDER_BUILD, stat, at.x, at.y) : false;
 }
 
+const B_SAFE_OIL = 25;  // tiles from our base; farther oil only while the army is out
+const B_TOWER = "GuardTower1";
 function grabOil(truck) {
-	var oils = enumFeature(ALL_PLAYERS, B_OIL).sort(function (a, c) {
+	var b = base();
+	var oils = enumFeature(ALL_PLAYERS, B_OIL).filter(function (o) {
+		return attacking || distBetweenTwoPoints(b.x, b.y, o.x, o.y) <= B_SAFE_OIL;
+	}).sort(function (a, c) {
 		return distBetweenTwoPoints(truck.x, truck.y, a.x, a.y) - distBetweenTwoPoints(truck.x, truck.y, c.x, c.y);
 	});
 	var o = oils[0];  // enumFeature only lists oil nobody has built on yet
 	return o ? orderDroidBuild(truck, DORDER_BUILD, B_DERRICK, o.x, o.y) : false;
+}
+
+function guardDerrick(truck) {  // one guard tower next to each derrick far from the base
+	if (!isStructureAvailable(B_TOWER, me)) return false;
+	var b = base(), towers = enumStruct(me, B_TOWER);
+	var d = first(enumStruct(me, B_DERRICK), function (x) {
+		return distBetweenTwoPoints(b.x, b.y, x.x, x.y) > 12 &&
+			!first(towers, function (w) { return distBetweenTwoPoints(w.x, w.y, x.x, x.y) < 4; });
+	});
+	if (!d) return false;
+	var at = pickStructLocation(truck, B_TOWER, d.x, d.y, 0);
+	return at ? orderDroidBuild(truck, DORDER_BUILD, B_TOWER, at.x, at.y) : false;
 }
 
 function useTrucks() {
@@ -56,14 +74,15 @@ function useTrucks() {
 			if (facs < 1 && buildNearBase(t, B_FACTORY)) return;
 			if (labs < 2 && buildNearBase(t, B_LAB)) return;
 			if (facs < B_MAX_FACTORIES && buildNearBase(t, B_FACTORY)) return;
-			if (labs < B_MAX_LABS && buildNearBase(t, B_LAB)) return;
+			if (labs < B_MAX_LABS && gameTime > 480000 && buildNearBase(t, B_LAB)) return;  // 3rd lab after 8 min
 			if (enumStruct(me, B_CYBORG).length < 1 && buildNearBase(t, B_CYBORG)) return;
 			var mod = first(built(B_FACTORY), function (f) { return f.modules < 1; });
 			if (mod && isStructureAvailable("A0FacMod1", me) && orderDroidBuild(t, DORDER_BUILD, "A0FacMod1", mod.x, mod.y)) return;
 			var pm = first(built(B_POWER), function (p) { return p.modules < 1; });
 			if (pm && isStructureAvailable("A0PowMod1", me) && orderDroidBuild(t, DORDER_BUILD, "A0PowMod1", pm.x, pm.y)) return;
 		}
-		grabOil(t);
+		if (grabOil(t)) return;
+		guardDerrick(t);
 	});
 }
 

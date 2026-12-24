@@ -37,3 +37,8 @@ On the 10 final games our AI wins **≥ 7 of 10** against NullBot (Medium), AND 
   vs 64,655, still a loss. Cause seen in the status lines: power is always low (~50-100) and the trucks die at far oil
   (0 trucks at minute 8). Next: power upgrades early, fewer labs early, keep trucks near the base and escort far oil,
   defensive towers at the base.
+- **v3 (2026-12-24 04:45):** power module + power upgrades first, 3rd lab only after 8 min, oil only within 25 tiles while
+  the army is home, guard towers at far derricks. Sk-Rush + Sk-Mountain, both sides: **1 win of 4** (Sk-Mountain slot 2,
+  58,447 vs 9,698 extracted). The other three were worse than v2 on oil (10,002-17,772 vs NullBot 28,928-40,928): the
+  25-tile limit leaves most oil to NullBot, which fields 110-137 units. Next: no distance limit for the first 3 minutes
+  (all trucks rush the oil), then towers; army defends trucks; more factories once power allows.
