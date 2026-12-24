@@ -73,4 +73,9 @@ For games where the owner plays and the model learns from it (the base program's
 2. `.venv/Scripts/python devtools/pc_control/recording_to_dataset.py E:/rec/<game>/play1.mp4 --dataset <game>-play --game <game_id>`
    adds the recording to an AutoTeach dataset (`.dev-data/datasets/<game>-play`), ready for the trainer. Record at
    least 3 sessions: the dataset check needs 3 episodes for separate train, validation and test sets.
+3. For an MMORPG, add the action labels: `--space extended` (73 actions: movement, 20 skills, combat, targeting,
+   camera, UI) or `--space combat` (48), or `--keymap devtools/pc_control/keymaps/<game>.json` when the player rebound
+   keys. Copy `example_mmorpg.json`, change only the rebound actions, and set `camera_button` to the mouse button that
+   turns the camera in that game (often RMB). The output gets `episodes/<episode>.actions.npz` (one row per frame, 1 for
+   each action held) and the key map in `manifest.json`, including keys bound to two actions (`ambiguous`).
 

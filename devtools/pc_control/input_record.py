@@ -5,7 +5,8 @@
 Same vector as the app's recorder (src/bot_mmorpg/scripts/mouse_capture.py, `collect_data.py --mouse`):
 mouse = [x, y, dx, dy, vx, vy, lmb, rmb, mmb, scroll] per frame, normalized to the GAME WINDOW's drawing area, so a
 model trained on it does not depend on screen size or where the window sits. Keys are the base recorder's key list
-(getkeys.keyList: letters, digits, space, a few signs), one column each, 1 while held.
+(getkeys.keyList: letters, digits, space, a few signs) plus the MMORPG keys it lacks (0 - = ` Tab Shift Ctrl Alt
+Escape Enter F1-F12 Home End NumLock PrintScreen), one column each, 1 while held.
 
 Privacy: rows are written only while the game window is in front. When another window is in front the row is all
 zeros with fg=0, so nothing typed or clicked in other programs is recorded. Only listed game windows
@@ -32,6 +33,11 @@ import control  # noqa: E402
 
 # the base recorder's key list (src/bot_mmorpg/scripts/getkeys.py), without importing win32api
 KEY_LIST = ["\b"] + list("ABCDEFGHIJKLMNOPQRSTUVWXYZ 123456789,.'$/\\")
+# MMORPG keys the base list lacks (skills 0 - =, F-keys, modifiers, Tab targeting, camera keys), named like
+# action_mapping's key_binding so config/key_maps.py can read them directly
+EXTRA_KEYS = ["0", "-", "=", "`", "Tab", "Shift", "Ctrl", "Alt", "Escape", "Enter"] + [f"F{i}" for i in range(1, 13)] + [
+    "Home", "End", "NumLock", "PrintScreen"]  # fmt: skip
+RECORDED_KEYS = KEY_LIST + EXTRA_KEYS
 MOUSE_LABELS = ["x", "y", "dx", "dy", "vx", "vy", "lmb", "rmb", "mmb", "scroll"]
 _VK_FIXES = {
     "\b": 0x08,
@@ -44,13 +50,18 @@ _VK_FIXES = {
 }
 
 
+_VK_NAMED = {"0": 0x30, "-": 0xBD, "=": 0xBB, "`": 0xC0, "Tab": 0x09, "Shift": 0x10, "Ctrl": 0x11, "Alt": 0x12,
+             "Escape": 0x1B, "Enter": 0x0D, "Home": 0x24, "End": 0x23, "NumLock": 0x90, "PrintScreen": 0x2C,
+             **{f"F{i}": 0x6F + i for i in range(1, 13)}}  # fmt: skip
+
+
 def vk_codes() -> list:
-    """Windows virtual-key codes for KEY_LIST (letters, digits and space are their own ASCII codes)."""
-    return [_VK_FIXES.get(k, ord(k)) for k in KEY_LIST]
+    """Windows virtual-key codes for RECORDED_KEYS (letters, digits and space are their own ASCII codes)."""
+    return [_VK_NAMED.get(k) or _VK_FIXES.get(k, ord(k)) for k in RECORDED_KEYS]
 
 
 def blank_row() -> tuple:
-    return [0.0] * len(MOUSE_LABELS), [0] * len(KEY_LIST)
+    return [0.0] * len(MOUSE_LABELS), [0] * len(RECORDED_KEYS)
 
 
 def record(
@@ -111,7 +122,7 @@ def record(
         out,
         t=np.asarray(ts, dtype=np.float64),
         mouse=np.asarray(ms, dtype=np.float32).reshape(-1, len(MOUSE_LABELS)),
-        keys=np.asarray(ks, dtype=np.uint8).reshape(-1, len(KEY_LIST)),
+        keys=np.asarray(ks, dtype=np.uint8).reshape(-1, len(RECORDED_KEYS)),
         fg=np.asarray(fgs, dtype=np.uint8),
         rect=np.asarray(rects, dtype=np.int32).reshape(-1, 4),
     )
@@ -124,7 +135,7 @@ def record(
         "t_start": ts[0] if ts else None,
         "t_end": ts[-1] if ts else None,
         "mouse_labels": MOUSE_LABELS,
-        "keys": KEY_LIST,
+        "keys": RECORDED_KEYS,
         "file": out.name,
         "note": "owner's own play; recorded only while the game window is in front; nothing sent to the game",
     }
