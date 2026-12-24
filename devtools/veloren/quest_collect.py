@@ -28,14 +28,14 @@ import quest_player as qp  # noqa: E402
 
 def worker(k: int, port: int, a, end: float, stats: list, lock) -> None:
     rnd = random.Random(a.seed * 1000 + k)
-    rows = {"h": [], "w": [], "s": [], "d": [], "j": []}
+    rows = {k: [] for k in "hwsdjv"}
     n_file, walks = 0, 0
 
     def flush():
         nonlocal n_file
         if rows["d"]:
             np.savez_compressed(Path(a.out) / f"b{k:03d}-{n_file:03d}.npz", h=np.stack(rows["h"]), w=np.stack(rows["w"]),
-                                s=np.stack(rows["s"]), d=np.array(rows["d"], np.int8), j=np.array(rows["j"], np.uint8),
+                                s=np.stack(rows["s"]), d=np.array(rows["d"], np.int8), v=np.array(rows["v"], np.uint8), j=np.array(rows["j"], np.uint8),
                                 port=port)  # fmt: skip
             n_file += 1
             for v in rows.values():
@@ -64,6 +64,7 @@ def worker(k: int, port: int, a, end: float, stats: list, lock) -> None:
 
                 class Mixed:
                     kind = "mixed"
+                    rescue = 0
 
                     def act(self, o, goal):
                         f = feat.features(o, goal)
@@ -71,15 +72,20 @@ def worker(k: int, port: int, a, end: float, stats: list, lock) -> None:
                         if (
                             o.get("teacher") or o["water"]
                         ):  # swimming: the path finder is silent, straight on is right
-                            rows["h"].append(f[0])
-                            rows["w"].append(f[1])
-                            rows["s"].append(f[2])
+                            for key, v in zip("hws", f):
+                                rows[key].append(v)
                             rows["d"].append(qn.direction_class(t[0], t[1]))
                             rows["j"].append(int(t[2]))
+                            rows["v"].append(int(0.1 < math.hypot(t[0], t[1]) < 0.75))
                         act = t
                         if drives is student and student is not None:
-                            feat.track.pop()
-                            act = student.act(o, goal)
+                            # stuck for 6 s: the teacher shows the way out for 5 s, so we do not record one spot forever
+                            if feat.stuck > 30 and self.rescue <= 0:
+                                self.rescue = 25
+                                rescues[0] += 1
+                            self.rescue -= 1
+                            if self.rescue <= 0:
+                                act = feat.decide(f)
                         elif (
                             rnd.random() < 0.06
                         ):  # small stumbles, so the teacher also shows how to recover
@@ -88,6 +94,7 @@ def worker(k: int, port: int, a, end: float, stats: list, lock) -> None:
                         feat.last = (act[0], act[1], float(act[2]))
                         return act
 
+                rescues = [0]
                 p.walker = Mixed()
                 x, y, _ = p.obs["pos"]
                 r, ang = rnd.uniform(80, 500), rnd.uniform(0, 2 * math.pi)
@@ -96,7 +103,7 @@ def worker(k: int, port: int, a, end: float, stats: list, lock) -> None:
                 ok = p.walk(goal, min(end, time.time() + 40 + r / 2.0), near=8)
                 walks += 1
                 with lock:
-                    stats.append({"driver": drives.kind, "ok": bool(ok), "m": round(r), "s": round(time.time() - t1, 1),
+                    stats.append({"driver": drives.kind, "ok": bool(ok), "rescues": rescues[0], "m": round(r), "s": round(time.time() - t1, 1),
                                   "left": round(math.dist(p.obs["pos"][:2], goal))})  # fmt: skip
                 if len(rows["d"]) > 4000:
                     flush()

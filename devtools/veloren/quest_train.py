@@ -21,7 +21,7 @@ import quest_net as qn  # noqa: E402
 
 
 def load(folders: list) -> tuple:
-    parts = {k: [] for k in ("h", "w", "s", "d", "j")}
+    parts = {k: [] for k in ("h", "w", "s", "d", "j", "v")}
     val = []  # and steps without any ground (land not loaded yet) are left out
     for f in sorted(p for d in folders for p in Path(d).glob("b*.npz")):
         with np.load(f, allow_pickle=False) as z:
@@ -44,12 +44,12 @@ def turn(h, w, s, d, k: int, mirror: bool):
     if mirror:  # x -> -x
         h, w = h.flip(2), w.flip(2)
         s = s.clone()
-        s[:, [0, 4, 11]] *= -1
+        s[:, [0, 4, 11, 16]] *= -1
         d = torch.where(d == n, d, (n // 2 - d) % n)
     if k:  # (x, y) -> (-y, x) k times; image rows are y, columns are x
         h, w = torch.rot90(h, -k, (1, 2)), torch.rot90(w, -k, (1, 2))
         s = s.clone()
-        for a, b in ((0, 1), (4, 5), (11, 12)):
+        for a, b in ((0, 1), (4, 5), (11, 12), (16, 17)):
             for _ in range(k):
                 x, y = s[:, a].clone(), s[:, b].clone()
                 s[:, a], s[:, b] = -y, x
@@ -91,7 +91,7 @@ def main(argv=None) -> int:
     pos = t["j"][tr].float().mean().clamp(0.01, 0.99)
     pw = ((1 - pos) / pos).clamp(max=6.0)
 
-    def loss_of(out, d, j):
+    def loss_of(out, d, j, v):
         # neighbouring directions are nearly right: soft targets
         n = qn.N_DIR
         soft = torch.zeros(len(d), n + 1, device=dev)
@@ -101,10 +101,11 @@ def main(argv=None) -> int:
         m = i[move]
         soft[m, (d[move] + 1) % n] += 0.15
         soft[m, (d[move] - 1) % n] += 0.15
-        return -(soft * F.log_softmax(out[:, : n + 1], 1)).sum(
-            1
-        ).mean() + 0.5 * F.binary_cross_entropy_with_logits(
-            out[:, -1], j.float(), pos_weight=pw
+        return (
+            -(soft * F.log_softmax(out[:, : n + 1], 1)).sum(1).mean()
+            + 0.5
+            * F.binary_cross_entropy_with_logits(out[:, -2], j.float(), pos_weight=pw)
+            + 0.3 * F.binary_cross_entropy_with_logits(out[:, -1], v.float())
         )
 
     def check():
@@ -123,7 +124,7 @@ def main(argv=None) -> int:
                 both = (c < qn.N_DIR) & (d < qn.N_DIR)
                 hit += int((c == d).sum())
                 near += int(((c == d) | (both & (diff <= 1))).sum())
-                p = out[:, -1] > 0
+                p = out[:, -2] > 0
                 jt, jp, jh = (
                     jt + int(j.sum()),
                     jp + int(p.sum()),
@@ -145,7 +146,7 @@ def main(argv=None) -> int:
                 int(rnd.integers(4)),
                 bool(rnd.integers(2)),
             )
-            loss = loss_of(net(h, w, s), d, t["j"][b])
+            loss = loss_of(net(h, w, s), d, t["j"][b], t["v"][b])
             opt.zero_grad()
             loss.backward()
             torch.nn.utils.clip_grad_norm_(net.parameters(), 1.0)
