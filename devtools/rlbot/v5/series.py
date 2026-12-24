@@ -21,9 +21,14 @@ PSYONIX = {"psyonix_pro.toml", "psyonix_allstar.toml", "psyonix_rookie.toml"}
 
 
 def car_block(config: str, team: int) -> str:
+    """One [[cars]] entry in RLBot v5's format: type "RLBot" or "Psyonix" (capitalised, as the v5 wiki and the official
+    example write it; lowercase made the server ignore the match silently), skill on the car for Psyonix bots."""
     path = (HERE / config).resolve().as_posix()
-    kind = '\ntype = "psyonix"' if Path(config).name in PSYONIX else ""
-    return f'[[cars]]\nteam = {team}{kind}\nconfig_file = "{path}"\n'
+    if Path(config).name in PSYONIX:
+        skill = next((ln.split("=")[1].strip().strip('"') for ln in (HERE / config).read_text(encoding="utf-8").splitlines()
+                      if ln.strip().startswith("skill")), "Pro")  # fmt: skip
+        return f'[[cars]]\nteam = {team}\ntype = "Psyonix"\nskill = "{skill}"\nconfig_file = "{path}"\n'
+    return f'[[cars]]\nteam = {team}\ntype = "RLBot"\nconfig_file = "{path}"\n'
 
 
 def match_toml(
@@ -104,13 +109,18 @@ def main(argv=None) -> int:
     )
     ap.add_argument("--timeout", type=float, default=900, help="real seconds per match")
     ap.add_argument("--out", required=True)
+    ap.add_argument(
+        "--server",
+        default=None,
+        help="RLBotServer.exe matching the rlbot Python package (default: RLBot's own copy)",
+    )
     a = ap.parse_args(argv)
     from rlbot.managers import MatchManager
 
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    mm = MatchManager()
-    mm.ensure_server_started()
+    # one server only: start_match() starts it when needed (calling ensure_server_started here as well launched two)
+    mm = MatchManager(Path(a.server)) if a.server else MatchManager()
     try:
         for n in range(a.start, a.start + a.matches):
             a_team = 0 if n % 2 == 1 else 1
