@@ -780,3 +780,35 @@ def test_bar_match_judges_mirror_matches_by_team():
     assert b.side_result([1], False, names)["a_won"] is False  # A was team 0
     assert b.side_result([1], True, names)["a_won"] is True  # swapped: A was team 1
     assert b.side_result([], False, names)["a_won"] is None
+
+
+def test_botmmo_profile_reads_barb_configs_and_changes_existing_settings_only():
+    """Our BAR bot = BARb's dev profile + our overrides; the repo keeps only our changes."""
+    import importlib.util
+    import json
+
+    import pytest
+
+    spec = importlib.util.spec_from_file_location(
+        "botmmo_profile", ROOT / "devtools" / "bar" / "botmmo_profile.py"
+    )
+    p = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(p)
+    text = '{\n // comment\n "a": {"b": [1, 2,], "url": "http://x"}, /* block */ "c": 3,\n}'
+    doc = json.loads(p.strip_comments(text))
+    assert doc == {
+        "a": {"b": [1, 2], "url": "http://x"},
+        "c": 3,
+    }  # "//" inside a string is kept
+    p.set_path(doc, "a.b", [5])
+    assert doc["a"]["b"] == [5]
+    with pytest.raises(KeyError):
+        p.set_path(doc, "a.new_key", 1)  # overrides never invent settings
+    assert (
+        json.loads(
+            (ROOT / "devtools" / "bar" / "profiles" / "botmmo.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        == {}
+    )
