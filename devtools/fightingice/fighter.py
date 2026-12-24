@@ -42,8 +42,10 @@ def incoming(fd, op, me, player) -> int:
 
 
 class Fighter(AIInterface):
-    def __init__(self, name: str = "BotMMO"):
+    def __init__(self, name: str = "BotMMO", window: int = 20, mode: str = "spacing"):
+        self.mode = mode
         self._name = name
+        self.window = window  # punish when the (late) data shows the kick started at most 23 - window frames ago
 
     def name(self):
         return self._name
@@ -55,6 +57,8 @@ class Fighter(AIInterface):
         self.cc, self.key, self.p = CommandCenter(), Key(), player_number
         self.fd = None
         self.guards_seen = 0
+        self.counts = {}
+        self.cooldown = 0
 
     def get_non_delay_frame_data(self, frame_data):
         pass
@@ -74,26 +78,55 @@ class Fighter(AIInterface):
 
     def round_end(self, round_result):
         self.guards_seen = 0
+        import sys
+        print("CHOICES", dict(sorted(self.counts.items(), key=lambda kv: -kv[1])[:8]), file=sys.stderr, flush=True)
+        self.counts = {}
 
     def game_end(self):
         pass
 
     def choose(self, me, op) -> str:
+        return self.choose_spacing(me, op) if self.mode == "spacing" else self.choose_rhythm(me, op)
+
+    def choose_spacing(self, me, op) -> str:
+        """Spacing: our long kick STAND_FB lands 120-190 px beyond our body, the kicker's STAND_B only ~100; data is
+        15 frames late (a walking kicker is ~75 px closer than seen) and STAND_FB needs 12 more frames."""
         d = gap(me, op)
-        op_state = str(op.state)
-        # 1. guard only against projectiles (normal hits are better answered by pressure)
-        if incoming(self.fd, op, me, self.p) and d > 60:
-            return "STAND_GUARD"
-        # 2. anti-air
+        op_state, op_action = str(op.state), str(op.action)
+        speed = 10 if "DASH" in op_action else 5 if "WALK" in op_action else 0
+        now, at_hit = d - speed * 15, d - speed * 27
+        cornered = me.left < 40 or me.right > 920
+        self.cooldown = max(0, self.cooldown - 1)
+        if me.energy >= SUPER[1] and self.cooldown == 0 and "DOWN" not in op_state and "AIR" not in op_state:
+            self.cooldown = 30
+            return SUPER[0]
+        if 105 <= at_hit <= 195 or (speed == 0 and 110 <= now <= 190):
+            return "STAND_FB"
+        if now < 105:
+            return "STAND_GUARD" if cornered else "BACK_STEP"
+        return "FORWARD_WALK" if now > 330 else "STAND_GUARD"
+
+    def choose_rhythm(self, me, op) -> str:
+        """v6, rhythm timing: frame data is 15 frames late. When it shows the opponent's kick (23 frames, 5 to hit)
+        has JUST started, the real kick is already in its recovery, so our 5-frame kick lands as its next kick starts.
+        Otherwise guard inside its range (normal hits do no damage through a guard). Big moves when affordable."""
+        d = gap(me, op)
+        op_state, op_action = str(op.state), str(op.action)
+        self.cooldown = max(0, self.cooldown - 1)
+        if me.energy >= SUPER[1] and self.cooldown == 0 and "DOWN" not in op_state and "AIR" not in op_state:
+            self.cooldown = 30
+            return SUPER[0]
         if "AIR" in op_state and d < 120:
             return "STAND_F_D_DFA"
-        # 3. spend energy on the best big move for this distance
-        for move, cost, reach in (SUPER, UPPER, QUICK):
-            if me.energy >= cost and d <= reach and "DOWN" not in op_state:
-                return move
-        # 4. pressure: kick when close, walk in otherwise (what the probe does, and it works)
-        if d < 70:
-            return "STAND_B"
+        if d < 120:
+            just_started = "STAND_B" in op_action and op.remaining_frame >= self.window
+            if just_started or not op.control and "STAND_B" not in op_action:
+                if me.energy >= QUICK[1]:
+                    return QUICK[0]
+                return "STAND_B"
+            return "STAND_GUARD"
+        if d < 200:
+            return "STAND_FB"
         return "FORWARD_WALK"
 
     def processing(self):
@@ -107,6 +140,11 @@ class Fighter(AIInterface):
         self.cc.skill_cancel()
         me = fd.character_data[0 if self.p else 1]
         op = fd.character_data[1 if self.p else 0]
-        if me is None or op is None or not me.control:
+        if me is None or op is None:
             return
-        self.cc.command_call(self.choose(me, op))
+        # no control gate: our data is 15 frames late, and a guard must keep being held while we cannot act
+        c = self.choose(me, op)
+        self.counts[c] = self.counts.get(c, 0) + 1
+        self.cc.command_call(c)
+        if self.cc.get_skill_flag():  # send the first key now (else holds like a guard drop every other frame)
+            self.key = self.cc.get_skill_key()
