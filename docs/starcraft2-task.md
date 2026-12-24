@@ -112,3 +112,12 @@ test counted from `final.jsonl` (24/24 vs Medium, 24/24 vs Hard; rule 95% / 70%)
 `rights: official_ai_license`. It is kept local (`.dev-data/play/bots-private/`). Before anything is uploaded: the
 Windows build check above must pass, the evidence video comes from the PC (`sc2_live.py`), and the owner reviews the
 exact package and video (Blizzard's AI and Machine Learning License).
+- **Commander L2 final result (2026-12-24, run once on the PC, job 2026-12-24-53c8e4): FAIL.** Frozen model sha256
+  `ebc18a52…` checked by final.py; 96 games, no errors or crashes. Commander vs Harder **15/24** (needed 17), vs
+  VeryHard **17/24** (pass); the Skyfleet teacher on the same games: 23/24 and 22/24. Overall Commander 32/48 (95 %
+  range 53-78 %) vs teacher 45/48 (83-98 %), a real gap (Fisher p = 0.002, `honest_score.py`). By map, Commander vs
+  teacher: EphemeronLE 11/12 vs 11/12, WintersGateLE 9/12 vs 12/12, WorldofSleepersLE 9/12 vs 10/12,
+  **DiscoBloodbathLE 3/12 vs 12/12**: the learned decisions break down on that map. By race: Protoss 10/16, Terran
+  10/16, Zerg 12/16 (teacher 15/16, 14/16, 16/16). Files: `docs/starcraft2-results/commander-l2/final.jsonl`,
+  `verdict.json`. The rule is not changed after the final; nothing is published (StarCraft II: owner review).
+  Note: final.py nests each game's folder under `<out>/<out>/...` when --out is relative (harmless; results correct).
