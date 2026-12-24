@@ -1275,6 +1275,14 @@
           "poster": "tutorials/bot-starcraft2-terran/thumbnail.jpg",
           "src": "tutorials/bot-starcraft2-terran/tutorial-16x9.mp4",
           "cc": "tutorials/bot-starcraft2-terran/captions-en.vtt"
+        },
+        {
+          "kind": "clean",
+          "label": "🎓 Tutorial 3: vs Very Hard Zerg",
+          "sub": "Can My AI Beat StarCraft's Very Hard Zerg? (2:21)",
+          "poster": "tutorials/bot-starcraft2-zerg/thumbnail.jpg",
+          "src": "tutorials/bot-starcraft2-zerg/tutorial-16x9.mp4",
+          "cc": "tutorials/bot-starcraft2-zerg/captions-en.vtt"
         }
       ],
       "tutorial": {
