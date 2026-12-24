@@ -19,7 +19,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 
-def model_policy(folder: str):
+def model_policy(folder: str, temperature: float = 0.0, seed: int = 0):
+    """The Commander's decisions: the most likely choice per head (temperature 0) or a sample (exploration)."""
     import torch
 
     import decisions as D
@@ -28,6 +29,16 @@ def model_policy(folder: str):
 
     net, _ = M.load(Path(folder))
     state = {"h": None}
+    gen = torch.Generator().manual_seed(seed)
+
+    def pick(v):
+        if temperature <= 0:
+            return int(v[0, -1].argmax())
+        return int(
+            torch.multinomial(
+                torch.softmax(v[0, -1] / temperature, -1), 1, generator=gen
+            )
+        )
 
     def policy(snap):
         s, p = F.encode(snap)
@@ -37,9 +48,7 @@ def model_policy(folder: str):
                 torch.from_numpy(p)[None, None],
                 state["h"],
             )
-        return D.Decision.from_indices(
-            {k: int(v[0, -1].argmax()) for k, v in logits.items()}
-        )
+        return D.Decision.from_indices({k: pick(v) for k, v in logits.items()})
 
     return policy
 
@@ -53,6 +62,12 @@ def main(argv=None) -> int:
     ap.add_argument("--teacher", default="skyfleet")
     ap.add_argument(
         "--model", help="a trained Commander folder (instead of the teacher)"
+    )
+    ap.add_argument(
+        "--temperature",
+        type=float,
+        default=0.0,
+        help="sample the model's choices (exploration)",
     )
     ap.add_argument("--limit", type=int, default=1800)
     ap.add_argument("--realtime", action="store_true")
@@ -68,7 +83,9 @@ def main(argv=None) -> int:
     from bot import CommanderBot
 
     policy = (
-        model_policy(a.model) if a.model else (lambda snap: D.teacher(snap, a.teacher))
+        model_policy(a.model, a.temperature, a.seed)
+        if a.model
+        else (lambda snap: D.teacher(snap, a.teacher))
     )
     log: list = []
     bot = CommanderBot(policy, log)

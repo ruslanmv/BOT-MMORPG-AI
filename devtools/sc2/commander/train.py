@@ -29,13 +29,13 @@ import features as F  # noqa: E402
 MAX_LEN = 400  # decisions per game kept (400 x 4 s = 26 game-minutes)
 
 
-def load_games(dirs) -> list:
+def load_games(dirs, only_won: bool = False) -> list:
     """Every logged game as arrays: scalars [T, S], planes [T, P, 32, 32], targets {head: [T]}, won (0/1)."""
     games = []
     for d in dirs:
         for f in sorted(Path(d).rglob("*.decisions.jsonl.gz")):
             rows = [json.loads(line) for line in gzip.open(f, "rt") if line.strip()]
-            if len(rows) < 5:
+            if len(rows) < 5 or (only_won and not rows[0].get("won", False)):
                 continue
             rows = rows[:MAX_LEN]
             enc = [F.encode(r["snap"]) for r in rows]
@@ -91,14 +91,23 @@ def main(argv=None) -> int:
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--check", type=float, default=0.15, help="share of GAMES held out")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument(
+        "--only-won",
+        action="store_true",
+        help="learn only from won games (self-imitation)",
+    )
+    ap.add_argument(
+        "--init",
+        help="start from this Commander folder (fine-tune) instead of random weights",
+    )
     a = ap.parse_args(argv)
     torch.manual_seed(a.seed)
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    games = load_games(a.data)
+    games = load_games(a.data, a.only_won)
     if len(games) < 4:
         raise SystemExit(f"only {len(games)} usable games")
     train, check = split(games, a.check, a.seed)
-    net = M.Commander().to(device)
+    net = (M.load(Path(a.init))[0] if a.init else M.Commander()).to(device)
     opt = torch.optim.Adam(net.parameters(), lr=a.lr)
     ce = torch.nn.CrossEntropyLoss()
     bce = torch.nn.BCEWithLogitsLoss()
@@ -138,7 +147,7 @@ def main(argv=None) -> int:
     net = net.cpu()
     final = evaluate(net, check, "cpu")
     man = M.save(net, Path(a.out), {
-        "model_id": f"sc2-commander-{Path(a.out).name}", "trained": "imitation of the Skyfleet teacher variants",
+        "model_id": f"sc2-commander-{Path(a.out).name}", "trained": ("self-imitation of won games, fine-tuned from " + a.init) if a.init else "imitation of the Skyfleet teacher variants", "only_won": a.only_won,
         "games": {"train": len(train), "check": len(check)}, "check_accuracy": final, "epochs": a.epochs,
         "device": device, "seconds": round(time.time() - t0, 1), "data": [str(d) for d in a.data],
     })  # fmt: skip
