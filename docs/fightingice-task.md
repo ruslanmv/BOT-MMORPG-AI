@@ -89,3 +89,11 @@ small parameter search (window, punish move, band edges) as the hourly step.
   alternate-frame loop.** Next session: compare the two pipelines key by key (log the Key sent each frame), e.g. by running the
   probe's processing() inside Fighter for the pressure branch only. Default mode back to `combo` (best normal-speed result so
   far: 6/6 vs probe, 4/6 vs MctsAi23i).
+- **Input bug FIXED (2026-12-24 09:30):** sending a command's first key the same frame was right for guards (they must be
+  held) but wrong for attacks: the kick button stayed pressed and new attacks did not start. Now only guards go out the same
+  frame; everything else uses the probe's rhythm (queued, sent next frame, button pressed/released on alternate frames).
+  Read mode at **normal speed: 6/6 vs the probe** (three rounds without taking damage) and **4/6 vs MctsAi23i** (both losses
+  by 14 HP); fast mode 5/6 vs MctsAi23i.
+- **Stricter opponent reading (6 identical attacks in a row instead of 4), normal speed, 1 game per side:** **6/6 vs
+  MctsAi23i** and **6/6 vs the probe**. Design target reached on both opponents; next: freeze `fighter.py` (sha256 written
+  here) and run the rule-v2 final once (10 games vs the probe + 10 vs MctsAi23i, normal speed, sides swapped).
