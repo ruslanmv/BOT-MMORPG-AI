@@ -91,3 +91,10 @@ game-minutes in 75 s real time (20x).
   finished with their own winner (263 s real time each). The old one-at-a-time wait in `tune_round.sh` is only needed
   without slots.
 
+- Round 3 (written 2026-12-24 before it runs; levers not tried before, one change each vs the control game-hard):
+  r3a quota.thr_mod.attack [0.8, 1.0] (choose targets more carefully; BARb's own notes call 0.8-1.0 a good range),
+  r3b quota.thr_mod.defence [0.6, 0.8] (bigger groups when defending), r3c quota.raid [4.0, 100.0] (smaller, earlier
+  raids). Games: Red Comet Remake 1.8 and Altair_Crossing_V4.1, seeds 1-5, sides swapped = 20 games per profile vs
+  default BARb, control included, run in parallel slots (`tune_parallel.py --parallel 4`). A candidate goes on to a
+  Comet Catcher check only if, over the 20 games, it wins at least 13 AND more than the control, and its score is
+  COMPLETE (`honest_score.py`). Otherwise it is dropped and recorded.
