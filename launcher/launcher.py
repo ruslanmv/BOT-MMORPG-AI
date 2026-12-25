@@ -21,12 +21,15 @@ from __future__ import annotations
 
 import os
 import sys
+import json
 import time
 import signal
 import socket
 import shutil
 import subprocess
 import threading
+import urllib.error
+import urllib.request
 from collections import deque
 from pathlib import Path
 
@@ -64,6 +67,14 @@ _output_stop = threading.Event()
 
 # Initialize Eel with the web folder
 eel.init(str(PROJECT_ROOT / "launcher" / "web"))
+
+# Issue #97: refuse every other web page (and rebound host names) before Eel sees the call.
+import bottle  # noqa: E402  (installed with Eel)
+
+sys.path.append(str(Path(__file__).resolve().parent))
+import local_only  # noqa: E402
+
+local_only.install(bottle)
 
 # --- MODELHUB (Local-Only Model Catalog) ---
 mh_list_games = None
@@ -264,29 +275,84 @@ def _resolve_model_arg(game_id: str | None, model_path: str | None) -> str | Non
 
 @eel.expose
 def get_ai_config():
-    """Return AI config so UI can pre-fill correct provider/key."""
+    """Which provider is chosen and whether a key is saved. The keys themselves never leave Python."""
     return {
         "provider": os.environ.get("AI_PROVIDER", "gemini"),
-        "gemini_key": os.environ.get("GEMINI_API_KEY", ""),
-        "openai_key": os.environ.get("OPENAI_API_KEY", ""),
+        "gemini_set": bool(os.environ.get("GEMINI_API_KEY", "").strip()),
+        "openai_set": bool(os.environ.get("OPENAI_API_KEY", "").strip()),
     }
+
+
+def _ai_request(provider: str, key: str, prompt: str, system: str) -> urllib.request.Request:
+    if provider == "openai":
+        url = "https://api.openai.com/v1/chat/completions"
+        headers = {"Authorization": f"Bearer {key}"}
+        messages = [{"role": "system", "content": system}, {"role": "user", "content": prompt}]
+        body = {"model": "gpt-4o", "messages": messages}
+    else:
+        url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent"
+        headers = {"x-goog-api-key": key}  # a header, so the key is never part of a URL or an error text
+        body = {
+            "contents": [{"parts": [{"text": prompt}]}],
+            "systemInstruction": {"parts": [{"text": system}]},
+        }
+    headers["Content-Type"] = "application/json"
+    return urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), headers=headers)
+
+
+def _ask_ai(prompt: str, system: str) -> dict:
+    provider = "openai" if os.environ.get("AI_PROVIDER", "gemini") == "openai" else "gemini"
+    key = os.environ.get("OPENAI_API_KEY" if provider == "openai" else "GEMINI_API_KEY", "").strip()
+    if not key:
+        return {"ok": False, "error": "API Key missing. Please configure settings."}
+    try:
+        request = _ai_request(provider, key, str(prompt), str(system))
+        with urllib.request.urlopen(request, timeout=60) as r:
+            data = json.loads(r.read().decode("utf-8"))
+        if provider == "openai":
+            text = data["choices"][0]["message"]["content"]
+        else:
+            text = data["candidates"][0]["content"]["parts"][0]["text"]
+        return {"ok": True, "text": text or "No response."}
+    except urllib.error.HTTPError as e:
+        if e.code == 429:
+            return {"ok": False, "error": "Quota Exceeded (429). Free Tier limit reached."}
+        return {"ok": False, "error": f"{provider} answered with error {e.code}."}
+    except (KeyError, IndexError, TypeError, ValueError):
+        return {"ok": False, "error": f"{provider} sent an answer without text."}
+    except OSError:
+        return {"ok": False, "error": f"Could not reach {provider}. Check your internet connection."}
+
+
+@eel.expose
+def ask_ai(prompt, system=""):
+    """Ask the chosen provider from Python, so the browser page never needs the key."""
+    result: list[dict] = []
+    worker = threading.Thread(target=lambda: result.append(_ask_ai(prompt, system)), daemon=True)
+    worker.start()
+    while worker.is_alive():
+        eel.sleep(0.1)  # keeps the launcher's screen alive meanwhile
+    return result[0] if result else {"ok": False, "error": "The request failed."}
 
 
 @eel.expose
 def save_configuration(provider, api_key):
-    """Save provider + key to .env."""
+    """Save provider + key to .env. An empty key keeps the one already saved."""
     try:
-        print(f"[Settings] Saving configuration. Provider: {provider}")
+        names = {"gemini": "GEMINI_API_KEY", "openai": "OPENAI_API_KEY"}
+        key = str(api_key or "").strip()
+        if provider not in names or not key.isprintable() or '"' in key:
+            print("[Settings] Not saved: unknown provider or not a valid key.")
+            return False
+        if not key and not os.environ.get(names[provider], "").strip():
+            return False
 
+        print(f"[Settings] Saving configuration. Provider: {provider}")
         os.environ["AI_PROVIDER"] = provider
         update_env_file("AI_PROVIDER", provider)
-
-        if provider == "gemini":
-            os.environ["GEMINI_API_KEY"] = api_key.strip()
-            update_env_file("GEMINI_API_KEY", api_key.strip())
-        elif provider == "openai":
-            os.environ["OPENAI_API_KEY"] = api_key.strip()
-            update_env_file("OPENAI_API_KEY", api_key.strip())
+        if key:
+            os.environ[names[provider]] = key
+            update_env_file(names[provider], key)
 
         print(f"[Settings] Successfully saved. Active: {provider}")
         return True
@@ -542,12 +608,6 @@ def _stop_process_internal(finalize: bool = True):
 def stop_process():
     """Stop current process and finalize any active session (recording/training)."""
     return _stop_process_internal(finalize=True)
-
-
-@eel.expose
-def get_api_key():
-    """Legacy (Gemini)."""
-    return os.environ.get("GEMINI_API_KEY", "")
 
 
 # --- MODELHUB & REGISTRY EXPOSED FUNCTIONS ---

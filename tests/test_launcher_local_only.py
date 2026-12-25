@@ -1,0 +1,167 @@
+"""Issue #97: another web page must never reach the launcher or the saved API keys."""
+
+import importlib.util
+import json
+import os
+import socket
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+LAUNCHER = (ROOT / "launcher" / "launcher.py").read_text(encoding="utf-8")
+PAGE = (ROOT / "launcher" / "web" / "main.html").read_text(encoding="utf-8")
+
+
+def _guard():
+    spec = importlib.util.spec_from_file_location(
+        "local_only", ROOT / "launcher" / "local_only.py"
+    )
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+@pytest.mark.parametrize(
+    "path, host, origin, ok",
+    [
+        ("/eel", "localhost:8080", "http://localhost:8080", True),
+        ("/eel", "127.0.0.1:8081", "http://127.0.0.1:8081", True),
+        ("/main.html", "localhost:8080", None, True),
+        ("/eel", "localhost:8080", "https://attacker.example", False),
+        ("/eel/", "localhost:8080", "https://attacker.example", False),
+        ("/eel", "localhost:8080", None, False),
+        ("/eel", "localhost:8080", "null", False),
+        ("/eel", "localhost:8080", "http://localhost:9999", False),
+        ("/eel", "attacker.example:8080", "http://attacker.example:8080", False),
+        (
+            "/eel",
+            "localhost.attacker.example",
+            "http://localhost.attacker.example",
+            False,
+        ),
+        ("/main.html", "attacker.example:8080", None, False),
+        ("/main.html", "", None, False),
+    ],
+)
+def test_only_the_launchers_own_page(path, host, origin, ok):
+    assert _guard().allowed(path, host, origin) is ok
+
+
+def test_the_guard_is_installed_and_keys_stay_in_python():
+    assert LAUNCHER.index("local_only.install(bottle)") < LAUNCHER.index("def main()")
+    assert "def get_api_key" not in LAUNCHER
+    config = LAUNCHER[
+        LAUNCHER.index("def get_ai_config") : LAUNCHER.index("def _ai_request")
+    ]
+    assert config.count("_API_KEY") == config.count("bool(os.environ.get(") == 2
+    assert (
+        "gemini_key" not in PAGE
+        and "openai_key" not in PAGE
+        and "get_api_key" not in PAGE
+    )
+
+
+def test_real_launcher_refuses_another_page(tmp_path):
+    """The reporter's proof of concept against the real launcher, with a made-up key."""
+    pytest.importorskip("eel")
+    pytest.importorskip("dotenv")
+    websocket = pytest.importorskip("websocket")
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    # Its own project folder, so the developer's .env is never read or written.
+    code = (
+        "import pathlib, runpy, sys, eel\n"
+        "real = eel.start\n"
+        f"eel.start = lambda page, **k: real(page, **dict(k, mode=None, port={port}))\n"
+        f"runpy.run_path({str(tmp_path / 'launcher' / 'launcher.py')!r}, run_name='__main__')\n"
+    )
+    import shutil
+
+    shutil.copytree(
+        ROOT / "launcher",
+        tmp_path / "launcher",
+        ignore=shutil.ignore_patterns("__pycache__"),
+    )
+    (tmp_path / ".env").write_text(
+        'AI_PROVIDER="gemini"\nGEMINI_API_KEY="made-up-key"\n', encoding="utf-8"
+    )
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if k not in ("GEMINI_API_KEY", "OPENAI_API_KEY", "AI_PROVIDER")
+    }
+    env["PYTHONIOENCODING"] = "utf-8"
+    proc = subprocess.Popen([sys.executable, "-c", code], cwd=tmp_path, env=env)
+    try:
+        url = f"ws://localhost:{port}/eel?page=main.html"
+
+        def connect(origin):
+            return websocket.create_connection(url, origin=origin, timeout=10)
+
+        ws = None
+        for _ in range(60):
+            try:
+                ws = connect(f"http://localhost:{port}")
+                break
+            except OSError:
+                assert proc.poll() is None, "the launcher stopped"
+                time.sleep(0.5)
+        assert ws is not None
+
+        def call(name, *args):
+            ws.send(json.dumps({"call": 7, "name": name, "args": list(args)}))
+            while True:
+                d = json.loads(ws.recv())
+                if d.get("return") == 7:
+                    return d
+
+        got = call("get_ai_config")
+        assert got["value"] == {
+            "provider": "gemini",
+            "gemini_set": True,
+            "openai_set": False,
+        }
+        assert (
+            "made-up-key" not in json.dumps(got)
+            and call("get_api_key")["status"] == "error"
+        )
+        assert (
+            call("save_configuration", "gemini", "")["value"] is True
+        )  # keeps the saved key
+        assert call("save_configuration", "gemini", 'x\nOTHER="1"')["value"] is False
+        assert "made-up-key" in (tmp_path / ".env").read_text(encoding="utf-8")
+        # Refused during the handshake or closed right after it, depending on the server: never an answer.
+        answers = []
+        try:
+            other = connect("https://attacker.example")
+            other.send(json.dumps({"call": 7, "name": "get_ai_config", "args": []}))
+            while True:
+                text = other.recv()
+                if not text:
+                    break
+                answers.append(text)
+        except (websocket.WebSocketException, OSError):
+            pass
+        assert not [a for a in answers if '"return"' in a or "provider" in a]
+        assert call("get_ai_config")["status"] == "ok"  # our own page still works
+    finally:
+        proc.terminate()
+        proc.wait(timeout=20)
+
+
+@pytest.mark.parametrize(
+    "path", ["versions/0.01/2-train_model.py", "src/bot_mmorpg/scripts/train_model.py"]
+)
+def test_an_8_gb_card_counts_as_8_gb(path):
+    """Issue #27: 8 GiB read as 8.59 GB, so an 8 GB card kept a batch size it cannot hold."""
+    src = (ROOT / path).read_text(encoding="utf-8")
+    body = src[src.index("def _safe_total_vram_gb") :]
+    assert (
+        "2**30" in body[: body.index("\ndef ")]
+        and "1e9" not in body[: body.index("\ndef ")]
+    )
