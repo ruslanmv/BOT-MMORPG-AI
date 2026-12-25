@@ -317,3 +317,13 @@ def test_library_page_stays_light():
     assert (
         "https://ruslanmv.com/ai-gaming/" in html
     )  # the Library links back to the AI Gaming Lab
+
+
+def test_the_luanti_wood_video_is_marked_video_only_until_its_model_is_public():
+    lu = next(g for g in CATALOG["games"] if g["id"] == "luanti-look")
+    m = next(m for m in lu["media"] if m["kind"] == "video")
+    assert "autoteach-luanti-wood/" in m["src"] and m["captions"].endswith(".vtt")
+    assert "video only" in m["sub"] and "video only" in m["card_label"]
+    assert not any("luanti-wood" in g["repo"] for g in CATALOG["games"])
+    v = next(x for x in _gallery("luanti-look")["extra"] if x["kind"] == "video")
+    assert v["cc"].endswith("captions-en.vtt")  # its own captions, not the tutorial's
