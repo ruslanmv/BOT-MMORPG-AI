@@ -44,7 +44,8 @@ def loopback_settings(text: str, seed: int, port: int, home: Path | None = None)
     text = re.sub(r"query_address: .*", "query_address: None,", text)
     text = re.sub(r"world_seed: \d+", f"world_seed: {int(seed)}", text)
     text = re.sub(r"battle_mode: Global\(\w+\)", "battle_mode: Global(PvE)", text)
-    text = re.sub(r"day_length: [\d.]+", "day_length: 60.0", text)
+    # it stays late morning: with a 60-minute day, half of all quest searches fell into the night, when villagers sleep
+    text = re.sub(r"day_length: [\d.]+", "day_length: 100000.0", text)
     if home is not None:
         m = (Path(home) / "world.map").resolve().as_posix()
         opts = "(x_lg: 9, y_lg: 9, scale: 2.0, map_kind: Square, erosion_quality: 1.0)"
@@ -52,7 +53,7 @@ def loopback_settings(text: str, seed: int, port: int, home: Path | None = None)
             f'Some(Load("{m}"))' if Path(m).exists() else f'Some(Save("{m}", {opts}))'
         )
         text = re.sub(r"map_file: .*", lambda _: f"map_file: {want},", text)
-    return re.sub(r"start_time: [\d.]+", "start_time: 32400.0", text)
+    return re.sub(r"start_time: [\d.]+", "start_time: 39600.0", text)
 
 
 class Server:
@@ -63,6 +64,10 @@ class Server:
 
         self.seed, self.port, self.home = seed, port, Path(home)
         s = self.home / "server" / "server_config" / "settings.ron"
+        # fresh villagers on every start: the saved ones bring back their old time of day (night: everybody sleeps) and
+        # have spent their coins on earlier quests, so later runs were offered fewer and fewer jobs (found 2026-12-25)
+        for old in (self.home / "server" / "rtsim").glob("data*.dat"):
+            old.unlink()
         s.parent.mkdir(parents=True, exist_ok=True)
         template = (HERE / "server_settings.ron").read_text(encoding="utf-8")
         own_map = (

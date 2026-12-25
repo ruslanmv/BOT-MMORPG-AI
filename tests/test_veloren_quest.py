@@ -31,6 +31,9 @@ def test_server_settings_are_loopback_only_and_make_a_new_map(tmp_path):
         and "world_seed: 1301" in t
     )
     assert (
+        "day_length: 100000.0" in t and "start_time: 39600.0" in t
+    )  # villagers only work by day
+    assert (
         "map_file: Some(Save(" in t
     )  # without a map file every seed is the same built-in land
     (tmp_path / "world.map").write_bytes(b"x")

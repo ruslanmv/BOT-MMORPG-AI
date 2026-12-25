@@ -49,3 +49,12 @@ line**. Anything less is a FAIL and is written down as one.
   in check world 1201, 5 of 6 searches (3 network, 3 straight line) were never offered a target between 200 and 1,500 m
   in 10 minutes. A village is about 200 m wide and the next town about 4 km away, so such quests hardly exist. The claim
   is therefore "completes a delivery quest across a village", not "travels between towns".
+- 2026-12-25 evening: walking up to villagers 40 m or more away in the check worlds, alone, 60 s each, without lag:
+  **network v2 29/40**, teacher 24/37, plan rule without learning 14/30, straight line 8/25.
+- Whole quests (check worlds, 8 attempts each): network 2 (of 3 quests it was given), straight line 1 (of 4 given). 9 of
+  16 attempts were never given a quest: the worlds ran a full day every 60 minutes and villagers do not work at night,
+  and saved villagers kept their old clock and had spent their coins. **Setup change for all walkers, before the
+  freeze:** it stays 11:00 in every world and villagers are fresh at every start.
+- The owner's PC lost power twice under this work. From now on at most 2 worlds and 6 characters, one job at a time
+  (`devtools/windows_pc/gentle.py`); the final runs its 4 worlds two at a time, 5 + 5 + ... quests, never more than 6 at
+  once. The rule itself does not change.
