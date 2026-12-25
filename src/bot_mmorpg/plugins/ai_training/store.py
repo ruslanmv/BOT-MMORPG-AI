@@ -530,12 +530,17 @@ def try_image(repo_id: str, data_root: Path, image_bytes: bytes) -> Dict[str, An
         raise StoreError(
             "this AI drives the game itself: press ▶ Play to watch it (one picture is not enough)"
         )
-    h, w = man["preprocessing"]["input_shape"][:2]
-    x = np.asarray(img.resize((w, h)), np.float32) / 255.0
-    with torch.no_grad():
-        logits = model(torch.from_numpy(x).permute(2, 0, 1)[None])
-        probs = torch.softmax(logits, dim=1)[0].tolist()
-    ranked = sorted(zip(man["label_schema"]["classes"], probs), key=lambda t: -t[1])
+    if man.get("architecture") == "luanti_wood_eyes":  # says what is in the middle of the picture  # fmt: skip
+        from bot_mmorpg.plugins.gameplay.block_eyes import look_ahead
+
+        ranked = [(r["label"], r["p"]) for r in look_ahead(model, np.array(img))]
+    else:
+        h, w = man["preprocessing"]["input_shape"][:2]
+        x = np.asarray(img.resize((w, h)), np.float32) / 255.0
+        with torch.no_grad():
+            logits = model(torch.from_numpy(x).permute(2, 0, 1)[None])
+            probs = torch.softmax(logits, dim=1)[0].tolist()
+        ranked = sorted(zip(man["label_schema"]["classes"], probs), key=lambda t: -t[1])
     top = ranked[0][1]
     return {
         "label": ranked[0][0],

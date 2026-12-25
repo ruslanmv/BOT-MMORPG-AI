@@ -223,3 +223,6 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
 - **Look at the state of the lost games before adding features** (2026-12-25, Mindustry v7 to v11). Printing the unit's
   command, stack and plans showed three different ways to freeze (stack put straight back, old mining tile kept, waiting
   at a half-built block without copper). Fixing those raised the mean wave from 13.0 to 17.8; no new turret type was needed.
+- **Learned eyes + a hand-written plan beat learning keys directly for 3D worlds** (2026-12-25, Luanti wood player: 18 of 20
+  new worlds). A map of "what is where, how far" carries over to new worlds; the plan stays short and easy to fix. Recipe,
+  files and traps: `docs/learned-eyes-guide.md`.

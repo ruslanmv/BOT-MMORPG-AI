@@ -4,6 +4,7 @@ This file is for ChatGPT/Codex, Gemini, Claude and any other assistant that read
 **`CLAUDE.md` is the full rule set and applies to every assistant, not only Claude: read it first.**
 Then `docs/claude-session-handoff.md` (how to rebuild the sandbox, what works, what failed).
 
+To make an AI that plays a 3D world, start from `docs/learned-eyes-guide.md` (reusable recipe and scripts).
 Before improving a model or bot, read `docs/lessons-learned.md` (what worked, what
 failed, the honest-test process) and add what you learn to it.
 
