@@ -47,7 +47,22 @@ and the core paid 35 copper: fair play works.
   **runner bug** — the runner now waits for the bot's "loaded" line, retries once, else the game is invalid (rule above).
 - **v4:** drills capped at 8; when no router side is left, a duo fed straight by a copper drill: **Labyrinth 9 vs idle 3**,
   Tendrils 10, Fortress 5 (copper far away + two early spawns: a turret must come before the drills there).
-- Next (v5): one router-fed duo first, then drills; baselines (idle, random) on all 3 design maps.
+- **Correction (2026-12-25): the `random` baseline had never built anything.** Rhino's `Rand.random(0, 3)` returns a
+  decimal, so its block was always "undefined" and every move failed. All random scores above are really "a builder unit
+  that stands there". Fixed; it now builds (first run kept in `docs/mindustry-results/design-v5-broken-random.jsonl`).
+- **v5** (one router-fed duo before the drills), 60 s waves, up to 12 min, seeds 1 and 2 (`design-v5.jsonl`); wave reached:
+
+  | Map | idle | random (repaired) | v5 |
+  |---|---|---|---|
+  | Fortress | 3 | 5, 5 | 7, 7 |
+  | Labyrinth | 3 | 8, 8 | 11, 9 |
+  | Tendrils | 3 | 6, 6 | 8, 7 |
+
+  v5 beats random in 6 of 6, but its mean is only 1.29x (8.2 vs 6.3); the rule needs 1.5x. **Not frozen, no final.**
+- Open: in 1 of 15 Fortress games the bot loaded but never built (copper stayed 100). Not reproduced since; the trace now
+  logs the builder's position, plans and next block. Until the cause is known, such a game counts as it is.
+- Next (v6): it runs out of copper in most games (9-36 left) and half its turrets have no ammo; on Tendrils seed 2 it
+  stopped building with 315 copper unspent. Fix that stall, feed turrets first, and repair damaged blocks.
 
 ## Next
 1. Bot v0 (JavaScript run in the server, or a small Java plugin): mine copper with drills + conveyors to the core,

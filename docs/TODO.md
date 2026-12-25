@@ -41,7 +41,8 @@ See `docs/mmorpg-production-review.md` for what was wrong and what changed.
 
 ### D. Quality checks stay green
 - [x] CI: tests on Windows and Linux (Python 3.9-3.11), lint, security scan, Rust unit tests on Windows.
-- [ ] Move CI to the action versions that run on Node 24 before GitHub removes the old ones. **AI**
+- [ ] CI uses action versions that run on Node 24 (changed 2026-12-25; tests and installer build use them). The release
+  workflow uses them too, but it runs only at a real release: watch it then. **AI**
 - [x] Every open GitHub issue answered; the fixed one (#97) closed (2026-12-25). Still open, waiting for a real-game test after
   the release or for players' answers: #8, #26, #27, #34, #93, #94, #188, #278.
 

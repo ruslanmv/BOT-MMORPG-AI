@@ -216,3 +216,6 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
 - Write the rule for technical faults before the final test. The disk filled up in the middle of ours (films are about
   50 MB per run): check `df` first, and note and repeat only runs without a score.
 
+
+- **Check that a baseline really acts before comparing with it** (2026-12-25, Mindustry). "random" crashed on every move for
+  a day and looked like a weak opponent. Look at what a baseline did (blocks built, errors), not only at its score.
