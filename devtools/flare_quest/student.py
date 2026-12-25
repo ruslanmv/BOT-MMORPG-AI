@@ -17,7 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import teacher as T  # noqa: E402
-from game import QuestFlare  # noqa: E402
+from game import QuestFlare, save_and_exit  # noqa: E402
 from lesson import DIRS, SIZE, cell_center, converse, grab, interact  # noqa: E402
 
 HOLD = 0.45
@@ -101,13 +101,14 @@ def run(
                     )
                     + "\n"
                 )
-            if "emp_krolan_init" in fl.campaign():
-                ev.write(
-                    json.dumps({"t": round(time.time() - t0, 1), "step": "accepted"})
-                    + "\n"
-                )
-                break
+        save_and_exit(
+            fl
+        )  # the harness saves the game the normal way at the end of the run; then the save is read
         flags = fl.campaign()
+        if "emp_krolan_init" in flags:
+            ev.write(
+                json.dumps({"t": round(time.time() - t0, 1), "step": "accepted"}) + "\n"
+            )
         res.update(accepted="emp_krolan_init" in flags, maps=maps, steps=steps)
     except Exception as e:  # noqa: BLE001
         res.update(accepted=False, error=f"{type(e).__name__}: {e}")
