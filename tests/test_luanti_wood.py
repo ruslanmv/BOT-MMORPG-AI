@@ -112,7 +112,7 @@ def test_walks_to_a_tree_on_the_right_and_punches_it_when_near():
 def with_log(rgb):
     """The same picture with a log in the first pocket slot."""
     out = rgb.copy()
-    out[334:354, 210:230] = (150, 110, 70)
+    out[334:352, 211:226] = (200, 160, 110)
     return out
 
 
@@ -149,20 +149,60 @@ def test_a_log_that_never_comes_out_is_given_up():
         p.step(RGB, t)
         turned(p)
         t += 0.1
-    assert p.got == 0 and 8 < t < 10  # tried twice, once from closer
+    assert (
+        p.got == 0 and 4 < t < 7
+    )  # tried twice, once from closer, and nothing cracked
     assert p.log_to_punch(p.read(RGB), t) is None  # not this one again
 
 
 def test_the_pocket_only_counts_new_things():
     pocket, noise = pl.Pocket(), np.random.default_rng(0)
-    base = noise.integers(60, 120, (360, 640, 3)).astype(np.uint8)
+    base = noise.integers(20, 90, (360, 640, 3)).astype(np.uint8)
     pocket.remember(base)
     assert not pocket.arrived(base) and not pocket.arrived(base)
     assert not pocket.arrived(with_log(base)) and pocket.arrived(with_log(base))
     big = np.repeat(np.repeat(base, 3, 0), 3, 1)  # the same at 1920x1080
     pocket.remember(big)
     big2 = np.repeat(np.repeat(with_log(base), 3, 0), 3, 1)
-    assert pocket.change(big) == 0 and pocket.change(big2) > 20
+    assert not pocket.new(big) and pocket.new(big2)
+    # the bar is see-through: cracks and wood chips behind it are not new things
+    behind = base.copy()
+    behind[330:360, 205:330] //= 3
+    chip = base.copy()
+    chip[340:348, 215:223] = (110, 95, 80)
+    pocket.remember(base)
+    assert not pocket.new(behind) and not pocket.new(chip)
+    two = with_log(base)
+    pocket.remember(two)
+    two = two.copy()
+    two[346:354, 225:230:2] = 235  # the number 2 appears
+    assert pocket.new(two)
+
+
+def test_stone_does_not_crack_and_wood_does():
+    def punch(cracking):
+        c, r = pl.Cracks(), None
+        for i in range(17):
+            im = RGB.copy()
+            if cracking and i > 9:
+                im[165:200, 270:310:4] = 10
+            r = c.step(im, i / 10)
+            assert r is None or i >= 15
+        return r
+
+    assert punch(True) is True and punch(False) is False
+
+
+def test_walks_away_from_a_place_that_gives_no_wood():
+    _g, p, eyes = make()
+    eyes["now"] = view([(slice(0, 16), slice(0, 32), 1.5)])  # a cliff taken for bark
+    t, modes = 0.0, []
+    while t < 20:
+        p.step(RGB, t)
+        turned(p)
+        modes.append(p.mode)
+        t += 0.1
+    assert "explore" in modes and modes.index("explore") < 150
 
 
 def test_looks_all_around_when_it_sees_no_tree_then_walks_on():

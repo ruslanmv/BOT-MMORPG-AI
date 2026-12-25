@@ -30,6 +30,7 @@ AHEAD = (slice(6, 16), slice(12, 20))  # what we would walk into
 REACH = 3.7  # a hand reaches 4 blocks from the eyes
 STOP = 2.1  # walk up to this far from the trunk
 PUNCH = 3.5  # seconds one log takes by hand (Minetest Game)
+FEET = -1.95  # our feet are 1.6 blocks below our eyes: never dig straight down (you end up in your own hole)
 HIGH, LOW = (
     3.35,
     -3.2,
@@ -211,40 +212,82 @@ class Feet:
 
 
 class Pocket:
-    """The pocket bar at the bottom of the screen. While we stand still, it only changes when something new arrives."""
+    """The pocket bar at the bottom of the screen: did something new arrive while we punched?
+
+    The bar is see-through (cracks and wood chips behind it move), but things and their numbers are solid and bright.
+    """
+
+    Y, X = np.mgrid[0:24, 0:24]
+    THING = (abs(X - 11) < 8.2) & (abs(Y - 10.5) < 9.9 - 0.5 * abs(X - 11))
+    AROUND = ~((abs(X - 11) < 9.6) & (abs(Y - 10.5) < 11.5 - 0.5 * abs(X - 11)))
+    AROUND[13:, 12:] = False  # the number
 
     def __init__(self):
         self.ref, self.hits = None, 0
 
     @staticmethod
     def look(rgb):
-        """For the first 4 slots (the hand never swings over them): the thing and the corner with its number."""
+        """The first 4 slots, 24 x 24 pixels each (the hand never swings over them)."""
+        import cv2
+
         h, w = rgb.shape[:2]
         k, out = w / 640, []
         for i in range(4):
             x = w / 2 + (i - 4) * 28.8 * k
-            slot = rgb[
-                int(h - 28 * k) : int(h - 4 * k), int(x + 3 * k) : int(x + 27 * k)
-            ]
-            slot = slot.astype(np.int16)
-            out.append((slot, slot[slot.shape[0] // 2 :, slot.shape[1] // 2 :]))
-        return out
+            rows, cols = (
+                slice(int(h - 28 * k), int(h - 4 * k)),
+                slice(int(x + 3 * k), int(x + 27 * k)),
+            )
+            out.append(
+                cv2.resize(rgb[rows, cols], (24, 24), interpolation=cv2.INTER_AREA)
+            )
+        return np.stack(out).astype(np.int16)
 
     def remember(self, rgb):
         self.ref, self.hits = self.look(rgb), 0
 
-    def change(self, rgb):
-        """The biggest change of one slot (its thing or its number) since ``remember``."""
+    def new(self, rgb):
+        """A number changed, or a thing sits in a slot that was empty."""
         now = self.look(rgb)
-        return max(
-            float(np.abs(a - b).mean())
-            for one, two in zip(now, self.ref)
-            for a, b in zip(one, two)
+        d = np.abs(now - self.ref)
+        top, white = d.max(-1), np.maximum(now.min(-1), self.ref.min(-1)) > 130
+        number = np.minimum(d.mean(-1), 120) * white * (top > 40)
+        thing, around = (
+            top[:, self.THING].mean(1),
+            top[:, self.AROUND].mean(1),
+        )
+        return bool(
+            (number[:, 13:, 11:].sum((1, 2)) >= 40).any()
+            or ((thing > 20) & (around < 0.4 * thing)).any()
         )
 
-    def arrived(self, rgb, over=6.0):
-        self.hits = self.hits + 1 if self.ref and self.change(rgb) > over else 0
+    def arrived(self, rgb):
+        self.hits = self.hits + 1 if self.ref is not None and self.new(rgb) else 0
         return self.hits >= 2
+
+
+class Cracks:
+    """Does what we punch crack? By hand wood always does and stone never does."""
+
+    def __init__(self):
+        self.early, self.late = [], []
+
+    def step(self, rgb, since):
+        """None: too early to say. Then True or False."""
+        import cv2
+
+        if 0.35 < since < 0.68 or 1.2 < since < 1.53:
+            h, w = rgb.shape[:2]
+            part = rgb[int(0.415 * h) : int(0.6 * h), int(0.4 * w) : int(0.498 * w)]
+            part = cv2.resize(part, (64, 66), interpolation=cv2.INTER_AREA)
+            grey = cv2.cvtColor(part, cv2.COLOR_RGB2GRAY).astype(np.float32)
+            (self.early if since < 1 else self.late).append(grey)
+        if since < 1.53:
+            return None
+        if not self.early or not self.late:
+            return True
+        d = np.abs(np.median(self.late, 0) - np.median(self.early, 0))
+        return bool(d.mean() > 0.65 or (d > 25).mean() > 0.001)
 
 
 class WoodPlayer:
@@ -258,9 +301,10 @@ class WoodPlayer:
         self.target = None  # (yaw, distance) of the tree we go to
         self.sweep, self.seen = 0, []
         self.walk_yaw, self.lost_t, self.checked = 0.0, 0.0, 0
-        self.hit_t, self.sure, self.got, self.misses = None, 0.0, 0, 0
+        self.hit_t, self.sure, self.got = None, 0.0, 0
         self.goal, self.goal_t = None, 0.0  # the log we turn to
         self.closer, self.bad, self.skip_until = 0.0, [], 0.0
+        self.cracks, self.dry, self.blind_until = Cracks(), 0, 0.0
         self.stuck_n, self.stuck_until, self.through = 0, 0.0, 0.0
         self.last = {}
 
@@ -324,25 +368,34 @@ class WoodPlayer:
         return best and best[1:]
 
     def log_to_punch(self, s, t):
-        """The trunk cell in reach that is closest to where we look: (yaw, pitch, distance) or None."""
-        D = s["D"]
-        ok = (s["P"][TRUNK] > 0.45) & (D < REACH)
+        """The log in reach that is closest to where we look: (yaw, pitch, distance) of its inside, or None."""
+        D, tr = s["D"], s["P"][TRUNK]
+        ok = (tr > 0.45) & (D < REACH) & (s["up"] > FEET)
         yaw, pitch = s["yaw"] + s["az"], -s["el"]
         self.bad = [b for b in self.bad if t < b[2]]
-        for by, bp, _ in self.bad:  # tried, and nothing came
-            ok &= np.hypot((yaw - by + 180) % 360 - 180, pitch - bp) > 11
+        for by, bp, _, wide in self.bad:  # tried, and nothing came
+            ok &= np.hypot((yaw - by + 180) % 360 - 180, pitch - bp) > wide
         if not ok.any():
             return None
+        # 1 inside a log, about 0.5 at its rim: punching the rim misses (above all on a stump seen from above)
+        pad = np.pad(tr, 1, mode="edge")
+        inside = sum(
+            pad[j : j + ROWS, i : i + COLS] for j in range(3) for i in range(3)
+        )
+        inside = inside / 9
         cost = np.hypot(s["az"], (pitch - s["pitch"]) * 0.8)
-        cost = cost + 5.0 * np.maximum(0, D - 2.6)
+        cost = cost + 5.0 * np.maximum(0, D - 2.6) + 30.0 * (1 - inside)
         j, i = np.unravel_index(np.where(ok, cost, 1e9).argmin(), cost.shape)
-        a = b = int(i)  # aim at the middle of the log, not at its edge
-        while a > 0 and ok[j, a - 1] and abs(D[j, a - 1] - D[j, a]) < 0.5:
-            a -= 1
-        while b < COLS - 1 and ok[j, b + 1] and abs(D[j, b + 1] - D[j, b]) < 0.5:
-            b += 1
-        row = slice(a, b + 1)
-        return float(yaw[j, row].mean()), float(pitch[j, row].mean()), float(D[j, i])
+        near = (
+            slice(max(0, j - 2), j + 3),
+            slice(max(0, i - 2), i + 3),
+        )  # the middle of what is around it
+        w = ok[near] * (np.abs(D[near] - D[j, i]) < 0.6) * inside[near] ** 2
+        return (
+            float((yaw[near] * w).sum() / w.sum()),
+            float((pitch[near] * w).sum() / w.sum()),
+            float(D[j, i]),
+        )
 
     # -- the rule ------------------------------------------------------------------------------------------------
     def step(self, rgb, t):
@@ -439,7 +492,7 @@ class WoodPlayer:
             keys.add("w")
 
     def explore(self, s, t, tree, keys):
-        if tree:
+        if tree and t > self.blind_until:
             self.target, self.lost_t = (s["yaw"] + tree[0], tree[1]), t
             self.go("walk to tree", t)
         elif t - self.mode_t > 6.0:
@@ -451,8 +504,15 @@ class WoodPlayer:
 
     def start_punching(self, t):
         self.go("punch", t)
-        self.hit_t, self.lost_t, self.checked, self.misses = None, t, 0, 0
+        self.hit_t, self.lost_t, self.checked, self.dry = None, t, 0, 0
         self.bad, self.goal = [], None
+
+    def leave(self, s, t):
+        """Nothing here gives wood (a cliff can look a bit like bark): turn around and walk away."""
+        self.walk_yaw = s["yaw"] + self.rnd.choice([-1, 1]) * self.rnd.uniform(110, 170)
+        self.skip_until, self.blind_until, self.target = t + 9, t + 2.5, None
+        self.go("explore", t)
+        self.mode_t = t - 3.0
 
     def punch(self, s, t, rgb, log, keys):
         if (
@@ -462,19 +522,26 @@ class WoodPlayer:
             self.sure += 0.2 * (s["center_trunk"] - self.sure)
             if since > 0.5 and self.pocket.ref is None:
                 self.pocket.remember(rgb)
+            cracks = self.cracks.step(rgb, since)
             if since > 0.6 and self.pocket.arrived(rgb):
-                self.got, self.misses, self.checked = self.got + 1, 0, 0
+                self.got, self.dry, self.checked = self.got + 1, 0, 0
                 self.hit_t, self.lost_t = None, t
             elif since > 0.9 and self.sure < 0.12:  # not a log after all
-                self.bad.append((s["yaw"], s["pitch"], t + 6))
+                self.bad.append((s["yaw"], s["pitch"], t + 6, 11))
                 self.hit_t, self.lost_t = None, t
-            elif since > PUNCH + 0.7:  # nothing came: too far away?
-                self.misses += 1
-                if self.misses % 2:
+            elif since > PUNCH + 0.7 or (
+                cracks is False and (self.dry or self.sure < 0.8)
+            ):
+                # no crack, nothing came: too far away, or no wood at all
+                self.dry += 1
+                if self.dry == 1 or s["center_d"] > 3.2:
                     self.closer = t + 0.35
-                else:
-                    self.bad.append((s["yaw"], s["pitch"], t + 12))
+                if self.dry > 1:
+                    self.bad.append((s["yaw"], s["pitch"], t + 12, 14))
                 self.hit_t, self.lost_t = None, t
+                if self.dry >= 4:
+                    self.leave(s, t)
+                    return
             else:
                 keys.add("punch")
                 return
@@ -486,7 +553,7 @@ class WoodPlayer:
             if off < 3:
                 if s["center_trunk"] > 0.4 and s["center_d"] < REACH + 0.5:
                     self.hit_t, self.sure, self.pocket.ref = t, s["center_trunk"], None
-                    self.goal = None
+                    self.goal, self.cracks = None, Cracks()
                     keys.add("punch")
                     return
                 if s["center"] == LEAVES and s["center_d"] < 3.4 and age < 3:
@@ -494,7 +561,7 @@ class WoodPlayer:
                     keys.add("punch")  # leaves in front of the log
                     return
                 if age > 0.4:
-                    self.bad.append((*self.goal, t + 3))
+                    self.bad.append((*self.goal, t + 3, 11))
                     self.goal = None
             elif age > 1.2:
                 self.goal = None

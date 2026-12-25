@@ -113,6 +113,7 @@ class Game:
             self.display
         )  # the mouse has its own line: python-xlib connections are not thread-safe
         self.win = self._find_window()
+        self.release_all()
         self.focus()
         self.sct = mss.mss(display=self.display)
         self.box = {"left": 0, "top": 0, "width": w, "height": h}
@@ -136,6 +137,18 @@ class Game:
         if win is None:
             raise RuntimeError("Luanti window not found")
         return win
+
+    def release_all(self):
+        """No key or button may still be down from an earlier game on this screen."""
+        from Xlib.ext import xtest
+
+        for i, byte in enumerate(self.d.query_keymap()):
+            for bit in range(8):
+                if byte >> bit & 1:
+                    xtest.fake_input(self.d, self.X.KeyRelease, i * 8 + bit)
+        for b in (1, 2, 3):
+            xtest.fake_input(self.d, self.X.ButtonRelease, b)
+        self.d.sync()
 
     def focus(self):
         self.win.set_input_focus(self.X.RevertToParent, self.X.CurrentTime)

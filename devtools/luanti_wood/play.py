@@ -67,7 +67,8 @@ def find_start(g, seed, r=48):
         rnd.shuffle(spots)
         for x, z in spots:
             y = h[z - cz + r, x - cx + r]
-            if y < 1:
+            # the map is read up to height 110: higher up "the top" would lie inside the mountain
+            if not 1 <= y <= 100:
                 continue
             near = tr[(tr[:, 1] > y - 4) & (tr[:, 1] < y + 6)]
             d = np.hypot(near[:, 0] - x, near[:, 2] - z)
@@ -133,6 +134,18 @@ def freeze_and_label(g, pl):
     return (im, lab) if ok else None
 
 
+def game_clock(g):
+    """The game's clock minus ours, from the quickest of five answers (off by at most half of its travel time)."""
+    best = None
+    for _ in range(5):
+        a = time.perf_counter()
+        t = g.cmd("ping")["t"]
+        b = time.perf_counter()
+        if best is None or b - a < best[0]:
+            best = (b - a, t - (a + b) / 2)
+    return best[1]
+
+
 def run_one(a, start, eyes, out):
     seed, work = start["seed"], out / f"work-{a.port}"
     size = tuple(int(v) for v in a.size.split("x"))
@@ -175,6 +188,13 @@ def run_one(a, start, eyes, out):
                 break
         time.sleep(1.0)
         g.focus()
+        if g.shot().mean() < 10:
+            raise RuntimeError("the start is dark")
+        here = g.cmd("state")
+        if math.dist((here["x"], here["z"]), (start["x"], start["z"])) > 0.7:
+            raise RuntimeError(
+                f"not at the start: {here['x']:.1f}, {here['z']:.1f} instead of {start['x']}, {start['z']}"
+            )
         from player import Baseline, WoodPlayer
 
         pl = (
@@ -188,7 +208,7 @@ def run_one(a, start, eyes, out):
             from film import Film
 
             film = Film(g, out / f"{a.player}-{seed}.mp4", fps=a.fps, speed=a.speed)
-        g0 = g.cmd("state")
+        offset = game_clock(g)
         if film:
             time.sleep(0.5)
         pl.start()
@@ -223,7 +243,7 @@ def run_one(a, start, eyes, out):
             for x in (g.world / "state.jsonl").read_text().splitlines()
             if x.strip()
         ]
-        base = g0["t"]
+        base = t0 + offset  # the game's clock when the player started
         gain = []
         for q in st:
             if "logs" in q and q["logs"] > (gain[-1][1] if gain else 0):
@@ -241,7 +261,7 @@ def run_one(a, start, eyes, out):
     (out / f"{a.player}-{seed}.events.jsonl").write_text(
         "".join(json.dumps(r) + "\n" for r in rows)
     )
-    (out / f"{a.player}-{seed}.state.jsonl").write_text("".join(json.dumps({k: (round(v, 3) if isinstance(v, float) else v) for k, v in q.items()}) + "\n" for q in st[::2 if len(st) > 3000 else 1]))  # fmt: skip
+    (out / f"{a.player}-{seed}.state.jsonl").write_text("".join(json.dumps({k: (round(v, 3) if isinstance(v, float) else v) for k, v in q.items()}) + "\n" for i, q in enumerate(st) if "event" in q or len(st) <= 3000 or i % 2 == 0))  # fmt: skip
     shutil.rmtree(work, ignore_errors=True)
     return {"player": a.player, "seed": seed, "logs": end["logs"], "success": end["logs"] >= 4, "first_log_s": gain[0][0] if gain else None,
             "fourth_log_s": next((t for t, k in gain if k >= 4), None), "log_times": [t for t, _ in gain],
