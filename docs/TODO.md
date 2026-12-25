@@ -32,6 +32,8 @@ See `docs/mmorpg-production-review.md` for what was wrong and what changed.
 - [ ] Real Windows round trip: keys sent by the app arrive and are read back (Windows-only test in CI). **AI**
 - [ ] A real MMORPG on a real Windows PC: 10 minutes of the owner's play, train, ▶ Play for 5 minutes. **PC + owner**
 - [ ] Longer goals (a whole quest): the first milestone failed twice in Flare (0/10); needs memory of the quest step. **AI**
+  Plan (2026-12-26): a third-person practice world in Luanti, then memory, then Veloren:
+  [open-world-rpg-blueprint.md](open-world-rpg-blueprint.md).
 
 ### C. Safe for players
 - [x] Other web pages cannot reach the older launcher or the saved AI keys (issue #97), with a test of the real launcher.
