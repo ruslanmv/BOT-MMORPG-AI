@@ -16,12 +16,8 @@ from PIL import Image
 
 GRID = (8, 6)
 SIZE = (160, 120)
-MASK = (
-    300,
-    220,
-    340,
-    260,
-)  # the dev crosshair at the hero (640x480 window coordinates)
+# the small dev crosshair at the hero (640x480 window); the hero itself stays visible
+MASK = (312, 232, 328, 248)
 DIRS = ["s", "s+d", "s+a", "w", "w+a", "w+d", "d", "a"]
 CLASSES = ["none", *DIRS] + [
     f"click_{c}_{r}" for r in range(GRID[1]) for c in range(GRID[0])
