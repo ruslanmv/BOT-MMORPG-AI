@@ -15,7 +15,7 @@ well without a graphics card. Luanti is a game *platform*, so we can add the mis
 | Game | Like an open-world RPG because | In the sandbox | Licence | Verdict |
 |---|---|---|---|---|
 | **Luanti 5.12 or newer** | big world, fights, gathering; third-person camera, map and quest markers are in its modding interface; gliding, monsters and quests are add-ons | **Measured** (5.6.1, first person): 60 pictures/s at 640 x 360, real keys and mouse, exact free labels; wood player 18/20 | engine LGPL-2.1, art CC-BY-SA | **First choice** |
-| **Veloren** | third person, glider, climbing, stamina, real quests, towns, bosses: the closest real game | **Measured**: draws, but far too slow to play from the picture (about 0.4 pictures/s). Its headless client works | GPL-3.0 | **The real proof, on the PC's graphics card** |
+| **Veloren** | third person, glider, climbing, stamina, real quests, towns, bosses: the closest real game | It draws, but its real speed there is not known yet: the 0.4 pictures/s noted earlier was our old recorder, not the game. Being measured. Its headless client works | GPL-3.0 | **The real proof**, for now on the PC's graphics card |
 | **Flare** | talk, accept a quest, go, fight, return | **Measured**: runs; our quest student scored 0/10 because it has no memory | GPL-3.0, art CC-BY-SA | **Memory test** |
 | Craftium | Luanti as a ready research environment (Gymnasium) | Not tried | check each file | Useful if we need many fast copies; our own kit uses the real keys |
 | Godot game templates (Cat's souls-like template) | third-person fights with lock-on and dodge | Not tried; drawing speed without a graphics card unknown | Unlicense; check each asset | Second choice, for fights |
