@@ -63,3 +63,10 @@ line**. Anything less is a FAIL and is written down as one.
 - `devtools/veloren/overnight.py` trains alone through the night: record, train and test one after the other, saved after
   every step and every training epoch, stops when the PC is unplugged, the battery drains although plugged in, the GPU
   gets hot, three rounds bring nothing new, or a STOP file appears. The final test is not part of it.
+- 2026-12-26, night training (6 characters, gentle limits). Walks in the check worlds, network against straight line:
+  **round 4 51/78 (65 %)** against 18/50; round 5 45/75 (60 %) against 20/54; round 6 37/66 (56 %) against 20/53. Round 7
+  was stopped by the heat rule in its last epoch and is untested. More rounds of the same did not help.
+- **How the network for the final test is chosen (written before these quests are played):** round 4 and round 2 each play
+  12 whole quests in check worlds 1201 and 1202, and so does the straight line (`quest_choice.py`). The network with more
+  quests done is chosen; a tie goes to round 4. The final test is only run if the chosen one does **at least 7 of 12 and
+  at least 3 more than the straight line**; otherwise the final worlds stay unused and the network is improved first.
