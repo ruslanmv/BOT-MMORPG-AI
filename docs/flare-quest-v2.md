@@ -102,3 +102,6 @@ CC-BY-SA) is the existing test world; v1 only *recognises* screens (`autoteach-f
   next to her). `interact` now clicks in front of the hero and, if no conversation window opens (its red close button),
   tries a few points around it, as a player clicks again; teacher and student use the same action. 3/3 runs accepted.
   The 16 lessons are recorded with this design.
+- **Student frozen before the M1 test (2026-12-25 ~06:45 UTC):** 13 successful lessons (of 16 recorded; 3 teacher
+  runs missed), 3,791 pictures; AutoTeach gate accepted: held-out macro-F1 **0.86** vs 0.04 guessing (job_dbab66d821ce).
+  model.pth sha256 `e9b9ce1b1e1a9e85745761a5f15469142633a2a87f35b543ca7cee066e46936e`. Test now: student 10 runs, replay (lesson00) 10, random 10.
