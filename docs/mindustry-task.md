@@ -83,7 +83,11 @@ and the core paid 35 copper: fair play works.
 - **v9** (`design-v9.jsonl`): leaves mining mode first. Fortress **5**, 10; Labyrinth 18, 20; Tendrils 20, 20 (three games
   survived the 20 minutes). Mean 15.5 = 2.45x. Fortress seed 1 still got stuck from the start: the last mined tile stays
   set after the command changes.
-- **v10**: also clears that tile.
+- **v10** (`design-v10.jsonl`): also clears that tile. Fortress 9, 15 (extra seeds 3, 4: 10, 13); Labyrinth 20, 20;
+  Tendrils 20, 18. Mean over the six usual games 17.0 = 2.68x. No game stuck at the core any more. New fault: with no
+  copper left the unit waited at a half-built turret (`copper=0, plans=1`) and stopped mining.
+- **v11**: puts such plans aside after 3 seconds without copper, mines, and builds them when it can pay; rebuilds
+  destroyed blocks only when it can pay for them.
 
 ## Next
 1. Bot v0 (JavaScript run in the server, or a small Java plugin): mine copper with drills + conveyors to the core,

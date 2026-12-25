@@ -1,4 +1,4 @@
-// BOT-MMORPG-AI Mindustry bot v10 "miner" (docs/mindustry-task.md). Runs in the server's own JavaScript console.
+// BOT-MMORPG-AI Mindustry bot v11 "miner" (docs/mindustry-task.md). Runs in the server's own JavaScript console.
 // Fair play: one builder unit (alpha, the unit a player gets, respawned at the core like a player's), normal build
 // plans that cost core items. No instant builds, no free items, no map editing.
 var BOT = {team: Team.sharded, every: 60, n: 0, unit: null, reserved: {}, drills: 0, log: [], routers: [], trunk: [], copperDrills: [], maxDrills: 14, firstDuo: false, noDrill: 0};
@@ -114,8 +114,28 @@ BOT.ringDuo = function(){
   }
   return false;
 };
+BOT.cost = function(b){ var n = 0; for (var i = 0; i < b.requirements.length; i++) if (b.requirements[i].item == Items.copper) n += b.requirements[i].amount; return n; };
+// v11: a half-built block with no copper left kept the unit waiting forever instead of mining. Now it puts the plans
+// aside after 3 seconds without copper, mines, and comes back when it can pay.
+BOT.later = []; BOT.broke = 0;
+BOT.setAside = function(){
+  var ps = BOT.unit.plans;
+  if (ps.size == 0 || BOT.copper() >= 5) { BOT.broke = 0; return; }
+  if (++BOT.broke < 3) return;
+  while (ps.size > 0) { var q = ps.removeFirst(); BOT.later.push([q.x, q.y, q.rotation, q.block]); }
+  BOT.broke = 0;
+};
+BOT.resume = function(){
+  if (BOT.later.length == 0) return false;
+  var q = BOT.later[0];
+  if (BOT.copper() < Math.min(BOT.cost(q[3]) + 5, 60)) return true;  // save up first
+  BOT.later.shift();
+  if (Build.validPlace(q[3], BOT.team, q[0], q[1], q[2])) BOT.unit.addBuild(new BuildPlan(q[0], q[1], q[2], q[3]));
+  return true;
+};
 BOT.step = function(){
   if (!BOT.core() || !BOT.ensureUnit()) return;
+  BOT.setAside();
   // enemies on the map, or copper to spare: first fill the empty turrets
   BOT.busy = BOT.unit.plans.size == 0 && (Vars.state.enemies > 0 || BOT.copper() >= 150) && BOT.deliver();
   if (BOT.busy) return;
@@ -127,6 +147,7 @@ BOT.step = function(){
     if (!BOT.unit.within(pl, 160)) ctl.commandPosition(new Vec2(pl.drawx(), pl.drawy()));
     return;
   }
+  if (BOT.resume()) return;
   var cu = BOT.copper();
   // v5: one duo at the first copper line's router before anything else: two early units kill an unguarded core
   if (!BOT.firstDuo && BOT.drills >= 1 && BOT.routers.length > 0){
@@ -136,7 +157,7 @@ BOT.step = function(){
   }
   // v6: rebuild what the enemy destroyed (the team's own list of broken blocks), as a player does
   var broken = Vars.state.teams.get(BOT.team).plans;
-  if (broken.size > 0 && cu >= 20){ var bp = broken.removeFirst(); if (String(bp.block.name).indexOf("scrap") == 0) return; BOT.unit.addBuild(new BuildPlan(bp.x, bp.y, bp.rotation, bp.block)); return; }
+  if (broken.size > 0 && cu >= Math.min(BOT.cost(broken.first().block) + 5, 60)){ var bp = broken.removeFirst(); if (String(bp.block.name).indexOf("scrap") == 0) return; BOT.unit.addBuild(new BuildPlan(bp.x, bp.y, bp.rotation, bp.block)); return; }
   // economy first (4 drills, or fewer when no more ore is in reach), then spend: a duo whenever affordable, a new router when the sides are full, else a drill
   BOT.buys = BOT.buys || 0;
   var drillTurn = BOT.buys % 3 == 2 && BOT.drills < BOT.maxDrills && BOT.noDrill < 3;
@@ -169,4 +190,4 @@ BOT.step = function(){
 };
 BOT.listener = function(){ if (++BOT.n % (BOT.busy ? 10 : BOT.every) == 0) { try { BOT.step(); } catch (e) { Log.info("BOT error " + e); } } };
 Events.run(Trigger.update, BOT.listener);
-"miner bot v10 loaded";
+"miner bot v11 loaded";
