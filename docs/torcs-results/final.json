@@ -1,0 +1,475 @@
+{
+ "verdict": "FAIL",
+ "finished": 6,
+ "faster_than_untrained": 6,
+ "tracks_beating_3_of_4": 2,
+ "beaten": {
+  "aalborg": [
+   "berniw",
+   "bt",
+   "inferno",
+   "olethros"
+  ],
+  "brondehach": [
+   "bt",
+   "olethros"
+  ],
+  "e-track-2": [],
+  "e-track-6": [
+   "berniw",
+   "bt",
+   "inferno"
+  ],
+  "g-track-1": [
+   "berniw",
+   "bt"
+  ],
+  "ole-road-1": [
+   "olethros"
+  ],
+  "street-1": [
+   "bt",
+   "olethros"
+  ]
+ },
+ "ours": {
+  "aalborg": {
+   "track": "aalborg",
+   "why": "finished",
+   "laps": 3,
+   "dist": 7763.1,
+   "length": 2587,
+   "time": 229.608,
+   "damage": 0,
+   "off": 3.98,
+   "best": 74.942,
+   "top_kmh": 224
+  },
+  "brondehach": {
+   "track": "brondehach",
+   "why": "finished",
+   "laps": 3,
+   "dist": 11758.7,
+   "length": 3919,
+   "time": 248.828,
+   "damage": 11,
+   "off": 0.0,
+   "best": 81.184,
+   "top_kmh": 253
+  },
+  "e-track-2": {
+   "track": "e-track-2",
+   "why": "stuck",
+   "laps": 0,
+   "dist": 2962.7,
+   "length": 5380,
+   "time": 86.626,
+   "damage": 466,
+   "off": 13.5,
+   "best": 0.0,
+   "top_kmh": 244
+  },
+  "e-track-6": {
+   "track": "e-track-6",
+   "why": "finished",
+   "laps": 3,
+   "dist": 13325.1,
+   "length": 4441,
+   "time": 268.348,
+   "damage": 0,
+   "off": 0.0,
+   "best": 87.804,
+   "top_kmh": 254
+  },
+  "g-track-1": {
+   "track": "g-track-1",
+   "why": "finished",
+   "laps": 3,
+   "dist": 6173.0,
+   "length": 2057,
+   "time": 127.304,
+   "damage": 0,
+   "off": 0.0,
+   "best": 40.582,
+   "top_kmh": 246
+  },
+  "ole-road-1": {
+   "track": "ole-road-1",
+   "why": "finished",
+   "laps": 3,
+   "dist": 18849.3,
+   "length": 6282,
+   "time": 377.928,
+   "damage": 2272,
+   "off": 23.82,
+   "best": 0.0,
+   "top_kmh": 285
+  },
+  "street-1": {
+   "track": "street-1",
+   "why": "finished",
+   "laps": 3,
+   "dist": 11469.2,
+   "length": 3823,
+   "time": 252.128,
+   "damage": 137,
+   "off": 0.56,
+   "best": 0.0,
+   "top_kmh": 277
+  }
+ },
+ "untrained": {
+  "aalborg": {
+   "track": "aalborg",
+   "why": "finished",
+   "laps": 3,
+   "dist": 7763.1,
+   "length": 2587,
+   "time": 278.348,
+   "damage": 0,
+   "off": 0.0,
+   "best": 91.538,
+   "top_kmh": 211
+  },
+  "brondehach": {
+   "track": "brondehach",
+   "why": "finished",
+   "laps": 3,
+   "dist": 11758.2,
+   "length": 3919,
+   "time": 302.508,
+   "damage": 0,
+   "off": 0.0,
+   "best": 99.388,
+   "top_kmh": 243
+  },
+  "e-track-2": {
+   "track": "e-track-2",
+   "why": "finished",
+   "laps": 3,
+   "dist": 16142.1,
+   "length": 5380,
+   "time": 429.588,
+   "damage": 0,
+   "off": 0.0,
+   "best": 141.32,
+   "top_kmh": 258
+  },
+  "e-track-6": {
+   "track": "e-track-6",
+   "why": "finished",
+   "laps": 3,
+   "dist": 13324.2,
+   "length": 4441,
+   "time": 337.788,
+   "damage": 0,
+   "off": 0.0,
+   "best": 111.134,
+   "top_kmh": 237
+  },
+  "g-track-1": {
+   "track": "g-track-1",
+   "why": "finished",
+   "laps": 3,
+   "dist": 6173.1,
+   "length": 2057,
+   "time": 145.128,
+   "damage": 0,
+   "off": 0.0,
+   "best": 47.142,
+   "top_kmh": 222
+  },
+  "ole-road-1": {
+   "track": "ole-road-1",
+   "why": "finished",
+   "laps": 3,
+   "dist": 18850.0,
+   "length": 6282,
+   "time": 380.568,
+   "damage": 134,
+   "off": 0.0,
+   "best": 124.9,
+   "top_kmh": 296
+  },
+  "street-1": {
+   "track": "street-1",
+   "why": "finished",
+   "laps": 3,
+   "dist": 11469.6,
+   "length": 3823,
+   "time": 309.188,
+   "damage": 0,
+   "off": 0.0,
+   "best": 101.622,
+   "top_kmh": 268
+  }
+ },
+ "stock": {
+  "aalborg": {
+   "berniw": {
+    "track": "aalborg",
+    "driver": "berniw",
+    "why": "finished",
+    "laps": 3,
+    "time": 233.528,
+    "best": 76.446,
+    "damage": 0
+   },
+   "bt": {
+    "track": "aalborg",
+    "driver": "bt",
+    "why": "finished",
+    "laps": 3,
+    "time": 238.84,
+    "best": 0.0,
+    "damage": 133
+   },
+   "inferno": {
+    "track": "aalborg",
+    "driver": "inferno",
+    "why": "finished",
+    "laps": 3,
+    "time": 232.504,
+    "best": 76.292,
+    "damage": 0
+   },
+   "olethros": {
+    "track": "aalborg",
+    "driver": "olethros",
+    "why": "finished",
+    "laps": 3,
+    "time": 273.476,
+    "best": 0.0,
+    "damage": 288
+   }
+  },
+  "brondehach": {
+   "berniw": {
+    "track": "brondehach",
+    "driver": "berniw",
+    "why": "finished",
+    "laps": 3,
+    "time": 247.338,
+    "best": 80.732,
+    "damage": 0
+   },
+   "bt": {
+    "track": "brondehach",
+    "driver": "bt",
+    "why": "finished",
+    "laps": 3,
+    "time": 270.512,
+    "best": 87.54,
+    "damage": 0
+   },
+   "inferno": {
+    "track": "brondehach",
+    "driver": "inferno",
+    "why": "finished",
+    "laps": 3,
+    "time": 246.194,
+    "best": 80.608,
+    "damage": 0
+   },
+   "olethros": {
+    "track": "brondehach",
+    "driver": "olethros",
+    "why": "finished",
+    "laps": 3,
+    "time": 251.794,
+    "best": 82.472,
+    "damage": 3
+   }
+  },
+  "e-track-2": {
+   "berniw": {
+    "track": "e-track-2",
+    "driver": "berniw",
+    "why": "finished",
+    "laps": 3,
+    "time": 364.816,
+    "best": 119.544,
+    "damage": 0
+   },
+   "bt": {
+    "track": "e-track-2",
+    "driver": "bt",
+    "why": "finished",
+    "laps": 3,
+    "time": 397.533,
+    "best": 126.736,
+    "damage": 4
+   },
+   "inferno": {
+    "track": "e-track-2",
+    "driver": "inferno",
+    "why": "finished",
+    "laps": 3,
+    "time": 363.896,
+    "best": 119.534,
+    "damage": 0
+   },
+   "olethros": {
+    "track": "e-track-2",
+    "driver": "olethros",
+    "why": "finished",
+    "laps": 3,
+    "time": 383.316,
+    "best": 126.822,
+    "damage": 0
+   }
+  },
+  "e-track-6": {
+   "berniw": {
+    "track": "e-track-6",
+    "driver": "berniw",
+    "why": "finished",
+    "laps": 3,
+    "time": 269.83,
+    "best": 87.996,
+    "damage": 0
+   },
+   "bt": {
+    "track": "e-track-6",
+    "driver": "bt",
+    "why": "finished",
+    "laps": 3,
+    "time": 282.584,
+    "best": 91.196,
+    "damage": 0
+   },
+   "inferno": {
+    "track": "e-track-6",
+    "driver": "inferno",
+    "why": "finished",
+    "laps": 3,
+    "time": 269.054,
+    "best": 87.962,
+    "damage": 0
+   },
+   "olethros": {
+    "track": "e-track-6",
+    "driver": "olethros",
+    "why": "finished",
+    "laps": 3,
+    "time": 265.142,
+    "best": 86.648,
+    "damage": 0
+   }
+  },
+  "g-track-1": {
+   "berniw": {
+    "track": "g-track-1",
+    "driver": "berniw",
+    "why": "finished",
+    "laps": 3,
+    "time": 127.34,
+    "best": 40.998,
+    "damage": 0
+   },
+   "bt": {
+    "track": "g-track-1",
+    "driver": "bt",
+    "why": "finished",
+    "laps": 3,
+    "time": 131.252,
+    "best": 41.834,
+    "damage": 0
+   },
+   "inferno": {
+    "track": "g-track-1",
+    "driver": "inferno",
+    "why": "finished",
+    "laps": 3,
+    "time": 126.584,
+    "best": 40.988,
+    "damage": 0
+   },
+   "olethros": {
+    "track": "g-track-1",
+    "driver": "olethros",
+    "why": "finished",
+    "laps": 3,
+    "time": 127.116,
+    "best": 41.256,
+    "damage": 0
+   }
+  },
+  "ole-road-1": {
+   "berniw": {
+    "track": "ole-road-1",
+    "driver": "berniw",
+    "why": "finished",
+    "laps": 3,
+    "time": 356.606,
+    "best": 116.702,
+    "damage": 59
+   },
+   "bt": {
+    "track": "ole-road-1",
+    "driver": "bt",
+    "why": "finished",
+    "laps": 3,
+    "time": 368.895,
+    "best": 0.0,
+    "damage": 3923
+   },
+   "inferno": {
+    "track": "ole-road-1",
+    "driver": "inferno",
+    "why": "finished",
+    "laps": 3,
+    "time": 355.684,
+    "best": 116.568,
+    "damage": 113
+   },
+   "olethros": {
+    "track": "ole-road-1",
+    "driver": "olethros",
+    "why": "finished",
+    "laps": 3,
+    "time": 419.831,
+    "best": 0.0,
+    "damage": 1879
+   }
+  },
+  "street-1": {
+   "berniw": {
+    "track": "street-1",
+    "driver": "berniw",
+    "why": "finished",
+    "laps": 3,
+    "time": 245.398,
+    "best": 80.102,
+    "damage": 0
+   },
+   "bt": {
+    "track": "street-1",
+    "driver": "bt",
+    "why": "finished",
+    "laps": 3,
+    "time": 262.16,
+    "best": 84.682,
+    "damage": 0
+   },
+   "inferno": {
+    "track": "street-1",
+    "driver": "inferno",
+    "why": "finished",
+    "laps": 3,
+    "time": 244.55,
+    "best": 80.018,
+    "damage": 0
+   },
+   "olethros": {
+    "track": "street-1",
+    "driver": "olethros",
+    "why": "finished",
+    "laps": 3,
+    "time": 257.614,
+    "best": 82.772,
+    "damage": 23
+   }
+  }
+ }
+}

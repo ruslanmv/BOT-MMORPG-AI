@@ -288,6 +288,31 @@ BOTS = {
         "requirements": {"game": "OpenTTD 13.4 + OpenGFX (free; apt install openttd, or openttd.org)", "pip": []},
         "needs_note": "OpenTTD 13 with the free OpenGFX graphics (`apt install openttd`, or openttd.org)",
     },
+    "mindustry": {
+        "repo": "autoteach-mindustry-bot",
+        "title": "Mindustry: the builder bot that holds off waves",
+        "game": "Mindustry (free, open source, GPL-3.0; the official server's own script console)",
+        "game_id": "mindustry",
+        "genre": "strategy",
+        "site": "https://mindustrygame.github.io/",
+        "files": ["devtools/mindustry/bots/miner.js", "devtools/mindustry/bots/random.js", "devtools/mindustry/run_game.py",
+                  "devtools/mindustry/final.sh", "devtools/mindustry/frozen-v11.sha256"],
+        "frozen": "44ebbcd00388360d",
+        "doc": "docs/mindustry-task.md",
+        "finals": {"all": "docs/mindustry-results/final-v11-scores.jsonl"},
+        "compare": {"key": "policy", "ours": "miner", "baselines": ["random", "idle"], "metric": "wave",
+                    "metric_label": "wave reached", "min_beats": {"random": 8, "idle": 8}, "min_mean_ratio": {"random": 1.5}},
+        "rule": {},
+        "rule_text": "10 games on 5 new maps, a wave every minute, 20 minutes at most: our bot reaches a later wave than idle and than random in >= 8 of 10 games, and its mean wave is >= 1.5x random's",
+        "how": "Plays through one small builder unit, like a player at the start: it digs copper, lays belts, builds turrets and carries ammo to the empty ones.",
+        "rerun": "bash devtools/mindustry/final.sh",
+        "video": {"kind": "studio_capture", "tool": "ai-video-studio tools/mindustry/film.py: a new game of the frozen bot in the official desktop game"},
+        "evidence_note": "our frozen bot on the final map Maze, filmed in the official game after the test (a demonstration, not an extra test result)",
+        "rights": "distribution_eligible",
+        "limit": "random is a weak opponent. Our bot held the whole 20 minutes on one of the five maps; on the other four its core fell. It only uses copper and the smallest turret, and it reads the game's data, not the picture.",
+        "requirements": {"game": "Mindustry v8 build 160.9 server (free, github.com/Anuken/Mindustry/releases) and Java 21", "pip": []},
+        "needs_note": "the free Mindustry server v160.9 and Java 21",
+    },
     "robocode": {
         "repo": "autoteach-robocode-bot",
         "title": "Robocode Tank Royale: Hunter, the tank that never stops aiming",
@@ -460,6 +485,10 @@ def verdict(cfg: dict, counted: dict) -> str:
             counted[b]["beaten_by_ours"] >= n
             for b, n in (c.get("min_beats") or {}).items()
         )
+        better = better and all(
+            ours["mean"] >= m * counted[b]["mean"]
+            for b, m in (c.get("min_mean_ratio") or {}).items()
+        )
         if "wins_vs" not in c:
             return "PASS" if better else "FAIL"
         return (
@@ -564,7 +593,7 @@ def card(cfg: dict, counted: dict, man: dict) -> str:
         )
         if c.get("min_beats"):  # OpenTTD: maps beaten instead of fights won
             head = f"| Rule | Mean {c['metric_label']} | Maps where ours did better |\n|---|---|---|"
-            rows = "\n".join(f"| {o.replace('_', ' ')}{' (ours)' if o == c['ours'] else ''} | **{v['mean']:,.0f}** | "
+            rows = "\n".join(f"| {o.replace('_', ' ')}{' (ours)' if o == c['ours'] else ''} | **{v['mean']:,.{0 if abs(v['mean']) >= 100 else 1}f}** | "
                              f"{'—' if o == c['ours'] else str(v['beaten_by_ours']) + ' / ' + str(v['games'])} |"
                              for o, v in counted.items())  # fmt: skip
         else:
@@ -629,7 +658,7 @@ Honest limit: {cfg.get("limit", "these opponents are the simple built-in bots, n
 - `bot.zip`: the frozen bot code (sha256 `{man["bot"]["sha256"]}`); unzip and run it with the engine.
 - `play_manifest.json`: play package (play-package.v1) with every final-test game.
 - `final-test/*.jsonl`: one line per final-test game.
-- `evidence.mp4`: real final-test games our bot won.
+- `evidence.mp4`: {cfg.get("evidence_note", "real final-test games our bot won")}.
 
 Re-run the final test: `{cfg["rerun"]}` (needs {cfg.get("needs_note", "`pip install kaggle-environments==1.33.3`")}).
 

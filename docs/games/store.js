@@ -43,7 +43,8 @@
                              poster: media[0].poster, "aria-label": g.title + " video", "class": "store-video"});
     video.muted = true;
     var track = el("track", {kind: "captions", srclang: "en", label: "English", src: t ? url(t.captions_vtt) : null});
-    if (t) video.appendChild(track);  // captions belong to the tutorial: shown only while it plays
+    // captions belong to the video that has them (tutorial, or an extra video with its own file): shown only while it plays
+    if (t || gal.extra.some(function (m) { return m.cc; })) video.appendChild(track);
     function captions(on) { for (var i = 0; i < video.textTracks.length; i++) video.textTracks[i].mode = on ? "showing" : "disabled"; }
     video.addEventListener("loadedmetadata", function () { captions(!!(cur && cur.cc)); });
     var cur = null;
@@ -87,6 +88,7 @@
         video.poster = m.poster;
         video.src = m.src;
         cur = m;
+        if (m.cc && track.getAttribute("src") !== m.cc) track.setAttribute("src", m.cc);
         captions(!!m.cc);
         if (times[m.src] && typeof seek !== "number") {
           var back = times[m.src];
@@ -229,6 +231,9 @@
     }
     var acts = [el("a", {href: "#game=" + g.id, text: "▶ Watch"})];
     if (g.tutorial) acts.push(el("a", {href: "#game=" + g.id, text: "🎓 Tutorial"}));
+    (g.media || []).forEach(function (m) {  // a second video about the same game (its own AI may not be released yet)
+      if (m.card_label && m.src) acts.push(el("a", {href: url(m.src), rel: "noopener", text: m.card_label}));
+    });
     if (g.audience !== "public" && g.links.game && g.links.game !== g.links.ai) acts.push(el("a", {href: g.links.game, rel: "noopener", text: "Get the game"}));
     acts.push(el("a", {"class": "ai", href: g.links.ai, rel: "noopener", text: "Get the AI"}));
     return el("article", {"class": "game", "data-genre": g.genre || "other", "data-store": g.id}, [

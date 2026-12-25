@@ -126,6 +126,12 @@ window.STORE_META = {
   "score": "93% right on new maps",
   "title": "MetaDrive"
  },
+ "ruslanmv/autoteach-mindustry-bot": {
+  "cover": "images/store/autoteach-mindustry-bot.jpg",
+  "line": "A programmed bot digs copper, lays belts and builds turrets to stop a new enemy wave every minute.",
+  "score": "reached wave 15.8 on average on new maps; random building reached 5.7, doing nothing 3.6",
+  "title": "Mindustry (the builder that holds off waves)"
+ },
  "ruslanmv/autoteach-miniworld-box": {
   "cover": "images/store/autoteach-miniworld-box.jpg",
   "line": "Finds the red box: left, ahead, right or not visible.",

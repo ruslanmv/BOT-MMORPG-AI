@@ -73,7 +73,8 @@ type of game"): update both together.
 | Hedgewars | FAIL (v1, v2) | a learned aim lost to the "ignore wind" rule; next: learn only a correction to that rule |
 | Warzone 2100, LunarLander | FAIL | recorded in their docs |
 | 0 A.D. | PASS, narrowly (focus_retreat −0.7 vs focus −0.8) | attack orders on unseen enemies are dropped: walk closer first; wounded soldiers stepping back won the deciding fights; re-order only stalled enemy soldiers | re-order only enemy soldiers that stood still while nobody was hurt (re-ordering everyone cancels attacks); score timeouts by soldiers left (`docs/0ad-feasibility.md`) |
-| Mindustry, Endless Sky | blocked | no official bot interface usable here |
+| Mindustry | PASS 10/10 (2.77x random) | hand-written bot; feeding turrets by hand and mining by hand mattered more than more drills |
+| Endless Sky | blocked | no official bot interface usable here |
 
 General: start from the game's own example bot, measure it, then beat it with plain
 rules before trying learning. Check asymmetric results (first vs second player): a big
@@ -203,5 +204,35 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
   training process did (to notice when the app closes) and froze for ever on Windows; Linux was fine, so 1,147 local tests
   passed. It now looks into the pipe once a second (`PeekNamedPipe`). A run that takes 10 times its usual length is a
   hang until proven otherwise: every CI job and the self-test now have a time limit and say which step they are in.
+
+## Luanti wood player (2026-12-25)
+- **PASS, 18 of 20 new worlds** (walk and punch 1, random 0). Recipe: learned eyes (what and how far, per square of the
+  picture) + a short fixed rule. The labels came for free from the game's own raycasts.
+- Look at the film of every bad practice run before changing anything. Most "bad seeing" was something else: aiming at the
+  rim of a stump, a see-through pocket bar, a key still pressed from the game before, a start inside a mountain.
+- More rules are not better. "Stay away from cliffs" and "walk to the light" sounded clever and made it worse. Test every
+  new rule on all practice worlds, and take it out again if it doesn't help.
+- One mouse move per game picture: Luanti reads the pointer once per picture and moves sent faster are lost.
+- Stone never cracks by hand, wood does: a cheap check that the "tree" is a tree.
+- Write the rule for technical faults before the final test. The disk filled up in the middle of ours (films are about
+  50 MB per run): check `df` first, and note and repeat only runs without a score.
+
+
 - **Check that a baseline really acts before comparing with it** (2026-12-25, Mindustry). "random" crashed on every move for
   a day and looked like a weak opponent. Look at what a baseline did (blocks built, errors), not only at its score.
+- **Look at the state of the lost games before adding features** (2026-12-25, Mindustry v7 to v11). Printing the unit's
+  command, stack and plans showed three different ways to freeze (stack put straight back, old mining tile kept, waiting
+  at a half-built block without copper). Fixing those raised the mean wave from 13.0 to 17.8; no new turret type was needed.
+- **Learned eyes + a hand-written plan beat learning keys directly for 3D worlds** (2026-12-25, Luanti wood player: 18 of 20
+  new worlds). A map of "what is where, how far" carries over to new worlds; the plan stays short and easy to fix. Recipe,
+  files and traps: `docs/luanti-wood-task.md`, `devtools/luanti_wood/`.
+- **Two sessions did the same job twice** (2026-12-25): the owner said "publish" to both, so both wrote a loader and a guide.
+  Tell the other session what you are starting before you start it, not only when you need something.
+- **Eleven practice tracks teach those tracks, not driving** (2026-12-25, TORCS v1: FAIL). No accident in 39 design races and
+  faster than the best built-in driver there, yet it failed on 7 unseen tracks. Make hundreds of random practice levels when
+  the game's levels are plain text, and give the driver everything that differs between levels (hills, banking, grip).
+- **Count misses before the one final (TORCS, 2026-12-25):** a rule with "all 27" needs a miss rate far below 1 in 27. An average hides
+  this; `devtools/torcs/verify.py` counts tracks. 24 check tracks looked fine, 700 showed 2-3 % misses.
+- **Averaging the weights of several late practice rounds** gave a faster and safer driver than any single round.
+- **Let the fixed code remember mistakes:** a driver without memory spins in the same corner every lap.
+- **To find why a net is slow, set one learned number to zero at a time** and race again; it took one minute and found the cause.

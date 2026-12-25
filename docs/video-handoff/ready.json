@@ -1,6 +1,6 @@
 {
  "schema": "bot-video-handoff.v1",
- "updated": "2026-12-25T10:44Z",
+ "updated": "2026-12-25T18:01Z",
  "rules": [
   "Quote only the verdict text; a FAIL/paused/blocked task is never shown as a pass.",
   "Gameplay footage: >= 30 fps, >= 1280x720, no overlay.",
@@ -368,6 +368,24 @@
       "result": null
      }
     ]
+   },
+   "round2": null,
+   "rights": "distribution_eligible"
+  },
+  {
+   "kind": "bot",
+   "id": "mindustry",
+   "title": null,
+   "verdict": "PASS (10/10 vs random and idle on 5 new maps, mean wave 15.8 vs 5.7 = 2.77x)",
+   "doc": "docs/mindustry-task.md",
+   "data": "docs/mindustry-results/",
+   "media": {
+    "final_results": [
+     "docs/mindustry-results/final-v11.jsonl"
+    ],
+    "replays": [],
+    "event_logs": [],
+    "gameplay": []
    },
    "round2": null,
    "rights": "distribution_eligible"
@@ -1060,7 +1078,8 @@
    "hf_revision": "efe74af50723a7068c90f92ccecc352a0f5e1ae4",
    "media": {
     "showcase": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-luanti-look.mp4",
-    "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-luanti-look.mp4"
+    "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-luanti-look.mp4",
+    "video": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/autoteach-luanti-wood/tutorial-16x9.mp4"
    },
    "weights_sha256": "d881750f94d5b4d52c501c3d80092c58863afacd73f0feff8fa47a36cd2e2bf0",
    "tutorial": {
@@ -1950,7 +1969,52 @@
     "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-carracing-smooth.mp4"
    },
    "weights_sha256": "94fa7bc1d0815db67fec100d2d70725debf2005b440d9170e0ccd41793e28506",
-   "tutorial": null,
+   "tutorial": {
+    "title": "Can AI Learn to Calm Down?",
+    "video": "tutorials/autoteach-carracing-smooth/tutorial-16x9.mp4",
+    "video_sha256": "247c9574d8bed187bc24038021d51d836c534b6a1eda3faf03111a5bf74f176f",
+    "duration": "1:56",
+    "thumbnail": "tutorials/autoteach-carracing-smooth/thumbnail.jpg",
+    "captions_vtt": "tutorials/autoteach-carracing-smooth/captions-en.vtt",
+    "chapters": [
+     [
+      0,
+      "A real game"
+     ],
+     [
+      15,
+      "The shaky driver"
+     ],
+     [
+      28,
+      "Why it shakes"
+     ],
+     [
+      42,
+      "A calmer teacher"
+     ],
+     [
+      56,
+      "Side by side"
+     ],
+     [
+      74,
+      "The final test"
+     ],
+     [
+      90,
+      "Honest limits"
+     ],
+     [
+      106,
+      "Try it free"
+     ]
+    ],
+    "short": null,
+    "short_duration": null,
+    "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
+    "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; the AI steers from the picture; gas and brake follow a simple rule. Tracks 610 and 611 of the final test, recorded again at real speed."
+   },
    "rights": "unknown"
   },
   {
@@ -2256,21 +2320,6 @@
    "title": null,
    "verdict": "fail (v1), v2 stopped at tuning",
    "doc": "docs/hedgewars-bazooka-task.md",
-   "data": null,
-   "media": {
-    "final_results": [],
-    "replays": [],
-    "event_logs": [],
-    "gameplay": []
-   },
-   "round2": null
-  },
-  {
-   "kind": "bot",
-   "id": "mindustry",
-   "title": null,
-   "verdict": "blocked",
-   "doc": "docs/mindustry-feasibility.md",
    "data": null,
    "media": {
     "final_results": [],

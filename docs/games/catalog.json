@@ -1807,6 +1807,10 @@
           "376/713 in new worlds (sky & water best) (new levels, maps or worlds it never trained on)"
         ],
         [
+          "Watch next",
+          "Can AI Chop Its First Tree? Another AI of ours got 4 or more logs in 18 of 20 new worlds (walk and punch: 1, random keys: 0). That AI has its own page (link below, under System requirements) and runs on Linux from the command line; ▶ Play in the app can't do it yet. The download here is the AI that names what it sees."
+        ],
+        [
           "Runs on",
           "Your PC, offline. No graphics card needed for the AI."
         ],
@@ -1841,6 +1845,11 @@
           "AI",
           "a normal CPU is enough; everything stays on your computer.",
           null
+        ],
+        [
+          "Wood player",
+          "the AI that chops trees: Linux only for now, from the command line.",
+          "https://huggingface.co/ruslanmv/autoteach-luanti-wood"
         ]
       ],
       "media": [
@@ -1857,6 +1866,16 @@
           "sub": "the AI on new levels",
           "poster": "images/catalog/luanti.jpg",
           "src": "autoteach-luanti-look.mp4"
+        },
+        {
+          "kind": "video",
+          "label": "🪓 Can AI Chop Its First Tree?",
+          "card_label": "🪓 AI chops a tree",
+          "sub": "our wood player · its AI is on Hugging Face, for Linux",
+          "src": "tutorials/autoteach-luanti-wood/tutorial-16x9.mp4",
+          "poster": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/autoteach-luanti-wood/thumbnail.jpg",
+          "captions": "tutorials/autoteach-luanti-wood/captions-en.vtt",
+          "duration": "2:23"
         }
       ],
       "tutorial": {
@@ -4031,9 +4050,59 @@
           "sub": "the AI on new levels",
           "poster": "images/catalog/carracing-smooth.jpg",
           "src": "autoteach-carracing-smooth.mp4"
+        },
+        {
+          "kind": "tutorial",
+          "label": "🎓 Tutorial",
+          "sub": "how it works"
         }
       ],
-      "tutorial": null,
+      "tutorial": {
+        "title": "Can AI Learn to Calm Down?",
+        "video": "tutorials/autoteach-carracing-smooth/tutorial-16x9.mp4",
+        "video_sha256": "247c9574d8bed187bc24038021d51d836c534b6a1eda3faf03111a5bf74f176f",
+        "duration": "1:56",
+        "thumbnail": "tutorials/autoteach-carracing-smooth/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-carracing-smooth/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A real game"
+          ],
+          [
+            15,
+            "The shaky driver"
+          ],
+          [
+            28,
+            "Why it shakes"
+          ],
+          [
+            42,
+            "A calmer teacher"
+          ],
+          [
+            56,
+            "Side by side"
+          ],
+          [
+            74,
+            "The final test"
+          ],
+          [
+            90,
+            "Honest limits"
+          ],
+          [
+            106,
+            "Try it free"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; the AI steers from the picture; gas and brake follow a simple rule. Tracks 610 and 611 of the final test, recorded again at real speed."
+      },
       "listed": true,
       "screenshots": [
         "images/gallery/carracing-smooth-1.jpg",
@@ -4042,6 +4111,136 @@
         "images/gallery/carracing-smooth-4.jpg"
       ],
       "kind": "runnable"
+    },
+    {
+      "id": "mindustry-bot",
+      "repo": "ruslanmv/autoteach-mindustry-bot",
+      "audience": "dev",
+      "badge": "🎮 Runnable",
+      "genre": "strategy",
+      "title": "Mindustry (the builder that holds off waves)",
+      "cover": "images/catalog/mindustry-bot.jpg",
+      "card_line": "A programmed bot digs copper, lays belts and builds turrets to stop a new enemy wave every minute.",
+      "score_line": "reached wave 15.8 on average on new maps; random building reached 5.7, doing nothing 3.6",
+      "pitch": "Mindustry is a free factory and tower-defence game. Our bot plays through one small builder, like you at the start: it digs copper, lays belts, builds turrets and carries ammo to the empty ones.",
+      "verdict": {
+        "headline": "10 / 10 games",
+        "detail": "got further than random building and than doing nothing in all 10 test games on 5 new maps; average wave 15.8 vs 5.7 and 3.6",
+        "note": "(a real final test, run once; its core still fell on 4 of the 5 maps)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Builds a base by itself and defends it against a new wave every minute."
+        ],
+        [
+          "Honest test",
+          "10 games on 5 new maps, 20 minutes at most: average wave 15.8 vs 5.7 (random building) and 3.6 (doing nothing). It lasted the full 20 minutes on 1 of the 5 maps."
+        ],
+        [
+          "The video",
+          "New games with the same bot, filmed in the real game after the test. They are for show and don't count towards the score."
+        ],
+        [
+          "What it is",
+          "A hand-written bot that reads the game's data, not a trained network."
+        ],
+        [
+          "Game",
+          "Mindustry · free · open source · GPL-3.0"
+        ]
+      ],
+      "tags": [
+        "Runnable",
+        "Bot",
+        "Strategy",
+        "Tower defence",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-mindustry-bot",
+        "game": "https://mindustrygame.github.io/"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ],
+        [
+          "Game",
+          "Mindustry (free) and its free server, version 160.9, with Java 21.",
+          "https://github.com/Anuken/Mindustry/releases"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/mindustry-bot.jpg",
+          "src": "autoteach-mindustry-bot.mp4"
+        }
+      ],
+      "tutorial": {
+        "title": "Can AI Hold Off 20 Waves?",
+        "video": "tutorials/bot-mindustry/tutorial-16x9.mp4",
+        "video_sha256": "ab61337ea122684f19c498d156ed87107a2e42d89725280901c93904cb9f9628",
+        "duration": "2:50",
+        "thumbnail": "tutorials/bot-mindustry/thumbnail.jpg",
+        "captions_vtt": "tutorials/bot-mindustry/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A real game"
+          ],
+          [
+            15,
+            "The challenge"
+          ],
+          [
+            32,
+            "How the bot builds"
+          ],
+          [
+            50,
+            "Random building"
+          ],
+          [
+            68,
+            "Wave by wave"
+          ],
+          [
+            100,
+            "The last wave"
+          ],
+          [
+            116,
+            "The final test"
+          ],
+          [
+            131,
+            "Honest limits"
+          ],
+          [
+            143,
+            "Good to know"
+          ],
+          [
+            160,
+            "Try it free"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; a hand-written bot plays by itself; it is not a neural network and reads the game's data, not the picture. These are new games filmed in the official game, not the scored test games."
+      },
+      "listed": true,
+      "screenshots": [],
+      "cover_small": "images/catalog/640/mindustry-bot.webp"
     },
     {
       "id": "wesnoth-picker",

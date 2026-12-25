@@ -1,12 +1,5 @@
 {
  "active": {
-  "mindustry": {
-   "task": "design rounds 0-2: runner + miner bot v2 (Fortress 7, Labyrinth 9, Tendrils 8 waves; random 5 on Fortress); next v3 spends copper on more turrets",
-   "job": "mindustry-2026-12-24T20:50Z",
-   "stage": "DEVELOPING",
-   "started": "2026-12-24T20:50Z",
-   "heartbeat": "2026-12-24T20:50Z"
-  },
   "flare": {
    "task": "Flare quest M1: teacher 10/10 accepts; student (pictures only) reached the harbour 8/10 but accepted 0/10 (same-screen-different-goal); next: quest-step input",
    "job": "flare-2026-12-25T04:34Z",
@@ -195,6 +188,36 @@
    "game_id": "carracing",
    "event": "done",
    "text": "CarRacing v2 (smooth) published: PASS, narrow"
+  },
+  {
+   "time": "2026-12-25T12:11Z",
+   "game_id": "luanti-minetest",
+   "event": "done",
+   "text": "Runnable wood player: final test PASS, 18 of 20 new worlds (draft video in review)"
+  },
+  {
+   "time": "2026-12-25T17:45Z",
+   "game_id": "mindustry",
+   "event": "done",
+   "text": "Final PASS: 10/10 vs random and idle on 5 new maps (2.77x)"
+  },
+  {
+   "time": "2026-12-25T19:10Z",
+   "game_id": "torcs",
+   "event": "start",
+   "text": "AI race driver: learns the racing line and speed by practice (docs/torcs-task.md)"
+  },
+  {
+   "time": "2026-12-25T20:09Z",
+   "game_id": "torcs",
+   "event": "done",
+   "text": "Race driver v1: final test FAIL (6/7 tracks finished); v2 with many generated practice tracks next"
+  },
+  {
+   "time": "2026-12-25T22:14Z",
+   "game_id": "mindustry",
+   "event": "done",
+   "text": "Bot, tutorial video and Game Library card published"
   }
  ]
 }
