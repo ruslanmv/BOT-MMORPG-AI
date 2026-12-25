@@ -141,6 +141,7 @@ def main() -> int:
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--generated", type=int, default=10, help="generated tracks per round, new ones every round")  # fmt: skip
     ap.add_argument("--real", type=int, default=4, help="the game's own practice tracks per round")  # fmt: skip
+    ap.add_argument("--strict", type=float, default=0, help="extra cost for every track slower than inferno")  # fmt: skip
     ap.add_argument("--init", help="start from this weights file")
     ap.add_argument("--save-every", type=int, default=10)
     a = ap.parse_args()
@@ -187,7 +188,7 @@ def main() -> int:
             for g in range(1, a.generations + 1):
                 now = [*pick.choice(gen, a.generated, replace=False), *pick.choice(real, a.real, replace=False)]  # fmt: skip
                 c, _ = race(es.ask(), [str(t) for t in now], a.laps)
-                f = c.mean(1)
+                f = (c + a.strict * np.maximum(0, c - 1)).mean(1)
                 es.tell(f)
                 row = {"gen": g, "best": round(float(f.min()), 4), "mean": round(float(f.mean()), 4), "sigma": round(es.s, 4)}  # fmt: skip
                 if g % a.save_every == 0 or g == 1 or g == a.generations:
