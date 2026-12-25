@@ -144,16 +144,21 @@ def on_owner_pc(what: str, parallel: int, most: int) -> int:
 
 class Breather:
     """Call it once per training step: it rests ``ratio`` times as long as the step worked, so the GPU works about a
-    third of the time however heavy a step is. A fixed 0.05 s was too little: 93 W and 71 C within 30 s (2026-12-25)."""
+    third of the time however heavy a step is. A fixed 0.05 s was too little: 93 W and 71 C within 30 s (2026-12-25).
+    Every ``look`` steps it also checks the heat: only between epochs was too rare, the GPU reached 79 C."""
 
-    def __init__(self, ratio: float = 2.0, longest_s: float = 3.0):
+    def __init__(self, ratio: float = 2.0, longest_s: float = 3.0, look: int = 20):
         self.ratio, self.longest_s, self.since = ratio, longest_s, time.perf_counter()
+        self.look, self.n = look, 0
 
     def __call__(self) -> float:
         s = max(
             0.05, min(self.longest_s, self.ratio * (time.perf_counter() - self.since))
         )
         time.sleep(s)
+        self.n += 1
+        if self.n % self.look == 0:
+            rest()
         self.since = time.perf_counter()
         return s
 

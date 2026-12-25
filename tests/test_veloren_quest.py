@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import math
 import sys
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 DIR = Path(__file__).resolve().parents[1] / "devtools" / "veloren"
@@ -285,3 +287,70 @@ def test_a_warm_gpu_cools_down_properly_before_going_on(monkeypatch):
     monkeypatch.setattr(gentle.time, "sleep", slept.append)
     gentle.rest()
     assert len(slept) == 3
+
+
+def test_a_whole_training_saves_its_network_also_after_a_shutdown_in_between(
+    tmp_path, monkeypatch
+):
+    """The first gentle training ran 12 epochs and then crashed while saving (a name used twice)."""
+    torch = pytest.importorskip("torch")
+    qt = _load("quest_train")
+    monkeypatch.setattr(
+        qt.gentle, "begin", lambda *a, **k: 2
+    )  # no lock: a real training may be running
+    monkeypatch.setattr(qt.gentle, "gpu_temp", lambda: None)
+    monkeypatch.setattr(qt.time, "sleep", lambda s: None)
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+    rng = np.random.default_rng(0)
+    n, side, data = 48, qt.qn.SIDE, tmp_path / "rec"
+    data.mkdir()
+    route = np.full((n, 24, 3), 127, np.int8)
+    route[:, 0], route[:, 1] = (1, 0, 0), (2, 0, 0)
+    for bot in ("b0-0", "b1-0", "b2-0"):
+        np.savez(data / f"{bot}.npz", h=rng.integers(-2, 3, (n, side, side)).astype(np.int8),
+                 w=np.zeros((n, side, side), np.uint8), s=rng.random((n, qt.qn.N_SCALAR)).astype(np.float32),
+                 d=rng.integers(0, 16, n).astype(np.int8), j=np.zeros(n, np.uint8), v=np.zeros(n, np.uint8), r=route)  # fmt: skip
+    args = [
+        "--data",
+        str(data),
+        "--out",
+        str(tmp_path / "m"),
+        "--epochs",
+        "2",
+        "--batch",
+        "32",
+    ]
+    real, calls = qt.gentle.rest, []
+
+    def power_cut(*a, **k):
+        calls.append(1)
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(
+        qt.gentle, "rest", power_cut
+    )  # called right after an epoch was saved
+    with pytest.raises(KeyboardInterrupt):
+        qt.main(args)
+    assert (tmp_path / "m" / "resume.pt").exists() and not (
+        tmp_path / "m" / "walker.pt"
+    ).exists()
+    monkeypatch.setattr(qt.gentle, "rest", real)
+    assert qt.main(args) == 0
+    man = json.loads((tmp_path / "m" / "manifest.json").read_text(encoding="utf-8"))
+    assert [h["epoch"] for h in man["history"]] == [1, 2] and not (
+        tmp_path / "m" / "resume.pt"
+    ).exists()
+    assert (tmp_path / "m" / "walker.pt").stat().st_size > 1000
+
+
+def test_the_heat_is_checked_during_an_epoch_too(monkeypatch):
+    sys.path.insert(0, str(DIR.parent / "windows_pc"))
+    import gentle
+
+    looked = []
+    monkeypatch.setattr(gentle, "rest", lambda: looked.append(1))
+    monkeypatch.setattr(gentle.time, "sleep", lambda s: None)
+    b = gentle.Breather()
+    for _ in range(60):
+        b()
+    assert len(looked) == 3

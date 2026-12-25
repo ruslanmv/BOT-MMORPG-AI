@@ -170,9 +170,9 @@ def main(argv=None) -> int:
                 "jump_f1": round(2 * jh / max(1, jt + jp), 4)}  # fmt: skip
 
     hist, ten = [], torch.tensor(10.0, device=dev)
-    out = Path(a.out)
-    out.mkdir(parents=True, exist_ok=True)
-    save, first = out / "resume.pt", 0
+    folder = Path(a.out)
+    folder.mkdir(parents=True, exist_ok=True)
+    save, first = folder / "resume.pt", 0
     data_key = [str(d) for d in a.data] + [a.epochs, a.batch, len(tr)]
     if (
         save.exists()
@@ -217,12 +217,12 @@ def main(argv=None) -> int:
                     "epoch": ep + 1, "data": data_key}, part)  # fmt: skip
         part.replace(save)  # never a half-written file
         gentle.rest()
-    torch.save({k: v.cpu() for k, v in net.state_dict().items()}, out / "walker.pt")
-    sha = hashlib.sha256((out / "walker.pt").read_bytes()).hexdigest()
+    torch.save({k: v.cpu() for k, v in net.state_dict().items()}, folder / "walker.pt")
+    sha = hashlib.sha256((folder / "walker.pt").read_bytes()).hexdigest()
     man = {"schema": "veloren-quest-walker.v1", "sha256": sha, "steps_train": len(tr), "steps_check": len(va),
            "data": [str(d) for d in a.data], "device": dev, "seconds": round(time.time() - t0, 1), "history": hist,
            "parameters": sum(p.numel() for p in net.parameters())}  # fmt: skip
-    (out / "manifest.json").write_text(json.dumps(man, indent=1), encoding="utf-8")
+    (folder / "manifest.json").write_text(json.dumps(man, indent=1), encoding="utf-8")
     save.unlink(missing_ok=True)
     print(
         json.dumps(
