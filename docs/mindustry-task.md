@@ -61,8 +61,22 @@ and the core paid 35 copper: fair play works.
   v5 beats random in 6 of 6, but its mean is only 1.29x (8.2 vs 6.3); the rule needs 1.5x. **Not frozen, no final.**
 - Open: in 1 of 15 Fortress games the bot loaded but never built (copper stayed 100). Not reproduced since; the trace now
   logs the builder's position, plans and next block. Until the cause is known, such a game counts as it is.
-- Next (v6): it runs out of copper in most games (9-36 left) and half its turrets have no ammo; on Tendrils seed 2 it
-  stopped building with 315 copper unspent. Fix that stall, feed turrets first, and repair damaged blocks.
+- **v6** (rebuild destroyed blocks; spend copper when no more ore is in reach; `design-v6.jsonl`): Fortress 6, 6;
+  Labyrinth 8, 10; Tendrils 10, 9. Mean 8.2, the same as v5: it also "rebuilt" the map's old scrap walls far away, and
+  with little copper and no working drill it could never afford the next one.
+- **v7** (`design-v7.jsonl`): with nothing to build, the builder unit **mines copper itself** with the game's own "mine"
+  command, as players do (about 5 pieces a second, far more than a drill), and flies back to build. Up to 14 drills, one
+  drill for every two turrets.
+
+  | Map (seeds 1, 2) | random | v5 | v7 |
+  |---|---|---|---|
+  | Fortress | 5, 5 | 7, 7 | **10, 10** |
+  | Labyrinth | 8, 8 | 11, 9 | **9, 12** |
+  | Tendrils | 6, 6 | 8, 7 | **12 (survived), 8** |
+
+  Beats random in 6 of 6, mean 10.2 vs 6.3 = **1.61x** (the rule needs 1.5x). These are design maps, so this is no verdict.
+- Not frozen yet: the margin is thin, and in the lost games 800-1650 copper lay unspent while most turrets had no ammo.
+- Next (v8): spend that copper (walls in front, more fed turrets). Then freeze and run the final once.
 
 ## Next
 1. Bot v0 (JavaScript run in the server, or a small Java plugin): mine copper with drills + conveyors to the core,

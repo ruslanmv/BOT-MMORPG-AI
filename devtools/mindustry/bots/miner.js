@@ -1,7 +1,7 @@
-// BOT-MMORPG-AI Mindustry bot v5 "miner" (docs/mindustry-task.md). Runs in the server's own JavaScript console.
+// BOT-MMORPG-AI Mindustry bot v7 "miner" (docs/mindustry-task.md). Runs in the server's own JavaScript console.
 // Fair play: one builder unit (alpha, the unit a player gets, respawned at the core like a player's), normal build
 // plans that cost core items. No instant builds, no free items, no map editing.
-var BOT = {team: Team.sharded, every: 60, n: 0, unit: null, reserved: {}, drills: 0, log: [], routers: [], trunk: [], copperDrills: [], maxDrills: 8, firstDuo: false};
+var BOT = {team: Team.sharded, every: 60, n: 0, unit: null, reserved: {}, drills: 0, log: [], routers: [], trunk: [], copperDrills: [], maxDrills: 14, firstDuo: false, noDrill: 0};
 BOT.core = function(){ var cs = Vars.state.teams.cores(BOT.team); return cs.isEmpty() ? null : cs.first(); };
 BOT.key = function(x, y){ return x + "," + y; };
 BOT.free = function(x, y, block){ return !BOT.reserved[BOT.key(x, y)] && Build.validPlace(block, BOT.team, x, y, 0); };
@@ -80,7 +80,14 @@ BOT.newRouter = function(){
 };
 BOT.step = function(){
   if (!BOT.core() || !BOT.ensureUnit()) return;
-  if (BOT.unit.plans.size > 0) return;
+  // v7: with nothing to build, the unit mines copper itself with the game's own "mine" command, as players do
+  var ctl = BOT.unit.controller(), want = BOT.unit.plans.size > 0 ? UnitCommand.moveCommand : UnitCommand.mineCommand;
+  if (ctl.command != want) { ctl.command = want; if (want == UnitCommand.mineCommand) ctl.setStance(ItemUnitStance.getByItem(Items.copper)); }
+  if (BOT.unit.plans.size > 0) {  // fly to the building site when it is out of reach
+    var pl = BOT.unit.plans.first();
+    if (!BOT.unit.within(pl, 160)) ctl.commandPosition(new Vec2(pl.drawx(), pl.drawy()));
+    return;
+  }
   var cu = BOT.copper();
   // v5: one duo at the first copper line's router before anything else: two early units kill an unguarded core
   if (!BOT.firstDuo && BOT.drills >= 1 && BOT.routers.length > 0){
@@ -88,19 +95,24 @@ BOT.step = function(){
     BOT.firstDuo = true;
     if (BOT.addDuoAtRouter()) return;
   }
-  // economy first (4 drills), then spend: a duo whenever affordable, a new router when the sides are full, else a drill
-  if (BOT.drills >= 4 && BOT.routers.length > 0 && cu >= 35){
-    if (BOT.addDuoAtRouter()) return;
+  // v6: rebuild what the enemy destroyed (the team's own list of broken blocks), as a player does
+  var broken = Vars.state.teams.get(BOT.team).plans;
+  if (broken.size > 0 && cu >= 20){ var bp = broken.removeFirst(); if (String(bp.block.name).indexOf("scrap") == 0) return; BOT.unit.addBuild(new BuildPlan(bp.x, bp.y, bp.rotation, bp.block)); return; }
+  // economy first (4 drills, or fewer when no more ore is in reach), then spend: a duo whenever affordable, a new router when the sides are full, else a drill
+  BOT.buys = BOT.buys || 0;
+  var drillTurn = BOT.buys % 3 == 2 && BOT.drills < BOT.maxDrills && BOT.noDrill < 3;
+  if ((BOT.drills >= 4 || BOT.noDrill >= 3) && !drillTurn && BOT.routers.length > 0 && cu >= 35){
+    if (BOT.addDuoAtRouter()) { BOT.buys++; return; }
     if (cu >= 38 && BOT.newRouter()) return;
     // v4: no router side left: a duo fed straight by a copper drill
-    for (var q = 0; q < BOT.copperDrills.length; q++){ var cd = BOT.copperDrills[q], u = BOT.duoNear(cd[0], cd[1]); if (u) { BOT.plan(u[0], u[1], 0, Blocks.duo); return; } }
+    for (var q = 0; q < BOT.copperDrills.length; q++){ var cd = BOT.copperDrills[q], u = BOT.duoNear(cd[0], cd[1]); if (u) { BOT.plan(u[0], u[1], 0, Blocks.duo); BOT.buys++; return; } }
   }
   if (BOT.drills >= BOT.maxDrills) return;  // v4: no endless drills while the core goes unguarded
   var ore = (BOT.drills % 3 == 2) ? Blocks.oreLead : Blocks.oreCopper;
   var d = BOT.findDrill(ore) || BOT.findDrill(Blocks.oreCopper);
-  if (!d) return;
+  if (!d) { BOT.noDrill++; return; }
   var p = BOT.path(d[0], d[1]);
-  if (!p || p.length > 30) { BOT.reserved[BOT.key(d[0], d[1])] = 1; return; }
+  if (!p || p.length > 30) { BOT.reserved[BOT.key(d[0], d[1])] = 1; BOT.noDrill++; return; }
   if (cu < 12 + p.length + 3) return;
   BOT.plan(d[0], d[1], 0, Blocks.mechanicalDrill);
   for (var i = 0; i < 2; i++) for (var j = 0; j < 2; j++) BOT.reserved[BOT.key(d[0]+i, d[1]+j)] = 1;
@@ -112,8 +124,8 @@ BOT.step = function(){
     if (b == Blocks.router) BOT.routers.push([s[0], s[1]]);
   });
   if (BOT.oreUnder(d[0], d[1], Blocks.oreCopper) >= 3) BOT.copperDrills.push([d[0], d[1]]);
-  BOT.drills++;
+  BOT.drills++; BOT.buys = (BOT.buys || 0) + 1;
 };
 BOT.listener = function(){ if (++BOT.n % BOT.every == 0) { try { BOT.step(); } catch (e) { Log.info("BOT error " + e); } } };
 Events.run(Trigger.update, BOT.listener);
-"miner bot v5 loaded";
+"miner bot v7 loaded";
