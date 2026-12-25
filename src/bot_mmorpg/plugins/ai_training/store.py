@@ -530,6 +530,11 @@ def try_image(repo_id: str, data_root: Path, image_bytes: bytes) -> Dict[str, An
         raise StoreError(
             "this AI drives the game itself: press ▶ Play to watch it (one picture is not enough)"
         )
+    if man.get("architecture") == "luanti_wood_eyes":
+        raise StoreError(
+            "this AI plays the game itself, one picture is not enough. The app can't play Luanti yet: "
+            "the model's page shows how to run it"
+        )
     h, w = man["preprocessing"]["input_shape"][:2]
     x = np.asarray(img.resize((w, h)), np.float32) / 255.0
     with torch.no_grad():

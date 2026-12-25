@@ -103,3 +103,12 @@ world is noted in `technical.jsonl` and run again, at most twice. A world with a
   be read or was seen for these three, so they were run again, as the rule above says (`technical.jsonl`). The 12 worlds
   that already had a score, both misses included, were not touched.
 - Files: `docs/luanti-wood-results/` (starts, all 60 results, technical notes, verdict).
+
+## Published (2026-12-25)
+Owner: "Yes publish the Luanti model". Public as a test-world model:
+[ruslanmv/autoteach-luanti-wood](https://huggingface.co/ruslanmv/autoteach-luanti-wood) (weights `91c1957d…`, the same numbers
+as the frozen file). It isn't on the approved list and has no store tag yet, because released apps can't load this network;
+`load_bundle` can from the next version on. ▶ Play for Luanti in the app is not built yet.
+Three test worlds played again from the package: 4, 14 and 22 logs (test: 16, 14 and 19). The verdict stays the first run.
+The technology is saved for other games: [first-person-ai-kit.md](first-person-ai-kit.md).
+

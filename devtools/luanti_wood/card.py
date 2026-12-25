@@ -48,7 +48,7 @@ def main(argv=None) -> int:
     text = f"""---
 title: "Luanti: the AI chops its first trees (runnable)"
 game_name: "Luanti"
-game_genre: survival
+game_genre: other
 summary: "Runnable: finds trees in a new block world and punches out wood, with real keys and a real mouse (hybrid: learned eyes + fixed rule)."
 score: "{score}"
 license: lgpl-2.1
@@ -92,11 +92,31 @@ So this is a **hybrid** player: the seeing is learned, the plan is not.
 ## What it can't do
 It doesn't craft, build, fight or survive the night. It can mistake dark stone for bark for a moment.
 It missed two of the 20 test worlds: it got lost in a desert, and it fell into a ravine. It was tested with
-Minetest Game 5.6.1, on open ground with a tree 10 to 30 blocks away, in daylight and without damage.
+Luanti (Minetest) 5.6.1 and Minetest Game, on open ground with a tree 10 to 30 blocks away, in daylight and without damage.
+
+Results change from run to run, because it plays in real time: in three test worlds played again from this package it
+got 4, 14 and 22 logs (16, 14 and 19 in the test).
+
+## ▶ Watch it play
+[50 seconds from the final test](evidence.mp4), with an overlay that shows what the AI sees. The full story:
+[Can AI Chop Its First Tree?](https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/autoteach-luanti-wood/tutorial-16x9.mp4)
+
+## Run it yourself
+The ▶ Play button of the BOT-MMORPG-AI app **can't play Luanti yet**. For now it runs from the command line, on Linux:
+
+```bash
+sudo apt install minetest minetest-data xvfb ffmpeg
+pip install torch torchvision opencv-python-headless mss python-xlib
+python code/play.py run --player ai --weights model.pth --starts starts.json --only 7001-7001 --film --out out/
+```
+
+It opens its own game in the background, in a new world on your own computer, plays for 2 minutes and writes the film to
+`out/`. Use it in your own worlds, not on other people's servers without their OK.
 
 ## Files
 - `model.pth`, `student_manifest.json`: the eyes (safe loading, hash-checked)
 - `code/`: the player, the test runner and the development mod (labels and scoring only; never read by the player)
+- `starts.json`: the 20 test worlds and where the player starts
 - `play_manifest.json` (`play-package.v1`): rule, evidence, verdict, re-run command
 - `play-events/play-events-<seed>.jsonl` (`play-events.v1`): every decision in the {n} test worlds
 
