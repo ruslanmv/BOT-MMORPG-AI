@@ -73,7 +73,8 @@ type of game"): update both together.
 | Hedgewars | FAIL (v1, v2) | a learned aim lost to the "ignore wind" rule; next: learn only a correction to that rule |
 | Warzone 2100, LunarLander | FAIL | recorded in their docs |
 | 0 A.D. | PASS, narrowly (focus_retreat −0.7 vs focus −0.8) | attack orders on unseen enemies are dropped: walk closer first; wounded soldiers stepping back won the deciding fights; re-order only stalled enemy soldiers | re-order only enemy soldiers that stood still while nobody was hurt (re-ordering everyone cancels attacks); score timeouts by soldiers left (`docs/0ad-feasibility.md`) |
-| Mindustry, Endless Sky | blocked | no official bot interface usable here |
+| Mindustry | PASS 10/10 (2.77x random) | hand-written bot; feeding turrets by hand and mining by hand mattered more than more drills |
+| Endless Sky | blocked | no official bot interface usable here |
 
 General: start from the game's own example bot, measure it, then beat it with plain
 rules before trying learning. Check asymmetric results (first vs second player): a big
@@ -205,3 +206,6 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
   hang until proven otherwise: every CI job and the self-test now have a time limit and say which step they are in.
 - **Check that a baseline really acts before comparing with it** (2026-12-25, Mindustry). "random" crashed on every move for
   a day and looked like a weak opponent. Look at what a baseline did (blocks built, errors), not only at its score.
+- **Look at the state of the lost games before adding features** (2026-12-25, Mindustry v7 to v11). Printing the unit's
+  command, stack and plans showed three different ways to freeze (stack put straight back, old mining tile kept, waiting
+  at a half-built block without copper). Fixing those raised the mean wave from 13.0 to 17.8; no new turret type was needed.

@@ -100,3 +100,20 @@ and the core paid 35 copper: fair play works.
 1. Bot v0 (JavaScript run in the server, or a small Java plugin): mine copper with drills + conveyors to the core,
    then ring the core with duos fed by copper; repair. 2. Baselines. 3. Design rounds on the 3 design maps. 4. Freeze,
    final, evidence video (renderer from the game's state, as for Robocode / Neural MMO), then package and tutorial.
+
+### Result: PASS (2026-12-25, `docs/mindustry-results/final-v11.jsonl`, 30 valid games, frozen files checked before)
+| Final map | our bot (seed 11, 12) | random | idle |
+|---|---|---|---|
+| Ancient_Caldera | 16, 18 | 5, 5 | 3, 3 |
+| Triad | 9, 12 | 5, 6 | 3, 3 |
+| Fork | 16, 14 | 6, 6 | 4, 4 |
+| Maze | 20, 20 (survived) | 7, 7 | 4, 4 |
+| Islands | 17, 16 | 5, 5 | 4, 4 |
+
+- Beats both baselines in **10 of 10** games (needed 8); mean wave **15.8 vs 5.7 = 2.77x** random (needed 1.5x).
+- **What this is and is not:** a hand-written bot that reads the game's own state through the server console, not a model
+  that learned from the picture. `random` is a weak opponent (it builds few turrets and rarely loads them). Our bot holds
+  the whole 20 minutes on one of the five maps; the core still falls on the other four. It uses only copper and duos.
+- Weakest map: Triad (few turrets had ammo at the end). Ideas for a later version, with new final maps: graphite ammo, hail
+  and lancer turrets, walls, repair.
+- Before publishing: a video with graphics (the server has none) and a tutorial.

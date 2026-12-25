@@ -113,9 +113,12 @@
    "id": "mindustry",
    "game": "Mindustry",
    "kind": "own/private server",
-   "status": "blocked",
-   "doc": "docs/mindustry-feasibility.md",
-   "next": "downloads blocked in the sandbox (GitHub 403, Maven 429)"
+   "status": "PASS (10/10 vs random and idle on 5 new maps, mean wave 15.8 vs 5.7 = 2.77x)",
+   "doc": "docs/mindustry-task.md",
+   "data": "docs/mindustry-results/",
+   "bot": "devtools/mindustry/bots/miner.js",
+   "design": "python3 devtools/mindustry/run_game.py --map Fortress --policy miner --seed 1 --minutes 20 --wave-spacing 60 --out out.jsonl",
+   "next": "a video with graphics and a tutorial, then publish; later a v12 with better ammo and turrets on new final maps"
   },
   {
    "id": "endless-sky",
