@@ -193,7 +193,8 @@ making a model, what we did about it now, and what the release still needs.
 - [x] **Never load the owner's PC fully.** It lost power twice under this work (2026-12-25 03:28 and about 18:10: up to 8
   worlds, 40 characters, a build and GPU training together). `devtools/windows_pc/gentle.py` now limits every heavy
   Veloren script: 2 worlds, 6 characters, 8 of 32 CPU threads at low priority, one heavy job at a time, GPU at about
-  half load with a pause when warm. Release: use it in the other PC tools too (BAR, StarCraft II, the trainers), and
+  half load with a pause when warm. BAR (2 matches) and StarCraft II (3 games) use it too, only on the Windows PC.
+  Release: use it in the remaining trainers, and
   let `system_health` say "full" long before 100 %.
 
 **Our own testing (developer sessions, not the app)**

@@ -196,3 +196,21 @@ def test_gpu_temperature_is_read_with_or_without_decimals(monkeypatch):
             lambda *a, _t=text, **k: SimpleNamespace(stdout=_t),
         )
         assert gentle.gpu_temp() == want
+
+
+def test_bar_and_starcraft_scripts_take_the_limits_only_on_the_owner_pc(monkeypatch):
+    sys.path.insert(0, str(DIR.parent / "windows_pc"))
+    import gentle
+
+    began = []
+    monkeypatch.setattr(gentle, "begin", began.append)
+    monkeypatch.setattr(gentle.os, "name", "posix")
+    assert (
+        gentle.on_owner_pc("games", 8, 3) == 8 and not began
+    )  # the cloud machine is not slowed down
+    monkeypatch.setattr(gentle.os, "name", "nt")
+    assert gentle.on_owner_pc("games", 8, 3) == 3 and began == ["games"]
+    monkeypatch.undo()
+    for f in ("bar/tune_parallel.py", "bar/bar_match.py", "sc2/commander/final.py", "sc2/commander/gen_data.py",
+              "sc2/commander/improve.py"):  # fmt: skip
+        assert "gentle.on_owner_pc(" in (DIR.parent / f).read_text(encoding="utf-8"), f

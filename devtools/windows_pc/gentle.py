@@ -101,6 +101,21 @@ def begin(what: str, servers: bool = False) -> int:
     return n
 
 
+def on_owner_pc(what: str, parallel: int, most: int) -> int:
+    """For scripts that also run on the cloud machine: on the Windows PC take the limits and at most `most` games at
+    once; anywhere else change nothing. Returns how many games may run together."""
+    if os.name != "nt":
+        return parallel
+    begin(what)
+    if parallel > most:
+        print(
+            f"{what}: {most} games at once instead of {parallel} (gentle on this PC)",
+            file=sys.stderr,
+            flush=True,
+        )
+    return min(parallel, most)
+
+
 def rest(warm: int = GPU_WARM_C, longest_s: float = 600) -> None:
     """Wait while the GPU is warm; give up (stop the job) when it does not cool down."""
     t0 = time.time()

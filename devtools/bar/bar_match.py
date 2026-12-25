@@ -296,6 +296,10 @@ def main(argv=None) -> int:
         help="own write folder for this run (e.g. E:/botmmo-results/bar/slots/1): several runs can play at once",
     )
     a = ap.parse_args(argv)
+    sys.path.insert(0, str(HERE.parents[0] / "windows_pc"))
+    import gentle
+
+    gentle.on_owner_pc("BAR match", 1, 1)
     data = Path(a.data)
     game = a.game or game_name(data)
     install_widget(data)

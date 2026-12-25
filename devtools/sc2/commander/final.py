@@ -56,6 +56,10 @@ def main(argv=None) -> int:
     ap.add_argument("--parallel", type=int, default=6)
     ap.add_argument("--no-teacher", action="store_true")
     a = ap.parse_args(argv)
+    sys.path.insert(0, str(HERE.parents[1] / "windows_pc"))
+    import gentle
+
+    a.parallel = gentle.on_owner_pc("StarCraft II games", a.parallel, 3)
     model = Path(a.model).resolve()
     sha = hashlib.sha256((model / "model.pth").read_bytes()).hexdigest()
     if len(a.frozen) < 12 or not sha.startswith(a.frozen):
