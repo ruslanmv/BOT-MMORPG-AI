@@ -45,3 +45,34 @@ def test_unfinished_and_broken_races_cost_more():
     ok = {"why": "finished", "time": 100, "damage": 0, "off": 0}
     bad = {"why": "stuck", "time": 60, "dist": 1000, "length": 2000, "damage": 500, "off": 3}  # fmt: skip
     assert practice.cost(ok, 100, 3) == 1.0 < practice.cost(bad, 100, 3) < practice.cost({"why": "error"}, 100, 3)  # fmt: skip
+
+
+def test_v2_rule():
+    import final_v2 as v2
+
+    new = [f"gen-{i}" for i in range(20)]
+    tracks = [*torcs.SPLIT["final"], *new]
+
+    def res(times):
+        return {t: {"why": "finished" if x else "stuck", "time": x} for t, x in zip(tracks, times)}  # fmt: skip
+
+    stock = {t: {d: {"why": "finished", "time": v} for d, v in zip("abcd", (90, 100, 110, 120))} for t in tracks}  # fmt: skip
+    slow = res([200] * 27)
+
+    def says(ours, un=slow):
+        return v2.verdict(ours, un, stock, new)["verdict"]
+
+    assert says(res([95] * 5 + [115] * 2 + [95] * 14 + [115] * 6)) == "PASS"
+    assert says(res([95] * 4 + [115] * 3 + [95] * 20)) == "FAIL"  # too few game tracks
+    assert says(res([95] * 7 + [95] * 13 + [115] * 7)) == "FAIL"  # too few new tracks
+    assert says(res([95] * 26 + [None])) == "FAIL"  # one not finished
+    assert says(res([95] * 27), res([200] * 26 + [94])) == "FAIL"  # slower than before practice  # fmt: skip
+
+
+def test_generated_tracks_are_the_same_every_time(tmp_path):
+    import tracks as gen
+
+    a, b = gen.write(5001, tmp_path / "a"), gen.write(5001, tmp_path / "b")
+    assert a == b == "gen-5001"
+    f = f"{a}/{a}.xml"
+    assert (tmp_path / "a" / f).read_bytes() == (tmp_path / "b" / f).read_bytes()
