@@ -598,3 +598,11 @@ def test_training_process_loads_torch_while_it_watches_the_app_and_leaves_with_i
         timer.cancel()
         p.kill()
         p.stdout.close()
+
+
+def test_answers_for_the_loss_are_64_bit_on_every_system():
+    """Windows: numpy's plain ``int`` is 32 bits and torch refused it ("expected scalar type Long but found Int")."""
+    from bot_mmorpg.plugins.ai_training import aim_net
+
+    assert aim_net.cells(np.array([[0.1, 0.9]], np.float32)).dtype == np.int64
+    assert kp.look_bins(np.array([-50.0, 0.0, 50.0])).dtype == np.int64

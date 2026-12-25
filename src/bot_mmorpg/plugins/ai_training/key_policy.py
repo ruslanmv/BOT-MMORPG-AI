@@ -269,7 +269,7 @@ STILL = LOOK_CENTERS.index(0)
 
 def look_bins(counts: np.ndarray) -> np.ndarray:
     """Movement in counts -> bin number."""
-    return np.searchsorted(np.array(LOOK_EDGES, float), np.asarray(counts, float), side="right")  # fmt: skip
+    return np.searchsorted(np.array(LOOK_EDGES, float), np.asarray(counts, float), side="right").astype(np.int64)  # fmt: skip
 
 
 def look_move(p: np.ndarray, rule: Dict[str, float]) -> np.ndarray:
