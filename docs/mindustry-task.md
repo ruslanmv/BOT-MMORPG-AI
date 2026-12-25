@@ -76,9 +76,44 @@ and the core paid 35 copper: fair play works.
 
   Beats random in 6 of 6, mean 10.2 vs 6.3 = **1.61x** (the rule needs 1.5x). These are design maps, so this is no verdict.
 - Not frozen yet: the margin is thin, and in the lost games 800-1650 copper lay unspent while most turrets had no ammo.
-- Next (v8): spend that copper (walls in front, more fed turrets). Then freeze and run the final once.
+- **v8** (`design-v8.jsonl`, now 20 min as the rule says): when enemies are on the map or copper is left over, the unit
+  takes a stack at the core, flies to an empty turret and drops it in, as players do; spare copper buys a ring of turrets.
+  Fortress 12, 10; Labyrinth 16, 18; Tendrils 10, 12. Mean 13.0 = 2.05x random, 6 of 6. Fault: in about half of the
+  games the unit got stuck at the core: still in mining mode, so every stack it took went straight back.
+- **v9** (`design-v9.jsonl`): leaves mining mode first. Fortress **5**, 10; Labyrinth 18, 20; Tendrils 20, 20 (three games
+  survived the 20 minutes). Mean 15.5 = 2.45x. Fortress seed 1 still got stuck from the start: the last mined tile stays
+  set after the command changes.
+- **v10** (`design-v10.jsonl`): also clears that tile. Fortress 9, 15 (extra seeds 3, 4: 10, 13); Labyrinth 20, 20;
+  Tendrils 20, 18. Mean over the six usual games 17.0 = 2.68x. No game stuck at the core any more. New fault: with no
+  copper left the unit waited at a half-built turret (`copper=0, plans=1`) and stopped mining.
+- **v11**: puts such plans aside after 3 seconds without copper, mines, and builds them when it can pay; rebuilds
+  destroyed blocks only when it can pay for them.
+  `design-v11.jsonl`: Fortress 14, 13 (extra seeds: 13, 16); Labyrinth 20, 20; Tendrils 20, 20. Mean 17.8 = 2.82x,
+  6 of 6, four games survived the 20 minutes, no stuck unit seen.
+
+## Final (frozen 2026-12-25, before any final map was played)
+- Frozen files: `devtools/mindustry/frozen-v11.sha256` (bot, random baseline, game runner). Test: `devtools/mindustry/final.sh`,
+  run once: Ancient_Caldera, Triad, Fork, Maze, Islands x seeds 11 and 12, each played by our bot, `random` and `idle`,
+  waves every 60 s, 20 minutes. The rule above is unchanged; a tie does not count as beating a baseline.
 
 ## Next
 1. Bot v0 (JavaScript run in the server, or a small Java plugin): mine copper with drills + conveyors to the core,
    then ring the core with duos fed by copper; repair. 2. Baselines. 3. Design rounds on the 3 design maps. 4. Freeze,
    final, evidence video (renderer from the game's state, as for Robocode / Neural MMO), then package and tutorial.
+
+### Result: PASS (2026-12-25, `docs/mindustry-results/final-v11.jsonl`, 30 valid games, frozen files checked before)
+| Final map | our bot (seed 11, 12) | random | idle |
+|---|---|---|---|
+| Ancient_Caldera | 16, 18 | 5, 5 | 3, 3 |
+| Triad | 9, 12 | 5, 6 | 3, 3 |
+| Fork | 16, 14 | 6, 6 | 4, 4 |
+| Maze | 20, 20 (survived) | 7, 7 | 4, 4 |
+| Islands | 17, 16 | 5, 5 | 4, 4 |
+
+- Beats both baselines in **10 of 10** games (needed 8); mean wave **15.8 vs 5.7 = 2.77x** random (needed 1.5x).
+- **What this is and is not:** a hand-written bot that reads the game's own state through the server console, not a model
+  that learned from the picture. `random` is a weak opponent (it builds few turrets and rarely loads them). Our bot holds
+  the whole 20 minutes on one of the five maps; the core still falls on the other four. It uses only copper and duos.
+- Weakest map: Triad (few turrets had ammo at the end). Ideas for a later version, with new final maps: graphite ammo, hail
+  and lancer turrets, walls, repair.
+- Before publishing: a video with graphics (the server has none) and a tutorial.
