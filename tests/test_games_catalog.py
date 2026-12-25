@@ -319,11 +319,16 @@ def test_library_page_stays_light():
     )  # the Library links back to the AI Gaming Lab
 
 
-def test_the_luanti_wood_video_is_marked_video_only_until_its_model_is_public():
+def test_the_luanti_wood_video_links_its_model_page_and_says_what_the_app_cannot_do_yet():
     lu = next(g for g in CATALOG["games"] if g["id"] == "luanti-look")
     m = next(m for m in lu["media"] if m["kind"] == "video")
     assert "autoteach-luanti-wood/" in m["src"] and m["captions"].endswith(".vtt")
-    assert "video only" in m["sub"] and "video only" in m["card_label"]
+    assert "video only" not in m["card_label"] and "Linux" in m["sub"]
+    assert any(
+        r[-1] == "https://huggingface.co/ruslanmv/autoteach-luanti-wood"
+        and "Linux" in r[1]
+        for r in lu["requirements"]
+    )
     assert not any("luanti-wood" in g["repo"] for g in CATALOG["games"])
     v = next(x for x in _gallery("luanti-look")["extra"] if x["kind"] == "video")
     assert v["cc"].endswith("captions-en.vtt")  # its own captions, not the tutorial's

@@ -225,4 +225,6 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
   at a half-built block without copper). Fixing those raised the mean wave from 13.0 to 17.8; no new turret type was needed.
 - **Learned eyes + a hand-written plan beat learning keys directly for 3D worlds** (2026-12-25, Luanti wood player: 18 of 20
   new worlds). A map of "what is where, how far" carries over to new worlds; the plan stays short and easy to fix. Recipe,
-  files and traps: `docs/learned-eyes-guide.md`.
+  files and traps: `docs/luanti-wood-task.md`, `devtools/luanti_wood/`.
+- **Two sessions did the same job twice** (2026-12-25): the owner said "publish" to both, so both wrote a loader and a guide.
+  Tell the other session what you are starting before you start it, not only when you need something.

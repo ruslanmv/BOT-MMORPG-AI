@@ -1808,7 +1808,7 @@
         ],
         [
           "Watch next",
-          "Can AI Chop Its First Tree? Another AI of ours got 4 or more logs in 18 of 20 new worlds (walk and punch: 1, random keys: 0). Video only: that model can't be downloaded yet. The download here is the AI that names what it sees."
+          "Can AI Chop Its First Tree? Another AI of ours got 4 or more logs in 18 of 20 new worlds (walk and punch: 1, random keys: 0). That AI has its own page (link below, under System requirements) and runs on Linux from the command line; ▶ Play in the app can't do it yet. The download here is the AI that names what it sees."
         ],
         [
           "Runs on",
@@ -1845,6 +1845,11 @@
           "AI",
           "a normal CPU is enough; everything stays on your computer.",
           null
+        ],
+        [
+          "Wood player",
+          "the AI that chops trees: Linux only for now, from the command line.",
+          "https://huggingface.co/ruslanmv/autoteach-luanti-wood"
         ]
       ],
       "media": [
@@ -1865,8 +1870,8 @@
         {
           "kind": "video",
           "label": "🪓 Can AI Chop Its First Tree?",
-          "card_label": "🪓 AI chops a tree (video only)",
-          "sub": "our wood player · video only, this model is not released yet",
+          "card_label": "🪓 AI chops a tree",
+          "sub": "our wood player · its AI is on Hugging Face, for Linux",
           "src": "tutorials/autoteach-luanti-wood/tutorial-16x9.mp4",
           "poster": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/autoteach-luanti-wood/thumbnail.jpg",
           "captions": "tutorials/autoteach-luanti-wood/captions-en.vtt",

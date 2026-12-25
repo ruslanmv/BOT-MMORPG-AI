@@ -86,7 +86,7 @@ commercial games (GTA, Genshin Impact, …) are never published: players train t
 themselves on their own PC with the same pipeline.
 
 **Start here in a new session:** `docs/lessons-learned.md` (what worked, what failed, the honest-test process; add to it whenever you learn something), then `docs/claude-session-handoff.md` (rebuild the sandbox,
-gotchas, what works and what failed). To add a free game: `docs/adding-a-free-game.md`. To make an AI that really plays a 3D world (learned eyes + a simple plan, the Luanti wood player's technology, all scripts saved): `docs/learned-eyes-guide.md`. Saved scripts: `devtools/ui_checks/` (Playwright
+gotchas, what works and what failed). To add a free game: `docs/adding-a-free-game.md`. Saved scripts: `devtools/ui_checks/` (Playwright
 UI checks and screenshots), `devtools/sim_games/batch/` (recording batches, AI-label
 measurements), `devtools/sim_games/{demo_video,gallery,fg_pilot}.py`.
 
