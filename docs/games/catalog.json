@@ -1807,6 +1807,10 @@
           "376/713 in new worlds (sky & water best) (new levels, maps or worlds it never trained on)"
         ],
         [
+          "Watch next",
+          "Can AI Chop Its First Tree? Another AI of ours got 4 or more logs in 18 of 20 new worlds (walk and punch: 1, random keys: 0). Video only: that model can't be downloaded yet. The download here is the AI that names what it sees."
+        ],
+        [
           "Runs on",
           "Your PC, offline. No graphics card needed for the AI."
         ],
@@ -1857,6 +1861,16 @@
           "sub": "the AI on new levels",
           "poster": "images/catalog/luanti.jpg",
           "src": "autoteach-luanti-look.mp4"
+        },
+        {
+          "kind": "video",
+          "label": "🪓 Can AI Chop Its First Tree?",
+          "card_label": "🪓 AI chops a tree (video only)",
+          "sub": "our wood player · video only, this model is not released yet",
+          "src": "tutorials/autoteach-luanti-wood/tutorial-16x9.mp4",
+          "poster": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/autoteach-luanti-wood/thumbnail.jpg",
+          "captions": "tutorials/autoteach-luanti-wood/captions-en.vtt",
+          "duration": "2:23"
         }
       ],
       "tutorial": {
@@ -4031,9 +4045,59 @@
           "sub": "the AI on new levels",
           "poster": "images/catalog/carracing-smooth.jpg",
           "src": "autoteach-carracing-smooth.mp4"
+        },
+        {
+          "kind": "tutorial",
+          "label": "🎓 Tutorial",
+          "sub": "how it works"
         }
       ],
-      "tutorial": null,
+      "tutorial": {
+        "title": "Can AI Learn to Calm Down?",
+        "video": "tutorials/autoteach-carracing-smooth/tutorial-16x9.mp4",
+        "video_sha256": "247c9574d8bed187bc24038021d51d836c534b6a1eda3faf03111a5bf74f176f",
+        "duration": "1:56",
+        "thumbnail": "tutorials/autoteach-carracing-smooth/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-carracing-smooth/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A real game"
+          ],
+          [
+            15,
+            "The shaky driver"
+          ],
+          [
+            28,
+            "Why it shakes"
+          ],
+          [
+            42,
+            "A calmer teacher"
+          ],
+          [
+            56,
+            "Side by side"
+          ],
+          [
+            74,
+            "The final test"
+          ],
+          [
+            90,
+            "Honest limits"
+          ],
+          [
+            106,
+            "Try it free"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; the AI steers from the picture; gas and brake follow a simple rule. Tracks 610 and 611 of the final test, recorded again at real speed."
+      },
       "listed": true,
       "screenshots": [
         "images/gallery/carracing-smooth-1.jpg",

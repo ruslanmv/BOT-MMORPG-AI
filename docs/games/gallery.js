@@ -19,7 +19,7 @@
         src: url(t.short), poster: url(t.thumbnail), cc: url(t.captions_vtt)} : null;
       if (!m.src) return null;
       return {kind: m.kind, label: (m.label || "Video").replace(/^[^A-Za-z0-9]+\s*/, ""), duration: m.duration || null,
-              src: url(m.src, m.local), poster: url(m.poster || g.cover, true), cc: null, note: m.sub || ""};
+              src: url(m.src, m.local), poster: url(m.poster || g.cover, true), cc: url(m.captions) || null, note: m.sub || ""};
     }
 
     var show = media.filter(function (m) { return m.kind === "showcase" && m.src; })[0];
