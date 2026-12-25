@@ -23,6 +23,7 @@ def layout(r):
         return None
     rad = np.exp(r.uniform(math.log(16), math.log(220), n)) * size
     rad = np.where(np.abs(ang) > 2.2, np.minimum(rad, 90), rad)
+    rad = np.maximum(rad, 15 / np.abs(ang))  # no corner shorter than 15 m
     want = np.where(r.random(n) < 0.3, 0, r.exponential(170, n) * size + 15)
     want[0] = max(want[0], 250)  # the start needs a straight
     h, pos, dirs = 0.0, np.zeros(2), []
@@ -72,7 +73,7 @@ def write(seed: int, folder: Path) -> str:
             k = 2 if i == 0 else 1  # start line a little way down the first straight
             parts += [("str", L[i] / k, 0.0)] * k
         parts.append(("lft" if ang[i] > 0 else "rgt", rad[i] * abs(ang[i]), ang[i]))
-    j = 0
+    prev = 0.0
     for i, (kind, length, a) in enumerate(parts):
         rest = sum(p[1] for p in parts[i + 1 :])
         step = r.uniform(-hilly, hilly) * length
@@ -84,9 +85,9 @@ def write(seed: int, folder: Path) -> str:
             R = length / abs(a)
             body = f'<attnum name="radius" unit="m" val="{R:.4f}"/><attnum name="arc" unit="deg" val="{math.degrees(abs(a)):.6f}"/>'
             bank = r.uniform(0, banked) * (-1 if a > 0 else 1)
-            j += 1
-        if i == len(parts) - 1:
-            bank = 0.0
+        # as on real roads, banking comes and goes slowly: at most 1 degree in 12 m, and flat again at the finish line
+        bank = float(np.clip(np.clip(bank, prev - length / 12, prev + length / 12), -rest / 12, rest / 12))  # fmt: skip
+        prev = bank
         segs.append(f'<section name="p{i}"><attstr name="type" val="{kind}"/>{body}<attnum name="z end" unit="m" val="{z:.3f}"/>'
                     f'<attnum name="banking end" unit="deg" val="{bank:.2f}"/><attnum name="profil steps" val="{max(1, round(length / 12))}"/></section>')  # fmt: skip
     side = r.choice(["grass", "sand"])

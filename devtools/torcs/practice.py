@@ -23,8 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import torcs as T
 import tracks
 
-NIN, NHID, NOUT, NGLOB = 26, 16, 3, 10
-OLD_IN, OLD_GLOB = 18, 8  # driver v1
+NIN, NHID, NOUT, NGLOB = 33, 16, 3, 12
 NPAR = NGLOB + (NIN + 1) * NHID + (NHID + 1) * NOUT
 GEN_REF = T.GAME / "stock-generated.jsonl"
 REF = T.HERE.parents[1] / "docs" / "torcs-results" / "stock-practice-check.jsonl"
@@ -36,16 +35,6 @@ def start_net(seed=0):
     r = np.random.default_rng(seed)
     x[NGLOB : NGLOB + (NIN + 1) * NHID] = r.normal(0, 0.6, (NIN + 1) * NHID)
     return x
-
-
-def from_v1(x):
-    """v1 weights in the bigger v2 network: the new senses (grip, hills, banking) start silent."""
-    y = np.zeros(NPAR)
-    y[:OLD_GLOB] = x[:OLD_GLOB]
-    a = x[OLD_GLOB : OLD_GLOB + (OLD_IN + 1) * NHID].reshape(NHID, OLD_IN + 1)
-    y[NGLOB : NGLOB + (NIN + 1) * NHID] = np.hstack([a, np.zeros((NHID, NIN - OLD_IN))]).ravel()  # fmt: skip
-    y[NGLOB + (NIN + 1) * NHID :] = x[OLD_GLOB + (OLD_IN + 1) * NHID :]
-    return y
 
 
 def scales():
@@ -153,7 +142,6 @@ def main() -> int:
     ap.add_argument("--generated", type=int, default=10, help="generated tracks per round, new ones every round")  # fmt: skip
     ap.add_argument("--real", type=int, default=4, help="the game's own practice tracks per round")  # fmt: skip
     ap.add_argument("--init", help="start from this weights file")
-    ap.add_argument("--init-v1", action="store_true", help="the --init file is a v1 net")  # fmt: skip
     ap.add_argument("--save-every", type=int, default=10)
     a = ap.parse_args()
     out = Path(a.out)
@@ -167,8 +155,6 @@ def main() -> int:
     print(len(gen), "generated practice tracks,", len(check), "check tracks", flush=True)  # fmt: skip
     pick = np.random.default_rng(a.seed + 1000)
     x0 = np.loadtxt(a.init) if a.init else start_net(a.seed)
-    if a.init_v1:
-        x0 = from_v1(x0)
     es = CMA(x0, a.sigma, scales(), a.pop, a.seed)
     root = Path(tempfile.mkdtemp(prefix="torcs-practice-"))
     free = [T.Bench(root / str(i)) for i in range(a.workers)]

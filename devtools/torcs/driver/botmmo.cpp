@@ -14,17 +14,19 @@
 #include <robottools.h>
 #include <robot.h>
 
-static const int NWIN = 13, NHILL = 4, NBANK = 3, NOLD = NWIN + 5, NIN = NOLD + 1 + NHILL + NBANK;
-static const int NHID = 16, NOUT = 3, NGLOB = 10;
+static const int NWIN = 13, NHILL = 4, NBANK = 3, NOLD = NWIN + 5, NLINE = 6, NIN = NOLD + 1 + NHILL + NBANK + 1 + NLINE;
+static const int NHID = 16, NOUT = 3, NGLOB = 12;
 static const int NPAR = NGLOB + (NIN + 1) * NHID + (NHID + 1) * NOUT;
 // windows of the road shape, in metres from the car (two behind it)
 static const float WIN[NWIN][2] = {{-60, -20}, {-20, 0}, {0, 10}, {10, 20}, {20, 35}, {35, 50}, {50, 70},
                                    {70, 95}, {95, 125}, {125, 160}, {160, 200}, {200, 260}, {260, 340}};
 static const float HILL[NHILL][2] = {{0, 30}, {30, 80}, {80, 150}, {150, 250}}, BANK[NBANK][2] = {{-5, 15}, {15, 50}, {50, 110}};
+static const float LINE[NLINE][2] = {{0, 15}, {15, 35}, {35, 65}, {65, 105}, {105, 160}, {160, 240}};  // racing line's bends
 static float P[NPAR];
 static std::vector<float> curv, half;  // per metre: curvature (left +), half width
 static std::vector<float> bank_, slope_, bend, grip_;  // per metre: left side higher +, uphill +, valley + / crest -, road grip
-static std::vector<double> csum, zsum, bsum;
+static std::vector<float> line_, lcurv;  // the racing line: metres left of the middle, and its curvature
+static std::vector<double> csum, zsum, bsum, lsum;
 static int N = 0;
 static tTrack *track_;
 static float offs = 0, stuck = 0, sumOff = 0, clutchT = 0;
@@ -49,6 +51,55 @@ static void total(const std::vector<float> &v, std::vector<double> &sum) {
   for (int i = 0; i < N; i++) sum[i + 1] = sum[i] + v[i];
 }
 
+// The racing line, worked out from the track map before the start: a path inside the road whose bends change as evenly as
+// possible (the idea of R. Coulom's K1999), found with coarse steps first and then finer ones.
+static const float STEP = 3;
+static void racingLine(const std::vector<float> &X, const std::vector<float> &Y, const std::vector<float> &NX, const std::vector<float> &NY, float halfCar) {
+  int n = N / (int)STEP;
+  std::vector<double> o(n, 0), x(n), y(n), nx(n), ny(n), lim(n);
+  for (int i = 0; i < n; i++) {
+    int m = (int)((double)i * N / n);
+    x[i] = X[m]; y[i] = Y[m]; nx[i] = NX[m]; ny[i] = NY[m];
+    lim[i] = fmaxf(0.2f, half[m] - halfCar - 0.5f);
+  }
+  #define PX(i) (x[i] + nx[i] * o[i])
+  #define PY(i) (y[i] + ny[i] * o[i])
+  auto bendOf = [&](int a, int b, int c) {  // curvature of the circle through three points, left +
+    double ux = PX(b) - PX(a), uy = PY(b) - PY(a), vx = PX(c) - PX(b), vy = PY(c) - PY(b), wx = PX(c) - PX(a), wy = PY(c) - PY(a);
+    double d = sqrt((ux * ux + uy * uy) * (vx * vx + vy * vy) * (wx * wx + wy * wy));
+    return d < 1e-9 ? 0.0 : 2 * (ux * vy - uy * vx) / d;
+  };
+  for (int st = 64; st >= 1; st /= 2) {
+    if (st * 8 > n) continue;
+    int cnt = n / st;
+    auto at = [&](int j) { return ((j % cnt + cnt) % cnt) * st; };
+    for (int it = 0; it < 120 * (int)sqrt((double)st) + 120; it++)
+      for (int j = 0; j < cnt; j++) {
+        int a = at(j - 2), b = at(j - 1), i = at(j), c = at(j + 1), d = at(j + 2);
+        double k0 = bendOf(a, b, i), k1 = bendOf(i, c, d), old = o[i];
+        double l0 = hypot(PX(i) - PX(b), PY(i) - PY(b)), l1 = hypot(PX(c) - PX(i), PY(c) - PY(i));
+        double want = (k0 * l1 + k1 * l0) / (l0 + l1 + 1e-9), cur = bendOf(b, i, c);
+        o[i] = old + 0.1; double slope = (bendOf(b, i, c) - cur) / 0.1;
+        double nw = fabs(slope) > 1e-9 ? old + (want - cur) / slope : old;
+        nw = old + fmax(-1.0, fmin(1.0, nw - old));
+        o[i] = fmax(-lim[i], fmin(lim[i], nw));
+      }
+    if (st > 1)  // fill the points between
+      for (int j = 0; j < cnt; j++) {
+        int a = at(j), b = at(j + 1), len = j == cnt - 1 ? n - a : st;
+        for (int q = 1; q < len; q++) { double v = o[a] + (o[b] - o[a]) * q / len; o[a + q] = fmax(-lim[a + q], fmin(lim[a + q], v)); }
+      }
+  }
+  line_.assign(N, 0); lcurv.assign(N, 0);
+  std::vector<double> k(n);
+  for (int i = 0; i < n; i++) k[i] = bendOf((i + n - 2) % n, i, (i + 2) % n);
+  for (int m = 0; m < N; m++) {
+    double f = (double)m * n / N; int i = (int)f % n, q = (i + 1) % n; f -= (int)f;
+    line_[m] = o[i] * (1 - f) + o[q] * f; lcurv[m] = k[i] * (1 - f) + k[q] * f;
+  }
+  total(lcurv, lsum);
+}
+
 static void loadNet() {
   memset(P, 0, sizeof(P));
   const char *f = getenv("BOTMMO_NET");
@@ -68,7 +119,7 @@ static void initTrack(int, tTrack *track, void *, void **parm, tSituation *) {
   N = (int)track->length;
   curv.assign(N, 0); half.assign(N, 5);
   bank_.assign(N, 0); slope_.assign(N, 0); bend.assign(N, 0); grip_.assign(N, 1.2f);
-  std::vector<float> z(N, 0);
+  std::vector<float> z(N, 0), X(N), Y(N), NX(N), NY(N);
   tTrackSeg *s = track->seg;
   for (int i = 0; i < track->nseg; i++, s = s->next) {
     float k = s->type == TR_STR ? 0.0f : (s->type == TR_LFT ? 1.0f : -1.0f) / s->radius;
@@ -78,6 +129,9 @@ static void initTrack(int, tTrack *track, void *, void **parm, tSituation *) {
       tTrkLocPos p; p.seg = s; p.type = TR_LPOS_MAIN; p.toStart = s->type == TR_STR ? in : in / s->radius;
       p.toRight = s->width; p.toLeft = 0; p.toMiddle = s->width / 2; float hl = RtTrackHeightL(&p);
       p.toRight = 0; p.toLeft = s->width; p.toMiddle = -s->width / 2; float hr = RtTrackHeightL(&p);
+      float x0, y0;  // the middle of the road here and the direction to its left side
+      p.toRight = p.toLeft = s->width / 2; p.toMiddle = 0; RtTrackLocal2Global(&p, &X[m], &Y[m], TR_TOMIDDLE);
+      p.toMiddle = 1; RtTrackLocal2Global(&p, &x0, &y0, TR_TOMIDDLE); NX[m] = x0 - X[m]; NY[m] = y0 - Y[m];
       bank_[m] = (hl - hr) / s->width; z[m] = (hl + hr) / 2;
     }
   }
@@ -85,6 +139,7 @@ static void initTrack(int, tTrack *track, void *, void **parm, tSituation *) {
     slope_[i] = (z[wrap(i + 12)] - z[wrap(i - 12)]) / 24;
     bend[i] = (z[wrap(i + 12)] - 2 * z[i] + z[wrap(i - 12)]) / 144;
   }
+  racingLine(X, Y, NX, NY, 0.97f);
   total(curv, csum); total(bend, zsum); total(bank_, bsum);
   if (*parm) {
     float fuel = 0.0008f * track->length * (laps + 1);
@@ -141,33 +196,37 @@ static void drive(int, tCarElt *car, tSituation *sit) {
   in[NOLD] = (grip_[wrap((int)s)] - 1.15f) * 4;
   for (int i = 0; i < NHILL; i++) in[NOLD + 1 + i] = tanhf(200.0f * mean(zsum, s, HILL[i]));
   for (int i = 0; i < NBANK; i++) in[NOLD + 1 + NHILL + i] = tanhf(6.0f * mean(bsum, s, BANK[i]));
+  float ideal = line_[wrap((int)s)];
+  const int L0 = NOLD + 1 + NHILL + NBANK;
+  in[L0] = (mid - ideal) / 2.0f;
+  for (int i = 0; i < NLINE; i++) in[L0 + 1 + i] = tanhf(60.0f * mean(lsum, s, LINE[i]));
   const float *w = P + NGLOB;
   for (int j = 0; j < NHID; j++) { float a = *w++; for (int i = 0; i < NIN; i++) a += *w++ * in[i]; h[j] = tanhf(a); }
   for (int k = 0; k < NOUT; k++) { float a = *w++; for (int j = 0; j < NHID; j++) a += *w++ * h[j]; out[k] = a; }
 
-  // out[0]: where to drive (-1 right edge .. 1 left edge), out[1]: how much grip to use, out[2]: how late to brake
+  // out[0]: how far to leave the racing line (-1 right .. 1 left), out[1]: how much grip to use, out[2]: how late to brake
   float room = hw - car->_dimension_y / 2 - 0.3f; if (room < 0.5f) room = 0.5f;
-  float want = tanhf(out[0]) * room, rate = 6.0f * expf(P[4]) * dt;
+  float want = 0.6f * tanhf(out[0]) * room, rate = 6.0f * expf(P[4]) * dt;
   offs += fmaxf(-rate, fminf(rate, want - offs));
   float mu0 = 0.83f * expf(P[0] + 0.7f * tanhf(out[1])), aero = 0.0006f * expf(P[1]);
   float brk0 = 5.8f * expf(P[2] + 0.7f * tanhf(out[2]));
 
-  // the speed the coming corners allow
-  float vt = 100.0f;
-  for (int d = 0; d < 340; d += (d < 60 ? 3 : 6)) {
+  // the speed the coming corners allow: from far to near, with braking weaker while the tyres are busy turning
+  float next = 1e4f, far = 400;
+  for (int d = 396; d >= 0; d -= (d <= 60 ? 3 : 6)) {
     int i = wrap((int)s + d);
-    const float W2[2] = {-6, 6};
-    float kc = meanCurv((float)i, W2), k = fabsf(kc), mu = mu0 * grip_[i], b = bend[i] * expf(P[8]);
+    const float W2[2] = {-3, 4};
+    float kc = mean(lsum, (float)i, W2), k = fabsf(kc), mu = mu0 * grip_[i], b = bend[i] * expf(P[8]);
     float help = kc > 0 ? -bank_[i] : bank_[i];          // a corner banked to the inside helps
     float a = 1e4f, top = mu * G + G * help * expf(P[9]);  // v^2 k = (mu + bank) g + mu (aero g + hill) v^2
     float den = k - mu * (aero * G + b);
     if (k > 5e-4f && den > 1e-4f) a = fmaxf(25, top / den);
     if (b < -1e-3f) a = fminf(a, 0.9f * G / -b);          // do not fly over a crest
-    if (a >= 1e4f) continue;
-    float brk = fmaxf(1.5f, brk0 * grip_[i] + G * slope_[i]);  // braking is weaker downhill
-    float lim = sqrtf(a + 2.0f * brk * d);
-    if (lim < vt) vt = lim;
+    float used = fminf(1, next / a), brk = fmaxf(1.5f, brk0 * grip_[i] + G * slope_[i]);  // braking is weaker downhill
+    next = fminf(a, next + 2 * (far - d) * brk * sqrtf(fmaxf(0.02f, 1 - used * used)));
+    far = d;
   }
+  float vt = sqrtf(next);
 
   // steer to a point on the wanted line
   float L = 6.0f * expf(P[5]) + 0.33f * expf(P[6]) * fmaxf(v, 0);
@@ -175,16 +234,18 @@ static void drive(int, tCarElt *car, tSituation *sit) {
   float left = L + ((seg->type == TR_STR) ? car->_trkPos.toStart : car->_trkPos.toStart * seg->radius);
   while (left > seg->length) { left -= seg->length; seg = seg->next; }
   tTrkLocPos lp; lp.seg = seg; lp.type = TR_LPOS_MAIN; lp.toStart = seg->type == TR_STR ? left : left / seg->radius;
-  lp.toMiddle = offs; lp.toRight = seg->width / 2 + offs; lp.toLeft = seg->width / 2 - offs;
+  float go = fmaxf(-room, fminf(room, line_[wrap((int)(s + L))] + offs));
+  lp.toMiddle = go; lp.toRight = seg->width / 2 + go; lp.toLeft = seg->width / 2 - go;
   float X, Y;
   RtTrackLocal2Global(&lp, &X, &Y, TR_TOMIDDLE);
   float ang = atan2f(Y - car->_pos_Y, X - car->_pos_X) - car->_yaw;
   NORM_PI_PI(ang);
   float slide = v > 5 ? atan2f(car->_speed_y, v) : 0;
-  car->_steerCmd = fmaxf(-1, fminf(1, (ang * (1.0f + P[7]) + 0.3f * slide) / car->_steerLock));
+  float turn = v * mean(lsum, s, LINE[0]) - car->_yaw_rate;  // how much the car should turn more than it does
+  car->_steerCmd = fmaxf(-1, fminf(1, (ang * (1.0f + P[7]) + 0.3f * expf(P[10]) * slide + (0.05f + 0.1f * P[11]) * (v > 10 ? turn : 0)) / car->_steerLock));
 
   // sliding wide: the wheel is turned far and the car is still away from the line, so go slower
-  float wide = fabsf(mid - offs) - 1.5f, turned = fabsf(car->_steerCmd) - 0.4f;
+  float wide = fabsf(mid - ideal - offs) - 1.5f, turned = fabsf(car->_steerCmd) - 0.4f;
   if (v > 15 && wide > 0 && turned > 0) vt = fminf(vt, v * (1 - fminf(0.25f, 0.15f * wide * turned)));
 
   // pedals, with simple grip helpers (as the game's own drivers have)
@@ -210,7 +271,7 @@ static void drive(int, tCarElt *car, tSituation *sit) {
   if (car->_distRaced > maxDist + 1) { maxDist = car->_distRaced; lastProgress = sit->currentTime; }
   if (trace && ((int)(sit->currentTime / dt)) % 5 == 0)
     fprintf(trace, "{\"t\":%.2f,\"s\":%.1f,\"lap\":%d,\"kmh\":%.0f,\"want_kmh\":%.0f,\"mid\":%.2f,\"line\":%.2f,\"half\":%.1f,\"steer\":%.3f,\"gas\":%.2f,\"brake\":%.2f,\"gear\":%d,\"x\":%.1f,\"y\":%.1f,\"damage\":%d}\n",
-            sit->currentTime, s, car->_laps, v * 3.6, fminf(vt * 3.6f, 360), mid, offs, hw, car->_steerCmd, acc, br, car->_gear, car->_pos_X, car->_pos_Y, car->_dammage);
+            sit->currentTime, s, car->_laps, v * 3.6, fminf(vt * 3.6f, 360), mid, ideal + offs, hw, car->_steerCmd, acc, br, car->_gear, car->_pos_X, car->_pos_Y, car->_dammage);
   if (getenv("BOTMMO_OUT")) {
     if (car->_laps > laps) finish(car, sit->currentTime, "finished");
     if (sit->currentTime - lastProgress > 12) finish(car, sit->currentTime, "stuck");

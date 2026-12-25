@@ -63,3 +63,10 @@ the 14 design tracks, with other tracks every round; it starts from the v1 weigh
   1. our AI finishes all 27 tracks;
   2. it is faster than itself before practice (all zeros) on all 27;
   3. it is faster than at least 3 of the 4 built-in drivers on at least 5 of the 7 game tracks and at least 14 of the 20 generated ones.
+
+Design notes during v2 (the rule above did not change): 38 rounds with the v1 idea on generated tracks helped little (3 of 4
+drivers beaten on 12 of 24 check tracks), because the driver did not know the best route. Now fixed code works out a smooth
+racing line from the track map (idea: R. Coulom's K1999) and knows that tyres cannot brake and turn fully at once; the network
+learns the speed, the braking and how far to leave that line, starting from silence again. So "before practice" in rule 2 is
+now a driver that already follows this line carefully. The generator was changed once, before any final track existed:
+banking may only change by 1 degree in 12 m (before, sudden drops threw every car around).
