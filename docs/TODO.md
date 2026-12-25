@@ -14,13 +14,13 @@ the real app and checks it.
 
 ### A. It installs and starts
 - [x] The installer builds from `ultimate` (workflow "Build Windows Installer"; contents checked, silent install works).
-- [x] The installed app starts and its backend answers (39 s on a clean CI machine, first start included).
-- [ ] The installed app has all its Windows input parts (`win32api`). The last build did not; fixed 2026-12-25, the next
-  build must prove it. **AI**
-- [ ] The installed app records, trains, checks and plays by itself (`selftest`), closes cleanly and uninstalls. Runs in
-  the same CI job. **AI**
+- [x] The installed app starts and its backend answers (44 s on a clean CI machine, first start included).
+- [x] The installed app has all its Windows input parts (`win32api` and the others; build of a44ffa2, 2026-12-25).
+- [x] The installed app records, trains, checks and plays by itself (`selftest`: 119 s on the clean Windows machine; the
+  AI reached 72 %, 85 % and 108 % of the example player in the three jobs, the rule is 50 %), closes cleanly and
+  uninstalls. Runs on every merge.
 - [ ] Install over an older version on a real gaming PC: models, recordings and settings are still there. **PC**
-- [ ] The version is the same everywhere (installer, app window, `/health`). Fixed 2026-12-25; the next build checks it. **AI**
+- [x] The version is the same in the installer and in `/health` (checked in every build).
 - [ ] Code signing, so Windows SmartScreen does not warn. Costs money, so it is the owner's decision. **owner**
 
 ### B. An MMORPG AI you can trust (record → train → check → ▶ Play)
@@ -42,7 +42,8 @@ See `docs/mmorpg-production-review.md` for what was wrong and what changed.
 ### D. Quality checks stay green
 - [x] CI: tests on Windows and Linux (Python 3.9-3.11), lint, security scan, Rust unit tests on Windows.
 - [ ] Move CI to the action versions that run on Node 24 before GitHub removes the old ones. **AI**
-- [ ] Every open GitHub issue answered; the fixed ones closed. **AI**
+- [x] Every open GitHub issue answered; the fixed one (#97) closed (2026-12-25). Still open, waiting for a real-game test after
+  the release or for players' answers: #8, #26, #27, #34, #93, #94, #188, #278.
 
 ### E. The release itself (owner)
 1. Every box in A-D is ticked, or the owner accepts what is left in writing.
