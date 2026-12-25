@@ -70,3 +70,8 @@ racing line from the track map (idea: R. Coulom's K1999) and knows that tyres ca
 learns the speed, the braking and how far to leave that line, starting from silence again. So "before practice" in rule 2 is
 now a driver that already follows this line carefully. The generator was changed once, before any final track existed:
 banking may only change by 1 degree in 12 m (before, sudden drops threw every car around).
+Later design round (rule unchanged, final not run): on ~700 extra check tracks (seeds 5125-5824) about 1 in 40 was not faster than
+before practice, too many for "all 27". The driver now remembers where it lost the road and takes that corner slower on
+the next laps, and comes back gently after a spin (both also help the driver "before practice"). That halved the misses.
+The learned caution over hilltops costs time on fast tracks, but simply switching it off causes crashes, so practice goes
+on with `--hard`: the worst practice tracks every round, and a cost for not being faster than before practice.
