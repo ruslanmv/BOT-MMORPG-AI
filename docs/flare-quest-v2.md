@@ -97,3 +97,8 @@ CC-BY-SA) is the existing test world; v1 only *recognises* screens (`autoteach-f
   before each (~10 pictures each); actions with < 30 pictures are left out and common ones thinned to 6x the rarest
   (AutoTeach's own balancing). Teacher with the generic interact spot: still accepts the quest. 16 lessons re-recorded.
   (Recording batch 1: 14/16 teacher runs succeeded; the 2 failures did not reach the harbour in time.)
+- **Generic interact fixed (2026-12-25 ~05:00 UTC):** a fixed "in front of me" click missed Udana when the hero stopped a
+  little off (2 of 3 recording runs failed); lining up with short taps did not settle (half a tile per tap, an anvil
+  next to her). `interact` now clicks in front of the hero and, if no conversation window opens (its red close button),
+  tries a few points around it, as a player clicks again; teacher and student use the same action. 3/3 runs accepted.
+  The 16 lessons are recorded with this design.
