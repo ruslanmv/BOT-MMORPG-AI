@@ -16,9 +16,9 @@ import zipfile
 from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1] / "play")]  # fmt: skip
-import final_v2 as F
-import torcs as T
-from package import build_package
+import final_v2 as F  # noqa: E402
+import torcs as T  # noqa: E402
+from package import build_package  # noqa: E402
 
 REPO = "autoteach-torcs-driver"
 HOW = ("Fixed code reads the track map, works out a smooth racing line and handles steering, pedals and gears. A small neural "
