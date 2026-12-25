@@ -1,6 +1,6 @@
 {
  "schema": "game-scout.v2",
- "built": "2026-12-25T18:00Z",
+ "built": "2026-12-25T22:14Z",
  "counters": {
   "total_games": 100,
   "available_models": 23,
@@ -10,7 +10,7 @@
   "ready_for_recording": 1,
   "ready_for_studio": 3,
   "published_tutorials": 5,
-  "runnable_games": 18,
+  "runnable_games": 19,
   "official_ai_license": 2,
   "research_only": 8,
   "restricted": 7
@@ -25,6 +25,7 @@
   "ruslanmv/autoteach-hungry-geese-bot",
   "ruslanmv/autoteach-lux-ai-2021-bot",
   "ruslanmv/autoteach-lux-ai-s3-bot",
+  "ruslanmv/autoteach-mindustry-bot",
   "ruslanmv/autoteach-miniworld-play",
   "ruslanmv/autoteach-neural-mmo-bot",
   "ruslanmv/autoteach-openttd-bot",
@@ -37,24 +38,6 @@
  ],
  "active": [],
  "history": [
-  {
-   "time": "2026-12-20T18:17Z",
-   "game_id": "google-research-football",
-   "event": "start",
-   "text": "Design v3: v1 + set pieces only"
-  },
-  {
-   "time": "2026-12-20T18:22Z",
-   "game_id": "google-research-football",
-   "event": "done",
-   "text": "Design v1-v3: best v1 (easy 9-5-6, medium -7); rule needs 70% wins, no final yet"
-  },
-  {
-   "time": "2026-12-20T18:45Z",
-   "game_id": "google-research-football",
-   "event": "start",
-   "text": "Design v4 (dribble under pressure) and v5 (high ball from own half)"
-  },
   {
    "time": "2026-12-20T18:55Z",
    "game_id": "google-research-football",
@@ -216,6 +199,24 @@
    "game_id": "mindustry",
    "event": "done",
    "text": "Final PASS: 10/10 vs random and idle on 5 new maps (2.77x)"
+  },
+  {
+   "time": "2026-12-25T19:10Z",
+   "game_id": "torcs",
+   "event": "start",
+   "text": "AI race driver: learns the racing line and speed by practice (docs/torcs-task.md)"
+  },
+  {
+   "time": "2026-12-25T20:09Z",
+   "game_id": "torcs",
+   "event": "done",
+   "text": "Race driver v1: final test FAIL (6/7 tracks finished); v2 with many generated practice tracks next"
+  },
+  {
+   "time": "2026-12-25T22:14Z",
+   "game_id": "mindustry",
+   "event": "done",
+   "text": "Bot, tutorial video and Game Library card published"
   }
  ],
  "games": [
@@ -2305,8 +2306,8 @@
     "stage": "COMPLETED",
     "current_task": null,
     "active_job": null,
-    "last_activity": "2026-12-25T17:45Z",
-    "latest_milestone": "Final PASS: 10/10 vs random and idle on 5 new maps (2.77x)",
+    "last_activity": "2026-12-25T22:14Z",
+    "latest_milestone": "Bot, tutorial video and Game Library card published",
     "next_action": null,
     "blockers": []
    },
@@ -2346,7 +2347,7 @@
     "event_logs": [],
     "final_results": [],
     "tutorial": false,
-    "in_studio_handoff": false
+    "in_studio_handoff": true
    },
    "release": {
     "status": "UNDER_REVIEW",
@@ -5275,8 +5276,8 @@
     "stage": "PLANNED",
     "current_task": null,
     "active_job": null,
-    "last_activity": null,
-    "latest_milestone": null,
+    "last_activity": "2026-12-25T20:09Z",
+    "latest_milestone": "Race driver v1: final test FAIL (6/7 tracks finished); v2 with many generated practice tracks next",
     "next_action": null,
     "blockers": []
    },
