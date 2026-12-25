@@ -139,3 +139,16 @@ def walk(
             log({"t": round(time.time() - t0, 1), "pos": pos, "keys": "+".join(keys)})
         last = here
     return False
+
+
+def tile_to_screen(hero, tile, lift=28):
+    """Screen point (640x480 window) of a tile's centre, with the hero at the screen centre (Flare: 64x32 tiles);
+    `lift` aims at a standing character's body rather than its feet."""
+    dx, dy = tile[0] + 0.5 - hero[0], tile[1] + 0.5 - hero[1]
+    return int(320 + (dx - dy) * 32), int(240 + (dx + dy) * 16 - lift)
+
+
+def click_tile(fl, hero, tile, button="1", lift=28):
+    x, y = tile_to_screen(hero, tile, lift)
+    fl._x("mousemove", str(fl.origin[0] + x), str(fl.origin[1] + y), "click", button)
+    return x, y

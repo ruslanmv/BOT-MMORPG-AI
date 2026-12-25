@@ -70,3 +70,7 @@ CC-BY-SA) is the existing test world; v1 only *recognises* screens (`autoteach-f
   walls (`route.route_clear`; a wall-hugging route got the hero stuck on a cliff corner), tries a neighbouring direction
   when stuck, and ends an exit leg only when the save file shows the new map. **First run: Arrival → River Trail in 23 s,
   River Trail → Perdition Harbor in 106 s** (save file: `maps/perdition_harbor.txt`). Next: find Udana, talk, accept.
+- **M1 reached by the teacher (2026-12-25 ~00:45 UTC):** walk to Udana, click her, "Talk", click the dialogue's next
+  arrow through her lines, step back onto the harbour's west exit (map change = save): the save file reads
+  `campaign=empyrean_backstory,emp_krolan_init,emp_arrival`. `devtools/flare_quest/quest.py` runs it with per-step
+  events (`events.jsonl`, times) and a result; reliability over 10 runs is being measured before any lesson is recorded.
