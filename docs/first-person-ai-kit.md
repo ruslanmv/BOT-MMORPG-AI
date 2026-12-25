@@ -57,6 +57,25 @@ You get `devtools/luanti_stone/` with all the scripts and `docs/luanti-stone-tas
 
 `devtools/luanti_wood/` itself is **frozen** with its final test: copy it, don't change it.
 
+## The exact commands of the Luanti player
+```bash
+D=.dev-data/luanti-wood; T=devtools/luanti_wood; PY=.venv/bin/python
+# round 1: pictures with labels (one worker per group of worlds, up to 4 side by side), then the first eyes
+$PY $T/record.py --seeds 1001-1015 --out $D/train --worker 0      # the same for more worlds, --worker 1, 2, 3
+$PY $T/record.py --seeds 2001-2005 --out $D/check --worker 0 --places 5 --per-place 11
+$PY $T/eyes.py train --data $D/train --check $D/check --out $D/eyes-tmp --epochs 12 --batch 16
+# round 2: the AI plays in other training worlds and keeps its own views, labelled by the game; then train again
+$PY $T/play.py starts --seeds 1061-1099 --out $D/train-starts.json
+$PY $T/play.py run --player ai --weights $D/eyes-tmp/eyes.pt --starts $D/train-starts.json --keep-pictures --keep-every 0.45 --out $D/own1
+$PY $T/eyes.py train --data $D/train $D/own1/pictures --check $D/check --out $D/eyes-v1 --epochs 12 --batch 32
+```
+
+**Round 2 matters:** a player stands with its nose against a trunk, looks up into the leaves and down at stumps. Pictures
+taken from random spots hardly show that. Letting the AI play and labelling what *it* sees fills the gap.
+
+All 4,711 pictures are kept in the owner's private archive (`ruslanmv/ai-video-studio-media`,
+`archive/play-videos/luanti-wood/2026-12-25/training/`).
+
 ## Settings that worked
 - Pictures 256 x 144, five kinds + distance, 12 epochs, start from ImageNet weights. In new worlds: trunks F1 0.92.
 - 10 decisions a second. Three games fit side by side on 4 CPU cores, films included.
