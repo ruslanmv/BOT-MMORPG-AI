@@ -98,6 +98,8 @@ def load_bundle(bundle_dir: Path):
 
     from bot_mmorpg.scripts.models_pytorch import get_model
 
+    from . import aim_net
+
     bundle_dir = Path(bundle_dir)
     man = json.loads((bundle_dir / "student_manifest.json").read_text(encoding="utf-8"))
     weights = bundle_dir / man["weights_file"]
@@ -113,11 +115,14 @@ def load_bundle(bundle_dir: Path):
         model.load_state_dict(ckpt["model_state_dict"])
         model.eval()
         return model, man
-    model = get_model(
-        man["architecture"],
-        num_actions=len(man["label_schema"]["classes"]),
-        pretrained=False,
-    )
+    if man["architecture"] == aim_net.ARCHITECTURE:  # "all my keys + mouse": also says where to point  # fmt: skip
+        model = aim_net.build_model(len(man["label_schema"]["classes"]))
+    else:
+        model = get_model(
+            man["architecture"],
+            num_actions=len(man["label_schema"]["classes"]),
+            pretrained=False,
+        )
     model.load_state_dict(ckpt["model_state_dict"])
     model.eval()
     return model, man
@@ -174,9 +179,10 @@ def model_card(man: dict[str, Any]) -> str:
         "",
         "## Intended use and limitations",
         "",
-        "- Offline research use on the stated game/task only.",
+        "- For your own use on your own PC, at your own responsibility (some online games forbid bots).",
+        "- It knows only what it was shown: the stated game and task.",
         "- Simulator results do not transfer to console or PC games.",
-        "- Not for online or multiplayer play. Training accuracy does not imply reliable behavior.",
+        "- A good score on recorded pictures does not promise good play: try it and watch it.",
     ]
     return "\n".join(lines) + "\n"
 

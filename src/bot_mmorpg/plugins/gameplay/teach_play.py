@@ -236,22 +236,23 @@ class TeachPlay:
         source, source_name = tm.open_source(
             self.data_root, self._me_source
         )  # PermissionError for capture cards
-        key_check = self._key_check or tm.default_key_check()
         dataset_id = tm.dataset_id_for(game)
         layout = layout if layout in tm.LAYOUTS else "wasd"
         self.state = {"phase": "countdown", "teacher": "me", "game": game, "dataset_id": dataset_id, "layout": layout,
                       "effort": effort, "seconds": seconds, "done": 0, "total": int(seconds * tm.FPS), "source": source_name}  # fmt: skip
         return self._run(
             lambda: self._record_me(
-                tm, source, key_check, game, dataset_id, seconds, effort, layout
+                tm, source, game, dataset_id, seconds, effort, layout
             )
         )
 
     def _record_me(
-        self, tm, source, key_check, game, dataset_id, seconds, effort, layout="wasd"
+        self, tm, source, game, dataset_id, seconds, effort, layout="wasd"
     ) -> None:
         from ..ai_training import dataset as ds
+        from . import inputs
 
+        root, watcher = self.data_root / "premium" / "datasets", None
         try:
             end = (
                 time.monotonic() + self.countdown_s
@@ -261,59 +262,74 @@ class TeachPlay:
             opener = getattr(source, "open", None)
             if callable(opener):
                 opener()  # capture sources must be opened before reading (FrameSource contract)
+            how: Dict[str, Any] = {
+                "key_check": self._key_check,
+                "mouse_snapshot": self._mouse,
+            }
+            if self._key_check is None:
+                watcher = inputs.InputWatcher().start()  # every key and mouse button of the player  # fmt: skip
+                how = {"watcher": watcher, "cursor": inputs.cursor_state}
             self._set(phase="recording")
+            tm.beep("start")
 
             def writer(classes):
-                return ds.DatasetWriter(
-                    self.data_root / "premium" / "datasets",
+                w = ds.DatasetWriter(
+                    root,
                     dataset_id,
-                    purpose=f"I'm the teacher: {game} (the player's own play, W A S D + Space)",
+                    purpose=f"I'm the teacher: {game} (the player's own play)",
                     game_id="custom",
                     platform_id="steam_pc",
                     label_classes=classes,
-                    source=f"teach_me screen capture + the player's keyboard, {int(seconds)} s",
+                    source=f"teach_me: the game window + the player's keys and mouse, {int(seconds)} s",
                 )
+                w.manifest["game"] = game
+                w.manifest["layout"] = layout
+                return w
 
-            mouse, stop_mouse = self._mouse, (lambda: None)
-            if layout == "mmorpg" and mouse is None:
-                mouse, stop_mouse = (
-                    tm.default_mouse_snapshot()
-                )  # the player's own mouse, for the MMORPG trainer
-            self._stop_mouse = stop_mouse
             n, counts = tm.record(
                 writer_factory=writer,
                 source=source,
-                key_check=key_check,
                 seconds=seconds,
                 stop=self._stop.is_set,
                 progress=lambda k, c: self._set(done=k, per_class=c),
                 layout=layout,
-                mouse_snapshot=mouse,
+                note=self._set,
+                **how,
                 **self._me_time,
             )
+            tm.beep("end")
             if n < 3 * tm.BLOCK:
+                self._drop_dataset(root, dataset_id)
                 raise RuntimeError(
                     "too few pictures were recorded; play a bit longer (at least 30 seconds)"
                 )
             self._set(
                 phase="recorded",
+                paused="",
                 frames=n,
                 per_class=counts,
                 selection=selection(dataset_id, effort),
             )
         except Exception as err:  # noqa: BLE001 - shown to the user, never hidden
-            self._set(phase="error", error=f"{type(err).__name__}: {err}")
+            text = str(err) if type(err) is RuntimeError else f"{type(err).__name__}: {err}"  # fmt: skip
+            self._set(phase="error", error=text)
         finally:
-            try:
-                getattr(self, "_stop_mouse", lambda: None)()
-            except Exception:  # noqa: BLE001
-                pass
-            stop = getattr(source, "stop", None) or getattr(source, "close", None)
-            if callable(stop):
-                try:
-                    stop()
-                except Exception:  # noqa: BLE001
-                    pass
+            for closing in (watcher, source):
+                stop = getattr(closing, "stop", None) or getattr(closing, "close", None)
+                if callable(stop):
+                    try:
+                        stop()
+                    except Exception:  # noqa: BLE001
+                        pass
+
+    @staticmethod
+    def _drop_dataset(root: Path, dataset_id: str) -> None:
+        """Remove the few seconds this recording just wrote."""
+        import shutil
+
+        from ..ai_training import dataset as ds
+
+        shutil.rmtree(ds.contained(root, ds.safe_id(dataset_id, "dataset_id")), ignore_errors=True)  # fmt: skip
 
     def _record(self, dataset_id: str, tracks: int, effort: str) -> None:
         import numpy as np

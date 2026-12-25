@@ -1150,29 +1150,12 @@ fn ensure_python_env(app: &AppHandle, window: &Window) -> Result<PathBuf, String
     // so this is a no-op there. No collision.
     let sitecustomize = target_dir.join("sitecustomize.py");
     let _ = fs::create_dir_all(&target_dir);
-    // IMPORTANT: build the file content as a Vec of one-line strings
-    // joined by "\n" so leading whitespace inside the body of the `if`
-    // is preserved verbatim. A previous version of this code used a
-    // single Rust string literal with `\` line continuations -- which
-    // collapsed every "\n\<spaces>" sequence into just "\n", silently
-    // dedenting the `sys.path.insert(...)` line and making Python
-    // reject sitecustomize.py with:
-    //   IndentationError: expected an indented block after 'if' statement
-    // When sitecustomize.py fails to load, BOT_VERSION_DIR is never
-    // injected and `from grabscreen import grab_screen` (the very bug
-    // this file exists to prevent) returns. Per-line strings avoid
-    // the whitespace-mangling pitfall entirely.
-    let sitecustomize_lines: &[&str] = &[
-        "# Auto-injected by main.rs#ensure_python_env. Re-enables sibling-",
-        "# module imports for scripts launched via build_python_script_command",
-        "# under embedded Python's _pth-isolated mode (PYTHONPATH is ignored).",
-        "import os, sys",
-        "_vdir = os.environ.get('BOT_VERSION_DIR', '').strip()",
-        "if _vdir and os.path.isdir(_vdir) and _vdir not in sys.path:",
-        "    sys.path.insert(0, _vdir)",
-        "",
-    ];
-    let _ = fs::write(&sitecustomize, sitecustomize_lines.join("\n"));
+    // The same file is already in the installer (scripts/build_pipeline.ps1
+    // copies it); writing it again repairs older or damaged installs.
+    let _ = fs::write(
+        &sitecustomize,
+        include_str!("../embedded/sitecustomize.py"),
+    );
 
     // 2) Patch _pth to include our portable site-packages (always do this)
     patch_embedded_python_pth(&local_py_dir, &target_dir).map_err(|e| {
@@ -4842,10 +4825,11 @@ fn premium_route_allowed(method: &str, path: &str) -> bool {
         ("GET", ["play", "packages"]) | ("GET", ["play", "policies"]) | ("GET", ["play", "status"]) => true,
         ("POST", ["play", "start"]) | ("POST", ["play", "stop"]) => true,
         // Teach it to play (CarRacing): status + record/test/stop; training itself uses /premium/plan + /premium/jobs
-        ("GET", ["play", "teach", "status"]) => true,
+        ("GET", ["play", "teach", "status"]) | ("GET", ["play", "teach", "library"]) => true,
         ("POST", ["play", "teach", "record"]) | ("POST", ["play", "teach", "test"]) | ("POST", ["play", "teach", "stop"]) => true,
         ("POST", ["play", "teach", "run"]) => true, // your own taught AI presses W A S D / Space in your game window
         ("POST", ["play", "teach", "mmo_plan"]) | ("POST", ["play", "teach", "mmo_train"]) => true, // MMORPG trainer (plan-hash approved)
+        ("POST", ["play", "teach", "cancel"]) | ("POST", ["play", "teach", "delete"]) => true, // stop a training; delete your own recording or AI
         _ => false,
     }
 }
@@ -7313,6 +7297,11 @@ mod tests {
         assert!(premium_route_allowed("POST", "/premium/play/teach/mmo_plan"));
         assert!(premium_route_allowed("POST", "/premium/play/teach/mmo_train"));
         assert!(!premium_route_allowed("GET", "/premium/play/teach/mmo_train"));
+        assert!(premium_route_allowed("GET", "/premium/play/teach/library"));
+        assert!(premium_route_allowed("POST", "/premium/play/teach/cancel"));
+        assert!(premium_route_allowed("POST", "/premium/play/teach/delete"));
+        assert!(!premium_route_allowed("POST", "/premium/play/teach/library"));
+        assert!(!premium_route_allowed("GET", "/premium/play/teach/delete"));
         assert!(!premium_route_allowed("GET", "/premium/play/teach/run"));
         assert!(!premium_route_allowed("POST", "/premium/play/teach/status"));
         assert!(!premium_route_allowed("GET", "/premium/play/teach/record"));

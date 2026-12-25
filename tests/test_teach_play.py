@@ -765,14 +765,11 @@ def test_play_my_game_taps_skill_keys(tmp_path):
     assert log[j + 1] == ("up", "TAB") and keys.held == set()
 
 
-def test_ui_picks_the_mmorpg_layout_for_mmorpg_presets():
+def test_ui_offers_all_keys_and_the_mouse_by_default_for_every_game():
     js = (ROOT / "tauri-ui" / "js" / "teachplay.js").read_text(encoding="utf-8")
-    assert (
-        "layout: st.layout || defaultLayout()" in js
-        and '["combat", "extended"].includes(p.action_space)' in js
-    )
-    main = (ROOT / "tauri-ui" / "main.js").read_text(encoding="utf-8")
-    assert 'action_space: "combat"' in main  # the MMORPG presets the default relies on
+    assert 'layout: st.layout || "mmorpg"' in js  # any game, any keys
+    assert '["mmorpg", "All my keys + mouse"]' in js
+    assert '["wasd", "Only W A S D + Space"]' in js  # the simple way is still there
 
 
 def test_mmorpg_layout_matches_the_apps_extended_action_space():
@@ -841,7 +838,7 @@ def test_mmorpg_recording_is_readable_by_the_mmorpg_trainer(tmp_path):
     assert st["phase"] == "recorded"
     root = tmp_path / "premium" / "datasets"
     schema = mt.mmorpg_schema(root, st["dataset_id"])
-    assert schema["space"] == "extended" and "skill_1" in schema["actions"]
+    assert schema["space"] == "keys" and "1" in schema["actions"]
     eps = [
         e["episode_id"] for e in ds.load_manifest(root, st["dataset_id"])["episodes"]
     ]
@@ -850,10 +847,9 @@ def test_mmorpg_recording_is_readable_by_the_mmorpg_trainer(tmp_path):
         len(arr.frames),
         len(schema["actions"]),
     ) and arr.mouse.shape == (len(arr.frames), 10)
-    i = schema["actions"].index("skill_1")
-    assert (
-        arr.actions[:, i].sum() > 0
-    )  # W+1 frames carry skill_1 (several actions at once)
+    w, one = schema["actions"].index("W"), schema["actions"].index("1")
+    both = arr.actions[:, w] & arr.actions[:, one]
+    assert both.sum() > 0  # W and 1 at the same time: several keys at once
 
 
 def test_mmorpg_plan_hash_must_match(tmp_path):
@@ -861,7 +857,16 @@ def test_mmorpg_plan_hash_must_match(tmp_path):
 
     st = _mmo_recording(tmp_path)
     plan = tmo.make_plan(tmp_path, st["dataset_id"], "My MMO", "quick")
-    assert plan["epochs"] == 6 and plan["plan_hash"] == tmo.plan_hash(plan)
+    assert plan["plan_hash"] == tmo.plan_hash(plan) and plan["datasets"] == [
+        st["dataset_id"]
+    ]
+    assert (
+        plan["architecture"] == "mobilenet_v3_aim"
+    )  # all keys + mouse: it also learns where to point
+    rounds = plan["epochs"]
+    assert (
+        rounds == tmo.EFFORT["quick"][2]
+    )  # a very short recording needs the most rounds
     calls = []
     fake_res = {
         "gate": {"accepted": True, "reasons": []},
@@ -885,7 +890,7 @@ def test_mmorpg_plan_hash_must_match(tmp_path):
         s["phase"] == "trained"
         and s["accepted"]
         and s["model_id"].startswith("autoteach-")
-        and calls[0]["epochs"] == 6
+        and calls[0]["epochs"] == rounds
     )
     with pytest.raises(ValueError):
         tmo.make_plan(
@@ -1006,7 +1011,16 @@ def test_ui_uses_the_mmorpg_trainer_for_mmorpg_recordings():
         '"/premium/play/teach/mmo_plan"' in js
         and '"/premium/play/teach/mmo_train"' in js
     )
-    assert "approved_hash: st.mmoPlan.plan_hash" in js and 's.layout === "mmorpg"' in js
+    assert (
+        "approved_hash: st.mmoPlan.plan_hash" in js and 'rec.layout === "mmorpg"' in js
+    )
+    for route in (
+        "library",
+        "cancel",
+        "delete",
+    ):  # come back later, stop a training, delete your own recording
+        assert f'"/premium/play/teach/{route}"' in js
+    assert "Practice (presses nothing)" in js and "practice: !!practice" in js
 
 
 # ---------------------------------------------------------------- playing with many keys + the mouse (2026-12-24)
@@ -1143,7 +1157,7 @@ def test_real_mmorpg_bundle_loads_and_answers(tmp_path):
 
     st = _mmo_recording(tmp_path, seconds=40)
     root = tmp_path / "premium" / "datasets"
-    res = mt.train(root, st["dataset_id"], epochs=1)
+    res = mt.train(root, st["dataset_id"], epochs=1, architecture="mobilenet_v3_aim")
     res["gate"] = {
         "accepted": True,
         "reasons": [],
@@ -1152,11 +1166,14 @@ def test_real_mmorpg_bundle_loads_and_answers(tmp_path):
     mt.export_candidate(res, root, st["dataset_id"], "my_mmo", out)
     info = rm.is_mmo_model(tmp_path, "mmo:real-run")
     move = rm._load_mover(info["bundle"])
-    o = move(np.zeros((90, 160, 3), np.uint8))
-    assert (
-        isinstance(o["actions"], set)
-        and len(o["mouse"]) == 10
-        and "skill_1" in move.bindings
+    o = move.decide(np.zeros((90, 160, 3), np.uint8))
+    assert set(o) == {"hold", "tap", "move", "at"} and set(move.keys) <= set(
+        res["actions"]
+    )
+    assert all(0 <= v <= 1 for v in o["at"]) and len(o["move"]) == 2
+    man = json.loads((out / "student_manifest.json").read_text(encoding="utf-8"))
+    assert man["architecture"] == "mobilenet_v3_aim" and man["heads"]["aim"][1] == len(
+        man["label_schema"]["classes"]
     )
 
 

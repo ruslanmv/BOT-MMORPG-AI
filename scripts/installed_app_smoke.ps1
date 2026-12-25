@@ -111,14 +111,22 @@ if ($port -eq 0) {
   # ---- 4. The app's own Python ----
   $py = $backend.ExecutablePath
   Say "bundled Python: $py"
+  function RunPy([string[]]$pyArgs) {
+    # Windows PowerShell turns every stderr line of a program into an error; with "Stop" that would end this script
+    # before the line that says what is wrong.
+    $old = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try { & $py @pyArgs 2>&1 | ForEach-Object { Write-Host "       $_" } } finally { $ErrorActionPreference = $old }
+    return $LASTEXITCODE
+  }
   foreach ($m in "torch", "torchvision", "timm", "numpy", "cv2", "PIL", "mss", "pynput.keyboard", "pynput.mouse",
-                 "win32api", "fastapi", "bot_mmorpg.plugins.gameplay.api") {
-    & $py -c "import $m" 2>&1 | Out-Host
-    if ($LASTEXITCODE -eq 0) { Ok "import $m" } else { Fail "the bundled Python cannot import $m" }
+                 "win32api", "win32gui", "win32ui", "fastapi", "bot_mmorpg.plugins.gameplay.api") {
+    $rc = RunPy @("-c", "import $m")
+    if ($rc -eq 0) { Ok "import $m" } else { Fail "the bundled Python cannot import $m" }
   }
   Say "MMORPG self-test with the bundled Python (record, train, check, play; no game, no keys sent)"
-  & $py -u -m bot_mmorpg.plugins.gameplay.selftest 2>&1 | Out-Host
-  if ($LASTEXITCODE -eq 0) { Ok "MMORPG self-test passed" } else { Fail "MMORPG self-test failed (exit $LASTEXITCODE)" }
+  $rc = RunPy @("-u", "-m", "bot_mmorpg.plugins.gameplay.selftest")
+  if ($rc -eq 0) { Ok "MMORPG self-test passed" } else { Fail "MMORPG self-test failed (exit $rc)" }
 }
 
 # ---- 5. Close the window: nothing may stay behind ----

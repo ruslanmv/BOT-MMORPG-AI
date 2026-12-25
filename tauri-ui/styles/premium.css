@@ -472,3 +472,18 @@ div.pm-blockers { padding-left: 14px; }
 .tp-game { font-size: 17px; margin: 4px 0 8px; }
 .tp-practice { margin-top: 10px; }
 .tp-accept { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0; font-size: 14px; color: var(--ms-dim, #b0b0c0); }
+.tp-tips { margin: 6px 0 10px; padding-left: 22px; font-size: 14px; line-height: 1.6; color: var(--ms-text); }
+.tp-now { font-size: 15px; margin: 6px 0; color: var(--ms-t); }
+.tp-keys { margin: 8px 0; }
+.tp-keys summary { cursor: pointer; font-weight: 700; }
+.tp-keys table { border-collapse: collapse; margin-top: 8px; font-size: 14px; }
+.tp-keys th, .tp-keys td { text-align: left; padding: 6px 18px 6px 0; border-bottom: 1px solid var(--ms-line); font-weight: 400; }
+.tp-keys thead th { color: var(--ms-dim); font-size: 12px; font-weight: 700; }
+.tp-keys tbody th { font-weight: 700; }
+.tp-keys td.good { color: #7ee0b2; font-weight: 700; }
+.tp-keys td.weak { color: #f5b971; }
+.tp-lib { margin-top: 22px; }
+.tp-lib h4 { margin: 16px 0 6px; font-size: 16px; }
+.tp-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 14px; margin: 6px 0; border-radius: 12px; border: 1px solid var(--ms-line); background: var(--ms-s1); }
+.tp-rowbtns { display: flex; align-items: center; gap: 14px; }
+.tp-ask { color: var(--ms-bad); font-size: 14px; }

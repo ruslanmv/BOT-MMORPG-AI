@@ -136,7 +136,7 @@ jobs:
             4. Click "Start Bot" to let the AI play!
 
             For detailed instructions, see the User Guide:
-            https://github.com/${{ github.repository }}/blob/main/USAGE.md
+            https://github.com/${{ github.repository }}/blob/master/USAGE.md
 
             ### Support
 

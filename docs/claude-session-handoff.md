@@ -455,3 +455,17 @@ product** (players' own PC, own responsibility); MMORPG training is the priority
   the control (needs new ideas).
 - Also today: DareFightingICE final PASS (research-only), AutoTeach Lite benchmarks (no gain; TCN preferred over LSTM;
   headroom and teacher-ceiling lessons), Model Store covers, Wesnoth army picker + OpenTTD tutorial pages.
+
+## Morning report 2026-12-25
+(Written about 09:50 UTC: the cloud machine paused from about 06:40 to 09:34.)
+- **MMORPG AI:** reviewed and repaired from recording to playing (`docs/mmorpg-production-review.md`). The self-test passes on
+  two new recordings. It is a pretend game: a real MMORPG on the Windows PC is still to be tested.
+- **Installer:** the exe builds, installs and starts. The last one could not load part of its Windows input; fixed, and the
+  next build has to prove it.
+- **Security (#97):** other web pages can no longer read the AI keys saved in the older launcher.
+- **Release plan:** `docs/TODO.md` is now one checklist for the stable release.
+- **No new playable model tonight.** Failed: Flare quest v2 (0/10), StarCraft II Commander (Harder 15/24, needed 17), BAR round 3
+  (nothing beat the unchanged AI), CarRacing v2 (much calmer, but over the limit for tiny wobbles, so not published).
+- **Waiting for the owner:** CarRacing v2 (keep v1, or a new test that counts only wobbles you can see); one Rocket League match
+  started by hand from the RLBot window; Veloren play sessions; a branch name without "claude".
+- **Studio:** makes a Luanti "chop a tree" player on its own branch, so this session leaves Luanti alone.
