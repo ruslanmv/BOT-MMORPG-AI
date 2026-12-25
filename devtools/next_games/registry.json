@@ -1,6 +1,6 @@
 {
  "schema": "game-scout.v2",
- "built": "2026-12-25T17:46Z",
+ "built": "2026-12-25T17:56Z",
  "counters": {
   "total_games": 100,
   "available_models": 23,
@@ -37,12 +37,6 @@
  ],
  "active": [],
  "history": [
-  {
-   "time": "2026-12-20T18:17Z",
-   "game_id": "google-research-football",
-   "event": "done",
-   "text": "Design v2: worse than v1 (easy 4W-7D-9L), reverted"
-  },
   {
    "time": "2026-12-20T18:17Z",
    "game_id": "google-research-football",
@@ -210,6 +204,12 @@
    "game_id": "carracing",
    "event": "done",
    "text": "CarRacing v2 (smooth) published: PASS, narrow"
+  },
+  {
+   "time": "2026-12-25T12:11Z",
+   "game_id": "luanti-minetest",
+   "event": "done",
+   "text": "Runnable wood player: final test PASS, 18 of 20 new worlds (draft video in review)"
   },
   {
    "time": "2026-12-25T17:45Z",
@@ -2609,8 +2609,8 @@
     "stage": "COMPLETED",
     "current_task": null,
     "active_job": null,
-    "last_activity": null,
-    "latest_milestone": null,
+    "last_activity": "2026-12-25T12:11Z",
+    "latest_milestone": "Runnable wood player: final test PASS, 18 of 20 new worlds (draft video in review)",
     "next_action": "look model; VoxeLibre next",
     "blockers": []
    },

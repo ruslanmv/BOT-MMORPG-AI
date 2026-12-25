@@ -190,6 +190,12 @@
    "text": "CarRacing v2 (smooth) published: PASS, narrow"
   },
   {
+   "time": "2026-12-25T12:11Z",
+   "game_id": "luanti-minetest",
+   "event": "done",
+   "text": "Runnable wood player: final test PASS, 18 of 20 new worlds (draft video in review)"
+  },
+  {
    "time": "2026-12-25T17:45Z",
    "game_id": "mindustry",
    "event": "done",
