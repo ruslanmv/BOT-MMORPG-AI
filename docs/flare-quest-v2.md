@@ -102,3 +102,25 @@ CC-BY-SA) is the existing test world; v1 only *recognises* screens (`autoteach-f
   next to her). `interact` now clicks in front of the hero and, if no conversation window opens (its red close button),
   tries a few points around it, as a player clicks again; teacher and student use the same action. 3/3 runs accepted.
   The 16 lessons are recorded with this design.
+- **Student frozen before the M1 test (2026-12-25 ~06:45 UTC):** 13 successful lessons (of 16 recorded; 3 teacher
+  runs missed), 3,791 pictures; AutoTeach gate accepted: held-out macro-F1 **0.86** vs 0.04 guessing (job_dbab66d821ce).
+  model.pth sha256 `e9b9ce1b1e1a9e85745761a5f15469142633a2a87f35b543ca7cee066e46936e`. Test now: student 10 runs, replay (lesson00) 10, random 10.
+
+### Student M1 test — run once (2026-12-25, ~07:00-08:20 UTC): **FAIL**
+| Policy (10 runs, 5 min each) | Accepted the quest (save file) | Reached Perdition Harbor | Reached River Trail |
+|---|---|---|---|
+| **student** (pictures only) | **0 / 10** | **8 / 10** | 10 / 10 |
+| replay (lesson00, blind) | 0 / 10 | 0 / 10 | 10 / 10 |
+| random keys | 0 / 10 | 0 / 10 | 6 / 10 |
+
+Rule: ≥ 6/10 accepted AND more than replay → **FAIL** (0/10). What it shows honestly: the student learned to
+**find its way from the pictures alone** — it reached the harbour in 8 of 10 runs (often in ~55 s, faster than the
+teacher's ~150 s), which blind replay (0/10) and random keys (0/10) never did. It then walked back and forth through
+the harbour's west entrance (dozens of map changes): in the lessons the teacher also walked out of that same entrance
+*after* talking to Udana, and the entrance looks the same before and after the conversation, so one picture cannot
+tell "go to Udana" from "leave". This is exactly the "same screen, different goal" problem in the owner's design.
+**Next (new frozen test after the change):** give the student the quest step a player sees (after accepting, Flare
+shows "Quest added" and the quest log; simplest honest signal: a small step input = "quest not yet accepted /
+accepted" read from the quest-log screen area, or a few recent frames), and/or end the M1 lessons at the conversation
+(saving by a map change is the test harness's job, not something the student must learn). Data:
+`docs/flare-quest-results/m1-test-*.jsonl`.
