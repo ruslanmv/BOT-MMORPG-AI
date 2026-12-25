@@ -50,3 +50,16 @@ Finished 6 of 7 (needed 7), faster than before practice on 6 of 7 (needed 7), fa
 On the 14 design tracks the same driver had no accidents and was 1.3% faster than inferno on average, so it learned those tracks better than
 driving in general: 11 practice tracks are too few. Nothing is published. These 7 tracks are now used up as a final test;
 we do not look at what happened on them, and a next version needs many more practice tracks and new unseen final tracks.
+
+## Version 2 (rule fixed on 2026-12-25, before its training)
+What changes: the driver also gets the road's grip, hills and banking; practice uses 400 generated tracks (`tracks.py`) plus
+the 14 design tracks, with other tracks every round; it starts from the v1 weights.
+
+- **Practice:** generated seeds 1-400 and the 14 design tracks. **Check:** generated seeds 5001-5024.
+- **Final:** 20 new generated tracks: from seed 9001 up, the first 20 that bt, berniw and inferno can all finish. They are made only
+  when the final runs. And the 7 game tracks from the v1 final: this is their **second** use. We know only the times in the
+  table above, nobody looked at how the driver failed there, and they are never used for design.
+- **Rule**, same laps, car and opponents as before. PASS when all hold:
+  1. our AI finishes all 27 tracks;
+  2. it is faster than itself before practice (all zeros) on all 27;
+  3. it is faster than at least 3 of the 4 built-in drivers on at least 5 of the 7 game tracks and at least 14 of the 20 generated ones.

@@ -14,14 +14,17 @@
 #include <robottools.h>
 #include <robot.h>
 
-static const int NWIN = 13, NIN = NWIN + 5, NHID = 16, NOUT = 3, NGLOB = 8;
+static const int NWIN = 13, NHILL = 4, NBANK = 3, NOLD = NWIN + 5, NIN = NOLD + 1 + NHILL + NBANK;
+static const int NHID = 16, NOUT = 3, NGLOB = 10;
 static const int NPAR = NGLOB + (NIN + 1) * NHID + (NHID + 1) * NOUT;
 // windows of the road shape, in metres from the car (two behind it)
 static const float WIN[NWIN][2] = {{-60, -20}, {-20, 0}, {0, 10}, {10, 20}, {20, 35}, {35, 50}, {50, 70},
                                    {70, 95}, {95, 125}, {125, 160}, {160, 200}, {200, 260}, {260, 340}};
+static const float HILL[NHILL][2] = {{0, 30}, {30, 80}, {80, 150}, {150, 250}}, BANK[NBANK][2] = {{-5, 15}, {15, 50}, {50, 110}};
 static float P[NPAR];
 static std::vector<float> curv, half;  // per metre: curvature (left +), half width
-static std::vector<double> csum;
+static std::vector<float> bank_, slope_, bend, grip_;  // per metre: left side higher +, uphill +, valley + / crest -, road grip
+static std::vector<double> csum, zsum, bsum;
 static int N = 0;
 static tTrack *track_;
 static float offs = 0, stuck = 0, sumOff = 0, clutchT = 0;
@@ -31,13 +34,19 @@ static float vmaxSeen = 0;
 static FILE *trace = NULL;
 
 static int wrap(int i) { i %= N; return i < 0 ? i + N : i; }
-static float meanCurv(float s, const float *w) {
+static float mean(const std::vector<double> &sum, float s, const float *w) {
   int a = (int)floorf(s + w[0]), b = (int)floorf(s + w[1]);
   if (b <= a) b = a + 1;
   double x = 0;
   int i = wrap(a), j = i + (b - a);
-  x = (j <= N) ? csum[j] - csum[i] : csum[N] - csum[i] + csum[j - N];
+  x = (j <= N) ? sum[j] - sum[i] : sum[N] - sum[i] + sum[j - N];
   return (float)(x / (b - a));
+}
+
+static float meanCurv(float s, const float *w) { return mean(csum, s, w); }
+static void total(const std::vector<float> &v, std::vector<double> &sum) {
+  sum.assign(N + 1, 0);
+  for (int i = 0; i < N; i++) sum[i + 1] = sum[i] + v[i];
 }
 
 static void loadNet() {
@@ -58,15 +67,25 @@ static void initTrack(int, tTrack *track, void *, void **parm, tSituation *) {
   *parm = GfParmReadFile("drivers/bt/2/default.xml", GFPARM_RMODE_STD);
   N = (int)track->length;
   curv.assign(N, 0); half.assign(N, 5);
+  bank_.assign(N, 0); slope_.assign(N, 0); bend.assign(N, 0); grip_.assign(N, 1.2f);
+  std::vector<float> z(N, 0);
   tTrackSeg *s = track->seg;
   for (int i = 0; i < track->nseg; i++, s = s->next) {
     float k = s->type == TR_STR ? 0.0f : (s->type == TR_LFT ? 1.0f : -1.0f) / s->radius;
     for (int m = (int)s->lgfromstart; m < (int)(s->lgfromstart + s->length) + 1 && m < N; m++) {
-      curv[m] = k; half[m] = s->width / 2;
+      curv[m] = k; half[m] = s->width / 2; grip_[m] = s->surface->kFriction;
+      float in = fmaxf(0, fminf(m - s->lgfromstart, s->length));
+      tTrkLocPos p; p.seg = s; p.type = TR_LPOS_MAIN; p.toStart = s->type == TR_STR ? in : in / s->radius;
+      p.toRight = s->width; p.toLeft = 0; p.toMiddle = s->width / 2; float hl = RtTrackHeightL(&p);
+      p.toRight = 0; p.toLeft = s->width; p.toMiddle = -s->width / 2; float hr = RtTrackHeightL(&p);
+      bank_[m] = (hl - hr) / s->width; z[m] = (hl + hr) / 2;
     }
   }
-  csum.assign(N + 1, 0);
-  for (int i = 0; i < N; i++) csum[i + 1] = csum[i] + curv[i];
+  for (int i = 0; i < N; i++) {  // over 24 m, about what the car's springs even out
+    slope_[i] = (z[wrap(i + 12)] - z[wrap(i - 12)]) / 24;
+    bend[i] = (z[wrap(i + 12)] - 2 * z[i] + z[wrap(i - 12)]) / 144;
+  }
+  total(curv, csum); total(bend, zsum); total(bank_, bsum);
   if (*parm) {
     float fuel = 0.0008f * track->length * (laps + 1);
     GfParmSetNum(*parm, SECT_CAR, PRM_FUEL, (char *)NULL, fuel < 100 ? fuel : 100);
@@ -119,6 +138,9 @@ static void drive(int, tCarElt *car, tSituation *sit) {
   for (int i = 0; i < NWIN; i++) in[i] = tanhf(60.0f * meanCurv(s, WIN[i]));
   in[NWIN] = v / 40.0f - 1.0f; in[NWIN + 1] = mid / hw; in[NWIN + 2] = 3.0f * yaw;
   in[NWIN + 3] = car->_speed_y / 5.0f; in[NWIN + 4] = hw / 5.0f - 1.0f;
+  in[NOLD] = (grip_[wrap((int)s)] - 1.15f) * 4;
+  for (int i = 0; i < NHILL; i++) in[NOLD + 1 + i] = tanhf(200.0f * mean(zsum, s, HILL[i]));
+  for (int i = 0; i < NBANK; i++) in[NOLD + 1 + NHILL + i] = tanhf(6.0f * mean(bsum, s, BANK[i]));
   const float *w = P + NGLOB;
   for (int j = 0; j < NHID; j++) { float a = *w++; for (int i = 0; i < NIN; i++) a += *w++ * in[i]; h[j] = tanhf(a); }
   for (int k = 0; k < NOUT; k++) { float a = *w++; for (int j = 0; j < NHID; j++) a += *w++ * h[j]; out[k] = a; }
@@ -127,17 +149,22 @@ static void drive(int, tCarElt *car, tSituation *sit) {
   float room = hw - car->_dimension_y / 2 - 0.3f; if (room < 0.5f) room = 0.5f;
   float want = tanhf(out[0]) * room, rate = 6.0f * expf(P[4]) * dt;
   offs += fmaxf(-rate, fminf(rate, want - offs));
-  float mu = 1.0f * expf(P[0] + 0.7f * tanhf(out[1])), aero = 0.0006f * expf(P[1]);
-  float brk = 7.0f * expf(P[2] + 0.7f * tanhf(out[2]));
+  float mu0 = 0.83f * expf(P[0] + 0.7f * tanhf(out[1])), aero = 0.0006f * expf(P[1]);
+  float brk0 = 5.8f * expf(P[2] + 0.7f * tanhf(out[2]));
 
   // the speed the coming corners allow
   float vt = 100.0f;
   for (int d = 0; d < 340; d += (d < 60 ? 3 : 6)) {
     int i = wrap((int)s + d);
     const float W2[2] = {-6, 6};
-    float k = fabsf(meanCurv((float)i, W2));
-    if (k < 5e-4f) continue;
-    float den = k - aero * mu * G, a = den <= 1e-4f ? 1e4f : mu * G / den;   // v^2 k = mu g (1 + aero v^2)
+    float kc = meanCurv((float)i, W2), k = fabsf(kc), mu = mu0 * grip_[i], b = bend[i] * expf(P[8]);
+    float help = kc > 0 ? -bank_[i] : bank_[i];          // a corner banked to the inside helps
+    float a = 1e4f, top = mu * G + G * help * expf(P[9]);  // v^2 k = (mu + bank) g + mu (aero g + hill) v^2
+    float den = k - mu * (aero * G + b);
+    if (k > 5e-4f && den > 1e-4f) a = fmaxf(25, top / den);
+    if (b < -1e-3f) a = fminf(a, 0.9f * G / -b);          // do not fly over a crest
+    if (a >= 1e4f) continue;
+    float brk = fmaxf(1.5f, brk0 * grip_[i] + G * slope_[i]);  // braking is weaker downhill
     float lim = sqrtf(a + 2.0f * brk * d);
     if (lim < vt) vt = lim;
   }
