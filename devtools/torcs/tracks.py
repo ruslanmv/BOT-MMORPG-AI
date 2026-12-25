@@ -100,8 +100,9 @@ def write(seed: int, folder: Path) -> str:
     data = (
         folder.parents[1] / "data"
     )  # the game's own surface list, read as ../../../data/tracks/surfaces.xml
-    if not data.is_symlink():
-        data.symlink_to("/usr/share/games/torcs/data")
+    game = Path("/usr/share/games/torcs/data")
+    if game.is_dir() and not data.is_symlink():
+        data.symlink_to(game)
     (folder / name / f"{name}.xml").write_text(
         f'''<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE params SYSTEM "../../../../src/libs/tgf/params.dtd" [

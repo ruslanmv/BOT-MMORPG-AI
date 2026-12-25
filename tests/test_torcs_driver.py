@@ -1,14 +1,34 @@
 """TORCS driver (docs/torcs-task.md): fixed track split, the rule, and a practice loop that really improves."""
 
+import importlib
 import sys
 from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "devtools" / "torcs"))
-import final  # noqa: E402
-import practice  # noqa: E402
-import torcs  # noqa: E402
+HERE = Path(__file__).resolve().parents[1] / "devtools" / "torcs"
+NAMES = ("torcs", "tracks", "practice", "final", "final_v2")
+
+
+def _load():
+    """Load the scripts, then forget their short names: other tools have a final.py too (StarCraft II)."""
+    before = {n: sys.modules.pop(n, None) for n in NAMES}
+    sys.path.insert(0, str(HERE))
+    try:
+        return [importlib.import_module(n) for n in NAMES]
+    finally:
+        sys.path.remove(str(HERE))
+        for n in NAMES:
+            sys.modules.pop(n, None)
+            if before[n] is not None:
+                sys.modules[n] = before[n]
+
+
+torcs, gen, practice, final, v2 = _load()
+
+
+def test_other_tools_can_still_load_their_own_final():
+    assert "torcs" not in str(getattr(sys.modules.get("final"), "__file__", ""))
 
 
 def test_split_is_the_one_in_the_task_doc():
@@ -48,8 +68,6 @@ def test_unfinished_and_broken_races_cost_more():
 
 
 def test_v2_rule():
-    import final_v2 as v2
-
     new = [f"gen-{i}" for i in range(20)]
     tracks = [*torcs.SPLIT["final"], *new]
 
@@ -70,9 +88,11 @@ def test_v2_rule():
 
 
 def test_generated_tracks_are_the_same_every_time(tmp_path):
-    import tracks as gen
-
-    a, b = gen.write(5001, tmp_path / "a"), gen.write(5001, tmp_path / "b")
-    assert a == b == "gen-5001"
-    f = f"{a}/{a}.xml"
-    assert (tmp_path / "a" / f).read_bytes() == (tmp_path / "b" / f).read_bytes()
+    """Inside tmp_path only: the generator also links the game's data two folders up."""
+    made = []
+    for x in "ab":
+        road = tmp_path / x / "tracks" / "road"
+        assert gen.write(5001, road) == "gen-5001"
+        made.append((road / "gen-5001" / "gen-5001.xml").read_bytes())
+    assert made[0] == made[1]
+    assert not (tmp_path.parent / "data").is_symlink()
