@@ -1,0 +1,195 @@
+"""Luanti (Minetest) on a private virtual screen, played with REAL key presses and mouse movement (dev only).
+
+Everything the player (the AI) uses goes through two doors: ``shot()`` (the game picture) and the key/mouse methods.
+``cmd()`` talks to the development mod in ``aiwood/`` (teleport, labels, scoring) and is for recording and tests only.
+
+Needs Luanti/Minetest 5.x from the system (Ubuntu: ``apt install minetest minetest-data``), Xvfb, and python-xlib + mss
++ numpy (all in the project's ``.venv``). The game is never bundled or changed.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import signal
+import subprocess
+import time
+from pathlib import Path
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+MINETEST = shutil.which("minetest") or "/usr/games/minetest"
+
+
+class Game:
+    def __init__(self, folder, seed: int, *, display=":97", port=30100, size=(640, 360), view_range=70, fps_max=60,
+                 quality="plain", mapgen="v7", extra=None):  # fmt: skip
+        self.folder, self.display, self.size, self.seed = Path(folder), display, size, seed
+        self.world = self.folder / f"world-{seed}"
+        if self.world.exists():
+            shutil.rmtree(self.world)  # always a fresh world: same seed, same land, nothing dug before
+        mod = self.world / "worldmods" / "aiwood"
+        shutil.copytree(HERE / "aiwood", mod)
+        (self.world / "world.mt").write_text(
+            "gameid = minetest_game\nbackend = sqlite3\nplayer_backend = sqlite3\nauth_backend = sqlite3\n"
+            "mod_storage_backend = sqlite3\ncreative_mode = false\nenable_damage = false\nload_mod_aiwood = true\n"
+        )
+        conf = {
+            "screen_w": size[0], "screen_h": size[1], "fullscreen": "false", "enable_sound": "false",
+            "viewing_range": view_range, "fps_max": fps_max, "fps_max_unfocused": fps_max, "vsync": "false",
+            "fov": 72, "view_bobbing_amount": 0, "fall_bobbing_amount": 0, "pause_on_lost_focus": "false",
+            "hud_scaling": round(size[0] / 640, 3), "gui_scaling": round(size[0] / 800, 3), "mouse_sensitivity": 0.2,
+            "show_debug": "false", "enable_minimap": "false", "enable_fog": "true", "enable_clouds": "true",
+            "smooth_lighting": "true", "mg_name": mapgen, "fixed_map_seed": seed, "bind_address": "127.0.0.1",
+            "port": port, "dedicated_server_step": 0.05, "time_speed": 0, "world_start_time": 9000,
+            "enable_client_modding": "false", "secure.enable_security": "true", "server_announce": "false",
+            "keep_inventory": "true", "autojump": "false", "enable_build_where_you_stand": "false",
+            "continuous_forward": "false", "emergequeue_limit_generate": 256, "num_emerge_threads": 2,
+            "crosshair_alpha": 255, "node_highlighting": "box", "screenshot_path": str(self.folder),
+        }  # fmt: skip
+        if quality == "film":
+            conf |= {"enable_shaders": "true", "enable_waving_leaves": "true", "enable_waving_plants": "true",
+                     "enable_waving_water": "true", "leaves_style": "fancy", "mip_map": "true",
+                     "anisotropic_filter": "true"}  # fmt: skip
+        else:
+            conf |= {"leaves_style": "fancy", "enable_shaders": "true"}
+        conf |= extra or {}
+        self.conf = self.folder / f"world-{seed}.conf"
+        self.conf.write_text("".join(f"{k} = {v}\n" for k, v in conf.items()))
+        self.log = self.folder / f"world-{seed}.log"
+        self.port, self.n, self.game, self.xvfb = port, 0, None, None
+
+    # -- start / stop ------------------------------------------------------------------------------------------
+    def start(self):
+        env = {**os.environ, "DISPLAY": self.display, "LIBGL_ALWAYS_SOFTWARE": "1", "HOME": str(self.folder)}
+        w, h = self.size
+        self.xvfb = subprocess.Popen(["Xvfb", self.display, "-screen", "0", f"{w}x{h}x24", "-nolisten", "tcp"],
+                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)  # fmt: skip
+        time.sleep(1.0)
+        self.game = subprocess.Popen(
+            [MINETEST, "--go", "--world", str(self.world), "--name", "player", "--config", str(self.conf),
+             "--port", str(self.port), "--logfile", ""],
+            env=env, stdout=open(self.log, "w"), stderr=subprocess.STDOUT, start_new_session=True,
+        )  # fmt: skip
+        t = time.time()
+        while time.time() - t < 90:
+            if self.game.poll() is not None:
+                raise RuntimeError(f"Luanti stopped, see {self.log}")
+            try:
+                if self.cmd("ping", timeout=3).get("player"):
+                    break
+            except TimeoutError:
+                pass
+        else:
+            raise RuntimeError("Luanti did not get a player in 90 s")
+        from Xlib import X, XK
+        from Xlib import display as xd
+
+        import mss
+
+        self.X, self.XK, self.d = X, XK, xd.Display(self.display)
+        self.win = self._find_window()
+        self.focus()
+        self.sct = mss.mss(display=self.display)
+        self.box = {"left": 0, "top": 0, "width": w, "height": h}
+        return self
+
+    def _find_window(self):
+        def walk(win):
+            try:
+                name = win.get_wm_name() or ""
+            except Exception:  # noqa: BLE001
+                name = ""
+            if "inetest" in str(name) or "uanti" in str(name):
+                return win
+            for c in win.query_tree().children:
+                r = walk(c)
+                if r is not None:
+                    return r
+            return None
+
+        win = walk(self.d.screen().root)
+        if win is None:
+            raise RuntimeError("Luanti window not found")
+        return win
+
+    def focus(self):
+        self.win.set_input_focus(self.X.RevertToParent, self.X.CurrentTime)
+        self.d.sync()
+
+    def close(self):
+        for p, group in ((self.game, True), (self.xvfb, False)):
+            if p is None or p.poll() is not None:
+                continue
+            try:
+                os.killpg(p.pid, signal.SIGTERM) if group else p.terminate()
+                p.wait(10)
+            except (ProcessLookupError, subprocess.TimeoutExpired, OSError):
+                p.kill()
+
+    def __enter__(self):
+        try:
+            return self.start()
+        except BaseException:
+            self.close()
+            raise
+
+    def __exit__(self, *_):
+        self.close()
+
+    # -- the player's eyes and hands (all the AI ever gets) -------------------------------------------------------
+    def shot(self) -> np.ndarray:
+        """The game picture, RGB uint8."""
+        im = self.sct.grab(self.box)
+        return np.frombuffer(im.rgb, np.uint8).reshape(im.height, im.width, 3)
+
+    def _key(self, name, press):
+        from Xlib.ext import xtest
+
+        code = self.d.keysym_to_keycode(self.XK.string_to_keysym(name))
+        xtest.fake_input(self.d, self.X.KeyPress if press else self.X.KeyRelease, code)
+        self.d.sync()
+
+    def key_down(self, name):
+        self._key(name, True)
+
+    def key_up(self, name):
+        self._key(name, False)
+
+    def button(self, n, press):
+        from Xlib.ext import xtest
+
+        xtest.fake_input(self.d, self.X.ButtonPress if press else self.X.ButtonRelease, n)
+        self.d.sync()
+
+    def mouse(self, dx: int, dy: int):
+        """Move the mouse by (dx, dy) pixels, like a hand would."""
+        from Xlib.ext import xtest
+
+        if dx or dy:
+            xtest.fake_input(self.d, self.X.MotionNotify, 1, x=int(dx), y=int(dy))
+            self.d.sync()
+
+    # -- development door: teleport, labels, scoring -------------------------------------------------------------
+    def cmd(self, op, timeout=30.0, **kw) -> dict:
+        self.n += 1
+        ans = self.world / f"ans-{self.n}.json"
+        tmp = self.world / "cmd.tmp"
+        tmp.write_text(json.dumps({"id": self.n, "op": op, **kw}))
+        tmp.replace(self.world / "cmd.json")
+        t = time.time()
+        while time.time() - t < timeout:
+            if ans.exists():
+                try:
+                    r = json.loads(ans.read_text())
+                except ValueError:
+                    time.sleep(0.01)
+                    continue
+                ans.unlink()
+                if "error" in r:
+                    raise RuntimeError(f"aiwood {op}: {r['error']}")
+                return r
+            time.sleep(0.01)
+        raise TimeoutError(f"aiwood {op}")
