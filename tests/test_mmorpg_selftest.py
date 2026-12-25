@@ -39,7 +39,9 @@ def test_pretend_player_presses_what_the_scene_asks_for():
 def test_ci_builds_installs_and_starts_the_exe_from_ultimate():
     text = WORKFLOW.read_text(encoding="utf-8")
     assert "branches: [ master, develop, ultimate ]" in text
-    assert "installed_app_smoke.ps1" in text and "cargo test --release" in text
+    assert "installed_app_smoke.ps1" in text
+    ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    assert "run: cargo test" in ci  # the desktop shell's own tests run on every pull request
     # only master publishes the nightly installer; ultimate keeps a build artifact
     nightly = text.split("- name: Upload installer EXE to Nightly Release", 1)[1]
     assert "if: github.ref == 'refs/heads/master'" in nightly[:200]

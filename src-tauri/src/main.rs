@@ -7583,6 +7583,8 @@ mod tests {
                 recent_errors: Mutex::new(std::collections::VecDeque::with_capacity(MAX_ERRORS)),
                 current_sidecar_job: Mutex::new(None),
                 sidecar_startup_failed: std::sync::atomic::AtomicBool::new(false),
+                early_log: Mutex::new(std::collections::VecDeque::with_capacity(EARLY_LOG_CAP)),
+                last_launch_report: Mutex::new(None),
             }),
         };
         assert!(state.inner.current_process.lock().unwrap().is_none());
