@@ -30,6 +30,16 @@ class QuestFlare(flare_run.Flare):
         for k, v in self.settings.items():
             lines = [f"{k}={v}" if ln.split("=", 1)[0] == k else ln for ln in lines]
         st.write_text("\n".join(lines) + "\n")
+        # a previous run's screen on the same display must be fully gone (its lock file too), else the game cannot
+        # open a window ("Flare window did not appear" on every other run, 2026-12-25)
+        n = self.display.lstrip(":")
+        subprocess.run(["pkill", "-f", f"Xvfb {self.display}"], check=False)
+        for _ in range(20):
+            if not Path(f"/tmp/.X{n}-lock").exists():
+                break
+            time.sleep(0.25)
+        Path(f"/tmp/.X{n}-lock").unlink(missing_ok=True)
+        Path(f"/tmp/.X11-unix/X{n}").unlink(missing_ok=True)
         self.xvfb = subprocess.Popen(["Xvfb", self.display, "-screen", "0", "1280x720x24"],
                                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)  # fmt: skip
         time.sleep(1.5)
