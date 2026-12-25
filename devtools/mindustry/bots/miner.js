@@ -1,4 +1,4 @@
-// BOT-MMORPG-AI Mindustry bot v7 "miner" (docs/mindustry-task.md). Runs in the server's own JavaScript console.
+// BOT-MMORPG-AI Mindustry bot v8 "miner" (docs/mindustry-task.md). Runs in the server's own JavaScript console.
 // Fair play: one builder unit (alpha, the unit a player gets, respawned at the core like a player's), normal build
 // plans that cost core items. No instant builds, no free items, no map editing.
 var BOT = {team: Team.sharded, every: 60, n: 0, unit: null, reserved: {}, drills: 0, log: [], routers: [], trunk: [], copperDrills: [], maxDrills: 14, firstDuo: false, noDrill: 0};
@@ -78,8 +78,45 @@ BOT.newRouter = function(){
   if (!best) return false;
   BOT.unit.addBuild(new BuildPlan(best[0], best[1], best[2], Blocks.router)); BOT.routers.push([best[0], best[1]]); return true;
 };
+// v8: carry copper by hand from the core to empty turrets, as players do: take a stack next to the core (never more than
+// the unit can hold), fly over, drop it in next to the turret. Nothing is moved from a distance.
+BOT.go = function(x, y){ var ctl = BOT.unit.controller(); if (ctl.command != UnitCommand.moveCommand) ctl.command = UnitCommand.moveCommand; ctl.commandPosition(new Vec2(x, y)); };
+BOT.near = function(b){ return BOT.unit.within(b, Vars.itemTransferRange + b.block.size * 4); };
+BOT.emptyDuo = function(){
+  var best = null, bd = 1e9, c = BOT.core();
+  Vars.state.teams.get(BOT.team).buildings.each(function(b){
+    if (b.block != Blocks.duo || b.totalAmmo > 2 || !b.within(c, 240)) return;
+    var d = b.dst2(BOT.unit); if (d < bd) { bd = d; best = b; }
+  });
+  return best;
+};
+BOT.deliver = function(){  // true while it is busy carrying
+  var u = BOT.unit, c = BOT.core(), t = BOT.emptyDuo();
+  if (!t) return false;
+  if (u.stack.item != Items.copper || u.stack.amount < 6){
+    var take = Math.min(u.type.itemCapacity, BOT.copper() - 10);
+    if (take < 12) return false;
+    if (!BOT.near(c)) { BOT.go(c.x, c.y); return true; }
+    c.removeStack(Items.copper, take); u.clearItem(); u.addItem(Items.copper, take); BOT.taken = (BOT.taken || 0) + take; return true;
+  }
+  if (!BOT.near(t)) { BOT.go(t.x, t.y); return true; }
+  var n = t.acceptStack(Items.copper, u.stack.amount, u);
+  if (n > 0) { t.handleStack(Items.copper, n, u); u.stack.amount -= n; BOT.fed = (BOT.fed || 0) + 1; }
+  return n > 0;
+};
+BOT.ringDuo = function(){
+  var c = BOT.core(), cx = c.tileX(), cy = c.tileY();
+  for (var r = 4; r <= 9; r++) for (var a = 0; a < 16; a++){
+    var x = cx + Math.round(r * Math.cos(a * Math.PI / 8)), y = cy + Math.round(r * Math.sin(a * Math.PI / 8));
+    if ((x + y) % 2 == 0 && BOT.free(x, y, Blocks.duo)) { BOT.plan(x, y, 0, Blocks.duo); return true; }  // gaps stay open for conveyors
+  }
+  return false;
+};
 BOT.step = function(){
   if (!BOT.core() || !BOT.ensureUnit()) return;
+  // enemies on the map, or copper to spare: first fill the empty turrets
+  BOT.busy = BOT.unit.plans.size == 0 && (Vars.state.enemies > 0 || BOT.copper() >= 150) && BOT.deliver();
+  if (BOT.busy) return;
   // v7: with nothing to build, the unit mines copper itself with the game's own "mine" command, as players do
   var ctl = BOT.unit.controller(), want = BOT.unit.plans.size > 0 ? UnitCommand.moveCommand : UnitCommand.mineCommand;
   if (ctl.command != want) { ctl.command = want; if (want == UnitCommand.mineCommand) ctl.setStance(ItemUnitStance.getByItem(Items.copper)); }
@@ -107,6 +144,8 @@ BOT.step = function(){
     // v4: no router side left: a duo fed straight by a copper drill
     for (var q = 0; q < BOT.copperDrills.length; q++){ var cd = BOT.copperDrills[q], u = BOT.duoNear(cd[0], cd[1]); if (u) { BOT.plan(u[0], u[1], 0, Blocks.duo); BOT.buys++; return; } }
   }
+  // v8: copper to spare and no fed place left: a turret in a ring around the core, filled by hand
+  if (cu >= 120 && (BOT.drills >= 4 || BOT.noDrill >= 3) && BOT.ringDuo()) return;
   if (BOT.drills >= BOT.maxDrills) return;  // v4: no endless drills while the core goes unguarded
   var ore = (BOT.drills % 3 == 2) ? Blocks.oreLead : Blocks.oreCopper;
   var d = BOT.findDrill(ore) || BOT.findDrill(Blocks.oreCopper);
@@ -126,6 +165,6 @@ BOT.step = function(){
   if (BOT.oreUnder(d[0], d[1], Blocks.oreCopper) >= 3) BOT.copperDrills.push([d[0], d[1]]);
   BOT.drills++; BOT.buys = (BOT.buys || 0) + 1;
 };
-BOT.listener = function(){ if (++BOT.n % BOT.every == 0) { try { BOT.step(); } catch (e) { Log.info("BOT error " + e); } } };
+BOT.listener = function(){ if (++BOT.n % (BOT.busy ? 10 : BOT.every) == 0) { try { BOT.step(); } catch (e) { Log.info("BOT error " + e); } } };
 Events.run(Trigger.update, BOT.listener);
-"miner bot v7 loaded";
+"miner bot v8 loaded";
