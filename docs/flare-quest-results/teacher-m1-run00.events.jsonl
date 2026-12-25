@@ -1,0 +1,6 @@
+{"t": 12.86, "step": "start", "map": "arrival"}
+{"t": 35.65, "step": "map", "reached": "maps/river_trail.txt", "ok": true}
+{"t": 151.35, "step": "map", "reached": "maps/perdition_harbor.txt", "ok": true}
+{"t": 165.74, "step": "at_udana", "pos": [9.08071, 13.7293]}
+{"t": 175.69, "step": "talked"}
+{"t": 186.19, "step": "saved", "accepted": true}

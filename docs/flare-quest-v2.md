@@ -74,3 +74,9 @@ CC-BY-SA) is the existing test world; v1 only *recognises* screens (`autoteach-f
   arrow through her lines, step back onto the harbour's west exit (map change = save): the save file reads
   `campaign=empyrean_backstory,emp_krolan_init,emp_arrival`. `devtools/flare_quest/quest.py` runs it with per-step
   events (`events.jsonl`, times) and a result; reliability over 10 runs is being measured before any lesson is recorded.
+- **Teacher reliability, M1 (2026-12-25 ~02:00 UTC): 10 / 10 runs accepted the quest** (save file shows
+  `emp_krolan_init` every time), 181-201 s per run. (A first batch failed to open the game window on every other run:
+  the previous run's virtual screen was still there; fixed before this batch, which is the one reported.) Data:
+  `docs/flare-quest-results/teacher-m1.jsonl`, one run's per-step events with times:
+  `teacher-m1-run00.events.jsonl`. Next: record 15-20 lessons (pictures + keys, developer-console moments left out,
+  its area masked), then the student (recent frames + quest step) and DAgger.
