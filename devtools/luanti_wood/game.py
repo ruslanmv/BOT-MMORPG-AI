@@ -25,11 +25,20 @@ MINETEST = shutil.which("minetest") or "/usr/games/minetest"
 
 class Game:
     def __init__(self, folder, seed: int, *, display=":97", port=30100, size=(640, 360), view_range=70, fps_max=60,
-                 quality="plain", mapgen="v7", extra=None):  # fmt: skip
-        self.folder, self.display, self.size, self.seed = Path(folder), display, size, seed
+                 quality="plain", mapgen="v7", speed=1.0, extra=None):  # fmt: skip
+        """``speed`` < 1 runs the whole world in slow motion (walking, jumping, falling, digging), so that a computer
+        without a graphics card can film every picture; the film is then played back at normal speed."""
+        self.folder, self.display, self.size, self.seed = (
+            Path(folder),
+            display,
+            size,
+            seed,
+        )
         self.world = self.folder / f"world-{seed}"
         if self.world.exists():
-            shutil.rmtree(self.world)  # always a fresh world: same seed, same land, nothing dug before
+            shutil.rmtree(
+                self.world
+            )  # always a fresh world: same seed, same land, nothing dug before
         mod = self.world / "worldmods" / "aiwood"
         shutil.copytree(HERE / "aiwood", mod)
         (self.world / "world.mt").write_text(
@@ -40,14 +49,20 @@ class Game:
             "screen_w": size[0], "screen_h": size[1], "fullscreen": "false", "enable_sound": "false",
             "viewing_range": view_range, "fps_max": fps_max, "fps_max_unfocused": fps_max, "vsync": "false",
             "fov": 72, "view_bobbing_amount": 0, "fall_bobbing_amount": 0, "pause_on_lost_focus": "false",
-            "hud_scaling": round(size[0] / 640, 3), "gui_scaling": round(size[0] / 800, 3), "mouse_sensitivity": 0.2,
+            "hud_scaling": round(size[0] / 1280, 3), "gui_scaling": round(size[0] / 1280, 3), "mouse_sensitivity": 0.2,
             "show_debug": "false", "enable_minimap": "false", "enable_fog": "true", "enable_clouds": "true",
             "smooth_lighting": "true", "mg_name": mapgen, "fixed_map_seed": seed, "bind_address": "127.0.0.1",
             "port": port, "dedicated_server_step": 0.05, "time_speed": 0, "world_start_time": 9000,
             "enable_client_modding": "false", "secure.enable_security": "true", "server_announce": "false",
-            "keep_inventory": "true", "autojump": "false", "enable_build_where_you_stand": "false",
+            "keep_inventory": "true", "autojump": "true", "enable_build_where_you_stand": "false",
+            "movement_speed_walk": 4.0 * speed, "movement_speed_jump": 6.5 * speed, "movement_speed_crouch": 1.35 * speed,
+            "movement_speed_climb": 3.0 * speed, "movement_speed_fast": 20.0 * speed,
+            "movement_gravity": 9.81 * speed**2, "movement_acceleration_default": 3.0 * speed**2,
+            "movement_acceleration_air": 2.0 * speed**2, "movement_liquid_fluidity": 1.0 * speed,
+            "movement_liquid_sink": 10.0 * speed, "aiwood_speed": speed,
             "continuous_forward": "false", "emergequeue_limit_generate": 256, "num_emerge_threads": 2,
-            "crosshair_alpha": 255, "node_highlighting": "box", "screenshot_path": str(self.folder),
+            "max_simultaneous_block_sends_per_client": 200, "max_packets_per_iteration": 4096,
+            "block_send_optimize_distance": 9, "server_map_save_interval": 600, "crosshair_alpha": 255, "node_highlighting": "box", "screenshot_path": str(self.folder),
         }  # fmt: skip
         if quality == "film":
             conf |= {"enable_shaders": "true", "enable_waving_leaves": "true", "enable_waving_plants": "true",
@@ -63,7 +78,12 @@ class Game:
 
     # -- start / stop ------------------------------------------------------------------------------------------
     def start(self):
-        env = {**os.environ, "DISPLAY": self.display, "LIBGL_ALWAYS_SOFTWARE": "1", "HOME": str(self.folder)}
+        env = {
+            **os.environ,
+            "DISPLAY": self.display,
+            "LIBGL_ALWAYS_SOFTWARE": "1",
+            "HOME": str(self.folder),
+        }
         w, h = self.size
         self.xvfb = subprocess.Popen(["Xvfb", self.display, "-screen", "0", f"{w}x{h}x24", "-nolisten", "tcp"],
                                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)  # fmt: skip
@@ -84,12 +104,14 @@ class Game:
                 pass
         else:
             raise RuntimeError("Luanti did not get a player in 90 s")
-        from Xlib import X, XK
+        import mss
+        from Xlib import XK, X
         from Xlib import display as xd
 
-        import mss
-
         self.X, self.XK, self.d = X, XK, xd.Display(self.display)
+        self.dm = xd.Display(
+            self.display
+        )  # the mouse has its own line: python-xlib connections are not thread-safe
         self.win = self._find_window()
         self.focus()
         self.sct = mss.mss(display=self.display)
@@ -161,7 +183,9 @@ class Game:
     def button(self, n, press):
         from Xlib.ext import xtest
 
-        xtest.fake_input(self.d, self.X.ButtonPress if press else self.X.ButtonRelease, n)
+        xtest.fake_input(
+            self.d, self.X.ButtonPress if press else self.X.ButtonRelease, n
+        )
         self.d.sync()
 
     def mouse(self, dx: int, dy: int):
@@ -169,8 +193,8 @@ class Game:
         from Xlib.ext import xtest
 
         if dx or dy:
-            xtest.fake_input(self.d, self.X.MotionNotify, 1, x=int(dx), y=int(dy))
-            self.d.sync()
+            xtest.fake_input(self.dm, self.X.MotionNotify, 1, x=int(dx), y=int(dy))
+            self.dm.flush()
 
     # -- development door: teleport, labels, scoring -------------------------------------------------------------
     def cmd(self, op, timeout=30.0, **kw) -> dict:

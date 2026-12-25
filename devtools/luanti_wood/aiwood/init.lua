@@ -10,6 +10,20 @@ local state_f = nil
 local t0 = minetest.get_us_time()
 
 local function now() return (minetest.get_us_time() - t0) / 1e6 end
+
+-- A clean screen (no join messages), and slow-motion digging when the world runs in slow motion for filming.
+minetest.get_server_status = function() return "" end
+minetest.send_join_message = function() end
+local speed = tonumber(minetest.settings:get("aiwood_speed") or "1") or 1
+if speed ~= 1 then
+  minetest.register_on_mods_loaded(function()
+    local caps = table.copy(minetest.registered_items[""].tool_capabilities)
+    for _, g in pairs(caps.groupcaps) do
+      for i, v in pairs(g.times) do g.times[i] = v / speed end
+    end
+    minetest.override_item("", {tool_capabilities = caps})
+  end)
+end
 local function me() return minetest.get_connected_players()[1] end
 
 local function answer(id, data)
@@ -138,6 +152,25 @@ function ops.look(id, o)
   answer(id, {ok = true})
 end
 
+-- Stand somewhere (y = nil: on the ground there) and look; refuses places inside blocks.
+function ops.place(id, o)
+  local y = o.y
+  if not y then
+    local gy = ground(math.floor(o.x + 0.5), math.floor(o.z + 0.5), 110, -8)
+    if not gy then answer(id, {ok = false}); return end
+    y = gy + 0.51
+  end
+  for h = 0, 1 do
+    local n = minetest.get_node({x = math.floor(o.x + 0.5), y = math.floor(y + 0.5) + h, z = math.floor(o.z + 0.5)}).name
+    if n ~= "air" and kind_of(n) ~= "skip" then answer(id, {ok = false}); return end
+  end
+  local p = me()
+  p:set_pos({x = o.x, y = y, z = o.z})
+  p:set_look_horizontal(o.yaw)
+  p:set_look_vertical(o.pitch)
+  answer(id, {ok = true})
+end
+
 function ops.state(id, o) answer(id, state(me())) end
 
 function ops.label(id, o)
@@ -158,9 +191,8 @@ end
 
 function ops.time(id, o) minetest.set_timeofday(o.tod); answer(id, {ok = true}) end
 
-function ops.physics(id, o) -- slow-motion filming: the whole player runs at o.s of normal speed
-  local s = o.s or 1
-  me():set_physics_override({speed = s, jump = s, gravity = s * s})
+function ops.chop(id, o) -- recording only: take some logs out, as if someone had punched them already
+  for _, q in ipairs(o.logs or {}) do minetest.remove_node({x = q[1], y = q[2], z = q[3]}) end
   answer(id, {ok = true})
 end
 
@@ -189,6 +221,52 @@ function ops.survey(id, o)
         if #spots >= (o.spots or 60) then break end
       end
       answer(id, {trunks = out, n_trunks = #trunks, spots = spots})
+    end)
+  end)
+end
+
+-- Biome names and likely ground levels of many places, without generating them.
+function ops.biomes(id, o)
+  local out = {}
+  for i, q in ipairs(o.at) do
+    local b = minetest.get_biome_data({x = q[1], y = 6, z = q[2]})
+    out[i] = {b and minetest.get_biome_name(b.biome) or "?", minetest.get_spawn_level(q[1], q[2]) or false}
+  end
+  answer(id, {biomes = out})
+end
+
+-- The whole ground map around (x, z) in one answer: height of the top block of every column (or -1000 - kind when the
+-- top is leaves (2), a trunk (3) or water (4)), plus every trunk block.
+function ops.surface(id, o)
+  local r, y0, y1 = o.r or 48, o.y0 or -8, o.y1 or 110
+  local p1, p2 = {x = o.x - r, y = y0, z = o.z - r}, {x = o.x + r, y = y1, z = o.z + r}
+  minetest.emerge_area(p1, p2, function(_, _, left)
+    if left > 0 then return end
+    minetest.after(0.1, function()
+      local vm = minetest.get_voxel_manip()
+      local e1, e2 = vm:read_from_map(p1, p2)
+      local data, area, by_id = vm:get_data(), VoxelArea:new({MinEdge = e1, MaxEdge = e2}), {}
+      local h, n = {}, 0
+      for z = p1.z, p2.z do
+        for x = p1.x, p2.x do
+          local v = -2000
+          for y = y1, y0, -1 do
+            local c = data[area:index(x, y, z)]
+            local k = by_id[c]
+            if not k then
+              local name = minetest.get_name_from_content_id(c)
+              k = (name == "air" or name == "ignore") and "skip" or kind_of(name)
+              by_id[c] = k
+            end
+            if k ~= "skip" then v = (k == "solid") and y or (-1000 - tonumber(code[k])); break end
+          end
+          n = n + 1
+          h[n] = v
+        end
+      end
+      local out = {}
+      for i, q in ipairs(minetest.find_nodes_in_area(p1, p2, {"group:tree"})) do out[i] = {q.x, q.y, q.z} end
+      answer(id, {heights = h, trunks = out})
     end)
   end)
 end
