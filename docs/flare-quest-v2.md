@@ -80,3 +80,13 @@ CC-BY-SA) is the existing test world; v1 only *recognises* screens (`autoteach-f
   `docs/flare-quest-results/teacher-m1.jsonl`, one run's per-step events with times:
   `teacher-m1-run00.events.jsonl`. Next: record 15-20 lessons (pictures + keys, developer-console moments left out,
   its area masked), then the student (recent frames + quest step) and DAgger.
+
+## Student M1 test (rule written 2026-12-25 ~02:30 UTC, before any student is trained)
+- Lessons: 16 teacher runs recorded with `quest.py --lessons` (pictures while the console is closed; only the 16 px
+  dev crosshair masked; labels none / 8 directions / clicks on an 8x6 grid).
+- Student: trained with the product's AutoTeach pipeline (`train_from_sim.py flare_quest`, plan check, held-out test,
+  gate). Plays from pictures only (`student.py`): no developer console, no positions, no save-file reads to decide.
+- Test, run once after freezing: **10 fresh runs**, 5 minutes each; success = the save file shows `emp_krolan_init`.
+  Baselines on 10 runs each: `replay` (lesson00's actions by its own order, ignoring the screen) and `random`.
+- **M1 passes if the student accepts the quest in ≥ 6 of 10 runs AND in more runs than `replay`.** (The owner's
+  final-quest rule, applied to the first milestone.) Otherwise more lessons / DAgger, then a new frozen test.
