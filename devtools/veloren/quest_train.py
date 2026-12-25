@@ -20,15 +20,48 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import quest_net as qn  # noqa: E402
 
 
+def route_lesson(
+    r: np.ndarray, s: np.ndarray, d: np.ndarray, jump: np.ndarray
+) -> tuple:
+    """From the teacher's planned route (N, 24, 3; 127 = empty): the cells it crosses on the patch, and a steadier step.
+
+    The teacher's own next step points at the very next block and flickers; the first route block at least 1.8 m away
+    says where the way really goes. Jumps keep the teacher's own direction."""
+    n, half = len(r), qn.SIDE // 2
+    on = r[:, :, 0] != 127
+    x, y = r[:, :, 0].astype(int), r[:, :, 1].astype(int)
+    inside = on & (abs(x) <= half) & (abs(y) <= half)
+    mask = np.zeros((n, qn.SIDE, qn.SIDE), np.uint8)
+    row = np.broadcast_to(np.arange(n)[:, None], on.shape)
+    mask[row[inside], y[inside] + half, x[inside] + half] = 1
+    ax, ay = x - s[:, 16, None], y - s[:, 17, None]
+    far = on & (np.hypot(ax, ay) >= 1.8)
+    k = far.argmax(1)
+    use = far.any(1) & (jump == 0)
+    a = np.arctan2(ay[np.arange(n), k], ax[np.arange(n), k])
+    steady = np.round(a / (2 * np.pi) * qn.N_DIR).astype(int) % qn.N_DIR
+    return mask, np.where(use, steady, d).astype(np.int8)
+
+
 def load(folders: list) -> tuple:
+    """All steps of some recordings. The route mask travels as bit 2 of `w`, bit 3 says whether there is a route."""
     parts = {k: [] for k in ("h", "w", "s", "d", "j", "v")}
-    val = []  # and steps without any ground (land not loaded yet) are left out
+    val = []  # steps without any ground (land not loaded yet) are left out
     for f in sorted(p for d in folders for p in Path(d).glob("b*.npz")):
         with np.load(f, allow_pickle=False) as z:
             ok = z["h"].reshape(len(z["d"]), -1).max(1) > -13
             n = int(ok.sum())
+            got = {k: z[k][ok] for k in parts}
+            if "r" in z.files:
+                r = z["r"][ok]
+                mask, got["d"] = route_lesson(r, got["s"], got["d"], got["j"])
+                got["w"] = (
+                    got["w"]
+                    | (mask << 2)
+                    | ((r[:, 1, 0] != 127).astype(np.uint8)[:, None, None] << 3)
+                )
             for k in parts:
-                parts[k].append(z[k][ok])
+                parts[k].append(got[k])
         bot = f"{f.parent.name}/{f.name.split('-')[0]}"
         val.append(
             np.full(n, int(hashlib.sha256(bot.encode()).hexdigest(), 16) % 10 == 0)
@@ -114,7 +147,7 @@ def main(argv=None) -> int:
         with torch.no_grad():
             for b in va.split(4096):
                 out, d, j = (
-                    net(t["h"][b], t["w"][b], t["s"][b]),
+                    net(t["h"][b], t["w"][b] & 3, t["s"][b]),
                     t["d"][b].long(),
                     t["j"][b] > 0,
                 )
@@ -133,7 +166,7 @@ def main(argv=None) -> int:
         return {"same": round(hit / len(va), 4), "within_22deg": round(near / len(va), 4),
                 "jump_f1": round(2 * jh / max(1, jt + jp), 4)}  # fmt: skip
 
-    hist = []
+    hist, ten = [], torch.tensor(10.0, device=dev)
     for ep in range(a.epochs):
         net.train()
         tot = 0.0
@@ -146,7 +179,12 @@ def main(argv=None) -> int:
                 int(rnd.integers(4)),
                 bool(rnd.integers(2)),
             )
-            loss = loss_of(net(h, w, s), d, t["j"][b], t["v"][b])
+            out, drawn = net(h, w & 3, s, with_route=True)
+            lesson, has = ((w >> 2) & 1).float(), ((w >> 3) & 1)[:, 0, 0].float()
+            way = F.binary_cross_entropy_with_logits(
+                drawn, lesson, pos_weight=ten, reduction="none"
+            ).mean((1, 2))
+            loss = loss_of(out, d, t["j"][b], t["v"][b]) + 3.0 * (way * has).mean()
             opt.zero_grad()
             loss.backward()
             torch.nn.utils.clip_grad_norm_(net.parameters(), 1.0)

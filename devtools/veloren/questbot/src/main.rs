@@ -318,7 +318,15 @@ fn main() {
                 taught = None;
             }
             if tick % every == 0 {
-                observe(&client, tick, taught.as_ref().map(|t| &t.0));
+                // the teacher's planned route, a lesson for the learner: up to 24 blocks ahead
+                let route: Vec<[i32; 3]> = if taught.is_some() {
+                    chaser.get_route().map_or(Vec::new(), |r| {
+                        r.get_path().iter().skip(r.next_idx()).take(24).map(|p| p.into_array()).collect()
+                    })
+                } else {
+                    Vec::new()
+                };
+                observe(&client, tick, taught.as_ref().map(|t| &t.0), &route);
             }
         }
         clock.tick();
@@ -358,7 +366,7 @@ fn teach(client: &Client, chaser: &mut Chaser, sub: Option<Vec3<f32>>) -> Option
         .map(|(b, sp, stuck)| json!([b.x, b.y, b.z, sp, stuck]))
 }
 
-fn observe(client: &Client, tick: u64, teacher: Option<&Value>) {
+fn observe(client: &Client, tick: u64, teacher: Option<&Value>, route: &[[i32; 3]]) {
     let Some(pos) = client.position() else { return };
     let ecs = client.state().ecs();
     let me = client.entity();
@@ -415,7 +423,7 @@ fn observe(client: &Client, tick: u64, teacher: Option<&Value>) {
     let ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64());
     out(json!({"t": "obs", "sent": ms, "tick": tick, "time": time.0, "pos": pos.into_array(), "vel": vel.into_array(),
         "ground": on_ground, "wall": on_wall, "water": in_liquid, "hp": hp.as_ref().map(|h| h.fraction()),
-        "dead": hp.is_some_and(|h| h.is_dead), "energy": en, "glide": client.is_gliding(), "h": h, "w": w, "teacher": teacher,
+        "dead": hp.is_some_and(|h| h.is_dead), "energy": en, "glide": client.is_gliding(), "h": h, "w": w, "teacher": teacher, "route": route,
         "seen": seen, "coins": coins, "map": mk,
         "state": client.current::<comp::CharacterState>().map(|c| format!("{c:?}").chars().take(18).collect::<String>())}));
 }

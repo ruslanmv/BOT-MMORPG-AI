@@ -106,3 +106,39 @@ def test_character_lets_go_of_a_wall_only_when_the_way_leads_down():
     for x in (13, 14):
         h[12 * 25 + x] = -13
     assert not p.should_let_go(o, 1, 0)  # too deep: a fall like that hurts
+
+
+def test_route_lesson_marks_the_way_and_steadies_the_step():
+    np = pytest.importorskip("numpy")
+    t, n = _load("quest_train"), _load("quest_net")
+    r = np.full((2, 24, 3), 127, np.int8)
+    r[0, :4] = [
+        [0, 1, 0],
+        [0, 2, 0],
+        [0, 3, 0],
+        [1, 3, 0],
+    ]  # first north although the next block flickers east
+    mask, d = t.route_lesson(
+        r,
+        np.zeros((2, n.N_SCALAR), np.float32),
+        np.array([0, 5], np.int8),
+        np.array([0, 0]),
+    )
+    assert mask[0].sum() == 4 and mask[0, 13, 12] == 1 and mask[1].sum() == 0
+    assert d.tolist() == [
+        n.direction_class(0, 1),
+        5,
+    ]  # no route: the teacher's own step stays
+
+
+def test_plan_walks_around_a_wall():
+    torch = pytest.importorskip("torch")
+    n = _load("quest_net")
+    h = torch.zeros(1, 25, 25)
+    h[0, 4:, 14] = 7  # a wall to the east, open only at the south end (small y)
+    s = torch.zeros(1, n.N_SCALAR)
+    s[0, 0], s[0, 2] = 1.0, 8 / 60  # goal 8 m east, behind the wall
+    cost, moves = n.plan(h, torch.zeros(1, 25, 25, dtype=torch.uint8), s)
+    way, _ = n.hint(cost, moves)
+    assert float(cost[0, 12, 20]) < 1.0 < 12 < float(cost[0, 12, 12]) < 40
+    assert float(way[0, 1]) < -0.5  # go south first, not into the wall

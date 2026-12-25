@@ -29,14 +29,14 @@ import quest_player as qp  # noqa: E402
 
 def worker(k: int, port: int, a, end: float, stats: list, lock) -> None:
     rnd = random.Random(a.seed * 1000 + k)
-    rows = {k: [] for k in "hwsdjv"}
+    rows = {k: [] for k in "hwsdjvr"}
     n_file, walks = 0, 0
 
     def flush():
         nonlocal n_file
         if rows["d"]:
             np.savez_compressed(Path(a.out) / f"b{k:03d}-{n_file:03d}.npz", h=np.stack(rows["h"]), w=np.stack(rows["w"]),
-                                s=np.stack(rows["s"]), d=np.array(rows["d"], np.int8), v=np.array(rows["v"], np.uint8), j=np.array(rows["j"], np.uint8),
+                                s=np.stack(rows["s"]), d=np.array(rows["d"], np.int8), r=np.stack(rows["r"]), v=np.array(rows["v"], np.uint8), j=np.array(rows["j"], np.uint8),
                                 port=port)  # fmt: skip
             n_file += 1
             for v in rows.values():
@@ -77,6 +77,17 @@ def worker(k: int, port: int, a, end: float, stats: list, lock) -> None:
                                 rows[key].append(v)
                             rows["d"].append(qn.direction_class(t[0], t[1]))
                             rows["j"].append(int(t[2]))
+                            r = np.full(
+                                (24, 3), 127, np.int8
+                            )  # the teacher's route, relative to the character's block
+                            here = [
+                                math.floor(o["pos"][0]),
+                                math.floor(o["pos"][1]),
+                                round(o["pos"][2]),
+                            ]
+                            for i, n in enumerate(o.get("route") or []):
+                                r[i] = np.clip(np.subtract(n, here), -120, 120)
+                            rows["r"].append(r)
                             rows["v"].append(int(0.1 < math.hypot(t[0], t[1]) < 0.75))
                         act = t
                         if drives is student and student is not None:
