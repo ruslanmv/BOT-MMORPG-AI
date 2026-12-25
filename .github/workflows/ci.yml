@@ -6,6 +6,11 @@ on:
   pull_request:
     branches: [main, master, develop, ultimate]
 
+# A newer push to the same branch replaces an older run (never on master).
+concurrency:
+  group: ci-${{ github.ref == 'refs/heads/master' && github.run_id || github.ref }}
+  cancel-in-progress: true
+
 env:
   PYTHON_VERSION: "3.10"
 
@@ -57,6 +62,7 @@ jobs:
   test:
     name: Tests (Python ${{ matrix.python-version }}, ${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 40  # normally 5-10; a stuck test must not hold a runner for hours
     strategy:
       fail-fast: false
       matrix:
@@ -98,7 +104,7 @@ jobs:
 
       - name: Run tests with coverage
         run: |
-          uv run pytest tests/ -v --cov=src/bot_mmorpg --cov-report=xml --cov-report=term-missing
+          uv run pytest tests/ -v -o faulthandler_timeout=300 --cov=src/bot_mmorpg --cov-report=xml --cov-report=term-missing
         env:
           PYTHONPATH: ${{ github.workspace }}
 
