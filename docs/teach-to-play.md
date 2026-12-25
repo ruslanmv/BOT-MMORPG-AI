@@ -1,5 +1,10 @@
 # 🎮 Teach it to play (CarRacing first)
 
+> **Newest state (2026-12-25), "I'm the teacher" for any game:** every key and mouse button (97) is recorded, only from
+> your game window; the AI learns from all your recordings of that game, points and clicks, turns the camera, and you
+> find your recordings and AIs again after a restart. Details, tests and limits: `docs/mmorpg-production-review.md`.
+> Where a section below differs (fixed key layouts, 15 moves, one recording per AI), the newer page is right.
+
 The app could already **make** models (AutoTeach) and **play** downloaded playable models (▶ Play). This joins the
 two: a player teaches an AI to drive, trains it, tests it and presses ▶ Play, all inside the app, on their own PC.
 Everything is additive: My models, Download models, AutoTeach and ▶ Play work exactly as before.

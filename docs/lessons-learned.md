@@ -186,3 +186,11 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
 - **2026-12-24: a learned mouse needs a dead zone.** Offsets stored as (v + 1) / 2 make "still" = 0.5; a model's
   0.51 is ~25 px per decision on a 1280-px screen. Found only by running the full chain in a real game window
   (`devtools/play/mmorpg_chain_check.py`), as were the Linux Space/Tab gaps.
+
+## MMORPG chain (2026-12-25)
+- **A good picture score can hide bad play.** 0.91 on held-out pictures, but only 7% of the player's enemies beaten. Always
+  let the AI play a world that reacts before calling a training change better.
+- **Rare taps come too late** unless the pictures just before the tap also count as examples (training only, never the check).
+- **Give every output a fair weight.** The camera turn had a tenth of the weight, so the AI turned the wrong way.
+- **Test the installed app with its own Python.** `win32api` was missing only there, and a silent fallback hid it.
+- **Browser pages can open websockets to localhost.** Check Origin and Host, and never send saved keys to a page.
