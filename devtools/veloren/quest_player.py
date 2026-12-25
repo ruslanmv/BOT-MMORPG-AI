@@ -403,7 +403,7 @@ def time_limit(q: dict) -> float:
 
 
 def run_quest(
-    p: Player, max_m: float = 1500.0, find_s: float = 600.0, min_m: float = 200.0
+    p: Player, max_m: float = 1500.0, find_s: float = 600.0, min_m: float = 80.0
 ) -> dict:
     """One full quest. `won` comes only from the game's own reward."""
     t0 = time.time()
@@ -424,4 +424,5 @@ def run_quest(
     return {"won": won, "straight_m": round(math.dist(q["from"], q["target"])), "limit_s": round(time_limit(q)),
             "travel_s": round(time.time() - t1, 1), "reward": p.gifts[-1] if won else None, "person": q["name"],
             "coins": [coins0, p.obs["coins"]], "left_m": round(math.dist(p.obs["pos"][:2], q["target"])),
-            "walker": p.walker.kind, **({"error": p.bot.dead} if p.bot.dead else {})}  # fmt: skip
+            "delay_ms": round(1000 * sorted(p.delays or [0])[int(0.9 * (len(p.delays or [0]) - 1))]),
+        "walker": p.walker.kind, **({"error": p.bot.dead} if p.bot.dead else {})}  # fmt: skip

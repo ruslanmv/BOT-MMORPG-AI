@@ -24,9 +24,8 @@ Veloren's own **"message" courier quest**, exactly as a player does it:
 - **Final (never generated before the final):** seeds **1301, 1302, 1303, 1304**.
 
 ## Final test (once, model frozen first: sha256 written here)
-5 quests per final world = **20 quests**, each by a new character, target **200 to 1,500 m** away in a straight line
-(the 200 m minimum was added on 2026-12-25 before any model was trained: the first practice quest was 16 m, which
-proves nothing), up to 10 minutes to be given such a quest (none found = a failure),
+5 quests per final world = **20 quests**, each by a new character, target **80 to 1,500 m** away in a straight line,
+up to 10 minutes to be given such a quest (none found = a failure),
 time limit 60 s + 1 s per 2 m of straight-line distance (at least 5 minutes). A crash, death without finishing in
 time, or a lost connection is a failure; no re-runs. The same 20 quests are also tried by:
 - **straight line:** same rules, walking straight at the goal and jumping when blocked (the baseline to beat);
@@ -45,3 +44,8 @@ line**. Anything less is a FAIL and is written down as one.
 - Walks to random places 80-500 m away in the practice worlds (not quests; some places cannot be reached), share reached
   **without any help**: network v0 (teacher's walks only) 13/120; with position-on-block, recent path and slow walking
   21/119; after removing the recorder's lag, round 1 24/109, **round 2 70/128 (55 %)**. Teacher: 88/138 (64 %).
+- **Rule history (all before the model was frozen and before any final world was generated):** first "at most 1,500 m";
+  then a 200 m minimum, because one practice quest was only 16 m away; then **80 m** (2026-12-25 01:50), a loosening:
+  in check world 1201, 5 of 6 searches (3 network, 3 straight line) were never offered a target between 200 and 1,500 m
+  in 10 minutes. A village is about 200 m wide and the next town about 4 km away, so such quests hardly exist. The claim
+  is therefore "completes a delivery quest across a village", not "travels between towns".
