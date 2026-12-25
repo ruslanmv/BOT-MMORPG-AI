@@ -1,0 +1,91 @@
+"""The check of the player's own recordings (devtools/own_play): it must catch useless ones before anybody trains."""
+
+import importlib.util
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from bot_mmorpg.plugins.ai_training.dataset import DatasetWriter
+
+FILE = Path(__file__).resolve().parents[1] / "devtools" / "own_play" / "own_play.py"
+NAMES = ["key_w", "key_e", "mouse_left"]
+
+
+def _tool():
+    spec = importlib.util.spec_from_file_location("own_play", FILE)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+def _recording(
+    data, name, game, *, black=False, keys=True, frozen=False, camera=True, n=120
+):
+    rng = np.random.default_rng(len(name))
+    w = DatasetWriter(
+        data / "datasets",
+        f"me-{name}",
+        purpose="test",
+        game_id="g",
+        platform_id="p",
+        label_classes=["none", "forward"],
+        source="test",
+    )
+    frames = (
+        np.zeros((n, 90, 160, 3), np.uint8)
+        if black
+        else rng.integers(40, 200, (n, 90, 160, 3), dtype=np.uint8)
+    )
+    if frozen:
+        frames[:] = 90
+    acts = np.zeros((n, 3), np.uint8)
+    acts[:, 0] = 1 if keys else 0
+    mouse = np.full((n, 10), 0.5, np.float32)
+    if camera:
+        mouse[:, 2] = 0.6
+    w.add_episode("s01", frames, np.zeros(n, np.int64), provenance="human_recorded", label_mask=np.ones(n, bool),
+                  meta={"actions_file": "episodes/s01.actions.npz", "mouse_file": "episodes/s01.mouse.npz"})  # fmt: skip
+    np.savez_compressed(w.dir / "episodes" / "s01.actions.npz", actions=acts)
+    np.savez_compressed(w.dir / "episodes" / "s01.mouse.npz", mouse=mouse)
+    w.manifest["mmorpg_actions"] = {"space": "keys", "actions": NAMES}
+    w.manifest["game"] = game
+    w.save()
+
+
+def test_a_good_recording_passes_and_each_kind_of_useless_one_is_named(tmp_path):
+    _recording(tmp_path, "good", "My walk")
+    _recording(tmp_path, "black", "My walk", black=True)
+    _recording(tmp_path, "nokeys", "My walk", keys=False)
+    _recording(tmp_path, "menu", "My walk", frozen=True)
+    _recording(tmp_path, "pad", "My walk", camera=False)
+    _recording(tmp_path, "other", "My farming")  # another lesson: never mixed in
+    r = {
+        x["id"][3:]: " ".join(x["problems"])
+        for x in _tool().check(tmp_path, "my walk")["recordings"]
+    }
+    assert set(r) == {"good", "black", "nokeys", "menu", "pad"} and r["good"] == ""
+    assert "black" in r["black"] and "administrator" in r["nokeys"]
+    assert "menu" in r["menu"] and "controller" in r["pad"]
+
+
+def test_too_little_play_is_not_trained(tmp_path):
+    _recording(tmp_path, "good", "My walk")
+    t = _tool()
+    c = t.check(tmp_path, "My walk")
+    assert not c["ready_to_train"] and c["still_needed_minutes"] > 20
+    with pytest.raises(SystemExit):
+        t.train(tmp_path, "My walk", 1)
+
+
+def test_the_tool_cannot_press_keys_or_look_at_the_screen():
+    text = FILE.read_text(encoding="utf-8")
+    for word in (
+        "directkeys",
+        "run_mine",
+        "pynput",
+        "SendInput",
+        "grab_screen",
+        "game_window",
+    ):
+        assert word not in text
