@@ -76,7 +76,14 @@ and the core paid 35 copper: fair play works.
 
   Beats random in 6 of 6, mean 10.2 vs 6.3 = **1.61x** (the rule needs 1.5x). These are design maps, so this is no verdict.
 - Not frozen yet: the margin is thin, and in the lost games 800-1650 copper lay unspent while most turrets had no ammo.
-- Next (v8): spend that copper (walls in front, more fed turrets). Then freeze and run the final once.
+- **v8** (`design-v8.jsonl`, now 20 min as the rule says): when enemies are on the map or copper is left over, the unit
+  takes a stack at the core, flies to an empty turret and drops it in, as players do; spare copper buys a ring of turrets.
+  Fortress 12, 10; Labyrinth 16, 18; Tendrils 10, 12. Mean 13.0 = 2.05x random, 6 of 6. Fault: in about half of the
+  games the unit got stuck at the core: still in mining mode, so every stack it took went straight back.
+- **v9** (`design-v9.jsonl`): leaves mining mode first. Fortress **5**, 10; Labyrinth 18, 20; Tendrils 20, 20 (three games
+  survived the 20 minutes). Mean 15.5 = 2.45x. Fortress seed 1 still got stuck from the start: the last mined tile stays
+  set after the command changes.
+- **v10**: also clears that tile.
 
 ## Next
 1. Bot v0 (JavaScript run in the server, or a small Java plugin): mine copper with drills + conveyors to the core,
