@@ -58,3 +58,8 @@ line**. Anything less is a FAIL and is written down as one.
 - The owner's PC lost power twice under this work. From now on at most 2 worlds and 6 characters, one job at a time
   (`devtools/windows_pc/gentle.py`); the final runs its 4 worlds two at a time, 5 + 5 + ... quests, never more than 6 at
   once. The rule itself does not change.
+- 2026-12-25 19:39, worlds in daylight with fresh villagers, check worlds, within the gentle limits: **network v2
+  completed 4 of 6 whole quests** (17-21 s each); one was never offered a quest, one (299 m) ran out of time.
+- `devtools/veloren/overnight.py` trains alone through the night: record, train and test one after the other, saved after
+  every step and every training epoch, stops when the PC is unplugged, the battery drains although plugged in, the GPU
+  gets hot, three rounds bring nothing new, or a STOP file appears. The final test is not part of it.

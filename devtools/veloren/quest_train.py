@@ -170,7 +170,21 @@ def main(argv=None) -> int:
                 "jump_f1": round(2 * jh / max(1, jt + jp), 4)}  # fmt: skip
 
     hist, ten = [], torch.tensor(10.0, device=dev)
-    for ep in range(a.epochs):
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    save, first = out / "resume.pt", 0
+    data_key = [str(d) for d in a.data] + [a.epochs, a.batch, len(tr)]
+    if (
+        save.exists()
+    ):  # the PC went off in the middle: go on after the last finished epoch
+        old = torch.load(save, map_location=dev, weights_only=True)
+        if old["data"] == data_key:
+            net.load_state_dict(old["net"])
+            opt.load_state_dict(old["opt"])
+            sched.load_state_dict(old["sched"])
+            hist, first = old["hist"], old["epoch"]
+            print(json.dumps({"resumed_after_epoch": first}), flush=True)
+    for ep in range(first, a.epochs):
         net.train()
         tot = 0.0
         for b in tr[torch.randperm(len(tr), device=dev)].split(a.batch):
@@ -199,15 +213,18 @@ def main(argv=None) -> int:
             )  # leave the GPU room to breathe: about half load instead of full
         hist.append({"epoch": ep + 1, "loss": round(tot / len(tr), 4), **check()})
         print(json.dumps(hist[-1]), flush=True)
+        part = save.with_suffix(".part")
+        torch.save({"net": net.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(), "hist": hist,
+                    "epoch": ep + 1, "data": data_key}, part)  # fmt: skip
+        part.replace(save)  # never a half-written file
         gentle.rest()
-    out = Path(a.out)
-    out.mkdir(parents=True, exist_ok=True)
     torch.save({k: v.cpu() for k, v in net.state_dict().items()}, out / "walker.pt")
     sha = hashlib.sha256((out / "walker.pt").read_bytes()).hexdigest()
     man = {"schema": "veloren-quest-walker.v1", "sha256": sha, "steps_train": len(tr), "steps_check": len(va),
            "data": [str(d) for d in a.data], "device": dev, "seconds": round(time.time() - t0, 1), "history": hist,
            "parameters": sum(p.numel() for p in net.parameters())}  # fmt: skip
     (out / "manifest.json").write_text(json.dumps(man, indent=1), encoding="utf-8")
+    save.unlink(missing_ok=True)
     print(
         json.dumps(
             {

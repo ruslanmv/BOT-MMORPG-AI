@@ -47,6 +47,32 @@ def gpu_temp() -> int | None:
         return None
 
 
+def power() -> tuple:
+    """(plugged in, battery %) of this PC; None where Windows does not say."""
+    if os.name != "nt":
+        return None, None
+    import ctypes
+
+    class Status(ctypes.Structure):
+        _fields_ = [("ac", ctypes.c_byte), ("flag", ctypes.c_ubyte), ("percent", ctypes.c_ubyte),
+                    ("saver", ctypes.c_byte), ("left", ctypes.c_ulong), ("full", ctypes.c_ulong)]  # fmt: skip
+
+    st = Status()
+    if not ctypes.windll.kernel32.GetSystemPowerStatus(ctypes.byref(st)):
+        return None, None
+    return ({0: False, 1: True}.get(st.ac), st.percent if st.percent <= 100 else None)
+
+
+def unsafe(plugged, percent, lowest: int = 75) -> str | None:
+    """Why heavy work must stop now. A battery that drains although it is plugged in means the charger cannot keep up,
+    which is one way a PC goes off without warning."""
+    if plugged is False:
+        return "the PC is not plugged in"
+    if percent is not None and percent < lowest:
+        return f"the battery fell to {percent}% although the PC is plugged in"
+    return None
+
+
 def limit_this_process() -> int:
     """Pin this process to a few CPU threads at below-normal priority; programs it starts inherit both."""
     n = threads()

@@ -214,3 +214,46 @@ def test_bar_and_starcraft_scripts_take_the_limits_only_on_the_owner_pc(monkeypa
     for f in ("bar/tune_parallel.py", "bar/bar_match.py", "sc2/commander/final.py", "sc2/commander/gen_data.py",
               "sc2/commander/improve.py"):  # fmt: skip
         assert "gentle.on_owner_pc(" in (DIR.parent / f).read_text(encoding="utf-8"), f
+
+
+def test_heavy_work_stops_when_the_charger_cannot_keep_up():
+    sys.path.insert(0, str(DIR.parent / "windows_pc"))
+    import gentle
+
+    assert gentle.unsafe(True, 95) is None and gentle.unsafe(None, None) is None
+    assert "not plugged in" in gentle.unsafe(False, 90)
+    assert "although" in gentle.unsafe(True, 60)
+
+
+def _night(tmp_path, **k):
+    from types import SimpleNamespace
+
+    o = _load("overnight")
+    a = SimpleNamespace(work=tmp_path / "work", hours=1, rest_s=0, worlds=tmp_path, **k)
+    return o, o.Night(a)
+
+
+def test_overnight_goes_on_where_it_stopped_and_obeys_the_stop_file(
+    tmp_path, monkeypatch
+):
+    o, n = _night(tmp_path)
+    monkeypatch.setattr(o.gentle, "power", lambda: (True, 95))
+    monkeypatch.setattr(o.gentle, "gpu_temp", lambda: 50)
+    ran = []
+    n.step("record 4", lambda: ran.append(1))
+    _, again = _night(tmp_path)  # the PC went off and the same command is started again
+    again.step("record 4", lambda: ran.append(2))
+    again.step("train 4", lambda: ran.append(3))
+    assert ran == [1, 3]
+    (tmp_path / "work" / "STOP").write_text("")
+    with pytest.raises(Exception, match="STOP"):
+        again.ok()
+
+
+def test_overnight_never_makes_the_final_worlds_and_picks_the_best_honestly(tmp_path):
+    o, n = _night(tmp_path)
+    with pytest.raises(AssertionError):
+        n.worlds((1301, 1302), 1)
+    assert o.better(None, {"walks": 30, "share": 0.5})
+    assert not o.better(None, {"walks": 8, "share": 1.0})  # too few walks prove nothing
+    assert not o.better({"share": 0.70}, {"walks": 40, "share": 0.71})
