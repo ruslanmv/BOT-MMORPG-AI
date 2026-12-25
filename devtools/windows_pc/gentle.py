@@ -142,10 +142,30 @@ def on_owner_pc(what: str, parallel: int, most: int) -> int:
     return min(parallel, most)
 
 
+class Breather:
+    """Call it once per training step: it rests ``ratio`` times as long as the step worked, so the GPU works about a
+    third of the time however heavy a step is. A fixed 0.05 s was too little: 93 W and 71 C within 30 s (2026-12-25)."""
+
+    def __init__(self, ratio: float = 2.0, longest_s: float = 3.0):
+        self.ratio, self.longest_s, self.since = ratio, longest_s, time.perf_counter()
+
+    def __call__(self) -> float:
+        s = max(
+            0.05, min(self.longest_s, self.ratio * (time.perf_counter() - self.since))
+        )
+        time.sleep(s)
+        self.since = time.perf_counter()
+        return s
+
+
 def rest(warm: int = GPU_WARM_C, longest_s: float = 600) -> None:
     """Wait while the GPU is warm; give up (stop the job) when it does not cool down."""
     t0 = time.time()
-    while (t := gpu_temp()) is not None and t >= warm:
+    until = warm
+    while (t := gpu_temp()) is not None and t >= until:
+        until = (
+            warm - 10
+        )  # once warm, cool down properly instead of going on one degree later
         if time.time() - t0 > longest_s:
             raise SystemExit(f"stopped: the GPU stays at {t} C")
         print(f"pausing: GPU at {t} C", file=sys.stderr, flush=True)

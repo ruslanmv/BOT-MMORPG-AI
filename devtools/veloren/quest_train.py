@@ -184,6 +184,7 @@ def main(argv=None) -> int:
             sched.load_state_dict(old["sched"])
             hist, first = old["hist"], old["epoch"]
             print(json.dumps({"resumed_after_epoch": first}), flush=True)
+    breath = gentle.Breather()
     for ep in range(first, a.epochs):
         net.train()
         tot = 0.0
@@ -208,9 +209,7 @@ def main(argv=None) -> int:
             opt.step()
             sched.step()
             tot += float(loss.detach()) * len(b)
-            time.sleep(
-                0.05
-            )  # leave the GPU room to breathe: about half load instead of full
+            breath()  # the GPU works about a third of the time
         hist.append({"epoch": ep + 1, "loss": round(tot / len(tr), 4), **check()})
         print(json.dumps(hist[-1]), flush=True)
         part = save.with_suffix(".part")

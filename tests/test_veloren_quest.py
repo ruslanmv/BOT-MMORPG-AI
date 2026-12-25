@@ -257,3 +257,31 @@ def test_overnight_never_makes_the_final_worlds_and_picks_the_best_honestly(tmp_
     assert o.better(None, {"walks": 30, "share": 0.5})
     assert not o.better(None, {"walks": 8, "share": 1.0})  # too few walks prove nothing
     assert not o.better({"share": 0.70}, {"walks": 40, "share": 0.71})
+
+
+def test_training_rests_longer_than_it_works(monkeypatch):
+    sys.path.insert(0, str(DIR.parent / "windows_pc"))
+    import gentle
+
+    now, slept = [0.0], []
+    monkeypatch.setattr(gentle.time, "perf_counter", lambda: now[0])
+    monkeypatch.setattr(gentle.time, "sleep", slept.append)
+    b = gentle.Breather()
+    now[0] = 0.4  # a heavy step
+    b()
+    b()  # nothing done since: only the short minimum
+    now[0] = 60.0  # a hiccup must not freeze the training
+    b()
+    assert slept == [0.8, 0.05, 3.0]
+
+
+def test_a_warm_gpu_cools_down_properly_before_going_on(monkeypatch):
+    sys.path.insert(0, str(DIR.parent / "windows_pc"))
+    import gentle
+
+    temps = iter([73, 70, 66, 61])
+    slept = []
+    monkeypatch.setattr(gentle, "gpu_temp", lambda: next(temps))
+    monkeypatch.setattr(gentle.time, "sleep", slept.append)
+    gentle.rest()
+    assert len(slept) == 3

@@ -119,11 +119,11 @@ def train(data: Path, game: str, epochs: int) -> dict:
     gentle.begin(f"training on own play ({game})")
     from bot_mmorpg.plugins.ai_training import mmorpg_trainer as t
 
-    seen = {"n": 0}
+    seen, breath = {"n": 0}, gentle.Breather()
 
     def breathe() -> bool:  # the trainer asks this between steps: use it to stay cool
         seen["n"] += 1
-        time.sleep(0.05)
+        breath()
         if seen["n"] % 200 == 0:
             why = gentle.unsafe(*gentle.power())
             if why:
