@@ -218,6 +218,12 @@
    "game_id": "mindustry",
    "event": "done",
    "text": "Bot, tutorial video and Game Library card published"
+  },
+  {
+   "time": "2026-12-25T23:57Z",
+   "game_id": "torcs",
+   "event": "done",
+   "text": "v2 final FAIL 26/27 (Ole Road 1 slower than before practice); nothing published"
   }
  ]
 }

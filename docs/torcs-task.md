@@ -86,3 +86,21 @@ Both changes also help the driver "before practice". Learned part: the average o
 tyres. Check on 996 generated tracks (seeds 5325-6324, half of them never used before this round): **all finished**, 984 with at least 3
 of 4 built-in drivers beaten, **7 not faster than before practice** (0.7 %). Seeds from 9001 were never generated or looked at.
 
+## Version 2: the one final test, 2026-12-26: FAIL (nothing published)
+
+Run once with the frozen driver (`docs/torcs-results/v2/final.json`).
+
+| Rule | Needed | Result |
+|---|---|---|
+| Finishes | 27 of 27 | 27 ✅ |
+| Faster than itself before practice | 27 of 27 | **26 ❌** (Ole Road 1: 358.1 s, before practice 349.3 s) |
+| Beats at least 3 of 4 built-in drivers, game tracks | 5 of 7 | 6 ✅ |
+| Beats at least 3 of 4 built-in drivers, new tracks | 14 of 20 | 20 ✅ |
+
+Much better than version 1 (which finished 6 of 7 and beat 3 of 4 on only 2 of 7), but the rule said all 27, and the rule is not
+changed after a result. The final tracks are used up: the 7 game tracks have now been seen, so a version 3 needs a new rule
+page and new tracks written down before any more practice.
+
+**Lesson:** all checks used generated tracks. They have no road like Ole Road 1, so 996 good check tracks could not warn us. Check tracks
+must include every kind of track the final has.
+
