@@ -271,6 +271,14 @@ function ops.surface(id, o)
   end)
 end
 
+-- The task has no damage (docs/luanti-wood-task.md). The single-player setting alone doesn't do it in every version, and a
+-- fall would leave the player on the "You died" screen.
+minetest.register_on_player_hpchange(function() return 0 end, true)
+minetest.register_on_joinplayer(function(p)
+  p:set_armor_groups({immortal = 1})
+  p:hud_set_flags({healthbar = false, breathbar = false})
+end)
+
 local poll = 0
 minetest.register_globalstep(function(dtime)
   local p = me()

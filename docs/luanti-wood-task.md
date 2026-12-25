@@ -48,3 +48,9 @@ result is written here and nothing is published.
 - 2026-12-25: feasibility in the sandbox (no training yet): real keys (W: 5.9 blocks in 1.5 s) and real mouse turns
   work; Luanti draws 60 pictures a second at 640 × 360 and 30 at 1280 × 720 on 4 CPU cores; the label grid takes
   8-54 ms per picture and lines up with the screen.
+- 2026-12-25, test setup fixed before any practice result counted (training worlds only):
+  - The game kept its fall damage although `enable_damage = false` was set for the world. One training run fell off a cliff
+    and stayed on the "You died" screen. The rule says no damage, so the test mod now switches it off itself (checked: a
+    45-block fall does nothing). The hearts are hidden too.
+  - The game puts the mouse pointer back to the middle once per picture. Moves sent faster than that got lost, and the
+    player's idea of where it looks drifted by up to 60 degrees. It now sends one move per picture (error 0 to 1.8 degrees).

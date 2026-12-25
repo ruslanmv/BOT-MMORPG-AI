@@ -212,3 +212,17 @@ def test_the_task_doc_and_the_code_agree():
     assert "after 120 seconds" in doc and "SECONDS, TOD, HZ = 120.0" in src
     assert "at least 4 logs" in doc and '"success": end["logs"] >= 4' in src
     assert "at least 15 of 20" in doc and "at least 8 worlds more" in doc
+
+
+def test_the_verdict_follows_the_written_rule():
+    import play
+
+    def runs(wins):
+        return [{"seed": 7001 + i, "logs": 4 if i < wins else 3} for i in range(20)]
+
+    v = lambda ai, punch, rnd: play.verdict(runs(ai), runs(punch), runs(rnd))["verdict"]
+    assert v(15, 7, 0) == "PASS" and v(20, 12, 3) == "PASS"
+    assert v(14, 0, 0) == "FAIL"  # not often enough
+    assert v(19, 12, 0) == "FAIL"  # not enough better than walking and punching
+    with pytest.raises(ValueError):
+        play.verdict(runs(15)[:19], runs(0)[:19], runs(0)[:19])

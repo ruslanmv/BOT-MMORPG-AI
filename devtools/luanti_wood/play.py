@@ -205,10 +205,13 @@ def run_one(a, start, eyes, out):
             rows.append({"t": round(t, 3), "clock": round(t0 + t / a.speed, 4), **r})
             n += 1
             if a.keep_pictures and t >= next_pic:  # training worlds only
-                next_pic = t + a.keep_every
+                next_pic, z = t + a.keep_every, time.perf_counter()
                 got = freeze_and_label(g, pl)
                 if got:
                     pics.append(got)
+                t0 += (
+                    time.perf_counter() - z
+                )  # the player's clock stands still meanwhile
             time.sleep(max(0.0, t0 + (n / HZ) / a.speed - time.perf_counter()))
         pl.stop()
         if film:
@@ -244,6 +247,7 @@ def run_one(a, start, eyes, out):
             "fourth_log_s": next((t for t, k in gain if k >= 4), None), "log_times": [t for t, _ in gain],
             "blocks_dug": len(dug), "walked": round(walked, 1), "decisions": n, "decisions_per_s": round(n / a.seconds, 1),
             "ms_per_decision": round(1000 * float(np.median(busy)), 1), "nearest_trunk": start["nearest_trunk"],
+            "frame_ms": round(1000 * pl.hand.frame), 
             "clock0": round(t0, 4), "game0": round(base, 4)}  # fmt: skip
 
 
@@ -289,6 +293,41 @@ def cmd_run(a):
     return 0
 
 
+def verdict(ai, punch, rnd):
+    """The rule of docs/luanti-wood-task.md, written before training: 15 of 20, and 8 more than the better baseline."""
+    ok = {
+        k: sum(r["logs"] >= 4 for r in v)
+        for k, v in (("ai", ai), ("punch", punch), ("random", rnd))
+    }
+    seeds = [sorted(r["seed"] for r in v) for v in (ai, punch, rnd)]
+    if not (len(seeds[0]) == 20 and seeds[0] == seeds[1] == seeds[2]):
+        raise ValueError(
+            "the final test needs the same 20 worlds for all three players"
+        )
+    passed = ok["ai"] >= 15 and ok["ai"] - max(ok["punch"], ok["random"]) >= 8
+    return {"verdict": "PASS" if passed else "FAIL", "worlds_with_4_logs": ok}
+
+
+def cmd_verdict(a):
+    out = Path(a.out)
+    read = lambda p: [
+        json.loads(x) for x in (out / f"results-{p}.jsonl").read_text().splitlines()
+    ]
+    rs = {p: read(p) for p in ("ai", "punch", "random")}
+    v = verdict(rs["ai"], rs["punch"], rs["random"])
+    for p, r in rs.items():
+        first = sorted(q["first_log_s"] for q in r if q["first_log_s"] is not None)
+        v[p] = {
+            "success": sum(q["logs"] >= 4 for q in r),
+            "at_least_one_log": sum(q["logs"] > 0 for q in r),
+            "mean_logs": round(sum(q["logs"] for q in r) / len(r), 2),
+            "median_first_log_s": first[len(first) // 2] if first else None,
+        }
+    (out / "verdict.json").write_text(json.dumps(v, indent=1))
+    print(json.dumps(v))
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -320,11 +359,13 @@ def main(argv=None) -> int:
         help="save its own views with labels (training / practice worlds only)",
     )
     r.add_argument("--keep-every", type=float, default=0.8)
+    v = sub.add_parser("verdict")
+    v.add_argument("--out", required=True, help="folder with the three results files")
     for p in (s, r):
         p.add_argument("--display", default=":120")
         p.add_argument("--port", type=int, default=30300)
     a = ap.parse_args(argv)
-    return {"starts": cmd_starts, "run": cmd_run}[a.cmd](a)
+    return {"starts": cmd_starts, "run": cmd_run, "verdict": cmd_verdict}[a.cmd](a)
 
 
 if __name__ == "__main__":
