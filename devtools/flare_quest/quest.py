@@ -96,6 +96,10 @@ def run_m1(display: str, out: Path) -> dict:
         for p in (fl.game, fl.xvfb):
             if p:
                 p.kill()
+                try:
+                    p.wait(timeout=10)
+                except Exception:  # noqa: BLE001
+                    pass
         ev.close()
     res["seconds"] = round(time.time() - t0)
     (out / "result.json").write_text(json.dumps(res, indent=1))
