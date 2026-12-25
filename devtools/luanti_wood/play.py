@@ -116,6 +116,23 @@ def cmd_starts(a):
     return 0
 
 
+def freeze_and_label(g, pl):
+    """Stand still for a moment (punching goes on) and take the picture with its true labels (never in a test)."""
+    pl.keys.hold(*(pl.keys.held & {"punch"}))
+    with pl.hand.lock:
+        want, pl.hand.want = pl.hand.want, (pl.hand.yaw, pl.hand.pitch)
+    time.sleep(0.2)
+    im = g.shot().copy()
+    lab = g.cmd("label", cols=COLS, rows=ROWS, sub=SUB, range=RANGE)
+    move = np.abs(g.shot()[::6, ::6].astype(np.int16) - im[::6, ::6]).max(2) > 14
+    h, w = move.shape
+    move[h // 2 :, w // 2 :] = False  # the swinging hand
+    with pl.hand.lock:
+        pl.hand.want = want
+    ok = move.mean() < 0.02 and not_loaded(im, lab) < 0.03
+    return (im, lab) if ok else None
+
+
 def run_one(a, start, eyes, out):
     seed, work = start["seed"], out / f"work-{a.port}"
     size = tuple(int(v) for v in a.size.split("x"))
@@ -133,7 +150,10 @@ def run_one(a, start, eyes, out):
         g.cmd(
             "surface", x=start["x"], z=start["z"], r=64, timeout=90
         )  # the same land, ready, for everyone
-        g.cmd("time", tod=TOD)
+        tod = TOD
+        if a.keep_pictures and seed % 2:  # training pictures: other times of day too
+            tod = round(random.Random(seed).uniform(0.24, 0.76), 3)
+        g.cmd("time", tod=tod)
         g.cmd(
             "look",
             x=start["x"],
@@ -184,14 +204,11 @@ def run_one(a, start, eyes, out):
             busy.append(time.perf_counter() - b)
             rows.append({"t": round(t, 3), "clock": round(t0 + t / a.speed, 4), **r})
             n += 1
-            if (
-                a.keep_pictures and t >= next_pic
-            ):  # pictures of its own play for the next training round (practice only)
+            if a.keep_pictures and t >= next_pic:  # training worlds only
                 next_pic = t + a.keep_every
-                lab = g.cmd("label", cols=COLS, rows=ROWS, sub=SUB, range=RANGE)
-                im2 = g.shot()
-                if np.abs(im2[::6, ::6].astype(np.int16) - im[::6, ::6]).mean() < 2.0:
-                    pics.append((im2.copy(), lab))
+                got = freeze_and_label(g, pl)
+                if got:
+                    pics.append(got)
             time.sleep(max(0.0, t0 + (n / HZ) / a.speed - time.perf_counter()))
         pl.stop()
         if film:

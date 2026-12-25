@@ -29,6 +29,9 @@ class FakeGame:
     def key_up(self, k):
         self.down.discard(k)
 
+    def tap(self, k):
+        self.moves.append(("tap", k))
+
     def button(self, n, press):
         self.down.add("punch") if press else self.down.discard("punch")
 
@@ -71,6 +74,13 @@ def make(monkeypatch=None):
 RGB = np.zeros((360, 640, 3), np.uint8)
 
 
+def turned(p, yaw=None, pitch=None):
+    """The hand has finished its turn (or stands at the given angles)."""
+    p.hand.yaw = p.hand.want[0] if yaw is None else yaw
+    p.hand.pitch = p.hand.want[1] if pitch is None else pitch
+    p.hand.past = [(0.0, p.hand.yaw, p.hand.pitch)]
+
+
 def test_cells_point_where_the_game_draws_them():
     az, el = pl.cell_angles(0)
     assert az[9, 31] == pytest.approx(51.3, abs=1.0) and az[9, 0] == pytest.approx(
@@ -88,44 +98,84 @@ def test_walks_to_a_tree_on_the_right_and_punches_it_when_near():
     eyes["now"] = view([(slice(4, 13), slice(24, 26), 12.0)])
     p.step(RGB, 0.0)
     assert p.mode == "walk to tree" and p.hand.want[0] > 25  # turns right
-    p.hand.yaw = p.hand.want[0]
+    turned(p)
     eyes["now"] = view([(slice(4, 13), slice(15, 17), 8.0)])
     p.step(RGB, 0.1)
     assert "w" in g.down and "punch" not in g.down
     eyes["now"] = view([(slice(0, 16), slice(12, 20), 1.9)])
     p.step(RGB, 0.2)
-    p.hand.yaw, p.hand.pitch = p.hand.want
+    turned(p)
     p.step(RGB, 0.3)
     assert p.mode == "punch" and g.down == {"punch"}
 
 
-def test_commits_to_a_log_through_one_bad_look():
+def with_log(rgb):
+    """The same picture with a log in the first pocket slot."""
+    out = rgb.copy()
+    out[334:354, 210:230] = (150, 110, 70)
+    return out
+
+
+def test_keeps_punching_through_a_blink_until_the_log_is_in_the_pocket():
     g, p, eyes = make()
     near = view([(slice(0, 16), slice(12, 20), 1.9)])
     eyes["now"] = near
-    for i in range(4):
-        p.step(RGB, i / 10)
-        p.hand.yaw, p.hand.pitch = p.hand.want
-    assert "punch" in g.down
+    t = 0.0
+    while t < 1.0:
+        p.step(RGB, t)
+        turned(p)
+        t += 0.1
+    assert "punch" in g.down and p.got == 0
     eyes["now"] = view()  # one blink of the model must not restart the 3.5-second punch
-    p.step(RGB, 0.5)
+    p.step(RGB, t)
     assert "punch" in g.down
-    for i in range(6, 11):  # the log is really gone: let go
-        p.step(RGB, i / 10)
-    assert "punch" not in g.down
+    eyes["now"] = near
+    while t < 3.4:
+        t += 0.1
+        p.step(RGB, t)
+        assert "punch" in g.down
+    for _ in range(3):
+        t += 0.1
+        p.step(with_log(RGB), t)
+    assert p.got == 1
+
+
+def test_a_log_that_never_comes_out_is_given_up():
+    _g, p, eyes = make()
+    eyes["now"] = view([(slice(8, 11), slice(15, 17), 3.4)])
+    p.go("punch", 0.0)
+    t = 0.0
+    while t < 14 and not p.bad:
+        p.step(RGB, t)
+        turned(p)
+        t += 0.1
+    assert p.got == 0 and 8 < t < 10  # tried twice, once from closer
+    assert p.log_to_punch(p.read(RGB), t) is None  # not this one again
+
+
+def test_the_pocket_only_counts_new_things():
+    pocket, noise = pl.Pocket(), np.random.default_rng(0)
+    base = noise.integers(60, 120, (360, 640, 3)).astype(np.uint8)
+    pocket.remember(base)
+    assert not pocket.arrived(base) and not pocket.arrived(base)
+    assert not pocket.arrived(with_log(base)) and pocket.arrived(with_log(base))
+    big = np.repeat(np.repeat(base, 3, 0), 3, 1)  # the same at 1920x1080
+    pocket.remember(big)
+    big2 = np.repeat(np.repeat(with_log(base), 3, 0), 3, 1)
+    assert pocket.change(big) == 0 and pocket.change(big2) > 20
 
 
 def test_looks_all_around_when_it_sees_no_tree_then_walks_on():
     _g, p, eyes = make()
     eyes["now"] = view()
-    turned = set()
+    seen = set()
     for i in range(40):
         p.step(RGB, i / 10)
-        turned.add(round(p.hand.want[0]))
-        p.hand.yaw, p.hand.pitch = p.hand.want
+        seen.add(round(p.hand.want[0]))
+        turned(p)
         if p.mode == "explore":
             break
-    assert p.mode == "explore" and max(turned) >= 315
+    assert p.mode == "explore" and max(seen) >= 315
 
 
 def test_logs_out_of_reach_are_not_targets():
@@ -133,7 +183,7 @@ def test_logs_out_of_reach_are_not_targets():
     P, D = view(
         [(slice(0, 3), slice(15, 17), 9.0)]
     )  # a trunk piece high up, only 9 blocks away
-    p.hand.pitch = -20.0
+    turned(p, 0.0, -20.0)
     eyes["now"] = (P, D)
     p.step(RGB, 0.0)
     assert p.mode != "walk to tree"

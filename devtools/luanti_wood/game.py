@@ -180,6 +180,11 @@ class Game:
     def key_up(self, name):
         self._key(name, False)
 
+    def tap(self, name, seconds=0.08):
+        self.key_down(name)
+        time.sleep(seconds)
+        self.key_up(name)
+
     def button(self, n, press):
         from Xlib.ext import xtest
 
@@ -189,12 +194,16 @@ class Game:
         self.d.sync()
 
     def mouse(self, dx: int, dy: int):
-        """Move the mouse by (dx, dy) pixels, like a hand would."""
+        """Move the mouse by (dx, dy) pixels, like a hand would (only the hand's own thread may call this)."""
         from Xlib.ext import xtest
 
-        if dx or dy:
-            xtest.fake_input(self.dm, self.X.MotionNotify, 1, x=int(dx), y=int(dy))
-            self.dm.flush()
+        xtest.fake_input(self.dm, self.X.MotionNotify, 1, x=int(dx), y=int(dy))
+        self.dm.sync()
+
+    def mouse_taken(self) -> bool:
+        """The game puts the pointer back to the middle once it has read a move."""
+        q = self.dm.screen().root.query_pointer()
+        return q.root_x == self.size[0] // 2 and q.root_y == self.size[1] // 2
 
     # -- development door: teleport, labels, scoring -------------------------------------------------------------
     def cmd(self, op, timeout=30.0, **kw) -> dict:
