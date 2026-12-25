@@ -42,3 +42,6 @@ line**. Anything less is a FAIL and is written down as one.
 - Teacher checked before use: first version silent 86 % of the time and arriving in 24 of 42 walks (path finder called
   too rarely, target height not on the ground); after the fix it leaves houses, cliffs and villages by itself and is
   silent only while swimming, where straight on is used.
+- Walks to random places 80-500 m away in the practice worlds (not quests; some places cannot be reached), share reached
+  **without any help**: network v0 (teacher's walks only) 13/120; with position-on-block, recent path and slow walking
+  21/119; after removing the recorder's lag, round 1 24/109, **round 2 70/128 (55 %)**. Teacher: 88/138 (64 %).

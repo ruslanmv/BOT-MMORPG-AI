@@ -400,6 +400,13 @@ making a model, what we did about it now, and what the release still needs.
   asked 5 times a second instead of 30 and got targets above or below the ground, so it was silent 86 % of the time.
   A network trained on that would have learned nonsense. Release: a teacher report (silent share, arrival rate, a few
   walks printed step by step) is required before a dataset is used.
+- [x] **Late answers look like bad walking.** 30 characters in one Python process answered so late that the teacher was
+  stuck 42 % of the time (5 % with 15 characters). Now one process per world and a delay meter in every recording
+  (1-4 ms). With clean data the same network went from 18 % to 55 % of goals reached without help. Release: every
+  real-time recorder and player reports its delay, and a run with a high delay is not used.
+- [x] **Copying a teacher is not enough.** Trained only on the teacher's walks, the network reached 11 % of its goals: one
+  mistake led to places it had never seen. Letting it walk and labelling its own mistakes (DAgger) is what works.
+  Release: offer this in AutoTeach wherever a teacher can answer live.
 - [ ] **CPU is the limit, not the GPU**: 45 players and 5 worlds use all 32 threads. Release: plan game workers by cores,
   and run final tests with few players so that a slow server is not mistaken for a bad model.
 
