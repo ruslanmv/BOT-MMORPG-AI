@@ -27,6 +27,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import shutil
 import sys
 import tempfile
 import time
@@ -68,7 +69,8 @@ def card_front_matter(a) -> str:
         if v
     ]
     extra = [store.DEV_TAG] if getattr(a, "audience", "dev") == "dev" else []
-    lines += ["tags:"] + [f"  - {t}" for t in TAGS + [a.genre] + extra]
+    tags = [t for t in TAGS if t != store.TAG or not getattr(a, "not_in_store", False)]
+    lines += ["tags:"] + [f"  - {t}" for t in tags + [a.genre] + extra]
     return "\n".join(lines + ["---", ""])
 
 
@@ -110,6 +112,16 @@ def publish(a) -> None:
                 "[A short video of this AI on a recording it never saw](evidence.mp4).\n"
             )
         (t / "README.md").write_text(card_front_matter(a) + body, encoding="utf-8")
+        for name in getattr(a, "also", []):
+            src = (bundle / name).resolve()
+            if bundle.resolve() not in src.parents:
+                raise SystemExit(f"--also must be inside the bundle: {name}")
+            if src.is_dir():
+                shutil.copytree(
+                    src, t / name, ignore=shutil.ignore_patterns("__pycache__")
+                )
+            else:
+                shutil.copyfile(src, t / name)
         api = _api()
         api.create_repo(repo_id, repo_type="model", private=False, exist_ok=True)
         api.upload_folder(
@@ -342,6 +354,17 @@ def main(argv=None) -> int:
         "--video", help="evidence video (.mp4, 30-60 s, on unseen data); required"
     )
     pub.add_argument("--readme")
+    pub.add_argument(
+        "--not-in-store",
+        action="store_true",
+        help="leave out the store tag: released apps can't load this model yet",
+    )
+    pub.add_argument(
+        "--also",
+        action="append",
+        default=[],
+        help="another file or folder of the bundle to publish (play_manifest.json, code, ...)",
+    )
     pub.add_argument("--audience", choices=store.AUDIENCES, default="dev")
     for name in ("approve", "unapprove"):
         sp = sub.add_parser(name)

@@ -115,6 +115,15 @@ def load_bundle(bundle_dir: Path):
         model.load_state_dict(ckpt["model_state_dict"])
         model.eval()
         return model, man
+    if (
+        man["architecture"] == "luanti_wood_eyes"
+    ):  # the Luanti wood player's eyes: a map of what is where
+        from bot_mmorpg.plugins.gameplay.luanti_eyes import build_model
+
+        model = build_model()
+        model.load_state_dict(ckpt["model_state_dict"])
+        model.eval()
+        return model, man
     if man["architecture"] == aim_net.ARCHITECTURE:  # "all my keys + mouse": also says where to point  # fmt: skip
         model = aim_net.build_model(len(man["label_schema"]["classes"]))
     else:

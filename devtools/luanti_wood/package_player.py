@@ -21,7 +21,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "play")]
 
-CODE = ("player.py", "eyes.py", "game.py", "play.py", "film.py")
+CODE = ("player.py", "eyes.py", "game.py", "play.py", "record.py", "film.py")
 
 
 def play_events(events: Path, result: dict, out: Path):
@@ -86,6 +86,16 @@ def main(argv=None) -> int:
     (out / "code").mkdir(exist_ok=True)
     for f in CODE:
         shutil.copyfile(HERE / f, out / "code" / f)
+    # the published weights keep the app's layout ("model_state_dict"); the frozen file used "state"
+    eyes = (HERE / "eyes.py").read_text()
+    old = 'm.load_state_dict(d["state"])'
+    assert eyes.count(old) == 1
+    (out / "code" / "eyes.py").write_text(
+        eyes.replace(old, 'm.load_state_dict(d.get("state") or d["model_state_dict"])')
+    )
+    shutil.copyfile(
+        HERE.parents[1] / "docs/luanti-wood-results/starts.json", out / "starts.json"
+    )
     shutil.copytree(HERE / "aiwood", out / "code" / "aiwood", dirs_exist_ok=True)
     logs = {k: {str(r["seed"]): float(r["logs"]) for r in q} for k, q in rs.items()}
     build_package(
@@ -99,8 +109,8 @@ def main(argv=None) -> int:
         observation={"image": "the game picture only (640x360 window)", "input_size": [144, 256]},
         action_space=[{"name": "keys", "values": ["w", "space", "left mouse button"]}, {"name": "mouse", "values": "relative moves, 0.2 degrees per pixel"}],
         safety={"max_seconds": 120, "local_only": True, "own_world": True, "reads_game_memory": False},
-        rerun="python devtools/luanti_wood/play.py run --player ai --weights eyes.pt --starts docs/luanti-wood-results/starts.json --out out/",
-        requirements={"apt": ["minetest 5.6.1", "minetest-game", "xvfb"], "pip": ["torch", "torchvision", "opencv-python-headless", "mss", "python-xlib"]},
+        rerun="python code/play.py run --player ai --weights model.pth --starts starts.json --only 7001-7001 --film --out out/",
+        requirements={"apt": ["minetest 5.6.1", "minetest-data", "xvfb", "ffmpeg"], "pip": ["torch", "torchvision", "opencv-python-headless", "mss", "python-xlib"]},
         extra_evidence={"worlds_with_4_logs": v["worlds_with_4_logs"], "frozen_in_commit": a.frozen_commit},
         doc="docs/luanti-wood-task.md",
     )  # fmt: skip
