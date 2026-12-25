@@ -8,13 +8,22 @@ name: Build Windows Installer
 # asset stream avoids that duplication.
 on:
   push:
-    branches: [ master, develop ]
+    # ultimate is where all work is merged first: its exe is built and tested on every
+    # merge, so a release to master never finds a broken installer. Only master publishes
+    # (see "Upload installer EXE to Nightly Release" below); ultimate keeps a build artifact.
+    branches: [ master, develop, ultimate ]
   pull_request:
     branches: [ master, develop ]
   workflow_dispatch:
 
 permissions:
   contents: write
+
+# A newer push to the same branch replaces an older build that is still running
+# (never on master: every master commit gets its nightly installer).
+concurrency:
+  group: windows-installer-${{ github.ref == 'refs/heads/master' && github.run_id || github.ref }}
+  cancel-in-progress: true
 
 env:
   RUST_BACKTRACE: "1"
@@ -103,9 +112,21 @@ jobs:
         shell: pwsh
         run: choco install nsis -y
 
+      # Building the Tauri CLI from source took 6.5 of the build's 17 minutes: keep the built tool.
+      - name: Cache Tauri CLI
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin/cargo-tauri.exe
+            ~/.cargo/.crates.toml
+            ~/.cargo/.crates2.json
+          key: ${{ runner.os }}-tauri-cli-v1
+
       - name: Install Tauri CLI
         shell: pwsh
-        run: cargo install tauri-cli --version "^1.0" --force
+        run: |
+          if (Get-Command cargo-tauri -ErrorAction SilentlyContinue) { cargo tauri --version }
+          else { cargo install tauri-cli --version "^1.0" --locked --force }
 
       # Single source of truth: the same pipeline the Release workflow runs.
       # This guarantees nightly + PR + tagged builds all produce the SAME
@@ -119,6 +140,13 @@ jobs:
           BOT_BUILD_SEMVER: ${{ steps.ver.outputs.semver }}
         run: |
           powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build_pipeline.ps1 -Version "$env:BOT_BUILD_SEMVER"
+
+      # The desktop shell's own unit tests (route allowlist, versions, startup). They need the
+      # staged resources/, and they reuse the release build of every dependency.
+      - name: Rust unit tests
+        shell: pwsh
+        working-directory: src-tauri
+        run: cargo test --release
 
       - name: Verify installer contents
         shell: pwsh
@@ -227,3 +255,12 @@ jobs:
               exit 1
             }
           }
+
+      # The real test: install the exe, start the app, ask its backend, run the MMORPG
+      # self-test with the app's own Python, close it, uninstall it.
+      - name: Install and run the real app
+        shell: pwsh
+        timeout-minutes: 30
+        run: |
+          $exe = Get-ChildItem -Path ./installer-test -Recurse -Filter "*.exe" | Select-Object -First 1
+          powershell -NoProfile -ExecutionPolicy Bypass -File scripts/installed_app_smoke.ps1 -Installer $exe.FullName
