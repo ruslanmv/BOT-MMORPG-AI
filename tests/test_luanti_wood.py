@@ -270,26 +270,14 @@ def test_the_verdict_follows_the_written_rule():
         play.verdict(runs(15)[:19], runs(0)[:19], runs(0)[:19])
 
 
-def test_player_turns_away_from_a_deep_hole_and_dares_on_a_hill():
-    import numpy as np
-    import player as p
-
-    pl = p.WoodPlayer.__new__(p.WoodPlayer)
-    pl.edges, pl.dare_until, pl.blind_until, pl.target = [], 0.0, 0.0, (0, 9)
-    pl.mode, pl.mode_t, pl.rnd = "walk to tree", 0.0, __import__("random").Random(1)
-    pl.stuck_until, pl.stuck_n, pl.through = 0.0, 0, 0.0
-    zero = np.zeros((5, p.ROWS, p.COLS))
-    s = {"P": zero, "D": np.full((p.ROWS, p.COLS), 9.0), "pitch": 5.0, "yaw": 0.0}
-
-    def look(t, depth):
-        keys = {"w"}
-        pl.mind_the_way(
-            {**s, "up": np.full((p.ROWS, p.COLS), depth)}, t, False, False, keys
-        )
-        return "w" in keys
-
-    assert look(0.5, -1.7)  # flat ground
-    assert not look(1.0, -5.0)  # an edge: stop and turn
-    assert abs(pl.walk_yaw) >= 60 and pl.blind_until > 1.0
-    assert not look(3.0, -5.0)  # an edge on this side too: it is a hill
-    assert look(3.5, -5.0)  # so walk down
+def test_never_digs_below_its_own_feet():
+    g, p, eyes = make()
+    look = view([(slice(8, 14), slice(14, 18), 3.0)])
+    s = {"P": look[0], "D": look[1], "pitch": 60.0, "yaw": 0.0}
+    s["az"], s["el"] = pl.cell_angles(60.0)
+    s["up"] = s["D"] * np.sin(np.radians(s["el"]))
+    assert p.log_to_punch(s, 0.0) is None  # "wood" 2.6 blocks down: a hole, not a tree
+    s["pitch"] = 5.0
+    s["az"], s["el"] = pl.cell_angles(5.0)
+    s["up"] = s["D"] * np.sin(np.radians(s["el"]))
+    assert p.log_to_punch(s, 0.0) is not None

@@ -64,6 +64,26 @@ result is written here and nothing is published.
     so starts above 100 are not valid). Both worlds were run again.
   - v2 dug itself into a hole in world 3019 after 7 logs. Last change: it never punches below its own feet.
 
+  - More rules were tried and dropped: staying away from cliffs and walking to the light in caves made it worse (the good
+    trees are often down in the valley).
+  - Kept: after being blocked it finishes its step to the side before it looks for trees again.
+  - **Last practice run of the frozen player: 18 of 20 worlds**, 13.7 logs on average. (The list had two worlds more than
+    planned, 3021 and 3022. They are not final worlds.) Its two misses start in or next to a deep ravine: it falls in and
+    does not find the way out.
+
 ## Technical faults (rule written before the final test)
 If a game does not start, crashes, or the player is not at its start when the clock should begin, there is no result. The
 world is noted in `technical.jsonl` and run again, at most twice. A world with a result is never run again.
+
+## Frozen for the final test (written before the final worlds were made)
+| File | sha256 |
+|---|---|
+| `eyes.pt (weights)` | `e20b829fed5d7da80f525f49546ed984c696e5f379dfad601bd4729328c63431` |
+| `devtools/luanti_wood/player.py` | `05aef3a218584e67817d5c88c9c0114f6b470cf683906aaada2f2267a786948e` |
+| `devtools/luanti_wood/eyes.py` | `d3ea04d6b9058fe0cf2c3973c70f85249b8ff41879cd0a706a93bcce20744ae5` |
+| `devtools/luanti_wood/play.py` | `4af559dd1ac94642ce7f675a8a788f207b0dbe9feb58380ee13b684afab67985` |
+| `devtools/luanti_wood/game.py` | `c437ee3f83eebb2764981ddce3d37faf87586cf58d80d2ccd2273bd593381fdd` |
+| `devtools/luanti_wood/film.py` | `3696f7183e6f652d791ae8224aa0f8797e999997112920f2896b045b1dea0c82` |
+| `devtools/luanti_wood/record.py` | `345cc3ccf28a5490af492cac4040686d2d7b4eab0c8f63498a06951e2da939fa` |
+| `devtools/luanti_wood/aiwood/init.lua` | `fb79d588abacf316e76121417263645f48f6e9e59be16154e1fc10bae698b052` |
+
