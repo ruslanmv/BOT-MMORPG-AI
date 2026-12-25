@@ -159,14 +159,28 @@ def main(argv=None) -> int:
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     ports = [int(x) for x in a.ports.split(",")]
-    if len(ports) > 1:
+    if len(ports) > 1 or a.bots > 2:
         # one process per world: 30 characters in one Python process answered so late that the teacher itself was stuck
         # 42 % of the time, against 5 % when it could keep up (2026-12-25)
-        base = [sys.executable, __file__, "--bots", str(a.bots), "--minutes", str(a.minutes), "--beta", str(a.beta),
-                "--seed", str(a.seed), "--out", a.out, *(["--model", a.model] if a.model else [])]  # fmt: skip
+        # and at most two characters per process: the network needs ~10 ms per decision and they would queue up
+        for old in out.glob("walks-*.json"):
+            old.unlink()
+        base = [sys.executable, __file__, "--minutes", str(a.minutes), "--beta", str(a.beta), "--seed", str(a.seed),
+                "--out", a.out, *(["--model", a.model] if a.model else [])]  # fmt: skip
         ps = [
-            subprocess.Popen([*base, "--ports", str(p), "--first", str(i * a.bots)])
+            subprocess.Popen(
+                [
+                    *base,
+                    "--ports",
+                    str(p),
+                    "--first",
+                    str(i * a.bots + b),
+                    "--bots",
+                    str(min(2, a.bots - b)),
+                ]
+            )
             for i, p in enumerate(ports)
+            for b in range(0, a.bots, 2)
         ]
         codes = [p.wait() for p in ps]
         stats = [
@@ -214,7 +228,7 @@ def main(argv=None) -> int:
         time.sleep(0.4)
     for t in ts:
         t.join()
-    (out / f"walks-{ports[0]}.json").write_text(json.dumps(stats), encoding="utf-8")
+    (out / f"walks-{a.first:03d}.json").write_text(json.dumps(stats), encoding="utf-8")
     return 0
 
 

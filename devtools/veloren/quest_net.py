@@ -82,14 +82,20 @@ def plan(h, w, s, rounds: int = 40):
                 moves.append(
                     (dy, dx, torch.where((to > 6) | wall | (rise > 5), big, c))
                 )
-    for _ in range(rounds):
+    step = torch.stack([c for _, _, c in moves], 1)
+    for k in range(rounds):
         p = torch.nn.functional.pad(cost, (1, 1, 1, 1), value=200.0)
-        best = cost
-        for dy, dx, c in moves:
-            best = torch.minimum(
-                best, p[:, 1 + dy : 1 + dy + SIDE, 1 + dx : 1 + dx + SIDE] + c
-            )
-        cost = best
+        near = torch.stack(
+            [
+                p[:, 1 + dy : 1 + dy + SIDE, 1 + dx : 1 + dx + SIDE]
+                for dy, dx, _ in moves
+            ],
+            1,
+        )
+        new = torch.minimum(cost, (near + step).amin(1))
+        if k % 4 == 3 and torch.equal(new, cost):
+            break
+        cost = new
     return cost.clamp(max=200.0).reshape(n, SIDE, SIDE), moves
 
 

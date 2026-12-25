@@ -12,7 +12,6 @@ import math
 import random
 import subprocess
 import sys
-import threading
 import time
 from pathlib import Path
 
@@ -61,6 +60,7 @@ def bot_loop(name: str, port: int, k: int, end: float, rows: list) -> None:
                 rows.append(
                     {
                         "ok": ok,
+                        "late": sorted(p.delays)[len(p.delays) // 2] if p.delays else 0,
                         "s": time.time() - t1,
                         "m": math.hypot(*s["d"][:2]),
                         "port": port,
@@ -81,34 +81,34 @@ def main(argv=None) -> int:
         "--bots", type=int, default=3, help="characters per walker and world"
     )
     ap.add_argument("--minutes", type=float, default=2)
+    ap.add_argument("--one", type=int, default=None, help=argparse.SUPPRESS)
     a = ap.parse_args(argv)
-    names = a.walkers.split(",")
-    if len(names) > 1:  # one process per walker, so none of them waits for another
-        base = [
-            sys.executable,
-            __file__,
-            "--ports",
-            a.ports,
-            "--bots",
-            str(a.bots),
-            "--minutes",
-            str(a.minutes),
-        ]
-        for p in [subprocess.Popen([*base, "--walkers", n]) for n in names]:
-            p.wait()
+    end = time.time() + a.minutes * 60
+    if a.one is not None:
+        rows: list = []
+        bot_loop(a.walkers, int(a.ports), a.one, end, rows)
+        print(json.dumps(rows), flush=True)
         return 0
-    end, rows, ts = time.time() + a.minutes * 60, [], []
-    for port in (int(x) for x in a.ports.split(",")):
-        for k in range(a.bots):
-            ts.append(
-                threading.Thread(target=bot_loop, args=(names[0], port, k, end, rows))
-            )
-            ts[-1].start()
-    for t in ts:
-        t.join()
-    ok = [r for r in rows if r["ok"]]
-    print(json.dumps({"walker": names[0], "arrived": len(ok), "walks": len(rows), "share": round(len(ok) / max(1, len(rows)), 2),
-                      "mean_s": round(sum(r["s"] for r in ok) / max(1, len(ok)), 1)}), flush=True)  # fmt: skip
+    # one process per character: a slow walker must not make itself (or another one) late
+    jobs = [
+        (n, p, k)
+        for n in a.walkers.split(",")
+        for p in a.ports.split(",")
+        for k in range(a.bots)
+    ]
+    base = [sys.executable, __file__, "--minutes", str(a.minutes)]
+    ps = [subprocess.Popen([*base, "--walkers", n, "--ports", p, "--one", str(k)], stdout=subprocess.PIPE, text=True)
+          for n, p, k in jobs]  # fmt: skip
+    got: dict = {}
+    for (n, _, _), p in zip(jobs, ps):
+        text = p.communicate()[0].strip().splitlines()
+        got.setdefault(n, []).extend(json.loads(text[-1]) if text else [])
+    for n, rows in got.items():
+        ok = [r for r in rows if r["ok"]]
+        late = sorted(r["late"] for r in rows) or [0]
+        print(json.dumps({"walker": n, "arrived": len(ok), "walks": len(rows), "share": round(len(ok) / max(1, len(rows)), 2),
+                          "mean_s": round(sum(r["s"] for r in ok) / max(1, len(ok)), 1),
+                          "late_ms": round(1000 * late[len(late) // 2])}), flush=True)  # fmt: skip
     return 0
 
 
