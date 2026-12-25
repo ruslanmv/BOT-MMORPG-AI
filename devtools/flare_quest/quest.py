@@ -17,7 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import teacher as T  # noqa: E402
-from game import QuestFlare  # noqa: E402
+from game import QuestFlare, save_and_exit  # noqa: E402
 from lesson import Recorder, converse, interact  # noqa: E402
 
 UDANA = (8, 13)
@@ -83,9 +83,9 @@ def run_m1(display: str, out: Path, lesson: Path = None) -> dict:
             rec.dwell("converse")
         converse(fl)
         event("talked")
-        T.walk(
-            fl, "perdition_harbor.txt", (1, 24), out, timeout_s=90, log=QUIET, rec=rec
-        )  # map change = save
+        save_and_exit(
+            fl
+        )  # the harness saves (pause menu); the lesson ends at the conversation
         flags = fl.campaign()
         res.update(
             accepted="emp_krolan_init" in flags, flags=flags, map=T.spawn_map(fl)

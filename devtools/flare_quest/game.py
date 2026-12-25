@@ -73,3 +73,21 @@ class QuestFlare(flare_run.Flare):
             if ln.startswith("campaign="):
                 return [x for x in ln.split("=", 1)[1].split(",") if x]
         return []
+
+
+SAVE_EXIT_XY = (470, 94)  # "Save & Exit" in the pause menu (640x480 window)
+
+
+def save_and_exit(fl, wait: float = 3.0) -> None:
+    """The test harness saves the game the normal way (pause menu → Save & Exit); then the save file is read."""
+    fl._x("windowfocus", fl.wid)
+    fl.key("Escape")
+    time.sleep(1.2)
+    fl._x(
+        "mousemove",
+        str(fl.origin[0] + SAVE_EXIT_XY[0]),
+        str(fl.origin[1] + SAVE_EXIT_XY[1]),
+        "click",
+        "1",
+    )
+    time.sleep(wait)

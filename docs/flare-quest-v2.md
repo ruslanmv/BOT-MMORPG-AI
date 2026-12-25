@@ -124,3 +124,11 @@ shows "Quest added" and the quest log; simplest honest signal: a small step inpu
 accepted" read from the quest-log screen area, or a few recent frames), and/or end the M1 lessons at the conversation
 (saving by a map change is the test harness's job, not something the student must learn). Data:
 `docs/flare-quest-results/m1-test-*.jsonl`.
+
+## Student v2 (changes written 2026-12-25 ~04:50 UTC, before its lessons are recorded)
+The M1 rule is unchanged (≥ 6/10 accepted AND more than blind replay); a new frozen test after these changes:
+- **Lessons end at the conversation.** The teacher no longer walks back out of the harbour to make Flare save (that
+  walk taught "leave by the entrance", which looks the same as arriving). The **harness** saves instead, the normal way:
+  pause menu → Save & Exit (`game.save_and_exit`), for the teacher and for every test run.
+- **Test runs** (student, replay, random) play their full 5 minutes; then the harness saves and the save file decides.
+- Everything else as before (pictures only, same mask, same actions, same pass rule).
