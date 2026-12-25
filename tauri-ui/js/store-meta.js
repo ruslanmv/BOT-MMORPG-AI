@@ -30,6 +30,12 @@ window.STORE_META = {
   "score": "2880/2959 on new tracks",
   "title": "CarRacing"
  },
+ "ruslanmv/autoteach-carracing-smooth": {
+  "cover": "images/store/autoteach-carracing-smooth.jpg",
+  "line": "The AI steers the car by itself, with calmer hands than version 1.",
+  "score": "58% of 20 new tracks, about half the visible wobbles of version 1",
+  "title": "CarRacing 2 (the AI drives smoothly)"
+ },
  "ruslanmv/autoteach-connectx-bot": {
   "cover": "images/store/autoteach-connectx-bot.jpg",
   "line": "A bot that plays Connect Four to win: it looks ahead and blocks every four in a row.",

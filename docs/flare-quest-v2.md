@@ -144,8 +144,8 @@ The M1 rule is unchanged (≥ 6/10 accepted AND more than blind replay); a new f
 
 ### Student v2 M1 test, run once (2026-12-25): **FAIL**
 - Student: **0 of 10** runs accepted the quest (needed 6). It reached Perdition Harbor in 3 of 10, fewer than v1's 8.
-- Blind replay: 0 of 8 runs. The cloud machine paused before its last runs and before the random-keys
-  runs, so those two comparisons are incomplete. They cannot change the verdict: the student needed 6 and got 0.
+- Blind replay: 0 of 10 accepted, random keys: 0 of 10; neither ever reached Perdition Harbor (student: 3 of 10). A pause of
+  the cloud machine split these runs: replay 9-10 and all random runs were made later the same day, two games at a time.
 - A better held-out score (0.909 vs 0.86) did not mean better play. Ending the lessons at the conversation was not enough.
 - Next: give the student memory (recent pictures or the quest step), or correction lessons where the teacher takes over
   from the student's own mistakes. New frozen test after that; the rule stays.

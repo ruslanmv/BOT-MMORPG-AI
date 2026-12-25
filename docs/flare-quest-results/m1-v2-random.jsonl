@@ -1,0 +1,10 @@
+{"policy": "random", "seed": 1000, "accepted": false, "maps": [""], "seconds": 305, "error": null}
+{"policy": "random", "seed": 1001, "accepted": false, "maps": ["", "maps/river_trail.txt", "maps/arrival.txt", "maps/river_trail.txt", "maps/arrival.txt", "maps/river_trail.txt", "maps/arrival.txt", "maps/river_trail.txt", "maps/arrival.txt", "maps/river_trail.txt", "maps/arrival.txt", "maps/river_trail.txt", "maps/arrival.txt", "maps/river_trail.txt", "maps/arrival.txt", "maps/river_trail.txt", "maps/arrival.txt", "maps/river_trail.txt", "maps/arrival.txt", "maps/river_trail.txt", "maps/arrival.txt", "maps/river_trail.txt", "maps/arrival.txt"], "seconds": 305, "error": null}
+{"policy": "random", "seed": 1002, "accepted": false, "maps": ["", "maps/arrival.txt", "maps/river_trail.txt", "maps/arrival.txt"], "seconds": 304, "error": null}
+{"policy": "random", "seed": 1003, "accepted": false, "maps": [""], "seconds": 304, "error": null}
+{"policy": "random", "seed": 1004, "accepted": false, "maps": ["", "maps/arrival.txt", "maps/river_trail.txt", "maps/arrival.txt"], "seconds": 305, "error": null}
+{"policy": "random", "seed": 1005, "accepted": false, "maps": [""], "seconds": 305, "error": null}
+{"policy": "random", "seed": 1006, "accepted": false, "maps": [""], "seconds": 304, "error": null}
+{"policy": "random", "seed": 1007, "accepted": false, "maps": [""], "seconds": 304, "error": null}
+{"policy": "random", "seed": 1008, "accepted": false, "maps": ["", "maps/river_trail.txt", "maps/arrival.txt"], "seconds": 305, "error": null}
+{"policy": "random", "seed": 1009, "accepted": false, "maps": [""], "seconds": 305, "error": null}

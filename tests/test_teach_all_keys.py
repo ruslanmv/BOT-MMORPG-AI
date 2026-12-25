@@ -7,6 +7,7 @@ import json
 import os
 import struct
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -563,3 +564,45 @@ def test_folder_of_the_package_is_found_for_the_training_process():
     assert (
         Path(bot_mmorpg.__file__).resolve().parents[1] / "bot_mmorpg" / "plugins"
     ).is_dir()
+
+
+def test_training_process_loads_torch_while_it_watches_the_app_and_leaves_with_it():
+    """Windows froze here: a thread waiting on stdin blocked the import of torch in the main thread."""
+    import subprocess
+
+    pytest.importorskip("torch")
+    code = (
+        "import sys, threading, os; sys.path.insert(0, sys.argv[1]); sys.stdin.readline()\n"
+        "from bot_mmorpg.plugins.gameplay import teach_mmo\n"
+        "def leave():\n    teach_mmo.wait_until_the_app_closes(0.05); os._exit(3)\n"
+        "threading.Thread(target=leave, daemon=True).start()\n"
+        "import time; time.sleep(0.3)\n"
+        "import numpy, torch; print('loaded', flush=True); time.sleep(60)\n"
+    )
+    src = str(Path(__file__).resolve().parents[1] / "src")
+    p = subprocess.Popen(
+        [sys.executable, "-u", "-c", code, src],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+    )
+    timer = threading.Timer(120, p.kill)
+    timer.start()
+    try:
+        p.stdin.write(b"go\n")
+        p.stdin.flush()
+        assert p.stdout.readline().strip() == b"loaded"  # empty if it had to be killed
+        assert p.poll() is None  # it stays while the app is open
+        p.stdin.close()
+        assert p.wait(timeout=20) == 3  # and leaves when the app closes
+    finally:
+        timer.cancel()
+        p.kill()
+        p.stdout.close()
+
+
+def test_answers_for_the_loss_are_64_bit_on_every_system():
+    """Windows: numpy's plain ``int`` is 32 bits and torch refused it ("expected scalar type Long but found Int")."""
+    from bot_mmorpg.plugins.ai_training import aim_net
+
+    assert aim_net.cells(np.array([[0.1, 0.9]], np.float32)).dtype == np.int64
+    assert kp.look_bins(np.array([-50.0, 0.0, 50.0])).dtype == np.int64

@@ -28,6 +28,7 @@ W, H = 160, 90
 SCREEN = (1920, 1080)
 COOLDOWN = 8  # moments (0.8 s) between two hits
 OOPS = 10  # a wrong press: a second in which clicks and skills do nothing
+TRAIN_LIMIT_S = 20 * 60  # the self-test's training takes about 3 minutes on a normal PC
 TURN = 70.0  # mouse counts per moment at full turn
 
 
@@ -290,8 +291,17 @@ def run(data_root: Path, minutes: float = 4.0, seed: int = 0, worlds: int = 3) -
     plan = teach_mmo.make_plan(data_root, dataset_id, "self test", "quick")
     trainer = teach_mmo.MmoTrainer(data_root)
     trainer.start(plan, plan["plan_hash"])
+    said = None
     while trainer.busy():
         time.sleep(0.2)
+        now = trainer.status().get("progress") or {}
+        step = (now.get("stage"), now.get("epoch"))
+        if step != said:  # a slow or stuck PC must be visible in the log
+            said = step
+            print(f"[self-test] {round(time.monotonic() - t0)} s: {step[0]} {step[1] or ''}", file=sys.stderr, flush=True)  # fmt: skip
+        if time.monotonic() - t1 > TRAIN_LIMIT_S:
+            trainer.cancel()
+            raise RuntimeError(f"training was not finished after {TRAIN_LIMIT_S // 60} minutes (last step: {said})")  # fmt: skip
     st = trainer.status()
     if st.get("phase") != "trained":
         raise RuntimeError(f"training failed: {st.get('error')} {st.get('log') or ''}")

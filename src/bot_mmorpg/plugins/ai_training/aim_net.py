@@ -64,8 +64,9 @@ def build_model(num_outputs: int, pretrained: bool = False):
 
 def cells(xy: np.ndarray) -> np.ndarray:
     """Places (N, 2), each 0..1 -> field numbers."""
-    gx = np.clip((xy[:, 0] * GRID[0]).astype(int), 0, GRID[0] - 1)
-    gy = np.clip((xy[:, 1] * GRID[1]).astype(int), 0, GRID[1] - 1)
+    # int64, not int: numpy's int is 32 bits on Windows and torch's loss refuses it
+    gx = np.clip((xy[:, 0] * GRID[0]).astype(np.int64), 0, GRID[0] - 1)
+    gy = np.clip((xy[:, 1] * GRID[1]).astype(np.int64), 0, GRID[1] - 1)
     return gy * GRID[0] + gx
 
 

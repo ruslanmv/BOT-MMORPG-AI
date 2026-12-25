@@ -148,13 +148,35 @@ _START = (
 )
 
 
+def wait_until_the_app_closes(every: float = 1.0) -> None:
+    """Returns once the other end of our stdin pipe is gone: the app was closed, or it crashed.
+
+    Windows: never *wait* in a read here. While a thread sits in a blocking read on stdin, loading a native
+    library (numpy, torch) in another thread can wait for that same handle, and the training froze for ever
+    (CI on Windows, 2026-12-25). Looking into the pipe (PeekNamedPipe) returns at once.
+    """
+    if os.name != "nt":
+        while os.read(0, 4096):  # returns nothing once the app is gone
+            pass
+        return
+    import ctypes
+    import msvcrt
+    from ctypes import wintypes
+
+    peek = ctypes.WinDLL("kernel32", use_last_error=True).PeekNamedPipe
+    peek.argtypes = [wintypes.HANDLE, wintypes.LPVOID, wintypes.DWORD, wintypes.LPVOID, wintypes.LPVOID, wintypes.LPVOID]  # fmt: skip
+    peek.restype = wintypes.BOOL
+    pipe = msvcrt.get_osfhandle(0)
+    while peek(pipe, None, 0, None, None, None):
+        time.sleep(every)
+
+
 def worker() -> int:
     """The training process: one job as JSON on stdin, progress and the result as JSON lines on stdout."""
     job = json.loads(sys.stdin.readline())
 
     def leave_with_the_app() -> None:
-        while os.read(0, 4096):  # returns nothing once the app has closed (or crashed)
-            pass
+        wait_until_the_app_closes()
         os._exit(3)
 
     threading.Thread(target=leave_with_the_app, daemon=True).start()
