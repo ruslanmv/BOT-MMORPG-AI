@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE params SYSTEM "../../libs/tgf/params.dtd">
+<params name="botmmo" type="robotdef"><section name="Robots"><section name="index"><section name="0">
+<attstr name="name" val="BOT-MMORPG-AI"/><attstr name="desc" val=""/><attstr name="team" val="BOT-MMORPG-AI"/><attstr name="author" val="Ruslan Magana Vsevolodovna"/>
+<attstr name="car name" val="car1-trb1"/><attnum name="race number" val="1"/><attnum name="red" val="1.0"/><attnum name="green" val="0.5"/><attnum name="blue" val="0.0"/>
+</section></section></section></params>
