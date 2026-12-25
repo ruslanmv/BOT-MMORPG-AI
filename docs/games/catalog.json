@@ -4179,7 +4179,7 @@
         {
           "kind": "evidence",
           "label": "🔬 Test clip",
-          "sub": "a new game, filmed after the test",
+          "sub": "the AI on new levels",
           "poster": "images/catalog/mindustry-bot.jpg",
           "src": "autoteach-mindustry-bot.mp4"
         }
@@ -4187,8 +4187,8 @@
       "tutorial": {
         "title": "Can AI Hold Off 20 Waves?",
         "video": "tutorials/bot-mindustry/tutorial-16x9.mp4",
-        "video_sha256": "6c2c3e95e392ef3b731e64ab251f5037c83a2db78e90a31cd1943acf9489ddcb",
-        "duration": "2:14",
+        "video_sha256": "ab61337ea122684f19c498d156ed87107a2e42d89725280901c93904cb9f9628",
+        "duration": "2:50",
         "thumbnail": "tutorials/bot-mindustry/thumbnail.jpg",
         "captions_vtt": "tutorials/bot-mindustry/captions-en.vtt",
         "chapters": [
@@ -4209,19 +4209,27 @@
             "Random building"
           ],
           [
-            72,
+            68,
+            "Wave by wave"
+          ],
+          [
+            100,
             "The last wave"
           ],
           [
-            95,
+            116,
+            "The final test"
+          ],
+          [
+            131,
             "Honest limits"
           ],
           [
-            107,
+            143,
             "Good to know"
           ],
           [
-            124,
+            160,
             "Try it free"
           ]
         ],
