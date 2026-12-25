@@ -30,6 +30,8 @@ static std::vector<double> csum, zsum, bsum, lsum;
 static int N = 0;
 static tTrack *track_;
 static float offs = 0, stuck = 0, sumOff = 0, clutchT = 0;
+static std::vector<float> care_;  // memory: 1 = normal, less where the car lost the road before in this race
+static float calm = 0;
 static double maxDist = 0, lastProgress = 0;
 static int laps = 3;
 static float vmaxSeen = 0;
@@ -148,6 +150,7 @@ static void initTrack(int, tTrack *track, void *, void **parm, tSituation *) {
 }
 
 static void newRace(int, tCarElt *, tSituation *) {
+  care_.assign(N, 1.0f); calm = 0;
   offs = stuck = sumOff = clutchT = 0; maxDist = lastProgress = 0; vmaxSeen = 0;
   const char *t = getenv("BOTMMO_TRACE");
   if (t) trace = fopen(t, "w");
@@ -211,12 +214,17 @@ static void drive(int, tCarElt *car, tSituation *sit) {
   float mu0 = 0.83f * expf(P[0] + 0.7f * tanhf(out[1])), aero = 0.0006f * expf(P[1]);
   float brk0 = 5.8f * expf(P[2] + 0.7f * tanhf(out[2]));
 
+  // remember where the car slid away or left the road: next lap it takes that corner slower
+  bool lost = sit->currentTime > 5 && (fabsf(yaw) > 0.6f || fabsf(mid) > hw || (v > 8 && fabsf(car->_speed_y) > 0.35f * v));
+  if (lost && calm <= 0) for (int d = -80; d < 25; d++) { float &c = care_[wrap((int)s + d)]; c = fmaxf(0.4f, c * 0.75f); }
+  calm = lost ? 3.0f : calm - dt;
+
   // the speed the coming corners allow: from far to near, with braking weaker while the tyres are busy turning
   float next = 1e4f, far = 400;
   for (int d = 396; d >= 0; d -= (d <= 60 ? 3 : 6)) {
     int i = wrap((int)s + d);
     const float W2[2] = {-3, 4};
-    float kc = mean(lsum, (float)i, W2), k = fabsf(kc), mu = mu0 * grip_[i], b = bend[i] * expf(P[8]);
+    float kc = mean(lsum, (float)i, W2), k = fabsf(kc), mu = mu0 * grip_[i] * care_[i], b = bend[i] * expf(P[8]);
     float help = kc > 0 ? -bank_[i] : bank_[i];          // a corner banked to the inside helps
     float a = 1e4f, top = mu * G + G * help * expf(P[9]);  // v^2 k = (mu + bank) g + mu (aero g + hill) v^2
     float den = k - mu * (aero * G + b);
@@ -248,10 +256,15 @@ static void drive(int, tCarElt *car, tSituation *sit) {
   float wide = fabsf(mid - ideal - offs) - 1.5f, turned = fabsf(car->_steerCmd) - 0.4f;
   if (v > 15 && wide > 0 && turned > 0) vt = fminf(vt, v * (1 - fminf(0.25f, 0.15f * wide * turned)));
 
+  // off the road or turned the wrong way: come back gently, or it spins again on the grass
+  bool back = (fabsf(mid) > hw + 0.3f || fabsf(yaw) > 0.6f);
+  if (back) vt = fminf(vt, fmaxf(12, v));
+
   // pedals, with simple grip helpers (as the game's own drivers have)
   float e = vt - v, acc = e > 0 ? fminf(1, e / 1.5f) : 0, br = e < -0.5f ? fminf(1, -e / (4.0f * expf(P[3]))) : 0;
   float rear = (car->_wheelSpinVel(REAR_RGT) + car->_wheelSpinVel(REAR_LFT)) * car->_wheelRadius(REAR_LFT) / 2, all = 0;
   for (int i = 0; i < 4; i++) all += car->_wheelSpinVel(i) * car->_wheelRadius(i) / 4;
+  if (back) { acc = fminf(acc, 0.5f); br = fminf(br, 0.5f); }
   if (rear - v > 2.0f) acc -= fminf(acc, (rear - v - 2.0f) / 10.0f);
   if (v > 3 && v - all > 2.0f) br -= fminf(br, (v - all - 2.0f) / 5.0f);
   car->_gearCmd = (int)gear(car);
@@ -262,6 +275,7 @@ static void drive(int, tCarElt *car, tSituation *sit) {
     stuck += dt; car->_gearCmd = -1; acc = 0.6f; br = 0; car->_steerCmd = -car->_steerCmd;
     if (stuck > 5.0f) stuck = 0;
   }
+  else if (v < -2) { acc = 0; br = 1; car->_gearCmd = 1; }  // rolling backwards after a spin: stop first
   car->_accelCmd = acc; car->_brakeCmd = br;
   if (car->_gear <= 1) {  // let the clutch come slowly at the start
     clutchT = fminf(1.5f, clutchT + dt); car->_clutchCmd = car->_gear == 1 ? fmaxf(0, 0.5f * (1 - clutchT / 1.0f)) : 0;

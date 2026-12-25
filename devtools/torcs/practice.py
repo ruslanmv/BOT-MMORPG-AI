@@ -142,6 +142,7 @@ def main() -> int:
     ap.add_argument("--generated", type=int, default=10, help="generated tracks per round, new ones every round")  # fmt: skip
     ap.add_argument("--real", type=int, default=4, help="the game's own practice tracks per round")  # fmt: skip
     ap.add_argument("--strict", type=float, default=0, help="extra cost for every track slower than inferno")  # fmt: skip
+    ap.add_argument("--hard", type=int, default=0, help="per round this many of the 60 tracks that go worst now, and a cost for being slower than before practice")  # fmt: skip
     ap.add_argument("--init", help="start from this weights file")
     ap.add_argument("--save-every", type=int, default=10)
     a = ap.parse_args()
@@ -185,9 +186,34 @@ def main() -> int:
                 c = np.array([cost(r, ref[r["track"]], j[2]) for r, j in zip(rs, jobs)]).reshape(len(xs), len(trs))  # fmt: skip
                 return c, rs
 
+            zero: dict = {}
+            worst: list = []
+
+            def risk(rs, c):
+                """The part of the cost that follows the rule: never slower than before practice, no accidents."""
+                z = np.array([zero[r["track"]] for r in rs]).reshape(c.shape)
+                t = np.array([r["time"] if r["why"] == "finished" else 1e4 for r in rs]).reshape(c.shape)  # fmt: skip
+                bad = np.clip(
+                    (t / z - 0.98) / 0.02, 0, 1
+                )  # 0: at least 2% faster, 1: not faster
+                return np.minimum(c, 1.5) + 0.3 * bad
+
+            if a.hard:
+                _, rs = race([np.zeros(NPAR)], gen + real, a.laps)
+                zero = {r["track"]: r["time"] if r["why"] == "finished" else 1e4 for r in rs}  # fmt: skip
             for g in range(1, a.generations + 1):
-                now = [*pick.choice(gen, a.generated, replace=False), *pick.choice(real, a.real, replace=False)]  # fmt: skip
-                c, _ = race(es.ask(), [str(t) for t in now], a.laps)
+                if a.hard and g % 8 == 1:
+                    c, rs = race([es.m], gen + real, a.laps)
+                    q = risk(rs, c)[0]
+                    worst = [rs[i]["track"] for i in np.argsort(-q)[:60]]
+                    slow = sum(r["why"] != "finished" or r["time"] >= zero[r["track"]] for r in rs)  # fmt: skip
+                    print(g, "all practice tracks:", len(rs), "not faster than before practice:", slow, "cost", round(float(q.mean()), 4), flush=True)  # fmt: skip
+                now = [*pick.choice(worst, a.hard, replace=False)] if a.hard else []
+                now += [*pick.choice(gen, a.generated, replace=False), *pick.choice(real, a.real, replace=False)]  # fmt: skip
+                now = list(dict.fromkeys(str(t) for t in now))
+                c, rs = race(es.ask(), now, a.laps)
+                if a.hard:
+                    c = risk(rs, c)
                 f = (c + a.strict * np.maximum(0, c - 1)).mean(1)
                 es.tell(f)
                 row = {"gen": g, "best": round(float(f.min()), 4), "mean": round(float(f.mean()), 4), "sigma": round(es.s, 4)}  # fmt: skip
