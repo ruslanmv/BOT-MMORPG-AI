@@ -90,3 +90,10 @@ CC-BY-SA) is the existing test world; v1 only *recognises* screens (`autoteach-f
   Baselines on 10 runs each: `replay` (lesson00's actions by its own order, ignoring the screen) and `random`.
 - **M1 passes if the student accepts the quest in ≥ 6 of 10 runs AND in more runs than `replay`.** (The owner's
   final-quest rule, applied to the first milestone.) Otherwise more lessons / DAgger, then a new frozen test.
+- **Lessons v1 refused by AutoTeach's data check (2026-12-25 ~03:45 UTC):** "severe class imbalance (> 20x)": 1,235
+  pictures of walking down-screen vs 6-14 per click (one picture per click). The check was not loosened. Lesson design
+  changed before any training: two actions instead of grid clicks — `interact` (click the spot just in front of the
+  hero, where a person you face stands) and `converse` (open Talk, click through the lines); the teacher pauses 1 s
+  before each (~10 pictures each); actions with < 30 pictures are left out and common ones thinned to 6x the rarest
+  (AutoTeach's own balancing). Teacher with the generic interact spot: still accepts the quest. 16 lessons re-recorded.
+  (Recording batch 1: 14/16 teacher runs succeeded; the 2 failures did not reach the harbour in time.)

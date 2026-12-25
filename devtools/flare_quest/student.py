@@ -18,7 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import teacher as T  # noqa: E402
 from game import QuestFlare  # noqa: E402
-from lesson import DIRS, SIZE, cell_center, grab  # noqa: E402
+from lesson import DIRS, SIZE, cell_center, converse, grab, interact  # noqa: E402
 
 HOLD = 0.45
 
@@ -52,6 +52,10 @@ def do(fl, action: str) -> None:
         time.sleep(HOLD)
         for k in keys:
             fl._x("keyup", k)
+    elif action == "interact":
+        interact(fl)
+    elif action == "converse":
+        converse(fl)
     elif action.startswith("click_"):
         x, y = cell_center(action)
         fl._x("mousemove", str(fl.origin[0] + x), str(fl.origin[1] + y), "click", "1")
