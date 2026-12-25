@@ -68,6 +68,7 @@ SIZE = {
     "stk_drive": (224, 126),
     "carracing_drive": (96, 84),
     "carracing_fine": (96, 84),
+    "flare_quest": (160, 120),
     "lunar_pilot": (150, 100),
     "stk_steer": (224, 126),
     "stk_karts": (224, 126),
@@ -104,6 +105,7 @@ BLOCK = {
     "stk_drive": 40,
     "carracing_drive": 40,
     "carracing_fine": 40,
+    "flare_quest": 20,
     "lunar_pilot": 40,
     "stk_steer": 30,
     "stk_karts": 30,
@@ -152,7 +154,11 @@ SCENE_CLASSES = {
         "sand",
     ],  # snow: too rare in our seeds
 }
-UNBALANCED = ("flare", "highway")  # already even; the rest are thinned to 2-3x
+UNBALANCED = (
+    "flare",
+    "highway",
+    "flare_quest",
+)  # already even; the rest are thinned to 2-3x
 
 
 def metadrive_label(row: dict) -> str | None:
@@ -185,6 +191,12 @@ def load_rows(sim: str, runs: list[Path], balanced: bool = True):
         classes = list(STEER_BINS)
         for r, s in zip(rows, smoothed_steering(rows)):
             r["label"] = steer_bin(s)
+    elif (
+        sim == "flare_quest"
+    ):  # the Flare quest teacher's actions (devtools/flare_quest/lesson.py); only those used
+        classes = sorted({r["scene"] for r in rows if r.get("scene")})
+        for r in rows:
+            r["label"] = r.get("scene")
     elif (
         sim == "carracing_fine"
     ):  # v2 smooth steering: 9 finer steering positions from the teacher's exact value
