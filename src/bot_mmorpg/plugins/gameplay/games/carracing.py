@@ -96,11 +96,20 @@ class CarRacingAdapter(GameAdapter):
             pass
 
 
+def ease(previous: float, wanted: float, weight: float, max_step: float) -> float:
+    """Turn the wheel like a hand does: part of the old position is kept and one step is never big."""
+    want = weight * previous + (1 - weight) * wanted
+    return max(previous - max_step, min(previous + max_step, want))
+
+
 def make_policy(
     folder: Path, manifest: Dict[str, Any]
 ) -> Callable[[GameAdapter], Callable[[Observation], Dict[str, float]]]:
     """Factory: load the package's model (hash-checked, weights_only) and return the driving policy."""
     steer_values = (manifest.get("action_space") or [{}])[0].get("steer_classes") or {}
+    controller = manifest.get("controller")
+    # v2 packages (steering "smooth"): the classes are blended by confidence, then eased. v1 has no such block.
+    smooth = controller.get("smooth_steering") if isinstance(controller, dict) else None
 
     def factory(adapter: GameAdapter) -> Callable[[Observation], Dict[str, float]]:
         import numpy as np
@@ -116,6 +125,8 @@ def make_policy(
         with torch.no_grad():
             model(torch.zeros(1, 3, h, w))  # warm-up, so the first decision is not slow
 
+        wheel = {"steer": 0.0}
+
         def policy(obs: Observation) -> Dict[str, float]:
             x = np.asarray(
                 Image.fromarray(np.ascontiguousarray(obs.image)).resize((w, h))
@@ -127,9 +138,22 @@ def make_policy(
                     .float()
                     .div(255)
                 )
-                cls = classes[int(model(t)[0].argmax())]
+                scores = model(t)[0]
+            if smooth:
+                p = torch.softmax(scores, 0).tolist()
+                wanted = sum(
+                    pi * float(steer_values.get(c, 0.0)) for pi, c in zip(p, classes)
+                )
+                steer = wheel["steer"] = ease(
+                    wheel["steer"],
+                    wanted,
+                    float(smooth["previous_weight"]),
+                    float(smooth["max_step"]),
+                )
+            else:
+                steer = float(steer_values.get(classes[int(scores.argmax())], 0.0))
             return {
-                "steer": float(steer_values.get(cls, 0.0)),
+                "steer": steer,
                 **speed_rule(obs.info["speed"]),
             }
 

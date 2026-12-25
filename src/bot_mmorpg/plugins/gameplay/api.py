@@ -12,6 +12,7 @@ from typing import Any, Callable, Dict, List, Optional
 
 from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel
+from starlette.concurrency import run_in_threadpool
 
 from .play import PlayError, PlayManager
 
@@ -21,7 +22,7 @@ class TeachRecordBody(BaseModel):
     teacher: str = "game"  # "game": the simulator's teacher (CarRacing); "me": the player plays any PC game
     game: str = ""
     seconds: float = 120
-    layout: str = "wasd"  # "wasd" or "mmorpg" (adds 1-5 skills, Tab target, F interact)
+    layout: str = "wasd"  # "wasd" (W A S D + Space) or "mmorpg" (all keys + mouse)
 
 
 class TeachTestBody(BaseModel):
@@ -32,6 +33,7 @@ class MmoPlanBody(BaseModel):
     dataset_id: str
     game: str = "my game"
     effort: str = "balanced"
+    all_recordings: bool = True  # learn from every recording of the same game
 
 
 class MmoTrainBody(BaseModel):
@@ -44,6 +46,12 @@ class TeachRunBody(BaseModel):
     window: str
     minutes: float = 10
     accept_responsibility: bool = False
+    practice: bool = False  # show what the AI would press, press nothing
+
+
+class TeachDeleteBody(BaseModel):
+    kind: str  # "recording" or "ai"
+    id: str
 
 
 class StartBody(BaseModel):
@@ -162,10 +170,14 @@ def make_play_router(
             raise HTTPException(
                 status_code=404, detail="MMORPG training is not available"
             )
+        from .teach_library import same_game
         from .teach_mmo import make_plan
 
         try:
-            p = make_plan(mmo.data_root, body.dataset_id, body.game, body.effort)
+            more = (
+                same_game(mmo.data_root, body.dataset_id) if body.all_recordings else []
+            )
+            p = make_plan(mmo.data_root, body.dataset_id, body.game, body.effort, more)
         except (ValueError, OSError) as e:
             raise HTTPException(status_code=422, detail=str(e)) from e
         return {"plan": p, "plan_hash": p["plan_hash"]}
@@ -186,11 +198,56 @@ def make_play_router(
         except RuntimeError as e:
             raise HTTPException(status_code=409, detail=str(e)) from e
 
+    @router.post("/teach/cancel")
+    async def teach_cancel(x_auth_token: Optional[str] = Header(default=None)):
+        """Stop the training that is running now; nothing of it is kept."""
+        control(x_auth_token)
+        if mmo is None:
+            raise HTTPException(
+                status_code=404, detail="MMORPG training is not available"
+            )
+        return await run_in_threadpool(mmo.cancel)
+
+    # what the player already has: their recordings and their own AIs (also after the app was closed)
+    def my_folder():
+        root = getattr(teach, "data_root", None) or getattr(mmo, "data_root", None)
+        if root is None:
+            raise HTTPException(
+                status_code=404, detail="Teach it to play is not available"
+            )
+        return root
+
+    @router.get("/teach/library")
+    async def teach_library(x_auth_token: Optional[str] = Header(default=None)):
+        read(x_auth_token)
+        from .teach_library import library
+
+        return await run_in_threadpool(library, my_folder())
+
+    @router.post("/teach/delete")
+    async def teach_delete(
+        body: TeachDeleteBody, x_auth_token: Optional[str] = Header(default=None)
+    ):
+        """Delete one of the player's own recordings or AIs (the screen asks first)."""
+        control(x_auth_token)
+        from .teach_library import delete
+
+        if any(t is not None and t.busy() for t in (teach, mmo, run)):
+            raise HTTPException(
+                status_code=409, detail="wait until recording, training or playing ends"
+            )
+        try:
+            return await run_in_threadpool(delete, my_folder(), body.kind, body.id)
+        except FileNotFoundError as e:
+            raise HTTPException(status_code=404, detail=str(e)) from e
+        except (ValueError, OSError) as e:
+            raise HTTPException(status_code=422, detail=str(e)) from e
+
     @router.post("/teach/run")
     async def teach_run(
         body: TeachRunBody, x_auth_token: Optional[str] = Header(default=None)
     ):
-        """Your own "I'm the teacher" AI presses W A S D / Space in your game window (docs/teach-to-play.md)."""
+        """Your own "I'm the teacher" AI plays in your game window; ``practice`` presses nothing (docs/teach-to-play.md)."""
         control(x_auth_token)
         if run is None:
             raise HTTPException(
@@ -198,7 +255,11 @@ def make_play_router(
             )
         try:
             return run.start(
-                body.job_id, body.window, body.minutes, body.accept_responsibility
+                body.job_id,
+                body.window,
+                body.minutes,
+                body.accept_responsibility,
+                body.practice,
             )
         except PermissionError as e:
             raise HTTPException(status_code=403, detail=str(e)) from e

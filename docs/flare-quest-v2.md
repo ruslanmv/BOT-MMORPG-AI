@@ -132,3 +132,20 @@ The M1 rule is unchanged (≥ 6/10 accepted AND more than blind replay); a new f
   pause menu → Save & Exit (`game.save_and_exit`), for the teacher and for every test run.
 - **Test runs** (student, replay, random) play their full 5 minutes; then the harness saves and the save file decides.
 - Everything else as before (pictures only, same mask, same actions, same pass rule).
+
+### Student v2 frozen before its M1 test (2026-12-25, 05:50 UTC)
+
+- Lessons: 12 successful ones of the 16 recorded with the changes above (runs 01, 07, 09 and 10 did not accept the quest
+  and are left out). 1,868 pictures, dataset `fq-m1-v3`.
+- Training: `train_from_sim.py flare_quest … --effort balanced`, job `job_2059c3ad7b62`; held-out macro-F1 0.909
+  (majority 0.044). Bundle weights sha256 `3a5500bb9a6c09da8a26fa85b5537dc35cbd05bb33924a52c01dd9217f5d0b16`.
+- Test: `student.py --policy student --runs 10 --limit 300`, then blind `replay` of lesson 00 and `random`, once each.
+  Rule unchanged: at least 6 of 10 runs accept the quest AND more than blind replay.
+
+### Student v2 M1 test, run once (2026-12-25): **FAIL**
+- Student: **0 of 10** runs accepted the quest (needed 6). It reached Perdition Harbor in 3 of 10, fewer than v1's 8.
+- Blind replay: 0 of 10 accepted, random keys: 0 of 10; neither ever reached Perdition Harbor (student: 3 of 10). A pause of
+  the cloud machine split these runs: replay 9-10 and all random runs were made later the same day, two games at a time.
+- A better held-out score (0.909 vs 0.86) did not mean better play. Ending the lessons at the conversation was not enough.
+- Next: give the student memory (recent pictures or the quest step), or correction lessons where the teacher takes over
+  from the student's own mistakes. New frozen test after that; the rule stays.

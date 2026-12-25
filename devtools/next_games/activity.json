@@ -189,6 +189,12 @@
    "game_id": "flare",
    "event": "start",
    "text": "Flare quest M1: teacher 10/10 accepts; student (pictures only) reached the harbour 8/10 but accepted 0/10 (same-screen-different-goal); next: quest-step input"
+  },
+  {
+   "time": "2026-12-25T10:41Z",
+   "game_id": "carracing",
+   "event": "done",
+   "text": "CarRacing v2 (smooth) published: PASS, narrow"
   }
  ]
 }

@@ -462,7 +462,7 @@ def _safe_total_vram_gb() -> Optional[float]:
             val = None
         if val is not None:
             try:
-                return float(val) / 1e9
+                return float(val) / 2**30  # an 8 GB card is 8 GiB (issue #27)
             except (TypeError, ValueError):
                 continue
     return None

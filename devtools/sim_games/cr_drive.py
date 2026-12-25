@@ -276,6 +276,29 @@ def smooth_steer(
     return max(prev - m, min(prev + m, want))
 
 
+VISIBLE_SWING = 0.10  # a tenth of the wheel's travel to one side: what a viewer can see
+
+
+def visible_swings(steers: list, size: float = VISIBLE_SWING) -> int:
+    """How often the wheel turns back by at least ``size``, however many steps the swing takes.
+
+    Counting big single steps misses slow wide swings, and v2's wheel is capped at 0.05 a step.
+    """
+    if not steers:
+        return 0
+    low = high = steers[0]
+    way, turns = 0, 0
+    for x in steers[1:]:
+        low, high = min(low, x), max(high, x)
+        if way >= 0 and high - x >= size:
+            turns += way > 0
+            way, low = -1, x
+        elif way <= 0 and x - low >= size:
+            turns += way < 0
+            way, high = 1, x
+    return turns
+
+
 def wobble(steers: list) -> dict:
     """How wobbly the steering was: mean |change| per step and direction flips per 100 steps."""
     d = [b - a for a, b in zip(steers, steers[1:])]
@@ -291,7 +314,8 @@ def wobble(steers: list) -> dict:
     big_flips = sum(1 for x, y in zip(big, big[1:]) if (x > 0) != (y > 0))
     return {"mean_abs_dsteer": round(sum(abs(x) for x in d) / max(1, len(d)), 4),
             "flips_per_100": round(100 * flips / max(1, len(d)), 2),
-            "visible_flips_per_100": round(100 * big_flips / max(1, len(d)), 2)}  # fmt: skip
+            "visible_flips_per_100": round(100 * big_flips / max(1, len(d)), 2),
+            "visible_swings_per_100": round(100 * visible_swings(steers) / max(1, len(d)), 2)}  # fmt: skip
 
 
 def make_policy(kind: str, ad: CarRacingAdapter, rnd: random.Random,
@@ -420,6 +444,9 @@ def evaluate(args) -> dict:
         "flips_per_100": round(sum(r["flips_per_100"] for r in results) / n, 2),
         "visible_flips_per_100": round(
             sum(r["visible_flips_per_100"] for r in results) / n, 2
+        ),
+        "visible_swings_per_100": round(
+            sum(r["visible_swings_per_100"] for r in results) / n, 2
         ),
         "results": results,
     }

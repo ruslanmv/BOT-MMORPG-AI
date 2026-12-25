@@ -345,3 +345,42 @@ def test_dev_installer_uses_an_isolated_folder_and_pinned_versions(tmp_path):
     assert (
         fg["result"] == "manual" and not fg["steps"]
     )  # system programs: instructions only
+
+
+def test_carracing_smooth_package_turns_the_wheel_gently_and_v1_is_unchanged(
+    monkeypatch,
+):
+    """v2 packages carry controller.smooth_steering; the app must drive them exactly as they were tested."""
+    torch = pytest.importorskip("torch")
+    np = pytest.importorskip("numpy")
+    from bot_mmorpg.plugins.ai_training import export as ex
+    from bot_mmorpg.plugins.gameplay.adapter import Observation
+    from bot_mmorpg.plugins.gameplay.games import carracing
+
+    class Model(torch.nn.Module):
+        def forward(self, x):
+            return torch.tensor([[0.0, 0.0, 9.0]])  # sure of "right"
+
+    man = {
+        "label_schema": {"classes": ["left", "straight", "right"]},
+        "preprocessing": {"input_shape": [84, 96, 3]},
+    }
+    monkeypatch.setattr(ex, "load_bundle", lambda folder: (Model(), man))
+    v1 = {"action_space": [{"steer_classes": {"left": -0.4, "straight": 0.0, "right": 0.4}}],
+          "controller": {"kind": "hybrid", "note": ""}}  # fmt: skip
+    v2 = {
+        **v1,
+        "controller": {
+            **v1["controller"],
+            "smooth_steering": {"previous_weight": 0.7, "max_step": 0.05},
+        },
+    }
+    obs = Observation(0, 0.0, np.zeros((84, 96, 3), dtype="uint8"), {"speed": 10.0})
+    assert carracing.make_policy(None, v1)(None)(obs)["steer"] == 0.4
+    drive = carracing.make_policy(None, v2)(None)
+    steers = [drive(obs)["steer"] for _ in range(60)]
+    assert steers[0] == pytest.approx(0.05)
+    assert max(b - a for a, b in zip([0.0, *steers], steers)) <= 0.05 + 1e-9
+    assert steers[-1] == pytest.approx(0.4, abs=0.01)
+    # every game starts with the wheel straight
+    assert carracing.make_policy(None, v2)(None)(obs)["steer"] == pytest.approx(0.05)

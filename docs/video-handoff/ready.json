@@ -1,6 +1,6 @@
 {
  "schema": "bot-video-handoff.v1",
- "updated": "2026-12-23T21:25Z",
+ "updated": "2026-12-25T10:44Z",
  "rules": [
   "Quote only the verdict text; a FAIL/paused/blocked task is never shown as a pass.",
   "Gameplay footage: >= 30 fps, >= 1280x720, no overlay.",
@@ -496,6 +496,88 @@
   },
   {
    "kind": "model",
+   "id": "autoteach-0ad-bot",
+   "hf_model": "https://huggingface.co/ruslanmv/autoteach-0ad-bot",
+   "audience": "public",
+   "verdict": "Passed (narrowly) on 10 new fights it lost fewer soldiers per kill than both simpler rules (-0.7 vs -0.8 and -2.8) and won 2 fights (focus: 1)",
+   "verdict_note": "(a real final test, run once; on average it still loses slightly more soldiers than it kills against the scripted enemy)",
+   "hf_revision": "7d37eb3dd2fcd799baecc6b173dc63d92a956ddd",
+   "media": {
+    "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-0ad-bot.mp4",
+    "pc_captures": [
+     {
+      "game": "0ad",
+      "name": "zad-replay-focus-retreat-s103-v2",
+      "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/0ad/zad-replay-focus-retreat-s103-v2",
+      "videos": [
+       {
+        "name": "zad-replay-focus-retreat-s103-v2.mp4",
+        "width": 1280,
+        "height": 720,
+        "fps": 30.0,
+        "seconds": 96.8
+       }
+      ],
+      "label": "the logged final-test fight, replayed (not a new fight)",
+      "result": null
+     },
+     {
+      "game": "0ad",
+      "name": "zad-replay-focus-retreat-s103",
+      "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/0ad/zad-replay-focus-retreat-s103",
+      "videos": [
+       {
+        "name": "zad-replay-focus-retreat-s103.mp4",
+        "width": 1280,
+        "height": 720,
+        "fps": 30.0,
+        "seconds": 97.0
+       }
+      ],
+      "label": "the logged final-test fight, replayed (not a new fight)",
+      "result": null
+     }
+    ]
+   },
+   "weights_sha256": "ea97470e2fb952a54aba051eea5aa156a5882b8ee7545aebe0d0f76c81f9015b",
+   "tutorial": {
+    "title": "Can AI Play 0 A.D.?",
+    "video": "tutorials/bot-0ad/tutorial-16x9.mp4",
+    "video_sha256": "c21e01e61c92ff8c6f4411a58943a31707da9b517d2c0bcaf584d2f86f46a1f1",
+    "duration": "1:34",
+    "thumbnail": "tutorials/bot-0ad/thumbnail.jpg",
+    "captions_vtt": "tutorials/bot-0ad/captions-en.vtt",
+    "chapters": [
+     [
+      0,
+      "A real game"
+     ],
+     [
+      23,
+      "The challenge"
+     ],
+     [
+      40,
+      "The final test"
+     ],
+     [
+      51,
+      "Back to the game"
+     ],
+     [
+      75,
+      "Honest limits"
+     ]
+    ],
+    "short": "tutorials/bot-0ad/tutorial-9x16.mp4",
+    "short_duration": "1:34",
+    "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
+    "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; a replay, in the real game, of our bot's logged final-test fight against a scripted enemy (6 vs 6); filmed on the owner's PC; no people play"
+   },
+   "rights": "distribution_eligible"
+  },
+  {
+   "kind": "model",
    "id": "autoteach-armagetron-phase",
    "hf_model": "https://huggingface.co/ruslanmv/autoteach-armagetron-phase",
    "audience": "dev",
@@ -795,7 +877,44 @@
     ]
    },
    "weights_sha256": "676512c54a1366fa0b395b3c2862db9c5042caaf8c3c9e3cfccce37df0e41f02",
-   "tutorial": null,
+   "tutorial": {
+    "title": "Can AI Learn to Fly a Plane?",
+    "video": "tutorials/autoteach-flightgear-play/tutorial-16x9.mp4",
+    "video_sha256": "a183ff93cf3a6e017d2a8768c2d69ff8ac37c6dbaf755fdcfe11f2f8d04256a2",
+    "duration": "2:16",
+    "thumbnail": "tutorials/autoteach-flightgear-play/thumbnail.jpg",
+    "captions_vtt": "tutorials/autoteach-flightgear-play/captions-en.vtt",
+    "chapters": [
+     [
+      0,
+      "A real game"
+     ],
+     [
+      21,
+      "How it plays"
+     ],
+     [
+      52,
+      "Back to the game"
+     ],
+     [
+      75,
+      "The final test"
+     ],
+     [
+      104,
+      "Honest limits"
+     ],
+     [
+      126,
+      "Try it free"
+     ]
+    ],
+    "short": "tutorials/autoteach-flightgear-play/tutorial-9x16.mp4",
+    "short_duration": "2:16",
+    "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template play-1",
+    "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our published AI pilot flies the plane live in FlightGear on the owner's PC (only the ailerons are learned; a height hold works the elevator; scripted gusts force the controls 2 s of every 8); real game footage, no replay"
+   },
    "rights": "distribution_eligible"
   },
   {
@@ -1113,6 +1232,58 @@
   },
   {
    "kind": "model",
+   "id": "autoteach-neural-mmo-bot",
+   "hf_model": "https://huggingface.co/ruslanmv/autoteach-neural-mmo-bot",
+   "audience": "dev",
+   "verdict": "40 / 40 games our survivors lived longer in all 40 new games vs the forager (818 vs 484 ticks, 1.69x) and all 40 vs random (13.6x)",
+   "verdict_note": "(a real final test, run once on our own local world; the rivals are simple bots of ours)",
+   "hf_revision": "8b3944a864970d147d41871517377ede9ea444a6",
+   "media": {
+    "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-neural-mmo-bot.mp4"
+   },
+   "weights_sha256": "87c70eb76f7c0c6ebb7403e4f7863a8d2bf17b9f93e5357bd897e9e3bca5faba",
+   "tutorial": {
+    "title": "Can AI Survive Longer in an MMO?",
+    "video": "tutorials/bot-neural-mmo/tutorial-16x9.mp4",
+    "video_sha256": "ef01a6ff17173ad3a47b2a2d46661a3b13f33acf6f11d357e4274aece93d1e77",
+    "duration": "3:02",
+    "thumbnail": "tutorials/bot-neural-mmo/thumbnail.jpg",
+    "captions_vtt": "tutorials/bot-neural-mmo/captions-en.vtt",
+    "chapters": [
+     [
+      0,
+      "A real game"
+     ],
+     [
+      25,
+      "The challenge"
+     ],
+     [
+      54,
+      "The final test"
+     ],
+     [
+      74,
+      "Back to the game"
+     ],
+     [
+      156,
+      "Honest limits"
+     ],
+     [
+      172,
+      "Try it free"
+     ]
+    ],
+    "short": null,
+    "short_duration": null,
+    "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
+    "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; a replay of final-test world 501 that matches the test log; our survivor bots (gold) and BOT's forager bots (blue) on our own local Neural MMO world; drawn from the game's state with Neural MMO's own tile art"
+   },
+   "rights": "distribution_eligible"
+  },
+  {
+   "kind": "model",
    "id": "autoteach-openarena-arena",
    "hf_model": "https://huggingface.co/ruslanmv/autoteach-openarena-arena",
    "audience": "dev",
@@ -1124,6 +1295,58 @@
    },
    "weights_sha256": "28752766f6c72ac6c2d8eced7e97480050c5bb0e7d5671298470223b3e92290d",
    "tutorial": null,
+   "rights": "distribution_eligible"
+  },
+  {
+   "kind": "model",
+   "id": "autoteach-openttd-bot",
+   "hf_model": "https://huggingface.co/ruslanmv/autoteach-openttd-bot",
+   "audience": "dev",
+   "verdict": "9 / 10 maps ended 3 game years with more cash than doing nothing on 9 of 10 new maps; mean cash 39,381 vs -4,716 for a random town pair",
+   "verdict_note": "(a real final test, run once; one map lost money because a long hilly road ate the cash)",
+   "hf_revision": "3bef10d3757b422ad139a4cf8962bcccccd71d4c",
+   "media": {
+    "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-openttd-bot.mp4"
+   },
+   "weights_sha256": "20f86d919a7f011c56453cb98004bb39bdea9761c1be7350ca14ea69dd0f2897",
+   "tutorial": {
+    "title": "Can AI Build a Profitable Bus Line?",
+    "video": "tutorials/bot-openttd/tutorial-16x9.mp4",
+    "video_sha256": "5dd3d2d1ea24459adba74e1e80bc4b266a06798af0f4f1b6c47a913cc8c30c2e",
+    "duration": "3:17",
+    "thumbnail": "tutorials/bot-openttd/thumbnail.jpg",
+    "captions_vtt": "tutorials/bot-openttd/captions-en.vtt",
+    "chapters": [
+     [
+      0,
+      "A real game"
+     ],
+     [
+      26,
+      "The challenge"
+     ],
+     [
+      49,
+      "The final test"
+     ],
+     [
+      77,
+      "Back to the game"
+     ],
+     [
+      172,
+      "Honest limits"
+     ],
+     [
+      187,
+      "Try it free"
+     ]
+    ],
+    "short": null,
+    "short_duration": null,
+    "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
+    "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our AI runs the only company on the map through OpenTTD's official AI interface; a replay of final-test map 2000; the game's fast-forward between early 1990 and late 1992 is cut out"
+   },
    "rights": "distribution_eligible"
   },
   {
@@ -1217,6 +1440,21 @@
     "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-rps-bot.mp4"
    },
    "weights_sha256": "ff5d48c8e6bd79b79c7b2a43bf17d53385614002affc6e8fe586192a873b483e",
+   "tutorial": null,
+   "rights": "distribution_eligible"
+  },
+  {
+   "kind": "model",
+   "id": "autoteach-screeps-bot",
+   "hf_model": "https://huggingface.co/ruslanmv/autoteach-screeps-bot",
+   "audience": "dev",
+   "verdict": "10 / 10 rooms beat the naive bot in all 10 new rooms (3,000 ticks each), with 6,379 vs 4,952 mean controller points (1.29x)",
+   "verdict_note": "(a real final test, run once; colony growth in a sealed room, not combat; nothing entered on the official world)",
+   "hf_revision": "17b76985c5f023ec8ce3c8f01f8d5b6284c317b2",
+   "media": {
+    "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-screeps-bot.mp4"
+   },
+   "weights_sha256": "749beb2352a502dc313904f13d0302ed59a1d19e42d85d05343f880112dc75e8",
    "tutorial": null,
    "rights": "distribution_eligible"
   },
@@ -1462,6 +1700,7 @@
    "data": "docs/starcraft2-results/",
    "media": {
     "final_results": [
+     "docs/starcraft2-results/commander-l2/final.jsonl",
      "docs/starcraft2-results/final.jsonl"
     ],
     "replays": [
@@ -1696,6 +1935,22 @@
     "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template play-1",
     "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our AI (the frozen CarRacing student from BOT-MMORPG-AI) really drives: it steers from the picture; the speed is a simple shared rule; the side-by-side shows a fixed always-straight rule on the same track"
    },
+   "rights": "unknown"
+  },
+  {
+   "kind": "model",
+   "id": "autoteach-carracing-smooth",
+   "hf_model": "https://huggingface.co/ruslanmv/autoteach-carracing-smooth",
+   "audience": "dev",
+   "verdict": "Drives 58% of the track, calmer on 20 new tracks in about 20 s each: 3.5 visible wobbles per 100 steps, version 1 makes 7.1",
+   "verdict_note": "(a narrow pass: the limit was half of version 1's wobbles; small corrections remain, see the model card)",
+   "hf_revision": "5f69594e0e1fe07f9d59dde2ccce2d97951f5055",
+   "media": {
+    "showcase": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-carracing-smooth.mp4",
+    "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-carracing-smooth.mp4"
+   },
+   "weights_sha256": "94fa7bc1d0815db67fec100d2d70725debf2005b440d9170e0ccd41793e28506",
+   "tutorial": null,
    "rights": "unknown"
   },
   {
