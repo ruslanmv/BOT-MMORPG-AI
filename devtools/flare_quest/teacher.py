@@ -87,6 +87,7 @@ def walk(
     hold=0.45,
     log=print,
     exit_leg=True,
+    rec=None,
 ):
     """Follow the A* route to goal (tile). For an exit leg, done only when the save file shows a new map (keeps walking
     onto the exit tile); otherwise done within 1 tile of goal. Returns True on success, False on time-out / no route."""
@@ -132,7 +133,12 @@ def walk(
             ]
         for k in keys:
             fl._x("keydown", k)
-        time.sleep(hold)
+        if rec is not None:
+            rec.during(
+                hold, "+".join(keys)
+            )  # lesson pictures while the keys are held (console closed)
+        else:
+            time.sleep(hold)
         for k in keys:
             fl._x("keyup", k)
         if last != here:
