@@ -40,7 +40,9 @@ def gpu_temp() -> int | None:
     try:
         out = subprocess.run(["nvidia-smi", "--query-gpu=temperature.gpu", "--format=csv,noheader"],
                              capture_output=True, text=True, timeout=10).stdout  # fmt: skip
-        return int(out.split()[0])
+        return int(
+            float(out.split()[0].strip(","))
+        )  # some drivers answer "49.02", not "49"
     except (OSError, ValueError, IndexError, subprocess.SubprocessError):
         return None
 
@@ -89,6 +91,12 @@ def begin(what: str, servers: bool = False) -> int:
         ) from None
     _held = f  # released by the system when this process ends, also after a crash
     os.environ["BOTMMO_HEAVY_CHILD"] = "1"
+    if gpu_temp() is None:
+        print(
+            "note: the GPU temperature cannot be read, so the warm-GPU pause is off",
+            file=sys.stderr,
+            flush=True,
+        )
     rest()
     return n
 

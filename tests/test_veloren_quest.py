@@ -178,3 +178,18 @@ def test_heavy_jobs_are_small_and_one_at_a_time(tmp_path, monkeypatch):
         ).returncode
         == 0
     )  # free again
+
+
+def test_gpu_temperature_is_read_with_or_without_decimals(monkeypatch):
+    from types import SimpleNamespace
+
+    sys.path.insert(0, str(DIR.parent / "windows_pc"))
+    import gentle
+
+    for text, want in (("49.02\n", 49), ("61\n", 61), ("[N/A]\n", None)):
+        monkeypatch.setattr(
+            gentle.subprocess,
+            "run",
+            lambda *a, _t=text, **k: SimpleNamespace(stdout=_t),
+        )
+        assert gentle.gpu_temp() == want
