@@ -143,6 +143,35 @@ jobs:
         run: safety check --full-report
 
   # ============================================
+  # Desktop shell (Tauri / Rust) unit tests
+  # ============================================
+  rust:
+    name: Rust unit tests (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target
+          key: ${{ runner.os }}-cargo-test-${{ hashFiles('src-tauri/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-test-
+
+      # The allowlist of backend routes, version and path helpers, startup state. Its own job:
+      # a failing test is visible at once and never hides whether the exe still builds.
+      - name: Run cargo test
+        working-directory: src-tauri
+        run: cargo test
+
+  # ============================================
   # Build Check
   # ============================================
   build:

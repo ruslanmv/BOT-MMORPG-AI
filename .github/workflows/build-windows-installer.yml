@@ -141,13 +141,6 @@ jobs:
         run: |
           powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build_pipeline.ps1 -Version "$env:BOT_BUILD_SEMVER"
 
-      # The desktop shell's own unit tests (route allowlist, versions, startup). They need the
-      # staged resources/, and they reuse the release build of every dependency.
-      - name: Rust unit tests
-        shell: pwsh
-        working-directory: src-tauri
-        run: cargo test --release
-
       - name: Verify installer contents
         shell: pwsh
         run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify_installer.ps1
