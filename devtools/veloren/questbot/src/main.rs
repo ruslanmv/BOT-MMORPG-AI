@@ -412,7 +412,8 @@ fn observe(client: &Client, tick: u64, teacher: Option<&Value>) {
         Vec::new()
     };
     let _ = TerrainChunkSize::RECT_SIZE;
-    out(json!({"t": "obs", "tick": tick, "time": time.0, "pos": pos.into_array(), "vel": vel.into_array(),
+    let ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64());
+    out(json!({"t": "obs", "sent": ms, "tick": tick, "time": time.0, "pos": pos.into_array(), "vel": vel.into_array(),
         "ground": on_ground, "wall": on_wall, "water": in_liquid, "hp": hp.as_ref().map(|h| h.fraction()),
         "dead": hp.is_some_and(|h| h.is_dead), "energy": en, "glide": client.is_gliding(), "h": h, "w": w, "teacher": teacher,
         "seen": seen, "coins": coins, "map": mk,

@@ -13,6 +13,7 @@ import argparse
 import json
 import math
 import random
+import subprocess
 import sys
 import threading
 import time
@@ -103,7 +104,7 @@ def worker(k: int, port: int, a, end: float, stats: list, lock) -> None:
                 ok = p.walk(goal, min(end, time.time() + 40 + r / 2.0), near=8)
                 walks += 1
                 with lock:
-                    stats.append({"driver": drives.kind, "ok": bool(ok), "rescues": rescues[0], "m": round(r), "s": round(time.time() - t1, 1),
+                    stats.append({"driver": drives.kind, "ok": bool(ok), "rescues": rescues[0], "delay_ms": round(1000 * float(np.percentile(p.delays or [0], 90))), "m": round(r), "s": round(time.time() - t1, 1),
                                   "left": round(math.dist(p.obs["pos"][:2], goal))})  # fmt: skip
                 if len(rows["d"]) > 4000:
                     flush()
@@ -115,14 +116,55 @@ def worker(k: int, port: int, a, end: float, stats: list, lock) -> None:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--ports", required=True)
-    ap.add_argument("--bots", type=int, default=10, help="characters per world")
+    ap.add_argument("--bots", type=int, default=4, help="characters per world")
     ap.add_argument("--minutes", type=float, default=20)
     ap.add_argument("--beta", type=float, default=1.0)
     ap.add_argument("--model", default=None)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--first", type=int, default=0, help=argparse.SUPPRESS)
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
-    Path(a.out).mkdir(parents=True, exist_ok=True)
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    ports = [int(x) for x in a.ports.split(",")]
+    if len(ports) > 1:
+        # one process per world: 30 characters in one Python process answered so late that the teacher itself was stuck
+        # 42 % of the time, against 5 % when it could keep up (2026-12-25)
+        base = [sys.executable, __file__, "--bots", str(a.bots), "--minutes", str(a.minutes), "--beta", str(a.beta),
+                "--seed", str(a.seed), "--out", a.out, *(["--model", a.model] if a.model else [])]  # fmt: skip
+        ps = [
+            subprocess.Popen([*base, "--ports", str(p), "--first", str(i * a.bots)])
+            for i, p in enumerate(ports)
+        ]
+        codes = [p.wait() for p in ps]
+        stats = [
+            s
+            for f in sorted(out.glob("walks-*.json"))
+            for s in json.loads(f.read_text(encoding="utf-8"))
+        ]
+        (out / "walks.json").write_text(json.dumps(stats), encoding="utf-8")
+        res = {}
+        for kind in sorted({s["driver"] for s in stats}):
+            g = [s for s in stats if s["driver"] == kind]
+            ok = [s for s in g if s["ok"]]
+            res[kind] = {
+                "walks": len(g),
+                "arrived": len(ok),
+                "without_rescue": sum(not s["rescues"] for s in ok),
+            }
+        late = sorted(s["delay_ms"] for s in stats)
+        n = sum(len(np.load(f)["d"]) for f in out.glob("*.npz"))
+        print(
+            json.dumps(
+                {
+                    "steps": n,
+                    "walks": res,
+                    "delay_ms_median_max": [late[len(late) // 2], late[-1]],
+                    "exit": codes,
+                }
+            )
+        )
+        return max(codes)
     try:
         import torch
 
@@ -130,28 +172,17 @@ def main(argv=None) -> int:
     except ImportError:
         pass
     stats, lock, end, ts = [], threading.Lock(), time.time() + a.minutes * 60, []
-    for i, port in enumerate(int(x) for x in a.ports.split(",")):
-        for b in range(a.bots):
-            ts.append(
-                threading.Thread(
-                    target=worker, args=(i * a.bots + b, port, a, end, stats, lock)
-                )
+    for b in range(a.bots):
+        ts.append(
+            threading.Thread(
+                target=worker, args=(a.first + b, ports[0], a, end, stats, lock)
             )
-            ts[-1].start()
-            time.sleep(0.4)
+        )
+        ts[-1].start()
+        time.sleep(0.4)
     for t in ts:
         t.join()
-    res = {}
-    for kind in sorted({s["driver"] for s in stats}):
-        g = [s for s in stats if s["driver"] == kind]
-        res[kind] = {
-            "walks": len(g),
-            "arrived": sum(s["ok"] for s in g),
-            "rate": round(sum(s["ok"] for s in g) / len(g), 3),
-        }
-    n = sum(len(np.load(f)["d"]) for f in Path(a.out).glob("*.npz"))
-    (Path(a.out) / "walks.json").write_text(json.dumps(stats), encoding="utf-8")
-    print(json.dumps({"steps": n, "walks": res}))
+    (out / f"walks-{ports[0]}.json").write_text(json.dumps(stats), encoding="utf-8")
     return 0
 
 

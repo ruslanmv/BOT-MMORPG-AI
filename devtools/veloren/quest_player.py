@@ -122,6 +122,7 @@ class Player:
         self.log, self.markers, self.names, self.gifts = [], [], {}, []
         self.obs, self.sites = None, []
         self.ground_seen = False
+        self.delays = []
 
     # ---- low level
     def step(self) -> dict | None:
@@ -208,6 +209,8 @@ class Player:
             a = self.walker.act(o, (sub[0], sub[1], sz))
             if self.on_step:
                 self.on_step(o, (sub[0], sub[1], sz), a)
+            if "sent" in o:  # how old the picture of the world is when we act on it
+                self.delays.append(time.time() - o["sent"])
             if should_let_go(o, a[0], a[1]):
                 self.bot.send(letgo=True)
             self.bot.send(
