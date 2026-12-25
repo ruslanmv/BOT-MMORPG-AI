@@ -164,3 +164,19 @@ Steering change per step: v2 **0.0212**, v1 0.0821 (4x calmer). All 30 runs ende
 What it shows: v2 drives as far as v1 with about 4x calmer steering and 4x fewer visible reversals (1.9 vs 7.4 per 100
 steps), but it still makes small corrections more often than the rule allowed (the rule asked for fewer reversals
 than even the smooth teacher makes). Not published as a PASS; the owner decides on a new video. Tracks 400-409 are now used.
+
+## CarRacing v2, second test: visible wobbles (rule written 2026-12-25, before any run)
+
+The owner asked for a new test that counts only wobbles people can see. The first verdict (FAIL) stays as it is: this is
+a new test of the **same frozen v2** (sha256 `94fa7bc1...`, alpha 0.7, max step 0.05, no dead zone), nothing retrained.
+
+- **Visible wobble:** the wheel turns back by at least **0.10** (a tenth of its travel to one side), however many steps
+  the swing takes (`cr_drive.py visible_swings`). It replaces the earlier report-only count (single steps >= 0.05),
+  which was unfair to v1: v2's wheel is capped at 0.05 per step, so slow wide swings were not counted.
+- **Tracks 600-619**, never used before, 20 instead of 10; v2, v1 and straight on the same tracks, run once.
+- **Pass only if all hold:** (1) v2 mean track covered >= straight + 0.25 and >= 0.40, grass <= 0.25;
+  (2) v2's visible wobbles per 100 steps <= 0.5 x v1's **and** mean steering change per step <= 0.6 x v1's;
+  (3) v2 mean track covered >= 0.9 x v1's.
+- Only the kind of wobble that is counted changed; every limit is the same as in the first test. We already knew v2's
+  results on tracks 400-409 when writing this (not this new count), so it is not a blind rule. The old counts are
+  still reported.
