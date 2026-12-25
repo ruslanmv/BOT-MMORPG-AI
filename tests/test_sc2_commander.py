@@ -195,3 +195,15 @@ def test_commander_l2_final_plan_and_freeze(tmp_path):
         Path(__file__).resolve().parents[1] / "docs" / "starcraft2-task.md"
     ).read_text(encoding="utf-8")
     assert "ebc18a524c154b4785899a82577d03bfe949068cb56730d9fe9b49fe44759405" in rule
+
+
+def test_commander_final_resolves_the_output_folder():
+    """PC worker (2026-12-24): a relative --out nested per-game folders under out/out (games run with cwd=out)."""
+    src = (
+        Path(__file__).resolve().parents[1]
+        / "devtools"
+        / "sc2"
+        / "commander"
+        / "final.py"
+    ).read_text(encoding="utf-8")
+    assert "out = Path(a.out).resolve()" in src

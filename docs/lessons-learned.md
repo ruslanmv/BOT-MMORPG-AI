@@ -186,3 +186,22 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
 - **2026-12-24: a learned mouse needs a dead zone.** Offsets stored as (v + 1) / 2 make "still" = 0.5; a model's
   0.51 is ~25 px per decision on a 1280-px screen. Found only by running the full chain in a real game window
   (`devtools/play/mmorpg_chain_check.py`), as were the Linux Space/Tab gaps.
+
+## MMORPG chain (2026-12-25)
+- **A good picture score can hide bad play.** 0.91 on held-out pictures, but only 7% of the player's enemies beaten. Always
+  let the AI play a world that reacts before calling a training change better.
+- **Rare taps come too late** unless the pictures just before the tap also count as examples (training only, never the check).
+- **Give every output a fair weight.** The camera turn had a tenth of the weight, so the AI turned the wrong way.
+- **Test the installed app with its own Python.** `win32api` was missing only there, and a silent fallback hid it.
+- **Browser pages can open websockets to localhost.** Check Origin and Host, and never send saved keys to a page.
+
+- **Count wobbles by how far the wheel swings, not by big single steps** (CarRacing v2, 2026-12-25). v2's wheel is capped
+  at 0.05 a step, so counting steps >= 0.05 made it look 4x better than v1; counted by swing size it is 2x. When a
+  controller has a limit, check that the measure doesn't sit exactly on that limit.
+
+- **Windows: never let a thread wait in a read on stdin while another thread loads numpy or torch** (2026-12-25). The
+  training process did (to notice when the app closes) and froze for ever on Windows; Linux was fine, so 1,147 local tests
+  passed. It now looks into the pipe once a second (`PeekNamedPipe`). A run that takes 10 times its usual length is a
+  hang until proven otherwise: every CI job and the self-test now have a time limit and say which step they are in.
+- **Check that a baseline really acts before comparing with it** (2026-12-25, Mindustry). "random" crashed on every move for
+  a day and looked like a weak opponent. Look at what a baseline did (blocks built, errors), not only at its score.

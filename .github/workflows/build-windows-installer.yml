@@ -8,13 +8,22 @@ name: Build Windows Installer
 # asset stream avoids that duplication.
 on:
   push:
-    branches: [ master, develop ]
+    # ultimate is where all work is merged first: its exe is built and tested on every
+    # merge, so a release to master never finds a broken installer. Only master publishes
+    # (see "Upload installer EXE to Nightly Release" below); ultimate keeps a build artifact.
+    branches: [ master, develop, ultimate ]
   pull_request:
     branches: [ master, develop ]
   workflow_dispatch:
 
 permissions:
   contents: write
+
+# A newer push to the same branch replaces an older build that is still running
+# (never on master: every master commit gets its nightly installer).
+concurrency:
+  group: windows-installer-${{ github.ref == 'refs/heads/master' && github.run_id || github.ref }}
+  cancel-in-progress: true
 
 env:
   RUST_BACKTRACE: "1"
@@ -27,7 +36,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       # Compute the semver injected into tauri's package.version. Driver:
       #   tag push      -> 0.2.2          (from refs/tags/v0.2.2)
@@ -73,13 +82,13 @@ jobs:
           echo "Computed semver: $v"
 
       - name: Setup Python (3.10 -- must match the embedded runtime)
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.10"
           cache: "pip"
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: "20"
 
@@ -89,7 +98,7 @@ jobs:
           toolchain: stable
 
       - name: Cache Rust dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: |
             ~/.cargo/registry
@@ -103,9 +112,21 @@ jobs:
         shell: pwsh
         run: choco install nsis -y
 
+      # Building the Tauri CLI from source took 6.5 of the build's 17 minutes: keep the built tool.
+      - name: Cache Tauri CLI
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/bin/cargo-tauri.exe
+            ~/.cargo/.crates.toml
+            ~/.cargo/.crates2.json
+          key: ${{ runner.os }}-tauri-cli-v1
+
       - name: Install Tauri CLI
         shell: pwsh
-        run: cargo install tauri-cli --version "^1.0" --force
+        run: |
+          if (Get-Command cargo-tauri -ErrorAction SilentlyContinue) { cargo tauri --version }
+          else { cargo install tauri-cli --version "^1.0" --locked --force }
 
       # Single source of truth: the same pipeline the Release workflow runs.
       # This guarantees nightly + PR + tagged builds all produce the SAME
@@ -147,7 +168,7 @@ jobs:
           Write-Host "[OK] Installer: $($exe.Name) ($sizeMB MB)"
 
       - name: Upload installer artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: windows-installer-${{ steps.ver.outputs.semver }}
           path: ${{ steps.installer.outputs.path }}
@@ -156,7 +177,7 @@ jobs:
       # Nightly: auto-publish EXE to a rolling "nightly" release on every master push.
       - name: Upload installer EXE to Nightly Release (every commit on master)
         if: github.ref == 'refs/heads/master'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: nightly
           name: Nightly (latest master build)
@@ -189,10 +210,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Download installer
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           pattern: windows-installer-*
           path: ./installer-test
@@ -227,3 +248,12 @@ jobs:
               exit 1
             }
           }
+
+      # The real test: install the exe, start the app, ask its backend, run the MMORPG
+      # self-test with the app's own Python, close it, uninstall it.
+      - name: Install and run the real app
+        shell: pwsh
+        timeout-minutes: 30
+        run: |
+          $exe = Get-ChildItem -Path ./installer-test -Recurse -Filter "*.exe" | Select-Object -First 1
+          powershell -NoProfile -ExecutionPolicy Bypass -File scripts/installed_app_smoke.ps1 -Installer $exe.FullName

@@ -1,290 +1,73 @@
-## 📦 Deployment Strategy (v2.0)
+# TODO: the plan for a stable release
 
-To avoid Windows Installer size limits (NSIS 2GB crash) and improve update speeds, this project uses a **"Downloader Stub"** architecture.
+Updated 2026-12-25. One list, one meaning: a box is ticked only when there is **proof** (a test, a green CI job or a
+measured run). "Who" says who can do it: **AI** (a coding session), **PC** (the owner's Windows PC worker) or **owner**.
 
-### How it works
-1.  **The Installer (`.exe`)**: Is lightweight (~300MB). It contains the App, UI, Python Runtime, and basic libraries (NumPy, OpenCV). It **does not** contain PyTorch.
-2.  **The Engine (`ml-engine.zip`)**: A separate ~200MB archive containing PyTorch and torchvision (much smaller than the legacy TensorFlow setup!).
+## How the app ships today
+One Windows installer (about 232 MB) with everything inside: the app, its own Python, PyTorch, OpenCV and the training
+code. Nothing else has to be downloaded to start. NVIDIA owners can switch to the faster GPU build in
+Settings → System Tools. (The older "light installer + separate ML download" idea was dropped; it is in this file's
+git history.) CI builds the installer on every merge into `ultimate`, installs it on a clean Windows machine, starts
+the real app and checks it.
 
-### Build Process
-1.  **Build the App:**
-    ```powershell
-    make build-installer
-    # Output: src-tauri/target/release/bundle/nsis/setup.exe
-    ```
-2.  **Build the Engine Add-on:**
-    ```powershell
-    .\scripts\package_ml_addon.ps1
-    # Output: dist/ml-engine.zip
-    ```
-3.  **Release:**
-    * Upload `setup.exe` to users.
-    * Upload `ml-engine.zip` to your hosting provider.
-    * Update the `install_ml_engine` URL in `src-tauri/src/main.rs` if the link changes.
-### Phase 1: Modify the Build Pipeline (The "Light" Installer)
+## Release gate: stable means every box here is ticked
 
-We first instruct your existing build script to **ignore** the heavy ML libraries.
+### A. It installs and starts
+- [x] The installer builds from `ultimate` (workflow "Build Windows Installer"; contents checked, silent install works).
+- [x] The installed app starts and its backend answers (44 s on a clean CI machine, first start included).
+- [x] The installed app has all its Windows input parts (`win32api` and the others; build of a44ffa2, 2026-12-25).
+- [x] The installed app records, trains, checks and plays by itself (`selftest`: 119 s on the clean Windows machine; the
+  AI reached 72 %, 85 % and 108 % of the example player in the three jobs, the rule is 50 %), closes cleanly and
+  uninstalls. Runs on every merge.
+- [ ] Install over an older version on a real gaming PC: models, recordings and settings are still there. **PC**
+- [x] The version is the same in the installer and in `/health` (checked in every build).
+- [ ] Code signing, so Windows SmartScreen does not warn. Costs money, so it is the owner's decision. **owner**
 
-**Action:** Open `scripts/build_pipeline.ps1`.
-Find **Step 1** (around line ~350) and remove `"ml"` from the `-Extras` list.
+### B. An MMORPG AI you can trust (record → train → check → ▶ Play)
+See `docs/mmorpg-production-review.md` for what was wrong and what changed.
+- [x] Every key and mouse button is recorded, also short taps; chat typing and other windows are left out (tests).
+- [x] Training runs in its own process with an approved plan, can be stopped and stops early when it no longer improves.
+- [x] The check is honest: moments from a separate part of the play, against a player who never looks at the picture.
+- [x] Self-test passes on two new recordings (seeds 11 and 12, 2026-12-25).
+- [ ] Real Windows round trip: keys sent by the app arrive and are read back (Windows-only test in CI). **AI**
+- [ ] A real MMORPG on a real Windows PC: 10 minutes of the owner's play, train, ▶ Play for 5 minutes. **PC + owner**
+- [ ] Longer goals (a whole quest): the first milestone failed twice in Flare (0/10); needs memory of the quest step. **AI**
 
-```powershell
-# scripts/build_pipeline.ps1
+### C. Safe for players
+- [x] Other web pages cannot reach the older launcher or the saved AI keys (issue #97), with a test of the real launcher.
+- [x] Models load without running code from the file; downloads are checked against their approved fingerprint.
+- [ ] The older recorder still saves pickled `.npy` recordings. The owner chose to leave it (2026-12); only open
+  recordings you made yourself. "Teach it to play" uses the safe format.
 
-# ... inside Step 1 ...
-# CHANGE THIS LINE: Remove "ml"
-& (Join-Path $root "scripts\prepare_python_from_pyproject_embed310_target.ps1") `
-  -Extras @("launcher","backend") `  <-- "ml" IS GONE. Installer is now ~300MB.
-  -TargetTag "win_amd64_cp310" `
-  -RebuildTarget
+### D. Quality checks stay green
+- [x] CI: tests on Windows and Linux (Python 3.9-3.11), lint, security scan, Rust unit tests on Windows.
+- [ ] CI uses action versions that run on Node 24 (changed 2026-12-25; tests and installer build use them). The release
+  workflow uses them too, but it runs only at a real release: watch it then. **AI**
+- [x] Every open GitHub issue answered; the fixed one (#97) closed (2026-12-25). Still open, waiting for a real-game test after
+  the release or for players' answers: #8, #26, #27, #34, #93, #94, #188, #278.
 
-```
+### E. The release itself (owner)
+1. Every box in A-D is ticked, or the owner accepts what is left in writing.
+2. The owner merges `ultimate` into `master` and pushes a version tag; the release workflow builds and publishes it.
+3. Install that exact file on one real PC and run the self-test before telling people about it.
 
-**Result:** Running `make build-installer` will now produce a small, fast installer that has Python, OpenCV, and NumPy, but **no PyTorch**.
+## After the stable release
+- Pretrained start weights and bigger pictures (256x144) on PCs with a good graphics card.
+- 83 more playable models to reach 100 (17 of 41 today can play): `devtools/next_games/`.
+- Several monitors at once, OBS virtual camera, Arduino input bridge, learning by trying (reinforcement learning).
 
----
+## Notes for players about online games
+The app works with every game, local or online, on your own PC and at your own responsibility.
 
-### Phase 2: Create the "ML Asset Package" Script
-
-We need a new script to build the "Add-on" zip file containing just the heavy stuff.
-
-**Action:** Create a new file `scripts/package_ml_addon.ps1`.
-
-```powershell
-<#
-scripts/package_ml_addon.ps1
-Builds a standalone .zip containing ONLY the ML libraries (PyTorch, torchvision, timm)
-#>
-$ErrorActionPreference = "Stop"
-$root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
-$distDir = Join-Path $root "dist"
-$mlStaging = Join-Path $root "dist\ml-addon"
-$mlZip = Join-Path $distDir "ml-engine.zip"
-
-Write-Host "Building ML Add-on Package..." -ForegroundColor Cyan
-
-# 1. Setup staging area
-if (Test-Path $mlStaging) { Remove-Item -Recurse -Force $mlStaging }
-New-Item -ItemType Directory -Force -Path $mlStaging | Out-Null
-
-# 2. Use the existing build venv to drive pip
-$py = Join-Path $root ".venv\Scripts\python.exe"
-
-# 3. Install ONLY the ML extras into the staging folder
-# We use --no-deps so we don't re-bundle numpy/pandas (which are already in the main app)
-# NOTE: PyTorch is much smaller than TensorFlow (~200MB vs ~600MB)
-Write-Host "Installing ML libs..."
-& $py -m pip install ".[ml]" --target $mlStaging --no-deps
-
-# 4. Clean up junk (dist-info, __pycache__) to save space
-Get-ChildItem $mlStaging -Filter "*.dist-info" -Recurse | Remove-Item -Recurse -Force
-Get-ChildItem $mlStaging -Filter "__pycache__" -Recurse | Remove-Item -Recurse -Force
-
-# 5. Zip it up
-Write-Host "Zipping to $mlZip..."
-Compress-Archive -Path "$mlStaging\*" -DestinationPath $mlZip -Force
-
-Write-Host "SUCCESS: ML Add-on created at $mlZip" -ForegroundColor Green
-
-```
-
-**Workflow:**
-
-1. Run `.\scripts\package_ml_addon.ps1`.
-2. It creates `dist/ml-engine.zip` (~1GB).
-3. **Upload this zip** to your release server (e.g., GitHub Releases, AWS S3, or your VPS).
+- The app looks at the screen and presses keys. It does not read game memory, change game files or inject code.
+- Many online games forbid automation and can ban your account, whatever tool is used. Read your game's rules.
+- Anti-cheat systems may notice virtual input drivers (vJoy, Interception). The app has no anti-cheat bypass.
 
 ---
 
-### Phase 3: Update Rust Backend (`src-tauri/src/main.rs`)
+## Lessons from the Windows PC: what training and making models on the Windows PC taught us (2026-12-23/24)
 
-Now we teach the Rust app to check if PyTorch is missing and download it on demand.
-
-**1. Update `src-tauri/Cargo.toml` dependencies:**
-
-```toml
-[dependencies]
-reqwest = { version = "0.11", features = ["blocking", "json"] } 
-zip = "0.6"
-
-```
-
-**2. Add commands to `src-tauri/src/main.rs`:**
-
-```rust
-// Add imports
-use std::fs::File;
-use std::io::{Cursor, Read, Write};
-use zip::ZipArchive;
-
-// 1. Check if ML Engine exists
-#[tauri::command]
-fn check_ml_status(app: AppHandle) -> bool {
-    let py_dir = managed_site_packages_dir(&app);
-    // If 'torch' folder exists, we assume the engine is ready
-    py_dir.join("torch").exists()
-}
-
-// 2. Download and Install Command
-#[tauri::command]
-async fn install_ml_engine(app: AppHandle, window: Window) -> Result<String, String> {
-    // REPLACE THIS WITH YOUR REAL URL
-    let url = "https://github.com/ruslanmv/BOT-MMORPG-AI/releases/download/v1.0.0/ml-engine.zip";
-    let target_dir = managed_site_packages_dir(&app);
-
-    window.emit("download_progress", "Downloading AI Engine (approx 200MB)...").unwrap();
-
-    // A. Download (Blocking for simplicity, or use async stream for progress bar)
-    let response = reqwest::get(url).await.map_err(|e| e.to_string())?;
-    let content = response.bytes().await.map_err(|e| e.to_string())?;
-
-    window.emit("download_progress", "Extracting...").unwrap();
-
-    // B. Unzip directly into site-packages
-    let reader = Cursor::new(content);
-    let mut archive = ZipArchive::new(reader).map_err(|e| e.to_string())?;
-
-    for i in 0..archive.len() {
-        let mut file = archive.by_index(i).unwrap();
-        // Security check: ensure file path doesn't escape directory
-        let outpath = target_dir.join(file.mangled_name());
-
-        if file.name().ends_with('/') {
-            std::fs::create_dir_all(&outpath).unwrap();
-        } else {
-            if let Some(p) = outpath.parent() {
-                if !p.exists() { std::fs::create_dir_all(p).unwrap(); }
-            }
-            let mut outfile = File::create(&outpath).unwrap();
-            std::io::copy(&mut file, &mut outfile).unwrap();
-        }
-    }
-
-    window.emit("download_progress", "AI Engine Ready!").unwrap();
-    Ok("Success".to_string())
-}
-
-// REMEMBER to register these in the `tauri::Builder` invoke_handler!
-
-```
-
----
-
-### Phase 4: Frontend UI Logic (JavaScript)
-
-In your `index.html` or main JS file, update the logic for the "Start Bot" or "Train" button.
-
-```javascript
-async function onStartBotClick() {
-  // 1. Check if engine is installed
-  const hasEngine = await window.__TAURI__.invoke('check_ml_status');
-
-  if (!hasEngine) {
-    // 2. Not found? Trigger download flow
-    const confirm = await confirm("AI Engine missing. Download (~200MB)?");
-    if (!confirm) return;
-
-    // Show a progress spinner/modal here
-    document.getElementById("status").innerText = "Downloading...";
-    
-    try {
-      await window.__TAURI__.invoke('install_ml_engine');
-      alert("Installation Complete!");
-      // Recursively call start to run now
-      onStartBotClick();
-    } catch (err) {
-      alert("Download failed: " + err);
-    }
-    return;
-  }
-
-  // 3. Engine found, proceed normally
-  window.__TAURI__.invoke('start_bot');
-}
-
-```
-
----
-
-## Future Features Roadmap
-
-### Mouse Recording (Issue #21)
-
-**Status:** Planned for v2.1
-**Priority:** High
-**Requested by:** Community (Patrwer, BenoitPALISSE)
-
-Currently the data collection system only records keyboard and gamepad inputs.
-Mouse input recording is needed for games that rely heavily on mouse
-movement, left/right click, and scroll actions.
-
-**Implementation plan (enterprise-grade):**
-
-1. **Input layer** (`src/bot_mmorpg/scripts/mouse_capture.py`):
-   - Record mouse position (x, y) relative to the game window at each frame.
-   - Record button states: LMB, RMB, MMB, scroll delta.
-   - Use `pynput.mouse.Listener` (cross-platform) or Interception driver
-     (low-level, Windows) depending on game requirements.
-   - Normalize coordinates to `[0, 1]` range relative to capture region so the
-     model is resolution-independent.
-
-2. **Data format** - extend the label vector:
-   ```
-   [keyboard_9] + [gamepad_20] + [mouse_x, mouse_y, lmb, rmb, mmb, scroll]
-   Total: 9 + 20 + 6 = 35 actions
-   ```
-
-3. **Model changes**:
-   - Split head architecture: discrete actions (keyboard/gamepad) use
-     cross-entropy, continuous actions (mouse x/y/scroll) use MSE loss.
-   - Multi-head output: `ActionHead(29)` + `MouseHead(6)`.
-
-4. **Replay/inference**:
-   - Mouse movement via `pynput.mouse.Controller` or Interception.
-   - Smooth interpolation between predicted positions to avoid jitter.
-
-5. **Performance considerations**:
-   - Mouse data is high-frequency (>60 Hz); downsample to match frame rate.
-   - Ring buffer for temporal mouse trajectory (last N positions).
-
----
-
-### Anti-Cheat Considerations (Issue - Tibia/BattlEye)
-
-**Status:** Research / Documentation only
-**Priority:** Informational
-
-This project is designed for **educational and research purposes**. It operates
-exclusively through screen capture (reading pixels) and does not inject into
-game processes, modify game memory, or hook game APIs.
-
-**Architecture decisions that minimize detection surface:**
-
-- **Screen capture only**: Uses `mss` (screenshot library) which reads the
-  display framebuffer, not the game process memory.
-- **Input simulation**: Uses OS-level virtual input (vJoy, Interception) which
-  operates at the driver level, not inside the game process.
-- **No process injection**: The bot runs as a completely separate process.
-- **No memory reading**: No ReadProcessMemory or similar calls.
-
-**Important notes for users:**
-
-- Using any form of automation in online games **may violate the game's Terms of
-  Service** and can result in account bans regardless of the method used.
-- Anti-cheat systems like BattlEye, EasyAntiCheat, and Vanguard may detect
-  virtual input drivers (vJoy, Interception) even when used for legitimate
-  purposes.
-- This project does **not** provide anti-cheat bypass functionality.
-- Users are responsible for understanding and complying with the terms of
-  service of any game they use this software with.
-- The recommended use case is **single-player games**, **private servers**, or
-  **games that explicitly allow automation**.
-
----
-
-### Next release: what training and making models on the Windows PC taught us (2026-12-23/24)
-
-**Status:** To do for the next release. **Source:** the Windows PC worker's first two days (StarCraft II, Beyond All
+**Status:** the open boxes come after the release gate above, unless they block it. **Source:** the Windows PC worker's first two days (StarCraft II, Beyond All
 Reason, Dota 2, FlightGear, 0 A.D., Veloren on the owner's RTX 4080 PC). Each item is a problem we hit while training or
 making a model, what we did about it now, and what the release still needs.
 
@@ -410,24 +193,7 @@ making a model, what we did about it now, and what the release still needs.
 - [ ] **CPU is the limit, not the GPU**: 45 players and 5 worlds use all 32 threads. Release: plan game workers by cores,
   and run final tests with few players so that a slow server is not mistaken for a bad model.
 
-**Never**
+**Our own testing (developer sessions, not the app)**
 
-- [ ] Genshin Impact, Guild Wars 2, GTA and other games whose rules forbid bots stay on the never list: no input from our
-  tools, even privately. Capture-only research from the owner's own play (video + `.inputs.npz`) is the allowed
-  path; it needs those executables moved from "never" to a capture-only list, which is the owner's decision.
-
----
-
-### Planned Features Summary
-
-| Feature | Version | Status |
-|---|---|---|
-| Mouse recording and replay | v2.1 | Recording done in the app and the PC tools; replay planned |
-| Lessons from the Windows PC worker (above) | next release | To do |
-| Multi-monitor support | v2.1 | Planned |
-| Arduino/hardware input bridge | v2.2 | Research |
-| OBS virtual camera integration | v2.2 | Research |
-| Reinforcement learning mode | v3.0 | Design phase |
-| Cloud training (GPU rental) | v3.0 | Design phase |
-| Plugin system for custom games | v3.0 | Design phase |
-
+- Our tools send no input into online games that forbid bots; for those we only film the owner's own play
+  (video + `.inputs.npz`). This is about how we test. The app itself has no game list and no game restriction.

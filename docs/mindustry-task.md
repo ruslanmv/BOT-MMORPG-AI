@@ -47,7 +47,36 @@ and the core paid 35 copper: fair play works.
   **runner bug** — the runner now waits for the bot's "loaded" line, retries once, else the game is invalid (rule above).
 - **v4:** drills capped at 8; when no router side is left, a duo fed straight by a copper drill: **Labyrinth 9 vs idle 3**,
   Tendrils 10, Fortress 5 (copper far away + two early spawns: a turret must come before the drills there).
-- Next (v5): one router-fed duo first, then drills; baselines (idle, random) on all 3 design maps.
+- **Correction (2026-12-25): the `random` baseline had never built anything.** Rhino's `Rand.random(0, 3)` returns a
+  decimal, so its block was always "undefined" and every move failed. All random scores above are really "a builder unit
+  that stands there". Fixed; it now builds (first run kept in `docs/mindustry-results/design-v5-broken-random.jsonl`).
+- **v5** (one router-fed duo before the drills), 60 s waves, up to 12 min, seeds 1 and 2 (`design-v5.jsonl`); wave reached:
+
+  | Map | idle | random (repaired) | v5 |
+  |---|---|---|---|
+  | Fortress | 3 | 5, 5 | 7, 7 |
+  | Labyrinth | 3 | 8, 8 | 11, 9 |
+  | Tendrils | 3 | 6, 6 | 8, 7 |
+
+  v5 beats random in 6 of 6, but its mean is only 1.29x (8.2 vs 6.3); the rule needs 1.5x. **Not frozen, no final.**
+- Open: in 1 of 15 Fortress games the bot loaded but never built (copper stayed 100). Not reproduced since; the trace now
+  logs the builder's position, plans and next block. Until the cause is known, such a game counts as it is.
+- **v6** (rebuild destroyed blocks; spend copper when no more ore is in reach; `design-v6.jsonl`): Fortress 6, 6;
+  Labyrinth 8, 10; Tendrils 10, 9. Mean 8.2, the same as v5: it also "rebuilt" the map's old scrap walls far away, and
+  with little copper and no working drill it could never afford the next one.
+- **v7** (`design-v7.jsonl`): with nothing to build, the builder unit **mines copper itself** with the game's own "mine"
+  command, as players do (about 5 pieces a second, far more than a drill), and flies back to build. Up to 14 drills, one
+  drill for every two turrets.
+
+  | Map (seeds 1, 2) | random | v5 | v7 |
+  |---|---|---|---|
+  | Fortress | 5, 5 | 7, 7 | **10, 10** |
+  | Labyrinth | 8, 8 | 11, 9 | **9, 12** |
+  | Tendrils | 6, 6 | 8, 7 | **12 (survived), 8** |
+
+  Beats random in 6 of 6, mean 10.2 vs 6.3 = **1.61x** (the rule needs 1.5x). These are design maps, so this is no verdict.
+- Not frozen yet: the margin is thin, and in the lost games 800-1650 copper lay unspent while most turrets had no ammo.
+- Next (v8): spend that copper (walls in front, more fed turrets). Then freeze and run the final once.
 
 ## Next
 1. Bot v0 (JavaScript run in the server, or a small Java plugin): mine copper with drills + conveyors to the core,

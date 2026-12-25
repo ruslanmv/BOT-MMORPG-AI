@@ -1,16 +1,18 @@
 """▶ Play for "I'm the teacher" models: your own AI presses keys in your own game (owner, 2026-12-24).
 
-docs/teach-to-play.md. The model looks at the screen (the same capture as when you taught it) and presses only the
-keys it learned from you: W A S D and Space. It uses the app's existing key sending (``scripts/directkeys``: SendInput
-on Windows, pynput elsewhere), like the original Run Bot tab.
+docs/teach-to-play.md, docs/mmorpg-production-review.md. The model looks at your game window (the same view as when you
+taught it) and presses only keys it learned from you, with the operating system's normal input (``inputs.py``).
 
-Safety built in (none of it is a game blocklist: the app works with every game, on the player's own PC, at their
+You stay in charge (none of it is a game blocklist: the app works with every game, on the player's own PC, at their
 own responsibility):
-* keys are pressed ONLY while the window you named is the one in front; anything else (or not knowing) pauses it and
-  lets go of every key, so it never types into other apps;
-* ■ Stop and a time limit (at most 30 minutes); every key is released whenever it stops, even on an error;
+* keys are pressed ONLY while the game window is the one in front; anything else (or not knowing) pauses it and lets
+  go of every key, so it never types into other apps;
+* **take over any time**: touch your keys or mouse and the AI lets go at once; it goes on two seconds after you stop;
+* the stop key (F9, or the next free one) works while the game is in front; also ■ Stop and a time limit (30 minutes);
+* every key is released whenever it stops, even on an error;
+* practice mode shows what the AI would press, without pressing anything;
 * the player confirms each run that they understand many online games forbid bots and can ban accounts;
-* only models the player trained with "I'm the teacher" whose training check passed (``review_ready``).
+* only models the player trained with "I'm the teacher" whose training check passed.
 No game memory is read and nothing is done to hide that a program presses the keys.
 """
 
@@ -18,15 +20,22 @@ from __future__ import annotations
 
 import json
 import platform
+import statistics
 import threading
 import time
+from collections import deque
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Set
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
+from . import inputs as inp
+from .game_window import GameEyes, Window, small_picture
 from .teach_me import LAYOUTS, SIZE
 
 MAX_MINUTES = 30
 FPS = 10
+TAP_S = 0.06  # how long a finger stays on a key: many games miss shorter taps
+TAKEOVER_S = 2.0
+STOP_KEYS = ("F9", "F10", "F11", "F8", "F7", "F6")
 MOVE_KEYS: Dict[str, Set[str]] = {
     "none": set(),
     "forward": {"W"},
@@ -41,27 +50,22 @@ MOVE_KEYS: Dict[str, Set[str]] = {
 TAPS: Dict[str, str] = {
     "skill_1": "1", "skill_2": "2", "skill_3": "3", "skill_4": "4", "skill_5": "5", "target_nearest": "TAB", "interact": "E",
 }  # fmt: skip
-SCAN = {  # DirectInput scan codes (Windows); names as config/key_maps.py writes them
-    **{k: v for k, v in zip("1234567890", range(0x02, 0x0C))},
-    **dict(zip("QWERTYUIOP", range(0x10, 0x1A))), **dict(zip("ASDFGHJKL", range(0x1E, 0x27))),
-    **dict(zip("ZXCVBNM", range(0x2C, 0x33))),
-    " ": 0x39, "SPACE": 0x39, "TAB": 0x0F, "SHIFT": 0x2A, "CTRL": 0x1D, "ALT": 0x38, "ESCAPE": 0x01,
-    "-": 0x0C, "=": 0x0D, "`": 0x29, "F1": 0x3B, "F2": 0x3C, "F3": 0x3D, "F4": 0x3E, "F5": 0x3F, "F6": 0x40,
-}  # fmt: skip
+SCAN = {k.upper() for k in inp.KEYS} | {" "}  # every key that can be pressed
 RESPONSIBILITY = "Many online games forbid bots and can ban your account. You use this on your own PC at your own responsibility."
 
 
 class KeySender:
-    """Press/release W A S D Space with the app's existing key sending; remembers what is held."""
+    """Press/release single keys; remembers what is held."""
 
     def __init__(
         self,
         press: Optional[Callable[[str], None]] = None,
         release: Optional[Callable[[str], None]] = None,
+        sleep: Callable[[float], None] = time.sleep,
     ):
         if press is None or release is None:
             press, release = _system_keys()
-        self._press, self._release = press, release
+        self._press, self._release, self._sleep = press, release, sleep
         self.held: Set[str] = set()
 
     def set(self, keys: Set[str]) -> None:
@@ -75,6 +79,7 @@ class KeySender:
         """Press and let go of one key (a skill, Tab, F), after letting go of the movement keys."""
         self.set(set())
         self._press(k)
+        self._sleep(TAP_S)
         self._release(k)
 
     def release_all(self) -> None:
@@ -87,23 +92,14 @@ class KeySender:
 
 
 def _system_keys():
-    if platform.system() == "Windows":
-        from bot_mmorpg.scripts import directkeys as dk
+    sender = inp.system_sender()
 
-        return (lambda k: dk.PressKey(SCAN[k.upper()])), (
-            lambda k: dk.ReleaseKey(SCAN[k.upper()])
-        )
-    from pynput.keyboard import Controller, Key
+    def send(k: str, down: bool) -> None:
+        name = inp.key_name(k)
+        if name:
+            sender.key(name, down)
 
-    kb = Controller()
-
-    special = {" ": Key.space, "SPACE": Key.space, "TAB": Key.tab, "SHIFT": Key.shift, "CTRL": Key.ctrl,
-               "ALT": Key.alt, "ESCAPE": Key.esc, **{f"F{i}": getattr(Key, f"f{i}") for i in range(1, 7)}}  # fmt: skip
-
-    def key(k):
-        return special.get(k.upper(), k.lower())
-
-    return (lambda k: kb.press(key(k))), (lambda k: kb.release(key(k)))
+    return (lambda k: send(k, True)), (lambda k: send(k, False))
 
 
 def foreground_title() -> Optional[str]:
@@ -246,6 +242,130 @@ class MultiPlayer:
         self.on = set()
 
 
+class Hands:
+    """Presses what the AI decided the way a hand does: held keys stay down, a tap lasts a moment."""
+
+    def __init__(self, sender: Any):
+        self.sender = sender
+        self.held: Set[str] = set()
+        self.due: List[Tuple[float, str]] = []  # taps to let go, and when
+        self.pressed = 0
+
+    def _set(self, name: str, down: bool) -> None:
+        if name in ("ScrollUp", "ScrollDown"):
+            if down:
+                self.sender.wheel(1 if name == "ScrollUp" else -1)
+        elif name in inp.MOUSE_ACTIONS:
+            self.sender.button(inp.MOUSE_ACTIONS[name], down)
+        else:
+            self.sender.key(name, down)
+
+    def hold(self, names: Set[str]) -> None:
+        for k in sorted(self.held - names):
+            self._set(k, False)
+        for k in sorted(names - self.held, key=lambda n: (n not in ("Ctrl", "Alt", "Shift"), n)):  # fmt: skip
+            self._set(k, True)
+            self.pressed += 1
+        self.held = set(names)
+
+    def tap(self, name: str, now: float) -> None:
+        if name in self.held or any(n == name for _, n in self.due):
+            return
+        self._set(name, True)
+        self.pressed += 1
+        self.due.append((now + TAP_S, name))
+
+    def tick(self, now: float) -> None:
+        for t, name in [d for d in self.due if d[0] <= now]:
+            self._set(name, False)
+            self.due.remove((t, name))
+
+    def next_due(self) -> float:
+        return min((t for t, _ in self.due), default=float("inf"))
+
+    def release_all(self) -> None:
+        for name in sorted(self.held | {n for _, n in self.due}):
+            try:
+                self._set(name, False)
+            except Exception:  # noqa: BLE001 - always try every key
+                pass
+        self.held, self.due = set(), []
+
+
+class _TwoSenders:
+    """``KeySender`` + ``MouseSender`` as one sender (tests, and anyone who gives their own)."""
+
+    def __init__(self, keys: "KeySender", mouse: Optional[MouseSender]):
+        self._k, self._m = keys, mouse
+
+    def key(self, name: str, down: bool) -> None:
+        (self._k._press if down else self._k._release)(name)
+
+    def button(self, name: str, down: bool) -> None:
+        if self._m is not None:
+            (self._m._press if down else self._m._release)(name)
+
+    def move(self, dx: int, dy: int) -> None:
+        if self._m is not None:
+            self._m._move(dx, dy)
+
+    def wheel(self, steps: int) -> None:
+        if self._m is not None:
+            self._m._scroll(steps)
+
+    def cursor(self, x: int, y: int) -> None:
+        if self._m is not None:
+            self._m._move(x, y)
+
+
+class NoSender:
+    """Practice: nothing is pressed."""
+
+    def __getattr__(self, _name):
+        return lambda *a, **k: None
+
+
+ALT_NEVER = {"Tab", "F4", "Space"}  # Alt+Tab, Alt+F4 and Alt+Space leave the game
+
+
+class KeysPlayer:
+    """Turns one decision of a taught AI into key presses, camera turns and clicks in the game window."""
+
+    def __init__(
+        self, sender: Any, cursor: Callable[[], Tuple[int, int, bool]] = inp.cursor_state,
+    ):  # fmt: skip
+        self.hands, self.sender, self._cursor = Hands(sender), sender, cursor
+
+    def step(self, d: Dict[str, Any], win: Optional[Window], now: float) -> None:
+        hold, taps = set(d["hold"]), list(d["tap"])
+        if "Alt" in hold or "Alt" in taps:
+            hold -= ALT_NEVER
+            taps = [t for t in taps if t not in ALT_NEVER]
+        buttons = {"LMB", "RMB", "MMB"}
+        dx, dy = (int(round(v)) for v in d.get("move", (0, 0)))
+        # a mouse button that stays down turns the camera, also in games that keep showing the cursor
+        dragging = bool(buttons & hold & self.hands.held)
+        shown = win is not None and not dragging and self._cursor()[2]
+        if shown and (taps or buttons & hold):
+            # the cursor is on the screen: skills and clicks go where the player would point
+            left, top, right, bottom = win.rect
+            x, y = (min(0.99, max(0.01, float(v))) for v in d.get("at", (0.5, 0.5)))
+            self.sender.cursor(int(left + x * (right - left)), int(top + y * (bottom - top)))  # fmt: skip
+        elif not shown and (dx or dy):
+            self.sender.move(dx, dy)  # the game holds the cursor: this turns the camera
+        self.hands.hold(hold)
+        for t in taps:
+            self.hands.tap(t, now)
+
+    def release_all(self) -> None:
+        self.hands.release_all()
+
+
+def stop_key_for(keys: Any) -> str:
+    used = {str(k) for k in keys}
+    return next((k for k in STOP_KEYS if k not in used), "F9")
+
+
 def is_mmo_model(data_root: Path, ref: str) -> Dict[str, Any]:
     """An MMORPG model the player trained in the app ("mmo:<run>"): passed its test (only those are exported)."""
     from ..ai_training.dataset import safe_id
@@ -270,6 +390,7 @@ def is_mmo_model(data_root: Path, ref: str) -> Dict[str, Any]:
         "bundle": bundle,
         "dataset_id": man["dataset_id"],
         "multi": True,
+        "window": man.get("window") or {},
     }
 
 
@@ -306,17 +427,20 @@ class RunMine:
         data_root: Path,
         keys: Optional[KeySender] = None,
         source_factory: Optional[Callable[[], Any]] = None,
-        foreground: Callable[[], Optional[str]] = foreground_title,
+        foreground: Optional[Callable[[], Optional[str]]] = None,
         model_factory: Optional[Callable[[Path], Callable[[Any], Any]]] = None,
         mouse: Optional[MouseSender] = None,
         sleep: Callable[[float], None] = time.sleep,
         clock: Callable[[], float] = time.monotonic,
+        watcher_factory: Optional[Callable[[], Any]] = None,
+        sender_factory: Optional[Callable[[], Any]] = None,
     ) -> None:
         self.data_root = Path(data_root)
         self._keys, self._source_factory, self._fg = keys, source_factory, foreground
         self._mouse = mouse
         self._model_factory = model_factory or _load_mover
         self._sleep, self._clock = sleep, clock
+        self._watcher_factory, self._sender_factory = watcher_factory, sender_factory
         self._stop = threading.Event()
         self._thread: Optional[threading.Thread] = None
         self._lock = threading.Lock()
@@ -340,22 +464,29 @@ class RunMine:
         return self.status()
 
     def start(
-        self, job_id: str, window: str, minutes: float, accept_responsibility: bool
+        self,
+        job_id: str,
+        window: str,
+        minutes: float,
+        accept_responsibility: bool,
+        practice: bool = False,
     ) -> Dict[str, Any]:
         if self.busy():
             raise RuntimeError("your AI is already playing: press ■ Stop first")
-        if not accept_responsibility:
+        if not accept_responsibility and not practice:
             raise PermissionError(RESPONSIBILITY)
-        window = (window or "").strip()
-        if len(window) < 2:
-            raise ValueError(
-                "type part of your game window's name, so keys go only to that window"
-            )
         info = (
             is_mmo_model(self.data_root, job_id)
             if str(job_id).startswith("mmo:")
             else is_me_model(self.data_root, job_id)
         )
+        window = (window or "").strip() or str(
+            (info.get("window") or {}).get("title", "")
+        )
+        if len(window) < 2:
+            raise ValueError(
+                "type part of your game window's name, so keys go only to that window"
+            )
         minutes = max(0.5, min(float(minutes), MAX_MINUTES))
         self._stop.clear()
         self.state = {
@@ -365,80 +496,237 @@ class RunMine:
             "minutes": minutes,
             "decisions": 0,
             "paused": 0,
+            "practice": bool(practice),
         }
         self._thread = threading.Thread(
-            target=self._run, args=(info, window, minutes), daemon=True
+            target=self._run, args=(info, window, minutes, bool(practice)), daemon=True
         )
         self._thread.start()
         return self.status()
 
-    def _run(self, info, window: str, minutes: float) -> None:
-        keys = self._keys or KeySender()
-        player = None
-        src = None
+    # -- what the AI looks at: (picture or None, the window, why there is no picture)
+    def _view(self, info, window: str):
+        if self._source_factory is None and self._fg is None:
+            saved = dict(info.get("window") or {})
+            if not saved or window.lower() != str(saved.get("title", "")).lower():
+                saved = {"title": window, "contains": "yes"}
+            eyes = GameEyes(saved)
+
+            def look():
+                v = eyes.look()
+                trouble = eyes.problem()
+                if (
+                    trouble and not eyes.alive
+                ):  # later still pictures are just a quiet game
+                    raise RuntimeError(trouble)
+                return (v.image, v.window, "") if v is not None else (None, None, eyes.why)  # fmt: skip
+
+            return look, eyes.close
+        front = self._fg or foreground_title
+        src = self._source_factory() if self._source_factory is not None else None
+        if src is None:
+            from .teach_me import open_source
+
+            src, _ = open_source(self.data_root)
+        opener = getattr(src, "open", None)
+        if callable(opener):
+            opener()
+        want = window.lower()
+
+        def look_old():
+            title = front()
+            if not title or want not in title.lower():
+                return None, None, "your game window is not in front"
+            fr = src.read()
+            return (None if fr is None else getattr(fr, "image", fr)), None, ""
+
+        return look_old, getattr(src, "close", lambda: None)
+
+    def _rest(self, until: float, player: Any) -> None:
+        """Wait for the next decision; taps are let go in time meanwhile."""
+        hands = getattr(player, "hands", None)
+        while not self._stop.is_set():
+            now = self._clock()
+            if hands is not None:
+                hands.tick(now)
+            if now >= until:
+                return
+            due = hands.next_due() if hands is not None else float("inf")
+            self._sleep(max(0.001, min(until, due) - now))
+
+    def _run(self, info, window: str, minutes: float, practice: bool = False) -> None:
+        keys, player, closer, watcher = self._keys, None, None, None
+        spent: "deque[float]" = deque(maxlen=100)
         try:
             move = self._model_factory(info["bundle"])
-            if info.get("multi"):
-                player = MultiPlayer(
-                    keys, self._mouse or MouseSender(), getattr(move, "bindings", {})
-                )
-            if self._source_factory is not None:
-                src = self._source_factory()
+            thinks = hasattr(move, "decide")  # an "all my keys + mouse" AI
+            stop_key = stop_key_for(getattr(move, "keys", ()))
+            if practice:
+                quiet = NoSender()
+                keys = KeySender(lambda k: None, lambda k: None, sleep=lambda s: None)
+                player = KeysPlayer(quiet) if thinks else None
+                if info.get("multi") and not thinks:
+                    player = MultiPlayer(keys, MouseSender(quiet.move, quiet.button, quiet.button, quiet.wheel),
+                                         getattr(move, "bindings", {}))  # fmt: skip
+            elif thinks:
+                sender = (
+                    self._sender_factory() if self._sender_factory
+                    else _TwoSenders(keys, self._mouse) if keys is not None
+                    else inp.system_sender()
+                )  # fmt: skip
+                player = KeysPlayer(sender)
             else:
-                from .teach_me import open_source
-
-                src, _ = open_source(self.data_root)
-            opener = getattr(src, "open", None)
-            if callable(opener):
-                opener()
+                keys = keys or KeySender()
+                if info.get("multi"):
+                    player = MultiPlayer(
+                        keys,
+                        self._mouse or MouseSender(),
+                        getattr(move, "bindings", {}),
+                    )
+            if self._watcher_factory is not None:
+                watcher = self._watcher_factory()
+            elif self._keys is None and self._source_factory is None:
+                watcher = inp.InputWatcher().start()
+            look, closer = self._view(info, window)
             end = self._clock() + minutes * 60
-            self._set(state="running")
-            want = window.lower()
+            next_t = self._clock()
+            human_at = float("-inf")
+            n = paused = 0
+            self._set(state="running", stop_key=stop_key if watcher is not None else "")
+
+            def let_go():
+                if keys is not None:
+                    keys.release_all()
+                if player is not None:
+                    player.release_all()
+                reset = getattr(move, "reset", None)
+                if callable(reset):
+                    reset()
+
             while not self._stop.is_set() and self._clock() < end:
                 t0 = self._clock()
-                title = self._fg()
-                if not title or want not in title.lower():
-                    keys.release_all()  # not in front (or unknown): never type into other apps
-                    if player is not None:
-                        player.release_all()
-                    self._set(state="paused", why="your game window is not in front")
+                if watcher is not None:
+                    seen = watcher.take()
+                    if stop_key in seen.typed and stop_key in seen.human_keys:
+                        self._set(why=f"you pressed {stop_key}")
+                        break
+                    if seen.human:
+                        human_at = t0
+                img, win, why = look()
+                if img is None:
+                    let_go()  # not in front (or unknown): never type into other apps
+                    paused += 1
+                    self._set(state="paused", why=why or "no picture", paused=paused)
+                elif t0 - human_at < TAKEOVER_S:
+                    let_go()
+                    self._set(state="paused", why="you are playing")
                 else:
-                    fr = src.read()
-                    if fr is not None:
-                        m = move(getattr(fr, "image", fr))
-                        if player is not None:
-                            player.step(m)
-                            m = "+".join(sorted(m["actions"]))[:80] or "none"
-                        elif m in TAPS:
-                            keys.tap(TAPS[m])
-                        else:
-                            keys.set(MOVE_KEYS.get(m, set()))
-                        s = self.status()
-                        self._set(
-                            state="running",
-                            why="",
-                            move=m,
-                            decisions=int(s.get("decisions", 0)) + 1,
-                        )
-                left = 1.0 / FPS - (self._clock() - t0)
-                if left > 0:
-                    self._sleep(left)
+                    m = move(img)
+                    if thinks:
+                        player.step(m, win, self._clock())
+                        m = " + ".join([*sorted(m["hold"]), *m["tap"]])[:80] or "none"
+                    elif player is not None:
+                        player.step(m)
+                        m = "+".join(sorted(m["actions"]))[:80] or "none"
+                    elif m in TAPS:
+                        keys.tap(TAPS[m])
+                    else:
+                        keys.set(MOVE_KEYS.get(m, set()))
+                    n += 1
+                    spent.append(self._clock() - t0)
+                    info_now: Dict[str, Any] = {}
+                    if n % 10 == 0:
+                        info_now["ms"] = round(1000 * statistics.median(spent), 1)
+                        if thinks:
+                            info_now["pressed"] = player.hands.pressed
+                    self._set(state="running", why="", move=m, decisions=n, **info_now)
+                next_t = max(next_t + 1.0 / FPS, self._clock())
+                self._rest(next_t, player)
+            s = self.status()
             self._set(
                 state="stopped",
-                why="time limit reached" if not self._stop.is_set() else "stopped",
+                why="stopped"
+                if self._stop.is_set()
+                else s.get("why")
+                if str(s.get("why", "")).startswith("you pressed")
+                else "time limit reached",
             )
         except Exception as err:  # noqa: BLE001 - shown to the user
-            self._set(state="error", why=f"{type(err).__name__}: {err}")
+            text = str(err) if type(err) in (RuntimeError, inp.InputBlocked) else f"{type(err).__name__}: {err}"  # fmt: skip
+            self._set(state="error", why=text)
         finally:
-            keys.release_all()  # always let go of every key
-            if player is not None:
-                player.release_all()
-            closer = getattr(src, "close", None)
-            if callable(closer):
-                try:
-                    closer()
-                except Exception:  # noqa: BLE001
-                    pass
+            for letting_go in (keys, player):  # always let go of every key
+                if letting_go is not None:
+                    letting_go.release_all()
+            for closing in (closer, getattr(watcher, "stop", None)):
+                if callable(closing):
+                    try:
+                        closing()
+                    except Exception:  # noqa: BLE001
+                        pass
+
+
+class Brain:
+    """A taught "all my keys + mouse" AI: a picture in, decisions out, with the same rules its check used."""
+
+    def __init__(self, model: Any, man: Dict[str, Any]):
+        import numpy as np
+        import torch
+
+        from ..ai_training import key_policy as kp
+
+        self._np, self._torch, self._kp, self.model = np, torch, kp, model.eval()
+        play, heads = man["play"], man["heads"]
+        self.h = {k: tuple(v) for k, v in heads.items() if isinstance(v, (list, tuple))}
+        names = man["label_schema"]["classes"][slice(*self.h["actions"])]
+        self.offsets = np.asarray(play["offsets"], np.float64)
+        bind = play.get("bindings") or {}
+        plain = {n: n[: -len(kp.HELD)] if n.endswith(kp.HELD) else n for n in names}
+        self.press_as = {n: [k for k in (inp.key_name(x) or x for x in _combo(bind.get(k0, k0)))] for n, k0 in plain.items()}  # fmt: skip
+        self.keys = sorted({k for ks in self.press_as.values() for k in ks})
+        self.decider = kp.Decider(names, play["policy"])
+        self.look = play["look"]
+        h, w = man["preprocessing"]["input_shape"][:2]
+        self.size = (int(w), int(h))
+
+    def reset(self) -> None:
+        self.decider.reset()
+
+    def decide(self, img: Any) -> Dict[str, Any]:
+        np, torch, kp = self._np, self._torch, self._kp
+        x = torch.from_numpy(np.ascontiguousarray(small_picture(img, self.size)))[None]
+        with torch.inference_mode():
+            out = self.model(x.permute(0, 3, 1, 2).float().div_(255.0))[0].numpy()
+        a, mo = out[slice(*self.h["actions"])] - self.offsets, out[slice(*self.h["mouse"])]  # fmt: skip
+        hold, taps = self.decider.step(1.0 / (1.0 + np.exp(-np.clip(a, -40, 40))))
+
+        def turn(axis: str) -> float:
+            z = out[slice(*self.h[f"look_{axis}"])].astype(np.float64)
+            e = np.exp(z - z.max())
+            return float(kp.look_move((e / e.sum())[None], self.look[axis])[0])
+
+        if "aim" in self.h:
+            from ..ai_training.aim_net import point
+
+            at = point(out[slice(*self.h["aim"])][None])[0]
+        else:
+            at = 1.0 / (1.0 + np.exp(-np.clip(mo[:2], -40, 40)))
+        return {
+            "hold": {k for n in hold for k in self.press_as[n]},
+            "tap": [k for n in taps for k in self.press_as[n]],
+            "move": (turn("x"), turn("y")),
+            "at": (float(at[0]), float(at[1])),
+        }
+
+    __call__ = decide
+
+
+def _combo(binding: Any) -> List[str]:
+    if isinstance(binding, str):
+        from bot_mmorpg.config.key_maps import _keys_of
+
+        return list(_keys_of(binding)) if len(binding) > 1 else [binding]
+    return [str(k) for k in binding]
 
 
 def _load_multi(bundle: Path, man: Dict[str, Any]):
@@ -452,6 +740,8 @@ def _load_multi(bundle: Path, man: Dict[str, Any]):
     from ..ai_training import export as ex
 
     model, man = ex.load_bundle(bundle)
+    if (man.get("training") or {}).get("space") == "keys":
+        return Brain(model, man)
     model.eval()
     a0, a1 = man["heads"]["actions"]
     m0, m1 = man["heads"]["mouse"]

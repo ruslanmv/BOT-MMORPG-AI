@@ -62,7 +62,8 @@ def main(argv=None) -> int:
         raise SystemExit(
             f"refused: model sha256 {sha[:16]} is not the frozen {a.frozen}"
         )
-    out = Path(a.out)
+    # absolute: games run with cwd=out, so a relative path would nest out/out (PC, 2026-12-24)
+    out = Path(a.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
     log = out / "final.jsonl"
     done = (

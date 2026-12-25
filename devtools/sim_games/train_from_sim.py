@@ -68,6 +68,7 @@ SIZE = {
     "stk_drive": (224, 126),
     "carracing_drive": (96, 84),
     "carracing_fine": (96, 84),
+    "flare_quest": (160, 120),
     "lunar_pilot": (150, 100),
     "stk_steer": (224, 126),
     "stk_karts": (224, 126),
@@ -104,6 +105,7 @@ BLOCK = {
     "stk_drive": 40,
     "carracing_drive": 40,
     "carracing_fine": 40,
+    "flare_quest": 20,
     "lunar_pilot": 40,
     "stk_steer": 30,
     "stk_karts": 30,
@@ -152,7 +154,10 @@ SCENE_CLASSES = {
         "sand",
     ],  # snow: too rare in our seeds
 }
-UNBALANCED = ("flare", "highway")  # already even; the rest are thinned to 2-3x
+UNBALANCED = (
+    "flare",
+    "highway",
+)  # already even; the rest are thinned to 2-3x
 
 
 def metadrive_label(row: dict) -> str | None:
@@ -185,6 +190,17 @@ def load_rows(sim: str, runs: list[Path], balanced: bool = True):
         classes = list(STEER_BINS)
         for r, s in zip(rows, smoothed_steering(rows)):
             r["label"] = steer_bin(s)
+    elif (
+        sim == "flare_quest"
+    ):  # the Flare quest teacher's actions (devtools/flare_quest/lesson.py); only those used
+        from collections import Counter
+
+        n = Counter(r.get("scene") for r in rows)
+        classes = sorted(
+            c for c in n if c and n[c] >= 30
+        )  # actions with < 30 pictures are left out
+        for r in rows:
+            r["label"] = r.get("scene")
     elif (
         sim == "carracing_fine"
     ):  # v2 smooth steering: 9 finer steering positions from the teacher's exact value
@@ -244,6 +260,7 @@ def load_rows(sim: str, runs: list[Path], balanced: bool = True):
             "luanti": 6.0,
             "supertux": 6.0,
             "endless_sky": 4.0,
+            "flare_quest": 6.0,
         }.get(sim, 2.0),
     )
 
@@ -354,19 +371,53 @@ def train(
 
 
 def _peak_rss_mib():
-    """Peak memory of this process in MiB: `resource` is Unix-only (the Windows PC's gpu_train failed on it)."""
+    """Peak memory of this process in MiB, measured on every system: `resource` is Unix-only (gpu_train on the Windows
+    PC failed on it) and psutil is not one of our dependencies, so Windows asks its own API (psapi) directly."""
     try:
         import resource
 
         return round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1)
     except ImportError:
-        try:
-            import psutil
+        return _windows_peak_mib()
 
-            info = psutil.Process().memory_info()
-            return round(getattr(info, "peak_wset", info.rss) / 2**20, 1)
-        except ImportError:
-            return None
+
+def _windows_peak_mib():
+    """PeakWorkingSetSize from GetProcessMemoryInfo; None only where that API does not exist."""
+    import ctypes
+
+    windll = getattr(ctypes, "windll", None)
+    if windll is None:
+        return None
+
+    class Counters(ctypes.Structure):  # PROCESS_MEMORY_COUNTERS
+        _fields_ = [("cb", ctypes.c_ulong), ("PageFaultCount", ctypes.c_ulong)] + [
+            (n, ctypes.c_size_t)
+            for n in (
+                "PeakWorkingSetSize",
+                "WorkingSetSize",
+                "QuotaPeakPagedPoolUsage",
+                "QuotaPagedPoolUsage",
+                "QuotaPeakNonPagedPoolUsage",
+                "QuotaNonPagedPoolUsage",
+                "PagefileUsage",
+                "PeakPagefileUsage",
+            )
+        ]
+
+    c = Counters()
+    c.cb = ctypes.sizeof(Counters)
+    k32, psapi = windll.kernel32, windll.psapi
+    k32.GetCurrentProcess.restype = (
+        ctypes.c_void_p
+    )  # a pseudo handle (-1): must not be cut to 32 bits
+    psapi.GetProcessMemoryInfo.argtypes = [
+        ctypes.c_void_p,
+        ctypes.POINTER(Counters),
+        ctypes.c_ulong,
+    ]
+    if not psapi.GetProcessMemoryInfo(k32.GetCurrentProcess(), ctypes.byref(c), c.cb):
+        return None
+    return round(c.PeakWorkingSetSize / 2**20, 1)
 
 
 def provenance_record(
