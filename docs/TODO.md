@@ -20,7 +20,7 @@ the real app and checks it.
 - [ ] The installed app records, trains, checks and plays by itself (`selftest`), closes cleanly and uninstalls. Runs in
   the same CI job. **AI**
 - [ ] Install over an older version on a real gaming PC: models, recordings and settings are still there. **PC**
-- [ ] The version is the same everywhere (installer, app window, `/health`; the last one is typed in by hand). **AI**
+- [ ] The version is the same everywhere (installer, app window, `/health`). Fixed 2026-12-25; the next build checks it. **AI**
 - [ ] Code signing, so Windows SmartScreen does not warn. Costs money, so it is the owner's decision. **owner**
 
 ### B. An MMORPG AI you can trust (record → train → check → ▶ Play)

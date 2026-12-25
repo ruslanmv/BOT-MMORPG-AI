@@ -1893,6 +1893,8 @@ fn start_sidecar_server(app: &AppHandle) -> Result<(SidecarApi, Child), String> 
 
     cmd.env("MODELHUB_RESOURCE_ROOT", &resource_root_clean);
     cmd.env("MODELHUB_DATA_ROOT", &data_root_clean);
+    // One version number: the installer's. /health reports it (docs/TODO.md, release gate A).
+    cmd.env("BOTMMO_APP_VERSION", app.package_info().version.to_string());
     cmd.current_dir(&data_root_clean);
 
     cmd.stdout(Stdio::piped());

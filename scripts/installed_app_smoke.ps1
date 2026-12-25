@@ -90,6 +90,9 @@ if ($port -eq 0) {
   $h = Ask "/health"
   if ($h) {
     if ($h.ok) { Ok "/health ok" } else { Fail "/health says not ok" }
+    $file = Split-Path $Installer -Leaf
+    if ($h.version -and $file -like "*_$($h.version)_*") { Ok "version $($h.version), the same as the installer" }
+    else { Fail "/health says version '$($h.version)' but the installer is $file" }
     if ($h.modelhub) { Ok "ModelHub is available" } else { Fail "ModelHub is not available: $($h.warning)" }
     if ($h.data_root_writable -eq $false) { Fail "the data folder is not writable: $($h.data_root)" }
   }

@@ -570,7 +570,7 @@ def create_app(token: str):
 
     app = FastAPI(
         title="ModelHub Tauri API",
-        version="0.1.8",
+        version=os.environ.get("BOTMMO_APP_VERSION") or "dev",  # set by the desktop app
         docs_url=None,
         redoc_url=None,
         openapi_url=None,
@@ -629,7 +629,7 @@ def create_app(token: str):
             "modelhub": MODELHUB_AVAILABLE,
             "resource_root": str(RESOURCE_ROOT),
             "data_root": str(DATA_ROOT),
-            "version": "0.1.9",
+            "version": app.version,
             "session_manager": session_manager is not None,
             **diagnostics,
         }

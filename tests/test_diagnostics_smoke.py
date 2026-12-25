@@ -430,3 +430,15 @@ class TestEmbeddedSitecustomize:
                 os.environ.pop("BOT_VERSION_DIR", None)
             else:
                 os.environ["BOT_VERSION_DIR"] = old_env
+
+
+def test_health_reports_the_installed_apps_version():
+    root = Path(__file__).resolve().parents[1]
+    shell = (root / "src-tauri" / "src" / "main.rs").read_text(encoding="utf-8")
+    backend = (root / "modelhub" / "tauri.py").read_text(encoding="utf-8")
+    assert (
+        'cmd.env("BOTMMO_APP_VERSION", app.package_info().version.to_string());'
+        in shell
+    )
+    assert 'os.environ.get("BOTMMO_APP_VERSION")' in backend
+    assert '"version": app.version' in backend
