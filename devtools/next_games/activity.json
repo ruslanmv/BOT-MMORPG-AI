@@ -6,6 +6,13 @@
    "stage": "DEVELOPING",
    "started": "2026-12-24T20:50Z",
    "heartbeat": "2026-12-24T20:50Z"
+  },
+  "flare": {
+   "task": "Flare quest M1: teacher 10/10 accepts; student (pictures only) reached the harbour 8/10 but accepted 0/10 (same-screen-different-goal); next: quest-step input",
+   "job": "flare-2026-12-25T04:34Z",
+   "stage": "DEVELOPING",
+   "started": "2026-12-25T04:34Z",
+   "heartbeat": "2026-12-25T04:34Z"
   }
  },
  "history": [
@@ -176,6 +183,12 @@
    "game_id": "mindustry",
    "event": "start",
    "text": "design rounds 0-2: runner + miner bot v2 (Fortress 7, Labyrinth 9, Tendrils 8 waves; random 5 on Fortress); next v3 spends copper on more turrets"
+  },
+  {
+   "time": "2026-12-25T04:34Z",
+   "game_id": "flare",
+   "event": "start",
+   "text": "Flare quest M1: teacher 10/10 accepts; student (pictures only) reached the harbour 8/10 but accepted 0/10 (same-screen-different-goal); next: quest-step input"
   }
  ]
 }
