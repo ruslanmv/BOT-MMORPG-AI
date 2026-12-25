@@ -106,12 +106,45 @@ def converse(fl) -> None:
         time.sleep(wait)
 
 
-def interact(fl) -> None:
-    fl._x(
-        "mousemove",
-        str(fl.origin[0] + INTERACT_XY[0]),
-        str(fl.origin[1] + INTERACT_XY[1]),
-        "click",
-        "1",
-    )
-    time.sleep(1.5)
+INTERACT_SWEEP = [
+    (0, 0),
+    (16, 8),
+    (-16, 8),
+    (16, -8),
+    (-16, -8),
+    (0, 16),
+    (32, 0),
+    (-32, 0),
+    (0, -16),
+    (32, 16),
+    (-32, 16),
+]
+
+
+def dialog_open(fl) -> bool:
+    """The conversation window's red close button (top right of the dialogue panel) is on screen."""
+    a = np.asarray(grab_raw(fl)).astype(int)
+    r, g, _ = a[356:370, 612:626].reshape(-1, 3).mean(0)
+    return r > 80 and r > 2 * g
+
+
+def grab_raw(fl) -> Image.Image:
+    import mss
+
+    with mss.mss(display=fl.display) as m:
+        raw = m.grab(
+            {"left": fl.origin[0], "top": fl.origin[1], "width": 640, "height": 480}
+        )
+    return Image.frombytes("RGB", raw.size, raw.rgb)
+
+
+def interact(fl) -> bool:
+    """Click the spot just in front of the hero; if no conversation opens, try a few points around it (as a player
+    clicks again a little to the side). True when a conversation window is open."""
+    for dx, dy in INTERACT_SWEEP:
+        x, y = INTERACT_XY[0] + dx, INTERACT_XY[1] + dy
+        fl._x("mousemove", str(fl.origin[0] + x), str(fl.origin[1] + y), "click", "1")
+        time.sleep(0.9)
+        if dialog_open(fl):
+            return True
+    return False

@@ -71,11 +71,14 @@ def run_m1(display: str, out: Path, lesson: Path = None) -> dict:
             log=QUIET,
             rec=rec,
         )
+        T.settle(
+            fl, (9.5, 14.5), out, rec=rec
+        )  # stand where Udana is "just in front" (the interact spot)
         pos = T.hero_pos(fl, out)
         event("at_udana", pos=pos)
         if rec:
             rec.dwell("interact")
-        interact(fl)
+        event("interact", opened=interact(fl))
         if rec:
             rec.dwell("converse")
         converse(fl)

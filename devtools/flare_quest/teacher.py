@@ -158,3 +158,24 @@ def click_tile(fl, hero, tile, button="1", lift=28):
     x, y = tile_to_screen(hero, tile, lift)
     fl._x("mousemove", str(fl.origin[0] + x), str(fl.origin[1] + y), "click", button)
     return x, y
+
+
+def settle(fl, target, shot_dir: Path, tol=0.22, tries=14, tap=0.12, rec=None):
+    """Line up on a spot (tile coordinates) with short key taps, like a player stepping into place."""
+    for _ in range(tries):
+        pos = hero_pos(fl, shot_dir)
+        if pos is None:
+            continue
+        dx, dy = target[0] - pos[0], target[1] - pos[1]
+        if math.hypot(dx, dy) < tol:
+            return True
+        keys = direction(dx, dy)
+        for k in keys:
+            fl._x("keydown", k)
+        if rec is not None:
+            rec.during(tap, "+".join(keys))
+        else:
+            time.sleep(tap)
+        for k in keys:
+            fl._x("keyup", k)
+    return False
