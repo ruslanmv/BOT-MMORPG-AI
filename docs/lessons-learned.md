@@ -204,6 +204,20 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
   training process did (to notice when the app closes) and froze for ever on Windows; Linux was fine, so 1,147 local tests
   passed. It now looks into the pipe once a second (`PeekNamedPipe`). A run that takes 10 times its usual length is a
   hang until proven otherwise: every CI job and the self-test now have a time limit and say which step they are in.
+
+## Luanti wood player (2026-12-25)
+- **PASS, 18 of 20 new worlds** (walk and punch 1, random 0). Recipe: learned eyes (what and how far, per square of the
+  picture) + a short fixed rule. The labels came for free from the game's own raycasts.
+- Look at the film of every bad practice run before changing anything. Most "bad seeing" was something else: aiming at the
+  rim of a stump, a see-through pocket bar, a key still pressed from the game before, a start inside a mountain.
+- More rules are not better. "Stay away from cliffs" and "walk to the light" sounded clever and made it worse. Test every
+  new rule on all practice worlds, and take it out again if it doesn't help.
+- One mouse move per game picture: Luanti reads the pointer once per picture and moves sent faster are lost.
+- Stone never cracks by hand, wood does: a cheap check that the "tree" is a tree.
+- Write the rule for technical faults before the final test. The disk filled up in the middle of ours (films are about
+  50 MB per run): check `df` first, and note and repeat only runs without a score.
+
+
 - **Check that a baseline really acts before comparing with it** (2026-12-25, Mindustry). "random" crashed on every move for
   a day and looked like a weak opponent. Look at what a baseline did (blocks built, errors), not only at its score.
 - **Look at the state of the lost games before adding features** (2026-12-25, Mindustry v7 to v11). Printing the unit's
