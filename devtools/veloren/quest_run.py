@@ -28,33 +28,37 @@ def make_walker(a):
     return qn.load(a.model)
 
 
-def settle(port: int, name: str, first_town: int, until: float):
-    """A new character in a starting town where somebody lives (a player picks the town on the character screen)."""
-    bot = None
-    for k in range(5):
-        bot = q.Bot(port, f"{name}t{k}"[:18], town=first_town + k)
-        t0 = time.time()
-        while time.time() - t0 < 25 and time.time() < until and not bot.dead:
-            o = bot.wait_obs(5)
-            if o and len(qp.humans(o, 120)) >= 2:
-                return bot, k + 1
-        if k < 4 and time.time() < until:
-            bot.close()
-    return bot, 5
-
-
 def one(port: int, n: int, a, lock) -> None:
+    """One attempt: up to find_s to be given a quest (a new starting town when one has no work for us), then deliver."""
     row = {"port": port, "n": n, "walker": a.walker, "won": False}
-    t0, bot = time.time(), None
+    until, bot, q_, k = time.time() + a.find_s, None, None, 0
     try:
-        bot, tried = settle(
-            port, f"{a.tag}{a.walker[:2]}{port % 1000}n{n}", n, t0 + a.find_s
-        )
-        p = qp.Player(bot, make_walker(a))
-        row.update(
-            qp.run_quest(p, max_m=a.max_m, find_s=a.find_s - (time.time() - t0)),
-            towns_tried=tried,
-        )
+        while q_ is None and time.time() < until:
+            if bot:
+                bot.close()
+            bot = q.Bot(
+                port, f"{a.tag}{a.walker[:2]}{port % 1000}n{n}t{k}"[:18], town=n + k
+            )
+            k += 1
+            p = qp.Player(bot, make_walker(a))
+            if not qp.enter(p):
+                row["entry_problem"] = str(bot.dead)
+                continue
+            t0 = time.time()  # nobody living here: a player would pick another town on the character screen
+            while (
+                time.time() - t0 < 12
+                and len(qp.humans(p.obs, 120)) < 2
+                and not bot.dead
+            ):
+                p.step()
+            if len(qp.humans(p.obs, 120)) >= 2:
+                q_ = qp.get_quest(p, a.max_m, min(until, time.time() + 200), a.min_m)
+        row["towns_tried"] = k
+        row["find_s"] = round(a.find_s - (until - time.time()))
+        if q_ is None:
+            row["error"] = f"no quest offered in {a.find_s:.0f} s"
+        else:
+            row.update(qp.finish_quest(p, q_))
         if a.keep_log:
             row["log"] = p.log[-60:]
     except Exception as e:  # noqa: BLE001 - a crash is a failed quest, never a missing one
@@ -75,6 +79,7 @@ def main(argv=None) -> int:
     ap.add_argument("--model", default=None)
     ap.add_argument("--per-world", type=int, default=5)
     ap.add_argument("--max-m", type=float, default=1500)
+    ap.add_argument("--min-m", type=float, default=80)
     ap.add_argument("--find-s", type=float, default=600)
     ap.add_argument("--tag", default="q")
     ap.add_argument("--keep-log", action="store_true")

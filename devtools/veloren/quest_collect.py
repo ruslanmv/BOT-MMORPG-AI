@@ -98,14 +98,35 @@ def worker(k: int, port: int, a, end: float, stats: list, lock) -> None:
                 rescues = [0]
                 p.walker = Mixed()
                 x, y, _ = p.obs["pos"]
-                r, ang = rnd.uniform(80, 500), rnd.uniform(0, 2 * math.pi)
-                goal = (x + r * math.cos(ang), y + r * math.sin(ang))
-                t1 = time.time()
-                ok = p.walk(goal, min(end, time.time() + 40 + r / 2.0), near=8)
+                people = [
+                    s for s in qp.humans(p.obs, 120) if math.hypot(*s["d"][:2]) > 12
+                ]
+                t1, r = time.time(), rnd.uniform(60, 400)
+                if (
+                    people and rnd.random() < 0.6
+                ):  # the job itself: walk up to a villager, wherever they stand
+                    who = rnd.choice(people)
+                    r, what = math.hypot(*who["d"][:2]), "person"
+                    ok = p.walk(
+                        qp.person(who["u"]), min(end, t1 + 45 + r / 2.0), near=4.0
+                    )
+                    left = next(
+                        (
+                            math.hypot(*s["d"])
+                            for s in p.obs["seen"]
+                            if s["u"] == who["u"]
+                        ),
+                        999.0,
+                    )
+                else:
+                    ang, what = rnd.uniform(0, 2 * math.pi), "place"
+                    goal = (x + r * math.cos(ang), y + r * math.sin(ang))
+                    ok = p.walk(goal, min(end, t1 + 40 + r / 2.0), near=8)
+                    left = math.dist(p.obs["pos"][:2], goal)
                 walks += 1
                 with lock:
                     stats.append({"driver": drives.kind, "ok": bool(ok), "rescues": rescues[0], "delay_ms": round(1000 * float(np.percentile(p.delays or [0], 90))), "m": round(r), "s": round(time.time() - t1, 1),
-                                  "left": round(math.dist(p.obs["pos"][:2], goal))})  # fmt: skip
+                                  "left": round(left), "goal": what})  # fmt: skip
                 if len(rows["d"]) > 4000:
                     flush()
         finally:

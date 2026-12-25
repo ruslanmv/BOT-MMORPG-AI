@@ -121,6 +121,7 @@ class Player:
         self.bot, self.walker, self.on_step = bot, walker, on_step
         self.log, self.markers, self.names, self.gifts = [], [], {}, []
         self.obs, self.sites = None, []
+        self.alt = {}
         self.ground_seen = False
         self.delays = []
 
@@ -175,27 +176,41 @@ class Player:
     # ---- walking
     def walk(
         self,
-        goal: tuple,
+        goal,
         deadline: float,
         stop=None,
         near: float = 3.0,
         replan_s: float = 25.0,
     ) -> bool:
-        """Walk to (x, y). True when within `near` metres or when stop(obs) says so."""
+        """Walk to `goal`: (x, y), (x, y, z) or a function obs -> such a point (None = lost it), for moving people.
+        True when within `near` metres (in 3D when the height is known: upstairs is not "arrived") or stop(obs)."""
         o = self.obs or self.step()
-        route, i, planned, best = None, 0, 0.0, (1e9, time.time())
+        route, i, planned, best, planned_for = None, 0, 0.0, (1e9, time.time()), None
         while o and time.time() < deadline and not self.bot.dead:
             x, y, z = o["pos"]
-            d = math.hypot(goal[0] - x, goal[1] - y)
+            g = goal(o) if callable(goal) else goal
+            if g is None:
+                break
+            gz = g[2] if len(g) > 2 else None
+            flat = math.hypot(g[0] - x, g[1] - y)
+            d = math.hypot(flat, gz - z) if gz is not None else flat
             if d <= near or (stop and stop(o)):
                 self.bot.send(mv=[0, 0], jump=False)
                 return True
-            if route is None or (
-                time.time() - best[1] > replan_s and time.time() - planned > replan_s
-            ):
-                alt, sea = self.heights((x, y), goal)
-                route, i, planned = plan_route(alt, sea, (x, y), goal), 0, time.time()
-                self.alt = alt
+            if (
+                flat < 45
+            ):  # close: straight to the goal at its own height, no detour over the coarse map
+                route, i = [g[:2]], 0
+            elif (route is None or planned_for is None or math.dist(planned_for, g[:2]) > 30
+                  or (time.time() - best[1] > replan_s and time.time() - planned > replan_s)):  # fmt: skip
+                alt, sea = self.heights((x, y), g)
+                self.alt = alt or self.alt
+                route, i, planned, planned_for = (
+                    plan_route(alt, sea, (x, y), g[:2]),
+                    0,
+                    time.time(),
+                    g[:2],
+                )
             if d < best[0] - 3:
                 best = (d, time.time())
             while (
@@ -204,7 +219,9 @@ class Player:
                 i += 1
             sub = route[i]
             sz = self.alt.get((int(sub[0] // CELL), int(sub[1] // CELL)), z)
-            if i == len(route) - 1 and d < 40:
+            if i == len(route) - 1 and gz is not None:
+                sz = gz
+            elif flat < 45:
                 sz = z
             a = self.walker.act(o, (sub[0], sub[1], sz))
             if self.on_step:
@@ -271,22 +288,24 @@ def humans(o: dict, within: float) -> list:
     )
 
 
+def person(uid: int):
+    """Where one villager in view is right now, as a walking goal."""
+
+    def where(o):
+        s = next((s for s in o["seen"] if s["u"] == uid), None)
+        return tuple(a + b for a, b in zip(o["pos"], s["d"])) if s else None
+
+    return where
+
+
 def approach(p: Player, uid: int, deadline: float) -> bool:
-    """Follow one villager until within talking distance."""
-    while time.time() < deadline and not p.bot.dead:
-        o = p.obs or p.step()
-        s = next((s for s in (o or {}).get("seen", []) if s["u"] == uid), None)
-        if s is None:
-            return False
-        if math.dist((0, 0, 0), s["d"]) < TALK_M:
-            p.bot.send(mv=[0, 0], jump=False, look=s["d"])
-            return True
-        goal = (o["pos"][0] + s["d"][0], o["pos"][1] + s["d"][1])
-        # a moving target: walk a few seconds, then look again
-        p.walk(goal, min(deadline, time.time() + 4), near=TALK_M - 1.0, replan_s=1e9)
-        if p.obs is o:
-            p.step()
-    return False
+    """Follow one villager until within talking distance (they walk around, and may be upstairs)."""
+    if not p.walk(person(uid), deadline, near=TALK_M - 0.5):
+        return False
+    g = person(uid)(p.obs)
+    if g:
+        p.bot.send(look=[a - b for a, b in zip(g, p.obs["pos"])])
+    return True
 
 
 def get_quest(
@@ -402,27 +421,21 @@ def time_limit(q: dict) -> float:
     return max(300.0, 60.0 + math.dist(q["from"], q["target"]) / 2.0)
 
 
-def run_quest(
-    p: Player, max_m: float = 1500.0, find_s: float = 600.0, min_m: float = 80.0
-) -> dict:
-    """One full quest. `won` comes only from the game's own reward."""
+def enter(p: Player, timeout: float = 60.0) -> bool:
+    """Wait until the character stands in the world."""
     t0 = time.time()
-    while p.step() is None and time.time() - t0 < 90 and not p.bot.dead:
+    while p.step() is None and time.time() - t0 < timeout and not p.bot.dead:
         pass
-    if not p.obs:
-        return {"won": False, "error": f"no character in the world: {p.bot.dead}"}
-    coins0 = p.obs["coins"]
-    q = get_quest(p, max_m, time.time() + find_s, min_m)
-    if not q:
-        return {
-            "won": False,
-            "error": f"no quest offered in {find_s:.0f} s",
-            "dead": p.bot.dead,
-        }
-    t1 = time.time()
+    return p.obs is not None and not p.bot.dead
+
+
+def finish_quest(p: Player, q: dict) -> dict:
+    """Travel, find the person, tell them. `won` comes only from the game's own reward."""
+    coins0, t1 = p.obs["coins"], time.time()
     won = deliver(p, q, t1 + time_limit(q))
+    late = sorted(p.delays or [0])
     return {"won": won, "straight_m": round(math.dist(q["from"], q["target"])), "limit_s": round(time_limit(q)),
             "travel_s": round(time.time() - t1, 1), "reward": p.gifts[-1] if won else None, "person": q["name"],
             "coins": [coins0, p.obs["coins"]], "left_m": round(math.dist(p.obs["pos"][:2], q["target"])),
-            "delay_ms": round(1000 * sorted(p.delays or [0])[int(0.9 * (len(p.delays or [0]) - 1))]),
-        "walker": p.walker.kind, **({"error": p.bot.dead} if p.bot.dead else {})}  # fmt: skip
+            "delay_ms": round(1000 * late[int(0.9 * (len(late) - 1))]), "walker": p.walker.kind,
+            **({"error": p.bot.dead} if p.bot.dead else {})}  # fmt: skip
