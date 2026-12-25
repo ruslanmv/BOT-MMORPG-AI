@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import subprocess
 import sys
 import threading
 import time
@@ -25,7 +26,7 @@ def make_walker(a):
         return qp.StraightLine()
     import quest_net as qn
 
-    return qn.load(a.model)
+    return qn.Planner() if a.walker == "planner" else qn.load(a.model)
 
 
 def one(port: int, n: int, a, lock) -> None:
@@ -71,10 +72,11 @@ def one(port: int, n: int, a, lock) -> None:
 
 
 def main(argv=None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--ports", required=True)
     ap.add_argument(
-        "--walker", choices=["learned", "teacher", "straight"], required=True
+        "--walker", choices=["learned", "teacher", "straight", "planner"], required=True
     )
     ap.add_argument("--model", default=None)
     ap.add_argument("--per-world", type=int, default=5)
@@ -83,28 +85,57 @@ def main(argv=None) -> int:
     ap.add_argument("--find-s", type=float, default=600)
     ap.add_argument("--tag", default="q")
     ap.add_argument("--keep-log", action="store_true")
+    ap.add_argument("--only", type=int, default=None, help=argparse.SUPPRESS)
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
-    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
+    out = Path(a.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
     try:
         import torch
 
         torch.set_num_threads(1)
     except ImportError:
         pass
-    lock, ts, t0 = threading.Lock(), [], time.time()
+    ports = [int(x) for x in a.ports.split(",")]
+    if a.only is not None:
+        one(ports[0], a.only, a, threading.Lock())
+        return 0
+    # one process per character: answers that queue up arrive late, and late answers look like bad walking
+    t0, jobs = time.time(), []
     for n in range(1, a.per_world + 1):
-        for port in (int(x) for x in a.ports.split(",")):
-            ts.append(threading.Thread(target=one, args=(port, n, a, lock)))
-            ts[-1].start()
+        for port in ports:
+            part = out.with_name(f"{out.stem}.{port}-{n}.part")
+            cmd = [
+                sys.executable,
+                __file__,
+                *argv,
+                "--ports",
+                str(port),
+                "--only",
+                str(n),
+                "--out",
+                str(part),
+            ]
+            jobs.append((port, n, part, subprocess.Popen(cmd)))
             time.sleep(0.5)
-    for t in ts:
-        t.join()
-    rows = [
-        json.loads(x)
-        for x in Path(a.out).read_text(encoding="utf-8").splitlines()
-        if x.strip()
-    ]
+    rows = []
+    for port, n, part, proc in jobs:
+        code = proc.wait()
+        if part.exists():
+            rows.append(json.loads(part.read_text(encoding="utf-8")))
+            part.unlink()
+        else:  # a crashed player is a failed quest, never a missing one
+            rows.append(
+                {
+                    "port": port,
+                    "n": n,
+                    "walker": a.walker,
+                    "won": False,
+                    "error": f"player process ended ({code})",
+                }
+            )
+    with open(out, "a", encoding="utf-8") as f:
+        f.writelines(json.dumps(r) + "\n" for r in rows)
     print(json.dumps({"walker": a.walker, "won": sum(r["won"] for r in rows), "quests": len(rows),
                       "minutes": round((time.time() - t0) / 60, 1)}))  # fmt: skip
     return 0
