@@ -38,7 +38,7 @@ def main(argv=None) -> int:
     c, t = man.get("check_in_new_worlds") or {}, man.get("trained_on") or {}
     score = f"4 or more logs in {ok['ai']}/{n} new worlds (walk and punch {ok['punch']}/{n}, random keys {ok['random']}/{n})"
     rows = "".join(
-        f"| {'**' if k == 'ai' else ''}{name}{'**' if k == 'ai' else ''} | {ok[k]} / {n} | {some[k]} / {n} | {mean[k]:.1f} |\n"
+        f"| {'**' if k == 'ai' else ''}{name}{'**' if k == 'ai' else ''} | {ok[k]} / {n} | {some[k]} / {n} | {mean[k] + 1e-9:.1f} |\n"
         for k, name in (
             ("ai", "This AI"),
             ("punch", "Walk forward and punch (no eyes)"),
@@ -90,7 +90,8 @@ more than the better simple player. Half of the successful worlds had their 4 lo
 So this is a **hybrid** player: the seeing is learned, the plan is not.
 
 ## What it can't do
-It doesn't craft, build, fight or survive the night. It can mistake dark stone for bark for a moment. It was tested with
+It doesn't craft, build, fight or survive the night. It can mistake dark stone for bark for a moment.
+It missed two of the 20 test worlds: it got lost in a desert, and it fell into a ravine. It was tested with
 Minetest Game 5.6.1, on open ground with a tree 10 to 30 blocks away, in daylight and without damage.
 
 ## Files

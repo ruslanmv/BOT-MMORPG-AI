@@ -1,5 +1,6 @@
 """Luanti wood player (devtools/luanti_wood): geometry, the hand-written rule, and what the player may know."""
 
+import importlib
 import re
 import sys
 from pathlib import Path
@@ -11,10 +12,23 @@ pytest.importorskip("cv2")
 
 ROOT = Path(__file__).resolve().parents[1]
 HERE = ROOT / "devtools" / "luanti_wood"
-sys.path.insert(0, str(HERE))
+NAMES = ("game", "record", "player", "eyes", "film", "play")
 
-import player as pl
-import record as rec
+
+def load():
+    """Our modules have short names that other dev tools use too (play, game): load them, then give the names back."""
+    before = {n: sys.modules.pop(n) for n in NAMES if n in sys.modules}
+    sys.path.insert(0, str(HERE))
+    try:
+        return [importlib.import_module(n) for n in ("player", "record", "play")]
+    finally:
+        sys.path.remove(str(HERE))
+        for n in NAMES:
+            sys.modules.pop(n, None)
+        sys.modules.update(before)
+
+
+pl, rec, play = load()
 
 
 class FakeGame:
@@ -257,12 +271,12 @@ def test_the_task_doc_and_the_code_agree():
 
 
 def test_the_verdict_follows_the_written_rule():
-    import play
-
     def runs(wins):
         return [{"seed": 7001 + i, "logs": 4 if i < wins else 3} for i in range(20)]
 
-    v = lambda ai, punch, rnd: play.verdict(runs(ai), runs(punch), runs(rnd))["verdict"]
+    def v(ai, punch, rnd):
+        return play.verdict(runs(ai), runs(punch), runs(rnd))["verdict"]
+
     assert v(15, 7, 0) == "PASS" and v(20, 12, 3) == "PASS"
     assert v(14, 0, 0) == "FAIL"  # not often enough
     assert v(19, 12, 0) == "FAIL"  # not enough better than walking and punching

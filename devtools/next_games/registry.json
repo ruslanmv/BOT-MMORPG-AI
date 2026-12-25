@@ -1,16 +1,16 @@
 {
  "schema": "game-scout.v2",
- "built": "2026-12-24T20:01Z",
+ "built": "2026-12-25T12:11Z",
  "counters": {
   "total_games": 100,
   "available_models": 23,
-  "currently_developing": 1,
+  "currently_developing": 0,
   "training": 0,
   "passed_evaluation": 35,
   "ready_for_recording": 1,
   "ready_for_studio": 3,
   "published_tutorials": 5,
-  "runnable_games": 17,
+  "runnable_games": 18,
   "official_ai_license": 2,
   "research_only": 8,
   "restricted": 7
@@ -19,6 +19,7 @@
   "ruslanmv/autoteach-0ad-bot",
   "ruslanmv/autoteach-battlesnake-bot",
   "ruslanmv/autoteach-carracing-play",
+  "ruslanmv/autoteach-carracing-smooth",
   "ruslanmv/autoteach-connectx-bot",
   "ruslanmv/autoteach-flightgear-play",
   "ruslanmv/autoteach-hungry-geese-bot",
@@ -34,92 +35,8 @@
   "ruslanmv/autoteach-starcraft2-bot",
   "ruslanmv/autoteach-supertuxkart-play"
  ],
- "active": [
-  {
-   "game_id": "mindustry",
-   "title": "Mindustry",
-   "genre": "factory/tower",
-   "platform": "sandbox",
-   "connects": "no usable bot API found",
-   "licence": "open",
-   "looks": 4,
-   "viral": 4,
-   "priority": 14,
-   "development": {
-    "stage": "DEVELOPING",
-    "current_task": "feasibility PASS: headless server 61 FPS, JS console reads state; rule drafted (docs/mindustry-task.md)",
-    "active_job": "mindustry-2026-12-24T20:01Z",
-    "last_activity": "2026-12-24T20:01Z",
-    "latest_milestone": null,
-    "next_action": null,
-    "blockers": [
-     "see notes"
-    ]
-   },
-   "evaluation": {
-    "status": "NOT_TESTED",
-    "verdict": "blocked",
-    "evidence": "docs/mindustry-feasibility.md"
-   },
-   "model": {
-    "repo": null,
-    "audience": null,
-    "verdict": null
-   },
-   "media": {
-    "status": "SCREENSHOTS_READY",
-    "screenshots": [
-     {
-      "kind": "external_reference",
-      "url": "https://applespbevent.ru/content/images/2023/12/mindustry-1536x1151.jpg",
-      "source": "https://applespbevent.ru/mindustry-stroitielnaia-stratieghiia-i-tower-defence-s-otkrytym-iskhodnym-kodom/",
-      "publisher": "applespbevent.ru",
-      "licence": "unknown (research only)",
-      "public_ok": false,
-      "acquired": "2026-12-20",
-      "ok": true,
-      "width": 1536,
-      "height": 1151,
-      "format": "JPEG",
-      "aspect": 1.334,
-      "sha256": "9bb6175687b626375911e28439a7fd5669504971f8f85aa0719f53c4449cc349",
-      "problems": [],
-      "match_review": "needs human check: does it show this game?"
-     }
-    ],
-    "gameplay": [],
-    "replays": [],
-    "event_logs": [],
-    "final_results": [],
-    "tutorial": false,
-    "in_studio_handoff": false
-   },
-   "release": {
-    "status": "INTERNAL",
-    "estimated_date": null
-   },
-   "notes": "",
-   "rights": {
-    "category": "distribution_eligible",
-    "software_license": "open",
-    "franchise_ip": "project_or_open",
-    "model_distribution": "allowed",
-    "public_screenshots": true,
-    "public_gameplay": true,
-    "commercial_promotion": "owner_ok",
-    "youtube_clearance": "allowed",
-    "legal_review_required": false,
-    "reason": "Free/open game; check the asset licence when adding media."
-   }
-  }
- ],
+ "active": [],
  "history": [
-  {
-   "time": "2026-12-20T18:10Z",
-   "game_id": "google-research-football",
-   "event": "start",
-   "text": "Design: tuning the football controller vs the built-in AI (v2)"
-  },
   {
    "time": "2026-12-20T18:17Z",
    "game_id": "google-research-football",
@@ -275,6 +192,30 @@
    "game_id": "mindustry",
    "event": "start",
    "text": "feasibility PASS: headless server 61 FPS, JS console reads state; rule drafted (docs/mindustry-task.md)"
+  },
+  {
+   "time": "2026-12-24T20:50Z",
+   "game_id": "mindustry",
+   "event": "start",
+   "text": "design rounds 0-2: runner + miner bot v2 (Fortress 7, Labyrinth 9, Tendrils 8 waves; random 5 on Fortress); next v3 spends copper on more turrets"
+  },
+  {
+   "time": "2026-12-25T04:34Z",
+   "game_id": "flare",
+   "event": "start",
+   "text": "Flare quest M1: teacher 10/10 accepts; student (pictures only) reached the harbour 8/10 but accepted 0/10 (same-screen-different-goal); next: quest-step input"
+  },
+  {
+   "time": "2026-12-25T10:41Z",
+   "game_id": "carracing",
+   "event": "done",
+   "text": "CarRacing v2 (smooth) published: PASS, narrow"
+  },
+  {
+   "time": "2026-12-25T12:11Z",
+   "game_id": "luanti-minetest",
+   "event": "done",
+   "text": "Runnable wood player: final test PASS, 18 of 20 new worlds (draft video in review)"
   }
  ],
  "games": [
@@ -607,7 +548,7 @@
     "verdict": null
    },
    "media": {
-    "status": "CAPTURED",
+    "status": "REPLAY_READY",
     "screenshots": [
      {
       "path": "devtools/next_games/media/StarCraft_II__1.jpg",
@@ -672,11 +613,7 @@
       "match_review": "needs human check: does it show this game?"
      }
     ],
-    "gameplay": [
-     "docs/starcraft2-results/mapview/gameplay/skyfleet-AcropolisLE-terran-hard-s9002-mapview.mp4",
-     "docs/starcraft2-results/mapview/gameplay/skyfleet-ThunderbirdLE-zerg-hard-s9001-mapview.mp4",
-     "docs/starcraft2-results/mapview/gameplay/skyfleet-TritonLE-protoss-hard-s9003-mapview.mp4"
-    ],
+    "gameplay": [],
     "replays": [
      "docs/starcraft2-results/demonstrations/skyfleet-AcropolisLE-terran-hard-s9002.SC2Replay",
      "docs/starcraft2-results/demonstrations/skyfleet-ThunderbirdLE-zerg-hard-s9001.SC2Replay",
@@ -695,6 +632,7 @@
      "docs/starcraft2-results/mapview/demo-skyfleet-TritonLE-protoss-hard-s9003.events.jsonl"
     ],
     "final_results": [
+     "docs/starcraft2-results/commander-l2/final.jsonl",
      "docs/starcraft2-results/final.jsonl"
     ],
     "tutorial": false,
@@ -2360,10 +2298,10 @@
    "viral": 4,
    "priority": 14,
    "development": {
-    "stage": "DEVELOPING",
-    "current_task": "feasibility PASS: headless server 61 FPS, JS console reads state; rule drafted (docs/mindustry-task.md)",
-    "active_job": "mindustry-2026-12-24T20:01Z",
-    "last_activity": "2026-12-24T20:01Z",
+    "stage": "BLOCKED",
+    "current_task": null,
+    "active_job": null,
+    "last_activity": "2026-12-24T20:50Z",
     "latest_milestone": null,
     "next_action": null,
     "blockers": [
@@ -2669,8 +2607,8 @@
     "stage": "COMPLETED",
     "current_task": null,
     "active_job": null,
-    "last_activity": null,
-    "latest_milestone": null,
+    "last_activity": "2026-12-25T12:11Z",
+    "latest_milestone": "Runnable wood player: final test PASS, 18 of 20 new worlds (draft video in review)",
     "next_action": "look model; VoxeLibre next",
     "blockers": []
    },
@@ -3123,8 +3061,8 @@
     "stage": "COMPLETED",
     "current_task": null,
     "active_job": null,
-    "last_activity": null,
-    "latest_milestone": null,
+    "last_activity": "2026-12-25T10:41Z",
+    "latest_milestone": "CarRacing v2 (smooth) published: PASS, narrow",
     "next_action": "test world",
     "blockers": []
    },
@@ -4344,7 +4282,7 @@
     "stage": "COMPLETED",
     "current_task": null,
     "active_job": null,
-    "last_activity": null,
+    "last_activity": "2026-12-25T04:34Z",
     "latest_milestone": null,
     "next_action": "test world",
     "blockers": []
