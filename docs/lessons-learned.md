@@ -203,3 +203,5 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
   training process did (to notice when the app closes) and froze for ever on Windows; Linux was fine, so 1,147 local tests
   passed. It now looks into the pipe once a second (`PeekNamedPipe`). A run that takes 10 times its usual length is a
   hang until proven otherwise: every CI job and the self-test now have a time limit and say which step they are in.
+- **Check that a baseline really acts before comparing with it** (2026-12-25, Mindustry). "random" crashed on every move for
+  a day and looked like a weak opponent. Look at what a baseline did (blocks built, errors), not only at its score.
