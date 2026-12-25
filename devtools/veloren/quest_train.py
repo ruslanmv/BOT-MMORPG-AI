@@ -17,6 +17,8 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "windows_pc"))
+import gentle  # noqa: E402
 import quest_net as qn  # noqa: E402
 
 
@@ -103,6 +105,7 @@ def main(argv=None) -> int:
     ap.add_argument("--start", default=None, help="continue from these weights")
     ap.add_argument("--seed", type=int, default=0)
     a = ap.parse_args(argv)
+    torch.set_num_threads(gentle.begin("training"))
     t0 = time.time()
     torch.manual_seed(a.seed)
     rnd = np.random.default_rng(a.seed)
@@ -191,8 +194,12 @@ def main(argv=None) -> int:
             opt.step()
             sched.step()
             tot += float(loss.detach()) * len(b)
+            time.sleep(
+                0.05
+            )  # leave the GPU room to breathe: about half load instead of full
         hist.append({"epoch": ep + 1, "loss": round(tot / len(tr), 4), **check()})
         print(json.dumps(hist[-1]), flush=True)
+        gentle.rest()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     torch.save({k: v.cpu() for k, v in net.state_dict().items()}, out / "walker.pt")

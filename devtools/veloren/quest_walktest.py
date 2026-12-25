@@ -16,6 +16,8 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "windows_pc"))
+import gentle  # noqa: E402
 import quest_env as q  # noqa: E402
 import quest_net as qn  # noqa: E402
 import quest_player as qp  # noqa: E402
@@ -83,6 +85,11 @@ def main(argv=None) -> int:
     ap.add_argument("--minutes", type=float, default=2)
     ap.add_argument("--one", type=int, default=None, help=argparse.SUPPRESS)
     a = ap.parse_args(argv)
+    gentle.check_size(
+        len(a.ports.split(",")),
+        len(a.walkers.split(",")) * len(a.ports.split(",")) * a.bots,
+    )
+    gentle.begin("walking test")
     end = time.time() + a.minutes * 60
     if a.one is not None:
         rows: list = []

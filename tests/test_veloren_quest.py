@@ -142,3 +142,39 @@ def test_plan_walks_around_a_wall():
     way, _ = n.hint(cost, moves)
     assert float(cost[0, 12, 20]) < 1.0 < 12 < float(cost[0, 12, 12]) < 40
     assert float(way[0, 1]) < -0.5  # go south first, not into the wall
+
+
+def test_heavy_jobs_are_small_and_one_at_a_time(tmp_path, monkeypatch):
+    import subprocess
+
+    sys.path.insert(0, str(DIR.parent / "windows_pc"))
+    import gentle
+
+    with pytest.raises(SystemExit, match="too much"):
+        gentle.check_size(worlds=8, players=40)  # what the PC lost power under
+    gentle.check_size(worlds=2, players=6)
+    monkeypatch.setenv("BOTMMO_MAX_THREADS", "64")
+    assert 1 <= gentle.threads() <= 8  # can be made smaller, never larger
+    code = "import sys,time; sys.path.insert(0, sys.argv[1]); import gentle, pathlib; gentle.gpu_temp = lambda: 40; "
+    code += "gentle.LOCK = pathlib.Path(sys.argv[2]); gentle.begin('a'); print('started', flush=True); time.sleep(float(sys.argv[3]))"
+    cmd = [
+        sys.executable,
+        "-c",
+        code,
+        str(DIR.parent / "windows_pc"),
+        str(tmp_path / "lock"),
+    ]
+    first = subprocess.Popen([*cmd, "20"], stdout=subprocess.PIPE, text=True)
+    try:
+        assert first.stdout.readline().strip() == "started"
+        second = subprocess.run([*cmd, "0"], capture_output=True, text=True, timeout=20)
+        assert second.returncode != 0 and "another heavy job" in second.stderr
+    finally:
+        first.kill()
+        first.wait()
+    assert (
+        subprocess.run(
+            [*cmd, "0"], capture_output=True, text=True, timeout=20
+        ).returncode
+        == 0
+    )  # free again

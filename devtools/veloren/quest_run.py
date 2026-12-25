@@ -15,6 +15,8 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "windows_pc"))
+import gentle  # noqa: E402
 import quest_env as q  # noqa: E402
 import quest_player as qp  # noqa: E402
 
@@ -97,6 +99,8 @@ def main(argv=None) -> int:
     except ImportError:
         pass
     ports = [int(x) for x in a.ports.split(",")]
+    gentle.check_size(len(ports), len(ports) * a.per_world if a.only is None else 1)
+    gentle.begin("quests")
     if a.only is not None:
         one(ports[0], a.only, a, threading.Lock())
         return 0

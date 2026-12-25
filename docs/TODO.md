@@ -190,8 +190,11 @@ making a model, what we did about it now, and what the release still needs.
 - [x] **Copying a teacher is not enough.** Trained only on the teacher's walks, the network reached 11 % of its goals: one
   mistake led to places it had never seen. Letting it walk and labelling its own mistakes (DAgger) is what works.
   Release: offer this in AutoTeach wherever a teacher can answer live.
-- [ ] **CPU is the limit, not the GPU**: 45 players and 5 worlds use all 32 threads. Release: plan game workers by cores,
-  and run final tests with few players so that a slow server is not mistaken for a bad model.
+- [x] **Never load the owner's PC fully.** It lost power twice under this work (2026-12-25 03:28 and about 18:10: up to 8
+  worlds, 40 characters, a build and GPU training together). `devtools/windows_pc/gentle.py` now limits every heavy
+  Veloren script: 2 worlds, 6 characters, 8 of 32 CPU threads at low priority, one heavy job at a time, GPU at about
+  half load with a pause when warm. Release: use it in the other PC tools too (BAR, StarCraft II, the trainers), and
+  let `system_health` say "full" long before 100 %.
 
 **Our own testing (developer sessions, not the app)**
 

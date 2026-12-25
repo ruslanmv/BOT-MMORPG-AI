@@ -22,6 +22,8 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "windows_pc"))
+import gentle  # noqa: E402
 import quest_env as q  # noqa: E402
 import quest_net as qn  # noqa: E402
 import quest_player as qp  # noqa: E402
@@ -148,7 +150,7 @@ def worker(k: int, port: int, a, end: float, stats: list, lock) -> None:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--ports", required=True)
-    ap.add_argument("--bots", type=int, default=4, help="characters per world")
+    ap.add_argument("--bots", type=int, default=3, help="characters per world")
     ap.add_argument("--minutes", type=float, default=20)
     ap.add_argument("--beta", type=float, default=1.0)
     ap.add_argument("--model", default=None)
@@ -159,6 +161,8 @@ def main(argv=None) -> int:
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     ports = [int(x) for x in a.ports.split(",")]
+    gentle.check_size(len(ports), len(ports) * a.bots)
+    gentle.begin("recording")
     if len(ports) > 1 or a.bots > 2:
         # one process per world: 30 characters in one Python process answered so late that the teacher itself was stuck
         # 42 % of the time, against 5 % when it could keep up (2026-12-25)

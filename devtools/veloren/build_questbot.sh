@@ -7,5 +7,5 @@ src=$1; target=$2; here=$(cd "$(dirname "$0")" && pwd)
 rm -rf "$src/questbot"; cp -r "$here/questbot" "$src/questbot"
 grep -q '"questbot"' "$src/Cargo.toml" || sed -i 's/^    "client",$/    "client",\n    "questbot",/' "$src/Cargo.toml"
 cd "$src"
-CARGO_TARGET_DIR="$target" cargo build --profile no_overflow -p questbot
+CARGO_TARGET_DIR="$target" cargo build -j 4 --profile no_overflow -p questbot
 echo "$target/no_overflow/questbot"
