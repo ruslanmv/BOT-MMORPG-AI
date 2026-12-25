@@ -19,9 +19,10 @@ SIZE = (160, 120)
 # the small dev crosshair at the hero (640x480 window); the hero itself stays visible
 MASK = (312, 232, 328, 248)
 DIRS = ["s", "s+d", "s+a", "w", "w+a", "w+d", "d", "a"]
-CLASSES = ["none", *DIRS] + [
-    f"click_{c}_{r}" for r in range(GRID[1]) for c in range(GRID[0])
-]
+# "interact" = click the spot just in front of the hero (where a person you face stands); "converse" = open "Talk"
+# and click through the lines. The student decides WHEN to do each; the clicks themselves are fixed UI positions.
+INTERACT_XY, TALK_XY, NEXT_XY = (320, 180), (52, 383), (614, 362)
+CLASSES = ["none", *DIRS, "interact", "converse"]
 
 
 def grab(fl) -> Image.Image:
@@ -76,6 +77,10 @@ class Recorder:
             self.save(grab(self.fl), label)
             time.sleep(max(0.0, self.period - (time.time() - t0)))
 
+    def dwell(self, label: str, seconds: float = 1.0) -> None:
+        """The teacher pauses a moment before an action, so the lesson has ~10 pictures of 'now do this'."""
+        self.during(seconds, label)
+
     def click(self, x: int, y: int) -> None:
         """Record the picture just before a click, labelled with its grid cell, then click."""
         self.save(grab(self.fl), click_class(x, y), click=[x, y])
@@ -86,3 +91,27 @@ class Recorder:
             "click",
             "1",
         )
+
+
+def converse(fl) -> None:
+    """Open "Talk" in the person's menu and click through the lines (fixed UI positions)."""
+    for xy, wait in [(TALK_XY, 1.2)] + [(NEXT_XY, 0.9)] * 7:
+        fl._x(
+            "mousemove",
+            str(fl.origin[0] + xy[0]),
+            str(fl.origin[1] + xy[1]),
+            "click",
+            "1",
+        )
+        time.sleep(wait)
+
+
+def interact(fl) -> None:
+    fl._x(
+        "mousemove",
+        str(fl.origin[0] + INTERACT_XY[0]),
+        str(fl.origin[1] + INTERACT_XY[1]),
+        "click",
+        "1",
+    )
+    time.sleep(1.5)

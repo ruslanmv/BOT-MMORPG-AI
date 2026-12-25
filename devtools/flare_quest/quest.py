@@ -18,7 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import teacher as T  # noqa: E402
 from game import QuestFlare  # noqa: E402
-from lesson import Recorder  # noqa: E402
+from lesson import Recorder, converse, interact  # noqa: E402
 
 UDANA = (8, 13)
 TALK_XY, NEXT_XY = (
@@ -73,13 +73,12 @@ def run_m1(display: str, out: Path, lesson: Path = None) -> dict:
         )
         pos = T.hero_pos(fl, out)
         event("at_udana", pos=pos)
-        click(*T.tile_to_screen(pos, UDANA))
-        time.sleep(1.5)
-        click(*TALK_XY)
-        time.sleep(1.2)
-        for _ in range(7):
-            click(*NEXT_XY)
-            time.sleep(0.9)
+        if rec:
+            rec.dwell("interact")
+        interact(fl)
+        if rec:
+            rec.dwell("converse")
+        converse(fl)
         event("talked")
         T.walk(
             fl, "perdition_harbor.txt", (1, 24), out, timeout_s=90, log=QUIET, rec=rec

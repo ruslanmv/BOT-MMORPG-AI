@@ -157,7 +157,6 @@ SCENE_CLASSES = {
 UNBALANCED = (
     "flare",
     "highway",
-    "flare_quest",
 )  # already even; the rest are thinned to 2-3x
 
 
@@ -194,7 +193,12 @@ def load_rows(sim: str, runs: list[Path], balanced: bool = True):
     elif (
         sim == "flare_quest"
     ):  # the Flare quest teacher's actions (devtools/flare_quest/lesson.py); only those used
-        classes = sorted({r["scene"] for r in rows if r.get("scene")})
+        from collections import Counter
+
+        n = Counter(r.get("scene") for r in rows)
+        classes = sorted(
+            c for c in n if c and n[c] >= 30
+        )  # actions with < 30 pictures are left out
         for r in rows:
             r["label"] = r.get("scene")
     elif (
@@ -256,6 +260,7 @@ def load_rows(sim: str, runs: list[Path], balanced: bool = True):
             "luanti": 6.0,
             "supertux": 6.0,
             "endless_sky": 4.0,
+            "flare_quest": 6.0,
         }.get(sim, 2.0),
     )
 
