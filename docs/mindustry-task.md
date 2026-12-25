@@ -88,6 +88,13 @@ and the core paid 35 copper: fair play works.
   copper left the unit waited at a half-built turret (`copper=0, plans=1`) and stopped mining.
 - **v11**: puts such plans aside after 3 seconds without copper, mines, and builds them when it can pay; rebuilds
   destroyed blocks only when it can pay for them.
+  `design-v11.jsonl`: Fortress 14, 13 (extra seeds: 13, 16); Labyrinth 20, 20; Tendrils 20, 20. Mean 17.8 = 2.82x,
+  6 of 6, four games survived the 20 minutes, no stuck unit seen.
+
+## Final (frozen 2026-12-25, before any final map was played)
+- Frozen files: `devtools/mindustry/frozen-v11.sha256` (bot, random baseline, game runner). Test: `devtools/mindustry/final.sh`,
+  run once: Ancient_Caldera, Triad, Fork, Maze, Islands x seeds 11 and 12, each played by our bot, `random` and `idle`,
+  waves every 60 s, 20 minutes. The rule above is unchanged; a tie does not count as beating a baseline.
 
 ## Next
 1. Bot v0 (JavaScript run in the server, or a small Java plugin): mine copper with drills + conveyors to the core,
