@@ -2,8 +2,9 @@
 
 M1 (accept): Arrival -> River Trail -> Perdition Harbor, talk to Udana (tile 8,13), "Talk", click through her lines,
 then step back onto the harbour's west exit so Flare writes the save file. Score = the save file's campaign flags.
-Writes per-step events with times (for the AI Video Studio) to <out>/events.jsonl and the result to <out>/result.json.
-  DISPLAY=:96 .venv/bin/python devtools/flare_quest/quest.py --out <folder> [--runs 10] [--milestone m1]
+Writes per-step events with times (for the AI Video Studio) to <out>/events.jsonl and the result to <out>/result.json;
+with --lessons, each run is also recorded as a lesson (pictures + labels, lesson.py).
+  DISPLAY=:96 .venv/bin/python devtools/flare_quest/quest.py --out <folder> [--runs 10] [--lessons <folder>]
 """
 
 from __future__ import annotations
@@ -17,15 +18,17 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import teacher as T  # noqa: E402
 from game import QuestFlare  # noqa: E402
+from lesson import Recorder  # noqa: E402
 
 UDANA = (8, 13)
 TALK_XY, NEXT_XY = (
     (52, 383),
     (614, 362),
 )  # "Talk" in her menu; the dialogue's next arrow (640x480 window)
+QUIET = lambda *a: None  # noqa: E731
 
 
-def run_m1(display: str, out: Path) -> dict:
+def run_m1(display: str, out: Path, lesson: Path = None) -> dict:
     out.mkdir(parents=True, exist_ok=True)
     ev = open(out / "events.jsonl", "w")
     t0 = time.time()
@@ -38,18 +41,26 @@ def run_m1(display: str, out: Path) -> dict:
 
     fl = QuestFlare(display, out / "home", {"dev_mode": 1, "dev_hud": 1})
     res = {"milestone": "m1"}
+    rec = None
+
+    def click(x, y):
+        if rec:
+            rec.click(x, y)
+        else:
+            fl._x(
+                "mousemove", str(fl.origin[0] + x), str(fl.origin[1] + y), "click", "1"
+            )
+
     try:
         fl.start()
         fl.load_character()
+        rec = Recorder(fl, lesson) if lesson else None
         event("start", map="arrival")
-        for mf, goal, name in (
-            ("arrival.txt", (38, 34), "river_trail"),
-            ("river_trail.txt", (78, 26), "perdition_harbor"),
-        ):
-            ok = T.walk(fl, mf, goal, out, timeout_s=200, log=lambda *a: None)
+        for mf, goal in (("arrival.txt", (38, 34)), ("river_trail.txt", (78, 26))):
+            ok = T.walk(fl, mf, goal, out, timeout_s=200, log=QUIET, rec=rec)
             event("map", reached=T.spawn_map(fl), ok=ok)
-            if "perdition" not in T.spawn_map(fl) and name == "perdition_harbor":
-                raise RuntimeError("did not reach Perdition Harbor")
+        if "perdition" not in T.spawn_map(fl):
+            raise RuntimeError("did not reach Perdition Harbor")
         T.walk(
             fl,
             "perdition_harbor.txt",
@@ -57,32 +68,21 @@ def run_m1(display: str, out: Path) -> dict:
             out,
             timeout_s=120,
             exit_leg=False,
-            log=lambda *a: None,
+            log=QUIET,
+            rec=rec,
         )
         pos = T.hero_pos(fl, out)
         event("at_udana", pos=pos)
-        T.click_tile(fl, pos, UDANA)
+        click(*T.tile_to_screen(pos, UDANA))
         time.sleep(1.5)
-        fl._x(
-            "mousemove",
-            str(fl.origin[0] + TALK_XY[0]),
-            str(fl.origin[1] + TALK_XY[1]),
-            "click",
-            "1",
-        )
+        click(*TALK_XY)
         time.sleep(1.2)
         for _ in range(7):
-            fl._x(
-                "mousemove",
-                str(fl.origin[0] + NEXT_XY[0]),
-                str(fl.origin[1] + NEXT_XY[1]),
-                "click",
-                "1",
-            )
+            click(*NEXT_XY)
             time.sleep(0.9)
         event("talked")
         T.walk(
-            fl, "perdition_harbor.txt", (1, 24), out, timeout_s=90, log=lambda *a: None
+            fl, "perdition_harbor.txt", (1, 24), out, timeout_s=90, log=QUIET, rec=rec
         )  # map change = save
         flags = fl.campaign()
         res.update(
@@ -102,6 +102,8 @@ def run_m1(display: str, out: Path) -> dict:
                     pass
         ev.close()
     res["seconds"] = round(time.time() - t0)
+    if rec:
+        res["lesson_frames"] = rec.n
     (out / "result.json").write_text(json.dumps(res, indent=1))
     return res
 
@@ -111,14 +113,35 @@ def main() -> int:
     ap.add_argument("--out", required=True)
     ap.add_argument("--runs", type=int, default=1)
     ap.add_argument("--display", default=":96")
+    ap.add_argument(
+        "--lessons",
+        default=None,
+        help="also record each run as a lesson (pictures + labels) here",
+    )
+    ap.add_argument(
+        "--first",
+        type=int,
+        default=0,
+        help="number of the first run (lessons with different seeds)",
+    )
     a = ap.parse_args()
     rows = []
-    for i in range(a.runs):
-        r = run_m1(a.display, Path(a.out) / f"run{i:02d}")
+    for i in range(a.first, a.first + a.runs):
+        r = run_m1(
+            a.display,
+            Path(a.out) / f"run{i:02d}",
+            Path(a.lessons) / f"lesson{i:02d}" if a.lessons else None,
+        )
         rows.append(r)
         print(
             json.dumps(
-                {"run": i, **{k: r.get(k) for k in ("accepted", "seconds", "error")}}
+                {
+                    "run": i,
+                    **{
+                        k: r.get(k)
+                        for k in ("accepted", "seconds", "lesson_frames", "error")
+                    },
+                }
             ),
             flush=True,
         )
