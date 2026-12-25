@@ -19,7 +19,6 @@ the leading whitespace inside the `if`-body.
 from __future__ import annotations
 
 import json
-import re
 from pathlib import Path
 
 import pytest
@@ -311,52 +310,50 @@ class TestEndToEnd:
 # ---------------------------------------------------------------------
 # Embedded sitecustomize.py guardrail
 #
-# The Rust runtime (src-tauri/src/main.rs#ensure_python_env) writes a
-# tiny sitecustomize.py into the bundled embedded-Python site-packages
-# on every launch. Its job is to read BOT_VERSION_DIR (set by Rust)
-# and prepend it to sys.path so spawned scripts can import sibling
-# modules (grabscreen, getkeys, vjoy2, ...).
+# src-tauri/embedded/sitecustomize.py runs at every start of the app's
+# bundled Python. It lets scripts import the files next to them
+# (BOT_VERSION_DIR) and reads the .pth files of the bundled packages,
+# without which pywin32 ("import win32api") was missing in every
+# installed app. The build copies it into the installer and the app
+# writes it again at start: one file, so the two can't differ.
 #
-# A previous revision wrote that file via a single Rust string literal
-# with `\` line continuations. Rust collapses every "\n\<whitespace>"
-# into just "\n", which dedented the body of the if-statement and made
-# Python reject the file with IndentationError -- breaking every
-# spawned script the moment it tried a relative import.
-#
-# This test reads main.rs, extracts the literal sitecustomize_lines
-# array, joins it the same way the Rust code does, and asks Python's
-# compiler to parse it. If the indentation is wrong, compile() raises
-# SyntaxError and this test fails before the broken bundle ever ships.
+# An older version was a Rust string that lost its indentation; the
+# compile test below is that regression.
 # ---------------------------------------------------------------------
+
+SITECUSTOMIZE = REPO_ROOT / "src-tauri" / "embedded" / "sitecustomize.py"
 
 
 class TestEmbeddedSitecustomize:
     def _extract_lines(self) -> list[str]:
-        """
-        Pull the sitecustomize_lines: &[&str] = &[ ... ]; block out of
-        main.rs and return each Python line as a string. Uses a simple
-        regex anchored on the variable name so it's robust to surrounding
-        comment/code changes.
-        """
-        if not MAIN_RS.exists():
-            pytest.skip(f"main.rs not found: {MAIN_RS}")
-        text = MAIN_RS.read_text(encoding="utf-8")
-        m = re.search(
-            r"sitecustomize_lines:\s*&\[&str\]\s*=\s*&\[(.*?)\];",
-            text,
-            re.DOTALL,
+        return SITECUSTOMIZE.read_text(encoding="utf-8").splitlines()
+
+    def test_the_build_and_the_app_use_this_one_file(self):
+        rust = MAIN_RS.read_text(encoding="utf-8")
+        assert 'include_str!("../embedded/sitecustomize.py")' in rust
+        build = (REPO_ROOT / "scripts" / "build_pipeline.ps1").read_text(encoding="utf-8")  # fmt: skip
+        assert 'Join-Path $RootDir "src-tauri\\embedded\\sitecustomize.py"' in build
+        assert "import win32api, win32con, win32gui, win32ui" in build  # checked in every build  # fmt: skip
+
+    def test_reads_the_pth_files_of_the_folder_it_lies_in(self, tmp_path):
+        """pywin32 lies in site-packages/win32 and is only found through pywin32.pth."""
+        import shutil
+        import subprocess
+        import sys
+
+        (tmp_path / "win32").mkdir()
+        (tmp_path / "win32" / "win32api_like.py").write_text(
+            "OK = 1\n", encoding="utf-8"
         )
-        assert m, (
-            "Could not locate sitecustomize_lines in main.rs. "
-            "If the Rust shape changed, update this test's regex."
-        )
-        body = m.group(1)
-        # Each entry is a "..." string literal. Pull them out.
-        return re.findall(r'"((?:[^"\\]|\\.)*)"', body)
+        (tmp_path / "pywin32.pth").write_text("win32\n", encoding="utf-8")
+        shutil.copy(SITECUSTOMIZE, tmp_path / "sitecustomize.py")
+        code = f"import sys; sys.path.insert(0, {str(tmp_path)!r}); import sitecustomize, win32api_like"  # fmt: skip
+        # -S: like the bundled Python, no site-packages are set up before
+        subprocess.run([sys.executable, "-S", "-c", code], check=True, timeout=60)
 
     def test_lines_present(self):
         lines = self._extract_lines()
-        assert lines, "sitecustomize_lines array was empty"
+        assert lines, "sitecustomize.py is empty"
 
     def test_compiles_as_valid_python(self):
         lines = self._extract_lines()
@@ -365,11 +362,11 @@ class TestEmbeddedSitecustomize:
         # IndentationError and this test fails. That's the regression
         # we're guarding against.
         try:
-            compile(source, "<sitecustomize.py from main.rs>", "exec")
+            compile(source, "<sitecustomize.py>", "exec")
         except SyntaxError as e:
             pytest.fail(
                 f"Embedded sitecustomize.py is not valid Python: {e}\n"
-                f"Source rebuilt from main.rs:\n---\n{source}\n---"
+                f"Source:\n---\n{source}\n---"
             )
 
     def test_executes_without_runtime_error(self):

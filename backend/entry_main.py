@@ -51,6 +51,7 @@ _pth are configured.
 from __future__ import annotations
 
 import os
+import site
 import sys
 import traceback
 from pathlib import Path
@@ -133,7 +134,10 @@ def _bootstrap_site_packages() -> None:
     Adding both site directories, derived from ``sys.executable`` /
     ``sys.prefix`` at runtime, makes the sidecar self-sufficient: it
     finds its own installed packages no matter which location a repair
-    used and regardless of the supervisor-supplied PYTHONPATH. Appended
+    used and regardless of the supervisor-supplied PYTHONPATH.
+    ``site.addsitedir`` also reads the folder's ``.pth`` files, which a
+    plain ``sys.path.append`` does not: pywin32 (``import win32api``) is
+    only found through its own. Appended
     (not inserted at front) so a project checkout on ``sys.path[0]`` still
     wins; guarded by ``is_dir()`` so nonexistent paths are skipped; and
     wrapped so this never raises (a bad path must not abort startup).
@@ -152,8 +156,8 @@ def _bootstrap_site_packages() -> None:
             for rel in ("site-packages", os.path.join("Lib", "site-packages")):
                 sp = root / rel
                 sp_str = str(sp)
-                if sp_str not in sys.path and sp.is_dir():
-                    sys.path.append(sp_str)
+                if sp.is_dir():
+                    site.addsitedir(sp_str)
     except Exception:  # noqa: BLE001 -- bootstrapping must never raise
         pass
 
