@@ -216,3 +216,8 @@ a new test of the **same frozen v2** (sha256 `94fa7bc1...`, alpha 0.7, max step 
 0.30: v2 clearly removes the big swings and keeps many small ones. Safe to say: "about half as many visible wobbles,
 about 4x calmer steering, the same distance". Not safe: "no wobbles". The first test's FAIL stays on record.
 The old counts: all reversals 4.55 vs 7.13, single steps >= 0.05 1.71 vs 7.13.
+
+**Published 2026-12-25 (owner approved):** `ruslanmv/autoteach-carracing-smooth` (runnable, dev / test world; v1 stays online).
+The app's player reads `controller.smooth_steering` from the package and steers exactly like the tested driver (difference
+0.0 on tracks 610 and 611). App v0.3.1 ignores that block and drives it without smoothing. Clips and package:
+`devtools/play/carracing_smooth_package.py`. New video requested from AI Video Studio.

@@ -466,6 +466,6 @@ product** (players' own PC, own responsibility); MMORPG training is the priority
 - **Release plan:** `docs/TODO.md` is now one checklist for the stable release.
 - **No new playable model tonight.** Failed: Flare quest v2 (0/10), StarCraft II Commander (Harder 15/24, needed 17), BAR round 3
   (nothing beat the unchanged AI), CarRacing v2 (much calmer, but over the limit for tiny wobbles, so not published).
-- **Waiting for the owner:** CarRacing v2 (the new visible-wobble test on 2026-12-25 passed narrowly, see docs/g05-carracing-driving.md; publish + new video next); one Rocket League match
+- **Waiting for the owner:** CarRacing v2 (the new visible-wobble test on 2026-12-25 passed narrowly and v2 is published; the new video is with the Studio); one Rocket League match
   started by hand from the RLBot window; Veloren play sessions; a branch name without "claude".
 - **Studio:** makes a Luanti "chop a tree" player on its own branch, so this session leaves Luanti alone.

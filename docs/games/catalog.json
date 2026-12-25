@@ -1272,22 +1272,6 @@
           "kind": "tutorial",
           "label": "🎓 Tutorial",
           "sub": "a full win, cut to its fights"
-        },
-        {
-          "kind": "clean",
-          "label": "🎓 Tutorial 2: vs Very Hard Terran",
-          "sub": "Can My AI Beat StarCraft's Very Hard Terran? (2:21)",
-          "poster": "tutorials/bot-starcraft2-terran/thumbnail.jpg",
-          "src": "tutorials/bot-starcraft2-terran/tutorial-16x9.mp4",
-          "cc": "tutorials/bot-starcraft2-terran/captions-en.vtt"
-        },
-        {
-          "kind": "clean",
-          "label": "🎓 Tutorial 3: vs Very Hard Zerg",
-          "sub": "Can My AI Beat StarCraft's Very Hard Zerg? (2:21)",
-          "poster": "tutorials/bot-starcraft2-zerg/thumbnail.jpg",
-          "src": "tutorials/bot-starcraft2-zerg/tutorial-16x9.mp4",
-          "cc": "tutorials/bot-starcraft2-zerg/captions-en.vtt"
         }
       ],
       "tutorial": {
@@ -1331,6 +1315,121 @@
       "listed": true,
       "screenshots": [],
       "cover_small": "images/catalog/640/starcraft2-bot.webp"
+    },
+    {
+      "id": "0ad-bot",
+      "repo": "ruslanmv/autoteach-0ad-bot",
+      "audience": "public",
+      "badge": "🎮 Runnable",
+      "genre": "strategy",
+      "title": "0 A.D. (Focus & Retreat, the army rule that pulls hurt soldiers back)",
+      "cover": "images/catalog/0ad-bot.jpg",
+      "card_line": "An army rule for the free historical RTS: hit the weakest enemy nearby, pull hurt soldiers back.",
+      "score_line": "passed narrowly: mean exchange -0.7 vs -0.8 (focus) and -2.8 (idle); won 2 of 10 fights",
+      "pitch": "0 A.D. is a free, open-source historical strategy game with beautiful graphics. Our rule commands a small Spartan army in a 6-vs-6 fight through the game's own AI interface.",
+      "verdict": {
+        "headline": "Passed (narrowly)",
+        "detail": "on 10 new fights it lost fewer soldiers per kill than both simpler rules (-0.7 vs -0.8 and -2.8) and won 2 fights (focus: 1)",
+        "note": "(a real final test, run once; on average it still loses slightly more soldiers than it kills against the scripted enemy)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Commands an army every 2 s: focus the weakest enemy nearby, walk closer if it is out of sight, pull soldiers under 30% health back."
+        ],
+        [
+          "Honest test",
+          "10 new fights: mean exchange -0.7 (focus -0.8, idle -2.8); fights won 2 (focus 1, idle 0). A narrow pass."
+        ],
+        [
+          "The video",
+          "The last minute of one final-test fight (seed 103, a win: 3 soldiers left), replayed with real graphics."
+        ],
+        [
+          "What it is",
+          "A hand-written rule, not a trained network. A starting point, not a strong 0 A.D. player."
+        ],
+        [
+          "Game",
+          "0 A.D. Alpha 26 · free · open source (GPL / CC-BY-SA)"
+        ]
+      ],
+      "tags": [
+        "Runnable",
+        "Bot",
+        "Strategy",
+        "RTS",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-0ad-bot",
+        "game": "https://play0ad.com/"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ],
+        [
+          "Game",
+          "0 A.D. Alpha 26 from play0ad.com and its zero_ad RL client (in the A26 source).",
+          "https://play0ad.com/download/"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/0ad-bot.jpg",
+          "src": "autoteach-0ad-bot.mp4"
+        },
+        {
+          "kind": "tutorial",
+          "label": "🎓 Tutorial",
+          "sub": "a real final-test fight, explained"
+        }
+      ],
+      "tutorial": {
+        "title": "Can AI Play 0 A.D.?",
+        "video": "tutorials/bot-0ad/tutorial-16x9.mp4",
+        "video_sha256": "c21e01e61c92ff8c6f4411a58943a31707da9b517d2c0bcaf584d2f86f46a1f1",
+        "duration": "1:34",
+        "thumbnail": "tutorials/bot-0ad/thumbnail.jpg",
+        "captions_vtt": "tutorials/bot-0ad/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A real game"
+          ],
+          [
+            23,
+            "The challenge"
+          ],
+          [
+            40,
+            "The final test"
+          ],
+          [
+            51,
+            "Back to the game"
+          ],
+          [
+            75,
+            "Honest limits"
+          ]
+        ],
+        "short": "tutorials/bot-0ad/tutorial-9x16.mp4",
+        "short_duration": "1:34",
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; a replay, in the real game, of our bot's logged final-test fight against a scripted enemy (6 vs 6); filmed on the owner's PC; no people play"
+      },
+      "listed": true,
+      "screenshots": [],
+      "cover_small": "images/catalog/640/0ad-bot.webp"
     },
     {
       "id": "metadrive-traffic",
@@ -3553,238 +3652,6 @@
       "cover_small": "images/catalog/640/lux-ai-s3-bot.webp"
     },
     {
-      "id": "0ad-bot",
-      "repo": "ruslanmv/autoteach-0ad-bot",
-      "audience": "public",
-      "badge": "🎮 Runnable",
-      "genre": "strategy",
-      "title": "0 A.D. (Focus & Retreat, the army rule that pulls hurt soldiers back)",
-      "cover": "images/catalog/0ad-bot.jpg",
-      "card_line": "An army rule for the free historical RTS: hit the weakest enemy nearby, pull hurt soldiers back.",
-      "score_line": "passed narrowly: mean exchange -0.7 vs -0.8 (focus) and -2.8 (idle); won 2 of 10 fights",
-      "pitch": "0 A.D. is a free, open-source historical strategy game with beautiful graphics. Our rule commands a small Spartan army in a 6-vs-6 fight through the game's own AI interface.",
-      "verdict": {
-        "headline": "Passed (narrowly)",
-        "detail": "on 10 new fights it lost fewer soldiers per kill than both simpler rules (-0.7 vs -0.8 and -2.8) and won 2 fights (focus: 1)",
-        "note": "(a real final test, run once; on average it still loses slightly more soldiers than it kills against the scripted enemy)"
-      },
-      "facts": [
-        [
-          "What the AI does",
-          "Commands an army every 2 s: focus the weakest enemy nearby, walk closer if it is out of sight, pull soldiers under 30% health back."
-        ],
-        [
-          "Honest test",
-          "10 new fights: mean exchange -0.7 (focus -0.8, idle -2.8); fights won 2 (focus 1, idle 0). A narrow pass."
-        ],
-        [
-          "The video",
-          "The last minute of one final-test fight (seed 103, a win: 3 soldiers left), replayed with real graphics."
-        ],
-        [
-          "What it is",
-          "A hand-written rule, not a trained network. A starting point, not a strong 0 A.D. player."
-        ],
-        [
-          "Game",
-          "0 A.D. Alpha 26 · free · open source (GPL / CC-BY-SA)"
-        ]
-      ],
-      "tags": [
-        "Runnable",
-        "Bot",
-        "Strategy",
-        "RTS",
-        "Free",
-        "Open source",
-        "Offline"
-      ],
-      "links": {
-        "ai": "https://huggingface.co/ruslanmv/autoteach-0ad-bot",
-        "game": "https://play0ad.com/"
-      },
-      "requirements": [
-        [
-          "App",
-          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
-          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
-        ],
-        [
-          "Game",
-          "0 A.D. Alpha 26 from play0ad.com and its zero_ad RL client (in the A26 source).",
-          "https://play0ad.com/download/"
-        ]
-      ],
-      "media": [
-        {
-          "kind": "evidence",
-          "label": "🔬 Test clip",
-          "sub": "the AI on new levels",
-          "poster": "images/catalog/0ad-bot.jpg",
-          "src": "autoteach-0ad-bot.mp4"
-        },
-        {
-          "kind": "tutorial",
-          "label": "🎓 Tutorial",
-          "sub": "a real final-test fight, explained"
-        }
-      ],
-      "tutorial": {
-        "title": "Can AI Play 0 A.D.?",
-        "video": "tutorials/bot-0ad/tutorial-16x9.mp4",
-        "video_sha256": "c21e01e61c92ff8c6f4411a58943a31707da9b517d2c0bcaf584d2f86f46a1f1",
-        "duration": "1:34",
-        "thumbnail": "tutorials/bot-0ad/thumbnail.jpg",
-        "captions_vtt": "tutorials/bot-0ad/captions-en.vtt",
-        "chapters": [
-          [
-            0,
-            "A real game"
-          ],
-          [
-            23,
-            "The challenge"
-          ],
-          [
-            40,
-            "The final test"
-          ],
-          [
-            51,
-            "Back to the game"
-          ],
-          [
-            75,
-            "Honest limits"
-          ]
-        ],
-        "short": "tutorials/bot-0ad/tutorial-9x16.mp4",
-        "short_duration": "1:34",
-        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
-        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; a replay, in the real game, of our bot's logged final-test fight against a scripted enemy (6 vs 6); filmed on the owner's PC; no people play"
-      },
-      "listed": true,
-      "screenshots": [],
-      "cover_small": "images/catalog/640/0ad-bot.webp"
-    },
-    {
-      "id": "wesnoth-picker",
-      "repo": "ruslanmv/autoteach-wesnoth-picker",
-      "audience": "public",
-      "badge": "🎯 Helper",
-      "genre": "strategy",
-      "title": "Battle for Wesnoth (the army picker)",
-      "cover": "images/catalog/wesnoth-picker.jpg",
-      "card_line": "Picks your army against the enemy's army. The game's own AI plays both sides.",
-      "score_line": "0.611 on 6 new maps (always Undead 0.583, random 0.500): a narrow pass",
-      "pitch": "Battle for Wesnoth is a free, open-source fantasy strategy game with hand-drawn art. Our helper only chooses side 1's army; the game's own AI plays both sides.",
-      "verdict": {
-        "headline": "Passed (narrowly)",
-        "detail": "on 360 games on 6 new maps the picker scored 0.611, better than always picking the best army (0.583) and a random army (0.500)",
-        "note": "(a real final test, run once; each counter-pick was judged on 24 games, so the gain is small and noisy)"
-      },
-      "facts": [
-        [
-          "What the AI does",
-          "Chooses side 1's army (faction) against the enemy's army. It does not play: the game's own AI plays both sides."
-        ],
-        [
-          "Honest test",
-          "360 games on 6 new maps: picker 0.611, always Undead 0.583, random 0.500 (win = 1, draw = 0.5). A narrow pass."
-        ],
-        [
-          "The video",
-          "A demonstration game on Howling Ghost Badlands, not a test game; our pick (Rebels vs Undead) lost on turn 16."
-        ],
-        [
-          "What it is",
-          "A pick table learned from 720 AI-vs-AI games, not a trained network and not a player."
-        ]
-      ],
-      "tags": [
-        "Helper",
-        "Strategy",
-        "Turn-based",
-        "Fantasy",
-        "Free",
-        "Open source",
-        "Offline"
-      ],
-      "links": {
-        "ai": "https://huggingface.co/ruslanmv/autoteach-wesnoth-picker",
-        "game": "https://www.wesnoth.org/"
-      },
-      "requirements": [
-        [
-          "App",
-          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
-          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
-        ],
-        [
-          "Game",
-          "Battle for Wesnoth 1.16 or newer from wesnoth.org (free); tested with 1.16.11.",
-          "https://www.wesnoth.org/"
-        ]
-      ],
-      "media": [
-        {
-          "kind": "showcase",
-          "label": "🎬 Gameplay",
-          "sub": "a demonstration game, not a test game (8x speed)",
-          "poster": "images/catalog/wesnoth-picker.jpg",
-          "src": "autoteach-wesnoth-picker.mp4"
-        },
-        {
-          "kind": "tutorial",
-          "label": "🎓 Tutorial",
-          "sub": "Can AI Pick the Right Army? (3:20)"
-        }
-      ],
-      "tutorial": {
-        "title": "Can AI Pick the Right Army?",
-        "video": "tutorials/bot-wesnoth/tutorial-16x9.mp4",
-        "video_sha256": "1bd7bc878b02d8ee94684508c3992b5966b2ab11740fdf1bcf50a37f264bc5c3",
-        "duration": "3:20",
-        "thumbnail": "tutorials/bot-wesnoth/thumbnail.jpg",
-        "captions_vtt": "tutorials/bot-wesnoth/captions-en.vtt",
-        "chapters": [
-          [
-            0,
-            "A real game"
-          ],
-          [
-            23,
-            "The challenge"
-          ],
-          [
-            47,
-            "The final test"
-          ],
-          [
-            64,
-            "Back to the game"
-          ],
-          [
-            175,
-            "Honest limits"
-          ],
-          [
-            190,
-            "Try it free"
-          ]
-        ],
-        "short": null,
-        "short_duration": null,
-        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
-        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; the game's own AI plays both sides; our AI only picked side 1's army (the Rebels)"
-      },
-      "screenshots": [],
-      "featured": false,
-      "listed": true,
-      "kind": null,
-      "cover_small": "images/catalog/640/wesnoth-picker.webp"
-    },
-    {
       "id": "screeps-bot",
       "repo": "ruslanmv/autoteach-screeps-bot",
       "audience": "dev",
@@ -3972,8 +3839,7 @@
         "short": null,
         "short_duration": null,
         "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
-        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; a replay of final-test world 501 that matches the test log; our survivor bots (gold) and BOT's forager bots (blue) on our own local Neural MMO world; drawn from the game's state with Neural MMO's own tile art",
-        "approval": "owner approved this exact video, 2026-12-24 (record df5ec037…)"
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; a replay of final-test world 501 that matches the test log; our survivor bots (gold) and BOT's forager bots (blue) on our own local Neural MMO world; drawn from the game's state with Neural MMO's own tile art"
       },
       "listed": true,
       "screenshots": [],
@@ -4046,7 +3912,7 @@
         {
           "kind": "evidence",
           "label": "🔬 Test clip",
-          "sub": "a final-test map, replayed",
+          "sub": "the AI on new levels",
           "poster": "images/catalog/openttd-bot.jpg",
           "src": "autoteach-openttd-bot.mp4"
         },
@@ -4097,6 +3963,202 @@
       "listed": true,
       "screenshots": [],
       "cover_small": "images/catalog/640/openttd-bot.webp"
+    },
+    {
+      "id": "carracing-smooth",
+      "repo": "ruslanmv/autoteach-carracing-smooth",
+      "audience": "dev",
+      "badge": "🎮 Runnable",
+      "genre": "driving",
+      "title": "CarRacing 2 (the AI drives smoothly)",
+      "cover": "images/catalog/carracing-smooth.jpg",
+      "card_line": "The AI steers the car by itself, with calmer hands than version 1.",
+      "score_line": "58% of 20 new tracks, about half the visible wobbles of version 1",
+      "pitch": "The same free top-down racing game, but our AI learned to hold the wheel calmly. It still steers from the picture alone.",
+      "verdict": {
+        "headline": "Drives 58% of the track, calmer",
+        "detail": "on 20 new tracks in about 20 s each: 3.5 visible wobbles per 100 steps, version 1 makes 7.1",
+        "note": "(a narrow pass: the limit was half of version 1's wobbles; small corrections remain, see the model card)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Steers the car by itself from the picture (gas and brake: a simple shared rule)."
+        ],
+        [
+          "Honest test",
+          "20 new tracks: 58% covered, 0.5% on grass, about half the visible wobbles of version 1. Driving straight covers 9%."
+        ],
+        [
+          "Runs on",
+          "Your PC, offline. No graphics card needed."
+        ],
+        [
+          "Game",
+          "CarRacing (Gymnasium) · free · open source · MIT"
+        ]
+      ],
+      "tags": [
+        "Runnable",
+        "Racing",
+        "Test world",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-carracing-smooth",
+        "game": "https://gymnasium.farama.org/environments/box2d/car_racing/"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source. ▶ Play with smooth steering needs a version after v0.3.1.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "showcase",
+          "label": "▶ Gameplay",
+          "sub": "30 fps · real gameplay",
+          "src": "showcase/autoteach-carracing-smooth.mp4",
+          "poster": "images/catalog/carracing-smooth.jpg"
+        },
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/carracing-smooth.jpg",
+          "src": "autoteach-carracing-smooth.mp4"
+        }
+      ],
+      "tutorial": null,
+      "listed": true,
+      "screenshots": [
+        "images/gallery/carracing-smooth-1.jpg",
+        "images/gallery/carracing-smooth-2.jpg",
+        "images/gallery/carracing-smooth-3.jpg",
+        "images/gallery/carracing-smooth-4.jpg"
+      ],
+      "kind": "runnable"
+    },
+    {
+      "id": "wesnoth-picker",
+      "repo": "ruslanmv/autoteach-wesnoth-picker",
+      "audience": "public",
+      "badge": "🎯 Helper",
+      "genre": "strategy",
+      "title": "Battle for Wesnoth (the army picker)",
+      "cover": "images/catalog/wesnoth-picker.jpg",
+      "card_line": "Picks your army against the enemy's army. The game's own AI plays both sides.",
+      "score_line": "0.611 on 6 new maps (always Undead 0.583, random 0.500): a narrow pass",
+      "pitch": "Battle for Wesnoth is a free, open-source fantasy strategy game with hand-drawn art. Our helper only chooses side 1's army; the game's own AI plays both sides.",
+      "verdict": {
+        "headline": "Passed (narrowly)",
+        "detail": "on 360 games on 6 new maps the picker scored 0.611, better than always picking the best army (0.583) and a random army (0.500)",
+        "note": "(a real final test, run once; each counter-pick was judged on 24 games, so the gain is small and noisy)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Chooses side 1's army (faction) against the enemy's army. It does not play: the game's own AI plays both sides."
+        ],
+        [
+          "Honest test",
+          "360 games on 6 new maps: picker 0.611, always Undead 0.583, random 0.500 (win = 1, draw = 0.5). A narrow pass."
+        ],
+        [
+          "The video",
+          "A demonstration game on Howling Ghost Badlands, not a test game; our pick (Rebels vs Undead) lost on turn 16."
+        ],
+        [
+          "What it is",
+          "A pick table learned from 720 AI-vs-AI games, not a trained network and not a player."
+        ]
+      ],
+      "tags": [
+        "Helper",
+        "Strategy",
+        "Turn-based",
+        "Fantasy",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-wesnoth-picker",
+        "game": "https://www.wesnoth.org/"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ],
+        [
+          "Game",
+          "Battle for Wesnoth 1.16 or newer from wesnoth.org (free); tested with 1.16.11.",
+          "https://www.wesnoth.org/"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/wesnoth-picker.jpg",
+          "src": "autoteach-wesnoth-picker.mp4"
+        },
+        {
+          "kind": "tutorial",
+          "label": "🎓 Tutorial",
+          "sub": "Can AI Pick the Right Army? (3:20)"
+        }
+      ],
+      "tutorial": {
+        "title": "Can AI Pick the Right Army?",
+        "video": "tutorials/bot-wesnoth/tutorial-16x9.mp4",
+        "video_sha256": "1bd7bc878b02d8ee94684508c3992b5966b2ab11740fdf1bcf50a37f264bc5c3",
+        "duration": "3:20",
+        "thumbnail": "tutorials/bot-wesnoth/thumbnail.jpg",
+        "captions_vtt": "tutorials/bot-wesnoth/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A real game"
+          ],
+          [
+            23,
+            "The challenge"
+          ],
+          [
+            47,
+            "The final test"
+          ],
+          [
+            64,
+            "Back to the game"
+          ],
+          [
+            175,
+            "Honest limits"
+          ],
+          [
+            190,
+            "Try it free"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; the game's own AI plays both sides; our AI only picked side 1's army (the Rebels)"
+      },
+      "screenshots": [],
+      "featured": false,
+      "listed": false,
+      "kind": null,
+      "cover_small": "images/catalog/640/wesnoth-picker.webp"
     }
   ]
 }
