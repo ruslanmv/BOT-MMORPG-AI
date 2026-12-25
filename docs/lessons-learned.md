@@ -228,3 +228,6 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
   files and traps: `docs/luanti-wood-task.md`, `devtools/luanti_wood/`.
 - **Two sessions did the same job twice** (2026-12-25): the owner said "publish" to both, so both wrote a loader and a guide.
   Tell the other session what you are starting before you start it, not only when you need something.
+- **Eleven practice tracks teach those tracks, not driving** (2026-12-25, TORCS v1: FAIL). No accident in 39 design races and
+  faster than the best built-in driver there, yet it failed on 7 unseen tracks. Make hundreds of random practice levels when
+  the game's levels are plain text, and give the driver everything that differs between levels (hills, banking, grip).

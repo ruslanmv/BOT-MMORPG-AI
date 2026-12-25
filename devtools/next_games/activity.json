@@ -200,6 +200,18 @@
    "game_id": "mindustry",
    "event": "done",
    "text": "Final PASS: 10/10 vs random and idle on 5 new maps (2.77x)"
+  },
+  {
+   "time": "2026-12-25T19:10Z",
+   "game_id": "torcs",
+   "event": "start",
+   "text": "AI race driver: learns the racing line and speed by practice (docs/torcs-task.md)"
+  },
+  {
+   "time": "2026-12-25T20:09Z",
+   "game_id": "torcs",
+   "event": "done",
+   "text": "Race driver v1: final test FAIL (6/7 tracks finished); v2 with many generated practice tracks next"
   }
  ]
 }
