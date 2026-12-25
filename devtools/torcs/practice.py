@@ -1,5 +1,6 @@
 """The TORCS driver learns by practice: many slightly different drivers race the practice tracks, the best ones shape the
-next group (CMA-ES). Only the practice tracks teach; the check tracks are watched now and then (docs/torcs-task.md).
+next group (CMA-ES). Every round uses other tracks, most of them generated (tracks.py); the check tracks are only
+watched (docs/torcs-task.md).
 
     .venv/bin/python devtools/torcs/practice.py --out .dev-data/games/torcs/v1 --generations 150
 """
@@ -20,9 +21,11 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import torcs as T
+import tracks
 
-NIN, NHID, NOUT, NGLOB = 18, 16, 3, 8
+NIN, NHID, NOUT, NGLOB = 33, 16, 3, 12
 NPAR = NGLOB + (NIN + 1) * NHID + (NHID + 1) * NOUT
+GEN_REF = T.GAME / "stock-generated.jsonl"
 REF = T.HERE.parents[1] / "docs" / "torcs-results" / "stock-practice-check.jsonl"
 
 
@@ -41,12 +44,30 @@ def scales():
 
 
 def ref_times():
-    best = {}
-    for line in REF.read_text().splitlines():
-        r = json.loads(line)
-        if r["driver"] == "inferno":
-            best[r["track"]] = r["time"]
-    return best
+    """Track -> inferno's time, for the tracks that bt, berniw and inferno can all finish."""
+    return {t: d["inferno"] for t, d in stock_times().items() if all(d.get(k) for k in ("bt", "berniw", "inferno"))}  # fmt: skip
+
+
+def stock_times() -> dict:
+    """Track -> driver -> time over 3 laps (None: did not finish), from the saved timings."""
+    got: dict = {}
+    for f in (REF, GEN_REF):
+        for line in f.read_text().splitlines() if f.exists() else []:
+            r = json.loads(line)
+            got.setdefault(r["track"], {})[r["driver"]] = r["time"] if r["why"] == "finished" else None  # fmt: skip
+    return got
+
+
+def make_tracks(seeds, workers=4) -> None:
+    """Write the generated tracks and time the game's own drivers on them (kept in GEN_REF, so it is done once)."""
+    have = stock_times()
+    for s in seeds:
+        tracks.write(s, T.GEN)
+    todo = [f"gen-{s}" for s in seeds if f"gen-{s}" not in have]
+    jobs = [lambda b, t=t, d=d: b.stock(t, d) for t in todo for d in sorted(T.STOCK)]
+    rs = T.many(jobs, workers) if jobs else []
+    with GEN_REF.open("a") as f:
+        f.writelines(json.dumps(r) + "\n" for r in rs)
 
 
 def cost(r, ref, laps):
@@ -60,6 +81,13 @@ def cost(r, ref, laps):
         left = max(0.0, laps * r["length"] - r["dist"])
         t = r["time"] + left / 12.0 + 0.3 * full
     return t / full + r["damage"] * 1e-4 + r["off"] * 0.01
+
+
+def beaten(r, stock) -> int:
+    """How many of the four built-in drivers this race was faster than."""
+    if r["why"] != "finished":
+        return 0
+    return sum(t is None or r["time"] < t for t in stock[r["track"]].values())
 
 
 class CMA:
@@ -111,13 +139,22 @@ def main() -> int:
     ap.add_argument("--laps", type=int, default=2)
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--generated", type=int, default=10, help="generated tracks per round, new ones every round")  # fmt: skip
+    ap.add_argument("--real", type=int, default=4, help="the game's own practice tracks per round")  # fmt: skip
+    ap.add_argument("--strict", type=float, default=0, help="extra cost for every track slower than inferno")  # fmt: skip
     ap.add_argument("--init", help="start from this weights file")
     ap.add_argument("--save-every", type=int, default=10)
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    ref = ref_times()
-    tracks = T.SPLIT["practice"]
+    make_tracks(range(1, 401))
+    make_tracks(range(5001, 5025))
+    ref, stock = ref_times(), stock_times()
+    real = T.SPLIT["practice"] + T.SPLIT["check"]
+    gen = [t for t in (f"gen-{s}" for s in range(1, 401)) if t in ref]
+    check = [t for t in (f"gen-{s}" for s in range(5001, 5025)) if t in ref]
+    print(len(gen), "generated practice tracks,", len(check), "check tracks", flush=True)  # fmt: skip
+    pick = np.random.default_rng(a.seed + 1000)
     x0 = np.loadtxt(a.init) if a.init else start_net(a.seed)
     es = CMA(x0, a.sigma, scales(), a.pop, a.seed)
     root = Path(tempfile.mkdtemp(prefix="torcs-practice-"))
@@ -149,17 +186,18 @@ def main() -> int:
                 return c, rs
 
             for g in range(1, a.generations + 1):
-                c, _ = race(es.ask(), tracks, a.laps)
-                f = c.mean(1)
+                now = [*pick.choice(gen, a.generated, replace=False), *pick.choice(real, a.real, replace=False)]  # fmt: skip
+                c, _ = race(es.ask(), [str(t) for t in now], a.laps)
+                f = (c + a.strict * np.maximum(0, c - 1)).mean(1)
                 es.tell(f)
                 row = {"gen": g, "best": round(float(f.min()), 4), "mean": round(float(f.mean()), 4), "sigma": round(es.s, 4)}  # fmt: skip
                 if g % a.save_every == 0 or g == 1 or g == a.generations:
                     np.savetxt(out / f"g{g:04d}.txt", es.m, fmt="%.6g")
-                    cp, rp = race([es.m], tracks, 3)
-                    cc, rc = race([es.m], T.SPLIT["check"], 3)
-                    row |= {"net_practice": round(float(cp.mean()), 4), "net_check": round(float(cc.mean()), 4),
-                            "not_finished": sum(r["why"] != "finished" for r in rp + rc), "damage": sum(r.get("damage", 0) for r in rp + rc),
-                            "check": {r["track"]: r.get("time") for r in rc}}  # fmt: skip
+                    cp, rp = race([es.m], real, 3)
+                    cc, rc = race([es.m], check, 3)
+                    row |= {"net_real": round(float(cp.mean()), 4), "net_check": round(float(cc.mean()), 4),
+                            "real_beats_3": sum(beaten(r, stock) >= 3 for r in rp), "check_beats_3": sum(beaten(r, stock) >= 3 for r in rc), "of": [len(rp), len(rc)],
+                            "accidents": sum(r["why"] != "finished" or r.get("damage", 0) > 300 for r in rp + rc)}  # fmt: skip
                 row |= {"km": round(km), "s": round(time.time() - t0)}
                 log.write(json.dumps(row) + "\n")
                 log.flush()

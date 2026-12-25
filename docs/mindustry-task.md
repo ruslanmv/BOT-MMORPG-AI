@@ -117,3 +117,5 @@ and the core paid 35 copper: fair play works.
 - Weakest map: Triad (few turrets had ammo at the end). Ideas for a later version, with new final maps: graphite ammo, hail
   and lancer turrets, walls, repair.
 - Before publishing: a video with graphics (the server has none) and a tutorial.
+- **Published 2026-12-25:** bot `ruslanmv/autoteach-mindustry-bot` (test world, runnable), tutorial "Can AI Hold Off 20 Waves?",
+  Game Library card. The score is the wave when the core fell (`wave`), not the last status line (Islands 11: 17, not 16).

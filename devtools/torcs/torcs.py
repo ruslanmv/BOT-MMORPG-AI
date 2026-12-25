@@ -24,6 +24,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 GAME = HERE.parents[1] / ".dev-data" / "games" / "torcs"
+GEN = GAME / "gen" / "tracks" / "road"  # our generated practice tracks (tracks.py)
 LIB, DATA = Path("/usr/lib/x86_64-linux-gnu/torcs"), Path("/usr/share/games/torcs")
 SPLIT = {
     "final": ["aalborg", "brondehach", "e-track-2", "e-track-6", "g-track-1", "ole-road-1", "street-1"],
@@ -86,6 +87,16 @@ class Bench:
             for p in (real / "drivers").iterdir():
                 if not (mine / "drivers" / p.name).exists():
                     (mine / "drivers" / p.name).symlink_to(p)
+        # our own practice tracks next to the game's road tracks
+        for top in ("tracks", "tracks/road"):
+            if (self.data / top).is_symlink():
+                (self.data / top).unlink()
+                (self.data / top).mkdir()
+                for p in (DATA / top).iterdir():
+                    (self.data / top / p.name).symlink_to(p)
+        if GEN.exists():
+            for p in GEN.iterdir():
+                (self.data / "tracks" / "road" / p.name).symlink_to(p)
         shutil.copy(GAME / "botmmo.so", self.lib / "drivers" / "botmmo" / "botmmo.so")
         shutil.copy(HERE / "driver" / "botmmo.xml", self.data / "drivers" / "botmmo")
         self.home.mkdir(exist_ok=True)
