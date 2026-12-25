@@ -231,3 +231,8 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
 - **Eleven practice tracks teach those tracks, not driving** (2026-12-25, TORCS v1: FAIL). No accident in 39 design races and
   faster than the best built-in driver there, yet it failed on 7 unseen tracks. Make hundreds of random practice levels when
   the game's levels are plain text, and give the driver everything that differs between levels (hills, banking, grip).
+- **Count misses before the one final (TORCS, 2026-12-25):** a rule with "all 27" needs a miss rate far below 1 in 27. An average hides
+  this; `devtools/torcs/verify.py` counts tracks. 24 check tracks looked fine, 700 showed 2-3 % misses.
+- **Averaging the weights of several late practice rounds** gave a faster and safer driver than any single round.
+- **Let the fixed code remember mistakes:** a driver without memory spins in the same corner every lap.
+- **To find why a net is slow, set one learned number to zero at a time** and race again; it took one minute and found the cause.
