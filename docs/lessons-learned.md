@@ -194,3 +194,7 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
 - **Give every output a fair weight.** The camera turn had a tenth of the weight, so the AI turned the wrong way.
 - **Test the installed app with its own Python.** `win32api` was missing only there, and a silent fallback hid it.
 - **Browser pages can open websockets to localhost.** Check Origin and Host, and never send saved keys to a page.
+
+- **Count wobbles by how far the wheel swings, not by big single steps** (CarRacing v2, 2026-12-25). v2's wheel is capped
+  at 0.05 a step, so counting steps >= 0.05 made it look 4x better than v1; counted by swing size it is 2x. When a
+  controller has a limit, check that the measure doesn't sit exactly on that limit.

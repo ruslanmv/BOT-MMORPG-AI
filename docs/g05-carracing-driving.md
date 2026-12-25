@@ -180,3 +180,39 @@ a new test of the **same frozen v2** (sha256 `94fa7bc1...`, alpha 0.7, max step 
 - Only the kind of wobble that is counted changed; every limit is the same as in the first test. We already knew v2's
   results on tracks 400-409 when writing this (not this new count), so it is not a blind rule. The old counts are
   still reported.
+
+### Result (tracks 600-619, run once, 2026-12-25): **PASS, but narrowly**
+
+| Track | v2 covered (grass) | v2 visible wobbles /100 | v1 covered | v1 visible wobbles /100 | straight covered |
+|---|---|---|---|---|---|
+| 600 | 0.44 (0.04) | 2.9 | 0.55 | 7.6 | 0.11 |
+| 601 | 0.49 (0.01) | 2.1 | 0.57 | 5.9 | 0.17 |
+| 602 | 0.51 (0.01) | 2.2 | 0.60 | 6.3 | 0.15 |
+| 603 | 0.55 (0.01) | 4.5 | 0.58 | 8.0 | 0.07 |
+| 604 | 0.59 (0.00) | 4.5 | 0.56 | 7.3 | 0.07 |
+| 605 | 0.59 (0.00) | 3.3 | 0.57 | 6.7 | 0.07 |
+| 606 | 0.65 (0.00) | 2.9 | 0.62 | 8.0 | 0.08 |
+| 607 | 0.64 (0.00) | 5.7 | 0.62 | 7.3 | 0.08 |
+| 608 | 0.64 (0.00) | 3.5 | 0.60 | 7.9 | 0.07 |
+| 609 | 0.57 (0.01) | 3.6 | 0.58 | 7.3 | 0.07 |
+| 610 | 0.59 (0.00) | 3.8 | 0.57 | 8.0 | 0.07 |
+| 611 | 0.53 (0.01) | 6.1 | 0.52 | 7.8 | 0.06 |
+| 612 | 0.77 (0.00) | 4.0 | 0.72 | 6.8 | 0.09 |
+| 613 | 0.62 (0.00) | 2.7 | 0.59 | 7.8 | 0.07 |
+| 614 | 0.57 (0.00) | 3.2 | 0.55 | 6.0 | 0.06 |
+| 615 | 0.51 (0.00) | 3.0 | 0.54 | 6.6 | 0.07 |
+| 616 | 0.60 (0.00) | 3.3 | 0.57 | 7.1 | 0.07 |
+| 617 | 0.56 (0.01) | 4.1 | 0.54 | 7.2 | 0.07 |
+| 618 | 0.49 (0.01) | 2.0 | 0.58 | 5.8 | 0.18 |
+| 619 | 0.62 (0.00) | 3.0 | 0.60 | 7.1 | 0.07 |
+| **Mean** | **0.577 (0.005)** | **3.51** | 0.581 | 7.13 | 0.088 |
+
+(1) PASS: 0.577 >= 0.088 + 0.25 and >= 0.40, grass 0.005 <= 0.25. (2) PASS: wobbles 3.51 <= 0.5 x 7.13 = 3.57 (ratio
+**0.49**); steering change 0.0207 <= 0.6 x 0.0838 (ratio 0.25). (3) PASS: 0.99 x v1's distance. All 60 runs ended normally.
+
+**How sure is it?** Half the wobbles is right at the limit: redrawing the 20 tracks 5,000 times gives a ratio of
+0.44-0.55, at or under 0.5 in 61% of the draws. The simulator also differs a little between repeats. With other sizes for
+"visible" (looked at after the verdict, report only) the ratio is 0.62 at 0.05, 0.40 at 0.15, 0.34 at 0.20 and 0.22 at
+0.30: v2 clearly removes the big swings and keeps many small ones. Safe to say: "about half as many visible wobbles,
+about 4x calmer steering, the same distance". Not safe: "no wobbles". The first test's FAIL stays on record.
+The old counts: all reversals 4.55 vs 7.13, single steps >= 0.05 1.71 vs 7.13.
