@@ -87,3 +87,19 @@ world is noted in `technical.jsonl` and run again, at most twice. A world with a
 | `devtools/luanti_wood/record.py` | `345cc3ccf28a5490af492cac4040686d2d7b4eab0c8f63498a06951e2da939fa` |
 | `devtools/luanti_wood/aiwood/init.lua` | `fb79d588abacf316e76121417263645f48f6e9e59be16154e1fc10bae698b052` |
 
+## Final result (2026-12-25): PASS
+| Player | Worlds with 4 or more logs | Worlds with at least 1 log | Logs per world |
+|---|---|---|---|
+| **AI** | **18 / 20** | 18 / 20 | 17.0 (0 to 25) |
+| walk and punch | 1 / 20 | 6 / 20 | 1.0 |
+| random | 0 / 20 | 0 / 20 | 0.0 |
+
+- Rule: at least 15 of 20, and at least 8 worlds more than the better baseline (18 against 1). Both hold.
+- Half of the 18 worlds had their first log within 8 seconds and the fourth within 24 seconds.
+- The two misses: world 7009 starts in a desert and it never finds the trees; in world 7010 it falls into a ravine on its
+  way to the trees and stays in the dark.
+- Worlds: 7001 to 7021 (7007 has no valid start).
+- **Technical fault:** the disk of the test machine filled up during the AI's runs in 7014, 7015 and 7016. No score could
+  be read or was seen for these three, so they were run again, as the rule above says (`technical.jsonl`). The 12 worlds
+  that already had a score, both misses included, were not touched.
+- Files: `docs/luanti-wood-results/` (starts, all 60 results, technical notes, verdict).
