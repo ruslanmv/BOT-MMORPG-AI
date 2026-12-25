@@ -48,6 +48,7 @@ The AI sees **only the picture**. The mod gives labels while recording, and scor
 | | Mission | What it proves | Proposed pass, 20 new worlds, run once |
 |---|---|---|---|
 | **M0** | Newer Luanti in third person, marker, map, real keys | it runs at 15 or more pictures/s in the sandbox | no AI, a measurement |
+| | ✅ done 2026-12-25 with Luanti 5.6.1 (no newer one needed): 19 to 43 pictures/s, [open-world-m1-task.md](open-world-m1-task.md) | | |
 | **M1** | Walk to a marker 60 to 150 m away | seeing the marker, camera, getting around hills and water | at least 15 arrive, and 6 more than "turn to the marker and run" |
 | **M2** | Gather 5 plants and beat one small group on a route | target choice, fighting, going on afterwards | at least 14 routes, and 6 more than a fixed rule without eyes |
 | **M3** | Same place, different goal: talk, fetch, return | **memory** | at least 14, and 6 more than **the same network without memory** |
