@@ -25,3 +25,10 @@ The final runs once, after code and weights are frozen (sha256 below). Racing ag
 
 Changed on 2026-12-25 before any training: first the rule said "3 of 6", with lliaw and tita too. The first timing showed that
 inferno, lliaw and tita give the same times to the millisecond, so they count as one driver; "3 of 4" is not easier.
+
+## Practice and choice (before the final)
+- 190 rounds (20 + 170), 40 drivers each, about 870,000 km on the 11 practice tracks (`practice.py`; log in
+  `torcs-results/practice-log.jsonl`). After round 20 the fixed pedal code got one more helper (slow down when sliding wide).
+- Later drivers were faster but some had accidents. `choose.py` drove the candidates over the practice and check tracks with
+  a little more and less cornering speed; round 140 was the fastest and had 0 accidents in 39 races.
+- Frozen: `torcs-results/frozen.json` (sha256 of the driver code, the test scripts and the weights).
