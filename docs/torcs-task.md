@@ -75,3 +75,14 @@ before practice, too many for "all 27". The driver now remembers where it lost t
 the next laps, and comes back gently after a spin (both also help the driver "before practice"). That halved the misses.
 The learned caution over hilltops costs time on fast tracks, but simply switching it off causes crashes, so practice goes
 on with `--hard`: the worst practice tracks every round, and a cost for not being faster than before practice.
+
+Last design round (2026-12-26, final still not run). Two causes were left, both in the fixed code, not in what was learned:
+- The learned caution over hilltops also counted on straight roads. Now it counts in corners only.
+- After a spin the car swung from full left to full right for up to 40 seconds. Now, once it is slow, it aims for the middle of
+  the road, turns less and uses little gas until it is straight again. Doing this at high speed as well caused more crashes (14 misses), so
+  it only starts below 12 m/s.
+
+Both changes also help the driver "before practice". Learned part: the average of five late practice rounds (x3), with 10 % less trust in the
+tyres. Check on 996 generated tracks (seeds 5325-6324, half of them never used before this round): **all finished**, 984 with at least 3
+of 4 built-in drivers beaten, **7 not faster than before practice** (0.7 %). Seeds from 9001 were never generated or looked at.
+

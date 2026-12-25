@@ -1,0 +1,8 @@
+{
+ "devtools/torcs/driver/botmmo.cpp": "636819d9af224cdd688d648201e26a22dc81ccc4a59e3a0b57d1774b92ab09ed",
+ "devtools/torcs/driver/botmmo.xml": "ec2b8209056f1321497f3dd34023416c6efa3a15339e155549bccd2f14399369",
+ "devtools/torcs/torcs.py": "e7105a23548de0e6b356f0c0f17a3e2162e590151f1d7a1ff0e4ab4bd9b6fd66",
+ "devtools/torcs/tracks.py": "fea4309688d6a680fc5fb0e56a4cb816ae4c287f79233de73601bdecc1a0b722",
+ "devtools/torcs/final_v2.py": "5e8e9468374be3709a591b144a958443864fdffd9805292b96a0fd5f3226ecf1",
+ "docs/torcs-results/v2/driver-weights.txt": "405551aed2a2c8b2647df4897104ab17eec6e90c35d680f9a3cf19a775c9ac2f"
+}

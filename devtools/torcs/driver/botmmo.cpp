@@ -22,6 +22,7 @@ static const float WIN[NWIN][2] = {{-60, -20}, {-20, 0}, {0, 10}, {10, 20}, {20,
                                    {70, 95}, {95, 125}, {125, 160}, {160, 200}, {200, 260}, {260, 340}};
 static const float HILL[NHILL][2] = {{0, 30}, {30, 80}, {80, 150}, {150, 250}}, BANK[NBANK][2] = {{-5, 15}, {15, 50}, {50, 110}};
 static const float LINE[NLINE][2] = {{0, 15}, {15, 35}, {35, 65}, {65, 105}, {105, 160}, {160, 240}};  // racing line's bends
+static bool calmBack = false;  // coming back after a spin
 static float P[NPAR];
 static std::vector<float> curv, half;  // per metre: curvature (left +), half width
 static std::vector<float> bank_, slope_, bend, grip_;  // per metre: left side higher +, uphill +, valley + / crest -, road grip
@@ -150,7 +151,7 @@ static void initTrack(int, tTrack *track, void *, void **parm, tSituation *) {
 }
 
 static void newRace(int, tCarElt *, tSituation *) {
-  care_.assign(N, 1.0f); calm = 0;
+  care_.assign(N, 1.0f); calm = 0; calmBack = false;
   offs = stuck = sumOff = clutchT = 0; maxDist = lastProgress = 0; vmaxSeen = 0;
   const char *t = getenv("BOTMMO_TRACE");
   if (t) trace = fopen(t, "w");
@@ -229,20 +230,30 @@ static void drive(int, tCarElt *car, tSituation *sit) {
     float a = 1e4f, top = mu * G + G * help * expf(P[9]);  // v^2 k = (mu + bank) g + mu (aero g + hill) v^2
     float den = k - mu * (aero * G + b);
     if (k > 5e-4f && den > 1e-4f) a = fmaxf(25, top / den);
-    if (b < -1e-3f) a = fminf(a, 0.9f * G / -b);          // do not fly over a crest
+    // do not fly over a crest: the learned caution counts in corners only, a straight crest needs none of it
+    float over = bend[i] * expf(P[8] * fminf(1, k / 0.004f));
+    if (over < -1e-3f) a = fminf(a, 0.9f * G / -over);
     float used = fminf(1, next / a), brk = fmaxf(1.5f, brk0 * grip_[i] + G * slope_[i]);  // braking is weaker downhill
     next = fminf(a, next + 2 * (far - d) * brk * sqrtf(fmaxf(0.02f, 1 - used * used)));
     far = d;
   }
   float vt = sqrtf(next);
 
+  // off the road or turned the wrong way: come back calmly (middle of the road, half the wheel, little gas) until the car
+  // is straight on the road again; hurrying makes it swing from side to side
+  bool back = fabsf(mid) > hw + 0.3f || fabsf(yaw) > 0.6f;
+  if (back && v < 12.0f) calmBack = true;
+  else if (fabsf(mid) < hw - 0.5f && fabsf(yaw) < 0.25f && fabsf(car->_speed_y) < 2 && v > 3) calmBack = false;
+
   // steer to a point on the wanted line
   float L = 6.0f * expf(P[5]) + 0.33f * expf(P[6]) * fmaxf(v, 0);
+  if (calmBack) L = 12;
   tTrackSeg *seg = car->_trkPos.seg;
   float left = L + ((seg->type == TR_STR) ? car->_trkPos.toStart : car->_trkPos.toStart * seg->radius);
   while (left > seg->length) { left -= seg->length; seg = seg->next; }
   tTrkLocPos lp; lp.seg = seg; lp.type = TR_LPOS_MAIN; lp.toStart = seg->type == TR_STR ? left : left / seg->radius;
   float go = fmaxf(-room, fminf(room, line_[wrap((int)(s + L))] + offs));
+  if (calmBack) go = 0;
   lp.toMiddle = go; lp.toRight = seg->width / 2 + go; lp.toLeft = seg->width / 2 - go;
   float X, Y;
   RtTrackLocal2Global(&lp, &X, &Y, TR_TOMIDDLE);
@@ -256,15 +267,21 @@ static void drive(int, tCarElt *car, tSituation *sit) {
   float wide = fabsf(mid - ideal - offs) - 1.5f, turned = fabsf(car->_steerCmd) - 0.4f;
   if (v > 15 && wide > 0 && turned > 0) vt = fminf(vt, v * (1 - fminf(0.25f, 0.15f * wide * turned)));
 
-  // off the road or turned the wrong way: come back gently, or it spins again on the grass
-  bool back = (fabsf(mid) > hw + 0.3f || fabsf(yaw) > 0.6f);
   if (back) vt = fminf(vt, fmaxf(12, v));
+  if (calmBack) {
+    vt = fminf(vt, fmaxf(12.0f, 0.9f * v));
+    if (v < 20) car->_steerCmd = fmaxf(-0.8f, fminf(0.8f, (ang + slide) / car->_steerLock));
+  }
 
   // pedals, with simple grip helpers (as the game's own drivers have)
   float e = vt - v, acc = e > 0 ? fminf(1, e / 1.5f) : 0, br = e < -0.5f ? fminf(1, -e / (4.0f * expf(P[3]))) : 0;
   float rear = (car->_wheelSpinVel(REAR_RGT) + car->_wheelSpinVel(REAR_LFT)) * car->_wheelRadius(REAR_LFT) / 2, all = 0;
   for (int i = 0; i < 4; i++) all += car->_wheelSpinVel(i) * car->_wheelRadius(i) / 4;
-  if (back) { acc = fminf(acc, 0.5f); br = fminf(br, 0.5f); }
+  if (back && !calmBack) { acc = fminf(acc, 0.5f); br = fminf(br, 0.5f); }
+  if (calmBack) {
+    acc = fminf(acc, 0.4f + 0.5f * fmaxf(fmaxf(0, 1 - 2 * fabsf(car->_steerCmd)), fminf(1, stuck / 1.5f))); br = fminf(br, 0.5f);
+    if (rear - v > 1.0f) acc -= fminf(acc, (rear - v - 1.0f) / 4.0f);
+  }
   if (rear - v > 2.0f) acc -= fminf(acc, (rear - v - 2.0f) / 10.0f);
   if (v > 3 && v - all > 2.0f) br -= fminf(br, (v - all - 2.0f) / 5.0f);
   car->_gearCmd = (int)gear(car);
