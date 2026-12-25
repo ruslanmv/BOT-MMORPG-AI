@@ -54,3 +54,16 @@ result is written here and nothing is published.
     45-block fall does nothing). The hearts are hidden too.
   - The game puts the mouse pointer back to the middle once per picture. Moves sent faster than that got lost, and the
     player's idea of where it looks drifted by up to 60 degrees. It now sends one move per picture (error 0 to 1.8 degrees).
+- 2026-12-25, practice (worlds 3001-3020; 3012 and 3013 have no valid start):
+  - Player v1 reached 4 logs in 9 of 12 worlds. It punched grey stone that looks a bit like bark, it aimed at the rim of
+    stumps, and it took cracks seen through the see-through pocket bar for new wood.
+  - Player v2 aims at the inside of a log, watches the numbers and things in the pocket bar, and walks away when nothing
+    cracks: **18 of 18** worlds with 4 or more logs (6 to 20 logs).
+  - Two test faults were found and fixed. A key still down from an earlier game moved the player off its start (the test
+    now releases all keys and checks the place). One start lay inside a mountain (the map is only read up to height 110,
+    so starts above 100 are not valid). Both worlds were run again.
+  - v2 dug itself into a hole in world 3019 after 7 logs. Last change: it never punches below its own feet.
+
+## Technical faults (rule written before the final test)
+If a game does not start, crashes, or the player is not at its start when the clock should begin, there is no result. The
+world is noted in `technical.jsonl` and run again, at most twice. A world with a result is never run again.

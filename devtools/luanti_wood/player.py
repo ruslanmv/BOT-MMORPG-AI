@@ -26,6 +26,10 @@ U = ((np.arange(COLS) + 0.5) / COLS * 2 - 1)[None, :] * TX
 V = (1 - (np.arange(ROWS) + 0.5) / ROWS * 2)[:, None] * TY
 MID = (slice(ROWS // 2 - 1, ROWS // 2 + 1), slice(COLS // 2 - 1, COLS // 2 + 1))
 AHEAD = (slice(6, 16), slice(12, 20))  # what we would walk into
+STEP = (slice(14, 16), slice(13, 19))  # the ground 3 blocks ahead
+SIDES = (slice(2, 9), slice(23, 30))
+DARK = 28  # a picture darker than this (of 255): we are in a cave
+DEEP = -3.7  # there it goes down more than 2 blocks at once: a cliff or a cave
 
 REACH = 3.7  # a hand reaches 4 blocks from the eyes
 STOP = 2.1  # walk up to this far from the trunk
@@ -306,6 +310,7 @@ class WoodPlayer:
         self.closer, self.bad, self.skip_until = 0.0, [], 0.0
         self.cracks, self.dry, self.blind_until = Cracks(), 0, 0.0
         self.stuck_n, self.stuck_until, self.through = 0, 0.0, 0.0
+        self.edges, self.dare_until = [], 0.0
         self.last = {}
 
     def start(self):
@@ -335,6 +340,7 @@ class WoodPlayer:
             "up": D * np.sin(np.radians(el)),
             "yaw": yaw,
             "pitch": pitch,
+            "light": float(rgb[: int(rgb.shape[0] * 0.85) : 4, ::4].mean()),
             "center": int(P[(slice(None), *MID)].mean((1, 2)).argmax()),
             "center_d": float(np.median(D[MID])),
             "center_trunk": float(P[(TRUNK, *MID)].mean()),
@@ -454,6 +460,7 @@ class WoodPlayer:
                 "leaves": float(flat[leaves].min()) if leaves.sum() > 3 else 99.0,
                 "open": float(np.minimum(flat, 40)[5:10, 10:22].mean()),
                 "water": float(P[WATER][8:].mean()),
+                "light": s["light"],
             }
         )
         self.sweep += 1
@@ -465,7 +472,12 @@ class WoodPlayer:
     def choose_way(self, t):
         """A far trunk, else toward the nearest leaves, else the most open way."""
         far = [(q["tree"][1], q["yaw"] + q["tree"][0]) for q in self.seen if q["tree"]]
-        if far:
+        light = sorted(q["light"] for q in self.seen)
+        if light[len(light) // 2] < DARK:  # a cave: walk to the light
+            self.walk_yaw = max(self.seen, key=lambda q: q["light"])["yaw"]
+            self.blind_until = t + 3.0
+            self.go("explore", t)
+        elif far:
             d, y = min(far)
             self.target, self.lost_t = (y, d), t + 1.5
             self.go("walk to tree", t)
@@ -500,7 +512,8 @@ class WoodPlayer:
             return
         else:
             self.hand.aim(self.walk_yaw, 4)
-        keys.add("w")
+        if self.mode != "explore" or abs(self.walk_yaw - s["yaw"]) < 20:
+            keys.add("w")
 
     def start_punching(self, t):
         self.go("punch", t)
@@ -582,7 +595,21 @@ class WoodPlayer:
                 self.new_look(t, s["yaw"], turn=0)
 
     def mind_the_way(self, s, t, blocked, wet, keys):
-        """Walking: punch leaves away, jump, walk around what blocks us."""
+        """Walking: stay away from deep holes, punch leaves away, jump, walk around what blocks us."""
+        deep = s["pitch"] < 15 and float(np.median(s["up"][STEP])) < DEEP
+        if deep and t > self.dare_until:
+            self.edges = [q for q in self.edges if t - q < 10] + [t]
+            if len(self.edges) >= 2:  # down on every side: a hill, so go down
+                self.dare_until, self.edges = t + 10, []
+            # turn to the side where the ground is higher
+            left, right = (float(np.median(s["up"][13:16, c])) for c in SIDES)
+            side = (1 if right > left else -1) * self.rnd.uniform(60, 120)
+            self.walk_yaw, self.target = s["yaw"] + side, None
+            self.blind_until = t + 1.5
+            self.go("explore", t)
+            self.mode_t = t - 3.5
+            keys.discard("w")
+            return
         leaves = s["P"][(LEAVES, *AHEAD)] * (s["D"][AHEAD] < 1.9)
         if float(leaves.mean()) > 0.25:
             keys.add("punch")
@@ -592,9 +619,12 @@ class WoodPlayer:
             self.stuck_until = t + 1.6
             if self.stuck_n % 3 == 0 or float(leaves.mean()) > 0.1:
                 self.through = t + 2.0
-            else:
+            elif self.stuck_n % 4 == 0:  # again and again: another place
+                self.leave(s, t)
+            else:  # a step to the side, and only then look for trees again
                 side = self.rnd.choice([-1, 1]) * self.rnd.uniform(50, 110)
                 self.walk_yaw, self.target = s["yaw"] + side, None
+                self.blind_until = t + 1.5
                 self.go("explore", t)
                 self.mode_t = t - 4.2
         if t < self.stuck_until or wet:
