@@ -1,7 +1,7 @@
-// BOT-MMORPG-AI Mindustry bot v4 "miner" (docs/mindustry-task.md). Runs in the server's own JavaScript console.
+// BOT-MMORPG-AI Mindustry bot v5 "miner" (docs/mindustry-task.md). Runs in the server's own JavaScript console.
 // Fair play: one builder unit (alpha, the unit a player gets, respawned at the core like a player's), normal build
 // plans that cost core items. No instant builds, no free items, no map editing.
-var BOT = {team: Team.sharded, every: 60, n: 0, unit: null, reserved: {}, drills: 0, log: [], routers: [], trunk: [], copperDrills: [], maxDrills: 8};
+var BOT = {team: Team.sharded, every: 60, n: 0, unit: null, reserved: {}, drills: 0, log: [], routers: [], trunk: [], copperDrills: [], maxDrills: 8, firstDuo: false};
 BOT.core = function(){ var cs = Vars.state.teams.cores(BOT.team); return cs.isEmpty() ? null : cs.first(); };
 BOT.key = function(x, y){ return x + "," + y; };
 BOT.free = function(x, y, block){ return !BOT.reserved[BOT.key(x, y)] && Build.validPlace(block, BOT.team, x, y, 0); };
@@ -82,6 +82,12 @@ BOT.step = function(){
   if (!BOT.core() || !BOT.ensureUnit()) return;
   if (BOT.unit.plans.size > 0) return;
   var cu = BOT.copper();
+  // v5: one duo at the first copper line's router before anything else: two early units kill an unguarded core
+  if (!BOT.firstDuo && BOT.drills >= 1 && BOT.routers.length > 0){
+    if (cu < 35) return;
+    BOT.firstDuo = true;
+    if (BOT.addDuoAtRouter()) return;
+  }
   // economy first (4 drills), then spend: a duo whenever affordable, a new router when the sides are full, else a drill
   if (BOT.drills >= 4 && BOT.routers.length > 0 && cu >= 35){
     if (BOT.addDuoAtRouter()) return;
@@ -110,4 +116,4 @@ BOT.step = function(){
 };
 BOT.listener = function(){ if (++BOT.n % BOT.every == 0) { try { BOT.step(); } catch (e) { Log.info("BOT error " + e); } } };
 Events.run(Trigger.update, BOT.listener);
-"miner bot v4 loaded";
+"miner bot v5 loaded";
