@@ -88,7 +88,11 @@ def test_v2_rule():
 
 
 def test_generated_tracks_are_the_same_every_time(tmp_path):
-    a, b = gen.write(5001, tmp_path / "a"), gen.write(5001, tmp_path / "b")
-    assert a == b == "gen-5001"
-    f = f"{a}/{a}.xml"
-    assert (tmp_path / "a" / f).read_bytes() == (tmp_path / "b" / f).read_bytes()
+    """Inside tmp_path only: the generator also links the game's data two folders up."""
+    made = []
+    for x in "ab":
+        road = tmp_path / x / "tracks" / "road"
+        assert gen.write(5001, road) == "gen-5001"
+        made.append((road / "gen-5001" / "gen-5001.xml").read_bytes())
+    assert made[0] == made[1]
+    assert not (tmp_path.parent / "data").is_symlink()
