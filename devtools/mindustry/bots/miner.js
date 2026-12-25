@@ -1,4 +1,4 @@
-// BOT-MMORPG-AI Mindustry bot v8 "miner" (docs/mindustry-task.md). Runs in the server's own JavaScript console.
+// BOT-MMORPG-AI Mindustry bot v9 "miner" (docs/mindustry-task.md). Runs in the server's own JavaScript console.
 // Fair play: one builder unit (alpha, the unit a player gets, respawned at the core like a player's), normal build
 // plans that cost core items. No instant builds, no free items, no map editing.
 var BOT = {team: Team.sharded, every: 60, n: 0, unit: null, reserved: {}, drills: 0, log: [], routers: [], trunk: [], copperDrills: [], maxDrills: 14, firstDuo: false, noDrill: 0};
@@ -96,7 +96,8 @@ BOT.deliver = function(){  // true while it is busy carrying
   if (u.stack.item != Items.copper || u.stack.amount < 6){
     var take = Math.min(u.type.itemCapacity, BOT.copper() - 10);
     if (take < 12) return false;
-    if (!BOT.near(c)) { BOT.go(c.x, c.y); return true; }
+    BOT.go(c.x, c.y);  // also leaves mining mode: a mining unit next to the core puts every stack straight back
+    if (!BOT.near(c)) return true;
     c.removeStack(Items.copper, take); u.clearItem(); u.addItem(Items.copper, take); BOT.taken = (BOT.taken || 0) + take; return true;
   }
   if (!BOT.near(t)) { BOT.go(t.x, t.y); return true; }
@@ -167,4 +168,4 @@ BOT.step = function(){
 };
 BOT.listener = function(){ if (++BOT.n % (BOT.busy ? 10 : BOT.every) == 0) { try { BOT.step(); } catch (e) { Log.info("BOT error " + e); } } };
 Events.run(Trigger.update, BOT.listener);
-"miner bot v8 loaded";
+"miner bot v9 loaded";
