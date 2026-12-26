@@ -125,6 +125,10 @@ def main() -> int:
     ap.add_argument("--team", choices=("red", "blue"), default="blue")
     ap.add_argument("--seed", type=int, default=7001)
     ap.add_argument("--seconds", type=int, default=60)
+    ap.add_argument(
+        "--aim", type=float, default=0.65, help="the same marks as in the matches"
+    )
+    ap.add_argument("--fire", type=float, default=0.80)
     ap.add_argument("--fps", type=int, default=60, help="at least 30 for tutorials (owner)")  # fmt: skip
     ap.add_argument("--out", type=Path)
     a = ap.parse_args()
@@ -142,7 +146,9 @@ def main() -> int:
     if why := gentle.unsafe(*gentle.power()):
         raise SystemExit(f"stopped: {why}")
     a.out.mkdir(parents=True, exist_ok=True)
-    who = play.make(a.player, {a.player: a.model}, a.seed)
+    who = play.make(
+        a.player, {a.player: a.model}, a.seed, {"aim": a.aim, "fire": a.fire}
+    )
     video = a.out / f"xonotic-{a.player}-{a.map}-{a.team}-{a.seed}.mp4"
     times, answers, small, last, deaths, was_dead = [], [], [], None, 0, False
     with fe.Match(a.map, a.out / "match", team=a.team, minutes=10, size=SIZE) as m:

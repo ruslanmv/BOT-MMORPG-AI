@@ -15,6 +15,7 @@ import json
 import sys
 import time
 from pathlib import Path
+from typing import Optional
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "windows_pc")]
@@ -43,7 +44,7 @@ class Old:
 class New:
     """The new eyes; `memory`: with what they saw just before. Nothing but the picture and our own keys goes in."""
 
-    def __init__(self, path: Path, seed: int, memory: bool):
+    def __init__(self, path: Path, seed: int, memory: bool, marks: dict):
         import torch
 
         sys.path[:0] = [str(HERE.parents[1])]
@@ -54,7 +55,7 @@ class New:
         net = load_eyes(torch.load(path, map_location=self.dev, weights_only=True))
         net = net.to(self.dev).eval()
         self.net = lambda x, m, s: self.on_cpu(net(x, m, s, temporal=memory))
-        self.motor = Motor(seed)
+        self.motor = Motor(seed, **marks)
 
     @staticmethod
     def on_cpu(
@@ -76,11 +77,11 @@ class Simple:
         return self.f([], stamp, change), False
 
 
-def make(player: str, models: dict, seed: int):
+def make(player: str, models: dict, seed: int, marks: Optional[dict] = None):
     if player == "old":
         return Old(models["old"], seed)
     if player in OURS:
-        return New(models[player], seed, player == "memory")
+        return New(models[player], seed, player == "memory", marks or {})
     return Simple(fr.spin if player == "spin" else fr.Walker().act)
 
 
@@ -90,8 +91,8 @@ def schedule(maps, games: int) -> list:
     return [(i, maps[(i % n + i // n) % n], "red" if i % 2 == 0 else "blue") for i in range(games * n)]  # fmt: skip
 
 
-def match(arena: str, team: str, player: str, models: dict, work: Path, minutes: float, seed: int) -> dict:  # fmt: skip
-    who, last, deaths, was_dead, looked, saw, late = make(player, models, seed), None, 0, False, 0, 0, []  # fmt: skip
+def match(arena: str, team: str, player: str, models: dict, work: Path, minutes: float, seed: int, marks: Optional[dict] = None) -> dict:  # fmt: skip
+    who, last, deaths, was_dead, looked, saw, late = make(player, models, seed, marks), None, 0, False, 0, 0, []  # fmt: skip
     with fe.Match(arena, work, team=team, minutes=minutes + 2) as m:
         me = first = m.labels()[0]
         while me.time - first.time < minutes * 60:
@@ -144,7 +145,10 @@ def main() -> int:
     ap.add_argument("--games", type=int, default=2, help="matches on each map (practice)")  # fmt: skip
     ap.add_argument("--minutes", type=float, default=1.5)
     ap.add_argument("--players", default="cnn,memory,spin,walker")
+    ap.add_argument("--aim", type=float, default=0.65, help="how sure before turning to somebody")  # fmt: skip
+    ap.add_argument("--fire", type=float, default=0.80, help="how sure before shooting")
     a = ap.parse_args()
+    marks = {"aim": a.aim, "fire": a.fire}
     models = {p: getattr(a, p) for p in OURS if getattr(a, p)}
     maps, games, minutes, players = a.maps.split(","), a.games, a.minutes, tuple(a.players.split(","))  # fmt: skip
     if a.do == "practice" and set(maps) & set(FINAL_MAPS):
@@ -160,12 +164,14 @@ def main() -> int:
     if a.do == "final":
         frozen = a.out / "frozen.json"
         code = {str(p.relative_to(HERE)).replace("\\", "/"): hashlib.sha256(p.read_bytes().replace(b"\r\n", b"\n")).hexdigest() for p in sorted(HERE.rglob("*.py"))}  # fmt: skip
-        now = {"weights": {p: hashlib.sha256(f.read_bytes()).hexdigest() for p, f in models.items()}, "code": code}  # fmt: skip
+        now = {"weights": {p: hashlib.sha256(f.read_bytes()).hexdigest() for p, f in models.items()}, "code": code, "marks": marks}  # fmt: skip
         if frozen.exists() and json.loads(frozen.read_text()) != now:
             raise SystemExit("the player changed after the final began: that is not allowed")  # fmt: skip
         frozen.write_text(json.dumps(now, indent=1))
     log = a.out / "matches.jsonl"
     rows = [json.loads(x) for x in log.read_text().splitlines()] if log.exists() else []
+    if any(r.get("marks", marks) != marks for r in rows):
+        raise SystemExit("this folder holds matches with other marks: take a new one")
     done = {(r["map"], r["game"], r["player"]) for r in rows}
     for g, arena, side in schedule(maps, games):
         for player in players:
@@ -174,7 +180,7 @@ def main() -> int:
             if why := gentle.unsafe(*gentle.power()):
                 raise SystemExit(f"stopped: {why}")
             gentle.rest()
-            r = {"game": g, **match(arena, side, player, models, a.out / "match", minutes, g)}  # fmt: skip
+            r = {"game": g, **match(arena, side, player, models, a.out / "match", minutes, g, marks), **({"marks": marks} if player in OURS else {})}  # fmt: skip
             rows.append(r)
             with log.open("a") as f:
                 f.write(json.dumps(r) + "\n")

@@ -74,8 +74,13 @@ class Motor:
     MAX_AGE = 0.120
     RESET_GAP = 0.250
 
-    def __init__(self, seed: int = 0):
-        self.seed = seed
+    def __init__(self, seed: int = 0, aim: float = 0.65, fire: float = 0.80):
+        """`aim`, `fire`: how sure the eyes must be that somebody is there before we turn to them, and before we shoot.
+        Which side they are on has its own, fixed mark. Everybody from 0.30 on who may be an ally blocks the shot,
+        so lower marks never make an ally easier to overlook."""
+        if not 0.30 <= aim <= fire <= 1:
+            raise ValueError("0.30 <= aim <= fire <= 1")
+        self.seed, self.aim, self.fire = seed, aim, fire
         self.reset()
 
     def reset(self):
@@ -134,7 +139,9 @@ class Motor:
         self.view = fused
         self.team, self.state, self.stamp = team, out.memory.detach(), stamp
         options = [
-            d for d in fused if d.confidence >= 0.65 and d.enemy >= 0.85 and d.h >= 0.03
+            d
+            for d in fused
+            if d.confidence >= self.aim and d.enemy >= 0.85 and d.h >= 0.03
         ]
         if not options:
             self.target = None
@@ -159,7 +166,7 @@ class Motor:
         action = self.walk.act([seen], stamp, change)
         current = any(
             d.enemy >= FIRE_TEAM_CONFIDENCE
-            and d.confidence >= 0.80
+            and d.confidence >= self.fire
             and d.covers_center(0)
             and overlaps(d, target)
             for d in local
@@ -172,7 +179,7 @@ class Motor:
             current
             and target.covers_center(0)
             and target.enemy >= FIRE_TEAM_CONFIDENCE
-            and target.confidence >= 0.80
+            and target.confidence >= self.fire
             and not blocked
         )
         action.fire = confirmed and self.clear_last_frame and clear

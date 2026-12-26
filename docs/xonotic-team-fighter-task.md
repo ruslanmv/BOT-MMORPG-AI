@@ -91,3 +91,7 @@ Also reported: deaths, the same seat played by the game's own bot, and all three
   sureness than enemies, and the picture must still be judged in time (measured in `play.py`).
 - 2026-12-26 21:20, **D big stopped after 2 of 20 rounds**: the PC restarted by itself at 21:09 while it was training. The last saved round (2) is whole, so the same command goes on from
   there. No result yet. Nothing heavy runs again on that PC until its owner says so.
+- 2026-12-26 22:35, **how the player's marks will be chosen, written before any match, and only if D big passes its rule:** `play.py practice` on catharsis and glowplant with three settings
+  (aim / shoot): 0.65 / 0.80 as now, 0.50 / 0.60, 0.40 / 0.50; four matches of 1.5 minutes per arena and setting, the same for every setting. The one with the most kills among those with at
+  most 10% of their damage on allies is taken; with a tie the higher marks. A person who may be an ally blocks the shot from 0.30 on in every setting. These are few matches: they choose a
+  setting, they prove nothing. The proof is only the final, with everything frozen.
