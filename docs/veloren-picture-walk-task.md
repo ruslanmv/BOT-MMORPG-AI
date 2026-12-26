@@ -28,3 +28,8 @@ measured. Our quest network gets the ground heights from the game, which other g
   directions (180 m) and most pictures were nearly black (dense jungle). A look at the other practice worlds: 1102 starts
   in an arena, 1104 in a fight, 1105 and 1106 in snow without a path; 1103 is bright, with a wide brown path. The
   teacher walks 180 m in about 25-35 s here, so a route of 60 s would be very long: the lower limit is now 30 s.
+- 2026-12-26 02:16, **route chosen before any recording:** scouting in world 1103, eight directions of 200 m: the teacher
+  arrived in 5, in 22-27 s. Chosen: south-east (brown ground ahead in 46% of the pictures out, 55% back), made 270 m long
+  so that it takes 30 s or more. If the teacher cannot walk it three times out of three: south-west, then east, same
+  length. Training: 10 teacher walks with pushes, then up to 5 rounds of train, 10 practice walks, 10 corrected walks;
+  the network with the most practice arrivals is frozen.
