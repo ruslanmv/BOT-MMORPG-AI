@@ -18,3 +18,8 @@ measured. Our quest network gets the ground heights from the game, which other g
 - **Told as well, not part of the pass:** the same network on a route it never saw. A pass says that it learned **this**
   route, not that it can walk anywhere.
 - Crashes and missing runs count as not arrived.
+
+## Log
+- 2026-12-26 01:45: the patched client works on the first run: 10.1 pictures a second in a hidden window, W walked 16.9 m
+  in 5 s, a mouse turn of 0.5 turned the camera by 0.5 both ways, no drift while standing, GPU 64 C, the PC's own mouse
+  untouched. Building it needed the real window icon from the installed game (a light checkout holds placeholders).

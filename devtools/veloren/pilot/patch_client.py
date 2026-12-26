@@ -1,6 +1,7 @@
 """Add the pilot (picture out, keys and mouse in) to a Veloren source checkout. Dev only; GPL-3.0 like Veloren.
 usage: patch_client.py <veloren source>     (running it twice changes nothing)"""
 
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -44,8 +45,7 @@ EDITS = {
          f"                    let name = {ON}.map(|p| p.name.clone()).unwrap_or_default();\n"
          "                    // our offline server has no accounts and no passwords\n"
          "                    clientinit.provide_credentials(\n                        auth_server,\n"
-         "                        Ok(client::Credentials {\n                            username: name,\n"
-         "                            password: String::new(),\n                        }),\n                    );\n                },\n"
+         "                        Ok(client::Credentials::Username(name)),\n                    );\n                },\n"
          "                Some(InitOutMsg::RequestCredentials(auth_server)) => {\n"),
     ],
     "menu/char_selection/mod.rs": [
@@ -76,6 +76,11 @@ def main(src: Path) -> None:
                 )
             s = s.replace(old, new)
         p.write_text(s, encoding="utf-8", newline="\n")
+    # big files are placeholders in a light checkout: take the window icon from the installed game
+    icon = src / "assets" / "voxygen" / "logo.ico"
+    game = os.environ.get("BOTMMO_VELOREN", "E:/Veloren/weekly-2026-12-18")
+    if icon.read_bytes()[:4] != b"\x00\x00\x01\x00":
+        shutil.copy(Path(game) / "assets" / "voxygen" / "logo.ico", icon)
     print("patched")
 
 
