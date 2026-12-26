@@ -234,12 +234,6 @@ window.STORE_META = {
   "score": "3 of 6 new tracks finished (driving straight: 0 of 6)",
   "title": "SuperTuxKart (the AI drives)"
  },
- "ruslanmv/autoteach-veloren-long-walk": {
-  "cover": "images/store/autoteach-veloren-long-walk.jpg",
-  "line": "A small AI walks a 73-second route in Veloren from the game picture alone, holding W and turning the mouse.",
-  "score": "reached the goal from 11 of 12 new starts (simple players: 1 and 0)",
-  "title": "Veloren: the picture walker (one learned route)"
- },
  "ruslanmv/autoteach-veloren-time": {
   "cover": "images/store/autoteach-veloren-time.jpg",
   "line": "Says the time of day: dawn, noon, dusk or night.",
