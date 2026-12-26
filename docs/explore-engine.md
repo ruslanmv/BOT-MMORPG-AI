@@ -208,3 +208,24 @@ Corrections from its own runs (DAgger) are built (`--poses`) but not used yet: t
 Still slow: about 4 seconds per place, most of it spent looking around. Next: the same practice with learned walking on
 10 mazes.
 
+
+### Practice in ten mazes, twice, and the first blocked ways (2026-12-26)
+Practice mazes 33001-33010, learned walking, destination picture after 2 minutes. These mazes were used to improve the
+engine, so the numbers show progress, not a final score.
+
+| | Reached | Notes |
+|---|---|---|
+| With its map, before | 8 of 10 | 33005: the test gave it a picture of the sky (maze not loaded yet); 33010: wrong moves |
+| Without a map, before | 6 of 10 | |
+| With its map, faster looking | 9 of 10 | 33003 missed, 33003 and 33005 drew places twice |
+
+What changed and what was learned:
+- **The destination picture waits until the game shows the maze.** One failure was a fault of the test, not of the AI.
+- **One glance at a place the map expects** replaces looking four ways. Known places take under 2 seconds.
+- **Walking through known places adds up small errors.** Each corridor came out half a metre long; after four of them it
+  stood one place further than it believed. What it walks too far now counts for the next corridor. 33003 (90 s) and
+  33005 (31 s) were then reached with no wrong move and no place drawn twice.
+- **It notices when it is lost:** two known places must agree that its position is wrong; then it corrects itself and
+  drops the part of the map drawn since. Tested on its own; no run in the game has needed it yet.
+- **Only some practice mazes test the map.** In many, the destination was not passed in the first 2 minutes, so the AI
+  found it by exploring, not by remembering.
