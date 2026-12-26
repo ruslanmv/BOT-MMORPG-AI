@@ -128,3 +128,7 @@ the Windows log; cause not known). Until then: our network 5 of 5, hold W 0 of 5
 
 **How it goes on, written before it does:** the same frozen network, the same 12 starts, only the walks that are missing. The finished walks count as they are. A walk
 of ours that a fault ends stays "not arrived"; a walk of a simple player that a fault ended is played again, so a fault never helps us. The rule to pass is unchanged.
+
+**Final of lesson 5: PASSED, 2026-12-26 15:24.** Continued as written above, same frozen network (sha256 faae875a511ebebb...). Of 12 starts: our network 11, hold W 1, fixed turn 0
+(to pass: at least 8, and at least 4 more than the better simple player). It learned a way of about 73 seconds from eight teacher walks, from the picture alone.
+What it does not show: other ways, enemies (nothing can hurt the walker here), or a way that turns back over itself (lessons 2 to 4 failed on that).
