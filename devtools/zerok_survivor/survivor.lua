@@ -1,0 +1,216 @@
+-- Zero-K survivor: our own bot for the game's survival mode (waves of aliens). Rules with a few numbers that practice can
+-- change; not a neural network. It is a normal local add-on ("widget"): it sees and orders only what the player can.
+-- See docs/zerok-survivor-task.md.
+function widget:GetInfo()
+	return { name = "BOTMMO survivor", desc = "Survives the alien waves", author = "BOT-MMORPG-AI", date = "2026-12-26", license = "GPL-2.0-or-later", layer = 0, enabled = true }
+end
+
+local P = { cons = 6, mexes = 12, erate = 1.25, guard = 0.25, ring = 330, spread = 260, laser = 3, missile = 2, riot = 2, heavy = 1.5, flak = 0.2, gauss = 0.5,
+	caretakers = 4, fusion_after = 9, minutes = 60, debug = 0 } --@NUMBERS@
+
+local floor, max, min, sqrt, huge, random = math.floor, math.max, math.min, math.sqrt, math.huge, math.random
+local MAPX, MAPZ = Game.mapSizeX, Game.mapSizeZ
+local me, ally, bx, bz
+local spots, claimed, seen, D = {}, {}, {}, {}
+local NAMES = { mex = "staticmex", solar = "energysolar", fusion = "energyfusion", laser = "turretlaser", missile = "turretmissile", riot = "turretriot",
+	heavy = "turretheavylaser", flak = "turretaaflak", gauss = "turretgauss", nano = "staticcon", store = "staticstorage", fac = "factorycloak", con = "cloakcon" }
+local GUNS = { "laser", "missile", "riot", "heavy", "flak", "gauss" }
+local lost, killed = 0, 0
+
+local function log(...) Spring.Echo("BOTMMO " .. table.concat({ ... }, " ")) end
+local function d2(ax, az, x, z) return (ax - x) ^ 2 + (az - z) ^ 2 end
+
+function widget:Initialize()
+	if Spring.GetSpectatingState() then widgetHandler:RemoveWidget(self) return end
+	me, ally = Spring.GetMyTeamID(), Spring.GetMyAllyTeamID()
+	for k, n in pairs(NAMES) do D[k] = UnitDefNames[n] and UnitDefNames[n].id end
+end
+
+function widget:Update()
+	if Spring.GetGameFrame() < 1 and random() < 0.05 then Spring.SendCommands("forcestart") end
+end
+function widget:GameStart()
+	Spring.SendCommands("setmaxspeed 100") Spring.SendCommands("setminspeed 100") --@SPEED@
+end
+
+local function setup()
+	local u = Spring.GetTeamUnits(me)[1]
+	if not u then return false end
+	bx, _, bz = Spring.GetUnitPosition(u)
+	for i = 1, Spring.GetGameRulesParam("mex_count") or 0 do
+		spots[i] = { x = Spring.GetGameRulesParam("mex_x" .. i), z = Spring.GetGameRulesParam("mex_z" .. i) }
+	end
+	table.sort(spots, function(a, b) return d2(a.x, a.z, bx, bz) < d2(b.x, b.z, bx, bz) end)
+	log("home", floor(bx), floor(bz), "spots", #spots)
+	return true
+end
+
+local function count(def) return Spring.GetTeamUnitDefCount(me, def) or 0 end
+
+local function planned(def)
+	local n = 0
+	for _, c in pairs(claimed) do if c.def == def then n = n + 1 end end
+	return n
+end
+
+local function danger(x, z, r)
+	local n = 0
+	for _, e in pairs(seen) do if d2(e.x, e.z, x, z) < r * r then n = n + 1 end end
+	return n
+end
+
+local function free(def, x, z, gap)
+	if x < 80 or z < 80 or x > MAPX - 80 or z > MAPZ - 80 then return end
+	x, z = floor(x / 16) * 16, floor(z / 16) * 16
+	local y = Spring.GetGroundHeight(x, z)
+	if Spring.TestBuildOrder(def, x, y, z, 0) ~= 2 then return end
+	local ud = UnitDefs[def]
+	local hx, hz = ud.xsize * 4 + gap, ud.zsize * 4 + gap
+	for _, v in ipairs(Spring.GetUnitsInRectangle(x - hx, z - hz, x + hx, z + hz)) do
+		if UnitDefs[Spring.GetUnitDefID(v) or 0] and UnitDefs[Spring.GetUnitDefID(v)].isImmobile then return end
+	end
+	for _, s in ipairs(spots) do if d2(x, z, s.x, s.z) < 90 ^ 2 then return end end
+	for _, c in pairs(claimed) do if d2(x, z, c.x, c.z) < 70 ^ 2 then return end end
+	return x, y, z
+end
+
+local function near(def, x, z, from, to, gap)
+	for _ = 1, 60 do
+		local a, r = random() * 6.2832, from + (to - from) * random()
+		local px, py, pz = free(def, x + r * math.cos(a), z + r * math.sin(a), gap)
+		if px then return px, py, pz end
+	end
+end
+
+-- where the aliens come from: a random alien we know of, else the middle of the map
+local function front()
+	local list = {}
+	for _, e in pairs(seen) do list[#list + 1] = e end
+	if #list > 0 then local e = list[random(#list)] return e.x, e.z end
+	return MAPX / 2, MAPZ / 2
+end
+
+local function order(u, def, x, y, z)
+	if not x then return false end
+	Spring.GiveOrderToUnit(u, -def, { x, y, z, 0 }, 0)
+	claimed[u] = { def = def, x = x, z = z, f = Spring.GetGameFrame() }
+	return true
+end
+
+local function gunHere(kind, x, z)
+	return near(D[kind], x, z, 0, P.spread, 8)
+end
+
+local function nextGun()
+	local best, bs = nil, huge
+	local minute = Spring.GetGameFrame() / 1800
+	for _, k in ipairs(GUNS) do
+		if P[k] > 0 and (minute > 4 or k == "laser" or k == "missile" or k == "riot") then
+			local s = (count(D[k]) + planned(D[k]) + 0.5) / P[k]
+			if s < bs then best, bs = k, s end
+		end
+	end
+	return best
+end
+
+local function work(u, com)
+	local x, _, z = Spring.GetUnitPosition(u)
+	local _, _, _, mi = Spring.GetTeamResources(me, "metal")
+	local m = Spring.GetTeamResources(me, "metal")
+	local e, _, _, ei = Spring.GetTeamResources(me, "energy")
+	local mines, minute = count(D.mex), Spring.GetGameFrame() / 1800
+	-- opening: two mines, the free factory, energy
+	if com and count(D.fac) == 0 and planned(D.fac) == 0 and mines >= 1 then
+		if order(u, D.fac, near(D.fac, bx, bz, 130, 330, 30)) then return end
+	end
+	local guns = 0
+	for _, k in ipairs(GUNS) do guns = guns + count(D[k]) end
+	local wantGuns = minute * 2 * (1 + P.guard)
+	local late = minute > 2.5 and guns < wantGuns
+	-- metal
+	if mines + planned(D.mex) < P.mexes and not (late and random() < 0.6) then
+		local best, bd = nil, huge
+		for i, s in ipairs(spots) do
+			local taken = false
+			for w, c in pairs(claimed) do if w ~= u and c.spot == i then taken = true end end
+			for _, v in ipairs(Spring.GetUnitsInCylinder(s.x, s.z, 50)) do if Spring.GetUnitDefID(v) == D.mex then taken = true end end
+			local home = sqrt(d2(s.x, s.z, bx, bz))
+			if not taken and home < (com and 700 or 2200) and danger(s.x, s.z, 600) == 0 then
+				local d = sqrt(d2(x, z, s.x, s.z)) + 0.6 * home
+				if d < bd then best, bd = i, d end
+			end
+		end
+		if best then
+			local s = spots[best]
+			order(u, D.mex, s.x, Spring.GetGroundHeight(s.x, s.z), s.z)
+			claimed[u].spot = best
+			return
+		end
+	end
+	-- energy
+	if (ei or 0) + 2 * planned(D.solar) < (mi or 0) * P.erate + 2 then
+		local big = minute > P.fusion_after and planned(D.fusion) == 0 and (mi or 0) > 15
+		local k = big and "fusion" or "solar"
+		if order(u, D[k], near(D[k], bx, bz, 60, 420, 12)) then return end
+	end
+	if count(D.fac) > 0 and minute > 3 and count(D.nano) + planned(D.nano) < min(P.caretakers, minute / 3) then
+		if order(u, D.nano, near(D.nano, bx, bz, 40, 260, 16)) then return end
+	end
+	-- a gun: mostly on the side the aliens come from, sometimes at a far mine
+	local k = nextGun()
+	local tx, tz = front()
+	local len = max(1, sqrt(d2(tx, tz, bx, bz)))
+	local gx, gz = bx + (tx - bx) / len * P.ring, bz + (tz - bz) / len * P.ring
+	if random() < P.guard and mines > 3 then
+		local s = spots[random(min(#spots, mines + 1))]
+		if s and #Spring.GetUnitsInCylinder(s.x, s.z, 60) > 0 then gx, gz = s.x, s.z end
+	end
+	if order(u, D[k], gunHere(k, gx, gz)) then return end
+	order(u, D[k], near(D[k], bx, bz, 60, 700, 8))
+end
+
+function widget:UnitDestroyed(u, def, team)
+	claimed[u], seen[u] = nil, nil
+	if team == me then lost = lost + 1 else killed = killed + 1 end
+end
+function widget:GameOver(w)
+	log("gameover", "frame=" .. Spring.GetGameFrame(), "winners=" .. table.concat(w or {}, ","), "lost=" .. lost, "killed=" .. killed)
+	Spring.SendCommands("quitforce")
+end
+
+function widget:GameFrame(f)
+	if f < 5 then return end
+	if not bx and not setup() then return end
+	if f % 15 == 0 then
+		for _, u in ipairs(Spring.GetAllUnits()) do
+			if Spring.GetUnitAllyTeam(u) ~= ally and Spring.GetUnitTeam(u) ~= Spring.GetGaiaTeamID() then
+				local x, _, z = Spring.GetUnitPosition(u)
+				seen[u] = { x = x, z = z, f = f }
+			end
+		end
+		for u, e in pairs(seen) do if f - e.f > 600 then seen[u] = nil end end
+		for _, u in ipairs(Spring.GetTeamUnits(me)) do
+			local ud = UnitDefs[Spring.GetUnitDefID(u)]
+			local done = not Spring.GetUnitIsBeingBuilt(u)
+			if done and ud.isMobileBuilder then
+				local c = claimed[u]
+				if Spring.GetUnitCommandCount(u) == 0 then claimed[u] = nil c = nil end
+				if c and f - c.f > 1500 then Spring.GiveOrderToUnit(u, CMD.STOP, {}, 0) claimed[u] = nil c = nil end
+				if not c then work(u, ud.customParams.commtype ~= nil or ud.customParams.level ~= nil) end
+			elseif done and ud.id == D.fac and #(Spring.GetFactoryCommands(u, 2) or {}) == 0 and count(D.con) < P.cons then
+				Spring.GiveOrderToUnit(u, -D.con, {}, 0)
+			elseif done and ud.id == D.nano and Spring.GetUnitCommandCount(u) == 0 then
+				local x, y, z = Spring.GetUnitPosition(u)
+				Spring.GiveOrderToUnit(u, CMD.PATROL, { x + 25, y, z - 25 }, 0)
+			end
+		end
+	end
+	if f % 1800 == 0 then
+		local m, ms, _, mi = Spring.GetTeamResources(me, "metal")
+		local e, _, _, ei = Spring.GetTeamResources(me, "energy")
+		local t = {}
+		for _, k in ipairs({ "mex", "solar", "fusion", "fac", "con", "nano", "laser", "missile", "riot", "heavy", "flak", "gauss" }) do t[#t + 1] = k .. "=" .. count(D[k]) end
+		log(string.format("minute=%d metal=%.0f+%.1f energy=%.0f+%.1f lost=%d killed=%d", f / 1800, m, mi, e, ei, lost, killed), table.concat(t, " "))
+	end
+	if f >= P.minutes * 1800 then log("timeup") Spring.SendCommands("quitforce") P.minutes = huge end
+end
