@@ -165,3 +165,91 @@ def test_an_8_gb_card_counts_as_8_gb(path):
         "2**30" in body[: body.index("\ndef ")]
         and "1e9" not in body[: body.index("\ndef ")]
     )
+
+
+def test_ai_chat_has_no_fixed_model_versions():
+    """Owner 2026-12-26: no hard-coded chat models. gpt-4o / gpt-4o-mini shut down 2027-01-14 and gemini-1.5/2.0-flash
+    are already shut down: the chat now asks the provider for its newest model (Gemini: Google's moving alias)."""
+    import re
+
+    rust = (ROOT / "src-tauri" / "src" / "main.rs").read_text(encoding="utf-8")
+    rust = rust.split("#[cfg(test)]")[0]  # the app code, not its unit tests (they use old names as test data)
+    for src in (LAUNCHER, rust):
+        assert not re.search(
+            r'"(gpt-4o(-mini)?|gemini-1\.5-flash|gemini-2\.0-flash)"', src
+        )
+        assert (
+            "gemini-1.5-flash:generateContent" not in src
+            and "gemini-2.0-flash:generateContent" not in src
+        )
+        assert (
+            "https://api.openai.com/v1/models" in src and "gemini-flash-latest" in src
+        )
+    assert '"temperature": 0.7' not in rust  # newer models refuse it
+    assert (
+        "generateContent?key=" not in rust
+    )  # the Gemini key goes in a header, never the URL
+    assert 'header("x-goog-api-key"' in rust
+
+
+def _launcher_ai():
+    """Only the chat helpers of the launcher (the launcher itself needs eel, which the test machine may not have)."""
+    import types
+    import urllib.request
+
+    start = LAUNCHER.index("# AI chat models are not fixed in the code")
+    end = LAUNCHER.index("\n\n\ndef ", LAUNCHER.index("def _ai_request"))
+    ns = {"os": os, "json": json, "urllib": urllib}
+    exec(LAUNCHER[start:end], ns)  # noqa: S102 - our own source file
+    return types.SimpleNamespace(**ns)
+
+
+def test_newest_openai_chat_model_is_picked_from_the_list(monkeypatch):
+    m = _launcher_ai()
+    listing = {"data": [{"id": "gpt-4o-mini", "created": 100}, {"id": "gpt-6-luna", "created": 300},
+                        {"id": "gpt-7-realtime", "created": 900}, {"id": "gpt-7-audio-preview", "created": 950},
+                        {"id": "dall-e-3", "created": 990}, {"id": "gpt-7", "created": 800}]}  # fmt: skip
+    assert m.pick_newest_openai_chat(listing) == "gpt-7"
+    assert (
+        m.pick_newest_openai_chat({"data": []}) is None
+        and m.pick_newest_openai_chat({"error": "x"}) is None
+    )
+    m._latest["openai"] = "gpt-7"  # what the provider listed (asked once per run)
+    monkeypatch.delenv("OPENAI_MODEL", raising=False)
+    body = json.loads(m._ai_request("openai", "k", "hi", "sys").data)
+    assert (
+        body["model"] == "gpt-7"
+        and body["reasoning_effort"] == "none"
+        and "temperature" not in body
+    )
+    monkeypatch.setenv("OPENAI_MODEL", "gpt-6-luna")  # Settings choose one
+    assert (
+        json.loads(m._ai_request("openai", "k", "hi", "sys").data)["model"]
+        == "gpt-6-luna"
+    )
+    m._latest["openai"] = None  # the list could not be read
+    monkeypatch.delenv("OPENAI_MODEL")
+    assert (
+        json.loads(m._ai_request("openai", "k", "hi", "sys").data)["model"]
+        == m.OPENAI_FALLBACK
+    )
+
+
+def test_gemini_uses_the_moving_latest_alias_and_a_safe_override(monkeypatch):
+    m = _launcher_ai()
+    monkeypatch.delenv("GEMINI_MODEL", raising=False)
+    g = m._ai_request("gemini", "k", "hi", "sys")
+    assert (
+        "/models/gemini-flash-latest:generateContent" in g.full_url
+        and "key=" not in g.full_url
+    )
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-3.8-flash")
+    assert (
+        "/models/gemini-3.8-flash:"
+        in m._ai_request("gemini", "k", "hi", "sys").full_url
+    )
+    monkeypatch.setenv("GEMINI_MODEL", "../x?key=1")
+    assert (
+        "/models/gemini-flash-latest:"
+        in m._ai_request("gemini", "k", "hi", "sys").full_url
+    )
