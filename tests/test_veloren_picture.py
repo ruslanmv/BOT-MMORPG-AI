@@ -181,3 +181,14 @@ def test_a_film_says_what_the_network_did_at_every_frame():
     assert ev[40]["jump"] is True and ev[40]["mouse_turn_deg"] == 5.73
     assert ev[62]["hold_w"] is False and ev[89]["hold_w"] is None
     assert pf.FILM_SEED not in (500, *(r[0] for r in pf.le.RULES.values()))
+
+
+def test_extra_walks_go_where_the_network_failed():
+    le = _lesson()
+    line = [[0.0, 3.0 * i, 5.0] for i in range(100)]
+    stuck = [[1.0, 3.0 * i, 5.0] for i in range(50)] + [[1.0, 148.0, 5.0]] * 30
+    strayed = [[0.0, 3.0 * i, 5.0] for i in range(20)] + [[4.0 * i, 60.0, 5.0] for i in range(2, 16)]  # fmt: skip
+    spots = le.trouble([stuck, stuck, strayed], line)
+    assert len(spots) == 2 and abs(spots[0] - 49) <= 1 and abs(spots[1] - 20) <= 1
+    assert le.along(line, 49, -20) == 42 and le.along(line, 49, 40) == 63
+    assert le.along(line, 3, -20) == 0 and le.along(line, 98, 40) == 99

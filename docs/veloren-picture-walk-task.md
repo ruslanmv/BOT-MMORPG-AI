@@ -88,3 +88,16 @@ drift off the way and come back on purpose, so it is worth knowing before we ask
 **Rule, written 2026-12-26 09:10 before any recording for it:** the same way, 8 new teacher walks with a push every 3-7 s;
 the network learns from 4 and from all 8, and tries the same 6 practice starts with the same limits. Nothing else changes. Final exactly as
 in lesson 2 (at least 5 of 6 in practice first; seed 9002; at least 8 of 12, and at least 4 more than the simple players).
+
+**Result of lesson 3 (2026-12-26 10:07): not learned, no final, but much closer.** 0 of 6 with 4 walks, 0 of 6 with 8. With 8
+walks and a push every 3-7 s the network was **never lost**: all six walks stopped about half way, near the same spot, and
+stayed there. In lesson 2 all eight-walk tries were lost. So small mistakes and corrections help to stay on the way, and one hard spot was left.
+
+# Lesson 4: record again only where it fails
+
+A player can do the same in any game: see where the AI fails, walk that piece a few more times, learn again.
+
+**Rule, written 2026-12-26 10:15 before any extra walk:** start from the 8 walks of lesson 3. After every practice (the same 6
+starts and limits; a try also ends after 25 s on one spot), find at most 3 spots where it failed and record 4 short teacher walks at each: from about
+20 m before the spot to about 40 m after it, with the same pushes. Learn again from everything, at most 4 rounds. Final exactly as in lesson 2 (at least 5 of 6 in
+practice first; seed 9002; at least 8 of 12, and at least 4 more than the simple players).
