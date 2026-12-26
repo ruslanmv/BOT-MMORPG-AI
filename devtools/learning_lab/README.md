@@ -7,4 +7,4 @@ existing data read-only and writes only to `.dev-data/learning-lab/<experiment>/
 |---|---|---|
 | 1 | `inspect_recordings.py`: check lessons before training (black, frozen, too short, one action only, bad labels) | ✅ |
 | 2 | judge validation on known results | planned |
-| 3 | regression tester | planned |
+| 3 | `compare_runs.py`: is the new model really better? paired seeds only, 95% intervals, exact sign test | ✅ |
