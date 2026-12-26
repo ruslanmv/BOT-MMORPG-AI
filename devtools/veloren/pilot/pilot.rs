@@ -29,8 +29,11 @@ use std::{
 };
 use vek::*;
 
-pub const FPS: u32 = 30;
 const EVERY: u64 = 3; // ten pictures a second, like the app's recorder
+
+/// 30 game pictures a second; twice that while filming, so that a 30 fps video never shows one twice.
+pub fn fps() -> u32 { if get().is_some_and(|p| p.show) { 60 } else { 30 } }
+
 const SIZE: (u32, u32) = (160, 90);
 
 #[derive(Deserialize, Default)]
@@ -70,6 +73,7 @@ struct State {
 pub struct Pilot {
     pub server: String,
     pub name: String,
+    pub show: bool, // VELOREN_PILOT_SHOW: the window can be seen, for a video
     state: Mutex<State>,
 }
 
@@ -100,6 +104,7 @@ pub fn get() -> Option<&'static Pilot> {
             Some(Pilot {
                 server,
                 name: std::env::var("VELOREN_PILOT_NAME").unwrap_or_else(|_| "pilot".into()),
+                show: std::env::var_os("VELOREN_PILOT_SHOW").is_some(),
                 state: Mutex::default(),
             })
         })
@@ -199,7 +204,7 @@ impl Pilot {
         let Some(pos) = client.position() else { return };
         let teacher = teach(client, &mut s.chaser, s.sub);
         // never queue pictures: a slow reader gets fewer of them, not older ones
-        if s.tick % EVERY != 0 || WAITING.load(Ordering::Relaxed) > 1 {
+        if s.tick % (EVERY * (fps() / 30) as u64) != 0 || WAITING.load(Ordering::Relaxed) > 1 {
             return;
         }
         let fwd = cam.forward_xy();

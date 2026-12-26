@@ -214,14 +214,14 @@ class Walker:
 
 
 @contextlib.contextmanager
-def world(route: dict, work: Path, port: int = 14240):
+def world(route: dict, work: Path, port: int = 14240, show: bool = False):
     gentle.check_size(worlds=1, players=1)
     seed = route["seed"]
     server = q.Server(
         seed, port, Path("H:/botmmo/vel-worlds") / f"w{seed}", helper="looker"
     )
     try:
-        with pe.Window(port, "looker", Path(f"H:/botmmo/pilot-user-{seed}"), work / "client.log") as w:  # fmt: skip
+        with pe.Window(port, "looker", Path(f"H:/botmmo/pilot-user-{seed}"), work / "client.log", show) as w:  # fmt: skip
             if pe.wait_until_in_game(w, 90) is None:
                 raise SystemExit("the window did not get into the game")
             time.sleep(6)

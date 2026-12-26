@@ -170,3 +170,14 @@ def test_a_stuck_teacher_goes_around_once_left_and_once_right():
     turns = [t.act(f).yaw for _ in range(100)]
     assert max(map(abs, turns[:29])) < 0.01
     assert min(turns) == -le.pe.TURN_MAX and max(turns) == le.pe.TURN_MAX
+
+
+def test_a_film_says_what_the_network_did_at_every_frame():
+    _lesson()
+    import picture_film as pf
+
+    ev = pf.events(90, 1.0, [0.0, 0.1, 1.0], [(True, False, 0.0), (True, True, 0.1), (False, False, 0.0)])  # fmt: skip
+    assert len(ev) == 90 and ev[0]["hold_w"] is None and ev[31]["hold_w"] is True
+    assert ev[40]["jump"] is True and ev[40]["mouse_turn_deg"] == 5.73
+    assert ev[62]["hold_w"] is False and ev[89]["hold_w"] is None
+    assert pf.FILM_SEED not in (500, *(r[0] for r in pf.le.RULES.values()))
