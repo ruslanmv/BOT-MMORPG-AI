@@ -74,3 +74,17 @@ A player will record a way of about 3 minutes only a few times. This measures wh
   command before every walk), the same for the teacher, the network and the simple players. This lesson is about finding the
   way; in the search for the line a creature killed the teacher three times in a row.
 - It is the teacher's steady walking, not a person's: a player will probably need more, not less.
+
+**Result of lesson 2 (2026-12-26 09:06): not learned, no final.** The way takes the teacher 125-132 s. The network arrived
+0 of 6 with 2 walks, 0 of 6 with 4 and 0 of 6 with 8; mostly lost after 15-40 s, once after 118 s. On pictures of the teacher's walks its
+turns look very good (error 0.04 against 0.22 at the start): **a good number on recorded play says little about walking
+alone**. (These runs learned from every walk, so that number is from walks it had seen.)
+
+# Lesson 3: do small mistakes and corrections in the recording make the difference?
+
+Lesson 1 passed with ten short walks and a push every 3-7 s; lesson 2 failed with a push only every 8-15 s. A player can
+drift off the way and come back on purpose, so it is worth knowing before we ask for more walks.
+
+**Rule, written 2026-12-26 09:10 before any recording for it:** the same way, 8 new teacher walks with a push every 3-7 s;
+the network learns from 4 and from all 8, and tries the same 6 practice starts with the same limits. Nothing else changes. Final exactly as
+in lesson 2 (at least 5 of 6 in practice first; seed 9002; at least 8 of 12, and at least 4 more than the simple players).

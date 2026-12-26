@@ -496,7 +496,7 @@ def dose(a) -> int:
     gentle.begin("how many walks are needed")
     le.measure(timed=(120, 300))
     amounts = [int(n) for n in a.amounts.split(",")]
-    le.record("r0", None, max(amounts), 1, every=(8, 15))
+    le.record("r0", None, max(amounts), 1, every=tuple(float(x) for x in a.every.split("-")))
     done = le.state.setdefault("dose", {})
     for n in amounts:
         model = le.work / f"walks{n}.pt"
@@ -616,6 +616,7 @@ def main(argv=None) -> int:
     ap.add_argument("--walks", type=int, default=10)
     ap.add_argument("--tests", type=int, default=10)
     ap.add_argument("--model")
+    ap.add_argument("--every", default="8-15", help="seconds between two pushes (dose)")
     ap.add_argument("--rule", choices=sorted(RULES), default="short")
     ap.add_argument(
         "--amounts", default="2,4,8", help="numbers of teacher walks (dose)"
