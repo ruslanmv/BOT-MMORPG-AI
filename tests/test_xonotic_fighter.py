@@ -142,7 +142,8 @@ def test_joining_sends_one_command_at_a_time(monkeypatch):
 
     def labels():
         state["t"] += 1
-        return types.SimpleNamespace(team=state["team"], playing=state["playing"], time=state["t"]), []  # fmt: skip
+        others = [types.SimpleNamespace(ally=i < 2) for i in range(5)]
+        return types.SimpleNamespace(team=state["team"], playing=state["playing"], time=state["t"]), others  # fmt: skip
 
     def joined(*a, **k):
         raise KeyboardInterrupt  # in the match: the filming would start now
@@ -150,10 +151,10 @@ def test_joining_sends_one_command_at_a_time(monkeypatch):
     m.console, m.labels = console, labels
     monkeypatch.setattr(fe.time, "sleep", lambda s: None)
     monkeypatch.setattr(fe.subprocess, "Popen", joined)
-    m.fps, m.log = 10, None
+    m.fps, m.log, m.side = 10, None, 3
     with pytest.raises(KeyboardInterrupt):
         m._join()
-    assert sent == [["cmd selectteam blue"], ["cmd join"]]
+    assert [c for c in sent if c] == [["cmd selectteam blue"], ["cmd join"]]
 
 
 def test_pictures_taken_while_turning_are_left_out():
@@ -240,3 +241,22 @@ def test_the_training_runs_through_and_the_eyes_load(tmp_path, monkeypatch):
     monkeypatch.setattr(ey.gentle, "Breather", lambda: lambda: None)
     ey.train(types.SimpleNamespace(data=tmp_path, out=tmp_path, epochs=2))
     assert isinstance(ey.Eyes(tmp_path / "eyes.pt", "cpu")(pics[0]), list)
+
+
+def test_no_label_call_has_more_than_eight_values():
+    """The game's language drops the ninth value silently: damage and kills were always 0 because of it."""
+    import re
+
+    _env()
+    bl = importlib.import_module("build_labels")
+    calls = re.findall(r"sprintf\((.*?)\)\);", bl.COMMAND, re.S)
+    assert len(calls) == 3
+    for call in calls:
+        depth = values = 0
+        quoted = False
+        for ch in call:
+            quoted ^= ch == '"'
+            depth += 0 if quoted else (ch == "(") - (ch == ")")
+            values += ch == "," and depth == 0 and not quoted
+        assert values + 1 <= 8, call
+        assert len(re.findall(r"%[a-z]", call)) == values
