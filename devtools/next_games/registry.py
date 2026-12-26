@@ -56,7 +56,7 @@ CATALOG = {"SuperTuxKart": "supertuxkart", "FlightGear": "flightgear", "MetaDriv
            "Luanti (Minetest)": "luanti-look", "Endless Sky": "endless-sky-screens", "Widelands": "widelands-world",
            "Crafter": "crafter-facing", "ViZDoom (Freedoom)": "vizdoom-monster", "CarRacing": "carracing-road",
            "NetHack": "nethack-neighbours", "Knights Archers Zombies": "kaz-danger", "Miniworld": "miniworld-box",
-           "LunarLander": "lunar-pad", "Google Research Football": "gfootball-ball", "MuJoCo humanoid (Gymnasium)": "mujoco-pose", "Armagetron Advanced": "armagetron-phase", "OpenArena": "openarena-arena", "Xonotic": "xonotic-arena", "Veloren": "veloren-time", "highway-env": "highway-lanes"}  # fmt: skip
+           "LunarLander": "lunar-pad", "Google Research Football": "gfootball-ball", "MuJoCo humanoid (Gymnasium)": "mujoco-pose", "Armagetron Advanced": "armagetron-phase", "OpenArena": "openarena-arena", "Xonotic": "xonotic-arena", "Veloren": "veloren-time", "highway-env": "highway-lanes", "Beyond All Reason": "bar-tank-commander"}  # fmt: skip
 EXTRA_DOCS = {"Xonotic": "docs/xonotic-task.md", "Google Research Football": "docs/gfootball-task.md",
               "Veloren": "devtools/veloren/setup_and_check.sh"}  # fmt: skip
 RESULTS_DIR = {"StarCraft II": "docs/starcraft2-results", "ConnectX": "docs/connectx-results",

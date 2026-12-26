@@ -116,6 +116,14 @@ least 30 points above random).
 RESULTS_V2
 
 
+## 🗣️ Missions in plain words
+
+Type what you want: **"collect 10 herbs in 5 minutes"**, **"beat three monsters, 2 tries"**, **"walk to the flag"**.
+The AI reads it, shows it back ("Collect 10 herbs. At most 3 tries and 5 minutes.") and only then starts. Words can only
+pick a mission the game supports and fill in its numbers: buying, trading, chatting or other players are refused, and a
+mission bigger than the limits is refused too. An OllaBridge language model can help read harder sentences; its answer
+is checked exactly the same way. Try it: `bot-ai mission "collect 10 herbs" --run`.
+
 ## For developers
 
 - Code: `src/bot_mmorpg/plugins/mission/`: `world.py` (the test world), `spec.py` (mission + limits), `memory.py`

@@ -37,7 +37,7 @@ While playing, they learn how AI really works.
 | 💻 Runs on your own PC | ✅ |
 | 🔓 Open source | ✅ |
 | ⚔️ AI Arena (watch two AIs compete) | 🟡 our bots already compete in tests; no arena screen yet |
-| 🗣️ Missions in plain words ("collect 10 wood") | 🟡 the Mission Manager exists; plain-language missions are planned |
+| 🗣️ Missions in plain words ("collect 10 herbs in 5 minutes") | ✅ first version in our mission world (`bot-ai mission "..."`, offline rules or an OllaBridge model, always checked and shown back first); 🟡 not in the app screen yet |
 | 🌐 Skills that carry over to new games | 🧪 research (Smart Base) |
 | 🧩 For developers: `bot-ai` command and `bot_mmorpg.engine` (Environment, Agent) | ✅ first version: list games and models, test AIs in our mission world, how to play each AI |
 
@@ -50,5 +50,7 @@ that too, the same honest way.
 - **Honest results**: the rule to pass is written before the test, the test runs once, fails are shown too.
 - **Safe sharing**: only approved models are shared; nothing leaves your PC unless you choose to share it.
 - **Simple words first**: technical details stay one click away, for those who want them.
+
+Next big idea (design only): the [AI Learning Lab](learning-lab/architecture.md): teachers, judges and coaches that work for many games.
 
 Plan for the next steps: [Evolution plan](claude-session-handoff.md) · How AIs are tested: [AI Lab](benchmarks.html).
