@@ -39,7 +39,7 @@ def ahead(maze: Maze, walls: set, x: float, z: float, way: int) -> float:
     return d
 
 
-def one(w, maze: Maze, takes: int) -> dict:
+def one(w, maze: Maze, takes: int, wide: float) -> dict:
     from PIL import Image
 
     rnd, out = (
@@ -50,7 +50,7 @@ def one(w, maze: Maze, takes: int) -> dict:
     for c in maze.cells():
         opened = maze.open(c)
         for _ in range(takes):
-            sx, sz = rnd.uniform(-0.4, 0.4, 2)
+            sx, sz = rnd.uniform(-wide, wide, 2)
             for way, (dx, dz) in enumerate(STEP):
                 turn = math.radians(rnd.uniform(-12, 12))
                 w.put(c, way, turn, (sx, sz))
@@ -74,6 +74,12 @@ def main(argv=None) -> int:
     ap.add_argument("--seeds", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--takes", type=int, default=2)
+    ap.add_argument(
+        "--wide",
+        type=float,
+        default=0.68,
+        help="metres off the middle, up to touching the wall (0.7)",
+    )
     ap.add_argument("--display", default=":94")
     a = ap.parse_args(argv)
     lo, hi = map(int, a.seeds.split("-"))
@@ -92,7 +98,7 @@ def main(argv=None) -> int:
                 t, maze = time.time(), Maze(s)
                 w.build(maze)
                 time.sleep(1.5)
-                d = one(w, maze, a.takes)
+                d = one(w, maze, a.takes, a.wide)
                 part = out / f"{s}.part.npz"
                 np.savez_compressed(part, **d)
                 part.rename(out / f"{s}.npz")
