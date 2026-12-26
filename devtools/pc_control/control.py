@@ -16,10 +16,11 @@ or the OllaBridge vision loop in vision_agent.py). Works with ANY game the owner
 Which games: policy.json lists some; the owner adds any game on that PC with BOTMMO_PC_GAMES=game.exe,other.exe (or *
 for every window that is not private). Input works only when the owner switched it on (BOTMMO_PC_CONTROL=1), only while
 that game window is in front, never with Alt or the Windows key (no Alt+F4, no Win+R).
-Games whose rules forbid bots (Genshin Impact, GTA V: policy.json "owner_named_only") work only when the owner names
+What each game allows (record, execute, ...) is in game_profiles/permissions.json, one place for all games.
+Games whose rules forbid bots (Genshin Impact, GTA V: execute "owner") work only when the owner names
 that exact game on that PC (BOTMMO_PC_GAMES=GenshinImpact.exe; * never includes them), on the owner's own account and at
 their own risk, single player only (owner, 2026-12-26). Competitive or anti-cheat-heavy online games ("never": Fortnite,
-Apex, Guild Wars 2, ...) are never touched. The app itself has no game limits; players use it at their own responsibility. Never anti-cheat, memory reading or injection. Every action goes to .dev-data/pc_control/audit.jsonl.
+Apex, Guild Wars 2, ...: record and execute "no") are never touched. The app itself has no game limits; players use it at their own responsibility. Never anti-cheat, memory reading or injection. Every action goes to .dev-data/pc_control/audit.jsonl.
 Stdlib only (ctypes), so the connector loads it even when the project's packages are broken.
 """
 
@@ -44,71 +45,79 @@ class ControlError(Exception):
     pass
 
 
+def _permissions():
+    """game_profiles/permissions.json through the shared, stdlib-only reader in src/bot_mmorpg/config."""
+    import importlib.util
+
+    name = "botmmo_game_permissions"
+    if name in sys.modules:
+        return sys.modules[name]
+    spec = importlib.util.spec_from_file_location(name, REPO / "src/bot_mmorpg/config/game_permissions.py")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod  # dataclasses look their module up here
+    spec.loader.exec_module(mod)
+    return mod
+
+
 def load_policy(path: Path = POLICY_FILE) -> dict:
+    """Private apps (policy.json) + every game's abilities (game_profiles/permissions.json), by program file."""
     p = json.loads(path.read_text(encoding="utf-8"))
-    p["_capture"] = {e.lower(): v for e, v in p.get("capture", {}).items()}
-    p["_input"] = {e.lower(): v for e, v in p.get("input", {}).items()}
-    p["_never"] = {e.lower() for e in p.get("never", [])}
+    gp = _permissions()
+    rules = gp.load()
+    p["_gp"], p["_rules"] = gp, rules
     p["_private"] = {e.lower() for e in p.get("private", [])}
-    p["_owner_only"] = {e.lower() for e in p.get("owner_named_only", [])}
+    p["_capture"], p["_input"], p["_owner_only"], p["_never"], p["_levels"] = {}, {}, set(), set(), {}
+    for gid in rules["games"]:
+        perms = gp.for_game(gid, rules)
+        g = rules["games"][gid]
+        info = {"game": g.get("name", gid), "game_id": gid, "scope": g.get("scope", ""), "why": g.get("why", "")}
+        for exe in g.get("executables", []):
+            e = exe.lower()
+            rec, ex = perms["record"].level, perms["execute"].level
+            p["_levels"][e] = (rec, ex, info)
+            if rec == "yes":
+                p["_capture"][e] = info
+            if ex == "yes":
+                p["_input"][e] = info
+            if "owner" in (rec, ex):
+                p["_owner_only"].add(e)
+            if rec == "no" and ex == "no":
+                p["_never"].add(e)
     return p
 
 
 def owner_games() -> set:
     """The games the owner allowed on this PC: BOTMMO_PC_GAMES=a.exe,b.exe or * (every window that is not private)."""
-    return {
-        g.strip().lower()
-        for g in os.environ.get("BOTMMO_PC_GAMES", "").split(",")
-        if g.strip()
-    }
+    return {g.strip().lower() for g in os.environ.get("BOTMMO_PC_GAMES", "").split(",") if g.strip()}
 
 
 def check(exe: str, action: str, policy: dict | None = None) -> dict:
-    """Raise ControlError unless policy allows `action` ('capture' or 'input') on this executable."""
+    """Raise ControlError unless `action` ('capture' = record, 'input' = execute) is allowed on this program file."""
+    if action not in ("capture", "input"):
+        raise ControlError(f"unknown action {action!r}")
     policy = policy or load_policy()
     e = Path(exe).name.lower()
-    if e in policy["_never"]:
-        raise ControlError(
-            f"{e} is on the never list: its rules forbid bots or it has anti-cheat; no tool touches it"
-        )
     if e in policy["_private"]:
-        raise ControlError(
-            f"{e} is a private app (policy.json 'private'): it is never seen or driven"
-        )
+        raise ControlError(f"{e} is a private app (policy.json 'private'): it is never seen or driven")
+    rec, ex, info = policy["_levels"].get(e, ("ask", "ask", {"game": e, "game_id": None, "scope": "", "why": ""}))
+    level = rec if action == "capture" else ex
+    ability = "record" if action == "capture" else "execute"
     mine = owner_games()
-    if e in policy["_owner_only"]:
-        # its rules forbid bots: only when the owner names this exact game on this PC (never by *), on their own
-        # account and at their own risk, single player only; we never work around the game's protection
-        if e not in mine:
-            raise ControlError(
-                f"{e} forbids bots in its rules: only the owner can allow it, by naming it exactly on this PC "
-                f"(BOTMMO_PC_GAMES={e}; * does not include it). Their own account and risk; single player only"
-            )
-    owner = e in mine or ("*" in mine and e not in policy["_owner_only"])
-    if action == "capture":
-        if e not in policy["_capture"] and e not in policy["_input"] and not owner:
-            raise ControlError(
-                f"{e} is not a listed game window; the owner adds a game on this PC with BOTMMO_PC_GAMES={e}"
-            )
-        return (
-            policy["_capture"].get(e)
-            or policy["_input"].get(e)
-            or {"game": e, "scope": "owner's choice (BOTMMO_PC_GAMES)"}
+    named, star = e in mine, "*" in mine
+    if level == "no":
+        raise ControlError(f"{e} is on the never list for {ability} (game_profiles/permissions.json): {info.get('why') or 'its rules forbid it'}")  # fmt: skip
+    if level == "owner" and not named:
+        raise ControlError(
+            f"{e} forbids bots in its rules: only the owner can allow it, by naming it exactly on this PC "
+            f"(BOTMMO_PC_GAMES={e}; * does not include it). Their own account and risk; single player only"
         )
-    if action == "input":
-        if e not in policy["_input"] and not owner:
-            raise ControlError(
-                f"{e} may not receive input; the owner allows it on this PC with BOTMMO_PC_GAMES={e}"
-            )
-        if os.environ.get("BOTMMO_PC_CONTROL") != "1":
-            raise ControlError(
-                "input is off: the owner switches it on with BOTMMO_PC_CONTROL=1 on this PC"
-            )
-        return policy["_input"].get(e) or {
-            "game": e,
-            "scope": "owner's choice (BOTMMO_PC_GAMES)",
-        }
-    raise ControlError(f"unknown action {action!r}")
+    if level == "ask" and not (named or star):
+        if action == "capture":
+            raise ControlError(f"{e} is not a listed game window; the owner adds a game on this PC with BOTMMO_PC_GAMES={e}")  # fmt: skip
+        raise ControlError(f"{e} may not receive input; the owner allows it on this PC with BOTMMO_PC_GAMES={e}")
+    if action == "input" and os.environ.get("BOTMMO_PC_CONTROL") != "1":
+        raise ControlError("input is off: the owner switches it on with BOTMMO_PC_CONTROL=1 on this PC")
+    return {**info, "scope": info.get("scope") or ("owner's choice (BOTMMO_PC_GAMES)" if level != "yes" else "")}
 
 
 def audit(entry: dict) -> None:

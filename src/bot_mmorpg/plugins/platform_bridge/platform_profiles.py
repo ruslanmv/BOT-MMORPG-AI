@@ -264,10 +264,19 @@ _CONNECTOR_LIST: list[Connector] = [
 
 CONNECTORS: dict[str, Connector] = {c.connector_id: c for c in _CONNECTOR_LIST}
 
-_STEAM_GTA6_BLOCK = (
-    "No Steam/PC release of GTA VI verified as of 2026-12-11. Re-check the publisher's "
-    "official store pages before enabling; do not assume a console model transfers."
-)
+
+def _not_released(game_id: str) -> dict[str, str]:
+    """Platforms a game is not out on yet: data in game_profiles/permissions.json ("not_released_on"), not code.
+    Edit that file (or your own permissions file) when a release is verified."""
+    from bot_mmorpg.config import game_permissions
+
+    try:
+        return dict(
+            game_permissions.load()["games"].get(game_id, {}).get("not_released_on", {})
+        )
+    except (OSError, ValueError):
+        return {}
+
 
 GAMES: dict[str, GameProfile] = {
     g.game_id: g
@@ -297,7 +306,7 @@ GAMES: dict[str, GameProfile] = {
             game_id="gta_vi",
             name="Grand Theft Auto VI",
             platforms={"ps5": "Single-player"},
-            blocked_platforms={"steam_pc": _STEAM_GTA6_BLOCK},
+            blocked_platforms=_not_released("gta_vi"),
             permitted_modes=("visual_only",),
             prohibited_modes=(
                 "simulator_teacher",
