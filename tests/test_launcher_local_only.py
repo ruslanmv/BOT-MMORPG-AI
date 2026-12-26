@@ -368,3 +368,29 @@ def test_ollabridge_cloud_is_set_up_with_a_pairing_code_not_a_key(
         and "ollabridge_pair," in rust
         and "/device/pair-simple" in rust
     )
+
+
+def test_after_pairing_the_player_can_choose_an_ollabridge_model():
+    """Owner 2026-12-26: once paired, fetch the models so a special model can be chosen (Automatic stays default)."""
+    html = (ROOT / "tauri-ui" / "index.html").read_text(encoding="utf-8")
+    js = (ROOT / "tauri-ui" / "main.js").read_text(encoding="utf-8")
+    rust = (ROOT / "src-tauri" / "src" / "main.rs").read_text(encoding="utf-8")
+    assert (
+        'id="settings-ob-model"' in html
+        and "Automatic (the first model OllaBridge lists)" in html
+    )
+    assert (
+        'invoke("ollabridge_models", { provider })' in js
+        and 'invoke("save_ollabridge_model", { model })' in js
+    )
+    assert (
+        'p === "ollabridge_cloud" && config.ollabridge_signed_in' in js
+    )  # Cloud: the list appears once paired
+    for name in (
+        "async fn ollabridge_models(",
+        "fn save_ollabridge_model(",
+        "ollabridge_models,",
+        "save_ollabridge_model,",
+    ):
+        assert name in rust
+    assert '"OLLABRIDGE_MODEL"' in rust and "fn is_ollabridge_model_name" in rust

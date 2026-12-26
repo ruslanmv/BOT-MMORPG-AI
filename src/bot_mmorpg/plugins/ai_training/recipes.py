@@ -62,7 +62,8 @@ GENRE_RECIPES: dict[str, dict[str, Any]] = {
         "your character.",
         "avoid": "Answers that only appear a few times (rare menus): record each "
         "one on purpose.",
-        "record": "Open every menu a few times in two or more play sessions.",
+        "record": "Open every menu a few times in two or more play sessions. For pickups, "
+        "keep the moments before your character covers the item and after the bag changes.",
         "evidence": [
             "Flare screens: 90/90 on a new play session",
             "NetHack neighbours: 3384/3473 in new dungeons",
