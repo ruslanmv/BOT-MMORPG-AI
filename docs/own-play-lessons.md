@@ -47,3 +47,10 @@ administrator, the app does not), camera not saved (controller), a menu recorded
 ## Still to build
 1. Memory: several pictures in a row instead of one, and the current step of the task (lesson 3 needs it).
 2. The Veloren window player for the proof above (picture in, keys out, our own offline world).
+
+## Walking lessons: the network that passed in Veloren
+
+`devtools/own_play/walk_net.py` trains the small network of `docs/veloren-picture-walk-task.md` (20 of 20 there) on the
+player's own walks. It learns the average camera turn of the next half second, because a person moves the mouse in bursts,
+and reports how well it predicts pieces it never saw, next to never turning. For a good walking lesson record the same way
+several times, start a little wrong each time, and now and then drift off and come back.
