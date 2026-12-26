@@ -2,7 +2,7 @@
  "schema": "benchmark-results.v1",
  "about": "Every AI result we may publish, read from existing evidence by devtools/benchmarks/build.py. Each result belongs to its own game and test; results of different games are never added up into one score.",
  "counts": {
-  "passed": 48,
+  "passed": 49,
   "failed": 9,
   "improving": 2,
   "blocked": 1
@@ -953,6 +953,27 @@
    "video": "autoteach-veloren-time.mp4",
    "evidence": {
     "library": "games.html#game=veloren-time"
+   }
+  },
+  {
+   "id": "veloren-long-walk",
+   "game": "Veloren: the picture walker",
+   "agent": "Veloren: the picture walker (one learned route)",
+   "source": "game-library",
+   "method": "learned AI",
+   "verdict": "passed",
+   "headline": "11 / 12 walks",
+   "detail": "reached the goal from 11 of 12 new starts; hold W got 1, a fixed turn 0. Rule written before: at least 8, and at least 4 more than the better simple player",
+   "note": "(a real final test, run once, network frozen; one route only)",
+   "what_it_does": "A small AI walks a 73-second route in Veloren from the game picture alone, holding W and turning the mouse.",
+   "maturity": "ready",
+   "playable": true,
+   "download": "https://huggingface.co/ruslanmv/autoteach-veloren-long-walk",
+   "game_link": "https://veloren.net/",
+   "cover": "images/catalog/veloren-long-walk.jpg",
+   "video": "https://huggingface.co/ruslanmv/autoteach-veloren-long-walk/resolve/main/evidence.mp4",
+   "evidence": {
+    "library": "games.html#game=veloren-long-walk"
    }
   },
   {
