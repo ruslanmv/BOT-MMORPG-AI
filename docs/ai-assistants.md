@@ -1,21 +1,117 @@
-# Using AI assistants on BOT-MMORPG-AI (Claude, ChatGPT/Codex, Gemini)
+# Using AI assistants on BOT-MMORPG-AI
 
-Any assistant can help improve this project. They all get the same two things:
+Start with [AGENTS.md](../AGENTS.md) and [CLAUDE.md](../CLAUDE.md). Use a trusted
+checkout on a branch from `ultimate`. Target pull requests at `ultimate`.
 
-1. **The rules:** `CLAUDE.md` (full) and `AGENTS.md` (short, for every assistant).
-2. **The project connector:** `devtools/claude_connector/server.py`, a standard **MCP** server
-   (stdio, Python standard library only). The folder is called `claude_connector` for history;
-   nothing in it is Claude-specific.
+| Client | Connection | Access |
+|---|---|---|
+| Claude Code | Project `.mcp.json` | Local developer tools after project approval |
+| Codex CLI or IDE | Project `.codex/config.toml` | Same local developer tools in a trusted project |
+| Gemini CLI | Project `.gemini/settings.json` | Same local developer tools |
+| ChatGPT with GitHub | Select the GitHub plugin and specify the branch or PR | Repository access according to GitHub permissions |
+| ChatGPT with a private MCP connection | `devtools/chatgpt_connector.py` | Read a committed AutoTeach snapshot and estimate batch storage |
+| Other local MCP clients | `python devtools/claude_connector/server.py` over stdio | Local developer tools |
 
-| Assistant | Reads rules from | Connector config in this repo | Notes |
-|---|---|---|---|
-| Claude Code | `CLAUDE.md` | `.mcp.json` | Loaded automatically |
-| OpenAI Codex (CLI / IDE) | `AGENTS.md` | `.codex/config.toml` | If your version ignores project config, copy the block into `~/.codex/config.toml` with the absolute path |
-| Gemini CLI | `GEMINI.md` (imports `AGENTS.md`) | `.gemini/settings.json` | Run `gemini` from the repo root; `/mcp` lists the tools |
-| ChatGPT (web/desktop app) | paste or attach `AGENTS.md` | — | The web app only talks to *remote* HTTPS MCP servers. Our connector is local on purpose (it runs tests, starts the backend and reads local data). Use Codex for local work, or run a stdio→HTTP bridge on **loopback only**; never expose it to the internet |
-| Any other MCP client (Cursor, VS Code, …) | `AGENTS.md` | point it at `python devtools/claude_connector/server.py` | Working directory = repo root |
+## Install the optional AutoTeach review plugin
 
-Optional environment variables (all clients): `BOTMMO_PYTHON` (interpreter with torch, default
+The two manifests under `plugins/autoteach/` share one review workflow. It uses
+the tools available in your session. Installing it grants no additional access.
+
+**Claude Code** — run from the project root and use `/mcp` to check the project
+connection. Invoke `/autoteach:review-autoteach` in the session.
+
+```bash
+claude plugin validate ./plugins/autoteach
+claude --plugin-dir ./plugins/autoteach
+```
+
+**Codex and ChatGPT desktop** — select the BOT-MMORPG-AI project marketplace and
+install AutoTeach in a client that supports local plugins. To register and test
+the marketplace in the Codex CLI, run these commands from the repository root.
+
+```bash
+codex plugin marketplace add .
+codex plugin add autoteach@bot-mmorpg-ai
+codex plugin list
+codex mcp list
+```
+
+Restart the client and ask it to use AutoTeach to check offline replay parity.
+If project MCP configuration is unavailable, register the local server with
+absolute paths to Python and `devtools/claude_connector/server.py`. Use a single
+registration per client. See the [OpenAI packaging guide](https://developers.openai.com/plugins/build/plugins)
+and [Claude Code plugin guide](https://code.claude.com/docs/en/plugins).
+
+## Local development
+
+The existing `bot-mmorpg-dev` server uses the Python standard library. Run the
+client from the repository root with `python` on PATH. The server runs probes
+in the project's `.venv` or the interpreter selected by `BOTMMO_PYTHON`.
+Keep this server local. It can run tests, inspect private jobs and perform
+privileged operations. Never connect it to a tunnel or public endpoint.
+
+Try `project_map`, then `environment_check`. For [AutoTeach Lite](autoteach-lite.md)
+use the following tools.
+
+| Tool | Example arguments | Result |
+|---|---|---|
+| `autoteach_benchmark` | `{"frames": 16, "repeat_run": 2}` | CPU replay, logit and action checks, timings, encoder frame counts |
+| `autoteach_coverage` | `{}` | Eligible games and package counts from the local registry |
+| `run_tests` | `{"target": "tests/unit/test_autoteach_lite.py"}` | Focused regression results |
+
+The benchmark accepts 8–64 frames and 1–8 copies per random frame. It has a
+180-second timeout. Coverage measures catalog entries only. Verify release
+digests, training history and task evidence independently.
+
+## ChatGPT review connector
+
+For ordinary PR review, the GitHub plugin can read the specified revision.
+For a narrower private connection, the separate `bot-mmorpg-review` server
+exposes only `search`, `fetch` and `autoteach_estimate`. At startup it reads
+five guides and six Python sources from the current Git commit. All subsequent
+requests use this in-memory snapshot. It accepts document IDs returned by
+search and has no access to the developer tool registry. Check the commit
+before connecting and restart after changing revisions. Links point to that
+commit on GitHub, so use a revision available in the repository.
+
+Run with Git and uv installed. The first run downloads the isolated MCP SDK
+declared in the script. It does not change the app environment.
+
+```bash
+uv run --script devtools/chatgpt_connector.py
+# For a local MCP inspector, use http://127.0.0.1:8765/mcp
+uv run --script devtools/chatgpt_connector.py --http
+```
+
+Choose one transport per process. ChatGPT web cannot reach a loopback URL
+directly. If your workspace supports [Secure MCP Tunnel](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels),
+use a private stdio profile. Set the tunnel ID and control-plane credential
+outside the repository using the provider's instructions. Replace the path
+below with the absolute path to this checkout.
+
+```bash
+tunnel-client init --sample sample_mcp_stdio_local --profile autoteach-review \
+  --tunnel-id "$TUNNEL_ID" \
+  --mcp-command "uv run --script /absolute/path/to/BOT-MMORPG-AI/devtools/chatgpt_connector.py"
+tunnel-client doctor --profile autoteach-review --explain
+tunnel-client run --profile autoteach-review
+```
+
+In ChatGPT Plugins, add a custom MCP server, choose **Tunnel**, select that
+tunnel and verify the three tool names. Follow the [connection guide](https://developers.openai.com/plugins/deploy/connect-chatgpt)
+for account and workspace requirements. The script has no public authentication
+layer. Keep it private. Nothing in this repo provisions credentials, launches
+a tunnel or deploys a service.
+
+Try “Find the AutoTeach Lite guide, cite its revision and estimate storage for
+9,000 RGB images at 480 × 270 with batches of 16.” A correct estimate gives
+24,883,200 bytes for one normalized batch. Actual process memory includes other
+allocations. Requests to run tests or publish a model should be unavailable
+through the review server.
+
+## Other local integrations
+
+Optional local environment variables include `BOTMMO_PYTHON` (interpreter with torch, default
 `.venv`), `BOTMMO_SIDECAR_URL` + `BOTMMO_SIDECAR_TOKEN` (inspect a running app),
 `BOTMMO_OLLABRIDGE_CLOUD_KEY`, `BOTMMO_SONIC_URL` + `BOTMMO_SONIC_API_KEY`,
 `BATTLESNAKE_ENGINE` (path to the Battlesnake rules CLI), `BOTMMO_BATTLECODE_DIR` (Battlecode

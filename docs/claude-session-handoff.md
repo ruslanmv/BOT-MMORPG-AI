@@ -469,3 +469,10 @@ product** (players' own PC, own responsibility); MMORPG training is the priority
 - **Waiting for the owner:** CarRacing v2 (the new visible-wobble test on 2026-12-25 passed narrowly and v2 is published; the new video is with the Studio); one Rocket League match
   started by hand from the RLBot window; Veloren play sessions; a branch name without "claude".
 - **Studio:** makes a Luanti "chop a tree" player on its own branch, so this session leaves Luanti alone.
+
+## App check 2026-12-26 (owner: "all buttons work, and it can create models")
+- `devtools/ui_checks/click_all_buttons.js`: every button on the 7 original tabs and 6 Settings tabs clicked (29 + 6), no page errors; `tests/test_ui_click_all_buttons.py`, `test_original_ui_buttons.py`, `test_teach_play.py`: 41 passed.
+- Premium screens (teach to play, what should your AI learn, model store, launcher): no page errors.
+- **Real model creation through the app's own buttons** (`readme_shots.js` with a fresh `premium_sidecar.py`): approved plan -> 150 teacher episodes -> training -> test -> one improvement round -> export -> `review_ready`, registered in ModelHub for review, not activated. Test on held-out seeds: 25 % vs 10 % random, gate accepted, offline export parity exact.
+- Lesson: with another training on the same 4 cores the "Quick" plan's 900 s wall-time limit stops the run (correctly: partial runs are never registered). Run app tests with the processor free.
+- `setup_checks.js` needs `setup_sidecar.py` and a fresh data root (a running job from an earlier try takes over the Premium view); `mstore.js` still looks for the Flare card in the default view, which now lives under 🧪 Test worlds (check script out of date, not the app).

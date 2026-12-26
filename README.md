@@ -571,6 +571,10 @@ weights = [4.5, 0.1, 0.1, 0.1, 1.8, 1.8, 0.5, 0.5, 0.2, ...]
 
 <p align="center"><img src="docs/images/teach-to-play.png" alt="The four steps: Teach, Train, Check, Play" width="620"></p>
 
+**▶ Now your AI plays.** Touch any key or press **F9** and you are back in control.
+
+<p align="center"><img src="docs/images/teach-playing.png" alt="Your AI is playing your game; press Stop or F9 to take over" width="520"></p>
+
 **🎥 Playing on PS5 or Switch?** Plug in a capture card like Elgato, then pick it in **Settings → Capture card**.
 
 <p align="center"><img src="tauri-ui/images/diagram-console-capture.svg" alt="Console to capture card, card to TV and PC" width="640"></p>
@@ -581,7 +585,7 @@ weights = [4.5, 0.1, 0.1, 0.1, 1.8, 1.8, 0.5, 0.5, 0.2, ...]
 
 **🛒 Get ready-made AIs.** Open **ModelHub → Download models**, pick one, press **Download**.
 
-<p align="center"><img src="docs/images/model-store/store-test-worlds.png" alt="ModelHub: download ready-made AI models" width="720"></p>
+<p align="center"><img src="docs/images/model-store/store-all.png" alt="ModelHub: download ready-made AI models, with game pictures" width="720"></p>
 
 **🎮 Tested on free games.** Here is our AI on pictures it never saw before. ✓ means it was right.
 

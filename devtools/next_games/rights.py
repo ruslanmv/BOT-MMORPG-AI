@@ -14,8 +14,10 @@ is published - models, videos, screenshots, store pages or promotion.
   🔴 restricted             online games whose terms forbid bots: WE never publish anything for them (no models,
                             videos, screenshots, pages or promotion). The app still works with them: players may
                             record, train and run models on their own PC at their own responsibility under the
-                            game's terms. Our own sessions may train locally on recorded gameplay, but never send
-                            bot input into those online games (CLAUDE.md).
+                            game's terms. Our own sessions may train locally on recorded gameplay. They send input to such a
+                            game only when the owner names it on their own PC, single player, at the owner's risk
+                            (game_profiles/permissions.json, execute "owner"; CLAUDE.md), and never to competitive
+                            games with anti-cheat (execute "no").
 
 The software licence (e.g. a simulator under MIT) is recorded separately from the franchise IP (characters,
 names, art, music), because an open-source simulator does not license the franchise.

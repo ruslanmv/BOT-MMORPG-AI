@@ -127,10 +127,9 @@ small built-in-bot games (ConnectX, Geese, RPS, Planet Wars) are quick test worl
 - **ViZDoom play (2026-12-21): FAIL.** A 97%-accurate "where is the monster" model + a fixed turn/shoot rule got 5.75 kills vs spin-and-shoot 4.55 (needed +2.0; won 14/20 games). A great watch model does not make a strong player by itself: the rule only aims, it cannot manage ammo or threats behind. The Miniworld recipe works when "where is the target" is the whole task; for shooters add more inputs or learn the moves.
 - **SuperTuxKart Kart Pilot (G02c, 2026-12-21): PASS** 3/6 unseen laps, mean progress 0.672 vs straight 0.189 (no rescue), after two failed tries (2/6 with rescues, 0/6). What made the difference: (1) a top-down **minimap** next to the 3D picture (the same reason CarRacing worked); (2) **mistakes injected while recording** (DART) so recovery is in the data from the first round, plus the countdown; (3) a **frozen pretrained encoder** + 4-frame memory; (4) the student chosen by a **short real drive** on validation tracks, not by picture accuracy. One round of data (20 laps, ~16k steps) was enough; no DAgger round was needed.
 
-
-
 ## AutoTeach training memory (2026-12-21)
 
+Converting a full uint8 split to float32 adds four times its frame storage. Normalize stacked batches instead. Raw episodes still occupy RAM. The [AutoTeach Lite measurements](autoteach-lite.md) show that checking for identical consecutive frames reduced CPU replay time on repeated pairs but cost time on all-new frames. Keep that check opt-in and advance the temporal window even on a repeat.
 Converting a full uint8 split to float32 adds four times its frame storage. Normalize stacked batches instead. Raw episodes still occupy RAM. The [AutoTeach Lite handoff](autoteach-lite.md) includes the offline timing probe and limits of synthetic evidence.
 - **AutoTeach Lite compact batches (PR #194, verified 2026-12-23):** keeping frames uint8 and normalising per batch cut peak training memory by 36% (ViZDoom) and 41% (Luanti) with identical held-out scores and slightly faster training. Measure each mode in its own process; the gain grows with frame size. Watch for drift between `src/` and `versions/0.01/` copies (the packaged app imports the latter).
 - **Reference audit (2026-12-23):** 27 approved packages, 23 games, 4 runnable. Bundle manifests from `train_from_sim` say `game_id: custom`, so game identity has to come from the catalog; provenance (job, revision, environment, resources) was never recorded. New trainings now write `training-provenance.v1`.
@@ -250,3 +249,12 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
 - **Record mistakes and their repair:** every start a little wrong, and a push of the mouse every few seconds.
 - **Put the character at the start with the server's own command** instead of walking back: faster, and no getting stuck.
 - One route learned says nothing about other routes; see the checks after the final in the task page.
+- **Mission Manager v1 (2026-12-26): networks that average the whole picture cannot walk.** MobileNetV3, MobileNetV3 + TCN
+  and EfficientNet + LSTM all failed (0-8 % of missions) and got stuck 14-27 times per mission. Keeping a 3 x 3 map of the
+  picture instead of one global average (plus bigger pictures and two rounds of lessons from the student's own mistakes)
+  took MobileNetV3 to 80 % on fight and travel check worlds. For anything that must go *somewhere*, keep where things are.
+- **Check label alignment for events:** an event of a step shows in the picture after the step. Training on the picture
+  before it gave F1 0.11; aligned, the same network got 0.78 on new worlds.
+- **Do not train while the app's own test runs:** the "Quick" plan's 15-minute limit stopped an app test that shared the
+  processor with another training (correctly, nothing was saved). Pause other work (kill -STOP / -CONT) for app tests.
+

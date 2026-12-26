@@ -1,0 +1,12 @@
+{
+  "name": "bot-mmorpg-ai",
+  "interface": { "displayName": "BOT-MMORPG-AI" },
+  "plugins": [
+    {
+      "name": "autoteach",
+      "source": { "source": "local", "path": "./plugins/autoteach" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Developer Tools"
+    }
+  ]
+}

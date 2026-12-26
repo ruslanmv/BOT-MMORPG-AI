@@ -58,6 +58,9 @@ def find_place(g, seed, version=1):
     for cx, cz in [(0, 0), (260, 0), (0, 260), (-260, 0), (0, -260), (400, 400), (-400, -400)]:  # fmt: skip
         s = g.cmd("surface", x=cx, z=cz, r=R, y0=-4, y1=76, timeout=150)
         h = np.array(s["heights"], int).reshape(2 * R + 1, 2 * R + 1)  # h[z, x]
+        h[
+            h >= 75
+        ] = -1  # the map was read up to height 76: a top there is a taller mountain, not a plateau
         good = np.argwhere((h >= 1) & (h <= 70))
         if len(good) < 2000:
             continue
@@ -154,6 +157,32 @@ class Simple:
         self.hand.live = False
 
 
+class Student(Simple):
+    """The trained walker (learn.py): sees only the picture, decides turn / walk / jump 10 times a second."""
+
+    def __init__(self, g, kind, seed, model):
+        super().__init__(g, kind, seed)
+        import torch
+
+        from learn import Walker
+
+        self.net = Walker().eval()
+        self.net.load_state_dict(torch.load(model, weights_only=True))
+
+    def step(self, rgb, t):
+        from PIL import Image
+
+        small = np.asarray(Image.fromarray(rgb).resize((160, 90), Image.BILINEAR))
+        turn, walk, jump = self.net.stream(small)
+        yaw, _ = self.hand.now()
+        self.hand.aim(yaw + turn, 8.0)
+        self.keys(*(["w"] if walk else []), *(["space"] if jump else []))
+        return None
+
+
+STUDENT_MODEL = None
+
+
 def one(place, kind, out, display):
     with tempfile.TemporaryDirectory(prefix="walk-") as tmp, World(tmp, place["seed"], view_range=100, display=display, port=30000 + int(display[1:])) as g:  # fmt: skip
         g.cmd("survey", timeout=90, x=place["x"], z=place["z"], r=60, spots=1)
@@ -161,7 +190,12 @@ def one(place, kind, out, display):
         time.sleep(5)
         x, y, z = place["goal"]
         g.quest("goal", x=x, y=y, z=z, r=REACH)
-        p, t0, trace, next_look = Simple(g, kind, place["seed"]), time.time(), [], 0.0
+        p = (
+            Student(g, kind, place["seed"], STUDENT_MODEL)
+            if kind == "student"
+            else Simple(g, kind, place["seed"])
+        )
+        t0, trace, next_look = time.time(), [], 0.0
         while (t := time.time() - t0) < SECONDS:
             m = p.step(g.shot(), t)
             if (
@@ -190,6 +224,7 @@ def main() -> int:
     ap.add_argument("--seeds")
     ap.add_argument("--places")
     ap.add_argument("--player", default="run")
+    ap.add_argument("--model", help="--player student: the trained walker (learn.py)")
     ap.add_argument("--only")
     ap.add_argument(
         "--worlds",
@@ -212,6 +247,8 @@ def main() -> int:
             out.write_text(json.dumps(rows, indent=1))
         return 0
     out.mkdir(parents=True, exist_ok=True)
+    global STUDENT_MODEL
+    STUDENT_MODEL = a.model
     only = {int(v) for v in a.only.split(",")} if a.only else None
     for place in json.loads(Path(a.places).read_text()):
         if only is None or place["seed"] in only:

@@ -1,34 +1,5 @@
 {
-  "_about": "Which windows the pc_control tools may see (capture) and drive (input). Any game: the owner names games on each PC with BOTMMO_PC_GAMES (comma-separated .exe names, or * for every window that is not private) and switches input on with BOTMMO_PC_CONTROL=1. 'private' apps are never seen or driven (privacy). 'owner_named_only' = games whose rules forbid bots, driven only when the owner names that exact .exe in BOTMMO_PC_GAMES (never by *), on the owner's own account and risk, single player only (owner, 2026-12-26); 'never' = competitive or anti-cheat-heavy online games: nothing touches them; the app itself has no game limits. Every action is logged to .dev-data/pc_control/audit.jsonl.",
-  "capture": {
-    "sc2_x64.exe": {
-      "game": "StarCraft II",
-      "note": "official AI API games; publish nothing without the owner's review"
-    },
-    "pyrogenesis.exe": {
-      "game": "0 A.D."
-    },
-    "fgfs.exe": {
-      "game": "FlightGear"
-    },
-    "veloren-voxygen.exe": {
-      "game": "Veloren"
-    },
-    "rocketleague.exe": {
-      "game": "Rocket League",
-      "note": "RLBot offline matches only; research_only"
-    }
-  },
-  "input": {
-    "dota2.exe": {
-      "game": "Dota 2",
-      "scope": "menus of LOCAL bot lobbies only (PLAY DOTA, Custom Lobbies, Create, broadcast channel, Start, Back to Lobby); never matchmaking; heroes are played by Valve's bot API"
-    },
-    "spring.exe": {
-      "game": "Beyond All Reason",
-      "scope": "our offline AI-vs-AI matches"
-    }
-  },
+  "_about": "Private apps the pc_control tools never see or drive (privacy), whatever any other file says. What the tools may do with each GAME (record, execute, ...) is in game_profiles/permissions.json, one place for all games (owner, 2026-12-26). The owner switches input on per PC with BOTMMO_PC_CONTROL=1 and names games with BOTMMO_PC_GAMES. Every action is logged to .dev-data/pc_control/audit.jsonl.",
   "private": [
     "chrome.exe",
     "msedge.exe",
@@ -76,23 +47,5 @@
     "startmenuexperiencehost.exe",
     "shellexperiencehost.exe",
     "textinputhost.exe"
-  ],
-  "owner_named_only": [
-    "GenshinImpact.exe",
-    "YuanShen.exe",
-    "HoYoPlay.exe",
-    "GTA5.exe",
-    "GTA5_Enhanced.exe",
-    "PlayGTAV.exe"
-  ],
-  "never": [
-    "Gw2-64.exe",
-    "Gw2.exe",
-    "FortniteClient-Win64-Shipping.exe",
-    "r5apex.exe",
-    "Warframe.x64.exe",
-    "PathOfExile.exe",
-    "aces.exe",
-    "WorldOfTanks.exe"
   ]
 }

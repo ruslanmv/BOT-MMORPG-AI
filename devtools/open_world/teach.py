@@ -85,10 +85,18 @@ def lesson(place, out: Path, display: str, mistakes: float, seed: int):
     with tempfile.TemporaryDirectory(prefix="teach-") as tmp, W.World(tmp, place["seed"], view_range=100, display=display, port=port) as g:  # fmt: skip
         s = g.cmd("surface", x=cx, z=cz, r=r, y0=-4, y1=76, timeout=240)
         h = np.array(s["heights"], int).reshape(2 * r + 1, 2 * r + 1)
-        way = shortest(h, (sz - cz + r, sx - cx + r), (gz - cz + r, gx - cx + r))
-        if way is None:
+        h[
+            h >= 75
+        ] = -1  # the map was read up to height 76: a top there is a taller mountain, not a plateau
+
+        def plan(z0, x0):
+            cells = shortest(h, (z0, x0), (gz - cz + r, gx - cx + r))
+            return None if cells is None else [(x + cx - r + 0.5, z + cz - r + 0.5, h[z, x]) for z, x in cells]  # fmt: skip
+
+        pts = plan(sz - cz + r, sx - cx + r)
+        if pts is None:
             return {"seed": place["seed"], "error": "no way on the map"}
-        pts = [(x + cx - r + 0.5, z + cz - r + 0.5, h[z, x]) for z, x in way]
+        replans, best, best_t, back_until = 0, 1e9, 0.0, -1.0
         g.cmd("look", x=sx, y=place["y"], z=sz, yaw=place["yaw"], pitch=0.14)
         time.sleep(5)
         g.quest("goal", x=gx, y=gy, z=gz, r=W.REACH)
@@ -105,13 +113,41 @@ def lesson(place, out: Path, display: str, mistakes: float, seed: int):
                 if w["done"]:
                     break
                 px, pz = w["x"], w["z"]
-                # the point of the way 5 blocks ahead of the nearest one
-                near = min(
-                    range(len(pts)),
-                    key=lambda i: (pts[i][0] - px) ** 2 + (pts[i][1] - pz) ** 2,
+                # the point of the way 3 blocks ahead of the nearest one, searched just around where we were
+                window = range(max(0, k - 3), min(len(pts), k + 20))
+                k = min(
+                    window, key=lambda i: (pts[i][0] - px) ** 2 + (pts[i][1] - pz) ** 2
                 )
-                k = max(k, near)
-                tx, tz, ty = pts[min(len(pts) - 1, k + 5)]
+                if len(pts) - k < best - 0.5:
+                    best, best_t = len(pts) - k, t
+                lost = (pts[k][0] - px) ** 2 + (pts[k][1] - pz) ** 2 > 9 or w[
+                    "y"
+                ] < pts[k][2] - 2.5
+                if (t - best_t > 3.0 or lost) and t > back_until + 1.0:
+                    # stuck, off the way, or in a hollow the map did not show: step back and plan again from here
+                    z0, x0 = round(pz - 0.5) - cz + r, round(px - 0.5) - cx + r
+                    if not lost:  # stuck in place: the next squares are not walkable after all (an overhang, a lip)
+                        for q in pts[k + 1 : k + 3]:
+                            bz, bx = (
+                                int(q[1] - (cz - r) - 0.5),
+                                int(q[0] - (cx - r) - 0.5),
+                            )
+                            if (
+                                (bz, bx) != (z0, x0)
+                                and 0 <= bz < h.shape[0]
+                                and 0 <= bx < h.shape[1]
+                            ):
+                                h[bz, bx] = -1
+                    new = (
+                        plan(z0, x0)
+                        if 0 <= z0 < h.shape[0] and 0 <= x0 < h.shape[1]
+                        else None
+                    )
+                    if new:
+                        pts, k = new, 0
+                    replans += 1
+                    best, best_t, back_until = 1e9, t, t + 0.6
+                tx, tz, ty = pts[min(len(pts) - 1, k + 3)]
                 want = math.degrees(math.atan2(-(tx - px), tz - pz))
                 turn = wrap(math.degrees(w["yaw"]) - want)  # + = turn right
                 if (
@@ -128,7 +164,8 @@ def lesson(place, out: Path, display: str, mistakes: float, seed: int):
                 )
                 still = 0 if moved or last_pos is None else still + 1
                 last_pos = (px, pz)
-                forward = abs(act_turn) < 50
+                backing = t < back_until
+                forward = abs(act_turn) < 50 and not backing
                 jump = forward and (ty > w["y"] + 0.4 or still >= 4)
                 rgb = g.shot()
                 label_turn = turn  # the RIGHT action, also during a mistake: the student learns to come back
@@ -150,6 +187,7 @@ def lesson(place, out: Path, display: str, mistakes: float, seed: int):
                 want_keys = ({"w"} if forward else set()) | (
                     {"space"} if jump else set()
                 )
+                want_keys |= {"s", "space"} if backing else set()
                 for key in down - want_keys:
                     g.key_up(key)
                 for key in want_keys - down:
@@ -166,7 +204,7 @@ def lesson(place, out: Path, display: str, mistakes: float, seed: int):
         out / f"{name}.npz", pics=np.stack(pics), acts=np.array(acts, np.float32)
     )
     res = {"seed": place["seed"], "take": seed, "arrived": w["done"], "seconds": round(w["seconds"], 1), "left_m": round(w["dist"], 1),
-           "pictures": len(pics), "way_m": place["way_m"], "planned_m": round(len(pts), 1), "mistakes": mistakes}  # fmt: skip
+           "pictures": len(pics), "way_m": place["way_m"], "replans": replans, "mistakes": mistakes}  # fmt: skip
     (out / f"{name}.json").write_text(json.dumps({**res, "trace": trace}))
     return res
 
