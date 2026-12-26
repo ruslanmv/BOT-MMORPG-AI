@@ -259,3 +259,14 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
 - **Do not train while the app's own test runs:** the "Quick" plan's 15-minute limit stopped an app test that shared the
   processor with another training (correctly, nothing was saved). Pause other work (kill -STOP / -CONT) for app tests.
 
+
+## Walking student in Luanti: check the decision rate first (2026-12-26)
+- **A live student must run at its trained rate.** With torch using every core, the Luanti walking student fought the
+  other training job and the lesson recorder fell to about **1 decision a second instead of 10** (131 pictures in 120 s).
+  With `torch.set_num_threads(1)` one decision takes 7 ms. The same DAgger recording went from **4 of 62** walks reaching
+  the marker to **52 of 59**. Walk traces now record the decision count; look at it before judging any live result.
+- **Copying only good walks is not enough.** Round 1 learned from 57 perfect teacher walks and reached **0 of 10** check
+  worlds (closest 15 m): once it drifts it is somewhere it never saw. DAgger (the student drives half the time, the
+  teacher labels every step) is the fix being tried in round 2.
+- **Check the lessons before blaming the network:** `devtools/learning_lab/inspect_recordings.py` found all 68 round-1
+  lessons clean (no black, frozen or one-action walks).
