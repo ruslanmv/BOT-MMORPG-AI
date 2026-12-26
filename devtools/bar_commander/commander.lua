@@ -108,6 +108,11 @@ function widget:UnitDestroyed(u, def, team, _, attackerDef)
 	if P.debug > 0 and def and team == me and Spring.GetGameFrame() < 9000 then
 		log(string.format("t=%.0f LOST %s to %s", Spring.GetGameFrame() / 30, UnitDefs[def].name, attackerDef and UnitDefs[attackerDef].name or "?"))
 	end
+	if P.debug > 0 and team == me and UnitDefs[def].canFly then
+		local x, _, z = Spring.GetUnitPosition(u)
+		log(string.format("t=%.0f plane down %s at %.0f,%.0f by %s", Spring.GetGameFrame() / 30, UnitDefs[def].name, x or 0, z or 0,
+			attackerDef and UnitDefs[attackerDef].name or "?"))
+	end
 	if P.debug > 0 and def then
 		local who = team == me and "lost" or "killed"
 		local k = who .. " " .. UnitDefs[def].name
@@ -406,25 +411,41 @@ local function airForce(f)
 	local want = P.air * (1 + 0.4 * strikes)
 	for _, u in ipairs(Spring.GetTeamUnitsByDefs(me, D.ap) or {}) do
 		if not Spring.GetUnitIsBeingBuilt(u) and #(Spring.GetFactoryCommands(u, -1) or {}) < 1 then
-			local fresh = enemyCom and f - enemyCom.seen < 900
-			give(u, -((#eyes < 2 and not fresh and #bombers >= want - 3) and D.eye or D.bomber), {}, 0)
+			give(u, -((#eyes < 1 and #bombers >= want - 1) and D.eye or D.bomber), {}, 0)
 		end
 	end
-	-- the scout plane circles over the enemy base until it finds the commander, then stays above
-	for _, u in ipairs(eyes) do
+	-- the scout plane waits behind the base, flies out with the bombers and searches for the commander
+	for i, u in ipairs(eyes) do
 		if not Spring.GetUnitIsBeingBuilt(u) then
-			local known = enemyCom and f - enemyCom.seen < 1800
-			local x, z = known and enemyCom.x or ex, known and enemyCom.z or ez
-			local a, r = f / 90 + u, known and 250 or 300 + (f % 1500)
-			local px, pz = clampX(x + r * math.cos(a)), clampZ(z + r * math.sin(a))
+			local px, pz
+			if strike and strike.via then px, pz = strike.via[1], strike.via[2]
+			elseif strike then
+				local known = f - enemyCom.seen < 300
+				local a, r = f / 60 + i * 2, known and 200 or 300 + ((f - strike.start) % 900)
+				px, pz = clampX(enemyCom.x + r * math.cos(a)), clampZ(enemyCom.z + r * math.sin(a))
+			else
+				local dx, dz = bx - ex, bz - ez
+				local l = sqrt(dx * dx + dz * dz)
+				px, pz = clampX(bx + dx / l * P.air_park), clampZ(bz + dz / l * P.air_park)
+			end
 			give(u, CMD.MOVE, { px, ground(px, pz), pz }, 0)
 		end
 	end
 	if #bombers < want then fullSince = nil elseif not fullSince then fullSince = f end
 	local tired = fullSince and f - fullSince > P.air_patience * 30
-	if tired and not enemyCom then enemyCom = { id = -1, x = ex, z = ez, seen = f } end -- never seen: try its start position
-	if not strike and #bombers >= want and enemyCom and (tired or f - enemyCom.seen < 450) then
-		strike = { start = f }
+	if not enemyCom then enemyCom = { id = -1, x = ex, z = ez, seen = f } end -- never seen: try its start position
+	if not strike and #bombers >= want and (tired or #eyes > 0) then
+		-- fly round the edge of the map, on the side with fewer known enemies, not through the armies in the middle
+		local sides = { { bx, ez }, { ex, bz } }
+		local best, few = 1, nil
+		for i, c in ipairs(sides) do
+			local cx, cz = c[1] < MAPX / 2 and 150 or MAPX - 150, c[2] < MAPZ / 2 and 150 or MAPZ - 150
+			sides[i] = { cx, cz }
+			local n = 0
+			for _, k in pairs(enemies) do if d2(k.x, k.z, cx, cz) < 1800 ^ 2 then n = n + 1 end end
+			if not few or n < few then best, few = i, n end
+		end
+		strike = { start = f, via = P.air_edge >= 0.5 and sides[best] or nil }
 		strikes = strikes + 1
 		log(string.format("air strike %d with %d bombers t=%d", strikes, #bombers, f / 30))
 	end
@@ -438,10 +459,55 @@ local function airForce(f)
 		end
 		local visible = enemyCom.id > 0 and Spring.GetUnitLosState(enemyCom.id, ally)
 		local see = visible and visible.los
+		if P.debug == 1 and f % 90 < 30 then
+			local near, sx, sz = 0, 0, 0
+			local cx, _, cz = Spring.GetUnitPosition(enemyCom.id > 0 and enemyCom.id or 0)
+			for _, u in ipairs(bombers) do
+				local ux, _, uz = Spring.GetUnitPosition(u)
+				if ux then
+					sx, sz = sx + ux, sz + uz
+					if d2(ux, uz, cx or enemyCom.x, cz or enemyCom.z) < 700 ^ 2 then near = near + 1 end
+				end
+			end
+			log(string.format("strike +%ds bombers=%d near=%d see=%s health=%s com=%d,%d group=%d,%d", (f - strike.start) / 30, #bombers, near,
+				tostring(see), tostring(see and Spring.GetUnitHealth(enemyCom.id)), cx or enemyCom.x, cz or enemyCom.z,
+				sx / #bombers, sz / #bombers))
+		end
+		-- bombs are kept until the commander is really in sight; before that the group only flies towards it
+		local changed = see ~= strike.see
+		strike.see = see
+		if strike.via and ((strike.there or 0) >= 0.7 * #bombers or f - strike.start > 1200) then
+			strike.via, strike.start, changed = nil, f, true
+		end
+		strike.there = 0
 		for _, u in ipairs(bombers) do
-			if (f - strike.start) % 300 < 30 or Spring.GetUnitCommandCount(u) == 0 then
-				if see then give(u, CMD.ATTACK, { enemyCom.id }, 0)
-				else give(u, CMD.ATTACK, { enemyCom.x, ground(enemyCom.x, enemyCom.z), enemyCom.z }, 0) end
+			local ux, _, uz = Spring.GetUnitPosition(u)
+			if strike.via then
+				if changed or f - strike.start < 31 or Spring.GetUnitCommandCount(u) == 0 then
+					local c = strike.via
+					give(u, CMD.MOVE, { c[1], ground(c[1], c[2]), c[2] }, 0)
+				end
+				if ux and d2(ux, uz, strike.via[1], strike.via[2]) < 500 ^ 2 then strike.there = (strike.there or 0) + 1 end
+			elseif see then
+				if changed or Spring.GetUnitCommandCount(u) == 0 then give(u, CMD.ATTACK, { enemyCom.id }, 0) end
+			elseif ux and (changed or Spring.GetUnitCommandCount(u) == 0) then
+				local a = (u % 8) / 8 * 6.28 + f / 200
+				local r = d2(ux, uz, enemyCom.x, enemyCom.z) < 600 ^ 2 and 450 or 0
+				local px, pz = clampX(enemyCom.x + r * math.cos(a)), clampZ(enemyCom.z + r * math.sin(a))
+				if f - strike.start > P.air_blind * 30 then give(u, CMD.ATTACK, { px, ground(px, pz), pz }, 0)
+				else give(u, CMD.MOVE, { px, ground(px, pz), pz }, 0) end
+			end
+		end
+	else
+		-- waiting bombers stand behind the base, out of reach of the fighting
+		local dx, dz = bx - ex, bz - ez
+		local l = sqrt(dx * dx + dz * dz)
+		local px, pz = clampX(bx + dx / l * P.air_park), clampZ(bz + dz / l * P.air_park)
+		for i, u in ipairs(bombers) do
+			local ux, _, uz = Spring.GetUnitPosition(u)
+			if ux and d2(ux, uz, px, pz) > 500 ^ 2 and Spring.GetUnitCommandCount(u) == 0 then
+				local qx, qz = clampX(px + (i % 4) * 60), clampZ(pz + math.floor(i / 4) * 60)
+				give(u, CMD.MOVE, { qx, ground(qx, qz), qz }, 0)
 			end
 		end
 	end
