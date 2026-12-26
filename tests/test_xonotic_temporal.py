@@ -1,6 +1,7 @@
 """Offline checks for the temporal prototype. No installed Xonotic or checkpoint needed."""
 
 import math
+import threading
 import time
 from pathlib import Path
 
@@ -147,6 +148,7 @@ def test_result_matches_game_adapter_without_opening_a_window(monkeypatch):
     import fight_env
 
     match = fight_env.Match.__new__(fight_env.Match)
+    match.acting = threading.Lock()
     sent = []
     match.held, match.factor = {}, 1.0
     match.console = lambda *commands: sent.extend(commands)

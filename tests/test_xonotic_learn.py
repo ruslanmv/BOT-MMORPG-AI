@@ -1,0 +1,112 @@
+"""Clips, training and check of the new Xonotic eyes, on drawn pictures and without the game."""
+
+import json
+import types
+
+import pytest
+
+np = pytest.importorskip("numpy")
+torch = pytest.importorskip("torch")
+from devtools.xonotic_fighter.temporal import clips as cl  # noqa: E402
+from devtools.xonotic_fighter.temporal import learn as le  # noqa: E402
+from devtools.xonotic_fighter.temporal.vision import ArenaVision, Prediction  # noqa: E402
+
+
+def drawn(n=48, seed=0):
+    rng = np.random.default_rng(seed)
+    pics, rows, boxes = np.full((n, 180, 320, 3), 50, np.uint8), np.zeros((n, 9)), []
+    for i in range(n):
+        own, side, x = i // 24 % 2, int(rng.integers(2)), int(rng.integers(20, 270))
+        pics[i, 150:, :, 0 if own == 0 else 2] = 200
+        pics[i, 60:120, x : x + 28, 0 if side == 0 else 2] = 230
+        boxes.append([[side, 3, x / 320, 1 / 3, (x + 28) / 320, 2 / 3]])
+        rows[i] = [i * 0.1, i * 0.1, i, 0, own, 1, 0, 0, 100]
+    return {"name": "drawn", "pictures": pics, "rows": rows, "boxes": boxes}
+
+
+def test_the_training_target_can_be_read_back():
+    boxes = [[0, 1, 0.2, 0.3, 0.3, 0.7], [1, 2, 0.7, 0.45, 0.74, 0.6], [1, 3, 0.5, 0.5, 0.503, 0.51]]  # fmt: skip
+    near, side, place, care = le.target(boxes, True)
+    raw = torch.zeros(7, le.GH, le.GW)
+    raw[0] = torch.logit(torch.from_numpy(near).clamp(1e-4, 1 - 1e-4))
+    raw[1], raw[2] = (
+        torch.from_numpy((side == 0) * 9.0),
+        torch.from_numpy((side == 1) * 9.0),
+    )
+    raw[3:7] = torch.logit(torch.from_numpy(place).clamp(1e-4, 1 - 1e-4))
+    seen = sorted(
+        (d for d in le.decode(raw, own_team=1) if d.confidence > 0.9), key=lambda d: d.x
+    )
+    assert [round(d.enemy) for d in seen] == [1, 0]
+    assert abs(seen[0].x - 0.25) < 0.005 and abs(seen[0].h - 0.4) < 0.01
+    assert (
+        abs(seen[1].y - 0.525) < 0.005 and care.sum() < care.size
+    )  # the tiny one: not judged
+
+
+def test_no_piece_goes_from_one_life_into_the_next():
+    c = drawn(48)
+    c["rows"][20:24, le.SCREEN] = 1  # dead, then alive again at 24
+    c["rows"][40:, le.STAMP] += 5  # a pause
+    starts = le.sequences(c, 16)
+    assert starts and all(
+        not (i < 24 <= i + 15) and not (i < 40 <= i + 15) for i in starts
+    )
+
+
+def test_training_learns_drawn_fighters_and_goes_on_after_a_stop(tmp_path, monkeypatch):
+    for k, v in {"begin": lambda *a: None, "power": lambda: (100, 2), "unsafe": lambda *a: None, "Breather": lambda: lambda: None,
+                 "threads": lambda: 2}.items():  # fmt: skip
+        monkeypatch.setattr(le.gentle, k, v)
+    c = drawn()
+    np.savez_compressed(tmp_path / "a.npz", pictures=c["pictures"], rows=c["rows"], boxes=np.array(json.dumps(c["boxes"])))  # fmt: skip
+    a = types.SimpleNamespace(what="spatial", data=tmp_path, out=tmp_path, start=None, epochs=2, steps=3, seed=0)  # fmt: skip
+    before = float(le.losses(ArenaVision(), le.batch([c], [(0, i) for i in range(8)], 1, np.random.default_rng(0), "cpu"), False).detach())  # fmt: skip
+    le.train(a)
+    assert torch.load(tmp_path / "spatial.training.pt", weights_only=True)["epoch"] == 2
+    a.epochs = 3
+    le.train(a)  # goes on with epoch 3
+    s = torch.load(tmp_path / "spatial.training.pt", weights_only=True)
+    assert s["epoch"] == 3
+    net = ArenaVision()
+    net.load_state_dict(s["net"])
+    after = float(le.losses(net, le.batch([c], [(0, i) for i in range(8)], 1, np.random.default_rng(0), "cpu"), False).detach())  # fmt: skip
+    assert after < before
+    a.what, a.start, a.epochs, a.steps = "temporal", tmp_path / "spatial.pt", 1, 1
+    le.train(a)
+    assert (tmp_path / "temporal.pt").exists()
+
+
+def test_an_ally_taken_for_an_enemy_is_counted():
+    c = drawn(2)
+    c["boxes"] = [[[0, 1, 0.4, 0.3, 0.6, 0.7]]] * 2  # we are red: an ally in the middle
+
+    def net(x, motion, state, temporal):
+        raw = torch.full((1, 7, le.GH, le.GW), -9.0)
+        raw[0, 0, 22, 40], raw[0, 2, 22, 40] = 9.0, 9.0  # "a blue one", so an enemy
+        raw[0, 5:, 22, 40] = -1.0
+        return Prediction(torch.tensor([[9.0, 0, 0, 0]]), torch.tensor([[9.0, 0, 0]]), raw, raw, torch.zeros(1, 32, 12, 20))  # fmt: skip
+
+    r = le.check(net, [c], True)
+    assert (
+        r["wrong_side"] == 2
+        and r["ally_recall"] == 0
+        and r["ally_in_the_middle_missed"] == [2, 2]
+    )
+    assert r["enemy_precision"] == 0 and r["screen_right"] == 1
+
+
+def test_what_the_picture_shows_and_usable_labels():
+    def me(**k):
+        return types.SimpleNamespace(**{"playing": True, "dead": False, "team": 14, "yaw": 0.0, "pitch": 0.0, **k})  # fmt: skip
+
+    assert (
+        cl.screen_of(me(), False) == cl.LIVE
+        and cl.screen_of(me(dead=True), False) == cl.DEAD
+    )
+    assert (
+        cl.screen_of(me(dead=True), True) == cl.TABLE
+        and cl.screen_of(None, False) == cl.OTHER
+    )
+    assert cl.usable(me(yaw=179.5), me(yaw=-179.5)) and not cl.usable(me(), me(yaw=9))
+    assert not cl.usable(me(dead=True), me())

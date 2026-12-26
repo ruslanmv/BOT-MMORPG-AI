@@ -2,6 +2,7 @@
 
 import importlib
 import sys
+import threading
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parents[1] / "devtools" / "xonotic_fighter"
@@ -42,7 +43,7 @@ def test_looking_down_moves_fighters_up_in_the_picture():
 def test_keys_are_sent_once_and_let_go():
     fe = _env()
     m = fe.Match.__new__(fe.Match)
-    m.held, m.factor, sent = {}, 1.0, []
+    m.held, m.factor, m.acting, sent = {}, 1.0, threading.Lock(), []
     m.console = lambda *c, **k: sent.append(c)
     m.act(forward=True, fire=True, yaw=30)
     m.act(forward=True)
@@ -260,3 +261,27 @@ def test_no_label_call_has_more_than_eight_values():
             values += ch == "," and depth == 0 and not quoted
         assert values + 1 <= 8, call
         assert len(re.findall(r"%[a-z]", call)) == values
+
+
+def test_keys_are_let_go_when_the_player_stops_answering():
+    import socket
+    import time
+
+    fe = _env()
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as game:
+        game.bind(("127.0.0.1", 0))
+        game.settimeout(2)
+        m = fe.Match.__new__(fe.Match)
+        m.port, m.secret, m.held, m.factor = game.getsockname()[1], "x", {}, 1.0
+        m.acting, m.moving, m.acted, m.closed, m.expired = threading.Lock(), False, 0.0, False, 0  # fmt: skip
+        m.console = lambda *c, **k: None
+        t = threading.Thread(target=m._let_go, daemon=True)
+        t.start()
+        m.act(yaw=30, fire=True, forward=True)
+        time.sleep(0.15)
+        assert m.expired == 0  # still fresh
+        said = [game.recv(500).decode("latin1") for _ in range(8)]
+        m.closed = True
+        t.join(2)
+    assert m.expired == 1 and not m.held.get("fire")
+    assert any("-fire" in x for x in said) and any("cl_yawspeed 0" in x for x in said)
