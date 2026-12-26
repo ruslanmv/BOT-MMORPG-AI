@@ -70,6 +70,10 @@ another way open. At that moment it gets the destination picture and a wall clos
 shortest known way (never the next one). It then has 3 minutes. A run in which this never happens counts as **not
 reached**. The player is told nothing about the wall. Every player is treated alike.
 
+Made exact on 2026-12-26, before the freeze: "a second way" is `Maze.reroute_edge()`, as in the simulator since the start. A run
+the machine breaks off without a result is played again from the start and marked. The old method plays navigation only;
+without-a-map plays navigation only (the rule compares navigation). Script: `devtools/explore/maze_final.py`.
+
 ## The video (evidence, real gameplay, no staging)
 Gameplay beside the AI's live map: nodes, explored corridors, frontiers, dead ends, recognised places, the planned route
 and the current decision. Story, all in one run on a practice maze: empty map → explores → crossings → a dead end and back
@@ -264,6 +268,10 @@ the game decides.
 - **Blocked ways again (33013, 33016, 33018): 2 of 3.** 33018 went round in a circle: a dead end looked like a place four
   corridors away, it believed it was there, dropped the last three places from its map, noticed the mistake, and was fooled
   again. Now a lookalike that fooled it once is not believed a second time.
+
+- **Without its map on the same ten fresh mazes (33021-33030): 5 of 10**, with the map 10 of 10. The map is what wins there.
+- **33018 again with the fix: still not in time**, but no circle any more. The lookalike fooled it once (about 20 seconds), then it
+  searched nearly the whole maze, found the new way and was on it when the 3 minutes ended.
 
 ## Which games get this technology next (owner, 2026-12-26: new games, or good-looking models done again)
 Same steps in each world: recognise places, draw the map, explore, go to a picture. The rule is written before training, and
