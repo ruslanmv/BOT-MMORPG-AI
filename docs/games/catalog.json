@@ -1567,6 +1567,138 @@
       "cover_small": "images/catalog/640/bar-tank-commander.webp"
     },
     {
+      "id": "luanti-shooter",
+      "kind": "experiment",
+      "repo": null,
+      "tutorial_folder": "autoteach-luanti-shooter",
+      "audience": "public",
+      "needs_review": false,
+      "listed": true,
+      "badge": "🧪 Experiment · not passed",
+      "genre": "shooter",
+      "title": "Block Assault: can AI tell friend from enemy? (an honest test)",
+      "cover": "images/catalog/luanti-shooter.jpg",
+      "card_line": "A small AI plays a free block shooter from the picture alone. Both teams look alike; only the sleeves differ.",
+      "score_line": "not passed: an enemy down in 11 of 20 new games (14 needed), and no friend was ever hit",
+      "pitch": "Block Assault is a free, open-source team shooter on Luanti. Our AI sees only the picture, uses the keyboard and mouse, and must never shoot its own team.",
+      "verdict": {
+        "headline": "Not passed: 11 / 20",
+        "detail": "an enemy down in 11 of 20 new games; the rule, written before training, needed 14. All 22 of its hits were on enemies and no friend was ever hit; a colour-blind copy got 14 games but downed 118 friends",
+        "note": "(a real final test, run once on new games; there is no AI to download)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Its eyes are learned: they find soldiers and tell friend from enemy by the sleeves. Walking and shooting follow a short hand-written rule (a hybrid)."
+        ],
+        [
+          "Honest test",
+          "20 new games on new seeds: an enemy down in 11 (14 needed), 0 friends down. Colour-blind copy: 14 games but 118 friends down. Random player: 0 of 20."
+        ],
+        [
+          "The video",
+          "New games filmed after the test (not the test games), with an AI-generated voice. It shows what worked and what did not."
+        ],
+        [
+          "Why no download",
+          "It did not pass its final test, so we do not publish the AI. The code and results are open for anyone who wants to try to do better."
+        ],
+        [
+          "Game",
+          "Block Assault (CS:MT) on Luanti · free · open source (game LGPL-2.1, guns CC BY-SA 4.0)"
+        ]
+      ],
+      "tags": [
+        "Experiment",
+        "Not passed",
+        "Shooter",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": null,
+        "game": "https://content.luanti.org/packages/KareaGhandTrail/block_assault/"
+      },
+      "requirements": [
+        [
+          "Game",
+          "Block Assault (CS:MT) for Luanti (free).",
+          "https://content.luanti.org/packages/KareaGhandTrail/block_assault/"
+        ],
+        [
+          "Code and results",
+          "devtools/luanti_shooter and docs/luanti-shooter-task.md in this project.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/blob/ultimate/docs/luanti-shooter-task.md"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🎓 The video",
+          "sub": "Can AI tell friend from enemy?",
+          "poster": "images/catalog/luanti-shooter.jpg",
+          "src": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/autoteach-luanti-shooter/tutorial-16x9.mp4",
+          "abs": true
+        }
+      ],
+      "screenshots": [],
+      "tutorial": {
+        "title": "Can AI Tell Friend From Enemy?",
+        "video": "tutorials/autoteach-luanti-shooter/tutorial-16x9.mp4",
+        "video_sha256": "6dc815d6e2f864e00c3f4b64bf9a537f45e3633baa342c6dadb29c6d6c43b8b0",
+        "duration": "2:40",
+        "thumbnail": "tutorials/autoteach-luanti-shooter/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-luanti-shooter/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "Friend or enemy?"
+          ],
+          [
+            17,
+            "Only the sleeves differ"
+          ],
+          [
+            38,
+            "What the AI sees"
+          ],
+          [
+            51,
+            "What it does next"
+          ],
+          [
+            66,
+            "Three enemies in five seconds"
+          ],
+          [
+            77,
+            "The twin that shoots everybody"
+          ],
+          [
+            95,
+            "The test: not passed"
+          ],
+          [
+            114,
+            "Why it lost"
+          ],
+          [
+            125,
+            "What we try next"
+          ],
+          [
+            150,
+            "Try it free"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our AI plays by itself: its seeing is learned, its plan is a hand-written rule. The final test was not passed (11 of 20 games, 14 needed). The clips are new games filmed after the test in slow motion and played at normal speed; the best round is on a practice map. No model is published."
+      }
+    },
+    {
       "id": "metadrive-traffic",
       "repo": "ruslanmv/autoteach-metadrive-traffic",
       "audience": "dev",

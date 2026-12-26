@@ -78,6 +78,10 @@ def from_catalog():
     ]
     out = []
     for g in cat:
+        if (
+            g.get("kind") == "experiment"
+        ):  # a failed test with a video: its result comes from its own files (finals)
+            continue
         v = g.get("verdict") or {}
         media = [
             m
