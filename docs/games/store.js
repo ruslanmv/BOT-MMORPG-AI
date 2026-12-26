@@ -264,6 +264,39 @@
     if (img.complete && !img.naturalWidth) retry();
   }
 
+  // Resting the mouse on a card plays its gameplay without sound, like YouTube. Not on touch screens, not when the
+  // visitor asked for less motion or less data, and never two at a time.
+  let preview;
+  function hoverPreview(cover, src) {
+    let timer;
+    const stop = () => {
+      clearTimeout(timer);
+      if (!preview || preview.parentElement !== cover) return;
+      preview.pause();
+      preview.removeAttribute("src");
+      preview.load();
+      preview.remove();
+      preview = null;
+    };
+    cover.addEventListener("pointerenter", event => {
+      if (event.pointerType !== "mouse" || navigator.connection?.saveData ||
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      timer = setTimeout(() => {
+        const video = el("video", {class: "peek", playsinline: "", loop: "", "aria-hidden": "true", tabindex: "-1"});
+        video.muted = true;
+        video.addEventListener("playing", () => video.classList.add("on"), {once: true});
+        video.addEventListener("error", stop);
+        preview?.remove();
+        preview = video;
+        cover.append(video);
+        video.src = src;
+        video.play().catch(() => {});
+      }, 450);
+    });
+    cover.addEventListener("pointerleave", stop);
+    cover.addEventListener("click", stop);
+  }
+
   function card(g) {
     var attrs = {loading: "lazy", decoding: "async", width: "640", height: "360", src: g.cover, alt: ""};
     if (g.cover_small) {
@@ -287,8 +320,13 @@
       ]),
       el("div", {class: "links"}, acts)
     ]);
+    const clip = mediaOf(g).main.find(m => m.kind === "gameplay") || mediaOf(g).main.find(m => !m.img);
+    if (clip) hoverPreview(item.querySelector(".cover"), clip.src);
     if (t) item.dataset.tutorial = "";
-    if (runnable.has(g.id) && g.kind !== "experiment") item.dataset.play = "";
+    if (runnable.has(g.id) && g.kind !== "experiment") {
+      item.dataset.play = "";
+      item.querySelector(".cover").append(el("span", {class: "plays", text: "AI plays"}));
+    }
     return item;
   }
 

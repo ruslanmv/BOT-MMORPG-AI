@@ -205,3 +205,13 @@ section{margin:26px 0}
 .player{position:relative}
 .player .play-sound{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:auto;height:auto;white-space:nowrap}
 .store .rail{display:flex;overflow:auto;scroll-snap-type:x mandatory}
+
+/* premium touches: silent preview on hover, "AI plays" label, icon covers, even statistics */
+.cover .peek{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s;background:#000}
+.cover .peek.on{opacity:1}
+.cover span{z-index:1}
+.cover .plays{left:8px;right:auto;top:8px;bottom:auto;background:var(--cyan);color:#04121A}
+.next .cover .plays{display:none}
+.cover.icon b{display:grid;place-items:center;height:100%;font-size:56px;background:radial-gradient(circle at 50% 40%,#22304d,var(--bg-card))}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);align-items:stretch}
+@media(max-width:700px){.stats{grid-template-columns:repeat(3,1fr)}}

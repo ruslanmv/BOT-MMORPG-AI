@@ -33,6 +33,18 @@ const completed = {
 };
 window.gameCatalogRequest = fetch("games/catalog.json").then(response => response.json());
 window.gameCatalogRequest.then(({games}) => {
+  // An available game without its own roadmap picture shows its cover from the library.
+  document.querySelectorAll('a.cap[href^="games.html?watch="]').forEach(card => {
+    const box = card.querySelector(".img");
+    const game = games.find(g => g.id === new URL(card.href).searchParams.get("watch"));
+    if (!box || box.querySelector("img") || !game?.cover) return;
+    const img = new Image();
+    img.alt = game.title;
+    img.loading = "lazy";
+    img.src = game.cover_small || game.cover;
+    box.replaceChildren(img);
+    box.hidden = false;
+  });
   document.querySelectorAll("#completed div.cap").forEach(card => {
     const id = completed[card.querySelector("h3").textContent];
     const game = games.find(g => g.id === id);
