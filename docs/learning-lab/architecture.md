@@ -1,6 +1,6 @@
 # 🧪 AI Learning Lab — plan (additive, optional, isolated)
 
-Status: **design only** (2026-12-26). Nothing here is built yet. The app and every current workflow keep working exactly
+Status (2026-12-26): **step 1 built** (`devtools/learning_lab/inspect_recordings.py`; first use: the 68 Luanti walking lessons are all clean, so the round-1 student's failures are not bad data); the rest is design. The app and every current workflow keep working exactly
 as before; the Lab is a separate developer tool that is used only when someone runs it.
 
 ## Why

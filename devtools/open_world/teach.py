@@ -73,7 +73,17 @@ def wrap(deg):
     return (deg + 180) % 360 - 180
 
 
-def lesson(place, out: Path, display: str, mistakes: float, seed: int):
+def lesson(
+    place,
+    out: Path,
+    display: str,
+    mistakes: float,
+    seed: int,
+    student=None,
+    beta: float = 1.0,
+):
+    """student (learn.Walker) + beta < 1: the student drives (1 - beta) of the time and the teacher only labels, so the
+    lessons show the student's own mistakes with the teacher's right answer (DAgger)."""
     from PIL import Image
 
     rnd = random.Random(seed)
@@ -106,6 +116,9 @@ def lesson(place, out: Path, display: str, mistakes: float, seed: int):
         hand.start()
         down, k, t0 = set(), 0, time.time()
         pics, acts, trace = [], [], []
+        driven = 0
+        if student is not None:
+            student.reset_stream()
         off_until, off_by, last_pos, still = 0.0, 0.0, None, 0
         try:
             while (t := time.time() - t0) < W.SECONDS:
@@ -168,6 +181,15 @@ def lesson(place, out: Path, display: str, mistakes: float, seed: int):
                 forward = abs(act_turn) < 50 and not backing
                 jump = forward and (ty > w["y"] + 0.4 or still >= 4)
                 rgb = g.shot()
+                if (
+                    student is not None
+                ):  # the student sees every picture (its memory needs them), drives some of them
+                    s_turn, s_walk, s_jump = student.stream(
+                        np.asarray(Image.fromarray(rgb).resize(PIC, Image.BILINEAR))
+                    )
+                    if rnd.random() > beta and not backing:
+                        act_turn, forward, jump = s_turn, s_walk, s_jump
+                        driven += 1
                 label_turn = turn  # the RIGHT action, also during a mistake: the student learns to come back
                 pics.append(
                     np.asarray(Image.fromarray(rgb).resize(PIC, Image.BILINEAR))
@@ -204,7 +226,7 @@ def lesson(place, out: Path, display: str, mistakes: float, seed: int):
         out / f"{name}.npz", pics=np.stack(pics), acts=np.array(acts, np.float32)
     )
     res = {"seed": place["seed"], "take": seed, "arrived": w["done"], "seconds": round(w["seconds"], 1), "left_m": round(w["dist"], 1),
-           "pictures": len(pics), "way_m": place["way_m"], "replans": replans, "mistakes": mistakes}  # fmt: skip
+           "pictures": len(pics), "way_m": place["way_m"], "replans": replans, "mistakes": mistakes, "student_share": round(driven / max(1, len(pics)), 2)}  # fmt: skip
     (out / f"{name}.json").write_text(json.dumps({**res, "trace": trace}))
     return res
 
@@ -217,16 +239,40 @@ def main() -> int:
     ap.add_argument("--takes", type=int, default=1)
     ap.add_argument("--mistakes", type=float, default=0.0)
     ap.add_argument("--display", default=":95")
+    ap.add_argument(
+        "--student",
+        help="a trained walker (learn.py model.pt): it drives part of the time (DAgger)",
+    )
+    ap.add_argument(
+        "--beta",
+        type=float,
+        default=0.5,
+        help="share of moments the teacher drives when --student",
+    )
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     only = {int(v) for v in a.only.split(",")} if a.only else None
+    walker = None
+    if a.student:
+        import torch
+
+        from learn import Walker
+
+        walker = Walker().eval()
+        walker.load_state_dict(torch.load(a.student, weights_only=True))
     for place in json.loads(Path(a.places).read_text()):
         if only is not None and place["seed"] not in only:
             continue
         for take in range(a.takes):
             r = lesson(
-                place, out, a.display, a.mistakes, seed=place["seed"] * 10 + take
+                place,
+                out,
+                a.display,
+                a.mistakes,
+                seed=place["seed"] * 10 + take,
+                student=walker,
+                beta=a.beta,
             )
             print(json.dumps(r), flush=True)
             with open(out / "results.jsonl", "a") as f:
