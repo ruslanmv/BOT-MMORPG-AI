@@ -281,3 +281,16 @@ end)
 if minetest.settings:get_bool("arena_safe", false) then
 	minetest.register_on_player_hpchange(function() return 0 end, true)
 end
+
+-- no chat lines over the picture (they say who shoots at whom; the AI should use its eyes)
+if minetest.settings:get_bool("arena_quiet", true) then
+	local wait = 0
+	minetest.register_globalstep(function(dtime)
+		wait = wait + dtime
+		if wait < 0.5 then return end
+		wait = 0
+		for _, p in ipairs(minetest.get_connected_players()) do
+			if p:hud_get_flags().chat ~= false then p:hud_set_flags({chat = false}) end
+		end
+	end)
+end

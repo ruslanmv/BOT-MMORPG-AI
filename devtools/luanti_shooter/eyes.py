@@ -46,6 +46,10 @@ class Eyes(nn.Module):
 
         self.m16, self.m8a, self.m8b = mix(ch), mix(ch), mix(ch)
         self.people, self.world = nn.Conv2d(ch, 3 + 3, 1), nn.Conv2d(ch, 3 + 1, 1)
+        with torch.no_grad():  # start with "nobody here" almost everywhere
+            self.people.bias[:] = 0
+            self.people.bias[0] = 4.5
+            self.people.bias[5] = -1.8
         self.register_buffer("mean", torch.tensor(MEAN).view(1, 3, 1, 1))
         self.register_buffer("std", torch.tensor(STD).view(1, 3, 1, 1))
 
@@ -61,10 +65,118 @@ class Eyes(nn.Module):
         return self.people(self.m8b(self.m8a(p8))), self.world(p16)
 
 
+BW, BH = 32, 40
+
+
+def dice(n, g):
+    """r(low, high, channels): one random number per picture."""
+    return lambda lo, hi, *s: lo + (hi - lo) * torch.rand(n, *s, 1, 1, generator=g)
+
+
+class Badge(nn.Module):
+    """A closer look at one person, cut out of the full picture: 0 = friend (blue sleeves), 1 = enemy (red sleeves)."""
+
+    def __init__(self):
+        super().__init__()
+
+        def c(i, o, s=1):
+            return nn.Sequential(nn.Conv2d(i, o, 3, s, 1, bias=False), nn.BatchNorm2d(o), nn.ReLU())
+
+        self.net = nn.Sequential(c(3, 24), c(24, 32, 2), c(32, 48), c(48, 64, 2), c(64, 64), nn.Conv2d(64, 64, (1, 1)), nn.ReLU())
+        self.out = nn.Sequential(nn.Linear(128, 32), nn.ReLU(), nn.Dropout(0.2), nn.Linear(32, 1))
+
+    def forward(self, x):
+        f = self.net((x.float() - 110.0) / 60.0)
+        return self.out(torch.cat([f.amax((2, 3)), f.mean((2, 3))], 1))[:, 0]
+
+
+def cut(rgb, x, y, h):
+    """The person's upper body and arms from the full picture (x, y: chest; h: height of the person; all in -1..1 units)."""
+    import cv2
+
+    H0, W0 = rgb.shape[:2]
+    ph = h * H0 / 2  # pixels
+    cx, cy = (x + 1) / 2 * W0, (1 - y) / 2 * H0
+    hh, hw = 0.42 * ph, 0.34 * ph
+    m = np.array([[BW / (2 * hw), 0, BW / 2 - cx * BW / (2 * hw)], [0, BH / (2 * hh), BH / 2 - cy * BH / (2 * hh)]], np.float32)
+    if ph > 110:  # near people: average the pixels, not just pick some
+        k = ph / 110
+        rgb = cv2.resize(rgb, None, fx=1 / k, fy=1 / k, interpolation=cv2.INTER_AREA)
+        m[:, :2] *= k
+    return cv2.warpAffine(rgb, m, (BW, BH), flags=cv2.INTER_LINEAR, borderValue=(110, 110, 110))
+
+
+def train_badge(a):
+    import cv2
+
+    torch.manual_seed(a.seed)
+    torch.set_num_threads(a.threads)
+    rnd = np.random.default_rng(a.seed)
+
+    def crops(folders, copies):
+        X, Y, Dd = [], [], []
+        for folder in folders:
+            for f in sorted(Path(folder).glob("*.jsonl")):
+                for line in f.read_text().splitlines():
+                    r = json.loads(line)
+                    good = [q for q in r["people"] if q[4] >= 0.4 and abs(q[7]) < 0.97 and not hidden_by_hud(q[7], q[8])]
+                    if not good:
+                        continue
+                    im = cv2.imread(str(Path(folder) / "img" / r["img"]))[..., ::-1]
+                    for q in good:
+                        h = (q[3] - q[1]) / 1.02
+                        for k in range(copies):
+                            j = 0.05 if k or copies > 1 else 0.03  # the first network is never exactly right
+                            X.append(cut(im, q[7] + rnd.normal(0, j) * h * 9 / 16, q[8] + rnd.normal(0, j) * h, h * math.exp(rnd.normal(0, 2 * j))))
+                            Y.append(float(q[6] == ENEMY))
+                            Dd.append(q[5])
+        return torch.from_numpy(np.stack(X)).permute(0, 3, 1, 2), torch.tensor(Y), np.array(Dd)
+
+    X, Y, _ = crops(a.data, 4)
+    Xc, Yc, Dc = crops(a.check, 1)
+    m, g = Badge(), torch.Generator().manual_seed(a.seed)
+    opt = torch.optim.AdamW(m.parameters(), lr=3e-3, weight_decay=0.02)
+    n, bs = len(X), 128
+    sched = torch.optim.lr_scheduler.OneCycleLR(opt, 3e-3, total_steps=a.epochs * math.ceil(n / bs))
+    best, out = -1, Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    print(json.dumps({"cut_outs": n, "check": len(Xc)}), flush=True)
+    for ep in range(1, a.epochs + 1):
+        m.train()
+        order = torch.randperm(n, generator=g)
+        for i in range(0, n, bs):
+            j = order[i : i + bs]
+            x = X[j].float()
+            r = dice(len(x), g)
+            f = torch.rand(len(x), generator=g) < 0.5
+            x[f] = x[f].flip(-1)
+            x = x * r(0.55, 1.35, 1) * r(0.9, 1.1, 3) + torch.randn(x.shape, generator=g) * r(0, 6, 1)
+            loss = F.binary_cross_entropy_with_logits(m(x.clamp(0, 255)), Y[j] * 0.98 + 0.01)
+            opt.zero_grad(set_to_none=True)
+            loss.backward()
+            opt.step()
+            sched.step()
+        m.eval()
+        with torch.no_grad():
+            p = torch.sigmoid(m(Xc))
+        ok = ((p > 0.5).float() == Yc).numpy()
+        res = {"right": round(float(ok.mean()), 4)} | {f"right_{lo}_{hi}": round(float(ok[(Dc >= lo) & (Dc < hi)].mean()), 3) for lo, hi in ((0, 10), (10, 20), (20, 35))}
+        if res["right"] >= best:
+            best = res["right"]
+            torch.save({"state": m.state_dict(), "check": res}, out / "badge.pt")
+        print(json.dumps({"epoch": ep, "loss": round(loss.item(), 4), **res}), flush=True)
+
+
 def load(weights, device="cpu"):
     d = torch.load(weights, map_location=device, weights_only=True)
     m = Eyes()
     m.load_state_dict(d["state"])
+    m.badge = None
+    b = Path(weights).with_name("badge.pt")
+    if b.exists():  # the closer look lies next to the first network
+        m.badge = Badge()
+        m.badge.load_state_dict(torch.load(b, map_location=device, weights_only=True)["state"])
+        m.badge.eval()
     return m.eval().to(device)
 
 
@@ -92,6 +204,14 @@ def decode(p, least=0.35):
     return out
 
 
+def closer(model, rgb, people):
+    """Look closer at everybody found: which team?"""
+    if not people or getattr(model, "badge", None) is None:
+        return people
+    v = torch.sigmoid(model.badge(torch.from_numpy(np.stack([cut(rgb, q[0], q[1], q[2]) for q in people])).permute(0, 3, 1, 2))).tolist()
+    return [(*q[:3], ENEMY if e >= 0.5 else FRIEND, q[4], e) for q, e in zip(people, v)]
+
+
 @torch.no_grad()
 def look(model, rgb):
     """One picture (RGB uint8) -> people, world kinds P (3, 16, 28), distance in blocks (16, 28)"""
@@ -99,7 +219,8 @@ def look(model, rgb):
 
     small = cv2.resize(rgb, (W, H), interpolation=cv2.INTER_AREA)
     p, w = model(torch.from_numpy(small).permute(2, 0, 1)[None])
-    return decode(p[0]), torch.softmax(w[0, :3], 0).numpy(), torch.exp2(w[0, 3]).clamp(0.2, FAR * 1.5).numpy()
+    people = closer(model, rgb, decode(p[0]))
+    return people, torch.softmax(w[0, :3], 0).numpy(), torch.exp2(w[0, 3]).clamp(0.2, FAR * 1.5).numpy()
 
 
 # -- data ------------------------------------------------------------------------------------------------------------
@@ -151,7 +272,10 @@ def read(folders):
                 wk.append(np.frombuffer(r["kinds"].encode(), np.uint8).reshape(WR, WC).astype(np.int64) - 48)
                 wd.append(np.array(r["dists"], np.float32).reshape(WR, WC))
                 rows.append(r)
-    t = lambda v: torch.from_numpy(np.stack(v))
+
+    def t(v):
+        return torch.from_numpy(np.stack(v))
+
     return t(ims).permute(0, 3, 1, 2), t(ks), t(os_), t(wk), t(wd), rows
 
 
@@ -164,7 +288,7 @@ def augment(x, k, o, wk, wd, g):
     fo = o[flip].flip(-1)
     fo[:, 0] = -fo[:, 0]
     o[flip] = fo
-    r = lambda lo, hi, *s: lo + (hi - lo) * torch.rand(n, *s, 1, 1, generator=g)
+    r = dice(n, g)
     x = x * r(0.6, 1.3, 1) * r(0.92, 1.08, 3)
     m = x.mean((1, 2, 3), keepdim=True)
     x = (x - m) * r(0.75, 1.25, 1) + m
@@ -241,7 +365,7 @@ def train(a):
     torch.manual_seed(a.seed)
     torch.set_num_threads(a.threads)
     g = torch.Generator().manual_seed(a.seed)
-    X, K, O, WK, WD, _ = read(a.data)
+    X, K, Off, WK, WD, _ = read(a.data)
     Xc, _, _, _, _, Rc = read(a.check)
     print(json.dumps({"train": len(X), "check": len(Xc)}), flush=True)
     model = load(a.init) if a.init else Eyes(pretrained=True)
@@ -257,7 +381,7 @@ def train(a):
         for i in range(0, len(X), a.batch):
             j = order[i : i + a.batch]
             if len(j) >= 4:
-                x, *rest = augment(X[j].clone(), K[j].clone(), O[j].clone(), WK[j].clone(), WD[j].clone(), g)
+                x, *rest = augment(X[j].clone(), K[j].clone(), Off[j].clone(), WK[j].clone(), WD[j].clone(), g)
                 loss = loss_of(*model(x), *rest)
                 opt.zero_grad(set_to_none=True)
                 loss.backward()
@@ -277,6 +401,13 @@ def train(a):
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
+    b = sub.add_parser("badge", help="train the closer look (friend or enemy)")
+    b.add_argument("--data", nargs="+", required=True)
+    b.add_argument("--check", nargs="+", required=True)
+    b.add_argument("--out", required=True)
+    b.add_argument("--epochs", type=int, default=20)
+    b.add_argument("--seed", type=int, default=1)
+    b.add_argument("--threads", type=int, default=3)
     t = sub.add_parser("train")
     t.add_argument("--data", nargs="+", required=True)
     t.add_argument("--check", nargs="+", required=True)
@@ -293,6 +424,8 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     if a.cmd == "train":
         train(a)
+    elif a.cmd == "badge":
+        train_badge(a)
     else:
         X, *_, R = read(a.data)
         print(json.dumps({"pictures": len(X), **score(load(a.weights), X, R)}))

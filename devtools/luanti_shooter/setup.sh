@@ -20,7 +20,9 @@ if [ ! -d "$D/games/block_assault" ]; then   # game LGPL-2.1, guns CC BY-SA 4.0
   M="$D/games/block_assault/mods"
   # the newest Luanti loads mods in another order: say what these two need
   printf 'optional_depends = bs_core\n' >> "$M/apis/hudbars/mod.conf"
-  sed -i 's/^name *= *dropondie *$/&\noptional_depends = bs_configuration/' "$M/$(cd "$M" && grep -rlE '^name *= *dropondie' --include=mod.conf . | head -1)"
+  sed -i 's/^name *= *dropondie *$/&\noptional_depends = bs_core/' "$M/$(cd "$M" && grep -rlE '^name *= *dropondie' --include=mod.conf . | head -1)"
+  # one computer teammate has the same name as an AI company's product: another name, so that nobody mixes it up with our AI
+  sed -i 's/name = "Claude"/name = "Leo"/' "$M/engine/bs_bots/init.lua"
   # a text size without its second number stops the newest Luanti
   sed -i 's/size = {x = 2},/size = {x = 2, y = 2},/' "$M/engine/bs_core/huds.lua"
 fi

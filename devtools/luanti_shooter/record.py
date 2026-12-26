@@ -56,7 +56,8 @@ def still(g, tries=16):
 
 
 def save(out, name, im, row, rows):
-    cv2.imwrite(str(out / "img" / name), im[..., ::-1], [cv2.IMWRITE_JPEG_QUALITY, 94])
+    cv2.imwrite(str(out / "img" / name), im[..., ::-1], [cv2.IMWRITE_JPEG_QUALITY, 94, cv2.IMWRITE_JPEG_SAMPLING_FACTOR, 0x111111]  # full colour: a sleeve is 3 pixels
+   )
     rows.append({"img": name, **row})
 
 
@@ -94,6 +95,9 @@ def main(argv=None) -> int:
                 yaw = rnd.uniform(0, 2 * math.pi)
                 people = []
                 near = [s for s in here if 1.5 < math.dist(s, cam) < 34]
+                if rnd.random() < 0.8:  # most of them in front of us
+                    front = [s for s in near if math.cos(math.atan2(-(s[0] - cam[0]), s[2] - cam[2]) - yaw) > 0.72]
+                    near = front or near
                 rnd.shuffle(near)
                 want = rnd.choice([0, 1, 2, 3, 4, 6, 8])
                 for s in near:
@@ -104,7 +108,7 @@ def main(argv=None) -> int:
                          "phase": rnd.random(), "gun": rnd.randint(1, 10) if rnd.random() < 0.92 else None}  # fmt: skip
                     people.append(q)
                 pitch = rnd.gauss(2, 7)
-                if people and rnd.random() < 0.85:  # look roughly at one of them
+                if people and rnd.random() < 0.4:  # look roughly at one of them
                     q = rnd.choice(people)
                     yaw = math.atan2(-(q["x"] - cam[0]), q["z"] - cam[2]) + math.radians(rnd.gauss(0, 22))
                     d = math.hypot(q["x"] - cam[0], q["z"] - cam[2])

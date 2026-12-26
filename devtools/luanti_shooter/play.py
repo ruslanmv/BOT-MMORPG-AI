@@ -59,7 +59,8 @@ def run_one(a, map_name, seed, eyes, out):
             busy.append(time.perf_counter() - b)
             rows.append({"t": round(t, 3), "clock": round(b, 4), **r})
             n += 1
-            if a.keep_pictures and t >= next_pic and r["mode"] != "down":  # practice games only
+            steady = max(map(abs, pl.hand.gap())) < 1.5 and max(map(abs, (pl.hand.now()[0] - r["yaw"], pl.hand.now()[1] - r["pitch"]))) < 1.0
+            if a.keep_pictures and t >= next_pic and steady and r["mode"] != "down":  # practice games only; exact labels need a steady view
                 next_pic = t + a.keep_every
                 lab = g.cmd("label", cols=COLS, rows=ROWS)
                 pics.append((im.copy(), lab, time.perf_counter() - b))
@@ -88,7 +89,7 @@ def run_one(a, map_name, seed, eyes, out):
     (out / f"{tag}.decisions.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
     (out / f"{tag}.truth.jsonl").write_text("".join(json.dumps(e) + "\n" for i, e in enumerate(ev) if "event" in e or i % 2 == 0))
     shutil.rmtree(work, ignore_errors=True)
-    return {"player": a.player, "map": map_name, "seed": seed, "enemies_down": sum(h["down"] for h in foe), "friends_down": sum(h["down"] for h in friend),
+    return {"player": a.player, "map": map_name, "seed": seed, "enemies_down": sum(bool(h["down"]) for h in foe), "friends_down": sum(h["down"] for h in friend),
             "hits_enemy": len(foe), "hits_friend": len(friend), "shots": sum(bool(r.get("shot")) for r in rows), "times_down": down,
             "rounds_won": sum(e.get("event") == "end" and e.get("winner") == "blue" for e in ev), "rounds_lost": sum(e.get("event") == "end" and e.get("winner") == "red" for e in ev),
             "alive_share": round(float(np.mean([s["alive"] for s in steps])), 2) if steps else None, "decisions_per_s": round(n / a.seconds, 1),
@@ -96,7 +97,9 @@ def run_one(a, map_name, seed, eyes, out):
 
 
 def total(rs):
-    s = lambda k: sum(r[k] for r in rs)
+    def s(k):
+        return sum(r[k] for r in rs)
+
     h = s("hits_enemy") + s("hits_friend")
     return {"games": len(rs), "games_with_enemy_down": sum(r["enemies_down"] > 0 for r in rs), "enemies_down": s("enemies_down"), "friends_down": s("friends_down"),
             "hits_enemy": s("hits_enemy"), "hits_friend": s("hits_friend"), "share_on_enemies": round(s("hits_enemy") / max(1, h), 3), "shots": s("shots"),
