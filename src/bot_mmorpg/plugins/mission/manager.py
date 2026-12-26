@@ -74,7 +74,7 @@ class MissionManager:
             or mem.data.get("spec") != spec.to_dict()
             or mem.data.get("status") != "running"
         ):
-            mem = MissionMemory(self.memory_path or Path("/dev/null"), spec.to_dict())
+            mem = MissionMemory(self.memory_path, spec.to_dict())
         rep = Report(spec, player.name)
         t_start = time.perf_counter() - float(mem.data.get("seconds_used", 0.0))
         lim, field = spec.limits, spec.goal_field

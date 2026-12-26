@@ -15,8 +15,10 @@ from typing import Any, Dict, Optional
 
 
 class MissionMemory:
-    def __init__(self, path: Path, spec: Dict[str, Any]):
-        self.path = Path(path)
+    def __init__(self, path: Optional[Path], spec: Dict[str, Any]):
+        self.path = (
+            Path(path) if path is not None else None
+        )  # None: kept in memory only (nothing is written)
         self.data: Dict[str, Any] = {"spec": spec, "progress": 0, "actions_used": 0, "seconds_used": 0.0,
                                      "attempts": [], "status": "running", "created": time.time()}  # fmt: skip
 
@@ -31,6 +33,8 @@ class MissionMemory:
 
     def save(self) -> None:
         """Atomic: a half-written file is never left behind."""
+        if self.path is None:
+            return
         self.path.parent.mkdir(parents=True, exist_ok=True)
         fd, tmp = tempfile.mkstemp(
             dir=self.path.parent, prefix=".mission-", suffix=".tmp"

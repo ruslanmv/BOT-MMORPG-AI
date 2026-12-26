@@ -210,3 +210,13 @@ def test_the_manager_plays_only_games_the_permissions_allow():
         .run(spec, P.RandomPlayer())
         .to_dict()
     )
+
+
+def test_a_mission_without_a_save_file_writes_nothing(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    r = M.MissionManager().run(
+        S.MissionSpec("travel", 1, S.Limits(max_attempts=1, max_steps=20)), P.Teacher()
+    )
+    assert r.to_dict()["completed"] and list(tmp_path.iterdir()) == []
+    mem = MissionMemory(None, {})
+    mem.save()  # no file, no error
