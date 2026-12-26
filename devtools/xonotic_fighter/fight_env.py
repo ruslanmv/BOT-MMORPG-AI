@@ -58,6 +58,8 @@ class Other:
     )  # (left, top, right, bottom) in the picture, 0..1; None: not in view
     distance: float
     seen: bool
+    who: int = 0
+    team: int = 0
 
 
 def numbers(line: str) -> list:
@@ -96,11 +98,18 @@ def parse(text: str) -> tuple:
                 xs, ys = [p[0] for p in pts], [p[1] for p in pts]
                 if max(xs) > 0 and min(xs) < 1 and max(ys) > 0 and min(ys) < 1:
                     box = (max(0, min(xs)), max(0, min(ys)), min(1, max(xs)), min(1, max(ys)))  # fmt: skip
-            others.append(Other(int(n[1]) == me.team, bool(n[2]), box, math.dist(me.eye, o), bool(n[12])))  # fmt: skip
+            others.append(Other(int(n[1]) == me.team, bool(n[2]), box, math.dist(me.eye, o), bool(n[12]), int(n[0]), int(n[1])))  # fmt: skip
     return me, others
 
 
 TEAMS = {"red": 5, "blue": 14}  # the numbers in the game's labels
+
+
+# time.perf_counter everywhere: on Windows time.monotonic only moves every 16 ms
+# The window is filmed fast and only the newest picture is used. Filmed at the 10 a second that we play with, every step
+# on the way held one picture back: they were 0.25 s old (measured 2026-12-26), and aim and labels were beside the fighter.
+FAST_FPS = 60
+HOLD = 0.4  # seconds without an answer until every key is let go
 
 
 class Match:
@@ -138,13 +147,10 @@ class Match:
         self.game = subprocess.Popen(
             [str(bl.GAME / "xonotic.exe"), "-nosound", "-userdir", str(self.work / "user"), "-condebug", "+map", arena],
             cwd=bl.GAME, stdin=subprocess.DEVNULL, stdout=self.log, stderr=subprocess.STDOUT)  # fmt: skip
-        self.film, self.pic, self.n, self.fps, self.minutes = (
-            None,
-            None,
-            0,
-            fps,
-            minutes,
-        )
+        self.film, self.newest, self.n, self.stamp = None, (None, 0, 0.0), 0, 0.0
+        self.fps, self.minutes, self.due = fps, minutes, 0.0
+        self.acting, self.moving, self.acted = threading.Lock(), False, 0.0
+        self.closed, self.expired = False, 0
         try:
             self._join()
         except BaseException:
@@ -203,10 +209,11 @@ class Match:
             time.sleep(0.5)
         else:
             raise RuntimeError(f"the teams are not {self.side} against {self.side}")
-        vf = f"gfxcapture=window_exe=(?i)xonotic\\.exe:capture_cursor=0:max_framerate={self.fps},hwdownload,format=bgra,scale={W}:{H}:flags=area,format=rgb24"  # fmt: skip
-        self.film = subprocess.Popen(["ffmpeg", "-v", "error", "-filter_complex", vf, "-r", str(self.fps), "-f", "rawvideo", "-"],
+        vf = f"gfxcapture=window_exe=(?i)xonotic\\.exe:capture_cursor=0:max_framerate={FAST_FPS},hwdownload,format=bgra,scale={W}:{H}:flags=area,format=rgb24"  # fmt: skip
+        self.film = subprocess.Popen(["ffmpeg", "-v", "error", "-filter_complex", vf, "-fps_mode", "passthrough", "-flush_packets", "1", "-f", "rawvideo", "-"],
                                      stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=self.log)  # fmt: skip
         threading.Thread(target=self._read, daemon=True).start()
+        threading.Thread(target=self._let_go, daemon=True).start()
         end = time.time() + 15
         while self.pic is None:
             if time.time() > end:
@@ -232,16 +239,41 @@ class Match:
         import numpy as np
 
         while len(raw := self.film.stdout.read(W * H * 3)) == W * H * 3:
-            self.pic, self.n = np.frombuffer(raw, np.uint8).reshape(H, W, 3), self.n + 1  # fmt: skip
+            # picture, number and time belong together: they are always replaced in one go
+            self.newest = (np.frombuffer(raw, np.uint8).reshape(H, W, 3), self.newest[1] + 1, time.perf_counter())  # fmt: skip
+
+    @property
+    def pic(self):
+        return self.newest[0]
 
     def picture(self, timeout: float = 3.0):
-        """The next new picture."""
-        n, end = self.n, time.time() + timeout
-        while self.n == n:
+        """The newest picture, `fps` times a second; its number is then in `n`, its arrival in `stamp` (perf_counter)."""
+        now = time.perf_counter()
+        self.due = max(
+            self.due + 1 / self.fps, now - 0.5 / self.fps
+        )  # after a delay: go on, do not catch up
+        if self.due > now:
+            time.sleep(self.due - now)
+        end = time.time() + timeout
+        while self.newest[1] == self.n:
             if time.time() > end:
                 raise RuntimeError("the game stopped sending pictures")
-            time.sleep(0.002)
-        return self.pic
+            time.sleep(0.001)
+        got, self.n, self.stamp = self.newest
+        return got
+
+    def _let_go(self) -> None:
+        """A player that stops answering must not keep on running and shooting: after HOLD seconds every key is let go."""
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as own:
+            while not self.closed:
+                time.sleep(0.05)
+                with self.acting:
+                    if self.moving and time.perf_counter() - self.acted > HOLD:
+                        for c in (*(f"-{n}" for n in KEYS.values()), "cl_yawspeed 0", "cl_pitchspeed 0"):  # fmt: skip
+                            own.sendto(HEAD + f"rcon {self.secret} {c}".encode(), ("127.0.0.1", self.port))  # fmt: skip
+                        turning = self.held.get("turning")
+                        self.held, self.moving = {"turning": turning}, False
+                        self.expired += 1
 
     def turn_factor(self) -> float:
         """Real turning speed for an asked one of 1 degree a second (the game multiplies it); measured once."""
@@ -262,22 +294,28 @@ class Match:
 
     def act(self, yaw: float = 0.0, pitch: float = 0.0, **keys: bool) -> None:
         """Hold these keys (all others are let go) and turn at this speed; right and down are positive."""
-        out = []
-        for k, name in KEYS.items():
-            want = bool(keys.get(k))
-            if self.held.get(k, False) != want:
-                self.held[k] = want
-                out.append(("+" if want else "-") + name)
-        out += [
-            f"cl_yawspeed {-yaw / self.factor:.1f}",
-            f"cl_pitchspeed {pitch / self.factor:.1f}",
-        ]
-        if not self.held.get("turning"):
-            self.held["turning"] = True
-            out += ["+left", "+lookdown"]
-        self.console(*out)
+        with self.acting:
+            out = []
+            for k, name in KEYS.items():
+                want = bool(keys.get(k))
+                if self.held.get(k, False) != want:
+                    self.held[k] = want
+                    out.append(("+" if want else "-") + name)
+            out += [
+                f"cl_yawspeed {-yaw / self.factor:.1f}",
+                f"cl_pitchspeed {pitch / self.factor:.1f}",
+            ]
+            if not self.held.get("turning"):
+                self.held["turning"] = True
+                out += ["+left", "+lookdown"]
+            self.console(*out)
+            self.acted, self.moving = (
+                time.perf_counter(),
+                bool(yaw or pitch or any(keys.values())),
+            )
 
     def close(self) -> None:
+        self.closed = True
         if self.film:
             self.film.kill()
         if self.game.poll() is None:

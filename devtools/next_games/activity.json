@@ -230,6 +230,18 @@
    "game_id": "beyond-all-reason",
    "event": "done",
    "text": "Tank Commander bot PASSED its final (13/20 vs BARb medium; AI Video Studio); runnable package ruslanmv/autoteach-bar-tank-commander published, tutorial published (owner 2026-12-26)"
+  },
+  {
+   "time": "2026-12-26T10:49Z",
+   "game_id": "xonotic",
+   "event": "start",
+   "text": "Review temporal fighter prototype and test teammate crossings in offline fixtures"
+  },
+  {
+   "time": "2026-12-26T10:50Z",
+   "game_id": "xonotic",
+   "event": "done",
+   "text": "Temporal prototype validated on synthetic fixtures, including teammate crossings. Training and match evaluation pending."
   }
  ]
 }

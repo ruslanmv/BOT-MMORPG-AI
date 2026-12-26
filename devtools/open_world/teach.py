@@ -259,6 +259,9 @@ def main() -> int:
 
         from learn import Walker
 
+        torch.set_num_threads(
+            1
+        )  # one core: with several, torch fights other jobs and the walk drops to ~1 decision/s
         walker = Walker().eval()
         walker.load_state_dict(torch.load(a.student, weights_only=True))
     for place in json.loads(Path(a.places).read_text()):

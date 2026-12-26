@@ -2,8 +2,8 @@
  "schema": "benchmark-results.v1",
  "about": "Every AI result we may publish, read from existing evidence by devtools/benchmarks/build.py. Each result belongs to its own game and test; results of different games are never added up into one score.",
  "counts": {
-  "passed": 47,
-  "failed": 8,
+  "passed": 48,
+  "failed": 9,
   "improving": 2,
   "blocked": 1
  },
@@ -914,6 +914,27 @@
    "video": null
   },
   {
+   "id": "veloren-picture-walk-long",
+   "game": "Veloren",
+   "agent": "picture walker (longer route)",
+   "method": "learned AI (picture only)",
+   "verdict": "passed",
+   "headline": "11 of 12 walks reached the goal on a 73-second route",
+   "detail": "learned from 8 teacher walks; hold-W 1, fixed turn 0. One route; nothing fights back",
+   "evidence": {
+    "rule_and_log": "docs/veloren-picture-walk-task.md"
+   },
+   "source": "final-test",
+   "note": "",
+   "what_it_does": "",
+   "maturity": "research",
+   "playable": false,
+   "download": null,
+   "game_link": null,
+   "cover": null,
+   "video": null
+  },
+  {
    "id": "veloren-time",
    "game": "Veloren",
    "agent": "Veloren",
@@ -1040,6 +1061,28 @@
     "rule_and_log": "docs/hedgewars-bazooka-task.md",
     "data": null
    }
+  },
+  {
+   "id": "luanti-shooter",
+   "game": "Luanti (Block Assault)",
+   "agent": "team shooter",
+   "method": "hybrid (learned eyes + rules)",
+   "verdict": "failed",
+   "headline": "an enemy down in 11 of 20 new games (14 needed)",
+   "detail": "friends down: 0; colour-blind twin: 14 games but 118 friends down",
+   "video": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/autoteach-luanti-shooter/tutorial-16x9.mp4",
+   "evidence": {
+    "rule_and_log": "docs/luanti-shooter-task.md",
+    "data": "docs/luanti-shooter-results/"
+   },
+   "source": "final-test",
+   "note": "",
+   "what_it_does": "",
+   "maturity": "research",
+   "playable": false,
+   "download": null,
+   "game_link": null,
+   "cover": null
   },
   {
    "id": "mission-effnet_lstm",

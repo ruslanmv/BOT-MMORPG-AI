@@ -348,7 +348,8 @@ h2.lab-h{font-size:1.6rem;color:var(--text-bright);margin:40px 0 16px;text-align
     if (e.maturity === "test world") tags.push('<span class="lab-tag">🧪 Test world</span>');
     tags.push(`<span class="lab-tag">${ICON[e.method] || "🧩"} ${esc(e.method)}</span>`);
     const ev = Object.entries(e.evidence || {}).map(([k,v]) => `<a href="${esc(link(v))}" target="_blank" rel="noopener">${esc(k.replace(/_/g," "))}</a>`).join(" · ");
-    const links = [e.download ? `<a href="${esc(e.download)}" target="_blank" rel="noopener">⬇️ Get the AI</a>` : "",
+    const links = [e.video && /^https?:/.test(e.video) ? `<a href="${esc(e.video)}" target="_blank" rel="noopener">▶ Watch the video</a>` : "",
+                   e.download ? `<a href="${esc(e.download)}" target="_blank" rel="noopener">⬇️ Get the AI</a>` : "",
                    e.game_link ? `<a href="${esc(e.game_link)}" target="_blank" rel="noopener">🎮 Get the game</a>` : ""].filter(Boolean).join("");
     return `<article class="lab-card" data-v="${e.verdict}" data-play="${e.playable?1:0}">${img}<div class="lab-body">
       <div class="lab-game">${esc(e.game)}</div><h3>${esc(e.agent)}</h3>

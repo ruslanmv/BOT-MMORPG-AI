@@ -1,0 +1,179 @@
+"""Pixel-only research policy for the local Xonotic harness. Returns fighter.Act.
+
+Thresholds are starting hypotheses for practice, not calibrated values.
+Use one Motor per stream and reset it at each new match.
+"""
+
+import math
+import time
+from dataclasses import dataclass
+from typing import Optional
+
+import torch
+from torch.nn import functional as F
+
+from .. import fighter
+from .vision import Prediction
+
+FIRE_TEAM_CONFIDENCE = 0.95
+
+
+@dataclass(frozen=True)
+class Detection:
+    x: float
+    y: float
+    w: float
+    h: float
+    confidence: float
+    enemy: float  # conditional on a player being present
+
+    def covers_center(self, padding: float) -> bool:
+        return (
+            abs(self.x - 0.5) <= self.w / 2 + padding
+            and abs(self.y - 0.5) <= self.h / 2 + padding
+        )
+
+
+def decode(raw: torch.Tensor, own_team: int) -> Optional[list]:
+    """Decode local maxima. The red/blue convention is red=0, blue=1."""
+    center = raw[0].sigmoid()
+    enemy_prob = raw[1:3].softmax(0)[1 - own_team]
+    # Suppress duplicate centers separately so a slightly stronger enemy
+    # cannot suppress an adjacent ally or ambiguous player in the fire lane.
+    opponent = enemy_prob >= FIRE_TEAM_CONFIDENCE
+    groups = torch.stack((center * opponent, center * ~opponent))
+    peaks = F.max_pool2d(groups, 3, 1, 1)
+    peaks = torch.where(opponent, peaks[0], peaks[1])
+    indices = ((center >= 0.30) & (center == peaks)).nonzero()
+    # Too many plausible players means the image is ambiguous. Fail closed.
+    if len(indices) > 16:
+        return None
+    out = []
+    height, width = center.shape
+    for v, u in indices.tolist():
+        cell = raw[:, v, u]
+        enemy = float(enemy_prob[v, u])
+        dx, dy, w, h = cell[3:7].sigmoid().tolist()
+        out.append(
+            Detection(
+                (u + dx) / width, (v + dy) / height, w, h, float(center[v, u]), enemy
+            )
+        )
+    return out
+
+
+def overlaps(a: Detection, b: Detection) -> bool:
+    return abs(a.x - b.x) < (a.w + b.w) * 0.35 and abs(a.y - b.y) < (a.h + b.h) * 0.35
+
+
+def camera_error(x: float, y: float) -> tuple:
+    return fighter.angles(x, y)
+
+
+class Motor:
+    MAX_AGE = 0.120
+    RESET_GAP = 0.250
+
+    def __init__(self, seed: int = 0):
+        self.seed = seed
+        self.reset()
+
+    def reset(self):
+        self.state = None
+        self.previous = fighter.Act()
+        self.stamp = None
+        self.team = None
+        self.target = None
+        self.clear_last_frame = False
+        self.walk = fighter.Fighter(self.seed)
+
+    def neutral(self):
+        self.reset()
+        return self.previous
+
+    def step(self, model, picture, stamp: float, change: float = 1.0):
+        """One normalized batch of one frame, stamped with time.perf_counter at capture."""
+        now = time.perf_counter()
+        if not 0 <= now - stamp <= self.MAX_AGE:
+            return self.neutral()
+        if self.stamp is not None and not 0 < stamp - self.stamp <= self.RESET_GAP:
+            return self.neutral()
+        elapsed = 0 if self.stamp is None else stamp - self.stamp
+        motion = picture.new_tensor(
+            [
+                [
+                    elapsed / 0.1,
+                    self.previous.yaw / fighter.FAST,
+                    self.previous.pitch / fighter.FAST,
+                ]
+            ]
+        )
+        with torch.inference_mode():
+            result = model(picture, motion, self.state)
+            action = self.decide(result, stamp, change)
+        if time.perf_counter() - stamp > self.MAX_AGE:
+            return self.neutral()
+        return action
+
+    def decide(self, out: Prediction, stamp: float, change: float = 1.0):
+        """Controller seam for testing decoded model evidence without a game."""
+        if not all(bool(t.isfinite().all()) for t in out):
+            return self.neutral()
+        live = float(out.screen[0].softmax(0)[0])
+        confidence, index = out.team[0].softmax(0).max(0)
+        team = int(index)
+        if live < 0.90 or team == 2 or float(confidence) < 0.90:
+            return self.neutral()
+        if self.team is not None and self.team != team:
+            return self.neutral()
+        local = decode(out.local[0], team)
+        fused = decode(out.fused[0], team)
+        if local is None or fused is None:
+            return self.neutral()
+        self.team, self.state, self.stamp = team, out.memory.detach(), stamp
+        options = [
+            d for d in fused if d.confidence >= 0.65 and d.enemy >= 0.85 and d.h >= 0.03
+        ]
+        if not options:
+            self.target = None
+            self.clear_last_frame = False
+            self.previous = self.walk.act([], stamp, change)
+            return self.previous
+
+        def priority(d: Detection) -> float:
+            continuity = 0.12 if self.target and overlaps(d, self.target) else 0
+            return (
+                d.confidence * d.enemy
+                + 0.3 * d.h
+                - math.hypot(d.x - 0.5, d.y - 0.5)
+                + continuity
+            )
+
+        target = max(options, key=priority)
+        confirmed = self.target is not None and overlaps(target, self.target)
+        self.target = target
+        # Movement and the aim that moves along with the target are the repository's; the trigger is decided here.
+        seen = fighter.Seen(False, target.x, target.y, target.h)
+        action = self.walk.act([seen], stamp, change)
+        current = any(
+            d.enemy >= FIRE_TEAM_CONFIDENCE
+            and d.confidence >= 0.80
+            and d.covers_center(0)
+            and overlaps(d, target)
+            for d in local
+        )
+        blocked = any(
+            d.enemy < FIRE_TEAM_CONFIDENCE and d.covers_center(0.035)
+            for d in local + fused
+        )
+        clear = (
+            current
+            and target.covers_center(0)
+            and target.enemy >= FIRE_TEAM_CONFIDENCE
+            and target.confidence >= 0.80
+            and not blocked
+        )
+        action.fire = confirmed and self.clear_last_frame and clear
+        self.clear_last_frame = clear
+        self.previous = action
+        return action
