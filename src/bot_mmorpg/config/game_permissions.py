@@ -61,10 +61,15 @@ def _user_file() -> Optional[Path]:
 
 
 def _check(rules: dict, where: str) -> None:
-    for gid, g in {"default": rules.get("default", {}), **rules.get("games", {})}.items():
+    for gid, g in {
+        "default": rules.get("default", {}),
+        **rules.get("games", {}),
+    }.items():
         for k, v in g.items():
             if k in CAPABILITIES and v not in LEVELS:
-                raise PermissionError_(f"{where}: {gid}.{k} = {v!r}; levels are {LEVELS}")
+                raise PermissionError_(
+                    f"{where}: {gid}.{k} = {v!r}; levels are {LEVELS}"
+                )
 
 
 def load(builtin: Path = BUILTIN, user: Optional[Path] = None) -> dict:
@@ -85,7 +90,10 @@ def for_game(game_id: str, rules: Optional[dict] = None) -> Dict[str, Permission
     rules = rules or load()
     g = rules["games"].get(game_id, {})
     d = rules.get("default", {})
-    return {c: Permission(c, g.get(c, d.get(c, "no")), g.get("why", ""), g.get("scope", "")) for c in CAPABILITIES}
+    return {
+        c: Permission(c, g.get(c, d.get(c, "no")), g.get("why", ""), g.get("scope", ""))
+        for c in CAPABILITIES
+    }
 
 
 def game_of_exe(exe: str, rules: Optional[dict] = None) -> Optional[str]:

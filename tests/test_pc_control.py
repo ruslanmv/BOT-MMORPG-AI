@@ -189,7 +189,10 @@ def test_input_record_writes_the_base_mouse_vector_only_while_the_game_is_in_fro
 def test_input_record_refuses_never_list_games(monkeypatch):
     monkeypatch.delenv("BOTMMO_PC_GAMES", raising=False)
     rec = _load("input_record", "devtools/pc_control/input_record.py")
-    for exe in ("Gw2-64.exe", "r5apex.exe"):  # record "no" in game_profiles/permissions.json
+    for exe in (
+        "Gw2-64.exe",
+        "r5apex.exe",
+    ):  # record "no" in game_profiles/permissions.json
         with pytest.raises(rec.control.ControlError):
             rec.record(exe, 1, Path("x.npz"))
 
