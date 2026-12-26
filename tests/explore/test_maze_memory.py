@@ -226,3 +226,33 @@ def test_with_the_known_way_shut_it_tries_the_new_way_towards_the_destination():
     assert (
         m.decide()[0] == 0
     )  # both new ways are two corridors away; this one leads towards it
+
+
+def test_a_lookalike_fools_it_only_once():
+    import numpy as np
+    from maze_memory import Memory
+
+    look = np.eye(64)
+    m = Memory(alike=0.7)
+    for i in range(
+        8
+    ):  # a straight line of places; 1, 2 and 5, 6 will be mixed up with places elsewhere
+        m.arrive(look[i], [0, 1], (0 if i == 0 else 1, 0))
+        m.leave(0)
+    m.sure = len(m.places)
+
+    def jump(a, b):
+        """Two agreeing looks at the wrong spot: it believes it is at place b."""
+        m.pos = m.places[a].pos + (0.0, 9.0) - (1.0, 0.0)
+        m.came, m.hints = None, []
+        m.arrive(look[a], [0, 1], (1, 0))
+        m.came = None
+        m.arrive(look[b], [0, 1], (1, 0))
+        return m.found_again
+
+    assert jump(1, 2) == 1 and m.at == 2
+    assert (
+        jump(5, 6) == 2 and m.at == 6
+    )  # it corrects itself: the first time was a lookalike
+    assert m.fooled == {2}
+    assert jump(1, 2) == 2  # the same lookalike again: not believed
