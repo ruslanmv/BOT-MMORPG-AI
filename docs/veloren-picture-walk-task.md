@@ -54,3 +54,20 @@ measured. Our quest network gets the ground heights from the game, which other g
 - 2026-12-26 04:05, **what it uses (not part of the pass), 5 practice starts each:** whole picture black: 0 of 5; only the
   minimap covered: 4 of 5. So it walks by looking at the world. The route planned as "never seen" (south-west, 350 m)
   could not be walked by the path finder either (5 tries); the east route is tried instead.
+- **Correction 2026-12-26 05:30:** the network of the final learned from **eight** of the ten teacher walks (2,700 pictures, about
+  4.5 minutes); the other two were only used to watch the learning. The result itself is unchanged.
+
+# Lesson 2: how many walks does a 3-minute way need?
+
+A player will record a way of about 3 minutes only a few times. This measures what that can give, before asking anyone.
+
+**Rule, written 2026-12-26 05:30 before any recording of this route**
+- **Route:** one way of 120-300 s in world 1103 without crossings, through given points (found by the path finder, then walked by
+  the line teacher 3 times out of 3).
+- **Recording:** 8 teacher walks with a start that is a little wrong and a push only every 8-15 s, closer to a person than in
+  lesson 1. No corrected walks of the network afterwards.
+- **Practice:** the network learns from the first 2, 4 and all 8 walks and tries 6 practice starts each (arrive within twice
+  the teacher's time; a practice walk ends early when it is 60 m off the way).
+- **Final, once, network frozen:** only if one amount arrives in at least 5 of 6. 12 new starts, seed 9002; PASS = at least 8 of
+  12 and at least 4 more than the better of hold-W and the best fixed turn.
+- It is the teacher's steady walking, not a person's: a player will probably need more, not less.

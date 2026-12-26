@@ -155,9 +155,10 @@ class Walker:
         self.w.send(sub=[float(v) for v in self.goal], look=[math.sin(ang), math.cos(ang)])  # fmt: skip
         time.sleep(1.0)
 
-    def run(self, player, seconds: float, drive=None, keep: list | None = None, teacher=None) -> dict:  # fmt: skip
+    def run(self, player, seconds: float, drive=None, keep: list | None = None, teacher=None, goal=None,
+            lost_m: float | None = None) -> dict:  # fmt: skip
         """One walk. `drive(t, frame, own, teacher)` may choose who steers (training only)."""
-        teacher = teacher or LineTeacher(self.line)
+        teacher, goal = teacher or LineTeacher(self.line), goal or self.goal
         past, t0, f = deque(maxlen=BACK + 1), time.time(), None
         track, res = [], "time"
         while (t := time.time() - t0) < seconds:
@@ -169,11 +170,14 @@ class Walker:
                 res = "dead"
                 break
             track.append([round(v, 1) for v in f.pos])
-            if math.dist(f.pos[:2], self.goal[:2]) < NEAR:
+            if math.dist(f.pos[:2], goal[:2]) < NEAR:
                 res = "arrived"
                 break
-            if hopeless(f.pos, self.goal, seconds - t):
+            if hopeless(f.pos, goal, seconds - t):
                 res = "too far"
+                break
+            if lost_m is not None and off_line(f.pos, self.line) > lost_m:
+                res = "lost"  # practice only: saves the time until the limit
                 break
             past.append(f.picture)
             act = player(past) if player else None
@@ -184,7 +188,7 @@ class Walker:
                 act = drive(t, f, act, want)
             self.w.send(w=bool(act[0]), jump=bool(act[1]), yaw=float(act[2]))
         self.w.send(w=False, jump=False)
-        left = round(math.dist(track[-1][:2], self.goal[:2])) if track else None
+        left = round(math.dist(track[-1][:2], goal[:2])) if track else None
         return {"arrived": res == "arrived", "end": res, "s": round(time.time() - t0, 1), "left_m": left,
                 "track": track[::5]}  # fmt: skip
 
@@ -206,13 +210,13 @@ def world(route: dict, work: Path, port: int = 14240):
         server.close()
 
 
-def pushed(rng: random.Random):
+def pushed(rng: random.Random, every: tuple = (3, 7)):
     """The teacher drives, but now and then the mouse is pushed aside for up to a second: the way back is learned."""
     state = {"until": 0.0, "next": rng.uniform(2, 5), "turn": 0.0}
 
     def drive(t, f, own, want):
         if t > state["next"]:
-            state.update(until=t + rng.uniform(0.3, 1.0), next=t + rng.uniform(3, 7),
+            state.update(until=t + rng.uniform(0.3, 1.0), next=t + rng.uniform(*every),
                          turn=rng.choice((-1, 1)) * rng.uniform(0.05, 0.2))  # fmt: skip
         if want is None:
             return (False, False, 0.0)
@@ -249,8 +253,10 @@ def save_run(path: Path, keep: list) -> None:
     part.replace(path)
 
 
-def train(files: list, out: Path, epochs: int = 12) -> dict:
-    """The last run of every fifth is kept aside only to watch the learning; the walks choose the network."""
+def train(files: list, out: Path, epochs: int = 12, watch: bool = True) -> dict:
+    """`watch=False`: learn from every run.
+
+    The last run of every fifth is kept aside only to watch the learning; the walks choose the network."""
     import numpy as np
     import torch
     from torch.nn import functional as F
@@ -270,7 +276,7 @@ def train(files: list, out: Path, epochs: int = 12) -> dict:
         a.append(prev + n)
         b.append(i + n)
         lab.append(y)
-        val.append(np.full(len(p), k % 5 == 4))
+        val.append(np.full(len(p), watch and k % 5 == 4))
         n += len(p)
     pics, a, b = np.concatenate(pics), np.concatenate(a), np.concatenate(b)
     lab, val = torch.from_numpy(np.concatenate(lab)), np.concatenate(val)
@@ -344,7 +350,7 @@ class Lesson:
         with open(self.work / "log.jsonl", "a", encoding="utf-8") as f:
             f.write(line + "\n")
 
-    def measure(self, walks: int = 3, timed: bool = True) -> None:
+    def measure(self, walks: int = 3, timed: tuple | None = (30, 120)) -> None:
         """One good walk by the game's path finder gives the line; then the teacher must walk it every time."""
         if "teacher_s" in self.state:
             return
@@ -355,30 +361,36 @@ class Lesson:
         with world(self.route, self.work) as w:
             for _ in range(5):
                 w.place((0, 0, 0))
-                r = w.run(None, 75, follow, teacher=pe.Teacher())
-                self.say(path_finder=r["end"], s=r["s"], left_m=r["left_m"])
+                walked = []
+                for spot in [*self.route.get("via", []), self.route["goal"]]:
+                    w.w.send(sub=[float(v) for v in spot])
+                    r = w.run(None, 75, follow, teacher=pe.Teacher(), goal=spot)
+                    self.say(path_finder=r["end"], s=r["s"], left_m=r["left_m"])
+                    walked += r["track"]
+                    if not r["arrived"]:
+                        break
                 if r["arrived"]:
                     break
             else:
                 raise SystemExit("no way found on this route: choose another")
-            line = w.line = [*r["track"], list(self.route["goal"])]
+            line = w.line = [*walked, list(self.route["goal"])]
             line[-1][2] = line[-2][2]
             took = []
             for _ in range(walks):
                 w.place((0, 0, 0))
-                t = w.run(None, 120, follow)
+                t = w.run(None, 300, follow)
                 self.say(teacher=t["end"], s=t["s"], left_m=t["left_m"])
                 took.append(t["s"] if t["arrived"] else None)
         if None in took:
             raise SystemExit(
                 "the teacher cannot walk this route every time: choose another"
             )
-        if timed and not 30 <= statistics.median(took) <= 120:
-            raise SystemExit(f"{took} s: the rule asks for 30-120 s, choose another")
+        if timed and not timed[0] <= statistics.median(took) <= timed[1]:
+            raise SystemExit(f"{took} s: the rule asks for {timed} s, choose another")
         self.state.update(teacher_s=statistics.median(took), line=line)
         self.save()
 
-    def record(self, name: str, model: Path | None, walks: int, seed: int) -> None:
+    def record(self, name: str, model: Path | None, walks: int, seed: int, every: tuple = (3, 7)) -> None:  # fmt: skip
         todo = [k for k in range(walks) if not (self.work / "runs" / f"{name}-{k:02}.npz").exists()]  # fmt: skip
         if not todo:
             return
@@ -390,13 +402,15 @@ class Lesson:
                 check_pc()
                 rng, keep = random.Random(seed * 1000 + k), []
                 w.place(places[k])
-                drive = mostly_own(rng, self.state["line"]) if model else pushed(rng)
+                drive = (
+                    mostly_own(rng, self.state["line"]) if model else pushed(rng, every)
+                )
                 r = w.run(player, 3 * self.state["teacher_s"], drive, keep)
                 self.say(recorded=f"{name}-{k:02}", end=r["end"], s=r["s"], pictures=len(keep))  # fmt: skip
                 if len(keep) > 50:
                     save_run(self.work / "runs" / f"{name}-{k:02}.npz", keep)
 
-    def test(self, players: dict, seed: int, n: int, note) -> dict:
+    def test(self, players: dict, seed: int, n: int, note, lost_m: float | None = None) -> dict:  # fmt: skip
         """Every player on every start; nobody helps. Runs that end in a fault stay "not arrived"."""
         self.route["line"] = self.state["line"]
         places, won = starts(seed, n), {k: 0 for k in players}
@@ -405,7 +419,7 @@ class Lesson:
                 for name, player in players.items():
                     check_pc()
                     w.place(place)
-                    r = w.run(player, 2 * self.state["teacher_s"])
+                    r = w.run(player, 2 * self.state["teacher_s"], lost_m=lost_m)
                     won[name] += r["arrived"]
                     note({"player": name, "start": i, **r})
         return won
@@ -446,6 +460,32 @@ def learn(a) -> int:
         le.save()
         le.say(best_fixed_turn=best, arrived=won[best])
     le.say(done=scores)
+    return 0
+
+
+def dose(a) -> int:
+    """How many walks are needed? The network learns from the first few walks only, more each time, and is tried."""
+    le = Lesson(a.work, json.loads(Path(a.route).read_text(encoding="utf-8")))
+    gentle.begin("how many walks are needed")
+    le.measure(timed=(120, 300))
+    amounts = [int(n) for n in a.amounts.split(",")]
+    le.record("r0", None, max(amounts), 1, every=(8, 15))
+    done = le.state.setdefault("dose", {})
+    for n in amounts:
+        model = le.work / f"walks{n}.pt"
+        if not model.exists():
+            check_pc()
+            tmp = model.with_suffix(".tmp")
+            files = [le.work / "runs" / f"r0-{k:02}.npz" for k in range(n)]
+            le.say(walks=n, **train(files, tmp, watch=False))
+            tmp.replace(model)
+        if str(n) not in done:
+            won = le.test({"net": NetPlayer(model)}, PRACTICE_SEED, a.tests,
+                          lambda r, n=n: le.say(walks=n, **{k: r[k] for k in ("start", "end", "s", "left_m")}), 60)  # fmt: skip
+            done[str(n)] = won["net"]
+            le.save()
+            le.say(walks=n, arrived=f"{won['net']} of {a.tests}")
+    le.say(done=done)
     return 0
 
 
@@ -524,7 +564,7 @@ def probe(a) -> int:
         le.save()
     if a.other and "unseen route" not in out:
         ot = Lesson(le.work / "other", json.loads(Path(a.other).read_text(encoding="utf-8")))  # fmt: skip
-        ot.measure(timed=False)  # the time rule is for the route of the final
+        ot.measure(timed=None)  # the time rule is for the route of the final
         won = ot.test({"net": net}, PRACTICE_SEED, 5, lambda r: le.say(probe="unseen route", end=r["end"], s=r["s"], left_m=r["left_m"]))  # fmt: skip
         out["unseen route"] = {"of": 5, "arrived": won["net"]}
         le.save()
@@ -534,16 +574,25 @@ def probe(a) -> int:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("what", choices=["learn", "freeze", "final", "probe"])
+    ap.add_argument("what", choices=["learn", "dose", "freeze", "final", "probe"])
     ap.add_argument("--route")
     ap.add_argument("--work", required=True)
     ap.add_argument("--rounds", type=int, default=5)
     ap.add_argument("--walks", type=int, default=10)
     ap.add_argument("--tests", type=int, default=10)
     ap.add_argument("--model")
+    ap.add_argument(
+        "--amounts", default="2,4,8", help="numbers of teacher walks (dose)"
+    )
     ap.add_argument("--other", help="a route the network never saw (probe)")
     a = ap.parse_args(argv)
-    return {"learn": learn, "freeze": freeze, "final": final, "probe": probe}[a.what](a)
+    return {
+        "learn": learn,
+        "freeze": freeze,
+        "final": final,
+        "probe": probe,
+        "dose": dose,
+    }[a.what](a)
 
 
 if __name__ == "__main__":
