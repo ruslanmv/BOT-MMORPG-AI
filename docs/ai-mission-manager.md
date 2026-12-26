@@ -81,6 +81,19 @@ What we think went wrong, and version 2:
 3. One round of lessons from its own mistakes is not enough; version 2 has two.
 Version 2 is tested on **new worlds 1900-1959** with the same rule.
 
+### Event recognition, fixed (2026-12-26): **PASS**
+
+MobileNetV3 + causal TCN, the same training recordings, the label bug fixed (the event of a step is read from the picture
+*after* that step). Tested on new worlds 1900-1959 it had never seen, and nobody had looked at them before:
+
+| Event | 🟠 About to hit | 💥 Hit taken | 🛡️ Dodged | 💀 Monster down | 🌿 Herb taken | 🚩 Flag reached | **Average** |
+|---|---|---|---|---|---|---|---|
+| F1 | 0.91 | 0.66 | 0.99 | 0.88 | 0.64 | 0.61 | **0.78** |
+
+Above the 0.70 bar, so the event recognizer counts as **useful**. (On the old test worlds 900-959, where the buggy
+version had been scored, it got 0.78 too.) Files: `docs/mission-results/events-fixed-v2worlds.json`,
+`events-fixed.json`, weights `events-fixed.pt`.
+
 RESULTS_V2
 
 
