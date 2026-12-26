@@ -303,3 +303,16 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
 - `devtools/explore/record.py` made a Xonotic test fail in CI: tests put their tool folder on `sys.path`, so two files
   with one name (`record.py`) hide each other when the whole suite runs. The new test alone passed. Give new dev modules
   a name no other folder has (`maze_record.py`), and run the older tests that import a file of the same name.
+
+### Exploration engine, first weeks of evidence (2026-12-26)
+- **More correction rounds do not rescue a player without memory.** Three DAgger rounds of the open-country walker gave
+  0 of 10, 1 of 30, 0 of 30. Stop after a round that does not beat the one before, and change the design.
+- **Take training pictures where the player will really stand.** Eyes trained up to 0.4 m off the middle read a wall
+  0.3 m away as 1.1 m; the player then pressed itself against walls. Pictures from wall to wall fixed it (0.96 m off
+  the middle to 0.18 m).
+- **Do not judge "did I move?" from far distances.** A guess of 6 m is easily 1 m wrong; the player had walked 2 m and
+  believed the way was shut, and its map split.
+- **A goal picture must be a picture the player never sees again** in the test, or the test only checks equality.
+- **Exact labels:** game positions arrive up to 0.1 s late (40 cm at walking speed). Put the player on exact spots and
+  take the picture there instead of labelling while it moves.
+

@@ -46,7 +46,7 @@ def off_middle(metres: float) -> float:
 
 
 class Explorer:
-    def __init__(self, game, eyes, memory=True, seed=0, say=None):
+    def __init__(self, game, eyes, memory=True, seed=0, say=None, legs=None):
         from player import Hand
 
         self.g, self.eyes, self.mem = (
@@ -61,17 +61,26 @@ class Explorer:
         )
         self.face, self.last, self.looks, self.moved = 0, None, 0, None
         self.hand.start()
+        self.legs = None
+        if legs is not None:  # the learned walker instead of the hand-written rule
+            from maze_steer import Walker
+
+            self.legs = Walker(game, self.hand, legs, self.picture)
 
     # ------------------------------------------------------------------ eyes and hands
+    def picture(self):
+        from PIL import Image
+
+        return np.asarray(
+            Image.fromarray(self.g.shot()).resize((160, 90), Image.BILINEAR)
+        )
+
     def see(self):
         """One glance: look vector, open ahead, metres to the wall."""
         import torch
         from maze_eyes import tensor
-        from PIL import Image
 
-        pic = np.asarray(
-            Image.fromarray(self.g.shot()).resize((160, 90), Image.BILINEAR)
-        )
+        pic = self.picture()
         with torch.no_grad():
             e, o, m = self.eyes(tensor(pic[None]))
         self.looks += 1
@@ -115,6 +124,11 @@ class Explorer:
     def walk(self, way: int, metres) -> bool:
         """One corridor. False when the way is closed."""
         self.turn(way)
+        if self.legs is not None:
+            there, walked = self.legs.walk()
+            self.turn(way)  # its compass again, after the small turns on the way
+            self.say(event="walked", metres=round(walked, 2), there=there)
+            return there
         self.side_step(way, metres)
         _e, is_open, before = self.see()
         for look in (
@@ -137,10 +151,13 @@ class Explorer:
             if back < TRUST
             else 0.0
         )
+        still = self.picture().astype(np.int16)
         self.hold("w", CORRIDOR + max(-1.2, min(1.2, off)))
         time.sleep(0.15)
+        if np.abs(self.picture() - still).mean() < 1.0:
+            return False  # the picture did not change: it hangs somewhere
         after = self.see()[2]
-        return not (before < TRUST and after > before - 1.2)
+        return not (before < TRUST and after > before - 0.7)
 
     def step(self) -> str:
         """Look, remember, decide, walk one corridor."""
@@ -195,7 +212,7 @@ class Explorer:
 
 
 def referee(
-    w, eyes, maze, memory: bool, seconds: float, explore: float, out: Path
+    w, eyes, maze, memory: bool, seconds: float, explore: float, out: Path, legs=None
 ) -> dict:
     """Start, hand over the destination picture after ``explore`` seconds, end at the destination, score."""
     from PIL import Image
@@ -221,7 +238,7 @@ def referee(
     def say(**k):
         log.write(json.dumps({"t": round(time.time() - t0, 2), **k}) + "\n")
 
-    p = Explorer(w, eyes, memory, maze.seed, say)
+    p = Explorer(w, eyes, memory, maze.seed, say, legs)
     reached, wrong, end, last_cell, wrong_moves = None, 0, "time", None, 0
     try:
         while (t := time.time() - t0) < seconds:
@@ -268,7 +285,8 @@ def referee(
         log.close()
     t = time.time() - t0
     return {"maze": maze.seed, "map": memory, "end": end, "reached_after_s": reached, "seconds": round(t), "cells_seen": len(seen), "places_on_map": len(p.mem.places) if memory else None,
-            "place_mixups": wrong if memory else None, "wrong_moves": wrong_moves, "off_middle_m": round(float(np.mean(off)), 2), "stops": len(off)}  # fmt: skip
+            "place_mixups": wrong if memory else None, "wrong_moves": wrong_moves, "off_middle_m": round(float(np.mean(off)), 2), "stops": len(off), "legs": "learned" if legs is not None else "rule",
+            "ms_between_decisions": round(1000 * float(np.median(p.legs.took))) if p.legs and p.legs.took else None}  # fmt: skip
 
 
 def main(argv=None) -> int:
@@ -291,6 +309,10 @@ def main(argv=None) -> int:
     ap.add_argument(
         "--no-map", action="store_true", help="the same eyes and legs without memory"
     )
+    ap.add_argument(
+        "--legs",
+        help="steer.pt: the learned walker (ten decisions a second) instead of the walking rule",
+    )
     ap.add_argument("--display", default=":95")
     a = ap.parse_args(argv)
     lo, _, hi = a.seeds.partition("-")
@@ -300,6 +322,12 @@ def main(argv=None) -> int:
     torch.set_num_threads(1)
     eyes = Eyes().eval()
     eyes.load_state_dict(torch.load(a.eyes, weights_only=True))
+    legs = None
+    if a.legs:
+        from maze_steer import Steer
+
+        legs = Steer()
+        legs.load_state_dict(torch.load(a.legs, weights_only=True))
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="explore-play-") as tmp:
@@ -309,7 +337,9 @@ def main(argv=None) -> int:
             for s in seeds:
                 w.build(Maze(s))
                 time.sleep(1.5)
-                r = referee(w, eyes, w.maze, not a.no_map, a.seconds, a.explore, out)
+                r = referee(
+                    w, eyes, w.maze, not a.no_map, a.seconds, a.explore, out, legs
+                )
                 print(json.dumps(r), flush=True)
                 with open(out / "results.jsonl", "a") as f:
                     f.write(json.dumps(r) + "\n")
