@@ -19,6 +19,7 @@ local enemies = {} -- unit id -> {x, z, def, value, building, seen}
 local army, mode, wave, modeSince, respect = {}, "gather", 0, 0, 0 -- respect: enemy strength that made us retreat
 local MAPX, MAPZ = Game.mapSizeX, Game.mapSizeZ
 local isArmed, value = {}, {}
+local raiders, hurt, duty = {}, {}, {} -- fast scouts; damaged tanks on their way home; tanks sent after a raider
 local tried = {} -- places searched while looking for the last enemies
 
 local function log(...) Spring.Echo("BOTMMO " .. table.concat({ ... }, " ")) end
@@ -75,7 +76,7 @@ local function remember(u)
 	local old = enemies[u]
 	def = def or (old and old.def)
 	local ud = def and UnitDefs[def]
-	enemies[u] = { x = x, z = z, def = def, value = def and value[def] or 120, building = ud and ud.isImmobile or false,
+	enemies[u] = { x = x, z = z, def = def, value = def and value[def] or 120, building = ud and ud.isImmobile or false, mine = ud and ud.extractsMetal > 0,
 		armed = def == nil or isArmed[def] or (ud.customParams.iscommander and true), com = ud and ud.customParams.iscommander,
 		seen = Spring.GetGameFrame() }
 end
@@ -91,7 +92,28 @@ local function look(f)
 		end
 	end
 end
-function widget:UnitDestroyed(u) enemies[u] = nil army[u] = nil claimed[u] = nil end
+function widget:UnitCreated(u, def, team)
+	if P.debug > 0 and team == me and Spring.GetGameFrame() < 9000 then log(string.format("t=%.0f start %s", Spring.GetGameFrame() / 30, UnitDefs[def].name)) end
+end
+function widget:UnitFinished(u, def, team)
+	if P.debug > 0 and team == me and Spring.GetGameFrame() < 9000 then log(string.format("t=%.0f done %s", Spring.GetGameFrame() / 30, UnitDefs[def].name)) end
+end
+local tally = {} -- metal lost and destroyed, by unit type
+function widget:UnitDestroyed(u, def, team, _, attackerDef)
+	enemies[u], army[u], claimed[u] = nil, nil, nil
+	if P.debug > 0 and def and team == me and Spring.GetGameFrame() < 9000 then
+		log(string.format("t=%.0f LOST %s to %s", Spring.GetGameFrame() / 30, UnitDefs[def].name, attackerDef and UnitDefs[attackerDef].name or "?"))
+	end
+	if P.debug > 0 and def then
+		local who = team == me and "lost" or "killed"
+		local k = who .. " " .. UnitDefs[def].name
+		tally[k] = (tally[k] or 0) + 1
+		if attackerDef and team == me then
+			local b = "lost to " .. UnitDefs[attackerDef].name
+			tally[b] = (tally[b] or 0) + 1
+		end
+	end
+end
 
 local function threat(x, z, r)
 	local s = 0
@@ -186,15 +208,41 @@ local function builderJob(u, isCom, f)
 		end
 	end
 	local need = P.energy * mIn + 30 -- energy we want for the metal we earn
-	if isCom and f < P.com_help * 1800 and eIn >= P.start_energy then
-		local v = Spring.GetTeamUnitsByDefs(me, D.vp)[1]
-		if v then give(u, CMD.GUARD, { v }, 0) claimed[u] = { guard = true, at = f } return end
-	end
-	-- energy only when the stock really runs low: a mine pays for itself in about 20 seconds, a solar panel does not
 	local short = e < P.energy_low * eStore
+	local function gun()
+		if count(D.llt) >= P.base_guns then return false end
+		local dx, dz = ex - bx, ez - bz
+		local l = sqrt(dx * dx + dz * dz)
+		local turn = (count(D.llt) % 2 == 0 and 1 or -1) * 0.45
+		local ax, az = dx / l * math.cos(turn) - dz / l * math.sin(turn), dx / l * math.sin(turn) + dz / l * math.cos(turn)
+		return build(u, D.llt, bx + ax * 430, bz + az * 430, 0, 16)
+	end
+	if isCom then
+		-- the commander stays near home: energy for the first builders, then guns, then the mines close by
+		if eIn < P.com_energy and planned < 1 and energy() then return end
+		if count(D.llt) < 1 and gun() then return end
+		if f < P.com_help * 1800 and not short then
+			local v = Spring.GetTeamUnitsByDefs(me, D.vp)[1]
+			if v then give(u, CMD.GUARD, { v }, 0) claimed[u] = { guard = true, at = f } return end
+		end
+		if gun() then return end
+	elseif mexes < P.early_mines and e > 150 and mex(99999) then return end
+	-- energy only when the stock really runs low: a mine pays for itself in about 20 seconds, a solar panel does not
 	if short and planned < (m > 250 and 3 or 1) and energy() then return end
-	if (not isCom or mexes < 5) and mexes < P.early_mines and mex(isCom and P.com_reach or 99999) then return end
+	if isCom and mexes < 5 and mex(P.com_reach) then return end
 	if eIn < need and m > 120 and planned < 2 and energy() then return end
+	local broken = 0
+	for _ in pairs(hurt) do broken = broken + 1 end
+	if broken > 0 and d2(ux, uz, bx, bz) < 900 ^ 2 and u % 2 == 0 then
+		local v = Spring.GetTeamUnitsByDefs(me, D.vp)[1]
+		if v then
+			local x, _, z = unitPos(v)
+			give(u, CMD.REPAIR, { x, ground(x, z), z, 420 }, 0)
+			claimed[u] = { guard = true, at = f }
+			return
+		end
+	end
+	if gun() then return end
 	-- a gun tower next to the mine that lies most open
 	if mexes >= 3 and count(D.llt) < mexes * P.turrets then
 		local best, bs = nil, 0
@@ -284,7 +332,7 @@ local function builders(f)
 	end
 end
 
-local function factories()
+local function factories(f_now)
 	local cvs, mexes = count(D.cv), count(D.mex)
 	local total = 0
 	for _ in pairs(army) do total = total + 1 end
@@ -292,7 +340,8 @@ local function factories()
 		if not Spring.GetUnitIsBeingBuilt(u) and #(Spring.GetFactoryCommands(u, -1) or {}) < 2 then
 			local want = P.workers + mexes * P.workers_per_mine
 			local pick
-			if cvs < min(want, 14) and (cvs < P.first_workers or total > cvs * P.tanks_per_worker) then
+			if count(D.cv) >= 1 and D.scout and count(D.scout) < P.raiders and f_now > P.raid_minute * 1800 then pick = D.scout
+			elseif cvs < min(want, 14) and (cvs < P.first_workers or total > cvs * P.tanks_per_worker) then
 				pick = D.cv
 				cvs = cvs + 1
 			else
@@ -368,69 +417,143 @@ local function order(cmd, x, z, only)
 	return k
 end
 
-local function commandArmy(f)
-	for u in pairs(army) do if not unitPos(u) or Spring.GetUnitIsDead(u) then army[u] = nil end end
-	for _, u in ipairs(Spring.GetTeamUnits(me)) do
-		local def = unitDefID(u)
-		if (def == D.light or def == D.main or def == D.siege) and not Spring.GetUnitIsBeingBuilt(u) then army[u] = true end
+-- Every enemy group near our buildings gets its own answer: the nearest tanks, about twice as strong as the group.
+local function defend(cx, cz)
+	duty = {}
+	local groups = {}
+	local assets = {}
+	for _, m in ipairs(Spring.GetTeamUnits(me)) do
+		local ud = UnitDefs[unitDefID(m)]
+		if ud.isImmobile or ud.isBuilder then
+			local x, _, z = unitPos(m)
+			assets[#assets + 1] = { x, z }
+		end
 	end
-	local cx, cz, total, n = armyCentre()
-	-- somebody attacks our base or mines: everyone goes there
-	local hit, hd
 	for _, e in pairs(enemies) do
 		if not e.building and e.armed then
-			for _, m in ipairs(Spring.GetTeamUnitsByDefs(me, { D.mex, D.vp, D.com }) or {}) do
-				local mx, _, mz = unitPos(m)
-				local q = mx and d2(e.x, e.z, mx, mz) or huge
-				if mx and q < 650 ^ 2 then
-					local h = d2(e.x, e.z, cx, cz)
-					if not hit or h < hd then hit, hd = e, h end
+			local close = false
+			for _, a in ipairs(assets) do
+				if d2(e.x, e.z, a[1], a[2]) < P.guard ^ 2 then close = true break end
+			end
+			if close then
+				local g
+				for _, o in ipairs(groups) do if d2(o.x, o.z, e.x, e.z) < 450 ^ 2 then g = o break end end
+				if not g then g = { x = e.x, z = e.z, v = 0 } groups[#groups + 1] = g end
+				g.v = g.v + (e.com and 600 or e.value)
+			end
+		end
+	end
+	table.sort(groups, function(p, q) return p.v > q.v end)
+	for _, g in ipairs(groups) do
+		local near = {}
+		for u in pairs(army) do
+			if not duty[u] and not hurt[u] then
+				local x, _, z = unitPos(u)
+				local q = d2(x, z, g.x, g.z)
+				if q < P.answer_range ^ 2 then near[#near + 1] = { u, q } end
+			end
+		end
+		table.sort(near, function(p, q) return p[2] < q[2] end)
+		local have, need = 0, max(150, g.v * P.answer)
+		for _, n in ipairs(near) do
+			if have >= need then break end
+			have = have + value[unitDefID(n[1])]
+			duty[n[1]] = true
+			give(n[1], CMD.FIGHT, { g.x, ground(g.x, g.z), g.z }, 0)
+		end
+	end
+	return #groups
+end
+
+local function repairs()
+	local vp = Spring.GetTeamUnitsByDefs(me, D.vp)[1]
+	local hx, hz = bx, bz
+	if vp then hx, _, hz = unitPos(vp) end
+	for u in pairs(army) do
+		local hp, mx = Spring.GetUnitHealth(u)
+		if hp then
+			local x, _, z = unitPos(u)
+			if hurt[u] and hp > 0.85 * mx then hurt[u] = nil
+			elseif not hurt[u] and hp < P.repair * mx and d2(x, z, hx, hz) > 300 ^ 2 then hurt[u] = true end
+			if hurt[u] and d2(x, z, hx, hz) > 260 ^ 2 then give(u, CMD.MOVE, { hx + (u % 9) * 40 - 160, ground(hx, hz), hz + (u % 7) * 40 - 120 }, 0) end
+		end
+	end
+	for u in pairs(hurt) do if not army[u] then hurt[u] = nil end end
+end
+
+local function raid()
+	for u in pairs(raiders) do
+		local x, _, z = unitPos(u)
+		if not x or Spring.GetUnitIsDead(u) then raiders[u] = nil
+		else
+			local best, bs = nil, -huge
+			for _, e in pairs(enemies) do
+				if (e.mine or (e.def and UnitDefs[e.def].isBuilder and not e.com)) and threat(e.x, e.z, 480) < 90 then
+					local v = (e.mine and 500 or 300) - sqrt(d2(x, z, e.x, e.z)) * 0.3
+					if v > bs then best, bs = e, v end
+				end
+			end
+			if best then give(u, CMD.FIGHT, { best.x, ground(best.x, best.z), best.z }, 0)
+			elseif Spring.GetUnitCommandCount(u) == 0 then
+				-- look for mines: a random metal spot on the enemy's half
+				for _ = 1, 12 do
+					local s = spots[math.random(#spots)]
+					if s and d2(s.x, s.z, ex, ez) < d2(s.x, s.z, bx, bz) and threat(s.x, s.z, 480) < 90 then
+						give(u, CMD.FIGHT, { s.x, ground(s.x, s.z), s.z }, 0)
+						break
+					end
 				end
 			end
 		end
 	end
+end
+
+local function commandArmy(f)
+	for u in pairs(army) do if not unitPos(u) or Spring.GetUnitIsDead(u) then army[u] = nil end end
+	for _, u in ipairs(Spring.GetTeamUnits(me)) do
+		local def = unitDefID(u)
+		if not Spring.GetUnitIsBeingBuilt(u) then
+			if def == D.light or def == D.main or def == D.siege then army[u] = true end
+			if def == D.scout then raiders[u] = true end
+		end
+	end
+	local cx, cz, total, n = armyCentre()
+	repairs()
+	raid()
+	defend(cx, cz)
+	local function free(u) return not duty[u] and not hurt[u] end
 	local dx, dz = ex - bx, ez - bz
 	local l = sqrt(dx * dx + dz * dz)
 	local rx, rz = bx + dx / l * P.rally, bz + dz / l * P.rally
 	local needed = min(max(P.wave * (1 + P.wave_growth * wave), respect * P.revenge), P.wave_max)
 	if mode == "gather" then
-		if hit and total > 0.5 * threat(hit.x, hit.z, 600) then order(CMD.FIGHT, hit.x, hit.z)
-		else order(CMD.FIGHT, rx, rz, function(u) local x, _, z = unitPos(u) return d2(x, z, rx, rz) > 350 ^ 2 end) end
+		order(CMD.FIGHT, rx, rz, function(u)
+			if not free(u) then return false end
+			local x, _, z = unitPos(u)
+			return d2(x, z, rx, rz) > 350 ^ 2
+		end)
 		if total >= needed and (f - modeSince > 900 or wave == 0) then
 			mode, modeSince, wave = "attack", f, wave + 1
 			log(string.format("attack wave=%d tanks=%d value=%d t=%d", wave, n, total, f / 30))
 		end
-	else
-		local tx, tz = chooseTarget(cx, cz)
-		local near = strengthNear(cx, cz, 900)
-		local foe = threat(cx, cz, 900)
-		if foe > near * P.retreat or total < P.wave * 0.4 then
-			mode, modeSince, respect = "gather", f, foe
-			log(string.format("retreat tanks=%d mine=%d foe=%d t=%d", n, near, foe, f / 30))
-			order(CMD.MOVE, rx, rz)
-			return
-		end
-		-- new tanks still near home fight whoever attacks our base
-		local home = {}
-		if hit then
-			for u in pairs(army) do
-				local x, _, z = unitPos(u)
-				if x and d2(x, z, hit.x, hit.z) < d2(x, z, cx, cz) then home[u] = true end
-			end
-			order(CMD.FIGHT, hit.x, hit.z, function(u) return home[u] end)
-		end
-		-- the front waits for the rest, so the tanks arrive together
-		order(CMD.FIGHT, tx, tz, function(u)
-			if home[u] then return false end
-			local x, _, z = unitPos(u)
-			return d2(x, z, cx, cz) < 700 ^ 2 or d2(x, z, tx, tz) > d2(cx, cz, tx, tz)
-		end)
-		order(CMD.FIGHT, cx, cz, function(u)
-			if home[u] then return false end
-			local x, _, z = unitPos(u)
-			return d2(x, z, cx, cz) >= 700 ^ 2 and d2(x, z, tx, tz) <= d2(cx, cz, tx, tz)
-		end)
+		return
 	end
+	local tx, tz = chooseTarget(cx, cz)
+	local near = strengthNear(cx, cz, 900)
+	local foe = threat(cx, cz, 900)
+	if foe > near * P.retreat or total < P.wave * 0.4 then
+		mode, modeSince, respect = "gather", f, foe
+		log(string.format("retreat tanks=%d mine=%d foe=%d t=%d", n, near, foe, f / 30))
+		order(CMD.MOVE, rx, rz, free)
+		return
+	end
+	-- the front waits for the rest, so the tanks arrive together
+	local function forward(u)
+		local x, _, z = unitPos(u)
+		return d2(x, z, cx, cz) < 700 ^ 2 or d2(x, z, tx, tz) > d2(cx, cz, tx, tz)
+	end
+	order(CMD.FIGHT, tx, tz, function(u) return free(u) and forward(u) end)
+	order(CMD.FIGHT, cx, cz, function(u) return free(u) and not forward(u) end)
 end
 
 local ready = false
@@ -441,7 +564,7 @@ function widget:GameFrame(f)
 	end
 	if f % 15 == 3 then look(f) end
 	if f % 15 == 6 then builders(f) end
-	if f % 30 == 9 then factories() end
+	if f % 30 == 9 then factories(f) end
 	if f % 60 == 12 then commandArmy(f) end
 	if f % 1800 == 0 then
 		local _, _, total, n = armyCentre()
@@ -454,6 +577,10 @@ function widget:GameFrame(f)
 			local t = {}
 			for n, k in pairs(seen) do t[#t + 1] = n .. " x" .. k end
 			log("enemies known: " .. table.concat(t, ", "))
+			local k = {}
+			for n, c in pairs(tally) do k[#k + 1] = n .. " x" .. c end
+			table.sort(k)
+			log("tally: " .. table.concat(k, ", "))
 			local e, es, pull, inc, out = Spring.GetTeamResources(me, "energy")
 			local m, ms, mp, mi, mo = Spring.GetTeamResources(me, "metal")
 			log(string.format("energy have=%d of %d pull=%d in=%d out=%d | metal have=%d pull=%.1f in=%.1f out=%.1f | mines done %d of %d wind %.1f",

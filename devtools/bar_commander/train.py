@@ -30,7 +30,9 @@ SPACE = {
     "workers_per_mine": (0.1, 0.8, True), "tanks_per_worker": (0.4, 4, True), "light": (0, 1, False),
     "main": (0, 1, False), "siege": (0, 1, False), "rally": (300, 1800, False), "wave": (900, 7000, True),
     "wave_growth": (0, 1, False), "wave_max": (4000, 20000, True), "retreat": (0.6, 2.5, True),
-    "revenge": (0.8, 2.2, False), "scavenge": (300, 3000, True), "hunt": (0, 3000, False), "near": (0.05, 1, True),
+    "revenge": (0.8, 2.2, False), "guard": (300, 1100, False),
+    "answer": (1, 4, True), "answer_range": (1000, 5000, True), "repair": (0, 0.6, False), "raiders": (0, 8, False),
+    "base_guns": (0, 6, False), "com_energy": (60, 220, False), "raid_minute": (3, 15, False), "scavenge": (300, 3000, True), "hunt": (0, 3000, False), "near": (0.05, 1, True),
 }  # fmt: skip
 HAND = [
     {},

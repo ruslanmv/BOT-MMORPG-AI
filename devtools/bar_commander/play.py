@@ -28,7 +28,7 @@ DEFAULTS = {
     "com_fear": 250,  # enemy strength that sends the commander home
     "metal_per_factory": 12.0,
     "bank": 350,  # spare metal that starts a new factory
-    "com_help": 3.5,  # until this minute the commander helps the first factory
+    "com_help": 0,  # until this minute the commander helps the first factory
     "start_energy": 60,
     "start_mines": 3,
     "early_mines": 9,  # until then builders take mines before anything else
@@ -46,6 +46,14 @@ DEFAULTS = {
     "wave_growth": 0.5,
     "wave_max": 9000,
     "retreat": 1.1,  # go home when the enemy nearby is this much stronger
+    "guard": 600,  # an armed enemy this close to our buildings gets an answer
+    "answer": 2.0,  # how much stronger the answer is
+    "answer_range": 2600,
+    "repair": 0.35,  # tanks below this health go home for repair
+    "com_energy": 110,  # the commander builds energy up to here before anything else
+    "raid_minute": 8,
+    "raiders": 2,  # fast scouts that hunt enemy mines
+    "base_guns": 2,  # gun towers in front of the base
     "revenge": 1.2,  # after a retreat, wait for this times the enemy strength seen
     "scavenge": 1200,  # how far builders go for wrecks
     "hunt": 600,  # extra wish to attack the enemy commander
