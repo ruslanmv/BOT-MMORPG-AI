@@ -289,3 +289,12 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
   it now uses the `x-goog-api-key` header like the launcher.
 - **Before trusting an outside claim, check the provider's own deprecation page.** This one was right, and the code
   had moved since it was written (the OpenAI call was no longer in the file it named).
+
+## Visual control and DAgger
+
+- Keep the student's visual memory running when the teacher takes over. A
+  mixed MissionWorld regression episode previously showed the model 52 of 90
+  frames. Tick cooldowns with the command that actually ran.
+- Remember where items were before the avatar covered them. In the fixed
+  MissionWorld renderer this saved 52.6% of actions across 59 matched farming
+  successes versus probing after each move. [Protocol and limits](visual-control.md).

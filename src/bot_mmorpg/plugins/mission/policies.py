@@ -90,10 +90,17 @@ class ModelPlayer(Policy):
         self.net.reset_stream()
         self.skills = SkillManager()
 
-    def act(self, frame, world=None):
+    def propose(self, frame: np.ndarray) -> int:
+        """Observe every frame, including those controlled by a teacher or recovery."""
         with self.torch.no_grad():
             logits = self.net.stream(frame, self.kind)
-        a = int(logits.argmax())
-        a = self.skills.check(a)
-        self.skills.tick(a)
+        return self.skills.check(int(logits.argmax()))
+
+    def commit(self, action: int) -> None:
+        """Advance cooldowns once, with the action actually sent to the world."""
+        self.skills.tick(action)
+
+    def act(self, frame, world=None):
+        a = self.propose(frame)
+        self.commit(a)
         return a
