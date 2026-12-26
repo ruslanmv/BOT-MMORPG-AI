@@ -61,7 +61,7 @@ def test_training_learns_drawn_fighters_and_goes_on_after_a_stop(tmp_path, monke
         monkeypatch.setattr(le.gentle, k, v)
     c = drawn()
     np.savez_compressed(tmp_path / "a.npz", pictures=c["pictures"], rows=c["rows"], boxes=np.array(json.dumps(c["boxes"])))  # fmt: skip
-    a = types.SimpleNamespace(knowing=False, strong=False, what="spatial", data=tmp_path, out=tmp_path, start=None, epochs=2, steps=3, seed=0)  # fmt: skip
+    a = types.SimpleNamespace(knowing=False, big=False, strong=False, what="spatial", data=tmp_path, out=tmp_path, start=None, epochs=2, steps=3, seed=0)  # fmt: skip
     before = float(le.losses(ArenaVision(), le.batch([c], [(0, i) for i in range(8)], 1, np.random.default_rng(0), "cpu"), False).detach())  # fmt: skip
     le.train(a)
     assert torch.load(tmp_path / "spatial.training.pt", weights_only=True)["epoch"] == 2
@@ -99,7 +99,7 @@ def test_an_ally_taken_for_an_enemy_is_counted():
 
 def test_what_the_picture_shows_and_usable_labels():
     def me(**k):
-        return types.SimpleNamespace(knowing=False, strong=False, **{"playing": True, "dead": False, "team": 14, "yaw": 0.0, "pitch": 0.0, **k})  # fmt: skip
+        return types.SimpleNamespace(knowing=False, big=False, strong=False, **{"playing": True, "dead": False, "team": 14, "yaw": 0.0, "pitch": 0.0, **k})  # fmt: skip
 
     assert (
         cl.screen_of(me(), False) == cl.LIVE
@@ -205,3 +205,15 @@ def test_the_eyes_that_know_pictures_train_and_load_again():
     )  # the averaged weights need that
     assert isinstance(load_eyes(net.state_dict()), KnowingVision)
     assert not isinstance(load_eyes(ArenaVision().state_dict()), KnowingVision)
+
+
+def test_the_eyes_that_look_at_twice_the_size_keep_the_same_squares():
+    from devtools.xonotic_fighter.temporal.vision import KnowingVision, load_eyes
+
+    net = KnowingVision(big=True)
+    out = net(torch.zeros(1, 3, 180, 320), torch.zeros(1, 3), None, temporal=True)
+    assert out.fused.shape == (1, 7, 45, 80)
+    assert out.memory.shape == ArenaVision()(torch.zeros(1, 3, 180, 320), torch.zeros(1, 3), None).memory.shape  # fmt: skip
+    assert load_eyes(net.state_dict()).big
+    older = {k: v for k, v in KnowingVision().state_dict().items() if k != "size"}
+    assert not load_eyes(older).big  # weights from before there were two sizes

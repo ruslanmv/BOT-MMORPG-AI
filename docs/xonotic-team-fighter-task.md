@@ -79,3 +79,13 @@ Also reported: deaths, the same seat played by the game's own bot, and all three
 - 2026-12-26 19:20, **next try, written before it runs:** player D = the same outputs on top of a network that already knows everyday pictures (EfficientNet-B0, ImageNet weights), without
   and with stronger variation (zoom, contrast, colour strength). Same training clips, same practice clips. It goes on to practice matches only if it finds **at least 60% of the
   enemies with at least 55% of its enemy answers right**. The final arenas and the final's rule stay untouched.
+- 2026-12-26 20:25, **player D did not pass its rule (60% of the enemies), but it is much better**: same ten practice clips, D plain finds 50.5% of the enemies (80.0% of its enemy answers
+  right), D strong finds 57.7% (86.7% right). Allies found: 40.9% and 43.3%. Sides mixed up 6 and 8 times. An ally in the middle of the picture is still missed 6 of 19 times.
+  No practice matches with it yet.
+- 2026-12-26 20:50, **seen, but not sure enough** (`diagnose/found_by_sureness.py`, D strong, practice clips): enemies found / enemy answers right at sureness 0.3: 70.1% / 59.7%, 0.4: 65.1% / 75.8%,
+  0.5: 57.7% / 86.7%, 0.65: 31.9% / 92.2%, 0.8: 4.0% / 94.3%. The player (`temporal/motor.py`) aims from 0.65 and shoots only from 0.80, so with these eyes it would hardly ever shoot. Those
+  marks were chosen before any eyes existed. The miss at 0.5 stays a miss: the rule is not read again with a lower mark. What is still missed on glowplant: small, dark, half hidden fighters,
+  some behind our own weapon or an explosion, and a few clear ones.
+- 2026-12-26 20:50, **next try, written before it runs:** D big = D strong, but it looks at the picture at twice the size and trains 20 rounds instead of 12. Same clips, same rule at 0.5:
+  at least 60% of the enemies, at least 55% of the enemy answers right. If it passes, the player's marks are set again on practice arenas only, with allies always counted from a lower
+  sureness than enemies, and the picture must still be judged in time (measured in `play.py`).

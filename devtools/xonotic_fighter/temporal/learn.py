@@ -266,7 +266,9 @@ def train(a) -> None:
         "cuda" if torch.cuda.is_available() else "cpu",
     )
     clips = load(a.data)
-    net = (KnowingVision(pretrained=True) if a.knowing else ArenaVision()).to(dev)
+    net = (
+        KnowingVision(pretrained=True, big=a.big) if a.knowing else ArenaVision()
+    ).to(dev)
     if a.start:
         net = load_eyes(torch.load(a.start, map_location=dev, weights_only=True)).to(
             dev
@@ -433,6 +435,9 @@ def main() -> int:
     ap.add_argument("--start", type=Path)
     ap.add_argument("--model", type=Path)
     ap.add_argument("--knowing", action="store_true", help="start from a network that knows everyday pictures")  # fmt: skip
+    ap.add_argument(
+        "--big", action="store_true", help="with --knowing: look at twice the size"
+    )
     ap.add_argument("--strong", action="store_true", help="zoom, contrast and colour strength vary a lot")  # fmt: skip
     ap.add_argument("--no-memory", action="store_true")
     ap.add_argument(

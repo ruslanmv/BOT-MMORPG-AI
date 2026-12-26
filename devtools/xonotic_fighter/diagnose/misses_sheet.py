@@ -15,12 +15,11 @@ import torch
 from PIL import Image, ImageDraw
 
 from devtools.xonotic_fighter.temporal import learn as l
-from devtools.xonotic_fighter.temporal.vision import ArenaVision
+from devtools.xonotic_fighter.temporal.vision import load_eyes
 
 torch.set_num_threads(2)
-net = ArenaVision().eval()
 weights = os.environ.get("XON_EYES", "H:/botmmo/xonotic-models/temporal3/spatial.pt")
-net.load_state_dict(torch.load(weights, map_location="cpu", weights_only=True))
+net = load_eyes(torch.load(weights, map_location="cpu", weights_only=True)).eval()
 
 
 def answers(c):

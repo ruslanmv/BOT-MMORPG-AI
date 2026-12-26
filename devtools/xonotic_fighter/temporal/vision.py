@@ -100,9 +100,10 @@ class ArenaVision(nn.Module):
 
 
 class KnowingVision(ArenaVision):
-    """Player D: the same outputs, but the first layers already know everyday pictures (EfficientNet-B0, ImageNet)."""
+    """Player D: the same outputs, but the first layers already know everyday pictures (EfficientNet-B0, ImageNet).
+    `big`: it looks at the picture at twice the size, one step deeper, for the same squares: small fighters keep more."""
 
-    def __init__(self, pretrained: bool = False):
+    def __init__(self, pretrained: bool = False, big: bool = False):
         super().__init__()
         from torchvision.models import EfficientNet_B0_Weights, efficientnet_b0
         from torchvision.ops.misc import FrozenBatchNorm2d
@@ -122,18 +123,28 @@ class KnowingVision(ArenaVision):
                     }
                     frozen.load_state_dict(own)
                     setattr(parent, name, frozen)
-        self.known = nn.ModuleList(
-            [f[:3], f[3:4], f[4:6]]
-        )  # 1/4, 1/8 and 1/16 of the picture
-        self.detail, self.middle, self.context = (
-            block(24, 32),
-            block(40, 48),
-            block(112, 80),
+        # 1/4, 1/8 and 1/16 of the picture
+        parts, wide = (
+            ([f[:4], f[4:6], f[6:8]], (40, 112, 320))
+            if big
+            else ([f[:3], f[3:4], f[4:6]], (24, 40, 112))
         )
+        self.known = nn.ModuleList(parts)
+        self.detail, self.middle, self.context = (
+            block(wide[0], 32),
+            block(wide[1], 48),
+            block(wide[2], 80),
+        )
+        self.register_buffer("size", torch.tensor(2.0 if big else 1.0))
+        self.big = big
         self.register_buffer("mean", torch.tensor([0.485, 0.456, 0.406])[:, None, None])
         self.register_buffer("std", torch.tensor([0.229, 0.224, 0.225])[:, None, None])
 
     def layers(self, rgb: Tensor):
+        if self.big:
+            rgb = F.interpolate(
+                rgb, scale_factor=2, mode="bilinear", align_corners=False
+            )
         a = self.known[0]((rgb * 0.5 + 0.5 - self.mean) / self.std)
         b = self.known[1](a)
         return self.detail(a), self.middle(b), self.context(self.known[2](b))
@@ -142,7 +153,11 @@ class KnowingVision(ArenaVision):
 def load_eyes(state: dict) -> ArenaVision:
     """The right network for these weights."""
     net = (
-        KnowingVision() if any(k.startswith("known.") for k in state) else ArenaVision()
+        KnowingVision(big=round(float(state.get("size", 1))) == 2)
+        if any(k.startswith("known.") for k in state)
+        else ArenaVision()
     )
+    if isinstance(net, KnowingVision):  # weights from before there were two sizes
+        state = {"size": torch.tensor(1.0), **state}
     net.load_state_dict(state)
     return net
