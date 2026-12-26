@@ -22,6 +22,13 @@ import gentle  # noqa: E402
 SLOW = 0.4
 
 
+def steady(a, b, most: float = 2.0) -> bool:
+    """The view hardly turned between the two labels around a picture; else the boxes stand beside the fighters."""
+    return (
+        abs((b.yaw - a.yaw + 180) % 360 - 180) < most and abs(b.pitch - a.pitch) < most
+    )
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--map", required=True)
@@ -56,9 +63,10 @@ def main() -> int:
             if player.straight and was and 0 < me.time - was.time < 0.5:
                 # from the places: the game's own speed value stays 0 here
                 walked.append((change, math.dist(me.eye[:2], was.eye[:2]) / (me.time - was.time)))  # fmt: skip
+            still = was is not None and steady(was, me)
             was = me
-            m.act(**dataclasses.asdict(player.act(seen, me.time, change)))
-            if m.n % 2 == 0 or seen:
+            m.act(**dataclasses.asdict(player.act(seen, time.time(), change)))
+            if still and (m.n % 2 == 0 or seen):
                 pics.append(pic.copy())
                 boxes.append([[int(o.ally), *o.box] for o in others if o.box and o.seen and not o.dead])  # fmt: skip
         me = m.labels()[0]

@@ -154,3 +154,37 @@ def test_joining_sends_one_command_at_a_time(monkeypatch):
     with pytest.raises(KeyboardInterrupt):
         m._join()
     assert sent == [["cmd selectteam blue"], ["cmd join"]]
+
+
+def test_pictures_taken_while_turning_are_left_out():
+    import types
+
+    _env()
+    rec = importlib.import_module("record")
+
+    def at(yaw, pitch=0.0):
+        return types.SimpleNamespace(yaw=yaw, pitch=pitch)
+
+    assert rec.steady(at(10), at(11)) and rec.steady(at(-179.5), at(179.5))
+    assert not rec.steady(at(10), at(18)) and not rec.steady(at(0), at(0, 5))
+
+
+def test_the_aim_keeps_up_with_a_running_enemy_despite_the_delay():
+    """Pictures are a tenth of a second old, ten a second; with aiming only at the last place it stayed 4-5 degrees behind."""
+    _env()
+    fr = importlib.import_module("fighter")
+    for speed in (30.0, -60.0, 0.0):
+        for age in (0.03, 0.08, 0.13):  # seconds between the picture and the answer
+            p, view, off, shots, views = fr.Fighter(), 0.0, [], 0, []
+            a = fr.Act()
+            for ms in range(0, 6000, 10):
+                views.append((15 + speed * ms / 1000) - view)
+                if ms % 100 == 0:
+                    dx = views[max(0, len(views) - 1 - round(age * 100))]
+                    a = p.act([fr.Seen(False, 0.5 + dx / fr.DEG_X, 0.5, 0.25)], ms / 1000)  # fmt: skip
+                view += a.yaw * 0.01
+                if ms > 2500:
+                    off.append(abs(views[-1]))
+                    shots += a.fire
+            assert max(off) < 2.5, (speed, age, max(off))
+            assert shots > 200, (speed, age, shots)
