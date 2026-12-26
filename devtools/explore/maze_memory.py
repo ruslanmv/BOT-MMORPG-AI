@@ -4,6 +4,9 @@ Input is only what the player can know: at every place an embedding of the pictu
 thinks it moved. No positions, no maze layout, no path finder. A place seen before is recognised when it looks alike AND
 the estimated position fits; recognising it also corrects the position estimate (loop closure).
 
+It never gives up: eyes miss an open way now and then, so when every way it knows is tried, it looks again. It goes back
+to the places it looked at least, tries shut ways once more, and at last the sides that never looked open.
+
     mem = Memory(); mem.arrive(emb, openings, moved=(0, 0))      # at the start
     way, why = mem.decide()                                       # 0-3 (east, west, north, south) or None
     mem.leave(way); mem.arrive(...)  or  mem.blocked()            # it got somewhere, or the way was closed
@@ -30,6 +33,9 @@ class Place:
         default_factory=dict
     )  # direction -> place, None = not tried yet
     closed: Set[int] = field(default_factory=set)
+    failed: Dict[int, int] = field(
+        default_factory=dict
+    )  # direction -> how often walking that way did not work
     visits: int = 1
 
 
@@ -51,6 +57,9 @@ class Memory:
         self.not_it: Set[int] = (
             set()
         )  # looked like the destination, but the run went on there
+        self.checked = (
+            False  # looked at the best matches once more since the map last grew
+        )
         self.route: List[int] = []  # the planned places, for the log and the video
         self.log: List[dict] = []
 
@@ -71,6 +80,7 @@ class Memory:
         if i is None:
             known, i = False, len(self.places)
             self.places.append(Place(emb, self.pos.copy()))
+            self.checked = False
         else:
             self.places[i].visits += 1
             self.pos = self.places[i].pos.copy()  # recognised: the drift is gone
@@ -80,6 +90,8 @@ class Memory:
             j, d = self.came
             self.places[j].ways[d] = i
             self.places[i].ways[BACK[d]] = j
+            self.places[j].closed.discard(d)  # it is open after all
+            self.places[i].closed.discard(BACK[d])
         self.at, self.came = i, None
         n = len(self.places[i].ways)
         what = (
@@ -100,16 +112,18 @@ class Memory:
     def blocked(self):
         """The way just taken is closed: remember that (both directions) and stay where we were."""
         j, d = self.came
-        self.places[j].closed.add(d)
         k = self.places[j].ways.get(d)
-        if k is not None:
-            self.places[k].closed.add(BACK[d])
+        for i, way in ((j, d), (k, BACK[d])):
+            if i is not None:
+                p = self.places[i]
+                p.closed.add(way)
+                p.failed[way] = p.failed.get(way, 0) + 1
         self.came = None
         self._note("path blocked")
 
     # ------------------------------------------------------------------ choosing
     def set_goal(self, emb):
-        self.goal, self.not_it = _unit(emb), set()
+        self.goal, self.not_it, self.checked = _unit(emb), set(), False
         self._note("destination picture")
 
     def _like_goal(self, p: Place) -> float:
@@ -158,18 +172,37 @@ class Memory:
                 ):
                     best = r + [d]
         if (
-            best is None and self.not_it
+            best is None and self.not_it and not self.checked
         ):  # everything seen: the destination was missed, so look at the best matches again
-            self.not_it = {self.at}
+            self.not_it, self.checked = {self.at}, True
             target = self.goal_place()
             if target is not None and target in ways:
                 return self._go(ways[target], "checking the best match again")
         if best is None:
-            self.route = [self.at]
-            return self._note("everything explored", None)
+            return self._go(*self._look_again(ways))
         return self._go(
             best, "new way" if len(best) == 1 else "going back to an untried way"
         )
+
+    def _look_again(self, routes: Dict[int, List[int]]) -> Tuple[List[int], str]:
+        """Every known way is tried, so something was missed. What was checked least comes first, then what is nearest."""
+        found = []
+        for i, r in routes.items():
+            p = self.places[i]
+            if r:  # going there shows all its sides again
+                found.append((p.visits, len(r), r, "looking again for a missed way"))
+            for d in range(4):
+                if d in p.closed and d in p.ways:
+                    found.append((p.failed.get(d, 0), len(r) + 1, r + [d], "trying a shut way again"))  # fmt: skip
+                elif d not in p.ways:
+                    n = p.visits + 1 + p.failed.get(d, 0)
+                    found.append((n, len(r) + 1, r + [d], "trying a side that never looked open"))  # fmt: skip
+        if not found:  # all four ways known and walked: only a step back is left
+            return [
+                next(iter(self.places[self.at].ways))
+            ], "looking again for a missed way"
+        _n, _far, dirs, why = min(found, key=lambda x: x[:2])
+        return dirs, why
 
     def _go(self, dirs: List[int], why: str):
         self.route, i = [self.at], self.at

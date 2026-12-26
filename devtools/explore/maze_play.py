@@ -59,7 +59,7 @@ class Explorer:
             np.random.default_rng(seed),
             say or (lambda **k: None),
         )
-        self.face, self.last, self.looks = 0, None, 0
+        self.face, self.last, self.looks, self.moved = 0, None, 0, None
         self.hand.start()
 
     # ------------------------------------------------------------------ eyes and hands
@@ -117,6 +117,16 @@ class Explorer:
         self.turn(way)
         self.side_step(way, metres)
         _e, is_open, before = self.see()
+        for look in (
+            7.0,
+            -7.0,
+        ):  # one wrong look must not shut a way: look again, turned a little (PC review)
+            if is_open:
+                break
+            self.hand.aim(self.hand.now()[0] + look, 0.0)
+            time.sleep(0.25)
+            is_open = self.see()[1]
+            self.turn(way)
         if not is_open:
             return False
         back = metres[BACK[way]]
@@ -161,11 +171,11 @@ class Explorer:
         if self.mem is not None:
             self.mem.leave(way)
         if self.walk(way, metres):
-            self.last = way
+            self.last, self.moved = way, 1
         else:
             if self.mem is not None:
                 self.mem.blocked()
-            self.next, self.last = self.here, None
+            self.next, self.last, self.moved = self.here, None, 0
             self.say(event="blocked", way=way)
         return why
 
@@ -212,7 +222,7 @@ def referee(
         log.write(json.dumps({"t": round(time.time() - t0, 2), **k}) + "\n")
 
     p = Explorer(w, eyes, memory, maze.seed, say)
-    reached, wrong, end = None, 0, "time"
+    reached, wrong, end, last_cell, wrong_moves = None, 0, "time", None, 0
     try:
         while (t := time.time() - t0) < seconds:
             pos, cell = (
@@ -222,6 +232,13 @@ def referee(
             mx, mz = maze.centre(cell) if cell else (pos["x"], pos["z"])
             off.append(math.hypot(pos["x"] - mx, pos["z"] - mz))
             seen.add(cell)
+            if p.moved is not None and None not in (
+                cell,
+                last_cell,
+            ):  # what the player believes against where it is
+                real = abs(cell[0] - last_cell[0]) + abs(cell[1] - last_cell[1])
+                wrong_moves += real != p.moved
+            last_cell = cell
             log.write(
                 json.dumps(
                     {
@@ -241,20 +258,17 @@ def referee(
             if not told and t >= explore:
                 told = True
                 p.goal(picture)
-            why = p.step()
+            p.step()
             if memory:
                 wrong += (
                     places.setdefault(p.mem.at, cell) != cell
                 )  # one place of its map = one real place?
-            if why == "everything explored":
-                end = why
-                break
     finally:
         p.stop()
         log.close()
     t = time.time() - t0
     return {"maze": maze.seed, "map": memory, "end": end, "reached_after_s": reached, "seconds": round(t), "cells_seen": len(seen), "places_on_map": len(p.mem.places) if memory else None,
-            "place_mixups": wrong if memory else None, "off_middle_m": round(float(np.mean(off)), 2), "stops": len(off)}  # fmt: skip
+            "place_mixups": wrong if memory else None, "wrong_moves": wrong_moves, "off_middle_m": round(float(np.mean(off)), 2), "stops": len(off)}  # fmt: skip
 
 
 def main(argv=None) -> int:

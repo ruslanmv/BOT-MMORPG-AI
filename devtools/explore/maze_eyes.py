@@ -151,6 +151,7 @@ def look(net: Eyes, d: dict):
 
 def measure(net: Eyes, data: list) -> dict:
     same, other, top, opened, metres, near = [], [], [], [], [], []
+    missed, invented = [], []
     for d in data:
         e, o, m = look(net, d)
         s = (
@@ -160,13 +161,16 @@ def measure(net: Eyes, data: list) -> dict:
         other.append((s - 9 * np.eye(len(s))).max(1))
         top.append(s.argmax(1) == np.arange(len(s)))
         opened.append((o == d["open"].reshape(o.shape)).ravel())
+        is_open = d["open"].reshape(o.shape)
+        missed.append(~o[is_open])
+        invented.append(o[~is_open])
         true = np.minimum(d["ahead"], FAR).reshape(m.shape)
         metres.append(np.abs(m - true).ravel())
         near.append(np.abs(m - true)[true < 7])
     same, other = np.concatenate(same), np.concatenate(other)
     return {"places": len(same), "recognised_first": round(float(np.concatenate(top).mean()), 4),
             "same_place_match_5pct": round(float(np.quantile(same, 0.05)), 3), "best_other_match_95pct": round(float(np.quantile(other, 0.95)), 3),
-            "way_open_right": round(float(np.concatenate(opened).mean()), 4), "metres_off_mean": round(float(np.concatenate(metres).mean()), 2),
+            "way_open_right": round(float(np.concatenate(opened).mean()), 4), "open_ways_missed": round(float(np.concatenate(missed).mean()), 4), "open_ways_invented": round(float(np.concatenate(invented).mean()), 4), "metres_off_mean": round(float(np.concatenate(metres).mean()), 2),
             "metres_off_under_7m": round(float(np.concatenate(near).mean()), 3)}  # fmt: skip
 
 

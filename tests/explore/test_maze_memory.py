@@ -84,3 +84,39 @@ def test_memory_beats_the_same_senses_without_memory_and_final_seeds_are_refused
         assert got[True] >= 0.9 * len(r[True]) and got[True] > got[False]
     with pytest.raises(SystemExit):
         simulate.run(37001, True)
+
+
+def test_it_never_gives_up_a_missed_way_is_found_by_looking_again():
+    m = Memory()
+    m.arrive(LOOK[0], [E], (0, 0))  # its eyes missed the way north
+    m.leave(E)
+    m.arrive(LOOK[1], [W], (1, 0))
+    way, why = m.decide()
+    assert way == W and why == "looking again for a missed way"
+    m.leave(way)
+    m.arrive(LOOK[0], [E, N], (-1, 0))  # now it sees it
+    assert m.decide() == (N, "new way")
+
+
+def test_a_way_shut_by_one_wrong_look_is_tried_again_and_opens():
+    m = Memory()
+    m.arrive(LOOK[0], [E], (0, 0))
+    m.leave(m.decide()[0])
+    m.blocked()
+    way, why = m.decide()
+    assert way == E and why == "trying a shut way again"
+    m.leave(way)
+    m.arrive(LOOK[1], [W], (1, 0))
+    assert not m.places[0].closed and not m.places[1].closed
+
+
+def test_nothing_looks_open_at_the_start_so_it_tries_every_side():
+    m, tried = Memory(), set()
+    m.arrive(LOOK[0], [], (0, 0))
+    for _ in range(4):
+        way, why = m.decide()
+        assert why == "trying a side that never looked open"
+        tried.add(way)
+        m.leave(way)
+        m.blocked()
+    assert tried == {E, W, N, S} and m.decide()[0] is not None
