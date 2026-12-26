@@ -47,3 +47,7 @@ It is a program with rules, not a neural network. About 17 numbers in it (how ma
   aliens arrive at minute 18, and our mines (2-6) and power (11-14 panels) stop growing. The bot never attacked a nest.
 - Next version (written, still being tried in practice): a small squad hunts the nests it has seen between waves and defends at home during them;
   the power target grows with time.
+- 1.8 h tuned numbers on fresh seeds 1010-1017: 17.7 minutes against 16.0 before. Squad on 1010-1013: 22.2 (four games: too few).
+- Seeds 1020-1027, same games for all: no squad 19.1 (0 of 8 reached 30), squad 21.3 (2 of 8), squad + builders wake up 21.0 (0 of 8). **A small gain, not
+  proven.** The long games had about 20 knights at minute 22; games lost at minute 5-7 had spent their first metal on about 10 light raiders.
+  Next: a later, heavier squad.
