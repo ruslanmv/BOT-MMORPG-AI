@@ -5,7 +5,7 @@ A maze is a grid of cells joined by corridors. A random spanning tree (every pla
 walls between them, every wall side in one of a few textures so places look alike but not identical. The referee (never
 the player) uses ``cells``, ``crossings``, ``dead_ends`` and ``path``.
 
-    m = Maze(37001); m.blocks()  # [(x, z, texture)] walls to build; m.path(a, b, blocked={edge}) -> cells or None
+    m = Maze(31001); m.blocks()  # [(x, z, texture)] walls to build; m.path(a, b, blocked={edge}) -> cells or None
 """
 
 from __future__ import annotations

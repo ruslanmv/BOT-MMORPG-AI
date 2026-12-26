@@ -1,0 +1,86 @@
+"""Explore engine: the self-built map (recognise, dead end and back, lookalike destination, blocked way), no game."""
+
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "devtools/explore"))
+import simulate  # noqa: E402
+from memory import Memory  # noqa: E402
+
+E, W, N, S = 0, 1, 2, 3
+LOOK = np.eye(8)
+
+
+def test_dead_end_then_back_to_the_crossing_and_another_way():
+    m = Memory()
+    crossing = m.arrive(LOOK[0], [E, N, S], (0, 0))
+    first, why = m.decide()
+    assert why == "new way"
+    m.leave(first)
+    dx, dy = ((1, 0), (-1, 0), (0, 1), (0, -1))[first]
+    back = (1, 0, 3, 2)[first]
+    m.arrive(LOOK[1], [back], (dx, dy))
+    assert m.log[-1]["why"] == "dead end"
+    way, why = m.decide()
+    assert way == back and why == "going back to an untried way"
+    m.leave(way)
+    assert (
+        m.arrive(LOOK[0], [E, N, S], (-dx * 1.1, -dy * 0.9)) == crossing
+    )  # recognised, although it drifted
+    assert np.allclose(m.pos, 0)  # and the drift is gone
+    second, _ = m.decide()
+    assert second != first  # it remembers where the first way led
+
+
+def test_lookalike_places_stay_apart_and_a_wrong_destination_is_ruled_out():
+    m = Memory()
+    m.arrive(LOOK[0], [E], (0, 0))
+    m.leave(E)
+    far = m.arrive(
+        LOOK[0], [W, E], (1, 0)
+    )  # looks the same, but it moved: another place
+    assert far == 1
+    m.set_goal(LOOK[0])
+    m.not_it.add(0)
+    way, why = m.decide()  # standing on a lookalike and the run goes on
+    assert far in m.not_it and way == E and why == "new way"
+
+
+def test_a_blocked_way_is_remembered_and_the_route_changes():
+    m = Memory()
+    m.arrive(LOOK[0], [E, N], (0, 0))
+    for look, ways, d, moved in (
+        (1, [W, N], E, (1, 0)),
+        (2, [S, W], N, (0, 1)),
+        (3, [E, S], W, (-1, 0)),
+        (0, [E, N], S, (0, -1)),
+    ):
+        m.leave(d)
+        m.arrive(LOOK[look], ways, moved)
+    assert (
+        len(m.places) == 4 and m.at == 0
+    )  # once round the block, back at the start: a loop, not a fifth place
+    m.set_goal(LOOK[1])
+    assert m.decide()[0] == E
+    m.leave(E)
+    m.blocked()
+    way, why = m.decide()
+    assert way == N and why == "to the destination" and m.route == [0, 3, 2, 1]
+
+
+def test_memory_beats_the_same_senses_without_memory_and_final_seeds_are_refused():
+    seeds = range(31001, 31041)
+    for block in (False, True):
+        r = {
+            k: [
+                x for x in (simulate.run(s, k, block) for s in seeds) if "skip" not in x
+            ]
+            for k in (True, False)
+        }
+        got = {k: sum(x["reached"] for x in v) for k, v in r.items()}
+        assert got[True] >= 0.9 * len(r[True]) and got[True] > got[False]
+    with pytest.raises(SystemExit):
+        simulate.run(37001, True)
