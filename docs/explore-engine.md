@@ -91,8 +91,8 @@ the map and the choices (`maze_memory.py`).
 
 | Simulated senses | With memory | Same senses, no memory |
 |---|---|---|
-| Normal | 99 of 100 | 80 of 100 |
-| Normal, a way is blocked | 91 of 92 | 68 of 92 |
+| Normal | 99 of 100 | 79-80 of 100 |
+| Normal, a way is blocked | 91 of 92 | 65-68 of 92 |
 | Twice as many lookalike places | 97 | 80 |
 | Position drift twice as big (0.16 corridor per corridor) | 87 | 80 |
 | Position drift three times as big (0.24) | **71** | 80 |
@@ -103,3 +103,24 @@ the map and the choices (`maze_memory.py`).
 - **Memory helps only if the senses are good enough.** The vision step must reach a drift of at most about 0.16 corridor
   per corridor, and pictures of one place must match clearly better than pictures of different places. This is checked
   on the check mazes before anything is built on top.
+
+(Two numbers are given where the made-up noise was drawn again later; the other rows were measured once.)
+
+### The eyes, a first small trial (2026-12-26)
+`maze_eyes.py` trained for 78 seconds on 8 mazes (31001-31008), looked at 2 it never saw (31009-31010): 98 places, each
+seen twice from slightly different spots. Every place was matched to itself first, every open or shut way was right, and
+the wall distance was off by 0.5 m on average. A place seen again usually matches better than its best lookalike, but
+the two ranges still touch (0.72 at the low end against 0.65 at the high end).
+
+The recorded pictures of those 2 mazes, seen by these eyes, then fed the memory map (`maze_simulate.py --eyes`), with
+the destination given as **one single picture**. 40 starts and destinations per maze. The walking and the position
+drift are still made up:
+
+| | With memory | Same eyes, no memory |
+|---|---|---|
+| Navigation | 80 of 80 | 67 of 80 |
+| A way is blocked | 65 of 65 | 53 of 65 |
+| Navigation, twice the drift | 79 of 80 | not measured again |
+
+Only 2 mazes, so this says "the idea works", not how good it is. The real check uses 60 training mazes and the 10 check
+mazes. Still to build: walking by picture alone inside the game.
