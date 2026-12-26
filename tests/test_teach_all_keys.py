@@ -606,3 +606,31 @@ def test_answers_for_the_loss_are_64_bit_on_every_system():
 
     assert aim_net.cells(np.array([[0.1, 0.9]], np.float32)).dtype == np.int64
     assert kp.look_bins(np.array([-50.0, 0.0, 50.0])).dtype == np.int64
+
+
+def test_stop_reports_cancelled_even_if_a_helper_keeps_the_pipe_open(tmp_path):
+    """Windows CI (2026-12-26): the training process ended, but its output pipe stayed open a moment longer, so the
+    reading thread still waited and the screen kept saying 'training'. Stop must report 'cancelled' once it ended."""
+    import subprocess as sp
+    import sys as _sys
+    import threading
+
+    from bot_mmorpg.plugins.gameplay import teach_mmo as tmo
+
+    m = tmo.MmoTrainer(tmp_path)
+    proc = sp.Popen([_sys.executable, "-c", "import time; time.sleep(60)"])
+    gate = threading.Event()
+    m._proc = proc
+    m._thread = threading.Thread(
+        target=gate.wait, daemon=True
+    )  # a reader that does not finish by itself
+    m._thread.start()
+    m._set(phase="training", progress={"stage": "training"})
+    t0 = time.monotonic()
+    st = m.cancel()
+    gate.set()
+    assert (
+        st["phase"] == "cancelled"
+        and proc.poll() is not None
+        and time.monotonic() - t0 < 40
+    )
