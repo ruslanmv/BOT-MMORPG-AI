@@ -132,3 +132,6 @@ of ours that a fault ends stays "not arrived"; a walk of a simple player that a 
 **Final of lesson 5: PASSED, 2026-12-26 15:24.** Continued as written above, same frozen network (sha256 faae875a511ebebb...). Of 12 starts: our network 11, hold W 1, fixed turn 0
 (to pass: at least 8, and at least 4 more than the better simple player). It learned a way of about 73 seconds from eight teacher walks, from the picture alone.
 What it does not show: other ways, enemies (nothing can hurt the walker here), or a way that turns back over itself (lessons 2 to 4 failed on that).
+
+**Films, 2026-12-26 17:03 (demonstrations, new starts):** two walks of the frozen network in 1920x1080 at 60 a second. The first arrived (77.8 s), the second left the way and did not arrive.
+The owner approved publishing this network as a public model (2026-12-26).
