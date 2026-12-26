@@ -117,8 +117,8 @@ Navigate from **Mondstadt** to **Thousand Wind Temple** automatically:
 | 4️⃣ | **ModelHub → Run Bot** | **Set Active** → **START BOT** 🚀 |
 
 <p align="center">
-  <img src="docs/images/guide/1-teach.png" width="49%" alt="Teach: record your gameplay"/>
-  <img src="docs/images/guide/4-run.png" width="49%" alt="Run Bot: one click to play"/>
+  <img src="docs/images/launcher/teach.png" width="49%" alt="Teach: record your gameplay"/>
+  <img src="docs/images/launcher/run-bot.png" width="49%" alt="Run Bot: one click to play"/>
 </p>
 
 ⚡ **NVIDIA card?** Settings → System Tools → **Install GPU PyTorch** for way faster training.
@@ -317,7 +317,7 @@ Ensure you have your API keys set up. Create a `.env` file in the project root (
 GEMINI_API_KEY=your_key_here
 
 ```
-![Settings: choose the AI provider and paste its API key](docs/images/launcher/settings-ai-provider.png)
+![Settings: choose the AI provider. OllaBridge Cloud needs no API key: pair with a short code, then choose a model](docs/images/launcher/settings-ai-provider.png)
 ### 3. How to Run
 
 Launch the dashboard using the following command:
