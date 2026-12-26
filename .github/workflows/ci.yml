@@ -32,7 +32,7 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@v7
         with:
-          version: "latest"
+          version: "0.14.0"  # fixed: asking for "latest" fails when the version server is busy
 
       - name: Install dependencies
         run: |
@@ -88,7 +88,7 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@v7
         with:
-          version: "latest"
+          version: "0.14.0"  # fixed: asking for "latest" fails when the version server is busy
 
       - name: Create virtual environment
         run: uv venv
@@ -195,7 +195,7 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@v7
         with:
-          version: "latest"
+          version: "0.14.0"  # fixed: asking for "latest" fails when the version server is busy
 
       - name: Install build dependencies
         run: pip install build hatchling
