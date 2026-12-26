@@ -242,6 +242,18 @@
    "game_id": "xonotic",
    "event": "done",
    "text": "Temporal prototype validated on synthetic fixtures, including teammate crossings. Training and match evaluation pending."
+  },
+  {
+   "time": "2026-12-26T16:32Z",
+   "game_id": "luanti-minetest",
+   "event": "start",
+   "text": "Add bounded recovery to the picture-only walking student and test the controls offline."
+  },
+  {
+   "time": "2026-12-26T16:35Z",
+   "game_id": "luanti-minetest",
+   "event": "done",
+   "text": "Tested visual stall recovery, backing labels and late arrivals offline. 3D practice remains unmeasured."
   }
  ]
 }

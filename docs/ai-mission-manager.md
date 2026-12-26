@@ -145,3 +145,6 @@ is checked exactly the same way. Try it: `bot-ai mission "collect 10 herbs" --ru
 - Any world works if it has `reset(seed)`, `step(action)`, `render()` and `state()` (the truth is only for the teacher
   and the referee). The Luanti practice world (`devtools/open_world/`) is the next one to plug in.
 - What may the AI do in which game: one file, `game_profiles/permissions.json` (see [pc-control.md](pc-control.md)).
+
+See [visual control](visual-control.md) for the pixel planner, aligned DAgger
+recordings, EventNet checkpoint replay and an experiment on hidden herbs.

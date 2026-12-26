@@ -1,0 +1,149 @@
+{
+  "protocol": "docs/visual-control.md",
+  "policy_sha256": "0609a44a6ce1d5260806226c6a911a279d591fa5095b3cd08f61df6e7bbafe0e",
+  "seeds": [
+    2900,
+    2959
+  ],
+  "limits": {
+    "max_attempts": 2,
+    "max_steps": 150,
+    "max_seconds": 600,
+    "max_actions": 400
+  },
+  "targets": {
+    "farm": 8,
+    "fight": 10,
+    "travel": 3
+  },
+  "results": {
+    "random": {
+      "farm": {
+        "completed": 0,
+        "runs": 60,
+        "one_attempt_goal": 0,
+        "first_try": 0,
+        "mean_steps_all_runs": 243.45,
+        "automatic_recoveries": 272,
+        "action_attempt_step_violations": 0,
+        "independent_bag_matches": [
+          120,
+          120
+        ]
+      },
+      "fight": {
+        "completed": 0,
+        "runs": 60,
+        "one_attempt_goal": 0,
+        "first_try": 0,
+        "mean_steps_all_runs": 228.6,
+        "automatic_recoveries": 200,
+        "action_attempt_step_violations": 0,
+        "independent_bag_matches": null
+      },
+      "travel": {
+        "completed": 0,
+        "runs": 60,
+        "one_attempt_goal": 0,
+        "first_try": 0,
+        "mean_steps_all_runs": 221.85,
+        "automatic_recoveries": 250,
+        "action_attempt_step_violations": 0,
+        "independent_bag_matches": null
+      }
+    },
+    "teacher": {
+      "farm": {
+        "completed": 60,
+        "runs": 60,
+        "one_attempt_goal": 60,
+        "first_try": 60,
+        "mean_steps_all_runs": 55.58,
+        "automatic_recoveries": 0,
+        "action_attempt_step_violations": 0,
+        "independent_bag_matches": [
+          60,
+          60
+        ]
+      },
+      "fight": {
+        "completed": 60,
+        "runs": 60,
+        "one_attempt_goal": 60,
+        "first_try": 60,
+        "mean_steps_all_runs": 68.18,
+        "automatic_recoveries": 0,
+        "action_attempt_step_violations": 0,
+        "independent_bag_matches": null
+      },
+      "travel": {
+        "completed": 60,
+        "runs": 60,
+        "one_attempt_goal": 60,
+        "first_try": 58,
+        "mean_steps_all_runs": 27.35,
+        "automatic_recoveries": 6,
+        "action_attempt_step_violations": 0,
+        "independent_bag_matches": null
+      }
+    },
+    "probe_after_move": {
+      "farm": {
+        "completed": 59,
+        "runs": 60,
+        "one_attempt_goal": 46,
+        "first_try": 44,
+        "mean_steps_all_runs": 123.38,
+        "automatic_recoveries": 52,
+        "action_attempt_step_violations": 0,
+        "independent_bag_matches": [
+          76,
+          76
+        ]
+      }
+    },
+    "pixel_planner": {
+      "farm": {
+        "completed": 60,
+        "runs": 60,
+        "one_attempt_goal": 60,
+        "first_try": 60,
+        "mean_steps_all_runs": 57.47,
+        "automatic_recoveries": 1,
+        "action_attempt_step_violations": 0,
+        "independent_bag_matches": [
+          60,
+          60
+        ],
+        "passes_development_rule": true
+      },
+      "fight": {
+        "completed": 60,
+        "runs": 60,
+        "one_attempt_goal": 60,
+        "first_try": 60,
+        "mean_steps_all_runs": 68.1,
+        "automatic_recoveries": 0,
+        "action_attempt_step_violations": 0,
+        "independent_bag_matches": null,
+        "passes_development_rule": true
+      },
+      "travel": {
+        "completed": 60,
+        "runs": 60,
+        "one_attempt_goal": 60,
+        "first_try": 60,
+        "mean_steps_all_runs": 22.87,
+        "automatic_recoveries": 0,
+        "action_attempt_step_violations": 0,
+        "independent_bag_matches": null,
+        "passes_development_rule": true
+      }
+    }
+  },
+  "paired_farm_successes": 59,
+  "paired_total_steps_probe_then_memory": [
+    7103,
+    3370
+  ]
+}
