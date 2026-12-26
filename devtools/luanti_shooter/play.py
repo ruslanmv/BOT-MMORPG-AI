@@ -51,6 +51,7 @@ def run_one(a, map_name, seed, eyes, out):
         q = [time.perf_counter(), g.cmd("ping")["t"], time.perf_counter()]
         offset = q[1] - (q[0] + q[2]) / 2
         t0, n, next_pic, busy = time.perf_counter(), 0, 0.0, []
+        due = t0
         while True:
             t = (time.perf_counter() - t0) * a.speed
             if t >= a.seconds:
@@ -71,7 +72,8 @@ def run_one(a, map_name, seed, eyes, out):
                 next_pic = t + a.keep_every
                 lab = g.cmd("label", cols=COLS, rows=ROWS)
                 pics.append((im.copy(), lab, t))
-            time.sleep(max(0.0, t0 + (n / HZ) / a.speed - time.perf_counter()))
+            due = max(due + 1 / HZ, time.perf_counter() - 0.02)  # steady rhythm; no hurry after a slow step
+            time.sleep(max(0.0, due - time.perf_counter()))
         pl.stop()
         if film:
             film.close()

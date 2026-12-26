@@ -187,16 +187,18 @@ class Someone:
         self.vyaw, self.vpitch, self.vote, self.n = 0.0, 0.0, vote, 1
 
     def at(self, t):
-        dt = min(0.5, t - self.t)
+        dt = min(0.25, t - self.t)
         return self.yaw + self.vyaw * dt, self.pitch + self.vpitch * dt
 
-    def see(self, yaw, pitch, dist, vote, t, sure=1.0):
+    def see(self, yaw, pitch, dist, vote, t, sure=1.0, steady=True):
         self.sure += 0.4 * (sure - self.sure)
         dt = max(0.03, t - self.t)
         k = min(1.0, dt / 0.25)
+        if not steady:  # in a fast swing we don't know the direction well enough to tell how somebody moves
+            self.vyaw, self.vpitch, k = 0.5 * self.vyaw, 0.5 * self.vpitch, 0.0
         self.vyaw += k * (turn_to(self.yaw, yaw) / dt - self.vyaw)
         self.vpitch += k * ((pitch - self.pitch) / dt - self.vpitch)
-        lim = math.degrees(6.0 / max(2.0, dist))  # nobody runs faster than 6 blocks a second
+        lim = math.degrees(4.5 / max(2.0, dist))  # nobody runs faster than this (blocks per second)
         self.vyaw = max(-lim, min(lim, self.vyaw))
         self.vpitch = max(-lim, min(lim, self.vpitch))
         self.yaw, self.pitch, self.t = yaw, pitch, t
@@ -290,6 +292,7 @@ class Shooter:
         self.last_fight, self.was_down = -9.0, False
         self.red_since, self.levelled = None, False
         self.round_t, self.no_bar, self.last_t = 0.0, 0, 0.0
+        self.last_rgb, self.last_view, self.gap_s, self.new_at, self.swing = None, None, 0.05, time.perf_counter(), 0.0
         self.map, self.front = Map(), None
         self.new_round()
 
@@ -345,7 +348,7 @@ class Shooter:
                 if e < near and (best is None or e < best[0]) and abs(s.dist - d) < 0.5 * max(s.dist, d) + 1:
                     best = (e, s)
             if best:
-                best[1].see(a, b, d, vote, t, sure)
+                best[1].see(a, b, d, vote, t, sure, self.swing < 60)
                 free.remove(best[1])
             else:
                 self.seen.append(Someone(a, b, d, vote, t, sure))
@@ -370,7 +373,7 @@ class Shooter:
             a, b = s.at(t)
             off = math.radians(abs(turn_to(yaw, a))) * s.dist
             high = math.radians(abs(pitch - b)) * s.dist
-            if off < self.p["friend_gap"] and high < 1.7:
+            if off < (self.p["friend_gap"] if s.dist > 4 else 0.6) and high < 1.7:
                 return s
         return None
 
@@ -392,11 +395,19 @@ class Shooter:
     # -- the rule ------------------------------------------------------------------------------------------------
     def step(self, rgb, t):
         now = time.perf_counter()
-        yaw, pitch = self.hand.at(now - 0.03)  # the picture was drawn about one picture ago
+        same = self.last_rgb is not None and np.array_equal(rgb[40:280:7, ::7], self.last_rgb)
+        self.last_rgb = rgb[40:280:7, ::7].copy()
+        if not same:
+            self.gap_s += 0.3 * (min(0.12, now - self.new_at) - self.gap_s)  # time between two different pictures
+            self.new_at = now
+        behind = 0.03 + 0.5 * self.gap_s  # the picture is a little old
+        yaw, pitch = self.hand.at(now - behind)
+        y1 = self.hand.at(now - behind - 0.05)
+        self.swing = math.hypot(yaw - y1[0], pitch - y1[1]) / 0.05  # degrees per second while the picture was made
         self.trigger.step(t)
         hp = self.health(rgb)
         self.no_bar = self.no_bar + 1 if hp is None else 0
-        if self.no_bar == 1:  # one look is no look
+        if 1 <= self.no_bar <= 7:  # a hit makes the whole screen red for a moment
             hp = self.hp
         if hp is None:
             self.keys.hold()
@@ -421,12 +432,17 @@ class Shooter:
         if hp < self.hp - 0.05:
             self.hurt_t = t
         self.hp = hp
-        people, world, far = self.look_at(self.eyes, rgb)
-        self.remember(people, yaw, pitch, t)
+        if same and self.last_view:
+            _, world, far = self.last_view
+            people = []
+        else:
+            people, world, far = self.last_view = self.look_at(self.eyes, rgb)
+            self.remember(people, yaw, pitch, t)
         dt = min(0.3, t - self.last_t)
         self.last_t = t
         self.map.walk(self.now_keys, yaw, dt, blocked=t < self.stuck_until)
-        self.map.see(world, far, yaw, pitch)
+        if not same and self.swing < 250:
+            self.map.see(world, far, yaw, pitch)
         self.note(t)
         self.target = self.choose(t, yaw)
         keys, mode, shot = set(), "advance", False
@@ -472,7 +488,7 @@ class Shooter:
                 self.trigger.reload(t)
             return "reload", False
         sure = s.n >= p["votes"] and s.vote >= p["enemy_vote"]
-        if off < max(p["aim_ok"], 0.004 * s.dist) and sure and not friend and self.trigger.ready(t) and late < 0.2:
+        if off < max(p["aim_ok"], 0.004 * s.dist) and sure and not friend and self.trigger.ready(t) and late < 0.2 and self.swing < 150:
             self.trigger.shoot(t)
             return "shoot", True
         return "friend in the way" if friend else "aim", False
