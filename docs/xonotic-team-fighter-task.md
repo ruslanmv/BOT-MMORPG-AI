@@ -25,7 +25,7 @@ team match with walking.
 ## Maps (never mixed)
 | Use | Maps |
 |---|---|
-| Training | stormkeep, solarium, afterslime |
+| Training | stormkeep, solarium, afterslime; from 2026-12-26 16:58 also atelier, boil, bromine, darkzone, erbium, finalrage, fuse, opium, runningmanctf, trident, warfare, xoylent |
 | Practice (tuning allowed) | catharsis, glowplant |
 | **Final (once)** | dance, implosion, silentsiege, vorix |
 
@@ -65,3 +65,9 @@ Also reported: deaths, the same seat played by the game's own bot, and all three
   Reason: the new safety timer lets go of the keys after 0.4 s, also in the middle of measuring the turning speed at the start. All 20 clips since the timer are affected; not used.
 - 2026-12-26 15:28, fixed: the order is repeated while measuring, and the turning is checked afterwards (the match does not start if it is wrong). One new clip: turning changes
   direction in 0 of 64 steps (before: 90%), the boxes are right in fast turns too (12 pictures by eye; 85% by team colour), 2 kills in a minute. 16 new clips go to `clips2`.
+- 2026-12-26 16:50, **B (CNN) trained on the 12 new clips of three arenas**, checked on catharsis and glowplant: enemies found 47.5% of 265 (56% of its answers right), allies 30.8% of 91
+  (24% right), the side mixed up once, screen 99.7% and own team 100% right. On a training clip it finds 99 to 100% of all sizes, on glowplant about half, also big and clearly
+  visible fighters: it knows the look of three arenas, not fighters in general.
+- 2026-12-26 16:58, **change, written before anything of it is recorded:** twelve more arenas for training (all other team deathmatch arenas of the game), 2 clips of 800 pictures each,
+  red and blue. Practice and final arenas stay as they are, and nothing of them goes into the training. Then B and C are trained again on everything and checked on the same practice clips
+  plus six more (catharsis had almost no fighters). The rule for the final does not change.
