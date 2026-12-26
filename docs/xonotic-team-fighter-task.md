@@ -89,3 +89,5 @@ Also reported: deaths, the same seat played by the game's own bot, and all three
 - 2026-12-26 20:50, **next try, written before it runs:** D big = D strong, but it looks at the picture at twice the size and trains 20 rounds instead of 12. Same clips, same rule at 0.5:
   at least 60% of the enemies, at least 55% of the enemy answers right. If it passes, the player's marks are set again on practice arenas only, with allies always counted from a lower
   sureness than enemies, and the picture must still be judged in time (measured in `play.py`).
+- 2026-12-26 21:20, **D big stopped after 2 of 20 rounds**: the PC restarted by itself at 21:09 while it was training. The last saved round (2) is whole, so the same command goes on from
+  there. No result yet. Nothing heavy runs again on that PC until its owner says so.
