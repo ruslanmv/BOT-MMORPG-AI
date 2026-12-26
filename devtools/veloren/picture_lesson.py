@@ -577,14 +577,14 @@ def trouble(tracks: list, line: list, most: int = 3) -> list:
 
 
 def survey(a) -> int:
-    """The first of eight directions with a way of four pieces of 140 m that only goes forward (lesson 5)."""
+    """The first of eight directions with a way of six pieces of 140 m that only goes forward (lesson 5)."""
     base = json.loads(Path(a.route).read_text(encoding="utf-8"))
     gentle.begin("looking for a longer way")
     for ang in (135, 180, 0, 90, 225, 45, 270, 315):  # degrees from north, clockwise
         x, y, z = base["start"]
         dx, dy = math.sin(math.radians(ang)), math.cos(math.radians(ang))
-        spots = [[x + 140 * k * dx, y + 140 * k * dy, z] for k in (1, 2, 3, 4)]
-        route = {"seed": base["seed"], "start": base["start"], "via": spots[:3], "goal": spots[3], "safe": True}  # fmt: skip
+        spots = [[x + 140 * k * dx, y + 140 * k * dy, z] for k in range(1, 7)]
+        route = {"seed": base["seed"], "start": base["start"], "via": spots[:-1], "goal": spots[-1], "safe": True}  # fmt: skip
         le = Lesson(Path(a.work) / f"way{ang}", route)
         check_pc()
         try:

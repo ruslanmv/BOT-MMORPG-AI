@@ -116,3 +116,6 @@ many walks a longer way needs, nor whether more corrections help. The passed 350
 315 degrees), four pieces of 140 m each. Take the first way that does not come back to itself and that the teacher walks 3 of 3 times in 60 to 150 s.
 Record 8 walks with a push every 3 to 7 s, learn, practise on 6 starts; if fewer than 5 arrive, extra walks where it fails as in lesson 4, at most 3
 rounds. Final exactly as in lesson 2 (at least 5 of 6 in practice first; seed 9002; at least 8 of 12, and at least 4 more than the simple players).
+
+**Changed 2026-12-26 11:05, before anything was recorded or learned:** six pieces of 140 m instead of four. With four pieces the teacher needed only 48 to 59 s
+in the first three directions, so the 60 s of the rule could hardly be reached. Everything else stays, also the order of the directions.
