@@ -229,3 +229,30 @@ What changed and what was learned:
   drops the part of the map drawn since. Tested on its own; no run in the game has needed it yet.
 - **Only some practice mazes test the map.** In many, the destination was not passed in the first 2 minutes, so the AI
   found it by exploring, not by remembering.
+
+### Blocked ways inside the game, and the old method as opponent (2026-12-26)
+**Blocked ways, mazes 33001-33010: 10 of 10 reached**, 15 to 78 seconds after the wall closed. In 5 the player walked into
+the wall and planned again. In the other 5 it saw the wall before touching it; but because the place looked different, it
+drew it as a new place and lost what it knew from there. Now three sides that still look the same are enough to know the
+place, and the changed side counts as shut. These mazes were known; the new version is tested on 33011-33020.
+
+**The old method** (`maze_route.py`): same network and training as the Veloren walker, eight teacher walks of one route in
+training maze 31050. It walks that route alone in 9 seconds, so it learned what it was taught.
+
+**On the same ten practice mazes (33001-33010, 5 minutes):** the old method reached 0 of 10 and got to 3 to 9 places; it hangs
+almost at once where nothing looks like its route. The explore engine reached 9 of 10 there (before its latest fixes).
+
+**Blocked ways in ten mazes never played before (33011-33020): 10 of 10**, 13 to 160 seconds after the wall closed; two took
+160 of the 180 seconds. In 33016 it noticed that it was lost and found itself again. The rule "same place, one side shut"
+hardly ever triggered: its limit was too strict. Measured on the check mazes with one of four sides changed:
+
+| Limit for the three other sides | Same place known | Neighbour taken for it |
+|---|---|---|
+| 0.75 (tried first) | 22% | 0 |
+| 0.50 | 71% | 0 |
+| **0.40 (now)** | **84%** | 0.1% |
+| 0.30 | 92% | 0.6% |
+
+When the destination is on its map but every known way is shut, it now tries the new way that leads towards it. In 300
+simulated mazes both changes together made no clear difference (misses 257 against 253, blocked ways 270 against 269);
+the game decides.
