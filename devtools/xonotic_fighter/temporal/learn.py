@@ -23,7 +23,7 @@ import gentle  # noqa: E402
 
 from .. import fighter  # noqa: E402
 from .motor import decode  # noqa: E402
-from .vision import ArenaVision  # noqa: E402
+from .vision import ArenaVision, Prediction  # noqa: E402
 
 GH, GW = 45, 80
 SMALLEST = 0.03  # of the height; smaller fighters are neither asked for nor counted
@@ -207,6 +207,28 @@ def train(a) -> None:
     torch.save(mean, a.out / f"{a.what}.pt")
 
 
+class OldEyes:
+    """The first eyes, shown as if they were the new ones, so that the same check counts both on the same clips.
+    They only say enemy or ally: `own` (our side) is set by the check. They do not judge the screen or the team."""
+
+    def __init__(self, see):
+        self.see, self.own = see, 0
+
+    def __call__(self, x, motion, state, temporal=False):
+        pic = ((x[0].permute(1, 2, 0) + 1) * 127.5).round().clamp(0, 255).to(torch.uint8).cpu().numpy()  # fmt: skip
+        raw = torch.full((1, 7, GH, GW), -12.0)
+        for f in self.see(pic):
+            u, v = (
+                min(GW - 1, max(0, int(f.x * GW))),
+                min(GH - 1, max(0, int(f.y * GH))),
+            )
+            side = self.own if f.ally else 1 - self.own
+            raw[0, 0, v, u], raw[0, 1 + side, v, u] = 4.0, 9.0
+            place = torch.tensor([f.x * GW - u, f.y * GH - v, f.size * 0.25, f.size])
+            raw[0, 3:, v, u] = torch.logit(place.clamp(1e-3, 1 - 1e-3))
+        return Prediction(torch.zeros(1, 4), torch.zeros(1, 3), raw, raw, torch.zeros(1, 32, 12, 20))  # fmt: skip
+
+
 def rate(good: int, of: int) -> float | None:
     return round(good / of, 3) if of else None
 
@@ -218,13 +240,15 @@ def check(
     said = {0: [0, 0], 1: [0, 0]}  # ally, enemy: right, said
     there = {0: [0, 0], 1: [0, 0]}  # found, there
     swapped = blind_ally = ally_mid = 0
-    screen, team = [0, 0], [0, 0]
+    screen, team, old = [0, 0], [0, 0], isinstance(net, OldEyes)
     for clip in clips:
         r, state, mo = clip["rows"], None, motion(clip["rows"])
         for i, pic in enumerate(clip["pictures"]):
             if i and (r[i, STAMP] - r[i - 1, STAMP] > 0.25 or (r[i, SCREEN] == 0) != (r[i - 1, SCREEN] == 0)):  # fmt: skip
                 state = None
             x = torch.from_numpy(pic.copy()).to(dev).permute(2, 0, 1)[None].float() / 127.5 - 1  # fmt: skip
+            if old:
+                net.own = int(r[i, TEAM])
             with torch.inference_mode():
                 out = net(x, torch.from_numpy(mo[i : i + 1]).to(dev), state, temporal=temporal)  # fmt: skip
             state = out.memory
@@ -267,7 +291,7 @@ def check(
                     blind_ally += b[5] is not True
     return {"enemy_precision": rate(*said[1]), "enemy_recall": rate(*there[1]), "ally_precision": rate(*said[0]), "ally_recall": rate(*there[0]),
             "enemies": there[1][1], "allies": there[0][1], "wrong_side": swapped, "ally_in_the_middle_missed": [blind_ally, ally_mid],
-            "screen_right": rate(*screen), "team_right": rate(*team)}  # fmt: skip
+            "screen_right": None if old else rate(*screen), "team_right": None if old else rate(*team)}  # fmt: skip
 
 
 def main() -> int:
@@ -278,6 +302,9 @@ def main() -> int:
     ap.add_argument("--start", type=Path)
     ap.add_argument("--model", type=Path)
     ap.add_argument("--no-memory", action="store_true")
+    ap.add_argument(
+        "--old", action="store_true", help="the model is the first eyes (eyes.py)"
+    )
     ap.add_argument("--epochs", type=int, default=20)
     ap.add_argument("--steps", type=int, default=0)
     ap.add_argument("--seed", type=int, default=0)
@@ -286,6 +313,12 @@ def main() -> int:
         train(a)
         return 0
     dev = "cuda" if torch.cuda.is_available() else "cpu"
+    if a.old:
+        sys.path[:0] = [str(Path(__file__).resolve().parents[1])]
+        from eyes import Eyes
+
+        print(json.dumps(check(OldEyes(Eyes(a.model)), load(a.data), False, dev)))
+        return 0
     net = ArenaVision().to(dev).eval()
     net.load_state_dict(torch.load(a.model, map_location=dev, weights_only=True))
     print(json.dumps(check(net, load(a.data), not a.no_memory, dev)))

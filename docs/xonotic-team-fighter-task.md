@@ -52,3 +52,7 @@ Also reported: deaths, the same seat played by the game's own bot, and all three
 - 2026-12-26, before the first training of the eyes: focal loss, half of the shown pictures with a fighter, zoom and shift, red and blue swapped (then it is
   the other team's match), averaged weights, and the whole picture as context (our own team's colour). Judged on the practice arenas
   catharsis and glowplant only; the final arenas stay unseen. The pass rule is unchanged.
+- 2026-12-26 12:18, the score labels work: 3 kills in the labels and the same 3 in the game's own log (before the fix everything after the eighth value was 0).
+- 2026-12-26 12:18, **the first eyes (player A) are too weak**: trained on 5000 pictures of the training arenas, checked on 800 pictures of catharsis and glowplant.
+  Enemies found 102 of 149, allies 15 of 169, side mixed up 58 times, 367 of 571 answers where nobody stands. On the training arenas: 934 of 1015 enemies, 274 of 350
+  allies, 1930 of 3248 answers with nobody there. Few allies were in the recordings. The new clips have more matches, both sides and unbroken time; A is checked again on them.

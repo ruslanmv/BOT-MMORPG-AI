@@ -110,3 +110,17 @@ def test_what_the_picture_shows_and_usable_labels():
     )
     assert cl.usable(me(yaw=179.5), me(yaw=-179.5)) and not cl.usable(me(), me(yaw=9))
     assert not cl.usable(me(dead=True), me())
+
+
+def test_the_first_eyes_are_counted_by_the_same_check():
+    c = drawn(48)
+
+    def perfect(pic):  # finds the drawn fighter and knows our side from the lower edge
+        own = 0 if pic[170, 0, 0] == 200 else 1
+        side = 0 if (pic[90, :, 0] == 230).any() else 1
+        xs = np.flatnonzero(pic[90, :, 0 if side == 0 else 2] == 230)
+        return [le.fighter.Seen(side == own, (xs[0] + xs[-1] + 1) / 640, 0.5, 1 / 3)]
+
+    r = le.check(le.OldEyes(perfect), [c], False)
+    assert r["enemy_recall"] == r["ally_recall"] == r["enemy_precision"] == 1.0
+    assert r["wrong_side"] == 0 and r["screen_right"] is None
