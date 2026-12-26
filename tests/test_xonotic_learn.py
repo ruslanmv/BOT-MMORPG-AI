@@ -217,3 +217,16 @@ def test_the_eyes_that_look_at_twice_the_size_keep_the_same_squares():
     assert load_eyes(net.state_dict()).big
     older = {k: v for k, v in KnowingVision().state_dict().items() if k != "size"}
     assert not load_eyes(older).big  # weights from before there were two sizes
+
+
+def test_the_heat_limit_only_gets_stricter_and_the_threads_can_move(monkeypatch):
+    g = le.gentle
+    monkeypatch.setattr(g.os, "cpu_count", lambda: 32)
+    monkeypatch.setenv("BOTMMO_GPU_WARM_C", "66")
+    assert g.warm_mark() == 66
+    monkeypatch.setenv("BOTMMO_GPU_WARM_C", "90")
+    assert g.warm_mark() == g.GPU_WARM_C
+    monkeypatch.setenv("BOTMMO_FIRST_THREAD", "16")
+    assert g.first_thread(8) == 16
+    monkeypatch.setenv("BOTMMO_FIRST_THREAD", "30")
+    assert g.first_thread(8) == 0  # would run past the last thread
