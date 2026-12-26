@@ -39,6 +39,7 @@ While playing, they learn how AI really works.
 | ⚔️ AI Arena (watch two AIs compete) | 🟡 our bots already compete in tests; no arena screen yet |
 | 🗣️ Missions in plain words ("collect 10 wood") | 🟡 the Mission Manager exists; plain-language missions are planned |
 | 🌐 Skills that carry over to new games | 🧪 research (Smart Base) |
+| 🧩 For developers: `bot-ai` command and `bot_mmorpg.engine` (Environment, Agent) | ✅ first version: list games and models, test AIs in our mission world, how to play each AI |
 
 **Our most important test of all:** can someone who never trained an AI make a useful one by themselves? We measure
 that too, the same honest way.
