@@ -59,17 +59,15 @@ def test_input_stays_off_until_the_owner_switches_it_on(monkeypatch):
 
 
 def test_recipes_and_policy_are_valid_json_and_consistent():
-    pol = json.loads(
-        (ROOT / "devtools/pc_control/policy.json").read_text(encoding="utf-8")
-    )
+    pol = control.load_policy()
     recipes = json.loads(
         (ROOT / "devtools/pc_control/recipes.json").read_text(encoding="utf-8")
     )
-    never = {e.lower() for e in pol["never"]}
+    never = pol["_never"]
     for name, r in recipes.items():
         if name.startswith("_"):
             continue
-        assert r["exe"].lower() in {e.lower() for e in pol["input"]}, name
+        assert r["exe"].lower() in pol["_input"], name
         assert r["exe"].lower() not in never
         assert (
             "FIND MATCH" in r["goal"] or "without" in r["goal"] or "done" in r["goal"]
@@ -191,7 +189,7 @@ def test_input_record_writes_the_base_mouse_vector_only_while_the_game_is_in_fro
 def test_input_record_refuses_never_list_games(monkeypatch):
     monkeypatch.delenv("BOTMMO_PC_GAMES", raising=False)
     rec = _load("input_record", "devtools/pc_control/input_record.py")
-    for exe in ("GenshinImpact.exe", "r5apex.exe"):  # not named by the owner / never
+    for exe in ("Gw2-64.exe", "r5apex.exe"):  # record "no" in game_profiles/permissions.json
         with pytest.raises(rec.control.ControlError):
             rec.record(exe, 1, Path("x.npz"))
 
