@@ -119,3 +119,38 @@ def test_the_final_rule_is_the_written_one():
     assert not pl.verdict(rows([20] * 13 + [0] * 7, [1] * 20))["passed"]  # ahead in 13
     assert not pl.verdict(rows([4] * 20, [2] * 20, ally=20))["passed"]  # hurts allies
     assert not pl.verdict(rows([4] * 20, [2] * 20)[:57])["passed"]  # a match is missing
+
+
+def test_joining_sends_one_command_at_a_time(monkeypatch):
+    """The game drops the second of two quick commands: with both in one go our player never joined."""
+    import types
+
+    import pytest
+
+    fe = _env()
+    m = fe.Match.__new__(fe.Match)
+    m.team, m.game, sent = "blue", types.SimpleNamespace(poll=lambda: None), []
+    state = {"team": 0, "playing": False, "t": 0.0}
+
+    def console(*commands, answer=False):
+        sent.append([c for c in commands if c.startswith("cmd ")])
+        for c in sent[-1][:1]:
+            if c == "cmd selectteam blue":
+                state["team"] = 14
+            elif c == "cmd join":
+                state["playing"] = True
+
+    def labels():
+        state["t"] += 1
+        return types.SimpleNamespace(team=state["team"], playing=state["playing"], time=state["t"]), []  # fmt: skip
+
+    def joined(*a, **k):
+        raise KeyboardInterrupt  # in the match: the filming would start now
+
+    m.console, m.labels = console, labels
+    monkeypatch.setattr(fe.time, "sleep", lambda s: None)
+    monkeypatch.setattr(fe.subprocess, "Popen", joined)
+    m.fps, m.log = 10, None
+    with pytest.raises(KeyboardInterrupt):
+        m._join()
+    assert sent == [["cmd selectteam blue"], ["cmd join"]]

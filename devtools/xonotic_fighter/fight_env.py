@@ -100,6 +100,9 @@ def parse(text: str) -> tuple:
     return me, others
 
 
+TEAMS = {"red": 5, "blue": 14}  # the numbers in the game's labels
+
+
 class Match:
     def __init__(self, arena: str, work: Path, *, team: str = "red", side: int = 3, skill: int = 4, minutes: float = 10,
                  slow: float = 1.0, fps: int = 10, size=(1280, 720), port: int = 26100):  # fmt: skip
@@ -110,13 +113,13 @@ class Match:
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.sock.bind(("127.0.0.1", 0))
         self.sock.settimeout(0.5)
-        self.held, self.team, self.factor = {}, team, 1.0
+        self.held, self.team, self.factor, self.slow = {}, team, 1.0, slow
         conf = {
             "net_address": "127.0.0.1", "port": port, "sv_public": -1, "rcon_secure": 0, "rcon_password": self.secret,
             "maxplayers": 8, "vid_fullscreen": 0, "vid_width": size[0], "vid_height": size[1], "vid_vsync": 0, "cl_maxfps": 60,
             "cl_maxidlefps": 60, "fov": FOV, "cl_zoomfactor": 1, "g_tdm": 1, "g_dm": 0, "g_tdm_teams": 2, "teamplay_mode": 2,
             "g_friendlyfire": 1, "g_mirrordamage": 0, "g_warmup": 0, "g_balance_teams": 1, "bot_number": 2 * side - 1,
-            "minplayers": 0, "bot_join_empty": 1, "bot_vs_human": 0, "skill": skill, "timelimit": minutes, "fraglimit": 0, "slowmo": slow,
+            "minplayers": 0, "bot_join_empty": 1, "bot_vs_human": 0, "skill": skill, "timelimit": minutes, "fraglimit": 0, "slowmo": 1,
             "sv_eventlog": 0, "cl_welcome": 0, "_cl_name": "BOTMMO", "cl_autoswitch": 1, "cl_yawspeed": 0, "cl_pitchspeed": 0,
             "cl_forceplayermodels": 0, "cl_forceplayercolors": 0, "mastervolume": 0, "bgmvolume": 0, "sv_vote_call": 0,
             "g_maplist_votable": 0, "cl_curl_enabled": 0, "sv_curl_enabled": 0, "crypto_aeslevel": 0,
@@ -178,8 +181,10 @@ class Match:
                     break
                 self.console("togglemenu 0")
                 continue
-            self.console("togglemenu 0", f"cmd selectteam {self.team}", "cmd join")
-            time.sleep(1)
+            # one command at a time: the game drops commands that come too fast after each other
+            chosen = me is not None and me.team == TEAMS[self.team]
+            self.console("togglemenu 0", "cmd join" if chosen else f"cmd selectteam {self.team}")  # fmt: skip
+            time.sleep(1.5)
         else:
             raise RuntimeError("our player did not get into the match in 90 s")
         vf = f"gfxcapture=window_exe=(?i)xonotic\\.exe:capture_cursor=0:max_framerate={self.fps},hwdownload,format=bgra,scale={W}:{H}:flags=area,format=rgb24"  # fmt: skip
@@ -199,6 +204,7 @@ class Match:
             "g_forced_respawn 1",
             "con_notify 0",
             "con_chat 0",
+            f"slowmo {self.slow}",  # only now: joining in slow motion runs into the limit on commands
         )
         for _ in range(3):
             f = self.turn_factor()
