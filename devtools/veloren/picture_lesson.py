@@ -19,6 +19,8 @@ import hashlib
 import json
 import math
 import random
+import re
+import shutil
 import statistics
 import sys
 import time
@@ -213,6 +215,22 @@ class Walker:
                 "track": track[::5]}  # fmt: skip
 
 
+def film_home(seed: int) -> Path:
+    """The same game settings in a normal 16:9 window, without the first-start button, hints and chat box."""
+    old, new = Path(f"H:/botmmo/pilot-user-{seed}"), Path(f"H:/botmmo/pilot-user-{seed}-film")  # fmt: skip
+    shutil.copytree(old / "voxygen", new / "voxygen", dirs_exist_ok=True)
+    cfg = new / "voxygen" / "settings.ron"
+    s = cfg.read_text(encoding="utf-8")
+    for a, b in ((r"(fullscreen: \(\s*enabled: )true", r"\1false"), (r"intro_show: \w+", "intro_show: Never"),
+                 (r"chat_opacity: [\d.]+", "chat_opacity: 0.0"), (r"toggle_hotkey_hints: true", "toggle_hotkey_hints: false")):  # fmt: skip
+        s = re.sub(a, b, s)
+    cfg.write_text(s, encoding="utf-8")
+    prof = new / "voxygen" / "profile.ron"
+    if prof.exists():
+        prof.write_text(re.sub(r"disabled: false", "disabled: true", prof.read_text(encoding="utf-8")), encoding="utf-8")  # fmt: skip
+    return new
+
+
 @contextlib.contextmanager
 def world(route: dict, work: Path, port: int = 14240, show: bool = False):
     gentle.check_size(worlds=1, players=1)
@@ -221,7 +239,7 @@ def world(route: dict, work: Path, port: int = 14240, show: bool = False):
         seed, port, Path("H:/botmmo/vel-worlds") / f"w{seed}", helper="looker"
     )
     try:
-        with pe.Window(port, "looker", Path(f"H:/botmmo/pilot-user-{seed}"), work / "client.log", show) as w:  # fmt: skip
+        with pe.Window(port, "looker", film_home(seed) if show else Path(f"H:/botmmo/pilot-user-{seed}"), work / "client.log", show) as w:  # fmt: skip
             if pe.wait_until_in_game(w, 90) is None:
                 raise SystemExit("the window did not get into the game")
             time.sleep(6)
@@ -496,7 +514,9 @@ def dose(a) -> int:
     gentle.begin("how many walks are needed")
     le.measure(timed=(120, 300))
     amounts = [int(n) for n in a.amounts.split(",")]
-    le.record("r0", None, max(amounts), 1, every=tuple(float(x) for x in a.every.split("-")))
+    le.record(
+        "r0", None, max(amounts), 1, every=tuple(float(x) for x in a.every.split("-"))
+    )
     done = le.state.setdefault("dose", {})
     for n in amounts:
         model = le.work / f"walks{n}.pt"

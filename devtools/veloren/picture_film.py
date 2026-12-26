@@ -2,7 +2,7 @@
 
   python devtools/veloren/picture_film.py --route route.json --model net.pt --out <folder> --clips 2 --seconds 40
 
-Only the game window's own pixels, 1280 x 720 at 30 a second, no sound. The network plays exactly as in its test: it sees
+Only the game window's own pixels, 1920 x 1080 at 30 a second, no sound. The network plays exactly as in its test: it sees
 its small pictures and nothing else. Next to every video: what it did at every video frame (.events.jsonl) and a
 description (.json). These are demonstrations, not the final test: new start places, and every walk is written down,
 also a failed one.
@@ -78,7 +78,7 @@ def main() -> int:
             le.check_pc()
             walker.place(aside)
             video = out / f"{a.name}-{i + 1}.mp4"
-            cmd = game_record.window_cmd("(?i)veloren-voxygen\\.exe", True, video, 30, "1280x720", a.seconds)  # fmt: skip
+            cmd = game_record.window_cmd("(?i)veloren-voxygen\\.exe", True, video, 30, "1920x1080", a.seconds)  # fmt: skip
             film = subprocess.Popen(cmd, stdin=subprocess.PIPE)
             time.sleep(2.5)
             times, acts, pics, t0 = [], [], [], time.time()
@@ -96,12 +96,14 @@ def main() -> int:
             n = int(subprocess.run(["ffprobe", "-v", "error", "-count_packets", "-select_streams", "v", "-show_entries",
                                     "stream=nb_read_packets", "-of", "csv=p=0", str(video)], capture_output=True,
                                    text=True, check=True).stdout.strip().strip(","))  # fmt: skip
+            size = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "stream=width,height", "-of",
+                                   "csv=p=0:s=x", str(video)], capture_output=True, text=True, check=True).stdout.strip()  # fmt: skip
             lines = events(n, start, times, acts)
             video.with_suffix(".events.jsonl").write_text("".join(json.dumps(x) + "\n" for x in lines), encoding="utf-8")  # fmt: skip
             info = {"schema": "pc-game-capture.v1", "purpose": "demonstration, not the final test", "game": "Veloren",
                     "licence": "GPL-3.0", "world_seed": route["seed"], "start_seed": FILM_SEED, "start": i, "arrived": r["arrived"],
                     "end": r["end"], "walk_s": r["s"], "walk_starts_at_s": round(start, 2), "fps": 30, "frames": n,
-                    "size": "1280x720", "overlay": "none (clean capture)", "controller": "our network, picture only: hold W, jump, mouse turn",
+                    "size": size, "overlay": "none (clean capture)", "controller": "our network, picture only: hold W, jump, mouse turn",
                     "model_input": "two 160x90 pictures, now and half a second ago, ten times a second", "weights_sha256": sha,
                     "events": video.with_suffix(".events.jsonl").name, "video_sha256": hashlib.sha256(video.read_bytes()).hexdigest()}  # fmt: skip
             video.with_suffix(".json").write_text(json.dumps(info, indent=1), encoding="utf-8")  # fmt: skip

@@ -48,3 +48,28 @@ def test_keys_are_sent_once_and_let_go():
     m.act(forward=True)
     assert "+forward" in sent[0] and "+fire" in sent[0] and "cl_yawspeed -30.0" in sent[0]  # fmt: skip
     assert "-fire" in sent[1] and "+forward" not in sent[1]
+
+
+def test_the_rule_turns_to_enemies_and_never_shoots_through_an_ally():
+    _env()
+    fr = importlib.import_module("fighter")
+    p = fr.Fighter()
+    right = p.act([fr.Seen(False, 0.8, 0.5, 0.2)], 1.0)
+    assert right.yaw > 0 and not right.fire
+    enemy = fr.Seen(False, 0.5, 0.5, 0.2)
+    assert p.act([enemy], 1.1).fire
+    assert not p.act([enemy, fr.Seen(True, 0.52, 0.5, 0.3)], 1.2).fire
+    assert not p.act([fr.Seen(True, 0.5, 0.5, 0.3)], 1.3).fire  # allies alone: nothing
+    walk = p.act([], 2.0)
+    assert walk.forward and not walk.fire
+    for i in range(6):
+        stuck = p.act([], 2.1 + i / 10, change=0.0)
+    assert stuck.back and abs(stuck.yaw) > 100  # a wall: go back and turn
+
+
+def test_the_picture_angles_fit_the_match_settings():
+    import math
+
+    fe, fr = _env(), importlib.import_module("fighter")
+    assert abs(2 * math.degrees(math.atan(fe.TAN_X)) - fr.DEG_X) < 0.5
+    assert abs(2 * math.degrees(math.atan(fe.TAN_Y)) - fr.DEG_Y) < 0.5

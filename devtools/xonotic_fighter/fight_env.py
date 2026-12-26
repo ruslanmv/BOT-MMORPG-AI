@@ -110,7 +110,7 @@ class Match:
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.sock.bind(("127.0.0.1", 0))
         self.sock.settimeout(0.5)
-        self.held, self.team = {}, team
+        self.held, self.team, self.factor = {}, team, 1.0
         conf = {
             "net_address": "127.0.0.1", "port": port, "sv_public": -1, "rcon_secure": 0, "rcon_password": self.secret,
             "maxplayers": 8, "vid_fullscreen": 0, "vid_width": size[0], "vid_height": size[1], "vid_vsync": 0, "cl_maxfps": 60,
@@ -120,6 +120,7 @@ class Match:
             "sv_eventlog": 0, "cl_welcome": 0, "_cl_name": "BOTMMO", "cl_autoswitch": 1, "cl_yawspeed": 0, "cl_pitchspeed": 0,
             "cl_forceplayermodels": 0, "cl_forceplayercolors": 0, "mastervolume": 0, "bgmvolume": 0, "sv_vote_call": 0,
             "g_maplist_votable": 0, "cl_curl_enabled": 0, "sv_curl_enabled": 0, "crypto_aeslevel": 0,
+            "g_playerstats_gamereport_uri": "", "g_playerstats_playerbasic_uri": "", "g_playerstats_playerdetail_uri": "",
         }  # fmt: skip
         (data / "autoexec.cfg").write_text(
             "".join(f'{k} "{v}"\n' for k, v in conf.items())
@@ -128,7 +129,13 @@ class Match:
         self.game = subprocess.Popen(
             [str(bl.GAME / "xonotic.exe"), "-nosound", "-userdir", str(self.work / "user"), "-condebug", "+map", arena],
             cwd=bl.GAME, stdin=subprocess.DEVNULL, stdout=self.log, stderr=subprocess.STDOUT)  # fmt: skip
-        self.film, self.pic, self.n, self.fps = None, None, 0, fps
+        self.film, self.pic, self.n, self.fps, self.minutes = (
+            None,
+            None,
+            0,
+            fps,
+            minutes,
+        )
         try:
             self._join()
         except BaseException:
@@ -163,7 +170,14 @@ class Match:
                 raise RuntimeError(f"the game stopped, see {self.work / 'game.log'}")
             me = self.labels()[0]
             if me and me.playing:
-                break
+                time.sleep(0.4)
+                now = self.labels()[0]
+                if (
+                    now and now.time > me.time
+                ):  # an open menu or console stops a game on this PC
+                    break
+                self.console("togglemenu 0")
+                continue
             self.console("togglemenu 0", f"cmd selectteam {self.team}", "cmd join")
             time.sleep(1)
         else:
@@ -177,6 +191,20 @@ class Match:
             if time.time() > end:
                 raise RuntimeError("no picture from the game window")
             time.sleep(0.05)
+
+        # the game's own start file sets some of these again, so say them once more; back into play without a key
+        self.console(
+            f"timelimit {self.minutes}",
+            "fraglimit 0",
+            "g_forced_respawn 1",
+            "con_notify 0",
+            "con_chat 0",
+        )
+        for _ in range(3):
+            f = self.turn_factor()
+            if 0.3 < f < 5 and f != 1.0:
+                self.factor = f
+                break
 
     def _read(self) -> None:
         import numpy as np
@@ -193,6 +221,20 @@ class Match:
             time.sleep(0.002)
         return self.pic
 
+    def turn_factor(self) -> float:
+        """Real turning speed for an asked one of 1 degree a second (the game multiplies it); measured once."""
+        rates = []
+        for ask in (60, -60):
+            self.act(yaw=ask)
+            time.sleep(0.3)
+            a, t = self.labels()[0], time.time()
+            time.sleep(0.5)
+            b, dt = self.labels()[0], time.time() - t
+            self.act()
+            if not (a.dead or b.dead):
+                rates.append(((a.yaw - b.yaw + 180) % 360 - 180) / dt / ask)
+        return sum(rates) / len(rates) if rates else self.factor
+
     def labels(self) -> tuple:
         return parse(self.console("sv_cmd botmmo", answer=True))
 
@@ -204,7 +246,10 @@ class Match:
             if self.held.get(k, False) != want:
                 self.held[k] = want
                 out.append(("+" if want else "-") + name)
-        out += [f"cl_yawspeed {-yaw:.1f}", f"cl_pitchspeed {pitch:.1f}"]
+        out += [
+            f"cl_yawspeed {-yaw / self.factor:.1f}",
+            f"cl_pitchspeed {pitch / self.factor:.1f}",
+        ]
         if not self.held.get("turning"):
             self.held["turning"] = True
             out += ["+left", "+lookdown"]
