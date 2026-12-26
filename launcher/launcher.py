@@ -469,6 +469,44 @@ def ask_ai(prompt, system=""):
     return result[0] if result else {"ok": False, "error": "The request failed."}
 
 
+def _pair_ollabridge(code: str) -> dict:
+    """Pair this PC with OllaBridge Cloud using the code from app.ollabridge.com ("Pair a device"); no API key."""
+    raw = "".join(ch for ch in str(code or "") if ch.isalnum()).upper()
+    if len(raw) != 8:
+        return {"ok": False, "error": "A pairing code has 8 letters and digits, like APGB-5775."}
+    body = json.dumps({"code": raw, "label": "BOT-MMORPG-AI", "client": {"name": "BOT-MMORPG-AI", "version": "1.0"}})
+    req = urllib.request.Request("https://app.ollabridge.com/device/pair-simple", data=body.encode("utf-8"), method="POST",
+                                 headers={"User-Agent": OLLABRIDGE_UA, "Content-Type": "application/json",
+                                          "Accept": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            data = json.loads(r.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        try:
+            data = json.loads(e.read().decode("utf-8"))
+        except ValueError:
+            data = {}
+        why = data.get("error") or data.get("detail") or f"error {e.code}"
+        return {"ok": False, "error": f"OllaBridge did not accept the code ({why}). Codes expire after 10 minutes."}
+    except (OSError, ValueError):
+        return {"ok": False, "error": "Could not reach OllaBridge Cloud. Check your internet connection."}
+    token = str(data.get("device_token") or "").strip()
+    if data.get("status") != "ok" or not token:
+        return {"ok": False, "error": "OllaBridge did not accept the code. Make a new one on app.ollabridge.com."}
+    path = os.environ.get("BOTMMO_PAIR_FILE") or os.path.join(os.path.expanduser("~"), ".config", "botmmo", "pair.json")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump({"server": "https://app.ollabridge.com", "device_token": token, "device_id": data.get("device_id"),
+                   "paired_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "client": "BOT-MMORPG-AI"}, f)
+    return {"ok": True, "device_id": data.get("device_id")}
+
+
+@eel.expose
+def pair_ollabridge(code):
+    return _pair_ollabridge(code)
+
+
 @eel.expose
 def save_configuration(provider, api_key):
     """Save provider + key to .env. An empty key keeps the one already saved."""

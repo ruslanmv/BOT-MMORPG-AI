@@ -3166,6 +3166,29 @@
                 <p id="settings-provider-hint" style="font-size: 11px; color: var(--text-dim); margin-top: 8px;"></p>
               </div>
 
+              <div style="margin-bottom: 18px; display: none;" id="settings-pair-row">
+                <label class="form-label" for="settings-pair-code">Pairing code</label>
+                <div style="display: flex; gap: 8px;">
+                  <input type="text" class="form-input" id="settings-pair-code" maxlength="9" placeholder="ABCD-1234"
+                         autocomplete="off" style="flex: 1; text-transform: uppercase;">
+                  <button type="button" class="btn btn-secondary" id="btn-settings-pair">Pair</button>
+                </div>
+                <p id="settings-pair-status" style="font-size: 11px; color: var(--text-dim); margin-top: 8px;">
+                  On app.ollabridge.com choose "Pair a device", copy the code, paste it here and press Pair.
+                </p>
+              </div>
+
+              <div style="margin-bottom: 18px; display: none;" id="settings-ob-model-row">
+                <label class="form-label" for="settings-ob-model">Model</label>
+                <div style="display: flex; gap: 8px;">
+                  <select class="form-select" id="settings-ob-model" style="flex: 1;">
+                    <option value="">Automatic (the first model OllaBridge lists)</option>
+                  </select>
+                  <button type="button" class="btn btn-secondary" id="btn-settings-ob-models" title="Fetch the models again">↻</button>
+                </div>
+                <p id="settings-ob-model-status" style="font-size: 11px; color: var(--text-dim); margin-top: 8px;"></p>
+              </div>
+
               <div style="margin-bottom: 8px;" id="settings-api-key-row">
                 <label class="form-label">API Key</label>
                 <input type="password" class="form-input" id="settings-api-key"

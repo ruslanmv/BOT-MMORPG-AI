@@ -21,6 +21,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from world import World  # noqa: E402
+from recovery import WalkSupervisor  # noqa: E402
 
 SECONDS, REACH, R = 120.0, 4.0, 80
 FOV_Y = 72.0
@@ -161,7 +162,6 @@ class Student(Simple):
     """The trained walker (learn.py): sees only the picture, decides turn / walk / jump 10 times a second."""
 
     def __init__(self, g, kind, seed, model):
-        super().__init__(g, kind, seed)
         import torch
 
         from learn import Walker
@@ -170,7 +170,17 @@ class Student(Simple):
             1
         )  # one core: with several, torch fights other jobs and decisions get too slow
         self.net = Walker().eval()
-        self.net.load_state_dict(torch.load(model, weights_only=True))
+        self.net.load_state_dict(
+            torch.load(model, map_location="cpu", weights_only=True)
+        )
+        super().__init__(g, kind, seed)
+        if kind == "supervised":
+            self.supervisor = WalkSupervisor(self.net, find_marker)
+
+    def send(self, command):
+        yaw, _ = self.hand.now()
+        self.hand.aim(yaw + command.turn, 8.0)
+        self.keys(*command.keys())
 
     def step(self, rgb, t):
         from PIL import Image
@@ -192,29 +202,48 @@ def one(place, kind, out, display):
         g.cmd("look", x=place["x"], y=place["y"], z=place["z"], yaw=place["yaw"], pitch=0.14)  # fmt: skip
         time.sleep(5)
         x, y, z = place["goal"]
-        g.quest("goal", x=x, y=y, z=z, r=REACH)
         p = (
             Student(g, kind, place["seed"], STUDENT_MODEL)
-            if kind == "student"
+            if kind in ("student", "supervised")
             else Simple(g, kind, place["seed"])
         )
-        t0, trace, next_look, steps = time.time(), [], 0.0, 0
-        while (t := time.time() - t0) < SECONDS:
-            m = p.step(g.shot(), t)
-            steps += 1  # decisions so far: the trace shows the real decision rate
-            if (
-                t >= next_look
-            ):  # the referee looks once a second; the player never sees this
-                w = g.quest("where")
-                trace.append([round(t, 1), round(w["x"], 1), round(w["y"], 1), round(w["z"], 1), round(w["dist"], 1), m, steps])  # fmt: skip
-                next_look = t + 1
-                if w["done"]:
-                    break
-            time.sleep(max(0, 0.1 - (time.time() - t0 - t)))
-        p.stop()
+        t0, trace, next_look, steps = time.monotonic(), [], 0.0, 0
+        modes = []
+
+        def remaining():
+            return SECONDS - (time.monotonic() - t0)
+
+        try:
+            g.quest("goal", x=x, y=y, z=z, r=REACH)
+            while remaining() > 0:
+                t = time.monotonic() - t0
+                rgb = g.shot()
+                if kind == "supervised":
+                    if not p.supervisor.step(rgb, p.send, lambda: remaining() > 0):
+                        break
+                    m = None
+                    if not modes or modes[-1][1] != p.supervisor.mode:
+                        modes.append([round(t, 3), p.supervisor.mode])
+                    if p.supervisor.mode == "stop":
+                        break
+                else:
+                    m = p.step(rgb, t)
+                steps += 1
+                if t >= next_look and remaining() > 0.1:
+                    # Only the referee may see positions. A blocked poll must release keys.
+                    w = g.quest("where", timeout=min(1.0, remaining()))
+                    trace.append([round(t, 1), round(w["x"], 1), round(w["y"], 1), round(w["z"], 1), round(w["dist"], 1), m, steps])  # fmt: skip
+                    next_look = t + 1
+                    if w["done"]:
+                        break
+                time.sleep(max(0, min(remaining(), 0.1 - (time.monotonic() - t0 - t))))
+        finally:
+            p.stop()
         w = g.quest("where")
-        r = {"seed": place["seed"], "player": kind, "arrived": w["done"], "seconds": round(w["seconds"], 1),
-             "left_m": round(w["dist"], 1), "closest_m": min(q[4] for q in trace), "straight_m": place["straight_m"], "way_m": place["way_m"]}  # fmt: skip
+        r = {"seed": place["seed"], "player": kind, "arrived": w["done"] and w["seconds"] <= SECONDS, "seconds": round(w["seconds"], 1),
+             "left_m": round(w["dist"], 1), "closest_m": min([q[4] for q in trace]+[w["dist"]]), "straight_m": place["straight_m"], "way_m": place["way_m"]}  # fmt: skip
+        if kind == "supervised":
+            r["mode_changes"] = modes
         from PIL import Image
 
         Image.fromarray(g.shot()).save(out / f"{place['seed']}-{kind}.png")
@@ -227,7 +256,9 @@ def main() -> int:
     ap.add_argument("what", choices=["places", "run"])
     ap.add_argument("--seeds")
     ap.add_argument("--places")
-    ap.add_argument("--player", default="run")
+    ap.add_argument(
+        "--player", choices=("run", "slip", "student", "supervised"), default="run"
+    )
     ap.add_argument("--model", help="--player student: the trained walker (learn.py)")
     ap.add_argument("--only")
     ap.add_argument(
@@ -250,12 +281,16 @@ def main() -> int:
             rows += [p] if p else []
             out.write_text(json.dumps(rows, indent=1))
         return 0
+    if a.player in ("student", "supervised") and not a.model:
+        ap.error("A trained walker is required. Supply --model.")
     out.mkdir(parents=True, exist_ok=True)
     global STUDENT_MODEL
     STUDENT_MODEL = a.model
     only = {int(v) for v in a.only.split(",")} if a.only else None
     for place in json.loads(Path(a.places).read_text()):
         if only is None or place["seed"] in only:
+            if a.player == "supervised" and place["seed"] not in range(23001, 23041):
+                ap.error("The experimental supervisor uses practice seeds 23001–23040")
             r = one(place, a.player, out, a.display)
             print(json.dumps(r), flush=True)
             with open(out / "results.jsonl", "a") as f:

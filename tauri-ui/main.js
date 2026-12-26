@@ -525,13 +525,67 @@ function showProviderKey(config) {
   const hint = document.getElementById("settings-provider-hint");
   const keys = { openai: config.openai_key, gemini: config.gemini_key, ollabridge_cloud: config.ollabridge_cloud_key };
   if (keyInput) keyInput.value = keys[p] || "";
-  if (row) row.style.display = p === "ollabridge" ? "none" : "";
+  // OllaBridge needs no API key: Local runs on this PC, Cloud is paired with a short code (simplest for players)
+  if (row) row.style.display = p === "ollabridge" || p === "ollabridge_cloud" ? "none" : "";
+  const pairRow = document.getElementById("settings-pair-row");
+  if (pairRow) pairRow.style.display = p === "ollabridge_cloud" ? "" : "none";
+  const pairStatus = document.getElementById("settings-pair-status");
+  if (pairStatus && p === "ollabridge_cloud" && config.ollabridge_signed_in) pairStatus.textContent = "✓ This PC is paired with OllaBridge. Paste a new code only to pair again.";
+  const pairBtn = document.getElementById("btn-settings-pair");
+  if (pairBtn) pairBtn.onclick = () => pairOllaBridge(config);
+  // Model choice for OllaBridge: Local always, Cloud once this PC is paired
+  const modelRow = document.getElementById("settings-ob-model-row");
+  const showModels = p === "ollabridge" || (p === "ollabridge_cloud" && config.ollabridge_signed_in);
+  if (modelRow) modelRow.style.display = showModels ? "" : "none";
+  const refresh = document.getElementById("btn-settings-ob-models");
+  if (refresh) refresh.onclick = () => loadOllaBridgeModels(p, config);
+  if (showModels) loadOllaBridgeModels(p, config);
   if (hint) {
     hint.textContent = p === "ollabridge"
       ? "Runs on your own PC with OllaBridge and Ollama: free, private, no key. It uses the first model OllaBridge lists."
       : p === "ollabridge_cloud"
-        ? (config.ollabridge_signed_in ? "This PC is paired with OllaBridge: no key needed." : "Pair this PC in Settings → AI Teacher (Connect account, or paste the pairing code from app.ollabridge.com), or paste your OllaBridge key below.")
+        ? "Bigger AI from your OllaBridge account. No key to copy: pair this PC once with the code from app.ollabridge.com."
         : "";
+  }
+}
+
+// Fetch the models OllaBridge (Local or the paired Cloud account) offers, so the player can choose one.
+async function loadOllaBridgeModels(provider, config) {
+  const sel = document.getElementById("settings-ob-model");
+  const status = document.getElementById("settings-ob-model-status");
+  if (!sel) return;
+  const keep = config.ollabridge_model || "";
+  if (status) status.textContent = "Fetching models…";
+  try {
+    const ids = await invoke("ollabridge_models", { provider });
+    sel.textContent = "";
+    sel.appendChild(new Option("Automatic (the first model OllaBridge lists)", ""));
+    ids.forEach((id) => sel.appendChild(new Option(id, id)));
+    if (keep && !ids.includes(keep)) sel.appendChild(new Option(keep + " (not listed now)", keep));
+    sel.value = keep;
+    if (status) status.textContent = ids.length ? `${ids.length} models available. Keep Automatic, or choose one.` : "OllaBridge lists no models yet.";
+  } catch (e) {
+    if (status) status.textContent = String(e);
+  }
+}
+
+async function pairOllaBridge(config) {
+  const input = document.getElementById("settings-pair-code");
+  const status = document.getElementById("settings-pair-status");
+  const btn = document.getElementById("btn-settings-pair");
+  const code = (input?.value || "").trim();
+  if (!code) { if (status) status.textContent = "Paste the code from app.ollabridge.com first."; return; }
+  if (btn) { btn.disabled = true; btn.textContent = "Pairing…"; }
+  try {
+    await invoke("ollabridge_pair", { code });
+    config.ollabridge_signed_in = true;
+    if (input) input.value = "";
+    showProviderKey(config); // now paired: show the model list
+    if (status) status.textContent = "✓ Paired! Choose a model (or keep Automatic) and press Save.";
+  } catch (e) {
+    if (status) status.textContent = String(e);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "Pair"; }
   }
 }
 
@@ -554,6 +608,10 @@ async function saveSettingsFromModal() {
   try {
     // Call the Rust command
     await invoke("save_configuration", { provider, api_key });
+    if (provider === "ollabridge" || provider === "ollabridge_cloud") {
+      const model = document.getElementById("settings-ob-model")?.value || "";
+      await invoke("save_ollabridge_model", { model });
+    }
 
     if (btn) btn.textContent = "Saved!";
     logToTerminal(`Configuration saved. Provider: ${provider}`, "success");

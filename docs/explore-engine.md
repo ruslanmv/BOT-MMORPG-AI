@@ -1,0 +1,70 @@
+# Explore engine: an AI that finds its own way (plan and rules, written before any training, 2026-12-26)
+
+**Owner's goal (2026-12-26):** one autonomous exploration engine for MMORPG-style worlds. Not accepted any more: an AI
+that only repeats a route it was shown (the Veloren picture walker: a two-picture network, about half a second of memory,
+one route). Kept as a **baseline**.
+
+## What the AI may use while it plays
+- the game picture, its own previous actions, and its own memory (the map it builds itself);
+- **never** positions, the game's path finder, the world map, the referee or any other game data. The referee (positions)
+  is used only to score runs and to label training data, exactly as in our other tasks. Zero privileged information and
+  zero human help during the test.
+
+## The world: mazes in Luanti (our own offline world, free, LGPL-2.1)
+Cloud CPU, real keys and mouse, third person like the walking task. A small development mod builds a **corridor maze**
+from a seed: 2-block-wide corridors, 3-block walls, crossings (3 and 4 ways), dead ends, a few loops, distinct but
+non-unique wall textures and props so places can look alike (the hard part of place recognition). The mod can also put a
+**wall into a corridor** during a run (the blocked path). Seeds never mix:
+
+| Set | Maze seeds | Use |
+|---|---|---|
+| Training | 31001-31199 | teacher walks, DAgger, embedding training |
+| Check | 32001-32020 | development checks |
+| Practice | 33001-33040 | tuning thresholds |
+| **Final (once)** | **37001-37020 navigation, 37101-37110 rerouting** | the test below, frozen engine |
+
+## The engine (hierarchical)
+1. **Place recognition:** a small CNN turns the picture into an embedding (128 numbers). Trained with a contrastive loss
+   on training mazes: two pictures are "the same place" when the referee says they are within 1.5 m and 45°.
+2. **Visual motion:** how far and how much it turned since the last picture, from the pictures (optical flow) and the
+   keys it pressed; drift is fixed when a place is recognised again.
+3. **Topological map:** nodes = places (embedding + rough pose), edges = how to get from one to the next (the key
+   sequence and the steps it took). Crossings are detected from the picture (openings left/right/ahead). Loop closure =
+   embedding match + motion agreement. A corridor that ends is marked a **dead end**; untried openings are **frontiers**.
+4. **Exploration:** go to the nearest frontier; at a known crossing prefer an opening not tried yet; after a dead end, go
+   back to the last crossing on the map and take another opening.
+5. **Goal:** a destination picture is given. The engine looks for the best-matching node; if none, it keeps exploring
+   until one matches. Route = shortest path on its own map.
+6. **Local control (10 times a second):** a goal-conditioned network (current picture + the next node's picture) that
+   steers, walks and jumps, learned by imitation, then DAgger; obstacle recovery from #373. Optional: curiosity-driven
+   reinforcement learning for exploration, only if it beats the plain frontier rule on the check set.
+7. **Blocked path:** if an edge cannot be passed (no progress, wall seen), the edge is marked blocked and the route is
+   planned again.
+
+## Pass rule (final, run once, engine frozen by sha256)
+| Test | Rule |
+|---|---|
+| Navigation on unseen mazes (37001-37020): start, explore with an empty map, then a destination picture; 5 minutes | reach the destination in **at least 15 of 20** |
+| Rerouting (37101-37110): a known route is blocked on the way | reach the destination in **at least 8 of 10** |
+| Control rate | at least **10 decisions a second** on the sandbox CPU (measured in every run) |
+| Privileged information / human help | **zero** (checked: the agent process gets only pictures; the run log lists every input) |
+| Persistent map | required (saved, shown in the video) |
+
+Compared on the same seeds with (a) **the original walker** (route-following baseline) and (b) **the same local
+controller without persistent memory** (no map: it only sees and reacts). The engine passes only if it also beats both by
+at least 5 navigation successes. Numbers fixed now; never changed after seeing a result.
+
+## The video (evidence, real gameplay, no staging)
+Gameplay beside the AI's live map: nodes, explored corridors, frontiers, dead ends, recognised places, the planned route
+and the current decision. Story, all in one run on a practice maze: empty map → explores → crossings → a dead end and back
+→ another route → recognises a place it saw → gets a destination picture → finds the path blocked → plans again →
+arrives. The key moment: it comes back to the same crossing and **chooses a different way because it remembers** where
+the first one led.
+
+## Build order (each step tested before the next)
+1. Maze mod + seeds + referee (layout, crossings, dead ends, block-a-corridor), unit-tested.
+2. Recording: teacher walks (the referee's path finder, training mazes only) + random exploration pictures.
+3. Embedding + crossing detector + visual motion; checked on check mazes (recall@1, loop-closure precision).
+4. Topological map, frontier exploration, planner, blocked-edge replanning (first with a perfect-map oracle in tests).
+5. Goal-conditioned local controller: imitation, then DAgger.
+6. Baselines and practice runs; freeze; one final; video; publish only if PASS (and only with the owner's OK).

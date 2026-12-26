@@ -168,8 +168,12 @@ struct AiConfig {
     provider: String,
     gemini_key: String,
     openai_key: String,
+    #[serde(default)]
     ollabridge_cloud_key: String,
+    #[serde(default)]
     ollabridge_signed_in: bool,
+    #[serde(default)]
+    ollabridge_model: String,
 }
 
 // ---------------------------
@@ -4070,32 +4074,123 @@ fn ollabridge_cloud_key(app: &AppHandle) -> String {
             return k.trim().to_string();
         }
     }
-    let pair = std::env::var("BOTMMO_PAIR_FILE").ok().filter(|p| !p.trim().is_empty()).map(PathBuf::from).or_else(|| {
-        std::env::var("HOME").or_else(|_| std::env::var("USERPROFILE")).ok()
-            .map(|h| PathBuf::from(h).join(".config").join("botmmo").join("pair.json"))
-    });
-    pair.and_then(|p| fs::read_to_string(p).ok())
+    ollabridge_pair_file().and_then(|p| fs::read_to_string(p).ok())
         .and_then(|t| serde_json::from_str::<Value>(&t).ok())
         .and_then(|v| v["device_token"].as_str().map(|s| s.trim().to_string()))
         .unwrap_or_default()
 }
 
+/// Where the OllaBridge device pairing lives (shared with the Premium sidecar: plugins/ai_training/account.py).
+fn ollabridge_pair_file() -> Option<PathBuf> {
+    std::env::var("BOTMMO_PAIR_FILE").ok().filter(|p| !p.trim().is_empty()).map(PathBuf::from).or_else(|| {
+        std::env::var("HOME").or_else(|_| std::env::var("USERPROFILE")).ok()
+            .map(|h| PathBuf::from(h).join(".config").join("botmmo").join("pair.json"))
+    })
+}
+
+/// "ABCD-1234", " abcd1234 " -> "ABCD1234"; None unless it is exactly 8 letters/digits.
+fn normalize_pairing_code(code: &str) -> Option<String> {
+    let raw: String = code.chars().filter(|c| c.is_ascii_alphanumeric()).collect::<String>().to_uppercase();
+    if raw.len() == 8 { Some(raw) } else { None }
+}
+
+/// The simplest way to use OllaBridge Cloud: app.ollabridge.com ("Pair a device") shows a code; the player pastes it
+/// in Settings and this pairs the PC in one step (POST /device/pair-simple). No API key to copy. The device token is
+/// saved in the pair file (owner-only on Linux/macOS) and never sent to the page.
+#[tauri::command]
+async fn ollabridge_pair(state: tauri::State<'_, AppState>, code: String) -> Result<Value, String> {
+    let code = normalize_pairing_code(&code)
+        .ok_or_else(|| "A pairing code has 8 letters and digits, like APGB-5775.".to_string())?;
+    let body = json!({"code": code, "label": "BOT-MMORPG-AI", "client": {"name": "BOT-MMORPG-AI", "version": "1.0"}});
+    let res = state.inner.http.post("https://app.ollabridge.com/device/pair-simple")
+        .header("User-Agent", OLLABRIDGE_UA).timeout(Duration::from_secs(30)).json(&body).send().await
+        .map_err(|_| "Could not reach OllaBridge Cloud. Check your internet connection.".to_string())?;
+    let status = res.status();
+    let v: Value = res.json().await.unwrap_or(Value::Null);
+    let token = v["device_token"].as_str().unwrap_or("").trim().to_string();
+    if !status.is_success() || v["status"].as_str() != Some("ok") || token.is_empty() {
+        let why = v["error"].as_str().or_else(|| v["detail"].as_str()).unwrap_or("the code was not accepted");
+        return Err(format!("OllaBridge did not accept the code ({}). Codes expire after 10 minutes: make a new one on app.ollabridge.com.", why));
+    }
+    let path = ollabridge_pair_file().ok_or_else(|| "No home folder to save the pairing in.".to_string())?;
+    if let Some(dir) = path.parent() {
+        fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    let record = json!({
+        "server": "https://app.ollabridge.com", "device_token": token, "device_id": v["device_id"],
+        "paired_at": chrono_like_now(), "client": "BOT-MMORPG-AI"
+    });
+    let mut opts = fs::OpenOptions::new();
+    opts.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        opts.mode(0o600);
+    }
+    let mut f = opts.open(&path).map_err(|e| e.to_string())?;
+    std::io::Write::write_all(&mut f, record.to_string().as_bytes()).map_err(|e| e.to_string())?;
+    Ok(json!({"paired": true, "device_id": v["device_id"]}))
+}
+
+/// Seconds since 1970 as text (the pair file only needs a rough "when").
+fn chrono_like_now() -> String {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs().to_string()).unwrap_or_default()
+}
+
 /// First model the OllaBridge server lists (its own order), unless OLLABRIDGE_MODEL chooses one.
 async fn ollabridge_model(app: &AppHandle, http: &Client, base: &str, key: Option<&str>) -> Result<String, String> {
     let configured = get_env_var(app, "OLLABRIDGE_MODEL");
-    if is_plain_model_name(&configured) {
+    if is_ollabridge_model_name(&configured) {
         return Ok(configured.trim().to_string());
     }
+    ollabridge_list(http, base, key).await?.into_iter().next()
+        .ok_or_else(|| "OllaBridge lists no models yet. Add one in OllaBridge (for example with Ollama), then try again.".to_string())
+}
+
+/// OllaBridge model ids go in the JSON body (never a URL), so Ollama names like "qwen2.5:1.5b" are fine.
+fn is_ollabridge_model_name(m: &str) -> bool {
+    let m = m.trim();
+    !m.is_empty() && m.len() <= 128 && m.chars().all(|c| c.is_ascii_alphanumeric() || "-._:/@".contains(c))
+}
+
+/// The models the OllaBridge server lists, in its own order.
+async fn ollabridge_list(http: &Client, base: &str, key: Option<&str>) -> Result<Vec<String>, String> {
     let mut req = http.get(format!("{}/models", base)).header("User-Agent", OLLABRIDGE_UA).timeout(Duration::from_secs(15));
     if let Some(k) = key {
         req = req.bearer_auth(k);
     }
-    let v: Value = req.send().await.map_err(|_| ollabridge_unreachable(key.is_some()))?
-        .json().await.map_err(|e| e.to_string())?;
-    v["data"].as_array()
-        .and_then(|a| a.iter().filter_map(|m| m["id"].as_str()).find(|id| is_plain_model_name(id) || id.contains(':')))
-        .map(|s| s.to_string())
-        .ok_or_else(|| "OllaBridge lists no models yet. Add one in OllaBridge (for example with Ollama), then try again.".to_string())
+    let res = req.send().await.map_err(|_| ollabridge_unreachable(key.is_some()))?;
+    if res.status().as_u16() == 401 || res.status().as_u16() == 403 {
+        return Err("OllaBridge Cloud did not accept this PC. Pair it again with a new code from app.ollabridge.com.".to_string());
+    }
+    let v: Value = res.json().await.map_err(|e| e.to_string())?;
+    Ok(v["data"].as_array().map(|a| a.iter().filter_map(|m| m["id"].as_str())
+        .filter(|id| is_ollabridge_model_name(id)).map(|s| s.to_string()).collect()).unwrap_or_default())
+}
+
+/// Settings: list the models of OllaBridge Local or Cloud, so the player can choose one (or keep "Automatic").
+#[tauri::command]
+async fn ollabridge_models(state: tauri::State<'_, AppState>, app: AppHandle, provider: String) -> Result<Vec<String>, String> {
+    if provider == "ollabridge_cloud" {
+        let k = ollabridge_cloud_key(&app);
+        if k.is_empty() {
+            return Err("Pair this PC first (pairing code from app.ollabridge.com).".to_string());
+        }
+        ollabridge_list(&state.inner.http, OLLABRIDGE_CLOUD_BASE, Some(&k)).await
+    } else {
+        ollabridge_list(&state.inner.http, &ollabridge_local_base(&app)?, None).await
+    }
+}
+
+/// Settings: save the chosen OllaBridge model ("" = Automatic, the first one OllaBridge lists).
+#[tauri::command]
+fn save_ollabridge_model(app: AppHandle, model: String) -> Result<bool, String> {
+    let m = model.trim();
+    if !m.is_empty() && !is_ollabridge_model_name(m) {
+        return Err("Not a model name.".to_string());
+    }
+    update_env_file(&app, "OLLABRIDGE_MODEL", m)?;
+    Ok(true)
 }
 
 fn ollabridge_unreachable(cloud: bool) -> String {
@@ -4289,6 +4384,7 @@ fn get_ai_config(app: AppHandle) -> AiConfig {
         openai_key: get_env_var(&app, "OPENAI_API_KEY"),
         ollabridge_cloud_key: get_env_var(&app, "OLLABRIDGE_CLOUD_KEY"),
         ollabridge_signed_in: !ollabridge_cloud_key(&app).is_empty(),
+        ollabridge_model: get_env_var(&app, "OLLABRIDGE_MODEL"),
     }
 }
 
@@ -7404,6 +7500,9 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             get_ai_config,
             save_configuration,
+            ollabridge_pair,
+            ollabridge_models,
+            save_ollabridge_model,
             ai_chat,
             start_recording,
             start_training,
@@ -7460,6 +7559,21 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ollabridge_model_names_allow_ollama_tags() {
+        assert!(is_ollabridge_model_name("qwen2.5:1.5b") && is_ollabridge_model_name("homepilot-auto"));
+        assert!(is_ollabridge_model_name("openai/gpt-oss-120b"));
+        assert!(!is_ollabridge_model_name("") && !is_ollabridge_model_name("bad name") && !is_ollabridge_model_name("x\"y"));
+    }
+
+    #[test]
+    fn pairing_codes_are_normalized() {
+        assert_eq!(normalize_pairing_code("APGB-5775").as_deref(), Some("APGB5775"));
+        assert_eq!(normalize_pairing_code(" apgb 5775 ").as_deref(), Some("APGB5775"));
+        assert_eq!(normalize_pairing_code("APGB-577"), None);
+        assert_eq!(normalize_pairing_code(""), None);
+    }
 
     // --- OllaBridge in the AI chat: Local stays on this PC ---
     #[test]
@@ -7783,6 +7897,9 @@ mod tests {
             provider: "gemini".to_string(),
             gemini_key: "key123".to_string(),
             openai_key: "".to_string(),
+            ollabridge_cloud_key: "".to_string(),
+            ollabridge_signed_in: false,
+            ollabridge_model: "".to_string(),
         };
         let json = serde_json::to_string(&config).unwrap();
         assert!(json.contains("gemini"));

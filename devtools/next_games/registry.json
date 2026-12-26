@@ -1,6 +1,6 @@
 {
  "schema": "game-scout.v2",
- "built": "2026-12-26T10:50Z",
+ "built": "2026-12-26T16:35Z",
  "counters": {
   "total_games": 100,
   "available_models": 24,
@@ -39,18 +39,6 @@
  ],
  "active": [],
  "history": [
-  {
-   "time": "2026-12-20T20:18Z",
-   "game_id": "google-research-football",
-   "event": "done",
-   "text": "Screen model 'where is the ball' PASSED fresh test (744/863, 86%) and published: ruslanmv/autoteach-gfootball-ball (Test world)"
-  },
-  {
-   "time": "2026-12-20T20:19Z",
-   "game_id": "google-research-football",
-   "event": "start",
-   "text": "Model factory: 'who has the ball' screen model (ours / theirs / loose), same recordings, new label"
-  },
   {
    "time": "2026-12-20T20:26Z",
    "game_id": "google-research-football",
@@ -218,6 +206,18 @@
    "game_id": "xonotic",
    "event": "done",
    "text": "Temporal prototype validated on synthetic fixtures, including teammate crossings. Training and match evaluation pending."
+  },
+  {
+   "time": "2026-12-26T16:32Z",
+   "game_id": "luanti-minetest",
+   "event": "start",
+   "text": "Add bounded recovery to the picture-only walking student and test the controls offline."
+  },
+  {
+   "time": "2026-12-26T16:35Z",
+   "game_id": "luanti-minetest",
+   "event": "done",
+   "text": "Tested visual stall recovery, backing labels and late arrivals offline. 3D practice remains unmeasured."
   }
  ],
  "games": [
@@ -2611,8 +2611,8 @@
     "stage": "COMPLETED",
     "current_task": null,
     "active_job": null,
-    "last_activity": "2026-12-25T12:11Z",
-    "latest_milestone": "Runnable wood player: final test PASS, 18 of 20 new worlds (draft video in review)",
+    "last_activity": "2026-12-26T16:35Z",
+    "latest_milestone": "Tested visual stall recovery, backing labels and late arrivals offline. 3D practice remains unmeasured.",
     "next_action": "look model; VoxeLibre next",
     "blockers": []
    },
