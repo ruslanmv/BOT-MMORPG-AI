@@ -8,6 +8,7 @@
 //!   {"look":[x,y]}                      put the camera in this direction (start of a run)
 //! stdout, one per picture: a JSON line ("bytes": size of the picture), then that many bytes of RGB, 160 x 90.
 //!   {"go":[x,y,z]}                      ask our own server to put the character there, before a walk only
+//!   {"safe":true}                       nothing can hurt the character for 15 minutes (walking lessons, own server)
 //! Position and teacher are for training and scoring. The player that is tested gets the picture alone.
 use crate::{key_state::KeyState, scene::camera::Camera, window::Window};
 use client::{Client, WorldExt};
@@ -45,6 +46,7 @@ struct Cmd {
     look: Option<[f32; 2]>,
     sub: Option<[f32; 3]>,
     go: Option<[f32; 3]>,
+    safe: Option<bool>,
     respawn: Option<bool>,
     quit: Option<bool>,
 }
@@ -57,6 +59,7 @@ struct State {
     look: Option<[f32; 2]>,
     sub: Option<Vec3<f32>>,
     go: Option<[f32; 3]>,
+    safe: bool,
     respawn: bool,
     joined: bool,
     created: bool,
@@ -127,6 +130,7 @@ fn read() {
         if c.look.is_some() {
             s.look = c.look;
         }
+        s.safe |= c.safe == Some(true);
         if c.go.is_some() {
             s.go = c.go;
         }
@@ -176,6 +180,10 @@ impl Pilot {
         }
         if std::mem::take(&mut s.respawn) {
             client.respawn();
+        }
+        if std::mem::take(&mut s.safe) {
+            let args = ["invulnerability", "1", "900"].map(String::from).to_vec();
+            client.send_command("buff".into(), args);
         }
         if let Some(to) = s.go.take() {
             client.send_command("goto".into(), to.iter().map(|v| v.to_string()).collect());

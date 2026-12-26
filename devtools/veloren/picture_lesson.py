@@ -148,6 +148,9 @@ class LineTeacher:
 class Walker:
     def __init__(self, window, route: dict):
         self.w, self.start, self.goal = window, route["start"], route["goal"]
+        self.safe = bool(
+            route.get("safe")
+        )  # nothing can hurt the walker, whoever steers
         self.line = route.get("line") or [self.start[:2], self.goal[:2]]
 
     def place(self, aside) -> None:
@@ -160,7 +163,7 @@ class Walker:
             if f.dead:
                 self.w.send(respawn=True)
                 time.sleep(4)
-            self.w.send(w=False, jump=False, go=spot)
+            self.w.send(w=False, jump=False, go=spot, safe=self.safe)
             time.sleep(4)  # the land around the start loads again
             f = self.w.next(5)
             if f is not None and not f.dead and math.dist(f.pos[:2], spot[:2]) < 3:
@@ -376,7 +379,7 @@ class Lesson:
             return (a.w, a.jump, a.yaw) if a else (False, False, 0.0)
 
         with world(self.route, self.work) as w:
-            for _ in range(5):
+            for _ in range(10):
                 w.place((0, 0, 0))
                 walked = []
                 for spot in [*self.route.get("via", []), self.route["goal"]]:

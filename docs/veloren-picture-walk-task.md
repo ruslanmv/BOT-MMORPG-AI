@@ -70,4 +70,7 @@ A player will record a way of about 3 minutes only a few times. This measures wh
   the teacher's time; a practice walk ends early when it is 60 m off the way).
 - **Final, once, network frozen:** only if one amount arrives in at least 5 of 6. 12 new starts, seed 9002; PASS = at least 8 of
   12 and at least 4 more than the better of hold-W and the best fixed turn.
+- **Safe walking (added 2026-12-26 08:20, before any recording):** nothing can hurt the character (our own server's "buff"
+  command before every walk), the same for the teacher, the network and the simple players. This lesson is about finding the
+  way; in the search for the line a creature killed the teacher three times in a row.
 - It is the teacher's steady walking, not a person's: a player will probably need more, not less.
