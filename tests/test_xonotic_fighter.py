@@ -100,3 +100,22 @@ def test_the_score_counts_the_wrong_side():
     r = ey.score(lambda p: [fr.Seen(False, 0.5, 0.5, 0.4)], [0, 1, 2], boxes)
     assert r["enemies_found"] == [1, 1] and r["allies_found"] == [0, 1]
     assert r["wrong_side"] == 1 and r["nothing_there"] == 1
+
+
+def test_the_final_rule_is_the_written_one():
+    _env()
+    pl = importlib.import_module("play")
+
+    def rows(ai, walker, ally=0):
+        out = []
+        for i in range(20):
+            for p, k in (("ai", ai[i]), ("spin", 0), ("walker", walker[i])):
+                out.append({"map": pl.FINAL_MAPS[i % 4], "game": i // 4, "player": p, "kills": k, "deaths": 1,
+                            "hurt_enemies": 90, "hurt_allies": ally if p == "ai" else 90})  # fmt: skip
+        return out
+
+    assert pl.verdict(rows([4] * 20, [2] * 20))["passed"]
+    assert not pl.verdict(rows([3] * 20, [2] * 20))["passed"]  # not twice as many
+    assert not pl.verdict(rows([20] * 13 + [0] * 7, [1] * 20))["passed"]  # ahead in 13
+    assert not pl.verdict(rows([4] * 20, [2] * 20, ally=20))["passed"]  # hurts allies
+    assert not pl.verdict(rows([4] * 20, [2] * 20)[:57])["passed"]  # a match is missing
