@@ -158,3 +158,12 @@ def test_a_covered_picture_hides_only_what_it_should():
     le.covered(seen.extend, (0, 26, 134, 160))([pic] * 6)
     assert len(seen) == 4 and seen[0].max() == 0 and seen[3][10, 150].max() == 0
     assert seen[3][10, 100].min() == 9 and seen[3][50, 150].min() == 9 and pic.min() == 9  # fmt: skip
+
+
+def test_a_stuck_teacher_goes_around_once_left_and_once_right():
+    le = _lesson()
+    t = le.LineTeacher([[0.0, 4.0 * i, 10.0] for i in range(20)])
+    f = le.pe.Frame(None, (0, 20, 10.0), 0.0, None, 0.0, False, 0)
+    turns = [t.act(f).yaw for _ in range(100)]
+    assert max(map(abs, turns[:29])) < 0.01
+    assert min(turns) == -le.pe.TURN_MAX and max(turns) == le.pe.TURN_MAX
