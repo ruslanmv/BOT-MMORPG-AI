@@ -1563,9 +1563,9 @@
       if (provider === 'ollabridge') {
         input.placeholder = "No key needed: OllaBridge runs on your own PC (with Ollama).";
       } else if (provider === 'ollabridge_cloud' && aiConfig.ollabridge_cloud_set) {
-        input.placeholder = "This PC is paired with OllaBridge (or a key is saved). Paste a key only to replace it.";
+        input.placeholder = "✓ Paired with OllaBridge. Paste a new pairing code only to pair again.";
       } else if (provider === 'ollabridge_cloud') {
-        input.placeholder = "Pair this PC in the desktop app (Settings → AI Teacher), or paste your OllaBridge key";
+        input.placeholder = "Pairing code from app.ollabridge.com (Pair a device), like ABCD-1234";
       } else if (aiConfig[provider + '_set']) {
         input.placeholder = "•••••••• saved. Paste a new key to replace it.";
       } else if (provider === 'gemini') {
@@ -1581,9 +1581,22 @@
       const keyInput = document.getElementById('settings-api-key').value.trim();
       const btn = document.getElementById('btn-save-settings');
 
-      if(!keyInput && !aiConfig[provider + '_set']) { alert("Please enter an API Key."); return; }
+      if(!keyInput && !aiConfig[provider + '_set']) {
+        alert(provider === 'ollabridge_cloud' ? "Paste the pairing code from app.ollabridge.com." : "Please enter an API Key.");
+        return;
+      }
 
       btn.innerText = "Saving...";
+      // OllaBridge Cloud: the box holds a pairing code, not a key. Pair first, then save the choice.
+      if (provider === 'ollabridge_cloud' && keyInput && typeof eel !== 'undefined') {
+        const paired = await eel.pair_ollabridge(keyInput)();
+        if (!paired.ok) { btn.innerText = "Save Configuration"; toast("Pairing", paired.error, "err"); return; }
+        aiConfig.ollabridge_cloud_set = true;
+        const ok = await eel.save_configuration(provider, "")();
+        if (ok) { aiConfig.provider = provider; toast("Paired", "OllaBridge Cloud is ready for the chat.", "ok"); updateModalInput(); }
+        btn.innerText = "Save Configuration";
+        return;
+      }
       if (typeof eel !== 'undefined') {
         const success = await eel.save_configuration(provider, keyInput)();
         if(success) {
