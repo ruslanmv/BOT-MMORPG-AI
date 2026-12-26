@@ -56,6 +56,8 @@ DEFAULTS = {
     "air_energy": 150,  # extra energy for it
     "air_patience": 60,  # seconds the bombers wait for the scout before they try the last known place
     "hold": 1500,  # tanks worth this much are enough while the air force is built
+    "air_crew": 0,  # that many builders keep working on the economy before others help the air factory
+    "energy_push": 0,  # extra energy wanted while metal piles up and energy is short
     "air_help": 3,  # builders helping it
     "raid_minute": 8,
     "raiders": 0,  # fast scouts that hunt enemy mines

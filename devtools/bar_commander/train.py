@@ -33,7 +33,7 @@ SPACE = {
     "revenge": (0.8, 2.2, False), "guard": (300, 1100, False),
     "answer": (1, 4, True), "answer_range": (1000, 5000, True), "repair": (0, 0.6, False), "raiders": (0, 8, False),
     "base_guns": (0, 6, False), "com_energy": (60, 220, False), "air": (0, 16, False),
-    "air_minute": (2.5, 9, False), "air_energy": (50, 500, True), "air_help": (0, 6, False), "air_patience": (15, 200, True), "hold": (500, 5000, True), "raid_minute": (3, 15, False), "scavenge": (300, 3000, True), "hunt": (0, 3000, False), "near": (0.05, 1, True),
+    "air_minute": (2.5, 9, False), "air_energy": (50, 500, True), "air_help": (0, 6, False), "air_crew": (0, 7, False), "energy_push": (0, 400, False), "air_patience": (15, 200, True), "hold": (500, 5000, True), "raid_minute": (3, 15, False), "scavenge": (300, 3000, True), "hunt": (0, 3000, False), "near": (0.05, 1, True),
 }  # fmt: skip
 HAND = [  # first guesses
     {},

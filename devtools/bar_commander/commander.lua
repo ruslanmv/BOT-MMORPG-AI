@@ -214,6 +214,8 @@ local function builderJob(u, isCom, f)
 	local need = P.energy * mIn + 30 -- energy we want for the metal we earn
 	local air = P.air >= 1 and f > P.air_minute * 1800
 	if air then need = need + P.air_energy end
+	-- metal piles up and energy is what stops us: two more energy jobs at a time
+	if m > P.bank and e < 0.5 * eStore then need = need + P.energy_push end
 	local short = e < P.energy_low * eStore
 	local function gun()
 		if count(D.llt) >= P.base_guns then return false end
@@ -290,7 +292,7 @@ local function builderJob(u, isCom, f)
 	if air and count(D.ap, true) > 0 and d2(ux, uz, bx, bz) < 1400 ^ 2 and e > 0.3 * eStore then
 		local helpers = 0
 		for w, c in pairs(claimed) do if w ~= u and c.air then helpers = helpers + 1 end end
-		if helpers < P.air_help then
+		if helpers < P.air_help and #(Spring.GetTeamUnitsByDefs(me, D.cv) or {}) >= P.air_crew + helpers then
 			give(u, CMD.GUARD, { Spring.GetTeamUnitsByDefs(me, D.ap)[1] }, 0)
 			claimed[u] = { guard = true, air = true, at = f }
 			return
@@ -428,7 +430,8 @@ local function airForce(f)
 	end
 	if strike then
 		if #bombers < 2 or f - strike.start > 2700 then
-			log(string.format("air strike over, bombers left %d t=%d", #bombers, f / 30))
+			log(string.format("air strike over, bombers left %d, enemy commander health %s t=%d", #bombers,
+				tostring(enemyCom.id > 0 and Spring.GetUnitHealth(enemyCom.id)), f / 30))
 			strike = nil
 			for _, u in ipairs(bombers) do give(u, CMD.MOVE, { bx, ground(bx, bz), bz }, 0) end
 			return
