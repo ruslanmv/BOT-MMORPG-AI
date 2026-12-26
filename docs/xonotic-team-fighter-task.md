@@ -40,4 +40,6 @@ swapped every match, allies can be hurt (friendly fire on). The same seat is als
 Also reported: deaths, the same seat played by the game's own bot, and all three lessons' checks. A fail is written down here.
 
 ## Progress log
+- [Experimental temporal detector and controller](xonotic-temporal.md) with offline tests and a synthetic CPU
+  benchmark. The current match runner still uses the original fighter. Training and match evaluation are pending.
 - 2026-12-26: plan written. Next: start the game on the PC, one picture, one key, one mouse turn, one label.
