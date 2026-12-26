@@ -1,0 +1,121 @@
+"""The fighter's match control without the game: labels, where fighters are in the picture, keys."""
+
+import importlib
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parents[1] / "devtools" / "xonotic_fighter"
+
+
+def _env():
+    sys.path.insert(0, str(HERE))
+    return importlib.import_module("fight_env")
+
+
+def test_fighters_are_found_in_the_picture_as_enemy_or_ally():
+    fe = _env()
+    text = (
+        "BM 12.5 1 0 5 100 '0 0 0' '0 90 0' '0 0 0' 40 10 2 1\n"
+        "BO 2 5 0 '0 400 0' '-16 -16 -24' '16 16 45' 1\n"
+        "BO 3 14 0 '200 400 0' '-16 -16 -24' '16 16 45' 1\n"
+        "BO 4 14 0 '0 -400 0' '-16 -16 -24' '16 16 45' 0\n"
+    )
+    me, others = fe.parse(text)
+    assert (me.hurt_enemies, me.hurt_allies, me.kills, me.team_kills) == (40, 10, 2, 1)
+    assert [o.ally for o in others] == [True, False, False]
+    left, _, right, _ = others[0].box
+    assert abs((left + right) / 2 - 0.5) < 0.01  # straight ahead
+    assert (
+        others[1].box[0] > 0.55
+    )  # looking north, a fighter in the east is on the right
+    assert others[2].box is None  # behind us
+
+
+def test_looking_down_moves_fighters_up_in_the_picture():
+    fe = _env()
+    assert (
+        fe.project((0, 0, 0), 20, 0, (300, 0, 0))[1]
+        < fe.project((0, 0, 0), 0, 0, (300, 0, 0))[1]
+    )
+
+
+def test_keys_are_sent_once_and_let_go():
+    fe = _env()
+    m = fe.Match.__new__(fe.Match)
+    m.held, m.factor, sent = {}, 1.0, []
+    m.console = lambda *c, **k: sent.append(c)
+    m.act(forward=True, fire=True, yaw=30)
+    m.act(forward=True)
+    assert "+forward" in sent[0] and "+fire" in sent[0] and "cl_yawspeed -30.0" in sent[0]  # fmt: skip
+    assert "-fire" in sent[1] and "+forward" not in sent[1]
+
+
+def test_the_rule_turns_to_enemies_and_never_shoots_through_an_ally():
+    _env()
+    fr = importlib.import_module("fighter")
+    p = fr.Fighter()
+    right = p.act([fr.Seen(False, 0.8, 0.5, 0.2)], 1.0)
+    assert right.yaw > 0 and not right.fire
+    enemy = fr.Seen(False, 0.5, 0.5, 0.2)
+    assert p.act([enemy], 1.1).fire
+    assert not p.act([enemy, fr.Seen(True, 0.52, 0.5, 0.3)], 1.2).fire
+    assert not p.act([fr.Seen(True, 0.5, 0.5, 0.3)], 1.3).fire  # allies alone: nothing
+    walk = p.act([], 2.0)
+    assert walk.forward and not walk.fire
+    for i in range(6):
+        stuck = p.act([], 2.1 + i / 10, change=0.0)
+    assert stuck.back and abs(stuck.yaw) > 100  # a wall: go back and turn
+
+
+def test_the_picture_angles_fit_the_match_settings():
+    import math
+
+    fe, fr = _env(), importlib.import_module("fighter")
+    assert abs(2 * math.degrees(math.atan(fe.TAN_X)) - fr.DEG_X) < 0.5
+    assert abs(2 * math.degrees(math.atan(fe.TAN_Y)) - fr.DEG_Y) < 0.5
+
+
+def test_squares_give_back_the_fighters_they_were_made_from():
+    import pytest
+
+    np = pytest.importorskip("numpy")
+    _env()
+    ey = importlib.import_module("eyes")
+    boxes = [[0, 0.2, 0.3, 0.3, 0.7], [1, 0.7, 0.45, 0.74, 0.6], [0, 0.5, 0.5, 0.503, 0.51]]  # fmt: skip
+    kind, tall = ey.target(boxes)
+    hot = np.stack([(kind == k).astype(float) for k in range(3)])
+    seen = sorted(ey.fighters(hot, tall), key=lambda s: s.x)
+    assert [s.ally for s in seen] == [False, True]  # the tiny one is not asked for
+    assert abs(seen[0].x - 0.25) < 0.02 and abs(seen[0].y - 0.5) < 0.03
+    assert abs(seen[1].x - 0.72) < 0.02 and abs(seen[0].size - 0.4) < 0.01
+
+
+def test_the_score_counts_the_wrong_side():
+    import pytest
+
+    pytest.importorskip("numpy")
+    _env()
+    ey, fr = importlib.import_module("eyes"), importlib.import_module("fighter")
+    boxes = [[[0, 0.4, 0.3, 0.6, 0.7]], [[1, 0.4, 0.3, 0.6, 0.7]], []]
+    r = ey.score(lambda p: [fr.Seen(False, 0.5, 0.5, 0.4)], [0, 1, 2], boxes)
+    assert r["enemies_found"] == [1, 1] and r["allies_found"] == [0, 1]
+    assert r["wrong_side"] == 1 and r["nothing_there"] == 1
+
+
+def test_the_final_rule_is_the_written_one():
+    _env()
+    pl = importlib.import_module("play")
+
+    def rows(ai, walker, ally=0):
+        out = []
+        for i in range(20):
+            for p, k in (("ai", ai[i]), ("spin", 0), ("walker", walker[i])):
+                out.append({"map": pl.FINAL_MAPS[i % 4], "game": i // 4, "player": p, "kills": k, "deaths": 1,
+                            "hurt_enemies": 90, "hurt_allies": ally if p == "ai" else 90})  # fmt: skip
+        return out
+
+    assert pl.verdict(rows([4] * 20, [2] * 20))["passed"]
+    assert not pl.verdict(rows([3] * 20, [2] * 20))["passed"]  # not twice as many
+    assert not pl.verdict(rows([20] * 13 + [0] * 7, [1] * 20))["passed"]  # ahead in 13
+    assert not pl.verdict(rows([4] * 20, [2] * 20, ally=20))["passed"]  # hurts allies
+    assert not pl.verdict(rows([4] * 20, [2] * 20)[:57])["passed"]  # a match is missing

@@ -81,6 +81,9 @@ def test_the_verdict_follows_the_written_rule_and_the_final_is_played_once(tmp_p
         return le.verdict({"net": net, "hold W": w, "fixed turn": turn})["passed"]
 
     assert ok(12, 0, 6) and not ok(11, 0, 0) and not ok(17, 3, 12)
+    long = [le.verdict({"net": n, "hold W": w, "fixed turn": 0}, "long")["passed"] for n, w in ((8, 4), (7, 0), (11, 8))]  # fmt: skip
+    assert long == [True, False, False]
+    assert not set(le.starts(9002, 12)) & {s for seed in (500, 9001, *range(1, 12)) for s in le.starts(seed, 20)}  # fmt: skip
     (tmp_path / "round1.pt").write_bytes(b"x")
     (tmp_path / "route.json").write_text("{}")
     args = ["--work", str(tmp_path)]
@@ -158,3 +161,23 @@ def test_a_covered_picture_hides_only_what_it_should():
     le.covered(seen.extend, (0, 26, 134, 160))([pic] * 6)
     assert len(seen) == 4 and seen[0].max() == 0 and seen[3][10, 150].max() == 0
     assert seen[3][10, 100].min() == 9 and seen[3][50, 150].min() == 9 and pic.min() == 9  # fmt: skip
+
+
+def test_a_stuck_teacher_goes_around_once_left_and_once_right():
+    le = _lesson()
+    t = le.LineTeacher([[0.0, 4.0 * i, 10.0] for i in range(20)])
+    f = le.pe.Frame(None, (0, 20, 10.0), 0.0, None, 0.0, False, 0)
+    turns = [t.act(f).yaw for _ in range(100)]
+    assert max(map(abs, turns[:29])) < 0.01
+    assert min(turns) == -le.pe.TURN_MAX and max(turns) == le.pe.TURN_MAX
+
+
+def test_a_film_says_what_the_network_did_at_every_frame():
+    _lesson()
+    import picture_film as pf
+
+    ev = pf.events(90, 1.0, [0.0, 0.1, 1.0], [(True, False, 0.0), (True, True, 0.1), (False, False, 0.0)])  # fmt: skip
+    assert len(ev) == 90 and ev[0]["hold_w"] is None and ev[31]["hold_w"] is True
+    assert ev[40]["jump"] is True and ev[40]["mouse_turn_deg"] == 5.73
+    assert ev[62]["hold_w"] is False and ev[89]["hold_w"] is None
+    assert pf.FILM_SEED not in (500, *(r[0] for r in pf.le.RULES.values()))

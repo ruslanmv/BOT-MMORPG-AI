@@ -70,7 +70,14 @@ def read_frame(stream) -> Frame | None:
 
 
 class Window:
-    def __init__(self, port: int, name: str, home: Path, log: Path | None = None):
+    def __init__(
+        self,
+        port: int,
+        name: str,
+        home: Path,
+        log: Path | None = None,
+        show: bool = False,
+    ):
         home = Path(home)
         home.mkdir(parents=True, exist_ok=True)
         cfg = home / "voxygen" / "settings.ron"
@@ -79,6 +86,8 @@ class Window:
             cfg.write_text("(audio: (output: Off), show_disclaimer: false)\n", encoding="utf-8")  # fmt: skip
         env = dict(os.environ, VELOREN_PILOT=f"127.0.0.1:{int(port)}", VELOREN_PILOT_NAME=name, RUST_LOG="warn",
                    VELOREN_ASSETS=str(GAME / "assets"), VELOREN_USERDATA=str(home))  # fmt: skip
+        if show:
+            env["VELOREN_PILOT_SHOW"] = "1"
         self.err = open(log, "wb") if log else subprocess.DEVNULL
         self.proc = subprocess.Popen(
             [str(CLIENT)],

@@ -8,6 +8,7 @@
 //!   {"look":[x,y]}                      put the camera in this direction (start of a run)
 //! stdout, one per picture: a JSON line ("bytes": size of the picture), then that many bytes of RGB, 160 x 90.
 //!   {"go":[x,y,z]}                      ask our own server to put the character there, before a walk only
+//!   {"safe":true}                       nothing can hurt the character for 15 minutes (walking lessons, own server)
 //! Position and teacher are for training and scoring. The player that is tested gets the picture alone.
 use crate::{key_state::KeyState, scene::camera::Camera, window::Window};
 use client::{Client, WorldExt};
@@ -28,8 +29,11 @@ use std::{
 };
 use vek::*;
 
-pub const FPS: u32 = 30;
 const EVERY: u64 = 3; // ten pictures a second, like the app's recorder
+
+/// 30 game pictures a second; twice that while filming, so that a 30 fps video never shows one twice.
+pub fn fps() -> u32 { if get().is_some_and(|p| p.show) { 60 } else { 30 } }
+
 const SIZE: (u32, u32) = (160, 90);
 
 #[derive(Deserialize, Default)]
@@ -45,6 +49,7 @@ struct Cmd {
     look: Option<[f32; 2]>,
     sub: Option<[f32; 3]>,
     go: Option<[f32; 3]>,
+    safe: Option<bool>,
     respawn: Option<bool>,
     quit: Option<bool>,
 }
@@ -57,6 +62,7 @@ struct State {
     look: Option<[f32; 2]>,
     sub: Option<Vec3<f32>>,
     go: Option<[f32; 3]>,
+    safe: bool,
     respawn: bool,
     joined: bool,
     created: bool,
@@ -67,6 +73,7 @@ struct State {
 pub struct Pilot {
     pub server: String,
     pub name: String,
+    pub show: bool, // VELOREN_PILOT_SHOW: the window can be seen, for a video
     state: Mutex<State>,
 }
 
@@ -97,6 +104,7 @@ pub fn get() -> Option<&'static Pilot> {
             Some(Pilot {
                 server,
                 name: std::env::var("VELOREN_PILOT_NAME").unwrap_or_else(|_| "pilot".into()),
+                show: std::env::var_os("VELOREN_PILOT_SHOW").is_some(),
                 state: Mutex::default(),
             })
         })
@@ -127,6 +135,7 @@ fn read() {
         if c.look.is_some() {
             s.look = c.look;
         }
+        s.safe |= c.safe == Some(true);
         if c.go.is_some() {
             s.go = c.go;
         }
@@ -177,6 +186,10 @@ impl Pilot {
         if std::mem::take(&mut s.respawn) {
             client.respawn();
         }
+        if std::mem::take(&mut s.safe) {
+            let args = ["invulnerability", "1", "900"].map(String::from).to_vec();
+            client.send_command("buff".into(), args);
+        }
         if let Some(to) = s.go.take() {
             client.send_command("goto".into(), to.iter().map(|v| v.to_string()).collect());
         }
@@ -191,7 +204,7 @@ impl Pilot {
         let Some(pos) = client.position() else { return };
         let teacher = teach(client, &mut s.chaser, s.sub);
         // never queue pictures: a slow reader gets fewer of them, not older ones
-        if s.tick % EVERY != 0 || WAITING.load(Ordering::Relaxed) > 1 {
+        if s.tick % (EVERY * (fps() / 30) as u64) != 0 || WAITING.load(Ordering::Relaxed) > 1 {
             return;
         }
         let fwd = cam.forward_xy();
