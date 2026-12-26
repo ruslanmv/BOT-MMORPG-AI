@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import time
 from pathlib import Path
 
 import numpy as np
@@ -66,6 +67,8 @@ SIZE = {
     "widelands": (224, 162),
     "stk_drive": (224, 126),
     "carracing_drive": (96, 84),
+    "carracing_fine": (96, 84),
+    "flare_quest": (160, 120),
     "lunar_pilot": (150, 100),
     "stk_steer": (224, 126),
     "stk_karts": (224, 126),
@@ -101,6 +104,8 @@ BLOCK = {
     "widelands": 24,
     "stk_drive": 40,
     "carracing_drive": 40,
+    "carracing_fine": 40,
+    "flare_quest": 20,
     "lunar_pilot": 40,
     "stk_steer": 30,
     "stk_karts": 30,
@@ -149,7 +154,10 @@ SCENE_CLASSES = {
         "sand",
     ],  # snow: too rare in our seeds
 }
-UNBALANCED = ("flare", "highway")  # already even; the rest are thinned to 2-3x
+UNBALANCED = (
+    "flare",
+    "highway",
+)  # already even; the rest are thinned to 2-3x
 
 
 def metadrive_label(row: dict) -> str | None:
@@ -182,6 +190,26 @@ def load_rows(sim: str, runs: list[Path], balanced: bool = True):
         classes = list(STEER_BINS)
         for r, s in zip(rows, smoothed_steering(rows)):
             r["label"] = steer_bin(s)
+    elif (
+        sim == "flare_quest"
+    ):  # the Flare quest teacher's actions (devtools/flare_quest/lesson.py); only those used
+        from collections import Counter
+
+        n = Counter(r.get("scene") for r in rows)
+        classes = sorted(
+            c for c in n if c and n[c] >= 30
+        )  # actions with < 30 pictures are left out
+        for r in rows:
+            r["label"] = r.get("scene")
+    elif (
+        sim == "carracing_fine"
+    ):  # v2 smooth steering: 9 finer steering positions from the teacher's exact value
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from cr_drive import FINE_BINS, fine_bin
+
+        classes = list(FINE_BINS)
+        for r in rows:
+            r["label"] = fine_bin(r["teacher_steer"]) if "teacher_steer" in r else None
     elif sim == "stk_karts":  # another kart close ahead, from the karts' positions
         classes = ["kart_close", "clear"]
         for r in rows:
@@ -232,6 +260,7 @@ def load_rows(sim: str, runs: list[Path], balanced: bool = True):
             "luanti": 6.0,
             "supertux": 6.0,
             "endless_sky": 4.0,
+            "flare_quest": 6.0,
         }.get(sim, 2.0),
     )
 
@@ -304,7 +333,13 @@ def build_dataset(
     return {"dataset_id": dataset_id, "frames": len(rows), "per_class": counts}
 
 
-def train(root: Path, dataset_id: str, effort: str, seed: int | None = None) -> dict:
+def train(
+    root: Path,
+    dataset_id: str,
+    effort: str,
+    seed: int | None = None,
+    compact_batches: bool = False,
+) -> dict:
     sel = {
         "game_id": "custom",
         "platform_id": "steam_pc",
@@ -319,7 +354,9 @@ def train(root: Path, dataset_id: str, effort: str, seed: int | None = None) -> 
     if seed is not None:  # Lab experiments only; default keeps the plan's own seed
         plan.seed = seed
     plan = plan.validate()
-    mgr = rn.AutoTeachManager(root)
+    mgr = rn.AutoTeachManager(
+        root, compact_batches=compact_batches
+    )  # PR #194: opt-in, default eager
     with ex.deny_network():  # training and evaluation are fully offline
         rec = mgr.start(plan.to_dict(), plan.plan_hash, run_async=False)
     return {
@@ -331,6 +368,109 @@ def train(root: Path, dataset_id: str, effort: str, seed: int | None = None) -> 
         "bundle_dir": rec.artifacts.get("bundle_dir"),
         "job_id": rec.job_id,
     }
+
+
+def _peak_rss_mib():
+    """Peak memory of this process in MiB, measured on every system: `resource` is Unix-only (gpu_train on the Windows
+    PC failed on it) and psutil is not one of our dependencies, so Windows asks its own API (psapi) directly."""
+    try:
+        import resource
+
+        return round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1)
+    except ImportError:
+        return _windows_peak_mib()
+
+
+def _windows_peak_mib():
+    """PeakWorkingSetSize from GetProcessMemoryInfo; None only where that API does not exist."""
+    import ctypes
+
+    windll = getattr(ctypes, "windll", None)
+    if windll is None:
+        return None
+
+    class Counters(ctypes.Structure):  # PROCESS_MEMORY_COUNTERS
+        _fields_ = [("cb", ctypes.c_ulong), ("PageFaultCount", ctypes.c_ulong)] + [
+            (n, ctypes.c_size_t)
+            for n in (
+                "PeakWorkingSetSize",
+                "WorkingSetSize",
+                "QuotaPeakPagedPoolUsage",
+                "QuotaPagedPoolUsage",
+                "QuotaPeakNonPagedPoolUsage",
+                "QuotaNonPagedPoolUsage",
+                "PagefileUsage",
+                "PeakPagefileUsage",
+            )
+        ]
+
+    c = Counters()
+    c.cb = ctypes.sizeof(Counters)
+    k32, psapi = windll.kernel32, windll.psapi
+    k32.GetCurrentProcess.restype = (
+        ctypes.c_void_p
+    )  # a pseudo handle (-1): must not be cut to 32 bits
+    psapi.GetProcessMemoryInfo.argtypes = [
+        ctypes.c_void_p,
+        ctypes.POINTER(Counters),
+        ctypes.c_ulong,
+    ]
+    if not psapi.GetProcessMemoryInfo(k32.GetCurrentProcess(), ctypes.byref(c), c.cb):
+        return None
+    return round(c.PeakWorkingSetSize / 2**20, 1)
+
+
+def provenance_record(
+    sim: str, runs, dataset_id: str, built: dict, result: dict, args, wall_s: float
+) -> dict:
+    """Training provenance and resources for one run (written next to the dataset; nothing here is guessed)."""
+    import hashlib
+    import os
+    import platform
+    import subprocess as sp
+
+    def git(*a):
+        try:
+            return (
+                sp.run(
+                    ["git", *a],
+                    capture_output=True,
+                    text=True,
+                    cwd=Path(__file__).resolve().parents[2],
+                ).stdout.strip()
+                or None
+            )
+        except OSError:
+            return None
+
+    try:
+        import torch
+
+        torch_v, threads = torch.__version__, torch.get_num_threads()
+    except Exception:  # noqa: BLE001
+        torch_v, threads = None, None
+    fp = hashlib.sha256()
+    for r in sorted(str(x) for x in runs):
+        t = Path(r) / "truth.jsonl"
+        fp.update(t.read_bytes() if t.is_file() else r.encode())
+    mem = None
+    try:
+        mem = round(os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 2**30, 1)
+    except (ValueError, OSError, AttributeError):
+        pass
+    return {
+        "schema": "training-provenance.v1", "game": sim, "runs": [str(r) for r in runs], "dataset_id": dataset_id,
+        "frames": built.get("frames"), "per_class": built.get("per_class"),
+        "recordings_fingerprint_sha256": fp.hexdigest(), "seed": args.seed, "effort": args.effort,
+        "compact_batches": bool(getattr(args, "compact_batches", False)), "dedup": args.dedup,
+        "model_id": result.get("model_id"), "state": result.get("state"), "test": result.get("test"),
+        "code_revision": git("rev-parse", "HEAD"), "code_dirty": bool(git("status", "--porcelain")),
+        "environment": {"python": platform.python_version(), "torch": torch_v, "threads": threads,
+                        "machine": platform.machine(), "cpu_count": os.cpu_count(), "ram_gib": mem},
+        "resources": {"wall_s": round(wall_s, 1), "peak_rss_mib": _peak_rss_mib(),
+                      "gpu": False, "cost_usd": 0},
+        "command": "devtools/sim_games/train_from_sim.py " + " ".join(sys.argv[1:]),
+    }  # fmt: skip
 
 
 def main(argv=None) -> int:
@@ -352,15 +492,41 @@ def main(argv=None) -> int:
         default=0.0,
         help="Lab-2: drop near-duplicate frames (thumbnail difference below this, 0-255); 0 = off (default)",
     )
+    p.add_argument(
+        "--compact-batches",
+        action="store_true",
+        help="Lab (PR #194): keep frames uint8 and normalise per batch; default off (eager, unchanged)",
+    )
     args = p.parse_args(argv)
     runs = [Path(r) for r in args.runs]
     root = Path(args.data_root or f".dev-data/sims/autoteach-{args.sim}")
     dataset_id = args.dataset_id or f"{args.sim}-{runs[0].name}"
+    t0 = time.perf_counter()
     built = build_dataset(
         args.sim, runs, root / "premium" / "datasets", dataset_id, dedup=args.dedup
     )
-    result = train(root, dataset_id, args.effort, seed=args.seed)
-    print(json.dumps({"dataset": built, "training": result}, indent=2, default=str))
+    result = train(
+        root,
+        dataset_id,
+        args.effort,
+        seed=args.seed,
+        compact_batches=args.compact_batches,
+    )
+    prov = provenance_record(
+        args.sim, runs, dataset_id, built, result, args, time.perf_counter() - t0
+    )
+    pdir = root / "premium" / "provenance"
+    pdir.mkdir(parents=True, exist_ok=True)
+    (pdir / f"{result.get('model_id') or dataset_id}.json").write_text(
+        json.dumps(prov, indent=1, default=str)
+    )
+    print(
+        json.dumps(
+            {"dataset": built, "training": result, "provenance": str(pdir)},
+            indent=2,
+            default=str,
+        )
+    )
     return 0 if result["state"] == "review_ready" else 1
 
 

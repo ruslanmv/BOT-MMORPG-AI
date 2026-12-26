@@ -1,0 +1,50 @@
+{
+ "schema": "zad-replay.v1",
+ "harness_sha256": "71ba50906d4bb466bcd5d1f5d8200f4beb09ed9c2f4bafa08e517b80a9331d88",
+ "fight": {
+  "policy": "focus_retreat",
+  "seed": 103,
+  "steps": 497,
+  "ours_left": 3,
+  "ours_start": 6,
+  "enemies_left": 0,
+  "enemies_start": 6,
+  "variety": true,
+  "enemy_policy": "stalled",
+  "exchange": 3,
+  "decided": true,
+  "health_left": 0.273,
+  "win": true,
+  "result": "win"
+ },
+ "spawns": [
+  {
+   "template": "units/spart/infantry_javelineer_b",
+   "owner": 1,
+   "x": 623.309326171875,
+   "z": 612.7654876708984
+  },
+  {
+   "template": "units/spart/infantry_spearman_b",
+   "owner": 1,
+   "x": 626.309326171875,
+   "z": 609.7654876708984
+  },
+  {
+   "template": "units/gaul/cavalry_swordsman_b",
+   "owner": 2,
+   "x": 121.93353271484375,
+   "z": 120.55091094970703
+  },
+  {
+   "template": "units/gaul/cavalry_swordsman_b",
+   "owner": 2,
+   "x": 124.93353271484375,
+   "z": 117.55091094970703
+  }
+ ],
+ "replay_from": "~\\Documents\\My Games\\0ad\\replays\\0.0.26\\2026-12-23_0004",
+ "commands_sha256": "4a9427493e3b8768f0c31cc19644779fa83fe042b70f19dc962abb1911ae5fec",
+ "turns": 497,
+ "commands": 17
+}

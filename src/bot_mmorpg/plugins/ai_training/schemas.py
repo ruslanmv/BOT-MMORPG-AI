@@ -86,20 +86,33 @@ MODES: tuple[str, ...] = ("visual_only", "human_demonstration", "simulator_teach
 TASKS: dict[str, dict[str, Any]] = {
     "courier_navigation": {
         "label": "Reach the delivery target (simulator)",
-        "game_ids": ["autoteach_courier"],
         "modes": ["simulator_teacher"],
     },
     "scene_recognition": {
         "label": "Recognize scenes / HUD state (visual learning)",
-        "game_ids": ["autoteach_courier", "gta_v", "gta_vi", "custom"],
         "modes": ["visual_only"],
     },
     "imitate_recorded_play": {
         "label": "Imitate recorded human play (verified telemetry only)",
-        "game_ids": ["gta_v"],
         "modes": ["human_demonstration"],
     },
 }
+
+
+def task_games(task_id: str) -> list[str]:
+    """Games a task is offered for: every game profile whose learning modes include one of the task's modes.
+    No list of games per task in code: adding a game profile with the right modes makes the task available."""
+    from bot_mmorpg.plugins.platform_bridge.platform_profiles import GAMES
+
+    modes = TASKS[task_id]["modes"]
+    return [
+        gid for gid, g in GAMES.items()
+        if any(m in g.permitted_modes and m not in g.prohibited_modes for m in modes)
+    ]  # fmt: skip
+
+
+for _tid in TASKS:  # shown in the wizard; always worked out from the game profiles
+    TASKS[_tid]["game_ids"] = task_games(_tid)
 
 
 _FLOAT_FIELDS = ("learning_rate", "max_cost_usd", "min_improvement")
@@ -244,7 +257,7 @@ class AutoTeachPlan:
         if task is None:
             e.append(f"task_id must be one of {tuple(TASKS)}")
         else:
-            if self.game_id not in task["game_ids"]:
+            if self.game_id not in task_games(self.task_id):
                 e.append(f"task {self.task_id} is not offered for game {self.game_id}")
             if self.mode not in task["modes"]:
                 e.append(f"task {self.task_id} requires mode in {task['modes']}")

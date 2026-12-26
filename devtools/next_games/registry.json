@@ -1,63 +1,44 @@
 {
  "schema": "game-scout.v2",
- "built": "2026-12-21T06:54Z",
+ "built": "2026-12-26T07:33Z",
  "counters": {
   "total_games": 100,
-  "available_models": 23,
+  "available_models": 24,
   "currently_developing": 0,
   "training": 0,
-  "passed_evaluation": 35,
+  "passed_evaluation": 37,
   "ready_for_recording": 1,
   "ready_for_studio": 3,
-  "published_tutorials": 4,
+  "published_tutorials": 6,
+  "runnable_games": 20,
   "official_ai_license": 2,
   "research_only": 8,
   "restricted": 7
  },
+ "runnable": [
+  "ruslanmv/autoteach-0ad-bot",
+  "ruslanmv/autoteach-bar-tank-commander",
+  "ruslanmv/autoteach-battlesnake-bot",
+  "ruslanmv/autoteach-carracing-play",
+  "ruslanmv/autoteach-carracing-smooth",
+  "ruslanmv/autoteach-connectx-bot",
+  "ruslanmv/autoteach-flightgear-play",
+  "ruslanmv/autoteach-hungry-geese-bot",
+  "ruslanmv/autoteach-lux-ai-2021-bot",
+  "ruslanmv/autoteach-lux-ai-s3-bot",
+  "ruslanmv/autoteach-mindustry-bot",
+  "ruslanmv/autoteach-miniworld-play",
+  "ruslanmv/autoteach-neural-mmo-bot",
+  "ruslanmv/autoteach-openttd-bot",
+  "ruslanmv/autoteach-planet-wars-bot",
+  "ruslanmv/autoteach-robocode-bot",
+  "ruslanmv/autoteach-rps-bot",
+  "ruslanmv/autoteach-screeps-bot",
+  "ruslanmv/autoteach-starcraft2-bot",
+  "ruslanmv/autoteach-supertuxkart-play"
+ ],
  "active": [],
  "history": [
-  {
-   "time": "2026-12-20T18:10Z",
-   "game_id": "google-research-football",
-   "event": "start",
-   "text": "Design: tuning the football controller vs the built-in AI (v2)"
-  },
-  {
-   "time": "2026-12-20T18:17Z",
-   "game_id": "google-research-football",
-   "event": "done",
-   "text": "Design v2: worse than v1 (easy 4W-7D-9L), reverted"
-  },
-  {
-   "time": "2026-12-20T18:17Z",
-   "game_id": "google-research-football",
-   "event": "start",
-   "text": "Design v3: v1 + set pieces only"
-  },
-  {
-   "time": "2026-12-20T18:22Z",
-   "game_id": "google-research-football",
-   "event": "done",
-   "text": "Design v1-v3: best v1 (easy 9-5-6, medium -7); rule needs 70% wins, no final yet"
-  },
-  {
-   "time": "2026-12-20T18:45Z",
-   "game_id": "google-research-football",
-   "event": "start",
-   "text": "Design v4 (dribble under pressure) and v5 (high ball from own half)"
-  },
-  {
-   "time": "2026-12-20T18:55Z",
-   "game_id": "google-research-football",
-   "event": "done",
-   "text": "Design v4/v5 worse; paused after 5 versions (best v1 45% vs easy); next step is learning"
-  },
-  {
-   "time": "2026-12-20T19:15Z",
-   "game_id": "pokemon-showdown-own-server",
-   "event": "done",
-   "text": "Design v1-v8: best v4 87.9% vs random (rule 90%), 82% vs max-power; no final yet"
-  },
   {
    "time": "2026-12-20T19:18Z",
    "game_id": "pokemon-showdown-own-server",
@@ -165,6 +146,78 @@
    "game_id": "veloren",
    "event": "done",
    "text": "Published autoteach-veloren-time as public: 45% in a new world, macro-F1 0.50 (3 training worlds)"
+  },
+  {
+   "time": "2026-12-24T20:01Z",
+   "game_id": "mindustry",
+   "event": "start",
+   "text": "feasibility PASS: headless server 61 FPS, JS console reads state; rule drafted (docs/mindustry-task.md)"
+  },
+  {
+   "time": "2026-12-24T20:01Z",
+   "game_id": "mindustry",
+   "event": "start",
+   "text": "feasibility PASS: headless server 61 FPS, JS console reads state; rule drafted (docs/mindustry-task.md)"
+  },
+  {
+   "time": "2026-12-24T20:50Z",
+   "game_id": "mindustry",
+   "event": "start",
+   "text": "design rounds 0-2: runner + miner bot v2 (Fortress 7, Labyrinth 9, Tendrils 8 waves; random 5 on Fortress); next v3 spends copper on more turrets"
+  },
+  {
+   "time": "2026-12-25T04:34Z",
+   "game_id": "flare",
+   "event": "start",
+   "text": "Flare quest M1: teacher 10/10 accepts; student (pictures only) reached the harbour 8/10 but accepted 0/10 (same-screen-different-goal); next: quest-step input"
+  },
+  {
+   "time": "2026-12-25T10:41Z",
+   "game_id": "carracing",
+   "event": "done",
+   "text": "CarRacing v2 (smooth) published: PASS, narrow"
+  },
+  {
+   "time": "2026-12-25T12:11Z",
+   "game_id": "luanti-minetest",
+   "event": "done",
+   "text": "Runnable wood player: final test PASS, 18 of 20 new worlds (draft video in review)"
+  },
+  {
+   "time": "2026-12-25T17:45Z",
+   "game_id": "mindustry",
+   "event": "done",
+   "text": "Final PASS: 10/10 vs random and idle on 5 new maps (2.77x)"
+  },
+  {
+   "time": "2026-12-25T19:10Z",
+   "game_id": "torcs",
+   "event": "start",
+   "text": "AI race driver: learns the racing line and speed by practice (docs/torcs-task.md)"
+  },
+  {
+   "time": "2026-12-25T20:09Z",
+   "game_id": "torcs",
+   "event": "done",
+   "text": "Race driver v1: final test FAIL (6/7 tracks finished); v2 with many generated practice tracks next"
+  },
+  {
+   "time": "2026-12-25T22:14Z",
+   "game_id": "mindustry",
+   "event": "done",
+   "text": "Bot, tutorial video and Game Library card published"
+  },
+  {
+   "time": "2026-12-25T23:57Z",
+   "game_id": "torcs",
+   "event": "done",
+   "text": "v2 final FAIL 26/27 (Ole Road 1 slower than before practice); nothing published"
+  },
+  {
+   "time": "2026-12-26T07:29Z",
+   "game_id": "beyond-all-reason",
+   "event": "done",
+   "text": "Tank Commander bot PASSED its final (13/20 vs BARb medium; AI Video Studio); runnable package ruslanmv/autoteach-bar-tank-commander published, tutorial published (owner 2026-12-26)"
   }
  ],
  "games": [
@@ -585,6 +638,7 @@
      "docs/starcraft2-results/mapview/demo-skyfleet-TritonLE-protoss-hard-s9003.events.jsonl"
     ],
     "final_results": [
+     "docs/starcraft2-results/commander-l2/final.jsonl",
      "docs/starcraft2-results/final.jsonl"
     ],
     "tutorial": false,
@@ -1920,7 +1974,7 @@
    "licence": "open",
    "looks": 3,
    "viral": 3,
-   "priority": 16,
+   "priority": 15,
    "development": {
     "stage": "DEVELOPING",
     "current_task": null,
@@ -1995,7 +2049,7 @@
    "licence": "open",
    "looks": 2,
    "viral": 2,
-   "priority": 67,
+   "priority": 66,
    "development": {
     "stage": "PAUSED",
     "current_task": null,
@@ -2098,7 +2152,7 @@
    "licence": "open",
    "looks": 4,
    "viral": 3,
-   "priority": 60,
+   "priority": 59,
    "development": {
     "stage": "COMPLETED",
     "current_task": null,
@@ -2173,7 +2227,7 @@
    "licence": "open",
    "looks": 4,
    "viral": 4,
-   "priority": 52,
+   "priority": 51,
    "development": {
     "stage": "COMPLETED",
     "current_task": null,
@@ -2244,26 +2298,24 @@
    "title": "Mindustry",
    "genre": "factory/tower",
    "platform": "sandbox",
-   "connects": "no usable bot API found",
+   "connects": "server JS console",
    "licence": "open",
    "looks": 4,
    "viral": 4,
-   "priority": 14,
+   "priority": null,
    "development": {
-    "stage": "BLOCKED",
+    "stage": "COMPLETED",
     "current_task": null,
     "active_job": null,
-    "last_activity": null,
-    "latest_milestone": null,
+    "last_activity": "2026-12-25T22:14Z",
+    "latest_milestone": "Bot, tutorial video and Game Library card published",
     "next_action": null,
-    "blockers": [
-     "see notes"
-    ]
+    "blockers": []
    },
    "evaluation": {
-    "status": "NOT_TESTED",
-    "verdict": "blocked",
-    "evidence": "docs/mindustry-feasibility.md"
+    "status": "PASSED",
+    "verdict": "PASS (10/10 vs random and idle on 5 new maps, mean wave 15.8 vs 5.7 = 2.77x)",
+    "evidence": "docs/mindustry-task.md"
    },
    "model": {
     "repo": null,
@@ -2296,10 +2348,10 @@
     "event_logs": [],
     "final_results": [],
     "tutorial": false,
-    "in_studio_handoff": false
+    "in_studio_handoff": true
    },
    "release": {
-    "status": "INTERNAL",
+    "status": "UNDER_REVIEW",
     "estimated_date": null
    },
    "notes": "",
@@ -2325,7 +2377,7 @@
    "licence": "open",
    "looks": 4,
    "viral": 3,
-   "priority": 33,
+   "priority": 32,
    "development": {
     "stage": "BLOCKED",
     "current_task": null,
@@ -2479,7 +2531,7 @@
    "licence": "open",
    "looks": 5,
    "viral": 4,
-   "priority": 1,
+   "priority": 2,
    "development": {
     "stage": "COMPLETED",
     "current_task": null,
@@ -2559,8 +2611,8 @@
     "stage": "COMPLETED",
     "current_task": null,
     "active_job": null,
-    "last_activity": null,
-    "latest_milestone": null,
+    "last_activity": "2026-12-25T12:11Z",
+    "latest_milestone": "Runnable wood player: final test PASS, 18 of 20 new worlds (draft video in review)",
     "next_action": "look model; VoxeLibre next",
     "blockers": []
    },
@@ -2575,7 +2627,7 @@
     "verdict": "376/713 in new worlds (sky & water best)"
    },
    "media": {
-    "status": "SCREENSHOTS_READY",
+    "status": "VIDEO_COMPLETED",
     "screenshots": [
      {
       "path": "docs/images/catalog/luanti.jpg",
@@ -2674,11 +2726,11 @@
     "replays": [],
     "event_logs": [],
     "final_results": [],
-    "tutorial": false,
+    "tutorial": true,
     "in_studio_handoff": false
    },
    "release": {
-    "status": "AVAILABLE",
+    "status": "PUBLISHED",
     "estimated_date": null
    },
    "notes": "look model; VoxeLibre next",
@@ -3013,8 +3065,8 @@
     "stage": "COMPLETED",
     "current_task": null,
     "active_job": null,
-    "last_activity": null,
-    "latest_milestone": null,
+    "last_activity": "2026-12-25T10:41Z",
+    "latest_milestone": "CarRacing v2 (smooth) published: PASS, narrow",
     "next_action": "test world",
     "blockers": []
    },
@@ -4077,7 +4129,7 @@
    "licence": "open",
    "looks": 1,
    "viral": 2,
-   "priority": 72,
+   "priority": 71,
    "development": {
     "stage": "COMPLETED",
     "current_task": null,
@@ -4234,7 +4286,7 @@
     "stage": "COMPLETED",
     "current_task": null,
     "active_job": null,
-    "last_activity": null,
+    "last_activity": "2026-12-25T04:34Z",
     "latest_milestone": null,
     "next_action": "test world",
     "blockers": []
@@ -4531,30 +4583,28 @@
    "licence": "open",
    "looks": 5,
    "viral": 5,
-   "priority": 2,
+   "priority": 1,
    "development": {
-    "stage": "BLOCKED",
+    "stage": "COMPLETED",
     "current_task": null,
     "active_job": null,
-    "last_activity": null,
-    "latest_milestone": null,
-    "next_action": "engine only on GitHub releases (403 here); upload to HF unblocks",
-    "blockers": [
-     "engine only on GitHub releases (403 here); upload to HF unblocks"
-    ]
+    "last_activity": "2026-12-26T07:29Z",
+    "latest_milestone": "Tank Commander bot PASSED its final (13/20 vs BARb medium; AI Video Studio); runnable package ruslanmv/autoteach-bar-tank-commander published, tutorial published (owner 2026-12-26)",
+    "next_action": "runs headless in the AI Video Studio sandbox (2026-12-26); Tank Commander bot passed 13/20 vs BARb medium",
+    "blockers": []
    },
    "evaluation": {
-    "status": "NOT_TESTED",
-    "verdict": null,
-    "evidence": null
+    "status": "PASSED",
+    "verdict": "13 / 20 wars",
+    "evidence": "docs/games/catalog.json"
    },
    "model": {
-    "repo": null,
-    "audience": null,
-    "verdict": null
+    "repo": "ruslanmv/autoteach-bar-tank-commander",
+    "audience": "public",
+    "verdict": "13 / 20 wars won 13 of 20 new 30-minute wars against the game's own AI at medium level; the same bot with its first hand-chosen numbers won 2 of 20"
    },
    "media": {
-    "status": "SCREENSHOTS_READY",
+    "status": "VIDEO_COMPLETED",
     "screenshots": [
      {
       "kind": "external_reference",
@@ -4578,14 +4628,14 @@
     "replays": [],
     "event_logs": [],
     "final_results": [],
-    "tutorial": false,
+    "tutorial": true,
     "in_studio_handoff": false
    },
    "release": {
-    "status": "INTERNAL",
+    "status": "PUBLISHED",
     "estimated_date": null
    },
-   "notes": "engine only on GitHub releases (403 here); upload to HF unblocks",
+   "notes": "runs headless in the AI Video Studio sandbox (2026-12-26); Tank Commander bot passed 13/20 vs BARb medium",
    "rights": {
     "category": "distribution_eligible",
     "software_license": "open",
@@ -4608,7 +4658,7 @@
    "licence": "open",
    "looks": 4,
    "viral": 4,
-   "priority": 15,
+   "priority": 14,
    "development": {
     "stage": "BLOCKED",
     "current_task": null,
@@ -5150,7 +5200,7 @@
    "licence": "open",
    "looks": 4,
    "viral": 3,
-   "priority": 17,
+   "priority": 16,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
@@ -5220,13 +5270,13 @@
    "licence": "open",
    "looks": 3,
    "viral": 3,
-   "priority": 34,
+   "priority": 33,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
     "active_job": null,
-    "last_activity": null,
-    "latest_milestone": null,
+    "last_activity": "2026-12-25T23:57Z",
+    "latest_milestone": "v2 final FAIL 26/27 (Ole Road 1 slower than before practice); nothing published",
     "next_action": null,
     "blockers": []
    },
@@ -5440,7 +5490,7 @@
    "licence": "open",
    "looks": 3,
    "viral": 3,
-   "priority": 35,
+   "priority": 34,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
@@ -5515,7 +5565,7 @@
    "licence": "open",
    "looks": 3,
    "viral": 3,
-   "priority": 36,
+   "priority": 35,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
@@ -5590,7 +5640,7 @@
    "licence": "free",
    "looks": 3,
    "viral": 4,
-   "priority": 18,
+   "priority": 17,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
@@ -5667,7 +5717,7 @@
    "licence": "free",
    "looks": 3,
    "viral": 4,
-   "priority": 19,
+   "priority": 18,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
@@ -5742,7 +5792,7 @@
    "licence": "free",
    "looks": 2,
    "viral": 3,
-   "priority": 53,
+   "priority": 52,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
@@ -5817,7 +5867,7 @@
    "licence": "free",
    "looks": 3,
    "viral": 3,
-   "priority": 37,
+   "priority": 36,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
@@ -5967,7 +6017,7 @@
    "licence": "open",
    "looks": 4,
    "viral": 3,
-   "priority": 20,
+   "priority": 19,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
@@ -6042,7 +6092,7 @@
    "licence": "open",
    "looks": 3,
    "viral": 3,
-   "priority": 38,
+   "priority": 37,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
@@ -6117,7 +6167,7 @@
    "licence": "open",
    "looks": 3,
    "viral": 3,
-   "priority": 39,
+   "priority": 38,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
@@ -6192,7 +6242,7 @@
    "licence": "open",
    "looks": 3,
    "viral": 4,
-   "priority": 21,
+   "priority": 20,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
@@ -6270,7 +6320,7 @@
    "licence": "open",
    "looks": 3,
    "viral": 4,
-   "priority": 22,
+   "priority": 21,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
@@ -6345,7 +6395,7 @@
    "licence": "open",
    "looks": 3,
    "viral": 3,
-   "priority": 40,
+   "priority": 39,
    "development": {
     "stage": "COMPLETED",
     "current_task": null,
@@ -6420,7 +6470,7 @@
    "licence": "open",
    "looks": 3,
    "viral": 3,
-   "priority": 41,
+   "priority": 40,
    "development": {
     "stage": "COMPLETED",
     "current_task": null,
@@ -6495,7 +6545,7 @@
    "licence": "open",
    "looks": 4,
    "viral": 3,
-   "priority": 23,
+   "priority": 22,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
@@ -6570,7 +6620,7 @@
    "licence": "open",
    "looks": 3,
    "viral": 3,
-   "priority": 42,
+   "priority": 41,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
@@ -6645,7 +6695,7 @@
    "licence": "open",
    "looks": 3,
    "viral": 3,
-   "priority": 43,
+   "priority": 42,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
@@ -6720,7 +6770,7 @@
    "licence": "open",
    "looks": 3,
    "viral": 3,
-   "priority": 44,
+   "priority": 43,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
@@ -6795,7 +6845,7 @@
    "licence": "open",
    "looks": 4,
    "viral": 3,
-   "priority": 24,
+   "priority": 23,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
@@ -6870,7 +6920,7 @@
    "licence": "open",
    "looks": 3,
    "viral": 3,
-   "priority": 45,
+   "priority": 44,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
@@ -7015,7 +7065,7 @@
    "licence": "open",
    "looks": 4,
    "viral": 3,
-   "priority": 25,
+   "priority": 24,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
@@ -7090,7 +7140,7 @@
    "licence": "free",
    "looks": 2,
    "viral": 4,
-   "priority": 46,
+   "priority": 45,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
@@ -7165,7 +7215,7 @@
    "licence": "open",
    "looks": 2,
    "viral": 3,
-   "priority": 54,
+   "priority": 53,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
@@ -7240,7 +7290,7 @@
    "licence": "open",
    "looks": 3,
    "viral": 2,
-   "priority": 55,
+   "priority": 54,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
@@ -7315,7 +7365,7 @@
    "licence": "open",
    "looks": 3,
    "viral": 3,
-   "priority": 47,
+   "priority": 46,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
@@ -7390,7 +7440,7 @@
    "licence": "open",
    "looks": 4,
    "viral": 3,
-   "priority": 26,
+   "priority": 25,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
@@ -7467,7 +7517,7 @@
    "licence": "open",
    "looks": 4,
    "viral": 3,
-   "priority": 27,
+   "priority": 26,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
@@ -7542,7 +7592,7 @@
    "licence": "open",
    "looks": 3,
    "viral": 2,
-   "priority": 56,
+   "priority": 55,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
@@ -7617,7 +7667,7 @@
    "licence": "open",
    "looks": 3,
    "viral": 2,
-   "priority": 57,
+   "priority": 56,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
@@ -7692,7 +7742,7 @@
    "licence": "open",
    "looks": 2,
    "viral": 2,
-   "priority": 61,
+   "priority": 60,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
@@ -7767,7 +7817,7 @@
    "licence": "open",
    "looks": 2,
    "viral": 2,
-   "priority": 62,
+   "priority": 61,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
@@ -7837,7 +7887,7 @@
    "licence": "open",
    "looks": 3,
    "viral": 3,
-   "priority": 48,
+   "priority": 47,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
@@ -7912,7 +7962,7 @@
    "licence": "open",
    "looks": 3,
    "viral": 2,
-   "priority": 58,
+   "priority": 57,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
@@ -7987,7 +8037,7 @@
    "licence": "f2p",
    "looks": 5,
    "viral": 5,
-   "priority": 28,
+   "priority": 27,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
@@ -8062,7 +8112,7 @@
    "licence": "f2p",
    "looks": 5,
    "viral": 5,
-   "priority": 29,
+   "priority": 28,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
@@ -8137,7 +8187,7 @@
    "licence": "f2p",
    "looks": 5,
    "viral": 5,
-   "priority": 30,
+   "priority": 29,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
@@ -8212,7 +8262,7 @@
    "licence": "open",
    "looks": 5,
    "viral": 5,
-   "priority": 31,
+   "priority": 30,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
@@ -8282,7 +8332,7 @@
    "licence": "free",
    "looks": 4,
    "viral": 5,
-   "priority": 49,
+   "priority": 48,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
@@ -8357,7 +8407,7 @@
    "licence": "f2p",
    "looks": 4,
    "viral": 4,
-   "priority": 59,
+   "priority": 58,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
@@ -8432,7 +8482,7 @@
    "licence": "f2p",
    "looks": 5,
    "viral": 5,
-   "priority": 32,
+   "priority": 31,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
@@ -8507,7 +8557,7 @@
    "licence": "open",
    "looks": 5,
    "viral": 4,
-   "priority": 50,
+   "priority": 49,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
@@ -8582,7 +8632,7 @@
    "licence": "open",
    "looks": 5,
    "viral": 4,
-   "priority": 51,
+   "priority": 50,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
@@ -8657,7 +8707,7 @@
    "licence": "commercial",
    "looks": 5,
    "viral": 5,
-   "priority": 63,
+   "priority": 62,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
@@ -8732,7 +8782,7 @@
    "licence": "commercial",
    "looks": 5,
    "viral": 5,
-   "priority": 64,
+   "priority": 63,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
@@ -8809,7 +8859,7 @@
    "licence": "f2p",
    "looks": 5,
    "viral": 4,
-   "priority": 68,
+   "priority": 67,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
@@ -8884,7 +8934,7 @@
    "licence": "f2p",
    "looks": 4,
    "viral": 4,
-   "priority": 70,
+   "priority": 69,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
@@ -8959,7 +9009,7 @@
    "licence": "f2p",
    "looks": 5,
    "viral": 5,
-   "priority": 65,
+   "priority": 64,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
@@ -9034,7 +9084,7 @@
    "licence": "f2p",
    "looks": 5,
    "viral": 5,
-   "priority": 66,
+   "priority": 65,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
@@ -9109,7 +9159,7 @@
    "licence": "f2p",
    "looks": 4,
    "viral": 4,
-   "priority": 71,
+   "priority": 70,
    "development": {
     "stage": "PLANNED",
     "current_task": null,
@@ -9184,7 +9234,7 @@
    "licence": "f2p",
    "looks": 5,
    "viral": 4,
-   "priority": 69,
+   "priority": 68,
    "development": {
     "stage": "PLANNED",
     "current_task": null,

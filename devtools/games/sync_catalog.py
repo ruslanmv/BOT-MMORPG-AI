@@ -36,6 +36,7 @@ from typing import Callable, Optional
 
 REPO = Path(__file__).resolve().parents[2]
 CATALOG = REPO / "docs" / "games" / "catalog.json"
+TUTORIAL_FOLDER = {"bar-tank-commander": "bot-beyond-all-reason"}  # catalog id -> tutorials/<folder> on the Hub
 BASE = "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/"
 APPROVED = "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-approved/resolve/main/approved.json"
 MODEL = "https://huggingface.co/{repo}/resolve/main/{path}"
@@ -237,9 +238,16 @@ def sync(
         if shots:
             g["screenshots"] = make_screenshots(g, duration)
         name = g["repo"].split("/")[-1]
-        g["tutorial"] = tutorial_block(
-            get_json(f"{BASE}tutorials/{name}/tutorial.json"), exists, duration
-        )
+        tj = get_json(f"{BASE}tutorials/{name}/tutorial.json")
+        if tj is None and name.endswith(
+            "-bot"
+        ):  # bot tutorials live under tutorials/bot-<game>/
+            tj = get_json(
+                f"{BASE}tutorials/bot-{g['id'].removesuffix('-bot')}/tutorial.json"
+            )
+        if tj is None and g["id"] in TUTORIAL_FOLDER:  # a tutorial named after the game, not the repo
+            tj = get_json(f"{BASE}tutorials/{TUTORIAL_FOLDER[g['id']]}/tutorial.json")
+        g["tutorial"] = tutorial_block(tj, exists, duration)
         for m in g["media"]:
             if (
                 m.get("src")

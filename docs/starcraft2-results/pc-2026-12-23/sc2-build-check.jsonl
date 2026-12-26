@@ -1,0 +1,12 @@
+{"bot": "v2", "map": "EphemeronLE", "enemy_race": "Terran", "difficulty": "Hard", "seed": 1000, "result": "Victory", "won": true, "game_seconds": 541.6, "seconds": 40.6}
+{"bot": "v2", "map": "EphemeronLE", "enemy_race": "Zerg", "difficulty": "Hard", "seed": 1000, "result": "Victory", "won": true, "game_seconds": 519.6, "seconds": 39.9}
+{"bot": "v2", "map": "EphemeronLE", "enemy_race": "Protoss", "difficulty": "Hard", "seed": 1000, "result": "Victory", "won": true, "game_seconds": 753.4, "seconds": 59.6}
+{"bot": "v2", "map": "WorldofSleepersLE", "enemy_race": "Terran", "difficulty": "Hard", "seed": 1000, "result": "Victory", "won": true, "game_seconds": 568.4, "seconds": 43.9}
+{"bot": "v2", "map": "WorldofSleepersLE", "enemy_race": "Zerg", "difficulty": "Hard", "seed": 1000, "result": "Victory", "won": true, "game_seconds": 566.1, "seconds": 45.4}
+{"bot": "v2", "map": "WorldofSleepersLE", "enemy_race": "Protoss", "difficulty": "Hard", "seed": 1000, "result": "Victory", "won": true, "game_seconds": 791.4, "seconds": 67.3}
+{"bot": "v2", "map": "DiscoBloodbathLE", "enemy_race": "Terran", "difficulty": "Hard", "seed": 1000, "result": "Victory", "won": true, "game_seconds": 568.8, "seconds": 47.3}
+{"bot": "v2", "map": "DiscoBloodbathLE", "enemy_race": "Zerg", "difficulty": "Hard", "seed": 1000, "result": "Victory", "won": true, "game_seconds": 549.6, "seconds": 47.6}
+{"bot": "v2", "map": "DiscoBloodbathLE", "enemy_race": "Protoss", "difficulty": "Hard", "seed": 1000, "result": "Victory", "won": true, "game_seconds": 658.8, "seconds": 54.3}
+{"bot": "v2", "map": "WintersGateLE", "enemy_race": "Terran", "difficulty": "Hard", "seed": 1000, "result": "Victory", "won": true, "game_seconds": 564.5, "seconds": 44.1}
+{"bot": "v2", "map": "WintersGateLE", "enemy_race": "Zerg", "difficulty": "Hard", "seed": 1000, "result": "Victory", "won": true, "game_seconds": 552.7, "seconds": 44.9}
+{"bot": "v2", "map": "WintersGateLE", "enemy_race": "Protoss", "difficulty": "Hard", "seed": 1000, "result": "Victory", "won": true, "game_seconds": 668.9, "seconds": 54.4}

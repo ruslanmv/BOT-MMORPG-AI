@@ -21,6 +21,7 @@ anything is kept, then registers the model in ModelHub as a *testing* candidate
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import shutil
@@ -60,7 +61,13 @@ APPROVED_URL = (
     f"{HF_BASE}/datasets/ruslanmv/bot-mmorpg-ai-approved/resolve/main/approved.json"
 )
 REQUIRED = ("model.pth", "student_manifest.json")
+# Runnable bot packages (hand-written bots, no weights): the frozen bot code + its play manifest. The app only stores and
+# checks them (sha256 against the manifest and the approved list); it never runs the bot code.
+BOT_REQUIRED = ("play_manifest.json", "bot.zip")
+MAX_BOT_UNZIPPED = 20 * 1024 * 1024
+MAX_BOT_FILES = 200
 MAX_BYTES = {
+    "bot.zip": 10 * 1024 * 1024,
     "model.pth": 200 * 1024 * 1024,
     "student_manifest.json": 1024 * 1024,
     "play_manifest.json": 1024 * 1024,  # runnable play packages only (optional)
@@ -144,8 +151,14 @@ def _card(m: Dict[str, Any]) -> Dict[str, Any]:
         "likes": int(m.get("likes") or 0),
         "updated": str(m.get("lastModified") or "")[:10],
         "page": f"{HF_BASE}/{m['id']}",
-        "ready": all(f in files for f in REQUIRED),
+        "ready": all(f in files for f in REQUIRED) or is_bot_package(files),
+        "package": "bot" if is_bot_package(files) else "model",
     }
+
+
+def is_bot_package(files) -> bool:
+    """A runnable bot package: bot code + play manifest and no model weights."""
+    return all(f in files for f in BOT_REQUIRED) and "model.pth" not in files
 
 
 DEV_TAG = (
@@ -279,6 +292,8 @@ def details(repo_id: str, fetch: Fetch = _fetch) -> Dict[str, Any]:
     files = {s.get("rfilename") for s in info.get("siblings") or []}
     out = _card(info)
     entry = approved_list(fetch).get(repo_id)
+    if is_bot_package(files):
+        return _bot_details(repo_id, sha, out, entry, info, fetch)
     url = f"{HF_BASE}/{repo_id}/resolve/{sha}/student_manifest.json"
     try:
         man = json.loads(fetch(url, MAX_BYTES["student_manifest.json"]).decode("utf-8"))
@@ -334,6 +349,156 @@ def details(repo_id: str, fetch: Fetch = _fetch) -> Dict[str, Any]:
     return out
 
 
+def _bot_manifest(repo_id: str, sha: str, fetch: Fetch) -> Dict[str, Any]:
+    url = f"{HF_BASE}/{repo_id}/resolve/{sha}/play_manifest.json"
+    try:
+        man = json.loads(fetch(url, MAX_BYTES["play_manifest.json"]).decode("utf-8"))
+    except (ValueError, UnicodeDecodeError) as e:
+        raise StoreError("the bot's play manifest could not be read") from e
+    bot = man.get("bot") if isinstance(man.get("bot"), dict) else {}
+    if (
+        man.get("schema") != "play-package.v1"
+        or man.get("kind") != "runnable"
+        or man.get("package") != "bot"
+        or not re.fullmatch(r"[0-9a-f]{64}", str(bot.get("sha256") or ""))
+    ):
+        raise StoreError("this is not a bot package the app understands")
+    return man
+
+
+def _bot_details(repo_id, sha, out, entry, info, fetch) -> Dict[str, Any]:
+    man = _bot_manifest(repo_id, sha, fetch)
+    ev = man.get("evidence") or {}
+    wins = ev.get("wins") or {}
+    first = next(iter(wins.items()), None)  # the main (hardest) opponent comes first
+    cand = None
+    if first:
+        try:
+            w, n = (int(x) for x in str(first[1]).split("/"))
+            cand = round(w / max(1, n), 4)
+        except ValueError:
+            cand = None
+    size = next(
+        (
+            int(s.get("size") or 0)
+            for s in info.get("siblings") or []
+            if s.get("rfilename") == "bot.zip"
+        ),
+        0,
+    )
+    out.update(
+        classes=[],
+        architecture="bot (hand-written, scripted)",
+        input_shape=None,
+        compatible=True,
+        test={
+            "metric": "win_rate",
+            "candidate": cand,
+            "baseline": None,
+            "samples": int(str(first[1]).split("/")[1]) if first else None,
+            "opponent": str(first[0]).replace("_", " ") if first else "",
+        },  # fmt: skip
+        size_bytes=size or None,
+        revision=sha,
+        approved=bool(entry) and entry.get("weights_sha256") == man["bot"]["sha256"],
+        example_b64="",
+        example_type="",
+    )
+    return out
+
+
+def _safe_unzip(zpath: Path, dest: Path) -> List[str]:
+    """Unpack a bot zip without letting it write outside ``dest`` (no absolute paths, no '..', size limits)."""
+    import zipfile
+
+    names = []
+    with zipfile.ZipFile(zpath) as z:
+        infos = z.infolist()
+        if (
+            len(infos) > MAX_BOT_FILES
+            or sum(i.file_size for i in infos) > MAX_BOT_UNZIPPED
+        ):
+            raise StoreError("the bot package is too big")
+        for i in infos:
+            p = Path(i.filename)
+            if (
+                i.filename.startswith("/")
+                or "\\" in i.filename
+                or p.is_absolute()
+                or ".." in p.parts
+                or ":" in i.filename
+            ):
+                raise StoreError("the bot package has an unsafe file name")
+        dest.mkdir(parents=True, exist_ok=True)
+        for i in infos:
+            if not i.is_dir():
+                target = dest / i.filename
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(z.read(i))
+                names.append(i.filename)
+    return names
+
+
+def _download_bot(
+    repo_id, sha, info, data_root, fetch, accept_community
+) -> Dict[str, Any]:
+    man = _bot_manifest(repo_id, sha, fetch)
+    if (man.get("evidence") or {}).get("verdict") != "PASS":
+        raise StoreError("this bot's playing test did not pass")
+    store = _store_dir(data_root)
+    store.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=store) as tmp:
+        bundle = Path(tmp) / "bundle"
+        bundle.mkdir()
+        raw = fetch(f"{HF_BASE}/{repo_id}/resolve/{sha}/bot.zip", MAX_BYTES["bot.zip"])
+        digest = hashlib.sha256(raw).hexdigest()
+        if digest != man["bot"]["sha256"]:
+            raise StoreError("the bot file does not match its fingerprint")
+        entry = approved_list(fetch).get(repo_id)
+        approved = bool(entry) and entry.get("weights_sha256") == digest
+        if not approved and not accept_community:
+            raise CommunityNotAccepted(COMMUNITY_NOTICE)
+        (bundle / "bot.zip").write_bytes(raw)
+        files = _safe_unzip(bundle / "bot.zip", bundle / "bot")
+        (bundle / "play_manifest.json").write_text(
+            json.dumps(man, indent=1), encoding="utf-8"
+        )
+        (bundle / "store_source.json").write_text(
+            json.dumps(
+                {
+                    "repo_id": repo_id,
+                    "revision": sha,
+                    "page": f"{HF_BASE}/{repo_id}",
+                    "license": (info.get("cardData") or {}).get("license"),
+                    "approved": approved,
+                    "kind": kind_of(entry) if approved else "watch",
+                    "package": "bot",
+                    "community_notice_accepted": not approved,
+                    "downloaded_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                },
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+        keep = store / repo_id.replace("/", "__")
+        if keep.exists():
+            shutil.rmtree(keep)
+        shutil.copytree(bundle, keep)
+    return {
+        "repo_id": repo_id,
+        "revision": sha,
+        "model_id": repo_id.split("/", 1)[1],
+        "game_id": str(man.get("game_id") or ""),
+        "classes": [],
+        "modelhub_dir": str(keep),
+        "status": "bot",
+        "package": "bot",
+        "files": files,
+        "approved": approved,
+        "already_installed": False,
+    }
+
+
 def try_image(repo_id: str, data_root: Path, image_bytes: bytes) -> Dict[str, Any]:
     """Run a downloaded model on one picture, on this PC. Returns label + confidences."""
     import io
@@ -347,6 +512,10 @@ def try_image(repo_id: str, data_root: Path, image_bytes: bytes) -> Dict[str, An
     if not image_bytes or len(image_bytes) > MAX_TRY_BYTES:
         raise StoreError("choose a picture up to 8 MB")
     bundle = _store_dir(data_root) / repo_id.replace("/", "__")
+    if (bundle / "bot.zip").is_file():
+        raise StoreError(
+            "this AI is a bot program: it plays the game by itself (see ▶ Play), not one picture"
+        )
     if not (bundle / "student_manifest.json").is_file():
         raise StoreError("download this model first")
     try:
@@ -357,6 +526,15 @@ def try_image(repo_id: str, data_root: Path, image_bytes: bytes) -> Dict[str, An
         img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
     except Exception as e:  # noqa: BLE001 -- any decoding problem
         raise StoreError("that file is not a picture we can read (PNG or JPG)") from e
+    if man.get("architecture") == "kart_pilot":
+        raise StoreError(
+            "this AI drives the game itself: press ▶ Play to watch it (one picture is not enough)"
+        )
+    if man.get("architecture") == "luanti_wood_eyes":
+        raise StoreError(
+            "this AI plays the game itself, one picture is not enough. The app can't play Luanti yet: "
+            "the model's page shows how to run it"
+        )
     h, w = man["preprocessing"]["input_shape"][:2]
     x = np.asarray(img.resize((w, h)), np.float32) / 255.0
     with torch.no_grad():
@@ -390,6 +568,10 @@ def download(
     if not _SHA.match(sha):
         raise StoreError("Hugging Face did not say which version to download")
     files = {s.get("rfilename") for s in info.get("siblings") or []}
+    if is_bot_package(files):
+        return _download_bot(
+            repo_id, sha, info, Path(data_root), fetch, accept_community
+        )
     missing = [f for f in REQUIRED if f not in files]
     if missing:
         raise StoreError(f"this model is missing {', '.join(missing)}")

@@ -244,6 +244,14 @@ class Lineage:
 # ---------------------------------------------------------------------------
 
 
+@dataclass
+class SplitScores:
+    candidate: dict[str, Any]
+    previous: dict[str, Any] | None
+    labels: np.ndarray
+    parity_sample: np.ndarray
+
+
 class AutoTeachManager:
     def __init__(
         self,
@@ -252,12 +260,14 @@ class AutoTeachManager:
         sim_factory: Callable[[], Any] = simmod.CourierGrid,
         gateway_factory: Callable[[AutoTeachPlan], Any] | None = None,
         register_root: Path | None = None,
+        compact_batches: bool = False,
     ) -> None:
         self.data_root = Path(data_root)
         self.root = self.data_root / "premium"
         for sub in ("jobs", "runs", "datasets", "lineage"):
             (self.root / sub).mkdir(parents=True, exist_ok=True)
         self.register_root = Path(register_root) if register_root else self.data_root
+        self.compact_batches = compact_batches
         self.sim_factory = sim_factory
         self.gateway_factory = gateway_factory
         self._jobs: dict[str, JobRecord] = {}
@@ -594,25 +604,21 @@ class AutoTeachManager:
             test_seeds,
             self.sim_factory,
         )
-        prev_entry = self.lineage(plan.game_id, plan.task_id).current()
+        pmodel = self._previous_model(plan)
         prev = None
-        if prev_entry:
-            try:
-                pmodel, _ = ex.load_bundle(Path(prev_entry["bundle_dir"]))
-                prev = ev.rollout_eval(
-                    ev.model_policy(pmodel), test_seeds, self.sim_factory
-                )
-            except Exception as e:  # noqa: BLE001
-                rec.metrics["previous_model_error"] = str(e)
-        offline = self._offline_split_metrics(
-            plan, dataset_id, model, len(COURIER_CLASSES)
+        if pmodel is not None:
+            prev = ev.rollout_eval(
+                ev.model_policy(pmodel), test_seeds, self.sim_factory, ctx.check
+            )
+        offline = self._score_split(
+            plan, dataset_id, model, len(COURIER_CLASSES), "test", ctx
         )
         rec.metrics["test"] = {
             "metric": "rollout_success_rate (student alone, held-out seeds)",
             "candidate": cand,
             "baseline_random": base,
             "previous_accepted": prev,
-            "frame_level_test_split": offline,
+            "frame_level_test_split": offline.candidate,
             "teacher_note": "teacher is the shortest-path planner; not evaluated as a competitor",
         }
         g = ev.gate(
@@ -622,7 +628,7 @@ class AutoTeachManager:
             prev["success_rate"] if prev else None,
         )
         rec.metrics["gate"] = g
-        self._finish(rec, plan, model, g, dataset_id, run_dir)
+        self._finish(rec, plan, model, g, dataset_id, run_dir, offline.parity_sample)
 
     # ---- visual-only (scene recognition) ------------------------------------
     def _make_scene_fixture(self, rec, plan, ctx) -> str:
@@ -724,7 +730,9 @@ class AutoTeachManager:
                 train_arrays=teacher_train,
             )
             self._set(rec, "evaluating", f"trial {i + 1} on validation episodes")
-            val = self._split_metrics(plan, dataset_id, model, len(classes), "val")
+            val = self._score_split(
+                plan, dataset_id, model, len(classes), "val", ctx
+            ).candidate
             trials.append(
                 {
                     "trial": i + 1,
@@ -738,22 +746,20 @@ class AutoTeachManager:
                 best = (val["macro_f1"], model, trial_plan.learning_rate)
         rec.metrics["trials"] = trials
         model = best[1]
-        test = self._split_metrics(plan, dataset_id, model, len(classes), "test")
-        test_labels = self._split_labels(plan, dataset_id, "test")
+        scores = self._score_split(
+            plan,
+            dataset_id,
+            model,
+            len(classes),
+            "test",
+            ctx,
+            self._previous_model(plan),
+        )
+        test, prev, test_labels = scores.candidate, scores.previous, scores.labels
         majority = int(np.bincount(test_labels).argmax())
         base = ev.macro_f1(
             test_labels, np.full_like(test_labels, majority), len(classes)
         )
-        prev_entry = self.lineage(plan.game_id, plan.task_id).current()
-        prev = None
-        if prev_entry:
-            try:
-                pmodel, _ = ex.load_bundle(Path(prev_entry["bundle_dir"]))
-                prev = self._split_metrics(
-                    plan, dataset_id, pmodel, len(classes), "test"
-                )
-            except Exception as e:  # noqa: BLE001
-                rec.metrics["previous_model_error"] = str(e)
         rec.metrics["test"] = {
             "metric": "macro_f1 on held-out test episodes",
             "candidate": test,
@@ -767,7 +773,7 @@ class AutoTeachManager:
             prev["macro_f1"] if prev else None,
         )
         rec.metrics["gate"] = g
-        self._finish(rec, plan, model, g, dataset_id, run_dir)
+        self._finish(rec, plan, model, g, dataset_id, run_dir, scores.parity_sample)
 
     # ---- shared pieces --------------------------------------------------------
     # ---- vision teacher labels (simulator first) ---------------------------
@@ -997,16 +1003,12 @@ class AutoTeachManager:
         cand["episodes"] = len(test.episodes)
         majority = int(np.bincount(test.labels, minlength=n_cls).argmax())
         base = ev.macro_f1(test.labels, np.full_like(test.labels, majority), n_cls)
-        prev_entry = self.lineage(plan.game_id, plan.task_id).current()
+        pmodel = self._previous_model(plan)
         prev = None
-        if prev_entry:
-            try:
-                pmodel, _ = ex.load_bundle(Path(prev_entry["bundle_dir"]))
-                prev = ev.macro_f1(
-                    test.labels, ev.predict_classes(pmodel, test.frames), n_cls
-                )
-            except Exception as e:  # noqa: BLE001
-                rec.metrics["previous_eval_error"] = str(e)
+        if pmodel is not None:
+            prev = ev.macro_f1(
+                test.labels, ev.predict_classes(pmodel, test.frames), n_cls
+            )
         rec.metrics["trials"] = [
             dict(trial=1, learning_rate=plan.learning_rate, **info)
         ]
@@ -1033,21 +1035,53 @@ class AutoTeachManager:
             [e["episode_id"] for e in m["episodes"]], plan.split, plan.seed
         )
 
-    def _split_labels(self, plan, dataset_id, part) -> np.ndarray:
-        return ds.collect_split(
-            self.root / "datasets", dataset_id, self._split(plan, dataset_id)[part]
-        ).labels
+    def _previous_model(self, plan):
+        entry = self.lineage(plan.game_id, plan.task_id).current()
+        if entry is None:
+            return None
+        try:
+            return ex.load_bundle(Path(entry["bundle_dir"]))[0]
+        except Exception as exc:
+            # An unreadable incumbent must never turn a comparison into a first run.
+            raise Blocked(f"cannot verify previous accepted model: {exc}") from exc
 
-    def _split_metrics(self, plan, dataset_id, model, n_cls, part) -> dict[str, Any]:
-        arr = ds.collect_split(
-            self.root / "datasets", dataset_id, self._split(plan, dataset_id)[part]
+    def _score_split(
+        self, plan, dataset_id, model, n_cls, part, ctx, previous=None
+    ) -> SplitScores:
+        """One verified read for both models, majority labels and export samples."""
+        root = self.root / "datasets"
+        ids = self._split(plan, dataset_id)[part]
+        if self.compact_batches:
+            batches = ds.iter_split_batches(
+                root, dataset_id, ids, ev.PREDICT_BATCH_SIZE
+            )
+        else:
+            arrays = ds.collect_split(root, dataset_id, ids)
+            batches = [(arrays.frames, arrays.labels)]
+        labels, candidate, incumbent = [], [], []
+        sample = None
+        for frames, targets in batches:
+            ctx.check()
+            if sample is None:
+                # Detach the small parity fixture from the larger frame storage.
+                sample = frames[:16].copy()
+            labels.append(targets)
+            candidate.append(ev.predict_classes(model, frames))
+            if previous is not None:
+                incumbent.append(ev.predict_classes(previous, frames))
+        ctx.check()
+        if sample is None or not len(sample):
+            raise ds.DatasetError(f"no labeled frames in {part} split")
+        truth = np.concatenate(labels)
+
+        def score(predictions):
+            result = ev.macro_f1(truth, np.concatenate(predictions), n_cls)
+            result["episodes"] = len(ids)
+            return result
+
+        return SplitScores(
+            score(candidate), score(incumbent) if incumbent else None, truth, sample
         )
-        out = ev.macro_f1(arr.labels, ev.predict_classes(model, arr.frames), n_cls)
-        out["episodes"] = len(arr.episodes)
-        return out
-
-    def _offline_split_metrics(self, plan, dataset_id, model, n_cls) -> dict[str, Any]:
-        return self._split_metrics(plan, dataset_id, model, n_cls, "test")
 
     def _train(
         self,
@@ -1087,19 +1121,31 @@ class AutoTeachManager:
         )
         torch.manual_seed(plan.seed)
         g = torch.Generator().manual_seed(plan.seed)
-        train_ds = ds.make_torch_dataset(tr, n_cls)
+        dataset = ds.compact_dataset if self.compact_batches else ds.make_torch_dataset
+        collate = ds.normalized_batch if self.compact_batches else None
+        if self.compact_batches:
+            rec.artifacts["compact_batches"] = True
+        train_ds = dataset(tr, n_cls)
         train_dl = DataLoader(
             train_ds,
             batch_size=plan.batch_size,
             shuffle=True,
             generator=g,
+            collate_fn=collate,
             num_workers=0,
         )
         calib_dl = DataLoader(
-            train_ds, batch_size=plan.batch_size, shuffle=False, num_workers=0
+            train_ds,
+            batch_size=plan.batch_size,
+            shuffle=False,
+            num_workers=0,
+            collate_fn=collate,
         )
         val_dl = DataLoader(
-            ds.make_torch_dataset(va, n_cls), batch_size=plan.batch_size, shuffle=False
+            dataset(va, n_cls),
+            batch_size=plan.batch_size,
+            shuffle=False,
+            collate_fn=collate,
         )
         device = torch.device("cpu")
         if model is None:
@@ -1122,7 +1168,7 @@ class AutoTeachManager:
                 model, CancellableLoader(train_dl, ctx), opt, crit, device, epoch
             )
             recalibrate_batchnorm(model, CancellableLoader(calib_dl, ctx))
-            vloss, vacc = validate(model, val_dl, crit, device)
+            vloss, vacc = validate(model, CancellableLoader(val_dl, ctx), crit, device)
             history.append(
                 {
                     "epoch": epoch + 1,
@@ -1144,7 +1190,7 @@ class AutoTeachManager:
         }
 
     def _finish(
-        self, rec, plan, model, gate_result, dataset_id, run_dir, parity_sample=None
+        self, rec, plan, model, gate_result, dataset_id, run_dir, parity_sample
     ) -> None:
         lineage = self.lineage(plan.game_id, plan.task_id)
         if not gate_result["accepted"]:
@@ -1196,19 +1242,11 @@ class AutoTeachManager:
             "batch_size": plan.batch_size,
             "epochs_total": plan.epochs,
             "parent_model_id": prev["model_id"] if prev else None,
-            "intended_use": "offline research on the stated game/task; review before any use",
+            "intended_use": "your own use on your own PC, at your own responsibility; try it before you rely on it",
         }
         bundle = run_dir / "bundle"
         man = ex.export_bundle(model, bundle, man)
-        if parity_sample is not None:
-            sample = parity_sample[:16]
-        else:
-            sample = ds.collect_split(
-                self.root / "datasets",
-                dataset_id,
-                self._split(plan, dataset_id)["test"],
-            ).frames[:16]
-        parity = ex.parity_check(model, bundle, sample)
+        parity = ex.parity_check(model, bundle, parity_sample[:16])
         offline_check: dict[str, Any] = {"parity": parity}
         if plan.mode == "simulator_teacher":
             with ex.deny_network():

@@ -1,0 +1,9 @@
+{
+ "ran": "official weekly build https://download.veloren.net/latest/windows/x86_64/weekly (linked from veloren.net/download) unpacked to E:\\Veloren\\weekly-2026-12-18",
+ "owner_ok": "owner in the PC session: 'Obey what main orchestrator suggest to you' (2026-12-23), covering the relayed approval",
+ "version": "Veloren 3c8b90d2 [2026-12-18] (weekly-windows-x86_64-2026-12-18T18_50.zip)",
+ "zip_sha256": "d05dbc54d2d9ccf4e2ebbfbd1b88c5c3d1e89380f351d28731c0ec4addc4ba01",
+ "paths": {"voxygen": "E:\\Veloren\\weekly-2026-12-18\\veloren-voxygen.exe", "server": "E:\\Veloren\\weekly-2026-12-18\\veloren-server-cli.exe"},
+ "why_not_airshipper": "Airshipper (16.5 MB installer) downloads the same official weekly build but into its own folder on C: (17 GB free); the direct official build goes on E:. No account or login used.",
+ "note": "Not started yet; veloren_capture needs a local server with world seed 707."
+}

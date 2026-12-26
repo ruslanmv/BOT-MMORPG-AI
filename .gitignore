@@ -242,9 +242,18 @@ settings/session/
 # Claude Code project connector + settings (shared with the team)
 !.mcp.json
 !.claude/settings.json
+!.agents/plugins/marketplace.json
+!plugins/autoteach/.claude-plugin/plugin.json
+!plugins/autoteach/.codex-plugin/plugin.json
 # Personal Claude Code settings and dev data stay local
 .claude/settings.local.json
 .dev-data/
 
 # ViZDoom writes its settings next to where it runs (dev test worlds)
 _vizdoom.ini
+
+# BAR bot profiles are source (the test reads them); keep them out of the *.json ignore
+!devtools/bar/profiles/*.json
+!devtools/bar/profiles/candidates/*.json
+!devtools/pc_control/*.json
+!devtools/pc_control/keymaps/*.json

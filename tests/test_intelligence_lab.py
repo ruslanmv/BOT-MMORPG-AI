@@ -145,10 +145,21 @@ def test_benchmark_covers_every_published_model():
     spec.loader.exec_module(mod)
     cat = json.loads((root / "docs/games/catalog.json").read_text(encoding="utf-8"))
     games = cat.get("games", cat)
-    published = {  # runnable play packages are judged by their closed-loop play test, not this benchmark
+    published = {  # runnable play packages are judged by their closed-loop play test, not this benchmark;
+        # bot packages (autoteach-*-bot: scripted bots) by their final-test games, not an image benchmark
         g["repo"].split("/")[1]
         for g in games
-        if g.get("repo") and g.get("kind") != "runnable"
+        if g.get("repo")
+        and g.get("kind") != "runnable"
+        and not g["repo"].endswith("-bot")
+        and "Bot"
+        not in g.get(
+            "tags", []
+        )  # a bot package with another repo name (e.g. the BAR Tank Commander)
+        and "Helper"
+        not in g.get(
+            "tags", []
+        )  # helpers (e.g. the Wesnoth army picker) are pick tables judged by final-test games
     }
     listed = {name for name, _, _ in mod.CHAMPIONS}
     assert published <= listed, sorted(published - listed)

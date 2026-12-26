@@ -472,7 +472,8 @@ def test_carracing_drive_bins_speed_rule_and_safe_adapter():
     )
     assert cd.parse_seeds("1-3,7") == [1, 2, 3, 7]
     # every non-teacher driver is labelled honestly in the event log
-    assert cd.SOURCE == {"teacher": "teacher", "student": "hybrid",
+    assert cd.SOURCE == {"teacher": "teacher", "teacher_rule": "teacher", "smooth_teacher": "teacher",
+                         "student": "hybrid", "student_smooth": "hybrid",
                          "straight": "baseline", "random": "baseline"}  # fmt: skip
     assert (
         cd.CarRacingAdapter.game_id
@@ -767,3 +768,14 @@ def test_zad_fight_focus_near_sends_an_order_only_when_the_target_changes():
     assert zf.orders("focus_near", mine, theirs, 0, None, ZA, mem) == [5]
     assert zf.orders("focus_near", mine, theirs, 10, None, ZA, mem) == []
     assert zf.orders("focus_near", mine, theirs[1:], 20, None, ZA, mem) == [6]
+
+
+def test_carracing_visible_swings_count_slow_swings_and_skip_tiny_ones():
+    import cr_drive as cd
+
+    assert cd.visible_swings([]) == 0
+    assert cd.visible_swings([0.0, 0.03] * 50) == 0  # tiny shaking nobody sees
+    assert cd.visible_swings([0.0, 0.5, 0.0, 0.5]) == 2  # fast wobble
+    slow = [i * 0.04 for i in range(6)]  # 0 -> 0.2 in steps far below 0.05
+    assert cd.visible_swings(slow + slow[::-1] + slow) == 2
+    assert cd.visible_swings([i * 0.01 for i in range(100)]) == 0  # one steady turn

@@ -88,3 +88,10 @@ answering on a recording it never trained on, with the score counter checked aga
 game's own truth. The factory makes it automatically when a model passes the gate and the
 fresh test; `admin.py publish --video` requires it. All videos are also collected in the
 dataset `ruslanmv/bot-mmorpg-ai-videos`.
+
+## How our game AIs are made (technology guide)
+Every technology we use to make, test and film game AIs (watchers, players, scripted bots, the honest-test protocol and
+the video pipeline), written so a player can train and run models for other games the same way:
+[AI Video Studio: GAME_AI_TECHNOLOGY_GUIDE.md](https://github.com/ruslanmv/ai-video-studio/blob/ultimate/docs/GAME_AI_TECHNOLOGY_GUIDE.md).
+In this app: "watch" models come from Premium AutoTeach; playing AIs for CarRacing from ModelHub → 🎮 Teach it to play
+(`docs/teach-to-play.md`).

@@ -1,0 +1,23 @@
+{
+ "branch": "pc/gpu-work-2026-12-23 (ebd8e89)",
+ "installed": "nothing (owner installs + logs in)",
+ "check": "python devtools/windows_pc/prepare_game.py status <game>",
+ "recorder": "devtools/windows_pc/game_record.py --title <window> --seconds N --out ...",
+ "runbook": "docs/pc-game-runbooks.md: 'Ready before you install'",
+ "rlbot": "RLBot v5 = PyPI rlbot 2.0.0b58 (rlbot-flatbuffers 0.19.0) in .dev-data/sims/venv-rlbot; RLBotServer.exe comes with the official v5 install (%LOCALAPPDATA%/RLBot5/bin)",
+ "ready": [
+  "devtools/rlbot/v5/bot.py (striker ported from v4: same rule, decisions in striker_logic.py)",
+  "bot.toml (run_command = our venv python)",
+  "psyonix_pro.toml (skill Pro)",
+  "match_1v1_vs_pro.toml: 1v1, Soccar, DFH Stadium (Stadium_P), 5 min, launcher Epic, auto_save_replay",
+  "run_match.py (MatchManager start_match, offline)"
+ ],
+ "dry_run": "RLBot's own load_match_config parses the match: CustomBot 'BOT-MMORPG-AI Striker' team 0, PsyonixBot Pro team 1, Launcher.Epic; bot.py imports; striker_logic tested (lines up, boosts when far, defends)",
+ "owner_steps": [
+  "Epic Games Launcher + sign in",
+  "Rocket League (free): install, start once, close",
+  "RLBot v5 from rlbot.org",
+  "tell the PC session 'Rocket League ready'"
+ ],
+ "note": "the v4 striker (devtools/rlbot/botmmo_striker.py) is kept; the rule (design 10 vs Pro, final 20 on 4 new arenas, PASS >= 60%) is still a draft in the runbook"
+}

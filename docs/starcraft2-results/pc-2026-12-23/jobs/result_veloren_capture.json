@@ -1,0 +1,8 @@
+{
+ "reason": "Not run: there is no fixed script for this job, and doing it by hand needs keyboard control of the game (start a singleplayer world with seed 707, /time dawn|noon|dusk|night, hide the chat, free camera). This session cannot send input to game windows: the owner is on Remote Control and computer use needs a one-time setup on the PC. Veloren itself is installed and ready.",
+ "installed": "Veloren 3c8b90d2 [2026-12-18] at E:\\Veloren\\weekly-2026-12-18 (official weekly build)",
+ "what_would_work": [
+  "a script: start veloren-server-cli with a settings file for world seed 707 and a fixed time per segment (server admin command or settings), connect veloren-voxygen with chat hidden and a free-camera spectator, record the window area with the zad_windows.py desktop-capture method (DPI-aware client rect, window on top), and log per-frame model events from autoteach-veloren-time",
+  "or the owner enables computer use in the Claude desktop app on the PC, then I can drive the game window"
+ ]
+}

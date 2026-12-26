@@ -1,0 +1,19 @@
+{
+ "phase": "build_check",
+ "rule": "docs/starcraft2-task.md: Windows game build check, pass >= 10/12",
+ "verdict": "PASS",
+ "wins": 12, "games": 12, "difficulty": "Hard",
+ "ran": "SC2PATH=E:\\StarCraft II .dev-data/sims/venv-sc2 python devtools/sc2/duel.py --maps EphemeronLE,WorldofSleepersLE,DiscoBloodbathLE,WintersGateLE --races Terran,Zerg,Protoss --difficulty Hard --repeats 1 --out E:/botmmo-results/sc2-build-check.jsonl",
+ "bot_sha256_before_and_after": "fac31bd16ee1e56e66bf136c3a89b923d2f4a93761a5386003250c25fefa1c27",
+ "game_version": "Base98745 (burnysc2 7.3.0, IDs regenerated with sc2.generate_ids)",
+ "seed": 1000,
+ "game_seconds": {"min": 519.6, "max": 791.4},
+ "games_jsonl": "E:/botmmo-results/sc2-build-check.jsonl (copied to the push_results branch)",
+ "rows": [
+  ["EphemeronLE","Terran","Victory",541.6],["EphemeronLE","Zerg","Victory",519.6],["EphemeronLE","Protoss","Victory",753.4],
+  ["WorldofSleepersLE","Terran","Victory",568.4],["WorldofSleepersLE","Zerg","Victory",566.1],["WorldofSleepersLE","Protoss","Victory",791.4],
+  ["DiscoBloodbathLE","Terran","Victory",568.8],["DiscoBloodbathLE","Zerg","Victory",549.6],["DiscoBloodbathLE","Protoss","Victory",658.8],
+  ["WintersGateLE","Terran","Victory",564.5],["WintersGateLE","Zerg","Victory",552.7],["WintersGateLE","Protoss","Victory",668.9]
+ ],
+ "note": "Build check of the same frozen bot on a different game build, not a new final test. Ran on the pc/worker-tools branch checkout; bots.py and duel.py identical to ultimate."
+}

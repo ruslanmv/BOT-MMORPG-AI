@@ -45,5 +45,5 @@ vs Loyalists → Undead, vs Northerners → Undead, vs Rebels → Knalgans, vs U
 | random | 0.500 |
 
 Rule: ≥ random + 0.10 ✅ (0.611 ≥ 0.600), ≥ fixed ✅ (0.611 ≥ 0.583). **PASS**, but narrowly
-(margins 0.011 and 0.028) and each counter-pick is judged on only 12 test games, so the gain is
+(margins 0.011 and 0.028) and each counter-pick is judged on only 24 test games (6 picks x 24 = 144 picker games), so the gain is
 small and noisy. Data: `docs/wesnoth-results/`.

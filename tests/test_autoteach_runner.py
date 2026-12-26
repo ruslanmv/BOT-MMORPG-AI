@@ -319,3 +319,120 @@ def test_cli_predict_labels_pictures_with_an_exported_model(mgr, tmp_path, accep
     classes = ex.load_bundle(bundle)[1]["label_schema"]["classes"]
     assert [o["image"] for o in out] == pics
     assert all(o["label"] in classes for o in out)
+
+
+def test_compact_reference_smoke(tmp_path, accept_gate):
+    from devtools.intelligence_lab.reference_check import audit
+
+    eager = rn.AutoTeachManager(tmp_path / "default")
+    assert not eager.compact_batches
+    manager = rn.AutoTeachManager(tmp_path, compact_batches=True)
+    plan = tiny(VISUAL, min_improvement=0.0)
+    with ex.deny_network():
+        baseline = eager.start(plan.to_dict(), plan.plan_hash, run_async=False)
+        rec = manager.start(plan.to_dict(), plan.plan_hash, run_async=False)
+    assert baseline.state == "review_ready", baseline.reason
+    assert rec.state == "review_ready", rec.reason
+    assert rec.artifacts["compact_batches"]
+    assert rec.metrics["test"] == baseline.metrics["test"]
+    assert rec.metrics["trials"][0]["epochs"] == baseline.metrics["trials"][0]["epochs"]
+    # Compare the selected weights and recalibrated BatchNorm buffers too.
+    expected, _ = ex.load_bundle(baseline.artifacts["bundle_dir"])
+    trained, _ = ex.load_bundle(rec.artifacts["bundle_dir"])
+    torch.testing.assert_close(trained.state_dict(), expected.state_dict())
+    bundle = tmp_path / "trained_models" / plan.game_id / rec.artifacts["model_id"]
+    result = audit([bundle, bundle, tmp_path / "missing"])
+    assert result["distinct_game_ids_smoke_passed"] == 1
+    assert len(result["passed"]) == 2
+    assert len(result["failures"]) == 1
+    assert result["passed"][0]["plan_hash"] == plan.plan_hash
+    (bundle / "model.pth").write_bytes(b"damaged")
+    assert audit([bundle])["distinct_game_ids_smoke_passed"] == 0
+
+
+def test_one_pass_scoring_matches_eager_across_masked_shards(tmp_path, monkeypatch):
+    from bot_mmorpg.plugins.ai_training import dataset as ds
+
+    manager = rn.AutoTeachManager(tmp_path)
+    root = manager.root / "datasets"
+    writer = ds.DatasetWriter(
+        root,
+        "scores",
+        purpose="test",
+        game_id="game",
+        platform_id="research_sim",
+        label_classes=["light", "dark"],
+        source="fixture",
+    )
+    for i, count in enumerate([20, 72, 10]):
+        frames = np.arange(count * 3 * 4 * 3, dtype=np.uint8).reshape(count, 3, 4, 3)
+        writer.add_episode(
+            f"part{i}",
+            frames,
+            np.arange(count) % 2,
+            provenance="synthetic_fixture",
+            label_mask=(np.arange(count) % 5 != 0) & (i != 2),
+        )
+    ids = ["part2", "part0", "part1"]
+    monkeypatch.setattr(manager, "_split", lambda *_: {"test": ids})
+
+    class Classifier(torch.nn.Module):
+        def __init__(self, sign):
+            super().__init__()
+            self.sign = sign
+            self.batches = []
+
+        def forward(self, x):
+            self.batches.append(len(x))
+            score = self.sign * (x[:, 0, 0, 0] - 0.5)
+            return torch.stack([score, -score], dim=1)
+
+    ctx = rn.JobContext(time.monotonic() + 60)
+    original = ds.collect_split(root, "scores", ids)
+    models = [Classifier(1), Classifier(-1)]
+    expected = [
+        rn.ev.macro_f1(original.labels, rn.ev.predict_classes(m, original.frames), 2)
+        for m in models
+    ]
+    loads = []
+    load = ds.load_episode
+
+    def counted(root, dataset_id, entry):
+        loads.append(entry["episode_id"])
+        return load(root, dataset_id, entry)
+
+    monkeypatch.setattr(ds, "load_episode", counted)
+    for compact in (False, True):
+        loads.clear()
+        manager.compact_batches = compact
+        candidate, previous = Classifier(1), Classifier(-1)
+        result = manager._score_split(
+            None, "scores", candidate, 2, "test", ctx, previous
+        )
+        assert loads == ids
+        assert candidate.batches == previous.batches == [64, 9]
+        assert result.candidate == dict(expected[0], episodes=3)
+        assert result.previous == dict(expected[1], episodes=3)
+        np.testing.assert_array_equal(result.labels, original.labels)
+        np.testing.assert_array_equal(result.parity_sample, original.frames[:16])
+
+    ctx.cancel_event.set()
+    with pytest.raises(rn.Cancelled):
+        manager._score_split(None, "scores", candidate, 2, "test", ctx)
+    assert candidate.batches == [64, 9]
+    (writer.dir / "episodes" / "part1.npz").write_bytes(b"damaged")
+    with pytest.raises(ds.DatasetError, match="hash mismatch"):
+        list(ds.iter_split_batches(root, "scores", ids, 64))
+
+
+def test_damaged_incumbent_blocks_comparison_before_gate(tmp_path, accept_gate):
+    manager = rn.AutoTeachManager(tmp_path, compact_batches=True)
+    plan = tiny(VISUAL, epochs=1)
+    lineage = manager.lineage(plan.game_id, plan.task_id)
+    lineage.accept({"model_id": "keep", "bundle_dir": str(tmp_path / "missing")})
+    with ex.deny_network():
+        rec = manager.start(plan.to_dict(), plan.plan_hash, run_async=False)
+    assert rec.state == "blocked" and "previous accepted" in rec.reason
+    assert not accept_gate
+    assert lineage.current()["model_id"] == "keep"
+    assert not (tmp_path / "trained_models").exists()

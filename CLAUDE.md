@@ -15,6 +15,7 @@ ad-hoc shell commands:
 | Orientation, branch, dirty files | `project_map` |
 | Why won't it start / import | `environment_check` |
 | Verify a change | `run_tests` (file, dir or node id), `lint` (changed files) |
+| AutoTeach Lite | `autoteach_benchmark`, `autoteach_coverage` and [the optional review plugin](docs/ai-assistants.md) |
 | Backend bug | `sidecar_start` → `sidecar_status` → `sidecar_request` → `recent_errors` / `sidecar_logs` → `sidecar_stop` |
 | AutoTeach job failed/blocked/rejected | `premium_jobs`, `premium_job`, `premium_lineage`, `premium_policy`, `premium_plan`, `premium_demo` |
 | Models on disk | `modelhub_models` |
@@ -23,12 +24,16 @@ ad-hoc shell commands:
 | Free test worlds (dev only, never shipped) | `sim_catalog`, `sim_setup`, `sim_frames` (MetaDrive, Flare, highway-env, CarRacing, Crafter, ViZDoom, LunarLander, NetHack, Miniworld, Knights Archers Zombies: frames + ground truth, `devtools/sim_games/`) |
 | Install a free test game (dev agent only, never the app) | `BOTMMO_DEV=1 python devtools/play/install_game.py list` / `install <game> [--with-player]`: approved list, pinned versions, own folder `.dev-data/games/<game>/venv`, audit log `.dev-data/games/install-audit.jsonl`. The app has no install button or route. |
 | Bot arena (online games where bots are allowed, own servers) | `bot_tasks` → `bot_task` (rule doc, results) → change the bot → `bot_arena_run` (design seeds/maps only, local) → `bot_arena_job`; registry `devtools/bot_arena/tasks.json` |
+| See and drive game windows on the Windows PC (remote training; any game; any vision model via OllaBridge) | `pc_windows` → `pc_screenshot` (game pixels only, returned as an image) → `pc_click` (left/right/double) / `pc_key` / `pc_hold` (keys together, e.g. w+shift) / `pc_mouse` (look, scroll, drag) → `pc_move_window`. Owner switches on the PC: `BOTMMO_PC_CONTROL=1`, `BOTMMO_PC_GAMES=game.exe` (or `*`); private apps never; only the game in front; logged. Teacher recordings: find a route with the tools, then `devtools/pc_control/route_walk.py` films it smoothly with exact key labels. Loop for any OllaBridge vision model: `devtools/pc_control/vision_agent.py`; guide `docs/pc-control.md` |
+| Record, check and train on the player's own play (Windows PC, any game; never presses a key) | `own_play` with `what: lesson` (whole chain from one request: opens the game, records with video while the player walks, checks, trains, reports) or step by step: `record` (the player says yes once, then holds W in the game) → `status` → `check` → `train` → `result`; guide `docs/own-play-lessons.md` |
+| Team orchestration (command center, Windows PC worker, AI Video Studio) | `system_health` (this machine's CPU/RAM/GPU/disks + ok/busy/full; check before more heavy work) → `team_status` → `pc_job_post` (fixed kinds; installs need the owner's OK) → `pc_capture_check` → `video_ready_build` → `team_messages`; `models_backup` after training; guide `docs/orchestration.md` |
+| What may the AI do with a game? | One file for all games: `game_profiles/permissions.json` (record, train, infer, simulate, execute, publish; yes / ask / owner / no), read by `bot_mmorpg.config.game_permissions` and `devtools/pc_control`. Players add games in `~/.config/botmmo/permissions.json`. Console control, memory reading, anti-cheat work-arounds, private apps and Alt/Win shortcuts can never be switched on |
+| AI Mission Manager (farm / fight / travel missions with limits, memory, recovery, reward checks) | `bot_mmorpg.plugins.mission` (world, spec, memory, skills, navigation, policies, manager, report, temporal); benchmark `devtools/mission_bench.py`; guide and results `docs/ai-mission-manager.md` |
 | Model factory (dev only) | **Improve models:** `factory_advise` (what to do next, ranked) → `factory_start` (`make`, `optimize` or `measure`) → `factory_job`; `factory_scores` shows each game's fresh-score history. **Smart Base (optional genre starting points, Apache-2.0):** `smartbase_list`, `smartbase_build` (new version, never overwrites) → `smartbase_job`; design `docs/genre-base-models.md`. **One step:** `factory_status` → `factory_start` (`make` a model or `optimize` the current one; runs in the background) → `factory_job` (gate + fresh-test verdict, `ready_to_publish`, card score). Step by step: `sim_train` → `sim_eval` → `store_search`. Admin only, owner-approved, free games only: `model_publish`, `model_approve` (need `confirm: true`) |
 
 Slash commands: `/debug-sidecar`, `/debug-autoteach-job`, `/check`.
 
-Other assistants (ChatGPT/Codex, Gemini, Cursor, …) use the same connector and the same rules:
-`AGENTS.md`, `GEMINI.md`, `.codex/config.toml`, `.gemini/settings.json`; see `docs/ai-assistants.md`.
+Codex, Gemini and Cursor can use the same local connector. ChatGPT has a separate read-only review server. See [assistant setup](docs/ai-assistants.md) and [shared rules](AGENTS.md).
 
 The connector uses `.venv` (or `BOTMMO_PYTHON`) for anything needing torch. To
 inspect an app that is already running, set `BOTMMO_SIDECAR_URL` (loopback) and
@@ -68,7 +73,7 @@ Space; https, or http on loopback for a local container) with
 Official models are made here for free, open-source test games only (never GTA or
 other commercial games). Publish one only after it passes AutoTeach's gate AND a
 fresh recording with a new seed (`sim_eval`); write the honest fresh-data score on
-its card. Every published model also has an **evidence video** (30-60 s of the model on
+its card. **Every trained model is backed up** (owner, 2026-12-23): `devtools/backup_models.py backup` copies each new weights file (by sha256) to the PRIVATE dataset `ruslanmv/bot-mmorpg-ai-backups` with an index of where it came from; run it after every training job (PC job `backup_models`), `restore <sha16> <dir>` brings one back. Private: publishing still only via `model_publish`/`admin.py approve`. Every published model also has an **evidence video** (30-60 s of the model on
 that fresh recording): the factory makes it when a model passes (`evidence_video` in
 `factory_job`), `model_publish` requires it (uploaded as `evidence.mp4`), and it goes to
 `ruslanmv/bot-mmorpg-ai-videos` (`devtools/sim_games/batch/upload_model_videos.py`). Repo names start with `autoteach-`, licence matches the game's, games are
@@ -83,8 +88,13 @@ for models of good, modern free games, and only on the owner's word. Models for
 commercial games (GTA, Genshin Impact, …) are never published: players train those
 themselves on their own PC with the same pipeline.
 
+**Our aim (owner, 2026-12-26):** "Create your own gaming AI. Teach it. Train it. Challenge it. Share it." A platform a
+15-year-old can use without code, honest enough for researchers: [docs/vision.md](docs/vision.md). Public results page
+(wins and fails, built from evidence): `devtools/benchmarks/build.py` -> `docs/benchmarks/results.json` ->
+`docs/benchmarks.html`; rebuild it after every final test.
+
 **Start here in a new session:** `docs/lessons-learned.md` (what worked, what failed, the honest-test process; add to it whenever you learn something), then `docs/claude-session-handoff.md` (rebuild the sandbox,
-gotchas, what works and what failed). To add a free game: `docs/adding-a-free-game.md`. Saved scripts: `devtools/ui_checks/` (Playwright
+gotchas, what works and what failed). To add a free game: `docs/adding-a-free-game.md`. First-person games: `docs/first-person-ai-kit.md` (reusable eyes, mouse, test runner; `devtools/first_person_kit/new_game.py`). Saved scripts: `devtools/ui_checks/` (Playwright
 UI checks and screenshots), `devtools/sim_games/batch/` (recording batches, AI-label
 measurements), `devtools/sim_games/{demo_video,gallery,fg_pilot}.py`.
 
@@ -137,11 +147,17 @@ Keep the original README text as it is on `master`. New things go in the short
 ## Local development with GTA V
 
 A local Claude Code session on the owner's PC may develop against GTA V Story Mode:
-see GamePilot's `docs/local-gta5-dev-handoff.md`. Capture only (screen, window or
-Elgato); never send input to the game, read its memory, use trainers/Script Hook or
-touch GTA Online. Any GTA V input or telemetry for training is a separate owner
-decision and must be verified as permitted first. Automatic teaching stays in the
-simulator. The capture lock (`platform_bridge/capture_lock.py`) is shared verbatim
+see GamePilot's `docs/local-gta5-dev-handoff.md`. Capture with the screen, window or
+Elgato; never read the game's memory, use trainers/Script Hook, or run our own bot tests in
+GTA Online. **Owner decision (2026-12-24): the product has no GTA V restriction and no
+online-game restriction of any kind.** The app works with every game, local or online, on the
+player's own PC at their own responsibility; "I'm the teacher" and ▶ Play my game (your own AI
+presses keys in your game window) work with GTA V like any other game (docs/teach-to-play.md).
+Do not add game blocklists to the product. **Owner decision (2026-12-26): our sessions may also drive games whose rules forbid bots (Genshin
+Impact, GTA V Story Mode) on the owner's own PC and account, at the owner's risk, when the owner names that exact game on
+that PC (`BOTMMO_PC_GAMES`, `game_profiles/permissions.json` execute "owner")**: e.g. walk from A to B and film it as a
+teacher recording. Single player only, never GTA Online or co-op, never purchases or chat, never memory reading, injection or
+working around the game's protection, and models of these games are never published. Automatic teaching stays in the simulator. The capture lock (`platform_bridge/capture_lock.py`) is shared verbatim
 with GamePilot.
 
 ## Next-generation model factory and AI Video Studio
@@ -150,10 +166,10 @@ Read [docs/next-generation-model-factory.md](docs/next-generation-model-factory.
 
 **Two sessions (owner, 2026-12-20):** this session makes and tests models and bots; the AI Video Studio session makes the YouTube videos. Shared area: private HF dataset `ruslanmv/bot-mmorpg-ai-handoff` (`ready.json` + append-only `messages.jsonl`), same `ready.json` in `docs/video-handoff/`. At session start run `devtools/video_handoff/messages.py read`; after anything passes run `build_ready.py --upload` and `messages.py post`. See `docs/video-handoff/README.md`.
 
-**Owner's Windows PC (2026-12-20):** Windows-only games (Rocket League, Dota 2, real StarCraft II footage, Beyond All Reason with graphics) run on the owner's PC, managed from this session through Claude Code Remote Control (`list_computer_folders` → `request_computer_folder` → `_host`). This cloud session is the command center; a Claude session running on the PC is a worker and starts with `docs/windows-pc-worker.md` (job queue `devtools/windows_pc/jobs.py`). Guide and scripts: `docs/windows-pc-sessions.md`, `devtools/windows_pc/`, `devtools/rlbot/`, `devtools/dota2/`.
+**Owner's Windows PC (2026-12-20):** Windows-only games (Rocket League, Dota 2, real StarCraft II footage, Beyond All Reason with graphics) run on the owner's PC, managed from this session through Claude Code Remote Control (`list_computer_folders` → `request_computer_folder` → `_host`). This cloud session is the command center; a Claude session running on the PC is a worker and starts with `docs/windows-pc-worker.md` (job queue `devtools/windows_pc/jobs.py`). Current PC work (owner, 2026-12-23): StarCraft II real-game play and footage, then GPU training and Windows-only games: `docs/windows-pc-starcraft-handoff.md`. Guide and scripts: `docs/windows-pc-sessions.md`, `devtools/windows_pc/`, `devtools/rlbot/`, `devtools/dota2/`.
 
-**Tutorial videos:** enabling the tutorial is the last step of publishing every new public model, so our games spread on YouTube (checklist: section 0 of the handoff below): BOT supplies a clean capture + per-frame events and a catalog entry with `"tutorial": null`; the video is made with AI Video Studio and approved by the owner. Read [docs/video-tutorials-handoff.md](docs/video-tutorials-handoff.md). The SuperTuxKart tutorial is already done (do not redo it); next is FlightGear. Continue the plan in the owner's order: 0 A.D. → G03 steady flight → G07 Play mode → G06 review → G05 LunarLander → G08 Luanti → G09. **No more SuperTuxKart driving retries** (owner, 2026-12-19): its published kart-close model and tutorial already work.
+**Tutorial videos:** enabling the tutorial is the last step of publishing every new public model, so our games spread on YouTube (checklist: section 0 of the handoff below): BOT supplies a clean capture + per-frame events and a catalog entry with `"tutorial": null`; the video is made with AI Video Studio and approved by the owner. Read [docs/video-tutorials-handoff.md](docs/video-tutorials-handoff.md). The SuperTuxKart tutorial is already done (do not redo it); next is FlightGear. Continue the plan in the owner's order: 0 A.D. → G03 steady flight → G07 Play mode → G06 review → G05 LunarLander → G08 Luanti → G09. **No more SuperTuxKart driving retries** (owner, 2026-12-19): its published kart-close model and tutorial already work. **Exception (owner, 2026-12-21):** the G02c Kart Pilot design (`docs/stk-runnable-design.md`) is a go, to make a Runnable SuperTuxKart and then its new tutorial.
 
 **Game Scout / Mission Control (2026-12-20):** `devtools/next_games/` is the dashboard of all 100 games. When you start or finish real work on a game, run `python3 devtools/next_games/registry.py activity start|done <game_id> "..."`, then rebuild (`registry.py build`, `mission.py`, `public_roadmap.py`). Statuses come from evidence only; never type a status by hand. See `devtools/next_games/README.md`.
 
-**Publishing guardrail (owner, 2026-12-20):** before publishing any video, model, screenshot, page or promotion, check the game's rights category in `devtools/next_games/rights.py`: 🟢 distribution_eligible (normal rules), 🔵 official_ai_license (e.g. StarCraft II: develop and train freely, publish only after the owner reviews each item), 🟡 research_only (local work fine; nothing public until the owner approves the exact material), 🔴 restricted (we publish nothing for it). It only limits what we publish: the app keeps working with every game, which players use on their own PC at their own responsibility; our sessions still never send bot input into online games that forbid bots. See `docs/publishing-guardrails.md`.
+**Publishing guardrail (owner, 2026-12-20):** before publishing any video, model, screenshot, page or promotion, check the game's rights category in `devtools/next_games/rights.py`: 🟢 distribution_eligible (normal rules), 🔵 official_ai_license (e.g. StarCraft II: develop and train freely, publish only after the owner reviews each item), 🟡 research_only (local work fine; nothing public until the owner approves the exact material), 🔴 restricted (we publish nothing for it). It only limits what we publish: the app keeps working with every game, which players use on their own PC at their own responsibility; our sessions send bot input to games whose rules forbid bots only as the owner decided on 2026-12-26 (above: the owner names the exact game on their own PC; single player; never published). See `docs/publishing-guardrails.md`.

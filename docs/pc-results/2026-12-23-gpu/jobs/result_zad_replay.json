@@ -1,0 +1,15 @@
+{
+ "ran": "devtools/windows_pc/zad_replay.py record -> check -> film (new; frozen zad_fight.py 71ba50906d4bb466 unchanged, through zad_windows.py)",
+ "fight": {"seed": 103, "policy": "focus_retreat", "steps": 497, "ours_left": 3, "enemies_left": 0, "exchange": 3, "health_left": 0.273, "result": "win"},
+ "how": [
+  "record: A26's own RL replay saving (reset?saveReplay=1) + every spawn logged; replay copied, start line gets settings.mapName (loading screen crashed without it) and our trigger script; command lines kept byte for byte",
+  "spawns: user-mod trigger script repeats the 4 harness spawns at game start in the same order (same entity ids 4776-4779)",
+  "missing last turn: A26 never writes the final RL turn (game closed right after it): the file had turns 0-496 for 498 RL turns; added turn 497 as an empty turn (our rule orders only every 10th step; the retreat rule could have issued a walk for hurt soldiers in that 200 ms) plus one empty turn so the count sees the end",
+  "check: headless -replay gives no log on Windows (no logger, no user mod), so the visual replay was played unrecorded and the trigger's per-turn counts read from the log"
+ ],
+ "check": {"ok": true, "replay_end": {"ours_left": 3, "enemies_left": 0, "health_left": 0.273}, "counts_logged": 499},
+ "video": {"file": "E:/botmmo-footage/0ad/replay-s103/zad-replay-focus-retreat-s103.mp4", "width": 1280, "height": 720, "fps": 30, "duration_s": 97.0, "sha256": "6fe2af7c2b62b67e3969cadbf76f3faf9d000bdb2a21b05de9900fc2c255e3fe", "capture": "DPI-aware client area 1600x900 scaled to 1280x720", "camera": "observer camera follows the living soldiers, distance 70 (A26 default 120), view only", "cut": "cut 0.25 s before A26's 'replay has finished' dialog (detected at 97.25 s)"},
+ "footage_notes": ["real game, Observer Mode top bar and minimap visible (the game's own HUD), no overlay", "the owner's mouse pointer is visible where it rested over the window"],
+ "uploaded": "ruslanmv/bot-mmorpg-ai-handoff (private) pc-captures/0ad/zad-replay-focus-retreat-s103/ (mp4, json, commands.txt, fight.json, check.json)",
+ "user_mod": "trigger + camera scripts are written only for the check/film and removed afterwards (owner's normal 0 A.D. untouched)"
+}

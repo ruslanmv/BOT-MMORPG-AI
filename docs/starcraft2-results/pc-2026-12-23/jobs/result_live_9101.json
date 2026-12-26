@@ -1,0 +1,9 @@
+{
+ "ran": "SC2PATH=E:\\StarCraft II venv-sc2 python devtools/windows_pc/sc2_live.py --map AcropolisLE --race Terran --difficulty Hard --seed 9101 --frozen fac31bd16ee1e56e --out E:/botmmo-footage/sc2  (from branch pc/worker-tools-2026-12-23 a2cdc5a: recorder fix; bots.py fac31bd1)",
+ "result": "Victory", "game_seconds": 542.3, "wall_seconds": 568.6,
+ "video": {"file": "E:/botmmo-footage/sc2/skyfleet-live-AcropolisLE-terran-hard-s9101.mp4", "bytes": 203709903, "width": 1280, "height": 720, "fps": 30, "frames": 16975, "duration_s": 565.8, "sha256": "60121a66d586b4e95d6d06c01adc009919f66891cde79979986c8bc9f7552fc4", "recording_started_after_s": 2.3},
+ "files": ["skyfleet-live-AcropolisLE-terran-hard-s9101.SC2Replay", "skyfleet-live-AcropolisLE-terran-hard-s9101.events.jsonl", "skyfleet-live-AcropolisLE-terran-hard-s9101.json"],
+ "attempt_1": "With ultimate's sc2_live.py ffmpeg aborted ('Can't find window StarCraft II': started before the window). That game was also a Victory (547.7 game s) but has no video; its replay/events/json are kept in E:/botmmo-footage/sc2/attempt1-no-video/.",
+ "footage_note": "Checked frames: real game picture, clean (no overlay). The bot never moves the camera, so the video mostly shows our main base, not the fights. For watchable footage: replay this game's .SC2Replay (same game build, so it opens) with an observer that follows the action, or a camera-follow step in the live run.",
+ "rights": "official_ai_license: private; not uploaded anywhere yet (upload_capture jobs next, private handoff dataset only)"
+}
