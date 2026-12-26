@@ -285,3 +285,13 @@ def test_keys_are_let_go_when_the_player_stops_answering():
         t.join(2)
     assert m.expired == 1 and not m.held.get("fire")
     assert any("-fire" in x for x in said) and any("cl_yawspeed 0" in x for x in said)
+
+
+def test_every_side_and_arena_comes_equally_often():
+    _env()
+    pl = importlib.import_module("play")
+    s = pl.schedule(pl.FINAL_MAPS, 5)
+    assert len(s) == 20 and sum(side == "red" for _, _, side in s) == 10
+    for arena in pl.FINAL_MAPS:
+        sides = [side for _, a, side in s if a == arena]
+        assert len(sides) == 5 and 2 <= sides.count("red") <= 3

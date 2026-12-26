@@ -3,6 +3,7 @@ keys and turning speed. In training the game's labels say what is seen; in a tes
 
 from __future__ import annotations
 
+import math
 import random
 from dataclasses import dataclass
 
@@ -10,6 +11,14 @@ DEG_X, DEG_Y = (
     53.1 * 2,
     36.9 * 2,
 )  # what the picture shows, side to side and top to bottom
+
+
+def angles(x: float, y: float) -> tuple:
+    """Degrees to turn right and down until this place (0..1) is in the middle: the opposite of fight_env.project."""
+    across, down = (2 * x - 1) * 4 / 3, (2 * y - 1) * 0.75
+    return math.degrees(math.atan(across)), math.degrees(math.atan2(down, math.hypot(1, across)))  # fmt: skip
+
+
 OLD = 0.08  # seconds between the moment in the picture and our answer
 STILL = 0.02  # less change than this while walking straight: something is in the way
 FAST = 220.0  # degrees a second, a quick human turn
@@ -72,7 +81,7 @@ class Fighter:
             self.still = 0
             # the biggest one, and among equals the one nearest to the middle: less turning
             e = max(enemies, key=lambda s: s.size - 0.3 * abs(s.x - 0.5))
-            dx, dy = (e.x - 0.5) * DEG_X, (e.y - 0.5) * DEG_Y
+            dx, dy = angles(e.x, e.y)
             # The enemy's own movement across the view: how it moved in the picture plus how we turned meanwhile. The
             # picture is about OLD seconds old: count the enemy's movement and our turning since then as well.
             if (
