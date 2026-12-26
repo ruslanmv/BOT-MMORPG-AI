@@ -22,6 +22,7 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "luanti_wood")]
+from maze import edge  # noqa: E402
 from maze_memory import BACK, STEP, Memory  # noqa: E402
 
 TURN = (
@@ -31,6 +32,7 @@ TURN = (
     90.0,
 )  # its own compass: "east" is where it looked at the start; degrees to the right
 RIGHT = (3, 2, 0, 1)  # which way is on its right when it looks east, west, north, south
+AFTER = 180.0  # seconds a run has left once it holds the destination picture (blocked-way test)
 CORRIDOR, SPEED, TO_WALL = (
     3.0,
     4.0,
@@ -46,7 +48,7 @@ def off_middle(metres: float) -> float:
 
 
 class Explorer:
-    def __init__(self, game, eyes, memory=True, seed=0, say=None, legs=None):
+    def __init__(self, game, eyes, memory=True, seed=0, say=None, legs=None, film=None):
         from player import Hand
 
         self.g, self.eyes, self.mem = (
@@ -59,8 +61,16 @@ class Explorer:
             np.random.default_rng(seed),
             say or (lambda **k: None),
         )
+        self.film = film or (
+            lambda **k: None
+        )  # what the video shows: nothing the player doesn't know
         self.face, self.last, self.looks, self.moved = 0, None, 0, None
         self.hand.start()
+        self.over = [
+            0.0,
+            0.0,
+        ]  # metres past the middle of its place, as far as it knows
+        self.met = 0  # how often it found a way shut
         self.legs = None
         if legs is not None:  # the learned walker instead of the hand-written rule
             from maze_steer import Walker
@@ -94,6 +104,8 @@ class Explorer:
         while abs(self.hand.gap()[0]) > 0.6 and time.time() - t < 2:
             time.sleep(0.01)
         time.sleep(0.14)  # until the game shows it
+        if way != self.face:
+            self.film(event="turn", began=t)
         self.face = way
 
     def hold(self, key: str, metres: float):
@@ -125,7 +137,11 @@ class Explorer:
         """One corridor. False when the way is closed."""
         self.turn(way)
         if self.legs is not None:
-            there, walked = self.legs.walk()
+            axis, sign = way // 2, STEP[way][way // 2]
+            there, walked = self.legs.walk(start=self.over[axis] * sign)
+            self.over = [0.0, 0.0]  # sideways it corrects itself by what it sees
+            if there:
+                self.over[axis] = self.legs.over * sign
             self.turn(way)  # its compass again, after the small turns on the way
             self.say(event="walked", metres=round(walked, 2), there=there)
             return there
@@ -161,7 +177,18 @@ class Explorer:
 
     def step(self) -> str:
         """Look, remember, decide, walk one corridor."""
-        emb, ways, metres = self.here = getattr(self, "next", None) or self.around()
+        known = (
+            self.mem is not None
+            and self.last is not None
+            and self.mem.expected() is not None
+        )
+        if known and self.mem.confirm(
+            self.see()[0]
+        ):  # as the map says: no need to look all around again
+            at = self.mem.places[self.mem.at]
+            emb, ways, metres = self.here = (at.emb, sorted(at.ways), [])
+        else:
+            emb, ways, metres = self.here = getattr(self, "next", None) or self.around()
         self.next = None
         if self.mem is not None:
             if self.mem.at is None or self.mem.came is not None:
@@ -183,15 +210,21 @@ class Explorer:
             ways=ways,
             metres=[round(x, 1) for x in metres],
         )
+        if self.mem is not None:
+            self.film(event="map", way=way, why=why)
         if way is None:
             return why
         if self.mem is not None:
             self.mem.leave(way)
-        if self.walk(way, metres):
+        to, began = self.mem.expected() if self.mem is not None else None, time.time()
+        there = self.walk(way, metres)
+        self.film(event="walk", began=began, to=to)
+        if there:
             self.last, self.moved = way, 1
         else:
             if self.mem is not None:
                 self.mem.blocked()
+            self.met += 1
             self.next, self.last, self.moved = self.here, None, 0
             self.say(event="blocked", way=way)
         return why
@@ -211,8 +244,34 @@ class Explorer:
         self.g.release_all()
 
 
+def settled(w, quiet=0.6, at_most=12.0):
+    """The view once the game has loaded it: a sky or an unfinished maze must never become the destination picture."""
+    t0 = since = time.time()
+    last = w.shot()
+    while time.time() - t0 < at_most:
+        time.sleep(0.2)
+        pic = w.shot()
+        if (
+            np.abs(pic.astype(np.int16) - last.astype(np.int16)).mean() > 1.5
+            or pic.std() < 12
+        ):
+            since = time.time()
+        last = pic
+        if time.time() - since >= quiet and time.time() - t0 > 1.4:
+            return pic
+    raise RuntimeError("the game never showed the destination")
+
+
 def referee(
-    w, eyes, maze, memory: bool, seconds: float, explore: float, out: Path, legs=None
+    w,
+    eyes,
+    maze,
+    memory: bool,
+    seconds: float,
+    explore: float,
+    out: Path,
+    legs=None,
+    reroute=False,
 ) -> dict:
     """Start, hand over the destination picture after ``explore`` seconds, end at the destination, score."""
     from PIL import Image
@@ -229,7 +288,9 @@ def referee(
     )
     w.put(maze.goal, way)
     time.sleep(0.6)
-    picture = np.asarray(Image.fromarray(w.shot()).resize((160, 90), Image.BILINEAR))
+    full = settled(w)
+    Image.fromarray(full).save(out / f"{maze.seed}-goal.png")
+    picture = np.asarray(Image.fromarray(full).resize((160, 90), Image.BILINEAR))
     w.put(maze.start, int(rnd.integers(4)))
     time.sleep(0.6)
     log = open(out / f"{maze.seed}-{'map' if memory else 'nomap'}.jsonl", "w")
@@ -238,8 +299,21 @@ def referee(
     def say(**k):
         log.write(json.dumps({"t": round(time.time() - t0, 2), **k}) + "\n")
 
-    p = Explorer(w, eyes, memory, maze.seed, say, legs)
+    film_log = open(out / f"{maze.seed}-{'map' if memory else 'nomap'}-film.jsonl", "w")
+
+    def film(event, began=None, way=None, why=None, **k):
+        """For the video: the player's own knowledge only, never a true position (those are in the other file)."""
+        now = round(time.time() - t0, 2)
+        row = (
+            p.mem.snapshot(now, way, why)
+            if event == "map"
+            else {"t": round(began - t0, 2), "event": event, **k, "until": now}
+        )
+        film_log.write(json.dumps(row) + "\n")
+
+    p = Explorer(w, eyes, memory, maze.seed, say, legs, film)
     reached, wrong, end, last_cell, wrong_moves = None, 0, "time", None, 0
+    walked, last_at, shut, told_at = set(), None, None, None
     try:
         while (t := time.time() - t0) < seconds:
             pos, cell = (
@@ -269,12 +343,26 @@ def referee(
                 )
                 + "\n"
             )
+            if last_at is not None and cell is not None and cell in maze.open(last_at):
+                walked.add(edge(last_at, cell))
+            last_at = cell or last_at
             if told and cell == maze.goal:
-                reached, end = round(t - explore, 1), "reached"
+                reached, end = round(t - told_at, 1), "reached"
                 break
             if not told and t >= explore:
-                told = True
-                p.goal(picture)
+                if (
+                    reroute
+                ):  # its known way must be long enough to close one corridor of it
+                    shut = maze.edge_to_block(cell, walked) if cell else None
+                    if shut is None and t >= seconds - AFTER:
+                        end = "never knew a way"
+                        break
+                if not reroute or shut:
+                    told, told_at = True, t
+                    if reroute:
+                        w.shut(shut)
+                        seconds = t + AFTER
+                    p.goal(picture)
             p.step()
             if memory:
                 wrong += (
@@ -283,9 +371,10 @@ def referee(
     finally:
         p.stop()
         log.close()
+        film_log.close()
     t = time.time() - t0
     return {"maze": maze.seed, "map": memory, "end": end, "reached_after_s": reached, "seconds": round(t), "cells_seen": len(seen), "places_on_map": len(p.mem.places) if memory else None,
-            "place_mixups": wrong if memory else None, "wrong_moves": wrong_moves, "off_middle_m": round(float(np.mean(off)), 2), "stops": len(off), "legs": "learned" if legs is not None else "rule",
+            "shut": shut, "met_the_wall": p.met, "found_again": p.mem.found_again if memory else None, "place_mixups": wrong if memory else None, "wrong_moves": wrong_moves, "off_middle_m": round(float(np.mean(off)), 2), "stops": len(off), "legs": "learned" if legs is not None else "rule",
             "ms_between_decisions": round(1000 * float(np.median(p.legs.took))) if p.legs and p.legs.took else None}  # fmt: skip
 
 
@@ -313,6 +402,11 @@ def main(argv=None) -> int:
         "--legs",
         help="steer.pt: the learned walker (ten decisions a second) instead of the walking rule",
     )
+    ap.add_argument(
+        "--reroute",
+        action="store_true",
+        help="blocked-way test: a wall closes its known way at the moment it gets the picture (use --seconds 480)",
+    )
     ap.add_argument("--display", default=":95")
     a = ap.parse_args(argv)
     lo, _, hi = a.seeds.partition("-")
@@ -338,7 +432,15 @@ def main(argv=None) -> int:
                 w.build(Maze(s))
                 time.sleep(1.5)
                 r = referee(
-                    w, eyes, w.maze, not a.no_map, a.seconds, a.explore, out, legs
+                    w,
+                    eyes,
+                    w.maze,
+                    not a.no_map,
+                    a.seconds,
+                    a.explore,
+                    out,
+                    legs,
+                    a.reroute,
                 )
                 print(json.dumps(r), flush=True)
                 with open(out / "results.jsonl", "a") as f:
