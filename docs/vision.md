@@ -51,4 +51,6 @@ that too, the same honest way.
 - **Safe sharing**: only approved models are shared; nothing leaves your PC unless you choose to share it.
 - **Simple words first**: technical details stay one click away, for those who want them.
 
+Next big idea (design only): the [AI Learning Lab](learning-lab/architecture.md): teachers, judges and coaches that work for many games.
+
 Plan for the next steps: [Evolution plan](claude-session-handoff.md) · How AIs are tested: [AI Lab](benchmarks.html).
