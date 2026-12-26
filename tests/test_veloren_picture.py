@@ -81,6 +81,9 @@ def test_the_verdict_follows_the_written_rule_and_the_final_is_played_once(tmp_p
         return le.verdict({"net": net, "hold W": w, "fixed turn": turn})["passed"]
 
     assert ok(12, 0, 6) and not ok(11, 0, 0) and not ok(17, 3, 12)
+    long = [le.verdict({"net": n, "hold W": w, "fixed turn": 0}, "long")["passed"] for n, w in ((8, 4), (7, 0), (11, 8))]  # fmt: skip
+    assert long == [True, False, False]
+    assert not set(le.starts(9002, 12)) & {s for seed in (500, 9001, *range(1, 12)) for s in le.starts(seed, 20)}  # fmt: skip
     (tmp_path / "round1.pt").write_bytes(b"x")
     (tmp_path / "route.json").write_text("{}")
     args = ["--work", str(tmp_path)]

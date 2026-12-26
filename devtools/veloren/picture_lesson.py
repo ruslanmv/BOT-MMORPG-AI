@@ -35,6 +35,8 @@ BACK = 5  # pictures between the two that the network sees: half a second
 NEAR = 6.0
 FASTEST = 14.0  # m/s, clearly more than the character can walk
 FINAL_SEED, PRACTICE_SEED = 9001, 500
+# the written rules: seed, starts, arrivals needed, lead over the better simple player
+RULES = {"short": (FINAL_SEED, 20, 12, 6), "long": (9002, 12, 8, 4)}
 
 
 def starts(seed: int, n: int) -> list:
@@ -441,6 +443,18 @@ class Lesson:
                     note({"player": name, "start": i, **r})
         return won
 
+    def find_fixed_turn(self, lost_m: float | None = None) -> None:
+        """The best single turn, on practice starts only."""
+        if "fixed" in self.state:
+            return
+        turns = {f"{t:+.3f}": fixed(t) for t in (-0.02, -0.01, -0.004, 0.004, 0.01, 0.02)}  # fmt: skip
+        far = {k: [] for k in turns}
+        won = self.test(turns, PRACTICE_SEED, 3, lambda r: far[r["player"]].append(r["left_m"] or 999), lost_m)  # fmt: skip
+        best = max(turns, key=lambda k: (won[k], -statistics.mean(far[k])))
+        self.state["fixed"] = float(best)
+        self.save()
+        self.say(best_fixed_turn=best, arrived=won[best])
+
 
 def learn(a) -> int:
     route = json.loads(Path(a.route).read_text(encoding="utf-8"))
@@ -468,14 +482,7 @@ def learn(a) -> int:
             break
         if n < a.rounds:
             le.record(f"r{n}", model, a.walks, 1 + n)
-    if "fixed" not in le.state:  # the best single turn, on practice starts only
-        turns = {f"{t:+.3f}": fixed(t) for t in (-0.02, -0.01, -0.004, 0.004, 0.01, 0.02)}  # fmt: skip
-        far = {k: [] for k in turns}
-        won = le.test(turns, PRACTICE_SEED, 3, lambda r: far[r["player"]].append(r["left_m"] or 999))  # fmt: skip
-        best = max(turns, key=lambda k: (won[k], -statistics.mean(far[k])))
-        le.state["fixed"] = float(best)
-        le.save()
-        le.say(best_fixed_turn=best, arrived=won[best])
+    le.find_fixed_turn()
     le.say(done=scores)
     return 0
 
@@ -520,9 +527,14 @@ def freeze(a) -> int:
     return 0
 
 
-def verdict(won: dict, n: int = 20) -> dict:
+def verdict(won: dict, rule: str = "short") -> dict:
+    _, n, need, lead = RULES[rule]
     simple = max(won["hold W"], won["fixed turn"])
-    return {"of": n, **won, "passed": won["net"] >= 12 and won["net"] - simple >= 6}
+    return {
+        "of": n,
+        **won,
+        "passed": won["net"] >= need and won["net"] - simple >= lead,
+    }
 
 
 def final(a) -> int:
@@ -532,7 +544,10 @@ def final(a) -> int:
     fr = le.state.get("frozen")
     if not fr or sha(le.work / fr["model"]) != fr["sha256"]:
         raise SystemExit("freeze the network first; it must not change afterwards")
+    if a.rule == "long" and max(le.state.get("dose", {"": 0}).values()) < 5:
+        raise SystemExit("the rule asks for 5 of 6 in practice first")
     gentle.begin("the picture-walk final test")
+    le.find_fixed_turn(60)
     le.state["final"] = {"started": time.strftime("%Y-%m-%d %H:%M"), **fr}
     le.save()
     out = le.work / "final.jsonl"
@@ -543,8 +558,8 @@ def final(a) -> int:
         le.say(final=r["player"], start=r["start"], end=r["end"], s=r["s"])
 
     players = {"net": NetPlayer(le.work / fr["model"]), "hold W": fixed(0.0), "fixed turn": fixed(le.state["fixed"])}  # fmt: skip
-    won = le.test(players, FINAL_SEED, 20, note)
-    le.state["final"].update(verdict(won))
+    won = le.test(players, *RULES[a.rule][:2], note)
+    le.state["final"].update(verdict(won, a.rule))
     le.save()
     le.say(**le.state["final"])
     return 0
@@ -598,6 +613,7 @@ def main(argv=None) -> int:
     ap.add_argument("--walks", type=int, default=10)
     ap.add_argument("--tests", type=int, default=10)
     ap.add_argument("--model")
+    ap.add_argument("--rule", choices=sorted(RULES), default="short")
     ap.add_argument(
         "--amounts", default="2,4,8", help="numbers of teacher walks (dose)"
     )
