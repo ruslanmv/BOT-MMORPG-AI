@@ -23,10 +23,9 @@ import numpy as np
 
 STEP = ((1, 0), (-1, 0), (0, 1), (0, -1))
 BACK = (1, 0, 3, 2)
-SAME_SPOT, SIDE = (
-    0.5,
-    0.75,
-)  # the same place with one side changed: closer, and three sides alike
+# the same place with one side changed: closer than usual, and the three other sides still alike (check mazes: 84% of
+# such places known, a neighbour taken for one 1 in 800)
+SAME_SPOT, SIDE = 0.5, 0.40
 SURE, CLEAR = (
     0.75,
     0.06,
@@ -263,15 +262,18 @@ class Memory:
             target = self.goal_place()
         if target is not None and target in ways:
             return self._go(ways[target], "to the destination")
-        best = None
+        best, cost = None, float("inf")
         for i, r in ways.items():  # the nearest way nobody tried yet
             for d, j in self.places[i].ways.items():
-                if (
-                    j is None
-                    and d not in self.places[i].closed
-                    and (best is None or len(r) + 1 < len(best))
-                ):
-                    best = r + [d]
+                if j is None and d not in self.places[i].closed:
+                    c = len(r) + 1.0
+                    if (
+                        target is not None
+                    ):  # it knows where the destination is, only not how to get there
+                        to = self.places[target].pos - self.places[i].pos - STEP[d]
+                        c += float(np.abs(to).sum())
+                    if c < cost:
+                        best, cost = r + [d], c
         if (
             best is None and self.not_it and not self.checked
         ):  # everything seen: the destination was missed, so look at the best matches again

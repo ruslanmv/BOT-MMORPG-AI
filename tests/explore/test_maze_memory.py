@@ -198,3 +198,31 @@ def test_a_wall_seen_at_a_known_place_shuts_that_way_and_keeps_the_place():
     assert len(m.places) == 3 and m.seen_shut == 1
     assert 0 in m.places[0].closed and 1 in m.places[1].closed
     assert m.decide()[0] == 2  # north again, not into the wall
+
+
+def test_with_the_known_way_shut_it_tries_the_new_way_towards_the_destination():
+    import numpy as np
+    from maze_memory import STEP, Memory
+
+    looks = np.random.default_rng(9).normal(size=(4, 64))
+    m = Memory(alike=0.7, goal_alike=0.7)
+    m.arrive(
+        looks[0], [1, 0], (0, 0)
+    )  # never tried: west of place 0, away from the destination
+    for i, ways in (
+        (1, [1, 0]),
+        (2, [1, 0, 2]),
+        (3, [1]),
+    ):  # never tried: north of place 2
+        m.leave(0)
+        m.arrive(looks[i], ways, STEP[0])
+    m.set_goal(looks[3][:16])
+    for _ in range(2):
+        m.leave(1)
+        m.arrive(looks[m.expected()], [1, 0], STEP[1])
+    m.places[2].closed.add(0)
+    m.places[3].closed.add(1)
+    assert m.at == 1 and m.goal_place() == 3
+    assert (
+        m.decide()[0] == 0
+    )  # both new ways are two corridors away; this one leads towards it

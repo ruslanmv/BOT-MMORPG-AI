@@ -49,7 +49,7 @@ def test_rerouting_is_counted_where_the_block_was_met_and_final_seeds_are_refuse
 
 
 def test_eyes_that_miss_ways_do_not_stop_it():
-    r = stress.row("strict", range(31001, 31041), miss=0.05, walk_look=True)
+    r = stress.row("strict", range(31001, 31121), miss=0.05, walk_look=True)
     assert (
         r["gave_up"] == 0 and r["reached"] >= 0.75 * r["of"]
     )  # it was 21 of 100 before it looked again
