@@ -188,3 +188,55 @@ def test_the_aim_keeps_up_with_a_running_enemy_despite_the_delay():
                     shots += a.fire
             assert max(off) < 2.5, (speed, age, max(off))
             assert shots > 200, (speed, age, shots)
+
+
+def test_varied_pictures_keep_their_boxes_on_the_fighter():
+    import pytest
+
+    np = pytest.importorskip("numpy")
+    _env()
+    ey, rng = importlib.import_module("eyes"), np.random.default_rng(0)
+    pic = np.zeros((180, 320, 3), np.uint8)
+    pic[60:120, 150:180] = (200, 0, 0)
+    seen = colours = 0
+    for _ in range(60):
+        p, b = ey.vary(pic, [[0, 150 / 320, 60 / 180, 180 / 320, 120 / 180]], rng)
+        colours += int(p[:, :, 2].max() > 0)
+        for _, left, top, right, bottom in b:
+            seen += 1
+            cut = p[
+                round(top * 180) : round(bottom * 180),
+                round(left * 320) : round(right * 320),
+            ]
+            assert (cut.max(2) > 0).mean() > 0.9
+            assert (p.max(2) > 0).sum() <= cut.shape[0] * cut.shape[1] * 1.1
+    assert seen > 40 and 10 < colours < 50
+
+
+def test_the_training_runs_through_and_the_eyes_load(tmp_path, monkeypatch):
+    """Only that every step works on drawn pictures; how well the eyes see is measured on unseen arenas (eyes.py check)."""
+    import json
+    import types
+
+    import pytest
+
+    np = pytest.importorskip("numpy")
+    pytest.importorskip("torch")
+    _env()
+    ey, rng = importlib.import_module("eyes"), np.random.default_rng(1)
+    pics, boxes = np.full((96, 180, 320, 3), 60, np.uint8), []
+    for i in range(96):
+        ours, x, ally = int(rng.integers(2)) * 2, int(rng.integers(20, 270)), i % 2
+        pics[i, 140:, 180:230, ours] = 220
+        if i % 4:
+            pics[i, 60:120, x : x + 28, ours if ally else 2 - ours] = 230
+        boxes.append([[ally, x / 320, 1 / 3, (x + 28) / 320, 2 / 3]] if i % 4 else [])
+    np.savez_compressed(
+        tmp_path / "a.npz", pictures=pics, labels=np.array(json.dumps(boxes))
+    )
+    monkeypatch.setattr(ey.gentle, "begin", lambda *a: None)
+    monkeypatch.setattr(ey.gentle, "power", lambda: (100, 2))
+    monkeypatch.setattr(ey.gentle, "unsafe", lambda *a: None)
+    monkeypatch.setattr(ey.gentle, "Breather", lambda: lambda: None)
+    ey.train(types.SimpleNamespace(data=tmp_path, out=tmp_path, epochs=2))
+    assert isinstance(ey.Eyes(tmp_path / "eyes.pt", "cpu")(pics[0]), list)
