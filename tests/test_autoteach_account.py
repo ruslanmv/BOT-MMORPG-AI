@@ -180,3 +180,40 @@ def test_premium_routes_for_the_optional_account(tmp_path):
     assert (
         c.delete("/premium/ollabridge/account", headers=h).json()["signed_in"] is False
     )
+
+
+def test_pair_with_the_code_shown_on_the_ollabridge_website():
+    """Owner 2026-12-26: app.ollabridge.com "Pair a device" shows a code (APGB-5775); pasting it in the app pairs the
+    PC in one step (POST /device/pair-simple), as GamePilot does. Checked live once with a real code (HTTP 200)."""
+    seen = []
+
+    def send(method, url, headers, body, timeout):
+        seen.append((url, json.loads(body), headers.get("User-Agent", "")))
+        if json.loads(body)["code"] == "APGB5775":
+            return 200, json.dumps(
+                {"status": "ok", "device_token": "pair-token", "device_id": "dev-7"}
+            ).encode()
+        return 400, json.dumps(
+            {"status": "error", "error": "invalid or expired code"}
+        ).encode()
+
+    st = account.pair_with_code(" apgb-5775 ", send)
+    url, body, ua = seen[0]
+    assert (
+        url.endswith("/device/pair-simple")
+        and body["code"] == "APGB5775"
+        and body["label"] == "BOT-MMORPG-AI"
+    )
+    assert ua.startswith(
+        "bot-mmorpg-ai"
+    )  # Cloudflare refuses Python's default User-Agent
+    assert st["signed_in"] and account.paired_token() == "pair-token"
+    assert (
+        oct(os.stat(account.pair_file()).st_mode & 0o777) == "0o600" or os.name == "nt"
+    )
+    with pytest.raises(GatewayError) as bad:
+        account.pair_with_code("ABCD-1234", send)
+    assert bad.value.code == "pairing_failed" and "expired" in str(bad.value)
+    with pytest.raises(GatewayError) as short:
+        account.pair_with_code("123", send)
+    assert short.value.code == "bad_pairing_code"

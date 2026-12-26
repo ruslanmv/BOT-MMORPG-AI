@@ -280,6 +280,8 @@ def get_ai_config():
         "provider": os.environ.get("AI_PROVIDER", "gemini"),
         "gemini_set": bool(os.environ.get("GEMINI_API_KEY", "").strip()),
         "openai_set": bool(os.environ.get("OPENAI_API_KEY", "").strip()),
+        "ollabridge_set": True,  # OllaBridge Local needs no key
+        "ollabridge_cloud_set": bool(_ollabridge_cloud_key()),
     }
 
 
@@ -320,12 +322,79 @@ def _openai_model(key: str) -> str:
     return _latest["openai"] or OPENAI_FALLBACK
 
 
+# OllaBridge: Local is the OpenAI-compatible server on this PC (served by Ollama), loopback only, no key.
+# Cloud is the user's own account: OLLABRIDGE_CLOUD_KEY, BOTMMO_OLLABRIDGE_CLOUD_KEY or the Premium sign-in (pair.json).
+OLLABRIDGE_LOCAL_DEFAULT = "http://localhost:11435/v1"
+
+
+class _SetupError(Exception):
+    """A setup problem the player can fix (shown as it is)."""
+
+OLLABRIDGE_CLOUD_BASE = "https://app.ollabridge.com/v1"
+OLLABRIDGE_UA = "bot-mmorpg-ai-launcher/1.0"
+
+
+def _ollabridge_local_base() -> str:
+    import ipaddress
+    import urllib.parse
+
+    base = (os.environ.get("OLLABRIDGE_URL") or os.environ.get("BOTMMO_OLLABRIDGE_LOCAL_URL") or OLLABRIDGE_LOCAL_DEFAULT)
+    base = base.strip().rstrip("/")
+    host = urllib.parse.urlparse(base).hostname or ""
+    try:
+        loop = host == "localhost" or ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        loop = False
+    if not loop:
+        raise _SetupError("OllaBridge Local must run on this PC (a localhost address). Use OllaBridge Cloud for a server.")
+    return base
+
+
+def _ollabridge_cloud_key() -> str:
+    k = (os.environ.get("OLLABRIDGE_CLOUD_KEY") or os.environ.get("BOTMMO_OLLABRIDGE_CLOUD_KEY") or "").strip()
+    if k:
+        return k
+    pair = os.environ.get("BOTMMO_PAIR_FILE") or os.path.join(os.path.expanduser("~"), ".config", "botmmo", "pair.json")
+    try:
+        with open(pair, encoding="utf-8") as f:
+            return str(json.load(f).get("device_token") or "").strip()
+    except (OSError, ValueError, AttributeError):
+        return ""
+
+
+def _ollabridge_model(base: str, key: str) -> str:
+    """OLLABRIDGE_MODEL, else the first model the OllaBridge server lists (asked once per run)."""
+    m = os.environ.get("OLLABRIDGE_MODEL", "").strip()
+    if m:
+        return m
+    if base not in _latest:
+        headers = {"User-Agent": OLLABRIDGE_UA, "Accept": "application/json"}  # Cloudflare refuses Python's default
+        if key:
+            headers["Authorization"] = f"Bearer {key}"
+        req = urllib.request.Request(base + "/models", headers=headers)
+        with urllib.request.urlopen(req, timeout=15) as r:
+            ids = [x.get("id") for x in json.loads(r.read().decode("utf-8")).get("data") or [] if isinstance(x, dict)]
+        _latest[base] = next((i for i in ids if i), None)
+    if not _latest[base]:
+        raise _SetupError("OllaBridge lists no models yet. Add one in OllaBridge (for example with Ollama), then try again.")
+    return _latest[base]
+
+
 def _gemini_model() -> str:
     m = os.environ.get("GEMINI_MODEL", "")
     return m.strip() if _plain(m) else GEMINI_LATEST
 
 
 def _ai_request(provider: str, key: str, prompt: str, system: str) -> urllib.request.Request:
+    if provider in ("ollabridge", "ollabridge_cloud"):
+        base = OLLABRIDGE_CLOUD_BASE if provider == "ollabridge_cloud" else _ollabridge_local_base()
+        headers = {"User-Agent": OLLABRIDGE_UA}  # Cloudflare in front of OllaBridge Cloud refuses Python's default
+        if provider == "ollabridge_cloud":
+            headers["Authorization"] = f"Bearer {key}"
+        messages = [{"role": "system", "content": system}, {"role": "user", "content": prompt}]
+        body = {"model": _ollabridge_model(base, key if provider == "ollabridge_cloud" else ""), "messages": messages}
+        headers["Content-Type"] = "application/json"
+        return urllib.request.Request(base + "/chat/completions", data=json.dumps(body).encode("utf-8"), headers=headers)
     if provider == "openai":
         url = "https://api.openai.com/v1/chat/completions"
         headers = {"Authorization": f"Bearer {key}"}
@@ -344,9 +413,17 @@ def _ai_request(provider: str, key: str, prompt: str, system: str) -> urllib.req
 
 
 def _ask_ai(prompt: str, system: str) -> dict:
-    provider = "openai" if os.environ.get("AI_PROVIDER", "gemini") == "openai" else "gemini"
-    key = os.environ.get("OPENAI_API_KEY" if provider == "openai" else "GEMINI_API_KEY", "").strip()
+    chosen = os.environ.get("AI_PROVIDER", "gemini")
+    provider = chosen if chosen in ("openai", "ollabridge", "ollabridge_cloud") else "gemini"
+    if provider == "ollabridge":
+        key = "local"  # no key: the server is on this PC
+    elif provider == "ollabridge_cloud":
+        key = _ollabridge_cloud_key()
+    else:
+        key = os.environ.get("OPENAI_API_KEY" if provider == "openai" else "GEMINI_API_KEY", "").strip()
     if not key:
+        if provider == "ollabridge_cloud":
+            return {"ok": False, "error": "OllaBridge Cloud: pair this PC in Settings → AI Teacher (or paste the pairing code from app.ollabridge.com), or save your key in Settings."}
         return {"ok": False, "error": "API Key missing. Please configure settings."}
     try:
         request = _ai_request(provider, key, str(prompt), str(system))
@@ -362,7 +439,7 @@ def _ask_ai(prompt: str, system: str) -> dict:
                                              headers=dict(request.header_items()))
             with urllib.request.urlopen(request, timeout=60) as r:
                 data = json.loads(r.read().decode("utf-8"))
-        if provider == "openai":
+        if provider in ("openai", "ollabridge", "ollabridge_cloud"):
             text = data["choices"][0]["message"]["content"]
         else:
             text = data["candidates"][0]["content"]["parts"][0]["text"]
@@ -371,9 +448,13 @@ def _ask_ai(prompt: str, system: str) -> dict:
         if e.code == 429:
             return {"ok": False, "error": "Quota Exceeded (429). Free Tier limit reached."}
         return {"ok": False, "error": f"{provider} answered with error {e.code}."}
+    except _SetupError as e:
+        return {"ok": False, "error": str(e)}
     except (KeyError, IndexError, TypeError, ValueError):
         return {"ok": False, "error": f"{provider} sent an answer without text."}
     except OSError:
+        if provider == "ollabridge":
+            return {"ok": False, "error": "OllaBridge Local is not running on this PC. Start OllaBridge (with Ollama), or choose another provider in Settings."}
         return {"ok": False, "error": f"Could not reach {provider}. Check your internet connection."}
 
 
@@ -392,12 +473,18 @@ def ask_ai(prompt, system=""):
 def save_configuration(provider, api_key):
     """Save provider + key to .env. An empty key keeps the one already saved."""
     try:
-        names = {"gemini": "GEMINI_API_KEY", "openai": "OPENAI_API_KEY"}
+        names = {"gemini": "GEMINI_API_KEY", "openai": "OPENAI_API_KEY", "ollabridge_cloud": "OLLABRIDGE_CLOUD_KEY"}
         key = str(api_key or "").strip()
+        if provider == "ollabridge":  # Local needs no key: only the choice is saved
+            os.environ["AI_PROVIDER"] = provider
+            update_env_file("AI_PROVIDER", provider)
+            return True
         if provider not in names or not key.isprintable() or '"' in key:
             print("[Settings] Not saved: unknown provider or not a valid key.")
             return False
-        if not key and not os.environ.get(names[provider], "").strip():
+        if not key and not os.environ.get(names[provider], "").strip() and not (
+            provider == "ollabridge_cloud" and _ollabridge_cloud_key()
+        ):
             return False
 
         print(f"[Settings] Saving configuration. Provider: {provider}")

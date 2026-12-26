@@ -1154,9 +1154,10 @@
         <div class="form-group">
           <label class="form-label">LLM Intelligence Provider</label>
           <select class="form-select" id="settings-provider">
-            <option value="gemini">Google Gemini (Free/Fast)</option>
-            <option value="openai">OpenAI (Smart)</option>
-            <option value="local" disabled>Local LLaMA (Coming Soon)</option>
+            <option value="ollabridge">OllaBridge Local · free, private (suggested)</option>
+            <option value="ollabridge_cloud">OllaBridge Cloud · your OllaBridge account</option>
+            <option value="gemini">Google Gemini</option>
+            <option value="openai">OpenAI</option>
           </select>
         </div>
 
@@ -1281,7 +1282,7 @@
     // Global Config / State
     // -------------------------
     // The keys stay in Python (issue #97); this page only knows whether one is saved.
-    let aiConfig = { provider: "gemini", gemini_set: false, openai_set: false };
+    let aiConfig = { provider: "gemini", gemini_set: false, openai_set: false, ollabridge_set: true, ollabridge_cloud_set: false };
 
     // default game id
     const DEFAULT_GAME = "genshin_impact";
@@ -1558,7 +1559,14 @@
       const provider = document.getElementById('settings-provider').value;
       const input = document.getElementById('settings-api-key');
       input.value = "";
-      if (aiConfig[provider + '_set']) {
+      input.disabled = provider === 'ollabridge';
+      if (provider === 'ollabridge') {
+        input.placeholder = "No key needed: OllaBridge runs on your own PC (with Ollama).";
+      } else if (provider === 'ollabridge_cloud' && aiConfig.ollabridge_cloud_set) {
+        input.placeholder = "This PC is paired with OllaBridge (or a key is saved). Paste a key only to replace it.";
+      } else if (provider === 'ollabridge_cloud') {
+        input.placeholder = "Pair this PC in the desktop app (Settings → AI Teacher), or paste your OllaBridge key";
+      } else if (aiConfig[provider + '_set']) {
         input.placeholder = "•••••••• saved. Paste a new key to replace it.";
       } else if (provider === 'gemini') {
         input.placeholder = "Paste Gemini API Key (starts with AIza...)";
