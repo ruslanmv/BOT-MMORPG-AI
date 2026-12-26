@@ -14,7 +14,14 @@ other, one AI per lesson; the next lesson starts only when the one before passed
 player recognises (20-30 s), walked there and back again and again, with some deliberate mistakes that are corrected.
 That is the smallest walk that can be checked. Markers and different places come after it.
 
-**The simple way (connector tool `own_play`, or `devtools/own_play/launch.py`):** `record` (the player says yes to
+**One request for everything:** `own_play` with `what: lesson`, the game's program (`exe`), its window title and a lesson
+name. It opens the game, records pictures, keys, mouse and a video while the player walks from A to B, checks every
+recording, and when there is enough play and the game is closed it trains and writes `<data>/own_play/<lesson>-report.md`.
+Menus and standing still are cut from a copy before training; the originals stay as they are. Earlier recordings with the
+same lesson name count. The walk itself is the player's. Tested with a pretend game only so far; the video part and the
+opening of the game have not been tried with a real one.
+
+**The simple way, step by step (connector tool `own_play`, or `devtools/own_play/launch.py`):** `record` (the player says yes to
 Windows once, then holds W in the game: beep, play, beep; no window to click) → `status` → `check` → `train` →
 `result`. It is the app's own recorder and folder, so the recordings also show up in the app. Why it exists: a normal
 program can neither click in the app nor read keys when the game and the app run as administrator.

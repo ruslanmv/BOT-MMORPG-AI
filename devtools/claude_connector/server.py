@@ -2495,7 +2495,9 @@ def t_system_health(_: dict[str, Any]) -> Any:
 
 @tool(
     "own_play",
-    "Train on the player's OWN play of any game on this Windows PC, recorded by the app's recorder. what=record (the "
+    "Train on the player's OWN play of any game on this Windows PC, recorded by the app's recorder. what=lesson does the "
+    "whole chain from one request (exe = the game's program): open the game, record pictures, keys, mouse and video while "
+    "the player walks, check, train when the game is closed, write a report. Step by step: record (the "
     "player clicks Yes once, then each part starts when they hold W in the game; title = the game's window title, "
     "game = the lesson's name) -> status -> check (pictures, keys, camera, minutes) -> train (background, gentle) -> "
     "result. It never presses a key in a game. Guide: docs/own-play-lessons.md.",
@@ -2503,9 +2505,17 @@ def t_system_health(_: dict[str, Any]) -> Any:
         {
             "what": {
                 "type": "string",
-                "enum": ["record", "status", "check", "train", "result"],
+                "enum": [
+                    "lesson",
+                    "record",
+                    "status",
+                    "check",
+                    "train",
+                    "result",
+                ],
             },
             "title": {"type": "string"},
+            "exe": {"type": "string"},
             "game": {"type": "string"},
             "minutes": {"type": "number", "minimum": 0.5, "maximum": 30},
             "times": {"type": "integer", "minimum": 1, "maximum": 10},
@@ -2515,7 +2525,7 @@ def t_system_health(_: dict[str, Any]) -> Any:
 )
 def t_own_play(a: dict[str, Any]) -> Any:
     args = ["devtools/own_play/launch.py", a["what"]]
-    for k in ("title", "game", "minutes", "times"):
+    for k in ("title", "exe", "game", "minutes", "times"):
         if a.get(k) is not None:
             args += [f"--{k}", str(a[k])]
     cmd = [project_python(), str(REPO / args[0]), *args[1:]]
