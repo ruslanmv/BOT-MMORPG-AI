@@ -1,0 +1,37 @@
+{"start": 0, "player": "net", "arrived": true, "seconds": 72.3, "end": "arrived"}
+{"start": 0, "player": "hold W", "arrived": false, "seconds": 93.4, "end": "too far"}
+{"start": 0, "player": "fixed turn", "arrived": false, "seconds": 89.1, "end": "too far"}
+{"start": 1, "player": "net", "arrived": true, "seconds": 73.0, "end": "arrived"}
+{"start": 1, "player": "hold W", "arrived": false, "seconds": 90.5, "end": "too far"}
+{"start": 1, "player": "fixed turn", "arrived": false, "seconds": 77.5, "end": "too far"}
+{"start": 2, "player": "net", "arrived": true, "seconds": 73.1, "end": "arrived"}
+{"start": 2, "player": "hold W", "arrived": false, "seconds": 92.3, "end": "too far"}
+{"start": 2, "player": "fixed turn", "arrived": false, "seconds": 89.9, "end": "too far"}
+{"start": 3, "player": "net", "arrived": true, "seconds": 73.2, "end": "arrived"}
+{"start": 3, "player": "hold W", "arrived": false, "seconds": 96.6, "end": "too far"}
+{"start": 3, "player": "fixed turn", "arrived": false, "seconds": 80.4, "end": "too far"}
+{"start": 4, "player": "net", "arrived": true, "seconds": 74.1, "end": "arrived"}
+{"start": 4, "player": "hold W", "arrived": false, "seconds": 127.4, "end": "too far"}
+{"start": 4, "player": "fixed turn", "arrived": false, "seconds": 25.9, "end": "window gone"}
+{"start": 4, "player": "fixed turn", "arrived": false, "seconds": 78.3, "end": "too far"}
+{"start": 5, "player": "net", "arrived": true, "seconds": 72.2, "end": "arrived"}
+{"start": 5, "player": "hold W", "arrived": true, "seconds": 71.4, "end": "arrived"}
+{"start": 5, "player": "fixed turn", "arrived": false, "seconds": 94.3, "end": "too far"}
+{"start": 6, "player": "net", "arrived": true, "seconds": 72.5, "end": "arrived"}
+{"start": 6, "player": "hold W", "arrived": false, "seconds": 92.1, "end": "too far"}
+{"start": 6, "player": "fixed turn", "arrived": false, "seconds": 88.9, "end": "too far"}
+{"start": 7, "player": "net", "arrived": true, "seconds": 73.8, "end": "arrived"}
+{"start": 7, "player": "hold W", "arrived": false, "seconds": 93.4, "end": "too far"}
+{"start": 7, "player": "fixed turn", "arrived": false, "seconds": 88.6, "end": "too far"}
+{"start": 8, "player": "net", "arrived": true, "seconds": 72.7, "end": "arrived"}
+{"start": 8, "player": "hold W", "arrived": false, "seconds": 95.5, "end": "too far"}
+{"start": 8, "player": "fixed turn", "arrived": false, "seconds": 93.7, "end": "too far"}
+{"start": 9, "player": "net", "arrived": true, "seconds": 72.9, "end": "arrived"}
+{"start": 9, "player": "hold W", "arrived": false, "seconds": 119.3, "end": "too far"}
+{"start": 9, "player": "fixed turn", "arrived": false, "seconds": 92.3, "end": "too far"}
+{"start": 10, "player": "net", "arrived": false, "seconds": 136.5, "end": "too far"}
+{"start": 10, "player": "hold W", "arrived": false, "seconds": 93.3, "end": "too far"}
+{"start": 10, "player": "fixed turn", "arrived": false, "seconds": 88.6, "end": "too far"}
+{"start": 11, "player": "net", "arrived": true, "seconds": 73.3, "end": "arrived"}
+{"start": 11, "player": "hold W", "arrived": false, "seconds": 90.5, "end": "too far"}
+{"start": 11, "player": "fixed turn", "arrived": false, "seconds": 77.9, "end": "too far"}
