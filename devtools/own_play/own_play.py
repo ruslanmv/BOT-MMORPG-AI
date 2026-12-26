@@ -41,6 +41,18 @@ def find(data: Path, game: str) -> list:
     return sorted(out, key=lambda x: float(x[1].get("created_at", 0)))
 
 
+def useful(active, cursor):
+    """Which pictures teach something: the player did something within 2 s, and no menu or map was open within 1 s.
+    A game that always shows the mouse cursor has no such sign for menus, so there only the first rule counts."""
+    import numpy as np
+
+    def near(x, n):
+        return np.convolve(x.astype(int), np.ones(2 * n + 1, int))[n:-n] > 0
+
+    keep = near(active, 20)
+    return keep if cursor.mean() > 0.8 else keep & ~near(cursor > 0, 10)
+
+
 def look(data: Path, dataset_id: str) -> dict:
     """Numbers that show whether one recording is usable, and what is wrong in plain words."""
     import numpy as np
@@ -66,11 +78,15 @@ def look(data: Path, dataset_id: str) -> dict:
         for n, c in zip(names, (arr.actions | (arr.presses > 0)).sum(0))
         if c and n != "idle"
     }
-    turned = float((np.abs(arr.mouse[:, 2:4] - 0.5) > 0.002).any(1).mean())
+    turning = (np.abs(arr.mouse[:, 2:4] - 0.5) > 0.002).any(1)
+    turned = float(turning.mean())
+    played = (arr.actions[:, [n != "idle" for n in names]] > 0).any(1) | (arr.presses.sum(1) > 0)  # fmt: skip
+    use = useful(played | turning, arr.cursor)
     dark = float((np.asarray(bright) < 4).mean())
     r = {
         "id": dataset_id,
         "minutes": round(len(arr.mouse) / PER_MINUTE, 1),
+        "useful_minutes": round(float(use.sum()) / PER_MINUTE, 1),
         "black_pictures": round(dark, 2),
         "still_pictures": round(still / max(1, pictures), 2),
         "camera_moving": round(turned, 2),
@@ -93,13 +109,18 @@ def look(data: Path, dataset_id: str) -> dict:
             "the camera never turned: play with the mouse, not with a controller"
         )
     r["problems"] = wrong
+    r["notes"] = []
+    if use.mean() < 0.75:
+        r["notes"].append(
+            f"{round(100 * (1 - float(use.mean())))}% of it is standing still or menus and does not count"
+        )
     return r
 
 
 def check(data: Path, game: str) -> dict:
     rows = [look(data, d) for d, _ in find(data, game)]
     good = [r for r in rows if not r["problems"]]
-    minutes = round(sum(r["minutes"] for r in good), 1)
+    minutes = round(sum(r["useful_minutes"] for r in good), 1)
     return {
         "game": game,
         "recordings": rows,

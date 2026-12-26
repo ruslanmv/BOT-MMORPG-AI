@@ -127,3 +127,15 @@ def test_launcher_refuses_odd_names_and_builds_a_safe_command(tmp_path):
     args = la.recorder_args("My Game", "walk", 10, 4, tmp_path, tmp_path / "l")
     assert args[args.index("--seconds") + 1] == "600" and args[args.index("--times") + 1] == "4"  # fmt: skip
     assert la.lines(tmp_path / "none") == []
+
+
+def test_standing_still_and_menus_do_not_count_as_play():
+    # 2026-12-26: a 6.4 minute recording held 2.9 minutes of walking, and the check had called all of it good
+    t = _tool()
+    active, cursor = np.zeros(1000, bool), np.zeros(1000, np.uint8)
+    active[:400] = True
+    cursor[200:220] = 1
+    use = t.useful(active, cursor)
+    assert use[:190].all() and not use[195:225].any() and use[231:400].all()
+    assert not use[421:].any()  # stood still
+    assert t.useful(active, np.ones(1000, np.uint8))[:400].all()  # cursor always shown

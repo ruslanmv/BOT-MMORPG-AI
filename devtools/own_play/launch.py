@@ -53,6 +53,15 @@ def lines(log: Path) -> list:
     ]
 
 
+def alive(pid) -> bool:
+    """One process only: `tasklist /v` of everything took over a minute while a game ran (2026-12-26)."""
+    if not str(pid or "").isdigit():
+        return False
+    r = subprocess.run(["tasklist", "/fi", f"PID eq {pid}", "/nh", "/fo", "csv"], capture_output=True, text=True,
+                       errors="replace", timeout=30)  # fmt: skip
+    return f'"{pid}"' in r.stdout
+
+
 def record(
     title: str, game: str, minutes: float, times: int, data: Path, python: str
 ) -> dict:
@@ -61,12 +70,9 @@ def record(
     log = folder(data) / "record.jsonl"
     args = subprocess.list2cmdline(recorder_args(title, game, minutes, times, data, log))  # fmt: skip
     # opened for appending by one recorder at a time: a second one would save the same play twice
-    r = subprocess.run(["tasklist", "/v", "/fo", "csv"], capture_output=True, text=True, errors="replace")  # fmt: skip
     old = lines(log)
-    if r.returncode == 0 and old and old[-1].get("phase") in ("waiting", "recording"):
-        pid = str(old[0].get("pid", ""))
-        if pid and f'"{pid}"' in r.stdout:
-            raise ValueError("a recorder is already waiting or recording")
+    if old and old[-1].get("phase") in ("waiting", "recording") and alive(old[0].get("pid")):  # fmt: skip
+        raise ValueError("a recorder is already waiting or recording")
     log.write_text("", encoding="utf-8")
     ps = ("Start-Process -FilePath $env:OWN_PLAY_PY -ArgumentList $env:OWN_PLAY_ARGS -Verb RunAs"
           " -WindowStyle Hidden -ErrorAction Stop")  # fmt: skip

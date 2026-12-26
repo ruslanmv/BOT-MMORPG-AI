@@ -59,13 +59,13 @@ def main(argv=None) -> int:
     sys.path.insert(0, str(HERE.parents[1] / "windows_pc"))
     import gentle
 
-    a.parallel = gentle.on_owner_pc("StarCraft II games", a.parallel, 3)
     model = Path(a.model).resolve()
     sha = hashlib.sha256((model / "model.pth").read_bytes()).hexdigest()
     if len(a.frozen) < 12 or not sha.startswith(a.frozen):
         raise SystemExit(
             f"refused: model sha256 {sha[:16]} is not the frozen {a.frozen}"
         )
+    a.parallel = gentle.on_owner_pc("StarCraft II games", a.parallel, 3)
     # absolute: games run with cwd=out, so a relative path would nest out/out (PC, 2026-12-24)
     out = Path(a.out).resolve()
     out.mkdir(parents=True, exist_ok=True)

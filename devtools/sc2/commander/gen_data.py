@@ -44,10 +44,10 @@ def main(argv=None) -> int:
     sys.path.insert(0, str(HERE.parents[1] / "windows_pc"))
     import gentle
 
-    a.parallel = gentle.on_owner_pc("StarCraft II games", a.parallel, 3)
     bad = [m for m in a.maps if m in FINAL_MAPS]
     if bad:
         raise SystemExit(f"final-test maps are never used for training: {bad}")
+    a.parallel = gentle.on_owner_pc("StarCraft II games", a.parallel, 3)
 
     def run(j):
         cmd = [sys.executable, str(HERE / "play.py"), "--map", j["map"], "--race", j["race"], "--difficulty",
