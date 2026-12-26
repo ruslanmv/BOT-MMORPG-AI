@@ -344,7 +344,7 @@ class Lesson:
         with open(self.work / "log.jsonl", "a", encoding="utf-8") as f:
             f.write(line + "\n")
 
-    def measure(self, walks: int = 3) -> None:
+    def measure(self, walks: int = 3, timed: bool = True) -> None:
         """One good walk by the game's path finder gives the line; then the teacher must walk it every time."""
         if "teacher_s" in self.state:
             return
@@ -373,7 +373,7 @@ class Lesson:
             raise SystemExit(
                 "the teacher cannot walk this route every time: choose another"
             )
-        if not 30 <= statistics.median(took) <= 120:
+        if timed and not 30 <= statistics.median(took) <= 120:
             raise SystemExit(f"{took} s: the rule asks for 30-120 s, choose another")
         self.state.update(teacher_s=statistics.median(took), line=line)
         self.save()
@@ -524,7 +524,7 @@ def probe(a) -> int:
         le.save()
     if a.other and "unseen route" not in out:
         ot = Lesson(le.work / "other", json.loads(Path(a.other).read_text(encoding="utf-8")))  # fmt: skip
-        ot.measure()
+        ot.measure(timed=False)  # the time rule is for the route of the final
         won = ot.test({"net": net}, PRACTICE_SEED, 5, lambda r: le.say(probe="unseen route", end=r["end"], s=r["s"], left_m=r["left_m"]))  # fmt: skip
         out["unseen route"] = {"of": 5, "arrived": won["net"]}
         le.save()
