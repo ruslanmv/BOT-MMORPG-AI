@@ -42,3 +42,8 @@ It is a program with rules, not a neural network. About 17 numbers in it (how ma
 - Builders stay at work when three of our guns are near, and the nearest mines get their own guns: 18.2 on the same four seeds
   (14.8 on three seeds without guns at the mines). One of the four still fell at 5.7.
 - `train.py` practises on seeds 1000-1007 (3 seeds first, then all 8).
+- 2026-12-26, 1.8 hours of `train.py` (52 tries): 18.4 -> 20.8 minutes on seeds 1000-1007, the seeds used to choose it. More number tuning will not reach 30.
+- **Why bases fall near minute 18:** the game's wave formula grows with time and with the number of living nests (about 14 by then), tougher
+  aliens arrive at minute 18, and our mines (2-6) and power (11-14 panels) stop growing. The bot never attacked a nest.
+- Next version (written, still being tried in practice): a small squad hunts the nests it has seen between waves and defends at home during them;
+  the power target grows with time.
