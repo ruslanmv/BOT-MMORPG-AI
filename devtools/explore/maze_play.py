@@ -154,7 +154,7 @@ class Explorer:
         self.hold("w", CORRIDOR + max(-1.2, min(1.2, off)))
         time.sleep(0.15)
         after = self.see()[2]
-        return not (before < TRUST and after > before - 1.2)
+        return not (before < TRUST and after > before - 0.7)
 
     def step(self) -> str:
         """Look, remember, decide, walk one corridor."""
