@@ -331,6 +331,7 @@ class _SetupError(Exception):
     """A setup problem the player can fix (shown as it is)."""
 
 OLLABRIDGE_CLOUD_BASE = "https://app.ollabridge.com/v1"
+OLLABRIDGE_UA = "bot-mmorpg-ai-launcher/1.0"
 
 
 def _ollabridge_local_base() -> str:
@@ -367,7 +368,10 @@ def _ollabridge_model(base: str, key: str) -> str:
     if m:
         return m
     if base not in _latest:
-        req = urllib.request.Request(base + "/models", headers={"Authorization": f"Bearer {key}"} if key else {})
+        headers = {"User-Agent": OLLABRIDGE_UA, "Accept": "application/json"}  # Cloudflare refuses Python's default
+        if key:
+            headers["Authorization"] = f"Bearer {key}"
+        req = urllib.request.Request(base + "/models", headers=headers)
         with urllib.request.urlopen(req, timeout=15) as r:
             ids = [x.get("id") for x in json.loads(r.read().decode("utf-8")).get("data") or [] if isinstance(x, dict)]
         _latest[base] = next((i for i in ids if i), None)
@@ -384,7 +388,9 @@ def _gemini_model() -> str:
 def _ai_request(provider: str, key: str, prompt: str, system: str) -> urllib.request.Request:
     if provider in ("ollabridge", "ollabridge_cloud"):
         base = OLLABRIDGE_CLOUD_BASE if provider == "ollabridge_cloud" else _ollabridge_local_base()
-        headers = {"Authorization": f"Bearer {key}"} if provider == "ollabridge_cloud" else {}
+        headers = {"User-Agent": OLLABRIDGE_UA}  # Cloudflare in front of OllaBridge Cloud refuses Python's default
+        if provider == "ollabridge_cloud":
+            headers["Authorization"] = f"Bearer {key}"
         messages = [{"role": "system", "content": system}, {"role": "user", "content": prompt}]
         body = {"model": _ollabridge_model(base, key if provider == "ollabridge_cloud" else ""), "messages": messages}
         headers["Content-Type"] = "application/json"

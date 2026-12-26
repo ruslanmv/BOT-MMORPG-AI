@@ -41,6 +41,10 @@ TEACHERS = {
 }
 
 
+class PairBody(BaseModel):
+    code: str
+
+
 class PlanBody(BaseModel):
     selection: dict[str, Any]
 
@@ -420,7 +424,13 @@ def make_router(
         try:
             return fn(*args)
         except GatewayError as e:
-            status = 401 if e.code == "not_signed_in" else 502
+            status = (
+                401
+                if e.code == "not_signed_in"
+                else 400
+                if e.code in ("bad_pairing_code", "pairing_failed")
+                else 502
+            )
             raise HTTPException(
                 status_code=status, detail={"code": e.code, "error": str(e)}
             ) from e
@@ -437,6 +447,18 @@ def make_router(
 
         return await asyncio.to_thread(
             _account_call, account.start_signin, ollabridge_transport
+        )
+
+    @router.post("/ollabridge/pair")
+    async def ollabridge_pair(
+        body: PairBody, x_auth_token: Optional[str] = Header(default=None)
+    ):
+        """Pair this PC with the code shown on app.ollabridge.com ("Pair a device")."""
+        _auth(x_auth_token, expected_token)
+        import asyncio
+
+        return await asyncio.to_thread(
+            _account_call, account.pair_with_code, body.code, ollabridge_transport
         )
 
     @router.get("/ollabridge/signin")

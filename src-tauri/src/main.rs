@@ -4032,6 +4032,8 @@ fn normalize_provider(p: &str) -> String {
 const OLLABRIDGE_LOCAL_DEFAULT: &str = "http://localhost:11435/v1";
 /// OllaBridge Cloud: the user's own account (a key saved in Settings, or the device signed in from Premium).
 const OLLABRIDGE_CLOUD_BASE: &str = "https://app.ollabridge.com/v1";
+/// OllaBridge Cloud sits behind Cloudflare, which refuses requests without a User-Agent (found in a live test).
+const OLLABRIDGE_UA: &str = "bot-mmorpg-ai/1.0";
 
 fn is_loopback_url(url: &str) -> bool {
     let rest = url.trim().strip_prefix("http://").or_else(|| url.trim().strip_prefix("https://")).unwrap_or("");
@@ -4084,7 +4086,7 @@ async fn ollabridge_model(app: &AppHandle, http: &Client, base: &str, key: Optio
     if is_plain_model_name(&configured) {
         return Ok(configured.trim().to_string());
     }
-    let mut req = http.get(format!("{}/models", base)).timeout(Duration::from_secs(15));
+    let mut req = http.get(format!("{}/models", base)).header("User-Agent", OLLABRIDGE_UA).timeout(Duration::from_secs(15));
     if let Some(k) = key {
         req = req.bearer_auth(k);
     }
@@ -4136,7 +4138,8 @@ async fn ai_chat(
                 { "role": "user", "content": user_msg }
             ]
         });
-        let mut req = http.post(format!("{}/chat/completions", base)).timeout(Duration::from_secs(120)).json(&body);
+        let mut req = http.post(format!("{}/chat/completions", base)).header("User-Agent", OLLABRIDGE_UA)
+            .timeout(Duration::from_secs(120)).json(&body);
         if let Some(k) = key.as_deref() {
             req = req.bearer_auth(k);
         }
@@ -5004,6 +5007,7 @@ fn premium_route_allowed(method: &str, path: &str) -> bool {
         // Optional "Sign in with OllaBridge": the device token stays in the sidecar.
         ("GET", ["ollabridge", "account"]) | ("DELETE", ["ollabridge", "account"]) => true,
         ("POST", ["ollabridge", "signin"]) | ("GET", ["ollabridge", "signin"]) => true,
+        ("POST", ["ollabridge", "pair"]) => true, // pair with the code shown on app.ollabridge.com
         ("GET", ["ollabridge", "models"]) => true,
         // Capture card chosen in Settings.
         ("GET", ["capture", "devices"]) | ("GET", ["capture", "selected"]) => true,
@@ -7505,6 +7509,7 @@ mod tests {
         assert!(premium_route_allowed("DELETE", "/premium/ollabridge/account"));
         assert!(premium_route_allowed("POST", "/premium/ollabridge/signin"));
         assert!(premium_route_allowed("GET", "/premium/ollabridge/signin"));
+        assert!(premium_route_allowed("POST", "/premium/ollabridge/pair"));
         assert!(premium_route_allowed("GET", "/premium/ollabridge/models"));
         assert!(premium_route_allowed("GET", "/premium/capture/devices"));
         assert!(premium_route_allowed("GET", "/premium/capture/selected"));
