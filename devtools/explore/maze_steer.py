@@ -32,15 +32,17 @@ from maze_eyes import Eyes, tensor  # noqa: E402
 RIGHT = (3, 2, 0, 1)  # which way is on the right when it looks east, west, north, south
 CORRIDOR, TICK, SPEED = 3.0, 0.1, 4.0  # metres, seconds per decision, metres per second
 FULL = TICK * SPEED  # the furthest one decision can go
+SIGHT = 1.2  # it says how far the next place is, up to this
+LEAD = 0.33  # metres it still rolls on between seeing and stopping (measured in the game, 13 corridors)
 
 
 def teacher(done: float, side: float, turned: float, is_open: bool):
-    """The right move: metres ahead, metres to the right, degrees to the right, shut?
+    """The right move: metres still to go (up to ``SIGHT``), metres to the right, degrees to the right, shut?
 
     done: metres from the middle of the place it left; side: metres right of the corridor's middle; turned: degrees it
     looks too far right.
     """
-    ahead = min(FULL, max(0.0, CORRIDOR - done)) if is_open else 0.0
+    ahead = min(SIGHT, max(0.0, CORRIDOR - done)) if is_open else 0.0
     return (
         ahead,
         float(np.clip(-side, -FULL, FULL)),
@@ -61,7 +63,7 @@ class Steer(nn.Module):
         """steps: metres it believes it walked from its own keys."""
         h = self.body(x).flatten(1)
         y = self.head(torch.cat([h, steps[:, None] / CORRIDOR], 1))
-        return torch.stack([y[:, 0] * FULL, y[:, 1] * FULL, y[:, 2] * 15, y[:, 3]], 1)
+        return torch.stack([y[:, 0] * SIGHT, y[:, 1] * FULL, y[:, 2] * 15, y[:, 3]], 1)
 
 
 # ---------------------------------------------------------------------- recording
@@ -228,7 +230,8 @@ def train(a) -> int:
 
 
 def cost(y, want):
-    move = F.smooth_l1_loss(y[:, :2] / FULL, want[:, :2] / FULL, beta=0.1)
+    scale = torch.tensor([SIGHT, FULL])
+    move = F.smooth_l1_loss(y[:, :2] / scale, want[:, :2] / scale, beta=0.1)
     return (
         2 * move
         + F.smooth_l1_loss(y[:, 2] / 15, want[:, 2] / 15, beta=0.1)
@@ -273,15 +276,27 @@ class Walker:
     def walk(self, on_tick=None) -> tuple:
         """(got there, metres it believes it walked)."""
         walked, still, shut, down, t0 = 0.0, 0, 0, None, time.perf_counter()
+        pushing, before = 0, []
         next_tick = last = t0
         try:
             while time.perf_counter() - t0 < 2.5:
+                pic = self.see()
                 with torch.no_grad():
                     ahead, side, turn, wall = self.net(
-                        tensor(self.see()[None]),
+                        tensor(pic[None]),
                         torch.tensor([walked], dtype=torch.float32),
                     )[0].tolist()
                 shut = shut + 1 if wall > 0 else 0
+                ahead = min(
+                    FULL, ahead - LEAD, CORRIDOR + 0.6 - walked
+                )  # brake early; never past the next place
+                picture = pic.astype(np.int16)
+                if pushing >= 4 and np.abs(picture - before[0]).mean() < 1.0:
+                    return (
+                        False,
+                        walked,
+                    )  # it pushes and the picture stands still: it hangs somewhere
+                before = [*before[-3:], picture]
                 still = still + 1 if ahead < 0.07 and abs(side) < 0.12 else 0
                 if on_tick:
                     on_tick(walked, (ahead, side, turn, wall))
@@ -298,6 +313,7 @@ class Walker:
                     keys["d" if side > 0 else "a"] = min(1.0, abs(side) / FULL)
                 walked += min(FULL, ahead) if "w" in keys else 0.0
                 down = self.press(keys, down or set(), next_tick)
+                pushing = pushing + 1 if "w" in keys else 0
                 now = time.perf_counter()
                 self.took.append(now - last)
                 last = now

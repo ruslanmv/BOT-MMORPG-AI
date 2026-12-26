@@ -151,8 +151,11 @@ class Explorer:
             if back < TRUST
             else 0.0
         )
+        still = self.picture().astype(np.int16)
         self.hold("w", CORRIDOR + max(-1.2, min(1.2, off)))
         time.sleep(0.15)
+        if np.abs(self.picture() - still).mean() < 1.0:
+            return False  # the picture did not change: it hangs somewhere
         after = self.see()[2]
         return not (before < TRUST and after > before - 0.7)
 

@@ -19,8 +19,8 @@ from maze import STEP, Maze  # noqa: E402
 def test_the_teacher_walks_to_the_middle_of_the_next_place(done, side, turned):
     for _ in range(12):  # 1.2 seconds
         ahead, right, turn, shut = S.teacher(done, side, turned, True)
-        assert not shut and 0 <= ahead <= S.FULL and abs(right) <= S.FULL
-        done, side, turned = done + ahead, side + right, turned + turn
+        assert not shut and 0 <= ahead <= S.SIGHT and abs(right) <= S.FULL
+        done, side, turned = done + min(ahead, S.FULL), side + right, turned + turn
     assert done == pytest.approx(S.CORRIDOR) and abs(side) < 1e-6 and abs(turned) < 1e-6
 
 
@@ -62,3 +62,19 @@ def test_keys_are_held_for_their_share_of_a_decision():
 def test_only_training_and_check_mazes_are_recorded(tmp_path):
     with pytest.raises(SystemExit):
         S.main(["record", "--seeds", "33001-33002", "--out", str(tmp_path)])
+
+
+def test_it_notices_that_it_hangs_on_a_corner():
+    class Game:
+        def key_down(self, k):
+            pass
+
+        key_up = key_down
+
+    class Net(S.nn.Module):
+        def forward(self, _x, _steps):
+            return S.torch.tensor([[1.2, 0.0, 0.0, -5.0]])  # "keep walking"
+
+    same = np.full((90, 160, 3), 90, np.uint8)
+    there, walked = S.Walker(Game(), None, Net(), lambda: same).walk()
+    assert not there and walked < 2.5
