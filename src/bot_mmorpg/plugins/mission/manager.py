@@ -29,16 +29,41 @@ NO_PROGRESS = 40  # decisions without any progress: try a recovery
 
 class MissionManager:
     def __init__(self, world_factory: Callable[[], MissionWorld] = MissionWorld, memory_path: Optional[Path] = None,
-                 event_counter: Optional[Callable] = None):  # fmt: skip
-        """event_counter(frames_so_far) -> claimed count of the goal event, from pictures only (optional)."""
+                 event_counter: Optional[Callable] = None, game_id: str = "mission_sim", switched_on: bool = False,
+                 owner_named: bool = False):  # fmt: skip
+        """event_counter(frames_so_far) -> claimed count of the goal event, from pictures only (optional).
+        game_id: which game the world is. The manager plays it only if game_profiles/permissions.json lets the AI press
+        keys there (execute), with the player's switch (switched_on) or the owner's exact naming (owner_named)."""
         self.world_factory, self.memory_path, self.event_counter = (
             world_factory,
             memory_path,
             event_counter,
         )
+        self.game_id, self.switched_on, self.owner_named = (
+            game_id,
+            switched_on,
+            owner_named,
+        )
+
+    def _allowed(self) -> None:
+        from bot_mmorpg.config import game_permissions as gp
+
+        if gp.can(
+            self.game_id,
+            "execute",
+            switched_on=self.switched_on,
+            owner_named=self.owner_named,
+        ):
+            return
+        level = gp.for_game(self.game_id)["execute"].level
+        hint = {"owner": "; only the owner can allow it, by naming this game", "ask": "; switch it on for this game first"}  # fmt: skip
+        raise PermissionError(
+            f"the AI may not play {self.game_id} (execute = {level!r} in game_profiles/permissions.json){hint.get(level, '')}"
+        )
 
     def run(self, spec: MissionSpec, player, resume: bool = True) -> Report:
         spec.validate()
+        self._allowed()
         mem = (
             MissionMemory.load(self.memory_path)
             if (resume and self.memory_path)
