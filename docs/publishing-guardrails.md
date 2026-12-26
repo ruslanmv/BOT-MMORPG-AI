@@ -13,7 +13,9 @@ under that game's terms of service; the project does not publish, distribute or 
 those games and is not responsible for how individuals use the app with them.
 
 Our own development sessions follow `CLAUDE.md`: they may train locally on recorded gameplay of any game, but
-never send bot input into online games whose rules forbid bots, never read game memory and never touch GTA Online.
+send bot input into a game whose rules forbid bots only when the owner names that exact game on their own PC and
+account, at their own risk, single player (owner, 2026-12-26; `docs/pc-control.md`). They never read game memory, never
+work around a game's protection and never touch GTA Online, and they publish nothing for those games.
 
 ## Four categories (every game has one: `devtools/next_games/rights.py`)
 
