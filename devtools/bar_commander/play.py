@@ -56,6 +56,7 @@ DEFAULTS = {
     "air_energy": 150,  # extra energy for it
     "air_patience": 60,  # seconds the bombers wait for the scout before they try the last known place
     "hold": 1500,  # tanks worth this much are enough while the air force is built
+    "gunships": 0,  # 1 = the air force uses gunships instead of bombers
     "air_edge": 1,  # 1 = bombers fly round the edge of the map, 0 = straight
     "air_park": 700,  # waiting bombers stand this far behind the base
     "air_blind": 60,  # seconds before they bomb the last known place without seeing the commander

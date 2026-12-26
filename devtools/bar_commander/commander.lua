@@ -51,10 +51,10 @@ local function setup()
 	local names = side == "cor"
 		and { com = "corcom", mex = "cormex", solar = "corsolar", wind = "corwin", adv = "coradvsol", vp = "corvp", cv = "corcv",
 			light = "corgator", main = "corraid", siege = "corlevlr", scout = "corfav", llt = "corllt", radar = "corrad", nano = "cornanotc",
-			mstor = "cormstor", estor = "corestor", ap = "corap", eye = "corfink", bomber = "corshad" }
+			mstor = "cormstor", estor = "corestor", ap = "corap", eye = "corfink", bomber = "corshad", gunship = "corbw" }
 		or { com = "armcom", mex = "armmex", solar = "armsolar", wind = "armwin", adv = "armadvsol", vp = "armvp", cv = "armcv",
 			light = "armflash", main = "armstump", siege = "armjanus", scout = "armfav", llt = "armllt", radar = "armrad", nano = "armnanotc",
-			mstor = "armmstor", estor = "armestor", ap = "armap", eye = "armpeep", bomber = "armthund" }
+			mstor = "armmstor", estor = "armestor", ap = "armap", eye = "armpeep", bomber = "armthund", gunship = "armkam" }
 	for k, n in pairs(names) do D[k] = UnitDefNames[n] and UnitDefNames[n].id end
 	bx, _, bz = unitPos(u)
 	ex, ez = MAPX - bx, MAPZ - bz -- maps are mirrored: the enemy starts opposite us
@@ -401,17 +401,18 @@ local function factories(f_now)
 	end
 end
 
+local function striker() return P.gunships >= 0.5 and D.gunship or D.bomber end
 local function airForce(f)
 	if P.air < 1 then return end
 	local bombers = {}
-	for _, u in ipairs(Spring.GetTeamUnitsByDefs(me, D.bomber) or {}) do
+	for _, u in ipairs(Spring.GetTeamUnitsByDefs(me, striker()) or {}) do
 		if not Spring.GetUnitIsBeingBuilt(u) then bombers[#bombers + 1] = u end
 	end
 	local eyes = Spring.GetTeamUnitsByDefs(me, D.eye) or {}
 	local want = P.air * (1 + 0.4 * strikes)
 	for _, u in ipairs(Spring.GetTeamUnitsByDefs(me, D.ap) or {}) do
 		if not Spring.GetUnitIsBeingBuilt(u) and #(Spring.GetFactoryCommands(u, -1) or {}) < 1 then
-			give(u, -((#eyes < 1 and #bombers >= want - 1) and D.eye or D.bomber), {}, 0)
+			give(u, -((#eyes < 1 and #bombers >= want - 1) and D.eye or striker()), {}, 0)
 		end
 	end
 	-- the scout plane waits behind the base, flies out with the bombers and searches for the commander
@@ -757,6 +758,6 @@ function widget:GameFrame(f)
 		local dealt, taken = Spring.GetTeamDamageStats(me)
 		log(string.format("score dealt=%d taken=%d", dealt or 0, taken or 0))
 		log(string.format("minute=%d mines=%d workers=%d factories=%d bombers=%d guns=%d tanks=%d value=%d metal=%.1f bank=%d energy=%.0f mode=%s",
-			f / 1800, count(D.mex), count(D.cv), count(D.vp), count(D.bomber), count(D.llt), n, total, mIn, bank, eIn, mode))
+			f / 1800, count(D.mex), count(D.cv), count(D.vp), count(D.bomber) + count(D.gunship), count(D.llt), n, total, mIn, bank, eIn, mode))
 	end
 end
