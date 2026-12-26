@@ -88,6 +88,11 @@ for models of good, modern free games, and only on the owner's word. Models for
 commercial games (GTA, Genshin Impact, …) are never published: players train those
 themselves on their own PC with the same pipeline.
 
+**Our aim (owner, 2026-12-26):** "Create your own gaming AI. Teach it. Train it. Challenge it. Share it." A platform a
+15-year-old can use without code, honest enough for researchers: [docs/vision.md](docs/vision.md). Public results page
+(wins and fails, built from evidence): `devtools/benchmarks/build.py` -> `docs/benchmarks/results.json` ->
+`docs/benchmarks.html`; rebuild it after every final test.
+
 **Start here in a new session:** `docs/lessons-learned.md` (what worked, what failed, the honest-test process; add to it whenever you learn something), then `docs/claude-session-handoff.md` (rebuild the sandbox,
 gotchas, what works and what failed). To add a free game: `docs/adding-a-free-game.md`. First-person games: `docs/first-person-ai-kit.md` (reusable eyes, mouse, test runner; `devtools/first_person_kit/new_game.py`). Saved scripts: `devtools/ui_checks/` (Playwright
 UI checks and screenshots), `devtools/sim_games/batch/` (recording batches, AI-label
