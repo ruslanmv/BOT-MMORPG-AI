@@ -279,3 +279,17 @@ one final test decides.
 Not for driving and flying (SuperTuxKart, CarRacing, FlightGear): they follow a track or hold a course and need smooth
 steering, not a map. In open land there are no corridors, so "which ways are open" must be learned from pictures again; that is the
 main risk of steps 1 and 2.
+
+## The open landscape in Luanti, step 1: does it know a place again? (written 2026-12-26, before any recording)
+Real hills, trees and water of the game's own world maker, first person. A place is a point on a grid of 6 m; a way is **open** when
+6 m straight ahead can be walked (1 block up at most, 3 down, no water, no tree).
+
+| Set | World seeds |
+|---|---|
+| Training | 41001-41060 |
+| Check (never trained on) | 42001-42010 |
+| Practice / final (untouched) | 43001-43040 / 47001-47020 |
+
+**This step is good enough to go on when, on the check worlds:** the right place matches best in at least 80%, a place 6 m away is
+taken for it in at most 1% (at a limit chosen on the training worlds), and "is this way open" is right in at least 90%. Otherwise
+the pictures or the network change first; no map or walking before that.
