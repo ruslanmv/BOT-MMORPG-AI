@@ -133,6 +133,19 @@ class Maze:
                 return edge(a, b)
         return None
 
+    def edge_to_block(self, here: Cell, walked: Set[Edge]) -> Optional[Edge]:
+        """A corridor to close on the known way from here to the goal (only corridors it walked itself), never the first
+        one, and only if another way to the goal stays open. None if the goal is less than 4 corridors away."""
+        way = self.path(here, self.goal, self.links - walked)
+        if way is None or len(way) - 1 < 4:
+            return None
+        steps = [edge(a, b) for a, b in zip(way, way[1:])]
+        middle = len(steps) // 2
+        for e in sorted(steps[1:], key=lambda e: abs(steps.index(e) - middle)):
+            if self.path(here, self.goal, {e}):
+                return e
+        return None
+
     # ------------------------------------------------------------------ blocks
     @property
     def pitch(self) -> int:

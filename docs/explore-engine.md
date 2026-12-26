@@ -64,6 +64,12 @@ destination, for every player alike; so an engine whose run goes on may conclude
 destination. (2) The rerouting test takes the first 10 mazes from 37101 upward that have a second way to the destination
 (some mazes have none; this follows from the layout alone).
 
+Made exact on 2026-12-26, before any run with a blocked way in the game: the player explores (at least 2, at most 5
+minutes) until it has passed the destination and stands at least 4 corridors from it, by corridors it walked itself, with
+another way open. At that moment it gets the destination picture and a wall closes a corridor in the middle of its
+shortest known way (never the next one). It then has 3 minutes. A run in which this never happens counts as **not
+reached**. The player is told nothing about the wall. Every player is treated alike.
+
 ## The video (evidence, real gameplay, no staging)
 Gameplay beside the AI's live map: nodes, explored corridors, frontiers, dead ends, recognised places, the planned route
 and the current decision. Story, all in one run on a practice maze: empty map → explores → crossings → a dead end and back

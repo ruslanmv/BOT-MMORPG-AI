@@ -47,3 +47,22 @@ def test_a_blocked_corridor_leaves_another_way_and_blocks_are_consistent():
         cx, cz = z.centre(z.start)
         assert (round(cx), round(cz)) not in walls  # the start is inside a corridor
     assert found >= 10  # enough mazes with a real detour for the rerouting test
+
+
+def test_the_wall_closes_a_known_corridor_and_leaves_another_way():
+    from maze import Maze, edge
+
+    found = 0
+    for seed in range(39001, 39031):
+        m = Maze(seed)
+        walked = set(m.links)
+        for here in m.cells():
+            e = m.edge_to_block(here, walked)
+            if e is None:
+                continue
+            found += 1
+            way = m.path(here, m.goal)
+            steps = [edge(a, b) for a, b in zip(way, way[1:])]
+            assert e in steps[1:] and len(steps) >= 4 and m.path(here, m.goal, {e})
+        assert m.edge_to_block(m.start, set()) is None  # it knows no way yet
+    assert found > 100

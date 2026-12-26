@@ -22,6 +22,7 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "luanti_wood")]
+from maze import edge  # noqa: E402
 from maze_memory import BACK, STEP, Memory  # noqa: E402
 
 TURN = (
@@ -31,6 +32,7 @@ TURN = (
     90.0,
 )  # its own compass: "east" is where it looked at the start; degrees to the right
 RIGHT = (3, 2, 0, 1)  # which way is on its right when it looks east, west, north, south
+AFTER = 180.0  # seconds a run has left once it holds the destination picture (blocked-way test)
 CORRIDOR, SPEED, TO_WALL = (
     3.0,
     4.0,
@@ -64,6 +66,7 @@ class Explorer:
         )  # what the video shows: nothing the player doesn't know
         self.face, self.last, self.looks, self.moved = 0, None, 0, None
         self.hand.start()
+        self.met = 0  # how often it found a way shut
         self.legs = None
         if legs is not None:  # the learned walker instead of the hand-written rule
             from maze_steer import Walker
@@ -213,6 +216,7 @@ class Explorer:
         else:
             if self.mem is not None:
                 self.mem.blocked()
+            self.met += 1
             self.next, self.last, self.moved = self.here, None, 0
             self.say(event="blocked", way=way)
         return why
@@ -251,7 +255,15 @@ def settled(w, quiet=0.6, at_most=12.0):
 
 
 def referee(
-    w, eyes, maze, memory: bool, seconds: float, explore: float, out: Path, legs=None
+    w,
+    eyes,
+    maze,
+    memory: bool,
+    seconds: float,
+    explore: float,
+    out: Path,
+    legs=None,
+    reroute=False,
 ) -> dict:
     """Start, hand over the destination picture after ``explore`` seconds, end at the destination, score."""
     from PIL import Image
@@ -293,6 +305,7 @@ def referee(
 
     p = Explorer(w, eyes, memory, maze.seed, say, legs, film)
     reached, wrong, end, last_cell, wrong_moves = None, 0, "time", None, 0
+    walked, last_at, shut, told_at = set(), None, None, None
     try:
         while (t := time.time() - t0) < seconds:
             pos, cell = (
@@ -322,12 +335,26 @@ def referee(
                 )
                 + "\n"
             )
+            if last_at is not None and cell is not None and cell in maze.open(last_at):
+                walked.add(edge(last_at, cell))
+            last_at = cell or last_at
             if told and cell == maze.goal:
-                reached, end = round(t - explore, 1), "reached"
+                reached, end = round(t - told_at, 1), "reached"
                 break
             if not told and t >= explore:
-                told = True
-                p.goal(picture)
+                if (
+                    reroute
+                ):  # its known way must be long enough to close one corridor of it
+                    shut = maze.edge_to_block(cell, walked) if cell else None
+                    if shut is None and t >= seconds - AFTER:
+                        end = "never knew a way"
+                        break
+                if not reroute or shut:
+                    told, told_at = True, t
+                    if reroute:
+                        w.shut(shut)
+                        seconds = t + AFTER
+                    p.goal(picture)
             p.step()
             if memory:
                 wrong += (
@@ -339,7 +366,7 @@ def referee(
         film_log.close()
     t = time.time() - t0
     return {"maze": maze.seed, "map": memory, "end": end, "reached_after_s": reached, "seconds": round(t), "cells_seen": len(seen), "places_on_map": len(p.mem.places) if memory else None,
-            "place_mixups": wrong if memory else None, "wrong_moves": wrong_moves, "off_middle_m": round(float(np.mean(off)), 2), "stops": len(off), "legs": "learned" if legs is not None else "rule",
+            "shut": shut, "met_the_wall": p.met, "place_mixups": wrong if memory else None, "wrong_moves": wrong_moves, "off_middle_m": round(float(np.mean(off)), 2), "stops": len(off), "legs": "learned" if legs is not None else "rule",
             "ms_between_decisions": round(1000 * float(np.median(p.legs.took))) if p.legs and p.legs.took else None}  # fmt: skip
 
 
@@ -367,6 +394,11 @@ def main(argv=None) -> int:
         "--legs",
         help="steer.pt: the learned walker (ten decisions a second) instead of the walking rule",
     )
+    ap.add_argument(
+        "--reroute",
+        action="store_true",
+        help="blocked-way test: a wall closes its known way at the moment it gets the picture (use --seconds 480)",
+    )
     ap.add_argument("--display", default=":95")
     a = ap.parse_args(argv)
     lo, _, hi = a.seeds.partition("-")
@@ -392,7 +424,15 @@ def main(argv=None) -> int:
                 w.build(Maze(s))
                 time.sleep(1.5)
                 r = referee(
-                    w, eyes, w.maze, not a.no_map, a.seconds, a.explore, out, legs
+                    w,
+                    eyes,
+                    w.maze,
+                    not a.no_map,
+                    a.seconds,
+                    a.explore,
+                    out,
+                    legs,
+                    a.reroute,
                 )
                 print(json.dumps(r), flush=True)
                 with open(out / "results.jsonl", "a") as f:
