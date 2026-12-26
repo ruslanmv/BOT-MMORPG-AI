@@ -300,3 +300,71 @@ def test_ollabridge_local_and_cloud_in_the_chat(monkeypatch, tmp_path):
         assert html.index('value="ollabridge"') < html.index(
             'value="gemini"'
         )  # suggested first
+
+
+def test_ollabridge_cloud_is_set_up_with_a_pairing_code_not_a_key(
+    monkeypatch, tmp_path
+):
+    """Owner 2026-12-26: the simplest way for players: paste the code from app.ollabridge.com, no API key."""
+    import io
+    import urllib.request
+
+    m = _launcher_ai()
+    start = LAUNCHER.index("def _pair_ollabridge")
+    end = LAUNCHER.index("\n\n\n@eel.expose", start)
+    ns = vars(m)
+    ns["time"] = __import__("time")
+    exec(LAUNCHER[start:end], ns)  # noqa: S102 - our own source file
+    sent = []
+
+    class Resp(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    def fake_urlopen(req, timeout=0):
+        sent.append((req.full_url, json.loads(req.data), dict(req.header_items())))
+        return Resp(
+            json.dumps(
+                {"status": "ok", "device_token": "tok-1", "device_id": "dev-9"}
+            ).encode()
+        )
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setenv("BOTMMO_PAIR_FILE", str(tmp_path / "pair.json"))
+    assert (
+        ns["_pair_ollabridge"]("abc")["ok"] is False
+    )  # not 8 letters/digits: nothing sent
+    assert sent == []
+    r = ns["_pair_ollabridge"](" apgb-5775 ")
+    url, body, headers = sent[0]
+    assert (
+        r == {"ok": True, "device_id": "dev-9"}
+        and url.endswith("/device/pair-simple")
+        and body["code"] == "APGB5775"
+    )
+    assert headers["User-agent"].startswith(
+        "bot-mmorpg-ai"
+    )  # Cloudflare refuses Python's default
+    assert (
+        m._ollabridge_cloud_key() == "tok-1"
+    )  # the chat's OllaBridge Cloud now works without a key
+    for page in (
+        ROOT / "tauri-ui" / "index.html",
+        ROOT / "launcher" / "web" / "main.html",
+    ):
+        assert "app.ollabridge.com" in page.read_text(encoding="utf-8")
+    html = (ROOT / "tauri-ui" / "index.html").read_text(encoding="utf-8")
+    js = (ROOT / "tauri-ui" / "main.js").read_text(encoding="utf-8")
+    assert 'id="settings-pair-code"' in html and 'invoke("ollabridge_pair"' in js
+    assert (
+        'p === "ollabridge" || p === "ollabridge_cloud" ? "none"' in js
+    )  # no API key box for OllaBridge
+    rust = (ROOT / "src-tauri" / "src" / "main.rs").read_text(encoding="utf-8")
+    assert (
+        "async fn ollabridge_pair(" in rust
+        and "ollabridge_pair," in rust
+        and "/device/pair-simple" in rust
+    )
