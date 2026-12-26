@@ -70,3 +70,9 @@ line**. Anything less is a FAIL and is written down as one.
   12 whole quests in check worlds 1201 and 1202, and so does the straight line (`quest_choice.py`). The network with more
   quests done is chosen; a tie goes to round 4. The final test is only run if the chosen one does **at least 7 of 12 and
   at least 3 more than the straight line**; otherwise the final worlds stay unused and the network is improved first.
+- 2026-12-26 05:19, **choice by the rule above: no final test.** Whole quests done: round 4 7 of 12, round 2 7 of 12, straight
+  line 5 of 12. The chosen network (round 4, tie) reaches 7 but is only 2 ahead of the straight line, and 3 are asked for. The
+  final worlds stay ungenerated. Most failures are not about walking: no villager offered a quest within 10 minutes in 4 of 12
+  (round 4), 4 of 12 (round 2) and 6 of 12 (straight line). Of the quests they were given: 7 of 8, 7 of 8 and 5 of 6. So for
+  these mostly short quests walking is no longer the bottleneck, **finding a villager with work is**. Next: a better search
+  (ask more villagers, change town earlier), the same for every walker, and longer quests to tell the walkers apart.
