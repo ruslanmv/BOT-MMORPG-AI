@@ -52,6 +52,10 @@ Players:
 The three AIs learn from the same teacher recordings (180 training worlds), then one round of lessons from their own
 mistakes (the AI plays, the teacher says what it should have pressed: 90 more worlds).
 
+Honesty note (2026-12-26, before the full test ran): to see whether training worked at all, MobileNetV3 and
+MobileNetV3 + TCN were tried on 5 of the test worlds (950-954): 0 of 15 and 3 of 15 missions done. Nothing was changed
+because of that look. Any improved version is tested on **new worlds 1900-1959** instead, so that look cannot help it.
+
 RESULTS_PLACEHOLDER
 
 ## For developers
