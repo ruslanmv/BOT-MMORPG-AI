@@ -33,11 +33,24 @@
     return el("span", {"class": "ic"}, [s]);
   }
   function playIcon() { return svg("M8 5v14l11-7z", 14, true); }
-  function mediaOf(g) { return window.BotGallery.split(g, url); }
+  function mediaOf(g) {
+    const gallery = window.BotGallery.split(g, url);
+    // Some experiments publish one narrated clip as both evidence and tutorial.
+    if (g.tutorial) gallery.main = gallery.main.filter(m =>
+      m.kind !== "gameplay" || m.src !== url(g.tutorial.video));
+    return gallery;
+  }
   var LONG = 60;  // facts longer than this move to "AI performance & testing"
 
   function render(g) {
-    var gal = mediaOf(g), media = gal.main, t = g.tutorial;
+    var gal = mediaOf(g), t = g.tutorial;
+    var media = gal.main.filter(m => !m.img);
+    if (!media.length) media = gal.main;
+    if (g.id === "flightgear-play" && media.some(m => m.kind === "gameplay")) {
+      media.find(m => m.kind === "gameplay").src = g.links.ai + "/resolve/main/evidence.mp4";
+    }
+    var selected = params.get("clip") || (t ? "tutorial" : "gameplay");
+    var index = Math.max(0, media.findIndex(m => m.kind === selected));
     if (!media.length) return;  // keep the static block
     var video = el("video", {controls: "", playsinline: "", muted: "", preload: "metadata", crossorigin: "anonymous",
                              poster: media[0].poster, "aria-label": g.title + " video", "class": "store-video"});
@@ -53,7 +66,7 @@
     function full() { if (shot.requestFullscreen) shot.requestFullscreen().catch(function () {}); }
     shot.addEventListener("click", full);
     shot.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); full(); } });
-    var rail = el("div", {"class": "rail", role: "group", "aria-label": "Gameplay, tutorial and screenshots"});
+    var rail = el("div", {"class": "rail", role: "group", "aria-label": "Choose a video"});
     var chapters = el("ol", {"class": "chapters", "aria-label": "Tutorial chapters"});
     (t ? t.chapters : []).forEach(function (c) {
       var m = Math.floor(c[0] / 60), s = ("0" + (c[0] % 60)).slice(-2);
@@ -62,9 +75,9 @@
     });
     var times = {}, current = null;
     function thumb(m) {
-      var kids = [el("img", {loading: "lazy", src: m.poster, alt: "", width: "640", height: "360"})];
+      var kids = [el("img", {loading: "lazy", src: m.poster, "data-fallback": g.cover, alt: "", width: "640", height: "360"})];
       if (!m.img) {
-        kids.push(el("span", {"class": "cap"}, [playIcon(), el("span", {text: m.label})]));
+        kids.push(el("span", {"class": "cap"}, [playIcon(), el("span", {text: m.kind === "gameplay" && g.id === "flightgear-play" ? "Watch it fly" : m.label})]));
         if (m.duration) kids.push(el("span", {"class": "dur", text: m.duration}));
       }
       var b = el("button", {type: "button", "aria-pressed": "false",
@@ -85,7 +98,9 @@
       video.hidden = false; shot.hidden = true;
       if (current !== m.src) {
         current = m.src;
-        video.poster = m.poster;
+        failure.hidden = true;
+        video.poster = g.cover || m.poster;
+        history.replaceState(null, "", watchURL(g, m.kind));
         video.src = m.src;
         cur = m;
         if (m.cc && track.getAttribute("src") !== m.cc) track.setAttribute("src", m.cc);
@@ -110,7 +125,14 @@
       var tb = buttons.filter(function (x) { return x._m.kind === "tutorial"; })[0];
       if (tb) pick(tb._m, tb, +c.getAttribute("data-t"));  // chapters belong to the tutorial
     });
-    pick(media[0], buttons[0]);
+    var failure = el("p", {hidden: "", role: "status"});
+    video.addEventListener("error", function () {
+      failure.hidden = false;
+      failure.replaceChildren("Playback failed. ", el("a", {href: current, text: "Open the video directly ↗"}));
+    });
+    const extra = gal.extra.find(m => m.kind === selected);
+    if (extra) pick(extra, null);
+    else pick(media[index], buttons[index]);
 
     // compact facts beside the player; long explanations go to "AI performance & testing"
     var facts = el("dl", {"class": "facts"}), longFacts = el("dl", {"class": "facts long"});
@@ -136,7 +158,7 @@
     var clips = el("div", {"class": "clips"});
     gal.extra.forEach(function (m) {
       var b = el("button", {type: "button", "aria-label": "Play " + m.label + " in the player"},
-        [el("img", {loading: "lazy", src: m.poster, alt: "", width: "640", height: "360"}), el("span", {}, [playIcon(), el("span", {text: m.label})]),
+        [el("img", {loading: "lazy", src: m.poster, "data-fallback": g.cover, alt: "", width: "640", height: "360"}), el("span", {}, [playIcon(), el("span", {text: m.label})]),
          m.note || m.duration ? el("small", {text: [m.duration, m.note].filter(Boolean).join(" · ")}) : null]);
       b.addEventListener("click", function () {
         pick(m, null); video.play().catch(function () {});
@@ -161,7 +183,7 @@
 
     var side = el("aside", {"class": "store-side"}, [
       el("span", {"class": "badge " + (g.audience === "public" ? "ready" : "test"), style: "position:static", text: g.badge}),
-      el("h3", {text: g.title}),
+      
       el("p", {"class": "pitch", text: g.pitch}),
       el("div", {"class": "verdict"}, [el("b", {text: g.verdict.headline}), g.verdict.detail ? el("small", {text: g.verdict.detail}) : null]),
       facts,
@@ -171,15 +193,19 @@
     ]);
     var player = el("div", {"class": "player"}, [video, shot]);
     var store = el("div", {"class": "store", id: g.id === "supertuxkart" ? "stkStore" : "store-" + g.id, "data-game": g.id}, [
-      el("div", {"class": "crumbs", role: "navigation", "aria-label": "Breadcrumb"}, [el("a", {href: "#library", text: "Library"}), el("span", {text: " / "}),
+      el("div", {"class": "crumbs", role: "navigation", "aria-label": "Breadcrumb"}, [el("a", {href: "games.html#library", text: "Library"}), el("span", {text: " / "}),
         el("span", {"aria-current": "page", text: g.title.split(":")[0]})]),
-      el("div", {"class": "store-media"}, [player, rail, chapters]),
-      side,
-      el("div", {"class": "store-more"}, [perf, sys])
+      el("div", {"class": "store-media"}, [player, failure, el("h1", {text: g.title}), rail, chapters, perf, sys]),
+      side
     ]);
-    var old = holder.querySelector(".store");
-    if (old) old.parentNode.replaceChild(store, old); else holder.querySelector(".section-inner").appendChild(store);
-
+    var next = el("div", {"class": "next"}, [el("h2", {text: "Up next"})]);
+    listed.filter(x => x.id !== g.id).sort((a,b) => Number(b.genre === g.genre) - Number(a.genre === g.genre))
+      .slice(0, 5).forEach(x => next.appendChild(card(x)));
+    side.prepend(side.querySelector(".buy"));
+    side.appendChild(next);
+    holder.querySelector(".section-inner").replaceChildren(store);
+    document.title = g.title + " | BOT-MMORPG-AI";
+    store.querySelectorAll("img[data-fallback]").forEach(img => recover(img, img.dataset.fallback));
     var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var save = navigator.connection && navigator.connection.saveData;
     if (observer) observer.disconnect();
@@ -194,146 +220,87 @@
     }
   }
 
-  /* Library grid (Steam-style capsules), drawn from the same catalog; the static cards in
-   * games.html stay as the no-JavaScript fallback. Hover/focus plays a muted preview only on
-   * devices that hover, never with reduced motion or data saver. */
-  function previewOk() {
-    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    var hover = window.matchMedia && window.matchMedia("(hover: hover)").matches;
-    var save = navigator.connection && navigator.connection.saveData;
-    return hover && !reduce && !save;
+  const params = new URLSearchParams(location.search);
+  const runnable = new Set(Array.from(document.querySelectorAll("#runShelf article"), a => a.dataset.store));
+  let listed;
+
+  function watchURL(g, clip) {
+    return "games.html?watch=" + encodeURIComponent(g.id) + (clip ? "&clip=" + encodeURIComponent(clip) : "");
   }
+
+  function recover(img, fallback) {
+    function retry() {
+      if (fallback && (img.srcset || img.getAttribute("src") !== fallback)) {
+        img.removeAttribute("srcset");
+        img.src = fallback;
+      } else img.hidden = true;
+    }
+    img.addEventListener("error", retry);
+    if (img.complete && !img.naturalWidth) retry();
+  }
+
   function card(g) {
-    var gal = mediaOf(g), media = gal.main;
-    var preview = media.concat(gal.extra).filter(function (m) { return !m.cc && !m.img; })[0];
-    // loading must be set before src: a src set first starts the download at once, and lazy loading never applies
-    // a 640 px WebP for the small card when the catalog has one (the store page keeps the full-size picture)
-    var attrs = {loading: "lazy", decoding: "async", width: "640", height: "360", src: g.cover || (media[0] && media[0].poster), alt: g.title + " screenshot"};
-    if (g.cover_small) { attrs.srcset = g.cover_small + " 640w, " + g.cover + " 1280w"; attrs.sizes = "(max-width: 700px) 100vw, 360px"; }
-    var img = el("img", attrs);
-    var cover = el("div", {"class": "cover"}, [
-      el("a", {href: "#game=" + g.id, "aria-label": g.title + " store page"}, [img]),
-      el("span", {"class": "badge " + (g.audience === "public" ? "ready" : "test"), text: g.badge}),
-      g.needs_review ? el("span", {"class": "badge new", text: "🆕 New"}) : null,
-      (function () {
-        var vids = media.filter(function (m) { return !m.img; }).length + gal.extra.length, shots = (g.screenshots || []).length;
-        return el("span", {"class": "count", text: "🎞 " + vids + (vids === 1 ? " video" : " videos") + (shots ? " · 📷 " + shots : "")});
-      })()
-    ]);
-    if (preview && previewOk()) {
-      var v = el("video", {muted: "", loop: "", playsinline: "", preload: "none", "aria-hidden": "true", tabindex: "-1"});
-      v.muted = true;
-      cover.appendChild(v);
-      var on = function () { if (!v.src) v.src = preview.src; cover.classList.add("playing"); v.play().catch(function () {}); };
-      var off = function () { cover.classList.remove("playing"); v.pause(); };
-      cover.addEventListener("mouseenter", on); cover.addEventListener("mouseleave", off);
-      cover.addEventListener("focusin", on); cover.addEventListener("focusout", off);
+    var attrs = {loading: "lazy", decoding: "async", width: "640", height: "360", src: g.cover, alt: ""};
+    if (g.cover_small) {
+      attrs.srcset = g.cover_small + " 640w, " + g.cover + " 1280w";
+      attrs.sizes = "(max-width: 700px) 100vw, 340px";
     }
-    var acts = [el("a", {href: "#game=" + g.id, text: "▶ Watch"})];
-    if (g.tutorial) acts.push(el("a", {href: "#game=" + g.id, text: "🎓 Tutorial"}));
-    (g.media || []).forEach(function (m) {  // a second video about the same game (its own AI may not be released yet)
-      if (m.card_label && m.src) acts.push(el("a", {href: url(m.src), rel: "noopener", text: m.card_label}));
-    });
-    if (g.audience !== "public" && g.links.game && g.links.game !== g.links.ai) acts.push(el("a", {href: g.links.game, rel: "noopener", text: "Get the game"}));
-    if (g.links.ai) acts.push(el("a", {"class": "ai", href: g.links.ai, rel: "noopener", text: "Get the AI"}));
-    else if (g.links.game) acts.push(el("a", {href: g.links.game, rel: "noopener", text: "Get the game"}));
-    return el("article", {"class": "game", "data-genre": g.genre || "other", "data-store": g.id}, [
-      cover,
-      el("div", {"class": "body"}, [
-        el("h4", {}, [el("a", {href: "#game=" + g.id, text: g.title.split(":")[0]})]),
-        el("p", {text: g.card_line || g.pitch}),
-        el("div", {"class": "score", text: (g.kind === "experiment" ? "🧪 " : "🏆 ") + (g.score_line || g.verdict.headline)}),
-        el("div", {"class": "acts"}, acts)
-      ])
-    ]);
-  }
-  function renderLibrary() {
-    var shelf = document.getElementById("readyShelf");
-    if (!shelf) return;
-    var games = catalog.games.filter(function (g) { return g.listed !== false; });
-    if (!games.length) return;
-    var frag = document.createDocumentFragment();
-    games.forEach(function (g) { frag.appendChild(card(g)); });
-    shelf.textContent = "";
-    shelf.appendChild(frag);
-    shelf.setAttribute("data-rendered", "catalog");
-  }
-
-  /* Rotating Featured banner (Steam-style): featured, recommended and newly released games.
-   * Auto-rotates every 6 s; stops on hover/focus and never rotates with reduced motion. */
-  function renderBanner() {
-    var games = catalog.games.filter(function (g) {
-      return g.listed !== false && (g.featured || g.audience === "public" || g.needs_review);
-    });
-    if (!games.length) return;
-    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    var i = 0, timer = null;
-    var backdrop = el("img", {"class": "bn-bg", alt: ""});
-    var badge = el("span", {"class": "badge"}), title = el("h3"), line = el("p"), score = el("div", {"class": "score"});
-    var open = el("a", {"class": "btn btn-primary", text: "Open store page"});
-    var ai = el("a", {"class": "btn btn-secondary", rel: "noopener", text: "Get the AI"});
-    var thumbs = el("div", {"class": "bn-thumbs"});
-    var dots = el("div", {"class": "bn-dots", role: "group", "aria-label": "Choose a featured game"});
-    var live = el("div", {"class": "bn-text", "aria-live": "polite"}, [badge, title, line, score, el("div", {"class": "bn-acts"}, [open, ai])]);
-    function show(k, manual) {
-      i = (k + games.length) % games.length;
-      var g = games[i], shots = g.screenshots && g.screenshots.length ? g.screenshots : [g.cover];
-      backdrop.src = url(shots[0], true);
-      badge.className = "badge " + (g.audience === "public" ? "ready" : "test");
-      badge.textContent = g.needs_review ? "🆕 New" : g.badge;
-      title.textContent = g.title.split(":")[0];
-      line.textContent = g.card_line || g.pitch;
-      score.textContent = (g.kind === "experiment" ? "🧪 " : "🏆 ") + (g.score_line || g.verdict.headline);
-      open.href = "#game=" + g.id; ai.href = g.links.ai || g.links.game; ai.textContent = g.links.ai ? "Get the AI" : "Get the game";
-      thumbs.textContent = "";
-      shots.slice(0, 4).forEach(function (s) {
-        var b = el("button", {type: "button", "aria-label": "Show screenshot"}, [el("img", {loading: "lazy", src: url(s, true), alt: "", width: "640", height: "360"})]);
-        b.addEventListener("click", function () { backdrop.src = url(s, true); stop(); });
-        thumbs.appendChild(b);
-      });
-      Array.prototype.forEach.call(dots.children, function (d, n) { d.setAttribute("aria-pressed", n === i ? "true" : "false"); });
-      live.setAttribute("aria-live", manual ? "polite" : "off");
+    const img = el("img", attrs);
+    recover(img, g.cover);
+    const t = g.tutorial;
+    const label = t ? "Tutorial · " + t.duration : "Gameplay";
+    const acts = [];
+    if (t && mediaOf(g).main.some(m => m.kind === "gameplay")) {
+      acts.push(el("a", {href: watchURL(g, "gameplay"), text: "Gameplay"}));
     }
-    function stop() { if (timer) { clearInterval(timer); timer = null; } }
-    function start() { if (!reduce && !timer && games.length > 1) timer = setInterval(function () { show(i + 1, false); }, 6000); }
-    games.forEach(function (g, n) {
-      var d = el("button", {type: "button", "aria-label": g.title.split(":")[0]});
-      d.addEventListener("click", function () { show(n, true); stop(); });
-      dots.appendChild(d);
+    if (g.links.ai) acts.push(el("a", {href: g.links.ai, text: "Get the AI ↗"}));
+    const item = el("article", {class: "game", "data-store": g.id, "data-genre": g.genre || "other"}, [
+      el("a", {class: "tile", href: watchURL(g)}, [
+        el("div", {class: "cover"}, [img, el("span", {text: "▶  " + label})]),
+        el("h3", {text: g.title.split(/:| \(/)[0]}),
+        el("p", {text: g.kind === "experiment" ? g.badge : g.card_line || g.pitch})
+      ]),
+      el("div", {class: "links"}, acts)
+    ]);
+    if (t) item.dataset.tutorial = "";
+    if (runnable.has(g.id) && g.kind !== "experiment") item.dataset.play = "";
+    return item;
+  }
+
+  function browse() {
+    const shelf = document.getElementById("readyShelf");
+    const genre = document.getElementById("genre");
+    const search = document.getElementById("search");
+    const filter = () => window.BotPager.filter(document.querySelector(".chip[aria-pressed=true]").dataset.f);
+    [...new Set(listed.map(g => g.genre || "other"))].sort().forEach(x => genre.add(new Option(x.toUpperCase(), x)));
+    genre.onchange = search.oninput = filter;
+    shelf.replaceChildren(...listed.map(card));
+    shelf.dataset.rendered = "catalog";
+    document.getElementById("runnable").hidden = true;
+    if (location.hash.startsWith("#runnable")) {
+      document.querySelector('[data-f="play"]').click();
+      document.getElementById("library").scrollIntoView();
+    } else if (search.value) filter();
+  }
+
+  function route() {
+    const id = new URLSearchParams(location.hash.slice(1)).get("game") || params.get("watch");
+    if (!id) return browse();
+    document.documentElement.classList.add("watch");
+    const game = listed.find(g => g.id === id);
+    if (game) { render(game); window.scrollTo(0, 0); }
+    else holder.replaceChildren("Video unavailable. ", el("a", {href: "games.html", text: "Browse games"}));
+  }
+
+  fetch("games/catalog.json").then(r => r.json()).then(data => {
+    catalog = data;
+    listed = data.games.filter(g => g.listed !== false || runnable.has(g.id));
+    route();
+    window.addEventListener("hashchange", () => {
+      if (location.hash.startsWith("#game=")) route();
     });
-    var prev = el("button", {type: "button", "class": "bn-nav prev", "aria-label": "Previous game", text: "‹"});
-    var next = el("button", {type: "button", "class": "bn-nav next", "aria-label": "Next game", text: "›"});
-    prev.addEventListener("click", function () { show(i - 1, true); stop(); });
-    next.addEventListener("click", function () { show(i + 1, true); stop(); });
-    var banner = el("div", {"class": "banner", id: "featuredBanner", "aria-roledescription": "carousel", "aria-label": "Featured games"},
-      [el("div", {"class": "bn-main"}, [backdrop, el("div", {"class": "bn-shade"}), live, prev, next]), thumbs, dots]);
-    banner.addEventListener("mouseenter", stop); banner.addEventListener("focusin", stop);
-    banner.addEventListener("mouseleave", start);
-    var inner = holder.querySelector(".section-inner");
-    var label = inner.querySelector(".section-label");
-    if (label && label.nextSibling) inner.insertBefore(banner, label.nextSibling); else inner.insertBefore(banner, inner.firstChild);
-    show(0, false);
-    start();
-  }
-
-  function wanted() {
-    var m = /game=([a-z0-9_-]+)/.exec(location.hash);
-    var id = m ? m[1] : null;
-    var listed = catalog.games.filter(function (g) { return g.listed !== false; });
-    return listed.filter(function (g) { return g.id === id; })[0] || listed[0];
-  }
-  function show(scroll) {
-    render(wanted());
-    if (scroll) holder.scrollIntoView({behavior: "smooth", block: "start"});
-  }
-
-  if (!window.BotGallery) return;  // games/gallery.js missing: keep the static page
-  fetch("games/catalog.json").then(function (r) { return r.json(); }).then(function (c) {
-    if (!c || c.schema !== "games-catalog.v1" || !c.games || !c.games.length) return;
-    catalog = c;
-    renderLibrary();
-    renderBanner();
-    show(/game=/.test(location.hash));
-    window.addEventListener("hashchange", function () { if (/game=/.test(location.hash)) show(true); });
-  }).catch(function () { /* keep the static block */ });
+  }).catch(error => {
+    console.error(error);
+    holder.replaceChildren("Could not load videos. ", el("a", {href: "games.html", text: "Return to library"}));
+  });
 })();

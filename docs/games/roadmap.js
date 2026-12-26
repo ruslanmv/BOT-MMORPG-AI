@@ -1,0 +1,51 @@
+document.querySelectorAll(".nav button").forEach(button => {
+  const row = document.getElementById(button.dataset.row);
+  button.onclick = () => row.scrollBy({
+    left: Number(button.dataset.d) * row.clientWidth * .95,
+    behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
+  });
+});
+
+document.querySelectorAll("#chips button").forEach(button => {
+  button.onclick = () => {
+    document.querySelectorAll("#chips button").forEach(b => b.setAttribute("aria-pressed", b === button));
+    document.querySelectorAll("#planned-grid .cap").forEach(card => {
+      card.hidden = !!button.dataset.g && button.dataset.g !== card.dataset.genre;
+    });
+  };
+});
+
+document.querySelectorAll(".cap img").forEach(image => {
+  const hide = () => image.parentElement.hidden = true;
+  image.onerror = hide;
+  if (image.complete && !image.naturalWidth) hide();
+});
+
+// Tests and releases are updated independently. Link completed games only
+// when their corresponding model has a video in the public library.
+const completed = {
+  "0 A.D.": "0ad-bot", "Battle for Wesnoth": "wesnoth-picker",
+  Battlesnake: "battlesnake-bot", ConnectX: "connectx-bot",
+  "Hungry Geese": "hungry-geese-bot", "Lux AI 2021": "lux-ai-2021-bot",
+  "Lux AI S3": "lux-ai-s3-bot", "Neural MMO": "neural-mmo-bot",
+  "Planet Wars": "planet-wars-bot", "Robocode Tank Royale": "robocode-bot",
+  "Rock Paper Scissors": "rps-bot", Screeps: "screeps-bot"
+};
+fetch("games/catalog.json").then(response => response.json()).then(({games}) => {
+  document.querySelectorAll("#completed div.cap").forEach(card => {
+    const id = completed[card.querySelector("h3").textContent];
+    const game = games.find(g => g.id === id);
+    if (!game || !game.cover || !game.media.length) return;
+    const link = document.createElement("a");
+    link.className = "cap";
+    link.href = "games.html?watch=" + encodeURIComponent(id);
+    const img = new Image();
+    img.alt = "";
+    img.loading = "lazy";
+    img.onerror = () => img.parentElement.hidden = true;
+    img.src = game.cover_small || game.cover;
+    card.querySelector(".img").replaceChildren(img);
+    link.append(...card.childNodes);
+    card.replaceWith(link);
+  });
+}).catch(() => { /* Keep the static test results when the catalog is unavailable. */ });
