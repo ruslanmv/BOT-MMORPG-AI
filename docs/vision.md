@@ -37,7 +37,7 @@ While playing, they learn how AI really works.
 | 💻 Runs on your own PC | ✅ |
 | 🔓 Open source | ✅ |
 | ⚔️ AI Arena (watch two AIs compete) | 🟡 our bots already compete in tests; no arena screen yet |
-| 🗣️ Missions in plain words ("collect 10 wood") | 🟡 the Mission Manager exists; plain-language missions are planned |
+| 🗣️ Missions in plain words ("collect 10 herbs in 5 minutes") | ✅ first version in our mission world (`bot-ai mission "..."`, offline rules or an OllaBridge model, always checked and shown back first); 🟡 not in the app screen yet |
 | 🌐 Skills that carry over to new games | 🧪 research (Smart Base) |
 | 🧩 For developers: `bot-ai` command and `bot_mmorpg.engine` (Environment, Agent) | ✅ first version: list games and models, test AIs in our mission world, how to play each AI |
 
