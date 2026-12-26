@@ -119,3 +119,6 @@ rounds. Final exactly as in lesson 2 (at least 5 of 6 in practice first; seed 90
 
 **Changed 2026-12-26 11:05, before anything was recorded or learned:** six pieces of 140 m instead of four. With four pieces the teacher needed only 48 to 59 s
 in the first three directions, so the 60 s of the rule could hardly be reached. Everything else stays, also the order of the directions.
+
+**Practice of lesson 5 (2026-12-26 11:33): 6 of 6** with the 8 recorded walks alone, no extra walks. The way: 135 degrees, the first direction, teacher 73 s.
+The network (patch0) is frozen; its final is played once.
