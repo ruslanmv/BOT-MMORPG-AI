@@ -51,6 +51,10 @@ def main(argv=None) -> int:
     )
     ap.add_argument("profiles", nargs="+")
     a = ap.parse_args(argv)
+    sys.path.insert(0, str(HERE.parents[0] / "windows_pc"))
+    import gentle
+
+    a.parallel = gentle.on_owner_pc("BAR matches", a.parallel, 2)
     if (
         a.timeout is None
     ):  # round 3: with 4 matches at once a game ran far below 20x and hit a 1500 s cap

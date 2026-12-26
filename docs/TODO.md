@@ -165,6 +165,40 @@ making a model, what we did about it now, and what the release still needs.
 - [ ] **Dota games are slow** (30-60 real minutes, one at a time), so Dota is a low-priority side project (owner,
   2026-12-24). Release: try `host_timescale` in local lobbies and check the bots behave the same.
 
+**Complete missions, not only watch (owner's aim, 2026-12-25; Veloren quest player, `docs/veloren-quest-task.md`)**
+
+- [ ] **Aim for whole missions.** Most of our models only recognise something on the screen. The owner wants models that
+  finish a mission or a quest from start to end. Release: every new game gets a mission with a pass rule the GAME
+  itself decides (here: the quest giver pays the reward), before any training.
+- [x] **Look for the game's own client library before clicking on screens.** Veloren's client is open source: a small
+  program (`devtools/veloren/questbot`, GPL-3.0) plays without graphics, 45 characters at once on this PC, instead of
+  one window at 0.4 pictures per second. It only connects to 127.0.0.1.
+- [x] **"New seed" did not mean "new world".** The Veloren server loads its built-in map unless `map_file` says
+  otherwise; the seed only changes details. `quest_env.py` now generates a real map per seed (about 4 minutes, then 5 s).
+- [ ] The older `devtools/windows_pc/veloren_watch.py` still has this mistake: its "NEW world" is the built-in map. Use
+  the same `map_file` setting there and correct the claim wherever that capture is described.
+- [x] **Several servers on one PC need their own ports**, including the hidden web port (14005): the second and third
+  worlds crashed without a message. Release: every server helper sets all ports and checks that they listen.
+- [x] **Read how the game times things.** Villagers ignore an acknowledgement sent within 1.5 s; the first quest offers
+  were lost because the bot answered too fast.
+- [x] **Watch the teacher before learning from it.** The first teacher arrived in 57 % of its walks: its path finder was
+  asked 5 times a second instead of 30 and got targets above or below the ground, so it was silent 86 % of the time.
+  A network trained on that would have learned nonsense. Release: a teacher report (silent share, arrival rate, a few
+  walks printed step by step) is required before a dataset is used.
+- [x] **Late answers look like bad walking.** 30 characters in one Python process answered so late that the teacher was
+  stuck 42 % of the time (5 % with 15 characters). Now one process per world and a delay meter in every recording
+  (1-4 ms). With clean data the same network went from 18 % to 55 % of goals reached without help. Release: every
+  real-time recorder and player reports its delay, and a run with a high delay is not used.
+- [x] **Copying a teacher is not enough.** Trained only on the teacher's walks, the network reached 11 % of its goals: one
+  mistake led to places it had never seen. Letting it walk and labelling its own mistakes (DAgger) is what works.
+  Release: offer this in AutoTeach wherever a teacher can answer live.
+- [x] **Never load the owner's PC fully.** It lost power twice under this work (2026-12-25 03:28 and about 18:10: up to 8
+  worlds, 40 characters, a build and GPU training together). `devtools/windows_pc/gentle.py` now limits every heavy
+  Veloren script: 2 worlds, 6 characters, 8 of 32 CPU threads at low priority, one heavy job at a time, GPU at about
+  half load with a pause when warm. BAR (2 matches) and StarCraft II (3 games) use it too, only on the Windows PC.
+  Release: use it in the remaining trainers, and
+  let `system_health` say "full" long before 100 %.
+
 **Our own testing (developer sessions, not the app)**
 
 - Our tools send no input into online games that forbid bots; for those we only film the owner's own play
