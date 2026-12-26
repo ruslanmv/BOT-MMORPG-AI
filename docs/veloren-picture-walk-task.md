@@ -43,3 +43,7 @@ measured. Our quest network gets the ground heights from the game, which other g
 - 2026-12-26 02:33: the line teacher arrived each time in 23.5 and 25.6 s. That is below the 30 s this rule asks for, so
   the route was made longer (350 m, same start and direction) instead of changing the rule. Nothing from the shorter
   route is used.
+- 2026-12-26 03:06, **practice:** route south-east, 350 m, teacher 32.3 s. After round 1 (10 teacher walks with
+  pushes, 3388 pictures, under a minute of training) the network arrived in 10 of 10 practice walks, so no more rounds
+  were needed. The best single fixed turn (+0.004) arrived in 0 of 3. **Frozen for the final:** round1.pt, sha256
+  778e07d8cb2a9a79e6eaab71c0ffa72c3d35ef2447094562a613600a85595217.
