@@ -53,7 +53,7 @@ def way(h, start):
     return far
 
 
-def find_place(g, seed):
+def find_place(g, seed, version=1):
     rnd = random.Random(seed)
     for cx, cz in [(0, 0), (260, 0), (0, 260), (-260, 0), (0, -260), (400, 400), (-400, -400)]:  # fmt: skip
         s = g.cmd("surface", x=cx, z=cz, r=R, y0=-4, y1=76, timeout=150)
@@ -68,7 +68,10 @@ def find_place(g, seed):
             far = way(h, (z0, x0))
             d = np.hypot(good[:, 0] - z0, good[:, 1] - x0)
             f = far[good[:, 0], good[:, 1]]
-            ok = good[(d >= 60) & (d <= 150) & (f <= 2 * d)]
+            if version == 1:
+                ok = good[(d >= 60) & (d <= 150) & (f <= 2 * d)]
+            else:  # worlds v2 (docs/open-world-m1-task.md): something is in the way, so running straight is not enough
+                ok = good[(d >= 70) & (d <= 150) & (f >= 1.25 * d) & (f <= 2.2 * d)]
             if len(ok) < 50:
                 continue
             z1, x1 = ok[rnd.randrange(len(ok))]
@@ -188,6 +191,12 @@ def main() -> int:
     ap.add_argument("--places")
     ap.add_argument("--player", default="run")
     ap.add_argument("--only")
+    ap.add_argument(
+        "--worlds",
+        type=int,
+        default=2,
+        help="world version of the task page (2 since 2026-12-26)",
+    )
     ap.add_argument("--display", default=":96")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
@@ -196,8 +205,8 @@ def main() -> int:
         lo, _, hi = a.seeds.partition("-")
         rows = []
         for seed in range(int(lo), int(hi or lo) + 1):
-            with tempfile.TemporaryDirectory(prefix="walk-") as tmp, World(tmp, seed, view_range=30, display=a.display) as g:  # fmt: skip
-                p = find_place(g, seed)
+            with tempfile.TemporaryDirectory(prefix="walk-") as tmp, World(tmp, seed, view_range=30, display=a.display, port=30000 + int(a.display[1:])) as g:  # fmt: skip
+                p = find_place(g, seed, a.worlds)
             print(json.dumps(p or {"seed": seed, "valid": False}), flush=True)
             rows += [p] if p else []
             out.write_text(json.dumps(rows, indent=1))

@@ -2559,8 +2559,9 @@ def _pc(call):
 
 @tool(
     "pc_windows",
-    "Game windows on this Windows PC that devtools/pc_control/policy.json lists (other apps stay private), with "
-    "whether input is allowed. Step 1 of driving a game: pc_windows -> pc_screenshot -> pc_click/pc_key -> "
+    "Game windows on this Windows PC that are allowed: policy.json lists some, the owner adds any game with "
+    "BOTMMO_PC_GAMES=game.exe (or *); private apps (browser, chat, mail) are never shown. With whether input is "
+    "allowed. Step 1 of driving a game: pc_windows -> pc_screenshot -> pc_click/pc_key -> "
     "pc_screenshot to check. Guide: docs/pc-control.md.",
     _obj({}, []),
 )
@@ -2592,14 +2593,21 @@ def t_pc_screenshot(a: dict[str, Any]) -> Any:
 
 @tool(
     "pc_click",
-    "Left click at (x, y) of the last pc_screenshot (same width) inside a game window. Only executables policy.json "
-    "allows for input, only with BOTMMO_PC_CONTROL=1 on the PC, never games whose rules forbid bots. Logged.",
+    "Click (left, right or middle; double if asked) at (x, y) of the last pc_screenshot (same width) inside a game "
+    "window, only while it is in front. Allowed games only, only with BOTMMO_PC_CONTROL=1 on the PC, never online games "
+    "whose rules forbid bots (our sessions). Logged.",
     _obj(
         {
             "exe": {"type": "string"},
             "x": {"type": "number"},
             "y": {"type": "number"},
             "width": {"type": "integer", "default": 1280},
+            "button": {
+                "type": "string",
+                "enum": ["left", "right", "middle"],
+                "default": "left",
+            },
+            "double": {"type": "boolean", "default": False},
             "why": {"type": "string"},
         },
         ["exe", "x", "y", "why"],
@@ -2608,14 +2616,21 @@ def t_pc_screenshot(a: dict[str, Any]) -> Any:
 def t_pc_click(a: dict[str, Any]) -> Any:
     return _pc(
         lambda pc: pc.click(
-            a["exe"], a["x"], a["y"], int(a.get("width", 1280)), a.get("why", "")
+            a["exe"],
+            a["x"],
+            a["y"],
+            int(a.get("width", 1280)),
+            a.get("why", ""),
+            a.get("button", "left"),
+            bool(a.get("double", False)),
         )
     )
 
 
 @tool(
     "pc_key",
-    "One plain key (enter, escape, tab, space, arrows, a-z, 0-9) to a game window; same rules as pc_click.",
+    "Tap one key in a game window (a-z, 0-9, enter, escape, tab, space, arrows, shift, ctrl, f1-f12, ...; never Alt "
+    "or the Windows key); same rules as pc_click.",
     _obj(
         {
             "exe": {"type": "string"},
@@ -2627,6 +2642,73 @@ def t_pc_click(a: dict[str, Any]) -> Any:
 )
 def t_pc_key(a: dict[str, Any]) -> Any:
     return _pc(lambda pc: pc.key(a["exe"], a["key"], a.get("why", "")))
+
+
+@tool(
+    "pc_hold",
+    "Hold keys together in a game window for some seconds, then let go (e.g. keys 'w+shift' for 2 s: run forward). "
+    "Max 10 s per call; same rules as pc_click.",
+    _obj(
+        {
+            "exe": {"type": "string"},
+            "keys": {
+                "type": "string",
+                "description": "one key or several joined by +, e.g. w+shift",
+            },
+            "seconds": {"type": "number", "minimum": 0.05, "maximum": 10},
+            "why": {"type": "string"},
+        },
+        ["exe", "keys", "seconds", "why"],
+    ),
+)
+def t_pc_hold(a: dict[str, Any]) -> Any:
+    return _pc(
+        lambda pc: pc.hold(a["exe"], a["keys"], float(a["seconds"]), a.get("why", ""))
+    )
+
+
+@tool(
+    "pc_mouse",
+    "Mouse in a game window: action 'look' turns the camera with a relative move (dx, dy in mouse counts, + = right / "
+    "down), 'scroll' turns the wheel (notches, + = up/zoom in), 'drag' presses at (x, y), moves to (x2, y2) of the last "
+    "screenshot and releases. Same rules as pc_click.",
+    _obj(
+        {
+            "exe": {"type": "string"},
+            "action": {"type": "string", "enum": ["look", "scroll", "drag"]},
+            "dx": {"type": "integer"},
+            "dy": {"type": "integer"},
+            "notches": {"type": "integer"},
+            "x": {"type": "number"},
+            "y": {"type": "number"},
+            "x2": {"type": "number"},
+            "y2": {"type": "number"},
+            "width": {"type": "integer", "default": 1280},
+            "button": {
+                "type": "string",
+                "enum": ["left", "right", "middle"],
+                "default": "left",
+            },
+            "why": {"type": "string"},
+        },
+        ["exe", "action", "why"],
+    ),
+)
+def t_pc_mouse(a: dict[str, Any]) -> Any:
+    why = a.get("why", "")
+    if a["action"] == "look":
+        return _pc(
+            lambda pc: pc.mouse(
+                a["exe"], int(a.get("dx", 0)), int(a.get("dy", 0)), why=why
+            )
+        )
+    if a["action"] == "scroll":
+        return _pc(lambda pc: pc.scroll(a["exe"], int(a.get("notches", 0)), why=why))
+    for k in ("x", "y", "x2", "y2"):
+        if k not in a:
+            raise ToolError(f"drag needs {k}")
+    return _pc(lambda pc: pc.drag(a["exe"], a["x"], a["y"], a["x2"], a["y2"], int(a.get("width", 1280)),
+                                  a.get("button", "left"), why=why))  # fmt: skip
 
 
 @tool(

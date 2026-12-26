@@ -10,16 +10,58 @@ MCP connector `bot-mmorpg-dev` (works in every assistant that loads `.mcp.json`)
 
 | Tool | What it does |
 |---|---|
-| `pc_windows` | Game windows that `devtools/pc_control/policy.json` lists, with `input_allowed`. Other apps stay private. |
+| `pc_windows` | Game windows this PC allows (policy.json, plus any game the owner names with `BOTMMO_PC_GAMES`), with `input_allowed`. Private apps never appear. |
 | `pc_screenshot` | One frame of a game window's **own pixels** (Windows Graphics Capture; windows in front never appear, cursor hidden), returned as an image. |
-| `pc_click` | Left click at (x, y) in the last screenshot's pixels. Needs a `why`. |
-| `pc_key` | One plain key (enter, escape, tab, space, arrows, a-z, 0-9). No Ctrl/Alt/Win shortcuts. |
+| `pc_click` | Left, right or middle click (or double click) at (x, y) in the last screenshot's pixels. Needs a `why`. |
+| `pc_key` | Tap one key: a-z, 0-9, enter, escape, tab, space, arrows, shift, ctrl, f1-f12 and more. Never Alt or the Windows key. |
+| `pc_hold` | Hold keys together for up to 10 s, e.g. `w+shift` for 2 s to run forward. |
+| `pc_mouse` | `look`: turn the camera with a relative mouse move; `scroll`: the wheel; `drag`: press, move, release. |
 | `pc_move_window` | Move a game window, e.g. `-3000,0` keeps a fast AI match off screen while another game is filmed. |
 | `system_health` | Check the machine is not full before starting more work. |
 
 The loop: `pc_windows` → `pc_screenshot` → decide → `pc_click` / `pc_key` → `pc_screenshot` to check.
 
-Command line, same functions: `python devtools/pc_control/control.py windows | screenshot dota2.exe | click dota2.exe X Y | key dota2.exe enter | move spring.exe -3000 0`.
+Command line, same functions: `python devtools/pc_control/control.py windows | screenshot game.exe | click game.exe X Y [--button right] [--double] | key game.exe enter | hold game.exe w+shift 2 | mouse game.exe 400 0 | scroll game.exe -3 | drag game.exe X1 Y1 X2 Y2 | move game.exe -3000 0`.
+
+Every input goes to the game window only while it is in front: if another window keeps the focus, nothing is sent.
+Keys go with their hardware scan codes too, so games that read DirectInput get them.
+
+## Any game (owner, 2026-12-26)
+
+On the PC, the owner sets once (System > Environment variables, or in the terminal before starting Claude):
+
+```
+BOTMMO_PC_CONTROL=1                      input on (off by default)
+BOTMMO_PC_GAMES=Hades.exe,celeste.exe    the games this PC may drive; * = every window that is not a private app
+```
+
+- **Private apps** (`policy.json` "private": browsers, chat, mail, file explorer, terminals, password managers,
+  launchers' web pages, Claude itself) are never seen or driven, even with `*`.
+- **Games whose rules forbid bots** (`"owner_named_only"`: Genshin Impact, GTA V and their launchers) only when the owner
+  names that exact game, e.g. `BOTMMO_PC_GAMES=GenshinImpact.exe` (`*` never includes them). The owner's own account
+  and risk: HoYoverse and Rockstar can ban accounts that use programs. Single player only (never co-op, GTA Online or
+  anything with other players), never a purchase, never chat. Never work around the game's protection: if the game
+  ignores the keys, stop. (Genshin Impact reads input only from programs running as administrator, like the game
+  itself: start the PC worker's terminal with "Run as administrator". That is Windows' rule, not a workaround.)
+- **Never** (`"never"`: Fortnite, Apex Legends, Guild Wars 2, Warframe, Path of Exile, ...): competitive or
+  anti-cheat-heavy online games. Nothing touches them, not even screenshots.
+
+## Teach by walking a route: "walk from A to B, film it, make a model"
+
+1. Find the route slowly, with the pc_* tools: screenshot → `pc_hold` / `pc_mouse look` → screenshot … until the
+   goal is reached. Write the steps into a route file (`devtools/pc_control/routes/example_walk.json` shows the format).
+   This slow first try is not the training video: it stops after every step.
+2. Film it smoothly, many times, each a little different:
+   ```
+   python devtools/pc_control/route_walk.py --exe GenshinImpact.exe --route routes/my_walk.json --out E:/rec/genshin/walk01.mp4 --vary 1
+   ```
+   It plays the whole route in one go (steady holds, smooth camera turns) while `game_record.py --inputs` films the
+   window at 30 fps and records every key and mouse move: the same files as the owner's own play, with exact labels.
+   It saves `walk01.end.png`: look at it to check the walk reached the goal; throw away takes that did not.
+   `--vary 1` changes holds and turns a little and sometimes starts looking the wrong way and turns back, which
+   teaches recovery. Do 20 takes, teleporting back to the start between them; `--dry-run` prints a take first.
+3. Make the dataset and train exactly as for the owner's own recordings (next section).
+4. Test the model with ▶ Play in the app on new starts, counting arrivals like the test rules.
 
 ## Any vision model through OllaBridge
 
@@ -42,14 +84,11 @@ the model answers with ONE JSON action → `control.py` does it (all guards appl
 
 ## Safety rules (built in, not optional)
 
-- **Listed games only.** Screenshots only of executables in `policy.json` (`capture` or `input`); every other window
-  (browser, chat, the owner's desktop) is refused. That protects the owner's privacy.
-- **Input only where bots are allowed**: local bot lobbies (Dota 2 menus; heroes are played by Valve's bot API), our
-  own offline AI matches (BAR). Capture-only games (StarCraft II, 0 A.D., FlightGear, Veloren, Rocket League) get
-  screenshots, never clicks.
-- **Never list**: Genshin Impact, Guild Wars 2, GTA V/Online and other online games whose rules forbid bots or that
-  run anti-cheat. Nothing touches them, not even screenshots. For those, research is capture-only from the owner's
-  own recordings (`game_record.py`), never automated play.
+- **Allowed games only.** Games in `policy.json` plus those the owner names on that PC; private apps (browser,
+  chat, mail, the owner's desktop) are always refused. That protects the owner's privacy.
+- **Only the game in front.** Input is sent only while the game window has the focus.
+- **Games whose rules forbid bots** only when the owner names them exactly, on their own account and risk, single
+  player only (see "Any game"). **Never list**: competitive or anti-cheat-heavy online games; nothing touches them.
 - **Off by default.** Input works only when the owner sets `BOTMMO_PC_CONTROL=1` on that PC.
 - **Logged.** Every screenshot, move, click and key goes to `.dev-data/pc_control/audit.jsonl` with its `why`.
 - No memory reading, no injection, no anti-cheat bypass, no matchmaking or ranked play, no purchases, no chat.
