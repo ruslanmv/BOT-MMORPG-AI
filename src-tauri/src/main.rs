@@ -4070,14 +4070,67 @@ fn ollabridge_cloud_key(app: &AppHandle) -> String {
             return k.trim().to_string();
         }
     }
-    let pair = std::env::var("BOTMMO_PAIR_FILE").ok().filter(|p| !p.trim().is_empty()).map(PathBuf::from).or_else(|| {
-        std::env::var("HOME").or_else(|_| std::env::var("USERPROFILE")).ok()
-            .map(|h| PathBuf::from(h).join(".config").join("botmmo").join("pair.json"))
-    });
-    pair.and_then(|p| fs::read_to_string(p).ok())
+    ollabridge_pair_file().and_then(|p| fs::read_to_string(p).ok())
         .and_then(|t| serde_json::from_str::<Value>(&t).ok())
         .and_then(|v| v["device_token"].as_str().map(|s| s.trim().to_string()))
         .unwrap_or_default()
+}
+
+/// Where the OllaBridge device pairing lives (shared with the Premium sidecar: plugins/ai_training/account.py).
+fn ollabridge_pair_file() -> Option<PathBuf> {
+    std::env::var("BOTMMO_PAIR_FILE").ok().filter(|p| !p.trim().is_empty()).map(PathBuf::from).or_else(|| {
+        std::env::var("HOME").or_else(|_| std::env::var("USERPROFILE")).ok()
+            .map(|h| PathBuf::from(h).join(".config").join("botmmo").join("pair.json"))
+    })
+}
+
+/// "ABCD-1234", " abcd1234 " -> "ABCD1234"; None unless it is exactly 8 letters/digits.
+fn normalize_pairing_code(code: &str) -> Option<String> {
+    let raw: String = code.chars().filter(|c| c.is_ascii_alphanumeric()).collect::<String>().to_uppercase();
+    if raw.len() == 8 { Some(raw) } else { None }
+}
+
+/// The simplest way to use OllaBridge Cloud: app.ollabridge.com ("Pair a device") shows a code; the player pastes it
+/// in Settings and this pairs the PC in one step (POST /device/pair-simple). No API key to copy. The device token is
+/// saved in the pair file (owner-only on Linux/macOS) and never sent to the page.
+#[tauri::command]
+async fn ollabridge_pair(state: tauri::State<'_, AppState>, code: String) -> Result<Value, String> {
+    let code = normalize_pairing_code(&code)
+        .ok_or_else(|| "A pairing code has 8 letters and digits, like APGB-5775.".to_string())?;
+    let body = json!({"code": code, "label": "BOT-MMORPG-AI", "client": {"name": "BOT-MMORPG-AI", "version": "1.0"}});
+    let res = state.inner.http.post("https://app.ollabridge.com/device/pair-simple")
+        .header("User-Agent", OLLABRIDGE_UA).timeout(Duration::from_secs(30)).json(&body).send().await
+        .map_err(|_| "Could not reach OllaBridge Cloud. Check your internet connection.".to_string())?;
+    let status = res.status();
+    let v: Value = res.json().await.unwrap_or(Value::Null);
+    let token = v["device_token"].as_str().unwrap_or("").trim().to_string();
+    if !status.is_success() || v["status"].as_str() != Some("ok") || token.is_empty() {
+        let why = v["error"].as_str().or_else(|| v["detail"].as_str()).unwrap_or("the code was not accepted");
+        return Err(format!("OllaBridge did not accept the code ({}). Codes expire after 10 minutes: make a new one on app.ollabridge.com.", why));
+    }
+    let path = ollabridge_pair_file().ok_or_else(|| "No home folder to save the pairing in.".to_string())?;
+    if let Some(dir) = path.parent() {
+        fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    let record = json!({
+        "server": "https://app.ollabridge.com", "device_token": token, "device_id": v["device_id"],
+        "paired_at": chrono_like_now(), "client": "BOT-MMORPG-AI"
+    });
+    let mut opts = fs::OpenOptions::new();
+    opts.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        opts.mode(0o600);
+    }
+    let mut f = opts.open(&path).map_err(|e| e.to_string())?;
+    std::io::Write::write_all(&mut f, record.to_string().as_bytes()).map_err(|e| e.to_string())?;
+    Ok(json!({"paired": true, "device_id": v["device_id"]}))
+}
+
+/// Seconds since 1970 as text (the pair file only needs a rough "when").
+fn chrono_like_now() -> String {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs().to_string()).unwrap_or_default()
 }
 
 /// First model the OllaBridge server lists (its own order), unless OLLABRIDGE_MODEL chooses one.
@@ -7404,6 +7457,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             get_ai_config,
             save_configuration,
+            ollabridge_pair,
             ai_chat,
             start_recording,
             start_training,
@@ -7460,6 +7514,14 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn pairing_codes_are_normalized() {
+        assert_eq!(normalize_pairing_code("APGB-5775").as_deref(), Some("APGB5775"));
+        assert_eq!(normalize_pairing_code(" apgb 5775 ").as_deref(), Some("APGB5775"));
+        assert_eq!(normalize_pairing_code("APGB-577"), None);
+        assert_eq!(normalize_pairing_code(""), None);
+    }
 
     // --- OllaBridge in the AI chat: Local stays on this PC ---
     #[test]

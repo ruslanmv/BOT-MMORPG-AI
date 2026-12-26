@@ -525,13 +525,39 @@ function showProviderKey(config) {
   const hint = document.getElementById("settings-provider-hint");
   const keys = { openai: config.openai_key, gemini: config.gemini_key, ollabridge_cloud: config.ollabridge_cloud_key };
   if (keyInput) keyInput.value = keys[p] || "";
-  if (row) row.style.display = p === "ollabridge" ? "none" : "";
+  // OllaBridge needs no API key: Local runs on this PC, Cloud is paired with a short code (simplest for players)
+  if (row) row.style.display = p === "ollabridge" || p === "ollabridge_cloud" ? "none" : "";
+  const pairRow = document.getElementById("settings-pair-row");
+  if (pairRow) pairRow.style.display = p === "ollabridge_cloud" ? "" : "none";
+  const pairStatus = document.getElementById("settings-pair-status");
+  if (pairStatus && p === "ollabridge_cloud" && config.ollabridge_signed_in) pairStatus.textContent = "✓ This PC is paired with OllaBridge. Paste a new code only to pair again.";
+  const pairBtn = document.getElementById("btn-settings-pair");
+  if (pairBtn) pairBtn.onclick = () => pairOllaBridge(config);
   if (hint) {
     hint.textContent = p === "ollabridge"
       ? "Runs on your own PC with OllaBridge and Ollama: free, private, no key. It uses the first model OllaBridge lists."
       : p === "ollabridge_cloud"
-        ? (config.ollabridge_signed_in ? "This PC is paired with OllaBridge: no key needed." : "Pair this PC in Settings → AI Teacher (Connect account, or paste the pairing code from app.ollabridge.com), or paste your OllaBridge key below.")
+        ? "Bigger AI from your OllaBridge account. No key to copy: pair this PC once with the code from app.ollabridge.com."
         : "";
+  }
+}
+
+async function pairOllaBridge(config) {
+  const input = document.getElementById("settings-pair-code");
+  const status = document.getElementById("settings-pair-status");
+  const btn = document.getElementById("btn-settings-pair");
+  const code = (input?.value || "").trim();
+  if (!code) { if (status) status.textContent = "Paste the code from app.ollabridge.com first."; return; }
+  if (btn) { btn.disabled = true; btn.textContent = "Pairing…"; }
+  try {
+    await invoke("ollabridge_pair", { code });
+    config.ollabridge_signed_in = true;
+    if (input) input.value = "";
+    if (status) status.textContent = "✓ Paired! Press Save to use OllaBridge Cloud in the chat.";
+  } catch (e) {
+    if (status) status.textContent = String(e);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "Pair"; }
   }
 }
 
