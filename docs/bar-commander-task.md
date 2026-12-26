@@ -56,3 +56,11 @@ What each idea did against BARb medium. Eight wars is a small sample: a differen
 Against BARb easy: 3 of 3. Against BARb hard: 2 of 3 at first, then 0 of 6, so the early wins were luck.
 Practice wars stopped at 20 minutes, the final allows 30: the next search uses full 30-minute wars.
 
+## Freeze for the final (2026-12-26, written before the first final war)
+- Practice with full 30-minute wars: 90 wars of search, then the best three sets on 10 fresh practice wars each
+  (seeds 1500-1509): 6, **7** and 6 of 10. The set with 7 is frozen (10 of 14 in all its practice wars).
+- `commander.lua` sha256 `bc75a0bcdced18a8bdd8908cee4693849dca943f425ae7ee90bcb374057f63b4`
+- `final/numbers.json` sha256 `72ea908012dfa4bbfeba206c2a25654851118a0472a5eefc1bedfe2bf765c677`
+- comparison `final/first_numbers.json` sha256 `889847fda18cf94a5b1fce98a4a8d60615b30c5e9800c31f8350a7699075d3ba` (hand-chosen numbers of the first
+  version; no air force, no guns at the base, because that version had none)
+- Seeds 5001-5020, 30 minutes, BARb medium, run once for each.
