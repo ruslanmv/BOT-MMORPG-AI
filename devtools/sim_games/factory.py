@@ -488,7 +488,17 @@ def verdict(fresh: Optional[dict], before: Optional[dict]) -> dict[str, Any]:
         "ready_to_publish": True,
         "why": "passed the gate and the fresh-recording test",
         "card_score": f"{fresh['correct']}/{fresh['pictures']} on new recordings",
+        "card_score_range95": _range95(fresh["correct"], fresh["pictures"]),
     }
+
+
+def _range95(correct: int, pictures: int) -> list:
+    """95% Wilson range of the fresh accuracy, shown next to the card score (docs/TODO.md: small samples mislead)."""
+    sys.path.insert(0, str(REPO / "src"))
+    from bot_mmorpg.plugins.ai_training.honest_score import wilson
+
+    lo, hi = wilson(int(correct), int(pictures))
+    return [round(lo, 3), round(hi, 3)]
 
 
 def make(

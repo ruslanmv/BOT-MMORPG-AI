@@ -3,6 +3,7 @@ usage: patch_client.py <veloren source>     (running it twice changes nothing)""
 
 import os
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -16,14 +17,14 @@ EDITS = {
          "    pub fn grab_cursor(&mut self, grab: bool) {\n"
          f"        if {ON}.is_some() {{\n            return;\n        }}\n"),
         ("            .with_maximized(window.maximised);\n",
-         f"            .with_active({ON}.is_none())\n            .with_visible({ON}.is_none())\n"
+         f"            .with_active({ON}.is_none())\n            .with_visible({ON}.is_none_or(|p| p.show))\n"
          f"            .with_maximized(window.maximised && {ON}.is_none());\n"),
     ],
     "run.rs": [
         ("        let max_fps = get_fps(global_state.settings.graphics.max_fps);\n",
          "        let max_fps = get_fps(global_state.settings.graphics.max_fps);\n"
          f"        let pilot = {ON}.is_some();\n"
-         "        let max_fps = if pilot { crate::pilot::FPS } else { max_fps };\n"),
+         "        let max_fps = if pilot { crate::pilot::fps() } else { max_fps };\n"),
         ("= if global_state.window.focused {", "= if global_state.window.focused || pilot {"),
     ],
     "session/mod.rs": [
@@ -66,16 +67,17 @@ def main(src: Path) -> None:
         toml.write_text(t.replace("\nserde = {", '\nserde_json = "1"\nserde = {', 1), encoding="utf-8", newline="\n")  # fmt: skip
     for name, edits in EDITS.items():
         p = vox / "src" / name
-        s = p.read_text(encoding="utf-8")
+        # always start from the untouched file, so a changed patch replaces an older one
+        s = subprocess.run(["git", "-C", str(src), "show", f"HEAD:voxygen/src/{name}"], capture_output=True, check=True).stdout.decode("utf-8")  # fmt: skip
+        s = s.replace("\r\n", "\n")
         for old, new in edits:
-            if new in s:
-                continue
             if s.count(old) != 1:
                 raise SystemExit(
                     f"{name}: found {s.count(old)} times, expected once: {old[:70]!r}"
                 )
             s = s.replace(old, new)
-        p.write_text(s, encoding="utf-8", newline="\n")
+        if p.read_text(encoding="utf-8") != s:
+            p.write_text(s, encoding="utf-8", newline="\n")
     # big files are placeholders in a light checkout: take the window icon from the installed game
     icon = src / "assets" / "voxygen" / "logo.ico"
     game = os.environ.get("BOTMMO_VELOREN", "E:/Veloren/weekly-2026-12-18")

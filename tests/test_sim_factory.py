@@ -30,6 +30,8 @@ def test_verdict_needs_gate_margin_and_a_real_improvement():
     ]  # ~guessing
     ok = factory.verdict(_fresh(0.95, 0.25), None)
     assert ok["ready_to_publish"] and ok["card_score"] == "90/100 on new recordings"
+    lo, hi = ok["card_score_range95"]
+    assert 0.82 < lo < 0.84 and 0.94 < hi < 0.96  # 90/100: about 83 %-95 %
     same = factory.verdict(_fresh(0.95, 0.25), _fresh(0.95, 0.25))
     assert not same["ready_to_publish"] and "not better" in same["why"]
     assert factory.verdict(_fresh(0.97, 0.25), _fresh(0.95, 0.25))["ready_to_publish"]

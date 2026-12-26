@@ -208,3 +208,16 @@ def test_only_a_plain_existing_program_is_opened(tmp_path):
     for bad in ("game.exe", "C:/no/such.exe", 'C:/a" & del.exe', "C:/x/../y.exe"):
         with pytest.raises(ValueError):
             la.exe_ok(bad)
+
+
+def test_the_walking_network_gets_the_coming_turn_and_pieces_with_gaps():
+    p = Path(__file__).resolve().parents[1] / "devtools/own_play/walk_net.py"
+    spec = importlib.util.spec_from_file_location("walk_net", p)
+    wn = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(wn)
+    dx = np.zeros(20)
+    dx[10] = 1.0
+    turn = wn.next_turn(dx)
+    assert len(turn) == 20 and turn[6:11] == pytest.approx(0.2) and turn[11:].sum() == 0
+    parts = wn.pieces(3000)
+    assert len(parts) == 10 and all(b[0] - a[1] >= wn.EDGE for a, b in zip(parts, parts[1:]))  # fmt: skip

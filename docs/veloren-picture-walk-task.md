@@ -54,3 +54,37 @@ measured. Our quest network gets the ground heights from the game, which other g
 - 2026-12-26 04:05, **what it uses (not part of the pass), 5 practice starts each:** whole picture black: 0 of 5; only the
   minimap covered: 4 of 5. So it walks by looking at the world. The route planned as "never seen" (south-west, 350 m)
   could not be walked by the path finder either (5 tries); the east route is tried instead.
+- **Correction 2026-12-26 05:21:** the network of the final learned from **eight** of the ten teacher walks (2,700 pictures, about
+  4.5 minutes); the other two were only used to watch the learning. The result itself is unchanged.
+
+# Lesson 2: how many walks does a 3-minute way need?
+
+A player will record a way of about 3 minutes only a few times. This measures what that can give, before asking anyone.
+
+**Rule, written 2026-12-26 05:21 before any recording of this route**
+- **Route:** one way of 120-300 s in world 1103 without crossings, through given points (found by the path finder, then walked by
+  the line teacher 3 times out of 3).
+- **Recording:** 8 teacher walks with a start that is a little wrong and a push only every 8-15 s, closer to a person than in
+  lesson 1. No corrected walks of the network afterwards.
+- **Practice:** the network learns from the first 2, 4 and all 8 walks and tries 6 practice starts each (arrive within twice
+  the teacher's time; a practice walk ends early when it is 60 m off the way).
+- **Final, once, network frozen:** only if one amount arrives in at least 5 of 6. 12 new starts, seed 9002; PASS = at least 8 of
+  12 and at least 4 more than the better of hold-W and the best fixed turn.
+- **Safe walking (added 2026-12-26 08:20, before any recording):** nothing can hurt the character (our own server's "buff"
+  command before every walk), the same for the teacher, the network and the simple players. This lesson is about finding the
+  way; in the search for the line a creature killed the teacher three times in a row.
+- It is the teacher's steady walking, not a person's: a player will probably need more, not less.
+
+**Result of lesson 2 (2026-12-26 09:06): not learned, no final.** The way takes the teacher 125-132 s. The network arrived
+0 of 6 with 2 walks, 0 of 6 with 4 and 0 of 6 with 8; mostly lost after 15-40 s, once after 118 s. On pictures of the teacher's walks its
+turns look very good (error 0.04 against 0.22 at the start): **a good number on recorded play says little about walking
+alone**. (These runs learned from every walk, so that number is from walks it had seen.)
+
+# Lesson 3: do small mistakes and corrections in the recording make the difference?
+
+Lesson 1 passed with ten short walks and a push every 3-7 s; lesson 2 failed with a push only every 8-15 s. A player can
+drift off the way and come back on purpose, so it is worth knowing before we ask for more walks.
+
+**Rule, written 2026-12-26 09:10 before any recording for it:** the same way, 8 new teacher walks with a push every 3-7 s;
+the network learns from 4 and from all 8, and tries the same 6 practice starts with the same limits. Nothing else changes. Final exactly as
+in lesson 2 (at least 5 of 6 in practice first; seed 9002; at least 8 of 12, and at least 4 more than the simple players).
