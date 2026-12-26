@@ -1,6 +1,6 @@
 # Task: win fights in a Luanti shooter, and never shoot your friends
 
-**Written on 2026-12-26, before any training.** Status: frozen, the final test runs next.
+**Written on 2026-12-26, before any training.** Status: **final test done, NOT passed** (11 of 20 games, 14 needed).
 
 **Game:** [Block Assault (CS:MT)](https://content.luanti.org/packages/KareaGhandTrail/block_assault/) for
 [Luanti](https://www.luanti.org), both free and open source (game LGPL-2.1, guns CC BY-SA 4.0). Not bundled. We play on our own
@@ -51,3 +51,20 @@ Last practice, 12 new games on the practice maps (seeds 401-412): an enemy down 
 | `badge.pt` | `786b755fbcd72412` |
 
 Final: `batch.sh 2` (two games side by side), 120 seconds each, all three players on the same 20 seeds. It runs once.
+
+## Final result (2026-12-26): not passed
+| Player | Games with an enemy down | Enemies down | Friends down | Hits on enemies / friends |
+|---|---|---|---|---|
+| Our AI | 11 of 20 | 22 | 0 | 22 / 0 |
+| Colour-blind twin (everybody is an enemy) | 14 of 20 | 32 | 118 | 45 / 137 |
+| Random keys | see `results-random.jsonl` | | | |
+
+1. An enemy down in 14 or more games: **no** (11). Invaded Village 7 of 10, Medieval Town 4 of 10.
+2. 90 of 100 hits on enemies: **yes** (22 of 22).
+
+**What went wrong:** in most lost games the AI arrived late or never. In Medieval Town an enemy was within 30 blocks for only 0 to 40% of
+the time: the way there is long and winding, its team is faster, and the round is over before it gets to the fight. Seeing and sparing
+friends worked on both new maps. The next version must find the way better; it needs a new test on maps not used so far.
+
+The computer was restarted while the random player was playing. The 40 finished games of the other two were already saved; random had no
+finished game and was started again from its first seed.
