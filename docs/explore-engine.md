@@ -61,6 +61,12 @@ and the current decision. Story, all in one run on a practice maze: empty map â†
 arrives. The key moment: it comes back to the same crossing and **chooses a different way because it remembers** where
 the first one led.
 
+**What every run saves (for the video and for checking the result; asked by the AI Video Studio, 2026-12-26):** one line
+per picture with its time: the AI's own map so far, its own position estimate, the decision and why (new place,
+crossing, dead end, going back, place recognised, path blocked, new route), the planned route and the destination
+picture. Plus a clean film without overlays, 1920x1080 at 30 pictures a second or more, camera turns under about 100
+degrees a second. The referee's true positions go to a separate file the engine never reads.
+
 ## Build order (each step tested before the next)
 1. Maze mod + seeds + referee (layout, crossings, dead ends, block-a-corridor), unit-tested.
 2. Recording: teacher walks (the referee's path finder, training mazes only) + random exploration pictures.
