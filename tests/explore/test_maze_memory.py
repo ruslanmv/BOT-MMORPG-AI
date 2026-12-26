@@ -143,3 +143,34 @@ def test_one_glance_confirms_only_the_place_the_map_expects():
     assert m.confirm(a[8:16]) and m.at == 0 and m.came is None
     snap = m.snapshot(1.0, 0, "new way")
     assert snap["at"] == 0 and len(snap["places"]) == 2 and not snap["told"]
+
+
+def test_after_an_unnoticed_wrong_move_it_finds_itself_again():
+    """It believes it walked one corridor but walked two; at a place it knows well it notices and drops the false part."""
+    import numpy as np
+    from maze_memory import STEP, Memory
+
+    rng = np.random.default_rng(5)
+    looks = rng.normal(size=(6, 32))
+    m = Memory(alike=0.7)
+    m.arrive(looks[0], [0], (0, 0))
+    for i in range(1, 5):
+        m.leave(0)
+        m.arrive(looks[i], [0, 1], STEP[0])
+    for i in (3, 2):
+        m.leave(1)
+        m.arrive(looks[i], [0, 1], STEP[1])
+    assert m.found_again == 0 and len(m.places) == 5
+    m.leave(1)
+    m.arrive(
+        looks[5], [0, 1], STEP[1]
+    )  # a place it cannot match: drawn new, at the wrong spot
+    assert len(m.places) == 6
+    m.leave(1)
+    m.arrive(looks[4], [0, 1], STEP[1])  # really the far end: one match is only a hint
+    assert m.found_again == 0 and len(m.places) == 7
+    m.leave(1)
+    at = m.arrive(looks[3], [0, 1], STEP[1])  # the second one agrees
+    assert at == 3 and m.found_again == 1 and len(m.places) == 5
+    assert list(m.pos) == [3, 0]
+    assert all(j is None or j < 5 for p in m.places for j in p.ways.values())

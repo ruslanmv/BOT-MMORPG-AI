@@ -66,6 +66,10 @@ class Explorer:
         )  # what the video shows: nothing the player doesn't know
         self.face, self.last, self.looks, self.moved = 0, None, 0, None
         self.hand.start()
+        self.over = [
+            0.0,
+            0.0,
+        ]  # metres past the middle of its place, as far as it knows
         self.met = 0  # how often it found a way shut
         self.legs = None
         if legs is not None:  # the learned walker instead of the hand-written rule
@@ -133,7 +137,11 @@ class Explorer:
         """One corridor. False when the way is closed."""
         self.turn(way)
         if self.legs is not None:
-            there, walked = self.legs.walk()
+            axis, sign = way // 2, STEP[way][way // 2]
+            there, walked = self.legs.walk(start=self.over[axis] * sign)
+            self.over = [0.0, 0.0]  # sideways it corrects itself by what it sees
+            if there:
+                self.over[axis] = self.legs.over * sign
             self.turn(way)  # its compass again, after the small turns on the way
             self.say(event="walked", metres=round(walked, 2), there=there)
             return there
@@ -366,7 +374,7 @@ def referee(
         film_log.close()
     t = time.time() - t0
     return {"maze": maze.seed, "map": memory, "end": end, "reached_after_s": reached, "seconds": round(t), "cells_seen": len(seen), "places_on_map": len(p.mem.places) if memory else None,
-            "shut": shut, "met_the_wall": p.met, "place_mixups": wrong if memory else None, "wrong_moves": wrong_moves, "off_middle_m": round(float(np.mean(off)), 2), "stops": len(off), "legs": "learned" if legs is not None else "rule",
+            "shut": shut, "met_the_wall": p.met, "found_again": p.mem.found_again if memory else None, "place_mixups": wrong if memory else None, "wrong_moves": wrong_moves, "off_middle_m": round(float(np.mean(off)), 2), "stops": len(off), "legs": "learned" if legs is not None else "rule",
             "ms_between_decisions": round(1000 * float(np.median(p.legs.took))) if p.legs and p.legs.took else None}  # fmt: skip
 
 

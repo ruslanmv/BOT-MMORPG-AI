@@ -23,6 +23,10 @@ import numpy as np
 
 STEP = ((1, 0), (-1, 0), (0, 1), (0, -1))
 BACK = (1, 0, 3, 2)
+SURE, CLEAR = (
+    0.75,
+    0.06,
+)  # to doubt its own position; two places must agree before it acts
 
 
 @dataclass
@@ -62,6 +66,9 @@ class Memory:
         )
         self.route: List[int] = []  # the planned places, for the log and the video
         self.log: List[dict] = []
+        self.sure = 0  # places on the map when it last knew for certain where it was
+        self.hints = []  # (place, offset): one match says it is elsewhere, a second one must agree
+        self.found_again = 0  # how often it was lost and noticed
 
     # ------------------------------------------------------------------ building the map
     def _find(self, emb) -> Optional[int]:
@@ -73,10 +80,38 @@ class Memory:
                     best, who = s, i
         return who
 
+    def _lost(self, emb) -> Optional[int]:
+        """The known place this must really be, although the position says otherwise: a wrong move went unnoticed.
+        Very alike, and clearly more than every other place."""
+        s = [float(p.emb @ emb) for p in self.places]
+        if len(s) < 2:
+            return None
+        second, first = np.sort(s)[-2:]
+        return int(np.argmax(s)) if first >= SURE and first - second >= CLEAR else None
+
+    def _forget(self, since: int):
+        """Drop the places added from index ``since`` on: they were drawn at the wrong spot. It will see them again."""
+        self.places = self.places[:since]
+        for p in self.places:
+            p.ways = {
+                d: None if j is not None and j >= since else j
+                for d, j in p.ways.items()
+            }
+        self.not_it = {i for i in self.not_it if i < since}
+
     def arrive(self, emb, openings, moved) -> int:
         emb = _unit(emb)
         self.pos = self.pos + np.asarray(moved, float)
         i, known = self._find(emb), True
+        k = self._lost(emb) if i is None else None
+        if k is not None and k < self.sure:
+            off = self.places[k].pos - self.pos
+            if any(q != k and np.linalg.norm(off - o) < 0.6 for q, o in self.hints):
+                self._forget(self.sure)
+                self.pos, self.came, i = self.places[k].pos.copy(), None, k
+                self.found_again += 1
+            else:
+                self.hints.append((k, off))
         if i is None:
             known, i = False, len(self.places)
             self.places.append(Place(emb, self.pos.copy()))
@@ -93,6 +128,8 @@ class Memory:
             self.places[j].closed.discard(d)  # it is open after all
             self.places[i].closed.discard(BACK[d])
         self.at, self.came = i, None
+        if known:
+            self.sure, self.hints = len(self.places), []
         n = len(self.places[i].ways)
         what = (
             "place recognised"

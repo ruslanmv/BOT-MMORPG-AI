@@ -274,12 +274,13 @@ class Walker:
         self.metres, self.since = 0.0, None  # walked so far; since when W is down
         self.took = []  # seconds between decisions, for the 10-a-second rule
 
-    def walk(self, on_tick=None) -> tuple:
-        """(got there, metres it believes it walked)."""
+    def walk(self, on_tick=None, start=0.0) -> tuple:
+        """(got there, metres it believes it walked). ``start``: how far past the last place it already stands."""
         walked, still, shut, down, t0 = 0.0, 0, 0, None, time.perf_counter()
         pushing, before = 0, []
         next_tick = last = t0
-        self.metres, self.since = 0.0, None
+        walked = self.metres = start
+        self.since, self.over = None, 0.0
         try:
             while time.perf_counter() - t0 < 2.5:
                 pic = self.see()
@@ -303,6 +304,9 @@ class Walker:
                 if on_tick:
                     on_tick(walked, (ahead, side, turn, wall))
                 if shut >= 2 or still >= 2:
+                    # stopped by the limit, not by what it sees: the rest counts for the next corridor
+                    if CORRIDOR + 0.35 - walked < 0.07:
+                        self.over = walked - CORRIDOR
                     break
                 if abs(turn) > 1.0:
                     yaw, pitch = self.hand.now()
@@ -322,7 +326,7 @@ class Walker:
         finally:
             for k in down or ():
                 self.g.key_up(k)
-        return walked > CORRIDOR / 2 and shut < 2, walked
+        return walked - start > CORRIDOR / 2 and shut < 2, walked
 
     def walked(self) -> float:
         """Metres walked, from how long W was really held (a late tick holds it longer than planned)."""
