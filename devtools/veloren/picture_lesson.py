@@ -106,31 +106,21 @@ class Walker:
         self.w, self.start, self.goal = window, route["start"], route["goal"]
         self.line = route.get("line") or [self.start[:2], self.goal[:2]]
 
-    def teacher_to(self, goal, near: float, seconds: float) -> bool:
-        self.w.send(sub=[float(v) for v in goal])
-        t0, teacher = time.time(), pe.Teacher()
-        while time.time() - t0 < seconds:
+    def place(self, aside) -> None:
+        dx, dy, off = aside
+        spot = [self.start[0] + dx, self.start[1] + dy, self.start[2] + 2.0]
+        for _ in range(4):
             f = self.w.next(5)
             if f is None:
                 raise SystemExit("the game window is gone")
             if f.dead:
+                self.w.send(respawn=True)
+                time.sleep(4)
+            self.w.send(w=False, jump=False, go=spot)
+            time.sleep(4)  # the land around the start loads again
+            f = self.w.next(5)
+            if f is not None and not f.dead and math.dist(f.pos[:2], spot[:2]) < 3:
                 break
-            if math.dist(f.pos[:2], goal[:2]) < near:
-                self.w.send(w=False, jump=False)
-                return True
-            a = teacher.act(f) or pe.Act()
-            self.w.send(w=a.w, jump=a.jump, yaw=a.yaw)
-        self.w.send(w=False, jump=False)
-        return False
-
-    def place(self, aside) -> None:
-        dx, dy, off = aside
-        spot = (self.start[0] + dx, self.start[1] + dy, self.start[2])
-        for _ in range(3):
-            if self.teacher_to(spot, 1.5, 150):
-                break
-            self.w.send(respawn=True)
-            time.sleep(4)
         else:
             raise SystemExit("could not get back to the start")
         first = self.line[min(8, len(self.line) - 1)]
@@ -175,7 +165,9 @@ class Walker:
 def world(route: dict, work: Path, port: int = 14240):
     gentle.check_size(worlds=1, players=1)
     seed = route["seed"]
-    server = q.Server(seed, port, Path("H:/botmmo/vel-worlds") / f"w{seed}")
+    server = q.Server(
+        seed, port, Path("H:/botmmo/vel-worlds") / f"w{seed}", helper="looker"
+    )
     try:
         with pe.Window(port, "looker", Path(f"H:/botmmo/pilot-user-{seed}"), work / "client.log") as w:  # fmt: skip
             if pe.wait_until_in_game(w, 90) is None:

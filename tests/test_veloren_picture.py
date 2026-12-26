@@ -95,11 +95,11 @@ def test_the_verdict_follows_the_written_rule_and_the_final_is_played_once(tmp_p
         le.main(["final", "--route", str(tmp_path / "route.json"), *args])
 
 
-def test_a_network_learns_to_turn_towards_a_bright_mark(tmp_path):
+def test_a_network_learns_to_turn_towards_a_bright_mark(tmp_path, monkeypatch):
     pytest.importorskip("torch")
     np = pytest.importorskip("numpy")
     le = _lesson()
-    le.gentle.Breather = lambda: lambda: 0
+    monkeypatch.setattr(le.gentle, "Breather", lambda: lambda: 0)
     rng, files = np.random.default_rng(0), []
     for k in range(5):
         keep = []
@@ -115,3 +115,13 @@ def test_a_network_learns_to_turn_towards_a_bright_mark(tmp_path):
     p = np.zeros((90, 160, 3), np.uint8)
     p[40:60, 130:146] = 255
     assert pl([p] * 6)[2] > 0.05
+
+
+def test_our_own_server_knows_the_helper_by_the_id_it_gives_the_name():
+    import sys
+
+    sys.path[:0] = [str(ROOT / "devtools/veloren"), str(ROOT / "devtools/windows_pc")]
+    q = _load("quest_env")
+    text = q.helper_text("looker")
+    assert q.player_id("looker") in text and q.player_id("a") != q.player_id("b")
+    assert text.count("{") == text.count("}") == 1 and text.count("(") == text.count(")")  # fmt: skip

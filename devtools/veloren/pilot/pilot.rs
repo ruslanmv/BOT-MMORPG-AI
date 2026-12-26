@@ -7,6 +7,7 @@
 //!   {"sub":[x,y,z]}                     where the teacher (the villagers' path finder) should head; for training only
 //!   {"look":[x,y]}                      put the camera in this direction (start of a run)
 //! stdout, one per picture: a JSON line ("bytes": size of the picture), then that many bytes of RGB, 160 x 90.
+//!   {"go":[x,y,z]}                      ask our own server to put the character there, before a walk only
 //! Position and teacher are for training and scoring. The player that is tested gets the picture alone.
 use crate::{key_state::KeyState, scene::camera::Camera, window::Window};
 use client::{Client, WorldExt};
@@ -43,6 +44,7 @@ struct Cmd {
     pitch: f32,
     look: Option<[f32; 2]>,
     sub: Option<[f32; 3]>,
+    go: Option<[f32; 3]>,
     respawn: Option<bool>,
     quit: Option<bool>,
 }
@@ -54,6 +56,7 @@ struct State {
     turn: Vec2<f32>,
     look: Option<[f32; 2]>,
     sub: Option<Vec3<f32>>,
+    go: Option<[f32; 3]>,
     respawn: bool,
     joined: bool,
     created: bool,
@@ -124,6 +127,9 @@ fn read() {
         if c.look.is_some() {
             s.look = c.look;
         }
+        if c.go.is_some() {
+            s.go = c.go;
+        }
         if let Some(t) = c.sub {
             s.sub = Some(Vec3::from(t));
             s.chaser = Chaser::default();
@@ -170,6 +176,9 @@ impl Pilot {
         }
         if std::mem::take(&mut s.respawn) {
             client.respawn();
+        }
+        if let Some(to) = s.go.take() {
+            client.send_command("goto".into(), to.iter().map(|v| v.to_string()).collect());
         }
         if let Some([x, y]) = s.look.take() {
             cam.set_orientation_instant(Vec3::new(x.atan2(y), 0.2, 0.0));

@@ -33,3 +33,6 @@ measured. Our quest network gets the ground heights from the game, which other g
   so that it takes 30 s or more. If the teacher cannot walk it three times out of three: south-west, then east, same
   length. Training: 10 teacher walks with pushes, then up to 5 rounds of train, 10 practice walks, 10 corrected walks;
   the network with the most practice arrivals is frozen.
+- 2026-12-26 02:26, first try stopped before any recording: the teacher walked the 270 m route twice (40.9 s and 30.2 s)
+  but got stuck on the way back. **Changed:** our own offline server now puts the character at the start (its "goto"
+  command) before a walk, for the teacher, the network and the simple players alike. Nothing is moved during a walk.
