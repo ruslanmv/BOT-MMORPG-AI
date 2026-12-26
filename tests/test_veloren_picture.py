@@ -93,7 +93,7 @@ def test_the_verdict_follows_the_written_rule_and_the_final_is_played_once(tmp_p
     (tmp_path / "round1.pt").write_bytes(b"changed")
     with pytest.raises(SystemExit, match="freeze"):
         le.main(["final", "--route", str(tmp_path / "route.json"), *args])
-    (tmp_path / "state.json").write_text('{"final": {}}')
+    (tmp_path / "state.json").write_text('{"final": {"passed": false}}')
     with pytest.raises(SystemExit, match="once"):
         le.main(["final", "--route", str(tmp_path / "route.json"), *args])
 
@@ -181,3 +181,55 @@ def test_a_film_says_what_the_network_did_at_every_frame():
     assert ev[40]["jump"] is True and ev[40]["mouse_turn_deg"] == 5.73
     assert ev[62]["hold_w"] is False and ev[89]["hold_w"] is None
     assert pf.FILM_SEED not in (500, *(r[0] for r in pf.le.RULES.values()))
+
+
+def test_extra_walks_go_where_the_network_failed():
+    le = _lesson()
+    line = [[0.0, 3.0 * i, 5.0] for i in range(100)]
+    stuck = [[1.0, 3.0 * i, 5.0] for i in range(50)] + [[1.0, 148.0, 5.0]] * 30
+    strayed = [[0.0, 3.0 * i, 5.0] for i in range(20)] + [[4.0 * i, 60.0, 5.0] for i in range(2, 16)]  # fmt: skip
+    spots = le.trouble([stuck, stuck, strayed], line)
+    assert len(spots) == 2 and abs(spots[0] - 49) <= 1 and abs(spots[1] - 20) <= 1
+    assert le.along(line, 49, -20) == 42 and le.along(line, 49, 40) == 63
+    assert le.along(line, 3, -20) == 0 and le.along(line, 98, 40) == 99
+
+
+def test_a_way_that_comes_back_to_itself_is_refused():
+    le = _lesson()
+    forward = [[0.0, 3.0 * i, 5.0] for i in range(100)]
+    dead_end = forward[:40] + forward[38:20:-1] + [[3.0 * i, 60.0, 5.0] for i in range(1, 30)]  # fmt: skip
+    assert not le.comes_back(forward)
+    assert le.comes_back(dead_end)
+
+
+def test_an_interrupted_final_goes_on_and_a_fault_never_helps_us(monkeypatch):
+    import contextlib
+
+    le = _lesson()
+    rows = [{"player": "net", "start": 0, "arrived": True, "end": "arrived"},
+            {"player": "net", "start": 1, "arrived": False, "end": "window gone"},
+            {"player": "hold W", "start": 0, "arrived": False, "end": "window gone"}]  # fmt: skip
+    played = le.kept(rows)
+    assert played == {("net", 0): True, ("net", 1): False}
+    opened, walked = [], []
+
+    class W:
+        def place(self, p):
+            pass
+
+        def run(self, player, seconds, lost_m=None):
+            walked.append(player)
+            return {"arrived": player == "N", "end": "window gone" if len(walked) == 2 else "x", "s": 1}  # fmt: skip
+
+    @contextlib.contextmanager
+    def world(*a, **k):
+        opened.append(1)
+        yield W()
+
+    monkeypatch.setattr(le, "world", world)
+    monkeypatch.setattr(le, "check_pc", lambda: None)
+    x = le.Lesson.__new__(le.Lesson)
+    x.route, x.work, x.state = {}, None, {"line": [], "teacher_s": 1}
+    won = x.test({"net": "N", "hold W": "H"}, 9002, 3, lambda r: None, played=played)
+    assert walked == ["H", "H", "N", "H"] and len(opened) == 2
+    assert won == {"net": 2, "hold W": 0}

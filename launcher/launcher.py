@@ -283,14 +283,57 @@ def get_ai_config():
     }
 
 
+# AI chat models are not fixed in the code. Gemini: Google's moving alias for its newest Flash model.
+# OpenAI: the newest general chat model the provider lists for the user's key (asked once per run);
+# OPENAI_FALLBACK only if that list cannot be read. OPENAI_MODEL / GEMINI_MODEL in .env override both.
+GEMINI_LATEST = "gemini-flash-latest"
+OPENAI_FALLBACK = "gpt-6-luna"
+_SKIP = ("audio", "realtime", "tts", "transcribe", "image", "search", "codex", "embedding", "moderation",
+         "instruct", "preview", "computer-use", "deep-research")
+_latest = {}
+
+
+def _plain(m: str) -> bool:
+    """A model name is used only if it is a plain name (it can end up in a URL path)."""
+    m = (m or "").strip()
+    return bool(m) and len(m) <= 64 and all(c.isalnum() or c in "-._" for c in m)
+
+
+def pick_newest_openai_chat(listing: dict):
+    """The newest general chat model in OpenAI's /v1/models list (gpt- names, special-purpose ones skipped)."""
+    rows = [(m.get("created") or 0, -len(m["id"]), m["id"]) for m in (listing or {}).get("data") or []
+            if isinstance(m, dict) and str(m.get("id", "")).startswith("gpt-") and _plain(m["id"])
+            and not any(s in m["id"] for s in _SKIP)]
+    return max(rows)[2] if rows else None
+
+
+def _openai_model(key: str) -> str:
+    if _plain(os.environ.get("OPENAI_MODEL", "")):
+        return os.environ["OPENAI_MODEL"].strip()
+    if "openai" not in _latest:
+        try:
+            req = urllib.request.Request("https://api.openai.com/v1/models", headers={"Authorization": f"Bearer {key}"})
+            with urllib.request.urlopen(req, timeout=20) as r:
+                _latest["openai"] = pick_newest_openai_chat(json.loads(r.read().decode("utf-8")))
+        except (OSError, ValueError):
+            _latest["openai"] = None
+    return _latest["openai"] or OPENAI_FALLBACK
+
+
+def _gemini_model() -> str:
+    m = os.environ.get("GEMINI_MODEL", "")
+    return m.strip() if _plain(m) else GEMINI_LATEST
+
+
 def _ai_request(provider: str, key: str, prompt: str, system: str) -> urllib.request.Request:
     if provider == "openai":
         url = "https://api.openai.com/v1/chat/completions"
         headers = {"Authorization": f"Bearer {key}"}
         messages = [{"role": "system", "content": system}, {"role": "user", "content": prompt}]
-        body = {"model": "gpt-4o", "messages": messages}
+        # the newest listed model; reasoning_effort "none" = no reasoning tokens (_ask_ai retries without it if refused)
+        body = {"model": _openai_model(key), "reasoning_effort": "none", "messages": messages}
     else:
-        url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent"
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{_gemini_model()}:generateContent"
         headers = {"x-goog-api-key": key}  # a header, so the key is never part of a URL or an error text
         body = {
             "contents": [{"parts": [{"text": prompt}]}],
@@ -307,8 +350,18 @@ def _ask_ai(prompt: str, system: str) -> dict:
         return {"ok": False, "error": "API Key missing. Please configure settings."}
     try:
         request = _ai_request(provider, key, str(prompt), str(system))
-        with urllib.request.urlopen(request, timeout=60) as r:
-            data = json.loads(r.read().decode("utf-8"))
+        try:
+            with urllib.request.urlopen(request, timeout=60) as r:
+                data = json.loads(r.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:  # an older model that does not know reasoning_effort: ask once more without it
+            if provider != "openai" or e.code != 400 or b"reasoning_effort" not in e.read():
+                raise
+            body = json.loads(request.data)
+            body.pop("reasoning_effort", None)
+            request = urllib.request.Request(request.full_url, data=json.dumps(body).encode("utf-8"),
+                                             headers=dict(request.header_items()))
+            with urllib.request.urlopen(request, timeout=60) as r:
+                data = json.loads(r.read().decode("utf-8"))
         if provider == "openai":
             text = data["choices"][0]["message"]["content"]
         else:

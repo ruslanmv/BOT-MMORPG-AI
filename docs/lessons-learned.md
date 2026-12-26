@@ -258,6 +258,10 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
   before it gave F1 0.11; aligned, the same network got 0.78 on new worlds.
 - **Do not train while the app's own test runs:** the "Quick" plan's 15-minute limit stopped an app test that shared the
   processor with another training (correctly, nothing was saved). Pause other work (kill -STOP / -CONT) for app tests.
+- **Luanti shooter (2026-12-26): it could see, but not find the way.** 12 of 12 practice games with an enemy down, then 11 of 20 on new
+  maps (14 needed): not passed. The practice maps were short; Medieval Town has long, winding ways. Practise on maps as hard as the test.
+- **A stupid player can look better in one number.** The colour-blind twin reached 14 of 20 by shooting everybody, 118 friends included.
+  Always write down what it costs, not only what it wins.
 
 
 ## Labels from a running game: check time, turning and what is left (Xonotic, 2026-12-26)
@@ -286,3 +290,18 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
   teacher labels every step) is the fix being tried in round 2.
 - **Check the lessons before blaming the network:** `devtools/learning_lab/inspect_recordings.py` found all 68 round-1
   lessons clean (no black, frozen or one-action walks).
+
+## AI provider model names expire: never hard-code them (2026-12-26)
+- **What happened:** the AI chat used fixed names. `gemini-2.0-flash` (launcher) and `gemini-1.5-flash` (app) were shut
+  down by Google on 2026-06-01, so the Gemini chat, the launcher's default, quietly stopped working for months; OpenAI
+  shuts down `gpt-4o` / `gpt-4o-mini` on 2027-01-14. An outside email about the OpenAI names was what found it.
+- **Rule now (owner):** no model versions in the code. Gemini uses Google's moving alias `gemini-flash-latest`; OpenAI
+  asks `GET /v1/models` with the player's key and takes the newest general chat model; OllaBridge uses the first model
+  its server lists. A plain-name override (`OPENAI_MODEL`, `GEMINI_MODEL`, `OLLABRIDGE_MODEL`) always wins, and a
+  fallback name is used only when a list cannot be read. Tests fail if a shut-down name comes back.
+- **Newer models changed their parameters:** `temperature` is refused by OpenAI's GPT-6 family except at
+  `reasoning_effort: "none"`; the chat sends `reasoning_effort: "none"` and asks again without it if a model refuses it.
+- **Keys never go in URLs:** the Rust Gemini call had `?key=` in the address (it can end up in logs and error texts);
+  it now uses the `x-goog-api-key` header like the launcher.
+- **Before trusting an outside claim, check the provider's own deprecation page.** This one was right, and the code
+  had moved since it was written (the OpenAI call was no longer in the file it named).

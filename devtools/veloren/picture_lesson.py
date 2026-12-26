@@ -55,6 +55,16 @@ def off_line(pos, line) -> float:
     return min(math.dist(pos[:2], p[:2]) for p in line)
 
 
+def comes_back(line: list, near: float = 8.0, after: float = 25.0) -> bool:
+    """The way returns to a place where it already was. A player that sees only the last half second cannot know which
+    of the two times it is, so such a way cannot be learned from pictures (found the hard way: lessons 2 to 4)."""
+    d = [0.0]
+    for a, b in zip(line, line[1:]):
+        d.append(d[-1] + math.dist(a[:2], b[:2]))
+    return any(d[j] - d[i] > after and math.dist(line[i][:2], line[j][:2]) < near
+               for i in range(len(line)) for j in range(i + 1, len(line)))  # fmt: skip
+
+
 def hopeless(pos, goal, left_s: float) -> bool:
     """The goal cannot be reached any more in the time left, so the run may end early as not arrived."""
     return math.dist(pos[:2], goal[:2]) - NEAR > FASTEST * left_s
@@ -200,6 +210,9 @@ class Walker:
                 break
             if lost_m is not None and off_line(f.pos, self.line) > lost_m:
                 res = "lost"  # practice only: saves the time until the limit
+                break
+            if lost_m is not None and len(track) > 250 and math.dist(track[-1][:2], track[-250][:2]) < 5:  # fmt: skip
+                res = "stuck"  # practice only: 25 seconds on one spot
                 break
             past.append(f.picture)
             act = player(past) if player else None
@@ -388,7 +401,9 @@ class Lesson:
         with open(self.work / "log.jsonl", "a", encoding="utf-8") as f:
             f.write(line + "\n")
 
-    def measure(self, walks: int = 3, timed: tuple | None = (30, 120)) -> None:
+    def measure(
+        self, walks: int = 3, timed: tuple | None = (30, 120), tries: int = 10
+    ) -> None:
         """One good walk by the game's path finder gives the line; then the teacher must walk it every time."""
         if "teacher_s" in self.state:
             return
@@ -397,7 +412,7 @@ class Lesson:
             return (a.w, a.jump, a.yaw) if a else (False, False, 0.0)
 
         with world(self.route, self.work) as w:
-            for _ in range(10):
+            for _ in range(tries):
                 w.place((0, 0, 0))
                 walked = []
                 for spot in [*self.route.get("via", []), self.route["goal"]]:
@@ -413,6 +428,8 @@ class Lesson:
                 raise SystemExit("no way found on this route: choose another")
             line = w.line = [*walked, list(self.route["goal"])]
             line[-1][2] = line[-2][2]
+            if comes_back(line):
+                raise SystemExit("the way comes back to a place where it already was: choose another")  # fmt: skip
             took = []
             for _ in range(walks):
                 w.place((0, 0, 0))
@@ -450,18 +467,30 @@ class Lesson:
                 if len(keep) > 50:
                     save_run(self.work / "runs" / f"{name}-{k:02}.npz", keep)
 
-    def test(self, players: dict, seed: int, n: int, note, lost_m: float | None = None) -> dict:  # fmt: skip
-        """Every player on every start; nobody helps. Runs that end in a fault stay "not arrived"."""
+    def test(self, players: dict, seed: int, n: int, note, lost_m: float | None = None, played: dict | None = None) -> dict:  # fmt: skip
+        """Every player on every start; nobody helps. Runs that end in a fault stay "not arrived". `played`: results
+        (player, start) from before an interruption; they are kept and not played again."""
         self.route["line"] = self.state["line"]
         places, won = starts(seed, n), {k: 0 for k in players}
-        with world(self.route, self.work) as w:
-            for i, place in enumerate(places):
-                for name, player in players.items():
+        todo = []
+        for i, place in enumerate(places):
+            for name in players:
+                if (name, i) in (played or {}):
+                    won[name] += played[name, i]
+                else:
+                    todo.append((i, place, name))
+        while todo:
+            with world(self.route, self.work) as w:
+                while todo:
+                    i, place, name = todo[0]
                     check_pc()
                     w.place(place)
-                    r = w.run(player, 2 * self.state["teacher_s"], lost_m=lost_m)
+                    r = w.run(players[name], 2 * self.state["teacher_s"], lost_m=lost_m)
+                    todo.pop(0)
                     won[name] += r["arrived"]
                     note({"player": name, "start": i, **r})
+                    if r["end"] == "window gone":
+                        break  # a new window for the next walk
         return won
 
     def find_fixed_turn(self, lost_m: float | None = None) -> None:
@@ -536,6 +565,108 @@ def dose(a) -> int:
     return 0
 
 
+def along(line: list, k: int, metres: float) -> int:
+    """The point of the line this far before (minus) or after point k."""
+    step, left = (1 if metres > 0 else -1), abs(metres)
+    while left > 0 and 0 <= k + step < len(line):
+        left -= math.dist(line[k][:2], line[k + step][:2])
+        k += step
+    return k
+
+
+def trouble(tracks: list, line: list, most: int = 3) -> list:
+    """Where failed walks ended or left the way: points of the line, at most `most`, 25 m apart, most failures first."""
+    spots = []
+    for track in tracks:
+        on = [p for p in track if off_line(p, line) < 6] or track[:1]
+        k = min(range(len(line)), key=lambda i: math.dist(line[i][:2], on[-1][:2]))
+        near = next((s for s in spots if math.dist(line[s[1]][:2], line[k][:2]) < 25), None)  # fmt: skip
+        if near:
+            near[0] += 1
+        else:
+            spots.append([1, k])
+    return [k for _, k in sorted(spots, key=lambda s: -s[0])[:most]]
+
+
+def survey(a) -> int:
+    """The first of eight directions with a way of six pieces of 140 m that only goes forward (lesson 5)."""
+    base = json.loads(Path(a.route).read_text(encoding="utf-8"))
+    gentle.begin("looking for a longer way")
+    for ang in (135, 180, 0, 90, 225, 45, 270, 315):  # degrees from north, clockwise
+        x, y, z = base["start"]
+        dx, dy = math.sin(math.radians(ang)), math.cos(math.radians(ang))
+        spots = [[x + 140 * k * dx, y + 140 * k * dy, z] for k in range(1, 7)]
+        route = {"seed": base["seed"], "start": base["start"], "via": spots[:-1], "goal": spots[-1], "safe": True}  # fmt: skip
+        le = Lesson(Path(a.work) / f"way{ang}", route)
+        check_pc()
+        try:
+            le.measure(timed=(60, 150), tries=2)
+        except SystemExit as why:
+            print(json.dumps({"direction": ang, "no": str(why)}), flush=True)
+            if "stopped" in str(why):
+                raise
+            continue
+        (Path(a.work) / "route.json").write_text(json.dumps(route), encoding="utf-8")
+        (Path(a.work) / "state.json").write_text(json.dumps(le.state), encoding="utf-8")
+        print(json.dumps({"direction": ang, "teacher_s": le.state["teacher_s"]}), flush=True)  # fmt: skip
+        return 0
+    raise SystemExit("no way found in eight directions")
+
+
+def patch(a) -> int:
+    """Learn, try, and record short extra walks only where it failed; then again (lesson 4)."""
+    le = Lesson(a.work, json.loads(Path(a.route).read_text(encoding="utf-8")))
+    gentle.begin("extra walks where it fails")
+    if comes_back(le.state["line"]):
+        raise SystemExit(
+            "this way comes back to itself: it cannot be learned from pictures"
+        )
+    done, line = le.state.setdefault("patch", {}), le.state["line"]
+    le.record("r0", None, 8, 1, (3, 7))
+    le.route["line"] = line
+    for n in range(a.rounds + 1):
+        model = le.work / f"patch{n}.pt"
+        if not model.exists():
+            check_pc()
+            files = sorted((le.work / "runs").glob("r0-??.npz"))
+            files += sorted(f for f in (le.work / "runs").glob("x*.npz") if int(f.name[1 : f.name.index("-")]) <= n)  # fmt: skip
+            tmp = model.with_suffix(".tmp")
+            le.say(patch=n, files=len(files), **train(files, tmp, watch=False))
+            tmp.replace(model)
+        if str(n) not in done:
+            bad = []
+
+            def note(r, n=n, bad=bad):
+                le.say(patch=n, **{k: r[k] for k in ("start", "end", "s", "left_m")})
+                if not r["arrived"]:
+                    bad.append(r["track"])
+
+            won = le.test({"net": NetPlayer(model)}, PRACTICE_SEED, a.tests, note, 60)
+            done[str(n)] = {"won": won["net"], "spots": trouble(bad, line)}
+            le.save()
+            le.say(patch=n, arrived=f"{won['net']} of {a.tests}", spots=done[str(n)]["spots"])  # fmt: skip
+        if done[str(n)]["won"] >= 5 or n == a.rounds:
+            break
+        todo = [(i, k, j) for i, k in enumerate(done[str(n)]["spots"]) for j in range(4)
+                if not (le.work / "runs" / f"x{n + 1}-{i}{j}.npz").exists()]  # fmt: skip
+        if todo:
+            with world(le.route, le.work) as w:
+                for i, k, j in todo:
+                    check_pc()
+                    first, last = along(line, k, -20), along(line, k, 40)
+                    w.start, w.line = line[first], line[first:]
+                    rng, keep = random.Random(100 * n + 10 * i + j), []
+                    w.place(starts(300 + 10 * n + i, 4)[j])
+                    r = w.run(None, 45, pushed(rng), keep, goal=line[last])
+                    le.say(extra=f"x{n + 1}-{i}{j}", end=r["end"], s=r["s"], pictures=len(keep))  # fmt: skip
+                    if (
+                        r["arrived"] and len(keep) > 20
+                    ):  # only walks that show the way through
+                        save_run(le.work / "runs" / f"x{n + 1}-{i}{j}.npz", keep)
+    le.say(done={k: v["won"] for k, v in done.items()})
+    return 0
+
+
 def sha(path: Path) -> str:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
@@ -560,20 +691,36 @@ def verdict(won: dict, rule: str = "short") -> dict:
     }
 
 
+def kept(rows: list) -> dict:
+    """The walks of an interrupted final that count. A walk of ours that a fault ended stays "not arrived"; one of a
+    simple player is played again, so that a fault never helps us."""
+    return {(r["player"], r["start"]): r["arrived"] for r in rows
+            if r["player"] == "net" or r["end"] != "window gone"}  # fmt: skip
+
+
 def final(a) -> int:
     le = Lesson(a.work, json.loads(Path(a.route).read_text(encoding="utf-8")))
-    if "final" in le.state:
+    if "passed" in le.state.get("final", {}):
         raise SystemExit("the final was played already; it is played once")
     fr = le.state.get("frozen")
     if not fr or sha(le.work / fr["model"]) != fr["sha256"]:
         raise SystemExit("freeze the network first; it must not change afterwards")
-    if a.rule == "long" and max(le.state.get("dose", {"": 0}).values()) < 5:
+    tried = [*le.state.get("dose", {}).values(), *(v["won"] for v in le.state.get("patch", {}).values())]  # fmt: skip
+    if a.rule == "long" and max(tried, default=0) < 5:
         raise SystemExit("the rule asks for 5 of 6 in practice first")
     gentle.begin("the picture-walk final test")
     le.find_fixed_turn(60)
-    le.state["final"] = {"started": time.strftime("%Y-%m-%d %H:%M"), **fr}
+    out, played = le.work / "final.jsonl", {}
+    if (
+        "final" in le.state
+    ):  # interrupted: the finished walks count, the same frozen network plays the rest
+        if le.state["final"]["sha256"] != fr["sha256"]:
+            raise SystemExit("the network is not the one the final began with")
+        played = kept([json.loads(x) for x in out.read_text(encoding="utf-8").splitlines()])  # fmt: skip
+        le.state["final"].setdefault("continued", []).append(time.strftime("%Y-%m-%d %H:%M"))  # fmt: skip
+    else:
+        le.state["final"] = {"started": time.strftime("%Y-%m-%d %H:%M"), **fr}
     le.save()
-    out = le.work / "final.jsonl"
 
     def note(r):
         with open(out, "a", encoding="utf-8") as f:
@@ -581,7 +728,7 @@ def final(a) -> int:
         le.say(final=r["player"], start=r["start"], end=r["end"], s=r["s"])
 
     players = {"net": NetPlayer(le.work / fr["model"]), "hold W": fixed(0.0), "fixed turn": fixed(le.state["fixed"])}  # fmt: skip
-    won = le.test(players, *RULES[a.rule][:2], note)
+    won = le.test(players, *RULES[a.rule][:2], note, played=played)
     le.state["final"].update(verdict(won, a.rule))
     le.save()
     le.say(**le.state["final"])
@@ -629,7 +776,9 @@ def probe(a) -> int:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("what", choices=["learn", "dose", "freeze", "final", "probe"])
+    ap.add_argument(
+        "what", choices=["learn", "dose", "patch", "survey", "freeze", "final", "probe"]
+    )
     ap.add_argument("--route")
     ap.add_argument("--work", required=True)
     ap.add_argument("--rounds", type=int, default=5)
@@ -649,6 +798,8 @@ def main(argv=None) -> int:
         "final": final,
         "probe": probe,
         "dose": dose,
+        "patch": patch,
+        "survey": survey,
     }[a.what](a)
 
 

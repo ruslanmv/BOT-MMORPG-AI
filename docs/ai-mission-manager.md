@@ -105,12 +105,16 @@ least 30 points above random).
 | 🎲 Random | 0% | 0% | 0% | 0% | 4.12 | 0 | 0.0 ms |
 | 📱 MobileNetV3 v2 | 0% | 53% | 55% | 36% | 7.19 | 0 | 5.59 ms |
 | 🎞️ MobileNetV3 + TCN v2 | 63% ✅ | 37% | 58% | 53% | 5.91 | 0 | 6.14 ms |
+| 🎬 EfficientNet + LSTM v2 | 0% | 23% | 33% | 19% | 16.89 | 0 | 16.24 ms |
 
 - **MobileNetV3 + TCN passes farming** (63 %). Fight 37 % and travel 58 % (just short) still fail.
 - Version 1 to version 2: 8 % to 53 % of all missions for MobileNetV3 + TCN. Keeping a 3 x 3 map of the picture was the
   big change; remembering the last 15 pictures (TCN) helps most where things move around (herbs growing back, monsters).
 - Still 0 limits broken and every loot check right.
-- EfficientNet + LSTM v2 is still training (slow on 4 CPU cores); its result will be added.
+- **EfficientNet + LSTM v2 does worse** (19 % of all missions, farming 0 %) although it is about 3 times bigger and
+  2.6 times slower to decide (16 ms). Same lessons, same 3 x 3 map: on 4 CPU cores and ~360 teacher and correction
+  games, the small MobileNetV3 + TCN learns more from the same data. Bigger is not better here.
+  Results: `docs/mission-results/bench-v2-effnet.json`.
 - Next ideas, tested on new worlds again: more lessons from mistakes for fighting, and a bigger map grid for travel.
 
 RESULTS_V2
