@@ -4,7 +4,7 @@
  * Muted autoplay only when the player is on screen, never with reduced motion or data saver. */
 (function () {
   "use strict";
-  var holder = document.getElementById("featured");
+  var holder = document.getElementById("watch-panel");
   if (!holder || !window.fetch) return;
   var catalog = null, observer = null;
 
@@ -267,7 +267,83 @@
     return item;
   }
 
+  function renderFeatured() {
+    const panel = document.getElementById("featured");
+    const games = listed.filter(g => g.featured || g.id === "flightgear-play");
+    if (!games.length) { panel.hidden = true; return; }
+    const link = panel.querySelector(".feature-link");
+    const img = link.querySelector("img");
+    const selectors = panel.querySelector(".selectors");
+    const toggle = panel.querySelector(".toggle");
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let paused = reduced.matches || !!navigator.connection?.saveData;
+    let index = Math.max(0, games.findIndex(g => g.id === "flare-screens"));
+    let timer;
+    let explicitlyPlaying = false;
+
+    function schedule() {
+      clearTimeout(timer);
+      toggle.textContent = paused ? "Resume" : "Pause";
+      if (games.length > 1 && !paused && !document.hidden &&
+          (explicitlyPlaying || (!panel.matches(":hover") && !panel.contains(document.activeElement)))) {
+        timer = setTimeout(() => show(index + 1), 6000);
+      }
+    }
+
+    function show(n) {
+      index = (n + games.length) % games.length;
+      const game = games[index];
+      const tutorial = game.tutorial;
+      const title = game.title.split(/:| \(/)[0];
+      link.href = watchURL(game);
+      img.onerror = () => {
+        img.onerror = null;
+        img.src = game.cover;
+      };
+      img.src = game.screenshots?.[0] || game.cover;
+      link.querySelector("small").textContent = [game.genre, tutorial ? "Tutorial" : "Gameplay"].filter(Boolean).join(" · ");
+      link.querySelector("strong").textContent = title;
+      link.querySelector("p").textContent = game.card_line || game.pitch;
+      link.querySelector(".btn").textContent = tutorial ? "▶  Watch tutorial · " + tutorial.duration : "▶  Watch gameplay";
+      Array.from(selectors.children).forEach((button, i) => button.setAttribute("aria-pressed", i === index));
+      schedule();
+    }
+
+    games.forEach((g, i) => {
+      const button = el("button", {type: "button", "aria-label": "Show " + g.title, title: g.title});
+      button.onclick = () => show(i);
+      selectors.appendChild(button);
+    });
+    panel.querySelector(".controls").hidden = selectors.hidden = games.length < 2;
+    panel.querySelector(".prev").onclick = () => show(index - 1);
+    panel.querySelector(".next-slide").onclick = () => show(index + 1);
+    toggle.onclick = () => {
+      paused = !paused;
+      explicitlyPlaying = !paused;
+      schedule();
+    };
+    panel.addEventListener("keydown", event => {
+      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        event.preventDefault();
+        show(index + (event.key === "ArrowRight" ? 1 : -1));
+        if (selectors.contains(event.target)) selectors.children[index].focus();
+      }
+    });
+    function suspend() {
+      explicitlyPlaying = false;
+      clearTimeout(timer);
+    }
+    panel.addEventListener("mouseenter", suspend);
+    panel.addEventListener("mouseleave", schedule);
+    panel.addEventListener("focusin", suspend);
+    panel.addEventListener("focusout", () => queueMicrotask(schedule));
+    document.addEventListener("visibilitychange", schedule);
+    reduced.addEventListener?.("change", () => { if (reduced.matches) paused = true; schedule(); });
+    show(index);
+  }
+
   function browse() {
+    renderFeatured();
     const shelf = document.getElementById("readyShelf");
     const genre = document.getElementById("genre");
     const search = document.getElementById("search");

@@ -35,16 +35,28 @@ img{max-width:100%;height:auto}
 <a class="download" href="https://github.com/ruslanmv/BOT-MMORPG-AI/releases">↓ Download</a>
 </div></nav>
 <main class="wrap">
-<section id="featured" aria-label="Watch"><div class="section-inner"><p role="status">Loading video…</p></div></section>
+<section id="watch-panel" aria-label="Watch"><div class="section-inner"><p role="status">Loading video…</p></div></section>
 <div id="browse">
-<div class="marquee"><a class="spot" href="games.html?watch=flightgear-play">
-<img src="images/catalog/flightgear-play.jpg" alt="" width="1280" height="720" fetchpriority="high">
-<div><small>Featured tutorial</small><strong>FlightGear</strong>
-<p>Can AI keep a plane level through gusts of wind?</p>
-<span>▶ &nbsp; Watch tutorial &nbsp; · &nbsp; 2:16</span></div></a>
-<a class="spot" href="games.html?watch=supertuxkart-play&amp;clip=gameplay"><img src="images/catalog/supertuxkart-play.jpg" alt="" width="640" height="360"><div><small>▶ Racing · Gameplay</small><strong>SuperTuxKart</strong></div></a>
-<a class="spot" href="games.html?watch=0ad-bot"><img src="images/catalog/0ad-bot.jpg" alt="" width="640" height="360"><div><small>▶ Strategy · Tutorial</small><strong>0 A.D.</strong></div></a>
-</div>
+<section id="featured" aria-label="Featured games" aria-roledescription="carousel">
+  <div class="feature-head">
+    <h2>Featured</h2>
+    <div class="controls" hidden>
+      <button type="button" class="prev" aria-label="Previous featured game">‹</button>
+      <button type="button" class="toggle">Pause</button>
+      <button type="button" class="next-slide" aria-label="Next featured game">›</button>
+    </div>
+  </div>
+  <a class="feature-link" href="games.html?watch=flare-screens">
+    <img src="images/gallery/flare-screens-1.jpg" width="1280" height="720" alt="" fetchpriority="high">
+    <div class="feature-copy">
+      <small>Gameplay</small>
+      <strong>Flare</strong>
+      <p>Watch the AI recognize different screens in this action RPG.</p>
+      <span class="btn btn-primary">▶  Watch gameplay</span>
+    </div>
+  </a>
+  <div class="selectors" role="group" aria-label="Choose a featured game"></div>
+</section>
 <section id="library"><div class="tools"><h1>Game library</h1>
 <input type="search" id="search" placeholder="Search games" aria-label="Search games">
 <select id="genre" aria-label="Genre"><option value="all">All genres</option></select></div>
