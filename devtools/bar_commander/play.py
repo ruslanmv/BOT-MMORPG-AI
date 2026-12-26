@@ -51,8 +51,12 @@ DEFAULTS = {
     "answer_range": 2600,
     "repair": 0.35,  # tanks below this health go home for repair
     "com_energy": 110,  # the commander builds energy up to here before anything else
+    "air": 0,  # bombers per air strike on the enemy commander (0 = no air force)
+    "air_minute": 3.5,  # when the air factory may start
+    "air_energy": 150,  # extra energy for it
+    "air_help": 3,  # builders helping it
     "raid_minute": 8,
-    "raiders": 2,  # fast scouts that hunt enemy mines
+    "raiders": 0,  # fast scouts that hunt enemy mines
     "base_guns": 2,  # gun towers in front of the base
     "revenge": 1.2,  # after a retreat, wait for this times the enemy strength seen
     "scavenge": 1200,  # how far builders go for wrecks

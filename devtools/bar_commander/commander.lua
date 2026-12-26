@@ -19,6 +19,9 @@ local enemies = {} -- unit id -> {x, z, def, value, building, seen}
 local army, mode, wave, modeSince, respect = {}, "gather", 0, 0, 0 -- respect: enemy strength that made us retreat
 local MAPX, MAPZ = Game.mapSizeX, Game.mapSizeZ
 local isArmed, value = {}, {}
+local enemyCom -- where the enemy commander was seen last: {id, x, z, seen}
+local strike = nil -- running air strike: {start, id}
+local strikes = 0
 local raiders, hurt, duty = {}, {}, {} -- fast scouts; damaged tanks on their way home; tanks sent after a raider
 local tried = {} -- places searched while looking for the last enemies
 
@@ -48,10 +51,10 @@ local function setup()
 	local names = side == "cor"
 		and { com = "corcom", mex = "cormex", solar = "corsolar", wind = "corwin", adv = "coradvsol", vp = "corvp", cv = "corcv",
 			light = "corgator", main = "corraid", siege = "corlevlr", scout = "corfav", llt = "corllt", radar = "corrad", nano = "cornanotc",
-			mstor = "cormstor", estor = "corestor" }
+			mstor = "cormstor", estor = "corestor", ap = "corap", eye = "corfink", bomber = "corshad" }
 		or { com = "armcom", mex = "armmex", solar = "armsolar", wind = "armwin", adv = "armadvsol", vp = "armvp", cv = "armcv",
 			light = "armflash", main = "armstump", siege = "armjanus", scout = "armfav", llt = "armllt", radar = "armrad", nano = "armnanotc",
-			mstor = "armmstor", estor = "armestor" }
+			mstor = "armmstor", estor = "armestor", ap = "armap", eye = "armpeep", bomber = "armthund" }
 	for k, n in pairs(names) do D[k] = UnitDefNames[n] and UnitDefNames[n].id end
 	bx, _, bz = unitPos(u)
 	ex, ez = MAPX - bx, MAPZ - bz -- maps are mirrored: the enemy starts opposite us
@@ -79,6 +82,7 @@ local function remember(u)
 	enemies[u] = { x = x, z = z, def = def, value = def and value[def] or 120, building = ud and ud.isImmobile or false, mine = ud and ud.extractsMetal > 0,
 		armed = def == nil or isArmed[def] or (ud.customParams.iscommander and true), com = ud and ud.customParams.iscommander,
 		seen = Spring.GetGameFrame() }
+	if enemies[u].com then enemyCom = { id = u, x = x, z = z, seen = enemies[u].seen } end
 end
 
 local function look(f)
@@ -208,6 +212,8 @@ local function builderJob(u, isCom, f)
 		end
 	end
 	local need = P.energy * mIn + 30 -- energy we want for the metal we earn
+	local air = P.air >= 1 and f > P.air_minute * 1800
+	if air then need = need + P.air_energy end
 	local short = e < P.energy_low * eStore
 	local function gun()
 		if count(D.llt) >= P.base_guns then return false end
@@ -216,6 +222,15 @@ local function builderJob(u, isCom, f)
 		local turn = (count(D.llt) % 2 == 0 and 1 or -1) * 0.45
 		local ax, az = dx / l * math.cos(turn) - dz / l * math.sin(turn), dx / l * math.sin(turn) + dz / l * math.cos(turn)
 		return build(u, D.llt, bx + ax * 430, bz + az * 430, 0, 16)
+	end
+	if air and count(D.ap) == 0 and m > 80 then
+		local other = false
+		for w, c in pairs(claimed) do if w ~= u and c.def == D.ap then other = true end end
+		if not other then
+			local dx, dz = ex - bx, ez - bz
+			local l = sqrt(dx * dx + dz * dz)
+			if build(u, D.ap, bx - dx / l * 200, bz - dz / l * 200, 0, 40) then return end
+		end
 	end
 	if isCom then
 		-- the commander stays near home: energy for the first builders, then guns, then the mines close by
@@ -272,6 +287,15 @@ local function builderJob(u, isCom, f)
 		end
 	end
 	if mex(isCom and P.com_reach or 99999) then return end
+	if air and count(D.ap, true) > 0 and d2(ux, uz, bx, bz) < 1400 ^ 2 and e > 0.3 * eStore then
+		local helpers = 0
+		for w, c in pairs(claimed) do if w ~= u and c.air then helpers = helpers + 1 end end
+		if helpers < P.air_help then
+			give(u, CMD.GUARD, { Spring.GetTeamUnitsByDefs(me, D.ap)[1] }, 0)
+			claimed[u] = { guard = true, air = true, at = f }
+			return
+		end
+	end
 	if m > P.bank and vps * P.metal_per_factory < mIn then
 		local dx, dz = ex - bx, ez - bz
 		local l = sqrt(dx * dx + dz * dz)
@@ -350,6 +374,53 @@ local function factories(f_now)
 				pick = r < P.light and D.light or (r < P.light + P.main and D.main or D.siege)
 			end
 			give(u, -pick, {}, 0)
+		end
+	end
+end
+
+local function airForce(f)
+	if P.air < 1 then return end
+	local bombers = {}
+	for _, u in ipairs(Spring.GetTeamUnitsByDefs(me, D.bomber) or {}) do
+		if not Spring.GetUnitIsBeingBuilt(u) then bombers[#bombers + 1] = u end
+	end
+	local eyes = Spring.GetTeamUnitsByDefs(me, D.eye) or {}
+	local want = P.air * (1 + 0.4 * strikes)
+	for _, u in ipairs(Spring.GetTeamUnitsByDefs(me, D.ap) or {}) do
+		if not Spring.GetUnitIsBeingBuilt(u) and #(Spring.GetFactoryCommands(u, -1) or {}) < 1 then
+			local fresh = enemyCom and f - enemyCom.seen < 900
+			give(u, -((#eyes == 0 and not fresh and #bombers >= want - 3) and D.eye or D.bomber), {}, 0)
+		end
+	end
+	-- the scout plane circles over the enemy base until it finds the commander, then stays above
+	for _, u in ipairs(eyes) do
+		if not Spring.GetUnitIsBeingBuilt(u) then
+			local known = enemyCom and f - enemyCom.seen < 1800
+			local x, z = known and enemyCom.x or ex, known and enemyCom.z or ez
+			local a, r = f / 90 + u, known and 250 or 300 + (f % 1500)
+			local px, pz = clampX(x + r * math.cos(a)), clampZ(z + r * math.sin(a))
+			give(u, CMD.MOVE, { px, ground(px, pz), pz }, 0)
+		end
+	end
+	if not strike and #bombers >= want and enemyCom and f - enemyCom.seen < 450 then
+		strike = { start = f }
+		strikes = strikes + 1
+		log(string.format("air strike %d with %d bombers t=%d", strikes, #bombers, f / 30))
+	end
+	if strike then
+		if #bombers < 2 or f - strike.start > 2700 then
+			log(string.format("air strike over, bombers left %d t=%d", #bombers, f / 30))
+			strike = nil
+			for _, u in ipairs(bombers) do give(u, CMD.MOVE, { bx, ground(bx, bz), bz }, 0) end
+			return
+		end
+		local visible = Spring.GetUnitLosState(enemyCom.id, ally)
+		local see = visible and visible.los
+		for _, u in ipairs(bombers) do
+			if (f - strike.start) % 300 < 30 or Spring.GetUnitCommandCount(u) == 0 then
+				if see then give(u, CMD.ATTACK, { enemyCom.id }, 0)
+				else give(u, CMD.ATTACK, { enemyCom.x, ground(enemyCom.x, enemyCom.z), enemyCom.z }, 0) end
+			end
 		end
 	end
 end
@@ -566,6 +637,7 @@ function widget:GameFrame(f)
 	if f % 15 == 6 then builders(f) end
 	if f % 30 == 9 then factories(f) end
 	if f % 60 == 12 then commandArmy(f) end
+	if f % 30 == 21 then airForce(f) end
 	if f % 1800 == 0 then
 		local _, _, total, n = armyCentre()
 		local _, _, _, mIn = Spring.GetTeamResources(me, "metal")
@@ -596,7 +668,7 @@ function widget:GameFrame(f)
 		end
 		local dealt, taken = Spring.GetTeamDamageStats(me)
 		log(string.format("score dealt=%d taken=%d", dealt or 0, taken or 0))
-		log(string.format("minute=%d mines=%d workers=%d factories=%d nanos=%d guns=%d tanks=%d value=%d metal=%.1f bank=%d energy=%.0f mode=%s",
-			f / 1800, count(D.mex), count(D.cv), count(D.vp), count(D.nano), count(D.llt), n, total, mIn, bank, eIn, mode))
+		log(string.format("minute=%d mines=%d workers=%d factories=%d bombers=%d guns=%d tanks=%d value=%d metal=%.1f bank=%d energy=%.0f mode=%s",
+			f / 1800, count(D.mex), count(D.cv), count(D.vp), count(D.bomber), count(D.llt), n, total, mIn, bank, eIn, mode))
 	end
 end
