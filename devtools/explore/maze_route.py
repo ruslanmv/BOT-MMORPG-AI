@@ -159,6 +159,8 @@ def learn(a) -> int:
 
 def judge(w, net, maze: Maze, seconds: float, explore: float) -> dict:
     """Same start, same clock and same end as maze_play.referee; the destination picture is of no use to this player."""
+    from maze_play import settled
+
     rnd = np.random.default_rng(maze.seed)
     ways = [
         d
@@ -168,7 +170,9 @@ def judge(w, net, maze: Maze, seconds: float, explore: float) -> dict:
     rnd.choice(ways)  # the destination picture's way: the same draw as every player
     first = int(rnd.integers(4))
     w.put(maze.start, first)
-    time.sleep(0.8)
+    settled(
+        w, at_most=5.0, must=False
+    )  # the clock starts when the player can see (found by the video session)
     b, past, seen, took = Body(w, first), deque(maxlen=BACK + 1), set(), []
     t0 = tick = last = time.perf_counter()
     reached = None

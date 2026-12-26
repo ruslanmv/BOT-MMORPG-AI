@@ -273,6 +273,11 @@ the game decides.
 - **33018 again with the fix: still not in time**, but no circle any more. The lookalike fooled it once (about 20 seconds), then it
   searched nearly the whole maze, found the new way and was on it when the 3 minutes ended.
 
+- **Blocked ways with the fix, five more fresh mazes (33031-33035): 5 of 5**, 28 to 85 seconds.
+- **An unfair start, found by the video session before the freeze:** the old method's clock started 0.8 s after it was put down, while
+  the game could still show an empty screen; its first steps were made blind. The explorer had already waited. Now the clock of
+  every player starts when the picture is there. **The old method's "0 of 10" is withdrawn** until its ten mazes are repeated.
+
 ## Which games get this technology next (owner, 2026-12-26: new games, or good-looking models done again)
 Same steps in each world: recognise places, draw the map, explore, go to a picture. The rule is written before training, and
 one final test decides.
