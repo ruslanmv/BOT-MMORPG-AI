@@ -171,3 +171,34 @@ mapping work, not yet that it finds places. The practice mazes (33001 and up) te
 
 Walking by key is exact: holding W for the time meant for 3.0 m gave 3.02 to 3.10 m (six tries).
 
+### First destinations inside the game, with the hand-written walking (2026-12-26)
+Practice mazes never seen before, 5 minutes each, destination picture after 2 minutes of exploring. Seconds from
+getting the picture to arriving:
+
+| Maze | With its map | No map | Map quality |
+|---|---|---|---|
+| 33001 | 26 s | 108 s | 23 places for 23, no mix-up |
+| 33002 | 110 s | 65 s | 46 places for 39, 4 mix-ups |
+| 33003 | 122 s | **not reached** | 41 places for 42, no mix-up |
+| 33004 | **not reached** | 44 s | hung on a wall corner from second 80 on, never noticed |
+| 33005 | 152 s | 148 s | 54 places for 33, 3 mix-ups |
+
+So 4 of 5 with the map and 4 of 5 without: **no advantage from the map yet**. Every failure and every split map came
+from the walking: moves that ended more than a metre off, a way believed shut after walking 2 metres, and hanging on a
+corner.
+
+### Learned walking (2026-12-26)
+`maze_steer.py`: a small network gets one picture and its own step count and decides, ten times a second, how far it is
+to the next place, how far to correct sideways, how much to turn, and whether the way is shut. Learned by imitation from
+6,000 pictures at exact spots in 20 training mazes. On 1,200 pictures from 4 check mazes: no shut way missed, no open way
+taken for shut, 7 cm off ahead, 8.5 cm sideways, 3 ms per decision.
+
+In the game, training maze 31101, 75 seconds: 15 places visited, 15 on the map, no mix-up, **every move right, 0.12 m off
+the middle** (the hand-written rule on the same maze: 0.18 m). One decision every 100 ms (median). The first version
+stopped 0.33 m late every time (the delay between seeing and stopping); it now brakes that much earlier.
+Both walkers now also notice when the picture stands still while they push: they hang, and count the way as blocked.
+Corrections from its own runs (DAgger) are built (`--poses`) but not used yet: there were no wrong moves to correct.
+
+Still slow: about 4 seconds per place, most of it spent looking around. Next: the same practice with learned walking on
+10 mazes.
+

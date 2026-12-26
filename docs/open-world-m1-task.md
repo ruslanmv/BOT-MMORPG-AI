@@ -72,3 +72,12 @@ Practice check of the worlds (2026-12-26, version 2 places after the map fix, se
 player (**run and slip**) reached the marker in **7 of 20**, well under the 14 that would make the worlds too easy, so
 version 2 stays. The map-reading teacher reached 23 of its first 30 training worlds while recording lessons.
 
+## Third student result and decision (2026-12-26)
+30 check worlds (22001-22030), the same as before: **0 of 30 arrived** (second student: 1 of 30; first: 0 of 10). Mean
+closest distance to the marker 73 m, before 60 m, of 89 m at the start. `compare_runs.py`: "not shown" better, one loss,
+no win. More corrections of the same kind did not help.
+
+**Decision:** this line stops here. The student is a network that reacts to a short history and keeps no map; the
+owner also asked for an engine that explores and remembers ([explore-engine.md](explore-engine.md)). Models and runs are
+kept (backed up) as the example of what does not work. Open country comes back as a test world for the new engine.
+
