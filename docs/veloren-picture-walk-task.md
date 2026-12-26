@@ -36,3 +36,7 @@ measured. Our quest network gets the ground heights from the game, which other g
 - 2026-12-26 02:26, first try stopped before any recording: the teacher walked the 270 m route twice (40.9 s and 30.2 s)
   but got stuck on the way back. **Changed:** our own offline server now puts the character at the start (its "goto"
   command) before a walk, for the teacher, the network and the simple players alike. Nothing is moved during a walk.
+- 2026-12-26 02:30, still before any recording: the placement works, but the game's path finder walked the route in 30.4 s
+  and then stood still for over a minute on the very same route. **New teacher:** the path finder only finds one good
+  walk; the teacher then follows that line (6 m ahead, jumps when blocked) and must arrive 3 times out of 3. Lesson for
+  every game: check that the teacher does the task every time before recording it.

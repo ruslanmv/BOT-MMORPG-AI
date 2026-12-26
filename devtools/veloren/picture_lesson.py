@@ -48,7 +48,7 @@ def starts(seed: int, n: int) -> list:
 
 
 def off_line(pos, line) -> float:
-    return min(math.dist(pos[:2], p) for p in line)
+    return min(math.dist(pos[:2], p[:2]) for p in line)
 
 
 def hopeless(pos, goal, left_s: float) -> bool:
@@ -98,6 +98,33 @@ class NetPlayer:
         return w > 0, j > 0, max(-1.0, min(1.0, y)) * pe.TURN_MAX
 
 
+class LineTeacher:
+    """Follows the line of one good walk: turn towards the point about 6 m further along it, hold W when roughly facing
+    it, jump at a step up or when blocked. The game's own path finder only finds that first walk: it sometimes stands
+    still for minutes on a route it walked before, and a network would learn that too."""
+
+    AHEAD = 6.0
+
+    def __init__(self, line: list):
+        self.line, self.at, self.slow = line, 0, 0
+
+    def act(self, f) -> pe.Act:
+        near = range(max(0, self.at - 4), min(len(self.line), self.at + 12))
+        k = min(near, key=lambda i: math.dist(self.line[i][:2], f.pos[:2]))
+        if math.dist(self.line[k][:2], f.pos[:2]) > 20:
+            k = min(range(len(self.line)), key=lambda i: math.dist(self.line[i][:2], f.pos[:2]))  # fmt: skip
+        self.at = k
+        j = k
+        while j < len(self.line) - 1 and math.dist(self.line[j][:2], self.line[k][:2]) < self.AHEAD:  # fmt: skip
+            j += 1
+        to = self.line[j]
+        off = pe.wrap(pe.heading(to[0] - f.pos[0], to[1] - f.pos[1]) - f.heading)
+        w = abs(off) < 1.0
+        self.slow = self.slow + 1 if w and f.speed < 1.5 else 0
+        step = self.line[min(k + 1, len(self.line) - 1)][2] - f.pos[2] > 0.8
+        return pe.Act(w, (step and w) or self.slow > 4, max(-pe.TURN_MAX, min(pe.TURN_MAX, 0.5 * off)))  # fmt: skip
+
+
 # ---- the world ----
 
 
@@ -128,9 +155,10 @@ class Walker:
         self.w.send(sub=[float(v) for v in self.goal], look=[math.sin(ang), math.cos(ang)])  # fmt: skip
         time.sleep(1.0)
 
-    def run(self, player, seconds: float, drive=None, keep: list | None = None) -> dict:
+    def run(self, player, seconds: float, drive=None, keep: list | None = None, teacher=None) -> dict:  # fmt: skip
         """One walk. `drive(t, frame, own, teacher)` may choose who steers (training only)."""
-        teacher, past, t0, f = pe.Teacher(), deque(maxlen=BACK + 1), time.time(), None
+        teacher = teacher or LineTeacher(self.line)
+        past, t0, f = deque(maxlen=BACK + 1), time.time(), None
         track, res = [], "time"
         while (t := time.time() - t0) < seconds:
             f = self.w.next(5)
@@ -140,7 +168,7 @@ class Walker:
             if f.dead:
                 res = "dead"
                 break
-            track.append([round(v, 1) for v in f.pos[:2]])
+            track.append([round(v, 1) for v in f.pos])
             if math.dist(f.pos[:2], self.goal[:2]) < NEAR:
                 res = "arrived"
                 break
@@ -156,7 +184,7 @@ class Walker:
                 act = drive(t, f, act, want)
             self.w.send(w=bool(act[0]), jump=bool(act[1]), yaw=float(act[2]))
         self.w.send(w=False, jump=False)
-        left = round(math.dist(track[-1], self.goal[:2])) if track else None
+        left = round(math.dist(track[-1][:2], self.goal[:2])) if track else None
         return {"arrived": res == "arrived", "end": res, "s": round(time.time() - t0, 1), "left_m": left,
                 "track": track[::5]}  # fmt: skip
 
@@ -317,21 +345,35 @@ class Lesson:
             f.write(line + "\n")
 
     def measure(self, walks: int = 3) -> None:
-        """The teacher's own time and line on the route."""
+        """One good walk by the game's path finder gives the line; then the teacher must walk it every time."""
         if "teacher_s" in self.state:
             return
-        rows = []
+
+        def follow(t, f, own, a):
+            return (a.w, a.jump, a.yaw) if a else (False, False, 0.0)
+
         with world(self.route, self.work) as w:
+            for _ in range(5):
+                w.place((0, 0, 0))
+                r = w.run(None, 75, follow, teacher=pe.Teacher())
+                self.say(path_finder=r["end"], s=r["s"], left_m=r["left_m"])
+                if r["arrived"]:
+                    break
+            else:
+                raise SystemExit("no way found on this route: choose another")
+            line = w.line = [*r["track"], list(self.route["goal"])]
+            line[-1][2] = line[-2][2]
+            took = []
             for _ in range(walks):
                 w.place((0, 0, 0))
-                r = w.run(None, 240, drive=lambda t, f, o, a: (a.w, a.jump, a.yaw) if a else (False, False, 0))  # fmt: skip
-                rows.append(r)
-                self.say(teacher=r["arrived"], s=r["s"], left_m=r["left_m"])
-        good = [r for r in rows if r["arrived"]]
-        if len(good) < walks:
-            raise SystemExit("the teacher cannot walk this route every time: choose another")  # fmt: skip
-        self.state["teacher_s"] = statistics.median(r["s"] for r in good)
-        self.state["line"] = good[0]["track"]
+                t = w.run(None, 120, follow)
+                self.say(teacher=t["end"], s=t["s"], left_m=t["left_m"])
+                took.append(t["s"] if t["arrived"] else None)
+        if None in took:
+            raise SystemExit(
+                "the teacher cannot walk this route every time: choose another"
+            )
+        self.state.update(teacher_s=statistics.median(took), line=line)
         self.save()
 
     def record(self, name: str, model: Path | None, walks: int, seed: int) -> None:

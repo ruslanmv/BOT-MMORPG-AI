@@ -125,3 +125,25 @@ def test_our_own_server_knows_the_helper_by_the_id_it_gives_the_name():
     text = q.helper_text("looker")
     assert q.player_id("looker") in text and q.player_id("a") != q.player_id("b")
     assert text.count("{") == text.count("}") == 1 and text.count("(") == text.count(")")  # fmt: skip
+
+
+def test_the_line_teacher_comes_back_to_the_line_and_jumps_when_blocked():
+    le = _lesson()
+    pe = le.pe
+    line = [[0.0, 4.0 * i, 10.0] for i in range(20)]  # a straight way along +y
+
+    def frame(x, y, look, speed=8.0):
+        return pe.Frame(None, (x, y, 10.0), look, None, speed, False, 0)
+
+    a = le.LineTeacher(line).act(frame(0, 20, 0.0))
+    assert a.w and not a.jump and abs(a.yaw) < 0.01
+    assert le.LineTeacher(line).act(frame(5, 20, 0.0)).yaw < -0.1  # right of the line: turn left  # fmt: skip
+    x = y = look = 0.0
+    x, t = 8.0, le.LineTeacher(line)
+    for _ in range(80):  # a simple walker: 0.8 m per picture
+        a = t.act(frame(x, y, look))
+        look += a.yaw
+        x, y = x + a.w * 0.8 * math.sin(look), y + a.w * 0.8 * math.cos(look)
+    assert abs(x) < 1 and y > 40
+    t = le.LineTeacher(line)
+    assert [t.act(frame(0, 20, 0.0, 0.0)).jump for _ in range(6)][-1]
