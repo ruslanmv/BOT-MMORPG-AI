@@ -109,6 +109,35 @@ class Memory:
     def leave(self, way: int):
         self.came = (self.at, way)
 
+    def expected(self) -> Optional[int]:
+        """The place the way just taken leads to, when the map already knows it."""
+        return (
+            None
+            if self.came is None
+            else self.places[self.came[0]].ways.get(self.came[1])
+        )
+
+    def confirm(self, look) -> bool:
+        """One glance ahead instead of four: is this the place the map expects? True = arrived there."""
+        k = self.expected()
+        if k is None:
+            return False
+        way, look = self.came[1], _unit(look)
+        part = _unit(self.places[k].emb.reshape(-1, len(look))[way])
+        if float(part @ look) < self.alike:
+            return False
+        self.places[k].visits += 1
+        self.pos, self.at, self.came = self.places[k].pos.copy(), k, None
+        self._note("place recognised")
+        return True
+
+    def snapshot(self, t: float, way, why: str) -> dict:
+        """The whole map as one line for the film: only what the player itself knows."""
+        return {"t": round(t, 2), "event": "map", "at": self.at, "why": why, "way": way, "route": list(self.route),
+                "goal": self.goal_place(), "told": self.goal is not None,
+                "places": [{"pos": [round(float(v), 2) for v in p.pos], "ways": {str(d): j for d, j in p.ways.items()},
+                            "closed": sorted(p.closed), "visits": p.visits} for p in self.places]}  # fmt: skip
+
     def blocked(self):
         """The way just taken is closed: remember that (both directions) and stay where we were."""
         j, d = self.came

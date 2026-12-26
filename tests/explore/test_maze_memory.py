@@ -120,3 +120,26 @@ def test_nothing_looks_open_at_the_start_so_it_tries_every_side():
         m.leave(way)
         m.blocked()
     assert tried == {E, W, N, S} and m.decide()[0] is not None
+
+
+def test_one_glance_confirms_only_the_place_the_map_expects():
+    import numpy as np
+    from maze_memory import STEP, Memory
+
+    rng = np.random.default_rng(3)
+    a, b = rng.normal(size=32), rng.normal(size=32)  # four views of eight numbers each
+    m = Memory(alike=0.7)
+    m.arrive(a, [0], (0, 0))
+    m.leave(0)
+    assert m.expected() is None and not m.confirm(
+        b[:8]
+    )  # never been there: look around
+    m.arrive(b, [0, 1], STEP[0])
+    m.leave(1)
+    assert m.expected() == 0
+    assert (
+        not m.confirm(-a[8:16]) and m.came is not None
+    )  # another view: look around first
+    assert m.confirm(a[8:16]) and m.at == 0 and m.came is None
+    snap = m.snapshot(1.0, 0, "new way")
+    assert snap["at"] == 0 and len(snap["places"]) == 2 and not snap["told"]

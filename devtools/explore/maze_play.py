@@ -46,7 +46,7 @@ def off_middle(metres: float) -> float:
 
 
 class Explorer:
-    def __init__(self, game, eyes, memory=True, seed=0, say=None, legs=None):
+    def __init__(self, game, eyes, memory=True, seed=0, say=None, legs=None, film=None):
         from player import Hand
 
         self.g, self.eyes, self.mem = (
@@ -59,6 +59,9 @@ class Explorer:
             np.random.default_rng(seed),
             say or (lambda **k: None),
         )
+        self.film = film or (
+            lambda **k: None
+        )  # what the video shows: nothing the player doesn't know
         self.face, self.last, self.looks, self.moved = 0, None, 0, None
         self.hand.start()
         self.legs = None
@@ -94,6 +97,8 @@ class Explorer:
         while abs(self.hand.gap()[0]) > 0.6 and time.time() - t < 2:
             time.sleep(0.01)
         time.sleep(0.14)  # until the game shows it
+        if way != self.face:
+            self.film(event="turn", began=t)
         self.face = way
 
     def hold(self, key: str, metres: float):
@@ -161,7 +166,18 @@ class Explorer:
 
     def step(self) -> str:
         """Look, remember, decide, walk one corridor."""
-        emb, ways, metres = self.here = getattr(self, "next", None) or self.around()
+        known = (
+            self.mem is not None
+            and self.last is not None
+            and self.mem.expected() is not None
+        )
+        if known and self.mem.confirm(
+            self.see()[0]
+        ):  # as the map says: no need to look all around again
+            at = self.mem.places[self.mem.at]
+            emb, ways, metres = self.here = (at.emb, sorted(at.ways), [])
+        else:
+            emb, ways, metres = self.here = getattr(self, "next", None) or self.around()
         self.next = None
         if self.mem is not None:
             if self.mem.at is None or self.mem.came is not None:
@@ -183,11 +199,16 @@ class Explorer:
             ways=ways,
             metres=[round(x, 1) for x in metres],
         )
+        if self.mem is not None:
+            self.film(event="map", way=way, why=why)
         if way is None:
             return why
         if self.mem is not None:
             self.mem.leave(way)
-        if self.walk(way, metres):
+        to, began = self.mem.expected() if self.mem is not None else None, time.time()
+        there = self.walk(way, metres)
+        self.film(event="walk", began=began, to=to)
+        if there:
             self.last, self.moved = way, 1
         else:
             if self.mem is not None:
@@ -211,6 +232,24 @@ class Explorer:
         self.g.release_all()
 
 
+def settled(w, quiet=0.6, at_most=12.0):
+    """The view once the game has loaded it: a sky or an unfinished maze must never become the destination picture."""
+    t0 = since = time.time()
+    last = w.shot()
+    while time.time() - t0 < at_most:
+        time.sleep(0.2)
+        pic = w.shot()
+        if (
+            np.abs(pic.astype(np.int16) - last.astype(np.int16)).mean() > 1.5
+            or pic.std() < 12
+        ):
+            since = time.time()
+        last = pic
+        if time.time() - since >= quiet and time.time() - t0 > 1.4:
+            return pic
+    raise RuntimeError("the game never showed the destination")
+
+
 def referee(
     w, eyes, maze, memory: bool, seconds: float, explore: float, out: Path, legs=None
 ) -> dict:
@@ -229,7 +268,9 @@ def referee(
     )
     w.put(maze.goal, way)
     time.sleep(0.6)
-    picture = np.asarray(Image.fromarray(w.shot()).resize((160, 90), Image.BILINEAR))
+    full = settled(w)
+    Image.fromarray(full).save(out / f"{maze.seed}-goal.png")
+    picture = np.asarray(Image.fromarray(full).resize((160, 90), Image.BILINEAR))
     w.put(maze.start, int(rnd.integers(4)))
     time.sleep(0.6)
     log = open(out / f"{maze.seed}-{'map' if memory else 'nomap'}.jsonl", "w")
@@ -238,7 +279,19 @@ def referee(
     def say(**k):
         log.write(json.dumps({"t": round(time.time() - t0, 2), **k}) + "\n")
 
-    p = Explorer(w, eyes, memory, maze.seed, say, legs)
+    film_log = open(out / f"{maze.seed}-{'map' if memory else 'nomap'}-film.jsonl", "w")
+
+    def film(event, began=None, way=None, why=None, **k):
+        """For the video: the player's own knowledge only, never a true position (those are in the other file)."""
+        now = round(time.time() - t0, 2)
+        row = (
+            p.mem.snapshot(now, way, why)
+            if event == "map"
+            else {"t": round(began - t0, 2), "event": event, **k, "until": now}
+        )
+        film_log.write(json.dumps(row) + "\n")
+
+    p = Explorer(w, eyes, memory, maze.seed, say, legs, film)
     reached, wrong, end, last_cell, wrong_moves = None, 0, "time", None, 0
     try:
         while (t := time.time() - t0) < seconds:
@@ -283,6 +336,7 @@ def referee(
     finally:
         p.stop()
         log.close()
+        film_log.close()
     t = time.time() - t0
     return {"maze": maze.seed, "map": memory, "end": end, "reached_after_s": reached, "seconds": round(t), "cells_seen": len(seen), "places_on_map": len(p.mem.places) if memory else None,
             "place_mixups": wrong if memory else None, "wrong_moves": wrong_moves, "off_middle_m": round(float(np.mean(off)), 2), "stops": len(off), "legs": "learned" if legs is not None else "rule",

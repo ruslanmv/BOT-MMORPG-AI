@@ -271,6 +271,7 @@ class Walker:
 
     def __init__(self, game, hand, net, see):
         self.g, self.hand, self.net, self.see = game, hand, net.eval(), see
+        self.metres, self.since = 0.0, None  # walked so far; since when W is down
         self.took = []  # seconds between decisions, for the 10-a-second rule
 
     def walk(self, on_tick=None) -> tuple:
@@ -278,6 +279,7 @@ class Walker:
         walked, still, shut, down, t0 = 0.0, 0, 0, None, time.perf_counter()
         pushing, before = 0, []
         next_tick = last = t0
+        self.metres, self.since = 0.0, None
         try:
             while time.perf_counter() - t0 < 2.5:
                 pic = self.see()
@@ -288,7 +290,7 @@ class Walker:
                     )[0].tolist()
                 shut = shut + 1 if wall > 0 else 0
                 ahead = min(
-                    FULL, ahead - LEAD, CORRIDOR + 0.6 - walked
+                    FULL, ahead - LEAD, CORRIDOR + 0.35 - walked
                 )  # brake early; never past the next place
                 picture = pic.astype(np.int16)
                 if pushing >= 4 and np.abs(picture - before[0]).mean() < 1.0:
@@ -311,8 +313,8 @@ class Walker:
                     keys["w"] = min(1.0, ahead / FULL)
                 if abs(side) >= 0.08:
                     keys["d" if side > 0 else "a"] = min(1.0, abs(side) / FULL)
-                walked += min(FULL, ahead) if "w" in keys else 0.0
                 down = self.press(keys, down or set(), next_tick)
+                walked = self.walked()
                 pushing = pushing + 1 if "w" in keys else 0
                 now = time.perf_counter()
                 self.took.append(now - last)
@@ -322,19 +324,39 @@ class Walker:
                 self.g.key_up(k)
         return walked > CORRIDOR / 2 and shut < 2, walked
 
+    def walked(self) -> float:
+        """Metres walked, from how long W was really held (a late tick holds it longer than planned)."""
+        now = time.perf_counter()
+        if self.since is not None:
+            self.metres, self.since = (
+                self.metres + FULL * (now - self.since) / TICK,
+                now,
+            )
+        return self.metres
+
+    def w(self, on: bool):
+        self.walked()
+        self.since = (self.since or time.perf_counter()) if on else None
+
     def press(self, keys: dict, down: set, until: float) -> set:
         """Hold each key for its share of this tick; a full share stays down into the next one."""
         start = time.perf_counter()
         for k in down - set(keys):
             self.g.key_up(k)
+            if k == "w":
+                self.w(False)
         for k in set(keys) - down:
             self.g.key_down(k)
+            if k == "w":
+                self.w(True)
         held = set(keys)
         for k, share in sorted(keys.items(), key=lambda x: x[1]):
             if share < 0.95:
                 time.sleep(max(0.0, start + share * TICK - time.perf_counter()))
                 self.g.key_up(k)
                 held.discard(k)
+                if k == "w":
+                    self.w(False)
         time.sleep(max(0.0, until - time.perf_counter()))
         return held
 
