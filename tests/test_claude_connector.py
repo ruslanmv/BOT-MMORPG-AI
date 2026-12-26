@@ -741,3 +741,47 @@ def test_next_games_registry_is_consistent_and_checks_run_offline():
     )
     assert ok["ok"] and ok["detail"] == 200
     assert fz.run_check({"name": "p", "path": str(p)})["ok"]
+
+
+def test_autoteach_tools_are_bounded(conn):
+    specs = {t["name"]: t for t in conn.send("tools/list")["result"]["tools"]}
+    spec = specs["autoteach_benchmark"]["inputSchema"]
+    assert spec["additionalProperties"] is False
+    assert spec["properties"]["frames"]["maximum"] == 64
+    for args in ({"frames": 65}, {"frames": "8"}, {"repeat_run": True}, {"path": "."}):
+        error, _ = conn.call("autoteach_benchmark", args)
+        assert error
+    error, text = conn.call("autoteach_coverage")
+    assert not error
+    result = json.loads(text)
+    assert result["schema"] == "factory-coverage.v1"
+    assert result["games_with_packages"] <= result["registered_packages"]
+
+
+def test_autoteach_benchmark_offline(conn):
+    pytest.importorskip("torch")
+    pytest.importorskip("torchvision")
+    error, text = conn.call("autoteach_benchmark", {"frames": 8, "repeat_run": 2})
+    assert not error, text
+    result = json.loads(text)
+    assert result["device"] == "cpu" and result["actions_equal"]
+    assert result["windows"] == 4
+    assert result["encoder_frames_including_warmup"] == {
+        "full": 20,
+        "cached": 8,
+        "exact_repeat": 4,
+    }
+
+
+def test_team_orchestration_tools_are_listed_and_guarded(conn):
+    tools = {t["name"]: t for t in conn.send("tools/list")["result"]["tools"]}
+    for name in ("team_status", "pc_jobs", "pc_job_post", "team_messages", "pc_capture_check",
+                 "video_ready_build", "models_backup"):  # fmt: skip
+        assert name in tools and tools[name]["inputSchema"]["type"] == "object"
+    # the worker runs fixed job kinds only, and installs need the owner's OK (checked before any network call)
+    err, text = conn.call("pc_job_post", {"kind": "rm_rf", "params": {}})
+    assert err and "unknown job kind" in text
+    err, text = conn.call("pc_job_post", {"kind": "install_veloren", "params": {}})
+    assert err and "owner's OK" in text
+    err, text = conn.call("pc_capture_check", {"capture": "../../etc/passwd"})
+    assert err and "<game>/<name>" in text

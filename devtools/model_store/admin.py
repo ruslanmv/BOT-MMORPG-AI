@@ -27,6 +27,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import shutil
 import sys
 import tempfile
 import time
@@ -68,7 +69,8 @@ def card_front_matter(a) -> str:
         if v
     ]
     extra = [store.DEV_TAG] if getattr(a, "audience", "dev") == "dev" else []
-    lines += ["tags:"] + [f"  - {t}" for t in TAGS + [a.genre] + extra]
+    tags = [t for t in TAGS if t != store.TAG or not getattr(a, "not_in_store", False)]
+    lines += ["tags:"] + [f"  - {t}" for t in tags + [a.genre] + extra]
     return "\n".join(lines + ["---", ""])
 
 
@@ -110,6 +112,16 @@ def publish(a) -> None:
                 "[A short video of this AI on a recording it never saw](evidence.mp4).\n"
             )
         (t / "README.md").write_text(card_front_matter(a) + body, encoding="utf-8")
+        for name in getattr(a, "also", []):
+            src = (bundle / name).resolve()
+            if bundle.resolve() not in src.parents:
+                raise SystemExit(f"--also must be inside the bundle: {name}")
+            if src.is_dir():
+                shutil.copytree(
+                    src, t / name, ignore=shutil.ignore_patterns("__pycache__")
+                )
+            else:
+                shutil.copyfile(src, t / name)
         api = _api()
         api.create_repo(repo_id, repo_type="model", private=False, exist_ok=True)
         api.upload_folder(
@@ -164,6 +176,8 @@ def approve(a) -> None:
         raise SystemExit(f"not a compatible name (owner/{store.PREFIX}...)")
     api = _api()
     info = api.model_info(a.repo_id)
+    if store.is_bot_package({s.rfilename for s in info.siblings or []}):
+        return _approve_bot(a, api, info)
     with tempfile.TemporaryDirectory() as tmp:
         b = Path(tmp)
         for f in ("model.pth", "student_manifest.json"):
@@ -202,6 +216,43 @@ def approve(a) -> None:
             if a.audience == "public"
             else "listed under 🧪 Test worlds, not among the recommended models"
         )
+    )
+    update_catalog()
+
+
+def _approve_bot(a, api, info) -> None:
+    """A hand-written bot (no weights): its bot.zip must match the play manifest's sha256 and the manifest must say
+    PASS. Bots are always approved as runnable; the approved list pins the bot file's hash (``weights_sha256``)."""
+    from huggingface_hub import hf_hub_download
+
+    _check_play_package(api, a.repo_id, info.sha)
+    with tempfile.TemporaryDirectory() as tmp:
+        man = json.loads(
+            Path(
+                hf_hub_download(
+                    a.repo_id, "play_manifest.json", revision=info.sha, local_dir=tmp
+                )
+            ).read_text()
+        )
+        z = Path(
+            hf_hub_download(a.repo_id, "bot.zip", revision=info.sha, local_dir=tmp)
+        )
+        actual = hashlib.sha256(z.read_bytes()).hexdigest()
+    if man.get("package") != "bot" or actual != (man.get("bot") or {}).get("sha256"):
+        raise SystemExit("bot.zip does not match its play manifest; not approving")
+    data = _read_list(api)
+    data["models"] = [
+        m for m in data.get("models", []) if m.get("repo_id") != a.repo_id
+    ]
+    data["models"].append({
+        "repo_id": a.repo_id, "weights_sha256": actual, "revision": info.sha,
+        "model_id": a.repo_id.split("/", 1)[1], "audience": a.audience, "kind": "runnable", "package": "bot",
+        "approved_at": time.strftime("%Y-%m-%d", time.gmtime()),
+    })  # fmt: skip
+    data["models"].sort(key=lambda m: m["repo_id"])
+    _write_list(api, data, a.key)
+    print(
+        f"approved bot {a.repo_id} (bot.zip {actual[:12]}…, audience {a.audience}, runnable)"
     )
     update_catalog()
 
@@ -303,6 +354,17 @@ def main(argv=None) -> int:
         "--video", help="evidence video (.mp4, 30-60 s, on unseen data); required"
     )
     pub.add_argument("--readme")
+    pub.add_argument(
+        "--not-in-store",
+        action="store_true",
+        help="leave out the store tag: released apps can't load this model yet",
+    )
+    pub.add_argument(
+        "--also",
+        action="append",
+        default=[],
+        help="another file or folder of the bundle to publish (play_manifest.json, code, ...)",
+    )
     pub.add_argument("--audience", choices=store.AUDIENCES, default="dev")
     for name in ("approve", "unapprove"):
         sp = sub.add_parser(name)

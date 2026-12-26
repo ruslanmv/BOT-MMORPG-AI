@@ -1150,29 +1150,12 @@ fn ensure_python_env(app: &AppHandle, window: &Window) -> Result<PathBuf, String
     // so this is a no-op there. No collision.
     let sitecustomize = target_dir.join("sitecustomize.py");
     let _ = fs::create_dir_all(&target_dir);
-    // IMPORTANT: build the file content as a Vec of one-line strings
-    // joined by "\n" so leading whitespace inside the body of the `if`
-    // is preserved verbatim. A previous version of this code used a
-    // single Rust string literal with `\` line continuations -- which
-    // collapsed every "\n\<spaces>" sequence into just "\n", silently
-    // dedenting the `sys.path.insert(...)` line and making Python
-    // reject sitecustomize.py with:
-    //   IndentationError: expected an indented block after 'if' statement
-    // When sitecustomize.py fails to load, BOT_VERSION_DIR is never
-    // injected and `from grabscreen import grab_screen` (the very bug
-    // this file exists to prevent) returns. Per-line strings avoid
-    // the whitespace-mangling pitfall entirely.
-    let sitecustomize_lines: &[&str] = &[
-        "# Auto-injected by main.rs#ensure_python_env. Re-enables sibling-",
-        "# module imports for scripts launched via build_python_script_command",
-        "# under embedded Python's _pth-isolated mode (PYTHONPATH is ignored).",
-        "import os, sys",
-        "_vdir = os.environ.get('BOT_VERSION_DIR', '').strip()",
-        "if _vdir and os.path.isdir(_vdir) and _vdir not in sys.path:",
-        "    sys.path.insert(0, _vdir)",
-        "",
-    ];
-    let _ = fs::write(&sitecustomize, sitecustomize_lines.join("\n"));
+    // The same file is already in the installer (scripts/build_pipeline.ps1
+    // copies it); writing it again repairs older or damaged installs.
+    let _ = fs::write(
+        &sitecustomize,
+        include_str!("../embedded/sitecustomize.py"),
+    );
 
     // 2) Patch _pth to include our portable site-packages (always do this)
     patch_embedded_python_pth(&local_py_dir, &target_dir).map_err(|e| {
@@ -1707,11 +1690,19 @@ fn start_sidecar_server(app: &AppHandle) -> Result<(SidecarApi, Child), String> 
     // MODELHUB_RESOURCE_ROOT env -- arrive at Python in the plain
     // form. importlib silently fails to resolve packages on
     // sys.path entries that start with `\\?\`.
-    let resource_root = strip_extended_path_prefix(
-        &app.path_resolver()
-            .resource_dir()
-            .unwrap_or_else(|| std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))),
-    );
+    // Dev (debug build): the repo root, where catalog/ and game_profiles/ live. Tauri's
+    // resource_dir() is target/debug there, and it was passed as --resource-root and
+    // MODELHUB_RESOURCE_ROOT (overwriting the repo root set below), so dev mode showed an
+    // empty catalog and only one game (first Windows check, 2026-12-23).
+    let resource_root = if cfg!(debug_assertions) {
+        strip_extended_path_prefix(&dev_repo_root())
+    } else {
+        strip_extended_path_prefix(
+            &app.path_resolver()
+                .resource_dir()
+                .unwrap_or_else(|| std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))),
+        )
+    };
 
     let mut cmd = if cfg!(debug_assertions) {
         let py = find_python_for_app(app)?;
@@ -1902,6 +1893,8 @@ fn start_sidecar_server(app: &AppHandle) -> Result<(SidecarApi, Child), String> 
 
     cmd.env("MODELHUB_RESOURCE_ROOT", &resource_root_clean);
     cmd.env("MODELHUB_DATA_ROOT", &data_root_clean);
+    // One version number: the installer's. /health reports it (docs/TODO.md, release gate A).
+    cmd.env("BOTMMO_APP_VERSION", app.package_info().version.to_string());
     cmd.current_dir(&data_root_clean);
 
     cmd.stdout(Stdio::piped());
@@ -4833,6 +4826,12 @@ fn premium_route_allowed(method: &str, path: &str) -> bool {
         // ▶ Play for downloaded runnable packages: free offline games only, Stop always allowed.
         ("GET", ["play", "packages"]) | ("GET", ["play", "policies"]) | ("GET", ["play", "status"]) => true,
         ("POST", ["play", "start"]) | ("POST", ["play", "stop"]) => true,
+        // Teach it to play (CarRacing): status + record/test/stop; training itself uses /premium/plan + /premium/jobs
+        ("GET", ["play", "teach", "status"]) | ("GET", ["play", "teach", "library"]) => true,
+        ("POST", ["play", "teach", "record"]) | ("POST", ["play", "teach", "test"]) | ("POST", ["play", "teach", "stop"]) => true,
+        ("POST", ["play", "teach", "run"]) => true, // your own taught AI presses W A S D / Space in your game window
+        ("POST", ["play", "teach", "mmo_plan"]) | ("POST", ["play", "teach", "mmo_train"]) => true, // MMORPG trainer (plan-hash approved)
+        ("POST", ["play", "teach", "cancel"]) | ("POST", ["play", "teach", "delete"]) => true, // stop a training; delete your own recording or AI
         _ => false,
     }
 }
@@ -7292,6 +7291,23 @@ mod tests {
         assert!(premium_route_allowed("POST", "/premium/play/start"));
         assert!(premium_route_allowed("POST", "/premium/play/stop"));
         // the app never installs games (owner, 2026-12-21): no install route through the shell
+        assert!(premium_route_allowed("GET", "/premium/play/teach/status"));
+        assert!(premium_route_allowed("POST", "/premium/play/teach/record"));
+        assert!(premium_route_allowed("POST", "/premium/play/teach/test"));
+        assert!(premium_route_allowed("POST", "/premium/play/teach/stop"));
+        assert!(premium_route_allowed("POST", "/premium/play/teach/run"));
+        assert!(premium_route_allowed("POST", "/premium/play/teach/mmo_plan"));
+        assert!(premium_route_allowed("POST", "/premium/play/teach/mmo_train"));
+        assert!(!premium_route_allowed("GET", "/premium/play/teach/mmo_train"));
+        assert!(premium_route_allowed("GET", "/premium/play/teach/library"));
+        assert!(premium_route_allowed("POST", "/premium/play/teach/cancel"));
+        assert!(premium_route_allowed("POST", "/premium/play/teach/delete"));
+        assert!(!premium_route_allowed("POST", "/premium/play/teach/library"));
+        assert!(!premium_route_allowed("GET", "/premium/play/teach/delete"));
+        assert!(!premium_route_allowed("GET", "/premium/play/teach/run"));
+        assert!(!premium_route_allowed("POST", "/premium/play/teach/status"));
+        assert!(!premium_route_allowed("GET", "/premium/play/teach/record"));
+        assert!(!premium_route_allowed("POST", "/premium/play/teach/install"));
         assert!(!premium_route_allowed("POST", "/premium/play/install"));
         assert!(!premium_route_allowed("GET", "/premium/play/install"));
         assert!(!premium_route_allowed("POST", "/premium/play/packages"));
@@ -7558,6 +7574,8 @@ mod tests {
                 recent_errors: Mutex::new(std::collections::VecDeque::with_capacity(MAX_ERRORS)),
                 current_sidecar_job: Mutex::new(None),
                 sidecar_startup_failed: std::sync::atomic::AtomicBool::new(false),
+                early_log: Mutex::new(std::collections::VecDeque::with_capacity(EARLY_LOG_CAP)),
+                last_launch_report: Mutex::new(None),
             }),
         };
         assert!(state.inner.current_process.lock().unwrap().is_none());

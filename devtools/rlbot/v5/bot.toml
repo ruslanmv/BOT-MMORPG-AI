@@ -1,0 +1,13 @@
+# BOT-MMORPG-AI Striker (RLBot v5). Offline matches vs Psyonix bots only.
+[settings]
+name = "BOT-MMORPG-AI Striker"
+agent_id = "botmmo/striker"
+# RLBot runs this in this folder; it uses our own Python environment (devtools/windows_pc/prepare_game.py rocket_league)
+run_command = "..\\..\\..\\.dev-data\\sims\\venv-rlbot\\Scripts\\python.exe bot.py"
+run_command_linux = "../../../.dev-data/sims/venv-rlbot/bin/python bot.py"
+
+[details]
+description = "Rule-based starter striker: lines up behind the ball, then drives through it"
+developer = "BOT-MMORPG-AI"
+language = "python"
+tags = ["1v1", "offline"]

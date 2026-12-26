@@ -50,3 +50,27 @@ matchmaking.
 For each match: the replay file, the console or match log, and the result. Our side records
 them in `docs/<game>-results/` like every other game, and freezes the bot (sha256) before
 the final.
+
+## Ready before you install (owner's PC, 2026-12-23)
+
+**Install every new game on E:** (owner, 2026-12-23: E: has the space; C: is small). Everything that does not need the game or an account is prepared and tested. Check what is still missing with
+`python devtools/windows_pc/prepare_game.py status all` (it finds each game where its official installer puts it).
+Matches are always local and offline, against the game's own bots. Recording: `devtools/windows_pc/game_record.py`.
+
+**Rocket League (RLBot v5).** Ready: our Python env `.dev-data/sims/venv-rlbot` with `rlbot` 2.0.0b58 (v5),
+the striker ported to v5 (`devtools/rlbot/v5/bot.py`, decisions in `striker_logic.py`, tested without the game),
+`match_1v1_vs_pro.toml` (1v1, DFH Stadium, 5 min, vs Psyonix Pro, replay saved) and `run_match.py`.
+Your steps: 1) Epic Games Launcher, sign in. 2) Get Rocket League (free) and install it on E: (`E:\Epic Games`), start it once, close it.
+3) Install RLBot v5 from rlbot.org (it adds `RLBotServer.exe`). 4) Tell Claude "Rocket League ready".
+
+**Dota 2 (Lua bot scripts).** Ready: `prepare_game.py dota2-install-bots` copies `devtools/dota2/bots/` into
+`dota 2 beta\game\dota\scripts\vscripts\bots\` (backs up what is there first).
+Your steps: 1) Steam, sign in. 2) Steam > Settings > Storage > add drive E: (`E:\SteamLibrary`), install Dota 2 (free) there, start it once, close it. 3) Tell Claude "Dota 2 ready".
+4) Launch option `-console`. 5) Custom Lobbies > Create: Local Host, Radiant bots = Local Dev Script,
+Dire bots = Hard, fill with bots, Start.
+
+**Beyond All Reason (Recoil engine).** Ready: `prepare_game.py bar-script` writes an offline AI-vs-AI skirmish
+(`BARb` vs `SimpleAI`, we only spectate). The default map name and the `rapid://byar:test` game tag are untested until
+BAR is installed: after install, `status` shows the engine and we pick a map that BAR downloaded.
+Your steps: 1) Official installer from beyondallreason.info, install folder `E:\Beyond-All-Reason`. 2) Start BAR once and let it download the game
+(no account needed for offline play). 3) Tell Claude "BAR ready".

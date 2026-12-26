@@ -63,6 +63,7 @@ Design rules
 
 from __future__ import annotations
 
+import contextlib
 import argparse
 import importlib.util
 import json
@@ -790,7 +791,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     # Default action is --selftest. We accept the explicit flag for
     # clarity in scripts but don't require it.
     try:
-        report = run_selftest(data_dir=args.data_dir)
+        # A broken part may print its own message while it is imported (OpenCV without numpy does,
+        # issue #92). stdout carries the JSON report only, so such text goes to stderr.
+        with contextlib.redirect_stdout(sys.stderr):
+            report = run_selftest(data_dir=args.data_dir)
         print(report_to_json(report, pretty=args.pretty))
         return verdict_to_exit_code(report.verdict)
     except BaseException as e:  # noqa: BLE001

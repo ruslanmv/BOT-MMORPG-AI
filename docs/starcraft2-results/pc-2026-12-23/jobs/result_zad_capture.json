@@ -1,0 +1,20 @@
+{
+ "reason": "Fight reproduced the log in all 5 runs, but it cannot be filmed with graphics this way: in A26's RL-interface mode the game window stays on the loading screen for the whole fight, and RL games save no replay to play back with -replay-visual. Nothing uploaded.",
+ "game": "0 A.D. A26 (0.0.26, build 27104, 13 Sep 2022) at E:\\0AD-A26, official installer (sha256 matches)",
+ "client": "zero_ad from the official A26 source tarball (0ad-0.0.26-alpha-unix-build.tar.xz, sha256 2e1c6df7...), source/tools/rlclient/python",
+ "harness": "devtools/sim_games/zad_fight.py unchanged, sha256 71ba50906d4bb466 (checked before every run); run through devtools/windows_pc/zad_windows.py, which only swaps /usr/games/pyrogenesis for the Windows exe",
+ "args": "--seeds 103 --policies focus_retreat --variety --enemy-policy stalled --steps 1500",
+ "logged": {"steps": 497, "ours_left": 3, "enemies_left": 0, "exchange": 3, "health_left": 0.273, "result": "win"},
+ "runs": {
+  "check1": "match (497 steps, 3 vs 0, +3, 0.273, win)",
+  "check2": "match",
+  "film1 (fast, window capture)": "match; video showed the windows behind 0 A.D. (fullscreen GL window not drawn); discarded",
+  "film2/3 (realtime pacing)": "match; same capture problem; discarded",
+  "film4 (windowed, on top, desktop-area capture 1600x900 -> 1280x720)": "match; picture is the game's loading screen for all 99 s; discarded"
+ },
+ "what_would_work": [
+  "a harness change (new hash, your call) so the game is filmed from a real session: e.g. record the fight's commands and replay them with pyrogenesis -replay-visual, or run the scenario in a normal visual match",
+  "or capture on Linux with the sandbox's own method if that renders"
+ ],
+ "tools_added": "zad_windows.py (frozen-hash check, Windows exe swap, --realtime pacing, --film: windowed + English + window on top + desktop-area capture), on branch pc/worker-tools-2026-12-23"
+}

@@ -1,0 +1,26 @@
+{
+ "verdict": "PASS",
+ "worlds_with_4_logs": {
+  "ai": 18,
+  "punch": 1,
+  "random": 0
+ },
+ "ai": {
+  "success": 18,
+  "at_least_one_log": 18,
+  "mean_logs": 16.95,
+  "median_first_log_s": 8.17
+ },
+ "punch": {
+  "success": 1,
+  "at_least_one_log": 6,
+  "mean_logs": 1.0,
+  "median_first_log_s": 74.12
+ },
+ "random": {
+  "success": 0,
+  "at_least_one_log": 0,
+  "mean_logs": 0.0,
+  "median_first_log_s": null
+ }
+}

@@ -353,3 +353,126 @@ package tool, tier-A bots).
 2. Do scripted bots (our hand-written players, labelled "scripted") count toward the 100?
 3. Publish the private CarRacing play-video draft and the FlightGear / Xonotic / Veloren tutorials when the Studio
    sends them for review?
+
+## Reproduce and improve: the 2026-12-23/24 night (runnable 11 → 17, Warzone 2100, DareFightingICE)
+
+Everything below is in the repository; the heavy files (games, venvs, recordings) live in `.dev-data/` and are rebuilt
+by the commands. Lessons for all of it: `docs/lessons-learned.md`. The PC worker and the Studio: `docs/orchestration.md`.
+
+**Bot packages (play-package.v1, `package: bot`)** — `devtools/play/bot_package.py build <id> --out .dev-data/play/bots`
+counts the saved final files and refuses a bot whose frozen file changed or whose result breaks its written rule. Rule
+modes: win share per opponent (default), `compare` (ours vs baselines on the same seeds: higher mean metric + wins, or
+maps beaten via `min_beats`, JSON finals), `score_rows` (rooms won + points ratio), `min_ratio` (per-opponent life ratio).
+Then: upload the folder to `ruslanmv/autoteach-<id>-bot`, `devtools/model_store/admin.py approve <repo> --audience dev|public
+--kind runnable`, fill the catalog entry + card, `devtools/next_games/registry.py build`, `mission.py`, `public_roadmap.py`.
+
+| Game | Package id | Evidence video tool (replays/re-runs a logged final; films only if it matches) |
+|---|---|---|
+| Robocode Tank Royale | `robocode` | `devtools/robocode/Replay.java` (tick log of a new battle) + `render_replay.py` |
+| Lux AI S3 | `lux-ai-s3` | `devtools/lux/lux_video.py --seed 5001 --side 0 --opponent seeker --log docs/luxai-results/lux-final-seeker.jsonl` |
+| 0 A.D. | `0ad` | PC: `devtools/windows_pc/zad_replay.py` (A26 replay of the logged fight), then the last 60 s |
+| Screeps | `screeps` | `devtools/screeps/replay.js --seed 3002` + `render_replay.py` (a re-run: not fully deterministic) |
+| Neural MMO 2.0 | `neural-mmo` | `devtools/nmmo/nmmo_video.py --seed 501 --parity 0 --log docs/neural-mmo-results/final-forager.jsonl --every 2` |
+| OpenTTD | `openttd` | `devtools/openttd/film_route.py --seed 2000 --tile 46269` (real graphics; deterministic) |
+| StarCraft II | `starcraft2` | PC: `devtools/windows_pc/sc2_live.py` (camera follow); owner reviews each public item |
+
+**StarCraft II Commander** (`docs/sc2-commander-design.md`): data `gen_data.py` (training maps only) → `train.py` (v0 on the PC
+GPU in 78 s) → design check `bash devtools/sc2/commander/check_vs_teacher.sh <model> Hard` (v0 6/6, teacher 6/6) → P5
+`improve.py` (expert iteration; queued on the PC as job `sc2_improve`). No final without written rules.
+
+**Warzone 2100 own AI** (`docs/wz2100-own-ai.md`, rule written first): `devtools/wz2100/botmmo.js` (our JS AI; all globals
+prefixed `B_`), `wz_own.py --maps Sk-Rush,Sk-Mountain --sides both` (installs it as a mod in `mods/4.4.2/autoload`). Design so
+far v1-v4 lose to NullBot Medium (best v3: 1/4); the design log says why and what to try next.
+
+**DareFightingICE** (`docs/fightingice-task.md`, rule v2 written before any final; research-only rights, nothing public):
+game 6.3 in `.dev-data/sims/fightingice/` (official GitHub release), client `pyftg==2.1.1` in `.dev-data/sims/venv-ftg`
+(2.3 does not talk to 6.3; use the gRPC gateway, port 50051, game started with `--grpc-auto` under xvfb).
+`devtools/fightingice/duel.py --ours fighter --vs Probe|MctsAi23i --games N [--fast] --out r.jsonl`. Best design so far:
+`fighter.py` combo mode (guard by default, rhythm-timed punish with 15-frame-late data, long-kick band, pressure when the
+opponent is passive): normal speed 6/6 vs the frozen probe, 4/6 vs MctsAi23i (lost all 3 as P1). Two input-loop fixes are
+essential: send a command's first key the same frame, and never gate on `control` (late data).
+
+**Checks:** store pages `devtools/ui_checks/store_pages_check.js` (Chromium: rail, page errors, screenshots); PC recordings
+`devtools/windows_pc/pc_capture.py check <game>/<name>`; backups `devtools/backup_models.py backup --host cloud-sandbox`
+(add `--root E:/botmmo-models` on the PC).
+
+## Morning report 2026-12-24
+
+**Playable games: 11 → 17** overnight (Game Scout counts from evidence). 7 are public: SuperTuxKart, FlightGear, ConnectX,
+Planet Wars, Hungry Geese, StarCraft II, and **0 A.D.** (made public after its tutorial was approved). The rest are 🧪 test worlds.
+
+New playable bots (each a frozen bot with a passed final test, an evidence video and a model card with the honest score):
+| Game | Final test (run once) | Evidence video |
+|---|---|---|
+| StarCraft II (public, owner-approved) | 24/24 vs Hard, 24/24 vs Medium (a harder round 2 failed: 16/24 vs Harder) | 60 s of a VeryHard win + 3 tutorials (Protoss, Terran, Zerg) |
+| Robocode Tank Royale | 30/30 vs Spinner, 30/30 vs Walls | 2 new battles drawn from the engine's tick log |
+| Lux AI Season 3 | 99/100 vs seeker, 100/100 vs random | a final game replayed (matches the log) |
+| 0 A.D. (public) | narrow pass: mean exchange -0.7 vs -0.8 / -2.8, 2 of 10 fights won | the logged fight replayed with graphics + tutorial |
+| Screeps | 10/10 rooms, 1.29x the points | a re-run of a final room (not fully deterministic: 9,338 vs logged 9,344) |
+| Neural MMO 2.0 | 40/40 vs forager (1.69x life), 40/40 vs random | a final game replayed (matches the log) |
+| OpenTTD | beat idle on 9/10 maps, mean cash 39,381 vs -4,716 | a final map replayed with real graphics (deterministic) |
+Not counted: **Wesnoth** (our "AI" only picks the faction; the game's AI plays).
+
+**StarCraft II Commander (learned AI):** v0 trained on the PC's RTX 4080 in 78 s from 252 games; **6/6 vs Hard** on practice
+maps (the teacher also 6/6). Next stage (expert iteration, `improve.py`) is coded and the PC has picked up the job.
+
+**Tutorials published (owner-approved, by the Studio):** FlightGear "Can AI Learn to Fly a Plane?", 0 A.D., and StarCraft II
+vs Very Hard Terran and Zerg. All on the Game Library pages (live when ultimate is released to master).
+
+**What failed (honestly):**
+- MetaDrive driver: still below its rule (best 0.28 route completion vs 0.59 needed); paused.
+- Warzone 2100 (our own JS AI): plays real games but loses to NullBot Medium (best 1 of 4 on practice maps).
+- DareFightingICE fighter (new, research-only rights): beats the 2-rule probe 6/6 but only 4/6 vs the built-in AI at
+  normal speed; an input-pipeline bug in its pressure mode is open (documented with the next step).
+
+**PC worker:** filmed 0 A.D. (v2, close camera), FlightGear HD at KSFO, 3 StarCraft II VeryHard wins (all checked ok);
+prepared Rocket League / Dota 2 / BAR; this morning started **Beyond All Reason** (you installed it): rule confirmed by me
+with honest labelling (a tuned BARb profile), design + final maps named.
+
+**Waiting for you:**
+1. **Veloren:** join the server on the PC and walk around for a few minutes (the model labels the time of day).
+2. **Rocket League / Dota 2:** install and log in when you want; everything else is ready.
+3. **Release ultimate to master** when you are happy, to put the new Game Library pages live.
+4. Any new StarCraft II material still needs your review item by item.
+
+## 2026-12-24 (day): Teach it to play, end to end in the app
+Owner decisions today (also in CLAUDE.md): **one place, one question** (Premium AutoTeach starts with "What should your
+AI learn?": 👀 see / 🎮 play); your own AI may press keys in your own game; **no online-game or GTA V restriction in the
+product** (players' own PC, own responsibility); MMORPG training is the priority.
+- **Teach it to play** (`docs/teach-to-play.md`): `plugins/gameplay/teach_play.py` (CarRacing practice teacher + driving
+  test, first real run PASS 0.617 vs straight 0.115), `teach_me.py` ("I'm the teacher": screen + the player's own keys;
+  W A S D + Space or the MMORPG layout = the app's extended action space; MMORPG recordings also save multi-key actions
+  + the mouse in the PC worker's format), `teach_mmo.py` (the PC worker's `ai_training/mmorpg_trainer.py` behind a
+  plan-hash approval), `run_mine.py` (▶ Play my game: single moves, or `MultiPlayer` for MMORPG models with many keys +
+  the mouse; only while the named window is in front; Stop; time limit; everything released). Screen:
+  `tauri-ui/js/teachplay.js`, mounted by `premium.js` (`renderGoal` / `renderPlay`); the game comes from the app's setup.
+- Routes (all on the Rust allowlist): `/premium/play/teach/{status,record,test,stop,run,mmo_plan,mmo_train}`.
+- Fixed on the way (regression tests): the screen region was a fixed (0,0,1920,1080) that `grab_screen` reads as
+  1921x1081 (also AutoTeach's picture collection); capture sources must be opened before reading; a passed job ends in
+  `review_ready`, not `accepted`.
+- Not yet tested on real hardware: pressing keys / moving the mouse in a real game, and MMORPG training on real play
+  (needs 3+ recorded sessions on the owner's PC). Rocket League waits for RLBot v5; BAR rounds 1-2: no candidate beat
+  the control (needs new ideas).
+- Also today: DareFightingICE final PASS (research-only), AutoTeach Lite benchmarks (no gain; TCN preferred over LSTM;
+  headroom and teacher-ceiling lessons), Model Store covers, Wesnoth army picker + OpenTTD tutorial pages.
+
+## Morning report 2026-12-25
+(Written about 09:50 UTC: the cloud machine paused from about 06:40 to 09:34.)
+- **MMORPG AI:** reviewed and repaired from recording to playing (`docs/mmorpg-production-review.md`). The self-test passes on
+  two new recordings. It is a pretend game: a real MMORPG on the Windows PC is still to be tested.
+- **Installer:** the exe builds, installs and starts. The last one could not load part of its Windows input; fixed, and the
+  next build has to prove it.
+- **Security (#97):** other web pages can no longer read the AI keys saved in the older launcher.
+- **Release plan:** `docs/TODO.md` is now one checklist for the stable release.
+- **No new playable model tonight.** Failed: Flare quest v2 (0/10), StarCraft II Commander (Harder 15/24, needed 17), BAR round 3
+  (nothing beat the unchanged AI), CarRacing v2 (much calmer, but over the limit for tiny wobbles, so not published).
+- **Waiting for the owner:** CarRacing v2 (the new visible-wobble test on 2026-12-25 passed narrowly and v2 is published; the new video is with the Studio); one Rocket League match
+  started by hand from the RLBot window; Veloren play sessions; a branch name without "claude".
+- **Studio:** makes a Luanti "chop a tree" player on its own branch, so this session leaves Luanti alone.
+
+## App check 2026-12-26 (owner: "all buttons work, and it can create models")
+- `devtools/ui_checks/click_all_buttons.js`: every button on the 7 original tabs and 6 Settings tabs clicked (29 + 6), no page errors; `tests/test_ui_click_all_buttons.py`, `test_original_ui_buttons.py`, `test_teach_play.py`: 41 passed.
+- Premium screens (teach to play, what should your AI learn, model store, launcher): no page errors.
+- **Real model creation through the app's own buttons** (`readme_shots.js` with a fresh `premium_sidecar.py`): approved plan -> 150 teacher episodes -> training -> test -> one improvement round -> export -> `review_ready`, registered in ModelHub for review, not activated. Test on held-out seeds: 25 % vs 10 % random, gate accepted, offline export parity exact.
+- Lesson: with another training on the same 4 cores the "Quick" plan's 900 s wall-time limit stops the run (correctly: partial runs are never registered). Run app tests with the processor free.
+- `setup_checks.js` needs `setup_sidecar.py` and a fresh data root (a running job from an earlier try takes over the Premium view); `mstore.js` still looks for the Flare card in the default view, which now lives under 🧪 Test worlds (check script out of date, not the app).

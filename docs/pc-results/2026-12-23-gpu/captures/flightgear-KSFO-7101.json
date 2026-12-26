@@ -1,0 +1,43 @@
+{
+ "schema": "presentation-capture.v1 (FlightGear play, Windows)",
+ "model": "ruslanmv/autoteach-flightgear-play (frozen bundle, weights sha256 676512c54a1366fa0b395b3c2862db9c5042caaf8c3c9e3cfccce37df0e41f02)",
+ "game": "FlightGear 2024.1.8 (Windows, real GPU graphics); the package was tested on FlightGear 2020.3",
+ "airport": "KSFO (new for this pilot; G03 used KSQL/KHWD/KNUQ)",
+ "seed": 7101,
+ "time_of_day": "noon",
+ "ran": "devtools/windows_pc/fg_windows.py (fgfs.exe, --fg-root, --terrasync-dir E:) -> devtools/play/flightgear_play.py run unchanged",
+ "window": "1280x720 (1600x900 real pixels at 125 % scaling), recorded area scaled to 1920x1080",
+ "video": {
+  "file": "KSFO-7101.mp4",
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "frames": 1790,
+  "duration_s": 60.0,
+  "sha256": "953628d7e233cf95c297b4576d495785c96b55dd260c6c820c493d2869ecee74"
+ },
+ "events": "play-events-KSFO-7101.jsonl (play-events.v1: per step aileron, gust, model class/confidence/probabilities, true roll/pitch/altitude)",
+ "result": {
+  "level_share": 0.616,
+  "worst_roll_deg": 38.78,
+  "steps": 237,
+  "decisions": 170,
+  "gust_steps": 67,
+  "classes": {
+   "bank_left": 33,
+   "level": 107,
+   "bank_right": 30
+  }
+ },
+ "package_numbers": {
+  "ai_level_share_9_flights": 0.57,
+  "hands_off": 0.056,
+  "rule": "G03 part 2 PASS"
+ },
+ "notes": [
+  "one flight; no hands-off run here (flightgear_play has no hands-off mode)",
+  "about 3 decisions per second (GPU) instead of about 1 in the package's sandbox runs",
+  "the package's summary step stopped at the end: it looks for recorded G03 numbers of the airport (docs/g03-results/steady-KSFO.json), which do not exist for KSFO; the flight and its log were complete",
+  "FlightGear 2024.1 ships scenery only for Hawaii/Iceland; KSFO scenery came through FlightGear's own TerraSync (now kept on E:/FlightGear-TerraSync)"
+ ]
+}

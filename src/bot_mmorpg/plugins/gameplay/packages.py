@@ -14,6 +14,7 @@ Everything else stays a watch model. Nothing here changes how watch models are s
 
 from __future__ import annotations
 
+import dataclasses
 import importlib
 import importlib.util
 import json
@@ -104,6 +105,29 @@ def _flightgear_policy(folder: Path, manifest: Dict[str, Any]) -> PlayPolicy:
     )
 
 
+def _supertuxkart_ready() -> Tuple[bool, str]:
+    return (True, "") if _have("pystk2", "torch", "torchvision") else (False, GET_FIRST)
+
+
+def _supertuxkart_policy(folder: Path, manifest: Dict[str, Any]) -> PlayPolicy:
+    from .games import supertuxkart
+
+    return PlayPolicy(
+        policy_id=f"store:{folder.name}",
+        game_id="supertuxkart",
+        title="SuperTuxKart: the AI drives",
+        source="policy",
+        evidence=str(folder / "play_manifest.json"),
+        adapter_factory=supertuxkart.SuperTuxKartAdapter,
+        policy_factory=supertuxkart.make_policy(folder, manifest),
+        max_steps=supertuxkart.MAX_STEPS + 5,
+        max_decision_s=1.0,
+        notes="the Kart Pilot steers from the picture and the minimap; speed follows a simple shared rule",
+    )
+
+
+BOT_REASON = "This AI is a bot program: it plays next to the game, with the game's own engine (see its page)."
+
 # game_id -> (is the game installed here?, how to build its play policy)
 PLAYERS: Dict[
     str,
@@ -112,6 +136,7 @@ PLAYERS: Dict[
     "carracing": (_carracing_ready, _carracing_policy),
     "miniworld": (_miniworld_ready, _miniworld_policy),
     "flightgear": (_flightgear_ready, _flightgear_policy),
+    "supertuxkart": (_supertuxkart_ready, _supertuxkart_policy),
 }
 
 # Where each game comes from. The app never installs games: the player gets them from the official site.
@@ -121,6 +146,7 @@ GAMES: Dict[str, Dict[str, Any]] = {
                   "site": "https://gymnasium.farama.org/environments/box2d/car_racing/"},
     "miniworld": {"title": "Miniworld", "licence": "Apache-2.0", "site": "https://miniworld.farama.org/"},
     "flightgear": {"title": "FlightGear", "licence": "GPL-2.0", "site": "https://www.flightgear.org/download/"},
+    "supertuxkart": {"title": "SuperTuxKart", "licence": "GPL-3.0", "site": "https://github.com/bpiwowar/pystk2-gymnasium"},  # played through pystk2
 }  # fmt: skip
 
 
@@ -165,6 +191,15 @@ def scan(data_root: Path) -> List[Dict[str, Any]]:
             row["reason"] = "its playing test did not pass"
         elif not (src.get("approved") and src.get("kind") == "runnable"):
             row["reason"] = "not on the approved list as runnable"
+        elif man.get("package") == "bot":
+            # a hand-written bot runs next to its game (with the game's own engine), never inside this app
+            row["package"] = "bot"
+            row["reason"] = BOT_REASON
+            row["install"] = {
+                "how": "bot",
+                "url": man.get("game_site"),
+                "run": man.get("rerun"),
+            }
         elif game not in ALLOWED_OFFLINE_GAMES:
             row["reason"] = "this game is not on the free offline allowlist"
         elif game not in PLAYERS:
@@ -190,4 +225,43 @@ def register_installed(manager: PlayManager, data_root: Path) -> List[Dict[str, 
             folder = _store_dir(data_root) / r["folder"]
             man = _read(folder / "play_manifest.json") or {}
             manager.register(PLAYERS[r["game_id"]][1](folder, man))
+    register_mine(manager, data_root, known)
+    return rows
+
+
+def register_mine(
+    manager: PlayManager, data_root: Path, known: Optional[set] = None
+) -> List[Dict[str, Any]]:
+    """The user's own models that passed their play test (Teach it to play, ``origin: mine``) join ▶ Play.
+
+    Only CarRacing for now, only with a PASS verdict written by the app's own play test, and only if the game is
+    installed. Downloaded packages are unaffected (they still need the approved list)."""
+    from . import teach_play
+
+    known = known if known is not None else {p["policy_id"] for p in manager.policies()}
+    rows = teach_play.scan_mine(data_root)
+    for r in rows:
+        r["playable"] = False
+        if r["verdict"] != "PASS":
+            r["reason"] = "its play test did not pass"
+        elif (
+            r["game_id"] != teach_play.GAME_ID
+            or r["game_id"] not in ALLOWED_OFFLINE_GAMES
+        ):
+            r["reason"] = COMING_SOON
+        else:
+            ok, why = PLAYERS[r["game_id"]][0]()
+            r["playable"], r["reason"] = ok, why
+            if ok and r["policy_id"] not in known:
+                folder = Path(r["folder"])
+                pol = _carracing_policy(
+                    folder, _read(folder / "play_manifest.json") or {}
+                )
+                manager.register(
+                    dataclasses.replace(
+                        pol,
+                        policy_id=r["policy_id"],
+                        title="CarRacing: my own AI drives",
+                    )
+                )
     return rows

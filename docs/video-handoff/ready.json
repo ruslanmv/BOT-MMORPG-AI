@@ -1,12 +1,250 @@
 {
  "schema": "bot-video-handoff.v1",
- "updated": "2026-12-21T06:54Z",
+ "updated": "2026-12-26T08:52Z",
  "rules": [
   "Quote only the verdict text; a FAIL/paused/blocked task is never shown as a pass.",
   "Gameplay footage: >= 30 fps, >= 1280x720, no overlay.",
   "demo-*.events.jsonl / rows with demonstration=true are demonstrations, not the final test.",
   "Bots for commercial games are never published; only free/open games here.",
-  "Publishing guardrail (rights.py): 'ready' holds only distribution-eligible games. 'needs_review' games (research only, e.g. StarCraft II, Pokémon Showdown) may get NO public video, screenshot or promotion until the owner approves that exact material; restricted games never."
+  "Publishing guardrail (rights.py): 'ready' holds only distribution-eligible games. 'needs_review' games (research only, e.g. StarCraft II, Pokémon Showdown) may get NO public video, screenshot or promotion until the owner approves that exact material; restricted games never.",
+  "pc_captures: recordings made on the owner's Windows PC, listed only after the command center checked them (sha256, >= 30 fps / 1280x720, frozen bot); the game's rights still decide what may become public."
+ ],
+ "pc_captures": [
+  {
+   "game": "0ad",
+   "name": "zad-replay-focus-retreat-s103-v2",
+   "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/0ad/zad-replay-focus-retreat-s103-v2",
+   "videos": [
+    {
+     "name": "zad-replay-focus-retreat-s103-v2.mp4",
+     "width": 1280,
+     "height": 720,
+     "fps": 30.0,
+     "seconds": 96.8
+    }
+   ],
+   "label": "the logged final-test fight, replayed (not a new fight)",
+   "result": null
+  },
+  {
+   "game": "0ad",
+   "name": "zad-replay-focus-retreat-s103",
+   "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/0ad/zad-replay-focus-retreat-s103",
+   "videos": [
+    {
+     "name": "zad-replay-focus-retreat-s103.mp4",
+     "width": 1280,
+     "height": 720,
+     "fps": 30.0,
+     "seconds": 97.0
+    }
+   ],
+   "label": "the logged final-test fight, replayed (not a new fight)",
+   "result": null
+  },
+  {
+   "game": "flightgear",
+   "name": "autoteach-flightgear-play-ksfo-s7101",
+   "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/flightgear/autoteach-flightgear-play-ksfo-s7101",
+   "videos": [
+    {
+     "name": "KSFO-7101.mp4",
+     "width": 1920,
+     "height": 1080,
+     "fps": 30.0,
+     "seconds": 60.0
+    }
+   ],
+   "label": "",
+   "result": {
+    "level_share": 0.616,
+    "worst_roll_deg": 38.78,
+    "steps": 237,
+    "decisions": 170,
+    "gust_steps": 67,
+    "classes": {
+     "bank_left": 33,
+     "level": 107,
+     "bank_right": 30
+    }
+   }
+  },
+  {
+   "game": "starcraft2",
+   "name": "skyfleet-live-AcropolisLE-terran-hard-s9101",
+   "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/starcraft2/skyfleet-live-AcropolisLE-terran-hard-s9101",
+   "videos": [
+    {
+     "name": "skyfleet-live-AcropolisLE-terran-hard-s9101.mp4",
+     "width": 1280,
+     "height": 720,
+     "fps": 30.0,
+     "seconds": 565.8
+    }
+   ],
+   "label": "demonstration game (not the frozen final evaluation)",
+   "result": "Victory"
+  },
+  {
+   "game": "starcraft2",
+   "name": "skyfleet-live-AcropolisLE-terran-veryhard-s9201",
+   "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/starcraft2/skyfleet-live-AcropolisLE-terran-veryhard-s9201",
+   "videos": [
+    {
+     "name": "skyfleet-live-AcropolisLE-terran-veryhard-s9201.mp4",
+     "width": 1920,
+     "height": 1080,
+     "fps": 30.0,
+     "seconds": 711.6
+    }
+   ],
+   "label": "demonstration game (not the frozen final evaluation)",
+   "result": "Defeat"
+  },
+  {
+   "game": "starcraft2",
+   "name": "skyfleet-live-AcropolisLE-terran-veryhard-s9302",
+   "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/starcraft2/skyfleet-live-AcropolisLE-terran-veryhard-s9302",
+   "videos": [
+    {
+     "name": "skyfleet-live-AcropolisLE-terran-veryhard-s9302.mp4",
+     "width": 1920,
+     "height": 1080,
+     "fps": 30.0,
+     "seconds": 630.7
+    }
+   ],
+   "label": "demonstration game (not the frozen final evaluation)",
+   "result": "Victory"
+  },
+  {
+   "game": "starcraft2",
+   "name": "skyfleet-live-ThunderbirdLE-zerg-hard-s9102",
+   "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/starcraft2/skyfleet-live-ThunderbirdLE-zerg-hard-s9102",
+   "videos": [
+    {
+     "name": "skyfleet-live-ThunderbirdLE-zerg-hard-s9102.mp4",
+     "width": 1280,
+     "height": 720,
+     "fps": 30.0,
+     "seconds": 586.7
+    }
+   ],
+   "label": "demonstration game (not the frozen final evaluation)",
+   "result": "Victory"
+  },
+  {
+   "game": "starcraft2",
+   "name": "skyfleet-live-ThunderbirdLE-zerg-veryhard-s9202",
+   "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/starcraft2/skyfleet-live-ThunderbirdLE-zerg-veryhard-s9202",
+   "videos": [
+    {
+     "name": "skyfleet-live-ThunderbirdLE-zerg-veryhard-s9202.mp4",
+     "width": 1920,
+     "height": 1080,
+     "fps": 30.0,
+     "seconds": 799.5
+    }
+   ],
+   "label": "demonstration game (not the frozen final evaluation)",
+   "result": "Victory"
+  },
+  {
+   "game": "starcraft2",
+   "name": "skyfleet-live-ThunderbirdLE-zerg-veryhard-s9301",
+   "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/starcraft2/skyfleet-live-ThunderbirdLE-zerg-veryhard-s9301",
+   "videos": [
+    {
+     "name": "skyfleet-live-ThunderbirdLE-zerg-veryhard-s9301.mp4",
+     "width": 1920,
+     "height": 1080,
+     "fps": 30.0,
+     "seconds": 949.7
+    }
+   ],
+   "label": "demonstration game (not the frozen final evaluation)",
+   "result": "Victory"
+  },
+  {
+   "game": "starcraft2",
+   "name": "skyfleet-live-TritonLE-protoss-hard-s9103",
+   "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/starcraft2/skyfleet-live-TritonLE-protoss-hard-s9103",
+   "videos": [
+    {
+     "name": "skyfleet-live-TritonLE-protoss-hard-s9103.mp4",
+     "width": 1280,
+     "height": 720,
+     "fps": 30.0,
+     "seconds": 780.8
+    }
+   ],
+   "label": "demonstration game (not the frozen final evaluation)",
+   "result": "Victory"
+  },
+  {
+   "game": "starcraft2",
+   "name": "skyfleet-live-TritonLE-protoss-veryhard-s9203",
+   "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/starcraft2/skyfleet-live-TritonLE-protoss-veryhard-s9203",
+   "videos": [
+    {
+     "name": "skyfleet-live-TritonLE-protoss-veryhard-s9203.mp4",
+     "width": 1920,
+     "height": 1080,
+     "fps": 30.0,
+     "seconds": 705.3
+    }
+   ],
+   "label": "demonstration game (not the frozen final evaluation)",
+   "result": "Victory"
+  },
+  {
+   "game": "starcraft2",
+   "name": "skyfleet-live-TritonLE-zerg-veryhard-s9303",
+   "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/starcraft2/skyfleet-live-TritonLE-zerg-veryhard-s9303",
+   "videos": [
+    {
+     "name": "skyfleet-live-TritonLE-zerg-veryhard-s9303.mp4",
+     "width": 1920,
+     "height": 1080,
+     "fps": 30.0,
+     "seconds": 657.7
+    }
+   ],
+   "label": "demonstration game (not the frozen final evaluation)",
+   "result": "Victory"
+  },
+  {
+   "game": "veloren",
+   "name": "picture-walk-s7001-1",
+   "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/veloren/picture-walk-s7001-1",
+   "videos": [
+    {
+     "name": "veloren-picture-walk-1.mp4",
+     "width": 1920,
+     "height": 1080,
+     "fps": 30.0,
+     "seconds": 42.0
+    }
+   ],
+   "label": "",
+   "result": null
+  },
+  {
+   "game": "veloren",
+   "name": "picture-walk-s7001-2",
+   "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/veloren/picture-walk-s7001-2",
+   "videos": [
+    {
+     "name": "veloren-picture-walk-2.mp4",
+     "width": 1920,
+     "height": 1080,
+     "fps": 30.0,
+     "seconds": 42.0
+    }
+   ],
+   "label": "",
+   "result": null
+  }
  ],
  "ready": [
   {
@@ -124,6 +362,59 @@
    "media": {
     "final_results": [
      "docs/0ad-results/final-focus-retreat.jsonl"
+    ],
+    "replays": [],
+    "event_logs": [],
+    "gameplay": [],
+    "pc_captures": [
+     {
+      "game": "0ad",
+      "name": "zad-replay-focus-retreat-s103-v2",
+      "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/0ad/zad-replay-focus-retreat-s103-v2",
+      "videos": [
+       {
+        "name": "zad-replay-focus-retreat-s103-v2.mp4",
+        "width": 1280,
+        "height": 720,
+        "fps": 30.0,
+        "seconds": 96.8
+       }
+      ],
+      "label": "the logged final-test fight, replayed (not a new fight)",
+      "result": null
+     },
+     {
+      "game": "0ad",
+      "name": "zad-replay-focus-retreat-s103",
+      "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/0ad/zad-replay-focus-retreat-s103",
+      "videos": [
+       {
+        "name": "zad-replay-focus-retreat-s103.mp4",
+        "width": 1280,
+        "height": 720,
+        "fps": 30.0,
+        "seconds": 97.0
+       }
+      ],
+      "label": "the logged final-test fight, replayed (not a new fight)",
+      "result": null
+     }
+    ]
+   },
+   "round2": null,
+   "rights": "distribution_eligible"
+  },
+  {
+   "kind": "bot",
+   "id": "mindustry",
+   "title": null,
+   "verdict": "PASS (10/10 vs random and idle on 5 new maps, mean wave 15.8 vs 5.7 = 2.77x)",
+   "doc": "docs/mindustry-task.md",
+   "data": "docs/mindustry-results/",
+   "media": {
+    "final_results": [
+     "docs/mindustry-results/final-v11-scores.jsonl",
+     "docs/mindustry-results/final-v11.jsonl"
     ],
     "replays": [],
     "event_logs": [],
@@ -256,6 +547,88 @@
   },
   {
    "kind": "model",
+   "id": "autoteach-0ad-bot",
+   "hf_model": "https://huggingface.co/ruslanmv/autoteach-0ad-bot",
+   "audience": "public",
+   "verdict": "Passed (narrowly) on 10 new fights it lost fewer soldiers per kill than both simpler rules (-0.7 vs -0.8 and -2.8) and won 2 fights (focus: 1)",
+   "verdict_note": "(a real final test, run once; on average it still loses slightly more soldiers than it kills against the scripted enemy)",
+   "hf_revision": "7d37eb3dd2fcd799baecc6b173dc63d92a956ddd",
+   "media": {
+    "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-0ad-bot.mp4",
+    "pc_captures": [
+     {
+      "game": "0ad",
+      "name": "zad-replay-focus-retreat-s103-v2",
+      "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/0ad/zad-replay-focus-retreat-s103-v2",
+      "videos": [
+       {
+        "name": "zad-replay-focus-retreat-s103-v2.mp4",
+        "width": 1280,
+        "height": 720,
+        "fps": 30.0,
+        "seconds": 96.8
+       }
+      ],
+      "label": "the logged final-test fight, replayed (not a new fight)",
+      "result": null
+     },
+     {
+      "game": "0ad",
+      "name": "zad-replay-focus-retreat-s103",
+      "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/0ad/zad-replay-focus-retreat-s103",
+      "videos": [
+       {
+        "name": "zad-replay-focus-retreat-s103.mp4",
+        "width": 1280,
+        "height": 720,
+        "fps": 30.0,
+        "seconds": 97.0
+       }
+      ],
+      "label": "the logged final-test fight, replayed (not a new fight)",
+      "result": null
+     }
+    ]
+   },
+   "weights_sha256": "ea97470e2fb952a54aba051eea5aa156a5882b8ee7545aebe0d0f76c81f9015b",
+   "tutorial": {
+    "title": "Can AI Play 0 A.D.?",
+    "video": "tutorials/bot-0ad/tutorial-16x9.mp4",
+    "video_sha256": "c21e01e61c92ff8c6f4411a58943a31707da9b517d2c0bcaf584d2f86f46a1f1",
+    "duration": "1:34",
+    "thumbnail": "tutorials/bot-0ad/thumbnail.jpg",
+    "captions_vtt": "tutorials/bot-0ad/captions-en.vtt",
+    "chapters": [
+     [
+      0,
+      "A real game"
+     ],
+     [
+      23,
+      "The challenge"
+     ],
+     [
+      40,
+      "The final test"
+     ],
+     [
+      51,
+      "Back to the game"
+     ],
+     [
+      75,
+      "Honest limits"
+     ]
+    ],
+    "short": "tutorials/bot-0ad/tutorial-9x16.mp4",
+    "short_duration": "1:34",
+    "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
+    "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; a replay, in the real game, of our bot's logged final-test fight against a scripted enemy (6 vs 6); filmed on the owner's PC; no people play"
+   },
+   "rights": "distribution_eligible"
+  },
+  {
+   "kind": "model",
    "id": "autoteach-armagetron-phase",
    "hf_model": "https://huggingface.co/ruslanmv/autoteach-armagetron-phase",
    "audience": "dev",
@@ -267,6 +640,126 @@
    },
    "weights_sha256": "4cc7815eb6d709160156dfa5c7c92e247bc064f8fed8f79bbf8f4ae4c8e035af",
    "tutorial": null,
+   "rights": "distribution_eligible"
+  },
+  {
+   "kind": "model",
+   "id": "autoteach-bar-tank-commander",
+   "hf_model": "https://huggingface.co/ruslanmv/autoteach-bar-tank-commander",
+   "audience": "public",
+   "verdict": "13 / 20 wars won 13 of 20 new 30-minute wars against the game's own AI at medium level; the same bot with its first hand-chosen numbers won 2 of 20",
+   "verdict_note": "(a real final test, run once on new seeds; one map and one opponent level)",
+   "hf_revision": "2d3207013ee49dcc585559fad57516eb959acbfd",
+   "media": {
+    "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/https://huggingface.co/ruslanmv/autoteach-bar-tank-commander/resolve/main/evidence.mp4"
+   },
+   "weights_sha256": "d4664596230490391d4f95863c11fc97fdab9e83efb14a8716f7b46e620b0160",
+   "tutorial": {
+    "title": "Can AI Command a Robot Army?",
+    "video": "tutorials/bot-beyond-all-reason/tutorial-16x9.mp4",
+    "video_sha256": "78f80c129b637e67afe875cd85a99a15b38d9c502f26c89a7bd091d6a343a162",
+    "duration": "1:58",
+    "thumbnail": "tutorials/bot-beyond-all-reason/thumbnail.jpg",
+    "captions_vtt": "tutorials/bot-beyond-all-reason/captions-en.vtt",
+    "chapters": [
+     [
+      0,
+      "A real game"
+     ],
+     [
+      14,
+      "The challenge"
+     ],
+     [
+      28,
+      "How the bot builds"
+     ],
+     [
+      38,
+      "Practice wars"
+     ],
+     [
+      48,
+      "The bombers take off"
+     ],
+     [
+      58,
+      "The first strike"
+     ],
+     [
+      68,
+      "The second strike"
+     ],
+     [
+      78,
+      "The final test"
+     ],
+     [
+      88,
+      "A lost war"
+     ],
+     [
+      98,
+      "Good to know"
+     ],
+     [
+      108,
+      "Try it free"
+     ]
+    ],
+    "short": null,
+    "short_duration": null,
+    "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
+    "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our own bot plays by itself; it is not a neural network: we wrote the rules, and practice wars found the numbers in them. The wars shown are replays from the final test, on one map."
+   },
+   "rights": "distribution_eligible"
+  },
+  {
+   "kind": "model",
+   "id": "autoteach-battlesnake-bot",
+   "hf_model": "https://huggingface.co/ruslanmv/autoteach-battlesnake-bot",
+   "audience": "dev",
+   "verdict": "194 / 200 games won 194 of 200 new games against the 'safe' snake, and 200 of 200 against random",
+   "verdict_note": "(a real final test on new games, run once; both opponents are simple snakes we wrote, not the online arena's best)",
+   "hf_revision": "d1a07bbc21963d5773194d2bb04e6bf1df77fbc3",
+   "media": {
+    "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-battlesnake-bot.mp4"
+   },
+   "weights_sha256": "b72e1585bad91bdafc67a5db6148119a9ac5cc490f1c03fb13d15198483938f6",
+   "tutorial": {
+    "title": "Can My AI Beat the Safe Bot at Battlesnake?",
+    "video": "tutorials/bot-battlesnake/tutorial-16x9.mp4",
+    "video_sha256": "6a90db57fd08183ac9114a1d18a2bab4347150eae2e63fd57d119b4e097d7773",
+    "duration": "1:27",
+    "thumbnail": "tutorials/bot-battlesnake/thumbnail.jpg",
+    "captions_vtt": "tutorials/bot-battlesnake/captions-en.vtt",
+    "chapters": [
+     [
+      0,
+      "A real game"
+     ],
+     [
+      23,
+      "The challenge"
+     ],
+     [
+      40,
+      "The final test"
+     ],
+     [
+      57,
+      "Back to the game"
+     ],
+     [
+      68,
+      "Honest limits"
+     ]
+    ],
+    "short": "tutorials/bot-battlesnake/tutorial-9x16.mp4",
+    "short_duration": "1:27",
+    "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
+    "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our planner bot (blue) plays a final-test game against BOT-MMORPG-AI's simple 'safe' test snake (grey) on the official Battlesnake board; no people play"
+   },
    "rights": "distribution_eligible"
   },
   {
@@ -283,6 +776,54 @@
    },
    "weights_sha256": "263e47f9ccdcb3ea7a2e3dbfe481255f45c7bc83eb7566518608e9448c4a7593",
    "tutorial": null,
+   "rights": "distribution_eligible"
+  },
+  {
+   "kind": "model",
+   "id": "autoteach-connectx-bot",
+   "hf_model": "https://huggingface.co/ruslanmv/autoteach-connectx-bot",
+   "audience": "public",
+   "verdict": "99 / 100 games won 99 of 100 new games against Kaggle's negamax bot, and 100 of 100 against random",
+   "verdict_note": "(a real final test on new games, run once; it is a hand-written bot, see the model card)",
+   "hf_revision": "d7519a6c5350ff0aa4a490d6725dc08a1f6e6fe0",
+   "media": {
+    "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-connectx-bot.mp4"
+   },
+   "weights_sha256": "0d8d30eed1fa4f1c373d1519078275fd0c58aa281dd02fb79d21b7d93aaec097",
+   "tutorial": {
+    "title": "Can My AI Beat the Negamax Bot at ConnectX?",
+    "video": "tutorials/bot-connectx/tutorial-16x9.mp4",
+    "video_sha256": "7abcfd81f3cdcfabd74abf56479d29cd6cf13a1cabcb891f1ecdf5b2361d085e",
+    "duration": "1:22",
+    "thumbnail": "tutorials/bot-connectx/thumbnail.jpg",
+    "captions_vtt": "tutorials/bot-connectx/captions-en.vtt",
+    "chapters": [
+     [
+      0,
+      "A real game"
+     ],
+     [
+      22,
+      "The challenge"
+     ],
+     [
+      38,
+      "The final test"
+     ],
+     [
+      55,
+      "Back to the game"
+     ],
+     [
+      66,
+      "Honest limits"
+     ]
+    ],
+    "short": "tutorials/bot-connectx/tutorial-9x16.mp4",
+    "short_duration": "1:22",
+    "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
+    "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; real final-test game(s) from the game's official replay viewer; our bot is Player 1, playing the game's built-in bots."
+   },
    "rights": "distribution_eligible"
   },
   {
@@ -346,7 +887,36 @@
     "clean": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/presentation/autoteach-flightgear-bank.mp4",
     "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-flightgear-bank.mp4",
     "test": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/videos/flightgear-demo.mp4",
-    "pilot": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/videos/flightgear-pilot.mp4"
+    "pilot": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/videos/flightgear-pilot.mp4",
+    "pc_captures": [
+     {
+      "game": "flightgear",
+      "name": "autoteach-flightgear-play-ksfo-s7101",
+      "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/flightgear/autoteach-flightgear-play-ksfo-s7101",
+      "videos": [
+       {
+        "name": "KSFO-7101.mp4",
+        "width": 1920,
+        "height": 1080,
+        "fps": 30.0,
+        "seconds": 60.0
+       }
+      ],
+      "label": "",
+      "result": {
+       "level_share": 0.616,
+       "worst_roll_deg": 38.78,
+       "steps": 237,
+       "decisions": 170,
+       "gust_steps": 67,
+       "classes": {
+        "bank_left": 33,
+        "level": 107,
+        "bank_right": 30
+       }
+      }
+     }
+    ]
    },
    "weights_sha256": "676512c54a1366fa0b395b3c2862db9c5042caaf8c3c9e3cfccce37df0e41f02",
    "tutorial": {
@@ -386,6 +956,87 @@
     "short_duration": "2:20",
     "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template v3",
     "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; a scripted pilot flies the plane and the model only watches."
+   },
+   "rights": "distribution_eligible"
+  },
+  {
+   "kind": "model",
+   "id": "autoteach-flightgear-play",
+   "hf_model": "https://huggingface.co/ruslanmv/autoteach-flightgear-play",
+   "audience": "public",
+   "verdict": "Wings level 57% of the time 9 one-minute flights at 3 airports it never trained on",
+   "verdict_note": "(a real flying test: hands-off 6%, an autopilot that reads the true roll 62%; see the model card)",
+   "hf_revision": "274fff2bea637d96e50bf1eeabf6cb9e853c677f",
+   "media": {
+    "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-flightgear-play.mp4",
+    "pc_captures": [
+     {
+      "game": "flightgear",
+      "name": "autoteach-flightgear-play-ksfo-s7101",
+      "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/flightgear/autoteach-flightgear-play-ksfo-s7101",
+      "videos": [
+       {
+        "name": "KSFO-7101.mp4",
+        "width": 1920,
+        "height": 1080,
+        "fps": 30.0,
+        "seconds": 60.0
+       }
+      ],
+      "label": "",
+      "result": {
+       "level_share": 0.616,
+       "worst_roll_deg": 38.78,
+       "steps": 237,
+       "decisions": 170,
+       "gust_steps": 67,
+       "classes": {
+        "bank_left": 33,
+        "level": 107,
+        "bank_right": 30
+       }
+      }
+     }
+    ]
+   },
+   "weights_sha256": "676512c54a1366fa0b395b3c2862db9c5042caaf8c3c9e3cfccce37df0e41f02",
+   "tutorial": {
+    "title": "Can AI Learn to Fly a Plane?",
+    "video": "tutorials/autoteach-flightgear-play/tutorial-16x9.mp4",
+    "video_sha256": "a183ff93cf3a6e017d2a8768c2d69ff8ac37c6dbaf755fdcfe11f2f8d04256a2",
+    "duration": "2:16",
+    "thumbnail": "tutorials/autoteach-flightgear-play/thumbnail.jpg",
+    "captions_vtt": "tutorials/autoteach-flightgear-play/captions-en.vtt",
+    "chapters": [
+     [
+      0,
+      "A real game"
+     ],
+     [
+      21,
+      "How it plays"
+     ],
+     [
+      52,
+      "Back to the game"
+     ],
+     [
+      75,
+      "The final test"
+     ],
+     [
+      104,
+      "Honest limits"
+     ],
+     [
+      126,
+      "Try it free"
+     ]
+    ],
+    "short": "tutorials/autoteach-flightgear-play/tutorial-9x16.mp4",
+    "short_duration": "2:16",
+    "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template play-1",
+    "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our published AI pilot flies the plane live in FlightGear on the owner's PC (only the ailerons are learned; a height hold works the elevator; scripted gusts force the controls 2 s of every 8); real game footage, no replay"
    },
    "rights": "distribution_eligible"
   },
@@ -460,6 +1111,54 @@
   },
   {
    "kind": "model",
+   "id": "autoteach-hungry-geese-bot",
+   "hf_model": "https://huggingface.co/ruslanmv/autoteach-hungry-geese-bot",
+   "audience": "public",
+   "verdict": "141 / 200 games finished first in 141 of 200 new games against 3 greedy geese (one seat alone would win about 50 of 200)",
+   "verdict_note": "(a real final test on new games, run once; it is a hand-written bot, see the model card)",
+   "hf_revision": "2cd34132b1ab845688c5563a02e018bc4a3cb90a",
+   "media": {
+    "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-hungry-geese-bot.mp4"
+   },
+   "weights_sha256": "5b9b67dfb41182a232fcbc9888071f67e79c3e38862a4753886301ad8241fdb7",
+   "tutorial": {
+    "title": "Can My AI Beat 3 Greedy Bots at Hungry Geese?",
+    "video": "tutorials/bot-hungry-geese/tutorial-16x9.mp4",
+    "video_sha256": "10265cc53d6f940d2761dfc7e259682029f067e53a456a0ae9fac99ea2402cc4",
+    "duration": "1:24",
+    "thumbnail": "tutorials/bot-hungry-geese/thumbnail.jpg",
+    "captions_vtt": "tutorials/bot-hungry-geese/captions-en.vtt",
+    "chapters": [
+     [
+      0,
+      "A real game"
+     ],
+     [
+      23,
+      "The challenge"
+     ],
+     [
+      39,
+      "The final test"
+     ],
+     [
+      57,
+      "Back to the game"
+     ],
+     [
+      68,
+      "Honest limits"
+     ]
+    ],
+    "short": "tutorials/bot-hungry-geese/tutorial-9x16.mp4",
+    "short_duration": "1:24",
+    "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
+    "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; real final-test game(s) from the game's official replay viewer; our bot is Player 1, playing the game's built-in bots."
+   },
+   "rights": "distribution_eligible"
+  },
+  {
+   "kind": "model",
    "id": "autoteach-kaz-danger",
    "hf_model": "https://huggingface.co/ruslanmv/autoteach-kaz-danger",
    "audience": "dev",
@@ -484,10 +1183,48 @@
    "hf_revision": "efe74af50723a7068c90f92ccecc352a0f5e1ae4",
    "media": {
     "showcase": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-luanti-look.mp4",
-    "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-luanti-look.mp4"
+    "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-luanti-look.mp4",
+    "video": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/autoteach-luanti-wood/tutorial-16x9.mp4"
    },
    "weights_sha256": "d881750f94d5b4d52c501c3d80092c58863afacd73f0feff8fa47a36cd2e2bf0",
-   "tutorial": null,
+   "tutorial": {
+    "title": "Why Was This Luanti AI 100% Sure and Wrong?",
+    "video": "tutorials/autoteach-luanti-look/tutorial-16x9.mp4",
+    "video_sha256": "902880b02b2979b436ac100a8328ecd814b3ad62ad24479d174592530bdb92a0",
+    "duration": "2:38",
+    "thumbnail": "tutorials/autoteach-luanti-look/thumbnail.jpg",
+    "captions_vtt": "tutorials/autoteach-luanti-look/captions-en.vtt",
+    "chapters": [
+     [
+      0,
+      "The AI in action"
+     ],
+     [
+      27,
+      "How it works"
+     ],
+     [
+      52,
+      "The honest score"
+     ],
+     [
+      84,
+      "Right, wrong and not scored"
+     ],
+     [
+      104,
+      "Back to the game"
+     ],
+     [
+      127,
+      "Try it yourself"
+     ]
+    ],
+    "short": "tutorials/autoteach-luanti-look/tutorial-9x16.mp4",
+    "short_duration": "2:38",
+    "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template 3",
+    "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; a scripted walk with a slow camera pan in a new Luanti world; the model only watches and says what is under the crosshair"
+   },
    "rights": "distribution_eligible"
   },
   {
@@ -508,6 +1245,54 @@
   },
   {
    "kind": "model",
+   "id": "autoteach-lux-ai-2021-bot",
+   "hf_model": "https://huggingface.co/ruslanmv/autoteach-lux-ai-2021-bot",
+   "audience": "dev",
+   "verdict": "75 / 80 games won 75 of 80 new games against Kaggle's simple_agent, and 80 of 80 against random",
+   "verdict_note": "(a real final test on new games, run once; it is a hand-written bot, see the model card)",
+   "hf_revision": "e672284128e2cbd0b761db290ce43b3d60672fa1",
+   "media": {
+    "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-lux-ai-2021-bot.mp4"
+   },
+   "weights_sha256": "2ba1750c4ed7243946f7a916931a8d83234129a3cd9848a649c8160126cbba0d",
+   "tutorial": {
+    "title": "Can My AI Beat the Simple Agent Bot at Lux AI 2021?",
+    "video": "tutorials/bot-lux-ai-2021/tutorial-16x9.mp4",
+    "video_sha256": "233ceece4b96d016ea51c4b606ff6486a7efc711d2aa4fec7444d20fbd9d219e",
+    "duration": "1:33",
+    "thumbnail": "tutorials/bot-lux-ai-2021/thumbnail.jpg",
+    "captions_vtt": "tutorials/bot-lux-ai-2021/captions-en.vtt",
+    "chapters": [
+     [
+      0,
+      "A real game"
+     ],
+     [
+      26,
+      "The challenge"
+     ],
+     [
+      44,
+      "The final test"
+     ],
+     [
+      60,
+      "Back to the game"
+     ],
+     [
+      77,
+      "Honest limits"
+     ]
+    ],
+    "short": "tutorials/bot-lux-ai-2021/tutorial-9x16.mp4",
+    "short_duration": "1:33",
+    "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
+    "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; real final-test game(s) from the game's official replay viewer; our bot is Team 0, playing the game's built-in bots."
+   },
+   "rights": "distribution_eligible"
+  },
+  {
+   "kind": "model",
    "id": "autoteach-metadrive-traffic",
    "hf_model": "https://huggingface.co/ruslanmv/autoteach-metadrive-traffic",
    "audience": "dev",
@@ -520,6 +1305,74 @@
    },
    "weights_sha256": "b8ad64e2b705e077c3a6f2ab75565f089e97737ff771ac603881253cad929c8e",
    "tutorial": null,
+   "rights": "distribution_eligible"
+  },
+  {
+   "kind": "model",
+   "id": "autoteach-mindustry-bot",
+   "hf_model": "https://huggingface.co/ruslanmv/autoteach-mindustry-bot",
+   "audience": "dev",
+   "verdict": "10 / 10 games got further than random building and than doing nothing in all 10 test games on 5 new maps; average wave 15.8 vs 5.7 and 3.6",
+   "verdict_note": "(a real final test, run once; its core still fell on 4 of the 5 maps)",
+   "hf_revision": "8c8fbab9ae5eebdba8c741b4a328a1e87d861151",
+   "media": {
+    "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-mindustry-bot.mp4"
+   },
+   "weights_sha256": "6db08fc43907b85e1f4fcde30a91cbec03eff227c81ed7e05db7c01bb0caad79",
+   "tutorial": {
+    "title": "Can AI Hold Off 20 Waves?",
+    "video": "tutorials/bot-mindustry/tutorial-16x9.mp4",
+    "video_sha256": "ab61337ea122684f19c498d156ed87107a2e42d89725280901c93904cb9f9628",
+    "duration": "2:50",
+    "thumbnail": "tutorials/bot-mindustry/thumbnail.jpg",
+    "captions_vtt": "tutorials/bot-mindustry/captions-en.vtt",
+    "chapters": [
+     [
+      0,
+      "A real game"
+     ],
+     [
+      15,
+      "The challenge"
+     ],
+     [
+      32,
+      "How the bot builds"
+     ],
+     [
+      50,
+      "Random building"
+     ],
+     [
+      68,
+      "Wave by wave"
+     ],
+     [
+      100,
+      "The last wave"
+     ],
+     [
+      116,
+      "The final test"
+     ],
+     [
+      131,
+      "Honest limits"
+     ],
+     [
+      143,
+      "Good to know"
+     ],
+     [
+      160,
+      "Try it free"
+     ]
+    ],
+    "short": null,
+    "short_duration": null,
+    "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
+    "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; a hand-written bot plays by itself; it is not a neural network and reads the game's data, not the picture. These are new games filmed in the official game, not the scored test games."
+   },
    "rights": "distribution_eligible"
   },
   {
@@ -571,6 +1424,58 @@
   },
   {
    "kind": "model",
+   "id": "autoteach-neural-mmo-bot",
+   "hf_model": "https://huggingface.co/ruslanmv/autoteach-neural-mmo-bot",
+   "audience": "dev",
+   "verdict": "40 / 40 games our survivors lived longer in all 40 new games vs the forager (818 vs 484 ticks, 1.69x) and all 40 vs random (13.6x)",
+   "verdict_note": "(a real final test, run once on our own local world; the rivals are simple bots of ours)",
+   "hf_revision": "8b3944a864970d147d41871517377ede9ea444a6",
+   "media": {
+    "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-neural-mmo-bot.mp4"
+   },
+   "weights_sha256": "87c70eb76f7c0c6ebb7403e4f7863a8d2bf17b9f93e5357bd897e9e3bca5faba",
+   "tutorial": {
+    "title": "Can AI Survive Longer in an MMO?",
+    "video": "tutorials/bot-neural-mmo/tutorial-16x9.mp4",
+    "video_sha256": "ef01a6ff17173ad3a47b2a2d46661a3b13f33acf6f11d357e4274aece93d1e77",
+    "duration": "3:02",
+    "thumbnail": "tutorials/bot-neural-mmo/thumbnail.jpg",
+    "captions_vtt": "tutorials/bot-neural-mmo/captions-en.vtt",
+    "chapters": [
+     [
+      0,
+      "A real game"
+     ],
+     [
+      25,
+      "The challenge"
+     ],
+     [
+      54,
+      "The final test"
+     ],
+     [
+      74,
+      "Back to the game"
+     ],
+     [
+      156,
+      "Honest limits"
+     ],
+     [
+      172,
+      "Try it free"
+     ]
+    ],
+    "short": null,
+    "short_duration": null,
+    "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
+    "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; a replay of final-test world 501 that matches the test log; our survivor bots (gold) and BOT's forager bots (blue) on our own local Neural MMO world; drawn from the game's state with Neural MMO's own tile art"
+   },
+   "rights": "distribution_eligible"
+  },
+  {
+   "kind": "model",
    "id": "autoteach-openarena-arena",
    "hf_model": "https://huggingface.co/ruslanmv/autoteach-openarena-arena",
    "audience": "dev",
@@ -586,6 +1491,58 @@
   },
   {
    "kind": "model",
+   "id": "autoteach-openttd-bot",
+   "hf_model": "https://huggingface.co/ruslanmv/autoteach-openttd-bot",
+   "audience": "dev",
+   "verdict": "9 / 10 maps ended 3 game years with more cash than doing nothing on 9 of 10 new maps; mean cash 39,381 vs -4,716 for a random town pair",
+   "verdict_note": "(a real final test, run once; one map lost money because a long hilly road ate the cash)",
+   "hf_revision": "3bef10d3757b422ad139a4cf8962bcccccd71d4c",
+   "media": {
+    "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-openttd-bot.mp4"
+   },
+   "weights_sha256": "20f86d919a7f011c56453cb98004bb39bdea9761c1be7350ca14ea69dd0f2897",
+   "tutorial": {
+    "title": "Can AI Build a Profitable Bus Line?",
+    "video": "tutorials/bot-openttd/tutorial-16x9.mp4",
+    "video_sha256": "5dd3d2d1ea24459adba74e1e80bc4b266a06798af0f4f1b6c47a913cc8c30c2e",
+    "duration": "3:17",
+    "thumbnail": "tutorials/bot-openttd/thumbnail.jpg",
+    "captions_vtt": "tutorials/bot-openttd/captions-en.vtt",
+    "chapters": [
+     [
+      0,
+      "A real game"
+     ],
+     [
+      26,
+      "The challenge"
+     ],
+     [
+      49,
+      "The final test"
+     ],
+     [
+      77,
+      "Back to the game"
+     ],
+     [
+      172,
+      "Honest limits"
+     ],
+     [
+      187,
+      "Try it free"
+     ]
+    ],
+    "short": null,
+    "short_duration": null,
+    "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
+    "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our AI runs the only company on the map through OpenTTD's official AI interface; a replay of final-test map 2000; the game's fast-forward between early 1990 and late 1992 is cut out"
+   },
+   "rights": "distribution_eligible"
+  },
+  {
+   "kind": "model",
    "id": "autoteach-openttd-climate",
    "hf_model": "https://huggingface.co/ruslanmv/autoteach-openttd-climate",
    "audience": "dev",
@@ -597,6 +1554,99 @@
     "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-openttd-climate.mp4"
    },
    "weights_sha256": "01f1849c0afd5f8b3a29989484292071dcd865afdb3d22c1af018ec9c3f52b6a",
+   "tutorial": null,
+   "rights": "distribution_eligible"
+  },
+  {
+   "kind": "model",
+   "id": "autoteach-planet-wars-bot",
+   "hf_model": "https://huggingface.co/ruslanmv/autoteach-planet-wars-bot",
+   "audience": "public",
+   "verdict": "98 / 100 games won 98 of 100 new games against the nearest-enemy bot, and 100 of 100 against random",
+   "verdict_note": "(a real final test on new games, run once; it is a hand-written bot, see the model card)",
+   "hf_revision": "df5f9271330279df05d8213161b983eb5da871e9",
+   "media": {
+    "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-planet-wars-bot.mp4"
+   },
+   "weights_sha256": "805f1f3a2e8a6a1e2fa806f6385bb3630f5d04957bcee5fc6f14ff5fff8d070c",
+   "tutorial": {
+    "title": "Can My AI Beat the Nearest Enemy Bot at Planet Wars?",
+    "video": "tutorials/bot-planet-wars/tutorial-16x9.mp4",
+    "video_sha256": "8811870cb5a0c399b4fab5d043f4e7aa14919b23cc4486661976ea1bc57d2c86",
+    "duration": "1:30",
+    "thumbnail": "tutorials/bot-planet-wars/thumbnail.jpg",
+    "captions_vtt": "tutorials/bot-planet-wars/captions-en.vtt",
+    "chapters": [
+     [
+      0,
+      "A real game"
+     ],
+     [
+      24,
+      "The challenge"
+     ],
+     [
+      40,
+      "The final test"
+     ],
+     [
+      57,
+      "Back to the game"
+     ],
+     [
+      74,
+      "Honest limits"
+     ]
+    ],
+    "short": "tutorials/bot-planet-wars/tutorial-9x16.mp4",
+    "short_duration": "1:30",
+    "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
+    "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; real final-test game(s) from the game's official replay viewer; our bot is Player 1, playing the game's built-in bots."
+   },
+   "rights": "distribution_eligible"
+  },
+  {
+   "kind": "model",
+   "id": "autoteach-robocode-bot",
+   "hf_model": "https://huggingface.co/ruslanmv/autoteach-robocode-bot",
+   "audience": "dev",
+   "verdict": "30 / 30 battles won all 30 new battles (10 rounds each) against Spinner and all 30 against Walls",
+   "verdict_note": "(a real final test, run once; both opponents are simple bots written by us, not the strongest community bots)",
+   "hf_revision": "ad273c85bfa344013e8c900a5829a2434ef99f21",
+   "media": {
+    "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-robocode-bot.mp4"
+   },
+   "weights_sha256": "abbdcba0b614bd5064564f7d1623d147ad554a055dd6e2e9124edd5ee0bfa5ed",
+   "tutorial": null,
+   "rights": "distribution_eligible"
+  },
+  {
+   "kind": "model",
+   "id": "autoteach-rps-bot",
+   "hf_model": "https://huggingface.co/ruslanmv/autoteach-rps-bot",
+   "audience": "dev",
+   "verdict": "140 / 140 games won all 20 new games against each of Kaggle's 7 built-in bots",
+   "verdict_note": "(a real final test on new games, run once; these bots follow fixed patterns, so this does not say anything about strong players)",
+   "hf_revision": "039dd5b2f974e0f8e7d234995ea8e890589570cc",
+   "media": {
+    "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-rps-bot.mp4"
+   },
+   "weights_sha256": "ff5d48c8e6bd79b79c7b2a43bf17d53385614002affc6e8fe586192a873b483e",
+   "tutorial": null,
+   "rights": "distribution_eligible"
+  },
+  {
+   "kind": "model",
+   "id": "autoteach-screeps-bot",
+   "hf_model": "https://huggingface.co/ruslanmv/autoteach-screeps-bot",
+   "audience": "dev",
+   "verdict": "10 / 10 rooms beat the naive bot in all 10 new rooms (3,000 ticks each), with 6,379 vs 4,952 mean controller points (1.29x)",
+   "verdict_note": "(a real final test, run once; colony growth in a sealed room, not combat; nothing entered on the official world)",
+   "hf_revision": "17b76985c5f023ec8ce3c8f01f8d5b6284c317b2",
+   "media": {
+    "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-screeps-bot.mp4"
+   },
+   "weights_sha256": "749beb2352a502dc313904f13d0302ed59a1d19e42d85d05343f880112dc75e8",
    "tutorial": null,
    "rights": "distribution_eligible"
   },
@@ -680,6 +1730,59 @@
   },
   {
    "kind": "model",
+   "id": "autoteach-supertuxkart-play",
+   "hf_model": "https://huggingface.co/ruslanmv/autoteach-supertuxkart-play",
+   "audience": "public",
+   "verdict": "Finished 3 of 6 new tracks 67% of each lap on average, with no help",
+   "verdict_note": "(a real driving test on 6 tracks it never trained on: driving straight 0 of 6 · 19%, random steering 0 of 6 · 17%; see the model card)",
+   "hf_revision": "1d8851c36f1c8b3fdf0fa4fff8c6d36152f629bf",
+   "media": {
+    "clean": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/presentation/autoteach-supertuxkart-play.mp4",
+    "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-supertuxkart-play.mp4"
+   },
+   "weights_sha256": "03fd4eeee3d099afc599ac1e39ba309d427a55b19e2203a11a34b8a827cc621f",
+   "tutorial": {
+    "title": "Can AI Drive a Lap It Never Saw?",
+    "video": "tutorials/autoteach-supertuxkart-play/tutorial-16x9.mp4",
+    "video_sha256": "a291c6c43e06f88c7694d26a358ff4f1ec58ec374e9b5f605f8036d38fad7e15",
+    "duration": "2:06",
+    "thumbnail": "tutorials/autoteach-supertuxkart-play/thumbnail.jpg",
+    "captions_vtt": "tutorials/autoteach-supertuxkart-play/captions-en.vtt",
+    "chapters": [
+     [
+      0,
+      "A real game"
+     ],
+     [
+      32,
+      "How it plays"
+     ],
+     [
+      54,
+      "Back to the game"
+     ],
+     [
+      66,
+      "The final test"
+     ],
+     [
+      99,
+      "Honest limits"
+     ],
+     [
+      116,
+      "Try it free"
+     ]
+    ],
+    "short": "tutorials/autoteach-supertuxkart-play/tutorial-9x16.mp4",
+    "short_duration": "2:06",
+    "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template play-1",
+    "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our AI (BOT-MMORPG-AI's frozen Kart Pilot) really drives: it steers from the 3D picture and a minimap; the speed is a simple shared rule; filmed lap of snowmountain, a final-test track"
+   },
+   "rights": "distribution_eligible"
+  },
+  {
+   "kind": "model",
    "id": "autoteach-veloren-time",
    "hf_model": "https://huggingface.co/ruslanmv/autoteach-veloren-time",
    "audience": "public",
@@ -687,7 +1790,41 @@
    "verdict_note": "(the honest test on a world the AI never trained on; see the model card)",
    "hf_revision": "b3d51838d508d3e8d9003c1d75394928c6c2a4b0",
    "media": {
-    "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-veloren-time.mp4"
+    "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-veloren-time.mp4",
+    "pc_captures": [
+     {
+      "game": "veloren",
+      "name": "picture-walk-s7001-1",
+      "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/veloren/picture-walk-s7001-1",
+      "videos": [
+       {
+        "name": "veloren-picture-walk-1.mp4",
+        "width": 1920,
+        "height": 1080,
+        "fps": 30.0,
+        "seconds": 42.0
+       }
+      ],
+      "label": "",
+      "result": null
+     },
+     {
+      "game": "veloren",
+      "name": "picture-walk-s7001-2",
+      "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/veloren/picture-walk-s7001-2",
+      "videos": [
+       {
+        "name": "veloren-picture-walk-2.mp4",
+        "width": 1920,
+        "height": 1080,
+        "fps": 30.0,
+        "seconds": 42.0
+       }
+      ],
+      "label": "",
+      "result": null
+     }
+    ]
    },
    "weights_sha256": "d6afe7370b402712b66f45a9027b5179c8cc6afbaa39d153880d70b12320da71",
    "tutorial": null,
@@ -789,6 +1926,7 @@
    "data": "docs/starcraft2-results/",
    "media": {
     "final_results": [
+     "docs/starcraft2-results/commander-l2/final.jsonl",
      "docs/starcraft2-results/final.jsonl"
     ],
     "replays": [
@@ -815,11 +1953,539 @@
      "docs/starcraft2-results/mapview/gameplay/skyfleet-ThunderbirdLE-zerg-hard-s9001-mapview.mp4",
      "docs/starcraft2-results/mapview/gameplay/skyfleet-TritonLE-protoss-hard-s9003-mapview.json",
      "docs/starcraft2-results/mapview/gameplay/skyfleet-TritonLE-protoss-hard-s9003-mapview.mp4"
+    ],
+    "pc_captures": [
+     {
+      "game": "starcraft2",
+      "name": "skyfleet-live-AcropolisLE-terran-hard-s9101",
+      "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/starcraft2/skyfleet-live-AcropolisLE-terran-hard-s9101",
+      "videos": [
+       {
+        "name": "skyfleet-live-AcropolisLE-terran-hard-s9101.mp4",
+        "width": 1280,
+        "height": 720,
+        "fps": 30.0,
+        "seconds": 565.8
+       }
+      ],
+      "label": "demonstration game (not the frozen final evaluation)",
+      "result": "Victory"
+     },
+     {
+      "game": "starcraft2",
+      "name": "skyfleet-live-AcropolisLE-terran-veryhard-s9201",
+      "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/starcraft2/skyfleet-live-AcropolisLE-terran-veryhard-s9201",
+      "videos": [
+       {
+        "name": "skyfleet-live-AcropolisLE-terran-veryhard-s9201.mp4",
+        "width": 1920,
+        "height": 1080,
+        "fps": 30.0,
+        "seconds": 711.6
+       }
+      ],
+      "label": "demonstration game (not the frozen final evaluation)",
+      "result": "Defeat"
+     },
+     {
+      "game": "starcraft2",
+      "name": "skyfleet-live-AcropolisLE-terran-veryhard-s9302",
+      "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/starcraft2/skyfleet-live-AcropolisLE-terran-veryhard-s9302",
+      "videos": [
+       {
+        "name": "skyfleet-live-AcropolisLE-terran-veryhard-s9302.mp4",
+        "width": 1920,
+        "height": 1080,
+        "fps": 30.0,
+        "seconds": 630.7
+       }
+      ],
+      "label": "demonstration game (not the frozen final evaluation)",
+      "result": "Victory"
+     },
+     {
+      "game": "starcraft2",
+      "name": "skyfleet-live-ThunderbirdLE-zerg-hard-s9102",
+      "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/starcraft2/skyfleet-live-ThunderbirdLE-zerg-hard-s9102",
+      "videos": [
+       {
+        "name": "skyfleet-live-ThunderbirdLE-zerg-hard-s9102.mp4",
+        "width": 1280,
+        "height": 720,
+        "fps": 30.0,
+        "seconds": 586.7
+       }
+      ],
+      "label": "demonstration game (not the frozen final evaluation)",
+      "result": "Victory"
+     },
+     {
+      "game": "starcraft2",
+      "name": "skyfleet-live-ThunderbirdLE-zerg-veryhard-s9202",
+      "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/starcraft2/skyfleet-live-ThunderbirdLE-zerg-veryhard-s9202",
+      "videos": [
+       {
+        "name": "skyfleet-live-ThunderbirdLE-zerg-veryhard-s9202.mp4",
+        "width": 1920,
+        "height": 1080,
+        "fps": 30.0,
+        "seconds": 799.5
+       }
+      ],
+      "label": "demonstration game (not the frozen final evaluation)",
+      "result": "Victory"
+     },
+     {
+      "game": "starcraft2",
+      "name": "skyfleet-live-ThunderbirdLE-zerg-veryhard-s9301",
+      "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/starcraft2/skyfleet-live-ThunderbirdLE-zerg-veryhard-s9301",
+      "videos": [
+       {
+        "name": "skyfleet-live-ThunderbirdLE-zerg-veryhard-s9301.mp4",
+        "width": 1920,
+        "height": 1080,
+        "fps": 30.0,
+        "seconds": 949.7
+       }
+      ],
+      "label": "demonstration game (not the frozen final evaluation)",
+      "result": "Victory"
+     },
+     {
+      "game": "starcraft2",
+      "name": "skyfleet-live-TritonLE-protoss-hard-s9103",
+      "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/starcraft2/skyfleet-live-TritonLE-protoss-hard-s9103",
+      "videos": [
+       {
+        "name": "skyfleet-live-TritonLE-protoss-hard-s9103.mp4",
+        "width": 1280,
+        "height": 720,
+        "fps": 30.0,
+        "seconds": 780.8
+       }
+      ],
+      "label": "demonstration game (not the frozen final evaluation)",
+      "result": "Victory"
+     },
+     {
+      "game": "starcraft2",
+      "name": "skyfleet-live-TritonLE-protoss-veryhard-s9203",
+      "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/starcraft2/skyfleet-live-TritonLE-protoss-veryhard-s9203",
+      "videos": [
+       {
+        "name": "skyfleet-live-TritonLE-protoss-veryhard-s9203.mp4",
+        "width": 1920,
+        "height": 1080,
+        "fps": 30.0,
+        "seconds": 705.3
+       }
+      ],
+      "label": "demonstration game (not the frozen final evaluation)",
+      "result": "Victory"
+     },
+     {
+      "game": "starcraft2",
+      "name": "skyfleet-live-TritonLE-zerg-veryhard-s9303",
+      "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/starcraft2/skyfleet-live-TritonLE-zerg-veryhard-s9303",
+      "videos": [
+       {
+        "name": "skyfleet-live-TritonLE-zerg-veryhard-s9303.mp4",
+        "width": 1920,
+        "height": 1080,
+        "fps": 30.0,
+        "seconds": 657.7
+       }
+      ],
+      "label": "demonstration game (not the frozen final evaluation)",
+      "result": "Victory"
+     }
     ]
    },
    "round2": {
     "doc": "docs/starcraft2-harder-task.md",
     "data": "docs/starcraft2-harder-results/"
+   },
+   "rights": "official_ai_license"
+  },
+  {
+   "kind": "model",
+   "id": "autoteach-carracing-play",
+   "hf_model": "https://huggingface.co/ruslanmv/autoteach-carracing-play",
+   "audience": "dev",
+   "verdict": "Drives 58% of the track on 10 new tracks in 20 s each, never on grass",
+   "verdict_note": "(a real playing test: driving straight covers 8%, random steering 5%; see the model card)",
+   "hf_revision": "58beebd3655030268ce5d5b1f07e4993e64c08df",
+   "media": {
+    "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-carracing-play.mp4"
+   },
+   "weights_sha256": "97fa6bb14f6aeae8cbe52b50f33550c7d36d127fb89ef70df412b99d5715f047",
+   "tutorial": {
+    "title": "Can AI Learn to Drive From Pixels? (CarRacing)",
+    "video": "tutorials/autoteach-carracing-play/tutorial-16x9.mp4",
+    "video_sha256": "a7f3391e4e25c1ca74a7cbf4f6650fe6278c195a1732639c23148720bae65ee7",
+    "duration": "2:03",
+    "thumbnail": "tutorials/autoteach-carracing-play/thumbnail.jpg",
+    "captions_vtt": "tutorials/autoteach-carracing-play/captions-en.vtt",
+    "chapters": [
+     [
+      0,
+      "A real game"
+     ],
+     [
+      24,
+      "How it plays"
+     ],
+     [
+      45,
+      "Back to the game"
+     ],
+     [
+      57,
+      "AI vs a simple rule"
+     ],
+     [
+      71,
+      "The final test"
+     ],
+     [
+      99,
+      "Honest limits"
+     ],
+     [
+      113,
+      "Try it free"
+     ]
+    ],
+    "short": "tutorials/autoteach-carracing-play/tutorial-9x16.mp4",
+    "short_duration": "2:03",
+    "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template play-1",
+    "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our AI (the frozen CarRacing student from BOT-MMORPG-AI) really drives: it steers from the picture; the speed is a simple shared rule; the side-by-side shows a fixed always-straight rule on the same track"
+   },
+   "rights": "unknown"
+  },
+  {
+   "kind": "model",
+   "id": "autoteach-carracing-smooth",
+   "hf_model": "https://huggingface.co/ruslanmv/autoteach-carracing-smooth",
+   "audience": "dev",
+   "verdict": "Drives 58% of the track, calmer on 20 new tracks in about 20 s each: 3.5 visible wobbles per 100 steps, version 1 makes 7.1",
+   "verdict_note": "(a narrow pass: the limit was half of version 1's wobbles; small corrections remain, see the model card)",
+   "hf_revision": "5f69594e0e1fe07f9d59dde2ccce2d97951f5055",
+   "media": {
+    "showcase": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-carracing-smooth.mp4",
+    "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-carracing-smooth.mp4"
+   },
+   "weights_sha256": "94fa7bc1d0815db67fec100d2d70725debf2005b440d9170e0ccd41793e28506",
+   "tutorial": {
+    "title": "Can AI Learn to Calm Down?",
+    "video": "tutorials/autoteach-carracing-smooth/tutorial-16x9.mp4",
+    "video_sha256": "247c9574d8bed187bc24038021d51d836c534b6a1eda3faf03111a5bf74f176f",
+    "duration": "1:56",
+    "thumbnail": "tutorials/autoteach-carracing-smooth/thumbnail.jpg",
+    "captions_vtt": "tutorials/autoteach-carracing-smooth/captions-en.vtt",
+    "chapters": [
+     [
+      0,
+      "A real game"
+     ],
+     [
+      15,
+      "The shaky driver"
+     ],
+     [
+      28,
+      "Why it shakes"
+     ],
+     [
+      42,
+      "A calmer teacher"
+     ],
+     [
+      56,
+      "Side by side"
+     ],
+     [
+      74,
+      "The final test"
+     ],
+     [
+      90,
+      "Honest limits"
+     ],
+     [
+      106,
+      "Try it free"
+     ]
+    ],
+    "short": null,
+    "short_duration": null,
+    "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
+    "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; the AI steers from the picture; gas and brake follow a simple rule. Tracks 610 and 611 of the final test, recorded again at real speed."
+   },
+   "rights": "unknown"
+  },
+  {
+   "kind": "model",
+   "id": "autoteach-lux-ai-s3-bot",
+   "hf_model": "https://huggingface.co/ruslanmv/autoteach-lux-ai-s3-bot",
+   "audience": "dev",
+   "verdict": "99 / 100 games won 99 of 100 new games (50 seeds, sides swapped) against the 'seeker' bot and 100 of 100 against random",
+   "verdict_note": "(a real final test, run once; both opponents are simple bots, not competition entries)",
+   "hf_revision": "56b4b0579be8dfdedf4d352ff1cb350edfadc0e2",
+   "media": {
+    "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-lux-ai-s3-bot.mp4"
+   },
+   "weights_sha256": "1bd9c30630458178cb7d9fa26a59a1c43e5b3fead020ff3d322668c1b863e57e",
+   "tutorial": null,
+   "rights": "unknown"
+  },
+  {
+   "kind": "model",
+   "id": "autoteach-miniworld-play",
+   "hf_model": "https://huggingface.co/ruslanmv/autoteach-miniworld-play",
+   "audience": "dev",
+   "verdict": "20 / 20 rooms reached the red box in every new room, in 34 steps on average",
+   "verdict_note": "(a real playing test: random moves 4/20, always forward 1/20; see the model card)",
+   "hf_revision": "8f6ebdda16ed59c427ca9804d65089bfbe8bb0a7",
+   "media": {
+    "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-miniworld-play.mp4"
+   },
+   "weights_sha256": "efdb8f60cfbc8d5103067988ad19eb1ab8e799f475ef318afa6158b89452bda7",
+   "tutorial": {
+    "title": "Can AI Find the Red Box?",
+    "video": "tutorials/autoteach-miniworld-play/tutorial-16x9.mp4",
+    "video_sha256": "72de11604166b912ab39f203db843d08ca759cd5ef135f3389becf48e9a83f29",
+    "duration": "1:56",
+    "thumbnail": "tutorials/autoteach-miniworld-play/thumbnail.jpg",
+    "captions_vtt": "tutorials/autoteach-miniworld-play/captions-en.vtt",
+    "chapters": [
+     [
+      0,
+      "A real game"
+     ],
+     [
+      22,
+      "How it plays"
+     ],
+     [
+      51,
+      "Back to the game"
+     ],
+     [
+      64,
+      "The final test"
+     ],
+     [
+      93,
+      "Honest limits"
+     ],
+     [
+      106,
+      "Try it free"
+     ]
+    ],
+    "short": "tutorials/autoteach-miniworld-play/tutorial-9x16.mp4",
+    "short_duration": "1:56",
+    "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template play-1",
+    "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our AI (BOT-MMORPG-AI's frozen 'where is the red box?' model) really plays: it answers left / ahead / right / not visible from the picture, and a fixed rule written before the test turns that into moves; one real picture per move, held 6 frames"
+   },
+   "rights": "unknown"
+  },
+  {
+   "kind": "model",
+   "id": "autoteach-starcraft2-bot",
+   "hf_model": "https://huggingface.co/ruslanmv/autoteach-starcraft2-bot",
+   "audience": "public",
+   "verdict": "24 / 24 vs Hard won all 24 new games against Blizzard's Hard AI and all 24 against Medium (4 new maps, 3 races, 2 games each)",
+   "verdict_note": "(a real final test, run once; a harder second round failed: 16/24 vs Harder, 17 needed; 19/24 vs Very Hard)",
+   "hf_revision": "891b541b9f4bfc82d1493d9062946223ceddd1f7",
+   "media": {
+    "evidence": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-starcraft2-bot.mp4",
+    "pc_captures": [
+     {
+      "game": "starcraft2",
+      "name": "skyfleet-live-AcropolisLE-terran-hard-s9101",
+      "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/starcraft2/skyfleet-live-AcropolisLE-terran-hard-s9101",
+      "videos": [
+       {
+        "name": "skyfleet-live-AcropolisLE-terran-hard-s9101.mp4",
+        "width": 1280,
+        "height": 720,
+        "fps": 30.0,
+        "seconds": 565.8
+       }
+      ],
+      "label": "demonstration game (not the frozen final evaluation)",
+      "result": "Victory"
+     },
+     {
+      "game": "starcraft2",
+      "name": "skyfleet-live-AcropolisLE-terran-veryhard-s9201",
+      "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/starcraft2/skyfleet-live-AcropolisLE-terran-veryhard-s9201",
+      "videos": [
+       {
+        "name": "skyfleet-live-AcropolisLE-terran-veryhard-s9201.mp4",
+        "width": 1920,
+        "height": 1080,
+        "fps": 30.0,
+        "seconds": 711.6
+       }
+      ],
+      "label": "demonstration game (not the frozen final evaluation)",
+      "result": "Defeat"
+     },
+     {
+      "game": "starcraft2",
+      "name": "skyfleet-live-AcropolisLE-terran-veryhard-s9302",
+      "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/starcraft2/skyfleet-live-AcropolisLE-terran-veryhard-s9302",
+      "videos": [
+       {
+        "name": "skyfleet-live-AcropolisLE-terran-veryhard-s9302.mp4",
+        "width": 1920,
+        "height": 1080,
+        "fps": 30.0,
+        "seconds": 630.7
+       }
+      ],
+      "label": "demonstration game (not the frozen final evaluation)",
+      "result": "Victory"
+     },
+     {
+      "game": "starcraft2",
+      "name": "skyfleet-live-ThunderbirdLE-zerg-hard-s9102",
+      "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/starcraft2/skyfleet-live-ThunderbirdLE-zerg-hard-s9102",
+      "videos": [
+       {
+        "name": "skyfleet-live-ThunderbirdLE-zerg-hard-s9102.mp4",
+        "width": 1280,
+        "height": 720,
+        "fps": 30.0,
+        "seconds": 586.7
+       }
+      ],
+      "label": "demonstration game (not the frozen final evaluation)",
+      "result": "Victory"
+     },
+     {
+      "game": "starcraft2",
+      "name": "skyfleet-live-ThunderbirdLE-zerg-veryhard-s9202",
+      "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/starcraft2/skyfleet-live-ThunderbirdLE-zerg-veryhard-s9202",
+      "videos": [
+       {
+        "name": "skyfleet-live-ThunderbirdLE-zerg-veryhard-s9202.mp4",
+        "width": 1920,
+        "height": 1080,
+        "fps": 30.0,
+        "seconds": 799.5
+       }
+      ],
+      "label": "demonstration game (not the frozen final evaluation)",
+      "result": "Victory"
+     },
+     {
+      "game": "starcraft2",
+      "name": "skyfleet-live-ThunderbirdLE-zerg-veryhard-s9301",
+      "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/starcraft2/skyfleet-live-ThunderbirdLE-zerg-veryhard-s9301",
+      "videos": [
+       {
+        "name": "skyfleet-live-ThunderbirdLE-zerg-veryhard-s9301.mp4",
+        "width": 1920,
+        "height": 1080,
+        "fps": 30.0,
+        "seconds": 949.7
+       }
+      ],
+      "label": "demonstration game (not the frozen final evaluation)",
+      "result": "Victory"
+     },
+     {
+      "game": "starcraft2",
+      "name": "skyfleet-live-TritonLE-protoss-hard-s9103",
+      "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/starcraft2/skyfleet-live-TritonLE-protoss-hard-s9103",
+      "videos": [
+       {
+        "name": "skyfleet-live-TritonLE-protoss-hard-s9103.mp4",
+        "width": 1280,
+        "height": 720,
+        "fps": 30.0,
+        "seconds": 780.8
+       }
+      ],
+      "label": "demonstration game (not the frozen final evaluation)",
+      "result": "Victory"
+     },
+     {
+      "game": "starcraft2",
+      "name": "skyfleet-live-TritonLE-protoss-veryhard-s9203",
+      "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/starcraft2/skyfleet-live-TritonLE-protoss-veryhard-s9203",
+      "videos": [
+       {
+        "name": "skyfleet-live-TritonLE-protoss-veryhard-s9203.mp4",
+        "width": 1920,
+        "height": 1080,
+        "fps": 30.0,
+        "seconds": 705.3
+       }
+      ],
+      "label": "demonstration game (not the frozen final evaluation)",
+      "result": "Victory"
+     },
+     {
+      "game": "starcraft2",
+      "name": "skyfleet-live-TritonLE-zerg-veryhard-s9303",
+      "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/starcraft2/skyfleet-live-TritonLE-zerg-veryhard-s9303",
+      "videos": [
+       {
+        "name": "skyfleet-live-TritonLE-zerg-veryhard-s9303.mp4",
+        "width": 1920,
+        "height": 1080,
+        "fps": 30.0,
+        "seconds": 657.7
+       }
+      ],
+      "label": "demonstration game (not the frozen final evaluation)",
+      "result": "Victory"
+     }
+    ]
+   },
+   "weights_sha256": "cc7b377b710b1f831ec87a6f63cca49d9b74b07c0c57d21f9fd842f299f89cb7",
+   "tutorial": {
+    "title": "Can My AI Outsmart a StarCraft Bot?",
+    "video": "tutorials/bot-starcraft2/tutorial-16x9.mp4",
+    "video_sha256": "3b9391bd940de50bcb8e2f1c8a6aed9aec04c5420f08959cfd430cb9987d76be",
+    "duration": "2:21",
+    "thumbnail": "tutorials/bot-starcraft2/thumbnail.jpg",
+    "captions_vtt": "tutorials/bot-starcraft2/captions-en.vtt",
+    "chapters": [
+     [
+      0,
+      "A real game"
+     ],
+     [
+      23,
+      "The challenge"
+     ],
+     [
+      42,
+      "The final test"
+     ],
+     [
+      60,
+      "Back to the game"
+     ],
+     [
+      120,
+      "Honest limits"
+     ],
+     [
+      131,
+      "Try it free"
+     ]
+    ],
+    "short": "tutorials/bot-starcraft2/tutorial-9x16.mp4",
+    "short_duration": "2:21",
+    "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
+    "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our frozen bot plays a demonstration game against StarCraft II's built-in Very Hard AI on the owner's PC; real game footage cut to its fights; only the observer camera was moved; no people play"
    },
    "rights": "official_ai_license"
   }
@@ -861,21 +2527,6 @@
    "title": null,
    "verdict": "fail (v1), v2 stopped at tuning",
    "doc": "docs/hedgewars-bazooka-task.md",
-   "data": null,
-   "media": {
-    "final_results": [],
-    "replays": [],
-    "event_logs": [],
-    "gameplay": []
-   },
-   "round2": null
-  },
-  {
-   "kind": "bot",
-   "id": "mindustry",
-   "title": null,
-   "verdict": "blocked",
-   "doc": "docs/mindustry-feasibility.md",
    "data": null,
    "media": {
     "final_results": [],

@@ -1,0 +1,22 @@
+{
+ "schema": "sc2-live-capture.v1",
+ "label": "demonstration game (not the frozen final evaluation)",
+ "what": "our frozen bot playing a new game in the real StarCraft II window on the owner's PC, screen-recorded; no overlay",
+ "map": "AcropolisLE",
+ "enemy_race": "Terran",
+ "difficulty": "Hard",
+ "seed": 9101,
+ "result": "Victory",
+ "game_seconds": 547.7,
+ "wall_seconds": 574.8,
+ "bot": "devtools/sc2/bots.py",
+ "bot_sha256": "fac31bd16ee1e56e66bf136c3a89b923d2f4a93761a5386003250c25fefa1c27",
+ "game_version": "Base98745",
+ "video": "skyfleet-live-AcropolisLE-terran-hard-s9101.mp4",
+ "fps": 30,
+ "size": "1280x720",
+ "video_sha256": null,
+ "replay": "skyfleet-live-AcropolisLE-terran-hard-s9101.SC2Replay",
+ "events": "skyfleet-live-AcropolisLE-terran-hard-s9101.events.jsonl",
+ "rights": "official_ai_license: private until the owner reviews this item"
+}

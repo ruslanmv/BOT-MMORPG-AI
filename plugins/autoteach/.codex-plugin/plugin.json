@@ -1,0 +1,12 @@
+{
+  "name": "autoteach",
+  "author": { "name": "BOT-MMORPG-AI contributors" },
+  "version": "1.0.0",
+  "description": "Review AutoTeach training memory, offline replay quality and reference evidence in BOT-MMORPG-AI.",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "AutoTeach",
+    "shortDescription": "Check training memory and offline replay parity.",
+    "category": "Developer Tools"
+  }
+}

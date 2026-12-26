@@ -12,7 +12,7 @@
   "use strict";
   const $ = (id) => document.getElementById(id);
   const ICON = { driving: "🚗", racing: "🏎️", rpg: "⚔️", mmorpg: "⚔️", shooter: "🎯", strategy: "♟️", sports: "⚽", puzzle: "🧩", other: "🎮" };
-  const CHIPS = [["all", "All"], ["official", "Official"], ["runnable", "🎮 Runnable"], ["driving", "Driving"], ["rpg", "RPG / MMORPG"], ["racing", "Racing"], ["installed", "Installed"], ["dev", "🧪 Test worlds"]];
+  const CHIPS = [["all", "All"], ["official", "Official"], ["runnable", "🎮 Runnable"], ["strategy", "♟️ Strategy"], ["driving", "Driving"], ["racing", "Racing"], ["puzzle", "🧩 Board & puzzle"], ["rpg", "RPG / MMORPG"], ["installed", "Installed"], ["dev", "🧪 Test worlds"]];
   const st = {
     view: "browse", loaded: false, loading: false, error: "", models: [], installed: new Set(), chip: "all", query: "",
     busy: new Set(), msg: "", bad: false, detail: null, detailRepo: "", confirm: null, accept: false,
@@ -105,7 +105,12 @@
     pollPlay();
   }
 
-  function visible() {
+  // offline covers + short honest score lines, generated from the website catalog (devtools/games/app_store_meta.py)
+  const META = window.STORE_META || {};
+  const meta = (m) => META[m.repo_id] || {};
+  const rank = (m) => (m.kind === "runnable" ? 0 : 1) + (m.audience === "dev" ? 2 : 0);
+  function visible() { return pick().map((m, i) => [m, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map((x) => x[0]); }
+  function pick() {
     // test worlds are visible under their own filter, never among the recommended ones
     if (st.chip === "dev") return st.models.filter((m) => m.audience === "dev");
     if (st.chip === "runnable") return st.models.filter((m) => m.kind === "runnable");
@@ -195,6 +200,11 @@
       ? h("div", { class: "ms-badges" }, h("span", { class: "ms-badge run", title: "The AI really plays this game (it passed a playing test)" }, "🎮 Runnable"), badge(m))
       : badge(m);
   }
+  // honest label: a trained network that looks at the picture, or a hand-written bot (rules and search)
+  function aiKind(m) {
+    if (m.package === "bot") return h("span", { class: "ms-kind bot", title: "A hand-written bot (rules and search), not a trained network" }, "🤖 Bot");
+    return h("span", { class: "ms-kind learned", title: "A small neural network trained by BOT-MMORPG-AI" }, m.kind === "runnable" ? "🧠 Learned AI" : "🧠 Learned (watches)");
+  }
   function playButtons(m) {
     const p = st.play.get(m.repo_id);
     if (m.kind !== "runnable" || !st.installed.has(m.repo_id)) return null;
@@ -217,14 +227,15 @@
       : h("div", { class: "ms-actions" }, h("button", { type: "button", class: "ms-btn ms-btn--primary ms-wide", onclick: (e) => { e.stopPropagation(); download(m, false); } }, "Download"));
     return h("article", { class: "ms-card", tabindex: "0", role: "button", "data-repo": m.repo_id, "aria-label": `${m.title}, ${m.approved ? "official" : "community"} model for ${m.game || "a game"}. Open details.`,
       onclick: () => openDetails(m), onkeydown: (e) => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); openDetails(m); } } },
-      h("div", { class: "ms-card-top" },
-        h("div", { class: "ms-icon", "aria-hidden": "true" }, ICON[m.genre] || "🎮"),
-        h("div", { class: "ms-head" }, h("h4", {}, m.title), h("p", { class: "ms-dim" }, [m.game || "Game", m.license].filter(Boolean).join(" · "))),
-        badges(m)),
+      meta(m).cover ? h("div", { class: "ms-cover" }, h("img", { src: meta(m).cover, alt: "", loading: "lazy" }), h("div", { class: "ms-cover-badges" }, badges(m))) : null,
+      h("div", { class: "ms-card-top" + (meta(m).cover ? " has-cover" : "") },
+        meta(m).cover ? null : h("div", { class: "ms-icon", "aria-hidden": "true" }, ICON[m.genre] || "🎮"),
+        h("div", { class: "ms-head" }, h("h4", { title: m.title }, m.game || m.title), h("p", { class: "ms-dim" }, aiKind(m), m.license ? " · " + m.license : "")),
+        meta(m).cover ? null : badges(m)),
       m.kind === "runnable" && st.installed.has(m.repo_id) && st.play.get(m.repo_id) && !st.play.get(m.repo_id).playable && !st.play.get(m.repo_id).install
         ? h("p", { class: "ms-dim ms-playwhy" }, st.play.get(m.repo_id).reason) : null,
-      h("p", { class: "ms-sum" }, m.summary || "No description yet."),
-      h("div", { class: "ms-meta" }, m.score ? h("span", { class: "ms-score" }, "🏆 " + m.score) : null, !m.approved ? h("span", { class: "ms-dim" }, "by " + owner(m)) : null),
+      h("p", { class: "ms-sum" }, meta(m).line || m.summary || "No description yet."),
+      h("div", { class: "ms-meta" }, (meta(m).score || m.score) ? h("span", { class: "ms-score", title: m.score }, "🏆 " + (meta(m).score || m.score)) : null, !m.approved ? h("span", { class: "ms-dim" }, "by " + owner(m)) : null),
       actions);
   }
 
@@ -233,9 +244,11 @@
     const panel = h("aside", { id: "ms-drawer", class: "ms-drawer", role: "dialog", "aria-modal": "true", "aria-label": m.title + " details", tabindex: "-1",
       onkeydown: (e) => { if (e.key === "Escape") closeDetails(); } });
     panel.appendChild(h("div", { class: "ms-drawer-head" },
-      h("div", {}, h("h3", {}, (ICON[m.genre] || "🎮") + " " + m.title), h("p", { class: "ms-dim" }, [m.game, m.license, "by " + owner(m)].filter(Boolean).join(" · "))),
+      h("div", {}, h("h3", {}, (ICON[m.genre] || "🎮") + " " + (m.game || m.title)), h("p", { class: "ms-drawer-title" }, m.title), h("p", { class: "ms-dim" }, [m.game, m.license, "by " + owner(m)].filter(Boolean).join(" · "))),
       h("button", { type: "button", class: "ms-close", "aria-label": "Close", onclick: closeDetails }, "✕")));
-    panel.appendChild(badge(m));
+    if (meta(m).cover) panel.appendChild(h("img", { class: "ms-drawer-cover", src: meta(m).cover, alt: (m.game || m.title) + " screenshot" }));
+    panel.appendChild(h("div", { class: "ms-badges" }, badges(m), aiKind(m)));
+    if (meta(m).score) panel.appendChild(h("p", { class: "ms-score-line" }, "🏆 Final test on new games: " + meta(m).score));
     if (!m.approved) panel.appendChild(h("p", { class: "ms-warn" }, "Community model: shared by a player, not approved or signed by BOT-MMORPG-AI. You use it at your own risk."));
     if (d.loading) panel.appendChild(h("p", { class: "ms-dim" }, "Loading details…"));
     if (d.error) panel.appendChild(h("p", { class: "ms-msg bad" }, d.error));
@@ -247,20 +260,24 @@
         panel.appendChild(h("div", { class: "ms-tags" }, i.classes.map((c) => h("span", { class: "ms-tag" }, c.replace(/_/g, " ")))));
       }
       const t = i.test || {};
-      if (typeof t.candidate === "number") {
+      if (typeof t.candidate === "number" && t.metric === "win_rate") {
+        panel.appendChild(h("h4", {}, "How well it plays"));
+        panel.appendChild(bar("Games won in the final test" + (t.opponent ? ` (vs ${t.opponent})` : ""), t.candidate, "new", false));
+        panel.appendChild(h("p", { class: "ms-dim" }, "🤖 A hand-written bot (rules and search), not a trained network." + (m.score ? ` Final test on new games: ${m.score}.` : "")));
+      } else if (typeof t.candidate === "number") {
         panel.appendChild(h("h4", {}, "How well it works"));
         // macro-F1 is a 0-1 score, not a percentage or "accuracy"; success rate is a share of runs
         const f1 = t.metric !== "success_rate";
-        panel.appendChild(bar(f1 ? "Test score (macro-F1)" : "Success on test runs", t.candidate, "new", f1));
+        panel.appendChild(bar(f1 ? "Held-out pictures (macro-F1)" : "Success on test runs", t.candidate, "new", f1));
         if (typeof t.baseline === "number") panel.appendChild(bar("Guessing", t.baseline, "base", f1));
-        panel.appendChild(h("p", { class: "ms-dim" }, (t.samples ? (f1 ? `Held-out test: ${t.samples} pictures not used for training (0 to 1, higher is better). ` : `Tested on ${t.samples} runs it never saw. `) : "") + (m.score ? `Model page says: ${m.score}.` : "")));
+        panel.appendChild(h("p", { class: "ms-dim" }, (t.samples ? (f1 ? `Training check: ${t.samples} held-out pictures not used for training (0 to 1, higher is better). ` : `Tested on ${t.samples} runs it never saw. `) : "") + (m.score ? `The honest test on new levels (model page): ${m.score}.` : "")));
       }
       if (!i.compatible) panel.appendChild(h("p", { class: "ms-msg bad" }, "This model was made for a different version of the app."));
       panel.appendChild(h("p", { class: "ms-dim" }, (i.size_bytes ? `Download ~${(i.size_bytes / 1e6).toFixed(1)} MB · ` : "") + "checked (fingerprint + safe loading) · added as “testing”"));
     }
     const have = st.installed.has(m.repo_id);
     panel.appendChild(h("div", { class: "ms-actions" },
-      have ? h("button", { type: "button", class: "ms-btn ms-btn--primary", onclick: () => { st.detail = null; startTry(m); } }, "Try it")
+      have ? (m.package === "bot" ? null : h("button", { type: "button", class: "ms-btn ms-btn--primary", onclick: () => { st.detail = null; startTry(m); } }, "Try it"))
         : h("button", { type: "button", class: "ms-btn ms-btn--primary", disabled: st.busy.has(m.repo_id) || (i && !i.compatible), onclick: () => download(m, false) }, "Download"),
       h("button", { type: "button", class: "ms-btn", onclick: () => openExternal(m.page) }, "Model page ↗")));
     return h("div", { class: "ms-overlay", onclick: (e) => { if (e.target === e.currentTarget) closeDetails(); } }, panel);
@@ -294,10 +311,13 @@
     const close = () => { st.needGame = null; render(); };
     const box = h("div", { class: "ms-dialog", role: "dialog", "aria-modal": "true", "aria-labelledby": "ms-game-h", tabindex: "-1",
       onkeydown: (e) => { if (e.key === "Escape") close(); } },
-      h("h3", { id: "ms-game-h" }, "🎮 You need the game first"),
-      h("p", {}, `This AI plays ${m.game || "a free game"}. The game is free: get it from its official website, then press ▶ Play.`),
+      h("h3", { id: "ms-game-h" }, i.how === "bot" ? "🤖 This AI is a bot program" : "🎮 You need the game first"),
+      h("p", {}, i.how === "bot"
+        ? `It plays ${m.game || "the game"} by itself, next to the game (not inside this app). Get the free game from its official page, then follow the steps on the bot's page.`
+        : `This AI plays ${m.game || "a free game"}. The game is free: get it from its official website, then press ▶ Play.`),
       h("div", { class: "ms-actions" },
         i.url ? h("button", { type: "button", class: "ms-btn ms-btn--primary", onclick: () => { openExternal(i.url); close(); } }, "🌐 Game website ↗") : null,
+        i.how === "bot" && m.page ? h("button", { type: "button", class: "ms-btn", onclick: () => { openExternal(m.page); close(); } }, "Bot page ↗") : null,
         h("button", { type: "button", class: "ms-btn", onclick: close }, "Cancel")));
     setTimeout(() => box.querySelector("button")?.focus(), 0);
     return h("div", { class: "ms-overlay center" }, box);

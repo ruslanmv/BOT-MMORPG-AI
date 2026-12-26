@@ -1,0 +1,12 @@
+{
+  "_about": "Goals for vision_agent.py and for any assistant using the pc_* tools. Each describes what the screen looks like at each step, as found on the owner's PC (2026-12-24). Keep them to menus where bots are allowed.",
+  "dota2_local_bot_lobby": {
+    "exe": "dota2.exe",
+    "goal": "Start a LOCAL Dota 2 bot-vs-bot lobby that the owner only watches. Steps: (1) if a post-game summary is shown, click BACK TO LOBBY (bottom right) or the X at its top right; (2) if the main screen is shown, click PLAY DOTA (green, bottom right), then in the panel CUSTOM LOBBIES > + CREATE; (3) a lobby screen appears with The Radiant / The Dire columns. Lobby settings must read SERVER LOCAL SERVER and BOTS HARD / HARD; if not, stop. (4) if the owner's name is in a team slot, click Toggle Broadcast Channels, then CREATE NEW CHANNEL (bottom of the Broadcast Channels box): the name leaves the team; (5) when both teams show only JOIN slots, click START GAME (blue, bottom right); (6) done when the hero pick screen or a black loading screen with the Dota logo appears. Never click FIND MATCH, RANKED, UNRANKED, the store or chat.",
+    "found_by": "PC worker with computer use, 2026-12-24 (games 2 and 3 of the Dota baseline)"
+  },
+  "dota2_back_to_main": {
+    "exe": "dota2.exe",
+    "goal": "Return Dota 2 to its main screen without leaving a running game: close post-game summaries (X at top right) and panels with escape. Done when the main screen with PLAY DOTA is visible. If a match is in progress (game clock at the top), answer done without clicking."
+  }
+}

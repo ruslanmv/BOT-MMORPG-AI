@@ -1,0 +1,13 @@
+{
+  "_about": "Example game key map for recording_to_dataset.py --keymap. Copy it per game and change only what the player rebound. 'bindings': action name -> key (or null to unbind); actions not listed keep action_mapping's default key. 'camera_button': the mouse button that must be held for mouse movement to count as camera turning (many MMORPGs: RMB), or null.",
+  "space": "extended",
+  "camera_button": "RMB",
+  "camera_threshold": 0.002,
+  "bindings": {
+    "dodge": "V",
+    "special": null,
+    "target_self": null,
+    "swim_up": null,
+    "swim_down": null
+  }
+}

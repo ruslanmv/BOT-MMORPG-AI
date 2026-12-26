@@ -1,0 +1,66 @@
+"""Record labelled pictures from practice matches: python devtools/xonotic_fighter/record.py --map solarium --out <folder> --pictures 600
+
+The fixed rule plays with the game's labels as its eyes, so the pictures show what a fighter really looks at. The game runs
+in slow motion, so that a label fits its picture. Only while our player is alive."""
+
+from __future__ import annotations
+
+import argparse
+import dataclasses
+import json
+import sys
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE.parent / "windows_pc")]
+import fight_env as fe  # noqa: E402
+import fighter as fr  # noqa: E402
+import gentle  # noqa: E402
+
+SLOW = 0.4
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--map", required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--pictures", type=int, default=600)
+    ap.add_argument("--team", choices=("red", "blue"), default="red")
+    ap.add_argument("--seed", type=int, default=0)
+    a = ap.parse_args()
+    import numpy as np
+
+    gentle.begin("recording Xonotic")
+    if why := gentle.unsafe(*gentle.power()):
+        raise SystemExit(f"stopped: {why}")
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    pics, boxes, player, last = [], [], fr.Fighter(a.seed), None
+    t0 = time.time()
+    with fe.Match(a.map, out / "match", team=a.team, slow=SLOW, minutes=30) as m:
+        while len(pics) < a.pictures and time.time() - t0 < 60 + a.pictures * 0.4:
+            pic = m.picture()
+            me, others = m.labels()
+            if me is None or me.dead or not me.playing:
+                m.act()
+                continue
+            seen = fr.from_labels(others)
+            small = pic[::6, ::6].astype(np.int16)
+            change = 1.0 if last is None else float(np.abs(small - last).mean()) / 32
+            last = small
+            m.act(**dataclasses.asdict(player.act(seen, me.time, change)))
+            if m.n % 2 == 0 or seen:
+                pics.append(pic.copy())
+                boxes.append([[int(o.ally), *o.box] for o in others if o.box and o.seen and not o.dead])  # fmt: skip
+        me = m.labels()[0]
+    name = f"{a.map}-{a.team}-{a.seed}"
+    np.savez_compressed(out / f"{name}.npz", pictures=np.stack(pics), labels=np.array(json.dumps(boxes)))  # fmt: skip
+    print(json.dumps({"pictures": len(pics), "with_enemy": sum(any(not b[0] for b in x) for x in boxes),
+                      "with_ally": sum(any(b[0] for b in x) for x in boxes), "seconds": round(time.time() - t0), "turn_factor": round(m.factor, 2),
+                      "hurt_enemies": me.hurt_enemies, "hurt_allies": me.hurt_allies, "kills": me.kills, "team_kills": me.team_kills}))  # fmt: skip
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

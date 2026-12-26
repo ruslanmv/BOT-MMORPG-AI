@@ -1280,7 +1280,8 @@
     // -------------------------
     // Global Config / State
     // -------------------------
-    let aiConfig = { provider: "gemini", gemini_key: "", openai_key: "" };
+    // The keys stay in Python (issue #97); this page only knows whether one is saved.
+    let aiConfig = { provider: "gemini", gemini_set: false, openai_set: false };
 
     // default game id
     const DEFAULT_GAME = "genshin_impact";
@@ -1556,11 +1557,12 @@
     function updateModalInput() {
       const provider = document.getElementById('settings-provider').value;
       const input = document.getElementById('settings-api-key');
-      if (provider === 'gemini') {
-        input.value = aiConfig.gemini_key;
+      input.value = "";
+      if (aiConfig[provider + '_set']) {
+        input.placeholder = "•••••••• saved. Paste a new key to replace it.";
+      } else if (provider === 'gemini') {
         input.placeholder = "Paste Gemini API Key (starts with AIza...)";
       } else {
-        input.value = aiConfig.openai_key;
         input.placeholder = "Paste OpenAI API Key (starts with sk-...)";
       }
     }
@@ -1571,15 +1573,15 @@
       const keyInput = document.getElementById('settings-api-key').value.trim();
       const btn = document.getElementById('btn-save-settings');
 
-      if(!keyInput) { alert("Please enter an API Key."); return; }
+      if(!keyInput && !aiConfig[provider + '_set']) { alert("Please enter an API Key."); return; }
 
       btn.innerText = "Saving...";
       if (typeof eel !== 'undefined') {
         const success = await eel.save_configuration(provider, keyInput)();
         if(success) {
           aiConfig.provider = provider;
-          if(provider === 'gemini') aiConfig.gemini_key = keyInput;
-          if(provider === 'openai') aiConfig.openai_key = keyInput;
+          aiConfig[provider + '_set'] = true;
+          updateModalInput();
 
           btn.innerText = "Saved!";
           btn.style.background = "var(--success)";
@@ -1646,58 +1648,16 @@
     // AI Calls (unchanged)
     // -------------------------
     async function callAI(prompt, systemInstruction = "") {
-      let activeKey = aiConfig.provider === 'openai' ? aiConfig.openai_key : aiConfig.gemini_key;
-      if (!activeKey) {
+      if (!aiConfig[aiConfig.provider + '_set']) {
         logSystem(`❌ Error: No API Key found for ${aiConfig.provider.toUpperCase()}. Check Settings.`);
         return "⚠️ Error: API Key missing. Please configure settings.";
       }
       logSystem(`🚀 Sending request to ${aiConfig.provider.toUpperCase()}...`);
       try {
-        let responseText = "";
-        if (aiConfig.provider === 'gemini') {
-          const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${activeKey}`;
-          const payload = {
-            contents: [{ parts: [{ text: prompt }] }],
-            systemInstruction: { parts: [{ text: systemInstruction }] }
-          };
-          const response = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-          if (!response.ok) {
-            const errText = await response.text();
-            if (response.status === 429) throw new Error("Quota Exceeded (429). Free Tier limit reached.");
-            throw new Error(`Gemini API Error (${response.status}): ${errText}`);
-          }
-          const data = await response.json();
-          responseText = data.candidates?.[0]?.content?.parts?.[0]?.text || "No response.";
-        } else if (aiConfig.provider === 'openai') {
-          const url = "https://api.openai.com/v1/chat/completions";
-          const payload = {
-            model: "gpt-4o",
-            messages: [
-              { role: "system", content: systemInstruction },
-              { role: "user", content: prompt }
-            ]
-          };
-          const response = await fetch(url, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${activeKey}`
-            },
-            body: JSON.stringify(payload)
-          });
-          if (!response.ok) {
-            const errText = await response.text();
-            throw new Error(`OpenAI API Error (${response.status}): ${errText}`);
-          }
-          const data = await response.json();
-          responseText = data.choices?.[0]?.message?.content || "No response.";
-        }
+        const res = await eel.ask_ai(prompt, systemInstruction)();
+        if (!res || !res.ok) throw new Error((res && res.error) || "No answer.");
         logSystem(`✅ Response received from ${aiConfig.provider}.`);
-        return responseText;
+        return res.text;
       } catch (e) {
         console.error(e);
         logSystem(`❌ CONNECTION ERROR: ${e.message}`);
@@ -1712,7 +1672,7 @@
       document.getElementById('log-analysis-result').style.display = "block";
       document.getElementById('analysis-text').innerText = "Analyzing...";
       const ans = await callAI(`Analyze these logs concisely:\n\n${logs}`, "You are a concise ML training log analyst.");
-      document.getElementById('analysis-text').innerHTML = ans.replace(/\*\*(.*?)\*\*/g, '<b>$1</b>').replace(/\n/g,'<br>');
+      document.getElementById('analysis-text').innerHTML = ans.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/\*\*(.*?)\*\*/g, '<b>$1</b>').replace(/\n/g,'<br>');
     }
 
     // -------------------------

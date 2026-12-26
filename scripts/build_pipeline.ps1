@@ -538,6 +538,10 @@ function Ensure-BundledSitePackages {
   # ---- Patch python._pth so embedded python sees .\site-packages and imports site ----
   Patch-EmbeddedPythonPth -PyDir $pyRoot -SitePackagesRel ".\site-packages"
 
+  # ---- What the _pth mode leaves out (.pth files of pywin32, sibling imports) ----
+  Copy-Item -Path (Join-Path $RootDir "src-tauri\embedded\sitecustomize.py") -Destination (Join-Path $sitePkgs "sitecustomize.py") -Force
+  Log-Ok "Copied sitecustomize.py into the bundled site-packages"
+
   # ---- Size/NSIS fix: do not copy wheelhouse ----
   Log-Info "Skipping wheelhouse copy (using installed site-packages only) to save space and prevent NSIS mmapping errors."
 
@@ -625,6 +629,8 @@ function Ensure-BundledSitePackages {
     @{ Stmt = "import numpy, numpy.testing";                     Why = "numpy.testing imported transitively by torch on some platforms" }
     @{ Stmt = "import fastapi, uvicorn";                         Why = "FastAPI sidecar startup requirement" }
     @{ Stmt = "import cv2";                                      Why = "OpenCV used by collect_data + training preprocessing" }
+    @{ Stmt = "import win32api, win32con, win32gui, win32ui";    Why = "the recorder reads the screen and the keys with pywin32 (needs its .pth file, see sitecustomize.py)" }
+    @{ Stmt = "import mss, pynput.keyboard, pynput.mouse";       Why = "screen, keyboard and mouse for recording and playing" }
     @{ Stmt = "import importlib.metadata as m; assert m.version('uvicorn'); assert m.version('fastapi')"; Why = "*.dist-info presence (importlib.metadata + entry-point lookup needs them)" }
   )
   foreach ($t in $integrityTests) {

@@ -32,7 +32,7 @@ import re
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Iterable, Sequence
+from typing import Any, Iterable, Iterator, Sequence
 
 import numpy as np
 
@@ -385,6 +385,48 @@ def collect_split(
     )
 
 
+def iter_split_batches(
+    root: Path, dataset_id: str, episode_ids: Sequence[str], batch_size: int
+) -> Iterator[tuple[np.ndarray, np.ndarray]]:
+    """Stream masked, independent examples in exactly the order of collect_split.
+
+    Carry a partial batch across shard boundaries so inference batch shapes
+    are unchanged. Only for single-frame scoring, never temporal sequences.
+    """
+    if batch_size < 1:
+        raise ValueError("Expected a positive batch size")
+    manifest = load_manifest(root, dataset_id)
+    entries = {e["episode_id"]: e for e in manifest["episodes"]}
+    filled = 0
+    shape = None
+    for eid in episode_ids:
+        frames, labels, mask = load_episode(root, dataset_id, entries[eid])
+        if mask.dtype != np.bool_ or labels.dtype.kind not in "iu":
+            raise DatasetError("Expected a boolean label mask and integer labels")
+        if shape is None:
+            shape = frames.shape[1:]
+        elif frames.shape[1:] != shape:
+            raise DatasetError("inconsistent frame shapes")
+        indices = np.flatnonzero(mask)
+        while indices.size:
+            if not filled:
+                x = np.empty((batch_size, *shape), dtype=np.uint8)
+                y = np.empty(batch_size, dtype=np.int64)
+            take = min(batch_size - filled, len(indices))
+            dest = slice(filled, filled + take)
+            x[dest] = frames[indices[:take]]
+            y[dest] = labels[indices[:take]]
+            indices = indices[take:]
+            filled += take
+            if filled == batch_size:
+                yield x, y
+                filled = 0
+        # Release the decompressed shard before reading the next one.
+        del frames, labels, mask
+    if filled:
+        yield x[:filled], y[:filled]
+
+
 def make_torch_dataset(arrays: ArraysForSplit, num_classes: int):
     """Same preprocessing as legacy GameplayDataset: CHW float32 / 255, and a
     one-hot float target for the legacy BCEWithLogits loss."""
@@ -393,9 +435,29 @@ def make_torch_dataset(arrays: ArraysForSplit, num_classes: int):
 
     x = torch.from_numpy(arrays.frames).permute(0, 3, 1, 2).float().div_(255.0)
     y = torch.nn.functional.one_hot(
-        torch.from_numpy(arrays.labels), num_classes
+        torch.from_numpy(arrays.labels).long(), num_classes
     ).float()
     return TensorDataset(x, y)
+
+
+def compact_dataset(arrays: ArraysForSplit, num_classes: int):
+    """Share raw frames with NumPy. Pair with normalized_batch in DataLoader."""
+    import torch
+    from torch.utils.data import TensorDataset
+
+    frames = torch.from_numpy(arrays.frames).permute(0, 3, 1, 2)
+    labels = torch.nn.functional.one_hot(
+        torch.from_numpy(arrays.labels).long(), num_classes
+    )
+    return TensorDataset(frames, labels.float())
+
+
+def normalized_batch(samples):
+    """Stack before normalizing so the source storage is never mutated."""
+    from torch.utils.data import default_collate
+
+    frames, labels = default_collate(samples)
+    return frames.float().div_(255.0), labels
 
 
 def dataset_frames_shape(root: Path, dataset_id: str) -> tuple[int, ...]:

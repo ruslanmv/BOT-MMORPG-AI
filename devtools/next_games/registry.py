@@ -56,7 +56,7 @@ CATALOG = {"SuperTuxKart": "supertuxkart", "FlightGear": "flightgear", "MetaDriv
            "Luanti (Minetest)": "luanti-look", "Endless Sky": "endless-sky-screens", "Widelands": "widelands-world",
            "Crafter": "crafter-facing", "ViZDoom (Freedoom)": "vizdoom-monster", "CarRacing": "carracing-road",
            "NetHack": "nethack-neighbours", "Knights Archers Zombies": "kaz-danger", "Miniworld": "miniworld-box",
-           "LunarLander": "lunar-pad", "Google Research Football": "gfootball-ball", "MuJoCo humanoid (Gymnasium)": "mujoco-pose", "Armagetron Advanced": "armagetron-phase", "OpenArena": "openarena-arena", "Xonotic": "xonotic-arena", "Veloren": "veloren-time", "highway-env": "highway-lanes"}  # fmt: skip
+           "LunarLander": "lunar-pad", "Google Research Football": "gfootball-ball", "MuJoCo humanoid (Gymnasium)": "mujoco-pose", "Armagetron Advanced": "armagetron-phase", "OpenArena": "openarena-arena", "Xonotic": "xonotic-arena", "Veloren": "veloren-time", "highway-env": "highway-lanes", "Beyond All Reason": "bar-tank-commander"}  # fmt: skip
 EXTRA_DOCS = {"Xonotic": "docs/xonotic-task.md", "Google Research Football": "docs/gfootball-task.md",
               "Veloren": "devtools/veloren/setup_and_check.sh"}  # fmt: skip
 RESULTS_DIR = {"StarCraft II": "docs/starcraft2-results", "ConnectX": "docs/connectx-results",
@@ -245,6 +245,7 @@ def build() -> dict:
             and g["media"]["status"] in MEDIA
             and g["release"]["status"] in RELEASE
         )
+    runnable = sorted({g.get("repo") for g in cat.values() if g.get("badge") == "🎮 Runnable" and g.get("repo")})
     count = lambda f: sum(1 for g in games if f(g))  # noqa: E731
     counters = {
         "total_games": len(games),
@@ -255,11 +256,13 @@ def build() -> dict:
         "ready_for_recording": count(lambda g: g["media"]["status"] in ("REPLAY_READY", "RECORDING_READY", "CAPTURED")),
         "ready_for_studio": count(lambda g: g["media"]["status"] == "STUDIO_READY"),
         "published_tutorials": count(lambda g: g["media"]["tutorial"]),
+        # games whose AI really plays (approved play packages, learned / hybrid / bot), from the Game Library catalog
+        "runnable_games": len(runnable),
         "official_ai_license": count(lambda g: g["rights"]["category"] == "official_ai_license"),
         "research_only": count(lambda g: g["rights"]["category"] == "research_only"),
         "restricted": count(lambda g: g["rights"]["category"] == "restricted"),
     }  # fmt: skip
-    return {"schema": "game-scout.v2", "built": now(), "counters": counters,
+    return {"schema": "game-scout.v2", "built": now(), "counters": counters, "runnable": runnable,
             "active": [g for g in games if g["development"]["active_job"] is not None],
             "history": activity["history"][-30:], "games": games}  # fmt: skip
 

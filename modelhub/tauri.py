@@ -570,7 +570,7 @@ def create_app(token: str):
 
     app = FastAPI(
         title="ModelHub Tauri API",
-        version="0.1.8",
+        version=os.environ.get("BOTMMO_APP_VERSION") or "dev",  # set by the desktop app
         docs_url=None,
         redoc_url=None,
         openapi_url=None,
@@ -629,7 +629,7 @@ def create_app(token: str):
             "modelhub": MODELHUB_AVAILABLE,
             "resource_root": str(RESOURCE_ROOT),
             "data_root": str(DATA_ROOT),
-            "version": "0.1.9",
+            "version": app.version,
             "session_manager": session_manager is not None,
             **diagnostics,
         }
@@ -1100,12 +1100,21 @@ def create_app(token: str):
             from bot_mmorpg.plugins.gameplay.packages import register_installed as _register_play
             from bot_mmorpg.plugins.gameplay.play import PlayManager as _PlayManager
 
+            from bot_mmorpg.plugins.gameplay.packages import register_mine as _register_mine
+            from bot_mmorpg.plugins.gameplay.run_mine import RunMine as _RunMine
+            from bot_mmorpg.plugins.gameplay.teach_mmo import MmoTrainer as _MmoTrainer
+            from bot_mmorpg.plugins.gameplay.teach_play import TeachPlay as _TeachPlay
+
             _play_manager = _PlayManager(DATA_ROOT)
             app.include_router(
                 _make_play_router(
                     expected_token=token,
                     manager=_play_manager,
                     packages=lambda: _register_play(_play_manager, DATA_ROOT),
+                    teach=_TeachPlay(DATA_ROOT),  # Teach it to play (CarRacing), docs/teach-to-play.md
+                    mine=lambda: _register_mine(_play_manager, DATA_ROOT),
+                    run=_RunMine(DATA_ROOT),  # your own taught AI presses keys in your game
+                    mmo=_MmoTrainer(DATA_ROOT),  # MMORPG trainer (many actions + mouse), plan-hash approved
                 ),
                 prefix="/premium",
             )

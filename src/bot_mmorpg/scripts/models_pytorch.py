@@ -211,7 +211,10 @@ class EfficientNetLSTM(nn.Module):
         features = self.backbone(x)  # (batch*seq, feature_dim)
         features = features.view(batch, seq_len, -1)
 
-        # Temporal modeling
+        return self.predict_from_features(features)
+
+    def predict_from_features(self, features: torch.Tensor) -> torch.Tensor:
+        """Run the original finite window with fresh recurrent state."""
         lstm_out, _ = self.lstm(features)
         last_hidden = lstm_out[:, -1, :]  # Take last timestep
 
@@ -225,6 +228,64 @@ class EfficientNetLSTM(nn.Module):
             logits = self.forward(x)
             probs = torch.sigmoid(logits)
             return (probs > threshold).float()
+
+
+class EfficientNetWindow:
+    """One offline stream per fixed eval model. Reset at episode boundaries.
+
+    On CPU, optionally compare with a private copy of the preceding frame.
+    A repeat saves only the encoder call. Time still advances in the LSTM.
+    """
+
+    def __init__(self, model: EfficientNetLSTM, *, reuse_identical: bool = False):
+        from collections import deque
+
+        if model.temporal_frames < 1:
+            raise ValueError("Expected a positive window length")
+        self.model = model
+        self.features = deque(maxlen=model.temporal_frames)
+        self.reuse_identical = reuse_identical
+        self.reset()
+
+    def reset(self) -> None:
+        self.features.clear()
+        self._spec = None
+        self._previous = None
+        self.reused = 0
+
+    def step(self, frame: torch.Tensor) -> Optional[torch.Tensor]:
+        """Accept one CHW tensor on the model device. Return None during warmup."""
+        if self.model.training or (
+            isinstance(self.model, nn.Module)
+            and any(layer.training for layer in self.model.modules())
+        ):
+            self.reset()
+            raise RuntimeError("Feature reuse requires model.eval()")
+        if frame.ndim != 3 or frame.shape[0] != 3:
+            self.reset()
+            raise ValueError("Expected one RGB CHW frame")
+        spec = (frame.shape, frame.dtype, frame.device)
+        if self._spec is not None and spec != self._spec:
+            self.reset()
+            raise ValueError("Frame shape, dtype or device changed during replay")
+        if self.reuse_identical and frame.device.type != "cpu":
+            raise ValueError("Exact repeat detection is CPU only")
+        with torch.no_grad():
+            if self._previous is not None and torch.equal(frame, self._previous):
+                feature = self.features[-1]
+                self.reused += 1
+            else:
+                # Capture buffers may be overwritten in place between calls.
+                source = frame.clone() if self.reuse_identical else frame
+                feature = self.model.backbone(source.unsqueeze(0))
+                if self.reuse_identical:
+                    self._previous = source
+            self._spec = spec
+            self.features.append(feature)
+            if len(self.features) < self.features.maxlen:
+                return None
+            window = torch.stack(list(self.features), dim=1)
+            return self.model.predict_from_features(window)
 
 
 class EfficientNetSimple(nn.Module):

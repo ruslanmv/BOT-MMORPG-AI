@@ -73,7 +73,8 @@ type of game"): update both together.
 | Hedgewars | FAIL (v1, v2) | a learned aim lost to the "ignore wind" rule; next: learn only a correction to that rule |
 | Warzone 2100, LunarLander | FAIL | recorded in their docs |
 | 0 A.D. | PASS, narrowly (focus_retreat −0.7 vs focus −0.8) | attack orders on unseen enemies are dropped: walk closer first; wounded soldiers stepping back won the deciding fights; re-order only stalled enemy soldiers | re-order only enemy soldiers that stood still while nobody was hurt (re-ordering everyone cancels attacks); score timeouts by soldiers left (`docs/0ad-feasibility.md`) |
-| Mindustry, Endless Sky | blocked | no official bot interface usable here |
+| Mindustry | PASS 10/10 (2.77x random) | hand-written bot; feeding turrets by hand and mining by hand mattered more than more drills |
+| Endless Sky | blocked | no official bot interface usable here |
 
 General: start from the game's own example bot, measure it, then beat it with plain
 rules before trying learning. Check asymmetric results (first vs second player): a big
@@ -110,6 +111,11 @@ small built-in-bot games (ConnectX, Geese, RPS, Planet Wars) are quick test worl
   design seeds if the hash changed.
 - Kaggle engines (`kaggle-environments`): built-in agents use Python `random`; seed it
   per game for replays.
+- Windows PC worker (2026-12-23): StarCraft II replays only play on the exact game build
+  that made them, so sandbox (Linux 4.10) replays never open on the retail PC game: record
+  new games live (`sc2_live.py`). A newer game build breaks burnysc2's ID tables
+  (`KeyError` on step 1): run `python -m sc2.generate_ids` in the SC2 venv. The rest of the
+  Windows first-run fixes are in `docs/windows-pc-worker.md` ("Windows worker gotchas").
 
 ## 5. Where things are
 
@@ -119,4 +125,136 @@ small built-in-bot games (ConnectX, Geese, RPS, Planet Wars) are quick test worl
 - Session handoff: `docs/claude-session-handoff.md`.
 - Saved scripts: `devtools/sim_games/batch/README.md`, `devtools/ui_checks/README.md`.
 - **ViZDoom play (2026-12-21): FAIL.** A 97%-accurate "where is the monster" model + a fixed turn/shoot rule got 5.75 kills vs spin-and-shoot 4.55 (needed +2.0; won 14/20 games). A great watch model does not make a strong player by itself: the rule only aims, it cannot manage ammo or threats behind. The Miniworld recipe works when "where is the target" is the whole task; for shooters add more inputs or learn the moves.
+- **SuperTuxKart Kart Pilot (G02c, 2026-12-21): PASS** 3/6 unseen laps, mean progress 0.672 vs straight 0.189 (no rescue), after two failed tries (2/6 with rescues, 0/6). What made the difference: (1) a top-down **minimap** next to the 3D picture (the same reason CarRacing worked); (2) **mistakes injected while recording** (DART) so recovery is in the data from the first round, plus the countdown; (3) a **frozen pretrained encoder** + 4-frame memory; (4) the student chosen by a **short real drive** on validation tracks, not by picture accuracy. One round of data (20 laps, ~16k steps) was enough; no DAgger round was needed.
+
+## AutoTeach training memory (2026-12-21)
+
+Converting a full uint8 split to float32 adds four times its frame storage. Normalize stacked batches instead. Raw episodes still occupy RAM. The [AutoTeach Lite measurements](autoteach-lite.md) show that checking for identical consecutive frames reduced CPU replay time on repeated pairs but cost time on all-new frames. Keep that check opt-in and advance the temporal window even on a repeat.
+Converting a full uint8 split to float32 adds four times its frame storage. Normalize stacked batches instead. Raw episodes still occupy RAM. The [AutoTeach Lite handoff](autoteach-lite.md) includes the offline timing probe and limits of synthetic evidence.
+- **AutoTeach Lite compact batches (PR #194, verified 2026-12-23):** keeping frames uint8 and normalising per batch cut peak training memory by 36% (ViZDoom) and 41% (Luanti) with identical held-out scores and slightly faster training. Measure each mode in its own process; the gain grows with frame size. Watch for drift between `src/` and `versions/0.01/` copies (the packaged app imports the latter).
+- **Reference audit (2026-12-23):** 27 approved packages, 23 games, 4 runnable. Bundle manifests from `train_from_sim` say `game_id: custom`, so game identity has to come from the catalog; provenance (job, revision, environment, resources) was never recorded. New trainings now write `training-provenance.v1`.
+- **Game environments must live in `.dev-data/sims/`, never as links into the scratch area (2026-12-23).** `venv-metadrive` and `venv-stk` were symlinks into the session scratchpad; freeing disk space there deleted the real MetaDrive/Miniworld/ViZDoom/KAZ/Crafter environment. Rebuilt with `devtools/sim_games/setup.sh <game>` (+ CPU torch/torchvision) as real folders; the Kart Pilot re-drove snowmountain to the same 83.2 s lap. Before deleting anything in scratch, run `for l in .dev-data/sims/venv-*; do [ -L "$l" ] && readlink "$l"; done`.
+
+- **Make every game replayable on its own (2026-12-23).** Battlesnake's baseline snakes run as long-lived servers with
+  one `random.Random(port)` each, so a game's random moves depend on every earlier game in the run: a single logged
+  final-test game can't be replayed exactly (the video session matched seed 10003 by re-running, others drift). Not a
+  hashing issue (`MOVES` is a dict, its order is fixed). Rule for new tests: seed each opponent per game
+  (`seed × k + game index`), so any one logged game can be re-run and filmed. Robocode battles have no seed at all:
+  film "a new battle", never "the final battle".
+- **The cloud sandbox can restart without warning (2026-12-23: twice in 20 minutes, ~17:35 and ~17:56 UTC, while a
+  MetaDrive recording and a Commander training ran together).** Cause unknown (no OOM message; 15 GB RAM). Keep long work
+  resumable: save per unit (per map, per game, per epoch), run one heavy job at a time here, resume from what is saved,
+  and send GPU training to the Windows PC (`gpu_train`) instead of the 4-core sandbox.
+- **The cloud sandbox is reclaimed when a turn ends (2026-12-23: every restart came right after a reply).** Background jobs do
+  not survive between messages. Run long work inside one turn (start it in the background, poll with sleeps under 10 minutes),
+  save per unit, or send it to the Windows PC queue.
+- **MetaDrive DAgger round 1 barely moved the pilot (0.26 -> 0.28 route completion; straight 0.34).** The trainer kept the last
+  epoch (0.63 check accuracy) instead of the best one (0.78): keep the best epoch next time before blaming the data.
+- **The local Screeps server is not perfectly deterministic (2026-12-23).** Re-running final room 3002 with the same layout
+  and frozen bots gave naive 5,708 (same as the log) but planner 9,338 (log: 9,344). Label such videos "a re-run", never
+  "a replay", and print both numbers. Lux AI S3 and 0 A.D. replays did match their logs exactly.
+- **Run the touched test files before merging, and read failures even when they look unrelated (2026-12-24).** A PC-kit
+  test merged by the Windows worker failed on Linux (Windows drive letters via `Path`); I merged #249 before reading it.
+  Fixed with `PureWindowsPath` (#250). Code shared by the PC and the sandbox must not depend on the host OS's path rules.
+- **Warzone 2100 scripts share one global namespace with the engine (2026-12-24).** A constant named `FACTORY` silently
+  stopped our AI from loading (the slot then plays with no AI, which looks like a normal loss). Prefix every global, and
+  always check the log for "Unable to ready instance" before reading results.
+- **Measure the baseline against the opponent before writing a rule that compares to it (2026-12-24, DareFightingICE).**
+  The 2-rule probe beat the built-in MctsAi23i in 6/6 rounds, which made "beat MctsAi23i and the probe" impossible to
+  pass. Rule v2 (before any final) makes the probe the main opponent.
+- **Tune at the speed of the final (2026-12-24, DareFightingICE).** In fast mode the built-in MCTS AI thinks less and loses
+  more: our fighter scored 10/12 vs it in fast mode but 3/6 at normal speed. Fast mode is fine for smoke tests, not for
+  design numbers that decide a freeze.
+- **A benchmark can saturate (2026-12-24, AutoTeach Lite on CarRacing).** All four architectures and the published
+  student scored 0.575-0.584: with a fixed speed rule, "share of the track in 20 s" only checks that the car stays
+  on the road. Before comparing models, check that a better model *can* score higher (headroom), e.g. by testing a
+  stronger reference (the teacher reached 0.79) and making the task hard enough.
+- **Do not run timed closed-loop tests in parallel with multi-threaded models.** Four CarRacing tests at once made
+  the published student (4 torch threads) miss its decision deadline on the first step ("decision_too_slow",
+  0.007). Run references alone, or pin each process to 1 thread.
+- **Decision rate can matter more than architecture (2026-12-24, CarRacing at 60 km/h).** Four architectures that
+  decided every 2nd step scored 0.32-0.34; the published one-frame student deciding every step scored 0.39. Compare
+  architectures only at the same decision rate, and train on data that matches the test conditions (speed).
+- **Check the teacher's ceiling before testing a better student (2026-12-24).** In imitation learning a student
+  cannot beat its teacher. In CarRacing the single-frame student already equalled the teacher at 50, 55 and 60 km/h,
+  so no architecture could win there. Measure "student vs teacher" first; test new architectures only where the
+  student falls clearly short.
+
+- **2026-12-24: test the real input path in a real window, not only with fake keyboards.** 33 unit tests passed, yet
+  ▶ Play my game never pressed a key under Xvfb: `xdotool getactivewindow` needs a window manager. One run of
+  `devtools/play/real_keys_check.py` in Flare found it in minutes.
+- **2026-12-24: a learned mouse needs a dead zone.** Offsets stored as (v + 1) / 2 make "still" = 0.5; a model's
+  0.51 is ~25 px per decision on a 1280-px screen. Found only by running the full chain in a real game window
+  (`devtools/play/mmorpg_chain_check.py`), as were the Linux Space/Tab gaps.
+
+## MMORPG chain (2026-12-25)
+- **A good picture score can hide bad play.** 0.91 on held-out pictures, but only 7% of the player's enemies beaten. Always
+  let the AI play a world that reacts before calling a training change better.
+- **Rare taps come too late** unless the pictures just before the tap also count as examples (training only, never the check).
+- **Give every output a fair weight.** The camera turn had a tenth of the weight, so the AI turned the wrong way.
+- **Test the installed app with its own Python.** `win32api` was missing only there, and a silent fallback hid it.
+- **Browser pages can open websockets to localhost.** Check Origin and Host, and never send saved keys to a page.
+
+- **Count wobbles by how far the wheel swings, not by big single steps** (CarRacing v2, 2026-12-25). v2's wheel is capped
+  at 0.05 a step, so counting steps >= 0.05 made it look 4x better than v1; counted by swing size it is 2x. When a
+  controller has a limit, check that the measure doesn't sit exactly on that limit.
+
+- **Windows: never let a thread wait in a read on stdin while another thread loads numpy or torch** (2026-12-25). The
+  training process did (to notice when the app closes) and froze for ever on Windows; Linux was fine, so 1,147 local tests
+  passed. It now looks into the pipe once a second (`PeekNamedPipe`). A run that takes 10 times its usual length is a
+  hang until proven otherwise: every CI job and the self-test now have a time limit and say which step they are in.
+
+## Luanti wood player (2026-12-25)
+- **PASS, 18 of 20 new worlds** (walk and punch 1, random 0). Recipe: learned eyes (what and how far, per square of the
+  picture) + a short fixed rule. The labels came for free from the game's own raycasts.
+- Look at the film of every bad practice run before changing anything. Most "bad seeing" was something else: aiming at the
+  rim of a stump, a see-through pocket bar, a key still pressed from the game before, a start inside a mountain.
+- More rules are not better. "Stay away from cliffs" and "walk to the light" sounded clever and made it worse. Test every
+  new rule on all practice worlds, and take it out again if it doesn't help.
+- One mouse move per game picture: Luanti reads the pointer once per picture and moves sent faster are lost.
+- Stone never cracks by hand, wood does: a cheap check that the "tree" is a tree.
+- Write the rule for technical faults before the final test. The disk filled up in the middle of ours (films are about
+  50 MB per run): check `df` first, and note and repeat only runs without a score.
+
+
+- **Check that a baseline really acts before comparing with it** (2026-12-25, Mindustry). "random" crashed on every move for
+  a day and looked like a weak opponent. Look at what a baseline did (blocks built, errors), not only at its score.
+- **Look at the state of the lost games before adding features** (2026-12-25, Mindustry v7 to v11). Printing the unit's
+  command, stack and plans showed three different ways to freeze (stack put straight back, old mining tile kept, waiting
+  at a half-built block without copper). Fixing those raised the mean wave from 13.0 to 17.8; no new turret type was needed.
+- **Learned eyes + a hand-written plan beat learning keys directly for 3D worlds** (2026-12-25, Luanti wood player: 18 of 20
+  new worlds). A map of "what is where, how far" carries over to new worlds; the plan stays short and easy to fix. Recipe,
+  files and traps: `docs/luanti-wood-task.md`, `devtools/luanti_wood/`.
+- **Two sessions did the same job twice** (2026-12-25): the owner said "publish" to both, so both wrote a loader and a guide.
+  Tell the other session what you are starting before you start it, not only when you need something.
+- **Eleven practice tracks teach those tracks, not driving** (2026-12-25, TORCS v1: FAIL). No accident in 39 design races and
+  faster than the best built-in driver there, yet it failed on 7 unseen tracks. Make hundreds of random practice levels when
+  the game's levels are plain text, and give the driver everything that differs between levels (hills, banking, grip).
+- **Count misses before the one final (TORCS, 2026-12-25):** a rule with "all 27" needs a miss rate far below 1 in 27. An average hides
+  this; `devtools/torcs/verify.py` counts tracks. 24 check tracks looked fine, 700 showed 2-3 % misses.
+- **Averaging the weights of several late practice rounds** gave a faster and safer driver than any single round.
+- **Let the fixed code remember mistakes:** a driver without memory spins in the same corner every lap.
+- **To find why a net is slow, set one learned number to zero at a time** and race again; it took one minute and found the cause.
+- **TORCS v2 final (2026-12-26): FAIL, 26 of 27.** The missed track was one of the game's own; all 20 new generated ones were fine. We had checked 996
+  generated tracks and too few hand-made ones. Check on every *kind* of test case, not only on many.
+- **A fix must be tried on everything, not only on the bad cases:** the calm recovery repaired 6 bad tracks and first broke 14 others.
+- **Veloren is playable without a graphics card:** 1 picture/s at full quality, 15/s with `devtools/veloren/low_graphics.py` (1280 x 720, 4 CPU cores).
+
+## Walking from the picture alone (Veloren, 2026-12-26)
+
+- **PASS, 20 of 20** (`docs/veloren-picture-walk-task.md`): ten teacher walks of 33 s were enough to learn one 350 m route from
+  160 x 90 pictures at 10 a second, W and mouse only; hold-W and a fixed turn got 0 of 20.
+- **First make the teacher reliable.** The game's own path finder sometimes stood still for minutes on a way it had just
+  walked. Following the line of one good walk arrived every time. Test the teacher 3 times before recording.
+- **Record mistakes and their repair:** every start a little wrong, and a push of the mouse every few seconds.
+- **Put the character at the start with the server's own command** instead of walking back: faster, and no getting stuck.
+- One route learned says nothing about other routes; see the checks after the final in the task page.
+- **Mission Manager v1 (2026-12-26): networks that average the whole picture cannot walk.** MobileNetV3, MobileNetV3 + TCN
+  and EfficientNet + LSTM all failed (0-8 % of missions) and got stuck 14-27 times per mission. Keeping a 3 x 3 map of the
+  picture instead of one global average (plus bigger pictures and two rounds of lessons from the student's own mistakes)
+  took MobileNetV3 to 80 % on fight and travel check worlds. For anything that must go *somewhere*, keep where things are.
+- **Check label alignment for events:** an event of a step shows in the picture after the step. Training on the picture
+  before it gave F1 0.11; aligned, the same network got 0.78 on new worlds.
+- **Do not train while the app's own test runs:** the "Quick" plan's 15-minute limit stopped an app test that shared the
+  processor with another training (correctly, nothing was saved). Pause other work (kill -STOP / -CONT) for app tests.
 

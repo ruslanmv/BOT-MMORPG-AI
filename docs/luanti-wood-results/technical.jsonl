@@ -1,0 +1,3 @@
+{"player": "ai", "seed": 7014, "try": 1, "time": "2026-12-25T10:32:35Z", "why": "disk full: the log of the finished run was cut off, so the score could not be read (JSONDecodeError: Expecting value: line 1 column 56 (char 55))"}
+{"player": "ai", "seed": 7016, "try": 1, "time": "2026-12-25T10:32:41Z", "why": "disk full: the log of the finished run was cut off, so the score could not be read (deError: Expecting ',' delimiter: line 1 column 24 (char 23))"}
+{"player": "ai", "seed": 7015, "try": 1, "time": "2026-12-25T10:30:30Z", "why": "disk full (no space left on device) during the run; the game and film stopped, no result was written"}
