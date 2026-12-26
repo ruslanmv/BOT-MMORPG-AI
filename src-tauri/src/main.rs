@@ -7896,6 +7896,7 @@ mod tests {
             openai_key: "".to_string(),
             ollabridge_cloud_key: "".to_string(),
             ollabridge_signed_in: false,
+            ollabridge_model: "".to_string(),
         };
         let json = serde_json::to_string(&config).unwrap();
         assert!(json.contains("gemini"));
