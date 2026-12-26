@@ -6,7 +6,7 @@ function widget:GetInfo()
 end
 
 local P = { cons = 6, mexes = 12, erate = 1.25, guard = 0.25, ring = 330, spread = 260, laser = 3, missile = 2, riot = 2, heavy = 1.5, flak = 0.2, gauss = 0.5,
-	caretakers = 4, fusion_after = 9, first_gun = 0.9, gun_rate = 4, reach = 2200, eggs = 1, eggs_below = 80, flee = 380, early_ring = 0.45, grow = 10, cons_early = 4, mexes_early = 6, riot_first = 2, brave = 3, mine_guns = 1, mine_guard = 5, squad = 8, squad_grow = 0.6, squad_from = 1, squad_max = 24, tough_from = 9, hunt = 2600, power_base = 14, power_grow = 1.6, minutes = 60, debug = 0 } --@NUMBERS@
+	caretakers = 4, fusion_after = 9, first_gun = 0.9, gun_rate = 4, reach = 2200, eggs = 1, eggs_below = 80, flee = 380, early_ring = 0.45, grow = 10, cons_early = 4, mexes_early = 6, riot_first = 2, brave = 3, mine_guns = 1, mine_guard = 5, squad = 8, squad_grow = 0.6, squad_from = 1, squad_max = 24, tough_from = 9, hunt = 2600, power_base = 14, power_grow = 1.6, wake = 1, minutes = 60, debug = 0 } --@NUMBERS@
 
 local floor, max, min, sqrt, huge, random = math.floor, math.max, math.min, math.sqrt, math.huge, math.random
 local MAPX, MAPZ = Game.mapSizeX, Game.mapSizeZ
@@ -334,6 +334,10 @@ function widget:GameFrame(f)
 					claimed[u] = { flee = true, x = -999, z = -999, f = f }
 					c = claimed[u]
 				end
+				-- back to work: the danger is gone, or the metal store is filling up while this one still recycles
+				if P.wake > 0 and c and ((c.flee and f - c.f > 60 and danger(x, z, P.flee) == 0) or (c.feature and (Spring.GetTeamResources(me, "metal") or 0) > 250)) then
+					Spring.GiveOrderToUnit(u, CMD.STOP, {}, 0) claimed[u] = nil c = nil
+				end
 				if c and f - c.f > 1500 then Spring.GiveOrderToUnit(u, CMD.STOP, {}, 0) claimed[u] = nil c = nil end
 				if not c then work(u, ud.customParams.commtype ~= nil or ud.customParams.level ~= nil) end
 			elseif done and ud.id == D.fac and #(Spring.GetFactoryCommands(u, 2) or {}) == 0 and count(D.con) < (f < 7200 and P.cons_early or P.cons) then
@@ -352,6 +356,17 @@ function widget:GameFrame(f)
 		local e, _, _, ei = Spring.GetTeamResources(me, "energy")
 		local t = {}
 		for _, k in ipairs({ "mex", "solar", "fusion", "fac", "con", "nano", "laser", "missile", "riot", "heavy", "flak", "gauss", "raid", "tough" }) do t[#t + 1] = k .. "=" .. count(D[k]) end
+		if P.debug > 0 then
+			for _, u in ipairs(Spring.GetTeamUnits(me)) do
+				local ud, c = UnitDefs[Spring.GetUnitDefID(u)], claimed[u]
+				if ud.isMobileBuilder then
+					local x, _, z = Spring.GetUnitPosition(u)
+					log(string.format("builder %s at %+.0f,%+.0f doing %s for %.0fs commands=%d danger=%d guns=%d", ud.name, x - bx, z - bz,
+						c and (c.flee and "flee" or c.feature and "recycle" or c.def and UnitDefs[c.def].name) or "nothing", c and (f - c.f) / 30 or 0,
+						Spring.GetUnitCommandCount(u), danger(x, z, P.flee), gunsNear(x, z, 320)))
+				end
+			end
+		end
 		log(string.format("minute=%d metal=%.0f+%.1f energy=%.0f+%.1f lost=%d killed=%d nests=%d", f / 1800, m, mi, e, ei, lost, killed, nestsKilled), table.concat(t, " "))
 	end
 	if f >= P.minutes * 1800 then log("timeup") Spring.SendCommands("quitforce") P.minutes = huge end
