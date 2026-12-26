@@ -124,8 +124,11 @@ def train(net, eps, epochs, target="acts", lr=1e-3, seed=0):
                 y = torch.stack(
                     [torch.as_tensor(eps[i][2][s : s + CLIP]).float() for i, s in batch]
                 )
-                out = net(x)
-                loss = F.binary_cross_entropy_with_logits(out, y, pos_weight=pos_w)
+                # an event of step t shows in the picture AFTER that step: picture t+1 answers for event t
+                out = net(x)[:, 1:]
+                loss = F.binary_cross_entropy_with_logits(
+                    out, y[:, :-1], pos_weight=pos_w
+                )
             opt.zero_grad()
             loss.backward()
             opt.step()
@@ -145,14 +148,14 @@ def cmd_train(a):
     torch.set_num_threads(a.threads)
     eps = load(a.data.split(","))
     t0 = time.time()
-    net = PlayNet(a.arch, size=tuple(a.size))
+    net = PlayNet(a.arch, size=tuple(a.size), grid=a.grid)
     if a.init:
         net.load_state_dict(torch.load(a.init, weights_only=True))
     train(net, eps, a.epochs, seed=a.seed)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     torch.save(net.state_dict(), out / "model.pt")
-    info = {"arch": a.arch, "size": list(net.size), "episodes": len(eps), "frames": int(sum(len(e[0]) for e in eps)), "epochs": a.epochs,
+    info = {"arch": a.arch, "size": list(net.size), "grid": net.grid, "episodes": len(eps), "frames": int(sum(len(e[0]) for e in eps)), "epochs": a.epochs,
             "seconds": round(time.time() - t0), "params": sum(p.numel() for p in net.parameters())}  # fmt: skip
     (out / "train.json").write_text(json.dumps(info, indent=1))
     print(json.dumps(info))
@@ -164,12 +167,10 @@ def student(arch, path):
     from bot_mmorpg.plugins.mission.temporal import PlayNet
 
     info = Path(path).with_name("train.json")
-    size = (
-        tuple(json.loads(info.read_text()).get("size", (96, 96)))
-        if info.exists()
-        else (96, 96)
+    meta = json.loads(info.read_text()) if info.exists() else {}
+    net = PlayNet(
+        arch, size=tuple(meta.get("size", (96, 96))), grid=int(meta.get("grid", 1))
     )
-    net = PlayNet(arch, size=size)
     net.load_state_dict(torch.load(path, weights_only=True))
     return P.ModelPlayer(net, arch)
 
@@ -210,6 +211,8 @@ def cmd_eval(a):
 
     torch.set_num_threads(a.threads)
     players = [P.Teacher(), P.RandomPlayer(0)] + [student(arch, Path(a.models) / arch / "model.pt") for arch in a.archs.split(",")]  # fmt: skip
+    for p, arch in zip(players[2:], a.archs.split(",")):
+        p.name = f"{arch}{a.tag}"
     res = {}
     for pl in players:
         rows = run_missions(pl)
@@ -240,7 +243,13 @@ def cmd_events(a):
 
     torch.set_num_threads(a.threads)
     eps = load(a.data.split(","))
-    net = train(EventNet("mnv3_tcn"), eps, a.epochs, target="events", seed=a.seed)
+    net = train(
+        EventNet("mnv3_tcn", size=tuple(a.size), grid=a.grid),
+        eps,
+        a.epochs,
+        target="events",
+        seed=a.seed,
+    )
     test = [
         play_episode(s, KINDS[i % 3], P.Teacher()) + (i % 3,)
         for i, s in enumerate(TEST)
@@ -249,7 +258,7 @@ def cmd_events(a):
     with torch.no_grad():
         for fr, _, ev, _ in test:
             # the event of step t shows in the picture AFTER the step: picture t+1 (the last one has no next picture)
-            logits = net(to_input(fr[None]))[0]
+            logits = net(to_input(fr[None], net.size))[0]
             P_.append((torch.sigmoid(logits[1:]) > 0.5).numpy())
             T_.append(ev[:-1].astype(bool))
     p, t = np.concatenate(P_), np.concatenate(T_)
@@ -297,6 +306,15 @@ def main(argv=None) -> int:
         type=int,
         default=0,
         help="dagger: first training world (keep rounds apart)",
+    )
+    ap.add_argument(
+        "--grid",
+        type=int,
+        default=1,
+        help="1 = average the whole picture, 3 = keep a 3 x 3 map",
+    )
+    ap.add_argument(
+        "--tag", default="", help="eval: added to the network names, e.g. -v2"
     )
     a = ap.parse_args(argv)
     global TEST_SET

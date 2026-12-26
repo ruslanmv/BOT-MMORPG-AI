@@ -26,14 +26,18 @@ ARCHS = ("mnv3", "mnv3_tcn", "effnet_lstm")
 SIZE = (96, 96)
 
 
-def backbone(kind: str):
+def backbone(kind: str, grid: int = 1):
+    """grid=1: the usual average over the whole picture (loses WHERE things are); grid=3: keep a 3 x 3 map of the
+    picture, so the network still knows what is left, right, above and below (needed to walk somewhere)."""
     import torchvision
 
     if kind.startswith("mnv3"):
-        m = torchvision.models.mobilenet_v3_small(weights=None)
-        return nn.Sequential(m.features, nn.AdaptiveAvgPool2d(1), nn.Flatten()), 576
-    m = torchvision.models.efficientnet_b0(weights=None)
-    return nn.Sequential(m.features, nn.AdaptiveAvgPool2d(1), nn.Flatten()), 1280
+        m, nf = torchvision.models.mobilenet_v3_small(weights=None), 576
+    else:
+        m, nf = torchvision.models.efficientnet_b0(weights=None), 1280
+    return nn.Sequential(
+        m.features, nn.AdaptiveAvgPool2d(grid), nn.Flatten()
+    ), nf * grid * grid
 
 
 class CausalTCN(nn.Module):
@@ -62,13 +66,15 @@ def to_input(frames: np.ndarray, size=SIZE) -> torch.Tensor:
 
 
 class _Base(nn.Module):
-    def __init__(self, arch: str, outputs: int, with_kind: bool, size=SIZE):
+    def __init__(
+        self, arch: str, outputs: int, with_kind: bool, size=SIZE, grid: int = 1
+    ):
         super().__init__()
-        self.size = tuple(size)
+        self.size, self.grid = tuple(size), grid
         if arch not in ARCHS:
             raise ValueError(f"arch must be one of {ARCHS}")
         self.arch, self.with_kind = arch, with_kind
-        self.backbone, nf = backbone(arch)
+        self.backbone, nf = backbone(arch, grid)
         self.proj = nn.Sequential(nn.Linear(nf, 128), nn.ReLU())
         self.kind_vec = nn.Embedding(len(KINDS), 128) if with_kind else None
         self.time = CausalTCN() if arch == "mnv3_tcn" else nn.LSTM(128, 128, batch_first=True) if arch == "effnet_lstm" else None  # fmt: skip
@@ -107,12 +113,12 @@ class _Base(nn.Module):
 
 
 class PlayNet(_Base):
-    def __init__(self, arch: str, size=SIZE):
-        super().__init__(arch, len(ACTIONS), with_kind=True, size=size)
+    def __init__(self, arch: str, size=SIZE, grid: int = 1):
+        super().__init__(arch, len(ACTIONS), with_kind=True, size=size, grid=grid)
 
 
 class EventNet(_Base):
     """MobileNetV3 + causal TCN, one yes/no answer per event (an event can need the pictures before it)."""
 
-    def __init__(self, arch: str = "mnv3_tcn", size=SIZE):
-        super().__init__(arch, len(EVENTS), with_kind=False, size=size)
+    def __init__(self, arch: str = "mnv3_tcn", size=SIZE, grid: int = 1):
+        super().__init__(arch, len(EVENTS), with_kind=False, size=size, grid=grid)
