@@ -23,7 +23,9 @@ def test_training_check_practice_and_final_worlds_never_mix():
     finals = [int(v) for v in re.findall(r"from (\d{5}) upwards", text)]
     assert len(ranges) == 6 and len(finals) == 2
     ends = sorted(ranges + [(f, f + 999) for f in finals])
-    assert all(a[1] < b[0] for a, b in zip(ends, ends[1:]))  # no world is in two uses, in any version
+    assert all(
+        a[1] < b[0] for a, b in zip(ends, ends[1:])
+    )  # no world is in two uses, in any version
 
 
 def _walk():
