@@ -250,3 +250,12 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
 - **Record mistakes and their repair:** every start a little wrong, and a push of the mouse every few seconds.
 - **Put the character at the start with the server's own command** instead of walking back: faster, and no getting stuck.
 - One route learned says nothing about other routes; see the checks after the final in the task page.
+- **Mission Manager v1 (2026-12-26): networks that average the whole picture cannot walk.** MobileNetV3, MobileNetV3 + TCN
+  and EfficientNet + LSTM all failed (0-8 % of missions) and got stuck 14-27 times per mission. Keeping a 3 x 3 map of the
+  picture instead of one global average (plus bigger pictures and two rounds of lessons from the student's own mistakes)
+  took MobileNetV3 to 80 % on fight and travel check worlds. For anything that must go *somewhere*, keep where things are.
+- **Check label alignment for events:** an event of a step shows in the picture after the step. Training on the picture
+  before it gave F1 0.11; aligned, the same network got 0.78 on new worlds.
+- **Do not train while the app's own test runs:** the "Quick" plan's 15-minute limit stopped an app test that shared the
+  processor with another training (correctly, nothing was saved). Pause other work (kill -STOP / -CONT) for app tests.
+
