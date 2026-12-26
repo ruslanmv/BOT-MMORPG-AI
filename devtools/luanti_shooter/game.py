@@ -55,7 +55,7 @@ class Game:
             "hud_scaling": round(size[0] / 1280, 3), "gui_scaling": round(size[0] / 1280, 3), "mouse_sensitivity": 0.2,
             "show_debug": "false", "enable_minimap": "false", "enable_fog": "true", "enable_clouds": "true",
             "smooth_lighting": "true", "mg_name": "singlenode", "arena_map": map_name, "arena_team": "blue", "arena_seed": seed, "fixed_map_seed": seed, "bind_address": "127.0.0.1",
-            "port": port, "dedicated_server_step": 0.05, "time_speed": 0, "world_start_time": 9000,
+            "port": port, "dedicated_server_step": 0.05, "arena_speed": speed, "time_speed": 0, "world_start_time": 9000,
             "enable_client_modding": "false", "secure.enable_security": "true", "server_announce": "false",
             "keep_inventory": "true", "autojump": "true", "enable_build_where_you_stand": "false",
             "movement_speed_walk": 4.0 * speed, "movement_speed_jump": 6.5 * speed, "movement_speed_crouch": 1.35 * speed,

@@ -69,3 +69,10 @@ friends worked on both new maps. The next version must find the way better; it n
 
 The computer was restarted while the random player was playing. The 40 finished games of the other two were already saved; random had no
 finished game and was started again from its first seed.
+
+## Filming (after the test)
+The films for the video are new games with the same frozen eyes and rule, on seeds 9111 and up, not the test games. This computer has no
+graphics card, so the whole world runs at a quarter of its speed while filming in Full HD, and the film plays back at normal speed
+(`play.py --speed 0.25`, the `arena_speed` part of `arena/init.lua`): soldiers, bullets, falling and animations slow down together, and
+the soldiers get as many decisions per second of the game as normal. Two lines changed for that after the final, both without effect at
+normal speed: the wait between two decisions in `play.py`, and the turning speed in `player.py` count in game time.

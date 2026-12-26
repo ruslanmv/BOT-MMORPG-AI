@@ -29,6 +29,54 @@ minetest.register_on_joinplayer(function(p)
 end)
 
 -- ---------------------------------------------------------------------------------------------------------------
+-- Filming only: the whole world in slow motion (arena_speed < 1), so that a computer without a graphics card can draw every
+-- picture. The film is played back at normal speed. The server still makes about 48 steps per real second, so the soldiers' code is only
+-- called every STEP seconds of the game: they get as many steps, and so as many decisions, per second of the game as at normal speed.
+local SPEED, STEP = tonumber(S("arena_speed", "1")) or 1, 0.0205
+if SPEED < 1 then
+	minetest.register_on_mods_loaded(function()
+		for i, f in ipairs(minetest.registered_globalsteps) do -- minetest.after runs in one of these too
+			local sum = 0
+			local g = function(dt)
+				sum = sum + dt * SPEED
+				if sum < STEP then return end
+				local d = sum
+				sum = 0
+				return f(d)
+			end
+			minetest.registered_globalsteps[i] = g
+			if minetest.callback_origins then minetest.callback_origins[g] = minetest.callback_origins[f] end
+		end
+		for _, def in pairs(minetest.registered_entities) do
+			local f = def.on_step
+			if f then
+				def.on_step = function(self, dt, ...)
+					self.arena_sum = (self.arena_sum or 0) + dt * SPEED
+					if self.arena_sum < STEP then return end
+					local d = self.arena_sum
+					self.arena_sum = 0
+					return f(self, d, ...)
+				end
+			end
+		end
+	end)
+	minetest.register_on_joinplayer(function(p)
+		local mt = getmetatable(p)
+		if mt.arena_slow then return end
+		mt.arena_slow = true
+		for name, k in pairs({set_velocity = SPEED, add_velocity = SPEED, set_acceleration = SPEED * SPEED}) do
+			local f = mt[name]
+			mt[name] = function(self, v) return f(self, vector.multiply(v, k)) end
+		end
+		local get = mt.get_velocity
+		mt.get_velocity = function(self) local v = get(self); return v and vector.multiply(v, 1 / SPEED) end
+		local anim, rate = mt.set_animation, mt.set_animation_frame_speed
+		mt.set_animation = function(self, range, speed, ...) return anim(self, range, (speed or 15) * SPEED, ...) end
+		mt.set_animation_frame_speed = function(self, speed) return rate(self, (speed or 15) * SPEED) end
+	end)
+end
+
+-- ---------------------------------------------------------------------------------------------------------------
 -- Development door (recording, scoring, checks). The AI never sees any of this.
 -- Python writes <world>/cmd.json ({"id": n, "op": ...}), the answer comes in <world>/ans-<id>.json.
 local wp, t0 = minetest.get_worldpath(), minetest.get_us_time()

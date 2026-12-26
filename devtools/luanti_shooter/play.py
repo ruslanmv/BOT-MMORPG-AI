@@ -41,7 +41,7 @@ def run_one(a, map_name, seed, eyes, out):
         pl.hand.level()
         t = time.time()
         while not g.cmd("state")["started"]:
-            if time.time() - t > 40:
+            if time.time() - t > 40 / a.speed:
                 raise RuntimeError("the round did not start")
             time.sleep(0.1)
         if a.film:
@@ -74,7 +74,7 @@ def run_one(a, map_name, seed, eyes, out):
                 next_pic = t + a.keep_every
                 lab = g.cmd("label", cols=COLS, rows=ROWS)
                 pics.append((im.copy(), lab, t))
-            due = max(due + 1 / HZ, time.perf_counter() - 0.02)  # steady rhythm; no hurry after a slow step
+            due = max(due + 1 / (HZ * a.speed), time.perf_counter() - 0.02)  # steady rhythm; no hurry after a slow step
             time.sleep(max(0.0, due - time.perf_counter()))
         pl.stop()
         if film:

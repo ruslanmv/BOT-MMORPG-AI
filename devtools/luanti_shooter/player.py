@@ -409,7 +409,7 @@ class Shooter:
         behind = 0.03 + 0.5 * self.gap_s  # the picture is a little old
         yaw, pitch = self.hand.at(now - behind)
         y1 = self.hand.at(now - behind - 0.05)
-        self.swing = math.hypot(yaw - y1[0], pitch - y1[1]) / 0.05  # degrees per second while the picture was made
+        self.swing = math.hypot(yaw - y1[0], pitch - y1[1]) / 0.05 / self.speed  # degrees per second while the picture was made
         self.trigger.step(t)
         hp = self.health(rgb)
         self.no_bar = self.no_bar + 1 if hp is None else 0
