@@ -82,6 +82,57 @@ def test_each_frame_is_encoded_once_in_chronological_order():
     assert model.calls == 7
 
 
+def test_exact_repeat_advances_time_and_survives_reused_capture_buffer():
+    torch = pytest.importorskip("torch")
+    from bot_mmorpg.scripts.models_pytorch import EfficientNetWindow
+
+    class Probe(torch.nn.Module):
+        temporal_frames = 3
+
+        def __init__(self):
+            super().__init__()
+            self.backbone = torch.nn.Sequential(torch.nn.Dropout(), torch.nn.Flatten())
+
+        def predict_from_features(self, window):
+            return window[0, :, 0]
+
+    model = Probe().eval()
+    stream = EfficientNetWindow(model, reuse_identical=True)
+    pixels = torch.zeros(3, 1, 1)
+    # Mutate the same buffer, including a one-pixel change. A repeated frame
+    # must shift the window even if the encoder can be skipped.
+    values = [0, 0, 1, 1, 1, 2, 0]
+    for i, value in enumerate(values):
+        pixels[0] = value
+        result = stream.step(pixels)
+        if i < 2:
+            assert result is None
+        else:
+            assert result.tolist() == values[i - 2 : i + 1]
+    assert stream.reused == 3
+    stream.reset()
+    assert stream.step(pixels) is None and stream.reused == 0
+    assert stream.step(pixels) is None and stream.reused == 1
+    with pytest.raises(ValueError, match="changed"):
+        stream.step(torch.ones(3, 2, 2))
+    assert stream.step(pixels) is None and stream.reused == 0
+    model.backbone.train()
+    with pytest.raises(RuntimeError, match="eval"):
+        stream.step(pixels)
+    model.eval()
+    assert stream.step(pixels) is None and stream.reused == 0
+
+
+def test_replay_rejects_close_logits_that_change_actions():
+    torch = pytest.importorskip("torch")
+    from devtools.benchmark_autoteach_lite import check_parity
+
+    with pytest.raises(AssertionError, match="actions"):
+        check_parity(torch.tensor([-4e-7]), torch.tensor([4e-7]))
+    with pytest.raises(AssertionError, match="Non-finite"):
+        check_parity(torch.tensor([float("inf")]), torch.tensor([float("inf")]))
+
+
 def test_int32_labels_work_like_on_windows():
     """numpy<2 on Windows makes default integers int32; one_hot needs int64 (first Windows PC run, 2026-12-23)."""
     torch = pytest.importorskip("torch")

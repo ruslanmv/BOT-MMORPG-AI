@@ -455,6 +455,59 @@ def t_project_map(_: dict[str, Any]) -> str:
     return PROJECT_MAP + extra
 
 
+def _autoteach_report(module: str, *args: str) -> dict[str, Any]:
+    result = run(
+        [project_python(), "-m", module, *args],
+        timeout=180,
+        env={"OMP_NUM_THREADS": "2", "MKL_NUM_THREADS": "2"},
+    )
+    if result["timed_out"]:
+        raise ToolError("AutoTeach probe timed out")
+    if result["exit_code"] != 0:
+        raise ToolError(tail(result["stderr"], 12) or "AutoTeach probe failed")
+    return json.loads(result["stdout"])
+
+
+@tool(
+    "autoteach_benchmark",
+    "Compare full, cached and exact-repeat CPU replay on synthetic frames. Checks "
+    "logits and decoded actions. No trained weights, game input or downloads.",
+    _obj(
+        {
+            "frames": {"type": "integer", "minimum": 8, "maximum": 64, "default": 16},
+            "repeat_run": {"type": "integer", "minimum": 1, "maximum": 8, "default": 1},
+        }
+    ),
+)
+def t_autoteach_benchmark(a: dict[str, Any]) -> dict[str, Any]:
+    if not isinstance(a, dict) or a.keys() - {"frames", "repeat_run"}:
+        raise ToolError("Only frames and repeat_run are accepted")
+    frames, repeat = a.get("frames", 16), a.get("repeat_run", 1)
+    if type(frames) is not int or not 8 <= frames <= 64:
+        raise ToolError("frames must be an integer from 8 to 64")
+    if type(repeat) is not int or not 1 <= repeat <= 8:
+        raise ToolError("repeat_run must be an integer from 1 to 8")
+    return _autoteach_report(
+        "devtools.benchmark_autoteach_lite",
+        "--frames",
+        str(frames),
+        "--repeat-run",
+        str(repeat),
+    )
+
+
+@tool(
+    "autoteach_coverage",
+    "Count distinct eligible games and packages in the local Game Scout registry. "
+    "Catalog counts do not verify training origin, accuracy or controller readiness.",
+    _obj({}),
+)
+def t_autoteach_coverage(a: dict[str, Any]) -> dict[str, Any]:
+    if a:
+        raise ToolError("No arguments expected")
+    return _autoteach_report("devtools.intelligence_lab.report", "progress")
+
+
 @tool(
     "environment_check",
     "Python, torch/CUDA, FastAPI, httpx and tool versions, and whether the project's packages "
@@ -770,7 +823,10 @@ def t_premium_job(a: dict[str, Any]) -> dict[str, Any]:
 )
 def t_premium_lineage(a: dict[str, Any]) -> Any:
     root = data_root(a.get("data_root"))
-    safe = lambda s: "".join(c for c in str(s) if c.isalnum() or c in "_-")
+
+    def safe(s):
+        return "".join(c for c in str(s) if c.isalnum() or c in "_-")
+
     p = (
         root
         / "premium"
