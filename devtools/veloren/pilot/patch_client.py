@@ -1,0 +1,83 @@
+"""Add the pilot (picture out, keys and mouse in) to a Veloren source checkout. Dev only; GPL-3.0 like Veloren.
+usage: patch_client.py <veloren source>     (running it twice changes nothing)"""
+
+import shutil
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ON = "crate::pilot::get()"
+EDITS = {
+    "lib.rs": [("pub mod profile;\n", "pub mod pilot;\npub mod profile;\n")],
+    "window.rs": [
+        # the PC's real mouse is never captured, and the window stays out of the way
+        ("    pub fn grab_cursor(&mut self, grab: bool) {\n",
+         "    pub fn grab_cursor(&mut self, grab: bool) {\n"
+         f"        if {ON}.is_some() {{\n            return;\n        }}\n"),
+        ("            .with_maximized(window.maximised);\n",
+         f"            .with_active({ON}.is_none())\n            .with_visible({ON}.is_none())\n"
+         f"            .with_maximized(window.maximised && {ON}.is_none());\n"),
+    ],
+    "run.rs": [
+        ("        let max_fps = get_fps(global_state.settings.graphics.max_fps);\n",
+         "        let max_fps = get_fps(global_state.settings.graphics.max_fps);\n"
+         f"        let pilot = {ON}.is_some();\n"
+         "        let max_fps = if pilot { crate::pilot::FPS } else { max_fps };\n"),
+        ("= if global_state.window.focused {", "= if global_state.window.focused || pilot {"),
+    ],
+    "session/mod.rs": [
+        ("            let input_vec = self.key_state.dir_vec();\n",
+         f"            if let Some(pilot) = {ON} {{\n"
+         "                pilot.drive(\n                    &mut self.key_state,\n                    self.scene.camera_mut(),\n"
+         "                    &mut self.client.borrow_mut(),\n                    &mut global_state.window,\n                );\n"
+         "            }\n            let input_vec = self.key_state.dir_vec();\n"),
+    ],
+    "menu/main/mod.rs": [
+        ("        // Poll client creation.\n",
+         f"        if let Some(pilot) = {ON}\n            && matches!(self.init, InitState::None)\n        {{\n"
+         "            attempt_login(\n                ConnectionArgs::Tcp {\n                    hostname: pilot.server.clone(),\n"
+         "                    prefer_ipv6: false,\n                },\n                &mut self.init,\n"
+         "                &global_state.tokio_runtime,\n                None,\n                &global_state.config_dir,\n"
+         "                global_state.args.client_type.0,\n            );\n        }\n\n        // Poll client creation.\n"),
+        ("                Some(InitOutMsg::RequestCredentials(auth_server)) => {\n",
+         f"                Some(InitOutMsg::RequestCredentials(auth_server)) if {ON}.is_some() => {{\n"
+         f"                    let name = {ON}.map(|p| p.name.clone()).unwrap_or_default();\n"
+         "                    // our offline server has no accounts and no passwords\n"
+         "                    clientinit.provide_credentials(\n                        auth_server,\n"
+         "                        Ok(client::Credentials {\n                            username: name,\n"
+         "                            password: String::new(),\n                        }),\n                    );\n                },\n"
+         "                Some(InitOutMsg::RequestCredentials(auth_server)) => {\n"),
+    ],
+    "menu/char_selection/mod.rs": [
+        ("        if client_registered {\n            // Handle window events\n",
+         "        if client_registered {\n"
+         f"            if let Some(pilot) = {ON} {{\n"
+         "                pilot.join(&mut self.client.borrow_mut());\n            }\n            // Handle window events\n"),
+    ],
+}  # fmt: skip
+
+
+def main(src: Path) -> None:
+    vox = src / "voxygen"
+    shutil.copy(HERE / "pilot.rs", vox / "src" / "pilot.rs")
+    toml = vox / "Cargo.toml"
+    t = toml.read_text(encoding="utf-8")
+    if "\nserde_json" not in t:
+        toml.write_text(t.replace("\nserde = {", '\nserde_json = "1"\nserde = {', 1), encoding="utf-8", newline="\n")  # fmt: skip
+    for name, edits in EDITS.items():
+        p = vox / "src" / name
+        s = p.read_text(encoding="utf-8")
+        for old, new in edits:
+            if new in s:
+                continue
+            if s.count(old) != 1:
+                raise SystemExit(
+                    f"{name}: found {s.count(old)} times, expected once: {old[:70]!r}"
+                )
+            s = s.replace(old, new)
+        p.write_text(s, encoding="utf-8", newline="\n")
+    print("patched")
+
+
+if __name__ == "__main__":
+    main(Path(sys.argv[1]))
