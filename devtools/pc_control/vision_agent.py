@@ -32,8 +32,11 @@ import control  # noqa: E402
 SYSTEM = """You operate ONE game window on a Windows PC by looking at screenshots. Each turn you get the goal, the
 actions so far and a new screenshot (width W x height H pixels, origin top-left of the game's drawing area).
 Answer with exactly ONE JSON object and nothing else:
-  {"action": "click", "x": <int>, "y": <int>, "why": "<what you click and why>"}
-  {"action": "key", "key": "enter|escape|tab|space|up|down|left|right|<a-z0-9>", "why": "..."}
+  {"action": "click", "x": <int>, "y": <int>, "button": "left|right|middle", "why": "<what you click and why>"}
+  {"action": "key", "key": "enter|escape|tab|space|up|down|left|right|shift|ctrl|f1-f12|<a-z0-9>", "why": "..."}
+  {"action": "hold", "keys": "w+shift", "seconds": <0.1-10>, "why": "<e.g. walk forward towards the gate>"}
+  {"action": "look", "dx": <int>, "dy": <int>, "why": "<turn the camera; + = right/down, about 10 counts per degree>"}
+  {"action": "scroll", "notches": <int>, "why": "..."}
   {"action": "wait", "seconds": <1-30>, "why": "..."}
   {"action": "done", "why": "<what on screen shows the goal is reached>"}
   {"action": "stop", "why": "<why you cannot continue safely>"}
@@ -129,14 +132,23 @@ def main(argv=None) -> int:
             time.sleep(max(1, min(int(act.get("seconds", 3)), 30)))
         elif not a.dry_run:
             try:
+                why = str(act.get("why", ""))
                 if act.get("action") == "click":
-                    control.click(
+                    control.click(a.exe, float(act["x"]), float(act["y"]), a.width, why=why,
+                                  button=str(act.get("button", "left")))  # fmt: skip
+                elif act.get("action") == "hold":
+                    control.hold(
                         a.exe,
-                        float(act["x"]),
-                        float(act["y"]),
-                        a.width,
-                        why=str(act.get("why", "")),
+                        str(act.get("keys", "")),
+                        float(act.get("seconds", 1)),
+                        why=why,
                     )
+                elif act.get("action") == "look":
+                    control.mouse(
+                        a.exe, int(act.get("dx", 0)), int(act.get("dy", 0)), why=why
+                    )
+                elif act.get("action") == "scroll":
+                    control.scroll(a.exe, int(act.get("notches", 0)), why=why)
                 elif act.get("action") == "key":
                     control.key(
                         a.exe, str(act.get("key", "")), why=str(act.get("why", ""))

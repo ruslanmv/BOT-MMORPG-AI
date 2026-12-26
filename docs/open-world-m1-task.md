@@ -39,3 +39,27 @@ On the 20 final worlds, run once with the frozen player:
 Also written down whatever happens: time to arrive, metres walked, how far the others got. If the simple players turn out so good
 in practice that rule 2 cannot be met (more than 14 of 20), the *worlds* must get harder in a new task page with new
 seeds, before any final. This rule is not changed.
+
+## Worlds version 2 (2026-12-26, before any training; the pass rule above is unchanged)
+
+Practice with the simple players on the version 1 worlds (13001-13020): **run** arrived in 7 of 12 so far, **run and slip**
+in **14 of 20**. The AI would have needed 20 of 20, so those worlds cannot show learning. Every miss was a world where
+something stood in the way (the walkable way was much longer than the straight line). So version 2 asks for exactly that:
+
+- the straight distance is 70 to 150 m; the shortest walkable way is **at least 1.25 times** and at most 2.2 times as long
+  (a hill, water or a wall is in between, and going around it is possible);
+- everything else as above (solid ground, no damage, daylight, auto-jump, 2 minutes, 4 m around the marker).
+
+New seeds, never used before:
+
+| Use | World seeds |
+|---|---|
+| Training pictures and lessons | 21001-21199 |
+| Checking what was learned | 22001-22020 |
+| Practice for the whole player (tuning allowed) | 23001-23040 |
+| **Final test (run once)** | the first 20 valid worlds from 27001 upwards |
+
+Pass: the AI arrives in **at least 15 of 20** final worlds, **and** in **at least 6 more** than the better simple player.
+If the simple players reach more than 14 of 20 on version 2 practice worlds, the worlds get harder again in a new section
+with new seeds, before any final.
+

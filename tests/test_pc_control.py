@@ -23,7 +23,7 @@ control = _load("pc_control_under_test", "devtools/pc_control/control.py")
 def test_policy_refuses_games_that_forbid_bots_and_unlisted_apps(monkeypatch):
     pol = control.load_policy()
     monkeypatch.setenv("BOTMMO_PC_CONTROL", "1")
-    for exe in ("GenshinImpact.exe", "Gw2-64.exe", "GTA5.exe"):
+    for exe in ("Gw2-64.exe", "FortniteClient-Win64-Shipping.exe", "r5apex.exe"):
         for action in ("capture", "input"):
             try:
                 control.check(exe, action, pol)
@@ -39,7 +39,7 @@ def test_policy_refuses_games_that_forbid_bots_and_unlisted_apps(monkeypatch):
             control.check(exe, "capture", pol)
             raise AssertionError(exe)
         except control.ControlError as e:
-            assert "not a listed game window" in str(e)
+            assert "private app" in str(e)
     assert control.check("dota2.exe", "input", pol)["game"] == "Dota 2"
     try:
         control.check("sc2_x64.exe", "input", pol)  # capture-only game
@@ -112,7 +112,15 @@ def test_connector_returns_screenshots_as_images_and_lists_the_tools(tmp_path):
     assert [c["type"] for c in content] == ["text", "image"] and content[1][
         "mimeType"
     ] == "image/png"
-    for name in ("pc_windows", "pc_screenshot", "pc_click", "pc_key", "pc_move_window"):
+    for name in (
+        "pc_windows",
+        "pc_screenshot",
+        "pc_click",
+        "pc_key",
+        "pc_hold",
+        "pc_mouse",
+        "pc_move_window",
+    ):
         assert name in srv.TOOLS
 
 
@@ -180,10 +188,12 @@ def test_input_record_writes_the_base_mouse_vector_only_while_the_game_is_in_fro
     assert (d["keys"][front][:, rec.RECORDED_KEYS.index("W")] == 1).all()
 
 
-def test_input_record_refuses_never_list_games():
+def test_input_record_refuses_never_list_games(monkeypatch):
+    monkeypatch.delenv("BOTMMO_PC_GAMES", raising=False)
     rec = _load("input_record", "devtools/pc_control/input_record.py")
-    with pytest.raises(rec.control.ControlError):
-        rec.record("GenshinImpact.exe", 1, Path("x.npz"))
+    for exe in ("GenshinImpact.exe", "r5apex.exe"):  # not named by the owner / never
+        with pytest.raises(rec.control.ControlError):
+            rec.record(exe, 1, Path("x.npz"))
 
 
 def test_recording_becomes_a_safe_dataset_with_the_apps_keyboard_slots(
@@ -357,3 +367,98 @@ def test_input_record_counts_any_window_of_the_game_program_as_in_front():
     assert not rec.in_front(
         U(9, 555), ctypes, 7, 100
     )  # some other program: nothing recorded
+
+
+def test_any_game_the_owner_names_but_never_private_apps_or_games_that_forbid_bots(
+    monkeypatch,
+):
+    pol = control.load_policy()
+    monkeypatch.setenv("BOTMMO_PC_CONTROL", "1")
+    monkeypatch.delenv("BOTMMO_PC_GAMES", raising=False)
+    with pytest.raises(control.ControlError, match="BOTMMO_PC_GAMES=hades.exe"):
+        control.check("Hades.exe", "input", pol)
+    monkeypatch.setenv("BOTMMO_PC_GAMES", "hades.exe, celeste.exe")
+    assert control.check("Hades.exe", "input", pol)["scope"].startswith("owner")
+    assert control.check("sc2_x64.exe", "capture", pol)
+    monkeypatch.setenv("BOTMMO_PC_GAMES", "*")
+    assert control.check("SomeNewGame.exe", "input", pol)
+    for exe in ("chrome.exe", "Discord.exe", "explorer.exe", "claude.exe"):
+        with pytest.raises(control.ControlError, match="private app"):
+            control.check(exe, "capture", pol)
+    with pytest.raises(control.ControlError, match="only the owner can allow it"):
+        control.check(
+            "GenshinImpact.exe", "input", pol
+        )  # * never includes games whose rules forbid bots
+    with pytest.raises(control.ControlError, match="never list"):
+        control.check("r5apex.exe", "input", pol)
+    assert control.allowed("SomeNewGame.exe", "input", pol, switch=False)
+    monkeypatch.delenv("BOTMMO_PC_CONTROL")
+    assert not control.allowed("SomeNewGame.exe", "input", pol)
+    assert control.allowed("SomeNewGame.exe", "input", pol, switch=False)
+    assert "BOTMMO_PC_CONTROL" not in __import__("os").environ
+
+
+def test_keys_for_playing_but_never_alt_or_the_windows_key():
+    assert control.vk_of("W") == ord("W") and control.vk_of("shift") == 0x10
+    assert control.vk_of("f1") == 0x70 and control.vk_of("f12") == 0x7B
+    for bad in ("alt", "Win", "lwin", "altgr"):
+        with pytest.raises(control.ControlError, match="refused"):
+            control.vk_of(bad)
+    with pytest.raises(control.ControlError, match="unknown key"):
+        control.vk_of("printscreen")
+    assert control.MAX_HOLD == 10.0 and set(control.BUTTONS) == {
+        "left",
+        "right",
+        "middle",
+    }
+
+
+def test_games_that_forbid_bots_only_when_the_owner_names_them_exactly(monkeypatch):
+    """Owner, 2026-12-26: Genshin Impact / GTA V may be driven on the owner's own PC and account, at their own risk,
+    when they name that exact game; * never includes them; competitive anti-cheat games stay untouched."""
+    pol = control.load_policy()
+    monkeypatch.setenv("BOTMMO_PC_CONTROL", "1")
+    for exe in ("GenshinImpact.exe", "GTA5.exe", "HoYoPlay.exe"):
+        assert exe.lower() in pol["_owner_only"] and exe.lower() not in pol["_never"]
+        monkeypatch.setenv("BOTMMO_PC_GAMES", "*")
+        with pytest.raises(control.ControlError, match="only the owner can allow it"):
+            control.check(exe, "input", pol)
+        monkeypatch.setenv("BOTMMO_PC_GAMES", f"{exe},other.exe")
+        assert control.check(exe, "input", pol)["scope"].startswith("owner")
+        assert control.check(exe, "capture", pol)
+    monkeypatch.setenv("BOTMMO_PC_GAMES", "Gw2-64.exe")
+    with pytest.raises(control.ControlError, match="never list"):
+        control.check("Gw2-64.exe", "input", pol)
+
+
+def test_route_walk_checks_the_route_and_varies_each_take():
+    import random
+
+    rw = _load("route_walk", "devtools/pc_control/route_walk.py")
+    route = rw.load_route(ROOT / "devtools/pc_control/routes/example_walk.json")
+    same = rw.varied(route["steps"], random.Random(1), 0)
+    assert same == route["steps"]
+    takes = [rw.varied(route["steps"], random.Random(k), 1.0) for k in range(20)]
+    holds = {tuple(s["seconds"] for s in t if "hold" in s) for t in takes}
+    assert len(holds) > 10  # every take is a little different
+    assert all(
+        s["seconds"] <= rw.control.MAX_HOLD for t in takes for s in t if "hold" in s
+    )
+    assert any(
+        len(t) > len(route["steps"]) for t in takes
+    )  # some takes start wrong and recover
+    assert 10 < rw.length(route["steps"]) < 30
+
+
+def test_route_walk_refuses_alt_and_the_windows_key(tmp_path):
+    rw = _load("route_walk", "devtools/pc_control/route_walk.py")
+    for bad in (
+        {"hold": "alt+f4", "seconds": 1},
+        {"key": "win"},
+        {"hold": "w", "seconds": 60},
+        {"jump": 1},
+    ):
+        p = tmp_path / "r.json"
+        p.write_text(json.dumps({"steps": [bad]}))
+        with pytest.raises((SystemExit, rw.control.ControlError)):
+            rw.load_route(p)

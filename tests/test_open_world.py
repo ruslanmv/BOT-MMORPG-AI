@@ -20,10 +20,12 @@ def test_the_practice_world_is_complete():
 def test_training_check_practice_and_final_worlds_never_mix():
     text = (ROOT / "docs" / "open-world-m1-task.md").read_text(encoding="utf-8")
     ranges = [(int(a), int(b)) for a, b in re.findall(r"\| (\d{5})-(\d{5}) \|", text)]
-    assert len(ranges) == 3
-    final = int(re.search(r"from (\d{5}) upwards", text).group(1))
-    ends = sorted(ranges) + [(final, final)]
-    assert all(a[1] < b[0] for a, b in zip(ends, ends[1:]))
+    finals = [int(v) for v in re.findall(r"from (\d{5}) upwards", text)]
+    assert len(ranges) == 6 and len(finals) == 2
+    ends = sorted(ranges + [(f, f + 999) for f in finals])
+    assert all(
+        a[1] < b[0] for a, b in zip(ends, ends[1:])
+    )  # no world is in two uses, in any version
 
 
 def _walk():
