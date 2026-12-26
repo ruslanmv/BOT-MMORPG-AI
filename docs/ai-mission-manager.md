@@ -94,6 +94,25 @@ Above the 0.70 bar, so the event recognizer counts as **useful**. (On the old te
 version had been scored, it got 0.78 too.) Files: `docs/mission-results/events-fixed-v2worlds.json`,
 `events-fixed.json`, weights `events-fixed.pt`.
 
+### Version 2 (2026-12-26): MobileNetV3 + TCN passes farming
+
+New test worlds 1900-1959 (never looked at before), same missions, limits and rule. ✅ = passes (at least 60 % and at
+least 30 points above random).
+
+| Player | 🌿 Farm | ⚔️ Fight | 🚩 Travel | All | Help needed per mission | Limits broken | Time to decide |
+|---|---|---|---|---|---|---|---|
+| 🧑‍🏫 Teacher | 100% | 100% | 100% | 100% | 0.01 | 0 | 0.01 ms |
+| 🎲 Random | 0% | 0% | 0% | 0% | 4.12 | 0 | 0.0 ms |
+| 📱 MobileNetV3 v2 | 0% | 53% | 55% | 36% | 7.19 | 0 | 5.59 ms |
+| 🎞️ MobileNetV3 + TCN v2 | 63% ✅ | 37% | 58% | 53% | 5.91 | 0 | 6.14 ms |
+
+- **MobileNetV3 + TCN passes farming** (63 %). Fight 37 % and travel 58 % (just short) still fail.
+- Version 1 to version 2: 8 % to 53 % of all missions for MobileNetV3 + TCN. Keeping a 3 x 3 map of the picture was the
+  big change; remembering the last 15 pictures (TCN) helps most where things move around (herbs growing back, monsters).
+- Still 0 limits broken and every loot check right.
+- EfficientNet + LSTM v2 is still training (slow on 4 CPU cores); its result will be added.
+- Next ideas, tested on new worlds again: more lessons from mistakes for fighting, and a bigger map grid for travel.
+
 RESULTS_V2
 
 

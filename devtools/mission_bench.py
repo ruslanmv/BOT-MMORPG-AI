@@ -316,6 +316,10 @@ def main(argv=None) -> int:
     ap.add_argument(
         "--tag", default="", help="eval: added to the network names, e.g. -v2"
     )
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if "--tag" in argv and argv.index("--tag") + 1 < len(argv):  # let "--tag -v2" work (a value that starts with "-")
+        i = argv.index("--tag")
+        argv[i : i + 2] = [f"--tag={argv[i + 1]}"]
     a = ap.parse_args(argv)
     global TEST_SET
     TEST_SET = a.test
