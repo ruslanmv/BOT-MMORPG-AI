@@ -257,4 +257,7 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
   before it gave F1 0.11; aligned, the same network got 0.78 on new worlds.
 - **Do not train while the app's own test runs:** the "Quick" plan's 15-minute limit stopped an app test that shared the
   processor with another training (correctly, nothing was saved). Pause other work (kill -STOP / -CONT) for app tests.
-
+- **Luanti shooter (2026-12-26): it could see, but not find the way.** 12 of 12 practice games with an enemy down, then 11 of 20 on new
+  maps (14 needed): not passed. The practice maps were short; Medieval Town has long, winding ways. Practise on maps as hard as the test.
+- **A stupid player can look better in one number.** The colour-blind twin reached 14 of 20 by shooting everybody, 118 friends included.
+  Always write down what it costs, not only what it wins.

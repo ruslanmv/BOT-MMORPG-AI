@@ -76,3 +76,6 @@ graphics card, so the whole world runs at a quarter of its speed while filming i
 (`play.py --speed 0.25`, the `arena_speed` part of `arena/init.lua`): soldiers, bullets, falling and animations slow down together, and
 the soldiers get as many decisions per second of the game as normal. Two lines changed for that after the final, both without effect at
 normal speed: the wait between two decisions in `play.py`, and the turning speed in `player.py` count in game time.
+
+`film_queue.sh OUT < list` films a list of games, `film_hd.sh` films one and checks that every picture is new, `pair.py` makes the staged
+picture of a friend next to an enemy. The video itself is made in AI Video Studio (`docs/VIDEO_RECIPES.md`, "Luanti shooter").
