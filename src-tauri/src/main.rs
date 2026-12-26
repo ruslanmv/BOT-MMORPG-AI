@@ -170,6 +170,7 @@ struct AiConfig {
     openai_key: String,
     ollabridge_cloud_key: String,
     ollabridge_signed_in: bool,
+    ollabridge_model: String,
 }
 
 // ---------------------------
@@ -4136,19 +4137,57 @@ fn chrono_like_now() -> String {
 /// First model the OllaBridge server lists (its own order), unless OLLABRIDGE_MODEL chooses one.
 async fn ollabridge_model(app: &AppHandle, http: &Client, base: &str, key: Option<&str>) -> Result<String, String> {
     let configured = get_env_var(app, "OLLABRIDGE_MODEL");
-    if is_plain_model_name(&configured) {
+    if is_ollabridge_model_name(&configured) {
         return Ok(configured.trim().to_string());
     }
+    ollabridge_list(http, base, key).await?.into_iter().next()
+        .ok_or_else(|| "OllaBridge lists no models yet. Add one in OllaBridge (for example with Ollama), then try again.".to_string())
+}
+
+/// OllaBridge model ids go in the JSON body (never a URL), so Ollama names like "qwen2.5:1.5b" are fine.
+fn is_ollabridge_model_name(m: &str) -> bool {
+    let m = m.trim();
+    !m.is_empty() && m.len() <= 128 && m.chars().all(|c| c.is_ascii_alphanumeric() || "-._:/@".contains(c))
+}
+
+/// The models the OllaBridge server lists, in its own order.
+async fn ollabridge_list(http: &Client, base: &str, key: Option<&str>) -> Result<Vec<String>, String> {
     let mut req = http.get(format!("{}/models", base)).header("User-Agent", OLLABRIDGE_UA).timeout(Duration::from_secs(15));
     if let Some(k) = key {
         req = req.bearer_auth(k);
     }
-    let v: Value = req.send().await.map_err(|_| ollabridge_unreachable(key.is_some()))?
-        .json().await.map_err(|e| e.to_string())?;
-    v["data"].as_array()
-        .and_then(|a| a.iter().filter_map(|m| m["id"].as_str()).find(|id| is_plain_model_name(id) || id.contains(':')))
-        .map(|s| s.to_string())
-        .ok_or_else(|| "OllaBridge lists no models yet. Add one in OllaBridge (for example with Ollama), then try again.".to_string())
+    let res = req.send().await.map_err(|_| ollabridge_unreachable(key.is_some()))?;
+    if res.status().as_u16() == 401 || res.status().as_u16() == 403 {
+        return Err("OllaBridge Cloud did not accept this PC. Pair it again with a new code from app.ollabridge.com.".to_string());
+    }
+    let v: Value = res.json().await.map_err(|e| e.to_string())?;
+    Ok(v["data"].as_array().map(|a| a.iter().filter_map(|m| m["id"].as_str())
+        .filter(|id| is_ollabridge_model_name(id)).map(|s| s.to_string()).collect()).unwrap_or_default())
+}
+
+/// Settings: list the models of OllaBridge Local or Cloud, so the player can choose one (or keep "Automatic").
+#[tauri::command]
+async fn ollabridge_models(state: tauri::State<'_, AppState>, app: AppHandle, provider: String) -> Result<Vec<String>, String> {
+    if provider == "ollabridge_cloud" {
+        let k = ollabridge_cloud_key(&app);
+        if k.is_empty() {
+            return Err("Pair this PC first (pairing code from app.ollabridge.com).".to_string());
+        }
+        ollabridge_list(&state.inner.http, OLLABRIDGE_CLOUD_BASE, Some(&k)).await
+    } else {
+        ollabridge_list(&state.inner.http, &ollabridge_local_base(&app)?, None).await
+    }
+}
+
+/// Settings: save the chosen OllaBridge model ("" = Automatic, the first one OllaBridge lists).
+#[tauri::command]
+fn save_ollabridge_model(app: AppHandle, model: String) -> Result<bool, String> {
+    let m = model.trim();
+    if !m.is_empty() && !is_ollabridge_model_name(m) {
+        return Err("Not a model name.".to_string());
+    }
+    update_env_file(&app, "OLLABRIDGE_MODEL", m)?;
+    Ok(true)
 }
 
 fn ollabridge_unreachable(cloud: bool) -> String {
@@ -4342,6 +4381,7 @@ fn get_ai_config(app: AppHandle) -> AiConfig {
         openai_key: get_env_var(&app, "OPENAI_API_KEY"),
         ollabridge_cloud_key: get_env_var(&app, "OLLABRIDGE_CLOUD_KEY"),
         ollabridge_signed_in: !ollabridge_cloud_key(&app).is_empty(),
+        ollabridge_model: get_env_var(&app, "OLLABRIDGE_MODEL"),
     }
 }
 
@@ -7458,6 +7498,8 @@ fn main() {
             get_ai_config,
             save_configuration,
             ollabridge_pair,
+            ollabridge_models,
+            save_ollabridge_model,
             ai_chat,
             start_recording,
             start_training,
@@ -7514,6 +7556,13 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ollabridge_model_names_allow_ollama_tags() {
+        assert!(is_ollabridge_model_name("qwen2.5:1.5b") && is_ollabridge_model_name("homepilot-auto"));
+        assert!(is_ollabridge_model_name("openai/gpt-oss-120b"));
+        assert!(!is_ollabridge_model_name("") && !is_ollabridge_model_name("bad name") && !is_ollabridge_model_name("x\"y"));
+    }
 
     #[test]
     fn pairing_codes_are_normalized() {
