@@ -11,7 +11,8 @@ one route). Kept as a **baseline**.
   zero human help during the test.
 
 ## The world: mazes in Luanti (our own offline world, free, LGPL-2.1)
-Cloud CPU, real keys and mouse, third person like the walking task. A small development mod builds a **corridor maze**
+Cloud CPU, real keys and mouse, first person (changed from third person on 2026-12-26, before any recording: in a 2-block
+corridor the camera behind the player looks into the wall). A small development mod builds a **corridor maze**
 from a seed: 2-block-wide corridors, 3-block walls, crossings (3 and 4 ways), dead ends, a few loops, distinct but
 non-unique wall textures and props so places can look alike (the hard part of place recognition). The mod can also put a
 **wall into a corridor** during a run (the blocked path). Seeds never mix:
@@ -85,8 +86,8 @@ degrees a second. The referee's true positions go to a separate file the engine 
 6. Baselines and practice runs; freeze; one final; video; publish only if PASS (and only with the owner's OK).
 
 ## Development results (not the final, no game yet)
-`devtools/explore/simulate.py`, maze layouts 31001-31100, made-up noisy senses, no pictures and no walking. It tests only
-the map and the choices (`memory.py`).
+`devtools/explore/maze_simulate.py`, maze layouts 31001-31100, made-up noisy senses, no pictures and no walking. It tests only
+the map and the choices (`maze_memory.py`).
 
 | Simulated senses | With memory | Same senses, no memory |
 |---|---|---|

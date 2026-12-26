@@ -298,3 +298,8 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
 - Remember where items were before the avatar covered them. In the fixed
   MissionWorld renderer this saved 52.6% of actions across 59 matched farming
   successes versus probing after each move. [Protocol and limits](visual-control.md).
+
+## Names of dev files are shared by all tests (2026-12-26)
+- `devtools/explore/record.py` made a Xonotic test fail in CI: tests put their tool folder on `sys.path`, so two files
+  with one name (`record.py`) hide each other when the whole suite runs. The new test alone passed. Give new dev modules
+  a name no other folder has (`maze_record.py`), and run the older tests that import a file of the same name.
