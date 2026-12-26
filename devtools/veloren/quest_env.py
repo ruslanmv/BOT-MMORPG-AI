@@ -56,10 +56,26 @@ def loopback_settings(text: str, seed: int, port: int, home: Path | None = None)
     return re.sub(r"start_time: [\d.]+", "start_time: 39600.0", text)
 
 
+def player_id(name: str) -> str:
+    """The id a server without accounts gives a player name (login_provider.rs, derive_uuid)."""
+    import uuid
+
+    state = 144066263297769815596495629667062367629
+    for byte in name.encode():
+        state = ((state ^ byte) * 309485009821345068724781371) % (1 << 128)
+    return str(uuid.UUID(int=state))
+
+
+def helper_text(name: str) -> str:
+    """Lets one player of our own offline world use the server's commands (to be put at the start of a walk)."""
+    return (f'V1({{\n    "{player_id(name)}": (\n        username_when_admined: Some("{name}"),\n'
+            '        date: "2026-12-26T00:00:00Z",\n        role: Admin,\n    ),\n}})\n').replace("}})", "})")  # fmt: skip
+
+
 class Server:
     """One world. Generating a new world takes a minute or two; it is ready when the constructor returns."""
 
-    def __init__(self, seed: int, port: int, home: Path):
+    def __init__(self, seed: int, port: int, home: Path, helper: str | None = None):
         from veloren_watch import start_server
 
         self.seed, self.port, self.home = seed, port, Path(home)
@@ -74,6 +90,8 @@ class Server:
             self.home if seed else None
         )  # seed 0 = the game's built-in default world (starts in seconds)
         s.write_text(loopback_settings(template, seed, port, own_map), encoding="utf-8")
+        if helper:
+            (s.parent / "admins.ron").write_text(helper_text(helper), encoding="utf-8")
         # every server also opens a web port (14005 by default): a second world on this PC would crash without its own
         cli = self.home / "server-cli" / "settings.ron"
         cli.parent.mkdir(parents=True, exist_ok=True)

@@ -139,3 +139,72 @@ def test_standing_still_and_menus_do_not_count_as_play():
     assert use[:190].all() and not use[195:225].any() and use[231:400].all()
     assert not use[421:].any()  # stood still
     assert t.useful(active, np.ones(1000, np.uint8))[:400].all()  # cursor always shown
+
+
+def _launch():
+    p = Path(__file__).resolve().parents[1] / "devtools/own_play/launch.py"
+    spec = importlib.util.spec_from_file_location("own_play_launch", p)
+    la = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(la)
+    return la
+
+
+def test_training_uses_a_copy_without_the_standing_still(tmp_path):
+    from bot_mmorpg.plugins.ai_training import dataset as ds
+    from bot_mmorpg.plugins.ai_training import mmorpg_trainer as tr
+
+    _recording(tmp_path, "walk", "My walk", n=300)
+    ep = tmp_path / "datasets/me-walk/episodes"
+    acts, mouse = np.zeros((300, 3), np.uint8), np.full((300, 10), 0.5, np.float32)
+    acts[:100, 0] = 1  # walks 10 s, then stands still for 20 s
+    np.savez_compressed(ep / "s01.actions.npz", actions=acts)
+    np.savez_compressed(ep / "s01.mouse.npz", mouse=mouse, cursor=np.zeros(300, np.uint8))  # fmt: skip
+    before = (ep / "s01.npz").read_bytes()
+    root, share = _tool().clean_copy(tmp_path, "me-walk")
+    assert (ep / "s01.npz").read_bytes() == before  # the player's own file is untouched
+    e = ds.load_manifest(root, "me-walk")["episodes"][0]
+    mask = ds.load_episode(root, "me-walk", e)[2]  # the hash fits too
+    assert mask[:100].all() and not mask[121:].any() and share == pytest.approx(0.4, abs=0.01)  # fmt: skip
+    assert len(tr.load_many(root, [("me-walk", "s01")]).actions) == mask.sum()
+
+
+def test_one_request_ends_in_a_report_with_or_without_a_model(tmp_path, monkeypatch):
+    import json
+    import sys
+    from types import SimpleNamespace as N
+
+    la = _launch()
+    log = la.folder(tmp_path) / "record.jsonl"
+    log.write_text('{"phase": "waiting"}\n{"video": "v.mp4", "saved": true}\n{"phase": "finished"}\n')  # fmt: skip
+    row = {"id": "me-1", "minutes": 10, "useful_minutes": 9, "problems": [], "notes": []}  # fmt: skip
+    c = {"good_minutes": 9, "good_ids": ["me-1"], "recordings": [row], "ready_to_train": False,
+         "still_needed_minutes": 16}  # fmt: skip
+    open_for = [2]
+
+    def running(_exe):
+        open_for[0] -= 1
+        return open_for[0] >= 0
+
+    monkeypatch.setitem(sys.modules, "own_play", N(check=lambda d, g: dict(c)))
+    monkeypatch.setitem(sys.modules, "record_play", N(running=running))
+    ran = []
+
+    def run(cmd, **_):
+        assert open_for[0] < 0  # never trains while the game is open
+        ran.append(cmd)
+        out = '{"epoch": 1}\n' + json.dumps({"passed": False, "folder": "f"}, indent=1)
+        return N(returncode=0, stdout=out + "\n", stderr="")
+
+    monkeypatch.setattr(la.subprocess, "run", run)
+    text = la.finish_lesson("My walk", "C:/g/game.exe", tmp_path, "py", sleep=lambda s: None).read_text()  # fmt: skip
+    assert "No model yet" in text and "16 more" in text and "v.mp4" in text and not ran
+    c["ready_to_train"] = True
+    text = la.finish_lesson("My walk", "C:/g/game.exe", tmp_path, "py", sleep=lambda s: None).read_text()  # fmt: skip
+    assert ran and "did not pass" in text and "does not show that it can walk" in text
+
+
+def test_only_a_plain_existing_program_is_opened(tmp_path):
+    la = _launch()
+    for bad in ("game.exe", "C:/no/such.exe", 'C:/a" & del.exe', "C:/x/../y.exe"):
+        with pytest.raises(ValueError):
+            la.exe_ok(bad)

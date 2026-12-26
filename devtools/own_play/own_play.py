@@ -117,6 +117,44 @@ def look(data: Path, dataset_id: str) -> dict:
     return r
 
 
+def clean_copy(data: Path, dataset_id: str) -> tuple:
+    """A copy of one recording in which menus and standing still are marked "do not learn from this".
+    The player's own recording is never changed. Returns (folder of the copies, share of the pictures kept)."""
+    import shutil
+
+    import numpy as np
+
+    from bot_mmorpg.plugins.ai_training import dataset as ds
+    from bot_mmorpg.plugins.ai_training import mmorpg_trainer as t
+
+    src, root = data / "datasets", data / "own_play_clean"
+    m = ds.load_manifest(src, dataset_id)
+    names = t.mmorpg_schema(src, dataset_id)["actions"]
+    items = [(dataset_id, e["episode_id"]) for e in m["episodes"]]
+    out = root / ds.safe_id(dataset_id, "dataset_id")
+    if out.exists():
+        shutil.rmtree(out)  # our own earlier copy
+    shutil.copytree(src / dataset_id, out)
+    # over the whole recording, not block by block: standing still often starts in one block and ends in the next
+    all_masks = [ds.load_episode(src, dataset_id, e)[2] for e in m["episodes"]]
+    arr = t.load_many(src, items, frames=False)
+    turning = (np.abs(arr.mouse[:, 2:4] - 0.5) > 0.002).any(1)
+    played = (arr.actions[:, [n != "idle" for n in names]] > 0).any(1) | (arr.presses.sum(1) > 0)  # fmt: skip
+    use, at, kept, total = useful(played | turning, arr.cursor), 0, 0, 0
+    for e, mask in zip(m["episodes"], all_masks):
+        mask = np.asarray(mask, bool).copy()
+        n = int(mask.sum())
+        mask[np.flatnonzero(mask)] = use[at : at + n]
+        at, kept, total = at + n, kept + int(mask.sum()), total + len(mask)
+        path = out / e["file"]
+        with np.load(path, allow_pickle=False) as z:
+            data_ = {k: z[k] for k in z.files}
+        np.savez_compressed(path, **{**data_, "label_mask": mask})
+        e["sha256"] = ds._sha256(path)
+    (out / "manifest.json").write_text(json.dumps(m), encoding="utf-8")
+    return root, kept / max(1, total)
+
+
 def check(data: Path, game: str) -> dict:
     rows = [look(data, d) for d, _ in find(data, game)]
     good = [r for r in rows if not r["problems"]]
@@ -154,12 +192,14 @@ def train(data: Path, game: str, epochs: int) -> dict:
         return False
 
     ids = c["good_ids"]
-    res = t.train(data / "datasets", ids[-1], more_datasets=ids[:-1], epochs=epochs, should_stop=breathe,
+    for i in ids:
+        root, _ = clean_copy(data, i)
+    res = t.train(root, ids[-1], more_datasets=ids[:-1], epochs=epochs, should_stop=breathe,
                   on_progress=lambda info: print(json.dumps(info, default=str), flush=True))  # fmt: skip
     out = data / "mmorpg_runs" / f"{ids[-1]}-{time.strftime('%Y%m%d-%H%M%S')}"
     if res["gate"]["accepted"]:
         t.export_candidate(
-            res, data / "datasets", ids[-1], game, out, None
+            res, root, ids[-1], game, out, None
         )  # stays on this PC, never registered
     else:
         out.mkdir(parents=True)

@@ -1,0 +1,56 @@
+# Veloren: walk a path from the picture alone (keys and mouse)
+
+The first lesson an AI needs in any third-person open-world RPG: see the path, hold W, turn the camera with the mouse and
+arrive. Players' recordings can teach it but cannot test it; here the AI really walks, in our own offline world, and is
+measured. Our quest network gets the ground heights from the game, which other games do not give. This one gets
+**only the picture**, 160 x 90, ten a second, the size and speed of the app's own recordings.
+
+**Rule, written 2026-12-26 before any recording or training**
+- **Controls:** W A S D, space and mouse turns through our own patched client (`devtools/veloren/pilot/`). The map,
+  position and path finder are used only to record the teacher, to correct training runs and to score.
+- **Route:** one fixed route of 30-120 s in practice world 1103 (changed from 1101 and 60 s before any
+  training, see the log), from a town along a path. Chosen by the teacher being
+  able to walk it, not by how well the AI does.
+- **Training:** any number of runs on that route, including runs that start wrong or are pushed off the path.
+- **Two simple players to beat:** hold W and never turn; and the best single fixed turn.
+- **Final, once, network frozen by sha256:** 20 runs with start places up to 4 m aside and headings up to 40 degrees off,
+  drawn from seed 9001 and never used in training. Arrived = within 6 m of the goal within twice the teacher's time.
+- **PASS:** at least 12 of 20, and at least 6 more than the better simple player on the same 20 starts.
+- **Told as well, not part of the pass:** the same network on a route it never saw. A pass says that it learned **this**
+  route, not that it can walk anywhere.
+- Crashes and missing runs count as not arrived.
+
+## Log
+- 2026-12-26 01:45: the patched client works on the first run: 10.1 pictures a second in a hidden window, W walked 16.9 m
+  in 5 s, a mouse turn of 0.5 turned the camera by 0.5 both ways, no drift while standing, GPU 64 C, the PC's own mouse
+  untouched. Building it needed the real window icon from the installed game (a light checkout holds placeholders).
+- 2026-12-26 02:05, **world changed before any recording or training:** in world 1101 the teacher arrived in only 3 of 8
+  directions (180 m) and most pictures were nearly black (dense jungle). A look at the other practice worlds: 1102 starts
+  in an arena, 1104 in a fight, 1105 and 1106 in snow without a path; 1103 is bright, with a wide brown path. The
+  teacher walks 180 m in about 25-35 s here, so a route of 60 s would be very long: the lower limit is now 30 s.
+- 2026-12-26 02:16, **route chosen before any recording:** scouting in world 1103, eight directions of 200 m: the teacher
+  arrived in 5, in 22-27 s. Chosen: south-east (brown ground ahead in 46% of the pictures out, 55% back), made 270 m long
+  so that it takes 30 s or more. If the teacher cannot walk it three times out of three: south-west, then east, same
+  length. Training: 10 teacher walks with pushes, then up to 5 rounds of train, 10 practice walks, 10 corrected walks;
+  the network with the most practice arrivals is frozen.
+- 2026-12-26 02:26, first try stopped before any recording: the teacher walked the 270 m route twice (40.9 s and 30.2 s)
+  but got stuck on the way back. **Changed:** our own offline server now puts the character at the start (its "goto"
+  command) before a walk, for the teacher, the network and the simple players alike. Nothing is moved during a walk.
+- 2026-12-26 02:30, still before any recording: the placement works, but the game's path finder walked the route in 30.4 s
+  and then stood still for over a minute on the very same route. **New teacher:** the path finder only finds one good
+  walk; the teacher then follows that line (6 m ahead, jumps when blocked) and must arrive 3 times out of 3. Lesson for
+  every game: check that the teacher does the task every time before recording it.
+- 2026-12-26 02:33: the line teacher arrived each time in 23.5 and 25.6 s. That is below the 30 s this rule asks for, so
+  the route was made longer (350 m, same start and direction) instead of changing the rule. Nothing from the shorter
+  route is used.
+- 2026-12-26 03:06, **practice:** route south-east, 350 m, teacher 32.3 s. After round 1 (10 teacher walks with
+  pushes, 3388 pictures, under a minute of training) the network arrived in 10 of 10 practice walks, so no more rounds
+  were needed. The best single fixed turn (+0.004) arrived in 0 of 3. **Frozen for the final:** round1.pt, sha256
+  778e07d8cb2a9a79e6eaab71c0ffa72c3d35ef2447094562a613600a85595217.
+- 2026-12-26 03:53, **FINAL, played once: PASS.** Network 20 of 20 (29.3-32.9 s, the teacher takes 32.3 s), hold W 0 of 20,
+  fixed turn 0 of 20 (both ended 230-275 m from the goal). No crashes, no missing runs. It learned **this** route from ten
+  teacher walks (about 6 minutes of play, 3388 pictures). What made the difference: a teacher that arrives every time, starts
+  that are a little wrong, and pushes to the side that the teacher corrects. A player's recordings need the same.
+- 2026-12-26 04:05, **what it uses (not part of the pass), 5 practice starts each:** whole picture black: 0 of 5; only the
+  minimap covered: 4 of 5. So it walks by looking at the world. The route planned as "never seen" (south-west, 350 m)
+  could not be walked by the path finder either (5 tries); the east route is tried instead.
