@@ -1563,9 +1563,9 @@
       if (provider === 'ollabridge') {
         input.placeholder = "No key needed: OllaBridge runs on your own PC (with Ollama).";
       } else if (provider === 'ollabridge_cloud' && aiConfig.ollabridge_cloud_set) {
-        input.placeholder = "Signed in with OllaBridge (or key saved). Paste a key only to replace it.";
+        input.placeholder = "This PC is paired with OllaBridge (or a key is saved). Paste a key only to replace it.";
       } else if (provider === 'ollabridge_cloud') {
-        input.placeholder = "Sign in with OllaBridge in the Premium tab, or paste your OllaBridge key";
+        input.placeholder = "Pair this PC in the desktop app (Settings → AI Teacher), or paste your OllaBridge key";
       } else if (aiConfig[provider + '_set']) {
         input.placeholder = "•••••••• saved. Paste a new key to replace it.";
       } else if (provider === 'gemini') {

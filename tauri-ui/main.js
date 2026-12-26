@@ -530,7 +530,7 @@ function showProviderKey(config) {
     hint.textContent = p === "ollabridge"
       ? "Runs on your own PC with OllaBridge and Ollama: free, private, no key. It uses the first model OllaBridge lists."
       : p === "ollabridge_cloud"
-        ? (config.ollabridge_signed_in ? "You are signed in with OllaBridge (Premium tab): no key needed." : "Sign in with OllaBridge in the Premium tab, or paste your OllaBridge key below.")
+        ? (config.ollabridge_signed_in ? "This PC is paired with OllaBridge: no key needed." : "Pair this PC in Settings → AI Teacher (Connect account, or paste the pairing code from app.ollabridge.com), or paste your OllaBridge key below.")
         : "";
   }
 }

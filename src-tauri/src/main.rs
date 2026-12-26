@@ -4059,7 +4059,7 @@ fn ollabridge_local_base(app: &AppHandle) -> Result<String, String> {
 }
 
 /// The Cloud key: OLLABRIDGE_CLOUD_KEY in Settings, else BOTMMO_OLLABRIDGE_CLOUD_KEY, else the device token that
-/// "Sign in with OllaBridge" (Premium tab) saved in ~/.config/botmmo/pair.json. Never shown or logged.
+/// OllaBridge pairing (Settings → AI Teacher: Connect account or a pairing code) saved in ~/.config/botmmo/pair.json. Never shown or logged.
 fn ollabridge_cloud_key(app: &AppHandle) -> String {
     let k = get_env_var(app, "OLLABRIDGE_CLOUD_KEY");
     if !k.trim().is_empty() {
@@ -4123,7 +4123,7 @@ async fn ai_chat(
         let (base, key) = if cloud {
             let k = ollabridge_cloud_key(&app);
             if k.is_empty() {
-                return Err("OllaBridge Cloud: sign in with OllaBridge (Premium tab) or save your key in Settings.".to_string());
+                return Err("OllaBridge Cloud: pair this PC in Settings → AI Teacher (or paste the pairing code from app.ollabridge.com), or save your key in Settings.".to_string());
             }
             (OLLABRIDGE_CLOUD_BASE.to_string(), Some(k))
         } else {

@@ -423,7 +423,7 @@ def _ask_ai(prompt: str, system: str) -> dict:
         key = os.environ.get("OPENAI_API_KEY" if provider == "openai" else "GEMINI_API_KEY", "").strip()
     if not key:
         if provider == "ollabridge_cloud":
-            return {"ok": False, "error": "OllaBridge Cloud: sign in with OllaBridge (Premium tab) or save your key in Settings."}
+            return {"ok": False, "error": "OllaBridge Cloud: pair this PC in Settings → AI Teacher (or paste the pairing code from app.ollabridge.com), or save your key in Settings."}
         return {"ok": False, "error": "API Key missing. Please configure settings."}
     try:
         request = _ai_request(provider, key, str(prompt), str(system))
