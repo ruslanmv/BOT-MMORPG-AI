@@ -93,7 +93,7 @@ def test_the_verdict_follows_the_written_rule_and_the_final_is_played_once(tmp_p
     (tmp_path / "round1.pt").write_bytes(b"changed")
     with pytest.raises(SystemExit, match="freeze"):
         le.main(["final", "--route", str(tmp_path / "route.json"), *args])
-    (tmp_path / "state.json").write_text('{"final": {}}')
+    (tmp_path / "state.json").write_text('{"final": {"passed": false}}')
     with pytest.raises(SystemExit, match="once"):
         le.main(["final", "--route", str(tmp_path / "route.json"), *args])
 
