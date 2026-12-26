@@ -33,16 +33,6 @@ document.querySelectorAll(".cap img").forEach(image => {
   if (image.complete && !image.naturalWidth) hide();
 });
 
-// Tests and releases are updated independently. Link completed games only
-// when their corresponding model has a video in the public library.
-const completed = {
-  "0 A.D.": "0ad-bot", "Battle for Wesnoth": "wesnoth-picker",
-  Battlesnake: "battlesnake-bot", ConnectX: "connectx-bot",
-  "Hungry Geese": "hungry-geese-bot", "Lux AI 2021": "lux-ai-2021-bot",
-  "Lux AI S3": "lux-ai-s3-bot", "Neural MMO": "neural-mmo-bot",
-  "Planet Wars": "planet-wars-bot", "Robocode Tank Royale": "robocode-bot",
-  "Rock Paper Scissors": "rps-bot", Screeps: "screeps-bot"
-};
 if (!plannedSearch) window.gameCatalogRequest = fetch("games/catalog.json").then(response => response.json());
 window.gameCatalogRequest?.then(({games}) => {
   // An available game without its own roadmap picture shows its cover from the library.
@@ -56,21 +46,5 @@ window.gameCatalogRequest?.then(({games}) => {
     img.src = game.cover_small || game.cover;
     box.replaceChildren(img);
     box.hidden = false;
-  });
-  document.querySelectorAll("#completed div.cap").forEach(card => {
-    const id = completed[card.querySelector("h3").textContent];
-    const game = games.find(g => g.id === id);
-    if (!game || !game.cover || !game.media.length) return;
-    const link = document.createElement("a");
-    link.className = "cap";
-    link.href = "games.html?watch=" + encodeURIComponent(id);
-    const img = new Image();
-    img.alt = "";
-    img.loading = "lazy";
-    img.onerror = () => img.parentElement.hidden = true;
-    img.src = game.cover_small || game.cover;
-    card.querySelector(".img").replaceChildren(img);
-    link.append(...card.childNodes);
-    card.replaceWith(link);
   });
 }).catch(() => { /* Keep the static test results when the catalog is unavailable. */ });

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import html
+import json
 import re
 from pathlib import Path
 
@@ -71,9 +72,50 @@ def poster(r: dict, line: str = "") -> str:
 
 
 def _img(r: dict) -> str:
+    if r.get("cover"):
+        return f'<img loading="lazy" src="{html.escape(r["cover"])}" alt="" width="640" height="360">'
     if not r["image"]:
         return ""
     return f'<img loading="lazy" src="images/roadmap/{html.escape(r["image"][4:])}" alt="{html.escape(r["title"])} gameplay">'
+
+
+# Resolve completed games at build time so images and watch links are present
+# even before the client fetches the catalog. Only published clips get links.
+COMPLETED_IDS = {
+    "0 A.D.": "0ad-bot",
+    "Battle for Wesnoth": "wesnoth-picker",
+    "Battlesnake": "battlesnake-bot",
+    "ConnectX": "connectx-bot",
+    "Hungry Geese": "hungry-geese-bot",
+    "Lux AI 2021": "lux-ai-2021-bot",
+    "Lux AI S3": "lux-ai-s3-bot",
+    "Mindustry": "mindustry-bot",
+    "Neural MMO": "neural-mmo-bot",
+    "Planet Wars": "planet-wars-bot",
+    "Robocode Tank Royale": "robocode-bot",
+    "Rock Paper Scissors": "rps-bot",
+    "Screeps": "screeps-bot",
+}
+
+
+def completed_games(rows: list, docs: Path) -> list:
+    path = docs / "games" / "catalog.json"
+    if not path.is_file():
+        return rows
+    catalog = json.loads(path.read_text(encoding="utf-8"))
+    by_id = {game["id"]: game for game in catalog["games"]}
+    result = []
+    for row in rows:
+        game = by_id.get(row.get("store") or COMPLETED_IDS.get(row["title"]))
+        if game:
+            cover = game.get("cover_small") or game.get("cover")
+            if cover and not (docs / cover).is_file():
+                cover = game.get("cover")
+            row = dict(row, cover=cover)
+            if game.get("tutorial") or any(m.get("src") for m in game.get("media", [])):
+                row["store"] = game["id"]
+        result.append(row)
+    return result
 
 
 def capsule(r: dict) -> str:
@@ -164,9 +206,12 @@ def page(doc: dict, sections: list, docs: Path) -> str:
                 )
                 nav = f'<a class="btn btn-secondary all" href="planned.html">See all {len(items)} planned games →</a>'
             else:
+                sub = "Concept art for the game now in development." if key == "in_development" else "Concept art for the next games in line."
                 cards = "".join(poster(r) for r in items)
             body = f'<div class="posters">{cards}</div>'
         else:
+            if key == "completed":
+                items = completed_games(items, docs)
             body = f'<div class="row" id="row-{key}">{"".join(capsule(r) for r in items)}</div>'
             nav = (f'<div class="nav"><button aria-label="Scroll left" data-row="row-{key}" data-d="-1">‹</button>'
                    f'<button aria-label="Scroll right" data-row="row-{key}" data-d="1">›</button></div>')  # fmt: skip
