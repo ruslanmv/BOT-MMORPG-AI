@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "devtools/explore"))
-import record  # noqa: E402
+import maze_record as record  # noqa: E402
 from maze import STEP, Maze  # noqa: E402
 
 
@@ -35,10 +35,10 @@ def test_the_final_mazes_are_refused(tmp_path):
     source = (Path(record.__file__)).read_text(encoding="utf-8")
     assert "if hi >= 37000" in source
     sys.modules.setdefault(
-        "world", type(sys)("world")
+        "maze_world", type(sys)("maze_world")
     ).MazeWorld = None  # no game needed for this check
     try:
         with pytest.raises(SystemExit):
             record.main(["--seeds", "36999-37001", "--out", str(tmp_path)])
     finally:
-        sys.modules.pop("world", None)
+        sys.modules.pop("maze_world", None)

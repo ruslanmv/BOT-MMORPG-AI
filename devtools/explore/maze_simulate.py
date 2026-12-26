@@ -3,7 +3,7 @@
 NOT a result of the engine: no pictures, no walking. It only answers "do the map and the choices work, and does memory
 help?" before the slow parts are built. Development seeds only; the final's seeds are refused.
 
-    python devtools/explore/simulate.py --seeds 31001-31100
+    python devtools/explore/maze_simulate.py --seeds 31001-31100
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from maze import Maze, edge  # noqa: E402
-from memory import BACK, STEP, Memory  # noqa: E402
+from maze_memory import BACK, STEP, Memory  # noqa: E402
 
 
 class Senses:

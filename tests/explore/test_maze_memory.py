@@ -7,8 +7,8 @@ import numpy as np
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "devtools/explore"))
-import simulate  # noqa: E402
-from memory import Memory  # noqa: E402
+import maze_simulate as simulate  # noqa: E402
+from maze_memory import Memory  # noqa: E402
 
 E, W, N, S = 0, 1, 2, 3
 LOOK = np.eye(8)

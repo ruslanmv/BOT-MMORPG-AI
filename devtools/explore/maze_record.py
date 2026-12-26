@@ -1,6 +1,6 @@
 """Labelled pictures for the explore engine's eyes: every cell of many mazes, all four ways, a little off centre (dev only).
 
-    python devtools/explore/record.py --seeds 31001-31060 --out .dev-data/explore/train --display :94
+    python devtools/explore/maze_record.py --seeds 31001-31060 --out .dev-data/explore/train --display :94
 
 One npz per maze: pics (N, 90, 160, 3), cell (N, 2), way (N) 0-3 = east, west, north, south, open (N) = corridor ahead,
 ahead (N) = metres to the wall ahead, off (N, 3) = side steps and turn. Labels come from the layout and are used for training and scoring only. Never the final's
@@ -68,7 +68,7 @@ def one(w, maze: Maze, takes: int) -> dict:
 
 
 def main(argv=None) -> int:
-    from world import MazeWorld
+    from maze_world import MazeWorld
 
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--seeds", required=True)

@@ -86,8 +86,8 @@ degrees a second. The referee's true positions go to a separate file the engine 
 6. Baselines and practice runs; freeze; one final; video; publish only if PASS (and only with the owner's OK).
 
 ## Development results (not the final, no game yet)
-`devtools/explore/simulate.py`, maze layouts 31001-31100, made-up noisy senses, no pictures and no walking. It tests only
-the map and the choices (`memory.py`).
+`devtools/explore/maze_simulate.py`, maze layouts 31001-31100, made-up noisy senses, no pictures and no walking. It tests only
+the map and the choices (`maze_memory.py`).
 
 | Simulated senses | With memory | Same senses, no memory |
 |---|---|---|
