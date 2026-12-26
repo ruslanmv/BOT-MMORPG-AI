@@ -64,3 +64,16 @@ Practice wars stopped at 20 minutes, the final allows 30: the next search uses f
 - comparison `final/first_numbers.json` sha256 `889847fda18cf94a5b1fce98a4a8d60615b30c5e9800c31f8350a7699075d3ba` (hand-chosen numbers of the first
   version; no air force, no guns at the base, because that version had none)
 - Seeds 5001-5020, 30 minutes, BARb medium, run once for each.
+
+## Final result (2026-12-26, run once): PASS
+| Player | Wins against BARb medium, seeds 5001-5020 |
+|---|---|
+| **Our bot, frozen** | **13 of 20** |
+| Same bot with the first hand-chosen numbers (no air force) | 2 of 20 |
+
+- Broken wars: 0 and 0. First start position 6 of 10, second 7 of 10.
+- A win takes 12.0 minutes in the middle (10.6 to 18.7).
+- Files: `devtools/bar_commander/final/ours.jsonl`, `comparison.jsonl`.
+- Limits: one map, one opponent, one army. It wins by one plan (about 13 bombers at the enemy commander), not by better
+  tank fights: in most wars it loses more than it destroys. It is a program with learned numbers, not a neural network.
+- With 20 wars the true win rate is uncertain: 13 of 20 fits anything from about 41 % to 85 % (95 % interval).
