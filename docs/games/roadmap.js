@@ -31,7 +31,8 @@ const completed = {
   "Planet Wars": "planet-wars-bot", "Robocode Tank Royale": "robocode-bot",
   "Rock Paper Scissors": "rps-bot", Screeps: "screeps-bot"
 };
-fetch("games/catalog.json").then(response => response.json()).then(({games}) => {
+window.gameCatalogRequest = fetch("games/catalog.json").then(response => response.json());
+window.gameCatalogRequest.then(({games}) => {
   document.querySelectorAll("#completed div.cap").forEach(card => {
     const id = completed[card.querySelector("h3").textContent];
     const game = games.find(g => g.id === id);

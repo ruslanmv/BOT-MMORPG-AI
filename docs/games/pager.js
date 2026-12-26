@@ -153,6 +153,7 @@
   }
 
   function fromHash(scroll, reset) {
+    if (new URLSearchParams(location.search).has("watch")) return;
     if (/game=/.test(location.hash)) return;  // a store page is open: keep the shelves as they are
     var pages = hashPages();
     SHELVES.forEach(function (id) {

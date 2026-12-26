@@ -68,7 +68,9 @@ def page(doc: dict, sections: list, docs: Path) -> str:
 <a href="games.html">Game Library</a><a href="roadmap.html" aria-current="page">Roadmap</a>
 <a class="download" href="https://github.com/ruslanmv/BOT-MMORPG-AI/releases">↓ Download</a>
 </div></nav>
-<main class="wrap"><section class="hero-rm">
+<main class="wrap">
+<section id="watch-panel" aria-label="Watch"><div class="section-inner"></div></section>
+<div id="browse"><section class="hero-rm">
 <h1>Game roadmap</h1><p>Follow each game from planning to offline testing and release. Plans can change.</p>
 <div class="stats">{stats}</div>
 <a class="spot" href="games.html?watch=flightgear-play">
@@ -79,7 +81,9 @@ def page(doc: dict, sections: list, docs: Path) -> str:
 {"".join(shelves)}
 <footer style="text-align:center;padding:40px 20px;color:var(--text-dim);font-size:14px">Games belong to their creators and are never bundled. Plans can change.
 <br><a href="index.html">Home</a> &middot; <a href="games.html">Game Library</a> &middot; <a href="https://github.com/ruslanmv/BOT-MMORPG-AI">GitHub</a></footer>
-</main>
+</div></main>
+<script src="games/gallery.js" defer></script>
 <script src="games/roadmap.js" defer></script>
+<script src="games/store.js" defer></script>
 </body></html>
 """

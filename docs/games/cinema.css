@@ -201,3 +201,7 @@ section{margin:26px 0}
   .selectors{flex-wrap:wrap}
   #featured{margin:16px 0 20px}
 }
+
+.player{position:relative}
+.player .play-sound{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:auto;height:auto;white-space:nowrap}
+.store .rail{display:flex;overflow:auto;scroll-snap-type:x mandatory}
