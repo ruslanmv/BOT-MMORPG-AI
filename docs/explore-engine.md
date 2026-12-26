@@ -124,3 +124,15 @@ drift are still made up:
 
 Only 2 mazes, so this says "the idea works", not how good it is. The real check uses 60 training mazes and the 10 check
 mazes. Still to build: walking by picture alone inside the game.
+
+### First run inside the game (2026-12-26, one training maze, 60 seconds)
+`maze_play.py`: picture in, keys and mouse out, no help. It explored **8 places in 60 seconds** and drew a map, but the
+map had 12 places instead of 8 and one of them was mixed up. It stood **almost a metre off the middle** (0.96 m on
+average), pressed against walls. Causes: the training pictures were taken at most 0.4 m off the middle, so near a wall
+the eyes said 1.1 m instead of 0.3 m; and one open way counted as blocked, because distances far away were trusted too
+much. Changed: pictures from wall to wall (mazes 31026 and up), the eyes learn distances as a logarithm (exact near
+walls), and only distances under 7 m are used to steer. A run at the destination test comes after the new training.
+
+Each stop takes about 4 seconds now (looking four ways, one decision, one corridor). The rule asks for 10 decisions a
+second while walking; the walking is still a hand-written rule and its learned replacement is not built yet.
+

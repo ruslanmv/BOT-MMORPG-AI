@@ -1,0 +1,306 @@
+"""The explore engine plays: picture in, keys and mouse out, its own map in between (docs/explore-engine.md).
+
+    python devtools/explore/maze_play.py --eyes eyes.pt --seeds 31101-31103 --out .dev-data/explore/play --display :95
+
+``Explorer`` gets the game picture, its own key presses and mouse turns, and nothing else. It stops at every place, looks
+all four ways, asks its memory where to go, and walks one corridor. Walking is a hand-written rule for now: hold W for
+one corridor (they are all 3 m here), then correct with the wall distances its eyes report. ``referee`` is the only part
+that knows positions; it starts the run, ends it at the destination and scores it.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE.parent / "luanti_wood")]
+from maze_memory import BACK, STEP, Memory  # noqa: E402
+
+TURN = (
+    0.0,
+    180.0,
+    -90.0,
+    90.0,
+)  # its own compass: "east" is where it looked at the start; degrees to the right
+RIGHT = (3, 2, 0, 1)  # which way is on its right when it looks east, west, north, south
+CORRIDOR, SPEED, TO_WALL = (
+    3.0,
+    4.0,
+    1.0,
+)  # metres per corridor, walking speed, middle of a place to its wall
+TRUST = 7.0  # further away the eyes judge distances too roughly to steer by
+
+
+def off_middle(metres: float) -> float:
+    """How far it stands from the middle of the place, seen from one wall: + = too close to that wall."""
+    k = max(0, round((metres - TO_WALL) / CORRIDOR))
+    return TO_WALL + CORRIDOR * k - metres
+
+
+class Explorer:
+    def __init__(self, game, eyes, memory=True, seed=0, say=None):
+        from player import Hand
+
+        self.g, self.eyes, self.mem = (
+            game,
+            eyes,
+            Memory(alike=0.70, goal_alike=0.75) if memory else None,
+        )
+        self.hand, self.rnd, self.say = (
+            Hand(game, pitch=0.0),
+            np.random.default_rng(seed),
+            say or (lambda **k: None),
+        )
+        self.face, self.last, self.looks = 0, None, 0
+        self.hand.start()
+
+    # ------------------------------------------------------------------ eyes and hands
+    def see(self):
+        """One glance: look vector, open ahead, metres to the wall."""
+        import torch
+        from maze_eyes import tensor
+        from PIL import Image
+
+        pic = np.asarray(
+            Image.fromarray(self.g.shot()).resize((160, 90), Image.BILINEAR)
+        )
+        with torch.no_grad():
+            e, o, m = self.eyes(tensor(pic[None]))
+        self.looks += 1
+        return e[0].numpy(), bool(o[0] > 0), math.exp(float(m[0]))
+
+    def turn(self, way: int):
+        yaw = self.hand.now()[0]
+        want = TURN[way] + 360 * round((yaw - TURN[way]) / 360)  # the short way round
+        self.hand.aim(want, 0.0)
+        t = time.time()
+        while abs(self.hand.gap()[0]) > 0.6 and time.time() - t < 2:
+            time.sleep(0.01)
+        time.sleep(0.14)  # until the game shows it
+        self.face = way
+
+    def hold(self, key: str, metres: float):
+        self.g.key_down(key)
+        time.sleep(max(0.05, metres / SPEED + 0.03))
+        self.g.key_up(key)
+
+    # ------------------------------------------------------------------ one place, one corridor
+    def around(self):
+        """Look all four ways, starting where it already looks."""
+        got = {}
+        order = [self.face, RIGHT[self.face], BACK[self.face], RIGHT[BACK[self.face]]]
+        for way in order:
+            self.turn(way)
+            got[way] = self.see()
+        emb = np.concatenate([got[w][0] for w in range(4)])
+        return emb, [w for w in range(4) if got[w][1]], [got[w][2] for w in range(4)]
+
+    def side_step(self, way: int, metres):
+        """Back to the middle of the corridor it wants to take, judged by the nearer side wall."""
+        r, left = RIGHT[way], BACK[RIGHT[way]]
+        near = r if metres[r] <= metres[left] else left
+        off = off_middle(metres[near])
+        if metres[near] < TRUST and abs(off) > 0.2:
+            towards_right = (near == left) == (off > 0)
+            self.hold("d" if towards_right else "a", min(abs(off), 1.0))
+
+    def walk(self, way: int, metres) -> bool:
+        """One corridor. False when the way is closed."""
+        self.turn(way)
+        self.side_step(way, metres)
+        _e, is_open, before = self.see()
+        if not is_open:
+            return False
+        back = metres[BACK[way]]
+        off = (
+            -off_middle(before)
+            if before < TRUST
+            else off_middle(back)
+            if back < TRUST
+            else 0.0
+        )
+        self.hold("w", CORRIDOR + max(-1.2, min(1.2, off)))
+        time.sleep(0.15)
+        after = self.see()[2]
+        return not (before < TRUST and after > before - 1.2)
+
+    def step(self) -> str:
+        """Look, remember, decide, walk one corridor."""
+        emb, ways, metres = self.here = getattr(self, "next", None) or self.around()
+        self.next = None
+        if self.mem is not None:
+            if self.mem.at is None or self.mem.came is not None:
+                self.mem.arrive(
+                    emb, ways, STEP[self.last] if self.last is not None else (0, 0)
+                )
+            way, why = self.mem.decide()
+        else:
+            pick = (
+                [w for w in ways if self.last is None or w != BACK[self.last]]
+                or ways
+                or [0, 1, 2, 3]
+            )
+            way, why = int(self.rnd.choice(pick)), "no map: any open way"
+        self.say(
+            event="decision",
+            why=why,
+            way=way,
+            ways=ways,
+            metres=[round(x, 1) for x in metres],
+        )
+        if way is None:
+            return why
+        if self.mem is not None:
+            self.mem.leave(way)
+        if self.walk(way, metres):
+            self.last = way
+        else:
+            if self.mem is not None:
+                self.mem.blocked()
+            self.next, self.last = self.here, None
+            self.say(event="blocked", way=way)
+        return why
+
+    def goal(self, picture):
+        """The destination picture, seen by its own eyes."""
+        import torch
+        from maze_eyes import tensor
+
+        with torch.no_grad():
+            self.mem is not None and self.mem.set_goal(
+                self.eyes(tensor(picture[None]))[0][0].numpy()
+            )
+
+    def stop(self):
+        self.hand.live = False
+        self.g.release_all()
+
+
+def referee(
+    w, eyes, maze, memory: bool, seconds: float, explore: float, out: Path
+) -> dict:
+    """Start, hand over the destination picture after ``explore`` seconds, end at the destination, score."""
+    from PIL import Image
+
+    rnd = np.random.default_rng(maze.seed)
+    way = int(
+        rnd.choice(
+            [
+                d
+                for d, (dx, dy) in enumerate(STEP)
+                if (maze.goal[0] + dx, maze.goal[1] + dy) in maze.open(maze.goal)
+            ]
+        )
+    )
+    w.put(maze.goal, way)
+    time.sleep(0.6)
+    picture = np.asarray(Image.fromarray(w.shot()).resize((160, 90), Image.BILINEAR))
+    w.put(maze.start, int(rnd.integers(4)))
+    time.sleep(0.6)
+    log = open(out / f"{maze.seed}-{'map' if memory else 'nomap'}.jsonl", "w")
+    t0, told, seen, off, places = time.time(), False, set(), [], {}
+
+    def say(**k):
+        log.write(json.dumps({"t": round(time.time() - t0, 2), **k}) + "\n")
+
+    p = Explorer(w, eyes, memory, maze.seed, say)
+    reached, wrong, end = None, 0, "time"
+    try:
+        while (t := time.time() - t0) < seconds:
+            pos, cell = (
+                w.ask("where"),
+                w.cell(),
+            )  # the referee's own look; the player never gets it
+            mx, mz = maze.centre(cell) if cell else (pos["x"], pos["z"])
+            off.append(math.hypot(pos["x"] - mx, pos["z"] - mz))
+            seen.add(cell)
+            log.write(
+                json.dumps(
+                    {
+                        "t": round(t, 2),
+                        "referee": {
+                            "x": round(pos["x"], 2),
+                            "z": round(pos["z"], 2),
+                            "cell": cell,
+                        },
+                    }
+                )
+                + "\n"
+            )
+            if told and cell == maze.goal:
+                reached, end = round(t - explore, 1), "reached"
+                break
+            if not told and t >= explore:
+                told = True
+                p.goal(picture)
+            why = p.step()
+            if memory:
+                wrong += (
+                    places.setdefault(p.mem.at, cell) != cell
+                )  # one place of its map = one real place?
+            if why == "everything explored":
+                end = why
+                break
+    finally:
+        p.stop()
+        log.close()
+    t = time.time() - t0
+    return {"maze": maze.seed, "map": memory, "end": end, "reached_after_s": reached, "seconds": round(t), "cells_seen": len(seen), "places_on_map": len(p.mem.places) if memory else None,
+            "place_mixups": wrong if memory else None, "off_middle_m": round(float(np.mean(off)), 2), "stops": len(off)}  # fmt: skip
+
+
+def main(argv=None) -> int:
+    import torch
+    from maze import Maze
+    from maze_eyes import Eyes
+    from maze_world import MazeWorld
+
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--eyes", required=True)
+    ap.add_argument("--seeds", required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--seconds", type=float, default=300)
+    ap.add_argument(
+        "--explore",
+        type=float,
+        default=120,
+        help="seconds before it gets the destination picture",
+    )
+    ap.add_argument(
+        "--no-map", action="store_true", help="the same eyes and legs without memory"
+    )
+    ap.add_argument("--display", default=":95")
+    a = ap.parse_args(argv)
+    lo, _, hi = a.seeds.partition("-")
+    seeds = range(int(lo), int(hi or lo) + 1)
+    if seeds[-1] >= 37000:
+        raise SystemExit("37xxx are the final's mazes: played once, by the final only")
+    torch.set_num_threads(1)
+    eyes = Eyes().eval()
+    eyes.load_state_dict(torch.load(a.eyes, weights_only=True))
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="explore-play-") as tmp:
+        with MazeWorld(
+            tmp, Maze(seeds[0]), display=a.display, port=30000 + int(a.display[1:])
+        ) as w:
+            for s in seeds:
+                w.build(Maze(s))
+                time.sleep(1.5)
+                r = referee(w, eyes, w.maze, not a.no_map, a.seconds, a.explore, out)
+                print(json.dumps(r), flush=True)
+                with open(out / "results.jsonl", "a") as f:
+                    f.write(json.dumps(r) + "\n")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

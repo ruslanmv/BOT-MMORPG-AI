@@ -45,10 +45,15 @@ class Eyes(nn.Module):
     def forward(self, x):
         h = self.body(x)
         w = self.ways(h)
-        return F.normalize(self.look(h), dim=1), w[:, 0], w[:, 1]
+        return (
+            F.normalize(self.look(h), dim=1),
+            w[:, 0],
+            w[:, 1],
+        )  # metres as a logarithm: exact near walls
 
 
 def tensor(pics: np.ndarray) -> torch.Tensor:
+    pics = np.array(pics)  # a copy: pictures from the screen are read-only
     return (
         torch.from_numpy(np.ascontiguousarray(pics))
         .permute(0, 3, 1, 2)
@@ -110,7 +115,7 @@ def train(a) -> int:
                 o, torch.from_numpy(d["open"][v]).float()
             )
             far = F.smooth_l1_loss(
-                m, torch.from_numpy(np.minimum(d["ahead"][v], FAR)).float() / 4
+                m, torch.from_numpy(np.log(np.clip(d["ahead"][v], 0.2, FAR))).float()
             )
             loss = same + wide + far
             opt.zero_grad()
@@ -140,12 +145,12 @@ def look(net: Eyes, d: dict):
     return (
         e.reshape(-1, q, 4 * e.shape[1]) / 2,
         o.reshape(-1, q, 4) > 0,
-        m.reshape(-1, q, 4) * 4,
+        np.exp(m.reshape(-1, q, 4)),
     )
 
 
 def measure(net: Eyes, data: list) -> dict:
-    same, other, top, opened, metres = [], [], [], [], []
+    same, other, top, opened, metres, near = [], [], [], [], [], []
     for d in data:
         e, o, m = look(net, d)
         s = (
@@ -155,11 +160,14 @@ def measure(net: Eyes, data: list) -> dict:
         other.append((s - 9 * np.eye(len(s))).max(1))
         top.append(s.argmax(1) == np.arange(len(s)))
         opened.append((o == d["open"].reshape(o.shape)).ravel())
-        metres.append(np.abs(m - np.minimum(d["ahead"], FAR).reshape(m.shape)).ravel())
+        true = np.minimum(d["ahead"], FAR).reshape(m.shape)
+        metres.append(np.abs(m - true).ravel())
+        near.append(np.abs(m - true)[true < 7])
     same, other = np.concatenate(same), np.concatenate(other)
     return {"places": len(same), "recognised_first": round(float(np.concatenate(top).mean()), 4),
             "same_place_match_5pct": round(float(np.quantile(same, 0.05)), 3), "best_other_match_95pct": round(float(np.quantile(other, 0.95)), 3),
-            "way_open_right": round(float(np.concatenate(opened).mean()), 4), "metres_off_mean": round(float(np.concatenate(metres).mean()), 2)}  # fmt: skip
+            "way_open_right": round(float(np.concatenate(opened).mean()), 4), "metres_off_mean": round(float(np.concatenate(metres).mean()), 2),
+            "metres_off_under_7m": round(float(np.concatenate(near).mean()), 3)}  # fmt: skip
 
 
 def main(argv=None) -> int:
