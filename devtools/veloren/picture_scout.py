@@ -78,10 +78,7 @@ def main(argv=None) -> int:
     gentle.begin("route scouting")
     server = q.Server(a.seed, a.port, Path(a.root) / f"w{a.seed}")
     try:
-        with (
-            pe.Window(a.port, "looker", Path(a.home), out / "client.log") as w,
-            open(out / "scout.jsonl", "a", encoding="utf-8") as log,
-        ):
+        with pe.Window(a.port, "looker", Path(a.home), out / "client.log") as w, open(out / "scout.jsonl", "a", encoding="utf-8") as log:  # fmt: skip
             f = pe.wait_until_in_game(w, 90)
             if f is None:
                 raise SystemExit("the window did not get into the game")

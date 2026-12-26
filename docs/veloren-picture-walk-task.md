@@ -8,7 +8,8 @@ measured. Our quest network gets the ground heights from the game, which other g
 **Rule, written 2026-12-26 before any recording or training**
 - **Controls:** W A S D, space and mouse turns through our own patched client (`devtools/veloren/pilot/`). The map,
   position and path finder are used only to record the teacher, to correct training runs and to score.
-- **Route:** one fixed route of 60-120 s in practice world 1101, from a town along a path. Chosen by the teacher being
+- **Route:** one fixed route of 30-120 s in practice world 1103 (changed from 1101 and 60 s before any
+  training, see the log), from a town along a path. Chosen by the teacher being
   able to walk it, not by how well the AI does.
 - **Training:** any number of runs on that route, including runs that start wrong or are pushed off the path.
 - **Two simple players to beat:** hold W and never turn; and the best single fixed turn.
@@ -23,3 +24,7 @@ measured. Our quest network gets the ground heights from the game, which other g
 - 2026-12-26 01:45: the patched client works on the first run: 10.1 pictures a second in a hidden window, W walked 16.9 m
   in 5 s, a mouse turn of 0.5 turned the camera by 0.5 both ways, no drift while standing, GPU 64 C, the PC's own mouse
   untouched. Building it needed the real window icon from the installed game (a light checkout holds placeholders).
+- 2026-12-26 02:05, **world changed before any recording or training:** in world 1101 the teacher arrived in only 3 of 8
+  directions (180 m) and most pictures were nearly black (dense jungle). A look at the other practice worlds: 1102 starts
+  in an arena, 1104 in a fight, 1105 and 1106 in snow without a path; 1103 is bright, with a wide brown path. The
+  teacher walks 180 m in about 25-35 s here, so a route of 60 s would be very long: the lower limit is now 30 s.
