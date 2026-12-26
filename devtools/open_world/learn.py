@@ -69,10 +69,16 @@ class Walker(nn.Module):
         return float(TURNS[int(t.argmax())]), bool(k[0] > 0.5), bool(k[1] > 0.5)
 
 
-def load(dirs):
+def load(dirs, only_arrived=False):
     eps = []
     for d in dirs:
+        good = None
+        if only_arrived and (Path(d) / "results.jsonl").exists():  # learn only from walks that reached the marker
+            rows = [json.loads(x) for x in (Path(d) / "results.jsonl").read_text().splitlines() if x.strip()]
+            good = {f"{r['seed']}-{r['take']}" for r in rows if r.get("arrived")}
         for p in sorted(Path(d).glob("*.npz")):
+            if good is not None and p.stem not in good:
+                continue
             z = np.load(p, allow_pickle=False)
             if len(z["acts"]) >= CLIP:
                 eps.append((z["pics"], z["acts"]))
@@ -83,7 +89,7 @@ def cmd_train(a):
     torch.set_num_threads(a.threads)
     torch.manual_seed(a.seed)
     rnd = random.Random(a.seed)
-    eps = load(a.lessons.split(","))
+    eps = load(a.lessons.split(","), a.only_arrived)
     net = Walker()
     if a.init:
         net.load_state_dict(torch.load(a.init, weights_only=True))
@@ -140,6 +146,7 @@ def main() -> int:
     ap.add_argument("--out", required=True)
     ap.add_argument("--epochs", type=int, default=8)
     ap.add_argument("--init")
+    ap.add_argument("--only-arrived", action="store_true", help="skip lessons whose walk did not reach the marker")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--threads", type=int, default=2)
     a = ap.parse_args()
