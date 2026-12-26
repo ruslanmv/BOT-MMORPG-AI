@@ -136,6 +136,14 @@ def cmd_train(a):
             ),
             flush=True,
         )
+        out = Path(
+            a.out
+        )  # save after every round: a machine restart loses at most one round
+        out.mkdir(parents=True, exist_ok=True)
+        torch.save(net.state_dict(), out / "checkpoint.pt")
+        (out / "checkpoint.json").write_text(
+            json.dumps({"epoch": ep + 1, "of": a.epochs})
+        )
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     torch.save(net.state_dict(), out / "model.pt")
