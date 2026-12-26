@@ -4,6 +4,7 @@ bot-ai list                    games and models in one go
 bot-ai list --games            every game and what works for it here
 bot-ai list --models           ready-made AIs (online) and, with --data-root, the ones on this PC
 bot-ai evaluate --game mission_sim --agent teacher --mission farm --episodes 5
+bot-ai mission "collect 10 herbs in 5 minutes" [--run --agent teacher]   a mission in plain words
 bot-ai play --game supertuxkart     how to let that AI play (the app's ▶ Play does it; this never presses keys)
 """
 
@@ -28,6 +29,10 @@ def main(argv=None) -> int:
     ev.add_argument("--agent", default="teacher")
     ev.add_argument("--mission", default="farm", choices=["farm", "fight", "travel"])
     ev.add_argument("--episodes", type=int, default=5)
+    mi = sub.add_parser("mission")
+    mi.add_argument("words")
+    mi.add_argument("--run", action="store_true", help="run it in our mission world")
+    mi.add_argument("--agent", default="teacher")
     pl = sub.add_parser("play")
     pl.add_argument("--game", required=True)
     a = ap.parse_args(argv)
@@ -43,6 +48,32 @@ def main(argv=None) -> int:
             out = Agent.load(a.agent).evaluate(
                 Environment.load(a.game), episodes=a.episodes, mission=a.mission
             )
+        elif a.cmd == "mission":
+            from bot_mmorpg.plugins.mission.words import describe, parse
+
+            rd = parse(a.words)
+            out = {"said": rd.said, "understood": describe(rd.spec) if rd.ok else None, "problems": rd.problems,
+                   "notes": rd.notes}  # fmt: skip
+            if rd.ok and a.run:
+                from bot_mmorpg.plugins.mission.manager import MissionManager
+
+                rep = (
+                    MissionManager().run(rd.spec, Agent.load(a.agent).player).to_dict()
+                )
+                out["result"] = {
+                    k: rep[k]
+                    for k in (
+                        "completed",
+                        "progress",
+                        "target",
+                        "attempts",
+                        "steps",
+                        "status",
+                    )
+                }
+            if not rd.ok:
+                print(json.dumps(out, indent=1, ensure_ascii=False))
+                return 2
         else:
             env = Environment.load(a.game)
             out = {"game": env.name, "supports": env.supports,

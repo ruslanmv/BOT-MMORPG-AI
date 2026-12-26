@@ -64,3 +64,14 @@ def test_a_word_mission_runs_in_the_mission_world():
     r = parse("walk to 2 flags")
     rep = M.MissionManager().run(r.spec, P.Teacher()).to_dict()
     assert rep["completed"] and rep["budget_violations"] == 0
+
+
+def test_bot_ai_mission_command(capsys):
+    from bot_mmorpg.engine import cli
+
+    assert cli.main(["mission", "beat 2 monsters", "--run"]) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert (
+        out["understood"].startswith("Beat 2 monsters") and out["result"]["completed"]
+    )
+    assert cli.main(["mission", "buy wood"]) == 2
