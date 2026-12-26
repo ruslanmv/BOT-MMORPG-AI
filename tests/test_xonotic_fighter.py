@@ -337,3 +337,20 @@ def test_the_report_adds_up_every_player(tmp_path):
     (t,) = rp.table([row, {**row, "kills": 0, "answer_ms": [4.0, 9.0]}])
     assert (t["kills"], t["deaths"], t["kills_a_minute"]) == (3, 4, 1.0)
     assert t["damage_on_allies"] == 0.1 and t["answer_ms_p95_worst"] == 9.0
+
+
+def test_the_film_knows_what_was_seen_at_every_frame():
+    import pytest
+
+    np = pytest.importorskip("numpy")
+    _env()
+    fi = importlib.import_module("film")
+    lines = fi.events(120, 0.5, [0.0, 0.1, 0.2], ["a", "b", "c"], 60)
+    assert [x["frame"] for x in lines] == list(range(120))
+    assert lines[29]["answer"] is None and lines[31]["answer"] == "a"
+    assert lines[37]["answer"] == "b" and lines[50]["answer"] == "c" and lines[60]["answer"] is None  # fmt: skip
+    film = np.random.default_rng(0).integers(0, 255, (300, 45, 80)).astype(np.uint8)
+    times = [i * 0.1 for i in range(20)]
+    small = [film[42 + round(t * 60)].astype(np.float32) for t in times]
+    assert fi.match_pictures(film, times, small, 60) == 42 / 60
+    assert fi.grey(np.full((180, 320, 3), 100, np.uint8)).shape == (45, 80)

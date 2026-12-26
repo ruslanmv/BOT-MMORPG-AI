@@ -85,6 +85,7 @@ class Motor:
         self.team = None
         self.target = None
         self.clear_last_frame = False
+        self.view = []  # everybody found in the last picture, for the videos
         self.walk = fighter.Fighter(self.seed)
 
     def neutral(self):
@@ -130,6 +131,7 @@ class Motor:
         fused = decode(out.fused[0], team)
         if local is None or fused is None:
             return self.neutral()
+        self.view = fused
         self.team, self.state, self.stamp = team, out.memory.detach(), stamp
         options = [
             d for d in fused if d.confidence >= 0.65 and d.enemy >= 0.85 and d.h >= 0.03
