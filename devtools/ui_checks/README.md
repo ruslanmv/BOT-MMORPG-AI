@@ -17,6 +17,7 @@ OUT=/tmp/ui-checks node devtools/ui_checks/readme_shots.js http://127.0.0.1:8798
 | `bridge.js` | Shared helper: opens the UI with `window.__TAURI__.invoke('premium_api')` forwarded to the sidecar |
 | `premium_sidecar.py` | Minimal sidecar app with the `/premium/*` router (`ROOT TOKEN PORT`) |
 | `label_sidecar.py` | Sidecar variant used for the labelling screen |
+| `launcher_shots.js` | README pictures of the launcher with example data: Dashboard, Teach, Run Bot, Settings (OllaBridge pairing and model choice). Run with `CLEAN_SHOTS=1` |
 | `readme_shots.js` | README pictures: Premium steps 1-3 + a real training run + ModelHub store (Test worlds) |
 | `mstore.js` | ModelHub → Download models end to end (search, filters, details, download, Try it); extra arg: an image |
 | `tabs.js` | Screenshot of every original tab (regression check) |
