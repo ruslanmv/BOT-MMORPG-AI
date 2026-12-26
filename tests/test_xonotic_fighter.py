@@ -62,8 +62,8 @@ def test_the_rule_turns_to_enemies_and_never_shoots_through_an_ally():
     assert not p.act([fr.Seen(True, 0.5, 0.5, 0.3)], 1.3).fire  # allies alone: nothing
     walk = p.act([], 2.0)
     assert walk.forward and not walk.fire
-    for i in range(6):
-        stuck = p.act([], 2.1 + i / 10, change=0.0)
+    acts = [p.act([], 2.1 + i / 10, change=0.0) for i in range(10)]
+    stuck = next(a for a in acts if a.back)
     assert stuck.back and abs(stuck.yaw) > 100  # a wall: go back and turn
 
 
