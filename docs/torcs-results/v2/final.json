@@ -1,0 +1,1874 @@
+{
+ "verdict": "FAIL",
+ "tracks": 27,
+ "finished": 27,
+ "faster_than_untrained": 26,
+ "not_faster": [
+  "ole-road-1"
+ ],
+ "game_tracks_beating_3_of_4": 6,
+ "new_tracks_beating_3_of_4": 20,
+ "beaten": {
+  "aalborg": [
+   "berniw",
+   "bt",
+   "inferno",
+   "olethros"
+  ],
+  "brondehach": [
+   "berniw",
+   "bt",
+   "inferno",
+   "olethros"
+  ],
+  "e-track-2": [
+   "berniw",
+   "bt",
+   "inferno",
+   "olethros"
+  ],
+  "e-track-6": [
+   "berniw",
+   "bt",
+   "inferno",
+   "olethros"
+  ],
+  "g-track-1": [
+   "berniw",
+   "bt",
+   "inferno",
+   "olethros"
+  ],
+  "ole-road-1": [
+   "bt",
+   "olethros"
+  ],
+  "street-1": [
+   "berniw",
+   "bt",
+   "inferno",
+   "olethros"
+  ],
+  "gen-9001": [
+   "berniw",
+   "bt",
+   "inferno",
+   "olethros"
+  ],
+  "gen-9002": [
+   "berniw",
+   "bt",
+   "inferno",
+   "olethros"
+  ],
+  "gen-9003": [
+   "berniw",
+   "bt",
+   "inferno",
+   "olethros"
+  ],
+  "gen-9004": [
+   "berniw",
+   "bt",
+   "inferno",
+   "olethros"
+  ],
+  "gen-9005": [
+   "berniw",
+   "bt",
+   "inferno",
+   "olethros"
+  ],
+  "gen-9006": [
+   "berniw",
+   "bt",
+   "inferno",
+   "olethros"
+  ],
+  "gen-9007": [
+   "berniw",
+   "bt",
+   "inferno",
+   "olethros"
+  ],
+  "gen-9008": [
+   "berniw",
+   "bt",
+   "inferno",
+   "olethros"
+  ],
+  "gen-9009": [
+   "berniw",
+   "bt",
+   "inferno",
+   "olethros"
+  ],
+  "gen-9010": [
+   "berniw",
+   "bt",
+   "inferno"
+  ],
+  "gen-9011": [
+   "berniw",
+   "bt",
+   "inferno",
+   "olethros"
+  ],
+  "gen-9012": [
+   "berniw",
+   "bt",
+   "inferno",
+   "olethros"
+  ],
+  "gen-9013": [
+   "berniw",
+   "bt",
+   "inferno",
+   "olethros"
+  ],
+  "gen-9014": [
+   "berniw",
+   "bt",
+   "inferno",
+   "olethros"
+  ],
+  "gen-9015": [
+   "berniw",
+   "bt",
+   "inferno",
+   "olethros"
+  ],
+  "gen-9016": [
+   "berniw",
+   "bt",
+   "inferno",
+   "olethros"
+  ],
+  "gen-9017": [
+   "berniw",
+   "bt",
+   "inferno",
+   "olethros"
+  ],
+  "gen-9018": [
+   "berniw",
+   "bt",
+   "inferno",
+   "olethros"
+  ],
+  "gen-9019": [
+   "berniw",
+   "bt",
+   "inferno",
+   "olethros"
+  ],
+  "gen-9020": [
+   "berniw",
+   "bt",
+   "inferno",
+   "olethros"
+  ]
+ },
+ "new_tracks": [
+  "gen-9001",
+  "gen-9002",
+  "gen-9003",
+  "gen-9004",
+  "gen-9005",
+  "gen-9006",
+  "gen-9007",
+  "gen-9008",
+  "gen-9009",
+  "gen-9010",
+  "gen-9011",
+  "gen-9012",
+  "gen-9013",
+  "gen-9014",
+  "gen-9015",
+  "gen-9016",
+  "gen-9017",
+  "gen-9018",
+  "gen-9019",
+  "gen-9020"
+ ],
+ "ours": {
+  "aalborg": {
+   "track": "aalborg",
+   "why": "finished",
+   "laps": 3,
+   "dist": 7762.7,
+   "length": 2587,
+   "time": 227.528,
+   "damage": 0,
+   "off": 7.62,
+   "best": 74.526,
+   "top_kmh": 225
+  },
+  "brondehach": {
+   "track": "brondehach",
+   "why": "finished",
+   "laps": 3,
+   "dist": 11758.6,
+   "length": 3919,
+   "time": 237.328,
+   "damage": 12,
+   "off": 0.0,
+   "best": 77.46,
+   "top_kmh": 255
+  },
+  "e-track-2": {
+   "track": "e-track-2",
+   "why": "finished",
+   "laps": 3,
+   "dist": 16142.4,
+   "length": 5380,
+   "time": 348.568,
+   "damage": 0,
+   "off": 0.0,
+   "best": 114.168,
+   "top_kmh": 265
+  },
+  "e-track-6": {
+   "track": "e-track-6",
+   "why": "finished",
+   "laps": 3,
+   "dist": 13324.1,
+   "length": 4441,
+   "time": 256.828,
+   "damage": 0,
+   "off": 0.0,
+   "best": 83.736,
+   "top_kmh": 260
+  },
+  "g-track-1": {
+   "track": "g-track-1",
+   "why": "finished",
+   "laps": 3,
+   "dist": 6173.1,
+   "length": 2057,
+   "time": 119.34,
+   "damage": 0,
+   "off": 0.0,
+   "best": 38.326,
+   "top_kmh": 251
+  },
+  "ole-road-1": {
+   "track": "ole-road-1",
+   "why": "finished",
+   "laps": 3,
+   "dist": 18849.5,
+   "length": 6282,
+   "time": 358.108,
+   "damage": 1182,
+   "off": 11.18,
+   "best": 109.724,
+   "top_kmh": 292
+  },
+  "street-1": {
+   "track": "street-1",
+   "why": "finished",
+   "laps": 3,
+   "dist": 11469.6,
+   "length": 3823,
+   "time": 238.188,
+   "damage": 0,
+   "off": 0.12,
+   "best": 77.902,
+   "top_kmh": 277
+  },
+  "gen-9001": {
+   "track": "gen-9001",
+   "why": "finished",
+   "laps": 3,
+   "dist": 5292.7,
+   "length": 1764,
+   "time": 112.234,
+   "damage": 0,
+   "off": 0.0,
+   "best": 35.836,
+   "top_kmh": 238
+  },
+  "gen-9002": {
+   "track": "gen-9002",
+   "why": "finished",
+   "laps": 3,
+   "dist": 8761.5,
+   "length": 2920,
+   "time": 187.048,
+   "damage": 8,
+   "off": 0.0,
+   "best": 61.162,
+   "top_kmh": 253
+  },
+  "gen-9003": {
+   "track": "gen-9003",
+   "why": "finished",
+   "laps": 3,
+   "dist": 8049.0,
+   "length": 2682,
+   "time": 176.108,
+   "damage": 54,
+   "off": 0.0,
+   "best": 57.136,
+   "top_kmh": 271
+  },
+  "gen-9004": {
+   "track": "gen-9004",
+   "why": "finished",
+   "laps": 3,
+   "dist": 7051.8,
+   "length": 2350,
+   "time": 138.368,
+   "damage": 0,
+   "off": 0.0,
+   "best": 44.92,
+   "top_kmh": 257
+  },
+  "gen-9005": {
+   "track": "gen-9005",
+   "why": "finished",
+   "laps": 3,
+   "dist": 11246.0,
+   "length": 3748,
+   "time": 218.508,
+   "damage": 54,
+   "off": 0.24,
+   "best": 71.586,
+   "top_kmh": 270
+  },
+  "gen-9006": {
+   "track": "gen-9006",
+   "why": "finished",
+   "laps": 3,
+   "dist": 7167.7,
+   "length": 2389,
+   "time": 126.49,
+   "damage": 21,
+   "off": 0.0,
+   "best": 40.256,
+   "top_kmh": 271
+  },
+  "gen-9007": {
+   "track": "gen-9007",
+   "why": "finished",
+   "laps": 3,
+   "dist": 7130.2,
+   "length": 2376,
+   "time": 119.714,
+   "damage": 16,
+   "off": 0.0,
+   "best": 38.042,
+   "top_kmh": 271
+  },
+  "gen-9008": {
+   "track": "gen-9008",
+   "why": "finished",
+   "laps": 3,
+   "dist": 8165.0,
+   "length": 2721,
+   "time": 134.568,
+   "damage": 0,
+   "off": 0.0,
+   "best": 42.988,
+   "top_kmh": 288
+  },
+  "gen-9009": {
+   "track": "gen-9009",
+   "why": "finished",
+   "laps": 3,
+   "dist": 10047.9,
+   "length": 3349,
+   "time": 200.948,
+   "damage": 68,
+   "off": 0.6,
+   "best": 65.656,
+   "top_kmh": 258
+  },
+  "gen-9010": {
+   "track": "gen-9010",
+   "why": "finished",
+   "laps": 3,
+   "dist": 17335.3,
+   "length": 5778,
+   "time": 290.868,
+   "damage": 257,
+   "off": 0.0,
+   "best": 95.43,
+   "top_kmh": 294
+  },
+  "gen-9011": {
+   "track": "gen-9011",
+   "why": "finished",
+   "laps": 3,
+   "dist": 5756.0,
+   "length": 1918,
+   "time": 116.986,
+   "damage": 0,
+   "off": 0.0,
+   "best": 37.594,
+   "top_kmh": 234
+  },
+  "gen-9012": {
+   "track": "gen-9012",
+   "why": "finished",
+   "laps": 3,
+   "dist": 16667.5,
+   "length": 5555,
+   "time": 293.828,
+   "damage": 0,
+   "off": 0.0,
+   "best": 96.286,
+   "top_kmh": 268
+  },
+  "gen-9013": {
+   "track": "gen-9013",
+   "why": "finished",
+   "laps": 3,
+   "dist": 12365.5,
+   "length": 4121,
+   "time": 216.328,
+   "damage": 0,
+   "off": 0.0,
+   "best": 70.576,
+   "top_kmh": 277
+  },
+  "gen-9014": {
+   "track": "gen-9014",
+   "why": "finished",
+   "laps": 3,
+   "dist": 6049.5,
+   "length": 2016,
+   "time": 132.828,
+   "damage": 0,
+   "off": 0.0,
+   "best": 42.49,
+   "top_kmh": 260
+  },
+  "gen-9015": {
+   "track": "gen-9015",
+   "why": "finished",
+   "laps": 3,
+   "dist": 6185.1,
+   "length": 2061,
+   "time": 134.328,
+   "damage": 0,
+   "off": 0.0,
+   "best": 43.326,
+   "top_kmh": 258
+  },
+  "gen-9016": {
+   "track": "gen-9016",
+   "why": "finished",
+   "laps": 3,
+   "dist": 8400.9,
+   "length": 2800,
+   "time": 171.948,
+   "damage": 88,
+   "off": 0.0,
+   "best": 55.908,
+   "top_kmh": 263
+  },
+  "gen-9017": {
+   "track": "gen-9017",
+   "why": "finished",
+   "laps": 3,
+   "dist": 8102.0,
+   "length": 2700,
+   "time": 171.768,
+   "damage": 0,
+   "off": 0.0,
+   "best": 56.178,
+   "top_kmh": 247
+  },
+  "gen-9018": {
+   "track": "gen-9018",
+   "why": "finished",
+   "laps": 3,
+   "dist": 16681.7,
+   "length": 5560,
+   "time": 289.988,
+   "damage": 0,
+   "off": 0.0,
+   "best": 94.982,
+   "top_kmh": 289
+  },
+  "gen-9019": {
+   "track": "gen-9019",
+   "why": "finished",
+   "laps": 3,
+   "dist": 5987.6,
+   "length": 1995,
+   "time": 118.548,
+   "damage": 0,
+   "off": 0.0,
+   "best": 38.14,
+   "top_kmh": 252
+  },
+  "gen-9020": {
+   "track": "gen-9020",
+   "why": "finished",
+   "laps": 3,
+   "dist": 6479.0,
+   "length": 2159,
+   "time": 114.478,
+   "damage": 66,
+   "off": 0.0,
+   "best": 36.654,
+   "top_kmh": 269
+  }
+ },
+ "untrained": {
+  "aalborg": {
+   "track": "aalborg",
+   "why": "finished",
+   "laps": 3,
+   "dist": 7763.0,
+   "length": 2587,
+   "time": 257.948,
+   "damage": 0,
+   "off": 0.0,
+   "best": 84.682,
+   "top_kmh": 209
+  },
+  "brondehach": {
+   "track": "brondehach",
+   "why": "finished",
+   "laps": 3,
+   "dist": 11758.7,
+   "length": 3919,
+   "time": 255.328,
+   "damage": 9,
+   "off": 0.0,
+   "best": 83.624,
+   "top_kmh": 246
+  },
+  "e-track-2": {
+   "track": "e-track-2",
+   "why": "finished",
+   "laps": 3,
+   "dist": 16141.6,
+   "length": 5380,
+   "time": 389.288,
+   "damage": 0,
+   "off": 0.0,
+   "best": 127.838,
+   "top_kmh": 257
+  },
+  "e-track-6": {
+   "track": "e-track-6",
+   "why": "finished",
+   "laps": 3,
+   "dist": 13324.2,
+   "length": 4441,
+   "time": 284.208,
+   "damage": 0,
+   "off": 0.0,
+   "best": 92.976,
+   "top_kmh": 255
+  },
+  "g-track-1": {
+   "track": "g-track-1",
+   "why": "finished",
+   "laps": 3,
+   "dist": 6172.8,
+   "length": 2057,
+   "time": 129.468,
+   "damage": 0,
+   "off": 0.0,
+   "best": 41.772,
+   "top_kmh": 237
+  },
+  "ole-road-1": {
+   "track": "ole-road-1",
+   "why": "finished",
+   "laps": 3,
+   "dist": 18848.8,
+   "length": 6282,
+   "time": 349.328,
+   "damage": 279,
+   "off": 0.5,
+   "best": 114.646,
+   "top_kmh": 297
+  },
+  "street-1": {
+   "track": "street-1",
+   "why": "finished",
+   "laps": 3,
+   "dist": 11470.0,
+   "length": 3823,
+   "time": 265.548,
+   "damage": 0,
+   "off": 0.0,
+   "best": 86.884,
+   "top_kmh": 267
+  },
+  "gen-9001": {
+   "track": "gen-9001",
+   "why": "finished",
+   "laps": 3,
+   "dist": 5292.1,
+   "length": 1764,
+   "time": 124.862,
+   "damage": 0,
+   "off": 0.0,
+   "best": 40.148,
+   "top_kmh": 225
+  },
+  "gen-9002": {
+   "track": "gen-9002",
+   "why": "finished",
+   "laps": 3,
+   "dist": 8761.3,
+   "length": 2920,
+   "time": 203.088,
+   "damage": 0,
+   "off": 0.0,
+   "best": 66.418,
+   "top_kmh": 240
+  },
+  "gen-9003": {
+   "track": "gen-9003",
+   "why": "finished",
+   "laps": 3,
+   "dist": 8049.8,
+   "length": 2682,
+   "time": 196.248,
+   "damage": 0,
+   "off": 0.0,
+   "best": 64.126,
+   "top_kmh": 255
+  },
+  "gen-9004": {
+   "track": "gen-9004",
+   "why": "finished",
+   "laps": 3,
+   "dist": 7051.8,
+   "length": 2350,
+   "time": 155.048,
+   "damage": 0,
+   "off": 0.0,
+   "best": 50.576,
+   "top_kmh": 240
+  },
+  "gen-9005": {
+   "track": "gen-9005",
+   "why": "finished",
+   "laps": 3,
+   "dist": 11246.0,
+   "length": 3748,
+   "time": 232.688,
+   "damage": 57,
+   "off": 0.0,
+   "best": 76.526,
+   "top_kmh": 266
+  },
+  "gen-9006": {
+   "track": "gen-9006",
+   "why": "finished",
+   "laps": 3,
+   "dist": 7167.3,
+   "length": 2389,
+   "time": 131.948,
+   "damage": 20,
+   "off": 0.0,
+   "best": 42.042,
+   "top_kmh": 269
+  },
+  "gen-9007": {
+   "track": "gen-9007",
+   "why": "finished",
+   "laps": 3,
+   "dist": 7130.0,
+   "length": 2376,
+   "time": 121.43,
+   "damage": 28,
+   "off": 0.0,
+   "best": 38.704,
+   "top_kmh": 267
+  },
+  "gen-9008": {
+   "track": "gen-9008",
+   "why": "finished",
+   "laps": 3,
+   "dist": 8165.4,
+   "length": 2721,
+   "time": 142.528,
+   "damage": 0,
+   "off": 0.0,
+   "best": 45.788,
+   "top_kmh": 283
+  },
+  "gen-9009": {
+   "track": "gen-9009",
+   "why": "finished",
+   "laps": 3,
+   "dist": 10047.4,
+   "length": 3349,
+   "time": 216.488,
+   "damage": 4,
+   "off": 0.0,
+   "best": 70.662,
+   "top_kmh": 245
+  },
+  "gen-9010": {
+   "track": "gen-9010",
+   "why": "finished",
+   "laps": 3,
+   "dist": 17335.3,
+   "length": 5778,
+   "time": 303.568,
+   "damage": 241,
+   "off": 0.0,
+   "best": 99.638,
+   "top_kmh": 292
+  },
+  "gen-9011": {
+   "track": "gen-9011",
+   "why": "finished",
+   "laps": 3,
+   "dist": 5756.1,
+   "length": 1918,
+   "time": 130.928,
+   "damage": 0,
+   "off": 0.0,
+   "best": 42.326,
+   "top_kmh": 224
+  },
+  "gen-9012": {
+   "track": "gen-9012",
+   "why": "finished",
+   "laps": 3,
+   "dist": 16667.4,
+   "length": 5555,
+   "time": 323.248,
+   "damage": 0,
+   "off": 0.0,
+   "best": 106.184,
+   "top_kmh": 266
+  },
+  "gen-9013": {
+   "track": "gen-9013",
+   "why": "finished",
+   "laps": 3,
+   "dist": 12364.9,
+   "length": 4121,
+   "time": 230.148,
+   "damage": 0,
+   "off": 0.0,
+   "best": 75.194,
+   "top_kmh": 271
+  },
+  "gen-9014": {
+   "track": "gen-9014",
+   "why": "finished",
+   "laps": 3,
+   "dist": 6050.0,
+   "length": 2016,
+   "time": 148.708,
+   "damage": 0,
+   "off": 0.0,
+   "best": 47.912,
+   "top_kmh": 246
+  },
+  "gen-9015": {
+   "track": "gen-9015",
+   "why": "finished",
+   "laps": 3,
+   "dist": 6184.9,
+   "length": 2061,
+   "time": 153.468,
+   "damage": 0,
+   "off": 0.0,
+   "best": 49.838,
+   "top_kmh": 238
+  },
+  "gen-9016": {
+   "track": "gen-9016",
+   "why": "finished",
+   "laps": 3,
+   "dist": 8401.1,
+   "length": 2800,
+   "time": 184.588,
+   "damage": 66,
+   "off": 0.0,
+   "best": 60.164,
+   "top_kmh": 251
+  },
+  "gen-9017": {
+   "track": "gen-9017",
+   "why": "finished",
+   "laps": 3,
+   "dist": 8102.0,
+   "length": 2700,
+   "time": 185.648,
+   "damage": 0,
+   "off": 0.0,
+   "best": 60.796,
+   "top_kmh": 236
+  },
+  "gen-9018": {
+   "track": "gen-9018",
+   "why": "finished",
+   "laps": 3,
+   "dist": 16681.7,
+   "length": 5560,
+   "time": 313.928,
+   "damage": 0,
+   "off": 0.0,
+   "best": 103.032,
+   "top_kmh": 294
+  },
+  "gen-9019": {
+   "track": "gen-9019",
+   "why": "finished",
+   "laps": 3,
+   "dist": 5987.6,
+   "length": 1995,
+   "time": 131.868,
+   "damage": 0,
+   "off": 0.0,
+   "best": 42.676,
+   "top_kmh": 231
+  },
+  "gen-9020": {
+   "track": "gen-9020",
+   "why": "finished",
+   "laps": 3,
+   "dist": 6479.4,
+   "length": 2159,
+   "time": 117.624,
+   "damage": 47,
+   "off": 0.0,
+   "best": 37.644,
+   "top_kmh": 268
+  }
+ },
+ "stock": {
+  "gen-9001": {
+   "berniw": {
+    "track": "gen-9001",
+    "driver": "berniw",
+    "why": "finished",
+    "laps": 3,
+    "time": 118.482,
+    "best": 37.962,
+    "damage": 0
+   },
+   "bt": {
+    "track": "gen-9001",
+    "driver": "bt",
+    "why": "finished",
+    "laps": 3,
+    "time": 133.784,
+    "best": 42.614,
+    "damage": 0
+   },
+   "inferno": {
+    "track": "gen-9001",
+    "driver": "inferno",
+    "why": "finished",
+    "laps": 3,
+    "time": 117.696,
+    "best": 37.89,
+    "damage": 0
+   },
+   "olethros": {
+    "track": "gen-9001",
+    "driver": "olethros",
+    "why": "finished",
+    "laps": 3,
+    "time": 118.516,
+    "best": 38.176,
+    "damage": 0
+   }
+  },
+  "gen-9002": {
+   "berniw": {
+    "track": "gen-9002",
+    "driver": "berniw",
+    "why": "finished",
+    "laps": 3,
+    "time": 201.074,
+    "best": 65.888,
+    "damage": 0
+   },
+   "bt": {
+    "track": "gen-9002",
+    "driver": "bt",
+    "why": "finished",
+    "laps": 3,
+    "time": 202.932,
+    "best": 65.186,
+    "damage": 0
+   },
+   "inferno": {
+    "track": "gen-9002",
+    "driver": "inferno",
+    "why": "finished",
+    "laps": 3,
+    "time": 199.92,
+    "best": 65.732,
+    "damage": 0
+   },
+   "olethros": {
+    "track": "gen-9002",
+    "driver": "olethros",
+    "why": "finished",
+    "laps": 3,
+    "time": 194.44,
+    "best": 63.928,
+    "damage": 12
+   }
+  },
+  "gen-9003": {
+   "berniw": {
+    "track": "gen-9003",
+    "driver": "berniw",
+    "why": "finished",
+    "laps": 3,
+    "time": 187.516,
+    "best": 61.204,
+    "damage": 0
+   },
+   "bt": {
+    "track": "gen-9003",
+    "driver": "bt",
+    "why": "finished",
+    "laps": 3,
+    "time": 193.182,
+    "best": 62.436,
+    "damage": 0
+   },
+   "inferno": {
+    "track": "gen-9003",
+    "driver": "inferno",
+    "why": "finished",
+    "laps": 3,
+    "time": 186.91,
+    "best": 61.192,
+    "damage": 0
+   },
+   "olethros": {
+    "track": "gen-9003",
+    "driver": "olethros",
+    "why": "finished",
+    "laps": 3,
+    "time": 183.252,
+    "best": 60.03,
+    "damage": 79
+   }
+  },
+  "gen-9004": {
+   "berniw": {
+    "track": "gen-9004",
+    "driver": "berniw",
+    "why": "finished",
+    "laps": 3,
+    "time": 145.614,
+    "best": 47.418,
+    "damage": 0
+   },
+   "bt": {
+    "track": "gen-9004",
+    "driver": "bt",
+    "why": "finished",
+    "laps": 3,
+    "time": 151.222,
+    "best": 48.868,
+    "damage": 0
+   },
+   "inferno": {
+    "track": "gen-9004",
+    "driver": "inferno",
+    "why": "finished",
+    "laps": 3,
+    "time": 145.02,
+    "best": 47.392,
+    "damage": 0
+   },
+   "olethros": {
+    "track": "gen-9004",
+    "driver": "olethros",
+    "why": "finished",
+    "laps": 3,
+    "time": 140.314,
+    "best": 45.914,
+    "damage": 0
+   }
+  },
+  "gen-9005": {
+   "berniw": {
+    "track": "gen-9005",
+    "driver": "berniw",
+    "why": "finished",
+    "laps": 3,
+    "time": 233.46,
+    "best": 76.782,
+    "damage": 0
+   },
+   "bt": {
+    "track": "gen-9005",
+    "driver": "bt",
+    "why": "finished",
+    "laps": 3,
+    "time": 234.874,
+    "best": 76.93,
+    "damage": 22
+   },
+   "inferno": {
+    "track": "gen-9005",
+    "driver": "inferno",
+    "why": "finished",
+    "laps": 3,
+    "time": 232.72,
+    "best": 76.744,
+    "damage": 0
+   },
+   "olethros": {
+    "track": "gen-9005",
+    "driver": "olethros",
+    "why": "finished",
+    "laps": 3,
+    "time": 225.878,
+    "best": 0.0,
+    "damage": 628
+   }
+  },
+  "gen-9006": {
+   "berniw": {
+    "track": "gen-9006",
+    "driver": "berniw",
+    "why": "finished",
+    "laps": 3,
+    "time": 128.774,
+    "best": 40.898,
+    "damage": 0
+   },
+   "bt": {
+    "track": "gen-9006",
+    "driver": "bt",
+    "why": "finished",
+    "laps": 3,
+    "time": 137.914,
+    "best": 43.834,
+    "damage": 0
+   },
+   "inferno": {
+    "track": "gen-9006",
+    "driver": "inferno",
+    "why": "finished",
+    "laps": 3,
+    "time": 128.034,
+    "best": 40.872,
+    "damage": 14
+   },
+   "olethros": {
+    "track": "gen-9006",
+    "driver": "olethros",
+    "why": "finished",
+    "laps": 3,
+    "time": 129.632,
+    "best": 41.604,
+    "damage": 21
+   }
+  },
+  "gen-9007": {
+   "berniw": {
+    "track": "gen-9007",
+    "driver": "berniw",
+    "why": "finished",
+    "laps": 3,
+    "time": 128.028,
+    "best": 40.822,
+    "damage": 0
+   },
+   "bt": {
+    "track": "gen-9007",
+    "driver": "bt",
+    "why": "finished",
+    "laps": 3,
+    "time": 144.254,
+    "best": 46.004,
+    "damage": 0
+   },
+   "inferno": {
+    "track": "gen-9007",
+    "driver": "inferno",
+    "why": "finished",
+    "laps": 3,
+    "time": 127.236,
+    "best": 40.772,
+    "damage": 14
+   },
+   "olethros": {
+    "track": "gen-9007",
+    "driver": "olethros",
+    "why": "finished",
+    "laps": 3,
+    "time": 122.624,
+    "best": 39.192,
+    "damage": 58
+   }
+  },
+  "gen-9008": {
+   "berniw": {
+    "track": "gen-9008",
+    "driver": "berniw",
+    "why": "finished",
+    "laps": 3,
+    "time": 142.274,
+    "best": 45.494,
+    "damage": 0
+   },
+   "bt": {
+    "track": "gen-9008",
+    "driver": "bt",
+    "why": "finished",
+    "laps": 3,
+    "time": 157.44,
+    "best": 50.408,
+    "damage": 0
+   },
+   "inferno": {
+    "track": "gen-9008",
+    "driver": "inferno",
+    "why": "finished",
+    "laps": 3,
+    "time": 141.56,
+    "best": 45.56,
+    "damage": 0
+   },
+   "olethros": {
+    "track": "gen-9008",
+    "driver": "olethros",
+    "why": "finished",
+    "laps": 3,
+    "time": 164.71,
+    "best": 53.17,
+    "damage": 0
+   }
+  },
+  "gen-9009": {
+   "berniw": {
+    "track": "gen-9009",
+    "driver": "berniw",
+    "why": "finished",
+    "laps": 3,
+    "time": 216.662,
+    "best": 70.978,
+    "damage": 0
+   },
+   "bt": {
+    "track": "gen-9009",
+    "driver": "bt",
+    "why": "finished",
+    "laps": 3,
+    "time": 222.506,
+    "best": 72.042,
+    "damage": 3
+   },
+   "inferno": {
+    "track": "gen-9009",
+    "driver": "inferno",
+    "why": "finished",
+    "laps": 3,
+    "time": 215.544,
+    "best": 70.89,
+    "damage": 0
+   },
+   "olethros": {
+    "track": "gen-9009",
+    "driver": "olethros",
+    "why": "finished",
+    "laps": 3,
+    "time": 205.254,
+    "best": 67.32,
+    "damage": 60
+   }
+  },
+  "gen-9010": {
+   "berniw": {
+    "track": "gen-9010",
+    "driver": "berniw",
+    "why": "finished",
+    "laps": 3,
+    "time": 327.31,
+    "best": 0.0,
+    "damage": 262
+   },
+   "bt": {
+    "track": "gen-9010",
+    "driver": "bt",
+    "why": "finished",
+    "laps": 3,
+    "time": 367.058,
+    "best": 0.0,
+    "damage": 1097
+   },
+   "inferno": {
+    "track": "gen-9010",
+    "driver": "inferno",
+    "why": "finished",
+    "laps": 3,
+    "time": 333.712,
+    "best": 0.0,
+    "damage": 318
+   },
+   "olethros": {
+    "track": "gen-9010",
+    "driver": "olethros",
+    "why": "finished",
+    "laps": 3,
+    "time": 285.786,
+    "best": 93.694,
+    "damage": 431
+   }
+  },
+  "gen-9011": {
+   "berniw": {
+    "track": "gen-9011",
+    "driver": "berniw",
+    "why": "finished",
+    "laps": 3,
+    "time": 126.176,
+    "best": 40.696,
+    "damage": 0
+   },
+   "bt": {
+    "track": "gen-9011",
+    "driver": "bt",
+    "why": "finished",
+    "laps": 3,
+    "time": 132.522,
+    "best": 42.724,
+    "damage": 0
+   },
+   "inferno": {
+    "track": "gen-9011",
+    "driver": "inferno",
+    "why": "finished",
+    "laps": 3,
+    "time": 125.558,
+    "best": 40.738,
+    "damage": 0
+   },
+   "olethros": {
+    "track": "gen-9011",
+    "driver": "olethros",
+    "why": "finished",
+    "laps": 3,
+    "time": 124.236,
+    "best": 40.35,
+    "damage": 0
+   }
+  },
+  "gen-9012": {
+   "berniw": {
+    "track": "gen-9012",
+    "driver": "berniw",
+    "why": "finished",
+    "laps": 3,
+    "time": 314.41,
+    "best": 103.12,
+    "damage": 0
+   },
+   "bt": {
+    "track": "gen-9012",
+    "driver": "bt",
+    "why": "finished",
+    "laps": 3,
+    "time": 336.902,
+    "best": 109.78,
+    "damage": 0
+   },
+   "inferno": {
+    "track": "gen-9012",
+    "driver": "inferno",
+    "why": "finished",
+    "laps": 3,
+    "time": 313.456,
+    "best": 103.026,
+    "damage": 0
+   },
+   "olethros": {
+    "track": "gen-9012",
+    "driver": "olethros",
+    "why": "finished",
+    "laps": 3,
+    "time": 311.892,
+    "best": 102.642,
+    "damage": 0
+   }
+  },
+  "gen-9013": {
+   "berniw": {
+    "track": "gen-9013",
+    "driver": "berniw",
+    "why": "finished",
+    "laps": 3,
+    "time": 232.944,
+    "best": 76.166,
+    "damage": 0
+   },
+   "bt": {
+    "track": "gen-9013",
+    "driver": "bt",
+    "why": "finished",
+    "laps": 3,
+    "time": 251.732,
+    "best": 81.792,
+    "damage": 0
+   },
+   "inferno": {
+    "track": "gen-9013",
+    "driver": "inferno",
+    "why": "finished",
+    "laps": 3,
+    "time": 232.168,
+    "best": 76.052,
+    "damage": 0
+   },
+   "olethros": {
+    "track": "gen-9013",
+    "driver": "olethros",
+    "why": "finished",
+    "laps": 3,
+    "time": 230.492,
+    "best": 75.53,
+    "damage": 0
+   }
+  },
+  "gen-9014": {
+   "berniw": {
+    "track": "gen-9014",
+    "driver": "berniw",
+    "why": "finished",
+    "laps": 3,
+    "time": 138.322,
+    "best": 44.39,
+    "damage": 0
+   },
+   "bt": {
+    "track": "gen-9014",
+    "driver": "bt",
+    "why": "finished",
+    "laps": 3,
+    "time": 144.466,
+    "best": 46.124,
+    "damage": 0
+   },
+   "inferno": {
+    "track": "gen-9014",
+    "driver": "inferno",
+    "why": "finished",
+    "laps": 3,
+    "time": 137.566,
+    "best": 44.318,
+    "damage": 0
+   },
+   "olethros": {
+    "track": "gen-9014",
+    "driver": "olethros",
+    "why": "finished",
+    "laps": 3,
+    "time": 154.634,
+    "best": 0.0,
+    "damage": 36
+   }
+  },
+  "gen-9015": {
+   "berniw": {
+    "track": "gen-9015",
+    "driver": "berniw",
+    "why": "finished",
+    "laps": 3,
+    "time": 142.462,
+    "best": 46.12,
+    "damage": 0
+   },
+   "bt": {
+    "track": "gen-9015",
+    "driver": "bt",
+    "why": "finished",
+    "laps": 3,
+    "time": 146.534,
+    "best": 47.028,
+    "damage": 0
+   },
+   "inferno": {
+    "track": "gen-9015",
+    "driver": "inferno",
+    "why": "finished",
+    "laps": 3,
+    "time": 142.014,
+    "best": 46.148,
+    "damage": 0
+   },
+   "olethros": {
+    "track": "gen-9015",
+    "driver": "olethros",
+    "why": "finished",
+    "laps": 3,
+    "time": 140.056,
+    "best": 45.538,
+    "damage": 0
+   }
+  },
+  "gen-9016": {
+   "berniw": {
+    "track": "gen-9016",
+    "driver": "berniw",
+    "why": "finished",
+    "laps": 3,
+    "time": 185.27,
+    "best": 60.276,
+    "damage": 0
+   },
+   "bt": {
+    "track": "gen-9016",
+    "driver": "bt",
+    "why": "finished",
+    "laps": 3,
+    "time": 183.134,
+    "best": 59.106,
+    "damage": 65
+   },
+   "inferno": {
+    "track": "gen-9016",
+    "driver": "inferno",
+    "why": "finished",
+    "laps": 3,
+    "time": 185.632,
+    "best": 60.284,
+    "damage": 0
+   },
+   "olethros": {
+    "track": "gen-9016",
+    "driver": "olethros",
+    "why": "finished",
+    "laps": 3,
+    "time": 180.678,
+    "best": 0.0,
+    "damage": 2408
+   }
+  },
+  "gen-9017": {
+   "berniw": {
+    "track": "gen-9017",
+    "driver": "berniw",
+    "why": "finished",
+    "laps": 3,
+    "time": 178.732,
+    "best": 58.132,
+    "damage": 0
+   },
+   "bt": {
+    "track": "gen-9017",
+    "driver": "bt",
+    "why": "finished",
+    "laps": 3,
+    "time": 194.152,
+    "best": 62.694,
+    "damage": 0
+   },
+   "inferno": {
+    "track": "gen-9017",
+    "driver": "inferno",
+    "why": "finished",
+    "laps": 3,
+    "time": 178.296,
+    "best": 58.072,
+    "damage": 0
+   },
+   "olethros": {
+    "track": "gen-9017",
+    "driver": "olethros",
+    "why": "finished",
+    "laps": 3,
+    "time": 174.496,
+    "best": 57.39,
+    "damage": 30
+   }
+  },
+  "gen-9018": {
+   "berniw": {
+    "track": "gen-9018",
+    "driver": "berniw",
+    "why": "finished",
+    "laps": 3,
+    "time": 302.21,
+    "best": 98.93,
+    "damage": 0
+   },
+   "bt": {
+    "track": "gen-9018",
+    "driver": "bt",
+    "why": "finished",
+    "laps": 3,
+    "time": 317.35,
+    "best": 103.368,
+    "damage": 0
+   },
+   "inferno": {
+    "track": "gen-9018",
+    "driver": "inferno",
+    "why": "finished",
+    "laps": 3,
+    "time": 301.37,
+    "best": 98.942,
+    "damage": 0
+   },
+   "olethros": {
+    "track": "gen-9018",
+    "driver": "olethros",
+    "why": "finished",
+    "laps": 3,
+    "time": 302.32,
+    "best": 99.294,
+    "damage": 0
+   }
+  },
+  "gen-9019": {
+   "berniw": {
+    "track": "gen-9019",
+    "driver": "berniw",
+    "why": "finished",
+    "laps": 3,
+    "time": 127.174,
+    "best": 41.068,
+    "damage": 0
+   },
+   "bt": {
+    "track": "gen-9019",
+    "driver": "bt",
+    "why": "finished",
+    "laps": 3,
+    "time": 130.326,
+    "best": 41.916,
+    "damage": 0
+   },
+   "inferno": {
+    "track": "gen-9019",
+    "driver": "inferno",
+    "why": "finished",
+    "laps": 3,
+    "time": 126.364,
+    "best": 41.056,
+    "damage": 0
+   },
+   "olethros": {
+    "track": "gen-9019",
+    "driver": "olethros",
+    "why": "did not finish",
+    "laps": 0,
+    "time": 0.021,
+    "best": 0.0,
+    "damage": 10247
+   }
+  },
+  "gen-9020": {
+   "berniw": {
+    "track": "gen-9020",
+    "driver": "berniw",
+    "why": "finished",
+    "laps": 3,
+    "time": 120.292,
+    "best": 38.5,
+    "damage": 0
+   },
+   "bt": {
+    "track": "gen-9020",
+    "driver": "bt",
+    "why": "finished",
+    "laps": 3,
+    "time": 126.586,
+    "best": 40.172,
+    "damage": 59
+   },
+   "inferno": {
+    "track": "gen-9020",
+    "driver": "inferno",
+    "why": "finished",
+    "laps": 3,
+    "time": 119.392,
+    "best": 38.482,
+    "damage": 23
+   },
+   "olethros": {
+    "track": "gen-9020",
+    "driver": "olethros",
+    "why": "finished",
+    "laps": 3,
+    "time": 114.789,
+    "best": 0.0,
+    "damage": 129
+   }
+  },
+  "aalborg": {
+   "berniw": {
+    "track": "aalborg",
+    "driver": "berniw",
+    "why": "finished",
+    "laps": 3,
+    "time": 233.528,
+    "best": 76.446,
+    "damage": 0
+   },
+   "bt": {
+    "track": "aalborg",
+    "driver": "bt",
+    "why": "finished",
+    "laps": 3,
+    "time": 238.84,
+    "best": 0.0,
+    "damage": 133
+   },
+   "inferno": {
+    "track": "aalborg",
+    "driver": "inferno",
+    "why": "finished",
+    "laps": 3,
+    "time": 232.504,
+    "best": 76.292,
+    "damage": 0
+   },
+   "olethros": {
+    "track": "aalborg",
+    "driver": "olethros",
+    "why": "finished",
+    "laps": 3,
+    "time": 273.476,
+    "best": 0.0,
+    "damage": 288
+   }
+  },
+  "brondehach": {
+   "berniw": {
+    "track": "brondehach",
+    "driver": "berniw",
+    "why": "finished",
+    "laps": 3,
+    "time": 247.338,
+    "best": 80.732,
+    "damage": 0
+   },
+   "bt": {
+    "track": "brondehach",
+    "driver": "bt",
+    "why": "finished",
+    "laps": 3,
+    "time": 270.512,
+    "best": 87.54,
+    "damage": 0
+   },
+   "inferno": {
+    "track": "brondehach",
+    "driver": "inferno",
+    "why": "finished",
+    "laps": 3,
+    "time": 246.194,
+    "best": 80.608,
+    "damage": 0
+   },
+   "olethros": {
+    "track": "brondehach",
+    "driver": "olethros",
+    "why": "finished",
+    "laps": 3,
+    "time": 251.794,
+    "best": 82.472,
+    "damage": 3
+   }
+  },
+  "e-track-2": {
+   "berniw": {
+    "track": "e-track-2",
+    "driver": "berniw",
+    "why": "finished",
+    "laps": 3,
+    "time": 364.816,
+    "best": 119.544,
+    "damage": 0
+   },
+   "bt": {
+    "track": "e-track-2",
+    "driver": "bt",
+    "why": "finished",
+    "laps": 3,
+    "time": 397.533,
+    "best": 126.736,
+    "damage": 4
+   },
+   "inferno": {
+    "track": "e-track-2",
+    "driver": "inferno",
+    "why": "finished",
+    "laps": 3,
+    "time": 363.896,
+    "best": 119.534,
+    "damage": 0
+   },
+   "olethros": {
+    "track": "e-track-2",
+    "driver": "olethros",
+    "why": "finished",
+    "laps": 3,
+    "time": 383.316,
+    "best": 126.822,
+    "damage": 0
+   }
+  },
+  "e-track-6": {
+   "berniw": {
+    "track": "e-track-6",
+    "driver": "berniw",
+    "why": "finished",
+    "laps": 3,
+    "time": 269.83,
+    "best": 87.996,
+    "damage": 0
+   },
+   "bt": {
+    "track": "e-track-6",
+    "driver": "bt",
+    "why": "finished",
+    "laps": 3,
+    "time": 282.584,
+    "best": 91.196,
+    "damage": 0
+   },
+   "inferno": {
+    "track": "e-track-6",
+    "driver": "inferno",
+    "why": "finished",
+    "laps": 3,
+    "time": 269.054,
+    "best": 87.962,
+    "damage": 0
+   },
+   "olethros": {
+    "track": "e-track-6",
+    "driver": "olethros",
+    "why": "finished",
+    "laps": 3,
+    "time": 265.142,
+    "best": 86.648,
+    "damage": 0
+   }
+  },
+  "g-track-1": {
+   "berniw": {
+    "track": "g-track-1",
+    "driver": "berniw",
+    "why": "finished",
+    "laps": 3,
+    "time": 127.34,
+    "best": 40.998,
+    "damage": 0
+   },
+   "bt": {
+    "track": "g-track-1",
+    "driver": "bt",
+    "why": "finished",
+    "laps": 3,
+    "time": 131.252,
+    "best": 41.834,
+    "damage": 0
+   },
+   "inferno": {
+    "track": "g-track-1",
+    "driver": "inferno",
+    "why": "finished",
+    "laps": 3,
+    "time": 126.584,
+    "best": 40.988,
+    "damage": 0
+   },
+   "olethros": {
+    "track": "g-track-1",
+    "driver": "olethros",
+    "why": "finished",
+    "laps": 3,
+    "time": 127.116,
+    "best": 41.256,
+    "damage": 0
+   }
+  },
+  "ole-road-1": {
+   "berniw": {
+    "track": "ole-road-1",
+    "driver": "berniw",
+    "why": "finished",
+    "laps": 3,
+    "time": 356.606,
+    "best": 116.702,
+    "damage": 59
+   },
+   "bt": {
+    "track": "ole-road-1",
+    "driver": "bt",
+    "why": "finished",
+    "laps": 3,
+    "time": 368.895,
+    "best": 0.0,
+    "damage": 3923
+   },
+   "inferno": {
+    "track": "ole-road-1",
+    "driver": "inferno",
+    "why": "finished",
+    "laps": 3,
+    "time": 355.684,
+    "best": 116.568,
+    "damage": 113
+   },
+   "olethros": {
+    "track": "ole-road-1",
+    "driver": "olethros",
+    "why": "finished",
+    "laps": 3,
+    "time": 419.831,
+    "best": 0.0,
+    "damage": 1879
+   }
+  },
+  "street-1": {
+   "berniw": {
+    "track": "street-1",
+    "driver": "berniw",
+    "why": "finished",
+    "laps": 3,
+    "time": 245.398,
+    "best": 80.102,
+    "damage": 0
+   },
+   "bt": {
+    "track": "street-1",
+    "driver": "bt",
+    "why": "finished",
+    "laps": 3,
+    "time": 262.16,
+    "best": 84.682,
+    "damage": 0
+   },
+   "inferno": {
+    "track": "street-1",
+    "driver": "inferno",
+    "why": "finished",
+    "laps": 3,
+    "time": 244.55,
+    "best": 80.018,
+    "damage": 0
+   },
+   "olethros": {
+    "track": "street-1",
+    "driver": "olethros",
+    "why": "finished",
+    "laps": 3,
+    "time": 257.614,
+    "best": 82.772,
+    "damage": 23
+   }
+  }
+ }
+}

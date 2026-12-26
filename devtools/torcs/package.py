@@ -21,7 +21,8 @@ import torcs as T  # noqa: E402
 from package import build_package  # noqa: E402
 
 REPO = "autoteach-torcs-driver"
-HOW = ("Fixed code reads the track map, works out a smooth racing line and handles steering, pedals and gears. A small neural "
+HOW = ("Fixed code reads the track map, works out a smooth racing line and handles steering, pedals and gears. It also remembers "
+       "where it lost the road, to be slower there on the next lap. A small neural "
        "network, trained by evolution over many thousands of practice races, decides how fast to go, how hard to brake and "
        "how far to leave that line.")  # fmt: skip
 RULE = ("on 27 tracks it never practised on (7 of the game's own, 20 newly generated), 3 laps alone on the track: finish all 27; "
