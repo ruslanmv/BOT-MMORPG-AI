@@ -236,3 +236,8 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
 - **Averaging the weights of several late practice rounds** gave a faster and safer driver than any single round.
 - **Let the fixed code remember mistakes:** a driver without memory spins in the same corner every lap.
 - **To find why a net is slow, set one learned number to zero at a time** and race again; it took one minute and found the cause.
+- **TORCS v2 final (2026-12-26): FAIL, 26 of 27.** The missed track was one of the game's own; all 20 new generated ones were fine. We had checked 996
+  generated tracks and too few hand-made ones. Check on every *kind* of test case, not only on many.
+- **A fix must be tried on everything, not only on the bad cases:** the calm recovery repaired 6 bad tracks and first broke 14 others.
+- **Veloren is playable without a graphics card:** 1 picture/s at full quality, 15/s with `devtools/veloren/low_graphics.py` (1280 x 720, 4 CPU cores).
+

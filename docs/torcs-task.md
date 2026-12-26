@@ -75,3 +75,32 @@ before practice, too many for "all 27". The driver now remembers where it lost t
 the next laps, and comes back gently after a spin (both also help the driver "before practice"). That halved the misses.
 The learned caution over hilltops costs time on fast tracks, but simply switching it off causes crashes, so practice goes
 on with `--hard`: the worst practice tracks every round, and a cost for not being faster than before practice.
+
+Last design round (2026-12-26, final still not run). Two causes were left, both in the fixed code, not in what was learned:
+- The learned caution over hilltops also counted on straight roads. Now it counts in corners only.
+- After a spin the car swung from full left to full right for up to 40 seconds. Now, once it is slow, it aims for the middle of
+  the road, turns less and uses little gas until it is straight again. Doing this at high speed as well caused more crashes (14 misses), so
+  it only starts below 12 m/s.
+
+Both changes also help the driver "before practice". Learned part: the average of five late practice rounds (x3), with 10 % less trust in the
+tyres. Check on 996 generated tracks (seeds 5325-6324, half of them never used before this round): **all finished**, 984 with at least 3
+of 4 built-in drivers beaten, **7 not faster than before practice** (0.7 %). Seeds from 9001 were never generated or looked at.
+
+## Version 2: the one final test, 2026-12-26: FAIL (nothing published)
+
+Run once with the frozen driver (`docs/torcs-results/v2/final.json`).
+
+| Rule | Needed | Result |
+|---|---|---|
+| Finishes | 27 of 27 | 27 ✅ |
+| Faster than itself before practice | 27 of 27 | **26 ❌** (Ole Road 1: 358.1 s, before practice 349.3 s) |
+| Beats at least 3 of 4 built-in drivers, game tracks | 5 of 7 | 6 ✅ |
+| Beats at least 3 of 4 built-in drivers, new tracks | 14 of 20 | 20 ✅ |
+
+Much better than version 1 (which finished 6 of 7 and beat 3 of 4 on only 2 of 7), but the rule said all 27, and the rule is not
+changed after a result. The final tracks are used up: the 7 game tracks have now been seen, so a version 3 needs a new rule
+page and new tracks written down before any more practice.
+
+**Lesson:** all checks used generated tracks. They have no road like Ole Road 1, so 996 good check tracks could not warn us. Check tracks
+must include every kind of track the final has.
+

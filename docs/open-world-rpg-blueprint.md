@@ -15,7 +15,7 @@ well without a graphics card. Luanti is a game *platform*, so we can add the mis
 | Game | Like an open-world RPG because | In the sandbox | Licence | Verdict |
 |---|---|---|---|---|
 | **Luanti 5.12 or newer** | big world, fights, gathering; third-person camera, map and quest markers are in its modding interface; gliding, monsters and quests are add-ons | **Measured** (5.6.1, first person): 60 pictures/s at 640 x 360, real keys and mouse, exact free labels; wood player 18/20 | engine LGPL-2.1, art CC-BY-SA | **First choice** |
-| **Veloren** | third person, glider, climbing, stamina, real quests, towns, bosses: the closest real game | **Measured**: draws, but far too slow to play from the picture (about 0.4 pictures/s). Its headless client works | GPL-3.0 | **The real proof, on the PC's graphics card** |
+| **Veloren** | third person, glider, climbing, stamina, real quests, towns, bosses: the closest real game | **Measured**: playable with low graphics, 15 pictures/s at 1280 x 720 with a real character (`devtools/veloren/low_graphics.py`); about 1 at full quality | GPL-3.0 | **The real proof**, in the sandbox and on the PC |
 | **Flare** | talk, accept a quest, go, fight, return | **Measured**: runs; our quest student scored 0/10 because it has no memory | GPL-3.0, art CC-BY-SA | **Memory test** |
 | Craftium | Luanti as a ready research environment (Gymnasium) | Not tried | check each file | Useful if we need many fast copies; our own kit uses the real keys |
 | Godot game templates (Cat's souls-like template) | third-person fights with lock-on and dodge | Not tried; drawing speed without a graphics card unknown | Unlicense; check each asset | Second choice, for fights |
@@ -48,6 +48,7 @@ The AI sees **only the picture**. The mod gives labels while recording, and scor
 | | Mission | What it proves | Proposed pass, 20 new worlds, run once |
 |---|---|---|---|
 | **M0** | Newer Luanti in third person, marker, map, real keys | it runs at 15 or more pictures/s in the sandbox | no AI, a measurement |
+| | ✅ done 2026-12-25 with Luanti 5.6.1 (no newer one needed): 19 to 43 pictures/s, [open-world-m1-task.md](open-world-m1-task.md) | | |
 | **M1** | Walk to a marker 60 to 150 m away | seeing the marker, camera, getting around hills and water | at least 15 arrive, and 6 more than "turn to the marker and run" |
 | **M2** | Gather 5 plants and beat one small group on a route | target choice, fighting, going on afterwards | at least 14 routes, and 6 more than a fixed rule without eyes |
 | **M3** | Same place, different goal: talk, fetch, return | **memory** | at least 14, and 6 more than **the same network without memory** |
