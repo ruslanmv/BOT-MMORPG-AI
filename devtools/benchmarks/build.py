@@ -27,7 +27,9 @@ ALIASES = {
     "luxai-s3": "lux-ai-s3-bot",
 }  # bot-arena id -> Game Library id
 RIGHTS_TITLE = {
-    "Luanti": "Luanti (Minetest)"
+    "Luanti": "Luanti (Minetest)",
+    # Block Assault (CS:MT) runs on Luanti; game LGPL-2.1, guns CC BY-SA 4.0 (docs/luanti-shooter-task.md): open like Luanti
+    "Luanti (Block Assault)": "Luanti (Minetest)",
 }  # our game name -> the Game Scout registry title
 FRIENDLY = {  # network names -> words a player understands (the technical name stays in the details)
     "mnv3": "Picture player",
@@ -176,6 +178,44 @@ def from_finals():
                     "headline": f"{m.group(2)} of {m.group(3)} walks reached the goal on one route",
                     "detail": f"one 350 m route it learned; hold-W {m.group(4)}, fixed turn {m.group(5)}. Not tested on new routes yet",
                     "evidence": {"rule_and_log": "docs/veloren-picture-walk-task.md"}})  # fmt: skip
+    # Veloren picture walk, lesson 5 (the longer route that only goes forward)
+    m5 = re.search(r"Final of lesson 5: (PASSED|FAILED)[^*]*\*\*.*?Of (\d+) starts: our network (\d+), hold W (\d+), fixed turn (\d+)", doc, re.S)  # fmt: skip
+    if m5:
+        out.append({"id": "veloren-picture-walk-long", "game": "Veloren", "agent": "picture walker (longer route)", "method": "learned AI (picture only)",
+                    "verdict": "passed" if m5.group(1) == "PASSED" else "failed",
+                    "headline": f"{m5.group(3)} of {m5.group(2)} walks reached the goal on a 73-second route",
+                    "detail": f"learned from 8 teacher walks; hold-W {m5.group(4)}, fixed turn {m5.group(5)}. One route; nothing fights back",
+                    "evidence": {"rule_and_log": "docs/veloren-picture-walk-task.md"}})  # fmt: skip
+    # Luanti shooter (the Studio's team shooter): rule in docs/luanti-shooter-task.md
+    ls = ROOT / "docs/luanti-shooter-results"
+    if (ls / "results-ai.jsonl").exists():
+
+        def rows(name):
+            return [
+                json.loads(x)
+                for x in (ls / name).read_text(encoding="utf-8").splitlines()
+                if x.strip()
+            ]
+
+        ai, blind, rnd = (
+            rows("results-ai.jsonl"),
+            rows("results-colour-blind.jsonl"),
+            rows("results-random.jsonl"),
+        )
+        games = sum(r["enemies_down"] >= 1 for r in ai)
+        he, hf = sum(r["hits_enemy"] for r in ai), sum(r["hits_friend"] for r in ai)
+        bhe, bhf = (
+            sum(r["hits_enemy"] for r in blind),
+            sum(r["hits_friend"] for r in blind),
+        )
+        ok = (games >= 14 and he >= 0.9 * max(he + hf, 1) and sum(r["enemies_down"] for r in ai) > sum(r["enemies_down"] for r in rnd)
+              and hf / max(he + hf, 1) < bhf / max(bhe + bhf, 1))  # fmt: skip
+        out.append({"id": "luanti-shooter", "game": "Luanti (Block Assault)", "agent": "team shooter", "method": "hybrid (learned eyes + rules)",
+                    "verdict": "passed" if ok else "failed",
+                    "headline": f"an enemy down in {games} of {len(ai)} new games (14 needed)",
+                    "detail": f"friends down: {sum(r['friends_down'] for r in ai)}; colour-blind twin: {sum(r['enemies_down'] >= 1 for r in blind)} games but {sum(r['friends_down'] for r in blind)} friends down",
+                    "video": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/autoteach-luanti-shooter/tutorial-16x9.mp4",
+                    "evidence": {"rule_and_log": "docs/luanti-shooter-task.md", "data": "docs/luanti-shooter-results/"}})  # fmt: skip
     # Flare quest, step 1 (accept the quest)
     fq = ROOT / "docs/flare-quest-results"
     if (fq / "m1-v2-student.jsonl").exists():
@@ -241,7 +281,9 @@ def build():
     covered = {e["id"] for e in lib}
     finals = []
     for e in from_finals():
-        if e["id"] in covered:  # already a Game Library card (published): one entry per result
+        if (
+            e["id"] in covered
+        ):  # already a Game Library card (published): one entry per result
             continue
         title = RIGHTS_TITLE.get(e["game"], e["game"])
         cat = rights.get(
