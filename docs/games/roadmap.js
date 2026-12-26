@@ -15,7 +15,7 @@ if (plannedSearch) {
     const words = plannedSearch.value.trim().toLowerCase();
     let found = 0;
     document.querySelectorAll("#planned-grid .poster").forEach(card => {
-      card.hidden = !!(group && group !== card.dataset.genre) || !card.textContent.toLowerCase().includes(words);
+      card.hidden = !!(group && group !== card.dataset.genre) || !(card.querySelector("small").textContent + " " + card.querySelector("h3").textContent).toLowerCase().includes(words);
       found += !card.hidden;
     });
     document.getElementById("planned-empty").hidden = found > 0;

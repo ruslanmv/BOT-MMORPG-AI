@@ -61,7 +61,7 @@ def poster(r: dict, line: str = "") -> str:
     art = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-") + ".jpg"
     if (ART / art).exists():
         pic, cls = (
-            f'<img loading="lazy" src="images/planned/{art}" alt="Concept art" width="480" height="270">',
+            f'<img loading="lazy" src="images/planned/{art}" alt="" width="480" height="270"><em>Concept art</em>',
             "poster art",
         )
     else:
@@ -206,7 +206,11 @@ def page(doc: dict, sections: list, docs: Path) -> str:
                 )
                 nav = f'<a class="btn btn-secondary all" href="planned.html">See all {len(items)} planned games →</a>'
             else:
-                sub = "Concept art for the game now in development." if key == "in_development" else "Concept art for the next games in line."
+                sub = (
+                    "Concept art for the game now in development."
+                    if key == "in_development"
+                    else "Concept art for the next games in line."
+                )
                 cards = "".join(poster(r) for r in items)
             body = f'<div class="posters">{cards}</div>'
         else:
