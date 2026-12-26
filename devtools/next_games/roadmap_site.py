@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import html
+import re
 from pathlib import Path
 
 PILL = {"available": ("Available now", "green"), "in_development": ("In development", "gold"),
@@ -46,13 +47,27 @@ def games_of(doc: dict) -> list:
     ]
 
 
+ART = Path(__file__).resolve().parents[2] / "docs" / "images" / "planned"
+
+
 def poster(r: dict, line: str = "") -> str:
-    """A drawn cover for a game we have no picture of yet: its name, its kind of game and a colour."""
+    """A cover for a game we have no picture of yet: original concept art when we have it, else an icon and a colour.
+
+    The art never contains text, logos or real screenshots; the name and the group are normal text on top of it.
+    """
     name, icon, colour, _ = group(r["genre"])
-    title = html.escape(r["title"].split(" (")[0])
+    title = r["title"].split(" (")[0]
+    art = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-") + ".jpg"
+    if (ART / art).exists():
+        pic, cls = (
+            f'<img loading="lazy" src="images/planned/{art}" alt="Concept art" width="480" height="270">',
+            "poster art",
+        )
+    else:
+        pic, cls = f'<b aria-hidden="true">{icon}</b>', "poster"
     sub = f"<p>{html.escape(line)}</p>" if line else ""
-    return (f'<article class="poster" data-genre="{html.escape(name)}" style="--c:{colour}"><b aria-hidden="true">{icon}</b>'
-            f"<small>{html.escape(name)}</small><h3>{title}</h3>{sub}</article>")  # fmt: skip
+    return (f'<article class="{cls}" data-genre="{html.escape(name)}" style="--c:{colour}">{pic}'
+            f"<small>{html.escape(name)}</small><h3>{html.escape(title)}</h3>{sub}</article>")  # fmt: skip
 
 
 def _img(r: dict) -> str:
@@ -89,7 +104,7 @@ def planned_page(doc: dict) -> str:
     main = f"""<div class="crumbs" role="navigation" aria-label="Breadcrumb"><a href="roadmap.html">Roadmap</a><span> / </span><span>Planned games</span></div>
 <section class="planned-head"><div class="tools"><h1>Planned games</h1>
 <input type="search" id="planned-search" placeholder="Search planned games" aria-label="Search planned games"></div>
-<p class="sub">Every game on our list. Plans can change; no dates yet.</p>
+<p class="sub">Original concept art, not game screenshots · No release dates yet</p>
 <div class="chips" id="chips">{chips}</div></section>
 <p id="planned-empty" role="status" hidden>No matches. Try another name or group.</p>
 <div class="posters small" id="planned-grid">{"".join(poster(r) for r in rows)}</div>"""
@@ -139,7 +154,7 @@ def page(doc: dict, sections: list, docs: Path) -> str:
             if key == "planned":
                 name, sub = (
                     "Planned: our top picks",
-                    "A few of the games on our list. Plans can change.",
+                    "Original concept art, not game screenshots. Plans can change.",
                 )
                 by_title = {r["title"]: r for r in items}
                 cards = "".join(
