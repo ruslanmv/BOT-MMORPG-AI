@@ -126,6 +126,18 @@ def lesson(place, out: Path, display: str, mistakes: float, seed: int):
                 if (t - best_t > 3.0 or lost) and t > back_until + 1.0:
                     # stuck, off the way, or in a hollow the map did not show: step back and plan again from here
                     z0, x0 = round(pz - 0.5) - cz + r, round(px - 0.5) - cx + r
+                    if not lost:  # stuck in place: the next squares are not walkable after all (an overhang, a lip)
+                        for q in pts[k + 1 : k + 3]:
+                            bz, bx = (
+                                int(q[1] - (cz - r) - 0.5),
+                                int(q[0] - (cx - r) - 0.5),
+                            )
+                            if (
+                                (bz, bx) != (z0, x0)
+                                and 0 <= bz < h.shape[0]
+                                and 0 <= bx < h.shape[1]
+                            ):
+                                h[bz, bx] = -1
                     new = (
                         plan(z0, x0)
                         if 0 <= z0 < h.shape[0] and 0 <= x0 < h.shape[1]

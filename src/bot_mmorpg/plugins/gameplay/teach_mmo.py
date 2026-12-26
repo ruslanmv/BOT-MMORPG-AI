@@ -279,8 +279,22 @@ class MmoTrainer:
             proc is not None and proc.poll() is None and not saving
         ):  # a few seconds of saving are let finish
             proc.terminate()
+            try:
+                proc.wait(timeout=15)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait(timeout=15)
         if self._thread is not None:
             self._thread.join(timeout=10)
+            if (
+                self._thread.is_alive()
+                and proc is not None
+                and proc.poll() is not None
+                and not saving
+            ):
+                # Windows: a helper of the training can keep its output pipe open for a moment after it was stopped,
+                # so the reading thread may still wait; the training itself has ended, so say so now.
+                self._set(phase="cancelled", progress={})
         return self.status()
 
     def _run(self, plan: Dict[str, Any]) -> None:
