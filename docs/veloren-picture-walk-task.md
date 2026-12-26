@@ -47,3 +47,7 @@ measured. Our quest network gets the ground heights from the game, which other g
   pushes, 3388 pictures, under a minute of training) the network arrived in 10 of 10 practice walks, so no more rounds
   were needed. The best single fixed turn (+0.004) arrived in 0 of 3. **Frozen for the final:** round1.pt, sha256
   778e07d8cb2a9a79e6eaab71c0ffa72c3d35ef2447094562a613600a85595217.
+- 2026-12-26 03:53, **FINAL, played once: PASS.** Network 20 of 20 (29.3-32.9 s, the teacher takes 32.3 s), hold W 0 of 20,
+  fixed turn 0 of 20 (both ended 230-275 m from the goal). No crashes, no missing runs. It learned **this** route from ten
+  teacher walks (about 6 minutes of play, 3388 pictures). What made the difference: a teacher that arrives every time, starts
+  that are a little wrong, and pushes to the side that the teacher corrects. A player's recordings need the same.
