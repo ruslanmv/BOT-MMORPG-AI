@@ -42,7 +42,7 @@ def test_looking_down_moves_fighters_up_in_the_picture():
 def test_keys_are_sent_once_and_let_go():
     fe = _env()
     m = fe.Match.__new__(fe.Match)
-    m.held, sent = {}, []
+    m.held, m.factor, sent = {}, 1.0, []
     m.console = lambda *c, **k: sent.append(c)
     m.act(forward=True, fire=True, yaw=30)
     m.act(forward=True)
@@ -73,3 +73,30 @@ def test_the_picture_angles_fit_the_match_settings():
     fe, fr = _env(), importlib.import_module("fighter")
     assert abs(2 * math.degrees(math.atan(fe.TAN_X)) - fr.DEG_X) < 0.5
     assert abs(2 * math.degrees(math.atan(fe.TAN_Y)) - fr.DEG_Y) < 0.5
+
+
+def test_squares_give_back_the_fighters_they_were_made_from():
+    import pytest
+
+    np = pytest.importorskip("numpy")
+    _env()
+    ey = importlib.import_module("eyes")
+    boxes = [[0, 0.2, 0.3, 0.3, 0.7], [1, 0.7, 0.45, 0.74, 0.6], [0, 0.5, 0.5, 0.503, 0.51]]  # fmt: skip
+    kind, tall = ey.target(boxes)
+    hot = np.stack([(kind == k).astype(float) for k in range(3)])
+    seen = sorted(ey.fighters(hot, tall), key=lambda s: s.x)
+    assert [s.ally for s in seen] == [False, True]  # the tiny one is not asked for
+    assert abs(seen[0].x - 0.25) < 0.02 and abs(seen[0].y - 0.5) < 0.03
+    assert abs(seen[1].x - 0.72) < 0.02 and abs(seen[0].size - 0.4) < 0.01
+
+
+def test_the_score_counts_the_wrong_side():
+    import pytest
+
+    pytest.importorskip("numpy")
+    _env()
+    ey, fr = importlib.import_module("eyes"), importlib.import_module("fighter")
+    boxes = [[[0, 0.4, 0.3, 0.6, 0.7]], [[1, 0.4, 0.3, 0.6, 0.7]], []]
+    r = ey.score(lambda p: [fr.Seen(False, 0.5, 0.5, 0.4)], [0, 1, 2], boxes)
+    assert r["enemies_found"] == [1, 1] and r["allies_found"] == [0, 1]
+    assert r["wrong_side"] == 1 and r["nothing_there"] == 1
