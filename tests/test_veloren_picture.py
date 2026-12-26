@@ -192,3 +192,11 @@ def test_extra_walks_go_where_the_network_failed():
     assert len(spots) == 2 and abs(spots[0] - 49) <= 1 and abs(spots[1] - 20) <= 1
     assert le.along(line, 49, -20) == 42 and le.along(line, 49, 40) == 63
     assert le.along(line, 3, -20) == 0 and le.along(line, 98, 40) == 99
+
+
+def test_a_way_that_comes_back_to_itself_is_refused():
+    le = _lesson()
+    forward = [[0.0, 3.0 * i, 5.0] for i in range(100)]
+    dead_end = forward[:40] + forward[38:20:-1] + [[3.0 * i, 60.0, 5.0] for i in range(1, 30)]  # fmt: skip
+    assert not le.comes_back(forward)
+    assert le.comes_back(dead_end)

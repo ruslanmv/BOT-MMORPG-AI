@@ -101,3 +101,18 @@ A player can do the same in any game: see where the AI fails, walk that piece a 
 starts and limits; a try also ends after 25 s on one spot), find at most 3 spots where it failed and record 4 short teacher walks at each: from about
 20 m before the spot to about 40 m after it, with the same pushes. Learn again from everything, at most 4 rounds. Final exactly as in lesson 2 (at least 5 of 6 in
 practice first; seed 9002; at least 8 of 12, and at least 4 more than the simple players).
+
+**Result of lesson 4 (2026-12-26 10:43): not learned, no final.** 0, 0, 0 and 1 of 6 after four rounds; the tool then stopped on an
+extra walk without pictures. The same network that was never lost in lesson 3 was lost in all six tries here, so "never lost" was not a stable result.
+
+**The route was wrong (found 2026-12-26).** The longer way was joined from four points. The first is a dead end: the way goes there, turns
+round and comes back over itself (62 m of way between two places less than 8 m apart), and nothing in the picture marks the turn. A player that sees
+only the last half second cannot know which of the two times it is. Most failures were there. So lessons 2 to 4 say nothing about how
+many walks a longer way needs, nor whether more corrections help. The passed 350 m way does not come back to itself. The tool now refuses such ways.
+
+# Lesson 5: a longer way that only goes forward
+
+**Rule, written 2026-12-26 before the way was chosen:** from the same start, try eight directions in a fixed order (135, 180, 0, 90, 225, 45, 270,
+315 degrees), four pieces of 140 m each. Take the first way that does not come back to itself and that the teacher walks 3 of 3 times in 60 to 150 s.
+Record 8 walks with a push every 3 to 7 s, learn, practise on 6 starts; if fewer than 5 arrive, extra walks where it fails as in lesson 4, at most 3
+rounds. Final exactly as in lesson 2 (at least 5 of 6 in practice first; seed 9002; at least 8 of 12, and at least 4 more than the simple players).

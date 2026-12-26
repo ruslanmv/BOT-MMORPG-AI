@@ -55,6 +55,16 @@ def off_line(pos, line) -> float:
     return min(math.dist(pos[:2], p[:2]) for p in line)
 
 
+def comes_back(line: list, near: float = 8.0, after: float = 25.0) -> bool:
+    """The way returns to a place where it already was. A player that sees only the last half second cannot know which
+    of the two times it is, so such a way cannot be learned from pictures (found the hard way: lessons 2 to 4)."""
+    d = [0.0]
+    for a, b in zip(line, line[1:]):
+        d.append(d[-1] + math.dist(a[:2], b[:2]))
+    return any(d[j] - d[i] > after and math.dist(line[i][:2], line[j][:2]) < near
+               for i in range(len(line)) for j in range(i + 1, len(line)))  # fmt: skip
+
+
 def hopeless(pos, goal, left_s: float) -> bool:
     """The goal cannot be reached any more in the time left, so the run may end early as not arrived."""
     return math.dist(pos[:2], goal[:2]) - NEAR > FASTEST * left_s
@@ -391,7 +401,9 @@ class Lesson:
         with open(self.work / "log.jsonl", "a", encoding="utf-8") as f:
             f.write(line + "\n")
 
-    def measure(self, walks: int = 3, timed: tuple | None = (30, 120)) -> None:
+    def measure(
+        self, walks: int = 3, timed: tuple | None = (30, 120), tries: int = 10
+    ) -> None:
         """One good walk by the game's path finder gives the line; then the teacher must walk it every time."""
         if "teacher_s" in self.state:
             return
@@ -400,7 +412,7 @@ class Lesson:
             return (a.w, a.jump, a.yaw) if a else (False, False, 0.0)
 
         with world(self.route, self.work) as w:
-            for _ in range(10):
+            for _ in range(tries):
                 w.place((0, 0, 0))
                 walked = []
                 for spot in [*self.route.get("via", []), self.route["goal"]]:
@@ -416,6 +428,8 @@ class Lesson:
                 raise SystemExit("no way found on this route: choose another")
             line = w.line = [*walked, list(self.route["goal"])]
             line[-1][2] = line[-2][2]
+            if comes_back(line):
+                raise SystemExit("the way comes back to a place where it already was: choose another")  # fmt: skip
             took = []
             for _ in range(walks):
                 w.place((0, 0, 0))
@@ -562,11 +576,41 @@ def trouble(tracks: list, line: list, most: int = 3) -> list:
     return [k for _, k in sorted(spots, key=lambda s: -s[0])[:most]]
 
 
+def survey(a) -> int:
+    """The first of eight directions with a way of four pieces of 140 m that only goes forward (lesson 5)."""
+    base = json.loads(Path(a.route).read_text(encoding="utf-8"))
+    gentle.begin("looking for a longer way")
+    for ang in (135, 180, 0, 90, 225, 45, 270, 315):  # degrees from north, clockwise
+        x, y, z = base["start"]
+        dx, dy = math.sin(math.radians(ang)), math.cos(math.radians(ang))
+        spots = [[x + 140 * k * dx, y + 140 * k * dy, z] for k in (1, 2, 3, 4)]
+        route = {"seed": base["seed"], "start": base["start"], "via": spots[:3], "goal": spots[3], "safe": True}  # fmt: skip
+        le = Lesson(Path(a.work) / f"way{ang}", route)
+        check_pc()
+        try:
+            le.measure(timed=(60, 150), tries=2)
+        except SystemExit as why:
+            print(json.dumps({"direction": ang, "no": str(why)}), flush=True)
+            if "stopped" in str(why):
+                raise
+            continue
+        (Path(a.work) / "route.json").write_text(json.dumps(route), encoding="utf-8")
+        (Path(a.work) / "state.json").write_text(json.dumps(le.state), encoding="utf-8")
+        print(json.dumps({"direction": ang, "teacher_s": le.state["teacher_s"]}), flush=True)  # fmt: skip
+        return 0
+    raise SystemExit("no way found in eight directions")
+
+
 def patch(a) -> int:
     """Learn, try, and record short extra walks only where it failed; then again (lesson 4)."""
     le = Lesson(a.work, json.loads(Path(a.route).read_text(encoding="utf-8")))
     gentle.begin("extra walks where it fails")
+    if comes_back(le.state["line"]):
+        raise SystemExit(
+            "this way comes back to itself: it cannot be learned from pictures"
+        )
     done, line = le.state.setdefault("patch", {}), le.state["line"]
+    le.record("r0", None, 8, 1, (3, 7))
     le.route["line"] = line
     for n in range(a.rounds + 1):
         model = le.work / f"patch{n}.pt"
@@ -603,7 +647,9 @@ def patch(a) -> int:
                     w.place(starts(300 + 10 * n + i, 4)[j])
                     r = w.run(None, 45, pushed(rng), keep, goal=line[last])
                     le.say(extra=f"x{n + 1}-{i}{j}", end=r["end"], s=r["s"], pictures=len(keep))  # fmt: skip
-                    if r["arrived"]:  # only walks that show the way through
+                    if (
+                        r["arrived"] and len(keep) > 20
+                    ):  # only walks that show the way through
                         save_run(le.work / "runs" / f"x{n + 1}-{i}{j}.npz", keep)
     le.say(done={k: v["won"] for k, v in done.items()})
     return 0
@@ -704,7 +750,7 @@ def probe(a) -> int:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument(
-        "what", choices=["learn", "dose", "patch", "freeze", "final", "probe"]
+        "what", choices=["learn", "dose", "patch", "survey", "freeze", "final", "probe"]
     )
     ap.add_argument("--route")
     ap.add_argument("--work", required=True)
@@ -726,6 +772,7 @@ def main(argv=None) -> int:
         "probe": probe,
         "dose": dose,
         "patch": patch,
+        "survey": survey,
     }[a.what](a)
 
 
