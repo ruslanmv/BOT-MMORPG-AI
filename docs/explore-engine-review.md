@@ -102,3 +102,44 @@ Run from the repository root with the project's Python.
 Use development mazes only (31xxx); both tools refuse the final's mazes (37xxx). After a change to `maze_memory.py`,
 run the stress test again and compare with the table above.
 
+## Built: look again instead of giving up (2026-12-26, plan step A)
+
+`maze_memory.py` no longer stops with "everything explored". When every way it knows is tried, it goes back to the
+places it looked at least, tries shut ways once more, and at last the sides that never looked open. A way that turns out
+to be open is open again on the map.
+
+While building it, the stress test was made as strict as the game player: `maze_play.py` looks once more just before it
+walks. **With that look, the old engine was far worse than the first table above says**: one wrong look shut a way for good.
+
+Measured on mazes 39001-39200, which belong to no set and were not used while building (made-up senses, no game):
+
+| Case (made-up senses) | Before | After |
+|---|---|---|
+| normal | 196 of 200 | 199 of 200 |
+| a way is blocked | 184 of 185 | 185 of 185 |
+| eyes miss an open way 2% | 173 of 200 | 193 of 200 |
+| eyes miss an open way 5% | 145 of 200 | 191 of 200 |
+| eyes miss an open way 10% | 91 of 200 | 176 of 200 |
+| miss 5%, two glances | 195 of 200 | 199 of 200 |
+| miss 10%, two glances | 186 of 200 | 200 of 200 |
+| eyes invent an open way 10% | 197 of 200 | 197 of 200 |
+| miss 5%, also just before walking | 40 of 200 | 173 of 200 |
+| miss 10%, also just before walking | 8 of 200 | 154 of 200 |
+| 5% of the ways are hard to see | 104 of 200 | 156 of 200 |
+| 10% of the ways are hard to see | 40 of 200 | 118 of 200 |
+| everything a bit wrong | 47 of 200 | 132 of 200 |
+| position drift twice as big | 189 of 200 | 193 of 200 |
+| position drift three times as big | 159 of 200 | 169 of 200 |
+| pictures match worse | 148 of 200 | 148 of 200 |
+| 10x10 maze | 100 of 100 | 100 of 100 |
+| 14x14 maze | 96 of 100 | 97 of 100 |
+| 14x14 maze, a way is blocked | 97 of 100 | 98 of 100 |
+
+No run gives up any more; those that fail run out of time. The target of step A (95 of 100 with 5% missed ways) is met
+on average over all mazes tried when only the looks at a place can fail (191 of 200 here, 99 of 100 and 94 of 99 on
+31001-31199). It is **not** met when the look before walking can fail too, or when some ways are hard to see every time.
+So the eyes still matter most (step B), and in `maze_play.py` a second look, slightly turned, before calling a way shut
+should pay off. Drift and poor picture matching are hardly helped by this change.
+
+Tried and dropped: more tries for corridors it had already walked (no better on the fresh mazes, once worse: 141 instead
+of 154). `maze_why_late.py` shows what the runs that never arrive spend their time on. Not tried in the game yet.

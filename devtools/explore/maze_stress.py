@@ -25,23 +25,46 @@ from maze_memory import STEP, Memory  # noqa: E402
 
 
 class Noisy(simulate.Senses):
-    """The made-up senses, with eyes that sometimes miss an open way or see one that is not there."""
+    """The made-up senses, with eyes that sometimes miss an open way or see one that is not there.
 
-    def __init__(self, *a, miss=0.0, false=0.0, glances=1, **kw):
+    ``hard``: this share of the open ways is missed 8 times out of 10, every time it looks: in a real picture a mistake
+    comes back when it looks again from the same place. ``walk_look``: like maze_play.py, it looks once more just before
+    walking, and does not walk when that look says "shut".
+    """
+
+    def __init__(
+        self, *a, miss=0.0, false=0.0, glances=1, hard=0.0, walk_look=False, **kw
+    ):
         super().__init__(*a, **kw)
         self.miss, self.false, self.glances = miss, false, glances
+        self.walk_look = walk_look
+        pick = np.random.default_rng([self.m.seed, 7])
+        self.hard = {
+            (c, d)
+            for c in self.m.cells()
+            for d in super(Noisy, self).openings(c)
+            if pick.random() < hard
+        }
+
+    def glance(self, c, d, is_open: bool) -> bool:
+        """Does one glance say that this way is open?"""
+        p = self.rnd.random()
+        if is_open:
+            return p >= (0.8 if (c, d) in self.hard else self.miss)
+        return p < self.false
 
     def openings(self, c):
         true = super().openings(c)
-        if not (self.miss or self.false):
+        if not (self.miss or self.false or self.hard):
             return true
         seen = set()
         for _ in range(self.glances):  # a way counts as open if any glance says so
-            for d in range(4):
-                p = self.rnd.random()
-                if (p >= self.miss) if d in true else (p < self.false):
-                    seen.add(d)
+            seen |= {d for d in range(4) if self.glance(c, d, d in true)}
         return sorted(seen)
+
+    def dares(self, c, d) -> bool:
+        """The look just before walking."""
+        return not self.walk_look or self.glance(c, d, d in super().openings(c))
 
 
 def go(
@@ -78,8 +101,10 @@ def go(
             break
         n = (here[0] + STEP[d][0], here[1] + STEP[d][1])
         mem.leave(d)
-        if n not in m.open(here) or (goal_on and edge(here, n) in shut):
-            met = met or n in m.open(here)
+        there = n in m.open(here)
+        closed = there and goal_on and edge(here, n) in shut
+        if not there or closed or not s.dares(here, d):
+            met = met or closed
             mem.blocked()
             continue
         here = n
@@ -136,6 +161,25 @@ def main(argv=None) -> int:
         ("miss 5%, two glances", seeds, {"miss": 0.05, "glances": 2}),
         ("miss 10%, two glances", seeds, {"miss": 0.10, "glances": 2}),
         ("eyes invent an open way 10%", seeds, {"false": 0.10}),
+        ("miss 5%, also just before walking", seeds, {"miss": 0.05, "walk_look": True}),
+        (
+            "miss 10%, also just before walking",
+            seeds,
+            {"miss": 0.10, "walk_look": True},
+        ),
+        ("5% of the ways are hard to see", seeds, {"hard": 0.05, "walk_look": True}),
+        ("10% of the ways are hard to see", seeds, {"hard": 0.10, "walk_look": True}),
+        (
+            "everything a bit wrong",
+            seeds,
+            {
+                "miss": 0.03,
+                "hard": 0.05,
+                "false": 0.05,
+                "drift": 0.12,
+                "walk_look": True,
+            },
+        ),
         ("position drift twice as big", seeds, {"drift": 0.16}),
         ("position drift three times as big", seeds, {"drift": 0.24}),
         ("pictures match worse", seeds, {"noise": 0.6}),
