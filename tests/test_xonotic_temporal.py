@@ -5,6 +5,7 @@ import threading
 import time
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 torch = pytest.importorskip("torch")
@@ -204,3 +205,14 @@ def test_lower_marks_shoot_at_a_less_sure_enemy_but_never_through_an_ally():
         Motor(aim=0.2)
     with pytest.raises(ValueError):
         Motor(aim=0.7, fire=0.5)
+
+
+def test_preparing_ahead_keeps_the_same_order_and_shows_errors():
+    from devtools.xonotic_fighter.temporal.learn import ahead
+
+    a, b = np.random.default_rng(3), np.random.default_rng(3)
+    made = ahead(lambda: a.random())
+    assert [next(made) for _ in range(20)] == [b.random() for _ in range(20)]
+    made.close()
+    with pytest.raises(ZeroDivisionError):
+        next(ahead(lambda: 1 / 0))

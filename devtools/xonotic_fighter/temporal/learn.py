@@ -12,6 +12,7 @@ import argparse
 import json
 import math
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -234,6 +235,16 @@ def batch(
             "team": torch.stack(team).to(dev), "dense": [torch.stack(v).to(dev) for v in zip(*dense)]}  # fmt: skip
 
 
+def ahead(make):
+    """Endless results of make(), in order, the next one made while the last one is used. Preparing the pictures takes a
+    quarter of a step; done during the rests, the graphics card does not wait for it. One worker: same luck, same order."""
+    with ThreadPoolExecutor(1) as worker:
+        coming = worker.submit(make)
+        while True:
+            now, coming = coming.result(), worker.submit(make)
+            yield now
+
+
 def losses(net, b: dict, temporal: bool) -> torch.Tensor:
     state, total, n = None, 0.0, b["x"].shape[1]
     warm = WARM if temporal else 0
@@ -299,13 +310,23 @@ def train(a) -> None:
         sched.load_state_dict(s["sched"])
         mean, first = s["mean"], s["epoch"]
         rng = np.random.default_rng(a.seed + first)
+    batches = ahead(
+        lambda: batch(
+            clips,
+            [pool[i] for i in rng.choice(len(pool), size, p=odds)],
+            length,
+            rng,
+            dev,
+            a.strong,
+        )  # fmt: skip
+    )
     for e in range(first, a.epochs):
         if why := gentle.unsafe(*gentle.power()):
             raise SystemExit(f"stopped: {why}")
         net.train()
         total = 0.0
         for k in range(steps):
-            b = batch(clips, [pool[i] for i in rng.choice(len(pool), size, p=odds)], length, rng, dev, a.strong)  # fmt: skip
+            b = next(batches)
             loss = losses(net, b, temporal)
             opt.zero_grad()
             loss.backward()
