@@ -10,7 +10,7 @@ MCP connector `bot-mmorpg-dev` (works in every assistant that loads `.mcp.json`)
 
 | Tool | What it does |
 |---|---|
-| `pc_windows` | Game windows this PC allows (policy.json, plus any game the owner names with `BOTMMO_PC_GAMES`), with `input_allowed`. Private apps never appear. |
+| `pc_windows` | Game windows this PC allows (`game_profiles/permissions.json`, plus any game the owner names with `BOTMMO_PC_GAMES`), with `input_allowed`. Private apps never appear. |
 | `pc_screenshot` | One frame of a game window's **own pixels** (Windows Graphics Capture; windows in front never appear, cursor hidden), returned as an image. |
 | `pc_click` | Left, right or middle click (or double click) at (x, y) in the last screenshot's pixels. Needs a `why`. |
 | `pc_key` | Tap one key: a-z, 0-9, enter, escape, tab, space, arrows, shift, ctrl, f1-f12 and more. Never Alt or the Windows key. |
@@ -35,16 +35,22 @@ BOTMMO_PC_CONTROL=1                      input on (off by default)
 BOTMMO_PC_GAMES=Hades.exe,celeste.exe    the games this PC may drive; * = every window that is not a private app
 ```
 
+What each game allows lives in **one file for all games: `game_profiles/permissions.json`** (six separate
+abilities: record, train, infer, simulate, execute, publish; levels yes / ask / owner / no). The pc tools use
+`record` for screenshots and `execute` for keys and mouse. `ask` = the owner names the game with `BOTMMO_PC_GAMES`
+(or `*`); `owner` = only the exact name counts. A player can add their own games in
+`~/.config/botmmo/permissions.json` (or `BOTMMO_PERMISSIONS`) without changing code.
+
 - **Private apps** (`policy.json` "private": browsers, chat, mail, file explorer, terminals, password managers,
   launchers' web pages, Claude itself) are never seen or driven, even with `*`.
-- **Games whose rules forbid bots** (`"owner_named_only"`: Genshin Impact, GTA V and their launchers) only when the owner
+- **Games whose rules forbid bots** (execute `"owner"`: Genshin Impact, GTA V and their launchers) only when the owner
   names that exact game, e.g. `BOTMMO_PC_GAMES=GenshinImpact.exe` (`*` never includes them). The owner's own account
   and risk: HoYoverse and Rockstar can ban accounts that use programs. Single player only (never co-op, GTA Online or
   anything with other players), never a purchase, never chat. Never work around the game's protection: if the game
   ignores the keys, stop. (Genshin Impact reads input only from programs running as administrator, like the game
   itself: start the PC worker's terminal with "Run as administrator". That is Windows' rule, not a workaround.)
-- **Never** (`"never"`: Fortnite, Apex Legends, Guild Wars 2, Warframe, Path of Exile, ...): competitive or
-  anti-cheat-heavy online games. Nothing touches them, not even screenshots.
+- **Never** (record and execute `"no"`: Fortnite, Apex Legends, Guild Wars 2, Warframe, Path of Exile, ...):
+  competitive or anti-cheat-heavy online games. Nothing touches them, not even screenshots.
 
 ## Teach by walking a route: "walk from A to B, film it, make a model"
 
@@ -84,7 +90,7 @@ the model answers with ONE JSON action → `control.py` does it (all guards appl
 
 ## Safety rules (built in, not optional)
 
-- **Allowed games only.** Games in `policy.json` plus those the owner names on that PC; private apps (browser,
+- **Allowed games only.** Games `game_profiles/permissions.json` allows, plus those the owner names on that PC; private apps (browser,
   chat, mail, the owner's desktop) are always refused. That protects the owner's privacy.
 - **Only the game in front.** Input is sent only while the game window has the focus.
 - **Games whose rules forbid bots** only when the owner names them exactly, on their own account and risk, single
@@ -96,8 +102,9 @@ the model answers with ONE JSON action → `control.py` does it (all guards appl
 ## Adding a game
 
 1. Check its rights category (`devtools/next_games/rights.py`) and whether its rules allow bots.
-2. Add the executable to `policy.json`: `capture` for screenshots only, `input` only if bots or local bot lobbies
-   are allowed (write the `scope`), `never` if its rules forbid bots.
+2. Add the game to `game_profiles/permissions.json` with its `executables` and its levels: `record`, `execute`
+   (`yes` only if bots or local bot lobbies are allowed; write the `scope`), `owner` if its rules forbid bots,
+   `no` for competitive games with anti-cheat.
 3. Write a recipe in `recipes.json` from what the screens look like, test it with `--dry-run`, then for real.
 4. Add a test line in `tests/test_pc_control.py`.
 

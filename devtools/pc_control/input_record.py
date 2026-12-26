@@ -10,7 +10,7 @@ Escape Enter F1-F12 Home End NumLock PrintScreen), one column each, 1 while held
 
 Privacy: rows are written only while the game window is in front. When another window is in front the row is all
 zeros with fg=0, so nothing typed or clicked in other programs is recorded. Only listed game windows
-(policy.json 'capture' or 'input'); the never list is refused. This only READS input: it sends nothing to the game.
+(record allowed in game_profiles/permissions.json, or named by the owner); "no" games are refused. This only READS input: it sends nothing to the game.
 
 Output: <out>.npz (allow_pickle=False): t (unix seconds), mouse (N, 10) float32, keys (N, K) uint8, fg (N,) uint8,
 rect (N, 4) int32 (window drawing area [left, top, width, height]); <out>.json: labels, key names, fps, game.
