@@ -145,4 +145,4 @@ def test_planned_games_page_keeps_its_art_by_title_when_rebuilt():
     assert sorted(re.findall(pair, again)) == sorted(cards)
     assert "Original concept art" in page
     roadmap = public_roadmap.site_page(doc)
-    assert 'href="planned.html"' in roadmap and roadmap.count("poster art") == 8
+    assert 'href="planned.html"' in roadmap and roadmap.count("poster art") == 13
