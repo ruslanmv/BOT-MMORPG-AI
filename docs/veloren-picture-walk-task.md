@@ -40,3 +40,6 @@ measured. Our quest network gets the ground heights from the game, which other g
   and then stood still for over a minute on the very same route. **New teacher:** the path finder only finds one good
   walk; the teacher then follows that line (6 m ahead, jumps when blocked) and must arrive 3 times out of 3. Lesson for
   every game: check that the teacher does the task every time before recording it.
+- 2026-12-26 02:33: the line teacher arrived each time in 23.5 and 25.6 s. That is below the 30 s this rule asks for, so
+  the route was made longer (350 m, same start and direction) instead of changing the rule. Nothing from the shorter
+  route is used.

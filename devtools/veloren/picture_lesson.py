@@ -373,6 +373,8 @@ class Lesson:
             raise SystemExit(
                 "the teacher cannot walk this route every time: choose another"
             )
+        if not 30 <= statistics.median(took) <= 120:
+            raise SystemExit(f"{took} s: the rule asks for 30-120 s, choose another")
         self.state.update(teacher_s=statistics.median(took), line=line)
         self.save()
 
