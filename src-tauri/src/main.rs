@@ -168,7 +168,9 @@ struct AiConfig {
     provider: String,
     gemini_key: String,
     openai_key: String,
+    #[serde(default)]
     ollabridge_cloud_key: String,
+    #[serde(default)]
     ollabridge_signed_in: bool,
 }
 
