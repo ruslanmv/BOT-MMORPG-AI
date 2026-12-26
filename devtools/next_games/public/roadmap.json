@@ -58,6 +58,17 @@
    "store": null
   },
   {
+   "id": "beyond-all-reason",
+   "title": "Beyond All Reason",
+   "genre": "strategy",
+   "section": "available",
+   "where": "PC (Linux & Windows)",
+   "headline": "13 / 20 wars won 13 of 20 new 30-minute wars against the game's own AI at medium level; the same bot with its first hand-chosen numbers won 2 of 20",
+   "badge": null,
+   "image": null,
+   "store": "bar-tank-commander"
+  },
+  {
    "id": "beyond-all-reason-graphics",
    "title": "Beyond All Reason (graphics)",
    "genre": "strategy",

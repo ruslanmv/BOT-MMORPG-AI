@@ -224,6 +224,12 @@
    "game_id": "torcs",
    "event": "done",
    "text": "v2 final FAIL 26/27 (Ole Road 1 slower than before practice); nothing published"
+  },
+  {
+   "time": "2026-12-26T07:29Z",
+   "game_id": "beyond-all-reason",
+   "event": "done",
+   "text": "Tank Commander bot PASSED its final (13/20 vs BARb medium; AI Video Studio); runnable package ruslanmv/autoteach-bar-tank-commander published, tutorial published (owner 2026-12-26)"
   }
  ]
 }

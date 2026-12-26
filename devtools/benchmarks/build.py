@@ -241,6 +241,8 @@ def build():
     covered = {e["id"] for e in lib}
     finals = []
     for e in from_finals():
+        if e["id"] in covered:  # already a Game Library card (published): one entry per result
+            continue
         title = RIGHTS_TITLE.get(e["game"], e["game"])
         cat = rights.get(
             title, GOOD if e["game"] == "Mission world (ours)" else "research_only"

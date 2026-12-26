@@ -53,12 +53,13 @@
    "interface": "Recoil engine skirmish AI interface (built-in AIs: BARb, STAI)",
    "bots_allowed": "yes: AI opponents are part of the game; own local skirmishes",
    "runtime": "linux_headless (engine has a headless build)",
-   "status": "BLOCKED",
+   "status": "PASSED",
    "media": "MISSING",
    "publication": "LOCAL_ONLY",
    "verified": [
     "2026-12-20: launcher config and game data (pool-init.beyondallreason.dev/data.7z) reachable",
-    "2026-12-20: engine only on GitHub releases (beyond-all-reason/RecoilEngine): HTTP 403 from this sandbox"
+    "2026-12-20: engine only on GitHub releases (beyond-all-reason/RecoilEngine): HTTP 403 from this sandbox",
+    "2026-12-26: runs headless in the AI Video Studio sandbox (engine 2026.09.03, game test-32347); Tank Commander bot passed its final 13/20 vs BARb medium (docs/bar-commander-task.md)"
    ],
    "blocker": "engine binary is a GitHub release of another project; this session can only reach GitHub for its attached repos",
    "next": "owner uploads recoil_<version>_amd64-linux.7z to a private Hugging Face dataset (free); then install, run BARb vs BARb headless, write the rule",
