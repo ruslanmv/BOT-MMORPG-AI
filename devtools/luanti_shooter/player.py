@@ -368,7 +368,7 @@ class Shooter:
     def friend_in_line(self, yaw, pitch, dist, t):
         """Would a shot in this direction come close to a friend (also a little behind the enemy)?"""
         for s in self.seen:
-            if s.enemy() or t - s.t > 0.6 or s.dist > dist + 6:
+            if s is self.target or s.vote >= 0.7 or t - s.t > 0.6 or s.dist > dist + 6:  # not sure about somebody: spare them
                 continue
             a, b = s.at(t)
             off = math.radians(abs(turn_to(yaw, a))) * s.dist

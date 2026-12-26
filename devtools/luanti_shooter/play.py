@@ -28,7 +28,7 @@ def run_one(a, map_name, seed, eyes, out):
 
     work = out / f"work-{a.port}"
     size = tuple(int(v) for v in a.size.split("x"))
-    rows, pics, film = [], [], None
+    rows, pics, minds, film = [], [], [], None
     tag = f"{a.player}-{map_name}-{seed}"
     with Game(work, seed, map_name=map_name, display=a.display, port=a.port, size=size, speed=a.speed, quality=a.quality) as g:
         wait_map(g)
@@ -64,6 +64,8 @@ def run_one(a, map_name, seed, eyes, out):
             busy.append(time.perf_counter() - b)
             rows.append({"t": round(t, 3), "clock": round(b, 4), **r})
             n += 1
+            if a.film and hasattr(pl, "map") and n % 3 == 0:  # for the overlay of the film
+                minds.append((round(b, 4), pl.map.picture(pl.path)[40:121, 40:121].copy()))
             if a.maps and hasattr(pl, "map") and n % 60 == 0:  # to look at the map in its head
                 mind = cv2.resize(pl.map.picture(pl.path)[40:121, 40:121], (360, 360), interpolation=cv2.INTER_NEAREST)
                 cv2.imwrite(str(out / f"{tag}-map-{round(t):03d}.png"), np.hstack([mind, im])[..., ::-1])
@@ -87,6 +89,8 @@ def run_one(a, map_name, seed, eyes, out):
     foe, friend = [h for h in hits if h["team"] != "blue"], [h for h in hits if h["team"] == "blue"]
     steps = [e for e in ev if "yaw" in e]
     down = sum(not x["alive"] and w["alive"] for w, x in zip(steps, steps[1:]))
+    if minds:
+        np.savez_compressed(out / f"{tag}.maps.npz", at=np.array([m[0] for m in minds]), maps=np.stack([m[1] for m in minds]))
     if pics:
         d = out / "pictures"
         (d / "img").mkdir(parents=True, exist_ok=True)
