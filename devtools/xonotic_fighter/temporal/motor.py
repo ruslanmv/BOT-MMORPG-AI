@@ -67,16 +67,7 @@ def overlaps(a: Detection, b: Detection) -> bool:
 
 
 def camera_error(x: float, y: float) -> tuple:
-    # Inverse of fight_env.project in local camera coordinates, positive right/down.
-    horizontal = (2 * x - 1) * (4 / 3)
-    vertical = (2 * y - 1) * 0.75
-    return math.degrees(math.atan(horizontal)), math.degrees(
-        math.atan2(vertical, math.hypot(1, horizontal))
-    )
-
-
-def bound(rate: float) -> float:
-    return max(-fighter.FAST, min(fighter.FAST, rate))
+    return fighter.angles(x, y)
 
 
 class Motor:
@@ -101,8 +92,8 @@ class Motor:
         return self.previous
 
     def step(self, model, picture, stamp: float, change: float = 1.0):
-        """One normalized batch of one frame, stamped with time.monotonic at capture."""
-        now = time.monotonic()
+        """One normalized batch of one frame, stamped with time.perf_counter at capture."""
+        now = time.perf_counter()
         if not 0 <= now - stamp <= self.MAX_AGE:
             return self.neutral()
         if self.stamp is not None and not 0 < stamp - self.stamp <= self.RESET_GAP:
@@ -120,7 +111,7 @@ class Motor:
         with torch.inference_mode():
             result = model(picture, motion, self.state)
             action = self.decide(result, stamp, change)
-        if time.monotonic() - stamp > self.MAX_AGE:
+        if time.perf_counter() - stamp > self.MAX_AGE:
             return self.neutral()
         return action
 
@@ -161,11 +152,9 @@ class Motor:
         target = max(options, key=priority)
         confirmed = self.target is not None and overlaps(target, self.target)
         self.target = target
-        # Movement reuses the repository policy. Recompute the aim and trigger.
+        # Movement and the aim that moves along with the target are the repository's; the trigger is decided here.
         seen = fighter.Seen(False, target.x, target.y, target.h)
         action = self.walk.act([seen], stamp, change)
-        yaw, pitch = camera_error(target.x, target.y)
-        action.yaw, action.pitch = bound(6 * yaw), bound(5 * pitch)
         current = any(
             d.enemy >= FIRE_TEAM_CONFIDENCE
             and d.confidence >= 0.80

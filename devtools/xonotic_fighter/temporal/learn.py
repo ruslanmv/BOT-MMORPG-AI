@@ -23,7 +23,7 @@ import gentle  # noqa: E402
 
 from .. import fighter  # noqa: E402
 from .motor import decode  # noqa: E402
-from .vision import ArenaVision  # noqa: E402
+from .vision import ArenaVision, Prediction  # noqa: E402
 
 GH, GW = 45, 80
 SMALLEST = 0.03  # of the height; smaller fighters are neither asked for nor counted
@@ -32,14 +32,79 @@ STEP, WARM = 16, 4
 STAMP, TIME, NUMBER, SCREEN, TEAM, GOOD, YAW, PITCH, HEALTH = range(9)
 
 
+def boxes_at(rows, boxes: list, when: float) -> list | None:
+    """Where every fighter was at this moment, between the two label readings around it; None: not known."""
+    j = int(np.searchsorted(rows[:, STAMP], when))
+    if j < 1 or j >= len(rows) or rows[j, STAMP] - rows[j - 1, STAMP] > 0.25:
+        return None
+    if rows[j, SCREEN] != 0 or rows[j - 1, SCREEN] != 0:
+        return None
+    w = (when - rows[j - 1, STAMP]) / (rows[j, STAMP] - rows[j - 1, STAMP])
+    a, b = {x[1]: x for x in boxes[j - 1]}, {x[1]: x for x in boxes[j]}
+    if a.keys() != b.keys():  # one comes into view just now: unclear
+        return None
+    return [
+        [*a[k][:2], *((1 - w) * a[k][i] + w * b[k][i] for i in range(2, 6))] for k in a
+    ]
+
+
+def colour_fit(clip: dict, delay: float, most: int = 400) -> tuple:
+    """How much more of the team colour is inside the boxes than beside them, if pictures were this old."""
+    score, rows = [], clip["rows"]
+    use = [i for i in range(4, len(rows)) if clip["boxes"][i] and (rows[i - 4 : i + 1, SCREEN] == 0).all()]  # fmt: skip
+    for i in use[:: max(1, len(use) // most)]:
+        im = clip["pictures"][i].astype(np.int16)
+        for side, _, left, top, right, bottom in boxes_at(rows, clip["boxes"], rows[i, STAMP] - delay) or []:  # fmt: skip
+            if not 0.08 < bottom - top < 0.6 or left <= 0 or right >= 1:
+                continue
+            own = 0 if side == 0 else 2
+            hit = im[..., own] - np.maximum(im[..., 1], im[..., 2 - own]) > 60
+            y, x0, x1 = slice(int(top * 180), int(bottom * 180) + 1), int(left * 320), int(right * 320) + 1  # fmt: skip
+            q = int(1.5 * (right - left) * 320) + 1
+            beside = np.concatenate([hit[y, max(0, x0 - q) : x0].ravel(), hit[y, x1 : x1 + q].ravel()])  # fmt: skip
+            if beside.size:
+                score.append(float(hit[y, x0:x1].mean() - beside.mean()))
+    return (float(np.mean(score)) if score else 0.0), len(score)
+
+
+def delay_of(clip: dict) -> float:
+    """How old the pictures of this clip were when they arrived (seconds)."""
+    tried = {
+        round(0.0125 * k, 4): colour_fit(clip, 0.0125 * k)[0] for k in range(0, 29)
+    }
+    return max(tried, key=tried.get)
+
+
+def align(clip: dict, delay: float) -> dict:
+    """Give every picture the boxes of the moment it shows. Boxes stay where the view may turn: they move with it."""
+    rows, boxes = clip["rows"].copy(), []
+    for i in range(len(rows)):
+        b = boxes_at(clip["rows"], clip["boxes"], rows[i, STAMP] - delay)
+        turning = np.abs(rows[max(0, i - 4) : i + 1, YAW : PITCH + 1]).max() > 60
+        rows[i, GOOD] = float(b is not None and not turning and rows[i, SCREEN] == 0)
+        boxes.append(b or [])
+    return {**clip, "rows": rows, "boxes": boxes, "delay": delay}
+
+
 def load(folder: Path) -> list:
     clips = []
     for f in sorted(Path(folder).glob("*.npz")):
         with np.load(f, allow_pickle=False) as z:
-            clips.append({"name": f.stem, "pictures": z["pictures"], "rows": z["rows"], "boxes": json.loads(str(z["boxes"]))})  # fmt: skip
+            clips.append({"name": f.stem, "pictures": z["pictures"], "rows": z["rows"], "boxes": json.loads(str(z["boxes"])), "filmed": int(z["filmed_fps"]) if "filmed_fps" in z else 10})  # fmt: skip
     if not clips:
         raise SystemExit(f"no clips in {folder}")
-    return clips
+    out, ages = [], {}
+    for c in clips:  # a clip with few fighters cannot say how old its pictures are: it takes the others' answer
+        c["age"] = delay_of(c)
+        if colour_fit(c, c["age"])[1] >= 40:
+            ages.setdefault(c["filmed"], []).append(c["age"])
+    for c in clips:
+        few = colour_fit(c, c["age"])[1] < 40
+        delay = float(np.median(ages[c["filmed"]])) if few and c["filmed"] in ages else c["age"]  # fmt: skip
+        out.append(align(c, delay))
+        fit = [round(colour_fit(c, d)[0], 3) for d in (0.0, delay)]
+        print(json.dumps({"clip": c["name"], "picture_age_s": delay, "colour_in_boxes_before_after": fit, "usable": int(out[-1]["rows"][:, GOOD].sum())}), flush=True)  # fmt: skip
+    return out
 
 
 def motion(rows) -> np.ndarray:
@@ -207,6 +272,28 @@ def train(a) -> None:
     torch.save(mean, a.out / f"{a.what}.pt")
 
 
+class OldEyes:
+    """The first eyes, shown as if they were the new ones, so that the same check counts both on the same clips.
+    They only say enemy or ally: `own` (our side) is set by the check. They do not judge the screen or the team."""
+
+    def __init__(self, see):
+        self.see, self.own = see, 0
+
+    def __call__(self, x, motion, state, temporal=False):
+        pic = ((x[0].permute(1, 2, 0) + 1) * 127.5).round().clamp(0, 255).to(torch.uint8).cpu().numpy()  # fmt: skip
+        raw = torch.full((1, 7, GH, GW), -12.0)
+        for f in self.see(pic):
+            u, v = (
+                min(GW - 1, max(0, int(f.x * GW))),
+                min(GH - 1, max(0, int(f.y * GH))),
+            )
+            side = self.own if f.ally else 1 - self.own
+            raw[0, 0, v, u], raw[0, 1 + side, v, u] = 4.0, 9.0
+            place = torch.tensor([f.x * GW - u, f.y * GH - v, f.size * 0.25, f.size])
+            raw[0, 3:, v, u] = torch.logit(place.clamp(1e-3, 1 - 1e-3))
+        return Prediction(torch.zeros(1, 4), torch.zeros(1, 3), raw, raw, torch.zeros(1, 32, 12, 20))  # fmt: skip
+
+
 def rate(good: int, of: int) -> float | None:
     return round(good / of, 3) if of else None
 
@@ -218,13 +305,15 @@ def check(
     said = {0: [0, 0], 1: [0, 0]}  # ally, enemy: right, said
     there = {0: [0, 0], 1: [0, 0]}  # found, there
     swapped = blind_ally = ally_mid = 0
-    screen, team = [0, 0], [0, 0]
+    screen, team, old = [0, 0], [0, 0], isinstance(net, OldEyes)
     for clip in clips:
         r, state, mo = clip["rows"], None, motion(clip["rows"])
         for i, pic in enumerate(clip["pictures"]):
             if i and (r[i, STAMP] - r[i - 1, STAMP] > 0.25 or (r[i, SCREEN] == 0) != (r[i - 1, SCREEN] == 0)):  # fmt: skip
                 state = None
             x = torch.from_numpy(pic.copy()).to(dev).permute(2, 0, 1)[None].float() / 127.5 - 1  # fmt: skip
+            if old:
+                net.own = int(r[i, TEAM])
             with torch.inference_mode():
                 out = net(x, torch.from_numpy(mo[i : i + 1]).to(dev), state, temporal=temporal)  # fmt: skip
             state = out.memory
@@ -267,7 +356,7 @@ def check(
                     blind_ally += b[5] is not True
     return {"enemy_precision": rate(*said[1]), "enemy_recall": rate(*there[1]), "ally_precision": rate(*said[0]), "ally_recall": rate(*there[0]),
             "enemies": there[1][1], "allies": there[0][1], "wrong_side": swapped, "ally_in_the_middle_missed": [blind_ally, ally_mid],
-            "screen_right": rate(*screen), "team_right": rate(*team)}  # fmt: skip
+            "screen_right": None if old else rate(*screen), "team_right": None if old else rate(*team)}  # fmt: skip
 
 
 def main() -> int:
@@ -278,6 +367,9 @@ def main() -> int:
     ap.add_argument("--start", type=Path)
     ap.add_argument("--model", type=Path)
     ap.add_argument("--no-memory", action="store_true")
+    ap.add_argument(
+        "--old", action="store_true", help="the model is the first eyes (eyes.py)"
+    )
     ap.add_argument("--epochs", type=int, default=20)
     ap.add_argument("--steps", type=int, default=0)
     ap.add_argument("--seed", type=int, default=0)
@@ -286,6 +378,12 @@ def main() -> int:
         train(a)
         return 0
     dev = "cuda" if torch.cuda.is_available() else "cpu"
+    if a.old:
+        sys.path[:0] = [str(Path(__file__).resolve().parents[1])]
+        from eyes import Eyes
+
+        print(json.dumps(check(OldEyes(Eyes(a.model)), load(a.data), False, dev)))
+        return 0
     net = ArenaVision().to(dev).eval()
     net.load_state_dict(torch.load(a.model, map_location=dev, weights_only=True))
     print(json.dumps(check(net, load(a.data), not a.no_memory, dev)))

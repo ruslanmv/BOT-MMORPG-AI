@@ -110,3 +110,42 @@ def test_what_the_picture_shows_and_usable_labels():
     )
     assert cl.usable(me(yaw=179.5), me(yaw=-179.5)) and not cl.usable(me(), me(yaw=9))
     assert not cl.usable(me(dead=True), me())
+
+
+def test_the_first_eyes_are_counted_by_the_same_check():
+    c = drawn(48)
+
+    def perfect(pic):  # finds the drawn fighter and knows our side from the lower edge
+        own = 0 if pic[170, 0, 0] == 200 else 1
+        side = 0 if (pic[90, :, 0] == 230).any() else 1
+        xs = np.flatnonzero(pic[90, :, 0 if side == 0 else 2] == 230)
+        return [le.fighter.Seen(side == own, (xs[0] + xs[-1] + 1) / 640, 0.5, 1 / 3)]
+
+    r = le.check(le.OldEyes(perfect), [c], False)
+    assert r["enemy_recall"] == r["ally_recall"] == r["enemy_precision"] == 1.0
+    assert r["wrong_side"] == 0 and r["screen_right"] is None
+
+
+def test_old_pictures_get_the_boxes_of_their_own_moment():
+    n, late = 120, 2  # the pictures show what was there two steps (0.2 s) before
+    pics, rows, boxes = np.full((n, 180, 320, 3), 50, np.uint8), np.zeros((n, 9)), []
+    for i in range(n):
+        rows[i] = [i * 0.1, i * 0.1, i, 0, 1, 1, 0, 0, 100]
+        x, then = 20 + (i * 9) % 240, 20 + ((i - late) * 9) % 240
+        pics[i, 60:120, then : then + 28, 0] = 230
+        boxes.append([[0, 3, x / 320, 1 / 3, (x + 28) / 320, 2 / 3]])
+    clip = {"name": "late", "pictures": pics, "rows": rows, "boxes": boxes}
+    assert abs(le.delay_of(clip) - 0.2) < 0.02
+    out = le.align(clip, 0.2)
+    left = int(np.flatnonzero(pics[60, 90, :, 0] == 230)[0])
+    assert abs(out["boxes"][60][0][2] * 320 - left) < 1 and out["rows"][60, 5] == 1
+    assert (
+        out["rows"][0, 5] == 0 and rows[0, 5] == 1
+    )  # nothing known before the clip; the original stays
+
+
+def test_no_boxes_where_the_view_was_blocked_or_turning():
+    c = drawn(48)
+    c["rows"][20, 3], c["rows"][35, 6] = 1, 100
+    good = le.align(c, 0.05)["rows"][:, 5]
+    assert not good[20] and not good[21] and not good[35:40].any() and good[10]

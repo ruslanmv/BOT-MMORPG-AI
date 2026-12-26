@@ -66,7 +66,7 @@ def test_memory_alone_cannot_fire():
 def test_invalid_and_stale_frames_release_all_commands():
     motor = Motor()
     motor.decide(observation(), 1)
-    assert motor.step(None, None, time.monotonic() - 0.5) == fighter.Act()
+    assert motor.step(None, None, time.perf_counter() - 0.5) == fighter.Act()
     assert motor.state is None
     data = observation()
     data.local[0, 0, 22, 40] = math.nan
@@ -84,7 +84,7 @@ def test_perspective_and_turn_sign():
 
 def test_step_rejects_duplicate_and_long_gap(monkeypatch):
     stamp = [1.0]
-    monkeypatch.setattr(time, "monotonic", lambda: stamp[0])
+    monkeypatch.setattr(time, "perf_counter", lambda: stamp[0])
     motor = Motor()
 
     def model(x, motion, previous):
@@ -133,7 +133,7 @@ def test_unresolvable_crowd_neutralizes_previous_fire():
 
 def test_slow_forward_result_does_not_dispatch(monkeypatch):
     stamps = iter([1.0, 1.3])
-    monkeypatch.setattr(time, "monotonic", lambda: next(stamps))
+    monkeypatch.setattr(time, "perf_counter", lambda: next(stamps))
     motor = Motor()
     motor.decide(observation(), 0.9)
     frame = torch.zeros(1, 3, 180, 320)
