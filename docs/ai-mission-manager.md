@@ -56,7 +56,33 @@ Honesty note (2026-12-26, before the full test ran): to see whether training wor
 MobileNetV3 + TCN were tried on 5 of the test worlds (950-954): 0 of 15 and 3 of 15 missions done. Nothing was changed
 because of that look. Any improved version is tested on **new worlds 1900-1959** instead, so that look cannot help it.
 
-RESULTS_PLACEHOLDER
+## Results, version 1 (2026-12-26): no AI passes yet
+
+Missions completed on the 180 test missions (60 of each kind):
+
+| Player | 🌿 Farm | ⚔️ Fight | 🚩 Travel | Help needed per mission | Limits broken | Loot checks right | Time to decide |
+|---|---|---|---|---|---|---|---|
+| 🧑‍🏫 Teacher | 100% | 100% | 100% | 0.01 | 0 | 100% | 0.01 ms |
+| 🎲 Random | 0% | 0% | 2% | 4.16 | 0 | 100% | 0.0 ms |
+| 📱 MobileNetV3 | 0% | 12% | 12% | 13.74 | 0 | 100% | 3.68 ms |
+| 🎞️ MobileNetV3 + TCN | 8% | 12% | 3% | 16.82 | 0 | 100% | 4.15 ms |
+| 🎬 EfficientNet + LSTM | 0% | 0% | 0% | 27.14 | 0 | 100% | 8.25 ms |
+
+**Verdict: FAIL for all three AIs** (the bar was 60 % per kind). The manager itself works: no limit was ever broken and
+every loot check matched the game's own count. But the AIs walk into walls and get stuck (14 to 27 times per mission).
+Event recognition: average F1 **0.113** (bar 0.70): **FAIL, and a bug of ours**: during training the event
+recognizer was asked about the picture *before* the event, but tested on the picture *after* it. Fixed; it is trained
+again in version 2.
+
+What we think went wrong, and version 2:
+1. The networks average the whole picture into one list of numbers, so they lose *where* things are, which a walker
+   needs most. Version 2 keeps a 3 x 3 map of the picture (`grid=3`).
+2. The map squares are only 8 pixels; version 2 shows the picture bigger (144 x 160).
+3. One round of lessons from its own mistakes is not enough; version 2 has two.
+Version 2 is tested on **new worlds 1900-1959** with the same rule.
+
+RESULTS_V2
+
 
 ## For developers
 
