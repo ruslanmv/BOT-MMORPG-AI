@@ -241,3 +241,12 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
 - **A fix must be tried on everything, not only on the bad cases:** the calm recovery repaired 6 bad tracks and first broke 14 others.
 - **Veloren is playable without a graphics card:** 1 picture/s at full quality, 15/s with `devtools/veloren/low_graphics.py` (1280 x 720, 4 CPU cores).
 
+## Walking from the picture alone (Veloren, 2026-12-26)
+
+- **PASS, 20 of 20** (`docs/veloren-picture-walk-task.md`): ten teacher walks of 33 s were enough to learn one 350 m route from
+  160 x 90 pictures at 10 a second, W and mouse only; hold-W and a fixed turn got 0 of 20.
+- **First make the teacher reliable.** The game's own path finder sometimes stood still for minutes on a way it had just
+  walked. Following the line of one good walk arrived every time. Test the teacher 3 times before recording.
+- **Record mistakes and their repair:** every start a little wrong, and a push of the mouse every few seconds.
+- **Put the character at the start with the server's own command** instead of walking back: faster, and no getting stuck.
+- One route learned says nothing about other routes; see the checks after the final in the task page.
