@@ -229,3 +229,12 @@ What changed and what was learned:
   drops the part of the map drawn since. Tested on its own; no run in the game has needed it yet.
 - **Only some practice mazes test the map.** In many, the destination was not passed in the first 2 minutes, so the AI
   found it by exploring, not by remembering.
+
+### Blocked ways inside the game, and the old method as opponent (2026-12-26)
+**Blocked ways, mazes 33001-33010: 10 of 10 reached**, 15 to 78 seconds after the wall closed. In 5 the player walked into
+the wall and planned again. In the other 5 it saw the wall before touching it; but because the place looked different, it
+drew it as a new place and lost what it knew from there. Now three sides that still look the same are enough to know the
+place, and the changed side counts as shut. These mazes were known; the new version is tested on 33011-33020.
+
+**The old method** (`maze_route.py`): same network and training as the Veloren walker, eight teacher walks of one route in
+training maze 31050. It walks that route alone in 9 seconds, so it learned what it was taught.

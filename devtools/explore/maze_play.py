@@ -374,7 +374,7 @@ def referee(
         film_log.close()
     t = time.time() - t0
     return {"maze": maze.seed, "map": memory, "end": end, "reached_after_s": reached, "seconds": round(t), "cells_seen": len(seen), "places_on_map": len(p.mem.places) if memory else None,
-            "shut": shut, "met_the_wall": p.met, "found_again": p.mem.found_again if memory else None, "place_mixups": wrong if memory else None, "wrong_moves": wrong_moves, "off_middle_m": round(float(np.mean(off)), 2), "stops": len(off), "legs": "learned" if legs is not None else "rule",
+            "shut": shut, "met_the_wall": p.met, "saw_the_wall": p.mem.seen_shut if memory else None, "found_again": p.mem.found_again if memory else None, "place_mixups": wrong if memory else None, "wrong_moves": wrong_moves, "off_middle_m": round(float(np.mean(off)), 2), "stops": len(off), "legs": "learned" if legs is not None else "rule",
             "ms_between_decisions": round(1000 * float(np.median(p.legs.took))) if p.legs and p.legs.took else None}  # fmt: skip
 
 

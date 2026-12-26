@@ -23,6 +23,10 @@ import numpy as np
 
 STEP = ((1, 0), (-1, 0), (0, 1), (0, -1))
 BACK = (1, 0, 3, 2)
+SAME_SPOT, SIDE = (
+    0.5,
+    0.75,
+)  # the same place with one side changed: closer, and three sides alike
 SURE, CLEAR = (
     0.75,
     0.06,
@@ -68,6 +72,7 @@ class Memory:
         self.log: List[dict] = []
         self.sure = 0  # places on the map when it last knew for certain where it was
         self.hints = []  # (place, offset): one match says it is elsewhere, a second one must agree
+        self.seen_shut = 0  # known ways it saw closed before walking into them
         self.found_again = 0  # how often it was lost and noticed
 
     # ------------------------------------------------------------------ building the map
@@ -78,7 +83,36 @@ class Memory:
                 s = float(p.emb @ emb)
                 if s >= self.alike and s > best:
                     best, who = s, i
+        if (
+            who is None and len(emb) % 4 == 0
+        ):  # one side may have changed: a wall where the way was open
+            for i, p in enumerate(self.places):
+                if np.linalg.norm(p.pos - self.pos) <= SAME_SPOT:
+                    s = float(
+                        np.sort(self._sides(p.emb, emb))[1]
+                    )  # the worst of the three best sides
+                    if s >= SIDE and s > best:
+                        best, who = s, i
         return who
+
+    @staticmethod
+    def _sides(a, b) -> np.ndarray:
+        """How alike two looks around are, side by side."""
+        a, b = a.reshape(4, -1), b.reshape(4, -1)
+        n = np.linalg.norm(a, axis=1) * np.linalg.norm(b, axis=1)
+        return (a * b).sum(1) / np.maximum(n, 1e-9)
+
+    def _now_shut(self, i: int, emb, openings):
+        """A known way that no longer looks open, and that side looks different: it was closed since."""
+        p = self.places[i]
+        if len(emb) % 4:
+            return
+        for d, s in enumerate(self._sides(p.emb, emb)):
+            if p.ways.get(d) is not None and d not in openings and s < self.alike:
+                j = p.ways[d]
+                p.closed.add(d)
+                self.places[j].closed.add(BACK[d])
+                self.seen_shut += 1
 
     def _lost(self, emb) -> Optional[int]:
         """The known place this must really be, although the position says otherwise: a wrong move went unnoticed.
@@ -118,6 +152,7 @@ class Memory:
             self.checked = False
         else:
             self.places[i].visits += 1
+            self._now_shut(i, emb, openings)
             self.pos = self.places[i].pos.copy()  # recognised: the drift is gone
         for d in openings:
             self.places[i].ways.setdefault(d, None)

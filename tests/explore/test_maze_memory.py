@@ -174,3 +174,27 @@ def test_after_an_unnoticed_wrong_move_it_finds_itself_again():
     assert at == 3 and m.found_again == 1 and len(m.places) == 5
     assert list(m.pos) == [3, 0]
     assert all(j is None or j < 5 for p in m.places for j in p.ways.values())
+
+
+def test_a_wall_seen_at_a_known_place_shuts_that_way_and_keeps_the_place():
+    import numpy as np
+    from maze_memory import STEP, Memory
+
+    rng = np.random.default_rng(8)
+    a, b, c = rng.normal(size=(3, 64))
+    wall = rng.normal(size=16)
+    m = Memory(alike=0.7)
+    m.arrive(a, [0, 2], (0, 0))
+    m.leave(0)
+    m.arrive(b, [1], STEP[0])
+    m.leave(1)
+    m.arrive(a, [0, 2], STEP[1])
+    m.leave(2)
+    m.arrive(c, [2, 3], STEP[2])
+    m.leave(3)
+    changed = a.copy()
+    changed[:16] = 1.5 * wall  # looking east there is a wall now
+    assert m.arrive(changed, [2], STEP[3]) == 0
+    assert len(m.places) == 3 and m.seen_shut == 1
+    assert 0 in m.places[0].closed and 1 in m.places[1].closed
+    assert m.decide()[0] == 2  # north again, not into the wall
