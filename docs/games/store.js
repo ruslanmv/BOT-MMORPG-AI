@@ -166,7 +166,7 @@
       el("div", {"class": "verdict"}, [el("b", {text: g.verdict.headline}), g.verdict.detail ? el("small", {text: g.verdict.detail}) : null]),
       facts,
       el("div", {"class": "buy"}, [el("div", {"class": "price", text: "Free"}),
-        el("a", {"class": "btn btn-primary", href: g.links.ai, rel: "noopener", text: "Get the AI"}),
+        g.links.ai ? el("a", {"class": "btn btn-primary", href: g.links.ai, rel: "noopener", text: "Get the AI"}) : null,  // an experiment has no AI to download
         el("a", {"class": "btn btn-secondary", href: g.links.game, rel: "noopener", text: "Get the game"})])
     ]);
     var player = el("div", {"class": "player"}, [video, shot]);
@@ -235,13 +235,14 @@
       if (m.card_label && m.src) acts.push(el("a", {href: url(m.src), rel: "noopener", text: m.card_label}));
     });
     if (g.audience !== "public" && g.links.game && g.links.game !== g.links.ai) acts.push(el("a", {href: g.links.game, rel: "noopener", text: "Get the game"}));
-    acts.push(el("a", {"class": "ai", href: g.links.ai, rel: "noopener", text: "Get the AI"}));
+    if (g.links.ai) acts.push(el("a", {"class": "ai", href: g.links.ai, rel: "noopener", text: "Get the AI"}));
+    else if (g.links.game) acts.push(el("a", {href: g.links.game, rel: "noopener", text: "Get the game"}));
     return el("article", {"class": "game", "data-genre": g.genre || "other", "data-store": g.id}, [
       cover,
       el("div", {"class": "body"}, [
         el("h4", {}, [el("a", {href: "#game=" + g.id, text: g.title.split(":")[0]})]),
         el("p", {text: g.card_line || g.pitch}),
-        el("div", {"class": "score", text: "🏆 " + (g.score_line || g.verdict.headline)}),
+        el("div", {"class": "score", text: (g.kind === "experiment" ? "🧪 " : "🏆 ") + (g.score_line || g.verdict.headline)}),
         el("div", {"class": "acts"}, acts)
       ])
     ]);
@@ -282,8 +283,8 @@
       badge.textContent = g.needs_review ? "🆕 New" : g.badge;
       title.textContent = g.title.split(":")[0];
       line.textContent = g.card_line || g.pitch;
-      score.textContent = "🏆 " + (g.score_line || g.verdict.headline);
-      open.href = "#game=" + g.id; ai.href = g.links.ai;
+      score.textContent = (g.kind === "experiment" ? "🧪 " : "🏆 ") + (g.score_line || g.verdict.headline);
+      open.href = "#game=" + g.id; ai.href = g.links.ai || g.links.game; ai.textContent = g.links.ai ? "Get the AI" : "Get the game";
       thumbs.textContent = "";
       shots.slice(0, 4).forEach(function (s) {
         var b = el("button", {type: "button", "aria-label": "Show screenshot"}, [el("img", {loading: "lazy", src: url(s, true), alt: "", width: "640", height: "360"})]);
