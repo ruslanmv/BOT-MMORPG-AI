@@ -51,3 +51,6 @@ measured. Our quest network gets the ground heights from the game, which other g
   fixed turn 0 of 20 (both ended 230-275 m from the goal). No crashes, no missing runs. It learned **this** route from ten
   teacher walks (about 6 minutes of play, 3388 pictures). What made the difference: a teacher that arrives every time, starts
   that are a little wrong, and pushes to the side that the teacher corrects. A player's recordings need the same.
+- 2026-12-26 04:05, **what it uses (not part of the pass), 5 practice starts each:** whole picture black: 0 of 5; only the
+  minimap covered: 4 of 5. So it walks by looking at the world. The route planned as "never seen" (south-west, 350 m)
+  could not be walked by the path finder either (5 tries); the east route is tried instead.
