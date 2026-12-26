@@ -113,12 +113,18 @@ class Match:
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.sock.bind(("127.0.0.1", 0))
         self.sock.settimeout(0.5)
-        self.held, self.team, self.factor, self.slow = {}, team, 1.0, slow
+        self.held, self.team, self.factor, self.slow, self.side = (
+            {},
+            team,
+            1.0,
+            slow,
+            side,
+        )
         conf = {
             "net_address": "127.0.0.1", "port": port, "sv_public": -1, "rcon_secure": 0, "rcon_password": self.secret,
             "maxplayers": 8, "vid_fullscreen": 0, "vid_width": size[0], "vid_height": size[1], "vid_vsync": 0, "cl_maxfps": 60,
             "cl_maxidlefps": 60, "fov": FOV, "cl_zoomfactor": 1, "g_tdm": 1, "g_dm": 0, "g_tdm_teams": 2, "teamplay_mode": 2,
-            "g_friendlyfire": 1, "g_mirrordamage": 0, "g_warmup": 0, "g_balance_teams": 1, "bot_number": 2 * side - 1,
+            "g_friendlyfire": 1, "g_mirrordamage": 0, "g_warmup": 0, "g_balance_teams": 1, "bot_number": 0,
             "minplayers": 0, "bot_join_empty": 1, "bot_vs_human": 0, "skill": skill, "timelimit": minutes, "fraglimit": 0, "slowmo": 1,
             "sv_eventlog": 0, "cl_welcome": 0, "_cl_name": "BOTMMO", "cl_autoswitch": 1, "cl_yawspeed": 0, "cl_pitchspeed": 0,
             "cl_forceplayermodels": 0, "cl_forceplayercolors": 0, "mastervolume": 0, "bgmvolume": 0, "sv_vote_call": 0,
@@ -187,6 +193,16 @@ class Match:
             time.sleep(1.5)
         else:
             raise RuntimeError("our player did not get into the match in 90 s")
+        # the others come after us and fill up the teams: when they come first, our team can be full already
+        self.console(f"bot_number {2 * self.side - 1}")
+        end = time.time() + 40
+        while time.time() < end:
+            others = self.labels()[1]
+            if [sum(o.ally for o in others), len(others)] == [self.side - 1, 2 * self.side - 1]:  # fmt: skip
+                break
+            time.sleep(0.5)
+        else:
+            raise RuntimeError(f"the teams are not {self.side} against {self.side}")
         vf = f"gfxcapture=window_exe=(?i)xonotic\\.exe:capture_cursor=0:max_framerate={self.fps},hwdownload,format=bgra,scale={W}:{H}:flags=area,format=rgb24"  # fmt: skip
         self.film = subprocess.Popen(["ffmpeg", "-v", "error", "-filter_complex", vf, "-r", str(self.fps), "-f", "rawvideo", "-"],
                                      stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=self.log)  # fmt: skip
