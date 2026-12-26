@@ -57,10 +57,11 @@ Final: `batch.sh 2` (two games side by side), 120 seconds each, all three player
 |---|---|---|---|---|
 | Our AI | 11 of 20 | 22 | 0 | 22 / 0 |
 | Colour-blind twin (everybody is an enemy) | 14 of 20 | 32 | 118 | 45 / 137 |
-| Random keys | see `results-random.jsonl` | | | |
+| Random keys | 0 of 20 | 0 | 19 | 37 / 69 |
 
 1. An enemy down in 14 or more games: **no** (11). Invaded Village 7 of 10, Medieval Town 4 of 10.
 2. 90 of 100 hits on enemies: **yes** (22 of 22).
+3. More enemies than random (22 to 0) and a smaller share of friend hits than colour-blind (0% to 75%): **yes**.
 
 **What went wrong:** in most lost games the AI arrived late or never. In Medieval Town an enemy was within 30 blocks for only 0 to 40% of
 the time: the way there is long and winding, its team is faster, and the round is over before it gets to the fight. Seeing and sparing
