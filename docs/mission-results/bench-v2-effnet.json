@@ -1,0 +1,157 @@
+{
+ "test_seeds": [
+  1900,
+  1959
+ ],
+ "targets": {
+  "farm": 8,
+  "fight": 10,
+  "travel": 3
+ },
+ "limits": {
+  "max_attempts": 2,
+  "max_steps": 150,
+  "max_seconds": 600,
+  "max_actions": 400
+ },
+ "results": {
+  "teacher": {
+   "all": {
+    "missions": 180,
+    "completion_rate": 1.0,
+    "mean_steps": 49.3,
+    "mean_attempts": 1.01,
+    "interventions_per_mission": 0.01,
+    "budget_violations": 0,
+    "reward_verification": 1.0,
+    "latency_ms_p50": 0.01,
+    "latency_ms_p95": 0.08
+   },
+   "farm": {
+    "missions": 60,
+    "completion_rate": 1.0,
+    "mean_steps": 56.9,
+    "mean_attempts": 1.02,
+    "interventions_per_mission": 0.03,
+    "budget_violations": 0,
+    "reward_verification": 1.0,
+    "latency_ms_p50": 0.01,
+    "latency_ms_p95": 0.07
+   },
+   "fight": {
+    "missions": 60,
+    "completion_rate": 1.0,
+    "mean_steps": 67.8,
+    "mean_attempts": 1.0,
+    "interventions_per_mission": 0.0,
+    "budget_violations": 0,
+    "reward_verification": 1.0,
+    "latency_ms_p50": 0.01,
+    "latency_ms_p95": 0.08
+   },
+   "travel": {
+    "missions": 60,
+    "completion_rate": 1.0,
+    "mean_steps": 23.1,
+    "mean_attempts": 1.0,
+    "interventions_per_mission": 0.0,
+    "budget_violations": 0,
+    "reward_verification": 1.0,
+    "latency_ms_p50": 0.02,
+    "latency_ms_p95": 0.06
+   }
+  },
+  "random": {
+   "all": {
+    "missions": 180,
+    "completion_rate": 0.0,
+    "mean_steps": 235.9,
+    "mean_attempts": 2.0,
+    "interventions_per_mission": 4.12,
+    "budget_violations": 0,
+    "reward_verification": 1.0,
+    "latency_ms_p50": 0.0,
+    "latency_ms_p95": 0.0
+   },
+   "farm": {
+    "missions": 60,
+    "completion_rate": 0.0,
+    "mean_steps": 243.1,
+    "mean_attempts": 2.0,
+    "interventions_per_mission": 4.63,
+    "budget_violations": 0,
+    "reward_verification": 1.0,
+    "latency_ms_p50": 0.0,
+    "latency_ms_p95": 0.0
+   },
+   "fight": {
+    "missions": 60,
+    "completion_rate": 0.0,
+    "mean_steps": 236.2,
+    "mean_attempts": 2.0,
+    "interventions_per_mission": 3.42,
+    "budget_violations": 0,
+    "reward_verification": 1.0,
+    "latency_ms_p50": 0.0,
+    "latency_ms_p95": 0.0
+   },
+   "travel": {
+    "missions": 60,
+    "completion_rate": 0.0,
+    "mean_steps": 228.5,
+    "mean_attempts": 2.0,
+    "interventions_per_mission": 4.32,
+    "budget_violations": 0,
+    "reward_verification": 1.0,
+    "latency_ms_p50": 0.0,
+    "latency_ms_p95": 0.0
+   }
+  },
+  "effnet_lstm-v2": {
+   "all": {
+    "missions": 180,
+    "completion_rate": 0.189,
+    "mean_steps": 266.6,
+    "mean_attempts": 1.93,
+    "interventions_per_mission": 16.89,
+    "budget_violations": 0,
+    "reward_verification": 1.0,
+    "latency_ms_p50": 16.24,
+    "latency_ms_p95": 33.68
+   },
+   "farm": {
+    "missions": 60,
+    "completion_rate": 0.0,
+    "mean_steps": 298.0,
+    "mean_attempts": 2.0,
+    "interventions_per_mission": 14.95,
+    "budget_violations": 0,
+    "reward_verification": 1.0,
+    "latency_ms_p50": 15.73,
+    "latency_ms_p95": 33.68
+   },
+   "fight": {
+    "missions": 60,
+    "completion_rate": 0.233,
+    "mean_steps": 266.9,
+    "mean_attempts": 1.95,
+    "interventions_per_mission": 17.22,
+    "budget_violations": 0,
+    "reward_verification": 1.0,
+    "latency_ms_p50": 16.34,
+    "latency_ms_p95": 30.38
+   },
+   "travel": {
+    "missions": 60,
+    "completion_rate": 0.333,
+    "mean_steps": 234.8,
+    "mean_attempts": 1.85,
+    "interventions_per_mission": 18.5,
+    "budget_violations": 0,
+    "reward_verification": 1.0,
+    "latency_ms_p50": 16.67,
+    "latency_ms_p95": 32.08
+   }
+  }
+ }
+}
