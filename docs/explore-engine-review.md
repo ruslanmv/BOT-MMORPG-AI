@@ -90,3 +90,15 @@ and the picture walker that passed there can serve as the walking part between t
 | G. Second world without a grid (Veloren, offline) | this PC | a rule written first, then a practice task: find a landmark from a picture |
 
 Steps A to C come first because each removes a cause of a wrong map; the final rule (15 of 20, 8 of 10) is not touched.
+
+## How to run the checks again (no game needed, a few seconds each)
+
+Run from the repository root with the project's Python.
+
+- The engine's own tests and this review's: `python -m pytest tests/explore -q --no-cov`
+- The plain simulation (the numbers in explore-engine.md): `python devtools/explore/maze_simulate.py --seeds 31001-31100`
+- The stress test of this review: `python devtools/explore/maze_stress.py --seeds 31001-31100`
+
+Use development mazes only (31xxx); both tools refuse the final's mazes (37xxx). After a change to `maze_memory.py`,
+run the stress test again and compare with the table above.
+
