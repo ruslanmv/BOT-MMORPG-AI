@@ -173,7 +173,9 @@ def test_ai_chat_has_no_fixed_model_versions():
     import re
 
     rust = (ROOT / "src-tauri" / "src" / "main.rs").read_text(encoding="utf-8")
-    rust = rust.split("#[cfg(test)]")[0]  # the app code, not its unit tests (they use old names as test data)
+    rust = rust.split("#[cfg(test)]")[
+        0
+    ]  # the app code, not its unit tests (they use old names as test data)
     for src in (LAUNCHER, rust):
         assert not re.search(
             r'"(gpt-4o(-mini)?|gemini-1\.5-flash|gemini-2\.0-flash)"', src
@@ -253,3 +255,49 @@ def test_gemini_uses_the_moving_latest_alias_and_a_safe_override(monkeypatch):
         "/models/gemini-flash-latest:"
         in m._ai_request("gemini", "k", "hi", "sys").full_url
     )
+
+
+def test_ollabridge_local_and_cloud_in_the_chat(monkeypatch, tmp_path):
+    """Owner 2026-12-26: OllaBridge in the AI chat. Local: this PC only, no key; Cloud: key or the Premium sign-in."""
+    m = _launcher_ai()
+    for k in (
+        "OLLABRIDGE_URL",
+        "BOTMMO_OLLABRIDGE_LOCAL_URL",
+        "OLLABRIDGE_CLOUD_KEY",
+        "BOTMMO_OLLABRIDGE_CLOUD_KEY",
+    ):
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setenv("OLLABRIDGE_MODEL", "llama3.2:3b")
+    r = m._ai_request("ollabridge", "local", "hi", "sys")
+    assert (
+        r.full_url == "http://localhost:11435/v1/chat/completions"
+        and "Authorization" not in dict(r.header_items())
+    )
+    assert json.loads(r.data)["model"] == "llama3.2:3b"
+    monkeypatch.setenv(
+        "OLLABRIDGE_URL", "http://192.168.1.5:11435/v1"
+    )  # not this PC: refused
+    import pytest
+
+    with pytest.raises(m._SetupError):
+        m._ai_request("ollabridge", "local", "hi", "sys")
+    monkeypatch.delenv("OLLABRIDGE_URL")
+    pair = tmp_path / "pair.json"
+    pair.write_text(json.dumps({"device_token": "dev-token"}), encoding="utf-8")
+    monkeypatch.setenv("BOTMMO_PAIR_FILE", str(pair))
+    assert (
+        m._ollabridge_cloud_key() == "dev-token"
+    )  # the Premium "Sign in with OllaBridge"
+    c = m._ai_request("ollabridge_cloud", m._ollabridge_cloud_key(), "hi", "sys")
+    assert c.full_url == "https://app.ollabridge.com/v1/chat/completions"
+    assert dict(c.header_items())["Authorization"] == "Bearer dev-token"
+    rust = (ROOT / "src-tauri" / "src" / "main.rs").read_text(encoding="utf-8")
+    assert '"ollabridge" => "ollabridge"' in rust and "fn is_loopback_url" in rust
+    for page in (
+        ROOT / "tauri-ui" / "index.html",
+        ROOT / "launcher" / "web" / "main.html",
+    ):
+        html = page.read_text(encoding="utf-8")
+        assert html.index('value="ollabridge"') < html.index(
+            'value="gemini"'
+        )  # suggested first

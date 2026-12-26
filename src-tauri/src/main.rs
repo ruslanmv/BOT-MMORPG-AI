@@ -168,6 +168,8 @@ struct AiConfig {
     provider: String,
     gemini_key: String,
     openai_key: String,
+    ollabridge_cloud_key: String,
+    ollabridge_signed_in: bool,
 }
 
 // ---------------------------
@@ -4019,7 +4021,86 @@ fn get_provider(app: &AppHandle) -> String {
 fn normalize_provider(p: &str) -> String {
     match p.trim().to_lowercase().as_str() {
         "openai" => "openai".to_string(),
+        "ollabridge" => "ollabridge".to_string(),
+        "ollabridge_cloud" => "ollabridge_cloud".to_string(),
         _ => "gemini".to_string(),
+    }
+}
+
+/// OllaBridge Local: the OpenAI-compatible server on this PC (served by local Ollama). Only a loopback
+/// address is accepted, so a chat sent to "Local" never leaves the computer.
+const OLLABRIDGE_LOCAL_DEFAULT: &str = "http://localhost:11435/v1";
+/// OllaBridge Cloud: the user's own account (a key saved in Settings, or the device signed in from Premium).
+const OLLABRIDGE_CLOUD_BASE: &str = "https://app.ollabridge.com/v1";
+
+fn is_loopback_url(url: &str) -> bool {
+    let rest = url.trim().strip_prefix("http://").or_else(|| url.trim().strip_prefix("https://")).unwrap_or("");
+    let host_port = rest.split('/').next().unwrap_or("");
+    let host = if host_port.starts_with('[') {
+        host_port.split(']').next().unwrap_or("").trim_start_matches('[')
+    } else {
+        host_port.split(':').next().unwrap_or("")
+    };
+    host == "localhost" || host == "::1" || host.starts_with("127.")
+}
+
+fn ollabridge_local_base(app: &AppHandle) -> Result<String, String> {
+    let mut base = get_env_var(app, "OLLABRIDGE_URL");
+    if base.trim().is_empty() {
+        base = std::env::var("BOTMMO_OLLABRIDGE_LOCAL_URL").unwrap_or_default();
+    }
+    let base = if base.trim().is_empty() { OLLABRIDGE_LOCAL_DEFAULT.to_string() } else { base.trim().trim_end_matches('/').to_string() };
+    if !is_loopback_url(&base) {
+        return Err("OllaBridge Local must run on this PC (a localhost address). Use OllaBridge Cloud for a server.".to_string());
+    }
+    Ok(base)
+}
+
+/// The Cloud key: OLLABRIDGE_CLOUD_KEY in Settings, else BOTMMO_OLLABRIDGE_CLOUD_KEY, else the device token that
+/// "Sign in with OllaBridge" (Premium tab) saved in ~/.config/botmmo/pair.json. Never shown or logged.
+fn ollabridge_cloud_key(app: &AppHandle) -> String {
+    let k = get_env_var(app, "OLLABRIDGE_CLOUD_KEY");
+    if !k.trim().is_empty() {
+        return k.trim().to_string();
+    }
+    if let Ok(k) = std::env::var("BOTMMO_OLLABRIDGE_CLOUD_KEY") {
+        if !k.trim().is_empty() {
+            return k.trim().to_string();
+        }
+    }
+    let pair = std::env::var("BOTMMO_PAIR_FILE").ok().filter(|p| !p.trim().is_empty()).map(PathBuf::from).or_else(|| {
+        std::env::var("HOME").or_else(|_| std::env::var("USERPROFILE")).ok()
+            .map(|h| PathBuf::from(h).join(".config").join("botmmo").join("pair.json"))
+    });
+    pair.and_then(|p| fs::read_to_string(p).ok())
+        .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+        .and_then(|v| v["device_token"].as_str().map(|s| s.trim().to_string()))
+        .unwrap_or_default()
+}
+
+/// First model the OllaBridge server lists (its own order), unless OLLABRIDGE_MODEL chooses one.
+async fn ollabridge_model(app: &AppHandle, http: &Client, base: &str, key: Option<&str>) -> Result<String, String> {
+    let configured = get_env_var(app, "OLLABRIDGE_MODEL");
+    if is_plain_model_name(&configured) {
+        return Ok(configured.trim().to_string());
+    }
+    let mut req = http.get(format!("{}/models", base)).timeout(Duration::from_secs(15));
+    if let Some(k) = key {
+        req = req.bearer_auth(k);
+    }
+    let v: Value = req.send().await.map_err(|_| ollabridge_unreachable(key.is_some()))?
+        .json().await.map_err(|e| e.to_string())?;
+    v["data"].as_array()
+        .and_then(|a| a.iter().filter_map(|m| m["id"].as_str()).find(|id| is_plain_model_name(id) || id.contains(':')))
+        .map(|s| s.to_string())
+        .ok_or_else(|| "OllaBridge lists no models yet. Add one in OllaBridge (for example with Ollama), then try again.".to_string())
+}
+
+fn ollabridge_unreachable(cloud: bool) -> String {
+    if cloud {
+        "Could not reach OllaBridge Cloud. Check your internet connection.".to_string()
+    } else {
+        "OllaBridge Local is not running on this PC. Start OllaBridge (with Ollama), or choose another provider in Settings.".to_string()
     }
 }
 
@@ -4033,6 +4114,43 @@ async fn ai_chat(
     let user_msg = message.trim().to_string();
     if user_msg.is_empty() {
         return Err("Message is empty.".to_string());
+    }
+
+    if provider == "ollabridge" || provider == "ollabridge_cloud" {
+        let cloud = provider == "ollabridge_cloud";
+        let (base, key) = if cloud {
+            let k = ollabridge_cloud_key(&app);
+            if k.is_empty() {
+                return Err("OllaBridge Cloud: sign in with OllaBridge (Premium tab) or save your key in Settings.".to_string());
+            }
+            (OLLABRIDGE_CLOUD_BASE.to_string(), Some(k))
+        } else {
+            (ollabridge_local_base(&app)?, None)
+        };
+        let http = &state.inner.http;
+        let model = ollabridge_model(&app, http, &base, key.as_deref()).await?;
+        let body = json!({
+            "model": model,
+            "messages": [
+                { "role": "system", "content": "You are a helpful assistant. Reply concisely." },
+                { "role": "user", "content": user_msg }
+            ]
+        });
+        let mut req = http.post(format!("{}/chat/completions", base)).timeout(Duration::from_secs(120)).json(&body);
+        if let Some(k) = key.as_deref() {
+            req = req.bearer_auth(k);
+        }
+        let res = req.send().await.map_err(|_| ollabridge_unreachable(cloud))?;
+        let status = res.status();
+        let v: Value = res.json().await.map_err(|e| e.to_string())?;
+        if !status.is_success() {
+            return Err(format!("OllaBridge answered with error {}: {}", status.as_u16(), v["error"]["message"].as_str().unwrap_or("")));
+        }
+        let text = v["choices"][0]["message"]["content"].as_str().unwrap_or("").to_string();
+        if text.trim().is_empty() {
+            return Err("OllaBridge returned an empty response.".to_string());
+        }
+        return Ok(text);
     }
 
     if provider == "openai" {
@@ -4166,6 +4284,8 @@ fn get_ai_config(app: AppHandle) -> AiConfig {
         provider: get_env_var(&app, "AI_PROVIDER"),
         gemini_key: get_env_var(&app, "GEMINI_API_KEY"),
         openai_key: get_env_var(&app, "OPENAI_API_KEY"),
+        ollabridge_cloud_key: get_env_var(&app, "OLLABRIDGE_CLOUD_KEY"),
+        ollabridge_signed_in: !ollabridge_cloud_key(&app).is_empty(),
     }
 }
 
@@ -4183,6 +4303,8 @@ fn save_configuration(app: AppHandle, provider: String, api_key: Option<String>)
     match provider.as_str() {
         "gemini" => update_env_file(&app, "GEMINI_API_KEY", &api_key)?,
         "openai" => update_env_file(&app, "OPENAI_API_KEY", &api_key)?,
+        "ollabridge_cloud" => update_env_file(&app, "OLLABRIDGE_CLOUD_KEY", &api_key)?,
+        "ollabridge" => {} // Local needs no key
         _ => return Err(format!("Unknown provider: {}", provider)),
     }
 
@@ -7334,6 +7456,20 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // --- OllaBridge in the AI chat: Local stays on this PC ---
+    #[test]
+    fn ollabridge_local_accepts_only_this_pc() {
+        assert!(is_loopback_url("http://localhost:11435/v1"));
+        assert!(is_loopback_url("http://127.0.0.1:11435/v1"));
+        assert!(is_loopback_url("http://[::1]:11435/v1"));
+        assert!(!is_loopback_url("https://app.ollabridge.com/v1"));
+        assert!(!is_loopback_url("http://localhost.evil.example/v1"));
+        assert!(!is_loopback_url("http://192.168.1.5:11435/v1"));
+        assert_eq!(normalize_provider("OllaBridge"), "ollabridge");
+        assert_eq!(normalize_provider("ollabridge_cloud"), "ollabridge_cloud");
+        assert_eq!(normalize_provider("something"), "gemini");
+    }
 
     // --- chat models: picked from the provider's list, not fixed in the code ---
     #[test]

@@ -508,21 +508,30 @@ window.loadSettingsIntoModal = async function() {
     const providerSel = document.getElementById("settings-provider");
     if (providerSel) {
         providerSel.value = (config.provider || "gemini").trim().toLowerCase();
+        providerSel.onchange = () => showProviderKey(config);
     }
-
-    // Populate Key based on provider
-    const keyInput = document.getElementById("settings-api-key");
-    if (keyInput) {
-      const p = (config.provider || "").trim().toLowerCase();
-      if (p === "openai") {
-        keyInput.value = config.openai_key || "";
-      } else {
-        keyInput.value = config.gemini_key || "";
-      }
-    }
+    showProviderKey(config);
   } catch (e) {
     console.warn("Failed to load settings:", e);
     logToTerminal("Error loading settings: " + e, "warning");
+  }
+}
+
+// Which key box to show for the chosen provider (OllaBridge Local needs none; Cloud can use the Premium sign-in)
+function showProviderKey(config) {
+  const p = (document.getElementById("settings-provider")?.value || "gemini").trim().toLowerCase();
+  const keyInput = document.getElementById("settings-api-key");
+  const row = document.getElementById("settings-api-key-row");
+  const hint = document.getElementById("settings-provider-hint");
+  const keys = { openai: config.openai_key, gemini: config.gemini_key, ollabridge_cloud: config.ollabridge_cloud_key };
+  if (keyInput) keyInput.value = keys[p] || "";
+  if (row) row.style.display = p === "ollabridge" ? "none" : "";
+  if (hint) {
+    hint.textContent = p === "ollabridge"
+      ? "Runs on your own PC with OllaBridge and Ollama: free, private, no key. It uses the first model OllaBridge lists."
+      : p === "ollabridge_cloud"
+        ? (config.ollabridge_signed_in ? "You are signed in with OllaBridge (Premium tab): no key needed." : "Sign in with OllaBridge in the Premium tab, or paste your OllaBridge key below.")
+        : "";
   }
 }
 
@@ -533,7 +542,8 @@ async function saveSettingsFromModal() {
   const provider = document.getElementById("settings-provider")?.value || "gemini";
   const api_key = (document.getElementById("settings-api-key")?.value || "").trim();
   
-  if (!api_key) return alert("Please enter an API Key.");
+  // OllaBridge Local needs no key; Cloud can use the Premium sign-in instead of a key
+  if (!api_key && provider !== "ollabridge" && provider !== "ollabridge_cloud") return alert("Please enter an API Key.");
 
   const btn = document.getElementById("btn-save-settings");
   if (btn) {

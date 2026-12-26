@@ -3158,12 +3158,15 @@
               <div style="margin-bottom: 18px;">
                 <label class="form-label">Provider</label>
                 <select class="form-select" id="settings-provider">
+                  <option value="ollabridge">OllaBridge Local · free, private (suggested)</option>
+                  <option value="ollabridge_cloud">OllaBridge Cloud · your OllaBridge account</option>
                   <option value="gemini">Google Gemini</option>
                   <option value="openai">OpenAI</option>
                 </select>
+                <p id="settings-provider-hint" style="font-size: 11px; color: var(--text-dim); margin-top: 8px;"></p>
               </div>
 
-              <div style="margin-bottom: 8px;">
+              <div style="margin-bottom: 8px;" id="settings-api-key-row">
                 <label class="form-label">API Key</label>
                 <input type="password" class="form-input" id="settings-api-key"
                        placeholder="Paste your API Key here...">
