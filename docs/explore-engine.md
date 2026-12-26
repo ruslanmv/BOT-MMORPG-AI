@@ -136,3 +136,20 @@ walls), and only distances under 7 m are used to steer. A run at the destination
 Each stop takes about 4 seconds now (looking four ways, one decision, one corridor). The rule asks for 10 decisions a
 second while walking; the walking is still a hand-written rule and its learned replacement is not built yet.
 
+### Reviewed by the Windows PC worker, and what changed (2026-12-26)
+The full review is in [explore-engine-review.md](explore-engine-review.md). Taken over:
+- **It never gives up** (the PC's `maze_memory.py`). Eyes miss an open way now and then; the old memory then believed it
+  had seen everything and stopped. Now it goes back and looks again. Run again here on 60 fresh mazes (39001-39060,
+  simulated senses): no run gave up; 58 of 60 with 5% missed ways, 54 of 60 with 10%. Still weak: ways that are hard to
+  see every time (35 of 60 when 10% of them are) and pictures that match badly (44 of 60).
+- **A second and third look** just before walking (`maze_play.py`), turned a little, so one wrong look cannot shut a way.
+
+Two faults in the tests above, found by the review and corrected:
+- **The destination picture was too easy.** In the trial with real pictures (80 of 80, 65 of 65) it was one of the two
+  recorded glances, so about half the time the player later saw the very same picture. Now it never sees that picture
+  again. Those two numbers do not count; they are measured again on the 10 check mazes.
+- **"91 of 92 with a blocked way" says little about rerouting:** only 39 of those runs met the blocked corridor (all 39
+  arrived). The tools now count those runs separately.
+
+The eyes' check now also reports missed and invented open ways separately, because a missed one costs far more.
+

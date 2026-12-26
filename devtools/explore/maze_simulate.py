@@ -63,9 +63,9 @@ class Pictures(Senses):
         self.now = {}
 
     def see(self, c):
-        self.now[c] = int(
-            self.rnd.integers(self.seen["looks"].shape[1])
-        )  # one of the recorded glances
+        # glance 0 of the destination is the picture handed to the player: it never sees that very picture again
+        first = int(c == self.m.goal)
+        self.now[c] = int(self.rnd.integers(first, self.seen["looks"].shape[1]))
         return self.seen["looks"][self.seen["row"][c], self.now[c]]
 
     def openings(self, c):
@@ -182,7 +182,8 @@ def with_pictures(a) -> int:
             r = [x for x in r if "skip" not in x]
             ok = [x for x in r if x["reached"]]
             print(json.dumps({"test": "blocked way" if block else "navigation", "memory": memory, "reached": len(ok), "of": len(r),
-                              "corridors_mean": round(float(np.mean([x["corridors"] for x in ok])), 1) if ok else None}))  # fmt: skip
+                              "corridors_mean": round(float(np.mean([x["corridors"] for x in ok])), 1) if ok else None,
+                              "met_the_block": sum(x["blocked_met"] for x in r), "of_those_reached": sum(x["blocked_met"] and x["reached"] for x in r)}))  # fmt: skip
     return 0
 
 
