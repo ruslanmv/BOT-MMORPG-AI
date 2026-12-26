@@ -467,18 +467,30 @@ class Lesson:
                 if len(keep) > 50:
                     save_run(self.work / "runs" / f"{name}-{k:02}.npz", keep)
 
-    def test(self, players: dict, seed: int, n: int, note, lost_m: float | None = None) -> dict:  # fmt: skip
-        """Every player on every start; nobody helps. Runs that end in a fault stay "not arrived"."""
+    def test(self, players: dict, seed: int, n: int, note, lost_m: float | None = None, played: dict | None = None) -> dict:  # fmt: skip
+        """Every player on every start; nobody helps. Runs that end in a fault stay "not arrived". `played`: results
+        (player, start) from before an interruption; they are kept and not played again."""
         self.route["line"] = self.state["line"]
         places, won = starts(seed, n), {k: 0 for k in players}
-        with world(self.route, self.work) as w:
-            for i, place in enumerate(places):
-                for name, player in players.items():
+        todo = []
+        for i, place in enumerate(places):
+            for name in players:
+                if (name, i) in (played or {}):
+                    won[name] += played[name, i]
+                else:
+                    todo.append((i, place, name))
+        while todo:
+            with world(self.route, self.work) as w:
+                while todo:
+                    i, place, name = todo[0]
                     check_pc()
                     w.place(place)
-                    r = w.run(player, 2 * self.state["teacher_s"], lost_m=lost_m)
+                    r = w.run(players[name], 2 * self.state["teacher_s"], lost_m=lost_m)
+                    todo.pop(0)
                     won[name] += r["arrived"]
                     note({"player": name, "start": i, **r})
+                    if r["end"] == "window gone":
+                        break  # a new window for the next walk
         return won
 
     def find_fixed_turn(self, lost_m: float | None = None) -> None:
@@ -679,9 +691,16 @@ def verdict(won: dict, rule: str = "short") -> dict:
     }
 
 
+def kept(rows: list) -> dict:
+    """The walks of an interrupted final that count. A walk of ours that a fault ended stays "not arrived"; one of a
+    simple player is played again, so that a fault never helps us."""
+    return {(r["player"], r["start"]): r["arrived"] for r in rows
+            if r["player"] == "net" or r["end"] != "window gone"}  # fmt: skip
+
+
 def final(a) -> int:
     le = Lesson(a.work, json.loads(Path(a.route).read_text(encoding="utf-8")))
-    if "final" in le.state:
+    if "passed" in le.state.get("final", {}):
         raise SystemExit("the final was played already; it is played once")
     fr = le.state.get("frozen")
     if not fr or sha(le.work / fr["model"]) != fr["sha256"]:
@@ -691,9 +710,17 @@ def final(a) -> int:
         raise SystemExit("the rule asks for 5 of 6 in practice first")
     gentle.begin("the picture-walk final test")
     le.find_fixed_turn(60)
-    le.state["final"] = {"started": time.strftime("%Y-%m-%d %H:%M"), **fr}
+    out, played = le.work / "final.jsonl", {}
+    if (
+        "final" in le.state
+    ):  # interrupted: the finished walks count, the same frozen network plays the rest
+        if le.state["final"]["sha256"] != fr["sha256"]:
+            raise SystemExit("the network is not the one the final began with")
+        played = kept([json.loads(x) for x in out.read_text(encoding="utf-8").splitlines()])  # fmt: skip
+        le.state["final"].setdefault("continued", []).append(time.strftime("%Y-%m-%d %H:%M"))  # fmt: skip
+    else:
+        le.state["final"] = {"started": time.strftime("%Y-%m-%d %H:%M"), **fr}
     le.save()
-    out = le.work / "final.jsonl"
 
     def note(r):
         with open(out, "a", encoding="utf-8") as f:
@@ -701,7 +728,7 @@ def final(a) -> int:
         le.say(final=r["player"], start=r["start"], end=r["end"], s=r["s"])
 
     players = {"net": NetPlayer(le.work / fr["model"]), "hold W": fixed(0.0), "fixed turn": fixed(le.state["fixed"])}  # fmt: skip
-    won = le.test(players, *RULES[a.rule][:2], note)
+    won = le.test(players, *RULES[a.rule][:2], note, played=played)
     le.state["final"].update(verdict(won, a.rule))
     le.save()
     le.say(**le.state["final"])

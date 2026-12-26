@@ -122,3 +122,9 @@ in the first three directions, so the 60 s of the rule could hardly be reached. 
 
 **Practice of lesson 5 (2026-12-26 11:33): 6 of 6** with the 8 recorded walks alone, no extra walks. The way: 135 degrees, the first direction, teacher 73 s.
 The network (patch0) is frozen; its final is played once.
+
+**Final of lesson 5: interrupted on 2026-12-26 12:50, not finished.** After 5 of the 12 starts the game window sent no picture for 5 seconds and the tool stopped (no crash in
+the Windows log; cause not known). Until then: our network 5 of 5, hold W 0 of 5, fixed turn 0 of 5 (its fifth walk was the one cut off).
+
+**How it goes on, written before it does:** the same frozen network, the same 12 starts, only the walks that are missing. The finished walks count as they are. A walk
+of ours that a fault ends stays "not arrived"; a walk of a simple player that a fault ended is played again, so a fault never helps us. The rule to pass is unchanged.

@@ -200,3 +200,36 @@ def test_a_way_that_comes_back_to_itself_is_refused():
     dead_end = forward[:40] + forward[38:20:-1] + [[3.0 * i, 60.0, 5.0] for i in range(1, 30)]  # fmt: skip
     assert not le.comes_back(forward)
     assert le.comes_back(dead_end)
+
+
+def test_an_interrupted_final_goes_on_and_a_fault_never_helps_us(monkeypatch):
+    import contextlib
+
+    le = _lesson()
+    rows = [{"player": "net", "start": 0, "arrived": True, "end": "arrived"},
+            {"player": "net", "start": 1, "arrived": False, "end": "window gone"},
+            {"player": "hold W", "start": 0, "arrived": False, "end": "window gone"}]  # fmt: skip
+    played = le.kept(rows)
+    assert played == {("net", 0): True, ("net", 1): False}
+    opened, walked = [], []
+
+    class W:
+        def place(self, p):
+            pass
+
+        def run(self, player, seconds, lost_m=None):
+            walked.append(player)
+            return {"arrived": player == "N", "end": "window gone" if len(walked) == 2 else "x", "s": 1}  # fmt: skip
+
+    @contextlib.contextmanager
+    def world(*a, **k):
+        opened.append(1)
+        yield W()
+
+    monkeypatch.setattr(le, "world", world)
+    monkeypatch.setattr(le, "check_pc", lambda: None)
+    x = le.Lesson.__new__(le.Lesson)
+    x.route, x.work, x.state = {}, None, {"line": [], "teacher_s": 1}
+    won = x.test({"net": "N", "hold W": "H"}, 9002, 3, lambda r: None, played=played)
+    assert walked == ["H", "H", "N", "H"] and len(opened) == 2
+    assert won == {"net": 2, "hold W": 0}
