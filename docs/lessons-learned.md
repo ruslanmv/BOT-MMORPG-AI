@@ -55,6 +55,7 @@ type of game"): update both together.
 | OpenArena "which arena" model | PASS fresh test: 506/764 (66%), macro-F1 0.66 on 5 new matches (guess 0.07); 🧪 Test worlds | ioquake3 renders on llvmpipe; spectator `follownext` gives moving bot views; similar-looking stone maps are the weak spot, so pick visually distinct maps |
 | Xonotic "which arena" model | PASS fresh test: 316/494 (64%), macro-F1 0.63 on 5 new matches (guess 0.07); public (modern look, owner rule) | DarkPlaces command-line `+alias` with quoted `;` does not survive: put aliases and `defer` lines in a cfg under the userdir and `+exec` it; send `togglemenu 0` more than once on software GL |
 | Xonotic clean capture | PASS check-presentation (150/135) after a first real-time try failed (59/135) | when software GL renders under 30 fps, slow the game down (`slowmo`) and grab at 30×slowmo fps: every frame is a real game frame and 30 fps playback is real game speed; say so in the provenance |
+| [Xonotic temporal fighter](xonotic-temporal.md) | Synthetic traces caught an ally hidden by a stronger enemy peak one cell away | Find peaks separately for opponents and potential allies. After a missed detection, require two fresh clear frames before firing again. |
 | Veloren time-of-day model | v1 (1 world) not published (dusk F1 0.00); v2 (3 worlds, 562 pictures) PASS: 45%, macro-F1 0.50, public | chat-driven games: Escape, chat key, numeric arguments; more training worlds fixed a missing class (0.30 → 0.50); seed 101 crashed the client |
 | Lab-2 near-duplicate filter (Widelands) | NO WIN: +0.03 mean fresh macro-F1 but within seed spread; both recipes fail the gate on 1 of 3 seeds | small datasets swing a lot between training seeds: always compare challengers over 3+ seeds, and fix data size and variety before sampling tricks |
 | First runnable model (CarRacing play package) | PASS: frozen G05 student replayed the 10 final tracks and reproduced 0.5781 exactly; published as kind runnable | a play package = weights + play_manifest (rule, baselines, verdict) + per-step play logs + re-run command; replay the frozen model, never retrain or re-select on the final tracks |
@@ -261,3 +262,15 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
   maps (14 needed): not passed. The practice maps were short; Medieval Town has long, winding ways. Practise on maps as hard as the test.
 - **A stupid player can look better in one number.** The colour-blind twin reached 14 of 20 by shooting everybody, 118 friends included.
   Always write down what it costs, not only what it wins.
+
+
+## Walking student in Luanti: check the decision rate first (2026-12-26)
+- **A live student must run at its trained rate.** With torch using every core, the Luanti walking student fought the
+  other training job and the lesson recorder fell to about **1 decision a second instead of 10** (131 pictures in 120 s).
+  With `torch.set_num_threads(1)` one decision takes 7 ms. The same DAgger recording went from **4 of 62** walks reaching
+  the marker to **52 of 59**. Walk traces now record the decision count; look at it before judging any live result.
+- **Copying only good walks is not enough.** Round 1 learned from 57 perfect teacher walks and reached **0 of 10** check
+  worlds (closest 15 m): once it drifts it is somewhere it never saw. DAgger (the student drives half the time, the
+  teacher labels every step) is the fix being tried in round 2.
+- **Check the lessons before blaming the network:** `devtools/learning_lab/inspect_recordings.py` found all 68 round-1
+  lessons clean (no black, frozen or one-action walks).

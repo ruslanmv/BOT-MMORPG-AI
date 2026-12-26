@@ -12,6 +12,12 @@ window.STORE_META = {
   "score": "421/619 right in 3 new sessions (68%)",
   "title": "Armagetron Advanced"
  },
+ "ruslanmv/autoteach-bar-tank-commander": {
+  "cover": "images/store/autoteach-bar-tank-commander.jpg",
+  "line": "A robot army bot for the free sci-fi war game: it builds a base, then sends its bombers at the enemy commander.",
+  "score": "won 13 of 20 new wars against the game's medium AI (one map; the first hand-chosen numbers won 2 of 20)",
+  "title": "Beyond All Reason: Tank Commander (the robot army bot)"
+ },
  "ruslanmv/autoteach-battlesnake-bot": {
   "cover": "images/store/autoteach-battlesnake-bot.jpg",
   "line": "A bot snake that always keeps room to move and never risks a head-on crash with a bigger snake.",

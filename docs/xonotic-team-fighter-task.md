@@ -1,0 +1,62 @@
+# Xonotic team fighter: hit enemies, never allies (plan and rule, written before any recording, 2026-12-26)
+
+**Asked by the owner (2026-12-26):** a top free shooter, a model that knows how to fight and tells enemies from allies.
+
+**Game:** [Xonotic](https://xonotic.org/) 0.8.6, GPL-3.0, free, 🟢 eligible. Our own offline matches against the game's own
+bots, on the Windows PC. No public server.
+
+**Why Xonotic:** the best-looking of the free shooters we looked at; team matches with bots; its game code is open, so it can
+label every picture for us (who is where, enemy or ally, really visible or behind a wall). Also looked at: Red Eclipse 2
+(free, good second choice), Unvanquished (base building makes a first fighting lesson harder), OpenArena (older look).
+Our earlier Xonotic bot changed the game's own bot from inside and gained too little (`docs/xonotic-task.md`). This is a
+different thing: a player that sees the picture and uses keys and mouse.
+
+## The player (hybrid, said so everywhere)
+- **Learned eyes:** for every part of the picture: enemy, ally or nothing, and how far. Labels come from the game's own
+  code in training matches only; it is never read while the AI plays.
+- **Short fixed rule:** no enemy → walk on and look around; enemy → turn to it; enemy in the crosshair and **no ally in the
+  line of fire** → shoot; hurt → step aside.
+- Built from `docs/first-person-ai-kit.md`. Later, a learned student with a memory can replace the fixed rule.
+
+## Lessons, in order
+1. **See:** enemy or ally, on maps it never saw. 2. **Aim:** standing still, turn and shoot at bots. 3. **Fight:** a whole
+team match with walking.
+
+## Maps (never mixed)
+| Use | Maps |
+|---|---|
+| Training | stormkeep, solarium, afterslime |
+| Practice (tuning allowed) | catharsis, glowplant |
+| **Final (once)** | dance, implosion, silentsiege, vorix |
+
+## Pass rule for lesson 3
+20 matches of 3 minutes (5 on each final map), 3 against 3, our player plus 2 bots against 3 bots, bot skill 4, teams
+swapped every match, allies can be hurt (friendly fire on). The same seat is also played by two simple players: **spin**
+(turn and shoot) and **walker** (walk, turn when blocked, always shoot). Run once with the frozen player. PASS if all hold:
+1. it kills more enemies than the better simple player in **at least 14 of 20** matches, **and**
+2. it kills **at least twice as many** in total, **and**
+3. **at most 10%** of the damage it does hits allies.
+
+Also reported: deaths, the same seat played by the game's own bot, and all three lessons' checks. A fail is written down here.
+
+## Progress log
+- [Experimental temporal detector and controller](xonotic-temporal.md) with offline tests and a synthetic CPU
+  benchmark. The current match runner still uses the original fighter. Training and match evaluation are pending.
+- 2026-12-26: plan written. Next: start the game on the PC, one picture, one key, one mouse turn, one label.
+
+## Log
+
+- 2026-12-26: first trials. Joining: one command at a time (the game drops quick second commands). Exploring: walk straight, look around now
+  and then; an enemy was in 71 of 400 pictures. Pictures taken while turning are left out: their boxes stood beside the fighter. Aim: turning only
+  towards the last place stayed 4-5 degrees behind a running enemy; now it moves along with it (below 2.5 degrees in a simulation, not yet tried in the game).
+- 2026-12-26, before the first training of the eyes: focal loss, half of the shown pictures with a fighter, zoom and shift, red and blue swapped (then it is
+  the other team's match), averaged weights, and the whole picture as context (our own team's colour). Judged on the practice arenas
+  catharsis and glowplant only; the final arenas stay unseen. The pass rule is unchanged.
+- 2026-12-26 12:18, the score labels work: 3 kills in the labels and the same 3 in the game's own log (before the fix everything after the eighth value was 0).
+- 2026-12-26 12:18, **the first eyes (player A) are too weak**: trained on 5000 pictures of the training arenas, checked on 800 pictures of catharsis and glowplant.
+  Enemies found 102 of 149, allies 15 of 169, side mixed up 58 times, 367 of 571 answers where nobody stands. On the training arenas: 934 of 1015 enemies, 274 of 350
+  allies, 1930 of 3248 answers with nobody there. Few allies were in the recordings. The new clips have more matches, both sides and unbroken time; A is checked again on them.
+- 2026-12-26 13:17, **found: the boxes were beside the fighters**. The window was filmed at the 10 pictures a second that we play with, and each step on the way held one
+  picture back, so a picture was about 0.24 s old when it arrived (measured in all 8 clips by where the team colour is). Labels, and the aim, belonged to a later moment.
+  This also spoiled the training of the first eyes (player A), so their weak result says little about that network. Now: filmed at 60 a second, only the newest picture is
+  used (about 0.05 s old, one clip), and `learn.py` measures the age of each clip and gives every picture the boxes of its own moment. Checked by eye on 12 pictures.

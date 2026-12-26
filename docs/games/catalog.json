@@ -1432,6 +1432,141 @@
       "cover_small": "images/catalog/640/0ad-bot.webp"
     },
     {
+      "id": "bar-tank-commander",
+      "repo": "ruslanmv/autoteach-bar-tank-commander",
+      "audience": "public",
+      "needs_review": false,
+      "badge": "🎮 Runnable",
+      "genre": "strategy",
+      "title": "Beyond All Reason: Tank Commander (the robot army bot)",
+      "cover": "images/catalog/bar-tank-commander.jpg",
+      "card_line": "A robot army bot for the free sci-fi war game: it builds a base, then sends its bombers at the enemy commander.",
+      "score_line": "won 13 of 20 new wars against the game's medium AI (one map; the first hand-chosen numbers won 2 of 20)",
+      "pitch": "Beyond All Reason is a free, open-source robot war strategy game with huge battles. Our bot plays one side as a normal player and fights the game's own AI.",
+      "verdict": {
+        "headline": "13 / 20 wars",
+        "detail": "won 13 of 20 new 30-minute wars against the game's own AI at medium level; the same bot with its first hand-chosen numbers won 2 of 20",
+        "note": "(a real final test, run once on new seeds; one map and one opponent level)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Plays as a normal player through the game's add-ons and sees only what a player sees. It builds mines, energy, factories and gun towers, then sends about 13 bombers at the enemy commander."
+        ],
+        [
+          "Honest test",
+          "20 new wars (seeds 5001-5020, start positions swapped) against BARb medium on Red Comet Remake: 13 won. Rule: at least 12, and more than the first version (2 of 20). Limits: one map, one opponent level; it wins with one plan, and lost all 6 practice wars against the hard AI."
+        ],
+        [
+          "The video",
+          "Three pieces of one final-test war (seed 5014, won in 10.9 minutes) filmed from its replay: the airfield, the bombers take off, the strike."
+        ],
+        [
+          "What it is",
+          "Our own bot: rules plus about 40 numbers learned from practice wars, not a neural network."
+        ],
+        [
+          "Game",
+          "Beyond All Reason · free · open source · GPL"
+        ]
+      ],
+      "tags": [
+        "Runnable",
+        "Bot",
+        "Strategy",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-bar-tank-commander",
+        "game": "https://www.beyondallreason.info/"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ],
+        [
+          "Game",
+          "Beyond All Reason (free): engine 2026.09.03, game test-32347.",
+          "https://www.beyondallreason.info/"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/bar-tank-commander.jpg",
+          "src": "https://huggingface.co/ruslanmv/autoteach-bar-tank-commander/resolve/main/evidence.mp4",
+          "abs": true
+        }
+      ],
+      "tutorial": {
+        "title": "Can AI Command a Robot Army?",
+        "video": "tutorials/bot-beyond-all-reason/tutorial-16x9.mp4",
+        "video_sha256": "78f80c129b637e67afe875cd85a99a15b38d9c502f26c89a7bd091d6a343a162",
+        "duration": "1:58",
+        "thumbnail": "tutorials/bot-beyond-all-reason/thumbnail.jpg",
+        "captions_vtt": "tutorials/bot-beyond-all-reason/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A real game"
+          ],
+          [
+            14,
+            "The challenge"
+          ],
+          [
+            28,
+            "How the bot builds"
+          ],
+          [
+            38,
+            "Practice wars"
+          ],
+          [
+            48,
+            "The bombers take off"
+          ],
+          [
+            58,
+            "The first strike"
+          ],
+          [
+            68,
+            "The second strike"
+          ],
+          [
+            78,
+            "The final test"
+          ],
+          [
+            88,
+            "A lost war"
+          ],
+          [
+            98,
+            "Good to know"
+          ],
+          [
+            108,
+            "Try it free"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our own bot plays by itself; it is not a neural network: we wrote the rules, and practice wars found the numbers in them. The wars shown are replays from the final test, on one map."
+      },
+      "listed": true,
+      "screenshots": [],
+      "cover_small": "images/catalog/640/bar-tank-commander.webp"
+    },
+    {
       "id": "metadrive-traffic",
       "repo": "ruslanmv/autoteach-metadrive-traffic",
       "audience": "dev",

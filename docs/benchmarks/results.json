@@ -94,25 +94,24 @@
   },
   {
    "id": "bar-tank-commander",
-   "game": "Beyond All Reason",
-   "agent": "Tank Commander",
-   "method": "bot (rules + numbers learned from practice)",
+   "game": "Beyond All Reason: Tank Commander",
+   "agent": "Beyond All Reason: Tank Commander (the robot army bot)",
+   "source": "game-library",
+   "method": "bot (rules)",
    "verdict": "passed",
-   "headline": "won 13 of 20 new wars against the game's medium AI",
-   "detail": "the same bot with its first hand-chosen numbers won 2 of 20; one map, one opponent level",
+   "headline": "13 / 20 wars",
+   "detail": "won 13 of 20 new 30-minute wars against the game's own AI at medium level; the same bot with its first hand-chosen numbers won 2 of 20",
+   "note": "(a real final test, run once on new seeds; one map and one opponent level)",
+   "what_it_does": "A robot army bot for the free sci-fi war game: it builds a base, then sends its bombers at the enemy commander.",
+   "maturity": "ready",
+   "playable": true,
+   "download": "https://huggingface.co/ruslanmv/autoteach-bar-tank-commander",
+   "game_link": "https://www.beyondallreason.info/",
+   "cover": "images/catalog/bar-tank-commander.jpg",
+   "video": "https://huggingface.co/ruslanmv/autoteach-bar-tank-commander/resolve/main/evidence.mp4",
    "evidence": {
-    "rule_and_log": "docs/bar-commander-task.md",
-    "data": "devtools/bar_commander/final/"
-   },
-   "source": "final-test",
-   "note": "",
-   "what_it_does": "",
-   "maturity": "research",
-   "playable": false,
-   "download": null,
-   "game_link": null,
-   "cover": null,
-   "video": null
+    "library": "games.html#game=bar-tank-commander"
+   }
   },
   {
    "id": "carracing-play",
