@@ -244,8 +244,9 @@ class Explorer:
         self.g.release_all()
 
 
-def settled(w, quiet=0.6, at_most=12.0):
-    """The view once the game has loaded it: a sky or an unfinished maze must never become the destination picture."""
+def settled(w, quiet=0.6, at_most=12.0, must=True):
+    """The view once the game has loaded it: a sky or an unfinished maze must never become the destination picture.
+    At a start (``must`` = False) a plain wall right ahead is fine: then it waits ``at_most`` and starts."""
     t0 = since = time.time()
     last = w.shot()
     while time.time() - t0 < at_most:
@@ -259,7 +260,9 @@ def settled(w, quiet=0.6, at_most=12.0):
         last = pic
         if time.time() - since >= quiet and time.time() - t0 > 1.4:
             return pic
-    raise RuntimeError("the game never showed the destination")
+    if must:
+        raise RuntimeError("the game never showed the destination")
+    return last
 
 
 def referee(
@@ -292,7 +295,7 @@ def referee(
     Image.fromarray(full).save(out / f"{maze.seed}-goal.png")
     picture = np.asarray(Image.fromarray(full).resize((160, 90), Image.BILINEAR))
     w.put(maze.start, int(rnd.integers(4)))
-    time.sleep(0.6)
+    settled(w, at_most=5.0, must=False)  # the clock starts when the player can see
     log = open(out / f"{maze.seed}-{'map' if memory else 'nomap'}.jsonl", "w")
     t0, told, seen, off, places = time.time(), False, set(), [], {}
 
