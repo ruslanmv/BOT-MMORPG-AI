@@ -1,36 +1,101 @@
-# AutoTeach Lite implementation and Claude Code handoff
+# AutoTeach Lite for offline training and replay
 
-Base: ultimate at 9bbec018. Scope: training memory and offline temporal inference.
-No plan, model key, checkpoint, label, activation or promotion changes.
+This builds on [PR #194](https://github.com/ruslanmv/BOT-MMORPG-AI/pull/194).
+See [assistant setup](ai-assistants.md) for ChatGPT, Codex and Claude Code.
+Plan hashes, model keys, checkpoint layout, metric thresholds and live control
+stay unchanged.
 
-## What changed
+## Training and scoring
 
-- Opt in with `AutoTeachManager(private_root, compact_batches=True)` in an isolated Lab job. The default stays eager. The opt-in runner keeps the collected frame arrays in their original dtype for training, BatchNorm recalibration and validation. DataLoader stacks samples before converting and dividing by 255. This preserves the source and shuffled order. The existing eager helper remains a reference.
-- At 9,000 RGB images of 480 × 270, the original uint8 array takes 3.26 GiB. Eager conversion adds 13.04 GiB. At batch 16 the new normalized tensor takes about 23.7 MiB per batch, plus the stacked bytes and any other live batches. These are storage calculations, not measured process peaks. Episode concatenation, teacher-selected copies and scoring still need RAM. This is not streaming from disk.
-- EfficientNetWindow accepts single preprocessed CHW tensors. It keeps the last four embeddings by default, then reruns the same finite-window LSTM from zero state. One encoder call per new frame. No recurrent state carries over. This experimental helper is used only in the probe and tests. The regular forward path and state dict remain compatible.
-- Use one stream per fixed eval model and episode. Reset on interruptions and recreate after changing weights, device, resolution or preprocessing. Do not mix streams. Never dispatch an action on a warm-up result.
+Use `AutoTeachManager(private_root, compact_batches=True)` in an isolated Lab job.
+The default stays eager. Compact mode shares the original uint8 frame arrays and
+normalizes only the stacked batches during training, BatchNorm recalibration
+and validation. Training still holds raw splits and any teacher-selected copies
+in memory. For 9,000 RGB images at 480 × 270, the raw array occupies 3.26 GiB.
+Eager conversion adds 13.04 GiB. One normalized batch of 16 takes 23.7 MiB.
 
-## Reproduce and repair on this PR branch
+For episode-based classification, one scoring pass now supplies the candidate,
+the previous model, the majority baseline labels and the first 16 export samples.
+Compact scoring decodes one verified shard at a time and fills 64-frame batches
+in the original order, including across shard boundaries. Each prediction uses
+a single frame. Labels and predictions remain in memory for whole-split macro-F1.
+Dataset inspection still runs separately. Human-labeled recordings retain their
+dedicated test segments. If the previous accepted bundle cannot load, the job
+blocks and leaves the previous model in place.
 
-Read AGENTS.md and CLAUDE.md. Use the existing environment with matching torch and torchvision. No downloaded weights, external services or game input required.
+## Temporal replay
+
+`EfficientNetWindow(model.eval())` takes one preprocessed RGB CHW tensor per
+step. It returns `None` until the window fills. It encodes each frame once and
+runs the LSTM from zero state over the latest embeddings, four by default.
+
+For CPU recordings with repeated frames try
+`EfficientNetWindow(model.eval(), reuse_identical=True)`. The stream compares
+the current tensor with a private copy of the preceding one. An exact match
+reuses its embedding. The window advances and the LSTM still runs because
+older context may change the result. A one-pixel change requires a new encoding.
+The copy and comparison add overhead when every frame differs.
+
+Keep one stream per fixed model and episode. Reset on interruptions. Recreate
+after changing weights, device, precision, resolution or preprocessing. This
+helper is for offline use only. Never dispatch an action during warm-up.
+
+## Reproduce
+
+Use the project Python environment with matching torch and torchvision.
+No downloaded weights, external services or game input are required. The RSS
+probe uses Linux or macOS and starts each loader in a fresh process.
 
 ```bash
 export PYTHONPATH=src
 export OMP_NUM_THREADS=2 MKL_NUM_THREADS=2
 .venv/bin/python -m pytest -q tests/unit/test_autoteach_lite.py tests/test_autoteach_runner.py
-.venv/bin/python devtools/benchmark_autoteach_lite.py --device cpu
+.venv/bin/python devtools/benchmark_autoteach_batches.py --frames 513 --batch-size 16
+for copies in 1 2; do
+  for run in 1 2 3; do
+    .venv/bin/python devtools/benchmark_autoteach_lite.py --device cpu --frames 32 --repeat-run "$copies"
+  done
+done
 .venv/bin/python -m pytest tests -q
-uv run ruff check src/ tests/ devtools/benchmark_autoteach_lite.py
-uv run ruff format --check src/ tests/ devtools/benchmark_autoteach_lite.py
+.venv/bin/ruff check src/ tests/ devtools/benchmark_autoteach*.py
+.venv/bin/ruff format --check src/ tests/ devtools/benchmark_autoteach*.py
 ```
 
-On an available NVIDIA PC also run the probe with --device cuda. Record device, software versions, thread count and any failures. Treat missing dependencies or skipped tests as incomplete coverage.
+Require identical normalized tensors and labels, including the final partial
+batch. Check that the source stays unchanged, feature order and reset are
+correct, logits are finite and close at atol 1e-6 and rtol 1e-5, and all
+sigmoid decisions agree at 0.5. Even a small difference can flip a decision
+near the threshold. On an NVIDIA machine use `--device cuda` to compare full and
+cached replay. Repeat detection is CPU only.
 
-Pass criteria: identical normalized tensors and labels including the final partial batch, source unmodified, one encoding per incoming frame in chronological order, correct warm-up and reset, and logit parity at atol 1e-6 and rtol 1e-5. Preserve cancellation, rejection, rollback, bundle safety and offline tests. If parity fails, compare preprocessing, eval mode, feature order, device and precision before changing code. Add a failing regression case, repair on this branch and rerun. Keep thresholds fixed. Do not merge or publish models.
+## Measurements and limits
 
-## Evidence and limits
+Linux, Python 3.11.18, torch 2.10.0+cpu, torchvision 0.25.0+cpu, two threads.
+One matched loader run used 513 synthetic RGB frames at 480 × 270 with a
+seeded shuffle, batch size 16 and a final single item. Peak process RSS fell
+from 1,259.4 to 539.9 MiB (57%). Loader construction, iteration and hashing
+took 1.90 and 0.73 seconds respectively. The frame and label digests matched.
+This excludes model training. The separate CourierGrid regression checks
+epoch metrics, held-out scores, selected weights and BatchNorm buffers.
 
-A local Python 3.12 CPU probe with torch 2.16.0+cpu, two threads, 32 synthetic 480 × 270 frames and a random 9,921,689-parameter model measured 28 post-warm-up windows. Median full-window latency was 210.49 ms and cached latency was 44.19 ms. Maximum absolute logit difference was zero. Random encoders can be insensitive to frames, so a separate ordered-feature test checks eviction. This single run excludes capture, transfers to the device and action decoding. It establishes no gameplay or GPU speedup.
+The table reports the median of three runs for each statistic in milliseconds.
+Each run used a random 9,921,689-parameter model, 32 synthetic 480 × 270 frames
+and 28 timed windows after warm-up.
+
+| Input | Path | Mean | Median | p95 |
+|---|---|---:|---:|---:|
+| All different | Full window | 345.24 | 335.42 | 426.76 |
+| All different | Cached | 70.17 | 65.83 | 81.19 |
+| All different | Cached with repeat detection | 71.69 | 67.77 | 98.01 |
+| Consecutive pairs | Full window | 354.75 | 334.42 | 452.45 |
+| Consecutive pairs | Cached | 68.37 | 66.09 | 88.51 |
+| Consecutive pairs | Cached with repeat detection | 40.43 | 35.69 | 77.27 |
+
+Maximum absolute logit difference was zero and all decoded decisions matched.
+Random weights can be insensitive to input, so separate tests verify feature
+order, mutable capture buffers, threshold crossings and reset. Timings exclude
+capture, input assembly, device transfer and action decoding. Trained checkpoint
+accuracy, end-to-end gameplay latency and GPU performance remain unverified.
 
 ## Next experiments, in order
 
@@ -41,11 +106,11 @@ A local Python 3.12 CPU probe with torch 2.16.0+cpu, two threads, 32 synthetic 4
 
 Use supervised learning only. Follow the [factory rules](next-generation-model-factory.md), freeze configurations before final evaluation, preserve the incumbent and report recognition separately from task completion.
 
-## Mission for Claude Code: 100 runnable references and evolving genre bases
+## Working toward 100 runnable references and evolving genre bases
 
 Follow [Factory + Lab](factory-and-lab.md) and [Smart Base](genre-base-models.md).
 Use one reference per distinct eligible game. Record perception and controller evidence separately.
-The branch snapshot at 32327e22 lists 23 packages (5 public, 18 dev) for 23 games and
+The branch snapshot at a3621f9f lists 23 packages (5 public, 18 dev) for 23 games and
 82 eligible IDs. At least 18 additional eligible games are needed. Recompute each session.
 
     python -m devtools.intelligence_lab.report progress
