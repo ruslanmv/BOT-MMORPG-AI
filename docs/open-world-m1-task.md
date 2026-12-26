@@ -68,3 +68,7 @@ that looked like a flat walkable top, and some "valid" worlds had no real way. C
 as not walkable, the version 2 places are made again with the same seeds and rule, and the simple players' practice runs
 start over.
 
+Practice check of the worlds (2026-12-26, version 2 places after the map fix, seeds 23001-23021): the stronger simple
+player (**run and slip**) reached the marker in **7 of 20**, well under the 14 that would make the worlds too easy, so
+version 2 stays. The map-reading teacher reached 23 of its first 30 training worlds while recording lessons.
+
