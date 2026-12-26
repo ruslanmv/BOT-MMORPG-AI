@@ -54,6 +54,15 @@ Compared on the same seeds with (a) **the original walker** (route-following bas
 controller without persistent memory** (no map: it only sees and reacts). The engine passes only if it also beats both by
 at least 5 navigation successes. Numbers fixed now; never changed after seeing a result.
 
+**The original walker in a maze (made exact 2026-12-26, before any training):** its frozen network knows one Veloren route
+and cannot be judged here, so baseline (a) is the **same method** (two pictures, no map, eight teacher walks of one
+route) trained in a training maze and run on the final mazes.
+
+Two points made exact on 2026-12-26, before any run in the game: (1) a run ends when the referee sees the player at the
+destination, for every player alike; so an engine whose run goes on may conclude that a lookalike place is not the
+destination. (2) The rerouting test takes the first 10 mazes from 37101 upward that have a second way to the destination
+(some mazes have none; this follows from the layout alone).
+
 ## The video (evidence, real gameplay, no staging)
 Gameplay beside the AI's live map: nodes, explored corridors, frontiers, dead ends, recognised places, the planned route
 and the current decision. Story, all in one run on a practice maze: empty map → explores → crossings → a dead end and back
@@ -74,3 +83,22 @@ degrees a second. The referee's true positions go to a separate file the engine 
 4. Topological map, frontier exploration, planner, blocked-edge replanning (first with a perfect-map oracle in tests).
 5. Goal-conditioned local controller: imitation, then DAgger.
 6. Baselines and practice runs; freeze; one final; video; publish only if PASS (and only with the owner's OK).
+
+## Development results (not the final, no game yet)
+`devtools/explore/simulate.py`, maze layouts 31001-31100, made-up noisy senses, no pictures and no walking. It tests only
+the map and the choices (`memory.py`).
+
+| Simulated senses | With memory | Same senses, no memory |
+|---|---|---|
+| Normal | 99 of 100 | 80 of 100 |
+| Normal, a way is blocked | 91 of 92 | 68 of 92 |
+| Twice as many lookalike places | 97 | 80 |
+| Position drift twice as big (0.16 corridor per corridor) | 87 | 80 |
+| Position drift three times as big (0.24) | **71** | 80 |
+| Pictures match worse (noise 0.6 instead of 0.35) | **64** | 80 |
+
+- **First version: 65 with memory, 80 without.** It stopped at places that only looked like the destination. Now it rules
+  such a place out when the run goes on.
+- **Memory helps only if the senses are good enough.** The vision step must reach a drift of at most about 0.16 corridor
+  per corridor, and pictures of one place must match clearly better than pictures of different places. This is checked
+  on the check mazes before anything is built on top.

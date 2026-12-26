@@ -20,7 +20,7 @@ def _mod():
 
 def test_every_maze_is_connected_with_crossings_dead_ends_and_loops():
     m = _mod()
-    for seed in list(range(31001, 31011)) + [37001, 37101]:
+    for seed in range(31001, 31013):
         z = m.Maze(seed)
         assert len(z._dist(z.start)) == z.cols * z.rows  # every place can be reached
         assert (
@@ -34,7 +34,7 @@ def test_every_maze_is_connected_with_crossings_dead_ends_and_loops():
 def test_a_blocked_corridor_leaves_another_way_and_blocks_are_consistent():
     m = _mod()
     found = 0
-    for seed in range(37101, 37121):
+    for seed in range(31001, 31021):
         z = m.Maze(seed)
         e = z.reroute_edge()
         if e is None:
