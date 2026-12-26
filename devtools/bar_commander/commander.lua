@@ -21,7 +21,7 @@ local MAPX, MAPZ = Game.mapSizeX, Game.mapSizeZ
 local isArmed, value = {}, {}
 local enemyCom -- where the enemy commander was seen last: {id, x, z, seen}
 local strike = nil -- running air strike: {start, id}
-local strikes = 0
+local strikes, fullSince = 0, nil -- fullSince: since when enough bombers wait
 local raiders, hurt, duty = {}, {}, {} -- fast scouts; damaged tanks on their way home; tanks sent after a raider
 local tried = {} -- places searched while looking for the last enemies
 
@@ -223,7 +223,7 @@ local function builderJob(u, isCom, f)
 		local ax, az = dx / l * math.cos(turn) - dz / l * math.sin(turn), dx / l * math.sin(turn) + dz / l * math.cos(turn)
 		return build(u, D.llt, bx + ax * 430, bz + az * 430, 0, 16)
 	end
-	if air and count(D.ap) == 0 and m > 80 then
+	if air and count(D.ap) == 0 then
 		local other = false
 		for w, c in pairs(claimed) do if w ~= u and c.def == D.ap then other = true end end
 		if not other then
@@ -327,7 +327,14 @@ wreck = function(x, z, r)
 	return best
 end
 
+local emptySince
 local function builders(f)
+	-- emergency: with no energy left every job stalls, except solar panels, which need none
+	local e, eStore = Spring.GetTeamResources(me, "energy")
+	if e > 0.05 * eStore then emptySince = nil elseif not emptySince then emptySince = f end
+	local rescue = 0
+	for _, c in pairs(claimed) do if c.rescue then rescue = rescue + 1 end end
+	local empty = emptySince and f - emptySince > 150
 	for _, def in ipairs({ D.com, D.cv }) do
 		for _, u in ipairs(Spring.GetTeamUnitsByDefs(me, def) or {}) do
 			if not Spring.GetUnitIsBeingBuilt(u) then
@@ -347,6 +354,9 @@ local function builders(f)
 				if danger > (def == D.com and P.com_fear or 80) and d2(x, z, bx, bz) > 350 ^ 2 then
 					give(u, CMD.MOVE, { bx, ground(bx, bz), bz }, 0)
 					claimed[u] = { flee = true, at = f }
+				elseif empty and rescue < 2 and not (c and c.rescue) and build(u, D.solar, bx, bz, 230, 18) then
+					claimed[u].rescue = true
+					rescue = rescue + 1
 				elseif not c or Spring.GetUnitCommandCount(u) == 0 or (c and (c.guard or c.flee) and f - c.at > 300) then
 					claimed[u] = nil
 					builderJob(u, def == D.com, f)
@@ -357,6 +367,12 @@ local function builders(f)
 end
 
 local function factories(f_now)
+	local saving = false
+	if P.air >= 1 and f_now > P.air_minute * 1800 and Spring.GetTeamResources(me, "metal") < 200 then
+		local v = 0
+		for u in pairs(army) do v = v + (value[unitDefID(u) or 0] or 0) end
+		saving = v > P.hold
+	end
 	local cvs, mexes = count(D.cv), count(D.mex)
 	local total = 0
 	for _ in pairs(army) do total = total + 1 end
@@ -373,7 +389,7 @@ local function factories(f_now)
 				local r = math.random() * s
 				pick = r < P.light and D.light or (r < P.light + P.main and D.main or D.siege)
 			end
-			give(u, -pick, {}, 0)
+			if not saving or pick == D.cv then give(u, -pick, {}, 0) end
 		end
 	end
 end
@@ -389,7 +405,7 @@ local function airForce(f)
 	for _, u in ipairs(Spring.GetTeamUnitsByDefs(me, D.ap) or {}) do
 		if not Spring.GetUnitIsBeingBuilt(u) and #(Spring.GetFactoryCommands(u, -1) or {}) < 1 then
 			local fresh = enemyCom and f - enemyCom.seen < 900
-			give(u, -((#eyes == 0 and not fresh and #bombers >= want - 3) and D.eye or D.bomber), {}, 0)
+			give(u, -((#eyes < 2 and not fresh and #bombers >= want - 3) and D.eye or D.bomber), {}, 0)
 		end
 	end
 	-- the scout plane circles over the enemy base until it finds the commander, then stays above
@@ -402,7 +418,10 @@ local function airForce(f)
 			give(u, CMD.MOVE, { px, ground(px, pz), pz }, 0)
 		end
 	end
-	if not strike and #bombers >= want and enemyCom and f - enemyCom.seen < 450 then
+	if #bombers < want then fullSince = nil elseif not fullSince then fullSince = f end
+	local tired = fullSince and f - fullSince > P.air_patience * 30
+	if tired and not enemyCom then enemyCom = { id = -1, x = ex, z = ez, seen = f } end -- never seen: try its start position
+	if not strike and #bombers >= want and enemyCom and (tired or f - enemyCom.seen < 450) then
 		strike = { start = f }
 		strikes = strikes + 1
 		log(string.format("air strike %d with %d bombers t=%d", strikes, #bombers, f / 30))
@@ -414,7 +433,7 @@ local function airForce(f)
 			for _, u in ipairs(bombers) do give(u, CMD.MOVE, { bx, ground(bx, bz), bz }, 0) end
 			return
 		end
-		local visible = Spring.GetUnitLosState(enemyCom.id, ally)
+		local visible = enemyCom.id > 0 and Spring.GetUnitLosState(enemyCom.id, ally)
 		local see = visible and visible.los
 		for _, u in ipairs(bombers) do
 			if (f - strike.start) % 300 < 30 or Spring.GetUnitCommandCount(u) == 0 then

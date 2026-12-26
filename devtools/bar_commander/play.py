@@ -54,6 +54,8 @@ DEFAULTS = {
     "air": 0,  # bombers per air strike on the enemy commander (0 = no air force)
     "air_minute": 3.5,  # when the air factory may start
     "air_energy": 150,  # extra energy for it
+    "air_patience": 60,  # seconds the bombers wait for the scout before they try the last known place
+    "hold": 1500,  # tanks worth this much are enough while the air force is built
     "air_help": 3,  # builders helping it
     "raid_minute": 8,
     "raiders": 0,  # fast scouts that hunt enemy mines
