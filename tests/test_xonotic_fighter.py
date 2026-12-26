@@ -327,3 +327,13 @@ def test_the_turning_is_measured_right_although_the_safety_timer_lets_go(monkeyp
 
     with pytest.raises(RuntimeError, match="turn"):
         m.set_turning()
+
+
+def test_the_report_adds_up_every_player(tmp_path):
+    _env()
+    rp = importlib.import_module("report")
+    row = {"player": "cnn", "minutes": 1.5, "kills": 3, "deaths": 2, "team_kills": 0, "hurt_enemies": 90, "hurt_allies": 10,
+           "answer_ms": [2.0, 3.0], "keys_let_go": 0}  # fmt: skip
+    (t,) = rp.table([row, {**row, "kills": 0, "answer_ms": [4.0, 9.0]}])
+    assert (t["kills"], t["deaths"], t["kills_a_minute"]) == (3, 4, 1.0)
+    assert t["damage_on_allies"] == 0.1 and t["answer_ms_p95_worst"] == 9.0

@@ -260,6 +260,22 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
   processor with another training (correctly, nothing was saved). Pause other work (kill -STOP / -CONT) for app tests.
 
 
+## Labels from a running game: check time, turning and what is left (Xonotic, 2026-12-26)
+- **A picture is older than you think.** Filming a window at the 10 pictures a second that we play with held frames back:
+  0.24 s old, so every box was beside its fighter and the first eyes learned from wrong lessons. Film at 60, use only the
+  newest picture (about 0.05 s), and measure the age from the recording (`learn.py delay_of`: where is the team colour?).
+- **A safety timer also stops your own measurement.** Ours lets go of all keys after 0.4 s; the turning speed was measured
+  over 0.8 s, came out 5 times too low, and the player then turned 5 times too fast and swung to and fro (90% of steps).
+  Repeat the order while measuring, then check that the result is right, and refuse to play if it is not.
+- **Count what is left after filtering, before training.** "No pictures while turning" sounded careful and removed 95 of
+  100 fighters, because the player turns exactly when it sees one. A check with 3 enemies in it says nothing.
+- **An estimate from swinging data can be wrong:** compare the asked with the real turning in the game's own log instead.
+- **On Windows `time.monotonic` moves in 16 ms steps**; use `time.perf_counter` for anything about one picture.
+- **QuakeC calls take at most 8 values;** the rest is silently dropped (our kills and damage were always 0).
+- **An interrupted final test can go on fairly** if the rule for it is written first: same frozen network, finished runs
+  count, a fault in our own run counts against us (`docs/veloren-picture-walk-task.md`).
+
+
 ## Walking student in Luanti: check the decision rate first (2026-12-26)
 - **A live student must run at its trained rate.** With torch using every core, the Luanti walking student fought the
   other training job and the lesson recorder fell to about **1 decision a second instead of 10** (131 pictures in 120 s).

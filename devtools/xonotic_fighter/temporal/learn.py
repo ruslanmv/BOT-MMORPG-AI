@@ -86,11 +86,14 @@ def align(clip: dict, delay: float) -> dict:
     return {**clip, "rows": rows, "boxes": boxes, "delay": delay}
 
 
+def one(f: Path) -> dict:
+    with np.load(f, allow_pickle=False) as z:
+        return {"name": Path(f).stem, "pictures": z["pictures"], "rows": z["rows"], "boxes": json.loads(str(z["boxes"])),
+                "filmed": int(z["filmed_fps"]) if "filmed_fps" in z else 10}  # fmt: skip
+
+
 def load(folder: Path) -> list:
-    clips = []
-    for f in sorted(Path(folder).glob("*.npz")):
-        with np.load(f, allow_pickle=False) as z:
-            clips.append({"name": f.stem, "pictures": z["pictures"], "rows": z["rows"], "boxes": json.loads(str(z["boxes"])), "filmed": int(z["filmed_fps"]) if "filmed_fps" in z else 10})  # fmt: skip
+    clips = [one(f) for f in sorted(Path(folder).glob("*.npz"))]
     if not clips:
         raise SystemExit(f"no clips in {folder}")
     out, ages = [], {}

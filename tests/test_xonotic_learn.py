@@ -1,5 +1,6 @@
 """Clips, training and check of the new Xonotic eyes, on drawn pictures and without the game."""
 
+import importlib
 import json
 import types
 
@@ -165,3 +166,14 @@ def test_the_first_eyes_get_the_same_lessons(tmp_path):
         ally == int(c["boxes"][0][0][0] == c["rows"][0, 4])
         and left == c["boxes"][0][0][2]
     )
+
+
+def test_the_two_sheets_never_mix_play_and_blocked_pictures(tmp_path):
+    pytest.importorskip("PIL")
+    sh = importlib.import_module("devtools.xonotic_fighter.temporal.sheets")
+    c = drawn(48)
+    c["rows"][10:14, 3], c["rows"][10:14, 5] = 1, 0
+    c["rows"][20:22, 3], c["rows"][20:22, 5] = 2, 0
+    live, blocked = sh.choose(c)
+    assert len(live) == 12 and not set(live) & set(range(10, 14)) and blocked == [10, 11, 12, 13, 20, 21]  # fmt: skip
+    assert sh.sheet(c, live, True).size == (1920, 810)
