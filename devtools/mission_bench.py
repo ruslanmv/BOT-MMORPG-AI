@@ -6,7 +6,7 @@
   eval     every player runs the same missions (same seeds, same limits) through the MissionManager
   events   MobileNetV3 + causal TCN learns to recognise events; F1 on new worlds; reward checks from pictures only
 
-Seeds never mix: training 100-399, test 900-959 (rule in docs/ai-mission-manager.md, written before any result).
+Seeds never mix: training 100-899, test 900-959 (v1) and 1900-1959 (v2, improved versions) (rule in docs/ai-mission-manager.md, written before any result).
 
   python devtools/mission_bench.py record --out .dev-data/mission/rec
   python devtools/mission_bench.py train --arch mnv3_tcn --data .dev-data/mission/rec --out .dev-data/mission/mnv3_tcn
@@ -34,7 +34,12 @@ from bot_mmorpg.plugins.mission import spec as S  # noqa: E402
 from bot_mmorpg.plugins.mission.world import EVENTS, MissionWorld  # noqa: E402
 
 KINDS = S.KINDS
-TRAIN, TEST = range(100, 400), range(900, 960)
+TEST_SET = "v1"
+TRAIN, TEST = range(100, 900), range(900, 960)
+TESTS = {
+    "v1": range(900, 960),
+    "v2": range(1900, 1960),
+}  # v2: new worlds for improved versions (docs/ai-mission-manager.md)
 TARGET = {"farm": 8, "fight": 10, "travel": 3}
 LIMITS = S.Limits(max_attempts=2, max_steps=150, max_seconds=600, max_actions=400)
 STEPS, CLIP = 90, 16
@@ -67,7 +72,13 @@ def cmd_record(a):
     for i, seed in enumerate(seeds):
         kind = KINDS[i % 3]
         fr, ac, ev = play_episode(seed, kind, P.Teacher())
-        np.savez_compressed(out / f"{kind}-{seed}.npz", frames=fr, acts=ac, events=ev, kind=KINDS.index(kind))
+        np.savez_compressed(
+            out / f"{kind}-{seed}.npz",
+            frames=fr,
+            acts=ac,
+            events=ev,
+            kind=KINDS.index(kind),
+        )
     print(json.dumps({"episodes": len(seeds), "out": str(out)}))
 
 
@@ -99,21 +110,30 @@ def train(net, eps, epochs, target="acts", lr=1e-3, seed=0):
         tot = 0.0
         for b in range(0, len(clips), 8):
             batch = clips[b : b + 8]
-            x = torch.stack([to_input(eps[i][0][s : s + CLIP]) for i, s in batch])
+            x = torch.stack(
+                [to_input(eps[i][0][s : s + CLIP], net.size) for i, s in batch]
+            )
             k = torch.tensor([eps[i][3] for i, s in batch])
             if target == "acts":
-                y = torch.stack([torch.as_tensor(eps[i][1][s : s + CLIP]) for i, s in batch])
+                y = torch.stack(
+                    [torch.as_tensor(eps[i][1][s : s + CLIP]) for i, s in batch]
+                )
                 out = net(x, k)
                 loss = F.cross_entropy(out.flatten(0, 1), y.flatten())
             else:
-                y = torch.stack([torch.as_tensor(eps[i][2][s : s + CLIP]).float() for i, s in batch])
+                y = torch.stack(
+                    [torch.as_tensor(eps[i][2][s : s + CLIP]).float() for i, s in batch]
+                )
                 out = net(x)
                 loss = F.binary_cross_entropy_with_logits(out, y, pos_weight=pos_w)
             opt.zero_grad()
             loss.backward()
             opt.step()
             tot += float(loss) * len(batch)
-        print(json.dumps({"epoch": ep + 1, "loss": round(tot / len(clips), 4)}), flush=True)
+        print(
+            json.dumps({"epoch": ep + 1, "loss": round(tot / len(clips), 4)}),
+            flush=True,
+        )
     return net.eval()
 
 
@@ -125,14 +145,14 @@ def cmd_train(a):
     torch.set_num_threads(a.threads)
     eps = load(a.data.split(","))
     t0 = time.time()
-    net = PlayNet(a.arch)
+    net = PlayNet(a.arch, size=tuple(a.size))
     if a.init:
         net.load_state_dict(torch.load(a.init, weights_only=True))
     train(net, eps, a.epochs, seed=a.seed)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     torch.save(net.state_dict(), out / "model.pt")
-    info = {"arch": a.arch, "episodes": len(eps), "frames": int(sum(len(e[0]) for e in eps)), "epochs": a.epochs,
+    info = {"arch": a.arch, "size": list(net.size), "episodes": len(eps), "frames": int(sum(len(e[0]) for e in eps)), "epochs": a.epochs,
             "seconds": round(time.time() - t0), "params": sum(p.numel() for p in net.parameters())}  # fmt: skip
     (out / "train.json").write_text(json.dumps(info, indent=1))
     print(json.dumps(info))
@@ -143,7 +163,13 @@ def student(arch, path):
 
     from bot_mmorpg.plugins.mission.temporal import PlayNet
 
-    net = PlayNet(arch)
+    info = Path(path).with_name("train.json")
+    size = (
+        tuple(json.loads(info.read_text()).get("size", (96, 96)))
+        if info.exists()
+        else (96, 96)
+    )
+    net = PlayNet(arch, size=size)
     net.load_state_dict(torch.load(path, weights_only=True))
     return P.ModelPlayer(net, arch)
 
@@ -153,19 +179,29 @@ def cmd_dagger(a):
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     st, rnd = student(a.arch, a.model), random.Random(a.seed)
-    seeds = list(TRAIN)[200 : 200 + a.episodes]
+    seeds = list(TRAIN)[200 + a.first : 200 + a.first + a.episodes]
     for i, seed in enumerate(seeds):
         kind = KINDS[i % 3]
         fr, ac, ev = play_episode(seed, kind, P.Teacher(), st, beta=a.beta, rnd=rnd)
-        np.savez_compressed(out / f"{kind}-{seed}.npz", frames=fr, acts=ac, events=ev, kind=KINDS.index(kind))
+        np.savez_compressed(
+            out / f"{kind}-{seed}.npz",
+            frames=fr,
+            acts=ac,
+            events=ev,
+            kind=KINDS.index(kind),
+        )
     print(json.dumps({"episodes": len(seeds), "out": str(out)}))
 
 
 def run_missions(player):
     rows = []
     for kind in KINDS:
-        for s in TEST:
-            rows.append(M.MissionManager().run(S.MissionSpec(kind, TARGET[kind], LIMITS, seed=s), player).to_dict())
+        for s in TESTS[TEST_SET]:
+            rows.append(
+                M.MissionManager()
+                .run(S.MissionSpec(kind, TARGET[kind], LIMITS, seed=s), player)
+                .to_dict()
+            )
     return rows
 
 
@@ -177,15 +213,23 @@ def cmd_eval(a):
     res = {}
     for pl in players:
         rows = run_missions(pl)
-        res[pl.name] = {"all": R.summary(rows), **{k: R.summary([r for r in rows if r["mission"] == k]) for k in KINDS}}
+        res[pl.name] = {
+            "all": R.summary(rows),
+            **{k: R.summary([r for r in rows if r["mission"] == k]) for k in KINDS},
+        }
         print(json.dumps({pl.name: res[pl.name]["all"]}), flush=True)
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps({"test_seeds": [TEST.start, TEST.stop - 1], "targets": TARGET, "limits": LIMITS.__dict__, "results": res}, indent=1))  # fmt: skip
+    t = TESTS[TEST_SET]
+    out.write_text(json.dumps({"test_seeds": [t.start, t.stop - 1], "targets": TARGET, "limits": LIMITS.__dict__, "results": res}, indent=1))  # fmt: skip
 
 
 def f1(pred, true):
-    tp, fp, fn = int((pred & true).sum()), int((pred & ~true).sum()), int((~pred & true).sum())
+    tp, fp, fn = (
+        int((pred & true).sum()),
+        int((pred & ~true).sum()),
+        int((~pred & true).sum()),
+    )
     return round(2 * tp / max(1, 2 * tp + fp + fn), 3)
 
 
@@ -197,7 +241,10 @@ def cmd_events(a):
     torch.set_num_threads(a.threads)
     eps = load(a.data.split(","))
     net = train(EventNet("mnv3_tcn"), eps, a.epochs, target="events", seed=a.seed)
-    test = [play_episode(s, KINDS[i % 3], P.Teacher()) + (i % 3,) for i, s in enumerate(TEST)]
+    test = [
+        play_episode(s, KINDS[i % 3], P.Teacher()) + (i % 3,)
+        for i, s in enumerate(TEST)
+    ]
     P_, T_ = [], []
     with torch.no_grad():
         for fr, _, ev, _ in test:
@@ -206,12 +253,19 @@ def cmd_events(a):
             P_.append((torch.sigmoid(logits[1:]) > 0.5).numpy())
             T_.append(ev[:-1].astype(bool))
     p, t = np.concatenate(P_), np.concatenate(T_)
-    res = {e: {"f1": f1(p[:, i], t[:, i]), "true_count": int(t[:, i].sum())} for i, e in enumerate(EVENTS)}
-    res["macro_f1"] = round(float(np.mean([res[e]["f1"] for e in EVENTS if res[e]["true_count"]])), 3)
+    res = {
+        e: {"f1": f1(p[:, i], t[:, i]), "true_count": int(t[:, i].sum())}
+        for i, e in enumerate(EVENTS)
+    }
+    res["macro_f1"] = round(
+        float(np.mean([res[e]["f1"] for e in EVENTS if res[e]["true_count"]])), 3
+    )
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     torch.save(net.state_dict(), out.with_suffix(".pt"))
-    out.write_text(json.dumps({"test_seeds": [TEST.start, TEST.stop - 1], "events": res}, indent=1))
+    out.write_text(
+        json.dumps({"test_seeds": [TEST.start, TEST.stop - 1], "events": res}, indent=1)
+    )
     print(json.dumps(res))
 
 
@@ -230,8 +284,30 @@ def main(argv=None) -> int:
     ap.add_argument("--beta", type=float, default=0.5)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--threads", type=int, default=3)
+    ap.add_argument(
+        "--size",
+        type=int,
+        nargs=2,
+        default=[96, 96],
+        help="picture size the network sees",
+    )
+    ap.add_argument("--test", default="v1", choices=sorted(TESTS))
+    ap.add_argument(
+        "--first",
+        type=int,
+        default=0,
+        help="dagger: first training world (keep rounds apart)",
+    )
     a = ap.parse_args(argv)
-    {"record": cmd_record, "train": cmd_train, "dagger": cmd_dagger, "eval": cmd_eval, "events": cmd_events}[a.what](a)
+    global TEST_SET
+    TEST_SET = a.test
+    {
+        "record": cmd_record,
+        "train": cmd_train,
+        "dagger": cmd_dagger,
+        "eval": cmd_eval,
+        "events": cmd_events,
+    }[a.what](a)
     return 0
 
 

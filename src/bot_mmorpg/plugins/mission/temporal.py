@@ -52,18 +52,19 @@ class CausalTCN(nn.Module):
         return y.transpose(1, 2)
 
 
-def to_input(frames: np.ndarray) -> torch.Tensor:
-    """uint8 (..., H, W, 3) -> float (..., 3, 96, 96) in 0-1."""
+def to_input(frames: np.ndarray, size=SIZE) -> torch.Tensor:
+    """uint8 (..., H, W, 3) -> float (..., 3, *size) in 0-1 (sharp, nearest-neighbour scaling)."""
     x = torch.as_tensor(np.ascontiguousarray(frames)).float().div_(255)
     lead = x.shape[:-3]
     x = x.reshape(-1, *x.shape[-3:]).permute(0, 3, 1, 2)
-    x = F.interpolate(x, size=SIZE, mode="nearest")
-    return x.reshape(*lead, 3, *SIZE)
+    x = F.interpolate(x, size=tuple(size), mode="nearest")
+    return x.reshape(*lead, 3, *size)
 
 
 class _Base(nn.Module):
-    def __init__(self, arch: str, outputs: int, with_kind: bool):
+    def __init__(self, arch: str, outputs: int, with_kind: bool, size=SIZE):
         super().__init__()
+        self.size = tuple(size)
         if arch not in ARCHS:
             raise ValueError(f"arch must be one of {ARCHS}")
         self.arch, self.with_kind = arch, with_kind
@@ -91,7 +92,7 @@ class _Base(nn.Module):
         self._cache, self._h = deque(maxlen=15), None
 
     def stream(self, frame: np.ndarray, kind: str = "farm") -> torch.Tensor:
-        x = to_input(frame[None])
+        x = to_input(frame[None], self.size)
         f = self.proj(self.backbone(x))
         if self.kind_vec is not None:
             f = f + self.kind_vec(torch.tensor([KINDS.index(kind)]))
@@ -106,12 +107,12 @@ class _Base(nn.Module):
 
 
 class PlayNet(_Base):
-    def __init__(self, arch: str):
-        super().__init__(arch, len(ACTIONS), with_kind=True)
+    def __init__(self, arch: str, size=SIZE):
+        super().__init__(arch, len(ACTIONS), with_kind=True, size=size)
 
 
 class EventNet(_Base):
     """MobileNetV3 + causal TCN, one yes/no answer per event (an event can need the pictures before it)."""
 
-    def __init__(self, arch: str = "mnv3_tcn"):
-        super().__init__(arch, len(EVENTS), with_kind=False)
+    def __init__(self, arch: str = "mnv3_tcn", size=SIZE):
+        super().__init__(arch, len(EVENTS), with_kind=False, size=size)
