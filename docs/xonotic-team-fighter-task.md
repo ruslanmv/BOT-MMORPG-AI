@@ -71,3 +71,11 @@ Also reported: deaths, the same seat played by the game's own bot, and all three
 - 2026-12-26 16:58, **change, written before anything of it is recorded:** twelve more arenas for training (all other team deathmatch arenas of the game), 2 clips of 800 pictures each,
   red and blue. Practice and final arenas stay as they are, and nothing of them goes into the training. Then B and C are trained again on everything and checked on the same practice clips
   plus six more (catharsis had almost no fighters). The rule for the final does not change.
+- 2026-12-26 19:10, **fifteen arenas did not help**: on the ten practice clips (816 enemies, 323 allies) B finds 38.2% of the enemies (three arenas: 37.6%), C with memory 36.4%, about
+  25% of the allies. A (first eyes, new data) finds 76.5%, but only 1 of 10 of its answers is right and it mixes the sides 97 times. So "it memorised three arenas" was at most a
+  part of the reason. A first trial of two short matches: B 0 kills, the turning player 1.
+- 2026-12-26 19:15, looked at the misses (`diagnose/misses_sheet.py`): the boxes are on the fighters and their time is right (moving them 0.1 s either way finds fewer), but big, bright,
+  fully visible fighters are missed. The small network, trained from nothing, does not learn what a fighter looks like in general.
+- 2026-12-26 19:20, **next try, written before it runs:** player D = the same outputs on top of a network that already knows everyday pictures (EfficientNet-B0, ImageNet weights), without
+  and with stronger variation (zoom, contrast, colour strength). Same training clips, same practice clips. It goes on to practice matches only if it finds **at least 60% of the
+  enemies with at least 55% of its enemy answers right**. The final arenas and the final's rule stay untouched.

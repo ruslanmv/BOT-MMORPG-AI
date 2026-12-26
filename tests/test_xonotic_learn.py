@@ -61,7 +61,7 @@ def test_training_learns_drawn_fighters_and_goes_on_after_a_stop(tmp_path, monke
         monkeypatch.setattr(le.gentle, k, v)
     c = drawn()
     np.savez_compressed(tmp_path / "a.npz", pictures=c["pictures"], rows=c["rows"], boxes=np.array(json.dumps(c["boxes"])))  # fmt: skip
-    a = types.SimpleNamespace(what="spatial", data=tmp_path, out=tmp_path, start=None, epochs=2, steps=3, seed=0)  # fmt: skip
+    a = types.SimpleNamespace(knowing=False, strong=False, what="spatial", data=tmp_path, out=tmp_path, start=None, epochs=2, steps=3, seed=0)  # fmt: skip
     before = float(le.losses(ArenaVision(), le.batch([c], [(0, i) for i in range(8)], 1, np.random.default_rng(0), "cpu"), False).detach())  # fmt: skip
     le.train(a)
     assert torch.load(tmp_path / "spatial.training.pt", weights_only=True)["epoch"] == 2
@@ -99,7 +99,7 @@ def test_an_ally_taken_for_an_enemy_is_counted():
 
 def test_what_the_picture_shows_and_usable_labels():
     def me(**k):
-        return types.SimpleNamespace(**{"playing": True, "dead": False, "team": 14, "yaw": 0.0, "pitch": 0.0, **k})  # fmt: skip
+        return types.SimpleNamespace(knowing=False, strong=False, **{"playing": True, "dead": False, "team": 14, "yaw": 0.0, "pitch": 0.0, **k})  # fmt: skip
 
     assert (
         cl.screen_of(me(), False) == cl.LIVE
@@ -177,3 +177,31 @@ def test_the_two_sheets_never_mix_play_and_blocked_pictures(tmp_path):
     live, blocked = sh.choose(c)
     assert len(live) == 12 and not set(live) & set(range(10, 14)) and blocked == [10, 11, 12, 13, 20, 21]  # fmt: skip
     assert sh.sheet(c, live, True).size == (1920, 810)
+
+
+def test_zoomed_pictures_keep_their_boxes_on_the_fighter():
+    pics = np.zeros((1, 180, 320, 3), np.uint8)
+    pics[0, 80:100, 150:170] = 255
+    box = [[[0, 1, 150 / 320, 80 / 180, 170 / 320, 100 / 180]]]
+    kept = 0
+    for seed in range(30):
+        out, boxes = le.zoom(pics, box, np.random.default_rng(seed))
+        assert out.shape == pics.shape
+        for b in boxes[0]:
+            kept += 1
+            x, y = int((b[2] + b[4]) / 2 * 320), int((b[3] + b[5]) / 2 * 180)
+            assert out[0, min(y, 179), min(x, 319), 0] > 200
+    assert kept > 15
+
+
+def test_the_eyes_that_know_pictures_train_and_load_again():
+    from devtools.xonotic_fighter.temporal.vision import KnowingVision, load_eyes
+
+    net = KnowingVision()
+    out = net(torch.zeros(1, 3, 180, 320), torch.zeros(1, 3), temporal=False)
+    assert out.local.shape == (1, 7, 45, 80) and out.screen.shape == (1, 4)
+    assert all(
+        v.is_floating_point() for v in net.state_dict().values()
+    )  # the averaged weights need that
+    assert isinstance(load_eyes(net.state_dict()), KnowingVision)
+    assert not isinstance(load_eyes(ArenaVision().state_dict()), KnowingVision)

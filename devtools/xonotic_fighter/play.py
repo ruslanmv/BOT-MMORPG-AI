@@ -48,11 +48,11 @@ class New:
 
         sys.path[:0] = [str(HERE.parents[1])]
         from devtools.xonotic_fighter.temporal.motor import Motor
-        from devtools.xonotic_fighter.temporal.vision import ArenaVision
+        from devtools.xonotic_fighter.temporal.vision import load_eyes
 
         self.t, self.dev = torch, "cuda" if torch.cuda.is_available() else "cpu"
-        net = ArenaVision().to(self.dev).eval()
-        net.load_state_dict(torch.load(path, map_location=self.dev, weights_only=True))
+        net = load_eyes(torch.load(path, map_location=self.dev, weights_only=True))
+        net = net.to(self.dev).eval()
         self.net = lambda x, m, s: self.on_cpu(net(x, m, s, temporal=memory))
         self.motor = Motor(seed)
 

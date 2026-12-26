@@ -64,6 +64,12 @@ class ArenaVision(nn.Module):
         self.local = nn.Sequential(block(16 + 32, 32), nn.Conv2d(32, 7, 1))
         self.residual = nn.Sequential(block(32 + 32, 32), nn.Conv2d(32, 7, 1))
 
+    def layers(self, rgb: Tensor):
+        """What it sees at 1/4, 1/8 and 1/16 of the picture."""
+        fine = self.detail(rgb)
+        mid = self.middle(fine)
+        return fine, mid, self.context(mid)
+
     def forward(
         self,
         rgb: Tensor,
@@ -73,9 +79,7 @@ class ArenaVision(nn.Module):
         temporal: bool = True,
     ) -> Prediction:
         """Motion columns are dt / 0.1 s, previous yaw / 220 and pitch / 220."""
-        fine = self.detail(rgb)
-        mid = self.middle(fine)
-        coarse = self.context(mid)
+        fine, mid, coarse = self.layers(rgb)
         status = self.screen(coarse)
         compressed = self.reduce(coarse)
         up = F.interpolate(compressed, size=mid.shape[-2:], mode="nearest")
@@ -93,3 +97,52 @@ class ArenaVision(nn.Module):
             residual, size=fine.shape[-2:], mode="bilinear", align_corners=False
         )
         return Prediction(status[:, :4], status[:, 4:], local, fused, state)
+
+
+class KnowingVision(ArenaVision):
+    """Player D: the same outputs, but the first layers already know everyday pictures (EfficientNet-B0, ImageNet)."""
+
+    def __init__(self, pretrained: bool = False):
+        super().__init__()
+        from torchvision.models import EfficientNet_B0_Weights, efficientnet_b0
+        from torchvision.ops.misc import FrozenBatchNorm2d
+
+        weights = EfficientNet_B0_Weights.IMAGENET1K_V1 if pretrained else None
+        f = efficientnet_b0(weights=weights).features
+        for parent in list(
+            f.modules()
+        ):  # small batches would spoil what it knows about brightness
+            for name, child in list(parent.named_children()):
+                if isinstance(child, nn.BatchNorm2d):
+                    frozen = FrozenBatchNorm2d(child.num_features, eps=child.eps)
+                    own = {
+                        k: v
+                        for k, v in child.state_dict().items()
+                        if k != "num_batches_tracked"
+                    }
+                    frozen.load_state_dict(own)
+                    setattr(parent, name, frozen)
+        self.known = nn.ModuleList(
+            [f[:3], f[3:4], f[4:6]]
+        )  # 1/4, 1/8 and 1/16 of the picture
+        self.detail, self.middle, self.context = (
+            block(24, 32),
+            block(40, 48),
+            block(112, 80),
+        )
+        self.register_buffer("mean", torch.tensor([0.485, 0.456, 0.406])[:, None, None])
+        self.register_buffer("std", torch.tensor([0.229, 0.224, 0.225])[:, None, None])
+
+    def layers(self, rgb: Tensor):
+        a = self.known[0]((rgb * 0.5 + 0.5 - self.mean) / self.std)
+        b = self.known[1](a)
+        return self.detail(a), self.middle(b), self.context(self.known[2](b))
+
+
+def load_eyes(state: dict) -> ArenaVision:
+    """The right network for these weights."""
+    net = (
+        KnowingVision() if any(k.startswith("known.") for k in state) else ArenaVision()
+    )
+    net.load_state_dict(state)
+    return net
