@@ -1,0 +1,229 @@
+"""Xonotic as a practice match for our fighter, offline on this PC (dev only; docs/xonotic-team-fighter-task.md).
+
+    with Match("stormkeep", work) as m:
+        pic = m.picture()                         # (180, 320, 3): all that the tested player gets
+        m.act(forward=True, fire=False, yaw=90)   # held until changed; yaw and pitch are turning speeds, degrees a second
+        me, others = m.labels()                   # for training pictures and the score only
+
+The match runs inside the normal game window, with the game's own bots, bound to this PC only. Keys and turning speed go
+to this one game over its local console, so the PC's keyboard and mouse are never touched. Pictures are the game window's
+own pixels, also when another window covers it.
+"""
+
+from __future__ import annotations
+
+import math
+import re
+import secrets
+import shutil
+import socket
+import subprocess
+import threading
+import time
+from dataclasses import dataclass
+from pathlib import Path
+
+import build_labels as bl
+
+W, H = 320, 180
+FOV = 90.0  # the game's number; on a wide screen the picture shows more to the sides
+TAN_Y = math.tan(math.radians(FOV / 2)) * 0.75
+TAN_X = TAN_Y * 16 / 9
+KEYS = {"forward": "forward", "back": "back", "left": "moveleft", "right": "moveright", "jump": "jump", "fire": "fire"}  # fmt: skip
+HEAD = b"\xff\xff\xff\xff"
+
+
+@dataclass
+class Me:
+    time: float
+    playing: bool
+    dead: bool
+    team: int
+    health: float
+    eye: tuple
+    pitch: float
+    yaw: float
+    hurt_enemies: float
+    hurt_allies: float
+    kills: int
+    team_kills: int
+
+
+@dataclass
+class Other:
+    ally: bool
+    dead: bool
+    box: (
+        tuple | None
+    )  # (left, top, right, bottom) in the picture, 0..1; None: not in view
+    distance: float
+    seen: bool
+
+
+def numbers(line: str) -> list:
+    return [float(x) for x in re.findall(r"-?\d+(?:\.\d+)?(?:e[-+]?\d+)?", line[2:])]
+
+
+def project(eye, pitch: float, yaw: float, p) -> tuple | None:
+    """Where a point is in the picture (0..1 across, 0..1 down); None behind the camera. Pitch grows downwards."""
+    a, b = math.radians(yaw), math.radians(pitch)
+    d = [p[i] - eye[i] for i in range(3)]
+    fwd = (math.cos(a) * math.cos(b), math.sin(a) * math.cos(b), -math.sin(b))
+    right = (math.sin(a), -math.cos(a), 0.0)
+    up = (math.cos(a) * math.sin(b), math.sin(a) * math.sin(b), math.cos(b))
+    z = sum(x * y for x, y in zip(d, fwd))
+    if z < 8:
+        return None
+    x = sum(m * n for m, n in zip(d, right)) / z / TAN_X
+    y = sum(m * n for m, n in zip(d, up)) / z / TAN_Y
+    return 0.5 + x / 2, 0.5 - y / 2
+
+
+def parse(text: str) -> tuple:
+    """(me, others) from the answer of `sv_cmd botmmo`."""
+    me, others = None, []
+    for line in text.splitlines():
+        if line.startswith("BM"):
+            n = numbers(line)
+            me = Me(n[0], bool(n[1]), bool(n[2]), int(n[3]), n[4], tuple(n[5:8]), n[8], n[9], n[14], n[15], int(n[16]), int(n[17]))  # fmt: skip
+        elif line.startswith("BO") and me is not None:
+            n = numbers(line)
+            o, lo, hi = n[3:6], n[6:9], n[9:12]
+            pts = [project(me.eye, me.pitch, me.yaw, (o[0] + x, o[1] + y, o[2] + z))
+                   for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]  # fmt: skip
+            box = None
+            if None not in pts:
+                xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+                if max(xs) > 0 and min(xs) < 1 and max(ys) > 0 and min(ys) < 1:
+                    box = (max(0, min(xs)), max(0, min(ys)), min(1, max(xs)), min(1, max(ys)))  # fmt: skip
+            others.append(Other(int(n[1]) == me.team, bool(n[2]), box, math.dist(me.eye, o), bool(n[12])))  # fmt: skip
+    return me, others
+
+
+class Match:
+    def __init__(self, arena: str, work: Path, *, team: str = "red", side: int = 3, skill: int = 4, minutes: float = 10,
+                 slow: float = 1.0, fps: int = 10, size=(1280, 720), port: int = 26100):  # fmt: skip
+        self.work, self.port, self.secret = Path(work), port, secrets.token_hex(8)
+        data = self.work / "user" / "data"
+        data.mkdir(parents=True, exist_ok=True)
+        shutil.copy(bl.WORK / "out" / "progs.dat", data / "progs.dat")
+        self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        self.sock.bind(("127.0.0.1", 0))
+        self.sock.settimeout(0.5)
+        self.held, self.team = {}, team
+        conf = {
+            "net_address": "127.0.0.1", "port": port, "sv_public": -1, "rcon_secure": 0, "rcon_password": self.secret,
+            "maxplayers": 8, "vid_fullscreen": 0, "vid_width": size[0], "vid_height": size[1], "vid_vsync": 0, "cl_maxfps": 60,
+            "cl_maxidlefps": 60, "fov": FOV, "cl_zoomfactor": 1, "g_tdm": 1, "g_dm": 0, "g_tdm_teams": 2, "teamplay_mode": 2,
+            "g_friendlyfire": 1, "g_mirrordamage": 0, "g_warmup": 0, "g_balance_teams": 1, "bot_number": 2 * side - 1,
+            "minplayers": 0, "bot_join_empty": 1, "bot_vs_human": 0, "skill": skill, "timelimit": minutes, "fraglimit": 0, "slowmo": slow,
+            "sv_eventlog": 0, "cl_welcome": 0, "_cl_name": "BOTMMO", "cl_autoswitch": 1, "cl_yawspeed": 0, "cl_pitchspeed": 0,
+            "cl_forceplayermodels": 0, "cl_forceplayercolors": 0, "mastervolume": 0, "bgmvolume": 0, "sv_vote_call": 0,
+            "g_maplist_votable": 0, "cl_curl_enabled": 0, "sv_curl_enabled": 0, "crypto_aeslevel": 0,
+        }  # fmt: skip
+        (data / "autoexec.cfg").write_text(
+            "".join(f'{k} "{v}"\n' for k, v in conf.items())
+        )
+        self.log = open(self.work / "game.log", "wb")
+        self.game = subprocess.Popen(
+            [str(bl.GAME / "xonotic.exe"), "-nosound", "-userdir", str(self.work / "user"), "-condebug", "+map", arena],
+            cwd=bl.GAME, stdin=subprocess.DEVNULL, stdout=self.log, stderr=subprocess.STDOUT)  # fmt: skip
+        self.film, self.pic, self.n, self.fps = None, None, 0, fps
+        try:
+            self._join()
+        except BaseException:
+            self.close()
+            raise
+
+    def console(self, *commands: str, answer: bool = False) -> str:
+        """Commands for this one game; the answer is what it prints."""
+        self.sock.setblocking(False)
+        try:
+            while True:
+                self.sock.recv(65536)
+        except OSError:
+            pass
+        self.sock.settimeout(0.5)
+        for c in commands:
+            self.sock.sendto(HEAD + f"rcon {self.secret} {c}".encode(), ("127.0.0.1", self.port))  # fmt: skip
+        text = b""
+        while answer:
+            try:
+                d = self.sock.recv(65536)
+            except OSError:
+                break
+            text += d[5:]
+            self.sock.settimeout(0.01)
+        return text.decode("utf-8", "replace")
+
+    def _join(self) -> None:
+        end = time.time() + 90
+        while time.time() < end:
+            if self.game.poll() is not None:
+                raise RuntimeError(f"the game stopped, see {self.work / 'game.log'}")
+            me = self.labels()[0]
+            if me and me.playing:
+                break
+            self.console("togglemenu 0", f"cmd selectteam {self.team}", "cmd join")
+            time.sleep(1)
+        else:
+            raise RuntimeError("our player did not get into the match in 90 s")
+        vf = f"gfxcapture=window_exe=(?i)xonotic\\.exe:capture_cursor=0:max_framerate={self.fps},hwdownload,format=bgra,scale={W}:{H}:flags=area,format=rgb24"  # fmt: skip
+        self.film = subprocess.Popen(["ffmpeg", "-v", "error", "-filter_complex", vf, "-r", str(self.fps), "-f", "rawvideo", "-"],
+                                     stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=self.log)  # fmt: skip
+        threading.Thread(target=self._read, daemon=True).start()
+        end = time.time() + 15
+        while self.pic is None:
+            if time.time() > end:
+                raise RuntimeError("no picture from the game window")
+            time.sleep(0.05)
+
+    def _read(self) -> None:
+        import numpy as np
+
+        while len(raw := self.film.stdout.read(W * H * 3)) == W * H * 3:
+            self.pic, self.n = np.frombuffer(raw, np.uint8).reshape(H, W, 3), self.n + 1  # fmt: skip
+
+    def picture(self, timeout: float = 3.0):
+        """The next new picture."""
+        n, end = self.n, time.time() + timeout
+        while self.n == n:
+            if time.time() > end:
+                raise RuntimeError("the game stopped sending pictures")
+            time.sleep(0.002)
+        return self.pic
+
+    def labels(self) -> tuple:
+        return parse(self.console("sv_cmd botmmo", answer=True))
+
+    def act(self, yaw: float = 0.0, pitch: float = 0.0, **keys: bool) -> None:
+        """Hold these keys (all others are let go) and turn at this speed; right and down are positive."""
+        out = []
+        for k, name in KEYS.items():
+            want = bool(keys.get(k))
+            if self.held.get(k, False) != want:
+                self.held[k] = want
+                out.append(("+" if want else "-") + name)
+        out += [f"cl_yawspeed {-yaw:.1f}", f"cl_pitchspeed {pitch:.1f}"]
+        if not self.held.get("turning"):
+            self.held["turning"] = True
+            out += ["+left", "+lookdown"]
+        self.console(*out)
+
+    def close(self) -> None:
+        if self.film:
+            self.film.kill()
+        if self.game.poll() is None:
+            self.console("quit")
+            try:
+                self.game.wait(8)
+            except subprocess.TimeoutExpired:
+                self.game.kill()
+        self.sock.close()
+        self.log.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.close()
