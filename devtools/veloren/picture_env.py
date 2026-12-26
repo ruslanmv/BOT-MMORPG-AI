@@ -73,6 +73,10 @@ class Window:
     def __init__(self, port: int, name: str, home: Path, log: Path | None = None):
         home = Path(home)
         home.mkdir(parents=True, exist_ok=True)
+        cfg = home / "voxygen" / "settings.ron"
+        if not cfg.exists():  # no sound on the owner's PC, and no first-start page
+            cfg.parent.mkdir(parents=True, exist_ok=True)
+            cfg.write_text("(audio: (output: Off), show_disclaimer: false)\n", encoding="utf-8")  # fmt: skip
         env = dict(os.environ, VELOREN_PILOT=f"127.0.0.1:{int(port)}", VELOREN_PILOT_NAME=name, RUST_LOG="warn",
                    VELOREN_ASSETS=str(GAME / "assets"), VELOREN_USERDATA=str(home))  # fmt: skip
         self.err = open(log, "wb") if log else subprocess.DEVNULL
