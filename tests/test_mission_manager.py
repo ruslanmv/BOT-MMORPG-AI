@@ -188,3 +188,25 @@ def test_networks_play_in_streaming_mode():
         .to_dict()
     )
     assert r["actions_used"] <= 5 and r["latency_ms_p50"] > 0
+
+
+def test_the_manager_plays_only_games_the_permissions_allow():
+    spec = S.MissionSpec("travel", 1, S.Limits(max_attempts=1, max_steps=5))
+    for gid, kw in (
+        ("fortnite", {"owner_named": True}),
+        ("genshin_impact", {"switched_on": True}),
+        ("some_game", {}),
+    ):
+        with pytest.raises(PermissionError):
+            M.MissionManager(game_id=gid, **kw).run(spec, P.RandomPlayer())
+    assert (
+        M.MissionManager(game_id="some_game", switched_on=True)
+        .run(spec, P.RandomPlayer())
+        .to_dict()["actions_used"]
+        <= 5
+    )
+    assert (
+        M.MissionManager(game_id="genshin_impact", owner_named=True)
+        .run(spec, P.RandomPlayer())
+        .to_dict()
+    )
