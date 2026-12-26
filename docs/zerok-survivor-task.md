@@ -51,3 +51,9 @@ It is a program with rules, not a neural network. About 17 numbers in it (how ma
 - Seeds 1020-1027, same games for all: no squad 19.1 (0 of 8 reached 30), squad 21.3 (2 of 8), squad + builders wake up 21.0 (0 of 8). **A small gain, not
   proven.** The long games had about 20 knights at minute 22; games lost at minute 5-7 had spent their first metal on about 10 light raiders.
   Next: a later, heavier squad.
+- Same seeds 1020-1027: later, heavier squad ("late") **24.5** (1 of 8 reached 30), an even bigger one ("big") 19.7. On seeds 1000-1007 the late
+  squad gave only 21.4 (0 of 8), so 24.5 was partly the easier seeds. Over all 16 games: 22.9 minutes, 1 of 16 survived.
+- 2026-12-26, about 1.7 more hours of `train.py` from the late squad (166 matches; stopped by the command's time limit): one accepted change,
+  21.4 -> 21.9 on seeds 1000-1007 (1 of 8), within luck. Number tuning has stopped helping.
+- **Paused, not passed.** The final (seeds 5001-5010) was never run. To go on, change the plan, not the numbers: metal income stays at 15-20/s
+  because the base keeps 2-6 mines. Numbers: `devtools/zerok_survivor/results/` (`late-squad.json`, `practice-best.json`).
