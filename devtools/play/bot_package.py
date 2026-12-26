@@ -336,6 +336,32 @@ BOTS = {
         "requirements": {"java": "17+", "pip": [], "engine": "the official Robocode Tank Royale jars (fetch_lib.sh, Maven Central)"},
         "needs_note": "Java 17+ and the official Robocode Tank Royale jars (`bash devtools/robocode/fetch_lib.sh`)",
     },
+    "bar": {
+        "repo": "autoteach-bar-tank-commander",
+        "title": "Beyond All Reason: Tank Commander, the robot army bot",
+        "game": "Beyond All Reason (free robot-war strategy game, engine and game GPL; local offline matches)",
+        "game_id": "beyond-all-reason",
+        "genre": "strategy",
+        "site": "https://www.beyondallreason.info/",
+        "files": ["devtools/bar_commander/commander.lua", "devtools/bar_commander/final/numbers.json",
+                  "devtools/bar_commander/play.py", "devtools/bar_commander/train.py"],
+        "frozen": "bc75a0bcdced18a8",
+        "doc": "docs/bar-commander-task.md",
+        "finals": {"BARb:medium": "devtools/bar_commander/final/ours.jsonl"},
+        "opponent_key": "against",
+        # the same opponent and seeds, played by the same bot with its first hand-chosen numbers: the rule needs more wins
+        "baseline_player": {"label": "first hand-chosen numbers vs BARb:medium",
+                            "file": "devtools/bar_commander/final/comparison.jsonl", "vs": "BARb:medium"},
+        "rule": {"BARb:medium": 0.60},
+        "rule_text": "wins >= 12 of 20 new 30-minute wars (seeds 5001-5020, start positions swapped) against the game's own AI BARb at medium level on Red Comet Remake 1.8, and more than the same bot with its first hand-chosen numbers (that one won 2 of 20)",
+        "how": "Plays one side as a normal player through the game's add-ons (widgets) and sees only what a player sees. It builds mines, energy, factories and gun towers, then sends about 13 bombers at the enemy commander; about 40 numbers in it were tuned by practice wars.",
+        "rerun": "python devtools/bar_commander/play.py --final (see docs/bar-commander-task.md)",
+        "video": {"kind": "studio_capture", "tool": "ai-video-studio tools/bar: the frozen bot in the real game at 30 fps"},
+        "rights": "distribution_eligible",
+        "limit": "One map, one opponent level, one army. It wins by one plan (a bomber strike on the enemy commander), not by better tank fights; against BARb hard it lost 6 of 6 in practice. 13 of 20 fits a true win rate between about 41 % and 85 %.",
+        "requirements": {"game": "Beyond All Reason (free, beyondallreason.info): engine 2026.09.03, game test-32347", "pip": []},
+        "needs_note": "the free game Beyond All Reason (engine 2026.09.03, game test-32347)",
+    },
 }  # fmt: skip
 
 
@@ -476,6 +502,22 @@ def room_scores(cfg: dict) -> dict:
     }
 
 
+def baseline_player(cfg: dict) -> dict:
+    """Another player against the same opponent on the same seeds (e.g. the bot before practice), counted from its log."""
+    bp = cfg["baseline_player"]
+    rows = [
+        json.loads(line)
+        for line in (REPO / bp["file"]).read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    per = {
+        f"{r['seed']}-second": 1.0 if r.get("won") else 0.0
+        for r in rows
+        if r.get("seed") is not None
+    }
+    return {"games": len(per), "wins": int(sum(per.values())), "per_game": per}
+
+
 def verdict(cfg: dict, counted: dict) -> str:
     c = cfg.get("compare")
     if c:  # our rule's mean beats every baseline's, and it wins at least as often as the named baseline
@@ -497,6 +539,9 @@ def verdict(cfg: dict, counted: dict) -> str:
             else "FAIL"
         )
     ok = all(counted[o]["share"] >= m for o, m in cfg["rule"].items())
+    bp = cfg.get("baseline_player")
+    if bp:  # and more wins than the baseline player on the same games
+        ok = ok and counted[bp["vs"]]["wins"] > baseline_player(cfg)["wins"]
     if cfg.get("score_rows"):  # and the mean-points ratio
         ok = (
             ok
@@ -543,7 +588,10 @@ def build(bot_id: str, out_root: Path) -> dict:
                 z.write(REPO / rel, arcname=Path(rel).name)
     logs = out / "final-test"
     logs.mkdir()
-    for rel in sorted(set(cfg["finals"].values())):
+    for rel in sorted(
+        set(cfg["finals"].values())
+        | ({cfg["baseline_player"]["file"]} if cfg.get("baseline_player") else set())
+    ):
         shutil.copyfile(REPO / rel, logs / Path(rel).name)
     if (cfg.get("compare") or {}).get(
         "min_beats"
@@ -559,7 +607,8 @@ def build(bot_id: str, out_root: Path) -> dict:
         out, bundle=None, game_id=cfg["game_id"], game=cfg["game"], controller_kind="scripted",
         controller_note="a hand-written bot (rules + search), not a trained network: " + cfg["how"],
         metric=(f"mean {cfg['compare']['metric_label']} per fight" if cfg.get("compare") else "share of final-test games won (the engine's own result)"), pass_rule=cfg["rule_text"] + " (pre-declared)",
-        verdict=v, results=(room_scores(cfg) if cfg.get("score_rows") else {f"vs {o}": c["per_game"] for o, c in counted.items()}),
+        verdict=v, results=(room_scores(cfg) if cfg.get("score_rows") else {**{f"vs {o}": c["per_game"] for o, c in counted.items()},
+                 **({cfg["baseline_player"]["label"]: baseline_player(cfg)["per_game"]} if cfg.get("baseline_player") else {})}),
         seeds=sorted({k.split("-")[0] for c in counted.values() for k in c["per_game"]}), logs_dir=None,
         observation={"state": "the engine's game state (no pictures)"}, action_space=[{"name": "move", "values": ["engine moves"]}],
         safety={"local_only": True, "online": "never entered online without the owner's OK"}, rerun=cfg["rerun"],
@@ -572,7 +621,7 @@ def build(bot_id: str, out_root: Path) -> dict:
     man["rights"] = cfg.get("rights", "distribution_eligible")
     man.update(package="bot", game_site=cfg["site"],
                bot={"file": "bot.zip", "sha256": sha256(z), "files": [Path(f).name for f in cfg["files"]],
-                    "language": "python", "entry": Path(cfg["files"][0]).name})  # fmt: skip
+                    "language": {".lua": "lua", ".js": "javascript", ".java": "java"}.get(Path(cfg["files"][0]).suffix, "python"), "entry": Path(cfg["files"][0]).name})  # fmt: skip
     (out / "play_manifest.json").write_text(json.dumps(man, indent=1), encoding="utf-8")
     (out / "README.md").write_text(card(cfg, counted, man), encoding="utf-8")
     return {
