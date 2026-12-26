@@ -18,8 +18,9 @@ from play import play
 
 RANGES = {"cons": (3, 10), "mexes": (5, 20), "erate": (0.8, 2), "guard": (0, 0.6), "ring": (120, 600), "spread": (100, 450), "laser": (0.5, 5),
           "missile": (0.5, 4), "riot": (0.5, 5), "heavy": (0, 4), "flak": (0, 1), "gauss": (0, 3), "caretakers": (0, 10), "fusion_after": (6, 30),
-          "first_gun": (0.5, 3), "gun_rate": (2, 8), "reach": (900, 3500), "eggs_below": (0, 300), "flee": (0, 700), "early_ring": (0.2, 1), "grow": (3, 25)}
-WHOLE = {"cons", "mexes", "caretakers"}
+          "first_gun": (0.5, 3), "gun_rate": (2, 8), "reach": (900, 3500), "eggs_below": (0, 300), "flee": (0, 700), "early_ring": (0.2, 1), "grow": (3, 25),
+          "cons_early": (3, 7), "mexes_early": (3, 9), "riot_first": (0, 5), "brave": (1, 8), "mine_guns": (0, 3), "mine_guard": (2, 9)}
+WHOLE = {"cons", "mexes", "caretakers", "cons_early", "mexes_early", "riot_first", "mine_guard"}
 SEEDS = list(range(1000, 1008))
 
 

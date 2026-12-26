@@ -35,4 +35,10 @@ It is a program with rules, not a neural network. About 17 numbers in it (how ma
     panels instead: 15.4.
   - recycling alien eggs for metal made no clear difference (10.8, high spread).
   - builders run home when aliens are close, and the first guns stand packed around the base: **20.1, never below 18**.
-- `train.py` practises on seeds 1000-1007.
+- **Correction:** the 20.1 came from four lucky seeds. On eight new practice seeds (1000-1007) the same version lasted 12.8 minutes on average, and
+  half of those bases fell at minute 5-6. Never judge a version on four seeds.
+- Cause: the first wave comes at 3:20 and only about three guns were finished; builders stood in front of them. Fewer builders and mines at first,
+  two area-damage guns first, guns from minute 1, builders hide behind the base: the four worst seeds went from 5.8 to 16.7 minutes.
+- Builders stay at work when three of our guns are near, and the nearest mines get their own guns: 18.2 on the same four seeds
+  (14.8 on three seeds without guns at the mines). One of the four still fell at 5.7.
+- `train.py` practises on seeds 1000-1007 (3 seeds first, then all 8).
