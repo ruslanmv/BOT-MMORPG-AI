@@ -112,11 +112,17 @@ class Memory:
         self.goal, self.not_it = _unit(emb), set()
         self._note("destination picture")
 
+    def _like_goal(self, p: Place) -> float:
+        """How much a place looks like the destination. One picture shows one way out of four: the best of them counts."""
+        parts = p.emb.reshape(-1, len(self.goal))
+        size = np.maximum(np.linalg.norm(parts, axis=1), 1e-9)
+        return float(np.max(parts @ self.goal / size))
+
     def goal_place(self) -> Optional[int]:
         if self.goal is None or not self.places:
             return None
         s = [
-            -1.0 if i in self.not_it else float(p.emb @ self.goal)
+            -1.0 if i in self.not_it else self._like_goal(p)
             for i, p in enumerate(self.places)
         ]
         i = int(np.argmax(s))
