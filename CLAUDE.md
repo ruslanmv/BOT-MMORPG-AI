@@ -41,8 +41,12 @@ inspect an app that is already running, set `BOTMMO_SIDECAR_URL` (loopback) and
 come from `BOTMMO_OLLABRIDGE_CLOUD_KEY` or a device paired into
 `~/.config/botmmo/pair.json` — never commit or print them. The Premium tab's
 optional **Sign in with OllaBridge** (`plugins/ai_training/account.py`,
-`/premium/ollabridge/*`) writes that file; it only adds Cloud teacher features,
-and nothing offline depends on it. Voice tools call
+`/premium/ollabridge/*`) writes that file (two ways: approve the app's code on the website, or paste the
+website's "Pair a device" code, `POST /device/pair-simple`); it only adds Cloud features, and nothing offline depends
+on it. The simple AI chat (launcher + desktop app) offers OllaBridge Local first (loopback only, no key), OllaBridge
+Cloud (the same pair file), Gemini and OpenAI, and **never hard-codes model versions** (Gemini `gemini-flash-latest`,
+OpenAI newest from `/v1/models`, OllaBridge first listed; `*_MODEL` overrides). Requests to OllaBridge Cloud need a
+User-Agent (Cloudflare answers 403 without one). Voice tools call
 SonicAgent at `BOTMMO_SONIC_URL` (default the `ruslanmv/SonicAgent` Hugging Face
 Space; https, or http on loopback for a local container) with
 `BOTMMO_SONIC_API_KEY` (the service's `SONIC_API_KEY`). WAVs go to `.dev-data/claude/voice/`.
