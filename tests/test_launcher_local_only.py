@@ -173,7 +173,8 @@ def test_ai_chat_has_no_fixed_model_versions():
     import re
 
     rust = (ROOT / "src-tauri" / "src" / "main.rs").read_text(encoding="utf-8")
-    rust = rust.split("#[cfg(test)]")[0]  # the app code, not its unit tests (they use old names as test data)
+    # the app code, not its unit tests (they use old names as test data)
+    rust = rust.split("#[cfg(test)]")[0]
     for src in (LAUNCHER, rust):
         assert not re.search(
             r'"(gpt-4o(-mini)?|gemini-1\.5-flash|gemini-2\.0-flash)"', src
