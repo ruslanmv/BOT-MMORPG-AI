@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import ctypes
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -62,7 +63,7 @@ def main(argv=None) -> int:
 
     try:
         teacher = teach_play.TeachPlay(Path(a.data), countdown_s=0)
-        say(phase="waiting", admin=bool(ctypes.windll.shell32.IsUserAnAdmin()))
+        say(phase="waiting", pid=os.getpid(), admin=bool(ctypes.windll.shell32.IsUserAnAdmin()))  # fmt: skip
         good = 0
         for n in range(1, a.times + 1):
             if not wait_for_player(game_window.front, a.title):

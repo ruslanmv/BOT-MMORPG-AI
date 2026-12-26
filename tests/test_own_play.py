@@ -110,3 +110,20 @@ def test_recording_waits_for_the_game_in_front_and_a_held_w():
     assert not run("Chat", lambda: True)  # W typed in another window never starts it
     assert not run("My Game", lambda: False)
     assert not run("My Game", lambda: now[0] % 1 < 0.5)  # short taps are not walking
+
+
+def test_launcher_refuses_odd_names_and_builds_a_safe_command(tmp_path):
+    p = Path(__file__).resolve().parents[1] / "devtools/own_play/launch.py"
+    spec = importlib.util.spec_from_file_location("own_play_launch", p)
+    la = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(la)
+    for bad in ("", 'x" & del', "a;b", "../x", "$(x)"):  # it runs as administrator
+        with pytest.raises(ValueError):
+            la.recorder_args(bad, "walk", 1, 1, tmp_path, tmp_path / "l")
+        with pytest.raises(ValueError):
+            la.recorder_args("My Game", bad, 1, 1, tmp_path, tmp_path / "l")
+    with pytest.raises(ValueError):
+        la.recorder_args("My Game", "walk", 90, 1, tmp_path, tmp_path / "l")
+    args = la.recorder_args("My Game", "walk", 10, 4, tmp_path, tmp_path / "l")
+    assert args[args.index("--seconds") + 1] == "600" and args[args.index("--times") + 1] == "4"  # fmt: skip
+    assert la.lines(tmp_path / "none") == []

@@ -10,6 +10,16 @@ other, one AI per lesson; the next lesson starts only when the one before passed
 | 2 Gather and fight | 5 sessions of 10 min of the same short round: walk, pick up, one small group of enemies, go on. Same characters, same skills | Few kinds of situations, each seen often. Rare moments are learned worst |
 | 3 One simple quest | 10 repeats of the same kind of quest: go to the marker, talk, do it, come back | Needs memory of the step. **Not solved yet**: today's network has none (Flare quests 0/10) |
 
+**Changed on 2026-12-26, before any lesson was recorded:** lesson 1 starts with **one clear road** between two places the
+player recognises (20-30 s), walked there and back again and again, with some deliberate mistakes that are corrected.
+That is the smallest walk that can be checked. Markers and different places come after it.
+
+**The simple way (connector tool `own_play`, or `devtools/own_play/launch.py`):** `record` (the player says yes to
+Windows once, then holds W in the game: beep, play, beep; no window to click) → `status` → `check` → `train` →
+`result`. It is the app's own recorder and folder, so the recordings also show up in the app. Why it exists: a normal
+program can neither click in the app nor read keys when the game and the app run as administrator.
+First real try, 2026-12-26: picture, W and camera saved from a game that runs as administrator.
+
 Give each lesson its own game name in the app, always the same one: recordings with one name are learned together.
 
 ## Before recording for real
