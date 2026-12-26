@@ -177,3 +177,20 @@ class Maze:
                     )
                     out.append((x, z, TEXTURES[k]))
         return out
+
+    def marks(self, share: float = 0.10) -> List[Tuple[int, int, str]]:
+        """Coloured blocks at eye height in some walls (x, z, node): landmarks, but only a few kinds, so they repeat."""
+        rnd = random.Random(self.seed + 1)
+        kinds = (
+            "wool:red",
+            "wool:blue",
+            "wool:yellow",
+            "wool:green",
+            "default:bookshelf",
+            "default:goldblock",
+        )
+        walls = [(x, z) for x, z, _t in self.blocks()]
+        return [
+            (x, z, rnd.choice(kinds))
+            for x, z in rnd.sample(walls, round(len(walls) * share))
+        ]
