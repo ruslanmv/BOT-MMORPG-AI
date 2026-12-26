@@ -100,7 +100,7 @@ def match(arena: str, team: str, player: str, models: dict, work: Path, minutes:
             change, last = fr.changed(last, pic), pic
             act, enemy = who.act(pic, stamp, change)
             m.act(**dataclasses.asdict(act))
-            late.append(1000 * (time.monotonic() - stamp))
+            late.append(1000 * (time.perf_counter() - stamp))
             looked, saw = looked + 1, saw + enemy
             me = m.labels()[0] or me  # the score, and when the time is over
             deaths, was_dead = deaths + (me.dead and not was_dead), me.dead

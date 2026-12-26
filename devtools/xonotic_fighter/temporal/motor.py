@@ -92,8 +92,8 @@ class Motor:
         return self.previous
 
     def step(self, model, picture, stamp: float, change: float = 1.0):
-        """One normalized batch of one frame, stamped with time.monotonic at capture."""
-        now = time.monotonic()
+        """One normalized batch of one frame, stamped with time.perf_counter at capture."""
+        now = time.perf_counter()
         if not 0 <= now - stamp <= self.MAX_AGE:
             return self.neutral()
         if self.stamp is not None and not 0 < stamp - self.stamp <= self.RESET_GAP:
@@ -111,7 +111,7 @@ class Motor:
         with torch.inference_mode():
             result = model(picture, motion, self.state)
             action = self.decide(result, stamp, change)
-        if time.monotonic() - stamp > self.MAX_AGE:
+        if time.perf_counter() - stamp > self.MAX_AGE:
             return self.neutral()
         return action
 

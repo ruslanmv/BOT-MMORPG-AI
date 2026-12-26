@@ -105,6 +105,7 @@ def parse(text: str) -> tuple:
 TEAMS = {"red": 5, "blue": 14}  # the numbers in the game's labels
 
 
+# time.perf_counter everywhere: on Windows time.monotonic only moves every 16 ms
 HOLD = 0.4  # seconds without an answer until every key is let go
 
 
@@ -236,14 +237,14 @@ class Match:
 
         while len(raw := self.film.stdout.read(W * H * 3)) == W * H * 3:
             # picture, number and time belong together: they are always replaced in one go
-            self.newest = (np.frombuffer(raw, np.uint8).reshape(H, W, 3), self.newest[1] + 1, time.monotonic())  # fmt: skip
+            self.newest = (np.frombuffer(raw, np.uint8).reshape(H, W, 3), self.newest[1] + 1, time.perf_counter())  # fmt: skip
 
     @property
     def pic(self):
         return self.newest[0]
 
     def picture(self, timeout: float = 3.0):
-        """The next new picture; its number is then in `n`, the moment it arrived in `stamp` (time.monotonic)."""
+        """The next new picture; its number is then in `n`, the moment it arrived in `stamp` (time.perf_counter)."""
         end = time.time() + timeout
         while self.newest[1] == self.n:
             if time.time() > end:
@@ -258,7 +259,7 @@ class Match:
             while not self.closed:
                 time.sleep(0.05)
                 with self.acting:
-                    if self.moving and time.monotonic() - self.acted > HOLD:
+                    if self.moving and time.perf_counter() - self.acted > HOLD:
                         for c in (*(f"-{n}" for n in KEYS.values()), "cl_yawspeed 0", "cl_pitchspeed 0"):  # fmt: skip
                             own.sendto(HEAD + f"rcon {self.secret} {c}".encode(), ("127.0.0.1", self.port))  # fmt: skip
                         turning = self.held.get("turning")
@@ -300,7 +301,7 @@ class Match:
                 out += ["+left", "+lookdown"]
             self.console(*out)
             self.acted, self.moving = (
-                time.monotonic(),
+                time.perf_counter(),
                 bool(yaw or pitch or any(keys.values())),
             )
 
