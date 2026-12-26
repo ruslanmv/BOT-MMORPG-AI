@@ -27,17 +27,13 @@ PLAYERS = ("ai", "spin", "walker")
 
 
 def match(arena: str, team: str, player: str, eyes, work: Path, minutes: float, seed: int) -> dict:  # fmt: skip
-    import numpy as np
-
     who = {"ai": fr.Fighter(seed).act, "spin": fr.spin, "walker": fr.Walker().act}[player]  # fmt: skip
     last, deaths, was_dead, looked, saw = None, 0, False, 0, 0
     with fe.Match(arena, work, team=team, minutes=minutes + 2) as m:
         me = first = m.labels()[0]
         while me.time - first.time < minutes * 60:
             pic = m.picture()
-            small = pic[::6, ::6].astype(np.int16)
-            change = 1.0 if last is None else float(np.abs(small - last).mean()) / 32
-            last = small
+            change, last = fr.changed(last, pic), pic.copy()
             seen = eyes(pic) if player == "ai" else []
             m.act(**dataclasses.asdict(who(seen, time.time(), change)))
             looked, saw = looked + 1, saw + any(not s.ally for s in seen)

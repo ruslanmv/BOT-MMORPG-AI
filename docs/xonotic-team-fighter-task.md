@@ -40,4 +40,15 @@ swapped every match, allies can be hurt (friendly fire on). The same seat is als
 Also reported: deaths, the same seat played by the game's own bot, and all three lessons' checks. A fail is written down here.
 
 ## Progress log
+- [Experimental temporal detector and controller](xonotic-temporal.md) with offline tests and a synthetic CPU
+  benchmark. The current match runner still uses the original fighter. Training and match evaluation are pending.
 - 2026-12-26: plan written. Next: start the game on the PC, one picture, one key, one mouse turn, one label.
+
+## Log
+
+- 2026-12-26: first trials. Joining: one command at a time (the game drops quick second commands). Exploring: walk straight, look around now
+  and then; an enemy was in 71 of 400 pictures. Pictures taken while turning are left out: their boxes stood beside the fighter. Aim: turning only
+  towards the last place stayed 4-5 degrees behind a running enemy; now it moves along with it (below 2.5 degrees in a simulation, not yet tried in the game).
+- 2026-12-26, before the first training of the eyes: focal loss, half of the shown pictures with a fighter, zoom and shift, red and blue swapped (then it is
+  the other team's match), averaged weights, and the whole picture as context (our own team's colour). Judged on the practice arenas
+  catharsis and glowplant only; the final arenas stay unseen. The pass rule is unchanged.
