@@ -200,6 +200,52 @@ fn ensure_default_env(app: &AppHandle) {
     let _ = fs::write(path, default_content);
 }
 
+/// AI chat models are not fixed in the code. Gemini: Google's moving alias for its newest Flash model.
+/// OpenAI: the newest general chat model the provider lists for the user's key (asked once per run);
+/// OPENAI_FALLBACK only if that list cannot be read. OPENAI_MODEL / GEMINI_MODEL in Settings override both.
+const GEMINI_LATEST: &str = "gemini-flash-latest";
+const OPENAI_FALLBACK: &str = "gpt-6-luna";
+static OPENAI_LATEST: Mutex<Option<String>> = Mutex::new(None);
+
+/// A model name from settings is used only if it is a plain name (it can end up in a URL path).
+fn is_plain_model_name(m: &str) -> bool {
+    let m = m.trim();
+    !m.is_empty() && m.len() <= 64 && m.chars().all(|c| c.is_ascii_alphanumeric() || "-._".contains(c))
+}
+
+/// The newest general chat model in OpenAI's /v1/models list: "gpt-" names only, skipping special-purpose
+/// models (audio, realtime, speech, images, search, code, embeddings, moderation, instruct, previews).
+fn pick_newest_openai_chat(list: &Value) -> Option<String> {
+    const SKIP: [&str; 13] = ["audio", "realtime", "tts", "transcribe", "image", "search", "codex", "embedding",
+                              "moderation", "instruct", "preview", "computer-use", "deep-research"];
+    list["data"].as_array()?.iter()
+        .filter_map(|m| Some((m["id"].as_str()?, m["created"].as_i64().unwrap_or(0))))
+        .filter(|(id, _)| id.starts_with("gpt-") && is_plain_model_name(id) && !SKIP.iter().any(|s| id.contains(s)))
+        .max_by_key(|(id, created)| (*created, std::cmp::Reverse(id.len())))
+        .map(|(id, _)| id.to_string())
+}
+
+async fn latest_openai_model(http: &Client, key: &str) -> String {
+    if let Some(m) = OPENAI_LATEST.lock().ok().and_then(|g| g.clone()) {
+        return m;
+    }
+    let listed = async {
+        let v: Value = http.get("https://api.openai.com/v1/models").bearer_auth(key)
+            .timeout(Duration::from_secs(20)).send().await.ok()?.json().await.ok()?;
+        pick_newest_openai_chat(&v)
+    }
+    .await;
+    match listed {
+        Some(m) => {
+            if let Ok(mut g) = OPENAI_LATEST.lock() {
+                *g = Some(m.clone());
+            }
+            m
+        }
+        None => OPENAI_FALLBACK.to_string(),
+    }
+}
+
 fn get_env_var(app: &AppHandle, key: &str) -> String {
     ensure_default_env(app);
     let env_path = env_file_path(app);
@@ -3995,16 +4041,25 @@ async fn ai_chat(
             return Err("OPENAI_API_KEY is empty. Open Settings and save your key.".to_string());
         }
 
-        let body = json!({
-            "model": "gpt-4o-mini",
+        // No model name is fixed here: the newest chat model OpenAI lists for this key is used (set OPENAI_MODEL
+        // in Settings to choose one). reasoning_effort "none" answers without reasoning tokens; models that do not
+        // know it get the request again without it. temperature is left out (newer models refuse it).
+        let configured = get_env_var(&app, "OPENAI_MODEL");
+        let model = if is_plain_model_name(&configured) {
+            configured.trim().to_string()
+        } else {
+            latest_openai_model(&state.inner.http, key.trim()).await
+        };
+        let mut body = json!({
+            "model": model,
+            "reasoning_effort": "none",
             "messages": [
                 { "role": "system", "content": "You are a helpful assistant. Reply concisely." },
                 { "role": "user", "content": user_msg }
-            ],
-            "temperature": 0.7
+            ]
         });
 
-        let res = state
+        let mut res = state
             .inner
             .http
             .post("https://api.openai.com/v1/chat/completions")
@@ -4014,9 +4069,25 @@ async fn ai_chat(
             .send()
             .await
             .map_err(|e| e.to_string())?;
-
-        let status = res.status();
-        let v: Value = res.json().await.map_err(|e| e.to_string())?;
+        let mut status = res.status();
+        let mut v: Value = res.json().await.map_err(|e| e.to_string())?;
+        if status.as_u16() == 400 && v.to_string().contains("reasoning_effort") {
+            if let Some(b) = body.as_object_mut() {
+                b.remove("reasoning_effort");
+            }
+            res = state
+                .inner
+                .http
+                .post("https://api.openai.com/v1/chat/completions")
+                .bearer_auth(key.trim())
+                .timeout(Duration::from_secs(60))
+                .json(&body)
+                .send()
+                .await
+                .map_err(|e| e.to_string())?;
+            status = res.status();
+            v = res.json().await.map_err(|e| e.to_string())?;
+        }
 
         if !status.is_success() {
             return Err(v.to_string());
@@ -4039,9 +4110,14 @@ async fn ai_chat(
         return Err("GEMINI_API_KEY is empty. Open Settings and save your key.".to_string());
     }
 
+    // No version is fixed here: "gemini-flash-latest" is Google's own name for its newest Flash model (it moves with
+    // every release, 2 weeks' notice before breaking changes); GEMINI_MODEL in Settings chooses another.
+    // The key goes in a header, so it is never part of a URL or an error text.
+    let configured = get_env_var(&app, "GEMINI_MODEL");
+    let model = if is_plain_model_name(&configured) { configured.trim().to_string() } else { GEMINI_LATEST.to_string() };
     let url = format!(
-        "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={}",
-        key.trim()
+        "https://generativelanguage.googleapis.com/v1beta/models/{}:generateContent",
+        model
     );
 
     let body = json!({
@@ -4055,6 +4131,7 @@ async fn ai_chat(
         .inner
         .http
         .post(url)
+        .header("x-goog-api-key", key.trim())
         .timeout(Duration::from_secs(60))
         .json(&body)
         .send()
@@ -7257,6 +7334,24 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // --- chat models: picked from the provider's list, not fixed in the code ---
+    #[test]
+    fn newest_openai_chat_model_is_picked_from_the_list() {
+        let list = json!({"data": [
+            {"id": "gpt-4o-mini", "created": 100},
+            {"id": "gpt-6-luna", "created": 300},
+            {"id": "gpt-7-realtime", "created": 900},
+            {"id": "gpt-7-audio-preview", "created": 950},
+            {"id": "dall-e-3", "created": 990},
+            {"id": "gpt-7", "created": 800}
+        ]});
+        assert_eq!(pick_newest_openai_chat(&list).as_deref(), Some("gpt-7"));
+        assert_eq!(pick_newest_openai_chat(&json!({"data": []})), None);
+        assert_eq!(pick_newest_openai_chat(&json!({"error": "bad key"})), None);
+        assert!(is_plain_model_name(" gemini-3.8-flash "));
+        assert!(!is_plain_model_name("x/../y?key=1") && !is_plain_model_name(""));
+    }
 
     // --- premium_route_allowed ---
 
