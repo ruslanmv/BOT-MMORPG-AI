@@ -1,0 +1,43 @@
+# Xonotic team fighter: hit enemies, never allies (plan and rule, written before any recording, 2026-12-26)
+
+**Asked by the owner (2026-12-26):** a top free shooter, a model that knows how to fight and tells enemies from allies.
+
+**Game:** [Xonotic](https://xonotic.org/) 0.8.6, GPL-3.0, free, 🟢 eligible. Our own offline matches against the game's own
+bots, on the Windows PC. No public server.
+
+**Why Xonotic:** the best-looking of the free shooters we looked at; team matches with bots; its game code is open, so it can
+label every picture for us (who is where, enemy or ally, really visible or behind a wall). Also looked at: Red Eclipse 2
+(free, good second choice), Unvanquished (base building makes a first fighting lesson harder), OpenArena (older look).
+Our earlier Xonotic bot changed the game's own bot from inside and gained too little (`docs/xonotic-task.md`). This is a
+different thing: a player that sees the picture and uses keys and mouse.
+
+## The player (hybrid, said so everywhere)
+- **Learned eyes:** for every part of the picture: enemy, ally or nothing, and how far. Labels come from the game's own
+  code in training matches only; it is never read while the AI plays.
+- **Short fixed rule:** no enemy → walk on and look around; enemy → turn to it; enemy in the crosshair and **no ally in the
+  line of fire** → shoot; hurt → step aside.
+- Built from `docs/first-person-ai-kit.md`. Later, a learned student with a memory can replace the fixed rule.
+
+## Lessons, in order
+1. **See:** enemy or ally, on maps it never saw. 2. **Aim:** standing still, turn and shoot at bots. 3. **Fight:** a whole
+team match with walking.
+
+## Maps (never mixed)
+| Use | Maps |
+|---|---|
+| Training | stormkeep, solarium, afterslime |
+| Practice (tuning allowed) | catharsis, glowplant |
+| **Final (once)** | dance, implosion, silentsiege, vorix |
+
+## Pass rule for lesson 3
+20 matches of 3 minutes (5 on each final map), 3 against 3, our player plus 2 bots against 3 bots, bot skill 4, teams
+swapped every match, allies can be hurt (friendly fire on). The same seat is also played by two simple players: **spin**
+(turn and shoot) and **walker** (walk, turn when blocked, always shoot). Run once with the frozen player. PASS if all hold:
+1. it kills more enemies than the better simple player in **at least 14 of 20** matches, **and**
+2. it kills **at least twice as many** in total, **and**
+3. **at most 10%** of the damage it does hits allies.
+
+Also reported: deaths, the same seat played by the game's own bot, and all three lessons' checks. A fail is written down here.
+
+## Progress log
+- 2026-12-26: plan written. Next: start the game on the PC, one picture, one key, one mouse turn, one label.
