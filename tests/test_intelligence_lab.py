@@ -152,6 +152,10 @@ def test_benchmark_covers_every_published_model():
         if g.get("repo")
         and g.get("kind") != "runnable"
         and not g["repo"].endswith("-bot")
+        and "Bot"
+        not in g.get(
+            "tags", []
+        )  # a bot package with another repo name (e.g. the BAR Tank Commander)
         and "Helper"
         not in g.get(
             "tags", []
