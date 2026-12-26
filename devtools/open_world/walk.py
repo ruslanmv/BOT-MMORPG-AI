@@ -166,6 +166,9 @@ class Student(Simple):
 
         from learn import Walker
 
+        torch.set_num_threads(
+            1
+        )  # one core: with several, torch fights other jobs and decisions get too slow
         self.net = Walker().eval()
         self.net.load_state_dict(torch.load(model, weights_only=True))
 
@@ -195,14 +198,15 @@ def one(place, kind, out, display):
             if kind == "student"
             else Simple(g, kind, place["seed"])
         )
-        t0, trace, next_look = time.time(), [], 0.0
+        t0, trace, next_look, steps = time.time(), [], 0.0, 0
         while (t := time.time() - t0) < SECONDS:
             m = p.step(g.shot(), t)
+            steps += 1  # decisions so far: the trace shows the real decision rate
             if (
                 t >= next_look
             ):  # the referee looks once a second; the player never sees this
                 w = g.quest("where")
-                trace.append([round(t, 1), round(w["x"], 1), round(w["y"], 1), round(w["z"], 1), round(w["dist"], 1), m])  # fmt: skip
+                trace.append([round(t, 1), round(w["x"], 1), round(w["y"], 1), round(w["z"], 1), round(w["dist"], 1), m, steps])  # fmt: skip
                 next_look = t + 1
                 if w["done"]:
                     break
