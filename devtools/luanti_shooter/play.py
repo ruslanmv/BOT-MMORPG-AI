@@ -36,6 +36,8 @@ def run_one(a, map_name, seed, eyes, out):
             g, eyes, speed=a.speed, seed=seed, colour_blind=a.player == "colour-blind", numbers=numbers)  # fmt: skip
         g.focus()
         g.cmd("log", on=True)
+        pl.start()
+        pl.hand.level()
         t = time.time()
         while not g.cmd("state")["started"]:
             if time.time() - t > 40:
@@ -47,7 +49,6 @@ def run_one(a, map_name, seed, eyes, out):
             film = Film(g, out / f"{tag}.mp4", fps=a.fps, speed=a.speed)
         q = [time.perf_counter(), g.cmd("ping")["t"], time.perf_counter()]
         offset = q[1] - (q[0] + q[2]) / 2
-        pl.start()
         t0, n, next_pic, busy = time.perf_counter(), 0, 0.0, []
         while True:
             t = (time.perf_counter() - t0) * a.speed
@@ -60,7 +61,7 @@ def run_one(a, map_name, seed, eyes, out):
             rows.append({"t": round(t, 3), "clock": round(b, 4), **r})
             n += 1
             steady = max(map(abs, pl.hand.gap())) < 1.5 and max(map(abs, (pl.hand.now()[0] - r["yaw"], pl.hand.now()[1] - r["pitch"]))) < 1.0
-            if a.keep_pictures and t >= next_pic and steady and r["mode"] != "down":  # practice games only; exact labels need a steady view
+            if a.keep_pictures and t >= next_pic and steady and r["mode"] not in ("down", "wait"):  # practice games only; exact labels need a steady view
                 next_pic = t + a.keep_every
                 lab = g.cmd("label", cols=COLS, rows=ROWS)
                 pics.append((im.copy(), lab, time.perf_counter() - b))

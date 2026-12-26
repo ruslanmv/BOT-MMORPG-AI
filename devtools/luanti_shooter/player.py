@@ -68,6 +68,11 @@ class Hand(threading.Thread):
         self.max_speed, self.gain = 420.0, 16.0  # degrees per second, eagerness
         self.live, self.fx, self.fy = True, 0.0, 0.0
         self.past = [(time.perf_counter(), 0.0, pitch)]
+        self.nod = False
+
+    def level(self):
+        """Look down until it goes no further, then up to level: now we know the pitch again (the game turns the view between rounds)."""
+        self.nod = True
 
     def aim(self, yaw, pitch, drift=(0.0, 0.0)):
         """Look there; ``drift`` (degrees per second) keeps following something that moves."""
@@ -98,6 +103,15 @@ class Hand(threading.Thread):
             if time.perf_counter() - due > 0.2:
                 due = time.perf_counter()
             dt = tick * self.speed
+            if self.nod:
+                for _ in range(8):
+                    self.g.mouse(0, 125)
+                    time.sleep(0.02)
+                with self.lock:
+                    self.pitch, self.want, self.drift, self.nod = 89.5, (self.yaw, 0.0), (0.0, 0.0), False
+                    self.past = [(time.perf_counter(), self.yaw, self.pitch)]
+                due = time.perf_counter()
+                continue
             with self.lock:
                 self.want = (self.want[0] + self.drift[0] * dt, self.want[1] + self.drift[1] * dt)
                 ey, ep = self.want[0] - self.yaw, self.want[1] - self.pitch
@@ -269,6 +283,8 @@ class Shooter:
         self.side, self.side_t = "a", 0.0
         self.hp, self.hurt_t, self.scan = 1.0, -9.0, None
         self.last_fight, self.was_down = -9.0, False
+        self.red_since, self.levelled = None, False
+        self.round_t, self.no_bar = 0.0, 0
 
     def start(self):
         self.hand.start()
@@ -287,6 +303,16 @@ class Shooter:
         row = rgb[int(h - 6 * k), int(6 * k) : int(114 * k)].astype(int)
         full = (row[:, 2] > row[:, 0] + 25) & (row[:, 1] > row[:, 0] + 25) & (row[:, 1] > 120)
         return float(full.mean()) if full.mean() > 0.02 else None
+
+    @staticmethod
+    def red_clock(rgb):
+        """The clock is red (not white) while everybody waits for the next round."""
+        h, w = rgb.shape[:2]
+        k = w / 640
+        a = rgb[int(h - 48 * k) : int(h - 31 * k), int(298 * k) : int(344 * k)].astype(int)
+        white = (a.min(2) > 235).mean()
+        red = ((a[..., 0] > 150) & (a[..., 1] < 95) & (a[..., 2] < 95)).mean()
+        return bool(white < 0.008 and red > 0.03)
 
     # -- people --------------------------------------------------------------------------------------------------
     def remember(self, people, yaw, pitch, t):
@@ -340,12 +366,28 @@ class Shooter:
         yaw, pitch = self.hand.at(now - 0.03)  # the picture was drawn about one picture ago
         self.trigger.step(t)
         hp = self.health(rgb)
+        self.no_bar = self.no_bar + 1 if hp is None else 0
+        if self.no_bar == 1:  # one look is no look
+            hp = self.hp
         if hp is None:
             self.keys.hold()
-            self.seen, self.target, self.scan, self.was_down = [], None, None, True
+            self.seen, self.target, self.scan, self.was_down, self.red_since = [], None, None, True, None
             return {"mode": "down", "keys": [], "yaw": round(yaw, 1), "pitch": round(pitch, 1), "people": []}
+        if self.red_clock(rgb):
+            self.keys.hold()
+            if self.red_since is None:
+                self.red_since, self.levelled = t, False
+            if not self.levelled and t - self.red_since > 1.5:
+                self.levelled = True
+                self.hand.level()
+            self.seen, self.target, self.scan, self.was_down = [], None, None, True
+            return {"mode": "wait", "keys": [], "yaw": round(yaw, 1), "pitch": round(pitch, 1), "people": []}
+        self.red_since = None
         if self.was_down:  # a new round
             self.was_down, self.go_yaw, self.trigger.left = False, None, Trigger.CLIP
+            self.round_t = t
+        if t - self.round_t < 0.7:  # the game puts everybody in place and turns the view back to where it was: keep still
+            return {"mode": "ready", "keys": [], "yaw": round(yaw, 1), "pitch": round(pitch, 1), "people": []}
         if hp < self.hp - 0.05:
             self.hurt_t = t
         self.hp = hp

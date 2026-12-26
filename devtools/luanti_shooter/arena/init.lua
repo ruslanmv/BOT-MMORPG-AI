@@ -285,12 +285,19 @@ end
 -- no chat lines over the picture (they say who shoots at whom; the AI should use its eyes)
 if minetest.settings:get_bool("arena_quiet", true) then
 	local wait = 0
+	-- the game writes every soldier's name in the colour of the team over the head: that would give the answer away
+	minetest.register_on_mods_loaded(function()
+		if rawget(_G, "cs_nametag") then cs_nametag.ApplyNametag = function() end end
+	end)
 	minetest.register_globalstep(function(dtime)
 		wait = wait + dtime
 		if wait < 0.5 then return end
 		wait = 0
 		for _, p in ipairs(minetest.get_connected_players()) do
 			if p:hud_get_flags().chat ~= false then p:hud_set_flags({chat = false}) end
+			for id, h in pairs(p.hud_get_all and p:hud_get_all() or {}) do
+				if type(h.text) == "string" and h.text:find("Press dig button", 1, true) then p:hud_change(id, "text", "") end
+			end
 		end
 	end)
 end
