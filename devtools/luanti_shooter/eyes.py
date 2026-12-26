@@ -369,6 +369,7 @@ def train(a):
     Xc, _, _, _, _, Rc = read(a.check)
     print(json.dumps({"train": len(X), "check": len(Xc)}), flush=True)
     model = load(a.init) if a.init else Eyes(pretrained=True)
+    model.badge = None
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=0.02)
     steps = a.epochs * math.ceil(len(X) / a.batch)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, a.lr, total_steps=steps, pct_start=0.15)

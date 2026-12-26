@@ -14,6 +14,7 @@ import threading
 import time
 
 import numpy as np
+from nav import Map
 
 TX = math.tan(math.radians(72 / 2)) * 16 / 9  # half width of the view, one block away
 TY = math.tan(math.radians(72 / 2))  # half height
@@ -24,17 +25,19 @@ SKY, WALL, GROUND = range(3)
 # the numbers of the rule (tuned on practice games only)
 P = dict(
     least=0.40,  # how sure that somebody is there
+    sure=0.60,  # how sure (over several looks) before we turn to an enemy
     enemy_vote=0.62,  # how sure that it is an enemy before the first shot
     votes=2,  # looks at the same person before the first shot
     aim_up=0.22,  # aim this much above the chest, in blocks (toward the head)
     aim_ok=0.24,  # shoot when we are off by less than this many blocks at the target
     friend_gap=0.85,  # keep the line of fire this far from a friend, in blocks
-    keep=2.0,  # look for an enemy that disappeared for this long (seconds)
+    keep=0.9,  # look for an enemy that disappeared for this long (seconds)
     fight_far=40.0,  # shoot up to this distance
     back_off=7.0,  # walk backwards when an enemy is nearer
     strafe=0.55,  # change the side step this often (seconds)
     lag=0.075,  # from the picture to the click (seconds)
-    follow=9.0,  # walk toward a friend that is farther than this
+    follow=3.5,  # walk toward a friend that is farther than this
+    turn=48.0,  # degrees per look when looking around
 )
 
 
@@ -178,7 +181,8 @@ class Trigger:
 class Someone:
     """A person we have seen: where (yaw, pitch, distance), how it moves, and all votes for its team."""
 
-    def __init__(self, yaw, pitch, dist, vote, t):
+    def __init__(self, yaw, pitch, dist, vote, t, sure=1.0):
+        self.sure = sure
         self.yaw, self.pitch, self.dist, self.t, self.first = yaw, pitch, dist, t, t
         self.vyaw, self.vpitch, self.vote, self.n = 0.0, 0.0, vote, 1
 
@@ -186,7 +190,8 @@ class Someone:
         dt = min(0.5, t - self.t)
         return self.yaw + self.vyaw * dt, self.pitch + self.vpitch * dt
 
-    def see(self, yaw, pitch, dist, vote, t):
+    def see(self, yaw, pitch, dist, vote, t, sure=1.0):
+        self.sure += 0.4 * (sure - self.sure)
         dt = max(0.03, t - self.t)
         k = min(1.0, dt / 0.25)
         self.vyaw += k * (turn_to(self.yaw, yaw) / dt - self.vyaw)
@@ -279,12 +284,21 @@ class Shooter:
         self.hand, self.keys, self.trigger, self.feet = Hand(game, speed), Keys(game), Trigger(game, speed), Feet()
         self.rnd = random.Random(seed)
         self.seen, self.target = [], None
-        self.go_yaw, self.new_way, self.stuck_until, self.stuck_n = None, 0.0, 0.0, 0
-        self.side, self.side_t = "a", 0.0
-        self.hp, self.hurt_t, self.scan = 1.0, -9.0, None
+        self.stuck_until, self.stuck_n = 0.0, 0
+        self.side, self.side_t, self.slide = "a", 0.0, "a"
+        self.hp, self.hurt_t = 1.0, -9.0
         self.last_fight, self.was_down = -9.0, False
         self.red_since, self.levelled = None, False
-        self.round_t, self.no_bar = 0.0, 0
+        self.round_t, self.no_bar, self.last_t = 0.0, 0, 0.0
+        self.map, self.front = Map(), None
+        self.new_round()
+
+    def new_round(self):
+        self.map.back_at_start()
+        self.path, self.plan_t, self.turning = [], 0.0, 0.0 if self.front else 360.0
+        self.arrived = False
+        self.lead, self.lost, self.now_keys, self.stuck_ns = None, None, set(), []
+        self.heading = math.degrees(math.atan2(*self.front)) if self.front else None
 
     def start(self):
         self.hand.start()
@@ -331,17 +345,17 @@ class Shooter:
                 if e < near and (best is None or e < best[0]) and abs(s.dist - d) < 0.5 * max(s.dist, d) + 1:
                     best = (e, s)
             if best:
-                best[1].see(a, b, d, vote, t)
+                best[1].see(a, b, d, vote, t, sure)
                 free.remove(best[1])
             else:
-                self.seen.append(Someone(a, b, d, vote, t))
+                self.seen.append(Someone(a, b, d, vote, t, sure))
         self.seen = [s for s in self.seen if t - s.t < self.p["keep"]]
 
     def choose(self, t, yaw):
         """The enemy to fight: near, in front of us, seen just now; stay with the one we have."""
         best = None
         for s in self.seen:
-            if not s.enemy() or s.dist > self.p["fight_far"]:
+            if not s.enemy() or s.dist > self.p["fight_far"] or s.sure < self.p["sure"]:
                 continue
             c = s.dist + 0.12 * abs(turn_to(yaw, s.yaw)) + 12 * (t - s.t) - (5 if s is self.target else 0)
             if best is None or c < best[0]:
@@ -360,6 +374,21 @@ class Shooter:
                 return s
         return None
 
+    def note(self, t):
+        """Where friends and enemies were last, on the map in the head."""
+        for s in self.seen:
+            if t - s.t > 0.05 or s.n < 2 or s.sure < 0.5:
+                continue
+            x, z = self.map.place(s.yaw, s.dist)
+            if s.enemy():
+                if s.sure >= self.p["sure"] and s.n >= 3:
+                    self.lost = (x, z, t)
+                    self.front = (x, z)  # remember for the next rounds where they come from
+            elif self.lead is None or t - self.lead[2] > 1.5 or math.hypot(x, z) > math.hypot(*self.lead[:2]) - 2:  # the one in front
+                if self.lead and 0.2 < t - self.lead[2] < 9 or self.heading is None:
+                    self.heading = math.degrees(math.atan2(x, z)) if math.hypot(x, z) > 4 else self.heading
+                self.lead = (x, z, t)
+
     # -- the rule ------------------------------------------------------------------------------------------------
     def step(self, rgb, t):
         now = time.perf_counter()
@@ -371,7 +400,7 @@ class Shooter:
             hp = self.hp
         if hp is None:
             self.keys.hold()
-            self.seen, self.target, self.scan, self.was_down, self.red_since = [], None, None, True, None
+            self.seen, self.target, self.was_down, self.red_since = [], None, True, None
             return {"mode": "down", "keys": [], "yaw": round(yaw, 1), "pitch": round(pitch, 1), "people": []}
         if self.red_clock(rgb):
             self.keys.hold()
@@ -380,12 +409,13 @@ class Shooter:
             if not self.levelled and t - self.red_since > 1.5:
                 self.levelled = True
                 self.hand.level()
-            self.seen, self.target, self.scan, self.was_down = [], None, None, True
+            self.seen, self.target, self.was_down = [], None, True
             return {"mode": "wait", "keys": [], "yaw": round(yaw, 1), "pitch": round(pitch, 1), "people": []}
         self.red_since = None
         if self.was_down:  # a new round
-            self.was_down, self.go_yaw, self.trigger.left = False, None, Trigger.CLIP
-            self.round_t = t
+            self.was_down, self.trigger.left = False, Trigger.CLIP
+            self.round_t = self.last_t = t
+            self.new_round()
         if t - self.round_t < 0.7:  # the game puts everybody in place and turns the view back to where it was: keep still
             return {"mode": "ready", "keys": [], "yaw": round(yaw, 1), "pitch": round(pitch, 1), "people": []}
         if hp < self.hp - 0.05:
@@ -393,21 +423,27 @@ class Shooter:
         self.hp = hp
         people, world, far = self.look_at(self.eyes, rgb)
         self.remember(people, yaw, pitch, t)
+        dt = min(0.3, t - self.last_t)
+        self.last_t = t
+        self.map.walk(self.now_keys, yaw, dt, blocked=t < self.stuck_until)
+        self.map.see(world, far, yaw, pitch)
+        self.note(t)
         self.target = self.choose(t, yaw)
         keys, mode, shot = set(), "advance", False
         if self.target:
             mode, shot = self.fight(t, keys)
             self.last_fight = t
         else:
-            self.advance(world, far, yaw, pitch, t, keys)
+            mode = self.advance(yaw, t, keys)
         walking = "w" in keys and not self.target
         if self.feet.step(rgb, t, yaw, pitch, walking) and t > self.stuck_until:
             self.stuck(yaw, t)
-        if t < self.stuck_until or walking and self.step_ahead(world, far):
-            keys.add("space")
+        if t < self.stuck_until and "w" in keys:
+            keys |= {"space", self.slide} if len(self.stuck_ns) % 2 == 0 else {"space"}
         self.keys.hold(*keys)
+        self.now_keys = keys
         return {"mode": mode, "keys": sorted(keys), "shot": shot, "yaw": round(yaw, 1), "pitch": round(pitch, 1), "hp": round(hp, 2),
-                "clip": self.trigger.left, "people": [[round(float(v), 3) for v in q] for q in people],
+                "clip": self.trigger.left, "at": [round(self.map.x, 1), round(self.map.z, 1)], "people": [[round(float(v), 3) for v in q] for q in people],
                 "target": self.target and [round(self.target.yaw - yaw, 1), round(self.target.dist, 1), round(self.target.vote, 2)]}  # fmt: skip
 
     def fight(self, t, keys):
@@ -416,9 +452,7 @@ class Shooter:
         a, b = s.at(t + p["lag"])
         up = math.degrees(p["aim_up"] / max(1.0, s.dist))
         self.hand.aim(self.hand.now()[0] + turn_to(self.hand.now()[0], a), b - up, (s.vyaw, s.vpitch) if late < 0.3 else (0.0, 0.0))
-        if late > 0.35:  # it went behind something: go and look
-            if late > 0.7 and s.dist > 6:
-                keys.add("w")
+        if late > 0.35:  # it went behind something: wait a moment, then go there (the map knows the place)
             return "look for it", False
         yaw, pitch = self.hand.now()
         off = math.hypot(math.radians(turn_to(yaw, a)), math.radians(pitch - (b - up))) * s.dist
@@ -427,7 +461,8 @@ class Shooter:
             self.side, self.side_t = "d" if self.side == "a" else "a", t + p["strafe"] * self.rnd.uniform(0.7, 1.3)
         if friend:  # step away from the friend, so that the line gets free
             self.side = "d" if turn_to(yaw, friend.at(t)[0]) < 0 else "a"
-        keys.add(self.side)
+        if friend or not self.trigger.ready(t) and self.p["strafe"] > 0:  # step aside between two shots, stand still to shoot
+            keys.add(self.side)
         if s.dist < p["back_off"]:
             keys.add("s")
         elif s.dist > 24:
@@ -443,62 +478,60 @@ class Shooter:
         return "friend in the way" if friend else "aim", False
 
     # -- getting around ------------------------------------------------------------------------------------------
-    @staticmethod
-    def open_ways(world, far):
-        """How far one can walk, for each of the 28 columns of the picture."""
-        rows = slice(5, 11)  # around eye height, a little above and below
-        d = np.minimum(far[rows], 40)
-        return np.median(np.sort(d, 0)[:4], 0)
-
-    @staticmethod
-    def step_ahead(world, far):
-        """Something low right in front of us: jump."""
-        low = far[10:13, 11:17]
-        return bool(np.median(low) < 1.5 and np.median(far[5:8, 11:17]) > 1.9)
-
-    def advance(self, world, far, yaw, pitch, t, keys):
+    def advance(self, yaw, t, keys):
         if self.trigger.left <= 9 and self.trigger.ready(t) and t - self.last_fight > 0.8:
             self.trigger.reload(t)
-        if t - self.hurt_t < 1.2 and self.scan is None:  # somebody shoots at us and we don't see them: turn around
-            self.scan = [yaw + 120 * k * self.rnd.choice([1]) for k in (1, 2, 3)]
-        if self.scan:
-            self.hand.aim(self.scan[0], 0)
-            if abs(self.hand.gap()[0]) < 8:
-                self.scan.pop(0)
-            if not self.scan:
-                self.scan, self.hurt_t = None, -9.0
-            return
-        ways = self.open_ways(world, far)
-        u = np.degrees(np.arctan(((np.arange(28) + 0.5) / 28 * 2 - 1) * TX))
-        friends = [s for s in self.seen if not s.enemy() and t - s.t < 0.5]
-        want = None
-        if friends:  # friends know the way to the enemy
-            f = max(friends, key=lambda s: s.dist)
-            if f.dist > self.p["follow"]:
-                want = f.at(t)[0]
-        if want is not None:
-            self.go_yaw, self.new_way = want, t + 1.5
-        elif self.go_yaw is None or t > self.new_way:
-            side = -1.0 if self.go_yaw is None else 0.0
-            score = np.convolve(np.pad(ways, 2, mode="edge"), np.ones(5) / 5, "valid") - 0.10 * abs(u) + side
-            i = int(score.argmax())
-            self.go_yaw, self.new_way = yaw + float(u[i]), t + 1.2
-            if ways[max(0, i - 1) : i + 2].min() < 2.5:  # a wall everywhere: turn
-                self.go_yaw = yaw + self.rnd.choice([-1, 1]) * self.rnd.uniform(80, 150)
-        mid = ways[12:16].min()
-        look = 14 * math.sin(t * 1.7) if mid > 6 else 0.0  # look left and right on the way
-        self.hand.aim(yaw + turn_to(yaw, self.go_yaw + look), 2)
-        if abs(turn_to(yaw, self.go_yaw)) < 50:
+        if t - self.hurt_t < 1.2 and self.turning == 0:  # somebody shoots at us and we don't see them: turn around
+            self.turning, self.hurt_t = 360.0, -9.0
+        if self.turning > 0 and self.lead and t - self.lead[2] < 0.3 and math.hypot(self.lead[0] - self.map.x, self.lead[1] - self.map.z) > 2.5:
+            self.turning, self.path = 0, []  # there they go
+        if self.turning > 0:  # one quick look around
+            self.turning -= self.p["turn"]
+            self.hand.aim(self.hand.now()[0] + self.p["turn"], 0)
+            if self.turning <= 0:
+                self.turning, self.path = 0, []
+            return "look around"
+        m = self.map
+        goal, mode = None, "explore"
+        if self.lost and t - self.lost[2] < 6 and math.hypot(self.lost[0] - m.x, self.lost[1] - m.z) > 2.5:
+            goal, mode = self.lost[:2], "hunt"  # an enemy was there
+        elif self.lead and t - self.lead[2] < 9:  # friends run to the fight: go where they went
+            if math.hypot(self.lead[0] - m.x, self.lead[1] - m.z) > self.p["follow"]:
+                goal, mode = self.lead[:2], "follow"
+        elif self.front and math.hypot(self.front[0] - m.x, self.front[1] - m.z) > 4 and not self.arrived:
+            goal, mode = self.front, "to the front"
+        elif self.front:
+            self.arrived = True
+        if t >= self.plan_t or not self.path:
+            self.plan_t = t + 0.6
+            self.path = m.way(goal, self.heading) or m.way(None, None)
+        while self.path and math.hypot(self.path[0][0] - m.x, self.path[0][1] - m.z) < 0.9:
+            self.path.pop(0)
+        if not self.path:
+            self.turning = 180.0
+            return mode
+        x, z = self.path[0]
+        for q in self.path[1:7]:  # look ahead as far as the way is straight
+            if not m.clear(*q):
+                break
+            x, z = q
+        go = math.degrees(math.atan2(x - m.x, z - m.z))
+        off = turn_to(yaw, go)
+        self.hand.aim(self.hand.now()[0] + turn_to(self.hand.now()[0], go) + (12 * math.sin(t * 2.2) if abs(off) < 15 else 0), 2)
+        if abs(off) < 38:
             keys.add("w")
+        return mode
 
     def stuck(self, yaw, t):
         self.stuck_n += 1
         self.feet = Feet()
-        self.stuck_until = t + 0.9
-        if self.stuck_n % 3:
-            return  # first just jump
-        self.go_yaw = yaw + self.rnd.choice([-1, 1]) * self.rnd.uniform(70, 150)
-        self.new_way = t + 1.6
+        self.stuck_until = t + 0.8
+        self.stuck_ns.append(t)
+        self.stuck_ns = [q for q in self.stuck_ns if t - q < 4.5]
+        self.slide = self.rnd.choice("ad")
+        if len(self.stuck_ns) >= 3:  # jumping did not help: there is something in front of us
+            self.map.bumped(yaw)
+            self.path, self.stuck_ns = [], []
 
 
 class RandomPlayer:

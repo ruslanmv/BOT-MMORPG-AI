@@ -21,7 +21,7 @@ def main(name):
         s = steps[min(len(steps) - 1, bisect.bisect(ts, r["t"]))]
         yaw = -math.degrees(s["yaw"])
         real = []
-        for who, team, x, y, z in s.get("people", []):
+        for who, team, x, y, z in s.get("people") or []:
             dx, dz = x - s["x"], z - s["z"]
             real.append((round(turn(-math.degrees(math.atan2(-dx, dz)) - yaw), 1), round(math.hypot(dx, dz), 1), team, who))
         if r.get("target"):

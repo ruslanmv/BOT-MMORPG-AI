@@ -13,6 +13,7 @@ import sys
 import time
 from pathlib import Path
 
+import cv2
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -56,15 +57,20 @@ def run_one(a, map_name, seed, eyes, out):
                 break
             im = g.shot()
             b = time.perf_counter()
+            if im.shape[1] != 640:  # filming in high quality: the AI still gets its small picture
+                im = cv2.resize(im, (640, 360), interpolation=cv2.INTER_AREA)
             r = pl.step(im, t)
             busy.append(time.perf_counter() - b)
             rows.append({"t": round(t, 3), "clock": round(b, 4), **r})
             n += 1
+            if a.maps and hasattr(pl, "map") and n % 60 == 0:  # to look at the map in its head
+                mind = cv2.resize(pl.map.picture(pl.path)[40:121, 40:121], (360, 360), interpolation=cv2.INTER_NEAREST)
+                cv2.imwrite(str(out / f"{tag}-map-{round(t):03d}.png"), np.hstack([mind, im])[..., ::-1])
             steady = max(map(abs, pl.hand.gap())) < 1.5 and max(map(abs, (pl.hand.now()[0] - r["yaw"], pl.hand.now()[1] - r["pitch"]))) < 1.0
             if a.keep_pictures and t >= next_pic and steady and r["mode"] not in ("down", "wait"):  # practice games only; exact labels need a steady view
                 next_pic = t + a.keep_every
                 lab = g.cmd("label", cols=COLS, rows=ROWS)
-                pics.append((im.copy(), lab, time.perf_counter() - b))
+                pics.append((im.copy(), lab, t))
             time.sleep(max(0.0, t0 + (n / HZ) / a.speed - time.perf_counter()))
         pl.stop()
         if film:
@@ -83,7 +89,10 @@ def run_one(a, map_name, seed, eyes, out):
         d = out / "pictures"
         (d / "img").mkdir(parents=True, exist_ok=True)
         keep = []
-        for i, (im, lab, _) in enumerate(pics):
+        turns = [e["t"] for e in ev if e.get("event") in ("end", "round")]
+        for i, (im, lab, at) in enumerate(pics):
+            if any(-0.8 < at - q < 1.5 for q in turns):  # everybody is being put in place: picture and label may differ
+                continue
             save(d, f"{tag}-{i:04d}.jpg", im, {"map": map_name, "seed": seed, "people": lab.get("people") or [], "kinds": lab["kinds"],
                  "dists": lab["dists"], "pitch": round(lab["pitch"], 4)}, keep)  # fmt: skip
         (d / f"{tag}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in keep))
@@ -122,6 +131,7 @@ def main(argv=None) -> int:
     ap.add_argument("--film", action="store_true")
     ap.add_argument("--fps", type=int, default=30)
     ap.add_argument("--keep-pictures", action="store_true")
+    ap.add_argument("--maps", action="store_true")
     ap.add_argument("--keep-every", type=float, default=0.7)
     ap.add_argument("--display", default=":120")
     ap.add_argument("--port", type=int, default=31300)
