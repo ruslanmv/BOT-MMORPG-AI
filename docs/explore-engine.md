@@ -256,3 +256,26 @@ hardly ever triggered: its limit was too strict. Measured on the check mazes wit
 When the destination is on its map but every known way is shut, it now tries the new way that leads towards it. In 300
 simulated mazes both changes together made no clear difference (misses 257 against 253, blocked ways 270 against 269);
 the game decides.
+
+### Practice with the version of #389, and a circle (2026-12-26)
+- **Ten fresh mazes, nothing blocked (33021-33030): 10 of 10**, 6 to 126 seconds.
+- **The same AI without its map (33001-33005): 5 of 5**, 22 to 175 seconds. So on easy mazes it also arrives without memory, only
+  later. The final asks for 5 more mazes than without the map. **That may fail even if the engine itself does well; the rule stays.**
+- **Blocked ways again (33013, 33016, 33018): 2 of 3.** 33018 went round in a circle: a dead end looked like a place four
+  corridors away, it believed it was there, dropped the last three places from its map, noticed the mistake, and was fooled
+  again. Now a lookalike that fooled it once is not believed a second time.
+
+## Which games get this technology next (owner, 2026-12-26: new games, or good-looking models done again)
+Same steps in each world: recognise places, draw the map, explore, go to a picture. The rule is written before training, and
+one final test decides.
+
+| Order | World | Why | Where |
+|---|---|---|---|
+| 1 | **Veloren**, open land | our best-looking free MMORPG-style world; replaces the hidden route walker | Windows PC |
+| 2 | **Luanti, open landscape** | same game as the mazes, now with hills, trees and water; no corridors to help | cloud |
+| 3 | **Xonotic**, whole arenas | fast and good-looking; the fighter learns to find its way too | Windows PC, after the fighter |
+| 4 | **Flare**, dungeons from above | an RPG with real quests; the map lets it come back to a quest giver | cloud |
+
+Not for driving and flying (SuperTuxKart, CarRacing, FlightGear): they follow a track or hold a course and need smooth
+steering, not a map. In open land there are no corridors, so "which ways are open" must be learned from pictures again; that is the
+main risk of steps 1 and 2.

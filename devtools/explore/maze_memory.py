@@ -72,6 +72,10 @@ class Memory:
         self.sure = 0  # places on the map when it last knew for certain where it was
         self.hints = []  # (place, offset): one match says it is elsewhere, a second one must agree
         self.seen_shut = 0  # known ways it saw closed before walking into them
+        self.jumped: Optional[int] = None  # where it last found itself again
+        self.fooled: set = (
+            set()
+        )  # lookalikes it once took for the place it was at: never jump there again
         self.found_again = 0  # how often it was lost and noticed
 
     # ------------------------------------------------------------------ building the map
@@ -120,7 +124,9 @@ class Memory:
         if len(s) < 2:
             return None
         second, first = np.sort(s)[-2:]
-        return int(np.argmax(s)) if first >= SURE and first - second >= CLEAR else None
+        i = int(np.argmax(s))
+        sure = first >= SURE and first - second >= CLEAR
+        return i if sure and i not in self.fooled else None
 
     def _forget(self, since: int):
         """Drop the places added from index ``since`` on: they were drawn at the wrong spot. It will see them again."""
@@ -143,6 +149,12 @@ class Memory:
                 self._forget(self.sure)
                 self.pos, self.came, i = self.places[k].pos.copy(), None, k
                 self.found_again += 1
+                if self.jumped not in (
+                    None,
+                    k,
+                ):  # it corrects itself again: the last time it was a lookalike
+                    self.fooled.add(self.jumped)
+                self.jumped = k
             else:
                 self.hints.append((k, off))
         if i is None:
