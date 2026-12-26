@@ -191,7 +191,12 @@ def main() -> int:
     ap.add_argument("--places")
     ap.add_argument("--player", default="run")
     ap.add_argument("--only")
-    ap.add_argument("--worlds", type=int, default=2, help="world version of the task page (2 since 2026-12-26)")
+    ap.add_argument(
+        "--worlds",
+        type=int,
+        default=2,
+        help="world version of the task page (2 since 2026-12-26)",
+    )
     ap.add_argument("--display", default=":96")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
