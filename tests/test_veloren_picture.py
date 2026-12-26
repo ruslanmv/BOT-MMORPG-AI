@@ -56,3 +56,62 @@ def test_the_client_channel_stays_offline_and_off_the_real_mouse():
     assert re.search(r"is_loopback\(\)\) \{\s*eprintln.*?exit\(2\)", rs, re.S)
     patch = (ROOT / "devtools/veloren/pilot/patch_client.py").read_text(encoding="utf-8")  # fmt: skip
     assert "pub fn grab_cursor" in patch and "return;" in patch
+
+
+def _lesson():
+    import sys
+
+    sys.path[:0] = [str(ROOT / "devtools/veloren"), str(ROOT / "devtools/windows_pc")]
+    return _load("picture_lesson")
+
+
+def test_starts_are_fixed_by_the_seed_and_final_ones_are_not_practice_ones():
+    le = _lesson()
+    final = le.starts(le.FINAL_SEED, 20)
+    assert final == le.starts(le.FINAL_SEED, 20)
+    seen = {s for seed in [le.PRACTICE_SEED, *range(1, 12)] for s in le.starts(seed, 20)}  # fmt: skip
+    assert not seen & set(final)
+    assert all(math.hypot(x, y) <= 4 and abs(o) <= math.radians(40) for x, y, o in final)  # fmt: skip
+
+
+def test_the_verdict_follows_the_written_rule_and_the_final_is_played_once(tmp_path):
+    le = _lesson()
+
+    def ok(net, w, turn):
+        return le.verdict({"net": net, "hold W": w, "fixed turn": turn})["passed"]
+
+    assert ok(12, 0, 6) and not ok(11, 0, 0) and not ok(17, 3, 12)
+    (tmp_path / "round1.pt").write_bytes(b"x")
+    (tmp_path / "route.json").write_text("{}")
+    args = ["--work", str(tmp_path)]
+    with pytest.raises(SystemExit, match="freeze"):
+        le.main(["final", "--route", str(tmp_path / "route.json"), *args])
+    assert le.main(["freeze", "--model", "round1.pt", *args]) == 0
+    (tmp_path / "round1.pt").write_bytes(b"changed")
+    with pytest.raises(SystemExit, match="freeze"):
+        le.main(["final", "--route", str(tmp_path / "route.json"), *args])
+    (tmp_path / "state.json").write_text('{"final": {}}')
+    with pytest.raises(SystemExit, match="once"):
+        le.main(["final", "--route", str(tmp_path / "route.json"), *args])
+
+
+def test_a_network_learns_to_turn_towards_a_bright_mark(tmp_path):
+    pytest.importorskip("torch")
+    np = pytest.importorskip("numpy")
+    le = _lesson()
+    le.gentle.Breather = lambda: lambda: 0
+    rng, files = np.random.default_rng(0), []
+    for k in range(5):
+        keep = []
+        for i in range(80):
+            p, x = np.zeros((90, 160, 3), np.uint8), int(rng.integers(10, 150))
+            p[40:60, x - 8 : x + 8] = 255
+            keep.append((p, i, True, False, (x - 80) / 80))
+        files.append(tmp_path / f"r0-0{k}.npz")
+        le.save_run(files[-1], keep)
+    r = le.train(files, tmp_path / "m.pt", epochs=6)
+    assert r["last"]["right_side"] > 0.9
+    pl = le.NetPlayer(tmp_path / "m.pt")
+    p = np.zeros((90, 160, 3), np.uint8)
+    p[40:60, 130:146] = 255
+    assert pl([p] * 6)[2] > 0.05
