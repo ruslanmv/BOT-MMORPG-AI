@@ -92,7 +92,7 @@ def main() -> int:
             m.act(**dataclasses.asdict(act))
             turn, before = (act.yaw, act.pitch), me
         end = m.labels()[0]
-    np.savez_compressed(name, pictures=np.stack(pics), rows=np.array(rows, np.float64), boxes=np.array(json.dumps(boxes)))  # fmt: skip
+    np.savez_compressed(name, pictures=np.stack(pics), rows=np.array(rows, np.float64), boxes=np.array(json.dumps(boxes)), filmed_fps=fe.FAST_FPS)  # fmt: skip
     r = np.array(rows)
     print(json.dumps({"clip": name.name, "pictures": len(pics), "usable": int(r[:, 5].sum()),
                       "screens": [int((r[:, 3] == k).sum()) for k in range(4)], "with_fighter": sum(bool(b) for b in boxes),

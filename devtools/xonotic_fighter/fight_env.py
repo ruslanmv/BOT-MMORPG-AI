@@ -106,6 +106,9 @@ TEAMS = {"red": 5, "blue": 14}  # the numbers in the game's labels
 
 
 # time.perf_counter everywhere: on Windows time.monotonic only moves every 16 ms
+# The window is filmed fast and only the newest picture is used. Filmed at the 10 a second that we play with, every step
+# on the way held one picture back: they were 0.25 s old (measured 2026-12-26), and aim and labels were beside the fighter.
+FAST_FPS = 60
 HOLD = 0.4  # seconds without an answer until every key is let go
 
 
@@ -145,7 +148,7 @@ class Match:
             [str(bl.GAME / "xonotic.exe"), "-nosound", "-userdir", str(self.work / "user"), "-condebug", "+map", arena],
             cwd=bl.GAME, stdin=subprocess.DEVNULL, stdout=self.log, stderr=subprocess.STDOUT)  # fmt: skip
         self.film, self.newest, self.n, self.stamp = None, (None, 0, 0.0), 0, 0.0
-        self.fps, self.minutes = fps, minutes
+        self.fps, self.minutes, self.due = fps, minutes, 0.0
         self.acting, self.moving, self.acted = threading.Lock(), False, 0.0
         self.closed, self.expired = False, 0
         try:
@@ -206,8 +209,8 @@ class Match:
             time.sleep(0.5)
         else:
             raise RuntimeError(f"the teams are not {self.side} against {self.side}")
-        vf = f"gfxcapture=window_exe=(?i)xonotic\\.exe:capture_cursor=0:max_framerate={self.fps},hwdownload,format=bgra,scale={W}:{H}:flags=area,format=rgb24"  # fmt: skip
-        self.film = subprocess.Popen(["ffmpeg", "-v", "error", "-filter_complex", vf, "-r", str(self.fps), "-f", "rawvideo", "-"],
+        vf = f"gfxcapture=window_exe=(?i)xonotic\\.exe:capture_cursor=0:max_framerate={FAST_FPS},hwdownload,format=bgra,scale={W}:{H}:flags=area,format=rgb24"  # fmt: skip
+        self.film = subprocess.Popen(["ffmpeg", "-v", "error", "-filter_complex", vf, "-fps_mode", "passthrough", "-flush_packets", "1", "-f", "rawvideo", "-"],
                                      stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=self.log)  # fmt: skip
         threading.Thread(target=self._read, daemon=True).start()
         threading.Thread(target=self._let_go, daemon=True).start()
@@ -244,12 +247,18 @@ class Match:
         return self.newest[0]
 
     def picture(self, timeout: float = 3.0):
-        """The next new picture; its number is then in `n`, the moment it arrived in `stamp` (time.perf_counter)."""
+        """The newest picture, `fps` times a second; its number is then in `n`, its arrival in `stamp` (perf_counter)."""
+        now = time.perf_counter()
+        self.due = max(
+            self.due + 1 / self.fps, now - 0.5 / self.fps
+        )  # after a delay: go on, do not catch up
+        if self.due > now:
+            time.sleep(self.due - now)
         end = time.time() + timeout
         while self.newest[1] == self.n:
             if time.time() > end:
                 raise RuntimeError("the game stopped sending pictures")
-            time.sleep(0.002)
+            time.sleep(0.001)
         got, self.n, self.stamp = self.newest
         return got
 

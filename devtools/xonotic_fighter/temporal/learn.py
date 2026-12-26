@@ -32,14 +32,79 @@ STEP, WARM = 16, 4
 STAMP, TIME, NUMBER, SCREEN, TEAM, GOOD, YAW, PITCH, HEALTH = range(9)
 
 
+def boxes_at(rows, boxes: list, when: float) -> list | None:
+    """Where every fighter was at this moment, between the two label readings around it; None: not known."""
+    j = int(np.searchsorted(rows[:, STAMP], when))
+    if j < 1 or j >= len(rows) or rows[j, STAMP] - rows[j - 1, STAMP] > 0.25:
+        return None
+    if rows[j, SCREEN] != 0 or rows[j - 1, SCREEN] != 0:
+        return None
+    w = (when - rows[j - 1, STAMP]) / (rows[j, STAMP] - rows[j - 1, STAMP])
+    a, b = {x[1]: x for x in boxes[j - 1]}, {x[1]: x for x in boxes[j]}
+    if a.keys() != b.keys():  # one comes into view just now: unclear
+        return None
+    return [
+        [*a[k][:2], *((1 - w) * a[k][i] + w * b[k][i] for i in range(2, 6))] for k in a
+    ]
+
+
+def colour_fit(clip: dict, delay: float, most: int = 400) -> tuple:
+    """How much more of the team colour is inside the boxes than beside them, if pictures were this old."""
+    score, rows = [], clip["rows"]
+    use = [i for i in range(4, len(rows)) if clip["boxes"][i] and (rows[i - 4 : i + 1, SCREEN] == 0).all()]  # fmt: skip
+    for i in use[:: max(1, len(use) // most)]:
+        im = clip["pictures"][i].astype(np.int16)
+        for side, _, left, top, right, bottom in boxes_at(rows, clip["boxes"], rows[i, STAMP] - delay) or []:  # fmt: skip
+            if not 0.08 < bottom - top < 0.6 or left <= 0 or right >= 1:
+                continue
+            own = 0 if side == 0 else 2
+            hit = im[..., own] - np.maximum(im[..., 1], im[..., 2 - own]) > 60
+            y, x0, x1 = slice(int(top * 180), int(bottom * 180) + 1), int(left * 320), int(right * 320) + 1  # fmt: skip
+            q = int(1.5 * (right - left) * 320) + 1
+            beside = np.concatenate([hit[y, max(0, x0 - q) : x0].ravel(), hit[y, x1 : x1 + q].ravel()])  # fmt: skip
+            if beside.size:
+                score.append(float(hit[y, x0:x1].mean() - beside.mean()))
+    return (float(np.mean(score)) if score else 0.0), len(score)
+
+
+def delay_of(clip: dict) -> float:
+    """How old the pictures of this clip were when they arrived (seconds)."""
+    tried = {
+        round(0.0125 * k, 4): colour_fit(clip, 0.0125 * k)[0] for k in range(0, 29)
+    }
+    return max(tried, key=tried.get)
+
+
+def align(clip: dict, delay: float) -> dict:
+    """Give every picture the boxes of the moment it shows. Boxes stay where the view may turn: they move with it."""
+    rows, boxes = clip["rows"].copy(), []
+    for i in range(len(rows)):
+        b = boxes_at(clip["rows"], clip["boxes"], rows[i, STAMP] - delay)
+        turning = np.abs(rows[max(0, i - 4) : i + 1, YAW : PITCH + 1]).max() > 60
+        rows[i, GOOD] = float(b is not None and not turning and rows[i, SCREEN] == 0)
+        boxes.append(b or [])
+    return {**clip, "rows": rows, "boxes": boxes, "delay": delay}
+
+
 def load(folder: Path) -> list:
     clips = []
     for f in sorted(Path(folder).glob("*.npz")):
         with np.load(f, allow_pickle=False) as z:
-            clips.append({"name": f.stem, "pictures": z["pictures"], "rows": z["rows"], "boxes": json.loads(str(z["boxes"]))})  # fmt: skip
+            clips.append({"name": f.stem, "pictures": z["pictures"], "rows": z["rows"], "boxes": json.loads(str(z["boxes"])), "filmed": int(z["filmed_fps"]) if "filmed_fps" in z else 10})  # fmt: skip
     if not clips:
         raise SystemExit(f"no clips in {folder}")
-    return clips
+    out, ages = [], {}
+    for c in clips:  # a clip with few fighters cannot say how old its pictures are: it takes the others' answer
+        c["age"] = delay_of(c)
+        if colour_fit(c, c["age"])[1] >= 40:
+            ages.setdefault(c["filmed"], []).append(c["age"])
+    for c in clips:
+        few = colour_fit(c, c["age"])[1] < 40
+        delay = float(np.median(ages[c["filmed"]])) if few and c["filmed"] in ages else c["age"]  # fmt: skip
+        out.append(align(c, delay))
+        fit = [round(colour_fit(c, d)[0], 3) for d in (0.0, delay)]
+        print(json.dumps({"clip": c["name"], "picture_age_s": delay, "colour_in_boxes_before_after": fit, "usable": int(out[-1]["rows"][:, GOOD].sum())}), flush=True)  # fmt: skip
+    return out
 
 
 def motion(rows) -> np.ndarray:
