@@ -6,7 +6,7 @@ function widget:GetInfo()
 end
 
 local P = { cons = 6, mexes = 12, erate = 1.25, guard = 0.25, ring = 330, spread = 260, laser = 3, missile = 2, riot = 2, heavy = 1.5, flak = 0.2, gauss = 0.5,
-	caretakers = 4, fusion_after = 9, minutes = 60, debug = 0 } --@NUMBERS@
+	caretakers = 4, fusion_after = 9, first_gun = 1.5, gun_rate = 3, reach = 2200, eggs = 1, eggs_below = 80, flee = 380, early_ring = 0.45, grow = 10, minutes = 60, debug = 0 } --@NUMBERS@
 
 local floor, max, min, sqrt, huge, random = math.floor, math.max, math.min, math.sqrt, math.huge, math.random
 local MAPX, MAPZ = Game.mapSizeX, Game.mapSizeZ
@@ -117,7 +117,7 @@ local function work(u, com)
 	local x, _, z = Spring.GetUnitPosition(u)
 	local _, _, _, mi = Spring.GetTeamResources(me, "metal")
 	local m = Spring.GetTeamResources(me, "metal")
-	local e, _, _, ei = Spring.GetTeamResources(me, "energy")
+	local e = Spring.GetTeamResources(me, "energy")
 	local mines, minute = count(D.mex), Spring.GetGameFrame() / 1800
 	-- opening: two mines, the free factory, energy
 	if com and count(D.fac) == 0 and planned(D.fac) == 0 and mines >= 1 then
@@ -125,17 +125,36 @@ local function work(u, com)
 	end
 	local guns = 0
 	for _, k in ipairs(GUNS) do guns = guns + count(D[k]) end
-	local wantGuns = minute * 2 * (1 + P.guard)
-	local late = minute > 2.5 and guns < wantGuns
+	local late = minute > P.first_gun and guns < (minute - P.first_gun + 1) * P.gun_rate
+	-- out of metal: recycle wrecks and the eggs that dead aliens leave
+	if P.eggs > 0 and (m or 0) < P.eggs_below and not (com and minute < 3) then
+		local best, bv = nil, 0
+		for _, w in ipairs(Spring.GetFeaturesInCylinder(x, z, com and 700 or 1100)) do
+			local metal = Spring.GetFeatureResources(w) or 0
+			local wx, _, wz = Spring.GetFeaturePosition(w)
+			local busy = false
+			for _, c in pairs(claimed) do if c.feature == w then busy = true end end
+			if metal >= 4 and not busy and d2(wx, wz, bx, bz) < 1500 ^ 2 and danger(wx, wz, 350) == 0 then
+				local v = metal / (120 + sqrt(d2(wx, wz, x, z)))
+				if v > bv then best, bv = w, v end
+			end
+		end
+		if best then
+			local wx, wy, wz = Spring.GetFeaturePosition(best)
+			Spring.GiveOrderToUnit(u, CMD.RECLAIM, { wx, wy, wz, 160 }, 0)
+			claimed[u] = { feature = best, x = wx, z = wz, f = Spring.GetGameFrame() }
+			return
+		end
+	end
 	-- metal
-	if mines + planned(D.mex) < P.mexes and not (late and random() < 0.6) then
+	if mines + planned(D.mex) < P.mexes and not (late and random() < 0.7) then
 		local best, bd = nil, huge
 		for i, s in ipairs(spots) do
 			local taken = false
 			for w, c in pairs(claimed) do if w ~= u and c.spot == i then taken = true end end
 			for _, v in ipairs(Spring.GetUnitsInCylinder(s.x, s.z, 50)) do if Spring.GetUnitDefID(v) == D.mex then taken = true end end
 			local home = sqrt(d2(s.x, s.z, bx, bz))
-			if not taken and home < (com and 700 or 2200) and danger(s.x, s.z, 600) == 0 then
+			if not taken and home < (com and 700 or P.reach) and danger(s.x, s.z, 600) == 0 then
 				local d = sqrt(d2(x, z, s.x, s.z)) + 0.6 * home
 				if d < bd then best, bd = i, d end
 			end
@@ -148,7 +167,9 @@ local function work(u, com)
 		end
 	end
 	-- energy
-	if (ei or 0) + 2 * planned(D.solar) < (mi or 0) * P.erate + 2 then
+	-- (the game reports power income after its own sharing, so we count our panels instead: 2 each, a fusion plant 35)
+	local power = 2 * (count(D.solar) + planned(D.solar)) + 35 * (count(D.fusion) + planned(D.fusion)) + 2
+	if power < (mi or 0) * P.erate + 2 and (e or 0) < 420 then
 		local big = minute > P.fusion_after and planned(D.fusion) == 0 and (mi or 0) > 15
 		local k = big and "fusion" or "solar"
 		if order(u, D[k], near(D[k], bx, bz, 60, 420, 12)) then return end
@@ -160,7 +181,8 @@ local function work(u, com)
 	local k = nextGun()
 	local tx, tz = front()
 	local len = max(1, sqrt(d2(tx, tz, bx, bz)))
-	local gx, gz = bx + (tx - bx) / len * P.ring, bz + (tz - bz) / len * P.ring
+	local ring = P.ring * min(1, P.early_ring + (1 - P.early_ring) * minute / P.grow) -- packed at first, wider later
+	local gx, gz = bx + (tx - bx) / len * ring, bz + (tz - bz) / len * ring
 	if random() < P.guard and mines > 3 then
 		local s = spots[random(min(#spots, mines + 1))]
 		if s and #Spring.GetUnitsInCylinder(s.x, s.z, 60) > 0 then gx, gz = s.x, s.z end
@@ -195,6 +217,12 @@ function widget:GameFrame(f)
 			if done and ud.isMobileBuilder then
 				local c = claimed[u]
 				if Spring.GetUnitCommandCount(u) == 0 then claimed[u] = nil c = nil end
+				local x, _, z = Spring.GetUnitPosition(u)
+				if P.flee > 0 and not (c and c.flee) and d2(x, z, bx, bz) > 220 ^ 2 and danger(x, z, P.flee) > 0 then
+					Spring.GiveOrderToUnit(u, CMD.MOVE, { bx + random(-90, 90), Spring.GetGroundHeight(bx, bz), bz + random(-90, 90) }, 0)
+					claimed[u] = { flee = true, x = -999, z = -999, f = f }
+					c = claimed[u]
+				end
 				if c and f - c.f > 1500 then Spring.GiveOrderToUnit(u, CMD.STOP, {}, 0) claimed[u] = nil c = nil end
 				if not c then work(u, ud.customParams.commtype ~= nil or ud.customParams.level ~= nil) end
 			elseif done and ud.id == D.fac and #(Spring.GetFactoryCommands(u, 2) or {}) == 0 and count(D.con) < P.cons then

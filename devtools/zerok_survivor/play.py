@@ -4,7 +4,7 @@
 """
 import argparse
 import json
-import os
+import random
 import re
 import shutil
 import subprocess
@@ -55,7 +55,7 @@ def play(engine, data, level, seed, bot, numbers, minutes, out, wall=900):
         player = "Team=0;" if ours else "Spectator=1;"
         ai = "" if ours else f"[AI1] {{ Name=Ours; ShortName={bot}; Team=0; Host=0; }}"
         (work / "start.txt").write_text(f"""[GAME] {{ MapName={MAP}; GameType={GAME}; IsHost=1; MyPlayerName=Player; HostIP=127.0.0.1;
-HostPort={26000 + os.getpid() % 9000}; StartPosType=0; FixedRNGSeed={seed};
+HostPort={random.randint(26000, 45000)}; StartPosType=0; FixedRNGSeed={seed};
 [PLAYER0] {{ Name=Player; {player} }} {ai} [AI0] {{ Name=Waves; ShortName=Chicken: {level}; Team=1; Host=0; }}
 [TEAM0] {{ TeamLeader=0; AllyTeam=0; }} [TEAM1] {{ TeamLeader=0; AllyTeam=1; }} [ALLYTEAM0] {{ NumAllies=0; }} [ALLYTEAM1] {{ NumAllies=0; }} }}
 """)

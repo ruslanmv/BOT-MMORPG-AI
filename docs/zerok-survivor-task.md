@@ -29,4 +29,10 @@ It is a program with rules, not a neural network. About 17 numbers in it (how ma
 - 2026-12-26: Zero-K v1.14.12.6 runs without a graphics card (engine 2026.09.03): 6 game minutes in 22 seconds, about 4.6-4.9 GB of
   memory, so at most two matches at a time.
 - CAI on Normal, seeds 12-15: overrun after 10.9, 30.0, 7.4 and 7.5 minutes. On Hard once: 5.8 minutes.
-- Our first version: three guns too few at minute 3, half of the mines lost by minute 4, then no metal left.
+- Our first version: too few guns when the first wave came at minute 3; a third of the mines lost by minute 4, then no metal left.
+- What practice taught us so far (Normal, 3-4 practice seeds each, average minutes survived, 30 at most):
+  - first version 9.6; it built 36 solar panels where about 10 are enough, because the game reports power income after sharing it. Counting
+    panels instead: 15.4.
+  - recycling alien eggs for metal made no clear difference (10.8, high spread).
+  - builders run home when aliens are close, and the first guns stand packed around the base: **20.1, never below 18**.
+- `train.py` practises on seeds 1000-1007.
