@@ -493,17 +493,57 @@ def final(a) -> int:
     return 0
 
 
+def covered(player, box=None):
+    """The same player with the whole picture black, or only a part (top, bottom, left, right) of it."""
+    import numpy as np
+
+    def play(frames):
+        seen = []
+        for p in (frames[0], frames[-1]):
+            p = np.array(p)
+            t, b, le, r = box or (0, 90, 0, 160)
+            p[t:b, le:r] = 0
+            seen.append(p)
+        return player(seen)
+
+    return play
+
+
+def probe(a) -> int:
+    """After the final, not part of the pass: what does the network really use, and does it work on another route?"""
+    route = json.loads(Path(a.route).read_text(encoding="utf-8"))
+    le = Lesson(a.work, route)
+    if "passed" not in le.state.get("final", {}):
+        raise SystemExit("first the final")
+    gentle.begin("what the picture walker uses")
+    net = NetPlayer(le.work / le.state["frozen"]["model"])
+    out = le.state.setdefault("probe", {})
+    if "covered" not in out:
+        players = {"black picture": covered(net), "minimap covered": covered(net, (0, 26, 134, 160))}  # fmt: skip
+        out["covered"] = {"of": 5, **le.test(players, PRACTICE_SEED, 5, lambda r: le.say(probe=r["player"], end=r["end"], s=r["s"], left_m=r["left_m"]))}  # fmt: skip
+        le.save()
+    if a.other and "unseen route" not in out:
+        ot = Lesson(le.work / "other", json.loads(Path(a.other).read_text(encoding="utf-8")))  # fmt: skip
+        ot.measure()
+        won = ot.test({"net": net}, PRACTICE_SEED, 5, lambda r: le.say(probe="unseen route", end=r["end"], s=r["s"], left_m=r["left_m"]))  # fmt: skip
+        out["unseen route"] = {"of": 5, "arrived": won["net"]}
+        le.save()
+    le.say(probe_done=out)
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("what", choices=["learn", "freeze", "final"])
+    ap.add_argument("what", choices=["learn", "freeze", "final", "probe"])
     ap.add_argument("--route")
     ap.add_argument("--work", required=True)
     ap.add_argument("--rounds", type=int, default=5)
     ap.add_argument("--walks", type=int, default=10)
     ap.add_argument("--tests", type=int, default=10)
     ap.add_argument("--model")
+    ap.add_argument("--other", help="a route the network never saw (probe)")
     a = ap.parse_args(argv)
-    return {"learn": learn, "freeze": freeze, "final": final}[a.what](a)
+    return {"learn": learn, "freeze": freeze, "final": final, "probe": probe}[a.what](a)
 
 
 if __name__ == "__main__":

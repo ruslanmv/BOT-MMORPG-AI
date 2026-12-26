@@ -147,3 +147,14 @@ def test_the_line_teacher_comes_back_to_the_line_and_jumps_when_blocked():
     assert abs(x) < 1 and y > 40
     t = le.LineTeacher(line)
     assert [t.act(frame(0, 20, 0.0, 0.0)).jump for _ in range(6)][-1]
+
+
+def test_a_covered_picture_hides_only_what_it_should():
+    np = pytest.importorskip("numpy")
+    le = _lesson()
+    seen = []
+    pic = np.full((90, 160, 3), 9, np.uint8)
+    le.covered(seen.extend)([pic] * 6)
+    le.covered(seen.extend, (0, 26, 134, 160))([pic] * 6)
+    assert len(seen) == 4 and seen[0].max() == 0 and seen[3][10, 150].max() == 0
+    assert seen[3][10, 100].min() == 9 and seen[3][50, 150].min() == 9 and pic.min() == 9  # fmt: skip
