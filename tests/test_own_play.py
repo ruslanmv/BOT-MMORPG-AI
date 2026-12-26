@@ -89,3 +89,24 @@ def test_the_tool_cannot_press_keys_or_look_at_the_screen():
         "game_window",
     ):
         assert word not in text
+
+
+def test_recording_waits_for_the_game_in_front_and_a_held_w():
+    import importlib.util
+    from types import SimpleNamespace as N
+
+    p = Path(__file__).resolve().parents[1] / "devtools/own_play/record_play.py"
+    spec = importlib.util.spec_from_file_location("record_play", p)
+    rp = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(rp)
+    now = [0.0]
+
+    def run(title, held, patience=5.0):
+        now[0] = 0.0
+        return rp.wait_for_player(lambda: N(title=title), "My Game", held, patience,
+                                  lambda: now[0], lambda s: now.__setitem__(0, now[0] + s))  # fmt: skip
+
+    assert run("My Game", lambda: True) and 1.0 <= now[0] < 1.2
+    assert not run("Chat", lambda: True)  # W typed in another window never starts it
+    assert not run("My Game", lambda: False)
+    assert not run("My Game", lambda: now[0] % 1 < 0.5)  # short taps are not walking
