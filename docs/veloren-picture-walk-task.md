@@ -88,3 +88,47 @@ drift off the way and come back on purpose, so it is worth knowing before we ask
 **Rule, written 2026-12-26 09:10 before any recording for it:** the same way, 8 new teacher walks with a push every 3-7 s;
 the network learns from 4 and from all 8, and tries the same 6 practice starts with the same limits. Nothing else changes. Final exactly as
 in lesson 2 (at least 5 of 6 in practice first; seed 9002; at least 8 of 12, and at least 4 more than the simple players).
+
+**Result of lesson 3 (2026-12-26 10:07): not learned, no final, but much closer.** 0 of 6 with 4 walks, 0 of 6 with 8. With 8
+walks and a push every 3-7 s the network was **never lost**: all six walks stopped about half way, near the same spot, and
+stayed there. In lesson 2 all eight-walk tries were lost. So small mistakes and corrections help to stay on the way, and one hard spot was left.
+
+# Lesson 4: record again only where it fails
+
+A player can do the same in any game: see where the AI fails, walk that piece a few more times, learn again.
+
+**Rule, written 2026-12-26 10:15 before any extra walk:** start from the 8 walks of lesson 3. After every practice (the same 6
+starts and limits; a try also ends after 25 s on one spot), find at most 3 spots where it failed and record 4 short teacher walks at each: from about
+20 m before the spot to about 40 m after it, with the same pushes. Learn again from everything, at most 4 rounds. Final exactly as in lesson 2 (at least 5 of 6 in
+practice first; seed 9002; at least 8 of 12, and at least 4 more than the simple players).
+
+**Result of lesson 4 (2026-12-26 10:43): not learned, no final.** 0, 0, 0 and 1 of 6 after four rounds; the tool then stopped on an
+extra walk without pictures. The same network that was never lost in lesson 3 was lost in all six tries here, so "never lost" was not a stable result.
+
+**The route was wrong (found 2026-12-26).** The longer way was joined from four points. The first is a dead end: the way goes there, turns
+round and comes back over itself (62 m of way between two places less than 8 m apart), and nothing in the picture marks the turn. A player that sees
+only the last half second cannot know which of the two times it is. Most failures were there. So lessons 2 to 4 say nothing about how
+many walks a longer way needs, nor whether more corrections help. The passed 350 m way does not come back to itself. The tool now refuses such ways.
+
+# Lesson 5: a longer way that only goes forward
+
+**Rule, written 2026-12-26 before the way was chosen:** from the same start, try eight directions in a fixed order (135, 180, 0, 90, 225, 45, 270,
+315 degrees), four pieces of 140 m each. Take the first way that does not come back to itself and that the teacher walks 3 of 3 times in 60 to 150 s.
+Record 8 walks with a push every 3 to 7 s, learn, practise on 6 starts; if fewer than 5 arrive, extra walks where it fails as in lesson 4, at most 3
+rounds. Final exactly as in lesson 2 (at least 5 of 6 in practice first; seed 9002; at least 8 of 12, and at least 4 more than the simple players).
+
+**Changed 2026-12-26 11:05, before anything was recorded or learned:** six pieces of 140 m instead of four. With four pieces the teacher needed only 48 to 59 s
+in the first three directions, so the 60 s of the rule could hardly be reached. Everything else stays, also the order of the directions.
+
+**Practice of lesson 5 (2026-12-26 11:33): 6 of 6** with the 8 recorded walks alone, no extra walks. The way: 135 degrees, the first direction, teacher 73 s.
+The network (patch0) is frozen; its final is played once.
+
+**Final of lesson 5: interrupted on 2026-12-26 12:50, not finished.** After 5 of the 12 starts the game window sent no picture for 5 seconds and the tool stopped (no crash in
+the Windows log; cause not known). Until then: our network 5 of 5, hold W 0 of 5, fixed turn 0 of 5 (its fifth walk was the one cut off).
+
+**How it goes on, written before it does:** the same frozen network, the same 12 starts, only the walks that are missing. The finished walks count as they are. A walk
+of ours that a fault ends stays "not arrived"; a walk of a simple player that a fault ended is played again, so a fault never helps us. The rule to pass is unchanged.
+
+**Final of lesson 5: PASSED, 2026-12-26 15:24.** Continued as written above, same frozen network (sha256 faae875a511ebebb...). Of 12 starts: our network 11, hold W 1, fixed turn 0
+(to pass: at least 8, and at least 4 more than the better simple player). It learned a way of about 73 seconds from eight teacher walks, from the picture alone.
+What it does not show: other ways, enemies (nothing can hurt the walker here), or a way that turns back over itself (lessons 2 to 4 failed on that).
