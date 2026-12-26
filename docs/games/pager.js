@@ -55,6 +55,7 @@
     if (!shelf) return;
     var all = cards(shelf);
     var match = all.filter(function (c) { return !c.hasAttribute("data-filtered-out"); });
+    if (id === "readyShelf") document.getElementById("empty").hidden = !!match.length;
     var total = Math.max(1, Math.ceil(match.length / PER_PAGE));
     var page = Math.min(Math.max(1, want[id] || state[id] || 1), total);
     state[id] = page;
@@ -130,12 +131,16 @@
     if (location.hash !== "#" + KEYS[id] + "-page=" + state[id]) history.pushState({ pager: id, page: state[id] }, "", url);
   }
 
-  function filter(genre) {
-    ["readyShelf", "soonShelf"].forEach(function (id) {
+  function filter(mode) {
+    var genre = document.getElementById("genre").value;
+    var term = document.getElementById("search").value.trim().toLowerCase();
+    ["readyShelf"].forEach(function (id) {
       var shelf = document.getElementById(id);
       if (!shelf) return;
       cards(shelf).forEach(function (c) {
-        if (genre !== "all" && c.dataset.genre !== genre) c.setAttribute("data-filtered-out", "");
+        if ((genre !== "all" && c.dataset.genre !== genre) ||
+            (mode !== "all" && !c.hasAttribute("data-" + mode)) ||
+            !c.textContent.toLowerCase().includes(term)) c.setAttribute("data-filtered-out", "");
         else c.removeAttribute("data-filtered-out");
       });
       delete want[id];
@@ -148,6 +153,7 @@
   }
 
   function fromHash(scroll, reset) {
+    if (new URLSearchParams(location.search).has("watch")) return;
     if (/game=/.test(location.hash)) return;  // a store page is open: keep the shelves as they are
     var pages = hashPages();
     SHELVES.forEach(function (id) {

@@ -124,3 +124,25 @@ def test_website_roadmap_is_safe_and_home_page_only_gains_one_section():
     assert 'href="roadmap.html"' in (ROOT / "docs" / "games.html").read_text(
         encoding="utf-8"
     )
+
+
+def test_planned_games_page_keeps_its_art_by_title_when_rebuilt():
+    import re
+
+    import public_roadmap
+    import roadmap_site
+
+    doc = public_roadmap.build()
+    page = roadmap_site.planned_page(doc)
+    cards = re.findall(r'src="images/planned/([^"]+)".*?<h3>(.*?)</h3>', page)
+    assert len(cards) == page.count("<article") == 36
+    for art, title in cards:
+        assert art == re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-") + ".jpg"
+        assert (ROOT / "docs" / "images" / "planned" / art).exists()
+    turned = {**doc, "games": doc["games"][::-1]}
+    again = roadmap_site.planned_page(turned)
+    pair = r'src="images/planned/([^"]+)".*?<h3>(.*?)</h3>'
+    assert sorted(re.findall(pair, again)) == sorted(cards)
+    assert "Original concept art" in page
+    roadmap = public_roadmap.site_page(doc)
+    assert 'href="planned.html"' in roadmap and roadmap.count("poster art") == 8
