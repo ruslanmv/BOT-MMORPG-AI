@@ -6,14 +6,26 @@ document.querySelectorAll(".nav button").forEach(button => {
   });
 });
 
-document.querySelectorAll("#chips button").forEach(button => {
-  button.onclick = () => {
-    document.querySelectorAll("#chips button").forEach(b => b.setAttribute("aria-pressed", b === button));
-    document.querySelectorAll("#planned-grid .cap").forEach(card => {
-      card.hidden = !!button.dataset.g && button.dataset.g !== card.dataset.genre;
+// planned.html: search and groups work together
+const plannedSearch = document.getElementById("planned-search");
+if (plannedSearch) {
+  const chips = [...document.querySelectorAll("#chips button")];
+  const show = () => {
+    const group = chips.find(b => b.getAttribute("aria-pressed") === "true").dataset.g;
+    const words = plannedSearch.value.trim().toLowerCase();
+    let found = 0;
+    document.querySelectorAll("#planned-grid .poster").forEach(card => {
+      card.hidden = !!(group && group !== card.dataset.genre) || !card.textContent.toLowerCase().includes(words);
+      found += !card.hidden;
     });
+    document.getElementById("planned-empty").hidden = found > 0;
   };
-});
+  chips.forEach(button => button.onclick = () => {
+    chips.forEach(b => b.setAttribute("aria-pressed", b === button));
+    show();
+  });
+  plannedSearch.oninput = show;
+}
 
 document.querySelectorAll(".cap img").forEach(image => {
   const hide = () => image.parentElement.hidden = true;
@@ -31,8 +43,8 @@ const completed = {
   "Planet Wars": "planet-wars-bot", "Robocode Tank Royale": "robocode-bot",
   "Rock Paper Scissors": "rps-bot", Screeps: "screeps-bot"
 };
-window.gameCatalogRequest = fetch("games/catalog.json").then(response => response.json());
-window.gameCatalogRequest.then(({games}) => {
+if (!plannedSearch) window.gameCatalogRequest = fetch("games/catalog.json").then(response => response.json());
+window.gameCatalogRequest?.then(({games}) => {
   // An available game without its own roadmap picture shows its cover from the library.
   document.querySelectorAll('a.cap[href^="games.html?watch="]').forEach(card => {
     const box = card.querySelector(".img");

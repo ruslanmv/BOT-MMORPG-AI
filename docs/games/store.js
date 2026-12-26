@@ -86,12 +86,6 @@
     shot.addEventListener("click", full);
     shot.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); full(); } });
     var rail = el("div", {"class": "rail", role: "group", "aria-label": "Choose a video"});
-    var chapters = el("ol", {"class": "chapters", "aria-label": "Tutorial chapters"});
-    (t ? t.chapters : []).forEach(function (c) {
-      var m = Math.floor(c[0] / 60), s = ("0" + (c[0] % 60)).slice(-2);
-      chapters.appendChild(el("li", {}, [el("button", {type: "button", "data-t": String(c[0])},
-        [el("b", {text: m + ":" + s}), document.createTextNode(" " + c[1])])]));
-    });
     var times = {}, current = null;
     function thumb(m) {
       var kids = [el("img", {loading: "lazy", src: m.poster, "data-fallback": g.cover, alt: "", width: "640", height: "360"})];
@@ -105,13 +99,12 @@
       return b;
     }
     var buttons = media.map(function (m) { var b = thumb(m); rail.appendChild(b); return b; });
-    function pick(m, b, seek) {
+    function pick(m, b) {
       buttons.forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
       if (b && b.scrollIntoView && rail.scrollWidth > rail.clientWidth) b.scrollIntoView({block: "nearest", inline: "nearest"});
       if (current && !video.hidden) times[current] = video.currentTime;  // come back to the same moment later
       if (m.img) {  // a screenshot: same player area, video paused
         video.pause(); video.hidden = true; shot.src = m.img; shot.hidden = false;
-        chapters.style.display = "none";
         return;
       }
       video.hidden = false; shot.hidden = true;
@@ -124,13 +117,11 @@
         cur = m;
         if (m.cc && track.getAttribute("src") !== m.cc) track.setAttribute("src", m.cc);
         captions(!!m.cc);
-        if (times[m.src] && typeof seek !== "number") {
+        if (times[m.src]) {
           var back = times[m.src];
           video.addEventListener("loadedmetadata", function once() { video.removeEventListener("loadedmetadata", once); video.currentTime = back; });
         }
       }
-      chapters.style.display = m.kind === "tutorial" && t && t.chapters.length ? "" : "none";
-      if (typeof seek === "number") { video.currentTime = seek; playClip(); }
     }
     buttons.forEach(function (b, i) {
       b.addEventListener("click", function () { pick(b._m, b); if (!b._m.img) playClip(); });
@@ -138,11 +129,6 @@
         var j = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : -1;
         if (j >= 0 && j < buttons.length) { e.preventDefault(); buttons[j].focus(); }
       });
-    });
-    chapters.addEventListener("click", function (e) {
-      var c = e.target.closest("button[data-t]"); if (!c) return;
-      var tb = buttons.filter(function (x) { return x._m.kind === "tutorial"; })[0];
-      if (tb) pick(tb._m, tb, +c.getAttribute("data-t"));  // chapters belong to the tutorial
     });
     var failure = el("p", {hidden: "", role: "status"});
     video.addEventListener("error", function () {
@@ -200,27 +186,31 @@
     ]);
     var sys = fold(screen, "System requirements", [req]);
 
-    var side = el("aside", {"class": "store-side"}, [
-      el("span", {"class": "badge " + (g.audience === "public" ? "ready" : "test"), style: "position:static", text: g.badge}),
-      
-      el("p", {"class": "pitch", text: g.pitch}),
-      el("div", {"class": "verdict"}, [el("b", {text: g.verdict.headline}), g.verdict.detail ? el("small", {text: g.verdict.detail}) : null]),
-      facts,
-      el("div", {"class": "buy"}, [el("div", {"class": "price", text: "Free"}),
-        g.links.ai ? el("a", {"class": "btn btn-primary", href: g.links.ai, rel: "noopener", text: "Get the AI"}) : null,  // an experiment has no AI to download
-        el("a", {"class": "btn btn-secondary", href: g.links.game, rel: "noopener", text: "Get the game"})])
+    const actions = el("div", {class: "watch-actions"}, [
+      g.links.ai ? el("a", {class: "btn btn-primary", href: g.links.ai, rel: "noopener", text: "Get the AI"}) : null,  // an experiment has no AI to download
+      el("a", {class: "btn btn-secondary", href: g.links.game, rel: "noopener", text: "Get the game"}),
+      shareButton()
     ]);
+    const about = el("details", {class: "about", open: ""}, [
+      el("summary", {}, [
+        el("b", {text: g.verdict.headline}),
+        el("span", {text: g.verdict.detail || ""}),
+        el("span", {class: "badge " + (g.audience === "public" ? "ready" : "test"), text: g.badge})
+      ]),
+      el("p", {class: "pitch", text: g.pitch}),
+      facts
+    ]);
+    const side = el("aside", {class: "store-side", "aria-label": "Up next"});
     var player = el("div", {"class": "player"}, [video, shot, playButton]);
     var store = el("div", {"class": "store", id: g.id === "supertuxkart" ? "stkStore" : "store-" + g.id, "data-game": g.id}, [
       el("div", {"class": "crumbs", role: "navigation", "aria-label": "Breadcrumb"}, [el("a", {href: "games.html#library", text: "Library"}), el("span", {text: " / "}),
         el("span", {"aria-current": "page", text: g.title.split(":")[0]})]),
-      el("div", {"class": "store-media"}, [player, failure, el("h1", {text: g.title}), rail, chapters, perf, sys]),
+      el("div", {"class": "store-media"}, [player, failure, el("h1", {text: g.title}), el("div", {class: "watch-bar"}, [rail, actions]), about, perf, sys]),
       side
     ]);
     var next = el("div", {"class": "next"}, [el("h2", {text: "Up next"})]);
     listed.filter(x => x.id !== g.id).sort((a,b) => Number(b.genre === g.genre) - Number(a.genre === g.genre))
-      .slice(0, 5).forEach(x => next.appendChild(card(x)));
-    side.prepend(side.querySelector(".buy"));
+      .slice(0, 9).forEach(x => next.appendChild(card(x)));
     side.appendChild(next);
     holder.querySelector(".section-inner").replaceChildren(store);
     document.title = g.title + " | BOT-MMORPG-AI";
@@ -245,6 +235,17 @@
     }
   }
 
+
+  function shareButton() {
+    const button = el("button", {type: "button", class: "btn btn-secondary share", text: "Share"});
+    button.onclick = () => {
+      if (navigator.share) { navigator.share({title: document.title, url: location.href}).catch(() => {}); return; }
+      const say = text => { button.textContent = text; setTimeout(() => { button.textContent = "Share"; }, 1800); };
+      if (navigator.clipboard) navigator.clipboard.writeText(location.href).then(() => say("Link copied"), () => say("Copy failed"));
+      else say("Copy failed");
+    };
+    return button;
+  }
 
   const runnable = new Set(Array.from(document.querySelectorAll("#runShelf article"), a => a.dataset.store));
   let listed;
