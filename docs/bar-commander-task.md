@@ -38,3 +38,21 @@ Honest label: **"our own bot: rules + numbers learned from practice matches"**.
   mines; (2) too many solar panels early (930 metal) while a 50-metal mine pays for itself in about 20 seconds;
   (3) attacks started again seconds after a retreat; (4) wrecks were not collected.
 - After that, one of three openings beat BARb medium on seed 2 in 12.0 minutes. One win is not a result: practice decides.
+
+## Practice notes (2026-12-26, practice seeds only; the final has not been run)
+What each idea did against BARb medium. Eight wars is a small sample: a difference of one or two wins means nothing.
+
+| Idea | Won | What we learned |
+|---|---|---|
+| Tanks only | 0 of 15 | The medium AI trades better in fights; many of our mines fall to its scouts |
+| 10 bombers at the enemy commander (search, 6 rounds) | best set 7 of 12 | Winning = removing the commander, not the army |
+| More builders and energy | 2 of 8 and 2 of 8 | No help |
+| Bombs held until the commander is seen, flight round the map edge, scout flies along | 3-4 of 8 | Planes arrive together now; one pass of 8 is too weak |
+| Gunships (8 to 20 planned; 16 and 20 tested) | 1 of 16 | Cheaper, but shot down before they finish |
+| **14 bombers** | 4 of 8 | All 4 strikes worked; the losses came before the bombers were ready |
+| 14 bombers, fewer tanks | 4 of 8 | 2 of 6 strikes failed |
+| More gun towers and energy with it | 0 of 8 | No strike was ever ready in time |
+
+Against BARb easy: 3 of 3. Against BARb hard: 2 of 3 at first, then 0 of 6, so the early wins were luck.
+Practice wars stopped at 20 minutes, the final allows 30: the next search uses full 30-minute wars.
+
