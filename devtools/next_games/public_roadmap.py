@@ -233,7 +233,10 @@ def build_site() -> dict:
     img.mkdir(parents=True)
     for f in (OUT / "img").glob("*.jpg"):
         shutil.copyfile(f, img / f.name)
+    import roadmap_site
+
     (DOCS / "roadmap.html").write_text(site_page(doc), encoding="utf-8")
+    (DOCS / "planned.html").write_text(roadmap_site.planned_page(doc), encoding="utf-8")
     update_home(doc)
     return doc
 
