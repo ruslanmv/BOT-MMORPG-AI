@@ -293,7 +293,8 @@ class Shooter:
         self.red_since, self.levelled = None, False
         self.round_t, self.no_bar, self.last_t = 0.0, 0, 0.0
         self.last_rgb, self.last_view, self.gap_s, self.new_at, self.swing = None, None, 0.05, time.perf_counter(), 0.0
-        self.map, self.front = Map(), None
+        self.map, self.front, self.fought = Map(), None, False
+        self.peek, self.peek_t = None, 0.0
         self.new_round()
 
     def new_round(self):
@@ -386,11 +387,12 @@ class Shooter:
             if s.enemy():
                 if s.sure >= self.p["sure"] and s.n >= 3:
                     self.lost = (x, z, t)
-                    self.front = (x, z)  # remember for the next rounds where they come from
             elif self.lead is None or t - self.lead[2] > 1.5 or math.hypot(x, z) > math.hypot(*self.lead[:2]) - 2:  # the one in front
                 if self.lead and 0.2 < t - self.lead[2] < 9 or self.heading is None:
                     self.heading = math.degrees(math.atan2(x, z)) if math.hypot(x, z) > 4 else self.heading
                 self.lead = (x, z, t)
+                if not self.fought and math.hypot(x, z) > max(8, math.hypot(*(self.front or (0, 0)))):
+                    self.front = (x, z)  # for the next rounds: the team went that way
 
     # -- the rule ------------------------------------------------------------------------------------------------
     def step(self, rgb, t):
@@ -490,6 +492,7 @@ class Shooter:
         sure = s.n >= p["votes"] and s.vote >= p["enemy_vote"]
         if off < max(p["aim_ok"], 0.004 * s.dist) and sure and not friend and self.trigger.ready(t) and late < 0.2 and self.swing < 150:
             self.trigger.shoot(t)
+            self.front, self.fought = self.map.place(s.yaw, s.dist), True  # for the next rounds: here they come from
             return "shoot", True
         return "friend in the way" if friend else "aim", False
 
@@ -521,6 +524,13 @@ class Shooter:
         if t >= self.plan_t or not self.path:
             self.plan_t = t + 0.6
             self.path = m.way(goal, self.heading) or m.way(None, None)
+            end = self.path[-1] if self.path and goal is None else None
+            if end and (self.peek is None or math.dist(end, self.peek) > 2.5):
+                self.peek, self.peek_t = end, t  # a new corner to look at
+            elif end and (t - self.peek_t > 1.5 + 0.6 * len(self.path) or math.hypot(end[0] - m.x, end[1] - m.z) < 1.6):
+                m.tick_off(self.peek)
+                m.tick_off(end)
+                self.peek = None
         while self.path and math.hypot(self.path[0][0] - m.x, self.path[0][1] - m.z) < 0.9:
             self.path.pop(0)
         if not self.path:

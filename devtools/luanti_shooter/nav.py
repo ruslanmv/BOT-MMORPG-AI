@@ -115,6 +115,11 @@ class Map:
             if 0 <= i < N and 0 <= j < N:
                 self.score[i, j], self.known[i, j] = -4.0, True
 
+    def tick_off(self, place):
+        """We went to look there (or could not get there): not interesting any more."""
+        i, j = self.cell(*place)
+        self.known[max(0, i - 1) : i + 2, max(0, j - 1) : j + 2] = True
+
     # -- where to go -----------------------------------------------------------------------------------------------
     def way(self, goal=None, toward=None, reach=45):
         """List of places (x, z) from here to the goal; without a goal: to the best place at the edge of what we know."""
