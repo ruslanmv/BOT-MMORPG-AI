@@ -153,3 +153,21 @@ Two faults in the tests above, found by the review and corrected:
 
 The eyes' check now also reports missed and invented open ways separately, because a missed one costs far more.
 
+### Eyes trained on all 60 mazes, and back into the game (2026-12-26)
+On the 10 check mazes (32001-32010, never trained on, 490 places): it recognised **every place** (first match right
+490 of 490), missed 0.05% of the open ways, invented none, and judged near walls to 20 cm.
+With those real pictures but simulated walking (10 tries per maze; the destination picture itself never seen again):
+
+| | With its map | Same eyes, no map |
+|---|---|---|
+| Reached the destination | 99 of 100 | 79 of 100 |
+| With a blocked way | 90 of 91 | 68 of 91 |
+| ... of the runs that met the blocked way | 20 of 21 | 30 of 52 |
+
+**Inside the game** (training maze 31101, 85 seconds, real walking): 18 places visited, 18 places on its map, no
+mix-up, every move ended where it believed, 0.18 m off the middle on average (first run: 0.96 m, 12 places for 8).
+This maze was among the development seeds and no destination was reached in that time, so it shows that walking and
+mapping work, not yet that it finds places. The practice mazes (33001 and up) test that next.
+
+Walking by key is exact: holding W for the time meant for 3.0 m gave 3.02 to 3.10 m (six tries).
+
