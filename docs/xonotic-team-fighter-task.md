@@ -56,7 +56,7 @@ Also reported: deaths, the same seat played by the game's own bot, and all three
 - 2026-12-26 12:18, **the first eyes (player A) are too weak**: trained on 5000 pictures of the training arenas, checked on 800 pictures of catharsis and glowplant.
   Enemies found 102 of 149, allies 15 of 169, side mixed up 58 times, 367 of 571 answers where nobody stands. On the training arenas: 934 of 1015 enemies, 274 of 350
   allies, 1930 of 3248 answers with nobody there. Few allies were in the recordings. The new clips have more matches, both sides and unbroken time; A is checked again on them.
-- 2026-12-26 13:30, **found: the boxes were beside the fighters**. The window was filmed at the 10 pictures a second that we play with, and each step on the way held one
+- 2026-12-26 13:17, **found: the boxes were beside the fighters**. The window was filmed at the 10 pictures a second that we play with, and each step on the way held one
   picture back, so a picture was about 0.24 s old when it arrived (measured in all 8 clips by where the team colour is). Labels, and the aim, belonged to a later moment.
   This also spoiled the training of the first eyes (player A), so their weak result says little about that network. Now: filmed at 60 a second, only the newest picture is
   used (about 0.05 s old, one clip), and `learn.py` measures the age of each clip and gives every picture the boxes of its own moment. Checked by eye on 12 pictures.
