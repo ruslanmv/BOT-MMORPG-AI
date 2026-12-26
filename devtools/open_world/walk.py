@@ -58,6 +58,9 @@ def find_place(g, seed, version=1):
     for cx, cz in [(0, 0), (260, 0), (0, 260), (-260, 0), (0, -260), (400, 400), (-400, -400)]:  # fmt: skip
         s = g.cmd("surface", x=cx, z=cz, r=R, y0=-4, y1=76, timeout=150)
         h = np.array(s["heights"], int).reshape(2 * R + 1, 2 * R + 1)  # h[z, x]
+        h[
+            h >= 75
+        ] = -1  # the map was read up to height 76: a top there is a taller mountain, not a plateau
         good = np.argwhere((h >= 1) & (h <= 70))
         if len(good) < 2000:
             continue
