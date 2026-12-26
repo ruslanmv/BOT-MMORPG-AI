@@ -1,0 +1,513 @@
+{
+ "schema": "reference-audit.v1",
+ "target_games": 100,
+ "packages": 27,
+ "smoke_passed": 27,
+ "smoke_failed": 0,
+ "distinct_games": 23,
+ "games": [
+  "armagetron-advanced",
+  "carracing",
+  "crafter",
+  "endless-sky",
+  "flare",
+  "flightgear",
+  "google-research-football",
+  "highway-env",
+  "knights-archers-zombies",
+  "luanti",
+  "lunarlander",
+  "metadrive",
+  "miniworld",
+  "mujoco-humanoid",
+  "nethack",
+  "openarena",
+  "openttd",
+  "supertux",
+  "supertuxkart",
+  "veloren",
+  "vizdoom",
+  "widelands",
+  "xonotic"
+ ],
+ "runnable_games": 4,
+ "runnable": [
+  "carracing",
+  "flightgear",
+  "miniworld",
+  "supertuxkart"
+ ],
+ "public_games": 5,
+ "manifest_game_id_custom": 26,
+ "provenance_unknown": {
+  "plan_hash": 1,
+  "split_id": 0,
+  "dataset_id": 0,
+  "training_job": 27,
+  "code_revision": 27,
+  "environment": 27,
+  "resources": 27
+ },
+ "rows": [
+  {
+   "repo": "ruslanmv/autoteach-armagetron-phase",
+   "audience": "dev",
+   "kind": "watch",
+   "game": "armagetron-advanced",
+   "game_source": "catalog",
+   "smoke": "pass",
+   "play_verdict": null,
+   "controller": null,
+   "manifest_game_id": "custom",
+   "provenance_unknown": [
+    "training_job",
+    "code_revision",
+    "environment",
+    "resources"
+   ]
+  },
+  {
+   "repo": "ruslanmv/autoteach-carracing-play",
+   "audience": "dev",
+   "kind": "runnable",
+   "game": "carracing",
+   "game_source": "catalog",
+   "smoke": "pass",
+   "play_verdict": "PASS",
+   "controller": "hybrid",
+   "manifest_game_id": "custom",
+   "provenance_unknown": [
+    "training_job",
+    "code_revision",
+    "environment",
+    "resources"
+   ]
+  },
+  {
+   "repo": "ruslanmv/autoteach-carracing-road",
+   "audience": "dev",
+   "kind": "watch",
+   "game": "carracing",
+   "game_source": "catalog",
+   "smoke": "pass",
+   "play_verdict": null,
+   "controller": null,
+   "manifest_game_id": "custom",
+   "provenance_unknown": [
+    "training_job",
+    "code_revision",
+    "environment",
+    "resources"
+   ]
+  },
+  {
+   "repo": "ruslanmv/autoteach-crafter-facing",
+   "audience": "dev",
+   "kind": "watch",
+   "game": "crafter",
+   "game_source": "catalog",
+   "smoke": "pass",
+   "play_verdict": null,
+   "controller": null,
+   "manifest_game_id": "custom",
+   "provenance_unknown": [
+    "training_job",
+    "code_revision",
+    "environment",
+    "resources"
+   ]
+  },
+  {
+   "repo": "ruslanmv/autoteach-endless-sky-screens",
+   "audience": "dev",
+   "kind": "watch",
+   "game": "endless-sky",
+   "game_source": "catalog",
+   "smoke": "pass",
+   "play_verdict": null,
+   "controller": null,
+   "manifest_game_id": "custom",
+   "provenance_unknown": [
+    "training_job",
+    "code_revision",
+    "environment",
+    "resources"
+   ]
+  },
+  {
+   "repo": "ruslanmv/autoteach-flare-screens",
+   "audience": "dev",
+   "kind": "watch",
+   "game": "flare",
+   "game_source": "catalog",
+   "smoke": "pass",
+   "play_verdict": null,
+   "controller": null,
+   "manifest_game_id": "custom",
+   "provenance_unknown": [
+    "training_job",
+    "code_revision",
+    "environment",
+    "resources"
+   ]
+  },
+  {
+   "repo": "ruslanmv/autoteach-flightgear-bank",
+   "audience": "public",
+   "kind": "watch",
+   "game": "flightgear",
+   "game_source": "catalog",
+   "smoke": "pass",
+   "play_verdict": null,
+   "controller": null,
+   "manifest_game_id": "custom",
+   "provenance_unknown": [
+    "training_job",
+    "code_revision",
+    "environment",
+    "resources"
+   ]
+  },
+  {
+   "repo": "ruslanmv/autoteach-flightgear-play",
+   "audience": "public",
+   "kind": "runnable",
+   "game": "flightgear",
+   "game_source": "catalog",
+   "smoke": "pass",
+   "play_verdict": "PASS",
+   "controller": "hybrid",
+   "manifest_game_id": "custom",
+   "provenance_unknown": [
+    "training_job",
+    "code_revision",
+    "environment",
+    "resources"
+   ]
+  },
+  {
+   "repo": "ruslanmv/autoteach-gfootball-ball",
+   "audience": "public",
+   "kind": "watch",
+   "game": "google-research-football",
+   "game_source": "catalog",
+   "smoke": "pass",
+   "play_verdict": null,
+   "controller": null,
+   "manifest_game_id": "custom",
+   "provenance_unknown": [
+    "training_job",
+    "code_revision",
+    "environment",
+    "resources"
+   ]
+  },
+  {
+   "repo": "ruslanmv/autoteach-highway-lanes",
+   "audience": "dev",
+   "kind": "watch",
+   "game": "highway-env",
+   "game_source": "catalog",
+   "smoke": "pass",
+   "play_verdict": null,
+   "controller": null,
+   "manifest_game_id": "custom",
+   "provenance_unknown": [
+    "training_job",
+    "code_revision",
+    "environment",
+    "resources"
+   ]
+  },
+  {
+   "repo": "ruslanmv/autoteach-kaz-danger",
+   "audience": "dev",
+   "kind": "watch",
+   "game": "knights-archers-zombies",
+   "game_source": "catalog",
+   "smoke": "pass",
+   "play_verdict": null,
+   "controller": null,
+   "manifest_game_id": "custom",
+   "provenance_unknown": [
+    "training_job",
+    "code_revision",
+    "environment",
+    "resources"
+   ]
+  },
+  {
+   "repo": "ruslanmv/autoteach-luanti-look",
+   "audience": "dev",
+   "kind": "watch",
+   "game": "luanti",
+   "game_source": "catalog",
+   "smoke": "pass",
+   "play_verdict": null,
+   "controller": null,
+   "manifest_game_id": "custom",
+   "provenance_unknown": [
+    "training_job",
+    "code_revision",
+    "environment",
+    "resources"
+   ]
+  },
+  {
+   "repo": "ruslanmv/autoteach-lunar-pad",
+   "audience": "dev",
+   "kind": "watch",
+   "game": "lunarlander",
+   "game_source": "catalog",
+   "smoke": "pass",
+   "play_verdict": null,
+   "controller": null,
+   "manifest_game_id": "custom",
+   "provenance_unknown": [
+    "training_job",
+    "code_revision",
+    "environment",
+    "resources"
+   ]
+  },
+  {
+   "repo": "ruslanmv/autoteach-metadrive-traffic",
+   "audience": "dev",
+   "kind": "watch",
+   "game": "metadrive",
+   "game_source": "catalog",
+   "smoke": "pass",
+   "play_verdict": null,
+   "controller": null,
+   "manifest_game_id": "custom",
+   "provenance_unknown": [
+    "training_job",
+    "code_revision",
+    "environment",
+    "resources"
+   ]
+  },
+  {
+   "repo": "ruslanmv/autoteach-miniworld-box",
+   "audience": "dev",
+   "kind": "watch",
+   "game": "miniworld",
+   "game_source": "catalog",
+   "smoke": "pass",
+   "play_verdict": null,
+   "controller": null,
+   "manifest_game_id": "custom",
+   "provenance_unknown": [
+    "training_job",
+    "code_revision",
+    "environment",
+    "resources"
+   ]
+  },
+  {
+   "repo": "ruslanmv/autoteach-miniworld-play",
+   "audience": "dev",
+   "kind": "runnable",
+   "game": "miniworld",
+   "game_source": "catalog",
+   "smoke": "pass",
+   "play_verdict": "PASS",
+   "controller": "hybrid",
+   "manifest_game_id": "custom",
+   "provenance_unknown": [
+    "training_job",
+    "code_revision",
+    "environment",
+    "resources"
+   ]
+  },
+  {
+   "repo": "ruslanmv/autoteach-mujoco-pose",
+   "audience": "dev",
+   "kind": "watch",
+   "game": "mujoco-humanoid",
+   "game_source": "catalog",
+   "smoke": "pass",
+   "play_verdict": null,
+   "controller": null,
+   "manifest_game_id": "custom",
+   "provenance_unknown": [
+    "training_job",
+    "code_revision",
+    "environment",
+    "resources"
+   ]
+  },
+  {
+   "repo": "ruslanmv/autoteach-nethack-neighbours",
+   "audience": "dev",
+   "kind": "watch",
+   "game": "nethack",
+   "game_source": "catalog",
+   "smoke": "pass",
+   "play_verdict": null,
+   "controller": null,
+   "manifest_game_id": "custom",
+   "provenance_unknown": [
+    "training_job",
+    "code_revision",
+    "environment",
+    "resources"
+   ]
+  },
+  {
+   "repo": "ruslanmv/autoteach-openarena-arena",
+   "audience": "dev",
+   "kind": "watch",
+   "game": "openarena",
+   "game_source": "catalog",
+   "smoke": "pass",
+   "play_verdict": null,
+   "controller": null,
+   "manifest_game_id": "custom",
+   "provenance_unknown": [
+    "training_job",
+    "code_revision",
+    "environment",
+    "resources"
+   ]
+  },
+  {
+   "repo": "ruslanmv/autoteach-openttd-climate",
+   "audience": "dev",
+   "kind": "watch",
+   "game": "openttd",
+   "game_source": "catalog",
+   "smoke": "pass",
+   "play_verdict": null,
+   "controller": null,
+   "manifest_game_id": "custom",
+   "provenance_unknown": [
+    "training_job",
+    "code_revision",
+    "environment",
+    "resources"
+   ]
+  },
+  {
+   "repo": "ruslanmv/autoteach-supertux-world",
+   "audience": "dev",
+   "kind": "watch",
+   "game": "supertux",
+   "game_source": "catalog",
+   "smoke": "pass",
+   "play_verdict": null,
+   "controller": null,
+   "manifest_game_id": "custom",
+   "provenance_unknown": [
+    "training_job",
+    "code_revision",
+    "environment",
+    "resources"
+   ]
+  },
+  {
+   "repo": "ruslanmv/autoteach-supertuxkart-karts",
+   "audience": "public",
+   "kind": "watch",
+   "game": "supertuxkart",
+   "game_source": "catalog",
+   "smoke": "pass",
+   "play_verdict": null,
+   "controller": null,
+   "manifest_game_id": "custom",
+   "provenance_unknown": [
+    "training_job",
+    "code_revision",
+    "environment",
+    "resources"
+   ]
+  },
+  {
+   "repo": "ruslanmv/autoteach-supertuxkart-play",
+   "audience": "public",
+   "kind": "runnable",
+   "game": "supertuxkart",
+   "game_source": "catalog",
+   "smoke": "pass",
+   "play_verdict": "PASS",
+   "controller": "learned",
+   "manifest_game_id": "supertuxkart",
+   "provenance_unknown": [
+    "plan_hash",
+    "training_job",
+    "code_revision",
+    "environment",
+    "resources"
+   ]
+  },
+  {
+   "repo": "ruslanmv/autoteach-veloren-time",
+   "audience": "public",
+   "kind": "watch",
+   "game": "veloren",
+   "game_source": "catalog",
+   "smoke": "pass",
+   "play_verdict": null,
+   "controller": null,
+   "manifest_game_id": "custom",
+   "provenance_unknown": [
+    "training_job",
+    "code_revision",
+    "environment",
+    "resources"
+   ]
+  },
+  {
+   "repo": "ruslanmv/autoteach-vizdoom-monster",
+   "audience": "dev",
+   "kind": "watch",
+   "game": "vizdoom",
+   "game_source": "catalog",
+   "smoke": "pass",
+   "play_verdict": null,
+   "controller": null,
+   "manifest_game_id": "custom",
+   "provenance_unknown": [
+    "training_job",
+    "code_revision",
+    "environment",
+    "resources"
+   ]
+  },
+  {
+   "repo": "ruslanmv/autoteach-widelands-world",
+   "audience": "dev",
+   "kind": "watch",
+   "game": "widelands",
+   "game_source": "catalog",
+   "smoke": "pass",
+   "play_verdict": null,
+   "controller": null,
+   "manifest_game_id": "custom",
+   "provenance_unknown": [
+    "training_job",
+    "code_revision",
+    "environment",
+    "resources"
+   ]
+  },
+  {
+   "repo": "ruslanmv/autoteach-xonotic-arena",
+   "audience": "public",
+   "kind": "watch",
+   "game": "xonotic",
+   "game_source": "catalog",
+   "smoke": "pass",
+   "play_verdict": null,
+   "controller": null,
+   "manifest_game_id": "custom",
+   "provenance_unknown": [
+    "training_job",
+    "code_revision",
+    "environment",
+    "resources"
+   ]
+  }
+ ]
+}

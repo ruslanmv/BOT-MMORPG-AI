@@ -142,3 +142,8 @@ before any run.
   End-to-end check like a player: store download (approved, Official) → playable (learned) → ▶ Play drove
   snowmountain in a 1280x720 window and finished the lap. Website: Runnable shelf card + store page.
   Next: the new tutorial with AI Video Studio.
+- **Tutorial material (2026-12-23):** clean 30 fps capture by `devtools/showcase/stk_clean_capture.py` (the game in
+  1/30 s steps, the approved pilot deciding every 3rd frame as in its test): a full lap of snowmountain in 84.5 s,
+  passes AI Video Studio's `check-presentation` (150/135). Uploaded to `bot-mmorpg-ai-videos/presentation/` with the
+  evidence video; the Studio session has been told. The tutorial itself is made by AI Video Studio and approved by
+  the owner.

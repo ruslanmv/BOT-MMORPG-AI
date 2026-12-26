@@ -33,10 +33,11 @@ import cr_drive as crd  # noqa: E402
 from bot_mmorpg.plugins import gameplay as gp  # noqa: E402
 
 SCHEMA = "play-events.v1"
+SMOOTH_V2 = {"previous_weight": 0.7, "max_step": 0.05}  # frozen before the v2 finals
 GAME_STEPS_PER_S = 50  # CarRacing runs at 50 steps per second of game time
 
 
-def decide(student: crd.Student, image) -> Dict[str, Any]:
+def decide(student: crd.Student, image, smooth: dict = None) -> Dict[str, Any]:
     """The student's decision with its confidence (same picture path as Student.steer)."""
     import numpy as np
     from PIL import Image
@@ -49,7 +50,12 @@ def decide(student: crd.Student, image) -> Dict[str, Any]:
         p = student.torch.softmax(student.model(t)[0], 0).tolist()
     k = int(max(range(len(p)), key=p.__getitem__))
     cls = student.classes[k]
-    return {"steer": crd.STEER_BINS[cls], "class": cls, "confidence": round(p[k], 4),
+    steer = student.bins[cls]
+    if smooth is not None:  # v2: classes blended by confidence, then eased (cr_drive student_smooth)
+        wanted = float(sum(v * student.bins[c] for v, c in zip(p, student.classes)))
+        steer = smooth["steer"] = crd.smooth_steer(
+            smooth["steer"], wanted, smooth["previous_weight"], smooth["max_step"], 0.0)
+    return {"steer": steer, "class": cls, "confidence": round(p[k], 4),
             "probabilities": {c: round(v, 4) for c, v in zip(student.classes, p)}}  # fmt: skip
 
 
@@ -62,10 +68,11 @@ def run(args) -> dict:
     for k, seed in enumerate(crd.parse_seeds(args.seeds)):
         rows: List[dict] = []
         ad.video = [] if (args.video and k == 0) else None
+        smooth = {"steer": 0.0, **SMOOTH_V2} if args.smooth else None
 
         def pol(obs: gp.Observation) -> Dict[str, float]:
             st = ad.status()
-            d = decide(student, obs.image)
+            d = decide(student, obs.image, smooth)
             action = {"steer": d["steer"], **crd.speed_rule(obs.info["speed"])}
             rows.append({"schema": SCHEMA, "kind": "decision", "step": obs.frame_id,
                          "t_game": round(obs.frame_id / GAME_STEPS_PER_S, 3), "action": action,
@@ -197,6 +204,7 @@ def main(argv=None) -> int:
     r.add_argument("--seeds", required=True)
     r.add_argument("--out", required=True)
     r.add_argument("--video")
+    r.add_argument("--smooth", action="store_true", help="v2 smooth steering (frozen settings)")
     k = sub.add_parser("package")
     k.add_argument("--bundle", required=True)
     k.add_argument(

@@ -152,3 +152,45 @@ Select on design data, freeze before the one final test and retain negative resu
 Never reopen the closed kart trial or silently replace a published model. A failed
 transfer keeps the previous base and the scratch recipe available. A successful one is
 a new version for review. Record how many unseen games benefited and which regressed.
+
+## Claude Code verification (2026-12-23, branch claude/brave-tesla-anes7c with #194 merged)
+
+Environment: Python 3.11.18, torch 2.15.0, torchvision 0.29.2, 4 vCPU, `OMP_NUM_THREADS=MKL_NUM_THREADS=2`, no GPU.
+
+- **Focused tests:** `tests/unit/test_autoteach_lite.py` + `tests/test_autoteach_runner.py`: 19 passed.
+- **Probe:** `devtools/benchmark_autoteach_lite.py --device cpu`: 28 windows, max abs logit error 0.0, median
+  full 282.4 ms vs cached 71.0 ms (random weights, this CPU).
+- **Full suite:** first run 996 passed, 4 skipped, **1 failed**: `test_versioned_models_pytorch_carries_the_same_fix`.
+  #194 changed `src/bot_mmorpg/scripts/models_pytorch.py` but not `versions/0.01/models_pytorch.py`, the copy the
+  packaged app imports. **Fixed** by syncing the copy (the existing test is the regression test).
+- **Lint:** ruff 0.15.0 check + format pass on `src/ tests/` and the new devtools files.
+- **Matched peak RSS / wall time on real recordings** (`devtools/benchmark_autoteach_memory.py`; each mode in its own
+  fresh process, same recordings, same seed 7, effort quick, through `train_from_sim.py --compact-batches`, which is
+  opt-in and off by default):
+
+  | Recording | Frames | Mode | Peak RSS | Wall | Held-out macro-F1 / accuracy |
+  |---|---|---|---|---|---|
+  | ViZDoom (160x120) | 3,472 | eager | 1,795 MiB | 180.8 s | 0.9199 / 0.9288 |
+  | | | **compact** | **1,153 MiB (-36%)** | 172.5 s (-5%) | **0.9199 / 0.9288 (identical)** |
+  | Luanti (224x126) | 3,416 | eager | 2,278 MiB | 260.9 s | 0.6337 / 0.7574 |
+  | | | **compact** | **1,342 MiB (-41%)** | 234.9 s (-10%) | **0.6337 / 0.7574 (identical)** |
+
+  Files: `docs/autoteach-lite-results/{vizdoom,luanti}.json`. Two recordings, one seed each; the saving grows with
+  frame size, as the storage calculation predicts. Compact batches stay opt-in.
+- **Not done here (honest):** CUDA parity (no GPU in this sandbox) and cached-inference replay through a *trained*
+  EfficientNet-LSTM checkpoint (no such checkpoint exists among the approved models; all are single-frame
+  MobileNetV3 classifiers or the Kart Pilot). Both stay open before any live use of `EfficientNetWindow`.
+
+## Reference audit (2026-12-23)
+
+`devtools/intelligence_lab/reference_audit.py` on every approved model, downloaded at its pinned revision
+(public summary: `docs/autoteach-lite-results/reference-audit-2026-12-23.json`):
+
+- **27 packages, 27 pass** the offline check (classifiers via `reference_check`; the two-input Kart Pilot via its own
+  controller check). All weights match the approved digests.
+- **23 distinct games**; **4 runnable** (the AI plays, play package PASS): CarRacing, FlightGear, Miniworld,
+  SuperTuxKart. 5 games have public models. **Toward the 100 runnable references: 4.**
+- **Gaps found:** 26 of 27 manifests say `game_id: custom` (the game is known only from the catalog), and none record
+  the training job, code revision, environment or resources. From now on `train_from_sim.py` writes a
+  `training-provenance.v1` record (game, recordings fingerprint, seed, code revision, software, CPU/RAM, wall time,
+  peak RSS, $0) to `<data-root>/premium/provenance/`. Older models keep "unknown"; nothing is back-filled by guessing.

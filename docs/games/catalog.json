@@ -100,7 +100,7 @@
           "label": "🔬 Test clip",
           "sub": "1:00 · new track",
           "src": "videos/supertuxkart-demo.mp4",
-          "poster": "videos/supertuxkart-demo.gif",
+          "poster": "videos/supertuxkart-demo.jpg",
           "duration": "1:00",
           "local": true
         }
@@ -445,7 +445,8 @@
         "images/gallery/gfootball-ball-1.jpg",
         "images/gallery/gfootball-ball-2.jpg",
         "images/gallery/gfootball-ball-3.jpg"
-      ]
+      ],
+      "cover_small": "images/catalog/640/gfootball.webp"
     },
     {
       "id": "xonotic-arena",
@@ -691,9 +692,51 @@
           "sub": "the AI on new levels",
           "poster": "images/catalog/flightgear-play.jpg",
           "src": "autoteach-flightgear-play.mp4"
+        },
+        {
+          "kind": "tutorial",
+          "label": "🎓 Tutorial",
+          "sub": "how the AI flies"
         }
       ],
-      "tutorial": null,
+      "tutorial": {
+        "title": "Can AI Learn to Fly a Plane?",
+        "video": "tutorials/autoteach-flightgear-play/tutorial-16x9.mp4",
+        "video_sha256": "a183ff93cf3a6e017d2a8768c2d69ff8ac37c6dbaf755fdcfe11f2f8d04256a2",
+        "duration": "2:16",
+        "thumbnail": "tutorials/autoteach-flightgear-play/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-flightgear-play/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A real game"
+          ],
+          [
+            21,
+            "How it plays"
+          ],
+          [
+            52,
+            "Back to the game"
+          ],
+          [
+            75,
+            "The final test"
+          ],
+          [
+            104,
+            "Honest limits"
+          ],
+          [
+            126,
+            "Try it free"
+          ]
+        ],
+        "short": "tutorials/autoteach-flightgear-play/tutorial-9x16.mp4",
+        "short_duration": "2:16",
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template play-1",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our published AI pilot flies the plane live in FlightGear on the owner's PC (only the ailerons are learned; a height hold works the elevator; scripted gusts force the controls 2 s of every 8); real game footage, no replay"
+      },
       "listed": true,
       "screenshots": [],
       "kind": "runnable"
@@ -762,16 +805,58 @@
       ],
       "media": [
         {
+          "kind": "clean",
+          "label": "🎬 Clean capture",
+          "sub": "no overlay",
+          "src": "presentation/autoteach-supertuxkart-play.mp4",
+          "poster": "images/catalog/supertuxkart-play.jpg"
+        },
+        {
           "kind": "evidence",
           "label": "🔬 Test clip",
-          "sub": "a full lap on a new track",
+          "sub": "the AI on new levels",
           "poster": "images/catalog/supertuxkart-play.jpg",
-          "src": "https://huggingface.co/ruslanmv/autoteach-supertuxkart-play/resolve/main/evidence.mp4",
-          "abs": true,
-          "duration": "1:00"
+          "src": "autoteach-supertuxkart-play.mp4"
         }
       ],
-      "tutorial": null,
+      "tutorial": {
+        "title": "Can AI Drive a Lap It Never Saw?",
+        "video": "tutorials/autoteach-supertuxkart-play/tutorial-16x9.mp4",
+        "video_sha256": "a291c6c43e06f88c7694d26a358ff4f1ec58ec374e9b5f605f8036d38fad7e15",
+        "duration": "2:06",
+        "thumbnail": "tutorials/autoteach-supertuxkart-play/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-supertuxkart-play/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A real game"
+          ],
+          [
+            32,
+            "How it plays"
+          ],
+          [
+            54,
+            "Back to the game"
+          ],
+          [
+            66,
+            "The final test"
+          ],
+          [
+            99,
+            "Honest limits"
+          ],
+          [
+            116,
+            "Try it free"
+          ]
+        ],
+        "short": "tutorials/autoteach-supertuxkart-play/tutorial-9x16.mp4",
+        "short_duration": "2:06",
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template play-1",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our AI (BOT-MMORPG-AI's frozen Kart Pilot) really drives: it steers from the 3D picture and a minimap; the speed is a simple shared rule; filmed lap of snowmountain, a final-test track"
+      },
       "listed": true,
       "screenshots": [
         "images/gallery/supertuxkart-play-1.jpg",
@@ -779,7 +864,572 @@
         "images/gallery/supertuxkart-play-3.jpg",
         "images/gallery/supertuxkart-play-4.jpg"
       ],
-      "kind": "runnable"
+      "kind": "runnable",
+      "cover_small": "images/catalog/640/supertuxkart-play.webp"
+    },
+    {
+      "id": "connectx-bot",
+      "repo": "ruslanmv/autoteach-connectx-bot",
+      "audience": "public",
+      "badge": "🎮 Runnable",
+      "genre": "puzzle",
+      "title": "ConnectX (the bot plays Connect Four)",
+      "cover": "images/catalog/connectx-bot.jpg",
+      "card_line": "A bot that plays Connect Four to win: it looks ahead and blocks every four in a row.",
+      "score_line": "won 99/100 new games vs Kaggle's negamax (100/100 vs random)",
+      "pitch": "Connect Four from Kaggle's free game engine. Our bot looks ahead as many moves as it can in under a second.",
+      "verdict": {
+        "headline": "99 / 100 games",
+        "detail": "won 99 of 100 new games against Kaggle's negamax bot, and 100 of 100 against random",
+        "note": "(a real final test on new games, run once; it is a hand-written bot, see the model card)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Plays Connect Four by itself: looks ahead (search), takes every win, blocks every four in a row."
+        ],
+        [
+          "Honest test",
+          "100 new games vs negamax: 99 won. 100 vs random: 100 won. Rule: at least 80% and 95%."
+        ],
+        [
+          "What it is",
+          "A hand-written bot (rules and search), not a trained network."
+        ],
+        [
+          "Runs on",
+          "Your PC, offline, next to the game (Python + kaggle-environments)."
+        ],
+        [
+          "Game",
+          "Kaggle Environments · free · open source · Apache-2.0"
+        ]
+      ],
+      "tags": [
+        "Runnable",
+        "Bot",
+        "Puzzle",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-connectx-bot",
+        "game": "https://github.com/Kaggle/kaggle-environments"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/connectx-bot.jpg",
+          "src": "autoteach-connectx-bot.mp4"
+        },
+        {
+          "kind": "tutorial",
+          "label": "🎓 Tutorial",
+          "sub": "how it works"
+        }
+      ],
+      "tutorial": {
+        "title": "Can My AI Beat the Negamax Bot at ConnectX?",
+        "video": "tutorials/bot-connectx/tutorial-16x9.mp4",
+        "video_sha256": "7abcfd81f3cdcfabd74abf56479d29cd6cf13a1cabcb891f1ecdf5b2361d085e",
+        "duration": "1:22",
+        "thumbnail": "tutorials/bot-connectx/thumbnail.jpg",
+        "captions_vtt": "tutorials/bot-connectx/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A real game"
+          ],
+          [
+            22,
+            "The challenge"
+          ],
+          [
+            38,
+            "The final test"
+          ],
+          [
+            55,
+            "Back to the game"
+          ],
+          [
+            66,
+            "Honest limits"
+          ]
+        ],
+        "short": "tutorials/bot-connectx/tutorial-9x16.mp4",
+        "short_duration": "1:22",
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; real final-test game(s) from the game's official replay viewer; our bot is Player 1, playing the game's built-in bots."
+      },
+      "listed": true,
+      "screenshots": [],
+      "cover_small": "images/catalog/640/connectx-bot.webp"
+    },
+    {
+      "id": "planet-wars-bot",
+      "repo": "ruslanmv/autoteach-planet-wars-bot",
+      "audience": "public",
+      "badge": "🎮 Runnable",
+      "genre": "strategy",
+      "title": "Planet Wars (the bot conquers the galaxy)",
+      "cover": "images/catalog/planet-wars-bot.jpg",
+      "card_line": "A bot that sends fleets of ships and takes the galaxy, planet by planet.",
+      "score_line": "won 98/100 new games vs Kaggle's nearest-enemy bot (100/100 vs random)",
+      "pitch": "The 2010 Google AI Challenge game, in Kaggle's free engine. Our bot defends its planets and grabs the fastest-growing ones.",
+      "verdict": {
+        "headline": "98 / 100 games",
+        "detail": "won 98 of 100 new games against the nearest-enemy bot, and 100 of 100 against random",
+        "note": "(a real final test on new games, run once; it is a hand-written bot, see the model card)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Keeps enough ships at home to survive attacks, then takes the planets that grow fastest for the fewest ships."
+        ],
+        [
+          "Honest test",
+          "100 new games vs nearest-enemy: 98 won. 100 vs random: 100 won. Rule: at least 90% and 95%."
+        ],
+        [
+          "What it is",
+          "A hand-written bot (rules and search), not a trained network."
+        ],
+        [
+          "Runs on",
+          "Your PC, offline, next to the game (Python + kaggle-environments)."
+        ],
+        [
+          "Game",
+          "Kaggle Environments · free · open source · Apache-2.0"
+        ]
+      ],
+      "tags": [
+        "Runnable",
+        "Bot",
+        "Strategy",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-planet-wars-bot",
+        "game": "https://github.com/Kaggle/kaggle-environments"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/planet-wars-bot.jpg",
+          "src": "autoteach-planet-wars-bot.mp4"
+        },
+        {
+          "kind": "tutorial",
+          "label": "🎓 Tutorial",
+          "sub": "how it works"
+        }
+      ],
+      "tutorial": {
+        "title": "Can My AI Beat the Nearest Enemy Bot at Planet Wars?",
+        "video": "tutorials/bot-planet-wars/tutorial-16x9.mp4",
+        "video_sha256": "8811870cb5a0c399b4fab5d043f4e7aa14919b23cc4486661976ea1bc57d2c86",
+        "duration": "1:30",
+        "thumbnail": "tutorials/bot-planet-wars/thumbnail.jpg",
+        "captions_vtt": "tutorials/bot-planet-wars/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A real game"
+          ],
+          [
+            24,
+            "The challenge"
+          ],
+          [
+            40,
+            "The final test"
+          ],
+          [
+            57,
+            "Back to the game"
+          ],
+          [
+            74,
+            "Honest limits"
+          ]
+        ],
+        "short": "tutorials/bot-planet-wars/tutorial-9x16.mp4",
+        "short_duration": "1:30",
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; real final-test game(s) from the game's official replay viewer; our bot is Player 1, playing the game's built-in bots."
+      },
+      "listed": true,
+      "screenshots": [],
+      "cover_small": "images/catalog/640/planet-wars-bot.webp"
+    },
+    {
+      "id": "hungry-geese-bot",
+      "repo": "ruslanmv/autoteach-hungry-geese-bot",
+      "audience": "public",
+      "badge": "🎮 Runnable",
+      "genre": "puzzle",
+      "title": "Hungry Geese (the goose that stays alive)",
+      "cover": "images/catalog/hungry-geese-bot.jpg",
+      "card_line": "A bot goose that keeps space around it and outlives three greedy geese.",
+      "score_line": "finished first in 141/200 new games vs 3 greedy geese (200/200 vs random)",
+      "pitch": "Four geese, one board, from Kaggle's free engine. Our goose keeps open space and stays short so it never traps itself.",
+      "verdict": {
+        "headline": "141 / 200 games",
+        "detail": "finished first in 141 of 200 new games against 3 greedy geese (one seat alone would win about 50 of 200)",
+        "note": "(a real final test on new games, run once; it is a hand-written bot, see the model card)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Keeps open space around it, avoids other heads and stays short on purpose."
+        ],
+        [
+          "Honest test",
+          "200 new games vs 3 greedy geese: first in 141. 200 vs 3 random: first in 200. Rule: at least 50% and 90%."
+        ],
+        [
+          "What it is",
+          "A hand-written bot (rules and search), not a trained network."
+        ],
+        [
+          "Runs on",
+          "Your PC, offline, next to the game (Python + kaggle-environments)."
+        ],
+        [
+          "Game",
+          "Kaggle Environments · free · open source · Apache-2.0"
+        ]
+      ],
+      "tags": [
+        "Runnable",
+        "Bot",
+        "Puzzle",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-hungry-geese-bot",
+        "game": "https://github.com/Kaggle/kaggle-environments"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/hungry-geese-bot.jpg",
+          "src": "autoteach-hungry-geese-bot.mp4"
+        },
+        {
+          "kind": "tutorial",
+          "label": "🎓 Tutorial",
+          "sub": "how it works"
+        }
+      ],
+      "tutorial": {
+        "title": "Can My AI Beat 3 Greedy Bots at Hungry Geese?",
+        "video": "tutorials/bot-hungry-geese/tutorial-16x9.mp4",
+        "video_sha256": "10265cc53d6f940d2761dfc7e259682029f067e53a456a0ae9fac99ea2402cc4",
+        "duration": "1:24",
+        "thumbnail": "tutorials/bot-hungry-geese/thumbnail.jpg",
+        "captions_vtt": "tutorials/bot-hungry-geese/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A real game"
+          ],
+          [
+            23,
+            "The challenge"
+          ],
+          [
+            39,
+            "The final test"
+          ],
+          [
+            57,
+            "Back to the game"
+          ],
+          [
+            68,
+            "Honest limits"
+          ]
+        ],
+        "short": "tutorials/bot-hungry-geese/tutorial-9x16.mp4",
+        "short_duration": "1:24",
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; real final-test game(s) from the game's official replay viewer; our bot is Player 1, playing the game's built-in bots."
+      },
+      "listed": true,
+      "screenshots": [],
+      "cover_small": "images/catalog/640/hungry-geese-bot.webp"
+    },
+    {
+      "id": "starcraft2-bot",
+      "repo": "ruslanmv/autoteach-starcraft2-bot",
+      "audience": "public",
+      "badge": "🎮 Runnable",
+      "genre": "strategy",
+      "title": "StarCraft II (Skyfleet, the bot that wins with an air fleet)",
+      "cover": "images/catalog/starcraft2-bot.jpg",
+      "card_line": "A Protoss bot that defends, builds a fleet of void rays and wipes out Blizzard's built-in AI.",
+      "score_line": "won 24/24 new games vs Hard and 24/24 vs Medium (Blizzard's built-in AI)",
+      "pitch": "StarCraft II through Blizzard's official AI API. Our bot plays a whole game by itself: it builds its base, defends, gathers an air fleet and attacks when it is ready.",
+      "verdict": {
+        "headline": "24 / 24 vs Hard",
+        "detail": "won all 24 new games against Blizzard's Hard AI and all 24 against Medium (4 new maps, 3 races, 2 games each)",
+        "note": "(a real final test, run once; a harder second round failed: 16/24 vs Harder, 17 needed; 19/24 vs Very Hard)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Plays full StarCraft II games by itself as Protoss: base, defence, void-ray fleet, attack."
+        ],
+        [
+          "Honest test",
+          "48 new games on 4 new maps: 24/24 vs Hard, 24/24 vs Medium. Rule: at least 70% and 95%. Round 2 (Harder) failed: 16/24."
+        ],
+        [
+          "The video",
+          "A demonstration win against Very Hard on Triton (not a final-test game), cut to its fights."
+        ],
+        [
+          "What it is",
+          "A hand-written bot (rules), not a trained network. A learned Commander is in training."
+        ],
+        [
+          "Game",
+          "StarCraft II · free Starter Edition · Blizzard's official AI API (python-sc2). Offline vs the built-in AI only."
+        ]
+      ],
+      "tags": [
+        "Runnable",
+        "Bot",
+        "Strategy",
+        "RTS",
+        "Free game",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-starcraft2-bot",
+        "game": "https://starcraft2.blizzard.com/"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ],
+        [
+          "Game",
+          "StarCraft II from Battle.net (free Starter Edition) + Blizzard's ladder map packs.",
+          "https://starcraft2.blizzard.com/"
+        ],
+        [
+          "Python",
+          "Python 3.11 with burnysc2 (pip install burnysc2)."
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/starcraft2-bot.jpg",
+          "src": "autoteach-starcraft2-bot.mp4"
+        },
+        {
+          "kind": "tutorial",
+          "label": "🎓 Tutorial",
+          "sub": "a full win, cut to its fights"
+        }
+      ],
+      "tutorial": {
+        "title": "Can My AI Outsmart a StarCraft Bot?",
+        "video": "tutorials/bot-starcraft2/tutorial-16x9.mp4",
+        "video_sha256": "3b9391bd940de50bcb8e2f1c8a6aed9aec04c5420f08959cfd430cb9987d76be",
+        "duration": "2:21",
+        "thumbnail": "tutorials/bot-starcraft2/thumbnail.jpg",
+        "captions_vtt": "tutorials/bot-starcraft2/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A real game"
+          ],
+          [
+            23,
+            "The challenge"
+          ],
+          [
+            42,
+            "The final test"
+          ],
+          [
+            60,
+            "Back to the game"
+          ],
+          [
+            120,
+            "Honest limits"
+          ],
+          [
+            131,
+            "Try it free"
+          ]
+        ],
+        "short": "tutorials/bot-starcraft2/tutorial-9x16.mp4",
+        "short_duration": "2:21",
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our frozen bot plays a demonstration game against StarCraft II's built-in Very Hard AI on the owner's PC; real game footage cut to its fights; only the observer camera was moved; no people play"
+      },
+      "listed": true,
+      "screenshots": [],
+      "cover_small": "images/catalog/640/starcraft2-bot.webp"
+    },
+    {
+      "id": "0ad-bot",
+      "repo": "ruslanmv/autoteach-0ad-bot",
+      "audience": "public",
+      "badge": "🎮 Runnable",
+      "genre": "strategy",
+      "title": "0 A.D. (Focus & Retreat, the army rule that pulls hurt soldiers back)",
+      "cover": "images/catalog/0ad-bot.jpg",
+      "card_line": "An army rule for the free historical RTS: hit the weakest enemy nearby, pull hurt soldiers back.",
+      "score_line": "passed narrowly: mean exchange -0.7 vs -0.8 (focus) and -2.8 (idle); won 2 of 10 fights",
+      "pitch": "0 A.D. is a free, open-source historical strategy game with beautiful graphics. Our rule commands a small Spartan army in a 6-vs-6 fight through the game's own AI interface.",
+      "verdict": {
+        "headline": "Passed (narrowly)",
+        "detail": "on 10 new fights it lost fewer soldiers per kill than both simpler rules (-0.7 vs -0.8 and -2.8) and won 2 fights (focus: 1)",
+        "note": "(a real final test, run once; on average it still loses slightly more soldiers than it kills against the scripted enemy)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Commands an army every 2 s: focus the weakest enemy nearby, walk closer if it is out of sight, pull soldiers under 30% health back."
+        ],
+        [
+          "Honest test",
+          "10 new fights: mean exchange -0.7 (focus -0.8, idle -2.8); fights won 2 (focus 1, idle 0). A narrow pass."
+        ],
+        [
+          "The video",
+          "The last minute of one final-test fight (seed 103, a win: 3 soldiers left), replayed with real graphics."
+        ],
+        [
+          "What it is",
+          "A hand-written rule, not a trained network. A starting point, not a strong 0 A.D. player."
+        ],
+        [
+          "Game",
+          "0 A.D. Alpha 26 · free · open source (GPL / CC-BY-SA)"
+        ]
+      ],
+      "tags": [
+        "Runnable",
+        "Bot",
+        "Strategy",
+        "RTS",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-0ad-bot",
+        "game": "https://play0ad.com/"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ],
+        [
+          "Game",
+          "0 A.D. Alpha 26 from play0ad.com and its zero_ad RL client (in the A26 source).",
+          "https://play0ad.com/download/"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/0ad-bot.jpg",
+          "src": "autoteach-0ad-bot.mp4"
+        },
+        {
+          "kind": "tutorial",
+          "label": "🎓 Tutorial",
+          "sub": "a real final-test fight, explained"
+        }
+      ],
+      "tutorial": {
+        "title": "Can AI Play 0 A.D.?",
+        "video": "tutorials/bot-0ad/tutorial-16x9.mp4",
+        "video_sha256": "c21e01e61c92ff8c6f4411a58943a31707da9b517d2c0bcaf584d2f86f46a1f1",
+        "duration": "1:34",
+        "thumbnail": "tutorials/bot-0ad/thumbnail.jpg",
+        "captions_vtt": "tutorials/bot-0ad/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A real game"
+          ],
+          [
+            23,
+            "The challenge"
+          ],
+          [
+            40,
+            "The final test"
+          ],
+          [
+            51,
+            "Back to the game"
+          ],
+          [
+            75,
+            "Honest limits"
+          ]
+        ],
+        "short": "tutorials/bot-0ad/tutorial-9x16.mp4",
+        "short_duration": "1:34",
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; a replay, in the real game, of our bot's logged final-test fight against a scripted enemy (6 vs 6); filmed on the owner's PC; no people play"
+      },
+      "listed": true,
+      "screenshots": [],
+      "cover_small": "images/catalog/640/0ad-bot.webp"
     },
     {
       "id": "metadrive-traffic",
@@ -1157,6 +1807,10 @@
           "376/713 in new worlds (sky & water best) (new levels, maps or worlds it never trained on)"
         ],
         [
+          "Watch next",
+          "Can AI Chop Its First Tree? Another AI of ours got 4 or more logs in 18 of 20 new worlds (walk and punch: 1, random keys: 0). That AI has its own page (link below, under System requirements) and runs on Linux from the command line; ▶ Play in the app can't do it yet. The download here is the AI that names what it sees."
+        ],
+        [
           "Runs on",
           "Your PC, offline. No graphics card needed for the AI."
         ],
@@ -1191,6 +1845,11 @@
           "AI",
           "a normal CPU is enough; everything stays on your computer.",
           null
+        ],
+        [
+          "Wood player",
+          "the AI that chops trees: Linux only for now, from the command line.",
+          "https://huggingface.co/ruslanmv/autoteach-luanti-wood"
         ]
       ],
       "media": [
@@ -1207,9 +1866,56 @@
           "sub": "the AI on new levels",
           "poster": "images/catalog/luanti.jpg",
           "src": "autoteach-luanti-look.mp4"
+        },
+        {
+          "kind": "video",
+          "label": "🪓 Can AI Chop Its First Tree?",
+          "card_label": "🪓 AI chops a tree",
+          "sub": "our wood player · its AI is on Hugging Face, for Linux",
+          "src": "tutorials/autoteach-luanti-wood/tutorial-16x9.mp4",
+          "poster": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/autoteach-luanti-wood/thumbnail.jpg",
+          "captions": "tutorials/autoteach-luanti-wood/captions-en.vtt",
+          "duration": "2:23"
         }
       ],
-      "tutorial": null,
+      "tutorial": {
+        "title": "Why Was This Luanti AI 100% Sure and Wrong?",
+        "video": "tutorials/autoteach-luanti-look/tutorial-16x9.mp4",
+        "video_sha256": "902880b02b2979b436ac100a8328ecd814b3ad62ad24479d174592530bdb92a0",
+        "duration": "2:38",
+        "thumbnail": "tutorials/autoteach-luanti-look/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-luanti-look/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "The AI in action"
+          ],
+          [
+            27,
+            "How it works"
+          ],
+          [
+            52,
+            "The honest score"
+          ],
+          [
+            84,
+            "Right, wrong and not scored"
+          ],
+          [
+            104,
+            "Back to the game"
+          ],
+          [
+            127,
+            "Try it yourself"
+          ]
+        ],
+        "short": "tutorials/autoteach-luanti-look/tutorial-9x16.mp4",
+        "short_duration": "2:38",
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template 3",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; a scripted walk with a slow camera pan in a new Luanti world; the model only watches and says what is under the crosshair"
+      },
       "listed": true,
       "screenshots": [
         "images/gallery/luanti-look-1.jpg",
@@ -2527,7 +3233,1131 @@
       },
       "listed": true,
       "screenshots": [],
+      "kind": "runnable",
+      "cover_small": "images/catalog/640/miniworld-play.webp"
+    },
+    {
+      "id": "lux-ai-2021-bot",
+      "repo": "ruslanmv/autoteach-lux-ai-2021-bot",
+      "audience": "dev",
+      "badge": "🎮 Runnable",
+      "genre": "strategy",
+      "title": "Lux AI 2021 (the bot builds cities)",
+      "cover": "images/catalog/lux-ai-2021-bot.jpg",
+      "card_line": "A bot that mines wood, builds cities and keeps them alive through every night.",
+      "score_line": "won 75/80 new games vs Kaggle's simple_agent (80/80 vs random)",
+      "pitch": "Lux AI Season 1 from Kaggle's free engine. Our bot's workers mine and build, and it never grows a city that cannot last the night.",
+      "verdict": {
+        "headline": "75 / 80 games",
+        "detail": "won 75 of 80 new games against Kaggle's simple_agent, and 80 of 80 against random",
+        "note": "(a real final test on new games, run once; it is a hand-written bot, see the model card)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Mines, builds next to its cities and keeps fuel for two nights so cities survive."
+        ],
+        [
+          "Honest test",
+          "80 new games vs simple_agent: 75 won. 80 vs random: 80 won. Rule: at least 90% and 95%."
+        ],
+        [
+          "What it is",
+          "A hand-written bot (rules and search), not a trained network."
+        ],
+        [
+          "Runs on",
+          "Your PC, offline, next to the game (Python + kaggle-environments)."
+        ],
+        [
+          "Game",
+          "Kaggle Environments · free · open source · Apache-2.0"
+        ]
+      ],
+      "tags": [
+        "Runnable",
+        "Bot",
+        "Strategy",
+        "Test world",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-lux-ai-2021-bot",
+        "game": "https://github.com/Kaggle/kaggle-environments"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/lux-ai-2021-bot.jpg",
+          "src": "autoteach-lux-ai-2021-bot.mp4"
+        }
+      ],
+      "tutorial": {
+        "title": "Can My AI Beat the Simple Agent Bot at Lux AI 2021?",
+        "video": "tutorials/bot-lux-ai-2021/tutorial-16x9.mp4",
+        "video_sha256": "233ceece4b96d016ea51c4b606ff6486a7efc711d2aa4fec7444d20fbd9d219e",
+        "duration": "1:33",
+        "thumbnail": "tutorials/bot-lux-ai-2021/thumbnail.jpg",
+        "captions_vtt": "tutorials/bot-lux-ai-2021/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A real game"
+          ],
+          [
+            26,
+            "The challenge"
+          ],
+          [
+            44,
+            "The final test"
+          ],
+          [
+            60,
+            "Back to the game"
+          ],
+          [
+            77,
+            "Honest limits"
+          ]
+        ],
+        "short": "tutorials/bot-lux-ai-2021/tutorial-9x16.mp4",
+        "short_duration": "1:33",
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; real final-test game(s) from the game's official replay viewer; our bot is Team 0, playing the game's built-in bots."
+      },
+      "listed": true,
+      "screenshots": [],
+      "cover_small": "images/catalog/640/lux-ai-2021-bot.webp"
+    },
+    {
+      "id": "rps-bot",
+      "repo": "ruslanmv/autoteach-rps-bot",
+      "audience": "dev",
+      "badge": "🎮 Runnable",
+      "genre": "puzzle",
+      "title": "Rock Paper Scissors (the bot finds patterns)",
+      "cover": "images/catalog/rps-bot.jpg",
+      "card_line": "A bot that spots the other player's habits and plays the move that beats them.",
+      "score_line": "won 140/140 new games vs Kaggle's 7 built-in bots",
+      "pitch": "Rock Paper Scissors, 999 rounds a game, from Kaggle's free engine. Our bot guesses the other bot's next move and plays the counter.",
+      "verdict": {
+        "headline": "140 / 140 games",
+        "detail": "won all 20 new games against each of Kaggle's 7 built-in bots",
+        "note": "(a real final test on new games, run once; these bots follow fixed patterns, so this does not say anything about strong players)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Tries several guesses of the other bot's next move and plays the counter to the guess that worked best lately."
+        ],
+        [
+          "Honest test",
+          "20 new games vs each of 7 built-in bots: 140 won. Rule: at least 90% vs every one."
+        ],
+        [
+          "What it is",
+          "A hand-written bot (pattern finding), not a trained network."
+        ],
+        [
+          "Runs on",
+          "Your PC, offline, next to the game (Python + kaggle-environments)."
+        ],
+        [
+          "Game",
+          "Kaggle Environments · free · open source · Apache-2.0"
+        ]
+      ],
+      "tags": [
+        "Runnable",
+        "Bot",
+        "Puzzle",
+        "Test world",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-rps-bot",
+        "game": "https://github.com/Kaggle/kaggle-environments"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/rps-bot.jpg",
+          "src": "autoteach-rps-bot.mp4"
+        }
+      ],
+      "tutorial": null,
+      "listed": true,
+      "screenshots": [],
+      "cover_small": "images/catalog/640/rps-bot.webp"
+    },
+    {
+      "id": "battlesnake-bot",
+      "repo": "ruslanmv/autoteach-battlesnake-bot",
+      "audience": "dev",
+      "badge": "🎮 Runnable",
+      "genre": "puzzle",
+      "title": "Battlesnake (the snake that keeps room to move)",
+      "cover": "images/catalog/battlesnake-bot.jpg",
+      "card_line": "A bot snake that always keeps room to move and never risks a head-on crash with a bigger snake.",
+      "score_line": "won 194/200 new games vs the 'safe' snake (200/200 vs random)",
+      "pitch": "Battlesnake: snakes are web servers that pick a move every turn. Ours counts the room each move leaves and goes for food only when it's safe.",
+      "verdict": {
+        "headline": "194 / 200 games",
+        "detail": "won 194 of 200 new games against the 'safe' snake, and 200 of 200 against random",
+        "note": "(a real final test on new games, run once; both opponents are simple snakes we wrote, not the online arena's best)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Counts how much room each move leaves (flood fill) and never risks a head-to-head with a longer snake."
+        ],
+        [
+          "Honest test",
+          "200 new games vs 'safe': 194 won. 200 vs random: 200 won. Rule: score at least 0.70 and 0.90."
+        ],
+        [
+          "What it is",
+          "A hand-written bot (rules and search), not a trained network."
+        ],
+        [
+          "Runs on",
+          "Your PC, offline, with the official Battlesnake rules engine."
+        ],
+        [
+          "Game",
+          "Battlesnake · free · official rules engine is open source (AGPL-3.0)"
+        ]
+      ],
+      "tags": [
+        "Runnable",
+        "Bot",
+        "Puzzle",
+        "Test world",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-battlesnake-bot",
+        "game": "https://play.battlesnake.com/"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/battlesnake-bot.jpg",
+          "src": "autoteach-battlesnake-bot.mp4"
+        }
+      ],
+      "tutorial": {
+        "title": "Can My AI Beat the Safe Bot at Battlesnake?",
+        "video": "tutorials/bot-battlesnake/tutorial-16x9.mp4",
+        "video_sha256": "6a90db57fd08183ac9114a1d18a2bab4347150eae2e63fd57d119b4e097d7773",
+        "duration": "1:27",
+        "thumbnail": "tutorials/bot-battlesnake/thumbnail.jpg",
+        "captions_vtt": "tutorials/bot-battlesnake/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A real game"
+          ],
+          [
+            23,
+            "The challenge"
+          ],
+          [
+            40,
+            "The final test"
+          ],
+          [
+            57,
+            "Back to the game"
+          ],
+          [
+            68,
+            "Honest limits"
+          ]
+        ],
+        "short": "tutorials/bot-battlesnake/tutorial-9x16.mp4",
+        "short_duration": "1:27",
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our planner bot (blue) plays a final-test game against BOT-MMORPG-AI's simple 'safe' test snake (grey) on the official Battlesnake board; no people play"
+      },
+      "listed": true,
+      "screenshots": [],
+      "cover_small": "images/catalog/640/battlesnake-bot.webp"
+    },
+    {
+      "id": "robocode-bot",
+      "repo": "ruslanmv/autoteach-robocode-bot",
+      "audience": "dev",
+      "badge": "🎮 Runnable",
+      "genre": "action",
+      "title": "Robocode Tank Royale (Hunter, the tank that never stops aiming)",
+      "cover": "images/catalog/robocode-bot.jpg",
+      "card_line": "A tank bot that locks its radar on the enemy, aims ahead of it and dodges sideways.",
+      "score_line": "won 30/30 new battles vs Spinner and 30/30 vs Walls",
+      "pitch": "Robocode Tank Royale is a free programming game: you write a tank's brain, the official engine runs the battle. Our bot Hunter wins every battle against the sample-style bots.",
+      "verdict": {
+        "headline": "30 / 30 battles",
+        "detail": "won all 30 new battles (10 rounds each) against Spinner and all 30 against Walls",
+        "note": "(a real final test, run once; both opponents are simple bots written by us, not the strongest community bots)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Drives a tank by itself: radar lock, aims where the enemy will be, dodges sideways."
+        ],
+        [
+          "Honest test",
+          "30 new battles vs each opponent: 30/30 and 30/30. Rule: at least 80% each."
+        ],
+        [
+          "The video",
+          "Two new battles drawn from the engine's own tick log (the engine has no seed, so the final battles cannot be replayed)."
+        ],
+        [
+          "What it is",
+          "A hand-written bot (rules), not a trained network."
+        ],
+        [
+          "Game",
+          "Robocode Tank Royale · free · open source · Apache-2.0"
+        ]
+      ],
+      "tags": [
+        "Runnable",
+        "Bot",
+        "Action",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-robocode-bot",
+        "game": "https://robocode-dev.github.io/tank-royale/"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ],
+        [
+          "Java",
+          "Java 17+ and the official Tank Royale jars (fetch_lib.sh downloads them).",
+          "https://robocode-dev.github.io/tank-royale/"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/robocode-bot.jpg",
+          "src": "autoteach-robocode-bot.mp4"
+        }
+      ],
+      "tutorial": null,
+      "listed": true,
+      "screenshots": [],
+      "cover_small": "images/catalog/640/robocode-bot.webp"
+    },
+    {
+      "id": "lux-ai-s3-bot",
+      "repo": "ruslanmv/autoteach-lux-ai-s3-bot",
+      "audience": "dev",
+      "badge": "🎮 Runnable",
+      "genre": "strategy",
+      "title": "Lux AI Season 3 (the planner that finds the scoring tiles)",
+      "cover": "images/catalog/lux-ai-s3-bot.jpg",
+      "card_line": "A team bot that finds the hidden scoring tiles near relics, parks a unit on each and explores the rest.",
+      "score_line": "won 99/100 new games vs the starter-kit 'seeker' bot (100/100 vs random)",
+      "pitch": "Lux AI Season 3 is the free NeurIPS 2024 AI competition game: two teams of ships explore a map and score near ancient relics. Our planner bot works out which tiles score and holds them.",
+      "verdict": {
+        "headline": "99 / 100 games",
+        "detail": "won 99 of 100 new games (50 seeds, sides swapped) against the 'seeker' bot and 100 of 100 against random",
+        "note": "(a real final test, run once; both opponents are simple bots, not competition entries)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Plays a whole Lux AI S3 game: remembers relics, finds the scoring tiles, holds them, explores."
+        ],
+        [
+          "Honest test",
+          "100 new games vs seeker: 99 won. 100 vs random: 100 won. Rule: at least 70% and 95%."
+        ],
+        [
+          "The video",
+          "A replay of one final-test game (seed 5001, won 5-0), drawn by the engine's own renderer."
+        ],
+        [
+          "What it is",
+          "A hand-written bot (rules), not a trained network."
+        ],
+        [
+          "Game",
+          "Lux AI Season 3 · free · open source · Apache-2.0"
+        ]
+      ],
+      "tags": [
+        "Runnable",
+        "Bot",
+        "Strategy",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-lux-ai-s3-bot",
+        "game": "https://github.com/Lux-AI-Challenge/Lux-Design-S3"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ],
+        [
+          "Python",
+          "Python 3.11 with the official engine: pip install luxai-s3 (CPU is fine).",
+          "https://github.com/Lux-AI-Challenge/Lux-Design-S3"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/lux-ai-s3-bot.jpg",
+          "src": "autoteach-lux-ai-s3-bot.mp4"
+        }
+      ],
+      "tutorial": null,
+      "listed": true,
+      "screenshots": [],
+      "cover_small": "images/catalog/640/lux-ai-s3-bot.webp"
+    },
+    {
+      "id": "screeps-bot",
+      "repo": "ruslanmv/autoteach-screeps-bot",
+      "audience": "dev",
+      "badge": "🎮 Runnable",
+      "genre": "strategy",
+      "title": "Screeps (the planner colony that grows its room faster)",
+      "cover": "images/catalog/screeps-bot.jpg",
+      "card_line": "A colony bot for the MMO where you program your units: it grows its room faster than a simple bot.",
+      "score_line": "beat the naive bot in 10/10 new rooms, with 1.29x the controller points",
+      "pitch": "Screeps is a strategy MMO where players write the code that runs their units. On our own local server, our planner colony grows its room faster than a simple bot on the same map.",
+      "verdict": {
+        "headline": "10 / 10 rooms",
+        "detail": "beat the naive bot in all 10 new rooms (3,000 ticks each), with 6,379 vs 4,952 mean controller points (1.29x)",
+        "note": "(a real final test, run once; colony growth in a sealed room, not combat; nothing entered on the official world)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Runs a whole colony: right workers in the right order, extensions and roads near the spawn, non-stop controller upgrades."
+        ],
+        [
+          "Honest test",
+          "10 new rooms: won 10, mean points 1.29x naive. Rule: at least 8 rooms and 1.2x."
+        ],
+        [
+          "The video",
+          "A re-run of final room 3002, both bots side by side (9,338 vs 5,708; the log had 9,344 vs 5,708)."
+        ],
+        [
+          "What it is",
+          "A hand-written bot (JavaScript rules), not a trained network."
+        ],
+        [
+          "Game",
+          "Screeps · open-source server engine (local private server) · the official world is a paid game"
+        ]
+      ],
+      "tags": [
+        "Runnable",
+        "Bot",
+        "Strategy",
+        "Programming game",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-screeps-bot",
+        "game": "https://screeps.com/"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ],
+        [
+          "Node.js",
+          "Node.js 18+ and npm ci in devtools/screeps (the open-source screeps-server-mockup).",
+          "https://github.com/screepers/screeps-server-mockup"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/screeps-bot.jpg",
+          "src": "autoteach-screeps-bot.mp4"
+        }
+      ],
+      "tutorial": null,
+      "listed": true,
+      "screenshots": [],
+      "cover_small": "images/catalog/640/screeps-bot.webp"
+    },
+    {
+      "id": "neural-mmo-bot",
+      "repo": "ruslanmv/autoteach-neural-mmo-bot",
+      "audience": "dev",
+      "badge": "🎮 Runnable",
+      "genre": "survival",
+      "title": "Neural MMO 2.0 (the survivor bot that lives longest)",
+      "cover": "images/catalog/neural-mmo-bot.jpg",
+      "card_line": "A survival bot for the open-source MMO world: it keeps food and water up and dodges fights it can't win.",
+      "score_line": "won 40/40 games vs the forager (1.69x its life) and 40/40 vs random (13.6x)",
+      "pitch": "Neural MMO is a free, open-source massively multi-agent world built for AI research: 128 players forage, fight and survive. Half of them ran our survivor bot, half a simpler bot.",
+      "verdict": {
+        "headline": "40 / 40 games",
+        "detail": "our survivors lived longer in all 40 new games vs the forager (818 vs 484 ticks, 1.69x) and all 40 vs random (13.6x)",
+        "note": "(a real final test, run once on our own local world; the rivals are simple bots of ours)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Plays 64 characters at once: keeps food and water up, avoids fights it can't win, rests to heal."
+        ],
+        [
+          "Honest test",
+          "20 new seeds, sides swapped: 40/40 games, 1.69x the life vs forager; 40/40, 13.6x vs random. Rule: 75% and 1.25x; 2x."
+        ],
+        [
+          "The video",
+          "A replay of final-test world 501 (frozen bot 88a11b42), drawn from the engine's state with Neural MMO's own tile art; it matches the log exactly (mean life 833.1 vs 532.6)."
+        ],
+        [
+          "What it is",
+          "A hand-written bot (rules), not a trained network."
+        ],
+        [
+          "Game",
+          "Neural MMO 2.0 · free · open source · MIT"
+        ]
+      ],
+      "tags": [
+        "Runnable",
+        "Bot",
+        "Survival",
+        "MMO",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-neural-mmo-bot",
+        "game": "https://neuralmmo.github.io/"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ],
+        [
+          "Python",
+          "Python 3.10 with pip install nmmo (Neural MMO 2.0; CPU is fine).",
+          "https://neuralmmo.github.io/"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/neural-mmo-bot.jpg",
+          "src": "autoteach-neural-mmo-bot.mp4"
+        },
+        {
+          "kind": "tutorial",
+          "label": "🎓 Tutorial",
+          "sub": "Can AI Survive Longer in an MMO? (3:02)"
+        }
+      ],
+      "tutorial": {
+        "title": "Can AI Survive Longer in an MMO?",
+        "video": "tutorials/bot-neural-mmo/tutorial-16x9.mp4",
+        "video_sha256": "ef01a6ff17173ad3a47b2a2d46661a3b13f33acf6f11d357e4274aece93d1e77",
+        "duration": "3:02",
+        "thumbnail": "tutorials/bot-neural-mmo/thumbnail.jpg",
+        "captions_vtt": "tutorials/bot-neural-mmo/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A real game"
+          ],
+          [
+            25,
+            "The challenge"
+          ],
+          [
+            54,
+            "The final test"
+          ],
+          [
+            74,
+            "Back to the game"
+          ],
+          [
+            156,
+            "Honest limits"
+          ],
+          [
+            172,
+            "Try it free"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; a replay of final-test world 501 that matches the test log; our survivor bots (gold) and BOT's forager bots (blue) on our own local Neural MMO world; drawn from the game's state with Neural MMO's own tile art"
+      },
+      "listed": true,
+      "screenshots": [],
+      "cover_small": "images/catalog/640/neural-mmo-bot.webp"
+    },
+    {
+      "id": "openttd-bot",
+      "repo": "ruslanmv/autoteach-openttd-bot",
+      "audience": "dev",
+      "badge": "🎮 Runnable",
+      "genre": "strategy",
+      "title": "OpenTTD (the bus company AI that makes money)",
+      "cover": "images/catalog/openttd-bot.jpg",
+      "card_line": "An in-game AI for the free transport tycoon: it picks two towns, builds the road and runs buses for profit.",
+      "score_line": "more cash than doing nothing on 9/10 new maps; mean cash 39,381 vs -4,716 (random route)",
+      "pitch": "OpenTTD is the free, open-source transport tycoon game. Our AI runs a bus company through the game's own AI interface: it chooses a good town pair, builds the road and runs up to 5 buses.",
+      "verdict": {
+        "headline": "9 / 10 maps",
+        "detail": "ended 3 game years with more cash than doing nothing on 9 of 10 new maps; mean cash 39,381 vs -4,716 for a random town pair",
+        "note": "(a real final test, run once; one map lost money because a long hilly road ate the cash)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Runs a bus company by itself: picks towns, builds the road with path-finding, two stops, a depot and 5 buses."
+        ],
+        [
+          "Honest test",
+          "10 new maps: beat doing nothing on 9; mean cash 39,381 vs -4,716 (random pair) and -6,709 (idle)."
+        ],
+        [
+          "The video",
+          "The first months of one final-test map, played again with the game's graphics (the game is deterministic), 5x faster."
+        ],
+        [
+          "What it is",
+          "A hand-written in-game AI script (Squirrel), not a trained network."
+        ],
+        [
+          "Game",
+          "OpenTTD · free · open source · GPL-2.0 (free OpenGFX graphics)"
+        ]
+      ],
+      "tags": [
+        "Runnable",
+        "Bot",
+        "Strategy",
+        "Tycoon",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-openttd-bot",
+        "game": "https://www.openttd.org/"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ],
+        [
+          "Game",
+          "OpenTTD 13 with the free OpenGFX graphics (openttd.org or apt install openttd).",
+          "https://www.openttd.org/downloads/openttd-releases/latest"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/openttd-bot.jpg",
+          "src": "autoteach-openttd-bot.mp4"
+        },
+        {
+          "kind": "tutorial",
+          "label": "🎓 Tutorial",
+          "sub": "Can AI Build a Profitable Bus Line? (3:17)"
+        }
+      ],
+      "tutorial": {
+        "title": "Can AI Build a Profitable Bus Line?",
+        "video": "tutorials/bot-openttd/tutorial-16x9.mp4",
+        "video_sha256": "5dd3d2d1ea24459adba74e1e80bc4b266a06798af0f4f1b6c47a913cc8c30c2e",
+        "duration": "3:17",
+        "thumbnail": "tutorials/bot-openttd/thumbnail.jpg",
+        "captions_vtt": "tutorials/bot-openttd/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A real game"
+          ],
+          [
+            26,
+            "The challenge"
+          ],
+          [
+            49,
+            "The final test"
+          ],
+          [
+            77,
+            "Back to the game"
+          ],
+          [
+            172,
+            "Honest limits"
+          ],
+          [
+            187,
+            "Try it free"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our AI runs the only company on the map through OpenTTD's official AI interface; a replay of final-test map 2000; the game's fast-forward between early 1990 and late 1992 is cut out"
+      },
+      "listed": true,
+      "screenshots": [],
+      "cover_small": "images/catalog/640/openttd-bot.webp"
+    },
+    {
+      "id": "carracing-smooth",
+      "repo": "ruslanmv/autoteach-carracing-smooth",
+      "audience": "dev",
+      "badge": "🎮 Runnable",
+      "genre": "driving",
+      "title": "CarRacing 2 (the AI drives smoothly)",
+      "cover": "images/catalog/carracing-smooth.jpg",
+      "card_line": "The AI steers the car by itself, with calmer hands than version 1.",
+      "score_line": "58% of 20 new tracks, about half the visible wobbles of version 1",
+      "pitch": "The same free top-down racing game, but our AI learned to hold the wheel calmly. It still steers from the picture alone.",
+      "verdict": {
+        "headline": "Drives 58% of the track, calmer",
+        "detail": "on 20 new tracks in about 20 s each: 3.5 visible wobbles per 100 steps, version 1 makes 7.1",
+        "note": "(a narrow pass: the limit was half of version 1's wobbles; small corrections remain, see the model card)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Steers the car by itself from the picture (gas and brake: a simple shared rule)."
+        ],
+        [
+          "Honest test",
+          "20 new tracks: 58% covered, 0.5% on grass, about half the visible wobbles of version 1. Driving straight covers 9%."
+        ],
+        [
+          "Runs on",
+          "Your PC, offline. No graphics card needed."
+        ],
+        [
+          "Game",
+          "CarRacing (Gymnasium) · free · open source · MIT"
+        ]
+      ],
+      "tags": [
+        "Runnable",
+        "Racing",
+        "Test world",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-carracing-smooth",
+        "game": "https://gymnasium.farama.org/environments/box2d/car_racing/"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source. ▶ Play with smooth steering needs a version after v0.3.1.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "showcase",
+          "label": "▶ Gameplay",
+          "sub": "30 fps · real gameplay",
+          "src": "showcase/autoteach-carracing-smooth.mp4",
+          "poster": "images/catalog/carracing-smooth.jpg"
+        },
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/carracing-smooth.jpg",
+          "src": "autoteach-carracing-smooth.mp4"
+        },
+        {
+          "kind": "tutorial",
+          "label": "🎓 Tutorial",
+          "sub": "how it works"
+        }
+      ],
+      "tutorial": {
+        "title": "Can AI Learn to Calm Down?",
+        "video": "tutorials/autoteach-carracing-smooth/tutorial-16x9.mp4",
+        "video_sha256": "247c9574d8bed187bc24038021d51d836c534b6a1eda3faf03111a5bf74f176f",
+        "duration": "1:56",
+        "thumbnail": "tutorials/autoteach-carracing-smooth/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-carracing-smooth/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A real game"
+          ],
+          [
+            15,
+            "The shaky driver"
+          ],
+          [
+            28,
+            "Why it shakes"
+          ],
+          [
+            42,
+            "A calmer teacher"
+          ],
+          [
+            56,
+            "Side by side"
+          ],
+          [
+            74,
+            "The final test"
+          ],
+          [
+            90,
+            "Honest limits"
+          ],
+          [
+            106,
+            "Try it free"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; the AI steers from the picture; gas and brake follow a simple rule. Tracks 610 and 611 of the final test, recorded again at real speed."
+      },
+      "listed": true,
+      "screenshots": [
+        "images/gallery/carracing-smooth-1.jpg",
+        "images/gallery/carracing-smooth-2.jpg",
+        "images/gallery/carracing-smooth-3.jpg",
+        "images/gallery/carracing-smooth-4.jpg"
+      ],
       "kind": "runnable"
+    },
+    {
+      "id": "mindustry-bot",
+      "repo": "ruslanmv/autoteach-mindustry-bot",
+      "audience": "dev",
+      "badge": "🎮 Runnable",
+      "genre": "strategy",
+      "title": "Mindustry (the builder that holds off waves)",
+      "cover": "images/catalog/mindustry-bot.jpg",
+      "card_line": "A programmed bot digs copper, lays belts and builds turrets to stop a new enemy wave every minute.",
+      "score_line": "reached wave 15.8 on average on new maps; random building reached 5.7, doing nothing 3.6",
+      "pitch": "Mindustry is a free factory and tower-defence game. Our bot plays through one small builder, like you at the start: it digs copper, lays belts, builds turrets and carries ammo to the empty ones.",
+      "verdict": {
+        "headline": "10 / 10 games",
+        "detail": "got further than random building and than doing nothing in all 10 test games on 5 new maps; average wave 15.8 vs 5.7 and 3.6",
+        "note": "(a real final test, run once; its core still fell on 4 of the 5 maps)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Builds a base by itself and defends it against a new wave every minute."
+        ],
+        [
+          "Honest test",
+          "10 games on 5 new maps, 20 minutes at most: average wave 15.8 vs 5.7 (random building) and 3.6 (doing nothing). It lasted the full 20 minutes on 1 of the 5 maps."
+        ],
+        [
+          "The video",
+          "New games with the same bot, filmed in the real game after the test. They are for show and don't count towards the score."
+        ],
+        [
+          "What it is",
+          "A hand-written bot that reads the game's data, not a trained network."
+        ],
+        [
+          "Game",
+          "Mindustry · free · open source · GPL-3.0"
+        ]
+      ],
+      "tags": [
+        "Runnable",
+        "Bot",
+        "Strategy",
+        "Tower defence",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-mindustry-bot",
+        "game": "https://mindustrygame.github.io/"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ],
+        [
+          "Game",
+          "Mindustry (free) and its free server, version 160.9, with Java 21.",
+          "https://github.com/Anuken/Mindustry/releases"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/mindustry-bot.jpg",
+          "src": "autoteach-mindustry-bot.mp4"
+        }
+      ],
+      "tutorial": {
+        "title": "Can AI Hold Off 20 Waves?",
+        "video": "tutorials/bot-mindustry/tutorial-16x9.mp4",
+        "video_sha256": "ab61337ea122684f19c498d156ed87107a2e42d89725280901c93904cb9f9628",
+        "duration": "2:50",
+        "thumbnail": "tutorials/bot-mindustry/thumbnail.jpg",
+        "captions_vtt": "tutorials/bot-mindustry/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A real game"
+          ],
+          [
+            15,
+            "The challenge"
+          ],
+          [
+            32,
+            "How the bot builds"
+          ],
+          [
+            50,
+            "Random building"
+          ],
+          [
+            68,
+            "Wave by wave"
+          ],
+          [
+            100,
+            "The last wave"
+          ],
+          [
+            116,
+            "The final test"
+          ],
+          [
+            131,
+            "Honest limits"
+          ],
+          [
+            143,
+            "Good to know"
+          ],
+          [
+            160,
+            "Try it free"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; a hand-written bot plays by itself; it is not a neural network and reads the game's data, not the picture. These are new games filmed in the official game, not the scored test games."
+      },
+      "listed": true,
+      "screenshots": [],
+      "cover_small": "images/catalog/640/mindustry-bot.webp"
+    },
+    {
+      "id": "wesnoth-picker",
+      "repo": "ruslanmv/autoteach-wesnoth-picker",
+      "audience": "public",
+      "badge": "🎯 Helper",
+      "genre": "strategy",
+      "title": "Battle for Wesnoth (the army picker)",
+      "cover": "images/catalog/wesnoth-picker.jpg",
+      "card_line": "Picks your army against the enemy's army. The game's own AI plays both sides.",
+      "score_line": "0.611 on 6 new maps (always Undead 0.583, random 0.500): a narrow pass",
+      "pitch": "Battle for Wesnoth is a free, open-source fantasy strategy game with hand-drawn art. Our helper only chooses side 1's army; the game's own AI plays both sides.",
+      "verdict": {
+        "headline": "Passed (narrowly)",
+        "detail": "on 360 games on 6 new maps the picker scored 0.611, better than always picking the best army (0.583) and a random army (0.500)",
+        "note": "(a real final test, run once; each counter-pick was judged on 24 games, so the gain is small and noisy)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Chooses side 1's army (faction) against the enemy's army. It does not play: the game's own AI plays both sides."
+        ],
+        [
+          "Honest test",
+          "360 games on 6 new maps: picker 0.611, always Undead 0.583, random 0.500 (win = 1, draw = 0.5). A narrow pass."
+        ],
+        [
+          "The video",
+          "A demonstration game on Howling Ghost Badlands, not a test game; our pick (Rebels vs Undead) lost on turn 16."
+        ],
+        [
+          "What it is",
+          "A pick table learned from 720 AI-vs-AI games, not a trained network and not a player."
+        ]
+      ],
+      "tags": [
+        "Helper",
+        "Strategy",
+        "Turn-based",
+        "Fantasy",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-wesnoth-picker",
+        "game": "https://www.wesnoth.org/"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ],
+        [
+          "Game",
+          "Battle for Wesnoth 1.16 or newer from wesnoth.org (free); tested with 1.16.11.",
+          "https://www.wesnoth.org/"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/wesnoth-picker.jpg",
+          "src": "autoteach-wesnoth-picker.mp4"
+        },
+        {
+          "kind": "tutorial",
+          "label": "🎓 Tutorial",
+          "sub": "Can AI Pick the Right Army? (3:20)"
+        }
+      ],
+      "tutorial": {
+        "title": "Can AI Pick the Right Army?",
+        "video": "tutorials/bot-wesnoth/tutorial-16x9.mp4",
+        "video_sha256": "1bd7bc878b02d8ee94684508c3992b5966b2ab11740fdf1bcf50a37f264bc5c3",
+        "duration": "3:20",
+        "thumbnail": "tutorials/bot-wesnoth/thumbnail.jpg",
+        "captions_vtt": "tutorials/bot-wesnoth/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A real game"
+          ],
+          [
+            23,
+            "The challenge"
+          ],
+          [
+            47,
+            "The final test"
+          ],
+          [
+            64,
+            "Back to the game"
+          ],
+          [
+            175,
+            "Honest limits"
+          ],
+          [
+            190,
+            "Try it free"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; the game's own AI plays both sides; our AI only picked side 1's army (the Rebels)"
+      },
+      "screenshots": [],
+      "featured": false,
+      "listed": false,
+      "kind": null,
+      "cover_small": "images/catalog/640/wesnoth-picker.webp"
     }
   ]
 }

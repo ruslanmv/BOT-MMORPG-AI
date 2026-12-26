@@ -3054,7 +3054,7 @@
       <div class="pm-wrap">
         <header class="pm-head">
           <h2>Premium · AutoTeach AI</h2>
-          <p>Choose a game, train your AI, review the result.</p>
+          <p>Teach your AI to see a game or to play it, then check how well it learned.</p>
         </header>
         <div id="pm-live" class="pm-sr" role="status" aria-live="polite"></div>
         <div id="premium-root"></div>
@@ -3757,32 +3757,7 @@
       }
     });
 
-    // Optional: save settings via invoke (safe no-op if missing)
-    async function saveSettings() {
-      if (!window.__TAURI__?.invoke) return alert("Tauri backend not found.");
-
-      const provider = document.getElementById('settings-provider').value;
-      const api_key = document.getElementById('settings-api-key').value.trim();
-      if (!api_key) return alert("Please enter an API Key.");
-
-      const btn = document.getElementById('btn-save-settings');
-      btn.disabled = true;
-      btn.textContent = "Saving...";
-
-      try {
-        await window.__TAURI__.invoke('save_configuration', { provider, api_key });
-        btn.textContent = "Saved!";
-        setTimeout(() => {
-          btn.textContent = "Save Configuration";
-          btn.disabled = false;
-          closeSettings();
-        }, 800);
-      } catch (e) {
-        btn.disabled = false;
-        btn.textContent = "Save Configuration";
-        alert("Save failed: " + e);
-      }
-    }
+    // Save Configuration is handled once, in main.js (window.saveSettings).
 
     // Legacy handlers referenced by HTML (main.js will usually provide these too)
     function handleChatEnter(e) {
@@ -3851,7 +3826,9 @@
   <script src="./js/capture-settings.js"></script>
   <script src="./js/labeling.js"></script>
   <script src="./js/store.js"></script>
+  <script src="./js/store-meta.js"></script>
   <script src="./js/modelstore.js"></script>
+  <script src="./js/teachplay.js"></script>
   <script src="./js/teacher-settings.js"></script>
   <!-- IMPORTANT: load main.js LAST. -->
   <script src="./main.js"></script>

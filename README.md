@@ -560,6 +560,21 @@ weights = [4.5, 0.1, 0.1, 0.1, 1.8, 1.8, 0.5, 0.5, 0.2, ...]
 |:---:|:---:|:---:|
 | <img src="docs/images/premium-autoteach/step1-source.png" width="260"> | <img src="docs/images/premium-autoteach/step3-review.png" width="260"> | <img src="docs/images/premium-autoteach/result.png" width="260"> |
 
+**🎮 New: teach your AI to play.** Pick **To play the game**. You play, your AI copies you, then it plays for you.
+
+<p align="center"><img src="docs/images/teach-goal-question.png" alt="What should your AI learn? To see the game, or to play the game" width="620"></p>
+
+1. 🙋 **Play your game** for a few minutes. Your keys and mouse are recorded (MMORPG keys too: skills 1–5, Tab, E).
+2. 🧠 **Approve the plan.** Your AI trains on your PC.
+3. ✅ **It gets checked** on play it never saw.
+4. ▶ **Play my game.** It presses the keys while your game window is in front. Click away to pause.
+
+<p align="center"><img src="docs/images/teach-to-play.png" alt="The four steps: Teach, Train, Check, Play" width="620"></p>
+
+**▶ Now your AI plays.** Touch any key or press **F9** and you are back in control.
+
+<p align="center"><img src="docs/images/teach-playing.png" alt="Your AI is playing your game; press Stop or F9 to take over" width="520"></p>
+
 **🎥 Playing on PS5 or Switch?** Plug in a capture card like Elgato, then pick it in **Settings → Capture card**.
 
 <p align="center"><img src="tauri-ui/images/diagram-console-capture.svg" alt="Console to capture card, card to TV and PC" width="640"></p>
@@ -570,7 +585,7 @@ weights = [4.5, 0.1, 0.1, 0.1, 1.8, 1.8, 0.5, 0.5, 0.2, ...]
 
 **🛒 Get ready-made AIs.** Open **ModelHub → Download models**, pick one, press **Download**.
 
-<p align="center"><img src="docs/images/model-store/store-test-worlds.png" alt="ModelHub: download ready-made AI models" width="720"></p>
+<p align="center"><img src="docs/images/model-store/store-all.png" alt="ModelHub: download ready-made AI models, with game pictures" width="720"></p>
 
 **🎮 Tested on free games.** Here is our AI on pictures it never saw before. ✓ means it was right.
 
@@ -588,8 +603,8 @@ weights = [4.5, 0.1, 0.1, 0.1, 1.8, 1.8, 0.5, 0.5, 0.2, ...]
 [See all results](https://ruslanmv.com/BOT-MMORPG-AI/premium.html) · [Try it yourself](docs/test-worlds.md) · [All models](docs/images/models-gallery/all-models.jpg) · [🎯 Which AI for my game?](docs/which-model.md)
 
 - 🔒 Works offline. Signing in with OllaBridge is optional.
-- 🎮 It only watches your console. It never presses buttons for you.
-- 🤖 Bots only where the game allows them (like Screeps, Battlesnake or your own server). Never in games that forbid bots.
+- 🎮 On a console it only watches (a capture card can't press buttons).
+- 🤖 **Play my game** runs on your own PC, at your own risk: many online games forbid bots and can ban your account.
 
 ---
 

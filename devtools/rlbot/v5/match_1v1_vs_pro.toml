@@ -1,0 +1,30 @@
+# 1v1, 5 minutes, DFH Stadium: our striker (blue) vs Psyonix Pro (orange). Offline match started by RLBot:
+# no online play, no matchmaking. Replays are saved for the evidence video.
+[rlbot]
+launcher = "Epic"          # Rocket League is free on the Epic Games Store
+auto_start_agents = true
+wait_for_agents = true
+
+[match]
+game_mode = "Soccar"
+game_map_upk = "Stadium_P"  # DFH Stadium (design matches)
+skip_replays = false
+start_without_countdown = false
+existing_match_behavior = "Restart"
+enable_rendering = false
+enable_state_setting = false
+auto_save_replay = true
+
+[mutators]
+match_length = "FiveMinutes"
+
+[[cars]]
+team = 0
+type = "RLBot"
+config_file = "bot.toml"
+
+[[cars]]
+team = 1
+type = "Psyonix"
+skill = "Pro"
+config_file = "psyonix_pro.toml"

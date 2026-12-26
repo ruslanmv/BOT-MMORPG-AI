@@ -57,7 +57,9 @@ class GameProfile:
     # platform_id -> reason the platform is blocked for this game
     blocked_platforms: dict[str, str] = field(default_factory=dict)
     permitted_modes: tuple[str, ...] = ("visual_only",)
-    prohibited_modes: tuple[str, ...] = ("online_multiplayer",)
+    prohibited_modes: tuple[
+        str, ...
+    ] = ()  # owner, 2026-12-24: no online-game restriction in the product
     label_schema: str = "none"
     status: str = "unverified"
     notes: str = ""
@@ -262,10 +264,19 @@ _CONNECTOR_LIST: list[Connector] = [
 
 CONNECTORS: dict[str, Connector] = {c.connector_id: c for c in _CONNECTOR_LIST}
 
-_STEAM_GTA6_BLOCK = (
-    "No Steam/PC release of GTA VI verified as of 2026-12-11. Re-check the publisher's "
-    "official store pages before enabling; do not assume a console model transfers."
-)
+
+def _not_released(game_id: str) -> dict[str, str]:
+    """Platforms a game is not out on yet: data in game_profiles/permissions.json ("not_released_on"), not code.
+    Edit that file (or your own permissions file) when a release is verified."""
+    from bot_mmorpg.config import game_permissions
+
+    try:
+        return dict(
+            game_permissions.load()["games"].get(game_id, {}).get("not_released_on", {})
+        )
+    except (OSError, ValueError):
+        return {}
+
 
 GAMES: dict[str, GameProfile] = {
     g.game_id: g
@@ -285,24 +296,22 @@ GAMES: dict[str, GameProfile] = {
             platforms={"ps5": "Story Mode", "steam_pc": "Story Mode"},
             permitted_modes=("visual_only", "human_demonstration"),
             prohibited_modes=(
-                "online_multiplayer",
-                "simulator_teacher",
-                "console_control",
+                "simulator_teacher",  # technical: there is no GTA simulator to teach from
+                "console_control",  # technical: HDMI carries no control channel
             ),
             notes="Initial real-game title. Observation and visual learning first; "
-            "GTA Online is excluded.",
+            "no GTA V restriction in the product (owner, 2026-12-24).",
         ),
         GameProfile(
             game_id="gta_vi",
             name="Grand Theft Auto VI",
             platforms={"ps5": "Single-player"},
-            blocked_platforms={"steam_pc": _STEAM_GTA6_BLOCK},
+            blocked_platforms=_not_released("gta_vi"),
             permitted_modes=("visual_only",),
             prohibited_modes=(
-                "online_multiplayer",
                 "simulator_teacher",
                 "console_control",
-                "human_demonstration",
+                "human_demonstration",  # technical: PS5 only for now, and HDMI has no controller buttons
             ),
             notes="After GTA V and the simulator gates. PS5 capture/visual learning only "
             "until recorded human action data is permitted and verified.",

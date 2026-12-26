@@ -131,3 +131,18 @@ def test_replay_rejects_close_logits_that_change_actions():
         check_parity(torch.tensor([-4e-7]), torch.tensor([4e-7]))
     with pytest.raises(AssertionError, match="Non-finite"):
         check_parity(torch.tensor([float("inf")]), torch.tensor([float("inf")]))
+
+
+def test_int32_labels_work_like_on_windows():
+    """numpy<2 on Windows makes default integers int32; one_hot needs int64 (first Windows PC run, 2026-12-23)."""
+    torch = pytest.importorskip("torch")
+    from bot_mmorpg.plugins.ai_training import dataset as ds
+
+    frames = np.zeros((4, 2, 2, 3), dtype=np.uint8)
+    arrays = ds.ArraysForSplit(frames, np.array([0, 1, 2, 1], dtype=np.int32), ["e"])
+    for dataset in (ds.compact_dataset(arrays, 3), ds.make_torch_dataset(arrays, 3)):
+        assert dataset.tensors[1].argmax(1).tolist() == [0, 1, 2, 1]
+    assert torch.equal(
+        ds.compact_dataset(arrays, 3).tensors[1],
+        ds.make_torch_dataset(arrays, 3).tensors[1],
+    )

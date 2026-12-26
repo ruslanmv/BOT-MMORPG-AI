@@ -71,7 +71,15 @@ Every AI here was trained from zero on its own game, so you can't reuse one AI f
 
 ## 4. Big commercial games (GTA, Genshin Impact…)
 
-You can train your own AI for them on your own PC with the same steps. **These AIs are never shared online**, and the app never presses buttons in those games or plays online for you.
+You can train your own AI for them on your own PC with the same steps. **These AIs are never shared online.** The
+app only presses buttons in your game when you start ▶ Play yourself, on your own PC, at your own risk: some games ban
+accounts that use programs. One file says what the AI may do with each game: `game_profiles/permissions.json`.
+
+## 5. 🎯 Missions (new, in our test world)
+
+Give the AI a mission and let it try: **gather 8 herbs**, **beat 10 monsters**, or **walk to 3 flags**. It has a limited
+number of tries and steps, remembers how far it got, gets unstuck by itself, and checks its loot. See
+[ai-mission-manager.md](ai-mission-manager.md) for the scores.
 
 ---
 

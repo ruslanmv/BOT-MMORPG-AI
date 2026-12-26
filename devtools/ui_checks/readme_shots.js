@@ -4,7 +4,7 @@ const { open } = require('./bridge.js'); const S = (process.env.OUT || '/tmp/ui-
   const ready = () => page.evaluate(() => { const c = document.getElementById('sidecar-status-chip'); if (c) c.hidden = true; });  // the app hides it once the sidecar is ready
   // Premium AutoTeach: Welcome -> Game -> Setup & approve (compact panel) -> Training -> Result
   await page.click('[data-tab="premium"]'); await page.waitForSelector('#premium-root .pm-panel'); await ready();
-  const start = await page.$('text=Get started →'); if (start) { await start.click(); await page.waitForTimeout(400); }
+  const start = await page.$('text=Get started →'); if (start) { await start.click(); await page.waitForTimeout(400); } const see = await page.$('[data-goal="see"]'); if (see) { await see.click(); await page.waitForTimeout(400); }
   // 1 · Pick your game (Steam / PC, "Other game"); needs setup_sidecar.py for real recordings
   await page.click('[data-platform="steam_pc"]'); await page.waitForTimeout(500);
   await page.selectOption('#pm-game', 'custom'); await page.waitForTimeout(300);

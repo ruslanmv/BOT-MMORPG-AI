@@ -1,0 +1,33 @@
+{
+ "test_seeds": [
+  900,
+  959
+ ],
+ "events": {
+  "wind_up": {
+   "f1": 0.913,
+   "true_count": 743
+  },
+  "hit_taken": {
+   "f1": 0.741,
+   "true_count": 66
+  },
+  "dodged": {
+   "f1": 0.99,
+   "true_count": 405
+  },
+  "monster_down": {
+   "f1": 0.866,
+   "true_count": 416
+  },
+  "herb_taken": {
+   "f1": 0.6,
+   "true_count": 241
+  },
+  "flag_reached": {
+   "f1": 0.595,
+   "true_count": 75
+  },
+  "macro_f1": 0.784
+ }
+}

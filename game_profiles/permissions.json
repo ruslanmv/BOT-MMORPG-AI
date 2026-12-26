@@ -1,0 +1,220 @@
+{
+  "_about": "One place for what the AI tools may do with each game (owner, 2026-12-26). Six separate abilities: record (look at the game and save pictures), train (make a model from recordings), infer (a model watches the game and answers), simulate (we run the game ourselves as a test world), execute (the AI presses keys and moves the mouse in the game), publish (we put models, videos or pages for it online). Levels: yes = always; ask = only after the player or owner switches it on for that game on that PC; owner = only when the owner names that exact game on that PC (their own account and risk); no = never. These rules are for our development tools and automatic features. The player's own recordings and models on their own PC always belong to the player. Some things can never be switched on, whatever this file says: console control, reading game memory, working around anti-cheat, private apps (browser, chat, mail), Alt and Windows-key shortcuts. Read by src/bot_mmorpg/config/game_permissions.py and devtools/pc_control/control.py. Private apps: devtools/pc_control/policy.json. Publishing details per game: devtools/next_games/rights.py.",
+  "default": {
+    "record": "yes",
+    "train": "yes",
+    "infer": "yes",
+    "simulate": "no",
+    "execute": "ask",
+    "publish": "ask"
+  },
+  "games": {
+    "autoteach_courier": {
+      "name": "CourierGrid (our research simulator)",
+      "simulate": "yes",
+      "execute": "yes",
+      "publish": "yes"
+    },
+    "mission_sim": {
+      "name": "Mission simulator (our MMORPG test world: farming, fights, travel)",
+      "simulate": "yes",
+      "execute": "yes",
+      "publish": "yes"
+    },
+    "luanti": {
+      "name": "Luanti",
+      "executables": [
+        "minetest",
+        "luanti"
+      ],
+      "simulate": "yes",
+      "execute": "yes",
+      "publish": "yes"
+    },
+    "torcs": {
+      "name": "TORCS",
+      "executables": [
+        "torcs"
+      ],
+      "simulate": "yes",
+      "execute": "yes",
+      "publish": "yes"
+    },
+    "supertuxkart": {
+      "name": "SuperTuxKart",
+      "executables": [
+        "supertuxkart.exe",
+        "supertuxkart"
+      ],
+      "simulate": "yes",
+      "execute": "yes",
+      "publish": "yes"
+    },
+    "mindustry": {
+      "name": "Mindustry",
+      "simulate": "yes",
+      "execute": "yes",
+      "publish": "yes"
+    },
+    "veloren": {
+      "name": "Veloren",
+      "executables": [
+        "veloren-voxygen.exe",
+        "veloren-voxygen"
+      ],
+      "simulate": "yes",
+      "publish": "yes"
+    },
+    "zero_ad": {
+      "name": "0 A.D.",
+      "executables": [
+        "pyrogenesis.exe"
+      ],
+      "publish": "yes"
+    },
+    "flightgear": {
+      "name": "FlightGear",
+      "executables": [
+        "fgfs.exe"
+      ],
+      "publish": "yes"
+    },
+    "dota_2": {
+      "name": "Dota 2",
+      "executables": [
+        "dota2.exe"
+      ],
+      "execute": "yes",
+      "publish": "owner",
+      "scope": "menus of LOCAL bot lobbies only (PLAY DOTA, Custom Lobbies, Create, Start); never matchmaking; heroes are played by Valve's bot API"
+    },
+    "beyond_all_reason": {
+      "name": "Beyond All Reason",
+      "executables": [
+        "spring.exe"
+      ],
+      "execute": "yes",
+      "publish": "owner",
+      "scope": "our offline AI-vs-AI matches"
+    },
+    "starcraft_ii": {
+      "name": "StarCraft II",
+      "executables": [
+        "sc2_x64.exe"
+      ],
+      "execute": "ask",
+      "publish": "owner",
+      "why": "official AI interface and Blizzard's AI and Machine Learning License; publish only after the owner reviews each item"
+    },
+    "rocket_league": {
+      "name": "Rocket League",
+      "executables": [
+        "rocketleague.exe"
+      ],
+      "publish": "owner",
+      "scope": "RLBot offline matches only"
+    },
+    "genshin_impact": {
+      "name": "Genshin Impact",
+      "executables": [
+        "GenshinImpact.exe",
+        "YuanShen.exe",
+        "HoYoPlay.exe"
+      ],
+      "execute": "owner",
+      "publish": "no",
+      "why": "its rules forbid bots: the AI plays it only when the owner names it on their own PC and account, at their own risk, single player; we never publish anything for it"
+    },
+    "gta_v": {
+      "name": "Grand Theft Auto V (Story Mode)",
+      "executables": [
+        "GTA5.exe",
+        "GTA5_Enhanced.exe",
+        "PlayGTAV.exe"
+      ],
+      "execute": "owner",
+      "publish": "no",
+      "why": "Story Mode only, never GTA Online; owner-named, own account and risk"
+    },
+    "guild_wars_2": {
+      "name": "Guild Wars 2",
+      "executables": [
+        "Gw2-64.exe",
+        "Gw2.exe"
+      ],
+      "record": "no",
+      "execute": "no",
+      "publish": "no",
+      "why": "online game with other players whose rules forbid bots"
+    },
+    "fortnite": {
+      "name": "Fortnite",
+      "executables": [
+        "FortniteClient-Win64-Shipping.exe"
+      ],
+      "record": "no",
+      "execute": "no",
+      "publish": "no",
+      "why": "competitive online game with anti-cheat"
+    },
+    "apex_legends": {
+      "name": "Apex Legends",
+      "executables": [
+        "r5apex.exe"
+      ],
+      "record": "no",
+      "execute": "no",
+      "publish": "no",
+      "why": "competitive online game with anti-cheat"
+    },
+    "warframe": {
+      "name": "Warframe",
+      "executables": [
+        "Warframe.x64.exe"
+      ],
+      "record": "no",
+      "execute": "no",
+      "publish": "no",
+      "why": "online game with anti-cheat"
+    },
+    "path_of_exile": {
+      "name": "Path of Exile",
+      "executables": [
+        "PathOfExile.exe"
+      ],
+      "record": "no",
+      "execute": "no",
+      "publish": "no",
+      "why": "online game whose rules forbid bots"
+    },
+    "war_thunder": {
+      "name": "War Thunder",
+      "executables": [
+        "aces.exe"
+      ],
+      "record": "no",
+      "execute": "no",
+      "publish": "no",
+      "why": "competitive online game with anti-cheat"
+    },
+    "world_of_tanks": {
+      "name": "World of Tanks",
+      "executables": [
+        "WorldOfTanks.exe"
+      ],
+      "record": "no",
+      "execute": "no",
+      "publish": "no",
+      "why": "competitive online game with anti-cheat"
+    },
+    "gta_vi": {
+      "name": "Grand Theft Auto VI",
+      "execute": "owner",
+      "publish": "no",
+      "not_released_on": {
+        "steam_pc": "No Steam/PC release of GTA VI verified as of 2026-12-11. Re-check the publisher's official store pages before enabling; do not assume a console model transfers."
+      },
+      "why": "single player only; owner-named, own account and risk"
+    }
+  }
+}

@@ -1242,7 +1242,7 @@ class AutoTeachManager:
             "batch_size": plan.batch_size,
             "epochs_total": plan.epochs,
             "parent_model_id": prev["model_id"] if prev else None,
-            "intended_use": "offline research on the stated game/task; review before any use",
+            "intended_use": "your own use on your own PC, at your own responsibility; try it before you rely on it",
         }
         bundle = run_dir / "bundle"
         man = ex.export_bundle(model, bundle, man)

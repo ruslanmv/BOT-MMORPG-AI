@@ -1,0 +1,14 @@
+{
+  "game": "any third-person game",
+  "start": "stand at the start point (for Genshin Impact: teleport to the same Teleport Waypoint, same character, same time of day)",
+  "goal": "the landmark is right in front (gate, bridge, statue)",
+  "steps": [
+    {"look": [0, 120], "seconds": 0.3},
+    {"hold": "w", "seconds": 3.0},
+    {"look": [450, 0]},
+    {"hold": "w+shift", "seconds": 4.0},
+    {"look": [-200, 0]},
+    {"hold": "w", "seconds": 2.5},
+    {"wait": 1.0}
+  ]
+}

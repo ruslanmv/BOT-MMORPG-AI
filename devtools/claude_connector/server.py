@@ -28,6 +28,7 @@ with Claude Code through the repository's ``.mcp.json``.
 from __future__ import annotations
 
 import ipaddress
+import base64
 import json
 import re
 import os
@@ -2239,6 +2240,13 @@ def t_smartbase_job(a: dict[str, Any]) -> dict[str, Any]:
 
 
 def _result_content(value: Any) -> list[dict[str, Any]]:
+    if isinstance(value, dict) and value.get(
+        "_image_png"
+    ):  # pc_screenshot: the picture itself, for vision models
+        meta = {k: v for k, v in value.items() if k != "_image_png"}
+        data = base64.b64encode(Path(value["_image_png"]).read_bytes()).decode()
+        return [{"type": "text", "text": clip(json.dumps(meta, indent=2, default=str))},
+                {"type": "image", "data": data, "mimeType": "image/png"}]  # fmt: skip
     text = value if isinstance(value, str) else json.dumps(value, indent=2, default=str)
     return [{"type": "text", "text": clip(text)}]
 
@@ -2482,6 +2490,462 @@ def serve(stdin=None, stdout=None) -> None:
     finally:
         if SIDECAR.owned_running():
             SIDECAR.stop()
+
+
+# ---------------------------------------------------------------------------
+# team orchestration (owner, 2026-12-23): this session is the command center; a worker session on the owner's
+# Windows PC and the AI Video Studio session cooperate through the private HF dataset ruslanmv/bot-mmorpg-ai-handoff
+# (job queue, messages, PC captures, ready.json) and the private model backups. Guide: docs/orchestration.md.
+# ---------------------------------------------------------------------------
+
+TEAM_TIMEOUT_S = 1800
+
+
+def _team_script(args: list[str], timeout: int = 300) -> Any:
+    """Run one of the team scripts with the project's Python (Hugging Face scripts go through the IPv4 wrapper on
+    Windows, where IPv6 to huggingface.co is unreliable). Returns the last JSON it printed, else its text."""
+    cmd = [project_python()]
+    if _on_windows() and args[0] != "devtools/windows_pc/hf_ipv4.py":
+        cmd.append(str(REPO / "devtools" / "windows_pc" / "hf_ipv4.py"))
+    cmd += [str(REPO / args[0]), *args[1:]]
+    try:
+        r = subprocess.run(
+            cmd, cwd=REPO, capture_output=True, text=True, timeout=timeout
+        )
+    except subprocess.TimeoutExpired as e:
+        raise ToolError(f"timed out after {timeout} s: {' '.join(args[:2])}") from e
+    out = (r.stdout or "") + ("\n" + r.stderr[-2000:] if r.returncode else "")
+    if r.returncode:
+        raise ToolError(clip(out, 4000))
+    return _last_json(r.stdout) or clip(r.stdout, 8000)
+
+
+def _job_kinds() -> dict:
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "pc_jobs", REPO / "devtools" / "windows_pc" / "jobs.py"
+    )
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)  # module level has no Hugging Face import
+    return mod.KINDS
+
+
+@tool(
+    "system_health",
+    "How loaded is THIS machine (the PC worker or the sandbox, wherever this connector runs)? CPU load, free RAM, "
+    "GPU use and temperature, free space per drive, which games and recordings are running, the biggest processes "
+    "and a verdict: ok (start more), busy (one more light job at most) or full (wait). Check it before starting "
+    "more heavy work (owner, 2026-12-24). Stdlib only: devtools/windows_pc/health.py.",
+    _obj({}, []),
+)
+def t_system_health(_: dict[str, Any]) -> Any:
+    r = run([sys.executable, str(REPO / "devtools" / "windows_pc" / "health.py")], 90)
+    try:
+        return json.loads(r["stdout"])
+    except ValueError:
+        raise ToolError(
+            f"health check failed: {clip(r.get('stderr', '') or r.get('stdout', ''), 1500)}"
+        ) from None
+
+
+@tool(
+    "own_play",
+    "Train on the player's OWN play of any game on this Windows PC, recorded by the app's recorder. what=lesson does the "
+    "whole chain from one request (exe = the game's program): open the game, record pictures, keys, mouse and video while "
+    "the player walks, check, train when the game is closed, write a report. Step by step: record (the "
+    "player clicks Yes once, then each part starts when they hold W in the game; title = the game's window title, "
+    "game = the lesson's name) -> status -> check (pictures, keys, camera, minutes) -> train (background, gentle) -> "
+    "result. It never presses a key in a game. Guide: docs/own-play-lessons.md.",
+    _obj(
+        {
+            "what": {
+                "type": "string",
+                "enum": [
+                    "lesson",
+                    "record",
+                    "status",
+                    "check",
+                    "train",
+                    "result",
+                ],
+            },
+            "title": {"type": "string"},
+            "exe": {"type": "string"},
+            "game": {"type": "string"},
+            "minutes": {"type": "number", "minimum": 0.5, "maximum": 30},
+            "times": {"type": "integer", "minimum": 1, "maximum": 10},
+        },
+        ["what"],
+    ),
+)
+def t_own_play(a: dict[str, Any]) -> Any:
+    args = ["devtools/own_play/launch.py", a["what"]]
+    for k in ("title", "exe", "game", "minutes", "times"):
+        if a.get(k) is not None:
+            args += [f"--{k}", str(a[k])]
+    cmd = [project_python(), str(REPO / args[0]), *args[1:]]
+    r = run(cmd, 180)
+    try:
+        return json.loads(r["stdout"])
+    except ValueError:
+        raise ToolError(
+            clip(r.get("stderr", "") or r.get("stdout", ""), 2000)
+        ) from None
+
+
+def _pc_control():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "pc_control", REPO / "devtools" / "pc_control" / "control.py"
+    )
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _pc(call):
+    pc = _pc_control()
+    try:
+        return call(pc)
+    except pc.ControlError as e:
+        raise ToolError(str(e)) from None
+
+
+@tool(
+    "pc_windows",
+    "Game windows on this Windows PC that are allowed: policy.json lists some, the owner adds any game with "
+    "BOTMMO_PC_GAMES=game.exe (or *); private apps (browser, chat, mail) are never shown. With whether input is "
+    "allowed. Step 1 of driving a game: pc_windows -> pc_screenshot -> pc_click/pc_key -> "
+    "pc_screenshot to check. Guide: docs/pc-control.md.",
+    _obj({}, []),
+)
+def t_pc_windows(_: dict[str, Any]) -> Any:
+    return _pc(lambda pc: pc.windows())
+
+
+@tool(
+    "pc_screenshot",
+    "One frame of a listed game window's OWN pixels (Windows Graphics Capture: windows in front never appear, cursor "
+    "hidden), returned as an image. pc_click/pc_key take x, y in this image's pixels.",
+    _obj(
+        {
+            "exe": {"type": "string", "description": "e.g. dota2.exe"},
+            "width": {
+                "type": "integer",
+                "minimum": 320,
+                "maximum": 1920,
+                "default": 1280,
+            },
+        },
+        ["exe"],
+    ),  # fmt: skip
+)
+def t_pc_screenshot(a: dict[str, Any]) -> Any:
+    meta = _pc(lambda pc: pc.screenshot(a["exe"], None, int(a.get("width", 1280))))
+    return {**meta, "_image_png": meta["png"]}
+
+
+@tool(
+    "pc_click",
+    "Click (left, right or middle; double if asked) at (x, y) of the last pc_screenshot (same width) inside a game "
+    "window, only while it is in front. Allowed games only, only with BOTMMO_PC_CONTROL=1 on the PC, never online games "
+    "whose rules forbid bots (our sessions). Logged.",
+    _obj(
+        {
+            "exe": {"type": "string"},
+            "x": {"type": "number"},
+            "y": {"type": "number"},
+            "width": {"type": "integer", "default": 1280},
+            "button": {
+                "type": "string",
+                "enum": ["left", "right", "middle"],
+                "default": "left",
+            },
+            "double": {"type": "boolean", "default": False},
+            "why": {"type": "string"},
+        },
+        ["exe", "x", "y", "why"],
+    ),  # fmt: skip
+)
+def t_pc_click(a: dict[str, Any]) -> Any:
+    return _pc(
+        lambda pc: pc.click(
+            a["exe"],
+            a["x"],
+            a["y"],
+            int(a.get("width", 1280)),
+            a.get("why", ""),
+            a.get("button", "left"),
+            bool(a.get("double", False)),
+        )
+    )
+
+
+@tool(
+    "pc_key",
+    "Tap one key in a game window (a-z, 0-9, enter, escape, tab, space, arrows, shift, ctrl, f1-f12, ...; never Alt "
+    "or the Windows key); same rules as pc_click.",
+    _obj(
+        {
+            "exe": {"type": "string"},
+            "key": {"type": "string"},
+            "why": {"type": "string"},
+        },
+        ["exe", "key", "why"],
+    ),
+)
+def t_pc_key(a: dict[str, Any]) -> Any:
+    return _pc(lambda pc: pc.key(a["exe"], a["key"], a.get("why", "")))
+
+
+@tool(
+    "pc_hold",
+    "Hold keys together in a game window for some seconds, then let go (e.g. keys 'w+shift' for 2 s: run forward). "
+    "Max 10 s per call; same rules as pc_click.",
+    _obj(
+        {
+            "exe": {"type": "string"},
+            "keys": {
+                "type": "string",
+                "description": "one key or several joined by +, e.g. w+shift",
+            },
+            "seconds": {"type": "number", "minimum": 0.05, "maximum": 10},
+            "why": {"type": "string"},
+        },
+        ["exe", "keys", "seconds", "why"],
+    ),
+)
+def t_pc_hold(a: dict[str, Any]) -> Any:
+    return _pc(
+        lambda pc: pc.hold(a["exe"], a["keys"], float(a["seconds"]), a.get("why", ""))
+    )
+
+
+@tool(
+    "pc_mouse",
+    "Mouse in a game window: action 'look' turns the camera with a relative move (dx, dy in mouse counts, + = right / "
+    "down), 'scroll' turns the wheel (notches, + = up/zoom in), 'drag' presses at (x, y), moves to (x2, y2) of the last "
+    "screenshot and releases. Same rules as pc_click.",
+    _obj(
+        {
+            "exe": {"type": "string"},
+            "action": {"type": "string", "enum": ["look", "scroll", "drag"]},
+            "dx": {"type": "integer"},
+            "dy": {"type": "integer"},
+            "notches": {"type": "integer"},
+            "x": {"type": "number"},
+            "y": {"type": "number"},
+            "x2": {"type": "number"},
+            "y2": {"type": "number"},
+            "width": {"type": "integer", "default": 1280},
+            "button": {
+                "type": "string",
+                "enum": ["left", "right", "middle"],
+                "default": "left",
+            },
+            "why": {"type": "string"},
+        },
+        ["exe", "action", "why"],
+    ),
+)
+def t_pc_mouse(a: dict[str, Any]) -> Any:
+    why = a.get("why", "")
+    if a["action"] == "look":
+        return _pc(
+            lambda pc: pc.mouse(
+                a["exe"], int(a.get("dx", 0)), int(a.get("dy", 0)), why=why
+            )
+        )
+    if a["action"] == "scroll":
+        return _pc(lambda pc: pc.scroll(a["exe"], int(a.get("notches", 0)), why=why))
+    for k in ("x", "y", "x2", "y2"):
+        if k not in a:
+            raise ToolError(f"drag needs {k}")
+    return _pc(lambda pc: pc.drag(a["exe"], a["x"], a["y"], a["x2"], a["y2"], int(a.get("width", 1280)),
+                                  a.get("button", "left"), why=why))  # fmt: skip
+
+
+@tool(
+    "pc_move_window",
+    "Move a listed game window (e.g. -3000,0 keeps a fast AI match off screen while another game is filmed).",
+    _obj(
+        {"exe": {"type": "string"}, "x": {"type": "integer"}, "y": {"type": "integer"}},
+        ["exe", "x", "y"],
+    ),
+)
+def t_pc_move_window(a: dict[str, Any]) -> Any:
+    return _pc(lambda pc: pc.move_window(a["exe"], a["x"], a["y"]))
+
+
+@tool(
+    "team_status",
+    "One look at the whole team: the Windows PC worker's job queue (open / claimed / recent results), the latest "
+    "messages between the sessions, the PC captures and whether each is checked, and how many models are backed "
+    "up. Start every session here (docs/orchestration.md).",
+    _obj({}, []),
+)
+def t_team_status(a: dict[str, Any]) -> Any:
+    out: dict[str, Any] = {}
+    for key, args in (
+        ("jobs", ["devtools/windows_pc/jobs.py", "list"]),
+        ("messages", ["devtools/video_handoff/messages.py", "read", "--last", "12"]),
+        ("pc_captures", ["devtools/windows_pc/pc_capture.py", "list"]),
+    ):
+        try:
+            out[key] = _team_script(args, 180)
+        except ToolError as e:
+            out[key] = f"unavailable: {str(e)[:300]}"
+    if isinstance(out.get("jobs"), str):
+        rows = [ln.split() for ln in out["jobs"].splitlines() if ln.strip()]
+        out["jobs"] = {
+            "open": [r[0] + " " + r[2] for r in rows if len(r) > 2 and r[1] == "open"],
+            "claimed": [
+                r[0] + " " + r[2] for r in rows if len(r) > 2 and r[1] == "claimed"
+            ],
+            "done": sum(1 for r in rows if len(r) > 1 and r[1] == "done"),
+            "failed": sum(1 for r in rows if len(r) > 1 and r[1] == "failed"),
+        }
+    out["next"] = ("unchecked PC captures -> pc_capture_check; then video_ready_build(upload=true) and tell the "
+                   "AI Video Studio session (send_message); after training -> models_backup")  # fmt: skip
+    return out
+
+
+@tool(
+    "pc_jobs",
+    "The Windows PC worker's job queue (fixed job kinds only). Without id: every job with its state; with id: that "
+    "job in full (params and the worker's result).",
+    _obj({"id": {"type": "string"}}, []),
+)
+def t_pc_jobs(a: dict[str, Any]) -> Any:
+    if not a.get("id"):
+        return _team_script(["devtools/windows_pc/jobs.py", "list"], 180)
+    code = (
+        "import json,sys; from huggingface_hub import hf_hub_download as d; "
+        "print(json.dumps(json.load(open(d('ruslanmv/bot-mmorpg-ai-handoff', 'jobs/'+sys.argv[1]+'.json', "
+        "repo_type='dataset')))))"
+    )
+    r = subprocess.run([project_python(), "-c", code, _safe_name(a["id"])], cwd=REPO, capture_output=True,
+                       text=True, timeout=180)  # fmt: skip
+    if r.returncode:
+        raise ToolError(clip(r.stderr, 2000))
+    return json.loads(r.stdout)
+
+
+@tool(
+    "pc_job_post",
+    "Give the Windows PC worker a job. Only the fixed kinds in devtools/windows_pc/jobs.py (the worker never runs "
+    "free-form commands). Installs, logins, licences and anything paid need the owner's OK in this chat first; say "
+    "so in params (approved_by_owner).",
+    _obj({"kind": {"type": "string"}, "params": {"type": "object"}}, ["kind"]),
+)
+def t_pc_job_post(a: dict[str, Any]) -> Any:
+    kinds = _job_kinds()
+    kind = str(a.get("kind") or "")
+    if kind not in kinds:
+        raise ToolError(f"unknown job kind {kind!r}; allowed: {sorted(kinds)}")
+    if kind.startswith("install_") and not (a.get("params") or {}).get(
+        "approved_by_owner"
+    ):
+        raise ToolError(
+            "installs need the owner's OK in this chat: add params.approved_by_owner (date, where)"
+        )
+    return _team_script(
+        [
+            "devtools/windows_pc/jobs.py",
+            "post",
+            kind,
+            json.dumps(a.get("params") or {}),
+        ],
+        180,
+    )
+
+
+@tool(
+    "team_messages",
+    "Messages between the sessions (command center 'bot', the Windows PC worker 'pc', the AI Video Studio "
+    "'studio'), stored in the private handoff dataset. Without text: read the last N. With text: post as 'bot' to "
+    "'pc' or 'studio'. (A live Claude session can also be messaged with send_message.)",
+    _obj(
+        {
+            "text": {"type": "string"},
+            "to": {"type": "string", "enum": ["pc", "studio"]},
+            "last": {"type": "integer"},
+        },
+        [],
+    ),  # fmt: skip
+)
+def t_team_messages(a: dict[str, Any]) -> Any:
+    if a.get("text"):
+        return _team_script(["devtools/video_handoff/messages.py", "post", str(a["text"]), "--from", "bot", "--to",
+                             a.get("to") or "pc"], 180)  # fmt: skip
+    return _team_script(
+        [
+            "devtools/video_handoff/messages.py",
+            "read",
+            "--last",
+            str(int(a.get("last") or 15)),
+        ],
+        180,
+    )
+
+
+@tool(
+    "pc_capture_check",
+    "Check one recording the Windows PC uploaded (pc-captures/<game>/<name>): every sha256, >= 30 fps and "
+    "1280x720, the frozen bot's hash; writes checked.json next to it. Only checked captures reach the AI Video "
+    "Studio (ready.json). Without capture: list them with their checked flag.",
+    _obj({"capture": {"type": "string", "description": "<game>/<name>"}}, []),
+)
+def t_pc_capture_check(a: dict[str, Any]) -> Any:
+    if not a.get("capture"):
+        return _team_script(["devtools/windows_pc/pc_capture.py", "list"], 180)
+    cap = str(a["capture"])
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", cap):
+        raise ToolError("capture must be <game>/<name>")
+    return _team_script(
+        ["devtools/windows_pc/pc_capture.py", "check", cap], TEAM_TIMEOUT_S
+    )
+
+
+@tool(
+    "video_ready_build",
+    "Rebuild the shared 'ready for video' list (docs/video-handoff/ready.json): passed bots and models, checked PC "
+    "captures, rights guardrail (ready vs needs_review). upload=true also mirrors it to the private handoff dataset "
+    "for the AI Video Studio session. Commit docs/video-handoff/ready.json afterwards.",
+    _obj({"upload": {"type": "boolean"}}, []),
+)
+def t_video_ready_build(a: dict[str, Any]) -> Any:
+    args = ["devtools/video_handoff/build_ready.py"] + (
+        ["--upload"] if a.get("upload") else []
+    )
+    text = _team_script(args, 600)
+    d = json.loads((REPO / "docs" / "video-handoff" / "ready.json").read_text())
+    return {"output": text, "ready": len(d.get("ready", [])), "needs_review": len(d.get("needs_review", [])),
+            "pc_captures": len(d.get("pc_captures", []))}  # fmt: skip
+
+
+@tool(
+    "models_backup",
+    "Back up every trained model on this machine to the PRIVATE dataset ruslanmv/bot-mmorpg-ai-backups (only new "
+    "weights, by sha256; index of where each came from). action: backup (default), list, or dry_run. Run it after "
+    "every training job; never publishes anything.",
+    _obj({"action": {"type": "string", "enum": ["backup", "list", "dry_run"]}}, []),
+)
+def t_models_backup(a: dict[str, Any]) -> Any:
+    act = a.get("action") or "backup"
+    if act == "list":
+        return _team_script(["devtools/backup_models.py", "list"], 300)
+    args = [
+        "devtools/backup_models.py",
+        "backup",
+        "--host",
+        "windows-pc" if _on_windows() else "cloud-sandbox",
+    ]
+    return _team_script(
+        args + (["--dry-run"] if act == "dry_run" else []), TEAM_TIMEOUT_S
+    )
 
 
 if __name__ == "__main__":

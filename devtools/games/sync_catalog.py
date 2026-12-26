@@ -237,9 +237,14 @@ def sync(
         if shots:
             g["screenshots"] = make_screenshots(g, duration)
         name = g["repo"].split("/")[-1]
-        g["tutorial"] = tutorial_block(
-            get_json(f"{BASE}tutorials/{name}/tutorial.json"), exists, duration
-        )
+        tj = get_json(f"{BASE}tutorials/{name}/tutorial.json")
+        if tj is None and name.endswith(
+            "-bot"
+        ):  # bot tutorials live under tutorials/bot-<game>/
+            tj = get_json(
+                f"{BASE}tutorials/bot-{g['id'].removesuffix('-bot')}/tutorial.json"
+            )
+        g["tutorial"] = tutorial_block(tj, exists, duration)
         for m in g["media"]:
             if (
                 m.get("src")

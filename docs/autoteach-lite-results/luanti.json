@@ -1,0 +1,117 @@
+{
+ "environment": {
+  "python": "3.11.18",
+  "torch": "2.15.0+cu132",
+  "cpu_count": 4,
+  "threads": 2,
+  "omp": "2",
+  "machine": "x86_64"
+ },
+ "sim": "luanti",
+ "runs": [
+  ".dev-data/sims/runs/mt-train4",
+  ".dev-data/sims/runs/mt-train3"
+ ],
+ "seed": 7,
+ "effort": "quick",
+ "results": [
+  {
+   "mode": "eager",
+   "exit": 0,
+   "wall_s": 260.9,
+   "peak_rss_mib": 2277.8,
+   "peak_note": "",
+   "frames": 3416,
+   "state": "review_ready",
+   "reason": "candidate registered in ModelHub for review (not activated)",
+   "test": {
+    "metric": "macro_f1 on held-out test episodes",
+    "candidate": {
+     "samples": 540,
+     "accuracy": 0.7574074074074074,
+     "macro_f1": 0.6336896896582848,
+     "per_class_f1": {
+      "0": 0.8428,
+      "1": 0.6696,
+      "2": 0.3556,
+      "3": 0.5509,
+      "4": 0.8744,
+      "5": 0.9426,
+      "6": 0.2
+     },
+     "classes_present": 7,
+     "num_classes": 7,
+     "episodes": 18
+    },
+    "baseline_majority": {
+     "samples": 540,
+     "accuracy": 0.2222222222222222,
+     "macro_f1": 0.05194805194805195,
+     "per_class_f1": {
+      "0": 0.0,
+      "1": 0.0,
+      "2": 0.0,
+      "3": 0.0,
+      "4": 0.0,
+      "5": 0.3636,
+      "6": 0.0
+     },
+     "classes_present": 7,
+     "num_classes": 7
+    },
+    "previous_accepted": null
+   },
+   "gate_verdict": null,
+   "error": null
+  },
+  {
+   "mode": "compact",
+   "exit": 0,
+   "wall_s": 234.9,
+   "peak_rss_mib": 1342.1,
+   "peak_note": "",
+   "frames": 3416,
+   "state": "review_ready",
+   "reason": "candidate registered in ModelHub for review (not activated)",
+   "test": {
+    "metric": "macro_f1 on held-out test episodes",
+    "candidate": {
+     "samples": 540,
+     "accuracy": 0.7574074074074074,
+     "macro_f1": 0.6336896896582848,
+     "per_class_f1": {
+      "0": 0.8428,
+      "1": 0.6696,
+      "2": 0.3556,
+      "3": 0.5509,
+      "4": 0.8744,
+      "5": 0.9426,
+      "6": 0.2
+     },
+     "classes_present": 7,
+     "num_classes": 7,
+     "episodes": 18
+    },
+    "baseline_majority": {
+     "samples": 540,
+     "accuracy": 0.2222222222222222,
+     "macro_f1": 0.05194805194805195,
+     "per_class_f1": {
+      "0": 0.0,
+      "1": 0.0,
+      "2": 0.0,
+      "3": 0.0,
+      "4": 0.0,
+      "5": 0.3636,
+      "6": 0.0
+     },
+     "classes_present": 7,
+     "num_classes": 7
+    },
+    "previous_accepted": null
+   },
+   "gate_verdict": null,
+   "error": null
+  }
+ ]
+}

@@ -1,0 +1,16 @@
+[package]
+name = "questbot"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+
+# Lives in a Veloren source checkout (devtools/veloren/build_questbot.sh copies it there and adds it to the workspace).
+[dependencies]
+client = { package = "veloren-client", path = "../client", default-features = false, features = ["simd"] }
+common = { package = "veloren-common", path = "../common", features = ["no-assets"] }
+serde = { workspace = true, features = ["derive"] }
+serde_json = "1"
+tokio = { workspace = true, features = ["rt-multi-thread"] }
+vek = { workspace = true }
+specs = { workspace = true }
+hashbrown = { workspace = true }

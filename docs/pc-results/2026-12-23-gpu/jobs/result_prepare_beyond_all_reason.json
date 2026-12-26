@@ -1,0 +1,17 @@
+{
+ "branch": "pc/gpu-work-2026-12-23 (ebd8e89)",
+ "installed": "nothing (owner installs + logs in)",
+ "check": "python devtools/windows_pc/prepare_game.py status <game>",
+ "recorder": "devtools/windows_pc/game_record.py --title <window> --seconds N --out ...",
+ "runbook": "docs/pc-game-runbooks.md: 'Ready before you install'",
+ "ready": [
+  "prepare_game.py bar-script: offline AI-vs-AI skirmish script.txt (BARb vs SimpleAI, we spectate, OnlyLocal)",
+  "engine found at <install>/data/engine/*/spring.exe (spring-headless.exe if present)"
+ ],
+ "untested": "default map 'Red Comet Remake 1.8' and GameType rapid://byar:test are guesses until BAR is installed; status will show the engine and maps",
+ "owner_steps": [
+  "official installer from beyondallreason.info",
+  "start BAR once to download the game (no account needed offline)",
+  "tell the PC session 'BAR ready'"
+ ]
+}

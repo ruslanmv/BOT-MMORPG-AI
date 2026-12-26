@@ -1,5 +1,8 @@
 # Adding a free game (for Claude Code sessions)
 
+> **First-person game (block world, exploration)?** Start from the [first-person AI kit](first-person-ai-kit.md): working
+> eyes, mouse, keys, test runner and filming from the Luanti wood player.
+
 How the test-world models were made, step by step, with the problems we hit.
 Development only: nothing here ships to players.
 

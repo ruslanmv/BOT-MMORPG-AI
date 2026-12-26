@@ -10,7 +10,7 @@ const img = (g, big) => {
 };
 const LABELS = { total_games: 'Total games', available_models: 'Available models', currently_developing: 'Developing now',
   training: 'Training', passed_evaluation: 'Passed evaluation', ready_for_recording: 'Ready to record',
-  ready_for_studio: 'Ready for Studio', published_tutorials: 'Published tutorials', official_ai_license: '🔵 Official AI licence', research_only: '🟡 Research only', restricted: '🔴 Restricted' };
+  ready_for_studio: 'Ready for Studio', published_tutorials: 'Published tutorials', runnable_games: '🎮 Runnable (the AI really plays)', official_ai_license: '🔵 Official AI licence', research_only: '🟡 Research only', restricted: '🔴 Restricted' };
 const RIGHTS = { distribution_eligible: '🟢 publishable', official_ai_license: '🔵 official AI licence', research_only: '🟡 research only', restricted: '🔴 restricted' };
 let view = 'grid';
 

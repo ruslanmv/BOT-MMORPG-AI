@@ -1,0 +1,9 @@
+{
+ "ran": "official installer https://releases.wildfiregames.com/0ad-0.0.26-alpha-win32.exe (/S /D=E:\\0AD-A26)",
+ "owner_ok": "owner in the PC session: 'Obey what main orchestrator suggest to you' (2026-12-23), covering the relayed approval",
+ "version": "0 A.D. Alpha 26 (0.0.26), the version the sandbox's zad_fight tests used (docs say A26). play0ad.com/download now offers only 0.28.0; A26 is still on Wildfire Games' official release server.",
+ "installer_sha256": "89a16d95f7973e77a9949c8a83f40f1e19a5dce0e31cc40607d70ed0420178b2 (matches the official .sha256sum; .sha1sum matches too)",
+ "paths": {"pyrogenesis": "E:\\0AD-A26\\binaries\\system\\pyrogenesis.exe", "data": "E:\\0AD-A26\\binaries\\data"},
+ "size_mb": 3410,
+ "note": "A26 for Windows exists only as win32. Not started yet."
+}

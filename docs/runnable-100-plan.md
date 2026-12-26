@@ -89,3 +89,32 @@ new runnable games with their play scores.
   (the CarRacing recipe: teacher → student → DAgger → closed-loop gate), one game at a time; the first such design is
   SuperTuxKart (`docs/stk-runnable-design.md`, waiting for the owner's go). Tier A still waits for the owner's
   "do scripted bots count?". Runnable count: 3.
+
+## Status (2026-12-23): bots count (owner) → runnable 7
+
+- Owner, 2026-12-23: **"yes bots count, package them"**. Hand-written bots with a passed final test count toward the 100,
+  labelled honestly as `scripted` ("🤖 bot") everywhere.
+- New package type **bot** (no weights): `bot.zip` (frozen bot code) + `play_manifest.json` (play-package.v1,
+  `package: "bot"`, controller `scripted`) + `final-test/*.jsonl` + `evidence.mp4`. Builder `devtools/play/bot_package.py`
+  counts wins from the saved final files (never typed), refuses a bot whose file changed since its frozen hash or whose
+  counted result breaks its written rule. Evidence videos: `devtools/play/bot_evidence.py` (real final-test games only).
+- The app downloads and checks a bot (fingerprint against the manifest and the approved list, safe unzip, size limits)
+  and **never runs bot code**; ▶ Play opens a small box: game website + bot page. Admin `approve` pins the bot.zip hash.
+- Published as 🧪 test worlds (owner: these games are not good-looking): **ConnectX** 99/100 vs negamax, **Planet Wars**
+  98/100 vs nearest-enemy, **Hungry Geese** first in 141/200 vs 3 greedy. Runnable: CarRacing, FlightGear, Miniworld,
+  SuperTuxKart + 3 bots = **7**.
+- Next bots (passed, 🟢): Rock-Paper-Scissors, Lux AI 2021, Neural MMO, Battlesnake, Lux AI S3, Robocode, Screeps,
+  OpenTTD, Wesnoth (narrow), 0 A.D. (narrow); each needs its own evidence video. StarCraft II (🔵) waits for the owner.
+- 2026-12-23 (later): **Lux AI 2021** bot packaged and approved (won 75/80 new games vs simple_agent, 80/80 vs random;
+  evidence: final-test game 7001 filmed in Kaggle's Lux viewer at 8x, `devtools/bot_arena/video/record_steps.js`, because
+  the viewer has its own speed/play buttons). Runnable: **8**. Rock-Paper-Scissors needs its own video renderer (Kaggle's
+  replay page shows ~74 of 1,000 rounds in 43 s).
+- 2026-12-23: **Rock-Paper-Scissors** bot packaged and approved (140/140 vs Kaggle's 7 built-in bots). Evidence video
+  drawn from 2 real final-test games re-played on Kaggle's engine (`devtools/play/rps_video.py`, refuses unless the
+  re-play gives the saved score). Runnable: **9**. MetaDrive pilot paused (`docs/metadrive-pilot.md`: even the teacher
+  reaches the end on 2/5 validation maps; rule decision with the owner).
+
+- 2026-12-24 (night): tier A finished: **Robocode, Lux AI S3, 0 A.D. (narrow), Screeps, Neural MMO, OpenTTD** packaged (all
+  test worlds; 0 A.D. goes public with its tutorial) → **runnable 17**. **Wesnoth is not counted:** its "player" only picks
+  the faction before the game and the game's own AI plays both sides, so our AI does not play. Next: tier C official AI
+  interfaces of good-looking games not started yet (Warzone 2100 first), then tier E (Procgen etc., plain-looking, last).

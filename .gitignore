@@ -251,3 +251,9 @@ settings/session/
 
 # ViZDoom writes its settings next to where it runs (dev test worlds)
 _vizdoom.ini
+
+# BAR bot profiles are source (the test reads them); keep them out of the *.json ignore
+!devtools/bar/profiles/*.json
+!devtools/bar/profiles/candidates/*.json
+!devtools/pc_control/*.json
+!devtools/pc_control/keymaps/*.json

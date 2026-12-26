@@ -1,0 +1,16 @@
+{
+ "test_seeds": [
+  1900,
+  1959
+ ],
+ "events": {
+  "wind_up": 0.909,
+  "hit_taken": 0.662,
+  "dodged": 0.989,
+  "monster_down": 0.881,
+  "herb_taken": 0.639,
+  "flag_reached": 0.612,
+  "macro_f1": 0.782
+ },
+ "note": "fresh worlds, never looked at before"
+}

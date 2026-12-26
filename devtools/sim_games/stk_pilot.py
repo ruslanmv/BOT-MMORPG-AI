@@ -199,6 +199,7 @@ def cmd_train(a) -> dict:
     Wt, Mt, Yt = torch.from_numpy(W), torch.from_numpy(M).permute(0, 3, 1, 2), torch.from_numpy(Y)
     model.train()
     model.encoder.eval()
+    best_acc, best_state, best_ep = -1.0, None, 0  # keep the best epoch on the held-out check (lesson 2026-12-23)
     for ep in range(a.epochs):
         np.random.default_rng(a.seed + ep).shuffle(train_i)
         tot = 0.0
@@ -219,9 +220,15 @@ def cmd_train(a) -> dict:
         model.train()
         model.encoder.eval()
         print(json.dumps({"epoch": ep + 1, "loss": round(tot / len(train_i), 4), "check_acc": round(acc, 4)}), flush=True)
+        if acc > best_acc:
+            best_acc, best_ep = acc, ep + 1
+            best_state = {k: v.detach().clone() for k, v in model.state_dict().items()}
+    if best_state is not None:
+        model.load_state_dict(best_state)
+        acc = best_acc
     model.eval()
     man = kp.save(model, Path(a.out), {"trained_on": a.runs, "steps": int(n), "epochs": a.epochs,
-                                       "check_acc": round(acc, 4), "class_counts": counts.astype(int).tolist()})  # fmt: skip
+                                       "check_acc": round(acc, 4), "best_epoch": best_ep, "class_counts": counts.astype(int).tolist()})  # fmt: skip
     return man
 
 

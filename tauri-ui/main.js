@@ -2837,10 +2837,8 @@ function wireEvents() {
     });
   }
   
-  const btnSaveSettings = getEl("btn-save-settings");
-  if (btnSaveSettings) {
-      btnSaveSettings.addEventListener("click", saveSettingsFromModal);
-  }
+  // The Save button calls saveSettings() from index.html: one handler, so a click saves once.
+  window.saveSettings = saveSettingsFromModal;
 
   // When provider changes in modal, clear the key input (UX safety)
   const settingsProvider = getEl("settings-provider");

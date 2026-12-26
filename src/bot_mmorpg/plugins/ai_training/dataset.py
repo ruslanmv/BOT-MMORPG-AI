@@ -435,7 +435,7 @@ def make_torch_dataset(arrays: ArraysForSplit, num_classes: int):
 
     x = torch.from_numpy(arrays.frames).permute(0, 3, 1, 2).float().div_(255.0)
     y = torch.nn.functional.one_hot(
-        torch.from_numpy(arrays.labels), num_classes
+        torch.from_numpy(arrays.labels).long(), num_classes
     ).float()
     return TensorDataset(x, y)
 
@@ -446,7 +446,9 @@ def compact_dataset(arrays: ArraysForSplit, num_classes: int):
     from torch.utils.data import TensorDataset
 
     frames = torch.from_numpy(arrays.frames).permute(0, 3, 1, 2)
-    labels = torch.nn.functional.one_hot(torch.from_numpy(arrays.labels), num_classes)
+    labels = torch.nn.functional.one_hot(
+        torch.from_numpy(arrays.labels).long(), num_classes
+    )
     return TensorDataset(frames, labels.float())
 
 

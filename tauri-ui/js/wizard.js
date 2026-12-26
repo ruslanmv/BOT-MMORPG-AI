@@ -34,32 +34,27 @@ class SetupWizard {
     this.render();
   }
 
+  // Never makes the player wait: a middle setting first, the real graphics card when the app has found it.
   async detectHardware() {
-    try {
-      if (window.__TAURI__?.invoke) {
-        // Try to get hardware info from backend
-        const info = await window.__TAURI__.invoke('config_get_hardware');
-        this.state.hardware = info;
-      } else {
-        // Fallback detection
-        this.state.hardware = {
-          tier: 'medium',
-          gpu_name: 'Unknown GPU',
-          gpu_vram_mb: 8192,
-          cpu_cores: navigator.hardwareConcurrency || 4,
-          ram_mb: 8192,
-          cuda_available: false,
-          summary: 'Hardware detection limited in browser mode'
-        };
-      }
-    } catch (e) {
-      console.warn('Hardware detection failed:', e);
-      this.state.hardware = {
-        tier: 'medium',
-        gpu_name: 'Detection failed',
-        summary: 'Using default medium tier settings'
-      };
-    }
+    this.state.hardware = {
+      tier: 'medium',
+      gpu_name: 'Unknown GPU',
+      cpu_cores: navigator.hardwareConcurrency || 4,
+      cuda_available: false,
+      summary: 'Using the standard settings'
+    };
+    if (!window.__TAURI__?.invoke) return;
+    window.__TAURI__.invoke('gpu_status').then((g) => {
+      const cuda = !!g?.torch?.cuda_available;
+      const name = g?.nvidia_gpu || '';
+      Object.assign(this.state.hardware, {
+        tier: cuda ? 'high' : 'medium',
+        gpu_name: name || 'No NVIDIA graphics card found',
+        cuda_available: cuda,
+        summary: cuda ? 'Training will use ' + name : 'Training will use the processor'
+      });
+      if (this.currentStep === 0) this.render();
+    }).catch((e) => console.warn('Hardware detection failed:', e));
   }
 
   render() {
@@ -368,14 +363,6 @@ class SetupWizard {
       architecture_name: this.state.modelRecommendation?.name,
       hardware_tier: this.state.hardware?.tier || 'medium'
     };
-
-    try {
-      if (window.__TAURI__?.invoke) {
-        await window.__TAURI__.invoke('config_save_session', { config: this.state.config });
-      }
-    } catch (e) {
-      console.warn('Failed to save config:', e);
-    }
 
     // Save to localStorage for UI persistence
     localStorage.setItem('quickstart_config', JSON.stringify(this.state.config));
