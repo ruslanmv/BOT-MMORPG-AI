@@ -144,8 +144,24 @@ def test_old_pictures_get_the_boxes_of_their_own_moment():
     )  # nothing known before the clip; the original stays
 
 
-def test_no_boxes_where_the_view_was_blocked_or_turning():
+def test_no_boxes_where_the_view_was_blocked_but_turning_is_fine():
     c = drawn(48)
     c["rows"][20, 3], c["rows"][35, 6] = 1, 100
     good = le.align(c, 0.05)["rows"][:, 5]
-    assert not good[20] and not good[21] and not good[35:40].any() and good[10]
+    assert not good[20] and not good[21] and good[35:40].all() and good[10]
+
+
+def test_the_first_eyes_get_the_same_lessons(tmp_path):
+    import json
+
+    c = drawn(48)
+    c["rows"][5, 5] = 0
+    assert le.for_first_eyes([c], tmp_path) == 47
+    with np.load(tmp_path / "drawn.npz", allow_pickle=False) as z:
+        labels = json.loads(str(z["labels"]))
+        assert len(z["pictures"]) == len(labels) == 47
+    ally, left = labels[0][0][0], labels[0][0][1]
+    assert (
+        ally == int(c["boxes"][0][0][0] == c["rows"][0, 4])
+        and left == c["boxes"][0][0][2]
+    )

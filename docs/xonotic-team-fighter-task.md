@@ -60,3 +60,8 @@ Also reported: deaths, the same seat played by the game's own bot, and all three
   picture back, so a picture was about 0.24 s old when it arrived (measured in all 8 clips by where the team colour is). Labels, and the aim, belonged to a later moment.
   This also spoiled the training of the first eyes (player A), so their weak result says little about that network. Now: filmed at 60 a second, only the newest picture is
   used (about 0.05 s old, one clip), and `learn.py` measures the age of each clip and gives every picture the boxes of its own moment. Checked by eye on 12 pictures.
+- 2026-12-26 14:47, the first training of B (CNN) and C (CNN with memory) is **not a result**: only 3 enemies and 43 allies were left to count on the practice arenas. Pictures taken
+  while turning were left out, and the player turned whenever it saw somebody (95 of 100 fighters lost). It also **swung to and fro**: it turned 5 times faster than asked.
+  Reason: the new safety timer lets go of the keys after 0.4 s, also in the middle of measuring the turning speed at the start. All 20 clips since the timer are affected; not used.
+- 2026-12-26 15:28, fixed: the order is repeated while measuring, and the turning is checked afterwards (the match does not start if it is wrong). One new clip: turning changes
+  direction in 0 of 64 steps (before: 90%), the boxes are right in fast turns too (12 pictures by eye; 85% by team colour), 2 kills in a minute. 16 new clips go to `clips2`.

@@ -87,14 +87,14 @@ def main() -> int:
             pics.append(last)
             boxes.append(boxes_of(others) if screen == LIVE else [])
             rows.append([stamp, me.time if me else 0, number, screen if sure else -1, SIDE.get(me.team, 2) if me else 2,
-                         good and sure and screen == LIVE, *turn, me.health if me else 0])  # fmt: skip
+                         good and sure and screen == LIVE, *turn, me.health if me else 0, me.yaw if me else 0, me.pitch if me else 0])  # fmt: skip
             act = player.act(seen, time.time(), change) if screen == LIVE else fr.Act()
             m.act(**dataclasses.asdict(act))
             turn, before = (act.yaw, act.pitch), me
         end = m.labels()[0]
     np.savez_compressed(name, pictures=np.stack(pics), rows=np.array(rows, np.float64), boxes=np.array(json.dumps(boxes)), filmed_fps=fe.FAST_FPS)  # fmt: skip
     r = np.array(rows)
-    print(json.dumps({"clip": name.name, "pictures": len(pics), "usable": int(r[:, 5].sum()),
+    print(json.dumps({"clip": name.name, "turn_factor": round(m.factor, 2), "pictures": len(pics), "usable": int(r[:, 5].sum()),
                       "screens": [int((r[:, 3] == k).sum()) for k in range(4)], "with_fighter": sum(bool(b) for b in boxes),
                       "gap_s_median_max": [round(float(v), 3) for v in (np.median(np.diff(r[:, 0])), np.diff(r[:, 0]).max())],
                       "kills": end.kills - first.kills, "team_kills": end.team_kills - first.team_kills,

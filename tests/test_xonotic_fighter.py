@@ -295,3 +295,35 @@ def test_every_side_and_arena_comes_equally_often():
     for arena in pl.FINAL_MAPS:
         sides = [side for _, a, side in s if a == arena]
         assert len(sides) == 5 and 2 <= sides.count("red") <= 3
+
+
+def test_the_turning_is_measured_right_although_the_safety_timer_lets_go(monkeypatch):
+    import types
+
+    fe = _env()
+    now = [0.0]
+    m = fe.Match.__new__(fe.Match)
+    view = {"yaw": 0.0, "speed": 0.0, "given": 0.0}
+
+    def go(
+        seconds,
+    ):  # the game turns twice as fast as told and the timer stops it after HOLD seconds
+        for _ in range(round(seconds * 200)):
+            now[0] += 0.005
+            if now[0] - view["given"] < fe.HOLD:
+                view["yaw"] -= view["speed"] * 0.005
+
+    def act(yaw=0.0, **_):
+        view.update(speed=2 * yaw / m.factor, given=now[0])
+
+    clock = types.SimpleNamespace(time=lambda: now[0], sleep=go, perf_counter=lambda: now[0])  # fmt: skip
+    monkeypatch.setattr(fe, "time", clock)
+    m.factor, m.act = 1.0, act
+    m.labels = lambda: (types.SimpleNamespace(yaw=view["yaw"], dead=False), [])
+    m.set_turning()
+    assert abs(m.factor - 2) < 0.1
+    m.labels = lambda: (types.SimpleNamespace(yaw=0.0, dead=False), [])
+    import pytest
+
+    with pytest.raises(RuntimeError, match="turn"):
+        m.set_turning()

@@ -229,11 +229,7 @@ class Match:
             "con_chat 0",
             f"slowmo {self.slow}",  # only now: joining in slow motion runs into the limit on commands
         )
-        for _ in range(3):
-            f = self.turn_factor()
-            if 0.3 < f < 5 and f != 1.0:
-                self.factor = f
-                break
+        self.set_turning()
 
     def _read(self) -> None:
         import numpy as np
@@ -275,19 +271,41 @@ class Match:
                         self.held, self.moving = {"turning": turning}, False
                         self.expired += 1
 
-    def turn_factor(self) -> float:
-        """Real turning speed for an asked one of 1 degree a second (the game multiplies it); measured once."""
+    def turn_factor(self, seconds: float = 0.5) -> float | None:
+        """Real turning speed for an asked one of 1 degree a second (the game multiplies it); None: could not measure.
+        The order is given again all the time: after HOLD seconds without one, the safety timer lets go of everything."""
+
+        def keep(ask: float, long: float) -> None:
+            end = time.time() + long
+            while time.time() < end:
+                self.act(yaw=ask)
+                time.sleep(HOLD / 8)
+
         rates = []
         for ask in (60, -60):
-            self.act(yaw=ask)
-            time.sleep(0.3)
+            keep(ask, 0.3)
             a, t = self.labels()[0], time.time()
-            time.sleep(0.5)
+            keep(ask, seconds)
             b, dt = self.labels()[0], time.time() - t
             self.act()
-            if not (a.dead or b.dead):
+            if a and b and not (a.dead or b.dead):
                 rates.append(((a.yaw - b.yaw + 180) % 360 - 180) / dt / ask)
-        return sum(rates) / len(rates) if rates else self.factor
+        return sum(rates) / len(rates) if len(rates) == 2 else None
+
+    def set_turning(self) -> None:
+        """Measure how fast the game turns, then check that it now turns as asked. Turning 5 times too fast spoiled
+        20 recordings (2026-12-26) and nothing had noticed."""
+        checks = []
+        for _ in range(6):
+            f = self.turn_factor()
+            if f is None or f < 0.05:
+                time.sleep(1.0)
+                continue
+            checks.append(round(f, 2))
+            if len(checks) > 1 and 0.85 < f < 1.15:
+                return
+            self.factor *= f
+        raise RuntimeError(f"the view does not turn as asked: {checks}")
 
     def labels(self) -> tuple:
         return parse(self.console("sv_cmd botmmo", answer=True))

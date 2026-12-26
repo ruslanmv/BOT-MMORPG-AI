@@ -76,12 +76,12 @@ def delay_of(clip: dict) -> float:
 
 
 def align(clip: dict, delay: float) -> dict:
-    """Give every picture the boxes of the moment it shows. Boxes stay where the view may turn: they move with it."""
+    """Give every picture the boxes of the moment it shows. Also while the view turns: our player turns whenever it sees
+    somebody, and leaving those pictures out (as before) threw away 95 of 100 fighters."""
     rows, boxes = clip["rows"].copy(), []
     for i in range(len(rows)):
         b = boxes_at(clip["rows"], clip["boxes"], rows[i, STAMP] - delay)
-        turning = np.abs(rows[max(0, i - 4) : i + 1, YAW : PITCH + 1]).max() > 60
-        rows[i, GOOD] = float(b is not None and not turning and rows[i, SCREEN] == 0)
+        rows[i, GOOD] = float(b is not None and rows[i, SCREEN] == 0)
         boxes.append(b or [])
     return {**clip, "rows": rows, "boxes": boxes, "delay": delay}
 
@@ -294,6 +294,20 @@ class OldEyes:
         return Prediction(torch.zeros(1, 4), torch.zeros(1, 3), raw, raw, torch.zeros(1, 32, 12, 20))  # fmt: skip
 
 
+def for_first_eyes(clips: list, out: Path) -> int:
+    """The same pictures and boxes in the form eyes.py learns from, so that every pair of eyes has the same lessons."""
+    out.mkdir(parents=True, exist_ok=True)
+    kept = 0
+    for c in clips:
+        r, use = c["rows"], np.flatnonzero(c["rows"][:, GOOD] == 1)
+        labels = [
+            [[int(b[0] == r[i, TEAM]), *b[2:6]] for b in c["boxes"][i]] for i in use
+        ]
+        np.savez_compressed(out / f"{c['name']}.npz", pictures=c["pictures"][use], labels=np.array(json.dumps(labels)))  # fmt: skip
+        kept += len(use)
+    return kept
+
+
 def rate(good: int, of: int) -> float | None:
     return round(good / of, 3) if of else None
 
@@ -301,7 +315,8 @@ def rate(good: int, of: int) -> float | None:
 def check(
     net, clips: list, temporal: bool, dev: str = "cpu", sure: float = 0.5
 ) -> dict:
-    """Runs through every clip in order, as in a match. Only pictures whose boxes are usable are counted."""
+    """Runs through every clip in order, as in a match. Only pictures whose boxes are usable are counted. Look at
+    `enemies` and `allies` first: with only a few of them the other numbers say nothing."""
     said = {0: [0, 0], 1: [0, 0]}  # ally, enemy: right, said
     there = {0: [0, 0], 1: [0, 0]}  # found, there
     swapped = blind_ally = ally_mid = 0
@@ -361,7 +376,7 @@ def check(
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("what", choices=("spatial", "temporal", "check"))
+    ap.add_argument("what", choices=("spatial", "temporal", "check", "for-first-eyes"))
     ap.add_argument("--data", type=Path, required=True)
     ap.add_argument("--out", type=Path)
     ap.add_argument("--start", type=Path)
@@ -374,6 +389,9 @@ def main() -> int:
     ap.add_argument("--steps", type=int, default=0)
     ap.add_argument("--seed", type=int, default=0)
     a = ap.parse_args()
+    if a.what == "for-first-eyes":
+        print(json.dumps({"pictures": for_first_eyes(load(a.data), a.out)}))
+        return 0
     if a.what != "check":
         train(a)
         return 0
