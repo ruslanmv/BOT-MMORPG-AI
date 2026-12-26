@@ -15,6 +15,7 @@ import time
 
 import numpy as np
 from nav import Map
+from steps import Steps
 
 TX = math.tan(math.radians(72 / 2)) * 16 / 9  # half width of the view, one block away
 TY = math.tan(math.radians(72 / 2))  # half height
@@ -294,13 +295,16 @@ class Shooter:
         self.round_t, self.no_bar, self.last_t = 0.0, 0, 0.0
         self.last_rgb, self.last_view, self.gap_s, self.new_at, self.swing = None, None, 0.05, time.perf_counter(), 0.0
         self.map, self.front, self.fought = Map(), None, False
+        self.pushed, self.stuck_t = [], -9.0
+        self.steps, self.step_t, self.near_front, self.no_way_t = Steps(), 0.0, (1e9, 0.0), -99.0
         self.peek, self.peek_t = None, 0.0
         self.new_round()
 
     def new_round(self):
         self.map.back_at_start()
         self.path, self.plan_t, self.turning = [], 0.0, 0.0 if self.front else 360.0
-        self.arrived = False
+        self.arrived, self.near_front = False, (1e9, 0.0)
+        self.steps.reset()
         self.lead, self.lost, self.now_keys, self.stuck_ns = None, None, set(), []
         self.heading = math.degrees(math.atan2(*self.front)) if self.front else None
 
@@ -442,7 +446,14 @@ class Shooter:
             self.remember(people, yaw, pitch, t)
         dt = min(0.3, t - self.last_t)
         self.last_t = t
-        self.map.walk(self.now_keys, yaw, dt, blocked=t < self.stuck_until)
+        if not same:
+            east, north = self.map.asked(self.now_keys, yaw, t - self.step_t if t - self.step_t < 0.3 else dt)
+            part = self.steps.step(t, self.steps.small(rgb), far, yaw, pitch, east, north)
+            self.map.walk(self.now_keys, yaw, t - self.step_t if t - self.step_t < 0.3 else dt, part)
+            self.step_t = t
+            if "w" in self.now_keys and not self.target and t > self.stuck_until:
+                self.pushed.append((t, math.hypot(east, north), math.hypot(east * part[0], north * part[1])))
+            self.pushed = [q for q in self.pushed if t - q[0] < 1.3]
         if not same and self.swing < 250:
             self.map.see(world, far, yaw, pitch)
         self.note(t)
@@ -454,10 +465,11 @@ class Shooter:
         else:
             mode = self.advance(yaw, t, keys)
         walking = "w" in keys and not self.target
-        if self.feet.step(rgb, t, yaw, pitch, walking) and t > self.stuck_until:
+        want, got = sum(q[1] for q in self.pushed), sum(q[2] for q in self.pushed)
+        if (self.feet.step(rgb, t, yaw, pitch, walking) or walking and want > 2.0 and got < 0.3 * want) and t > self.stuck_until:
             self.stuck(yaw, t)
         if t < self.stuck_until and "w" in keys:
-            keys |= {"space", self.slide} if len(self.stuck_ns) % 2 == 0 else {"space"}
+            keys |= {"space", self.slide} if t - self.stuck_t > 0.35 else {"space"}  # jump; then slide along the wall to find the gap
         self.keys.hold(*keys)
         self.now_keys = keys
         return {"mode": mode, "keys": sorted(keys), "shot": shot, "yaw": round(yaw, 1), "pitch": round(pitch, 1), "hp": round(hp, 2),
@@ -519,8 +531,15 @@ class Shooter:
                 goal, mode = self.lead[:2], "follow"
         elif self.front and math.hypot(self.front[0] - m.x, self.front[1] - m.z) > 4 and not self.arrived:
             goal, mode = self.front, "to the front"
+            d = math.hypot(self.front[0] - m.x, self.front[1] - m.z)
+            if d < self.near_front[0] - 1:
+                self.near_front = (d, t)
+            elif t - self.near_front[1] > 7:  # we don't get closer: look for another way in
+                self.arrived = True
         elif self.front:
             self.arrived = True
+        if mode != "to the front":
+            self.near_front = (1e9, t)
         if t >= self.plan_t or not self.path:
             self.plan_t = t + 0.6
             self.path = m.way(goal, self.heading) or m.way(None, None)
@@ -534,6 +553,9 @@ class Shooter:
         while self.path and math.hypot(self.path[0][0] - m.x, self.path[0][1] - m.z) < 0.9:
             self.path.pop(0)
         if not self.path:
+            if goal is None and t - self.no_way_t < 6:
+                m.forget_far()
+            self.no_way_t = t
             self.turning = 180.0
             return mode
         x, z = self.path[0]
@@ -550,12 +572,12 @@ class Shooter:
 
     def stuck(self, yaw, t):
         self.stuck_n += 1
-        self.feet = Feet()
-        self.stuck_until = t + 0.8
-        self.stuck_ns.append(t)
-        self.stuck_ns = [q for q in self.stuck_ns if t - q < 4.5]
-        self.slide = self.rnd.choice("ad")
-        if len(self.stuck_ns) >= 3:  # jumping did not help: there is something in front of us
+        self.feet, self.pushed, self.stuck_t = Feet(), [], t
+        self.stuck_ns = [q for q in self.stuck_ns if t - q < 7] + [t]
+        n = len(self.stuck_ns)
+        self.stuck_until = t + 0.45 + 0.2 * min(n, 4)  # each time a bit further, once left, once right
+        self.slide = {"a": "d", "d": "a"}[self.slide]
+        if n >= 4:  # nothing helped: there is something in front of us
             self.map.bumped(yaw)
             self.path, self.stuck_ns = [], []
 

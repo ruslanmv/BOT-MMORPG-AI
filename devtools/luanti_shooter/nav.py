@@ -41,15 +41,22 @@ class Map:
         return round(x) + N // 2, round(z) + N // 2
 
     # -- where am I ------------------------------------------------------------------------------------------------
-    def walk(self, keys, yaw, dt, blocked=False):
+    @staticmethod
+    def asked(keys, yaw, dt):
+        """What the keys ask for: steps to the east and to the north."""
         f = ("w" in keys) - ("s" in keys)
         r = ("d" in keys) - ("a" in keys)
-        if not (f or r) or blocked:
-            return
-        n = math.hypot(f, r)
+        n = math.hypot(f, r) or 1.0
         a = math.radians(yaw)
-        self.x += WALK * dt * (f * math.sin(a) + r * math.cos(a)) / n
-        self.z += WALK * dt * (f * math.cos(a) - r * math.sin(a)) / n
+        return WALK * dt * (f * math.sin(a) + r * math.cos(a)) / n, WALK * dt * (f * math.cos(a) - r * math.sin(a)) / n
+
+    def walk(self, keys, yaw, dt, part=(1, 1)):
+        """part: which part of the step really happened (steps.py)."""
+        east, north = self.asked(keys, yaw, dt)
+        if not (east or north) or part == (0, 0):
+            return
+        self.x += east * part[0]
+        self.z += north * part[1]
         i, j = self.cell(self.x, self.z)
         if 0 <= i < N and 0 <= j < N:
             self.been[i, j] += dt
@@ -119,6 +126,15 @@ class Map:
         """We went to look there (or could not get there): not interesting any more."""
         i, j = self.cell(*place)
         self.known[max(0, i - 1) : i + 2, max(0, j - 1) : j + 2] = True
+
+    def forget_far(self, r=5):
+        """Nowhere left to look: look at the far places once more."""
+        i, j = self.cell(self.x, self.z)
+        keep = np.zeros_like(self.known)
+        keep[max(0, i - r) : i + r + 1, max(0, j - r) : j + r + 1] = True
+        self.known &= keep
+        self.score[~keep] *= 0.5
+        self.been[:] = 0
 
     # -- where to go -----------------------------------------------------------------------------------------------
     def way(self, goal=None, toward=None, reach=45):
