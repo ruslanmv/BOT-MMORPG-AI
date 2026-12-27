@@ -113,3 +113,7 @@ Also reported: deaths, the same seat played by the game's own bot, and all three
   10 a second: 3 kills, damage 307, on allies 0; 15 a second: 5 kills, damage 633, on allies 5 (0.8%). More damage at 15 comes mostly from more time with an enemy in view, per picture
   with an enemy it is the same (92 and 91), so the difference may be luck; 15 is taken because the small world agrees. Our turning works about 0.055 s after a picture arrives, not 0.035 s
   (5400 steps): corrected to 0.05. New: an enemy lost from view is followed for 2.5 s to where he was. Next: eight practice matches against both simple players.
+- 2026-12-27 04:39, **rehearsal on the practice arenas: much more damage, still hardly any kills.** Eight matches of 1.5 minutes each: ours damage 664 on enemies, 0 on allies, 1 kill, 9 deaths;
+  turning player 70 / 16 / 0 kills; walking player 76 / 0 / 0 kills. The final counts kills, so this player is not ready for it. (The twelve matches before had 8 kills, 4 of them in one match: kills
+  come in lumps, eight short matches say little about them.) An enemy was seen in 5% of the pictures only. Next: how often are enemies near but outside the view, and a look all around
+  while walking on in the same direction (`Sharp.look_around`), with and without in the same matches.
