@@ -361,3 +361,17 @@ training started anyway. Looking for the cause showed a worse mistake that was i
 wrong labels. **Changed:** places stay 15 m inside the map, the player never stands in water or a tree, it looks 17 degrees down (26 lost
 too much of the horizon: 64% recognised), three visits per place, more varied pictures in training, and the training refuses to start unless
 all worlds are there. The rule stays.
+
+**Third try, correct labels (2026-12-27): still not good enough, one of three limits met.** 59 training worlds (41060 has no large enough piece of
+land), all ten check worlds:
+
+| | Needed | Result |
+|---|---|---|
+| Right place matches best | 80% | **87%** (42003: only 44%, flat snow everywhere) |
+| A place 6 m away taken for it (limit from the training worlds) | at most 1% | 2.1% |
+| "Is this way open" right | 90% | 89.4% (always saying "open": 88%) |
+
+Even obstacles nearer than 1 m were missed in 31%, so the network does not see enough detail. **Next:** two versions, one of them keeping more of where
+things are in the picture; both learn to tell a whole place from its neighbours, not only single views, and the training pictures are no longer
+moved so far sideways that "straight ahead" changes. The choice between them is made on ten training worlds kept aside (41050-41059), not on the check
+worlds: those have been looked at three times already, and choosing on them would flatter the result.

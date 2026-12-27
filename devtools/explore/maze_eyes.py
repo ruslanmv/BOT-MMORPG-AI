@@ -27,7 +27,7 @@ FAR = 12.0  # metres; further away counts as this
 
 
 class Eyes(nn.Module):
-    def __init__(self, dims: int = 64):
+    def __init__(self, dims: int = 64, fine: bool = False):
         super().__init__()
         c, layers = 3, []
         for n in (24, 48, 96, 128):
@@ -38,9 +38,12 @@ class Eyes(nn.Module):
             ]
             c = n
         self.body = nn.Sequential(
-            *layers, nn.AdaptiveAvgPool2d((3, 5)), nn.Flatten()
+            *layers,
+            nn.AdaptiveAvgPool2d((6, 10) if fine else (3, 5)),
+            nn.Flatten(),
         )  # keeps what is where
-        self.look, self.ways = nn.Linear(128 * 15, dims), nn.Linear(128 * 15, 2)
+        n = 128 * (60 if fine else 15)
+        self.look, self.ways = nn.Linear(n, dims), nn.Linear(n, 2)
 
     def forward(self, x):
         h = self.body(x)
@@ -50,6 +53,14 @@ class Eyes(nn.Module):
             w[:, 0],
             w[:, 1],
         )  # metres as a logarithm: exact near walls
+
+
+def saved(path) -> Eyes:
+    """Trained eyes from a file, coarse or fine."""
+    state = torch.load(path, weights_only=True)
+    net = Eyes(fine=state["look.weight"].shape[1] == 128 * 60)
+    net.load_state_dict(state)
+    return net.eval()
 
 
 def tensor(pics: np.ndarray) -> torch.Tensor:
@@ -65,11 +76,12 @@ def tensor(pics: np.ndarray) -> torch.Tensor:
 
 
 def vary(pics: np.ndarray, rnd) -> np.ndarray:
-    """More different land from the same pictures: mirrored (both visits alike), and each visit moved a little."""
+    """More different land from the same pictures: mirrored (both visits alike), and each visit moved a very little:
+    more would change what is straight ahead and how far it is."""
     pics = pics[:, :, ::-1] if rnd.random() < 0.5 else pics
     n, out = len(pics) // 2, []
     for half in (pics[:n], pics[n:]):
-        dy, dx = int(rnd.integers(-6, 7)), int(rnd.integers(-10, 11))
+        dy, dx = int(rnd.integers(-1, 2)), int(rnd.integers(-3, 4))
         p = np.pad(half, ((0, 0), (6, 6), (10, 10), (0, 0)), mode="edge")
         out.append(p[:, 6 + dy : 6 + dy + half.shape[1], 10 + dx : 10 + dx + half.shape[2]])  # fmt: skip
     return np.concatenate(out)
@@ -94,7 +106,10 @@ def load(folder: str) -> list:
 def train(a) -> int:
     torch.set_num_threads(a.threads)
     torch.manual_seed(a.seed)
-    rnd, data, net = np.random.default_rng(a.seed), load(a.data), Eyes()
+    rnd, data = np.random.default_rng(a.seed), load(a.data)
+    net = Eyes(fine=a.fine)
+    if a.keep_aside:  # to choose between versions without touching the check worlds
+        data = data[: -a.keep_aside]
     opt = torch.optim.AdamW(net.parameters(), 2e-3, weight_decay=1e-3)
     steps = a.epochs * len(data)
     plan = torch.optim.lr_scheduler.OneCycleLR(
@@ -129,6 +144,11 @@ def train(a) -> int:
                 m, torch.from_numpy(np.log(np.clip(d["ahead"][v], 0.2, FAR))).float()
             )
             loss = same + wide + far
+            if a.outdoors:  # a whole place (four views) must differ from the places next to it, not only one view
+                p = e.reshape(2, -1, 4 * e.shape[1]) / 2
+                q = p[0] @ p[1].T / 0.05
+                one = torch.arange(len(q))
+                loss = loss + (F.cross_entropy(q, one) + F.cross_entropy(q.T, one)) / 2
             opt.zero_grad()
             loss.backward()
             opt.step()
@@ -208,6 +228,17 @@ def main(argv=None) -> int:
         "--limit-from",
         help="training worlds: the limit at which 1%% of the nearest places are confused there",
     )
+    ap.add_argument(
+        "--fine",
+        action="store_true",
+        help="keeps more of where things are in the picture",
+    )
+    ap.add_argument(
+        "--keep-aside",
+        type=int,
+        default=0,
+        help="the last N worlds: not trained, or the only ones checked",
+    )
     ap.add_argument("--epochs", type=int, default=40)
     ap.add_argument("--threads", type=int, default=2)
     ap.add_argument("--seed", type=int, default=0)
@@ -215,16 +246,23 @@ def main(argv=None) -> int:
     if a.what == "train":
         return train(a)
     torch.set_num_threads(a.threads)
-    net = Eyes()
-    net.load_state_dict(torch.load(Path(a.out) / "eyes.pt", weights_only=True))
+    net = saved(Path(a.out) / "eyes.pt")
     data = load(a.data)
+    if a.keep_aside:
+        data = data[-a.keep_aside :]
     r = {"worlds": len(data), **measure(net, data)}
     r["always_open_would_be_right"] = round(float(np.concatenate([d["open"] for d in data]).mean()), 4)  # fmt: skip
     if a.limit_from:
-        limit = float(np.quantile(neighbours(net, load(a.limit_from))[0], 0.99))
+        limit = float(
+            np.quantile(
+                neighbours(net, load(a.limit_from)[: -a.keep_aside or None])[0], 0.99
+            )
+        )
         near, same = neighbours(net, data)
         r.update(limit=round(limit, 3), nearest_taken_for_it=round(float((near > limit).mean()), 4), known_at_that_limit=round(float((same > limit).mean()), 4))  # fmt: skip
-    (Path(a.out) / "check.json").write_text(json.dumps(r, indent=1))
+    (Path(a.out) / ("aside.json" if a.keep_aside else "check.json")).write_text(
+        json.dumps(r, indent=1)
+    )
     print(json.dumps(r))
     return 0
 
