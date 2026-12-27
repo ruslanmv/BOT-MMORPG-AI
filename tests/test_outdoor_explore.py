@@ -45,9 +45,10 @@ def test_the_far_target_is_the_road_furthest_from_where_we_have_been():
     north_visited = [(0, -40), (0, -20), (0, 0)]
     t = e.frontier(im, (0, 0), north_visited)
     assert t is not None and t[1] > 40  # it heads south, where nobody has been
+    # without any road a land target is still found (2026-12-27: it used to give none and the explorer swung about)
     assert (
         e.frontier(np.full((192, 192, 3), (40, 110, 100), np.uint8), (0, 0), [(0, 0)])
-        is None
+        is not None
     )
 
 
@@ -181,3 +182,16 @@ def test_long_steps_only_with_no_water_in_sight():
         e.step_seconds(1.5, 0.6, 0.2, False) == 1.5
         and e.step_seconds(1.5, 0.6, 0.0, True) == 1.5
     )
+
+
+def test_a_target_beyond_water_is_never_chosen_and_land_is_used_without_a_road():
+    """2026-12-27: road pixels alone gave a target beyond a lake, and no target where no road reached the edge."""
+    im = np.full((192, 192, 3), (30, 112, 100), np.uint8)  # land, no road at all
+    cv2.rectangle(im, (0, 0), (70, 192), (170, 120, 40), -1)  # a lake on the west
+    t = e.frontier(
+        im, (0, 0), [(0, 0), (30, 0)]
+    )  # been at the start and 30 pixels east
+    assert t is not None and t[0] > -26  # never across the lake on the west
+    assert (
+        e.frontier(im, (0, 0), [(0, 0)], avoid=[t]) is not None
+    )  # a given-up target is avoided, another is found

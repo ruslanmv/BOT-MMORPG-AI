@@ -93,19 +93,38 @@ def road_way(crop, avoid=(), near=10, far=75, wide=40):
     return None
 
 
-def frontier(crop, pos, visited, near=50, far=85):
-    """A far target: the road pixel near the minimap's edge that lies furthest from everywhere already visited.
-    Returned in map pixels (the same frame as ``pos``), or None when no road is in sight out there."""
+def frontier(crop, pos, visited, avoid=(), rings=(45, 60, 75)):
+    """A far target the character can walk to: a land point on the minimap, reached by a straight line that crosses no
+    water, far from everywhere visited, a road preferred. ``avoid``: targets given up earlier (20 pixels around them).
+    In map pixels (the frame of ``pos``), or None. (2026-12-27: road pixels alone gave targets beyond a lake, and no
+    target at all where no road reached the edge.)"""
     road, water = colours(crop)
-    ys, xs = np.nonzero(road & ~water)
-    d = np.hypot(xs - 96.0, ys - 96.0)
-    keep = (d >= near) & (d <= far)
-    if not keep.any():
-        return None
-    pts = np.c_[xs[keep] - 96.0, ys[keep] - 96.0] + np.asarray(pos, float)
     vis = np.asarray(visited, float)
-    gap = np.min(np.linalg.norm(pts[:, None] - vis[None], axis=2), axis=1)
-    return pts[int(np.argmax(gap))]
+    pos = np.asarray(pos, float)
+    best = None
+    for r in rings:
+        for deg in range(0, 360, 10):
+            a = math.radians(deg)
+            x, y = 96 + r * math.sin(a), 96 - r * math.cos(a)
+            line = [
+                (int(96 + k * (x - 96)), int(96 + k * (y - 96)))
+                for k in np.linspace(0.15, 1.0, 12)
+            ]
+            if any(water[yy, xx] for xx, yy in line):
+                continue  # water on the way: not reachable by walking straight
+            pt = pos + (x - 96, y - 96)
+            if any(np.linalg.norm(pt - np.asarray(q)) < 20 for q in avoid):
+                continue
+            gap = float(np.min(np.linalg.norm(vis - pt, axis=1)))
+            on_road = bool(
+                road[
+                    max(0, int(y) - 3) : int(y) + 4, max(0, int(x) - 3) : int(x) + 4
+                ].any()
+            )
+            score = min(gap, 80.0) + 15.0 * on_road
+            if best is None or score > best[0]:
+                best = (score, pt)
+    return None if best is None else best[1]
 
 
 def health(full, cal):
@@ -247,8 +266,8 @@ def choose(
         )  # unexplored square 30 pixels ahead
         turn = abs((way - last_way + 180) % 360 - 180) if last_way is not None else 0
         keep = (
-            0.6 if turn == 0 else (-1.5 if turn >= 135 else 0.0)
-        )  # keep going; never straight back
+            0.6 if turn == 0 else (-4.0 if turn >= 135 else 0.0)
+        )  # keep going; never straight back (it swung 90/270)
         toward = 1.5 * math.cos(math.radians(way - aim)) if aim is not None else 0.0
         score = (
             road * 2
@@ -293,7 +312,7 @@ def explore(a, cal) -> int:
     )
     first, hp0 = rg.look(cal.crop(full)), health(full, cal)
     cov, loops, walls = memory.Coverage(), memory.Loops(), detect.Blocked()
-    visited, known = [np.zeros(2)], "new"
+    visited, known, history = [np.zeros(2)], "new", []
     mem = Path(a.memory) if a.memory else None
     if (
         mem and mem.with_suffix(".npz").exists()
@@ -307,6 +326,9 @@ def explore(a, cal) -> int:
                 cov.walk(p, q)
             for p, wy in old_walls:
                 walls.add(p, wy)
+            history = (
+                old  # the paths of earlier runs: kept, and saved again with this one
+            )
             visited, known = (
                 [at],
                 f"found in the memory of earlier runs ({len(cov.cells)} squares known)",
@@ -319,15 +341,35 @@ def explore(a, cal) -> int:
     print(json.dumps({"memory": known}), flush=True)
     pos = visited[-1].copy()
     stuck, log, recoveries, ms = {}, a.out / "steps.jsonl", [], []
-    why_stop, last_way, target, target_age = "all steps done", None, None, 0
+    why_stop, last_way, target, target_age, target_dist, given_up = (
+        "all steps done",
+        None,
+        None,
+        0,
+        math.inf,
+        [],
+    )
     for step in range(a.steps):
         t0 = time.perf_counter()
         crop = cal.crop(full)
         cam = heading(
             crop
         )  # the camera turns by itself while walking sideways: measured every step
+        # a target that does not come closer in 4 steps is given up and avoided for a while (it was behind water or rock)
+        if (
+            target is not None
+            and target_age >= 4
+            and np.hypot(*(target - pos)) > target_dist - 4
+        ):
+            given_up = (given_up + [target])[-12:]
+            target = None
         if target is None or np.hypot(*(target - pos)) < 15 or target_age >= 12:
-            target, target_age = frontier(crop, pos, visited), 0
+            target, target_age = frontier(crop, pos, history + visited, given_up), 0
+            target_dist = (
+                math.inf if target is None else float(np.hypot(*(target - pos)))
+            )
+        elif target_age % 4 == 0:
+            target_dist = float(np.hypot(*(target - pos)))
         target_age += 1
         aim = (
             None
@@ -433,7 +475,7 @@ def explore(a, cal) -> int:
     if mem:
         mem.parent.mkdir(parents=True, exist_ok=True)
         loc.save(mem.with_suffix(".npz"))
-        memory.save_state(mem.with_suffix(".json"), visited, walls.walls)
+        memory.save_state(mem.with_suffix(".json"), history + visited, walls.walls)
     s = memory.summary(
         visited, cov, (time.perf_counter() - t_start) / 60, recoveries, ms
     )
