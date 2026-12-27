@@ -26,3 +26,20 @@ walk failed in the comparison script, not in the explorer (no line had been writ
 identical. Numbers per walk: `walks.json`; script: `compare.py` (it needs a checkout with `still_camera`).
 
 Practice world only: no blur, no enemies, no hits, and the turning speed is the measured one. The next proof is one short live run on the PC.
+
+---
+# Second version (88ea148, PR #443): one whole turn, the way kept 3 s, the direction followed over time
+
+The first version passed here and then **failed live**: 186 turns in 3 minutes and still sideways in 69 % of the looks. The practice world was too kind: the small map was never
+misread, looking and turning cost nothing, the way seldom changed. So this comparison is made in the troubles seen live.
+
+**Rule, written 2026-12-27 before any of these areas was walked.** 120 seconds each, the same areas for both, once. Still: `still_camera`. Forward: as built.
+- **Hard**, areas 801-820: `slow` + `jumpy` + `mirror` of BOT's `camera_compare.py` together.
+- **Calm**, areas 821-832: `slow` only.
+
+"Sideways" is measured from outside, in the practice world itself: walking time with the camera more than 45 degrees from the way she really walks.
+Forward passes if all hold:
+1. sideways: hard at most 35 %, calm at most 20 %,
+2. new squares: at least 90 % of the still camera's, in hard and in calm, all walks together,
+3. walks ended because the place is lost: no more than with the still camera, over all 32, and at most 2,
+4. a map begun again (`restarts`) in at most 3 of the 32 more than with the still camera.
