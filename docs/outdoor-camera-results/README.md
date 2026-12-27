@@ -70,3 +70,13 @@ otherwise are not turned along with the camera, so with a turn every 3 seconds t
 The PC saw the same live the same evening: sideways 72 % -> 15 %. Numbers: `second.json`. A first start stopped on a missing folder before any area was walked.
 
 **Third version (ead2ca2: smooth turns, direction repair): the same rule, written before any was walked:** hard 841-860, calm 861-872.
+
+### Result: the third version passes all four too (2026-12-27)
+| | Hard: still | Hard: **forward** | Calm: still | Calm: **forward** |
+|---|---|---|---|---|
+| Sideways, over 45 degrees | 64 % | **8 %** | 36 % | **1.5 %** |
+| New squares, all walks | 405 | **393** (97 %) | 428 | **468** |
+| Place lost, walk ended | 1 of 20 | **0** | 1 of 12 | **0** |
+| Map begun again | 0 | **0** | 0 | **0** |
+
+The smooth turns (0.4 to 0.8 s each, 599 in 40 minutes) cost 3 % of the squares in the hard areas. Numbers: `third.json`.
