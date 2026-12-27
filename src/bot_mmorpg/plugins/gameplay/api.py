@@ -47,6 +47,7 @@ class TeachRunBody(BaseModel):
     minutes: float = 10
     accept_responsibility: bool = False
     practice: bool = False  # show what the AI would press, press nothing
+    unstuck: bool = False  # when it is stuck, try another way with keys it learned
 
 
 class TeachDeleteBody(BaseModel):
@@ -260,6 +261,7 @@ def make_play_router(
                 body.minutes,
                 body.accept_responsibility,
                 body.practice,
+                body.unstuck,
             )
         except PermissionError as e:
             raise HTTPException(status_code=403, detail=str(e)) from e

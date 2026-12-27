@@ -10,6 +10,7 @@ own responsibility):
 * **take over any time**: touch your keys or mouse and the AI lets go at once; it goes on two seconds after you stop;
 * the stop key (F9, or the next free one) works while the game is in front; also ■ Stop and a time limit (30 minutes);
 * every key is released whenever it stops, even on an error;
+* an extra the player can switch on: when it is stuck it tries another way (``unstuck.py``), with learned keys only;
 * practice mode shows what the AI would press, without pressing anything;
 * the player confirms each run that they understand many online games forbid bots and can ban accounts;
 * only models the player trained with "I'm the teacher" whose training check passed.
@@ -30,6 +31,7 @@ from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 from . import inputs as inp
 from .game_window import GameEyes, Window, small_picture
 from .teach_me import LAYOUTS, SIZE
+from .unstuck import ASK, Unstuck
 
 MAX_MINUTES = 30
 FPS = 10
@@ -470,6 +472,7 @@ class RunMine:
         minutes: float,
         accept_responsibility: bool,
         practice: bool = False,
+        unstuck: bool = False,
     ) -> Dict[str, Any]:
         if self.busy():
             raise RuntimeError("your AI is already playing: press ■ Stop first")
@@ -497,9 +500,12 @@ class RunMine:
             "decisions": 0,
             "paused": 0,
             "practice": bool(practice),
+            "unstuck": bool(unstuck),
         }
         self._thread = threading.Thread(
-            target=self._run, args=(info, window, minutes, bool(practice)), daemon=True
+            target=self._run,
+            args=(info, window, minutes, bool(practice), bool(unstuck)),
+            daemon=True,
         )
         self._thread.start()
         return self.status()
@@ -554,7 +560,14 @@ class RunMine:
             due = hands.next_due() if hands is not None else float("inf")
             self._sleep(max(0.001, min(until, due) - now))
 
-    def _run(self, info, window: str, minutes: float, practice: bool = False) -> None:
+    def _run(
+        self,
+        info,
+        window: str,
+        minutes: float,
+        practice: bool = False,
+        unstuck: bool = False,
+    ) -> None:
         keys, player, closer, watcher = self._keys, None, None, None
         spent: "deque[float]" = deque(maxlen=100)
         try:
@@ -587,6 +600,7 @@ class RunMine:
                 watcher = self._watcher_factory()
             elif self._keys is None and self._source_factory is None:
                 watcher = inp.InputWatcher().start()
+            helper = Unstuck(_learned_keys(move, info)) if unstuck else None
             look, closer = self._view(info, window)
             end = self._clock() + minutes * 60
             next_t = self._clock()
@@ -602,6 +616,8 @@ class RunMine:
                 reset = getattr(move, "reset", None)
                 if callable(reset):
                     reset()
+                if helper is not None:
+                    helper.reset()
 
             while not self._stop.is_set() and self._clock() < end:
                 t0 = self._clock()
@@ -612,6 +628,8 @@ class RunMine:
                         break
                     if seen.human:
                         human_at = t0
+                        if helper is not None:
+                            helper.person_helped()
                 img, win, why = look()
                 if img is None:
                     let_go()  # not in front (or unknown): never type into other apps
@@ -621,8 +639,18 @@ class RunMine:
                     let_go()
                     self._set(state="paused", why="you are playing")
                 else:
+                    now_held = player.hands.held if thinks else keys.held
+                    way_out = helper.step(img, now_held, t0) if helper else None
                     m = move(img)
-                    if thinks:
+                    note = ""
+                    if way_out is not None:
+                        # only walking keys for a moment: no skills, no clicks, no camera
+                        if thinks:
+                            player.hands.hold(way_out)
+                        else:
+                            keys.set(way_out)
+                        m, note = " + ".join(sorted(way_out)), "stuck: trying another way"  # fmt: skip
+                    elif thinks:
                         player.step(m, win, self._clock())
                         m = " + ".join([*sorted(m["hold"]), *m["tap"]])[:80] or "none"
                     elif player is not None:
@@ -639,7 +667,17 @@ class RunMine:
                         info_now["ms"] = round(1000 * statistics.median(spent), 1)
                         if thinks:
                             info_now["pressed"] = player.hands.pressed
-                    self._set(state="running", why="", move=m, decisions=n, **info_now)
+                    if helper is not None:
+                        info_now["stuck_times"] = helper.times
+                        note = note or (ASK if helper.gave_up else "")
+                    self._set(
+                        state="running",
+                        why="",
+                        move=m,
+                        note=note,
+                        decisions=n,
+                        **info_now,
+                    )
                 next_t = max(next_t + 1.0 / FPS, self._clock())
                 self._rest(next_t, player)
             s = self.status()
@@ -664,6 +702,16 @@ class RunMine:
                         closing()
                     except Exception:  # noqa: BLE001
                         pass
+
+
+def _learned_keys(move: Any, info: Dict[str, Any]) -> Set[str]:
+    """Every key this AI was taught, by the names its sender uses."""
+    if hasattr(move, "decide"):
+        return {str(k) for k in getattr(move, "keys", ())}
+    if info.get("multi"):
+        return {str(k).upper() for ks in (getattr(move, "bindings", None) or {}).values() for k in ks}  # fmt: skip
+    classes = getattr(move, "classes", None) or MOVE_KEYS
+    return {k for c in classes for k in MOVE_KEYS.get(c, ())}
 
 
 class Brain:
@@ -803,4 +851,5 @@ def _load_mover(bundle: Path) -> Callable[[Any], Any]:
             t = torch.from_numpy(x.copy()[None]).permute(0, 3, 1, 2).float().div(255)
             return classes[int(model(t)[0].argmax())]
 
+    move.classes = list(classes)
     return move

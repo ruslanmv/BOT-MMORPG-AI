@@ -128,3 +128,17 @@ closed → walk forward (W) + tap Tab; inventory open → walk back (S) + tap Sp
 - **Honest limit:** after walking 12 s in one direction (further than the 6 s phases it learned from) it said "idle"
   with the panel open: a small model taught for 150 s also learns *where* things happened. Teach longer and in more
   places for real games.
+
+## 🧗 Get unstuck (a switch, off at first)
+
+In **▶ Play my game** you can tick "Get unstuck". If your AI walks against a wall for four seconds, it steps back, goes
+around and plays on. It only uses keys you taught it. After four tries it stops trying and asks you for help.
+
+For developers: `gameplay/unstuck.py`. It compares pictures half a second apart, without the middle (the hero keeps running
+there), and learns how much a normal walk moves the picture in this game. Check with real pictures:
+`devtools/unstuck/check_luanti.py`. Rule written first: at least 9 of 10 walls noticed and no false alarm in three walks.
+Two worlds (100201, 100202): **10 of 10 walls after 4.8 seconds, 0 false alarms** in each. Between the two runs the limit for
+"standing still" went from 1.2 to 0.3, because a walk over plain grass moves the picture by only 0.5 to 0.8.
+
+Not tested yet: whether it always gets out of a corner, and games with moving water, snow or a busy screen around the edge.
+There it may miss that it is stuck.
