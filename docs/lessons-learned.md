@@ -357,3 +357,13 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
   hero healed meanwhile. Take the truth and the picture at the same moment.
 - **People draw boxes around frames.** A golden frame is as bright as a full bar. Find the coloured part inside the box yourself.
 - **The screen check found what the tests could not:** a new function had the same name as an old one and silently replaced it.
+
+## Consoles and capture cards (2026-12-27)
+- **Open a device by its name, never by its number.** On the owner's PC number 0 is the webcam and 1 is the Elgato. Numbers move when something is
+  plugged in, and Windows' two camera systems count differently, so a "second try" with the other one can open the webcam.
+- **Check that the shipped app brings what the code needs.** Card names came from a package that no installer had. Every test passed, because
+  they all used pretend names.
+- **"Local" gateway does not mean local model.** OllaBridge Local linked to the Cloud lists online models too. Ask where the chosen model runs
+  before the first picture, and ask the player.
+- **One app at a time.** The card may be held by Elgato's own app. Reading that app's window is a second way that needs no closing.
+- **Links die too.** One of the help links jumped nowhere: the maker had renamed that part of the page. Check the target, not only "200 OK".
