@@ -170,26 +170,61 @@ def score(p, rows, limit: float, fov: float) -> dict:
     return {"chests": near, "pointed_at": round(hit / max(1, near), 3), "pictures_without": none, "false": round(false / max(1, none), 3)}  # fmt: skip
 
 
+def load(weights):
+    """One network or several joined, and the limit."""
+    d = torch.load(weights, map_location="cpu", weights_only=True)
+    out = []
+    for state in d.get("joined") or [d["state"]]:
+        m = ChestNet()
+        m.load_state_dict(state)
+        out.append(m)
+    return out, d["limit"]
+
+
+def together(models, x) -> np.ndarray:
+    return np.mean([judge(m, x) for m in models], 0)
+
+
+def join(a) -> None:
+    """Average the networks; the limit from all choosing worlds; and how it does on worlds that did not help to set it."""
+    models = [load(w)[0][0] for w in a.weights]
+    P, M, T, F = [], [], [], []
+    for f in folders(a.data, a.choose):
+        x, may, there = learned(f.parent, f.name)
+        P.append(together(models, x))
+        M.append(may.numpy())
+        T.append(there.numpy())
+        F += [f.name] * len(x)
+    p, may, there, w = np.concatenate(P), np.concatenate(M), np.concatenate(T), np.array(F)  # fmt: skip
+    n = rough(p, may, there)
+    left = []  # each world judged with the limit of the others
+    for k in np.unique(w):
+        limit, me = rough(p[w != k], may[w != k], there[w != k])["limit"], w == k
+        left.append(float((p[me & ~there].max(1) > limit).mean()))
+    print(json.dumps({"networks": len(models), **n, "false_on_a_new_world": {"mean": round(float(np.mean(left)), 3), "worst": round(max(left), 3)}}))  # fmt: skip
+    torch.save({"joined": [m.state_dict() for m in models], "limit": n["limit"], "choose": n}, a.out)  # fmt: skip
+
+
 def test(a) -> None:
     from luanti_chests import FOV
 
     out = Path(a.out)
     if out.exists():
         raise SystemExit(f"{out} is already there: the test is played once")
-    d = torch.load(a.weights, map_location="cpu", weights_only=True)
-    m = ChestNet()
-    m.load_state_dict(d["state"])
+    models, limit = load(a.weights)
     by, P, R = {}, [], []
     for f in folders(a.data, a.worlds):
         rows = [json.loads(q) for q in (f / "truth.jsonl").read_text().splitlines()]
-        p = judge(m, torch.from_numpy(np.array([picture(f / r["file"]) for r in rows])))
-        by[f.name] = score(p, rows, d["limit"], FOV)
+        p = together(
+            models, torch.from_numpy(np.array([picture(f / r["file"]) for r in rows]))
+        )
+        by[f.name] = score(p, rows, limit, FOV)
         P.append(p)
         R += rows
-    n = score(np.concatenate(P), R, d["limit"], FOV)
+    n = score(np.concatenate(P), R, limit, FOV)
     ok = {"pointed_at >= 0.70": n["pointed_at"] >= 0.70, "false <= 0.05": n["false"] <= 0.05}  # fmt: skip
     counts = n["chests"] >= 100 and n["pictures_without"] >= 100
-    r = {"all": n, "limit": d["limit"], "rules": ok, "counts": counts, "PASS": all(ok.values()) and counts, "worlds": by,
+    r = {"all": n, "limit": limit, "rules": ok, "counts": counts, "PASS": all(ok.values()) and counts, "worlds": by,
          "weights_sha256": hashlib.sha256(Path(a.weights).read_bytes()).hexdigest()}  # fmt: skip
     out.write_text(json.dumps(r, indent=1))
     print(json.dumps({k: r[k] for k in ("all", "rules", "counts", "PASS")}, indent=1))
@@ -205,11 +240,15 @@ def main() -> None:
     t.add_argument("--batch", type=int, default=16)
     t.add_argument("--lr", type=float, default=2e-3)
     t.add_argument("--seed", type=int, default=0)
+    j = sub.add_parser("join")
+    j.add_argument("--weights", nargs="+", required=True)
+    for k in ("--data", "--choose", "--out"):
+        j.add_argument(k, required=True)
     s = sub.add_parser("test")
     for k in ("--weights", "--data", "--worlds", "--out"):
         s.add_argument(k, required=True)
     a = ap.parse_args()
-    (train if a.what == "train" else test)(a)
+    {"train": train, "join": join, "test": test}[a.what](a)
 
 
 if __name__ == "__main__":

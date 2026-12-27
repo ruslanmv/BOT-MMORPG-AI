@@ -77,3 +77,16 @@ def test_network_columns_loss_and_score():
     p[0, 8] = p[2, 0] = 1
     rows = [{"cam": 0, "seen": [{"way": 0, "metres": 12}]}, {"cam": 0, "seen": [{"way": 20, "metres": 12}, {"way": 180, "metres": 9}]}, {"cam": 0, "seen": []}]  # fmt: skip
     assert cn.score(p, rows, 0.5, 100) == {"chests": 2, "pointed_at": 0.5, "pictures_without": 1, "false": 1.0}  # fmt: skip
+
+
+def test_joined_chest_networks_are_the_mean(tmp_path):
+    torch = pytest.importorskip("torch")
+    pytest.importorskip("torchvision")
+    import chest_net as cn
+
+    a, b = cn.ChestNet().eval(), cn.ChestNet().eval()
+    x = torch.randint(0, 255, (2, 3, 256, 640), dtype=torch.uint8)
+    f = tmp_path / "j.pt"
+    torch.save({"joined": [a.state_dict(), b.state_dict()], "limit": 0.4}, f)
+    models, limit = cn.load(f)
+    assert limit == 0.4 and np.allclose(cn.together(models, x), (cn.judge(a, x) + cn.judge(b, x)) / 2, atol=1e-5)  # fmt: skip

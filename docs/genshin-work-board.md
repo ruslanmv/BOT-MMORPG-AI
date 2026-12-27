@@ -35,6 +35,7 @@ The owner asked for this on 2026-12-27, so that no two sessions build the same t
 | **Item names: read them in the saved prompt rows, one item or none** | **Studio** | **passed on made-up rows 2026-12-27; the check on real rows is the PC's** | `outdoor-map-review`, [rule and result](../devtools/genshin_finder/NAMES_RULE.md) |
 | **Chest detector 1: pictures that label themselves, rule for the Luanti trial** | **Studio** | **built 2026-12-27; Luanti trial recording** | `outdoor-map-review`, [`devtools/chest_eyes/`](../devtools/chest_eyes/README.md) |
 | Chest detector 2: the explorer hands over each look and each chest it reaches (`looks.py`); one measurement of the view's width | BOT, PC | proposed | - |
+| **Treasure Compass: the game marks the nearest chest on the map** ([why first](../devtools/chest_eyes/README.md)) | PC looks, Studio finds the mark, BOT presses the key | proposed 2026-12-27; first question: does the mark show on the minimap? | - |
 | Chest pointer (the game's arrow): save examples | PC | proposed: 20 whole screens with the arrow, 20 without | stays on the PC |
 | Chest pointer: find it on the screen, compass way | Studio | waits for the examples' numbers | - |
 | Tree and plant detector, picking up | Studio | later, after the chest detector | - |

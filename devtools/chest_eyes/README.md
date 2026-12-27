@@ -12,6 +12,10 @@ The owner, 2026-12-27: use a chest that is close while exploring, and use the ar
 
 Decided before any network was finished (2026-12-27): the six choosing worlds gave only 79 pictures with a chest and 240 without, so twelve more are recorded, 63101-63112. The limit comes from all 18.
 
+**Before the test, still closed (2026-12-27):** two networks from the 30 training worlds, averaged, find 77 % of the chests in view within 30 metres on the 18 choosing worlds, at 3 %
+false alarms. But from world to world it goes from 30 % to 100 %, and with a limit set on nine worlds and tried on the others both rules held in only 60 to 70 % of the draws. So the
+test stays closed, and 36 more training worlds are recorded: 63201-63236. The same network and the same rules; the limit is then chosen again on the same 18 worlds.
+
 `fov` is the width of the game's view in degrees. For Genshin it must be measured once on the PC: turn the camera by a known angle and see how far a distant point moves.
 
 ## The rule for the Luanti trial (written 2026-12-27, before any picture)
@@ -30,3 +34,16 @@ scoring only, never for training.
 
 At least 100 pictures of each kind, or the test doesn't count. A pass says that the method works. Genshin's chests look different: the network must learn them from the pictures
 of the owner's PC, with its own rule and test there.
+
+## The game's own helpers (looked up 2026-12-27, nothing seen on the PC yet)
+**Best one: the Treasure Compass**, a normal gadget of the game (wiki "Treasure Compass", revision 2210325, CC BY-SA). Used once, light streams briefly towards the nearest
+chest, Mora chest, time trial, Seelie or Monetoo, and that thing is **marked on the map** with a chest icon (or a flag for the others). One mark at a time. 30 seconds until the
+next use when something was found, 5 when not; opening the marked chest resets it. Each region has its own compass; the one for Mondstadt needs reputation level 6 and doesn't
+work in Dragonspine.
+
+Why this comes before the arrow: a mark on the map says **where**, not only in which direction, and the explorer already reads the minimap. Order of work:
+1. PC, owner: is a compass there and equipped? Does its mark also show on the **minimap**, at its edge when far away? A few pictures with and without the mark (they stay there).
+2. Studio: find that icon on the minimap -> place on the explorer's map. The same kind of check as the prompts: at least 20 from different places, 30 others, none wrong.
+3. BOT: pressing the gadget key is a new action of the explorer: only in explore mode, only when the owner has switched it on.
+
+**An arrow at the edge of the screen towards a chest:** two web searches found no description of it. The owner has seen something like it, so one screenshot decides what it is.
