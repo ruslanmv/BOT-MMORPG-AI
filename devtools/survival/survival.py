@@ -163,6 +163,10 @@ class Survival:
                 self.health.popleft()
         lost = max(h for _, h in self.health) - self.health[-1][1] if self.health else 0.0
         near = [e for e in s.enemies if e.distance <= L.near]
+        # A brief interruption may keep LOOK active, but the next sighting
+        # must start a new sequence of clear observations.
+        if not near or not s.walking or s.health is None:
+            self.good_looks = 0
         if near:
             self.last_enemy = s.t
         hurt = s.t - self.last_loss < 3.0

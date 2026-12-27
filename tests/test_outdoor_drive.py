@@ -322,6 +322,60 @@ def test_a_partial_red_bar_stops_the_walk(tmp_path):
     assert s["stopped"].startswith("health is low (0.2)") and not w.held
 
 
+def test_one_low_frame_pauses_before_healing_then_resumes(tmp_path):
+    w, s = _run(tmp_path, 1, 4, red=(2,), red_box=LOW, healer=4)
+    assert s["stopped"] == "time is up"
+    assert w.sent[0][0] == "drive" and not w.sent[0][1]["keys"]
+    assert all(act == "drive" for act, _ in w.sent)
+    assert any(k["keys"] for _, k in w.sent)
+
+
+def test_low_twice_stops_before_a_healer_can_press_anything(tmp_path):
+    w, s = _run(tmp_path, 1, 6, red=(2, 3), red_box=LOW, healer=4)
+    assert s["stopped"].startswith("health is low") and w.held == ()
+    # just hit, so it may walk away; never a healer, skill or attack
+    assert w.sent and {act for act, _ in w.sent} <= {"drive"}
+
+
+def test_unknown_between_lows_breaks_the_pair_but_timeout_still_stops(tmp_path):
+    w, s = _run(tmp_path, 1, 5, red=range(2, 20, 2), red_box=LOW, gone=range(3, 20, 2))
+    assert s["stopped"] == "health cannot be read"
+    assert w.sent and all(act == "drive" and not k["keys"] for act, k in w.sent)
+
+
+def test_low_at_start_never_sends_movement_or_healing(tmp_path):
+    w, s = _run(tmp_path, 1, 5, red=(1,), red_box=LOW, healer=4)
+    assert s["stopped"].startswith("health is low")
+    assert w.sent and all(act == "drive" and not k["keys"] for act, k in w.sent)
+
+
+def test_missing_at_start_refuses_after_the_initial_retries(tmp_path, monkeypatch):
+    monkeypatch.setattr(de.ex, "first_health_frame", lambda *_: (None, None))
+    w, s = _run(tmp_path, 1, 5)
+    assert s["stopped"] == "health cannot be read"
+    assert w.sent and all(act == "drive" and not k["keys"] for act, k in w.sent)
+
+
+def test_startup_uses_the_walking_screen_with_the_first_readable_bar(tmp_path):
+    w, s = _run(tmp_path, 1, 3, hurt=(1,), gone=(1,))
+    assert s["stopped"] == "time is up"
+    assert any(k["keys"] for act, k in w.sent if act == "drive")
+
+
+def test_flat_first_hud_cannot_authorize_actions(tmp_path):
+    w, s = _run(tmp_path, 1, 3, hurt=(1,), healer=4)
+    assert "walking screen" in s["stopped"]
+    assert all(act == "drive" and not k["keys"] for act, k in w.sent)
+
+
+def test_sudden_underread_cannot_send_healing_keys(tmp_path):
+    partial = GONE.copy()
+    partial[:, :70] = FULL[:, :70]  # 35% after a full bar
+    w, s = _run(tmp_path, 1, 4, red=(2,), red_box=partial, healer=4)
+    assert s["stopped"] == "time is up"
+    assert all(act == "drive" for act, _ in w.sent)
+
+
 def test_missing_bar_during_rock_escape_prevents_the_next_hold(tmp_path):
     # Two climbing frames, then the bar vanishes after letting go of the rock.
     w, s = _run(tmp_path, 1, 8, hurt=range(2, 100), red=range(4, 100))
@@ -503,3 +557,19 @@ def test_hit_while_fighting_is_off_it_walks_away_and_never_attacks(
         w.go(0.1)
         foe.tick()
     assert foe.hp == left
+
+
+def test_one_hit_below_the_floor_still_means_walking_away(tmp_path, monkeypatch):
+    """#438 confirms low health before anything else; the character must still not stand beside the enemy (#437)."""
+    hit = Hunted.tick
+
+    def hard(self):
+        before = self.hp
+        hit(self)
+        self.hp = 0.25 if self.hp < before == 1.0 else self.hp
+
+    monkeypatch.setattr(Hunted, "tick", hard)
+    w, foe, s = _hunted(tmp_path, monkeypatch, 3)
+    assert "health is low" in s["stopped"] and "walked away" in s["stopped"]
+    assert {act for act, _ in w.sent} <= {"drive", "hold", "key"} and w.held == ()
+    assert np.hypot(*(foe.at - w.pos)) > 4.0

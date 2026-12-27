@@ -74,6 +74,7 @@ stopped and the character stood beside the enemy. Now, after a loss of more than
 1. It runs away from every enemy bar in sight. With none in sight it goes back along its own trail. Never into water or a known wall.
 2. It keeps one way as long as that way is good, because every turn lets the enemy catch up.
 3. After about 20 minimap pixels (10 seconds) it stands and watches for 4 seconds. Hit or followed again, it goes on, 40 seconds at most.
+   Health below 30% after a hit: the same, it walks away and never heals or fights. Low without a hit: it only stops.
 4. **The run always ends afterwards**, and a person looks. It never attacks, heals or opens anything.
 
 It ends at once when the health cannot be read, another character came in, or the walking screen does not come back.

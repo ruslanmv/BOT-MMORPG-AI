@@ -68,14 +68,16 @@ def keys_for(way: int, cam: int) -> str:
 
 def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict:
     t_start = clock()
-    full = stream.latest()
-    h, w = full.shape[:2]
-    ref = cv2.cvtColor(
-        full[int(h * 0.88) : int(h * 0.97), int(w * 0.88) : int(w * 0.97)],
-        cv2.COLOR_BGR2GRAY,
-    )
+    full, hp0 = ex.first_health_frame(stream, cal, stream.latest())
+    if hp0 is None or hp0 < HEALTH_FLOOR:
+        send("drive", keys=[], seconds=0.1)
+        return {"stopped": ex.recovery_stop(hp0, hp0)}
+    ref = ex.Hud.corner(full)
+    if ref.std() < 5:
+        send("drive", keys=[], seconds=0.1)
+        return {"stopped": "cannot verify the walking screen at startup"}
     hud = ex.Hud(ref)
-    first, hp0 = rg.look(cal.crop(full)), ex.first_health(stream, cal, full)
+    first = rg.look(cal.crop(full))
     cov, loops, walls, walk = (
         memory.Coverage(),
         memory.Loops(window=10),
@@ -212,10 +214,13 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
         getattr(a, "pictures", 0) or 0
     )  # still to save: whole pictures for the check of the health-bar finder
     try:
-        unread = None  # since when the health bar cannot be read
+        unsafe_since = None
+        previous_low = False
+        frame = 0
         while clock() - t_start < a.seconds:
             t0 = clock()
             full = stream.latest()
+            frame += 1
             now = clock() - t_start
             crop = cal.crop(full)
             hp, ok = ex.health(full, cal), hud.score(full)
@@ -225,11 +230,13 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 (a.out / "pictures").mkdir(exist_ok=True)
                 cv2.imwrite(str(a.out / "pictures" / f"{int(now * 10):05d}.png"), full)
                 pictures, last_picture = pictures - 1, now
-            # A hidden HUD can hide both the walking keys and the health bar.
-            # Stand still before any interaction and never label this as a climb.
-            if hp is None:
-                if unread is None:
-                    unread = now
+            # Release on the first unsafe frame. Only a second consecutive
+            # low reading confirms low health. Unknown breaks that sequence
+            # but cannot extend the wait indefinitely by alternating with low.
+            low = hp is not None and hp < HEALTH_FLOOR
+            if hp is None or low:
+                if unsafe_since is None:
+                    unsafe_since = now
                     send("drive", keys=[], seconds=0.1)
                     guard.pause()
                     if tries:
@@ -237,14 +244,28 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     way = keys = anchor = None
                     bad = ""
                     walk.reset()
-                if now - unread > 1.0:
+                if low and previous_low:
+                    # just hit: get away from there; low for another reason: only stop
+                    why_stop = (
+                        went_down(hp0, hp)
+                        if hp < hp0 - 0.05
+                        else f"health is low ({hp}): heal before exploring on"
+                    )
+                    break
+                previous_low = low
+                if now - unsafe_since > 1.0:
                     why_stop = "health cannot be read"
                     break
                 sleep(LOOK_S)
                 continue
-            unread = None
-            if hp0 is None:
-                hp0 = hp
+            unsafe_since, previous_low = None, False
+            if ex.switched_by_itself(hp0, hp):
+                why_stop = (
+                    f"the health bar jumped up without healing ({hp0} -> {hp}): the game switched character, "
+                    "the one exploring may have fallen"
+                )
+                break
+            fell = hp < hp0 - 0.05
             cam = (ex.heading(crop) + compass.fix()) % 360
             mode, s = guard.judge(full, crop, now, cam, misses == 0, walls.near(pos))
             if looks and ok >= 0.55 and misses == 0:  # only where the place is sure
@@ -266,7 +287,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     and ok >= 0.55
                     and misses == 0
                     and here < 2
-                    and hp >= HEALTH_FLOOR
+                    and not fell
                     and (healthy or pr.take(kind) == "item")
                 ):
                     finds.note(
@@ -307,7 +328,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     str(a.out / "after_fight" / f"{int(now * 10):05d}.jpg"),
                     cv2.resize(full, (1280, 720)),
                 )
-            if guard.may_heal(hp, now):
+            if not fell and guard.may_heal(hp, now):
                 hp0 = guard.heal(send, sleep, stream.latest, now) or hp0
                 way = keys = anchor = None
                 bad = ""
@@ -340,17 +361,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     avoided = now
                     walls.add(pos, round((cam + s.enemies[0].bearing) / 45) * 45 % 360)
                     way, target = None, None
-            if hp < HEALTH_FLOOR and hp >= hp0 - 0.05:  # low, but not just hit
-                why_stop = f"health is low ({hp}): heal before exploring on"
-                break
-            if ex.switched_by_itself(hp0, hp):
-                why_stop = (
-                    f"the health bar jumped up without healing ({hp0} -> {hp}): the game switched character, "
-                    "the one exploring may have fallen"
-                )
-                break
             # trouble must be there on two looks in a row (one flash is not a fight); the character stands still meanwhile
-            fell = hp < hp0 - 0.05
             trouble = "health" if fell else "not walking" if ok < 0.55 else ""
             if tries and trouble == "health":
                 tries.drop()
@@ -473,9 +484,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     anchor = (pos.copy(), keys, read)
             seen = walk.judge()
             if seen["why"] == "walking" and not seen["stuck"] and ok >= 0.55:
-                hud.learn(
-                    full
-                )  # surely walking: this is how the corner looks now (cooldowns, another character)
+                hud.learn(full, frame=frame)
             if tries:
                 cam = (read + compass.fix()) % 360
                 ahead = ex.look_ahead(crop, way)[1] if way is not None else 0.0
