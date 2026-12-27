@@ -209,6 +209,13 @@ class Live:
             best = h if best is None else max(best, h)
         return False
 
+    def _no_bar(self, sleep, full_now, looks: int = 4) -> bool:
+        for _ in range(looks):
+            if self.health(full_now()) is not None:
+                return False
+            sleep(0.25)
+        return True
+
     def heal(self, send, sleep, full_now, now, back: int = 1):
         """The healer's skill and burst, then back. Measured by the PC session 2026-12-27: 34% -> 75% health (one time)."""
         send("drive", keys=[], seconds=0.1)
@@ -229,6 +236,13 @@ class Live:
                 self.count["heals_stopped"] = self.count.get("heals_stopped", 0) + 1
                 self.fresh()
                 self.quiet_since = now
+                return None
+            if name == str(self.healer) and self._no_bar(sleep, full_now):
+                # No health bar after calling the healer: most likely that one has fallen and the game asks whether to use a revival item
+                # (first night, 2026-12-28). Not one more key into that window, also no Escape: the run ends by itself, without a bar.
+                self.healer, self.last_heal = None, now
+                self.count["healer_down"] = 1
+                self.fresh()
                 return None
         new = self.health(full_now())
         self.last_heal = now
