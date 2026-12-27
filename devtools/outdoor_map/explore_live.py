@@ -266,14 +266,12 @@ def health(full, cal):
                 end = prev
         if end == 0:
             continue
-        if (
-            mask is red
-            and cols[-1] >= width - max(3, width // 50)
-            and lime[[1, 2, -3, -2]].any()
+        if mask is red and np.count_nonzero(lime[[1, 2, -3, -2]].any(0)) >= max(
+            10, width // 30
         ):
-            # Red at BOTH round ends is the ground showing behind the bar (2026-12-27, sunset on red rock: a full green
-            # bar was read as unknown and every run stopped at once). A real red bar never reaches the right end: the
-            # empty part of the bar is dark there. Then the green pass decides.
+            # A red bar has no green at all. Red specks next to a green bar are the ground behind the round ends or a
+            # flash (2026-12-27: sunset on red rock, and a full green bar saved as "low health" with 1-2 red pixels at
+            # its left end, both read as unknown and stopping the run). Then the green pass decides.
             continue
         share = (int(cols[end]) + 1) / width
         if np.count_nonzero((more[[1, 2, -3, -2]].any(0))[cols[end] + 1 :]) > 0.1 * width:  # fmt: skip

@@ -671,3 +671,11 @@ def test_red_ground_behind_the_round_bar_ends_does_not_hide_a_full_green_bar():
     )  # the green bar, round ends left out
     hp = e.health(img, cal)
     assert hp is not None and hp > 0.9
+
+
+def test_red_specks_at_the_left_end_of_a_green_bar_are_not_a_red_bar():
+    """2026-12-27: a full green bar with two red pixels at its left end was read as unknown (saved as low health)."""
+    b = np.full((13, 303, 3), 45, np.uint8)
+    b[1:12, 4:299] = (60, 230, 150)
+    b[2:4, 0:3] = (60, 60, 230)
+    assert e.health(None, types.SimpleNamespace(boxes=lambda _f: {"health": b})) > 0.95
