@@ -158,3 +158,11 @@ after a jump, start it again to explore there. The map icons it compares with ar
 `.dev-data/game_sessions/map_icons` (make them again from a picture of the open map and of a waypoint's panel).
 Live: one jump from the Starfell Lake beach to the Brightcrown waypoint, every check passed; first run there 4.5 new squares
 a minute, stopped by rocks after 4.6 minutes.
+
+## Rocks and the walking screen (2026-12-27)
+
+Most "could not leave the rocks" stops were not rocks: the walking screen is recognised by the skill corner, which changes
+with cooldowns and with the character in front, so a finished escape looked like climbing. `explore_live.Hud` learns the
+corner while walking is surely going on. A red (low) health bar is read as low health, not as "not seen". Live after both
+fixes: 7 minutes, 11 rock escapes all located again, no stop; then an automatic teleport; the next area 73 new squares in
+4.6 minutes (15.8 a minute), stopped correctly when an enemy took a third of the health.
