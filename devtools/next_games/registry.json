@@ -1,6 +1,6 @@
 {
  "schema": "game-scout.v2",
- "built": "2026-12-27T13:40Z",
+ "built": "2026-12-27T19:50Z",
  "counters": {
   "total_games": 100,
   "available_models": 24,
@@ -39,18 +39,6 @@
  ],
  "active": [],
  "history": [
-  {
-   "time": "2026-12-20T21:47Z",
-   "game_id": "mujoco-humanoid-gymnasium",
-   "event": "done",
-   "text": "Published autoteach-mujoco-pose (test world): 91% on 15 new falls, macro-F1 0.88"
-  },
-  {
-   "time": "2026-12-20T22:30Z",
-   "game_id": "google-research-football",
-   "event": "done",
-   "text": "Owner: made the 'where is the ball' model public (Recommended)"
-  },
   {
    "time": "2026-12-20T22:39Z",
    "game_id": "armagetron-advanced",
@@ -218,6 +206,18 @@
    "game_id": "naev",
    "event": "done",
    "text": "final passed 40/40 (33/40 without practice)"
+  },
+  {
+   "time": "2026-12-27T19:40Z",
+   "game_id": "genshin-impact",
+   "event": "start",
+   "text": "Review explorer safety and post-combat scoring with synthetic tests"
+  },
+  {
+   "time": "2026-12-27T19:50Z",
+   "game_id": "genshin-impact",
+   "event": "done",
+   "text": "Tested the health pause and encounter review with synthetic frames. Added long-fight scoring."
   }
  ],
  "games": [
@@ -8787,8 +8787,8 @@
     "stage": "PLANNED",
     "current_task": null,
     "active_job": null,
-    "last_activity": null,
-    "latest_milestone": null,
+    "last_activity": "2026-12-27T19:50Z",
+    "latest_milestone": "Tested the health pause and encounter review with synthetic frames. Added long-fight scoring.",
     "next_action": "terms forbid automation: record/describe only",
     "blockers": []
    },

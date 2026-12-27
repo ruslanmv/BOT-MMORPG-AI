@@ -1,6 +1,7 @@
 """The explorer's way out of rocks: towards the nearest road on the minimap, never back towards the rock."""
 
 import sys
+import types
 from pathlib import Path
 
 import numpy as np
@@ -440,7 +441,7 @@ def test_a_bar_that_is_not_seen_is_unknown_health_not_zero():
 
 
 def test_health_that_stays_unreadable_ends_the_walk(monkeypatch):
-    """The bar turns red when little is left, and then it cannot be read: a warning, not "all is fine"."""
+    """Wait out a flash, then stop if the bar stays hidden."""
     land = np.full((192, 192, 3), (40, 110, 100), np.uint8)
     g = _guard(monkeypatch, iter([1.0, None, 1.0, None, None]), iter([1.0] * 9), land)
     assert [g.judge(None) for _ in range(5)] == [""] * 4 + ["health cannot be read"]
@@ -508,3 +509,65 @@ def test_a_red_low_health_bar_is_read_as_low_health_not_unknown():
     )  # BGR red, about a tenth
     hp = e.health(img, cal)
     assert hp is not None and hp < 0.2
+
+
+def test_red_behind_the_bar_never_looks_like_more_health():
+    box = np.full((10, 200, 3), 60, np.uint8)
+    cal = types.SimpleNamespace(boxes=lambda _f: {"health": box})
+    box[:, :80] = (60, 230, 150)
+    box[:, 120:] = (40, 40, 220)  # a red flash behind the empty part
+    assert e.health(None, cal) == 0.4
+    box[:] = (40, 40, 220)  # the whole place is red: not a bar
+    assert e.health(None, cal) is None
+    box[:, :100] = 60  # red, but not from the left edge
+    assert e.health(None, cal) is None
+
+
+@pytest.mark.parametrize("colour", [(60, 60, 230), (60, 230, 150)])
+def test_health_ignores_detached_marks_and_rejects_bad_crops(colour):
+    import types
+
+    cal = types.SimpleNamespace(boxes=lambda frame: {"health": frame})
+    box = np.zeros((10, 200, 3), np.uint8)
+    box[1, -1] = colour
+    box[:, 150:155] = colour
+    assert e.health(box, cal) is None
+    box[:, :40] = colour
+    assert e.health(box, cal) == 0.2
+    assert e.health(box[:2], cal) is None
+
+
+def test_digits_on_the_bar_do_not_shorten_it_and_a_split_bar_is_unknown():
+    box = np.full((14, 306, 3), 30, np.uint8)
+    cal = types.SimpleNamespace(boxes=lambda _f: {"health": box})
+    box[:, :245] = (60, 230, 150)
+    for x in range(
+        110, 200, 15
+    ):  # white strokes as high as the bar, 6 pixels with outline
+        box[:, x : x + 6] = (250, 250, 250)
+    assert e.health(None, cal) == round(245 / 306, 3)
+    box[:, 110:150] = 30  # something wide in front: 36 percent would be a wrong number
+    assert e.health(None, cal) is None
+
+
+@pytest.mark.parametrize("mark", [False, True])
+def test_printed_digits_and_stray_marks_never_make_health_look_higher(mark):
+    """1,500 made-up bars before the repair: PR 434's reader was too low in 1,005, the one before it too high in 1,249 with a mark."""
+    rng, low = np.random.default_rng(5), 0
+    for _ in range(300):
+        w = int(rng.choice([204, 306, 408]))
+        h, hp = max(9, round(w / 22)), float(rng.uniform(0.03, 1))
+        b = np.full((h, w, 3), 45, np.uint8)
+        b[:, : round(hp * w)] = (60, 60, 225) if hp < 0.3 else (60, 230, 150)
+        text, font, size = f"{int(hp * 18000)}/18000", cv2.FONT_HERSHEY_SIMPLEX, h / 22
+        (tw, th), _ = cv2.getTextSize(text, font, size, 1)
+        at = ((w - tw) // 2, (h + th) // 2)
+        cv2.putText(b, text, at, font, size, (20, 20, 20), 3)
+        cv2.putText(b, text, at, font, size, (250, 250, 250), max(1, w // 200))
+        if mark and hp < 0.85:
+            x = int(rng.uniform(hp + 0.08, 0.98) * w)
+            b[:, x : x + 3] = (60, 230, 150)
+        got = e.health(None, types.SimpleNamespace(boxes=lambda _f: {"health": b}))
+        assert got is not None and got <= hp + 0.05
+        low += got < hp - 0.05
+    assert low <= 45  # where digits hide the bar's end it can only be too low
