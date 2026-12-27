@@ -380,7 +380,7 @@ def explore(a, cal) -> int:
         math.inf,
         [],
     )
-    climbs_to_target = 0
+    climbs_to_target = lost_steps = 0
     for step in range(a.steps):
         t0 = time.perf_counter()
         crop = cal.crop(full)
@@ -464,6 +464,33 @@ def explore(a, cal) -> int:
         with log.open("a") as f:
             f.write(json.dumps(row) + "\n")
         print(json.dumps(row), flush=True)
+        if at is None and ok >= 0.55 and lost_steps < 3:
+            # one bad picture is not the end (2026-12-27): look again; then one short step back onto ground seen before
+            lost_steps += 1
+            for back in (False, True):
+                if back:
+                    out = (way + 180) % 360
+                    if look_ahead(cal.crop(full), out)[1] > 0.2:
+                        break  # never back into water
+                    r = send("hold", keys=WAYS[round(((out - heading(cal.crop(full))) % 360) / 45) * 45 % 360],
+                             seconds=min(hold, 1.5), why="explore: a step back to known ground")  # fmt: skip
+                    if not r.get("ok"):
+                        break
+                time.sleep(0.4)
+                full = stream.latest()
+                if normal(full, ref) < 0.55:
+                    break
+                at = loc.locate(rg.look(cal.crop(full)), wide=back)
+                if at is not None:
+                    break
+            recoveries.append(at is not None)
+            if at is not None:
+                cov.walk(pos, at)
+                pos = at
+                visited.append(pos.copy())
+                hp = health(full, cal)
+                if hp is None or not hp0 or hp >= hp0 - 0.05:
+                    continue
         if at is None:
             why_stop = "the minimap could not be matched: lost"
             break

@@ -19,7 +19,7 @@ class Localizer:
     nearest to the last known place, and only accepts one that agrees; a step back onto known ground is found again."""
 
     def __init__(
-        self, first: rg.Look, at=(0.0, 0.0), most: int = 60, new_key_px: float = 6.0
+        self, first: rg.Look, at=(0.0, 0.0), most: int = 300, new_key_px: float = 6.0
     ):
         self.keys: list = [(first, np.asarray(at, float))]
         self.most, self.new_key_px = most, new_key_px
@@ -40,14 +40,19 @@ class Localizer:
             p = rg.match(seen, look.xy, look.des)
             if p is not None:
                 self.pos = at + p.at
-                if (
-                    keep
-                    and min(np.linalg.norm(self.pos - k[1]) for k in self.keys)
-                    > self.new_key_px
-                ):
-                    self.keys = (self.keys + [(seen, self.pos.copy())])[-self.most :]
+                if keep and min(np.linalg.norm(self.pos - k[1]) for k in self.keys) > self.new_key_px:  # fmt: skip
+                    self._keep(seen, self.pos.copy())
                 return self.pos.copy()
         return None
+
+    def _keep(self, seen: rg.Look, at) -> None:
+        """Add a key picture. When there are too many, the most crowded one goes, never the first or the newest: a long walk
+        stays known from its start (2026-12-27: only the newest 60 were kept, about 360 pixels of walking)."""
+        self.keys.append((seen, np.asarray(at, float)))
+        if len(self.keys) > self.most:
+            p = np.array([k[1] for k in self.keys])
+            d = np.sort(np.linalg.norm(p[:, None] - p[None], axis=2), axis=1)[:, 1:3].sum(1)  # fmt: skip
+            del self.keys[1 + int(np.argmin(d[1:-1]))]
 
     def save(self, path) -> None:
         des = [
@@ -55,7 +60,7 @@ class Localizer:
             for k in self.keys
         ]
         ends = np.cumsum([len(d) for d in des])
-        np.savez(path, xy=np.concatenate([k[0].xy[: len(d)] for k, d in zip(self.keys, des)]), des=np.concatenate(des),
+        np.savez(path, xy=np.concatenate([k[0].xy[: len(d)] for k, d in zip(self.keys, des)]), des=np.concatenate(des).astype(np.uint8),  # whole numbers 0-255: exact, a quarter of the size
                  at=np.array([k[1] for k in self.keys]), ends=ends)  # fmt: skip
 
     @classmethod
@@ -64,7 +69,13 @@ class Localizer:
             a, keys = 0, []
             for at, b in zip(z["at"], z["ends"]):
                 keys.append(
-                    (rg.Look(z["xy"][a:b], z["des"][a:b] if b > a else None), at)
+                    (
+                        rg.Look(
+                            z["xy"][a:b],
+                            z["des"][a:b].astype(np.float32) if b > a else None,
+                        ),
+                        at,
+                    )  # fmt: skip
                 )
                 a = b
         loc = cls(keys[0][0], keys[0][1])
