@@ -1,0 +1,166 @@
+"""A pretend minimap world for the live explorer (development only, no game): land, roads, a lake, rocks nobody can see on the
+minimap, a view cone and an arrow in the colours measured on the real one. It runs the real ``explore_live.explore`` with a fake
+helper and a fake clock, so a change can be tested and measured in seconds.
+
+    python devtools/outdoor_map/pretend.py [--worlds 1-8] [--steps 40]     # new squares per pretend minute, for each world
+
+Not a Genshin result: it can show mistakes in the logic, never how well the explorer does in the game.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import sys
+import types
+from pathlib import Path
+from unittest import mock
+
+import cv2
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE.parent / "pc_control")]
+
+SIZE, SPEED = (
+    1400,
+    2.0,
+)  # map pixels; walking speed in minimap pixels a second (measured live 2026-12-27)
+NAMES = {
+    "w": 0,
+    "w+d": 45,
+    "d": 90,
+    "s+d": 135,
+    "s": 180,
+    "s+a": 225,
+    "a": 270,
+    "w+a": 315,
+}
+
+
+class World:
+    """One made-up area. ``pos`` is in map pixels; the explorer only ever sees minimap crops around it."""
+
+    def __init__(self, seed: int, rocks: int = 60, start=None):
+        r = np.random.default_rng(seed)
+        self.r, self.t = r, 0.0
+        im = np.full((SIZE, SIZE, 3), (30, 112, 100), np.uint8)
+        for _ in range(5000):  # ground marks: something to match
+            x, y, k = *r.integers(0, SIZE, 2), int(r.integers(-22, 22))
+            c = tuple(int(np.clip(v + k, 0, 255)) for v in (30, 112, 100))
+            cv2.circle(im, (int(x), int(y)), int(r.integers(1, 5)), c, -1)
+        self.water = np.zeros((SIZE, SIZE), np.uint8)
+        for _ in range(9):
+            c = r.integers(100, SIZE - 100, 2)
+            if np.hypot(*(c - SIZE / 2)) > 190:
+                cv2.ellipse(self.water, (int(c[0]), int(c[1])), (int(r.integers(40, 130)), int(r.integers(30, 90))), int(r.integers(0, 180)), 0, 360, 1, -1)  # fmt: skip
+        im[self.water > 0] = (170, 120, 40)
+        for _ in range(9):
+            a, b = r.integers(0, SIZE, 2), r.integers(0, SIZE, 2)
+            line = np.zeros((SIZE, SIZE), np.uint8)
+            cv2.line(line, tuple(map(int, a)), tuple(map(int, b)), 1, 5)
+            im[(line > 0) & (self.water == 0)] = (110, 160, 160)
+        self.im = im
+        self.pos = np.array(start if start is not None else (SIZE / 2, SIZE / 2), float)
+        self.rocks = [(p, float(s)) for p, s in zip(r.uniform(150, SIZE - 150, (rocks, 2)), r.uniform(4, 11, rocks)) if np.hypot(*(p - self.pos)) > s + 4]  # fmt: skip
+        self.cam, self.swim, self.sent = 0.0, False, []
+
+    def crop(self, _full=None):
+        x, y = np.round(self.pos).astype(int)
+        c = self.im[y - 96 : y + 96, x - 96 : x + 96].copy()
+        yy, xx = np.mgrid[-96:96, -96:96] + 0.5
+        ang = (np.degrees(np.arctan2(xx, -yy)) - self.cam + 180) % 360 - 180
+        cone = (np.abs(ang) < 45) & (np.hypot(xx, yy) < 80)
+        c[cone] = np.clip(c[cone] * 1.25, 0, 255).astype(np.uint8)
+        a = math.radians(self.cam)
+        tip = [
+            (96 + 10 * math.sin(a + d), 96 - 10 * math.cos(a + d))
+            for d in (0, 2.4, -2.4)
+        ]
+        cv2.fillPoly(c, [np.array(tip, np.int32)], (230, 200, 40))
+        return c
+
+    def free(self, p) -> bool:
+        return all(np.hypot(*(p - c)) > s for c, s in self.rocks)
+
+    def send(self, what, **k):
+        self.sent.append((what, k))
+        if what == "hold":
+            way = math.radians(NAMES[k["keys"]] + self.cam)
+            for _ in range(int(k["seconds"] / 0.1)):
+                p = self.pos + np.array([math.sin(way), -math.cos(way)]) * SPEED * 0.1
+                if self.free(p) and p.min() > 120 and p.max() < SIZE - 120:
+                    self.pos = p
+            self.t += k["seconds"]
+            self.cam = (
+                self.cam + self.r.uniform(-12, 12)
+            ) % 360  # the camera turns a little by itself
+            self.swim = bool(self.water[tuple(np.round(self.pos).astype(int)[::-1])])
+        return {"ok": True}
+
+
+def run(world: World, out: Path, steps: int = 40, memory=None):
+    """The real explorer in this world. Returns its summary; steps.jsonl and the memory files land where they always do."""
+    import explore_live as e
+
+    class Stream:
+        def __init__(self, *_):
+            pass
+
+        def latest(self):
+            world.t += 0.4  # each look costs time
+            full = np.zeros((1080, 1920, 3), np.uint8)
+            full[930:1070, 1660:1900] = 0 if world.swim else SKILL
+            x, y = np.round(world.pos).astype(int)
+            v = cv2.resize(
+                world.im[y - 20 : y + 20, x - 35 : x + 35],
+                (1200, 600),
+                interpolation=cv2.INTER_NEAREST,
+            )
+            full[200:800, 300:1500] = v
+            return full
+
+        def close(self, *_a, **_k):
+            pass
+
+    SKILL = np.random.default_rng(5).integers(0, 255, (140, 240, 3), np.uint8)
+    cal = types.SimpleNamespace(crop=world.crop, boxes=lambda _f: {}, layout=None)
+    said: list = []
+    clock = types.SimpleNamespace(
+        perf_counter=lambda: world.t, sleep=lambda s: setattr(world, "t", world.t + s)
+    )
+    host, rec = types.ModuleType("host"), types.ModuleType("live_record")
+    host.send, rec.Stream = world.send, Stream
+    out.mkdir(parents=True, exist_ok=True)
+    args = types.SimpleNamespace(
+        exe="pretend",
+        memory=str(memory) if memory else None,
+        steps=steps,
+        hold=1.5,
+        out=out,
+    )
+    with mock.patch.dict(sys.modules, {"host": host, "live_record": rec}), mock.patch.object(e, "time", clock), mock.patch("builtins.print", lambda *a, **_: said.append(a[0])):  # fmt: skip
+        e.explore(args, cal)
+    return json.loads(said[-1])
+
+
+def main() -> None:
+    import tempfile
+
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--worlds", default="1-8")
+    ap.add_argument("--steps", type=int, default=40)
+    a = ap.parse_args()
+    lo, hi = (int(v) for v in a.worlds.split("-"))
+    rows = []
+    for w in range(lo, hi + 1):
+        with tempfile.TemporaryDirectory() as d:
+            s = run(World(w), Path(d), a.steps)
+        rows.append(s)
+        print(json.dumps({"world": w, **{k: s[k] for k in ("stopped", "steps", "minutes", "walked_px", "farthest_px", "new_squares", "squares_per_minute", "repeat_share")}}), flush=True)  # fmt: skip
+    print(json.dumps({"worlds": len(rows), **{k: round(float(np.mean([r[k] for r in rows])), 2) for k in ("farthest_px", "new_squares", "squares_per_minute", "repeat_share")}}))  # fmt: skip
+
+
+if __name__ == "__main__":
+    main()
