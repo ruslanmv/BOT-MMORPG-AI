@@ -354,3 +354,31 @@ def test_the_film_knows_what_was_seen_at_every_frame():
     small = [film[42 + round(t * 60)].astype(np.float32) for t in times]
     assert fi.match_pictures(film, times, small, 60) == 42 / 60
     assert fi.grey(np.full((180, 320, 3), 100, np.uint8)).shape == (45, 80)
+
+
+def test_a_fresh_answer_never_uses_a_picture_that_was_already_waiting():
+    import time
+
+    fe = _env()
+    for fresh, wanted in ((False, "waiting"), (True, "next")):
+        m = fe.Match.__new__(fe.Match)
+        m.fps, m.due, m.n, m.stamp, m.fresh = 15, 0.0, 0, 0.0, fresh
+        m.newest = ("waiting", 1, time.perf_counter() - 0.015)
+
+        def arrives():
+            m.newest = ("next", 2, time.perf_counter())
+
+        timer = threading.Timer(0.15, arrives)
+        timer.start()
+        assert m.picture() == wanted
+        timer.join()
+
+
+def test_quick_answers_are_only_for_the_player_they_were_measured_with(monkeypatch):
+    _env()
+    play, asked = importlib.import_module("play"), []
+    monkeypatch.setattr(play, "New", lambda *a: asked.append(a[2:]))
+    for player in ("cnn", "memory"):
+        play.make(player, {player: "x"}, 1, None, True)
+    play.make("cnn", {"cnn": "x"}, 1)
+    assert asked == [(False, {}, True), (True, {}, False), (False, {}, False)]

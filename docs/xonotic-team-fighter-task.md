@@ -135,3 +135,11 @@ Also reported: deaths, the same seat played by the game's own bot, and all three
   (1) the same answers on the practice pictures; (2) in the game half of the answers come at least 8 ms sooner, the slowest 5% not later, and the keys are not let go more often;
   (3) in 8 practice matches of 3 minutes each, before and after in turns on the same arenas and seeds: more damage on enemies, not fewer kills, the crosshair on a visible enemy in a larger share
   of the pictures, and at most 5% of the damage on allies. Eight matches cannot prove a small gain; they protect what works. The rule for going to the final does not change.
+- 2026-12-27 09:50, **quicker answers taken: every part of the rule holds** (`diagnose/before_after.sh`, 8 matches of 3 minutes each, in turns on the same arenas and seeds). Before / after: half of the
+  answers within 33.6 / 7.9 ms, 19 of 20 within 53.8 / 17.9 ms, keys let go 0 / 0; damage on enemies 963 / 1859, kills 4 / 7, crosshair on a visible enemy in 16% / 21% of the pictures with one,
+  damage on allies 24 (2.4%) / 32 (1.7%). An enemy was in view about equally often (1701 and 1689 pictures), so the gain comes from the fights and not from more meetings. Eight matches: the size of the gain
+  is uncertain. A kill in 3 of 8 matches in both, none on catharsis: in two of its four matches nobody was met. So this player would still not pass the readiness rule, and the final stays untouched.
+  `play.py --first-answers` is the player from before. Next: meet more enemies.
+- 2026-12-27 09:50, **the PC**: a small script that only reads JSON crashed (access violation) in 4 of 142 runs with the same input. All four were on processors 4 to 7 or left to Windows, none of 116
+  on the others (`devtools/windows_pc/same_answer.py`); the six corrected errors that Windows logged were on the same two cores. 48 later runs on 4 to 7 were clean, so it is rare and not proven.
+  The matches and trainings run on processors 16 and up. BIOS from 2024-04.
