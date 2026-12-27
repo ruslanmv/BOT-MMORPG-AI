@@ -45,3 +45,20 @@ walked at full speed, past the edge of a trunk or a wall: hard cases, not wrong 
 | the two from 40 worlds, c and d | 75 % | 0.937 |
 
 The test is for **c + d**, limit 0.464, file sha256 `b63f46294857eb4632f69c51fbddd49b41591ecf6c918c66270a2c3c0f63b750`.
+
+## The test: FAILED, one of three limits missed (2026-12-27, once, worlds 62001-62012)
+| | Needed | Result (914 pictures, 233 not open) |
+|---|---|---|
+| Not open ways recognised | at least 70 % | **82 %** |
+| Open ways called not open | at most 10 % | **11.5 %** ❌ |
+| Right answers, against always "open" (74.5 %) | more | **86.9 %** |
+
+Blocked 80 %, water 92 %. AUC 0.933; without the picture 0.517. All numbers, world by world: `docs/outdoor-obstacles-results/test-1.json`.
+
+**Why:** the limit came from ten worlds only and doesn't carry over well: open ways called closed go from 0 % in one world to 27 % in another. In hindsight, a limit from all 22
+worlds would give about 74 % and 7 %. Hindsight is no result.
+
+## Second test, written before its worlds are recorded (2026-12-27)
+The same two networks, nothing trained again. The limit now comes from the ten choosing worlds and the twelve used test worlds together, aimed at 7 % (0.570, file sha256
+`825d3af2a0d4d3f37f6fb1f7657ed8fd88920c2227155ff76f3ce43b80ff279a`). **New worlds 65001-65024**, twice as many so that chance weighs less, once, with the same three limits. If it fails,
+these networks get no third test. If it passes, the first failure is told with it.
