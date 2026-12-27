@@ -25,7 +25,7 @@ import gentle  # noqa: E402
 
 FINAL_MAPS = ("dance", "implosion", "silentsiege", "vorix")
 SIMPLE = ("spin", "walker")
-QUICK_WORK = 0.05  # like fighter.Sharp.WORK, for quick answers
+QUICK_WORK = 0.035  # like fighter.Sharp.WORK, for quick answers (measured in the game, 2026-12-27)
 OURS = ("old", "cnn", "memory")  # the first eyes; the new ones without and with memory
 
 
