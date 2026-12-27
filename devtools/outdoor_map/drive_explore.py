@@ -145,6 +145,7 @@ def run(a, cal, send, stream) -> dict:
     stuck, recoveries, ms, given_up = {}, [], [], []
     fights, last_hp, lost_looks, heals, last_heal = [], hp0, 0, 0, -1e9
     prompts, last_prompt, presses, taken = 0, -1e9, [], {}
+    route, last_route_try, routes, climb_times = [], -1e9, 0, []
     kinds = (
         detect.load_kinds(Path(a.calibration).parent / "prompt_kinds")
         if getattr(a, "calibration", None)
@@ -307,6 +308,7 @@ def run(a, cal, send, stream) -> dict:
                     walls.add(climbed_at, way)
                     stuck[way] = stuck.get(way, 0) + 3
                 climbs_to_target += 1
+                climb_times.append(now)
                 if target is not None and climbs_to_target >= 2:
                     given_up, target = (given_up + [target])[-12:], None
                 way = keys = None
@@ -339,7 +341,7 @@ def run(a, cal, send, stream) -> dict:
                 boxed_in = (
                     now - last_new > 60
                 )  # nothing new for a minute: head far away (2026-12-27: stuck in a camp)
-                if (
+                if not route and (
                     target is None
                     or looping
                     or now - target_since > 40
@@ -354,6 +356,30 @@ def run(a, cal, send, stream) -> dict:
                     )
                 elif now - target_since > 8 and int(now) % 8 == 0:
                     target_dist = float(np.hypot(*(target - pos)))
+                # boxed in (nothing new for a minute) or climbing again and again: leave along the own old trails, which are
+                # known to be walkable, to a known place at the edge of the unknown; explore normally from there
+                climbs_recent = [c for c in climb_times if now - c < 60]
+                if (
+                    not route
+                    and (boxed_in or len(climbs_recent) >= 3)
+                    and now - last_route_try > 30
+                ):
+                    last_route_try = now
+                    route = memory.Trails(history + visited).route(
+                        pos, memory.edge_score(cov)
+                    )
+                    routes += bool(route)
+                if route:
+                    while len(route) > 1 and np.hypot(*(route[0] - pos)) < 10:
+                        route.pop(0)
+                    if len(route) == 1 and np.hypot(*(route[0] - pos)) < 10:
+                        route, last_new, target = (
+                            [],
+                            now,
+                            None,
+                        )  # arrived: explore from here
+                    else:
+                        target = route[min(2, len(route) - 1)]
                 aim = (
                     None
                     if target is None
@@ -416,6 +442,7 @@ def run(a, cal, send, stream) -> dict:
     s["heals"] = heals
     s["prompts_seen"] = prompts
     s["taken"] = taken
+    s["routes_out"] = routes
     s["fights_won"] = sum(1 for f in fights if f["outcome"] == "cleared")
     return {"stopped": why_stop, "memory": known, "looks": len(ms), **s}
 

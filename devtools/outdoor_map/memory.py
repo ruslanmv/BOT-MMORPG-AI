@@ -196,3 +196,67 @@ def load_state(path: Path):
 
 
 assert math.isfinite(CELL)
+
+
+class Trails:
+    """Routes along the character's own earlier trails: every place it walked between is known to be walkable. Used to
+    leave a place boxed in by rock or water (2026-12-27: 25 climbs in a hilltop camp, 3 new squares in 6 minutes)."""
+
+    def __init__(
+        self, visited, step: float = 6.0, join: float = 5.0, gap: float = 20.0
+    ):
+        pts, keep = [np.asarray(p, float) for p in visited], []
+        for p in pts:  # thin out, keeping the order of walking
+            if not keep or np.linalg.norm(p - keep[-1][0]) >= step:
+                keep.append((p, len(keep)))
+        self.pts = np.array([p for p, _ in keep]) if keep else np.zeros((0, 2))
+        n = len(self.pts)
+        self.nbr = {i: [] for i in range(n)}
+        for i in range(n - 1):
+            d = float(np.linalg.norm(self.pts[i] - self.pts[i + 1]))
+            if d < gap:  # consecutive and close: walked from one to the next
+                self.nbr[i].append((i + 1, d))
+                self.nbr[i + 1].append((i, d))
+        for i in range(n):  # the same place on two trails
+            d = np.linalg.norm(self.pts - self.pts[i], axis=1)
+            for j in np.flatnonzero((d < join) & (np.arange(n) > i + 1)):
+                self.nbr[i].append((int(j), float(d[j])))
+                self.nbr[int(j)].append((i, float(d[j])))
+
+    def route(self, start, goal_score) -> list:
+        """Points from the nearest trail point to the best goal (``goal_score(point)`` > 0), as map pixels; [] if none."""
+        from heapq import heappop, heappush
+
+        if not len(self.pts):
+            return []
+        s = int(np.argmin(np.linalg.norm(self.pts - np.asarray(start, float), axis=1)))
+        dist, back, heap = {s: 0.0}, {s: None}, [(0.0, s)]
+        while heap:
+            d, i = heappop(heap)
+            if d > dist[i]:
+                continue
+            for j, w in self.nbr[i]:
+                if d + w < dist.get(j, math.inf):
+                    dist[j], back[j] = d + w, i
+                    heappush(heap, (d + w, j))
+        best = max(dist, key=lambda i: goal_score(self.pts[i]) if dist[i] > 30 else -1)
+        if goal_score(self.pts[best]) <= 0 or dist[best] <= 30:
+            return []
+        path = [best]
+        while back[path[-1]] is not None:
+            path.append(back[path[-1]])
+        return [self.pts[i] for i in reversed(path)]
+
+
+def edge_score(cov: Coverage, radius: int = 3):
+    """How much unknown ground lies around a place: unknown squares within ``radius`` squares (higher is better)."""
+
+    def score(p):
+        cx, cy = (np.asarray(p, float) // cov.cell).astype(int)
+        return sum(
+            (cx + dx, cy + dy) not in cov.cells
+            for dx in range(-radius, radius + 1)
+            for dy in range(-radius, radius + 1)
+        )
+
+    return score
