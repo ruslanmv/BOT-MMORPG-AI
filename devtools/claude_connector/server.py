@@ -2674,10 +2674,18 @@ def _plain_exe(exe: str) -> str:
 
 
 def _host_ready() -> dict[str, Any] | None:
+    """The running helper, or None. ``current`` False: only then a restart (and a new Yes of the owner) is worth it."""
+    code = (REPO / "devtools" / "pc_control" / "host.py").read_text(encoding="utf-8")
+    m = re.search(r"^VERSION = (\d+)", code, re.M)
+    f = HOST_DIR / "ready.json"
     try:
-        return json.loads((HOST_DIR / "ready.json").read_text())
+        r = json.loads(f.read_text())
+        version = int(r.get("version", 1))
+        if version >= 3 and time.time() - f.stat().st_mtime > 60:
+            return None  # left over from a crash or a restart of the PC
     except (OSError, ValueError):
         return None
+    return {**r, "current": m is None or version >= int(m[1])}
 
 
 @tool(
@@ -2685,7 +2693,7 @@ def _host_ready() -> dict[str, Any] | None:
     "Start, check or stop a live game session on this Windows PC. start: Windows asks the OWNER to approve the administrator "
     "helper (games like Genshin Impact run as administrator; that is Windows' rule). It refuses unless the owner switched input "
     "on for that game (BOTMMO_PC_CONTROL=1, BOTMMO_PC_GAMES=game.exe). stop: lets go of every key and ends the helper (also the "
-    "Pause key, 20 quiet minutes, or the game closing). Single player only; never chat, shops or co-op.",
+    "Pause key, 12 quiet hours, or 15 minutes after the game closed). One Yes lasts across new versions: restart the helper only when status says current: false. Single player only; never chat, shops or co-op.",
     _obj(
         {
             "action": {"type": "string", "enum": ["start", "status", "stop"]},

@@ -13,7 +13,8 @@ of the game (pictures, video, account) goes into Git or a message, only numbers.
    ```powershell
    Start-Process -Verb RunAs C:\workspace\BOT-MMORPG-AI\.venv\Scripts\python.exe -ArgumentList 'devtools\pc_control\host.py','serve','--exe','GenshinImpact.exe' -WorkingDirectory <checkout>
    ```
-   It only presses keys and moves the mouse; pictures are taken without administrator rights. It stops on `host.py stop`, the Pause key, 20 quiet minutes, or when the game closes.
+   It only presses keys and moves the mouse; pictures are taken without administrator rights. It stops on `host.py stop`, the Pause key, 12 quiet hours, or 15 minutes after the game closed.
+   **One Yes a day is enough:** a new version of the explorer needs no restart of the helper, only `"current": false` in `game_session` status does.
 3. **Keyboard mode:** with a controller connected, the game shows controller hints and ignored our keys (2026-12-27).
    Unplug the controller and move the mouse in the game once: the hints turn into keys.
 

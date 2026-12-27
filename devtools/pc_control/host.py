@@ -10,7 +10,7 @@ this helper once and confirms Windows' question; the session then hands it steps
 
 Only control.py's own steps (key, hold, mouse, move_window; pictures are taken without administrator rights) and only for the game named at the start. The owner's
 switches (BOTMMO_PC_CONTROL, BOTMMO_PC_GAMES) are read from the owner's Windows settings and checked by control.py for
-every step; everything is logged by control.py. It stops on the stop file, after 20 quiet minutes, when the game is
+every step; everything is logged by control.py. It stops on the stop file, after 12 quiet hours, 15 minutes after the game was
 closed, or when the owner presses the Pause key. It never works around the game's protection: if the game ignores the
 keys, the session stops.
 """
@@ -43,7 +43,15 @@ LONGEST_DRIVE = (
     1.5  # "drive" keys are let go by the helper itself unless renewed within this time
 )
 MOST_TURN = 1800  # mouse counts in one "drive": about 160 degrees
-QUIET_S = 20 * 60
+# One Yes a day (owner, 2026-12-27): the helper stays through quiet times and through new versions of everything else; the explorer runs
+# in the session, not in here. It never loads new code by itself: a program with administrator rights that runs whatever lies in a
+# normal folder would hand those rights to every other program on the PC. So only a new VERSION of this file needs a new Yes.
+VERSION = (
+    3  # 2: "turn" inside "drive"; 3: stays on, beats, reads the owner's switches again
+)
+QUIET_S = 12 * 3600
+GONE_S = 15 * 60  # the game's window is gone for so long: leave
+BEAT_S = 5.0
 
 
 def owner_switches() -> dict:
@@ -117,10 +125,12 @@ def serve(exe: str) -> int:
     for old in QUEUE.glob("*"):
         old.unlink()
     (QUEUE / "ready.json").write_text(
-        json.dumps({"exe": exe, "pid": os.getpid(), "since": time.time()})
+        json.dumps(
+            {"exe": exe, "pid": os.getpid(), "since": time.time(), "version": VERSION}
+        )
     )
     control.audit({"action": "host start", "exe": exe})
-    last = time.time()
+    last = seen = beat = time.time()
     game = {"hwnd": None}  # the window the driven keys were meant for
     driver = Driver(
         lambda k: control._send(control.vk_of(k), True),
@@ -136,6 +146,24 @@ def serve(exe: str) -> int:
                 or time.time() - last > QUIET_S
             ):
                 return 0
+            # also in the middle of a walk: the owner's "off" counts at once, and nobody starts a second helper
+            if time.time() - beat > BEAT_S:
+                beat = time.time()
+                os.utime(QUEUE / "ready.json")  # still here
+                new = owner_switches()  # switched off by the owner: from now on
+                for k in ("BOTMMO_PC_CONTROL", "BOTMMO_PC_GAMES"):
+                    os.environ.pop(k, None)
+                os.environ.update(new)
+                try:
+                    control.check(exe, "input")
+                except control.ControlError:
+                    return 0
+                try:
+                    control._find(exe)
+                    seen = beat
+                except control.ControlError:
+                    if beat - seen > GONE_S:
+                        return 0
             jobs = sorted(QUEUE.glob("*.step.json"))
             if not jobs:
                 time.sleep(0.05)
@@ -210,6 +238,20 @@ def serve(exe: str) -> int:
             pass
         (QUEUE / "ready.json").unlink(missing_ok=True)
         control.audit({"action": "host stop", "exe": exe})
+
+
+def running() -> dict | None:
+    """The helper that runs now, or None. ``current``: it has everything this version of the code needs, no new Yes."""
+    f = QUEUE / "ready.json"
+    try:
+        r = json.loads(f.read_text())
+        version = int(r.get("version", 1))
+        # after a crash or a restart of the PC the file is still there, but nobody touches it any more
+        if version >= 3 and time.time() - f.stat().st_mtime > 12 * BEAT_S:
+            return None
+    except (OSError, ValueError):
+        return None
+    return {**r, "current": version >= VERSION}
 
 
 def picture(exe: str = "", **args) -> dict:
