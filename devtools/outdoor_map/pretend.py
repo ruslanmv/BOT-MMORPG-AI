@@ -27,6 +27,8 @@ SIZE, SPEED = (
     1400,
     2.0,
 )  # map pixels; walking speed in minimap pixels a second (measured live 2026-12-27)
+LONGEST_DRIVE = 1.5  # as in pc_control/host.py
+ANSWER = 0.05  # the helper looks for a new step about this often
 NAMES = {
     "w": 0,
     "w+d": 45,
@@ -75,6 +77,53 @@ class World:
         )  # tenths of a second in water; (why the keys were let go, pixels to the water that way)
         self.guard = True
 
+    # driven keys: what is down, when it runs out, whether another window came; seconds walked; how often nobody renewed
+    _t, held, until, lost, driven, ran_out = 0.0, "", 0.0, False, 0.0, 0
+
+    @property
+    def t(self) -> float:
+        return self._t
+
+    @t.setter
+    def t(self, now: float) -> None:
+        """Time goes on: with driven keys down the character walks during every look, sleep and thought."""
+        t, self._t = self._t, now
+        while self.held and t < now - 1e-9:
+            dt = min(0.1, now - t, max(self.until - t, 0.0))
+            if dt <= 1e-9:  # the helper lets go by itself
+                self.held, self.ran_out = "", self.ran_out + 1
+                break
+            self.walk(math.radians(NAMES[self.held] + self.cam), dt)
+            # the camera turns by itself about as much as during a hold
+            self.cam = (self.cam + self.r.normal(0, 4.0 * math.sqrt(dt))) % 360
+            self.driven += dt
+            t += dt
+
+    def other_window(self) -> None:
+        """Another window comes to the front: driven keys are let go, and the next ``drive`` is refused once."""
+        self.lost, self.held = bool(self.held), ""
+
+    def walk(self, way: float, dt: float) -> None:
+        p = self.pos + np.array([math.sin(way), -math.cos(way)]) * SPEED * dt
+        if self.free(p) and p.min() > 120 and p.max() < SIZE - 120:
+            self.pos = p
+        self.swim = self.wet(self.pos)
+        self.swam += self.swim * dt * 10
+
+    def drive(self, keys, seconds: float = 1.0) -> dict:
+        """As host.py's: the keys stay down until renewed, changed or the time is up (1.5 s at most); no keys lets go."""
+        keys = keys.split("+") if isinstance(keys, str) else list(keys or [])
+        keys = [k.lower() for k in keys if k]
+        if keys and self.lost:
+            self.lost = False
+            return {"ok": False, "error": "ControlError: another window came to the front; the keys were let go"}  # fmt: skip
+        name = next((n for n in NAMES if set(n.split("+")) == set(keys)), "")
+        if keys and not name:
+            return {"ok": False, "error": f"not a way to walk: {keys}"}
+        self.held = name
+        self.until = self.t + max(0.0, min(LONGEST_DRIVE, float(seconds)))
+        return {"ok": True, "held": keys}
+
     def crop(self, _full=None):
         x, y = np.round(self.pos).astype(int)
         c = self.im[y - 96 : y + 96, x - 96 : x + 96].copy()
@@ -96,15 +145,16 @@ class World:
     def send(self, what, watch=None, **k):
         """The helper: walks while the keys are held. ``watch`` is asked every 0.1 s; a reason lets go, and the answer says how long it really walked."""
         self.sent.append((what, k))
+        if what == "drive":
+            out = self.drive(k.get("keys"), k.get("seconds", 1.0))
+            self.t += ANSWER
+            return out
+        self.held = ""  # any other step first lets go of driven keys
         let_go, walked = "", 0.0
         if what == "hold":
             way = math.radians(NAMES[k["keys"]] + self.cam)
             for _ in range(int(k["seconds"] / 0.1)):
-                p = self.pos + np.array([math.sin(way), -math.cos(way)]) * SPEED * 0.1
-                if self.free(p) and p.min() > 120 and p.max() < SIZE - 120:
-                    self.pos = p
-                self.swim = self.wet(self.pos)
-                self.swam += self.swim
+                self.walk(way, 0.1)
                 walked += 0.1
                 if watch is not None and self.guard:
                     t = self.t

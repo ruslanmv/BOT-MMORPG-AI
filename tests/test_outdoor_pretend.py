@@ -1,6 +1,7 @@
 """The real explorer in a pretend minimap world (devtools/outdoor_map/pretend.py): mistakes found by review, 2026-12-27."""
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -172,3 +173,38 @@ def test_the_pretend_helper_lets_go_like_the_real_one():
     assert r["let_go"] == "health went down" and r["seconds"] == 0.5
     assert abs(np.linalg.norm(w.pos - a) - 0.5 * pretend.SPEED) < 0.1
     assert w.send("hold", keys="w", seconds=1.0)["seconds"] == 1.0
+
+
+def test_driven_keys_walk_on_during_looks_and_run_out_by_themselves():
+    w = pretend.World(3, rocks=0)
+    a = w.pos.copy()
+    for _ in range(
+        5
+    ):  # renewed in time: walks without stopping while the program looks
+        assert w.send("drive", keys=["w"], seconds=1.0, why="explore")["ok"]
+        w.t += 0.4
+    assert w.ran_out == 0 and w.driven == pytest.approx(5 * (0.4 + pretend.ANSWER))
+    assert np.linalg.norm(w.pos - a) > 0.95 * w.driven * pretend.SPEED
+    w.send("drive", keys="w+d", seconds=9)
+    b, before = w.pos.copy(), w.driven
+    w.t += 10  # nobody renews: at most 1.5 s, whatever was asked
+    assert w.ran_out == 1 and not w.held and w.driven - before <= 1.5
+    assert np.linalg.norm(w.pos - b) <= 1.5 * pretend.SPEED + 1e-6
+
+
+def test_driven_keys_are_let_go_by_other_steps_no_keys_and_another_window():
+    w = pretend.World(3, rocks=0)
+    w.send("drive", keys=["w"])
+    w.send("key", name="x")
+    assert not w.held
+    w.send("drive", keys=["w"])
+    assert w.send("drive", keys=[])["ok"] and not w.held
+    w.send("drive", keys=["w"])
+    w.other_window()
+    assert not w.send("drive", keys=["w"])["ok"]  # told once, like the real helper
+    assert w.send("drive", keys=["w"])["ok"]
+
+
+def test_the_pretend_drive_limit_is_the_real_one():
+    src = (Path(pretend.__file__).parents[1] / "pc_control" / "host.py").read_text()
+    assert re.search(r"LONGEST_DRIVE = \(?\s*([\d.]+)", src).group(1) == str(pretend.LONGEST_DRIVE)  # fmt: skip

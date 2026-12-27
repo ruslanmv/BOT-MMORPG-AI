@@ -113,6 +113,11 @@ that runs as administrator (Genshin) is the window in front: Windows does not le
 meant for an administrator window (checked 2026-12-27 on ultimate without these changes too). Run the suite with the game
 closed or another window in front.
 
+**Trying a walking loop without stops (`drive`) in the pretend world.** `World.send("drive", keys=["w"], seconds=1.0)` answers like `host.py`: the character walks on during
+every look, sleep and thought (all time comes from the pretend clock), the keys run out after 1.5 s at most unless renewed, any other step or no keys lets go, and after
+`World.other_window()` the next `drive` is refused once. To read afterwards: `World.driven` (seconds walked), `World.ran_out` (how often no renewal came in time), `World.swam`.
+Only the pretend side exists here; no driving explorer has been tried yet. The explorer with `hold` gives the same numbers as before (areas 201-210).
+
 ## Later: a smart brain through OllaBridge (owner, 2026-12-27)
 The fast loop above needs no AI model: minimap, map, steps, keys and the safety checks run on the PC and cost nothing.
 A picture-reading model behind OllaBridge (Local first; Cloud only with the owner's yes, e.g. a Grok route) can answer the
