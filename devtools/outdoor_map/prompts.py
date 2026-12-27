@@ -90,7 +90,10 @@ class Finds:
                 for x in self.file.read_text(encoding="utf-8").splitlines()
             ]
 
-    def note(self, kind: str, pos, pressed=False, near=10.0) -> None:
+    def note(
+        self, kind: str, pos, pressed=False, near=10.0, row=None, rows=None
+    ) -> None:
+        """``row``: the panel picture, kept once per spot in the folder ``rows`` so that the name can be read later."""
         old = next(
             (
                 f
@@ -106,6 +109,13 @@ class Finds:
                 "seen": time.time(),
                 "pressed": None,
             }
+            if row is not None and rows is not None:
+                name = f"find_{len(self.all) + 1:04d}.png"
+                Path(rows).mkdir(parents=True, exist_ok=True)
+                cv2.imwrite(str(Path(rows) / name), row)
+                old["row"] = (
+                    f"{Path(rows).parent.name}/{Path(rows).name}/{name}"  # run folder / prompts / file
+                )
             self.all.append(old)
         elif not pressed:
             return

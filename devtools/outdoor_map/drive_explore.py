@@ -147,7 +147,13 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     and here < 2
                     and (healthy or pr.take(kind) == "item")
                 ):
-                    finds.note(pr.take(kind), pos, pressed=True)
+                    finds.note(
+                        pr.take(kind),
+                        pos,
+                        pressed=True,
+                        row=row,
+                        rows=a.out / "prompts",
+                    )
                     if tries:
                         tries.drop()
                     send("drive", keys=[], seconds=0.1)
@@ -160,7 +166,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     walk.reset()
                     continue
                 if pr.take(kind) and misses == 0:
-                    finds.note(pr.take(kind), pos)
+                    finds.note(pr.take(kind), pos, row=row, rows=a.out / "prompts")
                 if now - last_prompt > 2.0:
                     last_prompt = now
                     (a.out / "prompts").mkdir(exist_ok=True)

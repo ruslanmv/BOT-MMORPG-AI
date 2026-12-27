@@ -199,7 +199,12 @@ def test_finds_are_kept_once_per_spot_and_remember_the_press(tmp_path):
     import prompts
 
     f = prompts.Finds(tmp_path / "mem.finds.jsonl")
-    f.note("chest", (10, 10))
+    f.note(
+        "chest",
+        (10, 10),
+        row=np.zeros((48, 320, 3), np.uint8),
+        rows=tmp_path / "run1" / "prompts",
+    )
     f.note("chest", (12, 11), pressed=True)  # the same spot
     f.note("item", (12, 11))
     again = prompts.Finds(tmp_path / "mem.finds.jsonl").all
@@ -208,3 +213,4 @@ def test_finds_are_kept_once_per_spot_and_remember_the_press(tmp_path):
         and again[0]["pressed"]
         and not again[1]["pressed"]
     )
+    assert (tmp_path / again[0]["row"]).exists() and "row" not in again[1]
