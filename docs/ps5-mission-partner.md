@@ -67,7 +67,7 @@ answers only. **Not tested yet:** a real PS5, a real card, a real vision model o
 | Whole quests | ❌ failed twice in Flare (0 of 10) | reader, map and planner together |
 | Knows it died, and goes back | ❌ | reader notices the message |
 | Breaks and a daily limit | 🟡 time limit only | simple "rest" setting |
-| Sums up the session for you | ❌ | "You got..., 3 new goals, stuck 2 times" |
+| Sums up the session for you | 🟢 in the app: play time, take-overs, potions, stuck (goals later) | "You got..., 3 new goals, stuck 2 times" |
 
 Order: stuck, potion, session summary, reader panel, then goals and quests. Each one is a simple switch with one sentence
 next to it, and stays off until the player turns it on.

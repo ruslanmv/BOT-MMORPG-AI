@@ -505,3 +505,5 @@ div.pm-blockers { padding-left: 14px; }
 .tp-barpic { position: relative; display: inline-block; max-width: 100%; cursor: crosshair; touch-action: none; user-select: none; }
 .tp-barpic img { display: block; max-width: 100%; border-radius: 8px; }
 .tp-barbox { display: none; position: absolute; border: 2px solid #ff4d6d; background: rgba(255, 77, 109, .2); pointer-events: none; }
+.tp-sum { margin: 10px 0; padding: 10px 14px; border-radius: 10px; background: rgba(124, 92, 255, .12); }
+.tp-sum ul { list-style: none; margin: 6px 0 0; padding: 0; line-height: 1.7; }

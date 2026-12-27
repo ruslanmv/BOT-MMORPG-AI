@@ -452,6 +452,7 @@ class RunMine:
         self.state: Dict[str, Any] = {"state": "idle"}
         self.show = ShowMe(self.data_root)  # "where is your health bar?"
         self._full: Callable[[], Any] = lambda: None
+        self._tally: Dict[str, float] = {}
 
     def busy(self) -> bool:
         return self._thread is not None and self._thread.is_alive()
@@ -501,6 +502,7 @@ class RunMine:
         if potion and bar is None:
             raise ValueError("first show me your health bar (🧪 Drink a potion)")
         self._stop.clear()
+        self._tally = {}
         self.state = {
             "state": "starting",
             "job_id": info["job_id"],
@@ -559,6 +561,14 @@ class RunMine:
             return full[0], None, ""
 
         return look_old, getattr(src, "close", lambda: None)
+
+    def _summary(self) -> Dict[str, Any]:
+        """What happened, in numbers the player can check. Only things this app really counted."""
+        s, t = self.status(), self._tally
+        out = {k: round(v) for k, v in t.items()}
+        out["stuck"] = s.get("stuck_times") if s.get("unstuck") else None
+        out["potions"] = s.get("potions")
+        return out
 
     def _rest(self, until: float, player: Any) -> None:
         """Wait for the next decision; taps are let go in time meanwhile."""
@@ -620,6 +630,9 @@ class RunMine:
             next_t = self._clock()
             human_at = float("-inf")
             n = paused = 0
+            tally = {"ai_s": 0.0, "you_s": 0.0, "away_s": 0.0, "takeovers": 0}
+            counting: Optional[Tuple[str, float]] = None  # who had the game since when
+            self._tally = tally
             self._set(state="running", stop_key=stop_key if watcher is not None else "")
 
             def let_go():
@@ -645,6 +658,11 @@ class RunMine:
                         if helper is not None:
                             helper.person_helped()
                 img, win, why = look()
+                who = "away_s" if img is None else "you_s" if t0 - human_at < TAKEOVER_S else "ai_s"  # fmt: skip
+                if counting is not None:
+                    tally[counting[0]] += t0 - counting[1]
+                    tally["takeovers"] += who == "you_s" and counting[0] != "you_s"
+                counting = (who, t0)
                 if img is None:
                     let_go()  # not in front (or unknown): never type into other apps
                     paused += 1
@@ -706,7 +724,10 @@ class RunMine:
                 next_t = max(next_t + 1.0 / FPS, self._clock())
                 self._rest(next_t, player)
             s = self.status()
+            if counting is not None:
+                tally[counting[0]] += self._clock() - counting[1]
             self._set(
+                summary=self._summary(),  # together with "stopped": the screen stops asking then
                 state="stopped",
                 why="stopped"
                 if self._stop.is_set()
@@ -716,7 +737,7 @@ class RunMine:
             )
         except Exception as err:  # noqa: BLE001 - shown to the user
             text = str(err) if type(err) in (RuntimeError, inp.InputBlocked) else f"{type(err).__name__}: {err}"  # fmt: skip
-            self._set(state="error", why=text)
+            self._set(summary=self._summary(), state="error", why=text)
         finally:
             for letting_go in (keys, player):  # always let go of every key
                 if letting_go is not None:

@@ -50,7 +50,7 @@ const STATES = [
   ['10-not-yet', me({ ...recorded, mmo: { ...trained, accepted: false, bundle: null, test: { micro_f1: 0.49 }, aim: null } }), null],
   ['11-playing', me({ ...recorded, mmo: trained, run: { state: 'running', move: 'W + RMB:hold + 1', stop_key: 'F9', practice: false } }), null],
   ['11b-stuck', me({ ...recorded, mmo: trained, run: { state: 'running', move: 'S', note: 'stuck: trying another way', stuck_times: 1, stop_key: 'F9', practice: false } }), null],
-  ['11c-unstuck-switch', me({ ...recorded, mmo: trained, run: { state: 'stopped', why: 'time limit reached', stuck_times: 2 } }), null, async (page) => {
+  ['11c-unstuck-switch', me({ ...recorded, mmo: trained, run: { state: 'stopped', why: 'time limit reached', stuck_times: 2, summary: { ai_s: 1130, you_s: 64, away_s: 6, takeovers: 4, stuck: 2, potions: 3 } } }), null, async (page) => {
     const start = () => page.click('text=Practice (presses nothing)').then(() => page.waitForTimeout(300)).then(() => sent.filter((x) => x[0].endsWith('/teach/run')).pop()[1].unstuck);
     const before = await start(); await page.check('label:has-text("Get unstuck") input'); console.log('   Get unstuck sent: before the tick', before, '| after', await start()); }],
   ['11d-potion', me({ ...recorded, mmo: trained }), null, async (page) => {
