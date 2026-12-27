@@ -50,7 +50,7 @@ TASK = {"StarCraft II": "starcraft2", "0 A.D.": "0ad", "Screeps": "screeps", "Ba
         "Neural MMO": "neural-mmo", "OpenTTD": "openttd", "Battle for Wesnoth": "wesnoth", "ConnectX": "connectx",
         "Hungry Geese": "hungry-geese", "Planet Wars": "planet-wars", "Rock Paper Scissors": "rps",
         "Battlecode": "battlecode", "Kore Fleets": "kore-fleets", "Warzone 2100": "warzone2100",
-        "Hedgewars": "hedgewars", "Mindustry": "mindustry", "Endless Sky": "endless-sky"}  # fmt: skip
+        "Hedgewars": "hedgewars", "Mindustry": "mindustry", "Endless Sky": "endless-sky", "Naev": "naev"}  # fmt: skip
 CATALOG = {"SuperTuxKart": "supertuxkart", "FlightGear": "flightgear", "MetaDrive": "metadrive-traffic",
            "Flare": "flare-screens", "SuperTux": "supertux-world", "OpenTTD": "openttd-climate",
            "Luanti (Minetest)": "luanti-look", "Endless Sky": "endless-sky-screens", "Widelands": "widelands-world",

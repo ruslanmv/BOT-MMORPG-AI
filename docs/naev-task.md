@@ -36,3 +36,39 @@ flies exactly like the rule. `train.py` changes the numbers a little, lets each 
 
     python devtools/naev/arena.py --a duelist --b empire_norun --seeds 1-8 --load vulcan --speed 6 --fps 1000
     python devtools/naev/train.py --out .dev-data/naev/p1
+
+## Practice, and the choice (2026-12-27)
+44 rounds of 108 duels each, about 65 minutes on 4 processor cores. Won in practice: 57 % in round 1, 96 % in rounds 33-40.
+On the duels set aside for choosing (seeds 8001-8040, never used in practice):
+
+| Pilot in our seat | Won | Lost | Both down | Nobody down |
+|---|---|---|---|---|
+| **With practice** | **40** | 0 | 0 | 0 |
+| Without practice | 33 | 0 | 7 | 0 |
+| The game's own pilot | 0 | 0 | 0 | 40 |
+
+## Frozen for the final
+`pilot.json` `2f71fc3aab3b3218`, `pilot_duelist.lua` `cd2e55aac88bed69`, `duel_start.lua` `8d56fd4989d86cd7` (sha256, first 16). Written down before the final was started.
+
+## The final test: PASS (2026-12-27, run once)
+Seeds 9001-9040, never used before. The checksums were the same before and after.
+
+| Pilot in our seat | Won | Lost | Both down | Nobody down |
+|---|---|---|---|---|
+| **With practice** | **40 of 40** | 0 | 0 | 0 |
+| Without practice | 33 | 0 | 7 | 0 |
+| The game's own pilot | 0 | 0 | 0 | 40 |
+
+Needed: at least 32 wins, at most 4 losses, and more wins than without practice. All three hold. It wins from both sides (20 of 20 each) and
+keeps more of its own health when it wins (43 % against 24 %).
+
+**Read it honestly:**
+- Our hand-written rule was already good (33 of 40). Practice removed the double knock-outs.
+- One opponent, one ship, one weapon. It says nothing about other ships, groups or trade.
+- The game's own pilot is careful: against a copy of itself nobody goes down in 90 seconds. So this opponent is not very aggressive.
+- The pilot reads numbers from the game's script interface, not the picture.
+- 33 wins and 7 double knock-outs came out twice (choice and final). Checked: different seeds, no duel is the same.
+
+Every duel: `docs/naev-results/final.jsonl`. Again: `python devtools/naev/compare.py --net devtools/naev/pilot.json --seeds 9001-9040 --out x.jsonl`
+
+Next: a video with full graphics for the Studio, then one against two (own rule first).
