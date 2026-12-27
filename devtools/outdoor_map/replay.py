@@ -39,6 +39,18 @@ MAP_CODE = CODE[
 # Protocol: 5 trials per group, teleport 10. Spread over ten areas.
 SCORED = [(g, k) for g in synth.GROUPS for k in range(10 if g == "teleport" else 5)]
 SCORED_AREAS = range(9001, 9011)
+# The fight-length sweep (protocol.md): one trial per area, group and length; k says which length. Scored apart, no gate.
+SWEEP_S = (60, 120, 240, 480)
+SWEEP_AREAS = range(9101, 9106)
+
+
+def sweep_plan(areas=SWEEP_AREAS) -> list:
+    return [
+        (a, g, k)
+        for a in areas
+        for g in ("other_road", "twin_mist")
+        for k in range(len(SWEEP_S))
+    ]
 
 
 def code_hash(files=CODE) -> str:
@@ -131,7 +143,13 @@ def replay(
 
 
 def run(
-    trials, out: Path, cache: Path, settings=mp.Settings(), rules=mp.Rules(), say=print
+    trials,
+    out: Path,
+    cache: Path,
+    settings=mp.Settings(),
+    rules=mp.Rules(),
+    say=print,
+    lengths=None,
 ) -> Path:
     """All trials, all three strategies. Writes trials.jsonl (for the scorer, with answers kept in answers.jsonl)."""
     out.mkdir(parents=True, exist_ok=True)
@@ -145,7 +163,9 @@ def run(
             continue
         path, info = area_map(area, cache, settings, rules)
         a = synth.Area(area)
-        frames, events, answers = synth.trial(a, group, k, turning=settings.turning)
+        frames, events, answers = synth.trial(
+            a, group, k, turning=settings.turning, fight=lengths[k] if lengths else None
+        )
         with keys.open("a") as f:
             f.write(
                 json.dumps({"area": area, "group": group, "k": k, **answers}) + "\n"
@@ -197,7 +217,7 @@ def _areas(text: str):
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("what", choices=("dev", "scored", "folder"))
+    ap.add_argument("what", choices=("dev", "scored", "sweep", "folder"))
     ap.add_argument("folder", nargs="?")
     ap.add_argument("--out", required=True, type=Path)
     ap.add_argument(
@@ -217,18 +237,18 @@ def main(argv=None) -> int:
             r = replay_folder(a.folder, a.map, s)
             (a.out / f"{s}.json").write_text(json.dumps(r))
         return 0
-    if a.what == "scored":
+    if a.what in ("scored", "sweep"):
         frozen = json.loads((HERE / "frozen.json").read_text())
         now = {"config": mp.config_hash(), "code": code_hash()}
         if {k: frozen[k] for k in now} != now:
             raise SystemExit(
                 f"the code or the numbers changed since the freeze: {frozen} != {now}"
             )
-        trials = plan(SCORED_AREAS)
+        trials = plan(SCORED_AREAS) if a.what == "scored" else sweep_plan()
     else:
         areas = [x for x in _areas(a.areas) if x < 200]  # development areas only
         trials = plan(areas, [(g, k) for g in synth.GROUPS for k in range(2)])
-    run(trials, a.out, a.cache)
+    run(trials, a.out, a.cache, lengths=SWEEP_S if a.what == "sweep" else None)
     return 0
 
 

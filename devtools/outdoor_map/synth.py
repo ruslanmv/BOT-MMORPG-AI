@@ -400,8 +400,10 @@ def _route(area, start, wanted):
 GROUPS = ("same_road", "other_road", "twin_mist", "bridge_clear", "bridge_mist", "twin_blind", "teleport")  # fmt: skip
 
 
-def trial(area, group: str, k: int, *, turning=False, hz=HZ):
-    """Walk on a road, fight and drift away, stand still. Returns (frames, events, answers)."""
+def trial(area, group: str, k: int, *, turning=False, hz=HZ, fight=None):
+    """Walk on a road, fight and drift away, stand still. Returns (frames, events, answers).
+    ``fight``: a fixed fight length in seconds (the sweep); the roads and the place stay the same."""
+    fixed_s = fight
     rng = np.random.default_rng([area.seed, GROUPS.index(group), k])
     edges = list(area.edges)
     plain = [e for e in edges if e not in (area.upper, area.lower) and P not in e and Q not in e]  # fmt: skip
@@ -435,6 +437,7 @@ def trial(area, group: str, k: int, *, turning=False, hz=HZ):
     ):  # long enough in the dark to run to either double; else the place would not be ambiguous
         far = max(np.linalg.norm(area.nodes[c] - before[-1]) for c in (P, Q))
         fight_s = max(fight_s, (far / RUN + 4) / 0.88 + 2)
+    fight_s = fight_s if fixed_s is None else float(fixed_s)
     n = int(fight_s * hz)
     s = np.linspace(0, 1, n)[:, None]
     ease = s * s * (3 - 2 * s)

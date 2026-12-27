@@ -375,3 +375,33 @@ def test_a_freeze_happens_once(tmp_path):
     assert json.loads(where.read_text())["code"] == replay.code_hash()
     with pytest.raises(SystemExit):
         freeze.main(["--practice", "y"], where)
+
+
+def test_the_sweep_changes_only_the_length_of_the_fight():
+    import replay
+    import score
+
+    plan = replay.sweep_plan()
+    assert len(plan) == len(set(plan)) == 40 and not {a for a, _, _ in plan} & set(
+        replay.SCORED_AREAS
+    )
+    a = synth.Area(130)
+    _, _, x1 = synth.trial(a, "other_road", 0, fight=20)
+    _, _, x2 = synth.trial(a, "other_road", 0, fight=30)
+    assert x1["edge"] == x2["edge"] and x1["track"][:5] == x2["track"][:5]
+    assert x1["fight_s"] == 20 and x2["fight_s"] == 30
+    row = {
+        "group": "other_road",
+        "correct": False,
+        "recover_s": 1.0,
+        "false_links": [],
+        "first": {"correct": False},
+    }
+    text = score.sweep_table(
+        [
+            row | {"fight_s": n, "strategy": s}
+            for n in (60, 480)
+            for s in ("freeze", "temporary")
+        ]
+    )
+    assert "| 480 s | temporary | 0/1 | 1 | 0 | - |" in text
