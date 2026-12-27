@@ -58,3 +58,5 @@ Forward passes if all hold:
 
 Two causes. (1) A reading within 50 degrees is believed at once, so turns of 45 degrees one after another leave the reading on a bright patch of ground. (2) The looks that say
 otherwise are not turned along with the camera, so with a turn every 3 seconds they never reach 25 in a row.
+
+**Third version (ead2ca2: smooth turns, direction repair): the same rule, written before any was walked:** hard 841-860, calm 861-872.
