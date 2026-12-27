@@ -351,3 +351,5 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
 - **Check labels against pictures before the first training, not after two.** A sheet of 40 pictures with their labels shows in a minute that open
   snow is marked "closed" (our height map simply ended there). It cost two recordings. Unknown is not the same as closed: leave it out.
 - **A chain of jobs must check its input.** The recorder crashed and the training happily started with 43 of 60 worlds. Count first.
+- **A second home needs a second test.** The app's exact copy of the maze player lost one of its first two games. Ten more on a quiet PC: 10 of 10.
+  Two games say nothing; write how many you need before playing them.
