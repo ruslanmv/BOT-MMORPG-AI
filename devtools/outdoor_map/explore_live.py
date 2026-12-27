@@ -66,6 +66,24 @@ def look_ahead(crop, way, near=14, far=60):
     return float(r), float(wt)
 
 
+def road_way(crop, avoid=(), near=10, far=75, wide=40):
+    """The compass way (degrees) to the nearest road pixel on the minimap, not within ``wide`` degrees of a way to avoid.
+    None when no road is in sight."""
+    road, water = colours(crop)
+    ys, xs = np.nonzero(road & ~water)
+    dx, dy = xs - 96.0, ys - 96.0
+    d = np.hypot(dx, dy)
+    keep = (d >= near) & (d <= far)
+    if not keep.any():
+        return None
+    ways = (np.degrees(np.arctan2(dx[keep], -dy[keep])) % 360).round()
+    for i in np.argsort(d[keep]):
+        w = int(ways[i])
+        if all(abs((w - v + 180) % 360 - 180) > wide for v in avoid):
+            return w
+    return None
+
+
 def health(full, cal):
     box = cal.boxes(full).get("health")
     if box is None or box.size == 0:
@@ -281,16 +299,32 @@ def main(argv=None) -> int:
             why_stop = "the minimap could not be matched: lost"
             break
         if ok < 0.55:
-            # Most often a rock: the character started to climb (2026-12-27). Let go, step back, never try this way
-            # again from here; stop if the picture is still not plain walking (swimming, a menu, a fight).
-            send("key", name="x", why="explore: let go (climbing?)")
-            time.sleep(1.0)
-            back = WAYS[round(((way + 180 - cam) % 360) / 45) * 45 % 360]
-            send("hold", keys=back, seconds=0.8, why="explore: step back from the rock")
-            time.sleep(0.4)
-            full = shot(a.out / "now.png")
-            if normal(full, ref) < 0.55:
-                why_stop = "the picture is not plain walking any more (swimming, a menu or a fight?)"
+            # Most often a rock: the character started to climb (2026-12-27). Let go and leave towards the nearest road
+            # on the minimap (stepping straight back led onto the next rock among many); never towards the rock again.
+            # Up to three tries; stop if the picture is still not plain walking (swimming, a menu, a fight).
+            tried = [way]
+            for _ in range(3):
+                send("key", name="x", why="explore: let go (climbing?)")
+                time.sleep(1.0)
+                full = shot(a.out / "now.png")
+                crop = cal.crop(full)
+                cam = heading(crop)
+                out = road_way(crop, avoid=tried) or (tried[-1] + 180) % 360
+                tried.append(out)
+                keys_out = WAYS[round(((out - cam) % 360) / 45) * 45 % 360]
+                send(
+                    "hold",
+                    keys=keys_out,
+                    seconds=1.2,
+                    why=f"explore: leave the rock towards the road ({out} degrees)",
+                )
+                time.sleep(0.4)
+                full = shot(a.out / "now.png")
+                if normal(full, ref) >= 0.55:
+                    break
+            else:
+                send("key", name="x", why="explore: let go (climbing?)")
+                why_stop = "could not leave the rocks in three tries (or swimming, a menu, a fight)"
                 break
             stuck[way] = stuck.get(way, 0) + 3
             key, keypos = rg.look(cal.crop(full)), pos.copy()  # matched again from here

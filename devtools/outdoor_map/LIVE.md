@@ -42,8 +42,10 @@ of the game (pictures, video, account) goes into Git or a message, only numbers.
 `game_job` → `game_map`. The calibration the tools use is `.dev-data/game_sessions/calibration.json`.
 
 ## Known weak spots (2026-12-27)
-- Among many rocks the explorer lets go and steps back, but the step back can lead onto the next rock: it then stops (safe,
-  but it gets nowhere). Next: leave towards the nearest road on the minimap instead of straight back.
+- Among many rocks, stepping straight back led onto the next rock and the explorer stopped after 3 steps. Fixed the same day:
+  it lets go and leaves towards the nearest road on the minimap (`road_way`), never towards the rock, up to three tries.
+  Live, in the same rocky place: 25 of 25 steps, 3 rocks left that way, 107 minimap pixels walked. It still wanders inside a
+  small area (farthest point 27 pixels from the start): the choice of new places is the next weak spot.
 - One picture per step (about 1 s): stuck and wall are judged per step, not continuously. Next: the loop in the helper.
 - The map's settings come from the made-up area; Genshin's minimap moves about 2-7 pixels per step.
 
