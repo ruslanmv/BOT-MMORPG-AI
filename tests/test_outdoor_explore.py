@@ -35,3 +35,96 @@ def test_no_road_in_sight():
 def test_road_and_water_colours():
     road, water = e.colours(_crop())
     assert road[96, 126] and water[96, 38] and not road[96, 96] and not water[96, 96]
+
+
+def test_the_far_target_is_the_road_furthest_from_where_we_have_been():
+    im = np.full((192, 192, 3), (40, 110, 100), np.uint8)
+    cv2.line(
+        im, (96, 5), (96, 187), (150, 185, 200), 6
+    )  # a road from north to south through the player
+    north_visited = [(0, -40), (0, -20), (0, 0)]
+    t = e.frontier(im, (0, 0), north_visited)
+    assert t is not None and t[1] > 40  # it heads south, where nobody has been
+    assert (
+        e.frontier(np.full((192, 192, 3), (40, 110, 100), np.uint8), (0, 0), [(0, 0)])
+        is None
+    )
+
+
+def test_a_road_due_north_is_a_valid_way_out():
+    """2026-12-27: ``road_way(...) or back`` treated 0 degrees (north) as no road and walked straight back instead."""
+    im = np.full((192, 192, 3), (40, 110, 100), np.uint8)
+    cv2.line(
+        im, (40, 66), (152, 66), (150, 185, 200), 5
+    )  # a road 30 pixels north of the player
+    assert e.road_way(im) == 0 and e.escape_way(im, [180]) == 0
+
+
+def test_leaving_a_rock_keeps_the_way_walked():
+    """2026-12-27: after leaving a rock the place was reset to where the climb began; now it is found from the picture."""
+    import memory
+    import register as rg
+    import synth
+
+    area, rng = synth.Area(1), np.random.default_rng(1)
+    p0 = area.nodes[(2, 1)]
+    loc = memory.Localizer(rg.look(area.minimap(p0, 0.0, rng)))
+    at = loc.locate(
+        rg.look(area.minimap(p0 + [4.0, 0.0], 0.0, rng))
+    )  # walked 4 m east while leaving
+    assert at is not None and abs(at[0] - 4 * synth.SCALE) < 1.5 and abs(at[1]) < 1.5
+    back = loc.locate(
+        rg.look(area.minimap(p0 + [0.5, 0.0], 0.0, rng))
+    )  # back near the start: found against the old key
+    assert back is not None and abs(back[0] - 0.5 * synth.SCALE) < 1.5
+
+
+def test_coverage_counts_new_squares_and_repeats():
+    import memory
+
+    cov = memory.Coverage(cell=8)
+    assert cov.walk((0, 0), (40, 0)) == 6 and cov.walk((40, 0), (0, 0)) == 0
+    s = memory.summary([(0, 0), (40, 0), (0, 0)], cov, 1.0, [True, False], [5.0, 7.0])
+    assert (
+        s["new_squares"] == 6
+        and s["farthest_px"] == 40
+        and s["repeat_share"] == 0.5
+        and s["recoveries_located_again"] == 1
+    )
+
+
+def test_going_in_circles_is_noticed():
+    import memory
+
+    lp = memory.Loops(window=4)
+    assert not any(lp.add(n) for n in (3, 0, 0, 2, 0))
+    assert [lp.add(0) for _ in range(3)][-1]
+
+
+def test_the_memory_survives_a_restart(tmp_path):
+    import memory
+    import register as rg
+    import synth
+
+    area, rng = synth.Area(1), np.random.default_rng(2)
+    p0 = area.nodes[(2, 1)]
+    loc = memory.Localizer(rg.look(area.minimap(p0, 0.0, rng)), at=(100.0, 50.0))
+    loc.save(tmp_path / "m.npz")
+    back = memory.Localizer.load(tmp_path / "m.npz")
+    at = back.locate(rg.look(area.minimap(p0 + [2.0, 0.0], 0.0, rng)))
+    assert at is not None and abs(at[0] - (100 + 2 * synth.SCALE)) < 1.5
+    memory.save_state(
+        tmp_path / "m.json", [np.zeros(2), np.ones(2)], [(np.zeros(2), 45.0)]
+    )
+    v, w = memory.load_state(tmp_path / "m.json")
+    assert len(v) == 2 and w[0][1] == 45.0
+
+
+def test_water_ways_are_never_chosen():
+    import detect
+    import memory
+
+    best = e.choose(
+        _crop(), (0, 0), memory.Coverage(), 0, None, 270, {}, detect.Blocked()
+    )  # the aim points at the water
+    assert best is not None and best[1] != 270
