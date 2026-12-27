@@ -1,0 +1,158 @@
+"""Labels from the walk (devtools/outdoor_obstacles): checked against the truth of the pretend world."""
+
+import json
+import math
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+pytest.importorskip("cv2")
+ROOT = Path(__file__).resolve().parents[1] / "devtools"
+sys.path[:0] = [str(ROOT / d) for d in ("outdoor_map", "pc_control", "outdoor_obstacles")]  # fmt: skip
+import check  # noqa: E402
+import detect  # noqa: E402
+import pretend  # noqa: E402
+import tries as T  # noqa: E402
+
+FULL = np.full((108, 192, 3), 90, np.uint8)
+
+
+def _new(tmp_path, name="a"):
+    return T.Tries(tmp_path / ".dev-data" / name)
+
+
+def _rows(t):
+    return [json.loads(x) for x in t.log.read_text().splitlines()] if t.log.exists() else []  # fmt: skip
+
+
+def _north(t, seconds, speed=2.0, keys="w", start=0.0, y=0.0, **k):
+    for i in range(int(seconds / 0.4) + 1):
+        t.look(start + i * 0.4, FULL, keys, 0, (0, y - speed * i * 0.4), **k)
+
+
+def test_open_needs_a_real_walk(tmp_path):
+    t = _new(tmp_path)
+    _north(t, 1.2)
+    t.close()
+    assert not _rows(t)  # too short: no label, not "blocked"
+    _north(t, 6, start=10)
+    t.close()
+    assert {r["label"] for r in _rows(t)} == {"open"}
+
+
+def test_blocked_climb_and_water(tmp_path):
+    t = _new(tmp_path, "blocked")
+    _north(t, 1.2)
+    t.look(2.8, FULL, "w", 0, (0, -2.4), stuck=True, wall=True)
+    assert {r["label"] for r in _rows(t)} == {"blocked"}
+    t = _new(tmp_path, "shaky")
+    _north(t, 1.2)
+    t.look(
+        1.6, FULL, "w", 0, (0, -2.4), stuck=True
+    )  # the picture still moves: not sure
+    t.close()
+    assert not _rows(t)
+    t = _new(tmp_path, "climb")
+    _north(t, 0.8)
+    t.look(1.2, FULL, "w", 0, (0, -2), walking=False)
+    assert not _rows(t)  # one flash says nothing
+    t.look(1.6, FULL, None, 0, (0, -2), walking=False)
+    assert {r["label"] for r in _rows(t)} == {"climb"}
+    t = _new(tmp_path, "water")
+    t.look(0, FULL, "w", 0, (0, 0), water=0.5)
+    assert [r["label"] for r in _rows(t)] == ["water"]
+
+
+def test_a_wall_right_after_a_turn_is_not_believed(tmp_path):
+    t = _new(tmp_path)
+    _north(t, 2, keys="s")
+    _north(t, 0.8, start=2.4)
+    t.look(
+        3.6, FULL, "w", 0, (0, -2), stuck=True, wall=True
+    )  # the 1.5 s before are half the old way
+    t.close()
+    assert not _rows(t)
+
+
+def test_no_label_for_what_the_picture_does_not_show(tmp_path):
+    t = _new(tmp_path)
+    for keys in ("s", "a", "d", "s+a", None):
+        _north(t, 6, keys=keys)
+    t.look(100, FULL, "w", 0, (0, 0))
+    t.look(
+        100.4, FULL, "w", 60, (0, -9)
+    )  # the camera turned: still open, it walked there before
+    t.look(110, FULL, "w", 0, (0, 0))
+    t.look(110.4, FULL, "w+d", 0, (0, -1))  # another way before anything was sure
+    t.look(120, FULL, "w", 0, (0, 0))
+    t.drop()  # a fight
+    t.look(130, FULL, "w", 0, (0, 0))
+    t.look(131, FULL, "w", 0, (6, -4))  # slid along something
+    t.close()
+    assert [r["t"] for r in _rows(t)] == [100]
+
+
+def test_pictures_stay_in_the_private_folder(tmp_path):
+    with pytest.raises(ValueError, match="private"):
+        T.Tries(tmp_path / "docs")
+
+
+def _walk(seed, out, seconds=150):
+    """A walker that goes anywhere among many rocks, with the explorer's own stuck check and a shaky position."""
+    w, dice, t = (
+        pretend.World(seed, rocks=500, lakes=0),
+        np.random.default_rng(seed),
+        T.Tries(out),
+    )
+    walk, keys, truth, until = detect.Walk(), None, {}, 0.0
+    while w.t < seconds:
+        pos = w.pos + dice.normal(0, 0.25, 2)
+        scene = np.full((54, 96, 3), 0, np.uint8) + (np.round(w.pos * 40).astype(int).sum() % 200).astype(np.uint8)  # fmt: skip
+        if keys:
+            walk.add(w.t, pos, scene)
+        seen = walk.judge()
+        truth[round(w.t, 2)] = (w.pos.copy(), w.cam)
+        t.look(w.t, FULL, keys, w.cam, pos, stuck=seen["stuck"], wall=seen["wall"])
+        if w.t >= until or seen["stuck"]:
+            keys = str(dice.choice(["w", "w", "w+a", "w+d", "s"]))
+            until = w.t + dice.uniform(2, 7)
+            walk.reset()
+        w.send("drive", keys=keys, seconds=1.2)
+        w.t += 0.35
+    counts = t.close()
+    good = {"open": [0, 0], "blocked": [0, 0]}
+    for r in _rows(t):
+        p, cam = truth[r["t"]]
+        way = math.radians(cam + r["rel"])
+        d = np.array([math.sin(way), -math.cos(way)])
+        gap = next((k / 4 for k in range(60) if not w.free(p + d * k / 4)), 99)
+        good[r["label"]][0] += gap >= 2.5 if r["label"] == "open" else gap <= 5.5
+        good[r["label"]][1] += 1
+    return counts, good
+
+
+def test_labels_agree_with_the_truth_of_the_pretend_world(tmp_path):
+    n = {"open": [0, 0], "blocked": [0, 0]}
+    for seed in (241, 311, 312, 313):
+        _, good = _walk(seed, tmp_path / ".dev-data" / str(seed))
+        for k, (a, b) in good.items():
+            n[k][0], n[k][1] = n[k][0] + a, n[k][1] + b
+    print(n)
+    assert n["open"][1] >= 60 and n["blocked"][1] >= 15
+    assert n["open"][0] / n["open"][1] >= 0.95 and n["blocked"][0] / n["blocked"][1] >= 0.9, n  # fmt: skip
+
+
+def test_the_checker_counts_and_finds_broken_files(tmp_path):
+    t = _new(tmp_path)
+    _north(t, 60)
+    t.look(100, FULL, "w", 0, (0, 0), water=0.5)
+    t.close()
+    rows = check.read([t.out])
+    r = check.report(rows)
+    assert r["labels"]["water"] == 1 and r["places"] == 3 and not r["ready"] and "pictures" in r["missing"]  # fmt: skip
+    check.sheet(rows, tmp_path / "sheet.jpg", each=3)
+    assert (tmp_path / "sheet.jpg").stat().st_size > 1000
+    Path(rows[0]["path"]).write_bytes(b"x")
+    assert check.report(rows)["broken"] == [rows[0]["path"]]

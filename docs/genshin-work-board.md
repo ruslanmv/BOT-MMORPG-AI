@@ -16,8 +16,8 @@ The owner asked for this on 2026-12-27, so that no two sessions build the same t
 | Route after a long fight, scored test on areas 9001-9010 | BOT | working | - |
 | Live runs, numbers from them, private pictures | PC | waits for the owner's calibration check | `codex/outdoor-map-real` |
 | Pretend world and comparisons | Studio | working | `outdoor-map-review` |
-| **Obstacle detector 1: free labels from the walk, checker** | **Studio** | **started 2026-12-27** | `outdoor-map-review`, folder `devtools/outdoor_obstacles/` |
-| Obstacle detector 2: one call in the walking explorer that hands over each look | BOT (lines from Studio) | proposed | - |
+| **Obstacle detector 1: free labels from the walk, checker** | **Studio** | **done and tested in the pretend world, 2026-12-27** | `outdoor-map-review`, folder `devtools/outdoor_obstacles/` |
+| Obstacle detector 2: one call in the walking explorer that hands over each look | BOT | ready to take: `devtools/outdoor_obstacles/drive_explore.patch` | - |
 | Obstacle detector 3: collect at least 1,000 labelled pictures from 5 areas | PC | proposed, after a safe live run | stays on the PC |
 | Obstacle detector 4: training and test scripts | Studio | proposed | - |
 | Obstacle detector 5: use it when choosing a way | BOT | proposed | - |

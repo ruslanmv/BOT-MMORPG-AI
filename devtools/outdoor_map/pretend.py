@@ -77,7 +77,7 @@ class World:
             [],
         )  # tenths of a second in water; (why the keys were let go, pixels to the water that way)
         self.guard = True
-        self.seen = []  # (time, true place) of every picture
+        self.seen = []  # (time, true place, true camera) of every picture
 
     # driven keys: what is down, when it runs out, whether another window came; seconds walked; how often nobody renewed
     _t, held, until, lost, driven, ran_out = 0.0, "", 0.0, False, 0.0, 0
@@ -194,7 +194,7 @@ class Stream:
     def latest(self, fresh=True, timeout=3.0):
         world = self.world
         world.t += self.look_s
-        world.seen.append((world.t, world.pos.copy()))
+        world.seen.append((world.t, world.pos.copy(), world.cam))
         full = np.zeros((1080, 1920, 3), np.uint8)
         full[930:1070, 1660:1900] = 0 if world.swim else SKILL
         x, y = np.round(world.pos).astype(int)
@@ -246,13 +246,13 @@ def run(world: World, out: Path, steps: int = 40, memory=None, wrong: float = 0.
     return s
 
 
-def run_walking(world: World, out: Path, seconds: float = 180, memory=None, wrong: float = 0.0, offset: float = 0.0, look_s: float = 0.1):  # fmt: skip
+def run_walking(world: World, out: Path, seconds: float = 180, memory=None, wrong: float = 0.0, offset: float = 0.0, look_s: float = 0.1, tries=None):  # fmt: skip
     """The same for drive_explore.py, which looks while it walks. Its own thinking costs no pretend time."""
     import drive_explore as d
     import explore_live as e
 
     out.mkdir(parents=True, exist_ok=True)
-    args = types.SimpleNamespace(exe="pretend", memory=str(memory) if memory else None, seconds=seconds, out=out)  # fmt: skip
+    args = types.SimpleNamespace(exe="pretend", memory=str(memory) if memory else None, seconds=seconds, out=out, tries=tries)  # fmt: skip
     clock, t0 = _clock(world), world.t
     own = {"clock": clock.perf_counter, "sleep": clock.sleep}
     own = {k: v for k, v in own.items() if k in inspect.signature(d.run).parameters}
