@@ -38,7 +38,7 @@ sys.path += [str(HERE.parent / "survival"), str(HERE.parent / "chest_eyes")]
 import live  # noqa: E402
 import survival as sv  # noqa: E402
 
-TELEPORT_AFTER_S = 150.0  # nothing new this long, even after roads and old trails: jump (2026-12-27: a beach dead end)
+TELEPORT_AFTER_S = 90.0  # nothing new this long, even after roads and old trails: jump (a new area gives most in its first minute)
 ICONS = HERE.parents[1] / ".dev-data" / "game_sessions" / "map_icons"
 JUMP_PX, FASTEST = (
     12.0,
@@ -73,6 +73,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
         full[int(h * 0.88) : int(h * 0.97), int(w * 0.88) : int(w * 0.97)],
         cv2.COLOR_BGR2GRAY,
     )
+    hud = ex.Hud(ref)
     first, hp0 = rg.look(cal.crop(full)), ex.first_health(stream, cal, full)
     cov, loops, walls, walk = (
         memory.Coverage(),
@@ -121,7 +122,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     tries = getattr(
         a, "tries", None
     )  # labelled pictures for the obstacle detector (outdoor_obstacles/tries.py)
-    guard = live.Live(a.out, ex.look_ahead, lambda f: ex.health(f, cal), lambda f: ex.normal(f, ref), fight=getattr(a, "fight", False),
+    guard = live.Live(a.out, ex.look_ahead, lambda f: ex.health(f, cal), lambda f: hud.score(f), fight=getattr(a, "fight", False),
                       healer=getattr(a, "healer", None), memory=a.out.parent / "fight_costs.json")  # fmt: skip
     avoided, sure_at = -1e9, 0.0
     prompts, last_prompt, last_picture, last_new = 0, -1e9, -1e9, 0.0
@@ -157,7 +158,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
             full = stream.latest()
             now = clock() - t_start
             crop = cal.crop(full)
-            hp, ok = ex.health(full, cal), ex.normal(full, ref)
+            hp, ok = ex.health(full, cal), hud.score(full)
             if (
                 pictures > 0 and now - last_picture >= PICTURE_S
             ):  # by the clock, never by what the finder thinks
@@ -328,7 +329,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     full = stream.latest()
                     if alarm := ex.recovery_stop(hp0, ex.health(full, cal)):
                         break
-                    if ex.normal(full, ref) >= 0.55:
+                    if hud.score(full) >= 0.55:
                         left = True
                         break
                 if not left:
@@ -379,7 +380,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     if ex.look_ahead(crop, out)[1] <= 0.2:  # never back into water
                         steps_back += 1
                         send("hold", keys=keys_for(out, ex.heading(crop) + compass.fix()), seconds=1.5,
-                             why="explore: a step back to known ground", watch=ex.Guard(stream, cal, out, ref, hp0))  # fmt: skip
+                             why="explore: a step back to known ground", watch=ex.Guard(stream, cal, out, hud, hp0))  # fmt: skip
                 sleep(LOOK_S)
                 continue
             if misses:
@@ -409,6 +410,10 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     )
                     anchor = (pos.copy(), keys, read)
             seen = walk.judge()
+            if seen["why"] == "walking" and not seen["stuck"] and ok >= 0.55:
+                hud.learn(
+                    full
+                )  # surely walking: this is how the corner looks now (cooldowns, another character)
             if tries:
                 cam = (read + compass.fix()) % 360
                 ahead = ex.look_ahead(crop, way)[1] if way is not None else 0.0
@@ -464,7 +469,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                         stream.latest,
                         tp.load_icons(ICONS),
                         areas,
-                        lambda f: ex.normal(f, ref) >= 0.55,
+                        lambda f: hud.score(f) >= 0.55,
                         sleep,
                     )
                     with log.open("a") as f:
