@@ -66,3 +66,26 @@ It is a program with rules, not a neural network. About 17 numbers in it (how ma
   17 minutes in front of nests it could not destroy. Both fixed: **8 of 10** on the same seeds.
 - **Frozen 2026-12-27** before the final: `survivor.lua` sha256 edb058e9b2fa5cd2…, all files and numbers in `results/frozen.json`. `final.py run` plays seeds
   5001-5010 once, our bot and CAI.
+
+## The final: PASS, narrowly (2026-12-27, played once, `results/final.json`)
+
+| | Needed | Our bot | CAI |
+|---|---|---|---|
+| Alive after 30 minutes | 6 of 10, and more than CAI | **6 of 10** | 1 of 10 |
+
+| Seed | Our bot, minutes | CAI, minutes |
+|---|---|---|
+| 5001 | **30, alive** | 12.52 |
+| 5002 | **30, alive** | 17.38 |
+| 5003 | **30, alive** | 21.95 |
+| 5004 | **30, alive** | **30, alive** |
+| 5005 | 21.73 | 25.93 |
+| 5006 | 8.72 | 29.4 |
+| 5007 | 21.17 | 5.95 |
+| 5008 | 10.22 | 13.21 |
+| 5009 | **30, alive** | 10.36 |
+| 5010 | **30, alive** | 6.12 |
+
+**Say with it, always:** it passed with nothing to spare; four bases fell (one after 8.7 minutes). On three of those four seeds CAI lasted longer. 30 minutes is not
+the whole game: the queen comes after about an hour. One map, level Normal, local and offline. The bot is a program with rules and about 17 tuned
+numbers, not a neural network. No broken match, nothing repeated. Seeds 5001-5010 are used up: a changed bot needs new ones.
