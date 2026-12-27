@@ -163,7 +163,10 @@ def serve(exe: str) -> int:
                     out = {"ok": True, **getattr(control, step["action"])(exe, **args)}
             except Exception as e:  # noqa: BLE001 - every failure goes back to the session in words
                 out = {"ok": False, "error": f"{type(e).__name__}: {e}"}
-            (QUEUE / f"{step['id']}.done.json").write_text(json.dumps(out))
+            # written whole, then renamed: the session must never read half an answer (2026-12-27: it read an empty file)
+            part = QUEUE / f"{step['id']}.part"
+            part.write_text(json.dumps(out))
+            part.replace(QUEUE / f"{step['id']}.done.json")
     finally:
         try:
             driver.stop()
@@ -186,7 +189,14 @@ def send(action: str, timeout: float = 60.0, **args) -> dict:
     done, end = QUEUE / f"{sid}.done.json", time.time() + timeout
     while time.time() < end:
         if done.exists():
-            out = json.loads(done.read_text())
+            try:
+                out = json.loads(done.read_text())
+            except (
+                OSError,
+                ValueError,
+            ):  # an old helper may still be writing it: look again
+                time.sleep(0.02)
+                continue
             done.unlink()
             return out
         time.sleep(0.05)
