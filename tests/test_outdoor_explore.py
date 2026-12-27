@@ -758,3 +758,38 @@ def test_the_recorded_check_gives_numbers_only():
     assert r["faint"]["marks"] >= r["normal"]["marks"] and r["faint"]["far"] == 0
     assert r["faint"]["known"] >= r["normal"]["known"] > 0
     assert r["camera"] == {"jumps_plain": 0, "jumps_followed": 0, "apart_over_60": 0}
+
+
+def _follow(turns, spots=lambda t: [], first=0.0, hand=None, seconds=60):
+    """One look every 0.3 s and a turn every 3 s; no straight piece is ever walked. The longest wrong stretch in seconds.
+    Cases by the second session (docs/outdoor-camera-results/break_view.py on outdoor-map-review)."""
+    v, cam, now, longest = memory.View(), first, 0, 0
+    for i in range(int(seconds / 0.3)):
+        if i and i % 10 == 0:
+            d = turns[(i // 10 - 1) % len(turns)]
+            cam = (cam + d) % 360
+            v.turned(d)
+        if hand and i == round(hand[0] / 0.3):
+            cam = (cam + hand[1]) % 360
+        a = np.arange(120) * 3.0
+        s = np.clip(1 - np.abs((a - cam + 180) % 360 - 180) / 90, 0, None)
+        for where, how in spots(i * 0.3):
+            s = s + how * np.clip(
+                1 - np.abs((a - where + 180) % 360 - 180) / 90, 0, None
+            )
+        wrong = abs((v.see(s) - cam + 180) % 360 - 180) > 60
+        now = now + 1 if wrong else 0
+        longest = max(longest, now)
+    return longest * 0.3
+
+
+def test_a_bright_patch_of_ground_does_not_hold_the_camera_reading():
+    assert _follow([45, 45, 45, -45, -45, -45], lambda t: [(0, 1.3)]) == 0
+
+
+def test_a_wrong_direction_is_put_right_even_while_the_camera_keeps_turning():
+    turns = [90, 45, 90, -45]
+    assert _follow(turns, lambda t: [(180, 1.4)] if t < 1 else []) < 10
+    assert _follow(turns, hand=(10, 150)) < 10
+    assert _follow(turns, hand=(9, -90)) < 10  # the game ignored a turn
+    assert _follow([45, -90, 135], lambda t: [(200, 1.3)] if t % 12 > 7 else []) == 0
