@@ -322,3 +322,46 @@ def test_boxed_in_means_the_far_way_even_when_something_near_is_new():
     t_near = e.frontier(im, (0, 0), [(0, 0)])
     t_far = e.frontier(im, (0, 0), [(0, 0)], far_first=True)
     assert np.hypot(*t_near) < 90 and np.hypot(*t_far) > 150
+
+
+def test_boxed_in_the_road_wins_over_open_land():
+    import detect
+    import memory
+
+    im = np.full((192, 192, 3), (30, 112, 100), np.uint8)
+    cv2.line(im, (96, 96), (96, 10), (110, 160, 160), 6)  # a road to the north
+    cov = memory.Coverage()
+    for x in range(-40, 41, 8):  # everything near is known
+        for y in range(-40, 41, 8):
+            cov.cells.add((x // 8, y // 8))
+    best = e.choose(
+        im, (0, 0), cov, 0, None, 90, {}, detect.Blocked(), boxed=True
+    )  # the far aim is east
+    assert best[1] == 0  # boxed in, the road north wins
+
+
+def test_a_route_out_follows_the_old_trail_to_the_edge_of_the_known():
+    import memory
+
+    trail = [(x, 0.0) for x in range(0, 121, 3)] + [
+        (120.0, y) for y in range(3, 61, 3)
+    ]  # east, then south
+    cov = memory.Coverage()
+    for a, b in zip(trail, trail[1:]):
+        cov.walk(a, b)
+    for x in range(-40, 50, 8):  # the start area is known all around
+        for y in range(-40, 40, 8):
+            cov.cells.add((x // 8, y // 8))
+    r = memory.Trails(trail).route((2, 1), memory.edge_score(cov))
+    assert (
+        r and np.linalg.norm(r[-1] - np.array([120, 60])) < 20
+    )  # the far end of the trail, at the edge of the known
+    assert all(
+        np.linalg.norm(np.array(p) - np.array(q)) < 21 for p, q in zip(r, r[1:])
+    )  # only steps along the trail
+
+
+def test_no_target_is_infinitely_far():
+    import drive_explore as de
+
+    assert de.away(None, (0, 0)) == float("inf") and de.away((3, 4), (0, 0)) == 5.0
