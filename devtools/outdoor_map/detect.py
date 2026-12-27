@@ -147,3 +147,54 @@ def enemy_bars(full) -> list:
     k = 1280 / w
     return [tuple(int(v) for v in st[i][:4]) for i in range(1, n)
             if 25 <= st[i][2] * k <= 90 and 2 <= st[i][3] * k <= 7 and st[i][4] >= 0.7 * st[i][2] * st[i][3]]  # fmt: skip
+
+
+def _key_template(size: int = 22):
+    """A white rounded key with a dark F: what the game draws next to an interaction (to be checked on real examples)."""
+    t = np.zeros((size + 8, size + 8), np.uint8)
+    cv2.rectangle(t, (4, 4), (size + 3, size + 3), 235, -1)
+    cv2.putText(
+        t, "F", (size // 2 - 3, size // 2 + 10), cv2.FONT_HERSHEY_SIMPLEX, 0.6, 30, 2
+    )
+    return t
+
+
+_KEY = _key_template()
+
+
+def f_prompt(full, threshold: float = 0.72):
+    """The F key of an interaction panel to the right of the middle: (x, y, score) in a 1280-wide frame, or None.
+    A first guess built before any real example was seen (2026-12-27); it only COLLECTS pictures, it presses nothing,
+    until it passes the test in AUTOLOOT.md."""
+    h, w = full.shape[:2]
+    k = 1280 / w
+    small = (
+        cv2.resize(full, (1280, round(h * k)), interpolation=cv2.INTER_AREA)
+        if w != 1280
+        else full
+    )
+    strip = cv2.cvtColor(
+        small[int(small.shape[0] * 0.35) : int(small.shape[0] * 0.72), 700:860],
+        cv2.COLOR_BGR2GRAY,
+    )
+    r = cv2.matchTemplate(strip, _KEY, cv2.TM_CCOEFF_NORMED)
+    _, best, _, at = cv2.minMaxLoc(r)
+    if best < threshold:
+        return None
+    return (
+        700 + at[0] + _KEY.shape[1] // 2,
+        int(small.shape[0] * 0.35) + at[1] + _KEY.shape[0] // 2,
+        round(float(best), 3),
+    )
+
+
+def prompt_crop(full, at):
+    """The panel row around a found key, for collecting examples (1280-wide frame)."""
+    h, w = full.shape[:2]
+    small = (
+        cv2.resize(full, (1280, round(h * 1280 / w)), interpolation=cv2.INTER_AREA)
+        if w != 1280
+        else full
+    )
+    x, y, _ = at
+    return small[max(0, y - 24) : y + 24, max(0, x - 20) : x + 300].copy()

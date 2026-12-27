@@ -144,6 +144,7 @@ def run(a, cal, send, stream) -> dict:
     log = a.out / "steps.jsonl"
     stuck, recoveries, ms, given_up = {}, [], [], []
     fights, last_hp, lost_looks, heals, last_heal = [], hp0, 0, 0, -1e9
+    prompts, last_prompt = 0, -1e9
     way = keys = None
     target, target_dist, target_since, climbs_to_target = None, math.inf, 0.0, 0
     last_think, last_log, why_stop = -1e9, 0.0, "time is up"
@@ -168,6 +169,17 @@ def run(a, cal, send, stream) -> dict:
                 way = keys = None
                 walk.reset()
                 continue
+            prompt = detect.f_prompt(
+                full
+            )  # collecting only: interaction panels are saved, F is not pressed (AUTOLOOT.md)
+            if prompt is not None and now - last_prompt > 2.0:
+                last_prompt = now
+                (a.out / "prompts").mkdir(exist_ok=True)
+                cv2.imwrite(
+                    str(a.out / "prompts" / f"{int(now * 10):05d}.png"),
+                    detect.prompt_crop(full, prompt),
+                )
+                prompts += 1
             at = loc.locate(rg.look(crop))
             if (
                 at is None
@@ -353,6 +365,7 @@ def run(a, cal, send, stream) -> dict:
     )
     s["fights"] = len(fights)
     s["heals"] = heals
+    s["prompts_seen"] = prompts
     s["fights_won"] = sum(1 for f in fights if f["outcome"] == "cleared")
     return {"stopped": why_stop, "memory": known, "looks": len(ms), **s}
 
