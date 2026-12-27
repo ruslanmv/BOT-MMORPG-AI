@@ -329,3 +329,6 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
   Compare on the same fresh mazes, and on enough of them.
 - **Dry-run the final script on a practice maze.** Ours stopped at once: the frozen copy missed a helper file.
 - **Keep other heavy jobs away from a timed final.** The player must decide 10 times a second; a training beside it can take that away.
+- **Look at what the network gets wrong before changing it.** Outdoors half of the closed ways were called open. The pictures showed why in a
+  minute: the step was below the edge of the picture, and the label came from a spot beside the player. No bigger network fixes that.
+- **Compare with the lazy answer.** "87% right" sounds good until you see that always saying "open" is right in 83%.

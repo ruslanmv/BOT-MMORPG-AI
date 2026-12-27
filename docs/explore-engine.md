@@ -339,3 +339,18 @@ Real hills, trees and water of the game's own world maker, first person. A place
 **This step is good enough to go on when, on the check worlds:** the right place matches best in at least 80%, a place 6 m away is
 taken for it in at most 1% (at a limit chosen on the training worlds), and "is this way open" is right in at least 90%. Otherwise
 the pictures or the network change first; no map or walking before that.
+
+**First try (2026-12-27): not good enough, two of three limits missed.** Trained on 60 worlds, measured on the ten check worlds:
+
+| | Needed | Maze eyes as they are | New eyes |
+|---|---|---|---|
+| Right place matches best | 80% | 64% | 78% |
+| A place 6 m away taken for it (limit from the training worlds) | at most 1% | - | 0.07% |
+| "Is this way open" right | 90% | 79% | 87% |
+
+Look twice at the second line: at that strict limit the right place was recognised in only 0.4%, so it is met but worth nothing yet. And
+always saying "open" would already be right in 83%; half of the closed ways were called open.
+
+**Why:** the player looked straight ahead, so a step or a drop at its feet was not in the picture. And the label was measured from the grid
+point, while the player stood up to 1 m beside it and turned up to 10 degrees. **Changed (pictures and labels only, not the rule):** it looks
+26 degrees down, and the label is measured from where it stands and looks. All 70 worlds are recorded again.
