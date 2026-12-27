@@ -349,6 +349,7 @@ def explore(a, cal) -> int:
         math.inf,
         [],
     )
+    climbs_to_target = 0
     for step in range(a.steps):
         t0 = time.perf_counter()
         crop = cal.crop(full)
@@ -365,6 +366,7 @@ def explore(a, cal) -> int:
             target = None
         if target is None or np.hypot(*(target - pos)) < 15 or target_age >= 12:
             target, target_age = frontier(crop, pos, history + visited, given_up), 0
+            climbs_to_target = 0
             target_dist = (
                 math.inf if target is None else float(np.hypot(*(target - pos)))
             )
@@ -437,7 +439,7 @@ def explore(a, cal) -> int:
             # Most often a rock: the character started to climb. Let go and leave towards the nearest road, never towards
             # the rock; up to three tries. Then find the place again from the pictures (2026-12-27: the place used to be
             # reset to where the climb began, losing the way walked while leaving).
-            tried, left = [way], False
+            tried, left, climbed_at = [way], False, pos.copy()
             for _ in range(3):
                 send("key", name="x", why="explore: let go (climbing?)")
                 time.sleep(1.0)
@@ -467,6 +469,18 @@ def explore(a, cal) -> int:
             pos = at
             visited.append(pos.copy())
             stuck[way] = stuck.get(way, 0) + 3
+            walls.add(
+                climbed_at, way
+            )  # a rock is a wall: not this way from here again (2026-12-27: 11 climbs in one run)
+            climbs_to_target += 1
+            if (
+                target is not None and climbs_to_target >= 2
+            ):  # the way to this target is rock: give it up
+                given_up, target, climbs_to_target = (
+                    (given_up + [target])[-12:],
+                    None,
+                    0,
+                )
             continue
         if hp is not None and hp0 and hp < hp0 - 0.05:
             why_stop = f"health went down ({hp0} -> {hp}): an enemy?"
