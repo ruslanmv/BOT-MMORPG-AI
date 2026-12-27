@@ -195,3 +195,26 @@ def test_a_target_beyond_water_is_never_chosen_and_land_is_used_without_a_road()
     assert (
         e.frontier(im, (0, 0), [(0, 0)], avoid=[t]) is not None
     )  # a given-up target is avoided, another is found
+
+
+def test_the_continuous_explorer_starts_and_turns_compass_ways_into_keys():
+    import subprocess
+
+    import drive_explore as de
+
+    assert (
+        de.keys_for(90, 90) == "w"
+        and de.keys_for(0, 90) == "a"
+        and de.keys_for(180, 0) == "s"
+    )
+    f = (
+        Path(__file__).resolve().parents[1]
+        / "devtools"
+        / "outdoor_map"
+        / "drive_explore.py"
+    )
+    r = subprocess.run(
+        [sys.executable, str(f), "--help"], capture_output=True, text=True, timeout=60
+    )
+    assert r.returncode == 0 and "--seconds" in r.stdout
+    assert de.DRIVE_S <= 1.5  # never longer than the helper allows
