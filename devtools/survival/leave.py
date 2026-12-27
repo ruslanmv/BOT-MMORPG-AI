@@ -20,7 +20,7 @@ SPRINT_S, REST_S = 3.0, 3.5  # sprint in bursts, so that the stamina comes back 
 READ_S = 3.5  # standing still to read its level; unknown by then: run
 HURRY_S = 12.0  # still being hit after so long: running does not help, fight back if that is switched on
 FIGHT_S, CALM_S, WEAK = 40.0, 5.0, 0.35
-COUNTS = 13.3  # mouse counts per degree, measured in the game (400 counts: about 30 degrees)
+COUNTS = 11.5  # mouse counts per degree, measured in the game (11.2 over 186 turns)
 HIT = 0.025  # a smaller drop is only an unsteady reading
 CHANGED = 0.2  # health jumps up by itself: another character came in, this one fainted
 

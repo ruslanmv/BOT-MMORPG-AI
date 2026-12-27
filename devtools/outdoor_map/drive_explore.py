@@ -63,21 +63,19 @@ def away(target, pos) -> float:
     return float(np.hypot(*(np.asarray(target) - np.asarray(pos))))
 
 
-TURN_FROM, TURN_MOST, TURN_AFTER_S = (
-    14.0,
-    12.0,
-    0.4,
-)  # degrees, degrees per look, seconds
+# First live run, 2026-12-27: 12 degrees a look never caught up with a way that changed every 3.8 s (186 turns, 69% sideways).
+# Now one whole turn, then the way is kept for a while.
+TURN_FROM, TURN_MOST, KEEP_WAY_S = 20.0, 135.0, 3.0  # degrees, degrees, seconds
 START_S = 20.0  # lost before this on a new map: begin the map again
-COUNTS_PER_DEGREE = 13.3  # measured in the game: 400 counts are about 30 degrees
+COUNTS_PER_DEGREE = 11.5  # measured in the game: 11.2 over 186 turns, 13.3 once
 
 
 def turn_for(way: float, cam: float) -> int:
-    """Mouse counts that turn the camera towards the way: smooth, a part of the difference at a time, nothing for a small one."""
+    """Mouse counts that turn the camera to the way in one go; nothing for a small difference."""
     off = (way - cam + 180) % 360 - 180
     if abs(off) <= TURN_FROM:
         return 0
-    return round(max(-TURN_MOST, min(TURN_MOST, off * 0.6)) * COUNTS_PER_DEGREE)
+    return round(max(-TURN_MOST, min(TURN_MOST, off)) * COUNTS_PER_DEGREE)
 
 
 def keys_for(way: int, cam: int) -> str:
@@ -142,7 +140,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     last_think, last_log, why_stop = -1e9, 0.0, "time is up"
     forward = not getattr(a, "still_camera", False)
     key_cam = ex.heading(cal.crop(full))
-    restarts = 0
+    restarts, turned_at, drive_ms = 0, -1e9, []
     kept, kept_since, turns, turned_ok, sideways = None, 0.0, 0, 0, 0
     left_alone = []  # what walking away after a hit did
     defend = getattr(a, "defend", 0) or 0  # who fights back when hit; 0: nobody
@@ -517,8 +515,12 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 or looping
                 or (target is not None and away(target, pos) < 15)
             )
-            if way is not None and ex.look_ahead(crop, way)[1] > 0.2:
-                force = True  # water ahead on the way we walk
+            wet = way is not None and ex.look_ahead(crop, way)[1] > 0.2
+            force = force or wet  # water ahead on the way we walk
+            # The camera has just turned to this way: walk it for a moment. Only trouble changes it, never a slightly better idea.
+            held = forward and turned_ok and now - turned_at < KEEP_WAY_S
+            if held and way is not None and keys and not (wet or seen["stuck"]):
+                force, last_think = False, now
             if seen["wall"] and way is not None:
                 walls.add(pos, way)
             if seen["stuck"] and way is not None:
@@ -672,16 +674,22 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
             more = {}
             if way != kept:
                 kept, kept_since = way, now
-            if forward and now - kept_since >= TURN_AFTER_S:
+            if forward and now > kept_since:  # the way stood on two looks in a row
                 cam = (read + compass.fix()) % 360
                 if turn := turn_for(way, cam):
                     more, anchor = (
                         {"turn": turn},
                         None,
                     )  # no straight piece to learn from
-                    keys = keys_for(way, cam)
+                    # it turns quickly: at once the keys for the view after the turn, if this helper can turn at all
+                    after = turn / COUNTS_PER_DEGREE if turned_ok else 0
+                    keys = keys_for(way, cam + after)
+                    turned_at = now
                     turns += 1
+                    walk.reset()  # a turning picture says nothing about a wall
+            t_drive = clock()
             r = send("drive", keys=keys, seconds=DRIVE_S, why=f"explore: walk {way} degrees", **more)  # fmt: skip
+            drive_ms.append((clock() - t_drive) * 1000)
             turned_ok += bool(r.get("turned"))
             sideways += abs((way - read - compass.fix() + 180) % 360 - 180) > 45
             if not r.get("ok"):
@@ -711,6 +719,9 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     s["camera"] = {
         "forward": forward,
         "turns": turns,
+        "helper_ms": [round(float(np.percentile(drive_ms, q))) for q in (50, 95)]
+        if drive_ms
+        else None,
         "helper_can_turn": bool(turned_ok)
         if turns
         else None,  # False: restart the helper once
