@@ -16,6 +16,18 @@ flowchart LR
   M -.->|3 hands, not built| B[Switch board] -.-> A[Access controller] -.-> P
 ```
 
+## Two ways to see, one way to press
+
+| | Capture card (Elgato) | PS Remote Play window |
+|---|---|---|
+| Picture | the PS5's own picture, 60 a second, not compressed | sent over the network, compressed, can stutter |
+| Measured delay | 0.143 s (20 of 20 presses) | not measured yet |
+| Needs | the card and its cable | Remote Play open, the PS5 on the same network |
+| Buttons from the PC | **no**: a card only carries picture and sound | **only from a real controller**; fake ones are refused (crash, 2026-12-27) |
+
+Both are only eyes. The app can take its picture from either, the card first. To press buttons, both need the same hands: the Access controller and switch board below.
+With Remote Play, the owner's DualSense on the PC stays useful for lessons and for taking over.
+
 ## Three modes, one app
 
 | Mode | What the app does | Who presses | State |
