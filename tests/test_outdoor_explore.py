@@ -281,6 +281,9 @@ def test_an_error_during_a_run_still_saves_the_memory_and_the_summary(
 
     area, rng = synth.Area(1), np.random.default_rng(3)
     full = area.full(area.nodes[(2, 1)], 0.0, "lower", rng)
+    # Give the synthetic scene a visible skill icon so the helper failure
+    # happens during movement, after the startup screen check.
+    cv2.circle(full, (1160, 666), 18, (245, 245, 245), -1)
     cal = calibrate.Calibration(
         "t",
         (full.shape[1], full.shape[0]),
@@ -550,6 +553,38 @@ def test_digits_on_the_bar_do_not_shorten_it_and_a_split_bar_is_unknown():
     assert e.health(None, cal) is None
 
 
+@pytest.mark.parametrize("width", [57, 97, 117, 157])
+@pytest.mark.parametrize("gap", [30, 250])
+def test_speck_after_a_short_gap_cannot_cross_a_health_threshold(width, gap):
+    box = np.full((10, 200, 3), 30, np.uint8)
+    colour = (60, 60, 230) if width < 60 else (60, 230, 150)
+    box[:, :width] = colour
+    box[:, width : width + 4] = gap
+    box[1, width + 4] = colour
+    cal = types.SimpleNamespace(boxes=lambda _f: {"health": box})
+    assert e.health(None, cal) == width / 200
+
+
+@pytest.mark.parametrize("end", [140, 200])
+def test_a_long_white_digit_band_preserves_high_health(end):
+    box = np.full((10, 200, 3), 30, np.uint8)
+    box[:, :end] = (60, 230, 150)
+    box[:, 66:128] = 250
+    cal = types.SimpleNamespace(boxes=lambda _f: {"health": box})
+    assert e.health(None, cal) == end / 200
+
+
+def test_small_bar_with_printed_digits_at_the_heal_threshold():
+    box = np.full((9, 204, 3), 45, np.uint8)
+    box[:, :102] = (60, 230, 150)
+    text, font, size = "9000/18000", cv2.FONT_HERSHEY_SIMPLEX, 9 / 22
+    (w, h), _ = cv2.getTextSize(text, font, size, 1)
+    at = ((204 - w) // 2, (9 + h) // 2)
+    cv2.putText(box, text, at, font, size, (20, 20, 20), 3)
+    cv2.putText(box, text, at, font, size, (250, 250, 250), 1)
+    assert e.health(None, types.SimpleNamespace(boxes=lambda _: {"health": box})) == 0.5
+
+
 @pytest.mark.parametrize("mark", [False, True])
 def test_printed_digits_and_stray_marks_never_make_health_look_higher(mark):
     """1,500 made-up bars before the repair: PR 434's reader was too low in 1,005, the one before it too high in 1,249 with a mark."""
@@ -604,3 +639,19 @@ def test_a_half_faded_corner_is_never_learned_and_the_first_look_stays():
     assert len(hud.refs) == 8 and hud.score(walk) > 0.95
     guard = e.Guard(None, None, 0, hud, None)
     assert e.like_walking(new, guard.ref) > 0.95 and e.like_walking(climb, hud) < 0.55
+
+
+def test_flat_or_interrupted_frames_cannot_teach_the_walking_screen():
+    rng = np.random.default_rng(42)
+    walk, other = rng.integers(0, 255, (2, 400, 640, 3), dtype=np.uint8)
+    blank = np.zeros_like(walk)
+    hud = e.Hud(e.Hud.corner(walk))
+    hud.learn(blank)
+    hud.learn(other)
+    assert hud.score(other) < 0.55
+    hud = e.Hud(e.Hud.corner(walk))
+    hud.learn(other, frame=1)
+    hud.learn(other, frame=3)  # frame 2 was rejected while the HUD was hidden
+    assert hud.score(other) < 0.55
+    hud.learn(other, frame=4)
+    assert hud.score(other) > 0.95

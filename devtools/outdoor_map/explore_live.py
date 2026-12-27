@@ -246,10 +246,19 @@ def health(full, cal):
             if not digits[cols[i] + 1 : cols[i + 1]].all()
         ]
         end = int(gaps[0]) if len(gaps) else len(cols) - 1
-        # a lonely speck right behind the digits is a mark, not the end of the bar
-        wide = np.flatnonzero(np.diff(cols[: end + 1]) > bridge + 1)
-        if len(wide) and end - wide[-1] <= bridge:
-            end = int(wide[-1])
+        # A detached speck can cross a decision threshold even when the gap
+        # is shorter than one digit. Short fill inside text needs support
+        # from several pixels, especially on 9-pixel-high bars.
+        breaks = np.flatnonzero(np.diff(cols[: end + 1]) > 1)
+        if len(breaks) and end - breaks[-1] <= bridge:
+            prev = int(breaks[-1])
+            gap = slice(cols[prev] + 1, cols[prev + 1])
+            if (
+                gap.stop - gap.start > bridge
+                or not digits[gap].all()
+                or np.count_nonzero(mask[:, cols[prev + 1 : end + 1]]) < 3
+            ):
+                end = prev
         if end == 0:
             continue
         share = (int(cols[end]) + 1) / width
@@ -260,15 +269,20 @@ def health(full, cal):
     return None
 
 
-def first_health(stream, cal, full, looks: int = 5, sleep=time.sleep):
-    """Health at the start. The first picture of a stream may not show the bar yet, so it looks again for about a second."""
+def first_health_frame(stream, cal, full, looks: int = 5, sleep=time.sleep):
+    """Keep the map, walking reference and health from the same observation."""
     hp = health(full, cal)
     for _ in range(looks):
         if hp is not None:
             break
         sleep(0.25)
-        hp = health(stream.latest(), cal)
-    return hp
+        full = stream.latest()
+        hp = health(full, cal)
+    return full, hp
+
+
+def first_health(stream, cal, full, looks: int = 5, sleep=time.sleep):
+    return first_health_frame(stream, cal, full, looks, sleep)[1]
 
 
 def switched_by_itself(before, now, jump=0.2) -> bool:
@@ -312,6 +326,7 @@ class Hud:
 
     def __init__(self, first_ref, keep: int = 8):
         self.refs, self.keep, self.maybe = [first_ref], keep, None
+        self.last_frame = None
 
     @staticmethod
     def corner(full):
@@ -324,16 +339,21 @@ class Hud:
     def score(self, full) -> float:
         return max(normal(full, r) for r in self.refs)
 
-    def learn(self, full) -> None:
+    def learn(self, full, *, frame=None) -> None:
         """Two alike looks in a row: a half-faded picture on the way to climbing or swimming must not count as walking later.
         The first look is always kept."""
         c, before = self.corner(full), self.maybe
-        self.maybe = c
+        # A skipped look (lost place, hidden bar, recovery) breaks the pair.
+        if frame is not None and self.last_frame != frame - 1:
+            before = None
+        self.last_frame = frame
+        # A flat template can score 1.0 against unrelated pictures in OpenCV.
+        self.maybe = c if c.std() >= 5 else None
 
         def alike(r):
             return float(cv2.matchTemplate(c, r, cv2.TM_CCOEFF_NORMED).max())
 
-        if before is None or c.std() < 5 or alike(before) < 0.9:
+        if before is None or self.maybe is None or alike(before) < 0.9:
             return
         if max(alike(r) for r in self.refs) < 0.95:
             self.refs = [self.refs[0]] + (self.refs[1:] + [c])[1 - self.keep :]
@@ -588,13 +608,7 @@ def explore(a, cal) -> int:
 
     t_start = time.perf_counter()
     stream = live_record.Stream(a.exe, cal)
-    full = stream.latest()
-    h, w = full.shape[:2]
-    ref = cv2.cvtColor(
-        full[int(h * 0.88) : int(h * 0.97), int(w * 0.88) : int(w * 0.97)],
-        cv2.COLOR_BGR2GRAY,
-    )
-    first, hp0 = rg.look(cal.crop(full)), first_health(stream, cal, full)
+    full, hp0 = first_health_frame(stream, cal, stream.latest())
     if hp0 is None:
         stream.close()
         raise SystemExit(
@@ -603,6 +617,11 @@ def explore(a, cal) -> int:
     if hp0 < HEALTH_FLOOR:
         stream.close()
         raise SystemExit(recovery_stop(hp0, hp0))
+    ref = Hud.corner(full)
+    if ref.std() < 5:
+        stream.close()
+        raise SystemExit("cannot verify the walking screen at startup")
+    first = rg.look(cal.crop(full))
     cov, loops, walls = memory.Coverage(), memory.Loops(), detect.Blocked()
     loc, mem, visited, history, starts, known = open_map(a.memory, first, cov, walls)
     start_cells = len(cov.cells)

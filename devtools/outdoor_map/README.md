@@ -6,6 +6,10 @@ The [engineering plan](plan.md) records the original design.
 
 ## Start here
 
+For the PC report about white digits cutting the health bar, start with the
+[offline health review](HEALTH_REVIEW.md). It works on saved pictures with
+no game running. RapidOCR is optional.
+
 Paste this into Claude Code in a checkout of this PR.
 
 > Review the diff against the latest `origin/ultimate`. Read `AGENTS.md`, `CLAUDE.md`

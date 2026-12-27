@@ -164,15 +164,30 @@ class Live:
         way = round((cam + side) / 45) * 45 % 360
         return send("hold", keys="w", seconds=0.5, why="explore: a step towards the enemy", watch=guard(way))
 
-    def may_heal(self, hp, now) -> bool:
+    def may_heal(self, hp, now, frame=None) -> bool:
         """Only in peace: no bar for 5 seconds and nothing lost for 5 seconds."""
         calm = min(now - self.quiet_since, now - self.mind.last_loss) > 5.0
-        return bool(self.healer and hp is not None and 0 < hp < HEAL_BELOW and self.good == 2 and calm and now - self.last_heal > 20)
+        if not self.healer or not calm or now - self.last_heal <= 20:
+            return False
+        if hp is None or not self.limits.stop_health <= hp < HEAL_BELOW:
+            return False
+        if frame is None:
+            return self.good == 2
+        # A fresh loss between two sub-50% readings also breaks the peace.
+        if self.mind.raw and hp < self.mind.raw[-1] - self.limits.hit:
+            return False
+        return self.normal(frame) >= 0.55 and not healthbar.find(frame)
 
     def heal(self, send, sleep, full_now, now, back: int = 1):
         """The healer's skill and burst, then back. Measured by the PC session 2026-12-27: 34% -> 75% health (one time)."""
-        old = self.health(full_now())
         send("drive", keys=[], seconds=0.1)
+        # Confirm with a fresh frame before switching characters. A single
+        # misread under the digits must not spend a heal.
+        frame = full_now()
+        old = self.health(frame)
+        if not self.may_heal(old, now, frame):
+            self.quiet_since = now
+            return None
         for name, wait in ((str(self.healer), 1.2), ("e", 1.0), ("q", 3.0), (str(back), 1.5)):
             send("key", name=name, why="explore: heal with the team's healer")
             sleep(wait)
