@@ -4640,6 +4640,131 @@
       "kind": "runnable"
     },
     {
+      "id": "zero-k-bot",
+      "kind": "experiment",
+      "repo": null,
+      "tutorial_folder": "bot-zero-k",
+      "audience": "public",
+      "needs_review": false,
+      "listed": true,
+      "badge": "🧪 Experiment · passed",
+      "genre": "strategy",
+      "title": "Zero-K: a bot against an alien invasion (an honest test)",
+      "card_line": "Our bot builds a robot base and tries to keep it alive for 30 minutes while aliens attack in waves.",
+      "score_line": "passed narrowly: alive after 30 minutes in 6 of 10 new games (6 needed); the game's own AI managed 1 of 10",
+      "pitch": "Zero-K is a free robot war game. Aliens attack in waves, and our bot builds the mines, the guns and the robots, then sends fast packs out to destroy the alien nests.",
+      "verdict": {
+        "headline": "Passed: 6 / 10",
+        "detail": "alive after 30 minutes in 6 of 10 new games, exactly the 6 it needed; the game's own AI: 1 of 10",
+        "note": "(a real final test, run once; there is no bot to download)"
+      },
+      "facts": [
+        [
+          "What the bot does",
+          "Builds the whole base by itself: metal, energy, guns and robots. It attacks the alien nests too."
+        ],
+        [
+          "Honest test",
+          "10 new games on one map, level Normal. Four bases fell, one after about 9 minutes. In three of those four, the game's own AI lasted longer. The alien queen comes later and was not tested."
+        ],
+        [
+          "What it is",
+          "Rules we wrote, with numbers tuned in practice games. It is not a neural network, and it reads the game's data, not the picture."
+        ],
+        [
+          "Game",
+          "Zero-K · free · open source · GPL-2.0"
+        ],
+        [
+          "Credits",
+          "Zero-K by the Zero-K team and contributors (GPL-2.0). A fan-made experiment, not connected with the game's makers."
+        ]
+      ],
+      "tags": [
+        "Experiment",
+        "Passed",
+        "Bot",
+        "Strategy",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": null,
+        "game": "https://zero-k.info"
+      },
+      "requirements": [
+        [
+          "Game",
+          "Zero-K (free).",
+          "https://zero-k.info"
+        ],
+        [
+          "Code and results",
+          "docs/zerok-survivor-task.md in this project.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/blob/ultimate/docs/zerok-survivor-task.md"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🎓 The video",
+          "sub": "Can AI survive an alien invasion?",
+          "poster": "images/catalog/zero-k-bot.jpg",
+          "src": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/bot-zero-k/tutorial-16x9.mp4",
+          "abs": true
+        }
+      ],
+      "screenshots": [],
+      "tutorial": {
+        "title": "Can AI Survive an Alien Invasion?",
+        "video": "tutorials/bot-zero-k/tutorial-16x9.mp4",
+        "video_sha256": "9efd5c0324cf9094bd7fefb96a9489896753f5e7049d15f2756294a87a372ea0",
+        "duration": "1:55",
+        "thumbnail": "tutorials/bot-zero-k/thumbnail.jpg",
+        "captions_vtt": "tutorials/bot-zero-k/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A real game"
+          ],
+          [
+            15,
+            "The challenge"
+          ],
+          [
+            25,
+            "Guns alone are not enough"
+          ],
+          [
+            42,
+            "Hunting the nests"
+          ],
+          [
+            59,
+            "The big wave"
+          ],
+          [
+            77,
+            "A lost game"
+          ],
+          [
+            94,
+            "Good to know"
+          ],
+          [
+            105,
+            "Try it free"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our own bot plays by itself; it is not a neural network: we wrote the rules, and practice games found the numbers in them. The games shown are replays from the final test (passed narrowly: 6 of 10 games survived for 30 minutes, 6 needed), on one map, before the alien queen arrives."
+      },
+      "cover": "images/catalog/zero-k-bot.jpg"
+    },
+    {
       "id": "mindustry-bot",
       "repo": "ruslanmv/autoteach-mindustry-bot",
       "audience": "dev",
