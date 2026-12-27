@@ -49,3 +49,28 @@ def test_the_final_courses_cannot_be_played_in_practice():
     practice = text[text.index("PRACTICE = (") : text.index(")", text.index("PRACTICE = ("))]  # fmt: skip
     for course in ("frozen_river", "path_of_daggers", "milos_castle", "challenge_one", "quiet_river", "in_search_of_vodka"):  # fmt: skip
         assert course not in practice
+
+
+def test_put_me_back_is_pressed_only_after_three_still_seconds():
+    eyes = _load("eyes")
+    lost = eyes.Lost()
+    img = np.full((360, 640, 3), 235, np.uint8)
+    pressed = [t / 10 for t in range(200) if lost.step(img, t / 10)]
+    assert (
+        len(pressed) >= 2 and 6.8 <= pressed[0] <= 7.3 and pressed[1] - pressed[0] >= 5
+    )
+    moving = eyes.Lost()
+    rng = np.random.default_rng(0)
+    for t in range(120):  # the picture changes and the gauge is filled: never
+        img = np.full((360, 640, 3), int(rng.integers(100, 250)), np.uint8)
+        img[240:300, 520:560] = (0, 255, 0)
+        assert not moving.step(img, t / 10)
+
+
+def test_brown_rock_blocks_the_way_and_snow_does_not():
+    eyes = _load("eyes")
+    img = np.full((360, 640, 3), (225, 235, 250), np.uint8)
+    assert eyes.trees(img).max() == 0
+    img[150:270, 400:588] = (170, 150, 130)
+    seen = eyes.trees(img)
+    assert seen[-1] == 1 and seen[:5].max() == 0

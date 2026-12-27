@@ -38,16 +38,23 @@ class Hand:
     def __init__(self, p=None):
         self.p, self.e, self.t = {**HAND, **(p or {})}, 0.0, None
         self.motion, self.free_until = eyes.Motion(), 0.0
-        self.side = "left"
+        self.side, self.backs, self.back_at = "left", 0, -99.0
+
+    def put_back(self, t):
+        """Put back on the track, maybe facing the same corner: leave to the other side, further on every repeat."""
+        self.backs = self.backs + 1 if t - self.back_at < 25 else 1
+        self.back_at = t
+        self.side = "right" if self.side == "left" else "left"
+        self.free_until = t + min(4.0, 0.6 + 0.8 * self.backs)
 
     def act(self, img, t):
         p = self.p
-        moving = self.motion.step(img)
+        moving = self.motion.step(img, t)
         tree = eyes.trees(img)
         n = len(tree)
         left, mid, right = tree[: n // 2].mean(), tree[n // 2 - 1 : n // 2 + 2].mean(), tree[n // 2 + 1 :].mean()  # fmt: skip
         if (
-            t > 3 and t > self.free_until and moving < 1.6
+            t > 3 and t > self.free_until and moving < eyes.Lost.STILL
         ):  # stuck: turn to the open side for a while
             self.side, self.free_until = ("left" if left < right else "right"), t + 1.6
         if t < self.free_until:
@@ -87,11 +94,17 @@ def run(course: str, player, display=":81", limit=300.0, watch=None) -> dict:
         g.tap("Return", 0.05)
         t0 = time.time()
         fish, clock, moved, n, look = 0, 0, t0, 0, 0.0
+        lost, back = eyes.Lost(), 0  # the same help for every player
         while True:
             t = time.time() - t0
             img = g.shot()
             g.hold(*player.act(img, t))
             n += 1
+            if lost.step(img, t):
+                g.tap("r", 0.05)
+                back += 1
+                if hasattr(player, "put_back"):
+                    player.put_back(t)
             if watch:
                 watch(img, t)
             if t - look > 0.25:
@@ -109,7 +122,7 @@ def run(course: str, player, display=":81", limit=300.0, watch=None) -> dict:
                 break
             time.sleep(0.012)
         g.hold()
-    return {"course": course, "fish": fish, "seconds": clock, "finished": done, "looks_a_second": round(n / t, 1)}  # fmt: skip
+    return {"course": course, "fish": fish, "seconds": clock, "finished": done, "put_back": back, "looks_a_second": round(n / t, 1)}  # fmt: skip
 
 
 def main() -> int:

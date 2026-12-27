@@ -29,22 +29,55 @@ def fish(img) -> list:
 
 
 def trees(img, bands=9) -> np.ndarray:
-    """Share of dark ground-near picture in ``bands`` columns, left to right, 0..1. The penguin itself is left out."""
-    g = img[165:262, :588].max(2)
-    dark = (g < 105).astype(np.float32)
-    dark[60:, 270:370] = 0
-    return np.array([c.mean() for c in np.array_split(dark, bands, axis=1)])
+    """Share of trees (dark) and rock (warm colour; snow and ice are bluish) in ``bands`` columns, left to right,
+    0..1. The penguin itself is left out."""
+    p = img[165:262, :588].astype(np.int16)
+    block = ((p.max(2) < 105) | (p[..., 0] > p[..., 2] + 8)).astype(np.float32)
+    block[55:, 265:375] = 0
+    return np.array([c.mean() for c in np.array_split(block, bands, axis=1)])
 
 
 class Motion:
     """Is the picture moving? A penguin stuck at a tree sees the same picture again and again."""
 
     def __init__(self):
-        self.last, self.speed = None, 20.0
+        self.last, self.at, self.speed = None, -1.0, 20.0
 
-    def step(self, img) -> float:
+    def step(self, img, t: float) -> float:
+        """How much the picture changes in a tenth of a second (the same on a slow and a fast computer)."""
+        if t - self.at < 0.1:
+            return self.speed
         s = cv2.resize(img[120:330, 40:500], (46, 21), interpolation=cv2.INTER_AREA).astype(np.float32)  # fmt: skip
         if self.last is not None:
-            self.speed = 0.9 * self.speed + 0.1 * float(np.abs(s - self.last).mean())
-        self.last = s
+            self.speed = 0.6 * self.speed + 0.4 * float(np.abs(s - self.last).mean())
+        self.last, self.at = s, t
         return self.speed
+
+
+def gauge(img) -> int:
+    """How far the round speed gauge is filled (coloured pixels): near 0 when the penguin hardly moves."""
+    p = img[232:358, 512:638].astype(np.int16)
+    r, g, b = p[..., 0], p[..., 1], p[..., 2]
+    return int(((np.maximum(r, g) > 190) & (b < 40)).sum())
+
+
+class Lost:
+    """Says when to press the game's own "put me back" key (R): jammed at a tree, or off the track in empty white."""
+
+    SLOW, STILL, WAIT = (
+        260,
+        2.8,
+        3.0,
+    )  # gauge pixels; picture change; seconds before the key is pressed
+
+    def __init__(self):
+        self.motion, self.ok_at = Motion(), 0.0
+
+    def step(self, img, t: float) -> bool:
+        still = self.motion.step(img, t) < self.STILL
+        if t < 4 or not (still or gauge(img) < self.SLOW):
+            self.ok_at = t
+        if t - self.ok_at > self.WAIT:
+            self.ok_at = t + 2  # time to get going again
+            return True
+        return False

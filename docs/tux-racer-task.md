@@ -6,6 +6,11 @@ snowy mountain, dodges trees and collects fish. Everything runs offline on our o
 **What the AI gets:** the game picture only. No position, no course file, no game memory.
 **What it may press:** left, right, forward (paddle), brake.
 
+**Change on 2026-12-27, during practice, before any choosing or final race:** every player, *straight* included, also gets the game's own
+"put me back" key (R). On some courses the penguin falls off the track and slides through empty white forever; a human presses R there. The
+same simple check presses it for all players: the picture stands still, or the speed gauge stays near zero, for 3 seconds. The rule for
+passing is unchanged.
+
 ## Courses (they never mix)
 | Use | Courses |
 |---|---|

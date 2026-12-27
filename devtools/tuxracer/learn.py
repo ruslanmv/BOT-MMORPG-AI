@@ -66,7 +66,10 @@ def main() -> None:
 
         with ThreadPoolExecutor(a.procs) as ex:
             rows = [r for part in ex.map(lambda s: [race(j, s) for j in jobs[s :: a.procs]], range(a.procs)) for r in part]  # fmt: skip
-        got = {i: [score(r, a.limit) for r in rows if r["try"] == i and "error" not in r] for i in range(len(tries))}  # fmt: skip
+        ok = [r for r in rows if "error" not in r]
+        usual = {c: sum(v) / len(v) for c in courses if (v := [score(r, a.limit) for r in ok if r["course"] == c])}  # fmt: skip
+        # every course counts the same: 1.0 is what this round's players usually reach there
+        got = {i: [score(r, a.limit) / max(0.01, usual[r["course"]]) for r in ok if r["try"] == i] for i in range(len(tries))}  # fmt: skip
         fit = {i: sum(v) / len(v) for i, v in got.items() if len(v) == len(courses)}
         if len(fit) < a.best + 2:
             print(json.dumps({"round": k, "error": "too few races ended"}), flush=True)
@@ -83,7 +86,7 @@ def main() -> None:
         st["round"] = k
         f.with_suffix(".tmp").write_text(json.dumps(st))
         f.with_suffix(".tmp").replace(f)
-        line = {"round": k, "courses": courses, "guess": round(fit.get(0, -1), 3), "mean": round(sum(fit.values()) / len(fit), 3),
+        line = {"round": k, "courses": courses, "guess": round(fit.get(0, -1), 3), "usual": {c: round(v, 3) for c, v in usual.items()},
                 "best": round(fit[top[0]], 3), "looks": min(r.get("looks_a_second", 0) for r in rows), "numbers": st["mean"], "s": round(time.time() - t0)}  # fmt: skip
         with (out / "log.jsonl").open("a") as h:
             h.write(json.dumps(line) + "\n")
