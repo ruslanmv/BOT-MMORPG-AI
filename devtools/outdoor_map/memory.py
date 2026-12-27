@@ -25,9 +25,10 @@ class Localizer:
         self.most, self.new_key_px = most, new_key_px
         self.pos = np.asarray(at, float)
 
-    def locate(self, seen: rg.Look, keep: bool = True, wide: bool = False):
+    def locate(self, seen: rg.Look, keep: bool = True, wide: bool = False, near: float = 0.0, reach: float = math.inf):  # fmt: skip
         """The new place, or None: lost. ``wide``: try every key picture, for the start of a run, which can be anywhere on the
-        known map (2026-12-27: only the 8 nearest to the end of the last run were tried, so known ground was "a new frame")."""
+        known map (2026-12-27: only the 8 nearest to the end of the last run were tried, so known ground was "a new frame").
+        ``reach``: how far (pixels) the player can have come since the last sure place; a match farther away is a place that looks alike."""
         order = sorted(
             range(len(self.keys)),
             key=lambda i: (
@@ -38,12 +39,42 @@ class Localizer:
         for i in order if wide else order[:8]:
             look, at = self.keys[i]
             p = rg.match(seen, look.xy, look.des)
-            if p is not None:
+            if p is not None and np.linalg.norm(at + p.at - self.pos) <= reach:
                 self.pos = at + p.at
                 if keep and min(np.linalg.norm(self.pos - k[1]) for k in self.keys) > self.new_key_px:  # fmt: skip
                     self._keep(seen, self.pos.copy())
                 return self.pos.copy()
+        at = self._close_by(seen, near) if near else None
+        if at is not None:
+            self.pos = at
+            return at.copy()
         return None
+
+    def _close_by(self, seen: rg.Look, near: float, need: int = 9):
+        """Less proof is enough within ``near`` pixels of the last sure place. (2026-12-27: in 11 of 12 lost runs the right place
+        was found, with 7-13 agreeing marks where 14 are asked for.) The marks are counted over the nearest key pictures together,
+        and two of them must agree: what stands still on the screen (the ring, the view cone) fits one key picture at a time and
+        once pulled the place 8 pixels off. Never for the start of a run, which can be anywhere."""
+        if seen.des is None:
+            return None
+        votes, marks, whose = [], [], []
+        for n, (look, at) in enumerate(sorted(self.keys, key=lambda k: np.linalg.norm(k[1] - self.pos))[:8]):  # fmt: skip
+            v, q = rg.shifts(seen, look)
+            ok = (np.linalg.norm(v, axis=1) > 1) & (np.linalg.norm(v + at - self.pos, axis=1) <= near)  # fmt: skip
+            votes.append(v[ok] + at)
+            marks.append(q[ok])
+            whose.append(np.full(int(ok.sum()), n))
+        v, q, whose = (np.concatenate(x) for x in (votes, marks, whose))
+        if len(v) < need:
+            return None
+        close = np.linalg.norm(v[:, None] - v[None], axis=2) < rg.Rules().near
+        mine = close[max(range(len(v)), key=lambda i: len(set(q[close[i]])))]
+        ids = sorted(set(q[mine]))
+        if len(ids) < need or sum(np.bincount(whose[mine]) >= 3) < 2:
+            return None
+        if np.linalg.norm(seen.xy[ids].std(0)) < rg.Rules().spread:
+            return None
+        return v[mine].mean(0)
 
     def _keep(self, seen: rg.Look, at) -> None:
         """Add a key picture. When there are too many, the most crowded one goes, never the first or the newest: a long walk

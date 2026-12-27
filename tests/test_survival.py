@@ -1,0 +1,247 @@
+"""Survival mode: a fight needs every check, an escape needs one alarm, and an unsteady reading is not a hit."""
+
+import math
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "devtools" / "survival"))
+import arena  # noqa: E402
+import survival as sv  # noqa: E402
+
+ON = dict(fight_allowed=True, eyes_passed=True)
+
+
+def seen(t, **kw):
+    kw = {
+        "health": 1.0,
+        "enemies": [sv.Enemy(0, 8, "small", 0.95)],
+        "ways_out": [90, 180, 270],
+    } | kw
+    return sv.Seen(t, **kw)
+
+
+def run(mind, n=10, t=0.0, **kw):
+    for i in range(n):
+        mode = mind.decide(seen(t + i * 0.2, **kw))
+    return mode
+
+
+def test_everything_right_means_look_then_fight():
+    m = sv.Survival(sv.Limits(**ON))
+    assert m.decide(seen(0)) == sv.LOOK
+    assert run(m, t=0.2) == sv.FIGHT
+
+
+@pytest.mark.parametrize("limits, wrong", [
+    ({"fight_allowed": False}, {}),
+    ({"eyes_passed": False}, {}),
+    ({}, {"health": 0.75}),
+    ({}, {"enemies": [sv.Enemy(0, 8, "small", 0.95)] * 3}),
+    ({}, {"enemies": [sv.Enemy(0, 8, "strong", 0.95)]}),
+    ({}, {"enemies": [sv.Enemy(0, 8)]}),
+    ({}, {"enemies": [sv.Enemy(0, 8, "small", 0.6)]}),
+    ({}, {"water_near": True}),
+    ({}, {"place_known": False}),
+    ({}, {"ways_out": [90]}),
+])  # fmt: skip
+def test_one_no_is_enough_to_walk_around(limits, wrong):
+    m = sv.Survival(sv.Limits(**(ON | limits)))
+    assert run(m, **wrong) == sv.AVOID and m.why
+
+
+def test_fighting_is_off_unless_somebody_switches_it_on():
+    assert run(sv.Survival()) == sv.AVOID
+
+
+@pytest.mark.parametrize("alarm", [
+    {"health": 0.5},
+    {"enemies": [sv.Enemy(0, 8, "small", 0.95)] * 3},
+    {"enemies": [sv.Enemy(0, 8, "strong", 0.95)]},
+    {"water_near": True},
+])  # fmt: skip
+def test_one_alarm_ends_a_fight_and_then_it_rests(alarm):
+    m = sv.Survival(sv.Limits(**ON))
+    assert run(m) == sv.FIGHT
+    assert run(m, 3, t=2.0, **alarm) == sv.ESCAPE
+    assert run(m, 40, t=3.0, enemies=[]) == sv.EXPLORE
+    assert run(m, t=12.0) == sv.AVOID and "resting" in m.why
+
+
+def test_a_loading_screen_or_no_health_bar_stops_for_a_person():
+    m = sv.Survival(sv.Limits(**ON))
+    assert m.decide(seen(0, loading=True)) == sv.STOP and m.decide(seen(9)) == sv.STOP
+    assert run(sv.Survival(sv.Limits(**ON)), 8, health=None) == sv.STOP
+
+
+def test_an_unsteady_reading_is_not_a_hit():
+    """2026-12-27: a health bar read 1% wrong looked like hits; it ran away from nothing and never fought."""
+    m = sv.Survival()
+    for i in range(200):
+        assert (
+            m.decide(seen(i * 0.2, health=0.95 + 0.012 * math.sin(i * 2.3), enemies=[]))
+            == sv.EXPLORE
+        )
+
+
+def test_dear_fights_make_it_careful(tmp_path):
+    mem = sv.Memory(tmp_path / "costs.json")
+    mem.add(0.5, 1, True)
+    again = sv.Memory(tmp_path / "costs.json")
+    assert again.cost() == 0.5 and run(sv.Survival(sv.Limits(**ON), again)) == sv.AVOID
+
+
+def test_the_way_out_leads_away_from_the_enemies():
+    s = seen(0, enemies=[sv.Enemy(0, 5), sv.Enemy(60, 6)], ways_out=[0, 90, -135])
+    assert sv.way_out(s) == -135
+    assert sv.way_out(seen(0, ways_out=[])) is None
+
+
+def test_a_few_made_up_walks():
+    rows = [arena.play(i, "survival") for i in range(1, 11)]
+    t = arena.table(rows)
+    assert t["fainted"] == 0 and t["fights"] > 10
+
+
+# -- the link to the game picture ------------------------------------------------------------------------------------
+np = pytest.importorskip("numpy")
+cv2 = pytest.importorskip("cv2")
+import live  # noqa: E402
+
+
+def picture(*bars):
+    im = np.full((720, 1280, 3), (90, 140, 60), np.uint8)
+    for x, wide in bars:
+        cv2.rectangle(im, (x, 251), (x + wide - 1, 255), (80, 90, 255), -1)
+    return im
+
+
+class Game:
+    def __init__(self, tmp_path, health=1.0, normal=1.0, water=(), **kw):
+        self.hp, self.ok, self.sent, self.t = health, normal, [], 0.0
+        self.live = live.Live(tmp_path, lambda crop, w: (0.0, 1.0 if w in water else 0.0), lambda f: self.hp, lambda f: self.ok,
+                              memory=tmp_path / "costs.json", **kw)  # fmt: skip
+
+    def send(self, act, **kw):
+        self.sent.append((act, kw))
+        return {"ok": True}
+
+    def go(self, im, n=10):
+        for _ in range(n):
+            self.t += 0.35
+            mode, s = self.live.judge(im, None, self.t, 0)
+            if self.live.fighting:
+                self.live.act(
+                    mode,
+                    s,
+                    0,
+                    self.send,
+                    lambda s: None,
+                    lambda way, cam: str(way),
+                    lambda way: None,
+                )
+        return mode
+
+    def clicks(self):
+        return sum(a == "click" for a, _ in self.sent)
+
+
+def test_one_small_bar_is_fought_and_two_or_a_wide_one_are_not(tmp_path):
+    for name, bars, mode in (
+        ("a", [(700, 50)], sv.FIGHT),
+        ("b", [(300, 50), (700, 50), (500, 50)], sv.AVOID),
+        ("c", [(700, 80)], sv.AVOID),
+    ):
+        (tmp_path / name).mkdir()
+        g = Game(tmp_path / name, fight=True, checked=True)
+        assert g.go(picture(*bars)) == mode
+        assert bool(g.clicks()) == (mode == sv.FIGHT)
+
+
+@pytest.mark.parametrize(
+    "switch", [{"fight": False, "checked": True}, {"fight": True, "checked": False}]
+)
+def test_without_the_switch_or_the_passed_check_it_only_watches(tmp_path, switch):
+    g = Game(tmp_path, **switch)
+    g.go(picture((700, 50)))
+    assert g.sent == [] and g.live.count["would_fight"] == 1
+    assert "only_watching" in (tmp_path / "survival.jsonl").read_text()
+
+
+def test_it_never_clicks_into_a_menu(tmp_path):
+    g = Game(tmp_path, fight=True, checked=True)
+    g.go(picture((700, 50)))
+    before, g.ok = g.clicks(), 0.1
+    g.go(picture((700, 50)), 8)
+    assert before > 0 and g.clicks() <= before + 1
+
+
+def test_it_never_runs_into_water(tmp_path):
+    g = Game(tmp_path, fight=True, checked=True, water=(180, 135))
+    g.go(picture((700, 50)))
+    g.hp = 0.4
+    g.go(picture((700, 50)), 4)
+    ways = [k["keys"] for a, k in g.sent if a == "hold"]
+    assert ways and not {"180", "135"} & set(ways)
+
+
+def test_healing_only_in_peace_and_not_forever(tmp_path):
+    g = Game(tmp_path, health=0.4, healer=4)
+    g.t = 100.0
+    g.go(picture((700, 50)), 1)
+    assert not g.live.may_heal(0.4, g.t)
+    g.go(picture(), 20)
+    assert g.live.may_heal(0.4, g.t)
+    for _ in range(2):  # it does not help: wrong slot
+        g.live.heal(g.send, lambda s: None, lambda: picture(), g.t)
+        g.t += 30
+    assert [k["name"] for a, k in g.sent if a == "key"] == ["4", "e", "q", "1"] * 2
+    assert g.live.healer is None
+
+
+def test_the_check_of_the_bar_finder_wants_enough_pictures(tmp_path):
+    import healthbar
+
+    for name, im, n in (
+        ("yes", picture((700, 50)), 50),
+        ("no", picture(), 50),
+        ("few", picture(), 9),
+    ):
+        (tmp_path / name).mkdir()
+        for i in range(n):
+            cv2.imwrite(str(tmp_path / name / f"{i}.png"), im)
+    out = tmp_path / "checked.json"
+    assert (
+        healthbar.main(
+            [
+                "check",
+                "--with-bar",
+                str(tmp_path / "yes"),
+                "--without",
+                str(tmp_path / "few"),
+                "--out",
+                str(out),
+            ]
+        )
+        == 1
+    )
+    assert (
+        live.bars_checked(out) is False
+        and live.bars_checked(tmp_path / "none.json") is False
+    )
+    assert (
+        healthbar.main(
+            [
+                "check",
+                "--with-bar",
+                str(tmp_path / "yes"),
+                "--without",
+                str(tmp_path / "no"),
+                "--out",
+                str(out),
+            ]
+        )
+        == 0
+    )
+    assert live.bars_checked(out) is True

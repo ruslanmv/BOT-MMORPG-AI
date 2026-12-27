@@ -322,23 +322,11 @@ class Guard:
         return self.judge(self.stream.latest(timeout=1.0))
 
 
-def explore(a, cal) -> int:
-    from host import send
-
-    import live_record
-
-    t_start = time.perf_counter()
-    stream = live_record.Stream(a.exe, cal)
-    full = stream.latest()
-    h, w = full.shape[:2]
-    ref = cv2.cvtColor(
-        full[int(h * 0.88) : int(h * 0.97), int(w * 0.88) : int(w * 0.97)],
-        cv2.COLOR_BGR2GRAY,
-    )
-    first, hp0 = rg.look(cal.crop(full)), health(full, cal)
-    cov, loops, walls = memory.Coverage(), memory.Loops(), detect.Blocked()
+def open_map(where, first, cov, walls) -> tuple:
+    """The map of earlier runs, when this place is found in one of them; else a new one, and no old map is ever overwritten.
+    Fills ``cov`` and ``walls``. Both explorers start here."""
     visited, known, history, starts = [np.zeros(2)], "new", [], []
-    mem = Path(a.memory) if a.memory else None
+    mem = Path(where) if where else None
     loc = None
     for f in memory.areas(mem) if mem else []:
         # go on in the frame of earlier runs, if this place is found in one of their maps
@@ -369,6 +357,32 @@ def explore(a, cal) -> int:
         loc = memory.Localizer(first)
         if mem and memory.areas(mem):
             mem, known = memory.new_area(mem), "not found in the memory: a new map, the old one is kept"  # fmt: skip
+    return loc, mem, visited, history, starts, known
+
+
+def save_map(mem, loc, visited, history, starts, walls) -> None:
+    if mem:
+        mem.parent.mkdir(parents=True, exist_ok=True)
+        loc.save(mem.with_suffix(".npz"))
+        memory.save_state(mem.with_suffix(".json"), history + visited, walls.walls, starts + [len(history)])  # fmt: skip
+
+
+def explore(a, cal) -> int:
+    from host import send
+
+    import live_record
+
+    t_start = time.perf_counter()
+    stream = live_record.Stream(a.exe, cal)
+    full = stream.latest()
+    h, w = full.shape[:2]
+    ref = cv2.cvtColor(
+        full[int(h * 0.88) : int(h * 0.97), int(w * 0.88) : int(w * 0.97)],
+        cv2.COLOR_BGR2GRAY,
+    )
+    first, hp0 = rg.look(cal.crop(full)), health(full, cal)
+    cov, loops, walls = memory.Coverage(), memory.Loops(), detect.Blocked()
+    loc, mem, visited, history, starts, known = open_map(a.memory, first, cov, walls)
     start_cells = len(cov.cells)
     print(json.dumps({"memory": known}), flush=True)
     pos = visited[-1].copy()
@@ -556,11 +570,7 @@ def explore(a, cal) -> int:
             why_stop = f"health went down ({hp0} -> {hp}): an enemy?"
             break
     stream.close(a.out / "recording", layout=cal.layout)
-    if mem:
-        mem.parent.mkdir(parents=True, exist_ok=True)
-        loc.save(mem.with_suffix(".npz"))
-        starts = starts + [len(history)]
-        memory.save_state(mem.with_suffix(".json"), history + visited, walls.walls, starts)  # fmt: skip
+    save_map(mem, loc, visited, history, starts, walls)
     s = memory.summary(
         visited, cov, (time.perf_counter() - t_start) / 60, recoveries, ms
     )

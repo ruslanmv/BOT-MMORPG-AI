@@ -97,6 +97,11 @@ class Blocked:
     def add(self, pos, way_deg: float) -> None:
         self.walls.append((np.asarray(pos, float), float(way_deg)))
 
+    def near(self, pos) -> list:
+        """The ways that are walls from here."""
+        pos = np.asarray(pos, float)
+        return [w for p, w in self.walls if np.linalg.norm(p - pos) < self.near_px]
+
     def blocked(self, pos, way_deg: float, wide: float = 50.0) -> bool:
         pos = np.asarray(pos, float)
         return any(np.linalg.norm(p - pos) < self.near_px and abs((w - way_deg + 180) % 360 - 180) <= wide for p, w in self.walls)  # fmt: skip
@@ -127,26 +132,6 @@ def judge_step(
             else "stuck, but the view moves (turning, a fight, water?)"
         )
     return out
-
-
-def enemy_bars(full) -> list:
-    """Red health bars of enemies in the game picture: (x, y, w, h) in its pixels. Measured 2026-12-27 on Genshin: a
-    level-3 hilichurl's bar is about 50 x 5 pixels at 1280 wide, hue 0, saturation 165, full brightness. The HUD at the
-    edges is left out. Found on 1 of 1 pictures with an enemy, none on 4 without."""
-    h, w = full.shape[:2]
-    hsv = cv2.cvtColor(full, cv2.COLOR_BGR2HSV).astype(np.int16)
-    red = (
-        ((hsv[..., 0] <= 8) | (hsv[..., 0] >= 172))
-        & (hsv[..., 1] > 110)
-        & (hsv[..., 2] > 170)
-    ).astype(np.uint8)
-    red[: int(h * 0.12)] = 0
-    red[int(h * 0.85) :] = 0
-    red[:, int(w * 0.80) :] = 0
-    n, _, st, _ = cv2.connectedComponentsWithStats(red)
-    k = 1280 / w
-    return [tuple(int(v) for v in st[i][:4]) for i in range(1, n)
-            if 25 <= st[i][2] * k <= 90 and 2 <= st[i][3] * k <= 7 and st[i][4] >= 0.7 * st[i][2] * st[i][3]]  # fmt: skip
 
 
 def _key_template(size: int = 22):

@@ -197,6 +197,54 @@ def test_a_target_beyond_water_is_never_chosen_and_land_is_used_without_a_road()
     )  # a given-up target is avoided, another is found
 
 
+def _guard(monkeypatch, hp, hud, crop, ref="walking keys"):
+    monkeypatch.setattr(e, "health", lambda full, cal: next(hp))
+    monkeypatch.setattr(e, "normal", lambda full, ref: next(hud))
+    cal = type("Cal", (), {"crop": lambda self, full: crop})()
+    return e.Guard(None, cal, 90, ref, 1.0)
+
+
+def test_the_walk_ends_at_once_near_water_and_after_two_pictures_of_trouble(
+    monkeypatch,
+):
+    land = np.full((192, 192, 3), (40, 110, 100), np.uint8)
+    g = _guard(monkeypatch, iter([1.0, 0.8, 1.0, 0.8, 0.8]), iter([1.0] * 9), land)
+    assert [g.judge(None) for _ in range(5)] == ["", "", "", "", "health went down"]
+    g = _guard(monkeypatch, iter([1.0] * 9), iter([0.9, 0.3, 0.3]), land)
+    assert [g.judge(None) for _ in range(3)] == ["", "", "not walking any more"]
+    lake = land.copy()
+    cv2.rectangle(
+        lake, (108, 60), (180, 130), (170, 120, 40), -1
+    )  # to the east, where it walks
+    assert (
+        _guard(monkeypatch, iter([1.0]), iter([1.0]), lake).judge(None)
+        == "water close by"
+    )
+
+
+def test_leaving_a_rock_is_watched_for_water_and_health_but_not_for_the_walking_keys(
+    monkeypatch,
+):
+    land = np.full((192, 192, 3), (40, 110, 100), np.uint8)
+    g = _guard(monkeypatch, iter([1.0, 1.0, 0.8, 0.8]), iter([]), land, ref=None)
+    assert [g.judge(None) for _ in range(4)] == ["", "", "", "health went down"]
+
+
+def test_every_walk_of_the_explorer_is_watched():
+    """2026-12-27: two short walks (a step back, leaving a rock) had no check while the keys were held."""
+    import ast
+
+    calls = [
+        c
+        for c in ast.walk(ast.parse(Path(e.__file__).read_text(encoding="utf-8")))
+        if isinstance(c, ast.Call)
+        and getattr(c.func, "id", "") == "send"
+        and getattr(c.args[0], "value", "") == "hold"
+    ]
+    assert len(calls) >= 3
+    assert all("watch" in {k.arg for k in c.keywords} for c in calls)
+
+
 def test_the_continuous_explorer_starts_and_turns_compass_ways_into_keys():
     import subprocess
 
@@ -254,117 +302,3 @@ def test_an_error_during_a_run_still_saves_the_memory_and_the_summary(tmp_path):
         and (tmp_path / "mem.npz").exists()
         and (tmp_path / "mem.json").exists()
     )
-
-
-def _fight_setup(healths):
-    import calibrate
-    import drive_explore as de
-
-    pics = []
-    for hp in healths:
-        im = np.full((720, 1280, 3), (90, 140, 60), np.uint8)
-        x1 = 538 + int(204 * hp)
-        cv2.rectangle(
-            im, (538, 669), (x1, 676), (60, 230, 150), -1
-        )  # lime health fill (BGR)
-        pics.append(im)
-    cal = calibrate.Calibration("t", (1280, 720), (113, 82, 67), 100.0, confirmed=True, status={"health": [538 / 1280, 668 / 720, 742 / 1280, 677 / 720]})  # fmt: skip
-
-    class Stream:
-        i = 0
-
-        def latest(self, fresh=True):
-            Stream.i = min(Stream.i + 1, len(pics) - 1)
-            return pics[Stream.i]
-
-    sent = []
-    ref = cv2.cvtColor(
-        pics[0][int(720 * 0.88) : int(720 * 0.97), int(1280 * 0.88) : int(1280 * 0.97)],
-        cv2.COLOR_BGR2GRAY,
-    )
-    return (
-        de,
-        cal,
-        (lambda act, **kw: sent.append((act, kw)) or {"ok": True}),
-        Stream(),
-        ref,
-        sent,
-    )
-
-
-def test_a_fight_ends_when_nothing_more_happens(tmp_path, monkeypatch):
-    import time
-
-    monkeypatch.setattr(time, "sleep", lambda s: None)
-    de, cal, send, stream, ref, sent = _fight_setup([0.6] * 20)
-    r = de.fight(cal, send, stream, ref, [], 0.6, tmp_path)
-    assert r["outcome"] == "cleared" and sum(a == "click" for a, _ in sent) <= 6
-
-
-def test_losing_health_fast_means_walking_away(tmp_path, monkeypatch):
-    import time
-
-    monkeypatch.setattr(time, "sleep", lambda s: None)
-    de, cal, send, stream, ref, sent = _fight_setup([0.6, 0.55, 0.48, 0.42, 0.36])
-    r = de.fight(cal, send, stream, ref, [(900, 300, 50, 5)], 0.6, tmp_path)
-    assert r["outcome"] == "retreated" and any(a == "hold" for a, _ in sent)
-
-
-def test_healing_switches_to_the_healer_and_back(monkeypatch):
-    import time
-
-    import drive_explore as de
-
-    monkeypatch.setattr(time, "sleep", lambda s: None)
-    sent = []
-    de.heal(lambda act, **kw: sent.append((act, kw.get("name"))) or {"ok": True}, 4)
-    keys = [n for a, n in sent if a == "key"]
-    assert keys == ["4", "e", "q", "1"]
-
-
-def _guard(monkeypatch, hp, hud, crop, ref="walking keys"):
-    monkeypatch.setattr(e, "health", lambda full, cal: next(hp))
-    monkeypatch.setattr(e, "normal", lambda full, ref: next(hud))
-    cal = type("Cal", (), {"crop": lambda self, full: crop})()
-    return e.Guard(None, cal, 90, ref, 1.0)
-
-
-def test_the_walk_ends_at_once_near_water_and_after_two_pictures_of_trouble(
-    monkeypatch,
-):
-    land = np.full((192, 192, 3), (40, 110, 100), np.uint8)
-    g = _guard(monkeypatch, iter([1.0, 0.8, 1.0, 0.8, 0.8]), iter([1.0] * 9), land)
-    assert [g.judge(None) for _ in range(5)] == ["", "", "", "", "health went down"]
-    g = _guard(monkeypatch, iter([1.0] * 9), iter([0.9, 0.3, 0.3]), land)
-    assert [g.judge(None) for _ in range(3)] == ["", "", "not walking any more"]
-    lake = land.copy()
-    cv2.rectangle(
-        lake, (108, 60), (180, 130), (170, 120, 40), -1
-    )  # to the east, where it walks
-    assert (
-        _guard(monkeypatch, iter([1.0]), iter([1.0]), lake).judge(None)
-        == "water close by"
-    )
-
-
-def test_leaving_a_rock_is_watched_for_water_and_health_but_not_for_the_walking_keys(
-    monkeypatch,
-):
-    land = np.full((192, 192, 3), (40, 110, 100), np.uint8)
-    g = _guard(monkeypatch, iter([1.0, 1.0, 0.8, 0.8]), iter([]), land, ref=None)
-    assert [g.judge(None) for _ in range(4)] == ["", "", "", "health went down"]
-
-
-def test_every_walk_of_the_explorer_is_watched():
-    """2026-12-27: two short walks (a step back, leaving a rock) had no check while the keys were held."""
-    import ast
-
-    calls = [
-        c
-        for c in ast.walk(ast.parse(Path(e.__file__).read_text(encoding="utf-8")))
-        if isinstance(c, ast.Call)
-        and getattr(c.func, "id", "") == "send"
-        and getattr(c.args[0], "value", "") == "hold"
-    ]
-    assert len(calls) >= 3
-    assert all("watch" in {k.arg for k in c.keywords} for c in calls)

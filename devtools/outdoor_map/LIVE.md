@@ -93,7 +93,19 @@ details, so this may be its fault. Please write down the points and agreeing poi
 
 `Compass` compares the way the keys should have led with the way really walked. When three or more of the last five steps agree on the same difference, the reading is
 corrected; a right reading is left alone. `steps.jsonl` shows it: `camera` as read, `camera_fix` the correction. **Not proven in the game.** To check it on a real run: if
-`went` differs from `way` by about the same angle in most steps, the reading was wrong. The guard was tried here too: it let go only near water, at most about once in ten runs.
+`went` differs from `way` by about the same angle in most steps, the reading was wrong.
+
+**The guard in the pretend world** (areas 201-240, asked ten times a second of walking):
+
+| Areas | Guard | Let go | New squares | Time in water, all 40 runs |
+|---|---|---|---|---|
+| normal | on | once (water) | 35.9 | 0 s |
+| normal | off | - | 35.9 | 0 s |
+| three times as many lakes | on | 4 for water, 1 for not walking | 34.1 | 0.8 s |
+| three times as many lakes | off | - | 34.2 | 4.7 s |
+
+All five water alarms had real water ahead: once within 4 pixels, four times about 30 pixels away (15 s of walking, so early). None was a false alarm without water, and they cost
+no new ground: keep the 0.2 limit. Health was not tried: nothing attacks in this world.
 
 ## Running the test suite on this PC
 `tests/test_teach_all_keys.py::test_windows_reads_every_key_and_tells_ours_from_yours` sends real keys and fails while a game
@@ -101,8 +113,37 @@ that runs as administrator (Genshin) is the window in front: Windows does not le
 meant for an administrator window (checked 2026-12-27 on ultimate without these changes too). Run the suite with the game
 closed or another window in front.
 
+**Trying a walking loop without stops (`drive`) in the pretend world.** `World.send("drive", keys=["w"], seconds=1.0)` answers like `host.py`: the character walks on during
+every look, sleep and thought (all time comes from the pretend clock), the keys run out after 1.5 s at most unless renewed, any other step or no keys lets go, and after
+`World.other_window()` the next `drive` is refused once. To read afterwards: `World.driven` (seconds walked), `World.ran_out` (how often no renewal came in time), `World.swam`.
+Only the pretend side exists here; no driving explorer has been tried yet. The explorer with `hold` gives the same numbers as before (areas 201-210).
+
+**Lost although the place was found (2026-12-27, pretend world).** Of the 12 lost walks in areas 201-240, 11 were on known ground, 1-7 pixels from a key picture, and the best
+match pointed to the right place. In 10 of them too few marks agreed (7-13, the rule asks for 14, or they sat too close together); in one the error was too large. (226 was not
+examined.) Looking again from the same spot sees the same marks. So `locate(near=...)`: within the few pixels the character can have walked since the last sure place, 9 marks are
+enough, counted over the nearest key pictures together, two of which must agree.
+
+| | Before | With `near` |
+|---|---|---|
+| Lost, 40 fresh areas (471-510), 150 s | 8 | 5 |
+| New squares a run | 42.0 | 43.6 (10 better, 29 same, 1 worse) |
+| Largest place error | 3.2 px | 3.2 px |
+| Accepted at a wrong place: other area, or 16-45 px away | - | 0 of 1,440 |
+| Accepted at a look-alike crossing, last place 16-40 px away | 96 of 96 | 0 of 96 |
+| Accepted after being carried from one twin to the other | 96 of 96 | 96 of 96: nobody can know |
+
+A first version without the two-pictures rule was wrong: the ring and the view cone stand still on the screen, looked like "not moved", and pulled the place 8 pixels off in area 451.
+With only one key picture (the first seconds) the new rule cannot help.
+
 ## Later: a smart brain through OllaBridge (owner, 2026-12-27)
 The fast loop above needs no AI model: minimap, map, steps, keys and the safety checks run on the PC and cost nothing.
 A picture-reading model behind OllaBridge (Local first; Cloud only with the owner's yes, e.g. a Grok route) can answer the
 slow questions a few times a minute: where is the quest marker, is that an enemy, is this a dead end. Plug it in at
 `explore_live.main()` where the way is chosen, as one more score, never in place of the safety checks.
+
+## Walking without stops, `drive_explore.py` (2026-12-27)
+The review fixes are in it too: several maps, no counted gaps, look again when the place is lost, camera correction, a watch on every
+short walk, and only the owner confirms the calibration. A target is now compared with 8 seconds ago (before, every target was given up).
+Made-up areas 101-108, 90 seconds each: 19.7 new squares a minute (18.0 when the camera reading is always 90 degrees off), 2 of 8 lost,
+never in water. The explorer with stops got 12.75 on other made-up areas. **Not a Genshin result.**
+Which of our other games help here, and the plan for an enemy detector: `docs/genshin-toolbox.md`.

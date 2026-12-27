@@ -78,12 +78,31 @@ class Area:
         self.crossing = _meet(self.edges[self.upper], self.edges[self.lower])
         self._connect()
         flat = [e for e in self.edges if e not in (self.upper, self.lower) and P not in e and Q not in e]  # fmt: skip
-        self.one_way = {flat[int(rng.integers(len(flat)))]}  # a drop: only from a to b
+        first = int(rng.integers(len(flat)))
+        # a drop: only from a to b, and never on a road that is the only way back (2026-12-27: area 123 could not be surveyed)
+        self.one_way = {
+            next(e for e in flat[first:] + flat[:first] if self._way_back(e))
+        }
         self._draw(rng)
         n = 26
         self.marks = [(rng.uniform(0, self.size, 2), rng.uniform(18, 60), rng.uniform(4, 14),
                        rng.integers(20, 235, 3), int(rng.integers(3))) for _ in range(n)]  # fmt: skip
         self.hills = [rng.uniform(0, math.tau, 6), rng.uniform(1, 5, 6)]
+
+    def _way_back(self, drop) -> bool:
+        """Is there a way from the foot of the drop to its top that does not climb the drop?"""
+        seen, todo = {drop[1]}, [drop[1]]
+        while todo:
+            x = todo.pop()
+            for e in self.edges:
+                if (
+                    e != drop
+                    and x in e
+                    and (y := e[1] if x == e[0] else e[0]) not in seen
+                ):
+                    seen.add(y)
+                    todo.append(y)
+        return drop[0] in seen
 
     def _connect(self):
         """Put roads back until every crossing can be reached."""
@@ -411,6 +430,11 @@ def trial(area, group: str, k: int, *, turning=False, hz=HZ):
     a = int(len(line) * 0.1)
     before, yaws = walk(line[a : a + 28], WALK, hz)
     fight_s = float(rng.uniform(92, 140) if k % 2 == 0 or group in ("twin_mist", "bridge_clear") else rng.uniform(40, 80))  # fmt: skip
+    if (
+        group == "twin_blind"
+    ):  # long enough in the dark to run to either double; else the place would not be ambiguous
+        far = max(np.linalg.norm(area.nodes[c] - before[-1]) for c in (P, Q))
+        fight_s = max(fight_s, (far / RUN + 4) / 0.88 + 2)
     n = int(fight_s * hz)
     s = np.linspace(0, 1, n)[:, None]
     ease = s * s * (3 - 2 * s)
