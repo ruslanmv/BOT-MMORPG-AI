@@ -112,7 +112,7 @@ def test_the_explorer_options_for_pictures_are_checked_first(
 def test_every_explorer_option_of_the_tool_exists_in_the_explorer(srv):
     """2026-12-27: the PC was asked for --tries pictures, but the tool could not pass it on."""
     code = (srv.OUTDOOR / "drive_explore.py").read_text(encoding="utf-8")
-    for flag in ("tries", "looks", "way-eyes", "meetings", "defend", "level", "teleport", "pictures", "healer", "fight", "chests", "items"):  # fmt: skip
+    for flag in ("still-camera", "tries", "looks", "way-eyes", "meetings", "defend", "level", "teleport", "pictures", "healer", "fight", "chests", "items"):  # fmt: skip
         assert f'"--{flag}"' in code
         name = {"healer": "healer_slot", "defend": "defend_slot", "level": "fighter_level"}.get(flag, flag.replace("-", "_"))  # fmt: skip
         assert name in srv.TOOLS["game_explore"]["spec"]["inputSchema"]["properties"]  # fmt: skip

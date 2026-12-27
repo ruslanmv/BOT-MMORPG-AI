@@ -19,7 +19,8 @@ TRAIL_PX = 12.0  # how far back on the trail it looks for a direction
 SPRINT_S, REST_S = 3.0, 3.5  # sprint in bursts, so that the stamina comes back (from the game's known numbers, not measured)
 READ_S = 3.5  # standing still to read its level; unknown by then: run
 HURRY_S = 12.0  # still being hit after so long: running does not help, fight back if that is switched on
-FIGHT_S, CALM_S, WEAK, VIEW = 40.0, 5.0, 0.35, 80.0
+FIGHT_S, CALM_S, WEAK = 40.0, 5.0, 0.35
+COUNTS = 13.3  # mouse counts per degree, measured in the game (400 counts: about 30 degrees)
 HIT = 0.025  # a smaller drop is only an unsteady reading
 CHANGED = 0.2  # health jumps up by itself: another character came in, this one fainted
 
@@ -125,17 +126,17 @@ def leave(look, go, let_go, clock, sleep, pos, visited, free_ways, longest=LONGE
 def face(look, send, clock, sleep, camera, level) -> dict:
     """Turn until the enemy is in sight (it is often behind the camera), then wait a moment for its level. The last look."""
     s = look()
-    for _ in range(3):
+    for _ in range(5):  # all the way round: the picture shows about 80 degrees
         if s["bars"] or not s["walking"]:
             break
-        send("mouse", dx=round(90 / VIEW * 1280), dy=0, why="explore: hit, where is the enemy?")
+        send("mouse", dx=round(70 * COUNTS), dy=0, why="explore: hit, where is the enemy?")
         sleep(0.3)
         s = look()
     start = clock()
     while s["bars"] and s["walking"] and level() is None and clock() - start < READ_S:
         side = min(((b - camera() + 180) % 360 - 180 for b in s["bars"]), key=abs)
         if abs(side) > 15:
-            send("mouse", dx=round(side / VIEW * 1280), dy=0, why="explore: look at the enemy")
+            send("mouse", dx=round(side * COUNTS), dy=0, why="explore: look at the enemy")
         sleep(0.2)
         s = look()
     return s
@@ -180,15 +181,15 @@ def fight_back(look, send, clock, sleep, slot, camera, need=0.0) -> dict:
         if not s["bars"]:
             if now - quiet >= CALM_S:
                 return end("nobody left")
-            if turns < 8:  # it may be behind: look around in quarter turns
+            if turns < 8:  # it may be behind: look around
                 turns += 1
-                send("mouse", dx=round(90 / VIEW * 1280), dy=0, why="explore: where is the enemy?")
+                send("mouse", dx=round(70 * COUNTS), dy=0, why="explore: where is the enemy?")
             sleep(0.4)
             continue
         quiet, turns, most = now, 0, max(most, len(s["bars"]))
         side = min(((b - camera() + 180) % 360 - 180 for b in s["bars"]), key=abs)
         if abs(side) > 8:
-            send("mouse", dx=round(side / VIEW * 1280), dy=0, why="explore: turn towards the enemy")
+            send("mouse", dx=round(side * COUNTS), dy=0, why="explore: turn towards the enemy")
             sleep(0.1)
         r = send("click", x=640, y=400, image_width=1280, why="explore: fight back (left click)")
         if not r.get("ok"):

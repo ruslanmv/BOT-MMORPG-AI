@@ -80,6 +80,10 @@ class World:
         self.seen = []  # (time, true place, true camera) of every picture
 
     # driven keys: what is down, when it runs out, whether another window came; seconds walked; how often nobody renewed
+    can_turn, gain = (
+        True,
+        1.0,
+    )  # the helper knows "turn"; the game turns more or less than measured
     _t, held, until, lost, driven, ran_out = 0.0, "", 0.0, False, 0.0, 0
 
     @property
@@ -112,7 +116,7 @@ class World:
         self.swim = self.wet(self.pos)
         self.swam += self.swim * dt * 10
 
-    def drive(self, keys, seconds: float = 1.0) -> dict:
+    def drive(self, keys, seconds: float = 1.0, turn: int = 0) -> dict:
         """As host.py's: the keys stay down until renewed, changed or the time is up (1.5 s at most); no keys lets go."""
         keys = keys.split("+") if isinstance(keys, str) else list(keys or [])
         keys = [k.lower() for k in keys if k and k.lower() != "shift"]
@@ -124,6 +128,9 @@ class World:
             return {"ok": False, "error": f"not a way to walk: {keys}"}
         self.held = name
         self.until = self.t + max(0.0, min(LONGEST_DRIVE, float(seconds)))
+        if turn and name and self.can_turn:
+            self.cam = (self.cam + turn / 13.3 * self.gain) % 360
+            return {"ok": True, "held": keys, "turned": turn}
         return {"ok": True, "held": keys}
 
     def crop(self, _full=None):
@@ -148,11 +155,13 @@ class World:
         """The helper: walks while the keys are held. ``watch`` is asked every 0.1 s; a reason lets go, and the answer says how long it really walked."""
         self.sent.append((what, k))
         if what == "drive":
-            out = self.drive(k.get("keys"), k.get("seconds", 1.0))
+            out = self.drive(k.get("keys"), k.get("seconds", 1.0), k.get("turn", 0))
             self.t += ANSWER
             return out
         self.held = ""  # any other step first lets go of driven keys
         let_go, walked = "", 0.0
+        if what == "mouse":
+            self.cam = (self.cam + k["dx"] / 13.3 * self.gain) % 360
         if what == "hold":
             way = math.radians(NAMES[k["keys"]] + self.cam)
             for _ in range(int(k["seconds"] / 0.1)):

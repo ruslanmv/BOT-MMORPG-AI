@@ -222,3 +222,11 @@ def test_half_written_answers_are_read_again(tmp_path, monkeypatch):
 
     threading.Thread(target=helper).start()
     assert h.send("drive", keys=["w"], seconds=1.0) == {"ok": True}
+
+
+def test_a_turn_while_walking_keeps_the_keys_and_is_small():
+    """An own small step inside "drive": the "mouse" step lets go of the keys first."""
+    code = FILE.read_text(encoding="utf-8")
+    part = code[code.index('if step["action"] == "drive"') : code.index("driver.stop()  # any other step")]  # fmt: skip
+    assert "control.mouse(exe, turn, 0" in part and "driver.held" in part
+    assert "driver.stop" not in part and h.MOST_TURN <= 400

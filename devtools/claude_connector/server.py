@@ -2778,6 +2778,8 @@ def _explore_extras(a: dict[str, Any]) -> list[str]:
         if not 30 <= float(a["looks"]) <= 130:
             raise ToolError("looks: the picture's width in degrees, 30 to 130")
         out += ["--looks", str(float(a["looks"]))]
+    if a.get("still_camera") is True:
+        out.append("--still-camera")
     if a.get("defend_slot") is not None or a.get("fighter_level") is not None:
         slot, level = a.get("defend_slot"), a.get("fighter_level")
         if (
@@ -2852,6 +2854,11 @@ def _explore_extras(a: dict[str, Any]) -> list[str]:
                 "minimum": 30,
                 "maximum": 130,
                 "description": "the picture's width in degrees: keeps small pictures on this PC for the chest detector",
+            },
+            "still_camera": {
+                "type": "boolean",
+                "default": False,
+                "description": "walk mode: do not turn the camera towards the way (old behaviour).",
             },
             "defend_slot": {
                 "type": "integer",
