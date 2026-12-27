@@ -151,11 +151,15 @@ def test_private_inputs_and_confirmed_frame_size_are_required(saved):
         audit.audit(cal, pics, labels)
 
 
-def test_image_link_cannot_leave_private_folder(saved, tmp_path):
+@pytest.mark.parametrize("there", [True, False])
+def test_image_link_cannot_leave_private_folder(saved, tmp_path, there):
     cal, pics, labels = saved
+    if there:  # a real picture outside, not only a dead link
+        inside = next(p for p in pics.iterdir() if p.suffix == ".png")
+        (tmp_path / "outside.png").write_bytes(inside.read_bytes())
     try:
         (pics / "outside.png").symlink_to(tmp_path / "outside.png")
     except OSError:
         pytest.skip("This system does not allow symlinks.")
-    with pytest.raises(audit.InvalidAudit):
+    with pytest.raises(audit.InvalidAudit, match=".dev-data" if there else None):
         audit.audit(cal, pics, labels)

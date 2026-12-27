@@ -136,6 +136,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
             f.write(json.dumps({"t": round(clock() - t_start, 1), "walked_away": r}) + "\n")  # fmt: skip
         return leave.told(r)
 
+    meetings = getattr(a, "meetings", None)  # pictures of every meeting with an enemy
     tries = getattr(
         a, "tries", None
     )  # labelled pictures for the obstacle detector (outdoor_obstacles/tries.py)
@@ -229,6 +230,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
             fell = hp < hp0 - 0.05
             cam = (ex.heading(crop) + compass.fix()) % 360
             mode, s = guard.judge(full, crop, now, cam, misses == 0, walls.near(pos))
+            if meetings:
+                meetings.look(now, full, mode, not guard.fighting, guard.mind.why)
             if looks and ok >= 0.55 and misses == 0:  # only where the place is sure
                 looks.look(now, full, cam, pos)
             prompt = detect.f_prompt(
@@ -727,6 +730,11 @@ def main(argv=None) -> int:
         help="team slot of a healer: heals below half health, in peace",
     )
     ap.add_argument(
+        "--meetings",
+        action="store_true",
+        help="keep up to 5 pictures of every meeting with an enemy, to judge with meeting_review/review.py",
+    )
+    ap.add_argument(
         "--tries",
         metavar="AREA",
         help="keep labelled pictures for the obstacle detector; the name of this map",
@@ -740,13 +748,22 @@ def main(argv=None) -> int:
         from tries import Tries
 
         a.tries = Tries(a.out / "tries", a.tries)
+    if a.meetings:
+        sys.path.insert(0, str(HERE.parent / "meeting_review"))
+        from keep import Keeper
+
+        a.meetings = Keeper(HERE.parents[1] / ".dev-data" / "meetings", run=a.out.name)
     stream = live_record.Stream(a.exe, cal)
     try:
         result = run(a, cal, send, stream)
+        if a.meetings:
+            result["meetings_kept"] = a.meetings.close()
         if a.tries:
             result["tries"] = a.tries.close()
     finally:
         send("drive", keys=[], seconds=0.1)
+        if a.meetings:
+            a.meetings.close()  # also after an error
         stream.close(a.out / "recording", layout=cal.layout)
     print(json.dumps(result))
     return 0

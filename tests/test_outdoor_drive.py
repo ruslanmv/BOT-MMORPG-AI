@@ -539,7 +539,7 @@ def _step_run(tmp_path, monkeypatch, w, latest, cal) -> dict:
     return json.loads(said[-1])
 
 
-def _hunted(tmp_path, monkeypatch, seed, steps=False, **kw):
+def _hunted(tmp_path, monkeypatch, seed, steps=False, meetings=None, **kw):
     w = World(seed)
     foe = Hunted(w, **kw)
 
@@ -559,7 +559,7 @@ def _hunted(tmp_path, monkeypatch, seed, steps=False, **kw):
     cal = types.SimpleNamespace(crop=w.crop, boxes=bar, layout=None)
     if steps:
         return w, foe, _step_run(tmp_path, monkeypatch, w, latest, cal)
-    a = types.SimpleNamespace(memory=None, out=tmp_path, seconds=40)
+    a = types.SimpleNamespace(memory=None, out=tmp_path, seconds=40, meetings=meetings)
     s = de.run(a, cal, w.send, types.SimpleNamespace(latest=latest), clock=lambda: w.t, sleep=w.go)  # fmt: skip
     return w, foe, s
 
@@ -608,3 +608,16 @@ def test_the_step_explorer_walks_away_too(tmp_path, monkeypatch, seed):
         w.go(0.1)
         foe.tick()
     assert foe.hp == left
+
+
+def test_a_meeting_leaves_pictures_and_sends_no_extra_key(tmp_path, monkeypatch):
+    sys.path.append(str(Path(de.__file__).parents[1] / "meeting_review"))
+    from keep import Keeper
+
+    monkeypatch.setattr(Hunted, "bars", lambda self: [(0.48, 0.3, 0.52, 0.31)] if self.at is not None else [])  # fmt: skip
+    keep = Keeper(tmp_path / ".dev-data" / "meetings", run="r")
+    w, _, s = _hunted(tmp_path, monkeypatch, 2, meetings=keep)
+    assert keep.close() >= 1 and s["survival"]["fighting"] is False
+    row = json.loads(next((tmp_path / ".dev-data").rglob("meeting.json")).read_text())
+    assert row["only_watching"] is True and len(row["pictures"]) >= 1
+    assert {act for act, _ in w.sent} <= {"drive", "hold", "key"}

@@ -106,9 +106,11 @@ def audit(calibration, pictures, labels, reader=None):
         raise InvalidAudit("Use an image folder and exact picture names in the labels.")
     bars, digits = [], []
     for name, path in sorted(files.items()):
-        image = cv2.imdecode(
-            np.frombuffer(path.read_bytes(), np.uint8), cv2.IMREAD_COLOR
-        )
+        try:
+            data = path.read_bytes()
+        except OSError:  # a dead link: Windows with Python 3.9 does not follow it above
+            raise InvalidAudit("A saved picture could not be opened.") from None
+        image = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
         if image is None:
             raise InvalidAudit("A saved picture could not be decoded.")
         if image.shape[1::-1] != cal.frame:

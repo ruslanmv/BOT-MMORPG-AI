@@ -85,6 +85,8 @@ health. Standing still, all 10 of 10 lost everything within 15 seconds. **Not tr
 sides 6 of 6 (60-70%), an archer that stands still 6 of 6 (80%). These enemies give up after a while, as most do near their camp. Not
 covered: enemies that never give up, bigger groups.
 
+More than 2 fights it wanted with **nobody there** keep fighting off too (set 2026-12-27, before any real meeting was judged).
+
 ### How the PC session records meeting reviews
 
 Only the owner or PC session can judge the private evidence. On that PC, compare the local recording with

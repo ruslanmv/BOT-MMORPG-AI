@@ -20,6 +20,7 @@ VIEW = 80.0  # degrees the picture shows from left to right: a guess, good enoug
 SMALL_BAR = 60 / 1280  # a level-3 hilichurl's bar is 50 of 1280 pixels wide (measured 2026-12-27); wider: not surely small
 HEAL_BELOW = 0.5
 CHECKED = HERE.parents[1] / ".dev-data" / "enemy_eyes" / "bars_checked.json"
+MOST_NOTHING = 2  # fights it wanted with nobody there; set 2026-12-27, before any real meeting was judged
 REVIEWS = CHECKED.with_name("meeting_reviews.jsonl")
 
 
@@ -31,6 +32,13 @@ def bars_checked(path=CHECKED) -> bool:
 
 
 MEETINGS, PROPOSED = 50, 10  # reviews needed, and how many of them must hold a proposed fight
+
+
+def fought_nothing() -> int:
+    """How often it wanted to fight although a person saw no enemy at all (meeting_review/review.py keeps these apart)."""
+    f = REVIEWS.with_name("meeting_reviews_other.jsonl")
+    rows = [json.loads(x) for x in f.read_text(encoding="utf-8-sig").splitlines() if x.strip()] if f.exists() else []
+    return sum(r["would_fight"] is not False and r["enemy"] == "none" for r in rows)
 
 
 def meetings_checked() -> bool:
@@ -54,6 +62,8 @@ def meetings_checked() -> bool:
                     return False
                 seen.add(key.strip())
                 proposed += row["would_fight"]
+        if fought_nothing() > MOST_NOTHING:
+            return False
     except (OSError, ValueError, KeyError, TypeError):
         return False
     return len(seen) >= MEETINGS and proposed >= PROPOSED
