@@ -2,7 +2,7 @@
 
     python devtools/windows_pc/play_delay.py [--presses 15] [--minutes 10] [--name "Elgato HD60 X"]
 
-The player opens a calm menu (the console's settings) and presses arrow down or up once a second. Ends by itself.
+The player opens a calm menu and presses right, left, right, left, once a second, so that every press moves the highlight. Ends by itself.
 Only reads the controller and the card; keeps times and numbers, no pictures."""
 
 from __future__ import annotations
@@ -21,6 +21,12 @@ W, H = 320, 180
 ARROWS = {"up", "down", "left", "right"}
 
 
+def moved(pic: np.ndarray, last: np.ndarray) -> float:
+    """How much the most changed small square of the picture changed: a menu's highlight is small, an average hides it."""
+    d = np.abs(pic - last).reshape(H // 10, 10, W // 10, 10)
+    return float(d.mean(axis=(1, 3)).max())
+
+
 def delays(presses: list, times: list, change: list, window: float = 0.8) -> dict:
     """The wait between each press and the first clear change of the picture. Only presses after a calm moment count."""
     t, c = np.asarray(times, float), np.asarray(change, float)
@@ -30,12 +36,14 @@ def delays(presses: list, times: list, change: list, window: float = 0.8) -> dic
         if len(before) < 5 or not len(after) or t[-1] < p + window:
             continue
         top = c[after].max()
-        if top < 0.05:
+        if top < 3:
             nothing += 1
         elif before.max() > 0.25 * top:
             busy += 1
         else:
-            waits.append(float(t[after[np.argmax(c[after] > 0.5 * top)]] - p))
+            waits.append(
+                float(t[after[np.argmax(c[after] > max(3, 3 * before.max()))]] - p)
+            )
     out = {"presses": len(presses), "used": len(waits), "picture_was_busy": busy, "picture_did_not_change": nothing}  # fmt: skip
     if waits:
         mid = float(np.median(waits))
@@ -80,7 +88,7 @@ def main() -> int:
                 ear.start()
                 print("ready: press the arrows now", flush=True)
             times.append(now)
-            change.append(0.0 if last is None else float(np.abs(pic - last).mean()))
+            change.append(0.0 if last is None else moved(pic, last))
             last = pic
             if done_at is None and len(presses) >= a.presses:
                 done_at = now
