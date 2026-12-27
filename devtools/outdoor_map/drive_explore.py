@@ -386,7 +386,17 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     % 360
                 )
                 cam = (read + compass.fix()) % 360
-                best = ex.choose(crop, pos, cov, cam, way, aim, stuck, walls)
+                best = ex.choose(
+                    crop,
+                    pos,
+                    cov,
+                    cam,
+                    way,
+                    aim,
+                    stuck,
+                    walls,
+                    boxed=now - last_new > 60,
+                )
                 if best is None:
                     send("drive", keys=[], seconds=0.1)
                     why_stop = "water close by on every way"
