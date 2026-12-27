@@ -21,6 +21,11 @@ network. Looking at the misses showed why the measure itself was wrong: the labe
 forests that was often another one. So twelve **practice-test worlds, 63301-63312**, are recorded exactly like the test, with the game's answer for each chest. They choose between
 the pairs (n1 + n2, n3 + n4, all four) and set the limit. The game's answers are used for choosing here, still never for training. Then the test, once.
 
+**The practice test (12 worlds, 503 chests in view, 728 pictures without; test still closed):** all four networks together find 77 % at 3 % false alarms, but set on six worlds and
+tried on the others both rules held in only half of the draws. Far chests are the weak part: 85 % found at 6 to 12 metres, 66 % at 20 to 30, where a chest is about 10 pixels
+wide. **Next, decided before it is tried:** n3 and n4 go on learning with the picture enlarged 1.5 and 2 times (n5, n6), and also from the 18 earlier choosing worlds, since the
+practice-test worlds now do the choosing. The test is opened when both rules hold in at least 80 % of the draws; otherwise this trial is reported as not good enough.
+
 `fov` is the width of the game's view in degrees. For Genshin it must be measured once on the PC: turn the camera by a known angle and see how far a distant point moves.
 
 ## The rule for the Luanti trial (written 2026-12-27, before any picture)

@@ -84,9 +84,33 @@ def test_joined_chest_networks_are_the_mean(tmp_path):
     pytest.importorskip("torchvision")
     import chest_net as cn
 
-    a, b = cn.ChestNet().eval(), cn.ChestNet().eval()
+    a, b = cn.ChestNet().eval(), cn.ChestNet(scale=1.5).eval()
     x = torch.randint(0, 255, (2, 3, 256, 640), dtype=torch.uint8)
     f = tmp_path / "j.pt"
-    torch.save({"joined": [a.state_dict(), b.state_dict()], "limit": 0.4}, f)
+    torch.save(
+        {
+            "joined": [{"state": m.state_dict(), "scale": m.scale} for m in (a, b)],
+            "limit": 0.4,
+        },
+        f,
+    )
     models, limit = cn.load(f)
     assert limit == 0.4 and np.allclose(cn.together(models, x), (cn.judge(a, x) + cn.judge(b, x)) / 2, atol=1e-5)  # fmt: skip
+
+
+def test_pieces_keep_the_whole_stretch_of_a_chest():
+    torch = pytest.importorskip("torch")
+    pytest.importorskip("torchvision")
+    import chest_net as cn
+
+    g = torch.Generator().manual_seed(0)
+    x = torch.zeros((30, 3, 256, 640), dtype=torch.uint8)
+    may = torch.zeros(30, cn.COLS)
+    may[:10, 13:16] = 1
+    may[10:20, 2:14] = 1  # wider than the piece: no promise
+    x[:10, :, :, 13 * 40 : 16 * 40] = 200
+    there = torch.arange(30) < 20
+    a, m, t = cn.pieces(x, may, there, 8, g)
+    assert a.shape == (30, 3, 256, 320) and t.tolist() == [True] * 10 + [False] * 20
+    assert (m[:10].sum(1) == 3).all()
+    assert ((a[:10, 0, 0].reshape(10, 8, 40).float().mean(2) == 200) == (m[:10] == 1)).all()  # fmt: skip

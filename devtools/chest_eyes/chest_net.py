@@ -31,8 +31,9 @@ NEAR_M, FAR_M = 6.0, 30.0
 
 
 class ChestNet(nn.Module):
-    def __init__(self, pretrained: bool = False):
+    def __init__(self, pretrained: bool = False, scale: float = 1.0):
         super().__init__()
+        self.scale = scale  # a chest 25 metres away is 10 pixels wide: enlarged, the network sees more of it
         from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
 
         w = MobileNet_V3_Small_Weights.DEFAULT if pretrained else None
@@ -46,11 +47,14 @@ class ChestNet(nn.Module):
         self.register_buffer("std", torch.tensor((0.229, 0.224, 0.225)).view(1, 3, 1, 1))  # fmt: skip
 
     def forward(self, x):
-        """uint8 RGB (N, 3, 256, 640) -> how much a chest is in each column (N, 16), before the sigmoid."""
-        c = self.fine((x.float() / 255 - self.mean) / self.std)
+        """uint8 RGB (N, 3, 256, 640) -> how much a chest is in each column (N, 16), before the sigmoid. A narrower piece has fewer columns."""
+        cols, x = x.shape[3] * COLS // W, x.float()
+        if self.scale != 1:
+            x = nn.functional.interpolate(x, scale_factor=self.scale, mode="bilinear", align_corners=False)  # fmt: skip
+        c = self.fine((x / 255 - self.mean) / self.std)
         d = self.deep(c)
         up = nn.functional.interpolate(self.b(d), c.shape[2:], mode="bilinear", align_corners=False)  # fmt: skip
-        return nn.functional.adaptive_max_pool2d(self.head(self.a(c) + up), (1, COLS))[:, 0, 0]  # fmt: skip
+        return nn.functional.adaptive_max_pool2d(self.head(self.a(c) + up), (1, cols))[:, 0, 0]  # fmt: skip
 
 
 def folders(data, worlds: str) -> list:
@@ -106,6 +110,22 @@ def varied(x, may, g):
     return torch.roll(x, dy, 2).clamp(0, 255), may
 
 
+def pieces(x, may, there, cols: int, g):
+    """A piece of each picture, ``cols`` columns wide: with the whole stretch where the chest may be, or without a promise that it is there."""
+    out, m, t, px = [], [], there.clone(), W // COLS
+    for i in range(len(x)):
+        k = torch.nonzero(may[i])[:, 0]
+        lo, hi = 0, COLS - cols
+        if there[i] and int(k[-1] - k[0]) < cols:
+            lo, hi = max(0, int(k[-1]) - cols + 1), min(COLS - cols, int(k[0]))
+        elif there[i]:
+            t[i] = False
+        a = int(torch.randint(lo, hi + 1, (1,), generator=g))
+        out.append(x[i, :, :, a * px : (a + cols) * px])
+        m.append(may[i, a : a + cols])
+    return torch.stack(out), torch.stack(m), t
+
+
 @torch.no_grad()
 def judge(m, x) -> np.ndarray:
     m.eval()
@@ -126,7 +146,9 @@ def train(a) -> None:
     x, may, there = learned(a.data, a.train)
     cx, cm, ct = learned(a.data, a.choose)
     print(json.dumps({"train": len(x), "chest": int(there.sum()), "choose": len(cx)}), flush=True)  # fmt: skip
-    m = ChestNet(pretrained=True)
+    m = ChestNet(pretrained=not a.start, scale=a.scale)
+    if a.start:
+        m.load_state_dict(load(a.start)[0][0].state_dict())
     old = [*m.fine.parameters(), *m.deep.parameters()]
     new = [*m.a.parameters(), *m.b.parameters(), *m.head.parameters()]
     opt = torch.optim.AdamW([{"params": old, "lr": a.lr / 5}, {"params": new, "lr": a.lr}], weight_decay=0.02)  # fmt: skip
@@ -139,8 +161,11 @@ def train(a) -> None:
         t, order, total = time.time(), torch.randperm(len(x), generator=g), 0.0
         for i in range(steps):
             k = order[i * a.batch : (i + 1) * a.batch]
-            xx, mm = varied(x[k], may[k], g)
-            loss = loss_of(m(xx), mm, there[k])
+            xx, mm, tt = x[k], may[k], there[k]
+            if a.piece < COLS:
+                xx, mm, tt = pieces(xx, mm, tt, a.piece, g)
+            xx, mm = varied(xx, mm, g)
+            loss = loss_of(m(xx), mm, tt)
             opt.zero_grad()
             loss.backward()
             opt.step()
@@ -150,7 +175,7 @@ def train(a) -> None:
         print(json.dumps({"epoch": e, "loss": round(total / steps, 3), **n, "s": round(time.time() - t)}), flush=True)  # fmt: skip
         if (n["pointed_right"],) > best:
             best = (n["pointed_right"],)
-            torch.save({"state": m.state_dict(), "limit": n["limit"], "choose": n, "epoch": e}, out / "chest_net.pt")  # fmt: skip
+            torch.save({"state": m.state_dict(), "scale": m.scale, "limit": n["limit"], "choose": n, "epoch": e}, out / "chest_net.pt")  # fmt: skip
 
 
 def score(p, rows, limit: float, fov: float) -> dict:
@@ -174,9 +199,9 @@ def load(weights):
     """One network or several joined, and the limit."""
     d = torch.load(weights, map_location="cpu", weights_only=True)
     out = []
-    for state in d.get("joined") or [d["state"]]:
-        m = ChestNet()
-        m.load_state_dict(state)
+    for one in d.get("joined") or [d]:
+        m = ChestNet(scale=one.get("scale", 1.0))
+        m.load_state_dict(one["state"])
         out.append(m)
     return out, d["limit"]
 
@@ -202,7 +227,7 @@ def join(a) -> None:
         limit, me = rough(p[w != k], may[w != k], there[w != k])["limit"], w == k
         left.append(float((p[me & ~there].max(1) > limit).mean()))
     print(json.dumps({"networks": len(models), **n, "false_on_a_new_world": {"mean": round(float(np.mean(left)), 3), "worst": round(max(left), 3)}}))  # fmt: skip
-    torch.save({"joined": [m.state_dict() for m in models], "limit": n["limit"], "choose": n}, a.out)  # fmt: skip
+    torch.save({"joined": [{"state": m.state_dict(), "scale": m.scale} for m in models], "limit": n["limit"], "choose": n}, a.out)  # fmt: skip
 
 
 def test(a) -> None:
@@ -240,6 +265,11 @@ def main() -> None:
     t.add_argument("--batch", type=int, default=16)
     t.add_argument("--lr", type=float, default=2e-3)
     t.add_argument("--seed", type=int, default=0)
+    t.add_argument("--scale", type=float, default=1.0)
+    t.add_argument(
+        "--piece", type=int, default=COLS, help="columns per training picture"
+    )
+    t.add_argument("--start", help="go on from these weights")
     j = sub.add_parser("join")
     j.add_argument("--weights", nargs="+", required=True)
     for k in ("--data", "--choose", "--out"):
