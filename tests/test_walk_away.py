@@ -80,3 +80,17 @@ def test_water_walls_and_no_way_out():
     assert len(set(held)) == len(held)  # it did not move: never the same way twice
     assert "no free way" in _go([0.8], free=[])[0]["why"]
     assert "refused" in _go([0.8], hold=lambda w: {"ok": False, "error": "x"})[0]["why"]
+
+
+def test_it_does_not_wait_for_the_level_while_it_is_being_hit():
+    import leave
+
+    for hits, longest in ((True, 0.7), (False, leave.READ_S + 0.3)):
+        t = [0.0]
+
+        def look(hits=hits, t=t):
+            hp = 0.9 - (0.1 * t[0] if hits else 0.0)
+            return {"health": hp, "walking": True, "bars": [0.0], "pos": None}
+
+        leave.face(look, lambda *a, **k: {"ok": True}, lambda t=t: t[0], lambda s, t=t: t.__setitem__(0, t[0] + s), lambda: 0.0, lambda: None)  # fmt: skip
+        assert t[0] <= longest and (hits or t[0] >= leave.READ_S - 0.3)

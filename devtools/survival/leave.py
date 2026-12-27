@@ -124,7 +124,8 @@ def leave(look, go, let_go, clock, sleep, pos, visited, free_ways, longest=LONGE
 
 
 def face(look, send, clock, sleep, camera, level) -> dict:
-    """Turn until the enemy is in sight (it is often behind the camera), then wait a moment for its level. The last look."""
+    """Turn until the enemy is in sight (it is often behind the camera), then wait a moment for its level, but not while
+    it hits: health lower on two looks in a row ends the wait. The last look."""
     s = look()
     for _ in range(5):  # all the way round: the picture shows about 80 degrees
         if s["bars"] or not s["walking"]:
@@ -132,13 +133,16 @@ def face(look, send, clock, sleep, camera, level) -> dict:
         send("mouse", dx=round(70 * COUNTS), dy=0, why="explore: hit, where is the enemy?")
         sleep(0.3)
         s = look()
-    start = clock()
-    while s["bars"] and s["walking"] and level() is None and clock() - start < READ_S:
+    start, hp0, low = clock(), s["health"], 0
+    while s["bars"] and s["walking"] and level() is None and clock() - start < READ_S and low < 2:
         side = min(((b - camera() + 180) % 360 - 180 for b in s["bars"]), key=abs)
         if abs(side) > 15:
             send("mouse", dx=round(side * COUNTS), dy=0, why="explore: look at the enemy")
         sleep(0.2)
         s = look()
+        if s["health"] is not None:
+            low = low + 1 if hp0 is not None and s["health"] < hp0 - 0.025 else 0
+            hp0 = s["health"] if hp0 is None else hp0
     return s
 
 

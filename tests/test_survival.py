@@ -333,6 +333,38 @@ def test_healing_only_in_peace_and_not_forever(tmp_path):
     assert g.live.healer is None
 
 
+@pytest.mark.parametrize("sign", ["bar", "loss", "one bad reading"])
+def test_healing_stops_when_something_attacks(tmp_path, sign):
+    """The owner, 2026-12-27: do not stand there frozen while they are attacking you. Healing took up to 7 seconds without a look."""
+    g = Game(tmp_path, health=0.4, healer=4)
+    g.t = 100.0
+    g.go(picture(), 20)
+    looks = [0]
+
+    def now():
+        looks[0] += 1
+        if sign == "loss" and looks[0] >= 4:
+            g.hp = 0.3
+        if sign == "one bad reading":
+            g.hp = 0.3 if looks[0] == 4 else 0.4
+        return picture((700, 50)) if sign == "bar" and looks[0] >= 4 else picture()
+
+    done = g.live.heal(g.send, lambda s: None, now, g.t)
+    keys = [k["name"] for a, k in g.sent if a == "key"]
+    if sign == "one bad reading":
+        assert keys == ["4", "e", "q", "1"]
+        return
+    assert (
+        done is None and keys == ["4", "1"] and looks[0] <= 6
+    )  # back within half a second
+    assert g.live.count["heals"] == 0 and g.live.count["heals_stopped"] == 1
+    assert not g.live.may_heal(0.4, g.t + 4) and g.live.healer == 4
+    g.hp = 0.4
+    g.t += 9
+    g.go(picture(), 3)
+    assert g.live.may_heal(0.4, g.t)  # calm again: it may try again
+
+
 def test_the_check_of_the_bar_finder_wants_enough_pictures(tmp_path):
     import healthbar
 
