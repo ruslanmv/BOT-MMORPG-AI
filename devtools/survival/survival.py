@@ -38,6 +38,9 @@ class Seen:
     loading: bool = False
 
 
+OUT_OF_REACH = "out of reach and harmless: left alone for a while"
+
+
 @dataclass
 class Limits:
     fight_allowed: bool = False  # the owner switches fighting on, for this run
@@ -50,6 +53,8 @@ class Limits:
     looks: int = 3  # the same answer on so many looks before a fight
     look_s: float = 3.0  # standing still to look; not sure by then: walk around
     fight_s: float = 25.0
+    harmless_s: float = 10.0  # so long without losing anything and without an end: out of reach (behind a rock), leave it
+    ignore_s: float = 45.0
     escape_s: float = 8.0
     calm_s: float = 5.0  # nothing seen and nothing lost for so long: explore again
     rest_s: float = 60.0  # after running away or a long fight: no new fight
@@ -91,6 +96,7 @@ class Survival:
         self.health = deque()  # (t, steady health) of the last 3 seconds
         self.raw = deque(maxlen=3)
         self.at_start = (1.0, 1)
+        self.last_fight = ""  # won, left, or no contact
 
     def dangers(self, s: Seen, near: List[Enemy]) -> List[str]:
         """Every reason against a fight, in plain words."""
@@ -123,9 +129,13 @@ class Survival:
         if self.mode == FIGHT and mode != FIGHT:
             h0, n = self.at_start
             won = mode in (EXPLORE, AVOID)
-            self.mem.add(h0 - (s.health if s.health is not None else 0.0), n, won)
-            if not won:
-                self.rest_until = s.t + self.lim.rest_s
+            if why == OUT_OF_REACH:  # it proves nothing about what a fight costs
+                self.last_fight, self.rest_until = "no contact", s.t + self.lim.ignore_s
+            else:
+                self.last_fight = "won" if won else "left"
+                self.mem.add(h0 - (s.health if s.health is not None else 0.0), n, won)
+                if not won:
+                    self.rest_until = s.t + self.lim.rest_s
         if mode != self.mode:
             self.since = s.t
         self.mode, self.why = mode, why
@@ -188,6 +198,9 @@ class Survival:
         if not s.walking and self.mode != FIGHT:
             return self._go(s, self.mode, "not walking: the explorer decides")
         if self.mode == FIGHT:
+            unhurt = self.last_loss < self.since and s.health is not None and s.health >= self.at_start[0] - L.hit
+            if near and unhurt and s.t - self.since > L.harmless_s:
+                return self._go(s, AVOID, OUT_OF_REACH)
             if near or s.t - self.last_enemy < 2.0:
                 return self._go(s, FIGHT, "every check says yes")
             return self._go(s, EXPLORE, "nobody left")

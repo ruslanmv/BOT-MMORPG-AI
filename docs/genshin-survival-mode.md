@@ -64,3 +64,11 @@ One run, 2026-12-27, 100 made-up walks: **passed** (rule 1 yes, rule 2 yes, rule
 5. Not solved yet: which character is out, who has fainted, food for healing, cliffs, enemies that shoot from far away.
 
 Single player only, only on the owner's PC. The game's rules forbid bots, so the account can be banned; that stays the owner's decision.
+
+## Changes after the test (2026-12-27, from real fights on the owner's PC)
+- **Turn and step closer.** Hitting from afar never beat a slime behind a rock (7 tries of 8 s). Now it turns towards the bar and steps closer
+  before each hit, unless water or a known wall is there. The PC session won 6 of 6 fights this way with its own older code.
+- **Out of reach and harmless.** After 10 s without losing anything and without an end, the enemy is left alone for 45 s. Such a fight
+  teaches nothing about costs; before, it counted as an expensive loss and could have stopped all later fights.
+- Checked again on 100 new made-up walks (9401-9500): 0 fainted, 99 arrived, 1 stopped to heal or ask, 400 fights, 359 won, 10 wrong ones.
+  "Always fight" on the same walks: 15 fainted. Enemies out of reach do not exist in that arena, so it shows only that nothing got worse.

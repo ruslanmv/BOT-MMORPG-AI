@@ -260,3 +260,33 @@ def test_pictures_are_sorted_by_the_numbers_a_person_wrote_down(tmp_path):
     assert healthbar.sort(src, "3-4", "1", tmp_path / "out") == {"bar": 2, "no-bar": 11}
     with pytest.raises(SystemExit):
         healthbar.sort(src, "15", "", tmp_path / "out")
+
+
+def test_it_turns_to_the_enemy_and_steps_closer_but_not_into_water(tmp_path):
+    def acts(name, x, **kw):
+        (tmp_path / name).mkdir()
+        g = Game(tmp_path / name, fight=True, checked=True, **kw)
+        assert g.go(picture((x, 50))) == sv.FIGHT
+        return g.sent
+
+    right = acts("right", 940)
+    turns = [kw["dx"] for a, kw in right if a == "mouse"]
+    assert turns and all(300 < dx < 350 for dx in turns)
+    assert ("hold", "w") in [(a, kw.get("keys")) for a, kw in right]
+    ahead = acts("ahead", 615)
+    assert "mouse" not in [a for a, _ in ahead] and "hold" in [a for a, _ in ahead]
+    assert "hold" not in [a for a, _ in acts("water", 615, water=(0,))]
+
+
+def test_an_enemy_out_of_reach_is_left_alone_and_teaches_nothing(tmp_path):
+    g = Game(tmp_path, fight=True, checked=True)
+    im = picture((615, 50))
+    assert g.go(im, 20) == sv.FIGHT
+    assert g.go(im, 20) == sv.AVOID  # more than 10 seconds, nothing lost, nobody beaten
+    assert (
+        g.live.mem.costs == []
+        and g.live.count["no contact"] == 1
+        and g.live.count["won"] == 0
+    )
+    assert g.go(im, 60) == sv.AVOID  # not again at once
+    assert g.go(im, 80) == sv.FIGHT  # after a while it may try again
