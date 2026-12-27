@@ -52,7 +52,9 @@ def _permissions():
     name = "botmmo_game_permissions"
     if name in sys.modules:
         return sys.modules[name]
-    spec = importlib.util.spec_from_file_location(name, REPO / "src/bot_mmorpg/config/game_permissions.py")
+    spec = importlib.util.spec_from_file_location(
+        name, REPO / "src/bot_mmorpg/config/game_permissions.py"
+    )
     mod = importlib.util.module_from_spec(spec)
     sys.modules[name] = mod  # dataclasses look their module up here
     spec.loader.exec_module(mod)
@@ -66,11 +68,22 @@ def load_policy(path: Path = POLICY_FILE) -> dict:
     rules = gp.load()
     p["_gp"], p["_rules"] = gp, rules
     p["_private"] = {e.lower() for e in p.get("private", [])}
-    p["_capture"], p["_input"], p["_owner_only"], p["_never"], p["_levels"] = {}, {}, set(), set(), {}
+    p["_capture"], p["_input"], p["_owner_only"], p["_never"], p["_levels"] = (
+        {},
+        {},
+        set(),
+        set(),
+        {},
+    )
     for gid in rules["games"]:
         perms = gp.for_game(gid, rules)
         g = rules["games"][gid]
-        info = {"game": g.get("name", gid), "game_id": gid, "scope": g.get("scope", ""), "why": g.get("why", "")}
+        info = {
+            "game": g.get("name", gid),
+            "game_id": gid,
+            "scope": g.get("scope", ""),
+            "why": g.get("why", ""),
+        }
         for exe in g.get("executables", []):
             e = exe.lower()
             rec, ex = perms["record"].level, perms["execute"].level
@@ -88,7 +101,11 @@ def load_policy(path: Path = POLICY_FILE) -> dict:
 
 def owner_games() -> set:
     """The games the owner allowed on this PC: BOTMMO_PC_GAMES=a.exe,b.exe or * (every window that is not private)."""
-    return {g.strip().lower() for g in os.environ.get("BOTMMO_PC_GAMES", "").split(",") if g.strip()}
+    return {
+        g.strip().lower()
+        for g in os.environ.get("BOTMMO_PC_GAMES", "").split(",")
+        if g.strip()
+    }
 
 
 def check(exe: str, action: str, policy: dict | None = None) -> dict:
@@ -98,8 +115,12 @@ def check(exe: str, action: str, policy: dict | None = None) -> dict:
     policy = policy or load_policy()
     e = Path(exe).name.lower()
     if e in policy["_private"]:
-        raise ControlError(f"{e} is a private app (policy.json 'private'): it is never seen or driven")
-    rec, ex, info = policy["_levels"].get(e, ("ask", "ask", {"game": e, "game_id": None, "scope": "", "why": ""}))
+        raise ControlError(
+            f"{e} is a private app (policy.json 'private'): it is never seen or driven"
+        )
+    rec, ex, info = policy["_levels"].get(
+        e, ("ask", "ask", {"game": e, "game_id": None, "scope": "", "why": ""})
+    )
     level = rec if action == "capture" else ex
     ability = "record" if action == "capture" else "execute"
     mine = owner_games()
@@ -114,10 +135,18 @@ def check(exe: str, action: str, policy: dict | None = None) -> dict:
     if level == "ask" and not (named or star):
         if action == "capture":
             raise ControlError(f"{e} is not a listed game window; the owner adds a game on this PC with BOTMMO_PC_GAMES={e}")  # fmt: skip
-        raise ControlError(f"{e} may not receive input; the owner allows it on this PC with BOTMMO_PC_GAMES={e}")
+        raise ControlError(
+            f"{e} may not receive input; the owner allows it on this PC with BOTMMO_PC_GAMES={e}"
+        )
     if action == "input" and os.environ.get("BOTMMO_PC_CONTROL") != "1":
-        raise ControlError("input is off: the owner switches it on with BOTMMO_PC_CONTROL=1 on this PC")
-    return {**info, "scope": info.get("scope") or ("owner's choice (BOTMMO_PC_GAMES)" if level != "yes" else "")}
+        raise ControlError(
+            "input is off: the owner switches it on with BOTMMO_PC_CONTROL=1 on this PC"
+        )
+    return {
+        **info,
+        "scope": info.get("scope")
+        or ("owner's choice (BOTMMO_PC_GAMES)" if level != "yes" else ""),
+    }
 
 
 def audit(entry: dict) -> None:

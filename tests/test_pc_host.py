@@ -15,7 +15,7 @@ spec.loader.exec_module(h)
 
 
 def test_only_known_steps_and_short_holds():
-    assert set(h.STEPS) == {"key", "hold", "mouse", "move_window", "drive"}
+    assert set(h.STEPS) == {"key", "hold", "mouse", "move_window", "drive", "click"}
     assert h.LONGEST_HOLD <= 5
 
 
@@ -170,6 +170,30 @@ def test_a_drive_is_never_longer_than_the_limit_and_stop_lets_go():
     d.drive(["s"], 1.0, now=10.0)
     d.drive([], 1.0, now=10.1)  # nothing held any more
     assert log[-1] == ("up", "s") and d.held == []
+
+
+def test_half_written_answers_are_read_again(tmp_path, monkeypatch):
+    """2026-12-27: the explorer read an answer while the helper was still writing it (an empty file) and crashed."""
+    import threading
+    import time
+
+    monkeypatch.setattr(h, "QUEUE", tmp_path)
+    (tmp_path / "ready.json").write_text("{}")
+
+    def helper():
+        for _ in range(400):
+            jobs = list(tmp_path.glob("*.step.json"))
+            if jobs:
+                s = json.loads(jobs[0].read_text())
+                done = tmp_path / f"{s['id']}.done.json"
+                done.write_text("")  # being written ...
+                time.sleep(0.1)
+                done.write_text(json.dumps({"ok": True}))  # ... and finished
+                return
+            time.sleep(0.005)
+
+    threading.Thread(target=helper).start()
+    assert h.send("drive", keys=["w"], seconds=1.0) == {"ok": True}
 
 
 def test_driven_keys_never_land_in_another_window():

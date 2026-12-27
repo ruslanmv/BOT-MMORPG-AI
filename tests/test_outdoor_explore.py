@@ -197,6 +197,131 @@ def test_a_target_beyond_water_is_never_chosen_and_land_is_used_without_a_road()
     )  # a given-up target is avoided, another is found
 
 
+def test_the_continuous_explorer_starts_and_turns_compass_ways_into_keys():
+    import subprocess
+
+    import drive_explore as de
+
+    assert (
+        de.keys_for(90, 90) == "w"
+        and de.keys_for(0, 90) == "a"
+        and de.keys_for(180, 0) == "s"
+    )
+    f = (
+        Path(__file__).resolve().parents[1]
+        / "devtools"
+        / "outdoor_map"
+        / "drive_explore.py"
+    )
+    r = subprocess.run(
+        [sys.executable, str(f), "--help"], capture_output=True, text=True, timeout=60
+    )
+    assert r.returncode == 0 and "--seconds" in r.stdout
+    assert de.DRIVE_S <= 1.5  # never longer than the helper allows
+
+
+def test_an_error_during_a_run_still_saves_the_memory_and_the_summary(tmp_path):
+    """2026-12-27: a crash at the end of a run lost its summary and its memory."""
+    import types
+
+    import calibrate
+    import drive_explore as de
+    import synth
+
+    area, rng = synth.Area(1), np.random.default_rng(3)
+    full = area.full(area.nodes[(2, 1)], 0.0, "lower", rng)
+    cal = calibrate.Calibration(
+        "t",
+        (full.shape[1], full.shape[0]),
+        (24 + 96, 18 + 96, 90.0),
+        238.0,
+        confirmed=True,
+    )
+
+    class Stream:
+        def latest(self, fresh=True):
+            return full
+
+    def send(action, **kw):
+        if action == "drive" and kw.get("keys"):
+            raise RuntimeError("the helper went away")
+        return {"ok": True}
+
+    a = types.SimpleNamespace(seconds=5, out=tmp_path, memory=str(tmp_path / "mem"))
+    r = de.run(a, cal, send, Stream())
+    assert (
+        r["stopped"].startswith("error: RuntimeError")
+        and (tmp_path / "mem.npz").exists()
+        and (tmp_path / "mem.json").exists()
+    )
+
+
+def _fight_setup(healths):
+    import calibrate
+    import drive_explore as de
+
+    pics = []
+    for hp in healths:
+        im = np.full((720, 1280, 3), (90, 140, 60), np.uint8)
+        x1 = 538 + int(204 * hp)
+        cv2.rectangle(
+            im, (538, 669), (x1, 676), (60, 230, 150), -1
+        )  # lime health fill (BGR)
+        pics.append(im)
+    cal = calibrate.Calibration("t", (1280, 720), (113, 82, 67), 100.0, confirmed=True, status={"health": [538 / 1280, 668 / 720, 742 / 1280, 677 / 720]})  # fmt: skip
+
+    class Stream:
+        i = 0
+
+        def latest(self, fresh=True):
+            Stream.i = min(Stream.i + 1, len(pics) - 1)
+            return pics[Stream.i]
+
+    sent = []
+    ref = cv2.cvtColor(
+        pics[0][int(720 * 0.88) : int(720 * 0.97), int(1280 * 0.88) : int(1280 * 0.97)],
+        cv2.COLOR_BGR2GRAY,
+    )
+    return (
+        de,
+        cal,
+        (lambda act, **kw: sent.append((act, kw)) or {"ok": True}),
+        Stream(),
+        ref,
+        sent,
+    )
+
+
+def test_a_fight_ends_when_nothing_more_happens(tmp_path, monkeypatch):
+    import time
+
+    monkeypatch.setattr(time, "sleep", lambda s: None)
+    de, cal, send, stream, ref, sent = _fight_setup([0.6] * 20)
+    r = de.fight(cal, send, stream, ref, [], 0.6, tmp_path)
+    assert r["outcome"] == "cleared" and sum(a == "click" for a, _ in sent) <= 6
+
+
+def test_losing_health_fast_means_walking_away(tmp_path, monkeypatch):
+    import time
+
+    monkeypatch.setattr(time, "sleep", lambda s: None)
+    de, cal, send, stream, ref, sent = _fight_setup([0.6, 0.55, 0.48, 0.42, 0.36])
+    r = de.fight(cal, send, stream, ref, [(900, 300, 50, 5)], 0.6, tmp_path)
+    assert r["outcome"] == "retreated" and any(a == "hold" for a, _ in sent)
+
+
+def test_healing_switches_to_the_healer_and_back(monkeypatch):
+    import time
+
+    import drive_explore as de
+
+    monkeypatch.setattr(time, "sleep", lambda s: None)
+    sent = []
+    de.heal(lambda act, **kw: sent.append((act, kw.get("name"))) or {"ok": True}, 4)
+    keys = [n for a, n in sent if a == "key"]
+    assert keys == ["4", "e", "q", "1"]
+
+
 def _guard(monkeypatch, hp, hud, crop, ref="walking keys"):
     monkeypatch.setattr(e, "health", lambda full, cal: next(hp))
     monkeypatch.setattr(e, "normal", lambda full, ref: next(hud))

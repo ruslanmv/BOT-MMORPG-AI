@@ -42,8 +42,18 @@ class Fake:
 
 def make(dataset_id, game_id, platform_id, labeled):
     c = lab.Collector()
-    c.start(datasets, dataset_id, ["forest", "river"], game_id, platform_id, Fake, "fake",
-            every_s=0.5, duration_s=75, sleep=lambda s: None)
+    c.start(
+        datasets,
+        dataset_id,
+        ["forest", "river"],
+        game_id,
+        platform_id,
+        Fake,
+        "fake",
+        every_s=0.5,
+        duration_s=75,
+        sleep=lambda s: None,
+    )
     c._thread.join(30)
     for n, (ep, i) in enumerate(lab.queue(datasets, dataset_id)[:labeled]):
         lab.set_label(datasets, dataset_id, ep, i, "forest" if n % 2 else "river")

@@ -20,7 +20,11 @@ try:  # ▶ Play for downloaded runnable packages (optional, like the real sidec
 
     _m = PlayManager(Path(root))
     app.include_router(
-        make_play_router(expected_token=token, manager=_m, packages=lambda: register_installed(_m, Path(root))),
+        make_play_router(
+            expected_token=token,
+            manager=_m,
+            packages=lambda: register_installed(_m, Path(root)),
+        ),
         prefix="/premium",
     )
 except Exception as e:  # noqa: BLE001

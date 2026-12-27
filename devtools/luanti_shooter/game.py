@@ -21,9 +21,18 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 # Luanti 5.8 or newer and the game "Block Assault" (setup.sh puts both in one folder; neither is bundled)
-HOME = Path(os.environ.get("SHOOTER_HOME", HERE.parents[1] / ".dev-data" / "luanti-shooter"))
+HOME = Path(
+    os.environ.get("SHOOTER_HOME", HERE.parents[1] / ".dev-data" / "luanti-shooter")
+)
 MINETEST = str(HOME / "luanti" / "root" / "usr" / "bin" / "luanti")
-MAPS = ["littletown", "village", "town", "medieval_town", "invaded_village", "csgo_map1"]
+MAPS = [
+    "littletown",
+    "village",
+    "town",
+    "medieval_town",
+    "invaded_village",
+    "csgo_map1",
+]
 
 
 class Game:

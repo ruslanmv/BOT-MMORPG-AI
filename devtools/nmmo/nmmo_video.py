@@ -46,7 +46,9 @@ def main(argv=None) -> int:
     row = logged(a.log, a.seed, a.parity, a.opponent)
 
     a.log, a.out = a.log.resolve(), a.out.resolve()
-    os.chdir(tempfile.mkdtemp(prefix="nmmo-"))  # nmmo writes generated maps into ./maps (as arena.py does)
+    os.chdir(
+        tempfile.mkdtemp(prefix="nmmo-")
+    )  # nmmo writes generated maps into ./maps (as arena.py does)
     import nmmo
     from PIL import Image, ImageDraw, ImageFont
 

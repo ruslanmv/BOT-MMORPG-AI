@@ -16,8 +16,18 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "src"))
 
-RULE = {"left": "turn_left", "right": "turn_right", "center": "shoot", "none": "turn_left"}
-BUTTONS = {"turn_left": [1, 0, 0], "turn_right": [0, 1, 0], "shoot": [0, 0, 1], "spin": [0, 1, 1]}
+RULE = {
+    "left": "turn_left",
+    "right": "turn_right",
+    "center": "shoot",
+    "none": "turn_left",
+}
+BUTTONS = {
+    "turn_left": [1, 0, 0],
+    "turn_right": [0, 1, 0],
+    "shoot": [0, 0, 1],
+    "spin": [0, 1, 1],
+}
 SKIP = 2
 
 
@@ -55,7 +65,9 @@ def main(argv=None) -> int:
     p.add_argument("--bundle")
     p.add_argument("--seeds", required=True)
     p.add_argument("--out", required=True)
-    p.add_argument("--video", help="save the first episode as an .mp4 (320x240, 17 fps)")
+    p.add_argument(
+        "--video", help="save the first episode as an .mp4 (320x240, 17 fps)"
+    )
     a = p.parse_args(argv)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -74,7 +86,12 @@ def main(argv=None) -> int:
         def decide(img):
             x = np.asarray(Image.fromarray(img).resize((w, h)))
             with torch.no_grad():
-                t = torch.from_numpy(x.copy()[None]).permute(0, 3, 1, 2).float().div(255)
+                t = (
+                    torch.from_numpy(x.copy()[None])
+                    .permute(0, 3, 1, 2)
+                    .float()
+                    .div(255)
+                )
                 pr = torch.softmax(model(t)[0], 0).tolist()
             k = int(max(range(len(pr)), key=pr.__getitem__))
             return {"class": classes[k], "confidence": round(pr[k], 4)}
@@ -105,11 +122,19 @@ def main(argv=None) -> int:
         import vizdoom as vzd
 
         kills = int(g.get_game_variable(vzd.GameVariable.KILLCOUNT))
-        res = {"seed": seed, "player": a.player, "kills": kills, "steps": steps, "died": bool(g.is_player_dead())}
+        res = {
+            "seed": seed,
+            "player": a.player,
+            "kills": kills,
+            "steps": steps,
+            "died": bool(g.is_player_dead()),
+        }
         g.close()
         if a.player == "hybrid":
             rows.append({"schema": "play-events.v1", "kind": "result", **res})
-            (out / f"play-events-{seed}.jsonl").write_text("".join(json.dumps(x) + "\n" for x in rows))
+            (out / f"play-events-{seed}.jsonl").write_text(
+                "".join(json.dumps(x) + "\n" for x in rows)
+            )
         results.append(res)
         print(json.dumps(res), flush=True)
         if frames:

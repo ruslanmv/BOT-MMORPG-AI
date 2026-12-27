@@ -127,3 +127,74 @@ def judge_step(
             else "stuck, but the view moves (turning, a fight, water?)"
         )
     return out
+
+
+def enemy_bars(full) -> list:
+    """Red health bars of enemies in the game picture: (x, y, w, h) in its pixels. Measured 2026-12-27 on Genshin: a
+    level-3 hilichurl's bar is about 50 x 5 pixels at 1280 wide, hue 0, saturation 165, full brightness. The HUD at the
+    edges is left out. Found on 1 of 1 pictures with an enemy, none on 4 without."""
+    h, w = full.shape[:2]
+    hsv = cv2.cvtColor(full, cv2.COLOR_BGR2HSV).astype(np.int16)
+    red = (
+        ((hsv[..., 0] <= 8) | (hsv[..., 0] >= 172))
+        & (hsv[..., 1] > 110)
+        & (hsv[..., 2] > 170)
+    ).astype(np.uint8)
+    red[: int(h * 0.12)] = 0
+    red[int(h * 0.85) :] = 0
+    red[:, int(w * 0.80) :] = 0
+    n, _, st, _ = cv2.connectedComponentsWithStats(red)
+    k = 1280 / w
+    return [tuple(int(v) for v in st[i][:4]) for i in range(1, n)
+            if 25 <= st[i][2] * k <= 90 and 2 <= st[i][3] * k <= 7 and st[i][4] >= 0.7 * st[i][2] * st[i][3]]  # fmt: skip
+
+
+def _key_template(size: int = 22):
+    """A white rounded key with a dark F: what the game draws next to an interaction (to be checked on real examples)."""
+    t = np.zeros((size + 8, size + 8), np.uint8)
+    cv2.rectangle(t, (4, 4), (size + 3, size + 3), 235, -1)
+    cv2.putText(
+        t, "F", (size // 2 - 3, size // 2 + 10), cv2.FONT_HERSHEY_SIMPLEX, 0.6, 30, 2
+    )
+    return t
+
+
+_KEY = _key_template()
+
+
+def f_prompt(full, threshold: float = 0.72):
+    """The F key of an interaction panel to the right of the middle: (x, y, score) in a 1280-wide frame, or None.
+    A first guess built before any real example was seen (2026-12-27); it only COLLECTS pictures, it presses nothing,
+    until it passes the test in AUTOLOOT.md."""
+    h, w = full.shape[:2]
+    k = 1280 / w
+    small = (
+        cv2.resize(full, (1280, round(h * k)), interpolation=cv2.INTER_AREA)
+        if w != 1280
+        else full
+    )
+    strip = cv2.cvtColor(
+        small[int(small.shape[0] * 0.35) : int(small.shape[0] * 0.72), 700:860],
+        cv2.COLOR_BGR2GRAY,
+    )
+    r = cv2.matchTemplate(strip, _KEY, cv2.TM_CCOEFF_NORMED)
+    _, best, _, at = cv2.minMaxLoc(r)
+    if best < threshold:
+        return None
+    return (
+        700 + at[0] + _KEY.shape[1] // 2,
+        int(small.shape[0] * 0.35) + at[1] + _KEY.shape[0] // 2,
+        round(float(best), 3),
+    )
+
+
+def prompt_crop(full, at):
+    """The panel row around a found key, for collecting examples (1280-wide frame)."""
+    h, w = full.shape[:2]
+    small = (
+        cv2.resize(full, (1280, round(h * 1280 / w)), interpolation=cv2.INTER_AREA)
+        if w != 1280
+        else full
+    )
+    x, y, _ = at
+    return small[max(0, y - 24) : y + 24, max(0, x - 20) : x + 300].copy()
