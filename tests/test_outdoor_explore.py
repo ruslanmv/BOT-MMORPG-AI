@@ -147,3 +147,29 @@ def test_the_script_really_starts():
         [sys.executable, str(f), "--help"], capture_output=True, text=True, timeout=60
     )
     assert r.returncode == 0 and "--calibration" in r.stdout and "--memory" in r.stdout
+
+
+def test_the_view_cone_and_the_sky_are_not_road():
+    """2026-12-27: the camera's light view cone and the sky around the minimap were taken for road."""
+    land = (30, 112, 100)  # BGR of Genshin's olive land: hue about 36
+    cone = (
+        60,
+        150,
+        140,
+    )  # the same land lightened by the view cone: hue still about 36
+    road = (110, 160, 160)  # the beige road: hue about 30
+    im = np.full((192, 192, 3), land, np.uint8)
+    cv2.ellipse(im, (96, 96), (70, 70), 0, -30, 30, cone, -1)
+    cv2.line(im, (96, 96), (96, 20), road, 5)
+    im[:6] = (230, 220, 210)  # pale sky above the disc
+    r, _ = e.colours(im)
+    assert r[60, 96] and not r[96, 150] and not r[2, 96]
+
+
+def test_the_players_arrow_is_not_water():
+    im = np.full((192, 192, 3), (30, 112, 100), np.uint8)
+    cv2.fillPoly(
+        im, [np.array([[96, 80], [86, 106], [106, 106]])], (230, 200, 40)
+    )  # the cyan arrow
+    _, w = e.colours(im)
+    assert not w.any()

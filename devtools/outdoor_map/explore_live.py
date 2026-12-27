@@ -41,13 +41,20 @@ WAYS = {
 }
 
 
+_DISC = np.zeros((192, 192), bool)
+_DISC[np.hypot(*np.mgrid[-96:96, -96:96] + 0.5) <= 80] = (
+    True  # inside the minimap only, never its border or the sky
+)
+
+
 def colours(crop):
+    """Road and water on the minimap. Measured 2026-12-27 on Genshin's minimap: a road has hue 27-33 (median 31), while
+    plain land AND the camera's light view cone have hue 35-38; the old rule (pale and bright) took the cone for a road,
+    so the explorer saw "road ahead" wherever the camera looked and walked into cliffs."""
     hsv = cv2.cvtColor(crop, cv2.COLOR_BGR2HSV).astype(int)
     h, s, v = hsv[..., 0], hsv[..., 1], hsv[..., 2]
-    water = (h > 85) & (h < 112) & (s > 70)
-    road = (
-        (s < 95) & (v > 135) & ~((s < 40) & (v > 215))
-    )  # light beige, not the white icons
+    water = (h > 85) & (h < 112) & (s > 70) & _DISC
+    road = (h >= 15) & (h <= 33) & (s >= 20) & (s <= 125) & (v > 120) & _DISC
     return road, water
 
 
