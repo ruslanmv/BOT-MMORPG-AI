@@ -149,3 +149,12 @@ def test_planned_games_page_keeps_its_art_by_title_when_rebuilt():
     assert "Original concept art" in page
     roadmap = public_roadmap.site_page(doc)
     assert 'href="planned.html"' in roadmap and roadmap.count("poster art") == 13
+
+
+def test_rebuilding_the_home_page_keeps_its_buttons():
+    import public_roadmap
+
+    section = public_roadmap.home_section(public_roadmap.build())
+    assert 'href="roadmap.html"' in section and 'href="benchmarks.html"' in section
+    home = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
+    assert section in home  # the page on disk is what a rebuild gives
