@@ -42,6 +42,7 @@ LONGEST_HOLD = 5.0
 LONGEST_DRIVE = (
     1.5  # "drive" keys are let go by the helper itself unless renewed within this time
 )
+MOST_TURN = 400  # mouse counts in one "drive": about 30 degrees
 QUIET_S = 20 * 60
 
 
@@ -187,6 +188,10 @@ def serve(exe: str) -> int:
                             keys, args.get("seconds", 1.0), time.monotonic()
                         ),
                     }
+                    turn = max(-MOST_TURN, min(MOST_TURN, int(args.get("turn") or 0)))
+                    if turn and driver.held:  # turn the camera while walking on
+                        control.mouse(exe, turn, 0, 0.08, "turn while walking")
+                        out["turned"] = turn
                 else:
                     driver.stop()  # any other step first lets go of driven keys
                     out = {"ok": True, **getattr(control, step["action"])(exe, **args)}

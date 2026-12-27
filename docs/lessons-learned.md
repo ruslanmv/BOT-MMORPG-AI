@@ -409,3 +409,6 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
 - **Count wrong decisions even inside a five-point error margin.** A synthetic 28.5% bar plus one nearby pixel read 31%,
   crossing the stop threshold. RapidOCR also skipped all eight tiny 9-pixel bars in one synthetic check.
   Compare [coverage and threshold errors](../devtools/outdoor_map/HEALTH_REVIEW.md) on the same human labels.
+
+- **"Cannot read it" is not "stop" when stopping is the danger** (2026-12-27, first live hit): 28 of 28 made-up chases passed because the made-up bar
+  was always readable. In the game it was not, and the character stood still beside the enemy. Give every sensor a made-up failure in the chase tests.

@@ -47,7 +47,13 @@ class World(pretend.World):
             return super().send(what, watch, **k)
         self.go(0.05)
         self.sent.append((what, k))
-        self.held, self.until = k["keys"] or (), self.t + min(1.5, k["seconds"])
+        self.held, self.until = (
+            (k["keys"] or "").replace("+shift", "") or (),
+            self.t + min(1.5, k["seconds"]),
+        )
+        if k.get("turn") and self.held and self.can_turn:
+            self.cam = (self.cam + k["turn"] / 13.3 * self.gain) % 360
+            return {"ok": True, "turned": k["turn"]}
         return {"ok": True}
 
 
@@ -253,16 +259,6 @@ def test_looks_for_the_chest_detector_are_kept_only_when_asked_for(
         detect, "prompt_crop", lambda full, at: np.zeros((48, 320, 3), np.uint8)
     )
     monkeypatch.setattr(detect, "prompt_kind", lambda row, kinds: "chest")
-    import looks
-
-    turned = (
-        looks.Looks.look
-    )  # the pretend camera stays north while it walks south-east
-    monkeypatch.setattr(
-        looks.Looks,
-        "look",
-        lambda self, now, full, cam, pos: turned(self, now, full, cam + 135, pos),
-    )
     _, s = _run(out, 1, 20, looks=80.0)
     rows = [json.loads(x) for x in (out / "looks" / "looks.jsonl").read_text().splitlines()]  # fmt: skip
     chests = [r for r in rows if r["label"] == "chest"]
@@ -621,3 +617,137 @@ def test_a_meeting_leaves_pictures_and_sends_no_extra_key(tmp_path, monkeypatch)
     row = json.loads(next((tmp_path / ".dev-data").rglob("meeting.json")).read_text())
     assert row["only_watching"] is True and len(row["pictures"]) >= 1
     assert {act for act, _ in w.sent} <= {"drive", "hold", "key"}
+
+
+class Fight(Hunted):
+    """The enemy can be beaten: ``hits`` clicks while it is in front and close. The fighter in slot 2 comes in with full health
+    and loses ``strong`` per hit. A red bar cannot be read (as in the first live run, 2026-12-27)."""
+
+    def __init__(self, w, hits=8, strong=0.05, **kw):
+        super().__init__(w, **{"speed": 1.6, "leash": 1e9, **kw})
+        self.left, self.strong, self.team, self.slot = hits, strong, {1: 1.0, 2: 1.0}, 1
+        send = w.send
+
+        def played(what, watch=None, **k):
+            r = send(what, watch, **k)
+            if what == "key" and k["name"] in "12":
+                self.team[self.slot], self.slot = self.hp, int(k["name"])
+                self.hp = self.team[self.slot]
+            if what == "click" and self.bars() and np.hypot(*(self.at - w.pos)) < 5:
+                self.left -= 1
+                if self.left <= 0:
+                    self.at, self.at_s = None, 1e9
+            return r
+
+        w.send = played
+
+    def tick(self):
+        before = self.hp
+        super().tick()
+        if self.hp < before and self.slot == 2:
+            self.hp = before - self.strong
+
+
+def _fight(tmp_path, monkeypatch, seed, level, mine=20, defend=2, **kw):
+    w = World(seed)
+    foe = Fight(w, **kw)
+
+    def latest(fresh=True, timeout=3.0):
+        w.go(0.1)
+        foe.tick()
+        full = np.zeros((1080, 1920, 3), np.uint8)
+        full[930:1070, 1660:1900] = 0 if w.swim else PLAIN
+        return full
+
+    def bar(_f):
+        b = GONE.copy()
+        if foe.hp > 0.33:
+            b[:, : round(200 * foe.hp)] = FULL[0, 0]
+        return {"health": b}
+
+    monkeypatch.setattr(de.live.healthbar, "find", lambda full: foe.bars())
+    cal = types.SimpleNamespace(crop=w.crop, boxes=bar, layout=None)
+    reader = types.SimpleNamespace(look=lambda *_: None, level=lambda now: level)
+    a = types.SimpleNamespace(memory=None, out=tmp_path, seconds=40, defend=defend, level=mine, reader=reader,
+                              book=tmp_path / "fights.jsonl")  # fmt: skip
+    s = de.run(a, cal, w.send, types.SimpleNamespace(latest=latest), clock=lambda: w.t, sleep=w.go)  # fmt: skip
+    return w, foe, s
+
+
+@pytest.mark.parametrize("seed", [1, 2, 3])
+def test_a_weak_enemy_is_fought_and_the_cost_is_learned(tmp_path, monkeypatch, seed):
+    w, foe, s = _fight(tmp_path, monkeypatch, seed, level=10)
+    r = s["walked_away"][-1]
+    assert r["plan"].startswith("fight: level 10") and r["away"] and foe.at is None
+    assert w.held == () and foe.hp > 0.4 and "fought back: nobody left" in s["stopped"]
+    row = json.loads((tmp_path / "fights.jsonl").read_text().splitlines()[0])
+    assert row["won"] and row["gap"] == -10 and row["enemies"] == 1
+
+
+@pytest.mark.parametrize("level", [None, 60])
+def test_an_unknown_or_far_stronger_enemy_means_running_first(tmp_path, monkeypatch, level):  # fmt: skip
+    w, foe, s = _fight(tmp_path, monkeypatch, 2, level=level)
+    r = s["walked_away"][-1]
+    assert r["plan"].startswith("run")
+    first_click = [i for i, (act, _) in enumerate(w.sent) if act == "click"][0]
+    ran = [k for act, k in w.sent[:first_click] if act == "drive" and "walk away" in k.get("why", "")]  # fmt: skip
+    assert len(ran) > 10 and "fought" in r  # it is faster: only then the last resort
+
+
+def test_without_the_switch_it_never_clicks(tmp_path, monkeypatch):
+    w, _, s = _fight(tmp_path, monkeypatch, 2, level=1, defend=0)
+    assert {act for act, _ in w.sent} <= {"drive", "hold", "key"}
+    assert "plan" not in s["walked_away"][-1]
+
+
+def test_a_fight_that_goes_badly_is_left(tmp_path, monkeypatch):
+    w, foe, s = _fight(tmp_path, monkeypatch, 3, level=10, hits=99, strong=0.2, speed=0.6, leash=14.0)  # fmt: skip
+    r = s["walked_away"][-1]
+    assert r["fought"]["end"] == "too weak" and foe.hp > 0  # it left in time
+    for _ in range(100):
+        w.go(0.1)
+        foe.tick()
+    assert foe.hp > 0
+    last_click = max(i for i, (act, _) in enumerate(w.sent) if act == "click")
+    assert any(act == "drive" and k.get("keys") for act, k in w.sent[last_click:])
+    assert not json.loads((tmp_path / "fights.jsonl").read_text())["won"]
+
+
+def _sideways(w):
+    """Share of the driven steps on which the keys were not straight ahead."""
+    keys = [k["keys"] for act, k in w.sent if act == "drive" and k.get("keys")]
+    return sum(k != "w" for k in keys) / len(keys)
+
+
+def test_the_camera_follows_the_way_and_the_keys_stay_down(tmp_path):
+    """The owner, 2026-12-27: walking sideways, the character does not see where it goes."""
+    w, s = _run(tmp_path, 1, 40)
+    assert s["camera"]["helper_can_turn"] and s["camera"]["turns"] < 60
+    assert _sideways(w) < 0.3 and s["new_squares_per_minute"] > 12
+    turns = [k for act, k in w.sent if act == "drive" and k.get("turn")]
+    assert turns and all(k["keys"] and abs(k["turn"]) <= 160 for k in turns)
+
+
+def test_an_old_helper_or_the_switch_means_walking_as_before(tmp_path):
+    w, s = _run(tmp_path, 1, 20, still_camera=True)
+    assert not any("turn" in k for _, k in w.sent) and not s["camera"]["forward"]
+    w = World(1)
+    w.can_turn = False
+    cal = types.SimpleNamespace(crop=w.crop, boxes=lambda _f: {"health": FULL}, layout=None)  # fmt: skip
+
+    def latest(fresh=True, timeout=3.0):
+        w.go(0.1)
+        full = np.zeros((1080, 1920, 3), np.uint8)
+        full[930:1070, 1660:1900] = PLAIN
+        return full
+
+    a = types.SimpleNamespace(memory=None, out=tmp_path, seconds=20)
+    s = de.run(a, cal, w.send, types.SimpleNamespace(latest=latest), clock=lambda: w.t, sleep=w.go)  # fmt: skip
+    assert s["stopped"] == "time is up" and s["camera"]["helper_can_turn"] is False
+    assert s["new_squares_per_minute"] > 12
+
+
+def test_turns_are_small_and_go_the_short_way_round():
+    assert de.turn_for(0, 10) == 0
+    assert de.turn_for(10, 350) > 0 > de.turn_for(350, 10)
+    assert abs(de.turn_for(180, 0)) == round(de.TURN_MOST * de.COUNTS_PER_DEGREE)

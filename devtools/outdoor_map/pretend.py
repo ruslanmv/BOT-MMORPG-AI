@@ -83,6 +83,10 @@ class World:
     ahead_s, side_s, turned = 0.0, 0.0, 0.0
 
     # driven keys: what is down, when it runs out, whether another window came; seconds walked; how often nobody renewed
+    can_turn, gain = (
+        True,
+        1.0,
+    )  # the helper knows "turn"; the game turns more or less than measured
     _t, held, until, lost, driven, ran_out = 0.0, "", 0.0, False, 0.0, 0
 
     @property
@@ -108,11 +112,6 @@ class World:
         """Another window comes to the front: driven keys are let go, and the next ``drive`` is refused once."""
         self.lost, self.held = bool(self.held), ""
 
-    def turn(self, dx: float) -> None:
-        """The mouse turns the camera: about 13 counts a degree (measured in the game 2026-12-27), a tenth more or less."""
-        d = float(np.clip(dx, -3000, 3000)) / 13 * (1 + self.r.normal(0, 0.05))
-        self.cam, self.turned = (self.cam + d) % 360, self.turned + abs(d)
-
     def facing(self):
         """Share of the walking time in which the camera looked where she went (within 30 degrees)."""
         both = self.ahead_s + self.side_s
@@ -129,10 +128,10 @@ class World:
         self.swim = self.wet(self.pos)
         self.swam += self.swim * dt * 10
 
-    def drive(self, keys, seconds: float = 1.0) -> dict:
+    def drive(self, keys, seconds: float = 1.0, turn: int = 0) -> dict:
         """As host.py's: the keys stay down until renewed, changed or the time is up (1.5 s at most); no keys lets go."""
         keys = keys.split("+") if isinstance(keys, str) else list(keys or [])
-        keys = [k.lower() for k in keys if k]
+        keys = [k.lower() for k in keys if k and k.lower() != "shift"]
         if keys and self.lost:
             self.lost = False
             return {"ok": False, "error": "ControlError: another window came to the front; the keys were let go"}  # fmt: skip
@@ -141,6 +140,10 @@ class World:
             return {"ok": False, "error": f"not a way to walk: {keys}"}
         self.held = name
         self.until = self.t + max(0.0, min(LONGEST_DRIVE, float(seconds)))
+        if turn and name and self.can_turn:
+            self.turned += abs(turn / 13.3 * self.gain)
+            self.cam = (self.cam + turn / 13.3 * self.gain) % 360
+            return {"ok": True, "held": keys, "turned": turn}
         return {"ok": True, "held": keys}
 
     def crop(self, _full=None):
@@ -165,18 +168,14 @@ class World:
         """The helper: walks while the keys are held. ``watch`` is asked every 0.1 s; a reason lets go, and the answer says how long it really walked."""
         self.sent.append((what, k))
         if what == "drive":
-            out = self.drive(k.get("keys"), k.get("seconds", 1.0))
-            if out["ok"] and k.get(
-                "turn"
-            ):  # proposed 2026-12-27: turn while the keys stay down
-                self.turn(k["turn"])
+            out = self.drive(k.get("keys"), k.get("seconds", 1.0), k.get("turn", 0))
             self.t += ANSWER
             return out
         self.held = ""  # any other step first lets go of driven keys
         let_go, walked = "", 0.0
         if what == "mouse":
-            self.turn(k.get("dx", 0))
-            self.t += k.get("seconds", 0.3)
+            self.turned += abs(k["dx"] / 13.3 * self.gain)
+            self.cam = (self.cam + k["dx"] / 13.3 * self.gain) % 360
         if what == "hold":
             way = math.radians(NAMES[k["keys"]] + self.cam)
             for _ in range(int(k["seconds"] / 0.1)):

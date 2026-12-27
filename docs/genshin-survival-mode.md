@@ -87,6 +87,33 @@ covered: enemies that never give up, bigger groups.
 
 More than 2 fights it wanted with **nobody there** keep fighting off too (set 2026-12-27, before any real meeting was judged).
 
+### First live try (2026-12-27) and what changed
+
+Run 1 on the PC: 2.2 minutes, 29 new squares (13.2 a minute), 2 rock escapes. Then a level-10 enemy with fire hit it, and **walking away failed**: the
+health bar became unreadable, the code let go of the keys after three such looks, and the enemy went on hitting (74% -> 21% -> 8%). The PC
+session saved the character by hand with another one: shield, 8 hits, enemy gone. Changed:
+
+- An unreadable health bar while the character can walk means **keep running**. Only a missing walking screen stops it.
+- It sprints in bursts of 3 seconds.
+
+### Fight or run (`strategy.py`, only with `--defend SLOT --level N`)
+
+The owner's rule: *with a chance to survive we fight, otherwise escape.* It answers an attack and never starts a fight; starting fights stays behind the
+50 judged meetings.
+
+1. **Look:** hit, it turns until the enemy is in sight and reads the level over its bar (`levels.py`, RapidOCR in its own environment). Two equal
+   readings are needed; it waits 3.5 seconds at most.
+2. **Decide:** fight when the level is known, not more than 8 above the fighter's, at most two enemies, and 40% health would be left by the careful
+   guess. Everything else, also anything unknown: run.
+3. **Fight:** the fighter comes in, skill once, then hits; it leaves when three more of the hardest hits so far would not fit in, or below 35%.
+4. **Running failed for 12 seconds:** fight back anyway, as the last resort.
+5. **Learn:** every fight writes level difference, health lost and won or not to `.dev-data/enemy_eyes/fights.jsonl`. The next guess is the worst of the
+   similar fights; a costly or lost one makes it run next time.
+
+**Made-up fights** (an enemy faster than the player, red bar unreadable): weak enemy 9 of 9 won with 85% left; level unknown: it runs first, then 5 of 6 won
+as the last resort and 1 got away; hard hitter: 4 of 4 left with 60%. A far stronger **and** faster one still wins. **Nothing of this was tried in Genshin**,
+the level reader has not read one real level yet, and the numbers (sprint, hit rhythm, distances) are guesses until measured.
+
 ### How the PC session records meeting reviews
 
 Only the owner or PC session can judge the private evidence. On that PC, compare the local recording with
