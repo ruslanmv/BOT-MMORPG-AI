@@ -101,6 +101,10 @@ def serve(exe: str) -> int:
                 args = dict(step.get("args", {}))
                 if step["action"] == "hold":
                     args["seconds"] = min(LONGEST_HOLD, float(args.get("seconds", 0.5)))
+                    flag = QUEUE / f"{step['id']}.let_go"
+                    args["let_go"] = lambda f=flag: (
+                        f.exists() or (QUEUE / "stop").exists() or pause_pressed()
+                    )
                 out = {"ok": True, **getattr(control, step["action"])(exe, **args)}
             except Exception as e:  # noqa: BLE001 - every failure goes back to the session in words
                 out = {"ok": False, "error": f"{type(e).__name__}: {e}"}
@@ -128,8 +132,10 @@ def picture(exe: str = "", **args) -> dict:
         return {"ok": False, "error": f"{type(e).__name__}: {e}"}
 
 
-def send(action: str, timeout: float = 60.0, **args) -> dict:
-    """From the session: one step, and its answer. A picture is taken right here, not by the helper."""
+def send(action: str, timeout: float = 60.0, watch=None, **args) -> dict:
+    """From the session: one step, and its answer. A picture is taken right here, not by the helper.
+    ``watch()`` is asked again and again while the step runs; when it gives a reason (or fails), a held key is let go at
+    once and the reason is in the answer as ``let_go``."""
     if action == "screenshot":
         return picture(**args)
     if not (QUEUE / "ready.json").exists():
@@ -141,11 +147,20 @@ def send(action: str, timeout: float = 60.0, **args) -> dict:
     tmp.write_text(json.dumps({"id": sid, "action": action, "args": args}))
     tmp.replace(QUEUE / f"{sid}.step.json")
     done, end = QUEUE / f"{sid}.done.json", time.time() + timeout
+    flag, reason = QUEUE / f"{sid}.let_go", ""
     while time.time() < end:
         if done.exists():
             out = json.loads(done.read_text())
             done.unlink()
-            return out
+            flag.unlink(missing_ok=True)
+            return {**out, "let_go": reason} if watch is not None else out
+        if watch is not None and not reason:
+            try:
+                reason = watch() or ""
+            except Exception as e:  # noqa: BLE001 - blind is a reason to let go too
+                reason = f"cannot see: {e}"
+            if reason:
+                flag.write_text(reason)
         time.sleep(0.05)
     return {"ok": False, "error": "no answer from the helper"}
 

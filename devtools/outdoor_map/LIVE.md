@@ -47,6 +47,9 @@ of the game (pictures, video, account) goes into Git or a message, only numbers.
   Live, in the same rocky place: 25 of 25 steps, 3 rocks left that way, 107 minimap pixels walked. It still wanders inside a
   small area (farthest point 27 pixels from the start): the choice of new places is the next weak spot.
 - One picture per step (about 1 s): stuck and wall are judged per step, not continuously. Next: the loop in the helper.
+- While the character walks, every new picture is checked (`explore_live.Guard`): water close by lets go of the keys at once,
+  falling health or a missing walking HUD after two pictures. The helper also lets go when another window comes to the front, on
+  the stop file and on the Pause key. **Tested with made-up pictures only; first live check still to do** (`let_go` in steps.jsonl).
 - The map's settings come from the made-up area; Genshin's minimap moves about 2-7 pixels per step.
 
 ## Later: a smart brain through OllaBridge (owner, 2026-12-27)

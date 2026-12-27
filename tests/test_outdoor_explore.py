@@ -195,3 +195,28 @@ def test_a_target_beyond_water_is_never_chosen_and_land_is_used_without_a_road()
     assert (
         e.frontier(im, (0, 0), [(0, 0)], avoid=[t]) is not None
     )  # a given-up target is avoided, another is found
+
+
+def _guard(monkeypatch, hp, hud, crop):
+    monkeypatch.setattr(e, "health", lambda full, cal: next(hp))
+    monkeypatch.setattr(e, "normal", lambda full, ref: next(hud))
+    cal = type("Cal", (), {"crop": lambda self, full: crop})()
+    return e.Guard(None, cal, 90, None, 1.0)
+
+
+def test_the_walk_ends_at_once_near_water_and_after_two_pictures_of_trouble(
+    monkeypatch,
+):
+    land = np.full((192, 192, 3), (40, 110, 100), np.uint8)
+    g = _guard(monkeypatch, iter([1.0, 0.8, 1.0, 0.8, 0.8]), iter([1.0] * 9), land)
+    assert [g.judge(None) for _ in range(5)] == ["", "", "", "", "health went down"]
+    g = _guard(monkeypatch, iter([1.0] * 9), iter([0.9, 0.3, 0.3]), land)
+    assert [g.judge(None) for _ in range(3)] == ["", "", "not walking any more"]
+    lake = land.copy()
+    cv2.rectangle(
+        lake, (108, 60), (180, 130), (170, 120, 40), -1
+    )  # to the east, where it walks
+    assert (
+        _guard(monkeypatch, iter([1.0]), iter([1.0]), lake).judge(None)
+        == "water close by"
+    )

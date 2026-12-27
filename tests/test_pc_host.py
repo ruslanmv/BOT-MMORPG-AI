@@ -86,3 +86,67 @@ def test_the_helper_refuses_without_the_owners_switch(monkeypatch):
 
     with pytest.raises(control.ControlError):
         h.serve("GenshinImpact.exe")
+
+
+def _fake_windows(monkeypatch, front):
+    """control.hold without Windows: which keys go down and up, and which window is in front at each look."""
+    import control
+
+    keys = []
+    user32 = type("U", (), {"GetForegroundWindow": lambda self: front()})()
+    monkeypatch.setattr(control, "_win", lambda: (None, None, user32))
+    monkeypatch.setattr(control, "_front", lambda exe: ({"exe": exe, "hwnd": 7}, None))
+    monkeypatch.setattr(control, "vk_of", lambda k: k)
+    monkeypatch.setattr(control, "_send", lambda vk, down: keys.append((vk, down)))
+    monkeypatch.setattr(control, "audit", lambda row: None)
+    return control, keys
+
+
+def test_keys_are_let_go_early_when_asked_or_when_another_window_comes(monkeypatch):
+    """2026-12-27: a hold used to sleep blindly for its whole time, up to four seconds of walking."""
+    up_down = [("w", True), ("d", True), ("d", False), ("w", False)]
+    control, keys = _fake_windows(monkeypatch, lambda: 7)
+    r = control.hold("G.exe", "w+d", 0.1)
+    assert r["early"] == "" and abs(r["seconds"] - 0.1) < 0.03 and keys == up_down
+    keys.clear()
+    asked = iter([False, False, True])
+    r = control.hold("G.exe", "w+d", 5, let_go=lambda: next(asked))
+    assert r["early"] == "asked to let go" and r["seconds"] < 0.5 and keys == up_down
+    control, keys = _fake_windows(monkeypatch, lambda: 8)
+    r = control.hold("G.exe", "w+d", 5)
+    assert "another window" in r["early"] and r["seconds"] < 0.5 and keys == up_down
+
+
+def test_the_session_tells_the_helper_to_let_go_and_says_why(tmp_path, monkeypatch):
+    import threading
+    import time
+
+    monkeypatch.setattr(h, "QUEUE", tmp_path)
+    (tmp_path / "ready.json").write_text("{}")
+
+    def helper():  # holds until the session's flag is there
+        for _ in range(400):
+            for job in tmp_path.glob("*.step.json"):
+                s = json.loads(job.read_text())
+                assert "watch" not in s["args"]
+                while not (tmp_path / f"{s['id']}.let_go").exists():
+                    time.sleep(0.005)
+                job.unlink()
+                (tmp_path / f"{s['id']}.done.json").write_text(
+                    json.dumps({"ok": True, "seconds": 0.3})
+                )
+                return
+            time.sleep(0.005)
+
+    def blind():
+        raise RuntimeError("no new picture from the game window")
+
+    looks = iter(["", "", "health went down"])
+    for watch, why in (
+        (lambda: next(looks), "health went down"),
+        (blind, "cannot see"),
+    ):
+        threading.Thread(target=helper).start()
+        r = h.send("hold", keys="w", seconds=4.0, timeout=5, watch=watch)
+        assert r["ok"] and r["seconds"] == 0.3 and why in r["let_go"]
+        assert not list(tmp_path.glob("*.let_go"))

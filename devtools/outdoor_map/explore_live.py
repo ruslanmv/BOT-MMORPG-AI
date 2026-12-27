@@ -297,6 +297,30 @@ def step_seconds(base: float, road: float, far_water: float, was_stuck: bool) ->
     return 4.0 if far_water == 0 else 2 * base
 
 
+class Guard:
+    """Looks at every new picture while the character walks and says why to let go of the keys, or nothing. Health and the
+    walking keys must look wrong on two pictures in a row (one flash is not a fight); water close by counts at once."""
+
+    def __init__(self, stream, cal, way: int, ref, hp0):
+        self.stream, self.cal, self.way, self.ref, self.hp0 = stream, cal, way, ref, hp0
+        self.bad = ""
+
+    def judge(self, full) -> str:
+        hp = health(full, self.cal)
+        if look_ahead(self.cal.crop(full), self.way)[1] > 0.2:
+            return "water close by"
+        now = ""
+        if hp is not None and self.hp0 and hp < self.hp0 - 0.05:
+            now = "health went down"
+        elif normal(full, self.ref) < 0.55:
+            now = "not walking any more"
+        sure, self.bad = bool(now) and now == self.bad, now
+        return now if sure else ""
+
+    def __call__(self) -> str:
+        return self.judge(self.stream.latest(timeout=1.0))
+
+
 def explore(a, cal) -> int:
     from host import send
 
@@ -388,7 +412,9 @@ def explore(a, cal) -> int:
         far_water = look_ahead(crop, way, 14, 85)[1]
         hold = step_seconds(a.hold, road, far_water, stuck.get(way, 0) > 0)
         ms.append((time.perf_counter() - t0) * 1000)
-        r = send("hold", keys=keys, seconds=hold, why=f"explore: walk {way} degrees")
+        r = send("hold", keys=keys, seconds=hold, why=f"explore: walk {way} degrees",
+                 watch=Guard(stream, cal, way, ref, hp0))  # fmt: skip
+        hold = float(r.get("seconds", hold))  # shorter when the keys were let go early
         if not r.get("ok"):
             why_stop = f"the helper refused: {r.get('error')}"
             break
@@ -408,6 +434,8 @@ def explore(a, cal) -> int:
         seen_step = detect.judge_step(
             moved, hold, cv2.resize(before, (160, 90)), cv2.resize(full, (160, 90))
         )
+        if r.get("let_go") and hold < 1.0:  # hardly walked: says nothing about a wall
+            seen_step |= {"stuck": False, "wall": False}
         stuck[way] = stuck.get(way, 0) + 1.5 if seen_step["stuck"] else 0
         if seen_step["wall"]:
             walls.add(pos, way)
@@ -425,7 +453,7 @@ def explore(a, cal) -> int:
         row = {"step": step, "way": way, "camera": cam, "keys": keys, "went": went, "road": round(road, 2), "water": round(water, 2),
                "moved_px": None if moved is None else round(moved, 2), "at": [round(float(pos[0]), 1), round(float(pos[1]), 1)],
                "new_squares": new_cells, "squares": len(cov.cells), "loop": looping, "health": hp, "walking_hud": round(ok, 2),
-               "target": None if target is None else [round(float(v), 1) for v in target], "detect": seen_step["why"]}  # fmt: skip
+               "target": None if target is None else [round(float(v), 1) for v in target], "detect": seen_step["why"], "let_go": r.get("let_go", "")}  # fmt: skip
         with log.open("a") as f:
             f.write(json.dumps(row) + "\n")
         print(json.dumps(row), flush=True)

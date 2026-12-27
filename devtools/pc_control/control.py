@@ -466,8 +466,9 @@ def key(exe: str, name: str, why: str = "") -> dict:
     return {"exe": w["exe"], "key": name.lower()}
 
 
-def hold(exe: str, keys: list, seconds: float, why: str = "") -> dict:
-    """Hold several keys together for a while (W + Shift to run, A + D to strafe), then let go of all of them."""
+def hold(exe: str, keys: list, seconds: float, why: str = "", let_go=None) -> dict:
+    """Hold several keys together for a while (W + Shift to run, A + D to strafe), then let go of all of them. They are let
+    go early when another window comes to the front, or when ``let_go()`` says so (asked about 50 times a second)."""
     names = [k.lower() for k in (keys.split("+") if isinstance(keys, str) else keys)]
     vks = [vk_of(k) for k in names]
     seconds = max(0.05, min(MAX_HOLD, float(seconds)))
@@ -475,20 +476,30 @@ def hold(exe: str, keys: list, seconds: float, why: str = "") -> dict:
     try:
         for vk in vks:
             _send(vk, True)
-        time.sleep(seconds)
+        user32, t0, early = _win()[2], time.perf_counter(), ""
+        while (held := time.perf_counter() - t0) < seconds:
+            if user32.GetForegroundWindow() != w["hwnd"]:
+                early = "another window came to the front"
+            elif let_go is not None and let_go():
+                early = "asked to let go"
+            if early:
+                break
+            time.sleep(min(0.02, seconds - held))
+        seconds = round(min(held, seconds), 3)
     finally:
         for vk in reversed(vks):
             _send(vk, False)
     audit(
         {
             "action": "hold",
+            "early": early,
             "exe": w["exe"],
             "keys": names,
             "seconds": seconds,
             "why": why[:200],
         }
     )
-    return {"exe": w["exe"], "held": names, "seconds": seconds}
+    return {"exe": w["exe"], "held": names, "seconds": seconds, "early": early}
 
 
 def main(argv=None) -> int:
