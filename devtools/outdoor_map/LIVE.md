@@ -118,6 +118,23 @@ every look, sleep and thought (all time comes from the pretend clock), the keys 
 `World.other_window()` the next `drive` is refused once. To read afterwards: `World.driven` (seconds walked), `World.ran_out` (how often no renewal came in time), `World.swam`.
 Only the pretend side exists here; no driving explorer has been tried yet. The explorer with `hold` gives the same numbers as before (areas 201-210).
 
+**Lost although the place was found (2026-12-27, pretend world).** Of the 12 lost walks in areas 201-240, 11 were on known ground, 1-7 pixels from a key picture, and the best
+match pointed to the right place. In 10 of them too few marks agreed (7-13, the rule asks for 14, or they sat too close together); in one the error was too large. (226 was not
+examined.) Looking again from the same spot sees the same marks. So `locate(near=...)`: within the few pixels the character can have walked since the last sure place, 9 marks are
+enough, counted over the nearest key pictures together, two of which must agree.
+
+| | Before | With `near` |
+|---|---|---|
+| Lost, 40 fresh areas (471-510), 150 s | 8 | 5 |
+| New squares a run | 42.0 | 43.6 (10 better, 29 same, 1 worse) |
+| Largest place error | 3.2 px | 3.2 px |
+| Accepted at a wrong place: other area, or 16-45 px away | - | 0 of 1,440 |
+| Accepted at a look-alike crossing, last place 16-40 px away | 96 of 96 | 0 of 96 |
+| Accepted after being carried from one twin to the other | 96 of 96 | 96 of 96: nobody can know |
+
+A first version without the two-pictures rule was wrong: the ring and the view cone stand still on the screen, looked like "not moved", and pulled the place 8 pixels off in area 451.
+With only one key picture (the first seconds) the new rule cannot help.
+
 ## Later: a smart brain through OllaBridge (owner, 2026-12-27)
 The fast loop above needs no AI model: minimap, map, steps, keys and the safety checks run on the PC and cost nothing.
 A picture-reading model behind OllaBridge (Local first; Cloud only with the owner's yes, e.g. a Grok route) can answer the

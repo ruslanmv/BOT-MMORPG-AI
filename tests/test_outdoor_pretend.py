@@ -15,6 +15,7 @@ sys.path[:0] = [
 ]
 import memory  # noqa: E402
 import pretend  # noqa: E402
+import register as rg  # noqa: E402
 
 
 def _rows(out):
@@ -220,3 +221,41 @@ def test_the_walking_explorer_runs_here_and_the_keys_never_run_out(tmp_path):
     assert s["stopped"] == "time is up" and s["ran_out"] == 0 and not w.held
     assert w.driven > 18  # it walks nearly all the time
     assert s["place_error_px"] < 3
+
+
+def _known(seed=702):
+    """A map with a few key pictures around one spot, and the world to look from."""
+    w = pretend.World(seed)
+    c = w.pos.copy()
+    loc = memory.Localizer(rg.look(w.crop()))
+    for d in ((8, 0), (-8, 0), (0, 8), (0, -8)):
+        w.pos = c + d
+        loc.keys.append((rg.look(w.crop()), np.array(d, float)))
+    return w, c, loc
+
+
+def test_close_to_the_last_place_less_proof_is_enough_but_never_elsewhere(monkeypatch):
+    monkeypatch.setattr(rg, "match", lambda *a, **k: None)  # the full proof is never reached  # fmt: skip
+    w, c, loc = _known()
+    w.pos = c + (3, 2)
+    seen = rg.look(w.crop())
+    assert loc.locate(seen) is None  # only when asked for
+    at = loc.locate(seen, near=6.0)
+    assert at is not None and np.hypot(*(at - (3, 2))) < 1.5
+    loc.pos = np.array([30.0, 0])  # it cannot have come here from there
+    assert loc.locate(seen, near=6.0) is None
+    loc.pos = np.zeros(2)
+    w.pos = c + (150, -120)  # another place on the same map
+    assert loc.locate(rg.look(w.crop()), near=6.0) is None
+
+
+def test_what_stands_still_on_the_screen_is_no_proof(monkeypatch):
+    """The ring and the view cone fit every key picture without a move: once they pulled the place 8 pixels off."""
+    monkeypatch.setattr(rg, "match", lambda *a, **k: None)
+    _, _, loc = _known()
+    look = loc.keys[1][0]
+    loc.keys = loc.keys[
+        1:2
+    ]  # the same marks at the same spots of the screen, one key picture only
+    loc.pos = np.array([8.0, 0])
+    assert loc.locate(look, near=6.0) is None

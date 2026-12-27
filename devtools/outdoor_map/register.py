@@ -116,6 +116,18 @@ def match(new: Look, world_xy, des, *, turning=False, rules=Rules()) -> Optional
     return Pose(float(move[0]), float(move[1]), turn, k, rest)
 
 
+def shifts(new: Look, old: Look, rules=Rules()):
+    """Every single match as a shift of the map, and which mark of ``new`` it belongs to (no decision here)."""
+    none = np.zeros((0, 2)), np.zeros(0, int)
+    if new.des is None or old.des is None or len(old.des) < 2:
+        return none
+    good = [p[0] for p in _bf.knnMatch(new.des, old.des, k=2) if len(p) == 2 and p[0].distance < rules.ratio * p[1].distance]  # fmt: skip
+    if not good:
+        return none
+    q = np.array([g.queryIdx for g in good])
+    return np.asarray(old.xy)[[g.trainIdx for g in good]].astype(float) - new.xy[q], q
+
+
 def view(scene):
     """A small grey fingerprint of the scene picture, or None when nothing can be seen (mist, a wall, the ground)."""
     if scene is None:

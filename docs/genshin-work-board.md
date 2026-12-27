@@ -36,4 +36,4 @@ The owner asked for this on 2026-12-27, so that no two sessions build the same t
 | Studio | `devtools/outdoor_map/pretend.py`, `tests/test_outdoor_pretend.py`, `devtools/outdoor_obstacles/`, `tests/test_outdoor_obstacles.py` |
 | PC | what it is asked to do live; changes to code go through BOT |
 
-**Areas of the pretend world:** 1-240 are used up for tuning. 9001-9010 belong to the BOT session's scored test: do not open them.
+**Areas of the pretend world:** 1-240, 241-361 and 401-510 are used up for tuning. 9001-9010 belong to the BOT session's scored test: do not open them.
