@@ -3,6 +3,8 @@
 **Question it answers:** "I want 20 Cor Lapis. Where are they, how do I get them, when do they come back, and is one near me?"
 It only knows and tells. It sends nothing to the game.
 
+The item list is game text, so it is **not in the project**: run `python devtools/genshin_finder/build.py` once on each computer.
+
 | Part | What | State (2026-12-27) |
 |---|---|---|
 | `items.json` | 983 items: how to get it, area, enemies, domains and their days, time until it is back. 550 can be taken while walking about | built; public facts, **not checked in the game** |

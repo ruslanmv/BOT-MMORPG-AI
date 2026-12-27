@@ -9,12 +9,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "devtools" / "gensh
 import finder  # noqa: E402
 
 H = 3600
+needs_list = pytest.mark.skipif(
+    not (finder.HERE / "items.json").exists(),
+    reason="item list not built on this computer",
+)
 
 
 def first(q):
     return finder.find(q)["items"][0]
 
 
+@needs_list
 @pytest.mark.parametrize(
     "asked,name,way,region",
     [("cor lapis", "Cor Lapis", "mine", "Liyue"), ("Sweet flowers", "Sweet Flower", "pick", None), ("slime condensat", "Slime Condensate", "fight", None),
@@ -28,6 +33,7 @@ def test_known_items(asked, name, way, region):
     assert region is None or region in x["regions"]
 
 
+@needs_list
 def test_every_item_is_complete():
     for x in finder.items().values():
         assert set(x["ways"]) <= set(finder.HOW) and x["back_after_h"] in (None, 0, 12, 24, 48, 72)  # fmt: skip
@@ -35,6 +41,7 @@ def test_every_item_is_complete():
     assert len(finder.items()) > 900
 
 
+@needs_list
 def test_unknown_and_empty():
     assert (
         finder.find("a flying pizza")["found"] == 0 and finder.find("  ")["found"] == 0
@@ -43,10 +50,12 @@ def test_unknown_and_empty():
     assert "Cor Lapis" in finder.listing("Liyue", "mine")["names"]
 
 
+@needs_list
 def test_resin_is_always_told():
     assert "Resin" in first("emblem of severed fate")["note"] and "note" not in first("cor lapis")  # fmt: skip
 
 
+@needs_list
 def test_places_are_private_and_remember_what_was_taken(tmp_path):
     with pytest.raises(ValueError, match="private"):
         finder.Places(tmp_path)
@@ -74,3 +83,11 @@ def test_chest_only_when_everything_is_known_and_safe():
     assert finder.chest_now(**ok, prompt="open") == (True, "press F once")
     for bad in ({"enemies": None}, {"enemies": 2}, {"health": None}, {"health": 0.3}, {"walking": False}, {"away_px": 80}, {"prompt": "talk"}):  # fmt: skip
         assert finder.chest_now(**(ok | bad))[0] is False
+
+
+def test_without_the_list_the_finder_says_what_to_do(tmp_path, monkeypatch):
+    finder.items.cache_clear()
+    monkeypatch.setattr(finder, "HERE", tmp_path)
+    with pytest.raises(FileNotFoundError, match="build.py"):
+        finder.items()
+    finder.items.cache_clear()

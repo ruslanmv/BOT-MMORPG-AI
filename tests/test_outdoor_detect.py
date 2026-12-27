@@ -142,13 +142,54 @@ def test_only_checked_chests_may_be_opened(tmp_path):
     assert not prompts.checked(tmp_path / "kinds", kinds)
     assert prompts.main([*args, str(tmp_path / "few")]) == 1
     assert prompts.main([*args, str(tmp_path / "chest")]) == 0
-    assert prompts.checked(tmp_path / "kinds", kinds)
+    assert prompts.checked(tmp_path / "kinds", kinds) == {
+        "chest"
+    }  # items need their own pictures
     assert not prompts.checked(
         tmp_path / "kinds", kinds | {"chest2": kinds["chest"]}
     )  # other icons: a new check
-    assert json.loads((tmp_path / "kinds" / "checked.json").read_text())["wrong"] == 0
     assert (
-        not prompts.may_take("talk")
-        and not prompts.may_take(None)
-        and prompts.may_take("chest_big")
+        json.loads((tmp_path / "kinds" / "checked.json").read_text())["others_pressed"]
+        == 0
     )
+    assert [
+        prompts.take(k) for k in ("talk", None, "never_item", "chest_big", "item")
+    ] == ["", "", "", "chest", "item"]
+
+
+def test_a_colourful_picture_is_an_item_and_a_never_icon_always_wins(tmp_path):
+    crop = np.full((48, 320, 3), 40, np.uint8)
+    cv2.circle(crop, (66, 24), 10, (40, 40, 220), -1)  # a red apple
+    assert detect.prompt_kind(crop, {}) == "item"
+    talk = np.full((48, 320, 3), 40, np.uint8)
+    cv2.ellipse(
+        talk, (66, 22), (11, 8), 0, 0, 360, (240, 240, 240), 2
+    )  # a white speech bubble: nothing known
+    assert detect.prompt_kind(talk, {}) is None
+    cv2.imwrite(
+        str(tmp_path / "never_talk.png"),
+        cv2.cvtColor(talk, cv2.COLOR_BGR2GRAY)[11:37, 49:81],
+    )
+    assert detect.prompt_kind(talk, detect.load_kinds(tmp_path)) == "never_talk"
+
+
+def test_one_wrong_panel_keeps_everything_unpressed(tmp_path):
+    import prompts
+
+    def row(colour):
+        im = np.full((48, 320, 3), 40, np.uint8)
+        cv2.circle(im, (66, 24), 10, colour, -1)
+        return im
+
+    for name in ("item", "other", "bad"):
+        (tmp_path / name).mkdir()
+    for i in range(30):
+        cv2.imwrite(str(tmp_path / "item" / f"{i}.png"), row((40, 40, 220)))
+        cv2.imwrite(str(tmp_path / "other" / f"{i}.png"), row((230, 230, 230)))
+        cv2.imwrite(
+            str(tmp_path / "bad" / f"{i}.png"),
+            row((40, 40, 220) if i == 7 else (230, 230, 230)),
+        )
+    assert prompts.check({}, tmp_path / "other", item=tmp_path / "item")["item"]["pass"]
+    s = prompts.check({}, tmp_path / "bad", item=tmp_path / "item")
+    assert s["others_pressed"] == 1 and not s["item"]["pass"] and not s["chest"]["pass"]

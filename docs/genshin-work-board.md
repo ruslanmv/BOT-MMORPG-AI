@@ -25,11 +25,11 @@ The owner asked for this on 2026-12-27, so that no two sessions build the same t
 | **Enemy detector 1: health bars by colour, small network, honest check** | **BOT** | **built, tested on made-up pictures 2026-12-27; never tried on a game picture** | `feature/outdoor-walk`, folder `devtools/enemy_eyes/` |
 | Enemy detector 2: check the bar settings on 100 pictures, collect and mark pictures from 8 places, train on the GPU | PC | proposed, after a safe live run | stays on the PC, how: `devtools/enemy_eyes/README.md` |
 | **Survival mode: judge the risk; avoid, get away, or fight** | **BOT** | **built into the walking explorer; watches only until the bar check has passed and `--fight` is given** | design in [genshin-survival-mode.md](genshin-survival-mode.md), folder `devtools/survival/` |
-| Picking up drops and herbs: see the F panel, sort examples, later press F on items only | PC | collects panel pictures; opens chests only with `--chests` and a passed `prompts.py check` | [AUTOLOOT.md](../devtools/outdoor_map/AUTOLOOT.md) |
+| Picking up drops and herbs: see the F panel, sort examples, later press F on items only | PC | collects panel pictures; opens chests (`--chests`) and picks up items (`--items`) only after a passed `prompts.py check` | [AUTOLOOT.md](../devtools/outdoor_map/AUTOLOOT.md) |
 | Healing with the team's healer | PC (built), BOT (safety) | worked once in the game (34% to 75%) | `--healer`, in `devtools/survival/live.py` |
 | Survival mode, watching only: write down what it would do in 50 real meetings | PC | proposed, after enemy detector 2 | stays on the PC |
 | **Loot finder: what exists, where, when it is back; private spots; when a chest may be opened** | **Studio** | **built and tested 2026-12-27, not connected to the game** | `outdoor-map-review`, folder [`devtools/genshin_finder/`](../devtools/genshin_finder/README.md) |
-| Loot finder: three lines in the connector; the explorer notes its finds; chest rule in the pick-up design | BOT | proposed | - |
+| Loot finder: three lines in the connector (**done**); the explorer notes its finds (next) | BOT | started 2026-12-27 | `feature/outdoor-final` |
 | Tree, plant and chest detector, picking up | Studio | later, after the obstacle detector | - |
 | Caves with the maze memory | BOT | later | - |
 

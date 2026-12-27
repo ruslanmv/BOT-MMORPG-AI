@@ -105,10 +105,11 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
         else None
     )
     kinds = detect.load_kinds(folder)
-    chests = bool(
-        getattr(a, "chests", False) and folder and pr.checked(folder, kinds)
-    )  # else panels are only collected
-    presses, taken = [], {}
+    asked = {k for k in ("chest", "item") if getattr(a, k + "s", False)}
+    press = asked & pr.checked(
+        folder, kinds
+    )  # what may be pressed; every other panel is only collected
+    presses, taken, won, after_fight = [], {}, 0, 0
     pictures = int(
         getattr(a, "pictures", 0) or 0
     )  # still to save: whole pictures for the check of the health-bar finder
@@ -136,8 +137,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 here = sum(np.hypot(*(q - pos)) < 10 for q in presses)
                 # never next to an enemy, in a menu, or a third time at one spot
                 if (
-                    chests
-                    and pr.may_take(kind)
+                    pr.take(kind) in press
                     and mode == sv.EXPLORE
                     and ok >= 0.55
                     and misses == 0
@@ -146,7 +146,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     if tries:
                         tries.drop()
                     send("drive", keys=[], seconds=0.1)
-                    send("key", name="f", why=f"explore: open it ({kind})")
+                    send("key", name="f", why=f"explore: take it ({kind})")
                     presses.append(pos.copy())
                     taken[kind] = taken.get(kind, 0) + 1
                     sleep(1.5)
@@ -161,6 +161,17 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                         str(a.out / "prompts" / f"{int(now * 10):05d}.png"), row
                     )
                     prompts += 1
+            if (
+                guard.count["won"] > won
+            ):  # chests often appear now, with an arrow: keep three pictures to learn it (AUTOLOOT.md)
+                won, after_fight = guard.count["won"], 3
+            if after_fight:
+                after_fight -= 1
+                (a.out / "after_fight").mkdir(exist_ok=True)
+                cv2.imwrite(
+                    str(a.out / "after_fight" / f"{int(now * 10):05d}.jpg"),
+                    cv2.resize(full, (1280, 720)),
+                )
             if guard.may_heal(hp, now):
                 hp0 = guard.heal(send, sleep, stream.latest, now) or hp0
                 way = keys = anchor = None
@@ -430,6 +441,11 @@ def main(argv=None) -> int:
         "--chests",
         action="store_true",
         help="open chests with F (only after prompts.py check has passed)",
+    )
+    ap.add_argument(
+        "--items",
+        action="store_true",
+        help="pick up things on the ground with F (only after prompts.py check has passed)",
     )
     ap.add_argument(
         "--pictures",
