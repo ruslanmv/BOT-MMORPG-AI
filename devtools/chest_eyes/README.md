@@ -54,6 +54,10 @@ The first test stays a fail. For the second one a chest counts only when its mid
 
 The rule is the same: at least 70 % pointed at, at most 5 % false, 100 of each. It is opened only when both hold in at least 80 % of the draws on the practice worlds.
 
+**Chosen, before the second test was opened (2026-12-27).** The same network n6, not trained any further, now given the whole height. Limit 0.798: 2 % false alarms on the 34 opened worlds.
+On the 12 new practice worlds 79 % of 448 found, both rules hold in 83 % of the draws; on all 34 worlds 79 % of 1353 and 97 % of the draws. Close ones (6 to 12 m) stay the weak spot: 64 %.
+File `chest_final2.pt`, sha256 `382503aa2952559979d7defbd80feea53fb3fe017712cb281e74eb003f4fd76f`.
+
 `fov` is the width of the game's view in degrees. For Genshin it must be measured once on the PC: turn the camera by a known angle and see how far a distant point moves.
 
 ## The rule for the Luanti trial (written 2026-12-27, before any picture)
