@@ -68,3 +68,11 @@ games on the choosing seeds, final about 2.5 hours. $0.
 - **BOT session:** owns the training code (M2, M3), the freeze and the final test, the model card and backup. It can start after its Tux practice and
   the Naev filming.
 - Both computers can play practice games at the same time with different seeds.
+
+## Where it stands (2026-12-27)
+
+**Paused by the owner** ("Please pause now this task"). M0 and M0b were approved; M1 and later are not.
+- Written, **never run**: `devtools/zerok_survivor/model/` (`survivor.lua` = the split bot, `pretend.lua` + `compare.py` = check that it gives the same orders as the original).
+- Next: get `compare.py` to run (needs `lupa`), fix differences, then write down the seeds and the stop rule before the first game: script on 4000-4039, random on 4000-4019,
+  stop if random reaches 90 % of the script's average minutes on the same 20 seeds (BOT session's proposal). A random pack plan is kept for 30 s.
+- No Zero-K game was played for this plan yet. This computer's disk is almost full: about 800 MB free.
