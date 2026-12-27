@@ -21,7 +21,9 @@ The owner asked for this on 2026-12-27, so that no two sessions build the same t
 | Obstacle detector 3: collect at least 1,000 labelled pictures from 5 areas | PC | proposed, after a safe live run | stays on the PC |
 | Obstacle detector 4: training and test scripts | Studio | proposed | - |
 | Obstacle detector 5: use it when choosing a way | BOT | proposed | - |
-| Enemy detector: report and walk around | BOT | planned | plan in [genshin-toolbox.md](genshin-toolbox.md) |
+| **Enemy detector 1: health bars by colour, small network, honest check** | **BOT** | **built, tested on made-up pictures 2026-12-27; never tried on a game picture** | `feature/outdoor-walk`, folder `devtools/enemy_eyes/` |
+| Enemy detector 2: check the bar settings on 100 pictures, collect and mark pictures from 8 places, train on the GPU | PC | proposed, after a safe live run | stays on the PC, how: `devtools/enemy_eyes/README.md` |
+| **Survival mode: judge the risk; avoid, get away, or fight** | **BOT** | **started 2026-12-27** | design in [genshin-survival-mode.md](genshin-survival-mode.md), folder `devtools/survival/` |
 | Tree, plant and chest detector, picking up | Studio | later, after the obstacle detector | - |
 | Caves with the maze memory | BOT | later | - |
 
@@ -29,7 +31,7 @@ The owner asked for this on 2026-12-27, so that no two sessions build the same t
 
 | Owner | Files |
 |---|---|
-| BOT | `devtools/outdoor_map/` except the two lines below, `devtools/pc_control/`, the connector |
+| BOT | `devtools/enemy_eyes/`, `devtools/survival/`, `devtools/outdoor_map/` except the two lines below, `devtools/pc_control/`, the connector |
 | Studio | `devtools/outdoor_map/pretend.py`, `tests/test_outdoor_pretend.py`, `devtools/outdoor_obstacles/`, `tests/test_outdoor_obstacles.py` |
 | PC | what it is asked to do live; changes to code go through BOT |
 

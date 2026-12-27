@@ -266,3 +266,39 @@ def test_the_continuous_explorer_starts_and_turns_compass_ways_into_keys():
     )
     assert r.returncode == 0 and "--seconds" in r.stdout
     assert de.DRIVE_S <= 1.5  # never longer than the helper allows
+
+
+def test_an_error_during_a_run_still_saves_the_memory_and_the_summary(tmp_path):
+    """2026-12-27: a crash at the end of a run lost its summary and its memory."""
+    import types
+
+    import calibrate
+    import drive_explore as de
+    import synth
+
+    area, rng = synth.Area(1), np.random.default_rng(3)
+    full = area.full(area.nodes[(2, 1)], 0.0, "lower", rng)
+    cal = calibrate.Calibration(
+        "t",
+        (full.shape[1], full.shape[0]),
+        (24 + 96, 18 + 96, 90.0),
+        238.0,
+        confirmed=True,
+    )
+
+    class Stream:
+        def latest(self, fresh=True):
+            return full
+
+    def send(action, **kw):
+        if action == "drive" and kw.get("keys"):
+            raise RuntimeError("the helper went away")
+        return {"ok": True}
+
+    a = types.SimpleNamespace(seconds=5, out=tmp_path, memory=str(tmp_path / "mem"))
+    r = de.run(a, cal, send, Stream())
+    assert (
+        r["stopped"].startswith("error: RuntimeError")
+        and (tmp_path / "mem.npz").exists()
+        and (tmp_path / "mem.json").exists()
+    )

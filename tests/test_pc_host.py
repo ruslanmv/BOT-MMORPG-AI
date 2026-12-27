@@ -198,3 +198,27 @@ def test_a_key_that_could_not_be_pressed_is_still_let_go():
         d.drive(["w", "d"], 1.0, now=0.0)
     d.stop()
     assert up == ["d", "w"] and d.held == []
+
+
+def test_half_written_answers_are_read_again(tmp_path, monkeypatch):
+    """2026-12-27: the explorer read an answer while the helper was still writing it (an empty file) and crashed."""
+    import threading
+    import time
+
+    monkeypatch.setattr(h, "QUEUE", tmp_path)
+    (tmp_path / "ready.json").write_text("{}")
+
+    def helper():
+        for _ in range(400):
+            jobs = list(tmp_path.glob("*.step.json"))
+            if jobs:
+                s = json.loads(jobs[0].read_text())
+                done = tmp_path / f"{s['id']}.done.json"
+                done.write_text("")  # being written ...
+                time.sleep(0.1)
+                done.write_text(json.dumps({"ok": True}))  # ... and finished
+                return
+            time.sleep(0.005)
+
+    threading.Thread(target=helper).start()
+    assert h.send("drive", keys=["w"], seconds=1.0) == {"ok": True}
