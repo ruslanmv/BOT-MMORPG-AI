@@ -817,3 +817,24 @@ def test_faint_marks_are_only_looked_for_when_asked(tmp_path, monkeypatch):
     asked.clear()
     _run(tmp_path / "b", 1, 4, faint_marks=True)
     assert asked and all(asked)
+
+
+@pytest.mark.parametrize("seed", [1, 2, 3])
+def test_attacked_she_keeps_moving_while_looking_and_while_the_fighter_comes_in(tmp_path, monkeypatch, seed):  # fmt: skip
+    """The owner, 2026-12-27: do not keep frozen while they are attacking you. Longest stand from the first hit to the first click."""
+    longest, now, real = [0.0], [0.0], Fight.tick
+
+    def tick(self):
+        t, p = getattr(self, "then", (self.w.t, self.w.pos.copy()))
+        clicked = any(act == "click" for act, _ in self.w.sent)
+        stood = np.hypot(*(self.w.pos - p)) < 0.05 and self.hp < 1 and not clicked
+        now[0] = now[0] + self.w.t - t if stood else 0.0
+        longest[0] = max(longest[0], now[0])
+        self.then = (self.w.t, self.w.pos.copy())
+        real(self)
+
+    monkeypatch.setattr(Fight, "tick", tick)
+    _, _, s = _fight(tmp_path, monkeypatch, seed, 14)
+    assert s["walked_away"][-1]["fought"]["clicks"] > 0
+    print("LONGEST", seed, round(longest[0], 2))
+    assert longest[0] <= 0.9
