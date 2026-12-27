@@ -37,6 +37,12 @@ On saved panel pictures from real play (collected by step 2), split into example
 item panels recognised in at least 95 of 100, and **zero** non-item panels (talk, open, activate, waypoint) taken for an item.
 Then a live run: count items picked up per minute and check that the exploration's new squares per minute stay the same.
 
+## Chests (added 2026-12-27)
+The owner's PC session taught the explorer the chest icon from 8 real panels (0.93-1.0 on the icon, at most 0.43 on text). `--chests` opens
+them, off by default, and only after `prompts.py check` has passed with **new** panels: 20 chests from different places, 30 others, 95% of
+the chests recognised, **not one** other panel taken for a chest. Never next to an enemy, in a menu, or a third time at one spot. A chest can
+start a fight or a challenge: survival mode judges that as always. Items keep the test above.
+
 ## Steps
 1. Collect panel pictures during exploration (built: `detect.f_prompt` finds the F key; the explorer saves each panel).
 2. Sort the first examples with the owner (item / not an item).

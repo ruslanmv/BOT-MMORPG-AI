@@ -2785,6 +2785,18 @@ def _game_running(d: Path) -> bool:
                 "description": "survival mode may fight small enemies when every check says yes; stays watching until "
                 "devtools/enemy_eyes/healthbar.py check has passed on this PC. Only when the owner asked for it.",
             },
+            "chests": {
+                "type": "boolean",
+                "default": False,
+                "description": "open chests with F; stays off until devtools/outdoor_map/prompts.py check has passed on this PC",
+            },
+            "pictures": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 300,
+                "default": 0,
+                "description": "save so many whole pictures on this PC (one in 2 s) to check the health-bar finder",
+            },
             "healer_slot": {
                 "type": "integer",
                 "minimum": 1,
@@ -2820,6 +2832,8 @@ def t_game_explore(a: dict[str, Any]) -> dict[str, Any]:
         ]
         cmd += ["--healer", str(int(a["healer_slot"]))] if a.get("healer_slot") else []
         cmd += ["--fight"] if a.get("fight") is True else []
+        cmd += ["--chests"] if a.get("chests") is True else []
+        cmd += ["--pictures", str(int(a["pictures"]))] if a.get("pictures") else []
     else:
         cmd = [
             str(OUTDOOR / "explore_live.py"),

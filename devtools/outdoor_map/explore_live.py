@@ -93,7 +93,7 @@ def road_way(crop, avoid=(), near=10, far=75, wide=40):
     return None
 
 
-def frontier(crop, pos, visited, avoid=(), rings=(45, 60, 75)):
+def frontier(crop, pos, visited, avoid=(), rings=(45, 60, 75), far_first=False):
     """A far target the character can walk to: a land point on the minimap, reached by a straight line that crosses no
     water, far from everywhere visited, a road preferred. ``avoid``: targets given up earlier (20 pixels around them).
     In map pixels (the frame of ``pos``), or None. (2026-12-27: road pixels alone gave targets beyond a lake, and no
@@ -134,6 +134,8 @@ def frontier(crop, pos, visited, avoid=(), rings=(45, 60, 75)):
                 far_best = (far_gap, far)
     if best is None:
         return None
+    if far_first and far_best is not None:  # boxed in: always the far way
+        return far_best[1]
     if (
         best[0] < 25 + 15 and far_best is not None and far_best[0] > 60
     ):  # nothing new near: head for far new ground

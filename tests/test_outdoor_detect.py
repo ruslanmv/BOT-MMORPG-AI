@@ -90,3 +90,65 @@ def test_the_f_key_is_found_right_of_the_middle_and_nowhere_else():
     at = detect.f_prompt(im)
     assert at is not None and abs(at[0] - 775) <= 2 and abs(at[1] - 345) <= 2
     assert detect.prompt_crop(im, at).shape[0] == 48
+
+
+def test_a_known_icon_on_the_panel_is_named_and_an_unknown_one_is_not(tmp_path):
+    crop = np.full((48, 320, 3), 40, np.uint8)
+    cv2.rectangle(crop, (55, 15), (77, 33), (240, 240, 240), 2)
+    cv2.circle(crop, (66, 24), 4, (240, 240, 240), -1)
+    icon = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)[11:37, 49:81]
+    cv2.imwrite(str(tmp_path / "chest.png"), icon)
+    kinds = detect.load_kinds(tmp_path)
+    assert detect.prompt_kind(crop, kinds) == "chest"
+    other = np.full((48, 320, 3), 40, np.uint8)
+    cv2.line(other, (55, 20), (77, 28), (240, 240, 240), 2)
+    assert (
+        detect.prompt_kind(other, kinds) is None
+        and detect.load_kinds(tmp_path / "missing") == {}
+    )
+
+
+def test_only_checked_chests_may_be_opened(tmp_path):
+    import json
+
+    import prompts
+
+    rng = np.random.default_rng(1)
+
+    def row(chest):
+        im = np.full((48, 320, 3), 40, np.uint8)
+        if chest:
+            cv2.rectangle(im, (55, 15), (77, 33), (240, 240, 240), 2)
+            cv2.circle(im, (66, 24), 4, (240, 240, 240), -1)
+        else:
+            cv2.line(im, (55, 20), (77, 28), (240, 240, 240), 2)
+        return np.clip(im + rng.integers(0, 9, im.shape), 0, 255).astype(np.uint8)
+
+    for name in ("kinds", "chest", "other", "few"):
+        (tmp_path / name).mkdir()
+    cv2.imwrite(str(tmp_path / "kinds" / "chest.png"), row(True)[11:37, 49:81])
+    for i in range(30):
+        cv2.imwrite(str(tmp_path / "chest" / f"{i}.png"), row(True))
+        cv2.imwrite(str(tmp_path / "other" / f"{i}.png"), row(False))
+    kinds = detect.load_kinds(tmp_path / "kinds")
+    args = [
+        "check",
+        "--kinds",
+        str(tmp_path / "kinds"),
+        "--other",
+        str(tmp_path / "other"),
+        "--chest",
+    ]
+    assert not prompts.checked(tmp_path / "kinds", kinds)
+    assert prompts.main([*args, str(tmp_path / "few")]) == 1
+    assert prompts.main([*args, str(tmp_path / "chest")]) == 0
+    assert prompts.checked(tmp_path / "kinds", kinds)
+    assert not prompts.checked(
+        tmp_path / "kinds", kinds | {"chest2": kinds["chest"]}
+    )  # other icons: a new check
+    assert json.loads((tmp_path / "kinds" / "checked.json").read_text())["wrong"] == 0
+    assert (
+        not prompts.may_take("talk")
+        and not prompts.may_take(None)
+        and prompts.may_take("chest_big")
+    )

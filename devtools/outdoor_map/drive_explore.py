@@ -29,6 +29,7 @@ import calibrate  # noqa: E402
 import detect  # noqa: E402
 import explore_live as ex  # noqa: E402
 import memory  # noqa: E402
+import prompts as pr  # noqa: E402
 import register as rg  # noqa: E402
 
 sys.path.append(str(HERE.parent / "survival"))
@@ -97,7 +98,17 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     guard = live.Live(a.out, ex.look_ahead, lambda f: ex.health(f, cal), lambda f: ex.normal(f, ref), fight=getattr(a, "fight", False),
                       healer=getattr(a, "healer", None), memory=a.out.parent / "fight_costs.json")  # fmt: skip
     avoided, sure_at = -1e9, 0.0
-    prompts, last_prompt, last_picture = 0, -1e9, -1e9
+    prompts, last_prompt, last_picture, last_new = 0, -1e9, -1e9, 0.0
+    folder = (
+        Path(a.calibration).parent / "prompt_kinds"
+        if getattr(a, "calibration", None)
+        else None
+    )
+    kinds = detect.load_kinds(folder)
+    chests = bool(
+        getattr(a, "chests", False) and folder and pr.checked(folder, kinds)
+    )  # else panels are only collected
+    presses, taken = [], {}
     pictures = int(
         getattr(a, "pictures", 0) or 0
     )  # still to save: whole pictures for the check of the health-bar finder
@@ -114,19 +125,42 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 (a.out / "pictures").mkdir(exist_ok=True)
                 cv2.imwrite(str(a.out / "pictures" / f"{int(now * 10):05d}.png"), full)
                 pictures, last_picture = pictures - 1, now
-            prompt = detect.f_prompt(
-                full
-            )  # collecting only: interaction panels are saved, F is not pressed (AUTOLOOT.md)
-            if prompt is not None and now - last_prompt > 2.0:
-                last_prompt = now
-                (a.out / "prompts").mkdir(exist_ok=True)
-                cv2.imwrite(
-                    str(a.out / "prompts" / f"{int(now * 10):05d}.png"),
-                    detect.prompt_crop(full, prompt),
-                )
-                prompts += 1
             cam = (ex.heading(crop) + compass.fix()) % 360
             mode, s = guard.judge(full, crop, now, cam, misses == 0, walls.near(pos))
+            prompt = detect.f_prompt(
+                full
+            )  # an interaction panel: a chest is opened, everything else only collected (AUTOLOOT.md)
+            if prompt is not None:
+                row = detect.prompt_crop(full, prompt)
+                kind = detect.prompt_kind(row, kinds)
+                here = sum(np.hypot(*(q - pos)) < 10 for q in presses)
+                # never next to an enemy, in a menu, or a third time at one spot
+                if (
+                    chests
+                    and pr.may_take(kind)
+                    and mode == sv.EXPLORE
+                    and ok >= 0.55
+                    and misses == 0
+                    and here < 2
+                ):
+                    if tries:
+                        tries.drop()
+                    send("drive", keys=[], seconds=0.1)
+                    send("key", name="f", why=f"explore: open it ({kind})")
+                    presses.append(pos.copy())
+                    taken[kind] = taken.get(kind, 0) + 1
+                    sleep(1.5)
+                    way = keys = anchor = None
+                    bad = ""
+                    walk.reset()
+                    continue
+                if now - last_prompt > 2.0:
+                    last_prompt = now
+                    (a.out / "prompts").mkdir(exist_ok=True)
+                    cv2.imwrite(
+                        str(a.out / "prompts" / f"{int(now * 10):05d}.png"), row
+                    )
+                    prompts += 1
             if guard.may_heal(hp, now):
                 hp0 = guard.heal(send, sleep, stream.latest, now) or hp0
                 way = keys = anchor = None
@@ -254,6 +288,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 recoveries.append(True)
                 misses = 0
             new_cells = cov.walk(pos, at) if np.hypot(*(at - pos)) > 0.3 else 0
+            last_new = now if new_cells else last_new
             pos, sure_at = at, now
             visited.append(pos.copy())
             looping = (
@@ -309,12 +344,17 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     looping and target is not None
                 ):  # going in circles: not the same target again
                     given_up, target = (given_up + [target])[-12:], None
+                boxed_in = (
+                    now - last_new > 60
+                )  # nothing new for a minute: head far away (2026-12-27: stuck in a camp)
                 if (
                     target is None
                     or np.hypot(*(target - pos)) < 15
-                    or now - target_since > 40
+                    or now - target_since > (15 if boxed_in else 40)
                 ):
-                    target = ex.frontier(crop, pos, history + visited, given_up)
+                    target = ex.frontier(
+                        crop, pos, history + visited, given_up, far_first=boxed_in
+                    )
                     target_since, target_check, climbs_to_target = now, now, 0
                     target_dist = (
                         math.inf if target is None else float(np.hypot(*(target - pos)))
@@ -362,7 +402,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     ex.save_map(mem, loc, visited, history, starts, walls)
     s = memory.summary(visited, cov, (clock() - t_start) / 60, recoveries, ms)
     s["survival"] = guard.count | {"fighting": guard.fighting}
-    s["prompts_seen"] = prompts
+    s["prompts_seen"], s["taken"] = prompts, taken
     s["new_squares_this_run"] = len(cov.cells) - start_cells
     s["new_squares_per_minute"] = round(
         s["new_squares_this_run"] / max(s["minutes"], 1e-6), 1
@@ -385,6 +425,11 @@ def main(argv=None) -> int:
         "--fight",
         action="store_true",
         help="survival mode may fight (only after enemy_eyes/healthbar.py check has passed)",
+    )
+    ap.add_argument(
+        "--chests",
+        action="store_true",
+        help="open chests with F (only after prompts.py check has passed)",
     )
     ap.add_argument(
         "--pictures",
