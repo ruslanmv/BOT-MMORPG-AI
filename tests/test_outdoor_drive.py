@@ -51,7 +51,9 @@ class World(pretend.World):
         return {"ok": True}
 
 
-def _run(tmp_path, seed, seconds, memory=None, start=None, blank=(), hurt=()):
+def _run(
+    tmp_path, seed, seconds, memory=None, start=None, blank=(), hurt=(), teleport=False
+):
     w = World(seed, start=start)
     looks = [0]
 
@@ -66,7 +68,9 @@ def _run(tmp_path, seed, seconds, memory=None, start=None, blank=(), hurt=()):
         return np.zeros((192, 192, 3), np.uint8) if looks[0] in blank else w.crop()
 
     cal = types.SimpleNamespace(crop=crop, boxes=lambda _f: {}, layout=None)
-    a = types.SimpleNamespace(memory=memory, out=tmp_path, seconds=seconds)
+    a = types.SimpleNamespace(
+        memory=memory, out=tmp_path, seconds=seconds, teleport=teleport
+    )
     stream = types.SimpleNamespace(latest=latest)
     return w, de.run(a, cal, w.send, stream, clock=lambda: w.t, sleep=w.go)
 
@@ -228,3 +232,43 @@ def test_nothing_new_with_a_road_in_sight_means_following_the_road_first(
     assert (
         s["roads"]["given_up"] >= 1
     )  # 45 s on it and nothing new: given up, the old trails come next
+
+
+def test_nothing_new_for_minutes_with_teleport_on_jumps_to_a_new_area(
+    tmp_path, monkeypatch
+):
+    real = memory.Coverage.walk
+    monkeypatch.setattr(
+        memory.Coverage, "walk", lambda self, a, b: real(self, a, b) * 0
+    )  # as if all of it was known
+    jumps = []
+
+    def go(send, shot, icons, areas, walking, sleep):
+        jumps.append(1)
+        areas.moved([-300.0, 250.0])
+        return {"ok": True, "why": "teleported", "area": areas.area}
+
+    monkeypatch.setattr(de.tp, "go", go)
+    mem = tmp_path / "memory" / "main"
+    mem.parent.mkdir()
+    _, s = _run(tmp_path, 1, 200, memory=str(mem), teleport=True)
+    assert jumps == [1] and s["stopped"].startswith("teleported"), s["stopped"]
+    assert (tmp_path / "memory" / "area.json").exists()
+
+
+def test_without_the_switch_it_never_teleports(tmp_path, monkeypatch):
+    real = memory.Coverage.walk
+    monkeypatch.setattr(
+        memory.Coverage, "walk", lambda self, a, b: real(self, a, b) * 0
+    )
+    monkeypatch.setattr(
+        de.tp,
+        "go",
+        lambda *a, **k: (_ for _ in ()).throw(
+            AssertionError("teleported without the switch")
+        ),
+    )
+    mem = tmp_path / "memory" / "main"
+    mem.parent.mkdir()
+    _, s = _run(tmp_path, 1, 200, memory=str(mem))
+    assert "error" not in s["stopped"], s["stopped"]

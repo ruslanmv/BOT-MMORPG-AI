@@ -1,0 +1,201 @@
+"""Teleport to a waypoint in a new area through the game's big map (Genshin Impact, keyboard layout, 1280-wide pictures).
+
+Used by the walking explorer when it is boxed in and walking cannot get out (2026-12-27: a narrow beach between a lake and
+a cliff, 0.5 new squares a minute). Every step is checked on the picture before the next one: the map must be open, the
+clicked pin must open a "Teleport Waypoint" panel, and the walking screen must come back after the jump. Any failed check
+closes the map with Escape and gives up. Only waypoints the player has unlocked (blue diamond) are used; nothing is bought.
+
+The icons are cut from the owner's own game pictures and stay on this PC (``.dev-data/game_sessions/map_icons``):
+``waypoint.png`` (an unlocked pin), ``teleport_header.png`` (the panel's title), ``map_close.png`` (the map's close button).
+
+Areas: a teleport starts a new area with its own exploration memory (``area.json`` next to the memory files): the map of
+one area does not join the next. ``world`` is a rough position in big-map pixels (the sum of the jumps), to pick a waypoint
+far from the places already explored.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+PLAYER = (640.0, 360.0)  # the map opens centred on the character
+NEAR, FAR = (
+    80.0,
+    420.0,
+)  # big-map pixels (1280 wide) from the character: not the same place, still on screen
+SCREEN = (1280, 720)
+
+
+def load_icons(folder) -> dict:
+    folder = Path(folder)
+    out = {}
+    for name in ("waypoint", "teleport_header", "map_close"):
+        im = cv2.imread(str(folder / f"{name}.png"))
+        if im is not None:
+            out[name] = im
+    return out
+
+
+def small(img):
+    return img if img.shape[1] == SCREEN[0] else cv2.resize(img, SCREEN)
+
+
+def map_open(img, icons, thr=0.8) -> bool:
+    """The big map is on screen: its close button in the top right corner."""
+    t = icons.get("map_close")
+    if t is None:
+        return False
+    return (
+        float(
+            cv2.matchTemplate(
+                small(img)[0:70, 1150:1280], t, cv2.TM_CCOEFF_NORMED
+            ).max()
+        )
+        >= thr
+    )
+
+
+def panel_open(img, icons, thr=0.8) -> bool:
+    """A "Teleport Waypoint" panel is open on the right (and not another kind of panel)."""
+    t = icons.get("teleport_header")
+    if t is None:
+        return False
+    return (
+        float(
+            cv2.matchTemplate(small(img)[0:60, 900:1280], t, cv2.TM_CCOEFF_NORMED).max()
+        )
+        >= thr
+    )
+
+
+def unlocked(pin) -> bool:
+    """An unlocked waypoint has a blue diamond in its pin; a locked one is grey."""
+    hsv = cv2.cvtColor(pin, cv2.COLOR_BGR2HSV)
+    blue = (
+        (hsv[..., 0] > 88)
+        & (hsv[..., 0] < 110)
+        & (hsv[..., 1] > 120)
+        & (hsv[..., 2] > 120)
+    )
+    return blue.mean() > 0.03
+
+
+def find_waypoints(img, icons, thr=0.7) -> list:
+    """Unlocked waypoint pins on the big map: (x, y) of the pin's middle, 1280-wide picture."""
+    t = icons.get("waypoint")
+    if t is None:
+        return []
+    im = small(img)
+    r = cv2.matchTemplate(im, t, cv2.TM_CCOEFF_NORMED)
+    h, w = t.shape[:2]
+    ys, xs = np.where(r >= thr)
+    found = []
+    for x, y in sorted(zip(xs, ys), key=lambda q: -r[q[1], q[0]]):
+        if any(abs(x - a) <= 10 and abs(y - b) <= 10 for a, b in found):
+            continue
+        found.append((int(x), int(y)))
+    return [
+        (x + w / 2, y + h / 2)
+        for x, y in found
+        if x > 60 and unlocked(im[y : y + h, x : x + w])
+    ]
+
+
+def pick(points, world, places, near=NEAR, far=FAR):
+    """The waypoint that lands furthest from every place explored (``places``, big-map pixels in the world frame), not too
+    close to the character and still well on screen. None when no waypoint qualifies."""
+    best = None
+    for x, y in points:
+        off = np.array([x - PLAYER[0], y - PLAYER[1]])
+        d = float(np.hypot(*off))
+        if (
+            not near <= d <= far or x > 940
+        ):  # the right side is covered by the panel once it opens
+            continue
+        land = np.asarray(world, float) + off
+        gap = min(
+            (float(np.hypot(*(land - np.asarray(p, float)))) for p in places),
+            default=math.inf,
+        )
+        if best is None or gap > best[0]:
+            best = (gap, (x, y), land)
+    if best is None or best[0] < near:
+        return None
+    return best[1], best[2]
+
+
+class Areas:
+    """Which area the explorer is in, and where earlier areas were (big-map pixels)."""
+
+    def __init__(self, path):
+        self.path = Path(path)
+        d = json.loads(self.path.read_text()) if self.path.exists() else {}
+        self.area = int(d.get("area", 0))
+        self.world = d.get("world", [0.0, 0.0])
+        self.places = d.get("places", [[0.0, 0.0]])
+
+    def memory(self, base) -> str:
+        """The memory path of the current area: the first area keeps the old name."""
+        return str(base) if self.area == 0 else f"{base}-area{self.area}"
+
+    def moved(self, land) -> None:
+        self.area += 1
+        self.world = [float(land[0]), float(land[1])]
+        self.places.append(self.world)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.path.write_text(
+            json.dumps({"area": self.area, "world": self.world, "places": self.places})
+        )
+
+
+def go(send, shot, icons, areas: Areas, walking, sleep, wait_s=30.0) -> dict:
+    """Open the map, pick a waypoint, teleport, wait for the walking screen. ``shot()`` returns a fresh game picture,
+    ``walking(img)`` says whether the normal walking screen is back. Returns {"ok": bool, "why": str, ...}."""
+
+    def back(why):
+        for _ in range(2):
+            send("key", name="escape", why="teleport: close the map")
+            sleep(0.8)
+        return {"ok": False, "why": why}
+
+    send("key", name="m", why="teleport: open the map")
+    sleep(2.5)
+    img = shot()
+    if not map_open(img, icons):
+        return back("the map did not open")
+    pts = find_waypoints(img, icons)
+    choice = pick(pts, areas.world, areas.places)
+    if choice is None:
+        return back(
+            f"no unlocked waypoint far enough from the explored places ({len(pts)} on screen)"
+        )
+    (x, y), land = choice
+    send(
+        "click",
+        x=float(x),
+        y=float(y) - 2,
+        image_width=1280,
+        why="teleport: choose a waypoint in a new area",
+    )
+    sleep(1.5)
+    if not panel_open(shot(), icons):
+        return back("the clicked pin did not open a Teleport Waypoint panel")
+    send("key", name="f", why="teleport: press Teleport")
+    t = 0.0
+    sleep(5.0)
+    while t < wait_s:
+        if walking(shot()):
+            areas.moved(land)
+            return {
+                "ok": True,
+                "why": "teleported",
+                "pin": [round(x), round(y)],
+                "area": areas.area,
+            }
+        sleep(1.0)
+        t += 1.0
+    return {"ok": False, "why": "the walking screen did not come back after the jump"}
