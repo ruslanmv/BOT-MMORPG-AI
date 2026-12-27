@@ -69,6 +69,7 @@
       await loadPlay();
     } catch (e) { st.error = errInfo(e).text; }
     st.loading = false; render();
+    if (playing()) pollPlay();  // a game was already running when this page opened
   }
 
   // ▶ Play (docs/play-runtime-design.md): only downloaded runnable packages the sidecar says are playable here.
