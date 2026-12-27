@@ -93,7 +93,19 @@ details, so this may be its fault. Please write down the points and agreeing poi
 
 `Compass` compares the way the keys should have led with the way really walked. When three or more of the last five steps agree on the same difference, the reading is
 corrected; a right reading is left alone. `steps.jsonl` shows it: `camera` as read, `camera_fix` the correction. **Not proven in the game.** To check it on a real run: if
-`went` differs from `way` by about the same angle in most steps, the reading was wrong. The guard was tried here too: it let go only near water, at most about once in ten runs.
+`went` differs from `way` by about the same angle in most steps, the reading was wrong.
+
+**The guard in the pretend world** (areas 201-240, asked ten times a second of walking):
+
+| Areas | Guard | Let go | New squares | Time in water, all 40 runs |
+|---|---|---|---|---|
+| normal | on | once (water) | 35.9 | 0 s |
+| normal | off | - | 35.9 | 0 s |
+| three times as many lakes | on | 4 for water, 1 for not walking | 34.1 | 0.8 s |
+| three times as many lakes | off | - | 34.2 | 4.7 s |
+
+All five water alarms had real water ahead: once within 4 pixels, four times about 30 pixels away (15 s of walking, so early). None was a false alarm without water, and they cost
+no new ground: keep the 0.2 limit. Health was not tried: nothing attacks in this world.
 
 ## Running the test suite on this PC
 `tests/test_teach_all_keys.py::test_windows_reads_every_key_and_tells_ours_from_yours` sends real keys and fails while a game

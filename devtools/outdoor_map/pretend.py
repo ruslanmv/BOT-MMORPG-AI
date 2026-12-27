@@ -42,7 +42,7 @@ NAMES = {
 class World:
     """One made-up area. ``pos`` is in map pixels; the explorer only ever sees minimap crops around it."""
 
-    def __init__(self, seed: int, rocks: int = 60, start=None):
+    def __init__(self, seed: int, rocks: int = 60, start=None, lakes: int = 9):
         r = np.random.default_rng(seed)
         self.r, self.t = r, 0.0
         im = np.full((SIZE, SIZE, 3), (30, 112, 100), np.uint8)
@@ -51,7 +51,7 @@ class World:
             c = tuple(int(np.clip(v + k, 0, 255)) for v in (30, 112, 100))
             cv2.circle(im, (int(x), int(y)), int(r.integers(1, 5)), c, -1)
         self.water = np.zeros((SIZE, SIZE), np.uint8)
-        for _ in range(9):
+        for _ in range(lakes):
             c = r.integers(100, SIZE - 100, 2)
             if np.hypot(*(c - SIZE / 2)) > 190:
                 cv2.ellipse(self.water, (int(c[0]), int(c[1])), (int(r.integers(40, 130)), int(r.integers(30, 90))), int(r.integers(0, 180)), 0, 360, 1, -1)  # fmt: skip
@@ -72,7 +72,8 @@ class World:
         self.swam, self.let_go = (
             0,
             [],
-        )  # tenths of a second in water; why the keys were let go
+        )  # tenths of a second in water; (why the keys were let go, pixels to the water that way)
+        self.guard = True
 
     def crop(self, _full=None):
         x, y = np.round(self.pos).astype(int)
@@ -93,24 +94,24 @@ class World:
         return all(np.hypot(*(p - c)) > s for c, s in self.rocks)
 
     def send(self, what, watch=None, **k):
-        """The helper: walks while the keys are held. ``watch`` is asked every 0.3 s, as in the real one; a reason lets go."""
+        """The helper: walks while the keys are held. ``watch`` is asked every 0.1 s; a reason lets go, and the answer says how long it really walked."""
         self.sent.append((what, k))
         let_go, walked = "", 0.0
         if what == "hold":
             way = math.radians(NAMES[k["keys"]] + self.cam)
-            for n in range(int(k["seconds"] / 0.1)):
+            for _ in range(int(k["seconds"] / 0.1)):
                 p = self.pos + np.array([math.sin(way), -math.cos(way)]) * SPEED * 0.1
                 if self.free(p) and p.min() > 120 and p.max() < SIZE - 120:
                     self.pos = p
                 self.swim = self.wet(self.pos)
                 self.swam += self.swim
                 walked += 0.1
-                if watch is not None and n % 3 == 2:
+                if watch is not None and self.guard:
                     t = self.t
                     let_go = watch() or ""
                     self.t = t  # it looks while walking: no extra time
                     if let_go:
-                        self.let_go.append(let_go)
+                        self.let_go.append((let_go, self.water_ahead(way)))
                         break
             if "walk " in k.get("why", ""):
                 self.track.append(self.pos.copy())
@@ -118,7 +119,12 @@ class World:
             self.cam = (
                 self.cam + self.r.uniform(-12, 12)
             ) % 360  # the camera turns a little by itself
-        return {"ok": True, "let_go": let_go}
+        return {"ok": True, "let_go": let_go, "seconds": round(walked, 1)}
+
+    def water_ahead(self, way: float, far: int = 80):
+        """Map pixels to the first water that way (radians), or None."""
+        d = np.array([math.sin(way), -math.cos(way)])
+        return next((k for k in range(far) if self.wet(self.pos + d * k)), None)
 
     def wet(self, p) -> bool:
         return bool(self.water[tuple(np.round(p).astype(int)[::-1])])
@@ -182,7 +188,7 @@ def run(
     )
     with mock.patch.dict(sys.modules, {"host": host, "live_record": rec}), mock.patch.object(e, "time", clock), mock.patch.object(e, "heading", heading), mock.patch("builtins.print", lambda *a, **_: said.append(a[0])):  # fmt: skip
         e.explore(args, cal)
-    s = json.loads(said[-1]) | {"seconds_in_water": round(world.swam / 10, 1), "let_go": len(world.let_go), "why": sorted(set(world.let_go))}  # fmt: skip
+    s = json.loads(said[-1]) | {"seconds_in_water": round(world.swam / 10, 1), "let_go": len(world.let_go), "why": world.let_go}  # fmt: skip
     rows = [json.loads(x) for x in (out / "steps.jsonl").read_text().splitlines()]
     known = [r for r in rows if r["moved_px"] is not None]
     if (
@@ -207,12 +213,18 @@ def main() -> None:
     ap.add_argument(
         "--offset", type=float, default=0.0, help="every camera reading is off by this"
     )
+    ap.add_argument("--lakes", type=int, default=9)
+    ap.add_argument(
+        "--no-guard", action="store_true", help="never let go early, to compare"
+    )
     a = ap.parse_args()
     lo, hi = (int(v) for v in a.worlds.split("-"))
     rows = []
     for w in range(lo, hi + 1):
         with tempfile.TemporaryDirectory() as d:
-            s = run(World(w), Path(d), a.steps, wrong=a.wrong, offset=a.offset)
+            world = World(w, lakes=a.lakes)
+            world.guard = not a.no_guard
+            s = run(world, Path(d), a.steps, wrong=a.wrong, offset=a.offset)
         rows.append(s)
         print(json.dumps({"world": w, **{k: s[k] for k in ("stopped", "steps", "minutes", "walked_px", "farthest_px", "new_squares", "squares_per_minute", "repeat_share", "place_error_px", "seconds_in_water", "let_go", "why") if k in s}}), flush=True)  # fmt: skip
     lost = sum("lost" in r["stopped"] for r in rows)
