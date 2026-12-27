@@ -134,7 +134,7 @@ def main(argv=None) -> int:
     )
     a = ap.parse_args(argv)
     cal = calibrate.Calibration.load(a.calibration)
-    cal.confirmed = True  # loading a saved calibration means the player confirmed it
+    cal.need_confirmed()
     frames = record(a.exe, cal, a.seconds, stop=a.out.with_name(a.out.name + ".stop"))
     m = recording.save(
         a.out,

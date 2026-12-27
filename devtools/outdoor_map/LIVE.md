@@ -13,7 +13,7 @@ of the game (pictures, video, account) goes into Git or a message, only numbers.
    ```powershell
    Start-Process -Verb RunAs C:\workspace\BOT-MMORPG-AI\.venv\Scripts\python.exe -ArgumentList 'devtools\pc_control\host.py','serve','--exe','GenshinImpact.exe' -WorkingDirectory <checkout>
    ```
-   It stops on `host.py stop`, the Pause key, 20 quiet minutes, or when the game closes.
+   It only presses keys and moves the mouse; pictures are taken without administrator rights. It stops on `host.py stop`, the Pause key, 20 quiet minutes, or when the game closes.
 3. **Keyboard mode:** with a controller connected, the game shows controller hints and ignored our keys (2026-12-27).
    Unplug the controller and move the mouse in the game once: the hints turn into keys.
 
@@ -21,7 +21,7 @@ of the game (pictures, video, account) goes into Git or a message, only numbers.
 | Step | Command | What to check |
 |---|---|---|
 | Is the window there | `python devtools/pc_control/host.py send screenshot --out <png> --width 1920` | the game world, not a menu |
-| Calibrate | `calibrate.calibrate(full, hint="genshin_keyboard", status={"health": [...]})`, save `calibration.json`, show `overlay()` to the owner | the owner confirms circle and health box |
+| Calibrate | `calibrate.calibrate(full, hint="genshin_keyboard", status={"health": [...]})`, save `calibration.json`, show `overlay()` to the owner | the owner looks at the overlay, then types yes in their own PowerShell window: `python devtools/outdoor_map/calibrate.py confirm <json>` (no program can do it for them) |
 | Record | `live_record.py --calibration <json> --seconds 40 --out <folder>` | five pictures a second, all "ok" |
 | Explore | `explore_live.py --calibration <json> --steps 15 --out <folder>` | `steps.jsonl`: `went` close to `way`, health steady, `walking_hud` near 1 |
 | Map | `mapper.build(recording.frames(<folder>/recording), events)` | positions follow the walk, no jump |
@@ -47,7 +47,53 @@ of the game (pictures, video, account) goes into Git or a message, only numbers.
   Live, in the same rocky place: 25 of 25 steps, 3 rocks left that way, 107 minimap pixels walked. It still wanders inside a
   small area (farthest point 27 pixels from the start): the choice of new places is the next weak spot.
 - One picture per step (about 1 s): stuck and wall are judged per step, not continuously. Next: the loop in the helper.
+- While the character walks, every new picture is checked (`explore_live.Guard`): water close by lets go of the keys at once,
+  falling health or a missing walking HUD after two pictures. The helper also lets go when another window comes to the front, on
+  the stop file and on the Pause key. **Tested with made-up pictures only; first live check still to do** (`let_go` in steps.jsonl).
 - The map's settings come from the made-up area; Genshin's minimap moves about 2-7 pixels per step.
+
+## Review from the cloud, without the game (2026-12-27)
+`pretend.py` runs the real explorer in a made-up minimap area with a fake helper, in seconds: `python devtools/outdoor_map/pretend.py --worlds 1-6`.
+It finds mistakes in the logic; its numbers are **not** Genshin results. Four mistakes found and fixed, each with a test that failed before
+(`tests/test_outdoor_pretend.py`):
+1. **The saved map was erased** when a run started at a place that was not recognised. Now a new map gets its own file (`area-2`, ...), and a run tries all of them.
+2. **Known ground was not recognised** when a run started far from where the last one ended: only the 8 nearest key pictures were tried. Together with 1 this lost the map.
+3. **Good targets were given up:** after step 4 the distance was compared with the last step (3 pixels closer was "not closer"), not with 4 steps ago.
+   A target that led in circles could also be chosen again at once.
+4. **The gap between two runs counted as walked**, so ground nobody saw looked explored.
+
+Two improvements after that:
+5. **One unreadable minimap no longer ends the run.** It looks again, then takes one short step back onto ground seen before (never into water), at most three times a run.
+6. **A long walk stays known from its start.** Up to 300 key pictures, thinned evenly, instead of the newest 60; saved at a quarter of the size, exactly the same numbers.
+
+**Before and after, on 40 made-up areas not used while working on it (101-140, 40 steps each):**
+
+| | PC branch 1611028 | With all six changes |
+|---|---|---|
+| Ended as "lost" | 14 | 10 |
+| New squares, average | 33.2 | 36.1 |
+| New squares a minute | 12.75 | 12.75 |
+| Largest error of its own place | 1.5 pixels | 2.2 pixels |
+
+12 areas better, 23 the same, 5 slightly worse. The gain comes from the runs that no longer stop early.
+
+**What limits the speed is walking, not choosing:** at 2 minimap pixels a second, 15 new squares a minute is the most possible, and it already gets 12.75. To explore
+faster in the real game, try sprinting on a clear road (watch the stamina), not a cleverer choice of ways.
+
+**Still open:** 10 of 40 made-up runs end as "lost" although the right move was usually found, with too few agreeing points (14 are needed). The made-up ground has few
+details, so this may be its fault. Please write down the points and agreeing points when a real run is lost; only then change that limit.
+
+**A wrong camera reading (2026-12-27, pretend world, 40 fresh areas 201-240, 40 steps).** The live run that walked 107 pixels but stayed within 27 could come from this:
+
+| Camera reading | Farthest from the start, before | with `memory.Compass` | New squares, before / with |
+|---|---|---|---|
+| right | 208 | 208 | 35.9 / 35.9 |
+| 30 % of the readings 20-60 degrees off | 196 | 193 | 35.9 / 36.9 |
+| always 90 degrees off | 124 | 207 | 36.3 / 37.7 |
+
+`Compass` compares the way the keys should have led with the way really walked. When three or more of the last five steps agree on the same difference, the reading is
+corrected; a right reading is left alone. `steps.jsonl` shows it: `camera` as read, `camera_fix` the correction. **Not proven in the game.** To check it on a real run: if
+`went` differs from `way` by about the same angle in most steps, the reading was wrong. The guard was tried here too: it let go only near water, at most about once in ten runs.
 
 ## Running the test suite on this PC
 `tests/test_teach_all_keys.py::test_windows_reads_every_key_and_tells_ours_from_yours` sends real keys and fails while a game

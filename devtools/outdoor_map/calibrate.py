@@ -38,8 +38,15 @@ class Calibration:
             raise NotUsable(
                 f"calibrated for {self.frame[0]}x{self.frame[1]}, the picture is {w}x{h}: calibrate again"
             )
+        self.need_confirmed()
+
+    def need_confirmed(self) -> None:
+        """Only the owner, who looked at the overlay, can confirm; no program does it for them."""
         if not self.confirmed:
-            raise NotUsable("nobody has confirmed the minimap crop yet")
+            raise NotUsable(
+                "nobody has confirmed the minimap crop yet: show overlay() to the owner, then "
+                "python devtools/outdoor_map/calibrate.py confirm <calibration.json>"
+            )
 
     def crop(self, full):
         """The minimap at full detail, then scaled to one common size."""
@@ -222,3 +229,40 @@ def readable(crop, ring=238.0) -> bool:
     g = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
     best = max((_ring(g, CROP / 2, CROP / 2, r) for r in (RING - 1, RING, RING + 1)), key=np.mean)  # fmt: skip
     return abs(np.median(best) - ring) < 30 and np.mean(np.abs(best - ring) < 45) > 0.8
+
+
+def main(argv=None) -> int:
+    """``confirm <calibration.json>``: the owner looked at the overlay and types yes, in their own window."""
+    import sys
+
+    argv = sys.argv[1:] if argv is None else argv
+    if len(argv) != 2 or argv[0] != "confirm":
+        print(main.__doc__)
+        return 2
+    cal = Calibration.load(argv[1])
+    if not sys.stdin.isatty():
+        print(
+            "Only the owner can confirm: run this in a PowerShell window and type yes."
+        )
+        return 1
+    print(
+        f"Layout {cal.layout}, picture {cal.frame[0]}x{cal.frame[1]}, circle {cal.circle}, boxes {list(cal.status)}"
+    )
+    if (
+        input(
+            "Do the drawn circle and boxes sit exactly on the minimap and the health bar? Type yes: "
+        )
+        .strip()
+        .lower()
+        != "yes"
+    ):
+        print("Not confirmed.")
+        return 1
+    cal.confirmed = True
+    cal.save(argv[1])
+    print("Confirmed.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

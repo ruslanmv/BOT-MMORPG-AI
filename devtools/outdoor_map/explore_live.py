@@ -216,7 +216,7 @@ def main(argv=None) -> int:
     )
     a = ap.parse_args(argv)
     cal = calibrate.Calibration.load(a.calibration)
-    cal.confirmed = True
+    cal.need_confirmed()
     if a.state:
         full = shot(a.state)
         crop = cal.crop(full)
@@ -297,6 +297,31 @@ def step_seconds(base: float, road: float, far_water: float, was_stuck: bool) ->
     return 4.0 if far_water == 0 else 2 * base
 
 
+class Guard:
+    """Looks at every new picture while the character walks and says why to let go of the keys, or nothing. Health and the
+    walking keys must look wrong on two pictures in a row (one flash is not a fight); water close by counts at once.
+    ``ref=None``: the walking keys are not judged (leaving a rock starts while climbing, when they are not shown)."""
+
+    def __init__(self, stream, cal, way: int, ref, hp0):
+        self.stream, self.cal, self.way, self.ref, self.hp0 = stream, cal, way, ref, hp0
+        self.bad = ""
+
+    def judge(self, full) -> str:
+        hp = health(full, self.cal)
+        if look_ahead(self.cal.crop(full), self.way)[1] > 0.2:
+            return "water close by"
+        now = ""
+        if hp is not None and self.hp0 and hp < self.hp0 - 0.05:
+            now = "health went down"
+        elif self.ref is not None and normal(full, self.ref) < 0.55:
+            now = "not walking any more"
+        sure, self.bad = bool(now) and now == self.bad, now
+        return now if sure else ""
+
+    def __call__(self) -> str:
+        return self.judge(self.stream.latest(timeout=1.0))
+
+
 def explore(a, cal) -> int:
     from host import send
 
@@ -312,18 +337,23 @@ def explore(a, cal) -> int:
     )
     first, hp0 = rg.look(cal.crop(full)), health(full, cal)
     cov, loops, walls = memory.Coverage(), memory.Loops(), detect.Blocked()
-    visited, known, history = [np.zeros(2)], "new", []
+    visited, known, history, starts = [np.zeros(2)], "new", [], []
     mem = Path(a.memory) if a.memory else None
-    if (
-        mem and mem.with_suffix(".npz").exists()
-    ):  # go on in the frame of earlier runs, if this place is found in it
-        loc = memory.Localizer.load(mem.with_suffix(".npz"))
+    loc = None
+    for f in memory.areas(mem) if mem else []:
+        # go on in the frame of earlier runs, if this place is found in one of their maps
+        loc = memory.Localizer.load(f)
         loc.pos = loc.keys[-1][1]
-        at = loc.locate(first)
+        at = loc.locate(first, wide=True)
         if at is not None:
-            old, old_walls = memory.load_state(mem.with_suffix(".json"))
-            for p, q in zip(old, old[1:]):
-                cov.walk(p, q)
+            mem = f.with_suffix("")
+            old, old_walls = memory.load_state(f.with_suffix(".json"))
+            starts = memory.load_starts(f.with_suffix(".json"))
+            for i, (p, q) in enumerate(zip(old, old[1:])):
+                if (
+                    i + 1 not in starts
+                ):  # from the end of one run to the start of the next nobody walked
+                    cov.walk(p, q)
             for p, wy in old_walls:
                 walls.add(p, wy)
             history = (
@@ -333,10 +363,12 @@ def explore(a, cal) -> int:
                 [at],
                 f"found in the memory of earlier runs ({len(cov.cells)} squares known)",
             )
-        else:
-            loc, known = memory.Localizer(first), "not found in the memory: a new frame"
-    else:
+            break
+        loc = None
+    if loc is None:
         loc = memory.Localizer(first)
+        if mem and memory.areas(mem):
+            mem, known = memory.new_area(mem), "not found in the memory: a new map, the old one is kept"  # fmt: skip
     start_cells = len(cov.cells)
     print(json.dumps({"memory": known}), flush=True)
     pos = visited[-1].copy()
@@ -349,29 +381,30 @@ def explore(a, cal) -> int:
         math.inf,
         [],
     )
-    climbs_to_target = 0
+    climbs_to_target = lost_steps = 0
+    compass = memory.Compass()
     for step in range(a.steps):
         t0 = time.perf_counter()
         crop = cal.crop(full)
-        cam = heading(
-            crop
-        )  # the camera turns by itself while walking sideways: measured every step
+        read, fix = (
+            heading(crop),
+            compass.fix(),
+        )  # read every step: the camera turns by itself while walking sideways
+        cam = (read + fix) % 360
         # a target that does not come closer in 4 steps is given up and avoided for a while (it was behind water or rock)
         if (
-            target is not None
-            and target_age >= 4
-            and np.hypot(*(target - pos)) > target_dist - 4
-        ):
-            given_up = (given_up + [target])[-12:]
-            target = None
+            target is not None and target_age % 4 == 0
+        ):  # compared with 4 steps ago (2026-12-27: it was with the last step)
+            now = float(np.hypot(*(target - pos)))
+            if now > target_dist - 4:
+                given_up, target = (given_up + [target])[-12:], None
+            target_dist = now
         if target is None or np.hypot(*(target - pos)) < 15 or target_age >= 12:
             target, target_age = frontier(crop, pos, history + visited, given_up), 0
             climbs_to_target = 0
             target_dist = (
                 math.inf if target is None else float(np.hypot(*(target - pos)))
             )
-        elif target_age % 4 == 0:
-            target_dist = float(np.hypot(*(target - pos)))
         target_age += 1
         aim = (
             None
@@ -388,7 +421,9 @@ def explore(a, cal) -> int:
         far_water = look_ahead(crop, way, 14, 85)[1]
         hold = step_seconds(a.hold, road, far_water, stuck.get(way, 0) > 0)
         ms.append((time.perf_counter() - t0) * 1000)
-        r = send("hold", keys=keys, seconds=hold, why=f"explore: walk {way} degrees")
+        r = send("hold", keys=keys, seconds=hold, why=f"explore: walk {way} degrees",
+                 watch=Guard(stream, cal, way, ref, hp0))  # fmt: skip
+        hold = float(r.get("seconds", hold))  # shorter when the keys were let go early
         if not r.get("ok"):
             why_stop = f"the helper refused: {r.get('error')}"
             break
@@ -408,6 +443,10 @@ def explore(a, cal) -> int:
         seen_step = detect.judge_step(
             moved, hold, cv2.resize(before, (160, 90)), cv2.resize(full, (160, 90))
         )
+        if went is not None and moved > 2.5 and not seen_step["stuck"] and not r.get("let_go"):  # fmt: skip
+            compass.add(next(k for k, v in WAYS.items() if v == keys), read, went)
+        if r.get("let_go") and hold < 1.0:  # hardly walked: says nothing about a wall
+            seen_step |= {"stuck": False, "wall": False}
         stuck[way] = stuck.get(way, 0) + 1.5 if seen_step["stuck"] else 0
         if seen_step["wall"]:
             walls.add(pos, way)
@@ -418,17 +457,47 @@ def explore(a, cal) -> int:
         visited.append(pos.copy())
         looping = loops.add(new_cells)
         if looping:  # going in circles: a new far target, away from everything known
-            target, target_age = None, 99
+            if target is not None:  # and not the same one again
+                given_up = (given_up + [target])[-12:]
+            target = None
             for wy in list(stuck):
                 stuck[wy] = 0
         ms[-1] += (time.perf_counter() - t1) * 1000
-        row = {"step": step, "way": way, "camera": cam, "keys": keys, "went": went, "road": round(road, 2), "water": round(water, 2),
+        row = {"step": step, "way": way, "camera": read, "camera_fix": fix, "keys": keys, "went": went, "road": round(road, 2), "water": round(water, 2),
                "moved_px": None if moved is None else round(moved, 2), "at": [round(float(pos[0]), 1), round(float(pos[1]), 1)],
                "new_squares": new_cells, "squares": len(cov.cells), "loop": looping, "health": hp, "walking_hud": round(ok, 2),
-               "target": None if target is None else [round(float(v), 1) for v in target], "detect": seen_step["why"]}  # fmt: skip
+               "target": None if target is None else [round(float(v), 1) for v in target], "detect": seen_step["why"], "let_go": r.get("let_go", "")}  # fmt: skip
         with log.open("a") as f:
             f.write(json.dumps(row) + "\n")
         print(json.dumps(row), flush=True)
+        if at is None and ok >= 0.55 and lost_steps < 3:
+            # one bad picture is not the end (2026-12-27): look again; then one short step back onto ground seen before
+            lost_steps += 1
+            for back in (False, True):
+                if back:
+                    out = (way + 180) % 360
+                    if look_ahead(cal.crop(full), out)[1] > 0.2:
+                        break  # never back into water
+                    r = send("hold", keys=WAYS[round(((out - heading(cal.crop(full)) - compass.fix()) % 360) / 45) * 45 % 360],
+                             seconds=min(hold, 1.5), why="explore: a step back to known ground",
+                             watch=Guard(stream, cal, out, ref, hp0))  # fmt: skip
+                    if not r.get("ok"):
+                        break
+                time.sleep(0.4)
+                full = stream.latest()
+                if normal(full, ref) < 0.55:
+                    break
+                at = loc.locate(rg.look(cal.crop(full)), wide=back)
+                if at is not None:
+                    break
+            recoveries.append(at is not None)
+            if at is not None:
+                cov.walk(pos, at)
+                pos = at
+                visited.append(pos.copy())
+                hp = health(full, cal)
+                if hp is None or not hp0 or hp >= hp0 - 0.05:
+                    continue
         if at is None:
             why_stop = "the minimap could not be matched: lost"
             break
@@ -446,8 +515,9 @@ def explore(a, cal) -> int:
                 crop = cal.crop(stream.latest())
                 out = escape_way(crop, tried)
                 tried.append(out)
-                send("hold", keys=WAYS[round(((out - heading(crop)) % 360) / 45) * 45 % 360], seconds=1.2,
-                     why=f"explore: leave the rock towards the road ({out} degrees)")  # fmt: skip
+                send("hold", keys=WAYS[round(((out - heading(crop) - compass.fix()) % 360) / 45) * 45 % 360], seconds=1.2,
+                     why=f"explore: leave the rock towards the road ({out} degrees)",
+                     watch=Guard(stream, cal, out, None, hp0))  # fmt: skip
                 time.sleep(0.4)
                 full = stream.latest()
                 if normal(full, ref) >= 0.55:
@@ -489,7 +559,8 @@ def explore(a, cal) -> int:
     if mem:
         mem.parent.mkdir(parents=True, exist_ok=True)
         loc.save(mem.with_suffix(".npz"))
-        memory.save_state(mem.with_suffix(".json"), history + visited, walls.walls)
+        starts = starts + [len(history)]
+        memory.save_state(mem.with_suffix(".json"), history + visited, walls.walls, starts)  # fmt: skip
     s = memory.summary(
         visited, cov, (time.perf_counter() - t_start) / 60, recoveries, ms
     )

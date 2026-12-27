@@ -19,14 +19,15 @@ class Localizer:
     nearest to the last known place, and only accepts one that agrees; a step back onto known ground is found again."""
 
     def __init__(
-        self, first: rg.Look, at=(0.0, 0.0), most: int = 60, new_key_px: float = 6.0
+        self, first: rg.Look, at=(0.0, 0.0), most: int = 300, new_key_px: float = 6.0
     ):
         self.keys: list = [(first, np.asarray(at, float))]
         self.most, self.new_key_px = most, new_key_px
         self.pos = np.asarray(at, float)
 
-    def locate(self, seen: rg.Look, keep: bool = True):
-        """The new place (and the key it was matched with), or None: lost."""
+    def locate(self, seen: rg.Look, keep: bool = True, wide: bool = False):
+        """The new place, or None: lost. ``wide``: try every key picture, for the start of a run, which can be anywhere on the
+        known map (2026-12-27: only the 8 nearest to the end of the last run were tried, so known ground was "a new frame")."""
         order = sorted(
             range(len(self.keys)),
             key=lambda i: (
@@ -34,19 +35,24 @@ class Localizer:
                 np.linalg.norm(self.keys[i][1] - self.pos),
             ),
         )
-        for i in order[:8]:
+        for i in order if wide else order[:8]:
             look, at = self.keys[i]
             p = rg.match(seen, look.xy, look.des)
             if p is not None:
                 self.pos = at + p.at
-                if (
-                    keep
-                    and min(np.linalg.norm(self.pos - k[1]) for k in self.keys)
-                    > self.new_key_px
-                ):
-                    self.keys = (self.keys + [(seen, self.pos.copy())])[-self.most :]
+                if keep and min(np.linalg.norm(self.pos - k[1]) for k in self.keys) > self.new_key_px:  # fmt: skip
+                    self._keep(seen, self.pos.copy())
                 return self.pos.copy()
         return None
+
+    def _keep(self, seen: rg.Look, at) -> None:
+        """Add a key picture. When there are too many, the most crowded one goes, never the first or the newest: a long walk
+        stays known from its start (2026-12-27: only the newest 60 were kept, about 360 pixels of walking)."""
+        self.keys.append((seen, np.asarray(at, float)))
+        if len(self.keys) > self.most:
+            p = np.array([k[1] for k in self.keys])
+            d = np.sort(np.linalg.norm(p[:, None] - p[None], axis=2), axis=1)[:, 1:3].sum(1)  # fmt: skip
+            del self.keys[1 + int(np.argmin(d[1:-1]))]
 
     def save(self, path) -> None:
         des = [
@@ -54,7 +60,7 @@ class Localizer:
             for k in self.keys
         ]
         ends = np.cumsum([len(d) for d in des])
-        np.savez(path, xy=np.concatenate([k[0].xy[: len(d)] for k, d in zip(self.keys, des)]), des=np.concatenate(des),
+        np.savez(path, xy=np.concatenate([k[0].xy[: len(d)] for k, d in zip(self.keys, des)]), des=np.concatenate(des).astype(np.uint8),  # whole numbers 0-255: exact, a quarter of the size
                  at=np.array([k[1] for k in self.keys]), ends=ends)  # fmt: skip
 
     @classmethod
@@ -63,12 +69,42 @@ class Localizer:
             a, keys = 0, []
             for at, b in zip(z["at"], z["ends"]):
                 keys.append(
-                    (rg.Look(z["xy"][a:b], z["des"][a:b] if b > a else None), at)
+                    (
+                        rg.Look(
+                            z["xy"][a:b],
+                            z["des"][a:b].astype(np.float32) if b > a else None,
+                        ),
+                        at,
+                    )  # fmt: skip
                 )
                 a = b
         loc = cls(keys[0][0], keys[0][1])
         loc.keys = keys
         return loc
+
+
+class Compass:
+    """Is the camera reading right? Every sure step tells: the keys should have led one way, the minimap shows the way really
+    walked. When the last steps agree on the same difference, the reading is corrected by it; when they do not, it is left alone.
+    (2026-12-27: with a reading 90 degrees off the explorer walks as much as ever but stays close to its start.)"""
+
+    def __init__(
+        self, last: int = 5, need: int = 3, agree: float = 0.9, small: float = 12.0
+    ):
+        self.last, self.need, self.agree, self.small = last, need, agree, small
+        self.off: list = []
+
+    def add(self, key_way: float, camera: float, went: float) -> None:
+        """``key_way``: the way of the keys, from straight ahead. ``camera``: as read, without the correction."""
+        self.off = (self.off + [math.radians(went - key_way - camera)])[-self.last :]
+
+    def fix(self) -> int:
+        """Degrees to add to the camera reading; 0 when it is right or the steps do not agree."""
+        if len(self.off) < self.need:
+            return 0
+        x, y = np.mean(np.cos(self.off)), np.mean(np.sin(self.off))
+        d = math.degrees(math.atan2(y, x))
+        return round(d) if math.hypot(x, y) >= self.agree and abs(d) > self.small else 0
 
 
 class Coverage:
@@ -127,8 +163,29 @@ def summary(visited, cov: Coverage, minutes: float, recoveries: list, ms: list) 
     }
 
 
-def save_state(path: Path, visited, walls) -> None:
-    Path(path).write_text(json.dumps({"visited": [list(map(float, v)) for v in visited], "walls": [[list(map(float, p)), w] for p, w in walls]}))  # fmt: skip
+def areas(mem: Path) -> list:
+    """Every saved map that belongs to ``mem``: mem.npz, mem-2.npz, ... (one per separate piece of ground)."""
+    mem = Path(mem)
+    more = [p for p in mem.parent.glob(mem.name + "-*.npz") if p.stem[len(mem.name) + 1 :].isdigit()]  # fmt: skip
+    first = [mem.with_name(mem.name + ".npz")]
+    return [p for p in first if p.exists()] + sorted(more, key=lambda p: int(p.stem.rsplit("-", 1)[1]))  # fmt: skip
+
+
+def new_area(mem: Path) -> Path:
+    """A name that is still free, without a suffix: a place that is not recognised never overwrites an old map."""
+    mem, n = Path(mem), 1
+    while mem.with_name(mem.name + ("" if n == 1 else f"-{n}") + ".npz").exists():
+        n += 1
+    return mem.with_name(mem.name + ("" if n == 1 else f"-{n}"))
+
+
+def load_starts(path: Path) -> list:
+    """Where in ``visited`` each run starts. Files from before 2026-12-27 have none: one run."""
+    return json.loads(Path(path).read_text()).get("starts") or [0]
+
+
+def save_state(path: Path, visited, walls, starts=(0,)) -> None:
+    Path(path).write_text(json.dumps({"starts": list(starts), "visited": [list(map(float, v)) for v in visited], "walls": [[list(map(float, p)), w] for p, w in walls]}))  # fmt: skip
 
 
 def load_state(path: Path):
