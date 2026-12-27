@@ -476,3 +476,10 @@ product** (players' own PC, own responsibility); MMORPG training is the priority
 - **Real model creation through the app's own buttons** (`readme_shots.js` with a fresh `premium_sidecar.py`): approved plan -> 150 teacher episodes -> training -> test -> one improvement round -> export -> `review_ready`, registered in ModelHub for review, not activated. Test on held-out seeds: 25 % vs 10 % random, gate accepted, offline export parity exact.
 - Lesson: with another training on the same 4 cores the "Quick" plan's 900 s wall-time limit stops the run (correctly: partial runs are never registered). Run app tests with the processor free.
 - `setup_checks.js` needs `setup_sidecar.py` and a fresh data root (a running job from an earlier try takes over the Premium view); `mstore.js` still looks for the Flare card in the default view, which now lives under 🧪 Test worlds (check script out of date, not the app).
+
+## PS5 + Elgato (2026-12-27, the owner's first priority)
+Merged: #408 (HDCP help), #409 (To read the missions, card pictures, console guide), #410 (question before online AIs, Elgato's window,
+`card_picture` / `console_picture`). The owner's Elgato HD60 X shows GTA VI in Elgato's app; OllaBridge Local runs on the PC. The owner allowed
+`pygrabber`, one free vision model (`qwen2.5vl:7b`) and starting OllaBridge Local.
+**Not proven yet:** our code with the real card, and a real model on a real game. The end-to-end test was posted to the PC worker at 10:16 UTC.
+Next: its report → fix what fails → step 1 and 2 of `docs/ps5-mission-partner.md` with their written rules. GTA pictures stay private.
