@@ -1,0 +1,25 @@
+# "Is this way open?" learned from walking: the rule
+
+**Written on 2026-12-27, before any picture was recorded.** A trial in Luanti's free land. It says whether the *method* works. It says nothing about Genshin:
+that needs its own pictures, its own rule and its own test on the owner's PC.
+
+**Question.** Can a small network learn from nothing but the explorer's own walks (picture, key held, what came of it) which way is open?
+
+- **Labels:** only from `tries.py`, from real keys and the walked position. The game's height map is never used for a label.
+- **Input:** one picture (first person, 17 degrees down). **Output:** for left ahead, ahead and right ahead (45 degrees each): open, or not open.
+  "Not open" is `blocked` and `climb` together; `climb` here means swimming, because the game climbs one block by itself.
+- **Unit:** 1 map pixel = 2 metres, so that walking is 2 pixels a second as in the explorer. "Open" is about 7 metres.
+
+| Worlds | Seeds |
+|---|---|
+| Training | 61001-61040 |
+| Choosing the network, the settings and the limit | 61041-61050 |
+| **Test, once** | **62001-62012** |
+
+**Pass, on the test worlds, all three:**
+1. at least **70 %** of the ways that were not open are recognised,
+2. at most **10 %** of the open ways are called not open,
+3. more answers right than the lazy answer "always open".
+
+Also told: the numbers for each world and each direction, and how it does against a second simple answer: the same network that never sees the picture, only the direction.
+At least 150 "not open" pictures in the test, or the test does not count. If it fails, that is written here.
