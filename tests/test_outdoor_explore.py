@@ -478,3 +478,15 @@ def test_a_health_bar_that_jumps_up_by_itself_means_the_character_changed():
     assert not e.switched_by_itself(0.70, 0.72)  # reading noise
     assert not e.switched_by_itself(0.70, None)  # bar not seen
     assert not e.switched_by_itself(None, 0.99)  # nothing known before
+
+
+def test_a_red_low_health_bar_is_read_as_low_health_not_unknown():
+    import calibrate
+
+    cal = calibrate.Calibration("t", (1280, 720), (113, 82, 67), 100.0, confirmed=True, status={"health": [538 / 1280, 668 / 720, 742 / 1280, 677 / 720]})  # fmt: skip
+    img = np.full((720, 1280, 3), 20, np.uint8)
+    cv2.rectangle(
+        img, (538, 669), (560, 676), (40, 40, 200), -1
+    )  # BGR red, about a tenth
+    hp = e.health(img, cal)
+    assert hp is not None and hp < 0.2
