@@ -63,4 +63,15 @@ the pictures and not of a player. Development worlds 51001–51099, scored world
 with the synthetic numbers. **No Genshin Impact recording exists here, so nothing below is a Genshin result.**
 
 ## Changes
-None.
+- **2026-12-27, during development (areas 1-12 only, nothing scored yet).** Three mistakes in the mapper were found and fixed; no number in
+  this protocol changed. (1) "Several pictures must agree" compared every picture with the last one within 5 pixels, so a walking player
+  was never found and all three strategies entered every fight without a place: they could not differ. Now each step between two pictures
+  may be as long as walking allows. (2) Scene pictures were kept only when unlike the last kept one; the bridge railing looks the same from
+  every side, so the upper level kept no picture on the bridge and its level could never be told. Now a picture is kept when nothing like it
+  is kept at that place and level. (3) A new wave before the place was verified kept a new checkpoint; it now keeps the first (plan).
+- **2026-12-27, added before the scored run, at the owner's request ("measure recovery after prolonged combat").** A fight-length sweep,
+  scored separately and never mixed with the numbers above: areas 9101-9105 (never used before), groups `other_road` and `twin_mist`, fights
+  of 60, 120, 240 and 480 seconds, one trial per area, group and length (40 trials, three strategies). Reported per length: correct,
+  confident wrong advice, false links, time to recover. No gate.
+- **Always reported, for every group:** confident wrong advice (a first advice that is not correct). The protocol scores teleport trials on
+  links only; a wrong first advice there is still shown.

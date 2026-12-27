@@ -119,8 +119,101 @@ def _ring(gray, x, y, r, n=72):
     return gray[py, px].astype(float)
 
 
-def calibrate(full, *, layout="game", status=None, corner="upper_left") -> Calibration:
-    circle, bright = find_circle(full, corner)
+def find_disc(full, corner="upper_left"):
+    """A minimap without a bright ring (Genshin Impact, 2026-12-27: a faint, see-through border). The circle along which
+    the picture changes most from inside to outside, refined around the Hough candidates."""
+    h, w = full.shape[:2]
+    y1, x1 = h // 2, int(w * 0.3)
+    x0 = 0 if "left" in corner else w - x1
+    gray = cv2.GaussianBlur(
+        cv2.cvtColor(full[:y1, x0 : x0 + x1], cv2.COLOR_BGR2GRAY), (5, 5), 0
+    ).astype(np.float32)
+    small, big = max(8, int(h * 0.05)), int(h * 0.15)
+    found = cv2.HoughCircles(gray.astype(np.uint8), cv2.HOUGH_GRADIENT, 1, small, param1=80, param2=14,
+                             minRadius=small, maxRadius=big)  # fmt: skip
+    if found is None:
+        raise NotUsable("no round minimap found in this corner")
+
+    def edge(x, y, r):
+        a, b = _ring(gray, x, y, r - 4), _ring(gray, x, y, r + 4)
+        return (
+            -1.0
+            if a is None or b is None
+            else float(np.mean(np.abs(a - b)) - 0.5 * np.std(a - b))
+        )
+
+    best = None
+    for x, y, r in found[0][:20]:
+        for dx in range(-6, 7, 2):
+            for dy in range(-6, 7, 2):
+                for rr in np.arange(r - 8, r + 8.5, 1):
+                    v = edge(x + dx, y + dy, rr)
+                    if best is None or v > best[0]:
+                        best = (v, x + dx, y + dy, rr)
+    v, x, y, r = best
+    if v < 6:
+        raise NotUsable("no clear edge around the minimap")
+    if r < SMALLEST:
+        raise NotUsable(
+            f"the minimap is only {2 * r:.0f} pixels wide here: record the full-size picture"
+        )
+    return (float(x + x0), float(y), float(r)), float(np.median(_ring(gray, x, y, r)))
+
+
+# Where a game's minimap is, as shares of the picture (x and y of the middle, radius / height). Measured by a person on
+# one full-size picture; refine() looks nearby for the exact edge, and the player still confirms the result.
+HINTS = {
+    # 2026-12-27, 1920x1080. Genshin moves and resizes the minimap with the input mode, so each mode is its own layout.
+    "genshin_keyboard": (170 / 1920, 123 / 1080, 100 / 1080),
+    "genshin_controller": (207 / 1920, 135 / 1080, 86 / 1080),
+}
+
+
+def refine(full, hint, near=0.25):
+    """The exact circle close to a hint: the strongest inside-outside edge within a quarter radius of it."""
+    h, w = full.shape[:2]
+    hx, hy, hr = hint[0] * w, hint[1] * h, hint[2] * h
+    gray = cv2.GaussianBlur(cv2.cvtColor(full, cv2.COLOR_BGR2GRAY), (5, 5), 0).astype(
+        np.float32
+    )
+    best, step = None, max(1, int(hr / 40))
+    for r in np.arange(hr * (1 - near / 2), hr * (1 + near / 2) + 0.5, step):
+        for y in np.arange(hy - hr * near, hy + hr * near + 0.5, step):
+            for x in np.arange(hx - hr * near, hx + hr * near + 0.5, step):
+                a, b = _ring(gray, x, y, r - 4, 96), _ring(gray, x, y, r + 4, 96)
+                if a is not None and b is not None:
+                    d = a - b
+                    v = float(np.mean(np.abs(d)) - 0.5 * np.std(d))
+                    if best is None or v > best[0]:
+                        best = (v, float(x), float(y), float(r))
+    if best is None or best[0] < 4:
+        raise NotUsable("no clear edge of the minimap near where it should be")
+    if best[3] < SMALLEST:
+        raise NotUsable(
+            f"the minimap is only {2 * best[3]:.0f} pixels wide here: record the full-size picture"
+        )
+    return best[1:], float(np.median(_ring(gray, best[1], best[2], best[3])))
+
+
+def calibrate(
+    full, *, layout="game", status=None, corner="upper_left", hint=None
+) -> Calibration:
+    if hint is not None:
+        # A real game: the circle a person measured, used as it is and confirmed by the player. On Genshin Impact
+        # (2026-12-27) find_circle, find_disc and refine all missed on 2 of 2 pictures (icons and the see-through border).
+        hx, hy, hr = HINTS.get(hint, hint)
+        h, w = full.shape[:2]
+        circle = (hx * w, hy * h, hr * h)
+        bright = float(
+            np.median(_ring(cv2.cvtColor(full, cv2.COLOR_BGR2GRAY), *circle))
+        )
+        return Calibration(layout, (full.shape[1], full.shape[0]), circle, bright, status=status or {})  # fmt: skip
+    try:
+        circle, bright = find_circle(full, corner)
+    except NotUsable as e:
+        if "only" in str(e):  # too small stays too small
+            raise
+        circle, bright = find_disc(full, corner)
     return Calibration(layout, (full.shape[1], full.shape[0]), circle, bright, status=status or {})  # fmt: skip
 
 

@@ -33,7 +33,9 @@ CODE = (
     "synth.py",
     "replay.py",
 )
-MAP_CODE = CODE[:5]  # what a survey map depends on
+MAP_CODE = CODE[
+    :4
+]  # what a survey map depends on, besides the made-up area itself (map_hash)
 # Protocol: 5 trials per group, teleport 10. Spread over ten areas.
 SCORED = [(g, k) for g in synth.GROUPS for k in range(10 if g == "teleport" else 5)]
 SCORED_AREAS = range(9001, 9011)
@@ -46,6 +48,31 @@ def code_hash(files=CODE) -> str:
     return h.hexdigest()[:12]
 
 
+def map_hash() -> str:
+    """Code that a survey map depends on: the mapper's files and the parts of synth.py that draw the area and the survey
+    (a change to the trials alone must not rebuild every map)."""
+    import inspect
+
+    parts = [inspect.getsource(o) for o in (synth.Area, synth.survey, synth.walk, synth.along, synth._route, synth._noise,
+                                            synth._about, synth._meet, synth._name)]  # fmt: skip
+    parts.append(
+        repr(
+            (
+                synth.SCALE,
+                synth.CROP,
+                synth.RING,
+                synth.STEP,
+                synth.WALK,
+                synth.P,
+                synth.Q,
+            )
+        )
+    )
+    return hashlib.sha256((code_hash(MAP_CODE) + "".join(parts)).encode()).hexdigest()[
+        :12
+    ]
+
+
 def plan(areas, trials=SCORED) -> list:
     """(area, group, k): trial i goes to area i mod len(areas)."""
     areas = list(areas)
@@ -55,7 +82,7 @@ def plan(areas, trials=SCORED) -> list:
 def area_map(seed: int, cache: Path, settings=mp.Settings(), rules=mp.Rules()):
     """The survey map of one made-up area, built once and kept (keyed by area, config and code)."""
     cache.mkdir(parents=True, exist_ok=True)
-    key = f"area{seed}-{mp.config_hash(settings, rules)}-{code_hash(MAP_CODE)}"
+    key = f"area{seed}-{mp.config_hash(settings, rules)}-{map_hash()}"
     path, info = cache / f"{key}.npz", cache / f"{key}.json"
     if not path.exists():
         area = synth.Area(seed)
