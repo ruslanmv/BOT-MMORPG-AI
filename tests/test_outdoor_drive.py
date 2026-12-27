@@ -214,6 +214,7 @@ def test_nothing_new_for_a_minute_means_leaving_along_the_old_trail(
     monkeypatch.setattr(
         memory.Coverage, "walk", lambda self, a, b: real(self, a, b) * 0
     )  # as if all of it was known
+    monkeypatch.setattr(de.ex, "road_step", lambda *a, **k: None)  # no road in sight
     _, s = _run(tmp_path, 1, 85)
     assert "error" not in s["stopped"], s["stopped"]
     assert s["routes_out"]["taken"] >= 1
@@ -269,3 +270,106 @@ def test_a_health_bar_that_stays_unreadable_ends_the_run_without_fighting_switch
     w, s = _run(tmp_path / "b", 1, 20, red=range(20, 999))
     assert s["stopped"] == "health cannot be read" and w.held == ()
     assert s["minutes"] < 0.3
+
+
+def test_nothing_new_with_a_road_in_sight_means_following_the_road_first(
+    tmp_path, monkeypatch
+):
+    real = memory.Coverage.walk
+    monkeypatch.setattr(
+        memory.Coverage, "walk", lambda self, a, b: real(self, a, b) * 0
+    )  # as if all of it was known
+    monkeypatch.setattr(
+        de.ex,
+        "road_step",
+        lambda crop, pos, *a, **k: (pos + (0.0, -25.0), pos + (0.0, -70.0)),
+    )  # a road leading north
+    _, s = _run(tmp_path, 1, 125)
+    assert "error" not in s["stopped"], s["stopped"]
+    assert s["roads"]["taken"] >= 1
+    assert (
+        s["roads"]["given_up"] >= 1
+    )  # 45 s on it and nothing new: given up, the old trails come next
+
+
+def test_nothing_new_for_minutes_with_teleport_on_jumps_to_a_new_area(
+    tmp_path, monkeypatch
+):
+    real = memory.Coverage.walk
+    monkeypatch.setattr(
+        memory.Coverage, "walk", lambda self, a, b: real(self, a, b) * 0
+    )  # as if all of it was known
+    jumps = []
+
+    def go(send, shot, icons, areas, walking, sleep):
+        jumps.append(1)
+        areas.moved([-300.0, 250.0])
+        return {"ok": True, "why": "teleported", "area": areas.area}
+
+    monkeypatch.setattr(de.tp, "go", go)
+    mem = tmp_path / "memory" / "main"
+    mem.parent.mkdir()
+    _, s = _run(tmp_path, 1, 200, memory=str(mem), teleport=True)
+    assert jumps == [1] and s["stopped"].startswith("teleported"), s["stopped"]
+    assert (tmp_path / "memory" / "area.json").exists()
+
+
+def test_without_the_switch_it_never_teleports(tmp_path, monkeypatch):
+    real = memory.Coverage.walk
+    monkeypatch.setattr(
+        memory.Coverage, "walk", lambda self, a, b: real(self, a, b) * 0
+    )
+    monkeypatch.setattr(
+        de.tp,
+        "go",
+        lambda *a, **k: (_ for _ in ()).throw(
+            AssertionError("teleported without the switch")
+        ),
+    )
+    mem = tmp_path / "memory" / "main"
+    mem.parent.mkdir()
+    _, s = _run(tmp_path, 1, 200, memory=str(mem))
+    assert "error" not in s["stopped"], s["stopped"]
+
+
+def test_a_jump_that_ends_in_a_menu_ends_the_run(tmp_path, monkeypatch):
+    real = memory.Coverage.walk
+    monkeypatch.setattr(
+        memory.Coverage, "walk", lambda self, a, b: real(self, a, b) * 0
+    )
+    monkeypatch.setattr(de, "TELEPORT_AFTER_S", 5.0)
+    monkeypatch.setattr(
+        de.tp, "go", lambda *a: {"ok": False, "why": "x", "walking": False}
+    )
+    mem = tmp_path / "memory" / "main"
+    mem.parent.mkdir()
+    w, s = _run(tmp_path, 1, 60, memory=str(mem), teleport=True)
+    assert "walking screen is not back" in s["stopped"] and w.held == ()
+
+
+def test_doubt_about_a_way_prefers_another_one_but_never_forbids():
+    import detect
+
+    im = np.full((192, 192, 3), (30, 112, 100), np.uint8)  # land everywhere
+    cov, walls = memory.Coverage(), detect.Blocked()
+
+    def way(**kw):
+        return de.ex.choose(im, (0, 0), cov, 0, 90, None, kw.pop("stuck", {}), walls, **kw)[1]  # fmt: skip
+
+    assert way() == 90 and way(doubt=[90]) != 90
+    others = {w: 9.0 for w in range(0, 360, 45) if w != 90}
+    assert way(stuck=others, doubt=[90]) == 90  # nothing else left: it still goes there
+
+
+@pytest.mark.parametrize("checked", [False, True])
+def test_the_way_eyes_only_watch_until_their_test_has_passed(tmp_path, checked):
+    eyes = types.SimpleNamespace(
+        checked=checked,
+        advice=lambda full: {
+            "ways": {w: {"closed": 0.5, "says_closed": w < 0} for w in (-45, 0, 45)}
+        },
+    )
+    _, s = _run(tmp_path, 1, 12, way_eyes=eyes)
+    got = s["way_eyes"]
+    assert got["asked"] == got["closed"] > 0
+    assert got["only_watching"] is not checked and (got["used"] > 0) is checked
