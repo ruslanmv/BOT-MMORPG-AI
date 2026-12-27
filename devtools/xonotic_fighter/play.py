@@ -25,6 +25,7 @@ import gentle  # noqa: E402
 
 FINAL_MAPS = ("dance", "implosion", "silentsiege", "vorix")
 SIMPLE = ("spin", "walker")
+QUICK_WORK = 0.05  # like fighter.Sharp.WORK, for quick answers
 OURS = ("old", "cnn", "memory")  # the first eyes; the new ones without and with memory
 
 
@@ -44,7 +45,7 @@ class Old:
 class New:
     """The new eyes; `memory`: with what they saw just before. Nothing but the picture and our own keys goes in."""
 
-    def __init__(self, path: Path, seed: int, memory: bool, marks: dict):
+    def __init__(self, path: Path, seed: int, memory: bool, marks: dict, quick: bool = False):  # fmt: skip
         import torch
 
         sys.path[:0] = [str(HERE.parents[1])]
@@ -56,6 +57,33 @@ class New:
         net = net.to(self.dev).eval()
         self.net = lambda x, m, s: self.on_cpu(net(x, m, s, temporal=memory))
         self.motor = Motor(seed, **marks)
+        if quick:
+            if memory or self.dev != "cuda":
+                raise ValueError("quick: only on the graphics card and without memory")
+            self.net = self.one_call(net)
+            self.motor.walk.WORK = QUICK_WORK
+
+    def one_call(self, net):
+        """The same network, its steps recorded once on the card and then started with one call. The processor handed them
+        over one by one before, which took longer than the work itself. The answers are the same to the last digit."""
+        t = self.t
+        room, still = t.zeros(1, 3, fe.H, fe.W, device="cuda"), t.zeros(1, 3, device="cuda")  # fmt: skip
+        with t.inference_mode():
+            for _ in range(5):
+                net(room, still, None, temporal=False)
+            plan = t.cuda.CUDAGraph()
+            with t.cuda.graph(plan):
+                out = net(room, still, None, temporal=False)
+
+        def answer(x, motion, state):
+            room.copy_(x)
+            plan.replay()
+            return self.on_cpu(out)._replace(memory=out.memory.cpu())
+
+        answer.keep = (
+            net  # the plan reads the weights where they are: they must stay alive
+        )
+        return answer
 
     @staticmethod
     def on_cpu(

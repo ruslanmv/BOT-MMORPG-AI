@@ -114,7 +114,7 @@ HOLD = 0.4  # seconds without an answer until every key is let go
 
 class Match:
     def __init__(self, arena: str, work: Path, *, team: str = "red", side: int = 3, skill: int = 4, minutes: float = 10,
-                 slow: float = 1.0, fps: int = 10, size=(1280, 720), port: int = 26100):  # fmt: skip
+                 slow: float = 1.0, fps: int = 10, size=(1280, 720), port: int = 26100, fresh: bool = False):  # fmt: skip
         self.work, self.port, self.secret = Path(work), port, secrets.token_hex(8)
         data = self.work / "user" / "data"
         data.mkdir(parents=True, exist_ok=True)
@@ -149,6 +149,7 @@ class Match:
             cwd=bl.GAME, stdin=subprocess.DEVNULL, stdout=self.log, stderr=subprocess.STDOUT)  # fmt: skip
         self.film, self.newest, self.n, self.stamp = None, (None, 0, 0.0), 0, 0.0
         self.fps, self.minutes, self.due = fps, minutes, 0.0
+        self.fresh = fresh  # answer to the next picture that arrives, not to one that already waited up to 16 ms
         self.acting, self.moving, self.acted = threading.Lock(), False, 0.0
         self.closed, self.expired = False, 0
         try:
@@ -250,6 +251,8 @@ class Match:
         )  # after a delay: go on, do not catch up
         if self.due > now:
             time.sleep(self.due - now)
+        if self.fresh:
+            self.n = self.newest[1]
         end = time.time() + timeout
         while self.newest[1] == self.n:
             if time.time() > end:

@@ -43,11 +43,12 @@ def run(
     out: Path, arena: str, kind: str, seed: int, minutes: float = 1.5, fps: int = 10
 ) -> None:
     fe, fr, rows, last = play.fe, play.fr, [], None
+    quick = os.environ.get("XON_QUICK") == "1"  # answers sooner, see play.New.one_call
     play.gentle.begin("Xonotic: from seeing to hitting")
     if arena in play.FINAL_MAPS:
         raise SystemExit("the final arenas are only for the final")
     if kind == "eyes":
-        who = play.New(Path(os.environ["XON_EYES"]), seed, False, MARKS)
+        who = play.New(Path(os.environ["XON_EYES"]), seed, False, MARKS, quick)
     elif kind == "perfect-sharp":
         who = fr.Sharp(seed)
         who.AGE, who.WORK = 0.0, 0.015  # labels are read just now, not from a picture
@@ -59,15 +60,17 @@ def run(
     ):  # seconds between two looks around; a big number: never
         rule.SCAN = rule.next_look = float(os.environ["XON_SCAN"])
     out.mkdir(parents=True, exist_ok=True)
-    with fe.Match(arena, out / "match", team="red" if seed % 2 == 0 else "blue", minutes=minutes + 2, fps=fps) as m:  # fmt: skip
+    with fe.Match(arena, out / "match", team="red" if seed % 2 == 0 else "blue", minutes=minutes + 2, fps=fps, fresh=quick) as m:  # fmt: skip
         me, others = m.labels()
         first = me.time
         while me.time - first < minutes * 60:
             pic = m.picture()
             change, last = fr.changed(last, pic), pic
+            answer = None  # ms from the arrival of the picture until the keys are sent
             if kind == "eyes":
                 act, _ = who.act(pic, m.stamp, change)
                 m.act(**dataclasses.asdict(act))
+                answer = round(1000 * (play.time.perf_counter() - m.stamp), 1)
                 new, others = m.labels()
                 reason = why(who.motor)
             else:
@@ -86,7 +89,7 @@ def run(
             friends = [[round(v, 3) for v in o.box] + [round(o.distance)] for o in others if o.box and o.seen and not o.dead and o.ally]  # fmt: skip
             view = [[round(v, 3) for v in (d.x, d.y, d.w, d.h, d.confidence, d.enemy)] for d in who.motor.view] if kind == "eyes" else []  # fmt: skip
             rows.append({"t": round(me.time - first, 2), "dead": me.dead, "pitch": round(me.pitch, 1), "health": me.health, "foes": foes, "allies": friends, "view": view, "unseen": [round(o.distance) for o in others if o.seen and not o.dead and not o.ally and not o.box], "fire": act.fire,
-                         "why": reason, "at": [round(m.stamp, 3), round(play.time.perf_counter(), 3), round(me.yaw, 1), round(act.yaw), round(act.pitch)], "hurt": me.hurt_enemies, "hurt_ally": me.hurt_allies, "kills": me.kills})  # fmt: skip
+                         "why": reason, "answer": answer, "let_go": m.expired, "at": [round(m.stamp, 3), round(play.time.perf_counter(), 3), round(me.yaw, 1), round(act.yaw), round(act.pitch)], "hurt": me.hurt_enemies, "hurt_ally": me.hurt_allies, "kills": me.kills})  # fmt: skip
     (out / f"{arena}-{kind}-{seed}{'' if fps == 10 else f'-at{fps}'}.json").write_text(
         json.dumps(rows)
     )

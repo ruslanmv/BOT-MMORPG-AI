@@ -129,3 +129,9 @@ Also reported: deaths, the same seat played by the game's own bot, and all three
   crosshair on a visible enemy in 53% of the pictures. Our eyes, 4 matches on glowplant: 1 kill, damage 515, 17%; no target in 36% of the pictures with an enemy. In two of the 8 matches with
   perfect eyes hardly any enemy was met (1.6% of the pictures) and there was no kill, so better eyes alone would only just reach 14 of 20. Allies: with perfect eyes 97 damage (3%),
   almost always at allies outside the picture close to a fight. The hits of our eyes on allies in `ready1` (221) could not be explained: none happened in these four matches.
+- 2026-12-27 08:55, **quicker answers, the rule written before any match with them** (`diagnose/answer_time.py`). The network's 19 ms are mostly the processor handing over its steps one by
+  one. Recorded once and started with one call it takes 12 ms with the same answers to the last digit; half precision and merged layers did not help. Second change: answer to the next picture
+  that arrives, not to one that already waited up to 16 ms. Both are an option and off. They are taken only if all of this holds, else the player stays as it was:
+  (1) the same answers on the practice pictures; (2) in the game half of the answers come at least 8 ms sooner, the slowest 5% not later, and the keys are not let go more often;
+  (3) in 8 practice matches of 3 minutes each, before and after in turns on the same arenas and seeds: more damage on enemies, not fewer kills, the crosshair on a visible enemy in a larger share
+  of the pictures, and at most 5% of the damage on allies. Eight matches cannot prove a small gain; they protect what works. The rule for going to the final does not change.
