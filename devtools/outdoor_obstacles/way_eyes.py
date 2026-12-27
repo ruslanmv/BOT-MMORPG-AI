@@ -28,7 +28,7 @@ from check import read  # noqa: E402
 W, H = 256, 144  # or wider, --wide: 320 x 180
 WAYS = (-45, 0, 45)
 MEAN, STD = (0.485, 0.456, 0.406), (0.229, 0.224, 0.225)
-FALSE_ALARMS = 0.08  # aimed at on the choosing worlds; the rule allows 0.10
+FALSE_ALARMS = 0.07  # aimed at on the choosing worlds; the rule allows 0.10 (0.08 from ten worlds became 0.115 in the first test)
 
 
 class WayEyes(nn.Module):

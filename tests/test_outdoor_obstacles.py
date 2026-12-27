@@ -202,3 +202,24 @@ def test_joined_networks_look_twice_and_mirror_the_way(tmp_path):
     torch.save({"joined": keep, "limit": 0.5, "blind": [0.1, 0.2, 0.3]}, f)
     again, limit, _ = we.load(f)
     assert limit == 0.5 and np.allclose(p, we.together(again, x, way), atol=1e-5)
+
+
+def test_advice_is_the_same_network_and_refuses_useless_pictures(tmp_path):
+    torch = pytest.importorskip("torch")
+    pytest.importorskip("torchvision")
+    import advice as ad
+    import way_eyes as we
+
+    m, f = we.WayEyes(wide=320).eval(), tmp_path / "w.pt"
+    torch.save({"state": m.state_dict(), "settings": {"wide": 320}, "limit": 0.0, "blind": [0, 0, 0]}, f)  # fmt: skip
+    eyes = ad.Advice(f)
+    full = np.random.default_rng(1).integers(0, 255, (720, 1280, 3), np.uint8)
+    r = eyes.advice(full)
+    assert set(r) == {"closed", "says_closed", "ways"} and r["says_closed"] is True
+    small = ad.cv2.resize(ad.cv2.resize(full, ad.SIZE, interpolation=3), (320, 180), interpolation=3)  # fmt: skip
+    x = torch.from_numpy(small[..., ::-1].transpose(2, 0, 1).copy())[None]
+    for i, w in enumerate(we.WAYS):
+        assert abs(r["ways"][w]["closed"] - we.together([m], x, torch.tensor([i]))[0]) < 1e-3  # fmt: skip
+    assert r["closed"] == r["ways"][0]["closed"]
+    for bad in (None, full[:, :700], full[..., 0], np.zeros((720, 1280, 3), np.uint8), full[:90, :160]):  # fmt: skip
+        assert eyes.advice(bad) is None

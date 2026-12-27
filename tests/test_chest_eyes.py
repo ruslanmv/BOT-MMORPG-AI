@@ -58,3 +58,22 @@ def test_a_minute_of_looks_and_no_more(tmp_path):
     for t in range(500):
         k.look(t * 0.3, FULL, 0, (0, 0))
     assert len(k.kept) <= lk.KEEP_S / lk.EVERY_S + 1
+
+
+def test_network_columns_loss_and_score():
+    torch = pytest.importorskip("torch")
+    pytest.importorskip("torchvision")
+    import chest_net as cn
+
+    m = cn.ChestNet().eval()
+    assert m(torch.zeros((2, 3, 256, 640), dtype=torch.uint8)).shape == (2, cn.COLS)
+    may = torch.zeros(2, cn.COLS)
+    may[0, 4:7] = 1
+    there = torch.tensor([True, False])
+    good, bad = torch.full((2, cn.COLS), -6.0), torch.full((2, cn.COLS), -6.0)
+    good[0, 5], bad[0, 12] = 6.0, 6.0
+    assert cn.loss_of(good, may, there) < 0.1 < 3 < cn.loss_of(bad, may, there)
+    p = np.zeros((3, cn.COLS))
+    p[0, 8] = p[2, 0] = 1
+    rows = [{"cam": 0, "seen": [{"way": 0, "metres": 12}]}, {"cam": 0, "seen": [{"way": 20, "metres": 12}, {"way": 180, "metres": 9}]}, {"cam": 0, "seen": []}]  # fmt: skip
+    assert cn.score(p, rows, 0.5, 100) == {"chests": 2, "pointed_at": 0.5, "pictures_without": 1, "false": 1.0}  # fmt: skip

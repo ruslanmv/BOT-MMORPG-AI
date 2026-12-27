@@ -138,6 +138,9 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     presses, taken, won, after_fight = [], {}, 0, 0
     way_out, got_out, climb_times = memory.WayOut(), 0, []
     own = Path(mem) if mem else a.out / "map"  # the map these places belong to
+    eyes = getattr(a, "way_eyes", None)  # "is this way closed?", from the picture
+    trust_eyes = bool(eyes) and eyes.checked
+    opinions = {"asked": 0, "closed": 0, "used": 0}
     finds = pr.Finds(own.with_name(own.name + ".finds.jsonl"))
     looks = None  # pictures that label themselves for the chest detector (devtools/chest_eyes)
     if getattr(a, "looks", None):
@@ -520,6 +523,19 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     % 360
                 )
                 cam = (read + compass.fix()) % 360
+                doubt, says = [], eyes.advice(full) if eyes else None
+                if says is not None:
+                    opinions["asked"] += 1
+                    # it judges the way the camera looks and 45 degrees to either side, nothing behind
+                    doubt = [
+                        round((cam + side) / 45) * 45 % 360
+                        for side, v in says["ways"].items()
+                        if v["says_closed"]
+                    ]
+                    opinions["closed"] += len(doubt)
+                    if not trust_eyes:
+                        doubt = []
+                    opinions["used"] += len(doubt)
                 best = ex.choose(
                     crop,
                     pos,
@@ -530,6 +546,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     stuck,
                     walls,
                     boxed=boxed_in or way_out.active,
+                    doubt=doubt,
                 )
                 if best is None:
                     send("drive", keys=[], seconds=0.1)
@@ -566,6 +583,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     s = memory.summary(visited, cov, (clock() - t_start) / 60, recoveries, ms)
     s["survival"] = guard.count | {"fighting": guard.fighting}
     s["prompts_seen"], s["taken"] = prompts, taken
+    if eyes:
+        s["way_eyes"] = opinions | {"only_watching": not trust_eyes}
     if looks:
         s["chest_looks"] = looks.close()
     s["routes_out"] = {
@@ -579,6 +598,22 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
         s["new_squares_this_run"] / max(s["minutes"], 1e-6), 1
     )
     return {"stopped": why_stop, "memory": known, "looks": len(ms), **s}
+
+
+def way_eyes(weights: str, passed: Path = HERE.parents[1] / ".dev-data" / "outdoor_obstacles" / "passed.json"):  # fmt: skip
+    """The advice of devtools/outdoor_obstacles. ``checked``: exactly these weights passed the test on this game (sha256 in passed.json)."""
+    import hashlib
+
+    sys.path.append(str(HERE.parent / "outdoor_obstacles"))
+    from advice import Advice
+
+    eyes = Advice(weights)
+    try:
+        ok = json.loads(passed.read_text())
+        eyes.checked = ok["pass"] is True and ok["sha256"] == hashlib.sha256(Path(weights).read_bytes()).hexdigest()  # fmt: skip
+    except (OSError, ValueError, KeyError, TypeError):
+        eyes.checked = False
+    return eyes
 
 
 def main(argv=None) -> int:
@@ -602,6 +637,12 @@ def main(argv=None) -> int:
         type=float,
         metavar="DEGREES",
         help="keep small pictures for the chest detector (stay on this PC); the picture's width in degrees",
+    )
+    ap.add_argument(
+        "--way-eyes",
+        type=way_eyes,
+        metavar="WEIGHTS",
+        help="ask a network whether the way ahead is closed; only watches until its test on this game's pictures has passed",
     )
     ap.add_argument(
         "--chests",

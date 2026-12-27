@@ -1,0 +1,297 @@
+{
+ "all": {
+  "pictures": 1843,
+  "not_open": 478,
+  "not_open_found": 0.757,
+  "open_called_not_open": 0.075,
+  "right": 0.882,
+  "always_open_right": 0.741,
+  "auc": 0.94
+ },
+ "auc_without_the_picture": 0.519,
+ "limit": 0.5696475887298583,
+ "rules": {
+  "not_open_found >= 0.70": true,
+  "open_called_not_open <= 0.10": true,
+  "better than always open": true
+ },
+ "counts": true,
+ "PASS": true,
+ "worlds": {
+  "65001": {
+   "pictures": 68,
+   "not_open": 8,
+   "not_open_found": 0.875,
+   "open_called_not_open": 0.0,
+   "right": 0.985,
+   "always_open_right": 0.882,
+   "auc": 1.0
+  },
+  "65002": {
+   "pictures": 81,
+   "not_open": 34,
+   "not_open_found": 0.853,
+   "open_called_not_open": 0.128,
+   "right": 0.864,
+   "always_open_right": 0.58,
+   "auc": 0.971
+  },
+  "65003": {
+   "pictures": 79,
+   "not_open": 33,
+   "not_open_found": 0.788,
+   "open_called_not_open": 0.109,
+   "right": 0.848,
+   "always_open_right": 0.582,
+   "auc": 0.938
+  },
+  "65004": {
+   "pictures": 84,
+   "not_open": 32,
+   "not_open_found": 0.625,
+   "open_called_not_open": 0.077,
+   "right": 0.81,
+   "always_open_right": 0.619,
+   "auc": 0.907
+  },
+  "65005": {
+   "pictures": 81,
+   "not_open": 24,
+   "not_open_found": 0.792,
+   "open_called_not_open": 0.018,
+   "right": 0.926,
+   "always_open_right": 0.704,
+   "auc": 0.922
+  },
+  "65006": {
+   "pictures": 68,
+   "not_open": 15,
+   "not_open_found": 0.467,
+   "open_called_not_open": 0.113,
+   "right": 0.794,
+   "always_open_right": 0.779,
+   "auc": 0.874
+  },
+  "65007": {
+   "pictures": 80,
+   "not_open": 26,
+   "not_open_found": 0.885,
+   "open_called_not_open": 0.185,
+   "right": 0.838,
+   "always_open_right": 0.675,
+   "auc": 0.931
+  },
+  "65008": {
+   "pictures": 80,
+   "not_open": 25,
+   "not_open_found": 0.68,
+   "open_called_not_open": 0.073,
+   "right": 0.85,
+   "always_open_right": 0.688,
+   "auc": 0.929
+  },
+  "65009": {
+   "pictures": 77,
+   "not_open": 6,
+   "not_open_found": 0.5,
+   "open_called_not_open": 0.028,
+   "right": 0.935,
+   "always_open_right": 0.922,
+   "auc": 0.965
+  },
+  "65010": {
+   "pictures": 75,
+   "not_open": 21,
+   "not_open_found": 0.857,
+   "open_called_not_open": 0.093,
+   "right": 0.893,
+   "always_open_right": 0.72,
+   "auc": 0.947
+  },
+  "65011": {
+   "pictures": 76,
+   "not_open": 4,
+   "not_open_found": 0.25,
+   "open_called_not_open": 0.014,
+   "right": 0.947,
+   "always_open_right": 0.947,
+   "auc": 0.983
+  },
+  "65012": {
+   "pictures": 73,
+   "not_open": 39,
+   "not_open_found": 0.872,
+   "open_called_not_open": 0.206,
+   "right": 0.836,
+   "always_open_right": 0.466,
+   "auc": 0.947
+  },
+  "65013": {
+   "pictures": 73,
+   "not_open": 47,
+   "not_open_found": 0.915,
+   "open_called_not_open": 0.385,
+   "right": 0.808,
+   "always_open_right": 0.356,
+   "auc": 0.887
+  },
+  "65014": {
+   "pictures": 77,
+   "not_open": 17,
+   "not_open_found": 0.765,
+   "open_called_not_open": 0.183,
+   "right": 0.805,
+   "always_open_right": 0.779,
+   "auc": 0.89
+  },
+  "65015": {
+   "pictures": 72,
+   "not_open": 7,
+   "not_open_found": 0.714,
+   "open_called_not_open": 0.015,
+   "right": 0.958,
+   "always_open_right": 0.903,
+   "auc": 0.982
+  },
+  "65016": {
+   "pictures": 80,
+   "not_open": 19,
+   "not_open_found": 0.737,
+   "open_called_not_open": 0.066,
+   "right": 0.887,
+   "always_open_right": 0.762,
+   "auc": 0.962
+  },
+  "65017": {
+   "pictures": 78,
+   "not_open": 0,
+   "not_open_found": null,
+   "open_called_not_open": 0.0,
+   "right": 1.0,
+   "always_open_right": 1.0,
+   "auc": 0.0
+  },
+  "65018": {
+   "pictures": 73,
+   "not_open": 0,
+   "not_open_found": null,
+   "open_called_not_open": 0.014,
+   "right": 0.986,
+   "always_open_right": 1.0,
+   "auc": 0.0
+  },
+  "65019": {
+   "pictures": 64,
+   "not_open": 19,
+   "not_open_found": 0.737,
+   "open_called_not_open": 0.111,
+   "right": 0.844,
+   "always_open_right": 0.703,
+   "auc": 0.861
+  },
+  "65020": {
+   "pictures": 78,
+   "not_open": 12,
+   "not_open_found": 0.5,
+   "open_called_not_open": 0.0,
+   "right": 0.923,
+   "always_open_right": 0.846,
+   "auc": 0.885
+  },
+  "65021": {
+   "pictures": 82,
+   "not_open": 30,
+   "not_open_found": 0.6,
+   "open_called_not_open": 0.115,
+   "right": 0.78,
+   "always_open_right": 0.634,
+   "auc": 0.924
+  },
+  "65022": {
+   "pictures": 81,
+   "not_open": 25,
+   "not_open_found": 0.76,
+   "open_called_not_open": 0.089,
+   "right": 0.864,
+   "always_open_right": 0.691,
+   "auc": 0.947
+  },
+  "65023": {
+   "pictures": 84,
+   "not_open": 26,
+   "not_open_found": 0.808,
+   "open_called_not_open": 0.138,
+   "right": 0.845,
+   "always_open_right": 0.69,
+   "auc": 0.93
+  },
+  "65024": {
+   "pictures": 79,
+   "not_open": 9,
+   "not_open_found": 0.556,
+   "open_called_not_open": 0.0,
+   "right": 0.949,
+   "always_open_right": 0.886,
+   "auc": 0.832
+  }
+ },
+ "ways": {
+  "-45": {
+   "pictures": 393,
+   "not_open": 82,
+   "not_open_found": 0.707,
+   "open_called_not_open": 0.077,
+   "right": 0.878,
+   "always_open_right": 0.791,
+   "auc": 0.944
+  },
+  "0": {
+   "pictures": 938,
+   "not_open": 248,
+   "not_open_found": 0.782,
+   "open_called_not_open": 0.071,
+   "right": 0.89,
+   "always_open_right": 0.736,
+   "auc": 0.945
+  },
+  "45": {
+   "pictures": 512,
+   "not_open": 148,
+   "not_open_found": 0.743,
+   "open_called_not_open": 0.08,
+   "right": 0.869,
+   "always_open_right": 0.711,
+   "auc": 0.93
+  }
+ },
+ "labels": {
+  "blocked": {
+   "pictures": 373,
+   "not_open": 373,
+   "not_open_found": 0.727,
+   "open_called_not_open": null,
+   "right": 0.727,
+   "always_open_right": 0.0,
+   "auc": 0.0
+  },
+  "climb": {
+   "pictures": 105,
+   "not_open": 105,
+   "not_open_found": 0.867,
+   "open_called_not_open": null,
+   "right": 0.867,
+   "always_open_right": 0.0,
+   "auc": 0.0
+  },
+  "open": {
+   "pictures": 1365,
+   "not_open": 0,
+   "not_open_found": null,
+   "open_called_not_open": 0.075,
+   "right": 0.925,
+   "always_open_right": 1.0,
+   "auc": 0.0
+  }
+ },
+ "weights_sha256": "825d3af2a0d4d3f37f6fb1f7657ed8fd88920c2227155ff76f3ce43b80ff279a"
+}
