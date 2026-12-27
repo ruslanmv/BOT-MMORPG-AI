@@ -5,8 +5,7 @@ the owner's switch for that game, a confirmed calibration, and the camera facing
     python devtools/outdoor_map/explore_live.py --calibration <calibration.json> --steps 20 --out <folder>
 
 Every step: a full picture (kept only as crops), where am I on the minimap (matching against the last picture), how much
-health, is the picture still normal walking (skill keys visible, not swimming, no menu). The minimap recording
-(live_record.py, five a second) runs beside it for the map. Positions are minimap pixels from the start. It writes
+health, is the picture still normal walking (skill keys visible, not swimming, no menu). One continuous picture stream (live_record.Stream) gives every picture and the recording for the map. Positions are minimap pixels from the start. It writes
 steps.jsonl and a picture of the path. Rules: single player only; if the game ignores the keys or anything is unusual, stop.
 """
 
@@ -15,7 +14,6 @@ from __future__ import annotations
 import argparse
 import json
 import math
-import subprocess
 import sys
 import time
 from pathlib import Path
@@ -177,6 +175,7 @@ def main(argv=None) -> int:
     ap.add_argument("--steps", type=int, default=20)
     ap.add_argument("--hold", type=float, default=1.5)
     ap.add_argument("--out", type=Path)
+    ap.add_argument("--exe", default="GenshinImpact.exe")
     ap.add_argument(
         "--memory",
         help="a place to keep what was learned between runs (without a suffix)",
@@ -207,10 +206,6 @@ def main(argv=None) -> int:
     if a.out is None:
         raise SystemExit("--out is needed to explore")
     a.out.mkdir(parents=True, exist_ok=True)
-    rec = subprocess.Popen([sys.executable, str(HERE / "live_record.py"), "--calibration", a.calibration, "--seconds",
-                            str(a.steps * (a.hold + 2.5) + 10), "--out", str(a.out / "recording")])  # fmt: skip
-    a._rec = rec
-    time.sleep(2)
     print(
         json.dumps({"camera_off_north": face_north(cal, a.out / "now.png")}), flush=True
     )
@@ -268,8 +263,11 @@ def choose(
 def explore(a, cal) -> int:
     from host import send
 
+    import live_record
+
     t_start = time.perf_counter()
-    full = shot(a.out / "now.png")
+    stream = live_record.Stream(a.exe, cal)
+    full = stream.latest()
     h, w = full.shape[:2]
     ref = cv2.cvtColor(
         full[int(h * 0.88) : int(h * 0.97), int(w * 0.88) : int(w * 0.97)],
@@ -335,7 +333,7 @@ def explore(a, cal) -> int:
             why_stop = f"the helper refused: {r.get('error')}"
             break
         time.sleep(0.4)
-        before, full = full, shot(a.out / "now.png")
+        before, full = full, stream.latest()
         t1 = time.perf_counter()
         hp, ok = health(full, cal), normal(full, ref)
         at = loc.locate(rg.look(cal.crop(full)))
@@ -375,6 +373,9 @@ def explore(a, cal) -> int:
             why_stop = "the minimap could not be matched: lost"
             break
         if ok < 0.55:
+            cv2.imwrite(
+                str(a.out / f"not_walking_{step:03d}.jpg"), cv2.resize(full, (640, 360))
+            )  # to check the alarm (local only)
             # Most often a rock: the character started to climb. Let go and leave towards the nearest road, never towards
             # the rock; up to three tries. Then find the place again from the pictures (2026-12-27: the place used to be
             # reset to where the climb began, losing the way walked while leaving).
@@ -382,13 +383,13 @@ def explore(a, cal) -> int:
             for _ in range(3):
                 send("key", name="x", why="explore: let go (climbing?)")
                 time.sleep(1.0)
-                crop = cal.crop(shot(a.out / "now.png"))
+                crop = cal.crop(stream.latest())
                 out = escape_way(crop, tried)
                 tried.append(out)
                 send("hold", keys=WAYS[round(((out - heading(crop)) % 360) / 45) * 45 % 360], seconds=1.2,
                      why=f"explore: leave the rock towards the road ({out} degrees)")  # fmt: skip
                 time.sleep(0.4)
-                full = shot(a.out / "now.png")
+                full = stream.latest()
                 if normal(full, ref) >= 0.55:
                     left = True
                     break
@@ -412,12 +413,7 @@ def explore(a, cal) -> int:
         if hp is not None and hp0 and hp < hp0 - 0.05:
             why_stop = f"health went down ({hp0} -> {hp}): an enemy?"
             break
-    (a.out / "recording.stop").write_text(
-        "stop"
-    )  # the recorder ends now and saves what it has
-    rec_wait = getattr(a, "_rec", None)
-    if rec_wait is not None:
-        rec_wait.wait()
+    stream.close(a.out / "recording", layout=cal.layout)
     if mem:
         mem.parent.mkdir(parents=True, exist_ok=True)
         loc.save(mem.with_suffix(".npz"))
