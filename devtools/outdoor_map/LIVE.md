@@ -118,3 +118,10 @@ The fast loop above needs no AI model: minimap, map, steps, keys and the safety 
 A picture-reading model behind OllaBridge (Local first; Cloud only with the owner's yes, e.g. a Grok route) can answer the
 slow questions a few times a minute: where is the quest marker, is that an enemy, is this a dead end. Plug it in at
 `explore_live.main()` where the way is chosen, as one more score, never in place of the safety checks.
+
+## Walking without stops, `drive_explore.py` (2026-12-27)
+The review fixes are in it too: several maps, no counted gaps, look again when the place is lost, camera correction, a watch on every
+short walk, and only the owner confirms the calibration. A target is now compared with 8 seconds ago (before, every target was given up).
+Made-up areas 101-108, 90 seconds each: 19.7 new squares a minute (18.0 when the camera reading is always 90 degrees off), 2 of 8 lost,
+never in water. The explorer with stops got 12.75 on other made-up areas. **Not a Genshin result.**
+Which of our other games help here, and the plan for an enemy detector: `docs/genshin-toolbox.md`.
