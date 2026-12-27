@@ -1,6 +1,6 @@
 """Do the split bot (script chooser) and the original bot give exactly the same orders? Plays both in a pretend world (pretend.lua).
 
-    pip install lupa; python devtools/zerok_survivor/model/compare.py [--games 20] [--minutes 30]
+pip install lupa; python devtools/zerok_survivor/model/compare.py [--games 20] [--minutes 30]
 """
 
 from __future__ import annotations
@@ -20,9 +20,19 @@ NUMBERS = json.loads((HERE.parent / "results" / "hunters.json").read_text())
 def run(file: Path, seed: int, minutes: float, **more) -> tuple[str, dict]:
     src = file.read_text()
     a, b = src.index("local P = {"), src.index("--@NUMBERS@")
-    p = dict(re.findall(r"(\w+) = ([\d.]+)", src[a:b])) | {k: v for k, v in NUMBERS.items()} | more
+    p = (
+        dict(re.findall(r"(\w+) = ([\d.]+)", src[a:b]))
+        | {k: v for k, v in NUMBERS.items()}
+        | more
+    )
     p["minutes"] = minutes
-    src = src[:a] + "local P = { " + ", ".join(f"{k} = {v}" for k, v in p.items()) + " } " + src[b:]
+    src = (
+        src[:a]
+        + "local P = { "
+        + ", ".join(f"{k} = {v}" for k, v in p.items())
+        + " } "
+        + src[b:]
+    )
     lua = LuaRuntime()
     g = lua.globals()
     g.SEED, g.MINUTES = seed, minutes
@@ -30,7 +40,9 @@ def run(file: Path, seed: int, minutes: float, **more) -> tuple[str, dict]:
     lua.execute(src)
     _, orders = lua.eval("RUN()")
     said = lua.eval("CHOICES or ''")
-    return str(orders), {k: int(v) for k, v in re.findall(r"(\w+)=(\d+)", said) if k != "choose"}
+    return str(orders), {
+        k: int(v) for k, v in re.findall(r"(\w+)=(\d+)", said) if k != "choose"
+    }
 
 
 def main() -> None:
@@ -52,7 +64,17 @@ def main() -> None:
                 if x != y:
                     print("seed", seed, "first difference at order", i, "|", x, "|", y)
                     break
-    print(json.dumps({"games": a.games, "same": same, "orders": orders, "script_choices": script, "random_choices": rnd}))
+    print(
+        json.dumps(
+            {
+                "games": a.games,
+                "same": same,
+                "orders": orders,
+                "script_choices": script,
+                "random_choices": rnd,
+            }
+        )
+    )
 
 
 if __name__ == "__main__":

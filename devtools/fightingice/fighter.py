@@ -12,7 +12,7 @@ from pyftg.aiinterface.ai_interface import AIInterface
 from pyftg.aiinterface.command_center import CommandCenter
 from pyftg.models.key import Key
 
-SUPER = ("STAND_D_DF_FC", 150, 520)       # move, energy cost, max gap (it travels)
+SUPER = ("STAND_D_DF_FC", 150, 520)  # move, energy cost, max gap (it travels)
 UPPER = ("STAND_F_D_DFB", 55, 70)
 QUICK = ("STAND_D_DB_BB", 50, 60)
 FIREBALL = ("STAND_D_DF_FA", 5, 420)
@@ -29,7 +29,9 @@ def gap(me, op) -> int:
 
 def incoming(fd, op, me, player) -> int:
     """0 = nothing coming; else the attack type that will reach us soon (1 high, 2 mid, 3 low, 4 throw)."""
-    attacks = [op.attack_data] + [p for p in (fd.projectile_data or []) if p.player_number != player]
+    attacks = [op.attack_data] + [
+        p for p in (fd.projectile_data or []) if p.player_number != player
+    ]
     for a in attacks:
         if a is None or a.empty_flag or a.hit_damage <= 0:
             continue
@@ -42,9 +44,21 @@ def incoming(fd, op, me, player) -> int:
 
 
 class Fighter(AIInterface):
-    def __init__(self, name: str = "BotMMO", window: int = 20, mode: str = "read", punish: str = "STAND_B",
-                 patience: int = 0, use_mix: bool = False):
-        self.mode, self.punish, self.patience, self.use_mix = mode, punish, patience, use_mix
+    def __init__(
+        self,
+        name: str = "BotMMO",
+        window: int = 20,
+        mode: str = "read",
+        punish: str = "STAND_B",
+        patience: int = 0,
+        use_mix: bool = False,
+    ):
+        self.mode, self.punish, self.patience, self.use_mix = (
+            mode,
+            punish,
+            patience,
+            use_mix,
+        )
         self.patience_set = patience > 0
         self._name = name
         self.window = window  # punish when the (late) data shows the kick started at most 23 - window frames ago
@@ -57,7 +71,9 @@ class Fighter(AIInterface):
 
     def initialize(self, game_data, player_number):
         self.cc, self.key, self.p = CommandCenter(), Key(), player_number
-        if not self.patience_set:  # design finding: more pressure pays as P1 (5 frames), less as P2 (20)
+        if (
+            not self.patience_set
+        ):  # design finding: more pressure pays as P1 (5 frames), less as P2 (20)
             self.patience = 5 if player_number else 20
         self.fd = None
         self.guards_seen = 0
@@ -87,7 +103,13 @@ class Fighter(AIInterface):
     def round_end(self, round_result):
         self.guards_seen = 0
         import sys
-        print("CHOICES", dict(sorted(self.counts.items(), key=lambda kv: -kv[1])[:8]), file=sys.stderr, flush=True)
+
+        print(
+            "CHOICES",
+            dict(sorted(self.counts.items(), key=lambda kv: -kv[1])[:8]),
+            file=sys.stderr,
+            flush=True,
+        )
         self.counts = {}
 
     def game_end(self):
@@ -98,20 +120,30 @@ class Fighter(AIInterface):
             return self.choose_read(me, op)
         if self.mode == "combo":
             return self.choose_combo(me, op)
-        return self.choose_spacing(me, op) if self.mode == "spacing" else self.choose_rhythm(me, op)
+        return (
+            self.choose_spacing(me, op)
+            if self.mode == "spacing"
+            else self.choose_rhythm(me, op)
+        )
 
     def choose_read(self, me, op) -> str:
         """Read the opponent: a repetitive attacker (its last 4 attacks all the same move, like the kicker probe) is
         predictable, so guard-and-punish (combo); anyone else gets relentless walk-and-kick pressure, which beat the
         built-in MctsAi23i 6/6 at normal speed."""
         a = str(op.action)
-        if a != self.last_op_action and any(k in a for k in ("STAND_", "CROUCH_", "AIR_", "THROW")) \
-                and "GUARD" not in a and "RECOV" not in a:
+        if (
+            a != self.last_op_action
+            and any(k in a for k in ("STAND_", "CROUCH_", "AIR_", "THROW"))
+            and "GUARD" not in a
+            and "RECOV" not in a
+        ):
             self.op_attacks = (self.op_attacks + [a])[-6:]
         self.last_op_action = a
         if len(self.op_attacks) == 6 and len(set(self.op_attacks)) == 1:
             return self.choose_combo(me, op)
-        return "STAND_B" if abs(me.x - op.x) < 150 else "FORWARD_WALK"  # the probe's own trigger (centre distance)
+        return (
+            "STAND_B" if abs(me.x - op.x) < 150 else "FORWARD_WALK"
+        )  # the probe's own trigger (centre distance)
 
     def choose_combo(self, me, op) -> str:
         """Combo: guard by default inside its kick range; punish only in the predicted recovery window (rhythm);
@@ -121,16 +153,29 @@ class Fighter(AIInterface):
         speed = 10 if "DASH" in op_action else 5 if "WALK" in op_action else 0
         at_hit = d - speed * 27
         self.cooldown = max(0, self.cooldown - 1)
-        attacking = op.attack_data is not None and not op.attack_data.empty_flag and op.attack_data.hit_damage > 0
+        attacking = (
+            op.attack_data is not None
+            and not op.attack_data.empty_flag
+            and op.attack_data.hit_damage > 0
+        )
         self.quiet = 0 if attacking or "STAND_B" in op_action else self.quiet + 1
-        if me.energy >= SUPER[1] and self.cooldown == 0 and "DOWN" not in op_state and "AIR" not in op_state:
+        if (
+            me.energy >= SUPER[1]
+            and self.cooldown == 0
+            and "DOWN" not in op_state
+            and "AIR" not in op_state
+        ):
             self.cooldown = 30
             return SUPER[0]
-        if self.quiet > self.patience:  # a passive opponent (no attack for a while): relentless pressure, walk in and kick
+        if (
+            self.quiet > self.patience
+        ):  # a passive opponent (no attack for a while): relentless pressure, walk in and kick
             if self.use_mix and d < 25 and "GUARD" in op_action:
-                return "THROW_A"                      # a throw goes through any guard
+                return "THROW_A"  # a throw goes through any guard
             if d < 110:
-                self.mix = (self.mix + 1) % 3         # high, high, low: a standing guard cannot block the low kick
+                self.mix = (
+                    self.mix + 1
+                ) % 3  # high, high, low: a standing guard cannot block the low kick
                 return "CROUCH_B" if self.use_mix and self.mix == 2 else "STAND_B"
             return "FORWARD_WALK"
         if d < 115:
@@ -150,7 +195,12 @@ class Fighter(AIInterface):
         now, at_hit = d - speed * 15, d - speed * 27
         cornered = me.left < 40 or me.right > 920
         self.cooldown = max(0, self.cooldown - 1)
-        if me.energy >= SUPER[1] and self.cooldown == 0 and "DOWN" not in op_state and "AIR" not in op_state:
+        if (
+            me.energy >= SUPER[1]
+            and self.cooldown == 0
+            and "DOWN" not in op_state
+            and "AIR" not in op_state
+        ):
             self.cooldown = 30
             return SUPER[0]
         if 105 <= at_hit <= 195 or (speed == 0 and 110 <= now <= 190):
@@ -166,7 +216,12 @@ class Fighter(AIInterface):
         d = gap(me, op)
         op_state, op_action = str(op.state), str(op.action)
         self.cooldown = max(0, self.cooldown - 1)
-        if me.energy >= SUPER[1] and self.cooldown == 0 and "DOWN" not in op_state and "AIR" not in op_state:
+        if (
+            me.energy >= SUPER[1]
+            and self.cooldown == 0
+            and "DOWN" not in op_state
+            and "AIR" not in op_state
+        ):
             self.cooldown = 30
             return SUPER[0]
         if "AIR" in op_state and d < 120:

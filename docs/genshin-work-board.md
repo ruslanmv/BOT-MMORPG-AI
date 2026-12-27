@@ -5,7 +5,8 @@ The owner asked for this on 2026-12-27, so that no two sessions build the same t
 **How it works**
 1. One row, one owner. To start something new: add a row with "started", push it, and tell the BOT session. If a row exists already, ask its owner.
 2. Change a file only if it is yours below. Need a change in another's file? Send its owner the lines.
-3. The BOT session (orchestrator) merges everything into one branch for the PC. The PC pulls only that branch.
+3. The BOT session (orchestrator) merges everything into one branch for the PC. The PC pulls only that branch. **Only the BOT session merges
+   into `ultimate`** (2026-12-27: a direct merge brought back a fight without safety checks and broke two open pull requests).
 4. Finished work gets its commit and its numbers here.
 
 **Sessions:** BOT = orchestrator in the cloud. PC = local session on the owner's Windows PC, the only one that touches the game. Studio = AI Video Studio session in the cloud.
@@ -23,7 +24,9 @@ The owner asked for this on 2026-12-27, so that no two sessions build the same t
 | Obstacle detector 5: use it when choosing a way | BOT | proposed | - |
 | **Enemy detector 1: health bars by colour, small network, honest check** | **BOT** | **built, tested on made-up pictures 2026-12-27; never tried on a game picture** | `feature/outdoor-walk`, folder `devtools/enemy_eyes/` |
 | Enemy detector 2: check the bar settings on 100 pictures, collect and mark pictures from 8 places, train on the GPU | PC | proposed, after a safe live run | stays on the PC, how: `devtools/enemy_eyes/README.md` |
-| **Survival mode: judge the risk; avoid, get away, or fight** | **BOT** | **decisions built and tested in a made-up arena; no fight key in the game yet** | design in [genshin-survival-mode.md](genshin-survival-mode.md), folder `devtools/survival/` |
+| **Survival mode: judge the risk; avoid, get away, or fight** | **BOT** | **built into the walking explorer; watches only until the bar check has passed and `--fight` is given** | design in [genshin-survival-mode.md](genshin-survival-mode.md), folder `devtools/survival/` |
+| Picking up drops and herbs: see the F panel, sort examples, later press F on items only | PC | collects panel pictures; F is never pressed yet | [AUTOLOOT.md](../devtools/outdoor_map/AUTOLOOT.md) |
+| Healing with the team's healer | PC (built), BOT (safety) | worked once in the game (34% to 75%) | `--healer`, in `devtools/survival/live.py` |
 | Survival mode, watching only: write down what it would do in 50 real meetings | PC | proposed, after enemy detector 2 | stays on the PC |
 | Tree, plant and chest detector, picking up | Studio | later, after the obstacle detector | - |
 | Caves with the maze memory | BOT | later | - |

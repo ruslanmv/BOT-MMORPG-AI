@@ -102,3 +102,146 @@ def test_a_few_made_up_walks():
     rows = [arena.play(i, "survival") for i in range(1, 11)]
     t = arena.table(rows)
     assert t["fainted"] == 0 and t["fights"] > 10
+
+
+# -- the link to the game picture ------------------------------------------------------------------------------------
+np = pytest.importorskip("numpy")
+cv2 = pytest.importorskip("cv2")
+import live  # noqa: E402
+
+
+def picture(*bars):
+    im = np.full((720, 1280, 3), (90, 140, 60), np.uint8)
+    for x, wide in bars:
+        cv2.rectangle(im, (x, 251), (x + wide - 1, 255), (80, 90, 255), -1)
+    return im
+
+
+class Game:
+    def __init__(self, tmp_path, health=1.0, normal=1.0, water=(), **kw):
+        self.hp, self.ok, self.sent, self.t = health, normal, [], 0.0
+        self.live = live.Live(tmp_path, lambda crop, w: (0.0, 1.0 if w in water else 0.0), lambda f: self.hp, lambda f: self.ok,
+                              memory=tmp_path / "costs.json", **kw)  # fmt: skip
+
+    def send(self, act, **kw):
+        self.sent.append((act, kw))
+        return {"ok": True}
+
+    def go(self, im, n=10):
+        for _ in range(n):
+            self.t += 0.35
+            mode, s = self.live.judge(im, None, self.t, 0)
+            if self.live.fighting:
+                self.live.act(
+                    mode,
+                    s,
+                    0,
+                    self.send,
+                    lambda s: None,
+                    lambda way, cam: str(way),
+                    lambda way: None,
+                )
+        return mode
+
+    def clicks(self):
+        return sum(a == "click" for a, _ in self.sent)
+
+
+def test_one_small_bar_is_fought_and_two_or_a_wide_one_are_not(tmp_path):
+    for name, bars, mode in (
+        ("a", [(700, 50)], sv.FIGHT),
+        ("b", [(300, 50), (700, 50), (500, 50)], sv.AVOID),
+        ("c", [(700, 80)], sv.AVOID),
+    ):
+        (tmp_path / name).mkdir()
+        g = Game(tmp_path / name, fight=True, checked=True)
+        assert g.go(picture(*bars)) == mode
+        assert bool(g.clicks()) == (mode == sv.FIGHT)
+
+
+@pytest.mark.parametrize(
+    "switch", [{"fight": False, "checked": True}, {"fight": True, "checked": False}]
+)
+def test_without_the_switch_or_the_passed_check_it_only_watches(tmp_path, switch):
+    g = Game(tmp_path, **switch)
+    g.go(picture((700, 50)))
+    assert g.sent == [] and g.live.count["would_fight"] == 1
+    assert "only_watching" in (tmp_path / "survival.jsonl").read_text()
+
+
+def test_it_never_clicks_into_a_menu(tmp_path):
+    g = Game(tmp_path, fight=True, checked=True)
+    g.go(picture((700, 50)))
+    before, g.ok = g.clicks(), 0.1
+    g.go(picture((700, 50)), 8)
+    assert before > 0 and g.clicks() <= before + 1
+
+
+def test_it_never_runs_into_water(tmp_path):
+    g = Game(tmp_path, fight=True, checked=True, water=(180, 135))
+    g.go(picture((700, 50)))
+    g.hp = 0.4
+    g.go(picture((700, 50)), 4)
+    ways = [k["keys"] for a, k in g.sent if a == "hold"]
+    assert ways and not {"180", "135"} & set(ways)
+
+
+def test_healing_only_in_peace_and_not_forever(tmp_path):
+    g = Game(tmp_path, health=0.4, healer=4)
+    g.t = 100.0
+    g.go(picture((700, 50)), 1)
+    assert not g.live.may_heal(0.4, g.t)
+    g.go(picture(), 20)
+    assert g.live.may_heal(0.4, g.t)
+    for _ in range(2):  # it does not help: wrong slot
+        g.live.heal(g.send, lambda s: None, lambda: picture(), g.t)
+        g.t += 30
+    assert [k["name"] for a, k in g.sent if a == "key"] == ["4", "e", "q", "1"] * 2
+    assert g.live.healer is None
+
+
+def test_the_check_of_the_bar_finder_wants_enough_pictures(tmp_path):
+    import healthbar
+
+    for name, im, n in (
+        ("yes", picture((700, 50)), 50),
+        ("no", picture(), 50),
+        ("few", picture(), 9),
+    ):
+        (tmp_path / name).mkdir()
+        for i in range(n):
+            cv2.imwrite(str(tmp_path / name / f"{i}.png"), im)
+    out = tmp_path / "checked.json"
+    assert (
+        healthbar.main(
+            [
+                "check",
+                "--with-bar",
+                str(tmp_path / "yes"),
+                "--without",
+                str(tmp_path / "few"),
+                "--out",
+                str(out),
+            ]
+        )
+        == 1
+    )
+    assert (
+        live.bars_checked(out) is False
+        and live.bars_checked(tmp_path / "none.json") is False
+    )
+    assert (
+        healthbar.main(
+            [
+                "check",
+                "--with-bar",
+                str(tmp_path / "yes"),
+                "--without",
+                str(tmp_path / "no"),
+                "--out",
+                str(out),
+            ]
+        )
+        == 0
+    )
+    assert live.bars_checked(out) is True

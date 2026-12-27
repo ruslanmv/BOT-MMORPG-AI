@@ -1,8 +1,15 @@
 # Survival mode: when to fight, when to walk away
 
 The owner asked for it on 2026-12-27: the explorer should fight on its way, but only when that is safe.
-**State: the decisions are built and tested in a made-up arena. Nothing presses a fight key in the game yet.**
-Code: `devtools/survival/` (`survival.py` decides, `arena.py` is the made-up walk).
+**State: built into the walking explorer (`devtools/survival/live.py`), tested only with made-up pictures. By default it only watches
+and writes `survival.jsonl`: what it would have done.** Code: `devtools/survival/` (`survival.py` decides, `arena.py` is the made-up walk).
+
+**From the PC session (real game, 2026-12-27):** one real health bar measured, and healing with the team's healer: 34% to 75%, one time.
+Its first `fight()` attacked at any health and any number of enemies; survival mode now decides instead. Switches:
+`--fight` (works only after `healthbar.py check` has passed) and `--healer 1-4` (skill and burst below half health, in peace only).
+
+**What the picture gives today, and what is still a guess:** a bar up to 60 of 1280 pixels wide counts as "small" (seen: one, 50 wide);
+every bar counts as 10 m away; the picture shows 80 degrees. An enemy behind the camera is not seen; then being hit means: get away.
 
 ## Six states
 
@@ -47,11 +54,12 @@ One run, 2026-12-27, 100 made-up walks: **passed** (rule 1 yes, rule 2 yes, rule
 - What practice found: a health reading that is 1% off looked like a hit (it fled from nothing), and it turned away before it had looked often enough.
 
 ## Before it may fight in the game, in this order
-1. The enemy detector passes its check on new places, with real pictures (`devtools/enemy_eyes/`).
+1. The health-bar finder passes its check on 50 real pictures with a bar and 50 without (`healthbar.py check`). The network can replace
+   it later, after its own check.
 2. **Watching only:** the PC runs the decisions during a normal exploration and writes down what it would have done. No fight key.
    The owner or the PC session judges at least 50 meetings. Not one "fight" against a strong enemy or a group.
-3. The helper needs one new step for the attack (a left click), only for the game the owner named and only while it is in front. The
-   owner approves it once, because that program runs as administrator.
+3. The helper has one new step for the attack (a left click), only for the game the owner named and only while it is in front. The
+   owner approves the helper when it starts, because it runs as administrator. Never a click while the walking screen is not seen.
 4. First fights next to a teleport point, one small enemy, the owner watching, hand near F12.
 5. Not solved yet: which character is out, who has fainted, food for healing, cliffs, enemies that shoot from far away.
 

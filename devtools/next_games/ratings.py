@@ -17,7 +17,10 @@ import urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-UA = {"User-Agent": "Mozilla/5.0 (game-scout ratings)", "Cookie": "birthtime=0; lastagecheckage=1-January-1990; wants_mature_content=1"}
+UA = {
+    "User-Agent": "Mozilla/5.0 (game-scout ratings)",
+    "Cookie": "birthtime=0; lastagecheckage=1-January-1990; wants_mature_content=1",
+}
 
 
 def get(url: str) -> str:
@@ -45,24 +48,50 @@ def steam_rating(title: str):
     if term is None:
         return {"on_steam": False, "note": "the free version we mean is not on Steam"}
     q = urllib.parse.quote(term)
-    items = json.loads(get(f"https://store.steampowered.com/api/storesearch/?term={q}&cc=us&l=en")).get("items", [])
-    hit = next((i for i in items if norm(i["name"]) == norm(term) and not any(w in i["name"].lower() for w in NOT_THE_GAME)), None)
+    items = json.loads(
+        get(f"https://store.steampowered.com/api/storesearch/?term={q}&cc=us&l=en")
+    ).get("items", [])
+    hit = next(
+        (
+            i
+            for i in items
+            if norm(i["name"]) == norm(term)
+            and not any(w in i["name"].lower() for w in NOT_THE_GAME)
+        ),
+        None,
+    )
     if not hit:
         return {"on_steam": False}
     page = get(f"https://store.steampowered.com/app/{hit['id']}/?l=english&cc=us")
-    allt = re.search(r"(\d+)% of the ([\d,]+) user reviews for this game are positive", page)
-    lang = re.search(r"(\d+)% of the ([\d,]+) user reviews in your language are positive", page)
-    m, scope = (allt, "all languages") if allt else (lang, "English") if lang else (None, None)
+    allt = re.search(
+        r"(\d+)% of the ([\d,]+) user reviews for this game are positive", page
+    )
+    lang = re.search(
+        r"(\d+)% of the ([\d,]+) user reviews in your language are positive", page
+    )
+    m, scope = (
+        (allt, "all languages") if allt else (lang, "English") if lang else (None, None)
+    )
     out = {"on_steam": True, "steam_name": hit["name"], "appid": hit["id"],
            "free": (hit.get("price") or {}).get("final", 0) == 0}  # fmt: skip
     if m:
-        out.update(positive_pct=int(m.group(1)), reviews=int(m.group(2).replace(",", "")), scope=scope)
+        out.update(
+            positive_pct=int(m.group(1)),
+            reviews=int(m.group(2).replace(",", "")),
+            scope=scope,
+        )
     return out
 
 
 def main() -> int:
     reg = json.loads((HERE / "registry.json").read_text())["games"]
-    todo = reg if "--all" in sys.argv else [g for g in reg if (g.get("development") or {}).get("stage") != "COMPLETED"]
+    todo = (
+        reg
+        if "--all" in sys.argv
+        else [
+            g for g in reg if (g.get("development") or {}).get("stage") != "COMPLETED"
+        ]
+    )
     rows = []
     for g in todo:
         try:
@@ -72,9 +101,23 @@ def main() -> int:
         rows.append({"game_id": g["game_id"], "title": g["title"], "looks": g.get("looks"), "platform": g.get("platform"),
                      "stage": (g.get("development") or {}).get("stage"), **r})  # fmt: skip
         time.sleep(1.0)  # be polite to the store
-    out = {"source": "Steam store pages (public review summary)", "fetched": time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime()), "games": rows}
-    (HERE / "ratings.json").write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n")
-    print(json.dumps({"games": len(rows), "on_steam": sum(1 for r in rows if r.get("on_steam")), "rated": sum(1 for r in rows if "positive_pct" in r)}))
+    out = {
+        "source": "Steam store pages (public review summary)",
+        "fetched": time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime()),
+        "games": rows,
+    }
+    (HERE / "ratings.json").write_text(
+        json.dumps(out, indent=1, ensure_ascii=False) + "\n"
+    )
+    print(
+        json.dumps(
+            {
+                "games": len(rows),
+                "on_steam": sum(1 for r in rows if r.get("on_steam")),
+                "rated": sum(1 for r in rows if "positive_pct" in r),
+            }
+        )
+    )
     return 0
 
 

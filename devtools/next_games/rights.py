@@ -27,8 +27,18 @@ and the connector's model_publish read it (via rights.json, written by registry.
 
 from __future__ import annotations
 
-CATEGORIES = ("distribution_eligible", "official_ai_license", "research_only", "restricted")
-ICON = {"distribution_eligible": "🟢", "official_ai_license": "🔵", "research_only": "🟡", "restricted": "🔴"}
+CATEGORIES = (
+    "distribution_eligible",
+    "official_ai_license",
+    "research_only",
+    "restricted",
+)
+ICON = {
+    "distribution_eligible": "🟢",
+    "official_ai_license": "🔵",
+    "research_only": "🟡",
+    "restricted": "🔴",
+}
 
 # Explicit decisions. Anything not listed here falls back to `default_rights`.
 OVERRIDES: dict[str, dict] = {
@@ -58,8 +68,8 @@ OVERRIDES: dict[str, dict] = {
         "youtube_clearance": "owner_review (check Blizzard's video policy per video)",
         "legal_review_required": False,
         "reason": "Official AI interface + Blizzard's AI and Machine Learning License: we develop, train and test AI "
-                  "models freely. Publishing models, videos or promotion needs extra caution: owner review per item "
-                  "against the licence and Blizzard's video policy.",
+        "models freely. Publishing models, videos or promotion needs extra caution: owner review per item "
+        "against the licence and Blizzard's video policy.",
     },
     "StarCraft II real footage": {"same_as": "StarCraft II"},
     "Grand Theft Auto V (Story Mode)": {
