@@ -127,8 +127,8 @@ def save_selection(
 
 
 TIPS = {
-    "black": "Black picture: turn the console on, plug its HDMI into the card's HDMI IN, "
-    "and turn HDCP off (PS5: Settings > System > HDMI > Enable HDCP).",
+    "black": "Black picture: is the console on and in the card's HDMI IN? If yes, it is probably HDCP. "
+    'The steps are below, under "Black picture?".',
     "busy": "The card is in use by another app (GamePilot, Elgato 4K Capture Utility or OBS). Close it and test again.",
     "open": "The card could not be opened: check the USB cable (a USB 3 port) and that no other app holds it.",
     "low_fps": "Low frame rate: use a USB 3 port (blue or marked SS) for the card.",

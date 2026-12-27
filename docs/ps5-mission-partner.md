@@ -48,7 +48,7 @@ A reading model needs about a second for a picture. It plans; it must not steer.
 answers only. **Not tested yet:** a real PS5, a real card, a real vision model on game pictures.
 
 ## What the owner does first
-1. On the PS5: Settings → System → HDMI → turn **Enable HDCP** off (Sony's own switch; needed for any capture card).
+1. On the PS5: Settings → System → HDMI → turn **Enable HDCP** off (Sony's own switch; needed for any capture card). Help: [Black picture? (HDCP)](capture-card-troubleshooting.md).
 2. PS5 HDMI out → Elgato **In**. Elgato **Out** → TV. Elgato USB → PC (a fast USB 3 port).
 3. Close other apps that use the card. Then tell the command center: "the PS5 is connected".
 
