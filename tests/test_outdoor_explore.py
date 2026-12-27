@@ -384,3 +384,19 @@ def test_boxed_in_means_the_far_way_even_when_something_near_is_new():
     t_near = e.frontier(im, (0, 0), [(0, 0)])
     t_far = e.frontier(im, (0, 0), [(0, 0)], far_first=True)
     assert np.hypot(*t_near) < 90 and np.hypot(*t_far) > 150
+
+
+def test_boxed_in_the_road_wins_over_open_land():
+    import detect
+    import memory
+
+    im = np.full((192, 192, 3), (30, 112, 100), np.uint8)
+    cv2.line(im, (96, 96), (96, 10), (110, 160, 160), 6)  # a road to the north
+    cov = memory.Coverage()
+    for x in range(-40, 41, 8):  # everything near is known
+        for y in range(-40, 41, 8):
+            cov.cells.add((x // 8, y // 8))
+    best = e.choose(
+        im, (0, 0), cov, 0, None, 90, {}, detect.Blocked(), boxed=True
+    )  # the far aim is east
+    assert best[1] == 0  # boxed in, the road north wins

@@ -363,7 +363,17 @@ def run(a, cal, send, stream) -> dict:
                     % 360
                 )
                 cam = ex.heading(crop)
-                best = ex.choose(crop, pos, cov, cam, way, aim, stuck, walls)
+                best = ex.choose(
+                    crop,
+                    pos,
+                    cov,
+                    cam,
+                    way,
+                    aim,
+                    stuck,
+                    walls,
+                    boxed=now - last_new > 60,
+                )
                 if best is None:
                     send("drive", keys=[], seconds=0.1)
                     why_stop = "water close by on every way"
