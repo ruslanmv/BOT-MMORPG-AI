@@ -35,6 +35,7 @@ RETHINK_S = (
     1.0  # the way is chosen again at most this often, unless something forces it
 )
 DRIVE_S = 1.2  # the helper lets go if not renewed within this time
+FRAME_W = 1920  # the game picture's width as the stream delivers it
 HEAL_BELOW = 0.5  # with a healer in the team: heal below this share of health
 HEALTH_FLOOR = 0.3  # below this share of health the explorer always stops (falls add up over runs, 2026-12-27)
 
@@ -74,6 +75,17 @@ def fight(cal, send, stream, ref, bars, hp, out) -> dict:
     start_hp = hp if hp is not None else 1.0
     quiet, last, side = 0, start_hp, None
     for k in range(16):  # about 8 seconds
+        if bars:  # turn towards the enemy and step closer when it is not in front (2026-12-27: a slime behind a rock
+            # was attacked from afar 7 times over, 8 s each); 1 mouse count is about 1 picture pixel at 1280 wide
+            bx = (bars[0][0] + bars[0][2] / 2) * 1280 / FRAME_W
+            if abs(bx - 640) > 80:
+                send(
+                    "mouse",
+                    dx=int(bx - 640),
+                    dy=0,
+                    why="explore: turn towards the enemy",
+                )
+            send("hold", keys="w", seconds=0.5, why="explore: step towards the enemy")
         send(
             "click",
             x=640,
@@ -156,6 +168,7 @@ def run(a, cal, send, stream) -> dict:
     fights, last_hp, lost_looks, heals, last_heal = [], hp0, 0, 0, -1e9
     prompts, last_prompt, presses, taken = 0, -1e9, [], {}
     route, last_route_try, routes, climb_times = [], -1e9, 0, []
+    ignore_bars_until = -1e9
     kinds = (
         detect.load_kinds(Path(a.calibration).parent / "prompt_kinds")
         if getattr(a, "calibration", None)
@@ -176,9 +189,20 @@ def run(a, cal, send, stream) -> dict:
             bars = detect.enemy_bars(full)
             hit = hp is not None and last_hp is not None and hp < last_hp - 0.008
             last_hp = hp if hp is not None else last_hp
+            if bars and not hit and now < ignore_bars_until:
+                bars = []  # an enemy we could not reach and that does not hurt us: leave it for now
             if bars or hit:
                 result = fight(cal, send, stream, ref, bars, hp, a.out)
                 fights.append(result)
+                if (
+                    result["outcome"] == "still fighting"
+                    and result["health"] is not None
+                    and hp is not None
+                    and result["health"] >= hp - 0.01
+                ):
+                    ignore_bars_until = (
+                        now + 45
+                    )  # out of reach and harmless: explore on
                 if (
                     result["outcome"] == "cleared"
                 ):  # chests often appear now, with a pointer: keep pictures to learn it

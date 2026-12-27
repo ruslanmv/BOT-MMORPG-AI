@@ -427,3 +427,15 @@ def test_no_target_is_infinitely_far():
     import drive_explore as de
 
     assert de.away(None, (0, 0)) == float("inf") and de.away((3, 4), (0, 0)) == 5.0
+
+
+def test_the_fight_turns_towards_an_enemy_on_the_side_first(tmp_path, monkeypatch):
+    import time
+
+    monkeypatch.setattr(time, "sleep", lambda s: None)
+    de, cal, send, stream, ref, sent = _fight_setup([0.6] * 20)
+    de.fight(
+        cal, send, stream, ref, [(1700, 400, 70, 7)], 0.6, tmp_path
+    )  # far to the right in a 1920-wide picture
+    first = [(a, kw) for a, kw in sent if a in ("mouse", "click")][0]
+    assert first[0] == "mouse" and first[1]["dx"] > 300
