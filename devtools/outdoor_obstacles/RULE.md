@@ -23,3 +23,7 @@ that needs its own pictures, its own rule and its own test on the owner's PC.
 
 Also told: the numbers for each world and each direction, and how it does against a second simple answer: the same network that never sees the picture, only the direction.
 At least 150 "not open" pictures in the test, or the test does not count. If it fails, that is written here.
+
+**Before the recording, on ten trial worlds outside the sets (609xx):** `tries.py` gave no "blocked" at all in Luanti. The explorer says "stuck" while the look-back window still
+holds some walking, so its "wall" is never true at that moment. Now the recorder checks itself that the last looks stand still. The pictures were looked at: fallen logs,
+trunks, leaves. The rule above did not change.

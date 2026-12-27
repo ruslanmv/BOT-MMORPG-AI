@@ -364,3 +364,14 @@ def test_every_made_up_area_can_be_walked_and_blind_twins_are_really_ambiguous()
     dark = sum(1 for _ in frames) / synth.HZ
     apart = np.linalg.norm(area.nodes[synth.P] - area.nodes[synth.Q])
     assert dark > apart / synth.RUN
+
+
+def test_a_freeze_happens_once(tmp_path):
+    import freeze
+    import replay
+
+    where = tmp_path / "frozen.json"
+    freeze.main(["--practice", "x"], where)
+    assert json.loads(where.read_text())["code"] == replay.code_hash()
+    with pytest.raises(SystemExit):
+        freeze.main(["--practice", "y"], where)

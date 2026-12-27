@@ -245,3 +245,18 @@ def test_the_check_of_the_bar_finder_wants_enough_pictures(tmp_path):
         == 0
     )
     assert live.bars_checked(out) is True
+
+
+def test_pictures_are_sorted_by_the_numbers_a_person_wrote_down(tmp_path):
+    import healthbar
+
+    src = tmp_path / "run1" / "pictures"
+    src.mkdir(parents=True)
+    for i in range(14):
+        cv2.imwrite(
+            str(src / f"{i:05d}.png"), picture((700, 50)) if i in (2, 3) else picture()
+        )
+    assert len(healthbar.sheet(src)) == 2
+    assert healthbar.sort(src, "3-4", "1", tmp_path / "out") == {"bar": 2, "no-bar": 11}
+    with pytest.raises(SystemExit):
+        healthbar.sort(src, "15", "", tmp_path / "out")

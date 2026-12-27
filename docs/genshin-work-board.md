@@ -25,7 +25,7 @@ The owner asked for this on 2026-12-27, so that no two sessions build the same t
 | **Enemy detector 1: health bars by colour, small network, honest check** | **BOT** | **built, tested on made-up pictures 2026-12-27; never tried on a game picture** | `feature/outdoor-walk`, folder `devtools/enemy_eyes/` |
 | Enemy detector 2: check the bar settings on 100 pictures, collect and mark pictures from 8 places, train on the GPU | PC | proposed, after a safe live run | stays on the PC, how: `devtools/enemy_eyes/README.md` |
 | **Survival mode: judge the risk; avoid, get away, or fight** | **BOT** | **built into the walking explorer; watches only until the bar check has passed and `--fight` is given** | design in [genshin-survival-mode.md](genshin-survival-mode.md), folder `devtools/survival/` |
-| Picking up drops and herbs: see the F panel, sort examples, later press F on items only | PC | collects panel pictures; F is never pressed yet | [AUTOLOOT.md](../devtools/outdoor_map/AUTOLOOT.md) |
+| Picking up drops and herbs: see the F panel, sort examples, later press F on items only | PC | collects panel pictures; opens chests only with `--chests` and a passed `prompts.py check` | [AUTOLOOT.md](../devtools/outdoor_map/AUTOLOOT.md) |
 | Healing with the team's healer | PC (built), BOT (safety) | worked once in the game (34% to 75%) | `--healer`, in `devtools/survival/live.py` |
 | Survival mode, watching only: write down what it would do in 50 real meetings | PC | proposed, after enemy detector 2 | stays on the PC |
 | Tree, plant and chest detector, picking up | Studio | later, after the obstacle detector | - |

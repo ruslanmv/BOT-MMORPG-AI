@@ -183,3 +183,30 @@ def prompt_crop(full, at):
     )
     x, y, _ = at
     return small[max(0, y - 24) : y + 24, max(0, x - 20) : x + 300].copy()
+
+
+def load_kinds(folder) -> dict:
+    """Icons of interaction panels, kept on this PC only (game pictures never go into the project): name -> grey icon."""
+    from pathlib import Path
+
+    out = {}
+    for f in (
+        sorted(Path(folder).glob("*.png")) if folder and Path(folder).exists() else []
+    ):
+        im = cv2.imread(str(f), cv2.IMREAD_GRAYSCALE)
+        if im is not None:
+            out[f.stem] = im
+    return out
+
+
+def prompt_kind(crop, kinds: dict, threshold: float = 0.8):
+    """Which known icon is on the panel row (crop from prompt_crop), or None. Measured 2026-12-27 on 8 real chest panels:
+    the chest icon matches 0.93-1.0 where the icon sits, at most 0.43 on the text."""
+    g = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)[:, 30:110]
+    best = (threshold, None)
+    for name, t in kinds.items():
+        if t.shape[0] <= g.shape[0] and t.shape[1] <= g.shape[1]:
+            v = float(cv2.matchTemplate(g, t, cv2.TM_CCOEFF_NORMED).max())
+            if v >= best[0]:
+                best = (v, name)
+    return best[1]
