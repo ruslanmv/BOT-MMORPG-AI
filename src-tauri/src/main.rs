@@ -5129,6 +5129,7 @@ fn premium_route_allowed(method: &str, path: &str) -> bool {
         ("GET", ["play", "teach", "status"]) | ("GET", ["play", "teach", "library"]) => true,
         ("POST", ["play", "teach", "record"]) | ("POST", ["play", "teach", "test"]) | ("POST", ["play", "teach", "stop"]) => true,
         ("POST", ["play", "teach", "run"]) => true, // your own taught AI presses W A S D / Space in your game window
+        ("POST", ["play", "teach", "bar"]) => true, // where the health bar is (looks only)
         ("POST", ["play", "teach", "mmo_plan"]) | ("POST", ["play", "teach", "mmo_train"]) => true, // MMORPG trainer (plan-hash approved)
         ("POST", ["play", "teach", "cancel"]) | ("POST", ["play", "teach", "delete"]) => true, // stop a training; delete your own recording or AI
         _ => false,
@@ -7646,6 +7647,8 @@ mod tests {
         assert!(premium_route_allowed("POST", "/premium/play/teach/test"));
         assert!(premium_route_allowed("POST", "/premium/play/teach/stop"));
         assert!(premium_route_allowed("POST", "/premium/play/teach/run"));
+        assert!(premium_route_allowed("POST", "/premium/play/teach/bar"));
+        assert!(!premium_route_allowed("GET", "/premium/play/teach/bar"));
         assert!(premium_route_allowed("POST", "/premium/play/teach/mmo_plan"));
         assert!(premium_route_allowed("POST", "/premium/play/teach/mmo_train"));
         assert!(!premium_route_allowed("GET", "/premium/play/teach/mmo_train"));

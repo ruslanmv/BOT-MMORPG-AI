@@ -142,3 +142,21 @@ Two worlds (100201, 100202): **10 of 10 walls after 4.8 seconds, 0 false alarms*
 
 Not tested yet: whether it always gets out of a corner, and games with moving water, snow or a busy screen around the edge.
 There it may miss that it is stuck.
+
+## 🧪 Drink a potion (a switch, off at first)
+
+Tick "Drink a potion when health is low" and click **Show it my health bar**. Click your game with full health: the app takes
+one picture. Draw a box around the bar, choose your potion key and save. You do this once for each game.
+
+While your AI plays, the app presses that key when health drops below half (you can change it). It waits 10 seconds between
+potions. If three in a row don't help, it stops and tells you. When it can't see the bar (a menu, a loading screen), it
+presses nothing. The picture stays on your PC and is thrown away; only the place of the bar is saved.
+
+For developers: `gameplay/health_bar.py`; no game memory is read. Checked in a real game (Flare) where the true health is
+known: `devtools/health_bar/check_flare.py`. Rule written first: nine readings, each at most 5 points off.
+- Run 1 failed (13 points): the golden frame around the bar counted as health. Now the app finds the coloured part itself.
+- Run 2 failed (9 points at the lowest level): the test's fault. The hero healed before the picture was taken.
+- Run 3 passed: **at most 1 point off**, on the red bar and on the blue one that was not used while fixing.
+
+Not tested yet: round health globes (many action games have them), hearts, bars in other real games, and drinking a real
+potion in a real game. Bars that are full in a very dark colour are refused.

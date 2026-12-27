@@ -61,7 +61,7 @@ answers only. **Not tested yet:** a real PS5, a real card, a real vision model o
 | Finds its own way with a map | ✅ mazes only | open land: two of three rules passed |
 | Reads quests and messages | 🟡 built, not in the app | step 2, then a panel in the app |
 | Notices when it is stuck and tries something else | 🟢 in the app, a switch (off at first) | try it in more games |
-| Drinks a potion when health is low | ❌ | you draw a box around the health bar once |
+| Drinks a potion when health is low | 🟢 in the app for straight bars, a switch (off at first) | round health globes; try it in more games |
 | Fights: right skill at the right time, dodges | 🟡 learned from you; mission AI has not passed | mission AI version 3 |
 | Farming with a goal ("collect 20 herbs") | 🟡 test world only | needs the reader to count loot |
 | Whole quests | ❌ failed twice in Flare (0 of 10) | reader, map and planner together |

@@ -11,6 +11,7 @@ own responsibility):
 * the stop key (F9, or the next free one) works while the game is in front; also ■ Stop and a time limit (30 minutes);
 * every key is released whenever it stops, even on an error;
 * an extra the player can switch on: when it is stuck it tries another way (``unstuck.py``), with learned keys only;
+* another one: it drinks a potion when health gets low (``health_bar.py``), with the key the player chose;
 * practice mode shows what the AI would press, without pressing anything;
 * the player confirms each run that they understand many online games forbid bots and can ban accounts;
 * only models the player trained with "I'm the teacher" whose training check passed.
@@ -30,6 +31,8 @@ from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 from . import inputs as inp
 from .game_window import GameEyes, Window, small_picture
+from .health_bar import Potion, ShowMe
+from .health_bar import saved as saved_bar
 from .teach_me import LAYOUTS, SIZE
 from .unstuck import ASK, Unstuck
 
@@ -447,6 +450,8 @@ class RunMine:
         self._thread: Optional[threading.Thread] = None
         self._lock = threading.Lock()
         self.state: Dict[str, Any] = {"state": "idle"}
+        self.show = ShowMe(self.data_root)  # "where is your health bar?"
+        self._full: Callable[[], Any] = lambda: None
 
     def busy(self) -> bool:
         return self._thread is not None and self._thread.is_alive()
@@ -473,6 +478,7 @@ class RunMine:
         accept_responsibility: bool,
         practice: bool = False,
         unstuck: bool = False,
+        potion: bool = False,
     ) -> Dict[str, Any]:
         if self.busy():
             raise RuntimeError("your AI is already playing: press ■ Stop first")
@@ -491,6 +497,9 @@ class RunMine:
                 "type part of your game window's name, so keys go only to that window"
             )
         minutes = max(0.5, min(float(minutes), MAX_MINUTES))
+        bar = saved_bar(self.data_root, window) if potion else None
+        if potion and bar is None:
+            raise ValueError("first show me your health bar (🧪 Drink a potion)")
         self._stop.clear()
         self.state = {
             "state": "starting",
@@ -504,7 +513,7 @@ class RunMine:
         }
         self._thread = threading.Thread(
             target=self._run,
-            args=(info, window, minutes, bool(practice), bool(unstuck)),
+            args=(info, window, minutes, bool(practice), bool(unstuck), bar),
             daemon=True,
         )
         self._thread.start()
@@ -517,6 +526,7 @@ class RunMine:
             if not saved or window.lower() != str(saved.get("title", "")).lower():
                 saved = {"title": window, "contains": "yes"}
             eyes = GameEyes(saved)
+            self._full = lambda: eyes.full
 
             def look():
                 v = eyes.look()
@@ -537,14 +547,16 @@ class RunMine:
         opener = getattr(src, "open", None)
         if callable(opener):
             opener()
-        want = window.lower()
+        want, full = window.lower(), [None]
+        self._full = lambda: full[0]
 
         def look_old():
             title = front()
             if not title or want not in title.lower():
                 return None, None, "your game window is not in front"
             fr = src.read()
-            return (None if fr is None else getattr(fr, "image", fr)), None, ""
+            full[0] = None if fr is None else getattr(fr, "image", fr)
+            return full[0], None, ""
 
         return look_old, getattr(src, "close", lambda: None)
 
@@ -567,6 +579,7 @@ class RunMine:
         minutes: float,
         practice: bool = False,
         unstuck: bool = False,
+        bar: Optional[Dict[str, Any]] = None,
     ) -> None:
         keys, player, closer, watcher = self._keys, None, None, None
         spent: "deque[float]" = deque(maxlen=100)
@@ -601,6 +614,7 @@ class RunMine:
             elif self._keys is None and self._source_factory is None:
                 watcher = inp.InputWatcher().start()
             helper = Unstuck(_learned_keys(move, info)) if unstuck else None
+            potion = Potion(bar) if bar else None
             look, closer = self._view(info, window)
             end = self._clock() + minutes * 60
             next_t = self._clock()
@@ -660,6 +674,12 @@ class RunMine:
                         keys.tap(TAPS[m])
                     else:
                         keys.set(MOVE_KEYS.get(m, set()))
+                    if potion is not None and potion.step(self._full(), t0):
+                        if thinks:
+                            player.hands.tap(potion.key, self._clock())
+                        else:
+                            keys.tap(potion.key)
+                        note = "health is low: drinking a potion"
                     n += 1
                     spent.append(self._clock() - t0)
                     info_now: Dict[str, Any] = {}
@@ -670,6 +690,11 @@ class RunMine:
                     if helper is not None:
                         info_now["stuck_times"] = helper.times
                         note = note or (ASK if helper.gave_up else "")
+                    if potion is not None:
+                        info_now["potions"] = potion.drunk
+                        info_now["health"] = None if potion.now is None else round(potion.now, 2)  # fmt: skip
+                        if potion.empty:
+                            note = note or "The potions don't help any more. Are there any left?"  # fmt: skip
                     self._set(
                         state="running",
                         why="",

@@ -502,3 +502,6 @@ div.pm-blockers { padding-left: 14px; }
 .ms-mapkey .k { margin-right: 12px; white-space: nowrap; }
 .ms-mapkey .k::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; }
 @media (max-width: 640px) { .ms-map { grid-template-columns: 1fr; } }
+.tp-barpic { position: relative; display: inline-block; max-width: 100%; cursor: crosshair; touch-action: none; user-select: none; }
+.tp-barpic img { display: block; max-width: 100%; border-radius: 8px; }
+.tp-barbox { display: none; position: absolute; border: 2px solid #ff4d6d; background: rgba(255, 77, 109, .2); pointer-events: none; }
