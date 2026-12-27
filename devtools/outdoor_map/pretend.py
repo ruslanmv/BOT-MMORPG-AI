@@ -10,6 +10,7 @@ Not a Genshin result: it can show mistakes in the logic, never how well the expl
 from __future__ import annotations
 
 import argparse
+import inspect
 import json
 import math
 import sys
@@ -76,6 +77,7 @@ class World:
             [],
         )  # tenths of a second in water; (why the keys were let go, pixels to the water that way)
         self.guard = True
+        self.seen = []  # (time, true place) of every picture
 
     # driven keys: what is down, when it runs out, whether another window came; seconds walked; how often nobody renewed
     _t, held, until, lost, driven, ran_out = 0.0, "", 0.0, False, 0.0, 0
@@ -180,19 +182,36 @@ class World:
         return bool(self.water[tuple(np.round(p).astype(int)[::-1])])
 
 
-def run(
-    world: World,
-    out: Path,
-    steps: int = 40,
-    memory=None,
-    wrong: float = 0.0,
-    offset: float = 0.0,
-):
-    """The real explorer in this world. Returns its summary; steps.jsonl and the memory files land where they always do.
-    ``wrong``: this share of the camera readings is 20 to 60 degrees off, to either side. ``offset``: every reading is off by this."""
-    import explore_live as e
+SKILL = np.random.default_rng(5).integers(0, 255, (140, 240, 3), np.uint8)
 
-    real, dice = e.heading, np.random.default_rng(77)
+
+class Stream:
+    """The game's pictures: ``look_s`` is what one costs. Every picture notes the true place it was taken at."""
+
+    def __init__(self, world: World, look_s: float):
+        self.world, self.look_s = world, look_s
+
+    def latest(self, fresh=True, timeout=3.0):
+        world = self.world
+        world.t += self.look_s
+        world.seen.append((world.t, world.pos.copy()))
+        full = np.zeros((1080, 1920, 3), np.uint8)
+        full[930:1070, 1660:1900] = 0 if world.swim else SKILL
+        x, y = np.round(world.pos).astype(int)
+        v = cv2.resize(world.im[y - 20 : y + 20, x - 35 : x + 35], (1200, 600), interpolation=cv2.INTER_NEAREST)  # fmt: skip
+        full[200:800, 300:1500] = v
+        return full
+
+    def close(self, *_a, **_k):
+        pass
+
+
+def _clock(world: World):
+    return types.SimpleNamespace(perf_counter=lambda: world.t, sleep=lambda s: setattr(world, "t", world.t + s))  # fmt: skip
+
+
+def _heading(real, wrong: float, offset: float):
+    dice = np.random.default_rng(77)
 
     def heading(crop):
         off = offset
@@ -200,51 +219,52 @@ def run(
             off += float(dice.uniform(20, 60)) * (1 if dice.random() < 0.5 else -1)
         return int(real(crop) + off) % 360
 
-    class Stream:
-        def __init__(self, *_):
-            pass
+    return heading
 
-        def latest(self, fresh=True, timeout=3.0):
-            world.t += 0.4  # each look costs time
-            full = np.zeros((1080, 1920, 3), np.uint8)
-            full[930:1070, 1660:1900] = 0 if world.swim else SKILL
-            x, y = np.round(world.pos).astype(int)
-            v = cv2.resize(
-                world.im[y - 20 : y + 20, x - 35 : x + 35],
-                (1200, 600),
-                interpolation=cv2.INTER_NEAREST,
-            )
-            full[200:800, 300:1500] = v
-            return full
 
-        def close(self, *_a, **_k):
-            pass
+def _cal(world: World):
+    return types.SimpleNamespace(crop=world.crop, boxes=lambda _f: {}, layout=None)
 
-    SKILL = np.random.default_rng(5).integers(0, 255, (140, 240, 3), np.uint8)
-    cal = types.SimpleNamespace(crop=world.crop, boxes=lambda _f: {}, layout=None)
+
+def run(world: World, out: Path, steps: int = 40, memory=None, wrong: float = 0.0, offset: float = 0.0):  # fmt: skip
+    """The real explorer in this world. Returns its summary; steps.jsonl and the memory files land where they always do.
+    ``wrong``: this share of the camera readings is 20 to 60 degrees off, to either side. ``offset``: every reading is off by this."""
+    import explore_live as e
+
     said: list = []
-    clock = types.SimpleNamespace(
-        perf_counter=lambda: world.t, sleep=lambda s: setattr(world, "t", world.t + s)
-    )
     host, rec = types.ModuleType("host"), types.ModuleType("live_record")
-    host.send, rec.Stream = world.send, Stream
+    host.send, rec.Stream = world.send, lambda *_: Stream(world, 0.4)
     out.mkdir(parents=True, exist_ok=True)
-    args = types.SimpleNamespace(
-        exe="pretend",
-        memory=str(memory) if memory else None,
-        steps=steps,
-        hold=1.5,
-        out=out,
-    )
-    with mock.patch.dict(sys.modules, {"host": host, "live_record": rec}), mock.patch.object(e, "time", clock), mock.patch.object(e, "heading", heading), mock.patch("builtins.print", lambda *a, **_: said.append(a[0])):  # fmt: skip
-        e.explore(args, cal)
+    args = types.SimpleNamespace(exe="pretend", memory=str(memory) if memory else None, steps=steps, hold=1.5, out=out)  # fmt: skip
+    with mock.patch.dict(sys.modules, {"host": host, "live_record": rec}), mock.patch.object(e, "time", _clock(world)), mock.patch.object(e, "heading", _heading(e.heading, wrong, offset)), mock.patch("builtins.print", lambda *a, **_: said.append(a[0])):  # fmt: skip
+        e.explore(args, _cal(world))
     s = json.loads(said[-1]) | {"seconds_in_water": round(world.swam / 10, 1), "let_go": len(world.let_go), "why": world.let_go}  # fmt: skip
     rows = [json.loads(x) for x in (out / "steps.jsonl").read_text().splitlines()]
     known = [r for r in rows if r["moved_px"] is not None]
-    if (
-        memory is None and known
-    ):  # where it believed to be at its last sure step, against the true place
+    if memory is None and known:  # where it believed to be at its last sure step, against the true place  # fmt: skip
         s["place_error_px"] = round(float(np.hypot(*(np.array(known[-1]["at"]) - (world.track[rows.index(known[-1])] - world.start)))), 1)  # fmt: skip
+    return s
+
+
+def run_walking(world: World, out: Path, seconds: float = 180, memory=None, wrong: float = 0.0, offset: float = 0.0, look_s: float = 0.1):  # fmt: skip
+    """The same for drive_explore.py, which looks while it walks. Its own thinking costs no pretend time."""
+    import drive_explore as d
+    import explore_live as e
+
+    out.mkdir(parents=True, exist_ok=True)
+    args = types.SimpleNamespace(exe="pretend", memory=str(memory) if memory else None, seconds=seconds, out=out)  # fmt: skip
+    clock, t0 = _clock(world), world.t
+    own = {"clock": clock.perf_counter, "sleep": clock.sleep}
+    own = {k: v for k, v in own.items() if k in inspect.signature(d.run).parameters}
+    with mock.patch.object(d, "time", clock), mock.patch.object(e, "time", clock), mock.patch.object(e, "heading", _heading(e.heading, wrong, offset)):  # fmt: skip
+        s = d.run(args, _cal(world), world.send, Stream(world, look_s), **own)
+    s |= {"seconds_in_water": round(world.swam / 10, 1), "let_go": len(world.let_go), "why": world.let_go, "ran_out": world.ran_out, "seconds_driven": round(world.driven, 1)}  # fmt: skip
+    f = out / "steps.jsonl"
+    rows = [json.loads(x) for x in f.read_text().splitlines()] if f.exists() else []
+    if memory is None and rows:  # against the true place on the picture of that row
+        t = rows[-1]["t"] + t0
+        true = min(world.seen, key=lambda v: abs(v[0] - t))[1]
+        s["place_error_px"] = round(float(np.hypot(*(np.array(rows[-1]["at"]) - (true - world.start)))), 1)  # fmt: skip
     return s
 
 
@@ -267,6 +287,7 @@ def main() -> None:
     ap.add_argument(
         "--no-guard", action="store_true", help="never let go early, to compare"
     )
+    ap.add_argument("--walking", type=float, metavar="SECONDS", help="drive_explore.py for so long, not steps with stops")  # fmt: skip
     a = ap.parse_args()
     lo, hi = (int(v) for v in a.worlds.split("-"))
     rows = []
@@ -274,9 +295,12 @@ def main() -> None:
         with tempfile.TemporaryDirectory() as d:
             world = World(w, lakes=a.lakes)
             world.guard = not a.no_guard
-            s = run(world, Path(d), a.steps, wrong=a.wrong, offset=a.offset)
+            if a.walking:
+                s = run_walking(world, Path(d), a.walking, wrong=a.wrong, offset=a.offset)  # fmt: skip
+            else:
+                s = run(world, Path(d), a.steps, wrong=a.wrong, offset=a.offset)
         rows.append(s)
-        print(json.dumps({"world": w, **{k: s[k] for k in ("stopped", "steps", "minutes", "walked_px", "farthest_px", "new_squares", "squares_per_minute", "repeat_share", "place_error_px", "seconds_in_water", "let_go", "why") if k in s}}), flush=True)  # fmt: skip
+        print(json.dumps({"world": w, **{k: s[k] for k in ("stopped", "steps", "minutes", "walked_px", "farthest_px", "new_squares", "squares_per_minute", "repeat_share", "place_error_px", "seconds_in_water", "let_go", "why", "ran_out", "seconds_driven") if k in s}}), flush=True)  # fmt: skip
     lost = sum("lost" in r["stopped"] for r in rows)
     print(json.dumps({"worlds": len(rows), "ended_lost": lost, "largest_place_error_px": max(r.get("place_error_px", 0) for r in rows), **{k: round(float(np.mean([r[k] for r in rows if k in r] or [0])), 2) for k in ("farthest_px", "new_squares", "squares_per_minute", "repeat_share", "place_error_px", "seconds_in_water", "let_go")}}))  # fmt: skip
 

@@ -208,3 +208,15 @@ def test_driven_keys_are_let_go_by_other_steps_no_keys_and_another_window():
 def test_the_pretend_drive_limit_is_the_real_one():
     src = (Path(pretend.__file__).parents[1] / "pc_control" / "host.py").read_text()
     assert re.search(r"LONGEST_DRIVE = \(?\s*([\d.]+)", src).group(1) == str(pretend.LONGEST_DRIVE)  # fmt: skip
+
+
+_DRIVE = Path(pretend.__file__).with_name("drive_explore.py")
+
+
+@pytest.mark.skipif(not _DRIVE.exists(), reason="drive_explore.py is not in this checkout")  # fmt: skip
+def test_the_walking_explorer_runs_here_and_the_keys_never_run_out(tmp_path):
+    w = pretend.World(202)
+    s = pretend.run_walking(w, tmp_path / "o", seconds=20)
+    assert s["stopped"] == "time is up" and s["ran_out"] == 0 and not w.held
+    assert w.driven > 18  # it walks nearly all the time
+    assert s["place_error_px"] < 3
