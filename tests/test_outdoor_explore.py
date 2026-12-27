@@ -424,3 +424,13 @@ def test_a_route_ends_at_its_last_point():
         and out.arrived == 1
         and not out.failed
     )
+
+
+def test_a_bar_that_is_not_seen_is_unknown_health_not_zero():
+    import calibrate
+
+    cal = calibrate.Calibration("t", (1280, 720), (113, 82, 67), 100.0, confirmed=True, status={"health": [538 / 1280, 668 / 720, 742 / 1280, 677 / 720]})  # fmt: skip
+    dark = np.full((720, 1280, 3), 20, np.uint8)
+    assert e.health(dark, cal) is None
+    cv2.rectangle(dark, (538, 669), (640, 676), (60, 230, 150), -1)
+    assert 0.45 < e.health(dark, cal) < 0.55
