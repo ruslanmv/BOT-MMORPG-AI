@@ -93,6 +93,70 @@ def road_way(crop, avoid=(), near=10, far=75, wide=40):
     return None
 
 
+def road_step(crop, pos, visited, avoid=(), ahead=25.0, novel=15.0):
+    """Follow the road on the minimap to the part of it that leads furthest from everywhere visited.
+
+    Walks along the road pixels themselves (a path through the road mask), not a straight line across cliffs: a road is
+    walkable by design. Returns ``(waypoint, target)`` in map pixels, or None when no road is in sight or every road end in
+    sight is known already. ``waypoint`` is about ``ahead`` pixels along the road (the nearest road pixel first, while the
+    character is not on the road yet). 2026-12-27: runs boxed in between a lake and cliffs found 2 new squares a minute
+    while a road out of the area was always on the minimap."""
+    from collections import deque
+
+    road, water = colours(crop)
+    mask = road & ~water
+    mask = (
+        cv2.dilate(mask.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
+    )  # join the dashes of a thin road
+    h, w = mask.shape
+    yy, xx = np.mgrid[0:h, 0:w]
+    rad = np.hypot(xx - 96.0, yy - 96.0)
+    mask &= rad <= 80
+    ys, xs = np.nonzero(mask)
+    if len(xs) < 20:
+        return None
+    k = int(np.argmin(np.hypot(xs - 96.0, ys - 96.0)))
+    start = (int(ys[k]), int(xs[k]))
+    dist = np.full(mask.shape, -1, np.int32)
+    parent = {}
+    dist[start] = 0
+    q = deque([start])
+    while q:
+        y, x = q.popleft()
+        for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            n = (y + dy, x + dx)
+            if 0 <= n[0] < h and 0 <= n[1] < w and mask[n] and dist[n] < 0:
+                dist[n] = dist[y, x] + 1
+                parent[n] = (y, x)
+                q.append(n)
+    pos = np.asarray(pos, float)
+    vis = np.asarray(visited, float).reshape(-1, 2)
+    best = None
+    ends = np.nonzero((dist >= 30) & (rad >= 45))
+    for y, x in zip(*ends):
+        pt = pos + (x - 96.0, y - 96.0)
+        if any(np.hypot(*(pt - np.asarray(a, float))) < 25 for a in avoid):
+            continue
+        gap = float(np.min(np.linalg.norm(vis - pt, axis=1))) if len(vis) else 99.0
+        score = min(gap, 80.0) + 0.05 * dist[y, x]
+        if best is None or score > best[0]:
+            best = (score, gap, (int(y), int(x)))
+    if best is None or best[1] < novel:
+        return None
+    node = best[2]
+    path = [node]
+    while node != start:
+        node = parent[node]
+        path.append(node)
+    path.reverse()  # from the nearest road pixel to the end
+    if np.hypot(start[1] - 96.0, start[0] - 96.0) > 8:
+        way = start  # not on the road yet: go to it first
+    else:
+        way = path[min(len(path) - 1, int(ahead))]
+    tgt = best[2]
+    return pos + (way[1] - 96.0, way[0] - 96.0), pos + (tgt[1] - 96.0, tgt[0] - 96.0)
+
+
 def frontier(crop, pos, visited, avoid=(), rings=(45, 60, 75), far_first=False):
     """A far target the character can walk to: a land point on the minimap, reached by a straight line that crosses no
     water, far from everywhere visited, a road preferred. ``avoid``: targets given up earlier (20 pixels around them).
@@ -169,6 +233,13 @@ def first_health(stream, cal, full, looks: int = 5, sleep=time.sleep):
         sleep(0.25)
         hp = health(stream.latest(), cal)
     return hp
+
+
+def switched_by_itself(before, now, jump=0.2) -> bool:
+    """The health bar shows much more than before though nobody healed: the game put another character in front, which it
+    does when the one in front falls (2026-12-27: Keqing fell from a rock wall and Jean took over; the run went on).
+    Healing sets ``before`` anew, so a heal never counts."""
+    return before is not None and now is not None and now > before + jump
 
 
 def normal(full, ref) -> float:

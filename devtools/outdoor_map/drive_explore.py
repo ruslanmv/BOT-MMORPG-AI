@@ -86,6 +86,15 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     pos = visited[-1].copy()
     log = a.out / "steps.jsonl"
     stuck, recoveries, ms, given_up = {}, [], [], []
+    # road mode: boxed in with a road on the minimap, follow the road out (2026-12-27)
+    road = {
+        "on": False,
+        "since": 0.0,
+        "pause": 0.0,
+        "end": None,
+        "failed": [],
+        "taken": 0,
+    }
     way = keys = None
     target, target_dist, target_since, target_check, climbs_to_target = (
         None,
@@ -241,6 +250,12 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     way, target = None, None
             if hp is not None and hp < HEALTH_FLOOR:
                 why_stop = f"health is low ({hp}): heal before exploring on"
+                break
+            if ex.switched_by_itself(hp0, hp):
+                why_stop = (
+                    f"the health bar jumped up without healing ({hp0} -> {hp}): the game switched character, "
+                    "the one exploring may have fallen"
+                )
                 break
             # trouble must be there on two looks in a row (one flash is not a fight); the character stands still meanwhile
             fell = hp is not None and hp0 and hp < hp0 - 0.05
@@ -406,8 +421,28 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 boxed_in = (
                     now - last_new > 60
                 )  # nothing new for a minute: head far away (2026-12-27: stuck in a camp)
+                # Boxed in with a road in sight: follow the road out, first (a road is walkable by design).
+                rs = None
+                if boxed_in and not way_out.active and now >= road["pause"]:
+                    rs = ex.road_step(crop, pos, history + visited, road["failed"])
+                if rs is not None and road["on"] and now - road["since"] > 45:
+                    road["failed"] = (road["failed"] + [road["end"]])[
+                        -8:
+                    ]  # 45 s on the road and nothing new
+                    road["pause"], rs = now + 30, None
+                if rs is not None:
+                    if not road["on"]:
+                        road.update(on=True, since=now)
+                        road["taken"] += 1
+                    road["end"] = rs[1]
+                    target, target_since, target_check = rs[0], now, now
+                    target_dist = away(target, pos)
+                else:
+                    road["on"] = False
                 # boxed in, or climbing again and again: leave along the own old trails to the edge of the unknown
-                if boxed_in or sum(now - c < 60 for c in climb_times) >= 3:
+                if not road["on"] and (
+                    boxed_in or sum(now - c < 60 for c in climb_times) >= 3
+                ):
                     way_out.begin(now, pos, history + visited, cov)
                 if way_out.active:
                     target, target_since, target_check = (
@@ -423,7 +458,9 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                         )  # arrived: explore from here
                 if (
                     target is None
-                    or (away(target, pos) < 15 and not way_out.active)
+                    or (
+                        away(target, pos) < 15 and not way_out.active and not road["on"]
+                    )
                     or now - target_since > (15 if boxed_in else 40)
                 ):
                     target = ex.frontier(
@@ -471,7 +508,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 last_log = now
                 row = {"t": round(now, 1), "way": way, "camera": read, "camera_fix": compass.fix(), "keys": keys, "at": [round(float(pos[0]), 1), round(float(pos[1]), 1)],
                        "squares": len(cov.cells), "loop": looping, "health": hp, "walking_hud": round(ok, 2), "detect": seen["why"],
-                       "target": None if target is None else [round(float(v), 1) for v in target]}  # fmt: skip
+                       "target": None if target is None else [round(float(v), 1) for v in target], "road": road["on"]}  # fmt: skip
                 with log.open("a") as f:
                     f.write(json.dumps(row) + "\n")
             sleep(max(0.0, LOOK_S - (clock() - t0)))
@@ -493,6 +530,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
         "arrived": way_out.arrived,
         "given_up": len(way_out.failed),
     }
+    s["roads"] = {"taken": road["taken"], "given_up": len(road["failed"])}
     s["new_squares_this_run"] = len(cov.cells) - start_cells
     s["new_squares_per_minute"] = round(
         s["new_squares_this_run"] / max(s["minutes"], 1e-6), 1
