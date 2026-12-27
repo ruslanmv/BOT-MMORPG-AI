@@ -490,3 +490,17 @@ def test_a_red_low_health_bar_is_read_as_low_health_not_unknown():
     )  # BGR red, about a tenth
     hp = e.health(img, cal)
     assert hp is not None and hp < 0.2
+
+
+def test_the_walking_screen_is_recognised_again_after_the_skill_corner_changed():
+    rng = np.random.default_rng(3)
+    walk = rng.integers(0, 255, (720, 1280, 3), dtype=np.uint8)
+    cooldown = walk.copy()
+    cooldown[650:700, 1150:1260] //= 3  # skills greyed out after a heal
+    hud = e.Hud(e.Hud.corner(walk))
+    assert hud.score(walk) > 0.95
+    assert hud.score(cooldown) < 0.55  # the old check: still "climbing"
+    hud.learn(cooldown)  # seen while surely walking
+    assert hud.score(cooldown) > 0.95 and hud.score(walk) > 0.95
+    other = rng.integers(0, 255, (720, 1280, 3), dtype=np.uint8)
+    assert hud.score(other) < 0.55  # a menu or climbing still is not walking

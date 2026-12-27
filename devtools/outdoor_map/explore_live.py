@@ -248,6 +248,38 @@ def normal(full, ref) -> float:
     return float(cv2.matchTemplate(a, ref, cv2.TM_CCOEFF_NORMED).max())
 
 
+class Hud:
+    """The walking screen's skill corner, as it looked while the character was surely walking. The corner changes with
+    skill cooldowns and with the character in front (2026-12-27: after a heal Barbara's greyed-out skills made a finished
+    rock escape look like climbing, and the run stopped). So every look taken while walking is surely going on is learned,
+    and a picture counts as walking when it is like any of the last few learned looks."""
+
+    def __init__(self, first_ref, keep: int = 8):
+        self.refs, self.keep = [first_ref], keep
+
+    @staticmethod
+    def corner(full):
+        h, w = full.shape[:2]
+        return cv2.cvtColor(
+            full[int(h * 0.88) : int(h * 0.97), int(w * 0.88) : int(w * 0.97)],
+            cv2.COLOR_BGR2GRAY,
+        )
+
+    def score(self, full) -> float:
+        return max(normal(full, r) for r in self.refs)
+
+    def learn(self, full) -> None:
+        c = self.corner(full)
+        if (
+            max(
+                float(cv2.matchTemplate(c, r, cv2.TM_CCOEFF_NORMED).max())
+                for r in self.refs
+            )
+            < 0.95
+        ):
+            self.refs = (self.refs + [c])[-self.keep :]
+
+
 def heading(crop) -> int:
     """Where the camera looks, from the bright view cone on a north-up minimap: degrees from north, clockwise.
     Measured 2026-12-27 in Genshin Impact: 400 mouse counts turn the camera about 30 degrees (0.07-0.09 per count)."""
