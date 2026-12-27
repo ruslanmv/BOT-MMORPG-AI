@@ -218,7 +218,14 @@ def health(full, cal):
         & (hsv[..., 1] > 150)
         & (hsv[..., 2] > 180)
     )
-    cols = np.flatnonzero(lime[[1, 2, -3, -2]].any(0))
+    # Below about a third the bar turns red (2026-12-27: a red bar read as "not seen" let a run go on while the character
+    # was losing health in a fight and fell).
+    red = (
+        ((hsv[..., 0] <= 12) | (hsv[..., 0] >= 170))
+        & (hsv[..., 1] > 70)
+        & (hsv[..., 2] > 140)
+    )
+    cols = np.flatnonzero((lime | red)[[1, 2, -3, -2]].any(0))
     # No green at all means the bar was not seen (a menu, the first picture of a stream, a flash), not empty health:
     # unknown stays unknown (2026-12-27: a 0 read this way stopped a run at once while the character had 70%).
     return round((cols.max() + 1) / box.shape[1], 3) if len(cols) else None
