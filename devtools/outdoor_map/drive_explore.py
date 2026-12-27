@@ -168,6 +168,16 @@ def run(a, cal, send, stream) -> dict:
             if bars or hit:
                 result = fight(cal, send, stream, ref, bars, hp, a.out)
                 fights.append(result)
+                if (
+                    result["outcome"] == "cleared"
+                ):  # chests often appear now, with a pointer: keep pictures to learn it
+                    (a.out / "after_fight").mkdir(exist_ok=True)
+                    for k in range(3):
+                        cv2.imwrite(
+                            str(a.out / "after_fight" / f"{int(now):04d}_{k}.jpg"),
+                            cv2.resize(stream.latest(), (1280, 720)),
+                        )
+                        time.sleep(0.7)
                 last_hp = result["health"]
                 if result["outcome"] == "retreated":
                     why_stop = f"retreated from an enemy (health {result['health']})"

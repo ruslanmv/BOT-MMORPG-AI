@@ -44,3 +44,24 @@ Then a live run: count items picked up per minute and check that the exploration
 4. Press F on items only (`--loot`), live run measured.
 5. Go to drops after fights.
 6. Herbs on purpose: eyes for herbs, then steer to them.
+
+## Built so far (2026-12-27, measured on real panels)
+- The F key is found on 13 of 13 real panels (the template made before any example worked).
+- Item or not: a full-colour picture next to the F is something lying on the ground (mushroom, sweet flower, apple, mint,
+  sunsettia: 15-32% colourful); chests, talking, waypoints and other actions have white line icons (chests 0%). The chest
+  icon itself is a template kept on this PC only (`.dev-data/game_sessions/prompt_kinds/chest.png`; game pictures never go
+  into the project); a `never_*.png` there (e.g. talking) always wins. 13 of 13 panels sorted right (8 chests, 5 items).
+- The explorer presses F on items and chests, at most twice at one spot, and collects every other panel.
+
+## Chest pointer (owner, 2026-12-27)
+Sometimes the game shows an arrow towards a chest. The tool: find the arrow, turn its place on the screen into a compass way
+(with the camera direction read from the minimap), make it a short-lived target that wins over exploring, walk towards it
+with every safety check (water, rocks, enemies, health). It ends in one of three ways:
+1. a chest panel appears: open it (F), then explore on;
+2. no closer in 8 s, two climbs, or 30 s gone: the chest is out of reach (a cliff, a puzzle, a locked chest): give it up,
+   remember its way from here, explore on;
+3. the arrow disappears without a panel: explore on.
+No example of the arrow has been seen yet: the explorer now saves three pictures after every won fight (when chests appear),
+locally, so the arrow can be measured before the detector is built. Then the same test as for panels: found on the
+examples, never on pictures without it.
+

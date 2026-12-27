@@ -219,6 +219,20 @@ def prompt_kind(crop, kinds: dict, threshold: float = 0.8):
     the chest icon matches 0.93-1.0 where the icon sits, at most 0.43 on the text."""
     g = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)[:, 30:110]
     best = (threshold, None)
+    never = [n for n in kinds if n.startswith("never_")]
+    for name in never:  # a "never" icon wins over everything
+        t = kinds[name]
+        if (
+            t.shape[0] <= g.shape[0]
+            and t.shape[1] <= g.shape[1]
+            and float(cv2.matchTemplate(g, t, cv2.TM_CCOEFF_NORMED).max()) >= threshold
+        ):
+            return name
+    # Things lying on the ground have a full-colour picture; chests, talking, waypoints and other actions a white line icon.
+    # Measured 2026-12-27 on 13 real panels: mushroom, flower, apple, mint, sunsettia 15-32% colourful, chests 0%.
+    hsv = cv2.cvtColor(crop[9:39, 48:84], cv2.COLOR_BGR2HSV)
+    if float(((hsv[..., 1] > 90) & (hsv[..., 2] > 90)).mean()) > 0.08:
+        return "item"
     for name, t in kinds.items():
         if t.shape[0] <= g.shape[0] and t.shape[1] <= g.shape[1]:
             v = float(cv2.matchTemplate(g, t, cv2.TM_CCOEFF_NORMED).max())

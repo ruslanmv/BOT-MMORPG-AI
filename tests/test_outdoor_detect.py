@@ -118,3 +118,19 @@ def test_a_known_icon_on_the_panel_is_named_and_an_unknown_one_is_not(tmp_path):
         detect.prompt_kind(other, kinds) is None
         and detect.load_kinds(tmp_path / "missing") == {}
     )
+
+
+def test_a_colourful_picture_is_an_item_and_a_never_icon_always_wins(tmp_path):
+    crop = np.full((48, 320, 3), 40, np.uint8)
+    cv2.circle(crop, (66, 24), 10, (40, 40, 220), -1)  # a red apple
+    assert detect.prompt_kind(crop, {}) == "item"
+    talk = np.full((48, 320, 3), 40, np.uint8)
+    cv2.ellipse(
+        talk, (66, 22), (11, 8), 0, 0, 360, (240, 240, 240), 2
+    )  # a white speech bubble: nothing known
+    assert detect.prompt_kind(talk, {}) is None
+    cv2.imwrite(
+        str(tmp_path / "never_talk.png"),
+        cv2.cvtColor(talk, cv2.COLOR_BGR2GRAY)[11:37, 49:81],
+    )
+    assert detect.prompt_kind(talk, detect.load_kinds(tmp_path)) == "never_talk"
