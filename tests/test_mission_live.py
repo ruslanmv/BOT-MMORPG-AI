@@ -43,7 +43,9 @@ def screens(sel=None, window=""):
 
 def test_goal_and_words_reach_the_screen_and_it_stops(tmp_path):
     goal = Reading("Raggiungi il molo", "Vecchi amici", ["Muoviti!"], "X", "playing")
-    w = live.MissionWatch(tmp_path, screens, lambda root: lambda img: goal, every=0.0)
+    w = live.MissionWatch(
+        tmp_path, screens, lambda root, online: lambda img: goal, every=0.0
+    )
     w.start("My game")
     assert until(lambda: w.status().get("objective"))
     s = w.stop()
@@ -53,7 +55,7 @@ def test_goal_and_words_reach_the_screen_and_it_stops(tmp_path):
 
 
 def test_black_card_and_dead_ai_are_explained(tmp_path):
-    w = live.MissionWatch(tmp_path, lambda s, t: (lambda: (None, live.CARD), lambda: None), lambda r: lambda i: None)  # fmt: skip
+    w = live.MissionWatch(tmp_path, lambda s, t: (lambda: (None, live.CARD), lambda: None), lambda r, o: lambda i: None)  # fmt: skip
     w.start("My game")
     assert until(lambda: w.status()["state"] == "paused") and "HDCP" in w.status()["why"]  # fmt: skip
     w.stop()
@@ -61,7 +63,7 @@ def test_black_card_and_dead_ai_are_explained(tmp_path):
     def dead(img):
         raise ConnectionRefusedError("refused")
 
-    w = live.MissionWatch(tmp_path, screens, lambda r: dead, every=0.0)
+    w = live.MissionWatch(tmp_path, screens, lambda r, o: dead, every=0.0)
     w.start("My game")
     assert until(lambda: w.status()["state"] == "error")
     assert "OllaBridge Local" in w.status()["why"]
@@ -78,11 +80,18 @@ def test_real_http_to_a_pretend_local_ai(tmp_path, monkeypatch):
     seen = []
 
     class AI(BaseHTTPRequestHandler):
+        def do_GET(self):
+            models = [{"id": "my-vision-model", "source": "ollama"}, {"id": "net-model", "source": "byok:cloud"}]  # fmt: skip
+            self.answer({"data": models})
+
         def do_POST(self):
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             seen.append(body)
             said = {"objective": "Find the key", "says": [], "scene": "playing"}
             out = {"model": body["model"], "choices": [{"message": {"role": "assistant", "content": json.dumps(said)}}]}  # fmt: skip
+            self.answer(out)
+
+        def answer(self, out):
             raw = json.dumps(out).encode()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
@@ -101,6 +110,21 @@ def test_real_http_to_a_pretend_local_ai(tmp_path, monkeypatch):
     try:
         w.start("My game")
         assert until(lambda: w.status().get("objective") == "Find the key"), w.status()
+        assert w.stop()["online"] is False
+        # an online model behind the same local gateway: no picture leaves before the player says yes
+        teacher.save_prefs(tmp_path, "none", "net-model", "")
+        n = len(seen)
+        with pytest.raises(live.OnlineModel, match="runs on the internet"):
+            w.start("My game")
+        assert len(seen) == n and not w.busy()
+        assert w.start("My game", online=True)["online"] is True
+        assert until(lambda: len(seen) > n)
+        w.stop()
+        with pytest.raises(live.OnlineModel):  # the yes was for one session
+            w.start("My game")
+        teacher.save_prefs(tmp_path, "none", "gone-model", "")
+        with pytest.raises(ValueError, match="not in OllaBridge's list"):
+            w.start("My game")
     finally:
         w.stop()
         server.shutdown()
@@ -110,7 +134,7 @@ def test_real_http_to_a_pretend_local_ai(tmp_path, monkeypatch):
 def test_never_leaves_this_pc(tmp_path, monkeypatch):
     monkeypatch.setenv("BOTMMO_OLLABRIDGE_LOCAL_URL", "https://example.com/v1")
     teacher.save_prefs(tmp_path, "none", "my-vision-model", "")
-    with pytest.raises(Exception, match="loopback"):
+    with pytest.raises(Exception, match="on this PC"):
         live.MissionWatch(tmp_path, screens).start("My game")
 
 
@@ -130,3 +154,42 @@ def test_it_never_presses_anything():
     for f in ("live", "reader", "api"):
         src = (ROOT / f"src/bot_mmorpg/plugins/mission/{f}.py").read_text(encoding="utf-8")  # fmt: skip
         assert not any(x in src for x in ("run_mine", "inputs", "KeySender", "directkeys"))  # fmt: skip
+
+
+def test_only_a_card_picture_can_be_sent_and_only_to_a_private_place(tmp_path, monkeypatch):  # fmt: skip
+    import importlib.util
+    import types
+
+    from PIL import Image
+
+    spec = importlib.util.spec_from_file_location("card_picture", ROOT / "devtools/windows_pc/card_picture.py")  # fmt: skip
+    cp = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cp)
+    monkeypatch.setattr(cp, "SHOTS", tmp_path)
+    sent = []
+    api = types.SimpleNamespace(repo_info=lambda *a, **k: types.SimpleNamespace(private=private[0]),
+                                upload_file=lambda **k: sent.append(k))  # fmt: skip
+    private = [False]
+    shot, other = tmp_path / "card-20261227-101500-001.png", tmp_path / "bank.png"
+    for f in (shot, other):
+        Image.new("RGB", (1920, 1080), (9, 90, 200)).save(f)
+    for bad in (str(other), str(shot)):  # another file; then a dataset that is public
+        with pytest.raises(SystemExit):
+            cp.send(bad, api)
+    assert not sent
+    private[0] = True
+    assert cp.send(str(shot), api)["private"] and sent[0]["path_in_repo"].endswith(".jpg")  # fmt: skip
+
+
+def test_reads_elgatos_own_window_when_that_app_holds_the_card(monkeypatch):
+    from bot_mmorpg.plugins.platform_bridge.frame_source import CaptureError
+
+    def busy(sel):
+        raise CaptureError("could not open video device 1")
+
+    asked, seen = [], [np.zeros((1000, 1600, 3), np.uint8), None]
+    monkeypatch.setattr(live, "_card", busy)
+    monkeypatch.setattr(live, "_window", lambda t: asked.append(t) or (lambda: (seen.pop(0), "other window"), lambda: None))  # fmt: skip
+    look, _ = live._console({"kind": "uvc", "device_index": 1})
+    assert look()[0].shape == (880, 1600, 3) and asked == ["4K Capture Utility"]
+    assert look() == (None, live.ELGATO_WAIT)

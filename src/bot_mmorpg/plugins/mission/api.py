@@ -12,6 +12,9 @@ from starlette.concurrency import run_in_threadpool
 class MissionStartBody(BaseModel):
     window: str = ""  # part of the game window's name; not needed with a capture card
     minutes: float = 60
+    online: bool = (
+        False  # the player said yes to an AI that is not on this PC (this session only)
+    )
 
 
 def make_mission_router(*, expected_token: Optional[str], watch: Any) -> APIRouter:
@@ -32,7 +35,9 @@ def make_mission_router(*, expected_token: Optional[str], watch: Any) -> APIRout
     ):
         control(x_auth_token)
         try:
-            return watch.start(body.window, body.minutes)
+            return await run_in_threadpool(watch.start, body.window, body.minutes, body.online)  # fmt: skip
+        except PermissionError as e:
+            raise HTTPException(status_code=403, detail=str(e)) from e
         except ValueError as e:
             raise HTTPException(status_code=422, detail=str(e)) from e
         except RuntimeError as e:

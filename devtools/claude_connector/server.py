@@ -2246,7 +2246,7 @@ def _result_content(value: Any) -> list[dict[str, Any]]:
         meta = {k: v for k, v in value.items() if k != "_image_png"}
         data = base64.b64encode(Path(value["_image_png"]).read_bytes()).decode()
         return [{"type": "text", "text": clip(json.dumps(meta, indent=2, default=str))},
-                {"type": "image", "data": data, "mimeType": "image/png"}]  # fmt: skip
+                {"type": "image", "data": data, "mimeType": "image/jpeg" if str(value["_image_png"]).endswith(".jpg") else "image/png"}]  # fmt: skip
     text = value if isinstance(value, str) else json.dumps(value, indent=2, default=str)
     return [{"type": "text", "text": clip(text)}]
 
@@ -2908,6 +2908,20 @@ def t_team_messages(a: dict[str, Any]) -> Any:
         ],
         180,
     )
+
+
+@tool(
+    "console_picture",
+    "The newest picture the Windows PC sent from its capture card (PS5, Switch), returned as an image: for sessions that do "
+    "not run on that PC. Ask for a new one with pc_job_post card_picture. Private: never publish it.",
+    _obj({}, []),
+)
+def t_console_picture(_: dict[str, Any]) -> Any:
+    out = REPO / ".dev-data" / "pc_pictures"
+    meta = _last_json(_team_script(["devtools/windows_pc/card_picture.py", "latest", "--out", str(out)], 180))  # fmt: skip
+    if not isinstance(meta, dict) or "file" not in meta:
+        raise ToolError("no picture from the PC yet")
+    return {**meta, "_image_png": meta["file"]}
 
 
 @tool(

@@ -1,7 +1,11 @@
 """📜 Read the missions, live in the app: the goal, the mission's name and what people say (docs/read-missions.md).
 
 It only watches. The picture comes from the saved capture card (console) or from the player's game window (PC). It goes to
-a picture-reading model on this PC (OllaBridge Local, loopback only) and is then thrown away: nothing is saved or uploaded.
+a picture-reading model on this PC (OllaBridge Local, loopback only) and is then thrown away.
+
+OllaBridge Local can also be linked to OllaBridge Cloud or to other online AIs, and lists their models next to the local
+ones. Before the first picture the watch asks the gateway where the chosen model runs. If that is not this PC, it stops
+and asks the player; only their yes, for this one session, lets pictures go out.
 """
 
 from __future__ import annotations
@@ -70,7 +74,50 @@ def _window(title: str) -> Tuple[Callable[[], Tuple[Any, str]], Callable[[], Non
     return look, eyes.close
 
 
-def _local_reader(data_root: Path) -> Callable[[Any], Optional[Reading]]:
+class OnlineModel(PermissionError):
+    """The chosen model does not run on this PC: the player has to say yes first."""
+
+
+def _check_model(client: Any, online: bool) -> bool:
+    """True when the model runs on this PC. An unknown place counts as online."""
+    from ..ai_training.gateway import LOCAL_SOURCES
+
+    name = client.cfg.model
+    entry = next((m for m in client.list_models() if m.get("id") == name), None)
+    if entry is None:
+        raise ValueError(f"{name} is not in OllaBridge's list any more. Choose another one in Settings → AI Teacher.")  # fmt: skip
+    local = str(entry.get("source") or entry.get("x_source") or "") in LOCAL_SOURCES
+    if not local and not online:
+        raise OnlineModel(f"{name} runs on the internet, not on this PC.")
+    return local
+
+
+ELGATO = "4K Capture Utility"
+ELGATO_WAIT = "Elgato's own app is using the card. Click its window and I read from there, or close it and start again."  # fmt: skip
+
+
+def _console(sel: Dict[str, Any]) -> Tuple[Callable[[], Tuple[Any, str]], Callable[[], None]]:  # fmt: skip
+    """The card itself. If Elgato's app holds it, read the picture that app shows, without its own buttons."""
+    from ..platform_bridge.frame_source import CaptureError
+
+    try:
+        return _card(sel)
+    except CaptureError:
+        look, close = _window(ELGATO)
+
+    def cut():
+        image, _ = look()
+        if image is None:
+            return None, ELGATO_WAIT
+        h = image.shape[0]
+        return image[round(h * 0.05) : round(h * 0.93)], ""
+
+    return cut, close
+
+
+def _local_reader(
+    data_root: Path, online: bool = False
+) -> Callable[[Any], Optional[Reading]]:
     """The player's own local model (Settings → AI Teacher). A client answers 500 times; then a new one is made."""
     from ..ai_training import teacher
     from ..ai_training.gateway import GatewayConfig, OllaBridgeClient
@@ -87,6 +134,7 @@ def _local_reader(data_root: Path) -> Callable[[Any], Optional[Reading]]:
         )  # fmt: skip
 
     now = [make(), 0]
+    local = _check_model(now[0], online)
 
     def read(image):
         if now[1] >= 450:
@@ -94,6 +142,7 @@ def _local_reader(data_root: Path) -> Callable[[Any], Optional[Reading]]:
         now[1] += 1
         return reader(now[0])(image)
 
+    read.online = not local  # the screen says so while it reads
     return read
 
 
@@ -104,7 +153,7 @@ class MissionWatch:
         self,
         data_root: Path,
         look_factory: Optional[Callable[[Dict[str, Any], str], Any]] = None,
-        read_factory: Optional[Callable[[Path], Callable[[Any], Any]]] = None,
+        read_factory: Optional[Callable[[Path, bool], Callable[[Any], Any]]] = None,
         every: float = EVERY_S,
     ) -> None:
         self.root = Path(data_root)
@@ -132,7 +181,10 @@ class MissionWatch:
         with self._lock:
             self.state.update(kw)
 
-    def start(self, window: str = "", minutes: float = 60) -> Dict[str, Any]:
+    def start(
+        self, window: str = "", minutes: float = 60, online: bool = False
+    ) -> Dict[str, Any]:
+        from ..ai_training.gateway import GatewayError
         from ..platform_bridge.capture_devices import load_selection
 
         if self.busy():
@@ -140,9 +192,18 @@ class MissionWatch:
         sel, window = load_selection(self.root), (window or "").strip()
         if sel.get("kind") != "uvc" and len(window) < 2:
             raise ValueError("type part of your game window's name")
-        read = self._read_factory(self.root)
+        try:
+            read = self._read_factory(self.root, online)
+        except (
+            OnlineModel
+        ):  # a PermissionError is an OSError too: keep the question apart
+            raise
+        except (GatewayError, OSError) as e:
+            raise ValueError(_plain(e)) from e
+        if self.busy():  # two clicks at the same moment
+            raise RuntimeError("already reading: press ■ Stop first")
         self._stop.clear()
-        self.state = {"state": "starting", "pictures": 0, "said": [], "done": [], "objective": None, "mission": None, "scene": "unknown"}  # fmt: skip
+        self.state = {"state": "starting", "pictures": 0, "said": [], "done": [], "objective": None, "mission": None, "scene": "unknown", "online": bool(getattr(read, "online", False))}  # fmt: skip
         self._thread = threading.Thread(target=self._run, args=(sel, window, read, max(1.0, min(float(minutes), MAX_MINUTES))), daemon=True)  # fmt: skip
         self._thread.start()
         return self.status()
@@ -194,7 +255,7 @@ class MissionWatch:
             if self._look_factory is not None:
                 look, close = self._look_factory(sel, window)
             else:
-                look, close = _card(sel) if sel.get("kind") == "uvc" else _window(window)  # fmt: skip
+                look, close = _console(sel) if sel.get("kind") == "uvc" else _window(window)  # fmt: skip
             worker.start()
             end = time.monotonic() + minutes * 60
             while not self._stop.is_set() and time.monotonic() < end:
@@ -228,5 +289,5 @@ def _plain(e: Exception) -> str:
     if isinstance(e, GatewayError):
         return describe_error(e)
     if isinstance(e, OSError):
-        return "OllaBridge Local or the capture card is not answering. Are both on? " + str(e)[:120]  # fmt: skip
+        return "OllaBridge Local is not answering. Is it running? " + str(e)[:120]  # fmt: skip
     return str(e) or type(e).__name__
