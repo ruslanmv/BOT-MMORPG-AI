@@ -101,7 +101,7 @@ def frontier(crop, pos, visited, avoid=(), rings=(45, 60, 75)):
     road, water = colours(crop)
     vis = np.asarray(visited, float)
     pos = np.asarray(pos, float)
-    best = None
+    best = far_best = None
     for r in rings:
         for deg in range(0, 360, 10):
             a = math.radians(deg)
@@ -121,10 +121,24 @@ def frontier(crop, pos, visited, avoid=(), rings=(45, 60, 75)):
                     max(0, int(y) - 3) : int(y) + 4, max(0, int(x) - 3) : int(x) + 4
                 ].any()
             )
+            # Everything in sight may be known already (2026-12-27: a run boxed in by cliffs and a lake found 2.5 new
+            # squares a minute). Then judge each clear way by a point far beyond the minimap: the way that leads furthest
+            # from everything visited wins, and the target is placed out there.
+            far = pos + (np.array([x - 96, y - 96]) / r) * 200
+            far_gap = float(np.min(np.linalg.norm(vis - far, axis=1)))
             score = min(gap, 80.0) + 15.0 * on_road
             if best is None or score > best[0]:
-                best = (score, pt)
-    return None if best is None else best[1]
+                best = (score, pt, far_gap, far)
+            given_up = any(np.hypot(*(far - np.asarray(q, float))) < 60 for q in avoid)
+            if not given_up and (far_best is None or far_gap > far_best[0]):
+                far_best = (far_gap, far)
+    if best is None:
+        return None
+    if (
+        best[0] < 25 + 15 and far_best is not None and far_best[0] > 60
+    ):  # nothing new near: head for far new ground
+        return far_best[1]
+    return best[1]
 
 
 def health(full, cal):

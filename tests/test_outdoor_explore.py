@@ -302,3 +302,16 @@ def test_an_error_during_a_run_still_saves_the_memory_and_the_summary(tmp_path):
         and (tmp_path / "mem.npz").exists()
         and (tmp_path / "mem.json").exists()
     )
+
+
+def test_when_everything_in_sight_is_known_the_target_lies_far_beyond():
+    im = np.full((192, 192, 3), (30, 112, 100), np.uint8)
+    seen = [
+        (x, y) for x in range(-80, 81, 10) for y in range(-80, 81, 10) if x <= 40
+    ]  # all known but the far east
+    t = e.frontier(im, (0, 0), seen)
+    assert t is not None and np.hypot(*t) > 150 and t[0] > 100  # far out, to the east
+    again = e.frontier(
+        im, (0, 0), seen, avoid=[t]
+    )  # given up: not the same one at once
+    assert again is None or np.hypot(*(again - t)) > 40
