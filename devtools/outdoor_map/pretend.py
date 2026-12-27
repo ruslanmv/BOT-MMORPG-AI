@@ -223,7 +223,10 @@ def _heading(real, wrong: float, offset: float):
 
 
 def _cal(world: World):
-    return types.SimpleNamespace(crop=world.crop, boxes=lambda _f: {}, layout=None)
+    bar = np.full(
+        (10, 200, 3), (60, 230, 150), np.uint8
+    )  # full health, always: nothing hurts in this world
+    return types.SimpleNamespace(crop=world.crop, boxes=lambda _f: {"health": bar}, layout=None)  # fmt: skip
 
 
 def run(world: World, out: Path, steps: int = 40, memory=None, wrong: float = 0.0, offset: float = 0.0):  # fmt: skip

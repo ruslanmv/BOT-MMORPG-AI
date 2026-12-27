@@ -51,8 +51,23 @@ class World(pretend.World):
         return {"ok": True}
 
 
+FULL = np.full((10, 200, 3), (60, 230, 150), np.uint8)
+LOW = np.full((10, 200, 3), 20, np.uint8)
+LOW[:, :20] = (60, 60, 230)  # little left: the bar is short and red
+GONE = np.full((10, 200, 3), 20, np.uint8)  # no bar to be seen
+
+
 def _run(
-    tmp_path, seed, seconds, memory=None, start=None, blank=(), hurt=(), teleport=False
+    tmp_path,
+    seed,
+    seconds,
+    memory=None,
+    start=None,
+    blank=(),
+    hurt=(),
+    red=(),
+    gone=(),
+    **more,
 ):
     w = World(seed, start=start)
     looks = [0]
@@ -67,10 +82,14 @@ def _run(
     def crop(_full=None):
         return np.zeros((192, 192, 3), np.uint8) if looks[0] in blank else w.crop()
 
-    cal = types.SimpleNamespace(crop=crop, boxes=lambda _f: {}, layout=None)
-    a = types.SimpleNamespace(
-        memory=memory, out=tmp_path, seconds=seconds, teleport=teleport
+    cal = types.SimpleNamespace(
+        crop=crop,
+        boxes=lambda _f: {
+            "health": LOW if looks[0] in red else GONE if looks[0] in gone else FULL
+        },
+        layout=None,
     )
+    a = types.SimpleNamespace(memory=memory, out=tmp_path, seconds=seconds, **more)
     stream = types.SimpleNamespace(latest=latest)
     return w, de.run(a, cal, w.send, stream, clock=lambda: w.t, sleep=w.go)
 
@@ -214,6 +233,67 @@ def test_nothing_new_for_a_minute_means_leaving_along_the_old_trail(
     assert s["routes_out"]["taken"] >= 1
 
 
+def test_looks_for_the_chest_detector_are_kept_only_when_asked_for(
+    tmp_path, monkeypatch
+):
+    import detect
+
+    out = tmp_path / ".dev-data" / "run"
+    out.mkdir(parents=True)
+    seen = [0]
+
+    def prompt(full):
+        seen[0] += 1
+        return (0, 0, 1.0) if seen[0] > 45 else None
+
+    monkeypatch.setattr(detect, "f_prompt", prompt)
+    monkeypatch.setattr(
+        detect, "prompt_crop", lambda full, at: np.zeros((48, 320, 3), np.uint8)
+    )
+    monkeypatch.setattr(detect, "prompt_kind", lambda row, kinds: "chest")
+    import looks
+
+    turned = (
+        looks.Looks.look
+    )  # the pretend camera stays north while it walks south-east
+    monkeypatch.setattr(
+        looks.Looks,
+        "look",
+        lambda self, now, full, cam, pos: turned(self, now, full, cam + 135, pos),
+    )
+    _, s = _run(out, 1, 20, looks=80.0)
+    rows = [json.loads(x) for x in (out / "looks" / "looks.jsonl").read_text().splitlines()]  # fmt: skip
+    chests = [r for r in rows if r["label"] == "chest"]
+    assert len(chests) == s["chest_looks"]["chest"] >= 5
+    assert all((out / "looks" / r["file"]).exists() for r in rows)
+    assert all(0.3 < r["x"] < 0.7 for r in chests)  # it walked straight to it
+    seen[0] = 0
+    (tmp_path / "plain").mkdir()
+    _, s = _run(tmp_path / "plain", 1, 8)
+    assert "chest_looks" not in s and not (tmp_path / "plain" / "looks").exists()
+
+
+def test_a_health_bar_that_stays_unreadable_ends_the_run_without_fighting_switched_on(
+    tmp_path,
+):
+    """2026-12-27: survival mode only watches while fighting is off, so nothing stopped the run with a red bar."""
+    w, s = _run(tmp_path, 1, 20, gone=(20,))
+    assert s["stopped"] == "time is up"  # one flash is not low health
+    (tmp_path / "b").mkdir()
+    w, s = _run(tmp_path / "b", 1, 20, gone=range(20, 999))
+    assert s["stopped"] == "health cannot be read" and w.held == ()
+    assert s["minutes"] < 0.3
+
+
+def test_a_short_red_bar_is_low_health_and_stops_the_run(tmp_path):
+    """2026-12-27: a red bar read as "not seen" let a run go on while the character lost health in a fight and fell."""
+    w, s = _run(tmp_path, 1, 20, red=(20,))
+    assert s["stopped"] == "time is up"  # one flash is not low health
+    (tmp_path / "b").mkdir()
+    w, s = _run(tmp_path / "b", 1, 20, red=range(20, 999))
+    assert s["stopped"].startswith("health is low") and w.held == ()
+
+
 def test_nothing_new_with_a_road_in_sight_means_following_the_road_first(
     tmp_path, monkeypatch
 ):
@@ -272,3 +352,46 @@ def test_without_the_switch_it_never_teleports(tmp_path, monkeypatch):
     mem.parent.mkdir()
     _, s = _run(tmp_path, 1, 200, memory=str(mem))
     assert "error" not in s["stopped"], s["stopped"]
+
+
+def test_a_jump_that_ends_in_a_menu_ends_the_run(tmp_path, monkeypatch):
+    real = memory.Coverage.walk
+    monkeypatch.setattr(
+        memory.Coverage, "walk", lambda self, a, b: real(self, a, b) * 0
+    )
+    monkeypatch.setattr(de, "TELEPORT_AFTER_S", 5.0)
+    monkeypatch.setattr(
+        de.tp, "go", lambda *a: {"ok": False, "why": "x", "walking": False}
+    )
+    mem = tmp_path / "memory" / "main"
+    mem.parent.mkdir()
+    w, s = _run(tmp_path, 1, 60, memory=str(mem), teleport=True)
+    assert "walking screen is not back" in s["stopped"] and w.held == ()
+
+
+def test_doubt_about_a_way_prefers_another_one_but_never_forbids():
+    import detect
+
+    im = np.full((192, 192, 3), (30, 112, 100), np.uint8)  # land everywhere
+    cov, walls = memory.Coverage(), detect.Blocked()
+
+    def way(**kw):
+        return de.ex.choose(im, (0, 0), cov, 0, 90, None, kw.pop("stuck", {}), walls, **kw)[1]  # fmt: skip
+
+    assert way() == 90 and way(doubt=[90]) != 90
+    others = {w: 9.0 for w in range(0, 360, 45) if w != 90}
+    assert way(stuck=others, doubt=[90]) == 90  # nothing else left: it still goes there
+
+
+@pytest.mark.parametrize("checked", [False, True])
+def test_the_way_eyes_only_watch_until_their_test_has_passed(tmp_path, checked):
+    eyes = types.SimpleNamespace(
+        checked=checked,
+        advice=lambda full: {
+            "ways": {w: {"closed": 0.5, "says_closed": w < 0} for w in (-45, 0, 45)}
+        },
+    )
+    _, s = _run(tmp_path, 1, 12, way_eyes=eyes)
+    got = s["way_eyes"]
+    assert got["asked"] == got["closed"] > 0
+    assert got["only_watching"] is not checked and (got["used"] > 0) is checked

@@ -28,12 +28,13 @@ NEAR, FAR = (
     420.0,
 )  # big-map pixels (1280 wide) from the character: not the same place, still on screen
 SCREEN = (1280, 720)
+ICONS = ("waypoint", "teleport_header", "map_close")
 
 
 def load_icons(folder) -> dict:
     folder = Path(folder)
     out = {}
-    for name in ("waypoint", "teleport_header", "map_close"):
+    for name in ICONS:
         im = cv2.imread(str(folder / f"{name}.png"))
         if im is not None:
             out[name] = im
@@ -154,15 +155,23 @@ class Areas:
 
 def go(send, shot, icons, areas: Areas, walking, sleep, wait_s=30.0) -> dict:
     """Open the map, pick a waypoint, teleport, wait for the walking screen. ``shot()`` returns a fresh game picture,
-    ``walking(img)`` says whether the normal walking screen is back. Returns {"ok": bool, "why": str, ...}."""
+    ``walking(img)`` says whether the normal walking screen is back. Returns {"ok": bool, "why": str, "walking": bool, ...};
+    without ``walking`` the run must end: no walking key may go into a map, a menu or a loading screen."""
 
     def back(why):
-        for _ in range(2):
-            send("key", name="escape", why="teleport: close the map")
-            sleep(0.8)
-        return {"ok": False, "why": why}
+        # one Escape at a time: once the map is closed, the next one would open the game's menu
+        for _ in range(3):
+            if walking(shot()):
+                return {"ok": False, "why": why, "walking": True}
+            if not send("key", name="escape", why="teleport: close the map").get("ok"):
+                break
+            sleep(1.2)
+        return {"ok": False, "why": why, "walking": bool(walking(shot()))}
 
-    send("key", name="m", why="teleport: open the map")
+    if any(name not in icons for name in ICONS):
+        return {"ok": False, "why": "the map icons are missing", "walking": True}
+    if not send("key", name="m", why="teleport: open the map").get("ok"):
+        return back("the helper refused to open the map")
     sleep(2.5)
     img = shot()
     if not map_open(img, icons):
@@ -174,7 +183,7 @@ def go(send, shot, icons, areas: Areas, walking, sleep, wait_s=30.0) -> dict:
             f"no unlocked waypoint far enough from the explored places ({len(pts)} on screen)"
         )
     (x, y), land = choice
-    send(
+    r = send(
         "click",
         x=float(x),
         y=float(y) - 2,
@@ -182,9 +191,12 @@ def go(send, shot, icons, areas: Areas, walking, sleep, wait_s=30.0) -> dict:
         why="teleport: choose a waypoint in a new area",
     )
     sleep(1.5)
+    if not r.get("ok"):
+        return back("the helper refused the click")
     if not panel_open(shot(), icons):
         return back("the clicked pin did not open a Teleport Waypoint panel")
-    send("key", name="f", why="teleport: press Teleport")
+    if not send("key", name="f", why="teleport: press Teleport").get("ok"):
+        return back("the helper refused to press Teleport")
     t = 0.0
     sleep(5.0)
     while t < wait_s:
@@ -193,9 +205,11 @@ def go(send, shot, icons, areas: Areas, walking, sleep, wait_s=30.0) -> dict:
             return {
                 "ok": True,
                 "why": "teleported",
+                "walking": True,
                 "pin": [round(x), round(y)],
                 "area": areas.area,
             }
         sleep(1.0)
         t += 1.0
-    return {"ok": False, "why": "the walking screen did not come back after the jump"}
+    why = "the walking screen did not come back after the jump"
+    return {"ok": False, "why": why, "walking": False}

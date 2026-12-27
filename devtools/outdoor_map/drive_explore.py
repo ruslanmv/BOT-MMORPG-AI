@@ -34,7 +34,7 @@ import prompts as pr  # noqa: E402
 import register as rg  # noqa: E402
 import teleport as tp  # noqa: E402
 
-sys.path.append(str(HERE.parent / "survival"))
+sys.path += [str(HERE.parent / "survival"), str(HERE.parent / "chest_eyes")]
 import live  # noqa: E402
 import survival as sv  # noqa: E402
 
@@ -74,7 +74,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
         cv2.COLOR_BGR2GRAY,
     )
     hud = ex.Hud(ref)
-    first, hp0 = rg.look(cal.crop(full)), ex.health(full, cal)
+    first, hp0 = rg.look(cal.crop(full)), ex.first_health(stream, cal, full)
     cov, loops, walls, walk = (
         memory.Coverage(),
         memory.Loops(window=10),
@@ -95,7 +95,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     pos = visited[-1].copy()
     log = a.out / "steps.jsonl"
     stuck, recoveries, ms, given_up = {}, [], [], []
-    teleport_tried = False
+    teleport_tried, low_looks = False, 0
     # road mode: boxed in with a road on the minimap, follow the road out (2026-12-27)
     road = {
         "on": False,
@@ -139,11 +139,20 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     presses, taken, won, after_fight = [], {}, 0, 0
     way_out, got_out, climb_times = memory.WayOut(), 0, []
     own = Path(mem) if mem else a.out / "map"  # the map these places belong to
+    eyes = getattr(a, "way_eyes", None)  # "is this way closed?", from the picture
+    trust_eyes = bool(eyes) and eyes.checked
+    opinions = {"asked": 0, "closed": 0, "used": 0}
     finds = pr.Finds(own.with_name(own.name + ".finds.jsonl"))
+    looks = None  # pictures that label themselves for the chest detector (devtools/chest_eyes)
+    if getattr(a, "looks", None):
+        import looks as chest_looks
+
+        looks = chest_looks.Looks(a.out / "looks", area=own.name, fov=a.looks)
     pictures = int(
         getattr(a, "pictures", 0) or 0
     )  # still to save: whole pictures for the check of the health-bar finder
     try:
+        unread = None  # since when the health bar cannot be read
         while clock() - t_start < a.seconds:
             t0 = clock()
             full = stream.latest()
@@ -158,6 +167,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 pictures, last_picture = pictures - 1, now
             cam = (ex.heading(crop) + compass.fix()) % 360
             mode, s = guard.judge(full, crop, now, cam, misses == 0, walls.near(pos))
+            if looks and ok >= 0.55 and misses == 0:  # only where the place is sure
+                looks.look(now, full, cam, pos)
             prompt = detect.f_prompt(
                 full
             )  # an interaction panel: a chest is opened, everything else only collected (AUTOLOOT.md)
@@ -166,6 +177,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 kind = detect.prompt_kind(row, kinds)
                 here = sum(np.hypot(*(q - pos)) < 10 for q in presses)
                 healthy = hp is not None and hp >= 0.6  # a chest can start a fight
+                if looks and pr.take(kind) == "chest" and misses == 0:
+                    looks.found("chest", now, pos)
                 # never next to an enemy, in a menu, or a third time at one spot
                 if (
                     pr.take(kind) in press
@@ -248,7 +261,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     avoided = now
                     walls.add(pos, round((cam + s.enemies[0].bearing) / 45) * 45 % 360)
                     way, target = None, None
-            if hp is not None and hp < HEALTH_FLOOR:
+            low_looks = low_looks + 1 if hp is not None and hp < HEALTH_FLOOR else 0
+            if low_looks >= 2:  # on two looks in a row: one flash is not low health
                 why_stop = f"health is low ({hp}): heal before exploring on"
                 break
             if ex.switched_by_itself(hp0, hp):
@@ -260,6 +274,11 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
             # trouble must be there on two looks in a row (one flash is not a fight); the character stands still meanwhile
             fell = hp is not None and hp0 and hp < hp0 - 0.05
             trouble = "health" if fell else "not walking" if ok < 0.55 else ""
+            # the bar turns red when little is left and cannot be read then. Survival mode stops for it only when fighting is
+            # switched on, so this rule stands on its own: let go of the keys, and after a second end the run
+            unread = None if hp is not None else unread if unread is not None else now
+            if hp is None and not trouble:
+                trouble = "no health bar"
             if tries and trouble == "health":
                 tries.drop()
             elif tries and trouble:
@@ -273,6 +292,12 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
             bad = trouble
             if trouble == "health":
                 why_stop = f"health went down ({hp0} -> {hp}): an enemy?"
+                break
+            if trouble == "no health bar":
+                if now - unread <= 1.0:
+                    sleep(LOOK_S)
+                    continue
+                why_stop = "health cannot be read"
                 break
             if trouble:  # climbing a rock (or swimming, a menu): let go, leave towards the nearest road
                 cv2.imwrite(str(a.out / f"not_walking_{int(now):04d}.jpg"), cv2.resize(full, (640, 360)))  # fmt: skip
@@ -416,6 +441,11 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     and areas is not None
                     and now - last_new > TELEPORT_AFTER_S
                     and not teleport_tried
+                    and mode == sv.EXPLORE  # nobody near
+                    and not s.enemies
+                    and now - guard.mind.last_loss > 10.0
+                    and hp is not None
+                    and hp >= 0.5
                 ):  # walking found nothing new for minutes: jump to a waypoint in a new area
                     teleport_tried = True
                     send("drive", keys=[], seconds=0.1)
@@ -433,6 +463,11 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                         )
                     if jump["ok"]:
                         why_stop = f"teleported to a new area (area {jump['area']}): explore again from there"
+                        break
+                    if not jump["walking"]:  # no walking key into a map or a menu
+                        why_stop = (
+                            f"teleport: {jump['why']}; the walking screen is not back"
+                        )
                         break
                     walk.reset()
                 boxed_in = (
@@ -494,6 +529,19 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     % 360
                 )
                 cam = (read + compass.fix()) % 360
+                doubt, says = [], eyes.advice(full) if eyes else None
+                if says is not None:
+                    opinions["asked"] += 1
+                    # it judges the way the camera looks and 45 degrees to either side, nothing behind
+                    doubt = [
+                        round((cam + side) / 45) * 45 % 360
+                        for side, v in says["ways"].items()
+                        if v["says_closed"]
+                    ]
+                    opinions["closed"] += len(doubt)
+                    if not trust_eyes:
+                        doubt = []
+                    opinions["used"] += len(doubt)
                 best = ex.choose(
                     crop,
                     pos,
@@ -504,6 +552,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     stuck,
                     walls,
                     boxed=boxed_in or way_out.active,
+                    doubt=doubt,
                 )
                 if best is None:
                     send("drive", keys=[], seconds=0.1)
@@ -540,6 +589,10 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     s = memory.summary(visited, cov, (clock() - t_start) / 60, recoveries, ms)
     s["survival"] = guard.count | {"fighting": guard.fighting}
     s["prompts_seen"], s["taken"] = prompts, taken
+    if eyes:
+        s["way_eyes"] = opinions | {"only_watching": not trust_eyes}
+    if looks:
+        s["chest_looks"] = looks.close()
     s["routes_out"] = {
         "taken": way_out.taken,
         "arrived": way_out.arrived,
@@ -551,6 +604,22 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
         s["new_squares_this_run"] / max(s["minutes"], 1e-6), 1
     )
     return {"stopped": why_stop, "memory": known, "looks": len(ms), **s}
+
+
+def way_eyes(weights: str, passed: Path = HERE.parents[1] / ".dev-data" / "outdoor_obstacles" / "passed.json"):  # fmt: skip
+    """The advice of devtools/outdoor_obstacles. ``checked``: exactly these weights passed the test on this game (sha256 in passed.json)."""
+    import hashlib
+
+    sys.path.append(str(HERE.parent / "outdoor_obstacles"))
+    from advice import Advice
+
+    eyes = Advice(weights)
+    try:
+        ok = json.loads(passed.read_text())
+        eyes.checked = ok["pass"] is True and ok["sha256"] == hashlib.sha256(Path(weights).read_bytes()).hexdigest()  # fmt: skip
+    except (OSError, ValueError, KeyError, TypeError):
+        eyes.checked = False
+    return eyes
 
 
 def main(argv=None) -> int:
@@ -568,6 +637,18 @@ def main(argv=None) -> int:
         "--fight",
         action="store_true",
         help="survival mode may fight (only after enemy_eyes/healthbar.py check has passed)",
+    )
+    ap.add_argument(
+        "--looks",
+        type=float,
+        metavar="DEGREES",
+        help="keep small pictures for the chest detector (stay on this PC); the picture's width in degrees",
+    )
+    ap.add_argument(
+        "--way-eyes",
+        type=way_eyes,
+        metavar="WEIGHTS",
+        help="ask a network whether the way ahead is closed; only watches until its test on this game's pictures has passed",
     )
     ap.add_argument(
         "--chests",

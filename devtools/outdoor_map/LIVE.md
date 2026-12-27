@@ -153,7 +153,8 @@ Which of our other games help here, and the plan for an enemy detector: `docs/ge
 `teleport.py`, switch `teleport` in `game_explore` (`--teleport`): after 90 s with nothing new (roads and old trails tried
 first), the explorer opens the big map (M), picks an unlocked waypoint (blue diamond) far from the areas explored before,
 clicks it, checks that a "Teleport Waypoint" panel opened, presses F and waits for the walking screen. Any failed check:
-Escape, Escape, no teleport. Each area keeps its own memory (`memory/main-area<n>`, `memory/area.json`); the run stops
+Escape until the walking screen is back (one at a time: a second one would open the game's menu), no teleport; if it does not come back, the
+run ends. It jumps only with nobody near, nothing lost for 10 seconds and at least half the health. Each area keeps its own memory (`memory/main-area<n>`, `memory/area.json`); the run stops
 after a jump, start it again to explore there. The map icons it compares with are cut from the owner's pictures and stay in
 `.dev-data/game_sessions/map_icons` (make them again from a picture of the open map and of a waypoint's panel).
 Live: one jump from the Starfell Lake beach to the Brightcrown waypoint, every check passed; first run there 4.5 new squares

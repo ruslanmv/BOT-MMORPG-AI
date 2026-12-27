@@ -231,6 +231,17 @@ def health(full, cal):
     return round((cols.max() + 1) / box.shape[1], 3) if len(cols) else None
 
 
+def first_health(stream, cal, full, looks: int = 5, sleep=time.sleep):
+    """Health at the start. The first picture of a stream may not show the bar yet, so it looks again for about a second."""
+    hp = health(full, cal)
+    for _ in range(looks):
+        if hp is not None:
+            break
+        sleep(0.25)
+        hp = health(stream.latest(), cal)
+    return hp
+
+
 def switched_by_itself(before, now, jump=0.2) -> bool:
     """The health bar shows much more than before though nobody healed: the game put another character in front, which it
     does when the one in front falls (2026-12-27: Keqing fell from a rock wall and Jean took over; the run went on).
@@ -376,6 +387,9 @@ def escape_way(crop, tried) -> int:
     return w if w is not None else (tried[-1] + 180) % 360
 
 
+DOUBT = 1.0  # new ground counts 2.0, going straight on 0.6
+
+
 def choose(
     crop,
     pos,
@@ -386,10 +400,13 @@ def choose(
     stuck: dict,
     walls,
     boxed: bool = False,
+    doubt=(),
 ) -> tuple | None:
     """The best compass way and its keys, or None when every way has water close by. ``boxed``: nothing new for a while,
     so roads and the far aim count three times as much (2026-12-27: walking 450 pixels over known ground between a lake
-    and cliffs found 2 new squares a minute; roads lead out of such places)."""
+    and cliffs found 2 new squares a minute; roads lead out of such places). ``doubt``: ways the picture calls closed
+    (outdoor_obstacles/advice.py). Each costs less than new ground is worth: another way of similar worth wins, none is ever
+    forbidden, and water, walls and "stuck" stay as they are."""
     road_w, aim_w = (6.0, 4.5) if boxed else (2.0, 1.5)
     wall_w = (
         3.0 if boxed else 1.0
@@ -418,6 +435,7 @@ def choose(
             + toward
             - water * 6
             - wall_w * (stuck.get(way, 0) + 5 * walls.blocked(pos, way))
+            - DOUBT * (way in doubt)
         )
         if best is None or score > best[0]:
             best = (
@@ -454,6 +472,10 @@ class Guard:
         now = ""
         if hp is not None and self.hp0 and hp < self.hp0 - 0.05:
             now = "health went down"
+        elif (
+            hp is None and self.hp0
+        ):  # the bar turns red when little is left: unreadable is a warning, not "fine"
+            now = "health cannot be read"
         elif self.ref is not None and normal(full, self.ref) < 0.55:
             now = "not walking any more"
         sure, self.bad = bool(now) and now == self.bad, now
@@ -521,7 +543,12 @@ def explore(a, cal) -> int:
         full[int(h * 0.88) : int(h * 0.97), int(w * 0.88) : int(w * 0.97)],
         cv2.COLOR_BGR2GRAY,
     )
-    first, hp0 = rg.look(cal.crop(full)), health(full, cal)
+    first, hp0 = rg.look(cal.crop(full)), first_health(stream, cal, full)
+    if hp0 is None:
+        stream.close()
+        raise SystemExit(
+            "the health bar cannot be read: heal, or check the calibration, then start again"
+        )
     cov, loops, walls = memory.Coverage(), memory.Loops(), detect.Blocked()
     loc, mem, visited, history, starts, known = open_map(a.memory, first, cov, walls)
     start_cells = len(cov.cells)
@@ -651,7 +678,7 @@ def explore(a, cal) -> int:
                 pos = at
                 visited.append(pos.copy())
                 hp = health(full, cal)
-                if hp is None or not hp0 or hp >= hp0 - 0.05:
+                if hp is not None and (not hp0 or hp >= hp0 - 0.05):
                     continue
         if at is None:
             why_stop = "the minimap could not be matched: lost"
@@ -707,6 +734,11 @@ def explore(a, cal) -> int:
                     0,
                 )
             continue
+        if (
+            hp is None and health(stream.latest(), cal) is None
+        ):  # twice: not only one flash
+            why_stop = "health cannot be read"
+            break
         if hp is not None and hp0 and hp < hp0 - 0.05:
             why_stop = f"health went down ({hp0} -> {hp}): an enemy?"
             break

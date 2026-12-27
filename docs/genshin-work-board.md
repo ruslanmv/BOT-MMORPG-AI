@@ -20,7 +20,7 @@ The owner asked for this on 2026-12-27, so that no two sessions build the same t
 | **Obstacle detector 1: free labels from the walk, checker** | **Studio** | **done and tested in the pretend world, 2026-12-27** | `outdoor-map-review`, folder `devtools/outdoor_obstacles/` |
 | Obstacle detector 2: one call in the walking explorer that hands over each look | BOT | built in: `drive_explore.py --tries AREA`, off unless asked for | `feature/outdoor-tries` |
 | Obstacle detector 3: collect at least 1,000 labelled pictures from 5 areas | PC | proposed, after a safe live run | stays on the PC |
-| Obstacle detector 4: training and test scripts, tried on Luanti land first ([rule](../devtools/outdoor_obstacles/RULE.md)) | Studio | started 2026-12-27, recording | `outdoor-map-review` |
+| Obstacle detector 4: training and test scripts, tried on Luanti land first ([rule](../devtools/outdoor_obstacles/RULE.md)) | Studio | **first test failed (11.5 % false alarms, 10 % allowed), second test on 24 new Luanti worlds passed: 76 % of closed ways found, 7.5 % false alarms**; not Genshin yet | `outdoor-map-review` |
 | Obstacle detector 5: use it when choosing a way | BOT | proposed | - |
 | **Enemy detector 1: health bars by colour, small network, honest check** | **BOT** | **built, tested on made-up pictures 2026-12-27; never tried on a game picture** | `feature/outdoor-walk`, folder `devtools/enemy_eyes/` |
 | Enemy detector 2: check the bar settings on 100 pictures, collect and mark pictures from 8 places, train on the GPU | PC | proposed, after a safe live run | stays on the PC, how: `devtools/enemy_eyes/README.md` |
@@ -31,7 +31,11 @@ The owner asked for this on 2026-12-27, so that no two sessions build the same t
 | **Loot finder: what exists, where, when it is back; private spots; when a chest may be opened** | **Studio** | **built and tested 2026-12-27, not connected to the game** | `outdoor-map-review`, folder [`devtools/genshin_finder/`](../devtools/genshin_finder/README.md) |
 | Loot finder: three lines in the connector (**done**); the explorer notes its finds (next) | BOT | started 2026-12-27 | `feature/outdoor-final` |
 | **Item names: read them in the saved prompt rows, one item or none** | **Studio** | **passed on made-up rows 2026-12-27; the check on real rows is the PC's** | `outdoor-map-review`, [rule and result](../devtools/genshin_finder/NAMES_RULE.md) |
-| Tree, plant and chest detector, picking up | Studio | later, after the obstacle detector | - |
+| **Chest detector 1: pictures that label themselves, rule for the Luanti trial** | **Studio** | **built 2026-12-27; Luanti trial recording** | `outdoor-map-review`, [`devtools/chest_eyes/`](../devtools/chest_eyes/README.md) |
+| Chest detector 2: the explorer hands over each look and each chest it reaches (`looks.py`); one measurement of the view's width | BOT, PC | proposed | - |
+| Chest pointer (the game's arrow): save examples | PC | proposed: 20 whole screens with the arrow, 20 without | stays on the PC |
+| Chest pointer: find it on the screen, compass way | Studio | waits for the examples' numbers | - |
+| Tree and plant detector, picking up | Studio | later, after the chest detector | - |
 | Caves with the maze memory | BOT | later | - |
 
 **Files**
@@ -39,7 +43,7 @@ The owner asked for this on 2026-12-27, so that no two sessions build the same t
 | Owner | Files |
 |---|---|
 | BOT | `devtools/enemy_eyes/`, `devtools/survival/`, `devtools/outdoor_map/` except the two lines below, `devtools/pc_control/`, the connector |
-| Studio | `devtools/outdoor_map/pretend.py`, `tests/test_outdoor_pretend.py`, `devtools/outdoor_obstacles/`, `tests/test_outdoor_obstacles.py`, `devtools/genshin_finder/`, `tests/test_genshin_finder.py`, `tests/test_genshin_names.py` |
+| Studio | `devtools/outdoor_map/pretend.py`, `tests/test_outdoor_pretend.py`, `devtools/outdoor_obstacles/`, `tests/test_outdoor_obstacles.py`, `devtools/genshin_finder/`, `tests/test_genshin_finder.py`, `tests/test_genshin_names.py`, `devtools/chest_eyes/`, `tests/test_chest_eyes.py` |
 | PC | what it is asked to do live; changes to code go through BOT |
 
-**Areas of the pretend world:** 1-240, 241-361 and 401-510 are used up for tuning. 9001-9010 belong to the BOT session's scored test: do not open them.
+**Areas of the pretend world:** 1-240, 241-361 and 401-510 are used up for tuning. 9001-9010 and 9101-9105 were opened in round 1. 9201-9210 and 9301-9305 belong to the BOT session's round 2: do not open them.
