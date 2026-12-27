@@ -278,6 +278,13 @@ the game decides.
   the game could still show an empty screen; its first steps were made blind. The explorer had already waited. Now the clock of
   every player starts when the picture is there. **The old method's "0 of 10" is withdrawn** until its ten mazes are repeated.
 
+- **The old method again, with the fair start (33001-33010): 0 of 10**, 3 to 11 places. The number stands. The video session measured
+  it separately: 0 of the first 5, with the same number of places.
+- The new AI with the same start: 5 of 5 (33001-33005), 13 to 90 seconds.
+
+**Frozen on 2026-12-27** (`explore-results/frozen.json`: sha256 of the code and the networks, and the final mazes). The final starts now; every
+maze is played once per player.
+
 ## Which games get this technology next (owner, 2026-12-26: new games, or good-looking models done again)
 Same steps in each world: recognise places, draw the map, explore, go to a picture. The rule is written before training, and
 one final test decides.

@@ -316,3 +316,16 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
 - **Exact labels:** game positions arrive up to 0.1 s late (40 cm at walking speed). Put the player on exact spots and
   take the picture there instead of labelling while it moves.
 
+
+## Explore engine: map, memory and fair comparisons (2026-12-27)
+- **A baseline can fail because of us.** The old method started while the game still showed an empty screen; the explorer had waited. The
+  video session saw it on film, not in the numbers. Start every player's clock when the picture is there, and watch one film of each
+  baseline before you trust its score. (Repeated fairly it was still 0 of 10, but only the repeat proves that.)
+- **Recognising a place by what changes is cheating by accident.** Two visits to the same place seconds apart show the same clouds. Visit all places
+  once, then come back for the second round. Look at a sheet of the recorded pictures before recording seventy worlds.
+- **A correction must be remembered.** The player noticed that a lookalike had fooled it, corrected its map and was fooled again, in a circle.
+  Keep a list of what fooled it.
+- **Easy tests hide the difference.** Without its map the same AI reached the first five mazes too; on ten fresh ones it was 5 of 10 against 10 of 10.
+  Compare on the same fresh mazes, and on enough of them.
+- **Dry-run the final script on a practice maze.** Ours stopped at once: the frozen copy missed a helper file.
+- **Keep other heavy jobs away from a timed final.** The player must decide 10 times a second; a training beside it can take that away.
