@@ -76,3 +76,6 @@ limit of the shell before it wrote or showed anything; the same command was star
 **What it does not say:** this is Luanti, not Genshin. One of four closed ways is missed. Worlds differ a lot: in 65013 (dense hills) 39 % of the open ways were called closed.
 So it may advise the explorer (prefer another way), never replace its "stuck", water and wall checks. For Genshin it must learn from the PC's own `tries.py` pictures, with a new
 rule and test. Wherever the pass is told, the first failure is told too.
+
+**Letting it influence the explorer in Genshin:** the BOT session's explorer listens only when `.dev-data/outdoor_obstacles/passed.json` says `{"pass": true, "sha256": <weights>}`.
+Only a test on the PC's own Genshin pictures may write that file. The Luanti tests above don't write it, on purpose.
