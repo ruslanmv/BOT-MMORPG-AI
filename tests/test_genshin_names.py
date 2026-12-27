@@ -44,11 +44,12 @@ def test_finds_get_names_only_when_sure(tmp_path):
     np = pytest.importorskip("numpy")
     import json
 
+    (tmp_path / "run").mkdir()
     for k in range(4):
         cv2.imwrite(str(tmp_path / f"{k}.png"), np.full((48, 320, 3), k, np.uint8))
     f = [{"kind": k, "pos": [i * 20, 0], "seen": 5.0, "pressed": p, "row": r}
          for i, (k, p, r) in enumerate([("item", 9.0, "0.png"), ("item", None, "1.png"), ("item", None, "2.png"), ("chest", None, "3.png"), ("item", None, None)])]  # fmt: skip
-    file = tmp_path / "m.finds.jsonl"
+    file = tmp_path / "run" / "m.finds.jsonl"
     file.write_text("".join(json.dumps(x) + "\n" for x in f))
     say = ["Mint", None, "Common Chest", "Common Chest"]
     places = finder.Places(tmp_path / ".dev-data")

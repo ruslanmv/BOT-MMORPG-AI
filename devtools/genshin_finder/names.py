@@ -108,15 +108,23 @@ def passed(folder=PRIVATE) -> bool:
         return False
 
 
-def fill(finds, area: str, places: Places, read=None) -> dict:
+def fill(finds, area: str, places: Places, read=None, runs=None) -> dict:
     """Names the explorer's finds and remembers them in Places. Finds without a picture or a sure name stay as they are."""
     import cv2
 
-    finds, n = Path(finds), {"finds": 0, "named": 0, "no_picture": 0, "no_name": 0}
+    finds = Path(finds)
+    # a row is named "<run folder>/prompts/<file>"; the runs lie beside the map, or the map lies inside its run
+    where = [Path(runs)] if runs else [finds.parent, finds.parent.parent]
+
+    def picture(row):
+        file = next((w / row for w in where if (w / row).is_file()), None) if row else None  # fmt: skip
+        return None if file is None else cv2.imread(str(file))
+
+    n = {"finds": 0, "named": 0, "no_picture": 0, "no_name": 0}
     for line in finds.read_text(encoding="utf-8").splitlines():
         f = json.loads(line)
         n["finds"] += 1
-        row = cv2.imread(str(finds.parent / f["row"])) if f.get("row") else None
+        row = picture(f.get("row"))
         if row is None:
             n["no_picture"] += 1
             continue
@@ -138,6 +146,7 @@ def main() -> None:
     ap.add_argument("what", choices=("read", "check", "fill"))
     ap.add_argument("folder", help="for fill: the finds file")
     ap.add_argument("--area")
+    ap.add_argument("--runs", help="where the run folders are, if not beside the map")
     ap.add_argument("--truth")
     a = ap.parse_args()
     truth = json.loads(Path(a.truth).read_text(encoding="utf-8")) if a.truth else {}
@@ -148,7 +157,7 @@ def main() -> None:
             ap.error("fill needs --area")
         if not passed():
             raise SystemExit("first the check on real rows must pass, with this reader (NAMES_RULE.md)")  # fmt: skip
-        print(json.dumps(fill(a.folder, a.area, Places())))
+        print(json.dumps(fill(a.folder, a.area, Places(), runs=a.runs)))
         return
     pairs = []
     for f in sorted(Path(a.folder).glob("*.png")):
