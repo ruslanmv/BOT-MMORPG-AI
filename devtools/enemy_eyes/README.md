@@ -5,7 +5,8 @@ Nothing walks or fights because of it. Game pictures, labels and weights stay on
 
 1. **`healthbar.py`** finds the red bar above a monster by colour and shape. Quick, no training, but a monster without a bar is
    not seen. Its numbers come from one real bar.
-   Sort 100 pictures by eye (50 with a bar, 50 without) and run `check`: 80% found and at most 2% wrong. **Without that pass nothing fights.**
+   Get pictures with `drive_explore.py --pictures 150` (one every 2 s, whatever is seen), look at the overviews from `sheet`, write down
+   the numbers with a bar, and let `sort` make the two folders. Then 50 with a bar and 50 without go into `check`: 80% found and at most 2% wrong. **Without that pass nothing fights.**
 2. **`eyes.py train`** teaches a small network the whole monster, bar or not.
    - Pictures: 8 places or more, also evening and rain, and at least as many without a monster as with one. About 1 picture a second.
    - A picture series has the same `series` name and its time in `t`, so false alarms a minute can be counted.

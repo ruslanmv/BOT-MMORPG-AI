@@ -39,6 +39,7 @@ JUMP_PX, FASTEST = (
     12.0,
     6.0,
 )  # between two looks: at most this far plus so many minimap pixels a second (walking is 2)
+PICTURE_S = 2.0
 CHECK_S = 8.0  # a target must come 4 pixels closer in this time, or it is given up
 LOOK_S = 0.35  # one look every this many seconds at most
 RETHINK_S = (
@@ -96,7 +97,10 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     guard = live.Live(a.out, ex.look_ahead, lambda f: ex.health(f, cal), lambda f: ex.normal(f, ref), fight=getattr(a, "fight", False),
                       healer=getattr(a, "healer", None), memory=a.out.parent / "fight_costs.json")  # fmt: skip
     avoided, sure_at = -1e9, 0.0
-    prompts, last_prompt = 0, -1e9
+    prompts, last_prompt, last_picture = 0, -1e9, -1e9
+    pictures = int(
+        getattr(a, "pictures", 0) or 0
+    )  # still to save: whole pictures for the check of the health-bar finder
     try:
         while clock() - t_start < a.seconds:
             t0 = clock()
@@ -104,6 +108,12 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
             now = clock() - t_start
             crop = cal.crop(full)
             hp, ok = ex.health(full, cal), ex.normal(full, ref)
+            if (
+                pictures > 0 and now - last_picture >= PICTURE_S
+            ):  # by the clock, never by what the finder thinks
+                (a.out / "pictures").mkdir(exist_ok=True)
+                cv2.imwrite(str(a.out / "pictures" / f"{int(now * 10):05d}.png"), full)
+                pictures, last_picture = pictures - 1, now
             prompt = detect.f_prompt(
                 full
             )  # collecting only: interaction panels are saved, F is not pressed (AUTOLOOT.md)
@@ -375,6 +385,12 @@ def main(argv=None) -> int:
         "--fight",
         action="store_true",
         help="survival mode may fight (only after enemy_eyes/healthbar.py check has passed)",
+    )
+    ap.add_argument(
+        "--pictures",
+        type=int,
+        default=0,
+        help="save up to so many whole pictures (one in 2 s), to check the health-bar finder",
     )
     ap.add_argument(
         "--healer",

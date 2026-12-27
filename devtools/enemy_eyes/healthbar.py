@@ -1,6 +1,8 @@
 """Find the red health bars above monsters: colour and shape only, no network, a few milliseconds.
 
     python devtools/enemy_eyes/healthbar.py find <picture> [--settings bar.json]
+    python devtools/enemy_eyes/healthbar.py sheet <folder>                                 # numbered overviews to look at
+    python devtools/enemy_eyes/healthbar.py sort <folder> --bars 3,17-20 --unsure 5 --out <folder>   # into bar/ and no-bar/
     python devtools/enemy_eyes/healthbar.py check --with-bar <folder> --without <folder>    # must pass before any fight
 
 It sees a monster only once the game shows its bar, so it is the first alarm and the helper for labels, not the detector.
@@ -13,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -70,12 +73,52 @@ def find(bgr, bar: Bar = Bar()) -> list:
     return sorted(out, key=lambda b: b[0] - b[2])
 
 
+def _pictures(folder) -> list:
+    return [f for f in sorted(Path(folder).iterdir()) if f.suffix.lower() in (".png", ".jpg", ".jpeg") and not f.name.startswith("sheet_")]
+
+
+def sheet(folder, columns=3, rows=4) -> list:
+    """Numbered overviews. They never show what the finder thinks: who sorts must judge with their own eyes."""
+    files, out = _pictures(folder), []
+    for k in range(0, len(files), columns * rows):
+        page = np.zeros((rows * 270, columns * 480, 3), np.uint8)
+        for i, f in enumerate(files[k : k + columns * rows]):
+            y, x = i // columns * 270, i % columns * 480
+            page[y : y + 270, x : x + 480] = cv2.resize(cv2.imread(str(f)), (480, 270), interpolation=cv2.INTER_AREA)
+            cv2.putText(page, str(k + i + 1), (x + 8, y + 262), cv2.FONT_HERSHEY_SIMPLEX, 0.9, (0, 255, 255), 2)
+        out.append(Path(folder) / f"sheet_{k // (columns * rows) + 1:02d}.png")
+        cv2.imwrite(str(out[-1]), page)
+    return out
+
+
+def _numbers(text) -> set:
+    out = set()
+    for part in filter(None, (text or "").replace(" ", "").split(",")):
+        a, _, b = part.partition("-")
+        out |= set(range(int(a), int(b or a) + 1))
+    return out
+
+
+def sort(folder, bars, unsure, out) -> dict:
+    """Copies the pictures into ``bar/`` and ``no-bar/``; the unsure ones into neither."""
+    files, bars, unsure = _pictures(folder), _numbers(bars), _numbers(unsure)
+    if (bars | unsure) - set(range(1, len(files) + 1)) or bars & unsure:
+        raise SystemExit(f"numbers must be 1-{len(files)}, and none may be both a bar and unsure")
+    n = {"bar": 0, "no-bar": 0}
+    for i, f in enumerate(files, 1):
+        if i not in unsure:
+            kind = "bar" if i in bars else "no-bar"
+            (Path(out) / kind).mkdir(parents=True, exist_ok=True)
+            shutil.copy2(f, Path(out) / kind / f"{Path(folder).resolve().parent.name}_{f.name}")
+            n[kind] += 1
+    return n
+
+
 def check(with_bar, without) -> dict:
     """The rule: at least 50 pictures of each kind; a bar found on 80%; a wrong bar on at most 2%."""
 
     def share(folder):
-        files = [f for f in sorted(Path(folder).iterdir()) if f.suffix.lower() in (".png", ".jpg", ".jpeg")]
-        ims = [im for im in (cv2.imread(str(f)) for f in files) if im is not None]
+        ims = [im for im in (cv2.imread(str(f)) for f in _pictures(folder)) if im is not None]
         return len(ims), sum(bool(find(im)) for im in ims)
 
     (n, found), (m, wrong) = share(with_bar), share(without)
@@ -93,7 +136,20 @@ def main(argv=None) -> int:
     c.add_argument("--with-bar", required=True, help="pictures a person looked at: a red bar above an enemy is there")
     c.add_argument("--without", required=True, help="pictures a person looked at: none is there")
     c.add_argument("--out", default=str(Path(__file__).resolve().parents[2] / ".dev-data" / "enemy_eyes" / "bars_checked.json"))
+    o = sub.add_parser("sheet")
+    o.add_argument("folder")
+    t = sub.add_parser("sort")
+    t.add_argument("folder")
+    t.add_argument("--bars", default="", help="numbers from the sheets, for example 3,17-20")
+    t.add_argument("--unsure", default="")
+    t.add_argument("--out", required=True)
     a = ap.parse_args(argv)
+    if a.cmd == "sheet":
+        print("\n".join(map(str, sheet(a.folder))))
+        return 0
+    if a.cmd == "sort":
+        print(json.dumps(sort(a.folder, a.bars, a.unsure, a.out)))
+        return 0
     if a.cmd == "check":
         s = check(a.with_bar, a.without)
         Path(a.out).parent.mkdir(parents=True, exist_ok=True)

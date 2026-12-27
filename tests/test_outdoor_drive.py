@@ -134,3 +134,19 @@ def test_a_place_that_looks_alike_far_away_is_not_believed(tmp_path):
     assert (
         loc.locate(first, keep=False) is not None
     )  # the start of a run can be anywhere
+
+
+def test_whole_pictures_are_saved_only_when_asked_and_by_the_clock(
+    tmp_path, monkeypatch
+):
+    (tmp_path / "a").mkdir()
+    _run(tmp_path / "a", 1, 10)
+    assert not (tmp_path / "a" / "pictures").exists()
+    keep = types.SimpleNamespace
+    monkeypatch.setattr(
+        types,
+        "SimpleNamespace",
+        lambda **k: keep(**(k | ({"pictures": 3} if "seconds" in k else {}))),
+    )
+    _run(tmp_path, 1, 12)
+    assert len(list((tmp_path / "pictures").glob("*.png"))) == 3
