@@ -25,6 +25,11 @@ class Localizer:
         self.most, self.new_key_px = most, new_key_px
         self.pos = np.asarray(at, float)
 
+    faint = False  # look for marks that hardly stand out too
+
+    def look(self, crop) -> rg.Look:
+        return rg.look(crop, faint=self.faint)
+
     def locate(self, seen: rg.Look, keep: bool = True, wide: bool = False, near: float = 0.0, reach: float = math.inf):  # fmt: skip
         """The new place, or None: lost. ``wide``: try every key picture, for the start of a run, which can be anywhere on the
         known map (2026-12-27: only the 8 nearest to the end of the last run were tried, so known ground was "a new frame").

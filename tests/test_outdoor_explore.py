@@ -743,3 +743,18 @@ def test_heading_is_the_brightest_of_the_scores():
         w.cam = cam
         assert abs((e.heading(w.crop()) - cam + 180) % 360 - 180) <= 9
         assert len(e.heading_scores(w.crop())) == 120
+
+
+def test_the_recorded_check_gives_numbers_only():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "devtools/outdoor_map/checks"))  # fmt: skip
+    import recorded_camera
+
+    w = __import__("pretend").World(2)
+    crops = []
+    for i in range(6):
+        w.cam = 20.0 * i
+        crops.append(w.crop())
+    r = recorded_camera.compare(crops)
+    assert r["faint"]["marks"] >= r["normal"]["marks"] and r["faint"]["far"] == 0
+    assert r["faint"]["known"] >= r["normal"]["known"] > 0
+    assert r["camera"] == {"jumps_plain": 0, "jumps_followed": 0, "apart_over_60": 0}

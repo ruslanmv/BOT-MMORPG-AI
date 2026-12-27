@@ -223,7 +223,7 @@ def on_map(ex, rg, stream, cal, send, clock, sleep, loc, cov, visited, walls, co
         crop = cal.crop(full)
         seen = view.see(ex.heading_scores(crop)) if view else ex.heading(crop)
         cam = (seen + compass.fix()) % 360
-        at = loc.locate(rg.look(crop), near=4.0, reach=REACH_PX)
+        at = loc.locate(loc.look(crop), near=4.0, reach=REACH_PX)
         if at is not None:
             cov.walk(visited[-1], at)
             visited.append(np.asarray(at, float).copy())

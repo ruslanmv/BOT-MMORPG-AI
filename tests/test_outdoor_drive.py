@@ -798,3 +798,22 @@ def test_a_way_that_changes_all_the_time_does_not_make_the_camera_swing(tmp_path
     _, s = _run(tmp_path, 1, 40)
     assert s["camera"]["turns"] <= 40 / de.KEEP_WAY_S + 2
     assert s["camera"]["looks_sideways"] < 0.3
+
+
+def test_faint_marks_are_only_looked_for_when_asked(tmp_path, monkeypatch):
+    import register as rg
+
+    asked, real = [], rg.look
+
+    def look(crop, rules=rg.Rules(), faint=False):
+        asked.append(faint)
+        return real(crop, rules, faint)
+
+    monkeypatch.setattr(rg, "look", look)
+    (tmp_path / "a").mkdir()
+    (tmp_path / "b").mkdir()
+    _run(tmp_path / "a", 1, 4)
+    assert asked and not any(asked)
+    asked.clear()
+    _run(tmp_path / "b", 1, 4, faint_marks=True)
+    assert asked and all(asked)
