@@ -375,3 +375,15 @@ Even obstacles nearer than 1 m were missed in 31%, so the network does not see e
 things are in the picture; both learn to tell a whole place from its neighbours, not only single views, and the training pictures are no longer
 moved so far sideways that "straight ahead" changes. The choice between them is made on ten training worlds kept aside (41050-41059), not on the check
 worlds: those have been looked at three times already, and choosing on them would flatter the result.
+
+**Choosing the fourth version, on ten training worlds kept aside (41050-41059), 2026-12-27:**
+
+| | Needed | Coarse | Fine |
+|---|---|---|---|
+| Right place matches best | 80% | 87.3% | 85.8% |
+| A place 6 m away taken for it | at most 1% | 0.55% | 0.55% |
+| "Is this way open" right (always "open": 85.4%) | 90% | 92.0% | 92.0% |
+
+Finer pictures bring nothing, so the **coarse** one is chosen (same shape as the maze eyes). Decided before looking at the check worlds: it is trained once
+more on all 59 training worlds with the same settings and then measured once on 42001-42010; that number counts. A warning about the middle line: with
+the limit taken from only a quarter of the training worlds it would be 2.3%, so that number moves a lot with the choice of worlds.

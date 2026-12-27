@@ -1699,6 +1699,266 @@
       }
     },
     {
+      "id": "luanti-maze",
+      "kind": "experiment",
+      "repo": null,
+      "tutorial_folder": "autoteach-luanti-maze",
+      "audience": "public",
+      "needs_review": false,
+      "listed": true,
+      "badge": "🧪 Experiment · passed",
+      "genre": "survival",
+      "title": "Maze explorer: an AI that draws its own map (an honest test)",
+      "card_line": "An AI walks through mazes it has never seen, draws its own map and finds a place again from one picture.",
+      "score_line": "passed: found the place in 19 of 20 new mazes (15 needed); 6 without its map, 0 with the old method",
+      "pitch": "Two AIs in the same maze in Luanti, a free block game. One learned a single road by heart. The other explores, remembers where it has been and draws its own map, from the game picture alone.",
+      "verdict": {
+        "headline": "Passed: 19 / 20",
+        "detail": "found the place in 19 of 20 new mazes; the rule, written before the test, needed 15. Without its map: 6. The old method: 0. With a known way closed: 10 of 10 (8 needed)",
+        "note": "(a real final test, run once on new mazes; there is no AI to download)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "It recognises places from the picture, draws a map while it walks, goes back to ways it skipped, and plans a new way when one is closed."
+        ],
+        [
+          "Honest test",
+          "20 new mazes: 19 found (15 needed). Known way closed: 10 of 10; in one of them it never came near the closed way."
+        ],
+        [
+          "What it cannot do yet",
+          "Only flat mazes in this one game were tested. Hills, open land, fights and other games were not."
+        ],
+        [
+          "Why no download",
+          "This is a first research version. We share the code and all results, not a ready-to-use AI."
+        ],
+        [
+          "Game",
+          "Luanti · free · open source (LGPL-2.1, textures CC BY-SA 3.0 and other free licences)"
+        ]
+      ],
+      "tags": [
+        "Experiment",
+        "Passed",
+        "Exploring",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": null,
+        "game": "https://www.luanti.org/"
+      },
+      "requirements": [
+        [
+          "Game",
+          "Luanti (free).",
+          "https://www.luanti.org/"
+        ],
+        [
+          "Code and results",
+          "devtools/explore and docs/explore-engine.md in this project.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/blob/ultimate/docs/explore-engine.md"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🎓 The video",
+          "sub": "Why do game AIs get lost?",
+          "poster": "images/catalog/luanti-maze.jpg",
+          "src": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/autoteach-luanti-maze/tutorial-16x9.mp4",
+          "abs": true
+        }
+      ],
+      "screenshots": [],
+      "tutorial": {
+        "title": "Why Do Game AIs Get Lost?",
+        "video": "tutorials/autoteach-luanti-maze/tutorial-16x9.mp4",
+        "video_sha256": "982a993a6c37c48c9adb59eb1985ed003f548835aa4d7265cb6768d59ca0f821",
+        "duration": "2:52",
+        "thumbnail": "tutorials/autoteach-luanti-maze/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-luanti-maze/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "Two AIs, one maze"
+          ],
+          [
+            17,
+            "The road it learned"
+          ],
+          [
+            42,
+            "Why it gets lost"
+          ],
+          [
+            58,
+            "Going back"
+          ],
+          [
+            71,
+            "Find this place"
+          ],
+          [
+            88,
+            "The way is closed"
+          ],
+          [
+            100,
+            "The long way round"
+          ],
+          [
+            117,
+            "The final test"
+          ],
+          [
+            142,
+            "The one it missed"
+          ],
+          [
+            159,
+            "Try it free"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; both AIs play by themselves from the game picture and press real keys. Final test passed (19 of 20 new mazes, 15 needed), in flat mazes in Luanti only. The first scenes are practice; the closed way and the missed maze were filmed again after the test. No model is published."
+      },
+      "cover": "images/catalog/luanti-maze.jpg"
+    },
+    {
+      "id": "torcs-driver",
+      "kind": "experiment",
+      "repo": null,
+      "tutorial_folder": "autoteach-torcs",
+      "audience": "public",
+      "needs_review": false,
+      "listed": true,
+      "badge": "🧪 Experiment · not passed",
+      "genre": "driving",
+      "title": "TORCS: an AI driver that learns by practice (an honest test)",
+      "card_line": "An AI racing driver practises on hundreds of tracks, then drives 27 test tracks against the clock.",
+      "score_line": "not passed: faster than before practice on 26 of 27 tracks (27 needed); finished all 27",
+      "pitch": "TORCS is a free 3D racing game. Our AI starts knowing nothing and learns by driving. One bad lap on one track cost it the test.",
+      "verdict": {
+        "headline": "Not passed: 26 / 27",
+        "detail": "finished 27 of 27 tracks; faster than at least 3 of the game's 4 drivers on 26; faster than before practice on 26, and the rule, written before this practice, needed all 27",
+        "note": "(a real final test, run once; there is no AI to download)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "A small neural network chooses the speed and the line; fixed code steers. It gets its speed and the shape of the road, not the picture."
+        ],
+        [
+          "Honest test",
+          "27 tracks, 3 laps each, alone on the road. On Ole Road 1 it crashed twice and lost time, but still finished."
+        ],
+        [
+          "Why no download",
+          "It did not pass its final test, so we do not publish the AI. The code and results are open."
+        ],
+        [
+          "Game",
+          "TORCS · free · open source (GPL-2 or later)"
+        ],
+        [
+          "Credits",
+          "TORCS by Eric Espié, Christophe Guionneau, Bernhard Wymann and contributors (GPL-2 or later). Free Art License, shown unchanged: car by Eric Espie, Jean-Christophe Durieu, Bernhard Wymann, Olaf Saßnick; Ole Road 1 by Christos Dimitrakakis, Bernhard Wymann; E-Track 6 by Eric Espie, Andrew Sumner, Hanson Say (signs), Bernhard Wymann; Street 1 by Andrew Sumner, Bernhard Wymann; Aalborg by Torben Thellefsen, Eric Espie, Bernhard Wymann."
+        ]
+      ],
+      "tags": [
+        "Experiment",
+        "Not passed",
+        "Racing",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": null,
+        "game": "https://torcs.sourceforge.net"
+      },
+      "requirements": [
+        [
+          "Game",
+          "TORCS (free).",
+          "https://torcs.sourceforge.net"
+        ],
+        [
+          "Code and results",
+          "docs/torcs-task.md in this project.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/blob/ultimate/docs/torcs-task.md"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🎓 The video",
+          "sub": "It won almost everywhere. It still failed.",
+          "poster": "images/catalog/torcs-driver.jpg",
+          "src": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/autoteach-torcs/tutorial-16x9.mp4",
+          "abs": true
+        }
+      ],
+      "screenshots": [],
+      "tutorial": {
+        "title": "It Won Almost Everywhere. It Still Failed.",
+        "video": "tutorials/autoteach-torcs/tutorial-16x9.mp4",
+        "video_sha256": "89b869b6a6b1ccb369e17ffd9590bafb29c7d191e85282f7bf950c8243be9f3d",
+        "duration": "2:23",
+        "thumbnail": "tutorials/autoteach-torcs/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-torcs/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "26 of 27"
+          ],
+          [
+            16,
+            "How it drives"
+          ],
+          [
+            35,
+            "How it practises"
+          ],
+          [
+            51,
+            "The final test"
+          ],
+          [
+            61,
+            "The bad lap"
+          ],
+          [
+            82,
+            "Lap by lap"
+          ],
+          [
+            98,
+            "The honest result"
+          ],
+          [
+            118,
+            "Why it failed"
+          ],
+          [
+            133,
+            "Try it free"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our AI drives by itself: a small neural network chooses speed and line, fixed code steers. It gets its speed and the shape of the road, not the picture. The final test was not passed (26 of 27 races faster than before practice, 27 needed). The clips are the test drives, driven again. No model is published."
+      },
+      "cover": "images/catalog/torcs-driver.jpg"
+    },
+    {
       "id": "metadrive-traffic",
       "repo": "ruslanmv/autoteach-metadrive-traffic",
       "audience": "dev",

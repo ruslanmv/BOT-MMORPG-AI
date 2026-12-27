@@ -33,6 +33,12 @@ class Detection:
             and abs(self.y - 0.5) <= self.h / 2 + padding
         )
 
+    def on_the_way(self, there: tuple, padding: float) -> bool:
+        """In or near the box between the crosshair of the picture (its middle) and where it is when the shot leaves."""
+        (x0, x1), (y0, y1) = sorted((0.5, there[0])), sorted((0.5, there[1]))
+        w, h = self.w / 2 + padding, self.h / 2 + padding
+        return x0 - w <= self.x <= x1 + w and y0 - h <= self.y <= y1 + h
+
 
 def decode(raw: torch.Tensor, own_team: int) -> Optional[list]:
     """Decode local maxima. The red/blue convention is red=0, blue=1."""
@@ -74,8 +80,14 @@ class Motor:
     MAX_AGE = 0.120
     RESET_GAP = 0.250
 
-    def __init__(self, seed: int = 0):
-        self.seed = seed
+    def __init__(self, seed: int = 0, aim: float = 0.65, fire: float = 0.80):
+        """`aim`, `fire`: how sure the eyes must be that somebody is there before we turn to them, and before we shoot.
+        Which side they are on has its own, fixed mark. Everybody from 0.30 on who may be an ally blocks the shot,
+        so lower marks never make an ally easier to overlook."""
+        if not 0.30 <= aim <= fire <= 1:
+            raise ValueError("0.30 <= aim <= fire <= 1")
+        self.seed, self.aim, self.fire = seed, aim, fire
+        self.walk = fighter.Sharp(seed)
         self.reset()
 
     def reset(self):
@@ -84,20 +96,27 @@ class Motor:
         self.stamp = None
         self.team = None
         self.target = None
-        self.clear_last_frame = False
-        self.walk = fighter.Fighter(self.seed)
+        self.looked = False  # the last picture itself showed the target as an enemy
+        self.view = []  # everybody found in the last picture, for the videos
+        self.walk.new_life()
 
-    def neutral(self):
+    def neutral(self, stamp: float, dead: bool = False):
+        """Let go of everything. Unless we died we still know how far up or down we look, and level the view later."""
+        walk = self.walk
+        tilt, asked, facing = walk.tilt, walk.asked, walk.facing
         self.reset()
+        if not dead:
+            walk.tilt, walk.asked, walk.facing = tilt, asked, facing
+            walk.stopped(stamp)
         return self.previous
 
     def step(self, model, picture, stamp: float, change: float = 1.0):
         """One normalized batch of one frame, stamped with time.perf_counter at capture."""
         now = time.perf_counter()
         if not 0 <= now - stamp <= self.MAX_AGE:
-            return self.neutral()
+            return self.neutral(stamp)
         if self.stamp is not None and not 0 < stamp - self.stamp <= self.RESET_GAP:
-            return self.neutral()
+            return self.neutral(stamp)
         elapsed = 0 if self.stamp is None else stamp - self.stamp
         motion = picture.new_tensor(
             [
@@ -112,31 +131,33 @@ class Motor:
             result = model(picture, motion, self.state)
             action = self.decide(result, stamp, change)
         if time.perf_counter() - stamp > self.MAX_AGE:
-            return self.neutral()
+            return self.neutral(stamp)
         return action
 
     def decide(self, out: Prediction, stamp: float, change: float = 1.0):
         """Controller seam for testing decoded model evidence without a game."""
         if not all(bool(t.isfinite().all()) for t in out):
-            return self.neutral()
+            return self.neutral(stamp)
         live = float(out.screen[0].softmax(0)[0])
         confidence, index = out.team[0].softmax(0).max(0)
         team = int(index)
         if live < 0.90 or team == 2 or float(confidence) < 0.90:
-            return self.neutral()
+            return self.neutral(stamp, dead=int(out.screen[0].argmax()) == 1)
         if self.team is not None and self.team != team:
-            return self.neutral()
+            return self.neutral(stamp)
         local = decode(out.local[0], team)
         fused = decode(out.fused[0], team)
         if local is None or fused is None:
-            return self.neutral()
+            return self.neutral(stamp)
+        self.view = fused
         self.team, self.state, self.stamp = team, out.memory.detach(), stamp
         options = [
-            d for d in fused if d.confidence >= 0.65 and d.enemy >= 0.85 and d.h >= 0.03
+            d
+            for d in fused
+            if d.confidence >= self.aim and d.enemy >= 0.85 and d.h >= 0.03
         ]
         if not options:
-            self.target = None
-            self.clear_last_frame = False
+            self.target, self.looked = None, False
             self.previous = self.walk.act([], stamp, change)
             return self.previous
 
@@ -150,30 +171,34 @@ class Motor:
             )
 
         target = max(options, key=priority)
-        confirmed = self.target is not None and overlaps(target, self.target)
+        before = self.walk.track if self.looked else None
         self.target = target
         # Movement and the aim that moves along with the target are the repository's; the trigger is decided here.
         seen = fighter.Seen(False, target.x, target.y, target.h)
         action = self.walk.act([seen], stamp, change)
-        current = any(
-            d.enemy >= FIRE_TEAM_CONFIDENCE
-            and d.confidence >= 0.80
-            and d.covers_center(0)
-            and overlaps(d, target)
+        # Two looks before a shot: the same enemy, in the same direction, a moment ago. The direction is compared and not
+        # the place in the picture, because the view turns between two looks; the crosshair must be on him in this one.
+        confirmed = self.walk.same(before)
+        shown = [  # by this picture itself, not only by the memory
+            d
             for d in local
-        )
+            if d.enemy >= FIRE_TEAM_CONFIDENCE
+            and d.confidence >= self.fire
+            and overlaps(d, target)
+        ]
+        self.looked = bool(shown)
+        hits, there = self.walk.shot(stamp)
+        current = bool(shown) and hits
         blocked = any(
-            d.enemy < FIRE_TEAM_CONFIDENCE and d.covers_center(0.035)
+            d.enemy < FIRE_TEAM_CONFIDENCE and d.on_the_way(there, 0.035)
             for d in local + fused
         )
         clear = (
             current
-            and target.covers_center(0)
             and target.enemy >= FIRE_TEAM_CONFIDENCE
-            and target.confidence >= 0.80
+            and target.confidence >= self.fire
             and not blocked
         )
-        action.fire = confirmed and self.clear_last_frame and clear
-        self.clear_last_frame = clear
+        action.fire = confirmed and clear
         self.previous = action
         return action

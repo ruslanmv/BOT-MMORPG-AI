@@ -295,3 +295,62 @@ def test_every_side_and_arena_comes_equally_often():
     for arena in pl.FINAL_MAPS:
         sides = [side for _, a, side in s if a == arena]
         assert len(sides) == 5 and 2 <= sides.count("red") <= 3
+
+
+def test_the_turning_is_measured_right_although_the_safety_timer_lets_go(monkeypatch):
+    import types
+
+    fe = _env()
+    now = [0.0]
+    m = fe.Match.__new__(fe.Match)
+    view = {"yaw": 0.0, "speed": 0.0, "given": 0.0}
+
+    def go(
+        seconds,
+    ):  # the game turns twice as fast as told and the timer stops it after HOLD seconds
+        for _ in range(round(seconds * 200)):
+            now[0] += 0.005
+            if now[0] - view["given"] < fe.HOLD:
+                view["yaw"] -= view["speed"] * 0.005
+
+    def act(yaw=0.0, **_):
+        view.update(speed=2 * yaw / m.factor, given=now[0])
+
+    clock = types.SimpleNamespace(time=lambda: now[0], sleep=go, perf_counter=lambda: now[0])  # fmt: skip
+    monkeypatch.setattr(fe, "time", clock)
+    m.factor, m.act = 1.0, act
+    m.labels = lambda: (types.SimpleNamespace(yaw=view["yaw"], dead=False), [])
+    m.set_turning()
+    assert abs(m.factor - 2) < 0.1
+    m.labels = lambda: (types.SimpleNamespace(yaw=0.0, dead=False), [])
+    import pytest
+
+    with pytest.raises(RuntimeError, match="turn"):
+        m.set_turning()
+
+
+def test_the_report_adds_up_every_player(tmp_path):
+    _env()
+    rp = importlib.import_module("report")
+    row = {"player": "cnn", "minutes": 1.5, "kills": 3, "deaths": 2, "team_kills": 0, "hurt_enemies": 90, "hurt_allies": 10,
+           "answer_ms": [2.0, 3.0], "keys_let_go": 0}  # fmt: skip
+    (t,) = rp.table([row, {**row, "kills": 0, "answer_ms": [4.0, 9.0]}])
+    assert (t["kills"], t["deaths"], t["kills_a_minute"]) == (3, 4, 1.0)
+    assert t["damage_on_allies"] == 0.1 and t["answer_ms_p95_worst"] == 9.0
+
+
+def test_the_film_knows_what_was_seen_at_every_frame():
+    import pytest
+
+    np = pytest.importorskip("numpy")
+    _env()
+    fi = importlib.import_module("film")
+    lines = fi.events(120, 0.5, [0.0, 0.1, 0.2], ["a", "b", "c"], 60)
+    assert [x["frame"] for x in lines] == list(range(120))
+    assert lines[29]["answer"] is None and lines[31]["answer"] == "a"
+    assert lines[37]["answer"] == "b" and lines[50]["answer"] == "c" and lines[60]["answer"] is None  # fmt: skip
+    film = np.random.default_rng(0).integers(0, 255, (300, 45, 80)).astype(np.uint8)
+    times = [i * 0.1 for i in range(20)]
+    small = [film[42 + round(t * 60)].astype(np.float32) for t in times]
+    assert fi.match_pictures(film, times, small, 60) == 42 / 60
+    assert fi.grey(np.full((180, 320, 3), 100, np.uint8)).shape == (45, 80)

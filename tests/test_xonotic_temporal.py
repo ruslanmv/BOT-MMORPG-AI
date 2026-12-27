@@ -5,6 +5,7 @@ import threading
 import time
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 torch = pytest.importorskip("torch")
@@ -185,3 +186,132 @@ def test_reacquisition_requires_two_consecutive_live_confirmations():
     assert not motor.decide(memory_only, 1.2).fire
     assert not motor.decide(observation(), 1.3).fire
     assert motor.decide(observation(), 1.4).fire
+
+
+def test_lower_marks_shoot_at_a_less_sure_enemy_but_never_through_an_ally():
+    unsure = observation()
+    ally = observation(ally=True)
+    for o in (unsure, ally):
+        for t in (o.local, o.fused):
+            t[0, 0, 22] = torch.where(
+                t[0, 0, 22] > 0, 0.4, t[0, 0, 22]
+            )  # about 60% sure
+    for marks, shoots in (({}, False), ({"aim": 0.4, "fire": 0.5}, True)):
+        motor = Motor(**marks)
+        motor.decide(unsure, 1)
+        assert motor.decide(unsure, 1.1).fire is shoots
+        assert not motor.decide(ally, 1.2).fire
+    with pytest.raises(ValueError):
+        Motor(aim=0.2)
+    with pytest.raises(ValueError):
+        Motor(aim=0.7, fire=0.5)
+
+
+def test_preparing_ahead_keeps_the_same_order_and_shows_errors():
+    from devtools.xonotic_fighter.temporal.learn import ahead
+
+    a, b = np.random.default_rng(3), np.random.default_rng(3)
+    made = ahead(lambda: a.random())
+    assert [next(made) for _ in range(20)] == [b.random() for _ in range(20)]
+    made.close()
+    with pytest.raises(ZeroDivisionError):
+        next(ahead(lambda: 1 / 0))
+
+
+def test_the_sharp_rule_beats_the_first_one_in_the_small_world():
+    import sys
+
+    sys.path.insert(
+        0,
+        str(Path(__file__).resolve().parents[1] / "devtools/xonotic_fighter/diagnose"),
+    )
+    import aim_simulation as sim
+
+    first = sim.table(sim.fr.Fighter, age=0.05, work=0.035)
+    sharp = sim.table(sim.fr.Sharp, age=0.05, work=0.035)
+    assert sharp[0] > 3 * first[0] and sharp[1] > first[1]
+
+
+def test_the_view_is_level_again_after_a_fight():
+    rule, tilt, act, t = fighter.Sharp(1), 0.0, fighter.Act(), 0.0
+    for k in range(40):
+        seen = [fighter.Seen(False, 0.5, 0.9, 0.2)] if k < 5 else []
+        t, tilt = t + 0.1, tilt + act.pitch * 0.1
+        if k == 5:
+            assert tilt > 20
+        act = rule.act(seen, t)
+    assert abs(tilt) < 5
+
+
+def test_a_missed_look_keeps_turning_but_never_shoots():
+    rule = fighter.Sharp(1)
+    for k in range(6):
+        last = rule.act([fighter.Seen(False, 0.7, 0.5, 0.2)], 0.1 * k)
+    after = rule.act([], 0.6)
+    assert last.yaw > 0 and after.yaw > 0 and not after.fire
+
+
+def test_after_a_stop_the_tilt_is_kept_and_after_a_death_it_is_gone():
+    motor = Motor()
+    motor.walk.tilt = 30.0
+    motor.decide(observation(screen=2), 1.0)
+    assert motor.walk.turned(2.0)[1] == 30.0
+    motor.decide(observation(screen=1), 1.1)
+    assert motor.walk.turned(2.0)[1] == 0.0
+
+
+def test_the_second_look_must_be_at_the_same_enemy():
+    rule = fighter.Sharp(1)
+    rule.act([fighter.Seen(False, 0.5, 0.5, 0.2)], 1.0)
+    first = rule.track
+    assert not rule.same(None)
+    rule.act([fighter.Seen(False, 0.52, 0.5, 0.2)], 1.1)
+    assert rule.same(first)
+    rule.act([fighter.Seen(False, 0.95, 0.5, 0.2)], 1.2)
+    assert not rule.same(first)
+
+
+def test_a_lost_enemy_is_followed_to_where_he_was():
+    rule, facing, act = fighter.Sharp(1), 0.0, fighter.Act()
+    for k in range(30):
+        facing += act.yaw * 0.1
+        seen = [fighter.Seen(False, 0.9, 0.5, 0.1)] if k == 0 else []
+        act = rule.act(seen, 0.1 * k)
+        assert not act.fire
+        if 8 < k < 28:
+            assert act.forward and abs(facing - fighter.angles(0.9, 0.5)[0]) < 12
+
+
+def test_looking_around_turns_once_and_keeps_the_direction():
+    rule, facing, act, x, y, seen = fighter.Sharp(1), 0.0, fighter.Act(), 0.0, 0.0, []
+    rule.look, rule.SCAN, rule.next_look = 1e9, 3.0, 3.0
+    for k in range(150):
+        facing += act.yaw / 15
+        a = math.radians(facing)
+        ahead, aside = act.forward - act.back, act.right - act.left
+        n = max(1, math.hypot(ahead, aside)) * 15
+        x += (ahead * math.sin(a) + aside * math.cos(a)) / n
+        y += (ahead * math.cos(a) - aside * math.sin(a)) / n
+        act = rule.act([], k / 15)
+        seen.append(facing)
+    assert 330 < max(abs(f) for f in seen)
+    assert y > 7 and abs(x) < 1.5
+
+
+def test_an_ally_on_the_way_of_the_turning_crosshair_blocks_the_shot():
+    from devtools.xonotic_fighter.temporal.motor import Detection
+
+    ally = Detection(0.60, 0.5, 0.02, 0.1, 0.9, 0.1)
+    assert not ally.on_the_way((0.5, 0.5), 0.035)
+    assert ally.on_the_way((0.70, 0.5), 0.035) and ally.on_the_way((0.58, 0.5), 0.035)
+    assert not ally.on_the_way((0.30, 0.5), 0.035)
+
+
+def test_shoots_when_the_crosshair_arrives_not_when_it_was_there():
+    rule = fighter.Sharp(1)
+    rule.track = (0.95, 5.0, 0.0, 0.2, 0.0)  # he stands 5 degrees to the right
+    rule.asked = [(0.0, 0.0, 0.0, 0), (0.95, 50.0, 0.0, 0)]
+    hit, there = rule.shot(1.0)  # 0.1 s of turning: 5 degrees
+    assert hit and 0.52 < there[0] < 0.55
+    rule.asked = [(0.0, 0.0, 0.0, 0), (0.95, -50.0, 0.0, 0)]
+    assert not rule.shot(1.0)[0]
