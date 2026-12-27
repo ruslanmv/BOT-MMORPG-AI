@@ -173,3 +173,11 @@ def test_the_players_arrow_is_not_water():
     )  # the cyan arrow
     _, w = e.colours(im)
     assert not w.any()
+
+
+def test_long_steps_only_with_no_water_in_sight():
+    assert e.step_seconds(1.5, 0.0, 0.0, False) == 4.0
+    assert (
+        e.step_seconds(1.5, 0.6, 0.2, False) == 1.5
+        and e.step_seconds(1.5, 0.6, 0.0, True) == 1.5
+    )

@@ -270,6 +270,14 @@ def choose(
     return best
 
 
+def step_seconds(base: float, road: float, far_water: float, was_stuck: bool) -> float:
+    """How long to walk before looking again. Measured 2026-12-27: walking moves the minimap about 2 pixels a second and
+    each look costs about 0.8 s, so short steps waste most of the time; walk long when no water is in sight at all."""
+    if was_stuck or far_water > 0.05:
+        return base
+    return 4.0 if far_water == 0 else 2 * base
+
+
 def explore(a, cal) -> int:
     from host import send
 
@@ -334,9 +342,7 @@ def explore(a, cal) -> int:
         score, way, keys, road, water = best
         last_way = way
         far_water = look_ahead(crop, way, 14, 85)[1]
-        hold = (
-            a.hold * 2 if road >= 0.4 and far_water == 0 else a.hold
-        )  # a clear road: walk longer
+        hold = step_seconds(a.hold, road, far_water, stuck.get(way, 0) > 0)
         ms.append((time.perf_counter() - t0) * 1000)
         r = send("hold", keys=keys, seconds=hold, why=f"explore: walk {way} degrees")
         if not r.get("ok"):
