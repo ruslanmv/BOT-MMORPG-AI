@@ -63,3 +63,16 @@ def test_a_job_is_read_back_and_a_map_needs_a_finished_recording(srv):
     )
     with pytest.raises(srv.ToolError):
         srv.t_game_map({"job": d.name})
+
+
+def test_a_finished_job_never_counts_as_running_even_if_its_number_was_reused(
+    srv, monkeypatch
+):
+    d = srv.GAME_DIR / "explore-0101000001"
+    d.mkdir(parents=True)
+    (d / "pid").write_text("4")
+    (d / "log.txt").write_text('{"stopped": "all steps done", "steps": 1}\n')
+    monkeypatch.setattr(
+        srv, "_alive", lambda pid: True
+    )  # another program has that number now
+    assert not srv._game_running(d) and not srv.t_game_job({"job": d.name})["running"]
