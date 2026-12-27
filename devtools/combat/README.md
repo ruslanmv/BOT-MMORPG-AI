@@ -30,3 +30,20 @@ sight. Needed from the PC: three pictures of one enemy at about 70, 40 and 15 %:
 4. harsh (hits hurt 1.5 times as much, a dash protects half as long, 3 of 10 bars missed): 1 to 3 small won at least 80 %.
 
 Made-up fights: they show mistakes in the rules, not how well she fights in Genshin.
+
+## Result: all four hold (2026-12-27, fights 2001-2100, once)
+Won / health lost:
+
+| Group | Today | Today, if it saw every bar | **Focus** | Focus, harsh |
+|---|---|---|---|---|
+| 1 small | 0 % / 100 % | 81 % / 30 % | **100 % / 5 %** | 100 % / 8 % |
+| 2 small | 0 % / 100 % | 82 % / 49 % | **100 % / 9 %** | 100 % / 15 % |
+| 3 small | 0 % / 100 % | 79 % / 76 % | **100 % / 15 %** | 100 % / 22 % |
+| 4 small | 0 % / 100 % | 12 % / 99 % | **100 % / 19 %** | 100 % / 29 % |
+| 1 strong | 0 % / 100 % | 12 % / 97 % | **100 % / 51 %** | 94 % / 74 % |
+| 1 strong, 2 small | 0 % / 100 % | 0 % / 100 % | **99 % / 55 %** | 71 % / 78 % |
+
+Blind for short bars, focus still beats every group of small ones, but only half of the fights with a strong enemy (24 % when harsh): the eyes matter as much as the rules.
+
+What these numbers do not mean: today's way won 6 of 6 real fights against weak enemies on the PC, so this ring is harder than those were, or real bars are seen for longer. Focus also uses skill and burst
+again whenever they are ready; today's way uses the skill once. A strong enemy costs half of the health even here: `strategy.py` should go on refusing those.
