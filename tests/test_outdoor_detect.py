@@ -193,3 +193,18 @@ def test_one_wrong_panel_keeps_everything_unpressed(tmp_path):
     assert prompts.check({}, tmp_path / "other", item=tmp_path / "item")["item"]["pass"]
     s = prompts.check({}, tmp_path / "bad", item=tmp_path / "item")
     assert s["others_pressed"] == 1 and not s["item"]["pass"] and not s["chest"]["pass"]
+
+
+def test_finds_are_kept_once_per_spot_and_remember_the_press(tmp_path):
+    import prompts
+
+    f = prompts.Finds(tmp_path / "mem.finds.jsonl")
+    f.note("chest", (10, 10))
+    f.note("chest", (12, 11), pressed=True)  # the same spot
+    f.note("item", (12, 11))
+    again = prompts.Finds(tmp_path / "mem.finds.jsonl").all
+    assert (
+        [x["kind"] for x in again] == ["chest", "item"]
+        and again[0]["pressed"]
+        and not again[1]["pressed"]
+    )

@@ -110,6 +110,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
         folder, kinds
     )  # what may be pressed; every other panel is only collected
     presses, taken, won, after_fight = [], {}, 0, 0
+    own = Path(mem) if mem else a.out / "map"  # the map these places belong to
+    finds = pr.Finds(own.with_name(own.name + ".finds.jsonl"))
     pictures = int(
         getattr(a, "pictures", 0) or 0
     )  # still to save: whole pictures for the check of the health-bar finder
@@ -135,6 +137,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 row = detect.prompt_crop(full, prompt)
                 kind = detect.prompt_kind(row, kinds)
                 here = sum(np.hypot(*(q - pos)) < 10 for q in presses)
+                healthy = hp is not None and hp >= 0.6  # a chest can start a fight
                 # never next to an enemy, in a menu, or a third time at one spot
                 if (
                     pr.take(kind) in press
@@ -142,7 +145,9 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     and ok >= 0.55
                     and misses == 0
                     and here < 2
+                    and (healthy or pr.take(kind) == "item")
                 ):
+                    finds.note(pr.take(kind), pos, pressed=True)
                     if tries:
                         tries.drop()
                     send("drive", keys=[], seconds=0.1)
@@ -154,6 +159,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     bad = ""
                     walk.reset()
                     continue
+                if pr.take(kind) and misses == 0:
+                    finds.note(pr.take(kind), pos)
                 if now - last_prompt > 2.0:
                     last_prompt = now
                     (a.out / "prompts").mkdir(exist_ok=True)

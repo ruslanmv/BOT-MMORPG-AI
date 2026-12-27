@@ -14,7 +14,9 @@ import argparse
 import hashlib
 import inspect
 import json
+import math
 import sys
+import time
 from pathlib import Path
 
 import cv2
@@ -75,6 +77,44 @@ def checked(folder, kinds: dict) -> set:
         }
     except (OSError, ValueError, KeyError, TypeError):
         return set()
+
+
+class Finds:
+    """Chests and things on the ground the explorer met, on the map they belong to. Only the kind: which item it is, nobody has told yet."""
+
+    def __init__(self, file):
+        self.file, self.all = Path(file), []
+        if self.file.exists():
+            self.all = [
+                json.loads(x)
+                for x in self.file.read_text(encoding="utf-8").splitlines()
+            ]
+
+    def note(self, kind: str, pos, pressed=False, near=10.0) -> None:
+        old = next(
+            (
+                f
+                for f in self.all
+                if f["kind"] == kind and math.dist(f["pos"], pos) < near
+            ),
+            None,
+        )
+        if old is None:
+            old = {
+                "kind": kind,
+                "pos": [round(float(v), 1) for v in pos],
+                "seen": time.time(),
+                "pressed": None,
+            }
+            self.all.append(old)
+        elif not pressed:
+            return
+        old["pressed"] = time.time() if pressed else old["pressed"]
+        part = self.file.with_name(self.file.name + ".part")
+        part.write_text(
+            "".join(json.dumps(f) + "\n" for f in self.all), encoding="utf-8"
+        )
+        part.replace(self.file)
 
 
 def main(argv=None) -> int:
