@@ -62,9 +62,10 @@ KINDS = {
     "<params.data> --out <params.out> --rounds <params.rounds> --games <params.games> --difficulties <params.difficulties> "
     "--parallel <params.parallel> (StarCraft II Commander P5, expert iteration on training maps; resumable per round; report "
     "improve.jsonl, upload the champion folder to the handoff dataset sc2-commander/models/<params.name>/, then backup_models)",
-    "elgato_check": "python devtools/windows_pc/mission_watch.py check --device <params.device> (is the capture card's picture good? "
-    "try devices 0-3; report size, black or frozen picture; look only, and close other apps that use the card first)",
-    "mission_watch": "python devtools/windows_pc/mission_watch.py read --device <params.device> --model <params.model> --minutes "
+    "elgato_check": "python devtools/windows_pc/mission_watch.py check, then the same with shot (the card is found by name, never the webcam; "
+    "first ask the owner to close Elgato's own app. Report size, fps, black or frozen picture, and look at the screenshot "
+    "yourself: say in words what it shows and if the colours look right. The picture stays on the PC)",
+    "mission_watch": "python devtools/windows_pc/mission_watch.py read --model <params.model> --minutes "
     "<params.minutes> (the OWNER plays on the PS5; a vision model already on this PC reads the missions; watch only; pictures "
     "stay on the PC; report the numbers and 5 examples in words, upload no pictures)",
     "backup_models": "python devtools/windows_pc/hf_ipv4.py devtools/backup_models.py backup --host windows-pc (every trained model on the PC to the PRIVATE dataset ruslanmv/bot-mmorpg-ai-backups; run after every training job)",

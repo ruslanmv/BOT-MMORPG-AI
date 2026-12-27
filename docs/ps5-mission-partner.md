@@ -44,6 +44,9 @@ Rules are written before the test.
 
 A reading model needs about a second for a picture. It plans; it must not steer. Small, fast networks steer.
 
+**In the app:** Premium AutoTeach → 📜 [To read the missions](read-missions.md). The card is an Elgato HD60 X; the PS5 picture was
+seen in Elgato's own app on 2026-12-27 (1080p, HDR on). Our own code has not opened it yet: that is step 1.
+
 **Ready now:** `mission/reader.py` and `devtools/windows_pc/mission_watch.py` (steps 1 and 2), tested here with made-up
 answers only. **Not tested yet:** a real PS5, a real card, a real vision model on game pictures.
 
@@ -69,5 +72,5 @@ answers only. **Not tested yet:** a real PS5, a real card, a real vision model o
 | Breaks and a daily limit | 🟡 time limit only | simple "rest" setting |
 | Sums up the session for you | 🟢 in the app: play time, take-overs, potions, stuck (goals later) | "You got..., 3 new goals, stuck 2 times" |
 
-Order: stuck, potion, session summary, reader panel, then goals and quests. Each one is a simple switch with one sentence
+Order: stuck, potion, session summary, reader panel (all four are in the app), then goals and quests. Each one is a simple switch with one sentence
 next to it, and stays off until the player turns it on.

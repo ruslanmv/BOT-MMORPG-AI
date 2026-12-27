@@ -1120,6 +1120,15 @@ def create_app(token: str):
             )
         except Exception as _play_err:  # noqa: BLE001
             print(f"[Sidecar] play routes not mounted: {_play_err}", flush=True)
+        try:  # 📜 Read the missions (docs/read-missions.md); watches only, optional
+            from bot_mmorpg.plugins.mission.api import make_mission_router as _make_mission_router
+            from bot_mmorpg.plugins.mission.live import MissionWatch as _MissionWatch
+
+            app.include_router(
+                _make_mission_router(expected_token=token, watch=_MissionWatch(DATA_ROOT)), prefix="/premium"
+            )
+        except Exception as _mission_err:  # noqa: BLE001
+            print(f"[Sidecar] mission routes not mounted: {_mission_err}", flush=True)
     except Exception as _prem_err:  # noqa: BLE001
         print(f"[Sidecar] premium router not mounted: {_prem_err}", flush=True)
         _prem_reason = f"{type(_prem_err).__name__}: {_prem_err}"

@@ -29,3 +29,44 @@ def test_help_in_the_app_the_page_and_the_readme():
 def test_the_steps_open_when_the_test_sees_black():
     js = (ROOT / "tauri-ui/js/capture-settings.js").read_text(encoding="utf-8")
     assert 'r.black && $("cap-help-hdcp")' in js
+
+
+def test_the_step_by_step_guide_is_linked_and_its_links_work():
+    guide = (ROOT / "docs/console-setup-guide.md").read_text(encoding="utf-8")
+    for f in ("README.md", "tauri-ui/index.html", "docs/ps5-gamepad.md"):
+        assert "console-setup-guide.md" in (ROOT / f).read_text(encoding="utf-8")
+    for link in re.findall(r"\]\(([^)]+)\)", guide):
+        if link.startswith("http"):
+            assert link.startswith("https://remoteplay.dl.playstation.net/")
+        else:
+            assert (ROOT / "docs" / link).is_file(), link
+    assert "⏳ Not yet" in guide and "never share your password" in guide
+
+
+def test_claude_code_gets_the_card_picture_from_the_connector(tmp_path, monkeypatch):
+    import json
+    import subprocess
+    import sys
+
+    sys.path.insert(0, str(ROOT / "devtools" / "claude_connector"))
+    import server
+
+    png = tmp_path / "card.png"
+    png.write_bytes(b"png")
+    ran = []
+
+    def run(cmd, **kw):
+        ran.append(cmd)
+        return subprocess.CompletedProcess(cmd, code[0], json.dumps({"file": str(png)}), "No capture card found.")  # fmt: skip
+
+    code = [0]
+    monkeypatch.setattr(server.subprocess, "run", run)
+    assert server.t_card_screenshot({})["_image_png"] == str(png)
+    assert ran[0][-1] == "shot" and Path(ran[0][1]).is_file()
+    code[0] = 1
+    try:
+        server.t_card_screenshot({})
+    except server.ToolError as e:
+        assert "No capture card" in str(e)
+    else:
+        raise AssertionError("a failed picture must be reported")

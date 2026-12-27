@@ -137,13 +137,13 @@
     }
     let view = state.view;
     if (state.job) view = TERMINAL.has(state.job.state) ? "review" : "train";
-    if (!["welcome", "goal", "play"].includes(view)) {
+    if (!["welcome", "goal", "play", "missions"].includes(view)) {
       r.appendChild(h("button", { type: "button", class: "pm-btn pm-btn--ghost pm-back", onclick: () => { state.view = "goal"; render(); } }, "← What should your AI learn?"));
       r.appendChild(renderStepper(view));
     }
     if (state.error) r.appendChild(h("div", { class: "pm-alert", role: "alert" }, state.error));
     if (state.notice) r.appendChild(h("div", { class: "pm-info", role: "status" }, state.notice));
-    const card = view === "welcome" ? renderWelcome() : view === "goal" ? renderGoal() : view === "play" ? renderPlay() : view === "game" ? renderGame() : view === "setup" ? renderSetup() : view === "train" ? renderTrain() : renderReview();
+    const card = view === "welcome" ? renderWelcome() : view === "goal" ? renderGoal() : view === "play" ? renderPlay() : view === "missions" ? renderMissions() : view === "game" ? renderGame() : view === "setup" ? renderSetup() : view === "train" ? renderTrain() : renderReview();
     r.appendChild(card);
     if (view !== state.lastView) {
       // Move focus to the new screen's heading once, when the screen changes.
@@ -201,7 +201,7 @@
     const pick = (v) => { state.view = v; render(); };
     return h("section", { class: "pm-panel pm-goal", "aria-labelledby": "pm-h" },
       h("h2", { id: "pm-h", tabindex: "-1" }, "What should your AI learn?"),
-      h("p", { class: "pm-lead" }, "Pick one. You can come back and try the other any time."),
+      h("p", { class: "pm-lead" }, "Pick one. You can come back and try the others any time."),
       h("div", { class: "pm-goal-grid" },
         h("button", { type: "button", class: "pm-goal-card", "data-goal": "see", onclick: () => pick("game") },
           h("span", { class: "pm-goal-emoji", "aria-hidden": "true" }, "👀"),
@@ -212,7 +212,21 @@
           h("span", { class: "pm-goal-emoji", "aria-hidden": "true" }, "🎮"),
           h("strong", {}, "To play the game"),
           h("span", {}, "You play, it watches which buttons you press and learns to copy you."),
-          h("span", { class: "pm-dim" }, playGameLine()))));
+          h("span", { class: "pm-dim" }, playGameLine())),
+        h("button", { type: "button", class: "pm-goal-card", "data-goal": "missions", onclick: () => pick("missions") },
+          h("span", { class: "pm-goal-emoji", "aria-hidden": "true" }, "📜"),
+          h("strong", {}, "To read the missions"),
+          h("span", {}, "It reads your goal and what people say, straight from the screen."),
+          h("span", { class: "pm-dim" }, "PC, or PS5 and Switch with a capture card. It only watches."))));
+  }
+
+  // ------------------------------------------------------------ missions: read the goal from the screen (js/missionreader.js)
+  function renderMissions() {
+    const mount = h("div", { class: "tp-root" });
+    setTimeout(() => { if (window.missionReader) window.missionReader.mount(mount); else mount.textContent = "Reading missions is not available in this install."; }, 0);
+    return h("section", { class: "pm-panel pm-play", "aria-labelledby": "pm-h" },
+      h("button", { type: "button", class: "pm-btn pm-btn--ghost pm-back", onclick: () => { state.view = "goal"; render(); } }, "← What should your AI learn?"),
+      h("h2", { id: "pm-h", tabindex: "-1", class: "pm-sr" }, "Read the missions"), mount);
   }
 
   // ------------------------------------------------------------ play: Teach it to play (js/teachplay.js)

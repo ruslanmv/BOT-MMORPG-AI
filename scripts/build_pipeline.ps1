@@ -630,6 +630,7 @@ function Ensure-BundledSitePackages {
     @{ Stmt = "import fastapi, uvicorn";                         Why = "FastAPI sidecar startup requirement" }
     @{ Stmt = "import cv2";                                      Why = "OpenCV used by collect_data + training preprocessing" }
     @{ Stmt = "import win32api, win32con, win32gui, win32ui";    Why = "the recorder reads the screen and the keys with pywin32 (needs its .pth file, see sitecustomize.py)" }
+    @{ Stmt = "import pygrabber.dshow_graph";                    Why = "the names of capture cards (Elgato...) in Settings; without them the app cannot tell a card from a webcam" }
     @{ Stmt = "import mss, pynput.keyboard, pynput.mouse";       Why = "screen, keyboard and mouse for recording and playing" }
     @{ Stmt = "import importlib.metadata as m; assert m.version('uvicorn'); assert m.version('fastapi')"; Why = "*.dist-info presence (importlib.metadata + entry-point lookup needs them)" }
   )

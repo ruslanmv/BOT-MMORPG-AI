@@ -575,7 +575,7 @@ weights = [4.5, 0.1, 0.1, 0.1, 1.8, 1.8, 0.5, 0.5, 0.2, ...]
 
 <p align="center"><img src="docs/images/teach-playing.png" alt="Your AI is playing your game; press Stop or F9 to take over" width="520"></p>
 
-**🎥 Playing on PS5 or Switch?** Plug in a capture card like Elgato, then pick it in **Settings → Capture card**. Wondering about your gamepad? [See what is coming](docs/ps5-gamepad.md).
+**🎥 Playing on PS5 or Switch?** Plug in a capture card like Elgato, then pick it in **Settings → Capture card**. **[All the steps, one by one](docs/console-setup-guide.md)**. Wondering about your gamepad? [See what is coming](docs/ps5-gamepad.md). The AI can also [read your missions](docs/read-missions.md) from the screen; it only watches.
 
 <p align="center"><img src="tauri-ui/images/diagram-console-capture.svg" alt="Console to capture card, card to TV and PC" width="640"></p>
 

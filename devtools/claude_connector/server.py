@@ -2648,6 +2648,25 @@ def t_pc_screenshot(a: dict[str, Any]) -> Any:
 
 
 @tool(
+    "card_screenshot",
+    "One picture from the capture card on this PC (Elgato and others: PS5, Switch), returned as an image. The card is found "
+    "by name, never the webcam. Watch only: a card cannot press console buttons. Elgato's own app must be closed, because one "
+    "app at a time uses the card. The PNG stays in .dev-data/mission_watch/screenshots. Help: docs/capture-card-troubleshooting.md.",
+    _obj({}, []),
+)
+def t_card_screenshot(_: dict[str, Any]) -> Any:
+    script = REPO / "devtools" / "windows_pc" / "mission_watch.py"
+    try:
+        r = subprocess.run([project_python(), str(script), "shot"], capture_output=True, text=True, timeout=60)  # fmt: skip
+    except subprocess.TimeoutExpired:
+        raise ToolError("the card did not answer in 60 s: is another app using it?") from None  # fmt: skip
+    out = _last_json(r.stdout)
+    if r.returncode or not isinstance(out, dict) or "file" not in out:
+        raise ToolError((r.stderr or r.stdout).strip()[-400:] or "no picture")
+    return {**out, "_image_png": out["file"]}
+
+
+@tool(
     "pc_click",
     "Click (left, right or middle; double if asked) at (x, y) of the last pc_screenshot (same width) inside a game "
     "window, only while it is in front. Allowed games only, only with BOTMMO_PC_CONTROL=1 on the PC, never online games "

@@ -507,3 +507,7 @@ div.pm-blockers { padding-left: 14px; }
 .tp-barbox { display: none; position: absolute; border: 2px solid #ff4d6d; background: rgba(255, 77, 109, .2); pointer-events: none; }
 .tp-sum { margin: 10px 0; padding: 10px 14px; border-radius: 10px; background: rgba(124, 92, 255, .12); }
 .tp-sum ul { list-style: none; margin: 6px 0 0; padding: 0; line-height: 1.7; }
+.mr-board { margin: 12px 0; padding: 14px 16px; border-radius: 12px; background: rgba(124, 92, 255, .12); }
+.mr-board ul { margin: 6px 0 8px 18px; padding: 0; line-height: 1.6; }
+.mr-mission { margin: 0; opacity: .8; }
+.mr-goal { margin: 4px 0 10px; font-size: 20px; font-weight: 700; }

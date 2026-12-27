@@ -17,6 +17,7 @@ PS Remote Play is Sony's own app. It shows your PS5 in a window on your PC.
 2. Plug your DualSense into the PC with a USB cable.
 3. Sign in with the same account as on your PS5, and play.
 
+All the steps, one by one: [Connect your PS5 or Switch](console-setup-guide.md).
 Help from Sony: [Remote Play on PC and Mac](https://www.playstation.com/en-us/support/games/playstation-remote-play-on-pc-and-mac/).
 Not every game works with it. Look for "Remote Play supported" on the game's store page, like on
 [the GTA VI page](https://www.playstation.com/en-us/GTAVIfeatures/).

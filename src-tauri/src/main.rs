@@ -5107,7 +5107,7 @@ fn premium_route_allowed(method: &str, path: &str) -> bool {
         ("GET", ["ollabridge", "models"]) => true,
         // Capture card chosen in Settings.
         ("GET", ["capture", "devices"]) | ("GET", ["capture", "selected"]) => true,
-        ("POST", ["capture", "select"]) | ("POST", ["capture", "test"]) => true,
+        ("POST", ["capture", "select"]) | ("POST", ["capture", "test"]) | ("POST", ["capture", "screenshot"]) => true,
         // Labeling: collect frames, label a held-out test set by hand.
         ("GET", ["label", "presets"]) | ("GET", ["label", "datasets"]) => true,
         ("POST", ["label", "collect"]) | ("GET", ["label", "collect"]) | ("POST", ["label", "stop"]) => true,
@@ -5129,6 +5129,7 @@ fn premium_route_allowed(method: &str, path: &str) -> bool {
         ("GET", ["play", "teach", "status"]) | ("GET", ["play", "teach", "library"]) => true,
         ("POST", ["play", "teach", "record"]) | ("POST", ["play", "teach", "test"]) | ("POST", ["play", "teach", "stop"]) => true,
         ("POST", ["play", "teach", "run"]) => true, // your own taught AI presses W A S D / Space in your game window
+        ("GET", ["mission", "status"]) | ("POST", ["mission", "start"]) | ("POST", ["mission", "stop"]) => true, // reads the goal from the screen, presses nothing
         ("POST", ["play", "teach", "bar"]) => true, // where the health bar is (looks only)
         ("POST", ["play", "teach", "mmo_plan"]) | ("POST", ["play", "teach", "mmo_train"]) => true, // MMORPG trainer (plan-hash approved)
         ("POST", ["play", "teach", "cancel"]) | ("POST", ["play", "teach", "delete"]) => true, // stop a training; delete your own recording or AI
@@ -7647,6 +7648,10 @@ mod tests {
         assert!(premium_route_allowed("POST", "/premium/play/teach/test"));
         assert!(premium_route_allowed("POST", "/premium/play/teach/stop"));
         assert!(premium_route_allowed("POST", "/premium/play/teach/run"));
+        assert!(premium_route_allowed("POST", "/premium/capture/screenshot"));
+        assert!(premium_route_allowed("GET", "/premium/mission/status"));
+        assert!(premium_route_allowed("POST", "/premium/mission/start"));
+        assert!(!premium_route_allowed("GET", "/premium/mission/start"));
         assert!(premium_route_allowed("POST", "/premium/play/teach/bar"));
         assert!(!premium_route_allowed("GET", "/premium/play/teach/bar"));
         assert!(premium_route_allowed("POST", "/premium/play/teach/mmo_plan"));
