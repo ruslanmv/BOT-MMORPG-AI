@@ -71,3 +71,12 @@ that is about 0.2 s old. Shadow mode must be tested with that delay, or it looks
 
 The limits in step 2 were fixed on 2026-12-27 before the first training (`passed` in `devtools/drive/drive_net.py`). "Same as a moment ago" was dropped as a comparison: it is nearly always right within a turn, so the start of a turn is judged instead. Copying a player is known to look good in step 2 and still drift off the road in step 7: lessons
 must include small mistakes and their corrections.
+
+## Results
+
+| Date | Learned from | Checked on | Turns | Side right | Same side always | Turn starts right | Same side always | Steer error | Always straight |
+|---|---|---|---|---|---|---|---|---|---|
+| 2026-12-27 | first 4/5 of the driving in lesson 1 (night, 8 min, 3,467 moments) | its last fifth (880 moments) | 130 | 0.62 | 0.57 | 0.67 (79) | 0.54 | 0.153 | 0.101 |
+
+First look only, not the test of step 2: one lesson, and the check is the end of the same drive. It learned a little about the side of a turn, but its steering
+error is worse than never steering, and its training error kept falling while the check stayed weak: it learns this one drive by heart. More lessons come first.
