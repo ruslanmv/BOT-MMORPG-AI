@@ -197,11 +197,11 @@ def test_a_target_beyond_water_is_never_chosen_and_land_is_used_without_a_road()
     )  # a given-up target is avoided, another is found
 
 
-def _guard(monkeypatch, hp, hud, crop):
+def _guard(monkeypatch, hp, hud, crop, ref="walking keys"):
     monkeypatch.setattr(e, "health", lambda full, cal: next(hp))
     monkeypatch.setattr(e, "normal", lambda full, ref: next(hud))
     cal = type("Cal", (), {"crop": lambda self, full: crop})()
-    return e.Guard(None, cal, 90, None, 1.0)
+    return e.Guard(None, cal, 90, ref, 1.0)
 
 
 def test_the_walk_ends_at_once_near_water_and_after_two_pictures_of_trouble(
@@ -220,3 +220,26 @@ def test_the_walk_ends_at_once_near_water_and_after_two_pictures_of_trouble(
         _guard(monkeypatch, iter([1.0]), iter([1.0]), lake).judge(None)
         == "water close by"
     )
+
+
+def test_leaving_a_rock_is_watched_for_water_and_health_but_not_for_the_walking_keys(
+    monkeypatch,
+):
+    land = np.full((192, 192, 3), (40, 110, 100), np.uint8)
+    g = _guard(monkeypatch, iter([1.0, 1.0, 0.8, 0.8]), iter([]), land, ref=None)
+    assert [g.judge(None) for _ in range(4)] == ["", "", "", "health went down"]
+
+
+def test_every_walk_of_the_explorer_is_watched():
+    """2026-12-27: two short walks (a step back, leaving a rock) had no check while the keys were held."""
+    import ast
+
+    calls = [
+        c
+        for c in ast.walk(ast.parse(Path(e.__file__).read_text(encoding="utf-8")))
+        if isinstance(c, ast.Call)
+        and getattr(c.func, "id", "") == "send"
+        and getattr(c.args[0], "value", "") == "hold"
+    ]
+    assert len(calls) >= 3
+    assert all("watch" in {k.arg for k in c.keywords} for c in calls)
