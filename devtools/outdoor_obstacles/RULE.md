@@ -62,3 +62,17 @@ worlds would give about 74 % and 7 %. Hindsight is no result.
 The same two networks, nothing trained again. The limit now comes from the ten choosing worlds and the twelve used test worlds together, aimed at 7 % (0.570, file sha256
 `825d3af2a0d4d3f37f6fb1f7657ed8fd88920c2227155ff76f3ce43b80ff279a`). **New worlds 65001-65024**, twice as many so that chance weighs less, once, with the same three limits. If it fails,
 these networks get no third test. If it passes, the first failure is told with it.
+
+### Result of the second test: PASSED (2026-12-27, worlds 65001-65024)
+| | Needed | First test (failed) | **Second test** (1,843 pictures, 478 not open) |
+|---|---|---|---|
+| Not open ways recognised | at least 70 % | 82 % | **75.7 %** |
+| Open ways called not open | at most 10 % | 11.5 % | **7.5 %** |
+| Right answers, against always "open" | more | 86.9 % against 74.5 % | **88.2 % against 74.1 %** |
+
+Blocked 73 %, water 87 %. AUC 0.940; without the picture 0.519. Per world: `docs/outdoor-obstacles-results/test-2.json`. The first start of this test ran into a time
+limit of the shell before it wrote or showed anything; the same command was started again.
+
+**What it does not say:** this is Luanti, not Genshin. One of four closed ways is missed. Worlds differ a lot: in 65013 (dense hills) 39 % of the open ways were called closed.
+So it may advise the explorer (prefer another way), never replace its "stuck", water and wall checks. For Genshin it must learn from the PC's own `tries.py` pictures, with a new
+rule and test. Wherever the pass is told, the first failure is told too.
