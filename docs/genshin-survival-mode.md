@@ -66,6 +66,22 @@ One run, 2026-12-27, 100 made-up walks: **passed** (rule 1 yes, rule 2 yes, rule
 
 Single player only, only on the owner's PC. The game's rules forbid bots, so the account can be banned; that stays the owner's decision.
 
+### Hit while fighting is off: walk away first
+
+Built 2026-12-27 because the owner asked for it (`devtools/survival/leave.py`, always on in the walking explorer). Before, the run
+stopped and the character stood beside the enemy. Now, after a loss of more than 5% seen on two looks:
+
+1. It runs away from every enemy bar in sight. With none in sight it goes back along its own trail. Never into water or a known wall.
+2. It keeps one way as long as that way is good, because every turn lets the enemy catch up.
+3. After about 20 minimap pixels (10 seconds) it stands and watches for 4 seconds. Hit or followed again, it goes on, 40 seconds at most.
+4. **The run always ends afterwards**, and a person looks. It never attacks, heals or opens anything.
+
+It ends at once when the health cannot be read, another character came in, or the walking screen does not come back.
+
+**Made-up chases** (one enemy, 60% or 90% as fast as the player, gives up after a while): 20 of 20 on new worlds got away with 80-90%
+health. Standing still, all 10 of 10 lost everything within 15 seconds. **Not tried in Genshin.** Not covered: enemies as fast as the
+player, archers, groups that surround it, and the older step explorer, which still just stops.
+
 ### How the PC session records meeting reviews
 
 Only the owner or PC session can judge the private evidence. On that PC, compare the local recording with
