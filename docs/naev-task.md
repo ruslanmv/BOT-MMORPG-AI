@@ -36,3 +36,16 @@ flies exactly like the rule. `train.py` changes the numbers a little, lets each 
 
     python devtools/naev/arena.py --a duelist --b empire_norun --seeds 1-8 --load vulcan --speed 6 --fps 1000
     python devtools/naev/train.py --out .dev-data/naev/p1
+
+## Practice, and the choice (2026-12-27)
+44 rounds of 108 duels each, about 65 minutes on 4 processor cores. Won in practice: 57 % in round 1, 96 % in rounds 33-40.
+On the duels set aside for choosing (seeds 8001-8040, never used in practice):
+
+| Pilot in our seat | Won | Lost | Both down | Nobody down |
+|---|---|---|---|---|
+| **With practice** | **40** | 0 | 0 | 0 |
+| Without practice | 33 | 0 | 7 | 0 |
+| The game's own pilot | 0 | 0 | 0 | 40 |
+
+## Frozen for the final
+`pilot.json` `2f71fc3aab3b3218`, `pilot_duelist.lua` `cd2e55aac88bed69`, `duel_start.lua` `8d56fd4989d86cd7` (sha256, first 16). Written down before the final was started.
