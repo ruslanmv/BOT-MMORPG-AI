@@ -475,7 +475,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     s["survival"] = guard.count | {"fighting": guard.fighting}
     s["prompts_seen"], s["taken"] = prompts, taken
     if looks:
-        s["looks"] = looks.close()
+        s["chest_looks"] = looks.close()
     s["routes_out"] = {
         "taken": way_out.taken,
         "arrived": way_out.arrived,

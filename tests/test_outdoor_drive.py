@@ -240,10 +240,10 @@ def test_looks_for_the_chest_detector_are_kept_only_when_asked_for(
     _, s = _run(out, 1, 20, looks=80.0)
     rows = [json.loads(x) for x in (out / "looks" / "looks.jsonl").read_text().splitlines()]  # fmt: skip
     chests = [r for r in rows if r["label"] == "chest"]
-    assert len(chests) == s["looks"]["chest"] >= 5
+    assert len(chests) == s["chest_looks"]["chest"] >= 5
     assert all((out / "looks" / r["file"]).exists() for r in rows)
     assert all(0.3 < r["x"] < 0.7 for r in chests)  # it walked straight to it
     seen[0] = 0
     (tmp_path / "plain").mkdir()
     _, s = _run(tmp_path / "plain", 1, 8)
-    assert "looks" not in s and not (tmp_path / "plain" / "looks").exists()
+    assert "chest_looks" not in s and not (tmp_path / "plain" / "looks").exists()
