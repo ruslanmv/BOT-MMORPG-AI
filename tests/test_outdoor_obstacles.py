@@ -167,6 +167,7 @@ def test_the_network_gives_three_ways_and_the_numbers_are_right():
     p, shut = np.array([0.9, 0.8, 0.2, 0.1, 0.7]), np.array([1, 1, 0, 0, 0])
     n = we.numbers(p, shut, 0.5)
     assert (n["not_open_found"], n["open_called_not_open"], n["right"], n["auc"]) == (1.0, 0.333, 0.8, 1.0)  # fmt: skip
+    assert we.numbers(np.full(5, 0.3), shut, 1.0)["auc"] == 0.5  # knows nothing
     x = torch.zeros((40, 3, we.H, we.W), dtype=torch.uint8)
     x[..., : we.W // 2] = 200  # bright on the left; the way walked is left
     xx, way = we.varied(x, torch.zeros(40, dtype=torch.long), torch.Generator().manual_seed(1))  # fmt: skip

@@ -105,8 +105,10 @@ def limit_for(p, shut, alarms: float = FALSE_ALARMS) -> float:
 def numbers(p, shut, limit: float) -> dict:
     said = p > limit
     a, b = shut == 1, shut == 0
-    order = np.argsort(np.argsort(p))
-    auc = (order[a].sum() - a.sum() * (a.sum() - 1) / 2) / max(1, a.sum() * b.sum())
+    pairs = p[a][:, None] - p[b][None]
+    auc = (float((pairs > 0).sum()) + 0.5 * float((pairs == 0).sum())) / max(
+        1, pairs.size
+    )
     return {
         "pictures": len(p),
         "not_open": int(a.sum()),
@@ -129,6 +131,11 @@ def train(a) -> None:
     steps = a.epochs * (len(x) // a.batch)
     opt = torch.optim.AdamW(groups, weight_decay=0.02)
     plan = torch.optim.lr_scheduler.OneCycleLR(opt, [a.lr / 5, a.lr], total_steps=steps)
+    # the answer of somebody who never sees the picture: how often each way was not open in training
+    blind = [
+        float(shut[way == k].mean()) if (way == k).any() else 0.0
+        for k in range(len(WAYS))
+    ]
     heavy = float((shut == 0).sum() / max(1, shut.sum()))
     best, out = -1.0, Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -145,21 +152,21 @@ def train(a) -> None:
             loss.backward()
             opt.step()
             plan.step()
-            total += float(loss)
+            total += loss.item()
         p = judge(m, cx, cw)
         limit = limit_for(p, cs.numpy())
         n = numbers(p, cs.numpy(), limit)
         print(json.dumps({"epoch": e, "loss": round(total / (len(x) // a.batch), 3), **n, "s": round(time.time() - t)}), flush=True)  # fmt: skip
         if n["auc"] > best:
             best = n["auc"]
-            torch.save({"state": m.state_dict(), "limit": limit, "choose": n, "settings": vars(a) | {"what": None}}, out / "way_eyes.pt")  # fmt: skip
+            torch.save({"state": m.state_dict(), "limit": limit, "choose": n, "blind": blind, "settings": vars(a) | {"what": None}}, out / "way_eyes.pt")  # fmt: skip
 
 
 def load(weights):
     d = torch.load(weights, map_location="cpu", weights_only=True)
     m = WayEyes()
     m.load_state_dict(d["state"])
-    return m.eval(), d["limit"]
+    return m.eval(), d["limit"], d["blind"]
 
 
 def split(p, shut, limit: float, key) -> dict:
@@ -170,7 +177,7 @@ def test(a) -> None:
     out = Path(a.out)
     if out.exists():
         raise SystemExit(f"{out} is already there: the test is played once")
-    m, limit = load(a.weights)
+    m, limit, blind = load(a.weights)
     x, way, shut, rows = pictures(a.data, a.worlds)
     p, s = judge(m, x, way), shut.numpy()
     n = numbers(p, s, limit)
@@ -180,11 +187,19 @@ def test(a) -> None:
         "open_called_not_open <= 0.10": n["open_called_not_open"] <= 0.10,
         "better than always open": n["right"] > n["always_open_right"],
     }
-    r = {"all": n, "limit": limit, "rules": passed, "counts": n["not_open"] >= 150, "PASS": all(passed.values()) and n["not_open"] >= 150,
+    r = {"all": n, "auc_without_the_picture": numbers(np.array(blind)[way.numpy()], s, 1.0)["auc"], "limit": limit, "rules": passed, "counts": n["not_open"] >= 150, "PASS": all(passed.values()) and n["not_open"] >= 150,
          "worlds": split(p, s, limit, world), "ways": split(p, s, limit, np.array([r["rel"] for r in rows])), "labels": split(p, s, limit, np.array([r["label"] for r in rows])),
          "weights_sha256": hashlib.sha256(Path(a.weights).read_bytes()).hexdigest()}  # fmt: skip
     out.write_text(json.dumps(r, indent=1))
-    print(json.dumps({k: r[k] for k in ("all", "rules", "counts", "PASS")}, indent=1))
+    print(
+        json.dumps(
+            {
+                k: r[k]
+                for k in ("all", "auc_without_the_picture", "rules", "counts", "PASS")
+            },
+            indent=1,
+        )
+    )
 
 
 def main() -> None:
