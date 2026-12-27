@@ -20,7 +20,7 @@ The owner asked for this on 2026-12-27, so that no two sessions build the same t
 | **Obstacle detector 1: free labels from the walk, checker** | **Studio** | **done and tested in the pretend world, 2026-12-27** | `outdoor-map-review`, folder `devtools/outdoor_obstacles/` |
 | Obstacle detector 2: one call in the walking explorer that hands over each look | BOT | built in: `drive_explore.py --tries AREA`, off unless asked for | `feature/outdoor-tries` |
 | Obstacle detector 3: collect at least 1,000 labelled pictures from 5 areas | PC | proposed, after a safe live run | stays on the PC |
-| Obstacle detector 4: training and test scripts | Studio | proposed | - |
+| Obstacle detector 4: training and test scripts, tried on Luanti land first ([rule](../devtools/outdoor_obstacles/RULE.md)) | Studio | started 2026-12-27, recording | `outdoor-map-review` |
 | Obstacle detector 5: use it when choosing a way | BOT | proposed | - |
 | **Enemy detector 1: health bars by colour, small network, honest check** | **BOT** | **built, tested on made-up pictures 2026-12-27; never tried on a game picture** | `feature/outdoor-walk`, folder `devtools/enemy_eyes/` |
 | Enemy detector 2: check the bar settings on 100 pictures, collect and mark pictures from 8 places, train on the GPU | PC | proposed, after a safe live run | stays on the PC, how: `devtools/enemy_eyes/README.md` |
@@ -28,6 +28,8 @@ The owner asked for this on 2026-12-27, so that no two sessions build the same t
 | Picking up drops and herbs: see the F panel, sort examples, later press F on items only | PC | collects panel pictures; opens chests only with `--chests` and a passed `prompts.py check` | [AUTOLOOT.md](../devtools/outdoor_map/AUTOLOOT.md) |
 | Healing with the team's healer | PC (built), BOT (safety) | worked once in the game (34% to 75%) | `--healer`, in `devtools/survival/live.py` |
 | Survival mode, watching only: write down what it would do in 50 real meetings | PC | proposed, after enemy detector 2 | stays on the PC |
+| **Loot finder: what exists, where, when it is back; private spots; when a chest may be opened** | **Studio** | **built and tested 2026-12-27, not connected to the game** | `outdoor-map-review`, folder [`devtools/genshin_finder/`](../devtools/genshin_finder/README.md) |
+| Loot finder: three lines in the connector; the explorer notes its finds; chest rule in the pick-up design | BOT | proposed | - |
 | Tree, plant and chest detector, picking up | Studio | later, after the obstacle detector | - |
 | Caves with the maze memory | BOT | later | - |
 
@@ -36,7 +38,7 @@ The owner asked for this on 2026-12-27, so that no two sessions build the same t
 | Owner | Files |
 |---|---|
 | BOT | `devtools/enemy_eyes/`, `devtools/survival/`, `devtools/outdoor_map/` except the two lines below, `devtools/pc_control/`, the connector |
-| Studio | `devtools/outdoor_map/pretend.py`, `tests/test_outdoor_pretend.py`, `devtools/outdoor_obstacles/`, `tests/test_outdoor_obstacles.py` |
+| Studio | `devtools/outdoor_map/pretend.py`, `tests/test_outdoor_pretend.py`, `devtools/outdoor_obstacles/`, `tests/test_outdoor_obstacles.py`, `devtools/genshin_finder/`, `tests/test_genshin_finder.py` |
 | PC | what it is asked to do live; changes to code go through BOT |
 
 **Areas of the pretend world:** 1-240, 241-361 and 401-510 are used up for tuning. 9001-9010 belong to the BOT session's scored test: do not open them.

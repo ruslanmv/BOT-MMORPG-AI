@@ -155,3 +155,31 @@ def test_the_checker_counts_and_finds_broken_files(tmp_path):
     assert (tmp_path / "sheet.jpg").stat().st_size > 1000
     Path(rows[0]["path"]).write_bytes(b"x")
     assert check.report(rows)["broken"] == [rows[0]["path"]]
+
+
+def test_the_network_gives_three_ways_and_the_numbers_are_right():
+    torch = pytest.importorskip("torch")
+    pytest.importorskip("torchvision")
+    import way_eyes as we
+
+    m = we.WayEyes().eval()
+    assert m(torch.zeros((2, 3, we.H, we.W), dtype=torch.uint8)).shape == (2, 3)
+    p, shut = np.array([0.9, 0.8, 0.2, 0.1, 0.7]), np.array([1, 1, 0, 0, 0])
+    n = we.numbers(p, shut, 0.5)
+    assert (n["not_open_found"], n["open_called_not_open"], n["right"], n["auc"]) == (1.0, 0.333, 0.8, 1.0)  # fmt: skip
+    assert we.numbers(np.full(5, 0.3), shut, 1.0)["auc"] == 0.5  # knows nothing
+    x = torch.zeros((40, 3, we.H, we.W), dtype=torch.uint8)
+    x[..., : we.W // 2] = 200  # bright on the left; the way walked is left
+    xx, way = we.varied(x, torch.zeros(40, dtype=torch.long), torch.Generator().manual_seed(1))  # fmt: skip
+    left = xx[..., : we.W // 2].mean((1, 2, 3)) > xx[..., we.W // 2 :].mean((1, 2, 3))
+    assert ((way == 0) == left).all() and 5 < int(left.sum()) < 35  # mirrored together
+
+
+def test_training_refuses_worlds_that_are_not_complete(tmp_path):
+    pytest.importorskip("torch")
+    import way_eyes as we
+
+    (tmp_path / "1").mkdir()
+    (tmp_path / "1" / "done.json").write_text("{}")
+    with pytest.raises(SystemExit, match="2"):
+        we.folders(tmp_path, "1-2")
