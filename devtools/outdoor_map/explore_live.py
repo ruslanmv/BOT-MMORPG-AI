@@ -265,9 +265,20 @@ def escape_way(crop, tried) -> int:
 
 
 def choose(
-    crop, pos, cov: memory.Coverage, cam: int, last_way, aim, stuck: dict, walls
+    crop,
+    pos,
+    cov: memory.Coverage,
+    cam: int,
+    last_way,
+    aim,
+    stuck: dict,
+    walls,
+    boxed: bool = False,
 ) -> tuple | None:
-    """The best compass way and its keys, or None when every way has water close by."""
+    """The best compass way and its keys, or None when every way has water close by. ``boxed``: nothing new for a while,
+    so roads and the far aim count three times as much (2026-12-27: walking 450 pixels over known ground between a lake
+    and cliffs found 2 new squares a minute; roads lead out of such places)."""
+    road_w, aim_w = (6.0, 4.5) if boxed else (2.0, 1.5)
     best = None
     for way in WAYS:
         road, water = look_ahead(crop, way)
@@ -284,9 +295,9 @@ def choose(
         keep = (
             0.6 if turn == 0 else (-4.0 if turn >= 135 else 0.0)
         )  # keep going; never straight back (it swung 90/270)
-        toward = 1.5 * math.cos(math.radians(way - aim)) if aim is not None else 0.0
+        toward = aim_w * math.cos(math.radians(way - aim)) if aim is not None else 0.0
         score = (
-            road * 2
+            road * road_w
             + 2.0 * new
             + keep
             + toward
