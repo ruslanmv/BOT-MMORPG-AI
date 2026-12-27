@@ -69,6 +69,10 @@ class World:
         )  # the true place after every step (never shown to the explorer)
         self.rocks = [(p, float(s)) for p, s in zip(r.uniform(150, SIZE - 150, (rocks, 2)), r.uniform(4, 11, rocks)) if np.hypot(*(p - self.pos)) > s + 4]  # fmt: skip
         self.cam, self.swim, self.sent = 0.0, False, []
+        self.swam, self.let_go = (
+            0,
+            [],
+        )  # tenths of a second in water; why the keys were let go
 
     def crop(self, _full=None):
         x, y = np.round(self.pos).astype(int)
@@ -88,33 +92,63 @@ class World:
     def free(self, p) -> bool:
         return all(np.hypot(*(p - c)) > s for c, s in self.rocks)
 
-    def send(self, what, **k):
+    def send(self, what, watch=None, **k):
+        """The helper: walks while the keys are held. ``watch`` is asked every 0.3 s, as in the real one; a reason lets go."""
         self.sent.append((what, k))
+        let_go, walked = "", 0.0
         if what == "hold":
             way = math.radians(NAMES[k["keys"]] + self.cam)
-            for _ in range(int(k["seconds"] / 0.1)):
+            for n in range(int(k["seconds"] / 0.1)):
                 p = self.pos + np.array([math.sin(way), -math.cos(way)]) * SPEED * 0.1
                 if self.free(p) and p.min() > 120 and p.max() < SIZE - 120:
                     self.pos = p
+                self.swim = self.wet(self.pos)
+                self.swam += self.swim
+                walked += 0.1
+                if watch is not None and n % 3 == 2:
+                    t = self.t
+                    let_go = watch() or ""
+                    self.t = t  # it looks while walking: no extra time
+                    if let_go:
+                        self.let_go.append(let_go)
+                        break
             if "walk " in k.get("why", ""):
                 self.track.append(self.pos.copy())
-            self.t += k["seconds"]
+            self.t += walked
             self.cam = (
                 self.cam + self.r.uniform(-12, 12)
             ) % 360  # the camera turns a little by itself
-            self.swim = bool(self.water[tuple(np.round(self.pos).astype(int)[::-1])])
-        return {"ok": True}
+        return {"ok": True, "let_go": let_go}
+
+    def wet(self, p) -> bool:
+        return bool(self.water[tuple(np.round(p).astype(int)[::-1])])
 
 
-def run(world: World, out: Path, steps: int = 40, memory=None):
-    """The real explorer in this world. Returns its summary; steps.jsonl and the memory files land where they always do."""
+def run(
+    world: World,
+    out: Path,
+    steps: int = 40,
+    memory=None,
+    wrong: float = 0.0,
+    offset: float = 0.0,
+):
+    """The real explorer in this world. Returns its summary; steps.jsonl and the memory files land where they always do.
+    ``wrong``: this share of the camera readings is 20 to 60 degrees off, to either side. ``offset``: every reading is off by this."""
     import explore_live as e
+
+    real, dice = e.heading, np.random.default_rng(77)
+
+    def heading(crop):
+        off = offset
+        if dice.random() < wrong:
+            off += float(dice.uniform(20, 60)) * (1 if dice.random() < 0.5 else -1)
+        return int(real(crop) + off) % 360
 
     class Stream:
         def __init__(self, *_):
             pass
 
-        def latest(self):
+        def latest(self, fresh=True, timeout=3.0):
             world.t += 0.4  # each look costs time
             full = np.zeros((1080, 1920, 3), np.uint8)
             full[930:1070, 1660:1900] = 0 if world.swim else SKILL
@@ -146,9 +180,9 @@ def run(world: World, out: Path, steps: int = 40, memory=None):
         hold=1.5,
         out=out,
     )
-    with mock.patch.dict(sys.modules, {"host": host, "live_record": rec}), mock.patch.object(e, "time", clock), mock.patch("builtins.print", lambda *a, **_: said.append(a[0])):  # fmt: skip
+    with mock.patch.dict(sys.modules, {"host": host, "live_record": rec}), mock.patch.object(e, "time", clock), mock.patch.object(e, "heading", heading), mock.patch("builtins.print", lambda *a, **_: said.append(a[0])):  # fmt: skip
         e.explore(args, cal)
-    s = json.loads(said[-1])
+    s = json.loads(said[-1]) | {"seconds_in_water": round(world.swam / 10, 1), "let_go": len(world.let_go), "why": sorted(set(world.let_go))}  # fmt: skip
     rows = [json.loads(x) for x in (out / "steps.jsonl").read_text().splitlines()]
     known = [r for r in rows if r["moved_px"] is not None]
     if (
@@ -164,16 +198,25 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--worlds", default="1-8")
     ap.add_argument("--steps", type=int, default=40)
+    ap.add_argument(
+        "--wrong",
+        type=float,
+        default=0.0,
+        help="share of camera readings 20-60 degrees off",
+    )
+    ap.add_argument(
+        "--offset", type=float, default=0.0, help="every camera reading is off by this"
+    )
     a = ap.parse_args()
     lo, hi = (int(v) for v in a.worlds.split("-"))
     rows = []
     for w in range(lo, hi + 1):
         with tempfile.TemporaryDirectory() as d:
-            s = run(World(w), Path(d), a.steps)
+            s = run(World(w), Path(d), a.steps, wrong=a.wrong, offset=a.offset)
         rows.append(s)
-        print(json.dumps({"world": w, **{k: s[k] for k in ("stopped", "steps", "minutes", "walked_px", "farthest_px", "new_squares", "squares_per_minute", "repeat_share", "place_error_px") if k in s}}), flush=True)  # fmt: skip
+        print(json.dumps({"world": w, **{k: s[k] for k in ("stopped", "steps", "minutes", "walked_px", "farthest_px", "new_squares", "squares_per_minute", "repeat_share", "place_error_px", "seconds_in_water", "let_go", "why") if k in s}}), flush=True)  # fmt: skip
     lost = sum("lost" in r["stopped"] for r in rows)
-    print(json.dumps({"worlds": len(rows), "ended_lost": lost, "largest_place_error_px": max(r.get("place_error_px", 0) for r in rows), **{k: round(float(np.mean([r[k] for r in rows if k in r] or [0])), 2) for k in ("farthest_px", "new_squares", "squares_per_minute", "repeat_share", "place_error_px")}}))  # fmt: skip
+    print(json.dumps({"worlds": len(rows), "ended_lost": lost, "largest_place_error_px": max(r.get("place_error_px", 0) for r in rows), **{k: round(float(np.mean([r[k] for r in rows if k in r] or [0])), 2) for k in ("farthest_px", "new_squares", "squares_per_minute", "repeat_share", "place_error_px", "seconds_in_water", "let_go")}}))  # fmt: skip
 
 
 if __name__ == "__main__":

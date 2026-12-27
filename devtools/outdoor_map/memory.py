@@ -83,6 +83,30 @@ class Localizer:
         return loc
 
 
+class Compass:
+    """Is the camera reading right? Every sure step tells: the keys should have led one way, the minimap shows the way really
+    walked. When the last steps agree on the same difference, the reading is corrected by it; when they do not, it is left alone.
+    (2026-12-27: with a reading 90 degrees off the explorer walks as much as ever but stays close to its start.)"""
+
+    def __init__(
+        self, last: int = 5, need: int = 3, agree: float = 0.9, small: float = 12.0
+    ):
+        self.last, self.need, self.agree, self.small = last, need, agree, small
+        self.off: list = []
+
+    def add(self, key_way: float, camera: float, went: float) -> None:
+        """``key_way``: the way of the keys, from straight ahead. ``camera``: as read, without the correction."""
+        self.off = (self.off + [math.radians(went - key_way - camera)])[-self.last :]
+
+    def fix(self) -> int:
+        """Degrees to add to the camera reading; 0 when it is right or the steps do not agree."""
+        if len(self.off) < self.need:
+            return 0
+        x, y = np.mean(np.cos(self.off)), np.mean(np.sin(self.off))
+        d = math.degrees(math.atan2(y, x))
+        return round(d) if math.hypot(x, y) >= self.agree and abs(d) > self.small else 0
+
+
 class Coverage:
     """Squares of the map the character walked through (the line between two places counts, not only its ends)."""
 

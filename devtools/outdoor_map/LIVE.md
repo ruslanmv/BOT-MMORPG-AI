@@ -83,6 +83,18 @@ faster in the real game, try sprinting on a clear road (watch the stamina), not 
 **Still open:** 10 of 40 made-up runs end as "lost" although the right move was usually found, with too few agreeing points (14 are needed). The made-up ground has few
 details, so this may be its fault. Please write down the points and agreeing points when a real run is lost; only then change that limit.
 
+**A wrong camera reading (2026-12-27, pretend world, 40 fresh areas 201-240, 40 steps).** The live run that walked 107 pixels but stayed within 27 could come from this:
+
+| Camera reading | Farthest from the start, before | with `memory.Compass` | New squares, before / with |
+|---|---|---|---|
+| right | 208 | 208 | 35.9 / 35.9 |
+| 30 % of the readings 20-60 degrees off | 196 | 193 | 35.9 / 36.9 |
+| always 90 degrees off | 124 | 207 | 36.3 / 37.7 |
+
+`Compass` compares the way the keys should have led with the way really walked. When three or more of the last five steps agree on the same difference, the reading is
+corrected; a right reading is left alone. `steps.jsonl` shows it: `camera` as read, `camera_fix` the correction. **Not proven in the game.** To check it on a real run: if
+`went` differs from `way` by about the same angle in most steps, the reading was wrong. The guard was tried here too: it let go only near water, at most about once in ten runs.
+
 ## Later: a smart brain through OllaBridge (owner, 2026-12-27)
 The fast loop above needs no AI model: minimap, map, steps, keys and the safety checks run on the PC and cost nothing.
 A picture-reading model behind OllaBridge (Local first; Cloud only with the owner's yes, e.g. a Grok route) can answer the

@@ -381,12 +381,15 @@ def explore(a, cal) -> int:
         [],
     )
     climbs_to_target = lost_steps = 0
+    compass = memory.Compass()
     for step in range(a.steps):
         t0 = time.perf_counter()
         crop = cal.crop(full)
-        cam = heading(
-            crop
-        )  # the camera turns by itself while walking sideways: measured every step
+        read, fix = (
+            heading(crop),
+            compass.fix(),
+        )  # read every step: the camera turns by itself while walking sideways
+        cam = (read + fix) % 360
         # a target that does not come closer in 4 steps is given up and avoided for a while (it was behind water or rock)
         if (
             target is not None and target_age % 4 == 0
@@ -439,6 +442,8 @@ def explore(a, cal) -> int:
         seen_step = detect.judge_step(
             moved, hold, cv2.resize(before, (160, 90)), cv2.resize(full, (160, 90))
         )
+        if went is not None and moved > 2.5 and not seen_step["stuck"] and not r.get("let_go"):  # fmt: skip
+            compass.add(next(k for k, v in WAYS.items() if v == keys), read, went)
         if r.get("let_go") and hold < 1.0:  # hardly walked: says nothing about a wall
             seen_step |= {"stuck": False, "wall": False}
         stuck[way] = stuck.get(way, 0) + 1.5 if seen_step["stuck"] else 0
@@ -457,7 +462,7 @@ def explore(a, cal) -> int:
             for wy in list(stuck):
                 stuck[wy] = 0
         ms[-1] += (time.perf_counter() - t1) * 1000
-        row = {"step": step, "way": way, "camera": cam, "keys": keys, "went": went, "road": round(road, 2), "water": round(water, 2),
+        row = {"step": step, "way": way, "camera": read, "camera_fix": fix, "keys": keys, "went": went, "road": round(road, 2), "water": round(water, 2),
                "moved_px": None if moved is None else round(moved, 2), "at": [round(float(pos[0]), 1), round(float(pos[1]), 1)],
                "new_squares": new_cells, "squares": len(cov.cells), "loop": looping, "health": hp, "walking_hud": round(ok, 2),
                "target": None if target is None else [round(float(v), 1) for v in target], "detect": seen_step["why"], "let_go": r.get("let_go", "")}  # fmt: skip
@@ -472,7 +477,7 @@ def explore(a, cal) -> int:
                     out = (way + 180) % 360
                     if look_ahead(cal.crop(full), out)[1] > 0.2:
                         break  # never back into water
-                    r = send("hold", keys=WAYS[round(((out - heading(cal.crop(full))) % 360) / 45) * 45 % 360],
+                    r = send("hold", keys=WAYS[round(((out - heading(cal.crop(full)) - compass.fix()) % 360) / 45) * 45 % 360],
                              seconds=min(hold, 1.5), why="explore: a step back to known ground")  # fmt: skip
                     if not r.get("ok"):
                         break
@@ -508,7 +513,7 @@ def explore(a, cal) -> int:
                 crop = cal.crop(stream.latest())
                 out = escape_way(crop, tried)
                 tried.append(out)
-                send("hold", keys=WAYS[round(((out - heading(crop)) % 360) / 45) * 45 % 360], seconds=1.2,
+                send("hold", keys=WAYS[round(((out - heading(crop) - compass.fix()) % 360) / 45) * 45 % 360], seconds=1.2,
                      why=f"explore: leave the rock towards the road ({out} degrees)")  # fmt: skip
                 time.sleep(0.4)
                 full = stream.latest()

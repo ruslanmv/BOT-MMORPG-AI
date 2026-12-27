@@ -141,3 +141,25 @@ def test_saved_pictures_are_small_and_exact(tmp_path):
     assert np.array_equal(back.des, look.des) and back.des.dtype == np.float32
     with np.load(tmp_path / "m.npz", allow_pickle=False) as z:
         assert z["des"].dtype == np.uint8
+
+
+def test_a_wrong_camera_reading_is_noticed_and_corrected(tmp_path):
+    """Every reading is 90 degrees off: without the correction the explorer only walks around near its start."""
+    s = pretend.run(pretend.World(102), tmp_path / "o", steps=30, offset=90)
+    assert s["farthest_px"] > 120, s
+    assert abs(_rows(tmp_path / "o")[-1]["camera_fix"] + 90) <= 15
+
+
+def test_the_compass_leaves_a_right_or_unsure_reading_alone():
+    c = memory.Compass()
+    for went in (3, 357, 5, 354):  # small differences: eight key ways are never exact
+        c.add(0, 0, went)
+    assert c.fix() == 0
+    c = memory.Compass()
+    for went in (50, 310, 40, 300, 20):  # off, but every time another way
+        c.add(0, 0, went)
+    assert c.fix() == 0
+    c = memory.Compass()
+    for key, cam in ((0, 350), (90, 10), (45, 0)):  # 60 degrees off, also across north
+        c.add(key, cam, (key + cam + 60) % 360)
+    assert c.fix() == 60
