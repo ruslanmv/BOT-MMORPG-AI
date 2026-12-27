@@ -13,7 +13,7 @@ of the game (pictures, video, account) goes into Git or a message, only numbers.
    ```powershell
    Start-Process -Verb RunAs C:\workspace\BOT-MMORPG-AI\.venv\Scripts\python.exe -ArgumentList 'devtools\pc_control\host.py','serve','--exe','GenshinImpact.exe' -WorkingDirectory <checkout>
    ```
-   It stops on `host.py stop`, the Pause key, 20 quiet minutes, or when the game closes.
+   It only presses keys and moves the mouse; pictures are taken without administrator rights. It stops on `host.py stop`, the Pause key, 20 quiet minutes, or when the game closes.
 3. **Keyboard mode:** with a controller connected, the game shows controller hints and ignored our keys (2026-12-27).
    Unplug the controller and move the mouse in the game once: the hints turn into keys.
 
@@ -21,7 +21,7 @@ of the game (pictures, video, account) goes into Git or a message, only numbers.
 | Step | Command | What to check |
 |---|---|---|
 | Is the window there | `python devtools/pc_control/host.py send screenshot --out <png> --width 1920` | the game world, not a menu |
-| Calibrate | `calibrate.calibrate(full, hint="genshin_keyboard", status={"health": [...]})`, save `calibration.json`, show `overlay()` to the owner | the owner confirms circle and health box |
+| Calibrate | `calibrate.calibrate(full, hint="genshin_keyboard", status={"health": [...]})`, save `calibration.json`, show `overlay()` to the owner | the owner looks at the overlay, then types yes in their own PowerShell window: `python devtools/outdoor_map/calibrate.py confirm <json>` (no program can do it for them) |
 | Record | `live_record.py --calibration <json> --seconds 40 --out <folder>` | five pictures a second, all "ok" |
 | Explore | `explore_live.py --calibration <json> --steps 15 --out <folder>` | `steps.jsonl`: `went` close to `way`, health steady, `walking_hud` near 1 |
 | Map | `mapper.build(recording.frames(<folder>/recording), events)` | positions follow the walk, no jump |

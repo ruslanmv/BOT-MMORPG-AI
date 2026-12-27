@@ -63,3 +63,10 @@ def test_a_job_is_read_back_and_a_map_needs_a_finished_recording(srv):
     )
     with pytest.raises(srv.ToolError):
         srv.t_game_map({"job": d.name})
+
+
+def test_only_a_plain_program_name_goes_into_the_administrator_command(srv):
+    assert srv._plain_exe("GenshinImpact.exe") == "GenshinImpact.exe"
+    for bad in ("x.exe'; calc; '.exe", "..\\a.exe", "a.exe -x", "", "$(calc).exe"):
+        with pytest.raises(srv.ToolError):
+            srv._plain_exe(bad)

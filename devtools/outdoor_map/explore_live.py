@@ -216,7 +216,7 @@ def main(argv=None) -> int:
     )
     a = ap.parse_args(argv)
     cal = calibrate.Calibration.load(a.calibration)
-    cal.confirmed = True
+    cal.need_confirmed()
     if a.state:
         full = shot(a.state)
         crop = cal.crop(full)

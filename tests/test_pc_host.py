@@ -15,14 +15,41 @@ spec.loader.exec_module(h)
 
 
 def test_only_known_steps_and_short_holds():
-    assert set(h.STEPS) == {"screenshot", "key", "hold", "mouse", "move_window"}
+    assert set(h.STEPS) == {"key", "hold", "mouse", "move_window"}
     assert h.LONGEST_HOLD <= 5
 
 
 def test_send_refuses_when_the_helper_is_not_running(tmp_path, monkeypatch):
     monkeypatch.setattr(h, "QUEUE", tmp_path)
-    with pytest.raises(SystemExit):
-        h.send("screenshot")
+    for step in ("screenshot", "hold"):
+        with pytest.raises(SystemExit):
+            h.send(step)
+
+
+def test_a_picture_is_taken_by_the_session_and_never_by_the_administrator_helper(
+    tmp_path, monkeypatch
+):
+    """The helper used to write pictures as administrator to any path a step named, with the user's own search path."""
+    import control
+
+    monkeypatch.setattr(h, "QUEUE", tmp_path)
+    monkeypatch.setattr(h, "owner_switches", lambda: {})
+    monkeypatch.setattr(
+        control, "screenshot", lambda exe, out=None, width=0: {"exe": exe, "png": out}
+    )
+    (tmp_path / "ready.json").write_text(json.dumps({"exe": "Game.exe"}))
+    assert h.send("screenshot", out="a.png", width=1920) == {
+        "ok": True,
+        "exe": "Game.exe",
+        "png": "a.png",
+    }
+    assert not list(tmp_path.glob("*.step.json"))  # nothing was handed to the helper
+    assert (
+        "Path"
+        not in FILE.read_text(encoding="utf-8")
+        .split("def owner_switches")[1]
+        .split("def pause_pressed")[0]
+    )
 
 
 def test_send_writes_one_step_and_reads_the_answer(tmp_path, monkeypatch):

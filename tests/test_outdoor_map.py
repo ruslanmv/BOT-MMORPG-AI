@@ -100,6 +100,32 @@ def test_an_unconfirmed_or_resized_calibration_is_never_used():
         cal.crop(cv2.resize(full, (1920, 1080)))
 
 
+def test_only_a_person_at_the_keyboard_confirms_a_saved_calibration(
+    tmp_path, monkeypatch
+):
+    """The live programs used to set ``confirmed`` themselves, so the owner's look at the overlay was skipped."""
+    cal = calibrate.calibrate(
+        AREA.full(AREA.nodes[(1, 2)], 0.3, "lower", np.random.default_rng(1))
+    )
+    p = tmp_path / "c.json"
+    cal.save(p)
+    monkeypatch.setattr(sys.stdin, "isatty", lambda: False, raising=False)
+    assert (
+        calibrate.main(["confirm", str(p)]) == 1
+        and not calibrate.Calibration.load(p).confirmed
+    )
+    monkeypatch.setattr(
+        sys, "stdin", type("Keyboard", (), {"isatty": lambda self: True})()
+    )
+    for answer, code in (("no", 1), ("yes", 0)):
+        monkeypatch.setattr("builtins.input", lambda _="", a=answer: a)
+        assert calibrate.main(["confirm", str(p)]) == code
+    calibrate.Calibration.load(p).need_confirmed()
+    for f in ("explore_live.py", "live_record.py"):
+        code = (HERE / f).read_text(encoding="utf-8")
+        assert "confirmed = True" not in code and "need_confirmed()" in code
+
+
 # -- matching -------------------------------------------------------------------------------------------------------
 def test_turning_the_camera_in_place_is_not_a_move():
     rng, p = np.random.default_rng(2), AREA.nodes[(2, 1)]
