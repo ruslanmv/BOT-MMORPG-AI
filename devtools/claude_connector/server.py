@@ -2755,6 +2755,15 @@ def t_game_state(a: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def _game_running(d: Path) -> bool:
+    """A job runs while its process lives and it has not written its end (Windows gives a dead job's number to others)."""
+    log = d / "log.txt"
+    if log.exists() and '{"stopped"' in log.read_text(errors="replace"):
+        return False
+    pid = int((d / "pid").read_text() or 0) if (d / "pid").exists() else 0
+    return bool(pid and _alive(pid))
+
+
 @tool(
     "game_explore",
     "Let the character explore on its own in the background: short steps on the compass, roads and new places first, never "
@@ -2772,7 +2781,7 @@ def t_game_explore(a: dict[str, Any]) -> dict[str, Any]:
     if not _host_ready():
         raise ToolError("no game session: call game_session start first")
     for f in GAME_DIR.glob("explore-*/pid"):
-        if _alive(int(f.read_text() or 0)):
+        if _game_running(f.parent):
             raise ToolError(f"an exploration is still running: {f.parent.name}")
     job = f"explore-{time.strftime('%m%d%H%M%S')}"
     d = GAME_DIR / job
@@ -2796,7 +2805,6 @@ def t_game_job(a: dict[str, Any]) -> dict[str, Any]:
     if not d.exists():
         raise ToolError(f"no such job: {a.get('job')}")
     rows = [json.loads(x) for x in (d / "steps.jsonl").read_text().splitlines()] if (d / "steps.jsonl").exists() else []  # fmt: skip
-    pid = int((d / "pid").read_text() or 0) if (d / "pid").exists() else 0
     log = (
         (d / "log.txt").read_text(errors="replace").splitlines()
         if (d / "log.txt").exists()
@@ -2805,7 +2813,7 @@ def t_game_job(a: dict[str, Any]) -> dict[str, Any]:
     end = next(
         (json.loads(x) for x in reversed(log) if x.startswith('{"stopped"')), None
     )
-    return {"job": d.name, "running": bool(pid and _alive(pid)), "steps": len(rows),
+    return {"job": d.name, "running": _game_running(d), "steps": len(rows),
             "walked_px": round(sum(r.get("moved_px") or 0 for r in rows), 1), "last": rows[-5:], "end": end}  # fmt: skip
 
 
