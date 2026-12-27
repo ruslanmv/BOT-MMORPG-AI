@@ -4,7 +4,7 @@
  */
 (function () {
   "use strict";
-  const st = { mount: null, s: null, window: "", msg: "", timer: null };
+  const st = { mount: null, s: null, window: "", msg: "", online: false, timer: null };
   async function api(method, path, payload) {
     const t = window.__TAURI__;
     if (!t || !t.invoke) throw new Error("Desktop runtime not available");
@@ -44,7 +44,8 @@
   }
   async function send(what, body) {
     st.msg = "";
-    try { st.s = await api("POST", "/premium/mission/" + what, body); } catch (e) { st.msg = errText(e); }
+    st.online = false;
+    try { st.s = await api("POST", "/premium/mission/" + what, body); } catch (e) { st.msg = errText(e); st.online = /runs on the internet/.test(st.msg); }
     render(); refresh();
   }
   const link = (text, tab) => h("button", { type: "button", class: "tp-link", onclick: () => settings(tab) }, text);
@@ -67,9 +68,12 @@
     while (r.firstChild) r.removeChild(r.firstChild);
     const s = st.s; const put = (...k) => k.flat().forEach((x) => x && r.appendChild(x));
     put(h("h3", {}, "📜 Read the missions"), h("p", { class: "ms-dim" }, "Your AI looks at your game and tells you the goal and what people say. It only watches: it presses nothing."));
-    if (st.msg) put(h("p", { class: "ms-msg bad", role: "alert" }, st.msg));
-    if (!s) return;
+    if (!s) { if (st.msg) put(h("p", { class: "ms-msg bad", role: "alert" }, st.msg)); return; }
     const on = ON.includes(s.state), card = s.source && s.source.kind === "card";
+    const go = (online) => send("start", { window: card ? "" : (st.window || game()).trim(), minutes: 60, online });
+    if (st.online) put(h("div", { class: "mr-board", role: "alert" }, h("p", {}, "🌐 " + st.msg + " Pictures of your game would leave your PC, and it can cost money."),
+      h("div", { class: "ms-actions" }, h("button", { type: "button", class: "ms-btn", id: "mr-yes", onclick: () => go(true) }, "Send my pictures this time"), link("Choose a local AI", "ai-teacher"))));
+    else if (st.msg) put(h("p", { class: "ms-msg bad", role: "alert" }, st.msg));
     if (on) put(h("p", { class: s.state === "paused" ? "tp-fail" : "tp-pass" }, s.state === "paused" ? "⏸ " + s.why : s.state === "starting" || !s.pictures ? "👀 Looking at the first picture…" : "👀 Reading"));
     else {
       put(h("p", {}, card ? `🎥 Picture: ${s.source.name} ` : "🖥 Picture: your game window ", link("Change", "capture")));
@@ -80,8 +84,8 @@
     put(found(s));
     put(h("div", { class: "ms-actions" }, on
       ? h("button", { type: "button", class: "ms-btn ms-btn--stop", onclick: () => send("stop") }, "■ Stop")
-      : h("button", { type: "button", class: "ms-btn ms-btn--primary", disabled: !s.model, onclick: () => send("start", { window: card ? "" : (st.window || game()).trim(), minutes: 60 }) }, "👀 Start reading")));
-    put(h("p", { class: "ms-dim" }, "It can misread. Your pictures stay on this PC and are not saved."));
+      : h("button", { type: "button", class: "ms-btn ms-btn--primary", disabled: !s.model, onclick: () => go(false) }, "👀 Start reading")));
+    put(h("p", { class: "ms-dim" }, on && s.online ? "🌐 It can misread. Your pictures go to an AI on the internet right now." : "It can misread. With a local AI your pictures stay on this PC and are not saved."));
   }
   window.missionReader = { mount: (el) => { st.mount = el; render(); refresh(); } };
 })();
