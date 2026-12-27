@@ -153,16 +153,22 @@ class Areas:
         )
 
 
-def go(send, shot, icons, areas: Areas, walking, sleep, wait_s=30.0) -> dict:
+def go(
+    send, shot, icons, areas: Areas, walking, sleep, wait_s=30.0, stuck=False
+) -> dict:
     """Open the map, pick a waypoint, teleport, wait for the walking screen. ``shot()`` returns a fresh game picture,
     ``walking(img)`` says whether the normal walking screen is back. Returns {"ok": bool, "why": str, "walking": bool, ...};
-    without ``walking`` the run must end: no walking key may go into a map, a menu or a loading screen."""
+    without ``walking`` the run must end: no walking key may go into a map, a menu or a loading screen. ``stuck``: she hangs
+    on a rock, so there is no walking screen to come back to: Escape is pressed only while the map itself is seen."""
 
     def back(why):
         # one Escape at a time: once the map is closed, the next one would open the game's menu
         for _ in range(3):
-            if walking(shot()):
+            seen = shot()
+            if walking(seen):
                 return {"ok": False, "why": why, "walking": True}
+            if stuck and not map_open(seen, icons):
+                break
             if not send("key", name="escape", why="teleport: close the map").get("ok"):
                 break
             sleep(1.2)

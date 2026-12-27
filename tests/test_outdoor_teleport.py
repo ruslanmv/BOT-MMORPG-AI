@@ -131,3 +131,18 @@ def test_a_refused_click_does_not_lead_to_a_key(tmp_path, monkeypatch):
     g = _Game(refuse="click")
     r = t.go(g.send, g.shot, ICONS, t.Areas(tmp_path / "a.json"), lambda img: img == "walk", lambda s: None)  # fmt: skip
     assert not r["ok"] and ("key", "f") not in g.sent and r["walking"]
+
+
+def test_stuck_on_a_rock_escape_is_pressed_only_while_the_map_is_seen(tmp_path, monkeypatch):  # fmt: skip
+    """There is no walking screen on a rock: Escape there would open the game's menu."""
+    _patch(monkeypatch)
+    g = _Game()
+    g.state = "rock"
+    monkeypatch.setattr(t, "map_open", lambda img, icons: False)
+    r = t.go(g.send, g.shot, ICONS, t.Areas(tmp_path / "a.json"), lambda img: False, lambda s: None, stuck=True)  # fmt: skip
+    assert not r["ok"] and ("key", "escape") not in g.sent
+    g = _Game(panel=False)
+    _patch(monkeypatch)
+    monkeypatch.setattr(t, "find_waypoints", lambda img, icons: [])
+    r = t.go(g.send, g.shot, ICONS, t.Areas(tmp_path / "a.json"), lambda img: False, lambda s: None, stuck=True)  # fmt: skip
+    assert not r["ok"] and g.sent.count(("key", "escape")) == 1 and g.state == "walk"

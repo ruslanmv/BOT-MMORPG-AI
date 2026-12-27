@@ -817,3 +817,24 @@ def test_faint_marks_are_only_looked_for_when_asked(tmp_path, monkeypatch):
     asked.clear()
     _run(tmp_path / "b", 1, 4, faint_marks=True)
     assert asked and all(asked)
+
+
+@pytest.mark.parametrize("switch", [True, False])
+def test_no_way_out_of_the_rocks_jumps_away_once(tmp_path, monkeypatch, switch):
+    """First night run, 2026-12-28: boxed in by rocks from the start, and the next run would begin on the same spot."""
+    jumps = []
+
+    def go(send, shot, icons, areas, walking, sleep, stuck=False):
+        jumps.append(stuck)
+        areas.moved([-300.0, 250.0])
+        return {"ok": True, "why": "teleported", "walking": True, "area": areas.area}
+
+    monkeypatch.setattr(de.tp, "go", go)
+    mem = tmp_path / "memory" / "main"
+    mem.parent.mkdir()
+    w, s = _run(tmp_path, 1, 60, memory=str(mem), teleport=switch, hurt=range(3, 999))
+    assert w.held == ()
+    if switch:
+        assert jumps == [True] and s["stopped"].startswith("teleported to a new area")
+    else:
+        assert not jumps and "could not leave the rocks" in s["stopped"]

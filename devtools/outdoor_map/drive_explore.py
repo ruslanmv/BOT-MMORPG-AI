@@ -400,6 +400,23 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                         break
                 if not left:
                     recoveries.append(False)
+                    # no way out on foot: jump away once, with enough health and nobody attacking (2026-12-28, first night run)
+                    if (
+                        not alarm
+                        and getattr(a, "teleport", False)
+                        and areas is not None
+                        and not teleport_tried
+                        and hp is not None
+                        and hp >= 0.5
+                        and now - guard.mind.last_loss > 10.0
+                    ):
+                        teleport_tried = True
+                        jump = tp.go(send, stream.latest, tp.load_icons(ICONS), areas, lambda f: hud.score(f) >= 0.55, sleep, stuck=True)  # fmt: skip
+                        with log.open("a") as f:
+                            f.write(json.dumps({"t": round(now, 1), "teleport": jump, "stuck": True}) + "\n")  # fmt: skip
+                        if jump["ok"]:
+                            why_stop = f"teleported to a new area (area {jump['area']}) out of the rocks: explore again from there"
+                            break
                     if alarm:
                         why_stop = alarm
                         if "health went down" in alarm or "health is low" in alarm:
