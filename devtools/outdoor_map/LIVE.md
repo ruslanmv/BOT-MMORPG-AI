@@ -49,6 +49,12 @@ of the game (pictures, video, account) goes into Git or a message, only numbers.
 - One picture per step (about 1 s): stuck and wall are judged per step, not continuously. Next: the loop in the helper.
 - The map's settings come from the made-up area; Genshin's minimap moves about 2-7 pixels per step.
 
+## Running the test suite on this PC
+`tests/test_teach_all_keys.py::test_windows_reads_every_key_and_tells_ours_from_yours` sends real keys and fails while a game
+that runs as administrator (Genshin) is the window in front: Windows does not let an ordinary program's keyboard hook see keys
+meant for an administrator window (checked 2026-12-27 on ultimate without these changes too). Run the suite with the game
+closed or another window in front.
+
 ## Later: a smart brain through OllaBridge (owner, 2026-12-27)
 The fast loop above needs no AI model: minimap, map, steps, keys and the safety checks run on the PC and cost nothing.
 A picture-reading model behind OllaBridge (Local first; Cloud only with the owner's yes, e.g. a Grok route) can answer the
