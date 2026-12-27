@@ -28,8 +28,11 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 QUEUE = HERE.parents[1] / ".dev-data" / "pc_control" / "host"
-STEPS = ("screenshot", "key", "hold", "mouse", "move_window")
+STEPS = ("screenshot", "key", "hold", "mouse", "move_window", "drive")
 LONGEST_HOLD = 5.0
+LONGEST_DRIVE = (
+    1.5  # "drive" keys are let go by the helper itself unless renewed within this time
+)
 QUIET_S = 20 * 60
 
 
@@ -45,6 +48,37 @@ def owner_switches() -> dict:
             except OSError:
                 pass
     return out
+
+
+class Driver:
+    """Keys held while the session keeps renewing them: walking without stopping between looks (2026-12-27: stopping for
+    every look cost more time than the walking). The helper lets go by itself when no renewal comes in time, on Stop, on
+    the Pause key and when it ends, so a crashed or slow session can never leave a key pressed."""
+
+    def __init__(self, press, release):
+        self.press, self.release, self.held, self.until = press, release, [], 0.0
+
+    def drive(self, keys: list, seconds: float, now: float) -> list:
+        keys = [k.lower() for k in keys]
+        for k in [k for k in self.held if k not in keys]:
+            self.release(k)
+        for k in [k for k in keys if k not in self.held]:
+            self.press(k)
+        self.held = keys
+        self.until = now + max(0.0, min(LONGEST_DRIVE, float(seconds)))
+        return self.held
+
+    def tick(self, now: float) -> bool:
+        """Let go when the time is up; True when it did."""
+        if self.held and now >= self.until:
+            self.stop()
+            return True
+        return False
+
+    def stop(self) -> None:
+        for k in reversed(self.held):
+            self.release(k)
+        self.held = []
 
 
 def pause_pressed() -> bool:
@@ -69,8 +103,13 @@ def serve(exe: str) -> int:
     )
     control.audit({"action": "host start", "exe": exe})
     last = time.time()
+    driver = Driver(
+        lambda k: control._send(control.vk_of(k), True),
+        lambda k: control._send(control.vk_of(k), False),
+    )
     try:
         while True:
+            driver.tick(time.monotonic())
             if (
                 (QUEUE / "stop").exists()
                 or pause_pressed()
@@ -96,11 +135,40 @@ def serve(exe: str) -> int:
                 args = dict(step.get("args", {}))
                 if step["action"] == "hold":
                     args["seconds"] = min(LONGEST_HOLD, float(args.get("seconds", 0.5)))
-                out = {"ok": True, **getattr(control, step["action"])(exe, **args)}
+                if step["action"] == "drive":
+                    keys = args.get("keys") or []
+                    keys = keys.split("+") if isinstance(keys, str) else list(keys)
+                    for k in keys:
+                        control.vk_of(
+                            k
+                        )  # refuses Alt, the Windows key and unknown keys
+                    if keys and [k.lower() for k in keys] != driver.held:
+                        control._front(exe)  # input only into the game window in front
+                        control.audit(
+                            {
+                                "action": "drive",
+                                "exe": exe,
+                                "keys": keys,
+                                "why": str(args.get("why", ""))[:200],
+                            }
+                        )
+                    out = {
+                        "ok": True,
+                        "held": driver.drive(
+                            keys, args.get("seconds", 1.0), time.monotonic()
+                        ),
+                    }
+                else:
+                    driver.stop()  # any other step first lets go of driven keys
+                    out = {"ok": True, **getattr(control, step["action"])(exe, **args)}
             except Exception as e:  # noqa: BLE001 - every failure goes back to the session in words
                 out = {"ok": False, "error": f"{type(e).__name__}: {e}"}
             (QUEUE / f"{step['id']}.done.json").write_text(json.dumps(out))
     finally:
+        try:
+            driver.stop()
+        except Exception:  # noqa: BLE001 - leaving must never fail
+            pass
         (QUEUE / "ready.json").unlink(missing_ok=True)
         control.audit({"action": "host stop", "exe": exe})
 
