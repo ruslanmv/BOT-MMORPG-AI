@@ -83,3 +83,29 @@ def test_a_finished_job_never_counts_as_running_even_if_its_number_was_reused(
         srv, "_alive", lambda pid: True
     )  # another program has that number now
     assert not srv._game_running(d) and not srv.t_game_job({"job": d.name})["running"]
+
+
+def test_the_explorer_options_for_pictures_are_checked_first(
+    srv, tmp_path, monkeypatch
+):
+    monkeypatch.setattr(srv, "WAY_EYES", tmp_path / "way_eyes.pt")
+    assert srv._explore_extras({}) == []
+    for bad in (
+        {"tries": "../x"},
+        {"tries": "--fight"},
+        {"looks": 5},
+        {"way_eyes": True},
+    ):
+        with pytest.raises(srv.ToolError):
+            srv._explore_extras(bad)
+    (tmp_path / "way_eyes.pt").touch()
+    got = srv._explore_extras({"tries": "mondstadt", "looks": 80, "way_eyes": True})
+    assert got == ["--tries", "mondstadt", "--looks", "80.0", "--way-eyes", str(tmp_path / "way_eyes.pt")]  # fmt: skip
+
+
+def test_every_explorer_option_of_the_tool_exists_in_the_explorer(srv):
+    """2026-12-27: the PC was asked for --tries pictures, but the tool could not pass it on."""
+    code = (srv.OUTDOOR / "drive_explore.py").read_text(encoding="utf-8")
+    for flag in ("tries", "looks", "way-eyes", "teleport", "pictures", "healer", "fight", "chests", "items"):  # fmt: skip
+        assert f'"--{flag}"' in code
+        assert flag.replace("-", "_").replace("healer", "healer_slot") in srv.TOOLS["game_explore"][""]["properties"]  # fmt: skip
