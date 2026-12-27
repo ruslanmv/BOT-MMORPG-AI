@@ -17,7 +17,7 @@ local NAMES = { mex = "staticmex", solar = "energysolar", fusion = "energyfusion
 	raid = "cloakraid", tough = "cloakassault", nest = "roost" }
 local GUNS = { "laser", "missile", "riot", "heavy", "flak", "gauss" }
 local isGun = {}
-local lost, killed, nestsKilled = 0, 0, 0
+local lost, killed, nestsKilled, lastFactory = 0, 0, 0, -9999
 local nests, packs, packOf, looks = {}, {}, {}, {}
 
 local function log(...) Spring.Echo("BOTMMO " .. table.concat({ ... }, " ")) end
@@ -138,8 +138,9 @@ local function work(u, com)
 	local e = Spring.GetTeamResources(me, "energy")
 	local mines, minute = count(D.mex), Spring.GetGameFrame() / 1800
 	-- opening: two mines, the free factory, energy
-	if com and #(Spring.GetTeamUnitsByDefs(me, D.fac) or {}) == 0 and planned(D.fac) == 0 and mines >= 1 then
-		if order(u, D.fac, near(D.fac, bx, bz, 130, 330, 30)) then return end
+	if com and #(Spring.GetTeamUnitsByDefs(me, D.fac) or {}) == 0 and Spring.GetGameFrame() - lastFactory > 1200 and mines >= 1 then
+		-- an order can arrive late when the game runs fast: never ask for a second factory while the first may be on its way
+		if order(u, D.fac, near(D.fac, bx, bz, 130, 330, 30)) then lastFactory = Spring.GetGameFrame() return end
 	end
 	local guns = 0
 	for _, k in ipairs(GUNS) do guns = guns + count(D[k]) end
@@ -359,7 +360,7 @@ function widget:GameFrame(f)
 			local done = not Spring.GetUnitIsBeingBuilt(u)
 			if done and ud.isMobileBuilder then
 				local c = claimed[u]
-				if Spring.GetUnitCommandCount(u) == 0 then claimed[u] = nil c = nil end
+				if Spring.GetUnitCommandCount(u) == 0 and not (c and f - c.f < 45) then claimed[u] = nil c = nil end
 				local x, _, z = Spring.GetUnitPosition(u)
 				if P.flee > 0 and not (c and c.flee) and danger(x, z, P.flee) > 0 and gunsNear(x, z, 320) < P.brave then
 					Spring.GiveOrderToUnit(u, CMD.MOVE, hide(x, z), 0)
