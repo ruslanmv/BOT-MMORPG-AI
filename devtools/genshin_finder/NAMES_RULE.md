@@ -21,3 +21,6 @@ three numbers. Only then may names go into `Places`. The reader never decides wh
 
 Passed. The one row without a name: "Heavy Horn" was read as "Heavy Hom". About 0.07 s a row on one core. The fonts and the panel are ours, so **this is no result for the
 game**; the check on the owner's PC decides. English names only: with the game in another language every row gets no name until that list is made.
+
+**After a passed check on the PC:** `names.py fill <map>.finds.jsonl --area <map>` names the explorer's finds and puts them into `Places`, so that `loot_near` can answer. It
+refuses without a passed check with exactly this reader and list. A find whose icon and text don't agree (chest or item) gets no name.

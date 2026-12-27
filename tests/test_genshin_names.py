@@ -37,3 +37,36 @@ def test_the_rule():
     assert names.score(good + [(None, None)])["pass"]
     assert not names.score(good + [(None, "Mint")])["pass"]
     assert not names.score(good[:-3] + [("Mint", "Apple")] * 3)["pass"]
+
+
+def test_finds_get_names_only_when_sure(tmp_path):
+    cv2 = pytest.importorskip("cv2")
+    np = pytest.importorskip("numpy")
+    import json
+
+    (tmp_path / "run").mkdir()
+    for k in range(4):
+        cv2.imwrite(str(tmp_path / f"{k}.png"), np.full((48, 320, 3), k, np.uint8))
+    f = [{"kind": k, "pos": [i * 20, 0], "seen": 5.0, "pressed": p, "row": r}
+         for i, (k, p, r) in enumerate([("item", 9.0, "0.png"), ("item", None, "1.png"), ("item", None, "2.png"), ("chest", None, "3.png"), ("item", None, None)])]  # fmt: skip
+    file = tmp_path / "run" / "m.finds.jsonl"
+    file.write_text("".join(json.dumps(x) + "\n" for x in f))
+    say = ["Mint", None, "Common Chest", "Common Chest"]
+    places = finder.Places(tmp_path / ".dev-data")
+    n = names.fill(file, "m", places, read=lambda im: (say[int(im[0, 0, 0])], ""))
+    assert n == {"finds": 5, "named": 2, "no_picture": 1, "no_name": 2}
+    assert [(p["item"], p["taken"]) for p in places.all] == [("Mint", 9.0), ("Common Chest", None)]  # fmt: skip
+    names.fill(file, "m", places, read=lambda im: (say[int(im[0, 0, 0])], ""))
+    assert len(places.all) == 2  # twice changes nothing
+
+
+def test_a_check_belongs_to_one_reader(tmp_path):
+    import json
+
+    f = tmp_path / "names_checked.json"
+    assert not names.passed(tmp_path)
+    ok = {"version": names.version(), "pass": True, "enough": True}
+    f.write_text(json.dumps(ok))
+    assert names.passed(tmp_path)
+    f.write_text(json.dumps(ok | {"version": "old"}))
+    assert not names.passed(tmp_path)
