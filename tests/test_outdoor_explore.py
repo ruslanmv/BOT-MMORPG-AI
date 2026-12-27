@@ -571,3 +571,36 @@ def test_printed_digits_and_stray_marks_never_make_health_look_higher(mark):
         assert got is not None and got <= hp + 0.05
         low += got < hp - 0.05
     assert low <= 45  # where digits hide the bar's end it can only be too low
+
+
+def test_the_walking_screen_is_recognised_again_after_the_skill_corner_changed():
+    rng = np.random.default_rng(3)
+    walk = rng.integers(0, 255, (720, 1280, 3), dtype=np.uint8)
+    cooldown = walk.copy()
+    cooldown[650:700, 1150:1260] //= 3  # skills greyed out after a heal
+    hud = e.Hud(e.Hud.corner(walk))
+    assert hud.score(walk) > 0.95
+    assert hud.score(cooldown) < 0.55  # the old check: still "climbing"
+    hud.learn(cooldown)  # seen while surely walking, twice in a row
+    hud.learn(cooldown)
+    assert hud.score(cooldown) > 0.95 and hud.score(walk) > 0.95
+    other = rng.integers(0, 255, (720, 1280, 3), dtype=np.uint8)
+    assert hud.score(other) < 0.55  # a menu or climbing still is not walking
+
+
+def test_a_half_faded_corner_is_never_learned_and_the_first_look_stays():
+    rng = np.random.default_rng(4)
+    walk = rng.integers(0, 255, (720, 1280, 3), dtype=np.uint8)
+    climb = rng.integers(0, 255, (720, 1280, 3), dtype=np.uint8)
+    fade = cv2.addWeighted(walk, 0.5, climb, 0.5, 0)
+    hud = e.Hud(e.Hud.corner(walk))
+    for full in (walk, fade, climb, walk):  # one look each, on the way to climbing
+        hud.learn(full)
+    assert len(hud.refs) == 1 and hud.score(climb) < 0.55
+    for _ in range(20):  # many new looks: never more than eight, and the first is kept
+        new = rng.integers(0, 255, (720, 1280, 3), dtype=np.uint8)
+        hud.learn(new)
+        hud.learn(new)
+    assert len(hud.refs) == 8 and hud.score(walk) > 0.95
+    guard = e.Guard(None, None, 0, hud, None)
+    assert e.like_walking(new, guard.ref) > 0.95 and e.like_walking(climb, hud) < 0.55

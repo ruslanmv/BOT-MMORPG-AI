@@ -304,6 +304,46 @@ def normal(full, ref) -> float:
     return float(cv2.matchTemplate(a, ref, cv2.TM_CCOEFF_NORMED).max())
 
 
+class Hud:
+    """The walking screen's skill corner, as it looked while the character was surely walking. The corner changes with
+    skill cooldowns and with the character in front (2026-12-27: after a heal Barbara's greyed-out skills made a finished
+    rock escape look like climbing, and the run stopped). So every look taken while walking is surely going on is learned,
+    and a picture counts as walking when it is like any of the last few learned looks."""
+
+    def __init__(self, first_ref, keep: int = 8):
+        self.refs, self.keep, self.maybe = [first_ref], keep, None
+
+    @staticmethod
+    def corner(full):
+        h, w = full.shape[:2]
+        return cv2.cvtColor(
+            full[int(h * 0.88) : int(h * 0.97), int(w * 0.88) : int(w * 0.97)],
+            cv2.COLOR_BGR2GRAY,
+        )
+
+    def score(self, full) -> float:
+        return max(normal(full, r) for r in self.refs)
+
+    def learn(self, full) -> None:
+        """Two alike looks in a row: a half-faded picture on the way to climbing or swimming must not count as walking later.
+        The first look is always kept."""
+        c, before = self.corner(full), self.maybe
+        self.maybe = c
+
+        def alike(r):
+            return float(cv2.matchTemplate(c, r, cv2.TM_CCOEFF_NORMED).max())
+
+        if before is None or c.std() < 5 or alike(before) < 0.9:
+            return
+        if max(alike(r) for r in self.refs) < 0.95:
+            self.refs = [self.refs[0]] + (self.refs[1:] + [c])[1 - self.keep :]
+
+
+def like_walking(full, ref) -> float:
+    """``ref``: one picture of the corner, or the ``Hud`` that learns."""
+    return ref.score(full) if isinstance(ref, Hud) else normal(full, ref)
+
+
 def heading(crop) -> int:
     """Where the camera looks, from the bright view cone on a north-up minimap: degrees from north, clockwise.
     Measured 2026-12-27 in Genshin Impact: 400 mouse counts turn the camera about 30 degrees (0.07-0.09 per count)."""
@@ -487,7 +527,7 @@ class Guard:
             now = "health went down"
         elif hp is None and self.hp0:
             now = "health cannot be read"
-        elif self.ref is not None and normal(full, self.ref) < 0.55:
+        elif self.ref is not None and like_walking(full, self.ref) < 0.55:
             now = "not walking any more"
         sure, self.bad = bool(now) and now == self.bad, now
         return now if sure else ""
