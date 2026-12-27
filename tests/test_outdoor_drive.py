@@ -51,7 +51,13 @@ class World(pretend.World):
         return {"ok": True}
 
 
-def _run(tmp_path, seed, seconds, memory=None, start=None, blank=(), hurt=()):
+FULL = np.full((10, 200, 3), (60, 230, 150), np.uint8)
+LOW = np.full((10, 200, 3), (60, 60, 230), np.uint8)  # the bar turns red
+
+
+def _run(
+    tmp_path, seed, seconds, memory=None, start=None, blank=(), hurt=(), red=(), **more
+):
     w = World(seed, start=start)
     looks = [0]
 
@@ -65,8 +71,12 @@ def _run(tmp_path, seed, seconds, memory=None, start=None, blank=(), hurt=()):
     def crop(_full=None):
         return np.zeros((192, 192, 3), np.uint8) if looks[0] in blank else w.crop()
 
-    cal = types.SimpleNamespace(crop=crop, boxes=lambda _f: {}, layout=None)
-    a = types.SimpleNamespace(memory=memory, out=tmp_path, seconds=seconds)
+    cal = types.SimpleNamespace(
+        crop=crop,
+        boxes=lambda _f: {"health": LOW if looks[0] in red else FULL},
+        layout=None,
+    )
+    a = types.SimpleNamespace(memory=memory, out=tmp_path, seconds=seconds, **more)
     stream = types.SimpleNamespace(latest=latest)
     return w, de.run(a, cal, w.send, stream, clock=lambda: w.t, sleep=w.go)
 
@@ -207,3 +217,55 @@ def test_nothing_new_for_a_minute_means_leaving_along_the_old_trail(
     _, s = _run(tmp_path, 1, 85)
     assert "error" not in s["stopped"], s["stopped"]
     assert s["routes_out"]["taken"] >= 1
+
+
+def test_looks_for_the_chest_detector_are_kept_only_when_asked_for(
+    tmp_path, monkeypatch
+):
+    import detect
+
+    out = tmp_path / ".dev-data" / "run"
+    out.mkdir(parents=True)
+    seen = [0]
+
+    def prompt(full):
+        seen[0] += 1
+        return (0, 0, 1.0) if seen[0] > 45 else None
+
+    monkeypatch.setattr(detect, "f_prompt", prompt)
+    monkeypatch.setattr(
+        detect, "prompt_crop", lambda full, at: np.zeros((48, 320, 3), np.uint8)
+    )
+    monkeypatch.setattr(detect, "prompt_kind", lambda row, kinds: "chest")
+    import looks
+
+    turned = (
+        looks.Looks.look
+    )  # the pretend camera stays north while it walks south-east
+    monkeypatch.setattr(
+        looks.Looks,
+        "look",
+        lambda self, now, full, cam, pos: turned(self, now, full, cam + 135, pos),
+    )
+    _, s = _run(out, 1, 20, looks=80.0)
+    rows = [json.loads(x) for x in (out / "looks" / "looks.jsonl").read_text().splitlines()]  # fmt: skip
+    chests = [r for r in rows if r["label"] == "chest"]
+    assert len(chests) == s["chest_looks"]["chest"] >= 5
+    assert all((out / "looks" / r["file"]).exists() for r in rows)
+    assert all(0.3 < r["x"] < 0.7 for r in chests)  # it walked straight to it
+    seen[0] = 0
+    (tmp_path / "plain").mkdir()
+    _, s = _run(tmp_path / "plain", 1, 8)
+    assert "chest_looks" not in s and not (tmp_path / "plain" / "looks").exists()
+
+
+def test_a_health_bar_that_stays_unreadable_ends_the_run_without_fighting_switched_on(
+    tmp_path,
+):
+    """2026-12-27: survival mode only watches while fighting is off, so nothing stopped the run with a red bar."""
+    w, s = _run(tmp_path, 1, 20, red=(20,))
+    assert s["stopped"] == "time is up"  # one flash is not low health
+    (tmp_path / "b").mkdir()
+    w, s = _run(tmp_path / "b", 1, 20, red=range(20, 999))
+    assert s["stopped"] == "health cannot be read" and w.held == ()
+    assert s["minutes"] < 0.3

@@ -46,4 +46,4 @@ The owner asked for this on 2026-12-27, so that no two sessions build the same t
 | Studio | `devtools/outdoor_map/pretend.py`, `tests/test_outdoor_pretend.py`, `devtools/outdoor_obstacles/`, `tests/test_outdoor_obstacles.py`, `devtools/genshin_finder/`, `tests/test_genshin_finder.py`, `tests/test_genshin_names.py`, `devtools/chest_eyes/`, `tests/test_chest_eyes.py` |
 | PC | what it is asked to do live; changes to code go through BOT |
 
-**Areas of the pretend world:** 1-240, 241-361 and 401-510 are used up for tuning. 9001-9010 belong to the BOT session's scored test: do not open them.
+**Areas of the pretend world:** 1-240, 241-361 and 401-510 are used up for tuning. 9001-9010 and 9101-9105 were opened in round 1. 9201-9210 and 9301-9305 belong to the BOT session's round 2: do not open them.
