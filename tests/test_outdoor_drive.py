@@ -51,7 +51,11 @@ class World(pretend.World):
         return {"ok": True}
 
 
-def _run(tmp_path, seed, seconds, memory=None, start=None, blank=(), hurt=()):
+FULL = np.full((10, 200, 3), (60, 230, 150), np.uint8)
+LOW = np.full((10, 200, 3), (60, 60, 230), np.uint8)  # the bar turns red
+
+
+def _run(tmp_path, seed, seconds, memory=None, start=None, blank=(), hurt=(), red=()):
     w = World(seed, start=start)
     looks = [0]
 
@@ -65,7 +69,11 @@ def _run(tmp_path, seed, seconds, memory=None, start=None, blank=(), hurt=()):
     def crop(_full=None):
         return np.zeros((192, 192, 3), np.uint8) if looks[0] in blank else w.crop()
 
-    cal = types.SimpleNamespace(crop=crop, boxes=lambda _f: {}, layout=None)
+    cal = types.SimpleNamespace(
+        crop=crop,
+        boxes=lambda _f: {"health": LOW if looks[0] in red else FULL},
+        layout=None,
+    )
     a = types.SimpleNamespace(memory=memory, out=tmp_path, seconds=seconds)
     stream = types.SimpleNamespace(latest=latest)
     return w, de.run(a, cal, w.send, stream, clock=lambda: w.t, sleep=w.go)
@@ -207,3 +215,15 @@ def test_nothing_new_for_a_minute_means_leaving_along_the_old_trail(
     _, s = _run(tmp_path, 1, 85)
     assert "error" not in s["stopped"], s["stopped"]
     assert s["routes_out"]["taken"] >= 1
+
+
+def test_a_health_bar_that_stays_unreadable_ends_the_run_without_fighting_switched_on(
+    tmp_path,
+):
+    """2026-12-27: survival mode only watches while fighting is off, so nothing stopped the run with a red bar."""
+    w, s = _run(tmp_path, 1, 20, red=(20,))
+    assert s["stopped"] == "time is up"  # one flash is not low health
+    (tmp_path / "b").mkdir()
+    w, s = _run(tmp_path / "b", 1, 20, red=range(20, 999))
+    assert s["stopped"] == "health cannot be read" and w.held == ()
+    assert s["minutes"] < 0.3

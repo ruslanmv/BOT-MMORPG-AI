@@ -125,6 +125,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
         getattr(a, "pictures", 0) or 0
     )  # still to save: whole pictures for the check of the health-bar finder
     try:
+        unread = None  # since when the health bar cannot be read
         while clock() - t_start < a.seconds:
             t0 = clock()
             full = stream.latest()
@@ -235,6 +236,11 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
             # trouble must be there on two looks in a row (one flash is not a fight); the character stands still meanwhile
             fell = hp is not None and hp0 and hp < hp0 - 0.05
             trouble = "health" if fell else "not walking" if ok < 0.55 else ""
+            # the bar turns red when little is left and cannot be read then. Survival mode stops for it only when fighting is
+            # switched on, so this rule stands on its own: let go of the keys, and after a second end the run
+            unread = None if hp is not None else unread if unread is not None else now
+            if hp is None and not trouble:
+                trouble = "no health bar"
             if tries and trouble == "health":
                 tries.drop()
             elif tries and trouble:
@@ -248,6 +254,12 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
             bad = trouble
             if trouble == "health":
                 why_stop = f"health went down ({hp0} -> {hp}): an enemy?"
+                break
+            if trouble == "no health bar":
+                if now - unread <= 1.0:
+                    sleep(LOOK_S)
+                    continue
+                why_stop = "health cannot be read"
                 break
             if trouble:  # climbing a rock (or swimming, a menu): let go, leave towards the nearest road
                 cv2.imwrite(str(a.out / f"not_walking_{int(now):04d}.jpg"), cv2.resize(full, (640, 360)))  # fmt: skip

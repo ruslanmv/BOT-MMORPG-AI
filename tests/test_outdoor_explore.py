@@ -268,7 +268,9 @@ def test_the_continuous_explorer_starts_and_turns_compass_ways_into_keys():
     assert de.DRIVE_S <= 1.5  # never longer than the helper allows
 
 
-def test_an_error_during_a_run_still_saves_the_memory_and_the_summary(tmp_path):
+def test_an_error_during_a_run_still_saves_the_memory_and_the_summary(
+    tmp_path, monkeypatch
+):
     """2026-12-27: a crash at the end of a run lost its summary and its memory."""
     import types
 
@@ -295,6 +297,7 @@ def test_an_error_during_a_run_still_saves_the_memory_and_the_summary(tmp_path):
             raise RuntimeError("the helper went away")
         return {"ok": True}
 
+    monkeypatch.setattr(de.ex, "health", lambda full, cal: 1.0)
     a = types.SimpleNamespace(seconds=5, out=tmp_path, memory=str(tmp_path / "mem"))
     r = de.run(a, cal, send, Stream())
     assert (
