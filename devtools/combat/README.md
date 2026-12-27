@@ -54,3 +54,17 @@ practice on 1-40, where nothing had to be changed). Yes, if for 1, 2 and 3 small
 1. won at least 95 % (harsh 90 %),
 2. at least as many won and less health lost than today's way with **good** eyes.
 Strong enemies are not part of it: `strategy.py` refuses them. For information only: the same without skill and burst, because real skills don't all reach around her.
+
+**Result: both points hold (2026-12-27, once).** Won / health lost:
+
+| Group | Today, good eyes | **Focus, bad eyes** | the same, harsh | Focus, bad eyes, no skill and burst |
+|---|---|---|---|---|
+| 1 small | 84 % / 27 % | **100 % / 12 %** | 100 % / 17 % | 100 % / 20 % |
+| 2 small | 84 % / 47 % | **100 % / 22 %** | 100 % / 34 % | 94 % / 44 % |
+| 3 small | 83 % / 77 % | **100 % / 25 %** | 100 % / 40 % | 88 % / 55 % |
+| 4 small | 19 % / 98 % | **100 % / 29 %** | 100 % / 46 % | 75 % / 71 % |
+| 1 strong | 14 % / 96 % | **48 % / 83 %** | 27 % / 94 % | 5 % / 99 % |
+| 1 strong, 2 small | 0 % / 100 % | **65 % / 81 %** | 16 % / 93 % | 15 % / 97 % |
+
+Today's way with bad eyes won none. So focus mode may be wired in before the bar finder is better, for small enemies. Three small ones without skills cost half of the health: with a character whose skill
+does not reach around her, two at a time is the honest limit. Nothing here was tried in Genshin.
