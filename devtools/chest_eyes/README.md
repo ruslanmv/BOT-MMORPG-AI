@@ -37,6 +37,9 @@ practice-test worlds now do the choosing. The test is opened when both rules hol
 
 The test is for **n6**, limit 0.744, file sha256 `9db0828e0e9bf5f45e1f265f3e71d485687975a6e76bfcb9c5b17ce18c325a3d`. Several choices were compared on the same 12 worlds, so these numbers are a little too kind.
 
+**The test: FAILED by one chest (2026-12-27, once, worlds 64001-64010).** Pointed at 281 of 402 chests in view, 69.9 %, where 70 % was needed. False alarms 2.5 % of 560
+pictures, 5 % allowed. No rounding: it is a fail. Numbers per world: `docs/chest-eyes-results/test-1.json`.
+
 `fov` is the width of the game's view in degrees. For Genshin it must be measured once on the PC: turn the camera by a known angle and see how far a distant point moves.
 
 ## The rule for the Luanti trial (written 2026-12-27, before any picture)
