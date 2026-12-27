@@ -299,7 +299,8 @@ def step_seconds(base: float, road: float, far_water: float, was_stuck: bool) ->
 
 class Guard:
     """Looks at every new picture while the character walks and says why to let go of the keys, or nothing. Health and the
-    walking keys must look wrong on two pictures in a row (one flash is not a fight); water close by counts at once."""
+    walking keys must look wrong on two pictures in a row (one flash is not a fight); water close by counts at once.
+    ``ref=None``: the walking keys are not judged (leaving a rock starts while climbing, when they are not shown)."""
 
     def __init__(self, stream, cal, way: int, ref, hp0):
         self.stream, self.cal, self.way, self.ref, self.hp0 = stream, cal, way, ref, hp0
@@ -312,7 +313,7 @@ class Guard:
         now = ""
         if hp is not None and self.hp0 and hp < self.hp0 - 0.05:
             now = "health went down"
-        elif normal(full, self.ref) < 0.55:
+        elif self.ref is not None and normal(full, self.ref) < 0.55:
             now = "not walking any more"
         sure, self.bad = bool(now) and now == self.bad, now
         return now if sure else ""
@@ -478,7 +479,8 @@ def explore(a, cal) -> int:
                     if look_ahead(cal.crop(full), out)[1] > 0.2:
                         break  # never back into water
                     r = send("hold", keys=WAYS[round(((out - heading(cal.crop(full)) - compass.fix()) % 360) / 45) * 45 % 360],
-                             seconds=min(hold, 1.5), why="explore: a step back to known ground")  # fmt: skip
+                             seconds=min(hold, 1.5), why="explore: a step back to known ground",
+                             watch=Guard(stream, cal, out, ref, hp0))  # fmt: skip
                     if not r.get("ok"):
                         break
                 time.sleep(0.4)
@@ -514,7 +516,8 @@ def explore(a, cal) -> int:
                 out = escape_way(crop, tried)
                 tried.append(out)
                 send("hold", keys=WAYS[round(((out - heading(crop) - compass.fix()) % 360) / 45) * 45 % 360], seconds=1.2,
-                     why=f"explore: leave the rock towards the road ({out} degrees)")  # fmt: skip
+                     why=f"explore: leave the rock towards the road ({out} degrees)",
+                     watch=Guard(stream, cal, out, None, hp0))  # fmt: skip
                 time.sleep(0.4)
                 full = stream.latest()
                 if normal(full, ref) >= 0.55:
