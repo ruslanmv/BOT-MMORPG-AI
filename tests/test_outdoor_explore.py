@@ -671,3 +671,18 @@ def test_red_ground_behind_the_round_bar_ends_does_not_hide_a_full_green_bar():
     )  # the green bar, round ends left out
     hp = e.health(img, cal)
     assert hp is not None and hp > 0.9
+
+
+@pytest.mark.parametrize("part", [0.05, 0.15, 0.3])
+def test_a_nearly_empty_red_bar_on_red_ground_is_never_read_as_healthy(part):
+    import calibrate
+
+    cal = calibrate.Calibration("t", (1920, 1080), (170, 123, 100), 100.0, confirmed=True, status={"health": [808 / 1920, 1004 / 1080, 1111 / 1920, 1017 / 1080]})  # fmt: skip
+    img = np.full((1080, 1920, 3), (60, 90, 200), np.uint8)
+    cv2.rectangle(img, (811, 1004), (1107, 1016), (40, 40, 40), -1)
+    cv2.rectangle(img, (811, 1004), (811 + int(296 * part), 1016), (60, 70, 230), -1)
+    for extra in (False, True):
+        if extra:  # a green spark on the bar
+            cv2.rectangle(img, (950, 1004), (955, 1016), (60, 230, 150), -1)
+        hp = e.health(img, cal)
+        assert hp is None or hp <= 0.35
