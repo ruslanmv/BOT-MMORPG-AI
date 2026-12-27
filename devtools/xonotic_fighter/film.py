@@ -147,12 +147,16 @@ def main() -> int:
         raise SystemExit(f"stopped: {why}")
     a.out.mkdir(parents=True, exist_ok=True)
     who = play.make(
-        a.player, {a.player: a.model}, a.seed, {"aim": a.aim, "fire": a.fire}
+        a.player,
+        {a.player: a.model},
+        a.seed,
+        {"aim": a.aim, "fire": a.fire},
+        quick=True,
     )
     video = a.out / f"xonotic-{a.player}-{a.map}-{a.team}-{a.seed}.mp4"
     times, answers, small, last, deaths, was_dead = [], [], [], None, 0, False
     with fe.Match(
-        a.map, a.out / "match", team=a.team, minutes=10, size=SIZE, fps=15
+        a.map, a.out / "match", team=a.team, minutes=10, size=SIZE, fps=15, fresh=True
     ) as m:
         cmd = game_record.window_cmd("(?i)xonotic\\.exe", True, video, a.fps, f"{SIZE[0]}x{SIZE[1]}", a.seconds + 4)  # fmt: skip
         film = subprocess.Popen(cmd, stdin=subprocess.PIPE)

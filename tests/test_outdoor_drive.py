@@ -195,3 +195,15 @@ def test_a_chest_is_opened_at_most_twice_and_only_when_healthy(
     )
     _run(tmp_path, 1, 6)
     assert sent.count(("key", "f")) == presses
+
+
+def test_nothing_new_for_a_minute_means_leaving_along_the_old_trail(
+    tmp_path, monkeypatch
+):
+    real = memory.Coverage.walk
+    monkeypatch.setattr(
+        memory.Coverage, "walk", lambda self, a, b: real(self, a, b) * 0
+    )  # as if all of it was known
+    _, s = _run(tmp_path, 1, 85)
+    assert "error" not in s["stopped"], s["stopped"]
+    assert s["routes_out"]["taken"] >= 1

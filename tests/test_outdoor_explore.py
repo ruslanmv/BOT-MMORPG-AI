@@ -359,3 +359,78 @@ def test_boxed_in_a_known_wall_still_wins_over_the_road():
         45,
         315,
     )
+
+
+def test_a_route_out_follows_the_old_trail_to_the_edge_of_the_known():
+    import memory
+
+    trail = [(x, 0.0) for x in range(0, 121, 3)] + [
+        (120.0, y) for y in range(3, 61, 3)
+    ]  # east, then south
+    cov = memory.Coverage()
+    for a, b in zip(trail, trail[1:]):
+        cov.walk(a, b)
+    for x in range(-40, 50, 8):  # the start area is known all around
+        for y in range(-40, 40, 8):
+            cov.cells.add((x // 8, y // 8))
+    r = memory.Trails(trail).route((2, 1), memory.edge_score(cov))
+    assert (
+        r and np.linalg.norm(r[-1] - np.array([120, 60])) < 20
+    )  # the far end of the trail, at the edge of the known
+    assert all(
+        np.linalg.norm(np.array(p) - np.array(q)) < 21 for p, q in zip(r, r[1:])
+    )  # only steps along the trail
+
+
+def test_no_target_is_infinitely_far():
+    import drive_explore as de
+
+    assert de.away(None, (0, 0)) == float("inf") and de.away((3, 4), (0, 0)) == 5.0
+
+
+def test_a_route_that_does_not_get_on_is_given_up_and_goes_around_next_time():
+    import memory
+
+    # two trails from the start to the far east: a short one and a longer one in the south
+    short = [(x, 0.0) for x in range(0, 121, 5)]
+    south = (
+        [(0.0, y) for y in range(0, 41, 5)]
+        + [(x, 40.0) for x in range(5, 121, 5)]
+        + [(120.0, y) for y in range(35, -1, -5)]
+    )
+    cov = memory.Coverage()
+    cov.cells |= {(x, y) for x in range(-6, 12) for y in range(-6, 10)}
+    out = memory.WayOut()
+    trail = short + short[::-1] + south
+    assert out.begin(0.0, (0, 0), trail, cov) and out.target(1.0, (0, 0)) is not None
+    assert (
+        out.target(14.0, (0, 0)) is not None and out.target(17.0, (0, 0)) is None
+    )  # pushing against something
+    assert not out.active and out.failed
+    assert not out.begin(20.0, (0, 0), trail, cov)  # not again at once
+    assert out.begin(50.0, (0, 0), trail, cov)
+    assert all(np.linalg.norm(p - f) > 8 for p in out.points for f in out.failed)
+
+
+def test_a_route_ends_at_its_last_point():
+    import memory
+
+    out = memory.WayOut()
+    out.points, out.since = [np.array([10.0, 0]), np.array([20.0, 0])], 0.0
+    assert np.allclose(out.target(1.0, (0, 0)), (20, 0))
+    assert (
+        out.target(5.0, (19, 0)) is None
+        and not out.active
+        and out.arrived == 1
+        and not out.failed
+    )
+
+
+def test_a_bar_that_is_not_seen_is_unknown_health_not_zero():
+    import calibrate
+
+    cal = calibrate.Calibration("t", (1280, 720), (113, 82, 67), 100.0, confirmed=True, status={"health": [538 / 1280, 668 / 720, 742 / 1280, 677 / 720]})  # fmt: skip
+    dark = np.full((720, 1280, 3), 20, np.uint8)
+    assert e.health(dark, cal) is None
+    cv2.rectangle(dark, (538, 669), (640, 676), (60, 230, 150), -1)
+    assert 0.45 < e.health(dark, cal) < 0.55

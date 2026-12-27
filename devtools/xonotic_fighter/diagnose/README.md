@@ -14,3 +14,11 @@ repository root with `PYTHONPATH="src;."`. `XON_CLIPS` is the clips folder, `XON
 
 The first four read the first clip format (folder `clips`); `found_by_size.py` reads the current one (`clips2`).
 Lessons in words: `docs/lessons-learned.md`, section "Labels from a running game".
+
+Added 2026-12-27:
+
+- `from_seeing_to_hitting.py`: what happens between an enemy in view and a hit, match by match; `compare_traces.py` adds the matches up and measures the delay until our turning works.
+- `aim_simulation.py`: the aiming rule in a small world without the game.
+- `answer_time.py`: where an answer spends its time, and whether a faster way sees the same.
+- `eyes_in_the_game.py`: how many of the people in view the eyes found during those matches.
+- `before_after.sh`: two versions of the player in turns on the same practice arenas and seeds. Write the rule for taking the new one down first.

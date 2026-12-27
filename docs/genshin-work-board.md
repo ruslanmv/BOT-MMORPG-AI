@@ -14,7 +14,7 @@ The owner asked for this on 2026-12-27, so that no two sessions build the same t
 | Work | Owner | State | Branch or commit |
 |---|---|---|---|
 | Walking explorer, safety, compass use, keys, helper, calibration, merging | BOT | working | `feature/outdoor-walk`, PR 421 and 422 |
-| Route after a long fight, scored test on areas 9001-9010 | BOT | working | - |
+| Route after a long fight, scored test on areas 9001-9010 | BOT | **done 2026-12-27: 20 of 20 right, no false roads; the claim "helps more than the simple way" failed; longer fights 32 of 40, map gaps are the main weakness ([result](outdoor-map-results/README.md))** | `feature/outdoor-trails` |
 | Live runs, numbers from them, private pictures | PC | waits for the owner's calibration check | `codex/outdoor-map-real` |
 | Pretend world and comparisons | Studio | working | `outdoor-map-review` |
 | **Obstacle detector 1: free labels from the walk, checker** | **Studio** | **done and tested in the pretend world, 2026-12-27** | `outdoor-map-review`, folder `devtools/outdoor_obstacles/` |

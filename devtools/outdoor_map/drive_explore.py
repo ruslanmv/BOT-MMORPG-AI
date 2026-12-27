@@ -18,6 +18,7 @@ import json
 import math
 import sys
 import time
+import traceback
 from pathlib import Path
 
 import cv2
@@ -48,6 +49,13 @@ RETHINK_S = (
 )
 DRIVE_S = 1.2  # the helper lets go if not renewed within this time
 HEALTH_FLOOR = 0.3  # below this share of health the explorer always stops (falls add up over runs, 2026-12-27)
+
+
+def away(target, pos) -> float:
+    """How far a target is; infinitely far when there is none."""
+    if target is None:
+        return math.inf
+    return float(np.hypot(*(np.asarray(target) - np.asarray(pos))))
 
 
 def keys_for(way: int, cam: int) -> str:
@@ -110,6 +118,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
         folder, kinds
     )  # what may be pressed; every other panel is only collected
     presses, taken, won, after_fight = [], {}, 0, 0
+    way_out, got_out, climb_times = memory.WayOut(), 0, []
     own = Path(mem) if mem else a.out / "map"  # the map these places belong to
     finds = pr.Finds(own.with_name(own.name + ".finds.jsonl"))
     pictures = int(
@@ -278,6 +287,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     walls.add(climbed_at, way)
                     stuck[way] = stuck.get(way, 0) + 3
                 climbs_to_target += 1
+                climb_times.append(now)
                 if target is not None and (climbs_to_target >= 2 or n == 3):
                     given_up, target = (given_up + [target])[-12:], None
                 way = keys = anchor = None
@@ -347,7 +357,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 or keys is None
                 or seen["stuck"]
                 or looping
-                or (target is not None and np.hypot(*(target - pos)) < 15)
+                or (target is not None and away(target, pos) < 15)
             )
             if way is not None and ex.look_ahead(crop, way)[1] > 0.2:
                 force = True  # water ahead on the way we walk
@@ -357,7 +367,11 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 stuck[way] = stuck.get(way, 0) + 1.5
             if force or now - last_think >= RETHINK_S:
                 last_think = now
-                if target is not None and now - target_check >= CHECK_S:
+                if (
+                    target is not None
+                    and not way_out.active
+                    and now - target_check >= CHECK_S
+                ):
                     near = float(np.hypot(*(target - pos)))
                     if (
                         near > target_dist - 4
@@ -371,18 +385,31 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 boxed_in = (
                     now - last_new > 60
                 )  # nothing new for a minute: head far away (2026-12-27: stuck in a camp)
+                # boxed in, or climbing again and again: leave along the own old trails to the edge of the unknown
+                if boxed_in or sum(now - c < 60 for c in climb_times) >= 3:
+                    way_out.begin(now, pos, history + visited, cov)
+                if way_out.active:
+                    target, target_since, target_check = (
+                        way_out.target(now, pos),
+                        now,
+                        now,
+                    )
+                    target_dist = away(target, pos)
+                    if way_out.arrived > got_out:
+                        got_out, last_new = (
+                            way_out.arrived,
+                            now,
+                        )  # arrived: explore from here
                 if (
                     target is None
-                    or np.hypot(*(target - pos)) < 15
+                    or (away(target, pos) < 15 and not way_out.active)
                     or now - target_since > (15 if boxed_in else 40)
                 ):
                     target = ex.frontier(
                         crop, pos, history + visited, given_up, far_first=boxed_in
                     )
                     target_since, target_check, climbs_to_target = now, now, 0
-                    target_dist = (
-                        math.inf if target is None else float(np.hypot(*(target - pos)))
-                    )
+                    target_dist = away(target, pos)
                 aim = (
                     None
                     if target is None
@@ -401,7 +428,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     aim,
                     stuck,
                     walls,
-                    boxed=now - last_new > 60,
+                    boxed=boxed_in or way_out.active,
                 )
                 if best is None:
                     send("drive", keys=[], seconds=0.1)
@@ -429,6 +456,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
             sleep(max(0.0, LOOK_S - (clock() - t0)))
     except Exception as e:  # noqa: BLE001 - whatever happens, the run's memory and summary are kept (2026-12-27)
         why_stop = f"error: {type(e).__name__}: {e}"
+        (a.out / "error.txt").write_text(traceback.format_exc())
     try:
         send("drive", keys=[], seconds=0.1)
     except Exception as e:  # noqa: BLE001 - the helper is gone: driven keys end by themselves; the memory must still be saved
@@ -437,6 +465,11 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     s = memory.summary(visited, cov, (clock() - t_start) / 60, recoveries, ms)
     s["survival"] = guard.count | {"fighting": guard.fighting}
     s["prompts_seen"], s["taken"] = prompts, taken
+    s["routes_out"] = {
+        "taken": way_out.taken,
+        "arrived": way_out.arrived,
+        "given_up": len(way_out.failed),
+    }
     s["new_squares_this_run"] = len(cov.cells) - start_cells
     s["new_squares_per_minute"] = round(
         s["new_squares_this_run"] / max(s["minutes"], 1e-6), 1

@@ -36,7 +36,7 @@ class Live:
         self.fighting = bool(fight and (bars_checked() if checked is None else checked))
         self.healer, self.log = healer, Path(out) / "survival.jsonl"
         self.mem = sv.Memory(memory)
-        self.count = {"fights": 0, "won": 0, "left": 0, "heals": 0, "clicks": 0, "would_fight": 0, "meetings": 0}
+        self.count = {"fights": 0, "won": 0, "left": 0, "no contact": 0, "heals": 0, "clicks": 0, "would_fight": 0, "meetings": 0}
         self.last_heal, self.no_help, self.walls = -1e9, 0, []
         # while only watching, the judge still sees both switches as on: the log shows what it WOULD do
         self.limits = sv.Limits(fight_allowed=True, eyes_passed=True)
@@ -69,7 +69,7 @@ class Live:
             self.count["meetings"] += self.before == sv.EXPLORE
             self.count["would_fight" if not self.fighting else "fights"] += mode == sv.FIGHT
             if self.before == sv.FIGHT:
-                self.count["won" if mode in (sv.EXPLORE, sv.AVOID) else "left"] += 1
+                self.count[self.mind.last_fight] += 1
             row = {"t": round(now, 1), "from": self.before, "to": mode, "why": self.mind.why, "health": s.health, "bars": len(s.enemies),
                    "only_watching": not self.fighting}  # fmt: skip
             with self.log.open("a", encoding="utf-8") as f:
@@ -90,6 +90,9 @@ class Live:
         elif mode == sv.FIGHT:
             send("drive", keys=[], seconds=0.1)
             if self.good > 0:  # the game itself aims at the nearest enemy
+                r = self._close_in(s, cam, send, keys_for, guard)
+                if not r.get("ok"):
+                    return f"the helper refused: {r.get('error')}"
                 r = send("click", x=640, y=400, image_width=1280, why="explore: attack the enemy (left click)")
                 if not r.get("ok"):
                     return f"the helper refused: {r.get('error')}"
@@ -103,6 +106,21 @@ class Live:
             way = round((cam + out) / 45) * 45 % 360
             send("hold", keys=keys_for(way, cam), seconds=1.5, why=f"explore: get away ({way} degrees)", watch=guard(way))
         return ""
+
+    def _close_in(self, s, cam, send, keys_for, guard) -> dict:
+        """Turn towards the bar and step closer. Measured live by the PC session (2026-12-27): from afar a slime behind a rock was attacked
+        7 times and never beaten; with the turn and the step 6 of 6 fights were won. One mouse count is about one of 1280 pixels."""
+        if not s.enemies:
+            return {"ok": True}
+        side = min((e.bearing for e in s.enemies), key=abs)
+        if abs(side) > 5:
+            r = send("mouse", dx=round(side / VIEW * 1280), dy=0, why="explore: turn towards the enemy")
+            if not r.get("ok"):
+                return r
+        if not any(abs(w - side) <= 30 for w in s.ways_out):  # water or a wall there: hit from here
+            return {"ok": True}
+        way = round((cam + side) / 45) * 45 % 360
+        return send("hold", keys="w", seconds=0.5, why="explore: a step towards the enemy", watch=guard(way))
 
     def may_heal(self, hp, now) -> bool:
         """Only in peace: no bar for 5 seconds and nothing lost for 5 seconds."""

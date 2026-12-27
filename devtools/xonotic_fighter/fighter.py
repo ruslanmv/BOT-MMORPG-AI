@@ -146,6 +146,9 @@ class Sharp(Fighter):
     # pictures with it (every 3 s) and in 15.5% without.
     SCAN = math.inf
     HUNT = 2.5  # then so long it walks to where he was last seen
+    # Nobody to fight and nobody to hunt: walk after a far ally, who is often on the way to a fight (off; see the log of 2026-12-27).
+    FOLLOW = False
+    NEAR = 0.3  # an ally this big in the picture is close enough: walk on as usual
 
     def __init__(self, seed: int = 0):
         super().__init__(seed)
@@ -284,6 +287,21 @@ class Sharp(Fighter):
         a = super().choose([], t, change)
         if self.hunt and self.blocked and t < self.away:  # a wall is in the way
             self.hunt = None
+        far = [s for s in seen if s.ally and s.size < self.NEAR]
+        if (
+            self.FOLLOW
+            and not self.hunt
+            and far
+            and not (self.blocked and t < self.away)
+            and not self.around
+        ):
+            ally = min(far, key=lambda s: s.size)  # the farthest: he is going somewhere
+            way = angles(ally.x, ally.y)[0]
+            a = Act(forward=True, yaw=max(-FAST, min(FAST, 4 * way)))
+            self.straight = (
+                abs(way) < 5
+            )  # walls are still noticed while walking straight at him
+            self.look = max(self.look, t + 1.0)
         if self.hunt:
             way = self.hunt[1] - self.turned(then)[0]
             a = Act(forward=True, yaw=max(-FAST, min(FAST, 4 * way)))
