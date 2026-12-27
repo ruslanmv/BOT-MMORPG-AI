@@ -1029,3 +1029,18 @@ def test_config_json_that_must_be_committed_is_not_hidden_by_gitignore():
             == 0
         )
         assert not ignored, f"{path} is hidden by .gitignore"
+
+
+def test_game_record_high_quality_uses_the_graphics_card():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "game_record_q", ROOT / "devtools" / "windows_pc" / "game_record.py"
+    )
+    gr = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gr)
+    cmd = gr.window_cmd(
+        "(?i)GenshinImpact\\.exe", True, ROOT / "x.mp4", 60, "1920x1080", 10, "high"
+    )
+    assert "h264_nvenc" in cmd and "-cq" in cmd and cmd[cmd.index("-r") + 1] == "60"
+    assert "libx264" in gr.window_cmd("t", False, ROOT / "x.mp4", 30, "1280x720", 10)
