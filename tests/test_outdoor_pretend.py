@@ -163,3 +163,12 @@ def test_the_compass_leaves_a_right_or_unsure_reading_alone():
     for key, cam in ((0, 350), (90, 10), (45, 0)):  # 60 degrees off, also across north
         c.add(key, cam, (key + cam + 60) % 360)
     assert c.fix() == 60
+
+
+def test_the_pretend_helper_lets_go_like_the_real_one():
+    w, asked = pretend.World(3, rocks=0), []
+    a = w.pos.copy()
+    r = w.send("hold", keys="w", seconds=4.0, why="explore: walk 0 degrees", watch=lambda: "health went down" if asked.append(1) or len(asked) == 5 else "")  # fmt: skip
+    assert r["let_go"] == "health went down" and r["seconds"] == 0.5
+    assert abs(np.linalg.norm(w.pos - a) - 0.5 * pretend.SPEED) < 0.1
+    assert w.send("hold", keys="w", seconds=1.0)["seconds"] == 1.0
