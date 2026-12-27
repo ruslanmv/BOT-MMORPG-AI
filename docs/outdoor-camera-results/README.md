@@ -43,3 +43,18 @@ Forward passes if all hold:
 2. new squares: at least 90 % of the still camera's, in hard and in calm, all walks together,
 3. walks ended because the place is lost: no more than with the still camera, over all 32, and at most 2,
 4. a map begun again (`restarts`) in at most 3 of the 32 more than with the still camera.
+
+## Trying to break memory.View (88ea148), made-up cases only
+`break_view.py` (add `proposed` for the repair). Longest stretch with the direction more than 60 degrees wrong:
+
+| Case, 60 seconds each | As built | Proposed |
+|---|---|---|
+| a bright patch that stays put, turns of 45 degrees | 34 % wrong, 2.7 s | **0** |
+| the same, no straight piece walked | 45 %, 9 s | **0** |
+| first reading wrong, no straight piece | 100 %, 60 s | **14 %, 8.4 s** |
+| turned by hand 150 degrees, no straight piece | 83 %, 50 s | **12 %, 7.2 s** |
+| the game ignores one turn, no straight piece | 85 %, 51 s | **12 %, 7.2 s** |
+| the last two with straight pieces; sliding along a wall; the glare of the first live run | 0 to 4 %, up to 2.1 s | the same |
+
+Two causes. (1) A reading within 50 degrees is believed at once, so turns of 45 degrees one after another leave the reading on a bright patch of ground. (2) The looks that say
+otherwise are not turned along with the camera, so with a turn every 3 seconds they never reach 25 in a row.
