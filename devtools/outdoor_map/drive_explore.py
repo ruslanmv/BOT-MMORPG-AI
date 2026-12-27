@@ -200,7 +200,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 bad = ""
                 walk.reset()
                 continue
-            at = loc.locate(rg.look(crop), wide=misses > 0)
+            at = loc.locate(rg.look(crop), wide=misses > 0, near=4.0 + 2 * misses)
             if at is None:
                 # one bad picture is not the end: stand still and look again, then one short step back onto known ground
                 misses += 1
