@@ -356,15 +356,18 @@ def test_doubt_about_a_way_prefers_another_one_but_never_forbids():
     def way(**kw):
         return de.ex.choose(im, (0, 0), cov, 0, 90, None, kw.pop("stuck", {}), walls, **kw)[1]  # fmt: skip
 
-    assert way() == 90 and way(doubt=90) != 90
+    assert way() == 90 and way(doubt=[90]) != 90
     others = {w: 9.0 for w in range(0, 360, 45) if w != 90}
-    assert way(stuck=others, doubt=90) == 90  # nothing else left: it still goes there
+    assert way(stuck=others, doubt=[90]) == 90  # nothing else left: it still goes there
 
 
 @pytest.mark.parametrize("checked", [False, True])
 def test_the_way_eyes_only_watch_until_their_test_has_passed(tmp_path, checked):
     eyes = types.SimpleNamespace(
-        checked=checked, advice=lambda full: {"closed": 0.9, "says_closed": True}
+        checked=checked,
+        advice=lambda full: {
+            "ways": {w: {"closed": 0.5, "says_closed": w < 0} for w in (-45, 0, 45)}
+        },
     )
     _, s = _run(tmp_path, 1, 12, way_eyes=eyes)
     got = s["way_eyes"]

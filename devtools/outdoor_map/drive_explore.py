@@ -523,13 +523,19 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     % 360
                 )
                 cam = (read + compass.fix()) % 360
-                doubt, says = None, eyes.advice(full) if eyes else None
+                doubt, says = [], eyes.advice(full) if eyes else None
                 if says is not None:
                     opinions["asked"] += 1
-                    if says["says_closed"]:  # it judges only the way the camera looks
-                        opinions["closed"] += 1
-                        doubt = round(cam / 45) * 45 % 360 if trust_eyes else None
-                    opinions["used"] += doubt is not None
+                    # it judges the way the camera looks and 45 degrees to either side, nothing behind
+                    doubt = [
+                        round((cam + side) / 45) * 45 % 360
+                        for side, v in says["ways"].items()
+                        if v["says_closed"]
+                    ]
+                    opinions["closed"] += len(doubt)
+                    if not trust_eyes:
+                        doubt = []
+                    opinions["used"] += len(doubt)
                 best = ex.choose(
                     crop,
                     pos,
