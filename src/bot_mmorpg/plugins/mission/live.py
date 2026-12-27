@@ -202,9 +202,11 @@ class MissionWatch:
             raise ValueError(_plain(e)) from e
         if self.busy():  # two clicks at the same moment
             raise RuntimeError("already reading: press ■ Stop first")
-        self._stop.clear()
+        self._stop = stop = (
+            threading.Event()
+        )  # one per session: an old reader can never wake up again
         self.state = {"state": "starting", "pictures": 0, "said": [], "done": [], "objective": None, "mission": None, "scene": "unknown", "online": bool(getattr(read, "online", False))}  # fmt: skip
-        self._thread = threading.Thread(target=self._run, args=(sel, window, read, max(1.0, min(float(minutes), MAX_MINUTES))), daemon=True)  # fmt: skip
+        self._thread = threading.Thread(target=self._run, args=(sel, window, read, max(1.0, min(float(minutes), MAX_MINUTES)), stop), daemon=True)  # fmt: skip
         self._thread.start()
         return self.status()
 
@@ -214,16 +216,20 @@ class MissionWatch:
             self._thread.join(timeout=5)
         return self.status()
 
-    def _run(self, sel: Dict[str, Any], window: str, read: Any, minutes: float) -> None:  # fmt: skip
+    def _run(self, sel: Dict[str, Any], window: str, read: Any, minutes: float, stop: threading.Event) -> None:  # fmt: skip
         close: Callable[[], None] = lambda: None  # noqa: E731
         fresh: Dict[str, Any] = {"image": None}
         wake = threading.Event()
         trouble: list = []
 
+        def show(**kw: Any) -> None:
+            if self._stop is stop:  # an older session must not write over a newer one
+                self._set(**kw)
+
         def read_on() -> None:
             """Reading takes seconds; the card is emptied meanwhile, so the next picture is always the newest one."""
             log, last, spent, n, bad = MissionLog(), None, deque(maxlen=20), 0, 0
-            while not self._stop.is_set():
+            while not stop.is_set():
                 if not wake.wait(0.2):
                     continue
                 wake.clear()
@@ -232,22 +238,26 @@ class MissionWatch:
                     continue
                 image = shrink(image)
                 if not changed(last, image):
-                    self._stop.wait(0.2)
+                    stop.wait(0.2)
                     continue
+                if stop.is_set():  # nothing is sent after ■ Stop
+                    return
                 t = time.monotonic()
                 try:
                     got = read(image)
                 except Exception as e:  # noqa: BLE001 - shown to the player
                     trouble.append(e)
-                    self._stop.set()
+                    stop.set()
+                    return
+                if stop.is_set():
                     return
                 last, n, bad = image, n + 1, bad + (got is None)
                 spent.append(time.monotonic() - t)
                 log.add(got)
-                self._set(pictures=n, not_readable=bad, seconds=round(statistics.median(spent), 1),
+                show(pictures=n, not_readable=bad, seconds=round(statistics.median(spent), 1),
                           objective=log.objective, mission=log.mission, done=log.done[-20:], said=log.said[-6:],
                           scene=got.scene if got else "unknown", button=got.button if got else None)  # fmt: skip
-                self._stop.wait(max(0.0, self._every - (time.monotonic() - t)))
+                stop.wait(max(0.0, self._every - (time.monotonic() - t)))
 
         worker = threading.Thread(target=read_on, daemon=True)
         why = "time limit reached"
@@ -258,28 +268,32 @@ class MissionWatch:
                 look, close = _console(sel) if sel.get("kind") == "uvc" else _window(window)  # fmt: skip
             worker.start()
             end = time.monotonic() + minutes * 60
-            while not self._stop.is_set() and time.monotonic() < end:
+            while not stop.is_set() and time.monotonic() < end:
                 image, reason = look()
                 fresh["image"] = image
                 if image is None:
-                    self._set(state="paused", why=reason or "no picture")
-                    self._stop.wait(0.2)
+                    show(state="paused", why=reason or "no picture")
+                    stop.wait(0.2)
                 else:
                     wake.set()
-                    self._set(state="reading", why="")
+                    show(state="reading", why="")
             if trouble:
                 raise trouble[0]
-            if self._stop.is_set():
+            if stop.is_set():
                 why = "stopped"
-            self._set(state="stopped", why=why)
+            show(state="stopped", why=why)
         except Exception as e:  # noqa: BLE001 - shown to the player
-            self._set(state="error", why=_plain(e))
+            show(state="error", why=_plain(e))
         finally:
-            self._stop.set()
+            stop.set()
             try:
                 close()
             except Exception:  # noqa: BLE001
                 pass
+            if (
+                worker.is_alive()
+            ):  # at most one answer is still on its way; it is thrown away
+                worker.join(timeout=3)
 
 
 def _plain(e: Exception) -> str:
