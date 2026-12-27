@@ -1,0 +1,82 @@
+"""Stuck and wall detection on made-up walks."""
+
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+cv2 = pytest.importorskip("cv2")
+sys.path.insert(
+    0, str(Path(__file__).resolve().parents[1] / "devtools" / "outdoor_map")
+)
+import detect  # noqa: E402
+
+
+def _scene(shift=0, seed=0):
+    rng = np.random.default_rng(seed)
+    big = cv2.resize(
+        rng.integers(0, 255, (40, 80, 3), np.uint8),
+        (400, 180),
+        interpolation=cv2.INTER_CUBIC,
+    )
+    return big[:, shift : shift + 160].copy()
+
+
+def _walk(speed_px_s, scene_moves, n=8, hz=5):
+    w = detect.Walk()
+    for i in range(n):
+        w.add(i / hz, (0, -speed_px_s * i / hz), _scene(i * 6 if scene_moves else 0))
+    return w.judge()
+
+
+def test_a_free_walk_is_not_stuck():
+    r = _walk(4.0, True)
+    assert not r["stuck"] and not r["wall"] and r["moved_px"] > 4
+
+
+def test_walking_against_a_wall():
+    r = _walk(0.2, False)
+    assert r["stuck"] and r["wall"] and r["why"] == "walking against a wall"
+
+
+def test_stuck_while_the_view_moves_is_not_a_wall():
+    r = _walk(0.2, True)
+    assert r["stuck"] and not r["wall"]
+
+
+def test_nothing_is_decided_on_too_little_walking_or_without_a_minimap():
+    w = detect.Walk()
+    w.add(0.0, (0, 0), _scene())
+    w.add(0.2, (0, 0), _scene())
+    assert w.judge()["why"] == "not enough walking to judge"
+    w = detect.Walk()
+    for i in range(8):
+        w.add(i / 5, None, _scene())
+    assert (
+        w.judge()["why"] == "the minimap could not be read" and not w.judge()["stuck"]
+    )
+
+
+def test_the_slowest_free_step_seen_live_is_not_stuck():
+    # 2026-12-27: free 1.5-second steps moved 2.5 px and more; blocked ones 0.5-1.2 px
+    assert not _walk(2.5 / 1.5, True)["stuck"] and _walk(1.2 / 1.5, False)["stuck"]
+
+
+def test_a_wall_blocks_that_way_from_near_there_only():
+    b = detect.Blocked()
+    b.add((10, 10), 45)
+    assert (
+        b.blocked((12, 9), 60)
+        and not b.blocked((12, 9), 180)
+        and not b.blocked((60, 60), 45)
+    )
+
+
+def test_one_whole_step_is_judged_the_same_way():
+    assert detect.judge_step(0.5, 1.5, _scene(0), _scene(0))["wall"]
+    assert not detect.judge_step(6.0, 1.5, _scene(0), _scene(30))["stuck"]
+    assert (
+        detect.judge_step(None, 1.5, None, None)["why"]
+        == "the minimap could not be read"
+    )

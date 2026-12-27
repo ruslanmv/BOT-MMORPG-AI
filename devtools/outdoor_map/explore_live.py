@@ -26,6 +26,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "pc_control")]
 import calibrate  # noqa: E402
+import detect  # noqa: E402
 import register as rg  # noqa: E402
 
 # the keys that walk a way relative to where the camera looks (0 = straight ahead, 90 = to the right)
@@ -167,7 +168,8 @@ def main(argv=None) -> int:
         health(full, cal),
     )
     visited, stuck, log = [pos.copy()], {}, a.out / "steps.jsonl"
-    why_stop = "all steps done"
+    walls = detect.Blocked()
+    why_stop, last_way = "all steps done", None
     for step in range(a.steps):
         crop = cal.crop(full)
         cam = heading(
@@ -178,10 +180,23 @@ def main(argv=None) -> int:
             road, water = look_ahead(crop, way)
             d = (
                 np.array([math.sin(math.radians(way)), -math.cos(math.radians(way))])
-                * 12
+                * 30  # judge newness further ahead
             )
             new = min(np.hypot(*(pos + d - v)) for v in visited)
-            score = road * 2 + 1.5 * min(new, 36) / 36 - water * 6 - stuck.get(way, 0)
+            turn = (
+                abs((way - last_way + 180) % 360 - 180) if last_way is not None else 0
+            )
+            keep = (
+                0.6 if turn == 0 else (-1.5 if turn >= 135 else 0.0)
+            )  # keep going; never straight back (2026-12-27)
+            score = (
+                road * 2
+                + 2.0 * min(new, 40) / 40
+                + keep
+                - water * 6
+                - stuck.get(way, 0)
+                - 5 * walls.blocked(pos, way)
+            )
             if best is None or score > best[0]:
                 best = (
                     score,
@@ -191,6 +206,7 @@ def main(argv=None) -> int:
                     water,
                 )
         score, way, keys, road, water = best
+        last_way = way
         if water > 0.2:
             why_stop = "water on every way"
             break
@@ -203,6 +219,7 @@ def main(argv=None) -> int:
             why_stop = f"the helper refused: {r.get('error')}"
             break
         time.sleep(0.4)
+        before = full
         full = shot(a.out / "now.png")
         hp, ok = health(full, cal), normal(full, ref)
         seen = rg.look(cal.crop(full))
@@ -225,12 +242,16 @@ def main(argv=None) -> int:
             pos = keypos + p.at
             if moved > 6:
                 key, keypos = seen, pos.copy()
-        stuck[way] = (
-            stuck.get(way, 0) + 1.5 if (moved is not None and moved < 1.0) else 0
+        step_moved = float(np.hypot(*(pos - visited[-1]))) if p is not None else None
+        seen_step = detect.judge_step(
+            step_moved, hold, cv2.resize(before, (160, 90)), cv2.resize(full, (160, 90))
         )
+        stuck[way] = stuck.get(way, 0) + 1.5 if seen_step["stuck"] else 0
+        if seen_step["wall"]:
+            walls.add(pos, way)
         visited.append(pos.copy())
         row = {"step": step, "way": way, "camera": cam, "keys": keys, "went": went if p is not None else None, "road": round(road, 2), "water": round(water, 2), "moved_px": moved,
-               "at": [round(float(pos[0]), 1), round(float(pos[1]), 1)], "health": hp, "walking_hud": round(ok, 2)}  # fmt: skip
+               "at": [round(float(pos[0]), 1), round(float(pos[1]), 1)], "health": hp, "walking_hud": round(ok, 2), "detect": seen_step["why"], "scene_change": seen_step["scene_change"]}  # fmt: skip
         with log.open("a") as f:
             f.write(json.dumps(row) + "\n")
         print(json.dumps(row), flush=True)
@@ -255,6 +276,9 @@ def main(argv=None) -> int:
         if hp is not None and hp0 and hp < hp0 - 0.05:
             why_stop = f"health went down ({hp0} -> {hp}): an enemy?"
             break
+    (a.out / "recording.stop").write_text(
+        "stop"
+    )  # the recorder ends now and saves what it has
     rec.wait()
     pts = np.array(visited)
     print(

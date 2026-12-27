@@ -26,8 +26,9 @@ import recording  # noqa: E402
 
 
 def record(
-    exe: str, cal: calibrate.Calibration, seconds: float, hz: float = 5.0
+    exe: str, cal: calibrate.Calibration, seconds: float, hz: float = 5.0, stop=None
 ) -> list:
+    """``stop``: a file; when it appears the recording ends at once and keeps what it has."""
     import control
 
     w = control._find(exe)
@@ -50,6 +51,9 @@ def record(
             f.map = cal.crop(full)
             f.scene = cv2.resize(full, (160, 90), interpolation=cv2.INTER_AREA)
         frames.append(f)
+        if stop is not None and Path(stop).exists():
+            break
+    p.kill()
     p.wait()
     return frames
 
@@ -66,7 +70,7 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     cal = calibrate.Calibration.load(a.calibration)
     cal.confirmed = True  # loading a saved calibration means the player confirmed it
-    frames = record(a.exe, cal, a.seconds)
+    frames = record(a.exe, cal, a.seconds, stop=a.out.with_name(a.out.name + ".stop"))
     m = recording.save(
         a.out,
         frames,
