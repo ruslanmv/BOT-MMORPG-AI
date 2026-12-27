@@ -18,7 +18,8 @@ import survival as sv  # noqa: E402
 
 VIEW = 80.0  # degrees the picture shows from left to right: a guess, good enough for "left, ahead, right"
 SMALL_BAR = 60 / 1280  # a level-3 hilichurl's bar is 50 of 1280 pixels wide (measured 2026-12-27); wider: not surely small
-HEAL_BELOW = 0.5
+HEAL_BELOW = 0.7  # first night, 2026-12-28: at 0.5 she walked whole runs with 54 to 60 %, one hit away from trouble
+HURRY_BELOW = 0.5  # above it one try a minute is enough
 CHECKED = HERE.parents[1] / ".dev-data" / "enemy_eyes" / "bars_checked.json"
 MOST_NOTHING = 2  # fights it wanted with nobody there; set 2026-12-27, before any real meeting was judged
 REVIEWS = CHECKED.with_name("meeting_reviews.jsonl")
@@ -177,7 +178,7 @@ class Live:
     def may_heal(self, hp, now, frame=None) -> bool:
         """Only in peace: no bar for 5 seconds and nothing lost for 5 seconds."""
         calm = min(now - self.quiet_since, now - self.mind.last_loss) > 5.0
-        if not self.healer or not calm or now - self.last_heal <= 20:
+        if not self.healer or not calm or now - self.last_heal <= (20 if hp is not None and hp < HURRY_BELOW else 60):
             return False
         if hp is None or not self.limits.stop_health <= hp < HEAL_BELOW:
             return False
