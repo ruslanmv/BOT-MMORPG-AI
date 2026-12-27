@@ -92,7 +92,7 @@
   }
   // ▶ Play for "I'm the teacher": your AI presses keys only while your game window is in front; practice presses nothing
   async function runMine(ref, window, practice) {
-    try { await api("POST", "/premium/play/teach/run", { job_id: ref || st.job.job_id, window: (st.runWindow || window || gameName()).trim(), minutes: st.runMinutes || 10, accept_responsibility: !!st.runOk, practice: !!practice, unstuck: !!st.unstuck }); say(practice ? "👀 Click your game window: here you see what your AI would press." : "▶ Click your game window: your AI plays while it is in front."); }
+    try { await api("POST", "/premium/play/teach/run", { job_id: ref || st.job.job_id, window: (st.runWindow || window || gameName()).trim(), minutes: st.runMinutes || 10, accept_responsibility: !!st.runOk, practice: !!practice, unstuck: !!st.unstuck, potion: !!st.potion }); say(practice ? "👀 Click your game window: here you see what your AI would press." : "▶ Click your game window: your AI plays while it is in front."); }
     catch (e) { say(errText(e), true); }
     refresh();
   }
@@ -141,6 +141,45 @@
   async function stop() { try { await api("POST", "/premium/play/stop"); } catch (e) { say(errText(e), true); } refresh(); }
 
   // ▶ Play my game form (single-move and all-keys AIs alike)
+  // 🧪 Drink a potion: show the app once where your health bar is (one picture of your game, kept on this PC)
+  async function healthBar(payload) {
+    const w = payload.window;
+    try {
+      let b = await api("POST", "/premium/play/teach/bar", payload);
+      while (b.state === "waiting") { st.bar = b; render(); await new Promise((r) => setTimeout(r, 700)); b = await api("POST", "/premium/play/teach/bar", { window: w, ask: true }); }
+      st.bar = await api("POST", "/premium/play/teach/bar", { window: w, ask: true }); st.barFor = w;
+      if (st.bar.state === "ready" && !payload.box) st.barBox = null;
+      say(st.bar.state === "error" ? st.bar.why : "", st.bar.state === "error");
+    } catch (e) { say(errText(e), true); }
+  }
+  // drag a box on the picture; numbers are shares of the picture, so its size on the screen does not matter
+  function drawBox(b) {
+    const box = h("div", { class: "tp-barbox" }), pic = h("img", { src: b.picture, alt: "Your game: draw a box around the health bar", draggable: "false" });
+    const wrap = h("div", { class: "tp-barpic" }, pic, box);
+    const show = (q) => { box.style.cssText = q ? `display:block;left:${q[0] * 100}%;top:${q[1] * 100}%;width:${(q[2] - q[0]) * 100}%;height:${(q[3] - q[1]) * 100}%` : "display:none"; };
+    const at = (e) => { const r = pic.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height].map((v) => Math.min(1, Math.max(0, v))); };
+    let from = null;
+    wrap.addEventListener("pointerdown", (e) => { e.preventDefault(); from = at(e); wrap.setPointerCapture(e.pointerId); });
+    wrap.addEventListener("pointermove", (e) => { if (!from) return; const p = at(e); st.barBox = [Math.min(from[0], p[0]), Math.min(from[1], p[1]), Math.max(from[0], p[0]), Math.max(from[1], p[1])]; show(st.barBox); });
+    wrap.addEventListener("pointerup", () => { if (from) { from = null; render(); } });
+    show(st.barBox);
+    return wrap;
+  }
+  function potionBox(window) {
+    const b = st.bar || {}, known = st.barFor === window && b.saved;
+    const tick = h("label", { class: "tp-accept" }, h("input", { type: "checkbox", checked: !!st.potion, onchange: (e) => { st.potion = e.target.checked; if (st.potion) healthBar({ window, ask: true }); else render(); } }),
+      " 🧪 Drink a potion when health is low.");
+    if (!st.potion) return [tick];
+    const again = (text) => h("button", { type: "button", class: known ? "tp-link" : "ms-btn", onclick: () => healthBar({ window }) }, text);
+    if (b.state === "waiting") return [tick, h("p", { class: "tp-now" }, "Click your game window now, with full health…")];
+    if (b.state === "ready") return [tick, h("p", {}, "Draw a box around your whole health bar:"), drawBox(b),
+      h("label", { class: "tp-field" }, "Potion key ", h("select", { onchange: (e) => { st.barKey = e.target.value; } }, (b.keys || []).map((k) => h("option", { value: k, selected: k === (st.barKey || "5") }, k)))),
+      h("label", { class: "tp-field" }, "Drink below ", h("select", { onchange: (e) => { st.barAt = Number(e.target.value); } }, [0.3, 0.5, 0.7].map((v) => h("option", { value: v, selected: v === (st.barAt || 0.5) }, pct(v))))),
+      h("div", { class: "ms-actions" }, h("button", { type: "button", class: "ms-btn ms-btn--primary", disabled: !st.barBox, onclick: () => healthBar({ window, box: st.barBox, key: st.barKey || "5", at: st.barAt || 0.5 }) }, "Save"), again("New picture"))];
+    if (known) return [tick, h("p", { class: "ms-dim" }, `✓ Presses ${b.saved.key} below ${pct(b.saved.at)} health. `, again("Change"))];
+    return [tick, h("div", { class: "ms-actions" }, again("Show it my health bar"))];
+  }
+
   function playForm(s, ref, game, window) {
     const rs = s.run || {};
     const on = ["starting", "running", "paused"].includes(rs.state);
@@ -148,7 +187,8 @@
     if (on) return [
       h("p", { class: rs.state === "paused" ? "tp-fail" : "tp-pass" },
         rs.state === "paused" ? "⏸ Waiting: " + (rs.why || "") : rs.practice ? `👀 Practice in ${game}: nothing is pressed` : `▶ Your AI is playing ${game}`),
-      rs.note ? h("p", { class: "ms-dim" }, "🧗 " + rs.note) : null,
+      rs.note ? h("p", { class: "ms-dim" }, (/potion/.test(rs.note) ? "🧪 " : "🧗 ") + rs.note) : null,
+      typeof rs.health === "number" ? h("p", { class: "ms-dim" }, "Health: " + pct(rs.health)) : null,
       rs.state === "running" && rs.move ? h("p", { class: "tp-now" }, (rs.practice ? "It would press: " : "Now: ") + (rs.move === "none" ? "nothing" : rs.move.split(" + ").map((k) => nice(k).replace(/_/g, " ")).join(" + "))) : null,
       h("p", { class: "ms-dim" }, "Touch your keys or mouse any time: your AI lets go at once and goes on two seconds after you stop."),
       h("button", { type: "button", class: "ms-btn ms-btn--stop", onclick: stopRun }, "■ Stop"), stopKey ? h("span", { class: "ms-dim" }, stopKey) : null];
@@ -160,7 +200,8 @@
         " Many online games forbid bots and can ban your account. I use this on my own PC at my own responsibility."),
       h("label", { class: "tp-accept" }, h("input", { type: "checkbox", checked: !!st.unstuck, onchange: (e) => { st.unstuck = e.target.checked; } }),
         " 🧗 Get unstuck: if it runs into a wall, it steps back and tries another way."),
-      rs.state === "error" ? h("p", { class: "ms-msg bad" }, rs.why || "") : rs.state === "stopped" ? h("p", { class: "ms-dim" }, "Stopped: " + (rs.why || "") + (rs.stuck_times ? ` · it got stuck ${rs.stuck_times}×` : "")) : null,
+      ...potionBox(st.runWindow || window || game),
+      rs.state === "error" ? h("p", { class: "ms-msg bad" }, rs.why || "") : rs.state === "stopped" ? h("p", { class: "ms-dim" }, "Stopped: " + (rs.why || "") + (rs.stuck_times ? ` · it got stuck ${rs.stuck_times}×` : "") + (rs.potions ? ` · ${rs.potions} potion${rs.potions === 1 ? "" : "s"}` : "")) : null,
       h("div", { class: "ms-actions" },
         h("button", { type: "button", class: "ms-btn", onclick: () => runMine(ref, window, true) }, "👀 Practice (presses nothing)"),
         h("button", { type: "button", class: "ms-btn ms-btn--play", disabled: !st.runOk, onclick: () => runMine(ref, window, false) }, "▶ Play my game")),

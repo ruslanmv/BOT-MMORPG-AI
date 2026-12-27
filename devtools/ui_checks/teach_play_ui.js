@@ -20,12 +20,17 @@ const recorded = { phase: 'recorded', dataset_id: rec.id, game: 'Elder Tale', la
 const trained = { phase: 'trained', accepted: true, dataset_id: rec.id, bundle: 'C:\\x\\mmorpg-20261224-201500', test: { micro_f1: 0.86 }, baseline: { micro_f1: 0.54 }, keys: check, too_rare, aim };
 const training = { phase: 'training', dataset_id: rec.id, progress: { stage: 'training', epoch: 5, epochs: 12, share: 0.38, left_s: 540, device: 'cuda' } };
 let status = me(), lib = { recordings: [], ais: [] }; const sent = [];
+let barNow = { state: 'idle' };
 const ok = (body) => ({ ok: true, body: JSON.stringify(body) });
 const intercept = async (method, p, payload) => {
   if (!p.startsWith('/premium/play/')) return null;
   if (method === 'POST') sent.push([p, payload]);
   if (p === '/premium/play/teach/status') return ok(status);
   if (p === '/premium/play/teach/library') return ok(lib);
+  if (p === '/premium/play/teach/bar') { // the picture: any screenshot of a game (BAR_PICTURE=file.png)
+    if (payload.box) barNow = { state: 'saved', saved: { key: payload.key, at: payload.at } };
+    else if (!payload.ask) barNow = { state: 'ready', picture: 'data:image/png;base64,' + (process.env.BAR_PICTURE ? require('fs').readFileSync(process.env.BAR_PICTURE).toString('base64') : 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==') };
+    return ok({ keys: ['1', '5', 'Q'], saved: null, ...barNow }); }
   if (p === '/premium/play/status') return ok({ state: 'idle' });
   if (p === '/premium/play/teach/mmo_plan') return ok(plan);
   if (p === '/premium/play/teach/mmo_train') status = me({ ...recorded, mmo: training });
@@ -48,6 +53,12 @@ const STATES = [
   ['11c-unstuck-switch', me({ ...recorded, mmo: trained, run: { state: 'stopped', why: 'time limit reached', stuck_times: 2 } }), null, async (page) => {
     const start = () => page.click('text=Practice (presses nothing)').then(() => page.waitForTimeout(300)).then(() => sent.filter((x) => x[0].endsWith('/teach/run')).pop()[1].unstuck);
     const before = await start(); await page.check('label:has-text("Get unstuck") input'); console.log('   Get unstuck sent: before the tick', before, '| after', await start()); }],
+  ['11d-potion', me({ ...recorded, mmo: trained }), null, async (page) => {
+    await page.check('label:has-text("Drink a potion") input'); await page.click('text=Show it my health bar'); await page.waitForSelector('.tp-barpic img');
+    await page.waitForTimeout(300); const r = await (await page.$('.tp-barpic img')).boundingBox(); const at = (x, y) => [r.x + r.width * x, r.y + r.height * y];
+    await page.mouse.move(...at(0.011, 0.004)); await page.mouse.down(); await page.mouse.move(...at(0.1, 0.02)); await page.mouse.move(...at(0.175, 0.035)); await page.mouse.up(); await page.waitForTimeout(200);
+    await (await page.$('.tp-step.now')).screenshot({ path: `${S}teach-potion-draw.png` });
+    await page.click('text=Save'); await page.waitForSelector('text=Presses 5 below 50% health'); console.log('   potion box sent:', JSON.stringify(sent.filter((x) => x[0].endsWith('/teach/bar')).find((x) => x[1].box)[1])); }],
   ['12-practice', me({ ...recorded, mmo: trained, run: { state: 'running', move: 'LMB', stop_key: 'F9', practice: true } }), null],
   ['13-you-took-over', me({ ...recorded, mmo: trained, run: { state: 'paused', why: 'you are playing', stop_key: 'F9' } }), null],
 ];

@@ -283,6 +283,7 @@ class GameEyes:
         self._black_since: Optional[float] = None
         self._same_since: Optional[float] = None
         self._last = None
+        self.full = None  # the last picture in full size (reading a health bar)
 
     def _is_game(self, w: Optional[Window]) -> bool:
         if w is None or w.is_app or w.is_desktop or not w.usable:
@@ -313,6 +314,7 @@ class GameEyes:
         if full is None or getattr(full, "size", 0) == 0:
             self.why = "no picture from your game window"
             return None
+        self.full = full
         img = small_picture(full)
         self._watch(img)
         return View(img, w)

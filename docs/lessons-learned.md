@@ -353,3 +353,7 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
 - **A chain of jobs must check its input.** The recorder crashed and the training happily started with 43 of 60 worlds. Count first.
 - **A second home needs a second test.** The app's exact copy of the maze player lost one of its first two games. Ten more on a quiet PC: 10 of 10.
   Two games say nothing; write how many you need before playing them.
+- **Test the test.** A health bar read 29 % where the truth was 20 %. The reader was right: our helper waited until it saw enough red, and the
+  hero healed meanwhile. Take the truth and the picture at the same moment.
+- **People draw boxes around frames.** A golden frame is as bright as a full bar. Find the coloured part inside the box yourself.
+- **The screen check found what the tests could not:** a new function had the same name as an old one and silently replaced it.

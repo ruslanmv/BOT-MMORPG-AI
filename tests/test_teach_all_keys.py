@@ -387,16 +387,25 @@ def _bundle(tmp_path, name="run1", dataset="me-my-mmo-20261225-100000"):
     return "mmo:" + name
 
 
-def _play(tmp_path, watch, practice=False, ok=True, unstuck=False, brain=None):
+def _play(
+    tmp_path,
+    watch,
+    practice=False,
+    ok=True,
+    unstuck=False,
+    brain=None,
+    picture=None,
+    potion=False,
+):
     h, clock = Hands(), Clock()
 
     class Screen:
         def read(self):
-            return np.zeros((90, 160, 3), np.uint8)
+            return np.zeros((90, 160, 3), np.uint8) if picture is None else picture
 
     r = rm.RunMine(tmp_path, source_factory=Screen, foreground=lambda: "My MMO", model_factory=lambda b: brain or Brain(),
                    sleep=clock.sleep, clock=clock.now, watcher_factory=lambda: Watch(watch), sender_factory=lambda: h)  # fmt: skip
-    r.start(_bundle(tmp_path), "", 0.5, ok, practice, unstuck)
+    r.start(_bundle(tmp_path), "", 0.5, ok, practice, unstuck, potion)
     r._thread.join(timeout=20)
     return r.status(), h.log
 
@@ -433,6 +442,24 @@ def test_get_unstuck_only_when_switched_on(tmp_path):
     assert ("key", "S", True) in log and st["stuck_times"] == 1
     downs = {x[1] for x in log if x[0] == "key" and x[2]}
     assert all(("key", k, False) in log for k in downs)  # everything let go
+
+
+def test_potion_key_is_pressed_when_health_is_low(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).parent))
+    from test_health_bar import BOX, game
+
+    from bot_mmorpg.plugins.gameplay import health_bar as hb
+
+    with pytest.raises(ValueError):
+        _play(tmp_path / "none", lambda i: inp.Look(), potion=True)  # bar not shown yet
+    for name, share, want in (("low", 0.3, True), ("fine", 0.9, False)):
+        root = tmp_path / name
+        bar = {**hb.learn(game(1.0), BOX), "key": "5", "at": 0.5}
+        hb.save(root, "My MMO", bar)
+        st, log = _play(root, lambda i: inp.Look(), potion=True, picture=game(share))
+        assert (("key", "5", True) in log) is want and bool(st["potions"]) is want
+        assert log.count(("key", "5", True)) == log.count(("key", "5", False))
+        assert abs(st["health"] - share) < 0.03
 
 
 def test_practice_presses_nothing_and_needs_no_promise(tmp_path):
