@@ -1,6 +1,7 @@
 """Which item is it? Reads the name in a saved prompt row and answers with one item of our list, or nothing (NAMES_RULE.md).
 
     python devtools/genshin_finder/names.py read <folder with rows>
+    python devtools/genshin_finder/names.py fill <map>.finds.jsonl --area <map>      # only after the check has passed
     python devtools/genshin_finder/names.py check <folder with rows> --truth truth.json      # {"00123.png": "Sweet Flower", "00140.png": null}
 
 Needs rapidocr-onnxruntime (Apache-2.0, runs on the CPU, no internet): pip install rapidocr-onnxruntime==1.4.4. Pictures stay on this PC.
@@ -10,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import difflib
+import hashlib
 import json
 import re
 import sys
@@ -18,7 +20,7 @@ from functools import lru_cache
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from finder import items  # noqa: E402
+from finder import PRIVATE, Places, items  # noqa: E402
 
 LIKE, AHEAD = (
     0.86,
@@ -90,17 +92,64 @@ def score(pairs) -> dict:
     return out
 
 
+def version() -> str:
+    """This reader and this list: a passed check belongs to exactly these."""
+    here = Path(__file__).resolve()
+    return hashlib.sha256(here.read_bytes() + here.with_name("items.json").read_bytes()).hexdigest()[:16]  # fmt: skip
+
+
+def passed(folder=PRIVATE) -> bool:
+    try:
+        d = json.loads(
+            (Path(folder) / "names_checked.json").read_text(encoding="utf-8")
+        )
+        return d["version"] == version() and d["pass"] is True and d["enough"] is True
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
+def fill(finds, area: str, places: Places, read=None) -> dict:
+    """Names the explorer's finds and remembers them in Places. Finds without a picture or a sure name stay as they are."""
+    import cv2
+
+    finds, n = Path(finds), {"finds": 0, "named": 0, "no_picture": 0, "no_name": 0}
+    for line in finds.read_text(encoding="utf-8").splitlines():
+        f = json.loads(line)
+        n["finds"] += 1
+        row = cv2.imread(str(finds.parent / f["row"])) if f.get("row") else None
+        if row is None:
+            n["no_picture"] += 1
+            continue
+        item = (read or name)(row)[0]
+        if item is None or (items()[item]["kind"] == "Chest") != (f["kind"] == "chest"):
+            n["no_name"] += 1  # the icon and the text must agree
+            continue
+        places.note(item, area, f["pos"], now=f["seen"])
+        if f.get("pressed"):
+            places.note(item, area, f["pos"], taken=True, now=f["pressed"])
+        n["named"] += 1
+    return n
+
+
 def main() -> None:
     import cv2
 
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("what", choices=("read", "check"))
-    ap.add_argument("folder")
+    ap.add_argument("what", choices=("read", "check", "fill"))
+    ap.add_argument("folder", help="for fill: the finds file")
+    ap.add_argument("--area")
     ap.add_argument("--truth")
     a = ap.parse_args()
     truth = json.loads(Path(a.truth).read_text(encoding="utf-8")) if a.truth else {}
     if a.what == "check" and not truth:
         ap.error("check needs --truth")
+    if a.what == "fill":
+        if not a.area:
+            ap.error("fill needs --area")
+        if not passed():
+            raise SystemExit("first the check on real rows must pass, with this reader (NAMES_RULE.md)")  # fmt: skip
+        print(json.dumps(fill(a.folder, a.area, Places())))
+        return
     pairs = []
     for f in sorted(Path(a.folder).glob("*.png")):
         if a.what == "check" and f.name not in truth:
@@ -111,6 +160,9 @@ def main() -> None:
     if a.what == "check":
         s = score(pairs)
         s["enough"] = s["item_rows"] >= 50 and s["other_rows"] >= 30
+        s["version"] = version()
+        PRIVATE.mkdir(parents=True, exist_ok=True)
+        (PRIVATE / "names_checked.json").write_text(json.dumps(s))
         print(json.dumps(s))
 
 
