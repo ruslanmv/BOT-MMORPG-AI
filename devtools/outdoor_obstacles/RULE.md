@@ -34,3 +34,14 @@ now, with the test pictures unopened: **forty more training worlds, 61101-61140*
 
 Looked at on the choosing worlds: obstacles more than 2 seconds away are missed most (43 % found, nearer ones 80 %). The "open" pictures the network is surest are closed were
 walked at full speed, past the edge of a trunk or a wall: hard cases, not wrong labels.
+
+**Chosen, before the test was opened (2026-12-27).** Trained on all 80 worlds (5,932 pictures). On the ten choosing worlds, at 8 % false alarms:
+
+| Networks | Not open, found | AUC |
+|---|---|---|
+| c (256 pixels wide) | 74 % | 0.937 |
+| d (320 pixels wide) | 77 % | 0.933 |
+| **c + d, averaged** | **78 %** | **0.942** |
+| the two from 40 worlds, c and d | 75 % | 0.937 |
+
+The test is for **c + d**, limit 0.464, file sha256 `b63f46294857eb4632f69c51fbddd49b41591ecf6c918c66270a2c3c0f63b750`.
