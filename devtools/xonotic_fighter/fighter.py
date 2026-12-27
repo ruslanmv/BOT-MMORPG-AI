@@ -138,15 +138,17 @@ class Sharp(Fighter):
     never shoots then); and it looks straight ahead again when nobody is there."""
 
     AGE = 0.05  # how old a picture is when it arrives, see learn.py
-    WORK = 0.035  # from its arrival until our answer works in the game
+    WORK = 0.05  # from its arrival until our answer works in the game (measured in 5400 steps, 2026-12-27)
     PULL = 8.0  # how fast an error is turned away, per second
     STEP_ASIDE = 317.0  # degrees a second at size 1: 255 units a second to the side, a fighter is 69 units high
     COAST = 0.45  # seconds it goes on after the last sight
+    HUNT = 2.5  # then so long it walks to where he was last seen
 
     def __init__(self, seed: int = 0):
         super().__init__(seed)
         self.tilt = 0.0  # how far down we look, from our own turning only
         self.asked = []  # (from when, yaw, pitch, moving aside)
+        self.hunt = None  # (until when, which way)
         self.track = None  # (time of the picture, degrees right in the world, his own speed, size)
         self.facing = (
             0.0  # degrees we turned right since the start, up to the first of `asked`
@@ -187,6 +189,7 @@ class Sharp(Fighter):
 
     def new_life(self) -> None:
         self.tilt, self.asked, self.track, self.facing = 0.0, [], None, 0.0
+        self.hunt = None
 
     def choose(self, seen: list, t: float, change: float) -> Act:
         enemies = [s for s in seen if not s.ally]
@@ -208,8 +211,10 @@ class Sharp(Fighter):
                 speed = speed + 0.35 * (v - speed) if abs(v) < 250 else 0.0
             self.track = (shot, place, speed, e.size, down + dy)
         elif self.track and shot - self.track[0] > self.COAST:
+            self.hunt = (t + self.HUNT, self.track[1])
             self.track = None
         if self.track:
+            self.hunt = None
             was, place, speed, size, high = self.track
             now, look = self.turned(then)
             # he moves on, and our next step to the side (already begun or about to) moves the view past him
@@ -222,7 +227,17 @@ class Sharp(Fighter):
             self.straight = False
             return Act(forward=size < 0.35, back=size > 0.7, left=self.side < 0, right=self.side > 0,
                        fire=on and not ally_in_the_way(seen), yaw=yaw, pitch=pitch)  # fmt: skip
+        if self.hunt and t < self.hunt[0]:
+            self.look = max(self.look, self.hunt[0])  # no looking around meanwhile
+        else:
+            self.hunt = None
         a = super().choose([], t, change)
+        if self.hunt and self.blocked and t < self.away:  # a wall is in the way
+            self.hunt = None
+        if self.hunt:
+            way = self.hunt[1] - self.turned(then)[0]
+            a = Act(forward=True, yaw=max(-FAST, min(FAST, 4 * way)))
+            self.straight = abs(way) < 5
         a.pitch = max(-90.0, min(90.0, -3 * self.turned(then)[1]))
         return a
 

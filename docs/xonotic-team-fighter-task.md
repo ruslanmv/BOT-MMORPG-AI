@@ -109,3 +109,7 @@ Also reported: deaths, the same seat played by the game's own bot, and all three
   across the view, goes on turning for 0.45 s when he is missed (never shooting then) and levels the view afterwards. It was tuned in `diagnose/aim_simulation.py`, not in the final arenas.
   Few matches and very different meetings (0 to 136 pictures with an enemy): only big differences mean something. Next: the trigger (it waited for the crosshair twice in a row) and 15
   instead of 10 answers a second.
+- 2026-12-27 03:52, **first real kills, and 15 answers a second** (six practice matches of 1.5 minutes each, learned eyes, marks 0.50 / 0.60, trigger: two looks in a row at the same enemy):
+  10 a second: 3 kills, damage 307, on allies 0; 15 a second: 5 kills, damage 633, on allies 5 (0.8%). More damage at 15 comes mostly from more time with an enemy in view, per picture
+  with an enemy it is the same (92 and 91), so the difference may be luck; 15 is taken because the small world agrees. Our turning works about 0.055 s after a picture arrives, not 0.035 s
+  (5400 steps): corrected to 0.05. New: an enemy lost from view is followed for 2.5 s to where he was. Next: eight practice matches against both simple players.

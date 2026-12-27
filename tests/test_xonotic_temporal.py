@@ -269,3 +269,14 @@ def test_the_second_look_must_be_at_the_same_enemy():
     assert rule.same(first)
     rule.act([fighter.Seen(False, 0.95, 0.5, 0.2)], 1.2)
     assert not rule.same(first)
+
+
+def test_a_lost_enemy_is_followed_to_where_he_was():
+    rule, facing, act = fighter.Sharp(1), 0.0, fighter.Act()
+    for k in range(30):
+        facing += act.yaw * 0.1
+        seen = [fighter.Seen(False, 0.9, 0.5, 0.1)] if k == 0 else []
+        act = rule.act(seen, 0.1 * k)
+        assert not act.fire
+        if 8 < k < 28:
+            assert act.forward and abs(facing - fighter.angles(0.9, 0.5)[0]) < 12
