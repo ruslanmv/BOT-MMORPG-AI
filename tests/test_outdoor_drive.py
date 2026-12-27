@@ -52,11 +52,22 @@ class World(pretend.World):
 
 
 FULL = np.full((10, 200, 3), (60, 230, 150), np.uint8)
-LOW = np.full((10, 200, 3), (60, 60, 230), np.uint8)  # the bar turns red
+GONE = np.full((10, 200, 3), (60, 60, 60), np.uint8)  # no bar to be seen
+LOW = GONE.copy()
+LOW[:, :50] = (60, 60, 230)  # a quarter left: the bar is short and red
 
 
 def _run(
-    tmp_path, seed, seconds, memory=None, start=None, blank=(), hurt=(), red=(), **more
+    tmp_path,
+    seed,
+    seconds,
+    memory=None,
+    start=None,
+    blank=(),
+    hurt=(),
+    red=(),
+    gone=(),
+    **more,
 ):
     w = World(seed, start=start)
     looks = [0]
@@ -73,7 +84,9 @@ def _run(
 
     cal = types.SimpleNamespace(
         crop=crop,
-        boxes=lambda _f: {"health": LOW if looks[0] in red else FULL},
+        boxes=lambda _f: {
+            "health": GONE if looks[0] in gone else LOW if looks[0] in red else FULL
+        },
         layout=None,
     )
     a = types.SimpleNamespace(memory=memory, out=tmp_path, seconds=seconds, **more)
@@ -263,13 +276,19 @@ def test_looks_for_the_chest_detector_are_kept_only_when_asked_for(
 def test_a_health_bar_that_stays_unreadable_ends_the_run_without_fighting_switched_on(
     tmp_path,
 ):
-    """2026-12-27: survival mode only watches while fighting is off, so nothing stopped the run with a red bar."""
-    w, s = _run(tmp_path, 1, 20, red=(20,))
+    """2026-12-27: survival mode only watches while fighting is off, so nothing stopped the run without a readable bar."""
+    w, s = _run(tmp_path, 1, 20, gone=(20,))
     assert s["stopped"] == "time is up"  # one flash is not low health
     (tmp_path / "b").mkdir()
-    w, s = _run(tmp_path / "b", 1, 20, red=range(20, 999))
+    w, s = _run(tmp_path / "b", 1, 20, gone=range(20, 999))
     assert s["stopped"] == "health cannot be read" and w.held == ()
     assert s["minutes"] < 0.3
+
+
+def test_a_short_red_bar_stops_the_run_as_low_health(tmp_path):
+    w, s = _run(tmp_path, 1, 20, red=range(20, 999))
+    assert "health is low" in s["stopped"] or "health went down" in s["stopped"]
+    assert w.held == () and s["minutes"] < 0.3
 
 
 def test_nothing_new_with_a_road_in_sight_means_following_the_road_first(

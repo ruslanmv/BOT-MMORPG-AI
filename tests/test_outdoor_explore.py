@@ -1,6 +1,7 @@
 """The explorer's way out of rocks: towards the nearest road on the minimap, never back towards the rock."""
 
 import sys
+import types
 from pathlib import Path
 
 import numpy as np
@@ -508,3 +509,15 @@ def test_a_red_low_health_bar_is_read_as_low_health_not_unknown():
     )  # BGR red, about a tenth
     hp = e.health(img, cal)
     assert hp is not None and hp < 0.2
+
+
+def test_red_behind_the_bar_never_looks_like_more_health():
+    box = np.full((10, 200, 3), 60, np.uint8)
+    cal = types.SimpleNamespace(boxes=lambda _f: {"health": box})
+    box[:, :80] = (60, 230, 150)
+    box[:, 120:] = (40, 40, 220)  # a red flash behind the empty part
+    assert e.health(None, cal) == 0.4
+    box[:] = (40, 40, 220)  # the whole place is red: not a bar
+    assert e.health(None, cal) is None
+    box[:, :100] = 60  # red, but not from the left edge
+    assert e.health(None, cal) is None

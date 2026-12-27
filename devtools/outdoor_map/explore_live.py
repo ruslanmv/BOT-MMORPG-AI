@@ -207,6 +207,9 @@ def frontier(crop, pos, visited, avoid=(), rings=(45, 60, 75), far_first=False):
     return best[1]
 
 
+RED_BELOW = 0.45  # the bar is red below about a third
+
+
 def health(full, cal):
     box = cal.boxes(full).get("health")
     if box is None or box.size == 0:
@@ -225,7 +228,15 @@ def health(full, cal):
         & (hsv[..., 1] > 70)
         & (hsv[..., 2] > 140)
     )
-    cols = np.flatnonzero((lime | red)[[1, 2, -3, -2]].any(0))
+    rows = [1, 2, -3, -2]
+    cols = np.flatnonzero(lime[rows].any(0))
+    if not len(cols):
+        # Red counts only without any green and only as a short bar from the left edge: a red flash or a sunset behind the bar
+        # must never look like more health than there is.
+        cols = np.flatnonzero(red[rows].any(0))
+        end = (cols.max() + 1) / box.shape[1] if len(cols) else 0
+        if not 0 < end <= RED_BELOW or cols.min() > 0.05 * box.shape[1]:
+            return None
     # No green at all means the bar was not seen (a menu, the first picture of a stream, a flash), not empty health:
     # unknown stays unknown (2026-12-27: a 0 read this way stopped a run at once while the character had 70%).
     return round((cols.max() + 1) / box.shape[1], 3) if len(cols) else None
