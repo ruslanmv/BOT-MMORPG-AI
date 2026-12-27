@@ -95,6 +95,12 @@ details, so this may be its fault. Please write down the points and agreeing poi
 corrected; a right reading is left alone. `steps.jsonl` shows it: `camera` as read, `camera_fix` the correction. **Not proven in the game.** To check it on a real run: if
 `went` differs from `way` by about the same angle in most steps, the reading was wrong. The guard was tried here too: it let go only near water, at most about once in ten runs.
 
+## Running the test suite on this PC
+`tests/test_teach_all_keys.py::test_windows_reads_every_key_and_tells_ours_from_yours` sends real keys and fails while a game
+that runs as administrator (Genshin) is the window in front: Windows does not let an ordinary program's keyboard hook see keys
+meant for an administrator window (checked 2026-12-27 on ultimate without these changes too). Run the suite with the game
+closed or another window in front.
+
 ## Later: a smart brain through OllaBridge (owner, 2026-12-27)
 The fast loop above needs no AI model: minimap, map, steps, keys and the safety checks run on the PC and cost nothing.
 A picture-reading model behind OllaBridge (Local first; Cloud only with the owner's yes, e.g. a Grok route) can answer the

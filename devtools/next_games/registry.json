@@ -1,12 +1,12 @@
 {
  "schema": "game-scout.v2",
- "built": "2026-12-26T16:35Z",
+ "built": "2026-12-27T13:40Z",
  "counters": {
   "total_games": 100,
   "available_models": 24,
   "currently_developing": 0,
   "training": 0,
-  "passed_evaluation": 37,
+  "passed_evaluation": 38,
   "ready_for_recording": 1,
   "ready_for_studio": 3,
   "published_tutorials": 6,
@@ -39,18 +39,6 @@
  ],
  "active": [],
  "history": [
-  {
-   "time": "2026-12-20T20:26Z",
-   "game_id": "google-research-football",
-   "event": "done",
-   "text": "'Who has the ball' model: v1 barely clears the fresh bar (0.334 vs 0.329, 'theirs' F1 0.06), v2 rejected by the gate; not published"
-  },
-  {
-   "time": "2026-12-20T21:36Z",
-   "game_id": "mujoco-humanoid-gymnasium",
-   "event": "start",
-   "text": "Model factory: humanoid pose (standing / falling / down) screen model"
-  },
   {
    "time": "2026-12-20T21:47Z",
    "game_id": "mujoco-humanoid-gymnasium",
@@ -218,6 +206,18 @@
    "game_id": "luanti-minetest",
    "event": "done",
    "text": "Tested visual stall recovery, backing labels and late arrivals offline. 3D practice remains unmeasured."
+  },
+  {
+   "time": "2026-12-27T12:14Z",
+   "game_id": "naev",
+   "event": "start",
+   "text": "fighter duels: own pilot vs the game's pilots, learns by practice (docs/naev-task.md)"
+  },
+  {
+   "time": "2026-12-27T13:40Z",
+   "game_id": "naev",
+   "event": "done",
+   "text": "final passed 40/40 (33/40 without practice)"
   }
  ],
  "games": [
@@ -6019,18 +6019,18 @@
    "viral": 3,
    "priority": 19,
    "development": {
-    "stage": "PLANNED",
+    "stage": "COMPLETED",
     "current_task": null,
     "active_job": null,
-    "last_activity": null,
-    "latest_milestone": null,
+    "last_activity": "2026-12-27T13:40Z",
+    "latest_milestone": "final passed 40/40 (33/40 without practice)",
     "next_action": null,
     "blockers": []
    },
    "evaluation": {
-    "status": "NOT_TESTED",
-    "verdict": null,
-    "evidence": null
+    "status": "PASSED",
+    "verdict": "PASS (40/40 won against the game's own pilot; 33/40 without practice)",
+    "evidence": "docs/naev-task.md"
    },
    "model": {
     "repo": null,
@@ -6066,7 +6066,7 @@
     "in_studio_handoff": false
    },
    "release": {
-    "status": "INTERNAL",
+    "status": "UNDER_REVIEW",
     "estimated_date": null
    },
    "notes": "",
