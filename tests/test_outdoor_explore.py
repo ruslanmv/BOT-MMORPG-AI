@@ -243,3 +243,26 @@ def test_every_walk_of_the_explorer_is_watched():
     ]
     assert len(calls) >= 3
     assert all("watch" in {k.arg for k in c.keywords} for c in calls)
+
+
+def test_the_continuous_explorer_starts_and_turns_compass_ways_into_keys():
+    import subprocess
+
+    import drive_explore as de
+
+    assert (
+        de.keys_for(90, 90) == "w"
+        and de.keys_for(0, 90) == "a"
+        and de.keys_for(180, 0) == "s"
+    )
+    f = (
+        Path(__file__).resolve().parents[1]
+        / "devtools"
+        / "outdoor_map"
+        / "drive_explore.py"
+    )
+    r = subprocess.run(
+        [sys.executable, str(f), "--help"], capture_output=True, text=True, timeout=60
+    )
+    assert r.returncode == 0 and "--seconds" in r.stdout
+    assert de.DRIVE_S <= 1.5  # never longer than the helper allows

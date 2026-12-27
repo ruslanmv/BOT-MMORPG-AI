@@ -1,0 +1,115 @@
+"""The explorer that walks without stopping, in the made-up world with a fake helper and a fake clock (no game)."""
+
+import ast
+import json
+import math
+import sys
+import types
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+cv2 = pytest.importorskip("cv2")
+sys.path[:0] = [
+    str(Path(__file__).resolve().parents[1] / "devtools" / d)
+    for d in ("outdoor_map", "pc_control")
+]
+import calibrate  # noqa: E402
+import drive_explore as de  # noqa: E402
+import pretend  # noqa: E402
+
+PLAIN = np.random.default_rng(5).integers(0, 255, (140, 240, 3), np.uint8)
+
+
+class World(pretend.World):
+    """Time belongs to the world: driven keys walk while it passes and are let go when nobody renews them."""
+
+    held, until = (), 0.0
+
+    def go(self, dt):
+        for _ in range(max(1, round(dt / 0.05))):
+            self.t += 0.05
+            if self.held and self.t < self.until:
+                way = math.radians(pretend.NAMES[self.held] + self.cam)
+                q = (
+                    self.pos
+                    + np.array([math.sin(way), -math.cos(way)]) * pretend.SPEED * 0.05
+                )
+                self.pos = q if self.free(q) else self.pos
+                self.swim = self.wet(self.pos)
+
+    def send(self, what, watch=None, **k):
+        if what != "drive":
+            self.held = ()
+            return super().send(what, watch, **k)
+        self.go(0.05)
+        self.sent.append((what, k))
+        self.held, self.until = k["keys"] or (), self.t + min(1.5, k["seconds"])
+        return {"ok": True}
+
+
+def _run(tmp_path, seed, seconds, memory=None, start=None, blank=(), hurt=()):
+    w = World(seed, start=start)
+    looks = [0]
+
+    def latest(fresh=True, timeout=3.0):
+        w.go(0.1)
+        looks[0] += 1
+        full = np.zeros((1080, 1920, 3), np.uint8)
+        full[930:1070, 1660:1900] = 0 if w.swim or looks[0] in hurt else PLAIN
+        return full
+
+    def crop(_full=None):
+        return np.zeros((192, 192, 3), np.uint8) if looks[0] in blank else w.crop()
+
+    cal = types.SimpleNamespace(crop=crop, boxes=lambda _f: {}, layout=None)
+    a = types.SimpleNamespace(memory=memory, out=tmp_path, seconds=seconds)
+    stream = types.SimpleNamespace(latest=latest)
+    return w, de.run(a, cal, w.send, stream, clock=lambda: w.t, sleep=w.go)
+
+
+def test_it_walks_without_stopping_and_lets_go_at_the_end(tmp_path):
+    w, s = _run(tmp_path, 1, 40)
+    assert s["stopped"] == "time is up" and s["new_squares_per_minute"] > 12
+    assert w.held == () and not w.swim
+
+
+def test_one_unreadable_minimap_and_one_flash_do_not_end_the_run(tmp_path):
+    _, s = _run(tmp_path, 1, 20, blank=(12,), hurt=(25,))
+    assert s["stopped"] == "time is up" and s["recoveries_located_again"] >= 1
+
+
+def test_an_unknown_place_never_overwrites_the_saved_map(tmp_path):
+    mem = tmp_path / "area"
+    _run(tmp_path, 1, 8, memory=str(mem))
+    before = mem.with_suffix(".npz").read_bytes()
+    _, s = _run(tmp_path, 2, 8, memory=str(mem))
+    assert "old one is kept" in s["memory"]
+    assert mem.with_suffix(".npz").read_bytes() == before
+    assert (tmp_path / "area-2.npz").exists()
+
+
+def test_a_target_that_comes_closer_is_kept(tmp_path):
+    """2026-12-27: the distance was refreshed and compared again a second later, so every target was given up."""
+    _run(tmp_path, 1, 40)
+    rows = [json.loads(x) for x in (tmp_path / "steps.jsonl").read_text().splitlines()]
+    targets = [tuple(r["target"]) for r in rows if r["target"]]
+    longest = max(targets.count(t) for t in set(targets))
+    assert longest >= 15  # seconds with the same target
+
+
+def test_only_the_owner_confirms_and_every_short_walk_is_watched(tmp_path):
+    source = Path(de.__file__).read_text(encoding="utf-8")
+    assert "confirmed = True" not in source and "need_confirmed()" in source
+    holds = [
+        c
+        for c in ast.walk(ast.parse(source))
+        if isinstance(c, ast.Call)
+        and getattr(c.func, "id", "") == "send"
+        and c.args[0].value == "hold"
+    ]
+    assert len(holds) >= 2 and all(
+        "watch" in {k.arg for k in c.keywords} for c in holds
+    )
+    assert calibrate.Calibration.confirmed is False

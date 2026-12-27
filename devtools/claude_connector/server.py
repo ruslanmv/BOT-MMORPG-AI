@@ -2766,11 +2766,19 @@ def _game_running(d: Path) -> bool:
 
 @tool(
     "game_explore",
-    "Let the character explore on its own in the background: short steps on the compass, roads and new places first, never "
-    "into water, lets go of rocks it starts to climb, notices stuck and walls, and stops on swimming, health loss, menus or "
-    "when lost. The minimap is recorded for the map. Returns a job id for game_job; game_session stop ends it at once.",
+    "Let the character explore on its own in the background. Default mode 'walk': it never stops to look (the helper holds "
+    "the keys and lets go by itself unless renewed), picks far reachable targets, keeps a memory between runs, never walks "
+    "into water, leaves rocks towards the nearest road, notices stuck and walls, and stops on swimming, low health, menus or "
+    "when lost. Mode 'steps': the older look-then-step explorer. Returns a job id for game_job; game_session stop ends it.",
     _obj(
         {
+            "seconds": {
+                "type": "integer",
+                "minimum": 10,
+                "maximum": 1800,
+                "default": 180,
+            },
+            "mode": {"type": "string", "enum": ["walk", "steps"], "default": "walk"},
             "steps": {"type": "integer", "minimum": 1, "maximum": 300, "default": 40},
             "calibration": {"type": "string"},
         },
@@ -2787,8 +2795,26 @@ def t_game_explore(a: dict[str, Any]) -> dict[str, Any]:
     d = GAME_DIR / job
     d.mkdir(parents=True)
     out = open(d / "log.txt", "w")
-    proc = subprocess.Popen([project_python(), str(OUTDOOR / "explore_live.py"), "--calibration", str(_game_calibration(a)), "--steps",
-                             str(int(a.get("steps") or 40)), "--out", str(d), "--memory", str(GAME_DIR / "memory" / "main")], cwd=REPO, stdout=out, stderr=subprocess.STDOUT,
+    mem = ["--memory", str(GAME_DIR / "memory" / "main")]
+    if (
+        a.get("mode") or "walk"
+    ) == "walk":  # measured 2026-12-27: 14.4 new squares a minute against 6.5 for steps
+        cmd = [
+            str(OUTDOOR / "drive_explore.py"),
+            "--calibration",
+            str(_game_calibration(a)),
+            "--seconds",
+            str(int(a.get("seconds") or 180)),
+        ]
+    else:
+        cmd = [
+            str(OUTDOOR / "explore_live.py"),
+            "--calibration",
+            str(_game_calibration(a)),
+            "--steps",
+            str(int(a.get("steps") or 40)),
+        ]
+    proc = subprocess.Popen([project_python(), *cmd, "--out", str(d), *mem], cwd=REPO, stdout=out, stderr=subprocess.STDOUT,
                             stdin=subprocess.DEVNULL)  # fmt: skip
     (d / "pid").write_text(str(proc.pid))
     return {"job": job, "next": "game_job with this id; game_map when it has finished"}

@@ -1,30 +1,53 @@
-# What we already have for the Genshin explorer (2026-12-27)
+# What we can reuse for Genshin Impact (2026-12-27)
 
-Asked by the owner: collect the technology of all our games that can help with Genshin Impact, so the sessions can plan together.
-**Nothing in this list has passed a test in Genshin itself.** The results are from the games named. Rules stay as they are: only on the owner's
-PC and account, single player, the owner names the game; its rules forbid bots, so the account is at risk; nothing read from memory;
-pictures and models of the game stay private and are never published.
+Everything our other games taught us, with its real test result, and what it can do in Genshin. **The way of building carries
+over; the trained networks mostly do not**, because every game looks different. They have to be trained again on the owner's PC,
+with the owner's own pictures. Nothing of Genshin leaves that PC except numbers, and no Genshin model is published.
 
-## The parts
+| Technology | Where it comes from | Real result there | In Genshin |
+|---|---|---|---|
+| Finding the way with a map in the head | Luanti mazes | **PASS**: 19 of 20 new mazes, 10 of 10 with a blocked way | The memory idea is used in the live explorer; the maze eyes need corridors |
+| Reading the minimap, place, roads, water | Genshin explorer | Live: up to 129 map pixels from the start | In use |
+| Walking without stopping | Genshin explorer | Made-up maps: 19.7 new squares a minute (12.75 with stops) | Ready to try live |
+| Route after a long fight | Outdoor map | Practice so far 8 of 8 on made-up maps; the scored test is still to come | Next |
+| Learning one route from the player | Veloren | **PASS**: 20 of 20 on a learned route; **0 of 6** on another route | Good for a daily route, not for new land |
+| Finding trees and cutting them | Luanti wood | **PASS**: 18 of 20 new worlds | Same recipe for ore, plants and chests |
+| Finding people, friend or enemy | Luanti shooter | 22 of 22 hits on enemies, no friend hit; the whole game **not passed** (11 of 20, it got lost) | Best start for an enemy detector |
+| Fast enemy eyes and aiming | Xonotic fighter | 15 answers a second; **not ready** (a kill in 7 of 16 matches, 13 needed) | Lessons on delay and turning |
+| Missions with limits and recovery | Mission Manager | One of three farming networks passed (63%); fights and travel **not passed** | The manager fits, the skills must come from Genshin |
+| Reading mission text | Mission reader | Works on test pictures, no scored test in a real game | Quest text |
+| A whole quest from pictures only | Flare | **FAIL**: 0 of 10, it had no memory | Shows that a quest needs a memory and a plan |
+| Learning a new outdoor place again | Luanti landscape | Two of three rules passed; no walking yet | Not yet |
 
-| # | Part | Comes from | How sure are we? | What it would do in Genshin | What must be made new |
-|---|---|---|---|---|---|
-| 1 | **Eyes on a grid**: what is in each of 32 x 18 squares and how far (MobileNetV3-Small, 13 ms on a CPU) | Luanti wood (`devtools/luanti_wood/eyes.py`, [kit](first-person-ai-kit.md)) | Passed: 18 of 20 new worlds, 4 logs in 2 minutes | See trees, rocks, water, cliffs, grass **before** walking into them | New training. The Luanti network has never seen a Genshin tree |
-| 2 | **Find, turn, walk to, act, check** (a short fixed rule) | Luanti wood (`player.py`) | Same test | Walk to a tree, plant or chest, press the pick-up key, look whether it was taken | The key, and the sign for "taken" |
-| 3 | **Friend or enemy, aim, shoot** | Luanti shooter (`devtools/luanti_shooter`) | Not passed (11 of 20, 14 needed); hits: 22 of 22 on enemies, 0 on friends | Aim at an enemy with a bow; tell enemies from other characters | New pictures; finding the way to a fight was its weak part |
-| 4 | **Map of places in memory**, with the open ways of each and the way back | Maze explorer (`devtools/explore/maze_memory.py`) | Passed: 19 of 20 mazes never seen, 10 of 10 with a blocked way | Know caves, ruins and dungeons, where the minimap helps little | Places are recognised by pictures: train again on the game |
-| 5 | **Look again before giving up; remember what fooled you** | Maze explorer | Part of the same test | Already used here: look again when the minimap is not recognised | Nothing |
-| 6 | **Minimap as position**, squares seen, targets at the edge of the known | Outdoor explorer (`devtools/outdoor_map`) | Ran live once; numbers from a pretend map otherwise | In use | Live measurements |
-| 7 | **Stuck or wall?** two different signs must agree | Outdoor explorer (`detect.py`), Luanti (`Feet`) | Live and tests | In use | Nothing |
-| 8 | **Walk a shown way from the picture alone** | Veloren picture walker | Passed: 20 of 20 and 11 of 12, each on its **one** learned way; a longer way needed more lessons | A fixed way the owner walks often, e.g. to a boss or a farm | About 10 lessons for each way. It knows no other way |
-| 9 | **Coming blows** ("wind-up"), hit taken, down | Mission world (`plugins/mission/temporal.py`: MobileNetV3 + TCN) | Seen well enough (F1 0.78); **fighting itself failed**: 37 % | Dodge, or walk away from a fight in time | Lessons with the owner's own fights |
-| 10 | **Health bar reader** | App (`plugins/gameplay/health_bar.py`), checked in Flare | At most 5 points off on nine readings | In use: let go when health falls | The owner's calibration |
-| 11 | **Missions**: goal, limits, save, try again, check the loot | Mission Manager | Farming passed (63 %), travel just missed (58 %) | "Bring 10 of this plant, stop after 15 minutes" | A reader for the bag or the pick-up line |
-| 12 | **Practise in a pretend world first**, on areas never used before | `outdoor_map/pretend.py` | Found six mistakes that never reached the PC | Every change to the explorer | Climbing and enemies are missing in it |
-| 13 | **Steady hand**: one mouse move per picture, small corrections | Luanti, CarRacing | Passed there | Turning the camera without wobble | Degrees per mouse step |
+More parts that help (added by the Studio session):
 
-The bots of Zero-K, Beyond All Reason, Mindustry, StarCraft II, OpenTTD, Naev and others get their information from the game's own bot interface. Genshin has none,
-so their code does not help here; only the way of testing does.
+| Technology | Where it comes from | Real result there | In Genshin |
+|---|---|---|---|
+| Look again before giving up; remember what fooled you | Luanti mazes | Part of the test above | In use when the minimap is not recognised |
+| Seeing a blow coming, a hit, a monster down | Mission world (`plugins/mission/temporal.py`, MobileNetV3 + TCN) | Seen well enough (F1 0.78); the fighting itself failed (37%) | Get away in time; needs the owner's own fights as lessons |
+| Health bar reader | The app, checked in Flare | At most 5 points off on nine readings | In use: let go when health falls |
+| Trying every change in a made-up world first | `outdoor_map/pretend.py` | Showed six mistakes before they reached the PC | In use; it has no climbing and no enemies yet |
+| Steady hand: one mouse move per picture, small corrections | Luanti wood, CarRacing | Part of tests that passed | Turning the camera without wobble |
+
+The bots of Zero-K, Beyond All Reason, Mindustry, StarCraft II, OpenTTD and Naev get their information from the game's own bot interface. Genshin has none, so their
+code does not help here; only the way of testing does. All sessions' limits stay: the owner's PC and account, single player, the owner names the game. Its rules
+forbid bots, so the account is at risk.
+
+## Enemy detector: the plan
+**Yes, a small fast network fits.** Recipe: `devtools/luanti_shooter/eyes.py` (MobileNetV3-Small, 448 x 256, one picture in, who is
+where out). The Luanti weights are only a starting point: blocky soldiers look nothing like Genshin's monsters.
+
+1. **Look first, no network:** the red health bar above a monster that has noticed the player. Fast and easy to check, but it comes
+   late and does not see a monster that is still calm.
+2. **Labels with little work:** the health bar tells where the monster is; pictures from a few seconds *before*, while it was calm,
+   are marked by the owner. About 500 pictures with monsters and as many without, from different places and times of day.
+3. **Train on the PC's graphics card**, keep whole places apart for the check, never single pictures.
+4. **Rule, written before the test:** in new places it finds at least 80% of the monsters nearer than about 20 m, with at most one
+   false alarm a minute, at 10 answers a second or more.
+5. **First only report and walk around them**, like water. Fighting comes later and needs its own test.
+
+What we must not repeat: labels that are older than the picture (Xonotic), checks with only a few enemies in them (Xonotic),
+and calling it done because the picture score is good (ViZDoom: 97% right pictures, still a failed game).
 
 ## The tree and obstacle detector: how to teach it without labels from the game
 
@@ -49,7 +72,7 @@ right in 83 % of cases). Look at 40 labelled pictures before the first training.
 | 4 | "Is this way open?" network from those steps | Studio session writes training and test; it runs on the PC, because the pictures stay there | Better than "always open" on areas never used, rule written before training |
 | 5 | Use it: choose open ways, go around trees and rocks | BOT session | Fewer stuck steps than without it, same areas, live |
 | 6 | See and pick up one kind of plant or tree | Studio session (from the wood player), PC session | Rule to be written first |
-| 7 | Walk away from fights; later, fight | BOT session | Its fight-recovery test on the pretend areas first |
+| 7 | Enemy detector as planned above: first report and walk around; fighting much later | BOT session | The rule in its plan |
 | 8 | Caves and ruins with the maze memory | BOT session | After 1 to 5 work |
 
 Steps 1 to 5 make the explorer faster and safer everywhere; 6 to 8 add abilities. No step publishes anything.
