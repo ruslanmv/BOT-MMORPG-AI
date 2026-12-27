@@ -338,3 +338,24 @@ def test_boxed_in_the_road_wins_over_open_land():
         im, (0, 0), cov, 0, None, 90, {}, detect.Blocked(), boxed=True
     )  # the far aim is east
     assert best[1] == 0  # boxed in, the road north wins
+
+
+def test_a_route_out_follows_the_old_trail_to_the_edge_of_the_known():
+    import memory
+
+    trail = [(x, 0.0) for x in range(0, 121, 3)] + [
+        (120.0, y) for y in range(3, 61, 3)
+    ]  # east, then south
+    cov = memory.Coverage()
+    for a, b in zip(trail, trail[1:]):
+        cov.walk(a, b)
+    for x in range(-40, 50, 8):  # the start area is known all around
+        for y in range(-40, 40, 8):
+            cov.cells.add((x // 8, y // 8))
+    r = memory.Trails(trail).route((2, 1), memory.edge_score(cov))
+    assert (
+        r and np.linalg.norm(r[-1] - np.array([120, 60])) < 20
+    )  # the far end of the trail, at the edge of the known
+    assert all(
+        np.linalg.norm(np.array(p) - np.array(q)) < 21 for p, q in zip(r, r[1:])
+    )  # only steps along the trail

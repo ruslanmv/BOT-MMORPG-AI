@@ -78,6 +78,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     pos = visited[-1].copy()
     log = a.out / "steps.jsonl"
     stuck, recoveries, ms, given_up = {}, [], [], []
+    route, last_route_try, routes, climb_times = [], -1e9, 0, []
     way = keys = None
     target, target_dist, target_since, target_check, climbs_to_target = (
         None,
@@ -272,6 +273,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     walls.add(climbed_at, way)
                     stuck[way] = stuck.get(way, 0) + 3
                 climbs_to_target += 1
+                climb_times.append(now)
                 if target is not None and (climbs_to_target >= 2 or n == 3):
                     given_up, target = (given_up + [target])[-12:], None
                 way = keys = anchor = None
@@ -365,7 +367,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 boxed_in = (
                     now - last_new > 60
                 )  # nothing new for a minute: head far away (2026-12-27: stuck in a camp)
-                if (
+                if not route and (
                     target is None
                     or np.hypot(*(target - pos)) < 15
                     or now - target_since > (15 if boxed_in else 40)
@@ -377,6 +379,30 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     target_dist = (
                         math.inf if target is None else float(np.hypot(*(target - pos)))
                     )
+                # boxed in (nothing new for a minute) or climbing again and again: leave along the own old trails, which are
+                # known to be walkable, to a known place at the edge of the unknown; explore normally from there
+                climbs_recent = [c for c in climb_times if now - c < 60]
+                if (
+                    not route
+                    and (boxed_in or len(climbs_recent) >= 3)
+                    and now - last_route_try > 30
+                ):
+                    last_route_try = now
+                    route = memory.Trails(history + visited).route(
+                        pos, memory.edge_score(cov)
+                    )
+                    routes += bool(route)
+                if route:
+                    while len(route) > 1 and np.hypot(*(route[0] - pos)) < 10:
+                        route.pop(0)
+                    if len(route) == 1 and np.hypot(*(route[0] - pos)) < 10:
+                        route, last_new, target = (
+                            [],
+                            now,
+                            None,
+                        )  # arrived: explore from here
+                    else:
+                        target = route[min(2, len(route) - 1)]
                 aim = (
                     None
                     if target is None
@@ -435,6 +461,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     s["new_squares_per_minute"] = round(
         s["new_squares_this_run"] / max(s["minutes"], 1e-6), 1
     )
+    s["routes_out"] = routes
     return {"stopped": why_stop, "memory": known, "looks": len(ms), **s}
 
 
