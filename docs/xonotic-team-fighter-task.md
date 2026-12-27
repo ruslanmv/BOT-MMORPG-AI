@@ -95,3 +95,7 @@ Also reported: deaths, the same seat played by the game's own bot, and all three
   (aim / shoot): 0.65 / 0.80 as now, 0.50 / 0.60, 0.40 / 0.50; four matches of 1.5 minutes per arena and setting, the same for every setting. The one with the most kills among those with at
   most 10% of their damage on allies is taken; with a tie the higher marks. A person who may be an ally blocks the shot from 0.30 on in every setting. These are few matches: they choose a
   setting, they prove nothing. The proof is only the final, with everything frozen.
+- 2026-12-27 01:35, **D big passed its rule**: on the same ten practice clips it finds 67.6% of the enemies (needed 60%), 86.0% of its enemy answers are right (needed 55%). Allies found
+  57.9% (77.0% right), sides mixed up 4 times, screen 99.4% and own team 100% right. Weak spot: an ally in the middle of the picture is still missed 6 of 19 times at 0.5 (5 at 0.3).
+  At 0.4: 73.4% / 78.8%, at 0.65: 54.7% / 92.3%, at 0.8: 27.5% / 97.0%. The practice clips have now been used to choose between several eyes, so these numbers are a little friendly;
+  only the final counts. The practice matches with the three settings above come next.
