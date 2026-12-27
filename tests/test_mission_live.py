@@ -3,6 +3,7 @@
 import json
 import threading
 import time
+import types
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
@@ -158,7 +159,6 @@ def test_it_never_presses_anything():
 
 def test_only_a_card_picture_can_be_sent_and_only_to_a_private_place(tmp_path, monkeypatch):  # fmt: skip
     import importlib.util
-    import types
 
     from PIL import Image
 
@@ -193,3 +193,42 @@ def test_reads_elgatos_own_window_when_that_app_holds_the_card(monkeypatch):
     look, _ = live._console({"kind": "uvc", "device_index": 1})
     assert look()[0].shape == (880, 1600, 3) and asked == ["4K Capture Utility"]
     assert look() == (None, live.ELGATO_WAIT)
+
+
+def test_nothing_is_sent_after_stop_and_a_slow_old_answer_is_thrown_away(tmp_path):
+    """Found by the CI, 2026-12-27: one more picture could leave just after Stop."""
+    sent, sent_by = [], []
+    inside, let_go, hold = threading.Event(), threading.Event(), threading.Event()
+
+    def reader(root, online):
+        me = len(sent_by)
+        sent_by.append(me)
+
+        def read(img):
+            sent.append(me)
+            if me == 0:
+                inside.set()
+                let_go.wait(20)
+                return Reading("OLD", None, [], None, "playing")
+            hold.wait(20)  # the new session has no answer of its own yet
+            return None
+
+        return read
+
+    w = live.MissionWatch(tmp_path, screens, reader, every=0.0)
+    w.start("My game")
+    assert inside.wait(5)
+    time.sleep(0.4)  # newer pictures are waiting now
+    w.stop()  # the first answer is still on its way
+    assert sent == [0] and not w.busy()
+    w.start("My game")
+    let_go.set()
+    assert until(lambda: 1 in sent)
+    time.sleep(0.5)
+    assert sent.count(0) == 1  # the old reader never sends again
+    assert w.status()["objective"] is None  # and its late answer is not shown
+    hold.set()
+    w.stop()
+    n = len(sent)
+    time.sleep(0.4)
+    assert len(sent) == n
