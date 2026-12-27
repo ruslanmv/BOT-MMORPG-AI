@@ -91,6 +91,8 @@ The rules were written before the test, and the test was played once, in new maz
 | Our old method (one road learned by heart) | {n["route"]} of {mazes} |
 | This AI, with a way it knew suddenly closed | {final["blocked"]} of {shut} |
 
+Played through the app's own ▶ Play button afterwards: 11 of 12 more new mazes.
+
 In one of the {shut} mazes with a closed way it never came near the wall, so nine really show it finding another way.
 
 ## How does it work?
@@ -103,6 +105,8 @@ In one of the {shut} mazes with a closed way it never came near the wall, so nin
 - It was tested on Linux. Windows comes after its own test.
 
 ## Play it
+It needs the **next version** of BOT-MMORPG-AI; until then it is not in the app's Download list.
+
 1. Get the free game [Luanti](https://www.luanti.org/downloads/) and, inside it, the free "Minetest Game".
 2. In [BOT-MMORPG-AI](https://github.com/ruslanmv/BOT-MMORPG-AI): Download this AI, then press ▶ Play and watch its map grow.
 

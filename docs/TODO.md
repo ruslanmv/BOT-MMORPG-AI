@@ -53,6 +53,9 @@ See `docs/mmorpg-production-review.md` for what was wrong and what changed.
 2. The owner merges `ultimate` into `master` and pushes a version tag; the release workflow builds and publishes it.
 3. Install that exact file on one real PC and run the self-test before telling people about it.
 
+4. After that release, put the maze explorer on the in-app list (older versions cannot load it): `admin.py approve
+   ruslanmv/autoteach-luanti-maze --kind runnable --audience dev`. **AI**
+
 ## After the stable release
 - Pretrained start weights and bigger pictures (256x144) on PCs with a good graphics card.
 - 83 more playable models to reach 100 (17 of 41 today can play): `devtools/next_games/`.

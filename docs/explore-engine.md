@@ -405,3 +405,8 @@ training worlds only.
 ▶ Play can start the explorer in a new Luanti maze and shows its map live. The app has an exact copy of the version that
 passed the final (`devtools/explore/to_app.py`, `--check`). `devtools/explore` stays the developer version. Tested on Linux
 with X11; on Windows it stays off until its own test.
+
+**Does the app's version play as well as the tested one?** The first two full games through ▶ Play: one found, one not (time
+ran out). So, with the rule written before playing (at least 8 of 10, nothing else running), ten more new mazes
+(100101-100110) through ▶ Play: **10 of 10 found**, after 128 to 259 seconds. Together 11 of 12. Pressing ■ Stop took 4.4 s until
+the game was closed.

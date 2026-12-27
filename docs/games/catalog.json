@@ -1715,7 +1715,7 @@
       "verdict": {
         "headline": "Passed: 19 / 20",
         "detail": "found the place in 19 of 20 new mazes; the rule, written before the test, needed 15. Without its map: 6. The old method: 0. With a known way closed: 10 of 10 (8 needed)",
-        "note": "(a real final test, run once on new mazes; there is no AI to download)"
+        "note": "(a real final test, run once on new mazes; the AI comes with the next app version)"
       },
       "facts": [
         [
@@ -1731,8 +1731,8 @@
           "Only flat mazes in this one game were tested. Hills, open land, fights and other games were not."
         ],
         [
-          "Why no download",
-          "This is a first research version. We share the code and all results, not a ready-to-use AI."
+          "Can I try it?",
+          "Soon. It is built into the next app version (first on Linux; Windows after its own test), with a live map while it plays."
         ],
         [
           "Game",
