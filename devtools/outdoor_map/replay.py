@@ -38,10 +38,10 @@ MAP_CODE = CODE[
 ]  # what a survey map depends on, besides the made-up area itself (map_hash)
 # Protocol: 5 trials per group, teleport 10. Spread over ten areas.
 SCORED = [(g, k) for g in synth.GROUPS for k in range(10 if g == "teleport" else 5)]
-SCORED_AREAS = range(9001, 9011)
+SCORED_AREAS = range(9201, 9211)  # round 2; round 1 was 9001-9010 (frozen-1.json)
 # The fight-length sweep (protocol.md): one trial per area, group and length; k says which length. Scored apart, no gate.
 SWEEP_S = (60, 120, 240, 480)
-SWEEP_AREAS = range(9101, 9106)
+SWEEP_AREAS = range(9301, 9306)  # round 2; round 1 was 9101-9105
 
 
 def sweep_plan(areas=SWEEP_AREAS) -> list:

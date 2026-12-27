@@ -405,3 +405,44 @@ def test_the_sweep_changes_only_the_length_of_the_fight():
         ]
     )
     assert "| 480 s | temporary | 0/1 | 1 | 0 | - |" in text
+
+
+def _go(m, points, last=None):
+    for p in points:
+        last = mp.extend(m, last, p, "lower", mp.Settings())
+    return last
+
+
+def test_a_road_that_ends_just_short_of_a_known_point_is_joined_to_it():
+    """2026-12-27: the way back to a crossing was never written when the road ended less than a step after its last point."""
+    m = mp.RouteMap()
+    there = _go(m, [(x, 0.0) for x in range(0, 61, 2)])
+    back = _go(m, [(x, 0.0) for x in range(60, -1, -2)], there)
+    assert back == 0 and m.way(back, m.near_node((60, 0))) is not None
+    # another road, coming back to the same crossing, but stopping 4 pixels before it and less than a step after its last point
+    far = _go(m, [(0.0, float(y)) for y in range(0, 100, 2)], back)
+    end = _go(m, [(0.0, float(y)) for y in range(98, 3, -2)], far)
+    assert end == 0
+    # and only where somebody stood: a point 12 pixels beside the road is left alone
+    m.nodes.append((30.0, 12.0, "lower"))
+    alone = len(m.nodes) - 1
+    _go(m, [(x, 0.0) for x in range(0, 61, 2)], 0)
+    assert not [link for link in m.edges if alone in link]
+
+
+def test_standing_between_two_points_does_not_jump_to_and_fro():
+    m = mp.RouteMap()
+    m.nodes += [(0.0, 0.0, "lower"), (12.0, 0.0, "lower")]
+    assert mp.extend(m, 0, (6.5, 0.0), "lower", mp.Settings()) == 0
+    assert mp.extend(m, 1, (5.5, 0.0), "lower", mp.Settings()) == 1
+    assert not m.edges
+
+
+def test_a_named_place_is_a_point_of_its_own():
+    rng, line = np.random.default_rng(5), AREA.edges[next(iter(AREA.edges))]
+    pts, yaws = synth.walk(line, synth.WALK, 2.5)
+    pts, yaws = pts[:14], yaws[:14]
+    frames = [recording.Frame(i * 0.4, AREA.minimap(p, y, rng), None) for i, (p, y) in enumerate(zip(pts, yaws))]  # fmt: skip
+    m, log = mp.build(frames, {"marks": [{"t": 9 * 0.4, "name": "gate"}], "levels": [{"t": 0.0, "level": "lower"}]})  # fmt: skip
+    x, y, _ = m.nodes[m.marks["gate"]]
+    assert math.hypot(x - log[9][0], y - log[9][1]) <= mp.Settings().own

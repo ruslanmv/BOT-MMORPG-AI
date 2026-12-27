@@ -37,10 +37,14 @@ def test_areas_keep_their_own_memory(tmp_path):
     assert b.places[-1] == [-340.0, 240.0]
 
 
+ICONS = dict.fromkeys(t.ICONS)
+
+
 class _Game:
     """Pretend game: answers the steps, and shows what the checks expect."""
 
-    def __init__(self, panel=True, comes_back=True):
+    def __init__(self, panel=True, comes_back=True, refuse=""):
+        self.refuse = refuse
         self.sent, self.state, self.panel, self.comes_back = (
             [],
             "walk",
@@ -57,8 +61,11 @@ class _Game:
         elif action == "key" and k.get("name") == "f" and self.state == "panel":
             self.state = "walk" if self.comes_back else "loading"
         elif action == "key" and k.get("name") == "escape":
-            self.state = "walk"
-        return {"ok": True}
+            # one level back each time; from the walking screen it opens the game's menu, like the real game
+            self.state = {"panel": "map", "map": "walk", "walk": "menu"}.get(
+                self.state, "walk"
+            )
+        return {"ok": self.refuse != action}
 
     def shot(self):
         return self.state
@@ -73,7 +80,7 @@ def _patch(monkeypatch):
 def test_go_teleports_and_starts_a_new_area(tmp_path, monkeypatch):
     _patch(monkeypatch)
     g, areas = _Game(), t.Areas(tmp_path / "area.json")
-    r = t.go(g.send, g.shot, {}, areas, lambda img: img == "walk", lambda s: None)
+    r = t.go(g.send, g.shot, ICONS, areas, lambda img: img == "walk", lambda s: None)
     assert r["ok"], r
     assert [s[0] for s in g.sent] == ["key", "click", "key"]
     assert areas.area == 1
@@ -82,7 +89,7 @@ def test_go_teleports_and_starts_a_new_area(tmp_path, monkeypatch):
 def test_go_closes_the_map_when_the_panel_is_not_a_waypoint(tmp_path, monkeypatch):
     _patch(monkeypatch)
     g, areas = _Game(panel=False), t.Areas(tmp_path / "area.json")
-    r = t.go(g.send, g.shot, {}, areas, lambda img: img == "walk", lambda s: None)
+    r = t.go(g.send, g.shot, ICONS, areas, lambda img: img == "walk", lambda s: None)
     assert not r["ok"] and "panel" in r["why"]
     assert g.sent[-1] == ("key", "escape") and areas.area == 0
     assert ("key", "f") not in g.sent  # never pressed F on something else
@@ -92,6 +99,35 @@ def test_go_reports_when_the_game_does_not_come_back(tmp_path, monkeypatch):
     _patch(monkeypatch)
     g, areas = _Game(comes_back=False), t.Areas(tmp_path / "area.json")
     r = t.go(
-        g.send, g.shot, {}, areas, lambda img: img == "walk", lambda s: None, wait_s=3
+        g.send,
+        g.shot,
+        ICONS,
+        areas,
+        lambda img: img == "walk",
+        lambda s: None,
+        wait_s=3,
     )
-    assert not r["ok"] and areas.area == 0
+    assert not r["ok"] and areas.area == 0 and not r["walking"]
+
+
+def test_the_map_is_closed_without_opening_the_menu(tmp_path, monkeypatch):
+    """2026-12-27: Escape was always pressed twice; with only the map open, the second one opened the game's menu."""
+    _patch(monkeypatch)
+    monkeypatch.setattr(t, "find_waypoints", lambda img, icons: [])
+    g = _Game()
+    r = t.go(g.send, g.shot, ICONS, t.Areas(tmp_path / "a.json"), lambda img: img == "walk", lambda s: None)  # fmt: skip
+    assert not r["ok"] and r["walking"] and g.state == "walk"
+    assert g.sent.count(("key", "escape")) == 1
+
+
+def test_nothing_is_pressed_without_the_map_icons(tmp_path):
+    g = _Game()
+    r = t.go(g.send, g.shot, {}, t.Areas(tmp_path / "a.json"), lambda img: img == "walk", lambda s: None)  # fmt: skip
+    assert not r["ok"] and r["walking"] and g.sent == []
+
+
+def test_a_refused_click_does_not_lead_to_a_key(tmp_path, monkeypatch):
+    _patch(monkeypatch)
+    g = _Game(refuse="click")
+    r = t.go(g.send, g.shot, ICONS, t.Areas(tmp_path / "a.json"), lambda img: img == "walk", lambda s: None)  # fmt: skip
+    assert not r["ok"] and ("key", "f") not in g.sent and r["walking"]

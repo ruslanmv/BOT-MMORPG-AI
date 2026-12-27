@@ -1,6 +1,6 @@
 # Finding the way back after a fight: the one-time final (2026-12-27)
 
-Made-up areas 9001-9010, 40 trials, run once with the code and numbers in `devtools/outdoor_map/frozen.json`. **Not a Genshin result**: no
+Made-up areas 9001-9010, 40 trials, run once with the code and numbers in `devtools/outdoor_map/frozen-1.json`. **Not a Genshin result**: no
 picture of the game was used. Rule: `devtools/outdoor_map/protocol.md`.
 
 | | freeze (forget the fight) | continuous (write everything) | **temporary (track apart, check, then use)** |
