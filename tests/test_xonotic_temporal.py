@@ -280,3 +280,19 @@ def test_a_lost_enemy_is_followed_to_where_he_was():
         assert not act.fire
         if 8 < k < 28:
             assert act.forward and abs(facing - fighter.angles(0.9, 0.5)[0]) < 12
+
+
+def test_looking_around_turns_once_and_keeps_the_direction():
+    rule, facing, act, x, y, seen = fighter.Sharp(1), 0.0, fighter.Act(), 0.0, 0.0, []
+    rule.look = 1e9
+    for k in range(150):
+        facing += act.yaw / 15
+        a = math.radians(facing)
+        ahead, aside = act.forward - act.back, act.right - act.left
+        n = max(1, math.hypot(ahead, aside)) * 15
+        x += (ahead * math.sin(a) + aside * math.cos(a)) / n
+        y += (ahead * math.cos(a) - aside * math.sin(a)) / n
+        act = rule.act([], k / 15)
+        seen.append(facing)
+    assert 330 < max(abs(f) for f in seen)
+    assert y > 7 and abs(x) < 1.5

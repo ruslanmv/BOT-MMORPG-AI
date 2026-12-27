@@ -142,6 +142,7 @@ class Sharp(Fighter):
     PULL = 8.0  # how fast an error is turned away, per second
     STEP_ASIDE = 317.0  # degrees a second at size 1: 255 units a second to the side, a fighter is 69 units high
     COAST = 0.45  # seconds it goes on after the last sight
+    SCAN = 3.0  # seconds of plain walking between two looks all around
     HUNT = 2.5  # then so long it walks to where he was last seen
 
     def __init__(self, seed: int = 0):
@@ -149,6 +150,10 @@ class Sharp(Fighter):
         self.tilt = 0.0  # how far down we look, from our own turning only
         self.asked = []  # (from when, yaw, pitch, moving aside)
         self.hunt = None  # (until when, which way)
+        self.around = (
+            None  # (where the view was when we began to look around, which way round)
+        )
+        self.next_look = self.SCAN
         self.track = None  # (time of the picture, degrees right in the world, his own speed, size)
         self.facing = (
             0.0  # degrees we turned right since the start, up to the first of `asked`
@@ -179,6 +184,20 @@ class Sharp(Fighter):
         self.asked.append((t + self.WORK, 0.0, 0.0, 0))
         self.track = None
 
+    def look_around(self, facing: float, t: float) -> Act:
+        """One whole turn of the view while we go on in the same direction, with the keys that this needs."""
+        if self.around is None:
+            self.around = (facing, self.side)
+        start, side = self.around
+        rel = (
+            start - facing + 180
+        ) % 360 - 180  # where we walk to, seen from where we look
+        if abs(facing - start) > 345:
+            self.around, self.next_look, self.look = None, t + self.SCAN, t + self.SCAN / 2  # fmt: skip
+        self.straight, self.still, self.away = False, 0, 0.0
+        return Act(forward=abs(rel) < 67.5, back=abs(rel) > 112.5, right=22.5 < rel < 157.5, left=-157.5 < rel < -22.5,
+                   yaw=FAST * side)  # fmt: skip
+
     def same(self, before) -> bool:
         """Is the enemy of this picture the one we followed just before (`before`: the track of then)?"""
         now = self.track
@@ -189,7 +208,7 @@ class Sharp(Fighter):
 
     def new_life(self) -> None:
         self.tilt, self.asked, self.track, self.facing = 0.0, [], None, 0.0
-        self.hunt = None
+        self.hunt = self.around = None
 
     def choose(self, seen: list, t: float, change: float) -> Act:
         enemies = [s for s in seen if not s.ally]
@@ -214,7 +233,10 @@ class Sharp(Fighter):
             self.hunt = (t + self.HUNT, self.track[1])
             self.track = None
         if self.track:
-            self.hunt = None
+            self.hunt = self.around = None
+            self.next_look = (
+                t + self.HUNT + 0.5
+            )  # when he is gone and not found again: look around first
             was, place, speed, size, high = self.track
             now, look = self.turned(then)
             # he moves on, and our next step to the side (already begun or about to) moves the view past him
@@ -238,6 +260,10 @@ class Sharp(Fighter):
             way = self.hunt[1] - self.turned(then)[0]
             a = Act(forward=True, yaw=max(-FAST, min(FAST, 4 * way)))
             self.straight = abs(way) < 5
+        elif self.blocked and t < self.away:
+            self.around = None
+        elif self.around or t > self.next_look:
+            a = self.look_around(self.turned(then)[0], t)
         a.pitch = max(-90.0, min(90.0, -3 * self.turned(then)[1]))
         return a
 

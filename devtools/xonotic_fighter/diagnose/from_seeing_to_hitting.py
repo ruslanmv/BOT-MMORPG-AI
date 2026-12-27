@@ -53,6 +53,11 @@ def run(
         who.AGE, who.WORK = 0.0, 0.015  # labels are read just now, not from a picture
     else:
         who = fr.Fighter(seed)
+    rule = who.motor.walk if kind == "eyes" else who
+    if (
+        "XON_SCAN" in os.environ
+    ):  # seconds between two looks around; a big number: never
+        rule.SCAN = rule.next_look = float(os.environ["XON_SCAN"])
     out.mkdir(parents=True, exist_ok=True)
     with fe.Match(arena, out / "match", team="red" if seed % 2 == 0 else "blue", minutes=minutes + 2, fps=fps) as m:  # fmt: skip
         me, others = m.labels()
@@ -74,7 +79,7 @@ def run(
                 reason = "shot" if act.fire else "not"
             me = new or me
             foes = [[round(v, 3) for v in o.box] + [round(o.distance)] for o in others if o.box and o.seen and not o.dead and not o.ally]  # fmt: skip
-            rows.append({"t": round(me.time - first, 2), "dead": me.dead, "pitch": round(me.pitch, 1), "health": me.health, "foes": foes, "fire": act.fire,
+            rows.append({"t": round(me.time - first, 2), "dead": me.dead, "pitch": round(me.pitch, 1), "health": me.health, "foes": foes, "unseen": [round(o.distance) for o in others if o.seen and not o.dead and not o.ally and not o.box], "fire": act.fire,
                          "why": reason, "at": [round(m.stamp, 3), round(play.time.perf_counter(), 3), round(me.yaw, 1), round(act.yaw), round(act.pitch)], "hurt": me.hurt_enemies, "hurt_ally": me.hurt_allies, "kills": me.kills})  # fmt: skip
     (out / f"{arena}-{kind}-{seed}{'' if fps == 10 else f'-at{fps}'}.json").write_text(
         json.dumps(rows)
