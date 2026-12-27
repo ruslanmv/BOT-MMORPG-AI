@@ -345,3 +345,28 @@ def test_a_jump_that_ends_in_a_menu_ends_the_run(tmp_path, monkeypatch):
     mem.parent.mkdir()
     w, s = _run(tmp_path, 1, 60, memory=str(mem), teleport=True)
     assert "walking screen is not back" in s["stopped"] and w.held == ()
+
+
+def test_doubt_about_a_way_prefers_another_one_but_never_forbids():
+    import detect
+
+    im = np.full((192, 192, 3), (30, 112, 100), np.uint8)  # land everywhere
+    cov, walls = memory.Coverage(), detect.Blocked()
+
+    def way(**kw):
+        return de.ex.choose(im, (0, 0), cov, 0, 90, None, kw.pop("stuck", {}), walls, **kw)[1]  # fmt: skip
+
+    assert way() == 90 and way(doubt=90) != 90
+    others = {w: 9.0 for w in range(0, 360, 45) if w != 90}
+    assert way(stuck=others, doubt=90) == 90  # nothing else left: it still goes there
+
+
+@pytest.mark.parametrize("checked", [False, True])
+def test_the_way_eyes_only_watch_until_their_test_has_passed(tmp_path, checked):
+    eyes = types.SimpleNamespace(
+        checked=checked, advice=lambda full: {"closed": 0.9, "says_closed": True}
+    )
+    _, s = _run(tmp_path, 1, 12, way_eyes=eyes)
+    got = s["way_eyes"]
+    assert got["asked"] == got["closed"] > 0
+    assert got["only_watching"] is not checked and (got["used"] > 0) is checked
