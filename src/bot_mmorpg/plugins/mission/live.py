@@ -1,0 +1,232 @@
+"""📜 Read the missions, live in the app: the goal, the mission's name and what people say (docs/read-missions.md).
+
+It only watches. The picture comes from the saved capture card (console) or from the player's game window (PC). It goes to
+a picture-reading model on this PC (OllaBridge Local, loopback only) and is then thrown away: nothing is saved or uploaded.
+"""
+
+from __future__ import annotations
+
+import os
+import statistics
+import threading
+import time
+from collections import deque
+from pathlib import Path
+from typing import Any, Callable, Dict, Optional, Tuple
+
+from .reader import MissionLog, Reading, reader
+
+EVERY_S = 2.0  # at most one picture in this time
+MAX_MINUTES = 120
+CARD = "No picture from the capture card. Is the console on? A black picture is often HDCP: see Settings → Capture card."
+NO_MODEL = "Choose a local AI model that can read pictures in Settings → AI Teacher."
+
+
+def changed(a: Any, b: Any, least: float = 4.0) -> bool:
+    """Is the picture different enough to be worth reading again? (mean difference of small grey pictures)"""
+    import numpy as np
+
+    small = lambda x: np.asarray(x)[::12, ::12].mean(axis=2)  # noqa: E731
+    return a is None or a.shape != b.shape or float(np.abs(small(a) - small(b)).mean()) >= least  # fmt: skip
+
+
+def shrink(image: Any, width: int = 1280) -> Any:
+    import numpy as np
+    from PIL import Image
+
+    image = np.ascontiguousarray(image)
+    im = Image.fromarray(image)
+    return image if im.width <= width else np.asarray(im.resize((width, round(im.height * width / im.width)), Image.LANCZOS))  # fmt: skip
+
+
+def _card(
+    sel: Dict[str, Any],
+) -> Tuple[Callable[[], Tuple[Any, str]], Callable[[], None]]:
+    from ..platform_bridge.capture_devices import find_card
+    from ..platform_bridge.frame_source import UVCCaptureSource
+
+    src = UVCCaptureSource(find_card(sel)["index"], owner="mission reader")
+    src.open()
+
+    def look():
+        f = src.read()
+        if f is None:
+            return None, CARD
+        img = f.image
+        return (None, CARD) if float(img[::16, ::16].mean()) < 3.0 else (img, "")
+
+    return look, src.close
+
+
+def _window(title: str) -> Tuple[Callable[[], Tuple[Any, str]], Callable[[], None]]:
+    from ..gameplay.game_window import GameEyes
+
+    eyes = GameEyes({"title": title, "contains": "yes"})
+
+    def look():
+        time.sleep(0.1)
+        return (None, eyes.why) if eyes.look() is None else (eyes.full.copy(), "")
+
+    return look, eyes.close
+
+
+def _local_reader(data_root: Path) -> Callable[[Any], Optional[Reading]]:
+    """The player's own local model (Settings → AI Teacher). A client answers 500 times; then a new one is made."""
+    from ..ai_training import teacher
+    from ..ai_training.gateway import GatewayConfig, OllaBridgeClient
+
+    model = teacher.load_prefs(data_root)["local_model"]
+    if not model:
+        raise ValueError(NO_MODEL)
+
+    def make():
+        return OllaBridgeClient(
+            GatewayConfig("local", teacher.local_endpoint()["base_url"], model,
+                          api_key=os.environ.get("BOTMMO_OLLABRIDGE_LOCAL_KEY", ""),
+                          max_requests=500, max_image_bytes=6_000_000, timeout_s=120)
+        )  # fmt: skip
+
+    now = [make(), 0]
+
+    def read(image):
+        if now[1] >= 450:
+            now[:] = [make(), 0]
+        now[1] += 1
+        return reader(now[0])(image)
+
+    return read
+
+
+class MissionWatch:
+    """One watch at a time in the background; the screen asks ``status()``."""
+
+    def __init__(
+        self,
+        data_root: Path,
+        look_factory: Optional[Callable[[Dict[str, Any], str], Any]] = None,
+        read_factory: Optional[Callable[[Path], Callable[[Any], Any]]] = None,
+        every: float = EVERY_S,
+    ) -> None:
+        self.root = Path(data_root)
+        self._look_factory, self._read_factory = look_factory, read_factory or _local_reader  # fmt: skip
+        self._every = every
+        self._stop, self._lock = threading.Event(), threading.Lock()
+        self._thread: Optional[threading.Thread] = None
+        self.state: Dict[str, Any] = {"state": "idle"}
+
+    def busy(self) -> bool:
+        return self._thread is not None and self._thread.is_alive()
+
+    def status(self) -> Dict[str, Any]:
+        from ..ai_training import teacher
+        from ..platform_bridge.capture_devices import load_selection
+
+        with self._lock:
+            out = dict(self.state)
+        sel = load_selection(self.root)
+        out["source"] = {"kind": "card", "name": sel.get("name") or "capture card"} if sel.get("kind") == "uvc" else {"kind": "window"}  # fmt: skip
+        out["model"] = teacher.load_prefs(self.root)["local_model"]
+        return out
+
+    def _set(self, **kw: Any) -> None:
+        with self._lock:
+            self.state.update(kw)
+
+    def start(self, window: str = "", minutes: float = 60) -> Dict[str, Any]:
+        from ..platform_bridge.capture_devices import load_selection
+
+        if self.busy():
+            raise RuntimeError("already reading: press ■ Stop first")
+        sel, window = load_selection(self.root), (window or "").strip()
+        if sel.get("kind") != "uvc" and len(window) < 2:
+            raise ValueError("type part of your game window's name")
+        read = self._read_factory(self.root)
+        self._stop.clear()
+        self.state = {"state": "starting", "pictures": 0, "said": [], "done": [], "objective": None, "mission": None, "scene": "unknown"}  # fmt: skip
+        self._thread = threading.Thread(target=self._run, args=(sel, window, read, max(1.0, min(float(minutes), MAX_MINUTES))), daemon=True)  # fmt: skip
+        self._thread.start()
+        return self.status()
+
+    def stop(self) -> Dict[str, Any]:
+        self._stop.set()
+        if self._thread is not None:
+            self._thread.join(timeout=5)
+        return self.status()
+
+    def _run(self, sel: Dict[str, Any], window: str, read: Any, minutes: float) -> None:  # fmt: skip
+        close: Callable[[], None] = lambda: None  # noqa: E731
+        fresh: Dict[str, Any] = {"image": None}
+        wake = threading.Event()
+        trouble: list = []
+
+        def read_on() -> None:
+            """Reading takes seconds; the card is emptied meanwhile, so the next picture is always the newest one."""
+            log, last, spent, n, bad = MissionLog(), None, deque(maxlen=20), 0, 0
+            while not self._stop.is_set():
+                if not wake.wait(0.2):
+                    continue
+                wake.clear()
+                image = fresh["image"]
+                if image is None:
+                    continue
+                image = shrink(image)
+                if not changed(last, image):
+                    self._stop.wait(0.2)
+                    continue
+                t = time.monotonic()
+                try:
+                    got = read(image)
+                except Exception as e:  # noqa: BLE001 - shown to the player
+                    trouble.append(e)
+                    self._stop.set()
+                    return
+                last, n, bad = image, n + 1, bad + (got is None)
+                spent.append(time.monotonic() - t)
+                log.add(got)
+                self._set(pictures=n, not_readable=bad, seconds=round(statistics.median(spent), 1),
+                          objective=log.objective, mission=log.mission, done=log.done[-20:], said=log.said[-6:],
+                          scene=got.scene if got else "unknown", button=got.button if got else None)  # fmt: skip
+                self._stop.wait(max(0.0, self._every - (time.monotonic() - t)))
+
+        worker = threading.Thread(target=read_on, daemon=True)
+        why = "time limit reached"
+        try:
+            if self._look_factory is not None:
+                look, close = self._look_factory(sel, window)
+            else:
+                look, close = _card(sel) if sel.get("kind") == "uvc" else _window(window)  # fmt: skip
+            worker.start()
+            end = time.monotonic() + minutes * 60
+            while not self._stop.is_set() and time.monotonic() < end:
+                image, reason = look()
+                fresh["image"] = image
+                if image is None:
+                    self._set(state="paused", why=reason or "no picture")
+                    self._stop.wait(0.2)
+                else:
+                    wake.set()
+                    self._set(state="reading", why="")
+            if trouble:
+                raise trouble[0]
+            if self._stop.is_set():
+                why = "stopped"
+            self._set(state="stopped", why=why)
+        except Exception as e:  # noqa: BLE001 - shown to the player
+            self._set(state="error", why=_plain(e))
+        finally:
+            self._stop.set()
+            try:
+                close()
+            except Exception:  # noqa: BLE001
+                pass
+
+
+def _plain(e: Exception) -> str:
+    from ..ai_training.gateway import GatewayError
+    from ..ai_training.teacher import describe_error
+
+    if isinstance(e, GatewayError):
+        return describe_error(e)
+    if isinstance(e, OSError):
+        return "OllaBridge Local or the capture card is not answering. Are both on? " + str(e)[:120]  # fmt: skip
+    return str(e) or type(e).__name__

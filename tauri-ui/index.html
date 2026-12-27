@@ -571,6 +571,9 @@
     .cap-help summary { cursor: pointer; color: var(--text-main); }
     .cap-help ol, .cap-help ul { margin: 10px 0 0 18px; line-height: 1.6; }
     .cap-help a { color: var(--primary); }
+    .cap-preview { display: block; width: 100%; max-width: 480px; border-radius: 10px; margin: 10px 0 6px; }
+    .cap-preview[hidden] { display: none; }
+    .cap-shot-note { font-size: 12px; color: var(--text-dim); word-break: break-all; margin: 0 0 8px; }
     .cap-help p { margin: 10px 0 0; line-height: 1.5; }
     .cap-diagram { display: block; width: 100%; max-width: 560px; margin: 10px 0; }
     .settings-row { display: flex; justify-content: space-between; align-items: center;
@@ -3225,8 +3228,11 @@
                   <span id="cap-status-text">Press Test to check the picture (about 2 seconds).</span>
                 </div>
                 <ul class="cap-tips" id="cap-tips"></ul>
+                <img class="cap-preview" id="cap-preview" alt="Picture from your capture card" hidden>
+                <p class="cap-shot-note" id="cap-shot-note"></p>
                 <div class="cap-actions">
                   <button type="button" class="btn btn-secondary" id="cap-test">Test</button>
+                  <button type="button" class="btn btn-secondary" id="cap-shot">📸 Take a picture</button>
                   <button type="button" class="btn btn--primary" id="cap-save">Use this source</button>
                   <span class="cap-saved" id="cap-saved" aria-live="polite"></span>
                 </div>
@@ -3240,6 +3246,7 @@
                   <li>PS5: first turn off HDCP (Settings → System → HDMI → Enable HDCP). See "Black picture?" below.</li>
                   <li>Close Elgato 4K Capture Utility, OBS or GamePilot if they are using the card.</li>
                 </ol>
+                <p>📖 <a href="https://github.com/ruslanmv/BOT-MMORPG-AI/blob/ultimate/docs/console-setup-guide.md" target="_blank" rel="noreferrer">All the steps, one by one</a> (capture card and PS Remote Play)</p>
               </details>
               <details class="cap-help" id="cap-help-hdcp">
                 <summary>🖤 Black picture? (HDCP)</summary>
@@ -3889,6 +3896,7 @@
   <script src="./js/store-meta.js"></script>
   <script src="./js/modelstore.js"></script>
   <script src="./js/teachplay.js"></script>
+  <script src="./js/missionreader.js"></script>
   <script src="./js/teacher-settings.js"></script>
   <!-- IMPORTANT: load main.js LAST. -->
   <script src="./main.js"></script>

@@ -1,7 +1,8 @@
 """Watch a game through the capture card and write down its missions (docs/ps5-mission-partner.md, steps 1 and 2).
 
-    python devtools/windows_pc/mission_watch.py check --device 0                     # is the picture good?
-    python devtools/windows_pc/mission_watch.py read  --device 0 --model <vision model in Ollama> --minutes 10
+    python devtools/windows_pc/mission_watch.py check                                # is the picture good?
+    python devtools/windows_pc/mission_watch.py shot                                 # one screenshot (PNG)
+    python devtools/windows_pc/mission_watch.py read --model <vision model in Ollama> --minutes 10
 
 Watches only: a capture card cannot press PS5 buttons and nothing here tries to. Pictures stay on this PC, in
 .dev-data/mission_watch (kept so the reading can be checked by a person); only a local model is used. Commercial games:
@@ -22,18 +23,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 OUT = ROOT / ".dev-data" / "mission_watch"
 
-
-def changed(a, b, least: float = 4.0) -> bool:
-    """Is the picture different enough to be worth reading again? (mean difference of small grey pictures)"""
-    small = lambda x: np.asarray(x)[::12, ::12].mean(axis=2)  # noqa: E731
-    return a is None or a.shape != b.shape or float(np.abs(small(a) - small(b)).mean()) >= least  # fmt: skip
-
-
-def shrink(image, width: int = 1280):
-    from PIL import Image
-
-    im = Image.fromarray(image)
-    return image if im.width <= width else np.asarray(im.resize((width, round(im.height * width / im.width)), Image.LANCZOS))  # fmt: skip
+from bot_mmorpg.plugins.mission.live import changed, shrink  # noqa: E402
 
 
 def watch(source, read, folder: Path, seconds: float, every: float, clock=time.monotonic, sleep=time.sleep) -> dict:  # fmt: skip
@@ -77,19 +67,37 @@ def main(argv=None) -> int:
         OllaBridgeClient,
     )
     from bot_mmorpg.plugins.mission.reader import reader
+    from bot_mmorpg.plugins.platform_bridge.capture_devices import find_card, screenshot
     from bot_mmorpg.plugins.platform_bridge.frame_source import (
         UVCCaptureSource,
         check_source,
     )
 
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("what", choices=("check", "read"))
-    ap.add_argument("--device", type=int, default=0)
+    ap.add_argument("what", choices=("check", "shot", "read"))
+    ap.add_argument(
+        "--device",
+        type=int,
+        default=None,
+        help="default: the capture card, found by name",
+    )
     ap.add_argument("--model", default="")
     ap.add_argument("--base-url", default=LOCAL_DEFAULT_BASE)
     ap.add_argument("--minutes", type=float, default=10)
     ap.add_argument("--every", type=float, default=2.0)
     a = ap.parse_args(argv)
+    if a.device is None:
+        try:
+            card = find_card()
+        except ValueError as e:
+            raise SystemExit(str(e)) from None
+        print(f"card: {card['name']} (number {card['index']})", file=sys.stderr)
+        a.device = card["index"]
+    if a.what == "shot":
+        out = screenshot(a.device, OUT / "screenshots")
+        out.pop("picture")
+        print(json.dumps(out))
+        return 0
     source = UVCCaptureSource(a.device, owner="mission-watch")
     if a.what == "check":
         print(json.dumps(check_source(source, 60).to_dict(), default=str))

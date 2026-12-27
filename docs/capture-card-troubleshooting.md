@@ -37,9 +37,18 @@ HDCP is **off** for games. You don't have to change anything. It turns on when y
 | Is the console awake? | Wake it up and open a game. |
 | Is a film or TV app open? | Close it. Films are always protected. If it stays black, restart the console. |
 | Are the cables the right way round? | Console → **HDMI IN**. TV → **HDMI OUT**. |
-| Does another app use the card? | Close Elgato's app, OBS and GamePilot. |
+| Does another app use the card? | Close Elgato's **4K Capture Utility**, OBS and GamePilot. Only one app can use the card at a time. |
+| Is it dark or are the colours strange? | HDR may be the reason. On PS5: **Settings → Screen and Video → Video Output → HDR → Off**. |
 | Is it slow or jumpy? | Use a **USB 3** port (often blue, or marked SS). |
 | Is the right card chosen? | Settings → Capture card → **↻ Refresh**, pick the one with ★, then **Test**. |
+
+## 📸 See what the card sees
+
+In **Settings → Capture card**, press **Test**: the app shows you the picture from your console. **📸 Take a picture** saves
+a full-size picture on your PC. Nothing is uploaded.
+
+Working with an AI helper like Claude Code on this PC? It can take the same picture with its `card_screenshot` tool. The
+helper then sees what is on your screen, so close anything private first.
 
 ## Which consoles?
 

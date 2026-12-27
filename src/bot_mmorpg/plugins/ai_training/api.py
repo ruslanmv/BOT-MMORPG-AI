@@ -298,6 +298,27 @@ def make_router(
             cd.test_device, body.device_index, 45, capture_source_factory
         )
 
+    @router.post("/capture/screenshot")
+    async def capture_screenshot(
+        body: CaptureTestBody, x_auth_token: Optional[str] = Header(default=None)
+    ):
+        """📸 One picture from the card, kept on this PC (docs/capture-card-troubleshooting.md)."""
+        _auth(x_auth_token, expected_token)
+        if not 0 <= body.device_index <= 64:
+            raise HTTPException(status_code=422, detail="device_index out of range")
+        import asyncio
+
+        from ..platform_bridge import capture_devices as cd
+        from ..platform_bridge.frame_source import CaptureError
+
+        folder = _data_root() / "premium" / "screenshots"
+        try:
+            return await asyncio.to_thread(
+                cd.screenshot, body.device_index, folder, capture_source_factory
+            )
+        except (CaptureError, OSError) as e:
+            raise HTTPException(status_code=409, detail=f"{e}. {cd.TIPS['busy']}") from e  # fmt: skip
+
     # ---- labeling: collect frames, label a held-out test set by hand ----
     from . import labeling as lab
 
@@ -317,7 +338,7 @@ def make_router(
         sel = cd.load_selection(_data_root())
         if sel.get("kind") == "uvc":
             return UVCCaptureSource(
-                int(sel["device_index"]), owner="labeling collect"
+                cd.find_card(sel)["index"], owner="labeling collect"
             ), sel.get("name") or "capture card"
         return WindowCaptureSource(primary_screen_region()), "screen"
 

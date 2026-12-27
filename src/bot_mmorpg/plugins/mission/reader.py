@@ -14,7 +14,7 @@ from typing import Any, Callable, Dict, List, Optional
 
 SCENES = ("playing", "driving", "talking", "cutscene", "menu", "map", "loading", "failed", "passed", "unknown")  # fmt: skip
 ASK = (
-    "This is one picture from a video game. Copy the text you can really read; never guess. Answer with one JSON object "
+    "This is one picture from a video game. Copy the text you can really read, in the language of the game (never translate); never guess. Answer with one JSON object "
     'only: {"objective": the current task text or null, "mission": the mission name or null, "says": [subtitle lines, at '
     'most 3], "button": the button prompt text or null, "scene": one of '
     + "|".join(SCENES)

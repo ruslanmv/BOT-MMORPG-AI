@@ -29,6 +29,13 @@
     (tips || []).forEach((t) => { const li = document.createElement("li"); li.textContent = t; ul.appendChild(li); });
   }
 
+  function preview(url, note) {
+    const img = $("cap-preview");
+    img.hidden = !(typeof url === "string" && url.startsWith("data:image/jpeg;base64,"));
+    if (img.hidden) img.removeAttribute("src"); else img.src = url;
+    $("cap-shot-note").textContent = note || "";
+  }
+
   function current() {
     const v = $("cap-device").value;
     if (v === "screen") return { kind: "screen" };
@@ -51,7 +58,8 @@
 
   function onChange() {
     const c = current();
-    $("cap-test").disabled = c.kind !== "uvc" || state.busy;
+    $("cap-test").disabled = $("cap-shot").disabled = c.kind !== "uvc" || state.busy;
+    preview();
     $("cap-saved").textContent = "";
     if (c.kind === "screen") status("idle", "Screen", "Recording and capture use this PC's screen.", []);
     else status("idle", "Not tested", "Press Test to check the picture (about 2 seconds).", []);
@@ -76,10 +84,11 @@
   async function test() {
     const c = current();
     if (c.kind !== "uvc") return;
-    state.busy = true; $("cap-test").disabled = true;
+    state.busy = true; $("cap-test").disabled = $("cap-shot").disabled = true; preview();
     status("busy", "Testing", "Opening " + c.name + "…", []);
     try {
       const r = await api("POST", "/premium/capture/test", { device_index: c.device_index });
+      preview(r.picture);
       if (r.black && $("cap-help-hdcp")) $("cap-help-hdcp").open = true; // the steps, right when they are needed
       if (r.ok) status("ok", "Ready", `${r.width}×${r.height} · ${r.fps} fps. The picture looks good.`, []);
       else if (r.error) status("bad", "Problem", r.error, r.tips);
@@ -87,7 +96,24 @@
     } catch (e) {
       status("bad", "Error", "Test failed: " + errText(e), []);
     } finally {
-      state.busy = false; $("cap-test").disabled = current().kind !== "uvc";
+      state.busy = false; $("cap-test").disabled = $("cap-shot").disabled = current().kind !== "uvc";
+    }
+  }
+
+  async function shot() {
+    const c = current();
+    if (c.kind !== "uvc") return;
+    state.busy = true; $("cap-test").disabled = $("cap-shot").disabled = true; preview();
+    status("busy", "Picture", "Taking a picture from " + c.name + "…", []);
+    try {
+      const r = await api("POST", "/premium/capture/screenshot", { device_index: c.device_index });
+      preview(r.picture, "Saved on this PC: " + r.file);
+      if (r.black) $("cap-help-hdcp").open = true;
+      status(r.black ? "warn" : "ok", r.black ? "Black" : "Saved", `${r.width}×${r.height}.`, r.tips);
+    } catch (e) {
+      status("bad", "Error", "No picture: " + errText(e), []);
+    } finally {
+      state.busy = false; $("cap-test").disabled = $("cap-shot").disabled = current().kind !== "uvc";
     }
   }
 
@@ -110,6 +136,7 @@
     $("cap-device").addEventListener("change", onChange);
     $("cap-refresh").addEventListener("click", load);
     $("cap-test").addEventListener("click", test);
+    $("cap-shot").addEventListener("click", shot);
     $("cap-save").addEventListener("click", save);
   }
 

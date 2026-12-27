@@ -13,6 +13,8 @@ from bot_mmorpg.plugins.gameplay.play import PlayManager
 from bot_mmorpg.plugins.gameplay.run_mine import RunMine
 from bot_mmorpg.plugins.gameplay.teach_mmo import MmoTrainer
 from bot_mmorpg.plugins.gameplay.teach_play import TeachPlay
+from bot_mmorpg.plugins.mission.api import make_mission_router
+from bot_mmorpg.plugins.mission.live import MissionWatch
 
 root, token, port = Path(sys.argv[1]), sys.argv[2], int(sys.argv[3])
 app = FastAPI()
@@ -28,6 +30,10 @@ app.include_router(
         run=RunMine(root),
         mmo=MmoTrainer(root),
     ),
+    prefix="/premium",
+)
+app.include_router(
+    make_mission_router(expected_token=token, watch=MissionWatch(root)),
     prefix="/premium",
 )
 uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")
