@@ -655,3 +655,42 @@ def test_flat_or_interrupted_frames_cannot_teach_the_walking_screen():
     assert hud.score(other) < 0.55
     hud.learn(other, frame=4)
     assert hud.score(other) > 0.95
+
+
+def test_red_ground_behind_the_round_bar_ends_does_not_hide_a_full_green_bar():
+    """2026-12-27: at sunset the red rock showed through the round ends of a full bar; the run stopped as unreadable."""
+    import calibrate
+
+    cal = calibrate.Calibration("t", (1920, 1080), (170, 123, 100), 100.0, confirmed=True, status={"health": [808 / 1920, 1004 / 1080, 1111 / 1920, 1017 / 1080]})  # fmt: skip
+    img = np.full((1080, 1920, 3), (60, 90, 170), np.uint8)  # reddish rock (BGR)
+    cv2.rectangle(
+        img, (808, 1004), (1110, 1016), (60, 90, 200), -1
+    )  # red ground all over the box
+    cv2.rectangle(
+        img, (813, 1005), (1101, 1015), (60, 230, 150), -1
+    )  # the green bar, round ends left out
+    hp = e.health(img, cal)
+    assert hp is not None and hp > 0.9
+
+
+@pytest.mark.parametrize("part", [0.05, 0.15, 0.3])
+def test_a_nearly_empty_red_bar_on_red_ground_is_never_read_as_healthy(part):
+    import calibrate
+
+    cal = calibrate.Calibration("t", (1920, 1080), (170, 123, 100), 100.0, confirmed=True, status={"health": [808 / 1920, 1004 / 1080, 1111 / 1920, 1017 / 1080]})  # fmt: skip
+    img = np.full((1080, 1920, 3), (60, 90, 200), np.uint8)
+    cv2.rectangle(img, (811, 1004), (1107, 1016), (40, 40, 40), -1)
+    cv2.rectangle(img, (811, 1004), (811 + int(296 * part), 1016), (60, 70, 230), -1)
+    for extra in (False, True):
+        if extra:  # a green spark on the bar
+            cv2.rectangle(img, (950, 1004), (955, 1016), (60, 230, 150), -1)
+        hp = e.health(img, cal)
+        assert hp is None or hp <= 0.35
+
+
+def test_red_specks_at_the_left_end_of_a_green_bar_are_not_a_red_bar():
+    """2026-12-27: a full green bar with two red pixels at its left end was read as unknown (saved as low health)."""
+    b = np.full((13, 303, 3), 45, np.uint8)
+    b[1:12, 4:299] = (60, 230, 150)
+    b[2:4, 0:3] = (60, 60, 230)
+    assert e.health(None, types.SimpleNamespace(boxes=lambda _f: {"health": b})) > 0.95

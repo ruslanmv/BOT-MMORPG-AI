@@ -171,3 +171,18 @@ fixes: 7 minutes, 11 rock escapes all located again, no stop; then an automatic 
 **Low health pictures.** The walking explorer keeps up to 20 whole pictures of red or unreadable health bars in `low_health/` of the run
 (they never leave the PC). On 2026-12-27 the reader was right on 81 of 83 real pictures, 2 too low, none too high, but every one of them
 was at 35% or more: how well it reads a red bar in the game is not known yet. After the next run, check these with `health_audit.py`.
+
+## The camera looks where the character walks (2026-12-27)
+
+The owner saw the character run sideways: the way was made with W, A, S or D and the camera stayed. Now the camera turns towards the way
+while the keys stay down (`drive` has `turn`, small steps of at most 12 degrees), after the way was kept for 0.4 s. `--still-camera` gives the old
+walking back.
+
+- **The helper must be started again once** (the owner clicks Yes): an old one does not know `turn`. The run then says
+  `"camera": {"helper_can_turn": false}` and walks as before.
+- The bright view cone on the small map turns too and hides other marks, so a picture of the place is kept every 30 degrees. When the place is not
+  recognised, the camera turns to look from another side instead of trying the same picture again.
+- While running from an enemy the camera is left alone: it must see whether the enemy still follows.
+- Pretend worlds 21-28, not used for tuning, 2 minutes each (`checks/camera_compare.py`): forward 8 of 8 finished, 18.3 squares a minute; still camera 6 of
+  8 (2 lost), 18.2. Sideways looks 2-11% against 8-84%. **Not tried in the game**: motion blur and the real turn per count
+  (13.3 counts a degree, measured once) are open.

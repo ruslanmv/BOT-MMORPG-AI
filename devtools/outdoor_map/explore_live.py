@@ -266,6 +266,13 @@ def health(full, cal):
                 end = prev
         if end == 0:
             continue
+        if mask is red and np.count_nonzero(lime[[1, 2, -3, -2]].any(0)) >= max(
+            10, width // 30
+        ):
+            # A red bar has no green at all. Red specks next to a green bar are the ground behind the round ends or a
+            # flash (2026-12-27: sunset on red rock, and a full green bar saved as "low health" with 1-2 red pixels at
+            # its left end, both read as unknown and stopping the run). Then the green pass decides.
+            continue
         share = (int(cols[end]) + 1) / width
         if np.count_nonzero((more[[1, 2, -3, -2]].any(0))[cols[end] + 1 :]) > 0.1 * width:  # fmt: skip
             return None
