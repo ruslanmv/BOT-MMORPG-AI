@@ -387,3 +387,21 @@ worlds: those have been looked at three times already, and choosing on them woul
 Finer pictures bring nothing, so the **coarse** one is chosen (same shape as the maze eyes). Decided before looking at the check worlds: it is trained once
 more on all 59 training worlds with the same settings and then measured once on 42001-42010; that number counts. A warning about the middle line: with
 the limit taken from only a quarter of the training worlds it would be 2.3%, so that number moves a lot with the choice of worlds.
+
+### Open landscape, the chosen eyes: two of three rules (2026-12-27)
+The coarse eyes, trained on all 59 usable training worlds, had one check on worlds 42001-42010:
+
+| Question | Result | Rule | |
+|---|---|---|---|
+| Right place first | 85.5% | at least 80% | ✅ |
+| Is this way open? | 90.7% (always "open": 88.1%) | at least 90% | ✅ |
+| A place 6 m away taken for it | 2.25% | at most 1% | ❌ |
+
+So still no walking outdoors. On the ten training worlds kept aside the last number was 0.55%: the limit does not carry
+over to new worlds well enough. It also still says "open" for 49% of the blocked ways. Next: work on both with
+training worlds only.
+
+## In the app (2026-12-27)
+▶ Play can start the explorer in a new Luanti maze and shows its map live. The app has an exact copy of the version that
+passed the final (`devtools/explore/to_app.py`, `--check`). `devtools/explore` stays the developer version. Tested on Linux
+with X11; on Windows it stays off until its own test.

@@ -157,6 +157,13 @@ class PlayManager:
             out["reason"] = run.result.get("reason")
             out["steps"] = run.result.get("steps")
             out["game"] = run.result.get("status")
+        elif run.state in ("starting", "running") and hasattr(run.adapter, "live"):
+            try:
+                out["live"] = (
+                    run.adapter.live()
+                )  # e.g. the map the explorer draws; only for the screen
+            except Exception:  # noqa: BLE001 -- never let the picture on the screen disturb the game
+                pass
         if run.error:
             out["error"] = run.error
         return out
