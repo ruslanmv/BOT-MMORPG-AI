@@ -135,7 +135,10 @@ def test_planned_games_page_keeps_its_art_by_title_when_rebuilt():
     doc = public_roadmap.build()
     page = roadmap_site.planned_page(doc)
     cards = re.findall(r'src="images/planned/([^"]+)".*?<h3>(.*?)</h3>', page)
-    assert len(cards) == page.count("<article") == 36
+    planned = [
+        r for r in roadmap_site.games_of(doc) if r["section"] == "planned"
+    ]  # gets shorter with every finished game
+    assert len(cards) == page.count("<article") == len(planned) > 0
     for art, title in cards:
         assert art == re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-") + ".jpg"
         assert (ROOT / "docs" / "images" / "planned" / art).exists()
