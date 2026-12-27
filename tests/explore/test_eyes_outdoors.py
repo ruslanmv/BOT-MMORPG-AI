@@ -35,3 +35,14 @@ def test_neighbours_are_the_nearest_places_only():
     }
     near, same = M.neighbours(M.Eyes(), [d])
     assert len(near) == 2 * (n - 1) and len(same) == n
+
+
+def test_fine_and_coarse_eyes_are_told_apart_when_loaded(tmp_path):
+    import torch
+
+    x = torch.zeros(2, 3, 90, 160)
+    for fine in (False, True):
+        net = M.Eyes(fine=fine).eval()
+        torch.save(net.state_dict(), tmp_path / "eyes.pt")
+        again = M.saved(tmp_path / "eyes.pt")
+        assert torch.allclose(net(x)[0], again(x)[0])
