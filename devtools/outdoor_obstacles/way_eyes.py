@@ -1,0 +1,212 @@
+"""A small network that says from one picture: is the way left ahead, ahead, right ahead open? Trained on tries.py's labels (RULE.md).
+
+    python devtools/outdoor_obstacles/way_eyes.py train --data <walks> --train 61001-61040 --choose 61041-61050 --out <folder>
+    python devtools/outdoor_obstacles/way_eyes.py test --weights <folder>/way_eyes.pt --data <test walks> --worlds 62001-62012 --out result.json
+
+Every picture teaches only the one way that was walked; nothing is said about the other two. The limit ("not open from here on") is taken from the
+choosing worlds and stored with the weights. The test runs once: it refuses when its result is already there.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import sys
+import time
+from pathlib import Path
+
+import cv2
+import numpy as np
+import torch
+from torch import nn
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from check import read  # noqa: E402
+
+W, H = 256, 144
+WAYS = (-45, 0, 45)
+MEAN, STD = (0.485, 0.456, 0.406), (0.229, 0.224, 0.225)
+FALSE_ALARMS = 0.07  # aimed at on the choosing worlds; the rule allows 0.10
+
+
+class WayEyes(nn.Module):
+    """MobileNetV3-Small, and a head that still knows where in the picture something is."""
+
+    def __init__(self, pretrained: bool = False, drop: float = 0.4):
+        super().__init__()
+        from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
+
+        w = MobileNet_V3_Small_Weights.DEFAULT if pretrained else None
+        self.body = mobilenet_v3_small(weights=w).features[:12]
+        self.head = nn.Sequential(
+            nn.Conv2d(96, 24, 1), nn.BatchNorm2d(24), nn.Hardswish(), nn.Flatten(), nn.Dropout(drop),
+            nn.Linear(24 * 5 * 8, 64), nn.Hardswish(), nn.Dropout(drop), nn.Linear(64, len(WAYS)))  # fmt: skip
+        self.register_buffer("mean", torch.tensor(MEAN).view(1, 3, 1, 1))
+        self.register_buffer("std", torch.tensor(STD).view(1, 3, 1, 1))
+
+    def forward(self, x):
+        """uint8 RGB (N, 3, 144, 256) -> how much each way looks NOT open (N, 3), before the sigmoid."""
+        return self.head(self.body((x.float() / 255 - self.mean) / self.std))
+
+
+def folders(data, worlds: str) -> list:
+    lo, hi = map(int, (worlds + "-" + worlds).split("-")[:2])
+    out = [Path(data) / str(k) for k in range(lo, hi + 1)]
+    missing = [f.name for f in out if not (f / "done.json").exists()]
+    if missing:
+        raise SystemExit(
+            f"not recorded completely: {missing}"
+        )  # once a training started with 43 of 60 worlds
+    return [f for f in out if (f / "tries.jsonl").exists()]
+
+
+def pictures(data, worlds: str):
+    rows = read(folders(data, worlds))
+    x = np.zeros((len(rows), 3, H, W), np.uint8)
+    for i, r in enumerate(rows):
+        im = cv2.resize(cv2.imread(r["path"]), (W, H), interpolation=cv2.INTER_AREA)
+        x[i] = im[..., ::-1].transpose(2, 0, 1)
+    way = np.array([WAYS.index(r["rel"]) for r in rows])
+    shut = np.array([r["label"] != "open" for r in rows], np.float32)
+    return torch.from_numpy(x), torch.from_numpy(way), torch.from_numpy(shut), rows
+
+
+def varied(x, way, g):
+    """Mirrored (then left is right), brighter, darker, other colours, a little closer. Never moved sideways: ahead must stay ahead."""
+    n = len(x)
+    x, way = x.float(), way.clone()
+    m = torch.rand(n, generator=g) < 0.5
+    x[m] = x[m].flip(3)
+    way[m] = len(WAYS) - 1 - way[m]
+    x = x * (0.6 + 0.8 * torch.rand(n, 1, 1, 1, generator=g))
+    x = x * (0.85 + 0.3 * torch.rand(n, 3, 1, 1, generator=g))
+    grey = x.mean(1, keepdim=True)
+    s = torch.rand(n, 1, 1, 1, generator=g) * 1.2
+    x = grey + (x - grey) * s
+    if torch.rand(1, generator=g) < 0.5:
+        k = float(torch.rand(1, generator=g)) * 0.12
+        a, b = int(H * k / 2), int(W * k / 2)
+        x = nn.functional.interpolate(x[:, :, a : H - a, b : W - b], (H, W), mode="bilinear", align_corners=False)  # fmt: skip
+    return x.clamp(0, 255), way
+
+
+@torch.no_grad()
+def judge(model, x, way) -> np.ndarray:
+    model.eval()
+    out = torch.cat([torch.sigmoid(model(x[i : i + 64])) for i in range(0, len(x), 64)])
+    return out[torch.arange(len(x)), way].numpy()
+
+
+def limit_for(p, shut, alarms: float = FALSE_ALARMS) -> float:
+    return float(np.quantile(p[shut == 0], 1 - alarms))
+
+
+def numbers(p, shut, limit: float) -> dict:
+    said = p > limit
+    a, b = shut == 1, shut == 0
+    order = np.argsort(np.argsort(p))
+    auc = (order[a].sum() - a.sum() * (a.sum() - 1) / 2) / max(1, a.sum() * b.sum())
+    return {
+        "pictures": len(p),
+        "not_open": int(a.sum()),
+        "not_open_found": round(float(said[a].mean()), 3) if a.any() else None,
+        "open_called_not_open": round(float(said[b].mean()), 3) if b.any() else None,
+        "right": round(float((said == a).mean()), 3),
+        "always_open_right": round(float(b.mean()), 3),
+        "auc": round(float(auc), 3),
+    }
+
+
+def train(a) -> None:
+    torch.manual_seed(a.seed)
+    g = torch.Generator().manual_seed(a.seed)
+    x, way, shut, _ = pictures(a.data, a.train)
+    cx, cw, cs, _ = pictures(a.data, a.choose)
+    print(json.dumps({"train": len(x), "not_open": int(shut.sum()), "choose": len(cx), "choose_not_open": int(cs.sum())}), flush=True)  # fmt: skip
+    m = WayEyes(pretrained=True, drop=a.drop)
+    groups = [{"params": m.body.parameters(), "lr": a.lr / 5}, {"params": m.head.parameters(), "lr": a.lr}]  # fmt: skip
+    steps = a.epochs * (len(x) // a.batch)
+    opt = torch.optim.AdamW(groups, weight_decay=0.02)
+    plan = torch.optim.lr_scheduler.OneCycleLR(opt, [a.lr / 5, a.lr], total_steps=steps)
+    heavy = float((shut == 0).sum() / max(1, shut.sum()))
+    best, out = -1.0, Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    for e in range(a.epochs):
+        m.train()
+        t, order, total = time.time(), torch.randperm(len(x), generator=g), 0.0
+        for i in range(len(x) // a.batch):
+            k = order[i * a.batch : (i + 1) * a.batch]
+            xx, ww = varied(x[k], way[k], g)
+            s = m(xx)[torch.arange(len(k)), ww]
+            y = shut[k] * 0.9 + 0.05  # a label from walking can be wrong
+            loss = nn.functional.binary_cross_entropy_with_logits(s, y, weight=1 + shut[k] * (heavy - 1))  # fmt: skip
+            opt.zero_grad()
+            loss.backward()
+            opt.step()
+            plan.step()
+            total += float(loss)
+        p = judge(m, cx, cw)
+        limit = limit_for(p, cs.numpy())
+        n = numbers(p, cs.numpy(), limit)
+        print(json.dumps({"epoch": e, "loss": round(total / (len(x) // a.batch), 3), **n, "s": round(time.time() - t)}), flush=True)  # fmt: skip
+        if n["auc"] > best:
+            best = n["auc"]
+            torch.save({"state": m.state_dict(), "limit": limit, "choose": n, "settings": vars(a) | {"what": None}}, out / "way_eyes.pt")  # fmt: skip
+
+
+def load(weights):
+    d = torch.load(weights, map_location="cpu", weights_only=True)
+    m = WayEyes()
+    m.load_state_dict(d["state"])
+    return m.eval(), d["limit"]
+
+
+def test(a) -> None:
+    out = Path(a.out)
+    if out.exists():
+        raise SystemExit(f"{out} is already there: the test is played once")
+    m, limit = load(a.weights)
+    x, way, shut, rows = pictures(a.data, a.worlds)
+    p, s = judge(m, x, way), shut.numpy()
+    n = numbers(p, s, limit)
+    world = np.array([Path(r["path"]).parent.name for r in rows])
+    by = lambda key: {
+        str(k): numbers(p[key == k], s[key == k], limit) for k in np.unique(key)
+    }  # noqa: E731
+    passed = {
+        "not_open_found >= 0.70": n["not_open_found"] >= 0.70,
+        "open_called_not_open <= 0.10": n["open_called_not_open"] <= 0.10,
+        "better than always open": n["right"] > n["always_open_right"],
+    }
+    r = {"all": n, "limit": limit, "rules": passed, "counts": n["not_open"] >= 150, "PASS": all(passed.values()) and n["not_open"] >= 150,
+         "worlds": by(world), "ways": by(np.array([r["rel"] for r in rows])), "labels": by(np.array([r["label"] for r in rows])),
+         "weights_sha256": hashlib.sha256(Path(a.weights).read_bytes()).hexdigest()}  # fmt: skip
+    out.write_text(json.dumps(r, indent=1))
+    print(json.dumps({k: r[k] for k in ("all", "rules", "counts", "PASS")}, indent=1))
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    sub = ap.add_subparsers(dest="what", required=True)
+    t = sub.add_parser("train")
+    t.add_argument("--data", required=True)
+    t.add_argument("--train", required=True)
+    t.add_argument("--choose", required=True)
+    t.add_argument("--out", required=True)
+    t.add_argument("--epochs", type=int, default=14)
+    t.add_argument("--batch", type=int, default=32)
+    t.add_argument("--lr", type=float, default=2e-3)
+    t.add_argument("--drop", type=float, default=0.4)
+    t.add_argument("--seed", type=int, default=0)
+    s = sub.add_parser("test")
+    s.add_argument("--weights", required=True)
+    s.add_argument("--data", required=True)
+    s.add_argument("--worlds", required=True)
+    s.add_argument("--out", required=True)
+    a = ap.parse_args()
+    (train if a.what == "train" else test)(a)
+
+
+if __name__ == "__main__":
+    main()
