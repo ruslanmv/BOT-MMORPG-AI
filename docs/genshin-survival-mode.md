@@ -31,7 +31,20 @@ hit without seeing by whom. After that: no new fight for 60 s.
 
 ## Result
 
-RESULT
+One run, 2026-12-27, 100 made-up walks: **passed** (rule 1 yes, rule 2 yes, rule 3 yes).
+
+| Player | Arrived | Stopped | Fainted | Fights | Won | Wrong fights |
+|---|---|---|---|---|---|---|
+| **Survival mode** | 100 | 0 | 0 | 385 | 349 | 8 |
+| Always fight | 82 | 0 | 18 | 861 | 844 | 205 |
+| Never fight | 100 | 0 | 0 | 0 | 0 | 0 |
+
+- **Never fighting is as safe in this arena.** Fighting makes sense only when the fight itself is wanted (loot, a quest, a blocked way).
+- Practice with eyes that call *every* strong enemy small (walks 1-60): 0 fainted, but 46 of 205 fights were wrong ones. Escaping saves
+  it here, yet good eyes stay the first condition.
+- We made the arena up ourselves: how hard enemies hit, how fast they run, how often the eyes are wrong. **It shows that the rules work together,
+  and nothing about the real game.**
+- What practice found: a health reading that is 1% off looked like a hit (it fled from nothing), and it turned away before it had looked often enough.
 
 ## Before it may fight in the game, in this order
 1. The enemy detector passes its check on new places, with real pictures (`devtools/enemy_eyes/`).

@@ -23,7 +23,8 @@ The owner asked for this on 2026-12-27, so that no two sessions build the same t
 | Obstacle detector 5: use it when choosing a way | BOT | proposed | - |
 | **Enemy detector 1: health bars by colour, small network, honest check** | **BOT** | **built, tested on made-up pictures 2026-12-27; never tried on a game picture** | `feature/outdoor-walk`, folder `devtools/enemy_eyes/` |
 | Enemy detector 2: check the bar settings on 100 pictures, collect and mark pictures from 8 places, train on the GPU | PC | proposed, after a safe live run | stays on the PC, how: `devtools/enemy_eyes/README.md` |
-| **Survival mode: judge the risk; avoid, get away, or fight** | **BOT** | **started 2026-12-27** | design in [genshin-survival-mode.md](genshin-survival-mode.md), folder `devtools/survival/` |
+| **Survival mode: judge the risk; avoid, get away, or fight** | **BOT** | **decisions built and tested in a made-up arena; no fight key in the game yet** | design in [genshin-survival-mode.md](genshin-survival-mode.md), folder `devtools/survival/` |
+| Survival mode, watching only: write down what it would do in 50 real meetings | PC | proposed, after enemy detector 2 | stays on the PC |
 | Tree, plant and chest detector, picking up | Studio | later, after the obstacle detector | - |
 | Caves with the maze memory | BOT | later | - |
 
