@@ -148,3 +148,7 @@ Also reported: deaths, the same seat played by the game's own bot, and all three
   picture), it walks towards the farthest one; walls, hunting and fights go first, and shooting rules do not change. Off by default. It is taken only if all of this holds, else it stays off:
   in 8 practice matches of 3 minutes each, with and without in turns on the same arenas and seeds (seeds 40 to 47, quick answers in both): (1) an enemy in view in more pictures; (2) not fewer kills;
   (3) at most 5% of the damage on allies; (4) keys let go not more often. Eight matches protect what works, they cannot prove a small gain. The rule for going to the final does not change.
+- 2026-12-27 13:55, **walking after a far ally: rejected, it stays off** (`diagnose/before_after.sh ... XON_FOLLOW`, 8 matches of 3 minutes each, in turns, seeds 40 to 47). Without / with: an enemy in view
+  in 2021 / 1320 pictures, kills 5 / 3, damage on enemies 1742 / 1230, on allies 32 (1.8%) / 33 (2.6%), keys let go 1890 / 2932. Parts (1), (2) and (4) of the rule fail. With it, two catharsis matches had
+  0 and 1 pictures with an enemy. Likely: an ally ahead finds the enemy first and fights him, we arrive late behind him, and his body is in the way. Next idea to measure before building: where the enemies come
+  from (doors, item spots) on the practice arenas, from the game's labels.
