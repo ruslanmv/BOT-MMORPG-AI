@@ -204,6 +204,27 @@ def test_nothing_new_for_a_minute_means_leaving_along_the_old_trail(
     monkeypatch.setattr(
         memory.Coverage, "walk", lambda self, a, b: real(self, a, b) * 0
     )  # as if all of it was known
+    monkeypatch.setattr(de.ex, "road_step", lambda *a, **k: None)  # no road in sight
     _, s = _run(tmp_path, 1, 85)
     assert "error" not in s["stopped"], s["stopped"]
     assert s["routes_out"]["taken"] >= 1
+
+
+def test_nothing_new_with_a_road_in_sight_means_following_the_road_first(
+    tmp_path, monkeypatch
+):
+    real = memory.Coverage.walk
+    monkeypatch.setattr(
+        memory.Coverage, "walk", lambda self, a, b: real(self, a, b) * 0
+    )  # as if all of it was known
+    monkeypatch.setattr(
+        de.ex,
+        "road_step",
+        lambda crop, pos, *a, **k: (pos + (0.0, -25.0), pos + (0.0, -70.0)),
+    )  # a road leading north
+    _, s = _run(tmp_path, 1, 125)
+    assert "error" not in s["stopped"], s["stopped"]
+    assert s["roads"]["taken"] >= 1
+    assert (
+        s["roads"]["given_up"] >= 1
+    )  # 45 s on it and nothing new: given up, the old trails come next

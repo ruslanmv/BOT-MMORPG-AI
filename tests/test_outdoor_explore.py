@@ -434,3 +434,47 @@ def test_a_bar_that_is_not_seen_is_unknown_health_not_zero():
     assert e.health(dark, cal) is None
     cv2.rectangle(dark, (538, 669), (640, 676), (60, 230, 150), -1)
     assert 0.45 < e.health(dark, cal) < 0.55
+
+
+def _road_crop():
+    crop = np.full((192, 192, 3), (60, 120, 100), np.uint8)  # land
+    road = (150, 190, 215)  # beige road (BGR), hue inside the road band
+    cv2.line(
+        crop, (110, 96), (110, 30), road, 4
+    )  # a road just east of the arrow going north...
+    cv2.line(crop, (110, 96), (60, 170), road, 4)  # ...and south-west
+    return crop
+
+
+def test_road_step_follows_the_road_to_its_unknown_end():
+    crop = _road_crop()
+    road, _ = e.colours(crop)
+    assert road.sum() > 200  # the test road is seen as road
+    pos = np.array([500.0, 500.0])
+    south_known = [
+        pos + (np.array([60, 170]) - 96) + d for d in ((0, 0), (5, 5), (-5, -5))
+    ]
+    way, tgt = e.road_step(crop, pos, [pos] + south_known)
+    assert tgt[1] < pos[1] - 40  # the northern end, the unknown one
+    off = way - pos
+    assert (
+        0 < off[0] < 16 and np.hypot(*off) < 16
+    )  # first to the road, close by in the east
+
+
+def test_road_step_gives_none_without_a_road_or_when_all_is_known():
+    land = np.full((192, 192, 3), (60, 120, 100), np.uint8)
+    assert e.road_step(land, (0.0, 0.0), [(0.0, 0.0)]) is None
+    crop = _road_crop()
+    pos = np.array([0.0, 0.0])
+    everywhere = [(x, y) for x in range(-96, 97, 8) for y in range(-96, 97, 8)]
+    assert e.road_step(crop, pos, everywhere) is None
+
+
+def test_a_health_bar_that_jumps_up_by_itself_means_the_character_changed():
+    assert e.switched_by_itself(
+        0.703, 0.993
+    )  # Keqing fell, Jean took over (2026-12-27)
+    assert not e.switched_by_itself(0.70, 0.72)  # reading noise
+    assert not e.switched_by_itself(0.70, None)  # bar not seen
+    assert not e.switched_by_itself(None, 0.99)  # nothing known before
