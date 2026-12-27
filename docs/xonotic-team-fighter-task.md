@@ -99,3 +99,7 @@ Also reported: deaths, the same seat played by the game's own bot, and all three
   57.9% (77.0% right), sides mixed up 4 times, screen 99.4% and own team 100% right. Weak spot: an ally in the middle of the picture is still missed 6 of 19 times at 0.5 (5 at 0.3).
   At 0.4: 73.4% / 78.8%, at 0.65: 54.7% / 92.3%, at 0.8: 27.5% / 97.0%. The practice clips have now been used to choose between several eyes, so these numbers are a little friendly;
   only the final counts. The practice matches with the three settings above come next.
+- 2026-12-27 02:52, **practice matches with D big: it sees, but it does not win fights yet.** Eight matches of 1.5 minutes per setting (aim / shoot): 0.65 / 0.80: 0 kills, damage 80 on enemies;
+  0.50 / 0.60: 1 kill, 124; 0.40 / 0.50: 0 kills, 110. No damage on allies in all 24. An enemy was seen in 4 to 7% of the pictures. Same matches: turning player 0 kills, 8 on enemies, 4 on
+  allies; walking player 0 kills, 134 on enemies, 41 on allies. By the written rule 0.50 / 0.60 is taken, but one kill proves nothing about the setting. Answers take 31 to 36 ms
+  (19 of 20 within 54 ms), so speed is not the problem. No final with this player: first find out what happens between seeing an enemy and hitting him.
