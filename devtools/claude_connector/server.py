@@ -2647,6 +2647,182 @@ def t_pc_screenshot(a: dict[str, Any]) -> Any:
     return {**meta, "_image_png": meta["png"]}
 
 
+# --------------------------------------------------------------------------- live game sessions (devtools/outdoor_map)
+# Design: devtools/outdoor_map/GAME_SESSION_MCP.md. Only the game the owner named on this PC, through the administrator
+# helper the owner approved (devtools/pc_control/host.py); single player; everything the helper does is logged.
+GAME_DIR = DEV_DATA / "game_sessions"
+HOST_DIR = DEV_DATA / "pc_control" / "host"
+OUTDOOR = REPO / "devtools" / "outdoor_map"
+
+
+def _game_calibration(a: dict[str, Any]) -> Path:
+    p = Path(a.get("calibration") or (GAME_DIR / "calibration.json"))
+    if not p.exists():
+        raise ToolError(
+            f"no confirmed calibration at {p}: calibrate first and let the owner confirm the overlay"
+        )
+    return p
+
+
+def _host_ready() -> dict[str, Any] | None:
+    try:
+        return json.loads((HOST_DIR / "ready.json").read_text())
+    except (OSError, ValueError):
+        return None
+
+
+@tool(
+    "game_session",
+    "Start, check or stop a live game session on this Windows PC. start: Windows asks the OWNER to approve the administrator "
+    "helper (games like Genshin Impact run as administrator; that is Windows' rule). It refuses unless the owner switched input "
+    "on for that game (BOTMMO_PC_CONTROL=1, BOTMMO_PC_GAMES=game.exe). stop: lets go of every key and ends the helper (also the "
+    "Pause key, 20 quiet minutes, or the game closing). Single player only; never chat, shops or co-op.",
+    _obj(
+        {
+            "action": {"type": "string", "enum": ["start", "status", "stop"]},
+            "exe": {"type": "string", "default": "GenshinImpact.exe"},
+        },
+        ["action"],
+    ),  # fmt: skip
+)
+def t_game_session(a: dict[str, Any]) -> dict[str, Any]:
+    exe = a.get("exe") or "GenshinImpact.exe"
+    if a["action"] == "status":
+        return {"helper": _host_ready(), "running": _host_ready() is not None}
+    if a["action"] == "stop":
+        HOST_DIR.mkdir(parents=True, exist_ok=True)
+        (HOST_DIR / "stop").write_text("stop")
+        return {"stopping": True}
+    if os.name != "nt":
+        raise ToolError("live game sessions run on the owner's Windows PC")
+    if _host_ready():
+        return {"already_running": _host_ready()}
+    args = f"'{REPO / 'devtools' / 'pc_control' / 'host.py'}','serve','--exe','{exe}'"
+    ps = f"Start-Process -FilePath '{project_python()}' -ArgumentList {args} -WorkingDirectory '{REPO}' -Verb RunAs -WindowStyle Minimized"  # fmt: skip
+    subprocess.run(
+        ["powershell", "-NoProfile", "-Command", ps],
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    for _ in range(60):
+        if _host_ready():
+            return {"started": _host_ready()}
+        time.sleep(1)
+    raise ToolError(
+        "the helper did not start: the owner may have said no, or the switch for this game is off"
+    )
+
+
+def _outdoor(script: str, *args: str, timeout: int = 120) -> str:
+    r = subprocess.run([project_python(), str(OUTDOOR / script), *args], capture_output=True, text=True, timeout=timeout, cwd=REPO)  # fmt: skip
+    if r.returncode != 0:
+        raise ToolError((r.stderr or r.stdout).strip()[-600:])
+    return r.stdout
+
+
+@tool(
+    "game_state",
+    "Everything the explorer reads from one picture of the game, without looking at it yourself: camera direction (degrees "
+    "from north), health share, whether the picture is plain walking, and road and water along the 8 compass ways on the "
+    "minimap. Needs a running game_session and a confirmed calibration. picture=true also returns the picture.",
+    _obj(
+        {
+            "calibration": {"type": "string"},
+            "picture": {"type": "boolean", "default": False},
+        },
+        [],
+    ),
+)
+def t_game_state(a: dict[str, Any]) -> dict[str, Any]:
+    if not _host_ready():
+        raise ToolError("no game session: call game_session start first")
+    cal = _game_calibration(a)
+    GAME_DIR.mkdir(parents=True, exist_ok=True)
+    out = json.loads(_outdoor("explore_live.py", "--calibration", str(cal), "--state", str(GAME_DIR / "state.png")).strip().splitlines()[-1])  # fmt: skip
+    if a.get("picture"):
+        out["_image_png"] = str(GAME_DIR / "state.png")
+    return out
+
+
+def _game_running(d: Path) -> bool:
+    """A job runs while its process lives and it has not written its end (Windows gives a dead job's number to others)."""
+    log = d / "log.txt"
+    if log.exists() and '{"stopped"' in log.read_text(errors="replace"):
+        return False
+    pid = int((d / "pid").read_text() or 0) if (d / "pid").exists() else 0
+    return bool(pid and _alive(pid))
+
+
+@tool(
+    "game_explore",
+    "Let the character explore on its own in the background: short steps on the compass, roads and new places first, never "
+    "into water, lets go of rocks it starts to climb, notices stuck and walls, and stops on swimming, health loss, menus or "
+    "when lost. The minimap is recorded for the map. Returns a job id for game_job; game_session stop ends it at once.",
+    _obj(
+        {
+            "steps": {"type": "integer", "minimum": 1, "maximum": 300, "default": 40},
+            "calibration": {"type": "string"},
+        },
+        [],
+    ),
+)
+def t_game_explore(a: dict[str, Any]) -> dict[str, Any]:
+    if not _host_ready():
+        raise ToolError("no game session: call game_session start first")
+    for f in GAME_DIR.glob("explore-*/pid"):
+        if _game_running(f.parent):
+            raise ToolError(f"an exploration is still running: {f.parent.name}")
+    job = f"explore-{time.strftime('%m%d%H%M%S')}"
+    d = GAME_DIR / job
+    d.mkdir(parents=True)
+    out = open(d / "log.txt", "w")
+    proc = subprocess.Popen([project_python(), str(OUTDOOR / "explore_live.py"), "--calibration", str(_game_calibration(a)), "--steps",
+                             str(int(a.get("steps") or 40)), "--out", str(d), "--memory", str(GAME_DIR / "memory" / "main")], cwd=REPO, stdout=out, stderr=subprocess.STDOUT,
+                            stdin=subprocess.DEVNULL)  # fmt: skip
+    (d / "pid").write_text(str(proc.pid))
+    return {"job": job, "next": "game_job with this id; game_map when it has finished"}
+
+
+@tool(
+    "game_job",
+    "Progress or result of an exploration: steps so far, distance on the minimap, the last steps (way, keys, how far it went, "
+    "health, what the detectors said) and why it stopped.",
+    _obj({"job": {"type": "string"}}, ["job"]),
+)
+def t_game_job(a: dict[str, Any]) -> dict[str, Any]:
+    d = GAME_DIR / _job_id(a.get("job"))
+    if not d.exists():
+        raise ToolError(f"no such job: {a.get('job')}")
+    rows = [json.loads(x) for x in (d / "steps.jsonl").read_text().splitlines()] if (d / "steps.jsonl").exists() else []  # fmt: skip
+    log = (
+        (d / "log.txt").read_text(errors="replace").splitlines()
+        if (d / "log.txt").exists()
+        else []
+    )
+    end = next(
+        (json.loads(x) for x in reversed(log) if x.startswith('{"stopped"')), None
+    )
+    return {"job": d.name, "running": _game_running(d), "steps": len(rows),
+            "walked_px": round(sum(r.get("moved_px") or 0 for r in rows), 1), "last": rows[-5:], "end": end}  # fmt: skip
+
+
+@tool(
+    "game_map",
+    "Build the route map from an exploration's minimap recording and return it as a picture: the minimap pieces stitched where "
+    "the mapper placed them, the route on top. Stays on this PC.",
+    _obj({"job": {"type": "string"}}, ["job"]),
+)
+def t_game_map(a: dict[str, Any]) -> dict[str, Any]:
+    d = GAME_DIR / _job_id(a.get("job"))
+    if not (d / "recording" / "manifest.json").exists():
+        raise ToolError(
+            "this job has no finished recording yet: wait until game_job says it stopped"
+        )
+    out = json.loads(_outdoor("live_map.py", str(d / "recording"), "--out", str(d / "map"), timeout=600).strip().splitlines()[-1])  # fmt: skip
+    return {**out, "_image_png": out["map"]}
+
+
 @tool(
     "card_screenshot",
     "One picture from the capture card on this PC (Elgato and others: PS5, Switch), returned as an image. The card is found "

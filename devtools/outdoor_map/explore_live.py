@@ -1,0 +1,505 @@
+"""A first, careful explorer for a real game window (development only): short steps on the compass, roads and new
+places first, water never, a stop at the first sign of trouble. It needs the administrator helper (pc_control/host.py),
+the owner's switch for that game, a confirmed calibration, and the camera facing north (W = north, D = east, ...).
+
+    python devtools/outdoor_map/explore_live.py --calibration <calibration.json> --steps 20 --out <folder>
+
+Every step: a full picture (kept only as crops), where am I on the minimap (matching against the last picture), how much
+health, is the picture still normal walking (skill keys visible, not swimming, no menu). One continuous picture stream (live_record.Stream) gives every picture and the recording for the map. Positions are minimap pixels from the start. It writes
+steps.jsonl and a picture of the path. Rules: single player only; if the game ignores the keys or anything is unusual, stop.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import sys
+import time
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE.parent / "pc_control")]
+import calibrate  # noqa: E402
+import detect  # noqa: E402
+import memory  # noqa: E402
+import register as rg  # noqa: E402
+
+# the keys that walk a way relative to where the camera looks (0 = straight ahead, 90 = to the right)
+WAYS = {
+    0: "w",
+    45: "w+d",
+    90: "d",
+    135: "s+d",
+    180: "s",
+    225: "s+a",
+    270: "a",
+    315: "w+a",
+}
+
+
+_DISC = np.zeros((192, 192), bool)
+_DISC[np.hypot(*np.mgrid[-96:96, -96:96] + 0.5) <= 80] = (
+    True  # inside the minimap only, never its border or the sky
+)
+_ARROW = (
+    np.hypot(*np.mgrid[-96:96, -96:96] + 0.5) < 17
+)  # the player's own cyan arrow is not water
+
+
+def colours(crop):
+    """Road and water on the minimap. Measured 2026-12-27 on Genshin's minimap: a road has hue 27-33 (median 31), while
+    plain land AND the camera's light view cone have hue 35-38; the old rule (pale and bright) took the cone for a road,
+    so the explorer saw "road ahead" wherever the camera looked and walked into cliffs."""
+    hsv = cv2.cvtColor(crop, cv2.COLOR_BGR2HSV).astype(int)
+    h, s, v = hsv[..., 0], hsv[..., 1], hsv[..., 2]
+    water = (h > 85) & (h < 112) & (s > 70) & _DISC & ~_ARROW
+    road = (h >= 15) & (h <= 33) & (s >= 20) & (s <= 125) & (v > 120) & _DISC
+    return road, water
+
+
+def look_ahead(crop, way, near=14, far=60):
+    """Shares of road and water along one compass way on the minimap (north up)."""
+    road, water = colours(crop)
+    a = math.radians(way)
+    rs = np.arange(near, far, 2)
+    xs, ys = (96 + rs * math.sin(a)).astype(int), (96 - rs * math.cos(a)).astype(int)
+    pad = [(dx, dy) for dx in (-3, 0, 3) for dy in (-3, 0, 3)]
+    r = np.mean([road[ys + dy, xs + dx].mean() for dx, dy in pad])
+    wt = np.mean(
+        [water[ys + dy, xs + dx][: len(rs) // 2].mean() for dx, dy in pad]
+    )  # water close by counts most
+    return float(r), float(wt)
+
+
+def road_way(crop, avoid=(), near=10, far=75, wide=40):
+    """The compass way (degrees) to the nearest road pixel on the minimap, not within ``wide`` degrees of a way to avoid.
+    None when no road is in sight."""
+    road, water = colours(crop)
+    ys, xs = np.nonzero(road & ~water)
+    dx, dy = xs - 96.0, ys - 96.0
+    d = np.hypot(dx, dy)
+    keep = (d >= near) & (d <= far)
+    if not keep.any():
+        return None
+    ways = (np.degrees(np.arctan2(dx[keep], -dy[keep])) % 360).round()
+    for i in np.argsort(d[keep]):
+        w = int(ways[i])
+        if all(abs((w - v + 180) % 360 - 180) > wide for v in avoid):
+            return w
+    return None
+
+
+def frontier(crop, pos, visited, avoid=(), rings=(45, 60, 75)):
+    """A far target the character can walk to: a land point on the minimap, reached by a straight line that crosses no
+    water, far from everywhere visited, a road preferred. ``avoid``: targets given up earlier (20 pixels around them).
+    In map pixels (the frame of ``pos``), or None. (2026-12-27: road pixels alone gave targets beyond a lake, and no
+    target at all where no road reached the edge.)"""
+    road, water = colours(crop)
+    vis = np.asarray(visited, float)
+    pos = np.asarray(pos, float)
+    best = None
+    for r in rings:
+        for deg in range(0, 360, 10):
+            a = math.radians(deg)
+            x, y = 96 + r * math.sin(a), 96 - r * math.cos(a)
+            line = [
+                (int(96 + k * (x - 96)), int(96 + k * (y - 96)))
+                for k in np.linspace(0.15, 1.0, 12)
+            ]
+            if any(water[yy, xx] for xx, yy in line):
+                continue  # water on the way: not reachable by walking straight
+            pt = pos + (x - 96, y - 96)
+            if any(np.linalg.norm(pt - np.asarray(q)) < 20 for q in avoid):
+                continue
+            gap = float(np.min(np.linalg.norm(vis - pt, axis=1)))
+            on_road = bool(
+                road[
+                    max(0, int(y) - 3) : int(y) + 4, max(0, int(x) - 3) : int(x) + 4
+                ].any()
+            )
+            score = min(gap, 80.0) + 15.0 * on_road
+            if best is None or score > best[0]:
+                best = (score, pt)
+    return None if best is None else best[1]
+
+
+def health(full, cal):
+    box = cal.boxes(full).get("health")
+    if box is None or box.size == 0:
+        return None
+    hsv = cv2.cvtColor(box, cv2.COLOR_BGR2HSV)
+    lime = (
+        (hsv[..., 0] > 28)
+        & (hsv[..., 0] < 45)
+        & (hsv[..., 1] > 150)
+        & (hsv[..., 2] > 180)
+    )
+    cols = np.flatnonzero(lime[[1, 2, -3, -2]].any(0))
+    return round((cols.max() + 1) / box.shape[1], 3) if len(cols) else 0.0
+
+
+def normal(full, ref) -> float:
+    """How much the corner with the skill keys looks like plain walking (1 = the same)."""
+    h, w = full.shape[:2]
+    a = cv2.cvtColor(
+        full[int(h * 0.86) : int(h * 0.99), int(w * 0.86) : int(w * 0.99)],
+        cv2.COLOR_BGR2GRAY,
+    )
+    return float(cv2.matchTemplate(a, ref, cv2.TM_CCOEFF_NORMED).max())
+
+
+def heading(crop) -> int:
+    """Where the camera looks, from the bright view cone on a north-up minimap: degrees from north, clockwise.
+    Measured 2026-12-27 in Genshin Impact: 400 mouse counts turn the camera about 30 degrees (0.07-0.09 per count)."""
+    g = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY).astype(np.float32)
+    vals = []
+    for a in np.radians(np.arange(0, 360, 3)):
+        rs = np.arange(22, 78, 2)
+        vals.append(
+            g[
+                (96 - rs * np.cos(a)).astype(int), (96 + rs * np.sin(a)).astype(int)
+            ].mean()
+        )
+    v = np.array(vals) - np.median(vals)
+    s = np.convolve(
+        np.r_[v, v[:29]], np.ones(30) / 30, "valid"
+    )  # a window 90 degrees wide
+    return (int(np.argmax(s)) * 3 + 45) % 360
+
+
+def face_north(cal, tmp, tries=6, per_degree=13) -> int:
+    """Turn the camera until it looks north (within 12 degrees), so W walks north. Returns the last heading."""
+    from host import send
+
+    for _ in range(tries):
+        off = (heading(cal.crop(shot(tmp))) + 180) % 360 - 180
+        if abs(off) <= 12:
+            return off
+        send(
+            "mouse",
+            dx=int(max(-1600, min(1600, -off * per_degree))),
+            dy=0,
+            why="face north",
+        )
+        time.sleep(0.6)
+    return off
+
+
+def shot(path):
+    from host import send
+
+    r = send("screenshot", out=str(path), width=1920)
+    if not r.get("ok"):
+        raise SystemExit(f"no picture: {r}")
+    return cv2.imread(str(path))
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--calibration", required=True)
+    ap.add_argument("--steps", type=int, default=20)
+    ap.add_argument("--hold", type=float, default=1.5)
+    ap.add_argument("--out", type=Path)
+    ap.add_argument("--exe", default="GenshinImpact.exe")
+    ap.add_argument(
+        "--memory",
+        help="a place to keep what was learned between runs (without a suffix)",
+    )
+    ap.add_argument(
+        "--state",
+        type=Path,
+        help="only read one picture (saved here) and print what it shows",
+    )
+    a = ap.parse_args(argv)
+    cal = calibrate.Calibration.load(a.calibration)
+    cal.confirmed = True
+    if a.state:
+        full = shot(a.state)
+        crop = cal.crop(full)
+        ways = {
+            str(w): dict(
+                zip(("road", "water"), (round(v, 2) for v in look_ahead(crop, w)))
+            )
+            for w in WAYS
+        }
+        print(
+            json.dumps(
+                {"camera_deg": heading(crop), "health": health(full, cal), "ways": ways}
+            )
+        )
+        return 0
+    if a.out is None:
+        raise SystemExit("--out is needed to explore")
+    a.out.mkdir(parents=True, exist_ok=True)
+    print(
+        json.dumps({"camera_off_north": face_north(cal, a.out / "now.png")}), flush=True
+    )
+    return explore(a, cal)
+
+
+def escape_way(crop, tried) -> int:
+    """Where to leave a rock: the nearest road not towards a way already tried; straight back only when no road is in
+    sight. (2026-12-27: ``road_way(...) or back`` treated a valid 0 degrees, north, as "no road".)"""
+    w = road_way(crop, avoid=tried)
+    return w if w is not None else (tried[-1] + 180) % 360
+
+
+def choose(
+    crop, pos, cov: memory.Coverage, cam: int, last_way, aim, stuck: dict, walls
+) -> tuple | None:
+    """The best compass way and its keys, or None when every way has water close by."""
+    best = None
+    for way in WAYS:
+        road, water = look_ahead(crop, way)
+        if water > 0.2:
+            continue  # never towards water; another way may still be fine
+        ahead = (
+            np.asarray(pos, float)
+            + np.array([math.sin(math.radians(way)), -math.cos(math.radians(way))]) * 30
+        )
+        new = (
+            1.0 if tuple(ahead // cov.cell) not in cov.cells else 0.0
+        )  # unexplored square 30 pixels ahead
+        turn = abs((way - last_way + 180) % 360 - 180) if last_way is not None else 0
+        keep = (
+            0.6 if turn == 0 else (-4.0 if turn >= 135 else 0.0)
+        )  # keep going; never straight back (it swung 90/270)
+        toward = 1.5 * math.cos(math.radians(way - aim)) if aim is not None else 0.0
+        score = (
+            road * 2
+            + 2.0 * new
+            + keep
+            + toward
+            - water * 6
+            - stuck.get(way, 0)
+            - 5 * walls.blocked(pos, way)
+        )
+        if best is None or score > best[0]:
+            best = (
+                score,
+                way,
+                WAYS[round(((way - cam) % 360) / 45) * 45 % 360],
+                road,
+                water,
+            )
+    return best
+
+
+def step_seconds(base: float, road: float, far_water: float, was_stuck: bool) -> float:
+    """How long to walk before looking again. Measured 2026-12-27: walking moves the minimap about 2 pixels a second and
+    each look costs about 0.8 s, so short steps waste most of the time; walk long when no water is in sight at all."""
+    if was_stuck or far_water > 0.05:
+        return base
+    return 4.0 if far_water == 0 else 2 * base
+
+
+def explore(a, cal) -> int:
+    from host import send
+
+    import live_record
+
+    t_start = time.perf_counter()
+    stream = live_record.Stream(a.exe, cal)
+    full = stream.latest()
+    h, w = full.shape[:2]
+    ref = cv2.cvtColor(
+        full[int(h * 0.88) : int(h * 0.97), int(w * 0.88) : int(w * 0.97)],
+        cv2.COLOR_BGR2GRAY,
+    )
+    first, hp0 = rg.look(cal.crop(full)), health(full, cal)
+    cov, loops, walls = memory.Coverage(), memory.Loops(), detect.Blocked()
+    visited, known, history = [np.zeros(2)], "new", []
+    mem = Path(a.memory) if a.memory else None
+    if (
+        mem and mem.with_suffix(".npz").exists()
+    ):  # go on in the frame of earlier runs, if this place is found in it
+        loc = memory.Localizer.load(mem.with_suffix(".npz"))
+        loc.pos = loc.keys[-1][1]
+        at = loc.locate(first)
+        if at is not None:
+            old, old_walls = memory.load_state(mem.with_suffix(".json"))
+            for p, q in zip(old, old[1:]):
+                cov.walk(p, q)
+            for p, wy in old_walls:
+                walls.add(p, wy)
+            history = (
+                old  # the paths of earlier runs: kept, and saved again with this one
+            )
+            visited, known = (
+                [at],
+                f"found in the memory of earlier runs ({len(cov.cells)} squares known)",
+            )
+        else:
+            loc, known = memory.Localizer(first), "not found in the memory: a new frame"
+    else:
+        loc = memory.Localizer(first)
+    start_cells = len(cov.cells)
+    print(json.dumps({"memory": known}), flush=True)
+    pos = visited[-1].copy()
+    stuck, log, recoveries, ms = {}, a.out / "steps.jsonl", [], []
+    why_stop, last_way, target, target_age, target_dist, given_up = (
+        "all steps done",
+        None,
+        None,
+        0,
+        math.inf,
+        [],
+    )
+    climbs_to_target = 0
+    for step in range(a.steps):
+        t0 = time.perf_counter()
+        crop = cal.crop(full)
+        cam = heading(
+            crop
+        )  # the camera turns by itself while walking sideways: measured every step
+        # a target that does not come closer in 4 steps is given up and avoided for a while (it was behind water or rock)
+        if (
+            target is not None
+            and target_age >= 4
+            and np.hypot(*(target - pos)) > target_dist - 4
+        ):
+            given_up = (given_up + [target])[-12:]
+            target = None
+        if target is None or np.hypot(*(target - pos)) < 15 or target_age >= 12:
+            target, target_age = frontier(crop, pos, history + visited, given_up), 0
+            climbs_to_target = 0
+            target_dist = (
+                math.inf if target is None else float(np.hypot(*(target - pos)))
+            )
+        elif target_age % 4 == 0:
+            target_dist = float(np.hypot(*(target - pos)))
+        target_age += 1
+        aim = (
+            None
+            if target is None
+            else math.degrees(math.atan2(target[0] - pos[0], -(target[1] - pos[1])))
+            % 360
+        )
+        best = choose(crop, pos, cov, cam, last_way, aim, stuck, walls)
+        if best is None:
+            why_stop = "water close by on every way"
+            break
+        score, way, keys, road, water = best
+        last_way = way
+        far_water = look_ahead(crop, way, 14, 85)[1]
+        hold = step_seconds(a.hold, road, far_water, stuck.get(way, 0) > 0)
+        ms.append((time.perf_counter() - t0) * 1000)
+        r = send("hold", keys=keys, seconds=hold, why=f"explore: walk {way} degrees")
+        if not r.get("ok"):
+            why_stop = f"the helper refused: {r.get('error')}"
+            break
+        time.sleep(0.4)
+        before, full = full, stream.latest()
+        t1 = time.perf_counter()
+        hp, ok = health(full, cal), normal(full, ref)
+        at = loc.locate(rg.look(cal.crop(full)))
+        moved = went = None
+        if at is not None:
+            moved = float(np.hypot(*(at - pos)))
+            went = (
+                round(math.degrees(math.atan2(at[0] - pos[0], -(at[1] - pos[1]))) % 360)
+                if moved > 1.5
+                else None
+            )
+        seen_step = detect.judge_step(
+            moved, hold, cv2.resize(before, (160, 90)), cv2.resize(full, (160, 90))
+        )
+        stuck[way] = stuck.get(way, 0) + 1.5 if seen_step["stuck"] else 0
+        if seen_step["wall"]:
+            walls.add(pos, way)
+        new_cells = 0
+        if at is not None:
+            new_cells = cov.walk(pos, at)
+            pos = at
+        visited.append(pos.copy())
+        looping = loops.add(new_cells)
+        if looping:  # going in circles: a new far target, away from everything known
+            target, target_age = None, 99
+            for wy in list(stuck):
+                stuck[wy] = 0
+        ms[-1] += (time.perf_counter() - t1) * 1000
+        row = {"step": step, "way": way, "camera": cam, "keys": keys, "went": went, "road": round(road, 2), "water": round(water, 2),
+               "moved_px": None if moved is None else round(moved, 2), "at": [round(float(pos[0]), 1), round(float(pos[1]), 1)],
+               "new_squares": new_cells, "squares": len(cov.cells), "loop": looping, "health": hp, "walking_hud": round(ok, 2),
+               "target": None if target is None else [round(float(v), 1) for v in target], "detect": seen_step["why"]}  # fmt: skip
+        with log.open("a") as f:
+            f.write(json.dumps(row) + "\n")
+        print(json.dumps(row), flush=True)
+        if at is None:
+            why_stop = "the minimap could not be matched: lost"
+            break
+        if ok < 0.55:
+            cv2.imwrite(
+                str(a.out / f"not_walking_{step:03d}.jpg"), cv2.resize(full, (640, 360))
+            )  # to check the alarm (local only)
+            # Most often a rock: the character started to climb. Let go and leave towards the nearest road, never towards
+            # the rock; up to three tries. Then find the place again from the pictures (2026-12-27: the place used to be
+            # reset to where the climb began, losing the way walked while leaving).
+            tried, left, climbed_at = [way], False, pos.copy()
+            for _ in range(3):
+                send("key", name="x", why="explore: let go (climbing?)")
+                time.sleep(1.0)
+                crop = cal.crop(stream.latest())
+                out = escape_way(crop, tried)
+                tried.append(out)
+                send("hold", keys=WAYS[round(((out - heading(crop)) % 360) / 45) * 45 % 360], seconds=1.2,
+                     why=f"explore: leave the rock towards the road ({out} degrees)")  # fmt: skip
+                time.sleep(0.4)
+                full = stream.latest()
+                if normal(full, ref) >= 0.55:
+                    left = True
+                    break
+            if not left:
+                send("key", name="x", why="explore: let go (climbing?)")
+                recoveries.append(False)
+                why_stop = "could not leave the rocks in three tries (or swimming, a menu, a fight)"
+                break
+            at = loc.locate(rg.look(cal.crop(full)))
+            recoveries.append(at is not None)
+            if at is None:
+                why_stop = (
+                    "lost after leaving the rocks: the place could not be found again"
+                )
+                break
+            cov.walk(pos, at)
+            pos = at
+            visited.append(pos.copy())
+            stuck[way] = stuck.get(way, 0) + 3
+            walls.add(
+                climbed_at, way
+            )  # a rock is a wall: not this way from here again (2026-12-27: 11 climbs in one run)
+            climbs_to_target += 1
+            if (
+                target is not None and climbs_to_target >= 2
+            ):  # the way to this target is rock: give it up
+                given_up, target, climbs_to_target = (
+                    (given_up + [target])[-12:],
+                    None,
+                    0,
+                )
+            continue
+        if hp is not None and hp0 and hp < hp0 - 0.05:
+            why_stop = f"health went down ({hp0} -> {hp}): an enemy?"
+            break
+    stream.close(a.out / "recording", layout=cal.layout)
+    if mem:
+        mem.parent.mkdir(parents=True, exist_ok=True)
+        loc.save(mem.with_suffix(".npz"))
+        memory.save_state(mem.with_suffix(".json"), history + visited, walls.walls)
+    s = memory.summary(
+        visited, cov, (time.perf_counter() - t_start) / 60, recoveries, ms
+    )
+    s["new_squares_this_run"] = len(cov.cells) - start_cells
+    s["new_squares_per_minute"] = round(
+        s["new_squares_this_run"] / max(s["minutes"], 1e-6), 1
+    )
+    print(json.dumps({"stopped": why_stop, "steps": len(visited) - 1, **s}))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

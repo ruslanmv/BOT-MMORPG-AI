@@ -1,0 +1,197 @@
+"""The explorer's way out of rocks: towards the nearest road on the minimap, never back towards the rock."""
+
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+cv2 = pytest.importorskip("cv2")
+sys.path[:0] = [
+    str(Path(__file__).resolve().parents[1] / "devtools" / d)
+    for d in ("outdoor_map", "pc_control")
+]
+import explore_live as e  # noqa: E402
+
+
+def _crop():
+    """Olive land, a beige road 30 pixels east of the player, water 40 pixels to the west."""
+    im = np.full((192, 192, 3), (40, 110, 100), np.uint8)  # BGR olive
+    cv2.line(im, (126, 20), (126, 170), (150, 185, 200), 6)  # beige road
+    cv2.rectangle(im, (20, 40), (56, 150), (170, 120, 40), -1)  # blue water
+    return im
+
+
+def test_the_nearest_road_is_found_and_the_rock_way_is_avoided():
+    assert abs(e.road_way(_crop()) - 90) <= 10
+    other = e.road_way(_crop(), avoid=[90])
+    assert other is not None and abs((other - 90 + 180) % 360 - 180) > 40
+
+
+def test_no_road_in_sight():
+    assert e.road_way(np.full((192, 192, 3), (40, 110, 100), np.uint8)) is None
+
+
+def test_road_and_water_colours():
+    road, water = e.colours(_crop())
+    assert road[96, 126] and water[96, 38] and not road[96, 96] and not water[96, 96]
+
+
+def test_the_far_target_is_the_road_furthest_from_where_we_have_been():
+    im = np.full((192, 192, 3), (40, 110, 100), np.uint8)
+    cv2.line(
+        im, (96, 5), (96, 187), (150, 185, 200), 6
+    )  # a road from north to south through the player
+    north_visited = [(0, -40), (0, -20), (0, 0)]
+    t = e.frontier(im, (0, 0), north_visited)
+    assert t is not None and t[1] > 40  # it heads south, where nobody has been
+    # without any road a land target is still found (2026-12-27: it used to give none and the explorer swung about)
+    assert (
+        e.frontier(np.full((192, 192, 3), (40, 110, 100), np.uint8), (0, 0), [(0, 0)])
+        is not None
+    )
+
+
+def test_a_road_due_north_is_a_valid_way_out():
+    """2026-12-27: ``road_way(...) or back`` treated 0 degrees (north) as no road and walked straight back instead."""
+    im = np.full((192, 192, 3), (40, 110, 100), np.uint8)
+    cv2.line(
+        im, (40, 66), (152, 66), (150, 185, 200), 5
+    )  # a road 30 pixels north of the player
+    assert e.road_way(im) == 0 and e.escape_way(im, [180]) == 0
+
+
+def test_leaving_a_rock_keeps_the_way_walked():
+    """2026-12-27: after leaving a rock the place was reset to where the climb began; now it is found from the picture."""
+    import memory
+    import register as rg
+    import synth
+
+    area, rng = synth.Area(1), np.random.default_rng(1)
+    p0 = area.nodes[(2, 1)]
+    loc = memory.Localizer(rg.look(area.minimap(p0, 0.0, rng)))
+    at = loc.locate(
+        rg.look(area.minimap(p0 + [4.0, 0.0], 0.0, rng))
+    )  # walked 4 m east while leaving
+    assert at is not None and abs(at[0] - 4 * synth.SCALE) < 1.5 and abs(at[1]) < 1.5
+    back = loc.locate(
+        rg.look(area.minimap(p0 + [0.5, 0.0], 0.0, rng))
+    )  # back near the start: found against the old key
+    assert back is not None and abs(back[0] - 0.5 * synth.SCALE) < 1.5
+
+
+def test_coverage_counts_new_squares_and_repeats():
+    import memory
+
+    cov = memory.Coverage(cell=8)
+    assert cov.walk((0, 0), (40, 0)) == 6 and cov.walk((40, 0), (0, 0)) == 0
+    s = memory.summary([(0, 0), (40, 0), (0, 0)], cov, 1.0, [True, False], [5.0, 7.0])
+    assert (
+        s["new_squares"] == 6
+        and s["farthest_px"] == 40
+        and s["repeat_share"] == 0.5
+        and s["recoveries_located_again"] == 1
+    )
+
+
+def test_going_in_circles_is_noticed():
+    import memory
+
+    lp = memory.Loops(window=4)
+    assert not any(lp.add(n) for n in (3, 0, 0, 2, 0))
+    assert [lp.add(0) for _ in range(3)][-1]
+
+
+def test_the_memory_survives_a_restart(tmp_path):
+    import memory
+    import register as rg
+    import synth
+
+    area, rng = synth.Area(1), np.random.default_rng(2)
+    p0 = area.nodes[(2, 1)]
+    loc = memory.Localizer(rg.look(area.minimap(p0, 0.0, rng)), at=(100.0, 50.0))
+    loc.save(tmp_path / "m.npz")
+    back = memory.Localizer.load(tmp_path / "m.npz")
+    at = back.locate(rg.look(area.minimap(p0 + [2.0, 0.0], 0.0, rng)))
+    assert at is not None and abs(at[0] - (100 + 2 * synth.SCALE)) < 1.5
+    memory.save_state(
+        tmp_path / "m.json", [np.zeros(2), np.ones(2)], [(np.zeros(2), 45.0)]
+    )
+    v, w = memory.load_state(tmp_path / "m.json")
+    assert len(v) == 2 and w[0][1] == 45.0
+
+
+def test_water_ways_are_never_chosen():
+    import detect
+    import memory
+
+    im = _crop()
+    cv2.rectangle(
+        im, (50, 60), (84, 132), (170, 120, 40), -1
+    )  # water right next to the player, to the west
+    # the aim points at the water
+    best = e.choose(im, (0, 0), memory.Coverage(), 0, None, 270, {}, detect.Blocked())
+    assert best is not None and best[1] != 270
+
+
+def test_the_script_really_starts():
+    """2026-12-27: a rewrite dropped the lines that call main(); the explorer then did nothing and said nothing."""
+    import subprocess
+
+    f = (
+        Path(__file__).resolve().parents[1]
+        / "devtools"
+        / "outdoor_map"
+        / "explore_live.py"
+    )
+    r = subprocess.run(
+        [sys.executable, str(f), "--help"], capture_output=True, text=True, timeout=60
+    )
+    assert r.returncode == 0 and "--calibration" in r.stdout and "--memory" in r.stdout
+
+
+def test_the_view_cone_and_the_sky_are_not_road():
+    """2026-12-27: the camera's light view cone and the sky around the minimap were taken for road."""
+    land = (30, 112, 100)  # BGR of Genshin's olive land: hue about 36
+    cone = (
+        60,
+        150,
+        140,
+    )  # the same land lightened by the view cone: hue still about 36
+    road = (110, 160, 160)  # the beige road: hue about 30
+    im = np.full((192, 192, 3), land, np.uint8)
+    cv2.ellipse(im, (96, 96), (70, 70), 0, -30, 30, cone, -1)
+    cv2.line(im, (96, 96), (96, 20), road, 5)
+    im[:6] = (230, 220, 210)  # pale sky above the disc
+    r, _ = e.colours(im)
+    assert r[60, 96] and not r[96, 150] and not r[2, 96]
+
+
+def test_the_players_arrow_is_not_water():
+    im = np.full((192, 192, 3), (30, 112, 100), np.uint8)
+    cv2.fillPoly(
+        im, [np.array([[96, 80], [86, 106], [106, 106]])], (230, 200, 40)
+    )  # the cyan arrow
+    _, w = e.colours(im)
+    assert not w.any()
+
+
+def test_long_steps_only_with_no_water_in_sight():
+    assert e.step_seconds(1.5, 0.0, 0.0, False) == 4.0
+    assert (
+        e.step_seconds(1.5, 0.6, 0.2, False) == 1.5
+        and e.step_seconds(1.5, 0.6, 0.0, True) == 1.5
+    )
+
+
+def test_a_target_beyond_water_is_never_chosen_and_land_is_used_without_a_road():
+    """2026-12-27: road pixels alone gave a target beyond a lake, and no target where no road reached the edge."""
+    im = np.full((192, 192, 3), (30, 112, 100), np.uint8)  # land, no road at all
+    cv2.rectangle(im, (0, 0), (70, 192), (170, 120, 40), -1)  # a lake on the west
+    t = e.frontier(
+        im, (0, 0), [(0, 0), (30, 0)]
+    )  # been at the start and 30 pixels east
+    assert t is not None and t[0] > -26  # never across the lake on the west
+    assert (
+        e.frontier(im, (0, 0), [(0, 0)], avoid=[t]) is not None
+    )  # a given-up target is avoided, another is found
