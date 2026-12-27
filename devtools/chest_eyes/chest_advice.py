@@ -42,7 +42,7 @@ def allowed(weights, path=PASSED) -> bool:
 class ChestAdvice:
     def __init__(self, weights, fov: float):
         self.models, self.limit = cn.load(weights)
-        self.top = torch.load(weights, map_location="cpu", weights_only=True).get("top", cn.TOP)  # fmt: skip
+        self.top = cn.top_of(weights)  # fmt: skip
         self.fov = fov
 
     def advice(self, full):

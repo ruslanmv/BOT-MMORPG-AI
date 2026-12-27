@@ -72,11 +72,11 @@ def folders(data, worlds: str) -> list:
     return out
 
 
-def picture(file):
+def picture(file, top=TOP):
     im = cv2.imread(str(file))
     if im is None:
         raise SystemExit(f"cannot read {file}")
-    return im[TOP:LOW, :, ::-1].transpose(2, 0, 1)
+    return im[top:LOW, :, ::-1].transpose(2, 0, 1)
 
 
 def learned(data, worlds: str):
@@ -210,6 +210,11 @@ def load(weights):
     return out, d["limit"]
 
 
+def top_of(weights) -> int:
+    """The first row of the picture this network is given; the first ones never saw the top 64."""
+    return int(torch.load(weights, map_location="cpu", weights_only=True).get("top", TOP))  # fmt: skip
+
+
 def together(models, x) -> np.ndarray:
     return np.mean([judge(m, x) for m in models], 0)
 
@@ -240,12 +245,13 @@ def test(a) -> None:
     out = Path(a.out)
     if out.exists():
         raise SystemExit(f"{out} is already there: the test is played once")
-    models, limit = load(a.weights)
+    (models, limit), top = load(a.weights), top_of(a.weights)
     by, P, R = {}, [], []
     for f in folders(a.data, a.worlds):
         rows = [json.loads(q) for q in (f / "truth.jsonl").read_text().splitlines()]
         p = together(
-            models, torch.from_numpy(np.array([picture(f / r["file"]) for r in rows]))
+            models,
+            torch.from_numpy(np.array([picture(f / r["file"], top) for r in rows])),
         )
         by[f.name] = score(p, rows, limit, FOV)
         P.append(p)
@@ -253,7 +259,7 @@ def test(a) -> None:
     n = score(np.concatenate(P), R, limit, FOV)
     ok = {"pointed_at >= 0.70": n["pointed_at"] >= 0.70, "false <= 0.05": n["false"] <= 0.05}  # fmt: skip
     counts = n["chests"] >= 100 and n["pictures_without"] >= 100
-    r = {"all": n, "limit": limit, "rules": ok, "counts": counts, "PASS": all(ok.values()) and counts, "worlds": by,
+    r = {"all": n, "limit": limit, "top": top, "rules": ok, "counts": counts, "PASS": all(ok.values()) and counts, "worlds": by,
          "weights_sha256": hashlib.sha256(Path(a.weights).read_bytes()).hexdigest()}  # fmt: skip
     out.write_text(json.dumps(r, indent=1))
     print(json.dumps({k: r[k] for k in ("all", "rules", "counts", "PASS")}, indent=1))
