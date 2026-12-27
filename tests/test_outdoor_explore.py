@@ -124,7 +124,10 @@ def test_water_ways_are_never_chosen():
     import detect
     import memory
 
-    best = e.choose(
-        _crop(), (0, 0), memory.Coverage(), 0, None, 270, {}, detect.Blocked()
-    )  # the aim points at the water
+    im = _crop()
+    cv2.rectangle(
+        im, (50, 60), (84, 132), (170, 120, 40), -1
+    )  # water right next to the player, to the west
+    # the aim points at the water
+    best = e.choose(im, (0, 0), memory.Coverage(), 0, None, 270, {}, detect.Blocked())
     assert best is not None and best[1] != 270
