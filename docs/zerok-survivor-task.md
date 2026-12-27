@@ -89,3 +89,7 @@ It is a program with rules, not a neural network. About 17 numbers in it (how ma
 **Say with it, always:** it passed with nothing to spare; four bases fell (one after 8.7 minutes). On three of those four seeds CAI lasted longer. 30 minutes is not
 the whole game: the queen comes after about an hour. One map, level Normal, local and offline. The bot is a program with rules and about 17 tuned
 numbers, not a neural network. No broken match, nothing repeated. Seeds 5001-5010 are used up: a changed bot needs new ones.
+
+**Evidence files added later:** `results/frozen.json`, `results/final.json` and `results/hunters.json` (the bot's numbers) were missing from the first pull request,
+because `.gitignore` skips `*.json`; they were added the same day, unchanged. Committed before the final (346d192): the code and the start of the bot's sha256
+(edb058e9b2fa5cd2). The code in this repository still has the sha256 values listed in `frozen.json`.

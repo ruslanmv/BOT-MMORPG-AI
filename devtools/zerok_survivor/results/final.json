@@ -1,0 +1,210 @@
+{
+ "verdict": "PASS",
+ "survived_30_minutes": {
+  "ours": 6,
+  "CAI": 1
+ },
+ "needed": 6,
+ "matches": [
+  {
+   "bot": "CAI",
+   "level": "Normal",
+   "seed": 5001,
+   "minutes": 12.52,
+   "won": false,
+   "alive_at_end": false,
+   "killed": null,
+   "real_seconds": 53
+  },
+  {
+   "bot": "CAI",
+   "level": "Normal",
+   "seed": 5002,
+   "minutes": 17.38,
+   "won": false,
+   "alive_at_end": false,
+   "killed": null,
+   "real_seconds": 82
+  },
+  {
+   "bot": "CAI",
+   "level": "Normal",
+   "seed": 5003,
+   "minutes": 21.95,
+   "won": false,
+   "alive_at_end": false,
+   "killed": null,
+   "real_seconds": 99
+  },
+  {
+   "bot": "CAI",
+   "level": "Normal",
+   "seed": 5004,
+   "minutes": 30,
+   "won": false,
+   "alive_at_end": true,
+   "killed": null,
+   "real_seconds": 192
+  },
+  {
+   "bot": "CAI",
+   "level": "Normal",
+   "seed": 5005,
+   "minutes": 25.93,
+   "won": false,
+   "alive_at_end": false,
+   "killed": null,
+   "real_seconds": 160
+  },
+  {
+   "bot": "CAI",
+   "level": "Normal",
+   "seed": 5006,
+   "minutes": 29.4,
+   "won": false,
+   "alive_at_end": false,
+   "killed": null,
+   "real_seconds": 221
+  },
+  {
+   "bot": "CAI",
+   "level": "Normal",
+   "seed": 5007,
+   "minutes": 5.95,
+   "won": false,
+   "alive_at_end": false,
+   "killed": null,
+   "real_seconds": 30
+  },
+  {
+   "bot": "CAI",
+   "level": "Normal",
+   "seed": 5008,
+   "minutes": 13.21,
+   "won": false,
+   "alive_at_end": false,
+   "killed": null,
+   "real_seconds": 62
+  },
+  {
+   "bot": "CAI",
+   "level": "Normal",
+   "seed": 5009,
+   "minutes": 10.36,
+   "won": false,
+   "alive_at_end": false,
+   "killed": null,
+   "real_seconds": 48
+  },
+  {
+   "bot": "CAI",
+   "level": "Normal",
+   "seed": 5010,
+   "minutes": 6.12,
+   "won": false,
+   "alive_at_end": false,
+   "killed": null,
+   "real_seconds": 32
+  },
+  {
+   "bot": "ours",
+   "level": "Normal",
+   "seed": 5001,
+   "minutes": 30,
+   "won": false,
+   "alive_at_end": true,
+   "killed": null,
+   "real_seconds": 207
+  },
+  {
+   "bot": "ours",
+   "level": "Normal",
+   "seed": 5002,
+   "minutes": 30,
+   "won": false,
+   "alive_at_end": true,
+   "killed": null,
+   "real_seconds": 193
+  },
+  {
+   "bot": "ours",
+   "level": "Normal",
+   "seed": 5003,
+   "minutes": 30,
+   "won": false,
+   "alive_at_end": true,
+   "killed": null,
+   "real_seconds": 183
+  },
+  {
+   "bot": "ours",
+   "level": "Normal",
+   "seed": 5004,
+   "minutes": 30,
+   "won": false,
+   "alive_at_end": true,
+   "killed": null,
+   "real_seconds": 189
+  },
+  {
+   "bot": "ours",
+   "level": "Normal",
+   "seed": 5005,
+   "minutes": 21.73,
+   "won": false,
+   "alive_at_end": false,
+   "killed": 1143,
+   "real_seconds": 108
+  },
+  {
+   "bot": "ours",
+   "level": "Normal",
+   "seed": 5006,
+   "minutes": 8.72,
+   "won": false,
+   "alive_at_end": false,
+   "killed": 233,
+   "real_seconds": 43
+  },
+  {
+   "bot": "ours",
+   "level": "Normal",
+   "seed": 5007,
+   "minutes": 21.17,
+   "won": false,
+   "alive_at_end": false,
+   "killed": 856,
+   "real_seconds": 119
+  },
+  {
+   "bot": "ours",
+   "level": "Normal",
+   "seed": 5008,
+   "minutes": 10.22,
+   "won": false,
+   "alive_at_end": false,
+   "killed": 268,
+   "real_seconds": 55
+  },
+  {
+   "bot": "ours",
+   "level": "Normal",
+   "seed": 5009,
+   "minutes": 30,
+   "won": false,
+   "alive_at_end": true,
+   "killed": null,
+   "real_seconds": 165
+  },
+  {
+   "bot": "ours",
+   "level": "Normal",
+   "seed": 5010,
+   "minutes": 30,
+   "won": false,
+   "alive_at_end": true,
+   "killed": null,
+   "real_seconds": 173
+  }
+ ]
+}
