@@ -308,3 +308,79 @@ def test_the_helper_shows_it_is_there_while_it_walks_and_lets_go_when_switched_o
 
     monkeypatch.setattr(control, "check", check)
     assert h.serve("G.exe") == 0 and keys == [("w", True), ("w", False)]
+
+
+def _desk(monkeypatch, front, comes=True):
+    """A pretend Windows desk: which window is in front, how often focus was asked for, and every mouse move."""
+    import control
+
+    desk = {"front": front, "asked": 0, "moves": []}
+
+    class U:
+        def GetForegroundWindow(self):
+            return desk["front"]
+
+        def mouse_event(self, what, dx, dy, *_):
+            desk["moves"].append((dx, dy))
+
+    def focus(hwnd):
+        desk["asked"] += 1
+        if comes:
+            desk["front"] = hwnd
+
+    monkeypatch.setattr(control, "_win", lambda: (None, None, U()))
+    monkeypatch.setattr(control, "_find", lambda exe: {"exe": exe, "hwnd": 7})
+    monkeypatch.setattr(control, "_focus", focus)
+    monkeypatch.setattr(control, "check", lambda *a: None)
+    monkeypatch.setattr(control, "client_rect", lambda hwnd: [0, 0, 10, 10])
+    monkeypatch.setattr(control, "audit", lambda row: None)
+    return control, desk
+
+
+def test_a_game_already_in_front_is_not_brought_there_again(monkeypatch):
+    control, desk = _desk(monkeypatch, 7)
+    control.mouse("G.exe", 1035, -40, 0.2)
+    assert desk["asked"] == 0
+    assert [sum(m) for m in zip(*desk["moves"])] == [1035, -40]
+    assert len(desk["moves"]) > 3
+
+
+def test_another_window_in_front_still_never_gets_input(monkeypatch):
+    control, desk = _desk(monkeypatch, 3)
+    control.mouse("G.exe", 10, 0, 0.02)
+    assert desk["asked"] == 1 and desk["front"] == 7
+    control, desk = _desk(monkeypatch, 3, comes=False)
+    with pytest.raises(control.ControlError):
+        control.mouse("G.exe", 10, 0, 0.02)
+    assert not desk["moves"]
+
+
+def test_the_status_check_can_read_the_version_number():
+    """The connector reads it from the file; a formatter once spread it over three lines and it was no longer found."""
+    import re
+
+    m = re.search(r"^VERSION = (\d+)", FILE.read_text(encoding="utf-8"), re.M)
+    assert m and int(m[1]) == h.VERSION
+
+
+def test_a_turn_is_smooth_starts_and_ends_gently_and_stops_for_another_window(monkeypatch):  # fmt: skip
+    control, desk = _desk(monkeypatch, 7)
+    clock = [0.0]
+    fake = type("T", (), {"perf_counter": staticmethod(lambda: clock[0]), "sleep": staticmethod(lambda s: clock.__setitem__(0, clock[0] + s))})  # fmt: skip
+    monkeypatch.setattr(control, "time", fake)
+    control.mouse("G.exe", 517, 0, h.turn_seconds(517))
+    m = [x for x, _ in desk["moves"]]
+    assert (
+        sum(m) == 517 and 0.35 < clock[0] < 0.45 and h.turn_seconds(h.MOST_TURN) < 0.9
+    )
+    assert max(m) < 30 and sum(m[:4]) < 0.05 * 517 and sum(m[-4:]) < 0.05 * 517
+    desk["moves"].clear()
+
+    def other(s):
+        clock[0] += s
+        desk["front"] = 3
+
+    fake.sleep = staticmethod(other)
+    with pytest.raises(control.ControlError):
+        control.mouse("G.exe", 517, 0, 0.4)
+    assert len(desk["moves"]) == 1

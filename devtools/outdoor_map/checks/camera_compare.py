@@ -20,6 +20,7 @@ import numpy as np
 R = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(R), str(R.parent / "pc_control")]
 import drive_explore  # noqa: E402
+import host  # noqa: E402
 import pretend  # noqa: E402
 
 FULL = np.full((10, 200, 3), (60, 230, 150), np.uint8)
@@ -53,7 +54,7 @@ def main(mode: str, first: str, end: str, *more) -> None:
             r = _send(what, watch, **k)
             if k.get("turn"):
                 _travel[0] += abs((_w.cam - before + 180) % 360 - 180)
-                _w.t += 0.25 if "slow" in more else 0.0
+                _w.t += 0.3 + host.turn_seconds(k["turn"]) if "slow" in more else 0.0
             return r
 
         choose = drive_explore.ex.choose

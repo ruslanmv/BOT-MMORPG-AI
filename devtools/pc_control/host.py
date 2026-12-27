@@ -46,9 +46,8 @@ MOST_TURN = 1800  # mouse counts in one "drive": about 160 degrees
 # One Yes a day (owner, 2026-12-27): the helper stays through quiet times and through new versions of everything else; the explorer runs
 # in the session, not in here. It never loads new code by itself: a program with administrator rights that runs whatever lies in a
 # normal folder would hand those rights to every other program on the PC. So only a new VERSION of this file needs a new Yes.
-VERSION = (
-    3  # 2: "turn" inside "drive"; 3: stays on, beats, reads the owner's switches again
-)
+# 2: "turn" inside "drive"; 3: stays on, beats, reads the owner's switches again; 4: quick when already in front
+VERSION = 4
 QUIET_S = 12 * 3600
 GONE_S = 15 * 60  # the game's window is gone for so long: leave
 BEAT_S = 5.0
@@ -113,6 +112,11 @@ def pause_pressed() -> bool:
     import ctypes
 
     return bool(ctypes.windll.user32.GetAsyncKeyState(0x13) & 0x8000)  # the Pause key
+
+
+def turn_seconds(counts: int) -> float:
+    """45 degrees in 0.4 s, half round in 0.8 s: like a hand on the mouse, smooth on a video (owner, 2026-12-27)."""
+    return 0.25 + abs(counts) / 3400
 
 
 def serve(exe: str) -> int:
@@ -219,7 +223,7 @@ def serve(exe: str) -> int:
                     turn = max(-MOST_TURN, min(MOST_TURN, int(args.get("turn") or 0)))
                     if turn and driver.held:  # turn the camera while walking on
                         control.mouse(
-                            exe, turn, 0, 0.1 + abs(turn) / 9000, "turn while walking"
+                            exe, turn, 0, turn_seconds(turn), "turn while walking"
                         )
                         out["turned"] = turn
                 else:

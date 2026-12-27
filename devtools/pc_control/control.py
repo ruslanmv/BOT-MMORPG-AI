@@ -325,8 +325,10 @@ def _front(exe: str) -> tuple:
     """Bring the game window to the front and make sure it IS in front: input never lands in another app."""
     check(exe, "input")
     w = _find(exe)
-    _focus(w["hwnd"])
     _, _, user32 = _win()
+    # already in front: no Alt tap (it shows the mouse pointer in some games) and no 0.3 s of waiting before every step (2026-12-27)
+    if user32.GetForegroundWindow() != w["hwnd"]:
+        _focus(w["hwnd"])
     if user32.GetForegroundWindow() != w["hwnd"]:
         raise ControlError(
             f"{w['exe']} is not in front (another window kept the focus); nothing was sent"
@@ -408,14 +410,20 @@ def drag(exe: str, x1: float, y1: float, x2: float, y2: float, image_width: int 
 
 
 def mouse(exe: str, dx: int, dy: int, seconds: float = 0.3, why: str = "") -> dict:
-    """Turn the camera: a relative mouse move (raw counts, like a hand moving the mouse), spread over `seconds`."""
+    """Turn the camera: a relative mouse move (raw counts, like a hand moving the mouse), spread over `seconds`:
+    it starts and ends gently, for a clean picture. It stops when another window comes to the front."""
     dx, dy = max(-3000, min(3000, int(dx))), max(-3000, min(3000, int(dy)))
     w, _ = _front(exe)
     _, _, user32 = _win()
-    steps = max(1, int(min(seconds, 3.0) / 0.01))
+    # by the clock, not by counting waits: a wait of 10 ms takes up to 16 on Windows, so turns took half as long again
+    seconds, start, part = max(0.01, min(seconds, 3.0)), time.perf_counter(), 0.0
     done_x = done_y = 0
-    for i in range(1, steps + 1):
-        tx, ty = round(dx * i / steps), round(dy * i / steps)
+    while part < 1.0:
+        part = min(1.0, (time.perf_counter() - start + 0.01) / seconds)
+        if user32.GetForegroundWindow() != w["hwnd"]:
+            raise ControlError("another window came to the front; the turn was stopped")
+        soft = part * part * (3 - 2 * part)
+        tx, ty = round(dx * soft), round(dy * soft)
         user32.mouse_event(
             0x0001, tx - done_x, ty - done_y, 0, 0
         )  # MOUSEEVENTF_MOVE, relative

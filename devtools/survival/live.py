@@ -188,6 +188,26 @@ class Live:
             return False
         return self.normal(frame) >= 0.55 and not healthbar.find(frame)
 
+    def _attacked(self, sleep, full_now, wait) -> bool:
+        """Waits, and looks four times a second meanwhile. True: an enemy's bar came up, or this character lost health on two looks in a
+        row. Every character has a bar of its own, so only readings of the same wait are compared."""
+        best, low = None, 0
+        for _ in range(max(1, round(wait / 0.25))):
+            sleep(0.25)
+            frame = full_now()
+            if self.normal(frame) < 0.55:  # the big move hides the screen
+                continue
+            if healthbar.find(frame):
+                return True
+            h = self.health(frame)
+            if h is None:
+                continue
+            low = low + 1 if best is not None and h < best - self.limits.hit else 0
+            if low >= 2:
+                return True
+            best = h if best is None else max(best, h)
+        return False
+
     def heal(self, send, sleep, full_now, now, back: int = 1):
         """The healer's skill and burst, then back. Measured by the PC session 2026-12-27: 34% -> 75% health (one time)."""
         send("drive", keys=[], seconds=0.1)
@@ -200,7 +220,15 @@ class Live:
             return None
         for name, wait in ((str(self.healer), 1.2), ("e", 1.0), ("q", 3.0), (str(back), 1.5)):
             send("key", name=name, why="explore: heal with the team's healer")
-            sleep(wait)
+            if self._attacked(sleep, full_now, wait):  # never stand there and be hit (owner, 2026-12-27)
+                if name != str(back):
+                    send("key", name=str(back), why="explore: attacked while healing, back to the walker")
+                    sleep(0.5)
+                self.quiet_since, self.last_heal = now, now - 12.0  # once it is calm again it may try again soon
+                self.count["heals_stopped"] = self.count.get("heals_stopped", 0) + 1
+                self.fresh()
+                self.quiet_since = now
+                return None
         new = self.health(full_now())
         self.last_heal = now
         self.count["heals"] += 1

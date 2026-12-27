@@ -93,7 +93,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
         send("drive", keys=[], seconds=0.1)
         return {"stopped": "cannot verify the walking screen at startup"}
     hud = ex.Hud(ref)
-    first = rg.look(cal.crop(full))
+    first = rg.look(cal.crop(full), faint=getattr(a, "faint_marks", False))
     cov, loops, walls, walk = (
         memory.Coverage(),
         memory.Loops(window=10),
@@ -106,6 +106,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     ):  # after a teleport each area has its own memory: the map of one does not join the next
         a.memory = areas.memory(a.memory)
     loc, mem, visited, history, starts, known = ex.open_map(a.memory, first, cov, walls)
+    loc.faint = getattr(a, "faint_marks", False)
     compass, anchor = (
         memory.Compass(),
         None,
@@ -407,7 +408,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     send("key", name="x", why="explore: let go (climbing?)")
                     why_stop = "could not leave the rocks in four tries (or swimming, a menu, a fight)"
                     break
-                back = loc.locate(rg.look(cal.crop(full)), wide=True)
+                back = loc.locate(loc.look(cal.crop(full)), wide=True)
                 recoveries.append(back is not None)
                 if back is None:
                     why_stop = "lost after leaving the rocks: the place could not be found again"
@@ -427,7 +428,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 walk.reset()
                 continue
             reach = JUMP_PX + FASTEST * (now - sure_at)
-            seen_map = rg.look(crop)
+            seen_map = loc.look(crop)
             at = loc.locate(
                 seen_map, wide=misses > 0, near=4.0 + 2 * misses, reach=reach
             )
@@ -453,7 +454,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     and now < START_S
                     and restarts < 2
                     and not history
-                    and (fresh := rg.look(crop)).des is not None
+                    and (fresh := loc.look(crop)).des is not None
                     and len(fresh.xy) >= 20  # a readable map picture
                 ):  # a new map, just begun: hardly moved, so begin it again from this picture (practice area 614)
                     loc.keys, loc.pos = [(fresh, pos.copy())], pos.copy()
@@ -782,6 +783,11 @@ def main(argv=None) -> int:
     ap.add_argument("--out", required=True, type=Path)
     ap.add_argument("--memory")
     ap.add_argument("--exe", default="GenshinImpact.exe")
+    ap.add_argument(
+        "--faint-marks",
+        action="store_true",
+        help="look for marks on the small map that hardly stand out too (pretend worlds: the same place from another side is known in 131 of 144 tries, 107 without)",
+    )
     ap.add_argument(
         "--fight",
         action="store_true",
