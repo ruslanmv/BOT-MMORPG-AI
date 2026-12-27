@@ -178,6 +178,7 @@ def fight_back(look, send, clock, sleep, slot, camera, need=0.0, keep=None) -> d
     send("key", name="e", why="explore: the fighter's skill")
     moving(1.0)
     quiet, before, first, most = clock(), None, None, 0
+    hit_at = clock()
 
     def end(why):
         return {"end": why, "lost": None if first is None or before is None else round(first - before, 3), "enemies": most, "clicks": clicks, "seconds": round(clock() - start, 1), "health": before}
@@ -193,7 +194,7 @@ def fight_back(look, send, clock, sleep, slot, camera, need=0.0, keep=None) -> d
             return end("too weak")
         if hp is not None:
             if before is not None and hp < before - HIT:
-                quiet, hardest = now, max(hardest, before - hp)
+                quiet, hardest, hit_at = now, max(hardest, before - hp), now
             before = hp
             first = hp if first is None else first
             if hp < max(WEAK, 3 * hardest) + 0.01 or (not clicks and hp < need):
@@ -206,7 +207,10 @@ def fight_back(look, send, clock, sleep, slot, camera, need=0.0, keep=None) -> d
                 return end("nobody left")
             if turns < 8:  # it may be behind: look around
                 turns += 1
-                send("mouse", dx=round(70 * COUNTS), dy=0, why="explore: where is the enemy?")
+                if keep and now - hit_at < 3.0:  # still being hit: look for it on the move
+                    keep([], 70)
+                else:
+                    send("mouse", dx=round(70 * COUNTS), dy=0, why="explore: where is the enemy?")
             sleep(0.4)
             continue
         quiet, turns, most = now, 0, max(most, len(s["bars"]))
