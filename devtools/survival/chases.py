@@ -1,10 +1,14 @@
 """Harder made-up chases for leave.py: ``python devtools/survival/chases.py fast|two|archer``. Prints health at the end of the run,
 health 15 seconds later, and whether it got away. Needs pytest."""
 
-import sys, tempfile, pathlib, numpy as np
+import sys
+import tempfile
+import pathlib
+import numpy as np
 
 sys.path[:0] = [str(pathlib.Path(__file__).resolve().parents[2] / "tests")]
-import pytest, test_outdoor_drive as T
+import pytest  # noqa: E402
+import test_outdoor_drive as T  # noqa: E402
 
 kind = sys.argv[1]
 m = pytest.MonkeyPatch()
