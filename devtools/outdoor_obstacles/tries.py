@@ -10,8 +10,8 @@ Nobody marks anything by hand. The explorer knows which key it held, and a momen
 Rules
 - Only ways the picture shows: straight ahead and 45 degrees to either side. Walking back or sideways teaches nothing.
 - Only what was really tried. Too short, turned away, slid along something: no label. "Not tried" is not "blocked".
-- open: walked OPEN_PX that way. blocked: a wall before that (hardly moved AND the picture stood still;
-  "stuck" alone is wrong now and then when the minimap position shakes: 13 of 121 in the pretend world). climb: no plain walking on two looks in a row.
+- open: walked OPEN_PX that way. blocked: the explorer says stuck AND it stood still on the last looks with
+  the same keys ("stuck" alone is wrong now and then when the minimap position shakes). climb: no plain walking on two looks in a row.
   water: the minimap shows water close by that way (the explorer never walks in to find out).
 """
 
@@ -31,7 +31,9 @@ WAIT_S = (
     4.2  # up to 1.7 s to the obstacle, 1.5 s until "stuck" is sure, and a little room
 )
 EVERY_S = 0.8  # neighbouring pictures teach nothing new
-HELD_S = 1.5  # the same keys at least so long before a wall counts
+STOOD_PX = (
+    0.6  # between the last two looks and the two before (0.7 s; a free walk moves 1.4)
+)
 TURNED = 25  # degrees the camera may turn before the picture shows another way
 WATER = 0.2  # as the explorer's guard
 SIZE = (448, 256)
@@ -46,13 +48,8 @@ class Tries:
         self.out.mkdir(parents=True, exist_ok=True)
         self.log = self.out / "tries.jsonl"
         self.n = len(list(self.out.glob("*.jpg")))
-        self.waiting, self.keys, self.last, self.bad, self.since = (
-            [],
-            None,
-            -1e9,
-            0,
-            -1e9,
-        )
+        self.waiting, self.keys, self.last, self.bad = [], None, -1e9, 0
+        self.path = []  # the last places since these keys were pressed
         self.counts = dict.fromkeys(LABELS, 0) | {"no label": 0}
 
     def look(self, now, full, keys, cam, pos, stuck=False, wall=False, walking=True, water=0.0) -> None:  # fmt: skip
@@ -61,15 +58,14 @@ class Tries:
         self.bad = 0 if walking else self.bad + 1
         if keys != self.keys and walking:
             self.drop()
-            self.since = now
-        # "wall" looks back over 1.5 s: after a turn that is partly the old way, and there and back again looks like standing
-        sure = now - self.since >= HELD_S
+            self.path = []
+        self.path = (self.path + [pos])[-4:]
         if self.bad >= 2:
             self._all("climb", now)
         elif self.bad:
             return  # one flash says nothing: wait for the next look
         elif stuck or wall:
-            self._all("blocked" if wall and sure else None, now)
+            self._all("blocked" if self._stood() else None, now)
         self.keys = keys
         for w in list(self.waiting):
             way = math.radians(w["cam"] + w["rel"])
@@ -96,6 +92,14 @@ class Tries:
     def close(self) -> dict:
         self.drop()
         return dict(self.counts)
+
+    def _stood(self) -> bool:
+        """Four looks with the same keys, and the last two are where the two before were. The explorer says "stuck" while the
+        window still holds some walking, and turns at once: then its "wall" is never true (0 of 25 in Luanti, 2026-12-27)."""
+        if len(self.path) < 4:
+            return False
+        a, b = np.mean(self.path[:2], 0), np.mean(self.path[2:], 0)
+        return float(np.linalg.norm(b - a)) < STOOD_PX
 
     def _all(self, label, now) -> None:
         for w in list(self.waiting):

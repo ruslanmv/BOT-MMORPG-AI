@@ -45,13 +45,12 @@ def test_open_needs_a_real_walk(tmp_path):
 def test_blocked_climb_and_water(tmp_path):
     t = _new(tmp_path, "blocked")
     _north(t, 1.2)
-    t.look(2.8, FULL, "w", 0, (0, -2.4), stuck=True, wall=True)
+    for k in range(4):  # walks 2.4 pixels, then stands
+        t.look(1.6 + 0.35 * k, FULL, "w", 0, (0, -2.4), stuck=k == 3)
     assert {r["label"] for r in _rows(t)} == {"blocked"}
     t = _new(tmp_path, "shaky")
     _north(t, 1.2)
-    t.look(
-        1.6, FULL, "w", 0, (0, -2.4), stuck=True
-    )  # the picture still moves: not sure
+    t.look(1.6, FULL, "w", 0, (0, -2.4), stuck=True)  # it walked until now: not sure
     t.close()
     assert not _rows(t)
     t = _new(tmp_path, "climb")
@@ -71,7 +70,7 @@ def test_a_wall_right_after_a_turn_is_not_believed(tmp_path):
     _north(t, 0.8, start=2.4)
     t.look(
         3.6, FULL, "w", 0, (0, -2), stuck=True, wall=True
-    )  # the 1.5 s before are half the old way
+    )  # two looks before it still walked
     t.close()
     assert not _rows(t)
 
