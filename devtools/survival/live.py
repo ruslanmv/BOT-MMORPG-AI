@@ -1,0 +1,126 @@
+"""Survival mode in the walking explorer: turns the game picture into what ``survival.py`` judges, and carries out its answer.
+
+Without ``--fight`` it only watches: ``survival.jsonl`` in the run's folder says what it would have done. Fighting needs both the
+switch and a passed check of the health-bar finder on real pictures (``devtools/enemy_eyes/healthbar.py check``).
+A click is sent only while the normal walking screen was seen on one of the last two looks: never into a menu or a shop.
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE.parent / "enemy_eyes")]
+import healthbar  # noqa: E402
+import survival as sv  # noqa: E402
+
+VIEW = 80.0  # degrees the picture shows from left to right: a guess, good enough for "left, ahead, right"
+SMALL_BAR = 60 / 1280  # a level-3 hilichurl's bar is 50 of 1280 pixels wide (measured 2026-12-27); wider: not surely small
+HEAL_BELOW = 0.5
+CHECKED = HERE.parents[1] / ".dev-data" / "enemy_eyes" / "bars_checked.json"
+
+
+def bars_checked(path=CHECKED) -> bool:
+    try:
+        return json.loads(Path(path).read_text())["pass"] is True
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
+class Live:
+    def __init__(self, out, look_ahead, health, normal, fight=False, checked=None, healer=None, memory=None):
+        """``look_ahead(crop, way) -> (road, water)``, ``health(full)``, ``normal(full) -> 0..1``."""
+        self.look_ahead, self.health, self.normal = look_ahead, health, normal
+        self.fighting = bool(fight and (bars_checked() if checked is None else checked))
+        self.healer, self.log = healer, Path(out) / "survival.jsonl"
+        self.mem = sv.Memory(memory)
+        self.count = {"fights": 0, "won": 0, "left": 0, "heals": 0, "clicks": 0, "would_fight": 0, "meetings": 0}
+        self.last_heal, self.no_help, self.walls = -1e9, 0, []
+        # while only watching, the judge still sees both switches as on: the log shows what it WOULD do
+        self.limits = sv.Limits(fight_allowed=True, eyes_passed=True)
+        self.fresh()
+
+    def fresh(self) -> None:
+        self.mind, self.before, self.good = sv.Survival(self.limits, self.mem), sv.EXPLORE, 0
+        self.quiet_since = -1e9
+
+    def seen(self, full, crop, now, cam, place_known=True) -> sv.Seen:
+        foes = []
+        for x0, _, x1, _ in healthbar.find(full):
+            small = x1 - x0 <= SMALL_BAR
+            foes.append(sv.Enemy(((x0 + x1) / 2 - 0.5) * VIEW, 10.0, "small" if small else "unknown", 0.9 if small else 0.5))
+        dry = {w: self.look_ahead(crop, w)[1] for w in range(0, 360, 45)}
+        rel = {w: round((w - cam + 180) % 360 - 180) for w in dry}
+        ways = [rel[w] for w, water in dry.items() if water <= 0.2 and not self._wall(w)]
+        ok = self.normal(full) >= 0.55
+        self.good = 2 if ok else self.good - 1
+        return sv.Seen(now, self.health(full), foes, ok, place_known, ways, sum(v > 0.2 for v in dry.values()) >= 3)
+
+    def _wall(self, way) -> bool:
+        return any(abs((way - w + 180) % 360 - 180) < 23 for w in self.walls)
+
+    def judge(self, full, crop, now, cam, place_known=True, walls=()) -> tuple:
+        self.walls = list(walls)
+        s = self.seen(full, crop, now, cam, place_known)
+        mode = self.mind.decide(s)
+        if mode != self.before:
+            self.count["meetings"] += self.before == sv.EXPLORE
+            self.count["would_fight" if not self.fighting else "fights"] += mode == sv.FIGHT
+            if self.before == sv.FIGHT:
+                self.count["won" if mode in (sv.EXPLORE, sv.AVOID) else "left"] += 1
+            row = {"t": round(now, 1), "from": self.before, "to": mode, "why": self.mind.why, "health": s.health, "bars": len(s.enemies),
+                   "only_watching": not self.fighting}  # fmt: skip
+            with self.log.open("a", encoding="utf-8") as f:
+                f.write(json.dumps(row) + "\n")
+        self.before = mode
+        if s.enemies:
+            self.quiet_since = now
+        return mode, s
+
+    def act(self, mode, s, cam, send, sleep, keys_for, guard) -> str:
+        """One short act for look, fight and escape. Returns why the run must stop, or nothing."""
+        if mode == sv.STOP:
+            send("drive", keys=[], seconds=0.1)
+            return f"survival mode: {self.mind.why}"
+        if mode == sv.LOOK:
+            send("drive", keys=[], seconds=0.1)
+            sleep(0.2)
+        elif mode == sv.FIGHT:
+            send("drive", keys=[], seconds=0.1)
+            if self.good > 0:  # the game itself aims at the nearest enemy
+                r = send("click", x=640, y=400, image_width=1280, why="explore: attack the enemy (left click)")
+                if not r.get("ok"):
+                    return f"the helper refused: {r.get('error')}"
+                self.count["clicks"] += 1
+            sleep(0.35)
+        elif mode == sv.ESCAPE:
+            out = sv.way_out(s)
+            if out is None:
+                send("drive", keys=[], seconds=0.1)
+                return "survival mode: no free way out"
+            way = round((cam + out) / 45) * 45 % 360
+            send("hold", keys=keys_for(way, cam), seconds=1.5, why=f"explore: get away ({way} degrees)", watch=guard(way))
+        return ""
+
+    def may_heal(self, hp, now) -> bool:
+        """Only in peace: no bar for 5 seconds and nothing lost for 5 seconds."""
+        calm = min(now - self.quiet_since, now - self.mind.last_loss) > 5.0
+        return bool(self.healer and hp is not None and 0 < hp < HEAL_BELOW and self.good == 2 and calm and now - self.last_heal > 20)
+
+    def heal(self, send, sleep, full_now, now, back: int = 1):
+        """The healer's skill and burst, then back. Measured by the PC session 2026-12-27: 34% -> 75% health (one time)."""
+        old = self.health(full_now())
+        send("drive", keys=[], seconds=0.1)
+        for name, wait in ((str(self.healer), 1.2), ("e", 1.0), ("q", 3.0), (str(back), 1.5)):
+            send("key", name=name, why="explore: heal with the team's healer")
+            sleep(wait)
+        new = self.health(full_now())
+        self.last_heal = now
+        self.count["heals"] += 1
+        self.no_help = self.no_help + 1 if new is None or old is None or new < old + 0.03 else 0
+        if self.no_help >= 2:  # wrong slot, or fainted: do not press on and on
+            self.healer = None
+        self.fresh()
+        return new

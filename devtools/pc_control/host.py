@@ -34,6 +34,7 @@ STEPS = (
     "mouse",
     "move_window",
     "drive",
+    "click",  # the attack is a left click
 )  # what needs administrator rights, and nothing more
 # Pictures need no administrator: the session takes them itself (``send`` does it). So the helper never writes a file to a
 # place somebody names and never starts another program (ffmpeg) as administrator.

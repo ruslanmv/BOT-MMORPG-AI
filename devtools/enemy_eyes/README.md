@@ -4,7 +4,8 @@
 Nothing walks or fights because of it. Game pictures, labels and weights stay on the PC (`.dev-data/`, never committed or uploaded).
 
 1. **`healthbar.py`** finds the red bar above a monster by colour and shape. Quick, no training, but a monster without a bar is
-   not seen. Its numbers are a guess: look at 100 pictures (50 with a bar, 50 without) and write down wrong and missed bars first.
+   not seen. Its numbers come from one real bar.
+   Sort 100 pictures by eye (50 with a bar, 50 without) and run `check`: 80% found and at most 2% wrong. **Without that pass nothing fights.**
 2. **`eyes.py train`** teaches a small network the whole monster, bar or not.
    - Pictures: 8 places or more, also evening and rain, and at least as many without a monster as with one. About 1 picture a second.
    - A picture series has the same `series` name and its time in `t`, so false alarms a minute can be counted.
@@ -15,7 +16,8 @@ Nothing walks or fights because of it. Game pictures, labels and weights stay on
 minute. At most 100 ms a picture. And enough to judge: at least 50 monsters, 5 minutes and 3 new places. Otherwise it is not passed.
 
 ```
-python devtools/enemy_eyes/healthbar.py picture.png
+python devtools/enemy_eyes/healthbar.py find picture.png
+python devtools/enemy_eyes/healthbar.py check --with-bar .dev-data/enemy_eyes/bar --without .dev-data/enemy_eyes/no-bar
 python devtools/enemy_eyes/eyes.py train --data .dev-data/enemy_eyes/data --out .dev-data/enemy_eyes/model --device cuda
 python devtools/enemy_eyes/eyes.py check --data .dev-data/enemy_eyes/new-places --weights .dev-data/enemy_eyes/model/eyes.pt --device cuda
 ```

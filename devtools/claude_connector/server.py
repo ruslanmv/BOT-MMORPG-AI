@@ -2779,6 +2779,18 @@ def _game_running(d: Path) -> bool:
                 "default": 180,
             },
             "mode": {"type": "string", "enum": ["walk", "steps"], "default": "walk"},
+            "fight": {
+                "type": "boolean",
+                "default": False,
+                "description": "survival mode may fight small enemies when every check says yes; stays watching until "
+                "devtools/enemy_eyes/healthbar.py check has passed on this PC. Only when the owner asked for it.",
+            },
+            "healer_slot": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4,
+                "description": "team slot of a healer (e.g. Barbara); heals below half health",
+            },
             "steps": {"type": "integer", "minimum": 1, "maximum": 300, "default": 40},
             "calibration": {"type": "string"},
         },
@@ -2806,6 +2818,8 @@ def t_game_explore(a: dict[str, Any]) -> dict[str, Any]:
             "--seconds",
             str(int(a.get("seconds") or 180)),
         ]
+        cmd += ["--healer", str(int(a["healer_slot"]))] if a.get("healer_slot") else []
+        cmd += ["--fight"] if a.get("fight") is True else []
     else:
         cmd = [
             str(OUTDOOR / "explore_live.py"),

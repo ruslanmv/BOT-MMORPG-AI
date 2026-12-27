@@ -31,6 +31,10 @@ import explore_live as ex  # noqa: E402
 import memory  # noqa: E402
 import register as rg  # noqa: E402
 
+sys.path.append(str(HERE.parent / "survival"))
+import live  # noqa: E402
+import survival as sv  # noqa: E402
+
 CHECK_S = 8.0  # a target must come 4 pixels closer in this time, or it is given up
 LOOK_S = 0.35  # one look every this many seconds at most
 RETHINK_S = (
@@ -85,6 +89,9 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     tries = getattr(
         a, "tries", None
     )  # labelled pictures for the obstacle detector (outdoor_obstacles/tries.py)
+    guard = live.Live(a.out, ex.look_ahead, lambda f: ex.health(f, cal), lambda f: ex.normal(f, ref), fight=getattr(a, "fight", False),
+                      healer=getattr(a, "healer", None), memory=a.out.parent / "fight_costs.json")  # fmt: skip
+    avoided = -1e9
     try:
         while clock() - t_start < a.seconds:
             t0 = clock()
@@ -92,6 +99,43 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
             now = clock() - t_start
             crop = cal.crop(full)
             hp, ok = ex.health(full, cal), ex.normal(full, ref)
+            cam = (ex.heading(crop) + compass.fix()) % 360
+            mode, s = guard.judge(full, crop, now, cam, misses == 0, walls.near(pos))
+            if guard.may_heal(hp, now):
+                hp0 = guard.heal(send, sleep, stream.latest, now) or hp0
+                way = keys = anchor = None
+                bad = ""
+                walk.reset()
+                continue
+            if guard.fighting:
+                if mode in (sv.LOOK, sv.FIGHT, sv.ESCAPE, sv.STOP):
+                    if tries:
+                        tries.drop()
+                    why = guard.act(
+                        mode,
+                        s,
+                        cam,
+                        send,
+                        sleep,
+                        keys_for,
+                        lambda w: ex.Guard(stream, cal, w, None, None),
+                    )
+                    if why:
+                        why_stop = why
+                        break
+                    way = keys = anchor = None
+                    bad = ""
+                    hp0 = (
+                        hp if hp is not None else hp0
+                    )  # what a fight cost is judged by survival mode
+                    walk.reset()
+                    continue
+                if (
+                    mode == sv.AVOID and s.enemies and now - avoided > 2.0
+                ):  # as if a wall stood there
+                    avoided = now
+                    walls.add(pos, round((cam + s.enemies[0].bearing) / 45) * 45 % 360)
+                    way, target = None, None
             if hp is not None and hp < HEALTH_FLOOR:
                 why_stop = f"health is low ({hp}): heal before exploring on"
                 break
@@ -288,6 +332,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
         why_stop += f" (the helper did not answer: {type(e).__name__})"
     ex.save_map(mem, loc, visited, history, starts, walls)
     s = memory.summary(visited, cov, (clock() - t_start) / 60, recoveries, ms)
+    s["survival"] = guard.count | {"fighting": guard.fighting}
     s["new_squares_this_run"] = len(cov.cells) - start_cells
     s["new_squares_per_minute"] = round(
         s["new_squares_this_run"] / max(s["minutes"], 1e-6), 1
@@ -306,6 +351,17 @@ def main(argv=None) -> int:
     ap.add_argument("--out", required=True, type=Path)
     ap.add_argument("--memory")
     ap.add_argument("--exe", default="GenshinImpact.exe")
+    ap.add_argument(
+        "--fight",
+        action="store_true",
+        help="survival mode may fight (only after enemy_eyes/healthbar.py check has passed)",
+    )
+    ap.add_argument(
+        "--healer",
+        type=int,
+        choices=(1, 2, 3, 4),
+        help="team slot of a healer: heals below half health, in peace",
+    )
     ap.add_argument(
         "--tries",
         metavar="AREA",

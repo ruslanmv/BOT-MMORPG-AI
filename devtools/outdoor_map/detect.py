@@ -97,6 +97,11 @@ class Blocked:
     def add(self, pos, way_deg: float) -> None:
         self.walls.append((np.asarray(pos, float), float(way_deg)))
 
+    def near(self, pos) -> list:
+        """The ways that are walls from here."""
+        pos = np.asarray(pos, float)
+        return [w for p, w in self.walls if np.linalg.norm(p - pos) < self.near_px]
+
     def blocked(self, pos, way_deg: float, wide: float = 50.0) -> bool:
         pos = np.asarray(pos, float)
         return any(np.linalg.norm(p - pos) < self.near_px and abs((w - way_deg + 180) % 360 - 180) <= wide for p, w in self.walls)  # fmt: skip
