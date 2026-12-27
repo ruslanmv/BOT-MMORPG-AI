@@ -25,9 +25,10 @@ class Localizer:
         self.most, self.new_key_px = most, new_key_px
         self.pos = np.asarray(at, float)
 
-    def locate(self, seen: rg.Look, keep: bool = True, wide: bool = False, near: float = 0.0):  # fmt: skip
+    def locate(self, seen: rg.Look, keep: bool = True, wide: bool = False, near: float = 0.0, reach: float = math.inf):  # fmt: skip
         """The new place, or None: lost. ``wide``: try every key picture, for the start of a run, which can be anywhere on the
-        known map (2026-12-27: only the 8 nearest to the end of the last run were tried, so known ground was "a new frame")."""
+        known map (2026-12-27: only the 8 nearest to the end of the last run were tried, so known ground was "a new frame").
+        ``reach``: how far (pixels) the player can have come since the last sure place; a match farther away is a place that looks alike."""
         order = sorted(
             range(len(self.keys)),
             key=lambda i: (
@@ -38,7 +39,7 @@ class Localizer:
         for i in order if wide else order[:8]:
             look, at = self.keys[i]
             p = rg.match(seen, look.xy, look.des)
-            if p is not None:
+            if p is not None and np.linalg.norm(at + p.at - self.pos) <= reach:
                 self.pos = at + p.at
                 if keep and min(np.linalg.norm(self.pos - k[1]) for k in self.keys) > self.new_key_px:  # fmt: skip
                     self._keep(seen, self.pos.copy())

@@ -17,6 +17,8 @@ sys.path[:0] = [
 ]
 import calibrate  # noqa: E402
 import drive_explore as de  # noqa: E402
+import memory  # noqa: E402
+import register as rg  # noqa: E402
 import pretend  # noqa: E402
 
 PLAIN = np.random.default_rng(5).integers(0, 255, (140, 240, 3), np.uint8)
@@ -113,3 +115,22 @@ def test_only_the_owner_confirms_and_every_short_walk_is_watched(tmp_path):
         "watch" in {k.arg for k in c.keywords} for c in holds
     )
     assert calibrate.Calibration.confirmed is False
+
+
+def test_a_place_that_looks_alike_far_away_is_not_believed(tmp_path):
+    """2026-12-27: a full match had no limit, so a twin of this place far away would have been taken as a jump."""
+    w = World(1)
+    first = rg.look(w.crop())
+    loc = memory.Localizer(first, (0.0, 0.0))
+    loc._keep(
+        first, np.array([200.0, 0.0])
+    )  # the same picture, known from somewhere else too
+    loc.pos = np.array([195.0, 0.0])
+    assert np.allclose(loc.locate(first, keep=False, reach=20.0), (200, 0), atol=1)
+    loc.pos = np.array([100.0, 0.0])
+    assert loc.locate(first, keep=False, reach=20.0) is None and np.allclose(
+        loc.pos, (100, 0)
+    )
+    assert (
+        loc.locate(first, keep=False) is not None
+    )  # the start of a run can be anywhere

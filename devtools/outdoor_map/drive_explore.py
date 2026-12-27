@@ -35,6 +35,10 @@ sys.path.append(str(HERE.parent / "survival"))
 import live  # noqa: E402
 import survival as sv  # noqa: E402
 
+JUMP_PX, FASTEST = (
+    12.0,
+    6.0,
+)  # between two looks: at most this far plus so many minimap pixels a second (walking is 2)
 CHECK_S = 8.0  # a target must come 4 pixels closer in this time, or it is given up
 LOOK_S = 0.35  # one look every this many seconds at most
 RETHINK_S = (
@@ -91,7 +95,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     )  # labelled pictures for the obstacle detector (outdoor_obstacles/tries.py)
     guard = live.Live(a.out, ex.look_ahead, lambda f: ex.health(f, cal), lambda f: ex.normal(f, ref), fight=getattr(a, "fight", False),
                       healer=getattr(a, "healer", None), memory=a.out.parent / "fight_costs.json")  # fmt: skip
-    avoided = -1e9
+    avoided, sure_at = -1e9, 0.0
     try:
         while clock() - t_start < a.seconds:
             t0 = clock()
@@ -188,7 +192,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     why_stop = "lost after leaving the rocks: the place could not be found again"
                     break
                 cov.walk(pos, back)
-                pos = back
+                pos, sure_at = back, clock() - t_start
                 visited.append(pos.copy())
                 if way is not None:
                     walls.add(climbed_at, way)
@@ -200,7 +204,10 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 bad = ""
                 walk.reset()
                 continue
-            at = loc.locate(rg.look(crop), wide=misses > 0, near=4.0 + 2 * misses)
+            reach = JUMP_PX + FASTEST * (now - sure_at)
+            at = loc.locate(
+                rg.look(crop), wide=misses > 0, near=4.0 + 2 * misses, reach=reach
+            )
             if at is None:
                 # one bad picture is not the end: stand still and look again, then one short step back onto known ground
                 misses += 1
@@ -225,7 +232,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 recoveries.append(True)
                 misses = 0
             new_cells = cov.walk(pos, at) if np.hypot(*(at - pos)) > 0.3 else 0
-            pos = at
+            pos, sure_at = at, now
             visited.append(pos.copy())
             looping = (
                 loops.add(new_cells) if new_cells or len(visited) % 3 == 0 else False
