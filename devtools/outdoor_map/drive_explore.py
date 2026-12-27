@@ -38,7 +38,7 @@ sys.path.append(str(HERE.parent / "survival"))
 import live  # noqa: E402
 import survival as sv  # noqa: E402
 
-TELEPORT_AFTER_S = 150.0  # nothing new this long, even after roads and old trails: jump (2026-12-27: a beach dead end)
+TELEPORT_AFTER_S = 90.0  # nothing new this long, even after roads and old trails: jump (a new area gives most in its first minute)
 ICONS = HERE.parents[1] / ".dev-data" / "game_sessions" / "map_icons"
 JUMP_PX, FASTEST = (
     12.0,

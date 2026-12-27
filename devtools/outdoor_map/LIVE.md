@@ -150,7 +150,7 @@ Which of our other games help here, and the plan for an enemy detector: `docs/ge
 
 ## Teleport to a new area (2026-12-27)
 
-`teleport.py`, switch `teleport` in `game_explore` (`--teleport`): after 150 s with nothing new (roads and old trails tried
+`teleport.py`, switch `teleport` in `game_explore` (`--teleport`): after 90 s with nothing new (roads and old trails tried
 first), the explorer opens the big map (M), picks an unlocked waypoint (blue diamond) far from the areas explored before,
 clicks it, checks that a "Teleport Waypoint" panel opened, presses F and waits for the walking screen. Any failed check:
 Escape, Escape, no teleport. Each area keeps its own memory (`memory/main-area<n>`, `memory/area.json`); the run stops

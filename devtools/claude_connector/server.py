@@ -2798,7 +2798,7 @@ def _game_running(d: Path) -> bool:
             "teleport": {
                 "type": "boolean",
                 "default": False,
-                "description": "when walking finds nothing new for 2.5 minutes, teleport through the big map to an unlocked "
+                "description": "when walking finds nothing new for 90 seconds, teleport through the big map to an unlocked "
                 "waypoint in a new area (own memory per area); the run then stops: start it again to explore there",
             },
             "pictures": {
