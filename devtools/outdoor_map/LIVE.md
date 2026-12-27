@@ -196,6 +196,8 @@ walking back.
   (it said south-east while the character walked west; 261 to 138 degrees in a second without a turn). `memory.View` now follows the camera: known turns
   are added, a jump is believed only when the walked way agrees or after 25 looks. `camera_compare.py forward 31 33 slow mirror`: version 2 without
   it 37-40% wrong readings and 7.5 squares a minute, with it 0% and 17-18. The made-up disturbance is a guess at the real one.
+- **Smooth turns (owner's wish, for clean videos):** a turn starts and ends gently, 45 degrees in 0.4 s, half round in 0.8 s. Pretend worlds 801-803:
+  19-20 squares a minute, 1-2% sideways. Not yet seen in the game; it needs helper version 4 (one Yes).
 - **Getting lost:** in the pretend worlds the place was right within 2 pixels when it was given up; too few marks on the small map agreed. `--faint-marks`
   also uses marks that hardly stand out: the same place from another side is known in 131 of 144 tries instead of 107, no wrong place in 4968; but on
   nine fresh worlds the difference was small (1 miss instead of 2) and exploring was not faster (18.6 and 19.4 squares a minute). Off until

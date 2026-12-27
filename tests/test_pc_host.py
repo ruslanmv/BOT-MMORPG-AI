@@ -361,3 +361,26 @@ def test_the_status_check_can_read_the_version_number():
 
     m = re.search(r"^VERSION = (\d+)", FILE.read_text(encoding="utf-8"), re.M)
     assert m and int(m[1]) == h.VERSION
+
+
+def test_a_turn_is_smooth_starts_and_ends_gently_and_stops_for_another_window(monkeypatch):  # fmt: skip
+    control, desk = _desk(monkeypatch, 7)
+    clock = [0.0]
+    fake = type("T", (), {"perf_counter": staticmethod(lambda: clock[0]), "sleep": staticmethod(lambda s: clock.__setitem__(0, clock[0] + s))})  # fmt: skip
+    monkeypatch.setattr(control, "time", fake)
+    control.mouse("G.exe", 517, 0, h.turn_seconds(517))
+    m = [x for x, _ in desk["moves"]]
+    assert (
+        sum(m) == 517 and 0.35 < clock[0] < 0.45 and h.turn_seconds(h.MOST_TURN) < 0.9
+    )
+    assert max(m) < 30 and sum(m[:4]) < 0.05 * 517 and sum(m[-4:]) < 0.05 * 517
+    desk["moves"].clear()
+
+    def other(s):
+        clock[0] += s
+        desk["front"] = 3
+
+    fake.sleep = staticmethod(other)
+    with pytest.raises(control.ControlError):
+        control.mouse("G.exe", 517, 0, 0.4)
+    assert len(desk["moves"]) == 1

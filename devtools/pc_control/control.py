@@ -410,7 +410,8 @@ def drag(exe: str, x1: float, y1: float, x2: float, y2: float, image_width: int 
 
 
 def mouse(exe: str, dx: int, dy: int, seconds: float = 0.3, why: str = "") -> dict:
-    """Turn the camera: a relative mouse move (raw counts, like a hand moving the mouse), spread over `seconds`."""
+    """Turn the camera: a relative mouse move (raw counts, like a hand moving the mouse), spread over `seconds`:
+    it starts and ends gently, for a clean picture. It stops when another window comes to the front."""
     dx, dy = max(-3000, min(3000, int(dx))), max(-3000, min(3000, int(dy)))
     w, _ = _front(exe)
     _, _, user32 = _win()
@@ -419,7 +420,10 @@ def mouse(exe: str, dx: int, dy: int, seconds: float = 0.3, why: str = "") -> di
     done_x = done_y = 0
     while part < 1.0:
         part = min(1.0, (time.perf_counter() - start + 0.01) / seconds)
-        tx, ty = round(dx * part), round(dy * part)
+        if user32.GetForegroundWindow() != w["hwnd"]:
+            raise ControlError("another window came to the front; the turn was stopped")
+        soft = part * part * (3 - 2 * part)
+        tx, ty = round(dx * soft), round(dy * soft)
         user32.mouse_event(
             0x0001, tx - done_x, ty - done_y, 0, 0
         )  # MOUSEEVENTF_MOVE, relative

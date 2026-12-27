@@ -114,6 +114,11 @@ def pause_pressed() -> bool:
     return bool(ctypes.windll.user32.GetAsyncKeyState(0x13) & 0x8000)  # the Pause key
 
 
+def turn_seconds(counts: int) -> float:
+    """45 degrees in 0.4 s, half round in 0.8 s: like a hand on the mouse, smooth on a video (owner, 2026-12-27)."""
+    return 0.25 + abs(counts) / 3400
+
+
 def serve(exe: str) -> int:
     for k, v in owner_switches().items():
         os.environ[k] = v
@@ -218,7 +223,7 @@ def serve(exe: str) -> int:
                     turn = max(-MOST_TURN, min(MOST_TURN, int(args.get("turn") or 0)))
                     if turn and driver.held:  # turn the camera while walking on
                         control.mouse(
-                            exe, turn, 0, 0.1 + abs(turn) / 9000, "turn while walking"
+                            exe, turn, 0, turn_seconds(turn), "turn while walking"
                         )
                         out["turned"] = turn
                 else:
