@@ -6,6 +6,13 @@
    "stage": "DEVELOPING",
    "started": "2026-12-25T04:34Z",
    "heartbeat": "2026-12-25T04:34Z"
+  },
+  "naev": {
+   "task": "fighter duels: own pilot vs the game's pilots, learns by practice (docs/naev-task.md)",
+   "job": "naev-2026-12-27T12:14Z",
+   "stage": "DEVELOPING",
+   "started": "2026-12-27T12:14Z",
+   "heartbeat": "2026-12-27T12:14Z"
   }
  },
  "history": [
@@ -254,6 +261,12 @@
    "game_id": "luanti-minetest",
    "event": "done",
    "text": "Tested visual stall recovery, backing labels and late arrivals offline. 3D practice remains unmeasured."
+  },
+  {
+   "time": "2026-12-27T12:14Z",
+   "game_id": "naev",
+   "event": "start",
+   "text": "fighter duels: own pilot vs the game's pilots, learns by practice (docs/naev-task.md)"
   }
  ]
 }
