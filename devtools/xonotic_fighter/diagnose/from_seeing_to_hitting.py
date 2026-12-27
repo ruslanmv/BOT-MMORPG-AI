@@ -74,12 +74,18 @@ def run(
                 new, others = m.labels()
                 if me.dead and kind == "perfect-sharp":
                     who.new_life()
-                act = who.act([] if me.dead else fr.from_labels(others), play.time.perf_counter() if kind == "perfect-sharp" else m.stamp, change)  # fmt: skip
+                now = play.time.perf_counter() if kind == "perfect-sharp" else m.stamp
+                there = [] if me.dead else fr.from_labels(others)
+                act = who.act(there, now, change)
+                if kind == "perfect-sharp":
+                    act.fire = bool(there) and who.shot(now)[0] and not fr.ally_in_the_way(there)  # fmt: skip
                 m.act(**dataclasses.asdict(act))
                 reason = "shot" if act.fire else "not"
             me = new or me
             foes = [[round(v, 3) for v in o.box] + [round(o.distance)] for o in others if o.box and o.seen and not o.dead and not o.ally]  # fmt: skip
-            rows.append({"t": round(me.time - first, 2), "dead": me.dead, "pitch": round(me.pitch, 1), "health": me.health, "foes": foes, "unseen": [round(o.distance) for o in others if o.seen and not o.dead and not o.ally and not o.box], "fire": act.fire,
+            friends = [[round(v, 3) for v in o.box] + [round(o.distance)] for o in others if o.box and o.seen and not o.dead and o.ally]  # fmt: skip
+            view = [[round(v, 3) for v in (d.x, d.y, d.w, d.h, d.confidence, d.enemy)] for d in who.motor.view] if kind == "eyes" else []  # fmt: skip
+            rows.append({"t": round(me.time - first, 2), "dead": me.dead, "pitch": round(me.pitch, 1), "health": me.health, "foes": foes, "allies": friends, "view": view, "unseen": [round(o.distance) for o in others if o.seen and not o.dead and not o.ally and not o.box], "fire": act.fire,
                          "why": reason, "at": [round(m.stamp, 3), round(play.time.perf_counter(), 3), round(me.yaw, 1), round(act.yaw), round(act.pitch)], "hurt": me.hurt_enemies, "hurt_ally": me.hurt_allies, "kills": me.kills})  # fmt: skip
     (out / f"{arena}-{kind}-{seed}{'' if fps == 10 else f'-at{fps}'}.json").write_text(
         json.dumps(rows)
@@ -106,4 +112,4 @@ if __name__ == "__main__":
     if sys.argv[1] == "show":
         show(Path(sys.argv[2]))
     else:
-        run(Path(sys.argv[2]), sys.argv[3], sys.argv[4], int(sys.argv[5]), fps=int(sys.argv[6]) if len(sys.argv) > 6 else 10)  # fmt: skip
+        run(Path(sys.argv[2]), sys.argv[3], sys.argv[4], int(sys.argv[5]), fps=int(sys.argv[6]) if len(sys.argv) > 6 else 10, minutes=float(os.environ.get("XON_MINUTES", 1.5)))  # fmt: skip

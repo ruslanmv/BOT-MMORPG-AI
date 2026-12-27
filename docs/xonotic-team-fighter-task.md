@@ -122,3 +122,6 @@ Also reported: deaths, the same seat played by the game's own bot, and all three
   leaves (picture 0.05 s old, answer works 0.05 s later), about 10% more hits in the small world; whoever may be an ally blocks the shot anywhere on the way of the crosshair.
 - 2026-12-27 05:12, **when this player goes to the final, written before the matches:** 16 practice matches of 3 minutes (catharsis, glowplant). The simple players had no kill in 32 practice matches,
   so being ahead means at least one kill. Ready if it has a kill in at least 13 of the 16 and at most 5% of its damage is on allies. If not, it is improved further and the final stays untouched.
+- 2026-12-27 06:00, **not ready for the final, by the rule above**: 16 practice matches of 3 minutes, a kill in 7 of them (needed 13), 12 kills in all (glowplant 11, catharsis 1), 34 deaths, damage
+  3051 on enemies and 221 on allies, 6.8% (at most 5% allowed), 174 of it in one match. The final stays untouched. Next: the same rule with the labels as perfect eyes, to know how much is
+  left in the eyes and how much in moving and shooting, and traces with the allies in them, to see how they were hit.
