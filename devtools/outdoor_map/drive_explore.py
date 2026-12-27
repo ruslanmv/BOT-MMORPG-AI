@@ -35,6 +35,7 @@ RETHINK_S = (
     1.0  # the way is chosen again at most this often, unless something forces it
 )
 DRIVE_S = 1.2  # the helper lets go if not renewed within this time
+HEALTH_FLOOR = 0.3  # below this share of health the explorer always stops (falls add up over runs, 2026-12-27)
 
 
 def keys_for(way: int, cam: int) -> str:
@@ -101,6 +102,10 @@ def run(a, cal, send, stream) -> dict:
         if keys:
             walk.add(now, pos, cv2.resize(full, (160, 90)))
         seen = walk.judge()
+        if hp is not None and hp < HEALTH_FLOOR:
+            send("drive", keys=[], seconds=0.1)
+            why_stop = f"health is low ({hp}): heal before exploring on"
+            break
         if hp is not None and hp0 and hp < hp0 - 0.05:
             send("drive", keys=[], seconds=0.1)
             why_stop = f"health went down ({hp0} -> {hp}): an enemy?"
@@ -126,6 +131,22 @@ def run(a, cal, send, stream) -> dict:
                 if ex.normal(full, ref) >= 0.55:
                     left = True
                     break
+            if not left:  # last try: turn round and walk the way we came
+                send("key", name="x", why="explore: let go (climbing?)")
+                time.sleep(1.0)
+                c2 = cal.crop(stream.latest())
+                back_way = (tried[0] + 180) % 360
+                send(
+                    "hold",
+                    keys=keys_for(back_way, ex.heading(c2)),
+                    seconds=2.0,
+                    why="explore: turn round, away from the rocks",
+                )
+                time.sleep(0.3)
+                full = stream.latest()
+                left = ex.normal(full, ref) >= 0.55
+                if left and target is not None:
+                    given_up, target = (given_up + [target])[-12:], None
             if not left:
                 send("key", name="x", why="explore: let go (climbing?)")
                 recoveries.append(False)
