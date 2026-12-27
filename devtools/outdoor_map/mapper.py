@@ -187,8 +187,10 @@ class Mapper:
         self.goal = name
 
     def fight_starts(self):
+        """A new wave before the place was verified again keeps the first checkpoint (plan: kept through waves)."""
+        if self.checkpoint is None or self.mode == "route":
+            self.checkpoint = {"pose": self.pose, "level": self.level, "goal": self.goal, "node": self.last_node}  # fmt: skip
         self.mode = "fight"
-        self.checkpoint = {"pose": self.pose, "level": self.level, "goal": self.goal, "node": self.last_node}  # fmt: skip
         self.trail, self.agree = [], []
 
     def fight_ends(self):
@@ -321,6 +323,7 @@ class Mapper:
             self.why = "the last pictures do not agree"
             return None
         self.pose, self.level, self.r, self.mode = p, lv, s.start, "route"
+        self.checkpoint = None  # verified: the next fight saves a new one
         self.recent, self._lost, self.why = [], 0.0, ""
         self.last_node = m.near_node(p.at, lv, s.beside)
         return self._advice()
