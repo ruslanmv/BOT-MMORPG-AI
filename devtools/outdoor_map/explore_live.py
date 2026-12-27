@@ -144,10 +144,32 @@ def main(argv=None) -> int:
     ap.add_argument("--calibration", required=True)
     ap.add_argument("--steps", type=int, default=20)
     ap.add_argument("--hold", type=float, default=1.5)
-    ap.add_argument("--out", required=True, type=Path)
+    ap.add_argument("--out", type=Path)
+    ap.add_argument(
+        "--state",
+        type=Path,
+        help="only read one picture (saved here) and print what it shows",
+    )
     a = ap.parse_args(argv)
     cal = calibrate.Calibration.load(a.calibration)
     cal.confirmed = True
+    if a.state:
+        full = shot(a.state)
+        crop = cal.crop(full)
+        ways = {
+            str(w): dict(
+                zip(("road", "water"), (round(v, 2) for v in look_ahead(crop, w)))
+            )
+            for w in WAYS
+        }
+        print(
+            json.dumps(
+                {"camera_deg": heading(crop), "health": health(full, cal), "ways": ways}
+            )
+        )
+        return 0
+    if a.out is None:
+        raise SystemExit("--out is needed to explore")
     a.out.mkdir(parents=True, exist_ok=True)
     rec = subprocess.Popen([sys.executable, str(HERE / "live_record.py"), "--calibration", a.calibration, "--seconds",
                             str(a.steps * (a.hold + 2.5) + 10), "--out", str(a.out / "recording")])  # fmt: skip

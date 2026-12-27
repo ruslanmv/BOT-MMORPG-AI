@@ -37,6 +37,16 @@ of the game (pictures, video, account) goes into Git or a message, only numbers.
 - The camera turns by itself while walking sideways, so a key does not keep its compass way: the camera direction is read
   from the minimap's view cone before every step (`explore_live.heading`, about 0.07-0.09 degrees per mouse count).
 
+## The same through the connector (built 2026-12-27)
+`game_session` start (the owner approves Windows' question) → `game_state` → `game_explore` (a background job) →
+`game_job` → `game_map`. The calibration the tools use is `.dev-data/game_sessions/calibration.json`.
+
+## Known weak spots (2026-12-27)
+- Among many rocks the explorer lets go and steps back, but the step back can lead onto the next rock: it then stops (safe,
+  but it gets nowhere). Next: leave towards the nearest road on the minimap instead of straight back.
+- One picture per step (about 1 s): stuck and wall are judged per step, not continuously. Next: the loop in the helper.
+- The map's settings come from the made-up area; Genshin's minimap moves about 2-7 pixels per step.
+
 ## Later: a smart brain through OllaBridge (owner, 2026-12-27)
 The fast loop above needs no AI model: minimap, map, steps, keys and the safety checks run on the PC and cost nothing.
 A picture-reading model behind OllaBridge (Local first; Cloud only with the owner's yes, e.g. a Grok route) can answer the
