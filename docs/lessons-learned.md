@@ -332,3 +332,6 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
 - **Look at what the network gets wrong before changing it.** Outdoors half of the closed ways were called open. The pictures showed why in a
   minute: the step was below the edge of the picture, and the label came from a spot beside the player. No bigger network fixes that.
 - **Compare with the lazy answer.** "87% right" sounds good until you see that always saying "open" is right in 83%.
+- **Check labels against pictures before the first training, not after two.** A sheet of 40 pictures with their labels shows in a minute that open
+  snow is marked "closed" (our height map simply ended there). It cost two recordings. Unknown is not the same as closed: leave it out.
+- **A chain of jobs must check its input.** The recorder crashed and the training happily started with 43 of 60 worlds. Count first.
