@@ -51,7 +51,7 @@ RETHINK_S = (
     1.0  # the way is chosen again at most this often, unless something forces it
 )
 DRIVE_S = 1.2  # the helper lets go if not renewed within this time
-HEALTH_FLOOR = 0.3  # below this share of health the explorer always stops (falls add up over runs, 2026-12-27)
+HEALTH_FLOOR = ex.HEALTH_FLOOR
 
 
 def away(target, pos) -> float:
@@ -164,6 +164,26 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 (a.out / "pictures").mkdir(exist_ok=True)
                 cv2.imwrite(str(a.out / "pictures" / f"{int(now * 10):05d}.png"), full)
                 pictures, last_picture = pictures - 1, now
+            # A hidden HUD can hide both the walking keys and the health bar.
+            # Stand still before any interaction and never label this as a climb.
+            if hp is None:
+                if unread is None:
+                    unread = now
+                    send("drive", keys=[], seconds=0.1)
+                    guard.pause()
+                    if tries:
+                        tries.drop()
+                    way = keys = anchor = None
+                    bad = ""
+                    walk.reset()
+                if now - unread > 1.0:
+                    why_stop = "health cannot be read"
+                    break
+                sleep(LOOK_S)
+                continue
+            unread = None
+            if hp0 is None:
+                hp0 = hp
             cam = (ex.heading(crop) + compass.fix()) % 360
             mode, s = guard.judge(full, crop, now, cam, misses == 0, walls.near(pos))
             if looks and ok >= 0.55 and misses == 0:  # only where the place is sure
@@ -175,7 +195,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 row = detect.prompt_crop(full, prompt)
                 kind = detect.prompt_kind(row, kinds)
                 here = sum(np.hypot(*(q - pos)) < 10 for q in presses)
-                healthy = hp is not None and hp >= 0.6  # a chest can start a fight
+                healthy = hp >= 0.6  # a chest can start a fight
                 if looks and pr.take(kind) == "chest" and misses == 0:
                     looks.found("chest", now, pos)
                 # never next to an enemy, in a menu, or a third time at one spot
@@ -185,6 +205,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     and ok >= 0.55
                     and misses == 0
                     and here < 2
+                    and hp >= HEALTH_FLOOR
                     and (healthy or pr.take(kind) == "item")
                 ):
                     finds.note(
@@ -249,9 +270,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                         break
                     way = keys = anchor = None
                     bad = ""
-                    hp0 = (
-                        hp if hp is not None else hp0
-                    )  # what a fight cost is judged by survival mode
+                    hp0 = hp  # survival mode judges the cost of a fight
                     walk.reset()
                     continue
                 if (
@@ -260,7 +279,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     avoided = now
                     walls.add(pos, round((cam + s.enemies[0].bearing) / 45) * 45 % 360)
                     way, target = None, None
-            if hp is not None and hp < HEALTH_FLOOR:
+            if hp < HEALTH_FLOOR:
                 why_stop = f"health is low ({hp}): heal before exploring on"
                 break
             if ex.switched_by_itself(hp0, hp):
@@ -270,13 +289,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 )
                 break
             # trouble must be there on two looks in a row (one flash is not a fight); the character stands still meanwhile
-            fell = hp is not None and hp0 and hp < hp0 - 0.05
+            fell = hp < hp0 - 0.05
             trouble = "health" if fell else "not walking" if ok < 0.55 else ""
-            # the bar turns red when little is left and cannot be read then. Survival mode stops for it only when fighting is
-            # switched on, so this rule stands on its own: let go of the keys, and after a second end the run
-            unread = None if hp is not None else unread if unread is not None else now
-            if hp is None and not trouble:
-                trouble = "no health bar"
             if tries and trouble == "health":
                 tries.drop()
             elif tries and trouble:
@@ -291,12 +305,6 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
             if trouble == "health":
                 why_stop = f"health went down ({hp0} -> {hp}): an enemy?"
                 break
-            if trouble == "no health bar":
-                if now - unread <= 1.0:
-                    sleep(LOOK_S)
-                    continue
-                why_stop = "health cannot be read"
-                break
             if trouble:  # climbing a rock (or swimming, a menu): let go, leave towards the nearest road
                 cv2.imwrite(str(a.out / f"not_walking_{int(now):04d}.jpg"), cv2.resize(full, (640, 360)))  # fmt: skip
                 tried, left, climbed_at = (
@@ -307,7 +315,10 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 for n in range(4):
                     send("key", name="x", why="explore: let go (climbing?)")
                     sleep(1.0)
-                    c2 = cal.crop(stream.latest())
+                    full = stream.latest()
+                    if alarm := ex.recovery_stop(hp0, ex.health(full, cal)):
+                        break
+                    c2 = cal.crop(full)
                     # the last try: turn round and walk the way we came
                     out = ex.escape_way(c2, tried) if n < 3 else (tried[0] + 180) % 360
                     tried.append(out)
@@ -315,12 +326,17 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                          why=f"explore: leave the rock ({out} degrees)", watch=ex.Guard(stream, cal, out, None, hp0))  # fmt: skip
                     sleep(0.3)
                     full = stream.latest()
+                    if alarm := ex.recovery_stop(hp0, ex.health(full, cal)):
+                        break
                     if ex.normal(full, ref) >= 0.55:
                         left = True
                         break
                 if not left:
-                    send("key", name="x", why="explore: let go (climbing?)")
                     recoveries.append(False)
+                    if alarm:
+                        why_stop = alarm
+                        break
+                    send("key", name="x", why="explore: let go (climbing?)")
                     why_stop = "could not leave the rocks in four tries (or swimming, a menu, a fight)"
                     break
                 back = loc.locate(rg.look(cal.crop(full)), wide=True)
@@ -630,7 +646,7 @@ def main(argv=None) -> int:
     ap.add_argument(
         "--fight",
         action="store_true",
-        help="survival mode may fight (only after enemy_eyes/healthbar.py check has passed)",
+        help="requires the enemy-bar check and 50 reviewed watch-only encounters",
     )
     ap.add_argument(
         "--looks",

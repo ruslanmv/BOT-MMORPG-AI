@@ -91,6 +91,18 @@ def test_the_gap_between_two_runs_is_not_counted_as_walked(tmp_path):
     )
 
 
+def test_step_mode_cannot_mistake_a_hidden_hud_for_a_rock(tmp_path, monkeypatch):
+    import explore_live as e
+
+    w = pretend.World(1)
+    w.guard = False  # the first step completes, then both displays disappear
+    monkeypatch.setattr(e, "health", lambda *_: None if w.sent else 1.0)
+    monkeypatch.setattr(e, "normal", lambda *_: 0.0)
+    result = pretend.run(w, tmp_path, steps=3)
+    assert result["stopped"] == "health cannot be read"
+    assert [act for act, _ in w.sent] == ["hold"]
+
+
 def test_one_unreadable_minimap_does_not_end_the_run(tmp_path, monkeypatch):
     """The picture after step 4 cannot be matched. The explorer looks again, or goes one step back, and carries on."""
     real, n = memory.Localizer.locate, []

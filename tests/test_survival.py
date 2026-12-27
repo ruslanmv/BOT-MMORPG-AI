@@ -1,5 +1,6 @@
 """Survival mode: a fight needs every check, an escape needs one alarm, and an unsteady reading is not a hit."""
 
+import json
 import math
 import sys
 from pathlib import Path
@@ -147,37 +148,128 @@ class Game:
         return sum(a == "click" for a, _ in self.sent)
 
 
-def test_one_small_bar_is_fought_and_two_or_a_wide_one_are_not(tmp_path):
+def test_fighting_needs_reviewed_encounters_even_after_the_bar_check(
+    tmp_path, monkeypatch
+):
+    review = tmp_path / "meeting_reviews.jsonl"
+    monkeypatch.setattr(live, "REVIEWS", review)
+    monkeypatch.setattr(live, "bars_checked", lambda: True)
+
+    def watching():
+        game = Game(tmp_path, fight=True)
+        game.go(picture((700, 50)))
+        return not game.live.fighting and not game.sent
+
+    # Missing, too few, repeated, malformed, unreviewed and risky decisions all block.
+    assert watching()
+    row = {
+        "meeting": "fake/49",
+        "only_watching": True,
+        "enemy": "single_small",
+        "would_fight": True,
+    }
+    first = "".join(
+        json.dumps(dict(row, meeting=f"fake/{i}")) + "\n" for i in range(49)
+    )
+    for extra in (
+        "",
+        "{",
+        json.dumps(dict(row, meeting="fake/1")),
+        json.dumps(dict(row, only_watching=False)),
+        json.dumps(dict(row, enemy="unknown")),
+        json.dumps(dict(row, would_fight=0)),
+        json.dumps(dict(row, enemy="strong_or_group")),
+    ):
+        review.write_text(first + extra)
+        assert watching()
+    review.write_text(
+        first + json.dumps(dict(row, enemy="strong_or_group", would_fight=False))
+    )
+    assert not watching()
+    assert not Game(tmp_path, fight=False).live.fighting
+    monkeypatch.setattr(live, "bars_checked", lambda: False)
+    assert watching()
+
+
+@pytest.fixture
+def reviewed(monkeypatch):
+    """Simulate a passed review without looking for any private files."""
+    monkeypatch.setattr(live, "meetings_checked", lambda: True)
+
+
+def test_one_small_bar_is_fought_and_two_or_a_wide_one_are_not(tmp_path, reviewed):
     for name, bars, mode in (
         ("a", [(700, 50)], sv.FIGHT),
         ("b", [(300, 50), (700, 50), (500, 50)], sv.AVOID),
         ("c", [(700, 80)], sv.AVOID),
+        ("d", [(300, 50), (700, 50)], sv.AVOID),
     ):
         (tmp_path / name).mkdir()
         g = Game(tmp_path / name, fight=True, checked=True)
+        g.live.mem.costs = [
+            0.01
+        ] * 5  # two enemies must still be refused after cheap fights
         assert g.go(picture(*bars)) == mode
         assert bool(g.clicks()) == (mode == sv.FIGHT)
+
+
+def test_hidden_health_cancels_the_previous_clear_looks(tmp_path, reviewed):
+    game = Game(tmp_path, fight=True, checked=True)
+    enemy = picture((700, 50))
+    assert game.go(enemy, 2) == sv.LOOK
+    game.live.pause()
+    assert game.go(enemy, 1) == sv.LOOK
+    assert game.go(enemy, 2) == sv.FIGHT
+    before = game.clicks()
+    game.live.pause()
+    game.ok = 0.1
+    game.go(enemy, 1)
+    assert game.clicks() == before
 
 
 @pytest.mark.parametrize(
     "switch", [{"fight": False, "checked": True}, {"fight": True, "checked": False}]
 )
-def test_without_the_switch_or_the_passed_check_it_only_watches(tmp_path, switch):
+def test_without_the_switch_or_the_passed_check_it_only_watches(
+    tmp_path, switch, reviewed
+):
     g = Game(tmp_path, **switch)
     g.go(picture((700, 50)))
     assert g.sent == [] and g.live.count["would_fight"] == 1
     assert "only_watching" in (tmp_path / "survival.jsonl").read_text()
 
 
-def test_it_never_clicks_into_a_menu(tmp_path):
+def test_it_never_clicks_into_a_menu(tmp_path, reviewed):
     g = Game(tmp_path, fight=True, checked=True)
     g.go(picture((700, 50)))
     before, g.ok = g.clicks(), 0.1
     g.go(picture((700, 50)), 8)
-    assert before > 0 and g.clicks() <= before + 1
+    assert before > 0 and g.clicks() == before
 
 
-def test_it_never_runs_into_water(tmp_path):
+def test_a_target_must_still_be_visible_and_small_on_the_click_frame(
+    tmp_path, reviewed
+):
+    game = Game(tmp_path, fight=True, checked=True)
+    assert game.go(picture((700, 50))) == sv.FIGHT
+    before = game.clicks()
+    game.go(picture(), 1)
+    game.go(picture((700, 80)), 1)
+    assert game.clicks() == before
+
+
+def test_interrupted_approach_never_clicks(tmp_path, reviewed):
+    game = Game(tmp_path, fight=True, checked=True)
+    game.send = lambda act, **kw: (
+        {"ok": True, "let_go": "water close by"}
+        if act == "hold"
+        else Game.send(game, act, **kw)
+    )
+    assert game.go(picture((615, 50)), 3) == sv.FIGHT
+    assert game.clicks() == 0
+
+
+def test_it_never_runs_into_water(tmp_path, reviewed):
     g = Game(tmp_path, fight=True, checked=True, water=(180, 135))
     g.go(picture((700, 50)))
     g.hp = 0.4
@@ -262,7 +354,7 @@ def test_pictures_are_sorted_by_the_numbers_a_person_wrote_down(tmp_path):
         healthbar.sort(src, "15", "", tmp_path / "out")
 
 
-def test_it_turns_to_the_enemy_and_steps_closer_but_not_into_water(tmp_path):
+def test_it_turns_to_the_enemy_and_steps_closer_but_not_into_water(tmp_path, reviewed):
     def acts(name, x, **kw):
         (tmp_path / name).mkdir()
         g = Game(tmp_path / name, fight=True, checked=True, **kw)
@@ -278,7 +370,7 @@ def test_it_turns_to_the_enemy_and_steps_closer_but_not_into_water(tmp_path):
     assert "hold" not in [a for a, _ in acts("water", 615, water=(0,))]
 
 
-def test_an_enemy_out_of_reach_is_left_alone_and_teaches_nothing(tmp_path):
+def test_an_enemy_out_of_reach_is_left_alone_and_teaches_nothing(tmp_path, reviewed):
     g = Game(tmp_path, fight=True, checked=True)
     im = picture((615, 50))
     assert g.go(im, 20) == sv.FIGHT

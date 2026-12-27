@@ -440,7 +440,7 @@ def test_a_bar_that_is_not_seen_is_unknown_health_not_zero():
 
 
 def test_health_that_stays_unreadable_ends_the_walk(monkeypatch):
-    """The bar turns red when little is left, and then it cannot be read: a warning, not "all is fine"."""
+    """Wait out a flash, then stop if the bar stays hidden."""
     land = np.full((192, 192, 3), (40, 110, 100), np.uint8)
     g = _guard(monkeypatch, iter([1.0, None, 1.0, None, None]), iter([1.0] * 9), land)
     assert [g.judge(None) for _ in range(5)] == [""] * 4 + ["health cannot be read"]
@@ -508,3 +508,17 @@ def test_a_red_low_health_bar_is_read_as_low_health_not_unknown():
     )  # BGR red, about a tenth
     hp = e.health(img, cal)
     assert hp is not None and hp < 0.2
+
+
+@pytest.mark.parametrize("colour", [(60, 60, 230), (60, 230, 150)])
+def test_health_ignores_detached_marks_and_rejects_bad_crops(colour):
+    import types
+
+    cal = types.SimpleNamespace(boxes=lambda frame: {"health": frame})
+    box = np.zeros((10, 200, 3), np.uint8)
+    box[1, -1] = colour
+    box[:, 150:155] = colour
+    assert e.health(box, cal) is None
+    box[:, :40] = colour
+    assert e.health(box, cal) == 0.2
+    assert e.health(box[:2], cal) is None

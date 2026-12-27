@@ -407,6 +407,59 @@ def test_the_sweep_changes_only_the_length_of_the_fight():
     assert "| 480 s | temporary | 0/1 | 1 | 0 | - |" in text
 
 
+@pytest.fixture
+def sweep_rows():
+    """Fabricate metadata only. Never open a scored world."""
+    frozen = json.loads((HERE / "frozen.json").read_text())
+    return [
+        dict(
+            area=a,
+            group=g,
+            k=k,
+            fight_s=replay.SWEEP_S[k],
+            strategy="temporary",
+            code=frozen["code"],
+            config=frozen["config"],
+            end_reason="",
+        )
+        for a, g, k in replay.sweep_plan()
+    ]
+
+
+def test_sweep_gate_uses_the_last_decision_after_the_clock(sweep_rows):
+    rows = sweep_rows
+    r = rows[0]
+    ans = dict(r, clock_from=10, moved_m=1)
+    trial = dict(r, new_links=[], decisions=[])
+    rows.append(dict(r, strategy="continuous", end_reason=score.NO_ROUTE))
+    for t, why, verdict in [
+        (9, score.NO_ROUTE, None),
+        (10, score.NO_ROUTE, False),
+        (11, score.NO_ROUTE, False),
+        (12, "could be two places", True),
+    ]:
+        trial["decisions"].append(dict(t=t, advice=None, why=why))
+        rows[0] = score.score_one(trial, ans, None)
+        assert score.sweep_gate(rows)["passed"] is verdict
+    assert rows[0]["why_silent"] == score.NO_ROUTE
+    assert not rows[0]["correct"]  # passing the map-gap gate does not imply recovery
+
+
+def test_sweep_gate_rejects_mixed_or_incomplete_runs(sweep_rows):
+    rows = sweep_rows
+    assert score.sweep_gate(rows) == {"passed": True, "no_route": 0, "trials": 40}
+    for invalid in [rows[:-1], rows + rows[:1], rows[:-1] + rows[:1]]:
+        assert score.sweep_gate(invalid)["passed"] is None
+    for field, value in [
+        ("area", 1),
+        ("fight_s", 1),
+        ("config", None),
+        ("code", "old"),
+    ]:
+        invalid = [rows[0] | {field: value}] + rows[1:]
+        assert score.sweep_gate(invalid)["passed"] is None
+
+
 def _go(m, points, last=None):
     for p in points:
         last = mp.extend(m, last, p, "lower", mp.Settings())

@@ -209,7 +209,7 @@ def frontier(crop, pos, visited, avoid=(), rings=(45, 60, 75), far_first=False):
 
 def health(full, cal):
     box = cal.boxes(full).get("health")
-    if box is None or box.size == 0:
+    if box is None or box.size == 0 or box.shape[0] < 3:
         return None
     hsv = cv2.cvtColor(box, cv2.COLOR_BGR2HSV)
     lime = (
@@ -225,10 +225,21 @@ def health(full, cal):
         & (hsv[..., 1] > 70)
         & (hsv[..., 2] > 140)
     )
-    cols = np.flatnonzero((lime | red)[[1, 2, -3, -2]].any(0))
-    # No green at all means the bar was not seen (a menu, the first picture of a stream, a flash), not empty health:
-    # unknown stays unknown (2026-12-27: a 0 read this way stopped a run at once while the character had 70%).
-    return round((cols.max() + 1) / box.shape[1], 3) if len(cols) else None
+    # Read a left-aligned strip above/below the digits. A detached mark at
+    # the far end used to turn a nearly empty bar into a full one.
+    width = box.shape[1]
+    for mask, limit in ((red, 1 / 3), (lime, 1.0)):
+        cols = np.flatnonzero(mask[[1, 2, -3, -2]].any(0))
+        if not len(cols) or cols[0] > max(2, width // 50):
+            continue
+        gaps = np.flatnonzero(np.diff(cols) > 2)  # tolerate a single missing pixel
+        end = int(gaps[0]) if len(gaps) else len(cols) - 1
+        if end == 0:
+            continue
+        share = (int(cols[end]) + 1) / width
+        # A red flash across the entire box cannot establish good health.
+        return round(share, 3) if share <= limit else None
+    return None
 
 
 def first_health(stream, cal, full, looks: int = 5, sleep=time.sleep):
@@ -247,6 +258,22 @@ def switched_by_itself(before, now, jump=0.2) -> bool:
     does when the one in front falls (2026-12-27: Keqing fell from a rock wall and Jean took over; the run went on).
     Healing sets ``before`` anew, so a heal never counts."""
     return before is not None and now is not None and now > before + jump
+
+
+HEALTH_FLOOR = 0.3
+
+
+def recovery_stop(before, hp) -> str:
+    """Recheck each new frame before trying another movement during recovery."""
+    if hp is None:
+        return "health cannot be read"
+    if hp < HEALTH_FLOOR:
+        return f"health is low ({hp}): heal before exploring on"
+    if hp < before - 0.05:
+        return f"health went down ({before} -> {hp}): an enemy?"
+    if switched_by_itself(before, hp):
+        return "health jumped up without healing: possible character switch"
+    return ""
 
 
 def normal(full, ref) -> float:
@@ -440,9 +467,7 @@ class Guard:
         now = ""
         if hp is not None and self.hp0 and hp < self.hp0 - 0.05:
             now = "health went down"
-        elif (
-            hp is None and self.hp0
-        ):  # the bar turns red when little is left: unreadable is a warning, not "fine"
+        elif hp is None and self.hp0:
             now = "health cannot be read"
         elif self.ref is not None and normal(full, self.ref) < 0.55:
             now = "not walking any more"
@@ -517,6 +542,9 @@ def explore(a, cal) -> int:
         raise SystemExit(
             "the health bar cannot be read: heal, or check the calibration, then start again"
         )
+    if hp0 < HEALTH_FLOOR:
+        stream.close()
+        raise SystemExit(recovery_stop(hp0, hp0))
     cov, loops, walls = memory.Coverage(), memory.Loops(), detect.Blocked()
     loc, mem, visited, history, starts, known = open_map(a.memory, first, cov, walls)
     start_cells = len(cov.cells)
@@ -581,6 +609,9 @@ def explore(a, cal) -> int:
         before, full = full, stream.latest()
         t1 = time.perf_counter()
         hp, ok = health(full, cal), normal(full, ref)
+        if hp is None:  # wait out one flash without walking
+            full = stream.latest()
+            hp, ok = health(full, cal), normal(full, ref)
         at = loc.locate(rg.look(cal.crop(full)))
         moved = went = None
         if at is not None:
@@ -620,6 +651,9 @@ def explore(a, cal) -> int:
         with log.open("a") as f:
             f.write(json.dumps(row) + "\n")
         print(json.dumps(row), flush=True)
+        if alarm := recovery_stop(hp0, hp):
+            why_stop = alarm
+            break
         if at is None and ok >= 0.55 and lost_steps < 3:
             # one bad picture is not the end (2026-12-27): look again; then one short step back onto ground seen before
             lost_steps += 1
@@ -635,19 +669,22 @@ def explore(a, cal) -> int:
                         break
                 time.sleep(0.4)
                 full = stream.latest()
+                if alarm := recovery_stop(hp0, health(full, cal)):
+                    break
                 if normal(full, ref) < 0.55:
                     break
                 at = loc.locate(rg.look(cal.crop(full)), wide=back)
                 if at is not None:
                     break
             recoveries.append(at is not None)
+            if alarm:
+                why_stop = alarm
+                break
             if at is not None:
                 cov.walk(pos, at)
                 pos = at
                 visited.append(pos.copy())
-                hp = health(full, cal)
-                if hp is not None and (not hp0 or hp >= hp0 - 0.05):
-                    continue
+                continue
         if at is None:
             why_stop = "the minimap could not be matched: lost"
             break
@@ -662,7 +699,10 @@ def explore(a, cal) -> int:
             for _ in range(3):
                 send("key", name="x", why="explore: let go (climbing?)")
                 time.sleep(1.0)
-                crop = cal.crop(stream.latest())
+                full = stream.latest()
+                if alarm := recovery_stop(hp0, health(full, cal)):
+                    break
+                crop = cal.crop(full)
                 out = escape_way(crop, tried)
                 tried.append(out)
                 send("hold", keys=WAYS[round(((out - heading(crop) - compass.fix()) % 360) / 45) * 45 % 360], seconds=1.2,
@@ -670,12 +710,17 @@ def explore(a, cal) -> int:
                      watch=Guard(stream, cal, out, None, hp0))  # fmt: skip
                 time.sleep(0.4)
                 full = stream.latest()
+                if alarm := recovery_stop(hp0, health(full, cal)):
+                    break
                 if normal(full, ref) >= 0.55:
                     left = True
                     break
             if not left:
-                send("key", name="x", why="explore: let go (climbing?)")
                 recoveries.append(False)
+                if alarm:
+                    why_stop = alarm
+                    break
+                send("key", name="x", why="explore: let go (climbing?)")
                 why_stop = "could not leave the rocks in three tries (or swimming, a menu, a fight)"
                 break
             at = loc.locate(rg.look(cal.crop(full)))
@@ -702,14 +747,6 @@ def explore(a, cal) -> int:
                     0,
                 )
             continue
-        if (
-            hp is None and health(stream.latest(), cal) is None
-        ):  # twice: not only one flash
-            why_stop = "health cannot be read"
-            break
-        if hp is not None and hp0 and hp < hp0 - 0.05:
-            why_stop = f"health went down ({hp0} -> {hp}): an enemy?"
-            break
     stream.close(a.out / "recording", layout=cal.layout)
     save_map(mem, loc, visited, history, starts, walls)
     s = memory.summary(

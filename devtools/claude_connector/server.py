@@ -2783,7 +2783,7 @@ def _game_running(d: Path) -> bool:
                 "type": "boolean",
                 "default": False,
                 "description": "survival mode may fight small enemies when every check says yes; stays watching until "
-                "devtools/enemy_eyes/healthbar.py check has passed on this PC. Only when the owner asked for it.",
+                "the enemy-bar check and 50 watch-only encounter reviews pass on this PC. Only when the owner asked for it.",
             },
             "chests": {
                 "type": "boolean",

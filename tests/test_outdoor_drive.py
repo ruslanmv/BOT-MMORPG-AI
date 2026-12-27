@@ -52,11 +52,20 @@ class World(pretend.World):
 
 
 FULL = np.full((10, 200, 3), (60, 230, 150), np.uint8)
-LOW = np.full((10, 200, 3), (60, 60, 230), np.uint8)  # the bar turns red
+FLASH = np.full((10, 200, 3), (60, 60, 230), np.uint8)  # an implausibly solid red box
 
 
 def _run(
-    tmp_path, seed, seconds, memory=None, start=None, blank=(), hurt=(), red=(), **more
+    tmp_path,
+    seed,
+    seconds,
+    memory=None,
+    start=None,
+    blank=(),
+    hurt=(),
+    red=(),
+    red_box=FLASH,
+    **more,
 ):
     w = World(seed, start=start)
     looks = [0]
@@ -73,7 +82,7 @@ def _run(
 
     cal = types.SimpleNamespace(
         crop=crop,
-        boxes=lambda _f: {"health": LOW if looks[0] in red else FULL},
+        boxes=lambda _f: {"health": red_box if looks[0] in red else FULL},
         layout=None,
     )
     a = types.SimpleNamespace(memory=memory, out=tmp_path, seconds=seconds, **more)
@@ -270,6 +279,43 @@ def test_a_health_bar_that_stays_unreadable_ends_the_run_without_fighting_switch
     w, s = _run(tmp_path / "b", 1, 20, red=range(20, 999))
     assert s["stopped"] == "health cannot be read" and w.held == ()
     assert s["minutes"] < 0.3
+
+
+def test_missing_bar_and_changed_hud_never_trigger_rock_escape(tmp_path):
+    # Lose both after the first frame. Even the obstacle labels must stay clean.
+    seen = []
+    tries = types.SimpleNamespace(
+        drop=lambda: seen.append("drop"),
+        look=lambda *a, **k: seen.append("look"),
+    )
+    hidden = range(2, 100)
+    w, s = _run(
+        tmp_path,
+        1,
+        8,
+        hurt=hidden,
+        red=hidden,
+        red_box=np.zeros_like(FULL),
+        tries=tries,
+    )
+    assert s["stopped"] == "health cannot be read"
+    assert w.sent and all(act == "drive" and not k["keys"] for act, k in w.sent)
+    assert seen and set(seen) == {"drop"}
+
+
+def test_a_partial_red_bar_stops_the_walk(tmp_path):
+    low = np.zeros_like(FLASH)
+    low[:, :40] = FLASH[:, :40]
+    w, s = _run(tmp_path, 1, 5, red=range(2, 100), red_box=low)
+    assert s["stopped"].startswith("health is low (0.2)") and not w.held
+
+
+def test_missing_bar_during_rock_escape_prevents_the_next_hold(tmp_path):
+    # Two climbing frames, then the bar vanishes after letting go of the rock.
+    w, s = _run(tmp_path, 1, 8, hurt=range(2, 100), red=range(4, 100))
+    assert s["stopped"] == "health cannot be read"
+    assert [act for act, _ in w.sent if act != "drive"] == ["key"]
+    assert not w.held
 
 
 def test_nothing_new_with_a_road_in_sight_means_following_the_road_first(

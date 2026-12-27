@@ -5,8 +5,8 @@ The owner asked for it on 2026-12-27: the explorer should fight on its way, but 
 and writes `survival.jsonl`: what it would have done.** Code: `devtools/survival/` (`survival.py` decides, `arena.py` is the made-up walk).
 
 **From the PC session (real game, 2026-12-27):** one real health bar measured, and healing with the team's healer: 34% to 75%, one time.
-Its first `fight()` attacked at any health and any number of enemies; survival mode now decides instead. Switches:
-`--fight` (works only after `healthbar.py check` has passed) and `--healer 1-4` (skill and burst below half health, in peace only).
+Its first `fight()` attacked at any health and any number of enemies. Survival mode now decides.
+`--fight` needs both the enemy-bar check and the meeting reviews below. The separate `--healer 1-4` option is for healing in peace.
 
 **What the picture gives today, and what is still a guess:** a bar up to 60 of 1280 pixels wide counts as "small" (seen: one, 50 wide);
 every bar counts as 10 m away; the picture shows 80 degrees. An enemy behind the camera is not seen; then being hit means: get away.
@@ -22,12 +22,13 @@ every bar counts as 10 m away; the picture shows 80 degrees. An enemy behind the
 | escape | takes the free way with the most room | one alarm |
 | stop | lets go of everything; a person looks | health cannot be read, very low, a loading screen, cannot get away |
 
-**A fight needs every check to say yes:** fighting is switched on for this run by the owner; the enemy detector passed its check;
-health 80% or more; at most 2 enemies; all of them small and surely so; no water close by; the place is known; two free ways out; not
-resting after a lost fight; and the health it would cost, at worst, still leaves more than 55%.
+**Starting a fight on the PC** requires the owner's switch, both checks above, at least 80% health and one clearly small enemy.
+The original arena allows up to two enemies. The explorer must know its position, have two ways out, be clear of water and have
+finished resting. Its worst expected loss must leave at least 55% health.
 
-**An escape needs one alarm:** health below 55%; 20% lost within 3 s; a third or a strong enemy comes; 25 s of fighting; water close by;
-hit without seeing by whom. After that: no new fight for 60 s.
+**Escape** starts if health drops below 55%, the player loses 20% in three seconds, another enemy exceeds the limit, a strong
+enemy appears, the fight exceeds 25 seconds, water is close or the player takes a hit from an unseen enemy. After escaping,
+wait 60 seconds before another fight.
 
 **It learns the price.** After each fight it writes down the health lost per enemy, and plans with the worst of the last ten.
 
@@ -64,6 +65,26 @@ One run, 2026-12-27, 100 made-up walks: **passed** (rule 1 yes, rule 2 yes, rule
 5. Not solved yet: which character is out, who has fainted, food for healing, cliffs, enemies that shoot from far away.
 
 Single player only, only on the owner's PC. The game's rules forbid bots, so the account can be banned; that stays the owner's decision.
+
+### How the PC session records meeting reviews
+
+Only the owner or PC session can judge the private evidence. On that PC, compare the local recording with
+`survival.jsonl`. Record **one line per distinct encounter** in `.dev-data/enemy_eyes/meeting_reviews.jsonl`.
+Several frames, repeated looks or another wave in the same encounter count once. Include mistakes.
+The `meetings` counter alone can include a stop with no enemy.
+
+| Field | What the reviewer records |
+|---|---|
+| `meeting` | Unique string using the session folder and the first timestamp of the encounter |
+| `only_watching` | JSON boolean. Must be true for the whole encounter |
+| `enemy` | `single_small` or `strong_or_group`, judged from the recording. Keep unclear cases unresolved |
+| `would_fight` | JSON boolean. True if the log proposed fighting at any point in that encounter |
+
+Use UTF-8 and one JSON object per line. A missing file, fewer than 50 distinct reviews, a duplicate ID,
+an unresolved or malformed entry, or a proposed attack against a strong enemy or group keeps fighting off.
+These are human judgments. The file check cannot authenticate a recording or detect reused footage with different IDs.
+Keep reviews with the version assessed. After a detector or policy change, archive the previous reviews locally
+and review the new version before considering it. A pass never switches on fighting by itself.
 
 ## Changes after the test (2026-12-27, from real fights on the owner's PC)
 - **Turn and step closer.** Hitting from afar never beat a slime behind a rock (7 tries of 8 s). Now it turns towards the bar and steps closer
