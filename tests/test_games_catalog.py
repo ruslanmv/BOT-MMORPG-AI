@@ -354,3 +354,27 @@ def test_an_experiment_card_has_no_download_and_says_it_did_not_pass():
     assert "Get the AI" not in card and "huggingface.co/ruslanmv/" not in card
     js = (ROOT / "docs/games/store.js").read_text(encoding="utf-8")
     assert "g.links.ai ? el(" in js and "if (g.links.ai) acts.push(" in js
+
+
+def test_the_maze_and_torcs_videos_have_honest_cards_and_credits():
+    """Owner 2026-12-27: both videos are public. No model is, and the car and track authors stay named."""
+    by = {g["id"]: g for g in CATALOG["games"]}
+    maze, torcs = by["luanti-maze"], by["torcs-driver"]
+    assert (
+        "19 of 20" in maze["score_line"]
+        and "not passed" in torcs["badge"].lower()
+        and "26 of 27" in torcs["score_line"]
+    )
+    credits = dict(torcs["facts"])["Credits"]
+    assert (
+        "Free Art License" in credits
+        and "Christos Dimitrakakis" in credits
+        and "Torben Thellefsen" in credits
+    )
+    for g in (maze, torcs):
+        card = HTML.split(f'data-store="{g["id"]}"')[1].split("</article>")[0]
+        assert (
+            g["tutorial"]["duration"] in card
+            and "Get the AI" not in card
+            and "huggingface.co/ruslanmv/" not in card
+        )
