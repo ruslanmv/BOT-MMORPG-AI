@@ -48,8 +48,6 @@ MOST_TURN = 1800  # mouse counts in one "drive": about 160 degrees
 # normal folder would hand those rights to every other program on the PC. So only a new VERSION of this file needs a new Yes.
 # 2: "turn" inside "drive"; 3: stays on, beats, reads the owner's switches again; 4: quick when already in front
 VERSION = 4
-    3  # 2: "turn" inside "drive"; 3: stays on, beats, reads the owner's switches again
-)
 QUIET_S = 12 * 3600
 GONE_S = 15 * 60  # the game's window is gone for so long: leave
 BEAT_S = 5.0

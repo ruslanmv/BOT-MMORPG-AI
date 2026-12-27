@@ -353,3 +353,11 @@ def test_another_window_in_front_still_never_gets_input(monkeypatch):
     with pytest.raises(control.ControlError):
         control.mouse("G.exe", 10, 0, 0.02)
     assert not desk["moves"]
+
+
+def test_the_status_check_can_read_the_version_number():
+    """The connector reads it from the file; a formatter once spread it over three lines and it was no longer found."""
+    import re
+
+    m = re.search(r"^VERSION = (\d+)", FILE.read_text(encoding="utf-8"), re.M)
+    assert m and int(m[1]) == h.VERSION
