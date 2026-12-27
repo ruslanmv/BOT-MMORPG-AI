@@ -1,0 +1,89 @@
+"""The real explorer in a pretend minimap world (devtools/outdoor_map/pretend.py): mistakes found by review, 2026-12-27."""
+
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+pytest.importorskip("cv2")
+sys.path[:0] = [
+    str(Path(__file__).resolve().parents[1] / "devtools" / d)
+    for d in ("outdoor_map", "pc_control")
+]
+import memory  # noqa: E402
+import pretend  # noqa: E402
+
+
+def _rows(out):
+    return [json.loads(x) for x in (out / "steps.jsonl").read_text().splitlines()]
+
+
+def _keys(path):
+    with np.load(path, allow_pickle=False) as z:
+        return len(z["at"])
+
+
+def test_a_target_that_comes_closer_is_not_given_up(tmp_path):
+    """No rocks, no water, short steps of 3 pixels: every step comes closer, so the first target must be kept until step 12."""
+    w = pretend.World(3, rocks=0)
+    w.water[:] = 0
+    w.im[(w.im == (170, 120, 40)).all(2)] = (30, 112, 100)
+    import explore_live as e
+
+    with pytest.MonkeyPatch.context() as m:
+        m.setattr(e, "step_seconds", lambda *_: 1.5)
+        pretend.run(w, tmp_path / "o", steps=11)
+    rows = _rows(tmp_path / "o")
+    assert len({tuple(r["target"]) for r in rows}) == 1, [r["target"] for r in rows]
+
+
+def test_a_place_not_recognised_never_overwrites_the_old_map(tmp_path):
+    mem = tmp_path / "m" / "area"
+    pretend.run(pretend.World(1), tmp_path / "a", steps=12, memory=mem)
+    keys, path = (
+        _keys(mem.with_suffix(".npz")),
+        len(memory.load_state(mem.with_suffix(".json"))[0]),
+    )
+    pretend.run(
+        pretend.World(2), tmp_path / "b", steps=3, memory=mem
+    )  # another area: not found in the memory
+    files = sorted(mem.parent.glob("*.npz"))
+    assert max(_keys(f) for f in files) >= keys, "the map of the first area is gone"
+    assert max(len(memory.load_state(f.with_suffix(".json"))[0]) for f in files) >= path
+
+
+def test_a_known_place_far_from_the_last_one_is_found_again(tmp_path):
+    """The second run starts where the first one started, far from where it ended."""
+    mem = tmp_path / "m" / "area"
+    w = pretend.World(1)
+    start = w.pos.copy()
+    s = pretend.run(w, tmp_path / "a", steps=40, memory=mem)
+    assert s["farthest_px"] > 100
+    pretend.run(pretend.World(1, start=start), tmp_path / "b", steps=1, memory=mem)
+    at = _rows(tmp_path / "b")[0]["at"]
+    before = len(_rows(tmp_path / "a"))
+    old = memory.load_state(mem.with_suffix(".json"))[0]
+    assert len(old) > before, "the first run's path is not in the memory any more"
+    assert np.hypot(*at) < 15  # one step from the start, in the frame of the first run
+
+
+def test_the_gap_between_two_runs_is_not_counted_as_walked(tmp_path):
+    mem = tmp_path / "m" / "area"
+    w = pretend.World(1)
+    start = w.pos.copy()
+    pretend.run(w, tmp_path / "a", steps=6, memory=mem)
+    end = np.array(_rows(tmp_path / "a")[-1]["at"])
+    pretend.run(pretend.World(1, start=start), tmp_path / "b", steps=1, memory=mem)
+    b = np.array(_rows(tmp_path / "b")[-1]["at"])
+    path, starts = (
+        memory.load_state(mem.with_suffix(".json"))[0],
+        memory.load_starts(mem.with_suffix(".json")),
+    )
+    runs = [path[i:j] for i, j in zip(starts, starts[1:] + [len(path)])]
+    assert len(runs) == 2
+    longest = max(np.linalg.norm(q - p) for r in runs for p, q in zip(r, r[1:]))
+    assert np.linalg.norm(end - b) > 20 and longest < 20, (
+        "a jump from the end of run 1 to the start of run 2 is stored as a walk"
+    )

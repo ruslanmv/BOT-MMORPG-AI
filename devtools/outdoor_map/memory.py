@@ -25,8 +25,9 @@ class Localizer:
         self.most, self.new_key_px = most, new_key_px
         self.pos = np.asarray(at, float)
 
-    def locate(self, seen: rg.Look, keep: bool = True):
-        """The new place (and the key it was matched with), or None: lost."""
+    def locate(self, seen: rg.Look, keep: bool = True, wide: bool = False):
+        """The new place, or None: lost. ``wide``: try every key picture, for the start of a run, which can be anywhere on the
+        known map (2026-12-27: only the 8 nearest to the end of the last run were tried, so known ground was "a new frame")."""
         order = sorted(
             range(len(self.keys)),
             key=lambda i: (
@@ -34,7 +35,7 @@ class Localizer:
                 np.linalg.norm(self.keys[i][1] - self.pos),
             ),
         )
-        for i in order[:8]:
+        for i in order if wide else order[:8]:
             look, at = self.keys[i]
             p = rg.match(seen, look.xy, look.des)
             if p is not None:
@@ -127,8 +128,29 @@ def summary(visited, cov: Coverage, minutes: float, recoveries: list, ms: list) 
     }
 
 
-def save_state(path: Path, visited, walls) -> None:
-    Path(path).write_text(json.dumps({"visited": [list(map(float, v)) for v in visited], "walls": [[list(map(float, p)), w] for p, w in walls]}))  # fmt: skip
+def areas(mem: Path) -> list:
+    """Every saved map that belongs to ``mem``: mem.npz, mem-2.npz, ... (one per separate piece of ground)."""
+    mem = Path(mem)
+    more = [p for p in mem.parent.glob(mem.name + "-*.npz") if p.stem[len(mem.name) + 1 :].isdigit()]  # fmt: skip
+    first = [mem.with_name(mem.name + ".npz")]
+    return [p for p in first if p.exists()] + sorted(more, key=lambda p: int(p.stem.rsplit("-", 1)[1]))  # fmt: skip
+
+
+def new_area(mem: Path) -> Path:
+    """A name that is still free, without a suffix: a place that is not recognised never overwrites an old map."""
+    mem, n = Path(mem), 1
+    while mem.with_name(mem.name + ("" if n == 1 else f"-{n}") + ".npz").exists():
+        n += 1
+    return mem.with_name(mem.name + ("" if n == 1 else f"-{n}"))
+
+
+def load_starts(path: Path) -> list:
+    """Where in ``visited`` each run starts. Files from before 2026-12-27 have none: one run."""
+    return json.loads(Path(path).read_text()).get("starts") or [0]
+
+
+def save_state(path: Path, visited, walls, starts=(0,)) -> None:
+    Path(path).write_text(json.dumps({"starts": list(starts), "visited": [list(map(float, v)) for v in visited], "walls": [[list(map(float, p)), w] for p, w in walls]}))  # fmt: skip
 
 
 def load_state(path: Path):

@@ -49,6 +49,22 @@ of the game (pictures, video, account) goes into Git or a message, only numbers.
 - One picture per step (about 1 s): stuck and wall are judged per step, not continuously. Next: the loop in the helper.
 - The map's settings come from the made-up area; Genshin's minimap moves about 2-7 pixels per step.
 
+## Review from the cloud, without the game (2026-12-27)
+`pretend.py` runs the real explorer in a made-up minimap area with a fake helper, in seconds: `python devtools/outdoor_map/pretend.py --worlds 1-6`.
+It finds mistakes in the logic; its numbers are **not** Genshin results. Four mistakes found and fixed, each with a test that failed before
+(`tests/test_outdoor_pretend.py`):
+1. **The saved map was erased** when a run started at a place that was not recognised. Now a new map gets its own file (`area-2`, ...), and a run tries all of them.
+2. **Known ground was not recognised** when a run started far from where the last one ended: only the 8 nearest key pictures were tried. Together with 1 this lost the map.
+3. **Good targets were given up:** after step 4 the distance was compared with the last step (3 pixels closer was "not closer"), not with 4 steps ago.
+   A target that led in circles could also be chosen again at once.
+4. **The gap between two runs counted as walked**, so ground nobody saw looked explored.
+
+Speed in 12 made-up areas is about the same as before (27-29 new squares per run): these fixes protect the map and the targets, they don't make it faster.
+
+Open question for real recordings: in 5 of 12 made-up areas the run ended as "lost" although the right move had been found, with 7-15 agreeing points
+(14 are needed). The made-up ground has few details, so this may be its fault. Please write down points and agreeing points when a real run is lost.
+Also not changed: only the newest 60 key pictures are kept, so a very long walk forgets where it began.
+
 ## Later: a smart brain through OllaBridge (owner, 2026-12-27)
 The fast loop above needs no AI model: minimap, map, steps, keys and the safety checks run on the PC and cost nothing.
 A picture-reading model behind OllaBridge (Local first; Cloud only with the owner's yes, e.g. a Grok route) can answer the

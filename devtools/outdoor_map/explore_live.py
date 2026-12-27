@@ -312,18 +312,23 @@ def explore(a, cal) -> int:
     )
     first, hp0 = rg.look(cal.crop(full)), health(full, cal)
     cov, loops, walls = memory.Coverage(), memory.Loops(), detect.Blocked()
-    visited, known, history = [np.zeros(2)], "new", []
+    visited, known, history, starts = [np.zeros(2)], "new", [], []
     mem = Path(a.memory) if a.memory else None
-    if (
-        mem and mem.with_suffix(".npz").exists()
-    ):  # go on in the frame of earlier runs, if this place is found in it
-        loc = memory.Localizer.load(mem.with_suffix(".npz"))
+    loc = None
+    for f in memory.areas(mem) if mem else []:
+        # go on in the frame of earlier runs, if this place is found in one of their maps
+        loc = memory.Localizer.load(f)
         loc.pos = loc.keys[-1][1]
-        at = loc.locate(first)
+        at = loc.locate(first, wide=True)
         if at is not None:
-            old, old_walls = memory.load_state(mem.with_suffix(".json"))
-            for p, q in zip(old, old[1:]):
-                cov.walk(p, q)
+            mem = f.with_suffix("")
+            old, old_walls = memory.load_state(f.with_suffix(".json"))
+            starts = memory.load_starts(f.with_suffix(".json"))
+            for i, (p, q) in enumerate(zip(old, old[1:])):
+                if (
+                    i + 1 not in starts
+                ):  # from the end of one run to the start of the next nobody walked
+                    cov.walk(p, q)
             for p, wy in old_walls:
                 walls.add(p, wy)
             history = (
@@ -333,10 +338,12 @@ def explore(a, cal) -> int:
                 [at],
                 f"found in the memory of earlier runs ({len(cov.cells)} squares known)",
             )
-        else:
-            loc, known = memory.Localizer(first), "not found in the memory: a new frame"
-    else:
+            break
+        loc = None
+    if loc is None:
         loc = memory.Localizer(first)
+        if mem and memory.areas(mem):
+            mem, known = memory.new_area(mem), "not found in the memory: a new map, the old one is kept"  # fmt: skip
     start_cells = len(cov.cells)
     print(json.dumps({"memory": known}), flush=True)
     pos = visited[-1].copy()
@@ -358,20 +365,18 @@ def explore(a, cal) -> int:
         )  # the camera turns by itself while walking sideways: measured every step
         # a target that does not come closer in 4 steps is given up and avoided for a while (it was behind water or rock)
         if (
-            target is not None
-            and target_age >= 4
-            and np.hypot(*(target - pos)) > target_dist - 4
-        ):
-            given_up = (given_up + [target])[-12:]
-            target = None
+            target is not None and target_age % 4 == 0
+        ):  # compared with 4 steps ago (2026-12-27: it was with the last step)
+            now = float(np.hypot(*(target - pos)))
+            if now > target_dist - 4:
+                given_up, target = (given_up + [target])[-12:], None
+            target_dist = now
         if target is None or np.hypot(*(target - pos)) < 15 or target_age >= 12:
             target, target_age = frontier(crop, pos, history + visited, given_up), 0
             climbs_to_target = 0
             target_dist = (
                 math.inf if target is None else float(np.hypot(*(target - pos)))
             )
-        elif target_age % 4 == 0:
-            target_dist = float(np.hypot(*(target - pos)))
         target_age += 1
         aim = (
             None
@@ -418,7 +423,9 @@ def explore(a, cal) -> int:
         visited.append(pos.copy())
         looping = loops.add(new_cells)
         if looping:  # going in circles: a new far target, away from everything known
-            target, target_age = None, 99
+            if target is not None:  # and not the same one again
+                given_up = (given_up + [target])[-12:]
+            target = None
             for wy in list(stuck):
                 stuck[wy] = 0
         ms[-1] += (time.perf_counter() - t1) * 1000
@@ -489,7 +496,8 @@ def explore(a, cal) -> int:
     if mem:
         mem.parent.mkdir(parents=True, exist_ok=True)
         loc.save(mem.with_suffix(".npz"))
-        memory.save_state(mem.with_suffix(".json"), history + visited, walls.walls)
+        starts = starts + [len(history)]
+        memory.save_state(mem.with_suffix(".json"), history + visited, walls.walls, starts)  # fmt: skip
     s = memory.summary(
         visited, cov, (time.perf_counter() - t_start) / 60, recoveries, ms
     )
