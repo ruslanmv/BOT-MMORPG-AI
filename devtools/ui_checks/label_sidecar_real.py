@@ -49,5 +49,11 @@ def fast_start(self, *a, **kw):
 
 lab.Collector.start = fast_start
 app = FastAPI()
-app.include_router(make_router(expected_token=token, data_root=root, label_source_factory=lambda: (VideoSource(), "Game Capture HD60 X")))
+app.include_router(
+    make_router(
+        expected_token=token,
+        data_root=root,
+        label_source_factory=lambda: (VideoSource(), "Game Capture HD60 X"),
+    )
+)
 uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")

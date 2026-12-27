@@ -381,6 +381,13 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
 - **Tests must clean up what they load.** Several folders here have a `train.py`. A leftover module or search path breaks a test far away.
 - **Evidence in JSON needs `git add -f`.** `.gitignore` skips `*.json`; a published result had no files behind it.
 
+## Watch before you train (2026-12-27)
+- **Look at the worst case first.** Our penguin practised 40 minutes and caught almost nothing on some courses. Two minutes of pictures showed
+  why: it had fallen off the track and slid through empty white. Practice cannot fix what the player cannot see or press.
+- **Say openly when a rule needs a new key**, before the final, for every player, and leave the bar to pass where it was.
+- **Read a page after rebuilding it.** The roadmap builder wrote the home page from its own template and lost a button that was added by hand.
+  Put such things into the builder, with a test that a rebuild gives the page on disk.
+
 ## PS5 on the PC: capture card, Remote Play, controller (2026-12-27)
 
 - **PS Remote Play 9.5.1 crashed right after the login, 18 or more times** (`runtime.dll+0x1`, access violation, always the same place). Pausing Nahimic did not help. With the drivers

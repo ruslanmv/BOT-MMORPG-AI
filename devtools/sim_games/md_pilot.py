@@ -66,16 +66,31 @@ def minimap(env):
 
     td = env.render(mode="topdown", window=False, screen_size=(160, 160), target_agent_heading_up=True,
                     scaling=2.4, film_size=(400, 400))  # fmt: skip
-    return np.asarray(Image.fromarray(np.asarray(td, np.uint8)).resize((kp.MAP, kp.MAP)))
+    return np.asarray(
+        Image.fromarray(np.asarray(td, np.uint8)).resize((kp.MAP, kp.MAP))
+    )
 
 
 def speed_rule(kmh: float) -> float:
-    target = float(os.environ.get("MD_TARGET_KMH", TARGET_KMH))  # same rule for every driver (pilot, teacher, baselines)
+    target = float(
+        os.environ.get("MD_TARGET_KMH", TARGET_KMH)
+    )  # same rule for every driver (pilot, teacher, baselines)
     return 0.5 if kmh < target else (0.0 if kmh < target + 8 else -0.3)
 
 
-def episode(seed, controller, *, traffic, pilot=None, encoder=None, rng=None, dart=0.0, record=None, frames_out=None,
-            beta=1.0):
+def episode(
+    seed,
+    controller,
+    *,
+    traffic,
+    pilot=None,
+    encoder=None,
+    rng=None,
+    dart=0.0,
+    record=None,
+    frames_out=None,
+    beta=1.0,
+):
     import torch
     from metadrive.policy.idm_policy import IDMPolicy
 
@@ -87,7 +102,9 @@ def episode(seed, controller, *, traffic, pilot=None, encoder=None, rng=None, da
     for steps in range(1, HORIZON + 1):
         img = obs["image"]
         img = img[..., -1] if img.ndim == 4 else img
-        rgb = np.ascontiguousarray(img[..., ::-1]).astype(np.uint8)  # MetaDrive camera is BGR
+        rgb = np.ascontiguousarray(img[..., ::-1]).astype(
+            np.uint8
+        )  # MetaDrive camera is BGR
         try:
             t_steer = float(np.clip(teacher.act(env.agent.id)[0], -1, 1))
         except Exception:  # noqa: BLE001 -- the teacher can fail at map edges; label straight then
@@ -104,7 +121,13 @@ def episode(seed, controller, *, traffic, pilot=None, encoder=None, rng=None, da
         if controller == "teacher" and pilot is not None and rnd.random() >= beta:
             # DAgger: the pilot drives this step; the teacher's label is still what gets recorded
             with torch.no_grad():
-                steer = kp.STEER_BINS[int(pilot.forward_features(torch.stack(window)[None], maps).argmax(1))]
+                steer = kp.STEER_BINS[
+                    int(
+                        pilot.forward_features(torch.stack(window)[None], maps).argmax(
+                            1
+                        )
+                    )
+                ]
         elif controller == "teacher":
             steer = t_steer
         elif controller == "straight":
@@ -113,14 +136,25 @@ def episode(seed, controller, *, traffic, pilot=None, encoder=None, rng=None, da
             steer = rnd.choice(kp.STEER_BINS)
         else:
             with torch.no_grad():
-                steer = kp.STEER_BINS[int(pilot.forward_features(torch.stack(window)[None], maps).argmax(1))]
+                steer = kp.STEER_BINS[
+                    int(
+                        pilot.forward_features(torch.stack(window)[None], maps).argmax(
+                            1
+                        )
+                    )
+                ]
         lat.append((time.perf_counter() - t0) * 1000)
         source = controller
-        if record is not None and dart > 0:  # DART: small injected mistakes, labelled with the teacher's correction
+        if (
+            record is not None and dart > 0
+        ):  # DART: small injected mistakes, labelled with the teacher's correction
             if push > 0:
                 steer, push, source = push_dir, push - 1, "mistake"
             elif rnd.random() < dart:
-                push, push_dir = rnd.randint(2, 5), rnd.choice([-0.3, -0.15, 0.15, 0.3])  # milder than karts
+                push, push_dir = (
+                    rnd.randint(2, 5),
+                    rnd.choice([-0.3, -0.15, 0.15, 0.3]),
+                )  # milder than karts
         if record is not None:
             record.append({"feat": feats[-1].to(torch.float16).numpy(), "map": mmap, "label": kp.steer_bin(t_steer),
                            "source": source})  # fmt: skip
@@ -148,8 +182,17 @@ def cmd_record(a):
     for seed in parse_seeds(a.seeds):
         rows: list = []
         try:
-            res = episode(seed, "teacher", traffic=a.traffic, encoder=enc, rng=rng, dart=a.dart, record=rows,
-                          pilot=pilot, beta=a.beta)
+            res = episode(
+                seed,
+                "teacher",
+                traffic=a.traffic,
+                encoder=enc,
+                rng=rng,
+                dart=a.dart,
+                record=rows,
+                pilot=pilot,
+                beta=a.beta,
+            )
         except Exception as e:  # noqa: BLE001
             res = {"seed": seed, "error": str(e)[:200]}
         if rows:
@@ -158,8 +201,19 @@ def cmd_record(a):
                                 mistake=np.array([r["source"] == "mistake" for r in rows]))  # fmt: skip
             n += len(rows)
         print(json.dumps(res), flush=True)
-    (out / "summary.json").write_text(json.dumps({"mode": "record", "steps": n, "dart": a.dart, "traffic": a.traffic,
-                                                  "dagger_bundle": a.bundle, "beta": a.beta}, indent=1))
+    (out / "summary.json").write_text(
+        json.dumps(
+            {
+                "mode": "record",
+                "steps": n,
+                "dart": a.dart,
+                "traffic": a.traffic,
+                "dagger_bundle": a.bundle,
+                "beta": a.beta,
+            },
+            indent=1,
+        )
+    )
 
 
 def cmd_drive(a):
@@ -171,7 +225,14 @@ def cmd_drive(a):
     res = []
     for i, seed in enumerate(parse_seeds(a.seeds)):
         try:
-            r = episode(seed, a.controller, traffic=a.traffic, pilot=pilot, encoder=pilot, rng=random.Random(seed))
+            r = episode(
+                seed,
+                a.controller,
+                traffic=a.traffic,
+                pilot=pilot,
+                encoder=pilot,
+                rng=random.Random(seed),
+            )
         except Exception as e:  # noqa: BLE001
             r = {"seed": seed, "error": str(e)[:200]}
         res.append(r)
@@ -193,15 +254,26 @@ def main(argv=None) -> int:
     r.add_argument("--dart", type=float, default=0.03)
     r.add_argument("--traffic", type=float, default=0.1)
     r.add_argument("--bundle", help="DAgger: the pilot drives part of the time")
-    r.add_argument("--beta", type=float, default=0.5, help="DAgger: share of steps the teacher drives")
+    r.add_argument(
+        "--beta",
+        type=float,
+        default=0.5,
+        help="DAgger: share of steps the teacher drives",
+    )
     r.add_argument("--out", required=True)
     d = sub.add_parser("drive")
     d.add_argument("--seeds", required=True)
-    d.add_argument("--controller", choices=["pilot", "straight", "random", "teacher"], required=True)
+    d.add_argument(
+        "--controller",
+        choices=["pilot", "straight", "random", "teacher"],
+        required=True,
+    )
     d.add_argument("--bundle")
     d.add_argument("--traffic", type=float, default=0.1)
     d.add_argument("--out", required=True)
-    t = sub.add_parser("train")  # same trainer as SuperTuxKart (the recorded files have the same layout)
+    t = sub.add_parser(
+        "train"
+    )  # same trainer as SuperTuxKart (the recorded files have the same layout)
     t.add_argument("--runs", required=True)
     t.add_argument("--epochs", type=int, default=12)
     t.add_argument("--out", required=True)
@@ -209,7 +281,21 @@ def main(argv=None) -> int:
     if a.cmd == "train":
         import stk_pilot
 
-        return stk_pilot.main(["train", "--runs", a.runs, "--epochs", str(a.epochs), "--augment", "--out", a.out]) or 0
+        return (
+            stk_pilot.main(
+                [
+                    "train",
+                    "--runs",
+                    a.runs,
+                    "--epochs",
+                    str(a.epochs),
+                    "--augment",
+                    "--out",
+                    a.out,
+                ]
+            )
+            or 0
+        )
     {"record": cmd_record, "drive": cmd_drive}[a.cmd](a)
     return 0
 

@@ -28,8 +28,17 @@ def turn(yaw, pitch):
 
 class Steps:
     def __init__(self, back=0.2, need=250, prior=0.5, share=0.0, looks=3):
-        self.back, self.need, self.prior, self.share, self.looks = back, need, prior, share, looks
-        gx, gy = np.meshgrid(((np.arange(W) + 0.5) / W * 2 - 1) * TX, (1 - (np.arange(H) + 0.5) / H * 2) * TY)
+        self.back, self.need, self.prior, self.share, self.looks = (
+            back,
+            need,
+            prior,
+            share,
+            looks,
+        )
+        gx, gy = np.meshgrid(
+            ((np.arange(W) + 0.5) / W * 2 - 1) * TX,
+            (1 - (np.arange(H) + 0.5) / H * 2) * TY,
+        )
         d = np.stack([gx, gy, np.ones_like(gx)], -1)
         self.dirs = (d / np.linalg.norm(d, axis=-1, keepdims=True)).astype(np.float32)
         ok = np.ones((H, W), bool)
@@ -46,7 +55,9 @@ class Steps:
 
     @staticmethod
     def small(rgb):
-        g = cv2.cvtColor(cv2.resize(rgb, (W, H), interpolation=cv2.INTER_AREA), cv2.COLOR_RGB2GRAY)
+        g = cv2.cvtColor(
+            cv2.resize(rgb, (W, H), interpolation=cv2.INTER_AREA), cv2.COLOR_RGB2GRAY
+        )
         return cv2.GaussianBlur(g, (3, 3), 0).astype(np.float32)
 
     def fits(self, small, far, now, old, moved):
@@ -61,7 +72,15 @@ class Steps:
             z = np.maximum(p[..., 2], 0.05)
             u = (p[..., 0] / z / TX + 1) / 2 * W - 0.5
             v = (1 - p[..., 1] / z / TY) / 2 * H - 0.5
-            m = self.ok & (p[..., 2] > 0.1) & (u > 0) & (u < W - 1) & (v > H * 0.08) & (v < H * 0.86) & ~((u > W / 2) & (v > H * 0.6))
+            m = (
+                self.ok
+                & (p[..., 2] > 0.1)
+                & (u > 0)
+                & (u < W - 1)
+                & (v > H * 0.08)
+                & (v < H * 0.86)
+                & ~((u > W / 2) & (v > H * 0.6))
+            )
             seen.append((cv2.remap(old[1], u, v, cv2.INTER_LINEAR), m))
         both = np.logical_and.reduce([m for _, m in seen])
         if both.sum() < self.need:
@@ -85,8 +104,16 @@ class Steps:
                 f = self.fits(small, far, now, q, moved)
                 if f:
                     self.fit = f
-                    cost = np.array([f[0] * (1 - self.share) - self.prior, f[1], f[2], f[3]])
-                    self.costs = self.costs[1 - self.looks :] + [cost] if self.looks > 1 else [cost]
+                    cost = np.array(
+                        [f[0] * (1 - self.share) - self.prior, f[1], f[2], f[3]]
+                    )
+                    self.costs = (
+                        self.costs[1 - self.looks :] + [cost]
+                        if self.looks > 1
+                        else [cost]
+                    )
                     self.part = PARTS[int(np.argmin(sum(self.costs)))]
-        self.old = [q for q in self.old if t - q[0] < 0.7] + [(t, small, now, *self.asked)]
+        self.old = [q for q in self.old if t - q[0] < 0.7] + [
+            (t, small, now, *self.asked)
+        ]
         return self.part

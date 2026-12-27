@@ -32,13 +32,24 @@ class Eyes(nn.Module):
         super().__init__()
         from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
 
-        f = mobilenet_v3_small(weights=MobileNet_V3_Small_Weights.DEFAULT if pretrained else None).features
+        f = mobilenet_v3_small(
+            weights=MobileNet_V3_Small_Weights.DEFAULT if pretrained else None
+        ).features
         self.s4, self.s8, self.s16, self.s32 = f[:2], f[2:4], f[4:9], f[9:12]
-        self.l4 = nn.Sequential(nn.Conv2d(16, 32, 3, 2, 1, bias=False), nn.BatchNorm2d(32), nn.Hardswish(), nn.Conv2d(32, ch, 1))
+        self.l4 = nn.Sequential(
+            nn.Conv2d(16, 32, 3, 2, 1, bias=False),
+            nn.BatchNorm2d(32),
+            nn.Hardswish(),
+            nn.Conv2d(32, ch, 1),
+        )
         # the colour of a sleeve is a few pixels: a short road straight from the picture to the squares
         self.raw = nn.Sequential(nn.Conv2d(3, 16, 4, 4, bias=False), nn.BatchNorm2d(16), nn.Hardswish(),
                                  nn.Conv2d(16, 32, 3, 2, 1, bias=False), nn.BatchNorm2d(32), nn.Hardswish(), nn.Conv2d(32, ch, 1))  # fmt: skip
-        self.l8, self.l16, self.l32 = nn.Conv2d(24, ch, 1), nn.Conv2d(48, ch, 1), nn.Conv2d(96, ch, 1)
+        self.l8, self.l16, self.l32 = (
+            nn.Conv2d(24, ch, 1),
+            nn.Conv2d(48, ch, 1),
+            nn.Conv2d(96, ch, 1),
+        )
 
         def mix(n):
             return nn.Sequential(nn.Conv2d(n, n, 3, 1, 1, groups=n, bias=False), nn.BatchNorm2d(n), nn.Hardswish(),
@@ -60,8 +71,20 @@ class Eyes(nn.Module):
         c8 = self.s8(c4)
         c16 = self.s16(c8)
         c32 = self.s32(c16)
-        p16 = self.m16(self.l16(c16) + F.interpolate(self.l32(c32), size=c16.shape[-2:], mode="bilinear", align_corners=False))
-        p8 = self.l8(c8) + self.l4(c4) + self.raw(x) + F.interpolate(p16, size=c8.shape[-2:], mode="bilinear", align_corners=False)
+        p16 = self.m16(
+            self.l16(c16)
+            + F.interpolate(
+                self.l32(c32), size=c16.shape[-2:], mode="bilinear", align_corners=False
+            )
+        )
+        p8 = (
+            self.l8(c8)
+            + self.l4(c4)
+            + self.raw(x)
+            + F.interpolate(
+                p16, size=c8.shape[-2:], mode="bilinear", align_corners=False
+            )
+        )
         return self.people(self.m8b(self.m8a(p8))), self.world(p16)
 
 
@@ -80,10 +103,22 @@ class Badge(nn.Module):
         super().__init__()
 
         def c(i, o, s=1):
-            return nn.Sequential(nn.Conv2d(i, o, 3, s, 1, bias=False), nn.BatchNorm2d(o), nn.ReLU())
+            return nn.Sequential(
+                nn.Conv2d(i, o, 3, s, 1, bias=False), nn.BatchNorm2d(o), nn.ReLU()
+            )
 
-        self.net = nn.Sequential(c(3, 24), c(24, 32, 2), c(32, 48), c(48, 64, 2), c(64, 64), nn.Conv2d(64, 64, (1, 1)), nn.ReLU())
-        self.out = nn.Sequential(nn.Linear(128, 32), nn.ReLU(), nn.Dropout(0.2), nn.Linear(32, 1))
+        self.net = nn.Sequential(
+            c(3, 24),
+            c(24, 32, 2),
+            c(32, 48),
+            c(48, 64, 2),
+            c(64, 64),
+            nn.Conv2d(64, 64, (1, 1)),
+            nn.ReLU(),
+        )
+        self.out = nn.Sequential(
+            nn.Linear(128, 32), nn.ReLU(), nn.Dropout(0.2), nn.Linear(32, 1)
+        )
 
     def forward(self, x):
         f = self.net((x.float() - 110.0) / 60.0)
@@ -98,12 +133,20 @@ def cut(rgb, x, y, h):
     ph = h * H0 / 2  # pixels
     cx, cy = (x + 1) / 2 * W0, (1 - y) / 2 * H0
     hh, hw = 0.42 * ph, 0.34 * ph
-    m = np.array([[BW / (2 * hw), 0, BW / 2 - cx * BW / (2 * hw)], [0, BH / (2 * hh), BH / 2 - cy * BH / (2 * hh)]], np.float32)
+    m = np.array(
+        [
+            [BW / (2 * hw), 0, BW / 2 - cx * BW / (2 * hw)],
+            [0, BH / (2 * hh), BH / 2 - cy * BH / (2 * hh)],
+        ],
+        np.float32,
+    )
     if ph > 110:  # near people: average the pixels, not just pick some
         k = ph / 110
         rgb = cv2.resize(rgb, None, fx=1 / k, fy=1 / k, interpolation=cv2.INTER_AREA)
         m[:, :2] *= k
-    return cv2.warpAffine(rgb, m, (BW, BH), flags=cv2.INTER_LINEAR, borderValue=(110, 110, 110))
+    return cv2.warpAffine(
+        rgb, m, (BW, BH), flags=cv2.INTER_LINEAR, borderValue=(110, 110, 110)
+    )
 
 
 def train_badge(a):
@@ -119,25 +162,46 @@ def train_badge(a):
             for f in sorted(Path(folder).glob("*.jsonl")):
                 for line in f.read_text().splitlines():
                     r = json.loads(line)
-                    good = [q for q in r["people"] if q[4] >= 0.4 and abs(q[7]) < 0.97 and not hidden_by_hud(q[7], q[8])]
+                    good = [
+                        q
+                        for q in r["people"]
+                        if q[4] >= 0.4
+                        and abs(q[7]) < 0.97
+                        and not hidden_by_hud(q[7], q[8])
+                    ]
                     if not good:
                         continue
                     im = cv2.imread(str(Path(folder) / "img" / r["img"]))[..., ::-1]
                     for q in good:
                         h = (q[3] - q[1]) / 1.02
                         for k in range(copies):
-                            j = 0.05 if k or copies > 1 else 0.03  # the first network is never exactly right
-                            X.append(cut(im, q[7] + rnd.normal(0, j) * h * 9 / 16, q[8] + rnd.normal(0, j) * h, h * math.exp(rnd.normal(0, 2 * j))))
+                            j = (
+                                0.05 if k or copies > 1 else 0.03
+                            )  # the first network is never exactly right
+                            X.append(
+                                cut(
+                                    im,
+                                    q[7] + rnd.normal(0, j) * h * 9 / 16,
+                                    q[8] + rnd.normal(0, j) * h,
+                                    h * math.exp(rnd.normal(0, 2 * j)),
+                                )
+                            )
                             Y.append(float(q[6] == ENEMY))
                             Dd.append(q[5])
-        return torch.from_numpy(np.stack(X)).permute(0, 3, 1, 2), torch.tensor(Y), np.array(Dd)
+        return (
+            torch.from_numpy(np.stack(X)).permute(0, 3, 1, 2),
+            torch.tensor(Y),
+            np.array(Dd),
+        )
 
     X, Y, _ = crops(a.data, 4)
     Xc, Yc, Dc = crops(a.check, 1)
     m, g = Badge(), torch.Generator().manual_seed(a.seed)
     opt = torch.optim.AdamW(m.parameters(), lr=3e-3, weight_decay=0.02)
     n, bs = len(X), 128
-    sched = torch.optim.lr_scheduler.OneCycleLR(opt, 3e-3, total_steps=a.epochs * math.ceil(n / bs))
+    sched = torch.optim.lr_scheduler.OneCycleLR(
+        opt, 3e-3, total_steps=a.epochs * math.ceil(n / bs)
+    )
     best, out = -1, Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     print(json.dumps({"cut_outs": n, "check": len(Xc)}), flush=True)
@@ -150,8 +214,12 @@ def train_badge(a):
             r = dice(len(x), g)
             f = torch.rand(len(x), generator=g) < 0.5
             x[f] = x[f].flip(-1)
-            x = x * r(0.55, 1.35, 1) * r(0.9, 1.1, 3) + torch.randn(x.shape, generator=g) * r(0, 6, 1)
-            loss = F.binary_cross_entropy_with_logits(m(x.clamp(0, 255)), Y[j] * 0.98 + 0.01)
+            x = x * r(0.55, 1.35, 1) * r(0.9, 1.1, 3) + torch.randn(
+                x.shape, generator=g
+            ) * r(0, 6, 1)
+            loss = F.binary_cross_entropy_with_logits(
+                m(x.clamp(0, 255)), Y[j] * 0.98 + 0.01
+            )
             opt.zero_grad(set_to_none=True)
             loss.backward()
             opt.step()
@@ -160,11 +228,16 @@ def train_badge(a):
         with torch.no_grad():
             p = torch.sigmoid(m(Xc))
         ok = ((p > 0.5).float() == Yc).numpy()
-        res = {"right": round(float(ok.mean()), 4)} | {f"right_{lo}_{hi}": round(float(ok[(Dc >= lo) & (Dc < hi)].mean()), 3) for lo, hi in ((0, 10), (10, 20), (20, 35))}
+        res = {"right": round(float(ok.mean()), 4)} | {
+            f"right_{lo}_{hi}": round(float(ok[(Dc >= lo) & (Dc < hi)].mean()), 3)
+            for lo, hi in ((0, 10), (10, 20), (20, 35))
+        }
         if res["right"] >= best:
             best = res["right"]
             torch.save({"state": m.state_dict(), "check": res}, out / "badge.pt")
-        print(json.dumps({"epoch": ep, "loss": round(loss.item(), 4), **res}), flush=True)
+        print(
+            json.dumps({"epoch": ep, "loss": round(loss.item(), 4), **res}), flush=True
+        )
 
 
 def load(weights, device="cpu"):
@@ -175,7 +248,9 @@ def load(weights, device="cpu"):
     b = Path(weights).with_name("badge.pt")
     if b.exists():  # the closer look lies next to the first network
         m.badge = Badge()
-        m.badge.load_state_dict(torch.load(b, map_location=device, weights_only=True)["state"])
+        m.badge.load_state_dict(
+            torch.load(b, map_location=device, weights_only=True)["state"]
+        )
         m.badge.eval()
     return m.eval().to(device)
 
@@ -198,8 +273,19 @@ def decode(p, least=0.35):
         up = max(1, int(round(h * PR / 2 * 0.5)))
         a, b = slice(max(0, j - up), j + up + 1), slice(max(0, i - hw), i + hw + 1)
         w = some[a, b]
-        enemy = float((prob[2][a, b] * w).sum() / (w * w).sum().clip(1e-6))  # every square of the body votes for the team
-        out.append((float(x), float(y), h, ENEMY if enemy >= 0.5 else FRIEND, float(some[j, i]), min(1.0, enemy)))
+        enemy = float(
+            (prob[2][a, b] * w).sum() / (w * w).sum().clip(1e-6)
+        )  # every square of the body votes for the team
+        out.append(
+            (
+                float(x),
+                float(y),
+                h,
+                ENEMY if enemy >= 0.5 else FRIEND,
+                float(some[j, i]),
+                min(1.0, enemy),
+            )
+        )
         left[a, b] = 0
     return out
 
@@ -208,7 +294,13 @@ def closer(model, rgb, people):
     """Look closer at everybody found: which team?"""
     if not people or getattr(model, "badge", None) is None:
         return people
-    v = torch.sigmoid(model.badge(torch.from_numpy(np.stack([cut(rgb, q[0], q[1], q[2]) for q in people])).permute(0, 3, 1, 2))).tolist()
+    v = torch.sigmoid(
+        model.badge(
+            torch.from_numpy(
+                np.stack([cut(rgb, q[0], q[1], q[2]) for q in people])
+            ).permute(0, 3, 1, 2)
+        )
+    ).tolist()
     return [(*q[:3], ENEMY if e >= 0.5 else FRIEND, q[4], e) for q, e in zip(people, v)]
 
 
@@ -220,13 +312,19 @@ def look(model, rgb):
     small = cv2.resize(rgb, (W, H), interpolation=cv2.INTER_AREA)
     p, w = model(torch.from_numpy(small).permute(2, 0, 1)[None])
     people = closer(model, rgb, decode(p[0]))
-    return people, torch.softmax(w[0, :3], 0).numpy(), torch.exp2(w[0, 3]).clamp(0.2, FAR * 1.5).numpy()
+    return (
+        people,
+        torch.softmax(w[0, :3], 0).numpy(),
+        torch.exp2(w[0, 3]).clamp(0.2, FAR * 1.5).numpy(),
+    )
 
 
 # -- data ------------------------------------------------------------------------------------------------------------
 def hidden_by_hud(x, y):
     """The gun and the bars cover people there (the label only knows about blocks)."""
-    return y < -0.80 or (x > 0.40 and y < -0.33 - 0.0 * x and x - 0.35 > (y + 0.33) * -0.55)
+    return y < -0.80 or (
+        x > 0.40 and y < -0.33 - 0.0 * x and x - 0.35 > (y + 0.33) * -0.55
+    )
 
 
 def target(people):
@@ -236,8 +334,13 @@ def target(people):
     for q in sorted(people, key=lambda q: -q[5]):  # near people over far ones
         x0, y0, x1, y1, seen, dist, team, cx, cy = q[:9]
         h = (y1 - y0) / 1.02
-        lo, hi = (q[9], q[10]) if len(q) > 10 else (0.25, 1.6)  # visible part of the body, blocks above the feet
-        ya, yb = y0 + (y1 - y0) * max(0, lo - 0.2) / 1.75, y0 + (y1 - y0) * min(1.75, hi + 0.15) / 1.75
+        lo, hi = (
+            (q[9], q[10]) if len(q) > 10 else (0.25, 1.6)
+        )  # visible part of the body, blocks above the feet
+        ya, yb = (
+            y0 + (y1 - y0) * max(0, lo - 0.2) / 1.75,
+            y0 + (y1 - y0) * min(1.75, hi + 0.15) / 1.75,
+        )
         w = min(x1 - x0, h * 0.24)
         i0, i1 = (cx - w / 2 + 1) / 2 * PC, (cx + w / 2 + 1) / 2 * PC
         j0, j1 = (1 - yb) / 2 * PR, (1 - ya) / 2 * PR
@@ -265,11 +368,18 @@ def read(folders):
                 im = cv2.imread(str(Path(folder) / "img" / r["img"]))
                 if im is None:
                     continue
-                ims.append(cv2.resize(im[..., ::-1], (W, H), interpolation=cv2.INTER_AREA))
+                ims.append(
+                    cv2.resize(im[..., ::-1], (W, H), interpolation=cv2.INTER_AREA)
+                )
                 k, o = target(r["people"])
                 ks.append(k)
                 os_.append(o)
-                wk.append(np.frombuffer(r["kinds"].encode(), np.uint8).reshape(WR, WC).astype(np.int64) - 48)
+                wk.append(
+                    np.frombuffer(r["kinds"].encode(), np.uint8)
+                    .reshape(WR, WC)
+                    .astype(np.int64)
+                    - 48
+                )
                 wd.append(np.array(r["dists"], np.float32).reshape(WR, WC))
                 rows.append(r)
 
@@ -284,7 +394,12 @@ def augment(x, k, o, wk, wd, g):
     x = x.float()
     n = len(x)
     flip = torch.rand(n, generator=g) < 0.4
-    x[flip], k[flip], wk[flip], wd[flip] = x[flip].flip(-1), k[flip].flip(-1), wk[flip].flip(-1), wd[flip].flip(-1)
+    x[flip], k[flip], wk[flip], wd[flip] = (
+        x[flip].flip(-1),
+        k[flip].flip(-1),
+        wk[flip].flip(-1),
+        wd[flip].flip(-1),
+    )
     fo = o[flip].flip(-1)
     fo[:, 0] = -fo[:, 0]
     o[flip] = fo
@@ -294,7 +409,13 @@ def augment(x, k, o, wk, wd, g):
     x = (x - m) * r(0.75, 1.25, 1) + m
     grey = x.mean(1, keepdim=True)
     x = grey + (x - grey) * r(0.7, 1.3, 1)
-    return (x + torch.randn(x.shape, generator=g) * r(0, 5, 1)).clamp(0, 255), k, o, wk, wd
+    return (
+        (x + torch.randn(x.shape, generator=g) * r(0, 5, 1)).clamp(0, 255),
+        k,
+        o,
+        wk,
+        wd,
+    )
 
 
 CLASS_W = torch.tensor([1.0, 3.0, 3.0])
@@ -309,7 +430,9 @@ def loss_of(p, w, k, o, wk, wd):
     # which team, given that somebody is there: its own loss, because this is the point of the task
     who = F.cross_entropy(p[:, 1:3], (k - 1).clamp(0), reduction="none")
     team = (who * some).sum() / n
-    reg = (F.smooth_l1_loss(p[:, 3:], o, reduction="none", beta=0.3).sum(1) * some).sum() / n
+    reg = (
+        F.smooth_l1_loss(p[:, 3:], o, reduction="none", beta=0.3).sum(1) * some
+    ).sum() / n
     world = F.cross_entropy(w[:, :3], wk)
     t = torch.log2(wd.clamp(0.4, FAR))
     dist = (F.smooth_l1_loss(w[:, 3], t, reduction="none", beta=0.3) * (wk != 0)).mean()
@@ -328,16 +451,26 @@ def score(model, X, rows, bs=32):
         p, _ = model(X[i : i + bs])
         for b in range(len(p)):
             got = decode(p[b])
-            true = [q for q in rows[i + b]["people"] if abs(q[7]) < 0.98 and abs(q[8]) < 0.98]
+            true = [
+                q
+                for q in rows[i + b]["people"]
+                if abs(q[7]) < 0.98 and abs(q[8]) < 0.98
+            ]
             used = set()
             for q in sorted(true, key=lambda q: q[5]):
-                clear = q[4] >= 0.45 and not hidden_by_hud(q[7], q[8]) and (q[3] - q[1]) > 0.06
+                clear = (
+                    q[4] >= 0.45
+                    and not hidden_by_hud(q[7], q[8])
+                    and (q[3] - q[1]) > 0.06
+                )
                 best = None
                 for n, d in enumerate(got):
                     if n in used:
                         continue
                     e = math.hypot((d[0] - q[7]) * 16 / 9, d[1] - q[8])
-                    if e < max(0.12, 0.45 * (q[3] - q[1])) and (best is None or e < best[0]):
+                    if e < max(0.12, 0.45 * (q[3] - q[1])) and (
+                        best is None or e < best[0]
+                    ):
                         best = (e, n)
                 if best:
                     used.add(best[1])
@@ -372,7 +505,9 @@ def train(a):
     model.badge = None
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=0.02)
     steps = a.epochs * math.ceil(len(X) / a.batch)
-    sched = torch.optim.lr_scheduler.OneCycleLR(opt, a.lr, total_steps=steps, pct_start=0.15)
+    sched = torch.optim.lr_scheduler.OneCycleLR(
+        opt, a.lr, total_steps=steps, pct_start=0.15
+    )
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     best = -1.0
@@ -382,7 +517,14 @@ def train(a):
         for i in range(0, len(X), a.batch):
             j = order[i : i + a.batch]
             if len(j) >= 4:
-                x, *rest = augment(X[j].clone(), K[j].clone(), Off[j].clone(), WK[j].clone(), WD[j].clone(), g)
+                x, *rest = augment(
+                    X[j].clone(),
+                    K[j].clone(),
+                    Off[j].clone(),
+                    WK[j].clone(),
+                    WD[j].clone(),
+                    g,
+                )
                 loss = loss_of(*model(x), *rest)
                 opt.zero_grad(set_to_none=True)
                 loss.backward()
@@ -391,12 +533,44 @@ def train(a):
                 tot += loss.item() * len(j)
             sched.step()
         m = score(model, Xc, Rc)
-        key = m["found_near"] + m["found_mid"] + 0.5 * m["found_far"] + 2 * m["right_team"] - 0.5 * min(1, m["false_alarms_per_picture"])
+        key = (
+            m["found_near"]
+            + m["found_mid"]
+            + 0.5 * m["found_far"]
+            + 2 * m["right_team"]
+            - 0.5 * min(1, m["false_alarms_per_picture"])
+        )
         if key > best:
             best = key
-            torch.save({"state": model.state_dict(), "epoch": ep, "check": m, "input": [W, H]}, out / "eyes.pt")
-        print(json.dumps({"epoch": ep, "loss": round(tot / len(X), 4), "seconds": round(time.time() - t), "saved": key == best, **m}), flush=True)
-    (out / "train.json").write_text(json.dumps({"data": [str(x) for x in a.data], "pictures": len(X), "epochs": a.epochs, "lr": a.lr, "init": a.init, "best": best}, indent=1))
+            torch.save(
+                {"state": model.state_dict(), "epoch": ep, "check": m, "input": [W, H]},
+                out / "eyes.pt",
+            )
+        print(
+            json.dumps(
+                {
+                    "epoch": ep,
+                    "loss": round(tot / len(X), 4),
+                    "seconds": round(time.time() - t),
+                    "saved": key == best,
+                    **m,
+                }
+            ),
+            flush=True,
+        )
+    (out / "train.json").write_text(
+        json.dumps(
+            {
+                "data": [str(x) for x in a.data],
+                "pictures": len(X),
+                "epochs": a.epochs,
+                "lr": a.lr,
+                "init": a.init,
+                "best": best,
+            },
+            indent=1,
+        )
+    )
 
 
 def main(argv=None) -> int:

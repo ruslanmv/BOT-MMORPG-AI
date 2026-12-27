@@ -96,6 +96,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     guard = live.Live(a.out, ex.look_ahead, lambda f: ex.health(f, cal), lambda f: ex.normal(f, ref), fight=getattr(a, "fight", False),
                       healer=getattr(a, "healer", None), memory=a.out.parent / "fight_costs.json")  # fmt: skip
     avoided, sure_at = -1e9, 0.0
+    prompts, last_prompt = 0, -1e9
     try:
         while clock() - t_start < a.seconds:
             t0 = clock()
@@ -103,6 +104,17 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
             now = clock() - t_start
             crop = cal.crop(full)
             hp, ok = ex.health(full, cal), ex.normal(full, ref)
+            prompt = detect.f_prompt(
+                full
+            )  # collecting only: interaction panels are saved, F is not pressed (AUTOLOOT.md)
+            if prompt is not None and now - last_prompt > 2.0:
+                last_prompt = now
+                (a.out / "prompts").mkdir(exist_ok=True)
+                cv2.imwrite(
+                    str(a.out / "prompts" / f"{int(now * 10):05d}.png"),
+                    detect.prompt_crop(full, prompt),
+                )
+                prompts += 1
             cam = (ex.heading(crop) + compass.fix()) % 360
             mode, s = guard.judge(full, crop, now, cam, misses == 0, walls.near(pos))
             if guard.may_heal(hp, now):
@@ -340,6 +352,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     ex.save_map(mem, loc, visited, history, starts, walls)
     s = memory.summary(visited, cov, (clock() - t_start) / 60, recoveries, ms)
     s["survival"] = guard.count | {"fighting": guard.fighting}
+    s["prompts_seen"] = prompts
     s["new_squares_this_run"] = len(cov.cells) - start_cells
     s["new_squares_per_minute"] = round(
         s["new_squares_this_run"] / max(s["minutes"], 1e-6), 1

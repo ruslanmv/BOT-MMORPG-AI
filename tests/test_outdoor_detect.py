@@ -80,3 +80,13 @@ def test_one_whole_step_is_judged_the_same_way():
         detect.judge_step(None, 1.5, None, None)["why"]
         == "the minimap could not be read"
     )
+
+
+def test_the_f_key_is_found_right_of_the_middle_and_nowhere_else():
+    im = np.full((720, 1280, 3), (90, 140, 60), np.uint8)
+    assert detect.f_prompt(im) is None
+    key = cv2.cvtColor(detect._KEY, cv2.COLOR_GRAY2BGR)
+    im[330 : 330 + key.shape[0], 760 : 760 + key.shape[1]] = key
+    at = detect.f_prompt(im)
+    assert at is not None and abs(at[0] - 775) <= 2 and abs(at[1] - 345) <= 2
+    assert detect.prompt_crop(im, at).shape[0] == 48

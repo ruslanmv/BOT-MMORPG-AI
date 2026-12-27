@@ -1,6 +1,6 @@
 """One clear picture for the video: a friend (blue sleeves) next to an enemy (red sleeves). Staged with the game's own soldiers (dev only).
 
-    python devtools/luanti_shooter/pair.py OUT_DIR [--map littletown] [--n 6]
+python devtools/luanti_shooter/pair.py OUT_DIR [--map littletown] [--n 6]
 """
 
 from __future__ import annotations
@@ -24,7 +24,16 @@ def main() -> int:
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    with Game(out / "work", 1, map_name=a.map, display=":155", port=31655, size=(1920, 1080), quality="film", extra={"arena_safe": "true"}) as g:
+    with Game(
+        out / "work",
+        1,
+        map_name=a.map,
+        display=":155",
+        port=31655,
+        size=(1920, 1080),
+        quality="film",
+        extra={"arena_safe": "true"},
+    ) as g:
         wait_map(g)
         time.sleep(3)
         g.cmd("nobots")

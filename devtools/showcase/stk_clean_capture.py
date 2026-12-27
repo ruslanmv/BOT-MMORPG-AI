@@ -50,7 +50,10 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--track", default="snowmountain")
     p.add_argument("--seed", type=int, default=77)
-    p.add_argument("--bundle", help="a local copy of the approved package (checked against the approved hash)")
+    p.add_argument(
+        "--bundle",
+        help="a local copy of the approved package (checked against the approved hash)",
+    )
     p.add_argument("--max-seconds", type=float, default=200.0)
     p.add_argument("--out", required=True)
     a = p.parse_args(argv)
@@ -66,17 +69,31 @@ def main(argv=None) -> int:
     race.start()
     tr = pystk2.Track()
     tr.update()
-    nodes, dists, widths, length = tr.path_nodes, tr.path_distance, tr.path_width, float(tr.length)
+    nodes, dists, widths, length = (
+        tr.path_nodes,
+        tr.path_distance,
+        tr.path_width,
+        float(tr.length),
+    )
     st, act = pystk2.WorldState(), pystk2.Action()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     name = REPO_ID.split("/")[-1]
-    mp4, ev_path, prov_path = (out / f"{name}{x}" for x in (".mp4", ".events.jsonl", ".json"))
+    mp4, ev_path, prov_path = (
+        out / f"{name}{x}" for x in (".mp4", ".events.jsonl", ".json")
+    )
     enc = subprocess.Popen(["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
                             "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p",
                             "-movflags", "+faststart", str(mp4)], stdin=subprocess.PIPE)  # fmt: skip
     feats, events, infer_ms, distinct, prev = [], [], [], 0, None
-    probs, steer, confirmed, best, finished, lap_time = [1.0 / len(classes)] * len(classes), 0.0, 0, 0.0, False, None
+    probs, steer, confirmed, best, finished, lap_time = (
+        [1.0 / len(classes)] * len(classes),
+        0.0,
+        0,
+        0.0,
+        False,
+        None,
+    )
     max_frames = int(a.max_seconds * FPS)
     for k in range(max_frames):
         st.update()
@@ -95,7 +112,9 @@ def main(argv=None) -> int:
                 feats.append(model.features(views)[0, 0])
                 del feats[: -kp.FRAMES]
                 window = [feats[0]] * (kp.FRAMES - len(feats)) + feats
-                probs = torch.softmax(model.forward_features(torch.stack(window)[None], maps), 1)[0].tolist()
+                probs = torch.softmax(
+                    model.forward_features(torch.stack(window)[None], maps), 1
+                )[0].tolist()
             infer_ms.append((time.perf_counter() - t0) * 1000)
             steer = kp.STEER_BINS[max(range(len(probs)), key=probs.__getitem__)]
             teacher = pursuit_steer(kart.location, kart.front,
@@ -143,7 +162,14 @@ def main(argv=None) -> int:
     }  # fmt: skip
     prov["distinct_frames_mpdecimate"] = distinct_mpdecimate(mp4)
     prov_path.write_text(json.dumps(prov, indent=2) + "\n")
-    print(json.dumps({k: prov[k] for k in ("lap", "frames", "scored_frames", "right", "inference_ms_p50")}))
+    print(
+        json.dumps(
+            {
+                k: prov[k]
+                for k in ("lap", "frames", "scored_frames", "right", "inference_ms_p50")
+            }
+        )
+    )
     return 0
 
 

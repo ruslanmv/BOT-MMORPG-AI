@@ -72,3 +72,12 @@ keeps more of its own health when it wins (43 % against 24 %).
 Every duel: `docs/naev-results/final.jsonl`. Again: `python devtools/naev/compare.py --net devtools/naev/pilot.json --seeds 9001-9040 --out x.jsonl`
 
 Next: a video with full graphics for the Studio, then one against two (own rule first).
+
+## Filming list (from the AI Video Studio, 2026-12-27; not filmed yet)
+- Duels to film: **9008 without and with practice, same camera** (both destroyed at 13.0 s, then a win at 15.5 s); 9032 with practice (closest
+  win, 16 % health left); 9037 and 9016 with practice; spare: 9022 without practice; 20 s of the game's own pilot against its copy.
+- Each one in full, 3 s before the start and 4 s after the explosion.
+- 1920x1080 (at least 1280x720), real 30 fps, no overlay, both ships visible and large. **Calm camera**: between the ships if possible, no
+  shake, slow or no zoom.
+- Events per picture: time, position and health of both ships, shots, hits, explosion, and the network's three outputs if possible.
+- If a filmed duel ends differently from the scored one, tell the Studio, so the video can say so.
