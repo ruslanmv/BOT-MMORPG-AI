@@ -63,6 +63,10 @@ class World:
             im[(line > 0) & (self.water == 0)] = (110, 160, 160)
         self.im = im
         self.pos = np.array(start if start is not None else (SIZE / 2, SIZE / 2), float)
+        self.start, self.track = (
+            self.pos.copy(),
+            [],
+        )  # the true place after every step (never shown to the explorer)
         self.rocks = [(p, float(s)) for p, s in zip(r.uniform(150, SIZE - 150, (rocks, 2)), r.uniform(4, 11, rocks)) if np.hypot(*(p - self.pos)) > s + 4]  # fmt: skip
         self.cam, self.swim, self.sent = 0.0, False, []
 
@@ -92,6 +96,8 @@ class World:
                 p = self.pos + np.array([math.sin(way), -math.cos(way)]) * SPEED * 0.1
                 if self.free(p) and p.min() > 120 and p.max() < SIZE - 120:
                     self.pos = p
+            if "walk " in k.get("why", ""):
+                self.track.append(self.pos.copy())
             self.t += k["seconds"]
             self.cam = (
                 self.cam + self.r.uniform(-12, 12)
@@ -142,7 +148,14 @@ def run(world: World, out: Path, steps: int = 40, memory=None):
     )
     with mock.patch.dict(sys.modules, {"host": host, "live_record": rec}), mock.patch.object(e, "time", clock), mock.patch("builtins.print", lambda *a, **_: said.append(a[0])):  # fmt: skip
         e.explore(args, cal)
-    return json.loads(said[-1])
+    s = json.loads(said[-1])
+    rows = [json.loads(x) for x in (out / "steps.jsonl").read_text().splitlines()]
+    known = [r for r in rows if r["moved_px"] is not None]
+    if (
+        memory is None and known
+    ):  # where it believed to be at its last sure step, against the true place
+        s["place_error_px"] = round(float(np.hypot(*(np.array(known[-1]["at"]) - (world.track[rows.index(known[-1])] - world.start)))), 1)  # fmt: skip
+    return s
 
 
 def main() -> None:
@@ -158,8 +171,9 @@ def main() -> None:
         with tempfile.TemporaryDirectory() as d:
             s = run(World(w), Path(d), a.steps)
         rows.append(s)
-        print(json.dumps({"world": w, **{k: s[k] for k in ("stopped", "steps", "minutes", "walked_px", "farthest_px", "new_squares", "squares_per_minute", "repeat_share")}}), flush=True)  # fmt: skip
-    print(json.dumps({"worlds": len(rows), **{k: round(float(np.mean([r[k] for r in rows])), 2) for k in ("farthest_px", "new_squares", "squares_per_minute", "repeat_share")}}))  # fmt: skip
+        print(json.dumps({"world": w, **{k: s[k] for k in ("stopped", "steps", "minutes", "walked_px", "farthest_px", "new_squares", "squares_per_minute", "repeat_share", "place_error_px") if k in s}}), flush=True)  # fmt: skip
+    lost = sum("lost" in r["stopped"] for r in rows)
+    print(json.dumps({"worlds": len(rows), "ended_lost": lost, "largest_place_error_px": max(r.get("place_error_px", 0) for r in rows), **{k: round(float(np.mean([r[k] for r in rows if k in r] or [0])), 2) for k in ("farthest_px", "new_squares", "squares_per_minute", "repeat_share", "place_error_px")}}))  # fmt: skip
 
 
 if __name__ == "__main__":

@@ -59,11 +59,26 @@ It finds mistakes in the logic; its numbers are **not** Genshin results. Four mi
    A target that led in circles could also be chosen again at once.
 4. **The gap between two runs counted as walked**, so ground nobody saw looked explored.
 
-Speed in 12 made-up areas is about the same as before (27-29 new squares per run): these fixes protect the map and the targets, they don't make it faster.
+Two improvements after that:
+5. **One unreadable minimap no longer ends the run.** It looks again, then takes one short step back onto ground seen before (never into water), at most three times a run.
+6. **A long walk stays known from its start.** Up to 300 key pictures, thinned evenly, instead of the newest 60; saved at a quarter of the size, exactly the same numbers.
 
-Open question for real recordings: in 5 of 12 made-up areas the run ended as "lost" although the right move had been found, with 7-15 agreeing points
-(14 are needed). The made-up ground has few details, so this may be its fault. Please write down points and agreeing points when a real run is lost.
-Also not changed: only the newest 60 key pictures are kept, so a very long walk forgets where it began.
+**Before and after, on 40 made-up areas not used while working on it (101-140, 40 steps each):**
+
+| | PC branch 1611028 | With all six changes |
+|---|---|---|
+| Ended as "lost" | 14 | 10 |
+| New squares, average | 33.2 | 36.1 |
+| New squares a minute | 12.75 | 12.75 |
+| Largest error of its own place | 1.5 pixels | 2.2 pixels |
+
+12 areas better, 23 the same, 5 slightly worse. The gain comes from the runs that no longer stop early.
+
+**What limits the speed is walking, not choosing:** at 2 minimap pixels a second, 15 new squares a minute is the most possible, and it already gets 12.75. To explore
+faster in the real game, try sprinting on a clear road (watch the stamina), not a cleverer choice of ways.
+
+**Still open:** 10 of 40 made-up runs end as "lost" although the right move was usually found, with too few agreeing points (14 are needed). The made-up ground has few
+details, so this may be its fault. Please write down the points and agreeing points when a real run is lost; only then change that limit.
 
 ## Later: a smart brain through OllaBridge (owner, 2026-12-27)
 The fast loop above needs no AI model: minimap, map, steps, keys and the safety checks run on the PC and cost nothing.

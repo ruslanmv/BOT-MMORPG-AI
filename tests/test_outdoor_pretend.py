@@ -87,3 +87,57 @@ def test_the_gap_between_two_runs_is_not_counted_as_walked(tmp_path):
     assert np.linalg.norm(end - b) > 20 and longest < 20, (
         "a jump from the end of run 1 to the start of run 2 is stored as a walk"
     )
+
+
+def test_one_unreadable_minimap_does_not_end_the_run(tmp_path, monkeypatch):
+    """The picture after step 4 cannot be matched. The explorer looks again, or goes one step back, and carries on."""
+    real, n = memory.Localizer.locate, []
+
+    def locate(self, seen, *a, **k):
+        n.append(1)
+        return None if len(n) in (4, 5) else real(self, seen, *a, **k)
+
+    monkeypatch.setattr(memory.Localizer, "locate", locate)
+    w = pretend.World(1)
+    start = w.pos.copy()
+    s = pretend.run(w, tmp_path / "o", steps=12)
+    assert s["stopped"] == "all steps done", s["stopped"]
+    at = np.array(_rows(tmp_path / "o")[-1]["at"])
+    assert np.linalg.norm((w.pos - start) - at) < 4  # and it still knows where it is
+
+
+def test_really_lost_still_stops(tmp_path, monkeypatch):
+    real, n = memory.Localizer.locate, []
+
+    def locate(self, seen, *a, **k):
+        n.append(1)
+        return None if len(n) >= 4 else real(self, seen, *a, **k)
+
+    monkeypatch.setattr(memory.Localizer, "locate", locate)
+    s = pretend.run(pretend.World(1), tmp_path / "o", steps=12)
+    assert "lost" in s["stopped"] and s["steps"] <= 5
+
+
+def test_a_long_walk_does_not_forget_where_it_began():
+    import register as rg
+
+    loc = memory.Localizer(rg.Look(np.zeros((0, 2), np.float32), None))
+    for i in range(1, 700):
+        loc._keep(rg.Look(np.zeros((0, 2), np.float32), None), np.array([7.0 * i, 0.0]))
+    at = np.array([k[1][0] for k in loc.keys])
+    assert len(loc.keys) <= loc.most and at.min() == 0 and at.max() == 7.0 * 699
+    assert (
+        np.diff(np.sort(at)).max() <= 7.0 * 8
+    )  # thinned evenly: no long piece without a picture
+
+
+def test_saved_pictures_are_small_and_exact(tmp_path):
+    import register as rg
+
+    w = pretend.World(1)
+    look = rg.look(w.crop())
+    memory.Localizer(look).save(tmp_path / "m.npz")
+    back = memory.Localizer.load(tmp_path / "m.npz").keys[0][0]
+    assert np.array_equal(back.des, look.des) and back.des.dtype == np.float32
+    with np.load(tmp_path / "m.npz", allow_pickle=False) as z:
+        assert z["des"].dtype == np.uint8
