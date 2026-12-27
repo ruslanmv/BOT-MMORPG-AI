@@ -19,12 +19,14 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+import replay  # noqa: E402
 import synth  # noqa: E402
 
 NEAR_M, LONGER, WINDOW_S = 8.0, 0.10, 5.0
 RESOLVABLE = ("same_road", "other_road", "twin_mist", "bridge_clear")
 AMBIGUOUS = ("bridge_mist", "twin_blind")
 STRATEGIES = ("freeze", "continuous", "temporary")
+NO_ROUTE = "no walked way from here to the goal"
 
 
 def wilson(k: int, n: int, z: float = 1.96) -> list:
@@ -159,8 +161,11 @@ def score_one(r: dict, ans: dict, truth: Truth) -> dict:
         out["first"] = {"after_s": round(first["t"] - clock, 2), "place_off_m": round(dist, 1), "level": first["level"],
                         "level_ok": first["level"] == ans["level"], "way_ok": bool(way_ok)}  # fmt: skip
         out["first"]["correct"] = bool(dist <= NEAR_M and first["level"] == ans["level"] and way_ok and first["t"] - clock <= WINDOW_S)  # fmt: skip
-    silent = [d["why"] for d in after if not d["advice"] and d["why"]]
+    silent = [d["why"] for d in after if not d["advice"] and d.get("why")]
     out["why_silent"] = max(set(silent), key=silent.count) if silent else ""
+    # Gate 5 asks how the trial ended, which may differ from the most frequent silence.
+    out["end_reason"] = after[-1].get("why") if after else None
+    out.update(code=r.get("code"), config=r.get("config"))
     if ans["group"] in RESOLVABLE:
         out["correct"] = bool(first and out["first"]["correct"])
         out["recover_s"] = out["first"]["after_s"] if first else None
@@ -225,8 +230,24 @@ def wrong_table(rows: list) -> str:
     return "\n".join(out) + "\n"
 
 
+def sweep_gate(rows: list) -> dict:
+    """Round 2, gate 5. Only a complete frozen temporary sweep can earn a verdict."""
+    expected = {(a, g, k, replay.SWEEP_S[k]) for a, g, k in replay.sweep_plan()}
+    trials = [r for r in rows if r["strategy"] == "temporary"]
+    keys = {(r["area"], r["group"], r["k"], r["fight_s"]) for r in trials}
+    if keys != expected or len(trials) != len(expected):
+        return {"passed": None, "reason": "need each round 2 trial exactly once"}
+    frozen = json.loads((HERE / "frozen.json").read_text())
+    if any(r.get(k) != frozen[k] for r in trials for k in ("code", "config")):
+        return {"passed": None, "reason": "code or config differs from the freeze"}
+    if any(r.get("end_reason") is None for r in trials):
+        return {"passed": None, "reason": "missing a post-fight decision"}
+    gaps = sum(r["end_reason"] == NO_ROUTE for r in trials)
+    return {"passed": gaps == 0, "no_route": gaps, "trials": len(trials)}
+
+
 def sweep_table(rows: list) -> str:
-    """The fight-length sweep: per length and strategy. No gate."""
+    """The fight-length sweep, per length and strategy."""
     out = [
         "| fight | strategy | correct | confident wrong | false links | median time to recover |",
         "|---|---|---|---|---|---|",
@@ -294,7 +315,7 @@ def main(argv=None) -> int:
     ap.add_argument(
         "--sweep",
         action="store_true",
-        help="the fight-length sweep: a table per length, no gates",
+        help="the fight-length sweep and round 2 gate 5",
     )
     a = ap.parse_args(argv)
     trials = [
@@ -311,8 +332,16 @@ def main(argv=None) -> int:
         )
     (a.folder / "scored.jsonl").write_text("".join(json.dumps(x) + "\n" for x in rows))
     if a.sweep:
-        (a.folder / "table.md").write_text(sweep_table(rows))
-        print(sweep_table(rows))
+        gate = sweep_gate(rows)
+        (a.folder / "results.json").write_text(json.dumps({"gate_5": gate}, indent=1))
+        if gate["passed"] is None:
+            verdict = f"no verdict ({gate['reason']})"
+        else:
+            status = "PASS" if gate["passed"] else "FAIL"
+            verdict = f"{status} ({gate['no_route']}/{gate['trials']} ended with no walked way)"
+        text = sweep_table(rows) + f"\nRound 2 gate 5 (temporary) - {verdict}\n"
+        (a.folder / "table.md").write_text(text)
+        print(text)
         return 0
     res = summary(rows)
     res["map_fit_m"] = {str(k): round(v.fit_m, 2) for k, v in truths.items()}

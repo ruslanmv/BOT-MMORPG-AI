@@ -52,11 +52,24 @@ class World(pretend.World):
 
 
 FULL = np.full((10, 200, 3), (60, 230, 150), np.uint8)
-LOW = np.full((10, 200, 3), (60, 60, 230), np.uint8)  # the bar turns red
+GONE = np.full((10, 200, 3), (60, 60, 60), np.uint8)  # no bar to be seen
+LOW = GONE.copy()
+LOW[:, :50] = (60, 60, 230)  # a quarter left: the bar is short and red
+FLASH = np.full((10, 200, 3), (60, 60, 230), np.uint8)  # an implausibly solid red box
 
 
 def _run(
-    tmp_path, seed, seconds, memory=None, start=None, blank=(), hurt=(), red=(), **more
+    tmp_path,
+    seed,
+    seconds,
+    memory=None,
+    start=None,
+    blank=(),
+    hurt=(),
+    red=(),
+    gone=(),
+    red_box=FLASH,
+    **more,
 ):
     w = World(seed, start=start)
     looks = [0]
@@ -73,7 +86,9 @@ def _run(
 
     cal = types.SimpleNamespace(
         crop=crop,
-        boxes=lambda _f: {"health": LOW if looks[0] in red else FULL},
+        boxes=lambda _f: {
+            "health": GONE if looks[0] in gone else red_box if looks[0] in red else FULL
+        },
         layout=None,
     )
     a = types.SimpleNamespace(memory=memory, out=tmp_path, seconds=seconds, **more)
@@ -263,13 +278,56 @@ def test_looks_for_the_chest_detector_are_kept_only_when_asked_for(
 def test_a_health_bar_that_stays_unreadable_ends_the_run_without_fighting_switched_on(
     tmp_path,
 ):
-    """2026-12-27: survival mode only watches while fighting is off, so nothing stopped the run with a red bar."""
-    w, s = _run(tmp_path, 1, 20, red=(20,))
+    """2026-12-27: survival mode only watches while fighting is off, so nothing stopped the run without a readable bar."""
+    w, s = _run(tmp_path, 1, 20, gone=(20,))
     assert s["stopped"] == "time is up"  # one flash is not low health
     (tmp_path / "b").mkdir()
-    w, s = _run(tmp_path / "b", 1, 20, red=range(20, 999))
+    w, s = _run(tmp_path / "b", 1, 20, gone=range(20, 999))
     assert s["stopped"] == "health cannot be read" and w.held == ()
     assert s["minutes"] < 0.3
+
+
+def test_a_short_red_bar_stops_the_run_as_low_health(tmp_path):
+    w, s = _run(tmp_path, 1, 20, red=range(20, 999), red_box=LOW)
+    assert "health is low" in s["stopped"] or "health went down" in s["stopped"]
+    assert w.held == () and s["minutes"] < 0.3
+
+
+def test_missing_bar_and_changed_hud_never_trigger_rock_escape(tmp_path):
+    # Lose both after the first frame. Even the obstacle labels must stay clean.
+    seen = []
+    tries = types.SimpleNamespace(
+        drop=lambda: seen.append("drop"),
+        look=lambda *a, **k: seen.append("look"),
+    )
+    hidden = range(2, 100)
+    w, s = _run(
+        tmp_path,
+        1,
+        8,
+        hurt=hidden,
+        red=hidden,
+        red_box=np.zeros_like(FULL),
+        tries=tries,
+    )
+    assert s["stopped"] == "health cannot be read"
+    assert w.sent and all(act == "drive" and not k["keys"] for act, k in w.sent)
+    assert seen and set(seen) == {"drop"}
+
+
+def test_a_partial_red_bar_stops_the_walk(tmp_path):
+    low = np.zeros_like(FLASH)
+    low[:, :40] = FLASH[:, :40]
+    w, s = _run(tmp_path, 1, 5, red=range(2, 100), red_box=low)
+    assert s["stopped"].startswith("health is low (0.2)") and not w.held
+
+
+def test_missing_bar_during_rock_escape_prevents_the_next_hold(tmp_path):
+    # Two climbing frames, then the bar vanishes after letting go of the rock.
+    w, s = _run(tmp_path, 1, 8, hurt=range(2, 100), red=range(4, 100))
+    assert s["stopped"] == "health cannot be read"
+    assert [act for act, _ in w.sent if act != "drive"] == ["key"]
+    assert not w.held
 
 
 def test_nothing_new_with_a_road_in_sight_means_following_the_road_first(
@@ -373,3 +431,75 @@ def test_the_way_eyes_only_watch_until_their_test_has_passed(tmp_path, checked):
     got = s["way_eyes"]
     assert got["asked"] == got["closed"] > 0
     assert got["only_watching"] is not checked and (got["used"] > 0) is checked
+
+
+class Hunted:
+    """One enemy that hits when close and follows as far as its leash. Its bar is seen only in front of the camera."""
+
+    def __init__(self, w, at_s=6.0, speed=0.6, leash=14.0):
+        self.w, self.at_s, self.speed, self.leash = w, at_s, speed, leash
+        self.hp, self.at, self.home, self.next = 1.0, None, None, 0.0
+
+    def tick(self):
+        w = self.w
+        if self.at is None and w.t > self.at_s:
+            self.at = w.pos + np.array([3.0, 0.0])
+            self.home, self.last, self.next = self.at.copy(), w.t, w.t
+        if self.at is None:
+            return
+        d, dt = w.pos - self.at, w.t - self.last
+        self.last = w.t
+        far = np.hypot(*d)
+        if far > 2.5 and np.hypot(*(w.pos - self.home)) < self.leash:
+            self.at = self.at + d / far * min(far, self.speed * pretend.SPEED * dt)
+        if far < 4.0 and w.t >= self.next:
+            self.hp, self.next = self.hp - 0.1, w.t + 1.5
+
+    def bars(self):
+        if self.at is None:
+            return []
+        d = self.at - self.w.pos
+        turn = (math.degrees(math.atan2(d[0], -d[1])) - self.w.cam + 180) % 360 - 180
+        if abs(turn) > 38 or np.hypot(*d) > 25:
+            return []
+        x = 0.5 + turn / 80
+        return [(x - 0.02, 0.3, x + 0.02, 0.31)]
+
+
+def _hunted(tmp_path, monkeypatch, seed, **kw):
+    w = World(seed)
+    foe = Hunted(w, **kw)
+
+    def latest(fresh=True, timeout=3.0):
+        w.go(0.1)
+        foe.tick()
+        full = np.zeros((1080, 1920, 3), np.uint8)
+        full[930:1070, 1660:1900] = 0 if w.swim else PLAIN
+        return full
+
+    def bar(_f):
+        b = GONE.copy()
+        b[:, : max(1, round(200 * foe.hp))] = FULL[0, 0] if foe.hp > 0.3 else LOW[0, 0]
+        return {"health": b}
+
+    monkeypatch.setattr(de.live.healthbar, "find", lambda full: foe.bars())
+    cal = types.SimpleNamespace(crop=w.crop, boxes=bar, layout=None)
+    a = types.SimpleNamespace(memory=None, out=tmp_path, seconds=40)
+    s = de.run(a, cal, w.send, types.SimpleNamespace(latest=latest), clock=lambda: w.t, sleep=w.go)  # fmt: skip
+    return w, foe, s
+
+
+@pytest.mark.parametrize("seed", [2, 3, 6])
+def test_hit_while_fighting_is_off_it_walks_away_and_never_attacks(
+    tmp_path, monkeypatch, seed
+):
+    w, foe, s = _hunted(tmp_path, monkeypatch, seed)
+    assert "health went down" in s["stopped"] and "walked away" in s["stopped"]
+    assert np.hypot(*(foe.at - w.pos)) > 4.0 and w.held == () and not w.swim
+    assert {act for act, _ in w.sent} <= {"drive", "hold", "key"}  # no click
+    assert all(k["name"] == "x" for act, k in w.sent if act == "key")
+    left = foe.hp
+    for _ in range(100):  # ten seconds later still nobody hits it
+        w.go(0.1)
+        foe.tick()
+    assert foe.hp == left

@@ -150,7 +150,7 @@ Which of our other games help here, and the plan for an enemy detector: `docs/ge
 
 ## Teleport to a new area (2026-12-27)
 
-`teleport.py`, switch `teleport` in `game_explore` (`--teleport`): after 150 s with nothing new (roads and old trails tried
+`teleport.py`, switch `teleport` in `game_explore` (`--teleport`): after 90 s with nothing new (roads and old trails tried
 first), the explorer opens the big map (M), picks an unlocked waypoint (blue diamond) far from the areas explored before,
 clicks it, checks that a "Teleport Waypoint" panel opened, presses F and waits for the walking screen. Any failed check:
 Escape until the walking screen is back (one at a time: a second one would open the game's menu), no teleport; if it does not come back, the
@@ -159,3 +159,11 @@ after a jump, start it again to explore there. The map icons it compares with ar
 `.dev-data/game_sessions/map_icons` (make them again from a picture of the open map and of a waypoint's panel).
 Live: one jump from the Starfell Lake beach to the Brightcrown waypoint, every check passed; first run there 4.5 new squares
 a minute, stopped by rocks after 4.6 minutes.
+
+## Rocks and the walking screen (2026-12-27)
+
+Most "could not leave the rocks" stops were not rocks: the walking screen is recognised by the skill corner, which changes
+with cooldowns and with the character in front, so a finished escape looked like climbing. `explore_live.Hud` learns the
+corner while walking is surely going on (two alike looks in a row; the first look is always kept). A red (low) health bar is read as low health, not as "not seen". Live after both
+fixes: 7 minutes, 11 rock escapes all located again, no stop; then an automatic teleport; the next area 73 new squares in
+4.6 minutes (15.8 a minute), stopped correctly when an enemy took a third of the health.

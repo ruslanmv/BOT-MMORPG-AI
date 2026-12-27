@@ -14,7 +14,7 @@ The owner asked for this on 2026-12-27, so that no two sessions build the same t
 | Work | Owner | State | Branch or commit |
 |---|---|---|---|
 | Walking explorer, safety, compass use, keys, helper, calibration, merging | BOT | working | `feature/outdoor-walk`, PR 421 and 422 |
-| Route after a long fight, scored test on areas 9001-9010 | BOT | **done 2026-12-27: 20 of 20 right, no false roads; the claim "helps more than the simple way" failed; longer fights 32 of 40, map gaps are the main weakness ([result](outdoor-map-results/README.md))** | `feature/outdoor-trails` |
+| Route after a long fight, scored test on areas 9001-9010 | BOT | **done 2026-12-27, two rounds: 20 of 20 right twice, no false roads; long fights 37 of 40 after the map gaps were closed (32 before); left: 8-minute fights in mist; the claim "helps more than the simple way" failed twice ([result](outdoor-map-results/README.md))** | `feature/outdoor-trails` |
 | Live runs, numbers from them, private pictures | PC | waits for the owner's calibration check | `codex/outdoor-map-real` |
 | Pretend world and comparisons | Studio | working | `outdoor-map-review` |
 | **Obstacle detector 1: free labels from the walk, checker** | **Studio** | **done and tested in the pretend world, 2026-12-27** | `outdoor-map-review`, folder `devtools/outdoor_obstacles/` |
@@ -26,6 +26,7 @@ The owner asked for this on 2026-12-27, so that no two sessions build the same t
 | Enemy detector 2: check the bar settings on 100 pictures, collect and mark pictures from 8 places, train on the GPU | PC | proposed, after a safe live run | stays on the PC, how: `devtools/enemy_eyes/README.md` |
 | **Survival mode: judge the risk; avoid, get away, or fight** | **BOT** | **built into the walking explorer; watches only until the bar check has passed and `--fight` is given** | design in [genshin-survival-mode.md](genshin-survival-mode.md), folder `devtools/survival/` |
 | Picking up drops and herbs: see the F panel, sort examples, later press F on items only | PC | collects panel pictures; opens chests (`--chests`) and picks up items (`--items`) only after a passed `prompts.py check` | [AUTOLOOT.md](../devtools/outdoor_map/AUTOLOOT.md) |
+| **Hit while fighting is off: walk away, then end the run** | **BOT** | **built 2026-12-27, made-up chases 20 of 20; never tried in the game** | `feature/walk-away`, `devtools/survival/leave.py` |
 | Healing with the team's healer | PC (built), BOT (safety) | worked once in the game (34% to 75%) | `--healer`, in `devtools/survival/live.py` |
 | Survival mode, watching only: write down what it would do in 50 real meetings | PC | proposed, after enemy detector 2 | stays on the PC |
 | **Loot finder: what exists, where, when it is back; private spots; when a chest may be opened** | **Studio** | **built and tested 2026-12-27, not connected to the game** | `outdoor-map-review`, folder [`devtools/genshin_finder/`](../devtools/genshin_finder/README.md) |
@@ -47,4 +48,4 @@ The owner asked for this on 2026-12-27, so that no two sessions build the same t
 | Studio | `devtools/outdoor_map/pretend.py`, `tests/test_outdoor_pretend.py`, `devtools/outdoor_obstacles/`, `tests/test_outdoor_obstacles.py`, `devtools/genshin_finder/`, `tests/test_genshin_finder.py`, `tests/test_genshin_names.py`, `devtools/chest_eyes/`, `tests/test_chest_eyes.py` |
 | PC | what it is asked to do live; changes to code go through BOT |
 
-**Areas of the pretend world:** 1-240, 241-361 and 401-510 are used up for tuning. 9001-9010 and 9101-9105 were opened in round 1. 9201-9210 and 9301-9305 belong to the BOT session's round 2: do not open them.
+**Areas of the pretend world:** 1-240, 241-361 and 401-510 are used up for tuning. 9001-9010 and 9101-9105 were opened in round 1. 9201-9210 and 9301-9305 were opened in round 2: practice only from now on.

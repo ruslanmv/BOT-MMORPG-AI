@@ -207,9 +207,12 @@ def frontier(crop, pos, visited, avoid=(), rings=(45, 60, 75), far_first=False):
     return best[1]
 
 
+DIGIT_GAP = 0.03  # of the bar's width: one stroke of a digit with its outline
+
+
 def health(full, cal):
     box = cal.boxes(full).get("health")
-    if box is None or box.size == 0:
+    if box is None or box.size == 0 or box.shape[0] < 3:
         return None
     hsv = cv2.cvtColor(box, cv2.COLOR_BGR2HSV)
     lime = (
@@ -225,10 +228,36 @@ def health(full, cal):
         & (hsv[..., 1] > 70)
         & (hsv[..., 2] > 140)
     )
-    cols = np.flatnonzero((lime | red)[[1, 2, -3, -2]].any(0))
-    # No green at all means the bar was not seen (a menu, the first picture of a stream, a flash), not empty health:
-    # unknown stays unknown (2026-12-27: a 0 read this way stopped a run at once while the character had 70%).
-    return round((cols.max() + 1) / box.shape[1], 3) if len(cols) else None
+    # Read a left-aligned strip above/below the digits. A detached mark at
+    # the far end used to turn a nearly empty bar into a full one.
+    # White digits are printed on the bar and cut it. A gap is bridged when it is as narrow as a stroke or full of digits; when
+    # much more green or red lies behind any other gap, the reading is unknown, never a number that would hide a loss later.
+    width = box.shape[1]
+    bridge = max(2, round(DIGIT_GAP * width))
+    white = ((hsv[..., 1] < 60) & (hsv[..., 2] > 190)).any(0).astype(np.uint8)
+    digits = cv2.dilate(white[None], np.ones((1, bridge | 1), np.uint8))[0] > 0
+    for mask, limit, more in ((red, 1 / 3, lime | red), (lime, 1.0, lime)):
+        cols = np.flatnonzero(mask[[1, 2, -3, -2]].any(0))
+        if not len(cols) or cols[0] > max(2, width // 50):
+            continue
+        gaps = [
+            i
+            for i in np.flatnonzero(np.diff(cols) > bridge + 1)
+            if not digits[cols[i] + 1 : cols[i + 1]].all()
+        ]
+        end = int(gaps[0]) if len(gaps) else len(cols) - 1
+        # a lonely speck right behind the digits is a mark, not the end of the bar
+        wide = np.flatnonzero(np.diff(cols[: end + 1]) > bridge + 1)
+        if len(wide) and end - wide[-1] <= bridge:
+            end = int(wide[-1])
+        if end == 0:
+            continue
+        share = (int(cols[end]) + 1) / width
+        if np.count_nonzero((more[[1, 2, -3, -2]].any(0))[cols[end] + 1 :]) > 0.1 * width:  # fmt: skip
+            return None
+        # A red flash across the entire box cannot establish good health.
+        return round(share, 3) if share <= limit else None
+    return None
 
 
 def first_health(stream, cal, full, looks: int = 5, sleep=time.sleep):
@@ -249,6 +278,22 @@ def switched_by_itself(before, now, jump=0.2) -> bool:
     return before is not None and now is not None and now > before + jump
 
 
+HEALTH_FLOOR = 0.3
+
+
+def recovery_stop(before, hp) -> str:
+    """Recheck each new frame before trying another movement during recovery."""
+    if hp is None:
+        return "health cannot be read"
+    if hp < HEALTH_FLOOR:
+        return f"health is low ({hp}): heal before exploring on"
+    if hp < before - 0.05:
+        return f"health went down ({before} -> {hp}): an enemy?"
+    if switched_by_itself(before, hp):
+        return "health jumped up without healing: possible character switch"
+    return ""
+
+
 def normal(full, ref) -> float:
     """How much the corner with the skill keys looks like plain walking (1 = the same)."""
     h, w = full.shape[:2]
@@ -257,6 +302,46 @@ def normal(full, ref) -> float:
         cv2.COLOR_BGR2GRAY,
     )
     return float(cv2.matchTemplate(a, ref, cv2.TM_CCOEFF_NORMED).max())
+
+
+class Hud:
+    """The walking screen's skill corner, as it looked while the character was surely walking. The corner changes with
+    skill cooldowns and with the character in front (2026-12-27: after a heal Barbara's greyed-out skills made a finished
+    rock escape look like climbing, and the run stopped). So every look taken while walking is surely going on is learned,
+    and a picture counts as walking when it is like any of the last few learned looks."""
+
+    def __init__(self, first_ref, keep: int = 8):
+        self.refs, self.keep, self.maybe = [first_ref], keep, None
+
+    @staticmethod
+    def corner(full):
+        h, w = full.shape[:2]
+        return cv2.cvtColor(
+            full[int(h * 0.88) : int(h * 0.97), int(w * 0.88) : int(w * 0.97)],
+            cv2.COLOR_BGR2GRAY,
+        )
+
+    def score(self, full) -> float:
+        return max(normal(full, r) for r in self.refs)
+
+    def learn(self, full) -> None:
+        """Two alike looks in a row: a half-faded picture on the way to climbing or swimming must not count as walking later.
+        The first look is always kept."""
+        c, before = self.corner(full), self.maybe
+        self.maybe = c
+
+        def alike(r):
+            return float(cv2.matchTemplate(c, r, cv2.TM_CCOEFF_NORMED).max())
+
+        if before is None or c.std() < 5 or alike(before) < 0.9:
+            return
+        if max(alike(r) for r in self.refs) < 0.95:
+            self.refs = [self.refs[0]] + (self.refs[1:] + [c])[1 - self.keep :]
+
+
+def like_walking(full, ref) -> float:
+    """``ref``: one picture of the corner, or the ``Hud`` that learns."""
+    return ref.score(full) if isinstance(ref, Hud) else normal(full, ref)
 
 
 def heading(crop) -> int:
@@ -440,11 +525,9 @@ class Guard:
         now = ""
         if hp is not None and self.hp0 and hp < self.hp0 - 0.05:
             now = "health went down"
-        elif (
-            hp is None and self.hp0
-        ):  # the bar turns red when little is left: unreadable is a warning, not "fine"
+        elif hp is None and self.hp0:
             now = "health cannot be read"
-        elif self.ref is not None and normal(full, self.ref) < 0.55:
+        elif self.ref is not None and like_walking(full, self.ref) < 0.55:
             now = "not walking any more"
         sure, self.bad = bool(now) and now == self.bad, now
         return now if sure else ""
@@ -517,6 +600,9 @@ def explore(a, cal) -> int:
         raise SystemExit(
             "the health bar cannot be read: heal, or check the calibration, then start again"
         )
+    if hp0 < HEALTH_FLOOR:
+        stream.close()
+        raise SystemExit(recovery_stop(hp0, hp0))
     cov, loops, walls = memory.Coverage(), memory.Loops(), detect.Blocked()
     loc, mem, visited, history, starts, known = open_map(a.memory, first, cov, walls)
     start_cells = len(cov.cells)
@@ -581,6 +667,9 @@ def explore(a, cal) -> int:
         before, full = full, stream.latest()
         t1 = time.perf_counter()
         hp, ok = health(full, cal), normal(full, ref)
+        if hp is None:  # wait out one flash without walking
+            full = stream.latest()
+            hp, ok = health(full, cal), normal(full, ref)
         at = loc.locate(rg.look(cal.crop(full)))
         moved = went = None
         if at is not None:
@@ -620,6 +709,9 @@ def explore(a, cal) -> int:
         with log.open("a") as f:
             f.write(json.dumps(row) + "\n")
         print(json.dumps(row), flush=True)
+        if alarm := recovery_stop(hp0, hp):
+            why_stop = alarm
+            break
         if at is None and ok >= 0.55 and lost_steps < 3:
             # one bad picture is not the end (2026-12-27): look again; then one short step back onto ground seen before
             lost_steps += 1
@@ -635,19 +727,22 @@ def explore(a, cal) -> int:
                         break
                 time.sleep(0.4)
                 full = stream.latest()
+                if alarm := recovery_stop(hp0, health(full, cal)):
+                    break
                 if normal(full, ref) < 0.55:
                     break
                 at = loc.locate(rg.look(cal.crop(full)), wide=back)
                 if at is not None:
                     break
             recoveries.append(at is not None)
+            if alarm:
+                why_stop = alarm
+                break
             if at is not None:
                 cov.walk(pos, at)
                 pos = at
                 visited.append(pos.copy())
-                hp = health(full, cal)
-                if hp is not None and (not hp0 or hp >= hp0 - 0.05):
-                    continue
+                continue
         if at is None:
             why_stop = "the minimap could not be matched: lost"
             break
@@ -662,7 +757,10 @@ def explore(a, cal) -> int:
             for _ in range(3):
                 send("key", name="x", why="explore: let go (climbing?)")
                 time.sleep(1.0)
-                crop = cal.crop(stream.latest())
+                full = stream.latest()
+                if alarm := recovery_stop(hp0, health(full, cal)):
+                    break
+                crop = cal.crop(full)
                 out = escape_way(crop, tried)
                 tried.append(out)
                 send("hold", keys=WAYS[round(((out - heading(crop) - compass.fix()) % 360) / 45) * 45 % 360], seconds=1.2,
@@ -670,12 +768,17 @@ def explore(a, cal) -> int:
                      watch=Guard(stream, cal, out, None, hp0))  # fmt: skip
                 time.sleep(0.4)
                 full = stream.latest()
+                if alarm := recovery_stop(hp0, health(full, cal)):
+                    break
                 if normal(full, ref) >= 0.55:
                     left = True
                     break
             if not left:
-                send("key", name="x", why="explore: let go (climbing?)")
                 recoveries.append(False)
+                if alarm:
+                    why_stop = alarm
+                    break
+                send("key", name="x", why="explore: let go (climbing?)")
                 why_stop = "could not leave the rocks in three tries (or swimming, a menu, a fight)"
                 break
             at = loc.locate(rg.look(cal.crop(full)))
@@ -702,14 +805,6 @@ def explore(a, cal) -> int:
                     0,
                 )
             continue
-        if (
-            hp is None and health(stream.latest(), cal) is None
-        ):  # twice: not only one flash
-            why_stop = "health cannot be read"
-            break
-        if hp is not None and hp0 and hp < hp0 - 0.05:
-            why_stop = f"health went down ({hp0} -> {hp}): an enemy?"
-            break
     stream.close(a.out / "recording", layout=cal.layout)
     save_map(mem, loc, visited, history, starts, walls)
     s = memory.summary(

@@ -1,22 +1,58 @@
 # Claude Code handoff — finding the route after combat
 
-**Status** · Design only. Start with replay of saved observations from one area.
-The [engineering plan](plan.md) covers the Genshin Impact use case, recording
-schedule, comparison methods and proposed acceptance tests.
+The replay tools are implemented. The [first synthetic results](../../docs/outdoor-map-results/README.md)
+and [evaluation rules](protocol.md) are separate from the [PC observations](LIVE.md).
+The [engineering plan](plan.md) records the original design.
 
 ## Start here
 
-Paste this assignment into Claude Code in a checkout containing this handoff.
+Paste this into Claude Code in a checkout of this PR.
 
-> Read `AGENTS.md`, `CLAUDE.md` and `devtools/outdoor_map/plan.md`. Check the
-> current branch against `origin/ultimate`. Preserve the working tree and use a
-> separate feature branch for implementation. Implement milestones 1–3 as a
-> local replay tool in `devtools/outdoor_map/`. Write the evaluation protocol
-> and fixtures first. Compare all three strategies on identical observations.
-> Include a successful route recovery and a case where refusing to guess is
-> correct. Return the commands, changed files, test output, comparison table,
-> failures and missing evidence. Keep real player data local. Do not send game
-> input, change permissions, train a model or edit the frozen Luanti explorer.
+> Review the diff against the latest `origin/ultimate`. Read `AGENTS.md`, `CLAUDE.md`
+> and `devtools/outdoor_map/protocol.md`. Reproduce the safety failures on the
+> base with synthetic fixtures, then check the fixes on this branch. Test a
+> hidden health bar during a rock escape, a stray pixel beside a low red bar,
+> and 49 versus 50 distinct reviewed encounters. Check that the long-fight
+> scorer distinguishes a missing route from a deliberate refusal to guess.
+> Report findings by severity with file, line, reproduction and smallest fix.
+> Keep changes on a separate branch. No live input, private media, calibration
+> confirmation, new final run or merge as part of this review.
+
+```bash
+python -m pytest -q tests/test_outdoor_drive.py tests/test_outdoor_explore.py tests/test_outdoor_pretend.py tests/test_outdoor_map.py tests/test_survival.py tests/test_game_session_tools.py
+```
+
+### What to check next
+
+1. **Explorer session.** Use the [first long-fight results](../../docs/outdoor-map-results/README.md)
+   as the baseline. Of 40 synthetic trials, 32 recovered in round 1 and 37 in round 2
+   (other areas; gate 5 passed, 0 of 40 without a walked way; three stayed silent
+   after 8 minutes in mist). To score such output again,
+   use `python devtools/outdoor_map/score.py <existing-sweep-folder> --sweep`
+   on the existing output. Keep the table by duration, wrong advice, false links
+   and recovery times. Gate 5 checks only the last decision for a missing walked
+   route. Passing it alone cannot establish successful recovery. Check
+   `results.json` for `gate_5.passed`. A null value means no verdict.
+2. **PC session only.** Check the overlay at the current resolution and input mode.
+   The circle should follow the minimap rim and the box should span the health bar
+   from empty to full. Only the owner confirms the overlay in [the PC guide](LIVE.md).
+   Compare the new reader with visible health numbers on normal, low, flashing and
+   hidden bars. The red cutoff of one third is provisional. For rocks, record the
+   stop reason, last reliable position, attempted exit and whether the bar vanished.
+   Reproduce the failure on a made-up map before changing how escape works.
+3. **Video session.** Check [PR #433](https://github.com/ruslanmv/BOT-MMORPG-AI/pull/433)
+   before relying on connector capture. Use the [obstacle checker](../outdoor_obstacles/check.py)
+   locally. Aim for 1,000 pictures across five places, including 200 non-open cases.
+   Check mislabeled menus and water. Keep entire areas apart for training and testing.
+   Report separate Luanti and PC results. Share counts only. Keep the screenshots,
+   trained weights and reviews on the PC.
+4. **Before enabling more actions.** Follow the [50-encounter review](../../docs/genshin-survival-mode.md#how-the-pc-session-records-meeting-reviews).
+   Check [chests and items](AUTOLOOT.md) separately, with one change per review.
+   An account can be banned for automation. Use private recordings for validation.
+5. **All sessions.** Use a separate branch per session. Fetch `ultimate` before
+   review, reconcile changes and rerun affected tests. Send PRs to `ultimate`.
+   Leave merging to the designated maintainer. Consider requiring PRs and CI in
+   the GitHub branch rules.
 
 ## What the first implementation should demonstrate
 

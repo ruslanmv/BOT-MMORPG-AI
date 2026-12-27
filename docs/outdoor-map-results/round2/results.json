@@ -1,0 +1,176 @@
+{
+ "freeze": {
+  "resolvable": [
+   15,
+   20
+  ],
+  "resolvable_ci95": [
+   0.531,
+   0.888
+  ],
+  "long_fights": [
+   11,
+   16
+  ],
+  "ambiguous_silent": [
+   10,
+   10
+  ],
+  "false_links": 0,
+  "trials_with_false_links": 0,
+  "trials": 40,
+  "recover_s_median": 0.8,
+  "groups": {
+   "same_road": [
+    5,
+    5
+   ],
+   "other_road": [
+    5,
+    5
+   ],
+   "twin_mist": [
+    0,
+    5
+   ],
+   "bridge_clear": [
+    5,
+    5
+   ],
+   "bridge_mist": [
+    5,
+    5
+   ],
+   "twin_blind": [
+    5,
+    5
+   ],
+   "teleport": [
+    10,
+    10
+   ]
+  }
+ },
+ "continuous": {
+  "resolvable": [
+   20,
+   20
+  ],
+  "resolvable_ci95": [
+   0.839,
+   1.0
+  ],
+  "long_fights": [
+   16,
+   16
+  ],
+  "ambiguous_silent": [
+   10,
+   10
+  ],
+  "false_links": 957,
+  "trials_with_false_links": 37,
+  "trials": 40,
+  "recover_s_median": 0.8,
+  "groups": {
+   "same_road": [
+    5,
+    5
+   ],
+   "other_road": [
+    5,
+    5
+   ],
+   "twin_mist": [
+    5,
+    5
+   ],
+   "bridge_clear": [
+    5,
+    5
+   ],
+   "bridge_mist": [
+    5,
+    5
+   ],
+   "twin_blind": [
+    5,
+    5
+   ],
+   "teleport": [
+    0,
+    10
+   ]
+  }
+ },
+ "temporary": {
+  "resolvable": [
+   20,
+   20
+  ],
+  "resolvable_ci95": [
+   0.839,
+   1.0
+  ],
+  "long_fights": [
+   16,
+   16
+  ],
+  "ambiguous_silent": [
+   10,
+   10
+  ],
+  "false_links": 0,
+  "trials_with_false_links": 0,
+  "trials": 40,
+  "recover_s_median": 0.8,
+  "groups": {
+   "same_road": [
+    5,
+    5
+   ],
+   "other_road": [
+    5,
+    5
+   ],
+   "twin_mist": [
+    5,
+    5
+   ],
+   "bridge_clear": [
+    5,
+    5
+   ],
+   "bridge_mist": [
+    5,
+    5
+   ],
+   "twin_blind": [
+    5,
+    5
+   ],
+   "teleport": [
+    10,
+    10
+   ]
+  }
+ },
+ "gates": {
+  "1 temporary >= 16/20 and >= 8/10 long": true,
+  "2 zero false links (temporary, all trials)": true,
+  "3 no advice in the ambiguous trials (temporary)": true,
+  "4 extra tracking helps (+4 over the better simple one, no more false links)": false
+ },
+ "map_fit_m": {
+  "9201": 0.33,
+  "9202": 0.3,
+  "9203": 0.34,
+  "9204": 0.29,
+  "9205": 0.39,
+  "9206": 0.31,
+  "9207": 0.33,
+  "9208": 0.32,
+  "9209": 0.3,
+  "9210": 0.29
+ }
+}

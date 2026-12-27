@@ -266,6 +266,18 @@
    "game_id": "naev",
    "event": "done",
    "text": "final passed 40/40 (33/40 without practice)"
+  },
+  {
+   "time": "2026-12-27T19:40Z",
+   "game_id": "genshin-impact",
+   "event": "start",
+   "text": "Review explorer safety and post-combat scoring with synthetic tests"
+  },
+  {
+   "time": "2026-12-27T19:50Z",
+   "game_id": "genshin-impact",
+   "event": "done",
+   "text": "Tested the health pause and encounter review with synthetic frames. Added long-fight scoring."
   }
  ]
 }

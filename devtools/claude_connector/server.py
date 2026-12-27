@@ -2764,6 +2764,27 @@ def _game_running(d: Path) -> bool:
     return bool(pid and _alive(pid))
 
 
+WAY_EYES = REPO / ".dev-data" / "outdoor_obstacles" / "way_eyes.pt"
+
+
+def _explore_extras(a: dict[str, Any]) -> list[str]:
+    """The options that keep pictures or only watch. Checked before anything starts."""
+    out = []
+    if a.get("tries"):
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,39}", str(a["tries"])):
+            raise ToolError("tries: a short area name, letters, digits, - and _ only")
+        out += ["--tries", str(a["tries"])]
+    if a.get("looks"):
+        if not 30 <= float(a["looks"]) <= 130:
+            raise ToolError("looks: the picture's width in degrees, 30 to 130")
+        out += ["--looks", str(float(a["looks"]))]
+    if a.get("way_eyes") is True:
+        if not WAY_EYES.exists():
+            raise ToolError(f"way_eyes: put the weights at {WAY_EYES} first")
+        out += ["--way-eyes", str(WAY_EYES)]
+    return out
+
+
 @tool(
     "game_explore",
     "Let the character explore on its own in the background. Default mode 'walk': it never stops to look (the helper holds "
@@ -2783,7 +2804,7 @@ def _game_running(d: Path) -> bool:
                 "type": "boolean",
                 "default": False,
                 "description": "survival mode may fight small enemies when every check says yes; stays watching until "
-                "devtools/enemy_eyes/healthbar.py check has passed on this PC. Only when the owner asked for it.",
+                "the enemy-bar check and 50 watch-only encounter reviews pass on this PC. Only when the owner asked for it.",
             },
             "chests": {
                 "type": "boolean",
@@ -2798,7 +2819,7 @@ def _game_running(d: Path) -> bool:
             "teleport": {
                 "type": "boolean",
                 "default": False,
-                "description": "when walking finds nothing new for 2.5 minutes, teleport through the big map to an unlocked "
+                "description": "when walking finds nothing new for 90 seconds, teleport through the big map to an unlocked "
                 "waypoint in a new area (own memory per area); the run then stops: start it again to explore there",
             },
             "pictures": {
@@ -2807,6 +2828,23 @@ def _game_running(d: Path) -> bool:
                 "maximum": 300,
                 "default": 0,
                 "description": "save so many whole pictures on this PC (one in 2 s) to check the health-bar finder",
+            },
+            "tries": {
+                "type": "string",
+                "description": "name of this map area, e.g. mondstadt: keeps small labelled pictures (way open or closed) on "
+                "this PC for the obstacle detector; about 1,000 from 5 areas are needed",
+            },
+            "looks": {
+                "type": "number",
+                "minimum": 30,
+                "maximum": 130,
+                "description": "the picture's width in degrees: keeps small pictures on this PC for the chest detector",
+            },
+            "way_eyes": {
+                "type": "boolean",
+                "default": False,
+                "description": "ask .dev-data/outdoor_obstacles/way_eyes.pt whether the way ahead is closed; only watches "
+                "until its test on this game's own pictures has passed",
             },
             "healer_slot": {
                 "type": "integer",
@@ -2826,6 +2864,7 @@ def t_game_explore(a: dict[str, Any]) -> dict[str, Any]:
     for f in GAME_DIR.glob("explore-*/pid"):
         if _game_running(f.parent):
             raise ToolError(f"an exploration is still running: {f.parent.name}")
+    more = _explore_extras(a)
     job = f"explore-{time.strftime('%m%d%H%M%S')}"
     d = GAME_DIR / job
     d.mkdir(parents=True)
@@ -2847,6 +2886,7 @@ def t_game_explore(a: dict[str, Any]) -> dict[str, Any]:
         cmd += ["--items"] if a.get("items") is True else []
         cmd += ["--teleport"] if a.get("teleport") is True else []
         cmd += ["--pictures", str(int(a["pictures"]))] if a.get("pictures") else []
+        cmd += more
     else:
         cmd = [
             str(OUTDOOR / "explore_live.py"),

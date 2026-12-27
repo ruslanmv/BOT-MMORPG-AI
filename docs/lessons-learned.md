@@ -399,3 +399,10 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
 - A capture card must be opened by its **name** (`devtools/windows_pc/capture_card.py`): number 0 was the webcam, and without `pygrabber` the app cannot tell them apart. Only one program at a
   time can use the card (Elgato 4K Capture Utility keeps it).
 - `devtools/windows_pc/crash_modules.py` shows which other companies' files were inside a crashed program.
+
+## Outdoor explorer safety
+
+- **Test two missing signals together.** In a synthetic walk, hiding both the walking keys and health bar triggered rock recovery.
+  Pause first and drop the pending obstacle label. White digits printed on the bar cut it: "read up to the first gap" was too low in 1,005 of 1,500
+  made-up bars, which would hide a real loss. Test a reader with the digits on. One stray coloured pixel at the far end of a synthetic 20% bar could also read as 100%.
+  See [the explorer regressions](../tests/test_outdoor_drive.py) and [the crop tests](../tests/test_outdoor_explore.py).
