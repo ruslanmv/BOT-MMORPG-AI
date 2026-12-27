@@ -31,7 +31,11 @@ The owner asked for this on 2026-12-27, so that no two sessions build the same t
 | **Loot finder: what exists, where, when it is back; private spots; when a chest may be opened** | **Studio** | **built and tested 2026-12-27, not connected to the game** | `outdoor-map-review`, folder [`devtools/genshin_finder/`](../devtools/genshin_finder/README.md) |
 | Loot finder: three lines in the connector (**done**); the explorer notes its finds (next) | BOT | started 2026-12-27 | `feature/outdoor-final` |
 | **Item names: read them in the saved prompt rows, one item or none** | **Studio** | **passed on made-up rows 2026-12-27; the check on real rows is the PC's** | `outdoor-map-review`, [rule and result](../devtools/genshin_finder/NAMES_RULE.md) |
-| Tree, plant and chest detector, picking up | Studio | later, after the obstacle detector | - |
+| **Chest detector 1: pictures that label themselves, rule for the Luanti trial** | **Studio** | **built 2026-12-27; the trial starts after the obstacle test** | `outdoor-map-review`, [`devtools/chest_eyes/`](../devtools/chest_eyes/README.md) |
+| Chest detector 2: the explorer hands over each look and each chest it reaches (`looks.py`); one measurement of the view's width | BOT, PC | proposed | - |
+| Chest pointer (the game's arrow): save examples | PC | proposed: 20 whole screens with the arrow, 20 without | stays on the PC |
+| Chest pointer: find it on the screen, compass way | Studio | waits for the examples' numbers | - |
+| Tree and plant detector, picking up | Studio | later, after the chest detector | - |
 | Caves with the maze memory | BOT | later | - |
 
 **Files**
@@ -39,7 +43,7 @@ The owner asked for this on 2026-12-27, so that no two sessions build the same t
 | Owner | Files |
 |---|---|
 | BOT | `devtools/enemy_eyes/`, `devtools/survival/`, `devtools/outdoor_map/` except the two lines below, `devtools/pc_control/`, the connector |
-| Studio | `devtools/outdoor_map/pretend.py`, `tests/test_outdoor_pretend.py`, `devtools/outdoor_obstacles/`, `tests/test_outdoor_obstacles.py`, `devtools/genshin_finder/`, `tests/test_genshin_finder.py`, `tests/test_genshin_names.py` |
+| Studio | `devtools/outdoor_map/pretend.py`, `tests/test_outdoor_pretend.py`, `devtools/outdoor_obstacles/`, `tests/test_outdoor_obstacles.py`, `devtools/genshin_finder/`, `tests/test_genshin_finder.py`, `tests/test_genshin_names.py`, `devtools/chest_eyes/`, `tests/test_chest_eyes.py` |
 | PC | what it is asked to do live; changes to code go through BOT |
 
 **Areas of the pretend world:** 1-240, 241-361 and 401-510 are used up for tuning. 9001-9010 and 9101-9105 were opened in round 1. 9201-9210 and 9301-9305 belong to the BOT session's round 2: do not open them.

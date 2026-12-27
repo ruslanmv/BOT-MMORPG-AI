@@ -183,3 +183,22 @@ def test_training_refuses_worlds_that_are_not_complete(tmp_path):
     (tmp_path / "1" / "done.json").write_text("{}")
     with pytest.raises(SystemExit, match="2"):
         we.folders(tmp_path, "1-2")
+
+
+def test_joined_networks_look_twice_and_mirror_the_way(tmp_path):
+    torch = pytest.importorskip("torch")
+    pytest.importorskip("torchvision")
+    import way_eyes as we
+
+    a, b = we.WayEyes().eval(), we.WayEyes(wide=320).eval()
+    x = torch.randint(0, 255, (3, 3, 180, 320), dtype=torch.uint8)
+    way = torch.tensor([0, 1, 2])
+    p = we.together([a, b], x, way)
+    assert np.allclose(
+        p, we.together([a, b], x.flip(3), 2 - way), atol=1e-5
+    )  # left in the mirror is right
+    f = tmp_path / "j.pt"
+    keep = [{"state": m.state_dict(), "settings": {"wide": m.wide}} for m in (a, b)]
+    torch.save({"joined": keep, "limit": 0.5, "blind": [0.1, 0.2, 0.3]}, f)
+    again, limit, _ = we.load(f)
+    assert limit == 0.5 and np.allclose(p, we.together(again, x, way), atol=1e-5)
