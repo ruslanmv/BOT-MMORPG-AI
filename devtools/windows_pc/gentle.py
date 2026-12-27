@@ -73,6 +73,18 @@ def unsafe(plugged, percent, lowest: int = 75) -> str | None:
     return None
 
 
+def first_thread(n: int) -> int:
+    """Where our CPU threads begin. BOTMMO_FIRST_THREAD=16 puts the work on the small, cooler cores of an i9-14900HX: on
+    2026-12-26 Windows had logged processor errors on two of its big cores, which our threads 0-7 were using."""
+    first = int(os.environ.get("BOTMMO_FIRST_THREAD", 0))
+    return first if 0 <= first <= (os.cpu_count() or n) - n else 0
+
+
+def warm_mark() -> int:
+    """From which GPU temperature we pause. BOTMMO_GPU_WARM_C can only make it lower."""
+    return min(GPU_WARM_C, int(os.environ.get("BOTMMO_GPU_WARM_C", GPU_WARM_C)))
+
+
 def limit_this_process() -> int:
     """Pin this process to a few CPU threads at below-normal priority; programs it starts inherit both."""
     n = threads()
@@ -83,7 +95,9 @@ def limit_this_process() -> int:
         k.GetCurrentProcess.restype = ctypes.c_void_p
         me = ctypes.c_void_p(k.GetCurrentProcess())
         k.SetPriorityClass(me, 0x4000)  # below normal
-        if not k.SetProcessAffinityMask(me, ctypes.c_size_t((1 << n) - 1)):
+        if not k.SetProcessAffinityMask(
+            me, ctypes.c_size_t(((1 << n) - 1) << first_thread(n))
+        ):
             raise SystemExit(
                 "could not limit the CPU use, so the heavy job does not start"
             )
@@ -147,7 +161,7 @@ class Breather:
     third of the time however heavy a step is. A fixed 0.05 s was too little: 93 W and 71 C within 30 s (2026-12-25).
     Every ``look`` steps it also checks the heat: only between epochs was too rare, the GPU reached 79 C."""
 
-    def __init__(self, ratio: float = 2.0, longest_s: float = 3.0, look: int = 20):
+    def __init__(self, ratio: float = 2.0, longest_s: float = 3.0, look: int = 5):
         self.ratio, self.longest_s, self.since = ratio, longest_s, time.perf_counter()
         self.look, self.n = look, 0
 
@@ -163,9 +177,10 @@ class Breather:
         return s
 
 
-def rest(warm: int = GPU_WARM_C, longest_s: float = 600) -> None:
+def rest(warm: int | None = None, longest_s: float = 600) -> None:
     """Wait while the GPU is warm; give up (stop the job) when it does not cool down."""
     t0 = time.time()
+    warm = warm_mark() if warm is None else warm
     until = warm
     while (t := gpu_temp()) is not None and t >= until:
         until = (

@@ -12,6 +12,7 @@ import argparse
 import json
 import math
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -23,7 +24,7 @@ import gentle  # noqa: E402
 
 from .. import fighter  # noqa: E402
 from .motor import decode  # noqa: E402
-from .vision import ArenaVision, Prediction  # noqa: E402
+from .vision import ArenaVision, KnowingVision, Prediction, load_eyes  # noqa: E402
 
 GH, GW = 45, 80
 SMALLEST = 0.03  # of the height; smaller fighters are neither asked for nor counted
@@ -76,21 +77,24 @@ def delay_of(clip: dict) -> float:
 
 
 def align(clip: dict, delay: float) -> dict:
-    """Give every picture the boxes of the moment it shows. Boxes stay where the view may turn: they move with it."""
+    """Give every picture the boxes of the moment it shows. Also while the view turns: our player turns whenever it sees
+    somebody, and leaving those pictures out (as before) threw away 95 of 100 fighters."""
     rows, boxes = clip["rows"].copy(), []
     for i in range(len(rows)):
         b = boxes_at(clip["rows"], clip["boxes"], rows[i, STAMP] - delay)
-        turning = np.abs(rows[max(0, i - 4) : i + 1, YAW : PITCH + 1]).max() > 60
-        rows[i, GOOD] = float(b is not None and not turning and rows[i, SCREEN] == 0)
+        rows[i, GOOD] = float(b is not None and rows[i, SCREEN] == 0)
         boxes.append(b or [])
     return {**clip, "rows": rows, "boxes": boxes, "delay": delay}
 
 
+def one(f: Path) -> dict:
+    with np.load(f, allow_pickle=False) as z:
+        return {"name": Path(f).stem, "pictures": z["pictures"], "rows": z["rows"], "boxes": json.loads(str(z["boxes"])),
+                "filmed": int(z["filmed_fps"]) if "filmed_fps" in z else 10}  # fmt: skip
+
+
 def load(folder: Path) -> list:
-    clips = []
-    for f in sorted(Path(folder).glob("*.npz")):
-        with np.load(f, allow_pickle=False) as z:
-            clips.append({"name": f.stem, "pictures": z["pictures"], "rows": z["rows"], "boxes": json.loads(str(z["boxes"])), "filmed": int(z["filmed_fps"]) if "filmed_fps" in z else 10})  # fmt: skip
+    clips = [one(f) for f in sorted(Path(folder).glob("*.npz"))]
     if not clips:
         raise SystemExit(f"no clips in {folder}")
     out, ages = [], {}
@@ -165,7 +169,38 @@ def sequences(clip: dict, length: int) -> list:
     ]
 
 
-def batch(clips: list, picks: list, length: int, rng, dev: str) -> dict:
+def zoom(pics, boxes: list, rng) -> tuple:
+    """A random part of the pictures (the same for all of them), made as big as the whole again."""
+    part = float(rng.uniform(0.55, 1.0))
+    h, w = pics.shape[1:3]
+    ch, cw = int(h * part), int(w * part)
+    y, x = int(rng.integers(h - ch + 1)), int(rng.integers(w - cw + 1))
+    t = (
+        torch.from_numpy(pics[:, y : y + ch, x : x + cw].copy())
+        .permute(0, 3, 1, 2)
+        .float()
+    )
+    t = F.interpolate(t, size=(h, w), mode="bilinear", align_corners=False)
+    out = []
+    for bs in boxes:
+        keep = []
+        for b in bs:
+            a = [
+                (b[2] * w - x) / cw,
+                (b[3] * h - y) / ch,
+                (b[4] * w - x) / cw,
+                (b[5] * h - y) / ch,
+            ]
+            c = [min(1.0, max(0.0, v)) for v in a]
+            if (c[2] - c[0]) * (c[3] - c[1]) > 0.4 * (a[2] - a[0]) * (a[3] - a[1]):
+                keep.append([b[0], b[1], *c])
+        out.append(keep)
+    return t.permute(0, 2, 3, 1).round().byte().numpy(), out
+
+
+def batch(
+    clips: list, picks: list, length: int, rng, dev: str, strong: bool = False
+) -> dict:
     """Pieces of clips; sometimes mirrored, sometimes with red and blue swapped everywhere, and with other light."""
     x, m, screen, team, dense = [], [], [], [], []
     for c, i in picks:
@@ -178,7 +213,17 @@ def batch(clips: list, picks: list, length: int, rng, dev: str) -> dict:
         if rng.random() < 0.5:
             pics, mo[:, 1] = pics[:, :, ::-1], -mo[:, 1]
             boxes = [[[b[0], b[1], 1 - b[4], b[3], 1 - b[2], b[5]] for b in bs] for bs in boxes]  # fmt: skip
+        cut = strong and rng.random() < 0.6
+        if cut:  # fighters of other sizes, on other places; our team's bar may be gone, so do not ask for it
+            pics, boxes = zoom(pics, boxes, rng)
+            r, own = r.copy(), np.full(length, -1)
+            r[:, SCREEN] = -1
         t = torch.from_numpy(pics.copy()).float() / 127.5 - 1
+        if strong:
+            grey, middle = t.mean(-1, keepdim=True), t.mean()
+            t = grey + (t - grey) * float(rng.uniform(0.6, 1.4))
+            t = (t - middle) * float(rng.uniform(0.6, 1.5)) + middle
+            t = t + torch.from_numpy(rng.normal(0, 0.05, 3)).float()
         x.append(t * float(rng.uniform(0.7, 1.3)) + float(rng.normal(0, 0.12)))
         m.append(torch.from_numpy(mo))
         screen.append(torch.from_numpy(r[:, SCREEN].astype(np.int64)))
@@ -188,6 +233,16 @@ def batch(clips: list, picks: list, length: int, rng, dev: str) -> dict:
         dense.append([torch.from_numpy(np.stack(v)) for v in zip(*(target(b, bool(g)) for b, g in zip(boxes, r[:, GOOD])))])  # fmt: skip
     return {"x": torch.stack(x).permute(0, 1, 4, 2, 3).to(dev), "motion": torch.stack(m).to(dev), "screen": torch.stack(screen).to(dev),
             "team": torch.stack(team).to(dev), "dense": [torch.stack(v).to(dev) for v in zip(*dense)]}  # fmt: skip
+
+
+def ahead(make):
+    """Endless results of make(), in order, the next one made while the last one is used. Preparing the pictures takes a
+    quarter of a step; done during the rests, the graphics card does not wait for it. One worker: same luck, same order."""
+    with ThreadPoolExecutor(1) as worker:
+        coming = worker.submit(make)
+        while True:
+            now, coming = coming.result(), worker.submit(make)
+            yield now
 
 
 def losses(net, b: dict, temporal: bool) -> torch.Tensor:
@@ -221,18 +276,27 @@ def train(a) -> None:
         np.random.default_rng(a.seed),
         "cuda" if torch.cuda.is_available() else "cpu",
     )
-    clips, net = load(a.data), ArenaVision().to(dev)
+    clips = load(a.data)
+    net = (
+        KnowingVision(pretrained=True, big=a.big) if a.knowing else ArenaVision()
+    ).to(dev)
     if a.start:
-        net.load_state_dict(torch.load(a.start, map_location=dev, weights_only=True))
+        net = load_eyes(torch.load(a.start, map_location=dev, weights_only=True)).to(
+            dev
+        )
     length, size = (STEP, 6) if temporal else (1, 32)
     pool = [(c, i) for c, clip in enumerate(clips) for i in sequences(clip, length)]
     full = np.array([any(clips[c]["boxes"][j] for j in range(i, i + length)) for c, i in pool])  # fmt: skip
     odds = np.where(full, 0.6 / max(1, full.sum()), 0.4 / max(1, (~full).sum()))
     odds /= odds.sum()
     steps = a.steps or max(20, sum(len(c["rows"]) for c in clips) // (size * (length - (WARM if temporal else 0))))  # fmt: skip
-    opt = torch.optim.AdamW(
-        net.parameters(), 6e-4 if temporal else 2e-3, weight_decay=1e-3
+    rate_ = 6e-4 if temporal else 2e-3
+    known = [p for n, p in net.named_parameters() if n.startswith("known.")]
+    new = [p for n, p in net.named_parameters() if not n.startswith("known.")]
+    groups = [{"params": new}] + (
+        [{"params": known, "lr": rate_ / 10}] if known else []
     )
+    opt = torch.optim.AdamW(groups, rate_, weight_decay=1e-3)
     whole = a.epochs * steps
     # a short start, then down in a half wave; a longer training than first planned may simply go on
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda k: min(1, (k + 1) / (0.1 * whole + 1)) * (0.02 + 0.49 * (1 + math.cos(math.pi * min(1, k / whole)))))  # fmt: skip
@@ -246,13 +310,23 @@ def train(a) -> None:
         sched.load_state_dict(s["sched"])
         mean, first = s["mean"], s["epoch"]
         rng = np.random.default_rng(a.seed + first)
+    batches = ahead(
+        lambda: batch(
+            clips,
+            [pool[i] for i in rng.choice(len(pool), size, p=odds)],
+            length,
+            rng,
+            dev,
+            a.strong,
+        )  # fmt: skip
+    )
     for e in range(first, a.epochs):
         if why := gentle.unsafe(*gentle.power()):
             raise SystemExit(f"stopped: {why}")
         net.train()
         total = 0.0
         for k in range(steps):
-            b = batch(clips, [pool[i] for i in rng.choice(len(pool), size, p=odds)], length, rng, dev)  # fmt: skip
+            b = next(batches)
             loss = losses(net, b, temporal)
             opt.zero_grad()
             loss.backward()
@@ -294,6 +368,20 @@ class OldEyes:
         return Prediction(torch.zeros(1, 4), torch.zeros(1, 3), raw, raw, torch.zeros(1, 32, 12, 20))  # fmt: skip
 
 
+def for_first_eyes(clips: list, out: Path) -> int:
+    """The same pictures and boxes in the form eyes.py learns from, so that every pair of eyes has the same lessons."""
+    out.mkdir(parents=True, exist_ok=True)
+    kept = 0
+    for c in clips:
+        r, use = c["rows"], np.flatnonzero(c["rows"][:, GOOD] == 1)
+        labels = [
+            [[int(b[0] == r[i, TEAM]), *b[2:6]] for b in c["boxes"][i]] for i in use
+        ]
+        np.savez_compressed(out / f"{c['name']}.npz", pictures=c["pictures"][use], labels=np.array(json.dumps(labels)))  # fmt: skip
+        kept += len(use)
+    return kept
+
+
 def rate(good: int, of: int) -> float | None:
     return round(good / of, 3) if of else None
 
@@ -301,7 +389,8 @@ def rate(good: int, of: int) -> float | None:
 def check(
     net, clips: list, temporal: bool, dev: str = "cpu", sure: float = 0.5
 ) -> dict:
-    """Runs through every clip in order, as in a match. Only pictures whose boxes are usable are counted."""
+    """Runs through every clip in order, as in a match. Only pictures whose boxes are usable are counted. Look at
+    `enemies` and `allies` first: with only a few of them the other numbers say nothing."""
     said = {0: [0, 0], 1: [0, 0]}  # ally, enemy: right, said
     there = {0: [0, 0], 1: [0, 0]}  # found, there
     swapped = blind_ally = ally_mid = 0
@@ -361,11 +450,16 @@ def check(
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("what", choices=("spatial", "temporal", "check"))
+    ap.add_argument("what", choices=("spatial", "temporal", "check", "for-first-eyes"))
     ap.add_argument("--data", type=Path, required=True)
     ap.add_argument("--out", type=Path)
     ap.add_argument("--start", type=Path)
     ap.add_argument("--model", type=Path)
+    ap.add_argument("--knowing", action="store_true", help="start from a network that knows everyday pictures")  # fmt: skip
+    ap.add_argument(
+        "--big", action="store_true", help="with --knowing: look at twice the size"
+    )
+    ap.add_argument("--strong", action="store_true", help="zoom, contrast and colour strength vary a lot")  # fmt: skip
     ap.add_argument("--no-memory", action="store_true")
     ap.add_argument(
         "--old", action="store_true", help="the model is the first eyes (eyes.py)"
@@ -374,6 +468,9 @@ def main() -> int:
     ap.add_argument("--steps", type=int, default=0)
     ap.add_argument("--seed", type=int, default=0)
     a = ap.parse_args()
+    if a.what == "for-first-eyes":
+        print(json.dumps({"pictures": for_first_eyes(load(a.data), a.out)}))
+        return 0
     if a.what != "check":
         train(a)
         return 0
@@ -384,8 +481,11 @@ def main() -> int:
 
         print(json.dumps(check(OldEyes(Eyes(a.model)), load(a.data), False, dev)))
         return 0
-    net = ArenaVision().to(dev).eval()
-    net.load_state_dict(torch.load(a.model, map_location=dev, weights_only=True))
+    net = (
+        load_eyes(torch.load(a.model, map_location=dev, weights_only=True))
+        .to(dev)
+        .eval()
+    )
     print(json.dumps(check(net, load(a.data), not a.no_memory, dev)))
     return 0
 

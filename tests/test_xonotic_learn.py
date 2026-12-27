@@ -1,5 +1,6 @@
 """Clips, training and check of the new Xonotic eyes, on drawn pictures and without the game."""
 
+import importlib
 import json
 import types
 
@@ -60,7 +61,7 @@ def test_training_learns_drawn_fighters_and_goes_on_after_a_stop(tmp_path, monke
         monkeypatch.setattr(le.gentle, k, v)
     c = drawn()
     np.savez_compressed(tmp_path / "a.npz", pictures=c["pictures"], rows=c["rows"], boxes=np.array(json.dumps(c["boxes"])))  # fmt: skip
-    a = types.SimpleNamespace(what="spatial", data=tmp_path, out=tmp_path, start=None, epochs=2, steps=3, seed=0)  # fmt: skip
+    a = types.SimpleNamespace(knowing=False, big=False, strong=False, what="spatial", data=tmp_path, out=tmp_path, start=None, epochs=2, steps=3, seed=0)  # fmt: skip
     before = float(le.losses(ArenaVision(), le.batch([c], [(0, i) for i in range(8)], 1, np.random.default_rng(0), "cpu"), False).detach())  # fmt: skip
     le.train(a)
     assert torch.load(tmp_path / "spatial.training.pt", weights_only=True)["epoch"] == 2
@@ -98,7 +99,7 @@ def test_an_ally_taken_for_an_enemy_is_counted():
 
 def test_what_the_picture_shows_and_usable_labels():
     def me(**k):
-        return types.SimpleNamespace(**{"playing": True, "dead": False, "team": 14, "yaw": 0.0, "pitch": 0.0, **k})  # fmt: skip
+        return types.SimpleNamespace(knowing=False, big=False, strong=False, **{"playing": True, "dead": False, "team": 14, "yaw": 0.0, "pitch": 0.0, **k})  # fmt: skip
 
     assert (
         cl.screen_of(me(), False) == cl.LIVE
@@ -144,8 +145,88 @@ def test_old_pictures_get_the_boxes_of_their_own_moment():
     )  # nothing known before the clip; the original stays
 
 
-def test_no_boxes_where_the_view_was_blocked_or_turning():
+def test_no_boxes_where_the_view_was_blocked_but_turning_is_fine():
     c = drawn(48)
     c["rows"][20, 3], c["rows"][35, 6] = 1, 100
     good = le.align(c, 0.05)["rows"][:, 5]
-    assert not good[20] and not good[21] and not good[35:40].any() and good[10]
+    assert not good[20] and not good[21] and good[35:40].all() and good[10]
+
+
+def test_the_first_eyes_get_the_same_lessons(tmp_path):
+    import json
+
+    c = drawn(48)
+    c["rows"][5, 5] = 0
+    assert le.for_first_eyes([c], tmp_path) == 47
+    with np.load(tmp_path / "drawn.npz", allow_pickle=False) as z:
+        labels = json.loads(str(z["labels"]))
+        assert len(z["pictures"]) == len(labels) == 47
+    ally, left = labels[0][0][0], labels[0][0][1]
+    assert (
+        ally == int(c["boxes"][0][0][0] == c["rows"][0, 4])
+        and left == c["boxes"][0][0][2]
+    )
+
+
+def test_the_two_sheets_never_mix_play_and_blocked_pictures(tmp_path):
+    pytest.importorskip("PIL")
+    sh = importlib.import_module("devtools.xonotic_fighter.temporal.sheets")
+    c = drawn(48)
+    c["rows"][10:14, 3], c["rows"][10:14, 5] = 1, 0
+    c["rows"][20:22, 3], c["rows"][20:22, 5] = 2, 0
+    live, blocked = sh.choose(c)
+    assert len(live) == 12 and not set(live) & set(range(10, 14)) and blocked == [10, 11, 12, 13, 20, 21]  # fmt: skip
+    assert sh.sheet(c, live, True).size == (1920, 810)
+
+
+def test_zoomed_pictures_keep_their_boxes_on_the_fighter():
+    pics = np.zeros((1, 180, 320, 3), np.uint8)
+    pics[0, 80:100, 150:170] = 255
+    box = [[[0, 1, 150 / 320, 80 / 180, 170 / 320, 100 / 180]]]
+    kept = 0
+    for seed in range(30):
+        out, boxes = le.zoom(pics, box, np.random.default_rng(seed))
+        assert out.shape == pics.shape
+        for b in boxes[0]:
+            kept += 1
+            x, y = int((b[2] + b[4]) / 2 * 320), int((b[3] + b[5]) / 2 * 180)
+            assert out[0, min(y, 179), min(x, 319), 0] > 200
+    assert kept > 15
+
+
+def test_the_eyes_that_know_pictures_train_and_load_again():
+    from devtools.xonotic_fighter.temporal.vision import KnowingVision, load_eyes
+
+    net = KnowingVision()
+    out = net(torch.zeros(1, 3, 180, 320), torch.zeros(1, 3), temporal=False)
+    assert out.local.shape == (1, 7, 45, 80) and out.screen.shape == (1, 4)
+    assert all(
+        v.is_floating_point() for v in net.state_dict().values()
+    )  # the averaged weights need that
+    assert isinstance(load_eyes(net.state_dict()), KnowingVision)
+    assert not isinstance(load_eyes(ArenaVision().state_dict()), KnowingVision)
+
+
+def test_the_eyes_that_look_at_twice_the_size_keep_the_same_squares():
+    from devtools.xonotic_fighter.temporal.vision import KnowingVision, load_eyes
+
+    net = KnowingVision(big=True)
+    out = net(torch.zeros(1, 3, 180, 320), torch.zeros(1, 3), None, temporal=True)
+    assert out.fused.shape == (1, 7, 45, 80)
+    assert out.memory.shape == ArenaVision()(torch.zeros(1, 3, 180, 320), torch.zeros(1, 3), None).memory.shape  # fmt: skip
+    assert load_eyes(net.state_dict()).big
+    older = {k: v for k, v in KnowingVision().state_dict().items() if k != "size"}
+    assert not load_eyes(older).big  # weights from before there were two sizes
+
+
+def test_the_heat_limit_only_gets_stricter_and_the_threads_can_move(monkeypatch):
+    g = le.gentle
+    monkeypatch.setattr(g.os, "cpu_count", lambda: 32)
+    monkeypatch.setenv("BOTMMO_GPU_WARM_C", "66")
+    assert g.warm_mark() == 66
+    monkeypatch.setenv("BOTMMO_GPU_WARM_C", "90")
+    assert g.warm_mark() == g.GPU_WARM_C
+    monkeypatch.setenv("BOTMMO_FIRST_THREAD", "16")
+    assert g.first_thread(8) == 16
+    monkeypatch.setenv("BOTMMO_FIRST_THREAD", "30")
+    assert g.first_thread(8) == 0  # would run past the last thread

@@ -353,4 +353,4 @@ def test_the_heat_is_checked_during_an_epoch_too(monkeypatch):
     b = gentle.Breather()
     for _ in range(60):
         b()
-    assert len(looked) == 3
+    assert len(looked) == 12  # every 5 steps

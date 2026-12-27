@@ -114,7 +114,7 @@ HOLD = 0.4  # seconds without an answer until every key is let go
 
 class Match:
     def __init__(self, arena: str, work: Path, *, team: str = "red", side: int = 3, skill: int = 4, minutes: float = 10,
-                 slow: float = 1.0, fps: int = 10, size=(1280, 720), port: int = 26100):  # fmt: skip
+                 slow: float = 1.0, fps: int = 10, size=(1280, 720), port: int = 26100, fresh: bool = False):  # fmt: skip
         self.work, self.port, self.secret = Path(work), port, secrets.token_hex(8)
         data = self.work / "user" / "data"
         data.mkdir(parents=True, exist_ok=True)
@@ -149,6 +149,7 @@ class Match:
             cwd=bl.GAME, stdin=subprocess.DEVNULL, stdout=self.log, stderr=subprocess.STDOUT)  # fmt: skip
         self.film, self.newest, self.n, self.stamp = None, (None, 0, 0.0), 0, 0.0
         self.fps, self.minutes, self.due = fps, minutes, 0.0
+        self.fresh = fresh  # answer to the next picture that arrives, not to one that already waited up to 16 ms
         self.acting, self.moving, self.acted = threading.Lock(), False, 0.0
         self.closed, self.expired = False, 0
         try:
@@ -229,11 +230,7 @@ class Match:
             "con_chat 0",
             f"slowmo {self.slow}",  # only now: joining in slow motion runs into the limit on commands
         )
-        for _ in range(3):
-            f = self.turn_factor()
-            if 0.3 < f < 5 and f != 1.0:
-                self.factor = f
-                break
+        self.set_turning()
 
     def _read(self) -> None:
         import numpy as np
@@ -254,6 +251,8 @@ class Match:
         )  # after a delay: go on, do not catch up
         if self.due > now:
             time.sleep(self.due - now)
+        if self.fresh:
+            self.n = self.newest[1]
         end = time.time() + timeout
         while self.newest[1] == self.n:
             if time.time() > end:
@@ -275,19 +274,41 @@ class Match:
                         self.held, self.moving = {"turning": turning}, False
                         self.expired += 1
 
-    def turn_factor(self) -> float:
-        """Real turning speed for an asked one of 1 degree a second (the game multiplies it); measured once."""
+    def turn_factor(self, seconds: float = 0.5) -> float | None:
+        """Real turning speed for an asked one of 1 degree a second (the game multiplies it); None: could not measure.
+        The order is given again all the time: after HOLD seconds without one, the safety timer lets go of everything."""
+
+        def keep(ask: float, long: float) -> None:
+            end = time.time() + long
+            while time.time() < end:
+                self.act(yaw=ask)
+                time.sleep(HOLD / 8)
+
         rates = []
         for ask in (60, -60):
-            self.act(yaw=ask)
-            time.sleep(0.3)
+            keep(ask, 0.3)
             a, t = self.labels()[0], time.time()
-            time.sleep(0.5)
+            keep(ask, seconds)
             b, dt = self.labels()[0], time.time() - t
             self.act()
-            if not (a.dead or b.dead):
+            if a and b and not (a.dead or b.dead):
                 rates.append(((a.yaw - b.yaw + 180) % 360 - 180) / dt / ask)
-        return sum(rates) / len(rates) if rates else self.factor
+        return sum(rates) / len(rates) if len(rates) == 2 else None
+
+    def set_turning(self) -> None:
+        """Measure how fast the game turns, then check that it now turns as asked. Turning 5 times too fast spoiled
+        20 recordings (2026-12-26) and nothing had noticed."""
+        checks = []
+        for _ in range(6):
+            f = self.turn_factor()
+            if f is None or f < 0.05:
+                time.sleep(1.0)
+                continue
+            checks.append(round(f, 2))
+            if len(checks) > 1 and 0.85 < f < 1.15:
+                return
+            self.factor *= f
+        raise RuntimeError(f"the view does not turn as asked: {checks}")
 
     def labels(self) -> tuple:
         return parse(self.console("sv_cmd botmmo", answer=True))
