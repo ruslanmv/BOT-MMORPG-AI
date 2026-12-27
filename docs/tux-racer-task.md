@@ -38,3 +38,10 @@ Freeze first (checksum written here), one run, no repeats. Four runs on one cour
 - Without a sound card the game writes sound errors without end (660 MB in a minute, the disk was full). Always start it with
   `ALSOFT_DRIVERS=null` and throw its messages away.
 - 640x360 with software drawing runs well on the processor.
+
+## Where we stopped (2026-12-27, paused by the owner; no result yet)
+- Practice `p2` ended after 4 of 10 rounds. Its numbers are below; `learn.py --out .dev-data/tuxracer/p2` goes on from there.
+- The comparison on the practice courses (`compare.py`, 3 minutes a race) was stopped part-way, so nothing can be said about it.
+- Still weak: Holy Grail (caught between cliffs) and the long courses, where the penguin often needs the "put me back" key.
+- Nothing was chosen, frozen or tested. The final courses are untouched.
+- Numbers after round 4: `{"gain": 1.15, "lead": 0.4249, "dead": 0.0567, "near": 0.5564, "tree": 1.0598, "careful": 0.3708, "home": 0.1087}`
