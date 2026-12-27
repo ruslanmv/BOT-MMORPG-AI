@@ -10,6 +10,8 @@ The owner, 2026-12-27: use a chest that is close while exploring, and use the ar
 | The game's pointer (arrow, chest icon): where it is on the screen -> compass way (`way_of`) | the sum is built and tested; **finding** the pointer needs real examples from the PC, nobody has saved one yet |
 | Going there: a target for the explorer that wins over exploring, with its three endings | designed in `AUTOLOOT.md`, "Chest pointer"; the explorer is the BOT session's |
 
+Before the test is opened: how much does the limit change from world to world? If too much, more choosing worlds first (63101-63120).
+
 `fov` is the width of the game's view in degrees. For Genshin it must be measured once on the PC: turn the camera by a known angle and see how far a distant point moves.
 
 ## The rule for the Luanti trial (written 2026-12-27, before any picture)
