@@ -751,3 +751,30 @@ def test_turns_are_small_and_go_the_short_way_round():
     assert de.turn_for(0, 10) == 0
     assert de.turn_for(10, 350) > 0 > de.turn_for(350, 10)
     assert abs(de.turn_for(180, 0)) == round(de.TURN_MOST * de.COUNTS_PER_DEGREE)
+
+
+@pytest.mark.parametrize("case", ["new", "known", "unreadable"])
+def test_lost_in_the_first_seconds_of_a_new_map_begins_it_again(tmp_path, monkeypatch, case):  # fmt: skip
+    """Practice area 614 (AI Video Studio session, 2026-12-27): with one key picture the place was lost after seconds.
+    A known map is never begun again (its places would no longer fit), and never from a picture without marks."""
+    mem = str(tmp_path / "area") if case == "known" else None
+    if mem:
+        _run(tmp_path, 1, 8, memory=mem)
+    crop, elsewhere = World.crop, np.array([250.0, -250.0])
+
+    def moved(self, _full=None):  # after a second nothing on the map looks like before
+        if self.t < 1.2:
+            return crop(self)
+        if case == "unreadable":
+            return np.zeros((192, 192, 3), np.uint8)
+        self.pos = self.pos + elsewhere
+        out = crop(self)
+        self.pos = self.pos - elsewhere
+        return out
+
+    monkeypatch.setattr(World, "crop", moved)
+    _, s = _run(tmp_path, 1, 20, memory=mem)
+    if case == "new":
+        assert s["stopped"] == "time is up" and s["map_begun_again"] == 1
+    else:
+        assert "lost" in s["stopped"] and s["map_begun_again"] == 0

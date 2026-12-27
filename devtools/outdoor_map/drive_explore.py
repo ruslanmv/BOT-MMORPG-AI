@@ -68,6 +68,7 @@ TURN_FROM, TURN_MOST, TURN_AFTER_S = (
     12.0,
     0.4,
 )  # degrees, degrees per look, seconds
+START_S = 20.0  # lost before this on a new map: begin the map again
 COUNTS_PER_DEGREE = 13.3  # measured in the game: 400 counts are about 30 degrees
 
 
@@ -141,6 +142,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     last_think, last_log, why_stop = -1e9, 0.0, "time is up"
     forward = not getattr(a, "still_camera", False)
     key_cam = ex.heading(cal.crop(full))
+    restarts = 0
     kept, kept_since, turns, turned_ok, sideways = None, 0.0, 0, 0, 0
     left_alone = []  # what walking away after a hit did
     defend = getattr(a, "defend", 0) or 0  # who fights back when hit; 0: nobody
@@ -443,6 +445,18 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                         turn = -60
                     send("mouse", dx=round(turn * COUNTS_PER_DEGREE), dy=0, why="explore: look at the map from another side")  # fmt: skip
                     sleep(0.2)
+                if (
+                    misses >= 3 + forward
+                    and now < START_S
+                    and restarts < 2
+                    and not history
+                    and (fresh := rg.look(crop)).des is not None
+                    and len(fresh.xy) >= 20  # a readable map picture
+                ):  # a new map, just begun: hardly moved, so begin it again from this picture (practice area 614)
+                    loc.keys, loc.pos = [(fresh, pos.copy())], pos.copy()
+                    restarts, misses, sure_at = restarts + 1, 0, now
+                    way = None
+                    continue
                 if misses >= 3 + forward or (misses == 2 and steps_back >= 3 and not forward):  # fmt: skip
                     recoveries.append(False)
                     why_stop = "the minimap could not be matched: lost"
@@ -693,6 +707,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     s = memory.summary(visited, cov, (clock() - t_start) / 60, recoveries, ms)
     s["survival"] = guard.count | {"fighting": guard.fighting}
     s["prompts_seen"], s["taken"] = prompts, taken
+    s["map_begun_again"] = restarts
     s["camera"] = {
         "forward": forward,
         "turns": turns,
