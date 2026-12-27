@@ -39,6 +39,9 @@ read the current terms of PlayStation and the game. Possible consequences for th
 - **Parts:** one or two Access controllers and a USB relay board with isolated contacts (8 channels). Price to be looked up when the owner decides.
 - **Eight switches at most:** steer left, steer right, gas, brake, cross, circle, triangle, L1. Switches are on or off, so steering and gas are short pulses: rougher than a stick.
 - **Not used:** a pretend gamepad inside Remote Play, boxes that pretend to be a controller, anything that gets around Sony's checks.
+  Seen on this PC (2026-12-27): PS Remote Play 9.5.1 crashed right after the login, 18 times, while a virtual gamepad driver (Oculus ViGEmBus) and the
+  Interception keyboard driver were installed, and ran normally once both were off. So a pretend gamepad is not only against the rule: Sony's app reacts to them.
+- **Price:** Sony's list price was 89.99 USD at launch; Sony's own US store showed 54.99 to 59 in December 2026 (check before buying).
 
 ## Safety, the same in every mode
 
