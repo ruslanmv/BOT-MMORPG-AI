@@ -84,157 +84,166 @@ def run(a, cal, send, stream) -> dict:
     way = keys = None
     target, target_dist, target_since, climbs_to_target = None, math.inf, 0.0, 0
     last_think, last_log, why_stop = -1e9, 0.0, "time is up"
-    while time.perf_counter() - t_start < a.seconds:
-        t0 = time.perf_counter()
-        full = stream.latest()
-        now = time.perf_counter() - t_start
-        crop = cal.crop(full)
-        hp, ok = ex.health(full, cal), ex.normal(full, ref)
-        at = loc.locate(rg.look(crop))
-        if at is None:
-            send("drive", keys=[], seconds=0.1)
-            why_stop = "the minimap could not be matched: lost"
-            break
-        new_cells = cov.walk(pos, at) if np.hypot(*(at - pos)) > 0.3 else 0
-        pos = at
-        visited.append(pos.copy())
-        looping = loops.add(new_cells) if new_cells or len(visited) % 3 == 0 else False
-        if keys:
-            walk.add(now, pos, cv2.resize(full, (160, 90)))
-        seen = walk.judge()
-        if hp is not None and hp < HEALTH_FLOOR:
-            send("drive", keys=[], seconds=0.1)
-            why_stop = f"health is low ({hp}): heal before exploring on"
-            break
-        if hp is not None and hp0 and hp < hp0 - 0.05:
-            send("drive", keys=[], seconds=0.1)
-            why_stop = f"health went down ({hp0} -> {hp}): an enemy?"
-            break
-        if (
-            ok < 0.55
-        ):  # climbing a rock (or swimming, a menu): stop, let go, leave towards the nearest road
-            send("drive", keys=[], seconds=0.1)
-            cv2.imwrite(
-                str(a.out / f"not_walking_{int(now):04d}.jpg"),
-                cv2.resize(full, (640, 360)),
-            )
-            tried, left, climbed_at = [way if way is not None else 0], False, pos.copy()
-            for _ in range(3):
-                send("key", name="x", why="explore: let go (climbing?)")
-                time.sleep(1.0)
-                c2 = cal.crop(stream.latest())
-                out = ex.escape_way(c2, tried)
-                tried.append(out)
-                send("hold", keys=keys_for(out, ex.heading(c2)), seconds=1.2, why=f"explore: leave the rock towards the road ({out} degrees)")  # fmt: skip
-                time.sleep(0.3)
-                full = stream.latest()
-                if ex.normal(full, ref) >= 0.55:
-                    left = True
-                    break
-            if not left:  # last try: turn round and walk the way we came
-                send("key", name="x", why="explore: let go (climbing?)")
-                time.sleep(1.0)
-                c2 = cal.crop(stream.latest())
-                back_way = (tried[0] + 180) % 360
-                send(
-                    "hold",
-                    keys=keys_for(back_way, ex.heading(c2)),
-                    seconds=2.0,
-                    why="explore: turn round, away from the rocks",
-                )
-                time.sleep(0.3)
-                full = stream.latest()
-                left = ex.normal(full, ref) >= 0.55
-                if left and target is not None:
-                    given_up, target = (given_up + [target])[-12:], None
-            if not left:
-                send("key", name="x", why="explore: let go (climbing?)")
-                recoveries.append(False)
-                why_stop = "could not leave the rocks in three tries (or swimming, a menu, a fight)"
-                break
-            back = loc.locate(rg.look(cal.crop(full)))
-            recoveries.append(back is not None)
-            if back is None:
-                why_stop = (
-                    "lost after leaving the rocks: the place could not be found again"
-                )
-                break
-            cov.walk(pos, back)
-            pos = back
-            visited.append(pos.copy())
-            if way is not None:
-                walls.add(climbed_at, way)
-                stuck[way] = stuck.get(way, 0) + 3
-            climbs_to_target += 1
-            if target is not None and climbs_to_target >= 2:
-                given_up, target = (given_up + [target])[-12:], None
-            way = keys = None
-            walk.reset()
-            continue
-        # think again: on a timer, or at once when something forces it
-        force = (
-            way is None
-            or seen["stuck"]
-            or looping
-            or (target is not None and np.hypot(*(target - pos)) < 15)
-        )
-        if way is not None and ex.look_ahead(crop, way)[1] > 0.2:
-            force = True  # water ahead on the way we walk
-        if seen["wall"] and way is not None:
-            walls.add(pos, way)
-        if seen["stuck"] and way is not None:
-            stuck[way] = stuck.get(way, 0) + 1.5
-        if force or now - last_think >= RETHINK_S:
-            last_think = now
-            if (
-                target is not None
-                and now - target_since > 8
-                and np.hypot(*(target - pos)) > target_dist - 4
-            ):
-                given_up, target = (
-                    (given_up + [target])[-12:],
-                    None,
-                )  # no closer in 8 s: behind rock or water
-            if target is None or looping or now - target_since > 40:
-                target = ex.frontier(crop, pos, history + visited, given_up)
-                target_since, climbs_to_target = now, 0
-                target_dist = (
-                    math.inf if target is None else float(np.hypot(*(target - pos)))
-                )
-            elif now - target_since > 8 and int(now) % 8 == 0:
-                target_dist = float(np.hypot(*(target - pos)))
-            aim = (
-                None
-                if target is None
-                else math.degrees(math.atan2(target[0] - pos[0], -(target[1] - pos[1])))
-                % 360
-            )
-            cam = ex.heading(crop)
-            best = ex.choose(crop, pos, cov, cam, way, aim, stuck, walls)
-            if best is None:
+    try:
+        while time.perf_counter() - t_start < a.seconds:
+            t0 = time.perf_counter()
+            full = stream.latest()
+            now = time.perf_counter() - t_start
+            crop = cal.crop(full)
+            hp, ok = ex.health(full, cal), ex.normal(full, ref)
+            at = loc.locate(rg.look(crop))
+            if at is None:
                 send("drive", keys=[], seconds=0.1)
-                why_stop = "water close by on every way"
+                why_stop = "the minimap could not be matched: lost"
                 break
-            if way is None or force or best[1] != way:
-                way = best[1]
-            keys = keys_for(way, cam)
-            if seen["stuck"]:
+            new_cells = cov.walk(pos, at) if np.hypot(*(at - pos)) > 0.3 else 0
+            pos = at
+            visited.append(pos.copy())
+            looping = (
+                loops.add(new_cells) if new_cells or len(visited) % 3 == 0 else False
+            )
+            if keys:
+                walk.add(now, pos, cv2.resize(full, (160, 90)))
+            seen = walk.judge()
+            if hp is not None and hp < HEALTH_FLOOR:
+                send("drive", keys=[], seconds=0.1)
+                why_stop = f"health is low ({hp}): heal before exploring on"
+                break
+            if hp is not None and hp0 and hp < hp0 - 0.05:
+                send("drive", keys=[], seconds=0.1)
+                why_stop = f"health went down ({hp0} -> {hp}): an enemy?"
+                break
+            if (
+                ok < 0.55
+            ):  # climbing a rock (or swimming, a menu): stop, let go, leave towards the nearest road
+                send("drive", keys=[], seconds=0.1)
+                cv2.imwrite(
+                    str(a.out / f"not_walking_{int(now):04d}.jpg"),
+                    cv2.resize(full, (640, 360)),
+                )
+                tried, left, climbed_at = (
+                    [way if way is not None else 0],
+                    False,
+                    pos.copy(),
+                )
+                for _ in range(3):
+                    send("key", name="x", why="explore: let go (climbing?)")
+                    time.sleep(1.0)
+                    c2 = cal.crop(stream.latest())
+                    out = ex.escape_way(c2, tried)
+                    tried.append(out)
+                    send("hold", keys=keys_for(out, ex.heading(c2)), seconds=1.2, why=f"explore: leave the rock towards the road ({out} degrees)")  # fmt: skip
+                    time.sleep(0.3)
+                    full = stream.latest()
+                    if ex.normal(full, ref) >= 0.55:
+                        left = True
+                        break
+                if not left:  # last try: turn round and walk the way we came
+                    send("key", name="x", why="explore: let go (climbing?)")
+                    time.sleep(1.0)
+                    c2 = cal.crop(stream.latest())
+                    back_way = (tried[0] + 180) % 360
+                    send(
+                        "hold",
+                        keys=keys_for(back_way, ex.heading(c2)),
+                        seconds=2.0,
+                        why="explore: turn round, away from the rocks",
+                    )
+                    time.sleep(0.3)
+                    full = stream.latest()
+                    left = ex.normal(full, ref) >= 0.55
+                    if left and target is not None:
+                        given_up, target = (given_up + [target])[-12:], None
+                if not left:
+                    send("key", name="x", why="explore: let go (climbing?)")
+                    recoveries.append(False)
+                    why_stop = "could not leave the rocks in three tries (or swimming, a menu, a fight)"
+                    break
+                back = loc.locate(rg.look(cal.crop(full)))
+                recoveries.append(back is not None)
+                if back is None:
+                    why_stop = "lost after leaving the rocks: the place could not be found again"
+                    break
+                cov.walk(pos, back)
+                pos = back
+                visited.append(pos.copy())
+                if way is not None:
+                    walls.add(climbed_at, way)
+                    stuck[way] = stuck.get(way, 0) + 3
+                climbs_to_target += 1
+                if target is not None and climbs_to_target >= 2:
+                    given_up, target = (given_up + [target])[-12:], None
+                way = keys = None
                 walk.reset()
-        r = send(
-            "drive", keys=keys, seconds=DRIVE_S, why=f"explore: walk {way} degrees"
-        )
-        if not r.get("ok"):
-            why_stop = f"the helper refused: {r.get('error')}"
-            break
-        ms.append((time.perf_counter() - t0) * 1000)
-        if now - last_log >= 1.0:
-            last_log = now
-            row = {"t": round(now, 1), "way": way, "keys": keys, "at": [round(float(pos[0]), 1), round(float(pos[1]), 1)],
-                   "squares": len(cov.cells), "loop": looping, "health": hp, "walking_hud": round(ok, 2), "detect": seen["why"],
-                   "target": None if target is None else [round(float(v), 1) for v in target]}  # fmt: skip
-            with log.open("a") as f:
-                f.write(json.dumps(row) + "\n")
-        time.sleep(max(0.0, LOOK_S - (time.perf_counter() - t0)))
+                continue
+            # think again: on a timer, or at once when something forces it
+            force = (
+                way is None
+                or seen["stuck"]
+                or looping
+                or (target is not None and np.hypot(*(target - pos)) < 15)
+            )
+            if way is not None and ex.look_ahead(crop, way)[1] > 0.2:
+                force = True  # water ahead on the way we walk
+            if seen["wall"] and way is not None:
+                walls.add(pos, way)
+            if seen["stuck"] and way is not None:
+                stuck[way] = stuck.get(way, 0) + 1.5
+            if force or now - last_think >= RETHINK_S:
+                last_think = now
+                if (
+                    target is not None
+                    and now - target_since > 8
+                    and np.hypot(*(target - pos)) > target_dist - 4
+                ):
+                    given_up, target = (
+                        (given_up + [target])[-12:],
+                        None,
+                    )  # no closer in 8 s: behind rock or water
+                if target is None or looping or now - target_since > 40:
+                    target = ex.frontier(crop, pos, history + visited, given_up)
+                    target_since, climbs_to_target = now, 0
+                    target_dist = (
+                        math.inf if target is None else float(np.hypot(*(target - pos)))
+                    )
+                elif now - target_since > 8 and int(now) % 8 == 0:
+                    target_dist = float(np.hypot(*(target - pos)))
+                aim = (
+                    None
+                    if target is None
+                    else math.degrees(
+                        math.atan2(target[0] - pos[0], -(target[1] - pos[1]))
+                    )
+                    % 360
+                )
+                cam = ex.heading(crop)
+                best = ex.choose(crop, pos, cov, cam, way, aim, stuck, walls)
+                if best is None:
+                    send("drive", keys=[], seconds=0.1)
+                    why_stop = "water close by on every way"
+                    break
+                if way is None or force or best[1] != way:
+                    way = best[1]
+                keys = keys_for(way, cam)
+                if seen["stuck"]:
+                    walk.reset()
+            r = send(
+                "drive", keys=keys, seconds=DRIVE_S, why=f"explore: walk {way} degrees"
+            )
+            if not r.get("ok"):
+                why_stop = f"the helper refused: {r.get('error')}"
+                break
+            ms.append((time.perf_counter() - t0) * 1000)
+            if now - last_log >= 1.0:
+                last_log = now
+                row = {"t": round(now, 1), "way": way, "keys": keys, "at": [round(float(pos[0]), 1), round(float(pos[1]), 1)],
+                       "squares": len(cov.cells), "loop": looping, "health": hp, "walking_hud": round(ok, 2), "detect": seen["why"],
+                       "target": None if target is None else [round(float(v), 1) for v in target]}  # fmt: skip
+                with log.open("a") as f:
+                    f.write(json.dumps(row) + "\n")
+            time.sleep(max(0.0, LOOK_S - (time.perf_counter() - t0)))
+    except Exception as e:  # noqa: BLE001 - whatever happens, the run's memory and summary are kept (2026-12-27)
+        why_stop = f"error: {type(e).__name__}: {e}"
     send("drive", keys=[], seconds=0.1)
     if mem:
         mem.parent.mkdir(parents=True, exist_ok=True)
