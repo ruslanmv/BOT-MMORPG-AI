@@ -1,5 +1,8 @@
 # Optional plug-ins for the game coach (plan only, 2026-12-27)
 
+> **Owner, 2026-12-27:** this project's priority is making models. The companion (voice, talking with the player) belongs in
+> **GamePilot**, not here. This plan is kept as a handoff for GamePilot; BOT-MMORPG-AI only supplies the driving model and its advice.
+
 The owner asked for a plan, not code yet: optional plug-ins around the coach (`devtools/drive/coach.py`), so a player can talk with it in
 real time while playing. Every plug-in is **off until the player switches it on**, runs **on this PC first**, and moves to **OllaBridge Cloud**
 only when the PC is too busy and the player is signed in with OllaBridge and has agreed. The coach works without any of them.
