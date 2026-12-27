@@ -285,6 +285,27 @@ the game decides.
 **Frozen on 2026-12-27** (`explore-results/frozen.json`: sha256 of the code and the networks, and the final mazes). The final starts now; every
 maze is played once per player.
 
+## The final: PASS (2026-12-27, played once, `explore-results/final.json`)
+| Rule (written before the test) | Needed | Result |
+|---|---|---|
+| Reach the destination in mazes never seen (37001-37020) | 15 of 20 | **19 of 20** (8 to 124 s; missed 37013) |
+| Reach it when a known way is blocked (37101-37110) | 8 of 10 | **10 of 10** (19 to 149 s) |
+| More than the same AI without its map | 5 more | 19 against 6 |
+| More than the old method (one route by heart) | 5 more | 19 against 0 (it got to 2 to 17 places; the engine to 26 to 49) |
+| Decisions a second | 10 | 10 in every run |
+| Map saved | yes | yes, all 30 |
+| Pictures only, no help | yes | yes (by design of the player; the referee's position goes only into its own log) |
+
+**What to say with it, always:**
+- In **37105** the player never came near the closed corridor: it happened to choose another way. That run counts by the rule but shows
+  nothing about finding a way round. In the other nine it stood in front of the closed way or walked into it, and planned again.
+- The sandbox restarted during the old method's 37018. By the rule that maze was played again from the start and is marked. Nothing of the
+  engine's own part was touched.
+- These are **mazes with flat corridors in one game** (Luanti). Open land, hills, water, fights and other players are not tested here.
+  It is no result about Veloren or any other MMORPG.
+
+The seeds 37001-37020 and 37101-37110 are used up: a changed engine needs new ones.
+
 ## Which games get this technology next (owner, 2026-12-26: new games, or good-looking models done again)
 Same steps in each world: recognise places, draw the map, explore, go to a picture. The rule is written before training, and
 one final test decides.
