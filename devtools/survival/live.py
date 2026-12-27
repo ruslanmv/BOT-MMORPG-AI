@@ -20,6 +20,7 @@ VIEW = 80.0  # degrees the picture shows from left to right: a guess, good enoug
 SMALL_BAR = 60 / 1280  # a level-3 hilichurl's bar is 50 of 1280 pixels wide (measured 2026-12-27); wider: not surely small
 HEAL_BELOW = 0.5
 CHECKED = HERE.parents[1] / ".dev-data" / "enemy_eyes" / "bars_checked.json"
+MOST_NOTHING = 2  # fights it wanted with nobody there; set 2026-12-27, before any real meeting was judged
 REVIEWS = CHECKED.with_name("meeting_reviews.jsonl")
 
 
@@ -31,6 +32,13 @@ def bars_checked(path=CHECKED) -> bool:
 
 
 MEETINGS, PROPOSED = 50, 10  # reviews needed, and how many of them must hold a proposed fight
+
+
+def fought_nothing() -> int:
+    """How often it wanted to fight although a person saw no enemy at all (meeting_review/review.py keeps these apart)."""
+    f = REVIEWS.with_name("meeting_reviews_other.jsonl")
+    rows = [json.loads(x) for x in f.read_text(encoding="utf-8-sig").splitlines() if x.strip()] if f.exists() else []
+    return sum(r["would_fight"] is not False and r["enemy"] == "none" for r in rows)
 
 
 def meetings_checked() -> bool:
@@ -54,6 +62,8 @@ def meetings_checked() -> bool:
                     return False
                 seen.add(key.strip())
                 proposed += row["would_fight"]
+        if fought_nothing() > MOST_NOTHING:
+            return False
     except (OSError, ValueError, KeyError, TypeError):
         return False
     return len(seen) >= MEETINGS and proposed >= PROPOSED
@@ -164,15 +174,30 @@ class Live:
         way = round((cam + side) / 45) * 45 % 360
         return send("hold", keys="w", seconds=0.5, why="explore: a step towards the enemy", watch=guard(way))
 
-    def may_heal(self, hp, now) -> bool:
+    def may_heal(self, hp, now, frame=None) -> bool:
         """Only in peace: no bar for 5 seconds and nothing lost for 5 seconds."""
         calm = min(now - self.quiet_since, now - self.mind.last_loss) > 5.0
-        return bool(self.healer and hp is not None and 0 < hp < HEAL_BELOW and self.good == 2 and calm and now - self.last_heal > 20)
+        if not self.healer or not calm or now - self.last_heal <= 20:
+            return False
+        if hp is None or not self.limits.stop_health <= hp < HEAL_BELOW:
+            return False
+        if frame is None:
+            return self.good == 2
+        # A fresh loss between two sub-50% readings also breaks the peace.
+        if self.mind.raw and hp < self.mind.raw[-1] - self.limits.hit:
+            return False
+        return self.normal(frame) >= 0.55 and not healthbar.find(frame)
 
     def heal(self, send, sleep, full_now, now, back: int = 1):
         """The healer's skill and burst, then back. Measured by the PC session 2026-12-27: 34% -> 75% health (one time)."""
-        old = self.health(full_now())
         send("drive", keys=[], seconds=0.1)
+        # Confirm with a fresh frame before switching characters. A single
+        # misread under the digits must not spend a heal.
+        frame = full_now()
+        old = self.health(frame)
+        if not self.may_heal(old, now, frame):
+            self.quiet_since = now
+            return None
         for name, wait in ((str(self.healer), 1.2), ("e", 1.0), ("q", 3.0), (str(back), 1.5)):
             send("key", name=name, why="explore: heal with the team's healer")
             sleep(wait)

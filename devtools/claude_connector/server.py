@@ -2778,6 +2778,8 @@ def _explore_extras(a: dict[str, Any]) -> list[str]:
         if not 30 <= float(a["looks"]) <= 130:
             raise ToolError("looks: the picture's width in degrees, 30 to 130")
         out += ["--looks", str(float(a["looks"]))]
+    if a.get("meetings") is True:
+        out += ["--meetings"]
     if a.get("way_eyes") is True:
         if not WAY_EYES.exists():
             raise ToolError(f"way_eyes: put the weights at {WAY_EYES} first")
@@ -2839,6 +2841,12 @@ def _explore_extras(a: dict[str, Any]) -> list[str]:
                 "minimum": 30,
                 "maximum": 130,
                 "description": "the picture's width in degrees: keeps small pictures on this PC for the chest detector",
+            },
+            "meetings": {
+                "type": "boolean",
+                "default": False,
+                "description": "walk mode: keep up to 5 pictures of every meeting with an enemy on the PC, so that a person can judge "
+                "them (devtools/meeting_review/review.py); fighting needs 50 judged ones",
             },
             "way_eyes": {
                 "type": "boolean",

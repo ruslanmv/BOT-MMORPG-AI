@@ -406,3 +406,6 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
   Pause first and drop the pending obstacle label. White digits printed on the bar cut it: "read up to the first gap" was too low in 1,005 of 1,500
   made-up bars, which would hide a real loss. Test a reader with the digits on. One stray coloured pixel at the far end of a synthetic 20% bar could also read as 100%.
   See [the explorer regressions](../tests/test_outdoor_drive.py) and [the crop tests](../tests/test_outdoor_explore.py).
+- **Count wrong decisions even inside a five-point error margin.** A synthetic 28.5% bar plus one nearby pixel read 31%,
+  crossing the stop threshold. RapidOCR also skipped all eight tiny 9-pixel bars in one synthetic check.
+  Compare [coverage and threshold errors](../devtools/outdoor_map/HEALTH_REVIEW.md) on the same human labels.

@@ -278,6 +278,18 @@
    "game_id": "genshin-impact",
    "event": "done",
    "text": "Tested the health pause and encounter review with synthetic frames. Added long-fight scoring."
+  },
+  {
+   "time": "2026-12-27T20:30Z",
+   "game_id": "genshin-impact",
+   "event": "start",
+   "text": "Compare health readers offline and check the explorer's stop and heal thresholds"
+  },
+  {
+   "time": "2026-12-27T20:35Z",
+   "game_id": "genshin-impact",
+   "event": "done",
+   "text": "Added a private health reader comparison and synthetic checks at the stop and heal thresholds"
   }
  ]
 }

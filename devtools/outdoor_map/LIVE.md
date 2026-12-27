@@ -167,3 +167,7 @@ with cooldowns and with the character in front, so a finished escape looked like
 corner while walking is surely going on (two alike looks in a row; the first look is always kept). A red (low) health bar is read as low health, not as "not seen". Live after both
 fixes: 7 minutes, 11 rock escapes all located again, no stop; then an automatic teleport; the next area 73 new squares in
 4.6 minutes (15.8 a minute), stopped correctly when an enemy took a third of the health.
+
+**Low health pictures.** The walking explorer keeps up to 20 whole pictures of red or unreadable health bars in `low_health/` of the run
+(they never leave the PC). On 2026-12-27 the reader was right on 81 of 83 real pictures, 2 too low, none too high, but every one of them
+was at 35% or more: how well it reads a red bar in the game is not known yet. After the next run, check these with `health_audit.py`.
