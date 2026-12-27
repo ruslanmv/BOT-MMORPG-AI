@@ -162,6 +162,10 @@ def load(weights):
     return m.eval(), d["limit"]
 
 
+def split(p, shut, limit: float, key) -> dict:
+    return {str(k): numbers(p[key == k], shut[key == k], limit) for k in np.unique(key)}  # fmt: skip
+
+
 def test(a) -> None:
     out = Path(a.out)
     if out.exists():
@@ -171,16 +175,13 @@ def test(a) -> None:
     p, s = judge(m, x, way), shut.numpy()
     n = numbers(p, s, limit)
     world = np.array([Path(r["path"]).parent.name for r in rows])
-    by = lambda key: {
-        str(k): numbers(p[key == k], s[key == k], limit) for k in np.unique(key)
-    }  # noqa: E731
     passed = {
         "not_open_found >= 0.70": n["not_open_found"] >= 0.70,
         "open_called_not_open <= 0.10": n["open_called_not_open"] <= 0.10,
         "better than always open": n["right"] > n["always_open_right"],
     }
     r = {"all": n, "limit": limit, "rules": passed, "counts": n["not_open"] >= 150, "PASS": all(passed.values()) and n["not_open"] >= 150,
-         "worlds": by(world), "ways": by(np.array([r["rel"] for r in rows])), "labels": by(np.array([r["label"] for r in rows])),
+         "worlds": split(p, s, limit, world), "ways": split(p, s, limit, np.array([r["rel"] for r in rows])), "labels": split(p, s, limit, np.array([r["label"] for r in rows])),
          "weights_sha256": hashlib.sha256(Path(a.weights).read_bytes()).hexdigest()}  # fmt: skip
     out.write_text(json.dumps(r, indent=1))
     print(json.dumps({k: r[k] for k in ("all", "rules", "counts", "PASS")}, indent=1))
