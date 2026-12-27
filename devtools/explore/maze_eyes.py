@@ -64,6 +64,17 @@ def tensor(pics: np.ndarray) -> torch.Tensor:
     )
 
 
+def vary(pics: np.ndarray, rnd) -> np.ndarray:
+    """More different land from the same pictures: mirrored (both visits alike), and each visit moved a little."""
+    pics = pics[:, :, ::-1] if rnd.random() < 0.5 else pics
+    n, out = len(pics) // 2, []
+    for half in (pics[:n], pics[n:]):
+        dy, dx = int(rnd.integers(-6, 7)), int(rnd.integers(-10, 11))
+        p = np.pad(half, ((0, 0), (6, 6), (10, 10), (0, 0)), mode="edge")
+        out.append(p[:, 6 + dy : 6 + dy + half.shape[1], 10 + dx : 10 + dx + half.shape[2]])  # fmt: skip
+    return np.concatenate(out)
+
+
 def load(folder: str) -> list:
     out = []
     for p in sorted(Path(folder).glob("[0-9]*.npz")):
@@ -102,7 +113,7 @@ def train(a) -> int:
                 (idx // 4) * 4 * d["takes"] + q * 4 + idx % 4 for q in t
             ]  # the same views, two takes
             v = np.concatenate([x.reshape(-1) for x in take])
-            x = tensor(d["pics"][v])
+            x = tensor(vary(d["pics"][v], rnd) if a.outdoors else d["pics"][v])
             x = x * (1 + 0.15 * torch.randn(len(x), 1, 1, 1)) + 0.1 * torch.randn(
                 len(x), 3, 1, 1
             )  # light and colour
@@ -174,11 +185,29 @@ def measure(net: Eyes, data: list) -> dict:
             "metres_off_under_7m": round(float(np.concatenate(near).mean()), 3)}  # fmt: skip
 
 
+def neighbours(net: Eyes, data: list) -> tuple:
+    """How alike the nearest other places look, and how alike a place looks to itself on another visit."""
+    near, same = [], []
+    for d in data:
+        e, _, _ = look(net, d)
+        c = d["cell"].reshape(len(e), -1, 2)[:, 0]
+        far = np.abs(c[:, None] - c[None]).sum(-1)
+        s = e[:, 0] @ e[:, 1].T
+        near.append(s[far == far[far > 0].min()])
+        same.append(np.diag(s))
+    return np.concatenate(near), np.concatenate(same)
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("what", choices=["train", "check"])
     ap.add_argument("--data", required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--outdoors", action="store_true", help="vary the pictures more")
+    ap.add_argument(
+        "--limit-from",
+        help="training worlds: the limit at which 1%% of the nearest places are confused there",
+    )
     ap.add_argument("--epochs", type=int, default=40)
     ap.add_argument("--threads", type=int, default=2)
     ap.add_argument("--seed", type=int, default=0)
@@ -188,7 +217,13 @@ def main(argv=None) -> int:
     torch.set_num_threads(a.threads)
     net = Eyes()
     net.load_state_dict(torch.load(Path(a.out) / "eyes.pt", weights_only=True))
-    r = measure(net, load(a.data))
+    data = load(a.data)
+    r = {"worlds": len(data), **measure(net, data)}
+    r["always_open_would_be_right"] = round(float(np.concatenate([d["open"] for d in data]).mean()), 4)  # fmt: skip
+    if a.limit_from:
+        limit = float(np.quantile(neighbours(net, load(a.limit_from))[0], 0.99))
+        near, same = neighbours(net, data)
+        r.update(limit=round(limit, 3), nearest_taken_for_it=round(float((near > limit).mean()), 4), known_at_that_limit=round(float((same > limit).mean()), 4))  # fmt: skip
     (Path(a.out) / "check.json").write_text(json.dumps(r, indent=1))
     print(json.dumps(r))
     return 0

@@ -27,7 +27,10 @@ from maze import STEP  # noqa: E402
 
 PITCH, FAR, R = 6, 12, 60
 SETTLE = 0.12
-DOWN = 0.45  # the player looks 26 degrees down: a step or a drop at its feet must be in the picture
+DOWN = 0.3  # the player looks 17 degrees down: the ground from about 1 m on and the horizon are both in the picture
+EDGE = (
+    FAR + 3
+)  # places stay this far inside the known height map: where it ends, nobody knows what is open
 
 
 def walkable(h, x: int, z: int, way: int, far: int = FAR) -> int:
@@ -66,6 +69,8 @@ def grid(h, start, most: int = 48) -> list:
     for x, z in todo:
         for way, (dx, dz) in enumerate(STEP):
             q = (x + PITCH * dx, z + PITCH * dz)
+            if min(q) < EDGE or q[0] >= h.shape[1] - EDGE or q[1] >= h.shape[0] - EDGE:
+                continue
             if q not in seen and walkable(h, x, z, way, PITCH) == PITCH:
                 seen.add(q)
                 todo.append(q)
@@ -83,6 +88,7 @@ def region(g, seed: int):
         h = np.array(s["heights"], int).reshape(2 * R + 1, 2 * R + 1)
         h[h >= 75] = -1
         good = np.argwhere((h >= 1) & (h <= 70))
+        good = good[((good >= EDGE) & (good <= 2 * R - EDGE)).all(1)]
         if len(good) < 2000:
             continue
         for _ in range(8):
@@ -113,6 +119,8 @@ def one(g, seed: int, takes: int, size) -> dict:
             for _try in range(6):
                 sx, sz = rnd.uniform(-1.0, 1.0, 2)
                 spot = {"x": ox + x + sx, "z": oz + z + sz, "pitch": DOWN}
+                if h[round(z + sz), round(x + sx)] < 1:
+                    continue  # in water or in a tree: not a place to stand
                 if g.cmd("place", yaw=YAW[0], **spot).get("ok"):
                     break
             else:

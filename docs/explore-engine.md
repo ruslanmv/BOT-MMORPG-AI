@@ -354,3 +354,10 @@ always saying "open" would already be right in 83%; half of the closed ways were
 **Why:** the player looked straight ahead, so a step or a drop at its feet was not in the picture. And the label was measured from the grid
 point, while the player stood up to 1 m beside it and turned up to 10 degrees. **Changed (pictures and labels only, not the rule):** it looks
 26 degrees down, and the label is measured from where it stands and looks. All 70 worlds are recorded again.
+
+**Second try: does not count (2026-12-27).** The recording crashed at a place on the edge of the height map (43 of 60 and 6 of 10 worlds), and the
+training started anyway. Looking for the cause showed a worse mistake that was in the first try too: ways near the edge were labelled
+"closed" only because the map ended there, while the picture shows open snow. So the first try's "87% open ways right" was measured with partly
+wrong labels. **Changed:** places stay 15 m inside the map, the player never stands in water or a tree, it looks 17 degrees down (26 lost
+too much of the horizon: 64% recognised), three visits per place, more varied pictures in training, and the training refuses to start unless
+all worlds are there. The rule stays.
