@@ -60,7 +60,7 @@ written before (`protocol.md`, "Round 2"). Files: `round2/`.
 | 4 minutes | 5 of 10 | 10 of 10 (618) | **10 of 10 (0)** |
 | 8 minutes | 5 of 10 | 6 of 10 (1122), once confidently wrong | **7 of 10 (0)** |
 
-**Gates:** 1, 2, 3 and 5 passed (no trial ended with "no walked way"). **Gate 4 failed again:** `continuous` finds the way as often in the 40 trials.
+**Gates:** 1, 2, 3 and 5 passed (no trial ended with "no walked way"; scored by `score.py --sweep` from the saved answers, `round2/sweep/results.json`). **Gate 4 failed again:** `continuous` finds the way as often in the 40 trials.
 We still don't claim that the extra tracking finds more ways; it keeps the map clean.
 
 **The three failures of `temporary`:** all after 8 minutes at a place with a double, in mist. It said "could be two places" and stayed silent.

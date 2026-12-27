@@ -12,3 +12,5 @@
 | 480 s | freeze | 5/10 | 0 | 0 | 0.8 s |
 | 480 s | continuous | 6/10 | 1 | 1122 | 0.8 s |
 | 480 s | temporary | 7/10 | 0 | 0 | 0.8 s |
+
+Round 2 gate 5 (temporary) - PASS (0/40 ended with no walked way)

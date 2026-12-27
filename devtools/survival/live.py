@@ -1,8 +1,8 @@
 """Survival mode in the walking explorer: turns the game picture into what ``survival.py`` judges, and carries out its answer.
 
-Without ``--fight`` it only watches: ``survival.jsonl`` in the run's folder says what it would have done. Fighting needs both the
-switch and a passed check of the health-bar finder on real pictures (``devtools/enemy_eyes/healthbar.py check``).
-A click is sent only while the normal walking screen was seen on one of the last two looks: never into a menu or a shop.
+Without ``--fight`` it only watches: ``survival.jsonl`` in the run's folder says what it would have done. Fighting needs the
+switch, the enemy-bar check and 50 reviewed encounters (docs/genshin-survival-mode.md).
+An attack requires the walking screen and one small enemy on the current observation.
 """
 
 from __future__ import annotations
@@ -20,6 +20,7 @@ VIEW = 80.0  # degrees the picture shows from left to right: a guess, good enoug
 SMALL_BAR = 60 / 1280  # a level-3 hilichurl's bar is 50 of 1280 pixels wide (measured 2026-12-27); wider: not surely small
 HEAL_BELOW = 0.5
 CHECKED = HERE.parents[1] / ".dev-data" / "enemy_eyes" / "bars_checked.json"
+REVIEWS = CHECKED.with_name("meeting_reviews.jsonl")
 
 
 def bars_checked(path=CHECKED) -> bool:
@@ -29,18 +30,55 @@ def bars_checked(path=CHECKED) -> bool:
         return False
 
 
+MEETINGS, PROPOSED = 50, 10  # reviews needed, and how many of them must hold a proposed fight
+
+
+def meetings_checked() -> bool:
+    """Local human reviews only. A mode change alone is not evidence of an enemy, and 50 meetings without one proposed fight
+    say nothing about its choice of fights."""
+    seen, proposed = set(), 0
+    try:
+        with REVIEWS.open(encoding="utf-8-sig") as reviews:
+            for line in reviews:
+                row = json.loads(line)
+                key = row["meeting"]
+                if not isinstance(key, str) or not key.strip() or key.strip() in seen:
+                    return False
+                if row["only_watching"] is not True or not isinstance(
+                    row["would_fight"], bool
+                ):
+                    return False
+                if row["enemy"] not in ("single_small", "strong_or_group"):
+                    return False
+                if row["would_fight"] and row["enemy"] != "single_small":
+                    return False
+                seen.add(key.strip())
+                proposed += row["would_fight"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+    return len(seen) >= MEETINGS and proposed >= PROPOSED
+
+
 class Live:
     def __init__(self, out, look_ahead, health, normal, fight=False, checked=None, healer=None, memory=None):
         """``look_ahead(crop, way) -> (road, water)``, ``health(full)``, ``normal(full) -> 0..1``."""
         self.look_ahead, self.health, self.normal = look_ahead, health, normal
-        self.fighting = bool(fight and (bars_checked() if checked is None else checked))
+        self.fighting = bool(
+            fight
+            and (bars_checked() if checked is None else checked)
+            and meetings_checked()
+        )
         self.healer, self.log = healer, Path(out) / "survival.jsonl"
         self.mem = sv.Memory(memory)
         self.count = {"fights": 0, "won": 0, "left": 0, "no contact": 0, "heals": 0, "clicks": 0, "would_fight": 0, "meetings": 0}
         self.last_heal, self.no_help, self.walls = -1e9, 0, []
         # while only watching, the judge still sees both switches as on: the log shows what it WOULD do
-        self.limits = sv.Limits(fight_allowed=True, eyes_passed=True)
+        self.limits = sv.Limits(fight_allowed=True, eyes_passed=True, most_enemies=1)
         self.fresh()
+
+    def pause(self):
+        """A missing HUD breaks the sequence of clear looks, even during a fight."""
+        self.good = self.mind.good_looks = 0
 
     def fresh(self) -> None:
         self.mind, self.before, self.good = sv.Survival(self.limits, self.mem), sv.EXPLORE, 0
@@ -89,10 +127,14 @@ class Live:
             sleep(0.2)
         elif mode == sv.FIGHT:
             send("drive", keys=[], seconds=0.1)
-            if self.good > 0:  # the game itself aims at the nearest enemy
+            # The decision can stay in FIGHT briefly after a target disappears.
+            # A previous picture cannot authorize another click.
+            if s.walking and len(s.enemies) == 1 and s.enemies[0].kind == "small":
                 r = self._close_in(s, cam, send, keys_for, guard)
                 if not r.get("ok"):
                     return f"the helper refused: {r.get('error')}"
+                if r.get("let_go"):  # no click; ending the run would leave the character standing next to the enemy
+                    return ""  # the next look decides: get away, or hit from here
                 r = send("click", x=640, y=400, image_width=1280, why="explore: attack the enemy (left click)")
                 if not r.get("ok"):
                     return f"the helper refused: {r.get('error')}"
