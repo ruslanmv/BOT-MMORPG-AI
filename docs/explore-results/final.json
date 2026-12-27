@@ -1,0 +1,18 @@
+{
+ "verdict": "PASS",
+ "navigation": {
+  "map": 19,
+  "nomap": 6,
+  "route": 0
+ },
+ "blocked": 10,
+ "slowest_ms_between_decisions": 100,
+ "rules": {
+  "navigation at least 15 of 20": true,
+  "blocked way at least 8 of 10": true,
+  "at least 10 decisions a second": true,
+  "map saved": true,
+  "5 more than without a map": true,
+  "5 more than the old method": true
+ }
+}
