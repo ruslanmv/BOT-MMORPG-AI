@@ -12,7 +12,7 @@ for f in sorted(glob.glob(D + "/*.json")):
         "at" + f.split("-at")[1][:2] if "-at" in f else "at10", []
     ).append(f)
 for g, fs in groups.items():
-    N = V = O = S = SO = H = A = K = 0
+    N = V = aimed = S = hit = H = A = K = 0
     why = {}
     ks = []
     gap = []
@@ -27,8 +27,8 @@ for g, fs in groups.items():
             if fo:
                 V += 1
                 on = any(b[0] <= 0.5 <= b[2] and b[1] <= 0.5 <= b[3] for b in fo)
-                O += on
-                SO += on and x["fire"]
+                aimed += on
+                hit += on and x["fire"]
                 why[x["why"]] = why.get(x["why"], 0) + 1
             S += x["fire"]
         H += r[-1]["hurt"] - r[0]["hurt"]
@@ -71,12 +71,12 @@ for g, fs in groups.items():
         "view",
         V,
         "on",
-        O,
-        round(O / max(1, V), 2),
+        aimed,
+        round(aimed / max(1, V), 2),
         "shots",
         S,
         "on him",
-        SO,
+        hit,
         "dmg",
         round(H),
         "ally",

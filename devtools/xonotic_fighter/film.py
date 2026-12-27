@@ -151,7 +151,9 @@ def main() -> int:
     )
     video = a.out / f"xonotic-{a.player}-{a.map}-{a.team}-{a.seed}.mp4"
     times, answers, small, last, deaths, was_dead = [], [], [], None, 0, False
-    with fe.Match(a.map, a.out / "match", team=a.team, minutes=10, size=SIZE) as m:
+    with fe.Match(
+        a.map, a.out / "match", team=a.team, minutes=10, size=SIZE, fps=15
+    ) as m:
         cmd = game_record.window_cmd("(?i)xonotic\\.exe", True, video, a.fps, f"{SIZE[0]}x{SIZE[1]}", a.seconds + 4)  # fmt: skip
         film = subprocess.Popen(cmd, stdin=subprocess.PIPE)
         time.sleep(2)
