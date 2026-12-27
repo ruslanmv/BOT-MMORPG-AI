@@ -4,6 +4,7 @@
 
 Enemies come from all sides, swing 0.5 s before they hit, and hit whoever is still within 2.2 m. The picture shows 80 degrees; a look misses a bar
 on 1 of 8; a bar gets shorter with the health, and ``healthbar.find`` does not see one below half. A dash protects for 0.3 s.
+bad eyes: bars below half are never seen, 1 look in 10 shows no bar at all, and directions are up to 5 degrees off.
 harsh: hits hurt 1.5 times as much, a dash protects half as long, 3 of 10 bars are missed."""
 
 from __future__ import annotations
@@ -31,6 +32,8 @@ def turn(a):
 
 
 class Ring:
+    blank, off, never = 0.0, 0.0, 0.0  # bad eyes
+
     def __init__(self, seed: int, group: str, harsh: bool = False):
         self.missed, self.dash, self.pain = (0.3, 0.15, 1.5) if harsh else (0.125, 0.3, 1.0)  # fmt: skip
         self.r = np.random.default_rng(seed)
@@ -47,7 +50,9 @@ class Ring:
         return turn(math.degrees(math.atan2(d[1], d[0])) - self.face)
 
     def boxes(self, short=SHORT):
-        out = []
+        out, short = [], max(short, self.never)
+        if self.blank and self.r.random() < self.blank:
+            return out
         for f in self.foes:
             b, share = self.bearing(f["pos"]), f["life"] / KINDS[f["kind"]][0]
             wide = BAR * (1.0 if f["kind"] == "small" else 1.4)
@@ -56,7 +61,12 @@ class Ring:
                 and self.r.random() > self.missed
                 and wide * share >= short
             ):
-                left = b / VIEW + 0.5 - wide / 2 + self.r.normal(0, 0.001)
+                left = (
+                    (b + self.r.uniform(-self.off, self.off)) / VIEW
+                    + 0.5
+                    - wide / 2
+                    + self.r.normal(0, 0.001)
+                )
                 out.append((left, 0.4, left + wide * share, 0.406))
         return out
 
@@ -91,13 +101,13 @@ class Ring:
 WAYS = list(range(-180, 180, 45))
 
 
-def focus(w: Ring, short=True, seconds=60) -> None:
+def focus(w: Ring, short=True, seconds=60, skills=True) -> None:
     f = Focus(bar_full=BAR)
     while w.foes and w.health > 0 and w.t < seconds:
         boxes = w.boxes()
         f.see(w.t, boxes + [b for b in (f.near(w.boxes(0.006)) if short else []) if all(abs(b[0] - x[0]) > 0.01 for x in boxes)])  # fmt: skip
         nearest = min(np.hypot(*(x["pos"] - w.pos)) for x in w.foes)
-        do, v = f.act(w.t, w.t - w.hurt < 0.3, WAYS, w.t >= w.skill, w.t >= w.burst, nearest < 2.4)  # fmt: skip
+        do, v = f.act(w.t, w.t - w.hurt < 0.3, WAYS, skills and w.t >= w.skill, skills and w.t >= w.burst, nearest < 2.4)  # fmt: skip
         if do in ("turn", "search"):
             w.face = turn(w.face + v)
             f.turned(v)
@@ -143,12 +153,14 @@ def today(w: Ring, seconds=60, short=SHORT) -> None:
         w.run(0.35)
 
 
-def table(how, seeds, harsh=False) -> dict:
+def table(how, seeds, harsh=False, bad=False) -> dict:
     out = {}
     for g in GROUPS:
         r = []
         for k in seeds:
             w = Ring(k, g, harsh)
+            if bad:
+                w.blank, w.off, w.never = 0.1, 5.0, SHORT
             how(w)
             r.append((not w.foes and w.health > 0, 1 - max(0.0, w.health), w.t))
         won, lost, t = zip(*r)
@@ -168,5 +180,18 @@ def main(first=1, end=101) -> None:
                 )
 
 
+def bad_eyes(first, end) -> None:
+    for harsh in (False, True):
+        for name, how in (
+            ("today, good eyes", None),
+            ("today", today),
+            ("focus", focus),
+            ("focus, no skill and no burst", lambda w: focus(w, skills=False)),
+        ):
+            bad = how is not None
+            for g, r in table(how or (lambda w: today(w, short=0.0)), range(int(first), int(end)), harsh, bad).items():  # fmt: skip
+                print(json.dumps({"harsh": harsh, "how": name, "bad_eyes": bad, "group": g, **r}), flush=True)  # fmt: skip
+
+
 if __name__ == "__main__":
-    main(*sys.argv[1:])
+    bad_eyes(*sys.argv[2:]) if sys.argv[1:2] == ["bad"] else main(*sys.argv[1:])

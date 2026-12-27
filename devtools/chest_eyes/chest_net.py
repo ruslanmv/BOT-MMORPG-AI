@@ -28,7 +28,10 @@ COLS, W, H = 16, 640, 360
 TOP, LOW = 64, 320  # rows used: sky above, the hand and the bar below
 FALSE_ALARMS = 0.03  # aimed at on the choosing worlds; the rule allows 0.05
 NEAR_M, FAR_M = 6.0, 30.0
-SEEN = 0.03, 0.88  # the middle of the chest must be in the picture, above the bar at the bottom; where the game tells the height
+SEEN = (
+    0.03,
+    0.88,
+)  # the middle of the chest must be in the picture, above the bar at the bottom; where the game tells the height
 
 
 class ChestNet(nn.Module):

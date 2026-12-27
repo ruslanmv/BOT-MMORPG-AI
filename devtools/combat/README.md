@@ -47,3 +47,10 @@ Blind for short bars, focus still beats every group of small ones, but only half
 
 What these numbers do not mean: today's way won 6 of 6 real fights against weak enemies on the PC, so this ring is harder than those were, or real bars are seen for longer. Focus also uses skill and burst
 again whenever they are ready; today's way uses the skill once. A strong enemy costs half of the health even here: `strategy.py` should go on refusing those.
+
+## With bad eyes: may it be wired in before the bar finder is better? (asked by BOT)
+Bad eyes: bars below 24 pixels never seen, 1 look in 10 without any bar, directions up to 5 degrees off. **Rule, written before fights 3001-3100 were run** (`ring.py bad 3001 3101`;
+practice on 1-40, where nothing had to be changed). Yes, if for 1, 2 and 3 small enemies, normal and harsh:
+1. won at least 95 % (harsh 90 %),
+2. at least as many won and less health lost than today's way with **good** eyes.
+Strong enemies are not part of it: `strategy.py` refuses them. For information only: the same without skill and burst, because real skills don't all reach around her.

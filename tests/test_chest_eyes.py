@@ -114,3 +114,47 @@ def test_pieces_keep_the_whole_stretch_of_a_chest():
     assert a.shape == (30, 3, 256, 320) and t.tolist() == [True] * 10 + [False] * 20
     assert (m[:10].sum(1) == 3).all()
     assert ((a[:10, 0, 0].reshape(10, 8, 40).float().mean(2) == 200) == (m[:10] == 1)).all()  # fmt: skip
+
+
+def test_chest_advice_has_a_way_and_stays_off_without_a_test(tmp_path):
+    torch = pytest.importorskip("torch")
+    pytest.importorskip("torchvision")
+    import chest_advice as ca
+    import chest_net as cn
+
+    f = tmp_path / "n.pt"
+    torch.save({"state": cn.ChestNet().state_dict(), "limit": 0.5, "top": 0}, f)
+    eyes = ca.ChestAdvice(f, fov=81)
+    r = eyes.advice(np.random.default_rng(0).integers(0, 255, (720, 1280, 3), np.uint8))
+    assert set(r) == {"chest", "says_chest", "way"} and abs(r["way"]) <= 40.5
+    assert eyes.advice(np.zeros((720, 1280, 3), np.uint8)) is None
+    assert eyes.advice(None) is None
+    eyes.models = [None]
+    for col, way in ((0, -39), (15, 39)):
+        p = np.zeros((1, 16), np.float32)
+        p[0, col] = 0.9
+        cn_together, cn.together = cn.together, lambda *_a, p=p: p
+        try:
+            a = eyes.advice(np.random.default_rng(0).integers(0, 255, (720, 1280, 3), np.uint8))  # fmt: skip
+        finally:
+            cn.together = cn_together
+        assert a["says_chest"] and abs(a["way"] - way) < 2
+    p = tmp_path / "passed.json"
+    assert not ca.allowed(f, p)
+    p.write_text('{"pass": true, "weights_sha256": "other"}')
+    assert not ca.allowed(f, p)
+
+
+def test_a_chest_above_the_picture_is_not_a_miss():
+    pytest.importorskip("torch")
+    pytest.importorskip("torchvision")
+    import chest_net as cn
+    from luanti_chests import down
+
+    p = np.zeros((1, cn.COLS))
+    row = {"cam": 0, "seen": [{"way": 0, "metres": 12, "down": -0.1}]}
+    n = cn.score(p, [row], 0.5, 100)
+    assert n["chests"] == 0 and n["pictures_without"] == 0
+    # straight ahead: level with the eye it is above the middle (she looks a little down), high up it is out of the picture
+    assert 0.2 < down({"x": 0, "z": 10, "up": 0}, (0.0, 0.0), 0) < 0.5
+    assert down({"x": 0, "z": 10, "up": 7}, (0.0, 0.0), 0) < 0
