@@ -140,6 +140,6 @@ Also reported: deaths, the same seat played by the game's own bot, and all three
   damage on allies 24 (2.4%) / 32 (1.7%). An enemy was in view about equally often (1701 and 1689 pictures), so the gain comes from the fights and not from more meetings. Eight matches: the size of the gain
   is uncertain. A kill in 3 of 8 matches in both, none on catharsis: in two of its four matches nobody was met. So this player would still not pass the readiness rule, and the final stays untouched.
   `play.py --first-answers` is the player from before. Next: meet more enemies.
-- 2026-12-27 09:50, **the PC**: a small script that only reads JSON crashed (access violation) in 4 of 142 runs with the same input. All four were on processors 4 to 7 or left to Windows, none of 116
+- 2026-12-27 09:50, **the PC**: a small script that only reads JSON crashed (access violation) in 4 of 170 runs with the same input. All four were on processors 4 to 7 or left to Windows, none of 108
   on the others (`devtools/windows_pc/same_answer.py`); the six corrected errors that Windows logged were on the same two cores. 48 later runs on 4 to 7 were clean, so it is rare and not proven.
   The matches and trainings run on processors 16 and up. BIOS from 2024-04.
