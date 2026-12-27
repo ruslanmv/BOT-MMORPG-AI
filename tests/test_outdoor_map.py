@@ -347,3 +347,20 @@ def test_the_upper_bridge_level_keeps_a_scene_picture_at_the_bridge():
     assert any(
         w[2] == "upper" and math.hypot(w[0] - at[0], w[1] - at[1]) < 18 for w in m.views
     )
+
+
+def test_every_made_up_area_can_be_walked_and_blind_twins_are_really_ambiguous():
+    """2026-12-27: area 123 could not be surveyed, and a fight of 47 s was too short to reach the other double."""
+    import synth
+
+    for seed in range(1, 200):
+        area = synth.Area.__new__(synth.Area)
+        area._draw = lambda rng: None  # the roads are enough here
+        area.__init__(seed)
+        (drop,) = area.one_way
+        assert area._way_back(drop)
+    area = synth.Area(121)
+    frames, events, _ = synth.trial(area, "twin_blind", 1)
+    dark = sum(1 for _ in frames) / synth.HZ
+    apart = np.linalg.norm(area.nodes[synth.P] - area.nodes[synth.Q])
+    assert dark > apart / synth.RUN

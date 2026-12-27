@@ -73,5 +73,10 @@ with the synthetic numbers. **No Genshin Impact recording exists here, so nothin
   scored separately and never mixed with the numbers above: areas 9101-9105 (never used before), groups `other_road` and `twin_mist`, fights
   of 60, 120, 240 and 480 seconds, one trial per area, group and length (40 trials, three strategies). Reported per length: correct,
   confident wrong advice, false links, time to recover. No gate.
+- **2026-12-27, before the freeze, seen in practice (areas 120-125; nothing scored yet).** Two mistakes in the made-up world, none in the
+  mapper. (1) In area 123 the one-way drop was the only way back, so the survey could not be walked. A drop now always has another way
+  back; areas that worked before stay the same. (2) One `twin_blind` fight lasted 47 s: too short to reach the other double, so the
+  place was not ambiguous, and the (right) advice counted as a failure. The dark part now always lasts long enough to run to either
+  double. Every gate stays as it was.
 - **Always reported, for every group:** confident wrong advice (a first advice that is not correct). The protocol scores teleport trials on
   links only; a wrong first advice there is still shown.

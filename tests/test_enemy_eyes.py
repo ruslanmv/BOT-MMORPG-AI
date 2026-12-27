@@ -1,0 +1,152 @@
+"""The monster detector: health bars by colour, labels to squares and back, honest counting, and that it can learn at all."""
+
+import json
+import sys
+from argparse import Namespace
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+cv2 = pytest.importorskip("cv2")
+torch = pytest.importorskip("torch")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "devtools" / "enemy_eyes"))
+import healthbar  # noqa: E402
+
+import importlib.util  # noqa: E402
+
+_s = importlib.util.spec_from_file_location(
+    "enemy_eyes_eyes", Path(healthbar.__file__).with_name("eyes.py")
+)
+eyes = importlib.util.module_from_spec(_s)
+_s.loader.exec_module(eyes)
+
+
+def _grass(seed=0, w=1280, h=720):
+    r = np.random.default_rng(seed)
+    small = np.clip(
+        np.array([60, 140, 90]) + r.integers(-30, 30, (h // 16, w // 16, 3)), 0, 255
+    ).astype(np.uint8)
+    return cv2.resize(small, (w, h), interpolation=cv2.INTER_CUBIC)
+
+
+def test_a_red_bar_is_found_and_red_flowers_and_the_own_hud_are_not():
+    im = _grass()
+    assert healthbar.find(im) == []
+    cv2.circle(im, (300, 400), 9, (40, 40, 230), -1)  # a flower
+    cv2.rectangle(
+        im, (500, 690), (700, 695), (60, 60, 240), -1
+    )  # where the own health is
+    cv2.rectangle(im, (600, 300), (900, 520), (40, 40, 220), -1)  # a big red roof
+    assert healthbar.find(im) == []
+    cv2.rectangle(im, (400, 200), (459, 204), (70, 70, 250), -1)
+    ((x0, y0, x1, y1),) = healthbar.find(im)
+    assert (
+        abs(x0 * 1280 - 400) < 2
+        and abs(x1 * 1280 - 460) < 2
+        and abs(y0 * 720 - 200) < 2
+    )
+
+
+def test_labels_become_squares_and_come_back():
+    row = {
+        "boxes": [[0.4, 0.3, 0.5, 0.6], [0.7, 0.5, 0.8, 0.7]],
+        "unsure": [[0.1, 0.1, 0.2, 0.3]],
+    }
+    k, o = eyes.target(row)
+    assert (k == 1).any() and (k == -1).any()
+    p = torch.zeros(6, eyes.PR, eyes.PC)
+    p[0], p[1] = 6.0, torch.where(torch.from_numpy(k) == 1, 12.0, -6.0)
+    p[3:] = torch.from_numpy(o)
+    got = sorted(eyes.decode(p))
+    assert len(got) == 2
+    assert np.allclose(got[0][:3], (0.45, 0.45, 0.3), atol=0.01) and np.allclose(
+        got[1][:3], (0.75, 0.6, 0.2), atol=0.01
+    )
+
+
+def test_false_alarms_are_counted_once_per_series_and_unsure_is_not_judged():
+    def row(t, boxes=(), unsure=()):
+        return {
+            "place": "p",
+            "series": "a",
+            "t": t,
+            "boxes": list(boxes),
+            "unsure": list(unsure),
+        }
+
+    box, ghost = [0.4, 0.4, 0.5, 0.6], (0.9, 0.9, 0.1, 0.8)
+    rows = [
+        row(0, [box]),
+        row(1),
+        row(2),
+        row(3),
+        row(4, [box]),
+        row(5, unsure=[[0.85, 0.85, 0.95, 0.95]]),
+    ]
+    answers = [[(0.45, 0.5, 0.2, 0.9)], [ghost], [ghost], [], [], [ghost]]
+    s = eyes.judge(rows, answers)
+    assert (s["monsters"], s["found"], s["false_alarms"], s["false_pictures"]) == (
+        2,
+        1,
+        1,
+        2,
+    )
+
+
+def test_whole_places_are_kept_apart():
+    rows = [{"place": f"p{i % 8}", "n": i} for i in range(80)]
+    fit, kept = eyes.split(rows)
+    assert (
+        not {r["place"] for r in fit} & {r["place"] for r in kept} and len(kept) == 20
+    )
+    with pytest.raises(SystemExit):
+        eyes.split([{"place": "one"}])
+
+
+def test_it_learns_a_simple_monster_and_a_small_check_never_counts_as_passed(tmp_path):
+    r = np.random.default_rng(3)
+    (tmp_path / "img").mkdir()
+    with (tmp_path / "labels.jsonl").open("w") as f:
+        for n in range(40):
+            im, boxes = _grass(n, 448, 256), []
+            if n % 2:
+                x, y, h = (
+                    int(r.integers(60, 380)),
+                    int(r.integers(70, 190)),
+                    int(r.integers(25, 50)),
+                )
+                cv2.ellipse(im, (x, y), (h // 2, h), 0, 0, 360, (170, 40, 120), -1)
+                boxes = [
+                    [(x - h / 2) / 448, (y - h) / 256, (x + h / 2) / 448, (y + h) / 256]
+                ]
+            cv2.imwrite(str(tmp_path / "img" / f"{n}.png"), im)
+            f.write(
+                json.dumps(
+                    {
+                        "img": f"{n}.png",
+                        "place": f"p{n % 5}",
+                        "series": "a",
+                        "t": n,
+                        "boxes": boxes,
+                    }
+                )
+                + "\n"
+            )
+    torch.set_num_threads(2)
+    a = Namespace(
+        data=str(tmp_path),
+        out=str(tmp_path / "out"),
+        start=None,
+        no_pretrained=True,
+        device="cpu",
+        epochs=24,
+        batch=8,
+        lr=4e-3,
+        every=6,
+        seed=1,
+    )
+    s = eyes.train(a)
+    assert s["found_share"] >= 0.75 and s["false_pictures"] <= 2
+    assert s["pass"] is False and s["enough_to_judge"] is False
+    assert (tmp_path / "out" / "eyes.pt").exists()
