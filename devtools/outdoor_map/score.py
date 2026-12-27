@@ -201,6 +201,48 @@ def summary(rows: list) -> dict:
     return res
 
 
+def _wrong(r) -> bool:
+    """Confident wrong advice: the first advice was given, but it is not correct."""
+    return "first" in r and not r["first"]["correct"]
+
+
+def wrong_table(rows: list) -> str:
+    """Always reported (protocol.md): first advice that is not correct, for every group."""
+    out = [
+        "| confident wrong advice | freeze | continuous | temporary |",
+        "|---|---|---|---|",
+    ]
+    for g in synth.GROUPS:
+        got = [
+            [r for r in rows if r["group"] == g and r["strategy"] == s]
+            for s in STRATEGIES
+        ]
+        out.append(
+            f"| {g} | "
+            + " | ".join(f"{sum(map(_wrong, x))}/{len(x)}" for x in got)
+            + " |"
+        )
+    return "\n".join(out) + "\n"
+
+
+def sweep_table(rows: list) -> str:
+    """The fight-length sweep: per length and strategy. No gate."""
+    out = [
+        "| fight | strategy | correct | confident wrong | false links | median time to recover |",
+        "|---|---|---|---|---|---|",
+    ]
+    for n in sorted({r["fight_s"] for r in rows}):
+        for s in STRATEGIES:
+            x = [r for r in rows if r["fight_s"] == n and r["strategy"] == s]
+            t = [r["recover_s"] for r in x if r["correct"]]
+            mid = f"{float(np.median(t)):.1f} s" if t else "-"
+            links = sum(len(r["false_links"]) for r in x)
+            out.append(
+                f"| {n:.0f} s | {s} | {sum(r['correct'] for r in x)}/{len(x)} | {sum(map(_wrong, x))} | {links} | {mid} |"
+            )
+    return "\n".join(out) + "\n"
+
+
 def table(res: dict) -> str:
     rows = ["| | freeze | continuous | temporary |", "|---|---|---|---|"]
 
@@ -249,6 +291,11 @@ def main(argv=None) -> int:
         type=Path,
         default=HERE.parents[1] / ".dev-data" / "outdoor_map" / "maps",
     )
+    ap.add_argument(
+        "--sweep",
+        action="store_true",
+        help="the fight-length sweep: a table per length, no gates",
+    )
     a = ap.parse_args(argv)
     trials = [
         json.loads(x) for x in (a.folder / "trials.jsonl").read_text().splitlines()
@@ -263,11 +310,16 @@ def main(argv=None) -> int:
             score_one(r, answers[(r["area"], r["group"], r["k"])], truths[r["area"]])
         )
     (a.folder / "scored.jsonl").write_text("".join(json.dumps(x) + "\n" for x in rows))
+    if a.sweep:
+        (a.folder / "table.md").write_text(sweep_table(rows))
+        print(sweep_table(rows))
+        return 0
     res = summary(rows)
     res["map_fit_m"] = {str(k): round(v.fit_m, 2) for k, v in truths.items()}
     (a.folder / "results.json").write_text(json.dumps(res, indent=1))
-    (a.folder / "table.md").write_text(table(res))
-    print(table(res))
+    text = table(res) + "\n" + wrong_table(rows)
+    (a.folder / "table.md").write_text(text)
+    print(text)
     return 0
 
 

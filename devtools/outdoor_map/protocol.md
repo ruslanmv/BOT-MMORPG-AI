@@ -78,5 +78,10 @@ with the synthetic numbers. **No Genshin Impact recording exists here, so nothin
   back; areas that worked before stay the same. (2) One `twin_blind` fight lasted 47 s: too short to reach the other double, so the
   place was not ambiguous, and the (right) advice counted as a failure. The dark part now always lasts long enough to run to either
   double. Every gate stays as it was.
+- **2026-12-27, before the freeze, known limit left as it is.** Practice area 121, `other_road`: all three strategies knew the place to 0.1 m but
+  advised a way 12% longer than the best (allowed: 10% + 8 m). The bridge road ends at the goal, but on the survey nobody stepped from
+  there onto the ground road, and the map joins only what somebody really walked. That rule stays; such trials count as failures.
+- **2026-12-27, before the freeze.** The sweep announced above is now in the code (`replay.py sweep`, `score.py --sweep`). The normal trials
+  are unchanged, pixel for pixel (checked in area 130, all seven groups).
 - **Always reported, for every group:** confident wrong advice (a first advice that is not correct). The protocol scores teleport trials on
   links only; a wrong first advice there is still shown.

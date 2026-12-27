@@ -2790,6 +2790,11 @@ def _game_running(d: Path) -> bool:
                 "default": False,
                 "description": "open chests with F; stays off until devtools/outdoor_map/prompts.py check has passed on this PC",
             },
+            "items": {
+                "type": "boolean",
+                "default": False,
+                "description": "pick up things on the ground with F; stays off until prompts.py check has passed for items on this PC",
+            },
             "pictures": {
                 "type": "integer",
                 "minimum": 0,
@@ -2833,6 +2838,7 @@ def t_game_explore(a: dict[str, Any]) -> dict[str, Any]:
         cmd += ["--healer", str(int(a["healer_slot"]))] if a.get("healer_slot") else []
         cmd += ["--fight"] if a.get("fight") is True else []
         cmd += ["--chests"] if a.get("chests") is True else []
+        cmd += ["--items"] if a.get("items") is True else []
         cmd += ["--pictures", str(int(a["pictures"]))] if a.get("pictures") else []
     else:
         cmd = [
@@ -3219,6 +3225,12 @@ def t_models_backup(a: dict[str, Any]) -> Any:
     return _team_script(
         args + (["--dry-run"] if act == "dry_run" else []), TEAM_TIMEOUT_S
     )
+
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "genshin_finder"))
+from finder import register as _register_loot  # noqa: E402
+
+_register_loot(tool, _obj)
 
 
 if __name__ == "__main__":

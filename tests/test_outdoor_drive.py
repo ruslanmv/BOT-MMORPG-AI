@@ -150,3 +150,48 @@ def test_whole_pictures_are_saved_only_when_asked_and_by_the_clock(
     )
     _run(tmp_path, 1, 12)
     assert len(list((tmp_path / "pictures").glob("*.png"))) == 3
+
+
+@pytest.mark.parametrize("health,presses", [(0.9, 2), (0.4, 0)])
+def test_a_chest_is_opened_at_most_twice_and_only_when_healthy(
+    tmp_path, monkeypatch, health, presses
+):
+    import detect
+    import explore_live as ex
+    import prompts
+
+    keep, sent = types.SimpleNamespace, []
+    monkeypatch.setattr(
+        types,
+        "SimpleNamespace",
+        lambda **k: keep(
+            **(
+                k
+                | (
+                    {"chests": True, "calibration": str(tmp_path / "c.json")}
+                    if "seconds" in k
+                    else {}
+                )
+            )
+        ),
+    )
+    monkeypatch.setattr(prompts, "checked", lambda folder, kinds: {"chest"})
+    monkeypatch.setattr(detect, "f_prompt", lambda full: (0, 0, 1.0))
+    monkeypatch.setattr(
+        detect, "prompt_crop", lambda full, at: np.zeros((48, 320, 3), np.uint8)
+    )
+    monkeypatch.setattr(detect, "prompt_kind", lambda row, kinds: "chest")
+    monkeypatch.setattr(ex, "health", lambda full, cal: health)
+    monkeypatch.setattr(
+        World,
+        "send",
+        (
+            lambda old: (
+                lambda self, act, **kw: (
+                    sent.append((act, kw.get("name"))) or old(self, act, **kw)
+                )
+            )
+        )(World.send),
+    )
+    _run(tmp_path, 1, 6)
+    assert sent.count(("key", "f")) == presses
