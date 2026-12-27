@@ -6,7 +6,7 @@ function widget:GetInfo()
 end
 
 local P = { cons = 6, mexes = 12, erate = 1.25, guard = 0.25, ring = 330, spread = 260, laser = 3, missile = 2, riot = 2, heavy = 1.5, flak = 0.2, gauss = 0.5,
-	caretakers = 4, fusion_after = 9, first_gun = 0.9, gun_rate = 4, reach = 2200, eggs = 1, eggs_below = 80, flee = 380, early_ring = 0.45, grow = 10, cons_early = 4, mexes_early = 6, riot_first = 2, brave = 3, mine_guns = 1, mine_guard = 5, army = 9, army_grow = 1.6, army_max = 45, army_first = 2, pack = 6, pack_grow = 0.35, tough_from = 9, tough_share = 0.4, hunt = 3600, home_help = 8, cell = 800, power_base = 14, power_grow = 1.6, wake = 1, minutes = 60, debug = 0 } --@NUMBERS@
+	caretakers = 4, fusion_after = 9, first_gun = 0.9, gun_rate = 4, reach = 2200, eggs = 1, eggs_below = 80, flee = 380, early_ring = 0.45, grow = 10, cons_early = 4, mexes_early = 6, riot_first = 2, brave = 3, mine_guns = 1, mine_guard = 5, army = 9, army_grow = 1.6, army_max = 45, army_first = 2, pack = 6, pack_grow = 0.35, tough_from = 9, tough_share = 0.4, hunt = 3600, home_help = 8, cell = 800, power_base = 14, power_grow = 1.6, wake = 1, rich = 260, patience = 35, facs = 2, minutes = 60, debug = 0 } --@NUMBERS@
 
 local floor, max, min, sqrt, huge, random = math.floor, math.max, math.min, math.sqrt, math.huge, math.random
 local MAPX, MAPZ = Game.mapSizeX, Game.mapSizeZ
@@ -196,6 +196,10 @@ local function work(u, com)
 	if count(D.fac) > 0 and minute > 3 and count(D.nano) + planned(D.nano) < min(P.caretakers, minute / 3) then
 		if order(u, D.nano, near(D.nano, bx, bz, 40, 260, 16)) then return end
 	end
+	-- metal that nobody spends: one more robot factory
+	if (m or 0) > P.rich + 100 and minute > 5 and P.rich > 0 and #(Spring.GetTeamUnitsByDefs(me, D.fac) or {}) < P.facs and Spring.GetGameFrame() - lastFactory > 1200 then
+		if order(u, D.fac, near(D.fac, bx, bz, 130, 420, 30)) then lastFactory = Spring.GetGameFrame() return end
+	end
 	-- a gun: mostly on the side the aliens come from, sometimes at a far mine
 	local k = nextGun()
 	if minute > 4 and P.mine_guns > 0 then -- the nearest mines get their own guns first
@@ -313,7 +317,7 @@ local function hunt(f)
 			local best = huge
 			for n, p in pairs(nests) do
 				local home, d = sqrt(d2(p.x, p.z, bx, bz)), sqrt(d2(p.x, p.z, sx, sz))
-				if not taken[n] and home < P.hunt + 400 and d + 0.3 * home < best then best, gx, gz, target = d + 0.3 * home, p.x, p.z, n end
+				if not taken[n] and f > p.skip and home < P.hunt + 400 and d + 0.3 * home < best then best, gx, gz, target = d + 0.3 * home, p.x, p.z, n end
 			end
 			if not target then
 				for i, l in ipairs(looks) do
@@ -322,6 +326,14 @@ local function hunt(f)
 				end
 			end
 			if target then taken[target] = true end
+			local p = target and nests[target]
+			if p then -- a nest that cannot be reached or seen: leave it for some minutes, look elsewhere
+				p.tried = p.tried + (d2(sx, sz, p.x, p.z) < 600 ^ 2 and 45 or 15)
+				if p.tried > P.patience * 30 then
+					p.tried, p.skip = 0, f + 7200
+					log(string.format("t=%.0f gives up nest at %.0f,%.0f pack at %.0f,%.0f valid=%s", f / 30, p.x, p.z, sx, sz, tostring(Spring.ValidUnitID(target))))
+				end
+			end
 			if P.debug > 0 and f % 450 == 0 then
 				local n = 0
 				for _ in pairs(nests) do n = n + 1 end
@@ -351,10 +363,11 @@ function widget:GameFrame(f)
 			if Spring.GetUnitAllyTeam(u) ~= ally and Spring.GetUnitTeam(u) ~= Spring.GetGaiaTeamID() then
 				local x, _, z = Spring.GetUnitPosition(u)
 				seen[u] = { x = x, z = z, f = f }
-				if Spring.GetUnitDefID(u) == D.nest then nests[u] = { x = x, z = z } end
+				if Spring.GetUnitDefID(u) == D.nest and not nests[u] then nests[u] = { x = x, z = z, tried = 0, skip = 0 } end
 			end
 		end
 		for u, e in pairs(seen) do if f - e.f > 600 then seen[u] = nil end end
+		local rich = P.rich > 0 and f > 5400 and (Spring.GetTeamResources(me, "metal") or 0) > P.rich
 		for _, u in ipairs(Spring.GetTeamUnits(me)) do
 			local ud = UnitDefs[Spring.GetUnitDefID(u)]
 			local done = not Spring.GetUnitIsBeingBuilt(u)
@@ -362,13 +375,13 @@ function widget:GameFrame(f)
 				local c = claimed[u]
 				if Spring.GetUnitCommandCount(u) == 0 and not (c and f - c.f < 45) then claimed[u] = nil c = nil end
 				local x, _, z = Spring.GetUnitPosition(u)
-				if P.flee > 0 and not (c and c.flee) and danger(x, z, P.flee) > 0 and gunsNear(x, z, 320) < P.brave then
+				if P.flee > 0 and not (c and c.flee) and danger(x, z, P.flee) > 0 and gunsNear(x, z, 320) < (rich and 1 or P.brave) then
 					Spring.GiveOrderToUnit(u, CMD.MOVE, hide(x, z), 0)
 					claimed[u] = { flee = true, x = -999, z = -999, f = f }
 					c = claimed[u]
 				end
 				-- back to work: the danger is gone, or the metal store is filling up while this one still recycles
-				if P.wake > 0 and c and ((c.flee and f - c.f > 60 and danger(x, z, P.flee) == 0) or (c.feature and (Spring.GetTeamResources(me, "metal") or 0) > 250)) then
+				if P.wake > 0 and c and ((c.flee and f - c.f > 60 and (rich or danger(x, z, P.flee) == 0)) or (c.feature and (Spring.GetTeamResources(me, "metal") or 0) > 250)) then
 					Spring.GiveOrderToUnit(u, CMD.STOP, {}, 0) claimed[u] = nil c = nil
 				end
 				if c and f - c.f > 1500 then Spring.GiveOrderToUnit(u, CMD.STOP, {}, 0) claimed[u] = nil c = nil end
@@ -378,7 +391,7 @@ function widget:GameFrame(f)
 				local builders = minute < 4 and P.cons_early or P.cons
 				if count(D.con) < P.army_first or (army >= P.army * 0.7 and count(D.con) < builders) then
 					Spring.GiveOrderToUnit(u, -D.con, {}, 0)
-				elseif army < wantArmy(minute) then
+				elseif army < wantArmy(minute) or (rich and army < P.army_max * 1.4) then
 					local heavy = minute > P.tough_from and count(D.tough) < army * P.tough_share
 					Spring.GiveOrderToUnit(u, -(heavy and D.tough or D.raid), {}, 0)
 				end

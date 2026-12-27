@@ -57,3 +57,12 @@ It is a program with rules, not a neural network. About 17 numbers in it (how ma
   21.4 -> 21.9 on seeds 1000-1007 (1 of 8), within luck. Number tuning has stopped helping.
 - **Paused, not passed.** The final (seeds 5001-5010) was never run. To go on, change the plan, not the numbers: metal income stays at 15-20/s
   because the base keeps 2-6 mines. Numbers: `devtools/zerok_survivor/results/` (`late-squad.json`, `practice-best.json`).
+- 2026-12-27, **the plan changed: hunt the nests.** The game's own rules (its open source spawner) say: a wave grows with the number of living nests,
+  and the aliens evolve faster while too few nests are killed (each wave without a kill adds more speed). Our bot had killed 0-3 nests in a whole game.
+  Now packs of fast robots search the map from minute 2 and destroy nests; guns protect the base.
+- Practice, seeds 1020-1027: **8 of 8 survived 30 minutes** (the best old version: 1 of 8 on the same seeds).
+- Seeds 1030-1039: one base fell because an order arrived late and the bot built two factories (fixed). With that fix 5 of 8 survived (two more games
+  were stopped by accident, out of memory, and do not count). The losses: builders ran away while 450 metal lay unused; an army stood still for
+  17 minutes in front of nests it could not destroy. Both fixed: **8 of 10** on the same seeds.
+- **Frozen 2026-12-27** before the final: `survivor.lua` sha256 edb058e9b2fa5cd2…, all files and numbers in `results/frozen.json`. `final.py run` plays seeds
+  5001-5010 once, our bot and CAI.
