@@ -431,3 +431,75 @@ def test_the_way_eyes_only_watch_until_their_test_has_passed(tmp_path, checked):
     got = s["way_eyes"]
     assert got["asked"] == got["closed"] > 0
     assert got["only_watching"] is not checked and (got["used"] > 0) is checked
+
+
+class Hunted:
+    """One enemy that hits when close and follows as far as its leash. Its bar is seen only in front of the camera."""
+
+    def __init__(self, w, at_s=6.0, speed=0.6, leash=14.0):
+        self.w, self.at_s, self.speed, self.leash = w, at_s, speed, leash
+        self.hp, self.at, self.home, self.next = 1.0, None, None, 0.0
+
+    def tick(self):
+        w = self.w
+        if self.at is None and w.t > self.at_s:
+            self.at = w.pos + np.array([3.0, 0.0])
+            self.home, self.last, self.next = self.at.copy(), w.t, w.t
+        if self.at is None:
+            return
+        d, dt = w.pos - self.at, w.t - self.last
+        self.last = w.t
+        far = np.hypot(*d)
+        if far > 2.5 and np.hypot(*(w.pos - self.home)) < self.leash:
+            self.at = self.at + d / far * min(far, self.speed * pretend.SPEED * dt)
+        if far < 4.0 and w.t >= self.next:
+            self.hp, self.next = self.hp - 0.1, w.t + 1.5
+
+    def bars(self):
+        if self.at is None:
+            return []
+        d = self.at - self.w.pos
+        turn = (math.degrees(math.atan2(d[0], -d[1])) - self.w.cam + 180) % 360 - 180
+        if abs(turn) > 38 or np.hypot(*d) > 25:
+            return []
+        x = 0.5 + turn / 80
+        return [(x - 0.02, 0.3, x + 0.02, 0.31)]
+
+
+def _hunted(tmp_path, monkeypatch, seed, **kw):
+    w = World(seed)
+    foe = Hunted(w, **kw)
+
+    def latest(fresh=True, timeout=3.0):
+        w.go(0.1)
+        foe.tick()
+        full = np.zeros((1080, 1920, 3), np.uint8)
+        full[930:1070, 1660:1900] = 0 if w.swim else PLAIN
+        return full
+
+    def bar(_f):
+        b = GONE.copy()
+        b[:, : max(1, round(200 * foe.hp))] = FULL[0, 0] if foe.hp > 0.3 else LOW[0, 0]
+        return {"health": b}
+
+    monkeypatch.setattr(de.live.healthbar, "find", lambda full: foe.bars())
+    cal = types.SimpleNamespace(crop=w.crop, boxes=bar, layout=None)
+    a = types.SimpleNamespace(memory=None, out=tmp_path, seconds=40)
+    s = de.run(a, cal, w.send, types.SimpleNamespace(latest=latest), clock=lambda: w.t, sleep=w.go)  # fmt: skip
+    return w, foe, s
+
+
+@pytest.mark.parametrize("seed", [2, 3, 6])
+def test_hit_while_fighting_is_off_it_walks_away_and_never_attacks(
+    tmp_path, monkeypatch, seed
+):
+    w, foe, s = _hunted(tmp_path, monkeypatch, seed)
+    assert "health went down" in s["stopped"] and "walked away" in s["stopped"]
+    assert np.hypot(*(foe.at - w.pos)) > 4.0 and w.held == () and not w.swim
+    assert {act for act, _ in w.sent} <= {"drive", "hold", "key"}  # no click
+    assert all(k["name"] == "x" for act, k in w.sent if act == "key")
+    left = foe.hp
+    for _ in range(100):  # ten seconds later still nobody hits it
+        w.go(0.1)
+        foe.tick()
+    assert foe.hp == left

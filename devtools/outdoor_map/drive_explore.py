@@ -35,6 +35,7 @@ import register as rg  # noqa: E402
 import teleport as tp  # noqa: E402
 
 sys.path += [str(HERE.parent / "survival"), str(HERE.parent / "chest_eyes")]
+import leave  # noqa: E402
 import live  # noqa: E402
 import survival as sv  # noqa: E402
 
@@ -119,6 +120,65 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
         0,
     )  # trouble seen on the last look; looks in a row without a place; steps back so far
     last_think, last_log, why_stop = -1e9, 0.0, "time is up"
+    left_alone = []  # what walking away after a hit did
+
+    def went_down(before, hp) -> str:
+        """Hit: get away from there first (owner, 2026-12-27), then end the run."""
+        low = f"health is low ({hp}), " if hp < HEALTH_FLOOR else ""
+        return f"{low}health went down ({before} -> {hp}): an enemy?" + walk_away()
+
+    def walk_away() -> str:
+        cam = 0.0
+
+        def look():
+            nonlocal cam
+            full = stream.latest()
+            crop = cal.crop(full)
+            cam = (ex.heading(crop) + compass.fix()) % 360
+            s = guard.seen(full, crop, clock() - t_start, cam)
+            at = loc.locate(rg.look(crop), near=4.0, reach=JUMP_PX + FASTEST * 2)
+            if at is not None:
+                cov.walk(visited[-1], at)
+                visited.append(np.asarray(at, float).copy())
+            return {
+                "health": s.health,
+                "walking": s.walking,
+                "bars": [(cam + e.bearing) % 360 for e in s.enemies],
+                "pos": at,
+                "crop": crop,
+            }
+
+        seen = {}
+
+        def looked():
+            seen.update(look())
+            return seen
+
+        def free(blocked):
+            near = walls.near(visited[-1])
+            return [
+                w
+                for w in ex.WAYS
+                if ex.look_ahead(seen["crop"], w)[1] <= 0.2
+                and all(leave.apart(w, b) > 22 for b in [*near, *blocked])
+            ]
+
+        def go(way):
+            keys = [] if way is None else keys_for(way, cam)
+            return send("drive", keys=keys, seconds=DRIVE_S if keys else 0.1, why=f"explore: hit, walk away ({way})")  # fmt: skip
+
+        def let_go():
+            send("key", name="x", why="explore: let go (climbing?)")
+            sleep(1.0)
+
+        send("drive", keys=[], seconds=0.1)
+        r = leave.leave(looked, go, let_go, clock, sleep, visited[-1], list(visited), free)  # fmt: skip
+        send("drive", keys=[], seconds=0.1)
+        left_alone.append(r)
+        with log.open("a") as f:
+            f.write(json.dumps({"t": round(clock() - t_start, 1), "walked_away": r}) + "\n")  # fmt: skip
+        return f"; walked away: {r['why']}" if r["away"] else f"; could not get away: {r['why']}"  # fmt: skip
+
     tries = getattr(
         a, "tries", None
     )  # labelled pictures for the obstacle detector (outdoor_obstacles/tries.py)
@@ -280,7 +340,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     avoided = now
                     walls.add(pos, round((cam + s.enemies[0].bearing) / 45) * 45 % 360)
                     way, target = None, None
-            if hp < HEALTH_FLOOR:
+            if hp < HEALTH_FLOOR and hp >= hp0 - 0.05:  # low, but not just hit
                 why_stop = f"health is low ({hp}): heal before exploring on"
                 break
             if ex.switched_by_itself(hp0, hp):
@@ -304,7 +364,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 continue
             bad = trouble
             if trouble == "health":
-                why_stop = f"health went down ({hp0} -> {hp}): an enemy?"
+                why_stop = went_down(hp0, hp)
                 break
             if trouble:  # climbing a rock (or swimming, a menu): let go, leave towards the nearest road
                 cv2.imwrite(str(a.out / f"not_walking_{int(now):04d}.jpg"), cv2.resize(full, (640, 360)))  # fmt: skip
@@ -336,6 +396,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     recoveries.append(False)
                     if alarm:
                         why_stop = alarm
+                        if "health went down" in alarm or "health is low" in alarm:
+                            why_stop += walk_away()
                         break
                     send("key", name="x", why="explore: let go (climbing?)")
                     why_stop = "could not leave the rocks in four tries (or swimming, a menu, a fight)"
@@ -604,6 +666,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     s = memory.summary(visited, cov, (clock() - t_start) / 60, recoveries, ms)
     s["survival"] = guard.count | {"fighting": guard.fighting}
     s["prompts_seen"], s["taken"] = prompts, taken
+    if left_alone:
+        s["walked_away"] = left_alone
     if eyes:
         s["way_eyes"] = opinions | {"only_watching": not trust_eyes}
     if looks:
