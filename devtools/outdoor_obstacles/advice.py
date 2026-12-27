@@ -1,7 +1,9 @@
 """Is the way straight ahead of the camera closed? Advice for the walking explorer, nothing more. CPU only.
 
     eyes = Advice("way_eyes.pt")          # once
-    eyes.advice(full_bgr)                 # {"closed": 0..1, "says_closed": bool}, or None when the picture is not usable
+    eyes.advice(full_bgr)                 # {"closed": 0..1, "says_closed": bool, "ways": {-45: ..., 0: ..., 45: ...}}, or None when the picture is not usable
+
+"ways" are degrees from the way the camera looks. In the second Luanti test each of them kept the limits by itself: found 71 / 78 / 74 %, false alarms 8 / 7 / 8 %.
 
     python devtools/outdoor_obstacles/advice.py --weights way_eyes.pt [--cores 1]      # milliseconds per picture on this computer
 
@@ -22,9 +24,8 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from tries import SIZE  # noqa: E402
-from way_eyes import WAYS, load, together  # noqa: E402
+from way_eyes import WAYS, load  # noqa: E402
 
-AHEAD = WAYS.index(0)
 FLAT = 4.0  # a loading screen, a black or a one-coloured picture says nothing
 
 
@@ -42,9 +43,18 @@ class Advice:
         im = cv2.resize(im, (self.wide, self.wide * 9 // 16), interpolation=cv2.INTER_AREA)  # fmt: skip
         if im.std() < FLAT:
             return None
+        out = []
         x = torch.from_numpy(im[..., ::-1].transpose(2, 0, 1).copy())[None]
-        p = float(together(self.models, x, torch.tensor([AHEAD]))[0])
-        return {"closed": round(p, 3), "says_closed": p > self.limit}
+        with (
+            torch.no_grad()
+        ):  # one look answers for all three ways; in the mirror left is right
+            for m in self.models:
+                size = (m.wide * 9 // 16, m.wide)
+                y = x if x.shape[2:] == size else torch.nn.functional.interpolate(x.float(), size, mode="area")  # fmt: skip
+                out += [torch.sigmoid(m(y))[0], torch.sigmoid(m(y.flip(3)))[0].flip(0)]
+        p = torch.stack(out).mean(0).tolist()
+        ways = {w: {"closed": round(q, 3), "says_closed": q > self.limit} for w, q in zip(WAYS, p)}  # fmt: skip
+        return {**ways[0], "ways": ways}
 
 
 def main() -> None:

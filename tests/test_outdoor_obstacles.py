@@ -215,9 +215,11 @@ def test_advice_is_the_same_network_and_refuses_useless_pictures(tmp_path):
     eyes = ad.Advice(f)
     full = np.random.default_rng(1).integers(0, 255, (720, 1280, 3), np.uint8)
     r = eyes.advice(full)
-    assert set(r) == {"closed", "says_closed"} and r["says_closed"] is True
+    assert set(r) == {"closed", "says_closed", "ways"} and r["says_closed"] is True
     small = ad.cv2.resize(ad.cv2.resize(full, ad.SIZE, interpolation=3), (320, 180), interpolation=3)  # fmt: skip
     x = torch.from_numpy(small[..., ::-1].transpose(2, 0, 1).copy())[None]
-    assert abs(r["closed"] - we.together([m], x, torch.tensor([1]))[0]) < 1e-3
+    for i, w in enumerate(we.WAYS):
+        assert abs(r["ways"][w]["closed"] - we.together([m], x, torch.tensor([i]))[0]) < 1e-3  # fmt: skip
+    assert r["closed"] == r["ways"][0]["closed"]
     for bad in (None, full[:, :700], full[..., 0], np.zeros((720, 1280, 3), np.uint8), full[:90, :160]):  # fmt: skip
         assert eyes.advice(bad) is None
