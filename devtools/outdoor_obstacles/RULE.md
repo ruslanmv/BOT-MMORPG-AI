@@ -27,3 +27,10 @@ At least 150 "not open" pictures in the test, or the test does not count. If it 
 **Before the recording, on ten trial worlds outside the sets (609xx):** `tries.py` gave no "blocked" at all in Luanti. The explorer says "stuck" while the look-back window still
 holds some walking, so its "wall" is never true at that moment. Now the recorder checks itself that the last looks stand still. The pictures were looked at: fallen logs,
 trunks, leaves. The rule above did not change.
+
+**Before the test, 2026-12-27.** Trained on the 40 worlds (2,958 pictures), measured on the ten choosing worlds only (723 pictures, 179 not open), one network finds 69 % of the
+ways that are not open at 7 % false alarms; two networks averaged, each also looking at the mirrored picture, 73 %. That is too near the limit to use up the only test. Decided
+now, with the test pictures unopened: **forty more training worlds, 61101-61140**, recorded the same way. Choosing worlds, test worlds and the three limits stay as they are.
+
+Looked at on the choosing worlds: obstacles more than 2 seconds away are missed most (43 % found, nearer ones 80 %). The "open" pictures the network is surest are closed were
+walked at full speed, past the edge of a trunk or a wall: hard cases, not wrong labels.
