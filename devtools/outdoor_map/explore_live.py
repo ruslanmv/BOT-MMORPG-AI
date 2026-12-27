@@ -45,6 +45,9 @@ _DISC = np.zeros((192, 192), bool)
 _DISC[np.hypot(*np.mgrid[-96:96, -96:96] + 0.5) <= 80] = (
     True  # inside the minimap only, never its border or the sky
 )
+_ARROW = (
+    np.hypot(*np.mgrid[-96:96, -96:96] + 0.5) < 17
+)  # the player's own cyan arrow is not water
 
 
 def colours(crop):
@@ -53,7 +56,7 @@ def colours(crop):
     so the explorer saw "road ahead" wherever the camera looked and walked into cliffs."""
     hsv = cv2.cvtColor(crop, cv2.COLOR_BGR2HSV).astype(int)
     h, s, v = hsv[..., 0], hsv[..., 1], hsv[..., 2]
-    water = (h > 85) & (h < 112) & (s > 70) & _DISC
+    water = (h > 85) & (h < 112) & (s > 70) & _DISC & ~_ARROW
     road = (h >= 15) & (h <= 33) & (s >= 20) & (s <= 125) & (v > 120) & _DISC
     return road, water
 
