@@ -73,6 +73,8 @@ def film(folder: Path, area: int, group: str, k: int, out: Path, cache: Path) ->
         for s, r in mine.items():
             d = r["decisions"][i]
             for lk in r["new_links"]:
+                if lk[4] is None or lk[4] > i:
+                    continue
                 cv2.line(
                     canvas,
                     px(truth.to_m(lk[2][:2])),
@@ -82,7 +84,13 @@ def film(folder: Path, area: int, group: str, k: int, out: Path, cache: Path) ->
                 )
             if d["at"]:
                 c = px(truth.to_m(d["at"]))
-                cv2.circle(canvas, c, 7, COLOURS[s], -1)
+                cv2.circle(
+                    canvas,
+                    c,
+                    {"freeze": 11, "continuous": 8, "temporary": 5}[s],
+                    COLOURS[s],
+                    -1 if s == "temporary" else 3,
+                )
                 if d["circle"]:
                     cv2.circle(
                         canvas,

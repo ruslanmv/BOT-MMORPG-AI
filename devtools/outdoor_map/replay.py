@@ -83,7 +83,7 @@ def replay(
         x.set_goal(events["goal"])
     start, end = (events.get("fight") or [None, None])[:2]
     before = set(m.edges)
-    out, started, ended, ms = [], False, False, []
+    out, started, ended, ms, when = [], False, False, [], {}
     for f in frames:
         if start is not None and not started and f.t >= start - 1e-9:
             x.fight_starts()
@@ -92,11 +92,14 @@ def replay(
             x.fight_ends()
             ended = True
         t = time.perf_counter()
+        n = len(m.edges)
         out.append(x.step(f))
         ms.append((time.perf_counter() - t) * 1000)
+        for e in list(m.edges)[n:]:  # links are kept in the order they were made
+            when.setdefault(e, len(out) - 1)
     new = sorted(e for e in m.edges if e not in before)
     ms.sort()
-    return {"strategy": strategy, "decisions": out, "new_links": [[a, b, list(m.nodes[a]), list(m.nodes[b])] for a, b in new],
+    return {"strategy": strategy, "decisions": out, "new_links": [[a, b, list(m.nodes[a]), list(m.nodes[b]), when.get((a, b))] for a, b in new],
             "ms_mean": round(sum(ms) / len(ms), 2), "ms_p95": round(ms[int(0.95 * (len(ms) - 1))], 2)}  # fmt: skip
 
 

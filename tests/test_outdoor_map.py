@@ -305,3 +305,19 @@ def test_a_walking_player_is_found(small_map):
         (f.t for f in frames if x.step(f)["at"] is not None and x.mode == "route"), None
     )
     assert found is not None and found < 3.0
+
+
+def test_the_upper_bridge_level_keeps_a_scene_picture_at_the_bridge():
+    """2026-12-27: views were kept only when unlike the last kept one. The railing looks the same from every side, so the
+    upper level kept one view where the railing first came into sight, 45 pixels before the bridge, and none on it."""
+    rng, line = np.random.default_rng(13), AREA.edges[AREA.upper]
+    k = int(np.linalg.norm(line - AREA.crossing, axis=1).argmin())
+    pts, yaws = synth.walk(line[max(0, k - 30) : k + 1], synth.WALK, 2.5)
+    pts = np.r_[pts, [AREA.crossing] * 12]
+    yaws = np.r_[yaws, yaws[-1] + np.arange(12) * math.tau / 12]
+    frames = [recording.Frame(i * 0.4, AREA.minimap(p, y, rng), AREA.scene(p, y, "upper", rng)) for i, (p, y) in enumerate(zip(pts, yaws))]  # fmt: skip
+    m, _ = mp.build(frames, {"marks": [], "levels": [{"t": 0.0, "level": "upper"}]})
+    at = (AREA.crossing - pts[0]) * synth.SCALE
+    assert any(
+        w[2] == "upper" and math.hypot(w[0] - at[0], w[1] - at[1]) < 18 for w in m.views
+    )

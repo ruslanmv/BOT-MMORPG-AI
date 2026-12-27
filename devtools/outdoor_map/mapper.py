@@ -382,7 +382,6 @@ def build(frames, events, settings=Settings(), rules=Rules()):
     marks, levels = list(events["marks"]), list(events["levels"])
     level, last, pose, seg, log = "ground", None, None, 0, []
     recent: list = []
-    last_view = None
     for f in frames:
         while levels and levels[0]["t"] <= f.t + 1e-6:
             new = levels.pop(0)["level"]
@@ -445,9 +444,15 @@ def build(frames, events, settings=Settings(), rules=Rules()):
         tmp.add_tile(pose, level, seen)
         recent = tmp.tiles
         v = view(f.scene)
-        if v is not None and (last_view is None or alike(v, last_view) < 0.93):
+        # keep a scene picture when nothing like it is kept at this place and level (2026-12-27: comparing with the last
+        # kept picture only left 2 views of the upper bridge level, none near the bridge, because the railing looks alike)
+        near = [
+            w[3]
+            for w in m.views
+            if w[2] == level and math.hypot(w[0] - pose.x, w[1] - pose.y) < 18
+        ]
+        if v is not None and all(alike(v, w) < 0.93 for w in near):
             m.views.append((round(pose.x, 1), round(pose.y, 1), level, v))
-            last_view = v
         last = extend(m, last, pose.at, level, s)
         while marks and marks[0]["t"] <= f.t + 1e-6:
             name = marks.pop(0)["name"]
