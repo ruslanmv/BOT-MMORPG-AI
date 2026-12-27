@@ -181,7 +181,7 @@ def main(argv=None) -> int:
                 * 12
             )
             new = min(np.hypot(*(pos + d - v)) for v in visited)
-            score = road * 2 + min(new, 24) / 24 - water * 6 - stuck.get(way, 0)
+            score = road * 2 + 1.5 * min(new, 36) / 36 - water * 6 - stuck.get(way, 0)
             if best is None or score > best[0]:
                 best = (
                     score,
@@ -194,7 +194,11 @@ def main(argv=None) -> int:
         if water > 0.2:
             why_stop = "water on every way"
             break
-        r = send("hold", keys=keys, seconds=a.hold, why=f"explore: walk {way} degrees")
+        far_water = look_ahead(crop, way, 14, 85)[1]
+        hold = (
+            a.hold * 2 if road >= 0.4 and far_water == 0 else a.hold
+        )  # a clear road: walk longer (2026-12-27)
+        r = send("hold", keys=keys, seconds=hold, why=f"explore: walk {way} degrees")
         if not r.get("ok"):
             why_stop = f"the helper refused: {r.get('error')}"
             break
