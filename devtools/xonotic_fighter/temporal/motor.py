@@ -90,7 +90,7 @@ class Motor:
         self.stamp = None
         self.team = None
         self.target = None
-        self.clear_last_frame = False
+        self.looked = False  # the last picture itself showed the target as an enemy
         self.view = []  # everybody found in the last picture, for the videos
         self.walk.new_life()
 
@@ -151,8 +151,7 @@ class Motor:
             if d.confidence >= self.aim and d.enemy >= 0.85 and d.h >= 0.03
         ]
         if not options:
-            self.target = None
-            self.clear_last_frame = False
+            self.target, self.looked = None, False
             self.previous = self.walk.act([], stamp, change)
             return self.previous
 
@@ -166,18 +165,23 @@ class Motor:
             )
 
         target = max(options, key=priority)
-        confirmed = self.target is not None and overlaps(target, self.target)
+        before = self.walk.track if self.looked else None
         self.target = target
         # Movement and the aim that moves along with the target are the repository's; the trigger is decided here.
         seen = fighter.Seen(False, target.x, target.y, target.h)
         action = self.walk.act([seen], stamp, change)
-        current = any(
-            d.enemy >= FIRE_TEAM_CONFIDENCE
-            and d.confidence >= self.fire
-            and d.covers_center(0)
-            and overlaps(d, target)
+        # Two looks before a shot: the same enemy, in the same direction, a moment ago. The direction is compared and not
+        # the place in the picture, because the view turns between two looks; the crosshair must be on him in this one.
+        confirmed = self.walk.same(before)
+        shown = [  # by this picture itself, not only by the memory
+            d
             for d in local
-        )
+            if d.enemy >= FIRE_TEAM_CONFIDENCE
+            and d.confidence >= self.fire
+            and overlaps(d, target)
+        ]
+        self.looked = bool(shown)
+        current = any(d.covers_center(0) for d in shown)
         blocked = any(
             d.enemy < FIRE_TEAM_CONFIDENCE and d.covers_center(0.035)
             for d in local + fused
@@ -189,7 +193,6 @@ class Motor:
             and target.confidence >= self.fire
             and not blocked
         )
-        action.fire = confirmed and self.clear_last_frame and clear
-        self.clear_last_frame = clear
+        action.fire = confirmed and clear
         self.previous = action
         return action

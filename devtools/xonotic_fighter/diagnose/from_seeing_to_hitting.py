@@ -2,7 +2,7 @@
 player with the learned eyes never gets them. `perfect` = the same moving and aiming with the labels as its eyes: how
 much of the problem is the rule and not the eyes?
 
-  XON_EYES=<weights> python devtools/xonotic_fighter/diagnose/from_seeing_to_hitting.py play <out> <arena> eyes|perfect|perfect-sharp <seed>
+  XON_EYES=<weights> python devtools/xonotic_fighter/diagnose/from_seeing_to_hitting.py play <out> <arena> eyes|perfect|perfect-sharp <seed> [answers a second]
   python devtools/xonotic_fighter/diagnose/from_seeing_to_hitting.py show <out>"""
 
 import dataclasses
@@ -39,7 +39,9 @@ def why(motor) -> str:
     return "waits for a second picture"
 
 
-def run(out: Path, arena: str, kind: str, seed: int, minutes: float = 1.5) -> None:
+def run(
+    out: Path, arena: str, kind: str, seed: int, minutes: float = 1.5, fps: int = 10
+) -> None:
     fe, fr, rows, last = play.fe, play.fr, [], None
     play.gentle.begin("Xonotic: from seeing to hitting")
     if arena in play.FINAL_MAPS:
@@ -52,7 +54,7 @@ def run(out: Path, arena: str, kind: str, seed: int, minutes: float = 1.5) -> No
     else:
         who = fr.Fighter(seed)
     out.mkdir(parents=True, exist_ok=True)
-    with fe.Match(arena, out / "match", team="red" if seed % 2 == 0 else "blue", minutes=minutes + 2) as m:  # fmt: skip
+    with fe.Match(arena, out / "match", team="red" if seed % 2 == 0 else "blue", minutes=minutes + 2, fps=fps) as m:  # fmt: skip
         me, others = m.labels()
         first = me.time
         while me.time - first < minutes * 60:
@@ -73,8 +75,10 @@ def run(out: Path, arena: str, kind: str, seed: int, minutes: float = 1.5) -> No
             me = new or me
             foes = [[round(v, 3) for v in o.box] + [round(o.distance)] for o in others if o.box and o.seen and not o.dead and not o.ally]  # fmt: skip
             rows.append({"t": round(me.time - first, 2), "dead": me.dead, "pitch": round(me.pitch, 1), "health": me.health, "foes": foes, "fire": act.fire,
-                         "why": reason, "hurt": me.hurt_enemies, "hurt_ally": me.hurt_allies, "kills": me.kills})  # fmt: skip
-    (out / f"{arena}-{kind}-{seed}.json").write_text(json.dumps(rows))
+                         "why": reason, "at": [round(m.stamp, 3), round(play.time.perf_counter(), 3), round(me.yaw, 1), round(act.yaw), round(act.pitch)], "hurt": me.hurt_enemies, "hurt_ally": me.hurt_allies, "kills": me.kills})  # fmt: skip
+    (out / f"{arena}-{kind}-{seed}{'' if fps == 10 else f'-at{fps}'}.json").write_text(
+        json.dumps(rows)
+    )
 
 
 def show(out: Path) -> None:
@@ -97,4 +101,4 @@ if __name__ == "__main__":
     if sys.argv[1] == "show":
         show(Path(sys.argv[2]))
     else:
-        run(Path(sys.argv[2]), sys.argv[3], sys.argv[4], int(sys.argv[5]))
+        run(Path(sys.argv[2]), sys.argv[3], sys.argv[4], int(sys.argv[5]), fps=int(sys.argv[6]) if len(sys.argv) > 6 else 10)  # fmt: skip

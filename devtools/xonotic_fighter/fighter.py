@@ -177,6 +177,14 @@ class Sharp(Fighter):
         self.asked.append((t + self.WORK, 0.0, 0.0, 0))
         self.track = None
 
+    def same(self, before) -> bool:
+        """Is the enemy of this picture the one we followed just before (`before`: the track of then)?"""
+        now = self.track
+        if not before or not now or not 0.02 < now[0] - before[0] < 0.25:
+            return False
+        wide = 45 * now[3]  # degrees: about one and a half fighters
+        return abs(now[1] - before[1]) < 5 + wide + 60 * (now[0] - before[0])
+
     def new_life(self) -> None:
         self.tilt, self.asked, self.track, self.facing = 0.0, [], None, 0.0
 

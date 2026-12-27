@@ -258,3 +258,14 @@ def test_after_a_stop_the_tilt_is_kept_and_after_a_death_it_is_gone():
     assert motor.walk.turned(2.0)[1] == 30.0
     motor.decide(observation(screen=1), 1.1)
     assert motor.walk.turned(2.0)[1] == 0.0
+
+
+def test_the_second_look_must_be_at_the_same_enemy():
+    rule = fighter.Sharp(1)
+    rule.act([fighter.Seen(False, 0.5, 0.5, 0.2)], 1.0)
+    first = rule.track
+    assert not rule.same(None)
+    rule.act([fighter.Seen(False, 0.52, 0.5, 0.2)], 1.1)
+    assert rule.same(first)
+    rule.act([fighter.Seen(False, 0.95, 0.5, 0.2)], 1.2)
+    assert not rule.same(first)
