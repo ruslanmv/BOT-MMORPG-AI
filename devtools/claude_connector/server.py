@@ -2769,6 +2769,12 @@ def _game_running(d: Path) -> bool:
                 "default": 180,
             },
             "mode": {"type": "string", "enum": ["walk", "steps"], "default": "walk"},
+            "healer_slot": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4,
+                "description": "team slot of a healer (e.g. Barbara); heals below half health",
+            },
             "steps": {"type": "integer", "minimum": 1, "maximum": 300, "default": 40},
             "calibration": {"type": "string"},
         },
@@ -2795,7 +2801,7 @@ def t_game_explore(a: dict[str, Any]) -> dict[str, Any]:
             str(_game_calibration(a)),
             "--seconds",
             str(int(a.get("seconds") or 180)),
-        ]
+        ] + (["--healer", str(int(a["healer_slot"]))] if a.get("healer_slot") else [])
     else:
         cmd = [
             str(OUTDOOR / "explore_live.py"),
