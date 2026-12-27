@@ -80,6 +80,7 @@
     status("busy", "Testing", "Opening " + c.name + "…", []);
     try {
       const r = await api("POST", "/premium/capture/test", { device_index: c.device_index });
+      if (r.black && $("cap-help-hdcp")) $("cap-help-hdcp").open = true; // the steps, right when they are needed
       if (r.ok) status("ok", "Ready", `${r.width}×${r.height} · ${r.fps} fps. The picture looks good.`, []);
       else if (r.error) status("bad", "Problem", r.error, r.tips);
       else status("warn", "Check", (r.width ? `${r.width}×${r.height} · ${r.fps} fps. ` : "") + "The card works, but:", r.tips && r.tips.length ? r.tips : r.issues);

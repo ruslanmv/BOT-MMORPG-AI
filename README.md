@@ -618,6 +618,9 @@ weights = [4.5, 0.1, 0.1, 0.1, 1.8, 1.8, 0.5, 0.5, 0.2, ...]
 **Issue**: Screen capture not working
 - **Solution**: Run game in fullscreen 1920x1080 resolution
 
+**Issue**: Black picture from an Elgato or another capture card (PS5, Switch)
+- **Solution**: Turn off **HDCP**, the copy protection for films. On PS5: **Settings → System → HDMI → Enable HDCP → off**. On Switch it is off for games; restart the console if you just used Netflix or a similar app. Step by step: [Black picture? (HDCP)](docs/capture-card-troubleshooting.md) · [Elgato's own page](https://help.elgato.com/hc/en-us/articles/360040482032-HDCP-and-Elgato-Capture-devices)
+
 **Issue**: Bot getting stuck
 - **Solution**: Adjust `motion_req` threshold in test script
 

@@ -571,6 +571,7 @@
     .cap-help summary { cursor: pointer; color: var(--text-main); }
     .cap-help ol, .cap-help ul { margin: 10px 0 0 18px; line-height: 1.6; }
     .cap-help a { color: var(--primary); }
+    .cap-help p { margin: 10px 0 0; line-height: 1.5; }
     .cap-diagram { display: block; width: 100%; max-width: 560px; margin: 10px 0; }
     .settings-row { display: flex; justify-content: space-between; align-items: center;
       padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.04); font-size: 13px; gap: 12px; }
@@ -3236,9 +3237,28 @@
                 <ol>
                   <li>Console <b>HDMI OUT</b> → card <b>HDMI IN</b>. Card <b>HDMI OUT</b> → your TV.</li>
                   <li>Card <b>USB</b> → a USB 3 port on this PC.</li>
-                  <li>PS5: turn off HDCP (Settings → System → HDMI → Enable HDCP).</li>
+                  <li>PS5: first turn off HDCP (Settings → System → HDMI → Enable HDCP). See "Black picture?" below.</li>
                   <li>Close Elgato 4K Capture Utility, OBS or GamePilot if they are using the card.</li>
                 </ol>
+              </details>
+              <details class="cap-help" id="cap-help-hdcp">
+                <summary>🖤 Black picture? (HDCP)</summary>
+                <p><b>What is HDCP?</b> A copy protection for films inside HDMI. An Elgato card can't show a protected picture, so for games it must be off.</p>
+                <p><b>PS5</b></p>
+                <ol>
+                  <li>Plug the PS5 straight into your TV, without the card.</li>
+                  <li>On the PS5: <b>Settings → System → HDMI → Enable HDCP → off</b>.</li>
+                  <li>Connect the card again and press <b>Test</b>.</li>
+                </ol>
+                <p><b>Switch and Switch 2</b></p>
+                <ul>
+                  <li>HDCP is already off for games. Put the Switch in its dock.</li>
+                  <li>Did you just use Netflix or a similar app? Close it and restart the console.</li>
+                </ul>
+                <p>Elgato's help: <a href="https://help.elgato.com/hc/en-us/articles/360040482032-HDCP-and-Elgato-Capture-devices#h_01M6SCB96SMW4AN8H51JYF2TFW" target="_blank" rel="noreferrer">PS5</a> ·
+                  <a href="https://help.elgato.com/hc/en-us/articles/360040482032-HDCP-and-Elgato-Capture-devices#h_01G2MFT16M4G601J97BFRWP8AC" target="_blank" rel="noreferrer">Switch</a> ·
+                  <a href="https://help.elgato.com/hc/en-us/articles/360040482032-HDCP-and-Elgato-Capture-devices" target="_blank" rel="noreferrer">all devices</a> ·
+                  <a href="https://github.com/ruslanmv/BOT-MMORPG-AI/blob/ultimate/docs/capture-card-troubleshooting.md" target="_blank" rel="noreferrer">Still black?</a></p>
               </details>
               <details class="cap-help" id="cap-help-gamepad">
                 <summary>🎮 And my PS5 gamepad?</summary>
