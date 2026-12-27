@@ -15,7 +15,7 @@ spec.loader.exec_module(h)
 
 
 def test_only_known_steps_and_short_holds():
-    assert set(h.STEPS) == {"key", "hold", "mouse", "move_window"}
+    assert set(h.STEPS) == {"key", "hold", "mouse", "move_window", "drive"}
     assert h.LONGEST_HOLD <= 5
 
 
@@ -150,3 +150,51 @@ def test_the_session_tells_the_helper_to_let_go_and_says_why(tmp_path, monkeypat
         r = h.send("hold", keys="w", seconds=4.0, timeout=5, watch=watch)
         assert r["ok"] and r["seconds"] == 0.3 and why in r["let_go"]
         assert not list(tmp_path.glob("*.let_go"))
+
+
+def test_driven_keys_are_let_go_by_themselves_unless_renewed():
+    log = []
+    d = h.Driver(lambda k: log.append(("down", k)), lambda k: log.append(("up", k)))
+    d.drive(["w"], 1.0, now=0.0)
+    assert not d.tick(0.9) and d.held == ["w"]
+    d.drive(["w", "d"], 1.0, now=0.9)  # renewed and turned: only d is pressed new
+    assert log == [("down", "w"), ("down", "d")]
+    assert d.tick(2.0) and d.held == [] and log[-2:] == [("up", "d"), ("up", "w")]
+
+
+def test_a_drive_is_never_longer_than_the_limit_and_stop_lets_go():
+    log = []
+    d = h.Driver(lambda k: log.append(("down", k)), lambda k: log.append(("up", k)))
+    d.drive(["w"], 60, now=0.0)
+    assert d.until == h.LONGEST_DRIVE and d.tick(h.LONGEST_DRIVE)
+    d.drive(["s"], 1.0, now=10.0)
+    d.drive([], 1.0, now=10.1)  # nothing held any more
+    assert log[-1] == ("up", "s") and d.held == []
+
+
+def test_driven_keys_never_land_in_another_window():
+    """2026-12-27: the same keys could be renewed on and on while another window was in front."""
+    log, front = [], [True]
+    d = h.Driver(
+        lambda k: log.append(("down", k)),
+        lambda k: log.append(("up", k)),
+        lambda: front[0],
+    )
+    d.drive(["w"], 1.0, now=0.0)
+    assert not d.tick(0.1) and not d.lost
+    front[0] = False
+    assert d.tick(0.2) and d.held == [] and log[-1] == ("up", "w") and d.lost
+
+
+def test_a_key_that_could_not_be_pressed_is_still_let_go():
+    up = []
+
+    def press(k):
+        if k == "d":
+            raise RuntimeError("no")
+
+    d = h.Driver(press, up.append)
+    with pytest.raises(RuntimeError):
+        d.drive(["w", "d"], 1.0, now=0.0)
+    d.stop()
+    assert up == ["d", "w"] and d.held == []

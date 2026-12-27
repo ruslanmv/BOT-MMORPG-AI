@@ -107,6 +107,12 @@ corrected; a right reading is left alone. `steps.jsonl` shows it: `camera` as re
 All five water alarms had real water ahead: once within 4 pixels, four times about 30 pixels away (15 s of walking, so early). None was a false alarm without water, and they cost
 no new ground: keep the 0.2 limit. Health was not tried: nothing attacks in this world.
 
+## Running the test suite on this PC
+`tests/test_teach_all_keys.py::test_windows_reads_every_key_and_tells_ours_from_yours` sends real keys and fails while a game
+that runs as administrator (Genshin) is the window in front: Windows does not let an ordinary program's keyboard hook see keys
+meant for an administrator window (checked 2026-12-27 on ultimate without these changes too). Run the suite with the game
+closed or another window in front.
+
 ## Later: a smart brain through OllaBridge (owner, 2026-12-27)
 The fast loop above needs no AI model: minimap, map, steps, keys and the safety checks run on the PC and cost nothing.
 A picture-reading model behind OllaBridge (Local first; Cloud only with the owner's yes, e.g. a Grok route) can answer the

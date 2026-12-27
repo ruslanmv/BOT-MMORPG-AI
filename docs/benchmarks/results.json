@@ -2,7 +2,7 @@
  "schema": "benchmark-results.v1",
  "about": "Every AI result we may publish, read from existing evidence by devtools/benchmarks/build.py. Each result belongs to its own game and test; results of different games are never added up into one score.",
  "counts": {
-  "passed": 48,
+  "passed": 49,
   "failed": 9,
   "improving": 2,
   "blocked": 1
@@ -617,6 +617,28 @@
    "video": "autoteach-mujoco-pose.mp4",
    "evidence": {
     "library": "games.html#game=mujoco-pose"
+   }
+  },
+  {
+   "id": "naev",
+   "game": "Naev",
+   "agent": "our bot",
+   "source": "bot-arena",
+   "method": "bot (rules)",
+   "verdict": "passed",
+   "headline": "PASS (40/40 won against the game's own pilot",
+   "detail": "PASS (40/40 won against the game's own pilot; 33/40 without practice)",
+   "note": "",
+   "what_it_does": "offline game, official script interface",
+   "maturity": "research",
+   "playable": false,
+   "download": null,
+   "game_link": null,
+   "cover": null,
+   "video": null,
+   "evidence": {
+    "rule_and_log": "docs/naev-task.md",
+    "data": "docs/naev-results/"
    }
   },
   {

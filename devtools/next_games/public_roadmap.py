@@ -264,6 +264,7 @@ def home_section(doc: dict) -> str:
     <p class="section-desc" style="margin:0 auto">{c.get("available", 0)} games available now, {c.get("in_development", 0)} in development, {c.get("coming_next", 0)} coming next and {c.get("planned", 0)} planned. Every result comes from a real test.</p>
     <p style="margin:18px auto 0;max-width:820px">{imgs}</p>
     <a class="btn btn-primary" href="roadmap.html" style="margin-top:20px">See the Game Roadmap &rarr;</a>
+    <a class="btn btn-secondary" href="benchmarks.html" style="margin-top:20px">How good are our AIs? &rarr;</a>
   </div>
 </section>
 {END}"""
