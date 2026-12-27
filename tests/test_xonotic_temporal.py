@@ -216,3 +216,45 @@ def test_preparing_ahead_keeps_the_same_order_and_shows_errors():
     made.close()
     with pytest.raises(ZeroDivisionError):
         next(ahead(lambda: 1 / 0))
+
+
+def test_the_sharp_rule_beats_the_first_one_in_the_small_world():
+    import sys
+
+    sys.path.insert(
+        0,
+        str(Path(__file__).resolve().parents[1] / "devtools/xonotic_fighter/diagnose"),
+    )
+    import aim_simulation as sim
+
+    first = sim.table(sim.fr.Fighter, age=0.05, work=0.035)
+    sharp = sim.table(sim.fr.Sharp, age=0.05, work=0.035)
+    assert sharp[0] > 3 * first[0] and sharp[1] > first[1]
+
+
+def test_the_view_is_level_again_after_a_fight():
+    rule, tilt, act, t = fighter.Sharp(1), 0.0, fighter.Act(), 0.0
+    for k in range(40):
+        seen = [fighter.Seen(False, 0.5, 0.9, 0.2)] if k < 5 else []
+        t, tilt = t + 0.1, tilt + act.pitch * 0.1
+        if k == 5:
+            assert tilt > 20
+        act = rule.act(seen, t)
+    assert abs(tilt) < 5
+
+
+def test_a_missed_look_keeps_turning_but_never_shoots():
+    rule = fighter.Sharp(1)
+    for k in range(6):
+        last = rule.act([fighter.Seen(False, 0.7, 0.5, 0.2)], 0.1 * k)
+    after = rule.act([], 0.6)
+    assert last.yaw > 0 and after.yaw > 0 and not after.fire
+
+
+def test_after_a_stop_the_tilt_is_kept_and_after_a_death_it_is_gone():
+    motor = Motor()
+    motor.walk.tilt = 30.0
+    motor.decide(observation(screen=2), 1.0)
+    assert motor.walk.turned(2.0)[1] == 30.0
+    motor.decide(observation(screen=1), 1.1)
+    assert motor.walk.turned(2.0)[1] == 0.0

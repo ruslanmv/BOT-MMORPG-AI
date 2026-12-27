@@ -131,6 +131,94 @@ class Fighter:
         )
 
 
+class Sharp(Fighter):
+    """The rule for the new eyes. Measured 2026-12-27: with perfect eyes the first rule had its crosshair on a visible enemy
+    in 1 of 9 pictures only. Different here: it counts every turn it asked for since the picture was taken; it knows how its
+    own steps to the side move the enemy across the view; it goes on turning when the eyes miss him for a moment (and
+    never shoots then); and it looks straight ahead again when nobody is there."""
+
+    AGE = 0.05  # how old a picture is when it arrives, see learn.py
+    WORK = 0.035  # from its arrival until our answer works in the game
+    PULL = 8.0  # how fast an error is turned away, per second
+    STEP_ASIDE = 317.0  # degrees a second at size 1: 255 units a second to the side, a fighter is 69 units high
+    COAST = 0.45  # seconds it goes on after the last sight
+
+    def __init__(self, seed: int = 0):
+        super().__init__(seed)
+        self.tilt = 0.0  # how far down we look, from our own turning only
+        self.asked = []  # (from when, yaw, pitch, moving aside)
+        self.track = None  # (time of the picture, degrees right in the world, his own speed, size)
+        self.facing = (
+            0.0  # degrees we turned right since the start, up to the first of `asked`
+        )
+
+    def turned(self, when: float) -> tuple:
+        """How far we had turned (right, down) at this moment, from the speeds we asked for."""
+        yaw = pitch = 0.0
+        for i, (start, y, p, _) in enumerate(self.asked):
+            end = min(when, self.asked[i + 1][0] if i + 1 < len(self.asked) else when)
+            if end > start:
+                yaw, pitch = yaw + y * (end - start), pitch + p * (end - start)
+        return self.facing + yaw, max(-89.0, min(89.0, self.tilt + pitch))
+
+    def act(self, seen: list, t: float, change: float = 1.0) -> Act:
+        a = self.choose(seen, t, change)
+        begins = t + self.WORK
+        while len(self.asked) > 1 and self.asked[1][0] < t - 0.3:
+            until = self.asked[1][0]
+            self.facing, self.tilt = self.turned(until)
+            self.asked.pop(0)
+        self.asked.append((begins, a.yaw, a.pitch, (a.right - a.left)))
+        return a
+
+    def stopped(self, t: float) -> None:
+        """All keys are let go at the picture of time `t`; an answer to it, if there was one, was never sent."""
+        self.asked = [a for a in self.asked if a[0] < t + self.WORK]
+        self.asked.append((t + self.WORK, 0.0, 0.0, 0))
+        self.track = None
+
+    def new_life(self) -> None:
+        self.tilt, self.asked, self.track, self.facing = 0.0, [], None, 0.0
+
+    def choose(self, seen: list, t: float, change: float) -> Act:
+        enemies = [s for s in seen if not s.ally]
+        if t > self.change:
+            self.side, self.change = -self.side, t + self.r.uniform(0.8, 1.8)
+        shot, then = t - self.AGE, t + self.WORK
+        at, down = self.turned(shot)
+        aside = self.asked[-1][3] if self.asked else 0
+        e = None
+        if enemies:
+            self.still = 0
+            e = max(enemies, key=lambda s: s.size - 0.3 * abs(s.x - 0.5))
+            dx, dy = angles(e.x, e.y)
+            place, speed = at + dx, 0.0
+            if self.track and 0.02 < shot - self.track[0] < self.COAST:
+                was, before, speed, size = self.track[:4]
+                ours = -self.STEP_ASIDE * aside * (size + e.size) / 2
+                v = (place - before) / (shot - was) - ours
+                speed = speed + 0.35 * (v - speed) if abs(v) < 250 else 0.0
+            self.track = (shot, place, speed, e.size, down + dy)
+        elif self.track and shot - self.track[0] > self.COAST:
+            self.track = None
+        if self.track:
+            was, place, speed, size, high = self.track
+            now, look = self.turned(then)
+            # he moves on, and our next step to the side (already begun or about to) moves the view past him
+            drift = speed - self.STEP_ASIDE * aside * size
+            off = place + drift * (then - was) - now
+            nxt = speed - self.STEP_ASIDE * self.side * size
+            yaw = max(-FAST, min(FAST, self.PULL * off + nxt))
+            pitch = max(-FAST, min(FAST, self.PULL * (high - look)))
+            on = e is not None and abs(e.x - 0.5) < 0.008 + 0.13 * e.size and abs(e.y - 0.5) < 0.02 + 0.45 * e.size  # fmt: skip
+            self.straight = False
+            return Act(forward=size < 0.35, back=size > 0.7, left=self.side < 0, right=self.side > 0,
+                       fire=on and not ally_in_the_way(seen), yaw=yaw, pitch=pitch)  # fmt: skip
+        a = super().choose([], t, change)
+        a.pitch = max(-90.0, min(90.0, -3 * self.turned(then)[1]))
+        return a
+
+
 def changed(before, now) -> float:
     """How much the middle of the picture moved (0..1). Without the weapon, the map and the texts at the edges."""
     if before is None:

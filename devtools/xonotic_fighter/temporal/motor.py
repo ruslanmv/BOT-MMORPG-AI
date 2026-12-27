@@ -81,6 +81,7 @@ class Motor:
         if not 0.30 <= aim <= fire <= 1:
             raise ValueError("0.30 <= aim <= fire <= 1")
         self.seed, self.aim, self.fire = seed, aim, fire
+        self.walk = fighter.Sharp(seed)
         self.reset()
 
     def reset(self):
@@ -91,19 +92,25 @@ class Motor:
         self.target = None
         self.clear_last_frame = False
         self.view = []  # everybody found in the last picture, for the videos
-        self.walk = fighter.Fighter(self.seed)
+        self.walk.new_life()
 
-    def neutral(self):
+    def neutral(self, stamp: float, dead: bool = False):
+        """Let go of everything. Unless we died we still know how far up or down we look, and level the view later."""
+        walk = self.walk
+        tilt, asked, facing = walk.tilt, walk.asked, walk.facing
         self.reset()
+        if not dead:
+            walk.tilt, walk.asked, walk.facing = tilt, asked, facing
+            walk.stopped(stamp)
         return self.previous
 
     def step(self, model, picture, stamp: float, change: float = 1.0):
         """One normalized batch of one frame, stamped with time.perf_counter at capture."""
         now = time.perf_counter()
         if not 0 <= now - stamp <= self.MAX_AGE:
-            return self.neutral()
+            return self.neutral(stamp)
         if self.stamp is not None and not 0 < stamp - self.stamp <= self.RESET_GAP:
-            return self.neutral()
+            return self.neutral(stamp)
         elapsed = 0 if self.stamp is None else stamp - self.stamp
         motion = picture.new_tensor(
             [
@@ -118,24 +125,24 @@ class Motor:
             result = model(picture, motion, self.state)
             action = self.decide(result, stamp, change)
         if time.perf_counter() - stamp > self.MAX_AGE:
-            return self.neutral()
+            return self.neutral(stamp)
         return action
 
     def decide(self, out: Prediction, stamp: float, change: float = 1.0):
         """Controller seam for testing decoded model evidence without a game."""
         if not all(bool(t.isfinite().all()) for t in out):
-            return self.neutral()
+            return self.neutral(stamp)
         live = float(out.screen[0].softmax(0)[0])
         confidence, index = out.team[0].softmax(0).max(0)
         team = int(index)
         if live < 0.90 or team == 2 or float(confidence) < 0.90:
-            return self.neutral()
+            return self.neutral(stamp, dead=int(out.screen[0].argmax()) == 1)
         if self.team is not None and self.team != team:
-            return self.neutral()
+            return self.neutral(stamp)
         local = decode(out.local[0], team)
         fused = decode(out.fused[0], team)
         if local is None or fused is None:
-            return self.neutral()
+            return self.neutral(stamp)
         self.view = fused
         self.team, self.state, self.stamp = team, out.memory.detach(), stamp
         options = [
