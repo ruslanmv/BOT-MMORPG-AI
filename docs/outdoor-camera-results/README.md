@@ -10,3 +10,19 @@ Each once; a crash counts as a lost run. The new one is better if all hold:
 4. the camera looks where she walks (within 30 degrees) at least 70 % of the walking time.
 
 Blur, hits and enemies are not in the practice world, so this says nothing about them.
+
+## Result: the new camera is better on all four points (2026-12-27)
+| | Rule | Old | **New** |
+|---|---|---|---|
+| Place lost, walk ended early | not more than old, at most 1 of 20 | 2 (areas 614, 620) | **1** (area 614) |
+| New squares, all walks | at least 90 % of old | 701 | **724** (103 %) |
+| Place wrong by, middle / worst | at most 2 / 5 pixels | 0.8 / 3.1 | **0.9 / 1.7** |
+| Camera looks where she walks | at least 70 % | 26 % | **92 %** |
+
+Recovered on the way: 6 times each. No second in water for either.
+
+Area 614 loses both within seconds of the start (old 11.5 s, new 2.6 s): a weak spot at the start of a run that the new camera doesn't cure. The first reading of that new
+walk failed in the comparison script, not in the explorer (no line had been written yet); the script was repaired and the walk repeated, with area 605 as a control that came out
+identical. Numbers per walk: `walks.json`; script: `compare.py` (it needs a checkout with `still_camera`).
+
+Practice world only: no blur, no enemies, no hits, and the turning speed is the measured one. The next proof is one short live run on the PC.
