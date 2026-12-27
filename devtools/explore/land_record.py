@@ -27,6 +27,7 @@ from maze import STEP  # noqa: E402
 
 PITCH, FAR, R = 6, 12, 60
 SETTLE = 0.12
+DOWN = 0.45  # the player looks 26 degrees down: a step or a drop at its feet must be in the picture
 
 
 def walkable(h, x: int, z: int, way: int, far: int = FAR) -> int:
@@ -41,6 +42,22 @@ def walkable(h, x: int, z: int, way: int, far: int = FAR) -> int:
             break
         n += 1
     return n
+
+
+def ahead(h, x: float, z: float, yaw: float, far: int = FAR) -> float:
+    """The same from where the player really stands (map metres) and really looks: the label must fit the picture."""
+    dx, dz = -math.sin(yaw), math.cos(yaw)
+    here = (round(z), round(x))
+    for k in range(1, far * 10 + 1):
+        a = (round(z + dz * k / 10), round(x + dx * k / 10))
+        if a == here:
+            continue
+        if not (0 <= a[0] < h.shape[0] and 0 <= a[1] < h.shape[1]) or h[a] < 1:
+            return (k - 1) / 10
+        if not -3 <= h[a] - h[here] <= 1:
+            return (k - 1) / 10
+        here = a
+    return float(far)
 
 
 def grid(h, start, most: int = 48) -> list:
@@ -87,7 +104,7 @@ def one(g, seed: int, takes: int, size) -> dict:
     rnd = np.random.default_rng(seed)
     seen: list = [[] for _ in places]
     x, z = places[0]
-    g.cmd("place", x=ox + x, z=oz + z, yaw=0.0, pitch=0.0)
+    g.cmd("place", x=ox + x, z=oz + z, yaw=0.0, pitch=DOWN)
     time.sleep(5)  # the land around the first place still loads
     # Every place once, then all of them again: between two visits the clouds move on and the light changes. Two visits
     # in a row would show the same clouds, and the network would learn the sky instead of the place.
@@ -95,7 +112,7 @@ def one(g, seed: int, takes: int, size) -> dict:
         for i, (x, z) in enumerate(places):
             for _try in range(6):
                 sx, sz = rnd.uniform(-1.0, 1.0, 2)
-                spot = {"x": ox + x + sx, "z": oz + z + sz, "pitch": 0.0}
+                spot = {"x": ox + x + sx, "z": oz + z + sz, "pitch": DOWN}
                 if g.cmd("place", yaw=YAW[0], **spot).get("ok"):
                     break
             else:
@@ -106,7 +123,7 @@ def one(g, seed: int, takes: int, size) -> dict:
                 g.cmd("place", yaw=YAW[way] + turn, **spot)
                 time.sleep(SETTLE)
                 pic = Image.fromarray(g.shot()).resize(size, Image.BILINEAR)
-                far = walkable(h, x, z, way)
+                far = ahead(h, x + sx, z + sz, YAW[way] + turn)
                 seen[i].append((np.asarray(pic), (x, z), way, far >= PITCH, max(far, 0.2), (sx, sz, turn)))  # fmt: skip
     out: dict = {k: [] for k in ("pics", "cell", "way", "open", "ahead", "off")}
     for rows in seen:

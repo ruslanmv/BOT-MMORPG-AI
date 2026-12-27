@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "devtools/explore"))
-from land_record import FAR, PITCH, grid, main, walkable  # noqa: E402
+from land_record import FAR, PITCH, ahead, grid, main, walkable  # noqa: E402
 
 
 def test_walkable_stops_at_steps_water_and_drops():
@@ -21,6 +21,21 @@ def test_walkable_stops_at_steps_water_and_drops():
     assert walkable(h, 10, 10, 0) == 3
     h[10, 14] = 1  # too deep to come back
     assert walkable(h, 10, 10, 0) == 3
+
+
+def test_the_label_is_measured_from_where_the_player_stands_and_looks():
+    from maze_world import YAW
+
+    h = np.full((40, 40), 5)
+    for way in range(4):
+        assert ahead(h, 20, 20, YAW[way]) == FAR
+    h[10, 14:] = 9  # a wall in this one row only
+    assert walkable(h, 10, 10, 0) == 3
+    assert 3 <= ahead(h, 10, 10, YAW[0]) < 4  # straight at it
+    assert ahead(h, 10, 11, YAW[0]) == FAR  # a step to the side: free
+    h[:, 14:] = 9
+    for way in (1, 2, 3):
+        assert ahead(h, 10, 10, YAW[way]) >= PITCH  # the other ways stay open
 
 
 def test_the_grid_stays_on_this_side_of_the_river():

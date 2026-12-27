@@ -304,6 +304,11 @@ maze is played once per player.
 - These are **mazes with flat corridors in one game** (Luanti). Open land, hills, water, fights and other players are not tested here.
   It is no result about Veloren or any other MMORPG.
 
+**Filmed again after the test** (video session, frozen code; the scored numbers stay as they are): 37108 reached in 83 s (scored 86), 37013
+reached 7 s before the time limit (scored: time ran out), 37101 in 14 s (scored 149). So single times vary a lot between two runs of the same maze.
+Idea for a next version, from the 37013 film: the destination was found by "checking the best match again" only after all 49 places
+were on the map. Trying the best match earlier, while exploring, may save that time. It needs new final seeds.
+
 The seeds 37001-37020 and 37101-37110 are used up: a changed engine needs new ones.
 
 ## Which games get this technology next (owner, 2026-12-26: new games, or good-looking models done again)
@@ -334,3 +339,18 @@ Real hills, trees and water of the game's own world maker, first person. A place
 **This step is good enough to go on when, on the check worlds:** the right place matches best in at least 80%, a place 6 m away is
 taken for it in at most 1% (at a limit chosen on the training worlds), and "is this way open" is right in at least 90%. Otherwise
 the pictures or the network change first; no map or walking before that.
+
+**First try (2026-12-27): not good enough, two of three limits missed.** Trained on 60 worlds, measured on the ten check worlds:
+
+| | Needed | Maze eyes as they are | New eyes |
+|---|---|---|---|
+| Right place matches best | 80% | 64% | 78% |
+| A place 6 m away taken for it (limit from the training worlds) | at most 1% | - | 0.07% |
+| "Is this way open" right | 90% | 79% | 87% |
+
+Look twice at the second line: at that strict limit the right place was recognised in only 0.4%, so it is met but worth nothing yet. And
+always saying "open" would already be right in 83%; half of the closed ways were called open.
+
+**Why:** the player looked straight ahead, so a step or a drop at its feet was not in the picture. And the label was measured from the grid
+point, while the player stood up to 1 m beside it and turned up to 10 degrees. **Changed (pictures and labels only, not the rule):** it looks
+26 degrees down, and the label is measured from where it stands and looks. All 70 worlds are recorded again.
