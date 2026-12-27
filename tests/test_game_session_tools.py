@@ -1,0 +1,78 @@
+"""The connector's live game-session tools, without a game: they are listed, refuse without a session, and read a job."""
+
+import importlib.util
+import json
+from pathlib import Path
+
+import pytest
+
+FILE = (
+    Path(__file__).resolve().parents[1] / "devtools" / "claude_connector" / "server.py"
+)
+
+
+@pytest.fixture
+def srv(tmp_path, monkeypatch):
+    spec = importlib.util.spec_from_file_location("connector_server_game", FILE)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    monkeypatch.setattr(m, "GAME_DIR", tmp_path / "game")
+    monkeypatch.setattr(m, "HOST_DIR", tmp_path / "host")
+    return m
+
+
+def test_the_tools_are_listed(srv):
+    assert {
+        "game_session",
+        "game_state",
+        "game_explore",
+        "game_job",
+        "game_map",
+    } <= set(srv.TOOLS)
+
+
+def test_without_a_session_nothing_moves(srv):
+    assert srv.t_game_session({"action": "status"}) == {
+        "helper": None,
+        "running": False,
+    }
+    for fn, args in ((srv.t_game_state, {}), (srv.t_game_explore, {"steps": 3})):
+        with pytest.raises(srv.ToolError):
+            fn(args)
+
+
+def test_stop_leaves_a_stop_file_for_the_helper(srv):
+    assert srv.t_game_session({"action": "stop"}) == {"stopping": True}
+    assert (srv.HOST_DIR / "stop").exists()
+
+
+def test_a_job_is_read_back_and_a_map_needs_a_finished_recording(srv):
+    d = srv.GAME_DIR / "explore-0101000000"
+    d.mkdir(parents=True)
+    rows = [{"step": i, "moved_px": 3.0, "way": 0} for i in range(4)]
+    (d / "steps.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    (d / "log.txt").write_text(
+        '{"stopped": "all steps done", "steps": 4, "farthest_px": 12.0}\n'
+    )
+    r = srv.t_game_job({"job": d.name})
+    assert (
+        r["steps"] == 4
+        and r["walked_px"] == 12.0
+        and r["end"]["stopped"] == "all steps done"
+        and not r["running"]
+    )
+    with pytest.raises(srv.ToolError):
+        srv.t_game_map({"job": d.name})
+
+
+def test_a_finished_job_never_counts_as_running_even_if_its_number_was_reused(
+    srv, monkeypatch
+):
+    d = srv.GAME_DIR / "explore-0101000001"
+    d.mkdir(parents=True)
+    (d / "pid").write_text("4")
+    (d / "log.txt").write_text('{"stopped": "all steps done", "steps": 1}\n')
+    monkeypatch.setattr(
+        srv, "_alive", lambda pid: True
+    )  # another program has that number now
+    assert not srv._game_running(d) and not srv.t_game_job({"job": d.name})["running"]

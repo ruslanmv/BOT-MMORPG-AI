@@ -1,0 +1,62 @@
+# Live mapping in a real game window (development, 2026-12-27)
+
+How the first live run was done, so a later session can repeat it exactly. Everything stays on the owner's PC; nothing
+of the game (pictures, video, account) goes into Git or a message, only numbers.
+
+## Before anything: the owner's part
+1. The owner switches input on for that one game (their own decision, their own account and risk; single player only):
+   ```powershell
+   [Environment]::SetEnvironmentVariable('BOTMMO_PC_CONTROL','1','User'); [Environment]::SetEnvironmentVariable('BOTMMO_PC_GAMES','GenshinImpact.exe','User')
+   ```
+2. Genshin Impact runs as administrator, and Windows lets keys reach it only from a program that does too. The session
+   starts the helper and the owner answers Windows' question with Yes (that is Windows' rule, not a workaround):
+   ```powershell
+   Start-Process -Verb RunAs C:\workspace\BOT-MMORPG-AI\.venv\Scripts\python.exe -ArgumentList 'devtools\pc_control\host.py','serve','--exe','GenshinImpact.exe' -WorkingDirectory <checkout>
+   ```
+   It stops on `host.py stop`, the Pause key, 20 quiet minutes, or when the game closes.
+3. **Keyboard mode:** with a controller connected, the game shows controller hints and ignored our keys (2026-12-27).
+   Unplug the controller and move the mouse in the game once: the hints turn into keys.
+
+## Steps (the session)
+| Step | Command | What to check |
+|---|---|---|
+| Is the window there | `python devtools/pc_control/host.py send screenshot --out <png> --width 1920` | the game world, not a menu |
+| Calibrate | `calibrate.calibrate(full, hint="genshin_keyboard", status={"health": [...]})`, save `calibration.json`, show `overlay()` to the owner | the owner confirms circle and health box |
+| Record | `live_record.py --calibration <json> --seconds 40 --out <folder>` | five pictures a second, all "ok" |
+| Explore | `explore_live.py --calibration <json> --steps 15 --out <folder>` | `steps.jsonl`: `went` close to `way`, health steady, `walking_hud` near 1 |
+| Map | `mapper.build(recording.frames(<folder>/recording), events)` | positions follow the walk, no jump |
+
+## What the first run taught (each is in the code with its date)
+- The game moves and resizes its minimap with the input mode: one calibration per mode (`calibrate.HINTS`).
+- The automatic circle finders (bright ring, disc edge, refine near a hint) all missed on the real minimap (icons, a
+  see-through border). A person measures it once and the owner confirms; the layout is then used as it is.
+- The numbers on the health bar cover its middle: the fill is read from its top and bottom rows (49.5% read, 49.3% true).
+- The minimap stays north-up; matching works on it (a 2-second walk measured, a camera turn measured as no move).
+  One walk moves the map only about 2 pixels a second: the made-up area's numbers (`mapper.Settings`) do not fit it yet.
+- Holding S made the character turn round and walk into a lake. Never walk blind: look at the minimap's water first.
+- The camera turns by itself while walking sideways, so a key does not keep its compass way: the camera direction is read
+  from the minimap's view cone before every step (`explore_live.heading`, about 0.07-0.09 degrees per mouse count).
+
+## The same through the connector (built 2026-12-27)
+`game_session` start (the owner approves Windows' question) → `game_state` → `game_explore` (a background job) →
+`game_job` → `game_map`. The calibration the tools use is `.dev-data/game_sessions/calibration.json`.
+
+## Known weak spots (2026-12-27)
+- Among many rocks, stepping straight back led onto the next rock and the explorer stopped after 3 steps. Fixed the same day:
+  it lets go and leaves towards the nearest road on the minimap (`road_way`), never towards the rock, up to three tries.
+  Live, in the same rocky place: 25 of 25 steps, 3 rocks left that way, 107 minimap pixels walked. It still wanders inside a
+  small area (farthest point 27 pixels from the start): the choice of new places is the next weak spot.
+- One picture per step (about 1 s): stuck and wall are judged per step, not continuously. Next: the loop in the helper.
+- The map's settings come from the made-up area; Genshin's minimap moves about 2-7 pixels per step.
+
+## Running the test suite on this PC
+`tests/test_teach_all_keys.py::test_windows_reads_every_key_and_tells_ours_from_yours` sends real keys and fails while a game
+that runs as administrator (Genshin) is the window in front: Windows does not let an ordinary program's keyboard hook see keys
+meant for an administrator window (checked 2026-12-27 on ultimate without these changes too). Run the suite with the game
+closed or another window in front.
+
+## Later: a smart brain through OllaBridge (owner, 2026-12-27)
+The fast loop above needs no AI model: minimap, map, steps, keys and the safety checks run on the PC and cost nothing.
+A picture-reading model behind OllaBridge (Local first; Cloud only with the owner's yes, e.g. a Grok route) can answer the
+slow questions a few times a minute: where is the quest marker, is that an enemy, is this a dead end. Plug it in at
+`explore_live.main()` where the way is chosen, as one more score, never in place of the safety checks.

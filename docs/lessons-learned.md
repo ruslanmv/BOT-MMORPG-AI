@@ -387,3 +387,15 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
 - **Say openly when a rule needs a new key**, before the final, for every player, and leave the bar to pass where it was.
 - **Read a page after rebuilding it.** The roadmap builder wrote the home page from its own template and lost a button that was added by hand.
   Put such things into the builder, with a test that a rebuild gives the page on disk.
+
+## PS5 on the PC: capture card, Remote Play, controller (2026-12-27)
+
+- **PS Remote Play 9.5.1 crashed right after the login, 18 or more times** (`runtime.dll+0x1`, access violation, always the same place). Pausing Nahimic did not help. With the drivers
+  **Oculus virtual gamepad** (`Oculus_ViGEmBus`) and **Interception** (`keyboard.sys`, `mouse.sys`) both off after a restart it stayed open for more than 3 minutes. Which of the two it was is not
+  known, and a connection to the PS5 was not confirmed yet. **Our own installer installs Interception**: if it turns out to be the one, the app needs a switch to remove it.
+- `Disable-PnpDevice` for the Oculus driver only works after a restart and does not say so; `pnputil /disable-device` does. Never delete Interception's files by hand, the keyboard and mouse run
+  through them: `install-interception.exe /uninstall`, then restart.
+- A DualSense with a cable: Windows' joystick functions gave a frozen middle position. `devtools/windows_pc/gamepad_read.py` reads its own signal, 250 a second, also while Remote Play is open.
+- A capture card must be opened by its **name** (`devtools/windows_pc/capture_card.py`): number 0 was the webcam, and without `pygrabber` the app cannot tell them apart. Only one program at a
+  time can use the card (Elgato 4K Capture Utility keeps it).
+- `devtools/windows_pc/crash_modules.py` shows which other companies' files were inside a crashed program.
