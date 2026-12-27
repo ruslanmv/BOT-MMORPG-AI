@@ -1,0 +1,32 @@
+# Focus mode: several enemies, one target
+
+The owner, 2026-12-27: with several enemies "enable focus mode, select the one which has less health and attack", with the best combat techniques found on the internet.
+`focus.py` answers every look with one short act. It never decides **whether** to fight: that stays with `strategy.py`, and fighting stays off until its two checks have passed.
+
+## Where the rules come from
+| Rule | Source |
+|---|---|
+| One target until it falls; the weakest first, with a small bonus for the nearest | TorchCraft's "weakest" mode: [tutorial](https://torchcraft.github.io/TorchCraftAI/docs/microtut-intro.html); focus fire and keeping away from enemies as the standard techniques: [Liu, UNR](https://www.cse.unr.edu/~simingl/papers/publish/CIG2014IMPFMicro.pdf) |
+| Dodge with a short sprint when hit or when an attack comes; it protects for a moment (about 0.3 s by one guide, 20 frames for the whole dash by another) | [KQM frames](https://library.keqingmains.com/combat-mechanics/frames), [guide](https://news.bittopup.com/news/genshin-impact-dash-cancel-guide-30-dps-boost-techniques) (weak source) |
+| A dash costs 15 or more strength and is not possible below that: at least 1.2 s between two | [KQM movement](https://library.keqingmains.com/evidence/general-mechanics/movement-and-physics) (tested 2021) |
+| After four or five hits there is a pause: use it for a step | [Gamepressure](https://www.gamepressure.com/genshin-impact/advanced-guide/z9db12) |
+| Skill whenever it is ready; the burst for two or more, or a tough one | area attacks for groups: [FFXIV forum](https://forum.square-enix.com/ffxiv/threads/119506-Some-dungeon-questions); [GameSpot](https://gamespot.com/articles/genshin-impact-combat-guide-elemental-types-attack-patterns-and-more-explained/1100-6498360/) |
+| Dash **back**, not sideways: the protection is the same and everyone stays in the picture | found here: sideways lost the enemy out of sight and cost most fights |
+| Enemies on both sides: walk out first, so that they come from one side | found here |
+| The bar is gone but the enemy was weak and straight ahead: hit on for a moment | found here |
+
+Not known, to be measured on the PC: whether a normal attack turns by itself to the nearest enemy; how long bars look; which characters' skills reach all around.
+
+## Something to check first: half-beaten enemies may be invisible
+`healthbar.find` drops everything shorter than 0.034 of the picture's height, 24 pixels at 720. The one bar measured on the PC was about 50 pixels long when full. By these numbers an enemy with less than
+half of its health is **not seen**, in a fight and by survival mode ("nobody left"). `Focus.near` takes shorter bars where an enemy is already known, and for 12 seconds after a weakened one went out of
+sight. Needed from the PC: three pictures of one enemy at about 70, 40 and 15 %: the lengths found.
+
+## Rule for the test, written before fights 2001-2100 were ever run
+`python devtools/combat/ring.py 2001 2101`; practice was on 1-40. Focus mode counts as better if, over the 100 fights of each group:
+1. 1, 2 and 3 small enemies: won at least 95 %,
+2. one strong enemy, alone or with 2 small: won at least 80 %,
+3. in every group at least as many won as today's way **even if that saw every bar**, and less health lost,
+4. harsh (hits hurt 1.5 times as much, a dash protects half as long, 3 of 10 bars missed): 1 to 3 small won at least 80 %.
+
+Made-up fights: they show mistakes in the rules, not how well she fights in Genshin.
