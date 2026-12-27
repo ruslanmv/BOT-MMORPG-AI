@@ -59,4 +59,14 @@ Forward passes if all hold:
 Two causes. (1) A reading within 50 degrees is believed at once, so turns of 45 degrees one after another leave the reading on a bright patch of ground. (2) The looks that say
 otherwise are not turned along with the camera, so with a turn every 3 seconds they never reach 25 in a row.
 
+### Result: the second version passes all four, now in the troubles seen live (2026-12-27)
+| | Rule | Hard: still | Hard: **forward** | Calm: still | Calm: **forward** |
+|---|---|---|---|---|---|
+| Sideways, over 45 degrees | hard 35 %, calm 20 % at most | 65 % | **9 %** | 54 % | **3 %** |
+| New squares, all walks | at least 90 % of still | 371 | **434** | 438 | **434** |
+| Place lost, walk ended | no more than still, at most 2 | 2 of 20 | **0** | 1 of 12 | **0** |
+| Map begun again | at most 3 more than still | 0 | **1** | 0 | **0** |
+
+The PC saw the same live the same evening: sideways 72 % -> 15 %. Numbers: `second.json`. A first start stopped on a missing folder before any area was walked.
+
 **Third version (ead2ca2: smooth turns, direction repair): the same rule, written before any was walked:** hard 841-860, calm 861-872.

@@ -62,7 +62,7 @@ function ops.inview(id, o)
       end
       if seen then break end
     end
-    if seen then out[#out + 1] = {x = q.x, z = q.z, away = vector.distance(eye, q)} end
+    if seen then out[#out + 1] = {x = q.x, z = q.z, up = q.y - eye.y, away = vector.distance(eye, q)} end
   end
   answer(id, {seen = out})
 end
@@ -76,6 +76,15 @@ def with_chests(g):
     assert s.count(mark) == 1
     f.write_text(s.replace(mark, LUA + mark))
     return g
+
+
+def down(q, here, cam) -> float:
+    """How far from the top of the picture the middle of the chest is, 0..1; outside of that it is not in the picture (found missing after the first test)."""
+    flat, side = math.dist(here, (q["x"], -q["z"])), math.radians(turn(way_to(here, (q["x"], -q["z"])), cam))  # fmt: skip
+    ahead, up = flat * math.cos(side), q["up"]
+    c, s = math.cos(DOWN), math.sin(DOWN)
+    depth, high = ahead * c - up * s, up * c + ahead * s
+    return round(0.5 - high / max(depth, 0.01) / (2 * math.tan(math.radians(36))), 3)
 
 
 class Walker:
@@ -139,7 +148,7 @@ class Walker:
         self.next = t + 1.2
         seen = self.g.cmd("inview")["seen"] or []
         row = {"file": f"{self.n:06d}.jpg", "cam": round(cam, 1),
-               "seen": [{"way": round(way_to(here, (q["x"], -q["z"])), 1), "metres": round(q["away"], 1)} for q in seen]}  # fmt: skip
+               "seen": [{"way": round(way_to(here, (q["x"], -q["z"])), 1), "metres": round(q["away"], 1), "down": down(q, here, cam)} for q in seen]}  # fmt: skip
         self.out.mkdir(parents=True, exist_ok=True)
         cv2.imwrite(str(self.out / row["file"]), cv2.resize(full, SIZE, interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 88])  # fmt: skip
         with (self.out / "truth.jsonl").open("a") as f:

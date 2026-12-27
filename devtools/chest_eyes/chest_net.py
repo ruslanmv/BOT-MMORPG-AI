@@ -28,6 +28,7 @@ COLS, W, H = 16, 640, 360
 TOP, LOW = 64, 320  # rows used: sky above, the hand and the bar below
 FALSE_ALARMS = 0.03  # aimed at on the choosing worlds; the rule allows 0.05
 NEAR_M, FAR_M = 6.0, 30.0
+SEEN = 0.03, 0.88  # the middle of the chest must be in the picture, above the bar at the bottom; where the game tells the height
 
 
 class ChestNet(nn.Module):
@@ -182,8 +183,8 @@ def score(p, rows, limit: float, fov: float) -> dict:
     """``rows``: cam and what the game says is in view (way, metres). Within one column of the true one counts as pointed at."""
     near, hit, none, false = 0, 0, 0, 0
     for q, r in zip(p, rows):
-        cols = [(across(s["way"], r["cam"], fov), s["metres"]) for s in r["seen"]]
-        cols = [(min(COLS - 1, int(c * COLS)), d) for c, d in cols if c is not None]
+        cols = [(across(s["way"], r["cam"], fov), s["metres"], s.get("down", 0.5)) for s in r["seen"]]  # fmt: skip
+        cols = [(min(COLS - 1, int(c * COLS)), d if SEEN[0] <= y <= SEEN[1] else 0) for c, d, y in cols if c is not None]  # fmt: skip
         said = np.flatnonzero(q > limit)
         for c, d in cols:
             if NEAR_M <= d <= FAR_M:
