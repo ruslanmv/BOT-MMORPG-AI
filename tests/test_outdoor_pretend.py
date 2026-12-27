@@ -271,3 +271,17 @@ def test_what_stands_still_on_the_screen_is_no_proof(monkeypatch):
     ]  # the same marks at the same spots of the screen, one key picture only
     loc.pos = np.array([8.0, 0])
     assert loc.locate(look, near=6.0) is None
+
+
+def test_the_mouse_turns_the_camera_and_facing_is_measured():
+    w = pretend.World(3, rocks=0, lakes=0)
+    w.send("drive", keys=["d"], seconds=1.0)  # walks to the side of the camera
+    w.t += 0.5
+    assert w.facing() == 0.0 and w.held == "d"
+    w.send("mouse", dx=13 * 90, dy=0)
+    assert 70 < w.cam < 110 and w.held == ""  # a step of its own lets go of the keys
+    cam = w.cam
+    w.send("drive", keys=["w"], seconds=1.0, turn=-13 * 45)
+    assert w.held == "w" and 30 < cam - w.cam < 60  # turned while the keys stay down
+    w.t += 0.8
+    assert 0.3 < w.facing() < 1 and w.turned > 100

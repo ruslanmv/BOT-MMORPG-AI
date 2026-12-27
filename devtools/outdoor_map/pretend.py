@@ -79,6 +79,9 @@ class World:
         self.guard = True
         self.seen = []  # (time, true place, true camera) of every picture
 
+    # seconds walked by the angle between the way she walks and the way the camera looks; degrees turned by the mouse
+    ahead_s, side_s, turned = 0.0, 0.0, 0.0
+
     # driven keys: what is down, when it runs out, whether another window came; seconds walked; how often nobody renewed
     _t, held, until, lost, driven, ran_out = 0.0, "", 0.0, False, 0.0, 0
 
@@ -105,7 +108,21 @@ class World:
         """Another window comes to the front: driven keys are let go, and the next ``drive`` is refused once."""
         self.lost, self.held = bool(self.held), ""
 
+    def turn(self, dx: float) -> None:
+        """The mouse turns the camera: about 13 counts a degree (measured in the game 2026-12-27), a tenth more or less."""
+        d = float(np.clip(dx, -3000, 3000)) / 13 * (1 + self.r.normal(0, 0.05))
+        self.cam, self.turned = (self.cam + d) % 360, self.turned + abs(d)
+
+    def facing(self):
+        """Share of the walking time in which the camera looked where she went (within 30 degrees)."""
+        both = self.ahead_s + self.side_s
+        return round(self.ahead_s / both, 3) if both else None
+
     def walk(self, way: float, dt: float) -> None:
+        if abs((math.degrees(way) - self.cam + 180) % 360 - 180) <= 30:
+            self.ahead_s += dt
+        else:
+            self.side_s += dt
         p = self.pos + np.array([math.sin(way), -math.cos(way)]) * SPEED * dt
         if self.free(p) and p.min() > 120 and p.max() < SIZE - 120:
             self.pos = p
@@ -149,10 +166,17 @@ class World:
         self.sent.append((what, k))
         if what == "drive":
             out = self.drive(k.get("keys"), k.get("seconds", 1.0))
+            if out["ok"] and k.get(
+                "turn"
+            ):  # proposed 2026-12-27: turn while the keys stay down
+                self.turn(k["turn"])
             self.t += ANSWER
             return out
         self.held = ""  # any other step first lets go of driven keys
         let_go, walked = "", 0.0
+        if what == "mouse":
+            self.turn(k.get("dx", 0))
+            self.t += k.get("seconds", 0.3)
         if what == "hold":
             way = math.radians(NAMES[k["keys"]] + self.cam)
             for _ in range(int(k["seconds"] / 0.1)):
@@ -261,7 +285,7 @@ def run_walking(world: World, out: Path, seconds: float = 180, memory=None, wron
     own = {k: v for k, v in own.items() if k in inspect.signature(d.run).parameters}
     with mock.patch.object(d, "time", clock), mock.patch.object(e, "time", clock), mock.patch.object(e, "heading", _heading(e.heading, wrong, offset)):  # fmt: skip
         s = d.run(args, _cal(world), world.send, Stream(world, look_s), **own)
-    s |= {"seconds_in_water": round(world.swam / 10, 1), "let_go": len(world.let_go), "why": world.let_go, "ran_out": world.ran_out, "seconds_driven": round(world.driven, 1)}  # fmt: skip
+    s |= {"seconds_in_water": round(world.swam / 10, 1), "let_go": len(world.let_go), "why": world.let_go, "ran_out": world.ran_out, "seconds_driven": round(world.driven, 1), "facing": world.facing(), "turned": round(world.turned)}  # fmt: skip
     f = out / "steps.jsonl"
     rows = [json.loads(x) for x in f.read_text().splitlines()] if f.exists() else []
     if memory is None and rows:  # against the true place on the picture of that row
