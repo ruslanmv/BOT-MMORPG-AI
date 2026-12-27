@@ -189,7 +189,9 @@ walking back.
   did not show it, because there a look costs 0.1 s and the way seldom changes. `checks/camera_compare.py forward 31 33 slow jumpy` repeats it: 51-68% sideways.
 - **Second version:** the whole turn at once, then the way is kept for 3 s unless there is water or it is stuck. The same check: 11-15% sideways, 31 turns
   instead of 139. Fresh worlds 701-708 at the PC's speed: 8 of 8 finished, 18.7 squares a minute, 1-5% sideways; still camera 7 of 8, 19.0.
-  **This version has not run in the game yet.**
+  **Second live run (2026-12-27, ec5b1ea, new area):** 3 minutes, 69 turns, **15% of the looks sideways** (69% before), no swinging, 6.3 new squares a
+  minute, health 99%, 91 camera jumps not believed. Left to do: 13 recoveries, and a turn took up to 0.85 s (0.3 s of it was bringing the game to the front
+  again before every step: removed). Then the still camera from the same place met an enemy: health 99% to 25%, **the escape brought her away at 22%.**
 - **The per-second numbers of that run showed a second cause:** the camera reading was at times the opposite of the truth for up to 5 seconds
   (it said south-east while the character walked west; 261 to 138 degrees in a second without a turn). `memory.View` now follows the camera: known turns
   are added, a jump is believed only when the walked way agrees or after 25 looks. `camera_compare.py forward 31 33 slow mirror`: version 2 without

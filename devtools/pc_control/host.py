@@ -46,7 +46,8 @@ MOST_TURN = 1800  # mouse counts in one "drive": about 160 degrees
 # One Yes a day (owner, 2026-12-27): the helper stays through quiet times and through new versions of everything else; the explorer runs
 # in the session, not in here. It never loads new code by itself: a program with administrator rights that runs whatever lies in a
 # normal folder would hand those rights to every other program on the PC. So only a new VERSION of this file needs a new Yes.
-VERSION = (
+# 2: "turn" inside "drive"; 3: stays on, beats, reads the owner's switches again; 4: quick when already in front
+VERSION = 4
     3  # 2: "turn" inside "drive"; 3: stays on, beats, reads the owner's switches again
 )
 QUIET_S = 12 * 3600
