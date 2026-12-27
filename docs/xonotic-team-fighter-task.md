@@ -103,3 +103,9 @@ Also reported: deaths, the same seat played by the game's own bot, and all three
   0.50 / 0.60: 1 kill, 124; 0.40 / 0.50: 0 kills, 110. No damage on allies in all 24. An enemy was seen in 4 to 7% of the pictures. Same matches: turning player 0 kills, 8 on enemies, 4 on
   allies; walking player 0 kills, 134 on enemies, 41 on allies. By the written rule 0.50 / 0.60 is taken, but one kill proves nothing about the setting. Answers take 31 to 36 ms
   (19 of 20 within 54 ms), so speed is not the problem. No final with this player: first find out what happens between seeing an enemy and hitting him.
+- 2026-12-27 03:26, **the aiming rule was the weak part, not the eyes** (`diagnose/from_seeing_to_hitting.py`, four practice matches of 1.5 minutes each, same arenas and seeds). With the
+  game's labels as perfect eyes: the first rule has its crosshair on a visible enemy in 11% of the pictures (damage 323, 1 kill), the new rule `fighter.Sharp` in 42% (753, 6 kills). With
+  the learned eyes: 14% (122, 1 kill) and 19% (345, 0 kills). No damage on allies. `Sharp` knows its own turning since the picture was taken, counts how its own side steps move the enemy
+  across the view, goes on turning for 0.45 s when he is missed (never shooting then) and levels the view afterwards. It was tuned in `diagnose/aim_simulation.py`, not in the final arenas.
+  Few matches and very different meetings (0 to 136 pictures with an enemy): only big differences mean something. Next: the trigger (it waited for the crosshair twice in a row) and 15
+  instead of 10 answers a second.
