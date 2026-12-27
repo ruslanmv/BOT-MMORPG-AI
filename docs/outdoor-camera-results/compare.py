@@ -1,9 +1,17 @@
-import json, math, pathlib, sys, tempfile, types, shutil, traceback
+import json
+import math
+import pathlib
+import sys
+import tempfile
+import types
+import shutil
+import traceback
 import numpy as np
 
 R = pathlib.Path(__file__).resolve().parents[2] / "devtools" / "outdoor_map"
 sys.path[:0] = [str(R), str(R.parent / "pc_control")]
-import drive_explore, pretend
+import drive_explore
+import pretend
 
 FULL = np.full((10, 200, 3), (60, 230, 150), np.uint8)
 
