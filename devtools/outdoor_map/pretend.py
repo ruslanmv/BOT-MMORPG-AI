@@ -115,7 +115,7 @@ class World:
     def drive(self, keys, seconds: float = 1.0) -> dict:
         """As host.py's: the keys stay down until renewed, changed or the time is up (1.5 s at most); no keys lets go."""
         keys = keys.split("+") if isinstance(keys, str) else list(keys or [])
-        keys = [k.lower() for k in keys if k]
+        keys = [k.lower() for k in keys if k and k.lower() != "shift"]
         if keys and self.lost:
             self.lost = False
             return {"ok": False, "error": "ControlError: another window came to the front; the keys were let go"}  # fmt: skip

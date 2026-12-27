@@ -60,7 +60,11 @@ def test_it_keeps_going_while_it_is_still_losing_health():
 
 
 def test_unreadable_health_a_new_character_and_a_lost_screen_end_it():
-    assert "cannot be read" in _go([0.8, None])[0]["why"]
+    r, held, _ = _go([0.8, None])  # 2026-12-27, live: it let go here and was hit on
+    assert not r["away"] and "cannot be read" in r["why"]
+    assert held and r["seconds"] >= lv.LONGEST_S
+    r, held, xs = _go([None], walking=[False])  # a menu: nothing is pressed
+    assert "are gone" in r["why"] and held == [] and xs == []
     assert _go([0.8, None, 0.8])[0]["away"]  # one flash is nothing
     assert "another character" in _go([0.3, 0.9])[0]["why"]
     r, held, xs = _go([0.8], walking=[False])

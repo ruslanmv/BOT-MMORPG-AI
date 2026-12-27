@@ -2778,6 +2778,17 @@ def _explore_extras(a: dict[str, Any]) -> list[str]:
         if not 30 <= float(a["looks"]) <= 130:
             raise ToolError("looks: the picture's width in degrees, 30 to 130")
         out += ["--looks", str(float(a["looks"]))]
+    if a.get("defend_slot") is not None or a.get("fighter_level") is not None:
+        slot, level = a.get("defend_slot"), a.get("fighter_level")
+        if (
+            type(slot) is not int
+            or type(level) is not int
+            or not (1 <= slot <= 4 and 1 <= level <= 100)
+        ):
+            raise ToolError(
+                "defend_slot (1 to 4) and fighter_level (1 to 100) belong together"
+            )
+        out += ["--defend", str(slot), "--level", str(level)]
     if a.get("meetings") is True:
         out += ["--meetings"]
     if a.get("way_eyes") is True:
@@ -2841,6 +2852,16 @@ def _explore_extras(a: dict[str, Any]) -> list[str]:
                 "minimum": 30,
                 "maximum": 130,
                 "description": "the picture's width in degrees: keeps small pictures on this PC for the chest detector",
+            },
+            "defend_slot": {
+                "type": "integer",
+                "description": "walk mode: team slot of the fighter who answers when the character is hit: fights when the chance to "
+                "survive is good, otherwise runs, and fights back when running fails. Never starts a fight. Needs fighter_level. "
+                "Only when the owner asked for it.",
+            },
+            "fighter_level": {
+                "type": "integer",
+                "description": "the level of the fighter in defend_slot, 1 to 100",
             },
             "meetings": {
                 "type": "boolean",

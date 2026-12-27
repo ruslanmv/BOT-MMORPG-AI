@@ -37,6 +37,7 @@ import teleport as tp  # noqa: E402
 sys.path += [str(HERE.parent / "survival"), str(HERE.parent / "chest_eyes")]
 import leave  # noqa: E402
 import live  # noqa: E402
+import strategy  # noqa: E402
 import survival as sv  # noqa: E402
 
 TELEPORT_AFTER_S = 90.0  # nothing new this long, even after roads and old trails: jump (a new area gives most in its first minute)
@@ -123,6 +124,9 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     )  # trouble seen on the last look; looks in a row without a place; steps back so far
     last_think, last_log, why_stop = -1e9, 0.0, "time is up"
     left_alone = []  # what walking away after a hit did
+    defend = getattr(a, "defend", 0) or 0  # who fights back when hit; 0: nobody
+    reader = getattr(a, "reader", None)  # reads the levels of enemies
+    book = strategy.Book(getattr(a, "book", None)) if defend else None
 
     def went_down(before, hp) -> str:
         """Hit: get away from there first (owner, 2026-12-27), then end the run."""
@@ -130,7 +134,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
         return f"{low}health went down ({before} -> {hp}): an enemy?" + walk_away()
 
     def walk_away() -> str:
-        r = leave.on_map(ex, rg, stream, cal, send, clock, sleep, loc, cov, visited, walls, compass, hud.score)  # fmt: skip
+        r = leave.on_map(ex, rg, stream, cal, send, clock, sleep, loc, cov, visited, walls, compass, hud.score,
+                         defend=defend, mine=getattr(a, "level", 0) or 0, reader=reader, book=book)  # fmt: skip
         left_alone.append(r)
         with log.open("a") as f:
             f.write(json.dumps({"t": round(clock() - t_start, 1), "walked_away": r}) + "\n")  # fmt: skip
@@ -230,6 +235,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
             fell = hp < hp0 - 0.05
             cam = (ex.heading(crop) + compass.fix()) % 360
             mode, s = guard.judge(full, crop, now, cam, misses == 0, walls.near(pos))
+            if reader and s.enemies:
+                reader.look(clock(), full, live.healthbar.find(full))
             if meetings:
                 meetings.look(now, full, mode, not guard.fighting, guard.mind.why)
             if looks and ok >= 0.55 and misses == 0:  # only where the place is sure
@@ -730,6 +737,15 @@ def main(argv=None) -> int:
         help="team slot of a healer: heals below half health, in peace",
     )
     ap.add_argument(
+        "--defend",
+        type=int,
+        choices=(1, 2, 3, 4),
+        help="team slot of the fighter: when hit, fight if the chance is good, else run; if running fails, fight back",
+    )
+    ap.add_argument(
+        "--level", type=int, help="the fighter's level, needed for --defend"
+    )
+    ap.add_argument(
         "--meetings",
         action="store_true",
         help="keep up to 5 pictures of every meeting with an enemy, to judge with meeting_review/review.py",
@@ -740,6 +756,8 @@ def main(argv=None) -> int:
         help="keep labelled pictures for the obstacle detector; the name of this map",
     )
     a = ap.parse_args(argv)
+    if bool(a.defend) != bool(a.level) or (a.level and not 1 <= a.level <= 100):
+        ap.error("--defend SLOT and --level N (1 to 100) belong together")
     cal = calibrate.Calibration.load(a.calibration)
     cal.need_confirmed()  # only the owner confirms: calibrate.py confirm <json>
     a.out.mkdir(parents=True, exist_ok=True)
@@ -753,6 +771,12 @@ def main(argv=None) -> int:
         from keep import Keeper
 
         a.meetings = Keeper(HERE.parents[1] / ".dev-data" / "meetings", run=a.out.name)
+    a.reader = None
+    if a.defend:
+        import levels
+
+        a.reader = levels.Reader(a.out / "levels")
+        a.book = HERE.parents[1] / ".dev-data" / "enemy_eyes" / "fights.jsonl"
     stream = live_record.Stream(a.exe, cal)
     try:
         result = run(a, cal, send, stream)
@@ -764,6 +788,8 @@ def main(argv=None) -> int:
         send("drive", keys=[], seconds=0.1)
         if a.meetings:
             a.meetings.close()  # also after an error
+        if a.reader:
+            a.reader.close()
         stream.close(a.out / "recording", layout=cal.layout)
     print(json.dumps(result))
     return 0

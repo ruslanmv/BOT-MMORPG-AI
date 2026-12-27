@@ -1,6 +1,6 @@
 """Hit while fighting is off: walk away first, then end the run. Never attacks, never heals, never opens anything.
 
-The owner asked for it on 2026-12-27: until then the run stopped and the character stood beside the enemy.
+The owner asked for it on 2026-12-27 (fighting back only with ``defend``, off by default): until then the run stopped and the character stood beside the enemy.
 Which way: away from every enemy health bar in sight; with none in sight (it may be behind the camera) back along the own trail,
 because that ground is known. Never towards water or a known wall. An enemy follows for a while, so it goes FAR_PX away, then
 stands and watches; hit or followed again, it goes on. It ends after LONGEST_S at the latest, and at once when the health cannot be read, the character changed, or the walking screen is gone.
@@ -16,6 +16,10 @@ LOOK_S, STUCK_S, QUIET_S, WATCH_S, ENOUGH_S, LONGEST_S = 0.1, 1.2, 3.0, 4.0, 20.
 FAR_PX = 20.0  # about 10 seconds of running on the minimap
 REACH_PX = 24.0  # so far it can have come since the last sure place
 TRAIL_PX = 12.0  # how far back on the trail it looks for a direction
+SPRINT_S, REST_S = 3.0, 3.5  # sprint in bursts, so that the stamina comes back (from the game's known numbers, not measured)
+READ_S = 3.5  # standing still to read its level; unknown by then: run
+HURRY_S = 12.0  # still being hit after so long: running does not help, fight back if that is switched on
+FIGHT_S, CALM_S, WEAK, VIEW = 40.0, 5.0, 0.35, 80.0
 HIT = 0.025  # a smaller drop is only an unsteady reading
 CHANGED = 0.2  # health jumps up by itself: another character came in, this one fainted
 
@@ -44,10 +48,11 @@ def choose(free, bars, back) -> int | None:
     return max(free, key=score, default=None)
 
 
-def leave(look, go, let_go, clock, sleep, pos, visited, free_ways) -> dict:
+def leave(look, go, let_go, clock, sleep, pos, visited, free_ways, longest=LONGEST_S, hurry=None) -> dict:
     """``look()`` -> dict(health, walking, bars, pos): one fresh picture; ``pos`` None when the place is unknown.
     ``go(way)`` -> dict(ok): keeps running a compass way for a moment, None stands still. ``let_go()`` drops from a rock.
-    ``free_ways(blocked)`` -> compass ways without water or a known wall, for the last picture."""
+    ``free_ways(blocked)`` -> compass ways without water or a known wall, for the last picture.
+    ``hurry``: after so many seconds it gives up if it is still being hit (then it can fight back)."""
     start = last_loss = clock()
     hit_at = pos = np.asarray(pos, float)
     before, watch, way, since = None, None, None, (start, pos)
@@ -60,20 +65,23 @@ def leave(look, go, let_go, clock, sleep, pos, visited, free_ways) -> dict:
     while True:
         s = look()
         now = clock()
-        if s["health"] is None:
+        hp = s["health"]
+        if hp is None and not s["walking"]:  # a menu, a cutscene, or it fell: press nothing
             unread += 1
             go(None)
             way = None
             if unread >= 3:
-                return end(False, "health cannot be read")
+                return end(False, "the walking screen and the health are gone")
             sleep(0.2)
             continue
         unread = 0
-        if before is not None and s["health"] > before + CHANGED:
-            return end(False, "another character came in: this one may have fainted")
-        if before is not None and s["health"] < before - HIT:
+        # Unreadable while it can walk: keep running. First live try, 2026-12-27: it let go here, and the enemy went on hitting.
+        if hp is None or (before is not None and hp < before - HIT):
             last_loss = now
-        before = s["health"]
+        if hp is not None:
+            if before is not None and hp > before + CHANGED:
+                return end(False, "another character came in: this one may have fainted")
+            before = hp
         if not s["walking"]:
             go(None)
             if dropped:
@@ -84,8 +92,8 @@ def leave(look, go, let_go, clock, sleep, pos, visited, free_ways) -> dict:
             continue
         dropped = False
         pos = np.asarray(s["pos"], float) if s["pos"] is not None else pos
-        if now - start >= LONGEST_S:
-            return end(False, "still in sight or still losing health")
+        if now - start >= longest or (hurry and now - start >= hurry and now - last_loss < 3.0):
+            return end(False, "health cannot be read" if hp is None else "still in sight or still losing health")
         far = np.hypot(*(pos - hit_at)) >= FAR_PX or now - last_loss >= ENOUGH_S
         if far and not s["bars"] and now - last_loss >= QUIET_S:
             if watch is None:  # stand and look whether it comes after
@@ -114,9 +122,88 @@ def leave(look, go, let_go, clock, sleep, pos, visited, free_ways) -> dict:
         sleep(LOOK_S)
 
 
-def on_map(ex, rg, stream, cal, send, clock, sleep, loc, cov, visited, walls, compass, walking) -> dict:
+def face(look, send, clock, sleep, camera, level) -> dict:
+    """Turn until the enemy is in sight (it is often behind the camera), then wait a moment for its level. The last look."""
+    s = look()
+    for _ in range(3):
+        if s["bars"] or not s["walking"]:
+            break
+        send("mouse", dx=round(90 / VIEW * 1280), dy=0, why="explore: hit, where is the enemy?")
+        sleep(0.3)
+        s = look()
+    start = clock()
+    while s["bars"] and s["walking"] and level() is None and clock() - start < READ_S:
+        side = min(((b - camera() + 180) % 360 - 180 for b in s["bars"]), key=abs)
+        if abs(side) > 15:
+            send("mouse", dx=round(side / VIEW * 1280), dy=0, why="explore: look at the enemy")
+        sleep(0.2)
+        s = look()
+    return s
+
+
+def fight_back(look, send, clock, sleep, slot, camera, need=0.0) -> dict:
+    """Only when the owner switched it on: by plan (``strategy.py``) or as the last resort. The fighter comes in, uses the skill once and
+    hits what is in sight. ``need``: with less health than this the fight does not begin. Ends when nobody is in sight and nothing is lost for CALM_S, when the fighter gets weak, or after FIGHT_S.
+    First done by hand on the PC, 2026-12-27: shield and 8 hits, and the enemy was gone."""
+    start = clock()
+    clicks = turns = blind = dark = 0
+    hardest = 0.0  # the most one hit took: three more of them must fit in
+    send("drive", keys=[], seconds=0.1)
+    send("key", name=str(slot), why="explore: cannot get away, the fighter comes in")
+    sleep(1.2)
+    send("key", name="e", why="explore: the fighter's skill")
+    sleep(1.0)
+    quiet, before, first, most = clock(), None, None, 0
+
+    def end(why):
+        return {"end": why, "lost": None if first is None or before is None else round(first - before, 3), "enemies": most, "clicks": clicks, "seconds": round(clock() - start, 1), "health": before}
+
+    while clock() - start < FIGHT_S:
+        s = look()
+        now, hp = clock(), s["health"]
+        blind = 0 if s["walking"] or hp is not None else blind + 1
+        if blind >= 3:
+            return end("the screen is gone")
+        dark = dark + 1 if hp is None and s["walking"] else 0
+        if dark >= 5 and first is not None:  # a bar that was readable and is not any more is most often a red one
+            return end("too weak")
+        if hp is not None:
+            if before is not None and hp < before - HIT:
+                quiet, hardest = now, max(hardest, before - hp)
+            before = hp
+            first = hp if first is None else first
+            if hp < max(WEAK, 3 * hardest) + 0.01 or (not clicks and hp < need):
+                return end("too weak")
+        if blind:
+            sleep(0.2)
+            continue
+        if not s["bars"]:
+            if now - quiet >= CALM_S:
+                return end("nobody left")
+            if turns < 8:  # it may be behind: look around in quarter turns
+                turns += 1
+                send("mouse", dx=round(90 / VIEW * 1280), dy=0, why="explore: where is the enemy?")
+            sleep(0.4)
+            continue
+        quiet, turns, most = now, 0, max(most, len(s["bars"]))
+        side = min(((b - camera() + 180) % 360 - 180 for b in s["bars"]), key=abs)
+        if abs(side) > 8:
+            send("mouse", dx=round(side / VIEW * 1280), dy=0, why="explore: turn towards the enemy")
+            sleep(0.1)
+        r = send("click", x=640, y=400, image_width=1280, why="explore: fight back (left click)")
+        if not r.get("ok"):
+            return end(f"the helper refused: {r.get('error')}")
+        clicks += 1
+        if clicks % 3 == 0:  # hits push it away: a short step after it
+            send("hold", keys="w", seconds=0.3, why="explore: a step towards the enemy")
+        sleep(0.35)
+    return end("time is up")
+
+
+def on_map(ex, rg, stream, cal, send, clock, sleep, loc, cov, visited, walls, compass, walking, defend=0, mine=0, reader=None, book=None) -> dict:
     """``leave`` for a live explorer, the same for the walking and the step explorer. ``walking(full)``: like plain walking,
-    0..1. New places are added to ``visited`` and ``cov``. The keys are let go before and after."""
+    0..1. New places are added to ``visited`` and ``cov``. The keys are let go before and after. ``defend``: team slot of the one who
+    fights back; 0 (the default): never fight. ``mine``: that one's level, ``reader``: levels.Reader, ``book``: strategy.Book."""
     import live
 
     cam, crop = 0.0, None
@@ -130,7 +217,10 @@ def on_map(ex, rg, stream, cal, send, clock, sleep, loc, cov, visited, walls, co
         if at is not None:
             cov.walk(visited[-1], at)
             visited.append(np.asarray(at, float).copy())
-        bars = [(cam + ((b[0] + b[2]) / 2 - 0.5) * live.VIEW) % 360 for b in live.healthbar.find(full)]
+        found = live.healthbar.find(full)
+        if reader:
+            reader.look(clock(), full, found)
+        bars = [(cam + ((b[0] + b[2]) / 2 - 0.5) * live.VIEW) % 360 for b in found]
         return {"health": ex.health(full, cal), "walking": walking(full) >= 0.55, "bars": bars, "pos": at}
 
     def free(blocked):
@@ -139,15 +229,41 @@ def on_map(ex, rg, stream, cal, send, clock, sleep, loc, cov, visited, walls, co
 
     def go(way):
         keys = [] if way is None else ex.WAYS[round(((way - cam) % 360) / 45) * 45 % 360]
+        if keys and (clock() - t0) % (SPRINT_S + REST_S) < SPRINT_S:
+            keys += "+shift"
         return send("drive", keys=keys, seconds=1.0 if keys else 0.1, why=f"explore: hit, walk away ({way})")
 
     def let_go():
         send("key", name="x", why="explore: let go (climbing?)")
         sleep(1.0)
 
+    t0 = clock()
     try:
         go(None)
-        return leave(look, go, let_go, clock, sleep, visited[-1], list(visited), free)
+        def run(hurry=None):
+            return leave(look, go, let_go, clock, sleep, visited[-1], list(visited), free, hurry=hurry)
+
+        def level():
+            return reader.level(clock()) if reader else None
+
+        if not defend:
+            return run()
+        import strategy
+
+        book = book or strategy.Book()
+        s = face(look, send, clock, sleep, lambda: cam, level)
+        plan, why, need = strategy.decide(level(), mine, len(s["bars"]), book)
+        r = {} if plan == "fight" and s["walking"] else run(HURRY_S)
+        r["plan"] = f"{plan}: {why}"
+        if r.get("away") or any(k in r.get("why", "") for k in ("gone", "refused", "another character")):
+            return r
+        n = level()
+        r["fought"] = f = fight_back(look, send, clock, sleep, defend, lambda: cam, need if plan == "fight" else 0.0)
+        if f["clicks"] and f["lost"] is not None:
+            book.add(None if n is None or not mine else n - mine, f["enemies"], f["lost"], f["end"] == "nobody left")
+        if f["end"] in ("too weak", "time is up"):
+            f["away_after"] = run()["away"]
+        return {**r, "away": f["end"] == "nobody left" or f.get("away_after", False), "why": f"fought back: {f['end']}"}
     finally:
         go(None)
 
