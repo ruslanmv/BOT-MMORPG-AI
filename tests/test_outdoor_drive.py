@@ -290,3 +290,58 @@ def test_nothing_new_with_a_road_in_sight_means_following_the_road_first(
     assert (
         s["roads"]["given_up"] >= 1
     )  # 45 s on it and nothing new: given up, the old trails come next
+
+
+def test_nothing_new_for_minutes_with_teleport_on_jumps_to_a_new_area(
+    tmp_path, monkeypatch
+):
+    real = memory.Coverage.walk
+    monkeypatch.setattr(
+        memory.Coverage, "walk", lambda self, a, b: real(self, a, b) * 0
+    )  # as if all of it was known
+    jumps = []
+
+    def go(send, shot, icons, areas, walking, sleep):
+        jumps.append(1)
+        areas.moved([-300.0, 250.0])
+        return {"ok": True, "why": "teleported", "area": areas.area}
+
+    monkeypatch.setattr(de.tp, "go", go)
+    mem = tmp_path / "memory" / "main"
+    mem.parent.mkdir()
+    _, s = _run(tmp_path, 1, 200, memory=str(mem), teleport=True)
+    assert jumps == [1] and s["stopped"].startswith("teleported"), s["stopped"]
+    assert (tmp_path / "memory" / "area.json").exists()
+
+
+def test_without_the_switch_it_never_teleports(tmp_path, monkeypatch):
+    real = memory.Coverage.walk
+    monkeypatch.setattr(
+        memory.Coverage, "walk", lambda self, a, b: real(self, a, b) * 0
+    )
+    monkeypatch.setattr(
+        de.tp,
+        "go",
+        lambda *a, **k: (_ for _ in ()).throw(
+            AssertionError("teleported without the switch")
+        ),
+    )
+    mem = tmp_path / "memory" / "main"
+    mem.parent.mkdir()
+    _, s = _run(tmp_path, 1, 200, memory=str(mem))
+    assert "error" not in s["stopped"], s["stopped"]
+
+
+def test_a_jump_that_ends_in_a_menu_ends_the_run(tmp_path, monkeypatch):
+    real = memory.Coverage.walk
+    monkeypatch.setattr(
+        memory.Coverage, "walk", lambda self, a, b: real(self, a, b) * 0
+    )
+    monkeypatch.setattr(de, "TELEPORT_AFTER_S", 5.0)
+    monkeypatch.setattr(
+        de.tp, "go", lambda *a: {"ok": False, "why": "x", "walking": False}
+    )
+    mem = tmp_path / "memory" / "main"
+    mem.parent.mkdir()
+    w, s = _run(tmp_path, 1, 60, memory=str(mem), teleport=True)
+    assert "walking screen is not back" in s["stopped"] and w.held == ()

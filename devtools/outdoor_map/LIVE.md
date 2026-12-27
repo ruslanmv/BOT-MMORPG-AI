@@ -147,3 +147,15 @@ short walk, and only the owner confirms the calibration. A target is now compare
 Made-up areas 101-108, 90 seconds each: 19.7 new squares a minute (18.0 when the camera reading is always 90 degrees off), 2 of 8 lost,
 never in water. The explorer with stops got 12.75 on other made-up areas. **Not a Genshin result.**
 Which of our other games help here, and the plan for an enemy detector: `docs/genshin-toolbox.md`.
+
+## Teleport to a new area (2026-12-27)
+
+`teleport.py`, switch `teleport` in `game_explore` (`--teleport`): after 150 s with nothing new (roads and old trails tried
+first), the explorer opens the big map (M), picks an unlocked waypoint (blue diamond) far from the areas explored before,
+clicks it, checks that a "Teleport Waypoint" panel opened, presses F and waits for the walking screen. Any failed check:
+Escape until the walking screen is back (one at a time: a second one would open the game's menu), no teleport; if it does not come back, the
+run ends. It jumps only with nobody near, nothing lost for 10 seconds and at least half the health. Each area keeps its own memory (`memory/main-area<n>`, `memory/area.json`); the run stops
+after a jump, start it again to explore there. The map icons it compares with are cut from the owner's pictures and stay in
+`.dev-data/game_sessions/map_icons` (make them again from a picture of the open map and of a waypoint's panel).
+Live: one jump from the Starfell Lake beach to the Brightcrown waypoint, every check passed; first run there 4.5 new squares
+a minute, stopped by rocks after 4.6 minutes.

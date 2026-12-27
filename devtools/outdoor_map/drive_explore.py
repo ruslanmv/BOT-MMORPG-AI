@@ -32,11 +32,14 @@ import explore_live as ex  # noqa: E402
 import memory  # noqa: E402
 import prompts as pr  # noqa: E402
 import register as rg  # noqa: E402
+import teleport as tp  # noqa: E402
 
 sys.path += [str(HERE.parent / "survival"), str(HERE.parent / "chest_eyes")]
 import live  # noqa: E402
 import survival as sv  # noqa: E402
 
+TELEPORT_AFTER_S = 150.0  # nothing new this long, even after roads and old trails: jump (2026-12-27: a beach dead end)
+ICONS = HERE.parents[1] / ".dev-data" / "game_sessions" / "map_icons"
 JUMP_PX, FASTEST = (
     12.0,
     6.0,
@@ -77,6 +80,11 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
         detect.Blocked(),
         detect.Walk(),
     )
+    areas = tp.Areas(Path(a.memory).parent / "area.json") if a.memory else None
+    if (
+        areas is not None
+    ):  # after a teleport each area has its own memory: the map of one does not join the next
+        a.memory = areas.memory(a.memory)
     loc, mem, visited, history, starts, known = ex.open_map(a.memory, first, cov, walls)
     compass, anchor = (
         memory.Compass(),
@@ -86,6 +94,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     pos = visited[-1].copy()
     log = a.out / "steps.jsonl"
     stuck, recoveries, ms, given_up = {}, [], [], []
+    teleport_tried = False
     # road mode: boxed in with a road on the minimap, follow the road out (2026-12-27)
     road = {
         "on": False,
@@ -418,6 +427,40 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     looping and target is not None
                 ):  # going in circles: not the same target again
                     given_up, target = (given_up + [target])[-12:], None
+                if (
+                    getattr(a, "teleport", False)
+                    and areas is not None
+                    and now - last_new > TELEPORT_AFTER_S
+                    and not teleport_tried
+                    and mode == sv.EXPLORE  # nobody near
+                    and not s.enemies
+                    and now - guard.mind.last_loss > 10.0
+                    and hp is not None
+                    and hp >= 0.5
+                ):  # walking found nothing new for minutes: jump to a waypoint in a new area
+                    teleport_tried = True
+                    send("drive", keys=[], seconds=0.1)
+                    jump = tp.go(
+                        send,
+                        stream.latest,
+                        tp.load_icons(ICONS),
+                        areas,
+                        lambda f: ex.normal(f, ref) >= 0.55,
+                        sleep,
+                    )
+                    with log.open("a") as f:
+                        f.write(
+                            json.dumps({"t": round(now, 1), "teleport": jump}) + "\n"
+                        )
+                    if jump["ok"]:
+                        why_stop = f"teleported to a new area (area {jump['area']}): explore again from there"
+                        break
+                    if not jump["walking"]:  # no walking key into a map or a menu
+                        why_stop = (
+                            f"teleport: {jump['why']}; the walking screen is not back"
+                        )
+                        break
+                    walk.reset()
                 boxed_in = (
                     now - last_new > 60
                 )  # nothing new for a minute: head far away (2026-12-27: stuck in a camp)
@@ -569,6 +612,11 @@ def main(argv=None) -> int:
         "--items",
         action="store_true",
         help="pick up things on the ground with F (only after prompts.py check has passed)",
+    )
+    ap.add_argument(
+        "--teleport",
+        action="store_true",
+        help="when walking finds nothing new for minutes, teleport to an unlocked waypoint in a new area (big map)",
     )
     ap.add_argument(
         "--pictures",
