@@ -10,6 +10,7 @@ DIR = Path(__file__).resolve().parents[1] / "devtools" / "naev"
 def _load(name):
     """Load it for this test only: other tests have files called train.py and arena.py too."""
     before = {n: sys.modules.pop(n) for n in ("arena", "train") if n in sys.modules}
+    path = list(sys.path)
     sys.path.insert(0, str(DIR))
     try:
         spec = importlib.util.spec_from_file_location(name, DIR / f"{name}.py")
@@ -17,7 +18,7 @@ def _load(name):
         spec.loader.exec_module(m)
         return m
     finally:
-        sys.path.remove(str(DIR))
+        sys.path[:] = path  # train.py adds its folder as well
         for n in ("arena", "train"):
             sys.modules.pop(n, None)
         sys.modules.update(before)
