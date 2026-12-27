@@ -25,7 +25,7 @@ SEE = {
     "unclear": "I can't tell",
 }
 COUNTED = ("single_small", "strong_or_group")
-NEEDED, PROPOSED = 50, 10  # as in survival/live.py
+NEEDED, PROPOSED, MOST_NOTHING = 50, 10, 2  # as in survival/live.py
 
 
 class Reviews:
@@ -84,7 +84,7 @@ class Reviews:
         air = sum(r["would_fight"] and r["enemy"] == "none" for r in o)
         return {"judged": len(c), "needed": NEEDED, "wanted_to_fight": fights, "fights_needed": PROPOSED, "risky": risky,
                 "wanted_to_fight_nothing": air, "not_counted": len(o), "left": len(self.left()),
-                "enough": len(c) >= NEEDED and fights >= PROPOSED and not risky}  # fmt: skip
+                "enough": len(c) >= NEEDED and fights >= PROPOSED and not risky and air <= MOST_NOTHING}  # fmt: skip
 
 
 CSS = """body{font:18px system-ui;margin:0;background:#111827;color:#f8fafc}main{max-width:1000px;margin:auto;padding:16px}

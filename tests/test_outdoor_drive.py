@@ -322,6 +322,62 @@ def test_a_partial_red_bar_stops_the_walk(tmp_path):
     assert s["stopped"].startswith("health is low (0.2)") and not w.held
 
 
+def test_one_low_frame_pauses_before_healing_then_resumes(tmp_path):
+    w, s = _run(tmp_path, 1, 4, red=(2,), red_box=LOW, healer=4)
+    assert s["stopped"] == "time is up"
+    assert w.sent[0][0] == "drive" and not w.sent[0][1]["keys"]
+    assert all(act == "drive" for act, _ in w.sent)
+    assert any(k["keys"] for _, k in w.sent)
+
+
+def test_low_twice_stops_before_a_healer_can_press_anything(tmp_path):
+    w, s = _run(tmp_path, 1, 6, red=(2, 3), red_box=LOW, healer=4)
+    assert s["stopped"].startswith("health is low") and w.held == ()
+    # just hit, so it may walk away; never a healer, skill or attack
+    assert w.sent and {act for act, _ in w.sent} <= {"drive"}
+    saved = list((tmp_path / "low_health").glob("*.png"))  # to check the reader later
+    assert len(saved) == 2 and de.cv2.imread(str(saved[0])).shape == (1080, 1920, 3)
+
+
+def test_unknown_between_lows_breaks_the_pair_but_timeout_still_stops(tmp_path):
+    w, s = _run(tmp_path, 1, 5, red=range(2, 20, 2), red_box=LOW, gone=range(3, 20, 2))
+    assert s["stopped"] == "health cannot be read"
+    assert w.sent and all(act == "drive" and not k["keys"] for act, k in w.sent)
+
+
+def test_low_at_start_never_sends_movement_or_healing(tmp_path):
+    w, s = _run(tmp_path, 1, 5, red=(1,), red_box=LOW, healer=4)
+    assert s["stopped"].startswith("health is low")
+    assert w.sent and all(act == "drive" and not k["keys"] for act, k in w.sent)
+
+
+def test_missing_at_start_refuses_after_the_initial_retries(tmp_path, monkeypatch):
+    monkeypatch.setattr(de.ex, "first_health_frame", lambda *_: (None, None))
+    w, s = _run(tmp_path, 1, 5)
+    assert s["stopped"] == "health cannot be read"
+    assert w.sent and all(act == "drive" and not k["keys"] for act, k in w.sent)
+
+
+def test_startup_uses_the_walking_screen_with_the_first_readable_bar(tmp_path):
+    w, s = _run(tmp_path, 1, 3, hurt=(1,), gone=(1,))
+    assert s["stopped"] == "time is up"
+    assert any(k["keys"] for act, k in w.sent if act == "drive")
+
+
+def test_flat_first_hud_cannot_authorize_actions(tmp_path):
+    w, s = _run(tmp_path, 1, 3, hurt=(1,), healer=4)
+    assert "walking screen" in s["stopped"]
+    assert all(act == "drive" and not k["keys"] for act, k in w.sent)
+
+
+def test_sudden_underread_cannot_send_healing_keys(tmp_path):
+    partial = GONE.copy()
+    partial[:, :70] = FULL[:, :70]  # 35% after a full bar
+    w, s = _run(tmp_path, 1, 4, red=(2,), red_box=partial, healer=4)
+    assert s["stopped"] == "time is up"
+    assert all(act == "drive" for act, _ in w.sent)
+
+
 def test_missing_bar_during_rock_escape_prevents_the_next_hold(tmp_path):
     # Two climbing frames, then the bar vanishes after letting go of the rock.
     w, s = _run(tmp_path, 1, 8, hurt=range(2, 100), red=range(4, 100))
@@ -466,7 +522,24 @@ class Hunted:
         return [(x - 0.02, 0.3, x + 0.02, 0.31)]
 
 
-def _hunted(tmp_path, monkeypatch, seed, **kw):
+def _step_run(tmp_path, monkeypatch, w, latest, cal) -> dict:
+    """The older step explorer in the same made-up world, on the world's own clock."""
+    stream = types.SimpleNamespace(latest=latest, close=lambda *a, **k: None)
+    fakes = {"host": {"send": w.send}, "live_record": {"Stream": lambda *_: stream}}
+    for name, has in fakes.items():
+        monkeypatch.setitem(sys.modules, name, types.SimpleNamespace(**has))
+    clock = types.SimpleNamespace(perf_counter=lambda: w.t, sleep=w.go)
+    monkeypatch.setattr(de.ex, "time", clock)
+    said = []
+    monkeypatch.setattr(de.ex, "print", lambda x, **_: said.append(x), raising=False)
+    a = types.SimpleNamespace(
+        exe="made-up", memory=None, out=tmp_path, steps=30, hold=2.0
+    )
+    assert de.ex.explore(a, cal) == 0
+    return json.loads(said[-1])
+
+
+def _hunted(tmp_path, monkeypatch, seed, steps=False, meetings=None, **kw):
     w = World(seed)
     foe = Hunted(w, **kw)
 
@@ -484,7 +557,9 @@ def _hunted(tmp_path, monkeypatch, seed, **kw):
 
     monkeypatch.setattr(de.live.healthbar, "find", lambda full: foe.bars())
     cal = types.SimpleNamespace(crop=w.crop, boxes=bar, layout=None)
-    a = types.SimpleNamespace(memory=None, out=tmp_path, seconds=40)
+    if steps:
+        return w, foe, _step_run(tmp_path, monkeypatch, w, latest, cal)
+    a = types.SimpleNamespace(memory=None, out=tmp_path, seconds=40, meetings=meetings)
     s = de.run(a, cal, w.send, types.SimpleNamespace(latest=latest), clock=lambda: w.t, sleep=w.go)  # fmt: skip
     return w, foe, s
 
@@ -503,3 +578,46 @@ def test_hit_while_fighting_is_off_it_walks_away_and_never_attacks(
         w.go(0.1)
         foe.tick()
     assert foe.hp == left
+
+
+def test_one_hit_below_the_floor_still_means_walking_away(tmp_path, monkeypatch):
+    """#438 confirms low health before anything else; the character must still not stand beside the enemy (#437)."""
+    hit = Hunted.tick
+
+    def hard(self):
+        before = self.hp
+        hit(self)
+        self.hp = 0.25 if self.hp < before == 1.0 else self.hp
+
+    monkeypatch.setattr(Hunted, "tick", hard)
+    w, foe, s = _hunted(tmp_path, monkeypatch, 3)
+    assert "health is low" in s["stopped"] and "walked away" in s["stopped"]
+    assert {act for act, _ in w.sent} <= {"drive", "hold", "key"} and w.held == ()
+    assert np.hypot(*(foe.at - w.pos)) > 4.0
+
+
+@pytest.mark.parametrize("seed", [1, 2, 3])
+def test_the_step_explorer_walks_away_too(tmp_path, monkeypatch, seed):
+    w, foe, s = _hunted(tmp_path, monkeypatch, seed, steps=True)
+    assert "health went down" in s["stopped"] and "walked away" in s["stopped"]
+    assert np.hypot(*(foe.at - w.pos)) > 4.0 and w.held == () and not w.swim
+    assert {act for act, _ in w.sent} <= {"drive", "hold", "key"}  # no click
+    assert all(k["name"] == "x" for act, k in w.sent if act == "key")
+    left = foe.hp
+    for _ in range(100):
+        w.go(0.1)
+        foe.tick()
+    assert foe.hp == left
+
+
+def test_a_meeting_leaves_pictures_and_sends_no_extra_key(tmp_path, monkeypatch):
+    sys.path.append(str(Path(de.__file__).parents[1] / "meeting_review"))
+    from keep import Keeper
+
+    monkeypatch.setattr(Hunted, "bars", lambda self: [(0.48, 0.3, 0.52, 0.31)] if self.at is not None else [])  # fmt: skip
+    keep = Keeper(tmp_path / ".dev-data" / "meetings", run="r")
+    w, _, s = _hunted(tmp_path, monkeypatch, 2, meetings=keep)
+    assert keep.close() >= 1 and s["survival"]["fighting"] is False
+    row = json.loads(next((tmp_path / ".dev-data").rglob("meeting.json")).read_text())
+    assert row["only_watching"] is True and len(row["pictures"]) >= 1
+    assert {act for act, _ in w.sent} <= {"drive", "hold", "key"}

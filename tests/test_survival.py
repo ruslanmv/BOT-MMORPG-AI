@@ -35,6 +35,15 @@ def test_everything_right_means_look_then_fight():
     assert run(m, t=0.2) == sv.FIGHT
 
 
+@pytest.mark.parametrize("gap", [{"enemies": []}, {"walking": False}])
+def test_interrupted_sightings_do_not_count_towards_a_fight(gap):
+    m = sv.Survival(sv.Limits(**ON))
+    assert run(m, n=2) == sv.LOOK
+    assert m.decide(seen(0.4, **gap)) == sv.LOOK
+    assert run(m, n=2, t=0.6) == sv.LOOK
+    assert m.decide(seen(1.0)) == sv.FIGHT
+
+
 @pytest.mark.parametrize("limits, wrong", [
     ({"fight_allowed": False}, {}),
     ({"eyes_passed": False}, {}),
@@ -284,6 +293,30 @@ def test_it_never_runs_into_water(tmp_path, reviewed):
     g.go(picture((700, 50)), 4)
     ways = [k["keys"] for a, k in g.sent if a == "hold"]
     assert ways and not {"180", "135"} & set(ways)
+
+
+@pytest.mark.parametrize("second", [None, 0.25, 0.32, 0.5, 0.8])
+def test_healer_rechecks_the_fresh_bar_before_switching(tmp_path, second):
+    g = Game(tmp_path, health=0.4, healer=4)
+    g.go(picture(), 1)
+    assert g.live.may_heal(g.hp, g.t)
+    g.hp = second
+    g.live.heal(g.send, lambda s: None, lambda: picture(), g.t)
+    assert not any(act == "key" for act, _ in g.sent)
+    assert g.live.count["heals"] == 0
+
+
+@pytest.mark.parametrize("menu", [True, False])
+def test_healer_cancels_when_the_next_frame_shows_a_menu_or_enemy(tmp_path, menu):
+    g = Game(tmp_path, health=0.4, healer=4)
+    g.go(picture(), 1)
+    assert g.live.may_heal(g.hp, g.t)
+    g.ok = 0.1 if menu else 1.0
+    fresh = picture() if menu else picture((700, 50))
+    g.live.heal(g.send, lambda s: None, lambda: fresh, g.t)
+    assert not any(act == "key" for act, _ in g.sent)
+    assert not g.live.may_heal(0.4, g.t + 1)
+    assert g.live.may_heal(0.4, g.t + 6)
 
 
 def test_healing_only_in_peace_and_not_forever(tmp_path):

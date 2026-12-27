@@ -68,6 +68,23 @@ def test_fifty_good_answers_open_the_gate_and_one_risky_one_closes_it(tmp_path, 
             r.save(*bad, "owner")
 
 
+def test_wanting_to_fight_nobody_more_than_twice_closes_the_gate(tmp_path, monkeypatch):
+    m, f = tmp_path / "m", tmp_path / "meeting_reviews.jsonl"
+    for i in range(53):
+        meeting(m, f"a{i:02d}", fight=i < 10 or i >= 50)
+    monkeypatch.setattr(live, "REVIEWS", f)
+    r = rv.Reviews(m, f)
+    for i in range(52):
+        r.save(f"a{i:02d}", "single_small" if i < 50 else "none", "owner")
+    assert live.meetings_checked() and r.status()["enough"]
+    r.save("a52", "none", "owner")
+    assert not live.meetings_checked() and not r.status()["enough"]
+    r.undo()
+    assert live.meetings_checked()
+    r.other.write_text("broken")
+    assert not live.meetings_checked()
+
+
 def test_page_asks_first_and_tells_the_answer_after(tmp_path):
     m = tmp_path / "m"
     meeting(m, "a1", fight=True)
