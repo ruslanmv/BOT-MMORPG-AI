@@ -1,0 +1,56 @@
+{
+ "code": {
+  "explore/maze.py": "49b46243ef0196275aec48311538c99a83a934c3247ac5f60080e1d6209676ad",
+  "explore/maze_eyes.py": "cd7c5b99ce0a1ce1c2ab1c3dd69c1485a329f5d06a5ec48a5ca33266ba07a2aa",
+  "explore/maze_final.py": "8abbd5787916f38200c8d62978361639c4216a39a2ec7a3f938cc2cb13441dab",
+  "explore/maze_memory.py": "5d229287e7077e60786f2ca46de0de2dbb5339aad35d5f4287a8d6c93efceb66",
+  "explore/maze_play.py": "7fa4db0473f11adc3430fd54616c798a0deb800251fc0beb1acf45a55ae7659f",
+  "explore/maze_route.py": "9898e60dc5e8199f92e43c3bbb70033693e9558e21b141703f62523f1f7656d4",
+  "explore/maze_steer.py": "6ef47f710939f57c3a0ebc7d33db2ef9cab6d6c43fb28c17ab8667aa1cd594b3",
+  "explore/maze_world.py": "253f8c277df5e447002669a926c0ad0ebc9c81e60ba1c0dad5676df133698d7f",
+  "explore/aimaze/init.lua": "b84d0ab9cc9fc7cb7e3826bc2e66cd017d1b1666bb7401dd85077901beb79470",
+  "luanti_wood/game.py": "c437ee3f83eebb2764981ddce3d37faf87586cf58d80d2ccd2273bd593381fdd",
+  "veloren/picture_env.py": "7ca2eaf75f4b1090069610c6b2d0f0357f36f6458e49da73c51ab62ee9072036",
+  "veloren/picture_lesson.py": "8f31bcfd722cfd09ccfd5a5c9ef07172e1a6a485422369a7e2993c9ec967e769"
+ },
+ "networks": {
+  "eyes": "39d32b407b6b32f2157e9c5e42c35326cab6cbae62b6d0b0224ca2aa5d352d6b",
+  "legs": "5982b23cf68365821990ee4c0862129674d71bffca214b58dd89a391d672461d",
+  "route": "506a2e4aa9c65c45d170c92fa5f6872f9ef869f00c47c5ad36abfb8d149e8826"
+ },
+ "nav": [
+  37001,
+  37002,
+  37003,
+  37004,
+  37005,
+  37006,
+  37007,
+  37008,
+  37009,
+  37010,
+  37011,
+  37012,
+  37013,
+  37014,
+  37015,
+  37016,
+  37017,
+  37018,
+  37019,
+  37020
+ ],
+ "blocked": [
+  37101,
+  37102,
+  37103,
+  37104,
+  37105,
+  37106,
+  37107,
+  37108,
+  37109,
+  37110
+ ],
+ "frozen_at": "2026-12-27T00:33Z"
+}
