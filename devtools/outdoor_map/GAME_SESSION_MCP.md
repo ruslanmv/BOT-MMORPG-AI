@@ -30,7 +30,7 @@ All of them only for the game the owner named on that PC (`BOTMMO_PC_GAMES`, `BO
 | Tool | What it does |
 |---|---|
 | `game_session_start` | checks the switch, starts the administrator helper (Windows asks the owner), finds the window, reports input mode and window size |
-| `game_session_stop` | lets go of every key, stops the helper (also the Pause key, 20 quiet minutes, the game closing) |
+| `game_session_stop` | lets go of every key, stops the helper (also the Pause key, 12 quiet hours, 15 minutes after the game closed) |
 | `game_calibrate` | finds or loads the layout, draws the overlay for the owner, saves it after the owner says yes |
 | `game_state` | one call, no picture needed: position on the map, camera direction, health, mode (walking, swimming, climbing, menu, loading, fight), road and water around, stuck or not; a small picture only when asked |
 | `game_move` | "go 45 degrees for 3 seconds" in compass terms; turns keys into the right ones for the camera; refuses when water or a drop is ahead |

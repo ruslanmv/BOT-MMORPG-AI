@@ -13,7 +13,8 @@ of the game (pictures, video, account) goes into Git or a message, only numbers.
    ```powershell
    Start-Process -Verb RunAs C:\workspace\BOT-MMORPG-AI\.venv\Scripts\python.exe -ArgumentList 'devtools\pc_control\host.py','serve','--exe','GenshinImpact.exe' -WorkingDirectory <checkout>
    ```
-   It only presses keys and moves the mouse; pictures are taken without administrator rights. It stops on `host.py stop`, the Pause key, 20 quiet minutes, or when the game closes.
+   It only presses keys and moves the mouse; pictures are taken without administrator rights. It stops on `host.py stop`, the Pause key, 12 quiet hours, or 15 minutes after the game closed.
+   **One Yes a day is enough:** a new version of the explorer needs no restart of the helper, only `"current": false` in `game_session` status does.
 3. **Keyboard mode:** with a controller connected, the game shows controller hints and ignored our keys (2026-12-27).
    Unplug the controller and move the mouse in the game once: the hints turn into keys.
 
@@ -175,7 +176,7 @@ was at 35% or more: how well it reads a red bar in the game is not known yet. Af
 ## The camera looks where the character walks (2026-12-27)
 
 The owner saw the character run sideways: the way was made with W, A, S or D and the camera stayed. Now the camera turns towards the way
-while the keys stay down (`drive` has `turn`, small steps of at most 12 degrees), after the way was kept for 0.4 s. `--still-camera` gives the old
+while the keys stay down (`drive` has `turn`), once the way stood on two looks. `--still-camera` gives the old
 walking back.
 
 - **The helper must be started again once** (the owner clicks Yes): an old one does not know `turn`. The run then says
@@ -183,6 +184,14 @@ walking back.
 - The bright view cone on the small map turns too and hides other marks, so a picture of the place is kept every 30 degrees. When the place is not
   recognised, the camera turns to look from another side instead of trying the same picture again.
 - While running from an enemy the camera is left alone: it must see whether the enemy still follows.
-- Pretend worlds 21-28, not used for tuning, 2 minutes each (`checks/camera_compare.py`): forward 8 of 8 finished, 18.3 squares a minute; still camera 6 of
-  8 (2 lost), 18.2. Sideways looks 2-11% against 8-84%. **Not tried in the game**: motion blur and the real turn per count
-  (13.3 counts a degree, measured once) are open.
+- **First live run: it failed.** 186 turns in 3 minutes, back and forth, 69% of the looks still sideways, 2.7 squares a minute (still camera from the same
+  place 1.0; little new ground there). The way changed every 3.8 s, a step took half a second, and turns of 12 degrees never caught up. The pretend world
+  did not show it, because there a look costs 0.1 s and the way seldom changes. `checks/camera_compare.py forward 31 33 slow jumpy` repeats it: 51-68% sideways.
+- **Second version:** the whole turn at once, then the way is kept for 3 s unless there is water or it is stuck. The same check: 11-15% sideways, 31 turns
+  instead of 139. Fresh worlds 701-708 at the PC's speed: 8 of 8 finished, 18.7 squares a minute, 1-5% sideways; still camera 7 of 8, 19.0.
+  **This version has not run in the game yet.**
+- **The per-second numbers of that run showed a second cause:** the camera reading was at times the opposite of the truth for up to 5 seconds
+  (it said south-east while the character walked west; 261 to 138 degrees in a second without a turn). `memory.View` now follows the camera: known turns
+  are added, a jump is believed only when the walked way agrees or after 25 looks. `camera_compare.py forward 31 33 slow mirror`: version 2 without
+  it 37-40% wrong readings and 7.5 squares a minute, with it 0% and 17-18. The made-up disturbance is a guess at the real one.
+- Lost in the first 20 s of a new map: the map begins again from there (at most twice), because she has hardly moved.

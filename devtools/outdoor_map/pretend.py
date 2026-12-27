@@ -129,7 +129,7 @@ class World:
         self.held = name
         self.until = self.t + max(0.0, min(LONGEST_DRIVE, float(seconds)))
         if turn and name and self.can_turn:
-            self.cam = (self.cam + turn / 13.3 * self.gain) % 360
+            self.cam = (self.cam + turn / 11.5 * self.gain) % 360
             return {"ok": True, "held": keys, "turned": turn}
         return {"ok": True, "held": keys}
 
@@ -161,7 +161,7 @@ class World:
         self.held = ""  # any other step first lets go of driven keys
         let_go, walked = "", 0.0
         if what == "mouse":
-            self.cam = (self.cam + k["dx"] / 13.3 * self.gain) % 360
+            self.cam = (self.cam + k["dx"] / 11.5 * self.gain) % 360
         if what == "hold":
             way = math.radians(NAMES[k["keys"]] + self.cam)
             for _ in range(int(k["seconds"] / 0.1)):

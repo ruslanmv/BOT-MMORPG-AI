@@ -228,5 +228,83 @@ def test_a_turn_while_walking_keeps_the_keys_and_is_small():
     """An own small step inside "drive": the "mouse" step lets go of the keys first."""
     code = FILE.read_text(encoding="utf-8")
     part = code[code.index('if step["action"] == "drive"') : code.index("driver.stop()  # any other step")]  # fmt: skip
-    assert "control.mouse(exe, turn, 0" in part and "driver.held" in part
-    assert "driver.stop" not in part and h.MOST_TURN <= 400
+    assert "control.mouse(exe,turn,0" in "".join(part.split()) and "driver.held" in part
+    assert "driver.stop" not in part and h.MOST_TURN <= 2000
+
+
+def test_one_yes_lasts_across_new_versions_and_ends_on_the_owners_word(tmp_path, monkeypatch):  # fmt: skip
+    """The owner, 2026-12-27: not a new Windows question for every new version."""
+    control, _ = _fake_windows(monkeypatch, lambda: 7)
+    monkeypatch.setattr(h, "QUEUE", tmp_path)
+    monkeypatch.setattr(h, "BEAT_S", 0.05)
+    monkeypatch.setattr(h, "pause_pressed", lambda: False)
+    monkeypatch.setattr(h, "owner_switches", lambda: {})
+    monkeypatch.setattr(control, "_find", lambda exe: {"exe": exe})
+    looks = [0]
+
+    def check(exe, what):
+        looks[0] += 1
+        if looks[0] == 2:
+            assert h.running()["current"]
+        if looks[0] > 5:  # the owner switched it off
+            raise control.ControlError("off")
+
+    monkeypatch.setattr(control, "check", check)
+    assert h.serve("G.exe") == 0 and looks[0] == 6
+    assert h.running() is None and h.QUIET_S >= 8 * 3600
+
+
+def test_the_helper_leaves_when_the_game_is_gone(tmp_path, monkeypatch):
+    control, _ = _fake_windows(monkeypatch, lambda: 7)
+    monkeypatch.setattr(h, "QUEUE", tmp_path)
+    monkeypatch.setattr(h, "BEAT_S", 0.05)
+    monkeypatch.setattr(h, "GONE_S", 0.2)
+    monkeypatch.setattr(h, "pause_pressed", lambda: False)
+    monkeypatch.setattr(h, "owner_switches", lambda: {})
+    monkeypatch.setattr(control, "check", lambda exe, what: None)
+
+    def gone(exe):
+        raise control.ControlError("no window")
+
+    monkeypatch.setattr(control, "_find", gone)
+    assert h.serve("G.exe") == 0
+
+
+def test_an_old_or_left_over_helper_is_told_apart(tmp_path, monkeypatch):
+    import os
+
+    monkeypatch.setattr(h, "QUEUE", tmp_path)
+    f = tmp_path / "ready.json"
+    f.write_text(json.dumps({"exe": "G.exe"}))
+    assert h.running()["current"] is False
+    f.write_text(json.dumps({"exe": "G.exe", "version": h.VERSION}))
+    assert h.running()["current"] is True
+    os.utime(f, (1, 1))
+    assert h.running() is None
+
+
+def test_the_helper_never_loads_code_from_the_folder_again():
+    code = FILE.read_text(encoding="utf-8")
+    assert not any(w in code for w in ("importlib", "exec(", "execv", "subprocess", "runpy"))  # fmt: skip
+
+
+def test_the_helper_shows_it_is_there_while_it_walks_and_lets_go_when_switched_off(tmp_path, monkeypatch):  # fmt: skip
+    control, keys = _fake_windows(monkeypatch, lambda: 7)
+    monkeypatch.setattr(h, "QUEUE", tmp_path)
+    monkeypatch.setattr(h, "BEAT_S", 0.05)
+    monkeypatch.setattr(h, "pause_pressed", lambda: False)
+    monkeypatch.setattr(h, "owner_switches", lambda: {})
+    monkeypatch.setattr(control, "_find", lambda exe: {"exe": exe})
+    looks = [0]
+
+    def check(exe, what):
+        looks[0] += 1
+        if looks[0] == 2:
+            step = {"id": "1", "action": "drive", "args": {"keys": "w", "seconds": 1.5}}
+            (tmp_path / "1.step.json").write_text(json.dumps(step))
+        if looks[0] == 6:
+            assert keys == [("w", True)]
+            raise control.ControlError("off")
+
+    monkeypatch.setattr(control, "check", check)
+    assert h.serve("G.exe") == 0 and keys == [("w", True), ("w", False)]

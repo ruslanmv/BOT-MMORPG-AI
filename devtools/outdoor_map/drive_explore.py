@@ -63,20 +63,19 @@ def away(target, pos) -> float:
     return float(np.hypot(*(np.asarray(target) - np.asarray(pos))))
 
 
-TURN_FROM, TURN_MOST, TURN_AFTER_S = (
-    14.0,
-    12.0,
-    0.4,
-)  # degrees, degrees per look, seconds
-COUNTS_PER_DEGREE = 13.3  # measured in the game: 400 counts are about 30 degrees
+# First live run, 2026-12-27: 12 degrees a look never caught up with a way that changed every 3.8 s (186 turns, 69% sideways).
+# Now one whole turn, then the way is kept for a while.
+TURN_FROM, TURN_MOST, KEEP_WAY_S = 20.0, 135.0, 3.0  # degrees, degrees, seconds
+START_S = 20.0  # lost before this on a new map: begin the map again
+COUNTS_PER_DEGREE = 11.5  # measured in the game: 11.2 over 186 turns, 13.3 once
 
 
 def turn_for(way: float, cam: float) -> int:
-    """Mouse counts that turn the camera towards the way: smooth, a part of the difference at a time, nothing for a small one."""
+    """Mouse counts that turn the camera to the way in one go; nothing for a small difference."""
     off = (way - cam + 180) % 360 - 180
     if abs(off) <= TURN_FROM:
         return 0
-    return round(max(-TURN_MOST, min(TURN_MOST, off * 0.6)) * COUNTS_PER_DEGREE)
+    return round(max(-TURN_MOST, min(TURN_MOST, off)) * COUNTS_PER_DEGREE)
 
 
 def keys_for(way: int, cam: int) -> str:
@@ -141,6 +140,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     last_think, last_log, why_stop = -1e9, 0.0, "time is up"
     forward = not getattr(a, "still_camera", False)
     key_cam = ex.heading(cal.crop(full))
+    view, corrected = memory.View(), 0
+    restarts, turned_at, drive_ms = 0, -1e9, []
     kept, kept_since, turns, turned_ok, sideways = None, 0.0, 0, 0, 0
     left_alone = []  # what walking away after a hit did
     defend = getattr(a, "defend", 0) or 0  # who fights back when hit; 0: nobody
@@ -154,7 +155,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
 
     def walk_away() -> str:
         r = leave.on_map(ex, rg, stream, cal, send, clock, sleep, loc, cov, visited, walls, compass, hud.score,
-                         defend=defend, mine=getattr(a, "level", 0) or 0, reader=reader, book=book)  # fmt: skip
+                         defend=defend, mine=getattr(a, "level", 0) or 0, reader=reader, book=book, view=view)  # fmt: skip
         left_alone.append(r)
         with log.open("a") as f:
             f.write(json.dumps({"t": round(clock() - t_start, 1), "walked_away": r}) + "\n")  # fmt: skip
@@ -252,7 +253,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 )
                 break
             fell = hp < hp0 - 0.05
-            cam = (ex.heading(crop) + compass.fix()) % 360
+            read = view.see(ex.heading_scores(crop))
+            cam = (read + compass.fix()) % 360
             mode, s = guard.judge(full, crop, now, cam, misses == 0, walls.near(pos))
             if reader and s.enemies:
                 reader.look(clock(), full, live.healthbar.find(full))
@@ -320,6 +322,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 )
             if not fell and guard.may_heal(hp, now):
                 hp0 = guard.heal(send, sleep, stream.latest, now) or hp0
+                view.forget()
                 way = keys = anchor = None
                 bad = ""
                 walk.reset()
@@ -328,6 +331,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 if mode in (sv.LOOK, sv.FIGHT, sv.ESCAPE, sv.STOP):
                     if tries:
                         tries.drop()
+                    view.forget()  # it turns the camera itself
                     why = guard.act(
                         mode,
                         s,
@@ -384,7 +388,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     # the last try: turn round and walk the way we came
                     out = ex.escape_way(c2, tried) if n < 3 else (tried[0] + 180) % 360
                     tried.append(out)
-                    send("hold", keys=keys_for(out, ex.heading(c2) + compass.fix()), seconds=1.2 if n < 3 else 2.0,
+                    send("hold", keys=keys_for(out, view.see(ex.heading_scores(c2)) + compass.fix()), seconds=1.2 if n < 3 else 2.0,
                          why=f"explore: leave the rock ({out} degrees)", watch=ex.Guard(stream, cal, out, None, hp0))  # fmt: skip
                     sleep(0.3)
                     full = stream.latest()
@@ -437,12 +441,25 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 walk.reset()
                 if forward and misses in (1, 3):
                     # the same picture again would fail again: turn, so that the view cone uncovers other marks
-                    back = (key_cam - ex.heading(crop) + 180) % 360 - 180
+                    back = (key_cam - read + 180) % 360 - 180
                     turn = max(-45, min(45, back)) if abs(back) > 15 else 35
                     if misses == 3:
                         turn = -60
                     send("mouse", dx=round(turn * COUNTS_PER_DEGREE), dy=0, why="explore: look at the map from another side")  # fmt: skip
+                    view.turned(turn)
                     sleep(0.2)
+                if (
+                    misses >= 3 + forward
+                    and now < START_S
+                    and restarts < 2
+                    and not history
+                    and (fresh := rg.look(crop)).des is not None
+                    and len(fresh.xy) >= 20  # a readable map picture
+                ):  # a new map, just begun: hardly moved, so begin it again from this picture (practice area 614)
+                    loc.keys, loc.pos = [(fresh, pos.copy())], pos.copy()
+                    restarts, misses, sure_at = restarts + 1, 0, now
+                    way = None
+                    continue
                 if misses >= 3 + forward or (misses == 2 and steps_back >= 3 and not forward):  # fmt: skip
                     recoveries.append(False)
                     why_stop = "the minimap could not be matched: lost"
@@ -451,7 +468,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     out = (way + 180) % 360
                     if ex.look_ahead(crop, out)[1] <= 0.2:  # never back into water
                         steps_back += 1
-                        send("hold", keys=keys_for(out, ex.heading(crop) + compass.fix()), seconds=1.5,
+                        send("hold", keys=keys_for(out, read + compass.fix()), seconds=1.5,
                              why="explore: a step back to known ground", watch=ex.Guard(stream, cal, out, hud, hp0))  # fmt: skip
                 sleep(LOOK_S)
                 continue
@@ -465,7 +482,6 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
             looping = (
                 loops.add(new_cells) if new_cells or len(visited) % 3 == 0 else False
             )
-            read = ex.heading(crop)
             # The bright view cone turns with the camera and hides other marks each time: keep a picture of this place from
             # this side too, or a turn right after the start gets lost (pretend world 3).
             if forward and abs((read - key_cam + 180) % 360 - 180) >= 30:
@@ -480,11 +496,12 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     np.hypot(*(d := pos - anchor[0])) > 2.5
                 ):  # a straight piece: did the keys lead where they should?
                     went = math.degrees(math.atan2(d[0], -d[1])) % 360
-                    compass.add(
-                        next(k for k, v in ex.WAYS.items() if v == keys),
-                        anchor[2],
-                        went,
-                    )
+                    key_way = next(k for k, v in ex.WAYS.items() if v == keys)
+                    if view.walked(key_way + compass.fix(), went):
+                        read = round(view.cam)  # it had been read wrongly
+                        corrected += 1
+                    else:
+                        compass.add(key_way, anchor[2], went)
                     anchor = (pos.copy(), keys, read)
             seen = walk.judge()
             if seen["why"] == "walking" and not seen["stuck"] and ok >= 0.55:
@@ -503,8 +520,12 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 or looping
                 or (target is not None and away(target, pos) < 15)
             )
-            if way is not None and ex.look_ahead(crop, way)[1] > 0.2:
-                force = True  # water ahead on the way we walk
+            wet = way is not None and ex.look_ahead(crop, way)[1] > 0.2
+            force = force or wet  # water ahead on the way we walk
+            # The camera has just turned to this way: walk it for a moment. Only trouble changes it, never a slightly better idea.
+            held = forward and turned_ok and now - turned_at < KEEP_WAY_S
+            if held and way is not None and keys and not (wet or seen["stuck"]):
+                force, last_think = False, now
             if seen["wall"] and way is not None:
                 walls.add(pos, way)
             if seen["stuck"] and way is not None:
@@ -658,16 +679,24 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
             more = {}
             if way != kept:
                 kept, kept_since = way, now
-            if forward and now - kept_since >= TURN_AFTER_S:
+            if forward and now > kept_since:  # the way stood on two looks in a row
                 cam = (read + compass.fix()) % 360
                 if turn := turn_for(way, cam):
                     more, anchor = (
                         {"turn": turn},
                         None,
                     )  # no straight piece to learn from
-                    keys = keys_for(way, cam)
+                    # it turns quickly: at once the keys for the view after the turn, if this helper can turn at all
+                    after = turn / COUNTS_PER_DEGREE if turned_ok else 0
+                    keys = keys_for(way, cam + after)
+                    turned_at = now
                     turns += 1
+                    walk.reset()  # a turning picture says nothing about a wall
+            t_drive = clock()
             r = send("drive", keys=keys, seconds=DRIVE_S, why=f"explore: walk {way} degrees", **more)  # fmt: skip
+            drive_ms.append((clock() - t_drive) * 1000)
+            if r.get("turned"):
+                view.turned(r["turned"] / COUNTS_PER_DEGREE)
             turned_ok += bool(r.get("turned"))
             sideways += abs((way - read - compass.fix() + 180) % 360 - 180) > 45
             if not r.get("ok"):
@@ -693,9 +722,15 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     s = memory.summary(visited, cov, (clock() - t_start) / 60, recoveries, ms)
     s["survival"] = guard.count | {"fighting": guard.fighting}
     s["prompts_seen"], s["taken"] = prompts, taken
+    s["map_begun_again"] = restarts
     s["camera"] = {
         "forward": forward,
         "turns": turns,
+        "jumps_not_believed": view.jumps,
+        "corrected_by_walking": corrected,
+        "helper_ms": [round(float(np.percentile(drive_ms, q))) for q in (50, 95)]
+        if drive_ms
+        else None,
         "helper_can_turn": bool(turned_ok)
         if turns
         else None,  # False: restart the helper once
