@@ -377,3 +377,10 @@ def test_when_everything_in_sight_is_known_the_target_lies_far_beyond():
     ]  # all known but the far east
     t = e.frontier(im, (0, 0), seen)
     assert t is not None and np.hypot(*t) > 150 and t[0] > 100  # far out, to the east
+
+
+def test_boxed_in_means_the_far_way_even_when_something_near_is_new():
+    im = np.full((192, 192, 3), (30, 112, 100), np.uint8)
+    t_near = e.frontier(im, (0, 0), [(0, 0)])
+    t_far = e.frontier(im, (0, 0), [(0, 0)], far_first=True)
+    assert np.hypot(*t_near) < 90 and np.hypot(*t_far) > 150

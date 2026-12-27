@@ -144,7 +144,13 @@ def run(a, cal, send, stream) -> dict:
     log = a.out / "steps.jsonl"
     stuck, recoveries, ms, given_up = {}, [], [], []
     fights, last_hp, lost_looks, heals, last_heal = [], hp0, 0, 0, -1e9
-    prompts, last_prompt = 0, -1e9
+    prompts, last_prompt, presses, taken = 0, -1e9, [], {}
+    kinds = (
+        detect.load_kinds(Path(a.calibration).parent / "prompt_kinds")
+        if getattr(a, "calibration", None)
+        else {}
+    )
+    last_new = 0.0
     way = keys = None
     target, target_dist, target_since, climbs_to_target = None, math.inf, 0.0, 0
     last_think, last_log, why_stop = -1e9, 0.0, "time is up"
@@ -169,17 +175,28 @@ def run(a, cal, send, stream) -> dict:
                 way = keys = None
                 walk.reset()
                 continue
-            prompt = detect.f_prompt(
-                full
-            )  # collecting only: interaction panels are saved, F is not pressed (AUTOLOOT.md)
-            if prompt is not None and now - last_prompt > 2.0:
-                last_prompt = now
-                (a.out / "prompts").mkdir(exist_ok=True)
-                cv2.imwrite(
-                    str(a.out / "prompts" / f"{int(now * 10):05d}.png"),
-                    detect.prompt_crop(full, prompt),
-                )
-                prompts += 1
+            # interaction panels: press F on known icons only (chests; items once examples exist); others are collected
+            prompt = detect.f_prompt(full)
+            if prompt is not None:
+                row = detect.prompt_crop(full, prompt)
+                kind = detect.prompt_kind(row, kinds)
+                tries = [t for t in presses if np.hypot(*(t - pos)) < 10]
+                if kind and not kind.startswith("never_") and len(tries) < 2:
+                    send("drive", keys=[], seconds=0.1)
+                    send("key", name="f", why=f"explore: take it ({kind})")
+                    presses.append(pos.copy())
+                    taken[kind] = taken.get(kind, 0) + 1
+                    time.sleep(1.5)
+                    way = keys = None
+                    walk.reset()
+                    continue
+                if now - last_prompt > 2.0:
+                    last_prompt = now
+                    (a.out / "prompts").mkdir(exist_ok=True)
+                    cv2.imwrite(
+                        str(a.out / "prompts" / f"{int(now * 10):05d}.png"), row
+                    )
+                    prompts += 1
             at = loc.locate(rg.look(crop))
             if (
                 at is None
@@ -192,6 +209,8 @@ def run(a, cal, send, stream) -> dict:
                 continue
             lost_looks = 0
             new_cells = cov.walk(pos, at) if np.hypot(*(at - pos)) > 0.3 else 0
+            if new_cells:
+                last_new = now
             pos = at
             visited.append(pos.copy())
             looping = (
@@ -307,8 +326,18 @@ def run(a, cal, send, stream) -> dict:
                         (given_up + [target])[-12:],
                         None,
                     )  # no closer in 8 s: behind rock or water
-                if target is None or looping or now - target_since > 40:
-                    target = ex.frontier(crop, pos, history + visited, given_up)
+                boxed_in = (
+                    now - last_new > 60
+                )  # nothing new for a minute: head far away (2026-12-27: stuck in a camp)
+                if (
+                    target is None
+                    or looping
+                    or now - target_since > 40
+                    or (boxed_in and now - target_since > 15)
+                ):
+                    target = ex.frontier(
+                        crop, pos, history + visited, given_up, far_first=boxed_in
+                    )
                     target_since, climbs_to_target = now, 0
                     target_dist = (
                         math.inf if target is None else float(np.hypot(*(target - pos)))
@@ -366,6 +395,7 @@ def run(a, cal, send, stream) -> dict:
     s["fights"] = len(fights)
     s["heals"] = heals
     s["prompts_seen"] = prompts
+    s["taken"] = taken
     s["fights_won"] = sum(1 for f in fights if f["outcome"] == "cleared")
     return {"stopped": why_stop, "memory": known, "looks": len(ms), **s}
 

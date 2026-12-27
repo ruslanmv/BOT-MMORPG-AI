@@ -102,3 +102,19 @@ def test_the_f_key_is_found_right_of_the_middle_and_nowhere_else():
     at = detect.f_prompt(im)
     assert at is not None and abs(at[0] - 775) <= 2 and abs(at[1] - 345) <= 2
     assert detect.prompt_crop(im, at).shape[0] == 48
+
+
+def test_a_known_icon_on_the_panel_is_named_and_an_unknown_one_is_not(tmp_path):
+    crop = np.full((48, 320, 3), 40, np.uint8)
+    cv2.rectangle(crop, (55, 15), (77, 33), (240, 240, 240), 2)
+    cv2.circle(crop, (66, 24), 4, (240, 240, 240), -1)
+    icon = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)[11:37, 49:81]
+    cv2.imwrite(str(tmp_path / "chest.png"), icon)
+    kinds = detect.load_kinds(tmp_path)
+    assert detect.prompt_kind(crop, kinds) == "chest"
+    other = np.full((48, 320, 3), 40, np.uint8)
+    cv2.line(other, (55, 20), (77, 28), (240, 240, 240), 2)
+    assert (
+        detect.prompt_kind(other, kinds) is None
+        and detect.load_kinds(tmp_path / "missing") == {}
+    )
