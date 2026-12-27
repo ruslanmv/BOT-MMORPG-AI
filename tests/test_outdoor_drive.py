@@ -335,6 +335,8 @@ def test_low_twice_stops_before_a_healer_can_press_anything(tmp_path):
     assert s["stopped"].startswith("health is low") and w.held == ()
     # just hit, so it may walk away; never a healer, skill or attack
     assert w.sent and {act for act, _ in w.sent} <= {"drive"}
+    saved = list((tmp_path / "low_health").glob("*.png"))  # to check the reader later
+    assert len(saved) == 2 and de.cv2.imread(str(saved[0])).shape == (1080, 1920, 3)
 
 
 def test_unknown_between_lows_breaks_the_pair_but_timeout_still_stops(tmp_path):

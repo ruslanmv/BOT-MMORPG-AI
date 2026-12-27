@@ -171,7 +171,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     try:
         unsafe_since = None
         previous_low = False
-        frame = 0
+        frame = low_pictures = 0
         while clock() - t_start < a.seconds:
             t0 = clock()
             full = stream.latest()
@@ -190,6 +190,12 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
             # but cannot extend the wait indefinitely by alternating with low.
             low = hp is not None and hp < HEALTH_FLOOR
             if hp is None or low:
+                if (
+                    low_pictures < 20
+                ):  # whole pictures of red or unreadable bars, to check the reader (stay on the PC)
+                    low_pictures += 1
+                    (a.out / "low_health").mkdir(exist_ok=True)
+                    cv2.imwrite(str(a.out / "low_health" / f"{int(now * 10):05d}.png"), full)  # fmt: skip
                 if unsafe_since is None:
                     unsafe_since = now
                     send("drive", keys=[], seconds=0.1)
