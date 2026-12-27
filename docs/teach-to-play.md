@@ -160,3 +160,8 @@ known: `devtools/health_bar/check_flare.py`. Rule written first: nine readings, 
 
 Not tested yet: round health globes (many action games have them), hearts, bars in other real games, and drinking a real
 potion in a real game. Bars that are full in a very dark colour are refused.
+
+## 📋 Your session
+
+After each run you see what happened: how long your AI played, how often you took over, how many potions it used and how often it
+got stuck. If you took over often, record more play in those places and train again.

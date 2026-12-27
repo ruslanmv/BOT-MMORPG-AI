@@ -180,6 +180,18 @@
     return [tick, h("div", { class: "ms-actions" }, again("Show it my health bar"))];
   }
 
+  // after a session: what happened, only things the app really counted
+  function sumUp(rs) {
+    const m = rs.summary; if (!m || !(m.ai_s || m.you_s) || !["stopped", "error"].includes(rs.state)) return null;
+    const times = (n, one, many) => (n === 1 ? one : many.replace("#", n));
+    const lines = [`🤖 Your AI ${rs.practice ? "practised" : "played"} ${clock(m.ai_s)}`,
+      m.takeovers ? "🙋 " + times(m.takeovers, "You took over once", "You took over # times") + ` (${clock(m.you_s)})` : null,
+      m.potions ? "🧪 " + times(m.potions, "1 potion", "# potions") : null,
+      typeof m.stuck === "number" ? (m.stuck ? "🧗 " + times(m.stuck, "Stuck once", "Stuck # times") : "🧗 Never stuck") : null];
+    return h("div", { class: "tp-sum" }, h("strong", {}, rs.practice ? "Your practice" : "Your session"), h("ul", {}, lines.filter(Boolean).map((l) => h("li", {}, l))),
+      m.takeovers > 2 ? h("p", { class: "ms-dim" }, "Tip: you took over often. Record more play in those places, then train again.") : null);
+  }
+
   function playForm(s, ref, game, window) {
     const rs = s.run || {};
     const on = ["starting", "running", "paused"].includes(rs.state);
@@ -201,7 +213,8 @@
       h("label", { class: "tp-accept" }, h("input", { type: "checkbox", checked: !!st.unstuck, onchange: (e) => { st.unstuck = e.target.checked; } }),
         " 🧗 Get unstuck: if it runs into a wall, it steps back and tries another way."),
       ...potionBox(st.runWindow || window || game),
-      rs.state === "error" ? h("p", { class: "ms-msg bad" }, rs.why || "") : rs.state === "stopped" ? h("p", { class: "ms-dim" }, "Stopped: " + (rs.why || "") + (rs.stuck_times ? ` · it got stuck ${rs.stuck_times}×` : "") + (rs.potions ? ` · ${rs.potions} potion${rs.potions === 1 ? "" : "s"}` : "")) : null,
+      rs.state === "error" ? h("p", { class: "ms-msg bad" }, rs.why || "") : rs.state === "stopped" ? h("p", { class: "ms-dim" }, "Stopped: " + (rs.why || "")) : null,
+      sumUp(rs),
       h("div", { class: "ms-actions" },
         h("button", { type: "button", class: "ms-btn", onclick: () => runMine(ref, window, true) }, "👀 Practice (presses nothing)"),
         h("button", { type: "button", class: "ms-btn ms-btn--play", disabled: !st.runOk, onclick: () => runMine(ref, window, false) }, "▶ Play my game")),

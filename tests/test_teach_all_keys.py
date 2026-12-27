@@ -421,6 +421,17 @@ def test_touch_your_keys_and_the_ai_lets_go(tmp_path):
     assert st["state"] == "stopped" and st["why"] == "time limit reached"
 
 
+def test_the_summary_counts_who_played(tmp_path):
+    human = inp.Look(keys={"S"}, typed=["S"], human_keys={"S"})
+    st, _ = _play(tmp_path, lambda i: human if i in (50, 150) else inp.Look())
+    s = st["summary"]
+    assert s["takeovers"] == 2 and 3 <= s["you_s"] <= 5  # two seconds each
+    assert 28 <= s["ai_s"] + s["you_s"] <= 31 and s["away_s"] == 0  # half a minute
+    assert (
+        s["stuck"] is None and s["potions"] is None
+    )  # switched off: not "never stuck"
+
+
 def test_the_stop_key_stops_and_is_never_a_key_the_ai_uses(tmp_path):
     def watch(i):
         return inp.Look(typed=["F10"], human_keys={"F10"}) if i == 20 else inp.Look()
