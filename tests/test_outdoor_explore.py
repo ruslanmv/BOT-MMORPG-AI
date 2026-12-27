@@ -421,3 +421,9 @@ def test_a_route_out_follows_the_old_trail_to_the_edge_of_the_known():
     assert all(
         np.linalg.norm(np.array(p) - np.array(q)) < 21 for p, q in zip(r, r[1:])
     )  # only steps along the trail
+
+
+def test_no_target_is_infinitely_far():
+    import drive_explore as de
+
+    assert de.away(None, (0, 0)) == float("inf") and de.away((3, 4), (0, 0)) == 5.0

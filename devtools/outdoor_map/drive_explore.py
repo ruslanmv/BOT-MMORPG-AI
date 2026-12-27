@@ -39,6 +39,16 @@ HEAL_BELOW = 0.5  # with a healer in the team: heal below this share of health
 HEALTH_FLOOR = 0.3  # below this share of health the explorer always stops (falls add up over runs, 2026-12-27)
 
 
+def away(target, pos) -> float:
+    """How far a target is; infinitely far when there is none (2026-12-27: while a route was followed there was briefly no
+    target, and measuring it ended the run)."""
+    return (
+        math.inf
+        if target is None
+        else float(np.hypot(*(np.asarray(target) - np.asarray(pos))))
+    )
+
+
 def keys_for(way: int, cam: int) -> str:
     return ex.WAYS[round(((way - cam) % 360) / 45) * 45 % 360]
 
@@ -319,7 +329,7 @@ def run(a, cal, send, stream) -> dict:
                 way is None
                 or seen["stuck"]
                 or looping
-                or (target is not None and np.hypot(*(target - pos)) < 15)
+                or (target is not None and away(target, pos) < 15)
             )
             if way is not None and ex.look_ahead(crop, way)[1] > 0.2:
                 force = True  # water ahead on the way we walk
@@ -332,7 +342,7 @@ def run(a, cal, send, stream) -> dict:
                 if (
                     target is not None
                     and now - target_since > 8
-                    and np.hypot(*(target - pos)) > target_dist - 4
+                    and away(target, pos) > target_dist - 4
                 ):
                     given_up, target = (
                         (given_up + [target])[-12:],
@@ -351,11 +361,9 @@ def run(a, cal, send, stream) -> dict:
                         crop, pos, history + visited, given_up, far_first=boxed_in
                     )
                     target_since, climbs_to_target = now, 0
-                    target_dist = (
-                        math.inf if target is None else float(np.hypot(*(target - pos)))
-                    )
+                    target_dist = away(target, pos)
                 elif now - target_since > 8 and int(now) % 8 == 0:
-                    target_dist = float(np.hypot(*(target - pos)))
+                    target_dist = away(target, pos)
                 # boxed in (nothing new for a minute) or climbing again and again: leave along the own old trails, which are
                 # known to be walkable, to a known place at the edge of the unknown; explore normally from there
                 climbs_recent = [c for c in climb_times if now - c < 60]
@@ -426,6 +434,9 @@ def run(a, cal, send, stream) -> dict:
             time.sleep(max(0.0, LOOK_S - (time.perf_counter() - t0)))
     except Exception as e:  # noqa: BLE001 - whatever happens, the run's memory and summary are kept (2026-12-27)
         why_stop = f"error: {type(e).__name__}: {e}"
+        import traceback
+
+        (a.out / "error.txt").write_text(traceback.format_exc())
     send("drive", keys=[], seconds=0.1)
     if mem:
         mem.parent.mkdir(parents=True, exist_ok=True)
