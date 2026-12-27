@@ -376,9 +376,8 @@ def like_walking(full, ref) -> float:
     return ref.score(full) if isinstance(ref, Hud) else normal(full, ref)
 
 
-def heading(crop) -> int:
-    """Where the camera looks, from the bright view cone on a north-up minimap: degrees from north, clockwise.
-    Measured 2026-12-27 in Genshin Impact: 400 mouse counts turn the camera about 30 degrees (0.07-0.09 per count)."""
+def heading_scores(crop) -> np.ndarray:
+    """How bright the view cone would be for each camera direction: 120 numbers, 3 degrees apart, the first for north."""
     g = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY).astype(np.float32)
     vals = []
     for a in np.radians(np.arange(0, 360, 3)):
@@ -392,7 +391,13 @@ def heading(crop) -> int:
     s = np.convolve(
         np.r_[v, v[:29]], np.ones(30) / 30, "valid"
     )  # a window 90 degrees wide
-    return (int(np.argmax(s)) * 3 + 45) % 360
+    return np.roll(s, 15)
+
+
+def heading(crop) -> int:
+    """Where the camera looks, from the bright view cone on a north-up minimap: degrees from north, clockwise.
+    Measured 2026-12-27 in Genshin Impact: 400 mouse counts turn the camera about 30 degrees (0.07-0.09 per count)."""
+    return int(np.argmax(heading_scores(crop))) * 3
 
 
 def face_north(cal, tmp, tries=6, per_degree=13) -> int:

@@ -189,4 +189,8 @@ walking back.
 - **Second version:** the whole turn at once, then the way is kept for 3 s unless there is water or it is stuck. The same check: 11-15% sideways, 31 turns
   instead of 139. Fresh worlds 701-708 at the PC's speed: 8 of 8 finished, 18.7 squares a minute, 1-5% sideways; still camera 7 of 8, 19.0.
   **This version has not run in the game yet.**
+- **The per-second numbers of that run showed a second cause:** the camera reading was at times the opposite of the truth for up to 5 seconds
+  (it said south-east while the character walked west; 261 to 138 degrees in a second without a turn). `memory.View` now follows the camera: known turns
+  are added, a jump is believed only when the walked way agrees or after 25 looks. `camera_compare.py forward 31 33 slow mirror`: version 2 without
+  it 37-40% wrong readings and 7.5 squares a minute, with it 0% and 17-18. The made-up disturbance is a guess at the real one.
 - Lost in the first 20 s of a new map: the map begins again from there (at most twice), because she has hardly moved.

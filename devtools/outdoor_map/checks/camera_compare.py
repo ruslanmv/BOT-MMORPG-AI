@@ -5,6 +5,7 @@
 hi and lo: the camera turns 1.6 or 0.6 times as much as measured. old: a helper that cannot turn while walking.
 slow: every look and every turn takes as long as on the real PC (2026-12-27: half a second a step while turning).
 jumpy: the chosen way changes every 3.8 s, as in the first live run (47 changes in 179 s).
+mirror: for 5 of every 12 seconds the ground on the other side of the small map is brighter than the view cone (first live run).
 known: 4 minutes in the same place first, so that little is new and the way changes often, as in the first live run.
 """
 
@@ -28,6 +29,19 @@ def main(mode: str, first: str, end: str, *more) -> None:
     for seed in range(int(first), int(end)):
         w = pretend.World(seed)
         w.gain, w.can_turn = {"hi": 1.6, "lo": 0.6}.get(mode, 1.0), mode != "old"
+        crop = w.crop
+
+        def mirrored(_f=None, _w=w, _crop=crop):
+            c = _crop()
+            if _w.t % 12 > 7:
+                yy, xx = np.mgrid[-96:96, -96:96] + 0.5
+                a = (np.degrees(np.arctan2(xx, -yy)) - _w.cam) % 360 - 180
+                m = (np.abs(a) < 45) & (np.hypot(xx, yy) < 80)
+                c[m] = np.clip(c[m] * 1.4, 0, 255).astype(np.uint8)
+            return c
+
+        if "mirror" in more:
+            w.crop = mirrored
         cal = types.SimpleNamespace(
             crop=w.crop, boxes=lambda _f: {"health": FULL}, layout=None
         )
@@ -68,6 +82,13 @@ def main(mode: str, first: str, end: str, *more) -> None:
         drive_explore.ex.choose = choose
         keep = ("stopped", "new_squares_per_minute", "recoveries", "camera")
         row = {k: s.get(k) for k in keep} | {"degrees_turned": round(travel[0])}
+        rows = [json.loads(x) for x in (out / "steps.jsonl").read_text().splitlines()]
+        t0, wrong, side = w.t - 60 * s.get("minutes", 2), 0, 0
+        for x in rows:
+            true = min(w.seen, key=lambda v: abs(v[0] - t0 - x["t"]))[2]
+            wrong += abs((x["camera"] + x["camera_fix"] - true + 180) % 360 - 180) > 60
+            side += abs((x["way"] - true + 180) % 360 - 180) > 45
+        row |= {"read_wrong": round(wrong / len(rows), 2), "really_sideways": round(side / len(rows), 2)}  # fmt: skip
         print(json.dumps({"mode": mode, "world": seed, **row}), flush=True)
 
 

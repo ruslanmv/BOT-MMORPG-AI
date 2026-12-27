@@ -201,19 +201,28 @@ def fight_back(look, send, clock, sleep, slot, camera, need=0.0) -> dict:
     return end("time is up")
 
 
-def on_map(ex, rg, stream, cal, send, clock, sleep, loc, cov, visited, walls, compass, walking, defend=0, mine=0, reader=None, book=None) -> dict:
+def on_map(ex, rg, stream, cal, send, clock, sleep, loc, cov, visited, walls, compass, walking, defend=0, mine=0, reader=None, book=None, view=None) -> dict:
     """``leave`` for a live explorer, the same for the walking and the step explorer. ``walking(full)``: like plain walking,
     0..1. New places are added to ``visited`` and ``cov``. The keys are let go before and after. ``defend``: team slot of the one who
-    fights back; 0 (the default): never fight. ``mine``: that one's level, ``reader``: levels.Reader, ``book``: strategy.Book."""
+    fights back; 0 (the default): never fight. ``mine``: that one's level, ``reader``: levels.Reader, ``book``: strategy.Book.
+    ``view``: memory.View, which follows the camera; without it every picture is read alone."""
     import live
 
     cam, crop = 0.0, None
+    really_send = send
+
+    def send(what, **k):
+        r = really_send(what, **k)
+        if what == "mouse" and view and r.get("ok"):
+            view.turned(k["dx"] / COUNTS)
+        return r
 
     def look():
         nonlocal cam, crop
         full = stream.latest()
         crop = cal.crop(full)
-        cam = (ex.heading(crop) + compass.fix()) % 360
+        seen = view.see(ex.heading_scores(crop)) if view else ex.heading(crop)
+        cam = (seen + compass.fix()) % 360
         at = loc.locate(rg.look(crop), near=4.0, reach=REACH_PX)
         if at is not None:
             cov.walk(visited[-1], at)
