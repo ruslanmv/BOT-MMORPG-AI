@@ -304,6 +304,11 @@ maze is played once per player.
 - These are **mazes with flat corridors in one game** (Luanti). Open land, hills, water, fights and other players are not tested here.
   It is no result about Veloren or any other MMORPG.
 
+**Filmed again after the test** (video session, frozen code; the scored numbers stay as they are): 37108 reached in 83 s (scored 86), 37013
+reached 7 s before the time limit (scored: time ran out), 37101 in 14 s (scored 149). So single times vary a lot between two runs of the same maze.
+Idea for a next version, from the 37013 film: the destination was found by "checking the best match again" only after all 49 places
+were on the map. Trying the best match earlier, while exploring, may save that time. It needs new final seeds.
+
 The seeds 37001-37020 and 37101-37110 are used up: a changed engine needs new ones.
 
 ## Which games get this technology next (owner, 2026-12-26: new games, or good-looking models done again)
