@@ -34,5 +34,5 @@ Ten trials per length: five end on another road, five at a place with a double, 
 - **3 times "could be two places"**, all after 8 minutes at a double in mist. Over such a time it loses track; it stayed silent, it did not guess.
 - **1 time a wrong way** (area 9104, 1 minute): right place, but the advised way was too long. The only confident wrong advice in all 80 trials.
 
-**What to improve next:** first the gaps in the map (5 of the 8), then the tracking in very long fights. These areas are opened now: a new
+**What to improve next:** first the gaps in the map (4 of the 8, and perhaps the wrong way too: not checked), then the tracking in very long fights. These areas are opened now: a new
 version needs new areas.
