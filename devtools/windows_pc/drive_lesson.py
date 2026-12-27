@@ -3,6 +3,7 @@
     python devtools/windows_pc/drive_lesson.py --minutes 10 [--game "gta6-story"] [--now]
 
 Waits until the player presses R2 (accelerate), beeps, records, and beeps twice at the end. Only reads the card and the controller.
+To end early and keep what is there: make an empty file named "stop" in the lesson's folder.
 Everything stays on this PC in .dev-data/console_lessons/<time>-<game>:
   video.mp4    1280x720, 30 a second, no sound
   lesson.npz   times (one per picture of the video), pad_t and pad (250 a second: COLUMNS), delay_s (play_delay.py)
@@ -128,7 +129,11 @@ def main() -> int:
         if len(times) == 1:
             beep(1)
             print("recording", flush=True)
-        if not asked and (times[-1] - times[0] >= a.minutes * 60 or not ear.is_alive()):
+        if not asked and (
+            times[-1] - times[0] >= a.minutes * 60
+            or not ear.is_alive()
+            or (folder / "stop").exists()
+        ):
             asked = True
             p.stdin.write(b"q")  # ffmpeg ends the video file properly
             p.stdin.flush()
