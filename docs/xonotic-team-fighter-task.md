@@ -125,3 +125,7 @@ Also reported: deaths, the same seat played by the game's own bot, and all three
 - 2026-12-27 06:00, **not ready for the final, by the rule above**: 16 practice matches of 3 minutes, a kill in 7 of them (needed 13), 12 kills in all (glowplant 11, catharsis 1), 34 deaths, damage
   3051 on enemies and 221 on allies, 6.8% (at most 5% allowed), 174 of it in one match. The final stays untouched. Next: the same rule with the labels as perfect eyes, to know how much is
   left in the eyes and how much in moving and shooting, and traces with the allies in them, to see how they were hit.
+- 2026-12-27 06:41, **what holds it back: the eyes and meeting enemies** (practice matches of 3 minutes, the same rule for both). Labels as perfect eyes, 8 matches: 18 kills, a kill in 6 of 8, damage 3158,
+  crosshair on a visible enemy in 53% of the pictures. Our eyes, 4 matches on glowplant: 1 kill, damage 515, 17%; no target in 36% of the pictures with an enemy. In two of the 8 matches with
+  perfect eyes hardly any enemy was met (1.6% of the pictures) and there was no kill, so better eyes alone would only just reach 14 of 20. Allies: with perfect eyes 97 damage (3%),
+  almost always at allies outside the picture close to a fight. The hits of our eyes on allies in `ready1` (221) could not be explained: none happened in these four matches.
