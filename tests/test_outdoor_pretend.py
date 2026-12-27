@@ -1,0 +1,165 @@
+"""The real explorer in a pretend minimap world (devtools/outdoor_map/pretend.py): mistakes found by review, 2026-12-27."""
+
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+pytest.importorskip("cv2")
+sys.path[:0] = [
+    str(Path(__file__).resolve().parents[1] / "devtools" / d)
+    for d in ("outdoor_map", "pc_control")
+]
+import memory  # noqa: E402
+import pretend  # noqa: E402
+
+
+def _rows(out):
+    return [json.loads(x) for x in (out / "steps.jsonl").read_text().splitlines()]
+
+
+def _keys(path):
+    with np.load(path, allow_pickle=False) as z:
+        return len(z["at"])
+
+
+def test_a_target_that_comes_closer_is_not_given_up(tmp_path):
+    """No rocks, no water, short steps of 3 pixels: every step comes closer, so the first target must be kept until step 12."""
+    w = pretend.World(3, rocks=0)
+    w.water[:] = 0
+    w.im[(w.im == (170, 120, 40)).all(2)] = (30, 112, 100)
+    import explore_live as e
+
+    with pytest.MonkeyPatch.context() as m:
+        m.setattr(e, "step_seconds", lambda *_: 1.5)
+        pretend.run(w, tmp_path / "o", steps=11)
+    rows = _rows(tmp_path / "o")
+    assert len({tuple(r["target"]) for r in rows}) == 1, [r["target"] for r in rows]
+
+
+def test_a_place_not_recognised_never_overwrites_the_old_map(tmp_path):
+    mem = tmp_path / "m" / "area"
+    pretend.run(pretend.World(1), tmp_path / "a", steps=12, memory=mem)
+    keys, path = (
+        _keys(mem.with_suffix(".npz")),
+        len(memory.load_state(mem.with_suffix(".json"))[0]),
+    )
+    pretend.run(
+        pretend.World(2), tmp_path / "b", steps=3, memory=mem
+    )  # another area: not found in the memory
+    files = sorted(mem.parent.glob("*.npz"))
+    assert max(_keys(f) for f in files) >= keys, "the map of the first area is gone"
+    assert max(len(memory.load_state(f.with_suffix(".json"))[0]) for f in files) >= path
+
+
+def test_a_known_place_far_from_the_last_one_is_found_again(tmp_path):
+    """The second run starts where the first one started, far from where it ended."""
+    mem = tmp_path / "m" / "area"
+    w = pretend.World(1)
+    start = w.pos.copy()
+    s = pretend.run(w, tmp_path / "a", steps=40, memory=mem)
+    assert s["farthest_px"] > 100
+    pretend.run(pretend.World(1, start=start), tmp_path / "b", steps=1, memory=mem)
+    at = _rows(tmp_path / "b")[0]["at"]
+    before = len(_rows(tmp_path / "a"))
+    old = memory.load_state(mem.with_suffix(".json"))[0]
+    assert len(old) > before, "the first run's path is not in the memory any more"
+    assert np.hypot(*at) < 15  # one step from the start, in the frame of the first run
+
+
+def test_the_gap_between_two_runs_is_not_counted_as_walked(tmp_path):
+    mem = tmp_path / "m" / "area"
+    w = pretend.World(1)
+    start = w.pos.copy()
+    pretend.run(w, tmp_path / "a", steps=6, memory=mem)
+    end = np.array(_rows(tmp_path / "a")[-1]["at"])
+    pretend.run(pretend.World(1, start=start), tmp_path / "b", steps=1, memory=mem)
+    b = np.array(_rows(tmp_path / "b")[-1]["at"])
+    path, starts = (
+        memory.load_state(mem.with_suffix(".json"))[0],
+        memory.load_starts(mem.with_suffix(".json")),
+    )
+    runs = [path[i:j] for i, j in zip(starts, starts[1:] + [len(path)])]
+    assert len(runs) == 2
+    longest = max(np.linalg.norm(q - p) for r in runs for p, q in zip(r, r[1:]))
+    assert np.linalg.norm(end - b) > 20 and longest < 20, (
+        "a jump from the end of run 1 to the start of run 2 is stored as a walk"
+    )
+
+
+def test_one_unreadable_minimap_does_not_end_the_run(tmp_path, monkeypatch):
+    """The picture after step 4 cannot be matched. The explorer looks again, or goes one step back, and carries on."""
+    real, n = memory.Localizer.locate, []
+
+    def locate(self, seen, *a, **k):
+        n.append(1)
+        return None if len(n) in (4, 5) else real(self, seen, *a, **k)
+
+    monkeypatch.setattr(memory.Localizer, "locate", locate)
+    w = pretend.World(1)
+    start = w.pos.copy()
+    s = pretend.run(w, tmp_path / "o", steps=12)
+    assert s["stopped"] == "all steps done", s["stopped"]
+    at = np.array(_rows(tmp_path / "o")[-1]["at"])
+    assert np.linalg.norm((w.pos - start) - at) < 4  # and it still knows where it is
+
+
+def test_really_lost_still_stops(tmp_path, monkeypatch):
+    real, n = memory.Localizer.locate, []
+
+    def locate(self, seen, *a, **k):
+        n.append(1)
+        return None if len(n) >= 4 else real(self, seen, *a, **k)
+
+    monkeypatch.setattr(memory.Localizer, "locate", locate)
+    s = pretend.run(pretend.World(1), tmp_path / "o", steps=12)
+    assert "lost" in s["stopped"] and s["steps"] <= 5
+
+
+def test_a_long_walk_does_not_forget_where_it_began():
+    import register as rg
+
+    loc = memory.Localizer(rg.Look(np.zeros((0, 2), np.float32), None))
+    for i in range(1, 700):
+        loc._keep(rg.Look(np.zeros((0, 2), np.float32), None), np.array([7.0 * i, 0.0]))
+    at = np.array([k[1][0] for k in loc.keys])
+    assert len(loc.keys) <= loc.most and at.min() == 0 and at.max() == 7.0 * 699
+    assert (
+        np.diff(np.sort(at)).max() <= 7.0 * 8
+    )  # thinned evenly: no long piece without a picture
+
+
+def test_saved_pictures_are_small_and_exact(tmp_path):
+    import register as rg
+
+    w = pretend.World(1)
+    look = rg.look(w.crop())
+    memory.Localizer(look).save(tmp_path / "m.npz")
+    back = memory.Localizer.load(tmp_path / "m.npz").keys[0][0]
+    assert np.array_equal(back.des, look.des) and back.des.dtype == np.float32
+    with np.load(tmp_path / "m.npz", allow_pickle=False) as z:
+        assert z["des"].dtype == np.uint8
+
+
+def test_a_wrong_camera_reading_is_noticed_and_corrected(tmp_path):
+    """Every reading is 90 degrees off: without the correction the explorer only walks around near its start."""
+    s = pretend.run(pretend.World(102), tmp_path / "o", steps=30, offset=90)
+    assert s["farthest_px"] > 120, s
+    assert abs(_rows(tmp_path / "o")[-1]["camera_fix"] + 90) <= 15
+
+
+def test_the_compass_leaves_a_right_or_unsure_reading_alone():
+    c = memory.Compass()
+    for went in (3, 357, 5, 354):  # small differences: eight key ways are never exact
+        c.add(0, 0, went)
+    assert c.fix() == 0
+    c = memory.Compass()
+    for went in (50, 310, 40, 300, 20):  # off, but every time another way
+        c.add(0, 0, went)
+    assert c.fix() == 0
+    c = memory.Compass()
+    for key, cam in ((0, 350), (90, 10), (45, 0)):  # 60 degrees off, also across north
+        c.add(key, cam, (key + cam + 60) % 360)
+    assert c.fix() == 60

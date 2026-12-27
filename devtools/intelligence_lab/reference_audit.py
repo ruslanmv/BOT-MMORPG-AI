@@ -25,7 +25,15 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 REPO = Path(__file__).resolve().parents[2]
-PROVENANCE = ("plan_hash", "split_id", "dataset_id", "training_job", "code_revision", "environment", "resources")
+PROVENANCE = (
+    "plan_hash",
+    "split_id",
+    "dataset_id",
+    "training_job",
+    "code_revision",
+    "environment",
+    "resources",
+)
 
 
 def canonical_game(title: str) -> str:
@@ -52,7 +60,9 @@ def controller_check(path: Path) -> Dict[str, Any]:
     return {"model_id": man.get("model_id"), "weights_sha256": man["weights_sha256"]}
 
 
-def audit(bundles: List[Path], approved: List[Dict[str, Any]], catalog: Dict[str, Any]) -> Dict[str, Any]:
+def audit(
+    bundles: List[Path], approved: List[Dict[str, Any]], catalog: Dict[str, Any]
+) -> Dict[str, Any]:
     from devtools.intelligence_lab.reference_check import check_bundle
 
     by_repo = {g["repo"]: g for g in catalog.get("games", []) if g.get("repo")}
@@ -66,27 +76,57 @@ def audit(bundles: List[Path], approved: List[Dict[str, Any]], catalog: Dict[str
         row: Dict[str, Any] = {"repo": repo, "audience": a.get("audience"), "kind": a.get("kind", "watch"),
                                "architecture": man.get("architecture"), "manifest_game_id": man.get("game_id")}  # fmt: skip
         try:
-            res = controller_check(b) if man.get("architecture") == "kart_pilot" else check_bundle(b)
+            res = (
+                controller_check(b)
+                if man.get("architecture") == "kart_pilot"
+                else check_bundle(b)
+            )
             row["smoke"] = "pass"
             row["weights_sha256"] = res["weights_sha256"]
         except Exception as e:  # noqa: BLE001 -- reported, never hidden
             row["smoke"], row["smoke_error"] = "fail", str(e)[:200]
-        if a.get("weights_sha256") and row.get("weights_sha256") and a["weights_sha256"] != row["weights_sha256"]:
-            row["smoke"], row["smoke_error"] = "fail", "weights differ from the approved digest"
+        if (
+            a.get("weights_sha256")
+            and row.get("weights_sha256")
+            and a["weights_sha256"] != row["weights_sha256"]
+        ):
+            row["smoke"], row["smoke_error"] = (
+                "fail",
+                "weights differ from the approved digest",
+            )
         title = (by_repo.get(repo) or {}).get("title")
-        row["game"] = canonical_game(title) if title else (man.get("game_id") if man.get("game_id") not in (None, "", "custom") else "unknown")
+        row["game"] = (
+            canonical_game(title)
+            if title
+            else (
+                man.get("game_id")
+                if man.get("game_id") not in (None, "", "custom")
+                else "unknown"
+            )
+        )
         row["game_source"] = "catalog" if title else "manifest"
         pm = b / "play_manifest.json"
         if pm.is_file():
             p = json.loads(pm.read_text(encoding="utf-8"))
             row["play_verdict"] = (p.get("evidence") or {}).get("verdict")
             c = p.get("controller")
-            row["controller"] = c.get("kind") if isinstance(c, dict) else c  # older packages store a plain string
-        row["provenance"] = {k: (man.get(k) if man.get(k) not in (None, "") else "unknown") for k in PROVENANCE}
+            row["controller"] = (
+                c.get("kind") if isinstance(c, dict) else c
+            )  # older packages store a plain string
+        row["provenance"] = {
+            k: (man.get(k) if man.get(k) not in (None, "") else "unknown")
+            for k in PROVENANCE
+        }
         rows.append(row)
     ok = [r for r in rows if r["smoke"] == "pass"]
     games = sorted({r["game"] for r in ok})
-    runnable = sorted({r["game"] for r in ok if r["kind"] == "runnable" and r.get("play_verdict") == "PASS"})
+    runnable = sorted(
+        {
+            r["game"]
+            for r in ok
+            if r["kind"] == "runnable" and r.get("play_verdict") == "PASS"
+        }
+    )
     return {
         "schema": "reference-audit.v1",
         "target_games": 100,
@@ -103,11 +143,20 @@ def audit(bundles: List[Path], approved: List[Dict[str, Any]], catalog: Dict[str
 def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--bundles", nargs="+", type=Path, required=True)
-    ap.add_argument("--approved", type=Path, required=True, help="JSON list: repo, revision, weights_sha256, audience, kind")
-    ap.add_argument("--catalog", type=Path, default=REPO / "docs" / "games" / "catalog.json")
+    ap.add_argument(
+        "--approved",
+        type=Path,
+        required=True,
+        help="JSON list: repo, revision, weights_sha256, audience, kind",
+    )
+    ap.add_argument(
+        "--catalog", type=Path, default=REPO / "docs" / "games" / "catalog.json"
+    )
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args(argv)
-    rep = audit(a.bundles, json.loads(a.approved.read_text()), json.loads(a.catalog.read_text()))
+    rep = audit(
+        a.bundles, json.loads(a.approved.read_text()), json.loads(a.catalog.read_text())
+    )
     a.out.write_text(json.dumps(rep, indent=1))
     print(json.dumps({k: v for k, v in rep.items() if k != "rows"}, indent=1))
     return int(rep["smoke_failed"] > 0)

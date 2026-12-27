@@ -44,11 +44,25 @@ def episode(track, controller, *, seed, max_steps, pilot=None, encoder=None, rng
     race.start()
     tr = pystk2.Track()
     tr.update()
-    nodes, dists, widths, length = tr.path_nodes, tr.path_distance, tr.path_width, float(tr.length)
+    nodes, dists, widths, length = (
+        tr.path_nodes,
+        tr.path_distance,
+        tr.path_width,
+        float(tr.length),
+    )
     st, a = pystk2.WorldState(), pystk2.Action()
     rnd = rng or random.Random(seed)
     feats, best, confirmed, last_gain, push, push_dir = [], 0.0, 0, 0, 0, 0.0
-    finished, stuck, lap_time, steps, off, lat, slow, rescues = False, False, None, 0, 0, [], 0, 0
+    finished, stuck, lap_time, steps, off, lat, slow, rescues = (
+        False,
+        False,
+        None,
+        0,
+        0,
+        [],
+        0,
+        0,
+    )
     h = None  # pilot GRU input window of features
     for step in range(max_steps):
         st.update()
@@ -58,16 +72,20 @@ def episode(track, controller, *, seed, max_steps, pilot=None, encoder=None, rng
             confirmed, last_gain = node, step
         best = max(best, float(dists[confirmed][1]) / length if confirmed else 0.0)
         d = float(k.distance_down_track)
-        teacher = pursuit_steer(k.location, k.front, lookahead_point(nodes, dists, length, d, 12.0))
+        teacher = pursuit_steer(
+            k.location, k.front, lookahead_point(nodes, dists, length, d, 12.0)
+        )
         img = np.asarray(race.render_data[0].image)
         need_obs = controller == "pilot" or record is not None
         if need_obs:
             mmap = kp.minimap(nodes, widths, k.location, k.front)
             views, maps = kp.to_tensors([img], mmap)
             with torch.no_grad():
-                f = encoder.features(views)[0, 0]  # the new frame only; older ones are cached
+                f = encoder.features(views)[
+                    0, 0
+                ]  # the new frame only; older ones are cached
             feats.append(f)
-            window = feats[-kp.FRAMES:]
+            window = feats[-kp.FRAMES :]
             window = [window[0]] * (kp.FRAMES - len(window)) + window
         t0 = time.perf_counter()
         if controller == "teacher":
@@ -82,11 +100,24 @@ def episode(track, controller, *, seed, max_steps, pilot=None, encoder=None, rng
             steer = kp.STEER_BINS[int(logits.argmax(1))]
         lat.append((time.perf_counter() - t0) * 1000)
         source = controller
-        if record is not None and pilot is not None and controller == "teacher" and rnd.random() >= beta:
+        if (
+            record is not None
+            and pilot is not None
+            and controller == "teacher"
+            and rnd.random() >= beta
+        ):
             with torch.no_grad():  # DAgger: the pilot drives part of the time; the label stays the teacher's
-                steer = kp.STEER_BINS[int(pilot.forward_features(torch.stack(window)[None], maps).argmax(1))]
+                steer = kp.STEER_BINS[
+                    int(
+                        pilot.forward_features(torch.stack(window)[None], maps).argmax(
+                            1
+                        )
+                    )
+                ]
             source = "pilot"
-        if record is not None and dart > 0:  # DART: injected mistakes, labelled with the teacher's correction
+        if (
+            record is not None and dart > 0
+        ):  # DART: injected mistakes, labelled with the teacher's correction
             if push > 0:
                 steer, push, source = push_dir, push - 1, "mistake"
             elif rnd.random() < dart:
@@ -98,9 +129,18 @@ def episode(track, controller, *, seed, max_steps, pilot=None, encoder=None, rng
             frames_out.append(img.copy())
         speed = float(np.linalg.norm(k.velocity))
         acc, brake = kp.speed_rule(speed)
-        a.acceleration, a.steer, a.brake, a.drift, a.nitro, a.rescue = acc, float(steer), brake, False, False, False
+        a.acceleration, a.steer, a.brake, a.drift, a.nitro, a.rescue = (
+            acc,
+            float(steer),
+            brake,
+            False,
+            False,
+            False,
+        )
         slow = slow + 1 if (step > 60 and speed < 1.0) else 0
-        if record is not None and slow > 30:  # recording only: the game's rescue puts the kart back (never in tests)
+        if (
+            record is not None and slow > 30
+        ):  # recording only: the game's rescue puts the kart back (never in tests)
             a.rescue, slow, rescues = True, 0, rescues + 1
         off += 0 if k.is_on_road else 1
         race.step(a)
@@ -122,7 +162,10 @@ def init_game(width: int = kp.VIEW_W, height: int = kp.VIEW_H):
     import pystk2
 
     cfg = pystk2.GraphicsConfig.hd()
-    cfg.screen_width, cfg.screen_height = width, height  # bigger windows are scaled down for the model
+    cfg.screen_width, cfg.screen_height = (
+        width,
+        height,
+    )  # bigger windows are scaled down for the model
     pystk2.init(cfg)
 
 
@@ -194,12 +237,22 @@ def cmd_train(a) -> dict:
     opt = torch.optim.AdamW(params, lr=a.lr, weight_decay=1e-4)
     n = len(Y)
     perm = np.random.default_rng(a.seed).permutation(n)
-    hold = perm[: n // 10]  # a 10% check split (steps), only to report fit; drive checks choose the pilot
+    hold = perm[
+        : n // 10
+    ]  # a 10% check split (steps), only to report fit; drive checks choose the pilot
     train_i = perm[n // 10 :]
-    Wt, Mt, Yt = torch.from_numpy(W), torch.from_numpy(M).permute(0, 3, 1, 2), torch.from_numpy(Y)
+    Wt, Mt, Yt = (
+        torch.from_numpy(W),
+        torch.from_numpy(M).permute(0, 3, 1, 2),
+        torch.from_numpy(Y),
+    )
     model.train()
     model.encoder.eval()
-    best_acc, best_state, best_ep = -1.0, None, 0  # keep the best epoch on the held-out check (lesson 2026-12-23)
+    best_acc, best_state, best_ep = (
+        -1.0,
+        None,
+        0,
+    )  # keep the best epoch on the held-out check (lesson 2026-12-23)
     for ep in range(a.epochs):
         np.random.default_rng(a.seed + ep).shuffle(train_i)
         tot = 0.0
@@ -216,10 +269,26 @@ def cmd_train(a) -> dict:
         model.eval()
         with torch.no_grad():
             hb = torch.from_numpy(hold)
-            acc = float((model.forward_features(Wt[hb], Mt[hb].float().div(255)).argmax(1) == Yt[hb]).float().mean())
+            acc = float(
+                (
+                    model.forward_features(Wt[hb], Mt[hb].float().div(255)).argmax(1)
+                    == Yt[hb]
+                )
+                .float()
+                .mean()
+            )
         model.train()
         model.encoder.eval()
-        print(json.dumps({"epoch": ep + 1, "loss": round(tot / len(train_i), 4), "check_acc": round(acc, 4)}), flush=True)
+        print(
+            json.dumps(
+                {
+                    "epoch": ep + 1,
+                    "loss": round(tot / len(train_i), 4),
+                    "check_acc": round(acc, 4),
+                }
+            ),
+            flush=True,
+        )
         if acc > best_acc:
             best_acc, best_ep = acc, ep + 1
             best_state = {k: v.detach().clone() for k, v in model.state_dict().items()}
@@ -284,9 +353,19 @@ def main(argv=None) -> int:
     r.add_argument("--laps", type=int, default=2)
     r.add_argument("--seed", type=int, default=1)
     r.add_argument("--max-steps", type=int, default=3000)
-    r.add_argument("--dart", type=float, default=0.03, help="chance per step to start an injected mistake")
+    r.add_argument(
+        "--dart",
+        type=float,
+        default=0.03,
+        help="chance per step to start an injected mistake",
+    )
     r.add_argument("--bundle", help="DAgger: the pilot drives part of the time")
-    r.add_argument("--beta", type=float, default=0.5, help="DAgger: share of steps the teacher drives")
+    r.add_argument(
+        "--beta",
+        type=float,
+        default=0.5,
+        help="DAgger: share of steps the teacher drives",
+    )
     r.add_argument("--out", required=True)
     t = sub.add_parser("train")
     t.add_argument("--runs", required=True)
@@ -300,10 +379,19 @@ def main(argv=None) -> int:
     d.add_argument("--tracks", required=True)
     d.add_argument("--seed", type=int, default=77)
     d.add_argument("--max-steps", type=int, default=3000)
-    d.add_argument("--controller", choices=["pilot", "straight", "random", "teacher"], required=True)
+    d.add_argument(
+        "--controller",
+        choices=["pilot", "straight", "random", "teacher"],
+        required=True,
+    )
     d.add_argument("--bundle")
     d.add_argument("--video")
-    d.add_argument("--width", type=int, default=kp.VIEW_W, help="game window (the model always sees 224x126)")
+    d.add_argument(
+        "--width",
+        type=int,
+        default=kp.VIEW_W,
+        help="game window (the model always sees 224x126)",
+    )
     d.add_argument("--height", type=int, default=kp.VIEW_H)
     d.add_argument("--out", required=True)
     a = p.parse_args(argv)

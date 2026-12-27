@@ -320,3 +320,51 @@ def test_healing_switches_to_the_healer_and_back(monkeypatch):
     de.heal(lambda act, **kw: sent.append((act, kw.get("name"))) or {"ok": True}, 4)
     keys = [n for a, n in sent if a == "key"]
     assert keys == ["4", "e", "q", "1"]
+
+
+def _guard(monkeypatch, hp, hud, crop, ref="walking keys"):
+    monkeypatch.setattr(e, "health", lambda full, cal: next(hp))
+    monkeypatch.setattr(e, "normal", lambda full, ref: next(hud))
+    cal = type("Cal", (), {"crop": lambda self, full: crop})()
+    return e.Guard(None, cal, 90, ref, 1.0)
+
+
+def test_the_walk_ends_at_once_near_water_and_after_two_pictures_of_trouble(
+    monkeypatch,
+):
+    land = np.full((192, 192, 3), (40, 110, 100), np.uint8)
+    g = _guard(monkeypatch, iter([1.0, 0.8, 1.0, 0.8, 0.8]), iter([1.0] * 9), land)
+    assert [g.judge(None) for _ in range(5)] == ["", "", "", "", "health went down"]
+    g = _guard(monkeypatch, iter([1.0] * 9), iter([0.9, 0.3, 0.3]), land)
+    assert [g.judge(None) for _ in range(3)] == ["", "", "not walking any more"]
+    lake = land.copy()
+    cv2.rectangle(
+        lake, (108, 60), (180, 130), (170, 120, 40), -1
+    )  # to the east, where it walks
+    assert (
+        _guard(monkeypatch, iter([1.0]), iter([1.0]), lake).judge(None)
+        == "water close by"
+    )
+
+
+def test_leaving_a_rock_is_watched_for_water_and_health_but_not_for_the_walking_keys(
+    monkeypatch,
+):
+    land = np.full((192, 192, 3), (40, 110, 100), np.uint8)
+    g = _guard(monkeypatch, iter([1.0, 1.0, 0.8, 0.8]), iter([]), land, ref=None)
+    assert [g.judge(None) for _ in range(4)] == ["", "", "", "health went down"]
+
+
+def test_every_walk_of_the_explorer_is_watched():
+    """2026-12-27: two short walks (a step back, leaving a rock) had no check while the keys were held."""
+    import ast
+
+    calls = [
+        c
+        for c in ast.walk(ast.parse(Path(e.__file__).read_text(encoding="utf-8")))
+        if isinstance(c, ast.Call)
+        and getattr(c.func, "id", "") == "send"
+        and getattr(c.args[0], "value", "") == "hold"
+    ]
+    assert len(calls) >= 3
+    assert all("watch" in {k.arg for k in c.keywords} for c in calls)

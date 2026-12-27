@@ -2664,6 +2664,15 @@ def _game_calibration(a: dict[str, Any]) -> Path:
     return p
 
 
+def _plain_exe(exe: str) -> str:
+    """A program's file name and nothing else: it becomes part of a command that runs as administrator."""
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 _.-]{0,80}\.exe", exe):
+        raise ToolError(
+            f"not a program name: {exe[:60]!r} (for example GenshinImpact.exe)"
+        )
+    return exe
+
+
 def _host_ready() -> dict[str, Any] | None:
     try:
         return json.loads((HOST_DIR / "ready.json").read_text())
@@ -2695,6 +2704,7 @@ def t_game_session(a: dict[str, Any]) -> dict[str, Any]:
         return {"stopping": True}
     if os.name != "nt":
         raise ToolError("live game sessions run on the owner's Windows PC")
+    _plain_exe(exe)
     if _host_ready():
         return {"already_running": _host_ready()}
     args = f"'{REPO / 'devtools' / 'pc_control' / 'host.py'}','serve','--exe','{exe}'"
