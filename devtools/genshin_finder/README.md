@@ -12,6 +12,7 @@ The item list is game text, so it is **not in the project**: run `python devtool
 | `Places` | the exact spots our own explorer has seen, on its own map; knows what was taken and when it is back | built, tested; empty until the explorer writes to it |
 | `chest_now()` | a chest is close: go there? open it? | built, tested; not connected to the game |
 | MCP tools `loot_find`, `loot_list`, `loot_near` | the same for an AI helper | tried in a copy of our connector |
+| `names.py` | reads the item's name in a saved prompt row | passed its first check on made-up rows ([rule and result](NAMES_RULE.md)); never tried on the game |
 | Seeing a chest or a herb in the picture | a detector | **not built**, next after "is this way open?" |
 
 **Numbers of items by way** (one item can have several): fight 164, domain 228, boss 147, pick up 118, fish 59, cut 33, mine 13, catch 12, chests 5.

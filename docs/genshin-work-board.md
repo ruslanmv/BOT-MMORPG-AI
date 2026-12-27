@@ -14,7 +14,7 @@ The owner asked for this on 2026-12-27, so that no two sessions build the same t
 | Work | Owner | State | Branch or commit |
 |---|---|---|---|
 | Walking explorer, safety, compass use, keys, helper, calibration, merging | BOT | working | `feature/outdoor-walk`, PR 421 and 422 |
-| Route after a long fight, scored test on areas 9001-9010 | BOT | working | - |
+| Route after a long fight, scored test on areas 9001-9010 | BOT | **done 2026-12-27: 20 of 20 right, no false roads; the claim "helps more than the simple way" failed ([result](outdoor-map-results/README.md))**; fight-length sweep running | `feature/outdoor-trails` |
 | Live runs, numbers from them, private pictures | PC | waits for the owner's calibration check | `codex/outdoor-map-real` |
 | Pretend world and comparisons | Studio | working | `outdoor-map-review` |
 | **Obstacle detector 1: free labels from the walk, checker** | **Studio** | **done and tested in the pretend world, 2026-12-27** | `outdoor-map-review`, folder `devtools/outdoor_obstacles/` |
@@ -30,6 +30,7 @@ The owner asked for this on 2026-12-27, so that no two sessions build the same t
 | Survival mode, watching only: write down what it would do in 50 real meetings | PC | proposed, after enemy detector 2 | stays on the PC |
 | **Loot finder: what exists, where, when it is back; private spots; when a chest may be opened** | **Studio** | **built and tested 2026-12-27, not connected to the game** | `outdoor-map-review`, folder [`devtools/genshin_finder/`](../devtools/genshin_finder/README.md) |
 | Loot finder: three lines in the connector (**done**); the explorer notes its finds (next) | BOT | started 2026-12-27 | `feature/outdoor-final` |
+| **Item names: read them in the saved prompt rows, one item or none** | **Studio** | **passed on made-up rows 2026-12-27; the check on real rows is the PC's** | `outdoor-map-review`, [rule and result](../devtools/genshin_finder/NAMES_RULE.md) |
 | Tree, plant and chest detector, picking up | Studio | later, after the obstacle detector | - |
 | Caves with the maze memory | BOT | later | - |
 
@@ -38,7 +39,7 @@ The owner asked for this on 2026-12-27, so that no two sessions build the same t
 | Owner | Files |
 |---|---|
 | BOT | `devtools/enemy_eyes/`, `devtools/survival/`, `devtools/outdoor_map/` except the two lines below, `devtools/pc_control/`, the connector |
-| Studio | `devtools/outdoor_map/pretend.py`, `tests/test_outdoor_pretend.py`, `devtools/outdoor_obstacles/`, `tests/test_outdoor_obstacles.py`, `devtools/genshin_finder/`, `tests/test_genshin_finder.py` |
+| Studio | `devtools/outdoor_map/pretend.py`, `tests/test_outdoor_pretend.py`, `devtools/outdoor_obstacles/`, `tests/test_outdoor_obstacles.py`, `devtools/genshin_finder/`, `tests/test_genshin_finder.py`, `tests/test_genshin_names.py` |
 | PC | what it is asked to do live; changes to code go through BOT |
 
 **Areas of the pretend world:** 1-240, 241-361 and 401-510 are used up for tuning. 9001-9010 belong to the BOT session's scored test: do not open them.

@@ -340,6 +340,27 @@ def test_boxed_in_the_road_wins_over_open_land():
     assert best[1] == 0  # boxed in, the road north wins
 
 
+def test_boxed_in_a_known_wall_still_wins_over_the_road():
+    import detect
+    import memory
+
+    im = np.full((192, 192, 3), (30, 112, 100), np.uint8)
+    cv2.line(
+        im, (96, 96), (96, 10), (110, 160, 160), 6
+    )  # a road to the north, where the far aim is too
+    cov, walls = memory.Coverage(), detect.Blocked()
+    cov.cells |= {
+        (x // 8, y // 8) for x in range(-40, 41, 8) for y in range(-40, 41, 8)
+    }
+    assert e.choose(im, (0, 0), cov, 0, None, 0, {}, walls, boxed=True)[1] == 0
+    walls.walls.append((np.zeros(2), 0))  # but north is a wall
+    assert e.choose(im, (0, 0), cov, 0, None, 0, {}, walls, boxed=True)[1] not in (
+        0,
+        45,
+        315,
+    )
+
+
 def test_a_route_out_follows_the_old_trail_to_the_edge_of_the_known():
     import memory
 
@@ -365,3 +386,41 @@ def test_no_target_is_infinitely_far():
     import drive_explore as de
 
     assert de.away(None, (0, 0)) == float("inf") and de.away((3, 4), (0, 0)) == 5.0
+
+
+def test_a_route_that_does_not_get_on_is_given_up_and_goes_around_next_time():
+    import memory
+
+    # two trails from the start to the far east: a short one and a longer one in the south
+    short = [(x, 0.0) for x in range(0, 121, 5)]
+    south = (
+        [(0.0, y) for y in range(0, 41, 5)]
+        + [(x, 40.0) for x in range(5, 121, 5)]
+        + [(120.0, y) for y in range(35, -1, -5)]
+    )
+    cov = memory.Coverage()
+    cov.cells |= {(x, y) for x in range(-6, 12) for y in range(-6, 10)}
+    out = memory.WayOut()
+    trail = short + short[::-1] + south
+    assert out.begin(0.0, (0, 0), trail, cov) and out.target(1.0, (0, 0)) is not None
+    assert (
+        out.target(14.0, (0, 0)) is not None and out.target(17.0, (0, 0)) is None
+    )  # pushing against something
+    assert not out.active and out.failed
+    assert not out.begin(20.0, (0, 0), trail, cov)  # not again at once
+    assert out.begin(50.0, (0, 0), trail, cov)
+    assert all(np.linalg.norm(p - f) > 8 for p in out.points for f in out.failed)
+
+
+def test_a_route_ends_at_its_last_point():
+    import memory
+
+    out = memory.WayOut()
+    out.points, out.since = [np.array([10.0, 0]), np.array([20.0, 0])], 0.0
+    assert np.allclose(out.target(1.0, (0, 0)), (20, 0))
+    assert (
+        out.target(5.0, (19, 0)) is None
+        and not out.active
+        and out.arrived == 1
+        and not out.failed
+    )

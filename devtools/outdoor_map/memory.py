@@ -254,8 +254,9 @@ class Trails:
                 self.nbr[i].append((int(j), float(d[j])))
                 self.nbr[int(j)].append((i, float(d[j])))
 
-    def route(self, start, goal_score) -> list:
-        """Points from the nearest trail point to the best goal (``goal_score(point)`` > 0), as map pixels; [] if none."""
+    def route(self, start, goal_score, blocked=(), wide: float = 9.0) -> list:
+        """Points from the nearest trail point to the best goal (``goal_score(point)`` > 0), as map pixels; [] if none. Never
+        over a place in ``blocked``: an old trail that led down a cliff cannot be walked back."""
         from heapq import heappop, heappush
 
         if not len(self.pts):
@@ -267,6 +268,8 @@ class Trails:
             if d > dist[i]:
                 continue
             for j, w in self.nbr[i]:
+                if any(np.linalg.norm(self.pts[j] - b) < wide for b in blocked):
+                    continue
                 if d + w < dist.get(j, math.inf):
                     dist[j], back[j] = d + w, i
                     heappush(heap, (d + w, j))
@@ -291,3 +294,40 @@ def edge_score(cov: Coverage, radius: int = 3):
         )
 
     return score
+
+
+class WayOut:
+    """Follows one route out of a boxed-in place, point by point, and gives it up when it does not get on."""
+
+    LATE_S, AGAIN_S, NEAR_PX = 15.0, 30.0, 10.0
+
+    def __init__(self):
+        self.points, self.failed = [], []
+        self.since, self.last_try, self.taken, self.arrived = 0.0, -math.inf, 0, 0
+
+    @property
+    def active(self) -> bool:
+        return bool(self.points)
+
+    def begin(self, now: float, pos, visited, cov) -> bool:
+        if self.active or now - self.last_try <= self.AGAIN_S:
+            return self.active
+        self.last_try = self.since = now
+        self.points = Trails(visited).route(pos, edge_score(cov), self.failed)
+        self.taken += self.active
+        return self.active
+
+    def target(self, now: float, pos):
+        """The point to walk to now, or None: arrived, or given up because no point was reached for a while."""
+        pos = np.asarray(pos, float)
+        while self.points and np.linalg.norm(self.points[0] - pos) < self.NEAR_PX:
+            self.points.pop(0)
+            self.since = now
+            self.arrived += not self.points
+        if not self.points:
+            return None
+        if now - self.since > self.LATE_S:
+            self.failed.append(self.points[0])
+            self.points, self.last_try = [], now
+            return None
+        return self.points[min(2, len(self.points) - 1)]

@@ -279,6 +279,9 @@ def choose(
     so roads and the far aim count three times as much (2026-12-27: walking 450 pixels over known ground between a lake
     and cliffs found 2 new squares a minute; roads lead out of such places)."""
     road_w, aim_w = (6.0, 4.5) if boxed else (2.0, 1.5)
+    wall_w = (
+        3.0 if boxed else 1.0
+    )  # known walls grow with them, or it walks into the same wall where it is boxed in
     best = None
     for way in WAYS:
         road, water = look_ahead(crop, way)
@@ -302,8 +305,7 @@ def choose(
             + keep
             + toward
             - water * 6
-            - stuck.get(way, 0)
-            - 5 * walls.blocked(pos, way)
+            - wall_w * (stuck.get(way, 0) + 5 * walls.blocked(pos, way))
         )
         if best is None or score > best[0]:
             best = (
