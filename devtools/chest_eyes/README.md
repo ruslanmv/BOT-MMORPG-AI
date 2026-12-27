@@ -26,6 +26,17 @@ tried on the others both rules held in only half of the draws. Far chests are th
 wide. **Next, decided before it is tried:** n3 and n4 go on learning with the picture enlarged 1.5 and 2 times (n5, n6), and also from the 18 earlier choosing worlds, since the
 practice-test worlds now do the choosing. The test is opened when both rules hold in at least 80 % of the draws; otherwise this trial is reported as not good enough.
 
+**Chosen, before the test was opened (2026-12-27).** Practice test, limit aimed at 2 % false alarms:
+
+| Networks | Found | 20 to 30 m | Both rules hold in |
+|---|---|---|---|
+| n1 to n4 together, picture as it is | 72 % | 57 % | 50 % of the draws |
+| n5, enlarged 1.5 times | 76 % | 69 % | 68 % |
+| **n6, enlarged 2 times** | **83 %** | **91 %** | **91 %** |
+| n5 + n6 | 83 % | 83 % | 75 % |
+
+The test is for **n6**, limit 0.744, file sha256 `9db0828e0e9bf5f45e1f265f3e71d485687975a6e76bfcb9c5b17ce18c325a3d`. Several choices were compared on the same 12 worlds, so these numbers are a little too kind.
+
 `fov` is the width of the game's view in degrees. For Genshin it must be measured once on the PC: turn the camera by a known angle and see how far a distant point moves.
 
 ## The rule for the Luanti trial (written 2026-12-27, before any picture)
