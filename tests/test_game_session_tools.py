@@ -108,4 +108,4 @@ def test_every_explorer_option_of_the_tool_exists_in_the_explorer(srv):
     code = (srv.OUTDOOR / "drive_explore.py").read_text(encoding="utf-8")
     for flag in ("tries", "looks", "way-eyes", "teleport", "pictures", "healer", "fight", "chests", "items"):  # fmt: skip
         assert f'"--{flag}"' in code
-        assert flag.replace("-", "_").replace("healer", "healer_slot") in srv.TOOLS["game_explore"][""]["properties"]  # fmt: skip
+        assert flag.replace("-", "_").replace("healer", "healer_slot") in srv.TOOLS["game_explore"]["spec"]["inputSchema"]["properties"]  # fmt: skip
