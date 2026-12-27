@@ -28,6 +28,7 @@ NEAR, FAR = (
     420.0,
 )  # big-map pixels (1280 wide) from the character: not the same place, still on screen
 SCREEN = (1280, 720)
+TRIES = 3  # waypoints looked at before giving up
 ICONS = ("waypoint", "teleport_header", "map_close")
 
 
@@ -154,12 +155,14 @@ class Areas:
 
 
 def go(
-    send, shot, icons, areas: Areas, walking, sleep, wait_s=30.0, stuck=False
+    send, shot, icons, areas: Areas, walking, sleep, wait_s=30.0, stuck=False, safe=None
 ) -> dict:
     """Open the map, pick a waypoint, teleport, wait for the walking screen. ``shot()`` returns a fresh game picture,
     ``walking(img)`` says whether the normal walking screen is back. Returns {"ok": bool, "why": str, "walking": bool, ...};
     without ``walking`` the run must end: no walking key may go into a map, a menu or a loading screen. ``stuck``: she hangs
-    on a rock, so there is no walking screen to come back to: Escape is pressed only while the map itself is seen."""
+    on a rock, so there is no walking screen to come back to: Escape is pressed only while the map itself is seen.
+    ``safe(img)``: asked while a waypoint's panel is open (it names the place); False: another waypoint, at most TRIES. First night,
+    2026-12-28: a jump into Stormterror's Lair cost three characters."""
 
     def back(why):
         # one Escape at a time: once the map is closed, the next one would open the game's menu
@@ -183,24 +186,32 @@ def go(
     if not map_open(img, icons):
         return back("the map did not open")
     pts = find_waypoints(img, icons)
-    choice = pick(pts, areas.world, areas.places)
-    if choice is None:
-        return back(
-            f"no unlocked waypoint far enough from the explored places ({len(pts)} on screen)"
-        )
-    (x, y), land = choice
-    r = send(
-        "click",
-        x=float(x),
-        y=float(y) - 2,
-        image_width=1280,
-        why="teleport: choose a waypoint in a new area",
-    )
-    sleep(1.5)
-    if not r.get("ok"):
-        return back("the helper refused the click")
-    if not panel_open(shot(), icons):
-        return back("the clicked pin did not open a Teleport Waypoint panel")
+    for n in range(TRIES if safe else 1):
+        choice = pick(pts, areas.world, areas.places)
+        if choice is None:
+            return back(
+                f"no unlocked waypoint far enough from the explored places ({len(pts)} on screen)"
+                if not n
+                else "no waypoint in a place known to be quiet"
+            )
+        (x, y), land = choice
+        r = send("click", x=float(x), y=float(y) - 2, image_width=1280, why="teleport: choose a waypoint in a new area")  # fmt: skip
+        sleep(1.5)
+        if not r.get("ok"):
+            return back("the helper refused the click")
+        panel = shot()
+        if not panel_open(panel, icons):
+            return back("the clicked pin did not open a Teleport Waypoint panel")
+        if safe is None or safe(panel):
+            break
+        pts = [q for q in pts if q != (x, y)]
+        if not send("key", name="escape", why="teleport: not a quiet place, close the panel").get("ok"):  # fmt: skip
+            return back("the helper refused to close the panel")
+        sleep(1.2)
+        if not map_open(shot(), icons):  # Escape closed the map too
+            return back("not a quiet place, and the map closed")
+    else:
+        return back("no waypoint in a place known to be quiet")
     if not send("key", name="f", why="teleport: press Teleport").get("ok"):
         return back("the helper refused to press Teleport")
     t = 0.0
