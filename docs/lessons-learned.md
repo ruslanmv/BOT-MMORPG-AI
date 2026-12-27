@@ -367,3 +367,16 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
   before the first picture, and ask the player.
 - **One app at a time.** The card may be held by Elgato's own app. Reading that app's window is a second way that needs no closing.
 - **Links die too.** One of the help links jumped nowhere: the maker had renamed that part of the page. Check the target, not only "200 OK".
+
+## Fair duels, safe merges (2026-12-27)
+- **Swap the sides before you believe a win.** Our Naev pilot won 16 of 16. With the sides swapped the other pilot won 10 of 12: the game gave
+  each faction its own hidden engine and hull. Print what both ships really carry, and let a copy fight itself: it must end even.
+- **Look at the opponent too.** Two of the game's cautious pilots never finish a duel. Try several and test against the hardest one.
+- **A regression test must fail on the old code.** Ours passed there twice, once because our own fake answer crashed the old reader.
+  Run it against the old file before you write "fixed".
+- **"No check is running" is not "all tests passed".** The big tests start only after the quick ones, so a merge script saw green too early.
+  `devtools/release/merge_when_green.sh` now waits for all six test runs by name.
+- **Long trainings run from their own copy** (`git archive <branch> <folder> | tar -x -C <copy>`). Changing the branch took the files away from a
+  running one.
+- **Tests must clean up what they load.** Several folders here have a `train.py`. A leftover module or search path breaks a test far away.
+- **Evidence in JSON needs `git add -f`.** `.gitignore` skips `*.json`; a published result had no files behind it.
