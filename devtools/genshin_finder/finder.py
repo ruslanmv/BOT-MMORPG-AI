@@ -50,7 +50,9 @@ CHEST_DETOUR_PX, CHEST_HEALTH = 25.0, 0.6
 @lru_cache(maxsize=1)
 def items() -> dict:
     if not (HERE / "items.json").exists():
-        raise FileNotFoundError("the item list is not on this computer yet: run python devtools/genshin_finder/build.py once")
+        raise FileNotFoundError(
+            "the item list is not on this computer yet: run python devtools/genshin_finder/build.py once"
+        )
     d = json.loads((HERE / "items.json").read_text(encoding="utf-8"))["items"]
     return {x["name"]: x for x in d}
 
