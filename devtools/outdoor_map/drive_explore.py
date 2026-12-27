@@ -82,6 +82,9 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
         0,
     )  # trouble seen on the last look; looks in a row without a place; steps back so far
     last_think, last_log, why_stop = -1e9, 0.0, "time is up"
+    tries = getattr(
+        a, "tries", None
+    )  # labelled pictures for the obstacle detector (outdoor_obstacles/tries.py)
     try:
         while clock() - t_start < a.seconds:
             t0 = clock()
@@ -95,6 +98,10 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
             # trouble must be there on two looks in a row (one flash is not a fight); the character stands still meanwhile
             fell = hp is not None and hp0 and hp < hp0 - 0.05
             trouble = "health" if fell else "not walking" if ok < 0.55 else ""
+            if tries and trouble == "health":
+                tries.drop()
+            elif tries and trouble:
+                tries.look(now, full, None, 0, pos, walking=False)
             if trouble and trouble != bad:
                 bad, keys, anchor = trouble, None, None
                 send("drive", keys=[], seconds=0.1)
@@ -153,6 +160,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
             if at is None:
                 # one bad picture is not the end: stand still and look again, then one short step back onto known ground
                 misses += 1
+                if tries:
+                    tries.drop()
                 send("drive", keys=[], seconds=0.1)
                 keys = anchor = None
                 walk.reset()
@@ -194,6 +203,12 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     )
                     anchor = (pos.copy(), keys, read)
             seen = walk.judge()
+            if tries:
+                cam = (read + compass.fix()) % 360
+                ahead = ex.look_ahead(crop, way)[1] if way is not None else 0.0
+                tries.look(
+                    now, full, keys, cam, pos, seen["stuck"], seen["wall"], water=ahead
+                )
             # think again: on a timer, or at once when something forces it
             force = (
                 way is None
@@ -291,13 +306,25 @@ def main(argv=None) -> int:
     ap.add_argument("--out", required=True, type=Path)
     ap.add_argument("--memory")
     ap.add_argument("--exe", default="GenshinImpact.exe")
+    ap.add_argument(
+        "--tries",
+        metavar="AREA",
+        help="keep labelled pictures for the obstacle detector; the name of this map",
+    )
     a = ap.parse_args(argv)
     cal = calibrate.Calibration.load(a.calibration)
     cal.need_confirmed()  # only the owner confirms: calibrate.py confirm <json>
     a.out.mkdir(parents=True, exist_ok=True)
+    if a.tries:
+        sys.path.insert(0, str(HERE.parent / "outdoor_obstacles"))
+        from tries import Tries
+
+        a.tries = Tries(a.out / "tries", a.tries)
     stream = live_record.Stream(a.exe, cal)
     try:
         result = run(a, cal, send, stream)
+        if a.tries:
+            result["tries"] = a.tries.close()
     finally:
         send("drive", keys=[], seconds=0.1)
         stream.close(a.out / "recording", layout=cal.layout)

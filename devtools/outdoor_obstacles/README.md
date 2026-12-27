@@ -9,7 +9,6 @@ what came of it. So every picture gets a label for free: `open`, `blocked`, `cli
 |---|---|
 | `tries.py` | the recorder: small pictures (448 x 256) and `tries.jsonl`, only in a folder under `.dev-data` |
 | `check.py` | counts, places, broken files, and a sheet of pictures to look at before any training |
-| `drive_explore.patch` | the lines for the walking explorer (made for `feature/outdoor-walk` b0b2b59), for the BOT session to take in |
 
 ```bash
 python devtools/outdoor_map/drive_explore.py ... --out <folder> --tries mondstadt       # the PC, after the patch
