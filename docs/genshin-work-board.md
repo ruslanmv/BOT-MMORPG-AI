@@ -29,6 +29,7 @@ The owner asked for this on 2026-12-27, so that no two sessions build the same t
 | **Hit while fighting is off: walk away, then end the run** | **BOT** | **built 2026-12-27, made-up chases 20 of 20; never tried in the game** | `feature/walk-away`, `devtools/survival/leave.py` |
 | Healing with the team's healer | PC (built), BOT (safety) | worked once in the game (34% to 75%) | `--healer`, in `devtools/survival/live.py` |
 | Survival mode, watching only: write down what it would do in 50 real meetings | PC | proposed, after enemy detector 2 | stays on the PC |
+| **Judging those 50 meetings: pictures of each one, and a page with buttons** | **Studio**; BOT adds three lines to the explorer | **built and tested without a game 2026-12-27** | `outdoor-map-review`, [`devtools/meeting_review/`](../devtools/meeting_review/README.md) |
 | **Loot finder: what exists, where, when it is back; private spots; when a chest may be opened** | **Studio** | **built and tested 2026-12-27, not connected to the game** | `outdoor-map-review`, folder [`devtools/genshin_finder/`](../devtools/genshin_finder/README.md) |
 | Loot finder: three lines in the connector (**done**); the explorer notes its finds (next) | BOT | started 2026-12-27 | `feature/outdoor-final` |
 | **Item names: read them in the saved prompt rows, one item or none** | **Studio** | **passed on made-up rows 2026-12-27; the check on real rows is the PC's** | `outdoor-map-review`, [rule and result](../devtools/genshin_finder/NAMES_RULE.md) |
@@ -45,7 +46,7 @@ The owner asked for this on 2026-12-27, so that no two sessions build the same t
 | Owner | Files |
 |---|---|
 | BOT | `devtools/enemy_eyes/`, `devtools/survival/`, `devtools/outdoor_map/` except the two lines below, `devtools/pc_control/`, the connector |
-| Studio | `devtools/outdoor_map/pretend.py`, `tests/test_outdoor_pretend.py`, `devtools/outdoor_obstacles/`, `tests/test_outdoor_obstacles.py`, `devtools/genshin_finder/`, `tests/test_genshin_finder.py`, `tests/test_genshin_names.py`, `devtools/chest_eyes/`, `tests/test_chest_eyes.py` |
+| Studio | `devtools/outdoor_map/pretend.py`, `tests/test_outdoor_pretend.py`, `devtools/outdoor_obstacles/`, `tests/test_outdoor_obstacles.py`, `devtools/genshin_finder/`, `tests/test_genshin_finder.py`, `tests/test_genshin_names.py`, `devtools/chest_eyes/`, `tests/test_chest_eyes.py`, `devtools/meeting_review/`, `tests/test_meeting_review.py` |
 | PC | what it is asked to do live; changes to code go through BOT |
 
 **Areas of the pretend world:** 1-240, 241-361 and 401-510 are used up for tuning. 9001-9010 and 9101-9105 were opened in round 1. 9201-9210 and 9301-9305 were opened in round 2: practice only from now on.
