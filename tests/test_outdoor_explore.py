@@ -131,3 +131,19 @@ def test_water_ways_are_never_chosen():
     # the aim points at the water
     best = e.choose(im, (0, 0), memory.Coverage(), 0, None, 270, {}, detect.Blocked())
     assert best is not None and best[1] != 270
+
+
+def test_the_script_really_starts():
+    """2026-12-27: a rewrite dropped the lines that call main(); the explorer then did nothing and said nothing."""
+    import subprocess
+
+    f = (
+        Path(__file__).resolve().parents[1]
+        / "devtools"
+        / "outdoor_map"
+        / "explore_live.py"
+    )
+    r = subprocess.run(
+        [sys.executable, str(f), "--help"], capture_output=True, text=True, timeout=60
+    )
+    assert r.returncode == 0 and "--calibration" in r.stdout and "--memory" in r.stdout

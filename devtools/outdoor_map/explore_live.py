@@ -431,3 +431,7 @@ def explore(a, cal) -> int:
     )
     print(json.dumps({"stopped": why_stop, "steps": len(visited) - 1, **s}))
     return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

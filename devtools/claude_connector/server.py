@@ -2769,7 +2769,7 @@ def t_game_explore(a: dict[str, Any]) -> dict[str, Any]:
     d.mkdir(parents=True)
     out = open(d / "log.txt", "w")
     proc = subprocess.Popen([project_python(), str(OUTDOOR / "explore_live.py"), "--calibration", str(_game_calibration(a)), "--steps",
-                             str(int(a.get("steps") or 40)), "--out", str(d)], cwd=REPO, stdout=out, stderr=subprocess.STDOUT,
+                             str(int(a.get("steps") or 40)), "--out", str(d), "--memory", str(GAME_DIR / "memory" / "main")], cwd=REPO, stdout=out, stderr=subprocess.STDOUT,
                             stdin=subprocess.DEVNULL)  # fmt: skip
     (d / "pid").write_text(str(proc.pid))
     return {"job": job, "next": "game_job with this id; game_map when it has finished"}
