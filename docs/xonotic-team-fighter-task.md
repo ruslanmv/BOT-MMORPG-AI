@@ -135,3 +135,20 @@ Also reported: deaths, the same seat played by the game's own bot, and all three
   (1) the same answers on the practice pictures; (2) in the game half of the answers come at least 8 ms sooner, the slowest 5% not later, and the keys are not let go more often;
   (3) in 8 practice matches of 3 minutes each, before and after in turns on the same arenas and seeds: more damage on enemies, not fewer kills, the crosshair on a visible enemy in a larger share
   of the pictures, and at most 5% of the damage on allies. Eight matches cannot prove a small gain; they protect what works. The rule for going to the final does not change.
+- 2026-12-27 09:50, **quicker answers taken: every part of the rule holds** (`diagnose/before_after.sh`, 8 matches of 3 minutes each, in turns on the same arenas and seeds). Before / after: half of the
+  answers within 33.6 / 7.9 ms, 19 of 20 within 53.8 / 17.9 ms, keys let go 0 / 0; damage on enemies 963 / 1859, kills 4 / 7, crosshair on a visible enemy in 16% / 21% of the pictures with one,
+  damage on allies 24 (2.4%) / 32 (1.7%). An enemy was in view about equally often (1701 and 1689 pictures), so the gain comes from the fights and not from more meetings. Eight matches: the size of the gain
+  is uncertain. A kill in 3 of 8 matches in both, none on catharsis: in two of its four matches nobody was met. So this player would still not pass the readiness rule, and the final stays untouched.
+  `play.py --first-answers` is the player from before. Next: meet more enemies.
+- 2026-12-27 09:50, **the PC**: a small script that only reads JSON crashed (access violation) in 4 of 170 runs with the same input. All four were on processors 4 to 7 or left to Windows, none of 108
+  on the others (`devtools/windows_pc/same_answer.py`); the six corrected errors that Windows logged were on the same two cores. 48 later runs on 4 to 7 were clean, so it is rare and not proven.
+  The matches and trainings run on processors 16 and up. BIOS from 2024-04.
+- 2026-12-27 13:20, **walking after a far ally, the rule written before any match with it.** In two of four catharsis matches nobody was met, and with perfect eyes an enemy was in view in 1.6% of
+  the pictures of the worst matches. Allies (bots) go where the fights are. New switch `Sharp.FOLLOW`: when nobody is to be fought or hunted and an ally is seen far away (smaller than 0.3 of the
+  picture), it walks towards the farthest one; walls, hunting and fights go first, and shooting rules do not change. Off by default. It is taken only if all of this holds, else it stays off:
+  in 8 practice matches of 3 minutes each, with and without in turns on the same arenas and seeds (seeds 40 to 47, quick answers in both): (1) an enemy in view in more pictures; (2) not fewer kills;
+  (3) at most 5% of the damage on allies; (4) keys let go not more often. Eight matches protect what works, they cannot prove a small gain. The rule for going to the final does not change.
+- 2026-12-27 13:55, **walking after a far ally: rejected, it stays off** (`diagnose/before_after.sh ... XON_FOLLOW`, 8 matches of 3 minutes each, in turns, seeds 40 to 47). Without / with: an enemy in view
+  in 2021 / 1320 pictures, kills 5 / 3, damage on enemies 1742 / 1230, on allies 32 (1.8%) / 33 (2.6%), keys let go 1890 / 2932. Parts (1), (2) and (4) of the rule fail. With it, two catharsis matches had
+  0 and 1 pictures with an enemy. Likely: an ally ahead finds the enemy first and fights him, we arrive late behind him, and his body is in the way. Next idea to measure before building: where the enemies come
+  from (doors, item spots) on the practice arenas, from the game's labels.

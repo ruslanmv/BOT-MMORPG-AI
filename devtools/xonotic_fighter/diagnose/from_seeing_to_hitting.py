@@ -59,6 +59,10 @@ def run(
         "XON_SCAN" in os.environ
     ):  # seconds between two looks around; a big number: never
         rule.SCAN = rule.next_look = float(os.environ["XON_SCAN"])
+    if kind != "perfect":
+        rule.FOLLOW = (
+            os.environ.get("XON_FOLLOW") == "1"
+        )  # walk after a far ally when nobody is to be fought
     out.mkdir(parents=True, exist_ok=True)
     with fe.Match(arena, out / "match", team="red" if seed % 2 == 0 else "blue", minutes=minutes + 2, fps=fps, fresh=quick) as m:  # fmt: skip
         me, others = m.labels()
