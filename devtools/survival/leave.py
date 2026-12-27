@@ -14,6 +14,7 @@ import numpy as np
 
 LOOK_S, STUCK_S, QUIET_S, WATCH_S, ENOUGH_S, LONGEST_S = 0.1, 1.2, 3.0, 4.0, 20.0, 40.0
 FAR_PX = 20.0  # about 10 seconds of running on the minimap
+REACH_PX = 24.0  # so far it can have come since the last sure place
 TRAIL_PX = 12.0  # how far back on the trail it looks for a direction
 HIT = 0.025  # a smaller drop is only an unsteady reading
 CHANGED = 0.2  # health jumps up by itself: another character came in, this one fainted
@@ -111,3 +112,45 @@ def leave(look, go, let_go, clock, sleep, pos, visited, free_ways) -> dict:
         if not r.get("ok"):
             return end(False, f"the helper refused: {r.get('error')}")
         sleep(LOOK_S)
+
+
+def on_map(ex, rg, stream, cal, send, clock, sleep, loc, cov, visited, walls, compass, walking) -> dict:
+    """``leave`` for a live explorer, the same for the walking and the step explorer. ``walking(full)``: like plain walking,
+    0..1. New places are added to ``visited`` and ``cov``. The keys are let go before and after."""
+    import live
+
+    cam, crop = 0.0, None
+
+    def look():
+        nonlocal cam, crop
+        full = stream.latest()
+        crop = cal.crop(full)
+        cam = (ex.heading(crop) + compass.fix()) % 360
+        at = loc.locate(rg.look(crop), near=4.0, reach=REACH_PX)
+        if at is not None:
+            cov.walk(visited[-1], at)
+            visited.append(np.asarray(at, float).copy())
+        bars = [(cam + ((b[0] + b[2]) / 2 - 0.5) * live.VIEW) % 360 for b in live.healthbar.find(full)]
+        return {"health": ex.health(full, cal), "walking": walking(full) >= 0.55, "bars": bars, "pos": at}
+
+    def free(blocked):
+        shut = [*walls.near(visited[-1]), *blocked]
+        return [w for w in ex.WAYS if ex.look_ahead(crop, w)[1] <= 0.2 and all(apart(w, b) > 22 for b in shut)]
+
+    def go(way):
+        keys = [] if way is None else ex.WAYS[round(((way - cam) % 360) / 45) * 45 % 360]
+        return send("drive", keys=keys, seconds=1.0 if keys else 0.1, why=f"explore: hit, walk away ({way})")
+
+    def let_go():
+        send("key", name="x", why="explore: let go (climbing?)")
+        sleep(1.0)
+
+    try:
+        go(None)
+        return leave(look, go, let_go, clock, sleep, visited[-1], list(visited), free)
+    finally:
+        go(None)
+
+
+def told(r) -> str:
+    return f"; walked away: {r['why']}" if r["away"] else f"; could not get away: {r['why']}"

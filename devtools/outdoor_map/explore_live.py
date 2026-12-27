@@ -22,9 +22,14 @@ import cv2
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE), str(HERE.parent / "pc_control")]
+sys.path[:0] = [
+    str(HERE),
+    str(HERE.parent / "pc_control"),
+    str(HERE.parent / "survival"),
+]
 import calibrate  # noqa: E402
 import detect  # noqa: E402
+import leave  # noqa: E402
 import memory  # noqa: E402
 import register as rg  # noqa: E402
 
@@ -824,6 +829,14 @@ def explore(a, cal) -> int:
                     0,
                 )
             continue
+    if "health went down" in why_stop or "health is low" in why_stop:
+        hp = health(stream.latest(), cal)
+        if hp is not None and hp < hp0 - 0.05:  # really hit: get away first, then end
+            r = leave.on_map(sys.modules[__name__], rg, stream, cal, send, time.perf_counter, time.sleep, loc, cov, visited,
+                             walls, compass, lambda f: normal(f, ref))  # fmt: skip
+            with log.open("a") as f:
+                f.write(json.dumps({"walked_away": r}) + "\n")
+            why_stop += leave.told(r)
     stream.close(a.out / "recording", layout=cal.layout)
     save_map(mem, loc, visited, history, starts, walls)
     s = memory.summary(

@@ -130,56 +130,11 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
         return f"{low}health went down ({before} -> {hp}): an enemy?" + walk_away()
 
     def walk_away() -> str:
-        cam = 0.0
-
-        def look():
-            nonlocal cam
-            full = stream.latest()
-            crop = cal.crop(full)
-            cam = (ex.heading(crop) + compass.fix()) % 360
-            s = guard.seen(full, crop, clock() - t_start, cam)
-            at = loc.locate(rg.look(crop), near=4.0, reach=JUMP_PX + FASTEST * 2)
-            if at is not None:
-                cov.walk(visited[-1], at)
-                visited.append(np.asarray(at, float).copy())
-            return {
-                "health": s.health,
-                "walking": s.walking,
-                "bars": [(cam + e.bearing) % 360 for e in s.enemies],
-                "pos": at,
-                "crop": crop,
-            }
-
-        seen = {}
-
-        def looked():
-            seen.update(look())
-            return seen
-
-        def free(blocked):
-            near = walls.near(visited[-1])
-            return [
-                w
-                for w in ex.WAYS
-                if ex.look_ahead(seen["crop"], w)[1] <= 0.2
-                and all(leave.apart(w, b) > 22 for b in [*near, *blocked])
-            ]
-
-        def go(way):
-            keys = [] if way is None else keys_for(way, cam)
-            return send("drive", keys=keys, seconds=DRIVE_S if keys else 0.1, why=f"explore: hit, walk away ({way})")  # fmt: skip
-
-        def let_go():
-            send("key", name="x", why="explore: let go (climbing?)")
-            sleep(1.0)
-
-        send("drive", keys=[], seconds=0.1)
-        r = leave.leave(looked, go, let_go, clock, sleep, visited[-1], list(visited), free)  # fmt: skip
-        send("drive", keys=[], seconds=0.1)
+        r = leave.on_map(ex, rg, stream, cal, send, clock, sleep, loc, cov, visited, walls, compass, hud.score)  # fmt: skip
         left_alone.append(r)
         with log.open("a") as f:
             f.write(json.dumps({"t": round(clock() - t_start, 1), "walked_away": r}) + "\n")  # fmt: skip
-        return f"; walked away: {r['why']}" if r["away"] else f"; could not get away: {r['why']}"  # fmt: skip
+        return leave.told(r)
 
     tries = getattr(
         a, "tries", None
