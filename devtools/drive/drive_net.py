@@ -4,7 +4,7 @@
 
 In: the picture now and half a second ago, 192x108. Out: steering, gas, brake for the next 0.2 s. It is never told what was pressed
 before: networks that know that learn to repeat it instead of looking.
-With --test, a whole lesson is kept away from learning; without, the last fifth of every lesson (a first look, not a proof).
+With --test, a whole lesson is kept away from learning; without, the last fifth of the driving in every lesson (a first look, not a proof).
 It writes numbers and presses nothing."""
 
 from __future__ import annotations
@@ -192,7 +192,9 @@ def main() -> int:
         pics, y = load(Path(f))
         ok = np.flatnonzero(driving(y))
         ok = ok[ok >= AGO]
-        cut = len(y) if a.test else int(len(y) * 0.8)
+        cut = (
+            len(y) if a.test else int(ok[int(len(ok) * 0.8)])
+        )  # four fifths of the driving, not of the lesson
         train.append((pics, y, ok[ok < cut - (0 if a.test else GAP)]))
         if not a.test:
             test.append((pics, y, ok[ok >= cut]))
