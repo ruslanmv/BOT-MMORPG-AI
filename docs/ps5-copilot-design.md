@@ -59,12 +59,12 @@ that is about 0.2 s old. Shadow mode must be tested with that delay, or it looks
 | # | Step | Passed when |
 |---|---|---|
 | 1 | Lessons: `drive_lesson.py`, 6 x 10 min of free driving, day and night | each recording is sound (its own report) and at least half of it is driving |
-| 2 | Driving expert, trained on 5, checked on 1 it never saw | steering side right in 80 of 100 moments in which you steered, and at least 20 points better than "same as a moment ago" |
+| 2 | Driving expert, trained on 5, checked on 1 it never saw | steering side right in 80 of 100 moments in which you steered; in 65 of 100 moments in which you **start** to steer, and there at least 10 points better than always the same side; steering error below "always straight" |
 | 3 | Shadow mode in the app | the same numbers live, for 10 minutes on a new road |
 | 4 | Coach mode in the app | you drive A to B by its advice alone, 8 of 10 |
 | 5 | Decision about mode 3 | Sony's answer, the terms, the cost, the owner's yes |
 | 6 | Hands on a test bench, no PS5 | every switch right 100 of 100; Stop within 0.2 s, 20 of 20 |
 | 7 | Hands on an empty road, slowly | 8 of 10 without your help |
 
-The limits in step 2 are a first proposal, to be frozen before the first training. Copying a player is known to look good in step 2 and still drift off the road in step 7: lessons
+The limits in step 2 were fixed on 2026-12-27 before the first training (`passed` in `devtools/drive/drive_net.py`). "Same as a moment ago" was dropped as a comparison: it is nearly always right within a turn, so the start of a turn is judged instead. Copying a player is known to look good in step 2 and still drift off the road in step 7: lessons
 must include small mistakes and their corrections.
