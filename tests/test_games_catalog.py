@@ -378,3 +378,13 @@ def test_the_maze_and_torcs_videos_have_honest_cards_and_credits():
             and "Get the AI" not in card
             and "huggingface.co/ruslanmv/" not in card
         )
+
+
+def test_the_zero_k_card_says_how_narrow_it_was():
+    """Owner 2026-12-27: the video is public. No bot is, and 6 of 10 was exactly what the rule asked for."""
+    g = next(x for x in CATALOG["games"] if x["id"] == "zero-k-bot")
+    card = HTML.split('data-store="zero-k-bot"')[1].split("</article>")[0]
+    assert "narrowly" in g["score_line"] and "6 needed" in g["score_line"]
+    assert "not a neural network" in dict(g["facts"])["What it is"]
+    assert g["links"]["ai"] is None and "huggingface.co/ruslanmv/" not in card
+    assert g["tutorial"]["duration"] in card and "6 / 10" in card
