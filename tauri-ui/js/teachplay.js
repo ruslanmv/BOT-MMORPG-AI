@@ -92,7 +92,7 @@
   }
   // ▶ Play for "I'm the teacher": your AI presses keys only while your game window is in front; practice presses nothing
   async function runMine(ref, window, practice) {
-    try { await api("POST", "/premium/play/teach/run", { job_id: ref || st.job.job_id, window: (st.runWindow || window || gameName()).trim(), minutes: st.runMinutes || 10, accept_responsibility: !!st.runOk, practice: !!practice }); say(practice ? "👀 Click your game window: here you see what your AI would press." : "▶ Click your game window: your AI plays while it is in front."); }
+    try { await api("POST", "/premium/play/teach/run", { job_id: ref || st.job.job_id, window: (st.runWindow || window || gameName()).trim(), minutes: st.runMinutes || 10, accept_responsibility: !!st.runOk, practice: !!practice, unstuck: !!st.unstuck }); say(practice ? "👀 Click your game window: here you see what your AI would press." : "▶ Click your game window: your AI plays while it is in front."); }
     catch (e) { say(errText(e), true); }
     refresh();
   }
@@ -148,6 +148,7 @@
     if (on) return [
       h("p", { class: rs.state === "paused" ? "tp-fail" : "tp-pass" },
         rs.state === "paused" ? "⏸ Waiting: " + (rs.why || "") : rs.practice ? `👀 Practice in ${game}: nothing is pressed` : `▶ Your AI is playing ${game}`),
+      rs.note ? h("p", { class: "ms-dim" }, "🧗 " + rs.note) : null,
       rs.state === "running" && rs.move ? h("p", { class: "tp-now" }, (rs.practice ? "It would press: " : "Now: ") + (rs.move === "none" ? "nothing" : rs.move.split(" + ").map((k) => nice(k).replace(/_/g, " ")).join(" + "))) : null,
       h("p", { class: "ms-dim" }, "Touch your keys or mouse any time: your AI lets go at once and goes on two seconds after you stop."),
       h("button", { type: "button", class: "ms-btn ms-btn--stop", onclick: stopRun }, "■ Stop"), stopKey ? h("span", { class: "ms-dim" }, stopKey) : null];
@@ -157,7 +158,9 @@
         [[5, "5 minutes"], [10, "10 minutes"], [30, "30 minutes"]].map(([v, l]) => h("option", { value: v, selected: (st.runMinutes || 10) === v }, l)))),
       h("label", { class: "tp-accept" }, h("input", { type: "checkbox", checked: !!st.runOk, onchange: (e) => { st.runOk = e.target.checked; render(); } }),
         " Many online games forbid bots and can ban your account. I use this on my own PC at my own responsibility."),
-      rs.state === "error" ? h("p", { class: "ms-msg bad" }, rs.why || "") : rs.state === "stopped" ? h("p", { class: "ms-dim" }, "Stopped: " + (rs.why || "")) : null,
+      h("label", { class: "tp-accept" }, h("input", { type: "checkbox", checked: !!st.unstuck, onchange: (e) => { st.unstuck = e.target.checked; } }),
+        " 🧗 Get unstuck: if it runs into a wall, it steps back and tries another way."),
+      rs.state === "error" ? h("p", { class: "ms-msg bad" }, rs.why || "") : rs.state === "stopped" ? h("p", { class: "ms-dim" }, "Stopped: " + (rs.why || "") + (rs.stuck_times ? ` · it got stuck ${rs.stuck_times}×` : "")) : null,
       h("div", { class: "ms-actions" },
         h("button", { type: "button", class: "ms-btn", onclick: () => runMine(ref, window, true) }, "👀 Practice (presses nothing)"),
         h("button", { type: "button", class: "ms-btn ms-btn--play", disabled: !st.runOk, onclick: () => runMine(ref, window, false) }, "▶ Play my game")),

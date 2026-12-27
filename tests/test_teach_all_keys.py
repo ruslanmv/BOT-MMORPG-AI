@@ -387,16 +387,16 @@ def _bundle(tmp_path, name="run1", dataset="me-my-mmo-20261225-100000"):
     return "mmo:" + name
 
 
-def _play(tmp_path, watch, practice=False, ok=True):
+def _play(tmp_path, watch, practice=False, ok=True, unstuck=False, brain=None):
     h, clock = Hands(), Clock()
 
     class Screen:
         def read(self):
             return np.zeros((90, 160, 3), np.uint8)
 
-    r = rm.RunMine(tmp_path, source_factory=Screen, foreground=lambda: "My MMO", model_factory=lambda b: Brain(),
+    r = rm.RunMine(tmp_path, source_factory=Screen, foreground=lambda: "My MMO", model_factory=lambda b: brain or Brain(),
                    sleep=clock.sleep, clock=clock.now, watcher_factory=lambda: Watch(watch), sender_factory=lambda: h)  # fmt: skip
-    r.start(_bundle(tmp_path), "", 0.5, ok, practice)
+    r.start(_bundle(tmp_path), "", 0.5, ok, practice, unstuck)
     r._thread.join(timeout=20)
     return r.status(), h.log
 
@@ -421,6 +421,18 @@ def test_the_stop_key_stops_and_is_never_a_key_the_ai_uses(tmp_path):
         st["stop_key"] == "F10" and st["why"] == "you pressed F10"
     )  # F9 is one of this AI's own keys
     assert log[-1] == ("key", "W", False)
+
+
+def test_get_unstuck_only_when_switched_on(tmp_path):
+    """The picture never changes while W is held: that is a wall."""
+    brain = Brain()
+    brain.keys = ["A", "D", "S", "W"]
+    st, log = _play(tmp_path / "off", lambda i: inp.Look(), brain=brain)
+    assert ("key", "S", True) not in log and "stuck_times" not in st
+    st, log = _play(tmp_path / "on", lambda i: inp.Look(), unstuck=True, brain=brain)
+    assert ("key", "S", True) in log and st["stuck_times"] == 1
+    downs = {x[1] for x in log if x[0] == "key" and x[2]}
+    assert all(("key", k, False) in log for k in downs)  # everything let go
 
 
 def test_practice_presses_nothing_and_needs_no_promise(tmp_path):
