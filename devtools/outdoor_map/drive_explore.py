@@ -33,7 +33,7 @@ import memory  # noqa: E402
 import prompts as pr  # noqa: E402
 import register as rg  # noqa: E402
 
-sys.path.append(str(HERE.parent / "survival"))
+sys.path += [str(HERE.parent / "survival"), str(HERE.parent / "chest_eyes")]
 import live  # noqa: E402
 import survival as sv  # noqa: E402
 
@@ -121,6 +121,11 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     way_out, got_out, climb_times = memory.WayOut(), 0, []
     own = Path(mem) if mem else a.out / "map"  # the map these places belong to
     finds = pr.Finds(own.with_name(own.name + ".finds.jsonl"))
+    looks = None  # pictures that label themselves for the chest detector (devtools/chest_eyes)
+    if getattr(a, "looks", None):
+        import looks as chest_looks
+
+        looks = chest_looks.Looks(a.out / "looks", area=own.name, fov=a.looks)
     pictures = int(
         getattr(a, "pictures", 0) or 0
     )  # still to save: whole pictures for the check of the health-bar finder
@@ -139,6 +144,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 pictures, last_picture = pictures - 1, now
             cam = (ex.heading(crop) + compass.fix()) % 360
             mode, s = guard.judge(full, crop, now, cam, misses == 0, walls.near(pos))
+            if looks and ok >= 0.55 and misses == 0:  # only where the place is sure
+                looks.look(now, full, cam, pos)
             prompt = detect.f_prompt(
                 full
             )  # an interaction panel: a chest is opened, everything else only collected (AUTOLOOT.md)
@@ -147,6 +154,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 kind = detect.prompt_kind(row, kinds)
                 here = sum(np.hypot(*(q - pos)) < 10 for q in presses)
                 healthy = hp is not None and hp >= 0.6  # a chest can start a fight
+                if looks and pr.take(kind) == "chest" and misses == 0:
+                    looks.found("chest", now, pos)
                 # never next to an enemy, in a menu, or a third time at one spot
                 if (
                     pr.take(kind) in press
@@ -465,6 +474,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     s = memory.summary(visited, cov, (clock() - t_start) / 60, recoveries, ms)
     s["survival"] = guard.count | {"fighting": guard.fighting}
     s["prompts_seen"], s["taken"] = prompts, taken
+    if looks:
+        s["looks"] = looks.close()
     s["routes_out"] = {
         "taken": way_out.taken,
         "arrived": way_out.arrived,
@@ -492,6 +503,12 @@ def main(argv=None) -> int:
         "--fight",
         action="store_true",
         help="survival mode may fight (only after enemy_eyes/healthbar.py check has passed)",
+    )
+    ap.add_argument(
+        "--looks",
+        type=float,
+        metavar="DEGREES",
+        help="keep small pictures for the chest detector (stay on this PC); the picture's width in degrees",
     )
     ap.add_argument(
         "--chests",
