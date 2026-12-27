@@ -117,3 +117,8 @@ Also reported: deaths, the same seat played by the game's own bot, and all three
   turning player 70 / 16 / 0 kills; walking player 76 / 0 / 0 kills. The final counts kills, so this player is not ready for it. (The twelve matches before had 8 kills, 4 of them in one match: kills
   come in lumps, eight short matches say little about them.) An enemy was seen in 5% of the pictures only. Next: how often are enemies near but outside the view, and a look all around
   while walking on in the same direction (`Sharp.look_around`), with and without in the same matches.
+- 2026-12-27 05:04, **looking all around did not help** (six practice matches of 1.5 minutes each): an enemy in view in 14.1% of the pictures with it, 15.5% without; 3 and 5 kills, damage 1059 and 935;
+  on allies 8 and 0. Switched off. In 16% of the pictures an enemy could be seen from where we stand but was outside the view. New trigger: it asks where the crosshair will be when the shot
+  leaves (picture 0.05 s old, answer works 0.05 s later), about 10% more hits in the small world; whoever may be an ally blocks the shot anywhere on the way of the crosshair.
+- 2026-12-27 05:12, **when this player goes to the final, written before the matches:** 16 practice matches of 3 minutes (catharsis, glowplant). The simple players had no kill in 32 practice matches,
+  so being ahead means at least one kill. Ready if it has a kill in at least 13 of the 16 and at most 5% of its damage is on allies. If not, it is improved further and the final stays untouched.

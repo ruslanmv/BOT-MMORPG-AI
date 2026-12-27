@@ -142,7 +142,9 @@ class Sharp(Fighter):
     PULL = 8.0  # how fast an error is turned away, per second
     STEP_ASIDE = 317.0  # degrees a second at size 1: 255 units a second to the side, a fighter is 69 units high
     COAST = 0.45  # seconds it goes on after the last sight
-    SCAN = 3.0  # seconds of plain walking between two looks all around
+    # Seconds of plain walking between two looks all around. Off: in six matches each, an enemy was in view in 14% of the
+    # pictures with it (every 3 s) and in 15.5% without.
+    SCAN = math.inf
     HUNT = 2.5  # then so long it walks to where he was last seen
 
     def __init__(self, seed: int = 0):
@@ -205,6 +207,32 @@ class Sharp(Fighter):
             return False
         wide = 45 * now[3]  # degrees: about one and a half fighters
         return abs(now[1] - before[1]) < 5 + wide + 60 * (now[0] - before[0])
+
+    def shot(self, t: float) -> tuple:
+        """After act() for the picture of time `t`: will the crosshair be on the enemy when a shot leaves now? And where
+        in that picture the crosshair will then be (0..1), because it turns on meanwhile."""
+        if not self.track:
+            return False, (0.5, 0.5)
+        was, place, speed, size, high = self.track
+        (a0, d0), (a1, d1) = self.turned(t - self.AGE), self.turned(t + self.WORK)
+        aside = (
+            self.asked[-2][3] if len(self.asked) > 1 else 0
+        )  # the keys that are held until then
+        off = (
+            place
+            + (speed - self.STEP_ASIDE * aside * size) * (t + self.WORK - was)
+            - a1
+        )
+        half = (
+            math.degrees(math.atan(16 / 69 * 1.5 * size)),
+            math.degrees(math.atan(0.45 * 1.5 * size)),
+        )
+        right, down = (
+            math.radians(max(-60.0, min(60.0, v))) for v in (a1 - a0, d1 - d0)
+        )
+        x = 0.5 + math.tan(right) * 3 / 8
+        y = 0.5 + math.tan(down) * math.hypot(1, math.tan(right)) / 1.5
+        return abs(off) < half[0] and abs(high - d1) < half[1], (x, y)
 
     def new_life(self) -> None:
         self.tilt, self.asked, self.track, self.facing = 0.0, [], None, 0.0

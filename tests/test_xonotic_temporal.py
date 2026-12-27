@@ -284,7 +284,7 @@ def test_a_lost_enemy_is_followed_to_where_he_was():
 
 def test_looking_around_turns_once_and_keeps_the_direction():
     rule, facing, act, x, y, seen = fighter.Sharp(1), 0.0, fighter.Act(), 0.0, 0.0, []
-    rule.look = 1e9
+    rule.look, rule.SCAN, rule.next_look = 1e9, 3.0, 3.0
     for k in range(150):
         facing += act.yaw / 15
         a = math.radians(facing)
@@ -296,3 +296,22 @@ def test_looking_around_turns_once_and_keeps_the_direction():
         seen.append(facing)
     assert 330 < max(abs(f) for f in seen)
     assert y > 7 and abs(x) < 1.5
+
+
+def test_an_ally_on_the_way_of_the_turning_crosshair_blocks_the_shot():
+    from devtools.xonotic_fighter.temporal.motor import Detection
+
+    ally = Detection(0.60, 0.5, 0.02, 0.1, 0.9, 0.1)
+    assert not ally.on_the_way((0.5, 0.5), 0.035)
+    assert ally.on_the_way((0.70, 0.5), 0.035) and ally.on_the_way((0.58, 0.5), 0.035)
+    assert not ally.on_the_way((0.30, 0.5), 0.035)
+
+
+def test_shoots_when_the_crosshair_arrives_not_when_it_was_there():
+    rule = fighter.Sharp(1)
+    rule.track = (0.95, 5.0, 0.0, 0.2, 0.0)  # he stands 5 degrees to the right
+    rule.asked = [(0.0, 0.0, 0.0, 0), (0.95, 50.0, 0.0, 0)]
+    hit, there = rule.shot(1.0)  # 0.1 s of turning: 5 degrees
+    assert hit and 0.52 < there[0] < 0.55
+    rule.asked = [(0.0, 0.0, 0.0, 0), (0.95, -50.0, 0.0, 0)]
+    assert not rule.shot(1.0)[0]

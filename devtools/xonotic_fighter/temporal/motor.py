@@ -33,6 +33,12 @@ class Detection:
             and abs(self.y - 0.5) <= self.h / 2 + padding
         )
 
+    def on_the_way(self, there: tuple, padding: float) -> bool:
+        """In or near the box between the crosshair of the picture (its middle) and where it is when the shot leaves."""
+        (x0, x1), (y0, y1) = sorted((0.5, there[0])), sorted((0.5, there[1]))
+        w, h = self.w / 2 + padding, self.h / 2 + padding
+        return x0 - w <= self.x <= x1 + w and y0 - h <= self.y <= y1 + h
+
 
 def decode(raw: torch.Tensor, own_team: int) -> Optional[list]:
     """Decode local maxima. The red/blue convention is red=0, blue=1."""
@@ -181,14 +187,14 @@ class Motor:
             and overlaps(d, target)
         ]
         self.looked = bool(shown)
-        current = any(d.covers_center(0) for d in shown)
+        hits, there = self.walk.shot(stamp)
+        current = bool(shown) and hits
         blocked = any(
-            d.enemy < FIRE_TEAM_CONFIDENCE and d.covers_center(0.035)
+            d.enemy < FIRE_TEAM_CONFIDENCE and d.on_the_way(there, 0.035)
             for d in local + fused
         )
         clear = (
             current
-            and target.covers_center(0)
             and target.enemy >= FIRE_TEAM_CONFIDENCE
             and target.confidence >= self.fire
             and not blocked
