@@ -42,6 +42,53 @@ def keys_for(way: int, cam: int) -> str:
     return ex.WAYS[round(((way - cam) % 360) / 45) * 45 % 360]
 
 
+def fight(cal, send, stream, ref, bars, hp, out) -> dict:
+    """Stop and attack (a left click: the game aims at the nearest enemy) until no enemy bar is seen and no health is lost
+    for a moment; walk away when health falls fast or gets near the floor. Single player only; nothing else is pressed."""
+    send("drive", keys=[], seconds=0.1)
+    start_hp = hp if hp is not None else 1.0
+    quiet, last, side = 0, start_hp, None
+    for k in range(16):  # about 8 seconds
+        send(
+            "click",
+            x=640,
+            y=400,
+            image_width=1280,
+            why="explore: attack the enemy (left click)",
+        )
+        time.sleep(0.35)
+        full = stream.latest()
+        now_hp = ex.health(full, cal)
+        bars = detect.enemy_bars(full)
+        if bars:
+            side = (
+                "left" if bars[0][0] + bars[0][2] / 2 < full.shape[1] / 2 else "right"
+            )
+        if now_hp is not None and (
+            now_hp < HEALTH_FLOOR + 0.05 or now_hp < start_hp - 0.15
+        ):
+            away = "s+d" if side == "left" else "s+a"
+            send(
+                "hold",
+                keys=away,
+                seconds=4.0,
+                why="explore: walk away from the enemy (health)",
+            )
+            if k == 0:
+                cv2.imwrite(str(out / "retreat.jpg"), cv2.resize(full, (640, 360)))
+            return {"outcome": "retreated", "health": now_hp, "attacks": k + 1}
+        losing = now_hp is not None and last is not None and now_hp < last - 0.008
+        last = now_hp if now_hp is not None else last
+        quiet = 0 if (bars or losing) else quiet + 1
+        if quiet >= 4 and ex.normal(full, ref) >= 0.55:
+            return {"outcome": "cleared", "health": now_hp, "attacks": k + 1}
+    return {
+        "outcome": "cleared" if quiet else "still fighting",
+        "health": last,
+        "attacks": 16,
+    }
+
+
 def run(a, cal, send, stream) -> dict:
     t_start = time.perf_counter()
     full = stream.latest()
@@ -81,6 +128,7 @@ def run(a, cal, send, stream) -> dict:
     pos = visited[-1].copy()
     log = a.out / "steps.jsonl"
     stuck, recoveries, ms, given_up = {}, [], [], []
+    fights, last_hp, lost_looks = [], hp0, 0
     way = keys = None
     target, target_dist, target_since, climbs_to_target = None, math.inf, 0.0, 0
     last_think, last_log, why_stop = -1e9, 0.0, "time is up"
@@ -91,11 +139,31 @@ def run(a, cal, send, stream) -> dict:
             now = time.perf_counter() - t_start
             crop = cal.crop(full)
             hp, ok = ex.health(full, cal), ex.normal(full, ref)
+            # an enemy: its red bar in the picture, or health lost since the last look
+            bars = detect.enemy_bars(full)
+            hit = hp is not None and last_hp is not None and hp < last_hp - 0.008
+            last_hp = hp if hp is not None else last_hp
+            if bars or hit:
+                result = fight(cal, send, stream, ref, bars, hp, a.out)
+                fights.append(result)
+                last_hp = result["health"]
+                if result["outcome"] == "retreated":
+                    why_stop = f"retreated from an enemy (health {result['health']})"
+                    break
+                way = keys = None
+                walk.reset()
+                continue
             at = loc.locate(rg.look(crop))
-            if at is None:
+            if (
+                at is None
+            ):  # enemy markers can hide the ground for a moment: lost only after 5 looks in a row
+                lost_looks += 1
                 send("drive", keys=[], seconds=0.1)
-                why_stop = "the minimap could not be matched: lost"
-                break
+                if lost_looks >= 5:
+                    why_stop = "the minimap could not be matched: lost"
+                    break
+                continue
+            lost_looks = 0
             new_cells = cov.walk(pos, at) if np.hypot(*(at - pos)) > 0.3 else 0
             pos = at
             visited.append(pos.copy())
@@ -256,6 +324,8 @@ def run(a, cal, send, stream) -> dict:
     s["new_squares_per_minute"] = round(
         s["new_squares_this_run"] / max(s["minutes"], 1e-6), 1
     )
+    s["fights"] = len(fights)
+    s["fights_won"] = sum(1 for f in fights if f["outcome"] == "cleared")
     return {"stopped": why_stop, "memory": known, "looks": len(ms), **s}
 
 

@@ -22,6 +22,7 @@ def test_only_known_steps_and_short_holds():
         "mouse",
         "move_window",
         "drive",
+        "click",
     }
     assert h.LONGEST_HOLD <= 5
 

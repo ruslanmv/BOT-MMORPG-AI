@@ -80,3 +80,15 @@ def test_one_whole_step_is_judged_the_same_way():
         detect.judge_step(None, 1.5, None, None)["why"]
         == "the minimap could not be read"
     )
+
+
+def test_an_enemy_health_bar_is_found_and_red_scenery_is_not():
+    im = np.full((720, 1280, 3), (90, 140, 60), np.uint8)
+    cv2.rectangle(
+        im, (765, 251), (813, 255), (80, 90, 255), -1
+    )  # the bar of a hilichurl (BGR, hue 0)
+    cv2.circle(im, (300, 400), 40, (60, 60, 230), -1)  # a big red flower: not a bar
+    cv2.rectangle(
+        im, (1100, 300), (1160, 304), (80, 90, 255), -1
+    )  # in the party list at the right edge: HUD
+    assert detect.enemy_bars(im) == [(765, 251, 49, 5)]

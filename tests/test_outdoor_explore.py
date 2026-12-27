@@ -254,3 +254,57 @@ def test_an_error_during_a_run_still_saves_the_memory_and_the_summary(tmp_path):
         and (tmp_path / "mem.npz").exists()
         and (tmp_path / "mem.json").exists()
     )
+
+
+def _fight_setup(healths):
+    import calibrate
+    import drive_explore as de
+
+    pics = []
+    for hp in healths:
+        im = np.full((720, 1280, 3), (90, 140, 60), np.uint8)
+        x1 = 538 + int(204 * hp)
+        cv2.rectangle(
+            im, (538, 669), (x1, 676), (60, 230, 150), -1
+        )  # lime health fill (BGR)
+        pics.append(im)
+    cal = calibrate.Calibration("t", (1280, 720), (113, 82, 67), 100.0, confirmed=True, status={"health": [538 / 1280, 668 / 720, 742 / 1280, 677 / 720]})  # fmt: skip
+
+    class Stream:
+        i = 0
+
+        def latest(self, fresh=True):
+            Stream.i = min(Stream.i + 1, len(pics) - 1)
+            return pics[Stream.i]
+
+    sent = []
+    ref = cv2.cvtColor(
+        pics[0][int(720 * 0.88) : int(720 * 0.97), int(1280 * 0.88) : int(1280 * 0.97)],
+        cv2.COLOR_BGR2GRAY,
+    )
+    return (
+        de,
+        cal,
+        (lambda act, **kw: sent.append((act, kw)) or {"ok": True}),
+        Stream(),
+        ref,
+        sent,
+    )
+
+
+def test_a_fight_ends_when_nothing_more_happens(tmp_path, monkeypatch):
+    import time
+
+    monkeypatch.setattr(time, "sleep", lambda s: None)
+    de, cal, send, stream, ref, sent = _fight_setup([0.6] * 20)
+    r = de.fight(cal, send, stream, ref, [], 0.6, tmp_path)
+    assert r["outcome"] == "cleared" and sum(a == "click" for a, _ in sent) <= 6
+
+
+def test_losing_health_fast_means_walking_away(tmp_path, monkeypatch):
+    import time
+
+    monkeypatch.setattr(time, "sleep", lambda s: None)
+    de, cal, send, stream, ref, sent = _fight_setup([0.6, 0.55, 0.48, 0.42, 0.36])
+    r = de.fight(cal, send, stream, ref, [(900, 300, 50, 5)], 0.6, tmp_path)
+    assert r["outcome"] == "retreated" and any(a == "hold" for a, _ in sent)

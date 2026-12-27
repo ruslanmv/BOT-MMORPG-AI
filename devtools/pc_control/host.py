@@ -28,7 +28,15 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 QUEUE = HERE.parents[1] / ".dev-data" / "pc_control" / "host"
-STEPS = ("screenshot", "key", "hold", "mouse", "move_window", "drive")
+STEPS = (
+    "screenshot",
+    "key",
+    "hold",
+    "mouse",
+    "move_window",
+    "drive",
+    "click",
+)  # click: the attack is a left click
 LONGEST_HOLD = 5.0
 LONGEST_DRIVE = (
     1.5  # "drive" keys are let go by the helper itself unless renewed within this time
