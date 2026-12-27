@@ -156,11 +156,28 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
 
     def walk_away() -> str:
         r = leave.on_map(ex, rg, stream, cal, send, clock, sleep, loc, cov, visited, walls, compass, hud.score,
-                         defend=defend, mine=getattr(a, "level", 0) or 0, reader=reader, book=book, view=view)  # fmt: skip
+                         defend=defend, mine=getattr(a, "level", 0) or 0, reader=reader, book=book, view=view,
+                         hurry=leave.HURRY_S if getattr(a, "teleport", False) else None)  # fmt: skip
         left_alone.append(r)
         with log.open("a") as f:
             f.write(json.dumps({"t": round(clock() - t_start, 1), "walked_away": r}) + "\n")  # fmt: skip
-        return leave.told(r)
+        said = leave.told(r)
+        # running does not help (first night, 2026-12-28: 40 s, from 86 to 43 %): the map, and away
+        if (
+            not r["away"]
+            and getattr(a, "teleport", False)
+            and areas is not None
+            and not any(
+                k in r["why"]
+                for k in ("refused", "another character", "health are gone")
+            )  # fmt: skip
+        ):
+            jump = tp.go(send, stream.latest, tp.load_icons(ICONS), areas, lambda f: hud.score(f) >= 0.55, sleep, stuck=True)  # fmt: skip
+            r["jump"] = jump
+            with log.open("a") as f:
+                f.write(json.dumps({"t": round(clock() - t_start, 1), "teleport": jump, "fled": True}) + "\n")  # fmt: skip
+            said += f"; teleported away (area {jump['area']})" if jump["ok"] else f"; teleport failed: {jump['why']}"  # fmt: skip
+        return said
 
     meetings = getattr(a, "meetings", None)  # pictures of every meeting with an enemy
     tries = getattr(
