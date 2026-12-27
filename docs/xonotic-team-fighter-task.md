@@ -143,3 +143,8 @@ Also reported: deaths, the same seat played by the game's own bot, and all three
 - 2026-12-27 09:50, **the PC**: a small script that only reads JSON crashed (access violation) in 4 of 170 runs with the same input. All four were on processors 4 to 7 or left to Windows, none of 108
   on the others (`devtools/windows_pc/same_answer.py`); the six corrected errors that Windows logged were on the same two cores. 48 later runs on 4 to 7 were clean, so it is rare and not proven.
   The matches and trainings run on processors 16 and up. BIOS from 2024-04.
+- 2026-12-27 13:20, **walking after a far ally, the rule written before any match with it.** In two of four catharsis matches nobody was met, and with perfect eyes an enemy was in view in 1.6% of
+  the pictures of the worst matches. Allies (bots) go where the fights are. New switch `Sharp.FOLLOW`: when nobody is to be fought or hunted and an ally is seen far away (smaller than 0.3 of the
+  picture), it walks towards the farthest one; walls, hunting and fights go first, and shooting rules do not change. Off by default. It is taken only if all of this holds, else it stays off:
+  in 8 practice matches of 3 minutes each, with and without in turns on the same arenas and seeds (seeds 40 to 47, quick answers in both): (1) an enemy in view in more pictures; (2) not fewer kills;
+  (3) at most 5% of the damage on allies; (4) keys let go not more often. Eight matches protect what works, they cannot prove a small gain. The rule for going to the final does not change.

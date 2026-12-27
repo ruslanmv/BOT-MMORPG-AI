@@ -382,3 +382,18 @@ def test_quick_answers_are_only_for_the_player_they_were_measured_with(monkeypat
         play.make(player, {player: "x"}, 1, None, True)
     play.make("cnn", {"cnn": "x"}, 1)
     assert asked == [(False, {}, True), (True, {}, False), (False, {}, False)]
+
+
+def test_with_nobody_to_fight_it_walks_after_a_far_ally_only_when_switched_on():
+    sys.path.insert(0, str(HERE))
+    fr = importlib.import_module("fighter")
+    far = [fr.Seen(True, 0.8, 0.5, 0.1)]
+    off, on = fr.Sharp(1), fr.Sharp(1)
+    on.FOLLOW = True
+    a, plain = on.act(far, 1.0), off.act(far, 1.0)
+    assert a.forward and a.yaw > 0 and not a.fire  # the ally is on the right
+    assert plain.yaw != a.yaw  # without the switch it only looks around now and then
+    near = [fr.Seen(True, 0.8, 0.5, 0.5)]
+    on2 = fr.Sharp(1)
+    on2.FOLLOW = True
+    assert on2.act(near, 1.0).yaw == fr.Sharp(1).act(near, 1.0).yaw
