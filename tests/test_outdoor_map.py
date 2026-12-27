@@ -293,3 +293,15 @@ def test_the_scorer_finds_links_off_the_road_and_against_the_drop():
 def test_wilson_interval_of_16_of_20():
     lo, hi = score.wilson(16, 20)
     assert 0.55 < lo < 0.6 and 0.9 < hi < 0.93
+
+
+def test_a_walking_player_is_found(small_map):
+    """2026-12-27: the agreement check compared positions within 5 pixels, so nobody who walked was ever found."""
+    e, m, _, _ = small_map
+    frames, _, _ = _walk(e, rng=np.random.default_rng(12), hz=5.0)
+    x = mp.Mapper(m, "temporary")
+    x.set_goal(synth._name(e[1]))
+    found = next(
+        (f.t for f in frames if x.step(f)["at"] is not None and x.mode == "route"), None
+    )
+    assert found is not None and found < 3.0

@@ -300,7 +300,7 @@ class Mapper:
             self.agree, self.why = [], "no known route here"
             return None
         if len(guesses) == 1:
-            self.agree.append(guesses[0])
+            self.agree.append((self.t, *guesses[0]))
         else:
             v = view(scene)
             score = []
@@ -310,7 +310,7 @@ class Mapper:
             order = np.argsort(score)[::-1]
             best, second = score[order[0]], score[order[1]]
             if best >= s.view_min and best - second >= s.view_gap:
-                self.agree.append(guesses[order[0]])
+                self.agree.append((self.t, *guesses[order[0]]))
             elif v is None or best < s.view_min:
                 pass  # this picture says nothing: neither for nor against
             names = " or ".join(f"({p.x:.0f},{p.y:.0f}) {lv}" for p, lv in guesses[:3])
@@ -318,8 +318,14 @@ class Mapper:
         self.agree = self.agree[-s.steady :]
         if len(self.agree) < s.steady:
             return None
-        p, lv = self.agree[-1]
-        if any(l2 != lv or np.hypot(*(q.at - p.at)) > s.wobble for q, l2 in self.agree):
+        _, p, lv = self.agree[-1]
+        # the same level, and every step between two pictures no longer than walking allows (2026-12-27: it compared
+        # all pictures with the last one within 5 pixels, so a walking player was never found)
+        steps = zip(self.agree, self.agree[1:])
+        if any(l2 != lv for _, _, l2 in self.agree) or any(
+            np.hypot(*(b.at - a.at)) > s.speed * (tb - ta) + s.wobble
+            for (ta, a, _), (tb, b, _) in steps
+        ):
             self.why = "the last pictures do not agree"
             return None
         self.pose, self.level, self.r, self.mode = p, lv, s.start, "route"
