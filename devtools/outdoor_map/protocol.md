@@ -85,3 +85,13 @@ with the synthetic numbers. **No Genshin Impact recording exists here, so nothin
   are unchanged, pixel for pixel (checked in area 130, all seven groups).
 - **Always reported, for every group:** confident wrong advice (a first advice that is not correct). The protocol scores teleport trials on
   links only; a wrong first advice there is still shown.
+
+## Round 2, after the map gaps were closed (written 2026-12-27, before its areas were opened)
+Round 1 (areas 9001-9010 and 9101-9105) found gaps in the map: 4 of 40 long-fight trials ended with "no walked way". The cause was in the mapper: a
+road that ended less than a step after its last point was never joined to the crossing it had reached. Two changes, nothing else: such a road is
+joined to the known point the player stands on, and a place the player names becomes a point of its own.
+
+- **New areas:** 9201-9210 (the same 40 trials and gates 1-4) and 9301-9305 (the same 40 long-fight trials). Once, after a new freeze.
+- **Extra gate 5:** not one of the 40 long-fight trials of `temporary` may end with "no walked way from here to the goal".
+- Not expected to change: after 8-minute fights at a double in mist it may still be silent. Nothing was done about that.
+- Areas 9001-9010 and 9101-9105 are practice areas from now on.

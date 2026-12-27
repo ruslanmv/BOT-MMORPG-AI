@@ -70,7 +70,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
         full[int(h * 0.88) : int(h * 0.97), int(w * 0.88) : int(w * 0.97)],
         cv2.COLOR_BGR2GRAY,
     )
-    first, hp0 = rg.look(cal.crop(full)), ex.health(full, cal)
+    first, hp0 = rg.look(cal.crop(full)), ex.first_health(stream, cal, full)
     cov, loops, walls, walk = (
         memory.Coverage(),
         memory.Loops(window=10),

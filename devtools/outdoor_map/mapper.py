@@ -31,6 +31,8 @@ class Settings:
     tile: float = 22.0  # a new ground picture after this way
     node: float = 15.0  # a new route point after this way
     join: float = 10.0  # route points this near (same level) are one point
+    closer: float = 3.0  # another known point counts as reached when it is this much nearer than the last one
+    own: float = 3.0  # a named place this far from every point gets its own
     beside: float = 21.0  # the player must be this near a route to get advice
     ahead: float = 36.0  # advice points this far along the way
     steady: int = 5  # pictures in a row must agree on the place
@@ -366,8 +368,18 @@ def extend(m: RouteMap, last, at, level, s: Settings):
     """Go on with the route: a new point, or an old one met again. Links run only the way they were walked."""
     if last is not None:
         x, y, lv = m.nodes[last]
-        if lv == level and math.hypot(x - at[0], y - at[1]) < s.node:
-            return last
+        here = math.hypot(x - at[0], y - at[1])
+        if lv == level and here < s.node:
+            # a road often ends less than one step after its last point: standing on another known point counts as reaching
+            # it (2026-12-27: the way back to such a crossing was never written, "no walked way" in 4 of 40 trials)
+            old = m.near_node(at, level, s.join)
+            if old is None or old == last:
+                return last
+            x, y, _ = m.nodes[old]
+            if math.hypot(x - at[0], y - at[1]) + s.closer > here:
+                return last
+            m.link(last, old)
+            return old
     old = m.near_node(at, level, s.join)
     if old is None:
         m.nodes.append((round(float(at[0]), 1), round(float(at[1]), 1), level))
@@ -456,6 +468,12 @@ def build(frames, events, settings=Settings(), rules=Rules()):
         last = extend(m, last, pose.at, level, s)
         while marks and marks[0]["t"] <= f.t + 1e-6:
             name = marks.pop(0)["name"]
+            # a named place is a point of its own: roads meet there, and every later visit ends on it (2026-12-27: a
+            # crossing between two points was missed by half a pixel, and with it the way back)
+            if m.near_node(pose.at, level, s.own) is None:
+                m.nodes.append((round(pose.x, 1), round(pose.y, 1), level))
+                m.link(last, len(m.nodes) - 1)
+                last = len(m.nodes) - 1
             at = m.near_node(pose.at, level, s.beside)
             m.marks[name] = last if at is None else at
         log.append((pose.x, pose.y, level))

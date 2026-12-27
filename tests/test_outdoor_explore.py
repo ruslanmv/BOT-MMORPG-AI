@@ -434,3 +434,18 @@ def test_a_bar_that_is_not_seen_is_unknown_health_not_zero():
     assert e.health(dark, cal) is None
     cv2.rectangle(dark, (538, 669), (640, 676), (60, 230, 150), -1)
     assert 0.45 < e.health(dark, cal) < 0.55
+
+
+def test_health_that_stays_unreadable_ends_the_walk(monkeypatch):
+    """The bar turns red when little is left, and then it cannot be read: a warning, not "all is fine"."""
+    land = np.full((192, 192, 3), (40, 110, 100), np.uint8)
+    g = _guard(monkeypatch, iter([1.0, None, 1.0, None, None]), iter([1.0] * 9), land)
+    assert [g.judge(None) for _ in range(5)] == [""] * 4 + ["health cannot be read"]
+
+
+def test_the_start_waits_a_moment_for_the_health_bar(monkeypatch):
+    stream = type("Stream", (), {"latest": lambda self: None})()
+    for seen, answer in (([None, None, 0.7], 0.7), ([None] * 6, None), ([0.9], 0.9)):
+        left = iter(seen)
+        monkeypatch.setattr(e, "health", lambda full, cal, left=left: next(left))
+        assert e.first_health(stream, None, None, sleep=lambda s: None) == answer
