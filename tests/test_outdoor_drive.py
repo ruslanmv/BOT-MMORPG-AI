@@ -653,7 +653,7 @@ class Fight(Hunted):
             self.hp = before - self.strong
 
 
-def _fight(tmp_path, monkeypatch, seed, level, mine=20, defend=2, **kw):
+def _fight(tmp_path, monkeypatch, seed, level, mine=20, defend=2, focus=False, **kw):
     w = World(seed)
     foe = Fight(w, **kw)
 
@@ -670,10 +670,10 @@ def _fight(tmp_path, monkeypatch, seed, level, mine=20, defend=2, **kw):
             b[:, : round(200 * foe.hp)] = FULL[0, 0]
         return {"health": b}
 
-    monkeypatch.setattr(de.live.healthbar, "find", lambda full: foe.bars())
+    monkeypatch.setattr(de.live.healthbar, "find", lambda full, *_: foe.bars())
     cal = types.SimpleNamespace(crop=w.crop, boxes=bar, layout=None)
     reader = types.SimpleNamespace(look=lambda *_: None, level=lambda now: level)
-    a = types.SimpleNamespace(memory=None, out=tmp_path, seconds=40, defend=defend, level=mine, reader=reader,
+    a = types.SimpleNamespace(memory=None, out=tmp_path, seconds=40, defend=defend, level=mine, reader=reader, focus=focus,
                               book=tmp_path / "fights.jsonl")  # fmt: skip
     s = de.run(a, cal, w.send, types.SimpleNamespace(latest=latest), clock=lambda: w.t, sleep=w.go)  # fmt: skip
     return w, foe, s
@@ -838,3 +838,18 @@ def test_attacked_she_keeps_moving_while_looking_and_while_the_fighter_comes_in(
     assert s["walked_away"][-1]["fought"]["clicks"] > 0
     print("LONGEST", seed, round(longest[0], 2))
     assert longest[0] <= 0.9
+
+
+@pytest.mark.parametrize("seed", [1, 2, 3])
+def test_with_focus_a_weak_enemy_is_beaten_too(tmp_path, monkeypatch, seed):
+    w, foe, s = _fight(tmp_path, monkeypatch, seed, 14, focus=True)
+    f = s["walked_away"][-1]["fought"]
+    print("FOCUS", seed, f)
+    assert foe.at is None and f["end"] == "nobody left" and f["clicks"] >= 8
+
+
+def test_with_focus_a_strong_enemy_ends_the_fight_in_time(tmp_path, monkeypatch):
+    w, foe, s = _fight(tmp_path, monkeypatch, 1, 14, focus=True, hits=999, strong=0.2)
+    f = s["walked_away"][-1]["fought"]
+    print("FOCUS", f)
+    assert f["end"] in ("too weak", "time is up") and foe.team.get(2, 1) > 0
