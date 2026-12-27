@@ -79,8 +79,10 @@ stopped and the character stood beside the enemy. Now, after a loss of more than
 It ends at once when the health cannot be read, another character came in, or the walking screen does not come back.
 
 **Made-up chases** (one enemy, 60% or 90% as fast as the player, gives up after a while): 20 of 20 on new worlds got away with 80-90%
-health. Standing still, all 10 of 10 lost everything within 15 seconds. **Not tried in Genshin.** Not covered: enemies as fast as the
-player, archers, groups that surround it, and the older step explorer, which still just stops.
+health. Standing still, all 10 of 10 lost everything within 15 seconds. **Not tried in Genshin.** Harder chases
+(`devtools/survival/chases.py`, 6 new worlds each): one enemy as fast as the player 6 of 6 (80-90% health left), two enemies from both
+sides 6 of 6 (60-70%), an archer that stands still 6 of 6 (80%). These enemies give up after a while, as most do near their camp. Not
+covered: enemies that never give up, bigger groups, and the older step explorer, which still just stops.
 
 ### How the PC session records meeting reviews
 
