@@ -368,3 +368,12 @@ def test_every_walk_of_the_explorer_is_watched():
     ]
     assert len(calls) >= 3
     assert all("watch" in {k.arg for k in c.keywords} for c in calls)
+
+
+def test_when_everything_in_sight_is_known_the_target_lies_far_beyond():
+    im = np.full((192, 192, 3), (30, 112, 100), np.uint8)
+    seen = [
+        (x, y) for x in range(-80, 81, 10) for y in range(-80, 81, 10) if x <= 40
+    ]  # all known but the far east
+    t = e.frontier(im, (0, 0), seen)
+    assert t is not None and np.hypot(*t) > 150 and t[0] > 100  # far out, to the east
