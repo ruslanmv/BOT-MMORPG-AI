@@ -308,3 +308,15 @@ def test_losing_health_fast_means_walking_away(tmp_path, monkeypatch):
     de, cal, send, stream, ref, sent = _fight_setup([0.6, 0.55, 0.48, 0.42, 0.36])
     r = de.fight(cal, send, stream, ref, [(900, 300, 50, 5)], 0.6, tmp_path)
     assert r["outcome"] == "retreated" and any(a == "hold" for a, _ in sent)
+
+
+def test_healing_switches_to_the_healer_and_back(monkeypatch):
+    import time
+
+    import drive_explore as de
+
+    monkeypatch.setattr(time, "sleep", lambda s: None)
+    sent = []
+    de.heal(lambda act, **kw: sent.append((act, kw.get("name"))) or {"ok": True}, 4)
+    keys = [n for a, n in sent if a == "key"]
+    assert keys == ["4", "e", "q", "1"]

@@ -35,11 +35,26 @@ RETHINK_S = (
     1.0  # the way is chosen again at most this often, unless something forces it
 )
 DRIVE_S = 1.2  # the helper lets go if not renewed within this time
+HEAL_BELOW = 0.5  # with a healer in the team: heal below this share of health
 HEALTH_FLOOR = 0.3  # below this share of health the explorer always stops (falls add up over runs, 2026-12-27)
 
 
 def keys_for(way: int, cam: int) -> str:
     return ex.WAYS[round(((way - cam) % 360) / 45) * 45 % 360]
+
+
+def heal(send, slot: int, back: int = 1) -> None:
+    """Switch to the team's healer, use the skill and the burst (the burst heals everyone; pressed when not ready it does
+    nothing), and switch back. Measured 2026-12-27 with Barbara in slot 4: Keqing went from 34% to 75% health."""
+    send("drive", keys=[], seconds=0.1)
+    send("key", name=str(slot), why="explore: switch to the healer")
+    time.sleep(1.2)
+    send("key", name="e", why="explore: the healer's skill")
+    time.sleep(1.0)
+    send("key", name="q", why="explore: the healer's burst (heals the team)")
+    time.sleep(3.0)
+    send("key", name=str(back), why="explore: back to the explorer")
+    time.sleep(1.5)
 
 
 def fight(cal, send, stream, ref, bars, hp, out) -> dict:
@@ -128,7 +143,7 @@ def run(a, cal, send, stream) -> dict:
     pos = visited[-1].copy()
     log = a.out / "steps.jsonl"
     stuck, recoveries, ms, given_up = {}, [], [], []
-    fights, last_hp, lost_looks = [], hp0, 0
+    fights, last_hp, lost_looks, heals, last_heal = [], hp0, 0, 0, -1e9
     way = keys = None
     target, target_dist, target_since, climbs_to_target = None, math.inf, 0.0, 0
     last_think, last_log, why_stop = -1e9, 0.0, "time is up"
@@ -173,6 +188,18 @@ def run(a, cal, send, stream) -> dict:
             if keys:
                 walk.add(now, pos, cv2.resize(full, (160, 90)))
             seen = walk.judge()
+            if (
+                getattr(a, "healer", None)
+                and hp is not None
+                and hp < HEAL_BELOW
+                and now - last_heal > 20
+            ):
+                heal(send, a.healer)
+                heals, last_heal = heals + 1, now
+                hp0 = last_hp = ex.health(stream.latest(), cal)
+                way = keys = None
+                walk.reset()
+                continue
             if hp is not None and hp < HEALTH_FLOOR:
                 send("drive", keys=[], seconds=0.1)
                 why_stop = f"health is low ({hp}): heal before exploring on"
@@ -325,6 +352,7 @@ def run(a, cal, send, stream) -> dict:
         s["new_squares_this_run"] / max(s["minutes"], 1e-6), 1
     )
     s["fights"] = len(fights)
+    s["heals"] = heals
     s["fights_won"] = sum(1 for f in fights if f["outcome"] == "cleared")
     return {"stopped": why_stop, "memory": known, "looks": len(ms), **s}
 
@@ -339,6 +367,11 @@ def main(argv=None) -> int:
     ap.add_argument("--seconds", type=float, default=180)
     ap.add_argument("--out", required=True, type=Path)
     ap.add_argument("--memory")
+    ap.add_argument(
+        "--healer",
+        type=int,
+        help="team slot (1-4) of a healer; heals below half health",
+    )
     ap.add_argument("--exe", default="GenshinImpact.exe")
     a = ap.parse_args(argv)
     cal = calibrate.Calibration.load(a.calibration)
