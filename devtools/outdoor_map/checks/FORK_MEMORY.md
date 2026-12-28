@@ -46,3 +46,19 @@ No goal behind a known wall; three walls close together with little new ground m
 The last two also wait longer before they call it a dead end. She leaves the dead end now, but then walks past the untried branch or
 back to the start: on the minimap the branch looks like the cliff beside it. **Not good enough, so it stays off.** Next: at the fork,
 try the ways that are not known as walls one after the other, a short piece each; in the game the wall eyes can say which look open.
+
+## Second try: the side ways (`dead_ends.Probe`, still switched off; worlds 1-8)
+Out of the dead end along her own trail; where the trail turns, first straight on, where another branch would go; the sides only after
+that. Rows: `results/fork-side-ways.jsonl` (B), `results/fork-side-ways-map.jsonl` (C).
+
+| | Today's explorer | B: side ways | C: B, and with a saved map first along the old path to its edge |
+|---|---|---|---|
+| Visit 1: open ground reached | 2 of 8 | 4 of 8 | same code as B |
+| Seconds in the dead end, where it went in | 110-210 | 77-136 | |
+| Visit 2: open ground reached | 2 of 8 | **0 of 8** | 2 of 8 |
+| Visit 2: into the dead end again | 1 of 8 | 0 of 8 | **5 of 8** |
+
+**Not good enough: the first visit is better, the second is not.** The final worlds 101-116 were not used. C is taken out again. What is
+missing is not one more rule for the next step. She keeps places (squares, walls) but no list of branches: "this branch: dead end,
+that branch: not tried, that one: open". Next: save the forks with the map (place, ways, what became of each) and choose the branch first.
+Also: she needs 60 to 90 s in the dead end before she calls it one.

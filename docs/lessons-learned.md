@@ -424,3 +424,8 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
 - **Keep the true ground beside the pictures.** Two labels that looked wrong were right; without the heights they would have been "corrected".
 - **A pass on pictures is not help while walking.** The obstacle eyes passed on Genshin pictures and still made walking worse in the one complete pair (21 climbs against 6). Test the walk too.
 - Recording into memory (`/dev/shm`) saves a full disk, but a restart of the container empties it.
+
+## A warning that comes in time does not have to help (Genshin way eyes, 2026-12-28)
+The picture check "is this way closed?" passed its test (77 % found, 4 % false) and had warned before 51 of 55 climbs in saved runs. In the
+first fair pair she climbed 21 times with it and 6 times without. Saved runs show what a detector says to a walker who ignores it. Whether it
+helps shows only when she listens, with and without, from the same start. So: play pairs early, before building more on top of a detector.
