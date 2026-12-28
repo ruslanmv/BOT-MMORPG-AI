@@ -34,3 +34,15 @@ and choosing the untried branch afterwards. Why, from the step log of world 1:
 - From the code, not yet proven by a run: `edge_score` counts squares behind a known wall as unknown ground, so the dead end looks like
   the best place to go back to.
 World 4, visit 2 ended with "lost": the plain practice ground gives little to match.
+
+## First try at a fix: `dead_ends.py` (switched off; visit 1, worlds 1-8, `results/fork-dead-ends-1.jsonl`)
+No goal behind a known wall; three walls close together with little new ground mean "walk back along the own trail and try something else".
+
+| | Before | First version | Way back costs 0.15 | Way back costs 0.4 |
+|---|---|---|---|---|
+| Open ground reached | 2 of 8 | 3 of 8 | 3 of 8 | 2 of 8 |
+| Seconds in the dead end, where it went in | 110-210 | 50-129 | 83-171 | 83-181 |
+
+The last two also wait longer before they call it a dead end. She leaves the dead end now, but then walks past the untried branch or
+back to the start: on the minimap the branch looks like the cliff beside it. **Not good enough, so it stays off.** Next: at the fork,
+try the ways that are not known as walls one after the other, a short piece each; in the game the wall eyes can say which look open.

@@ -340,9 +340,10 @@ class Trails:
                 self.nbr[i].append((int(j), float(d[j])))
                 self.nbr[int(j)].append((i, float(d[j])))
 
-    def route(self, start, goal_score, blocked=(), wide: float = 9.0) -> list:
+    def route(self, start, goal_score, blocked=(), wide: float = 9.0, per_px: float = 0.0) -> list:  # fmt: skip
         """Points from the nearest trail point to the best goal (``goal_score(point)`` > 0), as map pixels; [] if none. Never
-        over a place in ``blocked``: an old trail that led down a cliff cannot be walked back."""
+        over a place in ``blocked``: an old trail that led down a cliff cannot be walked back. ``per_px``: what a pixel of
+        walking costs, so that the nearest fork with something untried wins over a far place with a little more."""
         from heapq import heappop, heappush
 
         if not len(self.pts):
@@ -359,7 +360,7 @@ class Trails:
                 if d + w < dist.get(j, math.inf):
                     dist[j], back[j] = d + w, i
                     heappush(heap, (d + w, j))
-        best = max(dist, key=lambda i: goal_score(self.pts[i]) if dist[i] > 30 else -1)
+        best = max(dist, key=lambda i: goal_score(self.pts[i]) - per_px * dist[i] if dist[i] > 30 else -math.inf)  # fmt: skip
         if goal_score(self.pts[best]) <= 0 or dist[best] <= 30:
             return []
         path = [best]
@@ -395,11 +396,11 @@ class WayOut:
     def active(self) -> bool:
         return bool(self.points)
 
-    def begin(self, now: float, pos, visited, cov) -> bool:
+    def begin(self, now: float, pos, visited, cov, score=None, per_px: float = 0.0) -> bool:  # fmt: skip
         if self.active or now - self.last_try <= self.AGAIN_S:
             return self.active
         self.last_try = self.since = now
-        self.points = Trails(visited).route(pos, edge_score(cov), self.failed)
+        self.points = Trails(visited).route(pos, score or edge_score(cov), self.failed, per_px=per_px)  # fmt: skip
         self.taken += self.active
         return self.active
 
