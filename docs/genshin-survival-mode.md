@@ -114,6 +114,18 @@ The owner's rule: *with a chance to survive we fight, otherwise escape.* It answ
 as the last resort and 1 got away; hard hitter: 4 of 4 left with 60%. A far stronger **and** faster one still wins. **Nothing of this was tried in Genshin**,
 the level reader has not read one real level yet, and the numbers (sprint, hit rhythm, distances) are guesses until measured.
 
+### First real try (owner, 2026-12-28: "try to fight"); written before it
+1. **Before it, no playing:** 20 enemy levels from saved videos, read by `levels.py` and by a person. None may be read too low (too low makes a
+   strong enemy look weak); "not read" is fine, then it runs. One too low: no try, repair first.
+2. **The try:** `game_explore` with `defend_slot`, `fighter_level`, `healer_slot`, `meetings: true`; at most two runs of 5 minutes, from a statue,
+   health 90 % or more, the owner at the PC. No items, no `--focus`, no `--fight`: starting fights stays locked until the 50 meetings are judged.
+3. **It went well** when it answered at least one attack by its plan and the character was never below 25 % health. Not attacked = nothing shown.
+
+### Judging pages on the PC (the owner liked them): start again any time
+`python devtools/meeting_review/review.py --port 8765` (meetings with enemies), `quick_review.py panels` and `quick_review.py bars`
+([how](../devtools/meeting_review/QUICK_START.md)). The address changes with every start, an old one stops working. The answers must lie in the
+`.dev-data/enemy_eyes` of the checkout that plays: both files, `meeting_reviews.jsonl` and `meeting_reviews_other.jsonl`.
+
 ### How the PC session records meeting reviews
 
 Only the owner or PC session can judge the private evidence. On that PC, compare the local recording with
