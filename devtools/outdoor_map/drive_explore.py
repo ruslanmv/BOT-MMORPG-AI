@@ -142,7 +142,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     pos = visited[-1].copy()
     log = a.out / "steps.jsonl"
     stuck, recoveries, ms, given_up = {}, [], [], []
-    next_jump, jumps = 0.0, []
+    next_jump, jumps, fled_jumps = 0.0, [], []
     cone_rows, last_cone = 0, -1e9
     # an earlier run found hardly anything new here: jump at once, not after another 150 s (once per run)
     known_used_up = areas is not None and areas.area in areas.done
@@ -207,6 +207,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
         ):
             jump = tp.go(send, stream.latest, tp.load_icons(ICONS), areas, lambda f: hud.score(f) >= 0.55, sleep, stuck=True, known=True, **quiet)  # fmt: skip
             r["jump"] = jump
+            fled_jumps.append(jump["why"])
             with log.open("a") as f:
                 f.write(json.dumps({"t": round(clock() - t_start, 1), "teleport": jump, "fled": True}) + "\n")  # fmt: skip
             said += f"; teleported away (area {jump['area']})" if jump["ok"] else f"; teleport failed: {jump['why']}"  # fmt: skip
@@ -839,6 +840,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     s["teleport_tries"] = (
         jumps  # one reason each; pins that were no quiet place are remembered in area.json
     )
+    s["teleports"] = {"tried": len(jumps) + len(fled_jumps), "worked": sum(j == "teleported" for j in jumps + fled_jumps)}  # fmt: skip
     s["camera"] = {
         "forward": forward,
         "turns": turns,

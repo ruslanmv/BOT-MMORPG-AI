@@ -865,6 +865,7 @@ def test_an_enemy_that_cannot_be_outrun_means_teleporting_away(tmp_path, monkeyp
     assert not r["away"] and w.held == (), r
     assert jumps == ([True] if switch else [])
     if switch:
+        assert s["teleports"] == {"tried": 1, "worked": 1}
         assert "teleported away (area 5)" in s["stopped"] and r["seconds"] < 16
 
 
