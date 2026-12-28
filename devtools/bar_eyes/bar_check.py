@@ -1,6 +1,6 @@
 """The PC's own check of the new bar finder, on pictures a person has looked at. Prints numbers only; pictures stay where they are.
 
-    python devtools/bar_eyes/check.py --with-bar .dev-data/enemy_eyes/bar --without .dev-data/enemy_eyes/no-bar
+    python devtools/bar_eyes/bar_check.py --with-bar .dev-data/enemy_eyes/bar --without .dev-data/enemy_eyes/no-bar
 
 Same rule as ``healthbar.py check``: 50 pictures of each kind, a bar found on 80 %, a wrong one on at most 2 %. Both finders are shown; names of the
 missed and the wrong pictures too, and the size of every box in pixels of the picture's own height.
