@@ -1,9 +1,10 @@
 """Do eyes that see closed ways help? The explorer in rocky pretend worlds, 2 pretend minutes each (about 20 s of real time):
 
-    python devtools/outdoor_map/checks/eyes_compare.py none|measured|slow|perfect FIRST END [ROCKS]
+    python devtools/outdoor_map/checks/eyes_compare.py none|measured|slow|perfect|rocks FIRST END [ROCKS]
 
 measured: as good as genshin_way_eyes.pt in its test (2026-12-28): sees 77 % of the closed ways, calls 4 % of the open ones closed.
 slow: the same, and every answer takes 0.128 s, as on the PC with 24 threads. The rocks are not on the small map, as in the game.
+rocks: calls every way closed in half of the places, as in the live run of 2026-12-28 at Windrise (closed share 0.48).
 A wrong answer stays wrong for the same place and way (a picture that fools the eyes once fools them again), so looking twice is no help.
 """
 
@@ -44,6 +45,9 @@ class Eyes:
             real = self.closed(deg)
             key = [int(v) for v in (w.pos[0] // 6, w.pos[1] // 6, (deg % 360) // 45)]
             dice = np.random.default_rng([7, *key]).random()
+            if self.mode == "rocks":  # a whole place looks closed, whichever way
+                bad = np.random.default_rng([9, key[0] // 5, key[1] // 5]).random() < 0.45
+                real = real or bad
             says = real if self.mode == "perfect" else dice < (FOUND if real else FALSE)
             self.right[2 * real + says] += 1
             ways[side] = {"closed": float(says), "says_closed": bool(says)}
