@@ -337,3 +337,10 @@ What each failure changed the same night (branch `fix/teleport-out-of-rocks`, `h
 - **Fleeing chose the closest known place, also when it was used up** (twice Springvale): since d7c32b8 one with new ground left comes first, and in a used-up area without a way out the run ends at once and asks for a statue.
 - **Time was up while an enemy hit her (05:37), and she stood there until the next run: 94 to 77 %.** Since 639a6b4 a run goes on until she is away, 45 s at most.
 - Next, with one Yes from the owner: `--move-map` (branch `feature/move-the-map`, helper version 5) moves the big map to find waypoints further away.
+
+## With the way eyes (2026-12-28, after the night)
+The picture check "is this way closed?" passed its test on Genshin and is trusted by the explorer (`--way-eyes`).
+- `explore-1228084533`: 4 min, 25 new squares = 6.2 a minute, 10 climbs, closed 43 of 180 ways, an answer took 128 ms (24 threads).
+- From the Windrise statue: 5 min, 78 new = 15.6 a minute, 7 climbs, closed 71 of 570 ways. The run without them began at another statue
+  and was stopped: no fair comparison yet.
+- Speed on the PC by threads: 1: 78 ms, 2: 76, 4: 64, 8: 64, 24: 140. It is set to 4 now.
