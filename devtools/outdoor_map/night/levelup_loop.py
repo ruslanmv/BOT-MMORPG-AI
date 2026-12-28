@@ -2,8 +2,8 @@
 
     python devtools/outdoor_map/night/levelup_loop.py [--minutes 30] [--fighter-level 40] [--character Keqing]
 
-Each round: a 2.5-minute explorer run in mode levelup (modes.py: fights one enemy at a time from 5 levels below the fighter, does not
-walk around enemies, picks up items, follows chest markers), then 3 minutes of hunt_small.py LOOKING for enemies (turns the camera to
+Each round: a 1.5-minute explorer run (a hop to new ground) in mode levelup (modes.py: fights one enemy at a time from 5 levels below the fighter, does not
+walk around enemies, picks up items, follows chest markers), then 4 minutes of hunt_small.py (hunting comes first: it follows the red marks, the explorer does not) LOOKING for enemies (turns the camera to
 an enemy bar whose level is read and at most fighter-5, walks there and uses the fighter's combo from combos.json). Healing with
 the healer in slot 4, a Statue of the Seven in a quiet place, teleport away when hurt. Private 1080p60 video of each explorer run
 on F: while it has room.
@@ -11,6 +11,7 @@ Stops for the night on: a character falling, health unreadable twice, the helper
 
 # ruff: noqa: E402, E741  (a loop script: imports follow its path setup)
 import importlib.util
+import json
 import time
 import subprocess
 import sys
@@ -239,7 +240,7 @@ for k in range(1, 200):
             )
             print("Barbara fallen: stop")
             break
-        for key, wait in (("4", 1.4), ("e", 1.4), ("q", 1.4), ("2", 15)):
+        for key, wait in (("4", 1.4), ("e", 1.4), ("q", 1.4), ("1", 15)):
             host.send("key", name=key, why="night: heal between runs with Barbara")
             time.sleep(wait)
         for _ in range(
@@ -260,9 +261,22 @@ for k in range(1, 200):
         time.sleep(60)
         continue
     bad = 0
+    # hunting first (the owner: follow the red marks, go to the enemies); the explorer only hops on when a hunt found nothing
+    host.send("key", name="1", why="levelup: the fighter in front")
+    time.sleep(1.0)
+    first = subprocess.run([PY, "devtools/outdoor_map/night/hunt_small.py", "--minutes", "4", "--max-level", str(A.fighter_level - 5), "--character", A.character, "--combos", ".dev-data/combos.json"], capture_output=True, text=True, timeout=600)  # fmt: skip
+    said = (first.stdout.strip().splitlines() or ["{}"])[-1]
+    print("hunt first:", said[:300], flush=True)
+    post("PC -> bot: levelup hunt (first) round " + str(k) + ": " + said[:300])
+    try:
+        got = json.loads(said)
+    except ValueError:
+        got = {}
+    if got.get("fights") or got.get("marks_followed") or got.get("chests"):
+        continue  # enemies or chests here: keep hunting this place
     j = m.t_game_explore(
         {
-            "seconds": 150,
+            "seconds": 90,
             "mode": "walk",
             "play_mode": "levelup",
             "meetings": True,
@@ -286,7 +300,7 @@ for k in range(1, 200):
                 "--exe",
                 "GenshinImpact.exe",
                 "--seconds",
-                "155",
+                "95",
                 "--out",
                 f"{VID}/{j['job']}.mp4",
                 "--size",
@@ -334,6 +348,10 @@ for k in range(1, 200):
         "far enough" in str(x) for x in (en.get("teleport_tries") or [])
     ):
         bad_end = True  # rule (command center 05:00): a used-up place with no waypoint far enough: statue jump at once
+    host.send(
+        "key", name="1", why="levelup: the fighter in front again"
+    )  # the explorer may leave the healer out
+    time.sleep(1.0)
     hp, bars = look()
     if hp is not None and hp >= 0.7:  # look for more enemies with the combo, 2 minutes
         h = subprocess.run(
@@ -341,7 +359,7 @@ for k in range(1, 200):
                 PY,
                 "devtools/outdoor_map/night/hunt_small.py",
                 "--minutes",
-                "3",
+                "4",
                 "--max-level",
                 str(A.fighter_level - 5),
                 "--character",
