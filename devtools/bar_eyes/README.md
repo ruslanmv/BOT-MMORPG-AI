@@ -41,7 +41,7 @@ different there: the true colour of the bars, a frame or shine on them, red thin
 | Milliseconds a picture (95 of 100) | 40 | 23 | **28** |
 
 Today's 0 % for near bars follows from its limits; the frames were made with exactly such bars, so this is no measure of how often it fails in the game.
-**Next: the PC's own check**, `check.py` (numbers only leave the PC). Until it passes there, `healthbar.find` stays.
+**Next: the PC's own check**, `bar_check.py` (numbers only leave the PC). Until it passes there, `healthbar.find` stays.
 
 **Two corrections, learned after the test:** BOT had meanwhile let `healthbar.find` see long level bars of near enemies (51cbb9d, measured live: 131 x 8 at 720p). On the practice
 frames 1001-1250 that version finds 23 % of the near free bars and 7 % of the covered ones, against 95 and 81 % here, so the new finder is still worth it, but "0 %" is history.

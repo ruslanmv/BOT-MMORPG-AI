@@ -72,7 +72,7 @@ def test_own_health_bar_and_empty_pictures():
 def test_the_check_on_own_pictures(tmp_path, capsys):
     import json
 
-    import check
+    import bar_check as check
 
     for kind in ("bar", "none"):
         (tmp_path / kind).mkdir()
