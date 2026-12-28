@@ -622,3 +622,79 @@ def test_fleeing_goes_to_a_known_place_that_is_not_used_up(tmp_path, monkeypatch
         g = _Game()
         assert t.go(g.send, g.shot, ICONS, a, known=True, **walk)["ok"]
         assert a.area == area
+
+
+class _WideGame(_Game):
+    """A pretend game whose big map is larger than the screen and can be moved, a little less far than asked for."""
+
+    def __init__(self, pins, can_drag=True, slip=0.93):
+        super().__init__()
+        self.pins, self.can_drag, self.slip = np.array(pins, float), can_drag, slip
+        self.at = self.middle = np.zeros(2)
+        self.chosen, self.drags = None, 0
+
+    def send(self, action, **k):
+        if action == "drag":
+            self.drags += 1
+            if self.can_drag and self.state == "map":
+                self.middle = self.middle - self.slip * np.array([k["x2"] - k["x1"], k["y2"] - k["y1"]])  # fmt: skip
+            return {"ok": self.can_drag}
+        if action == "key" and k.get("name") == "m":
+            self.middle = self.at
+        if action == "click":
+            self.chosen = self.middle + np.array([k["x"], k["y"] + 2]) - t.PLAYER
+        r = super().send(action, **k)
+        if action == "key" and k.get("name") == "f" and self.state == "walk":
+            self.at = self.middle = self.chosen
+        return r
+
+    def on_screen(self):
+        p = self.pins - self.middle + t.PLAYER
+        return [tuple(q) for q in p if 0 < q[0] < 1280 and 0 < q[1] < 720]
+
+
+def _wide(tmp_path, monkeypatch, **kw):
+    _patch(monkeypatch)
+    near = [[200.0, 100.0], [-150.0, -200.0], [420.0, -60.0], [300.0, 250.0], [-300.0, 150.0], [500.0, 180.0]]  # fmt: skip
+    g = _WideGame(near + [[900.0, 50.0]], **kw)
+    monkeypatch.setattr(t, "find_waypoints", lambda img, icons: g.on_screen())
+    a = t.Areas(tmp_path / "area.json")
+    a.refused = [
+        list(q) for q in near
+    ]  # like Springvale: every waypoint in reach is no quiet place
+    walk = dict(walking=lambda img: img == "walk", sleep=lambda s: None)
+    return g, a, lambda **k: t.go(g.send, g.shot, ICONS, a, **walk, **k)
+
+
+def test_the_map_is_moved_to_find_a_waypoint_further_away(tmp_path, monkeypatch):
+    g, a, go = _wide(tmp_path, monkeypatch)
+    r = go()
+    assert not r["ok"] and r["why"].startswith(t.NO_WAY) and g.drags == 0
+    r = go(move_map=True)
+    assert r["ok"] and g.drags >= 1 and np.allclose(g.at, [900.0, 50.0], atol=1)
+    assert np.allclose(
+        a.world, g.at, atol=6
+    )  # and she knows where she is, though the map slid less far
+    assert np.allclose(t.Areas(a.path).world, a.world)
+
+
+def test_a_moved_map_with_nothing_new_leaves_her_place_as_it_was(tmp_path, monkeypatch):
+    g, a, go = _wide(tmp_path, monkeypatch)
+    a.refused.append([900.0, 50.0])
+    r = go(move_map=True)
+    assert not r["ok"] and r["walking"] and g.state == "walk"
+    assert a.her is None and np.allclose(a.world, [0.0, 0.0], atol=1)
+    assert np.allclose(t.Areas(a.path).world, [0.0, 0.0], atol=1)
+
+
+def test_a_helper_that_cannot_move_the_map_changes_nothing(tmp_path, monkeypatch):
+    g, a, go = _wide(tmp_path, monkeypatch, can_drag=False)
+    r = go(move_map=True)
+    assert not r["ok"] and r["walking"] and g.state == "walk" and np.allclose(a.world, [0.0, 0.0])  # fmt: skip
+
+
+def test_moved_too_far_to_know_where_nothing_is_clicked(tmp_path, monkeypatch):
+    g, a, go = _wide(tmp_path, monkeypatch, slip=2.2)
+    r = go(move_map=True)
+    assert not any(act == "click" for act, _ in g.sent) or r["ok"] is False
+    assert a.her is None and np.allclose(a.world, [0.0, 0.0], atol=1)

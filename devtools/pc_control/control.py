@@ -390,12 +390,16 @@ def drag(exe: str, x1: float, y1: float, x2: float, y2: float, image_width: int 
     time.sleep(0.05)
     user32.mouse_event(BUTTONS[button][0], 0, 0, 0, 0)
     steps = max(5, int(min(seconds, 3.0) / 0.02))
-    for i in range(1, steps + 1):
-        user32.SetCursorPos(
-            int(a[0] + (b[0] - a[0]) * i / steps), int(a[1] + (b[1] - a[1]) * i / steps)
-        )
-        time.sleep(0.02)
-    user32.mouse_event(BUTTONS[button][1], 0, 0, 0, 0)
+    try:
+        for i in range(1, steps + 1):
+            user32.SetCursorPos(
+                int(a[0] + (b[0] - a[0]) * i / steps),
+                int(a[1] + (b[1] - a[1]) * i / steps),
+            )
+            time.sleep(0.02)
+        time.sleep(0.15)  # stand still before letting go: a map must not slide on
+    finally:  # the button is never left pressed
+        user32.mouse_event(BUTTONS[button][1], 0, 0, 0, 0)
     audit(
         {
             "action": "drag",

@@ -35,6 +35,7 @@ STEPS = (
     "move_window",
     "drive",
     "click",  # the attack is a left click
+    "drag",  # move the big map
 )  # what needs administrator rights, and nothing more
 # Pictures need no administrator: the session takes them itself (``send`` does it). So the helper never writes a file to a
 # place somebody names and never starts another program (ffmpeg) as administrator.
@@ -46,8 +47,8 @@ MOST_TURN = 1800  # mouse counts in one "drive": about 160 degrees
 # One Yes a day (owner, 2026-12-27): the helper stays through quiet times and through new versions of everything else; the explorer runs
 # in the session, not in here. It never loads new code by itself: a program with administrator rights that runs whatever lies in a
 # normal folder would hand those rights to every other program on the PC. So only a new VERSION of this file needs a new Yes.
-# 2: "turn" inside "drive"; 3: stays on, beats, reads the owner's switches again; 4: quick when already in front
-VERSION = 4
+# 2: "turn" inside "drive"; 3: stays on, beats, reads the owner's switches again; 4: quick when already in front; 5: "drag"
+VERSION = 5
 QUIET_S = 12 * 3600
 GONE_S = 15 * 60  # the game's window is gone for so long: leave
 BEAT_S = 5.0
