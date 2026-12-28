@@ -3009,6 +3009,41 @@ def t_game_job(a: dict[str, Any]) -> dict[str, Any]:
 
 
 @tool(
+    "run_watch",
+    "How is the game going, in one line: what='round' (new ground, fights, chests, what cost the most time, better or worse than "
+    "before), 'alarm' (says something only when somebody must act), 'show' with job and problem (at most 25 rows round the worst "
+    "moment). Use this before reading steps, logs or videos: it saves most of the reading. Guide: devtools/run_watch/README.md.",
+    _obj(
+        {
+            "what": {"type": "string", "enum": ["round", "alarm", "show"], "default": "round"},
+            "minutes": {"type": "number", "default": 30},
+            "job": {"type": "string"},
+            "problem": {
+                "type": "string",
+                "enum": ["stuck", "zigzag", "circles", "old_ground", "paused"],
+            },
+        },
+        [],
+    ),
+)
+def t_run_watch(a: dict[str, Any]) -> dict[str, Any]:
+    what = a.get("what") or "round"
+    if what not in ("round", "alarm", "show"):
+        raise ToolError("what: round, alarm or show")
+    cmd = [project_python(), str(REPO / "devtools" / "run_watch" / "watch.py"), what]
+    if what == "show":
+        if a.get("problem") not in ("stuck", "zigzag", "circles", "old_ground", "paused"):  # fmt: skip
+            raise ToolError("show needs job and problem")
+        cmd += [_job_id(a.get("job")), a["problem"]]
+    else:
+        cmd += ["--minutes", str(float(a.get("minutes") or 30))]
+    r = subprocess.run(cmd, cwd=REPO, capture_output=True, text=True, timeout=60)
+    if r.returncode not in (0, 1) or (r.returncode and what != "alarm"):
+        raise ToolError(r.stderr[-400:])
+    return {"says": r.stdout.strip() or "nothing to do"}
+
+
+@tool(
     "game_map",
     "Build the route map from an exploration's minimap recording and return it as a picture: the minimap pieces stitched where "
     "the mapper placed them, the route on top. Stays on this PC.",

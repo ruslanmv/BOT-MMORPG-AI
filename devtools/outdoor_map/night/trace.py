@@ -66,7 +66,7 @@ def issues(rs: list) -> list:
         ):
             later = [x for x in rs[i:] if x["t"] - r["t"] <= timedelta(seconds=40)]
             if not any(
-                x.get("action") == "key" and x.get("name") == "f" for x in later
+                x.get("action") == "key" and x.get("key") == "f" for x in later
             ):
                 found.append(
                     (
@@ -101,7 +101,7 @@ def issues(rs: list) -> list:
             walks = [
                 x
                 for x in near
-                if x.get("action") == "hold" and "w" in (x.get("keys") or [])
+                if x.get("action") in ("hold", "drive") and "w" in (x.get("keys") or [])
             ]
             if len(turns) >= 4 and not walks:
                 found.append(
@@ -115,10 +115,10 @@ def issues(rs: list) -> list:
                     f"no key for {int((r['t'] - rs[i - 1]['t']).total_seconds())} s",
                 )
             )
-        if r.get("action") == "key" and r.get("name") == "4":
+        if r.get("action") == "key" and r.get("key") == "4":
             later = [x for x in rs[i + 1 :] if x["t"] - r["t"] <= timedelta(seconds=30)]
             if not any(
-                x.get("action") == "key" and x.get("name") == "1" for x in later
+                x.get("action") == "key" and x.get("key") == "1" for x in later
             ):
                 found.append(
                     (
@@ -163,7 +163,7 @@ def main(argv=None) -> int:
         counts[k] = counts.get(k, 0) + 1
         if k in want:
             what = (
-                r.get("name")
+                r.get("key")
                 or "+".join(r.get("keys") or [])
                 or (f"dx {r.get('dx')}" if r.get("action") == "mouse" else "")
             )
