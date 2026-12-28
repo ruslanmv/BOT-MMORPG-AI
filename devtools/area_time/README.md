@@ -40,3 +40,14 @@ Areas 1301-1360, 20 minutes each, once. Today's rule against "150 s, 10 a minute
 2. with a jump of 100 s it is still not worse,
 3. it makes at most 3 more jumps an hour: every jump is a risk (one cost three characters on the first night).
 Otherwise today's stays.
+
+## When there are only so many areas to go to (practice, 40 areas, nights of 2 hours; `rules.py --areas N --hours 2`)
+On 2026-12-28 four live runs had no unlocked waypoint in reach. Then every jump goes back to a place already walked in part.
+
+| Areas to go to, an hour | Today, 8 a minute | 10 a minute | None for 90 s only |
+|---|---|---|---|
+| 7 or 8 | 11.2 | 11.1 | 10.9 |
+| 12 or 13 | 12.3 | **12.7** | 11.2 |
+| 20 | 12.1 | **12.7** | 11.1 |
+
+So leaving earlier pays only while there are about 11 or more places an hour to jump to; with fewer it changes nothing, but makes more jumps. **More places to go to (unlocked waypoints in reach) are worth as much as the rule.**

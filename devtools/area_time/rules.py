@@ -85,7 +85,33 @@ def night(areas: Areas, name: str, order, jump: float, seconds: float) -> tuple:
     return squares, moves
 
 
-def play(rows, names, jump=25.0, hours=6.0, nights=400, seed=1) -> dict:
+def scarce(areas: Areas, name: str, order, jump: float, seconds: float) -> tuple:
+    """A night with only the areas of ``order`` to go to: when all were left once she goes round again and walks on where she stopped, under the same rule from there."""
+    leave, t, squares, moves = rule(name), 0.0, 0, 0
+    at = dict.fromkeys(range(len(order)), 0.0)  # how far each area is walked
+    open_ = list(at)
+    while open_ and t < seconds:
+        for i in list(open_):
+            f, end, _ = areas.rows[int(order[i])]
+            own = squares * 60 / t if t > 600 else 8.0
+            begin = at[i]
+            x = begin + STEP
+            here = f[f > begin] - begin  # the rule sees only this visit
+            while x < end and not leave(here, x - begin, own):
+                x += STEP
+            x = min(x, end, begin + seconds - t)
+            squares += int(np.searchsorted(f, x, "right") - np.searchsorted(f, begin, "right"))  # fmt: skip
+            at[i] = x
+            t += x - begin + jump
+            moves += 1
+            if x >= end:
+                open_.remove(i)
+            if t >= seconds:
+                break
+    return squares, moves
+
+
+def play(rows, names, jump=25.0, hours=6.0, nights=400, seed=1, only=0) -> dict:
     """Squares a minute of every rule, and against today's: the mean difference and its 95 % range when the AREAS are drawn anew (few areas, not few nights, are the doubt)."""
     r = np.random.default_rng(seed)
     areas = Areas(rows)
@@ -93,9 +119,9 @@ def play(rows, names, jump=25.0, hours=6.0, nights=400, seed=1) -> dict:
     moves = {k: [] for k in names}
     for _ in range(nights):
         have = r.integers(0, n, n)  # which areas there are in this drawing
-        order = have[r.integers(0, n, 2000)]
+        order = have[r.integers(0, n, only or 2000)]
         for k in names:
-            s, m = night(areas, k, order, jump, hours * 3600)
+            s, m = (scarce if only else night)(areas, k, order, jump, hours * 3600)
             out[k].append(s / hours / 60)
             moves[k].append(m / hours)
     base = np.array(out[TODAY])
@@ -110,10 +136,11 @@ if __name__ == "__main__":
     ap.add_argument("--hours", type=float, default=6.0)
     ap.add_argument("--nights", type=int, default=300)
     ap.add_argument("--only", default="")
+    ap.add_argument("--areas", type=int, default=0, help="so many areas to go to in the whole night; 0: always a fresh one")  # fmt: skip
     a = ap.parse_args()
     rows = [json.loads(x) for x in a.log.read_text().splitlines()]
     names = [TODAY] + [x for x in (a.only.split(",") if a.only else RULES) if x != TODAY]  # fmt: skip
-    table = play(rows, names, a.jump, a.hours, a.nights)
+    table = play(rows, names, a.jump, a.hours, a.nights, only=a.areas)
     print(f"{len(rows)} areas, a jump {a.jump:.0f} s")
     for k, v in sorted(table.items(), key=lambda x: -x[1]["a_minute"]):
         print(f"{k:22}", json.dumps(v))
