@@ -60,16 +60,16 @@ def verdict(done: list) -> dict:
         w, o = (a, b) if a["eyes"] else (b, a)
         arm[True].append(w)
         arm[False].append(o)
-        fewer += w["recoveries"] / w["minutes"] < o["recoveries"] / o["minutes"]
-    out = {"pairs": len(use), "fewer_recoveries_with_eyes": fewer}
+        fewer += w["climbs"] / w["minutes"] < o["climbs"] / o["minutes"]
+    out = {"pairs": len(use), "fewer_climbs_with_eyes": fewer}
     for name, eyes in (("with", True), ("without", False)):
         m = sum(r["minutes"] for r in arm[eyes])
-        out[name] = {"minutes": round(m, 1), "recoveries": sum(r["recoveries"] for r in arm[eyes]), "new": sum(r["new"] for r in arm[eyes])}  # fmt: skip
-        out[name] |= {"recoveries_per_min": round(out[name]["recoveries"] / m, 2), "new_per_min": round(out[name]["new"] / m, 1)} if m else {}  # fmt: skip
+        out[name] = {"minutes": round(m, 1), "climbs": sum(r["climbs"] for r in arm[eyes]), "new": sum(r["new"] for r in arm[eyes])}  # fmt: skip
+        out[name] |= {"climbs_per_min": round(out[name]["climbs"] / m, 2), "new_per_min": round(out[name]["new"] / m, 1)} if m else {}  # fmt: skip
         out[name]["ended_early"] = [r["stopped"] for r in done if r["eyes"] is eyes and r["minutes"] < LONG_ENOUGH]  # fmt: skip
     if len(use) == PAIRS:
         w, o = out["with"], out["without"]
-        out["eyes_stay_on"] = fewer >= 5 and w["recoveries_per_min"] <= 0.75 * o["recoveries_per_min"] and w["new_per_min"] >= 0.9 * o["new_per_min"]  # fmt: skip
+        out["eyes_stay_on"] = fewer >= 5 and w["climbs_per_min"] <= 0.75 * o["climbs_per_min"] and w["new_per_min"] >= 0.9 * o["new_per_min"]  # fmt: skip
     return out
 
 
@@ -97,7 +97,7 @@ def play(folder: Path, weights: Path, memory: Path, options: list, start=subproc
         raise SystemExit(f"no summary: see {d / 'log.txt'}")
     if now["eyes"] and (end.get("way_eyes") or {}).get("only_watching") is not False:
         raise SystemExit("the eyes were not trusted in this run (passed.json missing here?): it does not count")  # fmt: skip
-    row = now | {"run": k, "minutes": end["minutes"], "recoveries": end["recoveries"], "new": end["new_squares_this_run"], "stopped": end["stopped"], "way_eyes": end.get("way_eyes")}  # fmt: skip
+    row = now | {"run": k, "minutes": end["minutes"], "climbs": end["climbs"], "new": end["new_squares_this_run"], "stopped": end["stopped"], "way_eyes": end.get("way_eyes")}  # fmt: skip
     with (folder / "runs.jsonl").open("a") as f:
         f.write(json.dumps(row) + "\n")
     return row

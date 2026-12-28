@@ -20,7 +20,7 @@ def _play(tmp_path, climbs, minutes=lambda k: 5.0, trusted=True):
         eyes, at = "--way-eyes" in cmd, Path(cmd[cmd.index("--memory") + 1])
         seen.append((eyes, (at.parent / "main.json").read_text()))
         (at.parent / "main.json").write_text("changed by this run")
-        stdout.write("noise\n" + json.dumps({"stopped": "time is up", "minutes": minutes(len(seen)), "recoveries": climbs(eyes), "new_squares_this_run": 40, "way_eyes": {"only_watching": not trusted} if eyes else None}) + "\n")  # fmt: skip
+        stdout.write("noise\n" + json.dumps({"stopped": "time is up", "minutes": minutes(len(seen)), "climbs": climbs(eyes), "new_squares_this_run": 40, "way_eyes": {"only_watching": not trusted} if eyes else None}) + "\n")  # fmt: skip
 
     while w.coming(w.rows(tmp_path / "p")):
         w.play(tmp_path / "p", tmp_path / "e.pt", mem / "main", ["--exe", "x"], start)
@@ -31,7 +31,7 @@ def test_twelve_runs_same_map_and_fewer_climbs_pass(tmp_path):
     seen, v = _play(tmp_path, lambda eyes: 4 if eyes else 10)
     assert len(seen) == 12 and sum(e for e, _ in seen) == 6
     assert {m for _, m in seen} == {"old"}  # no run knows what another one found
-    assert v["eyes_stay_on"] is True and v["fewer_recoveries_with_eyes"] == 6
+    assert v["eyes_stay_on"] is True and v["fewer_climbs_with_eyes"] == 6
     assert (tmp_path / "memory" / "main.json").read_text() == "old"
 
 

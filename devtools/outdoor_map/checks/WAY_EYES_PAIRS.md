@@ -7,7 +7,7 @@ The owner said yes to about an hour of it. `way_eyes_pairs.py` holds the order a
   run finds, the second does not know.
 - Everything else is the same: walking, meetings, healer, no teleport. No code changes between the first and the last run.
 - A pair counts when both runs last 3 minutes. A pair that does not is played again, two repeats at most; early ends are listed for both.
-- **The eyes stay on** when all of this is true: fewer recoveries a minute in at least 5 of the 6 pairs; in all at least a quarter
+- **The eyes stay on** when all of this is true: fewer climbs a minute in at least 5 of the 6 pairs; in all at least a quarter
   fewer; and at least 90 % of the new squares a minute. Otherwise they stay an option.
-- "Recoveries" also counts moments when the small map could not be read, in both kinds of run; that hides a part of the difference.
+- Counted are `climbs`, not `recoveries`: those also count moments when the small map could not be read. (Changed before the first run.)
 - Honest limits: 5 of 6 happens by chance about one time in nine. Three places are not the whole map.
