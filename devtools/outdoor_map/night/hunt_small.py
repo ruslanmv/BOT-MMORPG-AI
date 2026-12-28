@@ -1,349 +1,185 @@
-"""Hunt small, low-level enemies on the owner's word (2026-12-28: "continue fighting with all mobs, small ones, start with low
-level"). Not the explorer's automatic fighting, which stays behind its checks; this loop is watched from the PC session.
+"""Fight small, low-level enemies close by, on the owner's word (2026-12-28: "continue fighting with all mobs, small ones, start
+with low level"). A watched loop: the owner is at the PC. The explorer's own fighting stays behind its checks.
 
-    python devtools/outdoor_map/night/hunt_small.py --minutes 10 --max-level 20 --out .dev-data/hunt
+    python devtools/outdoor_map/night/hunt_small.py --max-level 20 --out .dev-data/hunt
 
-Each round: look around in 8 camera steps for red enemy bars; read the level over each bar (RapidOCR in .dev-data/venv-ocr,
-absolute path); attack only a bar whose level was READ and is <= --max-level, and only when at most two bars are in sight.
-Turn towards it, step closer, attack (clicks, skill E). Leave when health < 50 %, more than two bars, or 25 s without the bar
-shrinking; then heal with the healer (slot 4) if her bar is there. Every fight is a line in fights.jsonl (level, health
-before/after, seconds, won/left). Single player only.
-
-Level-up additions (the owner, 2026-12-28): "when there is the red triangle follow the mobs", "don't forget the drop", "the chest is
-always an important priority". So each look also checks, in this order: the chest marker (walk to it, open the chest with F), the red
-mark of an enemy that noticed her but is out of sight (attack_warning/mobs.py: turn that way and walk), then bars as before. After a
-won fight she walks to where the enemy was and presses F on the panels that may be pressed: only kinds whose check has passed
-(prompts.py checked.json: items, chests); talking, cooking, statues and everything else are never pressed.
+It looks around once or twice from where she stands and never walks on by itself (a blind step can end at a cliff or in water):
+``game_explore`` brings her to the next place. It attacks only when one or two bars are in sight and the level over EACH was read
+twice, equal and not above --max-level. Every click needs a readable health bar in the same picture: menus, dialogs and shops hide
+it, so nothing is pressed there. It leaves below half health, with more than two enemies, when health is unreadable three times,
+after 25 s without progress or 60 s in all. "won" means: nobody in sight on three looks while her health is readable.
+Every fight is a line in fights.jsonl. Nothing is picked up. Single player only.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
-import math
-import re
 import subprocess
 import sys
 import time
 from pathlib import Path
 
-import cv2
-import numpy as np
-
 ROOT = Path(__file__).resolve().parents[3]
 sys.path[:0] = [
     str(ROOT / "devtools" / d)
-    for d in ("outdoor_map", "enemy_eyes", "pc_control", "survival", "attack_warning")
+    for d in ("outdoor_map", "enemy_eyes", "pc_control", "survival")
 ]
-import calibrate  # noqa: E402
-import chest_marker as cm  # noqa: E402
-import detect  # noqa: E402
-import mobs  # noqa: E402
-import prompts as pr  # noqa: E402
-import explore_live as e  # noqa: E402
-import healthbar  # noqa: E402
-import host  # noqa: E402
-import levels as lv  # noqa: E402
-
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import combos  # noqa: E402
-
-OCR = ROOT / ".dev-data" / "venv-ocr" / "Scripts" / "python.exe"
-READ = "import sys,cv2,numpy as np;from rapidocr_onnxruntime import RapidOCR;im=cv2.imdecode(np.frombuffer(sys.stdin.buffer.read(),np.uint8),1);r,_=RapidOCR(intra_op_num_threads=1)(cv2.resize(im,None,fx=3,fy=3,interpolation=cv2.INTER_CUBIC));print(' '.join(t for _,t,s in (r or []) if float(s)>0.5))"  # fmt: skip
+MOST, FLOOR, START, WORST = 2, 0.5, 0.6, 0.25
+NO_PROGRESS_S, LONGEST_S, STEPS = 25.0, 60.0, 12
 
 
-def shot(tmp: Path):
-    host.send("screenshot", out=str(tmp), width=1920)
-    return cv2.imread(str(tmp))
+class Hunt:
+    """``look() -> (picture, health or None, bars)``; ``read(picture, bar) -> level or None``; ``send`` as in pc_control/host.py."""
 
+    def __init__(self, look, read, send, max_level, clock=time.time, sleep=time.sleep, fighter=1, healer=4):  # fmt: skip
+        self.look, self.read, self.send_raw = look, read, send
+        self.max_level, self.clock, self.sleep = max_level, clock, sleep
+        self.fighter, self.healer = fighter, healer
+        self.seen = {"looks": 0, "too_high": 0, "unread": 0, "too_many": 0, "fights": 0}
 
-# One reader that stays running: starting RapidOCR anew for each bar took seconds and she stood still meanwhile (the owner saw it).
-SERVE = "import sys,struct,cv2,numpy as np;from rapidocr_onnxruntime import RapidOCR;o=RapidOCR(intra_op_num_threads=1);i,w=sys.stdin.buffer,sys.stdout\nwhile True:\n h=i.read(4)\n if len(h)<4: break\n im=cv2.imdecode(np.frombuffer(i.read(struct.unpack('<I',h)[0]),np.uint8),1);r,_=o(cv2.resize(im,None,fx=3,fy=3,interpolation=cv2.INTER_CUBIC));w.write(' '.join(t for _,t,s in (r or []) if float(s)>0.5).replace(chr(10),' ')+chr(10));w.flush()"  # fmt: skip
-_reader = None
+    def send(self, action, **args) -> None:
+        r = self.send_raw(action, **args)
+        if isinstance(r, dict) and r.get("ok") is False:
+            raise RuntimeError(f"the helper refused: {r.get('error')}")
 
-
-def _read_text(png: bytes) -> str:
-    global _reader
-    if _reader is None or _reader.poll() is not None:
-        _reader = subprocess.Popen([str(OCR.resolve()), "-c", SERVE], stdin=subprocess.PIPE, stdout=subprocess.PIPE)  # fmt: skip
-    _reader.stdin.write(len(png).to_bytes(4, "little") + png)
-    _reader.stdin.flush()
-    return _reader.stdout.readline().decode(errors="replace").strip()
-
-
-def level(full, bar):
-    c = lv.crop(full, bar)
-    if c is None or c.size == 0 or not OCR.exists():
-        return None
-    ok, png = cv2.imencode(".png", c)
-    try:
-        return lv.parse(_read_text(png.tobytes()))
-    except Exception:
+    def health(self, looks=3):
+        """None: not readable three times in a row, so this is not the walking screen."""
+        for _ in range(looks):
+            hp = self.look()[1]
+            if hp is not None:
+                return hp
+            self.sleep(0.5)
         return None
 
-
-KINDS_DIR = ROOT / ".dev-data" / "game_sessions" / "prompt_kinds"
-COUNTS_PER_DEGREE = 11.5
-CHEST_SURE = 0.8  # live it scores 0.81-0.94 (the explorer asks 0.9 and loses it every other look); the party list is masked
-
-
-def turn(degrees: float, why: str) -> None:
-    host.send(
-        "mouse",
-        dx=int(max(-1800, min(1800, degrees * COUNTS_PER_DEGREE))),
-        dy=0,
-        why=why,
-    )
-
-
-def first_mark(marks):
-    """Of several red marks the one closest to straight ahead: that enemy first, the next one after it (the owner: one by one)."""
-    return min(marks, key=lambda m: abs(m[0])) if marks else None
-
-
-def choose(read, max_level):
-    """(target, go nearer to this one) for the bars and their levels in sight. One enemy that is too strong forbids the fight with
-    its weak friend, because both would join in; with an unread one beside a weak one she fights the weak one only when it is nearer
-    (the wider bar), else she goes nearer to read the other."""
-    if any(v is not None and v > max_level for _, v in read):
-        return None, None
-    wide = sorted(read, key=lambda r: r[0][0] - r[0][2])
-    if not wide:
-        return None, None
-    bar, lvl = wide[0]
-    return ((bar, lvl), None) if lvl is not None else (None, bar)
-
-
-def press_panels(tmp, kinds, press, seen, tries: int = 6) -> int:
-    """F on each panel in front whose kind may be pressed (its check passed); stops at the first other panel."""
-    n = 0
-    for _ in range(tries):
-        full = shot(tmp)
-        prompt = detect.f_prompt(full)
-        if prompt is None:
-            break
-        kind = pr.take(detect.prompt_kind(detect.prompt_crop(full, prompt), kinds))
-        if kind not in press:
-            seen["not_pressed"] += 1
-            break
-        host.send("key", name="f", why=f"levelup: pick up ({kind})")
-        seen["picked_" + kind] = seen.get("picked_" + kind, 0) + 1
-        n += 1
-        time.sleep(0.7)
-    return n
-
-
-def loot(tmp, kinds, press, seen) -> None:
-    """After a won fight: to where the enemy was, then the drops (two short looks around)."""
-    host.send("hold", keys=["w"], seconds=1.0, why="levelup: to the drops")
-    for _ in range(3):
-        if not press_panels(tmp, kinds, press, seen):
-            host.send(
-                "hold", keys=["w"], seconds=0.5, why="levelup: look for more drops"
-            )
-            turn(45, "levelup: look for drops")
-
-
-def chest_arrow(full, at):
-    """Degrees of the small white arrow beside the chest marker (0 = up/ahead, 90 = right, 180 = behind), or None when there is
-    none. The game shows that arrow when the chest is out of sight; the marker's own place then says little."""
-    g = cv2.cvtColor(cv2.resize(full, (1280, 720)), cv2.COLOR_BGR2HSV)
-    x, y = int(at[0]), int(at[1])
-    box = g[max(0, y - 40) : y + 40, max(0, x - 40) : x + 40]
-    white = (box[..., 2] > 200) & (box[..., 1] < 60)
-    yy, xx = np.nonzero(white)
-    cx, cy = x - max(0, x - 40), y - max(0, y - 40)
-    keep = (np.abs(xx - cx) > 17) | (
-        np.abs(yy - cy) > 17
-    )  # the marker itself is about 28 x 26
-    if keep.sum() < 8:
-        return None
-    dx, dy = xx[keep].mean() - cx, yy[keep].mean() - cy
-    return float(math.degrees(math.atan2(dx, -dy)))
-
-
-def chest_metres(full, at):
-    """The distance the game writes under the chest marker ("52m"), read with the running reader; None when unreadable."""
-    k = full.shape[1] / 1280
-    x, y = at[0], at[1]
-    crop = full[
-        int((y + 10) * k) : int((y + 34) * k), int((x - 40) * k) : int((x + 40) * k)
-    ]
-    if crop.size == 0 or not OCR.exists():
-        return None
-    ok, png = cv2.imencode(".png", crop)
-    try:
-        m = re.search(r"(\d+)\s*m", _read_text(png.tobytes()))
-        return int(m.group(1)) if m else None
-    except Exception:
-        return None
-
-
-def to_chest(tmp, cal, icon, kinds, press, seen, seconds: float = 90, hud=None) -> bool:
-    """Run to the chest marker (it may be missed for up to 3 looks), then open the chest. The distance under the marker tells
-    whether she gets nearer; if not, she is stuck: a jump, then a step round to the side. True when something was pressed."""
-    end, missed, best, still, side = time.time() + seconds, 0, None, 0, 1
-    while time.time() < end:
-        full = shot(tmp)
-        if (e.health(full, cal) or 0) < 0.6:
-            return False  # low health first
-        if (
-            hud is not None and hud.score(full) < 0.55
-        ):  # climbing on the way: let go, the main loop turns her away
-            host.send("drive", keys=[], seconds=0.1)
-            host.send(
-                "key",
-                name="x",
-                why="levelup: let go of the wall (on the way to a chest)",
-            )
-            seen["climbs_left"] = seen.get("climbs_left", 0) + 1
-            return False
-        if press_panels(tmp, kinds, press, seen):
-            seen["chests"] += 1
-            return True
-        m = cm.find(full, icon, sure=CHEST_SURE)
-        if m is None:
-            missed += 1
-            if missed > 3:
+    def heal(self) -> bool:
+        for k, wait in ((str(self.healer), 1.3), ("e", 1.3), ("q", 1.3), (str(self.fighter), 14)):  # fmt: skip
+            if self.health() is None:
                 return False
-            host.send(
-                "hold", keys=["w"], seconds=0.6, why="levelup: on towards the chest"
-            )
-            continue
-        missed = 0
-        d = chest_metres(full, m)
-        if d is not None and (best is None or d < best - 1):
-            best, still = d, 0
-        elif (
-            d is not None
-        ):  # only a distance that did not shrink says stuck; the game often shows none (marker with an arrow)
-            still += 1
-        arrow = chest_arrow(full, m)
-        turn(
-            arrow if arrow is not None else cm.bearing(m[0], m[1]),
-            "levelup: turn to the chest marker",
-        )
-        if still >= 2:  # not nearer: stuck on a rock or a bush
-            host.send(
-                "hold",
-                keys=["w", "space"],
-                seconds=0.8,
-                why="levelup: jump towards the chest (stuck)",
-            )
-            if still >= 3:
-                host.send(
-                    "hold",
-                    keys=["a" if side > 0 else "d", "w"],
-                    seconds=1.2,
-                    why="levelup: round the obstacle to the chest",
-                )
-                side, still = -side, 1
-            continue
-        near = d is not None and d <= 6
-        host.send(
-            "hold",
-            keys=["w"] if near else ["w", "shift"],
-            seconds=0.6 if near else 1.6,
-            why=f"levelup: run to the chest ({d} m)",
-        )
-    return False
+            self.send("key", name=k, why="hunt: heal with the healer")
+            self.sleep(wait)
+        return (self.health() or 0) >= START
 
+    def target(self):
+        """(bar, level) of one or two weak enemies: every bar in sight read twice with the same answer, else None."""
+        self.seen["looks"] += 1
+        _, hp, bars = self.look()
+        if hp is None or not bars:
+            return None
+        if len(bars) > MOST:
+            self.seen["too_many"] += 1
+            return None
+        rounds = []
+        for _ in range(2):
+            full, hp, bars = self.look()
+            if hp is None or not 0 < len(bars) <= MOST:
+                return None
+            rounds.append([self.read(full, b) for b in sorted(bars)])
+        if None in rounds[0] + rounds[1] or rounds[0] != rounds[1]:
+            self.seen["unread"] += 1
+            return None
+        if max(rounds[0]) > self.max_level:
+            self.seen["too_high"] += 1
+            return None
+        near = min(range(len(bars)), key=lambda i: abs(sum(sorted(bars)[i][::2]) / 2 - 0.5))  # fmt: skip
+        return sorted(bars)[near], rounds[0][near]
 
-def heal(slot: int, back: int) -> None:
-    for k, w in ((str(slot), 1.3), ("e", 1.3), ("q", 1.3), (str(back), 14)):
-        host.send("key", name=k, why="hunt: heal with the healer")
-        time.sleep(w)
-
-
-HIGH = 0.33  # an enemy whose bar is this high on the screen stands above her (a watchtower, a rock): out of a sword's reach
-
-
-def fight(tmp, cal, bar, lvl, back, log, combo=None, ranged=0) -> dict:
-    t0, full = time.time(), shot(tmp)
-    hp0 = e.health(full, cal)
-    best, last_drop, why = bar[2] - bar[0], time.time(), "won"
-    blind, widest, hit = 0, bar[2] - bar[0], False
-    high = bool(ranged) and (bar[1] + bar[3]) / 2 < HIGH
-    if high:  # the owner: up there, the character with the long-range attack (Barbara's water bullets aim by themselves)
-        host.send(
-            "key",
-            name=str(ranged),
-            why=f"hunt: a level {lvl} enemy up high: the ranged character",
-        )
-        time.sleep(1.0)
-    if combo is None:
-        host.send("key", name="e", why=f"hunt: skill on a level {lvl} enemy")
-    while True:
-        bx = (bar[0] + bar[2]) / 2 * 1280
-        host.send(
-            "mouse", dx=int((bx - 640) * 0.9), dy=0, why="hunt: turn to the enemy"
-        )
-        # go to the enemy, don't wait for it (the owner): long steps while no hit lands, short ones once it does
-        far = (
-            time.time() - last_drop > 2.5 and not high
-        )  # up high: stay and shoot, climbing a tower helps nothing
-        if not high:  # up high: no steps, shoot from here
-            host.send(
-                "hold",
-                keys=["w", "shift"] if far else ["w"],
-                seconds=1.0 if far else 0.35,
-                why="hunt: run to the enemy" if far else "hunt: step closer",
-            )
-        for k in (
-            ["click"] * 5
-            if high
-            else combo.next_keys(time.time())
-            if combo
-            else ["click"] * 4
-        ):
-            if k == "click":
-                host.send(
-                    "click",
-                    x=640,
-                    y=400,
-                    image_width=1280,
-                    why="hunt: ranged attack up high" if high else "hunt: attack",
-                )
+    def fight(self, bar, level) -> dict:
+        t0 = last = self.clock()
+        hp = lowest = before = self.health()
+        size, away, blind, steps, clicks = bar[2] - bar[0], 0, 0, 0, 0
+        if hp is None:
+            return self._end(level, before, None, None, t0, 0, "left: health unreadable")  # fmt: skip
+        self.send("key", name="e", why=f"hunt: skill on a level {level} enemy")
+        while True:
+            _, hp, bars = self.look()
+            now = self.clock()
+            blind = blind + 1 if hp is None else 0
+            lowest = lowest if hp is None else min(lowest, hp)
+            if blind >= 3:
+                why = "left: health unreadable"
+            elif hp is not None and hp < FLOOR:
+                why = "left: health below half"
+            elif len(bars) > MOST:
+                why = "left: more than two enemies"
+            elif now - last > NO_PROGRESS_S:
+                why = "left: 25 s without progress"
+            elif now - t0 > LONGEST_S:
+                why = "left: 60 s are over"
+            elif hp is None:
+                self.sleep(0.4)  # nothing is pressed on a screen without her health bar
+                continue
+            elif not bars:
+                away += 1
+                if away < 3:
+                    self.sleep(0.6)
+                    continue
+                why = "won"
             else:
-                host.send(
-                    "key", name=k, why=f"hunt: combo key {k} on a level {lvl} enemy"
-                )
-            time.sleep(0.35)
-        full = shot(tmp)
-        hp = e.health(full, cal)
-        bars = healthbar.find(cv2.resize(full, (1280, 720)))
-        blind = blind + 1 if hp is None else 0
-        widest = max([widest] + [b[2] - b[0] for b in bars])
-        hit = hit or any(b[2] - b[0] < 0.8 * widest for b in bars) and len(bars) == 1
-        if hp is not None and hp < 0.5:
-            why = "left: health below half"
-        elif blind >= 2:
-            why = "left: health cannot be read"
-        elif len(bars) > 2:
-            why = "left: more than two enemies"
-        elif not bars:
-            why = "won"
-        elif time.time() - last_drop > 25:
-            why = "left: 25 s without progress"
-        else:
-            near = min(
-                bars, key=lambda b: abs((b[0] + b[2]) / 2 - (bar[0] + bar[2]) / 2)
-            )
-            if near[2] - near[0] < best - 0.002:
-                best, last_drop = near[2] - near[0], time.time()
-            bar = near
-            continue
-        break
-    if why.startswith("left") and not high:
-        host.send("hold", keys=["s", "shift"], seconds=3, why="hunt: get away")
-    if high:
-        why += " (ranged, up high)"
-        host.send("key", name=str(back), why="hunt: the fighter in front again")
-    row = {"level": lvl, "health_before": hp0, "health_after": e.health(shot(tmp), cal), "seconds": round(time.time() - t0, 1), "end": why, "hit_seen": hit}  # fmt: skip  (won without hit_seen: beaten at once, or only out of sight)
-    with log.open("a") as f:
-        f.write(json.dumps(row) + "\n")
-    print(json.dumps(row), flush=True)
-    return row
+                away, x = 0, sum(bar[::2]) / 2
+                bar = min(bars, key=lambda b: abs(sum(b[::2]) / 2 - x))
+                if bar[2] - bar[0] < size - 0.002:
+                    size, last = bar[2] - bar[0], now
+                x = sum(bar[::2]) / 2 * 1280
+                self.send("mouse", dx=int((x - 640) * 0.9), dy=0, why="hunt: turn to the enemy")  # fmt: skip
+                if steps < STEPS:
+                    steps += 1
+                    self.send("hold", keys=["w"], seconds=0.35, why="hunt: step closer")
+                for _ in range(2):
+                    if self.look()[1] is None:
+                        break
+                    self.send("click", x=640, y=400, image_width=1280, why="hunt: attack")  # fmt: skip
+                    clicks += 1
+                    self.sleep(0.35)
+                continue
+            break
+        if why.startswith("left") and blind == 0:
+            self.send("hold", keys=["s", "shift"], seconds=3, why="hunt: get away")
+        return self._end(level, before, self.health(), lowest, t0, clicks, why)
+
+    def _end(self, level, before, after, lowest, t0, clicks, why) -> dict:
+        return {"level": level, "health_before": before, "health_after": after, "lowest": lowest,
+                "seconds": round(self.clock() - t0, 1), "clicks": clicks, "end": why}  # fmt: skip
+
+    def run(self, minutes: float, log=lambda row: None) -> dict:
+        end, empty, lost, why = self.clock() + 60 * minutes, 0, 0, "time is up"
+        while self.clock() < end:
+            hp = self.health()
+            if hp is None:
+                why = "health unreadable: not the walking screen"
+                break
+            if hp < START and not self.heal():
+                why = "health stays low"
+                break
+            found = None
+            for _ in range(8):
+                found = self.target()
+                if found:
+                    break
+                if self.look()[1] is not None:
+                    self.send("mouse", dx=500, dy=0, why="hunt: look around")
+                self.sleep(0.4)
+            if not found:
+                empty += 1
+                if empty == 2:
+                    why = "nobody weak enough in sight: game_explore brings her on"
+                    break
+                continue
+            empty = 0
+            self.seen["fights"] += 1
+            row = self.fight(*found)
+            log(row)
+            lost = 0 if row["end"] == "won" else lost + 1
+            if lost == 2:
+                why = "two fights in a row not won"
+                break
+            if row["health_after"] is None or (row["lowest"] or 0) < WORST:
+                why = "stopped after this fight: " + row["end"]
+                break
+        return self.seen | {"stopped": why}
+
+
+READ = "import sys,cv2,numpy as np;from rapidocr_onnxruntime import RapidOCR;im=cv2.imdecode(np.frombuffer(sys.stdin.buffer.read(),np.uint8),1);r,_=RapidOCR(intra_op_num_threads=1)(cv2.resize(im,None,fx=3,fy=3,interpolation=cv2.INTER_CUBIC));print(' '.join(t for _,t,s in (r or []) if float(s)>=0.8))"  # fmt: skip
 
 
 def main(argv=None) -> int:
@@ -352,192 +188,55 @@ def main(argv=None) -> int:
     ap.add_argument("--max-level", type=int, default=20)
     ap.add_argument("--healer", type=int, default=4)
     ap.add_argument("--fighter", type=int, default=1)
-    ap.add_argument(
-        "--ranged",
-        type=int,
-        default=4,
-        help="slot of a ranged character for enemies up high (Barbara); 0 = skip them",
-    )
     ap.add_argument("--out", type=Path, default=ROOT / ".dev-data" / "hunt")
-    ap.add_argument(
-        "--character",
-        default="Keqing",
-        help="the fighter's name, for her combo (combos.json)",
-    )
-    ap.add_argument("--combos", type=Path, default=ROOT / ".dev-data" / "combos.json")
     a = ap.parse_args(argv)
+    import cv2
+
+    import calibrate
+    import explore_live as e
+    import healthbar
+    import host
+    import levels as lv
+
     a.out.mkdir(parents=True, exist_ok=True)
     cal = calibrate.Calibration.load(
         ROOT / ".dev-data" / "game_sessions" / "calibration.json"
     )
-    tmp, log, end = (
-        a.out / "now.png",
-        a.out / "fights.jsonl",
-        time.time() + 60 * a.minutes,
-    )
-    rows = (
-        json.loads(a.combos.read_text(encoding="utf-8"))["characters"]
-        if a.combos.exists()
-        else {}
-    )
-    combo = combos.Combo(rows[a.character]) if a.character in rows else None
-    seen = {"looks": 0, "bars": 0, "too_high": 0, "unread": 0, "fights": 0, "marks_followed": 0, "chest_markers": 0, "chests": 0, "not_pressed": 0}  # fmt: skip
-    kinds = detect.load_kinds(KINDS_DIR)
-    press = pr.checked(
-        KINDS_DIR, kinds
-    )  # what may be pressed: kinds whose check has passed
-    icon = cm.load(ROOT / ".dev-data" / "game_sessions" / "map_icons")
-    host.send("key", name=str(a.fighter), why="hunt: the fighter in front")
-    empty = 0
-    marks_rest, mark_row = 0.0, 0
-    # the walking screen's skill corner (explore_live.Hud): not like it twice in a row = climbing or swimming (the owner:
-    # "avoid climbing walls without sense, you will kill the character"); measured live: walking 1.0, climbing 0.48
-    first = shot(tmp)
-    hud = e.Hud(e.Hud.corner(first)) if e.Hud.corner(first).std() >= 5 else None
-    not_walking = 0
-    while time.time() < end:
-        hp = e.health(shot(tmp), cal)
-        if hp is None or hp < 0.6:
-            heal(a.healer, a.fighter)
-            if (e.health(shot(tmp), cal) or 0) < 0.5:
-                print("health stays low: stop", flush=True)
-                break
-        if hud is not None:
-            look_now = shot(tmp)
-            if hud.score(look_now) < 0.55:
-                not_walking += 1
-                if (
-                    not_walking >= 2
-                ):  # climbing (or swimming): let go at once, turn round and go elsewhere
-                    host.send("drive", keys=[], seconds=0.1)
-                    for _ in range(3):
-                        host.send(
-                            "key",
-                            name="x",
-                            why="levelup: let go of the wall (climbing)",
-                        )
-                        time.sleep(0.8)
-                    time.sleep(1.5)
-                    turn(160, "levelup: away from the wall")
-                    host.send(
-                        "hold",
-                        keys=["w", "shift"],
-                        seconds=2.0,
-                        why="levelup: run away from the wall",
-                    )
-                    seen["climbs_left"] = seen.get("climbs_left", 0) + 1
-                    not_walking = 0
-                    continue
-                host.send(
-                    "drive", keys=[], seconds=0.1
-                )  # stand still for one more look
-                time.sleep(0.4)
-                continue
-            not_walking = 0
-            hud.learn(look_now)
-        if press and press_panels(
-            tmp, kinds, press, seen
-        ):  # auto-loot on every look (the owner: always, in every mode)
-            continue
-        target, closer = None, None
-        full = shot(tmp)
-        seen["looks"] += 1
-        bars = healthbar.find(cv2.resize(full, (1280, 720)))
-        seen["bars"] += len(bars)
-        if 0 < len(bars) <= 2:
-            read = [(b, level(full, b)) for b in bars]
-            seen["unread"] += sum(v is None for _, v in read)
-            seen["too_high"] += sum(v is not None and v > a.max_level for _, v in read)
-            target, closer = choose(read, a.max_level)
-        if (
-            not target
-            and icon is not None
-            and "chest" in press
-            and cm.find(full, icon, sure=CHEST_SURE)
-        ):
-            seen["chest_markers"] += 1  # the chest first (the owner)
-            to_chest(tmp, cal, icon, kinds, press, seen, hud=hud)
-            continue
-        if not target and not bars and time.time() >= marks_rest:
-            marks = mobs.find(full)
-            if marks:
-                # an enemy noticed her and is close. Its bar may be below half, which the bar finder does not see, so attack
-                # first: normal attacks aim at the nearest enemy by themselves. Then turn half way to the mark and run a little.
-                seen["marks_followed"] += 1
-                mark_row += 1
-                for k in combo.next_keys(time.time()) if combo else ["click"] * 4:
-                    if k == "click":
-                        host.send(
-                            "click",
-                            x=640,
-                            y=400,
-                            image_width=1280,
-                            why="levelup: attack the enemy near (auto-aim)",
-                        )
-                    else:
-                        host.send(
-                            "key",
-                            name=k,
-                            why=f"levelup: combo key {k} on the enemy near",
-                        )
-                    time.sleep(0.3)
-                if (
-                    mark_row >= 4
-                ):  # four marks without a fight: they lead nowhere now; 15 s of running on instead
-                    marks_rest, mark_row = time.time() + 15, 0
-                    seen["marks_rested"] = seen.get("marks_rested", 0) + 1
-                    continue
-                turn(first_mark(marks)[0] / 2, "levelup: turn to the red mark")
-                host.send(
-                    "hold",
-                    keys=["w", "shift"],
-                    seconds=0.6,
-                    why="levelup: run to the enemy",
-                )
-                continue
-        if not target and closer is not None:
-            turn(
-                ((closer[0] + closer[2]) / 2 * 1280 - 640) * 0.9 / COUNTS_PER_DEGREE,
-                "levelup: turn to an enemy too far to read",
-            )
-            host.send(
-                "hold",
-                keys=["w", "shift"],
-                seconds=1.0,
-                why="levelup: run nearer to read its level",
-            )
-            continue
-        if not target and bars:  # too strong or too many: the other way
-            turn(150, "levelup: away from enemies too strong or too many")
-            host.send(
-                "hold",
-                keys=["w", "shift"],
-                seconds=2.0,
-                why="levelup: run away from them",
-            )
-            continue
-        if not target:
-            # nothing here: no blind running into walls (the owner). After a few empty looks the hunt ends and the explorer,
-            # which walks by the map (roads, water, remembered walls), takes her somewhere new.
-            empty += 1
-            if empty >= 4:
-                seen["ended"] = "nothing near: back to the explorer"
-                break
-            host.send(
-                "hold",
-                keys=["w"],
-                seconds=0.6,
-                why="levelup: a short step, looking for enemies",
-            )
-            continue
-        empty = 0
-        if target:
-            seen["fights"] += 1
-            mark_row = 0
-            row = fight(tmp, cal, target[0], target[1], a.fighter, log, combo, a.ranged)
-            if row["end"] == "won" and press:
-                loot(tmp, kinds, press, seen)
-    print(json.dumps(seen), flush=True)
+    tmp, log, ocr = a.out / "now.png", a.out / "fights.jsonl", lv.python()
+    if ocr is None:
+        ap.error("no level reader (.dev-data/venv-ocr): no fights")
+
+    def look():
+        tmp.unlink(missing_ok=True)  # a failed picture must not show the last one
+        host.send("screenshot", out=str(tmp), width=1920)
+        full = cv2.imread(str(tmp))
+        if full is None:
+            return None, None, []
+        return full, e.health(full, cal), healthbar.find(cv2.resize(full, (1280, 720)))
+
+    def read(full, bar):
+        c = lv.crop(full, bar)
+        if c is None or c.size == 0:
+            return None
+        png = cv2.imencode(".png", c)[1].tobytes()
+        try:
+            r = subprocess.run([str(ocr.resolve()), "-c", READ], input=png, capture_output=True, timeout=30)  # fmt: skip
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+        return lv.parse(r.stdout.decode(errors="replace").strip())
+
+    def keep(row):
+        with log.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(row) + "\n")
+        print(json.dumps(row), flush=True)
+
+    h = Hunt(look, read, host.send, a.max_level, fighter=a.fighter, healer=a.healer)
+    if h.health() is None:
+        print(json.dumps({"stopped": "health unreadable: not the walking screen"}))
+        return 1
+    h.send("key", name=str(a.fighter), why="hunt: the fighter in front")
+    time.sleep(1.3)
+    print(json.dumps(h.run(a.minutes, keep)), flush=True)
     return 0
 
 
