@@ -57,3 +57,41 @@ def test_ground_that_rushes_up_is_up():
     move = f.movement(pics, np.arange(4) * 0.1)
     assert np.median(move[2, : f.TILES]) == pytest.approx(2 / 90 / 0.1, abs=0.08)
     assert abs(np.median(move[2, f.TILES : -1])) < 0.05
+
+
+def test_the_night_s_videos_from_find_to_count(tmp_path, monkeypatch, capsys):
+    import json
+    import shutil
+
+    if not shutil.which("ffmpeg"):
+        pytest.skip("no ffmpeg")
+    import cv2
+    import videos as v
+
+    clips, out = tmp_path / "clips", tmp_path / ".dev-data" / "night"
+    clips.mkdir()
+    w = cv2.VideoWriter(str(clips / "a.mp4"), cv2.VideoWriter_fourcc(*"mp4v"), 30, (640, 360))  # fmt: skip
+    for i in range(180):
+        w.write(np.full((360, 640, 3), i, np.uint8))
+    w.release()
+    (clips / "broken.mp4").write_bytes(b"no video")
+    assert len(v.small(clips / "a.mp4")) == pytest.approx(60, abs=1)
+    monkeypatch.setattr(v.f, "load", lambda _: (None, {"limit": 0.5}))
+    monkeypatch.setattr(v.f, "say", lambda m, move: np.isin(np.arange(len(move)), [30, 31, 32, 33]) * 0.9)  # fmt: skip
+    go = ["find", "--weights", "x", "--videos", str(clips), "--out", str(out)]
+    v.main(go)
+    v.main(go)  # the second time nothing is read again
+    assert [r["from"] for r in v.rows(out)] == [3.0]
+    pic = cv2.imread(str(out / "strips" / "0001.jpg"))
+    assert pic.shape == (180, 1920, 3)
+    assert np.diff([pic[90, 160 + 320 * k].mean() for k in range(6)]).min() > 3  # in time order  # fmt: skip
+    v.main(["sheet", "--out", str(out)])
+    assert (out / "page_01.jpg").exists()
+    capsys.readouterr()
+    v.main(["mark", "--out", str(out), "edge", "1"])
+    r = json.loads(capsys.readouterr().out)
+    assert (r["videos"], r["unreadable"], r["finds"], r["were"]) == (2, 1, 1, {"edge": 1})  # fmt: skip
+    with pytest.raises(SystemExit):
+        v.main(["mark", "--out", str(out), "edge", "9"])
+    with pytest.raises(SystemExit):
+        v.main(["count", "--out", str(tmp_path / "public")])
