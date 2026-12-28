@@ -53,6 +53,8 @@ The owner asked for this on 2026-12-27, so that no two sessions build the same t
 | **Treasure Compass: the game marks the nearest chest on the map** ([why first](../devtools/chest_eyes/README.md)) | PC looks, Studio finds the mark, BOT presses the key | proposed 2026-12-27; first question: does the mark show on the minimap? | - |
 | Chest pointer (the game's arrow): save examples | PC | proposed: 20 whole screens with the arrow, 20 without | stays on the PC |
 | Chest pointer: find it on the screen, compass way | Studio | waits for the examples' numbers | - |
+| **Never fall to death: see the edge, be careful there, open the glider, remember** (owner, 2026-12-28) | Studio eyes and tests, BOT wiring, PC pictures | started: practice pictures with true drops are being recorded; rule written | [`devtools/edge_eyes/`](../devtools/edge_eyes/README.md) |
+| **Roads from the start**: how the real roads are, and is she stuck less on them | Studio, PC runs one script | `measure.py` ready and tested, waits for the PC's numbers; the change comes after them | [`devtools/roads_first/`](../devtools/roads_first/measure.py) |
 | **Paths, fighting on the way and loot, for any MMORPG** (owner, 2026-12-28): what exists, one loop, what a new game needs | Studio | analysis done; proposed first step: follow roads from the start, not only when boxed in | [analysis](paths-fight-loot-any-mmorpg.md) |
 | Tree and plant detector, picking up | Studio | later, after the chest detector | - |
 | Caves with the maze memory | BOT | later | - |

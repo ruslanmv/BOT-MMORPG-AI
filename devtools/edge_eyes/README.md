@@ -1,0 +1,24 @@
+# Never fall to death: the edge of a mountain or a rock (owner, 2026-12-28)
+
+"Once the character is close to the edge of a mountain or rock, develop a mechanism that avoids falling down, if it knows that it can fall and die."
+
+The small map shows no heights, so no single sign is enough. Four layers, each works alone:
+
+| # | Layer | How | State |
+|---|---|---|---|
+| 1 | **See the edge before the step** | from the picture: does the ground fall away on the way left, ahead, right? Trained where the truth is known (Luanti land), then on the game | this folder; recording started |
+| 2 | **Careful near an edge** | an edge that way: this way is closed, like a wall; no sprint, no jump, no step sideways or backwards near it, short steps; in a fight or fleeing too | BOT, after 1 has passed |
+| 3 | **Falling already: open the glider** | the picture runs upwards and the small map stands still: jump key once, check for the gliding keys, steer to known ground, land | needs pictures of a fall and of gliding (PC); fits any game with a glider, else skip |
+| 4 | **Remember** | where she fell, or lost health with no enemy near: that spot and that way are closed for ever, kept with the map | easy, BOT's `memory.py` |
+
+**In Genshin** falling costs a share of the whole health that grows with height and speed; the glider or water prevents it ([wiki](https://genshin-impact.fandom.com/wiki/Fall_Damage)).
+
+**A danger in today's program, to be checked:** whenever the walking keys are not seen, `drive_explore.py` presses X ("let go"). High on a wall, X makes her fall, and nobody looks how high she is. Low on a rock it is right.
+Proposed: X only within the first seconds of a climb (she cannot be high yet; how fast she climbs must be measured), later climb down with S, or X and at once layer 3.
+
+## Rule for layer 1, written before training (2026-12-28)
+Worlds: training 66001-66040, choosing 66041-66050, **test 66101-66112, once**. An edge = the ground falls 5 metres or more within 2 metres. Counted for each of the three ways; edges 6 to 9 metres away are neither right nor wrong.
+1. At least 80 % of the edges within 6 metres are found, and at least 90 % of those within 3 metres.
+2. At most 10 % false alarms on ways without an edge.
+3. Clearly better than a guess that never looks at the picture.
+A pass means: it works in Luanti, seen through her own eyes. Genshin looks from behind the character: there it only watches until a check on the PC's own pictures has passed. Forests are rare in the training (the height under leaves is not used).

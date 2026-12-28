@@ -1,0 +1,138 @@
+"""Pictures at the edges of real drops in Luanti's free land, labelled from the height of the ground (dev only, no Genshin).
+
+    python devtools/edge_eyes/luanti_edges.py --seeds 66001-66040 --out .dev-data/edge-eyes/luanti --display :83
+
+For every picture and for the three ways 45 degrees left, ahead, 45 degrees right: after how many metres does the ground fall away DROP metres or more (0: not within FAR)?
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / "luanti_wood"))
+
+DROP, FAR = 5.0, 9.0  # metres: a fall that hurts in Luanti; how far is looked
+WAYS = (-45, 0, 45)
+DOWN = 0.3
+R = 48
+
+
+def edge(high, x: float, z: float, way: float) -> tuple:
+    """Walk that way over the height map from (x, z), indices of ``high[z, x]``, NaN = unknown. Returns ("edge", metres), ("wall", metres) or ("open", 0)."""
+    dx, dz = -math.sin(way), math.cos(way)
+    n = high.shape[0]
+
+    def at(s):
+        i, j = int(round(x + dx * s)), int(round(z + dz * s))
+        return high[j, i] if 0 <= i < n and 0 <= j < n else math.nan
+
+    here = at(0)
+    for s in np.arange(0.5, FAR + 0.01, 0.5):
+        h = at(s)
+        if math.isnan(h):
+            return "unknown", float(s)
+        if h - here > 1.01:  # she cannot step up two blocks
+            return "wall", float(s)
+        # what is lost within the next two metres counts together: two steps of three metres are a fall too
+        low = min((v for v in (at(s), at(s + 0.5), at(s + 1.0)) if not math.isnan(v)), default=h)  # fmt: skip
+        if here - low >= DROP:
+            return "edge", float(s)
+        here = h
+    return "open", 0.0
+
+
+def views(high, dice, each: int) -> list:
+    """``each`` places with an edge ahead or beside, and as many without: (x, z, yaw, [three ways])."""
+    n, with_, without = high.shape[0], [], []
+    for _ in range(60000):
+        x, z = (int(v) for v in dice.integers(12, n - 12, 2))
+        if math.isnan(high[z, x]) or len(without) >= each and len(with_) >= each:
+            if len(without) >= each and len(with_) >= each:
+                break
+            continue
+        yaw = float(dice.uniform(0, 2 * math.pi))
+        # the yaw grows to the left: 45 degrees to the right is yaw - 45
+        got = [edge(high, x, z, yaw - math.radians(w)) for w in WAYS]
+        if any(k == "unknown" for k, _ in got):
+            continue
+        pile = with_ if any(k == "edge" for k, _ in got) else without
+        if len(pile) < each and not any(abs(x - q[0]) + abs(z - q[1]) < 2 for q in pile):  # fmt: skip
+            pile.append((x, z, yaw, got))
+    return with_ + without
+
+
+def main() -> None:
+    from game import Game
+
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--seeds", required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--display", default=":83")
+    ap.add_argument("--places", type=int, default=2)
+    ap.add_argument("--each", type=int, default=25)
+    a = ap.parse_args()
+    lo, hi = map(int, (a.seeds + "-" + a.seeds).split("-")[:2])
+    for seed in range(lo, hi + 1):
+        out = Path(a.out) / str(seed)
+        if (out / "done.json").exists():
+            continue
+        if out.exists():
+            raise SystemExit(f"{out} is half finished: look why, then remove it")
+        out.mkdir(parents=True)
+        t, dice, rows, left = time.time(), np.random.default_rng(seed), [], a.places
+        with tempfile.TemporaryDirectory(prefix="edges-") as tmp:
+            with Game(tmp, seed, display=a.display, port=30000 + int(a.display[1:])) as g:  # fmt: skip
+                g.cmd("hold", item="")
+                for _ in range(14):
+                    if not left:
+                        break
+                    cx, cz = (int(v) for v in dice.integers(-900, 900, 2))
+                    h = np.array(g.cmd("surface", x=cx, z=cz, r=R, timeout=150)["heights"], float)  # fmt: skip
+                    high = h.reshape(2 * R + 1, 2 * R + 1)
+                    water = high == -1004
+                    high = np.where(high < -900, np.nan, high)
+                    todo = views(np.where(water, 0.0, high), dice, a.each)  # the sea lies at about 0  # fmt: skip
+                    if sum(any(k == "edge" for k, _ in v[3]) for v in todo) < 5:
+                        continue  # flat land
+                    left -= 1
+                    for x, z, yaw, got in todo:
+                        if water[z, x]:
+                            continue
+                        if not g.cmd("place", x=cx - R + x, y=float(high[z, x]) + 0.51, z=cz - R + z, yaw=yaw, pitch=DOWN)["ok"]:  # fmt: skip
+                            continue
+                        g.cmd("time", tod=float(dice.uniform(0.3, 0.7)))
+                        time.sleep(1.5 if not rows or rows[-1]["place"] != left else 0.45)  # fmt: skip
+                        s = g.cmd("state")
+                        if abs(s["y"] - high[z, x] - 0.5) > 0.6:
+                            continue  # slid or fell
+                        shot = g.shot()[..., ::-1]
+                        for _ in range(
+                            6
+                        ):  # the land there is still being drawn: one plain colour
+                            if shot[: shot.shape[0] * 3 // 4].std() >= 18:
+                                break
+                            time.sleep(0.5)
+                            shot = g.shot()[..., ::-1]
+                        else:
+                            continue
+                        name = f"{len(rows):04d}.jpg"
+                        cv2.imwrite(str(out / name), cv2.resize(shot, (320, 180), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 92])  # fmt: skip
+                        rows.append({"file": name, "place": left, "ways": got})
+        (out / "views.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+        n = {"world": seed, "pictures": len(rows), "edges": sum(k == "edge" for r in rows for k, _ in r["ways"]), "seconds": round(time.time() - t)}  # fmt: skip
+        (out / "done.json").write_text(json.dumps(n))
+        print(json.dumps(n), flush=True)
+
+
+if __name__ == "__main__":
+    main()
