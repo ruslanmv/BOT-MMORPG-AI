@@ -70,3 +70,9 @@ The rule stays. Why: the alarm limit was aimed at 8 % on only ten choosing world
 **What a false alarm is, looked at on the choosing worlds:** in 52 % of them ground 5 metres or more lower lies within 6 metres and 20 degrees beside that way (in quiet ways: 4 %). So about half are near misses and would only make her walk a little wider.
 
 **Second attempt, written before it is recorded:** training also with 66151-66180, choosing with 66041-66050 and 66181-66190, limit aimed at **7 %**, again three nets. **New test worlds 66201-66216, once, same rule.** They are played only if the twenty choosing worlds show at least 83 % and 92 % at that limit. The worlds 66101-66112 are used up.
+
+## Second attempt: the test was not played (2026-12-28)
+110 training worlds, three nets, twenty choosing worlds, 7 % false alarms: 84.1 % within 6 metres, **89.8 % within 3 metres**. The condition was 83 % and 92 %, so the worlds 66201-66216 stay unseen. More worlds of the same kind did not help any more.
+**Tried next, on the choosing worlds only:** the frozen depth model (Depth-Anything-V2-Small, Apache-2.0) with a small trained head. Alone 77 % and 84 %; mixed with the three nets at best 84.6 % and 90.4 % (share 0.3), at 7 % false alarms. No real gain, not used.
+**Layer 1 stops here in Luanti: not passed.** More made-up practice is not the way now; what is missing is pictures from other games. Weights of the second attempt: sha256 `94608a90a76a0f889a830445d7bfcf71f6c1daee90683bef66f598e9ab09a5ef` (private backup). Next: the Veloren question above.
+A warning from the same family: the obstacle eyes, also trained in Luanti only, did not help in the game (one complete pair on the PC, 2026-12-28: 21 climbs with them, 6 without; BOT keeps them off).
