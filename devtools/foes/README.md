@@ -35,6 +35,8 @@ Bar and mark together (what Genshin can have now): enemies known at least 75 % o
 How often each way misses and errs comes from real finds where we have them (bar, mark), for the network from Xonotic (68 %). **Everything else is made up**: how enemies walk, when a bar shows, how long false
 marks stay. So it tests how they are joined, not how well she sees in Genshin. Practice, minutes 1-40: 90 % against 24 %, wrong 2.9 s a minute.
 
+**Result, once: passed** ([numbers](../../docs/foes-results/test-1.json)): known 90 % of the time against 24 % with the bar alone, a wrong one 2.4 s a minute; with a network as well 94 % and 2.8 s.
+
 ## Into the explorer (BOT wires it in, the PC checks it)
 1. **Watch only.** `foes = Foes("genshin")` at the start, `foes.look(now, full, cam, health)` where `healthbar.find(full)` is called today, and write `near(t, hints=True)` with `by` and `way` to the log. Nothing acts on it.
 2. The PC looks at 50 of the logged marks and, if at most 1 in 20 is wrong, writes `.dev-data/enemy_eyes/marks_checked.json` with `{"pass": true, "seen": 50, "wrong": n}`.
