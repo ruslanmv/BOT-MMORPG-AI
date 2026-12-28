@@ -535,7 +535,7 @@ def _step_run(tmp_path, monkeypatch, w, latest, cal) -> dict:
     return json.loads(said[-1])
 
 
-def _hunted(tmp_path, monkeypatch, seed, steps=False, meetings=None, **kw):
+def _hunted(tmp_path, monkeypatch, seed, steps=False, meetings=None, more=None, **kw):
     w = World(seed)
     foe = Hunted(w, **kw)
 
@@ -555,7 +555,15 @@ def _hunted(tmp_path, monkeypatch, seed, steps=False, meetings=None, **kw):
     cal = types.SimpleNamespace(crop=w.crop, boxes=bar, layout=None)
     if steps:
         return w, foe, _step_run(tmp_path, monkeypatch, w, latest, cal)
-    a = types.SimpleNamespace(memory=None, out=tmp_path, seconds=40, meetings=meetings)
+    a = types.SimpleNamespace(
+        **{
+            "memory": None,
+            "out": tmp_path,
+            "seconds": 40,
+            "meetings": meetings,
+            **(more or {}),
+        }
+    )
     s = de.run(a, cal, w.send, types.SimpleNamespace(latest=latest), clock=lambda: w.t, sleep=w.go)  # fmt: skip
     return w, foe, s
 
@@ -817,6 +825,66 @@ def test_faint_marks_are_only_looked_for_when_asked(tmp_path, monkeypatch):
     asked.clear()
     _run(tmp_path / "b", 1, 4, faint_marks=True)
     assert asked and all(asked)
+
+
+@pytest.mark.parametrize("switch", [True, False])
+def test_no_way_out_of_the_rocks_jumps_away_once(tmp_path, monkeypatch, switch):
+    """First night run, 2026-12-28: boxed in by rocks from the start, and the next run would begin on the same spot."""
+    jumps = []
+
+    def go(send, shot, icons, areas, walking, sleep, stuck=False):
+        jumps.append(stuck)
+        areas.moved([-300.0, 250.0])
+        return {"ok": True, "why": "teleported", "walking": True, "area": areas.area}
+
+    monkeypatch.setattr(de.tp, "go", go)
+    mem = tmp_path / "memory" / "main"
+    mem.parent.mkdir()
+    w, s = _run(tmp_path, 1, 60, memory=str(mem), teleport=switch, hurt=range(3, 999))
+    assert w.held == ()
+    if switch:
+        assert jumps == [True] and s["stopped"].startswith("teleported to a new area")
+    else:
+        assert not jumps and "could not leave the rocks" in s["stopped"]
+
+
+@pytest.mark.parametrize("switch", [True, False])
+def test_an_enemy_that_cannot_be_outrun_means_teleporting_away(tmp_path, monkeypatch, switch):  # fmt: skip
+    """First night, 2026-12-28: it followed her for 40 seconds and took more than half of her health."""
+    jumps = []
+
+    def go(send, shot, icons, areas, walking, sleep, stuck=False):
+        jumps.append(stuck)
+        return {"ok": True, "why": "teleported", "walking": True, "area": 5}
+
+    monkeypatch.setattr(de.tp, "go", go)
+    mem = tmp_path / "memory" / "main"
+    mem.parent.mkdir()
+    w, foe, s = _hunted(tmp_path, monkeypatch, 2, speed=2.5, leash=1e9, more={"memory": str(mem), "teleport": switch})  # fmt: skip
+    r = s["walked_away"][-1]
+    assert not r["away"] and w.held == (), r
+    assert jumps == ([True] if switch else [])
+    if switch:
+        assert "teleported away (area 5)" in s["stopped"] and r["seconds"] < 16
+
+
+@pytest.mark.parametrize("every,jumped", [(16, True), (250, False)])
+def test_climbing_again_and_again_means_another_place(tmp_path, monkeypatch, every, jumped):  # fmt: skip
+    """First night, 2026-12-28: 17 climbs in 2.6 minutes, each one left, and only 9 new squares."""
+    jumps = []
+
+    def go(send, shot, icons, areas, walking, sleep, stuck=False):
+        jumps.append(stuck)
+        return {"ok": True, "why": "teleported", "walking": True, "area": 5}
+
+    monkeypatch.setattr(de.tp, "go", go)
+    mem = tmp_path / "memory" / "main"
+    mem.parent.mkdir()
+    climbing = {k + i for k in range(10, 4000, every) for i in range(3)}
+    w, s = _run(tmp_path, 1, 90, memory=str(mem), teleport=True, hurt=climbing)
+    print("CLIMBS", every, s["recoveries"], s["stopped"])
+    assert bool(jumps) == jumped and w.held == ()
+    assert s["stopped"].startswith("teleported to a new area") == jumped
 
 
 @pytest.mark.parametrize("seed", [1, 2, 3])

@@ -295,7 +295,7 @@ def test_it_never_runs_into_water(tmp_path, reviewed):
     assert ways and not {"180", "135"} & set(ways)
 
 
-@pytest.mark.parametrize("second", [None, 0.25, 0.32, 0.5, 0.8])
+@pytest.mark.parametrize("second", [None, 0.25, 0.32, 0.7, 0.8])
 def test_healer_rechecks_the_fresh_bar_before_switching(tmp_path, second):
     g = Game(tmp_path, health=0.4, healer=4)
     g.go(picture(), 1)
@@ -455,3 +455,30 @@ def test_an_enemy_out_of_reach_is_left_alone_and_teaches_nothing(tmp_path, revie
     )
     assert g.go(im, 60) == sv.AVOID  # not again at once
     assert g.go(im, 80) == sv.FIGHT  # after a while it may try again
+
+
+def test_hurt_but_not_in_danger_heals_once_a_minute(tmp_path):
+    """First night, 2026-12-28: whole runs with 54 to 60 % health and never a heal."""
+    g = Game(tmp_path, health=0.6, healer=4)
+    g.go(picture(), 1)
+    assert g.live.may_heal(0.6, g.t) and not g.live.may_heal(0.75, g.t)
+    g.live.last_heal = g.t - 30
+    assert not g.live.may_heal(0.6, g.t) and g.live.may_heal(0.4, g.t)
+    g.live.last_heal = g.t - 61
+    assert g.live.may_heal(0.6, g.t)
+
+
+def test_a_fallen_healer_means_not_one_more_key(tmp_path):
+    """First night, 2026-12-28: pressing 4 for a fallen healer opened "Use revival item"; E, Q and 1 must not go in there."""
+    g = Game(tmp_path, health=0.4, healer=4)
+    g.go(picture(), 1)
+
+    def send(what, **k):
+        g.sent.append((what, k))
+        if what == "key":
+            g.hp = None
+        return {"ok": True}
+
+    assert g.live.heal(send, lambda s: None, lambda: picture(), g.t) is None
+    assert [k["name"] for act, k in g.sent if act == "key"] == ["4"]
+    assert g.live.healer is None and g.live.count["heals"] == 0

@@ -265,11 +265,12 @@ def fight_back(look, send, clock, sleep, slot, camera, need=0.0, keep=None, focu
     return end("time is up")
 
 
-def on_map(ex, rg, stream, cal, send, clock, sleep, loc, cov, visited, walls, compass, walking, defend=0, mine=0, reader=None, book=None, view=None, focus=False) -> dict:
+def on_map(ex, rg, stream, cal, send, clock, sleep, loc, cov, visited, walls, compass, walking, defend=0, mine=0, reader=None, book=None, view=None, focus=False, hurry=None) -> dict:
     """``leave`` for a live explorer, the same for the walking and the step explorer. ``walking(full)``: like plain walking,
     0..1. New places are added to ``visited`` and ``cov``. The keys are let go before and after. ``defend``: team slot of the one who
     fights back; 0 (the default): never fight. ``mine``: that one's level, ``reader``: levels.Reader, ``book``: strategy.Book.
     ``focus``: fight with combat/focus.py: one enemy at a time, the weakest first, back away when hit.
+    ``hurry``: see ``leave``; for when there is another way out, such as a teleport.
     ``view``: memory.View, which follows the camera; without it every picture is read alone."""
     import live
     import judge  # noqa: E402
@@ -349,7 +350,7 @@ def on_map(ex, rg, stream, cal, send, clock, sleep, loc, cov, visited, walls, co
             return reader.level(clock()) if reader else None
 
         if not defend:
-            return run()
+            return run(hurry)
         import strategy
         from focus import Focus
 

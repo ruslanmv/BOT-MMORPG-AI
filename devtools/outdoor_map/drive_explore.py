@@ -40,6 +40,10 @@ import live  # noqa: E402
 import strategy  # noqa: E402
 import survival as sv  # noqa: E402
 
+CLIMBS, CLIMBS_S = (
+    6,
+    90.0,
+)  # so many climbs within so many seconds: this is no place to walk
 TELEPORT_AFTER_S = 90.0  # nothing new this long, even after roads and old trails: jump (a new area gives most in its first minute)
 ICONS = HERE.parents[1] / ".dev-data" / "game_sessions" / "map_icons"
 JUMP_PX, FASTEST = (
@@ -149,6 +153,9 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     reader = getattr(a, "reader", None)  # reads the levels of enemies
     book = strategy.Book(getattr(a, "book", None)) if defend else None
 
+    # only to places known to be quiet; without the switch every unlocked waypoint will do
+    quiet = {"safe": a.safe} if getattr(a, "safe", None) else {}
+
     def went_down(before, hp) -> str:
         """Hit: get away from there first (owner, 2026-12-27), then end the run."""
         low = f"health is low ({hp}), " if hp < HEALTH_FLOOR else ""
@@ -157,11 +164,43 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     def walk_away() -> str:
         r = leave.on_map(ex, rg, stream, cal, send, clock, sleep, loc, cov, visited, walls, compass, hud.score,
                          defend=defend, mine=getattr(a, "level", 0) or 0, reader=reader, book=book, view=view,
-                         focus=getattr(a, "focus", False))  # fmt: skip
+                         focus=getattr(a, "focus", False),
+                         hurry=leave.HURRY_S if getattr(a, "teleport", False) else None)  # fmt: skip
         left_alone.append(r)
         with log.open("a") as f:
             f.write(json.dumps({"t": round(clock() - t_start, 1), "walked_away": r}) + "\n")  # fmt: skip
-        return leave.told(r)
+        said = leave.told(r)
+        # running does not help (first night, 2026-12-28: 40 s, from 86 to 43 %): the map, and away
+        if (
+            not r["away"]
+            and getattr(a, "teleport", False)
+            and areas is not None
+            and not any(
+                k in r["why"]
+                for k in ("refused", "another character", "health are gone")
+            )  # fmt: skip
+        ):
+            jump = tp.go(send, stream.latest, tp.load_icons(ICONS), areas, lambda f: hud.score(f) >= 0.55, sleep, stuck=True, **quiet)  # fmt: skip
+            r["jump"] = jump
+            with log.open("a") as f:
+                f.write(json.dumps({"t": round(clock() - t_start, 1), "teleport": jump, "fled": True}) + "\n")  # fmt: skip
+            said += f"; teleported away (area {jump['area']})" if jump["ok"] else f"; teleport failed: {jump['why']}"  # fmt: skip
+        return said
+
+    def jump_from_rocks(now, hp) -> str:
+        """Once a run, with enough health and nobody attacking. Returns why the run ends, or nothing when she stays."""
+        nonlocal teleport_tried
+        if not getattr(a, "teleport", False) or areas is None or teleport_tried:
+            return ""
+        if hp is None or hp < 0.5 or now - guard.mind.last_loss <= 10.0:
+            return ""
+        teleport_tried = True
+        jump = tp.go(send, stream.latest, tp.load_icons(ICONS), areas, lambda f: hud.score(f) >= 0.55, sleep, stuck=True, **quiet)  # fmt: skip
+        with log.open("a") as f:
+            f.write(json.dumps({"t": round(now, 1), "teleport": jump, "stuck": True}) + "\n")  # fmt: skip
+        if jump["ok"]:
+            return f"teleported to a new area (area {jump['area']}) out of the rocks: explore again from there"
+        return "" if jump["walking"] else f"teleport: {jump['why']}; the walking screen is not back"  # fmt: skip
 
     meetings = getattr(a, "meetings", None)  # pictures of every meeting with an enemy
     tries = getattr(
@@ -401,6 +440,10 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                         break
                 if not left:
                     recoveries.append(False)
+                    # no way out on foot: jump away once (first night run, 2026-12-28)
+                    if not alarm and (said := jump_from_rocks(now, hp)):
+                        why_stop = said
+                        break
                     if alarm:
                         why_stop = alarm
                         if "health went down" in alarm or "health is low" in alarm:
@@ -422,6 +465,11 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     stuck[way] = stuck.get(way, 0) + 3
                 climbs_to_target += 1
                 climb_times.append(now)
+                # first night: 17 climbs in 2.6 minutes and 9 new squares; a new area has no old trail to go back on
+                if sum(now - c < CLIMBS_S for c in climb_times) >= CLIMBS:
+                    if said := jump_from_rocks(now, hp):
+                        why_stop = said
+                        break
                 if target is not None and (climbs_to_target >= 2 or n == 3):
                     given_up, target = (given_up + [target])[-12:], None
                 way = keys = anchor = None
@@ -569,6 +617,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                         areas,
                         lambda f: hud.score(f) >= 0.55,
                         sleep,
+                        **quiet,
                     )
                     with log.open("a") as f:
                         f.write(
@@ -822,6 +871,11 @@ def main(argv=None) -> int:
         help="when walking finds nothing new for minutes, teleport to an unlocked waypoint in a new area (big map)",
     )
     ap.add_argument(
+        "--quiet-places",
+        action="store_true",
+        help="with --teleport: read the name on the teleport panel and jump only to places on the quiet list",
+    )
+    ap.add_argument(
         "--pictures",
         type=int,
         default=0,
@@ -879,6 +933,12 @@ def main(argv=None) -> int:
 
         a.meetings = Keeper(HERE.parents[1] / ".dev-data" / "meetings", run=a.out.name)
     a.reader = None
+    if a.quiet_places:
+        sys.path.append(str(HERE.parent / "genshin_finder"))
+        import places
+
+        ocr = HERE.parents[1] / ".dev-data" / "venv-ocr"
+        a.safe = places.outside(next((p for p in (ocr / "Scripts" / "python.exe", ocr / "bin" / "python") if p.exists()), "no-reader"))  # fmt: skip
     if a.defend:
         import levels
 
