@@ -289,6 +289,8 @@ Times are UTC. New squares per minute; "climbs" = left a rock (or water, or a fa
 | 06:02 | 0 | - | 0 | - | 77 % | used up, no waypoint leads out: ended within seconds for a statue, as planned |
 | 06:03 | 25 | 13.5 | 2 | 9 % | 77 % | after the statue; out of the rocks, to used-up area 19 |
 | 06:06 | 0 | - | 0 | - | 73 % | used up, ended within seconds for a statue |
+| 06:07 | 33 | 12.7 | 6 | 7 % | 73 % | after the statue; out of the rocks, area 19 again |
+| 06:11 | 0 | - | 0 | - | 73 % | used up, ended within seconds for a statue |
 
 What each failure changed the same night (branch `fix/teleport-out-of-rocks`, `host.py` untouched, so no new question from Windows):
 
