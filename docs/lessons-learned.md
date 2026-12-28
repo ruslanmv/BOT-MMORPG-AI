@@ -470,3 +470,9 @@ Made-up lands with seven long walls of rock, four minutes each. About 4 of 10 hi
 ## Walking a drawn line in practice (2026-12-28)
 
 - **Remember where a direction failed.** A rock blocked one westward step, but a lasting penalty made west less attractive everywhere. Keeping the wall at its location and limiting the extra penalty to the current decision fixed all three reproduced timeouts. [24 of 24 building worlds passed](../devtools/outdoor_map/checks/ROUTE_WALK.md). The final is still pending.
+
+- **"It worked" needs a look (2026-12-28).** The third try for a new place always answered "walking", without looking, and a jump was noted after 15 seconds even when nothing had happened. A new area is noted
+  now only after she was seen there twice, and every failure has its own word (`statue.CODES`).
+- **Copies of one search drift apart.** The waypoint search was opened up to x = 1200, the three copies of the statue search stayed at 940 with a guessed icon middle. On 400 made-up maps they missed 95 statues
+  and clicked up to 10 pixels beside the others. One shared `statue.find` measures the icon; the 95 are written down for a person to look at, not clicked yet.
+- **No new place means stop.** After three failed jumps the loop went on hunting in the empty place for 30 minutes.

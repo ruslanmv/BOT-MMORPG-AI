@@ -33,10 +33,10 @@ import host
 
 sys.path.insert(0, "devtools/genshin_finder")
 import places
+import statue as statues
 import teleport as tpm
 
 ICONS = tpm.load_icons(".dev-data/game_sessions/map_icons")
-import numpy as np
 
 QUIET_OK = places.outside(
     os.path.abspath(".dev-data/venv-ocr/Scripts/python.exe")
@@ -106,79 +106,43 @@ def look():
     return e.health(im, cal), len(healthbar.find(cv2.resize(im, (1280, 720))))
 
 
-def statue(far=False):
-    # A Statue of the Seven in a quiet place revives and heals the whole team (free). Map -> statue icons -> panel must
-    # name a quiet place (places.py with RapidOCR) -> F. Anything else: Escape, next statue; none: close the map.
-    host.send("drive", keys=[], seconds=0.1)
-    host.send("key", name="m", why="night: open the map for a Statue of the Seven")
-    time.sleep(2.5)
-    look()
-    if not tpm.map_open(LAST["im"], ICONS):
-        print("the map did not open", flush=True)
-        return False
-    m = cv2.resize(LAST["im"], (1280, 720))
-    r = cv2.matchTemplate(m, STATUE, cv2.TM_CCOEFF_NORMED)
-    ys, xs = np.where(r > 0.8)
-    pts = []
-    for x, y in sorted(zip(xs, ys), key=lambda q: -r[q[1], q[0]]):
-        x, y = int(x) + 14, int(y) + 16
-        if x < 940 and all(abs(x - a) > 12 or abs(y - b) > 12 for a, b in pts):
-            pts.append((x, y))
-    pts.sort(
-        key=lambda q: (q[0] - 640) ** 2 + (q[1] - 360) ** 2, reverse=far
-    )  # far: a new place, not the nearest
-    for x, y in pts[:4]:
-        host.send(
-            "click",
-            x=x,
-            y=y - 2,
-            image_width=1280,
-            why="night: look at a Statue of the Seven",
-        )
-        time.sleep(1.6)
-        look()
-        if QUIET_OK(LAST["im"]):
-            host.send(
-                "key",
-                name="f",
-                why="night: teleport to the Statue of the Seven (quiet place)",
-            )
-            time.sleep(15)
-            host.send("hold", keys=["s"], seconds=1.2, why="night: step to the statue")
-            time.sleep(8)
-            ar = tpm.Areas(".dev-data/game_sessions/memory/area.json")
-            w = ar.world
-            ar.moved(
-                [w[0] + x - 640, w[1] + y - 360]
-            )  # a jump starts a new area: its own map
-            print("statue reached at", (x, y), "area", ar.area, flush=True)
-            return True
-        os.makedirs(".dev-data/genshin_map/statue_no", exist_ok=True)
-        cv2.imwrite(
-            f".dev-data/genshin_map/statue_no/{int(time.time())}_{x}_{y}.png",
-            LAST["im"],
-        )  # private, to tell the command center what was read
-        if not tpm.map_open(
-            LAST["im"], ICONS
-        ):  # a panel covers the map's close button: close the panel only
-            host.send(
-                "key", name="escape", why="night: not a quiet statue, close its panel"
-            )
-            time.sleep(1.0)
-            look()
-            if not tpm.map_open(LAST["im"], ICONS):
-                print("map gone after closing a panel", flush=True)
-                return False
-    for _ in range(
-        2
-    ):  # Escape only while the map is really there: without it Escape opens the game menu (shop, co-op)
-        look()
-        if not tpm.map_open(LAST["im"], ICONS):
-            break
-        host.send("key", name="escape", why="night: close the map")
-        time.sleep(1.0)
-    print("no quiet statue on screen", pts, flush=True)
-    return False
+def shot():
+    host.send("screenshot", out=".dev-data/genshin_map/night.png", width=1920)
+    LAST["im"] = cv2.imread(".dev-data/genshin_map/night.png")
+    return LAST["im"]
+
+
+def keep_no(img, x, y, code):  # private, to tell the command center what was read
+    os.makedirs(".dev-data/genshin_map/statue_no", exist_ok=True)
+    cv2.imwrite(f".dev-data/genshin_map/statue_no/{int(time.time())}_{x}_{y}_{code}.png", img)  # fmt: skip
+
+
+def go_statue(far=False):
+    # A Statue of the Seven in a quiet place revives and heals the whole team (free). Every step is checked in statue.py; the
+    # answer says why it did not work and whether she surely stands on the walking screen.
+    hud = statues.hud_now(e.Hud, shot(), HUD[0])
+    walking = statues.walking_screen(ICONS, hud, lambda im: e.health(im, cal))
+    r = statues.jump(host.send, shot, ICONS, STATUE, tpm.Areas(".dev-data/game_sessions/memory/area.json"), walking, time.sleep, QUIET_OK, far=far, view=cal.crop, keep=keep_no)  # fmt: skip
+    print("statue:", json.dumps(r), flush=True)
+    if r["ok"]:
+        host.send("hold", keys=["s"], seconds=1.2, why="night: step to the statue")
+        time.sleep(8)
+    return r
+
+
+def statue():
+    r = go_statue()
+    if not r["walking"]:  # a map, a menu or a loading screen: no walking or healing key may go into it
+        post(f"PC -> bot: loop stopped: {r['code']}: {r['why']}")
+        raise SystemExit(1)
+    return r["ok"]
+
+
+HUD = [None]  # the skill corner while she surely walks (statue.py also takes a readable health bar)
+_first = shot()
+if _first is not None and e.health(_first, cal) is not None:
+    if e.Hud.corner(_first).std() >= 5:
+        HUD[0] = e.Hud(e.Hud.corner(_first))
 
 
 def barbara_alive():
@@ -213,35 +177,25 @@ ap.add_argument(
     help="teleport to a waypoint she has not used first (a cleared area)",
 )
 A = ap.parse_args()
-if A.new_place:  # the area is cleared (Windrise): a waypoint she has not used, quiet places only (places.py), no Stormterror's Lair
-    host.send("screenshot", out=".dev-data/genshin_map/night.png", width=1920)
-    _first = cv2.imread(".dev-data/genshin_map/night.png")
-    _hud = e.Hud(e.Hud.corner(_first))
+if A.new_place:  # the area is cleared (Windrise): quiet places only (places.py), the map is not moved (needs the owner's yes)
+    _walking = statues.walking_screen(ICONS, HUD[0], lambda im: e.health(im, cal))
 
-    def _shot():
-        host.send("screenshot", out=".dev-data/genshin_map/night.png", width=1920)
-        return cv2.imread(".dev-data/genshin_map/night.png")
+    def _go(**kw):
+        return tpm.go(host.send, shot, ICONS, tpm.Areas(".dev-data/game_sessions/memory/area.json"), _walking, time.sleep, safe=QUIET_OK, **kw)  # fmt: skip
 
-    _args = (host.send, _shot, ICONS, tpm.Areas(".dev-data/game_sessions/memory/area.json"), lambda im: _hud.score(im) >= 0.55, time.sleep)  # fmt: skip
-    _r = tpm.go(*_args, safe=QUIET_OK)
-    if not _r.get("ok") and _r.get("walking"):
-        # 2026-12-28: no NEW area near Windrise is on the quiet list (Thousand Winds Temple, Dadaupa Gorge, the Lair are not).
-        # A quiet place she knows, far enough away (Springvale, Dawn Winery, Starfell Lake, Whispering Woods...), is the next best.
-        _r = tpm.go(*_args, safe=QUIET_OK, known=True)
-    if not _r.get("ok") and _r.get("walking"):
-        # third try (worked all day): the quiet Statue of the Seven furthest away on the open map
-        _r = {
-            "ok": statue(far=True),
-            "why": "the furthest quiet Statue of the Seven",
-            "walking": True,
-        }
-    print("new place:", {k: _r.get(k) for k in ("ok", "why", "walking")}, flush=True)
-    post(
-        "PC -> bot: levelup round from a new waypoint: "
-        + str({k: _r.get(k) for k in ("ok", "why", "walking")})
+    _r = statues.new_place(
+        [
+            ("a new waypoint", _go),
+            ("a waypoint she knows", lambda: _go(known=True)),
+            ("the furthest statue", lambda: go_statue(far=True)),
+        ]
     )
-    if not _r.get("walking", True):
-        print("not back on the walking screen after the teleport: stop", flush=True)
+    _r["why"] = f"{_r['by'] or 'nowhere new'}: {_r['why']}"
+    print("new place:", json.dumps(_r), flush=True)
+    post("PC -> bot: levelup round from a new place: " + json.dumps({k: _r.get(k) for k in ("ok", "why", "walking", "only_watched")})[:600])  # fmt: skip
+    if not _r["ok"]:
+        # hunting on here would only search the empty place again (2026-12-28, 19:56: 7 new squares and no enemy in 30 minutes)
+        print("no new place reached: stop", flush=True)
         raise SystemExit(1)
 end_at = time.time() + A.minutes * 60
 for k in range(1, 200):

@@ -5,6 +5,7 @@ import sys, os, time, json, subprocess, cv2, numpy as np
 os.chdir("C:/workspace/wt-outdoor")
 sys.path[:0] = ["devtools/outdoor_map", "devtools/pc_control", "devtools/enemy_eyes"]
 import host, teleport as t, explore_live as e, calibrate, healthbar
+import statue as statue_spots
 import winreg
 
 os.environ["HF_TOKEN"] = winreg.QueryValueEx(
@@ -69,14 +70,7 @@ def name(im):
 
 
 def statues(m):
-    r = cv2.matchTemplate(m, ST, cv2.TM_CCOEFF_NORMED)
-    ys, xs = np.where(r > 0.8)
-    pts = []
-    for x, y in sorted(zip(xs, ys), key=lambda q: -r[q[1], q[0]]):
-        x, y = int(x) + 14, int(y) + 16
-        if x < 940 and all(abs(x - a) > 12 or abs(y - b) > 12 for a, b in pts):
-            pts.append((x, y))
-    return pts
+    return [(round(s["x"]), round(s["y"])) for s in statue_spots.find(m, ST) if s["use"]]
 
 
 def close_map():
