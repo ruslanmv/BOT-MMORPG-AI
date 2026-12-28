@@ -57,3 +57,16 @@ true height of the ground, the picture window is then put on the same spot. An e
 
 ## Frozen for the test (2026-12-28)
 Three nets, 80 training worlds. Choosing worlds: 90 % within 6 metres, 92.6 % within 3 metres, 8 % false alarms; above the 83 % and 92 % asked for before. Weights sha256 `f240f48b1d6a74aef6dcc0df7174f4513fe3be5566991e1640ac67a7d236dc40`, limit 0.4815.
+
+## First test: NOT PASSED, by a hair (2026-12-28, played once, `docs/edge-eyes-results/test-1.json`)
+| Rule | Asked | Got | |
+|---|---|---|---|
+| edges within 6 metres found (842) | 80 % | 84.9 % | yes |
+| edges within 3 metres found (505) | 90 % | 91.1 % | yes |
+| false alarms (2 595 ways without an edge) | at most 10 % | **10.1 %** | **no** |
+| better than not looking (0.51) | +0.1 | 0.94 | yes |
+
+The rule stays. Why: the alarm limit was aimed at 8 % on only ten choosing worlds, and worlds differ a lot (6 % to 26 % in the test). That was my choice and too close.
+**What a false alarm is, looked at on the choosing worlds:** in 52 % of them ground 5 metres or more lower lies within 6 metres and 20 degrees beside that way (in quiet ways: 4 %). So about half are near misses and would only make her walk a little wider.
+
+**Second attempt, written before it is recorded:** training also with 66151-66180, choosing with 66041-66050 and 66181-66190, limit aimed at **7 %**, again three nets. **New test worlds 66201-66216, once, same rule.** They are played only if the twenty choosing worlds show at least 83 % and 92 % at that limit. The worlds 66101-66112 are used up.

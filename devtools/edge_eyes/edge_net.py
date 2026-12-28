@@ -25,7 +25,7 @@ sys.path.insert(0, str(HERE.parent / "outdoor_obstacles"))
 from way_eyes import WayEyes, varied  # noqa: E402
 
 NEAR, CLOSE, WIDE = 6.0, 3.0, 256
-ALARMS = 0.08  # aimed at on the choosing worlds, the rule allows 0.10
+ALARMS = 0.07  # aimed at on the choosing worlds, the rule allows 0.10 (0.08 gave 0.101 in the first test)
 
 
 def read(data, worlds: str):
