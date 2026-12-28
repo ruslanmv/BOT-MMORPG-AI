@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE), str(HERE.parent / "enemy_eyes")]
+sys.path[:0] = [str(HERE), str(HERE.parent / "enemy_eyes"), str(HERE.parent / "attack_warning"), str(HERE.parent / "combat")]
 import healthbar  # noqa: E402
 import survival as sv  # noqa: E402
 
