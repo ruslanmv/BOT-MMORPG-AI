@@ -491,19 +491,24 @@ def test_what_the_eyes_said_is_kept_for_the_place_and_the_newest_counts():
     assert not de.remembered(seen, here, 90)
 
 
-def test_the_way_eyes_need_both_approvals_for_exactly_these_weights(tmp_path):
+def test_the_way_eyes_need_every_approval_for_exactly_these_weights(tmp_path):
     import hashlib
 
     w = tmp_path / "way_eyes.pt"
     w.write_bytes(b"weights")
-    yes = json.dumps({"pass": True, "sha256": hashlib.sha256(b"weights").hexdigest()})
-    assert not de.eyes_approved(w, tmp_path)
-    (tmp_path / "passed.json").write_text(yes)
-    assert not de.eyes_approved(w, tmp_path)  # the picture test alone: only watching
-    (tmp_path / "looked_at.json").write_text(yes.replace("true", "false"))
-    assert not de.eyes_approved(w, tmp_path)
-    (tmp_path / "looked_at.json").write_text(yes)
-    assert de.eyes_approved(w, tmp_path)
+    yes = {"pass": True, "sha256": hashlib.sha256(b"weights").hexdigest()}
+
+    def put(name, **more):
+        (tmp_path / name).write_text(json.dumps(yes | more))
+        return de.eyes_approved(w, tmp_path)
+
+    ahead, sides = {"ways": "straight ahead"}, {"ways": "45 degrees left and right"}
+    assert not put("passed.json")  # the picture test alone: only watching
+    assert not put("looked_at.json", **ahead)  # the sides are not checked
+    assert not put("looked_at_sides.json", **ahead)  # the same check twice
+    assert put("looked_at_sides.json", **sides)
+    assert not put("looked_at.json", **ahead | {"pass": False})
+    assert put("looked_at.json", **ahead)
     w.write_bytes(b"trained again")
     assert not de.eyes_approved(w, tmp_path)
 

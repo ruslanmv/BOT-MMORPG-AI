@@ -1125,16 +1125,18 @@ EYES = HERE.parents[1] / ".dev-data" / "outdoor_obstacles"
 
 
 def eyes_approved(weights, folder: Path = EYES) -> bool:
-    """May the way eyes steer? Two files must name exactly these weights: passed.json (their picture test, written by the training)
-    and looked_at.json (50 "closed" and 50 "open" answers of real walks, looked at by a person, 40 right of each). The first alone
-    was not enough: with it the pairs of 2026-12-28 went against them, and a warning weighs ten times as much now."""
+    """May the way eyes steer? Three files must name exactly these weights: passed.json (their picture test, written by the training),
+    looked_at.json and looked_at_sides.json (50 "closed" and 50 "open" answers of real walks each, looked at by a person, 40 right
+    of each: straight ahead, and 45 degrees to either side). The first alone was not enough: with it the pairs of 2026-12-28 went
+    against them. Straight ahead alone is not enough either: in practice it kept 40 % of the gain (rocky/README.md)."""
     import hashlib
 
     try:
         sha = hashlib.sha256(Path(weights).read_bytes()).hexdigest()
-        said = [json.loads((Path(folder) / f).read_text()) for f in ("passed.json", "looked_at.json")]  # fmt: skip
-        return all(x["pass"] is True and x["sha256"] == sha for x in said)
-    except (OSError, ValueError, KeyError, TypeError):
+        said = [json.loads((Path(folder) / f).read_text()) for f in ("passed.json", "looked_at.json", "looked_at_sides.json")]  # fmt: skip
+        ways = [x.get("ways", "") for x in said[1:]]
+        return all(x["pass"] is True and x["sha256"] == sha for x in said) and ways[0] == "straight ahead" and ways[1].startswith("45 degrees")  # fmt: skip
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return False
 
 

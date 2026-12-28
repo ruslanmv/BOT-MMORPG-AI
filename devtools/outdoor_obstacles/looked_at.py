@@ -278,7 +278,7 @@ def count(a) -> dict:
     if say["PASS"]:
         print(
             "Passed. Nothing is switched on. Send these numbers to the BOT session; it decides. For its file: "
-            + json.dumps({"pass": True, "sha256": key["sha256"]})
+            + json.dumps({"pass": True, "sha256": key["sha256"], "ways": say["ways"]})
         )
     else:
         print("Not passed: the eyes stay off.")
