@@ -92,7 +92,7 @@ def look():
     return e.health(im, cal), len(healthbar.find(cv2.resize(im, (1280, 720))))
 
 
-def statue():
+def statue(far=False):
     # A Statue of the Seven in a quiet place revives and heals the whole team (free). Map -> statue icons -> panel must
     # name a quiet place (places.py with RapidOCR) -> F. Anything else: Escape, next statue; none: close the map.
     host.send("drive", keys=[], seconds=0.1)
@@ -110,7 +110,9 @@ def statue():
         x, y = int(x) + 14, int(y) + 16
         if x < 940 and all(abs(x - a) > 12 or abs(y - b) > 12 for a, b in pts):
             pts.append((x, y))
-    pts.sort(key=lambda q: (q[0] - 640) ** 2 + (q[1] - 360) ** 2)
+    pts.sort(
+        key=lambda q: (q[0] - 640) ** 2 + (q[1] - 360) ** 2, reverse=far
+    )  # far: a new place, not the nearest
     for x, y in pts[:4]:
         host.send(
             "click",
@@ -212,6 +214,13 @@ if A.new_place:  # the area is cleared (Windrise): a waypoint she has not used, 
         # 2026-12-28: no NEW area near Windrise is on the quiet list (Thousand Winds Temple, Dadaupa Gorge, the Lair are not).
         # A quiet place she knows, far enough away (Springvale, Dawn Winery, Starfell Lake, Whispering Woods...), is the next best.
         _r = tpm.go(*_args, safe=QUIET_OK, known=True)
+    if not _r.get("ok") and _r.get("walking"):
+        # third try (worked all day): the quiet Statue of the Seven furthest away on the open map
+        _r = {
+            "ok": statue(far=True),
+            "why": "the furthest quiet Statue of the Seven",
+            "walking": True,
+        }
     print("new place:", {k: _r.get(k) for k in ("ok", "why", "walking")}, flush=True)
     post(
         "PC -> bot: levelup round from a new waypoint: "
