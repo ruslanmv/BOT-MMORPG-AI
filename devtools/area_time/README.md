@@ -56,3 +56,12 @@ So leaving earlier pays only while there are about 11 or more places an hour to 
 The real number is about 10 areas in the first 4 hours, 2 to 3 an hour, far below 11. There all rules bring the same (5 areas in 1 hour, practice: 9.2 to 9.3 a minute for 10, 8, 6 and 4 a minute and for "none for 90 s"),
 only the jumps differ: 13.9 an hour with 10 a minute, 11.4 today, **6.6 with "none for 90 s" alone**. A jump is a risk, so while no fresh place is in reach the safest rule is to jump only when nothing at all came for 90 seconds.
 The test on 60 new areas goes on; it can only answer what is best with plenty of places to go to.
+
+## The test (2026-12-28, areas 1301-1360, once): failed, today's 8 a minute stays
+| | Squares a minute | Against today, 95 % range | Jumps an hour | With a jump of 100 s |
+|---|---|---|---|---|
+| **today, 8 a minute** | 12.06 | | 8.5 | **10.26** |
+| 10 a minute | 12.24 | +0.18 (-0.52 to +0.66) | 11.3 | 9.91 (-0.35, -1.17 to +0.26) |
+
+Point 1 fails (0 lies inside the range), point 2 fails (worse with slow jumps), only point 3 holds (2.8 more jumps an hour). The gain of the practice areas (+0.55) and of the few real logs was chance or special
+to them. So today's rule stays also with plenty of places to go to, and the statement above that 10 pays from about 11 places an hour is not confirmed.
