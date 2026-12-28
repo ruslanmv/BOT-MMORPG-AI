@@ -167,7 +167,9 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     known_used_up = areas is not None and (areas.area in areas.done or areas.on_the_way)
     # Practice comparison only. No live CLI or connector enables this trial.
     early_roads, hints = getattr(a, "early_roads", False), 0
-    paths = getattr(a, "paths", False)  # a path nearby that leads somewhere new is followed at once
+    paths = getattr(
+        a, "paths", False
+    )  # a path nearby that leads somewhere new is followed at once
     # road mode: boxed in with a road on the minimap, follow the road out (2026-12-27)
     road = {
         "on": False,
@@ -421,8 +423,9 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 if (
                     pr.take(kind) in press
                     and mode == sv.EXPLORE
-                    and ok >= 0.55
-                    and misses == 0
+                    # an item is taken also where the place on the small map is unsure (the owner: always pick flowers up);
+                    # a chest still needs a sure place
+                    and ((ok >= 0.55 and misses == 0) or pr.take(kind) == "item")
                     and here < 2
                     and not fell
                     and (healthy or pr.take(kind) == "item")
@@ -952,7 +955,9 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     ):
                         wide = 181 if on_round else 91  # back over known ground is fine; a path is made for walking: its line wins over a slightly better idea
                     if room and room.towards(now, pos, straight):
-                        wide = -1  # an enemy that way: keeping away wins over any path or chest
+                        wide = (
+                            -1
+                        )  # an enemy that way: keeping away wins over any path or chest
                     if off <= wide and ex.look_ahead(crop, straight)[1] <= 0.2:
                         way = straight
                 keys = keys_for(way, cam)
@@ -1120,7 +1125,7 @@ def main(argv=None) -> int:
     ap.add_argument(
         "--mode",
         choices=sorted(modes.MODES),
-        help="exploration, farming or berserker (modes.py); never switches fighting on by itself",
+        help="exploration, farming, berserker or levelup (modes.py); never switches fighting on by itself",
     )
     ap.add_argument(
         "--fight",
