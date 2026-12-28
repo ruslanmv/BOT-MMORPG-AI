@@ -17,7 +17,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-SURE = 0.9
+SURE = 0.8  # live on the PC the marker scores 0.81-0.94 (2026-12-28): 0.9 lost it every other look; the HUD is masked
 # parts of the 1280x720 screen without the marker: small map, party list, the texts and skills at the bottom (x0, y0, x1, y1)
 HUD = ((0, 0, 250, 190), (1120, 0, 1280, 720), (0, 665, 1280, 720))
 DEGREES_PER_PIXEL = 0.9 / 11.5  # 0.9 mouse counts a pixel, 11.5 counts a degree

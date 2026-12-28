@@ -135,3 +135,20 @@ def test_a_fight_after_an_attack_also_needs_proof_of_a_hit(bar_after, hit):
 
     f = leave.fight_back(look, send, lambda: t[0], sleep, 1, lambda: 0.0)
     assert f["end"] == "nobody left" and f["clicks"] and f["touched"] is hit
+
+
+def test_levelup_mode_fights_like_berserker_and_keeps_the_safety_limits():
+    import argparse
+
+    import modes
+
+    a = argparse.Namespace(items=False, room=3, paths=False, chest_marker=False)
+    says = modes.apply(a, "levelup")
+    assert (
+        says["weaker_by"] == 5
+        and a.room == 0
+        and a.items
+        and a.chest_marker
+        and a.chests
+    )
+    assert not set(says["limits"]) & set(modes.KEEP)

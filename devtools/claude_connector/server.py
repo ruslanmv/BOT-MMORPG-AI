@@ -2809,8 +2809,8 @@ def _explore_extras(a: dict[str, Any]) -> list[str]:
             )
         out += ["--defend", str(slot), "--level", str(level)]
     if a.get("play_mode"):
-        if a["play_mode"] not in ("exploration", "farming", "berserker"):
-            raise ToolError("play_mode: exploration, farming or berserker")
+        if a["play_mode"] not in ("exploration", "farming", "berserker", "levelup"):
+            raise ToolError("play_mode: exploration, farming, berserker or levelup")
         out += ["--mode", a["play_mode"]]
     if a.get("meetings") is True:
         out += ["--meetings"]
@@ -2860,7 +2860,7 @@ def _explore_extras(a: dict[str, Any]) -> list[str]:
             },
             "play_mode": {
                 "type": "string",
-                "enum": ["exploration", "farming", "berserker"],
+                "enum": ["exploration", "farming", "berserker", "levelup"],
                 "description": "how to play: berserker fights more kinds of enemies, still one at a time (only with fight; not tried in the game yet), "
                 "farming is the same as exploration for now",
             },
