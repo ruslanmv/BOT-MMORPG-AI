@@ -41,3 +41,20 @@ def test_a_bar_in_sight_turns_her_away():
     w.bad = [(x, y - 10, 1e9)]
     w.choose()
     assert chase.leave.apart(w.way, 0.0) >= 45
+
+
+def test_berth_keeps_away_forgets_and_never_leaves_her_without_a_way():
+    from berth import Berth
+
+    b, here, all_ways = Berth(), (0.0, 0.0), list(range(0, 360, 45))
+    assert b.keep(0, here, all_ways) == all_ways
+    assert b.look(0, here, [0.0]) and not b.look(0, here, [])
+    left = b.keep(1, here, all_ways)
+    assert 0 not in left and 45 not in left and 315 not in left and 180 in left
+    assert b.keep(1, here, [0]) == [0]
+    assert b.keep(61, here, all_ways) == all_ways
+    b.look(70, here, [0.0])
+    b.fresh()
+    assert b.keep(71, here, all_ways) == all_ways
+    two = Berth(looks=2)
+    assert not two.look(0, here, [0.0]) and two.look(0.4, here, [0.0])

@@ -24,3 +24,16 @@ missed) leaving room costs 20 % of the squares; the other three rules still help
 3. at least **90 %** of today's new squares, normal and harsh.
 
 It says which rules are better, not how many really fall. Nothing here is measured in Genshin except the running speed, the minimap scale and the squares a minute.
+
+## Result: all three points hold (2026-12-28, once, 40 hours each)
+| An hour | Normal: today | **all four** | Harsh: today | **all four** | room only | without room |
+|---|---|---|---|---|---|---|
+| Characters fallen | 0.1 | **0.0** | 2.3 | **0.1** | 0.8 | 0.8 |
+| New squares | 932 | **1006** | 860 | **936** | 943 | 813 |
+| Enemies that noticed her | 12.1 | **0.1** | 34.7 | **17.8** | 17.7 | 32.7 |
+| Hits | 14.8 | **0.0** | 53.4 | **17.4** | 19.6 | 44.2 |
+| Teleports | 4.6 | **0.0** | 19.9 | **12.1** | 7.6 | 28.9 |
+| Visits to the statue | 0.4 | **0.0** | 5.3 | **4.2** | 2.0 | 9.9 |
+
+The normal land is too kind: there every bar is seen long before anybody notices her. How early Genshin shows a bar, and how often the finder sees one that is not there, only the PC can measure;
+with more than about 1 look in 50 it should take two looks (`Berth(looks=2)`). `berth.py` is the ready piece for the explorer.
