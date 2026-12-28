@@ -793,3 +793,26 @@ def test_a_wrong_direction_is_put_right_even_while_the_camera_keeps_turning():
     assert _follow(turns, hand=(10, 150)) < 10
     assert _follow(turns, hand=(9, -90)) < 10  # the game ignored a turn
     assert _follow([45, -90, 135], lambda t: [(200, 1.3)] if t % 12 > 7 else []) == 0
+
+
+def test_new_square_times_are_numbers_only(tmp_path, capsys):
+    import importlib.util
+    import json
+
+    from pathlib import Path as P
+
+    f = P(__file__).parents[1] / "devtools" / "outdoor_map" / "checks" / "new_square_times.py"  # fmt: skip
+    spec = importlib.util.spec_from_file_location("new_square_times", f)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    for name, start in (("explore-1227100000", 5), ("explore-1228020000", 40)):
+        d = tmp_path / name
+        d.mkdir()
+        rows = [{"t": t, "squares": start + n, "at": [1, 2]} for t, n in ((1.0, 0), (2.0, 0), (3.1, 2), (9.0, 3))]  # fmt: skip
+        rows.append({"t": 9.5, "teleport": {"ok": True, "why": "teleported"}})
+        (d / "steps.jsonl").write_text("\n".join(map(json.dumps, rows)) + '\n{"t": 9')
+        (d / "not_walking_0004.jpg").write_bytes(b"")
+    out = tmp_path / "times.jsonl"
+    assert m.main([str(tmp_path), "--since", "1227232200", "--out", str(out)]) == 0
+    (row,) = map(json.loads, out.read_text().splitlines())
+    assert row == {"run": "1228020000", "seconds": 9, "squares_at_start": 40, "squares_at_end": 43, "new": [[3, 2], [9, 1]], "climbs": [4], "teleports": [[10, True]]}  # fmt: skip
