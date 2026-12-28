@@ -121,3 +121,19 @@ This may be why the way eyes warned before 51 of 55 live recoveries and still wo
 3. not more runs that end early.
 
 **Made up:** the eyes' mistakes are drawn for each place and way by themselves (real ones come in clusters), nothing else is in the land (no enemies), stamina and falls (they never happened, she lets go after a second).
+
+## Result: FAILED (2026-12-28, once, 60 lands, `docs/rocky-results/climb-test-1.jsonl`)
+| | today | eyes, not listened to | **eyes, heed + back** |
+|---|---|---|---|
+| recoveries a run | 1.77 | 1.68 | **1.57 (-11 %; at least -30 % needed)** |
+| 95 % range of the difference | | -0.37 to +0.20 | **-0.63 to +0.23**: not below zero |
+| new squares a run | 22.4 | 22.8 | 22.9 |
+| climbs a run | 3.68 | 3.50 | 1.72 |
+| ended early | 5 | 6 | 2 |
+
+Points 2 and 3 hold, point 1 does not. Fewer in 22 lands, more in 11. The practice had promised -44 %: it was played on steep lands only, and the change had been made by looking at some of them.
+**Why it failed**, seen in four of the lands where it got worse: when all three ways ahead are closed she walks straight on, because turning back costs nearly as much as a closed way; and once she has turned,
+what the eyes said before is forgotten.
+
+False alarms, practice (32 steep lands, heed + back, today 2.00): finds 60 % with 10 % false 1.44; finds 80 % with 30 % false **2.12 and fewer new squares**; with 50 % false 1.66 and fewer new squares.
+So eyes that call many open ways closed are not worth switching on. Live, the way eyes called about half of all ways closed; how many of those were open is not known.
