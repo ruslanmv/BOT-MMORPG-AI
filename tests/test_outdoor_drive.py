@@ -866,3 +866,22 @@ def test_an_enemy_that_cannot_be_outrun_means_teleporting_away(tmp_path, monkeyp
     assert jumps == ([True] if switch else [])
     if switch:
         assert "teleported away (area 5)" in s["stopped"] and r["seconds"] < 16
+
+
+@pytest.mark.parametrize("every,jumped", [(16, True), (250, False)])
+def test_climbing_again_and_again_means_another_place(tmp_path, monkeypatch, every, jumped):  # fmt: skip
+    """First night, 2026-12-28: 17 climbs in 2.6 minutes, each one left, and only 9 new squares."""
+    jumps = []
+
+    def go(send, shot, icons, areas, walking, sleep, stuck=False):
+        jumps.append(stuck)
+        return {"ok": True, "why": "teleported", "walking": True, "area": 5}
+
+    monkeypatch.setattr(de.tp, "go", go)
+    mem = tmp_path / "memory" / "main"
+    mem.parent.mkdir()
+    climbing = {k + i for k in range(10, 4000, every) for i in range(3)}
+    w, s = _run(tmp_path, 1, 90, memory=str(mem), teleport=True, hurt=climbing)
+    print("CLIMBS", every, s["recoveries"], s["stopped"])
+    assert bool(jumps) == jumped and w.held == ()
+    assert s["stopped"].startswith("teleported to a new area") == jumped
