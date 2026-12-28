@@ -73,6 +73,7 @@ def level(full, bar):
 
 KINDS_DIR = ROOT / ".dev-data" / "game_sessions" / "prompt_kinds"
 COUNTS_PER_DEGREE = 11.5
+CHEST_SURE = 0.8  # live it scores 0.81-0.94 (the explorer asks 0.9 and loses it every other look); the party list is masked
 
 
 def turn(degrees: float, why: str) -> None:
@@ -120,8 +121,8 @@ def loot(tmp, kinds, press, seen) -> None:
 
 
 def to_chest(tmp, cal, icon, kinds, press, seen, seconds: float = 40) -> bool:
-    """Walk to the chest marker while it is seen (at most ``seconds``), then open the chest. True when something was pressed."""
-    end = time.time() + seconds
+    """Walk to the chest marker (at most ``seconds``; it may be missed for up to 3 looks), then open the chest. True when something was pressed."""
+    end, missed = time.time() + seconds, 0
     while time.time() < end:
         full = shot(tmp)
         if (
@@ -132,9 +133,16 @@ def to_chest(tmp, cal, icon, kinds, press, seen, seconds: float = 40) -> bool:
         if press_panels(tmp, kinds, press, seen):
             seen["chests"] += 1
             return True
-        m = cm.find(full, icon)
+        m = cm.find(full, icon, sure=CHEST_SURE)
         if m is None:
-            return False
+            missed += 1
+            if missed > 3:
+                return False
+            host.send(
+                "hold", keys=["w"], seconds=0.6, why="levelup: on towards the chest"
+            )
+            continue
+        missed = 0
         turn(cm.bearing(m[0], m[1]), "levelup: turn to the chest marker")
         host.send("hold", keys=["w"], seconds=0.8, why="levelup: walk to the chest")
     return False
@@ -271,7 +279,7 @@ def main(argv=None) -> int:
             and not bars
             and icon is not None
             and "chest" in press
-            and cm.find(full, icon)
+            and cm.find(full, icon, sure=CHEST_SURE)
         ):
             seen["chest_markers"] += 1  # the chest first (the owner)
             to_chest(tmp, cal, icon, kinds, press, seen)
