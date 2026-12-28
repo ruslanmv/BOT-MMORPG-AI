@@ -65,3 +65,19 @@ page (keeping away from known rocks) failed its test; it stays out. All of this 
 Twelve runs with `both.patch` on the PC: 107 climbs in about 47 minutes, 2.3 a minute; before it 2 to 3. **The pretend test passed and the game disagreed**, so BOT took the change
 out, as agreed beforehand. Why the pretend world was too kind: its rocks are single blocks one can walk round, and the way back is always free. In the game the climbs come in
 bursts, 25 in 3 minutes at one spot: more likely wide slopes that cannot be passed on either side. Until this world has such slopes, no result from this page should go live.
+
+## Caught in a pocket: remembering the ways tried does not help (2026-12-28, practice only, closed)
+The spot of 25 climbs, as the PC measured it: 19 x 26 map pixels, climb places 0.1 to 2.6 apart, 90 and 135 degrees never tried. Two reasons were found in the code: ways off a rock are forgotten at the
+next climb (BOT), and a way beside a wall counts as a wall too, while the same wall hit ten times weighs no more than once (Studio). Both were built (`quick.py ways`, `pockets.py Count`) and
+tried by putting her into 40 such pockets with one way out (`trapped.py`, worlds 1-40, 150 seconds):
+
+| | Out | Mean time (150 s if not out) | Against today, 95 % range | Climbs |
+|---|---|---|---|---|
+| today | 25 of 40 | 82.9 s | | 9.7 |
+| walls counted | 26 | 80.7 | -4.5 to -0.2 s | 9.3 |
+| ways remembered | 25 | 82.1 | -3.6 to +1.2 | 10.5 |
+| both | 26 | 79.9 | -7.3 to +0.5 | 10.2 |
+| both, stronger | 27 | 79.3 | -11.7 to +4.9 | 10.4 |
+
+Two or three seconds are not worth a change, so no test was played and no patch sent. In a third of the pockets she stays until four tries have failed: there the teleport is the way out, which BOT has made
+quicker (93c2502). In free walking (`pockets.py`, 24 worlds) nothing differs either. It is also still open whether that spot was a pocket at all or bushes taken for climbing (`devtools/walking_eyes/`).
