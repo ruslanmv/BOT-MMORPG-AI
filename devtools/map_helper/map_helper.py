@@ -116,7 +116,10 @@ class Atlas:
         )  # from here everything around was looked at
         self.walls = d.get("walls", {})  # side -> how far the map goes
         self.pics = [cv2.imread(str(self.folder / f"view_{i:04d}.png"), 0) for i in range(len(self.views))]  # fmt: skip
-        self.at = None
+        self.at, self.last = (
+            None,
+            None,
+        )  # the middle of the view, and the last view known for certain
 
     def save(self) -> None:
         self.folder.mkdir(parents=True, exist_ok=True)
@@ -133,6 +136,7 @@ class Atlas:
             self.views.append([0.0, 0.0])
             self.pics.append(g)
             self.at = np.zeros(2)
+            self.last = (self.at, g)
             return self.at
         order = range(len(self.views))
         guess = near if near is not None else self.at
@@ -141,6 +145,10 @@ class Atlas:
         if near is not None:
             order = [i for i in order[:6] if (np.abs(np.subtract(self.views[i], near)) < (950, 450)).all()]  # fmt: skip
         got = []
+        if near is not None and self.last is not None:
+            s = shift(self.last[1], g, self.last[0] - near)
+            if s is not None:
+                got.append(self.last[0] - s)
         for i in order:
             s = shift(self.pics[i], g) if near is None else shift(self.pics[i], g, np.subtract(self.views[i], near))  # fmt: skip
             if s is not None:
@@ -154,7 +162,7 @@ class Atlas:
         at = np.mean(got, 0)
         if near is not None and np.hypot(*(at - near)) > 250:
             return None
-        self.at = at
+        self.at, self.last = at, (at, g)
         if min(float(np.hypot(*(at - v))) for v in self.views) > KEYFRAME:
             self.views.append([round(float(q), 1) for q in at])
             self.pics.append(g)
@@ -193,9 +201,9 @@ class Atlas:
         self.marks = [m for m in self.marks if m["missed"] < 3]
         return new
 
-    def nearest(self, world, kinds=None, but=()) -> dict | None:
-        """The checkpoint nearest to a place: where to jump to for a goal. ``but``: places not to be used."""
-        all_ = [m for m in self.marks if (kinds is None or m["kind"] in kinds) and not any(np.hypot(*np.subtract(m["at"], b)) < SAME for b in but)]  # fmt: skip
+    def nearest(self, world, kinds=None, but=(), least: int = 2) -> dict | None:
+        """The checkpoint nearest to a place: where to jump to for a goal. ``but``: places not to be used; ``least``: so often it was seen."""
+        all_ = [m for m in self.marks if m["seen"] >= least and (kinds is None or m["kind"] in kinds) and not any(np.hypot(*np.subtract(m["at"], b)) < SAME for b in but)]  # fmt: skip
         return min(all_, key=lambda m: float(np.hypot(*np.subtract(m["at"], world))), default=None)  # fmt: skip
 
     def named(self, name: str) -> dict | None:
@@ -259,6 +267,17 @@ class Scroller:
             if self.a.where(img, near=before) is None and self.a.where(img) is None:
                 return {"ok": False, "why": LOST}
             r = self._move(want)
+            r["back"] = True
+        if not r["ok"] and r["why"] == LOST:
+            # three times: stay where she knows her way
+            self.a.at = before
+            back = -np.array(r["dragged"])
+            x, y = self._grab(back)
+            self.drags += 1
+            self.drag(x, y, x + back[0], y + back[1])
+            self.wait(0.7)
+            img = self.shot()
+            r = {"ok": False, "why": LOST, "back": img is not None and (self.a.where(img, near=before) is not None or self.a.where(img) is not None)}  # fmt: skip
         if r["ok"]:
             self.short = min(1.0, self.short * 1.1)
             r["went"] = [float(v) for v in self.a.at - before]
@@ -320,6 +339,8 @@ class Scroller:
                 return {**r, "drags": n}
             gone = float(np.dot(r["went"], want) / max(np.hypot(*want), 1e-6))
             stuck = stuck + 1 if gone < 15 else 0
+            if stuck == 2 and self.a.on(world, self.a.look.box):
+                break  # right at the map's edge: visible, but never further in
             if stuck == 2:
                 return {"ok": False, "why": "the map does not go further that way", "drags": n}  # fmt: skip
         x, y = self.a.screen(world)
@@ -328,10 +349,27 @@ class Scroller:
     def _seen(self, g, dx, dy) -> bool:
         return any(abs(g[0] - v[0]) < dx and abs(g[1] - v[1]) < dy for v in self.a.looked)  # fmt: skip
 
+    def bring_mark(self, m: dict) -> dict:
+        """``bring`` for a noted checkpoint, and it must be there on the picture now: a mark seen wrongly once must not be clicked."""
+        for _ in range(2):
+            r = self.bring(m["at"])
+            if not r["ok"]:
+                return r
+            for _ in range(2):  # the finder may miss it once
+                img = self.shot()
+                if img is None:
+                    return {"ok": False, "why": "the map is not on the screen", "drags": r["drags"]}  # fmt: skip
+                for x, y, kind in self.a.look.find(img):
+                    if kind == m["kind"] and math.dist((x, y), (r["x"], r["y"])) < SAME:
+                        return {**r, "x": float(x), "y": float(y)}
+                self.wait(0.2)
+        return {"ok": False, "why": "no checkpoint there now", "drags": r["drags"]}
+
     def survey(self, most: int = 30, enough: Callable = lambda atlas: False) -> dict:
         """Look at the parts nobody has looked at yet, nearest first, until ``enough`` says stop. Edges of the map are remembered."""
         look, n, found, goal, empty = self.a.look, 0, 0, None, 0
         held: dict = {}
+        lost = 0
         # the next place to look from: a little of the old view stays at its edge
         sx, sy = 0.8 * (look.click[2] - look.click[0]), 0.8 * (look.click[3] - look.click[1])  # fmt: skip
         sides = {"right": (sx, 0), "down": (0, sy), "left": (-sx, 0), "up": (0, -sy)}
@@ -355,6 +393,10 @@ class Scroller:
             want = goal - self.a.at
             r = self.move(want)
             n += 1
+            if not r["ok"] and r.get("back") and lost < 6:
+                self.a.looked.append([float(q) for q in goal])  # not that way: open sea
+                goal, lost = None, lost + 1
+                continue
             if not r["ok"]:
                 return {**r, "drags": n, "new": found}
             found += r["new"]

@@ -123,13 +123,13 @@ def play(seed: int) -> dict:
         a = mh.Atlas(tmp, look)
         s = mh.Scroller(a, g.drag, g.shot, g.wait)
         first = s.open()
-        r = s.survey(most=60)
+        r = s.survey(most=120)
         real = np.array([q for q, _ in g.marks]) - g.her
         have = [m for m in a.marks if m["seen"] >= 2]
         gap = [float(np.hypot(*(real - m["at"]).T).min()) for m in have]
         known = sum(any(np.hypot(*(q - m["at"])) < 12 for m in a.marks) for q in real)
         a.save()
-        out = {"map": seed, "opened": first["ok"], "survey": r.get("why", "whole map" if r.get("done") else "60 drags"), "survey_drags": r["drags"],
+        out = {"map": seed, "opened": first["ok"], "survey": r.get("why", "whole map" if r.get("done") else "120 drags"), "survey_drags": r["drags"],
                "known": known, "of": len(real), "not_there": sum(v > 12 for v in gap), "tries": 0, "brought": 0, "wrong": 0, "drags": [], "best": [], "why": []}  # fmt: skip
         for i in np.argsort(-np.hypot(*real.T))[::4][:10]:
             g.her = np.clip(g.her + g.dice.normal(0, 150, 2), (640, 360), (g.wide - 640, g.high - 360))  # fmt: skip
@@ -144,7 +144,7 @@ def play(seed: int) -> dict:
                 out["why"].append(r.get("why", "no mark"))
                 continue
             d = np.abs(np.subtract(m["at"], a.at)) - (540, 270)
-            r = s.bring(m["at"])
+            r = s.bring_mark(m)
             if not r["ok"]:
                 out["why"].append(r["why"])
                 continue
@@ -166,7 +166,11 @@ def main() -> None:
         raise SystemExit(f"{a.out} is already there: the test is played once")
     lo, hi = map(int, (a.maps + "-" + a.maps).split("-")[:2])
     with ProcessPoolExecutor(a.work) as pool:
-        rows = list(pool.map(play, range(lo, hi + 1)))
+        rows = []
+        for r in pool.map(play, range(lo, hi + 1)):
+            rows.append(r)
+            if not a.out:
+                print(json.dumps(r)[:420], flush=True)
     tries = sum(r["tries"] for r in rows)
     drags, best = (np.concatenate([r[k] for r in rows]) for k in ("drags", "best"))
     out = {"maps": len(rows), "whole_map": sum(r["survey"] == "whole map" for r in rows), "survey_drags": float(np.median([r["survey_drags"] for r in rows])),
@@ -176,8 +180,6 @@ def main() -> None:
     if a.out:
         a.out.parent.mkdir(parents=True, exist_ok=True)
         a.out.write_text(json.dumps({"sum": out, "maps": rows}, indent=0))
-    for r in rows if not a.out else []:
-        print(json.dumps(r)[:420])
     print(json.dumps(out))
 
 

@@ -81,6 +81,11 @@ def test_marks_that_are_not_there_go_and_names_stay(tmp_path):
     assert a.named("quiet hill")["at"] == [60.0, 40.0]
     assert a.nearest([0, 0], kinds=("checkpoint",)) is None
     assert a.nearest([0, 0], but=[(60, 40)]) is None
+    marks[:] = [(700, 400, "statue")]
+    s = mh.Scroller(a, None, lambda: np.zeros((720, 1280, 3), np.uint8))
+    assert s.bring_mark(a.marks[0])["ok"]
+    marks[:] = [(760, 400, "statue"), (700, 400, "checkpoint")]
+    assert s.bring_mark(a.marks[0])["why"] == "no checkpoint there now"
 
 
 def test_another_map_onto_this_one():
