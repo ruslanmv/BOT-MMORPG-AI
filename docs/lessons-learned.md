@@ -415,3 +415,8 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
 - **Keep the compass goal, recompute the keys.** After a right turn the camera faced east but the driver kept D down.
   Correcting that cut non-W commands from 45 to 10 out of 667. Early road hints did not improve coverage in the
   [paired practice trial](../devtools/outdoor_map/checks/ROAD_TRIAL.md).
+
+## A warning that comes in time does not have to help (Genshin way eyes, 2026-12-28)
+The picture check "is this way closed?" passed its test (77 % found, 4 % false) and had warned before 51 of 55 climbs in saved runs. In the
+first fair pair she climbed 21 times with it and 6 times without. Saved runs show what a detector says to a walker who ignores it. Whether it
+helps shows only when she listens, with and without, from the same start. So: play pairs early, before building more on top of a detector.
