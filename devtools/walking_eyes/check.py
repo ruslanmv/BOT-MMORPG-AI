@@ -2,7 +2,7 @@
 
     python devtools/walking_eyes/check.py --learn WALKING_FOLDER --yes STANDING_OR_WALKING_FOLDER --no CLIMBING_FOLDER [--no SWIMMING] [--no MENU]
 
-Folders of pictures somebody LOOKED at, any size (1920x1080 is better than the 640 ones), or the explorer's not_walking_NNNN_corner.png. --learn: 5 to 12 pictures on which she surely walks, of the same character, at different places.
+Folders of pictures somebody LOOKED at, any size (1920x1080 is better than the 640 ones). --learn: 5 to 12 pictures on which she surely walks, of the same character, at different places.
 """
 
 from __future__ import annotations
@@ -24,17 +24,15 @@ TODAY = 0.55
 
 def pictures(folder) -> list:
     p = sorted(x for x in Path(folder).iterdir() if x.suffix.lower() in (".png", ".jpg"))  # fmt: skip
-    got = [(x.name, cv2.imread(str(x))) for x in p]
-    return [(n, whole(im) if "_corner" in n else im) for n, im in got if im is not None]
+    return [(x.name, whole(im) if x.stem.endswith("_corner") else im) for x in p if (im := cv2.imread(str(x))) is not None]  # fmt: skip
 
 
-def whole(im):
-    """``not_walking_NNNN_corner.png`` holds only the last 15 % of the width and the height: put it back where it was."""
-    h, w = im.shape[:2]
-    H, W = round(h / 0.15), round(w / 0.15)
-    out = np.zeros((H, W, 3), np.uint8)
-    out[H - h :, W - w :] = im
-    return out
+def whole(corner):
+    """not_walking_NNNN_corner.png is the lower right 15 % of the picture in full size: back to where it was, the rest black."""
+    h, w = (round(n / 0.15) for n in corner.shape[:2])
+    full = np.zeros((h, w, 3), np.uint8)
+    full[-corner.shape[0] :, -corner.shape[1] :] = corner
+    return full
 
 
 def at_size(im, size=(1920, 1080)):
