@@ -30,8 +30,8 @@ VIDEO = {".mp4", ".mkv", ".mov", ".webm"}
 W, H = f.SIZE
 
 
-def small(video, hz: int = f.HZ, threads: int = 4) -> np.ndarray:
-    """(N, 90, 160) grey, ten a second."""
+def small(video, hz: int = f.HZ * f.FAST, threads: int = 4) -> np.ndarray:
+    """(N, 90, 160) grey, thirty a second."""
     cmd = ["ffmpeg", "-v", "error", "-nostdin", "-threads", str(threads), "-i", str(video), "-an",
            "-vf", f"fps={hz},scale={W}:{H}:flags=area,format=gray", "-f", "rawvideo", "-"]  # fmt: skip
     raw = subprocess.run(cmd, capture_output=True, check=True).stdout
@@ -84,8 +84,10 @@ def find(a) -> None:
             pics = np.zeros((0, H, W), np.uint8)
         new = []
         if len(pics) > 20:
-            p1 = f.say(m, f.movement(pics, np.arange(len(pics)) / f.HZ))
-            for x, y in f.finds(p1, d["limit"]):
+            p1 = f.say(
+                m, f.tens(f.movement(pics, np.arange(len(pics)) / f.HZ / f.FAST))
+            )
+            for x, y in f.finds(p1, d["limit"], d["long"]):
                 number += 1
                 t0, t1 = x / f.HZ, y / f.HZ
                 pic = strip(p, (t0 - 3, t0 - 2, t0 - 1, t0, (t0 + t1) / 2, t1 + 0.2))
@@ -94,10 +96,10 @@ def find(a) -> None:
         with (out / "finds.jsonl").open("a", encoding="utf-8") as w:
             w.writelines(json.dumps(r) + "\n" for r in new)
         with log.open("a", encoding="utf-8") as w:
-            w.write(json.dumps({"video": name, "seconds": len(pics) / f.HZ, "finds": len(new)}) + "\n")  # fmt: skip
+            w.write(json.dumps({"video": name, "seconds": len(pics) / f.HZ / f.FAST, "finds": len(new)}) + "\n")  # fmt: skip
         if gentle.os.name == "nt":
             gentle.rest()
-        print(json.dumps({"finds": len(new), "minutes": round(len(pics) / f.HZ / 60, 1)}), flush=True)  # fmt: skip
+        print(json.dumps({"finds": len(new), "minutes": round(len(pics) / f.HZ / f.FAST / 60, 1)}), flush=True)  # fmt: skip
 
 
 def sheet(a, high: int = 8) -> None:

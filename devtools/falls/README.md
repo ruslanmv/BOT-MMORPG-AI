@@ -14,4 +14,7 @@ In Luanti the true height is known. A **fall** = the ground is lost and she drop
 - Told as well: how long after the start of the fall it is noticed. For the glider it must be soon; for the videos it does not matter.
 A pass means that it may be tried on the videos. How good it is there is counted by looking at every find, and at a number of pieces without one.
 
+**Before the test (2026-12-28):** first try with ten pictures a second: on the choosing worlds only 22 % at the allowed number of false finds; at ten a second the ground is too fast to be followed. The recorder and the finder now use
+thirty, all worlds are recorded again with the same seeds. The test worlds of the first recording were never looked at.
+
 Everything stays on the PC: only counts leave it.

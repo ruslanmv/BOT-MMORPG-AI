@@ -3,7 +3,8 @@
     python devtools/falls/falls.py train --data <luanti> --train 67001-67018 --choose 67019-67024 --out falls.pt
     python devtools/falls/falls.py test  --weights falls.pt --data <luanti> --worlds 67101-67112 --out result.json
 
-Ten small grey pictures a second. Between two of them: how far does each part of the picture move, and which way. Then a small network over about a second.
+Thirty small grey pictures a second (at ten a fall is too fast to be followed). Between two of them: how far does each part of the picture move, and which
+way; three such steps are put together. Then a small network over about a second, ten answers a second.
 """
 
 from __future__ import annotations
@@ -18,7 +19,7 @@ import numpy as np
 import torch
 from torch import nn
 
-HZ, SIZE = 10, (160, 90)
+HZ, FAST, SIZE = 10, 3, (160, 90)  # answers a second; pictures for each
 ROWS, COLS = ((8, 26), (26, 44), (44, 60), (60, 76)), ((12, 40), (40, 66), (94, 120), (120, 148))  # fmt: skip
 # left out: the edges (small map, bars, icons) and the middle, where she stands herself
 AHEAD = 3  # pictures after the moment that may be looked at in a video; live it is 0
@@ -40,6 +41,13 @@ def movement(pics, t) -> np.ndarray:
                 k += 1
         out[i, -1] = min(float(pics[i].std()) / 50, 2)
     return out.clip(-4, 4)
+
+
+def tens(x) -> np.ndarray:
+    """Thirty a second to ten: the mean of three."""
+    x = np.asarray(x, np.float32)
+    n = len(x) // FAST
+    return x[: n * FAST].reshape(n, FAST, *x.shape[1:]).mean(1)
 
 
 def truth(t, y) -> np.ndarray:
@@ -100,7 +108,8 @@ def read(data, worlds: str) -> list:
             with np.load(Path(data) / f"{w}.npz") as d:
                 for k in range(len(d.files) // 3):
                     t = d[f"t{k}"]
-                    out.append((movement(d[f"pics{k}"], t), truth(t, d[f"y{k}"]), t, w))
+                    move, slow = movement(d[f"pics{k}"], t), tens(t)
+                    out.append((tens(move), truth(slow, tens(d[f"y{k}"])), slow, w))
     return out
 
 
@@ -110,41 +119,41 @@ def say(m, move) -> np.ndarray:
         return torch.sigmoid(m(torch.from_numpy(move)[None]))[0].numpy()
 
 
-def finds(p, limit: float) -> list:
-    """Two pictures in a row over the limit, finds less than a second apart are one."""
-    return spans(_long(p > limit), HZ - 1)
+def finds(p, limit: float, long: int = 2) -> list:
+    """At least ``long`` answers in a row over the limit; finds less than a second apart are one."""
+    mark = np.zeros(len(p), bool)
+    for a, b in spans(np.asarray(p) > limit, 1):
+        mark[a : b + 1] = b - a + 1 >= long
+    return spans(mark, HZ - 1)
 
 
-def _long(mark):
-    out = np.zeros_like(mark)
-    for a, b in spans(mark):
-        if b > a:
-            out[a : b + 1] = True
-    return out
-
-
-def score(walks, ps, limit: float) -> dict:
+def score(walks, ps, limit: float, long: int = 2) -> dict:
     n = found = false = 0
     late, seconds = [], 0.0
     for (_, y, t, _), p in zip(walks, ps):
-        real, some, got = spans(y == 1), spans(y == -1), finds(p, limit)
+        real, some, got = spans(y == 1), spans(y == -1), finds(p, limit, long)
         seconds += float(t[-1])
         n += len(real)
         for a, b in real:
             hit = [s for s in got if s[0] <= b + 3 and s[1] >= a]
             found += bool(hit)
             if hit:
-                late.append(float(t[max(min(s[0] for s in hit) + 1, a)] - t[a - 1]))
+                late.append(
+                    float(t[max(min(s[0] for s in hit) + long - 1, a)] - t[a - 1])
+                )
         false += sum(not any(s[0] <= b + 3 and s[1] >= a - 1 for a, b in real + some) for s in got)  # fmt: skip
     return {"falls": n, "found": round(found / max(n, 1), 3), "false": false, "minutes": round(seconds / 60, 1), "false_in_5_min": round(false / max(seconds / 300, 1e-6), 2), "noticed_after_s": round(float(np.median(late)), 2) if late else None}  # fmt: skip
 
 
-def limits(walks, ps, most: float = 0.5) -> float:
-    """The lowest limit with at most ``most`` false finds in 5 minutes on the choosing worlds (the rule allows 1)."""
-    for v in np.arange(0.2, 0.99, 0.02):
-        if score(walks, ps, float(v))["false_in_5_min"] <= most:
-            return float(v)
-    return 0.99
+def limits(walks, ps, most: float = 0.5) -> tuple:
+    """(limit, how long) that find most falls with at most ``most`` false finds in 5 minutes on the choosing worlds (the rule allows 1)."""
+    best = (-1.0, 0.99, 2)
+    for long in (2, 3, 4, 5, 6):
+        for v in np.arange(0.1, 0.99, 0.03):
+            r = score(walks, ps, float(v), long)
+            if r["false_in_5_min"] <= most and r["found"] > best[0]:
+                best = (r["found"], float(v), long)
+    return best[1:]
 
 
 def train(a) -> None:
@@ -183,11 +192,11 @@ def train(a) -> None:
         if e % 10 == 9:
             print(json.dumps({"epoch": e, "loss": round(total / (len(x) // 16 + 1), 4)}), flush=True)  # fmt: skip
     ps = [say(m, w[0]) for w in choose]
-    limit = limits(choose, ps)
-    r = score(choose, ps, limit)
-    print(json.dumps({"limit": round(limit, 2), **r}))
+    limit, long = limits(choose, ps)
+    r = score(choose, ps, limit, long)
+    print(json.dumps({"limit": round(limit, 2), "long": long, **r}))
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
-    torch.save({"state": m.state_dict(), "ahead": a.ahead, "limit": limit, "choose": r}, a.out)  # fmt: skip
+    torch.save({"state": m.state_dict(), "ahead": a.ahead, "limit": limit, "long": long, "choose": r}, a.out)  # fmt: skip
 
 
 def load(weights) -> tuple:
@@ -203,7 +212,7 @@ def test(a) -> None:
         raise SystemExit(f"{out} is already there: the test is played once")
     m, d = load(a.weights)
     walks = read(a.data, a.worlds)
-    r = score(walks, [say(m, w[0]) for w in walks], d["limit"])
+    r = score(walks, [say(m, w[0]) for w in walks], d["limit"], d["long"])
     rules = {"found >= 0.90": r["found"] >= 0.90, "false_in_5_min <= 1": r["false_in_5_min"] <= 1}  # fmt: skip
     r = {**r, "limit": d["limit"], "rules": rules, "PASS": all(rules.values()), "weights_sha256": hashlib.sha256(Path(a.weights).read_bytes()).hexdigest()}  # fmt: skip
     out.parent.mkdir(parents=True, exist_ok=True)

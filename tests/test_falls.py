@@ -75,8 +75,8 @@ def test_the_night_s_videos_from_find_to_count(tmp_path, monkeypatch, capsys):
         w.write(np.full((360, 640, 3), i, np.uint8))
     w.release()
     (clips / "broken.mp4").write_bytes(b"no video")
-    assert len(v.small(clips / "a.mp4")) == pytest.approx(60, abs=1)
-    monkeypatch.setattr(v.f, "load", lambda _: (None, {"limit": 0.5}))
+    assert len(v.small(clips / "a.mp4")) == pytest.approx(180, abs=3)
+    monkeypatch.setattr(v.f, "load", lambda _: (None, {"limit": 0.5, "long": 2}))
     monkeypatch.setattr(v.f, "say", lambda m, move: np.isin(np.arange(len(move)), [30, 31, 32, 33]) * 0.9)  # fmt: skip
     go = ["find", "--weights", "x", "--videos", str(clips), "--out", str(out)]
     v.main(go)
