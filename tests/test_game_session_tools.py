@@ -132,3 +132,9 @@ def test_a_crashed_exploration_does_not_count_as_running(srv, tmp_path, monkeypa
     assert srv._game_running(tmp_path)  # just now: it may only have said so
     os.utime(log, (time.time() - 600,) * 2)
     assert not srv._game_running(tmp_path)
+    log.write_text("walking\n")  # killed without a word
+    assert srv._game_running(tmp_path)
+    os.utime(log, (time.time() - 700,) * 2)
+    assert not srv._game_running(tmp_path)
+    (tmp_path / "steps.jsonl").write_text("{}\n")  # but it still walks
+    assert srv._game_running(tmp_path)

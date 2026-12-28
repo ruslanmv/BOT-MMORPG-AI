@@ -2771,7 +2771,11 @@ def _game_running(d: Path) -> bool:
         return False
     # it crashed (the log ends in an error and is quiet): its number may belong to another program by now
     newest = max((f.stat().st_mtime for f in (log, d / "steps.jsonl") if f.exists()), default=0)  # fmt: skip
-    if "Traceback (most recent call last)" in said[-6000:] and time.time() - newest > 120:  # fmt: skip
+    quiet = time.time() - newest
+    # killed without a word: a living run writes a step every second or so
+    if newest and quiet > 600:
+        return False
+    if "Traceback (most recent call last)" in said[-6000:] and quiet > 120:
         return False
     pid = int((d / "pid").read_text() or 0) if (d / "pid").exists() else 0
     return bool(pid and _alive(pid))
