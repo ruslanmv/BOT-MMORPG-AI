@@ -114,6 +114,13 @@ The owner's rule: *with a chance to survive we fight, otherwise escape.* It answ
 as the last resort and 1 got away; hard hitter: 4 of 4 left with 60%. A far stronger **and** faster one still wins. **Nothing of this was tried in Genshin**,
 the level reader has not read one real level yet, and the numbers (sprint, hit rhythm, distances) are guesses until measured.
 
+### The owner switched fighting on before the checks (2026-12-28, about 11:28 UTC)
+Said to the PC session: "Please unblock blocked by its checks automatic explorer fighting, accept what we have and test on real what we got".
+State then: bar check 19 of 50 pictures, 0 of 50 meetings judged, 22 enemy levels read right. **The checks did not pass and were not changed.**
+A file on that PC, `.dev-data/enemy_eyes/owner_fight_ok.json` (by, words, date), lets `--fight` work; every run says `owner_decided`. Without
+the file, on every other computer, the checks decide as before. Delete it to go back. Still true: one small enemy at most, never when health
+is unreadable. First four runs: no enemy bar in 103 looks, so nothing is shown about fighting yet.
+
 ### First real try (owner, 2026-12-28: "try to fight"); written before it
 1. **Before it, no playing:** 20 enemy levels from saved videos, read by `levels.py` and by a person. None may be read too low (too low makes a
    strong enemy look weak); "not read" is fine, then it runs. One too low: no try, repair first.
