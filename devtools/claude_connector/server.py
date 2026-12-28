@@ -3015,7 +3015,11 @@ def t_game_job(a: dict[str, Any]) -> dict[str, Any]:
     "moment). Use this before reading steps, logs or videos: it saves most of the reading. Guide: devtools/run_watch/README.md.",
     _obj(
         {
-            "what": {"type": "string", "enum": ["round", "alarm", "show"], "default": "round"},
+            "what": {
+                "type": "string",
+                "enum": ["round", "alarm", "show"],
+                "default": "round",
+            },
             "minutes": {"type": "number", "default": 30},
             "job": {"type": "string"},
             "problem": {
@@ -3391,6 +3395,75 @@ def t_models_backup(a: dict[str, Any]) -> Any:
     return _team_script(
         args + (["--dry-run"] if act == "dry_run" else []), TEAM_TIMEOUT_S
     )
+
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "labeler"))
+import labeler as _labeler  # noqa: E402
+
+LABELS_DIR = REPO / ".dev-data" / "labels"
+
+
+def _label_task(name: str) -> Path:
+    p = (LABELS_DIR / name).resolve()
+    if LABELS_DIR.resolve() not in p.parents or not (p / "task.json").exists():
+        raise ToolError(
+            f"no labelling task {name!r} under .dev-data/labels (label_tasks lists them)"
+        )
+    return p
+
+
+@tool(
+    "label_tasks",
+    "Labelling tasks on this machine (.dev-data/labels/<name>, made with devtools/labeler/labeler.py new): question, labels, "
+    "how many pictures a person and an AI have labelled, and how often they agree. A person labels in the browser "
+    "(labeler.py serve); an AI labels with label_next and label_answer.",
+)
+def t_label_tasks(a: dict[str, Any]) -> Any:
+    return [dict(t, name=Path(t["task"]).name) for t in _labeler.tasks(LABELS_DIR)]
+
+
+@tool(
+    "label_next",
+    "The next picture of a labelling task that this AI has not labelled yet, as an image, with the question, the labels and "
+    "the task's instructions and example. Answer with label_answer. Pictures stay on this machine.",
+    _obj({"task": {"type": "string"}}, ["task"]),
+)
+def t_label_next(a: dict[str, Any]) -> Any:
+    task = _label_task(a["task"])
+    t = json.loads((task / "task.json").read_text(encoding="utf-8"))
+    n = _labeler.next_item(task, "ai")
+    head = {k: t[k] for k in ("question", "labels", "instructions", "example")} | {
+        "items": len(t["items"])
+    }
+    if n is None:
+        return head | {"done": True}
+    return head | {"index": n[0], "item": n[1], "_image_png": n[1]}
+
+
+@tool(
+    "label_answer",
+    "Save an AI's label for one picture of a labelling task (item from label_next; label one of the task's keys; model: "
+    "the model's name). Kept apart from a person's answers so the two can be compared.",
+    _obj(
+        {
+            "task": {"type": "string"},
+            "item": {"type": "string"},
+            "label": {"type": "string"},
+            "model": {"type": "string"},
+        },
+        ["task", "item", "label"],
+    ),  # fmt: skip
+)
+def t_label_answer(a: dict[str, Any]) -> Any:
+    try:
+        return _labeler.answer(
+            _label_task(a["task"]),
+            a["item"],
+            a["label"],
+            "ai:" + (a.get("model") or "assistant"),
+        )
+    except ValueError as e:
+        raise ToolError(str(e)) from None
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "genshin_finder"))
