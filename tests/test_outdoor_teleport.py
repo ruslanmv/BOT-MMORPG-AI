@@ -131,3 +131,34 @@ def test_a_refused_click_does_not_lead_to_a_key(tmp_path, monkeypatch):
     g = _Game(refuse="click")
     r = t.go(g.send, g.shot, ICONS, t.Areas(tmp_path / "a.json"), lambda img: img == "walk", lambda s: None)  # fmt: skip
     assert not r["ok"] and ("key", "f") not in g.sent and r["walking"]
+
+
+def test_stuck_on_a_rock_escape_is_pressed_only_while_the_map_is_seen(tmp_path, monkeypatch):  # fmt: skip
+    """There is no walking screen on a rock: Escape there would open the game's menu."""
+    _patch(monkeypatch)
+    g = _Game()
+    g.state = "rock"
+    monkeypatch.setattr(t, "map_open", lambda img, icons: False)
+    r = t.go(g.send, g.shot, ICONS, t.Areas(tmp_path / "a.json"), lambda img: False, lambda s: None, stuck=True)  # fmt: skip
+    assert not r["ok"] and ("key", "escape") not in g.sent
+    g = _Game(panel=False)
+    _patch(monkeypatch)
+    monkeypatch.setattr(t, "find_waypoints", lambda img, icons: [])
+    r = t.go(g.send, g.shot, ICONS, t.Areas(tmp_path / "a.json"), lambda img: False, lambda s: None, stuck=True)  # fmt: skip
+    assert not r["ok"] and g.sent.count(("key", "escape")) == 1 and g.state == "walk"
+
+
+def test_a_place_not_known_as_quiet_is_never_jumped_to(tmp_path, monkeypatch):
+    """First night, 2026-12-28: a jump into Stormterror's Lair cost three characters."""
+    _patch(monkeypatch)
+    monkeypatch.setattr(t, "find_waypoints", lambda img, icons: [(300.0, 600.0), (420.0, 200.0), (800.0, 600.0)])  # fmt: skip
+    walk = dict(walking=lambda img: img == "walk", sleep=lambda s: None)
+    g, areas = _Game(), t.Areas(tmp_path / "a.json")
+    r = t.go(g.send, g.shot, ICONS, areas, safe=lambda img: False, **walk)
+    assert not r["ok"] and ("key", "f") not in g.sent and g.state == "walk", r
+    assert len({k for act, k in g.sent if act == "click"}) == 3 and areas.area == 0
+    answers = iter([False, True])
+    g = _Game()
+    r = t.go(g.send, g.shot, ICONS, areas, safe=lambda img: next(answers), **walk)
+    assert r["ok"] and [act for act, _ in g.sent].count("click") == 2
+    assert g.sent.count(("key", "f")) == 1

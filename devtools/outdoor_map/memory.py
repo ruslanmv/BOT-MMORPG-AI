@@ -25,6 +25,11 @@ class Localizer:
         self.most, self.new_key_px = most, new_key_px
         self.pos = np.asarray(at, float)
 
+    faint = False  # look for marks that hardly stand out too
+
+    def look(self, crop) -> rg.Look:
+        return rg.look(crop, faint=self.faint)
+
     def locate(self, seen: rg.Look, keep: bool = True, wide: bool = False, near: float = 0.0, reach: float = math.inf):  # fmt: skip
         """The new place, or None: lost. ``wide``: try every key picture, for the start of a run, which can be anywhere on the
         known map (2026-12-27: only the 8 nearest to the end of the last run were tried, so known ground was "a new frame").
@@ -53,7 +58,7 @@ class Localizer:
     def _close_by(self, seen: rg.Look, near: float, need: int = 9):
         """Less proof is enough within ``near`` pixels of the last sure place. (2026-12-27: in 11 of 12 lost runs the right place
         was found, with 7-13 agreeing marks where 14 are asked for.) The marks are counted over the nearest key pictures together,
-        and two of them must agree: what stands still on the screen (the ring, the view cone) fits one key picture at a time and
+        and two of them must agree (one, while there is only one): what stands still on the screen (the ring, the view cone) fits one key picture at a time and
         once pulled the place 8 pixels off. Never for the start of a run, which can be anywhere."""
         if seen.des is None:
             return None
@@ -70,7 +75,9 @@ class Localizer:
         close = np.linalg.norm(v[:, None] - v[None], axis=2) < rg.Rules().near
         mine = close[max(range(len(v)), key=lambda i: len(set(q[close[i]])))]
         ids = sorted(set(q[mine]))
-        if len(ids) < need or sum(np.bincount(whose[mine]) >= 3) < 2:
+        if len(ids) < need or sum(np.bincount(whose[mine]) >= 3) < min(
+            2, len(self.keys)
+        ):
             return None
         if np.linalg.norm(seen.xy[ids].std(0)) < rg.Rules().spread:
             return None
@@ -136,6 +143,85 @@ class Compass:
         x, y = np.mean(np.cos(self.off)), np.mean(np.sin(self.off))
         d = math.degrees(math.atan2(y, x))
         return round(d) if math.hypot(x, y) >= self.agree and abs(d) > self.small else 0
+
+
+class View:
+    """Where the camera looks, followed over time. A single reading can be the opposite of the truth for seconds: in the first live run
+    with a turning camera (2026-12-27) it said south-east while the character walked west, and jumped 120-180 degrees without a turn.
+    So a jump is not believed at once: the brightest direction near the expected one counts, until the way really walked or
+    many looks in a row say otherwise. And what did not move although the camera turned is a bright patch of ground, not the cone
+    (found by the second session's made-up cases: with turns of 45 degrees one after another the reading stayed on such a patch)."""
+
+    NEAR, FAR, LOOKS = 50.0, 70.0, 25  # degrees, degrees, looks
+
+    def __init__(self):
+        self.cam, self.scores = None, None
+        self.jumps, self.other, self.against = 0, [], []
+        self.raw, self.asked, self.ground = None, 0.0, None
+
+    def turned(self, degrees: float) -> None:
+        if self.cam is not None:
+            self.cam = (self.cam + degrees) % 360
+        self.other = [(o + degrees) % 360 for o in self.other]
+        self.asked += degrees
+
+    def forget(self) -> None:
+        """The camera may have moved by itself or by hand (a fight, a menu)."""
+        self.cam, self.other, self.against = None, [], []
+        self.raw, self.asked, self.ground = None, 0.0, None
+
+    def see(self, scores) -> int:
+        """``scores``: explore_live.heading_scores of the newest picture. Returns the direction to use."""
+        self.scores = np.asarray(scores, float)
+        at = np.arange(len(self.scores)) * 360.0 / len(self.scores)
+        raw = float(at[int(np.argmax(self.scores))])
+        if self.raw is not None and abs(_apart(self.asked, 0)) >= 25:
+            self.ground = raw if abs(_apart(raw, self.raw)) <= 12 else None
+        self.raw, self.asked = raw, 0.0
+        ground = (
+            self.cam is not None
+            and self.ground is not None
+            and abs(_apart(raw, self.ground)) <= 15
+            and abs(_apart(raw, self.cam)) > 20
+        )
+        if self.cam is None or (not ground and abs(_apart(raw, self.cam)) <= self.NEAR):
+            self.cam, self.other = raw, []
+            return round(raw)
+        self.jumps += 1
+        self.other = [o for o in self.other if abs(_apart(o, raw)) <= 30][
+            -self.LOOKS :
+        ] + [raw]
+        if len(self.other) >= self.LOOKS:
+            self.cam, self.other, self.ground = raw, [], None
+            return round(raw)
+        if ground:
+            return round(self.cam) % 360  # the ordered turns are known well
+        near = np.abs([_apart(a, self.cam) for a in at]) <= self.NEAR / 2
+        if self.scores[near].max() > 0.3 * self.scores.max():
+            self.cam = float(at[near][int(np.argmax(self.scores[near]))])
+        return round(self.cam) % 360
+
+    def walked(self, key_way: float, went: float) -> bool:
+        """A straight piece really led to ``went``. True when the direction used was wrong and has been put right."""
+        if self.cam is None or self.scores is None:
+            return False
+        real = (went - key_way) % 360
+        if abs(_apart(real, self.cam)) < self.FAR:
+            self.against = []
+            return False
+        self.against = [a for a in self.against if abs(_apart(a, real)) <= 45] + [real]
+        at = np.arange(len(self.scores)) * 360.0 / len(self.scores)
+        near = np.abs([_apart(a, real) for a in at]) <= 40
+        # one piece is enough when the cone can be seen there too; without a cone it is a wrong calibration (Compass)
+        if self.scores[near].max() <= 0.4 * self.scores.max():
+            return False
+        self.cam = float(at[near][int(np.argmax(self.scores[near]))])
+        self.other, self.against = [], []
+        return True
+
+
+def _apart(a: float, b: float) -> float:
+    return (a - b + 180) % 360 - 180
 
 
 class Coverage:

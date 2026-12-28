@@ -108,3 +108,38 @@ def rapid():
 
     r = RapidOCR(intra_op_num_threads=1)
     return lambda crop: [t for _, t, sure in (r(crop)[0] or []) if float(sure) > 0.5]
+
+
+def outside(python, timeout=20.0):
+    """``safe(img)`` for a program whose own environment has no text reader: asks this file in the reader's environment (about 2 seconds).
+    The picture goes through a pipe, never onto the disk. Whatever goes wrong means no."""
+    import subprocess
+
+    import cv2
+
+    def safe(img) -> bool:
+        try:
+            ok, png = cv2.imencode(".png", img)
+            r = subprocess.run([str(python), __file__, "-"], input=png.tobytes(), capture_output=True, timeout=timeout)
+            return bool(ok) and r.returncode == 0 and r.stdout.split()[-1:] == [b"True"]
+        except Exception:
+            return False
+
+    return safe
+
+
+def main() -> None:
+    """places.py PICTURE ...: is this open teleport panel a quiet place? ``-``: one picture from the pipe."""
+    import sys
+
+    import cv2
+    import numpy as np
+
+    read = rapid()
+    for name in sys.argv[1:]:
+        img = cv2.imdecode(np.frombuffer(sys.stdin.buffer.read(), np.uint8), 1) if name == "-" else cv2.imread(name)
+        print(name, safe_panel(img, read))
+
+
+if __name__ == "__main__":
+    main()

@@ -4,6 +4,9 @@ import random
 import sys
 from pathlib import Path
 
+import numpy as np
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "devtools" / "genshin_finder"))
 import places as p  # noqa: E402
@@ -65,3 +68,21 @@ def test_the_picture_side_asks_the_reader_and_says_no_when_it_fails():
     assert not p.safe_panel(img, None) and not p.safe_panel(img, broken)
     assert not p.safe_panel(img, lambda _: None) and not p.safe_panel(None, read)
     assert not p.safe_panel(img, read, where=(1280, 0, 1280, 720))
+
+
+def test_asking_another_environment_says_no_when_anything_is_wrong(tmp_path):
+    img = np.zeros((720, 1280, 3), np.uint8)
+    assert p.outside(tmp_path / "no-python")(img) is False
+    assert p.outside(sys.executable)(None) is False
+
+
+@pytest.mark.parametrize("says,want", [("True", True), ("False", False), ("", False)])
+def test_asking_another_environment_passes_the_answer_on(monkeypatch, says, want):
+    import subprocess
+
+    monkeypatch.setattr(
+        subprocess,
+        "run",
+        lambda *a, **k: subprocess.CompletedProcess(a, 0, f"- {says}\n".encode()),
+    )
+    assert p.outside("python")(np.zeros((720, 1280, 3), np.uint8)) is want

@@ -52,7 +52,7 @@ class World(pretend.World):
             self.t + min(1.5, k["seconds"]),
         )
         if k.get("turn") and self.held and self.can_turn:
-            self.cam = (self.cam + k["turn"] / 13.3 * self.gain) % 360
+            self.cam = (self.cam + k["turn"] / 11.5 * self.gain) % 360
             return {"ok": True, "turned": k["turn"]}
         return {"ok": True}
 
@@ -535,7 +535,7 @@ def _step_run(tmp_path, monkeypatch, w, latest, cal) -> dict:
     return json.loads(said[-1])
 
 
-def _hunted(tmp_path, monkeypatch, seed, steps=False, meetings=None, **kw):
+def _hunted(tmp_path, monkeypatch, seed, steps=False, meetings=None, more=None, **kw):
     w = World(seed)
     foe = Hunted(w, **kw)
 
@@ -555,7 +555,15 @@ def _hunted(tmp_path, monkeypatch, seed, steps=False, meetings=None, **kw):
     cal = types.SimpleNamespace(crop=w.crop, boxes=bar, layout=None)
     if steps:
         return w, foe, _step_run(tmp_path, monkeypatch, w, latest, cal)
-    a = types.SimpleNamespace(memory=None, out=tmp_path, seconds=40, meetings=meetings)
+    a = types.SimpleNamespace(
+        **{
+            "memory": None,
+            "out": tmp_path,
+            "seconds": 40,
+            "meetings": meetings,
+            **(more or {}),
+        }
+    )
     s = de.run(a, cal, w.send, types.SimpleNamespace(latest=latest), clock=lambda: w.t, sleep=w.go)  # fmt: skip
     return w, foe, s
 
@@ -567,7 +575,7 @@ def test_hit_while_fighting_is_off_it_walks_away_and_never_attacks(
     w, foe, s = _hunted(tmp_path, monkeypatch, seed)
     assert "health went down" in s["stopped"] and "walked away" in s["stopped"]
     assert np.hypot(*(foe.at - w.pos)) > 4.0 and w.held == () and not w.swim
-    assert {act for act, _ in w.sent} <= {"drive", "hold", "key"}  # no click
+    assert {act for act, _ in w.sent} <= {"drive", "hold", "key", "mouse"}  # no click
     assert all(k["name"] == "x" for act, k in w.sent if act == "key")
     left = foe.hp
     for _ in range(100):  # ten seconds later still nobody hits it
@@ -588,7 +596,12 @@ def test_one_hit_below_the_floor_still_means_walking_away(tmp_path, monkeypatch)
     monkeypatch.setattr(Hunted, "tick", hard)
     w, foe, s = _hunted(tmp_path, monkeypatch, 3)
     assert "health is low" in s["stopped"] and "walked away" in s["stopped"]
-    assert {act for act, _ in w.sent} <= {"drive", "hold", "key"} and w.held == ()
+    assert {act for act, _ in w.sent} <= {
+        "drive",
+        "hold",
+        "key",
+        "mouse",
+    } and w.held == ()
     assert np.hypot(*(foe.at - w.pos)) > 4.0
 
 
@@ -597,7 +610,7 @@ def test_the_step_explorer_walks_away_too(tmp_path, monkeypatch, seed):
     w, foe, s = _hunted(tmp_path, monkeypatch, seed, steps=True)
     assert "health went down" in s["stopped"] and "walked away" in s["stopped"]
     assert np.hypot(*(foe.at - w.pos)) > 4.0 and w.held == () and not w.swim
-    assert {act for act, _ in w.sent} <= {"drive", "hold", "key"}  # no click
+    assert {act for act, _ in w.sent} <= {"drive", "hold", "key", "mouse"}  # no click
     assert all(k["name"] == "x" for act, k in w.sent if act == "key")
     left = foe.hp
     for _ in range(100):
@@ -616,7 +629,7 @@ def test_a_meeting_leaves_pictures_and_sends_no_extra_key(tmp_path, monkeypatch)
     assert keep.close() >= 1 and s["survival"]["fighting"] is False
     row = json.loads(next((tmp_path / ".dev-data").rglob("meeting.json")).read_text())
     assert row["only_watching"] is True and len(row["pictures"]) >= 1
-    assert {act for act, _ in w.sent} <= {"drive", "hold", "key"}
+    assert {act for act, _ in w.sent} <= {"drive", "hold", "key", "mouse"}
 
 
 class Fight(Hunted):
@@ -696,7 +709,7 @@ def test_an_unknown_or_far_stronger_enemy_means_running_first(tmp_path, monkeypa
 
 def test_without_the_switch_it_never_clicks(tmp_path, monkeypatch):
     w, _, s = _fight(tmp_path, monkeypatch, 2, level=1, defend=0)
-    assert {act for act, _ in w.sent} <= {"drive", "hold", "key"}
+    assert {act for act, _ in w.sent} <= {"drive", "hold", "key", "mouse"}
     assert "plan" not in s["walked_away"][-1]
 
 
@@ -722,10 +735,10 @@ def _sideways(w):
 def test_the_camera_follows_the_way_and_the_keys_stay_down(tmp_path):
     """The owner, 2026-12-27: walking sideways, the character does not see where it goes."""
     w, s = _run(tmp_path, 1, 40)
-    assert s["camera"]["helper_can_turn"] and s["camera"]["turns"] < 60
+    assert s["camera"]["helper_can_turn"] and s["camera"]["turns"] < 25
     assert _sideways(w) < 0.3 and s["new_squares_per_minute"] > 12
     turns = [k for act, k in w.sent if act == "drive" and k.get("turn")]
-    assert turns and all(k["keys"] and abs(k["turn"]) <= 160 for k in turns)
+    assert turns and all(k["keys"] and abs(k["turn"]) <= 1600 for k in turns)
 
 
 def test_an_old_helper_or_the_switch_means_walking_as_before(tmp_path):
@@ -747,7 +760,109 @@ def test_an_old_helper_or_the_switch_means_walking_as_before(tmp_path):
     assert s["new_squares_per_minute"] > 12
 
 
-def test_turns_are_small_and_go_the_short_way_round():
+def test_a_turn_is_whole_and_goes_the_short_way_round():
     assert de.turn_for(0, 10) == 0
-    assert de.turn_for(10, 350) > 0 > de.turn_for(350, 10)
+    assert de.turn_for(20, 340) > 0 > de.turn_for(340, 20)
     assert abs(de.turn_for(180, 0)) == round(de.TURN_MOST * de.COUNTS_PER_DEGREE)
+
+
+@pytest.mark.parametrize("case", ["new", "known", "unreadable"])
+def test_lost_in_the_first_seconds_of_a_new_map_begins_it_again(tmp_path, monkeypatch, case):  # fmt: skip
+    """Practice area 614 (AI Video Studio session, 2026-12-27): with one key picture the place was lost after seconds.
+    A known map is never begun again (its places would no longer fit), and never from a picture without marks."""
+    mem = str(tmp_path / "area") if case == "known" else None
+    if mem:
+        _run(tmp_path, 1, 8, memory=mem)
+    crop, elsewhere = World.crop, np.array([250.0, -250.0])
+
+    def moved(self, _full=None):  # after a second nothing on the map looks like before
+        if self.t < 1.2:
+            return crop(self)
+        if case == "unreadable":
+            return np.zeros((192, 192, 3), np.uint8)
+        self.pos = self.pos + elsewhere
+        out = crop(self)
+        self.pos = self.pos - elsewhere
+        return out
+
+    monkeypatch.setattr(World, "crop", moved)
+    _, s = _run(tmp_path, 1, 20, memory=mem)
+    if case == "new":
+        assert s["stopped"] == "time is up" and s["map_begun_again"] == 1
+    else:
+        assert "lost" in s["stopped"] and s["map_begun_again"] == 0
+
+
+def test_a_way_that_changes_all_the_time_does_not_make_the_camera_swing(tmp_path, monkeypatch):  # fmt: skip
+    """First live run, 2026-12-27: the way changed 47 times in 179 s; 186 turns, and still 69% of the looks were sideways."""
+    choose, n = de.ex.choose, [0]
+
+    def jumpy(*a, **k):
+        n[0] += 1
+        best = choose(*a, **k)
+        return best if best is None else (best[0], (0, 135, 45, 180)[n[0] // 2 % 4])
+
+    monkeypatch.setattr(de.ex, "choose", jumpy)
+    _, s = _run(tmp_path, 1, 40)
+    assert s["camera"]["turns"] <= 40 / de.KEEP_WAY_S + 2
+    assert s["camera"]["looks_sideways"] < 0.3
+
+
+def test_faint_marks_are_only_looked_for_when_asked(tmp_path, monkeypatch):
+    import register as rg
+
+    asked, real = [], rg.look
+
+    def look(crop, rules=rg.Rules(), faint=False):
+        asked.append(faint)
+        return real(crop, rules, faint)
+
+    monkeypatch.setattr(rg, "look", look)
+    (tmp_path / "a").mkdir()
+    (tmp_path / "b").mkdir()
+    _run(tmp_path / "a", 1, 4)
+    assert asked and not any(asked)
+    asked.clear()
+    _run(tmp_path / "b", 1, 4, faint_marks=True)
+    assert asked and all(asked)
+
+
+@pytest.mark.parametrize("switch", [True, False])
+def test_no_way_out_of_the_rocks_jumps_away_once(tmp_path, monkeypatch, switch):
+    """First night run, 2026-12-28: boxed in by rocks from the start, and the next run would begin on the same spot."""
+    jumps = []
+
+    def go(send, shot, icons, areas, walking, sleep, stuck=False):
+        jumps.append(stuck)
+        areas.moved([-300.0, 250.0])
+        return {"ok": True, "why": "teleported", "walking": True, "area": areas.area}
+
+    monkeypatch.setattr(de.tp, "go", go)
+    mem = tmp_path / "memory" / "main"
+    mem.parent.mkdir()
+    w, s = _run(tmp_path, 1, 60, memory=str(mem), teleport=switch, hurt=range(3, 999))
+    assert w.held == ()
+    if switch:
+        assert jumps == [True] and s["stopped"].startswith("teleported to a new area")
+    else:
+        assert not jumps and "could not leave the rocks" in s["stopped"]
+
+
+@pytest.mark.parametrize("switch", [True, False])
+def test_an_enemy_that_cannot_be_outrun_means_teleporting_away(tmp_path, monkeypatch, switch):  # fmt: skip
+    """First night, 2026-12-28: it followed her for 40 seconds and took more than half of her health."""
+    jumps = []
+
+    def go(send, shot, icons, areas, walking, sleep, stuck=False):
+        jumps.append(stuck)
+        return {"ok": True, "why": "teleported", "walking": True, "area": 5}
+
+    monkeypatch.setattr(de.tp, "go", go)
+    mem = tmp_path / "memory" / "main"
+    mem.parent.mkdir()
+    w, foe, s = _hunted(tmp_path, monkeypatch, 2, speed=2.5, leash=1e9, more={"memory": str(mem), "teleport": switch})  # fmt: skip
+    r = s["walked_away"][-1]
+    assert not r["away"] and w.held == (), r
+    assert jumps == ([True] if switch else [])
+    if switch:
+        assert "teleported away (area 5)" in s["stopped"] and r["seconds"] < 16

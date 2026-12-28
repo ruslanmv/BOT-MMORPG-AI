@@ -52,11 +52,13 @@ class Pose:
 _sift: dict = {}
 
 
-def look(crop, rules=Rules()) -> Look:
-    """Ring, arrow, icons and bright text are left out: only the ground counts."""
+def look(crop, rules=Rules(), faint: bool = False) -> Look:
+    """Ring, arrow, icons and bright text are left out: only the ground counts. ``faint``: also marks that hardly stand out."""
     s = _sift.setdefault(
-        rules.features,
-        cv2.SIFT_create(nfeatures=rules.features, contrastThreshold=0.02),
+        (rules.features, faint),
+        cv2.SIFT_create(
+            nfeatures=rules.features, contrastThreshold=0.012 if faint else 0.02
+        ),
     )
     mask = np.zeros((CROP, CROP), np.uint8)
     cv2.circle(mask, (int(C), int(C)), RING - 9, 255, -1)

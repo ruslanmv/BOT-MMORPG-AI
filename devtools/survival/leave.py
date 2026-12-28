@@ -20,7 +20,7 @@ SPRINT_S, REST_S = 3.0, 3.5  # sprint in bursts, so that the stamina comes back 
 READ_S = 3.5  # standing still to read its level; unknown by then: run
 HURRY_S = 12.0  # still being hit after so long: running does not help, fight back if that is switched on
 FIGHT_S, CALM_S, WEAK = 40.0, 5.0, 0.35
-COUNTS = 13.3  # mouse counts per degree, measured in the game (400 counts: about 30 degrees)
+COUNTS = 11.5  # mouse counts per degree, measured in the game (11.2 over 186 turns)
 HIT = 0.025  # a smaller drop is only an unsteady reading
 CHANGED = 0.2  # health jumps up by itself: another character came in, this one fainted
 
@@ -124,7 +124,8 @@ def leave(look, go, let_go, clock, sleep, pos, visited, free_ways, longest=LONGE
 
 
 def face(look, send, clock, sleep, camera, level) -> dict:
-    """Turn until the enemy is in sight (it is often behind the camera), then wait a moment for its level. The last look."""
+    """Turn until the enemy is in sight (it is often behind the camera), then wait a moment for its level, but not while
+    it hits: health lower on two looks in a row ends the wait. The last look."""
     s = look()
     for _ in range(5):  # all the way round: the picture shows about 80 degrees
         if s["bars"] or not s["walking"]:
@@ -132,13 +133,16 @@ def face(look, send, clock, sleep, camera, level) -> dict:
         send("mouse", dx=round(70 * COUNTS), dy=0, why="explore: hit, where is the enemy?")
         sleep(0.3)
         s = look()
-    start = clock()
-    while s["bars"] and s["walking"] and level() is None and clock() - start < READ_S:
+    start, hp0, low = clock(), s["health"], 0
+    while s["bars"] and s["walking"] and level() is None and clock() - start < READ_S and low < 2:
         side = min(((b - camera() + 180) % 360 - 180 for b in s["bars"]), key=abs)
         if abs(side) > 15:
             send("mouse", dx=round(side * COUNTS), dy=0, why="explore: look at the enemy")
         sleep(0.2)
         s = look()
+        if s["health"] is not None:
+            low = low + 1 if hp0 is not None and s["health"] < hp0 - 0.025 else 0
+            hp0 = s["health"] if hp0 is None else hp0
     return s
 
 
@@ -201,20 +205,30 @@ def fight_back(look, send, clock, sleep, slot, camera, need=0.0) -> dict:
     return end("time is up")
 
 
-def on_map(ex, rg, stream, cal, send, clock, sleep, loc, cov, visited, walls, compass, walking, defend=0, mine=0, reader=None, book=None) -> dict:
+def on_map(ex, rg, stream, cal, send, clock, sleep, loc, cov, visited, walls, compass, walking, defend=0, mine=0, reader=None, book=None, view=None, hurry=None) -> dict:
     """``leave`` for a live explorer, the same for the walking and the step explorer. ``walking(full)``: like plain walking,
     0..1. New places are added to ``visited`` and ``cov``. The keys are let go before and after. ``defend``: team slot of the one who
-    fights back; 0 (the default): never fight. ``mine``: that one's level, ``reader``: levels.Reader, ``book``: strategy.Book."""
+    fights back; 0 (the default): never fight. ``mine``: that one's level, ``reader``: levels.Reader, ``book``: strategy.Book.
+    ``hurry``: see ``leave``; for when there is another way out, such as a teleport.
+    ``view``: memory.View, which follows the camera; without it every picture is read alone."""
     import live
 
     cam, crop = 0.0, None
+    really_send = send
+
+    def send(what, **k):
+        r = really_send(what, **k)
+        if what == "mouse" and view and r.get("ok"):
+            view.turned(k["dx"] / COUNTS)
+        return r
 
     def look():
         nonlocal cam, crop
         full = stream.latest()
         crop = cal.crop(full)
-        cam = (ex.heading(crop) + compass.fix()) % 360
-        at = loc.locate(rg.look(crop), near=4.0, reach=REACH_PX)
+        seen = view.see(ex.heading_scores(crop)) if view else ex.heading(crop)
+        cam = (seen + compass.fix()) % 360
+        at = loc.locate(loc.look(crop), near=4.0, reach=REACH_PX)
         if at is not None:
             cov.walk(visited[-1], at)
             visited.append(np.asarray(at, float).copy())
@@ -248,7 +262,7 @@ def on_map(ex, rg, stream, cal, send, clock, sleep, loc, cov, visited, walls, co
             return reader.level(clock()) if reader else None
 
         if not defend:
-            return run()
+            return run(hurry)
         import strategy
 
         book = book or strategy.Book()
