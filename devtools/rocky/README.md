@@ -81,3 +81,92 @@ tried by putting her into 40 such pockets with one way out (`trapped.py`, worlds
 
 Two or three seconds are not worth a change, so no test was played and no patch sent. In a third of the pockets she stays until four tries have failed: there the teleport is the way out, which BOT has made
 quicker (93c2502). In free walking (`pockets.py`, 24 worlds) nothing differs either. It is also still open whether that spot was a pocket at all or bushes taken for climbing (`devtools/walking_eyes/`).
+
+# Land with climbing (2026-12-28, asked for by BOT: the owner's "avoid climbing walls without sense")
+`climb_land.py`: walking into a slope makes her climb, "x" drops her to its foot, stamina ends. Slopes are wide sides of mountains, not stones, and she always starts on connected ground.
+**Set to the game, not to taste:** 98 live runs from the shared messages against 24 practice lands with the same explorer (`feature/no-corner-banging` f1055cd):
+
+| | Live | Here |
+|---|---|---|
+| recoveries a minute, all runs together | 1.9 | 1.7 |
+| middle run | 1.7 | 2.0 |
+| new squares a minute | 10 (middle run) | 14 |
+
+And it repeats a live result: "back-first", which passed on the older land and brought nothing live, brings nothing here either (2.66 recoveries a run against 2.00).
+
+## Practice, 32 lands with more than 20 % slopes, 90 seconds each: what she does AFTER a climb changes nothing
+Recoveries a run, today 2.00: `leave_corners` off **exactly the same** (three climbs in 20 s hardly ever happen here, one recovery takes 4 s and she walks in between), back-first 2.66, slope remembered as a
+half circle 2.12, goal given up after one climb 2.06, along the slope on one side 2.12. Half of her climbs are at slopes she had not met before: only eyes can help there.
+
+## Eyes did not help either, because the explorer does not listen to them
+Eyes that are told the truth (every slope within 8 map pixels, ahead and 45 degrees to either side): 2.06 as today weighs them, 1.66 with a weight of 5. Two leaks, found by asking for every climb what was going on:
+1. `drive_explore.py` asks the eyes only when it chooses a way anew. **After a turn it holds the way for 3 seconds and asks nobody**, and a path ("exact") wins over the warning.
+2. 32 of 49 climbs in 8 steep lands happened **while leaving a rock**: "towards the nearest road" leads into the next slope.
+
+`heed` asks at every look, a warning on the way she walks ends the holding, and a path into a warned way is not taken. With `back` (off the rock the way she came) and a weight of 5 (`explore_live.DOUBT`):
+
+| 32 practice lands | Recoveries | New squares | Lands with fewer / more |
+|---|---|---|---|
+| today | 2.00 | 23.1 | |
+| perfect eyes, heed + back | **0.72** | 26.5 | 18 / 3 |
+| eyes that find 80 % and call 10 % of the open ways closed, heed + back | **1.12** | 24.6 | 14 / 3 |
+| the same eyes without heed | 2.00 | 23.2 | 10 / 7 |
+
+This may be why the way eyes warned before 51 of 55 live recoveries and still won nothing in the pair of runs. Not proven.
+
+## Rule for the test, written before lands 1101-1160 were played
+`climb_land.py today,see80,heed+back+see80 1101 1161 docs/rocky-results/climb-test-1.jsonl`, all lands, flat ones too, once. `heed+back+see80` against `today`, all of:
+1. at most **70 %** of the recoveries, and the 95 % range of the difference over the lands (10,000 draws) below zero,
+2. at least **95 %** of the new squares,
+3. not more runs that end early.
+
+**Made up:** the eyes' mistakes are drawn for each place and way by themselves (real ones come in clusters), nothing else is in the land (no enemies), stamina and falls (they never happened, she lets go after a second).
+
+## Result: FAILED (2026-12-28, once, 60 lands, `docs/rocky-results/climb-test-1.jsonl`)
+| | today | eyes, not listened to | **eyes, heed + back** |
+|---|---|---|---|
+| recoveries a run | 1.77 | 1.68 | **1.57 (-11 %; at least -30 % needed)** |
+| 95 % range of the difference | | -0.37 to +0.20 | **-0.63 to +0.23**: not below zero |
+| new squares a run | 22.4 | 22.8 | 22.9 |
+| climbs a run | 3.68 | 3.50 | 1.72 |
+| ended early | 5 | 6 | 2 |
+
+Points 2 and 3 hold, point 1 does not. Fewer in 22 lands, more in 11. The practice had promised -44 %: it was played on steep lands only, and the change had been made by looking at some of them.
+**Why it failed**, seen in four of the lands where it got worse: when all three ways ahead are closed she walks straight on, because turning back costs nearly as much as a closed way; and once she has turned,
+what the eyes said before is forgotten.
+
+False alarms, practice (32 steep lands, heed + back, today 2.00): finds 60 % with 10 % false 1.44; finds 80 % with 30 % false **2.12 and fewer new squares**; with 50 % false 1.66 and fewer new squares.
+So eyes that call many open ways closed are not worth switching on. Live, the way eyes called about half of all ways closed; how many of those were open is not known.
+
+## Version 2: she remembers what the eyes said (`heed+mind+back`)
+What the eyes said is kept for the place (6 map pixels) and the compass way, the newest counts, and a closed way costs 10 instead of 5: more than turning back. Practice on 48 lands taken as they come
+(1201-1248, flat ones too, none looked at before): recoveries 1.88 today; 1.06 with `heed+mind+back`, 1.10 without `back`; 1.02 (without `back`) with eyes that call 30 % of the open ways closed. New squares 20.4 against 23.1 / 22.4 / 21.2.
+
+### Rule, written before lands 1301-1400 were played
+`climb_land.py today,heed+mind+back+see80x10,heed+mind+back+see80f30x10 1301 1401`, once, 100 lands as they come. For the eyes with 80 % found and 10 % false, against today, all of:
+1. at most **70 %** of the recoveries, and the 95 % range of the difference (10,000 draws over the lands) below zero,
+2. at least **95 %** of the new squares,
+3. not more runs that end early.
+
+The eyes with 30 % false alarms are judged by the same three points on their own: they say how good real eyes must be, they do not decide about the change.
+
+### Result: PASSED (2026-12-28, once, 100 lands, `docs/rocky-results/climb-test-2.jsonl`)
+| | today | **eyes 80 % found, 10 % false** | eyes 80 % found, 30 % false |
+|---|---|---|---|
+| recoveries a run | 2.37 | **0.87 (-63 %)** | 1.15 (-51 %) |
+| 95 % range of the difference | | **-1.94 to -1.07** | -1.68 to -0.77 |
+| fewer / more recoveries, lands | | 53 / 13 | 57 / 14 |
+| new squares a run | 21.4 | **23.5 (+10 %)** | 21.0 (-2 %) |
+| climbs a run | 5.42 | 0.92 | 1.35 |
+| ended early | 8 | 3 | 1 |
+
+All three points hold, for the worse eyes too. **What it does not say:** the eyes here are told the truth about the land and err by chance; the real way eyes look at pictures and can be wrong for a whole hillside.
+Nothing of this was played in the game.
+
+**The patch:** `climb.patch` (made by `climb_patch.py`, against `ultimate` with #478 in it). Without approved eyes (`eyes.checked`) nothing changes: six lands, row for row the same. The way off a rock she came waits for
+approved eyes, too: without eyes it was worse than today.
+**Before it counts live:** (1) 50 ways the way eyes called closed and 50 they called open, looked at by a person: at least 40 of the closed ones really closed and 40 of the open ones really open;
+(2) milliseconds of one look of the eyes on the PC, as they are asked at every look now; (3) pairs of runs with and without, `night/way_eyes_pairs.py`.
+
+**One test of `test_outdoor_drive.py` fails with the patch**, `test_doubt_about_a_way_prefers_another_one_but_never_forbids`: with every other way "stuck" at 9.0 it wants the doubted way, and a doubt costs 10 now.
+She still never forbids a way (with "stuck" at 12 she takes it). BOT decides: keep 10, the tested number, and set the test to 12, or take 5, which was as good in practice (0.96 against 1.10 recoveries) but was not in the final test.
