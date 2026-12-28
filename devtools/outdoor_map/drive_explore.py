@@ -45,6 +45,10 @@ import live  # noqa: E402
 import strategy  # noqa: E402
 import survival as sv  # noqa: E402
 
+USED_UP_S, USED_UP = (
+    150.0,
+    20,
+)  # fewer new squares in so many seconds (8 a minute; a fresh area gives 15 to 18): go somewhere else
 CLIMBS, CLIMBS_S = (
     6,
     90.0,
@@ -89,6 +93,11 @@ def turn_for(way: float, cam: float) -> int:
 
 def keys_for(way: int, cam: int) -> str:
     return ex.WAYS[round(((way - cam) % 360) / 45) * 45 % 360]
+
+
+def used_up(now, news) -> bool:
+    """First night: four runs in one area gave 12.6, 6.4, 5.0 and 7.4 new squares a minute, never 90 seconds without one."""
+    return now >= USED_UP_S and sum(now - t < USED_UP_S for t in news) < USED_UP
 
 
 def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict:
@@ -208,6 +217,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
 
     room = Berth(looks=a.room) if getattr(a, "room", 0) else None
     room_seen = with_bar = judged = 0
+    news = []  # when each new square was found
     meetings = getattr(a, "meetings", None)  # pictures of every meeting with an enemy
     tries = getattr(
         a, "tries", None
@@ -538,6 +548,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 misses = 0
             new_cells = cov.walk(pos, at) if np.hypot(*(at - pos)) > 0.3 else 0
             last_new = now if new_cells else last_new
+            news += [now] * int(new_cells)
             pos, sure_at = at, now
             visited.append(pos.copy())
             looping = (
@@ -616,7 +627,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 if (
                     getattr(a, "teleport", False)
                     and areas is not None
-                    and now - last_new > TELEPORT_AFTER_S
+                    and (now - last_new > TELEPORT_AFTER_S or used_up(now, news))
                     and not teleport_tried
                     and mode == sv.EXPLORE  # nobody near
                     and not s.enemies
