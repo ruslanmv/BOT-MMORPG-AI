@@ -521,3 +521,81 @@ def test_heals_up_to_fight_and_leaves_no_gap(tmp_path, monkeypatch, fighting):
     assert g.live.may_heal(0.76, g.t) is fighting
     if fighting:  # every health is good enough to fight, or low enough to heal
         assert g.live.heal_below > g.live.limits.start_health
+
+
+def test_the_read_level_decides_small_or_strong(tmp_path, monkeypatch):
+    import types
+
+    import numpy as np
+
+    import live
+
+    monkeypatch.setattr(
+        live.healthbar, "find", lambda full: [(0.45, 0.3, 0.6, 0.31)]
+    )  # a long bar: near
+    reader = types.SimpleNamespace(
+        look=lambda now, full, bars: None, level=lambda now, since: 5
+    )
+    args = (tmp_path, lambda c, w: (0.0, 0.0), lambda f: 1.0, lambda f: 1.0)
+    pic = np.zeros((720, 1280, 3), np.uint8)
+    assert (
+        live.Live(*args).seen(pic, pic[:192, :192], 1.0, 0).enemies[0].kind == "unknown"
+    )  # by its length alone
+    g = live.Live(*args, reader=reader, mine=40)
+    e = g.seen(pic, pic[:192, :192], 1.0, 0).enemies[0]
+    assert e.kind == "small" and e.sure >= 0.8  # level 5 against 40
+    reader.level = lambda now, since: 38
+    assert g.seen(pic, pic[:192, :192], 2.0, 0).enemies[0].kind == "strong"
+
+
+@pytest.fixture(autouse=True)
+def _no_owner_decision(tmp_path, monkeypatch):
+    """The PC's own owner_fight_ok.json must not change these tests; the owner test writes its own."""
+    import live
+
+    monkeypatch.setattr(live, "OWNER_OK", tmp_path / "owner_fight_ok.json")
+
+
+def test_a_level_read_at_an_earlier_meeting_does_not_count(tmp_path, monkeypatch):
+    """The weak one read ten seconds ago must not make the next, strong one look weak; and the run's own time and the
+    reader's clock differ (found in review, 2026-12-28: readings never went old)."""
+    import levels
+    import numpy as np
+
+    bars = [(0.45, 0.3, 0.6, 0.31)]
+    monkeypatch.setattr(live.healthbar, "find", lambda full: bars)
+    reader = levels.Reader(command=None)
+    reader.p, reader.look = None, lambda now, full, found: None
+    pic, start = np.zeros((720, 1280, 3), np.uint8), 5000.0
+    args = (tmp_path, lambda c, w: (0.0, 0.0), lambda f: 1.0, lambda f: 1.0)
+    g = live.Live(*args, reader=reader, mine=40, t0=start)
+
+    def kind(t):
+        return g.seen(pic, pic[:192, :192], t, 0).enemies[0].kind
+
+    assert kind(1.0) == "unknown"
+    reader.read = [(start + 1.2, 5), (start + 1.6, 5)]
+    assert kind(1.9) == "small"
+    bars.clear()
+    g.seen(pic, pic[:192, :192], 4.0, 0)
+    bars.append((0.45, 0.3, 0.6, 0.31))
+    assert kind(5.0) == "unknown"  # somebody new
+    for t in (5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5):
+        kind(t)
+    reader.read = [(start + 5.1, 5), (start + 5.2, 5)]
+    assert kind(9.0) == "small"
+    for t in (9.5, 10.0, 10.5, 11.0, 11.5):
+        kind(t)
+    assert kind(12.0) == "unknown"  # still in sight, but read too long ago
+
+
+def test_a_fight_she_left_stops_fights_for_this_run_not_for_ever(tmp_path):
+    import survival as sv
+
+    f = tmp_path / "costs.json"
+    m = sv.Memory(f)
+    m.add(0.05, 1, won=False)
+    assert m.cost() == 0.5  # this run: no more fights
+    assert sv.Memory(f).cost() == 0.25  # the next run: the careful first guess again
+    m.add(0.6, 1, won=False)
+    assert sv.Memory(f).cost() == 0.6  # what a fight really cost is kept

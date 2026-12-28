@@ -271,7 +271,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
         a, "tries", None
     )  # labelled pictures for the obstacle detector (outdoor_obstacles/tries.py)
     guard = live.Live(a.out, ex.look_ahead, lambda f: ex.health(f, cal), lambda f: hud.score(f), fight=getattr(a, "fight", False),
-                      healer=getattr(a, "healer", None), memory=a.out.parent / "fight_costs.json")  # fmt: skip
+                      healer=getattr(a, "healer", None), memory=a.out.parent / "fight_costs.json",
+                      reader=getattr(a, "reader", None), mine=getattr(a, "level", 0) or 0, t0=t_start)  # fmt: skip
     avoided, sure_at = -1e9, 0.0
     prompts, last_prompt, last_picture, last_new = 0, -1e9, -1e9, 0.0
     folder = (

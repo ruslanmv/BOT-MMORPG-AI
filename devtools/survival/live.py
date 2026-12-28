@@ -28,6 +28,7 @@ SMALL_BAR = (
 HEAL_BELOW = 0.7  # first night, 2026-12-28: at 0.5 she walked whole runs with 54 to 60 %, one hit away from trouble
 HEAL_TO_FIGHT = 0.85  # a fight needs 0.8 at least: live, 2026-12-28, she started five runs at 0.76, too weak to fight, too well to heal
 HURRY_BELOW = 0.5  # above it one try a minute is enough
+LEVEL_S = 6.0  # a level read longer ago than this may belong to somebody else
 CHECKED = HERE.parents[1] / ".dev-data" / "enemy_eyes" / "bars_checked.json"
 MOST_NOTHING = 2  # fights it wanted with nobody there; set 2026-12-27, before any real meeting was judged
 REVIEWS = CHECKED.with_name("meeting_reviews.jsonl")
@@ -118,6 +119,9 @@ class Live:
         checked=None,
         healer=None,
         memory=None,
+        reader=None,
+        mine=0,
+        t0=0.0,
     ):
         """``look_ahead(crop, way) -> (road, water)``, ``health(full)``, ``normal(full) -> 0..1``."""
         self.look_ahead, self.health, self.normal = look_ahead, health, normal
@@ -126,6 +130,10 @@ class Live:
         self.fighting = bool(fight and (checks or self.owner_decided))
         self.heal_below = HEAL_TO_FIGHT if self.fighting else HEAL_BELOW
         self.healer, self.log = healer, Path(out) / "survival.jsonl"
+        # The level read over the bar decides small or strong when there is a reader (2026-12-28: a near enemy's bar is long,
+        # so judged by its length even a slime was "unknown" and no fight started). small: 10 levels or more below the fighter.
+        self.reader, self.mine = reader, mine
+        self.t0, self.bar_at, self.met_at = t0, -1e9, -1e9  # t0: what the reader's clock said when this run's time was 0
         self.mem = sv.Memory(memory)
         self.count = {
             "fights": 0,
@@ -155,17 +163,29 @@ class Live:
         self.quiet_since = -1e9
 
     def seen(self, full, crop, now, cam, place_known=True) -> sv.Seen:
-        foes = []
-        for x0, _, x1, _ in healthbar.find(full):
-            small = x1 - x0 <= SMALL_BAR
-            foes.append(
-                sv.Enemy(
-                    ((x0 + x1) / 2 - 0.5) * VIEW,
-                    10.0,
-                    "small" if small else "unknown",
-                    0.9 if small else 0.5,
+        foes, bars = [], healthbar.find(full)
+        lvl = None
+        if bars:  # levels of an earlier meeting say nothing about this enemy
+            if now - self.bar_at > 1.0:
+                self.met_at = now
+            self.bar_at = now
+        if self.reader is not None and self.mine and bars:
+            self.reader.look(now + self.t0, full, bars)
+            lvl = self.reader.level(now + self.t0, self.t0 + max(self.met_at, now - LEVEL_S))
+        for x0, _, x1, _ in bars:
+            if lvl is not None:
+                kind = (
+                    "small"
+                    if lvl <= self.mine - 10
+                    else "strong"
+                    if lvl >= self.mine - 5
+                    else "unknown"
                 )
-            )
+                sure = 0.9
+            else:
+                small = x1 - x0 <= SMALL_BAR
+                kind, sure = ("small", 0.9) if small else ("unknown", 0.5)
+            foes.append(sv.Enemy(((x0 + x1) / 2 - 0.5) * VIEW, 10.0, kind, sure))
         dry = {w: self.look_ahead(crop, w)[1] for w in range(0, 360, 45)}
         rel = {w: round((w - cam + 180) % 360 - 180) for w in dry}
         ways = [
