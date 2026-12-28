@@ -250,6 +250,36 @@ GROUP_MAX = 4
 SHIELD = 3  # Noelle's skill (a shield that stays with the team) before a group
 
 
+def frozen(full) -> bool:
+    """The game's own "Space" button with a red broken chain, right of her, while she is frozen (the owner's photo,
+    2026-12-28: about 0.70-0.88 across, 0.35-0.60 down). Bright red next to white in that box."""
+    g = cv2.cvtColor(cv2.resize(full, (1280, 720)), cv2.COLOR_BGR2HSV)[
+        250:430, 890:1130
+    ]
+    h, s, v = (g[..., i].astype(int) for i in range(3))
+    red = ((h <= 8) | (h >= 176)) & (s >= 170) & (v >= 190)
+    white = (s <= 40) & (v >= 235)
+    return int(red.sum()) > 250 and int(white.sum()) > 400
+
+
+def unfreeze(tmp, seen) -> bool:
+    """Space quickly while the chain button is there (at most about 4 s). True when she was frozen."""
+    if not frozen(shot(tmp)):
+        return False
+    seen["frozen"] = seen.get("frozen", 0) + 1
+    for _ in range(4):
+        for _ in range(8):
+            host.send(
+                "key",
+                name="space",
+                why="hunt: frozen, Space to break the ice (the game's own button)",
+            )
+            time.sleep(0.08)
+        if not frozen(shot(tmp)):
+            break
+    return True
+
+
 def break_free(why: str) -> None:
     """Frozen, knocked down or hit hard: press jump quickly (breaks ice faster, harmless otherwise), then dash aside
     (the owner: don't stay frozen doing nothing)."""
@@ -317,9 +347,17 @@ def fight(tmp, cal, bar, lvl, back, log, combo=None, ranged=0, many=1, limit=2) 
                 )
             time.sleep(0.35)
         full = shot(tmp)
+        if frozen(full):
+            unfreeze(tmp, {})
+            full = shot(tmp)
         hp = e.health(full, cal)
         bars = healthbar.find(cv2.resize(full, (1280, 720)))
         if hp is not None and hp_last is not None and hp < hp_last - 0.04:
+            # keep the picture (private, on the PC): the first real frozen moments tune frozen() on game pixels
+            keep = ROOT / ".dev-data" / "hunt" / "hit"
+            keep.mkdir(parents=True, exist_ok=True)
+            if len(list(keep.glob("*.png"))) < 40:
+                cv2.imwrite(str(keep / f"{int(time.time() * 10)}.png"), full)
             break_free("health went down")  # frozen or hit: never stand still
         hp_last = hp if hp is not None else hp_last
         if hp is not None and hp < 0.5:
@@ -407,6 +445,8 @@ def main(argv=None) -> int:
             if (e.health(shot(tmp), cal) or 0) < 0.5:
                 print("health stays low: stop", flush=True)
                 break
+        if unfreeze(tmp, seen):
+            continue
         if hud is not None:
             look_now = shot(tmp)
             if hud.score(look_now) < 0.55:
