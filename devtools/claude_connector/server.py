@@ -2766,7 +2766,12 @@ def t_game_state(a: dict[str, Any]) -> dict[str, Any]:
 def _game_running(d: Path) -> bool:
     """A job runs while its process lives and it has not written its end (Windows gives a dead job's number to others)."""
     log = d / "log.txt"
-    if log.exists() and '{"stopped"' in log.read_text(errors="replace"):
+    said = log.read_text(errors="replace") if log.exists() else ""
+    if '{"stopped"' in said:
+        return False
+    # it crashed (the log ends in an error and is quiet): its number may belong to another program by now
+    newest = max((f.stat().st_mtime for f in (log, d / "steps.jsonl") if f.exists()), default=0)  # fmt: skip
+    if "Traceback (most recent call last)" in said[-6000:] and time.time() - newest > 120:  # fmt: skip
         return False
     pid = int((d / "pid").read_text() or 0) if (d / "pid").exists() else 0
     return bool(pid and _alive(pid))
@@ -2838,6 +2843,12 @@ def _explore_extras(a: dict[str, Any]) -> list[str]:
                 "type": "boolean",
                 "default": False,
                 "description": "pick up things on the ground with F; stays off until prompts.py check has passed for items on this PC",
+            },
+            "room": {
+                "type": "integer",
+                "enum": [0, 1, 2],
+                "default": 0,
+                "description": "leave room for enemies: a health bar on so many looks in a row means another way (0: off)",
             },
             "quiet_places": {
                 "type": "boolean",
@@ -2934,6 +2945,7 @@ def t_game_explore(a: dict[str, Any]) -> dict[str, Any]:
         cmd += ["--chests"] if a.get("chests") is True else []
         cmd += ["--items"] if a.get("items") is True else []
         cmd += ["--teleport"] if a.get("teleport") is True else []
+        cmd += ["--room", str(int(a["room"]))] if a.get("room") in (1, 2) else []
         cmd += ["--quiet-places"] if a.get("quiet_places") is True else []
         cmd += ["--pictures", str(int(a["pictures"]))] if a.get("pictures") else []
         cmd += more

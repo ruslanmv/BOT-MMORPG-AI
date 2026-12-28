@@ -174,7 +174,11 @@ def go(
                 break
             if not send("key", name="escape", why="teleport: close the map").get("ok"):
                 break
-            sleep(1.2)
+            # the map closes slowly at times: wait for the walking screen before Escape is pressed again (it would open the menu)
+            for _ in range(10):
+                sleep(0.4)
+                if walking(shot()):
+                    return {"ok": False, "why": why, "walking": True}
         return {"ok": False, "why": why, "walking": bool(walking(shot()))}
 
     if any(name not in icons for name in ICONS):
@@ -186,13 +190,14 @@ def go(
     if not map_open(img, icons):
         return back("the map did not open")
     pts = find_waypoints(img, icons)
-    for n in range(TRIES if safe else 1):
+    why = ""
+    for n in range(TRIES):
         choice = pick(pts, areas.world, areas.places)
         if choice is None:
             return back(
                 f"no unlocked waypoint far enough from the explored places ({len(pts)} on screen)"
                 if not n
-                else "no waypoint in a place known to be quiet"
+                else why
             )
         (x, y), land = choice
         r = send("click", x=float(x), y=float(y) - 2, image_width=1280, why="teleport: choose a waypoint in a new area")  # fmt: skip
@@ -200,18 +205,19 @@ def go(
         if not r.get("ok"):
             return back("the helper refused the click")
         panel = shot()
-        if not panel_open(panel, icons):
-            return back("the clicked pin did not open a Teleport Waypoint panel")
-        if safe is None or safe(panel):
+        opened = panel_open(panel, icons)
+        if opened and (safe is None or safe(panel)):
             break
+        # another kind of pin, or a list of pins that lie close together (night run, 2026-12-28): the next one
+        why = "no waypoint in a place known to be quiet" if opened else "the clicked pin did not open a Teleport Waypoint panel"  # fmt: skip
         pts = [q for q in pts if q != (x, y)]
-        if not send("key", name="escape", why="teleport: not a quiet place, close the panel").get("ok"):  # fmt: skip
+        if not send("key", name="escape", why="teleport: not this pin, close the panel").get("ok"):  # fmt: skip
             return back("the helper refused to close the panel")
         sleep(1.2)
         if not map_open(shot(), icons):  # Escape closed the map too
-            return back("not a quiet place, and the map closed")
+            return back(f"{why}, and the map closed")
     else:
-        return back("no waypoint in a place known to be quiet")
+        return back(why)
     if not send("key", name="f", why="teleport: press Teleport").get("ok"):
         return back("the helper refused to press Teleport")
     t = 0.0

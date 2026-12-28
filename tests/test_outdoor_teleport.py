@@ -162,3 +162,49 @@ def test_a_place_not_known_as_quiet_is_never_jumped_to(tmp_path, monkeypatch):
     r = t.go(g.send, g.shot, ICONS, areas, safe=lambda img: next(answers), **walk)
     assert r["ok"] and [act for act, _ in g.sent].count("click") == 2
     assert g.sent.count(("key", "f")) == 1
+
+
+def test_a_pin_that_opens_something_else_means_the_next_pin(tmp_path, monkeypatch):
+    """Night run, 2026-12-28: the first pin opened no waypoint panel, and the run ended with the map still open."""
+    _patch(monkeypatch)
+    monkeypatch.setattr(t, "find_waypoints", lambda img, icons: [(300.0, 600.0), (300.0, 150.0)])  # fmt: skip
+    g, clicks = _Game(), []
+    monkeypatch.setattr(t, "map_open", lambda img, icons: img in ("map", "list", "panel"))  # fmt: skip
+    real = g.send
+
+    def send(action, **k):
+        r = real(action, **k)
+        if action == "click":
+            clicks.append((k["x"], k["y"]))
+            g.state = "list" if len(clicks) == 1 else "panel"
+        elif k.get("name") == "escape" and len(clicks) == 1:
+            g.state = "map"
+        return r
+
+    r = t.go(send, g.shot, ICONS, t.Areas(tmp_path / "a.json"), lambda img: img == "walk", lambda s: None)  # fmt: skip
+    assert r["ok"] and len(set(clicks)) == 2 and g.sent.count(("key", "f")) == 1
+
+
+def test_a_map_that_closes_slowly_gets_no_second_escape(tmp_path, monkeypatch):
+    _patch(monkeypatch)
+    monkeypatch.setattr(t, "find_waypoints", lambda img, icons: [])
+    g, now = _Game(), [0.0]
+    gone = []
+
+    def shot():
+        if g.state == "walk" and g.sent:
+            gone.append(now[0]) if not gone else None
+            return "closing" if now[0] - gone[0] < 2.5 else "walk"
+        return g.state
+
+    r = t.go(g.send, shot, ICONS, t.Areas(tmp_path / "a.json"), lambda img: img == "walk", lambda s: now.__setitem__(0, now[0] + s))  # fmt: skip
+    assert r["walking"] and g.sent.count(("key", "escape")) == 1 and g.state == "walk"
+
+
+def test_pictures_of_two_areas_never_share_a_place_name(tmp_path):
+    import drive_explore as de
+
+    mem = tmp_path / "main"
+    assert de.area_name("night", None) == de.area_name("night", mem) == "night-area0"
+    t.Areas(tmp_path / "area.json").moved([-340.0, 240.0])
+    assert de.area_name("night", str(mem)) == "night-area1"

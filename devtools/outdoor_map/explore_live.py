@@ -491,18 +491,23 @@ def choose(
     walls,
     boxed: bool = False,
     doubt=(),
+    room=None,
 ) -> tuple | None:
     """The best compass way and its keys, or None when every way has water close by. ``boxed``: nothing new for a while,
     so roads and the far aim count three times as much (2026-12-27: walking 450 pixels over known ground between a lake
     and cliffs found 2 new squares a minute; roads lead out of such places). ``doubt``: ways the picture calls closed
     (outdoor_obstacles/advice.py). Each costs less than new ground is worth: another way of similar worth wins, none is ever
-    forbidden, and water, walls and "stuck" stay as they are."""
+    forbidden, and water, walls and "stuck" stay as they are.
+    ``room``: gets the ways without water and gives back those that keep away from enemies (chase/berth.py)."""
     road_w, aim_w = (6.0, 4.5) if boxed else (2.0, 1.5)
     wall_w = (
         3.0 if boxed else 1.0
     )  # known walls grow with them, or it walks into the same wall where it is boxed in
     best = None
-    for way in WAYS:
+    ways = WAYS
+    if room:
+        ways = room([w for w in WAYS if look_ahead(crop, w)[1] <= 0.2])
+    for way in ways:
         road, water = look_ahead(crop, way)
         if water > 0.2:
             continue  # never towards water; another way may still be fine
