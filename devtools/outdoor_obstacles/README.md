@@ -33,3 +33,5 @@ It passes with 40 of 50 right for both, from at least 8 runs, and prints the tex
 Only straight ahead: the 45-degree ways lie at or outside the edge of the picture. This is one more condition, it does not take the place of [GENSHIN_RULE.md](GENSHIN_RULE.md).
 Tried here on Luanti pictures: 120 from 86 runs in 26 seconds, 43 ms a look (4 cores, two of them busy).
 **The sides, too:** `pick --sides` (a second `--out`) takes runs with `--pictures` and `steps.jsonl`: the eyes judge the way 45 degrees to the side, the person sees the picture after she turned there. Tested on made-up runs only, no real run was here.
+**Changed 2026-12-28, before any side picture of the game was picked or counted:** a turn may be 45 degrees +-15 (was 10), within 4 map pixels (was 3), and two turns of one run 4 s apart (was 8): with the first numbers a 90 s practice run gave about half a turn.
+The explorer itself takes everything within 23 degrees for the same way. The rule is the same: 40 of 50 right for both answers, from at least 8 runs, at most 12 pictures of one run for one answer.
