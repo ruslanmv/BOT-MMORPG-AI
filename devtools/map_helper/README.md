@@ -35,3 +35,15 @@ Maps 11-26: 155 of 160 brought, one wrong (a mark seen once by mistake), looking
 Maps 41-56: 157 of 160 brought, none wrong, 98.6 % of the marks known, 15 of 16 maps whole (one said that it skipped a part): all four rules hold, so the test is played.
 
 **The test's first start (12:55) ended with an error before any result was written or seen:** the line that writes the report asked for a number that is missing when looking around stops early. Only that line was changed (the helper was not), and the same maps 1001-1080 are played; a map where looking around stopped early counts as not whole.
+
+## The test: passed (2026-12-28, maps 1001-1080, [numbers](../../docs/map-helper-results/test-1.json))
+| | Needed | Got |
+|---|---|---|
+| checkpoints brought onto the screen (800 tries) | 95 % | **99.4 %** |
+| at a wrong place | 0 | **0** |
+| at most 2 drags more than the shortest way | 90 % | **97.2 %** (3.7 drags on average) |
+| whole map looked at | 90 % | **78 of 80** |
+| checkpoints known / known ones that are not there | 97 % / at most 1 % | **97.6 % / 0** |
+
+The first start had stopped with an error in the report line (above): it was the map (1070) where looking around ended early, and it counts as not whole. Looking at a whole map takes about 70 drags, once.
+Made-up maps only. **Next: twenty openings of the real map with a person looking, moving only.**
