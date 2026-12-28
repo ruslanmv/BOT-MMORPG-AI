@@ -137,6 +137,9 @@ def pick(points, world, places, near=NEAR, far=FAR, refused=(), known=False):
     return best[1], best[2]
 
 
+RULE = 2  # of the check that refuses a waypoint
+
+
 class Areas:
     """Which area the explorer is in, and where earlier areas were (big-map pixels)."""
 
@@ -152,9 +155,8 @@ class Areas:
         self.pins = d.get("pins", [])  # every waypoint seen so far
         self.done = d.get("done", [])  # areas that are used up
         self.top = max([self.area] + [n for n in self.numbers if n is not None])
-        self.refused = d.get(
-            "refused", []
-        )  # pins that were no quiet place: not looked at again
+        # refused before the name check could tell the panel from the map behind it (2026-12-28): asked again
+        self.refused = d.get("refused", []) if d.get("rule") == RULE else []
 
     def memory(self, base) -> str:
         """The memory path of the current area: the first area keeps the old name."""
@@ -211,7 +213,7 @@ class Areas:
 
     def _keep(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.path.write_text(json.dumps({"area": self.area, "world": self.world, "places": self.places, "refused": self.refused, "numbers": self.numbers, "pins": self.pins, "done": self.done}))  # fmt: skip
+        self.path.write_text(json.dumps({"area": self.area, "world": self.world, "places": self.places, "refused": self.refused, "numbers": self.numbers, "rule": RULE, "pins": self.pins, "done": self.done}))  # fmt: skip
 
 
 def go(

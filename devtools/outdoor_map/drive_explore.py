@@ -109,18 +109,6 @@ def used_up(now, news) -> bool:
     return now >= USED_UP_S and sum(now - t < USED_UP_S for t in news) < USED_UP
 
 
-def settled(stream, sleep, clock, walking, longest: float):
-    """The picture as soon as she stands again: two looks in a row with the walking screen, never later than ``longest`` seconds.
-    A walking screen for one look only can be a flicker in the middle of the fall."""
-    start, good = clock(), 0
-    while True:
-        sleep(0.1)
-        full = stream.latest()
-        good = good + 1 if walking(full) >= 0.55 else 0
-        if good >= 2 or clock() - start >= longest:
-            return full
-
-
 def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict:
     t_start = clock()
     full, hp0 = ex.first_health_frame(stream, cal, stream.latest())
@@ -154,7 +142,10 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     pos = visited[-1].copy()
     log = a.out / "steps.jsonl"
     stuck, recoveries, ms, given_up = {}, [], [], []
-    next_jump, jumps = 0.0, []
+    next_jump, jumps, fled_jumps = 0.0, [], []
+    cone_rows, last_cone = 0, -1e9
+    # an earlier run found hardly anything new here: jump at once, not after another 150 s (once per run)
+    known_used_up = areas is not None and areas.area in areas.done
     # road mode: boxed in with a road on the minimap, follow the road out (2026-12-27)
     road = {
         "on": False,
@@ -217,6 +208,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
         ):
             jump = tp.go(send, stream.latest, tp.load_icons(ICONS), areas, lambda f: hud.score(f) >= 0.55, sleep, stuck=True, known=True, **quiet)  # fmt: skip
             r["jump"] = jump
+            fled_jumps.append(jump["why"])
             with log.open("a") as f:
                 f.write(json.dumps({"t": round(clock() - t_start, 1), "teleport": jump, "fled": True}) + "\n")  # fmt: skip
             said += f"; teleported away (area {jump['area']})" if jump["ok"] else f"; teleport failed: {jump['why']}"  # fmt: skip
@@ -333,7 +325,14 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 )
                 break
             fell = hp < hp0 - 0.05
+            before = view.jumps
             read = view.see(ex.heading_scores(crop))
+            if view.jumps > before and cone_rows < 60 and now - last_cone > 1.0:
+                # numbers only, for the question why a reading was not believed (bright ground?)
+                cone_rows, last_cone = cone_rows + 1, now
+                with (a.out / "cone_jumps.jsonl").open("a") as f:
+                    f.write(json.dumps({"t": round(now, 1), "read": round(view.raw), "used": read, "pos": [round(float(v), 1) for v in pos],
+                                        "scores": [round(float(v), 1) for v in view.scores]}) + "\n")  # fmt: skip
             cam = (read + compass.fix()) % 360
             mode, s = guard.judge(full, crop, now, cam, misses == 0, walls.near(pos))
             judged, with_bar = judged + 1, with_bar + bool(s.enemies)
@@ -465,20 +464,18 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 )
                 for n in range(4):
                     send("key", name="x", why="explore: let go (climbing?)")
-                    full = settled(stream, sleep, clock, hud.score, 1.0)
+                    sleep(1.0)
+                    full = stream.latest()
                     if alarm := ex.recovery_stop(hp0, ex.health(full, cal)):
                         break
                     c2 = cal.crop(full)
-                    # first and last: back the way she came, that ground is free; between them towards the nearest road
-                    out = (
-                        ex.escape_way(c2, tried)
-                        if n in (1, 2)
-                        else (tried[0] + 180) % 360
-                    )
+                    # the last try: turn round and walk the way we came
+                    out = ex.escape_way(c2, tried) if n < 3 else (tried[0] + 180) % 360
                     tried.append(out)
                     send("hold", keys=keys_for(out, view.see(ex.heading_scores(c2)) + compass.fix()), seconds=1.2 if n < 3 else 2.0,
                          why=f"explore: leave the rock ({out} degrees)", watch=ex.Guard(stream, cal, out, None, hp0))  # fmt: skip
-                    full = settled(stream, sleep, clock, hud.score, 0.3)
+                    sleep(0.3)
+                    full = stream.latest()
                     if alarm := ex.recovery_stop(hp0, ex.health(full, cal)):
                         break
                     if hud.score(full) >= 0.55:
@@ -594,6 +591,9 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 ):  # a straight piece: did the keys lead where they should?
                     went = math.degrees(math.atan2(d[0], -d[1])) % 360
                     key_way = next(k for k, v in ex.WAYS.items() if v == keys)
+                    if now - last_cone < 5.0:  # and where the camera really looked
+                        with (a.out / "cone_jumps.jsonl").open("a") as f:
+                            f.write(json.dumps({"t": round(now, 1), "walked": round(went), "real": round((went - key_way - compass.fix()) % 360), "used": read}) + "\n")  # fmt: skip
                     if view.walked(key_way + compass.fix(), went):
                         read = round(view.cam)  # it had been read wrongly
                         corrected += 1
@@ -652,7 +652,11 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 if (
                     getattr(a, "teleport", False)
                     and areas is not None
-                    and (now - last_new > TELEPORT_AFTER_S or used_up(now, news))
+                    and (
+                        now - last_new > TELEPORT_AFTER_S
+                        or used_up(now, news)
+                        or known_used_up
+                    )
                     and now >= next_jump
                     and mode == sv.EXPLORE  # nobody near
                     and not s.enemies
@@ -661,6 +665,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     and hp >= 0.5
                 ):  # walking found nothing new for minutes: jump to a waypoint in a new area
                     areas.used_up()
+                    known_used_up = False
                     next_jump = now + JUMP_AGAIN_S
                     send("drive", keys=[], seconds=0.1)
                     jump = tp.go(
@@ -836,6 +841,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     s["teleport_tries"] = (
         jumps  # one reason each; pins that were no quiet place are remembered in area.json
     )
+    s["teleports"] = {"tried": len(jumps) + len(fled_jumps), "worked": sum(j == "teleported" for j in jumps + fled_jumps)}  # fmt: skip
     s["camera"] = {
         "forward": forward,
         "turns": turns,
@@ -865,6 +871,9 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     s["new_squares_per_minute"] = round(
         s["new_squares_this_run"] / max(s["minutes"], 1e-6), 1
     )
+    if areas is not None and s["minutes"] >= USED_UP_S / 60 and s["new_squares_per_minute"] * USED_UP_S / 60 < USED_UP and "teleported" not in why_stop:  # fmt: skip
+        areas.used_up()  # the next run begins with a jump
+    s["area"], s["area_used_up"] = (areas.area, areas.area in areas.done) if areas is not None else (None, None)  # fmt: skip
     return {"stopped": why_stop, "memory": known, "looks": len(ms), **s}
 
 

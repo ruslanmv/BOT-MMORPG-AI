@@ -334,3 +334,14 @@ def test_a_used_up_area_means_back_to_a_known_one_with_new_ground(tmp_path, monk
     b.used_up()
     g = _Game()
     assert not t.go(g.send, g.shot, ICONS, b, **walk)["ok"] and g.state == "walk"
+
+
+def test_waypoints_refused_by_the_old_name_check_are_asked_again(tmp_path):
+    p = tmp_path / "area.json"
+    p.write_text(
+        '{"area": 0, "world": [0, 0], "places": [[0, 0]], "refused": [[5, 5]]}'
+    )
+    a = t.Areas(p)
+    assert a.refused == []
+    a.refuse([100.0, 5.0])
+    assert t.Areas(p).refused == a.refused != []
