@@ -179,7 +179,7 @@ def chest_metres(full, at):
         return None
 
 
-def to_chest(tmp, cal, icon, kinds, press, seen, seconds: float = 90) -> bool:
+def to_chest(tmp, cal, icon, kinds, press, seen, seconds: float = 90, hud=None) -> bool:
     """Run to the chest marker (it may be missed for up to 3 looks), then open the chest. The distance under the marker tells
     whether she gets nearer; if not, she is stuck: a jump, then a step round to the side. True when something was pressed."""
     end, missed, best, still, side = time.time() + seconds, 0, None, 0, 1
@@ -187,6 +187,17 @@ def to_chest(tmp, cal, icon, kinds, press, seen, seconds: float = 90) -> bool:
         full = shot(tmp)
         if (e.health(full, cal) or 0) < 0.6:
             return False  # low health first
+        if (
+            hud is not None and hud.score(full) < 0.55
+        ):  # climbing on the way: let go, the main loop turns her away
+            host.send("drive", keys=[], seconds=0.1)
+            host.send(
+                "key",
+                name="x",
+                why="levelup: let go of the wall (on the way to a chest)",
+            )
+            seen["climbs_left"] = seen.get("climbs_left", 0) + 1
+            return False
         if press_panels(tmp, kinds, press, seen):
             seen["chests"] += 1
             return True
@@ -379,6 +390,11 @@ def main(argv=None) -> int:
     host.send("key", name=str(a.fighter), why="hunt: the fighter in front")
     empty = 0
     marks_rest, mark_row = 0.0, 0
+    # the walking screen's skill corner (explore_live.Hud): not like it twice in a row = climbing or swimming (the owner:
+    # "avoid climbing walls without sense, you will kill the character"); measured live: walking 1.0, climbing 0.48
+    first = shot(tmp)
+    hud = e.Hud(e.Hud.corner(first)) if e.Hud.corner(first).std() >= 5 else None
+    not_walking = 0
     while time.time() < end:
         hp = e.health(shot(tmp), cal)
         if hp is None or hp < 0.6:
@@ -386,6 +402,39 @@ def main(argv=None) -> int:
             if (e.health(shot(tmp), cal) or 0) < 0.5:
                 print("health stays low: stop", flush=True)
                 break
+        if hud is not None:
+            look_now = shot(tmp)
+            if hud.score(look_now) < 0.55:
+                not_walking += 1
+                if (
+                    not_walking >= 2
+                ):  # climbing (or swimming): let go at once, turn round and go elsewhere
+                    host.send("drive", keys=[], seconds=0.1)
+                    for _ in range(3):
+                        host.send(
+                            "key",
+                            name="x",
+                            why="levelup: let go of the wall (climbing)",
+                        )
+                        time.sleep(0.8)
+                    time.sleep(1.5)
+                    turn(160, "levelup: away from the wall")
+                    host.send(
+                        "hold",
+                        keys=["w", "shift"],
+                        seconds=2.0,
+                        why="levelup: run away from the wall",
+                    )
+                    seen["climbs_left"] = seen.get("climbs_left", 0) + 1
+                    not_walking = 0
+                    continue
+                host.send(
+                    "drive", keys=[], seconds=0.1
+                )  # stand still for one more look
+                time.sleep(0.4)
+                continue
+            not_walking = 0
+            hud.learn(look_now)
         if press and press_panels(
             tmp, kinds, press, seen
         ):  # auto-loot on every look (the owner: always, in every mode)
@@ -407,7 +456,7 @@ def main(argv=None) -> int:
             and cm.find(full, icon, sure=CHEST_SURE)
         ):
             seen["chest_markers"] += 1  # the chest first (the owner)
-            to_chest(tmp, cal, icon, kinds, press, seen)
+            to_chest(tmp, cal, icon, kinds, press, seen, hud=hud)
             continue
         if not target and not bars and time.time() >= marks_rest:
             marks = mobs.find(full)
@@ -468,15 +517,17 @@ def main(argv=None) -> int:
             )
             continue
         if not target:
-            # nothing here: run on in the same direction, no spinning (the owner); a new direction only now and then
+            # nothing here: no blind running into walls (the owner). After a few empty looks the hunt ends and the explorer,
+            # which walks by the map (roads, water, remembered walls), takes her somewhere new.
             empty += 1
-            if empty % 6 == 0:
-                turn(70 if (empty // 6) % 2 else -70, "levelup: a new direction")
+            if empty >= 4:
+                seen["ended"] = "nothing near: back to the explorer"
+                break
             host.send(
                 "hold",
-                keys=["w", "shift"],
-                seconds=1.5,
-                why="levelup: run on to find enemies",
+                keys=["w"],
+                seconds=0.6,
+                why="levelup: a short step, looking for enemies",
             )
             continue
         empty = 0
