@@ -27,3 +27,9 @@ BOT: survival, water and cliffs come first as always. `f.start` may be asked at 
 
 Practice, lands 1-40: 6.2 things of 12.7 known; nearest 5.8, straight 5.2, wandering 0.7; 8 pixels at most; 85 % of the promise.
 Made up: the rocks, the drops, that she always knows where she is, that every thing in reach is picked. In the game those four will cost most.
+
+## The test: passed (2026-12-28, lands 1001-1200, once, [numbers](../../docs/farming-results/test-1.json))
+Things collected in 5 minutes: **round 5.6**, nearest 5.2, straight 5.0, wandering 0.5 (12.8 known).
+1. +0.39 against nearest (95 % range +0.21 to +0.55): yes. 2. Not fewer than straight: yes. 3. At most 9.1 pixels from known ground: yes. 4. 81 % of the promise: yes, just (80 needed).
+
+**What this says:** knowing the places is worth ten times wandering; planning the order adds only 8 % to "always the nearest".
