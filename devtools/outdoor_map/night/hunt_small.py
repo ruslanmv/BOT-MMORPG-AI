@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 import time
@@ -128,16 +129,31 @@ def loot(tmp, kinds, press, seen) -> None:
             turn(45, "levelup: look for drops")
 
 
-def to_chest(tmp, cal, icon, kinds, press, seen, seconds: float = 40) -> bool:
-    """Walk to the chest marker (at most ``seconds``; it may be missed for up to 3 looks), then open the chest. True when something was pressed."""
-    end, missed = time.time() + seconds, 0
+def chest_metres(full, at):
+    """The distance the game writes under the chest marker ("52m"), read with the running reader; None when unreadable."""
+    k = full.shape[1] / 1280
+    x, y = at[0], at[1]
+    crop = full[
+        int((y + 10) * k) : int((y + 34) * k), int((x - 40) * k) : int((x + 40) * k)
+    ]
+    if crop.size == 0 or not OCR.exists():
+        return None
+    ok, png = cv2.imencode(".png", crop)
+    try:
+        m = re.search(r"(\d+)\s*m", _read_text(png.tobytes()))
+        return int(m.group(1)) if m else None
+    except Exception:
+        return None
+
+
+def to_chest(tmp, cal, icon, kinds, press, seen, seconds: float = 90) -> bool:
+    """Run to the chest marker (it may be missed for up to 3 looks), then open the chest. The distance under the marker tells
+    whether she gets nearer; if not, she is stuck: a jump, then a step round to the side. True when something was pressed."""
+    end, missed, best, still, side = time.time() + seconds, 0, None, 0, 1
     while time.time() < end:
         full = shot(tmp)
-        if (
-            healthbar.find(cv2.resize(full, (1280, 720)))
-            or (e.health(full, cal) or 0) < 0.6
-        ):
-            return False  # an enemy or low health first
+        if (e.health(full, cal) or 0) < 0.6:
+            return False  # low health first
         if press_panels(tmp, kinds, press, seen):
             seen["chests"] += 1
             return True
@@ -151,8 +167,37 @@ def to_chest(tmp, cal, icon, kinds, press, seen, seconds: float = 40) -> bool:
             )
             continue
         missed = 0
+        d = chest_metres(full, m)
+        if d is not None and (best is None or d < best - 1):
+            best, still = d, 0
+        elif (
+            d is not None
+        ):  # only a distance that did not shrink says stuck; the game often shows none (marker with an arrow)
+            still += 1
         turn(cm.bearing(m[0], m[1]), "levelup: turn to the chest marker")
-        host.send("hold", keys=["w"], seconds=0.8, why="levelup: walk to the chest")
+        if still >= 2:  # not nearer: stuck on a rock or a bush
+            host.send(
+                "hold",
+                keys=["w", "space"],
+                seconds=0.8,
+                why="levelup: jump towards the chest (stuck)",
+            )
+            if still >= 3:
+                host.send(
+                    "hold",
+                    keys=["a" if side > 0 else "d", "w"],
+                    seconds=1.2,
+                    why="levelup: round the obstacle to the chest",
+                )
+                side, still = -side, 1
+            continue
+        near = d is not None and d <= 6
+        host.send(
+            "hold",
+            keys=["w"] if near else ["w", "shift"],
+            seconds=0.6 if near else 1.6,
+            why=f"levelup: run to the chest ({d} m)",
+        )
     return False
 
 
@@ -320,7 +365,6 @@ def main(argv=None) -> int:
                     break
         if (
             not target
-            and not bars
             and icon is not None
             and "chest" in press
             and cm.find(full, icon, sure=CHEST_SURE)
