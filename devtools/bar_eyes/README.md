@@ -42,3 +42,13 @@ different there: the true colour of the bars, a frame or shine on them, red thin
 
 Today's 0 % for near bars follows from its limits; the frames were made with exactly such bars, so this is no measure of how often it fails in the game.
 **Next: the PC's own check**, `check.py` (numbers only leave the PC). Until it passes there, `healthbar.find` stays.
+
+**Two corrections, learned after the test:** BOT had meanwhile let `healthbar.find` see long level bars of near enemies (51cbb9d, measured live: 131 x 8 at 720p). On the practice
+frames 1001-1250 that version finds 23 % of the near free bars and 7 % of the covered ones, against 95 and 81 % here, so the new finder is still worth it, but "0 %" is history.
+And the PC's saved pictures are 1280 x 720. There the finder made 2 to 4 % wrong bars in practice. It now enlarges smaller pictures to 1080 rows first; full-size pictures go
+through exactly as in the test above.
+
+## Second rule, for 1280 x 720, written 2026-12-28 before its test
+Frames 6001-6600 with bars and as many without, made smaller to 720p, once; the baseline is BOT's newest `healthbar.find`. The same limits as above (near 85 / 65 %, far 80 % and no
+group worse than the baseline, wrong bars at most 2 % in each kind); at most **50 ms**, because of the enlarging. The 201 pictures of other games run along, but they have been used.
+Practice (1001-1300): near 95 / 81 %, far 84 / 78 %, wrong 1.3 and 0.7 %, 37 ms.

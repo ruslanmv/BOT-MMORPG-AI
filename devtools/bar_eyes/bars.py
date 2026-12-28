@@ -95,6 +95,9 @@ def _straight(im, x, y, w, t, colour) -> bool:
 
 def find(bgr, bar: Bar = Bar()) -> list:
     H, W = bgr.shape[:2]
+    if H < 1000:  # its edges and corners need the pixels: 720p made 2 to 4 % wrong bars
+        W, H = round(W * 1080 / H), 1080
+        bgr = cv2.resize(bgr, (W, H), interpolation=cv2.INTER_CUBIC)
     hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)
     lo, hi = (bar.least_colour, bar.least_light), (bar.most_colour, 255)
     red = cv2.inRange(hsv, (0, *lo), (bar.hue, *hi)) | cv2.inRange(hsv, (180 - bar.hue, *lo), (180, *hi))  # fmt: skip
