@@ -39,3 +39,12 @@ One picture of the big map (the atlas), one saved map with at least 200 places a
 
 71 % of the 2052 goals were reached; 15 % of the questions were answered "don't know". New ground: +1.8 (95 % range -3.3 to +7.1), so no real difference. On 12 of 200 lands she was stuck longer than today.
 The five worst lands are small pockets between rocks, where she never got a goal and today's way is nearly as stuck on four of them: the map cannot help there, that is a case for a jump to a waypoint.
+
+## Together with the way eyes: does the goal still help?
+`goal_and_eyes.py`: the real explorer in the land with climbing. Four minutes with eyes (80 % found, 10 % false) make her map; then three minutes from the same start, once as she is, once with her far
+targets from the big map. **Rule, written 2026-12-28 while the first practice lands (1401-1424) were running, 4 of 24 seen.** One test on lands 1601-1700, never looked at. Passed when all three hold:
+1. at least 10 % more new squares a run, and the 95 % range of the difference (lands drawn again 10,000 times) lies above 0;
+2. at most 10 % more recoveries a run;
+3. not more runs that end early.
+
+Practice decides only whether the test is worth starting, and with which settings.
