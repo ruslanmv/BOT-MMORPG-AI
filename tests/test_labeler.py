@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT / "devtools" / "labeler"))
 import labeler as lb  # noqa: E402
 
 
-def _task(tmp_path):
+def _task(tmp_path, ai=False):
     pics = tmp_path / "pics"
     pics.mkdir()
     for n in range(4):
@@ -23,6 +23,7 @@ def _task(tmp_path):
         ["o|Open|walks", "c|Closed|stops"],
         example=str(pics / "0.png"),
         example_label="o",
+        ai_may_look=ai,
     )
     return tmp_path / "t"
 
@@ -52,7 +53,7 @@ def test_the_connector_tools(tmp_path, monkeypatch):
     )
     srv = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(srv)
-    _task(tmp_path)
+    _task(tmp_path, ai=True)
     monkeypatch.setattr(srv, "LABELS_DIR", tmp_path)
     assert [x["name"] for x in srv.t_label_tasks({})] == ["t"]
     got = srv.t_label_next({"task": "t"})
@@ -61,3 +62,21 @@ def test_the_connector_tools(tmp_path, monkeypatch):
     assert srv.t_label_next({"task": "t"})["item"] != got["item"]
     with pytest.raises(srv.ToolError):
         srv.t_label_next({"task": "../x"})
+
+
+def test_an_ai_gets_no_picture_unless_the_owner_said_yes(tmp_path, monkeypatch):
+    spec = importlib.util.spec_from_file_location(
+        "srv", ROOT / "devtools" / "claude_connector" / "server.py"
+    )
+    srv = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(srv)
+    t = _task(tmp_path)
+    monkeypatch.setattr(srv, "LABELS_DIR", tmp_path)
+    with pytest.raises(srv.ToolError, match="person only"):
+        srv.t_label_next({"task": "t"})
+    old = lb._read(t)
+    del old["ai_may_look"]  # a task from before the switch: also no
+    (t / "task.json").write_text(lb.json.dumps(old))
+    with pytest.raises(srv.ToolError, match="person only"):
+        srv.t_label_next({"task": "t"})
+    assert lb.next_item(t, "human") is not None

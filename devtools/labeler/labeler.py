@@ -41,7 +41,9 @@ def new(
     example_why="",
     most=0,
     seed=1,
+    ai_may_look=False,
 ) -> dict:
+    """``ai_may_look``: an online AI that labels gets the pictures, so they leave this machine. Off unless the owner of the pictures says yes."""
     task, images = Path(task), Path(images)
     if (task / "task.json").exists():
         raise SystemExit(f"{task} has a task already; nothing changed")
@@ -62,6 +64,7 @@ def new(
     task.mkdir(parents=True, exist_ok=True)
     t = {"question": question, "labels": keys, "instructions": instructions, "items": items,
          "example": {"image": str(Path(example).resolve()), "label": example_label, "why": example_why} if example else None,
+         "ai_may_look": bool(ai_may_look),
          "made": time.strftime("%Y-%m-%dT%H:%M:%S")}  # fmt: skip
     (task / "task.json").write_text(
         json.dumps(t, indent=1, ensure_ascii=False), encoding="utf-8"
@@ -236,6 +239,7 @@ def main(argv=None) -> int:
     n.add_argument("--example-label", default="")
     n.add_argument("--example-why", default="")
     n.add_argument("--most", type=int, default=0)
+    n.add_argument("--ai-may-look", action="store_true", help="an AI may label too: an online AI gets the pictures, they leave this machine")  # fmt: skip
     for name in ("serve", "show", "export"):
         p = sub.add_parser(name)
         p.add_argument("--task", required=True)
@@ -243,7 +247,7 @@ def main(argv=None) -> int:
         p.add_argument("--by", default="human")
     a = ap.parse_args(argv)
     if a.what == "new":
-        print(json.dumps(new(a.task, a.images, a.question, a.label, a.instructions, a.example, a.example_label, a.example_why, a.most)))  # fmt: skip
+        print(json.dumps(new(a.task, a.images, a.question, a.label, a.instructions, a.example, a.example_label, a.example_why, a.most, ai_may_look=a.ai_may_look)))  # fmt: skip
     elif a.what == "serve":
         serve(a.task, a.port)
     elif a.what == "show":

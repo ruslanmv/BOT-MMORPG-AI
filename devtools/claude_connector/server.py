@@ -3425,12 +3425,18 @@ def t_label_tasks(a: dict[str, Any]) -> Any:
 @tool(
     "label_next",
     "The next picture of a labelling task that this AI has not labelled yet, as an image, with the question, the labels and "
-    "the task's instructions and example. Answer with label_answer. Pictures stay on this machine.",
+    "the task's instructions and example. Answer with label_answer. The picture goes to the AI that asks: with an online AI it "
+    "leaves this machine. So it works only for tasks made with --ai-may-look (the owner's yes for these pictures).",
     _obj({"task": {"type": "string"}}, ["task"]),
 )
 def t_label_next(a: dict[str, Any]) -> Any:
     task = _label_task(a["task"])
     t = json.loads((task / "task.json").read_text(encoding="utf-8"))
+    if t.get("ai_may_look") is not True:
+        raise ToolError(
+            "these pictures are for a person only: an online AI would get them. The owner of the pictures decides; "
+            "then make the task again with --ai-may-look. A person labels with labeler.py serve."
+        )
     n = _labeler.next_item(task, "ai")
     head = {k: t[k] for k in ("question", "labels", "instructions", "example")} | {
         "items": len(t["items"])

@@ -1,7 +1,7 @@
 # Labeler: pictures labelled by a person or an AI
 
 The owner, 2026-12-28: one labeller for every future check, for a person in the browser and for an AI through the connector,
-with the instructions and one example picture on the first page. Dev only; pictures and answers stay on the PC.
+with the instructions and one example picture on the first page. Dev only. With a person, pictures and answers stay on the PC.
 
 ## Make a task
 ```
@@ -19,6 +19,7 @@ first the instructions with the example, then one picture at a time, one button 
 letter of a label as a key. Every answer is saved at once; stopping and coming back later is fine.
 
 ## An AI labels (connector `bot-mmorpg-dev`)
+**An online AI gets the pictures, so they leave the PC.** That is why it is off: make the task with `--ai-may-look` only when the owner of the pictures said yes. Pictures of commercial games are labelled by a person.
 - `label_tasks`: the tasks, with how many each has labelled and how often a person and the AI agree.
 - `label_next {"task": "walls"}`: the next picture as an image, the question, the labels, the instructions and the example.
 - `label_answer {"task": "walls", "item": <item>, "label": "c", "model": "<model name>"}`.
