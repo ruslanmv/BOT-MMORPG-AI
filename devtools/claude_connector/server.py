@@ -2808,6 +2808,10 @@ def _explore_extras(a: dict[str, Any]) -> list[str]:
                 "defend_slot (1 to 4) and fighter_level (1 to 100) belong together"
             )
         out += ["--defend", str(slot), "--level", str(level)]
+    if a.get("play_mode"):
+        if a["play_mode"] not in ("exploration", "farming", "berserker"):
+            raise ToolError("play_mode: exploration, farming or berserker")
+        out += ["--mode", a["play_mode"]]
     if a.get("meetings") is True:
         out += ["--meetings"]
     if a.get("way_eyes") is True:
@@ -2853,6 +2857,12 @@ def _explore_extras(a: dict[str, Any]) -> list[str]:
                 "enum": [0, 1, 2],
                 "default": 0,
                 "description": "leave room for enemies: a health bar on so many looks in a row means another way (0: off)",
+            },
+            "play_mode": {
+                "type": "string",
+                "enum": ["exploration", "farming", "berserker"],
+                "description": "how to play: berserker fights more kinds of enemies, still one at a time (only with fight; not tried in the game yet), "
+                "farming is the same as exploration for now",
             },
             "quiet_places": {
                 "type": "boolean",

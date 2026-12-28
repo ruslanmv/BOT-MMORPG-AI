@@ -122,6 +122,8 @@ class Live:
         reader=None,
         mine=0,
         t0=0.0,
+        limits=None,
+        weaker_by=10,
     ):
         """``look_ahead(crop, way) -> (road, water)``, ``health(full)``, ``normal(full) -> 0..1``."""
         self.look_ahead, self.health, self.normal = look_ahead, health, normal
@@ -132,7 +134,7 @@ class Live:
         self.healer, self.log = healer, Path(out) / "survival.jsonl"
         # The level read over the bar decides small or strong when there is a reader (2026-12-28: a near enemy's bar is long,
         # so judged by its length even a slime was "unknown" and no fight started). small: 10 levels or more below the fighter.
-        self.reader, self.mine = reader, mine
+        self.reader, self.mine, self.weaker_by = reader, mine, weaker_by
         self.t0, self.bar_at, self.met_at = t0, -1e9, -1e9  # t0: what the reader's clock said when this run's time was 0
         self.mem = sv.Memory(memory)
         self.count = {
@@ -147,7 +149,7 @@ class Live:
         }
         self.last_heal, self.no_help, self.walls = -1e9, 0, []
         # while only watching, the judge still sees both switches as on: the log shows what it WOULD do
-        self.limits = sv.Limits(fight_allowed=True, eyes_passed=True, most_enemies=1)
+        self.limits = sv.Limits(**{"most_enemies": 1} | (limits or {}) | {"fight_allowed": True, "eyes_passed": True})
         self.fresh()
 
     def pause(self):
@@ -176,9 +178,9 @@ class Live:
             if lvl is not None:
                 kind = (
                     "small"
-                    if lvl <= self.mine - 10
+                    if lvl <= self.mine - self.weaker_by
                     else "strong"
-                    if lvl >= self.mine - 5
+                    if lvl > self.mine - 5
                     else "unknown"
                 )
                 sure = 0.9
