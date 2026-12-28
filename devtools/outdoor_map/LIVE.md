@@ -259,6 +259,10 @@ Times are UTC. New squares per minute; "climbs" = left a rock (or water, or a fa
 | 03:19 | 10 | 2.0 | 12 | 13 % | 75 % | the same, no waypoint in reach |
 | 03:25 | 4 | 0.8 | 9 | 16 % | 75 % | the same |
 | 03:30 | 0 | 0.0 | 9 | 17 % | 75 % | the same, still without the way out of 93c2502 |
+| 03:36 | 1 | 0.4 | 5 | 15 % | 75 % | first hop to a known place: landed in area 10 |
+| 03:39 | 3 | 1.3 | 3 | 13 % | 75 % | second hop: area 10 again (two mistakes, fixed in d31e32e) |
+| 03:47 | 2 | 1.2 | 3 | 50 % | 75 % | the walking screen was not back 35 s after the jump; the PC's own jump went on |
+| 03:50 | 73 | 14.6 | 8 | 9 % | 75 % | new area 12, turned away from bars 34 times, no hit; first full run with video |
 
 What each failure changed the same night (branch `fix/teleport-out-of-rocks`, `host.py` untouched, so no new question from Windows):
 
@@ -283,3 +287,4 @@ What each failure changed the same night (branch `fix/teleport-out-of-rocks`, `h
 - The direction read from the small map was right in 28 of 28 straight walks (real numbers, second session): nothing to change there.
 - "No unlocked waypoint far enough (9 on screen)": everything in reach was used up, 4 runs with 4 to 19 squares. Now a step to the known place nearest to a waypoint the map has shown before; the last way out of the rocks no longer waits a minute.
 - `walking_hud` in steps.jsonl is never below 0.55, because a row is only written after the walking check has passed. Whether the "climbs" are real is open: from 48d7cde on the failed looks leave their scores (`not_walking.jsonl`) and the skill corner.
+- Recording a video of every run (1080p, the graphics card's encoder, to E:) costs nearly nothing: processor 15 %, encoder 12 %, disk under 1 %, and the run with it was one of the best.
