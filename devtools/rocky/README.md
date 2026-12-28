@@ -149,3 +149,21 @@ What the eyes said is kept for the place (6 map pixels) and the compass way, the
 3. not more runs that end early.
 
 The eyes with 30 % false alarms are judged by the same three points on their own: they say how good real eyes must be, they do not decide about the change.
+
+### Result: PASSED (2026-12-28, once, 100 lands, `docs/rocky-results/climb-test-2.jsonl`)
+| | today | **eyes 80 % found, 10 % false** | eyes 80 % found, 30 % false |
+|---|---|---|---|
+| recoveries a run | 2.37 | **0.87 (-63 %)** | 1.15 (-51 %) |
+| 95 % range of the difference | | **-1.94 to -1.07** | -1.68 to -0.77 |
+| fewer / more recoveries, lands | | 53 / 13 | 57 / 14 |
+| new squares a run | 21.4 | **23.5 (+10 %)** | 21.0 (-2 %) |
+| climbs a run | 5.42 | 0.92 | 1.35 |
+| ended early | 8 | 3 | 1 |
+
+All three points hold, for the worse eyes too. **What it does not say:** the eyes here are told the truth about the land and err by chance; the real way eyes look at pictures and can be wrong for a whole hillside.
+Nothing of this was played in the game.
+
+**The patch:** `climb.patch` (made by `climb_patch.py`, against `ultimate` with #478 in it). Without approved eyes (`eyes.checked`) nothing changes: six lands, row for row the same. The way off a rock she came waits for
+approved eyes, too: without eyes it was worse than today.
+**Before it counts live:** (1) 50 ways the way eyes called closed and 50 they called open, looked at by a person: at least 40 of the closed ones really closed and 40 of the open ones really open;
+(2) milliseconds of one look of the eyes on the PC, as they are asked at every look now; (3) pairs of runs with and without, `night/way_eyes_pairs.py`.
