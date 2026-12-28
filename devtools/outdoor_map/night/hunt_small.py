@@ -54,19 +54,27 @@ def shot(tmp: Path):
     return cv2.imread(str(tmp))
 
 
+# One reader that stays running: starting RapidOCR anew for each bar took seconds and she stood still meanwhile (the owner saw it).
+SERVE = "import sys,struct,cv2,numpy as np;from rapidocr_onnxruntime import RapidOCR;o=RapidOCR(intra_op_num_threads=1);i,w=sys.stdin.buffer,sys.stdout\nwhile True:\n h=i.read(4)\n if len(h)<4: break\n im=cv2.imdecode(np.frombuffer(i.read(struct.unpack('<I',h)[0]),np.uint8),1);r,_=o(cv2.resize(im,None,fx=3,fy=3,interpolation=cv2.INTER_CUBIC));w.write(' '.join(t for _,t,s in (r or []) if float(s)>0.5).replace(chr(10),' ')+chr(10));w.flush()"  # fmt: skip
+_reader = None
+
+
+def _read_text(png: bytes) -> str:
+    global _reader
+    if _reader is None or _reader.poll() is not None:
+        _reader = subprocess.Popen([str(OCR.resolve()), "-c", SERVE], stdin=subprocess.PIPE, stdout=subprocess.PIPE)  # fmt: skip
+    _reader.stdin.write(len(png).to_bytes(4, "little") + png)
+    _reader.stdin.flush()
+    return _reader.stdout.readline().decode(errors="replace").strip()
+
+
 def level(full, bar):
     c = lv.crop(full, bar)
     if c is None or c.size == 0 or not OCR.exists():
         return None
     ok, png = cv2.imencode(".png", c)
     try:
-        r = subprocess.run(
-            [str(OCR.resolve()), "-c", READ],
-            input=png.tobytes(),
-            capture_output=True,
-            timeout=30,
-        )
-        return lv.parse(r.stdout.decode().strip())
+        return lv.parse(_read_text(png.tobytes()))
     except Exception:
         return None
 
