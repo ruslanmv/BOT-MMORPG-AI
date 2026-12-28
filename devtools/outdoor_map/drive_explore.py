@@ -143,6 +143,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     log = a.out / "steps.jsonl"
     stuck, recoveries, ms, given_up = {}, [], [], []
     next_jump, jumps = 0.0, []
+    cone_rows, last_cone = 0, -1e9
     # an earlier run found hardly anything new here: jump at once, not after another 150 s (once per run)
     known_used_up = areas is not None and areas.area in areas.done
     # road mode: boxed in with a road on the minimap, follow the road out (2026-12-27)
@@ -322,7 +323,14 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 )
                 break
             fell = hp < hp0 - 0.05
+            before = view.jumps
             read = view.see(ex.heading_scores(crop))
+            if view.jumps > before and cone_rows < 60 and now - last_cone > 1.0:
+                # numbers only, for the question why a reading was not believed (bright ground?)
+                cone_rows, last_cone = cone_rows + 1, now
+                with (a.out / "cone_jumps.jsonl").open("a") as f:
+                    f.write(json.dumps({"t": round(now, 1), "read": round(view.raw), "used": read, "pos": [round(float(v), 1) for v in pos],
+                                        "scores": [round(float(v), 1) for v in view.scores]}) + "\n")  # fmt: skip
             cam = (read + compass.fix()) % 360
             mode, s = guard.judge(full, crop, now, cam, misses == 0, walls.near(pos))
             judged, with_bar = judged + 1, with_bar + bool(s.enemies)
@@ -581,6 +589,9 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 ):  # a straight piece: did the keys lead where they should?
                     went = math.degrees(math.atan2(d[0], -d[1])) % 360
                     key_way = next(k for k, v in ex.WAYS.items() if v == keys)
+                    if now - last_cone < 5.0:  # and where the camera really looked
+                        with (a.out / "cone_jumps.jsonl").open("a") as f:
+                            f.write(json.dumps({"t": round(now, 1), "walked": round(went), "real": round((went - key_way - compass.fix()) % 360), "used": read}) + "\n")  # fmt: skip
                     if view.walked(key_way + compass.fix(), went):
                         read = round(view.cam)  # it had been read wrongly
                         corrected += 1
