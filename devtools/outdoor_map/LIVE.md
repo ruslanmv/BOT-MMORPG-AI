@@ -273,6 +273,11 @@ Times are UTC. New squares per minute; "climbs" = left a rock (or water, or a fa
 | 04:37 | 75 | 15.0 | 6 | 10 % | 99 % | healed at a statue, new area 14, turned away from bars 32 times, no hit |
 | 04:42 | 54 | 11.4 | 5 | 10 % | 99 % | jumped by herself, but back to Springvale (area 10); turned away from bars 33 times, no hit |
 | 04:48 | 0 | 0.0 | 8 | 14 % | 97 % | Springvale again; then the PC jumped to the statue at Windrise (area 15) |
+| 04:57 | 86 | 17.2 | 5 | 8 % | 95 % | Windrise (area 15), best run of the night; turned away from bars 28 times, no hit |
+| 05:03 | 17 | 7.8 | 4 | 15 % | 95 % | attacked, 30 s of walking away did not help, jumped away at 80 % (area 16) |
+| 05:07 | 16 | 8.0 | 5 | 18 % | 80 % | attacked again, jumped away at 72 %, to used-up Springvale |
+| 05:10 | 29 | 12.7 | 6 | 11 % | 72 % | out of the rocks, to Springvale again |
+| 05:14 | 0 | 0.0 | 7 | 16 % | 99 % | Springvale, 5 minutes in old ground |
 
 What each failure changed the same night (branch `fix/teleport-out-of-rocks`, `host.py` untouched, so no new question from Windows):
 
@@ -302,3 +307,4 @@ What each failure changed the same night (branch `fix/teleport-out-of-rocks`, `h
 - **Why she could not leave Springvale (6 runs, 1 new square):** the program clicked nothing right of x = 940 and nothing further than 420 px, because "the panel covers it". The panel opens only after the click. Since 04a87b8 the whole map can be clicked.
 - "Starfell Valley" (only the region's name) was tried once and cost 18 % health at once: out again (30f0ad5).
 - **Her real map from 04:56:** all 8 clickable waypoints around Springvale are refused by name, so only a statue leads out. And 7 of 15 remembered pins there do not exist (noted when the position was off); they are now forgotten after three looks without them (17e2776). The first guess, places noted beside their waypoint, was true for one place only.
+- **Fleeing chose the closest known place, also when it was used up** (twice Springvale): since d7c32b8 one with new ground left comes first, and in a used-up area without a way out the run ends at once and asks for a statue.
