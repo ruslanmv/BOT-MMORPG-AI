@@ -1,6 +1,7 @@
 """Does the ground fall away on the way left ahead, ahead, right ahead? Trained and tested on luanti_edges.py's pictures (rule: README.md; dev only).
 
     python devtools/edge_eyes/edge_net.py train --data <pictures> --train 66001-66040 --choose 66041-66050 --out edge.pt
+    python devtools/edge_eyes/edge_net.py join --weights a.pt,b.pt,c.pt --data <pictures> --choose 66041-66050 --out edge.pt   # their mean decides
     python devtools/edge_eyes/edge_net.py test --weights edge.pt --data <pictures> --worlds 66101-66112 --out result.json
 
 An edge up to 6 metres away counts, one 6 to 9 metres away is left out, everything else is "no edge". The test runs once.
@@ -24,7 +25,7 @@ sys.path.insert(0, str(HERE.parent / "outdoor_obstacles"))
 from way_eyes import WayEyes, varied  # noqa: E402
 
 NEAR, CLOSE, WIDE = 6.0, 3.0, 256
-ALARMS = 0.07  # aimed at on the choosing worlds, the rule allows 0.10
+ALARMS = 0.08  # aimed at on the choosing worlds, the rule allows 0.10
 
 
 def read(data, worlds: str):
@@ -40,7 +41,7 @@ def read(data, worlds: str):
                 r = json.loads(line)
                 im = cv2.resize(cv2.imread(str(d / r["file"])), (WIDE, WIDE * 9 // 16), interpolation=cv2.INTER_AREA)  # fmt: skip
                 x.append(im[..., ::-1].transpose(2, 0, 1))
-                y.append([0 if k != "edge" else 1 if m <= NEAR else -1 for k, m in r["ways"]])  # fmt: skip
+                y.append([-1 if k == "unknown" or k == "edge" and m > NEAR else int(k == "edge") for k, m in r["ways"]])  # fmt: skip
                 far.append([m for _, m in r["ways"]])
                 at.append(w)
     return torch.from_numpy(np.array(x)), np.array(y), np.array(far), np.array(at)
@@ -79,6 +80,10 @@ def train(a) -> None:
     print(json.dumps({"train": len(x), "edges": int((y == 1).sum()), "choose": len(cx), "choose_edges": int((cy == 1).sum())}), flush=True)  # fmt: skip
     m, t = WayEyes(pretrained=True, wide=WIDE), torch.from_numpy(y).float()
     n = len(x) // a.batch
+    if (
+        a.start
+    ):  # what was learned in another game is the start, not only what ImageNet knows
+        m.load_state_dict(torch.load(a.start, map_location="cpu", weights_only=True)["state"])  # fmt: skip
     opt = torch.optim.AdamW([{"params": m.body.parameters(), "lr": a.lr / 5}, {"params": m.head.parameters(), "lr": a.lr}], weight_decay=0.02)  # fmt: skip
     plan = torch.optim.lr_scheduler.OneCycleLR(opt, [a.lr / 5, a.lr], total_steps=a.epochs * n)  # fmt: skip
     heavy, best = float((y == 0).sum() / max(1, (y == 1).sum())), -1.0
@@ -109,11 +114,34 @@ def train(a) -> None:
             torch.save({"state": m.state_dict(), "limit": limit, "choose": r, "blind": blind}, a.out)  # fmt: skip
 
 
+class Together(torch.nn.Module):
+    """Several trained nets, the mean of what they say."""
+
+    def __init__(self, states):
+        super().__init__()
+        self.nets = torch.nn.ModuleList(WayEyes(wide=WIDE) for _ in states)
+        for m, state in zip(self.nets, states):
+            m.load_state_dict(state)
+
+    def forward(self, x):
+        p = torch.stack([torch.sigmoid(m(x)) for m in self.nets]).mean(0)
+        return torch.logit(p.clamp(1e-6, 1 - 1e-6))
+
+
 def load(weights):
     d = torch.load(weights, map_location="cpu", weights_only=True)
-    m = WayEyes(wide=WIDE)
-    m.load_state_dict(d["state"])
-    return m.eval(), d
+    return Together(d["states"] if "states" in d else [d["state"]]).eval(), d
+
+
+def join(a) -> None:
+    parts = [torch.load(w, map_location="cpu", weights_only=True) for w in a.weights.split(",")]  # fmt: skip
+    m = Together([d["state"] for d in parts]).eval()
+    x, y, far, _ = read(a.data, a.choose)
+    p = judge(m, x)
+    limit = float(np.quantile(p[y == 0], 1 - ALARMS))
+    r = numbers(p, y, far, limit)
+    print(json.dumps(r))
+    torch.save({"states": [d["state"] for d in parts], "limit": limit, "choose": r, "blind": parts[0]["blind"]}, a.out)  # fmt: skip
 
 
 def test(a) -> None:
@@ -141,15 +169,19 @@ def main() -> None:
     t = sub.add_parser("train")
     for name in ("--data", "--train", "--choose", "--out"):
         t.add_argument(name, required=True)
+    t.add_argument("--start", default="")
     t.add_argument("--epochs", type=int, default=14)
     t.add_argument("--batch", type=int, default=32)
     t.add_argument("--lr", type=float, default=2e-3)
     t.add_argument("--seed", type=int, default=0)
+    k = sub.add_parser("join")
+    for name in ("--weights", "--data", "--choose", "--out"):
+        k.add_argument(name, required=True)
     s = sub.add_parser("test")
     for name in ("--weights", "--data", "--worlds", "--out"):
         s.add_argument(name, required=True)
     a = ap.parse_args()
-    {"train": train, "test": test}[a.what](a)
+    {"train": train, "join": join, "test": test}[a.what](a)
 
 
 if __name__ == "__main__":
