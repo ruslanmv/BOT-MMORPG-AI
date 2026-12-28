@@ -167,3 +167,6 @@ Nothing of this was played in the game.
 approved eyes, too: without eyes it was worse than today.
 **Before it counts live:** (1) 50 ways the way eyes called closed and 50 they called open, looked at by a person: at least 40 of the closed ones really closed and 40 of the open ones really open;
 (2) milliseconds of one look of the eyes on the PC, as they are asked at every look now; (3) pairs of runs with and without, `night/way_eyes_pairs.py`.
+
+**One test of `test_outdoor_drive.py` fails with the patch**, `test_doubt_about_a_way_prefers_another_one_but_never_forbids`: with every other way "stuck" at 9.0 it wants the doubted way, and a doubt costs 10 now.
+She still never forbids a way (with "stuck" at 12 she takes it). BOT decides: keep 10, the tested number, and set the test to 12, or take 5, which was as good in practice (0.96 against 1.10 recoveries) but was not in the final test.
