@@ -11,6 +11,8 @@ Nothing walks or fights because of it. Game pictures, labels and weights stay on
    - Pictures: 8 places or more, also evening and rain, and at least as many without a monster as with one. About 1 picture a second.
    - A picture series has the same `series` name and its time in `t`, so false alarms a minute can be counted.
    - Draw a box around the whole monster. Too far or half hidden: put it under `unsure`. The bar finder can propose where to look; a person checks every box.
+   - Add `"light"` (day, evening, rain) and `"bar": true` when a health bar or red mark is in the picture. Then `check` also reports the
+     precision, each light and place alone, and how many seconds before the bar she saw the monster. **The rule below does not change.**
 3. **`eyes.py check`** once, on places that were never used for training or choosing.
 
 **The rule, written before any result:** monsters in boxes at least 4% of the picture high: 80% found. At most 1 false alarm a
