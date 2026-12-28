@@ -419,6 +419,8 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
   measure missed enemy bars. Keep [time-based samples and human answers](../devtools/meeting_review/QUICK_START.md)
   separate from encounter reviews. Count changes of direction at a fork separately from actual climbs.
 
+
+
 ## A warning that comes in time does not have to help (Genshin way eyes, 2026-12-28)
 The picture check "is this way closed?" passed its test (77 % found, 4 % false) and had warned before 51 of 55 climbs in saved runs. In the
 first fair pair she climbed 21 times with it and 6 times without. Saved runs show what a detector says to a walker who ignores it. Whether it
@@ -440,3 +442,9 @@ helps shows only when she listens, with and without, from the same start. So: pl
 - **Count a win only when something was hit.** She ran past the enemy, lost sight of it and called that "won". In practice no counted win was a beaten enemy, and she learned that fights cost nothing. Now she looks round for it.
 - **Safety last in the chain, not first.** The path line overruled the wish to keep away from a strong enemy, and she walked into it. Whatever is added later must ask the enemy check again.
 - **Put everything into one practice world.** Paths, chests and fights each worked alone; the mistakes showed when all of them ran together (`checks/modes_compare.py`).
+
+## A warning that comes in time does not have to help (Genshin way eyes, 2026-12-28)
+The picture check "is this way closed?" passed its test (77 % found, 4 % false) and had warned before 51 of 55 climbs in saved runs. In the
+first fair pair she climbed 21 times with it and 6 times without. Saved runs show what a detector says to a walker who ignores it. Whether it
+helps shows only when she listens, with and without, from the same start. So: play pairs early, before building more on top of a detector.
+
