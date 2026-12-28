@@ -3,7 +3,7 @@
     python devtools/rocky/bench.py today,far,patch,back FIRST END [OUT.jsonl]
 
 The real walking explorer (drive_explore.py) for 3 pretend minutes a world. Running against a stone she climbs: slowly, and the skill icons are gone, until "x"
-lets go or she is over it. Only the memory of rocks is exchanged.
+lets go or she is over it. Only the memory of rocks is exchanged; "quick" also exchanges the waiting after "x" (quick.py).
 """
 
 from __future__ import annotations
@@ -22,6 +22,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "outdoor_map"), str(HERE.parent / "pc_control")]  # fmt: skip
 import drive_explore  # noqa: E402
 import pretend  # noqa: E402
+import quick  # noqa: E402
 from patches import Patches  # noqa: E402
 
 MEMORY = {
@@ -61,11 +62,15 @@ class Rocky(pretend.World):
         self.at, self.wide = s[:, :2], s[:, 2]
         self.climb, self.top, self.foot = False, False, None
         self.climbs, self.climb_s = 0, 0.0
+        self.dice, self.falls_till = np.random.default_rng(seed + 20_000_000), 0.0
+        self.x_at, self.waits = None, []  # seconds from the first "x" to walking on
 
     def _stone(self, p) -> bool:
         return bool((np.hypot(*(self.at - p).T) < self.wide).any())
 
     def walk(self, way: float, dt: float) -> None:
+        if self.t < self.falls_till:
+            return  # nobody walks in the air
         if self.climb:
             self.climb_s += dt
             p = self.pos + np.array([math.sin(way), -math.cos(way)]) * pretend.SPEED * SLOW * dt  # fmt: skip
@@ -86,20 +91,38 @@ class Rocky(pretend.World):
         r = super().send(what, watch, **k)
         if what == "key" and k.get("name") == "x" and self.climb:
             self.climb, self.pos = False, self.foot.copy()
-            self.swim = self.wet(self.pos)
+            # how long she falls is not measured in the game yet: 0.1 to 0.9 seconds
+            self.falls_till = self.t + float(self.dice.uniform(0.1, 0.9))
+        if what == "key" and k.get("name") == "x" and self.x_at is None:
+            self.x_at = self.t
+        if what == "drive" and k.get("keys") and self.x_at is not None:
+            self.waits.append(self.t - self.x_at)
+            self.x_at = None
         return r
+
+
+class Pictures(pretend.Stream):
+    """While she falls the walking screen is not back yet."""
+
+    def latest(self, fresh=True, timeout=3.0):
+        w, wet = self.world, self.world.swim
+        w.swim = wet or w.t + self.look_s < w.falls_till
+        full = super().latest(fresh, timeout)
+        w.swim = w.swim if w.climb else w.wet(w.pos)
+        return full
 
 
 def one(job) -> dict:
     name, seed = job
+    d = quick.module(name) if name in quick.SETS else drive_explore
     w = Rocky(seed)
     cal = types.SimpleNamespace(crop=w.crop, boxes=lambda _f: {"health": FULL}, layout=None)  # fmt: skip
-    made = lambda *_a, **_k: Patches(lambda: w.t, **MEMORY[name])  # noqa: E731
-    with tempfile.TemporaryDirectory() as out, mock.patch.object(drive_explore.detect, "Blocked", made):  # fmt: skip
+    made = lambda *_a, **_k: Patches(lambda: w.t, **MEMORY.get(name, {}))  # noqa: E731
+    with tempfile.TemporaryDirectory() as out, mock.patch.object(d.detect, "Blocked", made):  # fmt: skip
         a = types.SimpleNamespace(memory=None, seconds=SECONDS, out=Path(out))
-        s = drive_explore.run(a, cal, w.send, pretend.Stream(w, 0.15), clock=lambda: w.t, sleep=lambda x: setattr(w, "t", w.t + x))  # fmt: skip
+        s = d.run(a, cal, w.send, Pictures(w, 0.15), clock=lambda: w.t, sleep=lambda x: setattr(w, "t", w.t + x))  # fmt: skip
     m = w.t / 60
-    return {"memory": name, "world": seed, "minutes": round(m, 2), "climbs": w.climbs, "climb_s": round(w.climb_s, 1), "squares": s.get("new_squares_this_run"),
+    return {"memory": name, "world": seed, "minutes": round(m, 2), "climbs": w.climbs, "climb_s": round(w.climb_s, 1), "squares": s.get("new_squares_this_run"), "wait_s": round(float(np.mean(w.waits)), 2) if w.waits else None, "waits": len(w.waits),
             "stopped": s.get("stopped")}  # fmt: skip
 
 
@@ -109,7 +132,7 @@ def table(rows) -> dict:
         x = [r for r in rows if r["memory"] == name]
         m = sum(r["minutes"] for r in x)
         out[name] = {"worlds": len(x), "climbs_a_minute": round(sum(r["climbs"] for r in x) / m, 2), "squares_a_world": round(sum(r["squares"] or 0 for r in x) / len(x), 1),
-                     "stuck_ends": sum("rocks" in (r["stopped"] or "") for r in x), "other_ends": sum("rocks" not in (r["stopped"] or "") and r["minutes"] < SECONDS / 60 - 0.2 for r in x)}  # fmt: skip
+                     "wait_s": round(sum((r["wait_s"] or 0) * r["waits"] for r in x) / max(1, sum(r["waits"] for r in x)), 2), "stuck_ends": sum("rocks" in (r["stopped"] or "") for r in x), "other_ends": sum("rocks" not in (r["stopped"] or "") and r["minutes"] < SECONDS / 60 - 0.2 for r in x)}  # fmt: skip
     return out
 
 
