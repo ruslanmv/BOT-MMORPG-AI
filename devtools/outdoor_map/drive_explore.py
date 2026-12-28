@@ -286,6 +286,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     room_seen = with_bar = judged = 0
     news = []  # when each new square was found
     meetings = getattr(a, "meetings", None)  # pictures of every meeting with an enemy
+    diary = getattr(a, "experience", None)  # what she saw, decided, and what came of it (nav_data/experience.py)
     tries = getattr(
         a, "tries", None
     )  # labelled pictures for the obstacle detector (outdoor_obstacles/tries.py)
@@ -380,6 +381,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     guard.pause()
                     if tries:
                         tries.drop()
+                    if diary:
+                        diary.cut(now)
                     way = keys = anchor = None
                     bad = ""
                     walk.reset()
@@ -462,6 +465,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     )
                     if tries:
                         tries.drop()
+                    if diary:
+                        diary.cut(now)
                     send("drive", keys=[], seconds=0.1)
                     send("key", name="f", why=f"explore: take it ({kind})")
                     presses.append(pos.copy())
@@ -504,6 +509,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 if mode in (sv.LOOK, sv.FIGHT, sv.ESCAPE, sv.STOP):
                     if tries:
                         tries.drop()
+                    if diary:
+                        diary.cut(now)
                     view.forget()  # it turns the camera itself
                     why = guard.act(
                         mode,
@@ -530,6 +537,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     way, target = None, None
             # trouble must be there on two looks in a row (one flash is not a fight); the character stands still meanwhile
             trouble = "health" if fell else "not walking" if ok < 0.55 else ""
+            if diary and trouble:
+                diary.event(now, "hurt" if trouble == "health" else "let_go")
             if tries and trouble == "health":
                 tries.drop()
             elif tries and trouble:
@@ -626,6 +635,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 misses += 1
                 if tries:
                     tries.drop()
+                if diary:
+                    diary.cut(now)
                 send("drive", keys=[], seconds=0.1)
                 keys = anchor = None
                 walk.reset()
@@ -1047,6 +1058,9 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
             non_w += keys != "w"
             sideways += abs((way - read - compass.fix() + 180) % 360 - 180) > 45
             ms.append((clock() - t0) * 1000)
+            if diary:
+                diary.look(now, full, crop, (read + compass.fix()) % 360, pos, way, keys, health=hp, detect=seen["why"],
+                           target=None if target is None else [round(float(v), 1) for v in target], squares=len(cov.cells))  # fmt: skip
             if now - last_log >= 1.0:
                 last_log = now
                 row = {"t": round(now, 1), "way": way, "camera": read, "camera_fix": compass.fix(), "keys": keys, "at": [round(float(pos[0]), 1), round(float(pos[1]), 1)],
@@ -1314,6 +1328,11 @@ def main(argv=None) -> int:
         metavar="AREA",
         help="keep labelled pictures for the obstacle detector; the name of this map",
     )
+    ap.add_argument(
+        "--experience",
+        action="store_true",
+        help="keep what she saw, decided and what came of it, for training (private, <run folder>/experience)",
+    )
     a = ap.parse_args(argv)
     a.mode_says = modes.apply(a, a.mode)
     if bool(a.defend) != bool(a.level) or (a.level and not 1 <= a.level <= 100):
@@ -1321,6 +1340,11 @@ def main(argv=None) -> int:
     cal = calibrate.Calibration.load(a.calibration)
     cal.need_confirmed()  # only the owner confirms: calibrate.py confirm <json>
     a.out.mkdir(parents=True, exist_ok=True)
+    if a.experience:
+        sys.path.append(str(HERE.parent / "nav_data"))
+        from experience import Experience
+
+        a.experience = Experience(a.out / "experience")
     if a.tries:
         sys.path.insert(0, str(HERE.parent / "outdoor_obstacles"))
         from tries import Tries
@@ -1350,6 +1374,8 @@ def main(argv=None) -> int:
             result["meetings_kept"] = a.meetings.close()
         if a.tries:
             result["tries"] = a.tries.close()
+        if a.experience:
+            result["experience"] = a.experience.close()
     finally:
         send("drive", keys=[], seconds=0.1)
         if a.meetings:

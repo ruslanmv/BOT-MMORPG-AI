@@ -10,6 +10,18 @@ python devtools/nav_data/stock.py .dev-data/game_sessions --videos F:/botmmo-rec
 
 It sorts every second of the finished walks into the plan's kinds and prints counts only. Then we record **only what is missing**.
 
+## Step 2: the experience recorder
+
+`experience.py` writes down what she saw, what the engine decided and, with hindsight, what came of it: `good`, `bad` or `unclear`. After a bad decision it looks for the way that worked right after and keeps it as the correction. So the engine teaches, but its mistakes are not copied.
+
+- In the game: `drive_explore.py ... --experience` (off unless asked for; pictures stay in the private run folder on the PC).
+- In practice lands: `python devtools/nav_data/practice.py 1801 1901 .dev-data/nav_data/practice`.
+- It only watches: four lands walked with and without it gave exactly the same steps.
+
+**Found on the first try (2026-12-28): the practice lands cannot teach her to see walls.** Their camera picture is flat green, the slopes are not drawn. They are good for the small map and for planning. For seeing, we need a world with real 3D pictures and known truth: Luanti (`outdoor_obstacles/luanti_walk.py`), then the PC's own recordings.
+
+**Is the engine too slow?** Not now. In practice lands it needs about 50 ms a look here, with the picture making counted in, and looks once every 350 ms. The biggest part is following paths on the small map. The way eyes add 67 ms on the PC. A student that is 9 times faster would therefore not make her walk faster. **Seeing better comes first, speed second.** Speed starts to matter with several eyes together (limit: 50 ms for all, see `docs/feature-datasets.md`).
+
 ## What our own tests already say about the plan
 
 | Part of the plan | What we measured | So |
