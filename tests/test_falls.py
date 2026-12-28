@@ -95,3 +95,28 @@ def test_the_night_s_videos_from_find_to_count(tmp_path, monkeypatch, capsys):
         v.main(["mark", "--out", str(out), "edge", "9"])
     with pytest.raises(SystemExit):
         v.main(["count", "--out", str(tmp_path / "public")])
+
+
+def test_lessons_before_a_real_edge_and_none_from_other_falls():
+    import lessons as q
+
+    finds = [{"n": 1, "from": 20.0, "to": 21.5}, {"n": 2, "from": 22.2, "to": 23.4}, {"n": 3, "from": 60.0, "to": 61.0}]  # fmt: skip
+    got = q.moments(finds, {"1": "edge", "2": "edge", "3": "rock"}, 100.0)
+    edge = [(t, n) for t, what, n, _ in got if what == "edge"]
+    assert [t for t, n in edge if n == 1] == [17.5, 18.0, 18.5, 18.9, 19.3, 19.6]
+    # she was still falling from the first edge
+    assert not [t for t, n in edge if n == 2]
+    free = [t for t, what, _, _ in got if what == "free"]
+    assert free and not any(16 <= t <= 33.4 or 56 <= t <= 71 for t in free)
+    assert min(np.diff(free)) >= q.APART
+    assert not [m for m in q.moments([], {}, 100.0, lambda t: False)]
+
+
+def test_a_fall_is_warned_only_when_it_was_early_enough():
+    import lessons as q
+
+    rows = [{"what": "edge", "fall": 1, "before_s": b} for b in (2.0, 0.4)] + [{"what": "edge", "fall": 2, "before_s": b} for b in (2.0, 0.4)]  # fmt: skip
+    rows += [{"what": "free", "fall": None, "before_s": None}] * 4
+    r = q.verdict(rows, [0.9, 0.9, 0.1, 0.9, 0.0, 0.0, 0.0, 0.95], 0.5)
+    assert (r["falls"], r["warned"], r["false_alarms"]) == (2, 0.5, 0.25)
+    assert r["edge_called_at_s_before"] == {2.0: 0.5, 0.4: 1.0}
