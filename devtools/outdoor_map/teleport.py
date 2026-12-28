@@ -149,6 +149,8 @@ class Areas:
         # which area each place belongs to; unknown for old files that do not fit
         old = list(range(len(self.places))) if len(self.places) == self.area + 1 else [None] * (len(self.places) - 1) + [self.area]  # fmt: skip
         self.numbers = d.get("numbers", old)
+        self.pins = d.get("pins", [])  # every waypoint seen so far
+        self.done = d.get("done", [])  # areas that are used up
         self.top = max([self.area] + [n for n in self.numbers if n is not None])
         self.refused = d.get(
             "refused", []
@@ -171,13 +173,45 @@ class Areas:
             self.numbers.append(self.area)
         self._keep()
 
+    def align(self, points, reach=150.0, near=5.0) -> int:
+        """Where she is now, from the waypoints on the map: they stand still, she has walked since the last teleport. Moves
+        ``world`` by the shift that fits most waypoints seen before (three at least). Returns how many fitted."""
+        now = np.asarray(points, float).reshape(-1, 2) - PLAYER + self.world
+        seen, best, shift = np.asarray(self.pins, float).reshape(-1, 2), 0, np.zeros(2)
+        if len(now) and len(seen):
+            all_ = (seen[None] - now[:, None]).reshape(-1, 2)
+            for d in all_[np.argsort(np.hypot(*all_.T))]:
+                if np.hypot(*d) > reach:
+                    break
+                gap = np.hypot(*np.moveaxis(seen[None] - (now + d)[:, None], 2, 0))
+                fits = int((gap.min(1) < near).sum())
+                if fits > best:
+                    ok = gap.min(1) < near
+                    best, shift = fits, (seen[gap.argmin(1)][ok] - now[ok]).mean(0)
+        if best < 3:
+            best, shift = 0, np.zeros(2)
+        self.world = [float(v) for v in np.asarray(self.world, float) + shift]
+        for q in now + shift:
+            if not len(seen) or np.hypot(*(seen - q).T).min() >= near:
+                self.pins.append([round(float(v), 1) for v in q])
+        self._keep()
+        return best
+
+    def used_up(self) -> None:
+        self.done = sorted({*self.done, self.area})
+        self._keep()
+
+    def open_places(self) -> list:
+        """Waypoints she knows in areas that are not used up."""
+        return [p for p, n in zip(self.places[1:], self.numbers[1:]) if n and n not in self.done and n != self.area]  # fmt: skip
+
     def refuse(self, land) -> None:
         self.refused = (self.refused + [[float(land[0]), float(land[1])]])[-200:]
         self._keep()
 
     def _keep(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.path.write_text(json.dumps({"area": self.area, "world": self.world, "places": self.places, "refused": self.refused, "numbers": self.numbers}))  # fmt: skip
+        self.path.write_text(json.dumps({"area": self.area, "world": self.world, "places": self.places, "refused": self.refused, "numbers": self.numbers, "pins": self.pins, "done": self.done}))  # fmt: skip
 
 
 def go(
@@ -226,6 +260,7 @@ def go(
     if not map_open(img, icons):
         return back("the map did not open")
     pts = find_waypoints(img, icons)
+    areas.align(pts)
     why = ""
     for n in range(TRIES):
         choice = pick(
@@ -238,6 +273,10 @@ def go(
         if choice is None and stuck and not known:
             # among rocks, and nothing new is left: a place she knows is better than staying here
             choice = pick(pts, areas.world, areas.places, refused=areas.refused, known=True)  # fmt: skip
+        if choice is None and not stuck:
+            # nothing new and quiet in reach: back to a known area that still has new ground
+            left = [q for q in pts if any(np.hypot(*(np.subtract(q, PLAYER) + areas.world - np.asarray(p))) < SAME_PX for p in areas.open_places())]  # fmt: skip
+            choice = pick(left, areas.world, areas.places, refused=areas.refused, known=True)  # fmt: skip
         if choice is None:
             return back(
                 f"no unlocked waypoint far enough from the explored places ({len(pts)} on screen)"

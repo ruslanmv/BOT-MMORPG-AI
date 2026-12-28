@@ -659,6 +659,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     and hp is not None
                     and hp >= 0.5
                 ):  # walking found nothing new for minutes: jump to a waypoint in a new area
+                    areas.used_up()
                     next_jump = now + JUMP_AGAIN_S
                     send("drive", keys=[], seconds=0.1)
                     jump = tp.go(
