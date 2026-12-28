@@ -193,3 +193,23 @@ Straight ahead alone keeps about **40 % of the fewer recoveries** (half is asked
 On lands 1301-1340 `ultimate` bdcbbd0 gives the same three averages as the version of the test, today and with eyes: BOT's two additions change nothing there. Lands 1511-1534 are easier: all three ways brought 1.54 -> 1.00 there, and
 2 new squares fewer (24 lands only).
 **What it needs: the sides checked as well.** `outdoor_obstacles/looked_at.py pick --sides` does that with moments where she turned by 45 degrees on the spot. Both checks passed = all three ways may steer.
+
+## How good must the eyes be? (practice, 2026-12-28 night, lands 1559-1582, 90 s, `docs/rocky-results/how-good-eyes-practice.jsonl`)
+Where the rest comes from, on 24 other lands (1535-1558): without eyes 68 recoveries, 27 needed more than one try, and 49 more climbs happened while she was leaving a rock. With eyes (80 % found, 10 % false) 26 recoveries, **every one on the first try**, 4 of 26 within
+12 s of the one before. So the way off a rock is no longer what costs; the slopes the eyes do not see are.
+
+| eyes: slopes found / open called closed | recoveries a run (95 % range of the difference to today) | new squares |
+|---|---|---|
+| none (today) | 1.83 | 24.7 |
+| 40 % / 10 % | 1.62 (-0.88 to +0.42) | 24.3 |
+| 60 % / 10 % | 1.04 (-1.42 to -0.21) | 25.3 |
+| 80 % / 10 % | 0.71 (-2.00 to -0.33) | 24.1 |
+| 90 % / 10 % | 0.42 (-2.17 to -0.75) | 24.4 |
+| 100 % / 0 % | 0.08 (-2.58 to -1.00) | 26.8 |
+| 60 % / 10 %, wrong for whole hillsides | 0.67 (-1.96 to -0.46) | 24.0 |
+| 80 % / 10 %, wrong for whole hillsides | 0.25 (-2.38 to -0.92) | 24.5 |
+
+- Eyes that find fewer than about 60 % are hardly worth it. Mistakes for a whole hillside (40 pixels) do no more harm than mistakes by chance. A first run of those two rows drew the same mistakes on every land; thrown away and run again.
+- "wide" (a climbed slope is remembered as wide) brings nothing on top: 0.54, 0.71 and 0.25. No final test was started.
+- **The real eyes, straight ahead, from the 100 marked pictures** (closed right 44 of 50, open right 49 of 50): how many closed ways they find depends on how often they say "closed". At 20 %: 87 % found (70 to 97 %), 3 % false; at 48 % (as in the counted
+  pair): 96 % found, 11 % false. That would be as good as the best rows above. **It does not explain the lost pair** (21 climbs against 6): that one was played before the repair, and the sides have not been checked. Only pictures that could be judged count here (9 could not).

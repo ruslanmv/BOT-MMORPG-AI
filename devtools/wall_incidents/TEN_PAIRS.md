@@ -1,7 +1,7 @@
 # Ten pairs: does the climbing repair help in the game?
 
 Written 2026-12-28, before any run. A new experiment beside [the six pairs](../outdoor_map/checks/WAY_EYES_PAIRS.md), whose result stays as it is. **Nothing here starts by itself:** the owner says when, and is at the PC.
-**Before the first pair:** both picture checks passed for exactly these weights (straight ahead has: 44 and 49 of 50; the sides are open), `incidents.py` read, no code change from the first to the last run.
+**Before the first pair:** the way eyes are approved for exactly these weights. Straight ahead has passed (44 and 49 of 50). The sides wait: the owner asks nobody to mark pictures any more (2026-12-28, 22:05 UTC); how they are decided instead is the owner's word. Also `incidents.py` read, no code change from the first to the last run.
 
 - **10 pairs of runs of 6 minutes**, one as she is today, one with the approved way eyes. At least 5 places, two pairs each at most, with rocks near.
 - Both runs of a pair start at the same place, with a copy of the same saved map and the same settings and healing. Which goes first is drawn by lot before the first run and written here.
