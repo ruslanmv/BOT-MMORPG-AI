@@ -71,3 +71,13 @@ def test_the_numbers_count_what_the_rule_says():
     r = n.numbers(p, y, far, 0.5)
     assert (r["edges"], r["found"], r["close_edges"], r["close_found"]) == (2, 0.5, 1, 1.0)  # fmt: skip
     assert r["no_edge"] == 3 and r["false_alarms"] == 0.333
+
+
+def test_room_for_the_camera_behind_her():
+    high = np.zeros((40, 40))
+    assert e.room(high, 20, 20, 0.0, 0.4)
+    high[17, 20] = 6.0  # yaw 0 looks to +z: this wall is behind her
+    assert not e.room(high, 20, 20, 0.0, 0.4)
+    assert e.room(high, 20, 20, np.pi, 0.4)  # and now in front of her
+    high[17, 20] = np.nan
+    assert not e.room(high, 20, 20, 0.0, 0.4)

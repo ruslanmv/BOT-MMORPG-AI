@@ -27,3 +27,15 @@ A pass means: it works in Luanti, seen through her own eyes. Genshin looks from 
 The owner's review found it: a cliff at 3.5 metres was labelled 2.5 (or 3.0, by the place she stood on). The label looked a metre ahead and gave that place's distance. Now it gives the brink itself; 64 cases from
 different places and directions are tested. **Nothing was trained or tested with the wrong labels, the test worlds 66101-66112 had not been recorded.** The 45 worlds recorded until then are not used; all are recorded again, now with the
 ground heights, so that a label can be checked without the game. An edge: the ground falls more than a step, and 5 metres or more within the next metre and a half. The rule above stays as it is.
+
+## First training: not good enough, so the test was not played (2026-12-28)
+On the choosing worlds 66041-66050, seen through her own eyes: 73 % of the edges within 6 metres found, 82 % within 3 metres, at 7 % false alarms. The rule asks for 80 % and 90 %.
+
+| Edge at | 0-1 m | 1-2 m | 2-3 m | 3-4 m | 4-5 m | 5-6 m |
+|---|---|---|---|---|---|---|
+| found | 86 % | 74 % | 69 % | 55 % | 44 % | 39 % |
+
+A much larger ready-made depth model (Depth-Anything-V2-Small, frozen, a small head trained on it) stopped at the same place: 73 % and 82 %. So the network is probably not the limit but the picture: through her own eyes the ground at her feet and beside her is hidden.
+
+**Changed before the test:** the pictures are now taken from behind her, looking down 14 to 32 degrees, like in the real game. Where a wall behind her leaves the camera no room, the place is left out (`room()`, from the ground heights, the same for training and test).
+**Not changed:** the rule, the worlds, what counts as an edge. The test worlds had been recorded through her own eyes too, but nobody looked at them or judged them; they are recorded again from behind. A pass then says: in Luanti, seen from behind, with room for the camera.

@@ -2,6 +2,7 @@
 
     python devtools/edge_eyes/luanti_edges.py --seeds 66001-66040 --out .dev-data/edge-eyes/luanti --display :83
 
+The picture is taken from behind her, like in the game (2026-12-28; before that through her own eyes, where the ground at her feet is hidden).
 For every picture and for the three ways 45 degrees left, ahead, 45 degrees right: after how many metres does the ground fall away DROP metres or more (0: not within FAR)?
 """
 
@@ -24,7 +25,8 @@ sys.path.insert(0, str(HERE.parent / "luanti_wood"))
 DROP, FAR = 5.0, 9.0  # metres: a fall that hurts in Luanti; how far is looked
 WAYS = (-45, 0, 45)
 STEP = 0.25
-DOWN = 0.3
+DOWN = (0.25, 0.55)  # how far the camera looks down, drawn for every picture
+BACK = 4.5  # metres the camera needs behind her
 R = 48
 
 
@@ -55,23 +57,48 @@ def edge(high, x: float, z: float, way: float) -> tuple:
     return "open", 0.0
 
 
+def steep(high) -> int:
+    """How many places have ground DROP metres lower within two metres: flat land is passed over quickly."""
+    low = np.where(np.isnan(high), np.inf, high)
+    for axis in (0, 1):
+        low = np.min([np.roll(low, k, axis) for k in range(-2, 3)], axis=0)
+    return int((high - low >= DROP)[3:-3, 3:-3].sum())
+
+
+def room(high, x: float, z: float, yaw: float, down: float) -> bool:
+    """Is there room for the camera behind her? If not, the picture shows only her back: such places are left out, in training and in the test."""
+    n, here = high.shape[0], high[int(z), int(x)]
+    for s in np.arange(0.5, BACK + 0.01, STEP):
+        i, j = math.floor(x + math.sin(yaw) * s + 0.5), math.floor(z - math.cos(yaw) * s + 0.5)  # fmt: skip
+        if not (0 <= i < n and 0 <= j < n) or math.isnan(high[j, i]):
+            return False
+        if high[j, i] > here + 1.2 + s * math.tan(
+            down
+        ):  # 1.5 is the height of her eyes
+            return False
+    return True
+
+
 def views(high, dice, each: int) -> list:
-    """``each`` places with an edge ahead or beside, and as many without: (x, z, yaw, [three ways])."""
+    """``each`` places with an edge ahead or beside, and as many without: (x, z, yaw, [three ways], camera down)."""
     n, with_, without = high.shape[0], [], []
-    for _ in range(60000):
+    for _ in range(20000):
         x, z = (int(v) for v in dice.integers(12, n - 12, 2))
         if math.isnan(high[z, x]) or len(without) >= each and len(with_) >= each:
             if len(without) >= each and len(with_) >= each:
                 break
             continue
         yaw = float(dice.uniform(0, 2 * math.pi))
+        down = round(float(dice.uniform(*DOWN)), 3)
+        if not room(high, x, z, yaw, down):
+            continue
         # the yaw grows to the left: 45 degrees to the right is yaw - 45
         got = [edge(high, x, z, yaw - math.radians(w)) for w in WAYS]
         if any(k == "unknown" for k, _ in got):
             continue
         pile = with_ if any(k == "edge" for k, _ in got) else without
         if len(pile) < each and not any(abs(x - q[0]) + abs(z - q[1]) < 2 for q in pile):  # fmt: skip
-            pile.append((x, z, yaw, got))
+            pile.append((x, z, yaw, got, down))
     return with_ + without
 
 
@@ -83,7 +110,7 @@ def main() -> None:
     ap.add_argument("--out", required=True)
     ap.add_argument("--display", default=":83")
     ap.add_argument("--places", type=int, default=2)
-    ap.add_argument("--each", type=int, default=25)
+    ap.add_argument("--each", type=int, default=40)
     a = ap.parse_args()
     lo, hi = map(int, (a.seeds + "-" + a.seeds).split("-")[:2])
     for seed in range(lo, hi + 1):
@@ -97,6 +124,7 @@ def main() -> None:
         with tempfile.TemporaryDirectory(prefix="edges-") as tmp:
             with Game(tmp, seed, display=a.display, port=30000 + int(a.display[1:])) as g:  # fmt: skip
                 g.cmd("hold", item="")
+                behind = False
                 for _ in range(14):
                     if not left:
                         break
@@ -105,7 +133,10 @@ def main() -> None:
                     high = h.reshape(2 * R + 1, 2 * R + 1)
                     water = high == -1004
                     high = np.where(high < -900, np.nan, high)
-                    todo = views(np.where(water, 0.0, high), dice, a.each)  # the sea lies at about 0  # fmt: skip
+                    land = np.where(water, 0.0, high)  # the sea lies at about 0
+                    if steep(land) < 40:
+                        continue
+                    todo = views(land, dice, a.each)
                     if sum(any(k == "edge" for k, _ in v[3]) for v in todo) < 5:
                         continue  # flat land
                     left -= 1
@@ -115,16 +146,24 @@ def main() -> None:
                         high=high.astype(np.float32),
                         water=water,
                     )
-                    for x, z, yaw, got in todo:
+                    for x, z, yaw, got, down in todo:
                         if water[z, x]:
                             continue
-                        if not g.cmd("place", x=cx - R + x, y=float(high[z, x]) + 0.51, z=cz - R + z, yaw=yaw, pitch=DOWN)["ok"]:  # fmt: skip
+                        if not g.cmd("place", x=cx - R + x, y=float(high[z, x]) + 0.51, z=cz - R + z, yaw=yaw, pitch=down)["ok"]:  # fmt: skip
                             continue
                         g.cmd("time", tod=float(dice.uniform(0.3, 0.7)))
                         time.sleep(1.5 if not rows or rows[-1]["place"] != left else 0.45)  # fmt: skip
                         s = g.cmd("state")
                         if abs(s["y"] - high[z, x] - 0.5) > 0.6:
                             continue  # slid or fell
+                        if not behind:  # the camera key, once, and it must have worked
+                            own = g.shot().astype(float)
+                            g.focus()
+                            g.tap("c")
+                            time.sleep(0.5)
+                            if np.abs(g.shot() - own).mean() < 4:
+                                raise SystemExit("the camera did not go behind her")
+                            behind = True
                         shot = g.shot()[..., ::-1]
                         for _ in range(
                             6
@@ -144,6 +183,7 @@ def main() -> None:
                                 "x": x,
                                 "z": z,
                                 "yaw": round(yaw, 4),
+                                "down": down,
                                 "ways": got,
                             }
                         )
