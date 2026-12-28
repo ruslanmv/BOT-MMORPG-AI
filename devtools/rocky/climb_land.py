@@ -145,6 +145,31 @@ ALONG = """                climb_times.append(now)
 """
 CHANGES: dict = {
     "today": (),
+    # the way through the small map of what is around her (local_map/local_map.py) in the place of the best of eight ways, whenever she has a target
+    "plan": (
+        (
+            "def run(a, cal, send, stream",
+            "sys.path.append(str(Path(__file__).resolve().parents[1] / 'local_map'))\nimport local_map as lm\n\n\ndef run(a, cal, send, stream",
+        ),
+        (
+            "    seen_ways = []\n",
+            "    seen_ways = []\n    around = lm.LocalMap()\n",
+        ),
+        (
+            "                exact = marker.way if marker and marker.active else None\n",
+            "                planned = None if s.enemies else around.way(pos, target, visited, walls.walls, seen_ways, lm.on_small_map(ex.colours(crop)[1], pos), kept)\n"
+            "                way = way if planned is None else planned\n"
+            "                exact = marker.way if marker and marker.active else None\n",
+        ),
+        ("                if exact is None and (on_round or paths and road[\"on\"]):\n", "                if planned is None and exact is None and (on_round or paths and road[\"on\"]):\n"),
+    ),
+    # a stall counts at its place only (the wall stays in detect.Blocked), not for the compass way of the whole run: BOT's #486 does this on drawn routes
+    "place": (
+        (
+            "            if seen[\"stuck\"] and way is not None:\n                side =",
+            "            stuck.clear()\n            if seen[\"stuck\"] and way is not None:\n                side =",
+        ),
+    ),
     "plain": (),  # leave_corners=False
     # off the rock the way she came first, then towards a road (rocky/quick.py; live no gain on its own)
     "back": (("out = ex.escape_way(c2, tried) if n < 3 else (tried[0] + 180) % 360", "out = ex.escape_way(c2, tried) if n in (1, 2) else (tried[0] + 180) % 360"),),

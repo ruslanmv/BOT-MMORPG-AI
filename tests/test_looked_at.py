@@ -38,6 +38,7 @@ def made(tmp_path, runs=10):
         folders=[str(tmp_path / f"run{k}") for k in range(runs)],
         seed=1,
         sides=False,
+        videos=None,
     )
     return a, la.pick(a, Eyes())
 
@@ -152,3 +153,45 @@ def test_no_pair_while_she_walks_on(tmp_path):
         )
     (run / "steps.jsonl").write_text("\n".join(map(json.dumps, steps)))
     assert list(la.turned(run, random.Random(1))) == []
+
+
+def _run_with_video(tmp_path, late, turns=True):
+    """A run of 90 s and its video that began ``late`` seconds earlier. Grey value = the camera."""
+    run, dice = tmp_path / "explore-1", random.Random(3)
+    run.mkdir()
+    cams, cam = [], 0
+    for t in range(100):
+        if turns and t % 6 == 0:
+            cam = (cam + dice.choice((45, 45, -45, 90, 135))) % 360
+        cams.append(cam)
+    (run / "steps.jsonl").write_text(
+        "\n".join(
+            json.dumps({"t": t, "camera": c, "camera_fix": 0, "at": [0.3 * t, 0.0]})
+            for t, c in enumerate(cams[:90])
+        )
+    )
+    v = cv2.VideoWriter(
+        str(tmp_path / "explore-1.mp4"), cv2.VideoWriter_fourcc(*"mp4v"), 10, (160, 96)
+    )
+    for k in range(950):
+        c = cams[min(99, max(0, int(k / 10 - late + 0.5)))]
+        v.write(np.full((96, 160, 3), 20 + c * 0.6, np.uint8))
+    v.release()
+    return run, tmp_path / "explore-1.mp4"
+
+
+def grey(im):
+    return round((float(im.mean()) - 20) / 0.6 / 45) * 45 % 360
+
+
+def test_a_video_is_laid_over_the_notes_and_gives_the_sides(tmp_path):
+    run, video = _run_with_video(tmp_path, late=7.0)
+    got = list(la.turned(run, random.Random(1), video, grey))
+    assert len(got) >= 3
+    for im, _, side, show in got:
+        assert (grey(show) - grey(im)) % 360 == side % 360
+
+
+def test_a_video_that_fits_nowhere_is_left_out(tmp_path):
+    run, video = _run_with_video(tmp_path, late=0.0, turns=False)
+    assert list(la.turned(run, random.Random(1), video, grey)) == []
