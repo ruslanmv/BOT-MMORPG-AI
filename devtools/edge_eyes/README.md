@@ -77,3 +77,16 @@ The rule stays. Why: the alarm limit was aimed at 8 % on only ten choosing world
 **Layer 1 stops here in Luanti: not passed.** More made-up practice is not the way now; what is missing is pictures from other games. Weights of the second attempt: sha256 `94608a90a76a0f889a830445d7bfcf71f6c1daee90683bef66f598e9ab09a5ef` (private backup). Next: the Veloren question above.
 A warning from the same family: the obstacle eyes did not help in the game either (one complete pair on the PC, 2026-12-28: 21 climbs with them, 6 without; BOT keeps them off). **Corrected the same day:** I had written "trained in Luanti only".
 They were trained on labelled Genshin pictures (`genshin_way_eyes.pt`) and had passed on three Genshin areas kept apart. So pictures from the game are needed, but a pass on pictures is not yet help while walking: a walker who listens to the eyes comes to other places and views.
+
+## The scripts, for the next session
+| Script | For |
+|---|---|
+| `luanti_edges.py` | records pictures and true labels in Luanti (Xvfb and Luanti as in `luanti_wood`), about 1.5 minutes a world |
+| `edge_net.py train / join / test` | trains one net, joins several, plays the one test |
+| `checks/run_all.sh` | all of that except the test, for any list of worlds: `PYTHON=.venv/bin/python bash devtools/edge_eyes/checks/run_all.sh <pictures> <weights folder> "66001-66040,66051-66090,66151-66180" "66041-66050,66181-66190"` |
+| `checks/mistakes.py` | where it is wrong, the ground around the worst misses, a sheet of pictures; for choosing worlds only |
+| `checks/depth_model.py` | is a ready-made depth model better? |
+| `veloren_edges.py` | the same pictures and labels from Veloren, on the PC |
+
+**Weights** (private backup, `devtools/backup_models.py restore`): first test `f240f48b1d6a74ae`, second attempt `94608a90a76a0f88`. **Used up:** 66101-66112. **Never recorded for use:** 66201-66216 (were recorded, not looked at, and are gone with the container's memory; the same seeds give the same worlds).
+**For a new game:** first ask where the camera stands (this moved the result more than anything: 73 to 84 %), then get true labels from the game itself, keep the ground with the pictures, look at the worst misses before blaming labels or net.
