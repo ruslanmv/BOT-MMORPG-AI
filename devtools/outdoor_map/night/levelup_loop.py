@@ -2,8 +2,8 @@
 
     python devtools/outdoor_map/night/levelup_loop.py [--minutes 30] [--fighter-level 40] [--character Keqing]
 
-Each round: a 4-minute explorer run in mode levelup (modes.py: fights one enemy at a time from 5 levels below the fighter, does not
-walk around enemies, picks up items, follows chest markers), then 2 minutes of hunt_small.py LOOKING for enemies (turns the camera to
+Each round: a 2.5-minute explorer run in mode levelup (modes.py: fights one enemy at a time from 5 levels below the fighter, does not
+walk around enemies, picks up items, follows chest markers), then 3 minutes of hunt_small.py LOOKING for enemies (turns the camera to
 an enemy bar whose level is read and at most fighter-5, walks there and uses the fighter's combo from combos.json). Healing with
 the healer in slot 4, a Statue of the Seven in a quiet place, teleport away when hurt. Private 1080p60 video of each explorer run
 on F: while it has room.
@@ -262,7 +262,7 @@ for k in range(1, 200):
     bad = 0
     j = m.t_game_explore(
         {
-            "seconds": 240,
+            "seconds": 150,
             "mode": "walk",
             "play_mode": "levelup",
             "meetings": True,
@@ -286,7 +286,7 @@ for k in range(1, 200):
                 "--exe",
                 "GenshinImpact.exe",
                 "--seconds",
-                "245",
+                "155",
                 "--out",
                 f"{VID}/{j['job']}.mp4",
                 "--size",
@@ -341,7 +341,7 @@ for k in range(1, 200):
                 PY,
                 "devtools/outdoor_map/night/hunt_small.py",
                 "--minutes",
-                "2",
+                "3",
                 "--max-level",
                 str(A.fighter_level - 5),
                 "--character",

@@ -157,7 +157,14 @@ def fight(tmp, cal, bar, lvl, back, log, combo=None) -> dict:
         host.send(
             "mouse", dx=int((bx - 640) * 0.9), dy=0, why="hunt: turn to the enemy"
         )
-        host.send("hold", keys=["w"], seconds=0.35, why="hunt: step closer")
+        # go to the enemy, don't wait for it (the owner): long steps while no hit lands, short ones once it does
+        far = time.time() - last_drop > 2.5
+        host.send(
+            "hold",
+            keys=["w", "shift"] if far else ["w"],
+            seconds=1.0 if far else 0.35,
+            why="hunt: run to the enemy" if far else "hunt: step closer",
+        )
         for k in combo.next_keys(time.time()) if combo else ["click"] * 4:
             if k == "click":
                 host.send("click", x=640, y=400, image_width=1280, why="hunt: attack")
