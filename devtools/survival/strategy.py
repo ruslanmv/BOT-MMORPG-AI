@@ -21,8 +21,8 @@ class Book:
         if self.path and self.path.exists():
             self.rows = [json.loads(x) for x in self.path.read_text().splitlines() if x.strip()]
 
-    def add(self, gap, enemies: int, lost: float, won: bool) -> None:
-        row = {"gap": gap, "enemies": enemies, "lost": round(max(0.0, lost), 3), "won": bool(won)}
+    def add(self, gap, enemies: int, lost: float, won: bool, **more) -> None:
+        row = {"gap": gap, "enemies": enemies, "lost": round(max(0.0, lost), 3), "won": bool(won), **more}
         self.rows.append(row)
         if self.path:
             self.path.parent.mkdir(parents=True, exist_ok=True)
