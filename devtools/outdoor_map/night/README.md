@@ -26,3 +26,6 @@ It is a script for the PC worker, not part of the app. Paths inside are this PC'
 - `eyes_before_climbs.py`: did the way eyes warn before real climbs in the test areas (numbers only).
 - Lessons: a relative python path to `.dev-data/venv-ocr` is not found by Windows (use an absolute one); torch with 24 threads ran
   the way eyes at 140 ms, with 4 threads at 64 ms; an extra Escape opens the game menu; healing must finish before a run starts.
+- `hunt_small.py`: fights small low-level enemies close by, only while the owner is at the PC (owner, 2026-12-28). Repaired before use: no click on a
+  screen without her health bar, every level read twice, no blind walking, unreadable health ends the fight (`tests/test_hunt_small.py`).
+  First 20 enemy levels are read from saved videos and compared by a person: none may be read too low.
