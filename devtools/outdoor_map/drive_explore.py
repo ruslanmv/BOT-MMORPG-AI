@@ -687,7 +687,9 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 and not (wet or seen_one or seen["stuck"])
             ):
                 force, last_think = False, now
-            if seen["wall"] and way is not None:
+            # On a drawn route a wall counts only when this way was held the whole window: just turned round looks like
+            # standing still too, and a wall that is not there blocks the plan around the rocks (route.py).
+            if seen["wall"] and way is not None and (not line or now - kept_since >= walk.rules.window_s):  # fmt: skip
                 walls.add(pos, way)
                 if dead:
                     dead.wall(now, pos)

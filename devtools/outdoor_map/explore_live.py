@@ -550,7 +550,8 @@ def choose(
             0.6 if turn == 0 else (-4.0 if turn >= 135 and not follow else 0.0)
         )  # keep going; never straight back (it swung 90/270)
         toward = aim_w * math.cos(math.radians(way - aim)) if aim is not None else 0.0
-        blocked = walls.blocked(pos, way)
+        # on a drawn route the plan around rocks (route.py) already keeps clear: only straight into the wall is shut
+        blocked = walls.blocked(pos, way, 25.0) if follow else walls.blocked(pos, way)
         bonus = 0.0
         if (
             road_hint is not None

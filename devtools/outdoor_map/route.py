@@ -39,9 +39,9 @@ def rocks_of(walls) -> list:
     return [p + 0.8 * ROCK_PX * np.array([math.sin(w), -math.cos(w)]) for p, w in a]
 
 
-def around(pos, goal, rocks, line=None):
+def around(pos, goal, rocks, line=None, walked=()):
     """The next aim on the shortest way from ``pos`` to ``goal`` past the ``rocks`` (their middles), or None: no way known.
-    Close to a rock costs more; far from the ``line`` costs a little, so she comes back to it."""
+    Where she has ``walked`` is free, whatever a rock's guessed size says. Close to a rock costs more; far from the ``line`` costs a little, so she comes back to it."""
     pos, goal = np.asarray(pos, float), np.asarray(goal, float)
     n = int(2 * REACH_PX / CELL_PX) + 1
     axis = (np.arange(n) - n // 2) * CELL_PX
@@ -54,6 +54,9 @@ def around(pos, goal, rocks, line=None):
         d = np.min([np.hypot(gx - x, gy - y) for x, y in rocks], axis=0)
         cost += 3.0 * (d < ROCK_PX + 4)
         cost[d < ROCK_PX] = np.inf
+        if len(walked):
+            d = np.min([np.hypot(gx - x, gy - y) for x, y in walked], axis=0)
+            cost[(d < 3.5) & ~np.isfinite(cost)] = 2.0
     start = (n // 2, n // 2)
     end = tuple(int(np.clip(round((goal[i] - pos[i]) / CELL_PX) + n // 2, 0, n - 1)) for i in (1, 0))  # fmt: skip
     cost[start] = 1.0
@@ -104,6 +107,7 @@ class Route:
         self.p, self.name, self.frame, self.marks = p, name, frame, marks
         self.along = np.concatenate([[0.0], np.cumsum(step)])
         self.at, self.off, self.worst, self.best_at = 0.0, 0.0, 0.0, None
+        self.trail = []
         self.reached, self.arrived, self.hung, self.around = [], False, 0, 0
 
     @classmethod
@@ -138,6 +142,8 @@ class Route:
         pos = np.asarray(pos, float)
         if self.arrived:
             return None
+        if not self.trail or np.hypot(*(pos - self.trail[-1])) >= 2.0:
+            self.trail.append(pos)
         self.at, self.off = self._nearest(pos)
         self.worst = max(self.worst, self.off)
         if self.best_at is None or self.at > self.best_at[1] + 3:
@@ -155,13 +161,18 @@ class Route:
         self.hung = max(self.hung, round(now - self.best_at[0]))
         # never aim past a checkpoint that was not reached yet
         goal = self.along[self.marks[len(self.reached)]]
+        if self.at > goal:  # walked past it: back to it
+            self.at = goal
         rocks = [q for q in rocks if np.hypot(*(np.asarray(q) - pos)) < REACH_PX]
         if rocks:
             ahead = [self.place(s) for s in np.arange(self.at, min(self.at + AHEAD_PX, goal) + 1, 3.0)]  # fmt: skip
             touch = min(np.hypot(*(p - q)) for p in ahead for q in rocks)
             if touch < ROCK_PX + 2 or self.off > ROCK_PX:
                 past = self.place(min(self.at + AHEAD_PX, goal))
-                aim = around(pos, past, rocks, ahead)
+                trail = [
+                    q for q in self.trail[-400:] if np.hypot(*(q - pos)) < REACH_PX
+                ]
+                aim = around(pos, past, rocks, ahead, trail)
                 if aim is not None:
                     self.around += 1
                     return aim
