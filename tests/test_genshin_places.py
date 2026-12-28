@@ -86,3 +86,18 @@ def test_asking_another_environment_passes_the_answer_on(monkeypatch, says, want
         lambda *a, **k: subprocess.CompletedProcess(a, 0, f"- {says}\n".encode()),
     )
     assert p.outside("python")(np.zeros((720, 1280, 3), np.uint8)) is want
+
+
+def test_names_on_the_map_behind_the_panel_do_not_count():
+    """Read on the PC in the night of 2026-12-28: the place line was right, and the map's own names made it a "no"."""
+    seen = ["Statues of The Seven -", "X", "Anemo", "lLak", "Starfell Lake,Mondstadt", "Woods", "Windrise", "Teleport"]  # fmt: skip
+    assert p.safe_lines(seen)
+    assert p.safe_lines(
+        [*seen, "Stormterror's Lair"]
+    )  # a name on the map beside the panel
+    for line in ("WindwailHighland,Mondstadt", "Stormterror's Lair, Mondstadt", "Dihua Marsh,Liyue", "Somewhere New,Mondstadt", "Windrise,Liyue"):  # fmt: skip
+        assert not p.safe_lines([line if "Starfell" in t else t for t in seen]), line
+        assert not p.safe_lines([*seen, line]), line
+    # no place line was read: names on the map alone are never enough when there are two, or a bad one
+    assert not p.safe_lines(["200/200", "Stormbearer Point", "housandWinds"])
+    assert not p.safe_lines(["Statues of The Seven -", "Windrise", "Starfell Lake"])

@@ -247,6 +247,18 @@ Times are UTC. New squares per minute; "climbs" = left a rock (or water, or a fa
 | 02:15 | 28 | 5.6 | 11 | 11 % | 87 % | the same area |
 | 02:21 | 11 | 2.2 | 8 | 12 % | 87 % | the same area |
 | 02:26 | 3 | 0.6 | 10 | 12 % | 86 % | the same area, finished |
+| 02:39 | 0 | - | 0 | - | 86 % | the used-up area was remembered: jumped at once (area 9) |
+| 02:40 | 65 | 13.0 | 6 | 11 % | 86 % | full 5 minutes, turned away from bars 44 times, no hit |
+| 02:45 | 5 | 2.8 | 3 | 20 % | 85 % | at Starfell Lake, enemies near the statue; a small hit, walked away in 12 s |
+| 02:49 | 80 | 16.0 | 8 | 5 % | 77 % | full 5 minutes |
+| 02:54 | 48 | 10.7 | 18 | 12 % | 75 % | many rocks, jumped out by itself (area 10) |
+| 02:59 | 42 | 8.4 | 8 | 16 % | 75 % | full 5 minutes, turned away from bars 84 times, no hit |
+| 03:05 | 0 | 0.0 | 1 | 22 % | 75 % | stood in tall bushes, taken for climbing; the jump had to wait for its minute |
+| 03:07 | 62 | 11.3 | 9 | 8 % | 75 % | jumped out of the rocks by itself, back to a known waypoint |
+| 03:13 | 19 | 3.8 | 8 | 11 % | 75 % | full 5 minutes in known ground |
+| 03:19 | 10 | 2.0 | 12 | 13 % | 75 % | the same, no waypoint in reach |
+| 03:25 | 4 | 0.8 | 9 | 16 % | 75 % | the same |
+| 03:30 | 0 | 0.0 | 9 | 17 % | 75 % | the same, still without the way out of 93c2502 |
 
 What each failure changed the same night (branch `fix/teleport-out-of-rocks`, `host.py` untouched, so no new question from Windows):
 
@@ -267,3 +279,7 @@ What each failure changed the same night (branch `fix/teleport-out-of-rocks`, `h
 - Remembering rocks in a wider circle did **not** help (40 new pretend worlds): left out.
 - No quiet waypoint on the opened map is now the brake: the map only shows the country around her. A used-up area is remembered, and the next run begins with a jump; moving the map to another part of the country is still missing.
 - The bar finder on real pictures (looked at one by one on the PC): 17 of 19 found, 0 of 32 wrong. Both misses were the longest bars, one cut in two by the ignored strip on the right; fixed. A new finder that was far better on made-up frames found only 12 of 19 (real bars have a gradient) and is not used.
+- **The biggest loss of the night: 35 of 41 teleport tries failed.** The place check read names of the map behind the half-transparent panel ("Woods", "Windrise" beside "Starfell Lake,Mondstadt") and refused quiet places. Now only the line with the country decides; on all panels the PC kept, the new answer is right.
+- The direction read from the small map was right in 28 of 28 straight walks (real numbers, second session): nothing to change there.
+- "No unlocked waypoint far enough (9 on screen)": everything in reach was used up, 4 runs with 4 to 19 squares. Now a step to the known place nearest to a waypoint the map has shown before; the last way out of the rocks no longer waits a minute.
+- `walking_hud` in steps.jsonl is never below 0.55, because a row is only written after the walking check has passed. Whether the "climbs" are real is open: from 48d7cde on the failed looks leave their scores (`not_walking.jsonl`) and the skill corner.

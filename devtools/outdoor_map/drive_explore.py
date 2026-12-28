@@ -142,10 +142,17 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     pos = visited[-1].copy()
     log = a.out / "steps.jsonl"
     stuck, recoveries, ms, given_up = {}, [], [], []
-    next_jump, jumps = 0.0, []
+    next_jump, jumps, fled_jumps = 0.0, [], []
+    next_corner = 0.0
+
+    def save_corner(name, full):
+        h, w = full.shape[:2]
+        cv2.imwrite(str(a.out / name), full[int(h * 0.85) :, int(w * 0.85) :])
+
     cone_rows, last_cone = 0, -1e9
     # an earlier run found hardly anything new here: jump at once, not after another 150 s (once per run)
-    known_used_up = areas is not None and areas.area in areas.done
+    # used up, or only a stop on the way to a waypoint further away: the run begins with a jump
+    known_used_up = areas is not None and (areas.area in areas.done or areas.on_the_way)
     # road mode: boxed in with a road on the minimap, follow the road out (2026-12-27)
     road = {
         "on": False,
@@ -207,15 +214,16 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
         ):
             jump = tp.go(send, stream.latest, tp.load_icons(ICONS), areas, lambda f: hud.score(f) >= 0.55, sleep, stuck=True, known=True, **quiet)  # fmt: skip
             r["jump"] = jump
+            fled_jumps.append(jump["why"])
             with log.open("a") as f:
                 f.write(json.dumps({"t": round(clock() - t_start, 1), "teleport": jump, "fled": True}) + "\n")  # fmt: skip
             said += f"; teleported away (area {jump['area']})" if jump["ok"] else f"; teleport failed: {jump['why']}"  # fmt: skip
         return said
 
-    def jump_from_rocks(now, hp) -> str:
-        """At most once a minute, with enough health and nobody attacking. Returns why the run ends, or nothing when she stays."""
+    def jump_from_rocks(now, hp, last_way_out=False) -> str:
+        """At most once a minute (``last_way_out``: the run would end otherwise, so at once), with enough health and nobody attacking. Returns why the run ends, or nothing when she stays."""
         nonlocal next_jump
-        if not getattr(a, "teleport", False) or areas is None or now < next_jump:
+        if not getattr(a, "teleport", False) or areas is None or (now < next_jump and not last_way_out):  # fmt: skip
             return ""
         if hp is None or hp < 0.5 or now - guard.mind.last_loss <= 10.0:
             return ""
@@ -455,6 +463,10 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 break
             if trouble:  # climbing a rock (or swimming, a menu): let go, leave towards the nearest road
                 cv2.imwrite(str(a.out / f"not_walking_{int(now):04d}.jpg"), cv2.resize(full, (640, 360)))  # fmt: skip
+                # steps.jsonl only gets a row when the walking check has passed, so the scores that failed are kept here,
+                # with the skill corner in full size (it stays on the PC)
+                save_corner(f"not_walking_{int(now):04d}_corner.png", full)
+                scores = [round(float(ok), 3)]
                 tried, left, climbed_at = (
                     [way if way is not None else 0],
                     False,
@@ -476,13 +488,16 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     full = stream.latest()
                     if alarm := ex.recovery_stop(hp0, ex.health(full, cal)):
                         break
-                    if hud.score(full) >= 0.55:
+                    scores.append(round(float(hud.score(full)), 3))
+                    if scores[-1] >= 0.55:
                         left = True
                         break
+                with (a.out / "not_walking.jsonl").open("a") as f:
+                    f.write(json.dumps({"t": round(now, 1), "scores": scores, "left": left}) + "\n")  # fmt: skip
                 if not left:
                     recoveries.append(False)
                     # no way out on foot: jump away once (first night run, 2026-12-28)
-                    if not alarm and (said := jump_from_rocks(now, hp)):
+                    if not alarm and (said := jump_from_rocks(now, hp, True)):
                         why_stop = said
                         break
                     if alarm:
@@ -662,8 +677,9 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     and hp is not None
                     and hp >= 0.5
                 ):  # walking found nothing new for minutes: jump to a waypoint in a new area
-                    areas.used_up()
-                    known_used_up = False
+                    if not areas.on_the_way:
+                        areas.used_up()
+                    known_used_up = areas.on_the_way = False
                     next_jump = now + JUMP_AGAIN_S
                     send("drive", keys=[], seconds=0.1)
                     jump = tp.go(
@@ -819,6 +835,14 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                        "target": None if target is None else [round(float(v), 1) for v in target], "road": road["on"]}  # fmt: skip
                 with log.open("a") as f:
                     f.write(json.dumps(row) + "\n")
+                # twice a minute a look while the small map says she moves, to compare the failed ones with
+                if (
+                    now >= next_corner
+                    and seen["why"] == "walking"
+                    and not seen["stuck"]
+                ):
+                    next_corner = now + 30.0
+                    save_corner(f"walking_{int(now):04d}_corner.png", full)
             sleep(max(0.0, LOOK_S - (clock() - t0)))
     except Exception as e:  # noqa: BLE001 - whatever happens, the run's memory and summary are kept (2026-12-27)
         why_stop = f"error: {type(e).__name__}: {e}"
@@ -839,6 +863,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     s["teleport_tries"] = (
         jumps  # one reason each; pins that were no quiet place are remembered in area.json
     )
+    s["teleports"] = {"tried": len(jumps) + len(fled_jumps), "worked": sum(j == "teleported" for j in jumps + fled_jumps)}  # fmt: skip
     s["camera"] = {
         "forward": forward,
         "turns": turns,

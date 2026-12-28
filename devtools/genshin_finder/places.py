@@ -30,6 +30,7 @@ OTHER = ("Stormterror's Lair", "Wolvendom", "Dadaupa Gorge", "Thousand Winds Tem
          "Snow-Covered Path", "Wyrmrest Valley", "Windwail Highland", "Millhaven", "Dornman Port", "Windrest Peak", "Starsnatch Cliff")  # fmt: skip
 REGION = "mondstadt"
 LIKE, AHEAD = 0.86, 0.10
+COUNTRIES = (REGION, "liyue", "inazuma", "sumeru", "fontaine", "natlan", "snezhnaya", "nodkrai")
 ALL = {letters(n): n for n in QUIET + OTHER}
 
 
@@ -61,9 +62,23 @@ def safe_place(text: str) -> bool:
     return place_of(text) in QUIET
 
 
+def _with_country(text: str):
+    """(place, country) of a panel's own place line, like "Starfell Lake,Mondstadt"; None for everything else. Names on the map itself never carry the country."""
+    m = re.fullmatch(r"\s*(.+?)\s*[,，.;、]\s*(\D+?)\s*", text)
+    if not m:
+        return None
+    c = max(COUNTRIES, key=lambda k: difflib.SequenceMatcher(None, letters(m[2]), k, autojunk=False).ratio())  # fmt: skip
+    return (m[1], c) if difflib.SequenceMatcher(None, letters(m[2]), c, autojunk=False).ratio() >= LIKE else None  # fmt: skip
+
+
 def safe_lines(lines) -> bool:
-    """All lines of the panel: one quiet place, and nothing that names or contains another place."""
+    """The panel's place line decides: every line with a country must be a quiet place. The panel is half transparent, and names on
+    the map shine through (night of 2026-12-28: "Woods" and "Windrise" beside "Starfell Lake,Mondstadt", and every quiet place was refused).
+    Without such a line, as before: one quiet place, and nothing that names or contains another one."""
     lines = [t for t in lines or [] if isinstance(t, str)]
+    own = [w for w in map(_with_country, lines) if w]
+    if own:
+        return all(c == REGION and safe_place(place) for place, c in own)
     named = {p for p in map(place_of, lines) if p}
     joined = letters(" ".join(lines))
     if any(letters(n) in joined for n in OTHER):

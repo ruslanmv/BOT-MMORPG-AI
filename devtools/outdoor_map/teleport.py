@@ -137,6 +137,13 @@ def pick(points, world, places, near=NEAR, far=FAR, refused=(), known=False):
     return best[1], best[2]
 
 
+def _near(q, places, within) -> bool:
+    return any(np.hypot(*np.subtract(q, p)) < within for p in places)
+
+
+RULE = 2  # of the check that refuses a waypoint
+
+
 class Areas:
     """Which area the explorer is in, and where earlier areas were (big-map pixels)."""
 
@@ -150,18 +157,22 @@ class Areas:
         old = list(range(len(self.places))) if len(self.places) == self.area + 1 else [None] * (len(self.places) - 1) + [self.area]  # fmt: skip
         self.numbers = d.get("numbers", old)
         self.pins = d.get("pins", [])  # every waypoint seen so far
+        self.hopped = d.get("stepped", [])  # far waypoints she has gone towards once
+        self.on_the_way = d.get(
+            "on_the_way", False
+        )  # landed only to jump on from there
         self.done = d.get("done", [])  # areas that are used up
         self.top = max([self.area] + [n for n in self.numbers if n is not None])
-        self.refused = d.get(
-            "refused", []
-        )  # pins that were no quiet place: not looked at again
+        # refused before the name check could tell the panel from the map behind it (2026-12-28): asked again
+        self.refused = d.get("refused", []) if d.get("rule") == RULE else []
 
     def memory(self, base) -> str:
         """The memory path of the current area: the first area keeps the old name."""
         return str(base) if self.area == 0 else f"{base}-area{self.area}"
 
-    def moved(self, land) -> None:
+    def moved(self, land, on_the_way=False) -> None:
         """Landed there. Back at a known waypoint its old memory is used again, so old ground is not counted as new."""
+        self.on_the_way = on_the_way
         self.world = [float(land[0]), float(land[1])]
         gaps = [(float(np.hypot(*np.subtract(p, self.world))), n) for p, n in zip(self.places[1:], self.numbers[1:]) if n]  # fmt: skip
         if gaps and min(gaps)[0] < SAME_PX:
@@ -205,13 +216,39 @@ class Areas:
         """Waypoints she knows in areas that are not used up."""
         return [p for p, n in zip(self.places[1:], self.numbers[1:]) if n and n not in self.done and n != self.area]  # fmt: skip
 
+    def step_towards_new(self, points):
+        """Nothing new can be clicked from here, but the map has shown waypoints further away: the known place on screen that is
+        closest to one of them, so that the map opens there next time. Each far waypoint is tried once. None when there is none."""
+        far = [q for q in self.pins if not _near(q, self.places, NEAR) and not _near(q, self.refused + self.hopped, SAME_PX)]  # fmt: skip
+        best = None
+        for q in far:
+            here = float(np.hypot(*(np.subtract(q, self.world))))
+            left = [p for p in points if _near(np.subtract(p, PLAYER) + self.world, self.places, SAME_PX)]  # fmt: skip
+            for p in left:
+                c = pick([p], self.world, self.places, refused=self.refused, known=True)
+                if c is None:
+                    continue
+                gap = float(np.hypot(*np.subtract(q, c[1])))
+                x, y = (
+                    np.subtract(q, c[1]) + PLAYER
+                )  # where it will be on the map there
+                if not (60 < x <= 940 and 60 < y < 660 and gap >= NEAR):
+                    continue
+                if gap < here - NEAR and gap <= FAR and (best is None or gap < best[0]):
+                    best = (gap, c, q)
+        if best is None:
+            return None
+        self.hopped.append(best[2])
+        self._keep()
+        return best[1]
+
     def refuse(self, land) -> None:
         self.refused = (self.refused + [[float(land[0]), float(land[1])]])[-200:]
         self._keep()
 
     def _keep(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.path.write_text(json.dumps({"area": self.area, "world": self.world, "places": self.places, "refused": self.refused, "numbers": self.numbers, "pins": self.pins, "done": self.done}))  # fmt: skip
+        self.path.write_text(json.dumps({"area": self.area, "world": self.world, "places": self.places, "refused": self.refused, "numbers": self.numbers, "rule": RULE, "pins": self.pins, "done": self.done, "stepped": self.hopped, "on_the_way": self.on_the_way}))  # fmt: skip
 
 
 def go(
@@ -263,6 +300,7 @@ def go(
     areas.align(pts)
     why = ""
     for n in range(TRIES):
+        step = False
         choice = pick(
             pts,
             areas.world,
@@ -277,6 +315,9 @@ def go(
             # nothing new and quiet in reach: back to a known area that still has new ground
             left = [q for q in pts if any(np.hypot(*(np.subtract(q, PLAYER) + areas.world - np.asarray(p))) < SAME_PX for p in areas.open_places())]  # fmt: skip
             choice = pick(left, areas.world, areas.places, refused=areas.refused, known=True)  # fmt: skip
+            if choice is None:
+                choice = areas.step_towards_new(pts)
+                step = choice is not None
         if choice is None:
             return back(
                 f"no unlocked waypoint far enough from the explored places ({len(pts)} on screen)"
@@ -309,12 +350,13 @@ def go(
     sleep(5.0)
     while t < wait_s:
         if walking(shot()):
-            areas.moved(land)
+            areas.moved(land, on_the_way=step)
             return {
                 "ok": True,
                 "why": "teleported",
                 "walking": True,
                 "pin": [round(x), round(y)],
+                "on_the_way": step,
                 "area": areas.area,
             }
         sleep(1.0)

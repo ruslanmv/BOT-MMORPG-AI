@@ -334,3 +334,41 @@ def test_a_used_up_area_means_back_to_a_known_one_with_new_ground(tmp_path, monk
     b.used_up()
     g = _Game()
     assert not t.go(g.send, g.shot, ICONS, b, **walk)["ok"] and g.state == "walk"
+
+
+def test_waypoints_refused_by_the_old_name_check_are_asked_again(tmp_path):
+    p = tmp_path / "area.json"
+    p.write_text(
+        '{"area": 0, "world": [0, 0], "places": [[0, 0]], "refused": [[5, 5]]}'
+    )
+    a = t.Areas(p)
+    assert a.refused == []
+    a.refuse([100.0, 5.0])
+    assert t.Areas(p).refused == a.refused != []
+
+
+def test_nothing_new_in_reach_means_a_step_towards_a_far_waypoint(tmp_path):
+    """Night of 2026-12-28: "no unlocked waypoint far enough (9 on screen)", so she stayed in a used-up area."""
+    p = tmp_path / "a.json"
+    a = t.Areas(p)
+    a.moved([300.0, 0.0])
+    a.moved([0.0, 0.0])
+    a.done = [1, 2]
+    a.pins = [[300.0, 0.0], [600.0, 0.0], [-400.0, 0.0]]
+    a.pins = [[-300.0, 0.0], [-600.0, 0.0], [300.0, 0.0], [700.0, 0.0]]
+    a.moved([-300.0, 0.0])
+    a.moved([300.0, 0.0])
+    a.moved([0.0, 0.0])
+    # both known places can be clicked; from the right one the far waypoint would lie under the panel
+    screen = [(340.0, 360.0), (940.0, 360.0)]
+    assert t.pick(screen, a.world, a.places) is None
+    choice = a.step_towards_new(screen)
+    assert choice[0] == (340.0, 360.0) and a.hopped == [[-600.0, 0.0]]
+    a.moved(choice[1], on_the_way=True)
+    b = t.Areas(p)
+    assert b.on_the_way  # the next run jumps on at once
+    b.moved([0.0, 0.0])
+    assert not t.Areas(p).on_the_way
+    assert (
+        b.step_towards_new(screen) is None
+    )  # once for each far waypoint: never to and fro
