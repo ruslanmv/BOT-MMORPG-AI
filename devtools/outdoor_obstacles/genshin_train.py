@@ -30,9 +30,10 @@ import check  # noqa: E402
 import way_eyes as we  # noqa: E402
 
 HOME = HERE.parents[1] / ".dev-data" / "outdoor_obstacles"
-NEED = {"pictures": 1000, "not_open": 200, "areas": 3}
+NEED = {"pictures": 3000, "not_open": 750, "areas": 4}
 TEST_NOT_OPEN, TEST_AREAS, TEST_SHARE = 100, 2, 0.35
 FOUND, FALSE, AIM, LABELS_RIGHT = 0.60, 0.10, 0.06, 90
+GO = 0.65  # found on the unseen thirds of the training; with less the one test is not spent, more is recorded
 FOLDS, WIDE = 3, 320
 
 
@@ -138,7 +139,7 @@ def train(rows, out: Path, start_file=None, epochs: int = 14, seed: int = 0) -> 
     blind = [float(shut[way == k].mean()) if (way == k).any() else 0.0 for k in range(len(we.WAYS))]  # fmt: skip
     n = we.numbers(unseen, s, limit)
     torch.save({"joined": states, "limit": limit, "choose": n, "blind": blind}, out)
-    return {"limit": round(limit, 3), **n, "device": device, "started_from": "Luanti" if start_file else "ImageNet"}  # fmt: skip
+    return {"limit": round(limit, 3), **n, "good enough for the test": n["not_open_found"] >= GO, "device": device, "started_from": "Luanti" if start_file else "ImageNet"}  # fmt: skip
 
 
 def sheet(rows, out) -> None:
@@ -198,6 +199,9 @@ def main(argv=None) -> int:
     test_areas = set(kept["test"])
     if a.what == "test":
         rows = [r for r in rows if r["area"] in test_areas]
+        unseen = torch.load(weights, map_location="cpu", weights_only=True)["choose"]["not_open_found"]  # fmt: skip
+        if unseen < GO:
+            raise SystemExit(f"only {unseen:.0%} found on the unseen thirds of the training, {GO:.0%} needed: record more, train again")  # fmt: skip
         models, limit, blind = we.load(weights)
         x, way, shut = load(rows, max(m.wide for m in models))
         sha = hashlib.sha256(weights.read_bytes()).hexdigest()

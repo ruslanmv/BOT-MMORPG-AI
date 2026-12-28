@@ -67,6 +67,11 @@ def test_the_whole_way_once(tmp_path, monkeypatch, capsys):
         gt.main(["train", *home])
     assert gt.main(["sheet", *home]) == 0
     assert gt.main(["train", "--labels-right", "100", "--epochs", "1", *home]) == 0
+    monkeypatch.setattr(gt, "GO", 1.1)
+    with pytest.raises(SystemExit, match="record more"):
+        gt.main(["test", *home])
+    assert not (tmp_path / "home" / "genshin_test.json").exists()
+    monkeypatch.setattr(gt, "GO", 0.0)
     assert gt.main(["test", *home]) == 0
     r = json.loads((tmp_path / "home" / "genshin_test.json").read_text())
     assert set(r["areas"]) == set(test)
