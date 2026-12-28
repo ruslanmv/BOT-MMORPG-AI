@@ -507,3 +507,17 @@ def test_the_owner_can_decide_to_fight_before_the_checks_pass(tmp_path, monkeypa
         json.dumps({"by": "someone", "words": "x", "date": "2026-12-28"})
     )
     assert not live.Live(*args, fight=True, checked=False).fighting
+
+
+@pytest.mark.parametrize("fighting", [True, False])
+def test_heals_up_to_fight_and_leaves_no_gap(tmp_path, monkeypatch, fighting):
+    """Live, 2026-12-28: at 0.76 she was too weak to fight and too well to heal, in five runs."""
+    monkeypatch.setattr(live, "owner_ok", lambda: fighting)
+    monkeypatch.setattr(live, "bars_checked", lambda: False)
+    g = Game(tmp_path, health=0.76, healer=4, fight=fighting)
+    g.t = 100.0
+    g.go(picture(), 1)
+    assert g.live.fighting is fighting
+    assert g.live.may_heal(0.76, g.t) is fighting
+    if fighting:  # every health is good enough to fight, or low enough to heal
+        assert g.live.heal_below > g.live.limits.start_health

@@ -26,6 +26,7 @@ SMALL_BAR = (
     60 / 1280
 )  # a level-3 hilichurl's bar is 50 of 1280 pixels wide (measured 2026-12-27); wider: not surely small
 HEAL_BELOW = 0.7  # first night, 2026-12-28: at 0.5 she walked whole runs with 54 to 60 %, one hit away from trouble
+HEAL_TO_FIGHT = 0.85  # a fight needs 0.8 at least: live, 2026-12-28, she started five runs at 0.76, too weak to fight, too well to heal
 HURRY_BELOW = 0.5  # above it one try a minute is enough
 CHECKED = HERE.parents[1] / ".dev-data" / "enemy_eyes" / "bars_checked.json"
 MOST_NOTHING = 2  # fights it wanted with nobody there; set 2026-12-27, before any real meeting was judged
@@ -123,6 +124,7 @@ class Live:
         checks = (bars_checked() if checked is None else checked) and meetings_checked()
         self.owner_decided = bool(fight and not checks and owner_ok())
         self.fighting = bool(fight and (checks or self.owner_decided))
+        self.heal_below = HEAL_TO_FIGHT if self.fighting else HEAL_BELOW
         self.healer, self.log = healer, Path(out) / "survival.jsonl"
         self.mem = sv.Memory(memory)
         self.count = {
@@ -288,7 +290,7 @@ class Live:
             <= (20 if hp is not None and hp < HURRY_BELOW else 60)
         ):
             return False
-        if hp is None or not self.limits.stop_health <= hp < HEAL_BELOW:
+        if hp is None or not self.limits.stop_health <= hp < self.heal_below:
             return False
         if frame is None:
             return self.good == 2
