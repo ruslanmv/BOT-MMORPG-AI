@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import shutil
 import sys
 import tempfile
@@ -27,9 +28,17 @@ import climb_land as cl  # noqa: E402
 import map_goal as mg  # noqa: E402
 
 FIRST_S, THEN_S = 240, 180
+WHEN = os.environ.get("GOAL_WHEN", "nowhere")  # or "always"
 EYES = (0.8, 0.1, 10.0)
+BLIND = (
+    os.environ.get("GOAL_EYES") == "none"
+)  # without way eyes, as she runs in the game today
 AHEAD = 28.0  # the target is the point of the way this far ahead (map pixels)
 AGAIN_S = 60.0
+SLOW_S, SLOW = (
+    60.0,
+    8,
+)  # "getting nowhere": fewer new squares than this in the last minute (12 a minute is normal here), or a recovery
 
 
 def picture(w, seed: int):
@@ -61,7 +70,8 @@ def picture(w, seed: int):
 class Goals:
     """In the place of explore_live.frontier: the next point of the way to a goal from the map; the old way when the map says it does not know."""
 
-    def __init__(self, w, seed, old, walls, told):
+    def __init__(self, w, seed, old, walls, told, when: str = "always"):
+        self.when, self.squares, self.log, self.trouble = when, set(), [], -1e9
         self.w, self.old, self.walls, self.told = w, old, walls, told
         self.m = mg.MapGoal(picture(w, seed))
         self.off = w.start + np.random.default_rng(seed + 80_000_000).normal(
@@ -82,8 +92,27 @@ class Goals:
             self.m.teach(blocked=[p - self.w.start + self.off])
         self.told.closed = []
 
+    def nowhere(self, visited) -> bool:
+        """She found little new ground in the last minute, or came off a rock."""
+        first = not self.log
+        known = len(self.squares)
+        for p in visited if first else visited[-400:]:
+            self.squares.add((int(p[0] // 16), int(p[1] // 16)))
+        self.log.append((self.w.t, 0 if first else len(self.squares) - known))
+        if self.w.t < SLOW_S / 2:
+            return False
+        return (
+            sum(n for t, n in self.log if t > self.w.t - SLOW_S) < SLOW
+            or self.w.t - self.trouble < SLOW_S
+        )
+
     def __call__(self, crop, pos, visited, avoid=(), **k):
+        if len(self.walls().walls) > self.n:
+            self.trouble = self.w.t
         self.lessons(visited)
+        nowhere = self.nowhere(visited)
+        if self.when == "nowhere" and not self.way and not nowhere:
+            return self.old(crop, pos, visited, avoid, **k)
         here = np.asarray(pos, float) + self.off
         if (
             len(avoid) > self.lost or len(avoid) == 12 and self.way
@@ -126,7 +155,7 @@ class Told(cl.Told):
         return out
 
 
-def run(seed: int, seconds: float, memory: Path, goal: bool) -> dict:
+def run(seed: int, seconds: float, memory: Path, goal: str) -> dict:
     d, w = cl.explorer("heed+mind+back"), cl.Climb(seed)
     eyes, made = Told(w, *EYES[:2]), []
     real = d.detect.Blocked
@@ -138,7 +167,7 @@ def run(seed: int, seconds: float, memory: Path, goal: bool) -> dict:
     cal = types.SimpleNamespace(
         crop=w.crop, boxes=lambda _f: {"health": cl.bench.FULL}, layout=None
     )
-    goals = Goals(w, seed, d.ex.frontier, lambda: made[0], eyes) if goal else None
+    goals = Goals(w, seed, d.ex.frontier, lambda: made[0], eyes, goal) if goal else None
     with tempfile.TemporaryDirectory() as out, mock.patch.object(d.live.healthbar, "find", lambda *_a, **_k: []), mock.patch.object(d.detect, "f_prompt", lambda *_a, **_k: None), \
          mock.patch.object(d.detect, "Blocked", blocked), mock.patch.object(d.ex, "DOUBT", EYES[2]), mock.patch.object(d.ex, "frontier", goals or d.ex.frontier):  # fmt: skip
         a = types.SimpleNamespace(
@@ -148,7 +177,7 @@ def run(seed: int, seconds: float, memory: Path, goal: bool) -> dict:
             leave_corners=True,
             paths=True,
             room=1,
-            way_eyes=eyes,
+            way_eyes=None if BLIND else eyes,
         )
         s = d.run(
             a,
@@ -166,8 +195,8 @@ def one(seed: int) -> list:
     cv2.setNumThreads(1)
     rows = []
     with tempfile.TemporaryDirectory() as t:
-        first = run(seed, FIRST_S, Path(t) / "a" / "map", False)
-        for name, goal in (("eyes", False), ("eyes+goal", True)):
+        first = run(seed, FIRST_S, Path(t) / "a" / "map", "")
+        for name, goal in (("eyes", ""), ("eyes+goal", WHEN)):
             shutil.copytree(Path(t) / "a", Path(t) / name)
             rows.append(
                 {"way": name, "land": seed, "first_new": first["new"]}

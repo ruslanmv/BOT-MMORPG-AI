@@ -48,3 +48,16 @@ targets from the big map. **Rule, written 2026-12-28 while the first practice la
 3. not more runs that end early.
 
 Practice decides only whether the test is worth starting, and with which settings.
+
+### Result: the test was NOT started, practice says no (2026-12-28)
+| Practice with eyes, 3 minutes a run | lands | new squares, eyes only | eyes + goal | 95 % range | better / worse |
+|---|---|---|---|---|---|
+| goal always | 24 | 35.8 | +1.0 | -1.75 to 4.46 | 7 / 8 |
+| goal only when she gets nowhere (few new squares in the last minute, or a recovery) | 36 | 30.2 | -1.25 | -3.17 to 0.58 | 9 / 10 |
+
+The second row was an idea from the first 20 lands: the goal seemed to help where she had two or more recoveries. On new lands that was gone: it was chance.
+**A goal from the big map adds nothing measurable when she listens to the way eyes.** Lands 1601-1700 stay unused. Not tried: runs of an hour, where all new ground near her is used up.
+
+**Without eyes, as she runs today** (`GOAL_EYES=none GOAL_WHEN=always`, practice lands 1461-1492): new squares 34.8 -> 35.4 (range of the difference -2.56 to 4.03, 8 better, 8 worse), recoveries 5.47 -> 4.94 (-1.53 to 0.44).
+Nothing measurable either. The test on top of this page passed against a **simple walker** of its own; the real explorer already remembers walls, turns to far new ground by itself and leaves less to gain.
+**So: do not connect it for exploring, and the PC can skip the check of 20 mountains and 20 meadows.** What it still can do is a way to a chosen far place (a farming round, a road to a teleport); that is not tested with the real explorer.
