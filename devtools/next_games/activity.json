@@ -302,6 +302,18 @@
    "game_id": "genshin-impact",
    "event": "done",
    "text": "Verified the turn correction on eight practice maps. Early road hints found 76 cells against 77 and remain in practice."
+  },
+  {
+   "time": "2026-12-28T10:39Z",
+   "game_id": "genshin-impact",
+   "event": "start",
+   "text": "Speed up private picture reviews and test how to find a gap around walls offline"
+  },
+  {
+   "time": "2026-12-28T10:48Z",
+   "game_id": "genshin-impact",
+   "event": "done",
+   "text": "Added local picture review, bounded video sampling and an offline gap test. No live controls changed."
   }
  ]
 }

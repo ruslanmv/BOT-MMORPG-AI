@@ -70,9 +70,9 @@ class Reader:
             self.p = None  # no reader any more: every level is unknown
         self.busy = False
 
-    def level(self, now: float) -> int | None:
-        """The highest level that was read twice in the last 20 seconds."""
-        new = [n for t, n in self.read if n is not None and now - t <= FRESH_S]
+    def level(self, now: float, since: float = float("-inf")) -> int | None:
+        """The highest level that was read twice in the last 20 seconds, and not before ``since`` (same clock as ``look``)."""
+        new = [n for t, n in self.read if n is not None and now - t <= FRESH_S and t >= since]
         return max((n for n in new if new.count(n) >= 2), default=None)
 
     def close(self) -> None:

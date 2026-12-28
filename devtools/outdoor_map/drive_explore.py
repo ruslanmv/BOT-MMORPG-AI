@@ -31,6 +31,7 @@ import detect  # noqa: E402
 import dead_ends as de  # noqa: E402
 import explore_live as ex  # noqa: E402
 import memory  # noqa: E402
+import modes  # noqa: E402
 import prompts as pr  # noqa: E402
 import register as rg  # noqa: E402
 import teleport as tp  # noqa: E402
@@ -271,7 +272,9 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
         a, "tries", None
     )  # labelled pictures for the obstacle detector (outdoor_obstacles/tries.py)
     guard = live.Live(a.out, ex.look_ahead, lambda f: ex.health(f, cal), lambda f: hud.score(f), fight=getattr(a, "fight", False),
-                      healer=getattr(a, "healer", None), memory=a.out.parent / "fight_costs.json")  # fmt: skip
+                      healer=getattr(a, "healer", None), memory=a.out.parent / "fight_costs.json",
+                      reader=getattr(a, "reader", None), mine=getattr(a, "level", 0) or 0, t0=t_start,
+                      **getattr(a, "mode_says", {}))  # fmt: skip
     avoided, sure_at = -1e9, 0.0
     prompts, last_prompt, last_picture, last_new = 0, -1e9, -1e9, 0.0
     folder = (
@@ -946,7 +949,11 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     s["climbs"] = len(climb_times)
     s["lost_health_unseen"] = dangers
     s["map_lost_moments"] = max(0, len(recoveries) - len(climb_times))
-    s["survival"] = guard.count | {"fighting": guard.fighting}
+    s["survival"] = guard.count | {
+        "fighting": guard.fighting,
+        "owner_decided": guard.owner_decided,
+        "mode": getattr(a, "mode", None),
+    }
     s["enemies"] = {"looks": judged, "looks_with_a_bar": with_bar, "turned_away": room_seen}  # fmt: skip
     s["prompts_seen"], s["taken"] = prompts, taken
     s["map_begun_again"] = restarts
@@ -1035,6 +1042,11 @@ def main(argv=None) -> int:
         "--faint-marks",
         action="store_true",
         help="look for marks on the small map that hardly stand out too (pretend worlds: the same place from another side is known in 131 of 144 tries, 107 without)",
+    )
+    ap.add_argument(
+        "--mode",
+        choices=sorted(modes.MODES),
+        help="exploration, farming or berserker (modes.py); never switches fighting on by itself",
     )
     ap.add_argument(
         "--fight",
@@ -1127,6 +1139,7 @@ def main(argv=None) -> int:
         help="keep labelled pictures for the obstacle detector; the name of this map",
     )
     a = ap.parse_args(argv)
+    a.mode_says = modes.apply(a, a.mode)
     if bool(a.defend) != bool(a.level) or (a.level and not 1 <= a.level <= 100):
         ap.error("--defend SLOT and --level N (1 to 100) belong together")
     cal = calibrate.Calibration.load(a.calibration)

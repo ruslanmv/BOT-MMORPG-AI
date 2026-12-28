@@ -6,6 +6,7 @@ The owner, 2026-12-27: "design a warning detector when an enemy is attacking you
 |---|---|---|
 | `judge.py` | Studio | the judgement from all signs; works with health and near bars alone |
 | `bench.py` | Studio | made-up minutes: attacks from the front and from behind, and what fools a warning |
+| `mobs.py` | BOT | finds the red "an enemy noticed you" mark and remembers where each mob is by compass, also behind her (2026-12-28; made-up pictures and one mark the owner cut out; **not measured in the game yet, nothing acts on it**) |
 | `signs.py` | PC session | finds the red enemy mark, the status words and the red numbers in real pictures (private) |
 | `survival.py`, `leave.py`, `drive_explore.py` | BOT | what is done with it |
 
