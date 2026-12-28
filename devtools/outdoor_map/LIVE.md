@@ -268,6 +268,9 @@ Times are UTC. New squares per minute; "climbs" = left a rock (or water, or a fa
 | 04:10 | 1 | 0.2 | 9 | 13 % | 72 % | the same, first run with the way over several waypoints: none found |
 | 04:16 | 0 | 0.0 | 2 | 15 % | 72 % | the same |
 | 04:21 | 0 | 0.0 | 5 | 16 % | 72 % | the same; 5 jumps tried, 0 worked: refused places, pins without a panel, nothing far enough |
+| 04:27 | 0 | 0.0 | 10 | 13 % | 72 % | the same, on dbb6c6a; then the PC jumped by hand to a "Starfell Valley" waypoint at x = 968 |
+| 04:34 | 7 | - | 0 | - | 71 % | knocked down after 25 seconds (71 % to 54 %), attacker not in the picture; walked away in 20 s |
+| 04:37 | 75 | 15.0 | 6 | 10 % | 99 % | healed at a statue, new area 14, turned away from bars 32 times, no hit |
 
 What each failure changed the same night (branch `fix/teleport-out-of-rocks`, `host.py` untouched, so no new question from Windows):
 
@@ -294,3 +297,5 @@ What each failure changed the same night (branch `fix/teleport-out-of-rocks`, `h
 - `walking_hud` in steps.jsonl is never below 0.55, because a row is only written after the walking check has passed. Whether the "climbs" are real is open: from 48d7cde on the failed looks leave their scores (`not_walking.jsonl`) and the skill corner.
 - Recording a video of every run (1080p, the graphics card's encoder, to E:) costs nearly nothing: processor 15 %, encoder 12 %, disk under 1 %, and the run with it was one of the best.
 - **Few quiet places in reach is what ends the exploring, not the walking:** at Springvale most panels name only the region or Windwail Highland. Since then: "Starfell Valley" will do within 150 px of a quiet place (dbb6c6a), and with no way at all the best known area gets another look (16d5848). The real answer is a map that can be moved (needs a new helper version).
+- **Why she could not leave Springvale (6 runs, 1 new square):** the program clicked nothing right of x = 940 and nothing further than 420 px, because "the panel covers it". The panel opens only after the click. Since 04a87b8 the whole map can be clicked.
+- "Starfell Valley" (only the region's name) was tried once and cost 18 % health at once: out again (30f0ad5).
