@@ -448,3 +448,8 @@ The picture check "is this way closed?" passed its test (77 % found, 4 % false) 
 first fair pair she climbed 21 times with it and 6 times without. Saved runs show what a detector says to a walker who ignores it. Whether it
 helps shows only when she listens, with and without, from the same start. So: play pairs early, before building more on top of a detector.
 
+## From a planner that passed to a walker that arrives (farming, 2026-12-28)
+- The planner's own test passed, and the first rounds in the walker still missed most things. The walker added its own habits: it walks 3 seconds after each camera turn (circles round a
+  near thing), never turns straight back, and cuts corners into rocks. Test a part again inside the whole.
+- **Two guesses at the cause changed nothing; printing the reason for each refusal showed it in one run.** Print first.
+- One list for "wall" and "she fell here" was too coarse: one may be walked along, the other never. Say which is which when it is written down.

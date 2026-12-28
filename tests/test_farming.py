@@ -90,6 +90,12 @@ def test_the_order_is_near_the_best():
         assert len(o) == 6 and fm.length(o, d) <= 1.05 * best
 
 
+@pytest.mark.skipif(
+    not (
+        Path(__file__).resolve().parents[1] / "devtools/genshin_finder/items.json"
+    ).exists(),
+    reason="item list not built on this computer",
+)
 def test_from_a_saved_map(tmp_path):
     m = tmp_path / "m.json"
     m.write_text(json.dumps({"visited": LINE, "walls": []}))
