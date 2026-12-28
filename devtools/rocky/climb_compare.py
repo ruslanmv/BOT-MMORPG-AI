@@ -38,9 +38,9 @@ if __name__ == "__main__":
     )
     work = int(sys.argv[7]) if "--work" in sys.argv else 4
     for w in ways:
-        c.explorer(w)
+        c.explorer("+".join(p for p in w.split("+") if p not in c.EYES) or "today")
     rows = [json.loads(x) for x in out.read_text().splitlines()] if out.exists() else []
-    lands = [s for s in range(first, end) if c.Climb(s).share > 0.3][:many]
+    lands = [s for s in range(first, end) if c.Climb(s).share > 0.2][:many]
     done = {(r["way"], r["land"]) for r in rows}
     jobs = [(w, s, c.MOST) for s in lands for w in ways if (w, s) not in done]
     with get_context("spawn").Pool(work) as pool, out.open("a") as f:

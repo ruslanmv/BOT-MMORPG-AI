@@ -81,3 +81,43 @@ tried by putting her into 40 such pockets with one way out (`trapped.py`, worlds
 
 Two or three seconds are not worth a change, so no test was played and no patch sent. In a third of the pockets she stays until four tries have failed: there the teleport is the way out, which BOT has made
 quicker (93c2502). In free walking (`pockets.py`, 24 worlds) nothing differs either. It is also still open whether that spot was a pocket at all or bushes taken for climbing (`devtools/walking_eyes/`).
+
+# Land with climbing (2026-12-28, asked for by BOT: the owner's "avoid climbing walls without sense")
+`climb_land.py`: walking into a slope makes her climb, "x" drops her to its foot, stamina ends. Slopes are wide sides of mountains, not stones, and she always starts on connected ground.
+**Set to the game, not to taste:** 98 live runs from the shared messages against 24 practice lands with the same explorer (`feature/no-corner-banging` f1055cd):
+
+| | Live | Here |
+|---|---|---|
+| recoveries a minute, all runs together | 1.9 | 1.7 |
+| middle run | 1.7 | 2.0 |
+| new squares a minute | 10 (middle run) | 14 |
+
+And it repeats a live result: "back-first", which passed on the older land and brought nothing live, brings nothing here either (2.66 recoveries a run against 2.00).
+
+## Practice, 32 lands with more than 20 % slopes, 90 seconds each: what she does AFTER a climb changes nothing
+Recoveries a run, today 2.00: `leave_corners` off **exactly the same** (three climbs in 20 s hardly ever happen here, one recovery takes 4 s and she walks in between), back-first 2.66, slope remembered as a
+half circle 2.12, goal given up after one climb 2.06, along the slope on one side 2.12. Half of her climbs are at slopes she had not met before: only eyes can help there.
+
+## Eyes did not help either, because the explorer does not listen to them
+Eyes that are told the truth (every slope within 8 map pixels, ahead and 45 degrees to either side): 2.06 as today weighs them, 1.66 with a weight of 5. Two leaks, found by asking for every climb what was going on:
+1. `drive_explore.py` asks the eyes only when it chooses a way anew. **After a turn it holds the way for 3 seconds and asks nobody**, and a path ("exact") wins over the warning.
+2. 32 of 49 climbs in 8 steep lands happened **while leaving a rock**: "towards the nearest road" leads into the next slope.
+
+`heed` asks at every look, a warning on the way she walks ends the holding, and a path into a warned way is not taken. With `back` (off the rock the way she came) and a weight of 5 (`explore_live.DOUBT`):
+
+| 32 practice lands | Recoveries | New squares | Lands with fewer / more |
+|---|---|---|---|
+| today | 2.00 | 23.1 | |
+| perfect eyes, heed + back | **0.72** | 26.5 | 18 / 3 |
+| eyes that find 80 % and call 10 % of the open ways closed, heed + back | **1.12** | 24.6 | 14 / 3 |
+| the same eyes without heed | 2.00 | 23.2 | 10 / 7 |
+
+This may be why the way eyes warned before 51 of 55 live recoveries and still won nothing in the pair of runs. Not proven.
+
+## Rule for the test, written before lands 1101-1160 were played
+`climb_land.py today,see80,heed+back+see80 1101 1161 docs/rocky-results/climb-test-1.jsonl`, all lands, flat ones too, once. `heed+back+see80` against `today`, all of:
+1. at most **70 %** of the recoveries, and the 95 % range of the difference over the lands (10,000 draws) below zero,
+2. at least **95 %** of the new squares,
+3. not more runs that end early.
+
+**Made up:** the eyes' mistakes are drawn for each place and way by themselves (real ones come in clusters), nothing else is in the land (no enemies), stamina and falls (they never happened, she lets go after a second).

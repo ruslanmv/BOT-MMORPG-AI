@@ -27,7 +27,7 @@ STAMINA = (
     12.0  # seconds she can climb; walking gives it back four times as fast (made up)
 )
 HIGH = 5.0  # seconds climbed: letting go or falling from there hurts (made up)
-MOST = 0.7  # the steepest land has this share of slopes; how much a land has is drawn from 0 to MOST
+MOST = 0.85  # the steepest land has this share of slopes; how much a land has is drawn from 0 to MOST
 
 
 class Climb(pretend.World):
@@ -43,12 +43,22 @@ class Climb(pretend.World):
                 (n, n),
                 interpolation=cv2.INTER_CUBIC,
             )
-        yy, xx = np.mgrid[:n, :n]
-        h[np.hypot(xx - self.start[0], yy - self.start[1]) < 14] = -9
         self.share = float(r.uniform(0, MOST))
         self.steep = h > np.quantile(h, 1 - self.share)
         road = cv2.inRange(self.im, (110, 160, 160), (110, 160, 160))
         self.steep &= road == 0  # roads can be walked
+        # she starts on the largest connected ground, at the place nearest to the middle with a little room (a closed hole has no way out for anybody)
+        free = (~self.steep & (self.water == 0)).astype(np.uint8)
+        free[:130] = free[-130:] = 0
+        free[:, :130] = free[:, -130:] = 0
+        _, lab, stat, _ = cv2.connectedComponentsWithStats(free)
+        big = (lab == 1 + int(stat[1:, 4].argmax())).astype(np.uint8)
+        ys, xs = np.nonzero(cv2.distanceTransform(big, cv2.DIST_L2, 5) >= 6)
+        for k in np.argsort(np.hypot(xs - n / 2, ys - n / 2)):
+            p = np.array([xs[k], ys[k]], float)
+            if self.free(p):
+                break
+        self.pos, self.start = p.copy(), p.copy()
         self.climb, self.foot, self.up = False, None, 0.0
         self.stamina, self.falls_till = STAMINA, 0.0
         self.climbs, self.climb_s, self.falls, self.high_drops = 0, 0.0, 0, 0
@@ -126,6 +136,13 @@ def burst(places) -> int:
     )
 
 
+ALONG = """                climb_times.append(now)
+                if way is not None:
+                    if now - hug['last'] > 20.0 or not hug['turn']:
+                        aim_at = 90.0 if target is None else (math.degrees(math.atan2(target[0] - pos[0], -(target[1] - pos[1]))) - way + 180) % 360 - 180
+                        hug['turn'] = 1 if aim_at >= 0 else -1
+                    hug.update(way=round((way + 90 * hug['turn']) / 45) * 45 % 360, till=clock() - t_start + 6.0, last=clock() - t_start)
+"""
 CHANGES: dict = {
     "today": (),
     "plain": (),  # leave_corners=False
@@ -144,8 +161,60 @@ CHANGES: dict = {
              ("def run(a, cal, send, stream", "def types_corner(memory):\n    c = memory.Corner()\n    c.TIMES, c.WITHIN_S, c.NEAR_PX = 2, 60.0, 20.0\n    return c\n\n\ndef run(a, cal, send, stream")),
     # after a climb the way is chosen for new ground away from the slope: the slope is a wall from 20 pixels around, for the half circle
     "half": (("walls.add(climbed_at, way, bump=True)  # her own", "[walls.add(climbed_at + 9 * np.array([math.cos(math.radians(way)), math.sin(math.radians(way))]) * k, (way + 40 * j) % 360, bump=True) for k in (-2, -1, 0, 1, 2) for j in (-1, 0, 1)]  # her own"),),
+    # along the slope, always round the same side, until 20 seconds pass without a climb (what a person does at a wall)
+    "along": (("climb_times = memory.WayOut(), 0, []\n", "climb_times = memory.WayOut(), 0, []\n    hug = {'turn': 0, 'way': None, 'till': -1.0, 'last': -99.0}\n"),
+              ("                climb_times.append(now)\n", ALONG),
+              ("                if way is None or force or best[1] != way:\n                    way = best[1]\n",
+               "                if now < hug['till'] and ex.look_ahead(crop, hug['way'])[1] <= 0.2:\n                    best = (best[0], hug['way'], *best[2:])\n                if way is None or force or best[1] != way:\n                    way = best[1]\n")),
+    # the eyes are asked at every look, and a warning on the way she walks makes her choose again at once: no 3 seconds of holding, no path over it
+    "heed": (("            force = force or seen_one or wet  # water ahead on the way we walk\n",
+              "            said = eyes.advice(full) if eyes and trust_eyes and way is not None else None\n"
+              "            warned = bool(said) and any(v['says_closed'] and abs((cam_now(read, compass) + s_ - way + 180) % 360 - 180) <= 23 for s_, v in said['ways'].items())\n"
+              "            force = force or seen_one or wet or warned\n"),
+             ("                and not (wet or seen_one or seen[\"stuck\"])\n", "                and not (wet or seen_one or seen[\"stuck\"] or warned)\n"),
+             ("                    if off <= wide and ex.look_ahead(crop, straight)[1] <= 0.2:\n", "                    if any(abs((q - straight + 180) % 360 - 180) <= 23 for q in doubt):\n                        wide = -1\n                    if off <= wide and ex.look_ahead(crop, straight)[1] <= 0.2:\n"),
+             ("def run(a, cal, send, stream", "def cam_now(read, compass):\n    return (read + compass.fix()) % 360\n\n\ndef run(a, cal, send, stream")),
 }  # fmt: skip
 FILE = Path(drive_explore.__file__)
+# "eyes" that are told the truth about the land, or part of it: (finds this share of the slopes, calls this share of the open ways closed, how much a closed way costs)
+EYES = {
+    "see": (1.0, 0.0, 1.0),
+    "see5": (1.0, 0.0, 5.0),
+    "see80": (0.8, 0.1, 5.0),
+    "see60": (0.6, 0.1, 5.0),
+}
+SEES = 8.0  # map pixels ahead, about 4 seconds of walking
+
+
+class Told:
+    """In the place of way_eyes: says of the way the camera looks and 45 degrees to either side whether a slope is near. One opinion for one place and way."""
+
+    checked = True
+
+    def __init__(self, world, finds, false):
+        self.w, self.finds, self.false, self.said = world, finds, false, {}
+        self.dice = np.random.default_rng(1)
+
+    def advice(self, _full):
+        out = {}
+        for side in (-45, 0, 45):
+            way = (self.w.cam + side) % 360
+            v = np.array([math.sin(math.radians(way)), -math.cos(math.radians(way))])
+            near = any(
+                self.w.slope(self.w.pos + v * k) for k in np.arange(1, SEES + 0.1)
+            )
+            key = (*(self.w.pos // 6).astype(int), round(way / 45) % 8, near)
+            if key not in self.said:
+                self.said[key] = bool(
+                    self.dice.random() < (self.finds if near else self.false)
+                )
+            out[side] = {"says_closed": self.said[key]}
+        return {"ways": out}
+
+    def __getattr__(self, name):
+        if name.startswith("__"):
+            raise AttributeError(name)
+        return lambda *_a, **_k: None
 
 
 def explorer(name: str):
@@ -168,7 +237,11 @@ def one(job) -> dict:
     name, seed, MOSTv = job
     global MOST
     MOST = MOSTv
-    d, w = explorer(name), Climb(seed)
+    eyes = EYES.get(name.split("+")[-1])
+    d, w = (
+        explorer("+".join(p for p in name.split("+") if p not in EYES) or "today"),
+        Climb(seed),
+    )
     cal = types.SimpleNamespace(
         crop=w.crop, boxes=lambda _f: {"health": bench.FULL}, layout=None
     )
@@ -177,7 +250,9 @@ def one(job) -> dict:
         mock.patch.object(d.live.healthbar, "find", lambda *_a, **_k: []),
         mock.patch.object(d.detect, "f_prompt", lambda *_a, **_k: None),
     )
-    with tempfile.TemporaryDirectory() as out, quick[0], quick[1]:
+    with tempfile.TemporaryDirectory() as out, quick[0], quick[1], mock.patch.object(
+        d.ex, "DOUBT", eyes[2] if eyes else d.ex.DOUBT
+    ):
         a = types.SimpleNamespace(
             memory=None,
             seconds=SECONDS,
@@ -185,6 +260,7 @@ def one(job) -> dict:
             leave_corners=name != "plain",
             paths=True,
             room=1,
+            way_eyes=Told(w, *eyes[:2]) if eyes else None,
         )
         s = d.run(
             a,
@@ -212,20 +288,20 @@ def table(rows) -> dict:
 
 if __name__ == "__main__":
     import argparse
-    from multiprocessing import Pool
+    from multiprocessing import get_context
 
     ap = argparse.ArgumentParser()
     ap.add_argument("ways")
     ap.add_argument("first", type=int)
     ap.add_argument("end", type=int)
     ap.add_argument("out", nargs="?", type=Path)
-    ap.add_argument("--work", type=int, default=3)
+    ap.add_argument("--work", type=int, default=4)
     ap.add_argument("--most", type=float, default=MOST)
     o = ap.parse_args()
     if o.out and o.out.exists():
         raise SystemExit(f"{o.out} is already there: the test is played once")
     cv2.setNumThreads(1)
-    with Pool(o.work) as pool:
+    with get_context("spawn").Pool(o.work) as pool:
         rows = sorted(
             pool.imap_unordered(
                 one,
