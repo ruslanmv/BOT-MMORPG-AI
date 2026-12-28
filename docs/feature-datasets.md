@@ -1,6 +1,6 @@
 # One dataset per skill, one small model per skill (design, 2026-12-28)
 
-**Status: a proposal. Nothing of this is built yet, and nothing is uploaded.** Asked for by the owner: use recordings well, train
+**Status: the store is built and tried (end of this page); the rest is a proposal.** Asked for by the owner: use recordings well, train
 each new skill on its own, then plug it into the main AI. The data may live in a private Hugging Face dataset or on a big drive.
 
 ## The idea
@@ -75,3 +75,9 @@ own. That has to be measured per skill: with and without the head start, on the 
 | 3 | The private Hugging Face store, with a free game first (Luanti) | the same training gives the same result from both places |
 | 4 | The next skills: enemy, edge, chest | each has its two test results |
 | 5 | The place to choose in the app's settings, next to "Recordings" | tested by a person without help |
+
+## Tried on 2026-12-28
+Steps 1 and 3 work: `devtools/feature_data/store.py` (tests: `tests/test_feature_store.py`). 232 training pictures of three free Luanti
+worlds went to the private dataset `ruslanmv/bot-mmorpg-ai-skills` and back: every file the same, a stranger gets "401", and the
+trainer reads the downloaded copy. Far too few pictures for a useful model; that was not the question. The owner allowed the small
+Genshin training pictures there too (same day): private places painted black first, never videos, never public.
