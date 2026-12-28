@@ -14,7 +14,8 @@ Recordings get big. You can keep new ones on another drive.
 - Drive not plugged in, or almost full? New recordings go to your PC, and the app tells you.
 - Windows gave the drive another letter? The app still finds it.
 - To train with a recording on the drive, plug the drive in first.
-- This is for recordings from the **Teach** tab. Premium AutoTeach still saves its pictures on your PC.
+- It works for the **Teach** tab and for **Premium AutoTeach**. One AI trains on recordings from one place.
 
 For developers: `src/bot_mmorpg/plugins/platform_bridge/record_drive.py`, routes `GET/POST /premium/recordings/drive`,
-tests `tests/test_recordings_drive.py`. The app picks from the drives the PC reports and never takes a free path.
+tests `tests/test_recordings_drive.py`
+and `tests/test_recordings_storage.py` (Premium: `ai_training/storage.py`). The app picks from the drives the PC reports and never takes a free path.
