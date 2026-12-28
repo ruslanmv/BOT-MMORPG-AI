@@ -28,15 +28,15 @@ button{font-size:28px;padding:14px 34px;margin:8px;border-radius:10px;border:0;c
 <button id=q>?<br><small>cannot say</small></button></div>
 <button id=back>back one picture</button><div id=msg></div>
 <script>
-const pages=%(pages)d, per=%(per)d; let done=%(done)s;
+const pages=%(pages)d, counts=%(counts)s; let done=%(done)s; const per=()=>counts[page-1];
 let page=1; while(done.includes(page)&&page<pages)page++;
 let i=0, ans=[];
-function show(){document.getElementById('n').textContent=((page-1)*per+i+1);
+function show(){document.getElementById('n').textContent=(counts.slice(0,page-1).reduce((a,b)=>a+b,0)+i+1);
  document.getElementById('img').src='/pic/'+page+'/'+(i+1)}
-async function answer(k){ans[i]=k; if(i<per-1){i++;show();return}
+async function answer(k){ans[i]=k; if(i<per()-1){i++;show();return}
  const r=await fetch('/mark',{method:'POST',body:JSON.stringify({page:page,answers:ans.join('')})});const j=await r.json();
- if(!j.ok){msg('Not saved: '+j.why);return} done=j.done; msg('Pictures '+((page-1)*per+1)+'-'+(page*per)+' saved.');
- if(done.length>=pages){document.body.innerHTML='<h2>All '+(pages*per)+' pictures are marked. Thank you! Tell Claude it is done.</h2>';return}
+ if(!j.ok){msg('Not saved: '+j.why);return} done=j.done; msg('Page '+page+' saved.');
+ if(done.length>=pages){document.body.innerHTML='<h2>All '+counts.reduce((a,b)=>a+b,0)+' pictures are marked. Thank you! Tell Claude it is done.</h2>';return}
  do{page=page%%pages+1}while(done.includes(page)); i=0; ans=[]; show()}
 function msg(t){document.getElementById('msg').textContent=t}
 document.getElementById('o').onclick=()=>answer('o');document.getElementById('c').onclick=()=>answer('c');document.getElementById('q').onclick=()=>answer('?');
@@ -52,6 +52,20 @@ def main(argv=None) -> int:
     ap.add_argument("--port", type=int, default=8766)
     a = ap.parse_args(argv)
     sheets = sorted(a.out.glob("page_*.jpg"))
+
+    def pictures_on(
+        sheet,
+    ) -> int:  # the last page can have fewer than six; an empty cell is black
+        import cv2
+
+        im = cv2.imread(str(sheet))
+        return sum(
+            im[3 + r * 366 : 363 + r * 366, 3 + c * 646 : 643 + c * 646].mean() > 3
+            for r in range(3)
+            for c in range(2)
+        )
+
+    counts = [int(pictures_on(x)) for x in sheets]
     marks = a.out / "page_marks.json"
 
     def done():
@@ -91,8 +105,8 @@ def main(argv=None) -> int:
                 return self._send(200, sheets[n - 1].read_bytes(), "image/jpeg")
             html = PAGE % {
                 "pages": len(sheets),
-                "per": 6,
-                "total": 6 * len(sheets),
+                "counts": json.dumps(counts),
+                "total": sum(counts),
                 "done": json.dumps([int(x) for x in done()]),
             }
             self._send(200, html.encode(), "text/html; charset=utf-8")
