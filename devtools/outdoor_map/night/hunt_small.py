@@ -238,6 +238,7 @@ def main(argv=None) -> int:
     )  # what may be pressed: kinds whose check has passed
     icon = cm.load(ROOT / ".dev-data" / "game_sessions" / "map_icons")
     host.send("key", name=str(a.fighter), why="hunt: the fighter in front")
+    empty = 0
     while time.time() < end:
         hp = e.health(shot(tmp), cal)
         if hp is None or hp < 0.6:
@@ -245,56 +246,83 @@ def main(argv=None) -> int:
             if (e.health(shot(tmp), cal) or 0) < 0.5:
                 print("health stays low: stop", flush=True)
                 break
-        target = None
-        for step in range(8):
-            full = shot(tmp)
-            seen["looks"] += 1
-            bars = healthbar.find(cv2.resize(full, (1280, 720)))
-            seen["bars"] += len(bars)
-            if (
-                not bars
-                and icon is not None
-                and "chest" in press
-                and cm.find(full, icon)
-            ):
-                seen["chest_markers"] += 1  # the chest first (the owner)
-                to_chest(tmp, cal, icon, kinds, press, seen)
+        target, closer = None, None
+        full = shot(tmp)
+        seen["looks"] += 1
+        bars = healthbar.find(cv2.resize(full, (1280, 720)))
+        seen["bars"] += len(bars)
+        if 0 < len(bars) <= 2:
+            for b in bars:
+                lvl = level(full, b)
+                if lvl is None:
+                    seen["unread"] += 1
+                    closer = closer or b  # too far to read: go nearer and read it again
+                elif lvl > a.max_level:
+                    seen["too_high"] += 1
+                else:
+                    target = (b, lvl)
+                    break
+        if (
+            not target
+            and not bars
+            and icon is not None
+            and "chest" in press
+            and cm.find(full, icon)
+        ):
+            seen["chest_markers"] += 1  # the chest first (the owner)
+            to_chest(tmp, cal, icon, kinds, press, seen)
+            continue
+        if not target and not bars:
+            marks = mobs.find(full)
+            if marks:  # an enemy noticed her and is out of sight: turn that way and run (the owner: "follow the mobs")
+                seen["marks_followed"] += 1
+                turn(first_mark(marks)[0], "levelup: turn to the red mark")
+                host.send(
+                    "hold",
+                    keys=["w", "shift"],
+                    seconds=1.2,
+                    why="levelup: run to the enemy",
+                )
                 continue
-            if not bars:
-                marks = mobs.find(full)
-                if marks:  # an enemy noticed her and is out of sight: that way (the owner: "follow the mobs")
-                    seen["marks_followed"] += 1
-                    turn(first_mark(marks)[0], "levelup: turn to the red mark")
-                    host.send(
-                        "hold",
-                        keys=["w"],
-                        seconds=1.2,
-                        why="levelup: walk to the enemy",
-                    )
-                    continue
-            if 0 < len(bars) <= 2:
-                for b in bars:
-                    lvl = level(full, b)
-                    if lvl is None:
-                        seen["unread"] += 1
-                    elif lvl > a.max_level:
-                        seen["too_high"] += 1
-                    else:
-                        target = (b, lvl)
-                        break
-            if target:
-                break
-            host.send("mouse", dx=500, dy=0, why="hunt: look around")
-            time.sleep(0.4)
+        if not target and closer is not None:
+            turn(
+                ((closer[0] + closer[2]) / 2 * 1280 - 640) * 0.9 / COUNTS_PER_DEGREE,
+                "levelup: turn to an enemy too far to read",
+            )
+            host.send(
+                "hold",
+                keys=["w", "shift"],
+                seconds=1.0,
+                why="levelup: run nearer to read its level",
+            )
+            continue
+        if not target and bars:  # too strong or too many: the other way
+            turn(150, "levelup: away from enemies too strong or too many")
+            host.send(
+                "hold",
+                keys=["w", "shift"],
+                seconds=2.0,
+                why="levelup: run away from them",
+            )
+            continue
+        if not target:
+            # nothing here: run on in the same direction, no spinning (the owner); a new direction only now and then
+            empty += 1
+            if empty % 6 == 0:
+                turn(70 if (empty // 6) % 2 else -70, "levelup: a new direction")
+            host.send(
+                "hold",
+                keys=["w", "shift"],
+                seconds=1.5,
+                why="levelup: run on to find enemies",
+            )
+            continue
+        empty = 0
         if target:
             seen["fights"] += 1
             row = fight(tmp, cal, target[0], target[1], a.fighter, log, combo)
             if row["end"] == "won" and press:
                 loot(tmp, kinds, press, seen)
-        else:
-            host.send(
-                "hold", keys=["w"], seconds=3, why="hunt: walk on to find enemies"
-            )
     print(json.dumps(seen), flush=True)
     return 0
 
