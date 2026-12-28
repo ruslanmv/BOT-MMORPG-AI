@@ -19,7 +19,7 @@ Lost after a drag: the same drag back, look again, shorter drags. Map gone from 
 It is for flat maps that are dragged, at one zoom. Not covered: maps that turn, a zoom that changes on the way (keep one atlas for each zoom), floors above each other.
 
 ## The rule, written before the test (2026-12-28)
-Made-up maps (`made_up.py`: sea, land, roads, 45 marks, buttons over the map, moving clouds, a drag that is 0.75 to 1.3 times as long as asked, gliding, 4 % of the drags not taken, a finder that misses 5 % and sees a wrong mark now and then).
+Made-up maps (`made_up_maps.py`: sea, land, roads, 45 marks, buttons over the map, moving clouds, a drag that is 0.75 to 1.3 times as long as asked, gliding, 4 % of the drags not taken, a finder that misses 5 % and sees a wrong mark now and then).
 Maps 1-56 are practice. **Maps 1001-1080, once.** On each: look at the whole map, save; then ten times: a new run, she stands somewhere else, bring a checkpoint far away onto the screen. It passes if
 1. at least 95 % of the checkpoints are brought, within 12 pixels of where they really are,
 2. **none is at a wrong place** (saying "don't know" is allowed, being wrong is not),
@@ -28,7 +28,7 @@ Maps 1-56 are practice. **Maps 1001-1080, once.** On each: look at the whole map
 
 Made up is not the game. Before it is used there: twenty openings of the real map with a person looking whether the pixel is right, moving only, no jump.
 
-    python devtools/map_helper/made_up.py --maps 1-20 --work 3
+    python devtools/map_helper/made_up_maps.py --maps 1-20 --work 3
 
 ## Practice (2026-12-28)
 Maps 11-26: 155 of 160 brought, one wrong (a mark seen once by mistake), looking around stopped too early. Maps 27-40, repaired: 140 of 140, none wrong, but three maps with a part missing that were called whole: ignored drags taken for the map's edge. Repaired again; maps 41-56 decide whether the test is played: all four rules must hold there.

@@ -8,7 +8,7 @@ import pytest
 
 cv2 = pytest.importorskip("cv2")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "devtools" / "map_helper"))  # fmt: skip
-import made_up as u  # noqa: E402
+import made_up_maps as u  # noqa: E402
 import map_helper as mh  # noqa: E402
 
 
