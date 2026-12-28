@@ -118,5 +118,5 @@ def test_levelup_mode_fights_like_berserker_and_keeps_the_safety_limits():
 
     a = argparse.Namespace(items=False, room=3, paths=False, chest_marker=False)
     says = modes.apply(a, "levelup")
-    assert says["weaker_by"] == 5 and a.room == 0 and a.items and a.chest_marker
+    assert says["weaker_by"] == 5 and a.room == 0 and a.items and a.chest_marker and a.chests
     assert not set(says["limits"]) & set(modes.KEEP)

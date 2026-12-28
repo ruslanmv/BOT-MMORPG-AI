@@ -9,6 +9,7 @@ berserker    does not walk around enemies, fights them from 5 levels below the f
 levelup      the owner's wish (2026-12-28): gain levels by fighting many weak enemies. The explorer part is berserker's (does not walk
              around enemies, fights from 5 levels below the fighter); between runs the loop (night/levelup.py) goes LOOKING for enemies with
              the small-enemy hunter and the fighter's combo. Still one at a time and the same limits that keep her alive.
+             Chests first: it follows chest markers and opens chests with F (the owner, 2026-12-28), as long as the chest check has passed.
 """
 
 from __future__ import annotations
@@ -39,6 +40,7 @@ MODES = {
     },
     "levelup": {
         "items": True,
+        "chests": True,  # the owner: chests are always a priority while levelling (opened only while prompts.py's chest check has passed)
         "paths": True,
         "chest_marker": True,
         "room": 0,
