@@ -277,3 +277,20 @@ def test_among_rocks_a_known_place_is_better_than_staying(tmp_path, monkeypatch)
         a.moved([0.0, 0.0])  # the only pin, (300, 600), is where she was before
         r = t.go(_g := _Game().send, _g.__self__.shot, ICONS, a, stuck=stuck, **walk)
         assert r["ok"] == stuck and a.area == (1 if stuck else 2)
+
+
+def test_among_rocks_the_last_try_goes_to_a_known_place(tmp_path, monkeypatch):
+    _patch(monkeypatch)
+    pins = [(300.0, 600.0), (420.0, 160.0), (800.0, 600.0), (900.0, 200.0), (640.0, 160.0)]  # fmt: skip
+    monkeypatch.setattr(t, "find_waypoints", lambda img, icons: pins)
+    a, g, clicked = t.Areas(tmp_path / "a.json"), _Game(), []
+    a.moved([-340.0, 240.0])
+    a.moved([0.0, 0.0])
+
+    def send(action, **k):
+        if action == "click":
+            clicked.append((k["x"], k["y"] + 2))
+        return g.send(action, **k)
+
+    r = t.go(send, g.shot, ICONS, a, lambda img: img == "walk", lambda s: None, stuck=True, safe=lambda img: clicked[-1] == (300.0, 600.0))  # fmt: skip
+    assert r["ok"] and len(clicked) == t.TRIES and a.area == 1

@@ -229,7 +229,11 @@ def go(
     why = ""
     for n in range(TRIES):
         choice = pick(
-            pts, areas.world, areas.places, refused=areas.refused, known=known
+            pts,
+            areas.world,
+            areas.places,
+            refused=areas.refused,
+            known=known or (stuck and n == TRIES - 1),
         )
         if choice is None and stuck and not known:
             # among rocks, and nothing new is left: a place she knows is better than staying here
