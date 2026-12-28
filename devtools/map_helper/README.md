@@ -33,3 +33,5 @@ Made up is not the game. Before it is used there: twenty openings of the real ma
 ## Practice (2026-12-28)
 Maps 11-26: 155 of 160 brought, one wrong (a mark seen once by mistake), looking around stopped too early. Maps 27-40, repaired: 140 of 140, none wrong, but three maps with a part missing that were called whole: ignored drags taken for the map's edge. Repaired again; maps 41-56 decide whether the test is played: all four rules must hold there.
 Maps 41-56: 157 of 160 brought, none wrong, 98.6 % of the marks known, 15 of 16 maps whole (one said that it skipped a part): all four rules hold, so the test is played.
+
+**The test's first start (12:55) ended with an error before any result was written or seen:** the line that writes the report asked for a number that is missing when looking around stops early. Only that line was changed (the helper was not), and the same maps 1001-1080 are played; a map where looking around stopped early counts as not whole.

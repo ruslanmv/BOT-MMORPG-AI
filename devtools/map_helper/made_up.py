@@ -129,7 +129,7 @@ def play(seed: int) -> dict:
         gap = [float(np.hypot(*(real - m["at"]).T).min()) for m in have]
         known = sum(any(np.hypot(*(q - m["at"])) < 12 for m in a.marks) for q in real)
         a.save()
-        out = {"map": seed, "opened": first["ok"], "survey": r.get("why", "whole map" if r.get("done") else "parts skipped" if r["skipped"] and r["drags"] < 120 else "120 drags"), "survey_drags": r["drags"],
+        out = {"map": seed, "opened": first["ok"], "survey": r.get("why") or ("whole map" if r.get("done") else "parts skipped" if r["skipped"] and r["drags"] < 120 else "120 drags"), "survey_drags": r["drags"],
                "known": known, "of": len(real), "not_there": sum(v > 12 for v in gap), "tries": 0, "brought": 0, "wrong": 0, "drags": [], "best": [], "why": []}  # fmt: skip
         for i in np.argsort(-np.hypot(*real.T))[::4][:10]:
             g.her = np.clip(g.her + g.dice.normal(0, 150, 2), (640, 360), (g.wide - 640, g.high - 360))  # fmt: skip
