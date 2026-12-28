@@ -272,13 +272,13 @@ def run(world: World, out: Path, steps: int = 40, memory=None, wrong: float = 0.
     return s
 
 
-def run_walking(world: World, out: Path, seconds: float = 180, memory=None, wrong: float = 0.0, offset: float = 0.0, look_s: float = 0.1, tries=None):  # fmt: skip
+def run_walking(world: World, out: Path, seconds: float = 180, memory=None, wrong: float = 0.0, offset: float = 0.0, look_s: float = 0.1, tries=None, route=None):  # fmt: skip
     """The same for drive_explore.py, which looks while it walks. Its own thinking costs no pretend time."""
     import drive_explore as d
     import explore_live as e
 
     out.mkdir(parents=True, exist_ok=True)
-    args = types.SimpleNamespace(exe="pretend", memory=str(memory) if memory else None, seconds=seconds, out=out, tries=tries)  # fmt: skip
+    args = types.SimpleNamespace(exe="pretend", memory=str(memory) if memory else None, seconds=seconds, out=out, tries=tries, route=route)  # fmt: skip
     clock, t0 = _clock(world), world.t
     own = {"clock": clock.perf_counter, "sleep": clock.sleep}
     own = {k: v for k, v in own.items() if k in inspect.signature(d.run).parameters}
