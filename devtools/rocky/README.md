@@ -170,3 +170,26 @@ approved eyes, too: without eyes it was worse than today.
 
 **One test of `test_outdoor_drive.py` fails with the patch**, `test_doubt_about_a_way_prefers_another_one_but_never_forbids`: with every other way "stuck" at 9.0 it wants the doubted way, and a doubt costs 10 now.
 She still never forbids a way (with "stuck" at 12 she takes it). BOT decides: keep 10, the tested number, and set the test to 12, or take 5, which was as good in practice (0.96 against 1.10 recoveries) but was not in the final test.
+
+## Only the way straight ahead: is that enough?
+A person can check in a picture only the way straight ahead (`outdoor_obstacles/looked_at.py`), but the passed test let all three ways steer. **Rule, written 2026-12-28 before any run of it**, on `ultimate`
+bdcbbd0 (with BOT's two additions): one test on lands 1701-1800, never looked at, eyes 80 % found and 10 % false: today, all three ways, only straight ahead (what they say is remembered for place and compass way as before).
+Straight ahead passes when all hold:
+1. at least half of the fewer recoveries that all three ways bring, and the 95 % range of straight - today lies below 0;
+2. not fewer new squares a run than today;
+3. not more runs that end early than today.
+Practice before: lands 1511-1534.
+
+### Practice (2026-12-28): not enough, the test was not started
+64 lands (1511-1534 new, 1301-1340 from the test above), `docs/rocky-results/straight-ahead-practice.jsonl`:
+
+| a run | today | all three ways | only straight ahead |
+|---|---|---|---|
+| recoveries | 2.11 | 1.00 | 1.67 (straight - today: -1.08 to 0.23) |
+| climbs | 4.70 | 1.09 | 1.92 |
+| new squares | 23.0 | 22.9 | 23.0 |
+
+Straight ahead alone keeps about **40 % of the fewer recoveries** (half is asked) and 77 % of the fewer climbs; no new ground is lost. Lands 1701-1800 stay unused.
+On lands 1301-1340 `ultimate` bdcbbd0 gives the same three averages as the version of the test, today and with eyes: BOT's two additions change nothing there. Lands 1511-1534 are easier: all three ways brought 1.54 -> 1.00 there, and
+2 new squares fewer (24 lands only).
+**What it needs: the sides checked as well.** `outdoor_obstacles/looked_at.py pick --sides` does that with moments where she turned by 45 degrees on the spot. Both checks passed = all three ways may steer.

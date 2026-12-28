@@ -39,3 +39,25 @@ One picture of the big map (the atlas), one saved map with at least 200 places a
 
 71 % of the 2052 goals were reached; 15 % of the questions were answered "don't know". New ground: +1.8 (95 % range -3.3 to +7.1), so no real difference. On 12 of 200 lands she was stuck longer than today.
 The five worst lands are small pockets between rocks, where she never got a goal and today's way is nearly as stuck on four of them: the map cannot help there, that is a case for a jump to a waypoint.
+
+## Together with the way eyes: does the goal still help?
+`goal_and_eyes.py`: the real explorer in the land with climbing. Four minutes with eyes (80 % found, 10 % false) make her map; then three minutes from the same start, once as she is, once with her far
+targets from the big map. **Rule, written 2026-12-28 while the first practice lands (1401-1424) were running, 4 of 24 seen.** One test on lands 1601-1700, never looked at. Passed when all three hold:
+1. at least 10 % more new squares a run, and the 95 % range of the difference (lands drawn again 10,000 times) lies above 0;
+2. at most 10 % more recoveries a run;
+3. not more runs that end early.
+
+Practice decides only whether the test is worth starting, and with which settings.
+
+### Result: the test was NOT started, practice says no (2026-12-28)
+| Practice with eyes, 3 minutes a run | lands | new squares, eyes only | eyes + goal | 95 % range | better / worse |
+|---|---|---|---|---|---|
+| goal always | 24 | 35.8 | +1.0 | -1.75 to 4.46 | 7 / 8 |
+| goal only when she gets nowhere (few new squares in the last minute, or a recovery) | 36 | 30.2 | -1.25 | -3.17 to 0.58 | 9 / 10 |
+
+The second row was an idea from the first 20 lands: the goal seemed to help where she had two or more recoveries. On new lands that was gone: it was chance.
+**A goal from the big map adds nothing measurable when she listens to the way eyes.** Lands 1601-1700 stay unused. Not tried: runs of an hour, where all new ground near her is used up.
+
+**Without eyes, as she runs today** (`GOAL_EYES=none GOAL_WHEN=always`, practice lands 1461-1492): new squares 34.8 -> 35.4 (range of the difference -2.56 to 4.03, 8 better, 8 worse), recoveries 5.47 -> 4.94 (-1.53 to 0.44).
+Nothing measurable either. The test on top of this page passed against a **simple walker** of its own; the real explorer already remembers walls, turns to far new ground by itself and leaves less to gain.
+**So: do not connect it for exploring, and the PC can skip the check of 20 mountains and 20 meadows.** What it still can do is a way to a chosen far place (a farming round, a road to a teleport); that is not tested with the real explorer.

@@ -4,6 +4,11 @@
     python looked_at.py mark --out .dev-data/eyes_check --page 1 "ccoo?coc"                           # c closed, o open, ? cannot be said; in the order of the numbers
     python looked_at.py count --out .dev-data/eyes_check                                              # the four numbers; only then what the eyes had said
 
+    python looked_at.py pick --sides ... FOLDER [FOLDER ...]    # the ways 45 degrees left and right, from runs of the explorer with --pictures; a second --out
+
+--sides: nobody can judge a way at the edge of a picture. So it takes moments where she turned by 45 degrees nearly on the spot: the eyes judge the side in one picture, the person sees the other one, where the
+same way lies straight ahead. The person's work, the count and the rule are the same.
+
 The question for every picture: she walks straight ahead, towards the yellow arrow, for about two seconds (6 to 8 steps). CLOSED when she would stop, climb, fall or swim. OPEN when she just walks.
 Rule, written 2026-12-28 before any picture was picked: at least 40 of 50 right for "closed" AND 40 of 50 for "open", from at least 8 runs. It approves nothing by itself."""
 
@@ -27,6 +32,11 @@ APART_S, MOST = (
     8.0,
     12,
 )  # seconds between two pictures of one run; pictures of one run for one answer
+TURN_S, SPOT_PX, STEADY = (
+    6.0,
+    3.0,
+    10,
+)  # the two pictures of a turn: seconds and map pixels (1.5 s of walking) apart; degrees
 WORDS = {"c": True, "o": False, "?": None}
 
 
@@ -50,6 +60,44 @@ def sources(folders) -> dict:
     return runs
 
 
+def turned(run, dice):
+    """(picture for the eyes, name, side, picture for the person): two pictures of one run, the camera 45 degrees apart, nearly the same place. Camera and place from steps.jsonl."""
+    run = Path(run)
+    lines = (run / "steps.jsonl").read_text(encoding="utf-8").splitlines()
+    steps = [json.loads(x) for x in lines if x.strip()]
+    steps = [r for r in steps if r.get("camera") is not None and r.get("at")]
+    ts = np.array([r["t"] for r in steps], float)
+    cam = np.array([r["camera"] + r.get("camera_fix", 0) for r in steps], float)
+    pics = []
+    for f in sorted((run / "pictures").glob("*.png")) if steps else ():
+        t = int(f.stem) / 10
+        k, near = int(np.abs(ts - t).argmin()), np.abs(ts - t) <= 1.2
+        if (
+            near.any()
+            and np.abs((cam[near] - cam[k] + 180) % 360 - 180).max() <= STEADY
+        ):  # not in the middle of a turn
+            pics.append((t, f, cam[k], np.array(steps[k]["at"], float)))
+    pairs = []
+    for a in pics:
+        for b in pics:
+            side = (b[2] - a[2] + 180) % 360 - 180
+            if (
+                0 < abs(b[0] - a[0]) <= TURN_S
+                and abs(abs(side) - 45) <= STEADY
+                and np.hypot(*(b[3] - a[3])) <= SPOT_PX
+            ):
+                pairs.append((a, b, 45 if side > 0 else -45))
+    dice.shuffle(pairs)
+    shown: list = []
+    for a, b, side in pairs:
+        if any(abs(b[0] - t) < APART_S for t in shown):
+            continue
+        im, show = cv2.imread(str(a[1])), cv2.imread(str(b[1]))
+        if im is not None and show is not None:
+            shown.append(b[0])
+            yield im, f"{a[1]} side {side} -> {b[1].name}", side, show
+
+
 def looks(files, dice):
     """(picture, name) of one run in a mixed order, never two within APART_S: by the clock in a recording, every fifth of saved pictures."""
     if files[0].suffix.lower() in VIDEO:
@@ -61,14 +109,14 @@ def looks(files, dice):
             v.set(cv2.CAP_PROP_POS_FRAMES, k)
             ok, im = v.read()
             if ok:
-                yield im, f"{files[0]}@{k / fps:.0f}s"
+                yield im, f"{files[0]}@{k / fps:.0f}s", 0, im
         v.release()
     else:
         some = files[:: 5 if len(files) > 25 else 1]
         dice.shuffle(some)
         for p in some[:60]:
             if (im := cv2.imread(str(p))) is not None:
-                yield im, str(p)
+                yield im, str(p), 0, im
 
 
 def draw(im, n: int):
@@ -96,13 +144,17 @@ def pick(a, eyes=None) -> dict:
 
         torch.set_num_threads(min(4, torch.get_num_threads()))  # as the explorer
         eyes = Advice(a.weights)
-    dice, runs, took, ms = (
-        random.Random(a.seed),
-        sources(a.folders),
-        {True: [], False: []},
-        [],
-    )
-    todo = {name: looks(files, dice) for name, files in runs.items()}
+    dice, took, ms = random.Random(a.seed), {True: [], False: []}, []
+    if a.sides:
+        runs = {
+            str(f.parent): f
+            for top in a.folders
+            for f in sorted(Path(top).rglob("steps.jsonl"))
+        }
+        todo = {name: turned(name, dice) for name in runs}
+    else:
+        runs = sources(a.folders)
+        todo = {name: looks(files, dice) for name, files in runs.items()}
     used = {name: {True: 0, False: 0} for name in runs}
     while todo and any(
         len(v) < NEED + SPARE for v in took.values()
@@ -117,7 +169,7 @@ def pick(a, eyes=None) -> dict:
             ms.append((time.perf_counter() - t) * 1000)
             if said is None:
                 continue
-            shut = bool(said["ways"][0]["says_closed"])
+            shut = bool(said["ways"][got[2]]["says_closed"])
             if used[name][shut] < MOST and len(took[shut]) < NEED + SPARE:
                 used[name][shut] += 1
                 took[shut].append(
@@ -125,7 +177,8 @@ def pick(a, eyes=None) -> dict:
                         "said": shut,
                         "run": name,
                         "from": got[1],
-                        "im": draw(got[0], 0)[3:-3, 3:-3],
+                        "side": got[2],
+                        "im": draw(got[3], 0)[3:-3, 3:-3],
                     }
                 )
     rows = took[True] + took[False]
@@ -140,6 +193,7 @@ def pick(a, eyes=None) -> dict:
             np.vstack([np.hstack(page[i : i + 2]) for i in (0, 2, 4)]),
         )
     key = {
+        "sides": bool(a.sides),
         "weights": str(a.weights),
         "sha256": hashlib.sha256(Path(a.weights).read_bytes()).hexdigest(),
         "ms": round(float(np.median(ms)), 1) if ms else None,
@@ -214,6 +268,7 @@ def count(a) -> dict:
         "runs": len(runs),
         "ms_a_look": key["ms"],
     }
+    say["ways"] = "45 degrees left and right" if key.get("sides") else "straight ahead"
     say["PASS"] = (
         say["said_closed"] == say["said_open"] == NEED
         and min(say["really_closed"], say["really_open"]) >= RIGHT
@@ -223,7 +278,7 @@ def count(a) -> dict:
     if say["PASS"]:
         print(
             "Passed. Nothing is switched on. Send these numbers to the BOT session; it decides. For its file: "
-            + json.dumps({"pass": True, "sha256": key["sha256"]})
+            + json.dumps({"pass": True, "sha256": key["sha256"], "ways": say["ways"]})
         )
     else:
         print("Not passed: the eyes stay off.")
@@ -236,6 +291,7 @@ def main() -> None:
     p = sub.add_parser("pick")
     p.add_argument("folders", nargs="+")
     p.add_argument("--weights", required=True)
+    p.add_argument("--sides", action="store_true")
     p.add_argument("--seed", type=int, default=1)
     m = sub.add_parser("mark")
     m.add_argument("answers")

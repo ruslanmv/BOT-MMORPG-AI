@@ -1,6 +1,7 @@
 """The check of the way eyes by a person: picked blind, counted by the rule, approves nothing by itself."""
 
 import json
+import random
 import sys
 import types
 from pathlib import Path
@@ -36,6 +37,7 @@ def made(tmp_path, runs=10):
         weights=str(tmp_path / "w.pt"),
         folders=[str(tmp_path / f"run{k}") for k in range(runs)],
         seed=1,
+        sides=False,
     )
     return a, la.pick(a, Eyes())
 
@@ -100,3 +102,53 @@ def test_private_only_and_one_letter_for_each(tmp_path):
         la.private(tmp_path / "public")
     with pytest.raises(SystemExit, match="already"):
         la.pick(a, Eyes())
+
+
+def test_the_sides_are_judged_in_the_picture_after_the_turn(tmp_path):
+    """Dark = she looks north. The eyes see one picture, the person the other one of the same turn."""
+    run = tmp_path / "run"
+    (run / "pictures").mkdir(parents=True)
+    steps = []
+    for k in range(
+        12
+    ):  # every 10 s a turn of 45 degrees to the right on the spot, then she has walked on
+        for t, cam, x in ((0, 0, 0), (1, 0, 0), (4, 45, 1), (5, 45, 1)):
+            steps.append(
+                {
+                    "t": 10 * k + t,
+                    "camera": cam,
+                    "camera_fix": 0,
+                    "at": [9.0 * k + x, 0.0],
+                }
+            )
+        cv2.imwrite(
+            str(run / "pictures" / f"{100 * k:05d}.png"),
+            np.full((90, 160, 3), 50, np.uint8),
+        )
+        cv2.imwrite(
+            str(run / "pictures" / f"{100 * k + 45:05d}.png"),
+            np.full((90, 160, 3), 220, np.uint8),
+        )
+    (run / "steps.jsonl").write_text("\n".join(map(json.dumps, steps)))
+    got = list(la.turned(run, random.Random(1)))
+    assert len(got) >= 6 and {g[2] for g in got} == {45, -45}
+    for im, _, side, show in got:
+        assert (im.mean() < 128) == (side == 45) and (show.mean() < 128) == (
+            side == -45
+        )
+
+
+def test_no_pair_while_she_walks_on(tmp_path):
+    run = tmp_path / "run"
+    (run / "pictures").mkdir(parents=True)
+    steps = [
+        {"t": t, "camera": 45 * (t // 4), "camera_fix": 0, "at": [4.0 * t, 0.0]}
+        for t in range(40)
+    ]
+    for t in range(0, 40, 2):
+        cv2.imwrite(
+            str(run / "pictures" / f"{10 * t:05d}.png"),
+            np.zeros((90, 160, 3), np.uint8),
+        )
+    (run / "steps.jsonl").write_text("\n".join(map(json.dumps, steps)))
+    assert list(la.turned(run, random.Random(1))) == []

@@ -188,6 +188,11 @@ FILE = Path(drive_explore.__file__)
 EYES = {
     "see80x10": (0.8, 0.1, 10.0),
     "see80x5": (0.8, 0.1, 5.0),
+    "ahead80x10": (
+        0.8,
+        0.1,
+        10.0,
+    ),  # the same eyes, but only what they say about the way straight ahead reaches her
     "see80f30x10": (0.8, 0.3, 10.0),
     "see": (1.0, 0.0, 1.0),
     "see5": (1.0, 0.0, 5.0),
@@ -204,13 +209,14 @@ class Told:
 
     checked = True
 
-    def __init__(self, world, finds, false):
+    def __init__(self, world, finds, false, sides=(-45, 0, 45)):
+        self.sides = sides
         self.w, self.finds, self.false, self.said = world, finds, false, {}
         self.dice = np.random.default_rng(1)
 
     def advice(self, _full):
         out = {}
-        for side in (-45, 0, 45):
+        for side in self.sides:
             way = (self.w.cam + side) % 360
             v = np.array([math.sin(math.radians(way)), -math.cos(math.radians(way))])
             near = any(
@@ -273,7 +279,9 @@ def one(job) -> dict:
             leave_corners=name != "plain",
             paths=True,
             room=1,
-            way_eyes=Told(w, *eyes[:2]) if eyes else None,
+            way_eyes=Told(w, *eyes[:2], (0,) if "ahead" in name else (-45, 0, 45))
+            if eyes
+            else None,
         )
         s = d.run(
             a,
