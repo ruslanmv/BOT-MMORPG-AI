@@ -368,7 +368,7 @@ class Scroller:
     def survey(self, most: int = 30, enough: Callable = lambda atlas: False) -> dict:
         """Look at the parts nobody has looked at yet, nearest first, until ``enough`` says stop. Edges of the map are remembered."""
         look, n, found, goal, empty = self.a.look, 0, 0, None, 0
-        held: dict = {}
+        held: dict = {}  # side -> (drags in a row that did not go further, where)
         lost = 0
         # the next place to look from: a little of the old view stays at its edge
         sx, sy = 0.8 * (look.click[2] - look.click[0]), 0.8 * (look.click[3] - look.click[1])  # fmt: skip
@@ -388,7 +388,7 @@ class Scroller:
                         if not self._seen(g, *near):
                             todo.append(g)
                 if not todo:
-                    return {"ok": True, "drags": n, "new": found, "done": True}
+                    return {"ok": True, "drags": n, "new": found, "done": lost == 0, "skipped": lost}  # fmt: skip
                 goal = min(todo, key=lambda g: float(np.hypot(*((g - self.a.at) / look.step))))  # fmt: skip
             want = goal - self.a.at
             r = self.move(want)
@@ -406,22 +406,23 @@ class Scroller:
                 if name in self.a.walls and (self.a.at[k] - self.a.walls[name]) * np.sign(d[k]) > 20:  # fmt: skip
                     del self.a.walls[name]  # she looks beyond it: it was none
                 if asked > 60 and went < 0.4 * asked:
-                    # once can be a drag the game did not take
-                    held[name] = held.get(name, 0) + 1
-                    if held[name] >= 2:
-                        self.a.walls[name] = float(self.a.at[k])
-                        goal[k] = self.a.at[k]
+                    # a game does not take every drag: three in a row that end at the same place
+                    n0, at0 = held.get(name, (0, 0.0))
+                    same = n0 and abs(self.a.at[k] - at0) < 8
+                    held[name] = (n0 + 1 if same else 1, float(self.a.at[k]))
+                    if held[name][0] >= 3:
+                        self.a.walls[name] = goal[k] = float(self.a.at[k])
                 elif asked > 60:
-                    held[name] = 0
+                    held.pop(name, None)
             at = [round(float(q), 1) for q in self.a.at]
             if not self._seen(self.a.at, 0.5 * sx, 0.5 * sy):
                 self.a.looked.append(at)
             near = (np.abs(goal - self.a.at) < (60, 60)).all()
             empty = empty + 1 if np.hypot(*r["went"]) < 15 else 0
-            if near or empty == 3:
+            if near or empty == 4:
                 self.a.looked.append(at if near else [float(q) for q in goal])
                 goal, empty = None, 0
-        return {"ok": True, "drags": n, "new": found, "done": False}
+        return {"ok": True, "drags": n, "new": found, "done": False, "skipped": lost}
 
 
 def fit(pairs, least: float = 60.0) -> dict | None:

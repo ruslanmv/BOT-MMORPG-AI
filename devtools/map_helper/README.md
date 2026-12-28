@@ -7,7 +7,7 @@ Until now the explorer used only what the big map showed when it opened, or drag
 | Step | What it does | Function |
 |---|---|---|
 | 1. Where am I? | compares the open map with the parts kept before; at least four patches of the picture must agree. In many games the map opens on her: then this is also where she stands. Not sure = "don't know", never a guess | `Scroller.open` |
-| 2. Look around, once | drags to parts nobody has looked at, notes checkpoints, finds the map's edges (an edge must hold twice: a game does not take every drag) | `Scroller.survey` |
+| 2. Look around, once | drags to parts nobody has looked at, notes checkpoints, finds the map's edges (three drags in a row must end at the same place: a game does not take every drag) | `Scroller.survey` |
 | 3. Remember | places, kinds, names, kept pictures, in one folder on the PC. A mark not found three times is taken out | `Atlas` |
 | 4. Go there | nearest checkpoint to a goal, or one by its name; scrolls straight to it, checks where it is after every drag, gives back the pixel | `Atlas.nearest`, `named`, `Scroller.bring` |
 | 5. Other maps | from her saved map or the small map to this one and back, with an error: from four or more moments when both places were known | `fit`, `there`, `back` |
@@ -20,7 +20,7 @@ It is for flat maps that are dragged, at one zoom. Not covered: maps that turn, 
 
 ## The rule, written before the test (2026-12-28)
 Made-up maps (`made_up.py`: sea, land, roads, 45 marks, buttons over the map, moving clouds, a drag that is 0.75 to 1.3 times as long as asked, gliding, 4 % of the drags not taken, a finder that misses 5 % and sees a wrong mark now and then).
-Maps 1-40 are practice. **Maps 1001-1080, once.** On each: look at the whole map, save; then ten times: a new run, she stands somewhere else, bring a checkpoint far away onto the screen. It passes if
+Maps 1-56 are practice. **Maps 1001-1080, once.** On each: look at the whole map, save; then ten times: a new run, she stands somewhere else, bring a checkpoint far away onto the screen. It passes if
 1. at least 95 % of the checkpoints are brought, within 12 pixels of where they really are,
 2. **none is at a wrong place** (saying "don't know" is allowed, being wrong is not),
 3. at least 90 % need at most 2 drags more than the shortest way,
@@ -29,3 +29,6 @@ Maps 1-40 are practice. **Maps 1001-1080, once.** On each: look at the whole map
 Made up is not the game. Before it is used there: twenty openings of the real map with a person looking whether the pixel is right, moving only, no jump.
 
     python devtools/map_helper/made_up.py --maps 1-20 --work 3
+
+## Practice (2026-12-28)
+Maps 11-26: 155 of 160 brought, one wrong (a mark seen once by mistake), looking around stopped too early. Maps 27-40, repaired: 140 of 140, none wrong, but three maps with a part missing that were called whole: ignored drags taken for the map's edge. Repaired again; maps 41-56 decide whether the test is played: all four rules must hold there.
