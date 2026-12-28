@@ -191,7 +191,30 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--minutes", type=float, default=30)
 ap.add_argument("--fighter-level", type=int, default=40)
 ap.add_argument("--character", default="Keqing")
+ap.add_argument(
+    "--new-place",
+    action="store_true",
+    help="teleport to a waypoint she has not used first (a cleared area)",
+)
 A = ap.parse_args()
+if A.new_place:  # the area is cleared (Windrise): a waypoint she has not used, quiet places only (places.py), no Stormterror's Lair
+    host.send("screenshot", out=".dev-data/genshin_map/night.png", width=1920)
+    _first = cv2.imread(".dev-data/genshin_map/night.png")
+    _hud = e.Hud(e.Hud.corner(_first))
+
+    def _shot():
+        host.send("screenshot", out=".dev-data/genshin_map/night.png", width=1920)
+        return cv2.imread(".dev-data/genshin_map/night.png")
+
+    _r = tpm.go(host.send, _shot, ICONS, tpm.Areas(".dev-data/game_sessions/memory/area.json"), lambda im: _hud.score(im) >= 0.55, time.sleep, safe=QUIET_OK)  # fmt: skip
+    print("new place:", {k: _r.get(k) for k in ("ok", "why", "walking")}, flush=True)
+    post(
+        "PC -> bot: levelup round from a new waypoint: "
+        + str({k: _r.get(k) for k in ("ok", "why", "walking")})
+    )
+    if not _r.get("walking", True):
+        print("not back on the walking screen after the teleport: stop", flush=True)
+        raise SystemExit(1)
 end_at = time.time() + A.minutes * 60
 for k in range(1, 200):
     if time.time() > end_at:
@@ -327,6 +350,7 @@ for k in range(1, 200):
             "items": True,
             "defend_slot": 1,
             "fighter_level": A.fighter_level,
+            "watch_foes": True,  # the explorer writes down red marks and bars it sees (foes.jsonl); nothing acts on it yet
         }
     )
     rec = None
