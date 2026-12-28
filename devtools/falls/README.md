@@ -34,4 +34,4 @@ Luanti only: how good it is on the game's videos is counted by looking at every 
 1. `videos.py find` (hours of video: in small steps first, watching the temperatures), 2. `videos.py sheet`, look, `videos.py mark ... edge 3 7`, until none is left, 3. `videos.py count`: how she falls, and how often after letting go of a rock,
 4. `lessons.py make`, `sheet`, `drop`: pictures before real edges, 5. `lessons.py check --weights <Luanti cliff eyes>`: do they see the real edges at all? Numbers only.
 What follows depends on step 5 and on how many falls there are: enough of them = train on the PC with whole videos kept apart; few = they are the test, and the training stays with Luanti and other land.
-The finished eyes are handed over as [`edge_eyes/judge.py`](../edge_eyes/judge.py), watching only.
+The finished eyes are handed over as [`edge_eyes/edge_judge.py`](../edge_eyes/edge_judge.py), watching only.
