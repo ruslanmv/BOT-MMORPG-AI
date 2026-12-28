@@ -71,14 +71,23 @@ def find(bgr, bar: Bar = Bar()) -> list:
         if t < max(2, bar.thin * H) or w < bar.short * H or area < bar.full * w * t:
             continue
         usual = t <= bar.thick * H and w <= bar.long * H and w >= bar.wide * t
-        near = t <= bar.near_thick * H and w <= bar.near_long * H and w >= bar.near_wide * t
+        near = (
+            t <= bar.near_thick * H
+            and w <= bar.near_long * H
+            and w >= bar.near_wide * t
+        )
         if usual or near:
             out.append((x / W, y / H, (x + w) / W, (y + t) / H))
     return sorted(out, key=lambda b: b[0] - b[2])
 
 
 def _pictures(folder) -> list:
-    return [f for f in sorted(Path(folder).iterdir()) if f.suffix.lower() in (".png", ".jpg", ".jpeg") and not f.name.startswith("sheet_")]
+    return [
+        f
+        for f in sorted(Path(folder).iterdir())
+        if f.suffix.lower() in (".png", ".jpg", ".jpeg")
+        and not f.name.startswith("sheet_")
+    ]
 
 
 def sheet(folder, columns=3, rows=4) -> list:
@@ -88,8 +97,18 @@ def sheet(folder, columns=3, rows=4) -> list:
         page = np.zeros((rows * 270, columns * 480, 3), np.uint8)
         for i, f in enumerate(files[k : k + columns * rows]):
             y, x = i // columns * 270, i % columns * 480
-            page[y : y + 270, x : x + 480] = cv2.resize(cv2.imread(str(f)), (480, 270), interpolation=cv2.INTER_AREA)
-            cv2.putText(page, str(k + i + 1), (x + 8, y + 262), cv2.FONT_HERSHEY_SIMPLEX, 0.9, (0, 255, 255), 2)
+            page[y : y + 270, x : x + 480] = cv2.resize(
+                cv2.imread(str(f)), (480, 270), interpolation=cv2.INTER_AREA
+            )
+            cv2.putText(
+                page,
+                str(k + i + 1),
+                (x + 8, y + 262),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.9,
+                (0, 255, 255),
+                2,
+            )
         out.append(Path(folder) / f"sheet_{k // (columns * rows) + 1:02d}.png")
         cv2.imwrite(str(out[-1]), page)
     return out
@@ -107,13 +126,17 @@ def sort(folder, bars, unsure, out) -> dict:
     """Copies the pictures into ``bar/`` and ``no-bar/``; the unsure ones into neither."""
     files, bars, unsure = _pictures(folder), _numbers(bars), _numbers(unsure)
     if (bars | unsure) - set(range(1, len(files) + 1)) or bars & unsure:
-        raise SystemExit(f"numbers must be 1-{len(files)}, and none may be both a bar and unsure")
+        raise SystemExit(
+            f"numbers must be 1-{len(files)}, and none may be both a bar and unsure"
+        )
     n = {"bar": 0, "no-bar": 0}
     for i, f in enumerate(files, 1):
         if i not in unsure:
             kind = "bar" if i in bars else "no-bar"
             (Path(out) / kind).mkdir(parents=True, exist_ok=True)
-            shutil.copy2(f, Path(out) / kind / f"{Path(folder).resolve().parent.name}_{f.name}")
+            shutil.copy2(
+                f, Path(out) / kind / f"{Path(folder).resolve().parent.name}_{f.name}"
+            )
             n[kind] += 1
     return n
 
@@ -121,9 +144,24 @@ def sort(folder, bars, unsure, out) -> dict:
 def check(with_bar, without) -> dict:
     """The rule: at least 50 pictures of each kind; a bar found on 80%; a wrong bar on at most 2%."""
 
-    def share(folder):
-        ims = [im for im in (cv2.imread(str(f)) for f in _pictures(folder)) if im is not None]
-        return len(ims), sum(bool(find(im)) for im in ims)
+    def read(folder):
+        for f in _pictures(folder):
+            image = cv2.imread(str(f))
+            if image is not None:
+                yield image
+
+    return check_images(read(with_bar), read(without))
+
+
+def check_images(with_bar, without) -> dict:
+    """Stream full-resolution frames one at a time, including those reviewed in place."""
+
+    def share(images):
+        count = hits = 0
+        for image in images:
+            count += 1
+            hits += bool(find(image))
+        return count, hits
 
     (n, found), (m, wrong) = share(with_bar), share(without)
     good = n >= 50 and m >= 50 and found >= 0.8 * n and wrong <= 0.02 * m
@@ -137,14 +175,30 @@ def main(argv=None) -> int:
     f.add_argument("picture")
     f.add_argument("--settings")
     c = sub.add_parser("check")
-    c.add_argument("--with-bar", required=True, help="pictures a person looked at: a red bar above an enemy is there")
-    c.add_argument("--without", required=True, help="pictures a person looked at: none is there")
-    c.add_argument("--out", default=str(Path(__file__).resolve().parents[2] / ".dev-data" / "enemy_eyes" / "bars_checked.json"))
+    c.add_argument(
+        "--with-bar",
+        required=True,
+        help="pictures a person looked at: a red bar above an enemy is there",
+    )
+    c.add_argument(
+        "--without", required=True, help="pictures a person looked at: none is there"
+    )
+    c.add_argument(
+        "--out",
+        default=str(
+            Path(__file__).resolve().parents[2]
+            / ".dev-data"
+            / "enemy_eyes"
+            / "bars_checked.json"
+        ),
+    )
     o = sub.add_parser("sheet")
     o.add_argument("folder")
     t = sub.add_parser("sort")
     t.add_argument("folder")
-    t.add_argument("--bars", default="", help="numbers from the sheets, for example 3,17-20")
+    t.add_argument(
+        "--bars", default="", help="numbers from the sheets, for example 3,17-20"
+    )
     t.add_argument("--unsure", default="")
     t.add_argument("--out", required=True)
     a = ap.parse_args(argv)

@@ -1,6 +1,6 @@
 {
  "schema": "game-scout.v2",
- "built": "2026-12-28T06:40Z",
+ "built": "2026-12-28T10:48Z",
  "counters": {
   "total_games": 100,
   "available_models": 24,
@@ -39,18 +39,6 @@
  ],
  "active": [],
  "history": [
-  {
-   "time": "2026-12-21T01:41Z",
-   "game_id": "xonotic",
-   "event": "start",
-   "text": "Model factory: which arena (map) screen model from bot matches"
-  },
-  {
-   "time": "2026-12-21T02:04Z",
-   "game_id": "xonotic",
-   "event": "done",
-   "text": "Published autoteach-xonotic-arena as public (Recommended): 64% on 5 new matches, macro-F1 0.63; tutorial pending"
-  },
   {
    "time": "2026-12-21T02:49Z",
    "game_id": "xonotic",
@@ -218,6 +206,18 @@
    "game_id": "genshin-impact",
    "event": "done",
    "text": "Verified the turn correction on eight practice maps. Early road hints found 76 cells against 77 and remain in practice."
+  },
+  {
+   "time": "2026-12-28T10:39Z",
+   "game_id": "genshin-impact",
+   "event": "start",
+   "text": "Speed up private picture reviews and test how to find a gap around walls offline"
+  },
+  {
+   "time": "2026-12-28T10:48Z",
+   "game_id": "genshin-impact",
+   "event": "done",
+   "text": "Added local picture review, bounded video sampling and an offline gap test. No live controls changed."
   }
  ],
  "games": [
@@ -550,7 +550,7 @@
     "verdict": null
    },
    "media": {
-    "status": "CAPTURED",
+    "status": "REPLAY_READY",
     "screenshots": [
      {
       "path": "devtools/next_games/media/StarCraft_II__1.jpg",
@@ -615,11 +615,7 @@
       "match_review": "needs human check: does it show this game?"
      }
     ],
-    "gameplay": [
-     "docs/starcraft2-results/mapview/gameplay/skyfleet-AcropolisLE-terran-hard-s9002-mapview.mp4",
-     "docs/starcraft2-results/mapview/gameplay/skyfleet-ThunderbirdLE-zerg-hard-s9001-mapview.mp4",
-     "docs/starcraft2-results/mapview/gameplay/skyfleet-TritonLE-protoss-hard-s9003-mapview.mp4"
-    ],
+    "gameplay": [],
     "replays": [
      "docs/starcraft2-results/demonstrations/skyfleet-AcropolisLE-terran-hard-s9002.SC2Replay",
      "docs/starcraft2-results/demonstrations/skyfleet-ThunderbirdLE-zerg-hard-s9001.SC2Replay",
@@ -8787,8 +8783,8 @@
     "stage": "PLANNED",
     "current_task": null,
     "active_job": null,
-    "last_activity": "2026-12-28T06:40Z",
-    "latest_milestone": "Verified the turn correction on eight practice maps. Early road hints found 76 cells against 77 and remain in practice.",
+    "last_activity": "2026-12-28T10:48Z",
+    "latest_milestone": "Added local picture review, bounded video sampling and an offline gap test. No live controls changed.",
     "next_action": "terms forbid automation: record/describe only",
     "blockers": []
    },

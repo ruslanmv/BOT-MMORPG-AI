@@ -20,6 +20,43 @@ separates camera alignment from a stronger preference for roads at departure.
 The early preference reached 76 cells against 77 with corrected steering
 alone. Keep it in practice and prioritize return routes and area selection.
 
+## Follow-up to #454 · what Claude Code should prepare now
+
+**Start with item panels.** The [four checks and exact commands](../devtools/meeting_review/QUICK_START.md)
+use the existing PC sessions. Continue with the encounter reviewer while inventorying
+full frames. Both use local pages. Keep the overnight recordings private and intact, with new recording
+paused. Report totals and free space before proposing any archive or cleanup.
+
+The [night log](../devtools/outdoor_map/LIVE.md) shows 75 and 77 new squares in
+five minutes each, a best of 89, and sideways readings of 6–12% from 06:12
+to 06:29 UTC. The PC reports 72% earlier. Camera readings and the #454 count of
+non-W commands are different measures. Keep zero-yield starts in the denominator.
+Summing all 91 logged starts gives 2,770 new squares and 19 zero-yield starts.
+The [night script notes](../devtools/outdoor_map/night/README.md) report 2,658.
+Reconcile run IDs and reporting windows before comparing rates across versions.
+
+- **No new destination.** Separate a rejected panel, no quiet pin in view, a locked
+  destination and a failed arrival. Keep the quiet list after three characters
+  went down following the dangerous arrival. A quiet name still needs a fresh
+  arrival check. A region name alone is insufficient. Stop with a reason when
+  safe routes run out. List missing waypoints by potential new reachable areas
+  for the owner to consider. Map panning is already optional and requires
+  a separate local approval of helper v5. This review grants no approval.
+- **Rocks and ledges.** A successful recovery can hide repeated climbs. Count
+  climbs per minute, time lost and damage around each detach. The first
+  [cliff evaluation](../devtools/edge_eyes/README.md) failed at 10.1% false
+  alarms against 10%. Preserve the result and used worlds. The
+  [offline gap proposal](../devtools/outdoor_obstacles/CORRIDOR.md) looks for
+  evidence on both flanks of a possible exit. Compare alternative paths in the
+  [two-map experiment](../devtools/outdoor_map/checks/DUAL_MAP.md) after confirming
+  scale and position. None of these checks can certify height or depth.
+- **Keep prior failures visible.** Faster rock recovery, the replacement bar
+  reader, wider rock memory and earlier area exits lack evidence for enabling
+  them. Keep the Treasure Compass, combat, pickups and chest actions off during
+  this review. Prepare the existing demo recorder only if suitable aligned
+  footage is missing and storage has been resolved. No depth download or cloud
+  processing is needed for this work.
+
 ## Recommended order
 
 | Priority | Work | Evidence to collect before expansion |
