@@ -246,6 +246,10 @@ def main(argv=None) -> int:
             if (e.health(shot(tmp), cal) or 0) < 0.5:
                 print("health stays low: stop", flush=True)
                 break
+        if press and press_panels(
+            tmp, kinds, press, seen
+        ):  # auto-loot on every look (the owner: always, in every mode)
+            continue
         target, closer = None, None
         full = shot(tmp)
         seen["looks"] += 1
