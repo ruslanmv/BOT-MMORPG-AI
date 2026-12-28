@@ -24,6 +24,9 @@ alternating between 359 and 1 degrees, six independent choices switched sides
 five times. Reusing the scan switched sides zero times. A new veto still forced
 a change. These are designed test cases. They cannot establish fewer climbs.
 
+See the [large map and minimap comparison](../outdoor_map/checks/DUAL_MAP.md) for a
+second offline check that compares this bearing with candidate routes.
+
 ## Use on private development footage
 
 Feed only aligned frames from the same map and layer. Supply a corrected camera

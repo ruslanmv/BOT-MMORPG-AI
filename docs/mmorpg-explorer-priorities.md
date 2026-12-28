@@ -47,7 +47,9 @@ Reconcile run IDs and reporting windows before comparing rates across versions.
   [cliff evaluation](../devtools/edge_eyes/README.md) failed at 10.1% false
   alarms against 10%. Preserve the result and used worlds. The
   [offline gap proposal](../devtools/outdoor_obstacles/CORRIDOR.md) looks for
-  evidence on both flanks of a possible exit. It cannot certify height or depth.
+  evidence on both flanks of a possible exit. Compare alternative paths in the
+  [two-map experiment](../devtools/outdoor_map/checks/DUAL_MAP.md) after confirming
+  scale and position. None of these checks can certify height or depth.
 - **Keep prior failures visible.** Faster rock recovery, the replacement bar
   reader, wider rock memory and earlier area exits lack evidence for enabling
   them. Keep the Treasure Compass, combat, pickups and chest actions off during

@@ -68,6 +68,8 @@ Use the [offline wall replay design](../outdoor_obstacles/CORRIDOR.md) with the 
 
 If aligned development footage is missing, prepare the existing demonstration recorder after resolving storage. Three or four short, consented walks showing left and right detours, dead ends and returning to the route are more useful than another long unattended recording. Defer any depth model and cloud image processing. Neither is required to run the synthetic test. Relative depth needs calibration and cannot certify a safe drop.
 
+**Use the large map and minimap together.** Compare candidate routes on a zoomed map, confirm position on the minimap and check the next opening in the forward view. The [two-map replay](../outdoor_map/checks/DUAL_MAP.md) explains the Springvale example and how to verify the alignment. Map art alone cannot identify a cliff.
+
 ## What to report
 
 Return only counts and versions. Include exclusions, category totals, errors, false actions, unresolved encounters, proposed fights, hazard vetoes and side switches. State explicitly which checks remain incomplete. Keep private media, hashes, local paths and map coordinates on the PC.
