@@ -169,3 +169,35 @@ def test_the_bars_of_the_first_night():
     assert not healthbar.find(frame((1050, 416, 60, 5), (500, 30, 90, 6), (520, 660, 90, 5)))  # fmt: skip
     # fire and markers on the ground, a red cloth, a red roof
     assert not healthbar.find(frame((528, 402, 12, 10), (363, 503, 9, 6), (300, 300, 70, 10), (100, 200, 260, 9), (700, 500, 90, 20)))  # fmt: skip
+
+
+def test_the_report_says_precision_light_and_how_long_before_the_bar():
+    box, on, off = [0.4, 0.4, 0.5, 0.6], (0.45, 0.5, 0.2, 0.9), (0.9, 0.9, 0.1, 0.8)
+
+    def row(series, t, bar=False, light="day", unsure=()):
+        return {"place": "p", "series": series, "t": t, "boxes": [box], "bar": bar, "light": light, "unsure": list(unsure)}  # fmt: skip
+
+    rows = [row("early", 0), row("early", 1), row("early", 3.5, True)]
+    rows += [row("late", 0, light="rain"), row("late", 2, True, "rain")]
+    rows += [row("bar at once", 0, True), row("never a bar", 0, unsure=[[0.85, 0.85, 0.95, 0.95]])]  # fmt: skip
+    answers = [[], [on], [on, off], [], [on], [on], [off]]
+    r = eyes.report(rows, answers)
+    assert (
+        r["precision"] == 0.8
+    )  # 4 on a monster, 1 beside; the unsure one is not judged
+    assert r["before_the_bar_s"] == {"series": 2, "found_before": 1, "median": 1.25}
+    assert r["by_light"]["rain"]["found_share"] == 0.5 and r["by_light"]["day"]["monsters"] == 5  # fmt: skip
+    r = eyes.report([{"place": "p", "boxes": []}], [[]])
+    assert r["precision"] is None and r["before_the_bar_s"]["median"] is None
+    assert list(r["by_light"]) == ["not said"]
+
+
+@pytest.mark.parametrize("found, ok", [(50, True), (39, False)])
+def test_the_report_does_not_change_the_rule(monkeypatch, found, ok):
+    box = [0.4, 0.4, 0.5, 0.6]
+    rows = [{"place": f"p{n % 3}", "series": "a", "t": (n // 3) * 5, "boxes": [box] if n < 50 else []} for n in range(200)]  # fmt: skip
+    turn = iter(range(200))
+    monkeypatch.setattr(eyes, "picture", lambda r: np.zeros((2, 2, 3), np.uint8))
+    monkeypatch.setattr(eyes, "look", lambda *a: [(0.45, 0.5)] if next(turn) < found else [])  # fmt: skip
+    s = eyes.check(None, rows)
+    assert s["enough_to_judge"] and s["pass"] is ok and s["report"]["precision"] == 1.0
