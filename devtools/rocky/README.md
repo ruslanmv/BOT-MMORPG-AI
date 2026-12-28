@@ -170,3 +170,12 @@ approved eyes, too: without eyes it was worse than today.
 
 **One test of `test_outdoor_drive.py` fails with the patch**, `test_doubt_about_a_way_prefers_another_one_but_never_forbids`: with every other way "stuck" at 9.0 it wants the doubted way, and a doubt costs 10 now.
 She still never forbids a way (with "stuck" at 12 she takes it). BOT decides: keep 10, the tested number, and set the test to 12, or take 5, which was as good in practice (0.96 against 1.10 recoveries) but was not in the final test.
+
+## Only the way straight ahead: is that enough?
+A person can check in a picture only the way straight ahead (`outdoor_obstacles/looked_at.py`), but the passed test let all three ways steer. **Rule, written 2026-12-28 before any run of it**, on `ultimate`
+bdcbbd0 (with BOT's two additions): one test on lands 1701-1800, never looked at, eyes 80 % found and 10 % false: today, all three ways, only straight ahead (what they say is remembered for place and compass way as before).
+Straight ahead passes when all hold:
+1. at least half of the fewer recoveries that all three ways bring, and the 95 % range of straight - today lies below 0;
+2. not fewer new squares a run than today;
+3. not more runs that end early than today.
+Practice before: lands 1511-1534.
