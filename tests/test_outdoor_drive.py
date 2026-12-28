@@ -848,6 +848,29 @@ def test_no_way_out_of_the_rocks_jumps_away_once(tmp_path, monkeypatch, switch):
         assert not jumps and "could not leave the rocks" in s["stopped"]
 
 
+def test_the_last_way_out_does_not_wait_for_the_minute_between_jumps(
+    tmp_path, monkeypatch
+):
+    """Night of 2026-12-28, 03:06: a jump had failed at 0.6 s, half a minute later she hung on a rock, and the run just ended."""
+    jumps = []
+
+    def go(send, shot, icons, areas, walking, sleep, stuck=False, known=False):
+        jumps.append(stuck)
+        return {"ok": stuck, "why": "x", "walking": True, "area": areas.area}
+
+    monkeypatch.setattr(de.tp, "go", go)
+    mem = tmp_path / "memory" / "main"
+    mem.parent.mkdir()
+    a = de.tp.Areas(mem.parent / "area.json")
+    a.used_up()  # so the run begins with a jump
+    _, s = _run(tmp_path, 1, 60, memory=str(mem), teleport=True, hurt=range(60, 999))
+    assert jumps == [False, True] and "teleported" in s["stopped"]
+    rows = [json.loads(x) for x in next(tmp_path.rglob("not_walking.jsonl")).read_text().splitlines()]  # fmt: skip
+    assert len(rows[-1]["scores"]) == 5 and max(rows[-1]["scores"]) < 0.55 and not rows[-1]["left"]  # fmt: skip
+    assert list(tmp_path.rglob("not_walking_*_corner.png"))
+    assert list(tmp_path.rglob("walking_*_corner.png"))
+
+
 @pytest.mark.parametrize("switch", [True, False])
 def test_an_enemy_that_cannot_be_outrun_means_teleporting_away(tmp_path, monkeypatch, switch):  # fmt: skip
     """First night, 2026-12-28: it followed her for 40 seconds and took more than half of her health."""
@@ -974,6 +997,46 @@ def test_a_used_up_area_is_left_at_the_start_of_the_next_run(tmp_path, monkeypat
     ok[0] = True
     _, s = _run(tmp_path, 1, 15, memory=str(mem), teleport=True)
     assert "teleported to a new area" in s["stopped"] and s["minutes"] < 0.2
+
+
+def test_a_stop_on_the_way_jumps_on_at_once(tmp_path, monkeypatch):
+    """Night of 2026-12-28, 03:39 and 03:42: two hops to a known place, and each time she first walked 90 seconds in old ground."""
+    jumps = []
+
+    def go(send, shot, icons, areas, walking, sleep, stuck=False, known=False):
+        jumps.append(areas.area)
+        return {"ok": True, "why": "teleported", "walking": True, "area": 5}
+
+    monkeypatch.setattr(de.tp, "go", go)
+    mem = tmp_path / "memory" / "main"
+    mem.parent.mkdir()
+    de.tp.Areas(mem.parent / "area.json").moved([300.0, 0.0], on_the_way=True)
+    _, s = _run(tmp_path, 1, 30, memory=str(mem), teleport=True)
+    assert jumps == [1] and s["minutes"] < 0.2
+    assert not s[
+        "area_used_up"
+    ]  # she did not walk there, so it says nothing about the ground
+
+
+def test_a_jump_that_does_not_come_back_leaves_its_last_picture(tmp_path, monkeypatch):
+    """Night of 2026-12-28, 03:47: nobody could say whether the map was open or the game was still loading."""
+    monkeypatch.setattr(de.tp, "go", lambda *a, **k: {"ok": False, "why": "x", "walking": False})  # fmt: skip
+    mem = tmp_path / "memory" / "main"
+    mem.parent.mkdir()
+    de.tp.Areas(mem.parent / "area.json").used_up()
+    _, s = _run(tmp_path, 1, 30, memory=str(mem), teleport=True)
+    assert "the walking screen is not back" in s["stopped"]
+    assert list(tmp_path.rglob("jump_end_*.jpg"))
+
+
+def test_used_up_and_no_way_out_ends_the_run_for_a_statue(tmp_path, monkeypatch):
+    """Night of 2026-12-28, 05:14: five more minutes at Springvale with 0 new squares, though no waypoint led out."""
+    monkeypatch.setattr(de.tp, "go", lambda *a, **k: {"ok": False, "why": de.tp.NO_WAY + " (10 on screen)", "walking": True})  # fmt: skip
+    mem = tmp_path / "memory" / "main"
+    mem.parent.mkdir()
+    de.tp.Areas(mem.parent / "area.json").used_up()
+    w, s = _run(tmp_path, 1, 30, memory=str(mem), teleport=True)
+    assert "a statue is needed" in s["stopped"] and s["minutes"] < 0.2 and w.held == ()
 
 
 @pytest.mark.parametrize("seed", [1, 2, 3])

@@ -252,6 +252,32 @@ Times are UTC. New squares per minute; "climbs" = left a rock (or water, or a fa
 | 02:45 | 5 | 2.8 | 3 | 20 % | 85 % | at Starfell Lake, enemies near the statue; a small hit, walked away in 12 s |
 | 02:49 | 80 | 16.0 | 8 | 5 % | 77 % | full 5 minutes |
 | 02:54 | 48 | 10.7 | 18 | 12 % | 75 % | many rocks, jumped out by itself (area 10) |
+| 02:59 | 42 | 8.4 | 8 | 16 % | 75 % | full 5 minutes, turned away from bars 84 times, no hit |
+| 03:05 | 0 | 0.0 | 1 | 22 % | 75 % | stood in tall bushes, taken for climbing; the jump had to wait for its minute |
+| 03:07 | 62 | 11.3 | 9 | 8 % | 75 % | jumped out of the rocks by itself, back to a known waypoint |
+| 03:13 | 19 | 3.8 | 8 | 11 % | 75 % | full 5 minutes in known ground |
+| 03:19 | 10 | 2.0 | 12 | 13 % | 75 % | the same, no waypoint in reach |
+| 03:25 | 4 | 0.8 | 9 | 16 % | 75 % | the same |
+| 03:30 | 0 | 0.0 | 9 | 17 % | 75 % | the same, still without the way out of 93c2502 |
+| 03:36 | 1 | 0.4 | 5 | 15 % | 75 % | first hop to a known place: landed in area 10 |
+| 03:39 | 3 | 1.3 | 3 | 13 % | 75 % | second hop: area 10 again (two mistakes, fixed in d31e32e) |
+| 03:47 | 2 | 1.2 | 3 | 50 % | 75 % | the walking screen was not back 35 s after the jump; the PC's own jump went on |
+| 03:50 | 73 | 14.6 | 8 | 9 % | 75 % | new area 12, turned away from bars 34 times, no hit; first full run with video |
+| 03:56 | 49 | 11.8 | 9 | 9 % | 73 % | out of the rocks back to area 10 (Springvale), used up |
+| 04:01 | 0 | 0.0 | 8 | 15 % | 72 % | 5 minutes in old ground |
+| 04:10 | 1 | 0.2 | 9 | 13 % | 72 % | the same, first run with the way over several waypoints: none found |
+| 04:16 | 0 | 0.0 | 2 | 15 % | 72 % | the same |
+| 04:21 | 0 | 0.0 | 5 | 16 % | 72 % | the same; 5 jumps tried, 0 worked: refused places, pins without a panel, nothing far enough |
+| 04:27 | 0 | 0.0 | 10 | 13 % | 72 % | the same, on dbb6c6a; then the PC jumped by hand to a "Starfell Valley" waypoint at x = 968 |
+| 04:34 | 7 | - | 0 | - | 71 % | knocked down after 25 seconds (71 % to 54 %), attacker not in the picture; walked away in 20 s |
+| 04:37 | 75 | 15.0 | 6 | 10 % | 99 % | healed at a statue, new area 14, turned away from bars 32 times, no hit |
+| 04:42 | 54 | 11.4 | 5 | 10 % | 99 % | jumped by herself, but back to Springvale (area 10); turned away from bars 33 times, no hit |
+| 04:48 | 0 | 0.0 | 8 | 14 % | 97 % | Springvale again; then the PC jumped to the statue at Windrise (area 15) |
+| 04:57 | 86 | 17.2 | 5 | 8 % | 95 % | Windrise (area 15), best run of the night; turned away from bars 28 times, no hit |
+| 05:03 | 17 | 7.8 | 4 | 15 % | 95 % | attacked, 30 s of walking away did not help, jumped away at 80 % (area 16) |
+| 05:07 | 16 | 8.0 | 5 | 18 % | 80 % | attacked again, jumped away at 72 %, to used-up Springvale |
+| 05:10 | 29 | 12.7 | 6 | 11 % | 72 % | out of the rocks, to Springvale again |
+| 05:14 | 0 | 0.0 | 7 | 16 % | 99 % | Springvale, 5 minutes in old ground |
 
 What each failure changed the same night (branch `fix/teleport-out-of-rocks`, `host.py` untouched, so no new question from Windows):
 
@@ -274,3 +300,11 @@ What each failure changed the same night (branch `fix/teleport-out-of-rocks`, `h
 - The bar finder on real pictures (looked at one by one on the PC): 17 of 19 found, 0 of 32 wrong. Both misses were the longest bars, one cut in two by the ignored strip on the right; fixed. A new finder that was far better on made-up frames found only 12 of 19 (real bars have a gradient) and is not used.
 - **The biggest loss of the night: 35 of 41 teleport tries failed.** The place check read names of the map behind the half-transparent panel ("Woods", "Windrise" beside "Starfell Lake,Mondstadt") and refused quiet places. Now only the line with the country decides; on all panels the PC kept, the new answer is right.
 - The direction read from the small map was right in 28 of 28 straight walks (real numbers, second session): nothing to change there.
+- "No unlocked waypoint far enough (9 on screen)": everything in reach was used up, 4 runs with 4 to 19 squares. Now a step to the known place nearest to a waypoint the map has shown before; the last way out of the rocks no longer waits a minute.
+- `walking_hud` in steps.jsonl is never below 0.55, because a row is only written after the walking check has passed. Whether the "climbs" are real is open: from 48d7cde on the failed looks leave their scores (`not_walking.jsonl`) and the skill corner.
+- Recording a video of every run (1080p, the graphics card's encoder, to E:) costs nearly nothing: processor 15 %, encoder 12 %, disk under 1 %, and the run with it was one of the best.
+- **Few quiet places in reach is what ends the exploring, not the walking:** at Springvale most panels name only the region or Windwail Highland. Since then: "Starfell Valley" will do within 150 px of a quiet place (dbb6c6a), and with no way at all the best known area gets another look (16d5848). The real answer is a map that can be moved (needs a new helper version).
+- **Why she could not leave Springvale (6 runs, 1 new square):** the program clicked nothing right of x = 940 and nothing further than 420 px, because "the panel covers it". The panel opens only after the click. Since 04a87b8 the whole map can be clicked.
+- "Starfell Valley" (only the region's name) was tried once and cost 18 % health at once: out again (30f0ad5).
+- **Her real map from 04:56:** all 8 clickable waypoints around Springvale are refused by name, so only a statue leads out. And 7 of 15 remembered pins there do not exist (noted when the position was off); they are now forgotten after three looks without them (17e2776). The first guess, places noted beside their waypoint, was true for one place only.
+- **Fleeing chose the closest known place, also when it was used up** (twice Springvale): since d7c32b8 one with new ground left comes first, and in a used-up area without a way out the run ends at once and asks for a statue.

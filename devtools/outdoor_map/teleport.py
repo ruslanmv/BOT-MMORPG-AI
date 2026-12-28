@@ -25,7 +25,7 @@ import numpy as np
 PLAYER = (640.0, 360.0)  # the map opens centred on the character
 NEAR, FAR = (
     80.0,
-    420.0,
+    620.0,
 )  # big-map pixels (1280 wide) from the character: not the same place, still on screen
 SCREEN = (1280, 720)
 TRIES = 3  # waypoints looked at before giving up
@@ -110,6 +110,12 @@ def find_waypoints(img, icons, thr=0.7) -> list:
 SAME_PX = 12.0  # two pins closer than this are the same one: the map opens centred on her, and she has walked since
 
 
+def on_map(x, y, spare: float = 0.0) -> bool:
+    """A place on the open map where a click meets a pin and none of the buttons at the edges. The panel on the right opens only after
+    the click, so pins there can be clicked too (the PC did it by hand on 2026-12-28; until then everything right of 940 was left out)."""
+    return 60 + spare < x <= 1200 - spare and 60 + spare <= y <= 660 - spare
+
+
 def pick(points, world, places, near=NEAR, far=FAR, refused=(), known=False):
     """The waypoint that lands furthest from every place explored (``places``, big-map pixels in the world frame), not too
     close to the character and still well on screen. ``refused``: pins looked at before that were no quiet place. ``known``: fleeing, so the other
@@ -118,9 +124,7 @@ def pick(points, world, places, near=NEAR, far=FAR, refused=(), known=False):
     for x, y in points:
         off = np.array([x - PLAYER[0], y - PLAYER[1]])
         d = float(np.hypot(*off))
-        if (
-            not near <= d <= far or x > 940
-        ):  # the right side is covered by the panel once it opens
+        if not near <= d <= far or not on_map(x, y):
             continue
         land = np.asarray(world, float) + off
         if any(np.hypot(*(land - np.asarray(q, float))) < SAME_PX for q in refused):
@@ -137,7 +141,22 @@ def pick(points, world, places, near=NEAR, far=FAR, refused=(), known=False):
     return best[1], best[2]
 
 
-RULE = 2  # of the check that refuses a waypoint
+def _near(q, places, within) -> bool:
+    return any(np.hypot(*np.subtract(q, p)) < within for p in places)
+
+
+BESIDE_PX = 150.0  # so close to a place whose own name was quiet, a panel that names only the region will do
+AGAIN = 3  # so often a waypoint may be the goal of a way in vain (not found on the picture, not where it was thought)
+
+
+def clickable(frm, to, spare: float = 0.0) -> bool:
+    """Can ``to`` be clicked on the map that opens at ``frm``? ``spare``: she walks a little before the next jump."""
+    x, y = np.subtract(to, frm) + PLAYER
+    d = float(np.hypot(*np.subtract(to, frm)))
+    return on_map(x, y, spare) and NEAR + spare <= d <= FAR - spare  # fmt: skip
+
+
+RULE = 3  # of the check that refuses a waypoint
 
 
 class Areas:
@@ -153,6 +172,20 @@ class Areas:
         old = list(range(len(self.places))) if len(self.places) == self.area + 1 else [None] * (len(self.places) - 1) + [self.area]  # fmt: skip
         self.numbers = d.get("numbers", old)
         self.pins = d.get("pins", [])  # every waypoint seen so far
+        self.hopped = d.get("stepped", [])  # far waypoints she has gone towards once
+        # new squares a minute of the last run in each area
+        self.yields = {int(k): v for k, v in d.get("yields", {}).items()}
+        self.missed = dict(
+            d.get("missed", {})
+        )  # remembered pin -> looks in a row without it
+        # landed there, and its own name was on the quiet list; older files: every waypoint she was allowed to use
+        self.quiet = d.get("quiet", [list(p) for p in self.places[1:]])
+        self.later = d.get(
+            "later", []
+        )  # only the region was named and no quiet place is near yet
+        self.on_the_way = d.get(
+            "on_the_way", False
+        )  # landed only to jump on from there
         self.done = d.get("done", [])  # areas that are used up
         self.top = max([self.area] + [n for n in self.numbers if n is not None])
         # refused before the name check could tell the panel from the map behind it (2026-12-28): asked again
@@ -162,8 +195,9 @@ class Areas:
         """The memory path of the current area: the first area keeps the old name."""
         return str(base) if self.area == 0 else f"{base}-area{self.area}"
 
-    def moved(self, land) -> None:
+    def moved(self, land, on_the_way=False) -> None:
         """Landed there. Back at a known waypoint its old memory is used again, so old ground is not counted as new."""
+        self.on_the_way = on_the_way
         self.world = [float(land[0]), float(land[1])]
         gaps = [(float(np.hypot(*np.subtract(p, self.world))), n) for p, n in zip(self.places[1:], self.numbers[1:]) if n]  # fmt: skip
         if gaps and min(gaps)[0] < SAME_PX:
@@ -196,8 +230,41 @@ class Areas:
         for q in now + shift:
             if not len(seen) or np.hypot(*(seen - q).T).min() >= near:
                 self.pins.append([round(float(v), 1) for v in q])
+        if best:
+            self.forget(now + shift)
+            self.settle()
         self._keep()
         return best
+
+    def forget(self, seen) -> None:
+        """Pins that should be on this map but were not found three looks in a row are no pins: noted when ``world`` was off (her real
+        map on 2026-12-28: 7 of the 15 around Springvale). The route planning would aim at them."""
+        seen = np.asarray(seen, float).reshape(-1, 2)
+        keep = []
+        for q in self.pins:
+            key, off = f"{q[0]},{q[1]}", np.subtract(q, self.world)
+            if np.hypot(*(seen - q).T).min() < SAME_PX:
+                self.missed.pop(key, None)
+            elif on_map(*(off + PLAYER), 25.0) and np.hypot(*off) > NEAR:
+                self.missed[key] = self.missed.get(key, 0) + 1
+                if self.missed[key] >= 3:
+                    del self.missed[key]
+                    continue
+            keep.append(q)
+        self.pins = keep
+
+    def settle(self, reach=60.0) -> None:
+        """Places noted beside their waypoint go onto it. A jump by hand is noted without looking at the map first, so it is off by
+        as much as she had walked (night of 2026-12-28: known waypoints were not recognised, and there was no way out)."""
+        pins = np.asarray(self.pins, float).reshape(-1, 2)
+        for name in ("places", "quiet"):
+            for i, p in enumerate(getattr(self, name)):
+                if name == "places" and i == 0:
+                    continue  # where she stood at the very start, no waypoint
+                gap = np.hypot(*(pins - np.asarray(p, float)).T)
+                # only when there is no doubt which one it was
+                if SAME_PX <= gap.min() < reach and (gap < 1.5 * reach).sum() == 1:
+                    getattr(self, name)[i] = [float(v) for v in pins[gap.argmin()]]
 
     def used_up(self) -> None:
         self.done = sorted({*self.done, self.area})
@@ -207,13 +274,82 @@ class Areas:
         """Waypoints she knows in areas that are not used up."""
         return [p for p, n in zip(self.places[1:], self.numbers[1:]) if n and n not in self.done and n != self.area]  # fmt: skip
 
+    def once_more(self, points):
+        """Nothing new and no way to anything new: the known place on this map whose last run still brought most, to look there once more
+        (night of 2026-12-28: five runs of 5 minutes with 0 or 1 new squares, because staying was all that was left)."""
+        # only where the last run brought more than the one here
+        best = (self.yields.get(self.area, 5.0), None)
+        for p in points:
+            land = np.subtract(p, PLAYER) + self.world
+            if not clickable(self.world, land) or _near(land, self.no(), SAME_PX):
+                continue
+            here = [n for q, n in zip(self.places[1:], self.numbers[1:]) if n and n != self.area and np.hypot(*(land - q)) < SAME_PX]  # fmt: skip
+            if here:
+                y = self.yields.get(here[0], 5.0)
+                if y > best[0]:
+                    best = (y, (p, land))
+        return best[1]
+
+    def brought(self, per_minute) -> None:
+        self.yields[self.area] = round(float(per_minute), 1)
+        self._keep()
+
+    def look_again(self) -> None:
+        self.done = [n for n in self.done if n != self.area]
+        self._keep()
+
+    def step_towards_new(self, points):
+        """The first jump of the shortest way to a waypoint nobody has looked at yet. None when there is no way."""
+        new = [q for q in self.pins if not _near(q, self.places, NEAR) and not _near(q, self.no(), SAME_PX)]  # fmt: skip
+
+        def tried(q) -> int:
+            return sum(np.hypot(*np.subtract(q, h)) < SAME_PX for h in self.hopped)
+
+        new = [q for q in new if tried(q) < AGAIN]
+        # stepping stones: the waypoints she has been to, and those beside a place she knows (the first place of all is
+        # where she stood at the start, no waypoint; the one beside it is often the only way back to the middle)
+        beside = [q for q in self.pins if _near(q, self.places, NEAR) and not _near(q, self.places[1:], SAME_PX)]  # fmt: skip
+        known = [p for p in self.places[1:] + beside if not _near(p, self.no(), SAME_PX)]  # fmt: skip
+        here = {}  # known places on this map -> their pin
+        for p in points:
+            land = np.subtract(p, PLAYER) + self.world
+            for i, k in enumerate(known):
+                if np.hypot(*(land - k)) < SAME_PX and clickable(self.world, land):
+                    here[i] = (p, land)
+        first, todo = {i: i for i in here}, list(here)
+        while todo and new:
+            i = todo.pop(0)
+            goals = [q for q in new if clickable(known[i], q)]
+            if goals:
+                # the one that stays clickable after a little walking, tried least
+                goal = min(goals, key=lambda q: (tried(q), not clickable(known[i], q, 25.0)))  # fmt: skip
+                self.hopped.append(goal)
+                self._keep()
+                return here[first[i]]
+            for j, k in enumerate(known):
+                if j not in first and clickable(known[i], k):
+                    first[j] = first[i]
+                    todo.append(j)
+        return None
+
+    def near_quiet(self, land) -> bool:
+        return _near(land, self.quiet, BESIDE_PX)
+
+    def no(self) -> list:
+        """Waypoints not to be clicked: refused by name, and those that only become possible with a quiet place beside them."""
+        return self.refused + [q for q in self.later if not self.near_quiet(q)]
+
+    def wait_for(self, land) -> None:
+        self.later = (self.later + [[float(land[0]), float(land[1])]])[-200:]
+        self._keep()
+
     def refuse(self, land) -> None:
         self.refused = (self.refused + [[float(land[0]), float(land[1])]])[-200:]
         self._keep()
 
     def _keep(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.path.write_text(json.dumps({"area": self.area, "world": self.world, "places": self.places, "refused": self.refused, "numbers": self.numbers, "rule": RULE, "pins": self.pins, "done": self.done}))  # fmt: skip
+        self.path.write_text(json.dumps({"area": self.area, "world": self.world, "places": self.places, "refused": self.refused, "numbers": self.numbers, "rule": RULE, "pins": self.pins, "done": self.done, "stepped": self.hopped, "on_the_way": self.on_the_way, "quiet": self.quiet, "yields": self.yields, "later": self.later, "missed": self.missed}))  # fmt: skip
 
 
 def go(
@@ -265,26 +401,28 @@ def go(
     areas.align(pts)
     why = ""
     for n in range(TRIES):
-        choice = pick(
-            pts,
-            areas.world,
-            areas.places,
-            refused=areas.refused,
-            known=known or (stuck and n == TRIES - 1),
-        )
-        if choice is None and stuck and not known:
-            # among rocks, and nothing new is left: a place she knows is better than staying here
-            choice = pick(pts, areas.world, areas.places, refused=areas.refused, known=True)  # fmt: skip
-        if choice is None and not stuck:
-            # nothing new and quiet in reach: back to a known area that still has new ground
-            left = [q for q in pts if any(np.hypot(*(np.subtract(q, PLAYER) + areas.world - np.asarray(p))) < SAME_PX for p in areas.open_places())]  # fmt: skip
-            choice = pick(left, areas.world, areas.places, refused=areas.refused, known=True)  # fmt: skip
+        step = again = False
+        to_known = known or (stuck and n == TRIES - 1)
+        left = [q for q in pts if any(np.hypot(*(np.subtract(q, PLAYER) + areas.world - np.asarray(p))) < SAME_PX for p in areas.open_places())]  # fmt: skip
+        # fleeing or out of rocks: a known place that is not used up first (05:09 and 05:13 the same night: the closest one was)
+        choice = pick(left, areas.world, areas.places, refused=areas.no(), known=True) if to_known else None  # fmt: skip
         if choice is None:
-            return back(
-                f"no unlocked waypoint far enough from the explored places ({len(pts)} on screen)"
-                if not n
-                else why
-            )
+            choice = pick(pts, areas.world, areas.places, refused=areas.no(), known=to_known)  # fmt: skip
+        if choice is None and not known:
+            # nothing new and quiet in reach: back to a known area that still has new ground, or on towards a waypoint further away
+            choice = pick(left, areas.world, areas.places, refused=areas.no(), known=True)  # fmt: skip
+            if choice is None:
+                choice = areas.step_towards_new(pts)
+                step = choice is not None
+            if choice is None:
+                choice = areas.once_more(pts)
+                again = choice is not None
+            if choice is None and stuck:
+                # among rocks a used-up place is still better than staying here (04:00 the same night: it came first, and
+                # the next run walked 5 minutes in old ground)
+                choice = pick(pts, areas.world, areas.places, refused=areas.no(), known=True)  # fmt: skip
+        if choice is None:
+            return back(f"{NO_WAY} ({len(pts)} on screen)" if not n else why)
         (x, y), land = choice
         r = send("click", x=float(x), y=float(y) - 2, image_width=1280, why="teleport: choose a waypoint in a new area")  # fmt: skip
         sleep(1.5)
@@ -292,11 +430,15 @@ def go(
             return back("the helper refused the click")
         panel = shot()
         opened = panel_open(panel, icons)
-        if opened and (safe is None or safe(panel)):
+        said = safe is None or (safe(panel) if opened else False)
+        if opened and (said is True or (said == "near" and areas.near_quiet(land))):
             break
         # another kind of pin, or a list of pins that lie close together (night run, 2026-12-28): the next one
         why = "no waypoint in a place known to be quiet" if opened else "the clicked pin did not open a Teleport Waypoint panel"  # fmt: skip
-        areas.refuse(land)
+        if opened and said == "near":
+            areas.wait_for(land)
+        else:
+            areas.refuse(land)
         pts = [q for q in pts if q != (x, y)]
         if not send("key", name="escape", why="teleport: not this pin, close the panel").get("ok"):  # fmt: skip
             return back("the helper refused to close the panel")
@@ -307,19 +449,58 @@ def go(
         return back(why)
     if not send("key", name="f", why="teleport: press Teleport").get("ok"):
         return back("the helper refused to press Teleport")
-    t = 0.0
+    t, still = 0.0, 0
     sleep(5.0)
-    while t < wait_s:
-        if walking(shot()):
-            areas.moved(land)
+    # loading: nothing is pressed. After ``wait_s`` as long again (at least 30 s), it may only be slow
+    while t < wait_s + max(30.0, wait_s):
+        seen = shot()
+        if walking(seen):
+            if said is True and safe is not None:
+                areas.quiet.append([float(land[0]), float(land[1])])
+            areas.moved(land, on_the_way=step)
+            if again:
+                areas.look_again()
             return {
                 "ok": True,
                 "why": "teleported",
                 "walking": True,
                 "pin": [round(x), round(y)],
+                "on_the_way": step,
                 "area": areas.area,
             }
+        # the panel or the map seen again and again: Teleport was not taken, so she is where she was
+        still = still + 1 if panel_open(seen, icons) or map_open(seen, icons) else 0
+        if still >= STILL:
+            return _close(send, shot, icons, walking, sleep)
         sleep(1.0)
         t += 1.0
-    why = "the walking screen did not come back after the jump"
+    why = "the walking screen did not come back after the jump: no map and no panel either, nothing was pressed"
     return {"ok": False, "why": why, "walking": False}
+
+
+NO_WAY = "no unlocked waypoint far enough from the explored places"
+STILL = 5  # looks in a row, a second apart, that show the map or its panel after Teleport was pressed
+
+
+def _close(send, shot, icons, walking, sleep) -> dict:
+    """Teleport was pressed, but the map or the panel stayed. Escape only while one of them is seen, once for each (panel, then
+    map), and after each a look for 4 seconds: a second Escape on a map that is just closing would open the game's menu."""
+    why = "Teleport was pressed, but the map stayed open"
+    for name, there in (("panel", panel_open), ("map", map_open)):
+        if not there(shot(), icons):
+            continue
+        if name == "panel":
+            why = "Teleport was pressed, but the panel stayed open"
+        if not send("key", name="escape", why=f"teleport: not taken, close the {name}").get("ok"):  # fmt: skip
+            return {"ok": False, "why": f"{why}; the helper refused to close it", "walking": False}  # fmt: skip
+        for _ in range(10):
+            sleep(0.4)
+            seen = shot()
+            if walking(seen):
+                return {"ok": False, "why": f"{why}; closed again", "walking": True}
+            if name == "panel" and map_open(seen, icons) and not panel_open(seen, icons):  # fmt: skip
+                sleep(
+                    2.0
+                )  # the Escape may have closed both: then the map is only fading
+                break
+    return {"ok": False, "why": f"{why}, and could not be closed", "walking": bool(walking(shot()))}  # fmt: skip
