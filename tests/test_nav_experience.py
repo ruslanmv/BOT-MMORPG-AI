@@ -1,6 +1,8 @@
 """The experience recorder (devtools/nav_data/experience.py): what came of a decision, corrections, privacy, and that it never changes a walk."""
 
 import json
+import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -82,10 +84,31 @@ def test_an_error_ends_the_recorder_and_not_the_walk(tmp_path):
 
 
 def test_a_recorded_walk_is_the_same_walk_and_test_lands_are_refused(tmp_path):
-    import practice_record as practice
-
-    a = practice.walk(1804, seconds=20)
-    b = practice.walk(1804, tmp_path / ".dev-data", seconds=20)
-    assert a["steps"] == b["steps"] and b["experience"]["looks"] >= 10
-    with pytest.raises(ValueError):
-        practice.walk(1901, tmp_path / ".dev-data")
+    # in a Python of its own: other tests load other files that are also called bench.py
+    code = """
+import json, sys
+import practice_record as p
+out = sys.argv[1]
+a, b = p.walk(1804, seconds=20), p.walk(1804, out, seconds=20)
+try:
+    p.walk(1901, out)
+    refused = False
+except ValueError:
+    refused = True
+print(json.dumps([a["steps"] == b["steps"], b["experience"]["looks"], refused]))
+"""
+    r = subprocess.run(
+        [sys.executable, "-c", code, str(tmp_path / ".dev-data")],
+        capture_output=True,
+        text=True,
+        timeout=300,
+        env=os.environ
+        | {
+            "PYTHONPATH": os.pathsep.join(
+                [str(ROOT / "devtools" / "nav_data"), str(ROOT / "src")]
+            )
+        },
+    )
+    assert r.returncode == 0, r.stderr[-2000:]
+    same, looks, refused = json.loads(r.stdout.splitlines()[-1])
+    assert same and looks >= 10 and refused
