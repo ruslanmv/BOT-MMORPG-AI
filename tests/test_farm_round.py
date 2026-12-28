@@ -140,3 +140,16 @@ def test_the_farming_mode_keeps_what_the_user_typed():
     c = types.SimpleNamespace(farm=None)
     modes.apply(c, "exploration")
     assert c.farm is None
+
+
+def test_three_bumps_at_one_place_mean_caught_in_a_corner():
+    import memory
+
+    c = memory.Corner()
+    c.hit(0.0, (0, 0))
+    c.hit(2.0, (1, 0))
+    assert not c.caught(2.0, (0, 0))
+    c.hit(4.0, (0, 1))
+    assert c.caught(4.0, (0, 0))
+    assert not c.caught(4.0, (30, 0))  # she got away
+    assert not c.caught(23.0, (0, 0))  # long ago

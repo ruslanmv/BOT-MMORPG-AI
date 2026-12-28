@@ -388,6 +388,22 @@ def edge_score(cov: Coverage, radius: int = 3):
     return score
 
 
+class Corner:
+    """Caught in a corner: three bumps or climbs at one place within 20 seconds. Then she leaves along her own trail instead of
+    trying one way after the other (made-up worlds, 2026-12-28: up to 45 s at one rock, the way she had come was open)."""
+
+    TIMES, WITHIN_S, NEAR_PX = 3, 20.0, 10.0
+
+    def __init__(self):
+        self.hits = []
+
+    def hit(self, now: float, pos) -> None:
+        self.hits = [h for h in self.hits if now - h[0] < self.WITHIN_S] + [(now, np.array(pos, float))]  # fmt: skip
+
+    def caught(self, now: float, pos) -> bool:
+        return sum(now - t < self.WITHIN_S and np.linalg.norm(p - pos) < self.NEAR_PX for t, p in self.hits) >= self.TIMES  # fmt: skip
+
+
 class WayOut:
     """Follows one route out of a boxed-in place, point by point, and gives it up when it does not get on."""
 

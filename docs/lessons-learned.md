@@ -453,3 +453,10 @@ helps shows only when she listens, with and without, from the same start. So: pl
   near thing), never turns straight back, and cuts corners into rocks. Test a part again inside the whole.
 - **Two guesses at the cause changed nothing; printing the reason for each refusal showed it in one run.** Print first.
 - One list for "wall" and "she fell here" was too coarse: one may be walked along, the other never. Say which is which when it is written down.
+
+## She knew the wall and walked into it again (corners, 2026-12-28)
+Made-up lands with seven long walls of rock, four minutes each. About 4 of 10 hits were at a place and in a direction already known as a wall.
+- **Not helpful:** joining nearby walls into one mountain side (367 new squares against 379, 149 hits against 137), and forgetting a bad direction 12 pixels on (278 against 379).
+- **Helpful:** three bumps or climbs at one place in 20 s, then out along her own trail, and the path that led there is dropped. Twelve new lands, played once: 643 new squares against
+  590, 137 hits against 194; better in 6, worse in 1, the same in 5 ([numbers](outdoor-corner-results/worlds-511-522.jsonl), `outdoor_map/checks/corner_compare.py`). Practice only.
+- It does not see a mountain before she touches it. That needs a goal from the big map or eyes that passed their check.
