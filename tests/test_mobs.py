@@ -19,7 +19,7 @@ BRACKET = np.array(
 SQUARE = np.array([[2, -5], [13, -5], [10, 4], [-1, 4]])
 
 
-def picture(ways=(), size=(1280, 720)):
+def picture(ways=(), size=(1280, 720), far=0.472):
     w, h = size
     r = np.random.default_rng(1)
     im = r.integers(60, 150, (h, w, 3)).astype(np.uint8)
@@ -27,8 +27,8 @@ def picture(ways=(), size=(1280, 720)):
     for deg in ways:
         a = math.radians(deg)
         at = (
-            ring.x * w + 0.25 * h * math.sin(a),
-            ring.y * h - 0.25 * h * math.cos(a) * ring.flat,
+            ring.x * w + far * h * math.sin(a),
+            ring.y * h - far * h * math.cos(a) * ring.flat,
         )
         for part in (BRACKET, SQUARE):
             cv2.fillPoly(im, [np.round(part * k + at).astype(np.int32)], RED)
@@ -40,6 +40,18 @@ def picture(ways=(), size=(1280, 720)):
 def test_finds_the_mark_and_where_it_points(way, size):
     (found,) = mobs.find(picture([way], size))
     assert mobs.apart(found[0], way) < 6
+
+
+def test_the_marks_measured_in_the_game_lie_on_the_ring():
+    ring = mobs.Ring()
+    for x, y in ((0.279, 0.693), (0.253, 0.62), (0.751, 0.611), (0.313, 0.754), (0.684, 0.757), (0.752, 0.598)):  # fmt: skip
+        far = math.hypot((x - ring.x) * 16 / 9, (y - ring.y) / ring.flat)
+        assert ring.inner < far < ring.outer and abs(far - 0.472) < 0.006
+
+
+def test_a_mark_shape_off_the_ring_is_something_else():
+    assert mobs.find(picture([90], far=0.36)) == []  # fire near her, a pink sleeve
+    assert len(mobs.find(picture([90], far=0.36), mobs.WIDE)) == 1  # for measuring
 
 
 def test_other_red_things_are_not_marks():
