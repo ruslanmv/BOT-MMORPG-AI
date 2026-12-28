@@ -85,6 +85,7 @@ def away(target, pos) -> float:
 
 # First live run, 2026-12-27: 12 degrees a look never caught up with a way that changed every 3.8 s (186 turns, 69% sideways).
 # Now one whole turn, then the way is kept for a while.
+CORNER, CORNER_S = 3, 20.0  # so many bumps at one place within so many seconds: out along the own trail
 TURN_FROM, TURN_MOST, KEEP_WAY_S = 20.0, 135.0, 3.0  # degrees, degrees, seconds
 START_S = 20.0  # lost before this on a new map: begin the map again
 COUNTS_PER_DEGREE = 11.5  # measured in the game: 11.2 over 186 turns, 13.3 once
@@ -293,6 +294,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     )  # what may be pressed; every other panel is only collected
     presses, taken, won, after_fight = [], {}, 0, 0
     way_out, got_out, climb_times = memory.WayOut(), 0, []
+    bumps, corners = [], getattr(a, "leave_corners", True)  # False only to compare in practice worlds
     dead = de.DeadEnd() if getattr(a, "dead_ends", DEAD_ENDS) else None
     closed = (lambda p, q: de.crosses(walls, p, q)) if dead else None
     probe = de.Probe()
@@ -715,10 +717,12 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
             if seen["stuck"] and way is not None:
                 side = round(way / 45) * 45 % 360
                 stuck[side] = stuck.get(side, 0) + 1.5
+                bumps = [b for b in bumps if now - b[0] < CORNER_S] + [(now, pos.copy())]
                 if farm:
                     farm.bump_at = now
             if force or now - last_think >= RETHINK_S:
                 last_think = now
+                in_corner = corners and sum(now - t < CORNER_S and away(at, pos) < 10 for t, at in bumps) >= CORNER
                 # farming: a round to things she met before; whatever keeps her alive or gets her free comes first
                 on_round = False
                 if farm:
@@ -824,11 +828,14 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     target_dist = away(target, pos)
                 else:
                     road["on"] = False
+                if in_corner and road["on"] and not on_round:  # the path led into it: another one, later
+                    road["failed"] = (road["failed"] + [road["end"]])[-12:]
+                    road["on"], road["pause"], target = False, now + 10, None
                 # boxed in, or climbing again and again: leave along the own old trails to the edge of the unknown
                 if (
                     not road["on"]
                     and not probe.active
-                    and (boxed_in or sum(now - c < 60 for c in climb_times) >= 3)
+                    and (boxed_in or in_corner or sum(now - c < 60 for c in climb_times) >= 3)
                 ):
                     way_out.begin(now, pos, history + visited, cov, *((de.worth(cov, walls), de.PER_PX) if dead else ()))  # fmt: skip
                 if way_out.active:
