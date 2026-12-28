@@ -155,6 +155,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     log = a.out / "steps.jsonl"
     stuck, recoveries, ms, given_up = {}, [], [], []
     next_jump, jumps = 0.0, []
+    # an earlier run found hardly anything new here: jump at once, not after another 150 s (once per run)
+    known_used_up = areas is not None and areas.area in areas.done
     # road mode: boxed in with a road on the minimap, follow the road out (2026-12-27)
     road = {
         "on": False,
@@ -651,7 +653,11 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 if (
                     getattr(a, "teleport", False)
                     and areas is not None
-                    and (now - last_new > TELEPORT_AFTER_S or used_up(now, news))
+                    and (
+                        now - last_new > TELEPORT_AFTER_S
+                        or used_up(now, news)
+                        or known_used_up
+                    )
                     and now >= next_jump
                     and mode == sv.EXPLORE  # nobody near
                     and not s.enemies
@@ -660,6 +666,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     and hp >= 0.5
                 ):  # walking found nothing new for minutes: jump to a waypoint in a new area
                     areas.used_up()
+                    known_used_up = False
                     next_jump = now + JUMP_AGAIN_S
                     send("drive", keys=[], seconds=0.1)
                     jump = tp.go(
@@ -864,6 +871,9 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     s["new_squares_per_minute"] = round(
         s["new_squares_this_run"] / max(s["minutes"], 1e-6), 1
     )
+    if areas is not None and s["minutes"] >= USED_UP_S / 60 and s["new_squares_per_minute"] * USED_UP_S / 60 < USED_UP and "teleported" not in why_stop:  # fmt: skip
+        areas.used_up()  # the next run begins with a jump
+    s["area"], s["area_used_up"] = (areas.area, areas.area in areas.done) if areas is not None else (None, None)  # fmt: skip
     return {"stopped": why_stop, "memory": known, "looks": len(ms), **s}
 
 
