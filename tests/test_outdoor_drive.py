@@ -1106,13 +1106,14 @@ def test_hit_in_the_last_seconds_she_does_not_stop_there(tmp_path, monkeypatch, 
     assert np.hypot(*(foe.at - w.pos)) > 4.0 and w.t < 7 + de.LATE_S + 45
 
 
-def test_health_lost_without_an_enemy_closes_that_way_for_later_runs_too(tmp_path, monkeypatch):  # fmt: skip
-    """The owner, 2026-12-28: never fall to death. Whoever fell once at a place does not walk off there again."""
+@pytest.mark.parametrize("after", [(1.0, 0.8), (1.0, 0.15), (0.6, 1.0)])
+def test_health_lost_without_an_enemy_closes_that_way_for_later_runs_too(tmp_path, monkeypatch, after):  # fmt: skip
+    """The owner, 2026-12-28: never fall to death. Whoever fell once at a place does not walk off there again. A small fall, a
+    deep one (the first low picture already lets go of the keys), and one that defeats her: the game puts the next character in."""
 
     class Fall(Hunted):
         def tick(self):
-            if self.w.t > 6.0:
-                self.hp = 0.8
+            self.hp = after[self.w.t > 6.0]
 
         def bars(self):
             return []
@@ -1122,7 +1123,7 @@ def test_health_lost_without_an_enemy_closes_that_way_for_later_runs_too(tmp_pat
     mem.parent.mkdir()
     w, _, s = _hunted(tmp_path, monkeypatch, 2, more={"memory": str(mem)})
     (d,) = s["lost_health_unseen"]
-    assert "health went down" in s["stopped"] and w.held == ()
+    assert w.held == () and ("switched" in s["stopped"]) == (after[1] > after[0])
     walls = de.detect.Blocked()
     de.ex.open_map(str(mem), de.rg.look(w.crop(None)), de.memory.Coverage(), walls)
     assert d["way"] in walls.near(np.array(d["pos"]))

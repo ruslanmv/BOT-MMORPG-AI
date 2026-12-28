@@ -190,6 +190,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     view, corrected = memory.View(), 0
     restarts, turned_at, drive_ms = 0, -1e9, []
     kept, kept_since, turns, turned_ok, sideways = None, 0.0, 0, 0, 0
+    walked = None  # when, where and which way she last walked: a bad picture does not wipe it
     dangers = []  # where health was lost without an enemy in sight
     left_alone = []  # what walking away after a hit did
     defend = getattr(a, "defend", 0) or 0  # who fights back when hit; 0: nobody
@@ -204,12 +205,17 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
         low = f"health is low ({hp}), " if hp < HEALTH_FLOOR else ""
         return f"{low}health went down ({before} -> {hp}): an enemy?" + walk_away()
 
+    def remember_danger() -> None:
+        """Health lost and no enemy's bar for 10 seconds: perhaps a fall. The way walked then is closed from there, for later runs
+        too (owner, 2026-12-28: never fall to death). Was it an enemy after all, one way too many is closed, no more."""
+        now = clock() - t_start
+        if walked and now - walked[0] < 5.0 and now - guard.mind.last_enemy > 10.0:
+            _, at, went = walked
+            walls.add(at, went)
+            dangers.append({"pos": [round(float(v), 1) for v in at], "way": went})
+
     def walk_away() -> str:
-        # health lost and no enemy's bar for 10 seconds: perhaps a fall. This way is closed from here, for later runs too (owner,
-        # 2026-12-28: never fall to death). Was it an enemy after all, one way too many is closed, no more.
-        if way is not None and clock() - t_start - guard.mind.last_enemy > 10.0:
-            walls.add(pos, way)
-            dangers.append({"pos": [round(float(v), 1) for v in pos], "way": way})
+        remember_danger()
         r = leave.on_map(ex, rg, stream, cal, send, clock, sleep, loc, cov, visited, walls, compass, hud.score,
                          defend=defend, mine=getattr(a, "level", 0) or 0, reader=reader, book=book, view=view,
                          focus=getattr(a, "focus", False),
@@ -355,6 +361,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     f"the health bar jumped up without healing ({hp0} -> {hp}): the game switched character, "
                     "the one exploring may have fallen"
                 )
+                remember_danger()
                 break
             fell = hp < hp0 - 0.05
             recent = [q for q in recent if now - q[0] <= 15.0] + [(now, hp)]
@@ -877,6 +884,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 turned_ok += 1
                 turned_at, anchor = now, None
                 walk.reset()  # only an actual turn interrupts wall evidence
+            walked = (now, pos.copy(), way) if keys else walked
             non_w += keys != "w"
             sideways += abs((way - read - compass.fix() + 180) % 360 - 180) > 45
             ms.append((clock() - t0) * 1000)
