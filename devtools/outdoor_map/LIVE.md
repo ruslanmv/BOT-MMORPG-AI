@@ -263,6 +263,11 @@ Times are UTC. New squares per minute; "climbs" = left a rock (or water, or a fa
 | 03:39 | 3 | 1.3 | 3 | 13 % | 75 % | second hop: area 10 again (two mistakes, fixed in d31e32e) |
 | 03:47 | 2 | 1.2 | 3 | 50 % | 75 % | the walking screen was not back 35 s after the jump; the PC's own jump went on |
 | 03:50 | 73 | 14.6 | 8 | 9 % | 75 % | new area 12, turned away from bars 34 times, no hit; first full run with video |
+| 03:56 | 49 | 11.8 | 9 | 9 % | 73 % | out of the rocks back to area 10 (Springvale), used up |
+| 04:01 | 0 | 0.0 | 8 | 15 % | 72 % | 5 minutes in old ground |
+| 04:10 | 1 | 0.2 | 9 | 13 % | 72 % | the same, first run with the way over several waypoints: none found |
+| 04:16 | 0 | 0.0 | 2 | 15 % | 72 % | the same |
+| 04:21 | 0 | 0.0 | 5 | 16 % | 72 % | the same; 5 jumps tried, 0 worked: refused places, pins without a panel, nothing far enough |
 
 What each failure changed the same night (branch `fix/teleport-out-of-rocks`, `host.py` untouched, so no new question from Windows):
 
@@ -288,3 +293,4 @@ What each failure changed the same night (branch `fix/teleport-out-of-rocks`, `h
 - "No unlocked waypoint far enough (9 on screen)": everything in reach was used up, 4 runs with 4 to 19 squares. Now a step to the known place nearest to a waypoint the map has shown before; the last way out of the rocks no longer waits a minute.
 - `walking_hud` in steps.jsonl is never below 0.55, because a row is only written after the walking check has passed. Whether the "climbs" are real is open: from 48d7cde on the failed looks leave their scores (`not_walking.jsonl`) and the skill corner.
 - Recording a video of every run (1080p, the graphics card's encoder, to E:) costs nearly nothing: processor 15 %, encoder 12 %, disk under 1 %, and the run with it was one of the best.
+- **Few quiet places in reach is what ends the exploring, not the walking:** at Springvale most panels name only the region or Windwail Highland. Since then: "Starfell Valley" will do within 150 px of a quiet place (dbb6c6a), and with no way at all the best known area gets another look (16d5848). The real answer is a map that can be moved (needs a new helper version).
