@@ -127,3 +127,24 @@ def test_a_fight_never_takes_longer_than_a_minute(monkeypatch, tmp_path):
     f = Fight(monkeypatch, tmp_path, lambda t, n: (1.0, bar(1 - 0.0025 * n)))
     row = f.run()
     assert row["end"].startswith("left") and row["seconds"] < 70
+
+
+def test_a_flower_on_the_way_is_not_a_chest(monkeypatch):
+    picked, seen = iter(["item", None, "chest"]), {"chests": 0, "not_pressed": 0}
+
+    def press(tmp, kinds, allowed, s, *a):
+        k = next(picked)
+        if k:
+            s["picked_" + k] = s.get("picked_" + k, 0) + 1
+        return bool(k)
+
+    monkeypatch.setattr(h, "press_panels", press)
+    monkeypatch.setattr(h, "shot", lambda tmp: np.zeros((720, 1280, 3), np.uint8))
+    monkeypatch.setattr(h.e, "health", lambda full, cal: 1.0)
+    monkeypatch.setattr(h.cm, "find", lambda *a, **k: (640, 200))
+    monkeypatch.setattr(h, "chest_metres", lambda *a: None)
+    monkeypatch.setattr(h, "chest_arrow", lambda *a: None)
+    monkeypatch.setattr(h, "act", lambda *a, **k: None)
+    monkeypatch.setattr(h.time, "sleep", lambda s: None)
+    assert h.to_chest("t", "cal", "icon", {}, {"item", "chest"}, seen)
+    assert seen["chests"] == 1 and seen["picked_item"] == 1
