@@ -230,3 +230,16 @@ Once round in eight steps (2.5 s) was tried first on 16 lands: after a rock only
 
 Passing means: worth offering to the explorer, switched off. It approves no eyes: whether straight ahead alone may steer is the owner's decision.
 **Made up:** the camera turns exactly and at once, eyes err by chance, no enemies come while she looks.
+
+**Played once, 2026-12-28 23:00 UTC: not passed** (`docs/rocky-results/look-test-1.jsonl`, code 180660c). 100 lands, 95 % ranges:
+
+| | recoveries a run | new squares | ended early |
+|---|---|---|---|
+| today | 2.18 | 21.9 | 10 |
+| straight ahead alone | 0.99 (-1.61 to -0.76) | 23.4 (+0.1 to +3.0) | 4 |
+| straight ahead with the short look | 0.87 (-1.74 to -0.91) | 21.9 (-1.3 to +1.4) | 3 |
+| all three ways | 0.86 (-1.75 to -0.91) | 24.0 (+1.0 to +3.4) | 2 |
+
+Points 1, 3 and 4 hold (60 % fewer than today). **Point 2 does not:** -0.12 against straight ahead alone, range -0.37 to +0.11, and it costs 1.5 squares (-2.6 to -0.4). The 40 practice lands had promised a third fewer; that was luck. The short look is not offered.
+**Beside the rule:** straight ahead alone brings here 90 % of the fewer recoveries that all three ways bring (55 % fewer than today), and no less new ground. On 64 practice lands it had been about 40 %. This was not a question of this test, so it is a hint for the owner's decision,
+not a pass. Lands 1701-1800 are used up.
