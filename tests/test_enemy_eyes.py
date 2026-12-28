@@ -150,3 +150,18 @@ def test_it_learns_a_simple_monster_and_a_small_check_never_counts_as_passed(tmp
     assert s["found_share"] >= 0.75 and s["false_pictures"] <= 2
     assert s["pass"] is False and s["enough_to_judge"] is False
     assert (tmp_path / "out" / "eyes.pt").exists()
+
+
+def test_the_bars_of_the_first_night():
+    """Sizes measured live on 2026-12-28 at 1280x720: the long bar of a big enemy close by was missed."""
+
+    def frame(*boxes):
+        im = np.full((720, 1280, 3), (60, 110, 70), np.uint8)
+        for x, y, w, h in boxes:
+            im[y : y + h, x : x + w] = (70, 70, 250)
+        return im
+
+    bars = [(584, 209, 131, 8), (463, 291, 48, 5), (727, 439, 66, 6), (816, 453, 39, 6)]
+    assert len(healthbar.find(frame(*bars))) == 4
+    # fire and markers on the ground, a red cloth, a red roof
+    assert not healthbar.find(frame((528, 402, 12, 10), (363, 503, 9, 6), (300, 300, 70, 10), (100, 200, 200, 9), (700, 500, 90, 20)))  # fmt: skip

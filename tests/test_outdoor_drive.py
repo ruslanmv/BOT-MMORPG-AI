@@ -832,7 +832,7 @@ def test_no_way_out_of_the_rocks_jumps_away_once(tmp_path, monkeypatch, switch):
     """First night run, 2026-12-28: boxed in by rocks from the start, and the next run would begin on the same spot."""
     jumps = []
 
-    def go(send, shot, icons, areas, walking, sleep, stuck=False):
+    def go(send, shot, icons, areas, walking, sleep, stuck=False, known=False):
         jumps.append(stuck)
         areas.moved([-300.0, 250.0])
         return {"ok": True, "why": "teleported", "walking": True, "area": areas.area}
@@ -853,7 +853,7 @@ def test_an_enemy_that_cannot_be_outrun_means_teleporting_away(tmp_path, monkeyp
     """First night, 2026-12-28: it followed her for 40 seconds and took more than half of her health."""
     jumps = []
 
-    def go(send, shot, icons, areas, walking, sleep, stuck=False):
+    def go(send, shot, icons, areas, walking, sleep, stuck=False, known=False):
         jumps.append(stuck)
         return {"ok": True, "why": "teleported", "walking": True, "area": 5}
 
@@ -873,7 +873,7 @@ def test_climbing_again_and_again_means_another_place(tmp_path, monkeypatch, eve
     """First night, 2026-12-28: 17 climbs in 2.6 minutes, each one left, and only 9 new squares."""
     jumps = []
 
-    def go(send, shot, icons, areas, walking, sleep, stuck=False):
+    def go(send, shot, icons, areas, walking, sleep, stuck=False, known=False):
         jumps.append(stuck)
         return {"ok": True, "why": "teleported", "walking": True, "area": 5}
 
@@ -882,7 +882,7 @@ def test_climbing_again_and_again_means_another_place(tmp_path, monkeypatch, eve
     mem.parent.mkdir()
     climbing = {k + i for k in range(10, 4000, every) for i in range(3)}
     w, s = _run(tmp_path, 1, 90, memory=str(mem), teleport=True, hurt=climbing)
-    print("CLIMBS", every, s["recoveries"], s["stopped"])
+    assert 0 < s["climbs"] <= s["recoveries"] == s["climbs"] + s["map_lost_moments"]
     assert bool(jumps) == jumped and w.held == ()
     assert s["stopped"].startswith("teleported to a new area") == jumped
 
@@ -936,7 +936,7 @@ def test_a_trickle_of_new_squares_means_the_area_is_used_up():
 def test_used_up_area_jumps_to_another_one(tmp_path, monkeypatch, limit, jumped):
     jumps = []
 
-    def go(send, shot, icons, areas, walking, sleep, stuck=False):
+    def go(send, shot, icons, areas, walking, sleep, stuck=False, known=False):
         jumps.append(stuck)
         return {"ok": True, "why": "teleported", "walking": True, "area": 5}
 
@@ -948,6 +948,36 @@ def test_used_up_area_jumps_to_another_one(tmp_path, monkeypatch, limit, jumped)
     w, s = _run(tmp_path, 1, 40, memory=str(mem), teleport=True)
     assert jumps == ([False] if jumped else []) and w.held == ()
     assert ("teleported to a new area" in s["stopped"]) == jumped
+
+
+def test_off_a_rock_she_first_goes_back_the_way_she_came(tmp_path, monkeypatch):
+    """30 new rocky pretend worlds, 2026-12-28: 28 % fewer climbs than going towards the nearest road first."""
+    sent, real = [], World.send
+
+    def send(self, action, **k):
+        if "leave the rock" in str(k.get("why")):
+            sent.append(k["why"])
+        return real(self, action, **k)
+
+    monkeypatch.setattr(World, "send", send)
+    asked = []
+    monkeypatch.setattr(de.ex, "escape_way", lambda crop, tried: asked.append(list(tried)) or 90)  # fmt: skip
+    _run(tmp_path, 1, 30, hurt=range(60, 64))
+    assert sent and not asked  # one try was enough, and it needed no road
+
+
+def test_settled_needs_two_walking_looks_and_never_waits_longer():
+    now, looks = [0.0], iter([0, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1])
+    stream = types.SimpleNamespace(latest=lambda: next(looks))
+
+    def sleep(s):
+        now[0] += s
+
+    de.settled(stream, sleep, lambda: now[0], float, 1.0)
+    assert 0.45 < now[0] < 0.55
+    now[0] = 0.0
+    de.settled(types.SimpleNamespace(latest=lambda: 0), sleep, lambda: now[0], float, 1.0)  # fmt: skip
+    assert now[0] <= 1.11
 
 
 @pytest.mark.parametrize("seed", [1, 2, 3])

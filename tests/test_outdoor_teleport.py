@@ -158,7 +158,7 @@ def test_a_place_not_known_as_quiet_is_never_jumped_to(tmp_path, monkeypatch):
     assert not r["ok"] and ("key", "f") not in g.sent and g.state == "walk", r
     assert len({k for act, k in g.sent if act == "click"}) == 3 and areas.area == 0
     answers = iter([False, True])
-    g = _Game()
+    g, areas = _Game(), t.Areas(tmp_path / "b.json")
     r = t.go(g.send, g.shot, ICONS, areas, safe=lambda img: next(answers), **walk)
     assert r["ok"] and [act for act, _ in g.sent].count("click") == 2
     assert g.sent.count(("key", "f")) == 1
@@ -208,3 +208,129 @@ def test_pictures_of_two_areas_never_share_a_place_name(tmp_path):
     assert de.area_name("night", None) == de.area_name("night", mem) == "night-area0"
     t.Areas(tmp_path / "area.json").moved([-340.0, 240.0])
     assert de.area_name("night", str(mem)) == "night-area1"
+
+
+def test_a_refused_pin_is_not_looked_at_again(tmp_path, monkeypatch):
+    """Night of 2026-12-28: the same three far pins were looked at each time, none was quiet, and she never moved on."""
+    _patch(monkeypatch)
+    pins = [(300.0, 600.0), (420.0, 160.0), (800.0, 600.0), (640.0, 640.0), (900.0, 200.0)]  # fmt: skip
+    monkeypatch.setattr(t, "find_waypoints", lambda img, icons: pins)
+    walk = dict(walking=lambda img: img == "walk", sleep=lambda s: None)
+    clicked, path = [], tmp_path / "area.json"
+
+    def one():
+        g, areas = _Game(), t.Areas(path)  # a new run: the file remembers
+        good = lambda img: clicked[-1] == (640.0, 640.0)  # noqa: E731
+
+        def send(action, **k):
+            if action == "click":
+                clicked.append((k["x"], k["y"] + 2))
+            return g.send(action, **k)
+
+        return t.go(send, g.shot, ICONS, areas, safe=good, **walk)
+
+    first, second = one(), one()
+    assert not first["ok"] and second["ok"]
+    assert len(clicked) == len(set(clicked)) <= 5
+    assert t.Areas(path).area == 1 and len(t.Areas(path).refused) == len(clicked) - 1
+
+
+def test_fleeing_goes_back_to_a_place_she_knows():
+    """Night of 2026-12-28: no new quiet waypoint, so she stayed with the enemy. Back to one she has been to is good enough."""
+    here, before = (
+        [0.0, 0.0],
+        [-340.0, 240.0],
+    )  # the pin at (300, 600) is where she was before
+    pts = [(300.0, 600.0), (800.0, 650.0), (650.0, 365.0)]
+    assert t.pick(pts, here, [before, here])[0] == (800.0, 650.0)
+    assert t.pick(pts, here, [before, here], known=True)[0] == (300.0, 600.0)
+    assert t.pick(pts, here, [before, here], known=True, refused=[before])[0] == (800.0, 650.0)  # fmt: skip
+    assert (
+        t.pick(pts[2:], here, [before, here], known=True) is None
+    )  # where she stands now
+
+
+def test_back_at_a_known_waypoint_the_old_memory_is_used_again(tmp_path):
+    p = tmp_path / "area.json"
+    a = t.Areas(p)
+    a.moved([-340.0, 240.0])
+    a.moved([100.0, 200.0])
+    a.moved([-336.0, 243.0])
+    assert a.area == 1 and len(a.places) == 3
+    b = t.Areas(p)
+    assert b.area == 1 and b.memory("main") == "main-area1"
+    b.moved([500.0, 0.0])
+    assert b.area == 3 and t.Areas(p).numbers == [0, 1, 2, 3]
+    # an old file whose places do not fit the area's number: never a wrong memory
+    p.write_text('{"area": 7, "world": [9, 9], "places": [[0, 0], [300, 0], [9, 9]]}')
+    c = t.Areas(p)
+    c.moved([300.0, 0.0])
+    assert c.area == 8
+
+
+def test_among_rocks_a_known_place_is_better_than_staying(tmp_path, monkeypatch):
+    _patch(monkeypatch)
+    walk = dict(walking=lambda img: img == "walk", sleep=lambda s: None)
+    for stuck in (True, False):
+        a = t.Areas(tmp_path / f"{stuck}.json")
+        a.moved([-340.0, 240.0])
+        a.moved([0.0, 0.0])  # the only pin, (300, 600), is where she was before
+        a.done = [1]  # nothing new is left there: only worth it to get out of the rocks
+        r = t.go(_g := _Game().send, _g.__self__.shot, ICONS, a, stuck=stuck, **walk)
+        assert r["ok"] == stuck and a.area == (1 if stuck else 2)
+
+
+def test_among_rocks_the_last_try_goes_to_a_known_place(tmp_path, monkeypatch):
+    _patch(monkeypatch)
+    pins = [(300.0, 600.0), (420.0, 160.0), (800.0, 600.0), (900.0, 200.0), (640.0, 160.0)]  # fmt: skip
+    monkeypatch.setattr(t, "find_waypoints", lambda img, icons: pins)
+    a, g, clicked = t.Areas(tmp_path / "a.json"), _Game(), []
+    a.moved([-340.0, 240.0])
+    a.moved([0.0, 0.0])
+
+    def send(action, **k):
+        if action == "click":
+            clicked.append((k["x"], k["y"] + 2))
+        return g.send(action, **k)
+
+    r = t.go(send, g.shot, ICONS, a, lambda img: img == "walk", lambda s: None, stuck=True, safe=lambda img: clicked[-1] == (300.0, 600.0))  # fmt: skip
+    assert r["ok"] and len(clicked) == t.TRIES and a.area == 1
+
+
+def test_waypoints_tell_how_far_she_has_walked(tmp_path):
+    rng = np.random.default_rng(3)
+    world = rng.uniform(-600, 600, (40, 2))
+
+    def screen(at):
+        p = world - at + t.PLAYER
+        return [tuple(q) for q in p if 60 < q[0] < 1280 and 0 < q[1] < 720]
+
+    a = t.Areas(tmp_path / "a.json")
+    assert a.align(screen([0, 0])) == 0  # the first look: nothing to compare with
+    for at in ([40.0, -25.0], [110.0, 30.0], [60.0, 90.0]):
+        assert a.align(screen(at)[1:] + [(333.0, 333.0)]) >= 3
+        assert np.hypot(*np.subtract(a.world, at)) < 1.0
+    b = t.Areas(tmp_path / "a.json")
+    b.world = [5000.0, 5000.0]  # nothing fits: never a guess
+    assert b.align(screen([0, 0])) == 0 and b.world == [5000.0, 5000.0]
+
+
+def test_a_used_up_area_means_back_to_a_known_one_with_new_ground(tmp_path, monkeypatch):  # fmt: skip
+    """Night of 2026-12-28: no new quiet waypoint in reach, 2.1 new squares a minute, and she could not leave."""
+    _patch(monkeypatch)
+    walk = dict(walking=lambda img: img == "walk", sleep=lambda s: None)
+    a = t.Areas(tmp_path / "a.json")
+    a.moved([-340.0, 240.0])
+    a.moved([0.0, 0.0])
+    a.used_up()
+    g = _Game()
+    r = t.go(g.send, g.shot, ICONS, a, **walk)
+    assert r["ok"] and a.area == 1
+    # both used up: she stays
+    b = t.Areas(tmp_path / "b.json")
+    b.moved([-340.0, 240.0])
+    b.used_up()
+    b.moved([0.0, 0.0])
+    b.used_up()
+    g = _Game()
+    assert not t.go(g.send, g.shot, ICONS, b, **walk)["ok"] and g.state == "walk"

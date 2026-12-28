@@ -231,6 +231,8 @@ class Live:
             if self._attacked(sleep, full_now, wait):  # never stand there and be hit (owner, 2026-12-27)
                 if name != str(back):
                     send("key", name=str(back), why="explore: attacked while healing, back to the walker")
+                    sleep(1.1)  # the game takes no second switch within about a second: once more, for nothing if she is back
+                    send("key", name=str(back), why="explore: attacked while healing, back to the walker (again)")
                     sleep(0.5)
                 self.quiet_since, self.last_heal = now, now - 12.0  # once it is calm again it may try again soon
                 self.count["heals_stopped"] = self.count.get("heals_stopped", 0) + 1
