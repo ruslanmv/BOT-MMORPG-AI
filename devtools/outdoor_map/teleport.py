@@ -429,20 +429,32 @@ def _go(
     2026-12-28: a jump into Stormterror's Lair cost three characters."""
 
     def back(why):
-        # one Escape at a time: once the map is closed, the next one would open the game's menu
-        for _ in range(3):
+        # look first, then press: Escape only while the map is seen, at most three times, and 4 s for the map to close. On a map that
+        # is closing already it would open the game's menu (2026-12-28: a run ended "the walking screen is not back" though she
+        # stood there unhurt). Neither map nor walking for 8 s: something else is open, one Escape.
+        pressed, waited, blind = 0, 9.9, 0.0
+        while True:
             seen = shot()
             if walking(seen):
                 return {"ok": False, "why": why, "walking": True}
-            if stuck and not map_open(seen, icons):
+            if map_open(seen, icons):
+                blind = 0.0
+                press = waited >= 4.0
+                if press and pressed >= 3:
+                    break
+            elif stuck:  # among rocks there is no walking screen to wait for
                 break
-            if not send("key", name="escape", why="teleport: close the map").get("ok"):
-                break
-            # the map closes slowly at times: wait for the walking screen before Escape is pressed again (it would open the menu)
-            for _ in range(10):
-                sleep(0.4)
-                if walking(shot()):
-                    return {"ok": False, "why": why, "walking": True}
+            else:
+                blind += 0.4
+                press = blind >= 8.0 and not pressed
+                if blind >= 8.0 and not press:
+                    break
+            if press:
+                if not send("key", name="escape", why="teleport: close the map").get("ok"):  # fmt: skip
+                    break
+                pressed, waited, blind = pressed + 1, 0.0, 0.0
+            sleep(0.4)
+            waited += 0.4
         return {"ok": False, "why": why, "walking": bool(walking(shot()))}
 
     if any(name not in icons for name in ICONS):

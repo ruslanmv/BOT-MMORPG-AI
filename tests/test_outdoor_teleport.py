@@ -698,3 +698,28 @@ def test_moved_too_far_to_know_where_nothing_is_clicked(tmp_path, monkeypatch):
     r = go(move_map=True)
     assert not any(act == "click" for act, _ in g.sent) or r["ok"] is False
     assert a.her is None and np.allclose(a.world, [0.0, 0.0], atol=1)
+
+
+def test_a_very_slow_map_never_gets_the_menu_on_top(tmp_path, monkeypatch):
+    """2026-12-28: "the walking screen is not back" ended a run, she stood there unhurt."""
+    _patch(monkeypatch)
+    now, closing = [0.0], [None]
+
+    class Slow(_Game):
+        def send(self, action, **k):
+            was = self.state
+            r = super().send(action, **k)
+            if was == "map" and self.state == "walk":
+                self.state, closing[0] = "closing", now[0] + 7.0
+            elif was == "closing" and k.get("name") == "escape":
+                self.state = "menu"
+            return r
+
+        def shot(self):
+            if self.state == "closing" and now[0] >= closing[0]:
+                self.state = "walk"
+            return self.state
+
+    g, areas = Slow(panel=False), t.Areas(tmp_path / "area.json")
+    r = t.go(g.send, g.shot, ICONS, areas, lambda im: im == "walk", lambda s: now.__setitem__(0, now[0] + s))  # fmt: skip
+    assert not r["ok"] and r["walking"] and g.state == "walk"
