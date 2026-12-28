@@ -18,3 +18,4 @@ while it is nearly as good (no swinging), and never cuts a corner. Offline only,
 No final test was started for any of the new candidates. The planner stays here as an experiment: it may be worth another look for ways to a far, chosen place, or where the eyes see further than 4 seconds.
 **Not measured:** D, free space from estimated depth (Depth Anything V2 Small). That model was tried for cliff edges before and brought hardly anything (`edge_eyes/README.md`); it would only be worth it if `incidents.py` says "missed" is the main cause.
 The causes (`known_place` and others) before and after were not counted for these candidates.
+**Corrected 2026-12-28 after a review:** the first step could cut a corner of water; now it never does (or the planner says nothing). The same 24 lands again: the same averages.

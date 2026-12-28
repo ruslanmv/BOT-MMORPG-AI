@@ -69,3 +69,14 @@ def test_begins_again_with_the_explorers_map():
     m.way((0, 0), (0, -50), [(0, 0)] * 5, [((0.0, 0.0), 0.0)], [])
     m.way((0, 0), (0, -50), [(0, 0)], [], [])
     assert not m.closed
+
+
+def test_first_step_never_cuts_a_corner_of_water():
+    wet = {(0, -1), (1, 0)}
+    rg = np.random.default_rng(1)
+    for case in range(200):
+        pos = (0.1, 1.5) if not case else rg.uniform(0, 3, 2)
+        target = (30, -30) if not case else rg.uniform(-40, 40, 2)
+        m = LocalMap()
+        w = m.way(pos, target, [], [], [], water=wet.__contains__)
+        assert w is None or not (m._ray(pos, w, 0.5, 4.0) & wet), (pos, target, w)

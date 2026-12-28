@@ -120,7 +120,11 @@ class LocalMap:
             for dx in (-1, 0, 1):
                 for dy in (-1, 0, 1):
                     n = (c[0] + dx, c[1] + dy)
-                    if n == c or water(n):
+                    if (
+                        n == c
+                        or water(n)
+                        or (dx and dy and (water((n[0], c[1])) or water((c[0], n[1]))))
+                    ):  # no cutting of corners
                         continue
                     nd = d + self.cost(n) * CELL * math.hypot(dx, dy)
                     if nd < best.get(n, math.inf):
@@ -134,7 +138,25 @@ class LocalMap:
             path.append(back[path[-1]])
         path = path[::-1]
         points = [(np.array(c) + 0.5) * CELL for c in path[1:]] or [target]
-        to = points[0]
+
+        def wet(p) -> bool:
+            """Does the straight line there touch water? Looked at every quarter pixel, along the whole degree she will walk."""
+            a = math.radians(
+                round(math.degrees(math.atan2(p[0] - pos[0], -(p[1] - pos[1]))))
+            )
+            d = np.array([math.sin(a), -math.cos(a)])
+            return any(
+                water(c)
+                for c in {
+                    self.cell(pos + d * k)
+                    for k in np.arange(
+                        0, max(4.0, float(np.hypot(*(p - pos)))) + 0.1, 0.25
+                    )
+                }
+                - {start}
+            )
+
+        to = None
         for p in (
             points
         ):  # as far along the way as she can walk straight without cutting a corner
@@ -147,10 +169,17 @@ class LocalMap:
                 1.0,
                 far_on,
             )
-            if not any(
-                water(c) or self.cost(c) >= COST["perhaps"] for c in ray - {start}
+            if not wet(p) and not any(
+                self.cost(c) >= COST["perhaps"] for c in ray - {start}
             ):
                 to = p
+        if (
+            to is None
+        ):  # the first step itself: over a wall or a doubt when there is no better way, over water never
+            if wet(points[0]):
+                self.count["no_way"] += 1
+                return None
+            to = points[0]
         new = round(math.degrees(math.atan2(to[0] - pos[0], -(to[1] - pos[1])))) % 360
         if now_way is not None:
             aim = math.degrees(math.atan2(target[0] - pos[0], -(target[1] - pos[1])))
