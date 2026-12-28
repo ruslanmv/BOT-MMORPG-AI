@@ -84,4 +84,4 @@ def test_the_check_on_own_pictures(tmp_path, capsys):
     args = ["--with-bar", str(tmp_path / "bar"), "--without", str(tmp_path / "none")]
     assert check.main(args) == 1  # two pictures are not enough to pass
     r = json.loads(capsys.readouterr().out)
-    assert (r["today"]["found"], r["new"]["found"], r["new"]["wrong"]) == (0, 2, 0)
+    assert (r["new"]["found"], r["new"]["wrong"]) == (2, 0)

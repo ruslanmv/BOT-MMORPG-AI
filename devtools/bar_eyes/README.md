@@ -52,3 +52,21 @@ through exactly as in the test above.
 Frames 6001-6600 with bars and as many without, made smaller to 720p, once; the baseline is BOT's newest `healthbar.find`. The same limits as above (near 85 / 65 %, far 80 % and no
 group worse than the baseline, wrong bars at most 2 % in each kind); at most **50 ms**, because of the enlarging. The 201 pictures of other games run along, but they have been used.
 Practice (1001-1300): near 95 / 81 %, far 84 / 78 %, wrong 1.3 and 0.7 %, 37 ms.
+
+### Result at 720p: PASSED (2026-12-28, once; `docs/bar-eyes-results/test-2-720p.json`)
+| | Needed | BOT's newest finder | **New finder** |
+|---|---|---|---|
+| Near bars, free (296) / partly covered (116) | 85 / 65 % | 24 / 5 % | **93 / 93 %** |
+| Far bars, free (456) / partly covered (204) | 80 % / not worse | 45 / 21 % | **87 / 72 %** |
+| Pictures with a wrong bar: with bars / empty / other games | 2 % each | 1.8 / 2.5 / 0 % | **1.0 / 0.5 / 0 %** |
+| Milliseconds a picture (95 of 100) | 50 | 9 | **35** |
+
+**Faint bars: no safe rule.** Looked at afterwards, 40 bars of each kind on plain land, 720p. Small solid ones are found now, really faint ones are not:
+
+| Size, how solid | BOT's | New | | Size, how solid | BOT's | New |
+|---|---|---|---|---|---|---|
+| 39 x 6, 100 % | 90 % | 98 % | | 12 x 4, 100 % | 0 % | 85 % |
+| 39 x 6, 65 % | **80 %** | 48 % | | 12 x 4, 65 % | 0 % | 48 % |
+| 39 x 6, 50 % | **42 %** | 8 % | | 12 x 4, 50 % | 0 % | 2 % |
+
+For half-faded bars of middle size BOT's finder is the better one. Using both together was not tested; their wrong bars would add up.
