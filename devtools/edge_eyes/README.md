@@ -54,3 +54,6 @@ true height of the ground, the picture window is then put on the same spot. An e
 - **"Luanti gives a head start":** B is at least 0.03 better than C on that number.
 - Both answers are written down whatever they are, with edges found and false alarms at the limit set on the choosing world. Neither says that it is safe to steer with: for that the rule of layer 1 holds here too.
 - The recorder's logic is tested with a pretend game; it has **not** met the real one yet.
+
+## Frozen for the test (2026-12-28)
+Three nets, 80 training worlds. Choosing worlds: 90 % within 6 metres, 92.6 % within 3 metres, 8 % false alarms; above the 83 % and 92 % asked for before. Weights sha256 `f240f48b1d6a74aef6dcc0df7174f4513fe3be5566991e1640ac67a7d236dc40`, limit 0.4815.
