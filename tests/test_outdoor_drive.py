@@ -866,3 +866,60 @@ def test_an_enemy_that_cannot_be_outrun_means_teleporting_away(tmp_path, monkeyp
     assert jumps == ([True] if switch else [])
     if switch:
         assert "teleported away (area 5)" in s["stopped"] and r["seconds"] < 16
+
+
+@pytest.mark.parametrize("every,jumped", [(16, True), (250, False)])
+def test_climbing_again_and_again_means_another_place(tmp_path, monkeypatch, every, jumped):  # fmt: skip
+    """First night, 2026-12-28: 17 climbs in 2.6 minutes, each one left, and only 9 new squares."""
+    jumps = []
+
+    def go(send, shot, icons, areas, walking, sleep, stuck=False):
+        jumps.append(stuck)
+        return {"ok": True, "why": "teleported", "walking": True, "area": 5}
+
+    monkeypatch.setattr(de.tp, "go", go)
+    mem = tmp_path / "memory" / "main"
+    mem.parent.mkdir()
+    climbing = {k + i for k in range(10, 4000, every) for i in range(3)}
+    w, s = _run(tmp_path, 1, 90, memory=str(mem), teleport=True, hurt=climbing)
+    print("CLIMBS", every, s["recoveries"], s["stopped"])
+    assert bool(jumps) == jumped and w.held == ()
+    assert s["stopped"].startswith("teleported to a new area") == jumped
+
+
+class Resting(Hunted):
+    """Camps that stand still. Counts the moments in which she comes so near that they would notice her."""
+
+    def __init__(self, w, near=7.0, seed=0):
+        super().__init__(w)
+        turn = np.random.default_rng(seed).uniform(0, 2 * np.pi, 40)
+        far = np.random.default_rng(seed + 1).uniform(25, 110, 40)
+        self.camps = w.pos + np.stack([np.cos(turn) * far, np.sin(turn) * far], 1)
+        self.near, self.noticed = near, set()
+
+    def tick(self):
+        far = np.hypot(*(self.camps - self.w.pos).T)
+        self.noticed |= set(np.flatnonzero(far < self.near))
+
+    def bars(self):
+        d = self.camps - self.w.pos
+        turn = (
+            np.degrees(np.arctan2(d[:, 0], -d[:, 1])) - self.w.cam + 180
+        ) % 360 - 180
+        at = 0.5 + turn[(abs(turn) < 38) & (np.hypot(*d.T) < 14)] / 80
+        return [(x - 0.02, 0.3, x + 0.02, 0.31) for x in at]
+
+
+@pytest.mark.parametrize("seed", [1, 2, 3])
+def test_room_for_enemies_means_fewer_notice_her(tmp_path, monkeypatch, seed):
+    """Pretend hours, 2026-12-28: leaving room helps more than every way of running."""
+    seen = {}
+    monkeypatch.setitem(globals(), "Hunted", lambda w: Resting(w, seed=seed))
+    for room in (0, 1):
+        (tmp_path / str(room)).mkdir()
+        w, foe, s = _hunted(tmp_path / str(room), monkeypatch, seed, more={"room": room})  # fmt: skip
+        seen[room] = (len(foe.noticed), s["new_squares"], s["enemies"])
+        assert w.held == ()
+    print("ROOM", seed, seen)
+    assert seen[0][2]["turned_away"] == 0 < seen[1][2]["turned_away"]
+    assert seen[1][0] <= seen[0][0]
