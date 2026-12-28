@@ -67,3 +67,21 @@ def test_own_health_bar_and_empty_pictures():
     im[1000:1010, 700:900] = RED  # own health, at the lower edge
     assert bars.find(soft(im)) == []
     assert bars.find(np.zeros((1080, 1920, 3), np.uint8)) == []
+
+
+def test_the_check_on_own_pictures(tmp_path, capsys):
+    import json
+
+    import check
+
+    for kind in ("bar", "none"):
+        (tmp_path / kind).mkdir()
+        for i in range(2):
+            im = grass()
+            if kind == "bar":
+                im[500:514, 700:850] = RED
+            cv2.imwrite(str(tmp_path / kind / f"{i}.png"), soft(im))
+    args = ["--with-bar", str(tmp_path / "bar"), "--without", str(tmp_path / "none")]
+    assert check.main(args) == 1  # two pictures are not enough to pass
+    r = json.loads(capsys.readouterr().out)
+    assert (r["today"]["found"], r["new"]["found"], r["new"]["wrong"]) == (0, 2, 0)

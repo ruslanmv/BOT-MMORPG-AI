@@ -29,3 +29,16 @@ Practice (frames 1001-1300, used for choosing): near 96 / 81 %, far 90 / 85 %, w
 
 **After a pass, on the PC, before it is switched on:** its own 50 pictures with a bar and 50 without, `healthbar.py check` with this finder, 80 % and 2 % as always. What can be
 different there: the true colour of the bars, a frame or shine on them, red things nobody thought of.
+
+## Result: PASSED (2026-12-28, once; `docs/bar-eyes-results/test-1.json`)
+| | Needed | Today's finder | **New finder** |
+|---|---|---|---|
+| Near bars, free (276) | 85 % | 0 % | **95 %** |
+| Near bars, partly covered (129) | 65 % | 0 % | **90 %** |
+| Far bars, free (512) | 80 % | 55 % | **89 %** |
+| Far bars, partly covered (184) | not worse than today | 19 % | **75 %** |
+| Pictures with a wrong bar: frames with bars / empty / other games | 2 % each | 1.2 / 1.2 / 0 % | **0.3 / 0.3 / 0 %** |
+| Milliseconds a picture (95 of 100) | 40 | 23 | **28** |
+
+Today's 0 % for near bars follows from its limits; the frames were made with exactly such bars, so this is no measure of how often it fails in the game.
+**Next: the PC's own check**, `check.py` (numbers only leave the PC). Until it passes there, `healthbar.find` stays.
