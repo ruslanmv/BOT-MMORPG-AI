@@ -49,6 +49,9 @@ USED_UP_S, USED_UP = (
     150.0,
     20,
 )  # fewer new squares in so many seconds (8 a minute; a fresh area gives 15 to 18): go somewhere else
+JUMP_AGAIN_S = (
+    60.0  # after a teleport that found no place: other pins are looked at next time
+)
 CLIMBS, CLIMBS_S = (
     6,
     90.0,
@@ -151,7 +154,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     pos = visited[-1].copy()
     log = a.out / "steps.jsonl"
     stuck, recoveries, ms, given_up = {}, [], [], []
-    teleport_tried = False
+    next_jump, jumps = 0.0, []
     # road mode: boxed in with a road on the minimap, follow the road out (2026-12-27)
     road = {
         "on": False,
@@ -211,7 +214,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 for k in ("refused", "another character", "health are gone")
             )  # fmt: skip
         ):
-            jump = tp.go(send, stream.latest, tp.load_icons(ICONS), areas, lambda f: hud.score(f) >= 0.55, sleep, stuck=True, **quiet)  # fmt: skip
+            jump = tp.go(send, stream.latest, tp.load_icons(ICONS), areas, lambda f: hud.score(f) >= 0.55, sleep, stuck=True, known=True, **quiet)  # fmt: skip
             r["jump"] = jump
             with log.open("a") as f:
                 f.write(json.dumps({"t": round(clock() - t_start, 1), "teleport": jump, "fled": True}) + "\n")  # fmt: skip
@@ -219,14 +222,15 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
         return said
 
     def jump_from_rocks(now, hp) -> str:
-        """Once a run, with enough health and nobody attacking. Returns why the run ends, or nothing when she stays."""
-        nonlocal teleport_tried
-        if not getattr(a, "teleport", False) or areas is None or teleport_tried:
+        """At most once a minute, with enough health and nobody attacking. Returns why the run ends, or nothing when she stays."""
+        nonlocal next_jump
+        if not getattr(a, "teleport", False) or areas is None or now < next_jump:
             return ""
         if hp is None or hp < 0.5 or now - guard.mind.last_loss <= 10.0:
             return ""
-        teleport_tried = True
+        next_jump = now + JUMP_AGAIN_S
         jump = tp.go(send, stream.latest, tp.load_icons(ICONS), areas, lambda f: hud.score(f) >= 0.55, sleep, stuck=True, **quiet)  # fmt: skip
+        jumps.append(jump["why"])
         with log.open("a") as f:
             f.write(json.dumps({"t": round(now, 1), "teleport": jump, "stuck": True}) + "\n")  # fmt: skip
         if jump["ok"]:
@@ -648,14 +652,15 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     getattr(a, "teleport", False)
                     and areas is not None
                     and (now - last_new > TELEPORT_AFTER_S or used_up(now, news))
-                    and not teleport_tried
+                    and now >= next_jump
                     and mode == sv.EXPLORE  # nobody near
                     and not s.enemies
                     and now - guard.mind.last_loss > 10.0
                     and hp is not None
                     and hp >= 0.5
                 ):  # walking found nothing new for minutes: jump to a waypoint in a new area
-                    teleport_tried = True
+                    areas.used_up()
+                    next_jump = now + JUMP_AGAIN_S
                     send("drive", keys=[], seconds=0.1)
                     jump = tp.go(
                         send,
@@ -666,6 +671,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                         sleep,
                         **quiet,
                     )
+                    jumps.append(jump["why"])
                     with log.open("a") as f:
                         f.write(
                             json.dumps({"t": round(now, 1), "teleport": jump}) + "\n"
@@ -823,6 +829,9 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     s["enemies"] = {"looks": judged, "looks_with_a_bar": with_bar, "turned_away": room_seen}  # fmt: skip
     s["prompts_seen"], s["taken"] = prompts, taken
     s["map_begun_again"] = restarts
+    s["teleport_tries"] = (
+        jumps  # one reason each; pins that were no quiet place are remembered in area.json
+    )
     s["camera"] = {
         "forward": forward,
         "turns": turns,

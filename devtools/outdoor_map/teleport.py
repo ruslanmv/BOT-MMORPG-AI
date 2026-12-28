@@ -107,9 +107,13 @@ def find_waypoints(img, icons, thr=0.7) -> list:
     ]
 
 
-def pick(points, world, places, near=NEAR, far=FAR):
+SAME_PX = 12.0  # two pins closer than this are the same one: the map opens centred on her, and she has walked since
+
+
+def pick(points, world, places, near=NEAR, far=FAR, refused=(), known=False):
     """The waypoint that lands furthest from every place explored (``places``, big-map pixels in the world frame), not too
-    close to the character and still well on screen. None when no waypoint qualifies."""
+    close to the character and still well on screen. ``refused``: pins looked at before that were no quiet place. ``known``: fleeing, so the other
+    way round: the one closest to a place she has been to before, new ground does not matter. None when no waypoint qualifies."""
     best = None
     for x, y in points:
         off = np.array([x - PLAYER[0], y - PLAYER[1]])
@@ -119,13 +123,16 @@ def pick(points, world, places, near=NEAR, far=FAR):
         ):  # the right side is covered by the panel once it opens
             continue
         land = np.asarray(world, float) + off
+        if any(np.hypot(*(land - np.asarray(q, float))) < SAME_PX for q in refused):
+            continue
         gap = min(
             (float(np.hypot(*(land - np.asarray(p, float)))) for p in places),
             default=math.inf,
         )
+        gap = -gap if known else gap
         if best is None or gap > best[0]:
             best = (gap, (x, y), land)
-    if best is None or best[0] < near:
+    if best is None or (best[0] < near and not known):
         return None
     return best[1], best[2]
 
@@ -139,28 +146,91 @@ class Areas:
         self.area = int(d.get("area", 0))
         self.world = d.get("world", [0.0, 0.0])
         self.places = d.get("places", [[0.0, 0.0]])
+        # which area each place belongs to; unknown for old files that do not fit
+        old = list(range(len(self.places))) if len(self.places) == self.area + 1 else [None] * (len(self.places) - 1) + [self.area]  # fmt: skip
+        self.numbers = d.get("numbers", old)
+        self.pins = d.get("pins", [])  # every waypoint seen so far
+        self.done = d.get("done", [])  # areas that are used up
+        self.top = max([self.area] + [n for n in self.numbers if n is not None])
+        self.refused = d.get(
+            "refused", []
+        )  # pins that were no quiet place: not looked at again
 
     def memory(self, base) -> str:
         """The memory path of the current area: the first area keeps the old name."""
         return str(base) if self.area == 0 else f"{base}-area{self.area}"
 
     def moved(self, land) -> None:
-        self.area += 1
+        """Landed there. Back at a known waypoint its old memory is used again, so old ground is not counted as new."""
         self.world = [float(land[0]), float(land[1])]
-        self.places.append(self.world)
+        gaps = [(float(np.hypot(*np.subtract(p, self.world))), n) for p, n in zip(self.places[1:], self.numbers[1:]) if n]  # fmt: skip
+        if gaps and min(gaps)[0] < SAME_PX:
+            self.area = min(gaps)[1]
+        else:
+            self.top += 1
+            self.area = self.top
+            self.places.append(self.world)
+            self.numbers.append(self.area)
+        self._keep()
+
+    def align(self, points, reach=150.0, near=5.0) -> int:
+        """Where she is now, from the waypoints on the map: they stand still, she has walked since the last teleport. Moves
+        ``world`` by the shift that fits most waypoints seen before (three at least). Returns how many fitted."""
+        now = np.asarray(points, float).reshape(-1, 2) - PLAYER + self.world
+        seen, best, shift = np.asarray(self.pins, float).reshape(-1, 2), 0, np.zeros(2)
+        if len(now) and len(seen):
+            all_ = (seen[None] - now[:, None]).reshape(-1, 2)
+            for d in all_[np.argsort(np.hypot(*all_.T))]:
+                if np.hypot(*d) > reach:
+                    break
+                gap = np.hypot(*np.moveaxis(seen[None] - (now + d)[:, None], 2, 0))
+                fits = int((gap.min(1) < near).sum())
+                if fits > best:
+                    ok = gap.min(1) < near
+                    best, shift = fits, (seen[gap.argmin(1)][ok] - now[ok]).mean(0)
+        if best < 3:
+            best, shift = 0, np.zeros(2)
+        self.world = [float(v) for v in np.asarray(self.world, float) + shift]
+        for q in now + shift:
+            if not len(seen) or np.hypot(*(seen - q).T).min() >= near:
+                self.pins.append([round(float(v), 1) for v in q])
+        self._keep()
+        return best
+
+    def used_up(self) -> None:
+        self.done = sorted({*self.done, self.area})
+        self._keep()
+
+    def open_places(self) -> list:
+        """Waypoints she knows in areas that are not used up."""
+        return [p for p, n in zip(self.places[1:], self.numbers[1:]) if n and n not in self.done and n != self.area]  # fmt: skip
+
+    def refuse(self, land) -> None:
+        self.refused = (self.refused + [[float(land[0]), float(land[1])]])[-200:]
+        self._keep()
+
+    def _keep(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.path.write_text(
-            json.dumps({"area": self.area, "world": self.world, "places": self.places})
-        )
+        self.path.write_text(json.dumps({"area": self.area, "world": self.world, "places": self.places, "refused": self.refused, "numbers": self.numbers, "pins": self.pins, "done": self.done}))  # fmt: skip
 
 
 def go(
-    send, shot, icons, areas: Areas, walking, sleep, wait_s=30.0, stuck=False, safe=None
+    send,
+    shot,
+    icons,
+    areas: Areas,
+    walking,
+    sleep,
+    wait_s=30.0,
+    stuck=False,
+    safe=None,
+    known=False,
 ) -> dict:
     """Open the map, pick a waypoint, teleport, wait for the walking screen. ``shot()`` returns a fresh game picture,
     ``walking(img)`` says whether the normal walking screen is back. Returns {"ok": bool, "why": str, "walking": bool, ...};
     without ``walking`` the run must end: no walking key may go into a map, a menu or a loading screen. ``stuck``: she hangs
     on a rock, so there is no walking screen to come back to: Escape is pressed only while the map itself is seen.
+    ``known``: fleeing, a place she has been to is best (night of 2026-12-28: no new quiet one was found, and she stayed with the enemy).
     ``safe(img)``: asked while a waypoint's panel is open (it names the place); False: another waypoint, at most TRIES. First night,
     2026-12-28: a jump into Stormterror's Lair cost three characters."""
 
@@ -190,9 +260,23 @@ def go(
     if not map_open(img, icons):
         return back("the map did not open")
     pts = find_waypoints(img, icons)
+    areas.align(pts)
     why = ""
     for n in range(TRIES):
-        choice = pick(pts, areas.world, areas.places)
+        choice = pick(
+            pts,
+            areas.world,
+            areas.places,
+            refused=areas.refused,
+            known=known or (stuck and n == TRIES - 1),
+        )
+        if choice is None and stuck and not known:
+            # among rocks, and nothing new is left: a place she knows is better than staying here
+            choice = pick(pts, areas.world, areas.places, refused=areas.refused, known=True)  # fmt: skip
+        if choice is None and not stuck:
+            # nothing new and quiet in reach: back to a known area that still has new ground
+            left = [q for q in pts if any(np.hypot(*(np.subtract(q, PLAYER) + areas.world - np.asarray(p))) < SAME_PX for p in areas.open_places())]  # fmt: skip
+            choice = pick(left, areas.world, areas.places, refused=areas.refused, known=True)  # fmt: skip
         if choice is None:
             return back(
                 f"no unlocked waypoint far enough from the explored places ({len(pts)} on screen)"
@@ -210,6 +294,7 @@ def go(
             break
         # another kind of pin, or a list of pins that lie close together (night run, 2026-12-28): the next one
         why = "no waypoint in a place known to be quiet" if opened else "the clicked pin did not open a Teleport Waypoint panel"  # fmt: skip
+        areas.refuse(land)
         pts = [q for q in pts if q != (x, y)]
         if not send("key", name="escape", why="teleport: not this pin, close the panel").get("ok"):  # fmt: skip
             return back("the helper refused to close the panel")

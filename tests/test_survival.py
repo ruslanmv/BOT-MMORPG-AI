@@ -355,7 +355,7 @@ def test_healing_stops_when_something_attacks(tmp_path, sign):
         assert keys == ["4", "e", "q", "1"]
         return
     assert (
-        done is None and keys == ["4", "1"] and looks[0] <= 6
+        done is None and keys == ["4", "1", "1"] and looks[0] <= 6
     )  # back within half a second
     assert g.live.count["heals"] == 0 and g.live.count["heals_stopped"] == 1
     assert not g.live.may_heal(0.4, g.t + 4) and g.live.healer == 4

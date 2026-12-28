@@ -832,7 +832,7 @@ def test_no_way_out_of_the_rocks_jumps_away_once(tmp_path, monkeypatch, switch):
     """First night run, 2026-12-28: boxed in by rocks from the start, and the next run would begin on the same spot."""
     jumps = []
 
-    def go(send, shot, icons, areas, walking, sleep, stuck=False):
+    def go(send, shot, icons, areas, walking, sleep, stuck=False, known=False):
         jumps.append(stuck)
         areas.moved([-300.0, 250.0])
         return {"ok": True, "why": "teleported", "walking": True, "area": areas.area}
@@ -853,7 +853,7 @@ def test_an_enemy_that_cannot_be_outrun_means_teleporting_away(tmp_path, monkeyp
     """First night, 2026-12-28: it followed her for 40 seconds and took more than half of her health."""
     jumps = []
 
-    def go(send, shot, icons, areas, walking, sleep, stuck=False):
+    def go(send, shot, icons, areas, walking, sleep, stuck=False, known=False):
         jumps.append(stuck)
         return {"ok": True, "why": "teleported", "walking": True, "area": 5}
 
@@ -873,7 +873,7 @@ def test_climbing_again_and_again_means_another_place(tmp_path, monkeypatch, eve
     """First night, 2026-12-28: 17 climbs in 2.6 minutes, each one left, and only 9 new squares."""
     jumps = []
 
-    def go(send, shot, icons, areas, walking, sleep, stuck=False):
+    def go(send, shot, icons, areas, walking, sleep, stuck=False, known=False):
         jumps.append(stuck)
         return {"ok": True, "why": "teleported", "walking": True, "area": 5}
 
@@ -936,7 +936,7 @@ def test_a_trickle_of_new_squares_means_the_area_is_used_up():
 def test_used_up_area_jumps_to_another_one(tmp_path, monkeypatch, limit, jumped):
     jumps = []
 
-    def go(send, shot, icons, areas, walking, sleep, stuck=False):
+    def go(send, shot, icons, areas, walking, sleep, stuck=False, known=False):
         jumps.append(stuck)
         return {"ok": True, "why": "teleported", "walking": True, "area": 5}
 
