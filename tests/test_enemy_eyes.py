@@ -163,5 +163,9 @@ def test_the_bars_of_the_first_night():
 
     bars = [(584, 209, 131, 8), (463, 291, 48, 5), (727, 439, 66, 6), (816, 453, 39, 6)]
     assert len(healthbar.find(frame(*bars))) == 4
+    # two that reach under the team list on the right
+    assert len(healthbar.find(frame((969, 416, 100, 8), (940, 111, 191, 11)))) == 2
+    # what begins there is the game's own
+    assert not healthbar.find(frame((1050, 416, 60, 5), (500, 30, 90, 6), (520, 660, 90, 5)))  # fmt: skip
     # fire and markers on the ground, a red cloth, a red roof
-    assert not healthbar.find(frame((528, 402, 12, 10), (363, 503, 9, 6), (300, 300, 70, 10), (100, 200, 200, 9), (700, 500, 90, 20)))  # fmt: skip
+    assert not healthbar.find(frame((528, 402, 12, 10), (363, 503, 9, 6), (300, 300, 70, 10), (100, 200, 260, 9), (700, 500, 90, 20)))  # fmt: skip
