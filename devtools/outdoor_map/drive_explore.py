@@ -213,10 +213,10 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
             said += f"; teleported away (area {jump['area']})" if jump["ok"] else f"; teleport failed: {jump['why']}"  # fmt: skip
         return said
 
-    def jump_from_rocks(now, hp) -> str:
-        """At most once a minute, with enough health and nobody attacking. Returns why the run ends, or nothing when she stays."""
+    def jump_from_rocks(now, hp, last_way_out=False) -> str:
+        """At most once a minute (``last_way_out``: the run would end otherwise, so at once), with enough health and nobody attacking. Returns why the run ends, or nothing when she stays."""
         nonlocal next_jump
-        if not getattr(a, "teleport", False) or areas is None or now < next_jump:
+        if not getattr(a, "teleport", False) or areas is None or (now < next_jump and not last_way_out):  # fmt: skip
             return ""
         if hp is None or hp < 0.5 or now - guard.mind.last_loss <= 10.0:
             return ""
@@ -483,7 +483,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 if not left:
                     recoveries.append(False)
                     # no way out on foot: jump away once (first night run, 2026-12-28)
-                    if not alarm and (said := jump_from_rocks(now, hp)):
+                    if not alarm and (said := jump_from_rocks(now, hp, True)):
                         why_stop = said
                         break
                     if alarm:

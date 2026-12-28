@@ -848,6 +848,25 @@ def test_no_way_out_of_the_rocks_jumps_away_once(tmp_path, monkeypatch, switch):
         assert not jumps and "could not leave the rocks" in s["stopped"]
 
 
+def test_the_last_way_out_does_not_wait_for_the_minute_between_jumps(
+    tmp_path, monkeypatch
+):
+    """Night of 2026-12-28, 03:06: a jump had failed at 0.6 s, half a minute later she hung on a rock, and the run just ended."""
+    jumps = []
+
+    def go(send, shot, icons, areas, walking, sleep, stuck=False, known=False):
+        jumps.append(stuck)
+        return {"ok": stuck, "why": "x", "walking": True, "area": areas.area}
+
+    monkeypatch.setattr(de.tp, "go", go)
+    mem = tmp_path / "memory" / "main"
+    mem.parent.mkdir()
+    a = de.tp.Areas(mem.parent / "area.json")
+    a.used_up()  # so the run begins with a jump
+    _, s = _run(tmp_path, 1, 60, memory=str(mem), teleport=True, hurt=range(60, 999))
+    assert jumps == [False, True] and "teleported" in s["stopped"]
+
+
 @pytest.mark.parametrize("switch", [True, False])
 def test_an_enemy_that_cannot_be_outrun_means_teleporting_away(tmp_path, monkeypatch, switch):  # fmt: skip
     """First night, 2026-12-28: it followed her for 40 seconds and took more than half of her health."""

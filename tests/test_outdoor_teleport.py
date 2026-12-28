@@ -345,3 +345,24 @@ def test_waypoints_refused_by_the_old_name_check_are_asked_again(tmp_path):
     assert a.refused == []
     a.refuse([100.0, 5.0])
     assert t.Areas(p).refused == a.refused != []
+
+
+def test_nothing_new_in_reach_means_a_step_towards_a_far_waypoint(tmp_path):
+    """Night of 2026-12-28: "no unlocked waypoint far enough (9 on screen)", so she stayed in a used-up area."""
+    p = tmp_path / "a.json"
+    a = t.Areas(p)
+    a.moved([300.0, 0.0])
+    a.moved([0.0, 0.0])
+    a.done = [1, 2]
+    a.pins = [[300.0, 0.0], [600.0, 0.0], [-400.0, 0.0]]
+    screen = [(940.0, 360.0), (1240.0, 360.0)]  # the known place, and the new one under the panel  # fmt: skip
+    assert t.pick(screen, a.world, a.places) is None
+    choice = a.step_towards_new(screen)
+    assert choice[0] == (940.0, 360.0) and a.hopped == [[600.0, 0.0]]
+    b = t.Areas(p)
+    assert (
+        b.step_towards_new(screen) is None
+    )  # once for each far waypoint: never to and fro
+    # from there the new one can be clicked
+    a.moved([300.0, 0.0])
+    assert t.pick([(940.0, 360.0), (340.0, 360.0)], a.world, a.places)[0] == (940.0, 360.0)  # fmt: skip
