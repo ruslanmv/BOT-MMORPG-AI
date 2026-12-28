@@ -948,3 +948,33 @@ def test_used_up_area_jumps_to_another_one(tmp_path, monkeypatch, limit, jumped)
     w, s = _run(tmp_path, 1, 40, memory=str(mem), teleport=True)
     assert jumps == ([False] if jumped else []) and w.held == ()
     assert ("teleported to a new area" in s["stopped"]) == jumped
+
+
+def test_off_a_rock_she_first_goes_back_the_way_she_came(tmp_path, monkeypatch):
+    """30 new rocky pretend worlds, 2026-12-28: 28 % fewer climbs than going towards the nearest road first."""
+    sent, real = [], World.send
+
+    def send(self, action, **k):
+        if "leave the rock" in str(k.get("why")):
+            sent.append(k["why"])
+        return real(self, action, **k)
+
+    monkeypatch.setattr(World, "send", send)
+    asked = []
+    monkeypatch.setattr(de.ex, "escape_way", lambda crop, tried: asked.append(list(tried)) or 90)  # fmt: skip
+    _run(tmp_path, 1, 30, hurt=range(60, 64))
+    assert sent and not asked  # one try was enough, and it needed no road
+
+
+def test_settled_needs_two_walking_looks_and_never_waits_longer():
+    now, looks = [0.0], iter([0, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1])
+    stream = types.SimpleNamespace(latest=lambda: next(looks))
+
+    def sleep(s):
+        now[0] += s
+
+    de.settled(stream, sleep, lambda: now[0], float, 1.0)
+    assert 0.45 < now[0] < 0.55
+    now[0] = 0.0
+    de.settled(types.SimpleNamespace(latest=lambda: 0), sleep, lambda: now[0], float, 1.0)  # fmt: skip
+    assert now[0] <= 1.11

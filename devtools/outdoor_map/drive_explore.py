@@ -106,6 +106,18 @@ def used_up(now, news) -> bool:
     return now >= USED_UP_S and sum(now - t < USED_UP_S for t in news) < USED_UP
 
 
+def settled(stream, sleep, clock, walking, longest: float):
+    """The picture as soon as she stands again: two looks in a row with the walking screen, never later than ``longest`` seconds.
+    A walking screen for one look only can be a flicker in the middle of the fall."""
+    start, good = clock(), 0
+    while True:
+        sleep(0.1)
+        full = stream.latest()
+        good = good + 1 if walking(full) >= 0.55 else 0
+        if good >= 2 or clock() - start >= longest:
+            return full
+
+
 def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict:
     t_start = clock()
     full, hp0 = ex.first_health_frame(stream, cal, stream.latest())
@@ -448,18 +460,20 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 )
                 for n in range(4):
                     send("key", name="x", why="explore: let go (climbing?)")
-                    sleep(1.0)
-                    full = stream.latest()
+                    full = settled(stream, sleep, clock, hud.score, 1.0)
                     if alarm := ex.recovery_stop(hp0, ex.health(full, cal)):
                         break
                     c2 = cal.crop(full)
-                    # the last try: turn round and walk the way we came
-                    out = ex.escape_way(c2, tried) if n < 3 else (tried[0] + 180) % 360
+                    # first and last: back the way she came, that ground is free; between them towards the nearest road
+                    out = (
+                        ex.escape_way(c2, tried)
+                        if n in (1, 2)
+                        else (tried[0] + 180) % 360
+                    )
                     tried.append(out)
                     send("hold", keys=keys_for(out, view.see(ex.heading_scores(c2)) + compass.fix()), seconds=1.2 if n < 3 else 2.0,
                          why=f"explore: leave the rock ({out} degrees)", watch=ex.Guard(stream, cal, out, None, hp0))  # fmt: skip
-                    sleep(0.3)
-                    full = stream.latest()
+                    full = settled(stream, sleep, clock, hud.score, 0.3)
                     if alarm := ex.recovery_stop(hp0, ex.health(full, cal)):
                         break
                     if hud.score(full) >= 0.55:
