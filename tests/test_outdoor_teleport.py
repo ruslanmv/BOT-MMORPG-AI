@@ -354,12 +354,11 @@ def test_nothing_new_in_reach_means_a_step_towards_a_far_waypoint(tmp_path):
     a.moved([300.0, 0.0])
     a.moved([0.0, 0.0])
     a.done = [1, 2]
-    a.pins = [[300.0, 0.0], [600.0, 0.0], [-400.0, 0.0]]
-    a.pins = [[-300.0, 0.0], [-600.0, 0.0], [300.0, 0.0], [700.0, 0.0]]
+    a.pins = [[-300.0, 0.0], [-600.0, 0.0], [300.0, 0.0], [950.0, 0.0]]
     a.moved([-300.0, 0.0])
     a.moved([300.0, 0.0])
     a.moved([0.0, 0.0])
-    # both known places can be clicked; from the right one the far waypoint would lie under the panel
+    # both known places can be clicked; from the right one the far waypoint is off the map
     screen = [(340.0, 360.0), (940.0, 360.0)]
     assert t.pick(screen, a.world, a.places) is None
     choice = a.step_towards_new(screen)
@@ -568,3 +567,10 @@ def test_when_everything_is_used_up_the_best_known_area_gets_another_look(
         2 not in b.done and not b.on_the_way
     )  # so the next run walks there and does not jump on at once
     assert b.yields[2] == 3.8
+
+
+def test_a_waypoint_on_the_right_of_the_map_can_be_clicked():
+    """Night of 2026-12-28, 04:34: the PC clicked (968, 362) by hand and landed; the program had left that side out for five runs."""
+    assert t.pick([(968.0, 362.0)], [0.0, 0.0], [[0.0, 0.0]])[0] == (968.0, 362.0)
+    for edge in ((1240.0, 40.0), (1250.0, 360.0), (640.0, 700.0), (30.0, 360.0)):
+        assert t.pick([edge], [0.0, 0.0], [[0.0, 0.0]]) is None

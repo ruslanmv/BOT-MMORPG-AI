@@ -25,7 +25,7 @@ import numpy as np
 PLAYER = (640.0, 360.0)  # the map opens centred on the character
 NEAR, FAR = (
     80.0,
-    420.0,
+    620.0,
 )  # big-map pixels (1280 wide) from the character: not the same place, still on screen
 SCREEN = (1280, 720)
 TRIES = 3  # waypoints looked at before giving up
@@ -110,6 +110,12 @@ def find_waypoints(img, icons, thr=0.7) -> list:
 SAME_PX = 12.0  # two pins closer than this are the same one: the map opens centred on her, and she has walked since
 
 
+def on_map(x, y, spare: float = 0.0) -> bool:
+    """A place on the open map where a click meets a pin and none of the buttons at the edges. The panel on the right opens only after
+    the click, so pins there can be clicked too (the PC did it by hand on 2026-12-28; until then everything right of 940 was left out)."""
+    return 60 + spare < x <= 1200 - spare and 60 + spare <= y <= 660 - spare
+
+
 def pick(points, world, places, near=NEAR, far=FAR, refused=(), known=False):
     """The waypoint that lands furthest from every place explored (``places``, big-map pixels in the world frame), not too
     close to the character and still well on screen. ``refused``: pins looked at before that were no quiet place. ``known``: fleeing, so the other
@@ -118,9 +124,7 @@ def pick(points, world, places, near=NEAR, far=FAR, refused=(), known=False):
     for x, y in points:
         off = np.array([x - PLAYER[0], y - PLAYER[1]])
         d = float(np.hypot(*off))
-        if (
-            not near <= d <= far or x > 940
-        ):  # the right side is covered by the panel once it opens
+        if not near <= d <= far or not on_map(x, y):
             continue
         land = np.asarray(world, float) + off
         if any(np.hypot(*(land - np.asarray(q, float))) < SAME_PX for q in refused):
@@ -149,7 +153,7 @@ def clickable(frm, to, spare: float = 0.0) -> bool:
     """Can ``to`` be clicked on the map that opens at ``frm``? ``spare``: she walks a little before the next jump."""
     x, y = np.subtract(to, frm) + PLAYER
     d = float(np.hypot(*np.subtract(to, frm)))
-    return 60 + spare < x <= 940 - spare and 20 + spare < y < 700 - spare and NEAR + spare <= d <= FAR - spare  # fmt: skip
+    return on_map(x, y, spare) and NEAR + spare <= d <= FAR - spare  # fmt: skip
 
 
 RULE = 3  # of the check that refuses a waypoint
