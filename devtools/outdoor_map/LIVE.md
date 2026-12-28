@@ -287,6 +287,8 @@ Times are UTC. New squares per minute; "climbs" = left a rock (or water, or a fa
 | 05:53 | 9 | 4.7 | 6 | 16 % | 77 % | out of the rocks, area 19 |
 | 05:56 | 39 | 7.8 | 16 | 13 % | 77 % | area 19 |
 | 06:02 | 0 | - | 0 | - | 77 % | used up, no waypoint leads out: ended within seconds for a statue, as planned |
+| 06:03 | 25 | 13.5 | 2 | 9 % | 77 % | after the statue; out of the rocks, to used-up area 19 |
+| 06:06 | 0 | - | 0 | - | 73 % | used up, ended within seconds for a statue |
 
 What each failure changed the same night (branch `fix/teleport-out-of-rocks`, `host.py` untouched, so no new question from Windows):
 
@@ -317,3 +319,5 @@ What each failure changed the same night (branch `fix/teleport-out-of-rocks`, `h
 - "Starfell Valley" (only the region's name) was tried once and cost 18 % health at once: out again (30f0ad5).
 - **Her real map from 04:56:** all 8 clickable waypoints around Springvale are refused by name, so only a statue leads out. And 7 of 15 remembered pins there do not exist (noted when the position was off); they are now forgotten after three looks without them (17e2776). The first guess, places noted beside their waypoint, was true for one place only.
 - **Fleeing chose the closest known place, also when it was used up** (twice Springvale): since d7c32b8 one with new ground left comes first, and in a used-up area without a way out the run ends at once and asks for a statue.
+- **Time was up while an enemy hit her (05:37), and she stood there until the next run: 94 to 77 %.** Since 639a6b4 a run goes on until she is away, 45 s at most.
+- Next, with one Yes from the owner: `--move-map` (branch `feature/move-the-map`, helper version 5) moves the big map to find waypoints further away.
