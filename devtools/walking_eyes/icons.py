@@ -5,7 +5,7 @@
     eyes.score(full)          # 0 .. 1: how much of it is there now, chance taken off. None before the first ``learn``
 
 ``ex.Hud.score`` compares the whole corner in grey. Bushes, dark rock or the night behind the icons lower it although the icons are there (2026-12-28, one picture looked at by the PC).
-Never alone: climbing, swimming, gliding and menus have to stay "no" (check.py counts exactly that on the PC's own pictures).
+Never alone: climbing, swimming, gliding and menus have to stay "no" (icon_check.py counts exactly that on the PC's own pictures).
 """
 
 from __future__ import annotations

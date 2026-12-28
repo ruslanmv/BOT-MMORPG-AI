@@ -202,6 +202,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     def walk_away() -> str:
         r = leave.on_map(ex, rg, stream, cal, send, clock, sleep, loc, cov, visited, walls, compass, hud.score,
                          defend=defend, mine=getattr(a, "level", 0) or 0, reader=reader, book=book, view=view,
+                         focus=getattr(a, "focus", False),
                          **({"hurry": leave.JUMP_HURRY_S, "low": leave.JUMP_LOW} if getattr(a, "teleport", False) else {}))  # fmt: skip
         left_alone.append(r)
         with log.open("a") as f:
@@ -1013,6 +1014,11 @@ def main(argv=None) -> int:
         type=int,
         choices=(1, 2, 3, 4),
         help="team slot of the fighter: when hit, fight if the chance is good, else run; if running fails, fight back",
+    )
+    ap.add_argument(
+        "--focus",
+        action="store_true",
+        help="with --defend: one enemy at a time, the weakest first; back away when hit",
     )
     ap.add_argument(
         "--level", type=int, help="the fighter's level, needed for --defend"
