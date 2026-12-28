@@ -82,7 +82,7 @@ def test_an_error_ends_the_recorder_and_not_the_walk(tmp_path):
 
 
 def test_a_recorded_walk_is_the_same_walk_and_test_lands_are_refused(tmp_path):
-    import practice
+    import practice_record as practice
 
     a = practice.walk(1804, seconds=20)
     b = practice.walk(1804, tmp_path / ".dev-data", seconds=20)

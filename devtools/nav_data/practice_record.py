@@ -1,6 +1,6 @@
 """Record the engine's experience in practice lands with climbing slopes (rocky/climb_land.py). No game. Lands: see README.md.
 
-python devtools/nav_data/practice.py FIRST END .dev-data/nav_data/practice [--eyes own+0.8/0.1]      # END is not included; one line of counts a land"""
+python devtools/nav_data/practice_record.py FIRST END .dev-data/nav_data/practice [--eyes see80x5]      # END is not included; one line of counts a land"""
 
 from __future__ import annotations
 

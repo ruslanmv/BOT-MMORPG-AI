@@ -15,7 +15,7 @@ It sorts every second of the finished walks into the plan's kinds and prints cou
 `experience.py` writes down what she saw, what the engine decided and, with hindsight, what came of it: `good`, `bad` or `unclear`. After a bad decision it looks for the way that worked right after and keeps it as the correction. So the engine teaches, but its mistakes are not copied.
 
 - In the game: `drive_explore.py ... --experience` (off unless asked for; pictures stay in the private run folder on the PC).
-- In practice lands: `python devtools/nav_data/practice.py 1801 1901 .dev-data/nav_data/practice`.
+- In practice lands: `python devtools/nav_data/practice_record.py 1801 1901 .dev-data/nav_data/practice`.
 - It only watches: four lands walked with and without it gave exactly the same steps.
 
 **Found on the first try (2026-12-28): the practice lands cannot teach her to see walls.** Their camera picture is flat green, the slopes are not drawn. They are good for the small map and for planning. For seeing, we need a world with real 3D pictures and known truth: Luanti (`outdoor_obstacles/luanti_walk.py`), then the PC's own recordings.
