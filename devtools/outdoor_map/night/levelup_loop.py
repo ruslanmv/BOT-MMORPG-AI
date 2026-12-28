@@ -83,6 +83,20 @@ def post(t):
 
 
 LAST = {}
+TOLD = [time.time()]
+
+
+def tell(always=False):
+    """One short line every 15 minutes instead of three long ones a run (devtools/run_watch); danger is told at once."""
+    old = max(1.0, (time.time() - TOLD[0]) / 60)
+    if not always and old < 15:
+        r = subprocess.run([PY, "devtools/run_watch/watch.py", "alarm", "--minutes", "3"], capture_output=True, text=True)  # fmt: skip
+        if r.returncode == 1 and r.stdout.strip():
+            post("PC -> bot: " + r.stdout.strip()[:300])
+        return
+    r = subprocess.run([PY, "devtools/run_watch/watch.py", "round", "--save", "--minutes", str(round(old, 1))], capture_output=True, text=True)  # fmt: skip
+    post("PC -> bot: " + (r.stdout.strip() or "watch.py: " + r.stderr[-200:])[:700])
+    TOLD[0] = time.time()
 
 
 def look():
@@ -191,7 +205,35 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--minutes", type=float, default=30)
 ap.add_argument("--fighter-level", type=int, default=40)
 ap.add_argument("--character", default="Keqing")
+ap.add_argument(
+    "--new-place",
+    action="store_true",
+    help="teleport to a waypoint she has not used first (a cleared area)",
+)
 A = ap.parse_args()
+if A.new_place:  # the area is cleared (Windrise): a waypoint she has not used, quiet places only (places.py), no Stormterror's Lair
+    host.send("screenshot", out=".dev-data/genshin_map/night.png", width=1920)
+    _first = cv2.imread(".dev-data/genshin_map/night.png")
+    _hud = e.Hud(e.Hud.corner(_first))
+
+    def _shot():
+        host.send("screenshot", out=".dev-data/genshin_map/night.png", width=1920)
+        return cv2.imread(".dev-data/genshin_map/night.png")
+
+    _args = (host.send, _shot, ICONS, tpm.Areas(".dev-data/game_sessions/memory/area.json"), lambda im: _hud.score(im) >= 0.55, time.sleep)  # fmt: skip
+    _r = tpm.go(*_args, safe=QUIET_OK)
+    if not _r.get("ok") and _r.get("walking"):
+        # 2026-12-28: no NEW area near Windrise is on the quiet list (Thousand Winds Temple, Dadaupa Gorge, the Lair are not).
+        # A quiet place she knows, far enough away (Springvale, Dawn Winery, Starfell Lake, Whispering Woods...), is the next best.
+        _r = tpm.go(*_args, safe=QUIET_OK, known=True)
+    print("new place:", {k: _r.get(k) for k in ("ok", "why", "walking")}, flush=True)
+    post(
+        "PC -> bot: levelup round from a new waypoint: "
+        + str({k: _r.get(k) for k in ("ok", "why", "walking")})
+    )
+    if not _r.get("walking", True):
+        print("not back on the walking screen after the teleport: stop", flush=True)
+        raise SystemExit(1)
 end_at = time.time() + A.minutes * 60
 for k in range(1, 200):
     if time.time() > end_at:
@@ -307,7 +349,6 @@ for k in range(1, 200):
     first = subprocess.run([PY, "devtools/outdoor_map/night/hunt_levelup.py", "--minutes", "4", "--max-level", str(A.fighter_level - 5), "--character", A.character, "--combos", ".dev-data/combos.json"], capture_output=True, text=True, timeout=600)  # fmt: skip
     said = (first.stdout.strip().splitlines() or ["{}"])[-1]
     print("hunt first:", said[:300], flush=True)
-    post("PC -> bot: levelup hunt (first) round " + str(k) + ": " + said[:300])
     try:
         got = json.loads(said)
     except ValueError:
@@ -327,6 +368,7 @@ for k in range(1, 200):
             "items": True,
             "defend_slot": 1,
             "fighter_level": A.fighter_level,
+            "watch_foes": True,  # the explorer writes down red marks and bars it sees (foes.jsonl); nothing acts on it yet
         }
     )
     rec = None
@@ -369,7 +411,7 @@ for k in range(1, 200):
     st = en.get("stopped") or "no summary"
     line = f"levelup run {k} {j['job']}: {st} | new {en.get('new_squares_this_run')} = {en.get('new_squares_per_minute')}/min | recoveries {en.get('recoveries')}/{en.get('recoveries_located_again')} | health start {hp} | camera {en.get('camera')} | survival {en.get('survival')} | walked_away {en.get('walked_away')} | enemies {en.get('enemies')} | kept {en.get('meetings_kept')} | video {'yes' if rec else 'no (space)'}"
     print(line, flush=True)
-    post("PC -> bot: " + line)
+    tell()
     if "switched character" in st or "fallen" in st:
         # a character fell or was switched: a Statue of the Seven revives and heals the team; stopping would leave her
         # standing among enemies (the owner: "you will die")
@@ -428,8 +470,8 @@ for k in range(1, 200):
         )
         tail = (h.stdout.strip().splitlines() or [""])[-1][:300]
         print("hunt:", tail, flush=True)
-        post("PC -> bot: levelup hunt after run " + str(k) + ": " + tail)
     time.sleep(10)
+tell(always=True)
 print(
     "TOTAL new",
     total_new,
