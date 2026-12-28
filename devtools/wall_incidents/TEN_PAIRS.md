@@ -13,7 +13,7 @@ Written 2026-12-28, before any run. A new experiment beside [the six pairs](../o
 | | with the eyes, all counted pairs together |
 |---|---|
 | wall encounters a minute (`climbs`) | at least 50 % fewer |
-| again at a place she knew (`known_place` in `incidents.py`) | at least 75 % fewer; judged only with 8 or more in the runs without, otherwise "too few to say" |
+| again at a place she knew (within 10 pixels of an earlier one, the same way) | at least 75 % fewer; judged only with 8 or more in the runs without, otherwise "too few to say" |
 | new squares a minute | at least 95 % |
 | times a person had to step in | at least 50 % fewer, or none in both |
 | falls that kill | 0 |
@@ -29,3 +29,9 @@ From 148 practice lands played both ways (repair: 60 % fewer), 10 pairs drawn 4,
 | passes | 53 % | 63 % | 76 % | **85 %** | 93 % |
 
 Runs of 90 s would throw a good repair away every second time. 6 minutes are 2 hours of play in all; it can be cut into evenings, pair by pair. In the game the gain may well be smaller, then it passes less often.
+
+## The program (2026-12-29, before any run)
+`ten_pairs.py` says what comes next, plays it (PC only), takes the notes about help by a person and says passed or not; `tests/test_ten_pairs.py`. Order by lot, does the pair begin with the eyes: yes, yes, yes, no, no, no, no, yes, no, yes. Places A to E, two pairs each.
+"Again at a place she knew" counts every such rock, also those a few seconds after the last one (`incidents.py` gives these another cause first). It changes no limit.
+**If only "straight ahead" may steer** (the owner's decision, open): on 180 practice lands that brings 55 % fewer recoveries, close to the asked 50 %. Drawn 4,000 times, a repair that works like that passes the three rows above in **70 %** of the cases, not 85 %. The limits stay as the
+owner set them; a near miss is told with its numbers and not turned into a pass.

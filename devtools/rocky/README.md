@@ -243,3 +243,14 @@ Passing means: worth offering to the explorer, switched off. It approves no eyes
 Points 1, 3 and 4 hold (60 % fewer than today). **Point 2 does not:** -0.12 against straight ahead alone, range -0.37 to +0.11, and it costs 1.5 squares (-2.6 to -0.4). The 40 practice lands had promised a third fewer; that was luck. The short look is not offered.
 **Beside the rule:** straight ahead alone brings here 90 % of the fewer recoveries that all three ways bring (55 % fewer than today), and no less new ground. On 64 practice lands it had been about 40 %. This was not a question of this test, so it is a hint for the owner's decision,
 not a pass. Lands 1701-1800 are used up.
+
+### Straight ahead alone with worse eyes (practice, 40 lands 1425-1464, `docs/rocky-results/worse-eyes-practice.jsonl`)
+| found / false | recoveries a run (95 % range against today's 2.52) | new squares (today 21.5) |
+|---|---|---|
+| 80 / 10 % | 1.02 (-2.20 to -0.85) | 23.3 |
+| 80 / 30 % | 1.12 (-2.23 to -0.65) | 20.6 |
+| 80 / 10 %, wrong for whole hillsides | 1.43 (-2.02 to -0.15) | 21.5 |
+| 60 / 10 % | 1.80 (-1.35 to -0.15) | 23.2 |
+| 60 / 30 % | 1.98 (-1.43 to +0.25) | 19.7 |
+
+Missed slopes cost recoveries, false alarms cost new ground. The approved net had 78 % found and 7 % false straight ahead in its second Luanti test (`outdoor_obstacles/advice.py`).
