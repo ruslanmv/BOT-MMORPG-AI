@@ -56,6 +56,7 @@ CLIMBS, CLIMBS_S = (
     6,
     90.0,
 )  # so many climbs within so many seconds: this is no place to walk
+LATE_S = 45.0  # at most so much longer than asked for, while somebody is hitting her
 TELEPORT_AFTER_S = 90.0  # nothing new this long, even after roads and old trails: jump (a new area gives most in its first minute)
 ICONS = HERE.parents[1] / ".dev-data" / "game_sessions" / "map_icons"
 JUMP_PX, FASTEST = (
@@ -283,7 +284,16 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
         unsafe_since = None
         previous_low = False
         frame = low_pictures = 0
-        while clock() - t_start < a.seconds:
+        recent = []  # health in the last 15 seconds
+
+        def on_time() -> bool:
+            """Time left, or somebody is hitting her: then not yet, she would stand still until the next run (night of 2026-12-28, 05:37:
+            two small losses in the last seconds, and 17 % more between two runs)."""
+            t = clock() - t_start
+            hit = bool(recent) and max(h for _, h in recent) - recent[-1][1] >= 0.02
+            return t < a.seconds or (hit and t < a.seconds + LATE_S)
+
+        while on_time():
             t0 = clock()
             full = stream.latest()
             frame += 1
@@ -338,6 +348,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 )
                 break
             fell = hp < hp0 - 0.05
+            recent = [q for q in recent if now - q[0] <= 15.0] + [(now, hp)]
             before = view.jumps
             read = view.see(ex.heading_scores(crop))
             if view.jumps > before and cone_rows < 60 and now - last_cone > 1.0:

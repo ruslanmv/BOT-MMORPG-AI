@@ -1073,3 +1073,21 @@ def test_with_focus_a_strong_enemy_ends_the_fight_in_time(tmp_path, monkeypatch)
     f = s["walked_away"][-1]["fought"]
     print("FOCUS", f)
     assert f["end"] in ("too weak", "time is up") and foe.team.get(2, 1) > 0
+
+
+@pytest.mark.parametrize("seed", [2, 3])
+def test_hit_in_the_last_seconds_she_does_not_stop_there(tmp_path, monkeypatch, seed):
+    """Night of 2026-12-28, 05:37: time was up just after the first small losses, and she stood there until the next run (94 to 77 %)."""
+
+    class Weak(Hunted):
+        def tick(self):
+            before = self.hp
+            super().tick()
+            if self.hp < before:  # small hits, each too small for the alarm
+                self.hp = before - 0.03
+
+    monkeypatch.setattr(sys.modules[__name__], "Hunted", Weak)
+    w, foe, s = _hunted(tmp_path, monkeypatch, seed, more={"seconds": 7})
+    # away from it first (outrun, or the alarm and the walk away), then the end
+    assert w.t > 12 and w.held == ()
+    assert np.hypot(*(foe.at - w.pos)) > 4.0 and w.t < 7 + de.LATE_S + 45
