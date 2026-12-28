@@ -51,3 +51,8 @@ On 2026-12-28 four live runs had no unlocked waypoint in reach. Then every jump 
 | 20 | 12.1 | **12.7** | 11.1 |
 
 So leaving earlier pays only while there are about 11 or more places an hour to jump to; with fewer it changes nothing, but makes more jumps. **More places to go to (unlocked waypoints in reach) are worth as much as the rule.**
+
+### Decision for now: it stays at 8 (2026-12-28, before the test on new areas was finished)
+The real number is about 10 areas in the first 4 hours, 2 to 3 an hour, far below 11. There all rules bring the same (5 areas in 1 hour, practice: 9.2 to 9.3 a minute for 10, 8, 6 and 4 a minute and for "none for 90 s"),
+only the jumps differ: 13.9 an hour with 10 a minute, 11.4 today, **6.6 with "none for 90 s" alone**. A jump is a risk, so while no fresh place is in reach the safest rule is to jump only when nothing at all came for 90 seconds.
+The test on 60 new areas goes on; it can only answer what is best with plenty of places to go to.
