@@ -21,3 +21,11 @@ worlds: the winner's practice numbers are too kind.
 1. at least **3 %** more new squares, and the lower end of the 90 % range over the worlds (10,000 draws) is above zero,
 2. not more climbs a minute,
 3. not more runs that end in the rocks or lost.
+
+## Result: FAILED, keep today's memory (2026-12-28, once, worlds 101-140)
+20 pixels: 41.0 new squares a world, today: 41.1 (difference -0.2, 90 % range -1.7 to +1.4; better in 12 worlds, the same in 8, worse in 20). Climbs 2.99 a minute against 2.67. Points 1 and 2 do
+not hold. The 7 % of the practice was luck: eight forms on 16 worlds, and the best one looked good.
+
+What is worth more than another memory: the time each climb costs. Over these runs one climb more goes with 1.0 new squares fewer, about 3 seconds of walking; on the rock itself she spends only
+0.4 s. The rest is letting go (1 s), walking away from it (1.2 s), finding the place again, and choosing. Before that is shortened, the PC has to measure how long she really
+falls after "x". Numbers: `docs/rocky-results/test-1.jsonl`.
