@@ -420,6 +420,16 @@ def test_a_route_that_does_not_get_on_is_given_up_and_goes_around_next_time():
     assert all(np.linalg.norm(p - f) > 8 for p in out.points for f in out.failed)
 
 
+def test_cutting_a_corner_does_not_leave_a_point_behind():
+    import memory
+
+    out = memory.WayOut()
+    out.points, out.since = [np.array(p, float) for p in ((0, 12), (0, 24), (12, 24), (24, 24), (36, 24))], 0.0  # fmt: skip
+    # straight to the third point, 12 px past the first; before, she stood here until the way was given up after 15 s
+    assert np.allclose(out.target(5.0, (12, 24)), (36, 24)) and out.since == 5.0
+    assert out.target(16.0, (24, 24)) is not None and not out.failed
+
+
 def test_a_route_ends_at_its_last_point():
     import memory
 

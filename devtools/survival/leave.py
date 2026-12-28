@@ -191,7 +191,7 @@ def fight_back(look, send, clock, sleep, slot, camera, need=0.0, keep=None, focu
     life, tries = None, 0  # hits in a row that took nothing from the target: too far away
 
     def end(why):
-        return {"end": why, "lost": None if first is None or before is None else round(first - before, 3), "enemies": most, "clicks": clicks, "seconds": round(clock() - start, 1), "health": before}
+        return {"end": why, "lost": None if first is None or before is None else round(first - before, 3), "enemies": most, "clicks": clicks, "seconds": round(clock() - start, 1), "health": before, "health_start": first}
 
     while clock() - start < FIGHT_S:
         s = look()
@@ -369,7 +369,8 @@ def on_map(ex, rg, stream, cal, send, clock, sleep, loc, cov, visited, walls, co
         n = level()
         r["fought"] = f = fight_back(look, send, clock, sleep, defend, lambda: cam, need if plan == "fight" else 0.0, keep, Focus(50 / 1280) if focus else None, ways, step)
         if f["clicks"] and f["lost"] is not None:
-            book.add(None if n is None or not mine else n - mine, f["enemies"], f["lost"], f["end"] == "nobody left")
+            book.add(None if n is None or not mine else n - mine, f["enemies"], f["lost"], f["end"] == "nobody left",
+                     way="focus" if focus else "today", seconds=f["seconds"], health_start=f["health_start"])
         if f["end"] in ("too weak", "time is up"):
             f["away_after"] = run()["away"]
         return {**r, "away": f["end"] == "nobody left" or f.get("away_after", False), "why": f"fought back: {f['end']}"}

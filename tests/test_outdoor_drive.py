@@ -695,6 +695,7 @@ def test_a_weak_enemy_is_fought_and_the_cost_is_learned(tmp_path, monkeypatch, s
     assert w.held == () and foe.hp > 0.4 and "fought back: nobody left" in s["stopped"]
     row = json.loads((tmp_path / "fights.jsonl").read_text().splitlines()[0])
     assert row["won"] and row["gap"] == -10 and row["enemies"] == 1
+    assert row["way"] == "today" and row["seconds"] > 0 and row["health_start"] > 0.4
 
 
 @pytest.mark.parametrize("level", [None, 60])

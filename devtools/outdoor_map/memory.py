@@ -407,8 +407,10 @@ class WayOut:
     def target(self, now: float, pos):
         """The point to walk to now, or None: arrived, or given up because no point was reached for a while."""
         pos = np.asarray(pos, float)
-        while self.points and np.linalg.norm(self.points[0] - pos) < self.NEAR_PX:
-            self.points.pop(0)
+        # she walks to the third point ahead, so she may cut the corner of the first two: whichever is reached, those before it
+        # are done too (found by the Studio session, 2026-12-28; before, she waited at the third point until the way was given up)
+        while near := [i for i, p in enumerate(self.points[:3]) if np.linalg.norm(p - pos) < self.NEAR_PX]:  # fmt: skip
+            del self.points[: near[-1] + 1]
             self.since = now
             self.arrived += not self.points
         if not self.points:

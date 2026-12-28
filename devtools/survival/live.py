@@ -158,6 +158,7 @@ class Live:
 
     def fresh(self) -> None:
         self.widest, self.tried, self.turned = 0.0, 0, 0  # of this fight: longest bar, clicks, looks round for it
+        self.began = (0.0, None)
         self.mind, self.before, self.good = (
             sv.Survival(self.limits, self.mem),
             sv.EXPLORE,
@@ -221,6 +222,7 @@ class Live:
         if mode == sv.FIGHT and self.before != sv.FIGHT:
             self.widest, self.tried, self.turned = 0.0, 0, 0
             self.mind.touched = False
+            self.began = (now, s.health)
         if mode != self.before:
             self.count["meetings"] += self.before == sv.EXPLORE
             self.count["would_fight" if not self.fighting else "fights"] += (
@@ -230,6 +232,17 @@ class Live:
                 self.count[self.mind.last_fight] += 1
             row = {"t": round(now, 1), "from": self.before, "to": mode, "why": self.mind.why, "health": s.health, "bars": len(s.enemies),
                    "only_watching": not self.fighting}  # fmt: skip
+            if self.before == sv.FIGHT:  # what fight_school/compare.py needs
+                since, had = self.began
+                row["fight"] = {
+                    "end": self.mind.last_fight,
+                    "seconds": round(now - since, 1),
+                    "health_start": had,
+                    "lost": None
+                    if None in (had, s.health)
+                    else round(max(0.0, had - s.health), 3),
+                    "clicks": self.tried,
+                }
             with self.log.open("a", encoding="utf-8") as f:
                 f.write(json.dumps(row) + "\n")
         self.before = mode
