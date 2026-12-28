@@ -868,6 +868,7 @@ def test_the_last_way_out_does_not_wait_for_the_minute_between_jumps(
     rows = [json.loads(x) for x in next(tmp_path.rglob("not_walking.jsonl")).read_text().splitlines()]  # fmt: skip
     assert len(rows[-1]["scores"]) == 5 and max(rows[-1]["scores"]) < 0.55 and not rows[-1]["left"]  # fmt: skip
     assert list(tmp_path.rglob("not_walking_*_corner.png"))
+    assert list(tmp_path.rglob("walking_*_corner.png"))
 
 
 @pytest.mark.parametrize("switch", [True, False])
