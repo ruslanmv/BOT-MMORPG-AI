@@ -165,3 +165,19 @@ potion in a real game. Bars that are full in a very dark colour are refused.
 
 After each run you see what happened: how long your AI played, how often you took over, how many potions it used and how often it
 got stuck. If you took over often, record more play in those places and train again.
+
+## 💾 Save recordings on another drive (optional)
+
+Recordings can be big. In **Settings → Recordings drive** you can pick a folder on another drive, for example
+an external USB3 or SSD drive. Pick the drive, check the folder (for example `E:\botmmo-recordings`) and press
+**Use this folder**.
+
+- Only **new** recordings go there. Old recordings stay where they are and still show up.
+- Nothing is moved or deleted.
+- Drive unplugged? The app saves in the normal folder and tells you.
+- **Back to default** goes back to the normal folder.
+- The app checks the folder first: it must be a full path, not a system folder, writable, with at least 2 GB free.
+
+For developers: `ai_training/storage.py` (setting in `<data_root>/premium/storage.json`, new recordings in
+`<folder>/datasets`), routes `GET/POST /premium/storage`, UI `tauri-ui/js/storage-settings.js`. One AI trains on
+recordings from one folder. Tests: `tests/test_recordings_storage.py`.

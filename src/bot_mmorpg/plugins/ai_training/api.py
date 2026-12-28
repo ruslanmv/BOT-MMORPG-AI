@@ -54,6 +54,10 @@ class StartBody(BaseModel):
     approved_hash: str
 
 
+class StorageBody(BaseModel):
+    recordings_dir: Optional[str] = None
+
+
 class CollectBody(BaseModel):
     dataset_id: str
     game_id: str
@@ -319,13 +323,59 @@ def make_router(
         except (CaptureError, OSError) as e:
             raise HTTPException(status_code=409, detail=f"{e}. {cd.TIPS['busy']}") from e  # fmt: skip
 
+    # ---- Recordings drive (optional): where NEW recordings are saved ----
+    @router.get("/storage")
+    async def storage_status(x_auth_token: Optional[str] = Header(default=None)):
+        """Where new recordings go, plus the drives on this PC (names and free space only)."""
+        _auth(x_auth_token, expected_token)
+        import asyncio
+
+        from . import storage
+
+        info = await asyncio.to_thread(storage.status, _data_root())
+        info["drives"] = await asyncio.to_thread(storage.drives)
+        return info
+
+    @router.post("/storage")
+    async def storage_choose(
+        body: StorageBody, x_auth_token: Optional[str] = Header(default=None)
+    ):
+        """Choose a folder for new recordings (``null`` = back to the normal folder). Moves nothing."""
+        _auth(x_auth_token, expected_token)
+        import asyncio
+
+        from . import storage
+
+        try:
+            return await asyncio.to_thread(
+                storage.choose, _data_root(), body.recordings_dir
+            )
+        except (storage.StorageError, OSError) as e:
+            raise HTTPException(status_code=400, detail=str(e)) from e
+
     # ---- labeling: collect frames, label a held-out test set by hand ----
     from . import labeling as lab
 
     collector = lab.Collector()
 
-    def _datasets_root() -> Path:
-        return _data_root() / "premium" / "datasets"
+    def _datasets_root(dataset_id: str = "") -> Path:
+        """The recordings folder that holds ``dataset_id`` (normal folder or the chosen Recordings drive)."""
+        from . import storage
+
+        if not dataset_id:
+            return storage.write_root(_data_root())
+        return storage.root_of(_data_root(), dataset_id)
+
+    def _all_labeling_datasets() -> list:
+        from . import storage
+
+        out, seen = [], set()
+        for root in storage.read_roots(_data_root()):
+            for d in lab.list_labeling_datasets(root):
+                if d.get("dataset_id") not in seen:
+                    seen.add(d.get("dataset_id"))
+                    out.append(d)
+        return out
 
     def _default_label_source():
         from ..platform_bridge import capture_devices as cd
@@ -360,7 +410,7 @@ def make_router(
     @router.get("/label/datasets")
     async def label_datasets(x_auth_token: Optional[str] = Header(default=None)):
         _auth(x_auth_token, expected_token)
-        return {"datasets": lab.list_labeling_datasets(_datasets_root())}
+        return {"datasets": _all_labeling_datasets()}
 
     @router.post("/label/collect")
     async def label_collect(
@@ -371,7 +421,7 @@ def make_router(
         src, name = make()
         return _label_call(
             collector.start,
-            _datasets_root(),
+            _datasets_root(body.dataset_id),
             body.dataset_id,
             body.classes,
             body.game_id,
@@ -399,14 +449,14 @@ def make_router(
         dataset_id: str, x_auth_token: Optional[str] = Header(default=None)
     ):
         _auth(x_auth_token, expected_token)
-        return _label_call(lab.progress, _datasets_root(), dataset_id)
+        return _label_call(lab.progress, _datasets_root(dataset_id), dataset_id)
 
     @router.get("/label/{dataset_id}/queue")
     async def label_queue(
         dataset_id: str, x_auth_token: Optional[str] = Header(default=None)
     ):
         _auth(x_auth_token, expected_token)
-        items = _label_call(lab.queue, _datasets_root(), dataset_id)
+        items = _label_call(lab.queue, _datasets_root(dataset_id), dataset_id)
         return {"items": [{"episode_id": e, "index": i} for e, i in items]}
 
     @router.get("/label/{dataset_id}/frame/{episode_id}/{index}")
@@ -420,7 +470,7 @@ def make_router(
         import base64
 
         png = _label_call(
-            lab.frame_png, _datasets_root(), dataset_id, episode_id, index
+            lab.frame_png, _datasets_root(dataset_id), dataset_id, episode_id, index
         )
         return {"png_b64": base64.b64encode(png).decode()}
 
@@ -433,7 +483,7 @@ def make_router(
         _auth(x_auth_token, expected_token)
         return _label_call(
             lab.set_label,
-            _datasets_root(),
+            _datasets_root(dataset_id),
             dataset_id,
             body.episode_id,
             body.index,

@@ -5108,6 +5108,8 @@ fn premium_route_allowed(method: &str, path: &str) -> bool {
         // Capture card chosen in Settings.
         ("GET", ["capture", "devices"]) | ("GET", ["capture", "selected"]) => true,
         ("POST", ["capture", "select"]) | ("POST", ["capture", "test"]) | ("POST", ["capture", "screenshot"]) => true,
+        // Optional Recordings drive chosen in Settings (where new recordings are saved).
+        ("GET", ["storage"]) | ("POST", ["storage"]) => true,
         // Labeling: collect frames, label a held-out test set by hand.
         ("GET", ["label", "presets"]) | ("GET", ["label", "datasets"]) => true,
         ("POST", ["label", "collect"]) | ("GET", ["label", "collect"]) | ("POST", ["label", "stop"]) => true,

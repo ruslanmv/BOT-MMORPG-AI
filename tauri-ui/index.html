@@ -3122,6 +3122,9 @@
             <button class="settings-rail-btn" data-settings-tab="capture" role="tab">
               <span class="rail-icon">🎥</span> Capture card
             </button>
+            <button class="settings-rail-btn" data-settings-tab="storage" role="tab">
+              <span class="rail-icon">💾</span> Recordings drive
+            </button>
 
             <div class="settings-rail-divider"></div>
             <div class="settings-rail-section">Status</div>
@@ -3280,6 +3283,32 @@
                 </ul>
                 <p><a href="https://github.com/ruslanmv/BOT-MMORPG-AI/blob/ultimate/docs/ps5-gamepad.md" target="_blank" rel="noreferrer">Read more</a></p>
               </details>
+            </section>
+
+            <!-- RECORDINGS DRIVE (optional; only where NEW recordings go) == -->
+            <section class="settings-section" data-settings-pane="storage" aria-labelledby="sto-title">
+              <h3 id="sto-title">Recordings drive</h3>
+              <p class="cap-intro">Choose where new recordings are saved, for example an external USB or SSD drive.
+                Old recordings stay where they are.</p>
+              <div class="cap-card">
+                <label class="form-label" for="sto-drive">Drive</label>
+                <div class="cap-row">
+                  <select class="form-select" id="sto-drive"></select>
+                  <button type="button" class="btn btn-secondary" id="sto-refresh" title="Look for drives again">↻ Refresh</button>
+                </div>
+                <label class="form-label" for="sto-folder">Folder</label>
+                <input class="form-input" type="text" id="sto-folder" spellcheck="false" autocomplete="off" placeholder="E:\botmmo-recordings">
+                <p class="cap-hint">Plugged in a drive just now? Press Refresh. If the drive is unplugged, the app saves in the normal folder.</p>
+                <div class="cap-status" id="sto-status" role="status" aria-live="polite">
+                  <span class="cap-chip" id="sto-chip" data-state="idle">Normal folder</span>
+                  <span id="sto-status-text">New recordings are saved in the normal app folder.</span>
+                </div>
+                <div class="cap-actions">
+                  <button type="button" class="btn btn--primary" id="sto-use">Use this folder</button>
+                  <button type="button" class="btn btn-secondary" id="sto-default">Back to default</button>
+                  <span class="cap-saved" id="sto-saved" aria-live="polite"></span>
+                </div>
+              </div>
             </section>
 
             <!-- RUNTIME (read-only status) =========================== -->
@@ -3476,6 +3505,7 @@
       // doesn't have to click anything to see status.
       if (tabId === 'runtime')      populateRuntimeTab();
       if (tabId === 'capture' && window.captureSettings) window.captureSettings.open();
+      if (tabId === 'storage' && window.storageSettings) window.storageSettings.open();
       if (tabId === 'ai-teacher' && window.teacherSettings) window.teacherSettings.open();
       if (tabId === 'system-tools') ensureDiagnosisIdle();
     }
@@ -3891,6 +3921,7 @@
   <link rel="stylesheet" href="./styles/premium.css">
   <script src="./js/premium.js"></script>
   <script src="./js/capture-settings.js"></script>
+  <script src="./js/storage-settings.js"></script>
   <script src="./js/labeling.js"></script>
   <script src="./js/store.js"></script>
   <script src="./js/store-meta.js"></script>
