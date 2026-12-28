@@ -1,0 +1,31 @@
+# Seeing near and half covered health bars
+
+Owner: the AI Video Studio session, asked for by BOT on 2026-12-28 after a live run: three enemies stood around the team and `healthbar.find` saw no bar. **Made-up frames only,
+no picture of Genshin was used.** The finder is off until the PC has tried it on its own pictures.
+
+**Why today's finder misses them.** At 1080p it believes nothing longer than 135 or higher than 10 pixels; near bars are bigger. And red behind a bar (fire, cloth, petals) melts
+with it into one blob that is thrown away. **What `bars.py` does:** red that is higher than any bar is cut away column by column; what is left must be one flat colour, level to the
+pixel, with full corners, and with nothing of the same red just above or below; pieces of one bar on both sides of a trunk are put together. Length hardly matters any more.
+The answer has the same form as `healthbar.find`, so it can take its place.
+
+| File | What |
+|---|---|
+| `frames.py` | made-up 1080p pictures: bars 28 to 260 pixels long, 4 to 20 high, some half empty, some covered; fire, cloth, petals, ropes, red numbers |
+| `bars.py` | the finder |
+| `bench.py` | today's finder against it |
+
+## Rule, written 2026-12-28 before the test
+**Test, once:** frames 5001-5600 with bars and as many without, and 201 real pictures of TORCS, FlightGear, Luanti and MetaDrive, which have no such bar and were not looked at with
+this finder. 1080p. "Found" means the box points at the bar and holds at least 40 % of the red that shows. "Near": longer than 135 or higher than 10 pixels.
+
+**Pass, all of them:**
+1. near bars: at least **85 %** found when free, **65 %** when partly covered;
+2. far bars: at least **80 %** when free, and in no group worse than today's finder;
+3. a wrong bar in at most **2 %** of the pictures, in each of the three kinds;
+4. at most **40 ms** a picture on one core (95 of 100).
+
+Practice (frames 1001-1300, used for choosing): near 96 / 81 %, far 90 / 85 %, wrong 1.0 / 0 / 0 %, 27 ms; today's: near 0 / 0 %, far 52 / 19 %. Made smaller to 720p: near 96 / 78 %, far
+87 / 69 %, but wrong bars in 4 % and 2 %: so give it the full picture.
+
+**After a pass, on the PC, before it is switched on:** its own 50 pictures with a bar and 50 without, `healthbar.py check` with this finder, 80 % and 2 % as always. What can be
+different there: the true colour of the bars, a frame or shine on them, red things nobody thought of.
