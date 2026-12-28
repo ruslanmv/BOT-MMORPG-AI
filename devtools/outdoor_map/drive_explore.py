@@ -151,7 +151,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
 
     cone_rows, last_cone = 0, -1e9
     # an earlier run found hardly anything new here: jump at once, not after another 150 s (once per run)
-    known_used_up = areas is not None and areas.area in areas.done
+    # used up, or only a stop on the way to a waypoint further away: the run begins with a jump
+    known_used_up = areas is not None and (areas.area in areas.done or areas.on_the_way)
     # road mode: boxed in with a road on the minimap, follow the road out (2026-12-27)
     road = {
         "on": False,
@@ -676,8 +677,9 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     and hp is not None
                     and hp >= 0.5
                 ):  # walking found nothing new for minutes: jump to a waypoint in a new area
-                    areas.used_up()
-                    known_used_up = False
+                    if not areas.on_the_way:
+                        areas.used_up()
+                    known_used_up = areas.on_the_way = False
                     next_jump = now + JUMP_AGAIN_S
                     send("drive", keys=[], seconds=0.1)
                     jump = tp.go(

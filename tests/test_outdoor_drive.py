@@ -997,3 +997,22 @@ def test_a_used_up_area_is_left_at_the_start_of_the_next_run(tmp_path, monkeypat
     ok[0] = True
     _, s = _run(tmp_path, 1, 15, memory=str(mem), teleport=True)
     assert "teleported to a new area" in s["stopped"] and s["minutes"] < 0.2
+
+
+def test_a_stop_on_the_way_jumps_on_at_once(tmp_path, monkeypatch):
+    """Night of 2026-12-28, 03:39 and 03:42: two hops to a known place, and each time she first walked 90 seconds in old ground."""
+    jumps = []
+
+    def go(send, shot, icons, areas, walking, sleep, stuck=False, known=False):
+        jumps.append(areas.area)
+        return {"ok": True, "why": "teleported", "walking": True, "area": 5}
+
+    monkeypatch.setattr(de.tp, "go", go)
+    mem = tmp_path / "memory" / "main"
+    mem.parent.mkdir()
+    de.tp.Areas(mem.parent / "area.json").moved([300.0, 0.0], on_the_way=True)
+    _, s = _run(tmp_path, 1, 30, memory=str(mem), teleport=True)
+    assert jumps == [1] and s["minutes"] < 0.2
+    assert not s[
+        "area_used_up"
+    ]  # she did not walk there, so it says nothing about the ground

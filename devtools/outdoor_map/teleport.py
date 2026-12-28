@@ -157,7 +157,10 @@ class Areas:
         old = list(range(len(self.places))) if len(self.places) == self.area + 1 else [None] * (len(self.places) - 1) + [self.area]  # fmt: skip
         self.numbers = d.get("numbers", old)
         self.pins = d.get("pins", [])  # every waypoint seen so far
-        self.hopped = d.get("hopped", [])  # far waypoints she has gone towards once
+        self.hopped = d.get("stepped", [])  # far waypoints she has gone towards once
+        self.on_the_way = d.get(
+            "on_the_way", False
+        )  # landed only to jump on from there
         self.done = d.get("done", [])  # areas that are used up
         self.top = max([self.area] + [n for n in self.numbers if n is not None])
         # refused before the name check could tell the panel from the map behind it (2026-12-28): asked again
@@ -167,8 +170,9 @@ class Areas:
         """The memory path of the current area: the first area keeps the old name."""
         return str(base) if self.area == 0 else f"{base}-area{self.area}"
 
-    def moved(self, land) -> None:
+    def moved(self, land, on_the_way=False) -> None:
         """Landed there. Back at a known waypoint its old memory is used again, so old ground is not counted as new."""
+        self.on_the_way = on_the_way
         self.world = [float(land[0]), float(land[1])]
         gaps = [(float(np.hypot(*np.subtract(p, self.world))), n) for p, n in zip(self.places[1:], self.numbers[1:]) if n]  # fmt: skip
         if gaps and min(gaps)[0] < SAME_PX:
@@ -225,6 +229,11 @@ class Areas:
                 if c is None:
                     continue
                 gap = float(np.hypot(*np.subtract(q, c[1])))
+                x, y = (
+                    np.subtract(q, c[1]) + PLAYER
+                )  # where it will be on the map there
+                if not (60 < x <= 940 and 60 < y < 660 and gap >= NEAR):
+                    continue
                 if gap < here - NEAR and gap <= FAR and (best is None or gap < best[0]):
                     best = (gap, c, q)
         if best is None:
@@ -239,7 +248,7 @@ class Areas:
 
     def _keep(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.path.write_text(json.dumps({"area": self.area, "world": self.world, "places": self.places, "refused": self.refused, "numbers": self.numbers, "rule": RULE, "pins": self.pins, "done": self.done, "hopped": self.hopped}))  # fmt: skip
+        self.path.write_text(json.dumps({"area": self.area, "world": self.world, "places": self.places, "refused": self.refused, "numbers": self.numbers, "rule": RULE, "pins": self.pins, "done": self.done, "stepped": self.hopped, "on_the_way": self.on_the_way}))  # fmt: skip
 
 
 def go(
@@ -291,6 +300,7 @@ def go(
     areas.align(pts)
     why = ""
     for n in range(TRIES):
+        step = False
         choice = pick(
             pts,
             areas.world,
@@ -307,6 +317,7 @@ def go(
             choice = pick(left, areas.world, areas.places, refused=areas.refused, known=True)  # fmt: skip
             if choice is None:
                 choice = areas.step_towards_new(pts)
+                step = choice is not None
         if choice is None:
             return back(
                 f"no unlocked waypoint far enough from the explored places ({len(pts)} on screen)"
@@ -339,12 +350,13 @@ def go(
     sleep(5.0)
     while t < wait_s:
         if walking(shot()):
-            areas.moved(land)
+            areas.moved(land, on_the_way=step)
             return {
                 "ok": True,
                 "why": "teleported",
                 "walking": True,
                 "pin": [round(x), round(y)],
+                "on_the_way": step,
                 "area": areas.area,
             }
         sleep(1.0)

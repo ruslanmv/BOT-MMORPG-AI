@@ -355,14 +355,20 @@ def test_nothing_new_in_reach_means_a_step_towards_a_far_waypoint(tmp_path):
     a.moved([0.0, 0.0])
     a.done = [1, 2]
     a.pins = [[300.0, 0.0], [600.0, 0.0], [-400.0, 0.0]]
-    screen = [(940.0, 360.0), (1240.0, 360.0)]  # the known place, and the new one under the panel  # fmt: skip
+    a.pins = [[-300.0, 0.0], [-600.0, 0.0], [300.0, 0.0], [700.0, 0.0]]
+    a.moved([-300.0, 0.0])
+    a.moved([300.0, 0.0])
+    a.moved([0.0, 0.0])
+    # both known places can be clicked; from the right one the far waypoint would lie under the panel
+    screen = [(340.0, 360.0), (940.0, 360.0)]
     assert t.pick(screen, a.world, a.places) is None
     choice = a.step_towards_new(screen)
-    assert choice[0] == (940.0, 360.0) and a.hopped == [[600.0, 0.0]]
+    assert choice[0] == (340.0, 360.0) and a.hopped == [[-600.0, 0.0]]
+    a.moved(choice[1], on_the_way=True)
     b = t.Areas(p)
+    assert b.on_the_way  # the next run jumps on at once
+    b.moved([0.0, 0.0])
+    assert not t.Areas(p).on_the_way
     assert (
         b.step_towards_new(screen) is None
     )  # once for each far waypoint: never to and fro
-    # from there the new one can be clicked
-    a.moved([300.0, 0.0])
-    assert t.pick([(940.0, 360.0), (340.0, 360.0)], a.world, a.places)[0] == (940.0, 360.0)  # fmt: skip
