@@ -726,6 +726,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                         areas,
                         lambda f: hud.score(f) >= 0.55,
                         sleep,
+                        **({"move_map": True} if getattr(a, "move_map", False) else {}),
                         **quiet,
                     )
                     jumps.append(jump["why"])
@@ -1028,6 +1029,11 @@ def main(argv=None) -> int:
         "--teleport",
         action="store_true",
         help="when walking finds nothing new for minutes, teleport to an unlocked waypoint in a new area (big map)",
+    )
+    ap.add_argument(
+        "--move-map",
+        action="store_true",
+        help="with --teleport: move the big map to find waypoints further away (helper version 5)",
     )
     ap.add_argument(
         "--room",

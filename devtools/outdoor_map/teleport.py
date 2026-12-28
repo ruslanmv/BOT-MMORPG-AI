@@ -167,6 +167,7 @@ class Areas:
         d = json.loads(self.path.read_text()) if self.path.exists() else {}
         self.area = int(d.get("area", 0))
         self.world = d.get("world", [0.0, 0.0])
+        self.her = None  # where she is, while the open map is moved and ``world`` is the middle of the screen
         self.places = d.get("places", [[0.0, 0.0]])
         # which area each place belongs to; unknown for old files that do not fit
         old = list(range(len(self.places))) if len(self.places) == self.area + 1 else [None] * (len(self.places) - 1) + [self.area]  # fmt: skip
@@ -198,6 +199,7 @@ class Areas:
     def moved(self, land, on_the_way=False) -> None:
         """Landed there. Back at a known waypoint its old memory is used again, so old ground is not counted as new."""
         self.on_the_way = on_the_way
+        self.her = None
         self.world = [float(land[0]), float(land[1])]
         gaps = [(float(np.hypot(*np.subtract(p, self.world))), n) for p, n in zip(self.places[1:], self.numbers[1:]) if n]  # fmt: skip
         if gaps and min(gaps)[0] < SAME_PX:
@@ -235,6 +237,23 @@ class Areas:
             self.settle()
         self._keep()
         return best
+
+    def look_from(self, dx, dy, points) -> bool:
+        """The open map was moved by about (dx, dy): find out how far really, from the waypoints that were on it before too. False, and
+        nothing is noted, when fewer than three are recognised."""
+        before, pins, missed = list(self.world), list(self.pins), dict(self.missed)
+        self.her = self.her or before
+        self.world = [before[0] + dx, before[1] + dy]
+        if self.align(points) >= 3:
+            return True
+        self.world, self.pins, self.missed = before, pins, missed
+        return False
+
+    def back_to_her(self) -> None:
+        """The map was closed: it opens in the middle again."""
+        if self.her is not None:
+            self.world, self.her = self.her, None
+            self._keep()
 
     def forget(self, seen) -> None:
         """Pins that should be on this map but were not found three looks in a row are no pins: noted when ``world`` was off (her real
@@ -349,10 +368,46 @@ class Areas:
 
     def _keep(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.path.write_text(json.dumps({"area": self.area, "world": self.world, "places": self.places, "refused": self.refused, "numbers": self.numbers, "rule": RULE, "pins": self.pins, "done": self.done, "stepped": self.hopped, "on_the_way": self.on_the_way, "quiet": self.quiet, "yields": self.yields, "later": self.later, "missed": self.missed}))  # fmt: skip
+        self.path.write_text(json.dumps({"area": self.area, "world": self.her or self.world, "places": self.places, "refused": self.refused, "numbers": self.numbers, "rule": RULE, "pins": self.pins, "done": self.done, "stepped": self.hopped, "on_the_way": self.on_the_way, "quiet": self.quiet, "yields": self.yields, "later": self.later, "missed": self.missed}))  # fmt: skip
 
 
-def go(
+# How the open map is moved, one step after the other: once around her, then further out to both sides
+MOVES = ((400, 0), (0, -280), (-400, 0), (-400, 0), (0, 280), (0, 280), (400, 0), (400, 0), (400, 0), (0, -280))  # fmt: skip
+MOST_PANELS = 8  # panels read in one go while the map is moved
+
+
+def further(send, shot, icons, areas, sleep, moves):
+    """Move the open map until a waypoint nobody has looked at is on it. The waypoints on the screen then, or None."""
+    for dx, dy in moves:
+        r = send("drag", x1=640 + dx / 2, y1=360 + dy / 2, x2=640 - dx / 2, y2=360 - dy / 2, image_width=1280, seconds=0.8, why="teleport: move the map")  # fmt: skip
+        if not r.get("ok"):  # an older helper cannot do it
+            return None
+        sleep(1.0)
+        img = shot()
+        if not map_open(img, icons):
+            return None
+        pts = find_waypoints(img, icons)
+        if not areas.look_from(dx, dy, pts):
+            return None  # not sure where this is
+        if pick(pts, areas.world, areas.places, refused=areas.no()) is not None:
+            return pts
+    return None
+
+
+def go(*args, move_map=False, **kw) -> dict:
+    """``_go``, see there. ``move_map``: when nothing new is on the map as it opens, it is moved to look further away (needs helper
+    version 5); found nothing there either: once more without."""
+    areas = args[3] if len(args) > 3 else kw["areas"]
+    try:
+        r = _go(*args, moves=MOVES if move_map else (), **kw)
+    finally:
+        areas.back_to_her()
+    if move_map and not r["ok"] and r["walking"] and r["why"].startswith(NO_WAY):
+        return _go(*args, **kw)
+    return r
+
+
+def _go(
     send,
     shot,
     icons,
@@ -363,6 +418,7 @@ def go(
     stuck=False,
     safe=None,
     known=False,
+    moves=(),
 ) -> dict:
     """Open the map, pick a waypoint, teleport, wait for the walking screen. ``shot()`` returns a fresh game picture,
     ``walking(img)`` says whether the normal walking screen is back. Returns {"ok": bool, "why": str, "walking": bool, ...};
@@ -400,7 +456,12 @@ def go(
     pts = find_waypoints(img, icons)
     areas.align(pts)
     why = ""
-    for n in range(TRIES):
+    moves, moved = iter(() if known or stuck else moves), False
+    for n in range(
+        MOST_PANELS if areas is not None and not (known or stuck) else TRIES
+    ):
+        if n >= TRIES and not moved:
+            return back(why)
         step = again = False
         to_known = known or (stuck and n == TRIES - 1)
         left = [q for q in pts if any(np.hypot(*(np.subtract(q, PLAYER) + areas.world - np.asarray(p))) < SAME_PX for p in areas.open_places())]  # fmt: skip
@@ -408,6 +469,13 @@ def go(
         choice = pick(left, areas.world, areas.places, refused=areas.no(), known=True) if to_known else None  # fmt: skip
         if choice is None:
             choice = pick(pts, areas.world, areas.places, refused=areas.no(), known=to_known)  # fmt: skip
+        if choice is None and not known and not stuck:
+            seen = further(send, shot, icons, areas, sleep, moves)
+            if seen is not None:
+                pts, moved = seen, True
+                choice = pick(pts, areas.world, areas.places, refused=areas.no())
+            elif areas.her is not None:  # the map stands elsewhere now
+                return back(NO_WAY)
         if choice is None and not known:
             # nothing new and quiet in reach: back to a known area that still has new ground, or on towards a waypoint further away
             choice = pick(left, areas.world, areas.places, refused=areas.no(), known=True)  # fmt: skip
