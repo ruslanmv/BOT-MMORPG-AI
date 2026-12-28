@@ -258,6 +258,7 @@ Times are UTC. New squares per minute; "climbs" = left a rock (or water, or a fa
 | 03:13 | 19 | 3.8 | 8 | 11 % | 75 % | full 5 minutes in known ground |
 | 03:19 | 10 | 2.0 | 12 | 13 % | 75 % | the same, no waypoint in reach |
 | 03:25 | 4 | 0.8 | 9 | 16 % | 75 % | the same |
+| 03:30 | 0 | 0.0 | 9 | 17 % | 75 % | the same, still without the way out of 93c2502 |
 
 What each failure changed the same night (branch `fix/teleport-out-of-rocks`, `host.py` untouched, so no new question from Windows):
 
@@ -281,3 +282,4 @@ What each failure changed the same night (branch `fix/teleport-out-of-rocks`, `h
 - **The biggest loss of the night: 35 of 41 teleport tries failed.** The place check read names of the map behind the half-transparent panel ("Woods", "Windrise" beside "Starfell Lake,Mondstadt") and refused quiet places. Now only the line with the country decides; on all panels the PC kept, the new answer is right.
 - The direction read from the small map was right in 28 of 28 straight walks (real numbers, second session): nothing to change there.
 - "No unlocked waypoint far enough (9 on screen)": everything in reach was used up, 4 runs with 4 to 19 squares. Now a step to the known place nearest to a waypoint the map has shown before; the last way out of the rocks no longer waits a minute.
+- `walking_hud` in steps.jsonl is never below 0.55, because a row is only written after the walking check has passed. Whether the "climbs" are real is open: from 48d7cde on the failed looks leave their scores (`not_walking.jsonl`) and the skill corner.
