@@ -693,6 +693,10 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 walls.add(pos, way)
                 if dead:
                     dead.wall(now, pos)
+            # A route can need the same compass direction just beyond a rock.
+            # React to a stall now. Only the position-specific wall survives the turn.
+            if line:
+                stuck.clear()
             if seen["stuck"] and way is not None:
                 stuck[way] = stuck.get(way, 0) + 1.5
             if force or now - last_think >= RETHINK_S:

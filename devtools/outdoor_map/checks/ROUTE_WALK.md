@@ -28,3 +28,36 @@ The practice worlds have no cliffs, no enemies, no hills and a perfect scale. Be
 3. **Order:** the last sharp turn first, then parts, then the whole route. The owner says when.
 4. **Final of the real route (owner's numbers):** 8 of 8 checkpoints, at most 15 minutes, no help, no fall, no teleport, 4 of 5 runs. The
    allowed distance from the line is set after the owner's own two walks are compared, before the first real run.
+
+## Building check after fixing stale direction penalties
+
+A stall marked the wall at its location **and** penalized that compass direction
+for the rest of the walk. One stall cost 4.5 points in route mode. Even a turn
+of 45° away from the target cost only about 1.76 points. This could overrule
+the detour planner long after the wall was behind the walker. On a drawn route
+the penalty now applies only to the immediate decision. The wall location and
+its blocked direction remain available to both the planner and local steering.
+Free exploration keeps its original scoring and memory.
+
+In `rocks`, the three reported worlds timed out at 240 seconds on `9a854e0`.
+These are true checkpoints and maximum distances from the line in minimap pixels.
+
+| World | Before | After | Arrived in minutes |
+| --- | --- | --- | --- |
+| 104 | 6/8, 65.3 px | 8/8, 12.8 px | 2.82 |
+| 105 | 2/8, 18.1 px | 8/8, 20.9 px | 3.10 |
+| 114 | 4/8, 106.8 px | 8/8, 12.0 px | 2.63 |
+
+**24/24 building worlds passed** with the change. All reached eight true
+checkpoints in order and reported arrival, with zero seconds in water.
+The largest deviation was 23.5 px in world 116. The final set remains unused
+by this check. These generated lines say nothing about the scale or terrain
+of the [Test 01 drawing](../routes/README.md).
+
+Reproduce just the building runs from the repository root. The upper bound
+is exclusive.
+
+```sh
+python devtools/outdoor_map/checks/route_walk.py rocks 1 9
+python devtools/outdoor_map/checks/route_walk.py rocks 101 117
+```

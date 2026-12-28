@@ -432,3 +432,7 @@ helps shows only when she listens, with and without, from the same start. So: pl
 - **Keep the true ground beside the pictures.** Two labels that looked wrong were right; without the heights they would have been "corrected".
 - **A pass on pictures is not help while walking.** The obstacle eyes passed on Genshin pictures and still made walking worse in the one complete pair (21 climbs against 6). Test the walk too.
 - Recording into memory (`/dev/shm`) saves a full disk, but a restart of the container empties it.
+
+## Walking a drawn line in practice (2026-12-28)
+
+- **Remember where a direction failed.** A rock blocked one westward step, but a lasting penalty made west less attractive everywhere. Keeping the wall at its location and limiting the extra penalty to the current decision fixed all three reproduced timeouts. [24 of 24 building worlds passed](../devtools/outdoor_map/checks/ROUTE_WALK.md). The final is still pending.

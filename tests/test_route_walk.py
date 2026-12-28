@@ -66,3 +66,26 @@ def test_file_scale_and_bad_files(tmp_path):
     for points, marks in (([[0, 0]], None), ([[0, 0], [0, 0]], None), ([[0, 0], [1, 1]], [0])):  # fmt: skip
         with pytest.raises(ValueError):
             route.Route(points, marks)
+
+
+def test_temple_route_anchors_at_the_red_start_and_keeps_the_switchback():
+    path = Path(route.__file__).parent / "routes" / "mondstadt_thousand_winds.json"
+    r = route.Route.load(path)
+    assert r.frame == "start" and r.p.shape == (52, 2)
+    assert r.marks == [0, 8, 16, 27, 33, 42, 48, 51]
+    assert r.p[r.marks].tolist() == [
+        [373, 251],
+        [463, 315],
+        [559, 266],
+        [674, 304],
+        [706, 242],
+        [812, 228],
+        [767, 154],
+        [794, 136],
+    ]
+    r.begin((10, 20))
+    assert r.p[0].tolist() == [10, 20]
+    assert r.p[-1].tolist() == [431, -95]
+    for i, point in enumerate(r.p):
+        r.target(i, point)
+    assert r.arrived and r.report()["checkpoints"] == "8/8"

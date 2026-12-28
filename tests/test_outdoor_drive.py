@@ -1141,3 +1141,36 @@ def test_health_lost_to_an_enemy_in_sight_closes_no_way(tmp_path, monkeypatch):
     monkeypatch.setattr(sys.modules[__name__], "Hunted", Seen)
     _, _, s = _hunted(tmp_path, monkeypatch, 2)
     assert "health went down" in s["stopped"] and s["lost_health_unseen"] == []
+
+
+@pytest.mark.parametrize("follow", [True, False])
+def test_one_stall_does_not_penalize_a_whole_route(tmp_path, monkeypatch, follow):
+    # One confirmed wall, then normal movement. Free exploration keeps its
+    # historical compass penalty. Both modes must remember the local wall.
+    route_file = tmp_path / "line.json"
+    route_file.write_text(json.dumps({"points": [[0, 0], [100, 0]]}))
+    choices = []
+    judge, choose = de.detect.Walk.judge, de.ex.choose
+    hit = False
+
+    def once(walk):
+        nonlocal hit
+        seen = judge(walk)
+        if not hit and seen["why"] == "walking":
+            seen.update(stuck=True, wall=True)
+            hit = True
+        return seen
+
+    def observe(crop, pos, cov, cam, way, aim, stuck, walls, **kwargs):
+        if hit:
+            choices.append((dict(stuck), len(walls.walls)))
+        return choose(crop, pos, cov, cam, way, aim, stuck, walls, **kwargs)
+
+    monkeypatch.setattr(de.detect.Walk, "judge", once)
+    monkeypatch.setattr(de.ex, "choose", observe)
+    _, summary = _run(tmp_path, 1, 10, route=route_file if follow else None)
+    assert summary["stopped"] == "time is up"
+    assert len(choices) >= 2
+    penalty, count = choices[0]
+    assert penalty and count == 1
+    assert choices[-1] == ({} if follow else penalty, 1)
