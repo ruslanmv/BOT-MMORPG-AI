@@ -31,6 +31,7 @@ import chest_marker as cm  # noqa: E402
 import detect  # noqa: E402
 import dead_ends as de  # noqa: E402
 import explore_live as ex  # noqa: E402
+import foe_watch  # noqa: E402
 import memory  # noqa: E402
 import modes  # noqa: E402
 import prompts as pr  # noqa: E402
@@ -293,6 +294,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     )  # what may be pressed; every other panel is only collected
     presses, taken, won, after_fight = [], {}, 0, 0
     way_out, got_out, climb_times = memory.WayOut(), 0, []
+    watch = foe_watch.FoeWatch(a.out) if getattr(a, "watch_foes", False) else None
     corner, corners = memory.Corner(), getattr(a, "leave_corners", True)  # False only to compare in practice worlds
     dead = de.DeadEnd() if getattr(a, "dead_ends", DEAD_ENDS) else None
     closed = (lambda p, q: de.crosses(walls, p, q)) if dead else None
@@ -398,6 +400,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
             cam = (read + compass.fix()) % 360
             mode, s = guard.judge(full, crop, now, cam, misses == 0, walls.near(pos))
             judged, with_bar = judged + 1, with_bar + bool(s.enemies)
+            if watch:  # writes down only, nothing acts on it
+                watch.look(now, full, cam, hp, ok >= 0.55)
             # an enemy's health bar in sight, nobody has noticed her: another way, and stay away from there for a minute
             seen_one = bool(room and misses == 0 and room.look(now, pos, [(cam + e.bearing) % 360 for e in s.enemies]))  # fmt: skip
             if seen_one:
@@ -1034,6 +1038,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
         "owner_decided": guard.owner_decided,
         "mode": getattr(a, "mode", None),
     }
+    if watch:
+        s["foes_watched"] = watch.says()
     s["enemies"] = {"looks": judged, "looks_with_a_bar": with_bar, "turned_away": room_seen}  # fmt: skip
     s["prompts_seen"], s["taken"] = prompts, taken
     if farm:
@@ -1235,6 +1241,11 @@ def main(argv=None) -> int:
         "--meetings",
         action="store_true",
         help="keep up to 5 pictures of every meeting with an enemy, to judge with meeting_review/review.py",
+    )
+    ap.add_argument(
+        "--watch-foes",
+        action="store_true",
+        help="write down everybody the enemy finders of devtools/foes see (foes.jsonl) and keep 60 pictures of red marks; nothing acts on it",
     )
     ap.add_argument(
         "--tries",
