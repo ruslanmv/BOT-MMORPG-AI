@@ -53,3 +53,34 @@ def test_the_nearest_place_with_something_untried_wins():
     t = memory.Trails(trail)
     assert t.route((120, 0), score)[-1][0] < 5
     assert 75 < t.route((120, 0), score, per_px=0.15)[-1][0] < 85
+
+
+def test_back_along_the_trail_the_untried_branch_is_tried_first():
+    walls = detect.Blocked()
+    # up to a fork at (0, -40), then right into a dead end; the other branch goes left
+    trail = [(0, -y) for y in range(0, 41, 4)] + [(x, -40) for x in range(4, 61, 4)]
+    p = de.Probe()
+    p.begin(0.0, trail[-1], trail)
+    pos, t = np.array(trail[-1], float), 0.0
+    while p.active and t < 200:
+        goal = p.target(t, pos, walls, trail)
+        if goal is None:
+            break
+        d = np.asarray(goal, float) - pos
+        pos, t = pos + d / max(1.0, float(np.hypot(*d))) * 2.0, t + 1.0
+    assert p.out == 1 and p.tries == 1  # the first way tried was the right one
+    assert pos[0] < -10 and abs(pos[1] + 40) < 12
+    assert t < 70
+
+
+def test_a_way_that_does_not_move_her_is_given_up_soon():
+    walls, trail = detect.Blocked(), [(0, -y) for y in range(0, 41, 4)] + [(x, -40) for x in range(4, 61, 4)]  # fmt: skip
+    p = de.Probe()
+    p.begin(0.0, trail[-1], trail)
+    p.trail, p.done = [np.array((0.0, -40.0))], [np.array((12.0, -40.0))]
+    here = np.array((0.0, -40.0))
+    p.target(0.0, here, walls, trail)
+    assert p.way == 270
+    for t in range(1, 6):
+        p.target(float(t), here, walls, trail)
+    assert p.way != 270 and len(p.tried) == 1
