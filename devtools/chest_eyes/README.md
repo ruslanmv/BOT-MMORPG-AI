@@ -58,6 +58,13 @@ The rule is the same: at least 70 % pointed at, at most 5 % false, 100 of each. 
 On the 12 new practice worlds 79 % of 448 found, both rules hold in 83 % of the draws; on all 34 worlds 79 % of 1353 and 97 % of the draws. Close ones (6 to 12 m) stay the weak spot: 64 %.
 File `chest_final2.pt`, sha256 `382503aa2952559979d7defbd80feea53fb3fe017712cb281e74eb003f4fd76f`.
 
+**The second test: PASSED (2026-12-28, once, worlds 64101-64112).** Pointed at 81.2 % of 451 chests in view, where 70 % was needed. False alarms 2.2 % of 760 pictures, 5 % allowed.
+The new way of counting is not the reason: it left out 8 chests, and if all of them counted as missed it would still be 80 %.
+
+What it is not: even. In 8 worlds it found 73 to 99 %; in 4 worlds only 38 to 50 % (64106, 64107, 64109, 64110; 58 chests together). Close chests are missed more often than those 12 to 30 m away.
+And it is Luanti: Genshin's chests look different. There the network must learn from the PC's own pictures, with its own rule and test. `chest_advice.allowed()` stays False until then.
+Numbers per world: `docs/chest-eyes-results/test-2.json`.
+
 `fov` is the width of the game's view in degrees. For Genshin it must be measured once on the PC: turn the camera by a known angle and see how far a distant point moves.
 
 ## The rule for the Luanti trial (written 2026-12-27, before any picture)
