@@ -28,6 +28,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "pc_control")]
 import calibrate  # noqa: E402
 import detect  # noqa: E402
+import dead_ends as de  # noqa: E402
 import explore_live as ex  # noqa: E402
 import memory  # noqa: E402
 import prompts as pr  # noqa: E402
@@ -103,6 +104,9 @@ def area_name(name, memory) -> str:
     """After a teleport the coordinates begin again: without the area's number, places of two areas look like one."""
     n = tp.Areas(Path(memory).parent / "area.json").area if memory else 0
     return f"{name}-area{n}"
+
+
+DEAD_ENDS = False  # leave a dead end soon, never aim behind known walls (dead_ends.py); off: not good enough yet (checks/FORK_MEMORY.md)
 
 
 def used_up(now, news) -> bool:
@@ -282,6 +286,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     )  # what may be pressed; every other panel is only collected
     presses, taken, won, after_fight = [], {}, 0, 0
     way_out, got_out, climb_times = memory.WayOut(), 0, []
+    dead = de.DeadEnd() if getattr(a, "dead_ends", DEAD_ENDS) else None
+    closed = (lambda p, q: de.crosses(walls, p, q)) if dead else None
     own = Path(mem) if mem else a.out / "map"  # the map these places belong to
     eyes = getattr(a, "way_eyes", None)  # "is this way closed?", from the picture
     trust_eyes = bool(eyes) and eyes.checked
@@ -677,6 +683,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 force, last_think = False, now
             if seen["wall"] and way is not None:
                 walls.add(pos, way)
+                if dead:
+                    dead.wall(now, pos)
             if seen["stuck"] and way is not None:
                 stuck[way] = stuck.get(way, 0) + 1.5
             if force or now - last_think >= RETHINK_S:
@@ -751,6 +759,11 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 boxed_in = (
                     now - last_new > 60
                 )  # nothing new for a minute: head far away (2026-12-27: stuck in a camp)
+                if dead and not way_out.active and dead.here(now, pos, news):
+                    way_out.last_try = -math.inf  # back along the own trail, now
+                    way_out.begin(now, pos, history + visited, cov, de.worth(cov, walls), de.PER_PX)  # fmt: skip
+                    given_up = (given_up + ([target] if target is not None else []))[-12:]  # fmt: skip
+                    target = None
                 # Boxed in with a road in sight: follow the road out, first (a road is walkable by design).
                 rs = None
                 if boxed_in and not way_out.active and now >= road["pause"]:
@@ -773,7 +786,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 if not road["on"] and (
                     boxed_in or sum(now - c < 60 for c in climb_times) >= 3
                 ):
-                    way_out.begin(now, pos, history + visited, cov)
+                    way_out.begin(now, pos, history + visited, cov, *((de.worth(cov, walls), de.PER_PX) if dead else ()))  # fmt: skip
                 if way_out.active:
                     target, target_since, target_check = (
                         way_out.target(now, pos),
@@ -794,7 +807,12 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     or now - target_since > (15 if boxed_in else 40)
                 ):
                     target = ex.frontier(
-                        crop, pos, history + visited, given_up, far_first=boxed_in
+                        crop,
+                        pos,
+                        history + visited,
+                        given_up,
+                        far_first=boxed_in,
+                        closed=closed,
                     )
                     target_since, target_check, climbs_to_target = now, now, 0
                     target_dist = away(target, pos)
@@ -951,6 +969,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
         "arrived": way_out.arrived,
         "given_up": len(way_out.failed),
     }
+    s["dead_ends"] = dead.found if dead else None
     s["roads"] = {"taken": road["taken"], "given_up": len(road["failed"])}
     if early_roads:
         s["roads"]["hints"] = hints

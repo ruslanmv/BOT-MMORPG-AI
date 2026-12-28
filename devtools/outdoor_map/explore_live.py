@@ -182,7 +182,7 @@ def early_road(crop, pos, visited, avoid, last_way):
     return angle
 
 
-def frontier(crop, pos, visited, avoid=(), rings=(45, 60, 75), far_first=False):
+def frontier(crop, pos, visited, avoid=(), rings=(45, 60, 75), far_first=False, closed=None):  # fmt: skip
     """A far target the character can walk to: a land point on the minimap, reached by a straight line that crosses no
     water, far from everywhere visited, a road preferred. ``avoid``: targets given up earlier (20 pixels around them).
     In map pixels (the frame of ``pos``), or None. (2026-12-27: road pixels alone gave targets beyond a lake, and no
@@ -202,6 +202,8 @@ def frontier(crop, pos, visited, avoid=(), rings=(45, 60, 75), far_first=False):
             if any(water[yy, xx] for xx, yy in line):
                 continue  # water on the way: not reachable by walking straight
             pt = pos + (x - 96, y - 96)
+            if closed and closed(pos, pt):
+                continue  # a wall she knows is on the way (dead_ends.py)
             if any(np.linalg.norm(pt - np.asarray(q)) < 20 for q in avoid):
                 continue
             gap = float(np.min(np.linalg.norm(vis - pt, axis=1)))

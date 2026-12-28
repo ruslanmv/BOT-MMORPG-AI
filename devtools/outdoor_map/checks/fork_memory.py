@@ -85,6 +85,8 @@ def run(seed: int, pictures=None, visits=VISITS_S, **more) -> list:
                     "dead_end_s": round(w.dead_s, 1),
                     "open_after_s": w.open_at and round(w.open_at, 1),
                     "stop": s["stopped"],
+                    "found": s.get("dead_ends"),
+                    "routes": s["routes_out"],
                     "memory": str(s.get("memory", s.get("known", "")))[:60],
                 }
             )
@@ -101,7 +103,15 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--seeds", type=int, nargs="+", default=range(1, 9))
     ap.add_argument("--pictures")
+    ap.add_argument("--first-only", action="store_true")
+    ap.add_argument(
+        "--before", action="store_true", help="without dead_ends.py, to compare"
+    )
     a = ap.parse_args()
+    if a.dead_ends:
+        import drive_explore
+
+        drive_explore.DEAD_ENDS = True
     for seed in a.seeds:
-        for row in run(seed, a.pictures):
+        for row in run(seed, a.pictures, VISITS_S[: 1 if a.first_only else 2]):
             print(json.dumps(row), flush=True)

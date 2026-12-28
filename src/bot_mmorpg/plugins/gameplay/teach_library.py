@@ -1,6 +1,7 @@
 """Teach it to play: what the player already has, their recordings and their own AIs, also after the app was closed.
 
-Everything is read from the app's own folders (``premium/datasets/me-*``, ``premium/mmorpg_runs``, ``premium/jobs``).
+Everything is read from the app's own folders (``premium/datasets/me-*``, ``premium/mmorpg_runs``, ``premium/jobs``)
+and, when the player chose one in Settings, the Recordings drive (``ai_training.storage``).
 A recording is the player's own play: they can delete it here at any time.
 """
 
@@ -23,12 +24,15 @@ def _json(path: Path) -> Optional[Dict[str, Any]]:
 def recordings(data_root: Path) -> List[Dict[str, Any]]:
     from .teach_play import selection
 
-    out = []
-    root = Path(data_root) / "premium" / "datasets"
-    for man in sorted(root.glob("me-*/manifest.json")) if root.is_dir() else []:
+    from ..ai_training import storage
+
+    out, seen = [], set()
+    mans = [man for root in storage.read_roots(Path(data_root)) for man in sorted(root.glob("me-*/manifest.json"))]  # fmt: skip
+    for man in mans:  # the normal folder first: an id found there wins
         m = _json(man)
-        if m is None or not m.get("episodes"):
+        if m is None or not m.get("episodes") or man.parent.name in seen:
             continue
+        seen.add(man.parent.name)
         pictures = sum(int(e.get("frames", 0)) for e in m["episodes"])
         space = (m.get("mmorpg_actions") or {}).get("space", "")
         out.append({
@@ -43,13 +47,18 @@ def recordings(data_root: Path) -> List[Dict[str, Any]]:
 
 def same_game(data_root: Path, dataset_id: str) -> List[str]:
     """The player's other recordings of the same game that were made the same way: an AI learns from all of them."""
-    root = Path(data_root) / "premium" / "datasets"
+    from ..ai_training import storage
+
+    # one AI learns from recordings in one folder
+    root = storage.root_of(Path(data_root), dataset_id)
     ours = _json(root / dataset_id / "manifest.json") or {}
     name = str(ours.get("game") or _game_of(dataset_id)).strip().lower()
     schema = ours.get("mmorpg_actions") or {}
     out = []
     for r in recordings(data_root):
         if r["id"] == dataset_id or str(r["game"]).strip().lower() != name:
+            continue
+        if not (root / r["id"]).is_dir():
             continue
         other = _json(root / r["id"] / "manifest.json") or {}
         theirs = other.get("mmorpg_actions") or {}
@@ -110,11 +119,12 @@ def library(data_root: Path) -> Dict[str, Any]:
 
 def delete(data_root: Path, kind: str, ref: str) -> Dict[str, Any]:
     """Delete one recording or one AI the player made here. Models in ModelHub are managed there."""
+    from ..ai_training import storage
     from ..ai_training.dataset import contained, safe_id
 
     premium = Path(data_root) / "premium"
     if kind == "recording" and ref.startswith("me-"):
-        folder, proof = contained(premium / "datasets", safe_id(ref)), "manifest.json"
+        folder, proof = contained(storage.root_of(Path(data_root), safe_id(ref)), safe_id(ref)), "manifest.json"  # fmt: skip
     elif kind == "ai" and ref.startswith("mmo:"):
         folder, proof = contained(premium / "mmorpg_runs", safe_id(ref[4:])), "student_manifest.json"  # fmt: skip
     else:
