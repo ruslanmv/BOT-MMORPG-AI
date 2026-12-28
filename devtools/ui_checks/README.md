@@ -23,6 +23,7 @@ OUT=/tmp/ui-checks node devtools/ui_checks/readme_shots.js http://127.0.0.1:8798
 | `tabs.js` | Screenshot of every original tab (regression check) |
 | `click_all_buttons.js` | Clicks every original button and reports page errors (no-regression check) |
 | `bot_capture_ui.js` | Settings → Capture card with a simulated device list |
+| `recordings_drive_ui.js` | Settings → Recordings: pick a pretend USB drive, unplug it, go back to this PC |
 | `bot_labels_ui.js` | Labelling screen (tag pictures with 1, 2, 3) |
 | `bot_signin_e2e.js` + `bot_fake_ob.py` | Optional "Sign in with OllaBridge" against a local fake OllaBridge |
 | `recipe_tips.js` | Premium setup: the "Tips for your type of game" box (suggestions learned from our tested models) |

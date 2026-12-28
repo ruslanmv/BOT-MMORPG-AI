@@ -165,3 +165,8 @@ potion in a real game. Bars that are full in a very dark colour are refused.
 
 After each run you see what happened: how long your AI played, how often you took over, how many potions it used and how often it
 got stuck. If you took over often, record more play in those places and train again.
+
+## 💾 Save recordings on another drive (optional)
+
+**Settings → Recordings**: pick a USB 3 drive or an SSD, and new recordings go there. [How it works](recordings-drive.md).
+One AI trains on recordings from one place: those on this PC, or those on the drive.

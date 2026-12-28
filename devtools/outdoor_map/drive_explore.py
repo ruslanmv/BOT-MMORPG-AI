@@ -28,6 +28,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "pc_control")]
 import calibrate  # noqa: E402
 import detect  # noqa: E402
+import dead_ends as de  # noqa: E402
 import explore_live as ex  # noqa: E402
 import memory  # noqa: E402
 import prompts as pr  # noqa: E402
@@ -105,6 +106,9 @@ def area_name(name, memory) -> str:
     return f"{name}-area{n}"
 
 
+DEAD_ENDS = False  # leave a dead end soon, never aim behind known walls (dead_ends.py); off: not good enough yet (checks/FORK_MEMORY.md)
+
+
 def used_up(now, news) -> bool:
     """First night: four runs in one area gave 12.6, 6.4, 5.0 and 7.4 new squares a minute, never 90 seconds without one."""
     return now >= USED_UP_S and sum(now - t < USED_UP_S for t in news) < USED_UP
@@ -159,6 +163,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     # an earlier run found hardly anything new here: jump at once, not after another 150 s (once per run)
     # used up, or only a stop on the way to a waypoint further away: the run begins with a jump
     known_used_up = areas is not None and (areas.area in areas.done or areas.on_the_way)
+    # Practice comparison only. No live CLI or connector enables this trial.
+    early_roads, hints = getattr(a, "early_roads", False), 0
     # road mode: boxed in with a road on the minimap, follow the road out (2026-12-27)
     road = {
         "on": False,
@@ -183,10 +189,13 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     )  # trouble seen on the last look; looks in a row without a place; steps back so far
     last_think, last_log, why_stop = -1e9, 0.0, "time is up"
     forward = not getattr(a, "still_camera", False)
+    non_w = 0
     key_cam = ex.heading(cal.crop(full))
     view, corrected = memory.View(), 0
     restarts, turned_at, drive_ms = 0, -1e9, []
     kept, kept_since, turns, turned_ok, sideways = None, 0.0, 0, 0, 0
+    walked = None  # when, where and which way she last walked: a bad picture does not wipe it
+    dangers = []  # where health was lost without an enemy in sight
     left_alone = []  # what walking away after a hit did
     defend = getattr(a, "defend", 0) or 0  # who fights back when hit; 0: nobody
     reader = getattr(a, "reader", None)  # reads the levels of enemies
@@ -200,7 +209,17 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
         low = f"health is low ({hp}), " if hp < HEALTH_FLOOR else ""
         return f"{low}health went down ({before} -> {hp}): an enemy?" + walk_away()
 
+    def remember_danger() -> None:
+        """Health lost and no enemy's bar for 10 seconds: perhaps a fall. The way walked then is closed from there, for later runs
+        too (owner, 2026-12-28: never fall to death). Was it an enemy after all, one way too many is closed, no more."""
+        now = clock() - t_start
+        if walked and now - walked[0] < 5.0 and now - guard.mind.last_enemy > 10.0:
+            _, at, went = walked
+            walls.add(at, went)
+            dangers.append({"pos": [round(float(v), 1) for v in at], "way": went})
+
     def walk_away() -> str:
+        remember_danger()
         r = leave.on_map(ex, rg, stream, cal, send, clock, sleep, loc, cov, visited, walls, compass, hud.score,
                          defend=defend, mine=getattr(a, "level", 0) or 0, reader=reader, book=book, view=view,
                          focus=getattr(a, "focus", False),
@@ -267,6 +286,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     )  # what may be pressed; every other panel is only collected
     presses, taken, won, after_fight = [], {}, 0, 0
     way_out, got_out, climb_times = memory.WayOut(), 0, []
+    dead = de.DeadEnd() if getattr(a, "dead_ends", DEAD_ENDS) else None
+    closed = (lambda p, q: de.crosses(walls, p, q)) if dead else None
     own = Path(mem) if mem else a.out / "map"  # the map these places belong to
     eyes = getattr(a, "way_eyes", None)  # "is this way closed?", from the picture
     trust_eyes = bool(eyes) and eyes.checked
@@ -346,6 +367,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     f"the health bar jumped up without healing ({hp0} -> {hp}): the game switched character, "
                     "the one exploring may have fallen"
                 )
+                remember_danger()
                 break
             fell = hp < hp0 - 0.05
             recent = [q for q in recent if now - q[0] <= 15.0] + [(now, hp)]
@@ -661,6 +683,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 force, last_think = False, now
             if seen["wall"] and way is not None:
                 walls.add(pos, way)
+                if dead:
+                    dead.wall(now, pos)
             if seen["stuck"] and way is not None:
                 stuck[way] = stuck.get(way, 0) + 1.5
             if force or now - last_think >= RETHINK_S:
@@ -710,6 +734,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                         areas,
                         lambda f: hud.score(f) >= 0.55,
                         sleep,
+                        **({"move_map": True} if getattr(a, "move_map", False) else {}),
                         **quiet,
                     )
                     jumps.append(jump["why"])
@@ -734,6 +759,11 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 boxed_in = (
                     now - last_new > 60
                 )  # nothing new for a minute: head far away (2026-12-27: stuck in a camp)
+                if dead and not way_out.active and dead.here(now, pos, news):
+                    way_out.last_try = -math.inf  # back along the own trail, now
+                    way_out.begin(now, pos, history + visited, cov, de.worth(cov, walls), de.PER_PX)  # fmt: skip
+                    given_up = (given_up + ([target] if target is not None else []))[-12:]  # fmt: skip
+                    target = None
                 # Boxed in with a road in sight: follow the road out, first (a road is walkable by design).
                 rs = None
                 if boxed_in and not way_out.active and now >= road["pause"]:
@@ -756,7 +786,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 if not road["on"] and (
                     boxed_in or sum(now - c < 60 for c in climb_times) >= 3
                 ):
-                    way_out.begin(now, pos, history + visited, cov)
+                    way_out.begin(now, pos, history + visited, cov, *((de.worth(cov, walls), de.PER_PX) if dead else ()))  # fmt: skip
                 if way_out.active:
                     target, target_since, target_check = (
                         way_out.target(now, pos),
@@ -777,7 +807,12 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     or now - target_since > (15 if boxed_in else 40)
                 ):
                     target = ex.frontier(
-                        crop, pos, history + visited, given_up, far_first=boxed_in
+                        crop,
+                        pos,
+                        history + visited,
+                        given_up,
+                        far_first=boxed_in,
+                        closed=closed,
                     )
                     target_since, target_check, climbs_to_target = now, now, 0
                     target_dist = away(target, pos)
@@ -803,6 +838,22 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     if not trust_eyes:
                         doubt = []
                     opinions["used"] += len(doubt)
+                hint = None
+                if (
+                    early_roads
+                    and not boxed_in
+                    and not way_out.active
+                    and not looping
+                    and not seen["stuck"]
+                    and not wet
+                    and not s.enemies
+                    and mode == sv.EXPLORE
+                    and now >= road["pause"]
+                ):
+                    hint = ex.early_road(
+                        crop, pos, history + visited, road["failed"] + given_up, way
+                    )
+                    hints += hint is not None
                 best = ex.choose(
                     crop,
                     pos,
@@ -814,6 +865,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     walls,
                     boxed=boxed_in or way_out.active,
                     doubt=doubt,
+                    road_hint=hint,
                     room=(lambda ways: room.keep(now, pos, ways)) if room else None,
                 )
                 if best is None:
@@ -825,34 +877,35 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 keys = keys_for(way, cam)
                 if seen["stuck"]:
                     walk.reset()
-            # The camera follows the way (owner, 2026-12-27), once the way has been kept for a moment. The keys come from the
-            # camera as it is read now, so a turn that did not happen (an old helper) only means walking sideways as before.
+            # Hold the compass direction, never the keys from before a turn.
+            # On the first turn we cannot know if the helper supports it.
+            # Recompute on the very next look, even during KEEP_WAY_S.
             more = {}
             if way != kept:
                 kept, kept_since = way, now
             if forward and now > kept_since:  # the way stood on two looks in a row
                 cam = (read + compass.fix()) % 360
+                keys = keys_for(way, cam)
                 if turn := turn_for(way, cam):
-                    more, anchor = (
-                        {"turn": turn},
-                        None,
-                    )  # no straight piece to learn from
+                    more = {"turn": turn}
                     # it turns quickly: at once the keys for the view after the turn, if this helper can turn at all
                     after = turn / COUNTS_PER_DEGREE if turned_ok else 0
                     keys = keys_for(way, cam + after)
-                    turned_at = now
                     turns += 1
-                    walk.reset()  # a turning picture says nothing about a wall
             t_drive = clock()
             r = send("drive", keys=keys, seconds=DRIVE_S, why=f"explore: walk {way} degrees", **more)  # fmt: skip
             drive_ms.append((clock() - t_drive) * 1000)
-            if r.get("turned"):
-                view.turned(r["turned"] / COUNTS_PER_DEGREE)
-            turned_ok += bool(r.get("turned"))
-            sideways += abs((way - read - compass.fix() + 180) % 360 - 180) > 45
             if not r.get("ok"):
                 why_stop = f"the helper refused: {r.get('error')}"
                 break
+            if r.get("turned"):
+                view.turned(r["turned"] / COUNTS_PER_DEGREE)
+                turned_ok += 1
+                turned_at, anchor = now, None
+                walk.reset()  # only an actual turn interrupts wall evidence
+            walked = (now, pos.copy(), way) if keys else walked
+            non_w += keys != "w"
+            sideways += abs((way - read - compass.fix() + 180) % 360 - 180) > 45
             ms.append((clock() - t0) * 1000)
             if now - last_log >= 1.0:
                 last_log = now
@@ -881,6 +934,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     s = memory.summary(visited, cov, (clock() - t_start) / 60, recoveries, ms)
     # "recoveries" counts both: every rock she got off, and every time the small map was unreadable for a moment
     s["climbs"] = len(climb_times)
+    s["lost_health_unseen"] = dangers
     s["map_lost_moments"] = max(0, len(recoveries) - len(climb_times))
     s["survival"] = guard.count | {"fighting": guard.fighting}
     s["enemies"] = {"looks": judged, "looks_with_a_bar": with_bar, "turned_away": room_seen}  # fmt: skip
@@ -902,11 +956,17 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
         if turns
         else None,  # False: restart the helper once
         "looks_sideways": round(sideways / max(1, len(ms)), 2),
+        "non_w_share": round(non_w / max(1, len(ms)), 3),
     }
     if left_alone:
         s["walked_away"] = left_alone
     if eyes:
-        s["way_eyes"] = opinions | {"only_watching": not trust_eyes}
+        s["way_eyes"] = opinions | {
+            "only_watching": not trust_eyes,
+            "closed_share": round(
+                opinions["closed"] / max(1, 3 * opinions["asked"]), 2
+            ),  # of the 3 ways in each picture  # fmt: skip
+        }
     if looks:
         s["chest_looks"] = looks.close()
     s["routes_out"] = {
@@ -914,7 +974,10 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
         "arrived": way_out.arrived,
         "given_up": len(way_out.failed),
     }
+    s["dead_ends"] = dead.found if dead else None
     s["roads"] = {"taken": road["taken"], "given_up": len(road["failed"])}
+    if early_roads:
+        s["roads"]["hints"] = hints
     s["new_squares_this_run"] = len(cov.cells) - start_cells
     s["new_squares_per_minute"] = round(
         s["new_squares_this_run"] / max(s["minutes"], 1e-6), 1
@@ -932,8 +995,11 @@ def way_eyes(weights: str, passed: Path = HERE.parents[1] / ".dev-data" / "outdo
     import hashlib
 
     sys.path.append(str(HERE.parent / "outdoor_obstacles"))
+    import torch
     from advice import Advice
 
+    # small networks get slower with many threads: 128 ms on the PC's 24 (2026-12-28), 15 ms on 1 to 4 here
+    torch.set_num_threads(min(4, torch.get_num_threads()))
     eyes = Advice(weights)
     try:
         ok = json.loads(passed.read_text())
@@ -990,6 +1056,11 @@ def main(argv=None) -> int:
         "--teleport",
         action="store_true",
         help="when walking finds nothing new for minutes, teleport to an unlocked waypoint in a new area (big map)",
+    )
+    ap.add_argument(
+        "--move-map",
+        action="store_true",
+        help="with --teleport: move the big map to find waypoints further away (helper version 5)",
     )
     ap.add_argument(
         "--room",

@@ -250,9 +250,11 @@ class TeachPlay:
         self, tm, source, game, dataset_id, seconds, effort, layout="wasd"
     ) -> None:
         from ..ai_training import dataset as ds
+        from ..ai_training import storage
         from . import inputs
 
-        root, watcher = self.data_root / "premium" / "datasets", None
+        # the Recordings drive when one is chosen
+        root, watcher = storage.write_root(self.data_root), None
         try:
             end = (
                 time.monotonic() + self.countdown_s
@@ -376,8 +378,10 @@ class TeachPlay:
                 labels.append(ep_l)
                 self._set(done=k + 1)
             ad.stop()
+            from ..ai_training import storage
+
             w = ds.DatasetWriter(
-                self.data_root / "premium" / "datasets",
+                storage.write_root(self.data_root),
                 dataset_id,
                 purpose="Teach it to play: CarRacing steering from the picture (the simulator's teacher drives)",
                 game_id="custom",

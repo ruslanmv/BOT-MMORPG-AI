@@ -293,6 +293,18 @@ Times are UTC. New squares per minute; "climbs" = left a rock (or water, or a fa
 | 06:11 | 0 | - | 0 | - | 73 % | used up, ended within seconds for a statue |
 | 06:12 | 75 | 15.0 | 8 | 6 % | 73 % | after the statue, no hit |
 | 06:17 | 77 | 15.4 | 6 | 9 % | 73 % | turned away from bars 31 times, no hit |
+| 06:23 | 54 | 10.5 | 8 | 9 % | 68 % | healed once on the way, jumped by herself to a new area (22) |
+| 06:29 | 36 | 7.2 | 12 | 12 % | 99 % | area 22, many rocks |
+| 06:35 | 0 | - | 0 | - | 99 % | used up, ended within seconds for a statue |
+| 06:36 | 57 | 12.8 | 7 | 9 % | 99 % | after the statue; out of the rocks, area 22 again |
+| 06:42 | 0 | - | 0 | - | 99 % | used up, ended within seconds for a statue |
+| 06:42 | 40 | 10.2 | 11 | 8 % | 99 % | after the statue; jumped by herself to a new area (24) |
+| 06:47 | 80 | 16.0 | 5 | 9 % | 97 % | turned away from bars 61 times, no hit |
+| 06:53 | 74 | 14.8 | 6 | 5 % | 96 % | last run of the night, no hit |
+
+**The whole night, from this table:** 91 runs, 2770 new squares, 19 runs with none. By part (runs, new squares): 23:22-01:30: 25, 855;
+01:30-03:30: 23, 635; 03:30-05:30: 21, 465; 05:30-06:58: 22, 815. The bad part was used-up Springvale; the last part has the versions
+that leave used-up ground (#450 to #452). Three of the four characters fell before midnight UTC, none reported after that.
 
 What each failure changed the same night (branch `fix/teleport-out-of-rocks`, `host.py` untouched, so no new question from Windows):
 

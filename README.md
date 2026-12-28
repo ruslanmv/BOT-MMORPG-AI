@@ -602,6 +602,7 @@ weights = [4.5, 0.1, 0.1, 0.1, 1.8, 1.8, 0.5, 0.5, 0.2, ...]
 
 [See all results](https://ruslanmv.com/BOT-MMORPG-AI/premium.html) · [Try it yourself](docs/test-worlds.md) · [All models](docs/images/models-gallery/all-models.jpg) · [🎯 Which AI for my game?](docs/which-model.md)
 
+- 💾 Low on space? Save new recordings on a USB or SSD drive: **Settings → Recordings**. [How it works](docs/recordings-drive.md)
 - 🔒 Works offline. Signing in with OllaBridge is optional.
 - 🎮 On a console it only watches (a capture card can't press buttons).
 - 🤖 **Play my game** runs on your own PC, at your own risk: many online games forbid bots and can ban your account.
@@ -626,6 +627,9 @@ weights = [4.5, 0.1, 0.1, 0.1, 1.8, 1.8, 0.5, 0.5, 0.2, ...]
 
 **Issue**: Low FPS during recording
 - **Solution**: Lower capture resolution or use faster storage
+
+**Issue**: Recordings fill up my disk
+- **Solution**: Save new ones on a USB 3 drive or SSD: **Settings → Recordings**. See [how it works](docs/recordings-drive.md)
 
 **Issue**: CUDA out of memory
 - **Solution**: Reduce batch size in training configuration

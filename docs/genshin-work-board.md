@@ -15,6 +15,7 @@ The owner asked for this on 2026-12-27, so that no two sessions build the same t
 |---|---|---|---|
 | Walking explorer, safety, compass use, keys, helper, calibration, merging | BOT | working | `feature/outdoor-walk`, PR 421 and 422 |
 | Offline health reader comparison and safety checks | Codex for BOT review | synthetic tests only, PC labels still private | [review guide](../devtools/outdoor_map/HEALTH_REVIEW.md), `codex/health-confirm-before-action` |
+| Camera-relative steering and early road guidance | Codex for BOT review | practice comparison only | [trial](../devtools/outdoor_map/checks/ROAD_TRIAL.md), `codex/explorer-face-travel` |
 | Route after a long fight, scored test on areas 9001-9010 | BOT | **done 2026-12-27, two rounds: 20 of 20 right twice, no false roads; long fights 37 of 40 after the map gaps were closed (32 before); left: 8-minute fights in mist; the claim "helps more than the simple way" failed twice ([result](outdoor-map-results/README.md))** | `feature/outdoor-trails` |
 | Live runs, numbers from them, private pictures | PC | waits for the owner's calibration check | `codex/outdoor-map-real` |
 | Pretend world and comparisons | Studio | working | `outdoor-map-review` |

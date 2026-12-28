@@ -126,6 +126,15 @@ class SessionManager:
         self.candidates = get_candidate_paths(project_root)
         self.active_session: Optional[Dict[str, Any]] = None
         self._snapshot: Dict[str, float] = {}
+        # every place a recording may have been written to; the sidecar adds the drive picked in Settings
+        self.recording_roots = lambda: [self.root]
+
+    def _shown(self, folder: Path) -> str:
+        """Under the data folder as before (relative); on another drive the full path."""
+        try:
+            return str(folder.relative_to(self.root))
+        except ValueError:
+            return str(folder)
 
     # -------------------------
     # RECORDING SESSION (DATA)
@@ -159,7 +168,8 @@ class SessionManager:
         raw_name = self.active_session["name"] or "Untitled"
 
         # PRIMARY (optional) workflow: if someone writes datasets directly into datasets/<game>/<dataset_name>/
-        expected_dir = (self.root / "datasets" / game_id / raw_name).resolve()
+        places = [Path(r) / "datasets" / game_id / raw_name for r in self.recording_roots()]
+        expected_dir = next((p for p in places if p.is_dir()), places[0]).resolve()
         if expected_dir.exists() and expected_dir.is_dir():
             npy_count = _count_files(expected_dir, exts=(".npy",))
             png_count = _count_files(expected_dir, exts=(".png", ".jpg", ".jpeg"))
@@ -168,7 +178,7 @@ class SessionManager:
                 entry = {
                     "id": expected_dir.name,
                     "name": raw_name,
-                    "path": str(expected_dir.relative_to(self.root)),
+                    "path": self._shown(expected_dir),
                     "file_count": total,
                     "created_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
                     "game_id": game_id,
