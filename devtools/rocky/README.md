@@ -60,3 +60,8 @@ If both versions pass, "both" is proposed only when its seconds from "x" to walk
 "both" is 0.27 seconds shorter than back-first alone, so by the rule **both** is proposed: `both.patch`, against `fix/teleport-out-of-rocks` 9ab21cd.
 **Sure:** fewer climbs. **Not sure:** more new squares (better in 12 worlds, worse in 10; the difference of +2.9 could also be anything from -1.2 to +7.6). The first question of this
 page (keeping away from known rocks) failed its test; it stays out. All of this is the pretend world, not Genshin.
+
+### Live: no gain, taken out again (2026-12-28)
+Twelve runs with `both.patch` on the PC: 107 climbs in about 47 minutes, 2.3 a minute; before it 2 to 3. **The pretend test passed and the game disagreed**, so BOT took the change
+out, as agreed beforehand. Why the pretend world was too kind: its rocks are single blocks one can walk round, and the way back is always free. In the game the climbs come in
+bursts, 25 in 3 minutes at one spot: more likely wide slopes that cannot be passed on either side. Until this world has such slopes, no result from this page should go live.
