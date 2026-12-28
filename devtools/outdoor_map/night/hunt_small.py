@@ -32,6 +32,9 @@ import healthbar  # noqa: E402
 import host  # noqa: E402
 import levels as lv  # noqa: E402
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import combos  # noqa: E402
+
 OCR = ROOT / ".dev-data" / "venv-ocr" / "Scripts" / "python.exe"
 READ = "import sys,cv2,numpy as np;from rapidocr_onnxruntime import RapidOCR;im=cv2.imdecode(np.frombuffer(sys.stdin.buffer.read(),np.uint8),1);r,_=RapidOCR(intra_op_num_threads=1)(cv2.resize(im,None,fx=3,fy=3,interpolation=cv2.INTER_CUBIC));print(' '.join(t for _,t,s in (r or []) if float(s)>0.5))"  # fmt: skip
 
@@ -64,19 +67,25 @@ def heal(slot: int, back: int) -> None:
         time.sleep(w)
 
 
-def fight(tmp, cal, bar, lvl, back, log) -> dict:
+def fight(tmp, cal, bar, lvl, back, log, combo=None) -> dict:
     t0, full = time.time(), shot(tmp)
     hp0 = e.health(full, cal)
     best, last_drop, why = bar[2] - bar[0], time.time(), "won"
-    host.send("key", name="e", why=f"hunt: skill on a level {lvl} enemy")
+    if combo is None:
+        host.send("key", name="e", why=f"hunt: skill on a level {lvl} enemy")
     while True:
         bx = (bar[0] + bar[2]) / 2 * 1280
         host.send(
             "mouse", dx=int((bx - 640) * 0.9), dy=0, why="hunt: turn to the enemy"
         )
         host.send("hold", keys=["w"], seconds=0.35, why="hunt: step closer")
-        for _ in range(4):
-            host.send("click", x=640, y=400, image_width=1280, why="hunt: attack")
+        for k in combo.next_keys(time.time()) if combo else ["click"] * 4:
+            if k == "click":
+                host.send("click", x=640, y=400, image_width=1280, why="hunt: attack")
+            else:
+                host.send(
+                    "key", name=k, why=f"hunt: combo key {k} on a level {lvl} enemy"
+                )
             time.sleep(0.35)
         full = shot(tmp)
         hp = e.health(full, cal)
@@ -114,6 +123,12 @@ def main(argv=None) -> int:
     ap.add_argument("--healer", type=int, default=4)
     ap.add_argument("--fighter", type=int, default=1)
     ap.add_argument("--out", type=Path, default=ROOT / ".dev-data" / "hunt")
+    ap.add_argument(
+        "--character",
+        default="Keqing",
+        help="the fighter's name, for her combo (combos.json)",
+    )
+    ap.add_argument("--combos", type=Path, default=ROOT / ".dev-data" / "combos.json")
     a = ap.parse_args(argv)
     a.out.mkdir(parents=True, exist_ok=True)
     cal = calibrate.Calibration.load(
@@ -124,6 +139,12 @@ def main(argv=None) -> int:
         a.out / "fights.jsonl",
         time.time() + 60 * a.minutes,
     )
+    rows = (
+        json.loads(a.combos.read_text(encoding="utf-8"))["characters"]
+        if a.combos.exists()
+        else {}
+    )
+    combo = combos.Combo(rows[a.character]) if a.character in rows else None
     seen = {"looks": 0, "bars": 0, "too_high": 0, "unread": 0, "fights": 0}
     host.send("key", name=str(a.fighter), why="hunt: the fighter in front")
     while time.time() < end:
@@ -155,7 +176,7 @@ def main(argv=None) -> int:
             time.sleep(0.4)
         if target:
             seen["fights"] += 1
-            fight(tmp, cal, target[0], target[1], a.fighter, log)
+            fight(tmp, cal, target[0], target[1], a.fighter, log, combo)
         else:
             host.send(
                 "hold", keys=["w"], seconds=3, why="hunt: walk on to find enemies"
