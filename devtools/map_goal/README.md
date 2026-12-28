@@ -30,3 +30,12 @@ Made up: how mountains are drawn (dark, shaded, with lines), that "today" is lik
 
 ## Next, on the PC, offline
 One picture of the big map (the atlas), one saved map with at least 200 places and 20 walls, four or more pairs for the fit. Then draw `read()` over the map and look: are the mountains dark and the meadows light? Only then anything else.
+
+## The test: passed (2026-12-28, lands 1001-1200, once, [numbers](../../docs/map-goal-results/test-1.json))
+| Ten minutes | today | straight, map not read | **goal from the map** |
+|---|---|---|---|
+| stuck | 111 s | 156 s | **41 s** (at most 67 allowed) |
+| new squares | 120 | 97 | **122** (at least 114 needed) |
+
+71 % of the 2052 goals were reached; 15 % of the questions were answered "don't know". New ground: +1.8 (95 % range -3.3 to +7.1), so no real difference. On 12 of 200 lands she was stuck longer than today.
+The five worst lands are small pockets between rocks, where she never got a goal and today's way is nearly as stuck on four of them: the map cannot help there, that is a case for a jump to a waypoint.
