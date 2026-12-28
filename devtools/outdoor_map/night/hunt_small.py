@@ -408,6 +408,12 @@ def main(argv=None) -> int:
                     )
                     seen["climbs_left"] = seen.get("climbs_left", 0) + 1
                     not_walking = 0
+                    if mark_row:  # a red mark led into a wall: the enemy is behind or above it (the owner); leave the marks
+                        marks_rest, mark_row = (
+                            time.time() + 20,
+                            0,
+                        )  # for 20 s, the explorer finds the way round by the map
+                        empty = 3  # one more empty look ends the hunt and hands over to the explorer
                     continue
                 host.send(
                     "drive", keys=[], seconds=0.1
