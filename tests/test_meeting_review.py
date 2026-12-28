@@ -111,3 +111,17 @@ def test_page_asks_first_and_tells_the_answer_after(tmp_path):
     finally:
         s.shutdown()
         s.server_close()
+
+
+def test_fast_review_never_counts_missing_images_or_inferred_intent(tmp_path):
+    folder = tmp_path / "meetings"
+    meeting(folder, "missing")
+    (folder / "missing" / "1.jpg").unlink()
+    meeting(folder, "malformed", fight="false")
+    meeting(folder, "complete", fight=False)
+    r = rv.Reviews(folder, tmp_path / "answers.jsonl")
+    assert list(r.all()) == ["complete"]
+    assert "1 · One small enemy" in rv.page(r, "local")
+    with pytest.raises(ValueError):
+        r.save("missing", "single_small", "pc")
+    assert not r.done()

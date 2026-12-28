@@ -415,3 +415,6 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
 - **Keep the compass goal, recompute the keys.** After a right turn the camera faced east but the driver kept D down.
   Correcting that cut non-W commands from 45 to 10 out of 667. Early road hints did not improve coverage in the
   [paired practice trial](../devtools/outdoor_map/checks/ROAD_TRIAL.md).
+- **Judge the detector on independent frames.** A meeting begins after an alert, so its thumbnails alone cannot
+  measure missed enemy bars. Keep [time-based samples and human answers](../devtools/meeting_review/QUICK_START.md)
+  separate from encounter reviews. Count changes of direction at a fork separately from actual climbs.

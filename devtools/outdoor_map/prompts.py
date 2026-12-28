@@ -40,17 +40,21 @@ def check(kinds: dict, other, chest=None, item=None) -> dict:
             if im is not None
         ]
 
-    o = [take(detect.prompt_kind(im, kinds)) for im in read(other)]
+    return check_images(
+        kinds, read(other), read(chest) if chest else (), read(item) if item else ()
+    )
+
+
+def check_images(kinds, other, chest=(), item=()):
+    """Apply the same rules to already sorted images, including a private review in place."""
+    o = [take(detect.prompt_kind(im, kinds)) for im in other]
     out = {
         "icons": fingerprint(kinds),
         "others": len(o),
         "others_pressed": sum(map(bool, o)),
     }
-    for kind, folder in (("chest", chest), ("item", item)):
-        got = [
-            take(detect.prompt_kind(im, kinds))
-            for im in (read(folder) if folder else [])
-        ]
+    for kind, images in (("chest", chest), ("item", item)):
+        got = [take(detect.prompt_kind(im, kinds)) for im in images]
         right = got.count(kind)
         good = (
             len(got) >= 20 and len(o) >= 30 and right >= 0.95 * len(got) and not any(o)
