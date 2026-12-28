@@ -126,6 +126,21 @@ def first_mark(marks):
     return min(marks, key=lambda m: abs(m[0])) if marks else None
 
 
+class Walls:
+    """Three times off a wall within a minute: this is no place to hunt. 2026-12-28, 17:14: 21 times in one hunt of 4 minutes, two
+    looks for enemies. The scores say whether it was a wall at all (climbing 0.48; something else would read differently)."""
+
+    MOST, WITHIN_S = 3, 60.0
+
+    def __init__(self):
+        self.times, self.scores = [], []
+
+    def off(self, now: float, score: float) -> bool:
+        self.times = [t for t in self.times if now - t <= self.WITHIN_S] + [now]
+        self.scores.append(round(float(score), 2))
+        return len(self.times) >= self.MOST
+
+
 def choose(read, max_level):
     """(target, go nearer to this one) for the bars and their levels in sight. One enemy that is too strong forbids the fight with
     its weak friend, because both would join in. The nearest one (widest bar) counts: unread, she goes nearer to read it first."""
@@ -211,6 +226,7 @@ def to_chest(tmp, cal, icon, kinds, press, seen, seconds: float = 90, hud=None) 
     """Run to the chest marker (it may be missed for up to 3 looks), then open the chest. The distance under the marker tells
     whether she gets nearer; if not, she is stuck: a jump, then a step round to the side. True when something was pressed."""
     end, missed, best, still, side = time.time() + seconds, 0, None, 0, 1
+    walls = Walls()
     while time.time() < end:
         full = shot(tmp)
         if (e.health(full, cal) or 0) < 0.6:
@@ -505,7 +521,8 @@ def main(argv=None) -> int:
             continue
         if hud is not None:
             look_now = shot(tmp)
-            if hud.score(look_now) < 0.55:
+            score = hud.score(look_now)
+            if score < 0.55:
                 not_walking += 1
                 if (
                     not_walking >= 2
@@ -528,6 +545,11 @@ def main(argv=None) -> int:
                     )
                     seen["climbs_left"] = seen.get("climbs_left", 0) + 1
                     not_walking = 0
+                    leave_it = walls.off(time.time(), score)
+                    seen["wall_scores"] = walls.scores
+                    if leave_it:
+                        seen["ended"] = "three times off a wall: the explorer walks by the map"  # fmt: skip
+                        break
                     if mark_row:  # a red mark led into a wall: the enemy is behind or above it (the owner); leave the marks
                         marks_rest, mark_row = (
                             time.time() + 20,

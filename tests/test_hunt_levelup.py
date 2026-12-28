@@ -148,3 +148,11 @@ def test_a_flower_on_the_way_is_not_a_chest(monkeypatch):
     monkeypatch.setattr(h.time, "sleep", lambda s: None)
     assert h.to_chest("t", "cal", "icon", {}, {"item", "chest"}, seen)
     assert seen["chests"] == 1 and seen["picked_item"] == 1
+
+
+def test_three_walls_in_a_minute_end_the_hunt():
+    w = h.Walls()
+    assert [w.off(t, 0.48) for t in (0, 11, 22)] == [False, False, True]
+    w = h.Walls()
+    assert not any(w.off(t, 0.3) for t in (0, 40, 80, 120))
+    assert w.scores == [0.3] * 4
