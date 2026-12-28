@@ -56,6 +56,7 @@ CLIMBS, CLIMBS_S = (
     6,
     90.0,
 )  # so many climbs within so many seconds: this is no place to walk
+LATE_S = 45.0  # at most so much longer than asked for, while somebody is hitting her
 TELEPORT_AFTER_S = 90.0  # nothing new this long, even after roads and old trails: jump (a new area gives most in its first minute)
 ICONS = HERE.parents[1] / ".dev-data" / "game_sessions" / "map_icons"
 JUMP_PX, FASTEST = (
@@ -186,6 +187,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     view, corrected = memory.View(), 0
     restarts, turned_at, drive_ms = 0, -1e9, []
     kept, kept_since, turns, turned_ok, sideways = None, 0.0, 0, 0, 0
+    dangers = []  # where health was lost without an enemy in sight
     left_alone = []  # what walking away after a hit did
     defend = getattr(a, "defend", 0) or 0  # who fights back when hit; 0: nobody
     reader = getattr(a, "reader", None)  # reads the levels of enemies
@@ -200,6 +202,11 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
         return f"{low}health went down ({before} -> {hp}): an enemy?" + walk_away()
 
     def walk_away() -> str:
+        # health lost and no enemy's bar for 10 seconds: perhaps a fall. This way is closed from here, for later runs too (owner,
+        # 2026-12-28: never fall to death). Was it an enemy after all, one way too many is closed, no more.
+        if way is not None and clock() - t_start - guard.mind.last_enemy > 10.0:
+            walls.add(pos, way)
+            dangers.append({"pos": [round(float(v), 1) for v in pos], "way": way})
         r = leave.on_map(ex, rg, stream, cal, send, clock, sleep, loc, cov, visited, walls, compass, hud.score,
                          defend=defend, mine=getattr(a, "level", 0) or 0, reader=reader, book=book, view=view,
                          focus=getattr(a, "focus", False),
@@ -283,7 +290,16 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
         unsafe_since = None
         previous_low = False
         frame = low_pictures = 0
-        while clock() - t_start < a.seconds:
+        recent = []  # health in the last 15 seconds
+
+        def on_time() -> bool:
+            """Time left, or somebody is hitting her: then not yet, she would stand still until the next run (night of 2026-12-28, 05:37:
+            two small losses in the last seconds, and 17 % more between two runs)."""
+            t = clock() - t_start
+            hit = bool(recent) and max(h for _, h in recent) - recent[-1][1] >= 0.02
+            return t < a.seconds or (hit and t < a.seconds + LATE_S)
+
+        while on_time():
             t0 = clock()
             full = stream.latest()
             frame += 1
@@ -338,6 +354,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 )
                 break
             fell = hp < hp0 - 0.05
+            recent = [q for q in recent if now - q[0] <= 15.0] + [(now, hp)]
             before = view.jumps
             read = view.see(ex.heading_scores(crop))
             if view.jumps > before and cone_rows < 60 and now - last_cone > 1.0:
@@ -870,6 +887,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     s = memory.summary(visited, cov, (clock() - t_start) / 60, recoveries, ms)
     # "recoveries" counts both: every rock she got off, and every time the small map was unreadable for a moment
     s["climbs"] = len(climb_times)
+    s["lost_health_unseen"] = dangers
     s["map_lost_moments"] = max(0, len(recoveries) - len(climb_times))
     s["survival"] = guard.count | {"fighting": guard.fighting}
     s["enemies"] = {"looks": judged, "looks_with_a_bar": with_bar, "turned_away": room_seen}  # fmt: skip

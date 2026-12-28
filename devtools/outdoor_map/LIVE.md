@@ -278,6 +278,23 @@ Times are UTC. New squares per minute; "climbs" = left a rock (or water, or a fa
 | 05:07 | 16 | 8.0 | 5 | 18 % | 80 % | attacked again, jumped away at 72 %, to used-up Springvale |
 | 05:10 | 29 | 12.7 | 6 | 11 % | 72 % | out of the rocks, to Springvale again |
 | 05:14 | 0 | 0.0 | 7 | 16 % | 99 % | Springvale, 5 minutes in old ground |
+| 05:21 | 52 | 11.8 | 9 | 7 % | 99 % | out of the rocks, to Springvale again (3d1e640) |
+| 05:32 | 80 | 16.0 | 4 | 11 % | 98 % | d7c32b8, began with a statue; turned away from bars 51 times |
+| 05:38 | 18 | 8.7 | 6 | 13 % | 77 % | out of the rocks to area 16, not to Springvale |
+| 05:41 | 57 | 10.6 | 11 | 14 % | 77 % | area 16 |
+| 05:47 | 0 | - | 0 | - | 77 % | only a jump, by herself to a new area (19) |
+| 05:48 | 61 | 12.2 | 6 | 9 % | 77 % | area 19; no video, the disk has under 15 GB free |
+| 05:53 | 9 | 4.7 | 6 | 16 % | 77 % | out of the rocks, area 19 |
+| 05:56 | 39 | 7.8 | 16 | 13 % | 77 % | area 19 |
+| 06:02 | 0 | - | 0 | - | 77 % | used up, no waypoint leads out: ended within seconds for a statue, as planned |
+| 06:03 | 25 | 13.5 | 2 | 9 % | 77 % | after the statue; out of the rocks, to used-up area 19 |
+| 06:06 | 0 | - | 0 | - | 73 % | used up, ended within seconds for a statue |
+| 06:07 | 33 | 12.7 | 6 | 7 % | 73 % | after the statue; out of the rocks, area 19 again |
+| 06:11 | 0 | - | 0 | - | 73 % | used up, ended within seconds for a statue |
+| 06:12 | 75 | 15.0 | 8 | 6 % | 73 % | after the statue, no hit |
+| 06:17 | 77 | 15.4 | 6 | 9 % | 73 % | turned away from bars 31 times, no hit |
+| 06:23 | 54 | 10.5 | 8 | 9 % | 68 % | healed once on the way, jumped by herself to a new area (22) |
+| 06:29 | 36 | 7.2 | 12 | 12 % | 99 % | area 22, many rocks |
 
 What each failure changed the same night (branch `fix/teleport-out-of-rocks`, `host.py` untouched, so no new question from Windows):
 
@@ -308,3 +325,5 @@ What each failure changed the same night (branch `fix/teleport-out-of-rocks`, `h
 - "Starfell Valley" (only the region's name) was tried once and cost 18 % health at once: out again (30f0ad5).
 - **Her real map from 04:56:** all 8 clickable waypoints around Springvale are refused by name, so only a statue leads out. And 7 of 15 remembered pins there do not exist (noted when the position was off); they are now forgotten after three looks without them (17e2776). The first guess, places noted beside their waypoint, was true for one place only.
 - **Fleeing chose the closest known place, also when it was used up** (twice Springvale): since d7c32b8 one with new ground left comes first, and in a used-up area without a way out the run ends at once and asks for a statue.
+- **Time was up while an enemy hit her (05:37), and she stood there until the next run: 94 to 77 %.** Since 639a6b4 a run goes on until she is away, 45 s at most.
+- Next, with one Yes from the owner: `--move-map` (branch `feature/move-the-map`, helper version 5) moves the big map to find waypoints further away.
