@@ -149,6 +149,9 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     reader = getattr(a, "reader", None)  # reads the levels of enemies
     book = strategy.Book(getattr(a, "book", None)) if defend else None
 
+    # only to places known to be quiet; without the switch every unlocked waypoint will do
+    quiet = {"safe": a.safe} if getattr(a, "safe", None) else {}
+
     def went_down(before, hp) -> str:
         """Hit: get away from there first (owner, 2026-12-27), then end the run."""
         low = f"health is low ({hp}), " if hp < HEALTH_FLOOR else ""
@@ -172,7 +175,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 for k in ("refused", "another character", "health are gone")
             )  # fmt: skip
         ):
-            jump = tp.go(send, stream.latest, tp.load_icons(ICONS), areas, lambda f: hud.score(f) >= 0.55, sleep, stuck=True)  # fmt: skip
+            jump = tp.go(send, stream.latest, tp.load_icons(ICONS), areas, lambda f: hud.score(f) >= 0.55, sleep, stuck=True, **quiet)  # fmt: skip
             r["jump"] = jump
             with log.open("a") as f:
                 f.write(json.dumps({"t": round(clock() - t_start, 1), "teleport": jump, "fled": True}) + "\n")  # fmt: skip
@@ -428,7 +431,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                         and now - guard.mind.last_loss > 10.0
                     ):
                         teleport_tried = True
-                        jump = tp.go(send, stream.latest, tp.load_icons(ICONS), areas, lambda f: hud.score(f) >= 0.55, sleep, stuck=True)  # fmt: skip
+                        jump = tp.go(send, stream.latest, tp.load_icons(ICONS), areas, lambda f: hud.score(f) >= 0.55, sleep, stuck=True, **quiet)  # fmt: skip
                         with log.open("a") as f:
                             f.write(json.dumps({"t": round(now, 1), "teleport": jump, "stuck": True}) + "\n")  # fmt: skip
                         if jump["ok"]:
@@ -602,6 +605,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                         areas,
                         lambda f: hud.score(f) >= 0.55,
                         sleep,
+                        **quiet,
                     )
                     with log.open("a") as f:
                         f.write(
@@ -855,6 +859,11 @@ def main(argv=None) -> int:
         help="when walking finds nothing new for minutes, teleport to an unlocked waypoint in a new area (big map)",
     )
     ap.add_argument(
+        "--quiet-places",
+        action="store_true",
+        help="with --teleport: read the name on the teleport panel and jump only to places on the quiet list",
+    )
+    ap.add_argument(
         "--pictures",
         type=int,
         default=0,
@@ -907,6 +916,12 @@ def main(argv=None) -> int:
 
         a.meetings = Keeper(HERE.parents[1] / ".dev-data" / "meetings", run=a.out.name)
     a.reader = None
+    if a.quiet_places:
+        sys.path.append(str(HERE.parent / "genshin_finder"))
+        import places
+
+        ocr = HERE.parents[1] / ".dev-data" / "venv-ocr"
+        a.safe = places.outside(next((p for p in (ocr / "Scripts" / "python.exe", ocr / "bin" / "python") if p.exists()), "no-reader"))  # fmt: skip
     if a.defend:
         import levels
 
