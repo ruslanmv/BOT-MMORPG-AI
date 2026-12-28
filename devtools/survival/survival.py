@@ -66,22 +66,26 @@ class Limits:
 
 
 class Memory:
-    """What fights really cost: health lost per enemy. The guess is the worst of the last ten, never the average."""
+    """What fights really cost: health lost per enemy. The guess is the worst of the last ten, never the average.
+    A fight she left counts at least 0.5 for the rest of this run; the file keeps what it really cost (live, 2026-12-28: one saved
+    0.5 made every later fight impossible, in every run)."""
 
     def __init__(self, path=None, first_guess=0.25):
         self.path, self.first_guess = Path(path) if path else None, first_guess
+        self.left = 0.0
         self.costs = json.loads(self.path.read_text()) if self.path and self.path.exists() else []
 
     def add(self, lost: float, enemies: int, won: bool) -> None:
         cost = max(0.0, lost) / max(1, enemies)
-        self.costs = (self.costs + [round(cost if won else max(cost, 0.5), 3)])[-10:]
+        self.left = self.left if won else max(self.left, cost, 0.5)
+        self.costs = (self.costs + [round(cost, 3)])[-10:]
         if self.path:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             self.path.write_text(json.dumps(self.costs))
 
     def cost(self) -> float:
         # a few lucky fights prove nothing: below five of them the first guess counts too
-        return max(self.costs + ([self.first_guess] if len(self.costs) < 5 else []))
+        return max(self.costs + [self.left] + ([self.first_guess] if len(self.costs) < 5 else []))
 
 
 class Survival:
