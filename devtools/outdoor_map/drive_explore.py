@@ -1121,10 +1121,25 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     return {"stopped": why_stop, "memory": known, "looks": len(ms), **s}
 
 
-def way_eyes(weights: str, passed: Path = HERE.parents[1] / ".dev-data" / "outdoor_obstacles" / "passed.json"):  # fmt: skip
-    """The advice of devtools/outdoor_obstacles. ``checked``: exactly these weights passed the test on this game (sha256 in passed.json)."""
+EYES = HERE.parents[1] / ".dev-data" / "outdoor_obstacles"
+
+
+def eyes_approved(weights, folder: Path = EYES) -> bool:
+    """May the way eyes steer? Two files must name exactly these weights: passed.json (their picture test, written by the training)
+    and looked_at.json (50 "closed" and 50 "open" answers of real walks, looked at by a person, 40 right of each). The first alone
+    was not enough: with it the pairs of 2026-12-28 went against them, and a warning weighs ten times as much now."""
     import hashlib
 
+    try:
+        sha = hashlib.sha256(Path(weights).read_bytes()).hexdigest()
+        said = [json.loads((Path(folder) / f).read_text()) for f in ("passed.json", "looked_at.json")]  # fmt: skip
+        return all(x["pass"] is True and x["sha256"] == sha for x in said)
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
+def way_eyes(weights: str, folder: Path = EYES):
+    """The advice of devtools/outdoor_obstacles. ``checked``: these weights may steer, not only watch."""
     sys.path.append(str(HERE.parent / "outdoor_obstacles"))
     import torch
     from advice import Advice
@@ -1132,11 +1147,7 @@ def way_eyes(weights: str, passed: Path = HERE.parents[1] / ".dev-data" / "outdo
     # small networks get slower with many threads: 128 ms on the PC's 24 (2026-12-28), 15 ms on 1 to 4 here
     torch.set_num_threads(min(4, torch.get_num_threads()))
     eyes = Advice(weights)
-    try:
-        ok = json.loads(passed.read_text())
-        eyes.checked = ok["pass"] is True and ok["sha256"] == hashlib.sha256(Path(weights).read_bytes()).hexdigest()  # fmt: skip
-    except (OSError, ValueError, KeyError, TypeError):
-        eyes.checked = False
+    eyes.checked = eyes_approved(weights, folder)
     return eyes
 
 

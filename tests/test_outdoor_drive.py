@@ -1,8 +1,8 @@
 """The explorer that walks without stopping, in the made-up world with a fake helper and a fake clock (no game)."""
 
 import ast
-import json
 import math
+import json
 import sys
 import types
 from pathlib import Path
@@ -489,6 +489,23 @@ def test_what_the_eyes_said_is_kept_for_the_place_and_the_newest_counts():
     assert not de.remembered(seen, here + 9, 90)
     seen.append((here.copy(), 90, False))
     assert not de.remembered(seen, here, 90)
+
+
+def test_the_way_eyes_need_both_approvals_for_exactly_these_weights(tmp_path):
+    import hashlib
+
+    w = tmp_path / "way_eyes.pt"
+    w.write_bytes(b"weights")
+    yes = json.dumps({"pass": True, "sha256": hashlib.sha256(b"weights").hexdigest()})
+    assert not de.eyes_approved(w, tmp_path)
+    (tmp_path / "passed.json").write_text(yes)
+    assert not de.eyes_approved(w, tmp_path)  # the picture test alone: only watching
+    (tmp_path / "looked_at.json").write_text(yes.replace("true", "false"))
+    assert not de.eyes_approved(w, tmp_path)
+    (tmp_path / "looked_at.json").write_text(yes)
+    assert de.eyes_approved(w, tmp_path)
+    w.write_bytes(b"trained again")
+    assert not de.eyes_approved(w, tmp_path)
 
 
 @pytest.mark.parametrize("checked", [False, True])
