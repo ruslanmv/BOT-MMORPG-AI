@@ -226,8 +226,9 @@ def to_chest(tmp, cal, icon, kinds, press, seen, seconds: float = 90, hud=None) 
             )
             seen["climbs_left"] = seen.get("climbs_left", 0) + 1
             return False
-        if press_panels(tmp, kinds, press, seen):
-            seen["chests"] += 1
+        had = seen.get("picked_chest", 0)
+        if press_panels(tmp, kinds, press, seen) and seen.get("picked_chest", 0) > had:
+            seen["chests"] += 1  # a flower picked up on the way is no chest: she goes on (2026-12-28: it was counted as one)
             return True
         m = cm.find(full, icon, sure=CHEST_SURE)
         if m is None:
