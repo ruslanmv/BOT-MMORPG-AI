@@ -825,6 +825,9 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
         why_stop += f" (the helper did not answer: {type(e).__name__})"
     ex.save_map(mem, loc, visited, history, starts, walls)
     s = memory.summary(visited, cov, (clock() - t_start) / 60, recoveries, ms)
+    # "recoveries" counts both: every rock she got off, and every time the small map was unreadable for a moment
+    s["climbs"] = len(climb_times)
+    s["map_lost_moments"] = max(0, len(recoveries) - len(climb_times))
     s["survival"] = guard.count | {"fighting": guard.fighting}
     s["enemies"] = {"looks": judged, "looks_with_a_bar": with_bar, "turned_away": room_seen}  # fmt: skip
     s["prompts_seen"], s["taken"] = prompts, taken

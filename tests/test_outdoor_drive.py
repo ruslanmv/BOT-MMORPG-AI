@@ -882,7 +882,7 @@ def test_climbing_again_and_again_means_another_place(tmp_path, monkeypatch, eve
     mem.parent.mkdir()
     climbing = {k + i for k in range(10, 4000, every) for i in range(3)}
     w, s = _run(tmp_path, 1, 90, memory=str(mem), teleport=True, hurt=climbing)
-    print("CLIMBS", every, s["recoveries"], s["stopped"])
+    assert 0 < s["climbs"] <= s["recoveries"] == s["climbs"] + s["map_lost_moments"]
     assert bool(jumps) == jumped and w.held == ()
     assert s["stopped"].startswith("teleported to a new area") == jumped
 
