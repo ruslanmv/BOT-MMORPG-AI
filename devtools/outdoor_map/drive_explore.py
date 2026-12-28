@@ -946,7 +946,10 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     s["climbs"] = len(climb_times)
     s["lost_health_unseen"] = dangers
     s["map_lost_moments"] = max(0, len(recoveries) - len(climb_times))
-    s["survival"] = guard.count | {"fighting": guard.fighting}
+    s["survival"] = guard.count | {
+        "fighting": guard.fighting,
+        "owner_decided": guard.owner_decided,
+    }
     s["enemies"] = {"looks": judged, "looks_with_a_bar": with_bar, "turned_away": room_seen}  # fmt: skip
     s["prompts_seen"], s["taken"] = prompts, taken
     s["map_begun_again"] = restarts

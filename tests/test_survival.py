@@ -482,3 +482,28 @@ def test_a_fallen_healer_means_not_one_more_key(tmp_path):
     assert g.live.heal(send, lambda s: None, lambda: picture(), g.t) is None
     assert [k["name"] for act, k in g.sent if act == "key"] == ["4"]
     assert g.live.healer is None and g.live.count["heals"] == 0
+
+
+def test_the_owner_can_decide_to_fight_before_the_checks_pass(tmp_path, monkeypatch):
+    import json
+
+    import live
+
+    monkeypatch.setattr(live, "meetings_checked", lambda: False)
+    monkeypatch.setattr(live, "OWNER_OK", tmp_path / "owner_fight_ok.json")
+    args = (tmp_path, lambda c, w: (0, 0), lambda f: 1.0, lambda f: 1.0)
+    assert not live.Live(
+        *args, fight=True, checked=False
+    ).fighting  # no checks, no decision: watching only
+    live.OWNER_OK.write_text(
+        json.dumps({"by": "owner", "words": "test on real", "date": "2026-12-28"})
+    )
+    g = live.Live(*args, fight=True, checked=False)
+    assert g.fighting and g.owner_decided
+    assert not live.Live(
+        *args, fight=False, checked=False
+    ).fighting  # the switch itself is still needed
+    live.OWNER_OK.write_text(
+        json.dumps({"by": "someone", "words": "x", "date": "2026-12-28"})
+    )
+    assert not live.Live(*args, fight=True, checked=False).fighting
