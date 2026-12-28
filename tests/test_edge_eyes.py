@@ -156,3 +156,26 @@ def test_veloren_walk_keeps_pictures_with_the_right_labels(tmp_path):
                 assert kind == "edge" and m == pytest.approx(brink, abs=0.3)
             elif brink > 10:
                 assert kind == "open"
+
+
+def test_the_one_call_for_the_explorer_says_dont_know_until_its_test_has_passed(tmp_path, monkeypatch):  # fmt: skip
+    import hashlib
+    import json
+
+    import edge_judge as judge
+    import torch
+
+    picture = np.random.default_rng(0).integers(0, 255, (360, 640, 3), np.uint8)
+    nothing = dict.fromkeys((-45, 0, 45), judge.UNKNOWN)
+    w, p = tmp_path / "w.pt", tmp_path / "passed.json"
+    torch.save({"state": judge.en.WayEyes(wide=judge.en.WIDE).state_dict(), "limit": 0.4}, w)  # fmt: skip
+    assert judge.load(w, p)(picture) == nothing
+    p.write_text(json.dumps({"pass": True, "sha256": "other weights"}))
+    assert not judge.load(w, p).checked
+    p.write_text(json.dumps({"pass": True, "sha256": hashlib.sha256(w.read_bytes()).hexdigest()}))  # fmt: skip
+    eyes = judge.load(w, p)
+    assert eyes.checked and set(eyes(picture)) == {-45, 0, 45}
+    monkeypatch.setattr(judge.en, "judge", lambda m, x: np.array([[0.5, 0.3, 0.1]]))
+    assert eyes(picture) == {-45: "edge", 0: judge.UNKNOWN, 45: "free"}
+    assert eyes(np.zeros((360, 640, 3), np.uint8)) == nothing
+    assert eyes(None) == nothing

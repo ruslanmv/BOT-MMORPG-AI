@@ -1,0 +1,130 @@
+{
+ "all": {
+  "edges": 842,
+  "found": 0.849,
+  "close_edges": 505,
+  "close_found": 0.911,
+  "no_edge": 2595,
+  "false_alarms": 0.101,
+  "auc": 0.943
+ },
+ "auc_without_the_picture": 0.514,
+ "rules": {
+  "found >= 0.80": true,
+  "close_found >= 0.90": true,
+  "false_alarms <= 0.10": false,
+  "better than not looking": true
+ },
+ "PASS": false,
+ "worlds": {
+  "66101": {
+   "edges": 83,
+   "found": 0.904,
+   "close_edges": 49,
+   "close_found": 0.939,
+   "no_edge": 163,
+   "false_alarms": 0.147,
+   "auc": 0.946
+  },
+  "66102": {
+   "edges": 88,
+   "found": 0.875,
+   "close_edges": 41,
+   "close_found": 1.0,
+   "no_edge": 311,
+   "false_alarms": 0.087,
+   "auc": 0.962
+  },
+  "66103": {
+   "edges": 71,
+   "found": 0.648,
+   "close_edges": 42,
+   "close_found": 0.667,
+   "no_edge": 343,
+   "false_alarms": 0.07,
+   "auc": 0.913
+  },
+  "66104": {
+   "edges": 81,
+   "found": 0.84,
+   "close_edges": 53,
+   "close_found": 0.849,
+   "no_edge": 249,
+   "false_alarms": 0.112,
+   "auc": 0.937
+  },
+  "66105": {
+   "edges": 81,
+   "found": 0.827,
+   "close_edges": 46,
+   "close_found": 0.87,
+   "no_edge": 250,
+   "false_alarms": 0.056,
+   "auc": 0.961
+  },
+  "66106": {
+   "edges": 81,
+   "found": 0.926,
+   "close_edges": 58,
+   "close_found": 0.983,
+   "no_edge": 212,
+   "false_alarms": 0.09,
+   "auc": 0.957
+  },
+  "66107": {
+   "edges": 105,
+   "found": 0.876,
+   "close_edges": 70,
+   "close_found": 0.943,
+   "no_edge": 239,
+   "false_alarms": 0.059,
+   "auc": 0.971
+  },
+  "66108": {
+   "edges": 38,
+   "found": 0.711,
+   "close_edges": 15,
+   "close_found": 0.6,
+   "no_edge": 196,
+   "false_alarms": 0.066,
+   "auc": 0.92
+  },
+  "66109": {
+   "edges": 53,
+   "found": 0.887,
+   "close_edges": 26,
+   "close_found": 0.962,
+   "no_edge": 296,
+   "false_alarms": 0.115,
+   "auc": 0.93
+  },
+  "66110": {
+   "edges": 43,
+   "found": 0.651,
+   "close_edges": 23,
+   "close_found": 0.913,
+   "no_edge": 90,
+   "false_alarms": 0.167,
+   "auc": 0.818
+  },
+  "66111": {
+   "edges": 50,
+   "found": 0.96,
+   "close_edges": 27,
+   "close_found": 1.0,
+   "no_edge": 80,
+   "false_alarms": 0.263,
+   "auc": 0.936
+  },
+  "66112": {
+   "edges": 68,
+   "found": 0.956,
+   "close_edges": 55,
+   "close_found": 1.0,
+   "no_edge": 166,
+   "false_alarms": 0.175,
+   "auc": 0.95
+  }
+ },
+ "weights_sha256": "f240f48b1d6a74aef6dcc0df7174f4513fe3be5566991e1640ac67a7d236dc40"
+}

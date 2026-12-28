@@ -663,8 +663,9 @@ def open_map(where, first, cov, walls) -> tuple:
                     i + 1 not in starts
                 ):  # from the end of one run to the start of the next nobody walked
                     cov.walk(p, q)
-            for p, wy in old_walls:
-                walls.add(p, wy)
+            bumps = memory.load_bumps(f.with_suffix(".json"))
+            for i, (p, wy) in enumerate(old_walls):
+                walls.add(p, wy, i in bumps)
             history = (
                 old  # the paths of earlier runs: kept, and saved again with this one
             )
@@ -685,7 +686,7 @@ def save_map(mem, loc, visited, history, starts, walls) -> None:
     if mem:
         mem.parent.mkdir(parents=True, exist_ok=True)
         loc.save(mem.with_suffix(".npz"))
-        memory.save_state(mem.with_suffix(".json"), history + visited, walls.walls, starts + [len(history)])  # fmt: skip
+        memory.save_state(mem.with_suffix(".json"), history + visited, walls.walls, starts + [len(history)], walls.bumps)  # fmt: skip
 
 
 def explore(a, cal) -> int:

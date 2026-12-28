@@ -1,0 +1,7230 @@
+{
+"sum": {
+"lands": "1001-1200",
+"got": {
+"round": 5.57,
+"nearest": 5.18,
+"straight": 4.95,
+"wander": 0.47
+},
+"known": 12.8,
+"no_round": 0,
+"more_than_nearest": [
+0.39,
+0.21,
+0.55
+],
+"farthest_off_known_ground": 9.1,
+"share_of_the_promise": 0.81,
+"failed_ways": 0.7,
+"rules": {
+"more than nearest, 95 % range above 0": true,
+"not fewer than straight": true,
+"at most 15 px from known ground": true,
+"at least 0.8 of the promise": true
+},
+"PASS": true
+},
+"rows": [
+{
+"land": 1001,
+"way": "round",
+"got": 9,
+"known": 13,
+"off": 4.2,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1001,
+"way": "nearest",
+"got": 7,
+"known": 13,
+"off": 7.4,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1001,
+"way": "straight",
+"got": 7,
+"known": 13,
+"off": 28.8,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1001,
+"way": "wander",
+"got": 3,
+"known": 13
+},
+{
+"land": 1002,
+"way": "round",
+"got": 4,
+"known": 13,
+"off": 6.9,
+"promised": 4,
+"ok": true,
+"failed": 1
+},
+{
+"land": 1002,
+"way": "nearest",
+"got": 3,
+"known": 13,
+"off": 7.8,
+"promised": 1,
+"ok": true,
+"failed": 1
+},
+{
+"land": 1002,
+"way": "straight",
+"got": 3,
+"known": 13,
+"off": 24.3,
+"promised": 4,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1002,
+"way": "wander",
+"got": 0,
+"known": 13
+},
+{
+"land": 1003,
+"way": "round",
+"got": 8,
+"known": 12,
+"off": 8.4,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1003,
+"way": "nearest",
+"got": 8,
+"known": 12,
+"off": 8.2,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1003,
+"way": "straight",
+"got": 7,
+"known": 12,
+"off": 11.9,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1003,
+"way": "wander",
+"got": 0,
+"known": 12
+},
+{
+"land": 1004,
+"way": "round",
+"got": 9,
+"known": 18,
+"off": 7.3,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1004,
+"way": "nearest",
+"got": 9,
+"known": 18,
+"off": 7.3,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1004,
+"way": "straight",
+"got": 6,
+"known": 18,
+"off": 28.1,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1004,
+"way": "wander",
+"got": 0,
+"known": 18
+},
+{
+"land": 1005,
+"way": "round",
+"got": 6,
+"known": 10,
+"off": 6.1,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1005,
+"way": "nearest",
+"got": 4,
+"known": 10,
+"off": 7.6,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1005,
+"way": "straight",
+"got": 5,
+"known": 10,
+"off": 30.8,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1005,
+"way": "wander",
+"got": 1,
+"known": 10
+},
+{
+"land": 1006,
+"way": "round",
+"got": 8,
+"known": 13,
+"off": 5.5,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1006,
+"way": "nearest",
+"got": 5,
+"known": 13,
+"off": 7.0,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1006,
+"way": "straight",
+"got": 5,
+"known": 13,
+"off": 64.9,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1006,
+"way": "wander",
+"got": 0,
+"known": 13
+},
+{
+"land": 1007,
+"way": "round",
+"got": 6,
+"known": 13,
+"off": 7.3,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1007,
+"way": "nearest",
+"got": 5,
+"known": 13,
+"off": 7.4,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1007,
+"way": "straight",
+"got": 3,
+"known": 13,
+"off": 25.0,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1007,
+"way": "wander",
+"got": 1,
+"known": 13
+},
+{
+"land": 1008,
+"way": "round",
+"got": 1,
+"known": 14,
+"off": 7.1,
+"promised": 5,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1008,
+"way": "nearest",
+"got": 3,
+"known": 14,
+"off": 7.7,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1008,
+"way": "straight",
+"got": 0,
+"known": 14,
+"off": 39.3,
+"promised": 5,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1008,
+"way": "wander",
+"got": 0,
+"known": 14
+},
+{
+"land": 1009,
+"way": "round",
+"got": 5,
+"known": 19,
+"off": 6.9,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1009,
+"way": "nearest",
+"got": 5,
+"known": 19,
+"off": 7.9,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1009,
+"way": "straight",
+"got": 5,
+"known": 19,
+"off": 33.8,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1009,
+"way": "wander",
+"got": 1,
+"known": 19
+},
+{
+"land": 1010,
+"way": "round",
+"got": 0,
+"known": 13,
+"off": 6.3,
+"promised": 4,
+"ok": true,
+"failed": 2
+},
+{
+"land": 1010,
+"way": "nearest",
+"got": 0,
+"known": 13,
+"off": 6.3,
+"promised": 1,
+"ok": true,
+"failed": 2
+},
+{
+"land": 1010,
+"way": "straight",
+"got": 0,
+"known": 13,
+"off": 21.2,
+"promised": 4,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1010,
+"way": "wander",
+"got": 1,
+"known": 13
+},
+{
+"land": 1011,
+"way": "round",
+"got": 2,
+"known": 13,
+"off": 7.0,
+"promised": 7,
+"ok": true,
+"failed": 3
+},
+{
+"land": 1011,
+"way": "nearest",
+"got": 2,
+"known": 13,
+"off": 7.0,
+"promised": 1,
+"ok": true,
+"failed": 3
+},
+{
+"land": 1011,
+"way": "straight",
+"got": 1,
+"known": 13,
+"off": 49.0,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1011,
+"way": "wander",
+"got": 0,
+"known": 13
+},
+{
+"land": 1012,
+"way": "round",
+"got": 6,
+"known": 13,
+"off": 8.0,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1012,
+"way": "nearest",
+"got": 6,
+"known": 13,
+"off": 6.4,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1012,
+"way": "straight",
+"got": 5,
+"known": 13,
+"off": 21.3,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1012,
+"way": "wander",
+"got": 1,
+"known": 13
+},
+{
+"land": 1013,
+"way": "round",
+"got": 7,
+"known": 13,
+"off": 7.5,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1013,
+"way": "nearest",
+"got": 7,
+"known": 13,
+"off": 7.5,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1013,
+"way": "straight",
+"got": 0,
+"known": 13,
+"off": 68.0,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1013,
+"way": "wander",
+"got": 0,
+"known": 13
+},
+{
+"land": 1014,
+"way": "round",
+"got": 5,
+"known": 12,
+"off": 7.3,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1014,
+"way": "nearest",
+"got": 5,
+"known": 12,
+"off": 8.0,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1014,
+"way": "straight",
+"got": 5,
+"known": 12,
+"off": 27.8,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1014,
+"way": "wander",
+"got": 0,
+"known": 12
+},
+{
+"land": 1015,
+"way": "round",
+"got": 5,
+"known": 16,
+"off": 7.7,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1015,
+"way": "nearest",
+"got": 3,
+"known": 16,
+"off": 7.5,
+"promised": 1,
+"ok": true,
+"failed": 2
+},
+{
+"land": 1015,
+"way": "straight",
+"got": 8,
+"known": 16,
+"off": 30.2,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1015,
+"way": "wander",
+"got": 0,
+"known": 16
+},
+{
+"land": 1016,
+"way": "round",
+"got": 5,
+"known": 8,
+"off": 6.5,
+"promised": 5,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1016,
+"way": "nearest",
+"got": 5,
+"known": 8,
+"off": 6.5,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1016,
+"way": "straight",
+"got": 5,
+"known": 8,
+"off": 58.9,
+"promised": 5,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1016,
+"way": "wander",
+"got": 0,
+"known": 8
+},
+{
+"land": 1017,
+"way": "round",
+"got": 8,
+"known": 17,
+"off": 8.3,
+"promised": 10,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1017,
+"way": "nearest",
+"got": 8,
+"known": 17,
+"off": 8.3,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1017,
+"way": "straight",
+"got": 4,
+"known": 17,
+"off": 25.2,
+"promised": 10,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1017,
+"way": "wander",
+"got": 1,
+"known": 17
+},
+{
+"land": 1018,
+"way": "round",
+"got": 8,
+"known": 10,
+"off": 7.3,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1018,
+"way": "nearest",
+"got": 8,
+"known": 10,
+"off": 7.3,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1018,
+"way": "straight",
+"got": 9,
+"known": 10,
+"off": 14.9,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1018,
+"way": "wander",
+"got": 0,
+"known": 10
+},
+{
+"land": 1019,
+"way": "round",
+"got": 6,
+"known": 9,
+"off": 7.1,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1019,
+"way": "nearest",
+"got": 6,
+"known": 9,
+"off": 7.1,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1019,
+"way": "straight",
+"got": 4,
+"known": 9,
+"off": 35.6,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1019,
+"way": "wander",
+"got": 1,
+"known": 9
+},
+{
+"land": 1020,
+"way": "round",
+"got": 4,
+"known": 18,
+"off": 8.4,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1020,
+"way": "nearest",
+"got": 5,
+"known": 18,
+"off": 8.5,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1020,
+"way": "straight",
+"got": 1,
+"known": 18,
+"off": 22.4,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1020,
+"way": "wander",
+"got": 0,
+"known": 18
+},
+{
+"land": 1021,
+"way": "round",
+"got": 6,
+"known": 16,
+"off": 7.4,
+"promised": 8,
+"ok": true,
+"failed": 3
+},
+{
+"land": 1021,
+"way": "nearest",
+"got": 7,
+"known": 16,
+"off": 7.2,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1021,
+"way": "straight",
+"got": 7,
+"known": 16,
+"off": 19.2,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1021,
+"way": "wander",
+"got": 0,
+"known": 16
+},
+{
+"land": 1022,
+"way": "round",
+"got": 6,
+"known": 10,
+"off": 7.0,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1022,
+"way": "nearest",
+"got": 4,
+"known": 10,
+"off": 7.0,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1022,
+"way": "straight",
+"got": 1,
+"known": 10,
+"off": 32.5,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1022,
+"way": "wander",
+"got": 0,
+"known": 10
+},
+{
+"land": 1023,
+"way": "round",
+"got": 3,
+"known": 11,
+"off": 6.5,
+"promised": 4,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1023,
+"way": "nearest",
+"got": 2,
+"known": 11,
+"off": 7.7,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1023,
+"way": "straight",
+"got": 1,
+"known": 11,
+"off": 38.1,
+"promised": 4,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1023,
+"way": "wander",
+"got": 0,
+"known": 11
+},
+{
+"land": 1024,
+"way": "round",
+"got": 4,
+"known": 20,
+"off": 6.9,
+"promised": 6,
+"ok": true,
+"failed": 2
+},
+{
+"land": 1024,
+"way": "nearest",
+"got": 5,
+"known": 20,
+"off": 7.8,
+"promised": 1,
+"ok": true,
+"failed": 2
+},
+{
+"land": 1024,
+"way": "straight",
+"got": 8,
+"known": 20,
+"off": 53.3,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1024,
+"way": "wander",
+"got": 1,
+"known": 20
+},
+{
+"land": 1025,
+"way": "round",
+"got": 6,
+"known": 18,
+"off": 6.4,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1025,
+"way": "nearest",
+"got": 3,
+"known": 18,
+"off": 6.9,
+"promised": 1,
+"ok": true,
+"failed": 12
+},
+{
+"land": 1025,
+"way": "straight",
+"got": 7,
+"known": 18,
+"off": 41.7,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1025,
+"way": "wander",
+"got": 1,
+"known": 18
+},
+{
+"land": 1026,
+"way": "round",
+"got": 5,
+"known": 11,
+"off": 6.1,
+"promised": 8,
+"ok": true,
+"failed": 4
+},
+{
+"land": 1026,
+"way": "nearest",
+"got": 5,
+"known": 11,
+"off": 7.0,
+"promised": 1,
+"ok": true,
+"failed": 4
+},
+{
+"land": 1026,
+"way": "straight",
+"got": 4,
+"known": 11,
+"off": 18.1,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1026,
+"way": "wander",
+"got": 1,
+"known": 11
+},
+{
+"land": 1027,
+"way": "round",
+"got": 8,
+"known": 12,
+"off": 6.7,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1027,
+"way": "nearest",
+"got": 8,
+"known": 12,
+"off": 7.1,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1027,
+"way": "straight",
+"got": 4,
+"known": 12,
+"off": 26.6,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1027,
+"way": "wander",
+"got": 2,
+"known": 12
+},
+{
+"land": 1028,
+"way": "round",
+"got": 7,
+"known": 19,
+"off": 7.0,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1028,
+"way": "nearest",
+"got": 6,
+"known": 19,
+"off": 7.4,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1028,
+"way": "straight",
+"got": 4,
+"known": 19,
+"off": 22.1,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1028,
+"way": "wander",
+"got": 0,
+"known": 19
+},
+{
+"land": 1029,
+"way": "round",
+"got": 8,
+"known": 12,
+"off": 5.6,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1029,
+"way": "nearest",
+"got": 5,
+"known": 12,
+"off": 6.9,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1029,
+"way": "straight",
+"got": 7,
+"known": 12,
+"off": 15.4,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1029,
+"way": "wander",
+"got": 0,
+"known": 12
+},
+{
+"land": 1030,
+"way": "round",
+"got": 5,
+"known": 5,
+"off": 6.9,
+"promised": 5,
+"ok": true,
+"failed": 2
+},
+{
+"land": 1030,
+"way": "nearest",
+"got": 5,
+"known": 5,
+"off": 6.9,
+"promised": 1,
+"ok": true,
+"failed": 2
+},
+{
+"land": 1030,
+"way": "straight",
+"got": 4,
+"known": 5,
+"off": 21.4,
+"promised": 5,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1030,
+"way": "wander",
+"got": 1,
+"known": 5
+},
+{
+"land": 1031,
+"way": "round",
+"got": 8,
+"known": 18,
+"off": 6.6,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1031,
+"way": "nearest",
+"got": 9,
+"known": 18,
+"off": 6.5,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1031,
+"way": "straight",
+"got": 8,
+"known": 18,
+"off": 29.0,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1031,
+"way": "wander",
+"got": 2,
+"known": 18
+},
+{
+"land": 1032,
+"way": "round",
+"got": 6,
+"known": 10,
+"off": 7.5,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1032,
+"way": "nearest",
+"got": 6,
+"known": 10,
+"off": 8.3,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1032,
+"way": "straight",
+"got": 2,
+"known": 10,
+"off": 9.6,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1032,
+"way": "wander",
+"got": 1,
+"known": 10
+},
+{
+"land": 1033,
+"way": "round",
+"got": 7,
+"known": 16,
+"off": 5.9,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1033,
+"way": "nearest",
+"got": 7,
+"known": 16,
+"off": 6.4,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1033,
+"way": "straight",
+"got": 7,
+"known": 16,
+"off": 24.2,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1033,
+"way": "wander",
+"got": 0,
+"known": 16
+},
+{
+"land": 1034,
+"way": "round",
+"got": 1,
+"known": 17,
+"off": 3.9,
+"promised": 10,
+"ok": true,
+"failed": 8
+},
+{
+"land": 1034,
+"way": "nearest",
+"got": 2,
+"known": 17,
+"off": 5.8,
+"promised": 1,
+"ok": true,
+"failed": 4
+},
+{
+"land": 1034,
+"way": "straight",
+"got": 3,
+"known": 17,
+"off": 33.8,
+"promised": 10,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1034,
+"way": "wander",
+"got": 0,
+"known": 17
+},
+{
+"land": 1035,
+"way": "round",
+"got": 4,
+"known": 16,
+"off": 7.1,
+"promised": 5,
+"ok": true,
+"failed": 4
+},
+{
+"land": 1035,
+"way": "nearest",
+"got": 4,
+"known": 16,
+"off": 7.8,
+"promised": 1,
+"ok": true,
+"failed": 2
+},
+{
+"land": 1035,
+"way": "straight",
+"got": 5,
+"known": 16,
+"off": 28.2,
+"promised": 5,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1035,
+"way": "wander",
+"got": 0,
+"known": 16
+},
+{
+"land": 1036,
+"way": "round",
+"got": 7,
+"known": 19,
+"off": 4.1,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1036,
+"way": "nearest",
+"got": 6,
+"known": 19,
+"off": 5.3,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1036,
+"way": "straight",
+"got": 5,
+"known": 19,
+"off": 56.7,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1036,
+"way": "wander",
+"got": 0,
+"known": 19
+},
+{
+"land": 1037,
+"way": "round",
+"got": 7,
+"known": 20,
+"off": 6.6,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1037,
+"way": "nearest",
+"got": 6,
+"known": 20,
+"off": 7.8,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1037,
+"way": "straight",
+"got": 7,
+"known": 20,
+"off": 33.3,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1037,
+"way": "wander",
+"got": 1,
+"known": 20
+},
+{
+"land": 1038,
+"way": "round",
+"got": 6,
+"known": 10,
+"off": 6.4,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1038,
+"way": "nearest",
+"got": 6,
+"known": 10,
+"off": 6.4,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1038,
+"way": "straight",
+"got": 3,
+"known": 10,
+"off": 30.3,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1038,
+"way": "wander",
+"got": 1,
+"known": 10
+},
+{
+"land": 1039,
+"way": "round",
+"got": 7,
+"known": 14,
+"off": 7.8,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1039,
+"way": "nearest",
+"got": 7,
+"known": 14,
+"off": 7.5,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1039,
+"way": "straight",
+"got": 5,
+"known": 14,
+"off": 25.5,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1039,
+"way": "wander",
+"got": 0,
+"known": 14
+},
+{
+"land": 1040,
+"way": "round",
+"got": 3,
+"known": 6,
+"off": 6.3,
+"promised": 3,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1040,
+"way": "nearest",
+"got": 2,
+"known": 6,
+"off": 6.4,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1040,
+"way": "straight",
+"got": 4,
+"known": 6,
+"off": 46.4,
+"promised": 3,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1040,
+"way": "wander",
+"got": 0,
+"known": 6
+},
+{
+"land": 1041,
+"way": "round",
+"got": 0,
+"known": 11,
+"off": 6.9,
+"promised": 5,
+"ok": true,
+"failed": 2
+},
+{
+"land": 1041,
+"way": "nearest",
+"got": 0,
+"known": 11,
+"off": 6.9,
+"promised": 1,
+"ok": true,
+"failed": 2
+},
+{
+"land": 1041,
+"way": "straight",
+"got": 5,
+"known": 11,
+"off": 34.9,
+"promised": 5,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1041,
+"way": "wander",
+"got": 0,
+"known": 11
+},
+{
+"land": 1042,
+"way": "round",
+"got": 4,
+"known": 12,
+"off": 7.8,
+"promised": 5,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1042,
+"way": "nearest",
+"got": 4,
+"known": 12,
+"off": 6.5,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1042,
+"way": "straight",
+"got": 5,
+"known": 12,
+"off": 45.0,
+"promised": 5,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1042,
+"way": "wander",
+"got": 0,
+"known": 12
+},
+{
+"land": 1043,
+"way": "round",
+"got": 10,
+"known": 24,
+"off": 7.6,
+"promised": 10,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1043,
+"way": "nearest",
+"got": 8,
+"known": 24,
+"off": 7.4,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1043,
+"way": "straight",
+"got": 11,
+"known": 24,
+"off": 38.2,
+"promised": 10,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1043,
+"way": "wander",
+"got": 0,
+"known": 24
+},
+{
+"land": 1044,
+"way": "round",
+"got": 4,
+"known": 13,
+"off": 8.0,
+"promised": 8,
+"ok": true,
+"failed": 2
+},
+{
+"land": 1044,
+"way": "nearest",
+"got": 4,
+"known": 13,
+"off": 8.0,
+"promised": 1,
+"ok": true,
+"failed": 2
+},
+{
+"land": 1044,
+"way": "straight",
+"got": 2,
+"known": 13,
+"off": 17.8,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1044,
+"way": "wander",
+"got": 0,
+"known": 13
+},
+{
+"land": 1045,
+"way": "round",
+"got": 6,
+"known": 12,
+"off": 6.5,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1045,
+"way": "nearest",
+"got": 6,
+"known": 12,
+"off": 6.2,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1045,
+"way": "straight",
+"got": 4,
+"known": 12,
+"off": 22.5,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1045,
+"way": "wander",
+"got": 4,
+"known": 12
+},
+{
+"land": 1046,
+"way": "round",
+"got": 5,
+"known": 10,
+"off": 7.1,
+"promised": 5,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1046,
+"way": "nearest",
+"got": 4,
+"known": 10,
+"off": 7.7,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1046,
+"way": "straight",
+"got": 6,
+"known": 10,
+"off": 31.9,
+"promised": 5,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1046,
+"way": "wander",
+"got": 0,
+"known": 10
+},
+{
+"land": 1047,
+"way": "round",
+"got": 7,
+"known": 12,
+"off": 6.2,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1047,
+"way": "nearest",
+"got": 8,
+"known": 12,
+"off": 6.2,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1047,
+"way": "straight",
+"got": 6,
+"known": 12,
+"off": 13.8,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1047,
+"way": "wander",
+"got": 0,
+"known": 12
+},
+{
+"land": 1048,
+"way": "round",
+"got": 3,
+"known": 9,
+"off": 7.3,
+"promised": 3,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1048,
+"way": "nearest",
+"got": 3,
+"known": 9,
+"off": 7.0,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1048,
+"way": "straight",
+"got": 4,
+"known": 9,
+"off": 43.6,
+"promised": 3,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1048,
+"way": "wander",
+"got": 0,
+"known": 9
+},
+{
+"land": 1049,
+"way": "round",
+"got": 7,
+"known": 11,
+"off": 7.5,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1049,
+"way": "nearest",
+"got": 7,
+"known": 11,
+"off": 7.4,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1049,
+"way": "straight",
+"got": 6,
+"known": 11,
+"off": 25.8,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1049,
+"way": "wander",
+"got": 0,
+"known": 11
+},
+{
+"land": 1050,
+"way": "round",
+"got": 12,
+"known": 17,
+"off": 6.4,
+"promised": 11,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1050,
+"way": "nearest",
+"got": 10,
+"known": 17,
+"off": 6.4,
+"promised": 1,
+"ok": true,
+"failed": 3
+},
+{
+"land": 1050,
+"way": "straight",
+"got": 11,
+"known": 17,
+"off": 16.7,
+"promised": 11,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1050,
+"way": "wander",
+"got": 0,
+"known": 17
+},
+{
+"land": 1051,
+"way": "round",
+"got": 7,
+"known": 15,
+"off": 8.0,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1051,
+"way": "nearest",
+"got": 5,
+"known": 15,
+"off": 7.7,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1051,
+"way": "straight",
+"got": 6,
+"known": 15,
+"off": 16.4,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1051,
+"way": "wander",
+"got": 1,
+"known": 15
+},
+{
+"land": 1052,
+"way": "round",
+"got": 8,
+"known": 15,
+"off": 7.0,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1052,
+"way": "nearest",
+"got": 7,
+"known": 15,
+"off": 6.7,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1052,
+"way": "straight",
+"got": 6,
+"known": 15,
+"off": 19.8,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1052,
+"way": "wander",
+"got": 0,
+"known": 15
+},
+{
+"land": 1053,
+"way": "round",
+"got": 7,
+"known": 14,
+"off": 7.5,
+"promised": 9,
+"ok": true,
+"failed": 6
+},
+{
+"land": 1053,
+"way": "nearest",
+"got": 8,
+"known": 14,
+"off": 6.4,
+"promised": 1,
+"ok": true,
+"failed": 4
+},
+{
+"land": 1053,
+"way": "straight",
+"got": 9,
+"known": 14,
+"off": 23.4,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1053,
+"way": "wander",
+"got": 0,
+"known": 14
+},
+{
+"land": 1054,
+"way": "round",
+"got": 5,
+"known": 6,
+"off": 6.5,
+"promised": 5,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1054,
+"way": "nearest",
+"got": 5,
+"known": 6,
+"off": 6.5,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1054,
+"way": "straight",
+"got": 5,
+"known": 6,
+"off": 33.9,
+"promised": 5,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1054,
+"way": "wander",
+"got": 1,
+"known": 6
+},
+{
+"land": 1055,
+"way": "round",
+"got": 4,
+"known": 13,
+"off": 6.9,
+"promised": 5,
+"ok": true,
+"failed": 1
+},
+{
+"land": 1055,
+"way": "nearest",
+"got": 3,
+"known": 13,
+"off": 7.1,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1055,
+"way": "straight",
+"got": 4,
+"known": 13,
+"off": 32.8,
+"promised": 5,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1055,
+"way": "wander",
+"got": 0,
+"known": 13
+},
+{
+"land": 1056,
+"way": "round",
+"got": 6,
+"known": 9,
+"off": 6.1,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1056,
+"way": "nearest",
+"got": 6,
+"known": 9,
+"off": 6.1,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1056,
+"way": "straight",
+"got": 6,
+"known": 9,
+"off": 58.4,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1056,
+"way": "wander",
+"got": 1,
+"known": 9
+},
+{
+"land": 1057,
+"way": "round",
+"got": 6,
+"known": 14,
+"off": 7.3,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1057,
+"way": "nearest",
+"got": 5,
+"known": 14,
+"off": 7.2,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1057,
+"way": "straight",
+"got": 6,
+"known": 14,
+"off": 28.0,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1057,
+"way": "wander",
+"got": 0,
+"known": 14
+},
+{
+"land": 1058,
+"way": "round",
+"got": 9,
+"known": 13,
+"off": 6.6,
+"promised": 11,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1058,
+"way": "nearest",
+"got": 8,
+"known": 13,
+"off": 7.0,
+"promised": 1,
+"ok": true,
+"failed": 3
+},
+{
+"land": 1058,
+"way": "straight",
+"got": 9,
+"known": 13,
+"off": 29.9,
+"promised": 11,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1058,
+"way": "wander",
+"got": 0,
+"known": 13
+},
+{
+"land": 1059,
+"way": "round",
+"got": 9,
+"known": 12,
+"off": 7.0,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1059,
+"way": "nearest",
+"got": 7,
+"known": 12,
+"off": 5.2,
+"promised": 1,
+"ok": true,
+"failed": 4
+},
+{
+"land": 1059,
+"way": "straight",
+"got": 7,
+"known": 12,
+"off": 12.3,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1059,
+"way": "wander",
+"got": 0,
+"known": 12
+},
+{
+"land": 1060,
+"way": "round",
+"got": 7,
+"known": 11,
+"off": 7.1,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1060,
+"way": "nearest",
+"got": 7,
+"known": 11,
+"off": 6.9,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1060,
+"way": "straight",
+"got": 7,
+"known": 11,
+"off": 20.5,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1060,
+"way": "wander",
+"got": 0,
+"known": 11
+},
+{
+"land": 1061,
+"way": "round",
+"got": 7,
+"known": 18,
+"off": 7.0,
+"promised": 10,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1061,
+"way": "nearest",
+"got": 10,
+"known": 18,
+"off": 7.4,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1061,
+"way": "straight",
+"got": 8,
+"known": 18,
+"off": 11.2,
+"promised": 10,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1061,
+"way": "wander",
+"got": 2,
+"known": 18
+},
+{
+"land": 1062,
+"way": "round",
+"got": 11,
+"known": 19,
+"off": 8.0,
+"promised": 10,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1062,
+"way": "nearest",
+"got": 10,
+"known": 19,
+"off": 7.0,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1062,
+"way": "straight",
+"got": 9,
+"known": 19,
+"off": 26.7,
+"promised": 10,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1062,
+"way": "wander",
+"got": 0,
+"known": 19
+},
+{
+"land": 1063,
+"way": "round",
+"got": 6,
+"known": 11,
+"off": 6.6,
+"promised": 8,
+"ok": true,
+"failed": 2
+},
+{
+"land": 1063,
+"way": "nearest",
+"got": 7,
+"known": 11,
+"off": 6.6,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1063,
+"way": "straight",
+"got": 7,
+"known": 11,
+"off": 27.5,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1063,
+"way": "wander",
+"got": 0,
+"known": 11
+},
+{
+"land": 1064,
+"way": "round",
+"got": 6,
+"known": 16,
+"off": 6.3,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1064,
+"way": "nearest",
+"got": 6,
+"known": 16,
+"off": 6.6,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1064,
+"way": "straight",
+"got": 3,
+"known": 16,
+"off": 53.2,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1064,
+"way": "wander",
+"got": 0,
+"known": 16
+},
+{
+"land": 1065,
+"way": "round",
+"got": 7,
+"known": 13,
+"off": 8.0,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1065,
+"way": "nearest",
+"got": 7,
+"known": 13,
+"off": 8.0,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1065,
+"way": "straight",
+"got": 5,
+"known": 13,
+"off": 26.7,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1065,
+"way": "wander",
+"got": 1,
+"known": 13
+},
+{
+"land": 1066,
+"way": "round",
+"got": 6,
+"known": 16,
+"off": 5.9,
+"promised": 9,
+"ok": true,
+"failed": 4
+},
+{
+"land": 1066,
+"way": "nearest",
+"got": 6,
+"known": 16,
+"off": 5.5,
+"promised": 1,
+"ok": true,
+"failed": 2
+},
+{
+"land": 1066,
+"way": "straight",
+"got": 6,
+"known": 16,
+"off": 41.7,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1066,
+"way": "wander",
+"got": 1,
+"known": 16
+},
+{
+"land": 1067,
+"way": "round",
+"got": 6,
+"known": 10,
+"off": 6.9,
+"promised": 4,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1067,
+"way": "nearest",
+"got": 5,
+"known": 10,
+"off": 6.9,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1067,
+"way": "straight",
+"got": 0,
+"known": 10,
+"off": 26.4,
+"promised": 4,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1067,
+"way": "wander",
+"got": 1,
+"known": 10
+},
+{
+"land": 1068,
+"way": "round",
+"got": 5,
+"known": 10,
+"off": 7.8,
+"promised": 7,
+"ok": true,
+"failed": 2
+},
+{
+"land": 1068,
+"way": "nearest",
+"got": 4,
+"known": 10,
+"off": 7.0,
+"promised": 1,
+"ok": true,
+"failed": 2
+},
+{
+"land": 1068,
+"way": "straight",
+"got": 3,
+"known": 10,
+"off": 17.0,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1068,
+"way": "wander",
+"got": 0,
+"known": 10
+},
+{
+"land": 1069,
+"way": "round",
+"got": 9,
+"known": 18,
+"off": 6.9,
+"promised": 13,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1069,
+"way": "nearest",
+"got": 9,
+"known": 18,
+"off": 7.2,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1069,
+"way": "straight",
+"got": 10,
+"known": 18,
+"off": 19.6,
+"promised": 13,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1069,
+"way": "wander",
+"got": 0,
+"known": 18
+},
+{
+"land": 1070,
+"way": "round",
+"got": 6,
+"known": 11,
+"off": 7.1,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1070,
+"way": "nearest",
+"got": 6,
+"known": 11,
+"off": 7.5,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1070,
+"way": "straight",
+"got": 6,
+"known": 11,
+"off": 25.8,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1070,
+"way": "wander",
+"got": 1,
+"known": 11
+},
+{
+"land": 1071,
+"way": "round",
+"got": 2,
+"known": 11,
+"off": 7.9,
+"promised": 7,
+"ok": true,
+"failed": 6
+},
+{
+"land": 1071,
+"way": "nearest",
+"got": 3,
+"known": 11,
+"off": 7.6,
+"promised": 1,
+"ok": true,
+"failed": 2
+},
+{
+"land": 1071,
+"way": "straight",
+"got": 2,
+"known": 11,
+"off": 49.0,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1071,
+"way": "wander",
+"got": 0,
+"known": 11
+},
+{
+"land": 1072,
+"way": "round",
+"got": 5,
+"known": 15,
+"off": 7.1,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1072,
+"way": "nearest",
+"got": 6,
+"known": 15,
+"off": 7.6,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1072,
+"way": "straight",
+"got": 5,
+"known": 15,
+"off": 25.1,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1072,
+"way": "wander",
+"got": 0,
+"known": 15
+},
+{
+"land": 1073,
+"way": "round",
+"got": 5,
+"known": 12,
+"off": 6.1,
+"promised": 7,
+"ok": true,
+"failed": 4
+},
+{
+"land": 1073,
+"way": "nearest",
+"got": 5,
+"known": 12,
+"off": 7.2,
+"promised": 1,
+"ok": true,
+"failed": 2
+},
+{
+"land": 1073,
+"way": "straight",
+"got": 6,
+"known": 12,
+"off": 15.2,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1073,
+"way": "wander",
+"got": 0,
+"known": 12
+},
+{
+"land": 1074,
+"way": "round",
+"got": 3,
+"known": 12,
+"off": 7.2,
+"promised": 7,
+"ok": true,
+"failed": 8
+},
+{
+"land": 1074,
+"way": "nearest",
+"got": 2,
+"known": 12,
+"off": 7.2,
+"promised": 1,
+"ok": true,
+"failed": 12
+},
+{
+"land": 1074,
+"way": "straight",
+"got": 6,
+"known": 12,
+"off": 21.7,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1074,
+"way": "wander",
+"got": 0,
+"known": 12
+},
+{
+"land": 1075,
+"way": "round",
+"got": 8,
+"known": 16,
+"off": 7.5,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1075,
+"way": "nearest",
+"got": 6,
+"known": 16,
+"off": 6.9,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1075,
+"way": "straight",
+"got": 6,
+"known": 16,
+"off": 38.2,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1075,
+"way": "wander",
+"got": 0,
+"known": 16
+},
+{
+"land": 1076,
+"way": "round",
+"got": 3,
+"known": 12,
+"off": 2.0,
+"promised": 3,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1076,
+"way": "nearest",
+"got": 3,
+"known": 12,
+"off": 5.0,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1076,
+"way": "straight",
+"got": 3,
+"known": 12,
+"off": 54.3,
+"promised": 3,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1076,
+"way": "wander",
+"got": 0,
+"known": 12
+},
+{
+"land": 1077,
+"way": "round",
+"got": 4,
+"known": 8,
+"off": 7.7,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1077,
+"way": "nearest",
+"got": 5,
+"known": 8,
+"off": 7.7,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1077,
+"way": "straight",
+"got": 5,
+"known": 8,
+"off": 28.4,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1077,
+"way": "wander",
+"got": 1,
+"known": 8
+},
+{
+"land": 1078,
+"way": "round",
+"got": 4,
+"known": 12,
+"off": 6.2,
+"promised": 4,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1078,
+"way": "nearest",
+"got": 4,
+"known": 12,
+"off": 7.4,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1078,
+"way": "straight",
+"got": 3,
+"known": 12,
+"off": 22.4,
+"promised": 4,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1078,
+"way": "wander",
+"got": 0,
+"known": 12
+},
+{
+"land": 1079,
+"way": "round",
+"got": 9,
+"known": 17,
+"off": 6.9,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1079,
+"way": "nearest",
+"got": 8,
+"known": 17,
+"off": 7.6,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1079,
+"way": "straight",
+"got": 8,
+"known": 17,
+"off": 35.9,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1079,
+"way": "wander",
+"got": 1,
+"known": 17
+},
+{
+"land": 1080,
+"way": "round",
+"got": 1,
+"known": 12,
+"off": 7.4,
+"promised": 7,
+"ok": true,
+"failed": 11
+},
+{
+"land": 1080,
+"way": "nearest",
+"got": 1,
+"known": 12,
+"off": 7.4,
+"promised": 1,
+"ok": true,
+"failed": 12
+},
+{
+"land": 1080,
+"way": "straight",
+"got": 0,
+"known": 12,
+"off": 22.9,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1080,
+"way": "wander",
+"got": 0,
+"known": 12
+},
+{
+"land": 1081,
+"way": "round",
+"got": 4,
+"known": 10,
+"off": 6.4,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1081,
+"way": "nearest",
+"got": 4,
+"known": 10,
+"off": 6.4,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1081,
+"way": "straight",
+"got": 2,
+"known": 10,
+"off": 55.5,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1081,
+"way": "wander",
+"got": 0,
+"known": 10
+},
+{
+"land": 1082,
+"way": "round",
+"got": 6,
+"known": 17,
+"off": 6.2,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1082,
+"way": "nearest",
+"got": 6,
+"known": 17,
+"off": 6.9,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1082,
+"way": "straight",
+"got": 6,
+"known": 17,
+"off": 42.6,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1082,
+"way": "wander",
+"got": 0,
+"known": 17
+},
+{
+"land": 1083,
+"way": "round",
+"got": 6,
+"known": 20,
+"off": 6.0,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1083,
+"way": "nearest",
+"got": 7,
+"known": 20,
+"off": 6.0,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1083,
+"way": "straight",
+"got": 5,
+"known": 20,
+"off": 21.4,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1083,
+"way": "wander",
+"got": 2,
+"known": 20
+},
+{
+"land": 1084,
+"way": "round",
+"got": 5,
+"known": 11,
+"off": 4.7,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1084,
+"way": "nearest",
+"got": 4,
+"known": 11,
+"off": 6.7,
+"promised": 1,
+"ok": true,
+"failed": 2
+},
+{
+"land": 1084,
+"way": "straight",
+"got": 6,
+"known": 11,
+"off": 32.7,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1084,
+"way": "wander",
+"got": 1,
+"known": 11
+},
+{
+"land": 1085,
+"way": "round",
+"got": 7,
+"known": 9,
+"off": 7.0,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1085,
+"way": "nearest",
+"got": 7,
+"known": 9,
+"off": 7.4,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1085,
+"way": "straight",
+"got": 6,
+"known": 9,
+"off": 10.0,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1085,
+"way": "wander",
+"got": 0,
+"known": 9
+},
+{
+"land": 1086,
+"way": "round",
+"got": 6,
+"known": 14,
+"off": 7.8,
+"promised": 9,
+"ok": true,
+"failed": 2
+},
+{
+"land": 1086,
+"way": "nearest",
+"got": 4,
+"known": 14,
+"off": 6.0,
+"promised": 1,
+"ok": true,
+"failed": 2
+},
+{
+"land": 1086,
+"way": "straight",
+"got": 6,
+"known": 14,
+"off": 27.7,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1086,
+"way": "wander",
+"got": 2,
+"known": 14
+},
+{
+"land": 1087,
+"way": "round",
+"got": 7,
+"known": 13,
+"off": 7.0,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1087,
+"way": "nearest",
+"got": 7,
+"known": 13,
+"off": 6.0,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1087,
+"way": "straight",
+"got": 3,
+"known": 13,
+"off": 28.1,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1087,
+"way": "wander",
+"got": 0,
+"known": 13
+},
+{
+"land": 1088,
+"way": "round",
+"got": 7,
+"known": 10,
+"off": 5.7,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1088,
+"way": "nearest",
+"got": 6,
+"known": 10,
+"off": 6.6,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1088,
+"way": "straight",
+"got": 4,
+"known": 10,
+"off": 21.0,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1088,
+"way": "wander",
+"got": 0,
+"known": 10
+},
+{
+"land": 1089,
+"way": "round",
+"got": 8,
+"known": 16,
+"off": 5.6,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1089,
+"way": "nearest",
+"got": 5,
+"known": 16,
+"off": 6.0,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1089,
+"way": "straight",
+"got": 9,
+"known": 16,
+"off": 39.0,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1089,
+"way": "wander",
+"got": 1,
+"known": 16
+},
+{
+"land": 1090,
+"way": "round",
+"got": 10,
+"known": 12,
+"off": 6.0,
+"promised": 10,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1090,
+"way": "nearest",
+"got": 10,
+"known": 12,
+"off": 7.2,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1090,
+"way": "straight",
+"got": 6,
+"known": 12,
+"off": 40.1,
+"promised": 10,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1090,
+"way": "wander",
+"got": 0,
+"known": 12
+},
+{
+"land": 1091,
+"way": "round",
+"got": 6,
+"known": 11,
+"off": 7.0,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1091,
+"way": "nearest",
+"got": 3,
+"known": 11,
+"off": 6.9,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1091,
+"way": "straight",
+"got": 3,
+"known": 11,
+"off": 27.4,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1091,
+"way": "wander",
+"got": 0,
+"known": 11
+},
+{
+"land": 1092,
+"way": "round",
+"got": 4,
+"known": 14,
+"off": 6.0,
+"promised": 4,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1092,
+"way": "nearest",
+"got": 2,
+"known": 14,
+"off": 7.1,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1092,
+"way": "straight",
+"got": 4,
+"known": 14,
+"off": 28.9,
+"promised": 4,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1092,
+"way": "wander",
+"got": 0,
+"known": 14
+},
+{
+"land": 1093,
+"way": "round",
+"got": 7,
+"known": 10,
+"off": 7.2,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1093,
+"way": "nearest",
+"got": 6,
+"known": 10,
+"off": 6.8,
+"promised": 1,
+"ok": true,
+"failed": 1
+},
+{
+"land": 1093,
+"way": "straight",
+"got": 7,
+"known": 10,
+"off": 36.6,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1093,
+"way": "wander",
+"got": 1,
+"known": 10
+},
+{
+"land": 1094,
+"way": "round",
+"got": 5,
+"known": 16,
+"off": 6.6,
+"promised": 7,
+"ok": true,
+"failed": 2
+},
+{
+"land": 1094,
+"way": "nearest",
+"got": 5,
+"known": 16,
+"off": 7.4,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1094,
+"way": "straight",
+"got": 4,
+"known": 16,
+"off": 20.5,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1094,
+"way": "wander",
+"got": 0,
+"known": 16
+},
+{
+"land": 1095,
+"way": "round",
+"got": 6,
+"known": 13,
+"off": 6.6,
+"promised": 10,
+"ok": true,
+"failed": 2
+},
+{
+"land": 1095,
+"way": "nearest",
+"got": 5,
+"known": 13,
+"off": 6.0,
+"promised": 1,
+"ok": true,
+"failed": 2
+},
+{
+"land": 1095,
+"way": "straight",
+"got": 6,
+"known": 13,
+"off": 24.4,
+"promised": 10,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1095,
+"way": "wander",
+"got": 0,
+"known": 13
+},
+{
+"land": 1096,
+"way": "round",
+"got": 6,
+"known": 13,
+"off": 6.3,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1096,
+"way": "nearest",
+"got": 6,
+"known": 13,
+"off": 7.7,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1096,
+"way": "straight",
+"got": 5,
+"known": 13,
+"off": 19.6,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1096,
+"way": "wander",
+"got": 1,
+"known": 13
+},
+{
+"land": 1097,
+"way": "round",
+"got": 1,
+"known": 10,
+"off": 6.9,
+"promised": 7,
+"ok": true,
+"failed": 4
+},
+{
+"land": 1097,
+"way": "nearest",
+"got": 2,
+"known": 10,
+"off": 6.9,
+"promised": 1,
+"ok": true,
+"failed": 4
+},
+{
+"land": 1097,
+"way": "straight",
+"got": 4,
+"known": 10,
+"off": 39.9,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1097,
+"way": "wander",
+"got": 0,
+"known": 10
+},
+{
+"land": 1098,
+"way": "round",
+"got": 5,
+"known": 12,
+"off": 7.9,
+"promised": 7,
+"ok": true,
+"failed": 3
+},
+{
+"land": 1098,
+"way": "nearest",
+"got": 5,
+"known": 12,
+"off": 7.9,
+"promised": 1,
+"ok": true,
+"failed": 4
+},
+{
+"land": 1098,
+"way": "straight",
+"got": 6,
+"known": 12,
+"off": 25.1,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1098,
+"way": "wander",
+"got": 0,
+"known": 12
+},
+{
+"land": 1099,
+"way": "round",
+"got": 6,
+"known": 9,
+"off": 6.5,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1099,
+"way": "nearest",
+"got": 6,
+"known": 9,
+"off": 6.6,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1099,
+"way": "straight",
+"got": 7,
+"known": 9,
+"off": 70.9,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1099,
+"way": "wander",
+"got": 0,
+"known": 9
+},
+{
+"land": 1100,
+"way": "round",
+"got": 4,
+"known": 12,
+"off": 7.1,
+"promised": 4,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1100,
+"way": "nearest",
+"got": 5,
+"known": 12,
+"off": 7.1,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1100,
+"way": "straight",
+"got": 1,
+"known": 12,
+"off": 26.5,
+"promised": 4,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1100,
+"way": "wander",
+"got": 0,
+"known": 12
+},
+{
+"land": 1101,
+"way": "round",
+"got": 6,
+"known": 11,
+"off": 7.6,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1101,
+"way": "nearest",
+"got": 6,
+"known": 11,
+"off": 6.7,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1101,
+"way": "straight",
+"got": 3,
+"known": 11,
+"off": 18.7,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1101,
+"way": "wander",
+"got": 0,
+"known": 11
+},
+{
+"land": 1102,
+"way": "round",
+"got": 7,
+"known": 14,
+"off": 6.7,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1102,
+"way": "nearest",
+"got": 7,
+"known": 14,
+"off": 6.7,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1102,
+"way": "straight",
+"got": 6,
+"known": 14,
+"off": 32.3,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1102,
+"way": "wander",
+"got": 0,
+"known": 14
+},
+{
+"land": 1103,
+"way": "round",
+"got": 4,
+"known": 14,
+"off": 7.1,
+"promised": 5,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1103,
+"way": "nearest",
+"got": 5,
+"known": 14,
+"off": 8.0,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1103,
+"way": "straight",
+"got": 3,
+"known": 14,
+"off": 42.0,
+"promised": 5,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1103,
+"way": "wander",
+"got": 0,
+"known": 14
+},
+{
+"land": 1104,
+"way": "round",
+"got": 1,
+"known": 12,
+"off": 6.5,
+"promised": 7,
+"ok": true,
+"failed": 9
+},
+{
+"land": 1104,
+"way": "nearest",
+"got": 1,
+"known": 12,
+"off": 7.2,
+"promised": 1,
+"ok": true,
+"failed": 8
+},
+{
+"land": 1104,
+"way": "straight",
+"got": 3,
+"known": 12,
+"off": 28.0,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1104,
+"way": "wander",
+"got": 0,
+"known": 12
+},
+{
+"land": 1105,
+"way": "round",
+"got": 1,
+"known": 11,
+"off": 4.2,
+"promised": 3,
+"ok": true,
+"failed": 4
+},
+{
+"land": 1105,
+"way": "nearest",
+"got": 1,
+"known": 11,
+"off": 4.8,
+"promised": 1,
+"ok": true,
+"failed": 4
+},
+{
+"land": 1105,
+"way": "straight",
+"got": 4,
+"known": 11,
+"off": 58.2,
+"promised": 3,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1105,
+"way": "wander",
+"got": 0,
+"known": 11
+},
+{
+"land": 1106,
+"way": "round",
+"got": 6,
+"known": 13,
+"off": 6.4,
+"promised": 5,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1106,
+"way": "nearest",
+"got": 5,
+"known": 13,
+"off": 6.4,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1106,
+"way": "straight",
+"got": 4,
+"known": 13,
+"off": 35.4,
+"promised": 5,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1106,
+"way": "wander",
+"got": 2,
+"known": 13
+},
+{
+"land": 1107,
+"way": "round",
+"got": 3,
+"known": 8,
+"off": 7.7,
+"promised": 4,
+"ok": true,
+"failed": 1
+},
+{
+"land": 1107,
+"way": "nearest",
+"got": 3,
+"known": 8,
+"off": 8.4,
+"promised": 1,
+"ok": true,
+"failed": 1
+},
+{
+"land": 1107,
+"way": "straight",
+"got": 6,
+"known": 8,
+"off": 21.7,
+"promised": 4,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1107,
+"way": "wander",
+"got": 0,
+"known": 8
+},
+{
+"land": 1108,
+"way": "round",
+"got": 3,
+"known": 10,
+"off": 8.0,
+"promised": 3,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1108,
+"way": "nearest",
+"got": 3,
+"known": 10,
+"off": 8.0,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1108,
+"way": "straight",
+"got": 6,
+"known": 10,
+"off": 29.8,
+"promised": 3,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1108,
+"way": "wander",
+"got": 0,
+"known": 10
+},
+{
+"land": 1109,
+"way": "round",
+"got": 8,
+"known": 13,
+"off": 6.5,
+"promised": 10,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1109,
+"way": "nearest",
+"got": 9,
+"known": 13,
+"off": 6.6,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1109,
+"way": "straight",
+"got": 8,
+"known": 13,
+"off": 12.0,
+"promised": 10,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1109,
+"way": "wander",
+"got": 0,
+"known": 13
+},
+{
+"land": 1110,
+"way": "round",
+"got": 5,
+"known": 11,
+"off": 4.8,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1110,
+"way": "nearest",
+"got": 5,
+"known": 11,
+"off": 7.4,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1110,
+"way": "straight",
+"got": 4,
+"known": 11,
+"off": 63.1,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1110,
+"way": "wander",
+"got": 0,
+"known": 11
+},
+{
+"land": 1111,
+"way": "round",
+"got": 3,
+"known": 11,
+"off": 5.0,
+"promised": 5,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1111,
+"way": "nearest",
+"got": 4,
+"known": 11,
+"off": 6.5,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1111,
+"way": "straight",
+"got": 0,
+"known": 11,
+"off": 26.9,
+"promised": 5,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1111,
+"way": "wander",
+"got": 0,
+"known": 11
+},
+{
+"land": 1112,
+"way": "round",
+"got": 3,
+"known": 9,
+"off": 7.0,
+"promised": 4,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1112,
+"way": "nearest",
+"got": 3,
+"known": 9,
+"off": 6.6,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1112,
+"way": "straight",
+"got": 3,
+"known": 9,
+"off": 46.9,
+"promised": 4,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1112,
+"way": "wander",
+"got": 0,
+"known": 9
+},
+{
+"land": 1113,
+"way": "round",
+"got": 3,
+"known": 13,
+"off": 7.5,
+"promised": 3,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1113,
+"way": "nearest",
+"got": 3,
+"known": 13,
+"off": 7.5,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1113,
+"way": "straight",
+"got": 4,
+"known": 13,
+"off": 73.8,
+"promised": 3,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1113,
+"way": "wander",
+"got": 0,
+"known": 13
+},
+{
+"land": 1114,
+"way": "round",
+"got": 8,
+"known": 20,
+"off": 7.6,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1114,
+"way": "nearest",
+"got": 7,
+"known": 20,
+"off": 8.2,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1114,
+"way": "straight",
+"got": 8,
+"known": 20,
+"off": 27.4,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1114,
+"way": "wander",
+"got": 0,
+"known": 20
+},
+{
+"land": 1115,
+"way": "round",
+"got": 7,
+"known": 17,
+"off": 6.6,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1115,
+"way": "nearest",
+"got": 7,
+"known": 17,
+"off": 6.6,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1115,
+"way": "straight",
+"got": 6,
+"known": 17,
+"off": 54.9,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1115,
+"way": "wander",
+"got": 1,
+"known": 17
+},
+{
+"land": 1116,
+"way": "round",
+"got": 7,
+"known": 12,
+"off": 6.7,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1116,
+"way": "nearest",
+"got": 4,
+"known": 12,
+"off": 7.1,
+"promised": 1,
+"ok": true,
+"failed": 4
+},
+{
+"land": 1116,
+"way": "straight",
+"got": 8,
+"known": 12,
+"off": 34.8,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1116,
+"way": "wander",
+"got": 0,
+"known": 12
+},
+{
+"land": 1117,
+"way": "round",
+"got": 3,
+"known": 15,
+"off": 6.2,
+"promised": 8,
+"ok": true,
+"failed": 2
+},
+{
+"land": 1117,
+"way": "nearest",
+"got": 3,
+"known": 15,
+"off": 3.6,
+"promised": 1,
+"ok": true,
+"failed": 2
+},
+{
+"land": 1117,
+"way": "straight",
+"got": 6,
+"known": 15,
+"off": 28.1,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1117,
+"way": "wander",
+"got": 1,
+"known": 15
+},
+{
+"land": 1118,
+"way": "round",
+"got": 6,
+"known": 9,
+"off": 7.0,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1118,
+"way": "nearest",
+"got": 6,
+"known": 9,
+"off": 7.0,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1118,
+"way": "straight",
+"got": 6,
+"known": 9,
+"off": 29.6,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1118,
+"way": "wander",
+"got": 3,
+"known": 9
+},
+{
+"land": 1119,
+"way": "round",
+"got": 4,
+"known": 9,
+"off": 7.1,
+"promised": 5,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1119,
+"way": "nearest",
+"got": 0,
+"known": 9,
+"off": 3.5,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1119,
+"way": "straight",
+"got": 5,
+"known": 9,
+"off": 42.4,
+"promised": 5,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1119,
+"way": "wander",
+"got": 0,
+"known": 9
+},
+{
+"land": 1120,
+"way": "round",
+"got": 7,
+"known": 14,
+"off": 5.9,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1120,
+"way": "nearest",
+"got": 7,
+"known": 14,
+"off": 5.6,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1120,
+"way": "straight",
+"got": 6,
+"known": 14,
+"off": 15.3,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1120,
+"way": "wander",
+"got": 1,
+"known": 14
+},
+{
+"land": 1121,
+"way": "round",
+"got": 3,
+"known": 9,
+"off": 7.7,
+"promised": 4,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1121,
+"way": "nearest",
+"got": 4,
+"known": 9,
+"off": 7.7,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1121,
+"way": "straight",
+"got": 3,
+"known": 9,
+"off": 47.7,
+"promised": 4,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1121,
+"way": "wander",
+"got": 1,
+"known": 9
+},
+{
+"land": 1122,
+"way": "round",
+"got": 6,
+"known": 13,
+"off": 7.1,
+"promised": 9,
+"ok": true,
+"failed": 6
+},
+{
+"land": 1122,
+"way": "nearest",
+"got": 7,
+"known": 13,
+"off": 7.1,
+"promised": 1,
+"ok": true,
+"failed": 7
+},
+{
+"land": 1122,
+"way": "straight",
+"got": 5,
+"known": 13,
+"off": 26.4,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1122,
+"way": "wander",
+"got": 1,
+"known": 13
+},
+{
+"land": 1123,
+"way": "round",
+"got": 2,
+"known": 9,
+"off": 7.5,
+"promised": 4,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1123,
+"way": "nearest",
+"got": 0,
+"known": 9,
+"off": 6.4,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1123,
+"way": "straight",
+"got": 1,
+"known": 9,
+"off": 69.1,
+"promised": 4,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1123,
+"way": "wander",
+"got": 0,
+"known": 9
+},
+{
+"land": 1124,
+"way": "round",
+"got": 7,
+"known": 10,
+"off": 6.0,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1124,
+"way": "nearest",
+"got": 3,
+"known": 10,
+"off": 7.2,
+"promised": 1,
+"ok": true,
+"failed": 4
+},
+{
+"land": 1124,
+"way": "straight",
+"got": 2,
+"known": 10,
+"off": 16.3,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1124,
+"way": "wander",
+"got": 0,
+"known": 10
+},
+{
+"land": 1125,
+"way": "round",
+"got": 9,
+"known": 12,
+"off": 6.2,
+"promised": 10,
+"ok": true,
+"failed": 3
+},
+{
+"land": 1125,
+"way": "nearest",
+"got": 8,
+"known": 12,
+"off": 6.5,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1125,
+"way": "straight",
+"got": 7,
+"known": 12,
+"off": 16.6,
+"promised": 10,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1125,
+"way": "wander",
+"got": 2,
+"known": 12
+},
+{
+"land": 1126,
+"way": "round",
+"got": 5,
+"known": 8,
+"off": 7.1,
+"promised": 5,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1126,
+"way": "nearest",
+"got": 5,
+"known": 8,
+"off": 7.1,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1126,
+"way": "straight",
+"got": 4,
+"known": 8,
+"off": 22.8,
+"promised": 5,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1126,
+"way": "wander",
+"got": 1,
+"known": 8
+},
+{
+"land": 1127,
+"way": "round",
+"got": 8,
+"known": 17,
+"off": 7.8,
+"promised": 9,
+"ok": true,
+"failed": 1
+},
+{
+"land": 1127,
+"way": "nearest",
+"got": 8,
+"known": 17,
+"off": 7.8,
+"promised": 1,
+"ok": true,
+"failed": 1
+},
+{
+"land": 1127,
+"way": "straight",
+"got": 8,
+"known": 17,
+"off": 26.0,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1127,
+"way": "wander",
+"got": 1,
+"known": 17
+},
+{
+"land": 1128,
+"way": "round",
+"got": 6,
+"known": 12,
+"off": 7.1,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1128,
+"way": "nearest",
+"got": 6,
+"known": 12,
+"off": 6.6,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1128,
+"way": "straight",
+"got": 5,
+"known": 12,
+"off": 13.6,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1128,
+"way": "wander",
+"got": 0,
+"known": 12
+},
+{
+"land": 1129,
+"way": "round",
+"got": 4,
+"known": 5,
+"off": 7.9,
+"promised": 4,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1129,
+"way": "nearest",
+"got": 4,
+"known": 5,
+"off": 7.9,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1129,
+"way": "straight",
+"got": 2,
+"known": 5,
+"off": 16.0,
+"promised": 4,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1129,
+"way": "wander",
+"got": 0,
+"known": 5
+},
+{
+"land": 1130,
+"way": "round",
+"got": 5,
+"known": 11,
+"off": 6.4,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1130,
+"way": "nearest",
+"got": 5,
+"known": 11,
+"off": 6.6,
+"promised": 1,
+"ok": true,
+"failed": 2
+},
+{
+"land": 1130,
+"way": "straight",
+"got": 5,
+"known": 11,
+"off": 49.9,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1130,
+"way": "wander",
+"got": 0,
+"known": 11
+},
+{
+"land": 1131,
+"way": "round",
+"got": 1,
+"known": 16,
+"off": 3.4,
+"promised": 5,
+"ok": true,
+"failed": 3
+},
+{
+"land": 1131,
+"way": "nearest",
+"got": 1,
+"known": 16,
+"off": 3.4,
+"promised": 1,
+"ok": true,
+"failed": 3
+},
+{
+"land": 1131,
+"way": "straight",
+"got": 5,
+"known": 16,
+"off": 43.5,
+"promised": 5,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1131,
+"way": "wander",
+"got": 0,
+"known": 16
+},
+{
+"land": 1132,
+"way": "round",
+"got": 6,
+"known": 8,
+"off": 6.0,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1132,
+"way": "nearest",
+"got": 4,
+"known": 8,
+"off": 6.2,
+"promised": 1,
+"ok": true,
+"failed": 7
+},
+{
+"land": 1132,
+"way": "straight",
+"got": 6,
+"known": 8,
+"off": 49.8,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1132,
+"way": "wander",
+"got": 1,
+"known": 8
+},
+{
+"land": 1133,
+"way": "round",
+"got": 9,
+"known": 18,
+"off": 5.5,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1133,
+"way": "nearest",
+"got": 6,
+"known": 18,
+"off": 7.4,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1133,
+"way": "straight",
+"got": 8,
+"known": 18,
+"off": 20.7,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1133,
+"way": "wander",
+"got": 1,
+"known": 18
+},
+{
+"land": 1134,
+"way": "round",
+"got": 5,
+"known": 14,
+"off": 7.8,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1134,
+"way": "nearest",
+"got": 5,
+"known": 14,
+"off": 7.6,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1134,
+"way": "straight",
+"got": 4,
+"known": 14,
+"off": 56.8,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1134,
+"way": "wander",
+"got": 0,
+"known": 14
+},
+{
+"land": 1135,
+"way": "round",
+"got": 6,
+"known": 15,
+"off": 6.8,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1135,
+"way": "nearest",
+"got": 6,
+"known": 15,
+"off": 7.3,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1135,
+"way": "straight",
+"got": 7,
+"known": 15,
+"off": 43.1,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1135,
+"way": "wander",
+"got": 2,
+"known": 15
+},
+{
+"land": 1136,
+"way": "round",
+"got": 8,
+"known": 17,
+"off": 7.0,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1136,
+"way": "nearest",
+"got": 8,
+"known": 17,
+"off": 6.7,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1136,
+"way": "straight",
+"got": 8,
+"known": 17,
+"off": 43.1,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1136,
+"way": "wander",
+"got": 0,
+"known": 17
+},
+{
+"land": 1137,
+"way": "round",
+"got": 3,
+"known": 16,
+"off": 5.6,
+"promised": 7,
+"ok": true,
+"failed": 8
+},
+{
+"land": 1137,
+"way": "nearest",
+"got": 6,
+"known": 16,
+"off": 6.0,
+"promised": 1,
+"ok": true,
+"failed": 4
+},
+{
+"land": 1137,
+"way": "straight",
+"got": 5,
+"known": 16,
+"off": 20.1,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1137,
+"way": "wander",
+"got": 0,
+"known": 16
+},
+{
+"land": 1138,
+"way": "round",
+"got": 9,
+"known": 14,
+"off": 6.1,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1138,
+"way": "nearest",
+"got": 7,
+"known": 14,
+"off": 6.9,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1138,
+"way": "straight",
+"got": 8,
+"known": 14,
+"off": 44.5,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1138,
+"way": "wander",
+"got": 1,
+"known": 14
+},
+{
+"land": 1139,
+"way": "round",
+"got": 5,
+"known": 13,
+"off": 7.4,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1139,
+"way": "nearest",
+"got": 3,
+"known": 13,
+"off": 7.0,
+"promised": 1,
+"ok": true,
+"failed": 4
+},
+{
+"land": 1139,
+"way": "straight",
+"got": 5,
+"known": 13,
+"off": 19.6,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1139,
+"way": "wander",
+"got": 0,
+"known": 13
+},
+{
+"land": 1140,
+"way": "round",
+"got": 7,
+"known": 13,
+"off": 6.0,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1140,
+"way": "nearest",
+"got": 7,
+"known": 13,
+"off": 6.0,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1140,
+"way": "straight",
+"got": 5,
+"known": 13,
+"off": 34.4,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1140,
+"way": "wander",
+"got": 0,
+"known": 13
+},
+{
+"land": 1141,
+"way": "round",
+"got": 6,
+"known": 15,
+"off": 4.8,
+"promised": 5,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1141,
+"way": "nearest",
+"got": 5,
+"known": 15,
+"off": 6.9,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1141,
+"way": "straight",
+"got": 5,
+"known": 15,
+"off": 72.2,
+"promised": 5,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1141,
+"way": "wander",
+"got": 0,
+"known": 15
+},
+{
+"land": 1142,
+"way": "round",
+"got": 4,
+"known": 8,
+"off": 6.6,
+"promised": 5,
+"ok": true,
+"failed": 2
+},
+{
+"land": 1142,
+"way": "nearest",
+"got": 4,
+"known": 8,
+"off": 7.4,
+"promised": 1,
+"ok": true,
+"failed": 2
+},
+{
+"land": 1142,
+"way": "straight",
+"got": 4,
+"known": 8,
+"off": 55.6,
+"promised": 5,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1142,
+"way": "wander",
+"got": 0,
+"known": 8
+},
+{
+"land": 1143,
+"way": "round",
+"got": 4,
+"known": 10,
+"off": 7.4,
+"promised": 4,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1143,
+"way": "nearest",
+"got": 2,
+"known": 10,
+"off": 7.4,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1143,
+"way": "straight",
+"got": 0,
+"known": 10,
+"off": 27.6,
+"promised": 4,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1143,
+"way": "wander",
+"got": 0,
+"known": 10
+},
+{
+"land": 1144,
+"way": "round",
+"got": 7,
+"known": 15,
+"off": 6.1,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1144,
+"way": "nearest",
+"got": 6,
+"known": 15,
+"off": 5.9,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1144,
+"way": "straight",
+"got": 1,
+"known": 15,
+"off": 36.5,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1144,
+"way": "wander",
+"got": 1,
+"known": 15
+},
+{
+"land": 1145,
+"way": "round",
+"got": 6,
+"known": 13,
+"off": 6.9,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1145,
+"way": "nearest",
+"got": 2,
+"known": 13,
+"off": 5.8,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1145,
+"way": "straight",
+"got": 2,
+"known": 13,
+"off": 60.6,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1145,
+"way": "wander",
+"got": 0,
+"known": 13
+},
+{
+"land": 1146,
+"way": "round",
+"got": 7,
+"known": 12,
+"off": 7.2,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1146,
+"way": "nearest",
+"got": 6,
+"known": 12,
+"off": 6.4,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1146,
+"way": "straight",
+"got": 7,
+"known": 12,
+"off": 23.5,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1146,
+"way": "wander",
+"got": 0,
+"known": 12
+},
+{
+"land": 1147,
+"way": "round",
+"got": 4,
+"known": 12,
+"off": 8.0,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1147,
+"way": "nearest",
+"got": 4,
+"known": 12,
+"off": 8.0,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1147,
+"way": "straight",
+"got": 2,
+"known": 12,
+"off": 44.1,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1147,
+"way": "wander",
+"got": 0,
+"known": 12
+},
+{
+"land": 1148,
+"way": "round",
+"got": 4,
+"known": 6,
+"off": 6.5,
+"promised": 4,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1148,
+"way": "nearest",
+"got": 4,
+"known": 6,
+"off": 8.2,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1148,
+"way": "straight",
+"got": 0,
+"known": 6,
+"off": 26.0,
+"promised": 4,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1148,
+"way": "wander",
+"got": 0,
+"known": 6
+},
+{
+"land": 1149,
+"way": "round",
+"got": 7,
+"known": 12,
+"off": 7.2,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1149,
+"way": "nearest",
+"got": 7,
+"known": 12,
+"off": 7.2,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1149,
+"way": "straight",
+"got": 4,
+"known": 12,
+"off": 23.9,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1149,
+"way": "wander",
+"got": 3,
+"known": 12
+},
+{
+"land": 1150,
+"way": "round",
+"got": 7,
+"known": 10,
+"off": 7.0,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1150,
+"way": "nearest",
+"got": 6,
+"known": 10,
+"off": 7.0,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1150,
+"way": "straight",
+"got": 5,
+"known": 10,
+"off": 17.5,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1150,
+"way": "wander",
+"got": 0,
+"known": 10
+},
+{
+"land": 1151,
+"way": "round",
+"got": 9,
+"known": 14,
+"off": 6.9,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1151,
+"way": "nearest",
+"got": 8,
+"known": 14,
+"off": 6.6,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1151,
+"way": "straight",
+"got": 6,
+"known": 14,
+"off": 39.2,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1151,
+"way": "wander",
+"got": 0,
+"known": 14
+},
+{
+"land": 1152,
+"way": "round",
+"got": 4,
+"known": 11,
+"off": 7.3,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1152,
+"way": "nearest",
+"got": 4,
+"known": 11,
+"off": 7.3,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1152,
+"way": "straight",
+"got": 6,
+"known": 11,
+"off": 46.8,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1152,
+"way": "wander",
+"got": 0,
+"known": 11
+},
+{
+"land": 1153,
+"way": "round",
+"got": 4,
+"known": 12,
+"off": 6.5,
+"promised": 5,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1153,
+"way": "nearest",
+"got": 4,
+"known": 12,
+"off": 6.4,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1153,
+"way": "straight",
+"got": 2,
+"known": 12,
+"off": 38.6,
+"promised": 5,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1153,
+"way": "wander",
+"got": 0,
+"known": 12
+},
+{
+"land": 1154,
+"way": "round",
+"got": 9,
+"known": 13,
+"off": 7.4,
+"promised": 10,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1154,
+"way": "nearest",
+"got": 9,
+"known": 13,
+"off": 6.7,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1154,
+"way": "straight",
+"got": 5,
+"known": 13,
+"off": 14.8,
+"promised": 10,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1154,
+"way": "wander",
+"got": 2,
+"known": 13
+},
+{
+"land": 1155,
+"way": "round",
+"got": 6,
+"known": 12,
+"off": 7.0,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1155,
+"way": "nearest",
+"got": 5,
+"known": 12,
+"off": 7.3,
+"promised": 1,
+"ok": true,
+"failed": 1
+},
+{
+"land": 1155,
+"way": "straight",
+"got": 4,
+"known": 12,
+"off": 31.2,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1155,
+"way": "wander",
+"got": 0,
+"known": 12
+},
+{
+"land": 1156,
+"way": "round",
+"got": 4,
+"known": 11,
+"off": 6.3,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1156,
+"way": "nearest",
+"got": 5,
+"known": 11,
+"off": 7.1,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1156,
+"way": "straight",
+"got": 6,
+"known": 11,
+"off": 58.9,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1156,
+"way": "wander",
+"got": 1,
+"known": 11
+},
+{
+"land": 1157,
+"way": "round",
+"got": 2,
+"known": 19,
+"off": 6.9,
+"promised": 5,
+"ok": true,
+"failed": 2
+},
+{
+"land": 1157,
+"way": "nearest",
+"got": 2,
+"known": 19,
+"off": 6.7,
+"promised": 1,
+"ok": true,
+"failed": 2
+},
+{
+"land": 1157,
+"way": "straight",
+"got": 6,
+"known": 19,
+"off": 19.6,
+"promised": 5,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1157,
+"way": "wander",
+"got": 1,
+"known": 19
+},
+{
+"land": 1158,
+"way": "round",
+"got": 6,
+"known": 16,
+"off": 7.7,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1158,
+"way": "nearest",
+"got": 6,
+"known": 16,
+"off": 7.7,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1158,
+"way": "straight",
+"got": 6,
+"known": 16,
+"off": 16.4,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1158,
+"way": "wander",
+"got": 2,
+"known": 16
+},
+{
+"land": 1159,
+"way": "round",
+"got": 4,
+"known": 12,
+"off": 7.4,
+"promised": 4,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1159,
+"way": "nearest",
+"got": 4,
+"known": 12,
+"off": 7.4,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1159,
+"way": "straight",
+"got": 1,
+"known": 12,
+"off": 26.3,
+"promised": 4,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1159,
+"way": "wander",
+"got": 1,
+"known": 12
+},
+{
+"land": 1160,
+"way": "round",
+"got": 6,
+"known": 15,
+"off": 9.1,
+"promised": 6,
+"ok": true,
+"failed": 1
+},
+{
+"land": 1160,
+"way": "nearest",
+"got": 4,
+"known": 15,
+"off": 6.6,
+"promised": 1,
+"ok": true,
+"failed": 4
+},
+{
+"land": 1160,
+"way": "straight",
+"got": 8,
+"known": 15,
+"off": 29.0,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1160,
+"way": "wander",
+"got": 0,
+"known": 15
+},
+{
+"land": 1161,
+"way": "round",
+"got": 4,
+"known": 10,
+"off": 6.4,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1161,
+"way": "nearest",
+"got": 5,
+"known": 10,
+"off": 7.5,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1161,
+"way": "straight",
+"got": 4,
+"known": 10,
+"off": 25.2,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1161,
+"way": "wander",
+"got": 0,
+"known": 10
+},
+{
+"land": 1162,
+"way": "round",
+"got": 7,
+"known": 14,
+"off": 6.6,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1162,
+"way": "nearest",
+"got": 7,
+"known": 14,
+"off": 7.4,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1162,
+"way": "straight",
+"got": 8,
+"known": 14,
+"off": 17.6,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1162,
+"way": "wander",
+"got": 0,
+"known": 14
+},
+{
+"land": 1163,
+"way": "round",
+"got": 6,
+"known": 8,
+"off": 7.0,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1163,
+"way": "nearest",
+"got": 6,
+"known": 8,
+"off": 7.0,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1163,
+"way": "straight",
+"got": 6,
+"known": 8,
+"off": 83.2,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1163,
+"way": "wander",
+"got": 0,
+"known": 8
+},
+{
+"land": 1164,
+"way": "round",
+"got": 8,
+"known": 13,
+"off": 6.3,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1164,
+"way": "nearest",
+"got": 8,
+"known": 13,
+"off": 7.4,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1164,
+"way": "straight",
+"got": 8,
+"known": 13,
+"off": 12.5,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1164,
+"way": "wander",
+"got": 0,
+"known": 13
+},
+{
+"land": 1165,
+"way": "round",
+"got": 6,
+"known": 13,
+"off": 7.2,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1165,
+"way": "nearest",
+"got": 2,
+"known": 13,
+"off": 6.7,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1165,
+"way": "straight",
+"got": 4,
+"known": 13,
+"off": 36.0,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1165,
+"way": "wander",
+"got": 0,
+"known": 13
+},
+{
+"land": 1166,
+"way": "round",
+"got": 6,
+"known": 10,
+"off": 6.0,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1166,
+"way": "nearest",
+"got": 6,
+"known": 10,
+"off": 6.1,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1166,
+"way": "straight",
+"got": 1,
+"known": 10,
+"off": 70.8,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1166,
+"way": "wander",
+"got": 0,
+"known": 10
+},
+{
+"land": 1167,
+"way": "round",
+"got": 9,
+"known": 18,
+"off": 7.3,
+"promised": 10,
+"ok": true,
+"failed": 2
+},
+{
+"land": 1167,
+"way": "nearest",
+"got": 6,
+"known": 18,
+"off": 7.3,
+"promised": 1,
+"ok": true,
+"failed": 6
+},
+{
+"land": 1167,
+"way": "straight",
+"got": 8,
+"known": 18,
+"off": 26.1,
+"promised": 10,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1167,
+"way": "wander",
+"got": 1,
+"known": 18
+},
+{
+"land": 1168,
+"way": "round",
+"got": 5,
+"known": 14,
+"off": 7.4,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1168,
+"way": "nearest",
+"got": 6,
+"known": 14,
+"off": 6.5,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1168,
+"way": "straight",
+"got": 6,
+"known": 14,
+"off": 44.0,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1168,
+"way": "wander",
+"got": 1,
+"known": 14
+},
+{
+"land": 1169,
+"way": "round",
+"got": 4,
+"known": 7,
+"off": 6.4,
+"promised": 5,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1169,
+"way": "nearest",
+"got": 4,
+"known": 7,
+"off": 6.2,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1169,
+"way": "straight",
+"got": 3,
+"known": 7,
+"off": 29.7,
+"promised": 5,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1169,
+"way": "wander",
+"got": 1,
+"known": 7
+},
+{
+"land": 1170,
+"way": "round",
+"got": 6,
+"known": 12,
+"off": 7.9,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1170,
+"way": "nearest",
+"got": 6,
+"known": 12,
+"off": 7.3,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1170,
+"way": "straight",
+"got": 5,
+"known": 12,
+"off": 22.9,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1170,
+"way": "wander",
+"got": 0,
+"known": 12
+},
+{
+"land": 1171,
+"way": "round",
+"got": 1,
+"known": 9,
+"off": 7.6,
+"promised": 3,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1171,
+"way": "nearest",
+"got": 1,
+"known": 9,
+"off": 7.6,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1171,
+"way": "straight",
+"got": 1,
+"known": 9,
+"off": 38.1,
+"promised": 3,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1171,
+"way": "wander",
+"got": 0,
+"known": 9
+},
+{
+"land": 1172,
+"way": "round",
+"got": 3,
+"known": 13,
+"off": 6.7,
+"promised": 5,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1172,
+"way": "nearest",
+"got": 4,
+"known": 13,
+"off": 6.7,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1172,
+"way": "straight",
+"got": 2,
+"known": 13,
+"off": 46.8,
+"promised": 5,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1172,
+"way": "wander",
+"got": 1,
+"known": 13
+},
+{
+"land": 1173,
+"way": "round",
+"got": 6,
+"known": 11,
+"off": 7.9,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1173,
+"way": "nearest",
+"got": 6,
+"known": 11,
+"off": 7.9,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1173,
+"way": "straight",
+"got": 7,
+"known": 11,
+"off": 26.4,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1173,
+"way": "wander",
+"got": 0,
+"known": 11
+},
+{
+"land": 1174,
+"way": "round",
+"got": 3,
+"known": 8,
+"off": 7.8,
+"promised": 5,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1174,
+"way": "nearest",
+"got": 4,
+"known": 8,
+"off": 6.7,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1174,
+"way": "straight",
+"got": 3,
+"known": 8,
+"off": 25.0,
+"promised": 5,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1174,
+"way": "wander",
+"got": 0,
+"known": 8
+},
+{
+"land": 1175,
+"way": "round",
+"got": 3,
+"known": 13,
+"off": 6.7,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1175,
+"way": "nearest",
+"got": 4,
+"known": 13,
+"off": 6.9,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1175,
+"way": "straight",
+"got": 6,
+"known": 13,
+"off": 36.1,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1175,
+"way": "wander",
+"got": 0,
+"known": 13
+},
+{
+"land": 1176,
+"way": "round",
+"got": 3,
+"known": 8,
+"off": 5.4,
+"promised": 3,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1176,
+"way": "nearest",
+"got": 3,
+"known": 8,
+"off": 6.8,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1176,
+"way": "straight",
+"got": 1,
+"known": 8,
+"off": 63.2,
+"promised": 3,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1176,
+"way": "wander",
+"got": 0,
+"known": 8
+},
+{
+"land": 1177,
+"way": "round",
+"got": 9,
+"known": 17,
+"off": 4.5,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1177,
+"way": "nearest",
+"got": 7,
+"known": 17,
+"off": 6.0,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1177,
+"way": "straight",
+"got": 8,
+"known": 17,
+"off": 22.7,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1177,
+"way": "wander",
+"got": 2,
+"known": 17
+},
+{
+"land": 1178,
+"way": "round",
+"got": 5,
+"known": 18,
+"off": 7.1,
+"promised": 4,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1178,
+"way": "nearest",
+"got": 2,
+"known": 18,
+"off": 7.7,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1178,
+"way": "straight",
+"got": 4,
+"known": 18,
+"off": 35.1,
+"promised": 4,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1178,
+"way": "wander",
+"got": 1,
+"known": 18
+},
+{
+"land": 1179,
+"way": "round",
+"got": 9,
+"known": 12,
+"off": 6.6,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1179,
+"way": "nearest",
+"got": 9,
+"known": 12,
+"off": 6.5,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1179,
+"way": "straight",
+"got": 5,
+"known": 12,
+"off": 21.4,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1179,
+"way": "wander",
+"got": 0,
+"known": 12
+},
+{
+"land": 1180,
+"way": "round",
+"got": 3,
+"known": 11,
+"off": 6.9,
+"promised": 5,
+"ok": true,
+"failed": 2
+},
+{
+"land": 1180,
+"way": "nearest",
+"got": 5,
+"known": 11,
+"off": 6.9,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1180,
+"way": "straight",
+"got": 6,
+"known": 11,
+"off": 40.2,
+"promised": 5,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1180,
+"way": "wander",
+"got": 0,
+"known": 11
+},
+{
+"land": 1181,
+"way": "round",
+"got": 5,
+"known": 7,
+"off": 7.0,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1181,
+"way": "nearest",
+"got": 5,
+"known": 7,
+"off": 7.0,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1181,
+"way": "straight",
+"got": 4,
+"known": 7,
+"off": 26.9,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1181,
+"way": "wander",
+"got": 0,
+"known": 7
+},
+{
+"land": 1182,
+"way": "round",
+"got": 6,
+"known": 21,
+"off": 6.5,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1182,
+"way": "nearest",
+"got": 6,
+"known": 21,
+"off": 6.2,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1182,
+"way": "straight",
+"got": 7,
+"known": 21,
+"off": 33.8,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1182,
+"way": "wander",
+"got": 0,
+"known": 21
+},
+{
+"land": 1183,
+"way": "round",
+"got": 3,
+"known": 6,
+"off": 6.2,
+"promised": 4,
+"ok": true,
+"failed": 1
+},
+{
+"land": 1183,
+"way": "nearest",
+"got": 3,
+"known": 6,
+"off": 6.2,
+"promised": 1,
+"ok": true,
+"failed": 5
+},
+{
+"land": 1183,
+"way": "straight",
+"got": 3,
+"known": 6,
+"off": 31.4,
+"promised": 4,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1183,
+"way": "wander",
+"got": 1,
+"known": 6
+},
+{
+"land": 1184,
+"way": "round",
+"got": 3,
+"known": 16,
+"off": 6.2,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1184,
+"way": "nearest",
+"got": 3,
+"known": 16,
+"off": 7.4,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1184,
+"way": "straight",
+"got": 4,
+"known": 16,
+"off": 37.2,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1184,
+"way": "wander",
+"got": 2,
+"known": 16
+},
+{
+"land": 1185,
+"way": "round",
+"got": 5,
+"known": 7,
+"off": 6.8,
+"promised": 4,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1185,
+"way": "nearest",
+"got": 5,
+"known": 7,
+"off": 6.8,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1185,
+"way": "straight",
+"got": 5,
+"known": 7,
+"off": 39.5,
+"promised": 4,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1185,
+"way": "wander",
+"got": 0,
+"known": 7
+},
+{
+"land": 1186,
+"way": "round",
+"got": 4,
+"known": 15,
+"off": 6.3,
+"promised": 8,
+"ok": true,
+"failed": 2
+},
+{
+"land": 1186,
+"way": "nearest",
+"got": 4,
+"known": 15,
+"off": 8.2,
+"promised": 1,
+"ok": true,
+"failed": 2
+},
+{
+"land": 1186,
+"way": "straight",
+"got": 3,
+"known": 15,
+"off": 18.8,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1186,
+"way": "wander",
+"got": 1,
+"known": 15
+},
+{
+"land": 1187,
+"way": "round",
+"got": 5,
+"known": 10,
+"off": 7.8,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1187,
+"way": "nearest",
+"got": 5,
+"known": 10,
+"off": 7.8,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1187,
+"way": "straight",
+"got": 6,
+"known": 10,
+"off": 28.3,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1187,
+"way": "wander",
+"got": 0,
+"known": 10
+},
+{
+"land": 1188,
+"way": "round",
+"got": 5,
+"known": 15,
+"off": 8.0,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1188,
+"way": "nearest",
+"got": 5,
+"known": 15,
+"off": 8.0,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1188,
+"way": "straight",
+"got": 1,
+"known": 15,
+"off": 23.3,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1188,
+"way": "wander",
+"got": 1,
+"known": 15
+},
+{
+"land": 1189,
+"way": "round",
+"got": 8,
+"known": 14,
+"off": 8.3,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1189,
+"way": "nearest",
+"got": 8,
+"known": 14,
+"off": 8.3,
+"promised": 1,
+"ok": true,
+"failed": 1
+},
+{
+"land": 1189,
+"way": "straight",
+"got": 8,
+"known": 14,
+"off": 49.5,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1189,
+"way": "wander",
+"got": 1,
+"known": 14
+},
+{
+"land": 1190,
+"way": "round",
+"got": 7,
+"known": 16,
+"off": 7.6,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1190,
+"way": "nearest",
+"got": 7,
+"known": 16,
+"off": 7.6,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1190,
+"way": "straight",
+"got": 4,
+"known": 16,
+"off": 42.0,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1190,
+"way": "wander",
+"got": 1,
+"known": 16
+},
+{
+"land": 1191,
+"way": "round",
+"got": 4,
+"known": 7,
+"off": 6.4,
+"promised": 5,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1191,
+"way": "nearest",
+"got": 4,
+"known": 7,
+"off": 6.4,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1191,
+"way": "straight",
+"got": 3,
+"known": 7,
+"off": 48.4,
+"promised": 5,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1191,
+"way": "wander",
+"got": 1,
+"known": 7
+},
+{
+"land": 1192,
+"way": "round",
+"got": 5,
+"known": 11,
+"off": 7.0,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1192,
+"way": "nearest",
+"got": 5,
+"known": 11,
+"off": 7.0,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1192,
+"way": "straight",
+"got": 6,
+"known": 11,
+"off": 25.7,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1192,
+"way": "wander",
+"got": 0,
+"known": 11
+},
+{
+"land": 1193,
+"way": "round",
+"got": 6,
+"known": 14,
+"off": 8.1,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1193,
+"way": "nearest",
+"got": 6,
+"known": 14,
+"off": 8.0,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1193,
+"way": "straight",
+"got": 8,
+"known": 14,
+"off": 20.7,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1193,
+"way": "wander",
+"got": 0,
+"known": 14
+},
+{
+"land": 1194,
+"way": "round",
+"got": 5,
+"known": 13,
+"off": 6.6,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1194,
+"way": "nearest",
+"got": 4,
+"known": 13,
+"off": 6.1,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1194,
+"way": "straight",
+"got": 4,
+"known": 13,
+"off": 33.4,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1194,
+"way": "wander",
+"got": 0,
+"known": 13
+},
+{
+"land": 1195,
+"way": "round",
+"got": 6,
+"known": 13,
+"off": 7.3,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1195,
+"way": "nearest",
+"got": 6,
+"known": 13,
+"off": 6.5,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1195,
+"way": "straight",
+"got": 7,
+"known": 13,
+"off": 20.3,
+"promised": 7,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1195,
+"way": "wander",
+"got": 0,
+"known": 13
+},
+{
+"land": 1196,
+"way": "round",
+"got": 6,
+"known": 10,
+"off": 7.2,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1196,
+"way": "nearest",
+"got": 5,
+"known": 10,
+"off": 7.5,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1196,
+"way": "straight",
+"got": 5,
+"known": 10,
+"off": 17.8,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1196,
+"way": "wander",
+"got": 0,
+"known": 10
+},
+{
+"land": 1197,
+"way": "round",
+"got": 6,
+"known": 14,
+"off": 7.3,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1197,
+"way": "nearest",
+"got": 3,
+"known": 14,
+"off": 6.3,
+"promised": 1,
+"ok": true,
+"failed": 13
+},
+{
+"land": 1197,
+"way": "straight",
+"got": 6,
+"known": 14,
+"off": 26.7,
+"promised": 9,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1197,
+"way": "wander",
+"got": 1,
+"known": 14
+},
+{
+"land": 1198,
+"way": "round",
+"got": 9,
+"known": 16,
+"off": 6.6,
+"promised": 10,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1198,
+"way": "nearest",
+"got": 10,
+"known": 16,
+"off": 6.8,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1198,
+"way": "straight",
+"got": 9,
+"known": 16,
+"off": 26.4,
+"promised": 10,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1198,
+"way": "wander",
+"got": 0,
+"known": 16
+},
+{
+"land": 1199,
+"way": "round",
+"got": 4,
+"known": 11,
+"off": 7.0,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1199,
+"way": "nearest",
+"got": 3,
+"known": 11,
+"off": 6.7,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1199,
+"way": "straight",
+"got": 5,
+"known": 11,
+"off": 45.2,
+"promised": 6,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1199,
+"way": "wander",
+"got": 0,
+"known": 11
+},
+{
+"land": 1200,
+"way": "round",
+"got": 6,
+"known": 13,
+"off": 7.1,
+"promised": 8,
+"ok": true,
+"failed": 2
+},
+{
+"land": 1200,
+"way": "nearest",
+"got": 8,
+"known": 13,
+"off": 7.7,
+"promised": 1,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1200,
+"way": "straight",
+"got": 8,
+"known": 13,
+"off": 22.4,
+"promised": 8,
+"ok": true,
+"failed": 0
+},
+{
+"land": 1200,
+"way": "wander",
+"got": 3,
+"known": 13
+}
+]
+}
