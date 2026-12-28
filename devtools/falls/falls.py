@@ -55,9 +55,9 @@ def truth(t, y) -> np.ndarray:
             j += 1
         drop, took = y[i - 1] - y[j], t[j] - t[i - 1]
         fast = max((y[k - 1] - y[min(k + 1, n - 1)]) / max(t[min(k + 1, n - 1)] - t[k - 1], 0.05) for k in range(i, j + 1))  # fmt: skip
-        if drop >= 3 and drop / max(took, 0.05) >= 4 and fast >= 7:
-            out[i : j + 1] = 1 if drop >= 5 else -1
-        elif drop >= 3:
+        if drop >= 2.95 and drop / max(took, 0.05) >= 4 and fast >= 7:
+            out[i : j + 1] = 1 if drop >= 4.95 else -1
+        elif drop >= 2.95:
             out[i : j + 1] = -1 if drop / max(took, 0.05) >= 4 else 0
         i = j + 1
     return out
