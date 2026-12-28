@@ -1,6 +1,6 @@
 """Made-up big maps that behave like a game's: buttons over the map, a drag that is not one to one, gliding, edges, moving clouds, a glowing mark.
 
-python devtools/map_helper/made_up.py --maps 1-20 --work 3
+python devtools/map_helper/made_up_maps.py --maps 1-20 --work 3
 """
 
 from __future__ import annotations

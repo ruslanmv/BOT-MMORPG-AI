@@ -101,6 +101,8 @@ class Survival:
         self.raw = deque(maxlen=3)
         self.at_start = (1.0, 1)
         self.last_fight = ""  # won, left, or no contact
+        # did anything get hit in this fight? None: whoever plays cannot tell (then the end decides alone, as before)
+        self.touched: Optional[bool] = None
 
     def dangers(self, s: Seen, near: List[Enemy]) -> List[str]:
         """Every reason against a fight, in plain words."""
@@ -135,6 +137,9 @@ class Survival:
             won = mode in (EXPLORE, AVOID)
             if why == OUT_OF_REACH:  # it proves nothing about what a fight costs
                 self.last_fight, self.rest_until = "no contact", s.t + self.lim.ignore_s
+            elif won and self.touched is False and self.last_loss < self.since:
+                # nobody in sight any more, but nothing was hit: she lost sight of it. Not a win, and it says nothing about the cost.
+                self.last_fight = "no contact"
             else:
                 self.last_fight = "won" if won else "left"
                 self.mem.add(h0 - (s.health if s.health is not None else 0.0), n, won)

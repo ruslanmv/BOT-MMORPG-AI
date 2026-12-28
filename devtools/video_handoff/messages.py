@@ -31,7 +31,10 @@ def _download() -> list[dict]:
     except Exception:  # noqa: BLE001  (file not created yet)
         return []
     return [
-        json.loads(line) for line in Path(p).read_text().splitlines() if line.strip()
+        json.loads(line)
+        # one line in a Windows character set (15:11, 2026-12-28) must not close the channel for everybody
+        for line in Path(p).read_text(encoding="utf-8", errors="replace").splitlines()
+        if line.strip()
     ]
 
 

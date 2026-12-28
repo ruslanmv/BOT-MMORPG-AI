@@ -435,8 +435,28 @@ helps shows only when she listens, with and without, from the same start. So: pl
 - **A pass on pictures is not help while walking.** The obstacle eyes passed on Genshin pictures and still made walking worse in the one complete pair (21 climbs against 6). Test the walk too.
 - Recording into memory (`/dev/shm`) saves a full disk, but a restart of the container empties it.
 
+## Paths, chests and fights in Genshin practice worlds (2026-12-28)
+
+- **Her own arrow cut the path in two.** The player's arrow covers the path in the middle of the small map. The path finder started from whichever half was nearer, so she turned round again and again. Let the path run on under the arrow.
+- **Eight directions are fine for exploring, not for following something.** Towards a chest or along a path they lead round in circles. Use the exact angle there. A marker that stops at the side of the screen says "further round", not where.
+- **Count a win only when something was hit.** She ran past the enemy, lost sight of it and called that "won". In practice no counted win was a beaten enemy, and she learned that fights cost nothing. Now she looks round for it.
+- **Safety last in the chain, not first.** The path line overruled the wish to keep away from a strong enemy, and she walked into it. Whatever is added later must ask the enemy check again.
+- **Put everything into one practice world.** Paths, chests and fights each worked alone; the mistakes showed when all of them ran together (`checks/modes_compare.py`).
+
 ## A warning that comes in time does not have to help (Genshin way eyes, 2026-12-28)
 The picture check "is this way closed?" passed its test (77 % found, 4 % false) and had warned before 51 of 55 climbs in saved runs. In the
 first fair pair she climbed 21 times with it and 6 times without. Saved runs show what a detector says to a walker who ignores it. Whether it
 helps shows only when she listens, with and without, from the same start. So: play pairs early, before building more on top of a detector.
 
+## From a planner that passed to a walker that arrives (farming, 2026-12-28)
+- The planner's own test passed, and the first rounds in the walker still missed most things. The walker added its own habits: it walks 3 seconds after each camera turn (circles round a
+  near thing), never turns straight back, and cuts corners into rocks. Test a part again inside the whole.
+- **Two guesses at the cause changed nothing; printing the reason for each refusal showed it in one run.** Print first.
+- One list for "wall" and "she fell here" was too coarse: one may be walked along, the other never. Say which is which when it is written down.
+
+## She knew the wall and walked into it again (corners, 2026-12-28)
+Made-up lands with seven long walls of rock, four minutes each. About 4 of 10 hits were at a place and in a direction already known as a wall.
+- **Not helpful:** joining nearby walls into one mountain side (367 new squares against 379, 149 hits against 137), and forgetting a bad direction 12 pixels on (278 against 379).
+- **Helpful:** three bumps or climbs at one place in 20 s, then out along her own trail, and the path that led there is dropped. Twelve new lands, played once: 643 new squares against
+  590, 137 hits against 194; better in 6, worse in 1, the same in 5 ([numbers](outdoor-corner-results/worlds-511-522.jsonl), `outdoor_map/checks/corner_compare.py`). Practice only.
+- It does not see a mountain before she touches it. That needs a goal from the big map or eyes that passed their check.

@@ -33,3 +33,13 @@ Things collected in 5 minutes: **round 5.6**, nearest 5.2, straight 5.0, wanderi
 1. +0.39 against nearest (95 % range +0.21 to +0.55): yes. 2. Not fewer than straight: yes. 3. At most 9.1 pixels from known ground: yes. 4. 81 % of the promise: yes, just (80 needed).
 
 **What this says:** knowing the places is worth ten times wandering; planning the order adds only 8 % to "always the nearest".
+
+## In the walking explorer (BOT, 2026-12-28)
+`devtools/outdoor_map/farm_round.py`, on with `--mode farming` or `--farm "Cor Lapis, Mint"`. Without names it collects whatever she met before and did not take.
+With names it needs the list of items and named places (`genshin_finder/build.py`, `names.py fill`). F still needs its passed check (`--items`).
+Enemies, low health, chest markers and getting free come first; a round waits meanwhile. It never leads over a place where she fell.
+Whatever an older map calls a wall counts as such a place, because those maps do not say which is which.
+
+**Practice, eight new made-up worlds (491-498, played once, no enemies, a quarter of the things gone):** 39 things in 2.5 minutes each against 18 for exploring on, for less
+new ground (198 squares against 313). Better in 3 worlds, worse in 2, the same in 3 (in two of those she knew nothing, so there was no round). 36 of 38 planned things were reached
+or found gone. [Numbers](../../docs/farming-results/explorer-491-498.jsonl), `checks/farm_compare.py`. With enemies (4 worlds, two of them used for building): not less safe than exploring. **Not tried in the game.**

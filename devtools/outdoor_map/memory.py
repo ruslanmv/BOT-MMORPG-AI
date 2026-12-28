@@ -301,8 +301,8 @@ def load_starts(path: Path) -> list:
     return json.loads(Path(path).read_text()).get("starts") or [0]
 
 
-def save_state(path: Path, visited, walls, starts=(0,)) -> None:
-    Path(path).write_text(json.dumps({"starts": list(starts), "visited": [list(map(float, v)) for v in visited], "walls": [[list(map(float, p)), w] for p, w in walls]}))  # fmt: skip
+def save_state(path: Path, visited, walls, starts=(0,), bumps=()) -> None:
+    Path(path).write_text(json.dumps({"starts": list(starts), "visited": [list(map(float, v)) for v in visited], "walls": [[list(map(float, p)), w] for p, w in walls], "bumps": sorted(bumps)}))  # fmt: skip
 
 
 def load_state(path: Path):
@@ -310,6 +310,11 @@ def load_state(path: Path):
     return [np.array(v) for v in d["visited"]], [
         (np.array(p), w) for p, w in d["walls"]
     ]
+
+
+def load_bumps(path: Path) -> set:
+    """Which of the walls were only walked against or climbed; maps from before 2026-12-28 do not say, so none."""
+    return set(json.loads(Path(path).read_text()).get("bumps", ()))
 
 
 assert math.isfinite(CELL)
@@ -383,6 +388,22 @@ def edge_score(cov: Coverage, radius: int = 3):
     return score
 
 
+class Corner:
+    """Caught in a corner: three bumps or climbs at one place within 20 seconds. Then she leaves along her own trail instead of
+    trying one way after the other (made-up worlds, 2026-12-28: up to 45 s at one rock, the way she had come was open)."""
+
+    TIMES, WITHIN_S, NEAR_PX = 3, 20.0, 10.0
+
+    def __init__(self):
+        self.hits = []
+
+    def hit(self, now: float, pos) -> None:
+        self.hits = [h for h in self.hits if now - h[0] < self.WITHIN_S] + [(now, np.array(pos, float))]  # fmt: skip
+
+    def caught(self, now: float, pos) -> bool:
+        return sum(now - t < self.WITHIN_S and np.linalg.norm(p - pos) < self.NEAR_PX for t, p in self.hits) >= self.TIMES  # fmt: skip
+
+
 class WayOut:
     """Follows one route out of a boxed-in place, point by point, and gives it up when it does not get on."""
 
@@ -407,8 +428,10 @@ class WayOut:
     def target(self, now: float, pos):
         """The point to walk to now, or None: arrived, or given up because no point was reached for a while."""
         pos = np.asarray(pos, float)
-        while self.points and np.linalg.norm(self.points[0] - pos) < self.NEAR_PX:
-            self.points.pop(0)
+        # she walks to the third point ahead, so she may cut the corner of the first two: whichever is reached, those before it
+        # are done too (found by the Studio session, 2026-12-28; before, she waited at the third point until the way was given up)
+        while near := [i for i, p in enumerate(self.points[:3]) if np.linalg.norm(p - pos) < self.NEAR_PX]:  # fmt: skip
+            del self.points[: near[-1] + 1]
             self.since = now
             self.arrived += not self.points
         if not self.points:

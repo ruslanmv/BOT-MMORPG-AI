@@ -162,7 +162,7 @@ def test_the_one_call_for_the_explorer_says_dont_know_until_its_test_has_passed(
     import hashlib
     import json
 
-    import judge
+    import edge_judge as judge
     import torch
 
     picture = np.random.default_rng(0).integers(0, 255, (360, 640, 3), np.uint8)
