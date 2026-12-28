@@ -15,33 +15,34 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PAGE = """<!doctype html><html><head><meta charset=utf-8><title>Eyes check</title><style>
-body{font-family:system-ui;margin:12px;background:#111;color:#eee}img{width:100%%;max-width:1300px;display:block}
-.row{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;max-width:1300px;margin-top:8px}
-.pic{background:#222;padding:8px;border-radius:8px}.pic b{font-size:20px;margin-right:8px}
-button{font-size:18px;padding:8px 16px;margin:2px;border-radius:6px;border:1px solid #555;background:#333;color:#eee;cursor:pointer}
-button.on{background:#2a7;color:#fff}#save{background:#26c;font-size:20px;margin-top:10px}#msg{margin:8px 0;font-size:18px}
+body{font-family:system-ui;margin:10px;background:#111;color:#eee;text-align:center}
+img{max-width:96vw;max-height:70vh;border-radius:8px}
+button{font-size:28px;padding:14px 34px;margin:8px;border-radius:10px;border:0;cursor:pointer;color:#fff}
+#o{background:#2a7}#c{background:#c33}#q{background:#666}#back{background:#444;font-size:18px;padding:8px 16px}
+#top{font-size:20px;margin:4px}#msg{font-size:18px;min-height:24px}
 </style></head><body>
-<h2>Eyes check: page <span id=p></span> of %(pages)d &nbsp; <small>(done: <span id=done></span>)</small></h2>
-<p>Each picture: she walks <b>2 seconds straight towards the yellow arrow</b>. <b>Open</b> = she just walks. <b>Closed</b> = she would stop, climb, fall or swim. <b>?</b> = cannot say.
-Keys: 1-6 choose the picture, o / c / ? answer, Enter saves.</p>
-<img id=img><div class=row id=row></div><button id=save>Save this page and go on</button><div id=msg></div>
+<div id=top>Picture <b id=n></b> of %(total)d &nbsp;|&nbsp; she walks <b>2 seconds straight towards the yellow arrow</b></div>
+<img id=img><div>
+<button id=o>Open<br><small>she just walks</small></button>
+<button id=c>Closed<br><small>stop, climb, fall, swim</small></button>
+<button id=q>?<br><small>cannot say</small></button></div>
+<button id=back>back one picture</button><div id=msg></div>
 <script>
-const pages=%(pages)d, per=%(per)d; let done=%(done)s; let page=1; while(done.includes(page)&&page<pages)page++;
-let ans=[], cur=0;
-function draw(){document.getElementById('p').textContent=page;document.getElementById('done').textContent=done.length+' of '+pages;
- document.getElementById('img').src='/page/'+page+'?'+Date.now(); ans=Array(per).fill(''); cur=0;
- const r=document.getElementById('row'); r.innerHTML='';
- for(let i=0;i<per;i++){const d=document.createElement('div');d.className='pic';d.innerHTML='<b>'+(i+1)+'</b>';
-  [['o','Open'],['c','Closed'],['?','?']].forEach(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{ans[i]=k;cur=Math.min(i+1,per-1);paint()};b.dataset.i=i;b.dataset.k=k;d.appendChild(b)});r.appendChild(d)} paint()}
-function paint(){document.querySelectorAll('.pic button').forEach(b=>b.classList.toggle('on',ans[b.dataset.i]==b.dataset.k))}
-document.getElementById('save').onclick=async()=>{if(ans.includes('')){msg('Answer all '+per+' pictures first.');return}
+const pages=%(pages)d, per=%(per)d; let done=%(done)s;
+let page=1; while(done.includes(page)&&page<pages)page++;
+let i=0, ans=[];
+function show(){document.getElementById('n').textContent=((page-1)*per+i+1);
+ document.getElementById('img').src='/pic/'+page+'/'+(i+1)}
+async function answer(k){ans[i]=k; if(i<per-1){i++;show();return}
  const r=await fetch('/mark',{method:'POST',body:JSON.stringify({page:page,answers:ans.join('')})});const j=await r.json();
- if(!j.ok){msg('Not saved: '+j.why);return} done=j.done; msg('Page '+page+' saved.');
- if(done.length>=pages){document.body.innerHTML='<h2>All '+pages+' pages are marked. Thank you! Tell Claude it is done.</h2>';return}
- do{page=page%%pages+1}while(done.includes(page)); draw()};
+ if(!j.ok){msg('Not saved: '+j.why);return} done=j.done; msg('Pictures '+((page-1)*per+1)+'-'+(page*per)+' saved.');
+ if(done.length>=pages){document.body.innerHTML='<h2>All '+(pages*per)+' pictures are marked. Thank you! Tell Claude it is done.</h2>';return}
+ do{page=page%%pages+1}while(done.includes(page)); i=0; ans=[]; show()}
 function msg(t){document.getElementById('msg').textContent=t}
-document.addEventListener('keydown',e=>{if(e.key>='1'&&e.key<=String(per)){cur=+e.key-1}else if(e.key=='o'||e.key=='c'||e.key=='?'){ans[cur]=e.key;cur=Math.min(cur+1,per-1);paint()}else if(e.key=='Enter'){document.getElementById('save').click()}});
-draw();
+document.getElementById('o').onclick=()=>answer('o');document.getElementById('c').onclick=()=>answer('c');document.getElementById('q').onclick=()=>answer('?');
+document.getElementById('back').onclick=()=>{if(i>0){i--;show()}};
+document.addEventListener('keydown',e=>{if(e.key=='o')answer('o');else if(e.key=='c')answer('c');else if(e.key=='?')answer('?');else if(e.key=='Backspace'&&i>0){i--;show()}});
+show();
 </script></body></html>"""
 
 
@@ -71,12 +72,27 @@ def main(argv=None) -> int:
             self.wfile.write(body)
 
         def do_GET(self):
+            if self.path.startswith("/pic/"):
+                import cv2
+
+                _, _, pg, k = self.path.split("?")[0].split("/")
+                im = cv2.imread(str(sheets[int(pg) - 1]))
+                r, c = divmod(int(k) - 1, 2)
+                cell = im[3 + r * 366 : 363 + r * 366, 3 + c * 646 : 643 + c * 646]
+                ok, jpg = cv2.imencode(
+                    ".jpg",
+                    cv2.resize(
+                        cell, None, fx=1.6, fy=1.6, interpolation=cv2.INTER_CUBIC
+                    ),
+                )
+                return self._send(200, jpg.tobytes(), "image/jpeg")
             if self.path.startswith("/page/"):
                 n = int(self.path.split("/")[2].split("?")[0])
                 return self._send(200, sheets[n - 1].read_bytes(), "image/jpeg")
             html = PAGE % {
                 "pages": len(sheets),
                 "per": 6,
+                "total": 6 * len(sheets),
                 "done": json.dumps([int(x) for x in done()]),
             }
             self._send(200, html.encode(), "text/html; charset=utf-8")
