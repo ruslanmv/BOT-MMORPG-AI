@@ -24,13 +24,14 @@ A dataset is a folder. The folder is the same on Hugging Face and on a drive, so
 - **Two places behind one small interface** (`list`, `get`, `put`): `folder` (a USB drive, SSD or hard disk) and `hf` (a private
   dataset). Training always reads from a local copy, checked by sha256, so it also works without internet.
 - **Tar files, not loose pictures.** Hugging Face advises fewer than 100,000 files in a dataset; one tar of about 1 GB is one file.
-- **Free limit: 100 GB private in all** (Hugging Face, read 2026-12-28; the models' backup counts too). `put` adds up first and
-  refuses above 80 GB. Videos never go up: only the small cut pictures.
+- **No extra cost:** the owner's PRO plan includes 1 TB of private room for the whole account (269 GB used on 2026-12-28); above it
+  Hugging Face charges. A free account has 100 GB. `put` adds up everything private first and refuses above 700 GB (free: 80 GB).
+  Videos never go up: only the small cut pictures.
 
 | | Drive | Private Hugging Face |
 |---|---|---|
 | Best for | videos, everything big | small pictures, sharing with the cloud session |
-| Room | as big as the drive | 100 GB free |
+| Room | as big as the drive | 1 TB with PRO, 100 GB free |
 | If it breaks | gone, unless copied | safe |
 
 Suggestion: the drive is the main place, Hugging Face the second copy for those skills whose pictures may leave the PC.
