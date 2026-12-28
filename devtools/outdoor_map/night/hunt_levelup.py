@@ -69,7 +69,9 @@ def act(action: str, **args) -> dict | None:
     """The only way to the keyboard and the mouse here. A click or a key needs her health bar in a picture at most a second old:
     menus, shops, dialogs and the revival window hide it, so nothing is pressed there. Letting go of a wall (X) and jumping
     (Space) are always allowed. A refusal of the helper ends the hunt."""
-    if CAL is not None and (action == "click" or action == "key" and args.get("name") not in ("x", "space")):
+    if CAL is not None and (
+        action == "click" or action == "key" and args.get("name") not in ("x", "space")
+    ):
         if time.time() - _bar["at"] > MOST_OLD_S:
             shot(TMP)
         if _bar["health"] is None:
@@ -166,9 +168,7 @@ def loot(tmp, kinds, press, seen) -> None:
     act("hold", keys=["w"], seconds=1.0, why="levelup: to the drops")
     for _ in range(3):
         if not press_panels(tmp, kinds, press, seen):
-            act(
-                "hold", keys=["w"], seconds=0.5, why="levelup: look for more drops"
-            )
+            act("hold", keys=["w"], seconds=0.5, why="levelup: look for more drops")
             turn(45, "levelup: look for drops")
 
 
@@ -228,16 +228,16 @@ def to_chest(tmp, cal, icon, kinds, press, seen, seconds: float = 90, hud=None) 
             return False
         had = seen.get("picked_chest", 0)
         if press_panels(tmp, kinds, press, seen) and seen.get("picked_chest", 0) > had:
-            seen["chests"] += 1  # a flower picked up on the way is no chest: she goes on (2026-12-28: it was counted as one)
+            seen["chests"] += (
+                1  # a flower picked up on the way is no chest: she goes on (2026-12-28: it was counted as one)
+            )
             return True
         m = cm.find(full, icon, sure=CHEST_SURE)
         if m is None:
             missed += 1
             if missed > 3:
                 return False
-            act(
-                "hold", keys=["w"], seconds=0.6, why="levelup: on towards the chest"
-            )
+            act("hold", keys=["w"], seconds=0.6, why="levelup: on towards the chest")
             continue
         missed = 0
         d = chest_metres(full, m)
@@ -354,9 +354,7 @@ def fight(tmp, cal, bar, lvl, back, log, combo=None, ranged=0, many=1, limit=2) 
     hp_last, blind, away, widest, hit = hp0, 0, 0, bar[2] - bar[0], False
     while True:
         bx = (bar[0] + bar[2]) / 2 * 1280
-        act(
-            "mouse", dx=int((bx - 640) * 0.9), dy=0, why="hunt: turn to the enemy"
-        )
+        act("mouse", dx=int((bx - 640) * 0.9), dy=0, why="hunt: turn to the enemy")
         # go to the enemy, don't wait for it (the owner): long steps while no hit lands, short ones once it does
         far = (
             time.time() - last_drop > 2.5 and not high
@@ -384,9 +382,7 @@ def fight(tmp, cal, bar, lvl, back, log, combo=None, ranged=0, many=1, limit=2) 
                     why="hunt: ranged attack up high" if high else "hunt: attack",
                 )
             else:
-                act(
-                    "key", name=k, why=f"hunt: combo key {k} on a level {lvl} enemy"
-                )
+                act("key", name=k, why=f"hunt: combo key {k} on a level {lvl} enemy")
             time.sleep(0.35)
         full = shot(tmp)
         if frozen(full):
@@ -418,7 +414,9 @@ def fight(tmp, cal, bar, lvl, back, log, combo=None, ranged=0, many=1, limit=2) 
             why = f"left: more than {limit} enemies"
         elif not bars:
             away += 1
-            if away < 3:  # hidden for a moment (its bar flickers, she turned): look again before it is called won
+            if (
+                away < 3
+            ):  # hidden for a moment (its bar flickers, she turned): look again before it is called won
                 time.sleep(0.2)
                 continue
             why = "won"
@@ -537,9 +535,7 @@ def main(argv=None) -> int:
                         )  # for 20 s, the explorer finds the way round by the map
                         empty = 3  # one more empty look ends the hunt and hands over to the explorer
                     continue
-                act(
-                    "drive", keys=[], seconds=0.1
-                )  # stand still for one more look
+                act("drive", keys=[], seconds=0.1)  # stand still for one more look
                 time.sleep(0.4)
                 continue
             not_walking = 0
@@ -612,11 +608,16 @@ def main(argv=None) -> int:
                     marks_rest, mark_row = time.time() + 15, 0
                     seen["marks_rested"] = seen.get("marks_rested", 0) + 1
                     continue
-                turn(first_mark(marks)[0] / 2, "levelup: turn to the red mark")
+                # 2026-12-28 trace: 12 mark episodes, half turns and 0.6 s runs, at most 1.8 s in all, 3 fights: she lost them.
+                # Now the whole turn (half only for a mark behind her, so the picture is not lost) and a real run.
+                ang = first_mark(marks)[0]
+                turn(
+                    ang if abs(ang) <= 120 else ang / 2, "levelup: turn to the red mark"
+                )
                 act(
                     "hold",
                     keys=["w", "shift"],
-                    seconds=0.6,
+                    seconds=1.5,
                     why="levelup: run to the enemy",
                 )
                 continue
