@@ -2,7 +2,8 @@
 on (that is --fight and its checks) and never touches the limits that keep her alive (KEEP).
 
 exploration  see new places first; follows paths and chest markers; picks up what lies on the way; fights one weak enemy at a time
-farming      as exploration, for now. Planned: a round through places where chosen things grow (genshin_finder). Not built yet.
+farming      first a round over known ground to things she met before (farm_round.py; --farm "Cor Lapis" names what to collect), then
+             as exploration. With fewer than 3 known things in reach it explores.
 berserker    does not walk around enemies, fights them from 5 levels below the fighter (else 10), rests half as long. Still one at a time:
              only the biggest bar's level is read, a second enemy would be unknown. Going to look for enemies is not built yet.
              NOT tried in the game.
@@ -13,7 +14,7 @@ from __future__ import annotations
 KEEP = ("most_enemies", "start_health", "fight_allowed", "eyes_passed", "leave_health", "stop_health", "fast_loss", "fight_s", "first_guess", "run_when_hit", "sure", "looks")  # fmt: skip
 MODES = {
     "exploration": {"items": True, "paths": True, "chest_marker": True, "limits": {}, "weaker_by": 10},
-    "farming": {"items": True, "paths": True, "chest_marker": True, "limits": {}, "weaker_by": 10},
+    "farming": {"items": True, "farm": "", "paths": True, "chest_marker": True, "limits": {}, "weaker_by": 10},
     "berserker": {
         "items": True,
         "paths": True,
@@ -31,6 +32,8 @@ def apply(a, name=None) -> dict:
         return {}
     mode = MODES[name]
     for key, value in mode.items():
+        if key == "farm" and getattr(a, "farm", None):
+            continue  # the wishes the user typed
         if key not in ("limits", "weaker_by"):
             setattr(a, key, value)
     return {"limits": dict(mode["limits"]), "weaker_by": mode["weaker_by"]}

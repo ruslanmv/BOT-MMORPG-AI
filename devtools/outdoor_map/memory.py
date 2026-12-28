@@ -301,8 +301,8 @@ def load_starts(path: Path) -> list:
     return json.loads(Path(path).read_text()).get("starts") or [0]
 
 
-def save_state(path: Path, visited, walls, starts=(0,)) -> None:
-    Path(path).write_text(json.dumps({"starts": list(starts), "visited": [list(map(float, v)) for v in visited], "walls": [[list(map(float, p)), w] for p, w in walls]}))  # fmt: skip
+def save_state(path: Path, visited, walls, starts=(0,), bumps=()) -> None:
+    Path(path).write_text(json.dumps({"starts": list(starts), "visited": [list(map(float, v)) for v in visited], "walls": [[list(map(float, p)), w] for p, w in walls], "bumps": sorted(bumps)}))  # fmt: skip
 
 
 def load_state(path: Path):
@@ -310,6 +310,11 @@ def load_state(path: Path):
     return [np.array(v) for v in d["visited"]], [
         (np.array(p), w) for p, w in d["walls"]
     ]
+
+
+def load_bumps(path: Path) -> set:
+    """Which of the walls were only walked against or climbed; maps from before 2026-12-28 do not say, so none."""
+    return set(json.loads(Path(path).read_text()).get("bumps", ()))
 
 
 assert math.isfinite(CELL)

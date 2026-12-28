@@ -95,8 +95,9 @@ class World(pc.World):
         return super().send(what, watch, **k)
 
 
-def run(seed, mode, seconds):
-    w, real = World(seed), pretend.Stream.latest
+def run(seed, mode, seconds, w=None, memory=None, press=("chest", "item")):
+    """``w``: go on in this world; ``memory``: where the map is kept; ``press``: what F may take."""
+    w, real = w or World(seed), pretend.Stream.latest
 
     def latest(self, *a, **k):
         full = real(self, *a, **k)
@@ -114,7 +115,7 @@ def run(seed, mode, seconds):
         icons = Path(t) / "icons"
         icons.mkdir()
         cv2.imwrite(str(icons / "chest_marker.png"), cc.ICON)
-        a = types.SimpleNamespace(memory=None, seconds=seconds, out=Path(t) / "run", chests=True, calibration=str(Path(t) / "c"), fight=True, level=MINE,
+        a = types.SimpleNamespace(memory=memory, seconds=seconds, out=Path(t) / "run", chests=True, calibration=str(Path(t) / "c"), fight=True, level=MINE,
                                   room=2, reader=types.SimpleNamespace(look=lambda *_: None, level=level), mode=mode)  # fmt: skip
         a.mode_says = d.modes.apply(a, mode)
         a.out.mkdir()
@@ -130,14 +131,14 @@ def run(seed, mode, seconds):
                 mock.patch.object(d.detect, "f_prompt", lambda full: (0, 0, 1.0) if panel() else None),  # fmt: skip
                 mock.patch.object(d.detect, "prompt_crop", lambda full, at: np.zeros((48, 320, 3), np.uint8)),  # fmt: skip
                 mock.patch.object(d.detect, "prompt_kind", lambda row, kinds: panel()),
-                mock.patch.object(d.pr, "checked", lambda folder, kinds: {"chest", "item"}),
+                mock.patch.object(d.pr, "checked", lambda folder, kinds: set(press)),
             ):
                 stack.enter_context(patch)
             s = d.run(a, cal, w.send, pretend.Stream(w, 0.1), clock=clock.perf_counter, sleep=clock.sleep)  # fmt: skip
         if (a.out / "error.txt").exists():
             raise SystemExit((a.out / "error.txt").read_text())
     return {"world": seed, "mode": mode, "minutes": round(w.t / 60, 1), "new": s["new_squares_this_run"], "chests": len(w.opened), "items": w.picked,
-            "beaten": w.beaten, "clicks": w.clicks, "bad_fights": int(w.bad), "lowest_health": round(w.lowest, 2), "survival": {k: s["survival"][k] for k in ("fights", "won", "left", "meetings")},
+            "beaten": w.beaten, "clicks": w.clicks, "bad_fights": int(w.bad), "lowest_health": round(w.lowest, 2), "survival": {k: s["survival"][k] for k in ("fights", "won", "left", "meetings")}, **({"farming": s["farming"]} if "farming" in s else {}),
             "stopped": s["stopped"][:90]}  # fmt: skip
 
 

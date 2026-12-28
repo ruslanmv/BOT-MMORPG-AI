@@ -93,14 +93,22 @@ class Blocked:
 
     def __init__(self, near_px: float = 10.0):
         self.near_px, self.walls = near_px, []
+        self.bumps = set()  # numbers of the ones that were only walked against or climbed; the others may be falls or enemies
 
-    def add(self, pos, way_deg: float) -> None:
+    def add(self, pos, way_deg: float, bump: bool = False) -> None:
+        if bump:
+            self.bumps.add(len(self.walls))
         self.walls.append((np.asarray(pos, float), float(way_deg)))
 
     def near(self, pos) -> list:
         """The ways that are walls from here."""
         pos = np.asarray(pos, float)
         return [w for p, w in self.walls if np.linalg.norm(p - pos) < self.near_px]
+
+    def danger(self, pos, way_deg: float, wide: float = 50.0) -> bool:
+        """Like ``blocked``, without the plain walls: for a trail she has walked before, right along a wall."""
+        pos = np.asarray(pos, float)
+        return any(i not in self.bumps and np.linalg.norm(p - pos) < self.near_px and abs((w - way_deg + 180) % 360 - 180) <= wide for i, (p, w) in enumerate(self.walls))  # fmt: skip
 
     def blocked(self, pos, way_deg: float, wide: float = 50.0) -> bool:
         pos = np.asarray(pos, float)
