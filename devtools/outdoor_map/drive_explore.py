@@ -456,6 +456,11 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 break
             if trouble:  # climbing a rock (or swimming, a menu): let go, leave towards the nearest road
                 cv2.imwrite(str(a.out / f"not_walking_{int(now):04d}.jpg"), cv2.resize(full, (640, 360)))  # fmt: skip
+                # steps.jsonl only gets a row when the walking check has passed, so the scores that failed are kept here,
+                # with the skill corner in full size (it stays on the PC)
+                h, w = full.shape[:2]
+                cv2.imwrite(str(a.out / f"not_walking_{int(now):04d}_corner.png"), full[int(h * 0.85) :, int(w * 0.85) :])  # fmt: skip
+                scores = [round(float(ok), 3)]
                 tried, left, climbed_at = (
                     [way if way is not None else 0],
                     False,
@@ -477,9 +482,12 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     full = stream.latest()
                     if alarm := ex.recovery_stop(hp0, ex.health(full, cal)):
                         break
-                    if hud.score(full) >= 0.55:
+                    scores.append(round(float(hud.score(full)), 3))
+                    if scores[-1] >= 0.55:
                         left = True
                         break
+                with (a.out / "not_walking.jsonl").open("a") as f:
+                    f.write(json.dumps({"t": round(now, 1), "scores": scores, "left": left}) + "\n")  # fmt: skip
                 if not left:
                     recoveries.append(False)
                     # no way out on foot: jump away once (first night run, 2026-12-28)
