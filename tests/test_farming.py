@@ -104,6 +104,8 @@ def test_from_a_saved_map(tmp_path):
     )
     import finder
 
+    if not (finder.HERE / "items.json").exists():
+        pytest.skip("item list not built on this computer")
     p = finder.Places(tmp_path / ".dev-data")
     name = next(
         k
