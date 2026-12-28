@@ -175,6 +175,9 @@ class Areas:
         self.hopped = d.get("stepped", [])  # far waypoints she has gone towards once
         # new squares a minute of the last run in each area
         self.yields = {int(k): v for k, v in d.get("yields", {}).items()}
+        self.missed = dict(
+            d.get("missed", {})
+        )  # remembered pin -> looks in a row without it
         # landed there, and its own name was on the quiet list; older files: every waypoint she was allowed to use
         self.quiet = d.get("quiet", [list(p) for p in self.places[1:]])
         self.later = d.get(
@@ -228,9 +231,27 @@ class Areas:
             if not len(seen) or np.hypot(*(seen - q).T).min() >= near:
                 self.pins.append([round(float(v), 1) for v in q])
         if best:
+            self.forget(now + shift)
             self.settle()
         self._keep()
         return best
+
+    def forget(self, seen) -> None:
+        """Pins that should be on this map but were not found three looks in a row are no pins: noted when ``world`` was off (her real
+        map on 2026-12-28: 7 of the 15 around Springvale). The route planning would aim at them."""
+        seen = np.asarray(seen, float).reshape(-1, 2)
+        keep = []
+        for q in self.pins:
+            key, off = f"{q[0]},{q[1]}", np.subtract(q, self.world)
+            if np.hypot(*(seen - q).T).min() < SAME_PX:
+                self.missed.pop(key, None)
+            elif on_map(*(off + PLAYER), 25.0) and np.hypot(*off) > NEAR:
+                self.missed[key] = self.missed.get(key, 0) + 1
+                if self.missed[key] >= 3:
+                    del self.missed[key]
+                    continue
+            keep.append(q)
+        self.pins = keep
 
     def settle(self, reach=60.0) -> None:
         """Places noted beside their waypoint go onto it. A jump by hand is noted without looking at the map first, so it is off by
@@ -328,7 +349,7 @@ class Areas:
 
     def _keep(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.path.write_text(json.dumps({"area": self.area, "world": self.world, "places": self.places, "refused": self.refused, "numbers": self.numbers, "rule": RULE, "pins": self.pins, "done": self.done, "stepped": self.hopped, "on_the_way": self.on_the_way, "quiet": self.quiet, "yields": self.yields, "later": self.later}))  # fmt: skip
+        self.path.write_text(json.dumps({"area": self.area, "world": self.world, "places": self.places, "refused": self.refused, "numbers": self.numbers, "rule": RULE, "pins": self.pins, "done": self.done, "stepped": self.hopped, "on_the_way": self.on_the_way, "quiet": self.quiet, "yields": self.yields, "later": self.later, "missed": self.missed}))  # fmt: skip
 
 
 def go(

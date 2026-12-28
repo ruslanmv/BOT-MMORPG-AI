@@ -587,3 +587,21 @@ def test_a_place_noted_beside_its_waypoint_is_put_onto_it(tmp_path):
     assert a.align(points) == 4 and np.allclose(a.world, [0.0, 0.0])
     assert a.places == [[0.0, 0.0], [300.0, 0.0], [100.0, 100.0]]
     assert a.quiet == [[300.0, 0.0]] and a.numbers == [0, 1, 2]
+
+
+def test_a_pin_that_is_not_there_is_forgotten_after_three_looks(tmp_path):
+    a = t.Areas(tmp_path / "a.json")
+    real = [[300.0, 0.0], [0.0, 200.0], [-250.0, -100.0], [100.0, -220.0]]
+    a.pins = real + [[-200.0, 150.0], [900.0, 0.0]]  # one ghost, one off the screen
+    points = [tuple(np.add(q, t.PLAYER)) for q in real]
+    a.align(points)
+    a.align(points)
+    assert [-200.0, 150.0] in a.pins and t.Areas(a.path).missed
+    a.align(points)
+    assert a.pins == real + [[900.0, 0.0]] and not a.missed
+    # once not found is nothing: seen again, the count starts anew
+    a.align(points[1:])
+    a.align(points)
+    a.align(points[1:])
+    a.align(points[1:])
+    assert real[0] in a.pins
