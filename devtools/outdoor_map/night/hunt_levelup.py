@@ -226,7 +226,6 @@ def to_chest(tmp, cal, icon, kinds, press, seen, seconds: float = 90, hud=None) 
     """Run to the chest marker (it may be missed for up to 3 looks), then open the chest. The distance under the marker tells
     whether she gets nearer; if not, she is stuck: a jump, then a step round to the side. True when something was pressed."""
     end, missed, best, still, side = time.time() + seconds, 0, None, 0, 1
-    walls = Walls()
     while time.time() < end:
         full = shot(tmp)
         if (e.health(full, cal) or 0) < 0.6:
@@ -510,6 +509,7 @@ def main(argv=None) -> int:
     first = shot(tmp)
     hud = e.Hud(e.Hud.corner(first)) if e.Hud.corner(first).std() >= 5 else None
     not_walking = 0
+    walls = Walls()
     while time.time() < end:
         hp = e.health(shot(tmp), cal)
         if hp is None or hp < 0.6:

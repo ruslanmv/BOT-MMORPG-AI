@@ -156,3 +156,25 @@ def test_three_walls_in_a_minute_end_the_hunt():
     w = h.Walls()
     assert not any(w.off(t, 0.3) for t in (0, 40, 80, 120))
     assert w.scores == [0.3] * 4
+
+
+def test_the_whole_hunt_ends_at_walls(monkeypatch, tmp_path, capsys):
+    """The real main loop, with a screen that never looks like walking: it must end by itself after three walls."""
+    now = [0.0]
+    monkeypatch.setattr(
+        h, "time",
+        types.SimpleNamespace(time=lambda: now[0], sleep=lambda s: now.__setitem__(0, now[0] + s)),
+    )  # fmt: skip
+    screen = np.random.default_rng(1).integers(0, 255, (1080, 1920, 3), np.uint8)
+    monkeypatch.setattr(h, "shot", lambda tmp: screen)
+    monkeypatch.setattr(h, "act", lambda *a, **k: {"ok": True})
+    monkeypatch.setattr(h, "turn", lambda *a, **k: None)
+    monkeypatch.setattr(h, "unfreeze", lambda *a: False)
+    monkeypatch.setattr(h.e, "health", lambda full, cal: 1.0)
+    monkeypatch.setattr(h.calibrate.Calibration, "load", staticmethod(lambda p: "cal"))
+    hud = types.SimpleNamespace(score=lambda im: 0.48, learn=lambda im: None)
+    monkeypatch.setattr(h.e, "Hud", type("Hud", (), {"__new__": lambda c, *a: hud, "corner": staticmethod(lambda f: f)}))  # fmt: skip
+    h.main(["--minutes", "4", "--out", str(tmp_path)])
+    said = h.json.loads(capsys.readouterr().out.strip().splitlines()[-1])
+    assert said["climbs_left"] == 3 and said["ended"].startswith("three times")
+    assert said["wall_scores"] == [0.48] * 3 and now[0] < 60
