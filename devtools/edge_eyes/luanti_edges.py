@@ -65,10 +65,10 @@ def steep(high) -> int:
     return int((high - low >= DROP)[3:-3, 3:-3].sum())
 
 
-def room(high, x: float, z: float, yaw: float, down: float) -> bool:
+def room(high, x: float, z: float, yaw: float, down: float, back: float = BACK) -> bool:
     """Is there room for the camera behind her? If not, the picture shows only her back: such places are left out, in training and in the test."""
-    n, here = high.shape[0], high[int(z), int(x)]
-    for s in np.arange(0.5, BACK + 0.01, STEP):
+    n, here = high.shape[0], high[math.floor(z + 0.5), math.floor(x + 0.5)]
+    for s in np.arange(0.5, back + 0.01, STEP):
         i, j = math.floor(x + math.sin(yaw) * s + 0.5), math.floor(z - math.cos(yaw) * s + 0.5)  # fmt: skip
         if not (0 <= i < n and 0 <= j < n) or math.isnan(high[j, i]):
             return False

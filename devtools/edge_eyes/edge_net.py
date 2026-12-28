@@ -41,7 +41,7 @@ def read(data, worlds: str):
                 r = json.loads(line)
                 im = cv2.resize(cv2.imread(str(d / r["file"])), (WIDE, WIDE * 9 // 16), interpolation=cv2.INTER_AREA)  # fmt: skip
                 x.append(im[..., ::-1].transpose(2, 0, 1))
-                y.append([0 if k != "edge" else 1 if m <= NEAR else -1 for k, m in r["ways"]])  # fmt: skip
+                y.append([-1 if k == "unknown" or k == "edge" and m > NEAR else int(k == "edge") for k, m in r["ways"]])  # fmt: skip
                 far.append([m for _, m in r["ways"]])
                 at.append(w)
     return torch.from_numpy(np.array(x)), np.array(y), np.array(far), np.array(at)
@@ -80,6 +80,10 @@ def train(a) -> None:
     print(json.dumps({"train": len(x), "edges": int((y == 1).sum()), "choose": len(cx), "choose_edges": int((cy == 1).sum())}), flush=True)  # fmt: skip
     m, t = WayEyes(pretrained=True, wide=WIDE), torch.from_numpy(y).float()
     n = len(x) // a.batch
+    if (
+        a.start
+    ):  # what was learned in another game is the start, not only what ImageNet knows
+        m.load_state_dict(torch.load(a.start, map_location="cpu", weights_only=True)["state"])  # fmt: skip
     opt = torch.optim.AdamW([{"params": m.body.parameters(), "lr": a.lr / 5}, {"params": m.head.parameters(), "lr": a.lr}], weight_decay=0.02)  # fmt: skip
     plan = torch.optim.lr_scheduler.OneCycleLR(opt, [a.lr / 5, a.lr], total_steps=a.epochs * n)  # fmt: skip
     heavy, best = float((y == 0).sum() / max(1, (y == 1).sum())), -1.0
@@ -165,6 +169,7 @@ def main() -> None:
     t = sub.add_parser("train")
     for name in ("--data", "--train", "--choose", "--out"):
         t.add_argument(name, required=True)
+    t.add_argument("--start", default="")
     t.add_argument("--epochs", type=int, default=14)
     t.add_argument("--batch", type=int, default=32)
     t.add_argument("--lr", type=float, default=2e-3)

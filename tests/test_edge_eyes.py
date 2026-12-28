@@ -1,13 +1,16 @@
 """Edges of drops: the labels from the height of the ground (no game)."""
 
 import math
+import random
 import sys
+import types
 from pathlib import Path
 
 import numpy as np
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "devtools" / "edge_eyes"))
+import veloren_edges as v  # noqa: E402
 import luanti_edges as e  # noqa: E402
 
 NORTH, EAST = 0.0, -math.pi / 2  # yaw 0 looks to +z, the yaw grows to the left
@@ -81,3 +84,75 @@ def test_room_for_the_camera_behind_her():
     assert e.room(high, 20, 20, np.pi, 0.4)  # and now in front of her
     high[17, 20] = np.nan
     assert not e.room(high, 20, 20, 0.0, 0.4)
+
+
+def patch(high):
+    """questbot's words for a field of heights [y, x] around the feet."""
+    return {"h": [int(v) for v in high.ravel()], "w": [0] * high.size}
+
+
+def test_veloren_left_is_left_and_metres_are_right():
+    high = np.zeros((25, 25))
+    high[
+        :, :9
+    ] = -13  # x is 4 blocks or more to the west: the ground is gone there (its brink at x = -3)
+    o = {**patch(high), "pos": [100.5, 50.5, 7.0]}
+    x, y = v.spot(o)
+    north = v.ways(v.ground(o), x, y, 0.0)  # looking to +y, west is left
+    assert [k for k, _ in north] == ["edge", "open", "open"]
+    assert north[0][1] == pytest.approx(3.5 * math.sqrt(2), abs=0.26)
+    west = v.ways(v.ground(o), x, y, -math.pi / 2)
+    assert west[1][0] == "edge"
+    assert west[1][1] == pytest.approx(3.5, abs=0.26)
+    o["w"] = [1] * 625
+    assert {k for k, _ in v.ways(v.ground(o), x, y, 0.0)} == {"unknown"}
+
+
+def test_veloren_walk_keeps_pictures_with_the_right_labels(tmp_path):
+    """A pretend game: a ridge along y, 3 blocks wide on each side, walked by a stand-in for the headless player."""
+
+    class Clock:
+        t = 0.0
+
+        def time(self):
+            return self.t
+
+        def sleep(self, s):
+            self.t += s
+
+    clock = Clock()
+
+    class Feet:
+        y = 0.5
+
+        def wait_obs(self, _):
+            clock.t += 0.2
+            self.y += 0.8
+            x = np.arange(-12, 13)
+            high = np.where(np.abs(x) > 3, -13, 0)[None].repeat(25, 0)
+            return {**patch(high), "pos": [0.5, self.y, 9.0], "ground": True, "water": False, "teacher": [0, 1, 0, 1]}  # fmt: skip
+
+        def send(self, **_):
+            pass
+
+    class Eyes:
+        pos, heading = (0, 0, 0), 0.0
+
+        def send(self, **c):
+            self.pos = tuple(c.get("go", self.pos))
+            if "look" in c:
+                self.heading = math.atan2(*c["look"])
+
+        def next(self):
+            return types.SimpleNamespace(picture=np.zeros((90, 160, 3), np.uint8), pos=self.pos, heading=self.heading, dead=False)  # fmt: skip
+
+    rows = v.world(Feet(), Eyes(), tmp_path, random.Random(1), 60, 12, clock)
+    assert len(rows) == 12 and all((tmp_path / r["file"]).exists() for r in rows)
+    for r in rows:
+        for w, (kind, m) in zip((-45, 0, 45), r["ways"]):
+            side = abs(math.sin(r["heading"] + math.radians(w)))
+            brink = 3.5 / side if side > 1e-6 else 99
+            if brink < 8:
+                assert kind == "edge" and m == pytest.approx(brink, abs=0.3)
+            elif brink > 10:
+                assert kind == "open"
