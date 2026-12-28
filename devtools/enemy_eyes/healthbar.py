@@ -36,6 +36,10 @@ class Bar:
     long: float = 0.125
     full: float = 0.7  # share of the box that is really red
     wide: float = 2.5  # at least this many times wider than high
+    # a big enemy close by (measured live 2026-12-28: 131 x 8 at 720p, missed before): longer and thicker, but clearly a bar
+    near_thick: float = 0.0145
+    near_long: float = 0.22
+    near_wide: float = 8.0
     # top, own health and skills, team: x0, y0, x1, y1
     ignore: tuple = ((0.0, 0.0, 1.0, 0.12), (0.0, 0.85, 1.0, 1.0), (0.8, 0.0, 1.0, 1.0))
 
@@ -63,12 +67,11 @@ def find(bgr, bar: Bar = Bar()) -> list:
     for x, y, w, t, area in cv2.connectedComponentsWithStats(red, connectivity=8)[2][
         1:
     ]:
-        if not (
-            max(2, bar.thin * H) <= t <= bar.thick * H
-            and bar.short * H <= w <= bar.long * H
-        ):
+        if t < max(2, bar.thin * H) or w < bar.short * H or area < bar.full * w * t:
             continue
-        if w >= bar.wide * t and area >= bar.full * w * t:
+        usual = t <= bar.thick * H and w <= bar.long * H and w >= bar.wide * t
+        near = t <= bar.near_thick * H and w <= bar.near_long * H and w >= bar.near_wide * t
+        if usual or near:
             out.append((x / W, y / H, (x + w) / W, (y + t) / H))
     return sorted(out, key=lambda b: b[0] - b[2])
 
