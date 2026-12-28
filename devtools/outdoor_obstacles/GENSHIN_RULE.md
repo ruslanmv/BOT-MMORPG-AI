@@ -12,7 +12,7 @@ pictures never leave it. One file does everything: `genshin_train.py`.
    With less than **65 %** found on those unseen thirds the test is not started: more is recorded first.
 5. **Test, once. Pass, all three:** at least **60 %** of the ways that were not open are found, at most **10 %** of the open ways are called not open, more answers right than "always open".
    60 and not 70 % as in Luanti: it only advises, and every rock seen in time saves a climb; false alarms are what costs her new ground.
-6. A pass writes `passed.json` for exactly these weights, and the explorer may listen (`--way-eyes`), as advice only. A fail is written down, and the used areas may be trained on; then a new rule and new areas.
+6. A pass writes `passed.json` for exactly these weights, and the explorer may listen (`--way-eyes`), as advice only. A fail is written down, and the used areas may be trained on; then a new rule and new areas. (since 2026-12-28 only together with `looked_at.json` and `looked_at_sides.json`, see `drive_explore.eyes_approved`)
 
 What to watch when it passes: climbs a minute and new squares a minute, ten runs with and ten without, in turn. A detector that passes and doesn't help is switched off.
 

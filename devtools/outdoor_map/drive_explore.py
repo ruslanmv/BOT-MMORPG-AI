@@ -117,6 +117,18 @@ def used_up(now, news) -> bool:
     return now >= USED_UP_S and sum(now - t < USED_UP_S for t in news) < USED_UP
 
 
+def cam_now(read, compass):
+    return (read + compass.fix()) % 360
+
+
+def remembered(seen, pos, way) -> bool:
+    """Did the way eyes call this way closed, here (6 pixels)? The newest answer counts."""
+    for p, w, shut in reversed(seen[-600:]):
+        if abs((w - way + 180) % 360 - 180) <= 23 and np.hypot(*(p - pos)) <= 6:
+            return shut
+    return False
+
+
 def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict:
     t_start = clock()
     full, hp0 = ex.first_health_frame(stream, cal, stream.latest())
@@ -294,6 +306,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     )  # what may be pressed; every other panel is only collected
     presses, taken, won, after_fight = [], {}, 0, 0
     way_out, got_out, climb_times = memory.WayOut(), 0, []
+    seen_ways = []
     watch = foe_watch.FoeWatch(a.out) if getattr(a, "watch_foes", False) else None
     corner, corners = memory.Corner(), getattr(a, "leave_corners", True)  # False only to compare in practice worlds
     dead = de.DeadEnd() if getattr(a, "dead_ends", DEAD_ENDS) else None
@@ -545,7 +558,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                         break
                     c2 = cal.crop(full)
                     # the last try: turn round and walk the way we came
-                    out = ex.escape_way(c2, tried) if n < 3 else (tried[0] + 180) % 360
+                    out = ex.escape_way(c2, tried) if n in (1, 2) or (n == 0 and not trust_eyes) else (tried[0] + 180) % 360
                     tried.append(out)
                     send("hold", keys=keys_for(out, view.see(ex.heading_scores(c2)) + compass.fix()), seconds=1.2 if n < 3 else 2.0,
                          why=f"explore: leave the rock ({out} degrees)", watch=ex.Guard(stream, cal, out, None, hp0))  # fmt: skip
@@ -630,6 +643,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 ):  # a new map, just begun: hardly moved, so begin it again from this picture (practice area 614)
                     loc.keys, loc.pos = [(fresh, pos.copy())], pos.copy()
                     restarts, misses, sure_at = restarts + 1, 0, now
+                    seen_ways.clear()  # places of the old map
                     way = None
                     continue
                 if misses >= 3 + forward or (misses == 2 and steps_back >= 3 and not forward):  # fmt: skip
@@ -703,7 +717,11 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 or (target is not None and away(target, pos) < 15)
             )
             wet = way is not None and ex.look_ahead(crop, way)[1] > 0.2
-            force = force or seen_one or wet  # water ahead on the way we walk
+            said = eyes.advice(full) if eyes and trust_eyes and way is not None else None
+            for s_, v in said['ways'].items() if said else ():
+                seen_ways.append((pos.copy(), (cam_now(read, compass) + s_) % 360, bool(v['says_closed'])))
+            warned = bool(said) and any(v['says_closed'] and abs((cam_now(read, compass) + s_ - way + 180) % 360 - 180) <= 23 for s_, v in said['ways'].items())
+            force = force or seen_one or wet or warned
             # The camera has just turned to this way: walk it for a moment. Only trouble changes it, never a slightly better idea.
             close = bool(farm) and farm.close(pos)
             held = forward and turned_ok and now - turned_at < KEEP_WAY_S and not close
@@ -711,7 +729,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 held
                 and way is not None
                 and keys
-                and not (wet or seen_one or seen["stuck"])
+                and not (wet or seen_one or seen["stuck"] or warned)
             ):
                 force, last_think = chest_turn, now
             if seen["wall"] and way is not None:
@@ -910,6 +928,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     if not trust_eyes:
                         doubt = []
                     opinions["used"] += len(doubt)
+                doubt = sorted(set(doubt) | {w for w in ex.WAYS if remembered(seen_ways, pos, w)}) if trust_eyes else doubt
                 hint = None
                 if (
                     early_roads
@@ -969,6 +988,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                         wide = (
                             -1
                         )  # an enemy that way: keeping away wins over any path or chest
+                    if any(abs((q - straight + 180) % 360 - 180) <= 23 for q in doubt):
+                        wide = -1
                     if off <= wide and ex.look_ahead(crop, straight)[1] <= 0.2:
                         way = straight
                 keys = keys_for(way, cam)
@@ -1100,10 +1121,27 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     return {"stopped": why_stop, "memory": known, "looks": len(ms), **s}
 
 
-def way_eyes(weights: str, passed: Path = HERE.parents[1] / ".dev-data" / "outdoor_obstacles" / "passed.json"):  # fmt: skip
-    """The advice of devtools/outdoor_obstacles. ``checked``: exactly these weights passed the test on this game (sha256 in passed.json)."""
+EYES = HERE.parents[1] / ".dev-data" / "outdoor_obstacles"
+
+
+def eyes_approved(weights, folder: Path = EYES) -> bool:
+    """May the way eyes steer? Three files must name exactly these weights: passed.json (their picture test, written by the training),
+    looked_at.json and looked_at_sides.json (50 "closed" and 50 "open" answers of real walks each, looked at by a person, 40 right
+    of each: straight ahead, and 45 degrees to either side). The first alone was not enough: with it the pairs of 2026-12-28 went
+    against them. Straight ahead alone is not enough either: in practice it kept 40 % of the gain (rocky/README.md)."""
     import hashlib
 
+    try:
+        sha = hashlib.sha256(Path(weights).read_bytes()).hexdigest()
+        said = [json.loads((Path(folder) / f).read_text()) for f in ("passed.json", "looked_at.json", "looked_at_sides.json")]  # fmt: skip
+        ways = [x.get("ways", "") for x in said[1:]]
+        return all(x["pass"] is True and x["sha256"] == sha for x in said) and ways[0] == "straight ahead" and ways[1].startswith("45 degrees")  # fmt: skip
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return False
+
+
+def way_eyes(weights: str, folder: Path = EYES):
+    """The advice of devtools/outdoor_obstacles. ``checked``: these weights may steer, not only watch."""
     sys.path.append(str(HERE.parent / "outdoor_obstacles"))
     import torch
     from advice import Advice
@@ -1111,11 +1149,7 @@ def way_eyes(weights: str, passed: Path = HERE.parents[1] / ".dev-data" / "outdo
     # small networks get slower with many threads: 128 ms on the PC's 24 (2026-12-28), 15 ms on 1 to 4 here
     torch.set_num_threads(min(4, torch.get_num_threads()))
     eyes = Advice(weights)
-    try:
-        ok = json.loads(passed.read_text())
-        eyes.checked = ok["pass"] is True and ok["sha256"] == hashlib.sha256(Path(weights).read_bytes()).hexdigest()  # fmt: skip
-    except (OSError, ValueError, KeyError, TypeError):
-        eyes.checked = False
+    eyes.checked = eyes_approved(weights, folder)
     return eyes
 
 

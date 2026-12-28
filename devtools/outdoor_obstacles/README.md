@@ -25,3 +25,11 @@ character walks freely. The recorder waits 1.5 s after each change of keys becau
 
 **Next:** at least 1,000 labelled pictures from 5 places, 200 of them not open. Then the training script and its rule, written before the first training: whole places kept apart,
 and better than always answering "open".
+
+## Are the eyes right in the game? One person, 120 pictures, about ten minutes
+`looked_at.py` ([rule](looked_at.py) in its head, written before any picture was picked): it takes saved pictures and recordings, asks the eyes about the way straight ahead, and lays 60 "closed" and 60 "open" ones on
+20 numbered pages in a mixed order. The person writes c, o or ? for each; **what the eyes had said stays hidden until all are marked.** Then 50 + 50 are counted (10 of each are spares for "?").
+It passes with 40 of 50 right for both, from at least 8 runs, and prints the text for the approval file. It writes none.
+Only straight ahead: the 45-degree ways lie at or outside the edge of the picture. This is one more condition, it does not take the place of [GENSHIN_RULE.md](GENSHIN_RULE.md).
+Tried here on Luanti pictures: 120 from 86 runs in 26 seconds, 43 ms a look (4 cores, two of them busy).
+**The sides, too:** `pick --sides` (a second `--out`) takes runs with `--pictures` and `steps.jsonl`: the eyes judge the way 45 degrees to the side, the person sees the picture after she turned there. Tested on made-up runs only, no real run was here.

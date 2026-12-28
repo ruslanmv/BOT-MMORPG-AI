@@ -83,6 +83,20 @@ def post(t):
 
 
 LAST = {}
+TOLD = [time.time()]
+
+
+def tell(always=False):
+    """One short line every 15 minutes instead of three long ones a run (devtools/run_watch); danger is told at once."""
+    old = max(1.0, (time.time() - TOLD[0]) / 60)
+    if not always and old < 15:
+        r = subprocess.run([PY, "devtools/run_watch/watch.py", "alarm", "--minutes", "3"], capture_output=True, text=True)  # fmt: skip
+        if r.returncode == 1 and r.stdout.strip():
+            post("PC -> bot: " + r.stdout.strip()[:300])
+        return
+    r = subprocess.run([PY, "devtools/run_watch/watch.py", "round", "--save", "--minutes", str(round(old, 1))], capture_output=True, text=True)  # fmt: skip
+    post("PC -> bot: " + (r.stdout.strip() or "watch.py: " + r.stderr[-200:])[:700])
+    TOLD[0] = time.time()
 
 
 def look():
@@ -344,7 +358,6 @@ for k in range(1, 200):
     first = subprocess.run([PY, "devtools/outdoor_map/night/hunt_levelup.py", "--minutes", "4", "--max-level", str(A.fighter_level - 5), "--character", A.character, "--combos", ".dev-data/combos.json"], capture_output=True, text=True, timeout=600)  # fmt: skip
     said = (first.stdout.strip().splitlines() or ["{}"])[-1]
     print("hunt first:", said[:300], flush=True)
-    post("PC -> bot: levelup hunt (first) round " + str(k) + ": " + said[:300])
     try:
         got = json.loads(said)
     except ValueError:
@@ -407,7 +420,7 @@ for k in range(1, 200):
     st = en.get("stopped") or "no summary"
     line = f"levelup run {k} {j['job']}: {st} | new {en.get('new_squares_this_run')} = {en.get('new_squares_per_minute')}/min | recoveries {en.get('recoveries')}/{en.get('recoveries_located_again')} | health start {hp} | camera {en.get('camera')} | survival {en.get('survival')} | walked_away {en.get('walked_away')} | enemies {en.get('enemies')} | kept {en.get('meetings_kept')} | video {'yes' if rec else 'no (space)'}"
     print(line, flush=True)
-    post("PC -> bot: " + line)
+    tell()
     if "switched character" in st or "fallen" in st:
         # a character fell or was switched: a Statue of the Seven revives and heals the team; stopping would leave her
         # standing among enemies (the owner: "you will die")
@@ -466,8 +479,8 @@ for k in range(1, 200):
         )
         tail = (h.stdout.strip().splitlines() or [""])[-1][:300]
         print("hunt:", tail, flush=True)
-        post("PC -> bot: levelup hunt after run " + str(k) + ": " + tail)
     time.sleep(10)
+tell(always=True)
 print(
     "TOTAL new",
     total_new,

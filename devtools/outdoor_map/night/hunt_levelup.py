@@ -126,6 +126,21 @@ def first_mark(marks):
     return min(marks, key=lambda m: abs(m[0])) if marks else None
 
 
+class Walls:
+    """Three times off a wall within a minute: this is no place to hunt. 2026-12-28, 17:14: 21 times in one hunt of 4 minutes, two
+    looks for enemies. The scores say whether it was a wall at all (climbing 0.48; something else would read differently)."""
+
+    MOST, WITHIN_S = 3, 60.0
+
+    def __init__(self):
+        self.times, self.scores = [], []
+
+    def off(self, now: float, score: float) -> bool:
+        self.times = [t for t in self.times if now - t <= self.WITHIN_S] + [now]
+        self.scores.append(round(float(score), 2))
+        return len(self.times) >= self.MOST
+
+
 def choose(read, max_level):
     """(target, go nearer to this one) for the bars and their levels in sight. One enemy that is too strong forbids the fight with
     its weak friend, because both would join in. The nearest one (widest bar) counts: unread, she goes nearer to read it first."""
@@ -436,7 +451,7 @@ def fight(tmp, cal, bar, lvl, back, log, combo=None, ranged=0, many=1, limit=2) 
     if high:
         why += " (ranged, up high)"
         act("key", name=str(back), why="hunt: the fighter in front again")
-    row = {"level": lvl, "health_before": hp0, "health_after": e.health(shot(tmp), cal), "seconds": round(time.time() - t0, 1), "end": why, "hit_seen": hit}  # fmt: skip
+    row = {"at": time.time(), "level": lvl, "health_before": hp0, "health_after": e.health(shot(tmp), cal), "seconds": round(time.time() - t0, 1), "end": why, "hit_seen": hit}  # fmt: skip
     with log.open("a") as f:
         f.write(json.dumps(row) + "\n")
     print(json.dumps(row), flush=True)
@@ -494,6 +509,7 @@ def main(argv=None) -> int:
     first = shot(tmp)
     hud = e.Hud(e.Hud.corner(first)) if e.Hud.corner(first).std() >= 5 else None
     not_walking = 0
+    walls = Walls()
     while time.time() < end:
         hp = e.health(shot(tmp), cal)
         if hp is None or hp < 0.6:
@@ -505,7 +521,8 @@ def main(argv=None) -> int:
             continue
         if hud is not None:
             look_now = shot(tmp)
-            if hud.score(look_now) < 0.55:
+            score = hud.score(look_now)
+            if score < 0.55:
                 not_walking += 1
                 if (
                     not_walking >= 2
@@ -528,6 +545,11 @@ def main(argv=None) -> int:
                     )
                     seen["climbs_left"] = seen.get("climbs_left", 0) + 1
                     not_walking = 0
+                    leave_it = walls.off(time.time(), score)
+                    seen["wall_scores"] = walls.scores
+                    if leave_it:
+                        seen["ended"] = "three times off a wall: the explorer walks by the map"  # fmt: skip
+                        break
                     if mark_row:  # a red mark led into a wall: the enemy is behind or above it (the owner); leave the marks
                         marks_rest, mark_row = (
                             time.time() + 20,
