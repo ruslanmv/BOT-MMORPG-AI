@@ -3,7 +3,7 @@
     python devtools/outdoor_map/night/levelup_loop.py [--minutes 30] [--fighter-level 40] [--character Keqing]
 
 Each round: a 1.5-minute explorer run (a hop to new ground) in mode levelup (modes.py: fights one enemy at a time from 5 levels below the fighter, does not
-walk around enemies, picks up items, follows chest markers), then 4 minutes of hunt_small.py (hunting comes first: it follows the red marks, the explorer does not) LOOKING for enemies (turns the camera to
+walk around enemies, picks up items, follows chest markers), then 4 minutes of hunt_levelup.py (hunting comes first: it follows the red marks, the explorer does not) LOOKING for enemies (turns the camera to
 an enemy bar whose level is read and at most fighter-5, walks there and uses the fighter's combo from combos.json). Healing with
 the healer in slot 4, a Statue of the Seven in a quiet place, teleport away when hurt. Private 1080p60 video of each explorer run
 on F: while it has room.
@@ -180,7 +180,9 @@ def barbara_alive():
 seen = set(msgs())
 bad = 0
 need_statue = 0
-bad_end = False  # a statue only when health is low (the loop starts where the owner left her)
+bad_end = (
+    False  # a statue only when health is low (the loop starts where the owner left her)
+)
 total_new = 0
 total_min = 0.0
 import argparse
@@ -212,9 +214,19 @@ for k in range(1, 200):
         hp, bars = look()
     if hp is None:
         bad += 1
-    if bad >= 2:
-        post("PC -> bot: night loop stopped: health unreadable twice before a run.")
-        print("unreadable twice")
+    if (
+        bad >= 2
+    ):  # health unreadable twice: a menu or a fall; away and a statue before giving up
+        host.send(
+            "hold",
+            keys=["w", "shift"],
+            seconds=2,
+            why="levelup: away (health unreadable)",
+        )
+        if bad < 4 and statue():
+            continue
+        post("PC -> bot: levelup stopped: health unreadable 4 times, no statue.")
+        print("unreadable")
         break
     if (hp is not None and hp < 0.7) or bad_end:
         if statue():
@@ -233,13 +245,41 @@ for k in range(1, 200):
                 time.sleep(0.3)
             hp, bars = look()
         if not barbara_alive():
-            post(
-                "PC -> bot: night loop stopped: health "
-                + str(hp)
-                + " and Barbara looks fallen (no bar in slot 4): needs a Statue of the Seven; I do not press 4 into the revival dialog."
+            # Her slot bar is missing: either she has fallen, or she is the one in front (the active slot looks different;
+            # 2026-12-28 the loop stopped here and left Barbara at 47 health among enemies). Never stop in danger: heal with
+            # whoever is in front (if it is Barbara, E and Q heal), run, then a Statue of the Seven heals the whole team.
+            for key, wait in (("q", 1.4), ("e", 1.2)):
+                host.send(
+                    "key",
+                    name=key,
+                    why="levelup: heal with the one in front (maybe Barbara)",
+                )
+                time.sleep(wait)
+            host.send(
+                "hold",
+                keys=["w", "shift"],
+                seconds=3,
+                why="levelup: run away before healing",
             )
-            print("Barbara fallen: stop")
-            break
+            hp, bars = look()
+            if hp is None or hp < 0.6:
+                if statue():
+                    hp, bars = look()
+                    print("statue after a missing healer bar: health", hp, flush=True)
+                    continue
+                post(
+                    "PC -> bot: levelup: health "
+                    + str(hp)
+                    + ", healer bar missing and no quiet statue found: running away and waiting 30 s."
+                )
+                host.send(
+                    "hold",
+                    keys=["w", "shift"],
+                    seconds=4,
+                    why="levelup: run away, no statue",
+                )
+                time.sleep(30)
+                continue
         for key, wait in (("4", 1.4), ("e", 1.4), ("q", 1.4), ("1", 15)):
             host.send("key", name=key, why="night: heal between runs with Barbara")
             time.sleep(wait)
@@ -264,7 +304,7 @@ for k in range(1, 200):
     # hunting first (the owner: follow the red marks, go to the enemies); the explorer only hops on when a hunt found nothing
     host.send("key", name="1", why="levelup: the fighter in front")
     time.sleep(1.0)
-    first = subprocess.run([PY, "devtools/outdoor_map/night/hunt_small.py", "--minutes", "4", "--max-level", str(A.fighter_level - 5), "--character", A.character, "--combos", ".dev-data/combos.json"], capture_output=True, text=True, timeout=600)  # fmt: skip
+    first = subprocess.run([PY, "devtools/outdoor_map/night/hunt_levelup.py", "--minutes", "4", "--max-level", str(A.fighter_level - 5), "--character", A.character, "--combos", ".dev-data/combos.json"], capture_output=True, text=True, timeout=600)  # fmt: skip
     said = (first.stdout.strip().splitlines() or ["{}"])[-1]
     print("hunt first:", said[:300], flush=True)
     post("PC -> bot: levelup hunt (first) round " + str(k) + ": " + said[:300])
@@ -330,8 +370,23 @@ for k in range(1, 200):
     line = f"levelup run {k} {j['job']}: {st} | new {en.get('new_squares_this_run')} = {en.get('new_squares_per_minute')}/min | recoveries {en.get('recoveries')}/{en.get('recoveries_located_again')} | health start {hp} | camera {en.get('camera')} | survival {en.get('survival')} | walked_away {en.get('walked_away')} | enemies {en.get('enemies')} | kept {en.get('meetings_kept')} | video {'yes' if rec else 'no (space)'}"
     print(line, flush=True)
     post("PC -> bot: " + line)
-    if "switched character" in st or "fallen" in st or "error" in st:
-        post("PC -> bot: night loop stopped: " + st[:200])
+    if "switched character" in st or "fallen" in st:
+        # a character fell or was switched: a Statue of the Seven revives and heals the team; stopping would leave her
+        # standing among enemies (the owner: "you will die")
+        post("PC -> bot: levelup: " + st[:160] + " -> Statue of the Seven, then on.")
+        host.send("hold", keys=["w", "shift"], seconds=3, why="levelup: away first")
+        if not statue():
+            post(
+                "PC -> bot: levelup stopped: "
+                + st[:120]
+                + " and no quiet statue found."
+            )
+            print("stopping:", st)
+            break
+        bad_end = False
+        continue
+    if "error" in st:
+        post("PC -> bot: levelup stopped: " + st[:200])
         print("stopping:", st)
         break
     bad_end = not st.startswith(("time is up", "teleported"))
@@ -357,7 +412,7 @@ for k in range(1, 200):
         h = subprocess.run(
             [
                 PY,
-                "devtools/outdoor_map/night/hunt_small.py",
+                "devtools/outdoor_map/night/hunt_levelup.py",
                 "--minutes",
                 "4",
                 "--max-level",
