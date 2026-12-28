@@ -53,6 +53,7 @@ The owner asked for this on 2026-12-27, so that no two sessions build the same t
 | **Treasure Compass: the game marks the nearest chest on the map** ([why first](../devtools/chest_eyes/README.md)) | PC looks, Studio finds the mark, BOT presses the key | proposed 2026-12-27; first question: does the mark show on the minimap? | - |
 | Chest pointer (the game's arrow): save examples | PC | proposed: 20 whole screens with the arrow, 20 without | stays on the PC |
 | Chest pointer: find it on the screen, compass way | Studio | waits for the examples' numbers | - |
+| **Paths, fighting on the way and loot, for any MMORPG** (owner, 2026-12-28): what exists, one loop, what a new game needs | Studio | analysis done; proposed first step: follow roads from the start, not only when boxed in | [analysis](paths-fight-loot-any-mmorpg.md) |
 | Tree and plant detector, picking up | Studio | later, after the chest detector | - |
 | Caves with the maze memory | BOT | later | - |
 
