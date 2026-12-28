@@ -42,10 +42,10 @@ class Patches(detect.Blocked):
             self.back = None if old is None else (pos, old, now + 15.0)
 
     def closed(self) -> list:
-        """The stones of patches: each has another one near it."""
+        """The stones of patches: each has another one near it. ``patch`` above a million: every stone met."""
         now = self.clock()
         live = [p for t, p in self.met if now - t < CLOSED_S]
-        return [p for i, p in enumerate(live) if any(i != k and np.linalg.norm(p - q) < self.patch for k, q in enumerate(live))]  # fmt: skip
+        return [p for i, p in enumerate(live) if self.patch > 1e6 or any(i != k and np.linalg.norm(p - q) < self.patch for k, q in enumerate(live))]  # fmt: skip
 
     def blocked(self, pos, way_deg: float, wide: float = 50.0) -> bool:
         pos = np.asarray(pos, float)

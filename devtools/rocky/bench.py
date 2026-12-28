@@ -30,6 +30,9 @@ MEMORY = {
     "patch": {"patch": 15.0},
     "back": {"back_px": 10.0},
     "patch+back": {"patch": 15.0, "back_px": 10.0},
+    "far30": {"near_px": 30.0},
+    "stone": {"patch": 1e9},
+    "far+stone": {"near_px": 20.0, "patch": 1e9},
 }
 SECONDS, SLOW = 180, 0.25
 FULL = np.full((10, 200, 3), (60, 230, 150), np.uint8)
