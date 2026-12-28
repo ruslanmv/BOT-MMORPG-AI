@@ -507,3 +507,36 @@ def test_the_owner_can_decide_to_fight_before_the_checks_pass(tmp_path, monkeypa
         json.dumps({"by": "someone", "words": "x", "date": "2026-12-28"})
     )
     assert not live.Live(*args, fight=True, checked=False).fighting
+
+
+def test_the_read_level_decides_small_or_strong(tmp_path, monkeypatch):
+    import types
+
+    import numpy as np
+
+    import live
+
+    monkeypatch.setattr(
+        live.healthbar, "find", lambda full: [(0.45, 0.3, 0.6, 0.31)]
+    )  # a long bar: near
+    reader = types.SimpleNamespace(
+        look=lambda now, full, bars: None, level=lambda now: 5
+    )
+    args = (tmp_path, lambda c, w: (0.0, 0.0), lambda f: 1.0, lambda f: 1.0)
+    pic = np.zeros((720, 1280, 3), np.uint8)
+    assert (
+        live.Live(*args).seen(pic, pic[:192, :192], 1.0, 0).enemies[0].kind == "unknown"
+    )  # by its length alone
+    g = live.Live(*args, reader=reader, mine=40)
+    e = g.seen(pic, pic[:192, :192], 1.0, 0).enemies[0]
+    assert e.kind == "small" and e.sure >= 0.8  # level 5 against 40
+    reader.level = lambda now: 38
+    assert g.seen(pic, pic[:192, :192], 2.0, 0).enemies[0].kind == "strong"
+
+
+@pytest.fixture(autouse=True)
+def _no_owner_decision(tmp_path, monkeypatch):
+    """The PC's own owner_fight_ok.json must not change these tests; the owner test writes its own."""
+    import live
+
+    monkeypatch.setattr(live, "OWNER_OK", tmp_path / "owner_fight_ok.json")

@@ -117,6 +117,8 @@ class Live:
         checked=None,
         healer=None,
         memory=None,
+        reader=None,
+        mine=0,
     ):
         """``look_ahead(crop, way) -> (road, water)``, ``health(full)``, ``normal(full) -> 0..1``."""
         self.look_ahead, self.health, self.normal = look_ahead, health, normal
@@ -124,6 +126,9 @@ class Live:
         self.owner_decided = bool(fight and not checks and owner_ok())
         self.fighting = bool(fight and (checks or self.owner_decided))
         self.healer, self.log = healer, Path(out) / "survival.jsonl"
+        # The level read over the bar decides small or strong when there is a reader (2026-12-28: a near enemy's bar is long,
+        # so judged by its length even a slime was "unknown" and no fight started). small: 10 levels or more below the fighter.
+        self.reader, self.mine = reader, mine
         self.mem = sv.Memory(memory)
         self.count = {
             "fights": 0,
@@ -153,17 +158,27 @@ class Live:
         self.quiet_since = -1e9
 
     def seen(self, full, crop, now, cam, place_known=True) -> sv.Seen:
-        foes = []
-        for x0, _, x1, _ in healthbar.find(full):
-            small = x1 - x0 <= SMALL_BAR
-            foes.append(
-                sv.Enemy(
-                    ((x0 + x1) / 2 - 0.5) * VIEW,
-                    10.0,
-                    "small" if small else "unknown",
-                    0.9 if small else 0.5,
+        foes, bars = [], healthbar.find(full)
+        lvl = None
+        if self.reader is not None and self.mine and bars:
+            self.reader.look(now, full, bars)
+            lvl = self.reader.level(
+                now
+            )  # the highest level read twice among the bars in sight, or None
+        for x0, _, x1, _ in bars:
+            if lvl is not None:
+                kind = (
+                    "small"
+                    if lvl <= self.mine - 10
+                    else "strong"
+                    if lvl >= self.mine - 5
+                    else "unknown"
                 )
-            )
+                sure = 0.9
+            else:
+                small = x1 - x0 <= SMALL_BAR
+                kind, sure = ("small", 0.9) if small else ("unknown", 0.5)
+            foes.append(sv.Enemy(((x0 + x1) / 2 - 0.5) * VIEW, 10.0, kind, sure))
         dry = {w: self.look_ahead(crop, w)[1] for w in range(0, 360, 45)}
         rel = {w: round((w - cam + 180) % 360 - 180) for w in dry}
         ways = [
