@@ -2766,7 +2766,12 @@ def t_game_state(a: dict[str, Any]) -> dict[str, Any]:
 def _game_running(d: Path) -> bool:
     """A job runs while its process lives and it has not written its end (Windows gives a dead job's number to others)."""
     log = d / "log.txt"
-    if log.exists() and '{"stopped"' in log.read_text(errors="replace"):
+    said = log.read_text(errors="replace") if log.exists() else ""
+    if '{"stopped"' in said:
+        return False
+    # it crashed (the log ends in an error and is quiet): its number may belong to another program by now
+    newest = max((f.stat().st_mtime for f in (log, d / "steps.jsonl") if f.exists()), default=0)  # fmt: skip
+    if "Traceback (most recent call last)" in said[-6000:] and time.time() - newest > 120:  # fmt: skip
         return False
     pid = int((d / "pid").read_text() or 0) if (d / "pid").exists() else 0
     return bool(pid and _alive(pid))
