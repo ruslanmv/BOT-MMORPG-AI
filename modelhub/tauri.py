@@ -1154,6 +1154,15 @@ def create_app(token: str):
             )
         except Exception as _mission_err:  # noqa: BLE001
             print(f"[Sidecar] mission routes not mounted: {_mission_err}", flush=True)
+        try:  # 📚 Game knowledge (docs/game-knowledge.md); optional, needs WebClone on this PC
+            from bot_mmorpg.plugins.knowledge.api import make_knowledge_router as _make_knowledge_router
+            from bot_mmorpg.plugins.knowledge.bridge import Knowledge as _Knowledge
+
+            app.include_router(
+                _make_knowledge_router(expected_token=token, knowledge=_Knowledge()), prefix="/premium"
+            )
+        except Exception as _know_err:  # noqa: BLE001
+            print(f"[Sidecar] knowledge routes not mounted: {_know_err}", flush=True)
     except Exception as _prem_err:  # noqa: BLE001
         print(f"[Sidecar] premium router not mounted: {_prem_err}", flush=True)
         _prem_reason = f"{type(_prem_err).__name__}: {_prem_err}"

@@ -579,6 +579,8 @@ weights = [4.5, 0.1, 0.1, 0.1, 1.8, 1.8, 0.5, 0.5, 0.2, ...]
 
 <p align="center"><img src="tauri-ui/images/diagram-console-capture.svg" alt="Console to capture card, card to TV and PC" width="640"></p>
 
+**📚 Need facts about your game?** Save its whole wiki on your PC and ask it anything. It is an optional extra: **[how to turn it on](docs/game-knowledge.md)**.
+
 **🏷️ Show it what's on screen:** press 1, 2, 3… to tag a few pictures. Your recording then shows **Ready**. Stuck? Open **💡 Game tips**.
 
 <p align="center"><img src="docs/images/premium-labeling.png" alt="Tag a picture with one key" width="560"></p>

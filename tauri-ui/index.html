@@ -532,6 +532,11 @@
       text-align: left; cursor: pointer;
       transition: background 0.15s, color 0.15s;
     }
+    .settings-rail-btn[hidden], [data-settings-pane="knowledge"] [hidden] { display: none !important; }
+    .kn-list { list-style: none; margin: 12px 0 0; padding: 0; }
+    .kn-hit { padding: 10px 0; border-top: 1px solid rgba(255,255,255,0.08); font-size: 13px; line-height: 1.5; }
+    .kn-hit p { margin: 4px 0; color: var(--text-dim); white-space: pre-line; overflow-wrap: anywhere; }
+    #kn-ask { margin-top: 10px; }
     .settings-rail-btn:hover { background: rgba(255,255,255,0.04); color: var(--text-main); }
     .settings-rail-btn.active {
       background: linear-gradient(90deg, rgba(187,134,252,0.16), rgba(187,134,252,0.04));
@@ -3125,6 +3130,10 @@
             <button class="settings-rail-btn" data-settings-tab="recordings" role="tab">
               <span class="rail-icon">💾</span> Recordings
             </button>
+            <!-- optional: shown only when WebClone is on this PC (js/knowledge.js) -->
+            <button class="settings-rail-btn" data-settings-tab="knowledge" role="tab" hidden>
+              <span class="rail-icon">📚</span> Game knowledge
+            </button>
 
             <div class="settings-rail-divider"></div>
             <div class="settings-rail-section">Status</div>
@@ -3242,6 +3251,43 @@
                   <li>Drive not plugged in? New recordings go to this PC, and the app tells you.</li>
                   <li>To train with a recording on the drive, plug the drive in first.</li>
                   <li>It works for the <b>Teach</b> tab and for <b>Premium AutoTeach</b>. One AI trains on recordings from one place.</li>
+                </ul>
+              </details>
+            </section>
+
+            <!-- GAME KNOWLEDGE (optional, WebClone) =================== -->
+            <section class="settings-section" data-settings-pane="knowledge" aria-labelledby="kn-title">
+              <h3 id="kn-title">Game knowledge</h3>
+              <p class="cap-intro">Save your game's wiki on this PC. Then ask it anything, even without internet.</p>
+              <div class="cap-card">
+                <label class="form-label" for="kn-game">Your game</label>
+                <div class="cap-row">
+                  <input class="form-input" id="kn-game" type="text" maxlength="120" placeholder="Genshin Impact" autocomplete="off">
+                  <button type="button" class="btn btn--primary" id="kn-build">⬇ Save this wiki</button>
+                  <button type="button" class="btn btn-secondary" id="kn-stop" hidden>■ Stop</button>
+                </div>
+                <div class="cap-status" role="status" aria-live="polite">
+                  <span class="cap-chip" id="kn-chip" data-state="idle">Empty</span>
+                  <span id="kn-text">No wiki saved yet.</span>
+                </div>
+              </div>
+              <div class="cap-card" id="kn-ask-card" hidden>
+                <label class="form-label" for="kn-wiki">Ask the wiki</label>
+                <div class="cap-row"><select class="form-select" id="kn-wiki"></select>
+                  <button type="button" class="btn btn-secondary" id="kn-ideas" title="Six things every first bot needs to know">💡 Help me plan my AI</button></div>
+                <form class="cap-row" id="kn-ask">
+                  <input class="form-input" id="kn-question" type="text" maxlength="200" placeholder="Where do Windwheel Asters grow?" aria-label="Your question" autocomplete="off">
+                  <button type="submit" class="btn btn--primary">Ask</button>
+                </form>
+                <div id="kn-found" aria-live="polite"></div>
+                <p class="cap-hint" id="kn-licence"></p>
+              </div>
+              <details class="cap-help">
+                <summary>What happens on my PC?</summary>
+                <ul>
+                  <li>A big wiki can take minutes and a few hundred MB. Some wikis only allow about one page a second.</li>
+                  <li>The answers are the wiki's own words. No AI makes them up, and your questions stay on this PC.</li>
+                  <li>People wrote these pages. Name the wiki when you share something from it, and check its licence before you sell anything.</li>
                 </ul>
               </details>
             </section>
@@ -3512,6 +3558,7 @@
       if (tabId === 'runtime')      populateRuntimeTab();
       if (tabId === 'capture' && window.captureSettings) window.captureSettings.open();
       if (tabId === 'recordings' && window.recordingsSettings) window.recordingsSettings.open();
+      if (tabId === 'knowledge' && window.gameKnowledge) window.gameKnowledge.open();
       if (tabId === 'ai-teacher' && window.teacherSettings) window.teacherSettings.open();
       if (tabId === 'system-tools') ensureDiagnosisIdle();
     }
@@ -3928,6 +3975,7 @@
   <script src="./js/premium.js"></script>
   <script src="./js/capture-settings.js"></script>
   <script src="./js/recordings-settings.js"></script>
+  <script src="./js/knowledge.js"></script>
   <script src="./js/labeling.js"></script>
   <script src="./js/store.js"></script>
   <script src="./js/store-meta.js"></script>
