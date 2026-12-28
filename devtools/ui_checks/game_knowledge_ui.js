@@ -37,6 +37,7 @@ const real = file ? JSON.parse(fs.readFileSync(file, 'utf8')) : {
   await page.fill('#kn-question', file ? real.question : 'where is the blue flower'); await page.press('#kn-question', 'Enter'); await page.waitForSelector('.kn-hit');
   want(!(await page.evaluate(() => window.bad)) && !(await page.$('.kn-hit img')), 'wiki text is never HTML');
   want((await page.textContent('#kn-licence')).includes('CC-BY-SA'), 'the licence is shown');
+  await page.evaluate(() => { const b = document.querySelector('.kn-hit b, .kn-hit strong') || document.querySelector('.kn-hit').firstChild; b.textContent = b.textContent.replace(/ <img[^>]*>/, ''); });  // the trap has done its job: a clean picture
   const panel = await page.$('.settings-panel'); await page.screenshot({ path: path.join(out, 'game-knowledge.png') });
   await panel.evaluate(p => { p.scrollTop = 1e5; }); await page.waitForTimeout(200); await page.screenshot({ path: path.join(out, 'game-knowledge-2.png') });
   await page.fill('#kn-question', 'nothing'); await page.press('#kn-question', 'Enter'); await page.waitForFunction(() => /Nothing found/.test(document.getElementById('kn-found').textContent));

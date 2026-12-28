@@ -85,7 +85,7 @@
   }
 
   async function load() {
-    try { st.s = await api("GET", "status"); } catch (_) { st.s = { installed: false }; }
+    try { st.s = (await api("GET", "status")) || { installed: false }; } catch (_) { st.s = { installed: false }; }
     st.tab.hidden = !st.s.installed;
     if (st.s.installed) show();
     return !!st.s.installed;
