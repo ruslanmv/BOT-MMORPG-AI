@@ -1,6 +1,6 @@
 """The walking screen, today's score against the icons' own strokes, on saved pictures. Prints numbers only; reads the PC's own pictures and writes nothing.
 
-    python devtools/walking_eyes/check.py --learn WALKING_FOLDER --yes STANDING_OR_WALKING_FOLDER --no CLIMBING_FOLDER [--no SWIMMING] [--no MENU]
+    python devtools/walking_eyes/icon_check.py --learn WALKING_FOLDER --yes STANDING_OR_WALKING_FOLDER --no CLIMBING_FOLDER [--no SWIMMING] [--no MENU]
 
 Folders of pictures somebody LOOKED at, any size (1920x1080 is better than the 640 ones), or the explorer's not_walking_NNNN_corner.png. --learn: 5 to 12 pictures on which she surely walks, of the same character, at different places.
 """

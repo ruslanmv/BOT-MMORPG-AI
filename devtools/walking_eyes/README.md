@@ -4,7 +4,7 @@
 dark rock, the icons were there. The corner is compared in grey as a whole, with the land that shines through. How often that happens is being counted on the PC's `not_walking_*.jpg`.
 
 - `icons.py`: only the white strokes that are there on most of the learned walking pictures; the score is how many of them are there now, chance taken off.
-- `check.py`: both scores for folders of pictures somebody looked at; prints numbers only, sends and writes nothing.
+- `icon_check.py`: both scores for folders of pictures somebody looked at; prints numbers only, sends and writes nothing.
 - `made_up.py`: made-up icons over real textures, to see that the scripts work. **No proof**: icons drawn by us. There: without icons never over 0.00 (160 pictures); with icons in very bright land from 0.45, greyed from 0.16.
 
 ## The rule, written before any real picture was measured
