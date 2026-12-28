@@ -220,6 +220,22 @@ Times are UTC. New squares per minute; "climbs" = left a rock (or water, or a fa
 | 23:55 | **89** | 17.8 | 7 | 6 % | 92 % | full 5 minutes, from the statue at Windrise |
 | 00:01 | 9 | 3.5 | 17 | 16 % | 92 % | hit, no free way, **teleported away with the enemy near** |
 | 00:04 | 15 | 15.8 | 0 | 8 % | 86 % | hit, walked away in 24 s |
+| 00:07 | 63 | 12.6 | 11 | 9 % | 75 % | full 5 minutes |
+| 00:12 | 32 | 6.4 | 13 | 9 % | 74 % | full 5 minutes, same area |
+| 00:18 | 25 | 5.0 | 13 | 12 % | 74 % | full 5 minutes, same area |
+| 00:23 | 37 | 7.4 | 11 | 12 % | 74 % | full 5 minutes, same area |
+| 00:29 | 40 | 8.0 | 7 | 13 % | 74 % | full 5 minutes, same area |
+| 00:34 | 9 | 2.3 | 8 | 11 % | 73 % | nothing new for 90 s: teleported to a new area |
+| 00:39 | 71 | 17.2 | 7 | 8 % | 73 % | turned away from bars 7 times; the map pin was no waypoint |
+| 00:48 | 0 | 0.0 | 6 | 32 % | 99 % | among rocks; the same wrong pin |
+| 00:51 | 71 | 14.2 | 9 | 6 % | 99 % | full 5 minutes |
+| 00:57 | 70 | 14.0 | 7 | 8 % | 99 % | full 5 minutes |
+| 01:03 | 14 | 3.3 | 16 | 15 % | 93 % | jump at 150 s failed on the pin; hit, teleported away |
+| 01:08 | 40 | 8.0 | 13 | 10 % | 88 % | full 5 minutes |
+| 01:13 | 31 | 6.1 | 13 | 12 % | 88 % | full 5 minutes |
+| 01:19 | 50 | 10.0 | 10 | 11 % | 88 % | full 5 minutes, turned away from bars 17 times |
+| 01:26 | 27 | 8.0 | 4 | 12 % | 83 % | followed for 26 s; no new quiet place to jump to, 73 % left |
+| 01:31 | 0 | - | 0 | - | 60 % | attacked while healing, another character on the field: the loop ended itself |
 
 What each failure changed the same night (branch `fix/teleport-out-of-rocks`, `host.py` untouched, so no new question from Windows):
 
@@ -230,3 +246,10 @@ What each failure changed the same night (branch `fix/teleport-out-of-rocks`, `h
 - Calling a fallen healer opens "Use revival item": without a health bar after the call not one more key is pressed.
 - 17 climbs in 2.6 minutes: six climbs within 90 seconds mean another place.
 - The Statue of the Seven revives and heals everybody: the safest place to start again.
+- A bar in sight now means another way, before anybody notices her (`--room 1`; the rule passed in `devtools/chase`).
+- Fewer than 20 new squares in 150 s: the area is used up, jump on. It fired at exactly 150 s in the 01:03 run, but the pin was wrong and nothing tried again.
+- So: a pin that opens something else or is not quiet is remembered (`area.json`) and a failed jump is tried again after a minute.
+- Fleeing needs no new ground: the jump goes first to a quiet place she already knows.
+- A stopped heal left the healer on the field: the game takes no second switch within about a second, so key 1 is pressed twice.
+- Off a rock first back the way she came (passed on 30 new pretend worlds, 28 % fewer climbs); live numbers are still too few.
+- Remembering rocks in a wider circle did **not** help (40 new pretend worlds): left out.
