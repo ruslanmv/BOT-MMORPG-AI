@@ -732,6 +732,19 @@ def _sideways(w):
     return sum(k != "w" for k in keys) / len(keys)
 
 
+def test_held_way_updates_keys_on_first_picture_after_the_turn(tmp_path, monkeypatch):
+    # East is D before a right turn, then W even while the planner holds east.
+    monkeypatch.setattr(de.ex, "choose", lambda *a, **k: (1, 90))
+    w, s = _run(tmp_path, 1, 5)
+    drives = [k for act, k in w.sent if act == "drive" and k.get("keys")]
+    first = next(i for i, d in enumerate(drives) if d.get("turn"))
+    assert drives[first]["keys"] == "d"
+    assert drives[first + 1]["keys"] == "w"
+    assert all(d["keys"] == "w" for d in drives[first + 1 :])
+    assert s["camera"]["non_w_share"] == round(_sideways(w), 3)
+    assert not w.held
+
+
 def test_the_camera_follows_the_way_and_the_keys_stay_down(tmp_path):
     """The owner, 2026-12-27: walking sideways, the character does not see where it goes."""
     w, s = _run(tmp_path, 1, 40)

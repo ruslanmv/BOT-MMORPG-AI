@@ -159,6 +159,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     # an earlier run found hardly anything new here: jump at once, not after another 150 s (once per run)
     # used up, or only a stop on the way to a waypoint further away: the run begins with a jump
     known_used_up = areas is not None and (areas.area in areas.done or areas.on_the_way)
+    # Practice comparison only. No live CLI or connector enables this trial.
+    early_roads, hints = getattr(a, "early_roads", False), 0
     # road mode: boxed in with a road on the minimap, follow the road out (2026-12-27)
     road = {
         "on": False,
@@ -183,6 +185,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     )  # trouble seen on the last look; looks in a row without a place; steps back so far
     last_think, last_log, why_stop = -1e9, 0.0, "time is up"
     forward = not getattr(a, "still_camera", False)
+    non_w = 0
     key_cam = ex.heading(cal.crop(full))
     view, corrected = memory.View(), 0
     restarts, turned_at, drive_ms = 0, -1e9, []
@@ -809,6 +812,22 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     if not trust_eyes:
                         doubt = []
                     opinions["used"] += len(doubt)
+                hint = None
+                if (
+                    early_roads
+                    and not boxed_in
+                    and not way_out.active
+                    and not looping
+                    and not seen["stuck"]
+                    and not wet
+                    and not s.enemies
+                    and mode == sv.EXPLORE
+                    and now >= road["pause"]
+                ):
+                    hint = ex.early_road(
+                        crop, pos, history + visited, road["failed"] + given_up, way
+                    )
+                    hints += hint is not None
                 best = ex.choose(
                     crop,
                     pos,
@@ -820,6 +839,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     walls,
                     boxed=boxed_in or way_out.active,
                     doubt=doubt,
+                    road_hint=hint,
                     room=(lambda ways: room.keep(now, pos, ways)) if room else None,
                 )
                 if best is None:
@@ -831,34 +851,34 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 keys = keys_for(way, cam)
                 if seen["stuck"]:
                     walk.reset()
-            # The camera follows the way (owner, 2026-12-27), once the way has been kept for a moment. The keys come from the
-            # camera as it is read now, so a turn that did not happen (an old helper) only means walking sideways as before.
+            # Hold the compass direction, never the keys from before a turn.
+            # On the first turn we cannot know if the helper supports it.
+            # Recompute on the very next look, even during KEEP_WAY_S.
             more = {}
             if way != kept:
                 kept, kept_since = way, now
             if forward and now > kept_since:  # the way stood on two looks in a row
                 cam = (read + compass.fix()) % 360
+                keys = keys_for(way, cam)
                 if turn := turn_for(way, cam):
-                    more, anchor = (
-                        {"turn": turn},
-                        None,
-                    )  # no straight piece to learn from
+                    more = {"turn": turn}
                     # it turns quickly: at once the keys for the view after the turn, if this helper can turn at all
                     after = turn / COUNTS_PER_DEGREE if turned_ok else 0
                     keys = keys_for(way, cam + after)
-                    turned_at = now
                     turns += 1
-                    walk.reset()  # a turning picture says nothing about a wall
             t_drive = clock()
             r = send("drive", keys=keys, seconds=DRIVE_S, why=f"explore: walk {way} degrees", **more)  # fmt: skip
             drive_ms.append((clock() - t_drive) * 1000)
-            if r.get("turned"):
-                view.turned(r["turned"] / COUNTS_PER_DEGREE)
-            turned_ok += bool(r.get("turned"))
-            sideways += abs((way - read - compass.fix() + 180) % 360 - 180) > 45
             if not r.get("ok"):
                 why_stop = f"the helper refused: {r.get('error')}"
                 break
+            if r.get("turned"):
+                view.turned(r["turned"] / COUNTS_PER_DEGREE)
+                turned_ok += 1
+                turned_at, anchor = now, None
+                walk.reset()  # only an actual turn interrupts wall evidence
+            non_w += keys != "w"
+            sideways += abs((way - read - compass.fix() + 180) % 360 - 180) > 45
             ms.append((clock() - t0) * 1000)
             if now - last_log >= 1.0:
                 last_log = now
@@ -909,6 +929,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
         if turns
         else None,  # False: restart the helper once
         "looks_sideways": round(sideways / max(1, len(ms)), 2),
+        "non_w_share": round(non_w / max(1, len(ms)), 3),
     }
     if left_alone:
         s["walked_away"] = left_alone
@@ -922,6 +943,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
         "given_up": len(way_out.failed),
     }
     s["roads"] = {"taken": road["taken"], "given_up": len(road["failed"])}
+    if early_roads:
+        s["roads"]["hints"] = hints
     s["new_squares_this_run"] = len(cov.cells) - start_cells
     s["new_squares_per_minute"] = round(
         s["new_squares_this_run"] / max(s["minutes"], 1e-6), 1

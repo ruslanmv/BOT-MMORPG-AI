@@ -1,6 +1,6 @@
 {
  "schema": "game-scout.v2",
- "built": "2026-12-27T20:35Z",
+ "built": "2026-12-28T06:40Z",
  "counters": {
   "total_games": 100,
   "available_models": 24,
@@ -39,18 +39,6 @@
  ],
  "active": [],
  "history": [
-  {
-   "time": "2026-12-20T23:38Z",
-   "game_id": "openarena",
-   "event": "start",
-   "text": "Model factory: which arena (map) screen model"
-  },
-  {
-   "time": "2026-12-21T00:00Z",
-   "game_id": "openarena",
-   "event": "done",
-   "text": "Published autoteach-openarena-arena (test world): 66% on 5 new matches, macro-F1 0.66"
-  },
   {
    "time": "2026-12-21T01:41Z",
    "game_id": "xonotic",
@@ -218,6 +206,18 @@
    "game_id": "genshin-impact",
    "event": "done",
    "text": "Added a private health reader comparison and synthetic checks at the stop and heal thresholds"
+  },
+  {
+   "time": "2026-12-28T06:35Z",
+   "game_id": "genshin-impact",
+   "event": "start",
+   "text": "Compare early road guidance and verify camera-relative movement in practice worlds"
+  },
+  {
+   "time": "2026-12-28T06:40Z",
+   "game_id": "genshin-impact",
+   "event": "done",
+   "text": "Verified the turn correction on eight practice maps. Early road hints found 76 cells against 77 and remain in practice."
   }
  ],
  "games": [
@@ -8787,8 +8787,8 @@
     "stage": "PLANNED",
     "current_task": null,
     "active_job": null,
-    "last_activity": "2026-12-27T20:35Z",
-    "latest_milestone": "Added a private health reader comparison and synthetic checks at the stop and heal thresholds",
+    "last_activity": "2026-12-28T06:40Z",
+    "latest_milestone": "Verified the turn correction on eight practice maps. Early road hints found 76 cells against 77 and remain in practice.",
     "next_action": "terms forbid automation: record/describe only",
     "blockers": []
    },

@@ -290,6 +290,18 @@
    "game_id": "genshin-impact",
    "event": "done",
    "text": "Added a private health reader comparison and synthetic checks at the stop and heal thresholds"
+  },
+  {
+   "time": "2026-12-28T06:35Z",
+   "game_id": "genshin-impact",
+   "event": "start",
+   "text": "Compare early road guidance and verify camera-relative movement in practice worlds"
+  },
+  {
+   "time": "2026-12-28T06:40Z",
+   "game_id": "genshin-impact",
+   "event": "done",
+   "text": "Verified the turn correction on eight practice maps. Early road hints found 76 cells against 77 and remain in practice."
   }
  ]
 }
