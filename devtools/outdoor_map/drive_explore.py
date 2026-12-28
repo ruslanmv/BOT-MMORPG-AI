@@ -961,7 +961,12 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     if left_alone:
         s["walked_away"] = left_alone
     if eyes:
-        s["way_eyes"] = opinions | {"only_watching": not trust_eyes}
+        s["way_eyes"] = opinions | {
+            "only_watching": not trust_eyes,
+            "closed_share": round(
+                opinions["closed"] / max(1, 3 * opinions["asked"]), 2
+            ),  # of the 3 ways in each picture  # fmt: skip
+        }
     if looks:
         s["chest_looks"] = looks.close()
     s["routes_out"] = {
@@ -990,8 +995,11 @@ def way_eyes(weights: str, passed: Path = HERE.parents[1] / ".dev-data" / "outdo
     import hashlib
 
     sys.path.append(str(HERE.parent / "outdoor_obstacles"))
+    import torch
     from advice import Advice
 
+    # small networks get slower with many threads: 128 ms on the PC's 24 (2026-12-28), 15 ms on 1 to 4 here
+    torch.set_num_threads(min(4, torch.get_num_threads()))
     eyes = Advice(weights)
     try:
         ok = json.loads(passed.read_text())
