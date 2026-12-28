@@ -245,7 +245,21 @@ def heal(slot: int, back: int) -> None:
 HIGH = 0.33  # an enemy whose bar is this high on the screen stands above her (a watchtower, a rock): out of a sword's reach
 
 
-def fight(tmp, cal, bar, lvl, back, log, combo=None, ranged=0) -> dict:
+GROUP_BELOW = 15  # a group of up to GROUP_MAX enemies is fought when every read level is at least this far below the fighter
+GROUP_MAX = 4
+SHIELD = 3  # Noelle's skill (a shield that stays with the team) before a group
+
+
+def break_free(why: str) -> None:
+    """Frozen, knocked down or hit hard: press jump quickly (breaks ice faster, harmless otherwise), then dash aside
+    (the owner: don't stay frozen doing nothing)."""
+    for _ in range(6):
+        host.send("key", name="space", why=f"hunt: break free ({why})")
+        time.sleep(0.12)
+    host.send("hold", keys=["a", "shift"], seconds=0.35, why="hunt: dodge aside")
+
+
+def fight(tmp, cal, bar, lvl, back, log, combo=None, ranged=0, many=1, limit=2) -> dict:
     t0, full = time.time(), shot(tmp)
     hp0 = e.health(full, cal)
     best, last_drop, why = bar[2] - bar[0], time.time(), "won"
@@ -257,8 +271,15 @@ def fight(tmp, cal, bar, lvl, back, log, combo=None, ranged=0) -> dict:
             why=f"hunt: a level {lvl} enemy up high: the ranged character",
         )
         time.sleep(1.0)
+    if (
+        many >= 3 and not high and SHIELD
+    ):  # a group: Noelle's shield first, then the fighter again
+        for k, w in ((str(SHIELD), 1.0), ("e", 0.8), (str(back), 0.8)):
+            host.send("key", name=k, why="hunt: Noelle's shield before a group")
+            time.sleep(w)
     if combo is None:
         host.send("key", name="e", why=f"hunt: skill on a level {lvl} enemy")
+    hp_last = hp0
     while True:
         bx = (bar[0] + bar[2]) / 2 * 1280
         host.send(
@@ -298,10 +319,13 @@ def fight(tmp, cal, bar, lvl, back, log, combo=None, ranged=0) -> dict:
         full = shot(tmp)
         hp = e.health(full, cal)
         bars = healthbar.find(cv2.resize(full, (1280, 720)))
+        if hp is not None and hp_last is not None and hp < hp_last - 0.04:
+            break_free("health went down")  # frozen or hit: never stand still
+        hp_last = hp if hp is not None else hp_last
         if hp is not None and hp < 0.5:
             why = "left: health below half"
-        elif len(bars) > 2:
-            why = "left: more than two enemies"
+        elif len(bars) > limit:
+            why = f"left: more than {limit} enemies"
         elif not bars:
             why = "won"
         elif time.time() - last_drop > 25:
@@ -431,9 +455,20 @@ def main(argv=None) -> int:
         seen["looks"] += 1
         bars = healthbar.find(cv2.resize(full, (1280, 720)))
         seen["bars"] += len(bars)
-        if 0 < len(bars) <= 2:
-            for b in bars:
-                lvl = level(full, b)
+        many, limit = len(bars), 2
+        if 0 < len(bars) <= GROUP_MAX:
+            read = [(b, level(full, b)) for b in bars]
+            lvls = [x for _, x in read if x is not None]
+            # a group of weak enemies is fought too (the owner: improve fighting); every level must be read and low
+            if len(bars) > 2 and not (
+                len(lvls) == len(bars) and max(lvls) <= a.max_level + 5 - GROUP_BELOW
+            ):
+                read = []
+            else:
+                limit = GROUP_MAX if len(bars) > 2 else 2
+            for b, lvl in sorted(
+                read, key=lambda r: -(r[0][2] - r[0][0])
+            ):  # the nearest (biggest bar) first
                 if lvl is None:
                     seen["unread"] += 1
                     closer = closer or b  # too far to read: go nearer and read it again
@@ -527,7 +562,18 @@ def main(argv=None) -> int:
         if target:
             seen["fights"] += 1
             mark_row = 0
-            row = fight(tmp, cal, target[0], target[1], a.fighter, log, combo, a.ranged)
+            row = fight(
+                tmp,
+                cal,
+                target[0],
+                target[1],
+                a.fighter,
+                log,
+                combo,
+                a.ranged,
+                many,
+                limit,
+            )
             if row["end"] == "won" and press:
                 loot(tmp, kinds, press, seen)
     print(json.dumps(seen), flush=True)
