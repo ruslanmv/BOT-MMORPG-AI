@@ -438,7 +438,7 @@ def fight(tmp, cal, bar, lvl, back, log, combo=None, ranged=0, many=1, limit=2) 
     if high:
         why += " (ranged, up high)"
         act("key", name=str(back), why="hunt: the fighter in front again")
-    row = {"level": lvl, "health_before": hp0, "health_after": e.health(shot(tmp), cal), "seconds": round(time.time() - t0, 1), "end": why, "hit_seen": hit}  # fmt: skip
+    row = {"at": time.time(), "level": lvl, "health_before": hp0, "health_after": e.health(shot(tmp), cal), "seconds": round(time.time() - t0, 1), "end": why, "hit_seen": hit}  # fmt: skip
     with log.open("a") as f:
         f.write(json.dumps(row) + "\n")
     print(json.dumps(row), flush=True)
