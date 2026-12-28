@@ -27,6 +27,9 @@ Of the seven false finds looked at, five were real drops of 1 to 6 metres over s
 Why another one: in the videos somebody looks at every find, so a false one costs a glance, but a missed fall is a lesson lost. This is looser than the first rule and says nothing about live use.
 Limit: the one that finds most with at most 2 false finds in 5 minutes on the choosing worlds. **Test worlds 67101-67112, once: at least 85 % found, at most 3 false finds in 5 minutes.** Afterwards these worlds are used up for the strict rule too.
 
+**Played once, 2026-12-28: passed.** 96.6 % of 145 falls found (85 asked), 1.32 false finds in 5 minutes (3 allowed), noticed 0.5 s after the start ([numbers](../../docs/falls-results/test-videos.json)). By the strict rule it would have failed on the false finds (1 allowed): still nothing for a glider.
+Luanti only: how good it is on the game's videos is counted by looking at every find, and at twenty pieces of a minute without one. Weights: `python devtools/backup_models.py restore 8ed6d221055e13e0 .dev-data/falls`.
+
 ## On the PC, in this order (after the test has passed and BOT has queued it)
 1. `videos.py find` (hours of video: in small steps first, watching the temperatures), 2. `videos.py sheet`, look, `videos.py mark ... edge 3 7`, until none is left, 3. `videos.py count`: how she falls, and how often after letting go of a rock,
 4. `lessons.py make`, `sheet`, `drop`: pictures before real edges, 5. `lessons.py check --weights <Luanti cliff eyes>`: do they see the real edges at all? Numbers only.
