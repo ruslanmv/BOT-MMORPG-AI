@@ -96,6 +96,10 @@ class CaptureSelectBody(BaseModel):
     name: str = ""
 
 
+class RecordDriveBody(BaseModel):
+    drive: Optional[str] = None  # an id from the list; None: this PC, as always
+
+
 class CaptureTestBody(BaseModel):
     device_index: int
 
@@ -318,6 +322,31 @@ def make_router(
             )
         except (CaptureError, OSError) as e:
             raise HTTPException(status_code=409, detail=f"{e}. {cd.TIPS['busy']}") from e  # fmt: skip
+
+    # ---- where recordings go: this PC, or a drive picked in Settings ----
+    @router.get("/recordings/drive")
+    async def recordings_drive(x_auth_token: Optional[str] = Header(default=None)):
+        _auth(x_auth_token, expected_token)
+        import asyncio
+
+        from ..platform_bridge import record_drive as rd
+
+        found = await asyncio.to_thread(rd.drives)
+        return {**await asyncio.to_thread(rd.status, _data_root()), "drives": found}
+
+    @router.post("/recordings/drive")
+    async def recordings_drive_select(
+        body: RecordDriveBody, x_auth_token: Optional[str] = Header(default=None)
+    ):
+        _auth(x_auth_token, expected_token)
+        import asyncio
+
+        from ..platform_bridge import record_drive as rd
+
+        try:
+            return await asyncio.to_thread(rd.select, _data_root(), body.drive)
+        except (ValueError, OSError) as e:
+            raise HTTPException(status_code=422, detail=str(e)) from e
 
     # ---- labeling: collect frames, label a held-out test set by hand ----
     from . import labeling as lab

@@ -560,6 +560,47 @@ fn probe_writable(dir: &Path) -> bool {
     ok
 }
 
+/// The folders on drives picked in Settings for recordings (record_drive.py writes the file), when plugged in.
+fn recording_drive_folders(local_root: &Path) -> Vec<PathBuf> {
+    let file = local_root.join("premium").join("recordings_drive.json");
+    let v: Value = fs::read_to_string(file).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or(Value::Null);
+    v["known"].as_array().map(|rows| {
+        rows.iter().filter_map(|r| {
+            let folder = PathBuf::from(r["folder"].as_str()?);
+            let mark: Value = serde_json::from_str(&fs::read_to_string(folder.join(".botmmo-recordings.json")).ok()?).ok()?;
+            if r["mark"].is_string() && mark["id"] == r["mark"] { Some(folder) } else { None }
+        }).collect()
+    }).unwrap_or_default()
+}
+
+/// One recording: in the data folder as always, else on a drive picked in Settings. Missing everywhere: the usual path.
+fn find_dataset_dir(local_root: &Path, gid: &str, name: &str) -> PathBuf {
+    let usual = local_root.join("datasets").join(gid).join(name);
+    if usual.exists() || name.is_empty() {
+        return usual;
+    }
+    recording_drive_folders(local_root).into_iter()
+        .map(|f| f.join("datasets").join(gid).join(name))
+        .find(|p| p.is_dir())
+        .unwrap_or(usual)
+}
+
+/// Where the next recording goes: the drive picked in Settings when it is there and has room, else the data folder.
+/// The second value says why it is not the drive although one was picked.
+async fn recording_root(inner: &Arc<AppStateInner>, local_root: &Path) -> (PathBuf, String) {
+    if !local_root.join("premium").join("recordings_drive.json").exists() {
+        return (local_root.to_path_buf(), String::new());
+    }
+    let s = api_get_with(inner, "/premium/recordings/drive").await.unwrap_or(Value::Null);
+    let to = PathBuf::from(s["save_to"].as_str().unwrap_or(""));
+    let why = s["why"].as_str().unwrap_or("").to_string();
+    if s["on_drive"] == Value::Bool(true) && recording_drive_folders(local_root).contains(&to) {
+        (to, why)
+    } else {
+        (local_root.to_path_buf(), why)
+    }
+}
+
 /// Phase 17: enriched writability check. Distinguishes the four
 /// states a probe can land in so install_health rows can give a
 /// precise remediation instead of a generic "cannot write to ...".
@@ -4483,7 +4524,11 @@ async fn start_recording(
     // #60). Pin the output to the same path the preflight already
     // reserves at src-tauri/src/main.rs:4863 so the recording, the
     // session bookkeeping, and the dataset listing all agree.
-    let dataset_out = local_data_root(&app)
+    let (record_root, drive_note) = recording_root(&inner, &local_data_root(&app)).await;
+    if !drive_note.is_empty() {
+        let _ = window.emit::<String>("terminal_update", format!("[Recording] {}", drive_note));
+    }
+    let dataset_out = record_root
         .join("datasets")
         .join(&gid)
         .join(&name);
@@ -4525,7 +4570,7 @@ async fn start_training(
     let did = dataset_id.unwrap_or_default();
     let a = arch.unwrap_or_else(|| "custom".to_string());
     let local_root = local_data_root(&app);
-    let data_dir = local_root.join("datasets").join(&gid).join(did.trim());
+    let data_dir = find_dataset_dir(&local_root, &gid, did.trim());
     let out_dir = local_root.join("trained_models").join(&gid).join(mname.trim());
     let data_dir_s = data_dir.display().to_string();
     let out_dir_s = out_dir.display().to_string();
@@ -5108,6 +5153,8 @@ fn premium_route_allowed(method: &str, path: &str) -> bool {
         // Capture card chosen in Settings.
         ("GET", ["capture", "devices"]) | ("GET", ["capture", "selected"]) => true,
         ("POST", ["capture", "select"]) | ("POST", ["capture", "test"]) | ("POST", ["capture", "screenshot"]) => true,
+        // Where recordings go: this PC or a drive from the list the sidecar found (never a free path).
+        ("GET", ["recordings", "drive"]) | ("POST", ["recordings", "drive"]) => true,
         // Labeling: collect frames, label a held-out test set by hand.
         ("GET", ["label", "presets"]) | ("GET", ["label", "datasets"]) => true,
         ("POST", ["label", "collect"]) | ("GET", ["label", "collect"]) | ("POST", ["label", "stop"]) => true,
@@ -5787,7 +5834,7 @@ async fn preflight_action(
                     final_name
                 ));
             } else {
-                let target = datasets_dir.join(&gid).join(&final_name);
+                let target = find_dataset_dir(&local_root, &gid, &final_name);
                 if target.exists() {
                     reasons.push(format!(
                         "Dataset '{}' already exists for {}. Pick a new name or delete the old one.",
@@ -5843,7 +5890,7 @@ async fn preflight_action(
             if did.trim().is_empty() {
                 reasons.push("No dataset selected. Pick one in the Train tab.".to_string());
             } else {
-                let dataset_path = datasets_dir.join(&gid).join(did.trim());
+                let dataset_path = find_dataset_dir(&local_root, &gid, did.trim());
                 if !dataset_path.exists() {
                     reasons.push(format!(
                         "Dataset '{}' for {} not found at {}. Re-record it or pick another from the Train tab.",
@@ -7609,12 +7656,35 @@ mod tests {
         assert!(!is_plain_model_name("x/../y?key=1") && !is_plain_model_name(""));
     }
 
+    #[test]
+    fn test_a_recording_is_found_on_the_picked_drive_and_never_on_another_one() {
+        let base = std::env::temp_dir().join(format!("botmmo-drive-{}", std::process::id()));
+        let (pc, drive) = (base.join("pc"), base.join("drive"));
+        fs::create_dir_all(pc.join("premium")).unwrap();
+        fs::create_dir_all(drive.join("datasets").join("g").join("walk")).unwrap();
+        let usual = pc.join("datasets").join("g").join("walk");
+        assert_eq!(find_dataset_dir(&pc, "g", "walk"), usual); // nothing picked: as before
+        let cfg = json!({"known": [{"folder": drive.to_str().unwrap(), "mark": "m1"}]});
+        fs::write(pc.join("premium").join("recordings_drive.json"), cfg.to_string()).unwrap();
+        assert_eq!(find_dataset_dir(&pc, "g", "walk"), usual); // no mark: not our drive
+        fs::write(drive.join(".botmmo-recordings.json"), r#"{"id":"m1"}"#).unwrap();
+        assert_eq!(find_dataset_dir(&pc, "g", "walk"), drive.join("datasets").join("g").join("walk"));
+        fs::write(drive.join(".botmmo-recordings.json"), r#"{"id":"other"}"#).unwrap();
+        assert_eq!(find_dataset_dir(&pc, "g", "walk"), usual);
+        fs::create_dir_all(&usual).unwrap();
+        fs::write(drive.join(".botmmo-recordings.json"), r#"{"id":"m1"}"#).unwrap();
+        assert_eq!(find_dataset_dir(&pc, "g", "walk"), usual); // on both: this PC first
+        let _ = fs::remove_dir_all(&base);
+    }
+
     // --- premium_route_allowed ---
 
     #[test]
     fn test_premium_routes_allowlisted() {
         assert!(premium_route_allowed("GET", "/premium/status"));
         assert!(premium_route_allowed("GET", "/premium/catalog"));
+        assert!(premium_route_allowed("POST", "/premium/recordings/drive"));
+        assert!(!premium_route_allowed("DELETE", "/premium/recordings/drive"));
         assert!(premium_route_allowed("POST", "/premium/plan"));
         assert!(premium_route_allowed("POST", "/premium/jobs"));
         assert!(premium_route_allowed("GET", "/premium/jobs/job_abc123"));
