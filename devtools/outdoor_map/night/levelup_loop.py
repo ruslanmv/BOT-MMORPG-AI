@@ -206,7 +206,12 @@ if A.new_place:  # the area is cleared (Windrise): a waypoint she has not used, 
         host.send("screenshot", out=".dev-data/genshin_map/night.png", width=1920)
         return cv2.imread(".dev-data/genshin_map/night.png")
 
-    _r = tpm.go(host.send, _shot, ICONS, tpm.Areas(".dev-data/game_sessions/memory/area.json"), lambda im: _hud.score(im) >= 0.55, time.sleep, safe=QUIET_OK)  # fmt: skip
+    _args = (host.send, _shot, ICONS, tpm.Areas(".dev-data/game_sessions/memory/area.json"), lambda im: _hud.score(im) >= 0.55, time.sleep)  # fmt: skip
+    _r = tpm.go(*_args, safe=QUIET_OK)
+    if not _r.get("ok") and _r.get("walking"):
+        # 2026-12-28: no NEW area near Windrise is on the quiet list (Thousand Winds Temple, Dadaupa Gorge, the Lair are not).
+        # A quiet place she knows, far enough away (Springvale, Dawn Winery, Starfell Lake, Whispering Woods...), is the next best.
+        _r = tpm.go(*_args, safe=QUIET_OK, known=True)
     print("new place:", {k: _r.get(k) for k in ("ok", "why", "walking")}, flush=True)
     post(
         "PC -> bot: levelup round from a new waypoint: "
