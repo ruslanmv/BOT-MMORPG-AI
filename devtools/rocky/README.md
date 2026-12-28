@@ -179,3 +179,17 @@ Straight ahead passes when all hold:
 2. not fewer new squares a run than today;
 3. not more runs that end early than today.
 Practice before: lands 1511-1534.
+
+### Practice (2026-12-28): not enough, the test was not started
+64 lands (1511-1534 new, 1301-1340 from the test above), `docs/rocky-results/straight-ahead-practice.jsonl`:
+
+| a run | today | all three ways | only straight ahead |
+|---|---|---|---|
+| recoveries | 2.11 | 1.00 | 1.67 (straight - today: -1.08 to 0.23) |
+| climbs | 4.70 | 1.09 | 1.92 |
+| new squares | 23.0 | 22.9 | 23.0 |
+
+Straight ahead alone keeps about **40 % of the fewer recoveries** (half is asked) and 77 % of the fewer climbs; no new ground is lost. Lands 1701-1800 stay unused.
+On lands 1301-1340 `ultimate` bdcbbd0 gives the same three averages as the version of the test, today and with eyes: BOT's two additions change nothing there. Lands 1511-1534 are easier: all three ways brought 1.54 -> 1.00 there, and
+2 new squares fewer (24 lands only).
+**What it needs: the sides checked as well.** `outdoor_obstacles/looked_at.py pick --sides` does that with moments where she turned by 45 degrees on the spot. Both checks passed = all three ways may steer.
