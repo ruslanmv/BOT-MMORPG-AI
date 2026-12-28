@@ -15,7 +15,8 @@ In Luanti the true height is known. A **fall** = the ground is lost and she drop
 A pass means that it may be tried on the videos. How good it is there is counted by looking at every find, and at a number of pieces without one.
 
 **Before the test (2026-12-28):** first try with ten pictures a second: on the choosing worlds only 22 % at the allowed number of false finds; at ten a second the ground is too fast to be followed. The recorder and the finder now use
-thirty, all worlds are recorded again with the same seeds. The test worlds of the first recording were never looked at.
+thirty (95 % found, 2 to 3 false finds in 5 minutes: hops of one or two metres, and the camera jumping before a wall), all worlds are recorded again with the same seeds. The test worlds of the first recording were never looked at.
+Then 36 more practice worlds (67025-67060), three nets together, twelve choosing worlds (67019-67024, 67055-67060). **The test is played only if on those at least 92 % are found with at most 0.5 false finds in 5 minutes.**
 
 Everything stays on the PC: only counts leave it.
 

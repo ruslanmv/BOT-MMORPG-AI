@@ -199,11 +199,34 @@ def train(a) -> None:
     torch.save({"state": m.state_dict(), "ahead": a.ahead, "limit": limit, "long": long, "choose": r}, a.out)  # fmt: skip
 
 
+class Together(nn.Module):
+    """Several trained nets, the mean of what they say."""
+
+    def __init__(self, states, ahead: int):
+        super().__init__()
+        self.nets = nn.ModuleList(Net(ahead) for _ in states)
+        for m, state in zip(self.nets, states):
+            m.load_state_dict(state)
+
+    def forward(self, x):
+        return torch.logit(torch.stack([torch.sigmoid(m(x)) for m in self.nets]).mean(0).clamp(1e-6, 1 - 1e-6))  # fmt: skip
+
+
 def load(weights) -> tuple:
     d = torch.load(weights, map_location="cpu", weights_only=True)
-    m = Net(d["ahead"])
-    m.load_state_dict(d["state"])
-    return m.eval(), d
+    return Together(d["states"] if "states" in d else [d["state"]], d["ahead"]).eval(), d  # fmt: skip
+
+
+def join(a) -> None:
+    """Several nets as one, with a limit of its own from the choosing worlds."""
+    parts = [torch.load(w, map_location="cpu", weights_only=True) for w in a.weights]
+    states = [d["state"] for d in parts]
+    m, walks = Together(states, parts[0]["ahead"]), read(a.data, a.choose)
+    ps = [say(m, w[0]) for w in walks]
+    limit, long = limits(walks, ps)
+    r = score(walks, ps, limit, long)
+    print(json.dumps({"limit": round(limit, 2), "long": long, **r}))
+    torch.save({"states": states, "ahead": parts[0]["ahead"], "limit": limit, "long": long, "choose": r}, a.out)  # fmt: skip
 
 
 def test(a) -> None:
@@ -223,7 +246,10 @@ def test(a) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="what", required=True)
-    t, s = sub.add_parser("train"), sub.add_parser("test")
+    t, s, j = (sub.add_parser(name) for name in ("train", "test", "join"))
+    j.add_argument("--weights", nargs="+", required=True)
+    for name in ("--data", "--choose", "--out"):
+        j.add_argument(name, required=True)
     for name in ("--data", "--train", "--choose", "--out"):
         t.add_argument(name, required=True)
     t.add_argument("--epochs", type=int, default=60)
@@ -232,7 +258,7 @@ def main() -> None:
     for name in ("--weights", "--data", "--worlds", "--out"):
         s.add_argument(name, required=True)
     a = ap.parse_args()
-    {"train": train, "test": test}[a.what](a)
+    {"train": train, "test": test, "join": join}[a.what](a)
 
 
 if __name__ == "__main__":
