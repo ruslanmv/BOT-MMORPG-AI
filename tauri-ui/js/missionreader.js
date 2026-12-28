@@ -4,7 +4,7 @@
  */
 (function () {
   "use strict";
-  const st = { mount: null, s: null, window: "", msg: "", online: false, timer: null };
+  const st = { mount: null, s: null, window: "", msg: "", online: false, timer: null, asked: "", hits: null };
   async function api(method, path, payload) {
     const t = window.__TAURI__;
     if (!t || !t.invoke) throw new Error("Desktop runtime not available");
@@ -50,6 +50,19 @@
   }
   const link = (text, tab) => h("button", { type: "button", class: "tp-link", onclick: () => settings(tab) }, text);
 
+  // Optional: what the game's saved wiki says about this goal (Settings → Game knowledge). Nothing shows without it.
+  function wiki(goal) {
+    const k = window.gameKnowledge;
+    if (!goal || !k) return null;
+    if (st.asked !== goal) {
+      st.asked = goal; st.hits = null;
+      k.lookup(goal).then((hits) => { if (st.asked === goal && hits && hits.length) { st.hits = hits; render(); } }).catch(() => {});
+    }
+    if (!st.hits) return null;
+    const box = h("div", {});
+    k.showHits(box, st.hits.slice(0, 2), "");
+    return h("details", { open: st.wikiOpen, ontoggle: (e) => { st.wikiOpen = e.target.open; } }, h("summary", {}, "📚 What the wiki says"), box);
+  }
   function found(s) {
     const any = s.objective || s.mission || (s.said || []).length;
     if (!any && !s.pictures) return null;
@@ -57,6 +70,7 @@
       s.mission ? h("p", { class: "mr-mission" }, s.mission) : null,
       h("p", { class: "mr-goal" }, s.objective ? "🎯 " + s.objective : "🎯 No goal on the screen yet"),
       s.button ? h("p", {}, "🔘 " + s.button) : null,
+      wiki(s.objective),
       (s.said || []).length ? h("div", {}, h("strong", {}, "💬 They said"), h("ul", {}, s.said.slice(-4).map((t) => h("li", {}, t)))) : null,
       (s.done || []).length ? h("details", {}, h("summary", {}, `Earlier goals (${s.done.length})`), h("ul", {}, s.done.map((t) => h("li", {}, t)))) : null,
       h("p", { class: "ms-dim" }, (SCENE[s.scene] ? SCENE[s.scene] + " · " : "") + `${s.pictures} picture${s.pictures === 1 ? "" : "s"} read` + (s.seconds ? ` · about ${s.seconds} s each` : "")));
