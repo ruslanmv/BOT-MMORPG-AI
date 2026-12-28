@@ -291,6 +291,8 @@ Times are UTC. New squares per minute; "climbs" = left a rock (or water, or a fa
 | 06:06 | 0 | - | 0 | - | 73 % | used up, ended within seconds for a statue |
 | 06:07 | 33 | 12.7 | 6 | 7 % | 73 % | after the statue; out of the rocks, area 19 again |
 | 06:11 | 0 | - | 0 | - | 73 % | used up, ended within seconds for a statue |
+| 06:12 | 75 | 15.0 | 8 | 6 % | 73 % | after the statue, no hit |
+| 06:17 | 77 | 15.4 | 6 | 9 % | 73 % | turned away from bars 31 times, no hit |
 
 What each failure changed the same night (branch `fix/teleport-out-of-rocks`, `host.py` untouched, so no new question from Windows):
 
