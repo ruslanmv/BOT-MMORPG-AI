@@ -326,16 +326,17 @@ def go(
             refused=areas.refused,
             known=known or (stuck and n == TRIES - 1),
         )
-        if choice is None and stuck and not known:
-            # among rocks, and nothing new is left: a place she knows is better than staying here
-            choice = pick(pts, areas.world, areas.places, refused=areas.refused, known=True)  # fmt: skip
-        if choice is None and not stuck:
-            # nothing new and quiet in reach: back to a known area that still has new ground
+        if choice is None and not known:
+            # nothing new and quiet in reach: back to a known area that still has new ground, or on towards a waypoint further away
             left = [q for q in pts if any(np.hypot(*(np.subtract(q, PLAYER) + areas.world - np.asarray(p))) < SAME_PX for p in areas.open_places())]  # fmt: skip
             choice = pick(left, areas.world, areas.places, refused=areas.refused, known=True)  # fmt: skip
             if choice is None:
                 choice = areas.step_towards_new(pts)
                 step = choice is not None
+            if choice is None and stuck:
+                # among rocks a used-up place is still better than staying here (04:00 the same night: it came first, and
+                # the next run walked 5 minutes in old ground)
+                choice = pick(pts, areas.world, areas.places, refused=areas.refused, known=True)  # fmt: skip
         if choice is None:
             return back(
                 f"no unlocked waypoint far enough from the explored places ({len(pts)} on screen)"
@@ -364,10 +365,12 @@ def go(
         return back(why)
     if not send("key", name="f", why="teleport: press Teleport").get("ok"):
         return back("the helper refused to press Teleport")
-    t = 0.0
+    t, still = 0.0, 0
     sleep(5.0)
-    while t < wait_s:
-        if walking(shot()):
+    # loading: nothing is pressed. After ``wait_s`` as long again (at least 30 s), it may only be slow
+    while t < wait_s + max(30.0, wait_s):
+        seen = shot()
+        if walking(seen):
             areas.moved(land, on_the_way=step)
             return {
                 "ok": True,
@@ -377,7 +380,38 @@ def go(
                 "on_the_way": step,
                 "area": areas.area,
             }
+        # the panel or the map seen again and again: Teleport was not taken, so she is where she was
+        still = still + 1 if panel_open(seen, icons) or map_open(seen, icons) else 0
+        if still >= STILL:
+            return _close(send, shot, icons, walking, sleep)
         sleep(1.0)
         t += 1.0
-    why = "the walking screen did not come back after the jump"
+    why = "the walking screen did not come back after the jump: no map and no panel either, nothing was pressed"
     return {"ok": False, "why": why, "walking": False}
+
+
+STILL = 5  # looks in a row, a second apart, that show the map or its panel after Teleport was pressed
+
+
+def _close(send, shot, icons, walking, sleep) -> dict:
+    """Teleport was pressed, but the map or the panel stayed. Escape only while one of them is seen, once for each (panel, then
+    map), and after each a look for 4 seconds: a second Escape on a map that is just closing would open the game's menu."""
+    why = "Teleport was pressed, but the map stayed open"
+    for name, there in (("panel", panel_open), ("map", map_open)):
+        if not there(shot(), icons):
+            continue
+        if name == "panel":
+            why = "Teleport was pressed, but the panel stayed open"
+        if not send("key", name="escape", why=f"teleport: not taken, close the {name}").get("ok"):  # fmt: skip
+            return {"ok": False, "why": f"{why}; the helper refused to close it", "walking": False}  # fmt: skip
+        for _ in range(10):
+            sleep(0.4)
+            seen = shot()
+            if walking(seen):
+                return {"ok": False, "why": f"{why}; closed again", "walking": True}
+            if name == "panel" and map_open(seen, icons) and not panel_open(seen, icons):  # fmt: skip
+                sleep(
+                    2.0
+                )  # the Escape may have closed both: then the map is only fading
+                break
+    return {"ok": False, "why": f"{why}, and could not be closed", "walking": bool(walking(shot()))}  # fmt: skip

@@ -397,3 +397,134 @@ def test_a_waypoint_that_never_shows_is_given_up(tmp_path):
     pts = [tuple(np.subtract([280.0, 0.0], a.world) + t.PLAYER)]
     got = [a.step_towards_new(pts) for _ in range(5)]
     assert [g is not None for g in got] == [True, True, True, False, False]
+
+
+class _Ends(_Game):
+    """Teleport is pressed, and then: "panel" or "map" stays, or it loads for ``load`` looks. ``slow``: looks a closing map stays seen."""
+
+    def __init__(self, after, load=0, slow=0, closes=True):
+        super().__init__()
+        self.after, self.load, self.slow, self.closes, self.closing = after, load, slow, closes, 0  # fmt: skip
+
+    def send(self, action, **k):
+        self.sent.append((action, k.get("name") or "click"))
+        name = k.get("name")
+        if name == "m":
+            self.state = "map"
+        elif action == "click":
+            self.state = "panel"
+        elif name == "f":
+            self.state = self.after
+        elif name == "escape":
+            if self.closing:
+                self.state = "menu"  # pressed while the map was still closing
+            elif self.state == "panel" and self.closes:
+                self.state = "map"
+            elif self.state == "map":
+                self.closing = self.slow + 1
+            elif self.state in ("walk", "loading"):
+                self.state = "menu"
+        return {"ok": True}
+
+    def shot(self):
+        if self.closing:
+            self.closing -= 1
+            if not self.closing:
+                self.state = "walk"
+        if self.state == "loading":
+            self.load -= 1
+            if self.load < 0:
+                self.state = "walk"
+        return self.state
+
+
+def _end(tmp_path, monkeypatch, g):
+    _patch(monkeypatch)
+    slept, areas = [], t.Areas(tmp_path / "area.json")
+    r = t.go(g.send, g.shot, ICONS, areas, lambda img: img == "walk", slept.append)
+    after = g.sent[g.sent.index(("key", "f")) + 1 :]
+    assert g.state != "menu"
+    return r, areas, after, sum(slept)
+
+
+def test_a_slow_loading_screen_gets_more_time_and_no_key(tmp_path, monkeypatch):
+    r, areas, after, _ = _end(tmp_path, monkeypatch, _Ends("loading", load=50))
+    assert r["ok"] and areas.area == 1 and after == []
+
+
+def test_loading_for_ever_ends_the_run_without_a_key(tmp_path, monkeypatch):
+    r, areas, after, s = _end(tmp_path, monkeypatch, _Ends("loading", load=10**6))
+    assert not r["ok"] and not r["walking"] and areas.area == 0 and after == []
+    assert 60 <= s < 90 and "nothing was pressed" in r["why"]
+
+
+def test_teleport_not_taken_the_panel_and_then_the_map_are_closed(tmp_path, monkeypatch):  # fmt: skip
+    for slow in (0, 7):  # the map may close slowly
+        r, areas, after, s = _end(tmp_path, monkeypatch, _Ends("panel", slow=slow))
+        assert not r["ok"] and r["walking"] and "panel stayed" in r["why"]
+        assert after == [("key", "escape")] * 2 and areas.area == 0 and s < 30
+        r, areas, after, _ = _end(tmp_path, monkeypatch, _Ends("map", slow=slow))
+        assert not r["ok"] and r["walking"] and "map stayed" in r["why"]
+        assert after == [("key", "escape")]
+
+
+def test_what_cannot_be_closed_ends_the_run_after_two_keys(tmp_path, monkeypatch):
+    g = _Ends("panel", closes=False)
+    r, areas, after, _ = _end(tmp_path, monkeypatch, g)
+    assert not r["ok"] and not r["walking"] and areas.area == 0
+    assert 1 <= len(after) <= 2
+
+
+def test_a_map_seen_for_a_moment_while_it_loads_is_left_alone(tmp_path, monkeypatch):
+    g = _Ends("loading", load=20)
+    real, n = g.shot, []
+
+    def shot():
+        now = real()
+        n.append(now)
+        # three looks that still show the map, as it fades out
+        return "map" if now == "loading" and n.count("loading") <= 3 else now
+
+    g.shot = shot
+    r, _, after, _ = _end(tmp_path, monkeypatch, g)
+    assert r["ok"] and after == []
+
+
+def test_one_escape_that_closes_both_is_not_followed_by_another(tmp_path, monkeypatch):
+    _patch(monkeypatch)
+    g, clock = _Ends("panel"), [0.0, None]
+
+    def sleep(s):
+        clock[0] += s
+        if clock[1] is not None and clock[0] - clock[1] > 2.0:
+            g.state = "walk"  # the map has faded
+
+    def send(action, **k):
+        g.sent.append((action, k.get("name") or "click"))
+        name = k.get("name")
+        if name == "escape":
+            g.state = "menu" if clock[1] is not None else "map"
+            clock[1] = clock[0]
+        elif action == "click":
+            g.state = "panel"
+        elif name == "m":
+            g.state = "map"
+        return {"ok": True}
+
+    r = t.go(send, lambda: g.state, ICONS, t.Areas(tmp_path / "a.json"), lambda i: i == "walk", sleep)  # fmt: skip
+    assert not r["ok"] and r["walking"] and g.sent.count(("key", "escape")) == 1
+
+
+def test_among_rocks_a_used_up_place_comes_last(tmp_path, monkeypatch):
+    """Night of 2026-12-28, 04:00: out of the rocks straight into the used-up area 10, and then 5 minutes with nothing new."""
+    _patch(monkeypatch)
+    pins = [(740.0, 360.0), (340.0, 360.0)]  # used up and near; still open and further away  # fmt: skip
+    monkeypatch.setattr(t, "find_waypoints", lambda img, icons: pins)
+    for done, want in (([1], 2), ([1, 2], 1)):
+        a, g = t.Areas(tmp_path / f"a{want}.json"), _Game()
+        a.moved([100.0, 0.0])
+        a.moved([-300.0, 0.0])
+        a.moved([0.0, 0.0])
+        a.done = done
+        r = t.go(g.send, g.shot, ICONS, a, lambda img: img == "walk", lambda s: None, stuck=True)  # fmt: skip
+        assert r["ok"] and r["area"] == want

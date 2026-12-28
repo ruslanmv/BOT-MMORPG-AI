@@ -145,6 +145,11 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     next_jump, jumps, fled_jumps = 0.0, [], []
     next_corner = 0.0
 
+    def keep_end(jump, now):
+        """A jump whose walking screen did not come back: what was on the screen then (it stays on the PC)."""
+        if not jump["ok"] and not jump["walking"]:
+            cv2.imwrite(str(a.out / f"jump_end_{int(now):04d}.jpg"), stream.latest())
+
     def save_corner(name, full):
         h, w = full.shape[:2]
         cv2.imwrite(str(a.out / name), full[int(h * 0.85) :, int(w * 0.85) :])
@@ -230,6 +235,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
         next_jump = now + JUMP_AGAIN_S
         jump = tp.go(send, stream.latest, tp.load_icons(ICONS), areas, lambda f: hud.score(f) >= 0.55, sleep, stuck=True, **quiet)  # fmt: skip
         jumps.append(jump["why"])
+        keep_end(jump, now)
         with log.open("a") as f:
             f.write(json.dumps({"t": round(now, 1), "teleport": jump, "stuck": True}) + "\n")  # fmt: skip
         if jump["ok"]:
@@ -692,6 +698,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                         **quiet,
                     )
                     jumps.append(jump["why"])
+                    keep_end(jump, now)
                     with log.open("a") as f:
                         f.write(
                             json.dumps({"t": round(now, 1), "teleport": jump}) + "\n"

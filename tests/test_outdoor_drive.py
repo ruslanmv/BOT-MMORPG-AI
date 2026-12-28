@@ -1016,3 +1016,14 @@ def test_a_stop_on_the_way_jumps_on_at_once(tmp_path, monkeypatch):
     assert not s[
         "area_used_up"
     ]  # she did not walk there, so it says nothing about the ground
+
+
+def test_a_jump_that_does_not_come_back_leaves_its_last_picture(tmp_path, monkeypatch):
+    """Night of 2026-12-28, 03:47: nobody could say whether the map was open or the game was still loading."""
+    monkeypatch.setattr(de.tp, "go", lambda *a, **k: {"ok": False, "why": "x", "walking": False})  # fmt: skip
+    mem = tmp_path / "memory" / "main"
+    mem.parent.mkdir()
+    de.tp.Areas(mem.parent / "area.json").used_up()
+    _, s = _run(tmp_path, 1, 30, memory=str(mem), teleport=True)
+    assert "the walking screen is not back" in s["stopped"]
+    assert list(tmp_path.rglob("jump_end_*.jpg"))
