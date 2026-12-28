@@ -504,15 +504,17 @@ def main(argv=None) -> int:
             )
             continue
         if not target:
-            # nothing here: run on in the same direction, no spinning (the owner); a new direction only now and then
+            # nothing here: no blind running into walls (the owner). After a few empty looks the hunt ends and the explorer,
+            # which walks by the map (roads, water, remembered walls), takes her somewhere new.
             empty += 1
-            if empty % 6 == 0:
-                turn(70 if (empty // 6) % 2 else -70, "levelup: a new direction")
+            if empty >= 4:
+                seen["ended"] = "nothing near: back to the explorer"
+                break
             host.send(
                 "hold",
-                keys=["w", "shift"],
-                seconds=1.5,
-                why="levelup: run on to find enemies",
+                keys=["w"],
+                seconds=0.6,
+                why="levelup: a short step, looking for enemies",
             )
             continue
         empty = 0
