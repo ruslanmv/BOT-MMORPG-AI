@@ -732,6 +732,19 @@ def _sideways(w):
     return sum(k != "w" for k in keys) / len(keys)
 
 
+def test_held_way_updates_keys_on_first_picture_after_the_turn(tmp_path, monkeypatch):
+    # East is D before a right turn, then W even while the planner holds east.
+    monkeypatch.setattr(de.ex, "choose", lambda *a, **k: (1, 90))
+    w, s = _run(tmp_path, 1, 5)
+    drives = [k for act, k in w.sent if act == "drive" and k.get("keys")]
+    first = next(i for i, d in enumerate(drives) if d.get("turn"))
+    assert drives[first]["keys"] == "d"
+    assert drives[first + 1]["keys"] == "w"
+    assert all(d["keys"] == "w" for d in drives[first + 1 :])
+    assert s["camera"]["non_w_share"] == round(_sideways(w), 3)
+    assert not w.held
+
+
 def test_the_camera_follows_the_way_and_the_keys_stay_down(tmp_path):
     """The owner, 2026-12-27: walking sideways, the character does not see where it goes."""
     w, s = _run(tmp_path, 1, 40)
@@ -1091,3 +1104,40 @@ def test_hit_in_the_last_seconds_she_does_not_stop_there(tmp_path, monkeypatch, 
     # away from it first (outrun, or the alarm and the walk away), then the end
     assert w.t > 12 and w.held == ()
     assert np.hypot(*(foe.at - w.pos)) > 4.0 and w.t < 7 + de.LATE_S + 45
+
+
+@pytest.mark.parametrize("after", [(1.0, 0.8), (1.0, 0.15), (0.6, 1.0)])
+def test_health_lost_without_an_enemy_closes_that_way_for_later_runs_too(tmp_path, monkeypatch, after):  # fmt: skip
+    """The owner, 2026-12-28: never fall to death. Whoever fell once at a place does not walk off there again. A small fall, a
+    deep one (the first low picture already lets go of the keys), and one that defeats her: the game puts the next character in."""
+
+    class Fall(Hunted):
+        def tick(self):
+            self.hp = after[self.w.t > 6.0]
+
+        def bars(self):
+            return []
+
+    monkeypatch.setattr(sys.modules[__name__], "Hunted", Fall)
+    mem = tmp_path / "memory" / "main"
+    mem.parent.mkdir()
+    w, _, s = _hunted(tmp_path, monkeypatch, 2, more={"memory": str(mem)})
+    (d,) = s["lost_health_unseen"]
+    assert w.held == () and ("switched" in s["stopped"]) == (after[1] > after[0])
+    walls = de.detect.Blocked()
+    de.ex.open_map(str(mem), de.rg.look(w.crop(None)), de.memory.Coverage(), walls)
+    assert d["way"] in walls.near(np.array(d["pos"]))
+
+
+def test_health_lost_to_an_enemy_in_sight_closes_no_way(tmp_path, monkeypatch):
+    class Seen(Hunted):
+        def tick(self):
+            if self.w.t > 6.0:
+                self.hp = 0.8
+
+        def bars(self):
+            return [(0.48, 0.3, 0.52, 0.31)] if 3.0 < self.w.t < 8.0 else []
+
+    monkeypatch.setattr(sys.modules[__name__], "Hunted", Seen)
+    _, _, s = _hunted(tmp_path, monkeypatch, 2)
+    assert "health went down" in s["stopped"] and s["lost_health_unseen"] == []

@@ -412,3 +412,6 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
 
 - **"Cannot read it" is not "stop" when stopping is the danger** (2026-12-27, first live hit): 28 of 28 made-up chases passed because the made-up bar
   was always readable. In the game it was not, and the character stood still beside the enemy. Give every sensor a made-up failure in the chase tests.
+- **Keep the compass goal, recompute the keys.** After a right turn the camera faced east but the driver kept D down.
+  Correcting that cut non-W commands from 45 to 10 out of 667. Early road hints did not improve coverage in the
+  [paired practice trial](../devtools/outdoor_map/checks/ROAD_TRIAL.md).

@@ -494,6 +494,50 @@ def test_road_step_gives_none_without_a_road_or_when_all_is_known():
     assert e.road_step(crop, pos, everywhere) is None
 
 
+def test_road_pixels_do_not_join_across_a_one_pixel_stream():
+    crop = np.full((192, 192, 3), (30, 112, 100), np.uint8)
+    cv2.line(crop, (96, 96), (96, 20), (110, 160, 160), 5)
+    pos = np.zeros(2)
+    assert e.road_step(crop, pos, [pos]) is not None
+    crop[66, :] = (170, 120, 40)
+    assert e.road_step(crop, pos, [pos]) is None
+
+
+def test_early_roads_only_join_nearby_dry_paths_without_turning_back():
+    pos = np.zeros(2)
+    crop = np.full((192, 192, 3), (30, 112, 100), np.uint8)
+    cv2.line(crop, (120, 96), (120, 22), (110, 160, 160), 4)
+    assert e.early_road(crop, pos, [pos], [], None) == pytest.approx(90)
+    assert e.early_road(crop, pos, [pos], [], 270) is None
+    assert e.early_road(crop, pos, [pos], [(24, -65), (24, -42)], None) is None
+    assert e.early_road(np.roll(crop, 18, axis=1), pos, [pos], [], None) is None
+    crop[:, 115] = (170, 120, 40)
+    assert e.early_road(crop, pos, [pos], [], None) is None
+
+
+def test_early_road_hint_preserves_water_wall_enemy_and_blocked_way_checks():
+    import detect
+
+    land = np.full((192, 192, 3), (30, 112, 100), np.uint8)
+    pos, cov, walls = np.zeros(2), memory.Coverage(), detect.Blocked()
+
+    def pick(hint=90, stuck=None, **kw):
+        return e.choose(
+            land, pos, cov, 0, None, None, stuck or {}, walls, road_hint=hint, **kw
+        )[1]
+
+    assert pick(None) == 0 and pick() == 90
+    assert pick(room=lambda ways: [w for w in ways if w != 90]) != 90
+    assert pick(stuck={90: 1.5}) != 90
+    assert pick(doubt=[90]) != 90
+    assert pick(boxed=True) == pick(None, boxed=True)
+    walls.add(pos, 90)
+    assert pick() != 90
+    walls.walls.clear()
+    land[80:112, 114:140] = (170, 120, 40)
+    assert pick() != 90
+
+
 def test_a_health_bar_that_jumps_up_by_itself_means_the_character_changed():
     assert e.switched_by_itself(
         0.703, 0.993
