@@ -98,7 +98,10 @@ def road_way(crop, avoid=(), near=10, far=75, wide=40):
     return None
 
 
-def road_step(crop, pos, visited, avoid=(), ahead=25.0, novel=15.0, *, max_join=None):
+ARROW_PX = 12.0  # the player's arrow in the middle of the small map covers about this much
+
+
+def road_step(crop, pos, visited, avoid=(), ahead=25.0, novel=15.0, *, max_join=None, keep=None, along=False):  # fmt: skip
     """Follow the road on the minimap to the part of it that leads furthest from everywhere visited.
 
     Walks along the road pixels themselves (a path through the road mask), not a straight line across cliffs: a road is
@@ -122,8 +125,12 @@ def road_step(crop, pos, visited, avoid=(), ahead=25.0, novel=15.0, *, max_join=
         return None
     k = int(np.argmin(np.hypot(xs - 96.0, ys - 96.0)))
     start = (int(ys[k]), int(xs[k]))
+    seen = mask
     if max_join is not None and rad[start] > max_join:
         return None
+    if along and rad[start] <= ARROW_PX + 2:
+        # her own arrow lies on the path and cuts it in two: without this she turned back whenever the other half was nearer
+        mask, start = mask | (rad <= ARROW_PX), (96, 96)
     dist = np.full(mask.shape, -1, np.int32)
     parent = {}
     dist[start] = 0
@@ -146,6 +153,8 @@ def road_step(crop, pos, visited, avoid=(), ahead=25.0, novel=15.0, *, max_join=
             continue
         gap = float(np.min(np.linalg.norm(vis - pt, axis=1))) if len(vis) else 99.0
         score = min(gap, 80.0) + 0.05 * dist[y, x]
+        if keep is not None and np.hypot(*(pt - keep)) < 25:
+            score += 40.0  # stay with the end chosen before: at a crossing she changed her mind at every look
         if best is None or score > best[0]:
             best = (score, gap, (int(y), int(x)))
     if best is None or best[1] < novel:
@@ -160,8 +169,27 @@ def road_step(crop, pos, visited, avoid=(), ahead=25.0, novel=15.0, *, max_join=
         way = start  # not on the road yet: go to it first
     else:
         way = path[min(len(path) - 1, int(ahead))]
+    if along:
+        # the middle of the path near there: along its edge she met the rocks beside it
+        inside = cv2.distanceTransform(seen.astype(np.uint8), cv2.DIST_L2, 3)
+        y0, x0 = max(0, way[0] - 5), max(0, way[1] - 5)
+        part = inside[y0 : way[0] + 6, x0 : way[1] + 6]
+        dy, dx = np.unravel_index(int(np.argmax(part)), part.shape)
+        way = (y0 + int(dy), x0 + int(dx))
     tgt = best[2]
     return pos + (way[1] - 96.0, way[0] - 96.0), pos + (tgt[1] - 96.0, tgt[0] - 96.0)
+
+
+def path_step(crop, pos, visited, avoid=(), keep=None):
+    """``road_step`` for walking along a path all the time: only a path close by, a short piece ahead so that she keeps to its bends,
+    and never across water to reach it."""
+    step = road_step(crop, pos, visited, avoid, ahead=16.0, max_join=24, keep=keep, along=True)
+    if step is None:
+        return None
+    dx, dy = step[0] - pos
+    _, water = colours(crop)
+    xs, ys = np.rint(np.linspace((96, 96), (96 + dx, 96 + dy), 32)).astype(int).T
+    return None if water[ys, xs].any() else step
 
 
 def early_road(crop, pos, visited, avoid, last_way):

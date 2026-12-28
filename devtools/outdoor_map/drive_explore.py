@@ -27,6 +27,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "pc_control")]
 import calibrate  # noqa: E402
+import chest_marker as cm  # noqa: E402
 import detect  # noqa: E402
 import dead_ends as de  # noqa: E402
 import explore_live as ex  # noqa: E402
@@ -166,6 +167,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     known_used_up = areas is not None and (areas.area in areas.done or areas.on_the_way)
     # Practice comparison only. No live CLI or connector enables this trial.
     early_roads, hints = getattr(a, "early_roads", False), 0
+    paths = getattr(a, "paths", False)  # a path nearby that leads somewhere new is followed at once
     # road mode: boxed in with a road on the minimap, follow the road out (2026-12-27)
     road = {
         "on": False,
@@ -297,6 +299,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     trust_eyes = bool(eyes) and eyes.checked
     opinions = {"asked": 0, "closed": 0, "used": 0}
     finds = pr.Finds(own.with_name(own.name + ".finds.jsonl"))
+    icon = cm.load(ICONS) if getattr(a, "chest_marker", False) else None
+    marker = cm.Follow(icon, own.with_name(own.name + ".markers.jsonl")) if icon is not None else None  # fmt: skip
     looks = None  # pictures that label themselves for the chest detector (devtools/chest_eyes)
     if getattr(a, "looks", None):
         import looks as chest_looks
@@ -307,7 +311,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     )  # still to save: whole pictures for the check of the health-bar finder
     try:
         unsafe_since = None
-        previous_low = False
+        previous_low = chest_turn = False
         frame = low_pictures = 0
         recent = []  # health in the last 15 seconds
 
@@ -406,6 +410,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 healthy = hp >= 0.6  # a chest can start a fight
                 if looks and pr.take(kind) == "chest" and misses == 0:
                     looks.found("chest", now, pos)
+                if marker and pr.take(kind) == "chest":
+                    marker.arrived(now, pos)
                 # never next to an enemy, in a menu, or a third time at one spot
                 if (
                     pr.take(kind) in press
@@ -666,12 +672,18 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 tries.look(
                     now, full, keys, cam, pos, seen["stuck"], seen["wall"], water=ahead
                 )
+            if marker:
+                was = marker.active
+                may = hp >= 0.6 and mode == sv.EXPLORE and not s.enemies and not way_out.active  # fmt: skip
+                marker.look(now, full, pos, cam, may, len(climb_times))
+                chest_turn = marker.active != was  # begun or over: choose the way anew
             # think again: on a timer, or at once when something forces it
             force = (
                 way is None
                 or keys is None
                 or seen["stuck"]
                 or looping
+                or chest_turn
                 or (target is not None and away(target, pos) < 15)
             )
             wet = way is not None and ex.look_ahead(crop, way)[1] > 0.2
@@ -684,13 +696,14 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 and keys
                 and not (wet or seen_one or seen["stuck"])
             ):
-                force, last_think = False, now
+                force, last_think = chest_turn, now
             if seen["wall"] and way is not None:
                 walls.add(pos, way)
                 if dead:
                     dead.wall(now, pos)
             if seen["stuck"] and way is not None:
-                stuck[way] = stuck.get(way, 0) + 1.5
+                side = round(way / 45) * 45 % 360
+                stuck[side] = stuck.get(side, 0) + 1.5
             if force or now - last_think >= RETHINK_S:
                 last_think = now
                 if (
@@ -771,7 +784,10 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 rs = None
                 if boxed_in and not way_out.active and not probe.active and now >= road["pause"]:  # fmt: skip
                     rs = ex.road_step(crop, pos, history + visited, road["failed"])
-                if rs is not None and road["on"] and now - road["since"] > 45:
+                elif paths and not way_out.active and not probe.active and now >= road["pause"] and not s.enemies and mode == sv.EXPLORE:  # fmt: skip
+                    rs = ex.path_step(crop, pos, history + visited, road["failed"], road["end"] if road["on"] else None)
+                fruitless = now - max(road["since"], last_new) > 20 if paths else now - road["since"] > 45  # fmt: skip
+                if rs is not None and road["on"] and fruitless:
                     road["failed"] = (road["failed"] + [road["end"]])[
                         -8:
                     ]  # 45 s on the road and nothing new
@@ -809,6 +825,11 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     target_since, target_check = now, now
                     target_dist = away(target, pos)
                 probing = probe.active and target is not None
+                if marker and marker.active:
+                    target, target_since = marker.target(pos), now
+                    target_check, target_dist = now, away(target, pos)
+                elif chest_turn:
+                    target = None
                 if (
                     target is None
                     or (
@@ -876,7 +897,10 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     aim,
                     stuck,
                     walls,
-                    boxed=boxed_in or way_out.active or probing,
+                    boxed=boxed_in
+                    or way_out.active
+                    or probing
+                    or bool(marker and marker.active),
                     doubt=doubt,
                     road_hint=hint,
                     room=(lambda ways: room.keep(now, pos, ways)) if room else None,
@@ -887,6 +911,24 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     break
                 if way is None or force or best[1] != way:
                     way = best[1]
+                exact = marker.way if marker and marker.active else None
+                if exact is None and paths and road["on"]:
+                    exact = aim
+                if exact is not None:
+                    # nothing against it: walk exactly there. Eight ways would circle round a chest and zigzag along a path.
+                    straight = round(exact) % 360
+                    off = abs((straight - best[1] + 180) % 360 - 180)
+                    wide = 23
+                    if (
+                        exact is aim
+                        and not walls.blocked(pos, straight)
+                        and not stuck.get(round(straight / 45) * 45 % 360)
+                    ):
+                        wide = 91  # a path is made for walking: its line wins over a slightly better idea
+                    if room and room.towards(now, pos, straight):
+                        wide = -1  # an enemy that way: keeping away wins over any path or chest
+                    if off <= wide and ex.look_ahead(crop, straight)[1] <= 0.2:
+                        way = straight
                 keys = keys_for(way, cam)
                 if seen["stuck"]:
                     walk.reset()
@@ -956,6 +998,10 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     }
     s["enemies"] = {"looks": judged, "looks_with_a_bar": with_bar, "turned_away": room_seen}  # fmt: skip
     s["prompts_seen"], s["taken"] = prompts, taken
+    if marker:
+        s["chest_marker"] = marker.count
+    elif getattr(a, "chest_marker", False):
+        s["chest_marker"] = "off: no picture of the marker on this PC"
     s["map_begun_again"] = restarts
     s["teleport_tries"] = (
         jumps  # one reason each; pins that were no quiet place are remembered in area.json
@@ -1069,6 +1115,16 @@ def main(argv=None) -> int:
         "--chests",
         action="store_true",
         help="open chests with F (only after prompts.py check has passed)",
+    )
+    ap.add_argument(
+        "--paths",
+        action="store_true",
+        help="follow a path on the small map as soon as one nearby leads somewhere new, along its real line",
+    )
+    ap.add_argument(
+        "--chest-marker",
+        action="store_true",
+        help="go to the chest marker on the screen for up to 40 s (opens nothing by itself, that is --chests)",
     )
     ap.add_argument(
         "--items",
