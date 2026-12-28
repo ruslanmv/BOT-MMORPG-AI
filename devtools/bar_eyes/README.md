@@ -70,3 +70,15 @@ Practice (1001-1300): near 95 / 81 %, far 84 / 78 %, wrong 1.3 and 0.7 %, 37 ms.
 | 39 x 6, 50 % | **42 %** | 8 % | | 12 x 4, 50 % | 0 % | 2 % |
 
 For half-faded bars of middle size BOT's finder is the better one. Using both together was not tested; their wrong bars would add up.
+
+## On real pictures: worse than today's finder, not used (2026-12-28)
+The PC looked at its own 1920x1080 pictures: 19 with a sure bar, 32 calm ones with fire, red cloth, flowers and ground markers.
+
+| | Bars found | Wrong bars |
+|---|---|---|
+| `healthbar.find` (today) | **17 of 19** | 0 of 32 |
+| `bar_eyes` | 12 of 19 | 0 of 32 |
+
+**Both made-up tests passed and the game disagreed.** The likely reason, measured by the PC on two bars: real bars are not one flat colour. They are darker at both ends (brightness 161-166 left,
+244-252 in the middle, 140-149 right) and at the top, and have no dark frame; `flat = 9` and `least_light = 200` throw such bars away. The made-up bars were flat because nobody here had seen a real one.
+There is no second try: today's finder is already better on real pictures and BOT has fixed its two misses. The lesson for the next detector: ask for the measured colours of a few real ones **before** drawing made-up ones.
