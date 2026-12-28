@@ -6,6 +6,9 @@ The [engineering plan](plan.md) records the original design.
 
 ## Start here
 
+See [MMORPG explorer priorities](../../docs/mmorpg-explorer-priorities.md)
+and the [camera and road comparison](checks/ROAD_TRIAL.md) for the next navigation review.
+
 For the PC report about white digits cutting the health bar, start with the
 [offline health review](HEALTH_REVIEW.md). It works on saved pictures with
 no game running. RapidOCR is optional.
