@@ -548,3 +548,23 @@ def test_a_region_alone_will_do_only_beside_a_quiet_place(tmp_path, monkeypatch)
     assert b.no() == [[-300.0, 0.0]]
     b.quiet.append([-200.0, 0.0])
     assert b.no() == []
+
+
+def test_when_everything_is_used_up_the_best_known_area_gets_another_look(
+    tmp_path, monkeypatch
+):
+    """Night of 2026-12-28, 04:01 to 04:26: no way to anything new, and she stayed where there was nothing left."""
+    _patch(monkeypatch)
+    pins = [(740.0, 360.0), (340.0, 360.0), (640.0, 560.0)]
+    monkeypatch.setattr(t, "find_waypoints", lambda img, icons: pins)
+    a, g = t.Areas(tmp_path / "a.json"), _Game()
+    for q in ([100.0, 0.0], [-300.0, 0.0], [0.0, 200.0], [0.0, 0.0]):
+        a.moved(q)
+    a.done, a.yields = [1, 2, 3, 4], {1: 0.4, 2: 3.8, 3: 2.0, 4: 0.0}
+    r = t.go(g.send, g.shot, ICONS, a, lambda img: img == "walk", lambda s: None)
+    assert r["ok"] and r["area"] == 2
+    b = t.Areas(tmp_path / "a.json")
+    assert (
+        2 not in b.done and not b.on_the_way
+    )  # so the next run walks there and does not jump on at once
+    assert b.yields[2] == 3.8

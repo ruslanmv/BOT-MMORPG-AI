@@ -169,6 +169,8 @@ class Areas:
         self.numbers = d.get("numbers", old)
         self.pins = d.get("pins", [])  # every waypoint seen so far
         self.hopped = d.get("stepped", [])  # far waypoints she has gone towards once
+        # new squares a minute of the last run in each area
+        self.yields = {int(k): v for k, v in d.get("yields", {}).items()}
         # landed there, and its own name was on the quiet list; older files: every waypoint she was allowed to use
         self.quiet = d.get("quiet", [list(p) for p in self.places[1:]])
         self.later = d.get(
@@ -232,6 +234,30 @@ class Areas:
         """Waypoints she knows in areas that are not used up."""
         return [p for p, n in zip(self.places[1:], self.numbers[1:]) if n and n not in self.done and n != self.area]  # fmt: skip
 
+    def once_more(self, points):
+        """Nothing new and no way to anything new: the known place on this map whose last run still brought most, to look there once more
+        (night of 2026-12-28: five runs of 5 minutes with 0 or 1 new squares, because staying was all that was left)."""
+        # only where the last run brought more than the one here
+        best = (self.yields.get(self.area, 5.0), None)
+        for p in points:
+            land = np.subtract(p, PLAYER) + self.world
+            if not clickable(self.world, land) or _near(land, self.no(), SAME_PX):
+                continue
+            here = [n for q, n in zip(self.places[1:], self.numbers[1:]) if n and n != self.area and np.hypot(*(land - q)) < SAME_PX]  # fmt: skip
+            if here:
+                y = self.yields.get(here[0], 5.0)
+                if y > best[0]:
+                    best = (y, (p, land))
+        return best[1]
+
+    def brought(self, per_minute) -> None:
+        self.yields[self.area] = round(float(per_minute), 1)
+        self._keep()
+
+    def look_again(self) -> None:
+        self.done = [n for n in self.done if n != self.area]
+        self._keep()
+
     def step_towards_new(self, points):
         """The first jump of the shortest way to a waypoint nobody has looked at yet. None when there is no way."""
         new = [q for q in self.pins if not _near(q, self.places, NEAR) and not _near(q, self.no(), SAME_PX)]  # fmt: skip
@@ -283,7 +309,7 @@ class Areas:
 
     def _keep(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.path.write_text(json.dumps({"area": self.area, "world": self.world, "places": self.places, "refused": self.refused, "numbers": self.numbers, "rule": RULE, "pins": self.pins, "done": self.done, "stepped": self.hopped, "on_the_way": self.on_the_way, "quiet": self.quiet, "later": self.later}))  # fmt: skip
+        self.path.write_text(json.dumps({"area": self.area, "world": self.world, "places": self.places, "refused": self.refused, "numbers": self.numbers, "rule": RULE, "pins": self.pins, "done": self.done, "stepped": self.hopped, "on_the_way": self.on_the_way, "quiet": self.quiet, "yields": self.yields, "later": self.later}))  # fmt: skip
 
 
 def go(
@@ -335,7 +361,7 @@ def go(
     areas.align(pts)
     why = ""
     for n in range(TRIES):
-        step = False
+        step = again = False
         choice = pick(
             pts,
             areas.world,
@@ -350,6 +376,9 @@ def go(
             if choice is None:
                 choice = areas.step_towards_new(pts)
                 step = choice is not None
+            if choice is None:
+                choice = areas.once_more(pts)
+                again = choice is not None
             if choice is None and stuck:
                 # among rocks a used-up place is still better than staying here (04:00 the same night: it came first, and
                 # the next run walked 5 minutes in old ground)
@@ -395,6 +424,8 @@ def go(
             if said is True and safe is not None:
                 areas.quiet.append([float(land[0]), float(land[1])])
             areas.moved(land, on_the_way=step)
+            if again:
+                areas.look_again()
             return {
                 "ok": True,
                 "why": "teleported",

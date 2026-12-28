@@ -684,6 +684,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     and hp >= 0.5
                 ):  # walking found nothing new for minutes: jump to a waypoint in a new area
                     if not areas.on_the_way:
+                        if now >= 60.0:
+                            areas.brought((len(cov.cells) - start_cells) * 60 / now)
                         areas.used_up()
                     known_used_up = areas.on_the_way = False
                     next_jump = now + JUMP_AGAIN_S
@@ -900,6 +902,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     s["new_squares_per_minute"] = round(
         s["new_squares_this_run"] / max(s["minutes"], 1e-6), 1
     )
+    if areas is not None and s["minutes"] >= 1.0 and "teleported" not in why_stop:
+        areas.brought(s["new_squares_per_minute"])
     if areas is not None and s["minutes"] >= USED_UP_S / 60 and s["new_squares_per_minute"] * USED_UP_S / 60 < USED_UP and "teleported" not in why_stop:  # fmt: skip
         areas.used_up()  # the next run begins with a jump
     s["area"], s["area_used_up"] = (areas.area, areas.area in areas.done) if areas is not None else (None, None)  # fmt: skip
