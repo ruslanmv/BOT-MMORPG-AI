@@ -5,6 +5,7 @@
 
 A data folder has ``img/`` and ``labels.jsonl``, one line per picture:
     {"img": "a01.jpg", "place": "bridge-north", "series": "a", "t": 12.5, "boxes": [[x0, y0, x1, y1], ...], "unsure": [[...]]}
+Two more, if known: "light" ("day", "evening", "rain", ...) and "bar": true when a health bar or a red mark can be seen in this picture.
 Boxes are 0..1 of the picture, around the whole monster; an empty list means "looked, none here". ``unsure`` is not judged.
 Whole places are kept apart for the check, never single pictures: pictures of one place look alike and would flatter the score.
 
@@ -181,6 +182,45 @@ def judge(rows, answers) -> dict:
             "false_alarms_a_minute": round(alarms / minutes, 2) if minutes else None}  # fmt: skip
 
 
+def _hit(q, boxes, more=0.0) -> bool:
+    return any(b[0] - more <= q[0] <= b[2] + more and b[1] - more <= q[1] <= b[3] + more for b in boxes)  # fmt: skip
+
+
+def report(rows, answers) -> dict:
+    """More about the same answers; the rule for a pass does not use it. ``precision``: answers that lie on a monster, of all that can be
+    judged. ``by_light`` and ``by_place``: the same numbers for each. ``before_the_bar_s``: in series where a bar or mark comes into sight
+    later, how many seconds earlier the monster was found (0 = not before the bar); only series that begin without one count."""
+    right = wrong = 0
+    for r, got in zip(rows, answers):
+        for q in got:
+            on = _hit(q, r["boxes"])
+            right += on
+            wrong += not on and not _hit(q, r["boxes"] + r.get("unsure", []), 0.02)
+
+    def groups(key):
+        out = {}
+        for name in sorted({str(r.get(key, "not said")) for r in rows}):
+            both = [(r, a) for r, a in zip(rows, answers) if str(r.get(key, "not said")) == name]  # fmt: skip
+            j = judge([r for r, _ in both], [a for _, a in both])
+            out[name] = {k: j[k] for k in ("monsters", "found_share", "false_alarms_a_minute")}  # fmt: skip
+        return out
+
+    series = {}
+    for r, got in zip(rows, answers):
+        if r.get("series"):
+            series.setdefault((r["place"], r["series"]), []).append((r.get("t", 0), bool(r.get("bar")), any(_hit(q, r["boxes"]) for q in got)))  # fmt: skip
+    early = []
+    for looks in series.values():
+        looks.sort()
+        bar = next((t for t, b, _ in looks if b), None)
+        if bar is None or looks[0][1]:
+            continue
+        first = next((t for t, _, f in looks if f and t < bar), bar)
+        early.append(round(bar - first, 2))
+    return {"precision": round(right / (right + wrong), 3) if right + wrong else None, "by_light": groups("light"), "by_place": groups("place"),
+            "before_the_bar_s": {"series": len(early), "found_before": sum(e > 0 for e in early), "median": float(np.median(early)) if early else None}}  # fmt: skip
+
+
 def check(model, rows, least=0.5) -> dict:
     ms, answers = [], []
     for r in rows:
@@ -200,7 +240,8 @@ def check(model, rows, least=0.5) -> dict:
         and s["false_alarms_a_minute"] <= 1
         and s["ms"] <= 100
     )
-    return s | {"enough_to_judge": enough, "pass": good}
+    slow = round(float(np.percentile(ms, 95)), 1) if ms else None
+    return s | {"enough_to_judge": enough, "pass": good, "ms_slowest_20th": slow, "report": report(rows, answers)}  # fmt: skip
 
 
 @torch.no_grad()

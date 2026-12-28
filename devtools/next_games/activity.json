@@ -314,6 +314,18 @@
    "game_id": "genshin-impact",
    "event": "done",
    "text": "Added local picture review, bounded video sampling and an offline gap test. No live controls changed."
+  },
+  {
+   "time": "2026-12-28T11:44Z",
+   "game_id": "genshin-impact",
+   "event": "start",
+   "text": "Check the drawn route and rock detours in offline practice worlds"
+  },
+  {
+   "time": "2026-12-28T20:57Z",
+   "game_id": "genshin-impact",
+   "event": "done",
+   "text": "Added the Test 01 trace. All 24 building worlds passed the rock detour check. Final pending."
   }
  ]
 }

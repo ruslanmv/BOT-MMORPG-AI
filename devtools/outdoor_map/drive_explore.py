@@ -30,6 +30,7 @@ import calibrate  # noqa: E402
 import chest_marker as cm  # noqa: E402
 import detect  # noqa: E402
 import dead_ends as de  # noqa: E402
+import route as routes  # noqa: E402
 import explore_live as ex  # noqa: E402
 import foe_watch  # noqa: E402
 import memory  # noqa: E402
@@ -312,6 +313,10 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     dead = de.DeadEnd() if getattr(a, "dead_ends", DEAD_ENDS) else None
     closed = (lambda p, q: de.crosses(walls, p, q)) if dead else None
     probe = de.Probe()
+    line = (
+        routes.Route.load(a.route) if getattr(a, "route", None) else None
+    )  # a drawn route to walk
+    line_begun = False
     own = Path(mem) if mem else a.out / "map"  # the map these places belong to
     eyes = getattr(a, "way_eyes", None)  # "is this way closed?", from the picture
     trust_eyes = bool(eyes) and eyes.checked
@@ -732,10 +737,16 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 and not (wet or seen_one or seen["stuck"] or warned)
             ):
                 force, last_think = chest_turn, now
-            if seen["wall"] and way is not None:
+            # On a drawn route a wall counts only when this way was held the whole window: just turned round looks like
+            # standing still too, and a wall that is not there blocks the plan around the rocks (route.py).
+            if seen["wall"] and way is not None and (not line or now - kept_since >= walk.rules.window_s):  # fmt: skip
                 walls.add(pos, way, bump=True)
                 if dead:
                     dead.wall(now, pos)
+            # A route can need the same compass direction just beyond a rock.
+            # React to a stall now. Only the position-specific wall survives the turn.
+            if line:
+                stuck.clear()
             if seen["stuck"] and way is not None:
                 side = round(way / 45) * 45 % 360
                 stuck[side] = stuck.get(side, 0) + 1.5
@@ -857,6 +868,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 if (
                     not road["on"]
                     and not probe.active
+                    and not line
                     and (boxed_in or in_corner or sum(now - c < 60 for c in climb_times) >= 3)
                 ):
                     way_out.begin(now, pos, history + visited, cov, *((de.worth(cov, walls), de.PER_PX) if dead else ()))  # fmt: skip
@@ -877,18 +889,30 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     target_since, target_check = now, now
                     target_dist = away(target, pos)
                 probing = probe.active and target is not None
-                if on_round:
+                if line:
+                    if not line_begun:
+                        line.begin(pos)
+                        line_begun = True
+                    target = line.target(now, pos, routes.rocks_of(walls))
+                    if target is None:
+                        send("drive", keys=[], seconds=0.1)
+                        why_stop = "arrived: the end of the route"
+                        break
+                    target_since, target_check, last_new = now, now, now
+                    target_dist = away(target, pos)
+                elif on_round:
                     target, target_since = round_to, now
                     target_check, target_dist = now, away(target, pos)
-                if marker and marker.active:
+                if marker and marker.active and not line:
                     target, target_since = marker.target(pos), now
                     target_check, target_dist = now, away(target, pos)
-                elif chest_turn:
+                elif chest_turn and not line:
                     target = None
                 if (
                     target is None
                     or (
                         away(target, pos) < 15
+                        and not line
                         and not way_out.active
                         and not road["on"]
                         and not probing
@@ -932,6 +956,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 hint = None
                 if (
                     early_roads
+                    and not line
                     and not boxed_in
                     and not way_out.active
                     and not looping
@@ -954,11 +979,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     aim,
                     stuck,
                     walls,
-                    boxed=boxed_in
-                    or way_out.active
-                    or probing
-                    or on_round
-                    or bool(marker and marker.active),
+                    boxed=(boxed_in or way_out.active or probing or on_round or bool(marker and marker.active)) and not line,  # fmt: skip
+                    follow=line is not None,
                     doubt=doubt,
                     road_hint=hint,
                     room=(lambda ways: room.keep(now, pos, ways)) if room else None,
@@ -1106,6 +1128,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     }
     s["dead_ends"] = dead.found if dead else None
     s["side_ways"] = {"begun": probe.begun, "tried": probe.tries, "went_on": probe.out} if dead else None  # fmt: skip
+    s["route"] = line.report() if line else None
     s["roads"] = {"taken": road["taken"], "given_up": len(road["failed"])}
     if early_roads:
         s["roads"]["hints"] = hints
@@ -1245,6 +1268,11 @@ def main(argv=None) -> int:
         type=int,
         default=0,
         help="save up to so many whole pictures (one in 2 s), to check the health-bar finder",
+    )
+    ap.add_argument(
+        "--route",
+        type=Path,
+        help="walk this drawn line (route.py) instead of exploring; ends when the end is reached",
     )
     ap.add_argument(
         "--healer",
