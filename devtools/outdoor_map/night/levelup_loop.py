@@ -180,7 +180,7 @@ def barbara_alive():
 seen = set(msgs())
 bad = 0
 need_statue = 0
-bad_end = True
+bad_end = False  # a statue only when health is low (the loop starts where the owner left her)
 total_new = 0
 total_min = 0.0
 import argparse
