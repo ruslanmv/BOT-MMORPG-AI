@@ -157,6 +157,7 @@ class Live:
         self.good = self.mind.good_looks = 0
 
     def fresh(self) -> None:
+        self.widest, self.tried, self.turned = 0.0, 0, 0  # of this fight: longest bar, clicks, looks round for it
         self.mind, self.before, self.good = (
             sv.Survival(self.limits, self.mem),
             sv.EXPLORE,
@@ -166,7 +167,7 @@ class Live:
 
     def seen(self, full, crop, now, cam, place_known=True) -> sv.Seen:
         foes, bars = [], healthbar.find(full)
-        lvl = None
+        lvl, self.bars = None, bars
         if bars:  # levels of an earlier meeting say nothing about this enemy
             if now - self.bar_at > 1.0:
                 self.met_at = now
@@ -211,7 +212,15 @@ class Live:
     def judge(self, full, crop, now, cam, place_known=True, walls=()) -> tuple:
         self.walls = list(walls)
         s = self.seen(full, crop, now, cam, place_known)
+        if self.before == sv.FIGHT and s.enemies:
+            bar = max(x1 - x0 for x0, _, x1, _ in self.bars)
+            self.widest = max(self.widest, bar)
+            # it only grows while she comes closer; shorter means it lost health
+            self.mind.touched |= self.tried > 0 and bar < 0.8 * self.widest
         mode = self.mind.decide(s)
+        if mode == sv.FIGHT and self.before != sv.FIGHT:
+            self.widest, self.tried, self.turned = 0.0, 0, 0
+            self.mind.touched = False
         if mode != self.before:
             self.count["meetings"] += self.before == sv.EXPLORE
             self.count["would_fight" if not self.fighting else "fights"] += (
@@ -258,6 +267,19 @@ class Live:
                 if not r.get("ok"):
                     return f"the helper refused: {r.get('error')}"
                 self.count["clicks"] += 1
+                self.tried += 1
+                self.turned = 0
+            elif s.walking and not s.enemies and self.tried and self.turned < 3:
+                # close by she runs past it, and then it hits her from behind: look round instead of standing there
+                self.turned += 1
+                r = send(
+                    "mouse",
+                    dx=round(120 / VIEW * 1280),
+                    dy=0,
+                    why="explore: where did the enemy go?",
+                )
+                if not r.get("ok"):
+                    return f"the helper refused: {r.get('error')}"
             sleep(0.35)
         elif mode == sv.ESCAPE:
             out = sv.way_out(s)
@@ -274,6 +296,10 @@ class Live:
             )
         return ""
 
+    def untouched(self) -> bool:
+        """Nobody has lost anything in this fight so far."""
+        return not self.mind.touched and self.mind.last_loss < self.mind.since
+
     def _close_in(self, s, cam, send, keys_for, guard) -> dict:
         """Turn towards the bar and step closer. Measured live by the PC session (2026-12-27): from afar a slime behind a rock was attacked
         7 times and never beaten; with the turn and the step 6 of 6 fights were won. One mouse count is about one of 1280 pixels."""
@@ -289,6 +315,8 @@ class Live:
             )
             if not r.get("ok"):
                 return r
+        if self.mind.last_loss > max(self.mind.since, s.t - 2.5):
+            return {"ok": True}  # it just hit her, so it is within reach: a step would lead past it
         if not any(
             abs(w - side) <= 30 for w in s.ways_out
         ):  # water or a wall there: hit from here
@@ -297,7 +325,8 @@ class Live:
         return send(
             "hold",
             keys="w",
-            seconds=0.5,
+            # two clicks and nothing was hit: still far away, so walk instead of hitting the air (live, 2026-12-28: 8 clicks, no contact)
+            seconds=1.0 if self.tried >= 2 and self.untouched() else 0.5,
             why="explore: a step towards the enemy",
             watch=guard(way),
         )

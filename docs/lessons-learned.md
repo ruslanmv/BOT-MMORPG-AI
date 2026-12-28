@@ -432,3 +432,11 @@ helps shows only when she listens, with and without, from the same start. So: pl
 - **Keep the true ground beside the pictures.** Two labels that looked wrong were right; without the heights they would have been "corrected".
 - **A pass on pictures is not help while walking.** The obstacle eyes passed on Genshin pictures and still made walking worse in the one complete pair (21 climbs against 6). Test the walk too.
 - Recording into memory (`/dev/shm`) saves a full disk, but a restart of the container empties it.
+
+## Paths, chests and fights in Genshin practice worlds (2026-12-28)
+
+- **Her own arrow cut the path in two.** The player's arrow covers the path in the middle of the small map. The path finder started from whichever half was nearer, so she turned round again and again. Let the path run on under the arrow.
+- **Eight directions are fine for exploring, not for following something.** Towards a chest or along a path they lead round in circles. Use the exact angle there. A marker that stops at the side of the screen says "further round", not where.
+- **Count a win only when something was hit.** She ran past the enemy, lost sight of it and called that "won". In practice no counted win was a beaten enemy, and she learned that fights cost nothing. Now she looks round for it.
+- **Safety last in the chain, not first.** The path line overruled the wish to keep away from a strong enemy, and she walked into it. Whatever is added later must ask the enemy check again.
+- **Put everything into one practice world.** Paths, chests and fights each worked alone; the mistakes showed when all of them ran together (`checks/modes_compare.py`).
