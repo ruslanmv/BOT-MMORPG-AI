@@ -278,6 +278,12 @@ Times are UTC. New squares per minute; "climbs" = left a rock (or water, or a fa
 | 05:07 | 16 | 8.0 | 5 | 18 % | 80 % | attacked again, jumped away at 72 %, to used-up Springvale |
 | 05:10 | 29 | 12.7 | 6 | 11 % | 72 % | out of the rocks, to Springvale again |
 | 05:14 | 0 | 0.0 | 7 | 16 % | 99 % | Springvale, 5 minutes in old ground |
+| 05:21 | 52 | 11.8 | 9 | 7 % | 99 % | out of the rocks, to Springvale again (3d1e640) |
+| 05:32 | 80 | 16.0 | 4 | 11 % | 98 % | d7c32b8, began with a statue; turned away from bars 51 times |
+| 05:38 | 18 | 8.7 | 6 | 13 % | 77 % | out of the rocks to area 16, not to Springvale |
+| 05:41 | 57 | 10.6 | 11 | 14 % | 77 % | area 16 |
+| 05:47 | 0 | - | 0 | - | 77 % | only a jump, by herself to a new area (19) |
+| 05:48 | 61 | 12.2 | 6 | 9 % | 77 % | area 19; no video, the disk has under 15 GB free |
 
 What each failure changed the same night (branch `fix/teleport-out-of-rocks`, `host.py` untouched, so no new question from Windows):
 
