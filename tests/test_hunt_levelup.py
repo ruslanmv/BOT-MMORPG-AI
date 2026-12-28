@@ -178,3 +178,41 @@ def test_the_whole_hunt_ends_at_walls(monkeypatch, tmp_path, capsys):
     said = h.json.loads(capsys.readouterr().out.strip().splitlines()[-1])
     assert said["climbs_left"] == 3 and said["ended"].startswith("three times")
     assert said["wall_scores"] == [0.48] * 3 and now[0] < 60
+
+
+def test_a_chest_behind_a_wall_is_left_after_two_walls(monkeypatch, tmp_path, capsys):
+    """The marker stays in sight all the time and every run towards it ends on the wall (2026-12-28: 21 times in one hunt)."""
+    now, wall, sent = [0.0], [False], []
+    clock = types.SimpleNamespace(time=lambda: now[0], sleep=lambda s: now.__setitem__(0, now[0] + s))  # fmt: skip
+    monkeypatch.setattr(h, "time", clock)
+    screen = np.random.default_rng(1).integers(0, 255, (1080, 1920, 3), np.uint8)
+    monkeypatch.setattr(h, "shot", lambda tmp: screen)
+
+    def act(what, **k):
+        now[0] += k.get("seconds", 0.1)
+        sent.append(k.get("why", ""))
+        if "run to the chest" in k.get("why", ""):
+            wall[0] = True
+        if k.get("name") == "x":
+            wall[0] = False
+
+    monkeypatch.setattr(h, "act", act)
+    monkeypatch.setattr(h, "turn", lambda *a, **k: None)
+    monkeypatch.setattr(h, "unfreeze", lambda *a: False)
+    monkeypatch.setattr(h, "press_panels", lambda *a, **k: 0)
+    monkeypatch.setattr(h, "chest_metres", lambda *a: None)
+    monkeypatch.setattr(h, "chest_arrow", lambda *a: None)
+    monkeypatch.setattr(h.pr, "checked", lambda *a: {"item", "chest"})
+    monkeypatch.setattr(h.cm, "load", lambda p: "icon")
+    monkeypatch.setattr(h.cm, "find", lambda *a, **k: (640, 200))
+    monkeypatch.setattr(h.healthbar, "find", lambda full: [])
+    monkeypatch.setattr(h.mobs, "find", lambda full: [])
+    monkeypatch.setattr(h.e, "health", lambda full, cal: 1.0)
+    monkeypatch.setattr(h.calibrate.Calibration, "load", staticmethod(lambda p: "cal"))
+    hud = types.SimpleNamespace(score=lambda im: 0.48 if wall[0] else 1.0, learn=lambda im: None)  # fmt: skip
+    monkeypatch.setattr(h.e, "Hud", type("Hud", (), {"__new__": lambda c, *a: hud, "corner": staticmethod(lambda f: f)}))  # fmt: skip
+    h.main(["--minutes", "4", "--out", str(tmp_path)])
+    said = h.json.loads(capsys.readouterr().out.strip().splitlines()[-1])
+    assert said["chest_walls"] == said["climbs_left"] == 2
+    assert sum("round the wall to the chest" in w for w in sent) == 1
+    assert said["ended"].startswith("nothing near") and now[0] < 60

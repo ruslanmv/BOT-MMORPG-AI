@@ -222,6 +222,10 @@ def chest_metres(full, at):
         return None
 
 
+CHEST_WALLS = 2  # 2026-12-28, 20:05: 21 times off the same wall in one hunt, because the marker was still there after each
+# one. After the second wall the chest rests until the next hunt, which begins where the explorer has taken her
+
+
 def to_chest(tmp, cal, icon, kinds, press, seen, seconds: float = 90, hud=None) -> bool:
     """Run to the chest marker (it may be missed for up to 3 looks), then open the chest. The distance under the marker tells
     whether she gets nearer; if not, she is stuck: a jump, then a step round to the side. True when something was pressed."""
@@ -232,7 +236,7 @@ def to_chest(tmp, cal, icon, kinds, press, seen, seconds: float = 90, hud=None) 
             return False  # low health first
         if (
             hud is not None and hud.score(full) < 0.55
-        ):  # climbing on the way: let go, the main loop turns her away
+        ):  # climbing on the way: let go
             act("drive", keys=[], seconds=0.1)
             act(
                 "key",
@@ -240,6 +244,11 @@ def to_chest(tmp, cal, icon, kinds, press, seen, seconds: float = 90, hud=None) 
                 why="levelup: let go of the wall (on the way to a chest)",
             )
             seen["climbs_left"] = seen.get("climbs_left", 0) + 1
+            n = seen["chest_walls"] = seen.get("chest_walls", 0) + 1
+            if n < CHEST_WALLS:  # once round the wall; the second time the chest is left (main)
+                time.sleep(0.8)
+                turn(120, "levelup: away from the wall in front of the chest")
+                act("hold", keys=["w", "shift"], seconds=2.0, why="levelup: round the wall to the chest")  # fmt: skip
             return False
         had = seen.get("picked_chest", 0)
         if press_panels(tmp, kinds, press, seen) and seen.get("picked_chest", 0) > had:
@@ -596,6 +605,7 @@ def main(argv=None) -> int:
             not target
             and icon is not None
             and "chest" in press
+            and seen.get("chest_walls", 0) < CHEST_WALLS
             and cm.find(full, icon, sure=CHEST_SURE)
         ):
             seen["chest_markers"] += 1  # the chest first (the owner)
