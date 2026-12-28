@@ -56,6 +56,7 @@ CLIMBS, CLIMBS_S = (
     6,
     90.0,
 )  # so many climbs within so many seconds: this is no place to walk
+LATE_S = 45.0  # at most so much longer than asked for, while somebody is hitting her
 TELEPORT_AFTER_S = 90.0  # nothing new this long, even after roads and old trails: jump (a new area gives most in its first minute)
 ICONS = HERE.parents[1] / ".dev-data" / "game_sessions" / "map_icons"
 JUMP_PX, FASTEST = (
@@ -145,6 +146,11 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     next_jump, jumps, fled_jumps = 0.0, [], []
     next_corner = 0.0
 
+    def keep_end(jump, now):
+        """A jump whose walking screen did not come back: what was on the screen then (it stays on the PC)."""
+        if not jump["ok"] and not jump["walking"]:
+            cv2.imwrite(str(a.out / f"jump_end_{int(now):04d}.jpg"), stream.latest())
+
     def save_corner(name, full):
         h, w = full.shape[:2]
         cv2.imwrite(str(a.out / name), full[int(h * 0.85) :, int(w * 0.85) :])
@@ -197,6 +203,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     def walk_away() -> str:
         r = leave.on_map(ex, rg, stream, cal, send, clock, sleep, loc, cov, visited, walls, compass, hud.score,
                          defend=defend, mine=getattr(a, "level", 0) or 0, reader=reader, book=book, view=view,
+                         focus=getattr(a, "focus", False),
                          **({"hurry": leave.JUMP_HURRY_S, "low": leave.JUMP_LOW} if getattr(a, "teleport", False) else {}))  # fmt: skip
         left_alone.append(r)
         with log.open("a") as f:
@@ -230,6 +237,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
         next_jump = now + JUMP_AGAIN_S
         jump = tp.go(send, stream.latest, tp.load_icons(ICONS), areas, lambda f: hud.score(f) >= 0.55, sleep, stuck=True, **quiet)  # fmt: skip
         jumps.append(jump["why"])
+        keep_end(jump, now)
         with log.open("a") as f:
             f.write(json.dumps({"t": round(now, 1), "teleport": jump, "stuck": True}) + "\n")  # fmt: skip
         if jump["ok"]:
@@ -276,7 +284,16 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
         unsafe_since = None
         previous_low = False
         frame = low_pictures = 0
-        while clock() - t_start < a.seconds:
+        recent = []  # health in the last 15 seconds
+
+        def on_time() -> bool:
+            """Time left, or somebody is hitting her: then not yet, she would stand still until the next run (night of 2026-12-28, 05:37:
+            two small losses in the last seconds, and 17 % more between two runs)."""
+            t = clock() - t_start
+            hit = bool(recent) and max(h for _, h in recent) - recent[-1][1] >= 0.02
+            return t < a.seconds or (hit and t < a.seconds + LATE_S)
+
+        while on_time():
             t0 = clock()
             full = stream.latest()
             frame += 1
@@ -331,6 +348,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 )
                 break
             fell = hp < hp0 - 0.05
+            recent = [q for q in recent if now - q[0] <= 15.0] + [(now, hp)]
             before = view.jumps
             read = view.see(ex.heading_scores(crop))
             if view.jumps > before and cone_rows < 60 and now - last_cone > 1.0:
@@ -678,7 +696,10 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     and hp >= 0.5
                 ):  # walking found nothing new for minutes: jump to a waypoint in a new area
                     if not areas.on_the_way:
+                        if now >= 60.0:
+                            areas.brought((len(cov.cells) - start_cells) * 60 / now)
                         areas.used_up()
+                    began_used_up = known_used_up
                     known_used_up = areas.on_the_way = False
                     next_jump = now + JUMP_AGAIN_S
                     send("drive", keys=[], seconds=0.1)
@@ -692,12 +713,17 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                         **quiet,
                     )
                     jumps.append(jump["why"])
+                    keep_end(jump, now)
                     with log.open("a") as f:
                         f.write(
                             json.dumps({"t": round(now, 1), "teleport": jump}) + "\n"
                         )
                     if jump["ok"]:
                         why_stop = f"teleported to a new area (area {jump['area']}): explore again from there"
+                        break
+                    if began_used_up and jump["walking"] and jump["why"].startswith(tp.NO_WAY):  # fmt: skip
+                        # 5 minutes in old ground bring nothing (05:14 the same night): whoever started the run uses a statue
+                        why_stop = "used up, and no waypoint leads out: a statue is needed"  # fmt: skip
                         break
                     if not jump["walking"]:  # no walking key into a map or a menu
                         why_stop = (
@@ -893,6 +919,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     s["new_squares_per_minute"] = round(
         s["new_squares_this_run"] / max(s["minutes"], 1e-6), 1
     )
+    if areas is not None and s["minutes"] >= 1.0 and "teleported" not in why_stop:
+        areas.brought(s["new_squares_per_minute"])
     if areas is not None and s["minutes"] >= USED_UP_S / 60 and s["new_squares_per_minute"] * USED_UP_S / 60 < USED_UP and "teleported" not in why_stop:  # fmt: skip
         areas.used_up()  # the next run begins with a jump
     s["area"], s["area_used_up"] = (areas.area, areas.area in areas.done) if areas is not None else (None, None)  # fmt: skip
@@ -997,6 +1025,11 @@ def main(argv=None) -> int:
         type=int,
         choices=(1, 2, 3, 4),
         help="team slot of the fighter: when hit, fight if the chance is good, else run; if running fails, fight back",
+    )
+    ap.add_argument(
+        "--focus",
+        action="store_true",
+        help="with --defend: one enemy at a time, the weakest first; back away when hit",
     )
     ap.add_argument(
         "--level", type=int, help="the fighter's level, needed for --defend"

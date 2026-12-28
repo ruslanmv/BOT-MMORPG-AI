@@ -1,4 +1,4 @@
-"""Made-up skill corners over real textures: only to see that the scripts work and what breaks them. The game's own pictures decide (check.py).
+"""Made-up skill corners over real textures: only to see that the scripts work and what breaks them. The game's own pictures decide (icon_check.py).
 
 python devtools/walking_eyes/made_up.py FOLDER_WITH_ANY_LAND_PICTURES
 """

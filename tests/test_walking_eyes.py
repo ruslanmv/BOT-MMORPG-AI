@@ -5,7 +5,7 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parents[1] / "devtools"
 sys.path[:0] = [str(HERE / "walking_eyes"), str(HERE / "outdoor_map")]
-import check  # noqa: E402
+import icon_check as check  # noqa: E402
 import made_up  # noqa: E402
 from icons import Icons  # noqa: E402
 
