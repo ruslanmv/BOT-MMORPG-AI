@@ -923,3 +923,28 @@ def test_room_for_enemies_means_fewer_notice_her(tmp_path, monkeypatch, seed):
     print("ROOM", seed, seen)
     assert seen[0][2]["turned_away"] == 0 < seen[1][2]["turned_away"]
     assert seen[1][0] <= seen[0][0]
+
+
+def test_a_trickle_of_new_squares_means_the_area_is_used_up():
+    fresh, trickle = np.arange(0, 300, 4.0), np.arange(0, 300, 10.0)
+    assert not de.used_up(100, []) and de.used_up(151, [])
+    assert not de.used_up(200, [t for t in fresh if t <= 200])
+    assert de.used_up(200, [t for t in trickle if t <= 200])
+
+
+@pytest.mark.parametrize("limit,jumped", [(9999, True), (0, False)])
+def test_used_up_area_jumps_to_another_one(tmp_path, monkeypatch, limit, jumped):
+    jumps = []
+
+    def go(send, shot, icons, areas, walking, sleep, stuck=False):
+        jumps.append(stuck)
+        return {"ok": True, "why": "teleported", "walking": True, "area": 5}
+
+    monkeypatch.setattr(de.tp, "go", go)
+    monkeypatch.setattr(de, "USED_UP_S", 20.0)
+    monkeypatch.setattr(de, "USED_UP", limit)
+    mem = tmp_path / "memory" / "main"
+    mem.parent.mkdir()
+    w, s = _run(tmp_path, 1, 40, memory=str(mem), teleport=True)
+    assert jumps == ([False] if jumped else []) and w.held == ()
+    assert ("teleported to a new area" in s["stopped"]) == jumped
