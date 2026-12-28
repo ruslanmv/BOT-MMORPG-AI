@@ -107,9 +107,12 @@ def find_waypoints(img, icons, thr=0.7) -> list:
     ]
 
 
-def pick(points, world, places, near=NEAR, far=FAR):
+SAME_PX = 12.0  # two pins closer than this are the same one: the map opens centred on her, and she has walked since
+
+
+def pick(points, world, places, near=NEAR, far=FAR, refused=()):
     """The waypoint that lands furthest from every place explored (``places``, big-map pixels in the world frame), not too
-    close to the character and still well on screen. None when no waypoint qualifies."""
+    close to the character and still well on screen. ``refused``: pins looked at before that were no quiet place. None when no waypoint qualifies."""
     best = None
     for x, y in points:
         off = np.array([x - PLAYER[0], y - PLAYER[1]])
@@ -119,6 +122,8 @@ def pick(points, world, places, near=NEAR, far=FAR):
         ):  # the right side is covered by the panel once it opens
             continue
         land = np.asarray(world, float) + off
+        if any(np.hypot(*(land - np.asarray(q, float))) < SAME_PX for q in refused):
+            continue
         gap = min(
             (float(np.hypot(*(land - np.asarray(p, float)))) for p in places),
             default=math.inf,
@@ -139,6 +144,9 @@ class Areas:
         self.area = int(d.get("area", 0))
         self.world = d.get("world", [0.0, 0.0])
         self.places = d.get("places", [[0.0, 0.0]])
+        self.refused = d.get(
+            "refused", []
+        )  # pins that were no quiet place: not looked at again
 
     def memory(self, base) -> str:
         """The memory path of the current area: the first area keeps the old name."""
@@ -148,10 +156,15 @@ class Areas:
         self.area += 1
         self.world = [float(land[0]), float(land[1])]
         self.places.append(self.world)
+        self._keep()
+
+    def refuse(self, land) -> None:
+        self.refused = (self.refused + [[float(land[0]), float(land[1])]])[-200:]
+        self._keep()
+
+    def _keep(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.path.write_text(
-            json.dumps({"area": self.area, "world": self.world, "places": self.places})
-        )
+        self.path.write_text(json.dumps({"area": self.area, "world": self.world, "places": self.places, "refused": self.refused}))  # fmt: skip
 
 
 def go(
@@ -192,7 +205,7 @@ def go(
     pts = find_waypoints(img, icons)
     why = ""
     for n in range(TRIES):
-        choice = pick(pts, areas.world, areas.places)
+        choice = pick(pts, areas.world, areas.places, refused=areas.refused)
         if choice is None:
             return back(
                 f"no unlocked waypoint far enough from the explored places ({len(pts)} on screen)"
@@ -210,6 +223,7 @@ def go(
             break
         # another kind of pin, or a list of pins that lie close together (night run, 2026-12-28): the next one
         why = "no waypoint in a place known to be quiet" if opened else "the clicked pin did not open a Teleport Waypoint panel"  # fmt: skip
+        areas.refuse(land)
         pts = [q for q in pts if q != (x, y)]
         if not send("key", name="escape", why="teleport: not this pin, close the panel").get("ok"):  # fmt: skip
             return back("the helper refused to close the panel")

@@ -158,7 +158,7 @@ def test_a_place_not_known_as_quiet_is_never_jumped_to(tmp_path, monkeypatch):
     assert not r["ok"] and ("key", "f") not in g.sent and g.state == "walk", r
     assert len({k for act, k in g.sent if act == "click"}) == 3 and areas.area == 0
     answers = iter([False, True])
-    g = _Game()
+    g, areas = _Game(), t.Areas(tmp_path / "b.json")
     r = t.go(g.send, g.shot, ICONS, areas, safe=lambda img: next(answers), **walk)
     assert r["ok"] and [act for act, _ in g.sent].count("click") == 2
     assert g.sent.count(("key", "f")) == 1
@@ -208,3 +208,28 @@ def test_pictures_of_two_areas_never_share_a_place_name(tmp_path):
     assert de.area_name("night", None) == de.area_name("night", mem) == "night-area0"
     t.Areas(tmp_path / "area.json").moved([-340.0, 240.0])
     assert de.area_name("night", str(mem)) == "night-area1"
+
+
+def test_a_refused_pin_is_not_looked_at_again(tmp_path, monkeypatch):
+    """Night of 2026-12-28: the same three far pins were looked at each time, none was quiet, and she never moved on."""
+    _patch(monkeypatch)
+    pins = [(300.0, 600.0), (420.0, 160.0), (800.0, 600.0), (640.0, 640.0), (900.0, 200.0)]  # fmt: skip
+    monkeypatch.setattr(t, "find_waypoints", lambda img, icons: pins)
+    walk = dict(walking=lambda img: img == "walk", sleep=lambda s: None)
+    clicked, path = [], tmp_path / "area.json"
+
+    def one():
+        g, areas = _Game(), t.Areas(path)  # a new run: the file remembers
+        good = lambda img: clicked[-1] == (640.0, 640.0)  # noqa: E731
+
+        def send(action, **k):
+            if action == "click":
+                clicked.append((k["x"], k["y"] + 2))
+            return g.send(action, **k)
+
+        return t.go(send, g.shot, ICONS, areas, safe=good, **walk)
+
+    first, second = one(), one()
+    assert not first["ok"] and second["ok"]
+    assert len(clicked) == len(set(clicked)) <= 5
+    assert t.Areas(path).area == 1 and len(t.Areas(path).refused) == len(clicked) - 1
