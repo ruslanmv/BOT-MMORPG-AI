@@ -27,3 +27,30 @@ A pass means: it works in Luanti, seen through her own eyes. Genshin looks from 
 The owner's review found it: a cliff at 3.5 metres was labelled 2.5 (or 3.0, by the place she stood on). The label looked a metre ahead and gave that place's distance. Now it gives the brink itself; 64 cases from
 different places and directions are tested. **Nothing was trained or tested with the wrong labels, the test worlds 66101-66112 had not been recorded.** The 45 worlds recorded until then are not used; all are recorded again, now with the
 ground heights, so that a label can be checked without the game. An edge: the ground falls more than a step, and 5 metres or more within the next metre and a half. The rule above stays as it is.
+
+## First training: not good enough, so the test was not played (2026-12-28)
+On the choosing worlds 66041-66050, seen through her own eyes: 73 % of the edges within 6 metres found, 82 % within 3 metres, at 7 % false alarms. The rule asks for 80 % and 90 %.
+
+| Edge at | 0-1 m | 1-2 m | 2-3 m | 3-4 m | 4-5 m | 5-6 m |
+|---|---|---|---|---|---|---|
+| found | 86 % | 74 % | 69 % | 55 % | 44 % | 39 % |
+
+A much larger ready-made depth model (Depth-Anything-V2-Small, frozen, a small head trained on it) stopped at the same place: 73 % and 82 %. So the network is probably not the limit but the picture: through her own eyes the ground at her feet and beside her is hidden.
+
+**Changed before the test:** the pictures are now taken from behind her, looking down 14 to 32 degrees, like in the real game. Where a wall behind her leaves the camera no room, the place is left out (`room()`, from the ground heights, the same for training and test).
+**Not changed:** the rule, the worlds, what counts as an edge. The test worlds had been recorded through her own eyes too, but nobody looked at them or judged them; they are recorded again from behind. A pass then says: in Luanti, seen from behind, with room for the camera.
+
+## From behind: much better, still not clear enough (2026-12-28)
+Same training worlds, seen from behind her (4 805 pictures for training and choosing, 4 240 edges). On the choosing worlds: 84 % of the edges within 6 metres, 89 % within 3 metres, at 7 % false alarms. The rule asks for 80 % and 90 %: too close to call, so the test is still not played.
+The worst misses were compared with the ground heights: the labels are right, she stands on narrow tips there.
+**Next, decided before the test:** 40 more training worlds (66051-66090), three nets whose mean decides, aimed at 8 % false alarms on the choosing worlds (the rule allows 10 %). The test is played when the choosing worlds show at least 83 % and 92 %.
+
+## Does it carry over to Veloren? Rule, written before any recording there (2026-12-28, owner: "then try it in Veloren")
+Veloren is an open MMORPG with smoother land, grass, weather and a camera further back. `veloren_edges.py` runs on the PC, in our own offline world, with the two programs that are already built there: the headless player tells the
+true height of the ground, the picture window is then put on the same spot. An edge means the same as in Luanti. Water is left out (its surface is not told).
+- **Worlds:** learning 2801-2803, choosing 2804, **test 2811-2813, once**; up to 120 pictures each, about 6 minutes of recording a world plus making it. First only 2801 as a trial of the recorder.
+- **Three nets, same test pictures:** (A) Luanti only, it never saw Veloren; (B) Luanti, then the learning pictures; (C) the learning pictures only.
+- **"It carries over by itself":** A tells an edge from none in at least 80 of 100 pairs (area under the curve 0.80).
+- **"Luanti gives a head start":** B is at least 0.03 better than C on that number.
+- Both answers are written down whatever they are, with edges found and false alarms at the limit set on the choosing world. Neither says that it is safe to steer with: for that the rule of layer 1 holds here too.
+- The recorder's logic is tested with a pretend game; it has **not** met the real one yet.
