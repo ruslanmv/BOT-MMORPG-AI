@@ -6,8 +6,13 @@ health bars. Pictures in, directions out; no keys.
     m.near(t)                                  # [Mob(way=compass degrees, by="mark"/"bar", t=last seen)], also the ones behind her
     m.marker(t, cam)                           # for judge.Signs(marker=...): degrees from straight ahead, or None
 
-The colour comes from ONE mark the owner cut out (2026-12-28, 53 x 35 pixels, RGB about 251, 93, 114). Where the ring of marks lies on the
-screen (``Ring``) is a guess until the PC session has measured some: until ``measured`` is true nothing may act on it."""
+The colour comes from ONE mark the owner cut out (2026-12-28, 53 x 35 pixels, RGB about 251, 93, 114). The mark points to an enemy that
+noticed her and is out of sight (the owner, 2026-12-28).
+
+``Ring``: 28 real marks from the PC lie on one thin ring round the MIDDLE OF THE SCREEN (0.0012 of the height off, on average), not round her
+feet as first guessed. The first guess had cut off everything but the two sides, so the top (enemy ahead) and the bottom (enemy behind) are
+worked out from the sides, not seen: until someone saw marks there too, ``measured`` stays false and nothing may act on it. To look for them use
+``WIDE``."""
 
 from __future__ import annotations
 
@@ -20,12 +25,15 @@ import numpy as np
 
 @dataclass
 class Ring:
-    x: float = 0.5  # the character's feet, share of the picture
-    y: float = 0.62
-    flat: float = 0.45  # the ground is seen at a slant: a circle on it is this much flatter
-    inner: float = 0.06  # nearest and furthest place of a mark, share of the picture's height, before flattening
-    outer: float = 0.45
+    x: float = 0.5  # middle of the ring, share of the picture
+    y: float = 0.472
+    flat: float = 0.84  # the ring is this much lower than wide
+    inner: float = 0.445  # the marks sit at 0.472 of the picture's height; before flattening
+    outer: float = 0.5
     measured: bool = False
+
+
+WIDE = Ring(inner=0.3, outer=0.65)  # for measuring only: also shows marks the thin ring would miss
 
 
 @dataclass
