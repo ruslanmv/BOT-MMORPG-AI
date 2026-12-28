@@ -1,0 +1,42 @@
+# When to leave an area, so that the whole night brings most new squares
+
+Asked for by the BOT session, 2026-12-28. Today: leave when fewer than 20 new squares came in the last 150 seconds (8 a minute), or none for 90 seconds; a jump costs 25 seconds.
+
+`walk.py`: the real explorer in closed-in areas of very different size, 20 minutes each, only the times of the new squares are kept. `rules.py`: every leaving rule cuts the same logs.
+`real.py`: the PC's night (43 runs, numbers only) in the same form. `after.py`: what comes after a poor spell.
+
+## What practice and the real night say
+**1. A poor area seldom gets good again, in both.** Squares a minute in the 3 minutes after a window of 150 seconds, against a fresh area's first 5 minutes with the jump counted:
+
+| The last 150 s brought | Practice | Real night |
+|---|---|---|
+| under 1 a minute | 3.0 | 1.7 |
+| 1 to 4 | 4.2 | 4.8 |
+| 4 to 8 | 6.6 | 7.6 |
+| 8 to 12 | 8.3 | 7.2 |
+| over 12 | 12.6 | 9.2 |
+| **a fresh area, jump counted** | **11.8** | **11.9** |
+
+**2. Leaving somewhat earlier is better.** 26 practice areas and the 7 fresh areas of the real night (few, and cut where the night cut them):
+
+| Rule (all with "none for 90 s") | Practice | Jumps an hour | Real | Real, a jump 100 s |
+|---|---|---|---|---|
+| 150 s, 8 a minute (today) | 11.9 | 8.9 | 11.0 | 9.0 |
+| **150 s, 10 a minute** | **12.5** | 10.4 | **11.8** | **9.5** |
+| 120 s, 10 | 12.6 | 12.2 | 11.5 | |
+| 150 s, 12 | 12.6 | 14.0 | 11.6 | |
+| 60 s, 8 | 12.3 | 16.7 | 12.4 | 9.1 |
+| below half of the area's best | 11.6-12.2 | 8-11 | 11.0-11.2 | |
+| never | 9.8 | 5.6 | 8.2 | |
+
+**3. The night lost far more by jumps that failed: 35 of 41 tries.** Never leaving is what a failed jump amounts to, and that costs about a quarter. The last area got 25 minutes and 17 failed tries at 3 squares a minute.
+(BOT has found why: names on the map shone through the panel.)
+
+**Coming back to a half explored area** is the same walk going on: 5 to 8 a minute. Worth it only when no fresh area is left.
+
+## The rule, written before the new areas are walked (2026-12-28)
+Areas 1301-1360, 20 minutes each, once. Today's rule against "150 s, 10 a minute" (`USED_UP` 20 -> 25, nothing else), 6-hour nights, a jump 25 s. The new number goes to BOT if
+1. it brings more squares a minute, and the 95 % range (areas drawn anew) lies above 0,
+2. with a jump of 100 s it is still not worse,
+3. it makes at most 3 more jumps an hour: every jump is a risk (one cost three characters on the first night).
+Otherwise today's stays.
