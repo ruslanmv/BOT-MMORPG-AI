@@ -255,6 +255,7 @@ def main(argv=None) -> int:
     icon = cm.load(ROOT / ".dev-data" / "game_sessions" / "map_icons")
     host.send("key", name=str(a.fighter), why="hunt: the fighter in front")
     empty = 0
+    marks_rest, mark_row = 0.0, 0
     while time.time() < end:
         hp = e.health(shot(tmp), cal)
         if hp is None or hp < 0.6:
@@ -292,15 +293,40 @@ def main(argv=None) -> int:
             seen["chest_markers"] += 1  # the chest first (the owner)
             to_chest(tmp, cal, icon, kinds, press, seen)
             continue
-        if not target and not bars:
+        if not target and not bars and time.time() >= marks_rest:
             marks = mobs.find(full)
-            if marks:  # an enemy noticed her and is out of sight: turn that way and run (the owner: "follow the mobs")
+            if marks:
+                # an enemy noticed her and is close. Its bar may be below half, which the bar finder does not see, so attack
+                # first: normal attacks aim at the nearest enemy by themselves. Then turn half way to the mark and run a little.
                 seen["marks_followed"] += 1
-                turn(first_mark(marks)[0], "levelup: turn to the red mark")
+                mark_row += 1
+                for k in combo.next_keys(time.time()) if combo else ["click"] * 4:
+                    if k == "click":
+                        host.send(
+                            "click",
+                            x=640,
+                            y=400,
+                            image_width=1280,
+                            why="levelup: attack the enemy near (auto-aim)",
+                        )
+                    else:
+                        host.send(
+                            "key",
+                            name=k,
+                            why=f"levelup: combo key {k} on the enemy near",
+                        )
+                    time.sleep(0.3)
+                if (
+                    mark_row >= 4
+                ):  # four marks without a fight: they lead nowhere now; 15 s of running on instead
+                    marks_rest, mark_row = time.time() + 15, 0
+                    seen["marks_rested"] = seen.get("marks_rested", 0) + 1
+                    continue
+                turn(first_mark(marks)[0] / 2, "levelup: turn to the red mark")
                 host.send(
                     "hold",
                     keys=["w", "shift"],
-                    seconds=1.2,
+                    seconds=0.6,
                     why="levelup: run to the enemy",
                 )
                 continue
@@ -340,6 +366,7 @@ def main(argv=None) -> int:
         empty = 0
         if target:
             seen["fights"] += 1
+            mark_row = 0
             row = fight(tmp, cal, target[0], target[1], a.fighter, log, combo)
             if row["end"] == "won" and press:
                 loot(tmp, kinds, press, seen)
