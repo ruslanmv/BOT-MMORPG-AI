@@ -246,11 +246,11 @@ What each failure changed the same night (branch `fix/teleport-out-of-rocks`, `h
 - Calling a fallen healer opens "Use revival item": without a health bar after the call not one more key is pressed.
 - 17 climbs in 2.6 minutes: six climbs within 90 seconds mean another place.
 - The Statue of the Seven revives and heals everybody: the safest place to start again.
-- **Counting mistake, found at 02:10:** the climbs column is the summary's `recoveries`, which also counts moments when the small map was unreadable. The real climbs are fewer; from 7509362 on the summary has `climbs` and `map_lost_moments`.
+- The climbs column is the summary's `recoveries`. It can also count moments when the small map was unreadable; counted again from the pictures of each climb, both numbers were the same tonight.
 - A bar in sight now means another way, before anybody notices her (`--room 1`; the rule passed in `devtools/chase`).
 - Fewer than 20 new squares in 150 s: the area is used up, jump on. It fired at exactly 150 s in the 01:03 run, but the pin was wrong and nothing tried again.
 - So: a pin that opens something else or is not quiet is remembered (`area.json`) and a failed jump is tried again after a minute.
 - Fleeing needs no new ground: the jump goes first to a quiet place she already knows.
 - A stopped heal left the healer on the field: the game takes no second switch within about a second, so key 1 is pressed twice.
-- Off a rock first back the way she came (passed on 30 new pretend worlds, 28 % fewer climbs); live numbers are still too few.
+- Off a rock first back the way she came: 28 % fewer climbs in 30 new pretend worlds, but **no gain live** (12 runs, 2.3 climbs a minute; 2 to 3 before). Taken out again. The pretend rocks are too kind.
 - Remembering rocks in a wider circle did **not** help (40 new pretend worlds): left out.
