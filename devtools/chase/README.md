@@ -37,3 +37,16 @@ It says which rules are better, not how many really fall. Nothing here is measur
 
 The normal land is too kind: there every bar is seen long before anybody notices her. How early Genshin shows a bar, and how often the finder sees one that is not there, only the PC can measure;
 with more than about 1 look in 50 it should take two looks (`Berth(looks=2)`). `berth.py` is the ready piece for the explorer.
+
+## Fleeing, and up a rock: let go more often, or teleport at once? Practice only, nothing changes (2026-12-28)
+Asked by BOT after a live run. `stones.py`: 80 harsh pretend hours (1-80) with stones she only feels while she flees; a let-go brings her down in 4 of 10 tries (made up).
+
+| An hour | Fallen | Hits | New squares | Teleports |
+|---|---|---|---|---|
+| **today: one let-go, then teleport** | 0.3 | **17.1** | 943 | 11.5 |
+| three let-gos | 0.3 | 18.4 | 944 | 11.9 |
+| three, each time a step back unless an enemy is there | 0.4 | 18.8 | 940 | 12.2 |
+| one, and a step back | 0.3 | 18.2 | 940 | 12.4 |
+
+Nothing is better than today, so there was nothing to test. Why: every let-go costs a second on the rock in which she is hit, and a teleport ends the danger for sure.
+With a low chance to come down this was to be expected; if the PC sees that one let-go nearly always works, the question hardly comes up. `leave.py` stays as it is.
