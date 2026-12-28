@@ -23,30 +23,34 @@ sys.path.insert(0, str(HERE.parent / "luanti_wood"))
 
 DROP, FAR = 5.0, 9.0  # metres: a fall that hurts in Luanti; how far is looked
 WAYS = (-45, 0, 45)
+STEP = 0.25
 DOWN = 0.3
 R = 48
 
 
 def edge(high, x: float, z: float, way: float) -> tuple:
-    """Walk that way over the height map from (x, z), indices of ``high[z, x]``, NaN = unknown. Returns ("edge", metres), ("wall", metres) or ("open", 0)."""
+    """Walk that way over the height map from (x, z), indices of ``high[z, x]``, NaN = unknown. Returns ("edge", metres to its brink), ("wall", metres), ("open", 0) or ("unknown", metres)."""
     dx, dz = -math.sin(way), math.cos(way)
     n = high.shape[0]
 
     def at(s):
-        i, j = int(round(x + dx * s)), int(round(z + dz * s))
+        # a block reaches half a metre around its middle; always the same way at the border (round() goes to even numbers)
+        i, j = math.floor(x + dx * s + 0.5 + 1e-9), math.floor(z + dz * s + 0.5 + 1e-9)
         return high[j, i] if 0 <= i < n and 0 <= j < n else math.nan
 
     here = at(0)
-    for s in np.arange(0.5, FAR + 0.01, 0.5):
+    for s in np.arange(STEP, FAR + 0.01, STEP):
         h = at(s)
         if math.isnan(h):
             return "unknown", float(s)
         if h - here > 1.01:  # she cannot step up two blocks
             return "wall", float(s)
-        # what is lost within the next two metres counts together: two steps of three metres are a fall too
-        low = min((v for v in (at(s), at(s + 0.5), at(s + 1.0)) if not math.isnan(v)), default=h)  # fmt: skip
-        if here - low >= DROP:
-            return "edge", float(s)
+        if here - h > 1.01:
+            # the brink is here, never earlier (2026-12-28: labels were up to a metre too near). What is lost within the next
+            # metre and a half counts together: two steps of three metres are a fall too
+            after = [at(s + k * STEP) for k in range(int(1.5 / STEP) + 1)]
+            if here - min(v for v in after if not math.isnan(v)) >= DROP:
+                return "edge", float(s)
         here = h
     return "open", 0.0
 
@@ -105,6 +109,12 @@ def main() -> None:
                     if sum(any(k == "edge" for k, _ in v[3]) for v in todo) < 5:
                         continue  # flat land
                     left -= 1
+                    # kept, so that labels can be checked or made again without the game
+                    np.savez_compressed(
+                        out / f"ground_{left}.npz",
+                        high=high.astype(np.float32),
+                        water=water,
+                    )
                     for x, z, yaw, got in todo:
                         if water[z, x]:
                             continue
@@ -127,7 +137,16 @@ def main() -> None:
                             continue
                         name = f"{len(rows):04d}.jpg"
                         cv2.imwrite(str(out / name), cv2.resize(shot, (320, 180), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 92])  # fmt: skip
-                        rows.append({"file": name, "place": left, "ways": got})
+                        rows.append(
+                            {
+                                "file": name,
+                                "place": left,
+                                "x": x,
+                                "z": z,
+                                "yaw": round(yaw, 4),
+                                "ways": got,
+                            }
+                        )
         (out / "views.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
         n = {"world": seed, "pictures": len(rows), "edges": sum(k == "edge" for r in rows for k, _ in r["ways"]), "seconds": round(time.time() - t)}  # fmt: skip
         (out / "done.json").write_text(json.dumps(n))

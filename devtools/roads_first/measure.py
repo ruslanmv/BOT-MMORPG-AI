@@ -75,19 +75,25 @@ def _ends(piece):
 
 
 def lag(looks, rows) -> tuple:
-    """Seconds between the clock of the recording and the clock of the run, from the camera direction both have. (None, share) when it can't be told."""
+    """Seconds between the clock of the recording and the clock of the run, from the camera direction both have: (seconds, share that fits).
+    (None, share) when it can't be told. A camera that hardly turns fits at every offset, that is no proof (2026-12-28)."""
     ts = np.array([t for t, _ in looks])
     heads = np.array([-1.0 if c is None else float(ex.heading(c)) for _, c in looks])
-    best = (0.0, None)
-    for d in np.arange(-1.0, 12.1, 0.2):
+    offs, fit = np.arange(-1.0, 12.1, 0.2), []
+    for d in offs:
         hit = []
         for r in rows:
             k = int(np.argmin(np.abs(ts - (r["t"] + d))))
             if heads[k] >= 0 and abs(ts[k] - r["t"] - d) < 0.3:
                 hit.append(abs((heads[k] - r["camera"] + 180) % 360 - 180) <= 10)
-        if len(hit) >= 20 and np.mean(hit) > best[0]:
-            best = (float(np.mean(hit)), round(float(d), 1))
-    return (best[1] if best[0] >= 0.5 else None), round(best[0], 2)
+        fit.append(float(np.mean(hit)) if len(hit) >= 20 else 0.0)
+    fit = np.array(fit)
+    top = fit.max()
+    best = offs[fit >= top - 0.03]
+    middle = float(best.mean())
+    rest = fit[np.abs(offs - middle) > 2.0]
+    sure = top >= 0.5 and best.max() - best.min() <= 2.0 and rest.max() <= top - 0.15
+    return (round(middle, 1) if sure else None), round(float(top), 2)
 
 
 def one(folder: Path) -> dict | None:

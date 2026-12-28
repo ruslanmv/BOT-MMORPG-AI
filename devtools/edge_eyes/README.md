@@ -22,3 +22,8 @@ Worlds: training 66001-66040, choosing 66041-66050, **test 66101-66112, once**. 
 2. At most 10 % false alarms on ways without an edge.
 3. Clearly better than a guess that never looks at the picture.
 A pass means: it works in Luanti, seen through her own eyes. Genshin looks from behind the character: there it only watches until a check on the PC's own pictures has passed. Forests are rare in the training (the height under leaves is not used).
+
+## Labels corrected before any training (2026-12-28)
+The owner's review found it: a cliff at 3.5 metres was labelled 2.5 (or 3.0, by the place she stood on). The label looked a metre ahead and gave that place's distance. Now it gives the brink itself; 64 cases from
+different places and directions are tested. **Nothing was trained or tested with the wrong labels, the test worlds 66101-66112 had not been recorded.** The 45 worlds recorded until then are not used; all are recorded again, now with the
+ground heights, so that a label can be checked without the game. An edge: the ground falls more than a step, and 5 metres or more within the next metre and a half. The rule above stays as it is.

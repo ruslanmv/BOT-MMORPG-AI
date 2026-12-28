@@ -61,3 +61,15 @@ def test_a_run_is_counted_on_and_off_the_road(tmp_path, late):
     assert abs(s["seconds"][0] - (40 - late)) < 4
     measure.total([s])
     assert measure.main([str(tmp_path), "--since", "1229", "--out", str(tmp_path / "o")]) == 0  # fmt: skip
+
+
+def test_a_camera_that_never_turns_or_turns_in_a_circle_proves_no_clock(monkeypatch):
+    monkeypatch.setattr(measure.ex, "heading", lambda c: c)
+    still = [(i / 5, 90.0) for i in range(400)]
+    rows = [{"t": float(t), "camera": 90.0} for t in range(60)]
+    assert measure.lag(still, rows)[0] is None
+    ring = [
+        (i / 5, (i // 5 % 4) * 90.0) for i in range(400)
+    ]  # the same again every four seconds
+    rows = [{"t": float(t), "camera": (t % 4) * 90.0} for t in range(60)]
+    assert measure.lag(ring, rows)[0] is None

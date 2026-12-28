@@ -20,9 +20,24 @@ def land(rule):
 def test_a_cliff_is_an_edge_and_only_that_way():
     h = land(lambda x, z: 20 if z < 24 else 5)
     kind, far = e.edge(h, 20, 20, NORTH)
-    assert kind == "edge" and 2 <= far <= 4
+    assert (kind, far) == (
+        "edge",
+        3.5,
+    )  # the border of the last block; it was 2.5 or 3.0 before 2026-12-28
     assert e.edge(h, 20, 20, NORTH + math.pi)[0] == "open"
     assert e.edge(h, 20, 20, EAST)[0] == "open"
+
+
+@pytest.mark.parametrize("at", range(6, 14))
+@pytest.mark.parametrize("gap", range(1, 9))
+def test_the_brink_is_where_it_is_from_every_place(at, gap):
+    h = land(lambda x, z: 20 if z < at + gap else 5)
+    assert e.edge(h, 20, at, NORTH) == ("edge", gap - 0.5)
+    assert e.edge(h[::-1], 20, 39 - at, NORTH + math.pi) == ("edge", pytest.approx(gap - 0.5, abs=0.26))  # fmt: skip
+    assert e.edge(h.T, at, 20, EAST) == ("edge", pytest.approx(gap - 0.5, abs=0.26))
+    slant, far = e.edge(h, 20, at, NORTH + math.pi / 4)
+    true = (gap - 0.5) * math.sqrt(2)
+    assert (slant == "edge" and true <= far + 0.01 < true + 0.27) or true > e.FAR - 0.25
 
 
 def test_a_slope_a_low_step_and_a_far_cliff_are_no_edges():
