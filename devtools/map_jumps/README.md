@@ -29,5 +29,5 @@ Made up: that the real map looks like this, how often the finder misses a pin, t
 that end a map, so they say little about a normal hour. "Stuck for good" means 12 failed tries in a row.
 Her place on the map (`align`) was checked on the 60 practice maps, 2606 openings: more than 8 pixels wrong in 0.8 %, with few waypoints on the screen, and right again later.
 
-`route.patch` is for `fix/teleport-out-of-rocks` at d31e32e: `step_towards_new`, two new tests, and one changed line of meaning in an old test (a far waypoint is a goal up to three times, not once).
+Taken over into `teleport.py` (the patch itself is no longer needed): `step_towards_new`, two new tests, and a far waypoint is a goal up to three times, not once.
 All 25 tests of `test_outdoor_teleport.py` pass with it. Not tried in the game.
