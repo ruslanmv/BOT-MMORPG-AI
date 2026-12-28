@@ -12,6 +12,7 @@ import json
 import math
 import sys
 import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -22,31 +23,41 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent / "edge_eyes"), str(HERE.parent / "luanti_wood")]
 import luanti_edges as e  # noqa: E402
 
-SECONDS = 6.0
+SECONDS, HZ = 6.0, 30
 
 
 def walk(g, dice, seconds: float = SECONDS) -> tuple:
-    """Hold W, now and then turn or look up or down like a player's mouse. Returns times, grey pictures, heights."""
-    t, pics, high, start, next_move, left = [], [], [], time.time(), 0.6, (0, 0, 0)
+    """Hold W, now and then turn or look up or down like a player's mouse. Returns times, grey pictures (30 a second), heights at those times."""
+    t, pics, clock, high, start, next_move, left = [], [], [], [], time.time(), 0.6, (0, 0, 0)  # fmt: skip
+    on = threading.Event()
+
+    def heights():
+        while not on.is_set():
+            a = time.time()
+            y = g.cmd("state")["y"]
+            clock.append((a + time.time()) / 2 - start)
+            high.append(y)
+
+    side = threading.Thread(target=heights)
+    side.start()
     g.key_down("w")
     try:
         while (now := time.time() - start) < seconds:
             if now > next_move:
-                n = int(dice.integers(3, 9))
-                left = (n, int(dice.normal(0, 25)), int(dice.normal(0, 9)))
+                n = int(dice.integers(9, 27))
+                left = (n, int(dice.normal(0, 9)), int(dice.normal(0, 3)))
                 next_move = now + float(dice.uniform(0.7, 2.2))
             if left[0]:
                 g.mouse(left[1], left[2])
                 left = (left[0] - 1, *left[1:])
-            pic = cv2.resize(cv2.cvtColor(g.shot(), cv2.COLOR_RGB2GRAY), (160, 90), interpolation=cv2.INTER_AREA)  # fmt: skip
-            s = g.cmd("state")
             t.append(time.time() - start)
-            pics.append(pic)
-            high.append(s["y"])
-            time.sleep(max(0.0, 0.1 - (time.time() - start - now)))
+            pics.append(cv2.resize(cv2.cvtColor(g.shot(), cv2.COLOR_RGB2GRAY), (160, 90), interpolation=cv2.INTER_AREA))  # fmt: skip
+            time.sleep(max(0.0, 1 / HZ - (time.time() - start - now)))
     finally:
         g.key_up("w")
-    return np.array(t, np.float32), np.array(pics), np.array(high, np.float32)
+        on.set()
+        side.join()
+    return np.array(t, np.float32), np.array(pics), np.interp(t, clock, high).astype(np.float32)  # fmt: skip
 
 
 def main() -> None:
