@@ -1,0 +1,16 @@
+{
+ "rule": "videos",
+ "falls": 145,
+ "found": 0.966,
+ "false": 5,
+ "minutes": 18.9,
+ "false_in_5_min": 1.32,
+ "noticed_after_s": 0.51,
+ "limit": 0.64,
+ "rules": {
+  "found >= 0.85": true,
+  "false_in_5_min <= 3": true
+ },
+ "PASS": true,
+ "weights_sha256": "8ed6d221055e13e0662d81efff1d735bd9572f69c009d825c0663def908ad9ac"
+}

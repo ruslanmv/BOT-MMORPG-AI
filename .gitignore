@@ -257,3 +257,5 @@ _vizdoom.ini
 !devtools/bar/profiles/candidates/*.json
 !devtools/pc_control/*.json
 !devtools/pc_control/keymaps/*.json
+!devtools/foes/games/*.json
+!docs/*-results/*.json

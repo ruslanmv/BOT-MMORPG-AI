@@ -1,0 +1,7 @@
+{
+ "view": 104.0,
+ "ways": {
+  "people": {"kind": "people", "from": "luanti_shooter/eyes.py", "settings": {"weights": "luanti-shooter/frozen/eyes.pt"},
+             "passed": "luanti-shooter/people_checked.json"}
+ }
+}
