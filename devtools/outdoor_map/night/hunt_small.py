@@ -162,10 +162,21 @@ def heal(slot: int, back: int) -> None:
         time.sleep(w)
 
 
-def fight(tmp, cal, bar, lvl, back, log, combo=None) -> dict:
+HIGH = 0.33  # an enemy whose bar is this high on the screen stands above her (a watchtower, a rock): out of a sword's reach
+
+
+def fight(tmp, cal, bar, lvl, back, log, combo=None, ranged=0) -> dict:
     t0, full = time.time(), shot(tmp)
     hp0 = e.health(full, cal)
     best, last_drop, why = bar[2] - bar[0], time.time(), "won"
+    high = bool(ranged) and (bar[1] + bar[3]) / 2 < HIGH
+    if high:  # the owner: up there, the character with the long-range attack (Barbara's water bullets aim by themselves)
+        host.send(
+            "key",
+            name=str(ranged),
+            why=f"hunt: a level {lvl} enemy up high: the ranged character",
+        )
+        time.sleep(1.0)
     if combo is None:
         host.send("key", name="e", why=f"hunt: skill on a level {lvl} enemy")
     while True:
@@ -174,16 +185,31 @@ def fight(tmp, cal, bar, lvl, back, log, combo=None) -> dict:
             "mouse", dx=int((bx - 640) * 0.9), dy=0, why="hunt: turn to the enemy"
         )
         # go to the enemy, don't wait for it (the owner): long steps while no hit lands, short ones once it does
-        far = time.time() - last_drop > 2.5
-        host.send(
-            "hold",
-            keys=["w", "shift"] if far else ["w"],
-            seconds=1.0 if far else 0.35,
-            why="hunt: run to the enemy" if far else "hunt: step closer",
-        )
-        for k in combo.next_keys(time.time()) if combo else ["click"] * 4:
+        far = (
+            time.time() - last_drop > 2.5 and not high
+        )  # up high: stay and shoot, climbing a tower helps nothing
+        if not high:  # up high: no steps, shoot from here
+            host.send(
+                "hold",
+                keys=["w", "shift"] if far else ["w"],
+                seconds=1.0 if far else 0.35,
+                why="hunt: run to the enemy" if far else "hunt: step closer",
+            )
+        for k in (
+            ["click"] * 5
+            if high
+            else combo.next_keys(time.time())
+            if combo
+            else ["click"] * 4
+        ):
             if k == "click":
-                host.send("click", x=640, y=400, image_width=1280, why="hunt: attack")
+                host.send(
+                    "click",
+                    x=640,
+                    y=400,
+                    image_width=1280,
+                    why="hunt: ranged attack up high" if high else "hunt: attack",
+                )
             else:
                 host.send(
                     "key", name=k, why=f"hunt: combo key {k} on a level {lvl} enemy"
@@ -209,8 +235,11 @@ def fight(tmp, cal, bar, lvl, back, log, combo=None) -> dict:
             bar = near
             continue
         break
-    if why.startswith("left"):
+    if why.startswith("left") and not high:
         host.send("hold", keys=["s", "shift"], seconds=3, why="hunt: get away")
+    if high:
+        why += " (ranged, up high)"
+        host.send("key", name=str(back), why="hunt: the fighter in front again")
     row = {"level": lvl, "health_before": hp0, "health_after": e.health(shot(tmp), cal), "seconds": round(time.time() - t0, 1), "end": why}  # fmt: skip
     with log.open("a") as f:
         f.write(json.dumps(row) + "\n")
@@ -224,6 +253,12 @@ def main(argv=None) -> int:
     ap.add_argument("--max-level", type=int, default=20)
     ap.add_argument("--healer", type=int, default=4)
     ap.add_argument("--fighter", type=int, default=1)
+    ap.add_argument(
+        "--ranged",
+        type=int,
+        default=4,
+        help="slot of a ranged character for enemies up high (Barbara); 0 = skip them",
+    )
     ap.add_argument("--out", type=Path, default=ROOT / ".dev-data" / "hunt")
     ap.add_argument(
         "--character",
@@ -367,7 +402,7 @@ def main(argv=None) -> int:
         if target:
             seen["fights"] += 1
             mark_row = 0
-            row = fight(tmp, cal, target[0], target[1], a.fighter, log, combo)
+            row = fight(tmp, cal, target[0], target[1], a.fighter, log, combo, a.ranged)
             if row["end"] == "won" and press:
                 loot(tmp, kinds, press, seen)
     print(json.dumps(seen), flush=True)
