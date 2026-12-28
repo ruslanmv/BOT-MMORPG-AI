@@ -29,3 +29,21 @@ not hold. The 7 % of the practice was luck: eight forms on 16 worlds, and the be
 What is worth more than another memory: the time each climb costs. Over these runs one climb more goes with 1.0 new squares fewer, about 3 seconds of walking; on the rock itself she spends only
 0.4 s. The rest is letting go (1 s), walking away from it (1.2 s), finding the place again, and choosing. Before that is shortened, the PC has to measure how long she really
 falls after "x". Numbers: `docs/rocky-results/test-1.jsonl`.
+
+## Second question: off a rock sooner. Rule, written 2026-12-28 before the test worlds were played
+Today, after letting go, she first walks "towards the nearest road", often into the next stone, and only on the fourth try back the way she came. `quick.py` holds two changes to
+`drive_explore.py`:
+- **back-first:** tries 1 and 4 go back the way she came, tries 2 and 3 towards the road;
+- **quick:** after "x" (and after the walk off the rock) a look every 0.1 s, on after two walking looks in a row, never later than today (1.0 and 0.3 s);
+- **both** together.
+
+Practice so far (used worlds 11-18, 8 of 16 done when this was written): climbs a minute 2.66 today, 1.45 with either; new squares a world 36.5 against 41.0; seconds from the
+first "x" to walking on 4.1 today, 2.9 back-first, 2.7 both. Part of the gain in squares is one world where only today's way got stuck. Practice has been too kind before (rocks, first question).
+
+**Test, once: worlds 201-230, 3 minutes each, today, back-first and both.** A version passes when, against today:
+1. at least **25 % fewer climbs** a minute,
+2. **not fewer new squares**,
+3. **not more** runs that end stuck in the rocks, and not more that end for another reason than the time.
+
+If both versions pass, "both" is proposed only when its seconds from "x" to walking on are at least 0.2 shorter; else back-first alone, the smaller change.
+**Made up here:** the way she came is always free, stones do not move, and she lands 0.1 to 0.9 s after "x". The game may differ: live, count climbs a minute before and after.
