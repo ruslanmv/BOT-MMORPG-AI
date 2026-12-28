@@ -109,3 +109,29 @@ def test_losing_sight_of_an_untouched_enemy_is_no_win():
 
     assert fight(False) == ("no contact", 0)
     assert fight(True) == ("won", 1) == fight(None)
+
+
+@pytest.mark.parametrize("bar_after,hit", [(0.04, False), (0.02, True)])
+def test_a_fight_after_an_attack_also_needs_proof_of_a_hit(bar_after, hit):
+    """The enemy is in sight for three seconds after the first click, then gone; only a shorter bar proves a hit."""
+    sys.path.append(str(ROOT / "devtools" / "survival"))
+    import leave
+
+    t, clicked = [0.0], []
+
+    def sleep(s):
+        t[0] += s
+
+    def send(what, **_):
+        if what == "click":
+            clicked.append(t[0])
+        return {"ok": True}
+
+    def look():
+        gone = clicked and t[0] - clicked[0] > 3.0
+        half = (bar_after if clicked else 0.04) / 2
+        boxes = [] if gone else [(0.5 - half, 0.3, 0.5 + half, 0.31)]
+        return {"health": 0.9, "walking": True, "bars": [0.0] * len(boxes), "boxes": boxes, "short": []}  # fmt: skip
+
+    f = leave.fight_back(look, send, lambda: t[0], sleep, 1, lambda: 0.0)
+    assert f["end"] == "nobody left" and f["clicks"] and f["touched"] is hit

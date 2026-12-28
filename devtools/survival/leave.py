@@ -188,10 +188,11 @@ def fight_back(look, send, clock, sleep, slot, camera, need=0.0, keep=None, focu
     quiet, before, first, most = clock(), None, None, 0
     hit_at = clock()
     skilled = bursted = clock()  # the skill was just used; the burst is not tried at once
+    touched, widest = False, 0.0  # proof that something was hit: she lost health after a click, or the enemy's bar got shorter
     life, tries = None, 0  # hits in a row that took nothing from the target: too far away
 
     def end(why):
-        return {"end": why, "lost": None if first is None or before is None else round(first - before, 3), "enemies": most, "clicks": clicks, "seconds": round(clock() - start, 1), "health": before, "health_start": first}
+        return {"end": why, "lost": None if first is None or before is None else round(first - before, 3), "enemies": most, "clicks": clicks, "seconds": round(clock() - start, 1), "health": before, "health_start": first, "touched": touched}
 
     while clock() - start < FIGHT_S:
         s = look()
@@ -205,6 +206,7 @@ def fight_back(look, send, clock, sleep, slot, camera, need=0.0, keep=None, focu
         if hp is not None:
             if before is not None and hp < before - HIT:
                 quiet, hardest, hit_at = now, max(hardest, before - hp), now
+                touched |= clicks > 0
             before = hp
             first = hp if first is None else first
             if hp < max(WEAK, 3 * hardest) + 0.01 or (not clicks and hp < need):
@@ -212,6 +214,9 @@ def fight_back(look, send, clock, sleep, slot, camera, need=0.0, keep=None, focu
         if blind:
             sleep(0.2)
             continue
+        bar = max((b[2] - b[0] for b in s["boxes"] or ()), default=0.0)
+        widest = max(widest, bar)
+        touched |= clicks > 0 and 0 < bar < 0.8 * widest
         if focus:
             focus.see(now, s["boxes"] or focus.near(s["short"]))
             if focus.foes:
@@ -368,7 +373,8 @@ def on_map(ex, rg, stream, cal, send, clock, sleep, loc, cov, visited, walls, co
             return r
         n = level()
         r["fought"] = f = fight_back(look, send, clock, sleep, defend, lambda: cam, need if plan == "fight" else 0.0, keep, Focus(50 / 1280) if focus else None, ways, step)
-        if f["clicks"] and f["lost"] is not None:
+        # nobody in sight and nothing hit: she lost sight of it, which says nothing about what such a fight costs
+        if f["clicks"] and f["lost"] is not None and (f["touched"] or f["end"] != "nobody left"):
             book.add(None if n is None or not mine else n - mine, f["enemies"], f["lost"], f["end"] == "nobody left",
                      way="focus" if focus else "today", seconds=f["seconds"], health_start=f["health_start"])
         if f["end"] in ("too weak", "time is up"):
