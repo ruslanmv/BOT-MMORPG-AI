@@ -369,6 +369,31 @@ def test_nothing_new_in_reach_means_a_step_towards_a_far_waypoint(tmp_path):
     assert b.on_the_way  # the next run jumps on at once
     b.moved([0.0, 0.0])
     assert not t.Areas(p).on_the_way
-    assert (
-        b.step_towards_new(screen) is None
-    )  # once for each far waypoint: never to and fro
+    # a way may take several jumps, so a far waypoint is the goal up to three times; then never again: no to and fro
+    assert b.step_towards_new(screen) is not None
+    assert b.step_towards_new(screen) is not None
+    assert b.step_towards_new(screen) is None
+
+
+def test_the_way_to_a_new_waypoint_may_take_several_jumps_and_lead_away_first(tmp_path):
+    """She stands at C; the waypoint not seen yet can be clicked only from A: C -> B -> A -> new, and the first jump leads away from it."""
+    a = t.Areas(tmp_path / "area.json")
+    first, middle, here, new = [900.0, 0.0], [600.0, -200.0], [300.0, 0.0], [700.0, 300.0]  # fmt: skip
+    a.places, a.numbers = [[0.0, 0.0], first, middle, here], [0, 1, 2, 3]
+    a.area, a.world, a.pins, a.done = 3, here, [first, middle, here, new], [1, 2, 3]
+    on_screen = [tuple(np.subtract(p, here) + t.PLAYER) for p in (middle, new)]
+    on_screen = [p for p in on_screen if p[0] <= 1270 and 0 < p[1] < 720]
+    pin, land = a.step_towards_new(on_screen)
+    assert np.allclose(land, middle)
+    a.moved(land, on_the_way=True)
+    pin, land = a.step_towards_new([tuple(np.subtract(first, middle) + t.PLAYER)])
+    assert np.allclose(land, first)
+
+
+def test_a_waypoint_that_never_shows_is_given_up(tmp_path):
+    a = t.Areas(tmp_path / "area.json")
+    a.places, a.numbers, a.area = [[0.0, 0.0], [280.0, 0.0], [0.0, 300.0]], [0, 1, 2], 2
+    a.world, a.pins = [0.0, 300.0], [[280.0, 0.0], [0.0, 300.0], [560.0, 0.0]]
+    pts = [tuple(np.subtract([280.0, 0.0], a.world) + t.PLAYER)]
+    got = [a.step_towards_new(pts) for _ in range(5)]
+    assert [g is not None for g in got] == [True, True, True, False, False]

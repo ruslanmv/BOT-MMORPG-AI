@@ -141,6 +141,16 @@ def _near(q, places, within) -> bool:
     return any(np.hypot(*np.subtract(q, p)) < within for p in places)
 
 
+AGAIN = 3  # so often a waypoint may be the goal of a way in vain (not found on the picture, not where it was thought)
+
+
+def clickable(frm, to, spare: float = 0.0) -> bool:
+    """Can ``to`` be clicked on the map that opens at ``frm``? ``spare``: she walks a little before the next jump."""
+    x, y = np.subtract(to, frm) + PLAYER
+    d = float(np.hypot(*np.subtract(to, frm)))
+    return 60 + spare < x <= 940 - spare and 20 + spare < y < 700 - spare and NEAR + spare <= d <= FAR - spare  # fmt: skip
+
+
 RULE = 2  # of the check that refuses a waypoint
 
 
@@ -217,30 +227,38 @@ class Areas:
         return [p for p, n in zip(self.places[1:], self.numbers[1:]) if n and n not in self.done and n != self.area]  # fmt: skip
 
     def step_towards_new(self, points):
-        """Nothing new can be clicked from here, but the map has shown waypoints further away: the known place on screen that is
-        closest to one of them, so that the map opens there next time. Each far waypoint is tried once. None when there is none."""
-        far = [q for q in self.pins if not _near(q, self.places, NEAR) and not _near(q, self.refused + self.hopped, SAME_PX)]  # fmt: skip
-        best = None
-        for q in far:
-            here = float(np.hypot(*(np.subtract(q, self.world))))
-            left = [p for p in points if _near(np.subtract(p, PLAYER) + self.world, self.places, SAME_PX)]  # fmt: skip
-            for p in left:
-                c = pick([p], self.world, self.places, refused=self.refused, known=True)
-                if c is None:
-                    continue
-                gap = float(np.hypot(*np.subtract(q, c[1])))
-                x, y = (
-                    np.subtract(q, c[1]) + PLAYER
-                )  # where it will be on the map there
-                if not (60 < x <= 940 and 60 < y < 660 and gap >= NEAR):
-                    continue
-                if gap < here - NEAR and gap <= FAR and (best is None or gap < best[0]):
-                    best = (gap, c, q)
-        if best is None:
-            return None
-        self.hopped.append(best[2])
-        self._keep()
-        return best[1]
+        """The first jump of the shortest way to a waypoint nobody has looked at yet. None when there is no way."""
+        new = [q for q in self.pins if not _near(q, self.places, NEAR) and not _near(q, self.refused, SAME_PX)]  # fmt: skip
+
+        def tried(q) -> int:
+            return sum(np.hypot(*np.subtract(q, h)) < SAME_PX for h in self.hopped)
+
+        new = [q for q in new if tried(q) < AGAIN]
+        # stepping stones: the waypoints she has been to, and those beside a place she knows (the first place of all is
+        # where she stood at the start, no waypoint; the one beside it is often the only way back to the middle)
+        beside = [q for q in self.pins if _near(q, self.places, NEAR) and not _near(q, self.places[1:], SAME_PX)]  # fmt: skip
+        known = [p for p in self.places[1:] + beside if not _near(p, self.refused, SAME_PX)]  # fmt: skip
+        here = {}  # known places on this map -> their pin
+        for p in points:
+            land = np.subtract(p, PLAYER) + self.world
+            for i, k in enumerate(known):
+                if np.hypot(*(land - k)) < SAME_PX and clickable(self.world, land):
+                    here[i] = (p, land)
+        first, todo = {i: i for i in here}, list(here)
+        while todo and new:
+            i = todo.pop(0)
+            goals = [q for q in new if clickable(known[i], q)]
+            if goals:
+                # the one that stays clickable after a little walking, tried least
+                goal = min(goals, key=lambda q: (tried(q), not clickable(known[i], q, 25.0)))  # fmt: skip
+                self.hopped.append(goal)
+                self._keep()
+                return here[first[i]]
+            for j, k in enumerate(known):
+                if j not in first and clickable(known[i], k):
+                    first[j] = first[i]
+                    todo.append(j)
+        return None
 
     def refuse(self, land) -> None:
         self.refused = (self.refused + [[float(land[0]), float(land[1])]])[-200:]
