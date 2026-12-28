@@ -18,6 +18,8 @@ REACH_PX = 24.0  # so far it can have come since the last sure place
 TRAIL_PX = 12.0  # how far back on the trail it looks for a direction
 SPRINT_S, REST_S = 3.0, 3.5  # sprint in bursts, so that the stamina comes back (from the game's known numbers, not measured)
 READ_S = 3.5  # standing still to read its level; unknown by then: run
+# with a teleport as the other way out; passed 40 pretend hours (devtools/chase/README.md): 2.3 -> 0.1 characters fallen an hour, with room for enemies
+JUMP_HURRY_S, JUMP_LOW = 6.0, 0.5
 HURRY_S = 12.0  # still being hit after so long: running does not help, fight back if that is switched on
 FIGHT_S, CALM_S, WEAK = 40.0, 5.0, 0.35
 COUNTS = 11.5  # mouse counts per degree, measured in the game (11.2 over 186 turns)
@@ -49,11 +51,12 @@ def choose(free, bars, back) -> int | None:
     return max(free, key=score, default=None)
 
 
-def leave(look, go, let_go, clock, sleep, pos, visited, free_ways, longest=LONGEST_S, hurry=None) -> dict:
+def leave(look, go, let_go, clock, sleep, pos, visited, free_ways, longest=LONGEST_S, hurry=None, low=0.0) -> dict:
     """``look()`` -> dict(health, walking, bars, pos): one fresh picture; ``pos`` None when the place is unknown.
     ``go(way)`` -> dict(ok): keeps running a compass way for a moment, None stands still. ``let_go()`` drops from a rock.
     ``free_ways(blocked)`` -> compass ways without water or a known wall, for the last picture.
-    ``hurry``: after so many seconds it gives up if it is still being hit (then it can fight back)."""
+    ``hurry``: after so many seconds it gives up if it is still being hit (then it can fight back).
+    ``low``: below this health it stops running at once, for when there is a better way out, such as a teleport."""
     start = last_loss = clock()
     hit_at = pos = np.asarray(pos, float)
     before, watch, way, since = None, None, None, (start, pos)
@@ -83,6 +86,8 @@ def leave(look, go, let_go, clock, sleep, pos, visited, free_ways, longest=LONGE
             if before is not None and hp > before + CHANGED:
                 return end(False, "another character came in: this one may have fainted")
             before = hp
+            if hp < low:
+                return end(False, "health is low")
         if not s["walking"]:
             go(None)
             if dropped:
@@ -205,11 +210,11 @@ def fight_back(look, send, clock, sleep, slot, camera, need=0.0) -> dict:
     return end("time is up")
 
 
-def on_map(ex, rg, stream, cal, send, clock, sleep, loc, cov, visited, walls, compass, walking, defend=0, mine=0, reader=None, book=None, view=None, hurry=None) -> dict:
+def on_map(ex, rg, stream, cal, send, clock, sleep, loc, cov, visited, walls, compass, walking, defend=0, mine=0, reader=None, book=None, view=None, hurry=None, low=0.0) -> dict:
     """``leave`` for a live explorer, the same for the walking and the step explorer. ``walking(full)``: like plain walking,
     0..1. New places are added to ``visited`` and ``cov``. The keys are let go before and after. ``defend``: team slot of the one who
     fights back; 0 (the default): never fight. ``mine``: that one's level, ``reader``: levels.Reader, ``book``: strategy.Book.
-    ``hurry``: see ``leave``; for when there is another way out, such as a teleport.
+    ``hurry``, ``low``: see ``leave``; for when there is another way out, such as a teleport.
     ``view``: memory.View, which follows the camera; without it every picture is read alone."""
     import live
 
@@ -256,7 +261,7 @@ def on_map(ex, rg, stream, cal, send, clock, sleep, loc, cov, visited, walls, co
     try:
         go(None)
         def run(hurry=None):
-            return leave(look, go, let_go, clock, sleep, visited[-1], list(visited), free, hurry=hurry)
+            return leave(look, go, let_go, clock, sleep, visited[-1], list(visited), free, hurry=hurry, low=low)
 
         def level():
             return reader.level(clock()) if reader else None

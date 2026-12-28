@@ -94,3 +94,15 @@ def test_it_does_not_wait_for_the_level_while_it_is_being_hit():
 
         leave.face(look, lambda *a, **k: {"ok": True}, lambda t=t: t[0], lambda s, t=t: t.__setitem__(0, t[0] + s), lambda: 0.0, lambda: None)  # fmt: skip
         assert t[0] <= longest and (hits or t[0] >= leave.READ_S - 0.3)
+
+
+def test_low_health_ends_the_running_at_once_when_asked_to():
+    """Pretend hours, 2026-12-28: below half health a teleport is better than running on."""
+    now = [0.0]
+
+    def look():
+        now[0] += 0.1
+        return {"health": 0.8 - 0.2 * (now[0] > 1) - 0.2 * (now[0] > 2), "walking": True, "bars": [0], "pos": (now[0], 0)}  # fmt: skip
+
+    r = lv.leave(look, lambda way: {"ok": True}, lambda: None, lambda: now[0], lambda s: None, (0, 0), [], lambda b: [180], low=0.5)  # fmt: skip
+    assert not r["away"] and r["why"] == "health is low" and r["seconds"] < 3

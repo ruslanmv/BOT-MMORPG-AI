@@ -34,8 +34,13 @@ import prompts as pr  # noqa: E402
 import register as rg  # noqa: E402
 import teleport as tp  # noqa: E402
 
-sys.path += [str(HERE.parent / "survival"), str(HERE.parent / "chest_eyes")]
+sys.path += [
+    str(HERE.parent / "survival"),
+    str(HERE.parent / "chest_eyes"),
+    str(HERE.parent / "chase"),
+]
 import leave  # noqa: E402
+from berth import Berth  # noqa: E402
 import live  # noqa: E402
 import strategy  # noqa: E402
 import survival as sv  # noqa: E402
@@ -164,7 +169,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     def walk_away() -> str:
         r = leave.on_map(ex, rg, stream, cal, send, clock, sleep, loc, cov, visited, walls, compass, hud.score,
                          defend=defend, mine=getattr(a, "level", 0) or 0, reader=reader, book=book, view=view,
-                         hurry=leave.HURRY_S if getattr(a, "teleport", False) else None)  # fmt: skip
+                         **({"hurry": leave.JUMP_HURRY_S, "low": leave.JUMP_LOW} if getattr(a, "teleport", False) else {}))  # fmt: skip
         left_alone.append(r)
         with log.open("a") as f:
             f.write(json.dumps({"t": round(clock() - t_start, 1), "walked_away": r}) + "\n")  # fmt: skip
@@ -201,6 +206,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
             return f"teleported to a new area (area {jump['area']}) out of the rocks: explore again from there"
         return "" if jump["walking"] else f"teleport: {jump['why']}; the walking screen is not back"  # fmt: skip
 
+    room = Berth(looks=a.room) if getattr(a, "room", 0) else None
+    room_seen = with_bar = judged = 0
     meetings = getattr(a, "meetings", None)  # pictures of every meeting with an enemy
     tries = getattr(
         a, "tries", None
@@ -296,6 +303,11 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
             read = view.see(ex.heading_scores(crop))
             cam = (read + compass.fix()) % 360
             mode, s = guard.judge(full, crop, now, cam, misses == 0, walls.near(pos))
+            judged, with_bar = judged + 1, with_bar + bool(s.enemies)
+            # an enemy's health bar in sight, nobody has noticed her: another way, and stay away from there for a minute
+            seen_one = bool(room and misses == 0 and room.look(now, pos, [(cam + e.bearing) % 360 for e in s.enemies]))  # fmt: skip
+            if seen_one:
+                room_seen += 1
             if reader and s.enemies:
                 reader.look(clock(), full, live.healthbar.find(full))
             if meetings:
@@ -570,10 +582,15 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 or (target is not None and away(target, pos) < 15)
             )
             wet = way is not None and ex.look_ahead(crop, way)[1] > 0.2
-            force = force or wet  # water ahead on the way we walk
+            force = force or seen_one or wet  # water ahead on the way we walk
             # The camera has just turned to this way: walk it for a moment. Only trouble changes it, never a slightly better idea.
             held = forward and turned_ok and now - turned_at < KEEP_WAY_S
-            if held and way is not None and keys and not (wet or seen["stuck"]):
+            if (
+                held
+                and way is not None
+                and keys
+                and not (wet or seen_one or seen["stuck"])
+            ):
                 force, last_think = False, now
             if seen["wall"] and way is not None:
                 walls.add(pos, way)
@@ -714,6 +731,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     walls,
                     boxed=boxed_in or way_out.active,
                     doubt=doubt,
+                    room=(lambda ways: room.keep(now, pos, ways)) if room else None,
                 )
                 if best is None:
                     send("drive", keys=[], seconds=0.1)
@@ -771,6 +789,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     ex.save_map(mem, loc, visited, history, starts, walls)
     s = memory.summary(visited, cov, (clock() - t_start) / 60, recoveries, ms)
     s["survival"] = guard.count | {"fighting": guard.fighting}
+    s["enemies"] = {"looks": judged, "looks_with_a_bar": with_bar, "turned_away": room_seen}  # fmt: skip
     s["prompts_seen"], s["taken"] = prompts, taken
     s["map_begun_again"] = restarts
     s["camera"] = {
@@ -868,6 +887,13 @@ def main(argv=None) -> int:
         "--teleport",
         action="store_true",
         help="when walking finds nothing new for minutes, teleport to an unlocked waypoint in a new area (big map)",
+    )
+    ap.add_argument(
+        "--room",
+        type=int,
+        choices=(0, 1, 2),
+        default=0,
+        help="leave room for enemies: after a health bar on so many looks in a row take another way (0: off)",
     )
     ap.add_argument(
         "--quiet-places",
