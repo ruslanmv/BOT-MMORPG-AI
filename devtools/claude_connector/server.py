@@ -2839,6 +2839,11 @@ def _explore_extras(a: dict[str, Any]) -> list[str]:
                 "default": False,
                 "description": "pick up things on the ground with F; stays off until prompts.py check has passed for items on this PC",
             },
+            "quiet_places": {
+                "type": "boolean",
+                "default": False,
+                "description": "with teleport: read the place's name on the panel and jump only to quiet places (needs .dev-data/venv-ocr)",
+            },
             "teleport": {
                 "type": "boolean",
                 "default": False,
@@ -2929,6 +2934,7 @@ def t_game_explore(a: dict[str, Any]) -> dict[str, Any]:
         cmd += ["--chests"] if a.get("chests") is True else []
         cmd += ["--items"] if a.get("items") is True else []
         cmd += ["--teleport"] if a.get("teleport") is True else []
+        cmd += ["--quiet-places"] if a.get("quiet_places") is True else []
         cmd += ["--pictures", str(int(a["pictures"]))] if a.get("pictures") else []
         cmd += more
     else:
