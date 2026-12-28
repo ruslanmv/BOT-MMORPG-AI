@@ -1,0 +1,78 @@
+{
+ "all": {
+  "chests": 402,
+  "pointed_at": 0.699,
+  "pictures_without": 560,
+  "false": 0.025
+ },
+ "limit": 0.7443829059600833,
+ "rules": {
+  "pointed_at >= 0.70": false,
+  "false <= 0.05": true
+ },
+ "counts": true,
+ "PASS": false,
+ "worlds": {
+  "64001": {
+   "chests": 39,
+   "pointed_at": 0.615,
+   "pictures_without": 54,
+   "false": 0.0
+  },
+  "64002": {
+   "chests": 41,
+   "pointed_at": 0.634,
+   "pictures_without": 66,
+   "false": 0.045
+  },
+  "64003": {
+   "chests": 60,
+   "pointed_at": 0.783,
+   "pictures_without": 41,
+   "false": 0.049
+  },
+  "64004": {
+   "chests": 51,
+   "pointed_at": 0.745,
+   "pictures_without": 49,
+   "false": 0.082
+  },
+  "64005": {
+   "chests": 52,
+   "pointed_at": 0.827,
+   "pictures_without": 45,
+   "false": 0.044
+  },
+  "64006": {
+   "chests": 56,
+   "pointed_at": 0.732,
+   "pictures_without": 40,
+   "false": 0.0
+  },
+  "64007": {
+   "chests": 4,
+   "pointed_at": 0.25,
+   "pictures_without": 80,
+   "false": 0.013
+  },
+  "64008": {
+   "chests": 26,
+   "pointed_at": 0.846,
+   "pictures_without": 74,
+   "false": 0.014
+  },
+  "64009": {
+   "chests": 28,
+   "pointed_at": 0.214,
+   "pictures_without": 56,
+   "false": 0.0
+  },
+  "64010": {
+   "chests": 45,
+   "pointed_at": 0.733,
+   "pictures_without": 55,
+   "false": 0.018
+  }
+ },
+ "weights_sha256": "9db0828e0e9bf5f45e1f265f3e71d485687975a6e76bfcb9c5b17ce18c325a3d"
+}
