@@ -236,6 +236,17 @@ Times are UTC. New squares per minute; "climbs" = left a rock (or water, or a fa
 | 01:19 | 50 | 10.0 | 10 | 11 % | 88 % | full 5 minutes, turned away from bars 17 times |
 | 01:26 | 27 | 8.0 | 4 | 12 % | 83 % | followed for 26 s; no new quiet place to jump to, 73 % left |
 | 01:31 | 0 | - | 0 | - | 60 % | attacked while healing, another character on the field: the loop ended itself |
+| 01:36 | 68 | 19.3 | 5 | 6 % | 99 % | fastest run; one hit took her to 60 %, walked away in 17 s |
+| 01:41 | 0 | 0.0 | 3 | 33 % | 60 % | on a rock, no new quiet waypoint |
+| 01:44 | 19 | 3.8 | 13 | 12 % | 67 % | full 5 minutes in used-up ground |
+| 01:49 | 11 | 2.1 | 10 | 10 % | 99 % | the same |
+| 01:55 | 85 | 17.0 | 4 | 7 % | 97 % | full 5 minutes, turned away from bars 15 times |
+| 02:00 | 30 | 6.0 | 14 | 13 % | 96 % | full 5 minutes; no more videos, the drive is full |
+| 02:06 | 6 | 2.0 | 25 | 26 % | 88 % | 25 climbs in 3 minutes, third teleport try worked (area 8) |
+| 02:09 | 39 | 7.8 | 8 | 10 % | 87 % | full 5 minutes |
+| 02:15 | 28 | 5.6 | 11 | 11 % | 87 % | the same area |
+| 02:21 | 11 | 2.2 | 8 | 12 % | 87 % | the same area |
+| 02:26 | 3 | 0.6 | 10 | 12 % | 86 % | the same area, finished |
 
 What each failure changed the same night (branch `fix/teleport-out-of-rocks`, `host.py` untouched, so no new question from Windows):
 
@@ -254,3 +265,5 @@ What each failure changed the same night (branch `fix/teleport-out-of-rocks`, `h
 - A stopped heal left the healer on the field: the game takes no second switch within about a second, so key 1 is pressed twice.
 - Off a rock first back the way she came: 28 % fewer climbs in 30 new pretend worlds, but **no gain live** (12 runs, 2.3 climbs a minute; 2 to 3 before). Taken out again. The pretend rocks are too kind.
 - Remembering rocks in a wider circle did **not** help (40 new pretend worlds): left out.
+- No quiet waypoint on the opened map is now the brake: the map only shows the country around her. A used-up area is remembered, and the next run begins with a jump; moving the map to another part of the country is still missing.
+- The bar finder on real pictures (looked at one by one on the PC): 17 of 19 found, 0 of 32 wrong. Both misses were the longest bars, one cut in two by the ignored strip on the right; fixed. A new finder that was far better on made-up frames found only 12 of 19 (real bars have a gradient) and is not used.
