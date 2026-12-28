@@ -34,7 +34,30 @@ BACK = (
     ("                    # the last try: turn round and walk the way we came\n                    out = ex.escape_way(c2, tried) if n < 3 else (tried[0] + 180) % 360\n",
      "                    # first and last: back the way she came, that ground is free; between them towards the nearest road\n                    out = ex.escape_way(c2, tried) if n in (1, 2) else (tried[0] + 180) % 360\n"),
 )  # fmt: skip
-SETS = {"quick": CHANGES, "back-first": BACK, "both": CHANGES + BACK}
+# what she tried to get off a rock is remembered at this spot, not only within one climb (BOT, 2026-12-28)
+FRESH = '''def fresh_way(crop, way_in, tried):
+    """The way off a rock that was not tried at this spot yet: a road first, then the one farthest from the way she came in on. None when all were tried."""
+    left = [w for w in ex.WAYS if all(abs((w - v + 180) % 360 - 180) > 22 for v in tried) and ex.look_ahead(crop, w)[1] <= 0.2]  # fmt: skip
+    if not left:
+        return None
+    road = ex.road_way(crop, avoid=tried)
+    if road is not None:
+        near = min(left, key=lambda w: abs((w - road + 180) % 360 - 180))
+        if abs((near - road + 180) % 360 - 180) <= 23:
+            return near
+    return max(left, key=lambda w: abs((w - way_in + 180) % 360 - 180))
+
+
+'''
+WAYS = (
+    ("def run(a, cal, send, stream", FRESH + "def run(a, cal, send, stream"),
+    ("climb_times = memory.WayOut(), 0, []\n", "climb_times = memory.WayOut(), 0, []\n    offs = []  # (place, way) of every way into and off a rock\n"),
+    ("                for n in range(4):\n                    send(\"key\", name=\"x\", why=\"explore: let go (climbing?)\")\n",
+     "                here = [w for p, w, _ in offs if np.hypot(*(p - pos)) <= 5]\n                spot = len({n for p, _, n in offs if np.hypot(*(p - pos)) <= 5}) >= 3\n                offs.append((pos.copy(), tried[0], now))\n                for n in range(4):\n                    send(\"key\", name=\"x\", why=\"explore: let go (climbing?)\")\n"),
+    ("                    out = ex.escape_way(c2, tried) if n < 3 else (tried[0] + 180) % 360\n",
+     "                    out = ex.escape_way(c2, tried) if n < 3 else (tried[0] + 180) % 360\n                    if spot and n < 3 and (new := fresh_way(c2, tried[0], here + tried)) is not None:\n                        out = new\n                    offs.append((pos.copy(), out, now))\n"),
+)  # fmt: skip
+SETS = {"quick": CHANGES, "back-first": BACK, "both": CHANGES + BACK, "ways": WAYS}
 
 
 def changed(text: str, which: str = "both") -> str:
