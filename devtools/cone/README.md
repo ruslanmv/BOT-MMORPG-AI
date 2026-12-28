@@ -21,5 +21,8 @@ world, worlds 1-12. `ground.py`: another way to read the cone, by comparing the 
 - **What this can't show:** walking to a goal, away from an enemy or off a rock needs the right direction, and the game's map may be bright for other reasons. The strength of the patches was
   chosen to give as many disbelieved readings as live; nobody here has measured the real map.
 
-If the PC's numbers (the 120 brightness values at about 30 disbelieved readings, asked for on 2026-12-28) show bright ground as the cause and directions wrong for long, `ground.py` is ready:
-one call in the place of `heading_scores`, 0.8 ms, but it needs the place on the map. Then with its own rule and new worlds: 901-932 are unused.
+## The real game says the same (2026-12-28)
+One live run of 5 minutes, numbers from the PC: 23 disbelieved readings, and 28 straight pieces on which the way really walked is known. **The direction used was right in 28 of 28**, half of them within
+5 degrees, the worst 24 degrees off. The disbelieved readings said something 21 to 84 degrees different. So `memory.View` is right to disbelieve them, and nothing is lost. Closed: no change.
+
+`ground.py` stays as it is, tried in practice only: one call in the place of `heading_scores`, 0.8 ms, needs the place on the map.
