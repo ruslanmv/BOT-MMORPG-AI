@@ -47,3 +47,16 @@ first "x" to walking on 4.1 today, 2.9 back-first, 2.7 both. Part of the gain in
 
 If both versions pass, "both" is proposed only when its seconds from "x" to walking on are at least 0.2 shorter; else back-first alone, the smaller change.
 **Made up here:** the way she came is always free, stones do not move, and she lands 0.1 to 0.9 s after "x". The game may differ: live, count climbs a minute before and after.
+
+### Result: PASSED, both versions (2026-12-28, worlds 201-230, once; `docs/rocky-results/test-2.jsonl`)
+| | Today | back-first | both |
+|---|---|---|---|
+| Climbs a minute | 2.47 | 1.75 (-29 %) | **1.78 (-28 %)** |
+| New squares a world | 36.9 | 39.5 | **39.8** |
+| Seconds from the first "x" to walking on | 4.5 | 3.0 | **2.7** |
+| Runs that ended stuck in the rocks | 2 | 0 | **0** |
+| Runs that ended lost | 5 | 4 | **4** |
+
+"both" is 0.27 seconds shorter than back-first alone, so by the rule **both** is proposed: `both.patch`, against `fix/teleport-out-of-rocks` 9ab21cd.
+**Sure:** fewer climbs. **Not sure:** more new squares (better in 12 worlds, worse in 10; the difference of +2.9 could also be anything from -1.2 to +7.6). The first question of this
+page (keeping away from known rocks) failed its test; it stays out. All of this is the pretend world, not Genshin.
