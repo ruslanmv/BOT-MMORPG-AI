@@ -95,6 +95,12 @@ def keys_for(way: int, cam: int) -> str:
     return ex.WAYS[round(((way - cam) % 360) / 45) * 45 % 360]
 
 
+def area_name(name, memory) -> str:
+    """After a teleport the coordinates begin again: without the area's number, places of two areas look like one."""
+    n = tp.Areas(Path(memory).parent / "area.json").area if memory else 0
+    return f"{name}-area{n}"
+
+
 def used_up(now, news) -> bool:
     """First night: four runs in one area gave 12.6, 6.4, 5.0 and 7.4 new squares a minute, never 90 seconds without one."""
     return now >= USED_UP_S and sum(now - t < USED_UP_S for t in news) < USED_UP
@@ -957,7 +963,7 @@ def main(argv=None) -> int:
         sys.path.insert(0, str(HERE.parent / "outdoor_obstacles"))
         from tries import Tries
 
-        a.tries = Tries(a.out / "tries", a.tries)
+        a.tries = Tries(a.out / "tries", area_name(a.tries, a.memory))
     if a.meetings:
         sys.path.insert(0, str(HERE.parent / "meeting_review"))
         from keep import Keeper

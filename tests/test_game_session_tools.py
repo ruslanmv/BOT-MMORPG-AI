@@ -116,3 +116,19 @@ def test_every_explorer_option_of_the_tool_exists_in_the_explorer(srv):
         assert f'"--{flag}"' in code
         name = {"healer": "healer_slot", "defend": "defend_slot", "level": "fighter_level"}.get(flag, flag.replace("-", "_"))  # fmt: skip
         assert name in srv.TOOLS["game_explore"]["spec"]["inputSchema"]["properties"]  # fmt: skip
+
+
+def test_a_crashed_exploration_does_not_count_as_running(srv, tmp_path, monkeypatch):
+    """Night of 2026-12-28: a run crashed in the afternoon, Windows gave its number away, and no new run could start."""
+    import os
+    import time
+
+    monkeypatch.setattr(srv, "_alive", lambda pid: True)
+    (tmp_path / "pid").write_text("21456")
+    log = tmp_path / "log.txt"
+    log.write_text("walking\n")
+    assert srv._game_running(tmp_path)
+    log.write_text("walking\nTraceback (most recent call last):\n  File x\nJSONDecodeError: no\n")  # fmt: skip
+    assert srv._game_running(tmp_path)  # just now: it may only have said so
+    os.utime(log, (time.time() - 600,) * 2)
+    assert not srv._game_running(tmp_path)
