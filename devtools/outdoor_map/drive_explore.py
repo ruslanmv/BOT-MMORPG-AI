@@ -687,6 +687,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                         if now >= 60.0:
                             areas.brought((len(cov.cells) - start_cells) * 60 / now)
                         areas.used_up()
+                    began_used_up = known_used_up
                     known_used_up = areas.on_the_way = False
                     next_jump = now + JUMP_AGAIN_S
                     send("drive", keys=[], seconds=0.1)
@@ -707,6 +708,10 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                         )
                     if jump["ok"]:
                         why_stop = f"teleported to a new area (area {jump['area']}): explore again from there"
+                        break
+                    if began_used_up and jump["walking"] and jump["why"].startswith(tp.NO_WAY):  # fmt: skip
+                        # 5 minutes in old ground bring nothing (05:14 the same night): whoever started the run uses a statue
+                        why_stop = "used up, and no waypoint leads out: a statue is needed"  # fmt: skip
                         break
                     if not jump["walking"]:  # no walking key into a map or a menu
                         why_stop = (

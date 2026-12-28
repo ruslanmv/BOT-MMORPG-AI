@@ -605,3 +605,20 @@ def test_a_pin_that_is_not_there_is_forgotten_after_three_looks(tmp_path):
     a.align(points[1:])
     a.align(points[1:])
     assert real[0] in a.pins
+
+
+def test_fleeing_goes_to_a_known_place_that_is_not_used_up(tmp_path, monkeypatch):
+    """Night of 2026-12-28, 05:09: away from an enemy to the closest known place, which was used up."""
+    _patch(monkeypatch)
+    pins = [(540.0, 360.0), (340.0, 360.0)]
+    monkeypatch.setattr(t, "find_waypoints", lambda img, icons: pins)
+    walk = dict(walking=lambda img: img == "walk", sleep=lambda s: None)
+    for done, area in (([1], 2), ([1, 2], 1)):
+        a = t.Areas(tmp_path / f"{len(done)}.json")
+        a.moved([-100.0, 0.0])
+        a.moved([-300.0, 0.0])
+        a.moved([0.0, 0.0])
+        a.done = done
+        g = _Game()
+        assert t.go(g.send, g.shot, ICONS, a, known=True, **walk)["ok"]
+        assert a.area == area

@@ -1027,3 +1027,13 @@ def test_a_jump_that_does_not_come_back_leaves_its_last_picture(tmp_path, monkey
     _, s = _run(tmp_path, 1, 30, memory=str(mem), teleport=True)
     assert "the walking screen is not back" in s["stopped"]
     assert list(tmp_path.rglob("jump_end_*.jpg"))
+
+
+def test_used_up_and_no_way_out_ends_the_run_for_a_statue(tmp_path, monkeypatch):
+    """Night of 2026-12-28, 05:14: five more minutes at Springvale with 0 new squares, though no waypoint led out."""
+    monkeypatch.setattr(de.tp, "go", lambda *a, **k: {"ok": False, "why": de.tp.NO_WAY + " (10 on screen)", "walking": True})  # fmt: skip
+    mem = tmp_path / "memory" / "main"
+    mem.parent.mkdir()
+    de.tp.Areas(mem.parent / "area.json").used_up()
+    w, s = _run(tmp_path, 1, 30, memory=str(mem), teleport=True)
+    assert "a statue is needed" in s["stopped"] and s["minutes"] < 0.2 and w.held == ()

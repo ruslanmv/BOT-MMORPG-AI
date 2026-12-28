@@ -402,16 +402,14 @@ def go(
     why = ""
     for n in range(TRIES):
         step = again = False
-        choice = pick(
-            pts,
-            areas.world,
-            areas.places,
-            refused=areas.no(),
-            known=known or (stuck and n == TRIES - 1),
-        )
+        to_known = known or (stuck and n == TRIES - 1)
+        left = [q for q in pts if any(np.hypot(*(np.subtract(q, PLAYER) + areas.world - np.asarray(p))) < SAME_PX for p in areas.open_places())]  # fmt: skip
+        # fleeing or out of rocks: a known place that is not used up first (05:09 and 05:13 the same night: the closest one was)
+        choice = pick(left, areas.world, areas.places, refused=areas.no(), known=True) if to_known else None  # fmt: skip
+        if choice is None:
+            choice = pick(pts, areas.world, areas.places, refused=areas.no(), known=to_known)  # fmt: skip
         if choice is None and not known:
             # nothing new and quiet in reach: back to a known area that still has new ground, or on towards a waypoint further away
-            left = [q for q in pts if any(np.hypot(*(np.subtract(q, PLAYER) + areas.world - np.asarray(p))) < SAME_PX for p in areas.open_places())]  # fmt: skip
             choice = pick(left, areas.world, areas.places, refused=areas.no(), known=True)  # fmt: skip
             if choice is None:
                 choice = areas.step_towards_new(pts)
@@ -424,11 +422,7 @@ def go(
                 # the next run walked 5 minutes in old ground)
                 choice = pick(pts, areas.world, areas.places, refused=areas.no(), known=True)  # fmt: skip
         if choice is None:
-            return back(
-                f"no unlocked waypoint far enough from the explored places ({len(pts)} on screen)"
-                if not n
-                else why
-            )
+            return back(f"{NO_WAY} ({len(pts)} on screen)" if not n else why)
         (x, y), land = choice
         r = send("click", x=float(x), y=float(y) - 2, image_width=1280, why="teleport: choose a waypoint in a new area")  # fmt: skip
         sleep(1.5)
@@ -484,6 +478,7 @@ def go(
     return {"ok": False, "why": why, "walking": False}
 
 
+NO_WAY = "no unlocked waypoint far enough from the explored places"
 STILL = 5  # looks in a row, a second apart, that show the map or its panel after Teleport was pressed
 
 
