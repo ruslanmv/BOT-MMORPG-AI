@@ -599,3 +599,22 @@ def test_a_fight_she_left_stops_fights_for_this_run_not_for_ever(tmp_path):
     assert sv.Memory(f).cost() == 0.25  # the next run: the careful first guess again
     m.add(0.6, 1, won=False)
     assert sv.Memory(f).cost() == 0.6  # what a fight really cost is kept
+
+
+def test_modes_change_the_way_of_playing_never_the_safety(tmp_path, monkeypatch):
+    import types
+
+    sys.path.append(str(Path(live.__file__).parents[1] / "outdoor_map"))
+    import modes
+
+    args = (tmp_path, lambda c, w: (0.0, 0.0), lambda f: 1.0, lambda f: 1.0)
+    plain = live.Live(*args)
+    for name in modes.MODES:
+        a = types.SimpleNamespace(fight=False, room=2, items=False)
+        g = live.Live(*args, fight=a.fight, **modes.apply(a, name))
+        assert not a.fight and not g.fighting  # a mode never switches fighting on
+        for key in modes.KEEP:
+            assert getattr(g.limits, key) == getattr(plain.limits, key), (name, key)
+    a = types.SimpleNamespace(fight=False, room=2, items=False)
+    assert modes.apply(a, None) == {} and a.room == 2 and not a.items
+    assert modes.apply(a, "berserker")["weaker_by"] == 5 and a.room == 0
