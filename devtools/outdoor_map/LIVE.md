@@ -203,3 +203,30 @@ walking back.
   nine fresh worlds the difference was small (1 miss instead of 2) and exploring was not faster (18.6 and 19.4 squares a minute). Off until
   `checks/recorded_camera.py` has compared both on real recordings on the PC.
 - Lost in the first 20 s of a new map: the map begins again from there (at most twice), because she has hardly moved.
+
+## The first night alone, 2026-12-27/28 (owner asleep, exploring only, no fighting)
+
+Times are UTC. New squares per minute; "climbs" = left a rock (or water, or a false alarm) and found the place again.
+
+| Start | New squares | per minute | Climbs | Sideways | Health at start | End |
+|---|---|---|---|---|---|---|
+| 23:22 | 0 | 0.0 | 1, stuck | - | 60 % | boxed in by rocks, two level 16 slimes beside her |
+| 23:25 | 27 | 5.6 | 13 | 16 % | 60 % | teleported to a new area: inside Stormterror's Lair |
+| 23:30 | 47 | 17.7 | 4 | 4 % | 60 % | hit, walked away in 15 s |
+| 23:41 | 74 | 14.8 | 7 | 6 % | 99 % | full 5 minutes |
+| 23:47 | 11 | 11.0 | 1 | 14 % | 96 % | hit, not outrun in 40 s, 43 % left |
+| 23:48 | 2 | - | 0 | - | 67 % | hit again at the start |
+| 23:49 | 1 | - | 1 | - | 53 % | hit again; three of four characters fell between and after these runs |
+| 23:55 | **89** | 17.8 | 7 | 6 % | 92 % | full 5 minutes, from the statue at Windrise |
+| 00:01 | 9 | 3.5 | 17 | 16 % | 92 % | hit, no free way, **teleported away with the enemy near** |
+| 00:04 | 15 | 15.8 | 0 | 8 % | 86 % | hit, walked away in 24 s |
+
+What each failure changed the same night (branch `fix/teleport-out-of-rocks`, `host.py` untouched, so no new question from Windows):
+
+- Boxed in from the start, and every run would start there again: teleport once when four tries to leave the rock fail.
+- Health stayed at 54 to 60 % because healing began below 50 %: now below 70 %, above 50 % at most once a minute.
+- An enemy she cannot outrun follows through several runs: after 12 seconds of being hit, teleport. It also works while swimming.
+- A jump landed in a dangerous place: `--quiet-places` reads the name on the panel and jumps only to a short list.
+- Calling a fallen healer opens "Use revival item": without a health bar after the call not one more key is pressed.
+- 17 climbs in 2.6 minutes: six climbs within 90 seconds mean another place.
+- The Statue of the Seven revives and heals everybody: the safest place to start again.
