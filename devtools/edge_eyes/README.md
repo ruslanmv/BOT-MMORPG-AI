@@ -39,3 +39,8 @@ A much larger ready-made depth model (Depth-Anything-V2-Small, frozen, a small h
 
 **Changed before the test:** the pictures are now taken from behind her, looking down 14 to 32 degrees, like in the real game. Where a wall behind her leaves the camera no room, the place is left out (`room()`, from the ground heights, the same for training and test).
 **Not changed:** the rule, the worlds, what counts as an edge. The test worlds had been recorded through her own eyes too, but nobody looked at them or judged them; they are recorded again from behind. A pass then says: in Luanti, seen from behind, with room for the camera.
+
+## From behind: much better, still not clear enough (2026-12-28)
+Same training worlds, seen from behind her (4 805 pictures for training and choosing, 4 240 edges). On the choosing worlds: 84 % of the edges within 6 metres, 89 % within 3 metres, at 7 % false alarms. The rule asks for 80 % and 90 %: too close to call, so the test is still not played.
+The worst misses were compared with the ground heights: the labels are right, she stands on narrow tips there.
+**Next, decided before the test:** 40 more training worlds (66051-66090), three nets whose mean decides, aimed at 8 % false alarms on the choosing worlds (the rule allows 10 %). The test is played when the choosing worlds show at least 83 % and 92 %.
