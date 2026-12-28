@@ -98,7 +98,7 @@ def road_way(crop, avoid=(), near=10, far=75, wide=40):
     return None
 
 
-def road_step(crop, pos, visited, avoid=(), ahead=25.0, novel=15.0):
+def road_step(crop, pos, visited, avoid=(), ahead=25.0, novel=15.0, *, max_join=None):
     """Follow the road on the minimap to the part of it that leads furthest from everywhere visited.
 
     Walks along the road pixels themselves (a path through the road mask), not a straight line across cliffs: a road is
@@ -116,12 +116,14 @@ def road_step(crop, pos, visited, avoid=(), ahead=25.0, novel=15.0):
     h, w = mask.shape
     yy, xx = np.mgrid[0:h, 0:w]
     rad = np.hypot(xx - 96.0, yy - 96.0)
-    mask &= rad <= 80
+    mask &= (rad <= 80) & ~water  # dilation must not bridge a narrow stream
     ys, xs = np.nonzero(mask)
     if len(xs) < 20:
         return None
     k = int(np.argmin(np.hypot(xs - 96.0, ys - 96.0)))
     start = (int(ys[k]), int(xs[k]))
+    if max_join is not None and rad[start] > max_join:
+        return None
     dist = np.full(mask.shape, -1, np.int32)
     parent = {}
     dist[start] = 0
@@ -160,6 +162,24 @@ def road_step(crop, pos, visited, avoid=(), ahead=25.0, novel=15.0):
         way = path[min(len(path) - 1, int(ahead))]
     tgt = best[2]
     return pos + (way[1] - 96.0, way[0] - 96.0), pos + (tgt[1] - 96.0, tgt[0] - 96.0)
+
+
+def early_road(crop, pos, visited, avoid, last_way):
+    """A local bearing for the practice trial. The frontier remains the goal."""
+    step = road_step(crop, pos, visited, avoid, max_join=24)
+    if step is None:
+        return None
+    dx, dy = step[0] - pos
+    angle = math.degrees(math.atan2(dx, -dy)) % 360
+    # A rotating player icon can swap the apparent ends of the same road.
+    if last_way is not None and abs((angle - last_way + 180) % 360 - 180) >= 135:
+        return None
+    # A dry road can still lie across water. Check the join as well.
+    _, water = colours(crop)
+    xs, ys = np.rint(np.linspace((96, 96), (96 + dx, 96 + dy), 32)).astype(int).T
+    if water[ys, xs].any():
+        return None
+    return angle
 
 
 def frontier(crop, pos, visited, avoid=(), rings=(45, 60, 75), far_first=False):
@@ -492,6 +512,7 @@ def choose(
     boxed: bool = False,
     doubt=(),
     room=None,
+    road_hint=None,
 ) -> tuple | None:
     """The best compass way and its keys, or None when every way has water close by. ``boxed``: nothing new for a while,
     so roads and the far aim count three times as much (2026-12-27: walking 450 pixels over known ground between a lake
@@ -523,13 +544,27 @@ def choose(
             0.6 if turn == 0 else (-4.0 if turn >= 135 else 0.0)
         )  # keep going; never straight back (it swung 90/270)
         toward = aim_w * math.cos(math.radians(way - aim)) if aim is not None else 0.0
+        blocked = walls.blocked(pos, way)
+        bonus = 0.0
+        if (
+            road_hint is not None
+            and not boxed
+            and new
+            and water == 0
+            and not blocked
+            and not stuck.get(way)
+            and way not in doubt
+        ):
+            # Worth less than a new cell. Never reward a risky direction.
+            bonus = 1.5 * max(0.0, math.cos(math.radians(way - road_hint))) ** 4
         score = (
             road * road_w
+            + bonus
             + 2.0 * new
             + keep
             + toward
             - water * 6
-            - wall_w * (stuck.get(way, 0) + 5 * walls.blocked(pos, way))
+            - wall_w * (stuck.get(way, 0) + 5 * blocked)
             - DOUBT * (way in doubt)
         )
         if best is None or score > best[0]:
