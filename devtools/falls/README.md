@@ -20,6 +20,13 @@ Then 36 more practice worlds (67025-67060), three nets together, twelve choosing
 
 Everything stays on the PC: only counts leave it.
 
+**Result on the twelve choosing worlds (2026-12-28):** 93 % found with 1.65 false finds in 5 minutes; with at most 0.5 only 80 %. The condition above is not met: the strict test is not played, and **nothing here may open a glider**.
+Of the seven false finds looked at, five were real drops of 1 to 6 metres over several steps, two were the camera moving at a wall. The misses are mostly falls of only 5 to 6.5 metres.
+
+### A second rule, for searching the videos only (2026-12-28, written before any test world was opened)
+Why another one: in the videos somebody looks at every find, so a false one costs a glance, but a missed fall is a lesson lost. This is looser than the first rule and says nothing about live use.
+Limit: the one that finds most with at most 2 false finds in 5 minutes on the choosing worlds. **Test worlds 67101-67112, once: at least 85 % found, at most 3 false finds in 5 minutes.** Afterwards these worlds are used up for the strict rule too.
+
 ## On the PC, in this order (after the test has passed and BOT has queued it)
 1. `videos.py find` (hours of video: in small steps first, watching the temperatures), 2. `videos.py sheet`, look, `videos.py mark ... edge 3 7`, until none is left, 3. `videos.py count`: how she falls, and how often after letting go of a rock,
 4. `lessons.py make`, `sheet`, `drop`: pictures before real edges, 5. `lessons.py check --weights <Luanti cliff eyes>`: do they see the real edges at all? Numbers only.

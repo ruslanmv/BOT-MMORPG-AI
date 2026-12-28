@@ -223,10 +223,10 @@ def join(a) -> None:
     states = [d["state"] for d in parts]
     m, walks = Together(states, parts[0]["ahead"]), read(a.data, a.choose)
     ps = [say(m, w[0]) for w in walks]
-    limit, long = limits(walks, ps)
+    limit, long = limits(walks, ps, a.most)
     r = score(walks, ps, limit, long)
     print(json.dumps({"limit": round(limit, 2), "long": long, **r}))
-    torch.save({"states": states, "ahead": parts[0]["ahead"], "limit": limit, "long": long, "choose": r}, a.out)  # fmt: skip
+    torch.save({"states": states, "ahead": parts[0]["ahead"], "limit": limit, "long": long, "choose": r, "most": a.most}, a.out)  # fmt: skip
 
 
 def test(a) -> None:
@@ -236,8 +236,9 @@ def test(a) -> None:
     m, d = load(a.weights)
     walks = read(a.data, a.worlds)
     r = score(walks, [say(m, w[0]) for w in walks], d["limit"], d["long"])
-    rules = {"found >= 0.90": r["found"] >= 0.90, "false_in_5_min <= 1": r["false_in_5_min"] <= 1}  # fmt: skip
-    r = {**r, "limit": d["limit"], "rules": rules, "PASS": all(rules.values()), "weights_sha256": hashlib.sha256(Path(a.weights).read_bytes()).hexdigest()}  # fmt: skip
+    need, most = (0.85, 3) if a.rule == "videos" else (0.90, 1)
+    rules = {f"found >= {need}": r["found"] >= need, f"false_in_5_min <= {most}": r["false_in_5_min"] <= most}  # fmt: skip
+    r = {"rule": a.rule, **r, "limit": d["limit"], "rules": rules, "PASS": all(rules.values()), "weights_sha256": hashlib.sha256(Path(a.weights).read_bytes()).hexdigest()}  # fmt: skip
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(r, indent=1))
     print(json.dumps(r, indent=1))
@@ -248,6 +249,7 @@ def main() -> None:
     sub = ap.add_subparsers(dest="what", required=True)
     t, s, j = (sub.add_parser(name) for name in ("train", "test", "join"))
     j.add_argument("--weights", nargs="+", required=True)
+    j.add_argument("--most", type=float, default=0.5, help="false finds in 5 minutes")
     for name in ("--data", "--choose", "--out"):
         j.add_argument(name, required=True)
     for name in ("--data", "--train", "--choose", "--out"):
@@ -257,6 +259,7 @@ def main() -> None:
     t.add_argument("--seed", type=int, default=0)
     for name in ("--weights", "--data", "--worlds", "--out"):
         s.add_argument(name, required=True)
+    s.add_argument("--rule", choices=("strict", "videos"), required=True)
     a = ap.parse_args()
     {"train": train, "test": test, "join": join}[a.what](a)
 
