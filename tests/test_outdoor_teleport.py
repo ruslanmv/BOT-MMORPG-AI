@@ -574,3 +574,16 @@ def test_a_waypoint_on_the_right_of_the_map_can_be_clicked():
     assert t.pick([(968.0, 362.0)], [0.0, 0.0], [[0.0, 0.0]])[0] == (968.0, 362.0)
     for edge in ((1240.0, 40.0), (1250.0, 360.0), (640.0, 700.0), (30.0, 360.0)):
         assert t.pick([edge], [0.0, 0.0], [[0.0, 0.0]]) is None
+
+
+def test_a_place_noted_beside_its_waypoint_is_put_onto_it(tmp_path):
+    a = t.Areas(tmp_path / "a.json")
+    a.pins = [[300.0, 0.0], [0.0, 200.0], [-250.0, -100.0], [500.0, 300.0]]
+    a.moved([335.0, 18.0])  # by hand, after a walk of 39 px
+    a.moved([100.0, 100.0])  # a statue: no waypoint near
+    a.quiet = [[335.0, 18.0]]
+    a.world = [20.0, -10.0]
+    points = [tuple(np.subtract(q, [0.0, 0.0]) + t.PLAYER) for q in a.pins]
+    assert a.align(points) == 4 and np.allclose(a.world, [0.0, 0.0])
+    assert a.places == [[0.0, 0.0], [300.0, 0.0], [100.0, 100.0]]
+    assert a.quiet == [[300.0, 0.0]] and a.numbers == [0, 1, 2]

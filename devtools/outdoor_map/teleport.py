@@ -227,8 +227,23 @@ class Areas:
         for q in now + shift:
             if not len(seen) or np.hypot(*(seen - q).T).min() >= near:
                 self.pins.append([round(float(v), 1) for v in q])
+        if best:
+            self.settle()
         self._keep()
         return best
+
+    def settle(self, reach=60.0) -> None:
+        """Places noted beside their waypoint go onto it. A jump by hand is noted without looking at the map first, so it is off by
+        as much as she had walked (night of 2026-12-28: known waypoints were not recognised, and there was no way out)."""
+        pins = np.asarray(self.pins, float).reshape(-1, 2)
+        for name in ("places", "quiet"):
+            for i, p in enumerate(getattr(self, name)):
+                if name == "places" and i == 0:
+                    continue  # where she stood at the very start, no waypoint
+                gap = np.hypot(*(pins - np.asarray(p, float)).T)
+                # only when there is no doubt which one it was
+                if SAME_PX <= gap.min() < reach and (gap < 1.5 * reach).sum() == 1:
+                    getattr(self, name)[i] = [float(v) for v in pins[gap.argmin()]]
 
     def used_up(self) -> None:
         self.done = sorted({*self.done, self.area})
