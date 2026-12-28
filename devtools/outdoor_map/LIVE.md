@@ -271,6 +271,8 @@ Times are UTC. New squares per minute; "climbs" = left a rock (or water, or a fa
 | 04:27 | 0 | 0.0 | 10 | 13 % | 72 % | the same, on dbb6c6a; then the PC jumped by hand to a "Starfell Valley" waypoint at x = 968 |
 | 04:34 | 7 | - | 0 | - | 71 % | knocked down after 25 seconds (71 % to 54 %), attacker not in the picture; walked away in 20 s |
 | 04:37 | 75 | 15.0 | 6 | 10 % | 99 % | healed at a statue, new area 14, turned away from bars 32 times, no hit |
+| 04:42 | 54 | 11.4 | 5 | 10 % | 99 % | jumped by herself, but back to Springvale (area 10); turned away from bars 33 times, no hit |
+| 04:48 | 0 | 0.0 | 8 | 14 % | 97 % | Springvale again; then the PC jumped to the statue at Windrise (area 15) |
 
 What each failure changed the same night (branch `fix/teleport-out-of-rocks`, `host.py` untouched, so no new question from Windows):
 
@@ -299,3 +301,4 @@ What each failure changed the same night (branch `fix/teleport-out-of-rocks`, `h
 - **Few quiet places in reach is what ends the exploring, not the walking:** at Springvale most panels name only the region or Windwail Highland. Since then: "Starfell Valley" will do within 150 px of a quiet place (dbb6c6a), and with no way at all the best known area gets another look (16d5848). The real answer is a map that can be moved (needs a new helper version).
 - **Why she could not leave Springvale (6 runs, 1 new square):** the program clicked nothing right of x = 940 and nothing further than 420 px, because "the panel covers it". The panel opens only after the click. Since 04a87b8 the whole map can be clicked.
 - "Starfell Valley" (only the region's name) was tried once and cost 18 % health at once: out again (30f0ad5).
+- **Her real map from 04:56:** all 8 clickable waypoints around Springvale are refused by name, so only a statue leads out. And 7 of 15 remembered pins there do not exist (noted when the position was off); they are now forgotten after three looks without them (17e2776). The first guess, places noted beside their waypoint, was true for one place only.
