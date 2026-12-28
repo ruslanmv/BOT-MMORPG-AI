@@ -527,7 +527,7 @@ def escape_way(crop, tried) -> int:
     return w if w is not None else (tried[-1] + 180) % 360
 
 
-DOUBT = 1.0  # new ground counts 2.0, going straight on 0.6
+DOUBT = 10.0  # more than turning back costs (rocky/README.md, 2026-12-28); new ground counts 2.0, going straight on 0.6
 
 
 def choose(
@@ -547,7 +547,7 @@ def choose(
     """The best compass way and its keys, or None when every way has water close by. ``boxed``: nothing new for a while,
     so roads and the far aim count three times as much (2026-12-27: walking 450 pixels over known ground between a lake
     and cliffs found 2 new squares a minute; roads lead out of such places). ``doubt``: ways the picture calls closed
-    (outdoor_obstacles/advice.py). Each costs less than new ground is worth: another way of similar worth wins, none is ever
+    (outdoor_obstacles/advice.py). Each costs more than turning back: another way wins, none is ever
     forbidden, and water, walls and "stuck" stay as they are.
     ``room``: gets the ways without water and gives back those that keep away from enemies (chase/berth.py)."""
     road_w, aim_w = (6.0, 4.5) if boxed else (2.0, 1.5)
@@ -596,6 +596,8 @@ def choose(
             - water * 6
             - wall_w * (stuck.get(way, 0) + 5 * blocked)
             - DOUBT * (way in doubt)
+            # "perhaps a wall" must never send her where she fell or met an enemy: that is worse than any doubt
+            - (2 * DOUBT if doubt and walls.danger(pos, way) else 0.0)
         )
         if best is None or score > best[0]:
             best = (

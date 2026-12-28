@@ -467,8 +467,28 @@ def test_doubt_about_a_way_prefers_another_one_but_never_forbids():
         return de.ex.choose(im, (0, 0), cov, 0, 90, None, kw.pop("stuck", {}), walls, **kw)[1]  # fmt: skip
 
     assert way() == 90 and way(doubt=[90]) != 90
-    others = {w: 9.0 for w in range(0, 360, 45) if w != 90}
+    others = {w: 12.0 for w in range(0, 360, 45) if w != 90}
     assert way(stuck=others, doubt=[90]) == 90  # nothing else left: it still goes there
+
+
+def test_a_doubt_never_sends_her_where_she_fell():
+    import detect
+
+    im = np.full((192, 192, 3), (30, 112, 100), np.uint8)
+    walls = detect.Blocked()
+    walls.add((0, 0), 270)  # she fell there
+    ahead = [w for w in range(0, 360, 45) if w not in (225, 270, 315)]
+    way = de.ex.choose(im, (0, 0), memory.Coverage(), 0, 90, None, {}, walls, doubt=ahead)[1]  # fmt: skip
+    assert way in ahead  # every other way is only perhaps a wall
+
+
+def test_what_the_eyes_said_is_kept_for_the_place_and_the_newest_counts():
+    here, seen = np.array([5.0, 5.0]), []
+    seen.append((here.copy(), 90, True))
+    assert de.remembered(seen, here + 3, 100) and not de.remembered(seen, here, 180)
+    assert not de.remembered(seen, here + 9, 90)
+    seen.append((here.copy(), 90, False))
+    assert not de.remembered(seen, here, 90)
 
 
 @pytest.mark.parametrize("checked", [False, True])

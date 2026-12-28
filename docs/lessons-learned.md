@@ -464,3 +464,5 @@ Made-up lands with seven long walls of rock, four minutes each. About 4 of 10 hi
   worlds (531-542, once) said nothing changed (228 against 232 new squares, 152 against 150 sharp turns, 182 against 184 s stuck). Dropped.
 - **Every loop that gets her out of trouble needs an end.** The level-up hunt let go of a wall 21 times in 4 minutes and looked for enemies twice. After three times it now hands over to the
   explorer, and it writes down the readings, because so many walls in a row may also be a wrong reading.
+- **When a warning gets heavier, check what it now outweighs (2026-12-28).** "Perhaps a wall" went from 1 to 10 points in choosing a way; a place where she had really fallen counted 5. With
+  warnings all round she would have gone there. Known falls and enemies now always count more than a doubt.
