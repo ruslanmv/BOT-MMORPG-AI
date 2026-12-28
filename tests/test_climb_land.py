@@ -55,3 +55,8 @@ def test_the_change_fits_or_is_in_already():
     assert not remembered(
         seen + [(np.array([1.0, 0.0]), 0.0, False)], np.array([0.0, 0.0]), 0
     )  # the newest counts
+
+
+def test_every_change_still_finds_its_lines():
+    for name in [*c.CHANGES, "look+scan"]:
+        c.explorer(name)

@@ -213,3 +213,20 @@ Where the rest comes from, on 24 other lands (1535-1558): without eyes 68 recove
 - "wide" (a climbed slope is remembered as wide) brings nothing on top: 0.54, 0.71 and 0.25. No final test was started.
 - **The real eyes, straight ahead, from the 100 marked pictures** (closed right 44 of 50, open right 49 of 50): how many closed ways they find depends on how often they say "closed". At 20 %: 87 % found (70 to 97 %), 3 % false; at 48 % (as in the counted
   pair): 96 % found, 11 % false. That would be as good as the best rows above. **It does not explain the lost pair** (21 climbs against 6): that one was played before the repair, and the sides have not been checked. Only pictures that could be judged count here (9 could not).
+
+## A short look left and right (2026-12-28, night)
+**Why:** on the PC 188 of 480 recoveries came less than 8 s after the one before (`wall_incidents/README.md`); in this land without eyes 29 of 68. With eyes that see to three sides these chains are nearly gone, but only "straight ahead" has passed
+its check with pictures. So she looks straight ahead three times: when the eyes warn on her way and she does not know the ways 45 degrees left and right of it at this place (6 pixels), she stands, turns the camera 45 degrees one way and 90 the other, asks the eyes
+about straight ahead each time (about 0.7 s), remembers it, and then chooses. `glance` in `climb_land.py`.
+
+Practice, 40 lands (1583-1598 and 1401-1424), eyes 80 % found and 10 % false (`docs/rocky-results/look-round-practice.jsonl`): recoveries a run today 1.80, straight ahead alone 0.90, all three ways 0.87, **straight ahead with the short look 0.60**; new squares 22.7, 23.7, 23.3, 23.9.
+Once round in eight steps (2.5 s) was tried first on 16 lands: after a rock only, nothing more (1.38 against 1.44); at every warning 0.94, but 13 % less new ground than without it.
+
+**The test, written before any of its lands was opened:** lands 1701-1800, once, 90 s, the same eyes: today, straight ahead alone, with the short look, all three ways. Passed when all hold for the short look:
+1. at least 50 % fewer recoveries than today, and the 95 % range of the difference lies below 0;
+2. fewer recoveries than straight ahead alone, and the 95 % range of that difference lies below 0;
+3. at least 95 % of today's new squares;
+4. at most 3 more runs that end early than today.
+
+Passing means: worth offering to the explorer, switched off. It approves no eyes: whether straight ahead alone may steer is the owner's decision.
+**Made up:** the camera turns exactly and at once, eyes err by chance, no enemies come while she looks.

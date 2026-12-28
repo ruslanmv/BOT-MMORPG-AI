@@ -144,8 +144,59 @@ ALONG = """                climb_times.append(now)
                         hug['turn'] = 1 if aim_at >= 0 else -1
                     hug.update(way=round((way + 90 * hug['turn']) / 45) * 45 % 360, till=clock() - t_start + 6.0, last=clock() - t_start)
 """
+# standing still she turns the camera once round, 45 degrees at a time, and asks the eyes about the way straight ahead only (the part of their check that passed)
+LOOK_ROUND = """def look_round(eyes, send, sleep, stream, cal, view, compass, seen, pos, turns=(0, 45, 45, 45, 45, 45, 45, 45)):
+    send("drive", keys=[], seconds=0.1)
+    for turn in turns:
+        if turn:
+            send("mouse", dx=round(turn * COUNTS_PER_DEGREE), dy=0, why="explore: look which ways are open")
+            view.turned(turn)
+            sleep(0.3)
+        full = stream.latest()
+        cam = (view.see(ex.heading_scores(cal.crop(full))) + compass.fix()) % 360
+        said = eyes.advice(full)
+        if said and 0 in said["ways"]:
+            seen.append((pos.copy(), cam, bool(said["ways"][0]["says_closed"])))
+
+
+def knows(seen, pos, way):
+    return any(np.hypot(*(p - pos)) <= 6 and abs((w - way + 180) % 360 - 180) <= 23 for p, w, _ in seen[-600:])
+
+
+def looked(seen, pos):
+    # how many of the eight ways are known at this place, open or closed
+    near = [w for p, w, _ in seen[-600:] if np.hypot(*(p - pos)) <= 6]
+    return sum(any(abs((w - x + 180) % 360 - 180) <= 23 for w in near) for x in ex.WAYS)
+
+
+def run(a, cal, send, stream"""
 CHANGES: dict = {
     "today": (),
+    # after every rock: look round before walking on
+    "look": (
+        ("def run(a, cal, send, stream", LOOK_ROUND),
+        (
+            "                climb_times.append(now)\n",
+            "                climb_times.append(now)\n                if trust_eyes:\n                    look_round(eyes, send, sleep, stream, cal, view, compass, seen_ways, pos)\n",
+        ),
+    ),
+    # when the eyes warn: only a short look 45 degrees left and right, if one of the two is not known at this place
+    "glance": (
+        (
+            "            force = force or seen_one or wet or warned\n",
+            "            if warned and not all(knows(seen_ways, pos, cam_now(read, compass) + d) for d in (-45, 45)):\n                look_round(eyes, send, sleep, stream, cal, view, compass, seen_ways, pos, (45, -90))\n                way = keys = anchor = None\n                walk.reset()\n                continue\n"
+            "            force = force or seen_one or wet or warned\n",
+        ),
+        ("def run(a, cal, send, stream", LOOK_ROUND),
+    ),
+    # and also when the eyes warn at a place where fewer than five ways are known
+    "scan": (
+        (
+            "            force = force or seen_one or wet or warned\n",
+            "            if warned and looked(seen_ways, pos) < 5:\n                look_round(eyes, send, sleep, stream, cal, view, compass, seen_ways, pos)\n                way = keys = anchor = None\n                walk.reset()\n                continue\n"
+            "            force = force or seen_one or wet or warned\n",
+        ),
+    ),
     # the way through the small map of what is around her (local_map/local_map.py) in the place of the best of eight ways, whenever she has a target
     "plan": (
         (
