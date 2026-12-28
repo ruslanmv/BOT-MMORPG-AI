@@ -103,7 +103,10 @@ def test_names_on_the_map_behind_the_panel_do_not_count():
     assert not p.safe_lines(["Statues of The Seven -", "Windrise", "Starfell Lake"])
 
 
-def test_a_region_alone_is_only_near():
+def test_a_region_alone_is_only_near(monkeypatch):
+    # tried once, she was hit at once: no longer on the list
+    assert p.safe_lines(["Teleport Waypoint", "Starfell Valley,Mondstadt"]) is False
+    monkeypatch.setattr(p, "BESIDE", ("Starfell Valley",))
     assert p.safe_lines(["Teleport Waypoint", "Starfell Valley,Mondstadt"]) == "near"  # fmt: skip
     assert p.safe_lines(["Windwail Highland,Mondstadt"]) is False
     assert p.safe_lines(["Starfell Lake,Mondstadt", "Woods"]) is True

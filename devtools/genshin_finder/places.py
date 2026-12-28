@@ -27,10 +27,11 @@ QUIET = ("City of Mondstadt", "Springvale", "Windrise", "Dawn Winery", "Starfell
 # written down so that a badly read one is recognised as itself and not taken for a quiet one
 OTHER = ("Stormterror's Lair", "Wolvendom", "Dadaupa Gorge", "Thousand Winds Temple", "Brightcrown Canyon", "Brightcrown Mountains", "Stormbearer Point",
          "Stormbearer Mountains", "Falcon Coast", "Cape Oath", "Musk Reef", "Stone Gate", "Dragonspine", "Entombed City", "Starglow Cavern", "Skyfrost Nail",
-         "Snow-Covered Path", "Wyrmrest Valley", "Windwail Highland", "Millhaven", "Dornman Port", "Windrest Peak", "Starsnatch Cliff")  # fmt: skip
-# many panels name only the region. This one is quiet beside a quiet place, but not at its far end (Cape Oath), so its answer is
+         "Snow-Covered Path", "Wyrmrest Valley", "Windwail Highland", "Millhaven", "Dornman Port", "Windrest Peak", "Starsnatch Cliff", "Starfell Valley")  # fmt: skip
+# many panels name only the region. A region listed here is quiet beside a quiet place, but not at its far end (Cape Oath), so its answer is
 # "near": yes only close to a place whose own name was quiet (teleport.py measures that). Windwail Highland stays no (Wolvendom, Dadaupa Gorge).
-BESIDE = ("Starfell Valley",)
+# Empty again since 04:35 the same night: "Starfell Valley" near Windrise was tried once, and she was hit within 25 seconds (71 % to 54 %).
+BESIDE = ()
 REGION = "mondstadt"
 LIKE, AHEAD = 0.86, 0.10
 COUNTRIES = (REGION, "liyue", "inazuma", "sumeru", "fontaine", "natlan", "snezhnaya", "nodkrai")
