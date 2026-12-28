@@ -3122,6 +3122,9 @@
             <button class="settings-rail-btn" data-settings-tab="capture" role="tab">
               <span class="rail-icon">🎥</span> Capture card
             </button>
+            <button class="settings-rail-btn" data-settings-tab="recordings" role="tab">
+              <span class="rail-icon">💾</span> Recordings
+            </button>
 
             <div class="settings-rail-divider"></div>
             <div class="settings-rail-section">Status</div>
@@ -3209,6 +3212,38 @@
               <h3 id="tt-title">AI Teacher</h3>
               <p class="tt-intro">Choose how AutoTeach learns from images. Only used by Premium · AutoTeach.</p>
               <div id="tt-root"></div>
+            </section>
+
+            <!-- RECORDINGS DRIVE ===================================== -->
+            <section class="settings-section" data-settings-pane="recordings" aria-labelledby="rec-title">
+              <h3 id="rec-title">Where to save recordings</h3>
+              <p class="cap-intro">Recordings get big. You can save new ones on a USB 3 drive or an external SSD.</p>
+              <div class="cap-card">
+                <label class="form-label" for="rec-drive">Save new recordings on</label>
+                <div class="cap-row">
+                  <select class="form-select" id="rec-drive" aria-describedby="rec-hint"></select>
+                  <button type="button" class="btn btn-secondary" id="rec-refresh" title="Look for drives again">↻ Refresh</button>
+                </div>
+                <p class="cap-hint" id="rec-hint">Plugged it in just now? Press Refresh. An SSD or a USB 3 port (often blue) is best.</p>
+                <div class="cap-status" role="status" aria-live="polite">
+                  <span class="cap-chip" id="rec-chip" data-state="idle">This PC</span>
+                  <span id="rec-text">Recordings are saved on this PC.</span>
+                </div>
+                <div class="cap-actions">
+                  <button type="button" class="btn btn--primary" id="rec-save">Save here</button>
+                  <span class="cap-saved" id="rec-saved" aria-live="polite"></span>
+                </div>
+              </div>
+              <details class="cap-help">
+                <summary>What happens to my files?</summary>
+                <ul>
+                  <li>The app makes one folder on the drive: <b>BOT-MMORPG-AI-recordings</b>. It never touches your other files.</li>
+                  <li>Old recordings stay where they are. Nothing is moved or deleted.</li>
+                  <li>Drive not plugged in? New recordings go to this PC, and the app tells you.</li>
+                  <li>To train with a recording on the drive, plug the drive in first.</li>
+                  <li>This is for the recordings you make in the <b>Teach</b> tab. Premium AutoTeach still saves its pictures on this PC.</li>
+                </ul>
+              </details>
             </section>
 
             <!-- CAPTURE CARD ========================================= -->
@@ -3476,6 +3511,7 @@
       // doesn't have to click anything to see status.
       if (tabId === 'runtime')      populateRuntimeTab();
       if (tabId === 'capture' && window.captureSettings) window.captureSettings.open();
+      if (tabId === 'recordings' && window.recordingsSettings) window.recordingsSettings.open();
       if (tabId === 'ai-teacher' && window.teacherSettings) window.teacherSettings.open();
       if (tabId === 'system-tools') ensureDiagnosisIdle();
     }
@@ -3891,6 +3927,7 @@
   <link rel="stylesheet" href="./styles/premium.css">
   <script src="./js/premium.js"></script>
   <script src="./js/capture-settings.js"></script>
+  <script src="./js/recordings-settings.js"></script>
   <script src="./js/labeling.js"></script>
   <script src="./js/store.js"></script>
   <script src="./js/store-meta.js"></script>

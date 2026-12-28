@@ -15,7 +15,15 @@ spec.loader.exec_module(h)
 
 
 def test_only_known_steps_and_short_holds():
-    assert set(h.STEPS) == {"key", "hold", "mouse", "move_window", "drive", "click"}
+    assert set(h.STEPS) == {
+        "key",
+        "hold",
+        "mouse",
+        "move_window",
+        "drive",
+        "click",
+        "drag",
+    }
     assert h.LONGEST_HOLD <= 5
 
 
