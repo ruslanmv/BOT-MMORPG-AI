@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import subprocess
 import sys
@@ -27,6 +28,7 @@ import time
 from pathlib import Path
 
 import cv2
+import numpy as np
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path[:0] = [
@@ -129,6 +131,24 @@ def loot(tmp, kinds, press, seen) -> None:
             turn(45, "levelup: look for drops")
 
 
+def chest_arrow(full, at):
+    """Degrees of the small white arrow beside the chest marker (0 = up/ahead, 90 = right, 180 = behind), or None when there is
+    none. The game shows that arrow when the chest is out of sight; the marker's own place then says little."""
+    g = cv2.cvtColor(cv2.resize(full, (1280, 720)), cv2.COLOR_BGR2HSV)
+    x, y = int(at[0]), int(at[1])
+    box = g[max(0, y - 40) : y + 40, max(0, x - 40) : x + 40]
+    white = (box[..., 2] > 200) & (box[..., 1] < 60)
+    yy, xx = np.nonzero(white)
+    cx, cy = x - max(0, x - 40), y - max(0, y - 40)
+    keep = (np.abs(xx - cx) > 17) | (
+        np.abs(yy - cy) > 17
+    )  # the marker itself is about 28 x 26
+    if keep.sum() < 8:
+        return None
+    dx, dy = xx[keep].mean() - cx, yy[keep].mean() - cy
+    return float(math.degrees(math.atan2(dx, -dy)))
+
+
 def chest_metres(full, at):
     """The distance the game writes under the chest marker ("52m"), read with the running reader; None when unreadable."""
     k = full.shape[1] / 1280
@@ -174,7 +194,11 @@ def to_chest(tmp, cal, icon, kinds, press, seen, seconds: float = 90) -> bool:
             d is not None
         ):  # only a distance that did not shrink says stuck; the game often shows none (marker with an arrow)
             still += 1
-        turn(cm.bearing(m[0], m[1]), "levelup: turn to the chest marker")
+        arrow = chest_arrow(full, m)
+        turn(
+            arrow if arrow is not None else cm.bearing(m[0], m[1]),
+            "levelup: turn to the chest marker",
+        )
         if still >= 2:  # not nearer: stuck on a rock or a bush
             host.send(
                 "hold",
