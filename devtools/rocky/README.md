@@ -137,3 +137,15 @@ what the eyes said before is forgotten.
 
 False alarms, practice (32 steep lands, heed + back, today 2.00): finds 60 % with 10 % false 1.44; finds 80 % with 30 % false **2.12 and fewer new squares**; with 50 % false 1.66 and fewer new squares.
 So eyes that call many open ways closed are not worth switching on. Live, the way eyes called about half of all ways closed; how many of those were open is not known.
+
+## Version 2: she remembers what the eyes said (`heed+mind+back`)
+What the eyes said is kept for the place (6 map pixels) and the compass way, the newest counts, and a closed way costs 10 instead of 5: more than turning back. Practice on 48 lands taken as they come
+(1201-1248, flat ones too, none looked at before): recoveries 1.88 today; 1.06 with `heed+mind+back`, 1.10 without `back`; 1.02 (without `back`) with eyes that call 30 % of the open ways closed. New squares 20.4 against 23.1 / 22.4 / 21.2.
+
+### Rule, written before lands 1301-1400 were played
+`climb_land.py today,heed+mind+back+see80x10,heed+mind+back+see80f30x10 1301 1401`, once, 100 lands as they come. For the eyes with 80 % found and 10 % false, against today, all of:
+1. at most **70 %** of the recoveries, and the 95 % range of the difference (10,000 draws over the lands) below zero,
+2. at least **95 %** of the new squares,
+3. not more runs that end early.
+
+The eyes with 30 % false alarms are judged by the same three points on their own: they say how good real eyes must be, they do not decide about the change.

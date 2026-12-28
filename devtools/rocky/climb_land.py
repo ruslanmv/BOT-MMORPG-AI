@@ -174,14 +174,27 @@ CHANGES: dict = {
              ("                and not (wet or seen_one or seen[\"stuck\"])\n", "                and not (wet or seen_one or seen[\"stuck\"] or warned)\n"),
              ("                    if off <= wide and ex.look_ahead(crop, straight)[1] <= 0.2:\n", "                    if any(abs((q - straight + 180) % 360 - 180) <= 23 for q in doubt):\n                        wide = -1\n                    if off <= wide and ex.look_ahead(crop, straight)[1] <= 0.2:\n"),
              ("def run(a, cal, send, stream", "def cam_now(read, compass):\n    return (read + compass.fix()) % 360\n\n\ndef run(a, cal, send, stream")),
+    # what the eyes said is remembered for the place and the compass way (within 6 pixels; the newest counts), so turning round does not forget the wall
+    "mind": (("            said = eyes.advice(full) if eyes and trust_eyes and way is not None else None\n",
+              "            said = eyes.advice(full) if eyes and trust_eyes and way is not None else None\n"
+              "            for s_, v in said['ways'].items() if said else ():\n"
+              "                seen_ways.append((pos.copy(), (cam_now(read, compass) + s_) % 360, bool(v['says_closed'])))\n"),
+             ("                hint = None\n                if (\n                    early_roads", "                doubt = sorted(set(doubt) | {w for w in ex.WAYS if remembered(seen_ways, pos, w)}) if trust_eyes else doubt\n                hint = None\n                if (\n                    early_roads"),
+             ("climb_times = memory.WayOut(), 0, []\n", "climb_times = memory.WayOut(), 0, []\n    seen_ways = []\n"),
+             ("def run(a, cal, send, stream", "def remembered(seen, pos, way):\n    for p, w, shut in reversed(seen[-600:]):\n        if abs((w - way + 180) % 360 - 180) <= 23 and np.hypot(*(p - pos)) <= 6:\n            return shut\n    return False\n\n\ndef run(a, cal, send, stream")),
 }  # fmt: skip
 FILE = Path(drive_explore.__file__)
 # "eyes" that are told the truth about the land, or part of it: (finds this share of the slopes, calls this share of the open ways closed, how much a closed way costs)
 EYES = {
+    "see80x10": (0.8, 0.1, 10.0),
+    "see80x5": (0.8, 0.1, 5.0),
+    "see80f30x10": (0.8, 0.3, 10.0),
     "see": (1.0, 0.0, 1.0),
     "see5": (1.0, 0.0, 5.0),
     "see80": (0.8, 0.1, 5.0),
     "see60": (0.6, 0.1, 5.0),
+    "see80f30": (0.8, 0.3, 5.0),
+    "see80f50": (0.8, 0.5, 5.0),
 }
 SEES = 8.0  # map pixels ahead, about 4 seconds of walking
 
