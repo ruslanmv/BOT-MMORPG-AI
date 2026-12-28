@@ -1092,7 +1092,7 @@ def main(argv=None) -> int:
     ap.add_argument(
         "--mode",
         choices=sorted(modes.MODES),
-        help="exploration, farming or berserker (modes.py); never switches fighting on by itself",
+        help="exploration, farming, berserker or levelup (modes.py); never switches fighting on by itself",
     )
     ap.add_argument(
         "--fight",

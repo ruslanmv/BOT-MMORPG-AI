@@ -109,3 +109,14 @@ def test_losing_sight_of_an_untouched_enemy_is_no_win():
 
     assert fight(False) == ("no contact", 0)
     assert fight(True) == ("won", 1) == fight(None)
+
+
+def test_levelup_mode_fights_like_berserker_and_keeps_the_safety_limits():
+    import argparse
+
+    import modes
+
+    a = argparse.Namespace(items=False, room=3, paths=False, chest_marker=False)
+    says = modes.apply(a, "levelup")
+    assert says["weaker_by"] == 5 and a.room == 0 and a.items and a.chest_marker
+    assert not set(says["limits"]) & set(modes.KEEP)
