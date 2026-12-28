@@ -11,3 +11,8 @@ The owner said yes to about an hour of it. `way_eyes_pairs.py` holds the order a
   fewer; and at least 90 % of the new squares a minute. Otherwise they stay an option.
 - Counted are `climbs`, not `recoveries`: those also count moments when the small map could not be read. (Changed before the first run.)
 - Honest limits: 5 of 6 happens by chance about one time in nine. Three places are not the whole map.
+
+## Places (chosen 2026-12-28 10:01 UTC, before the first pair)
+A = the statue at Windrise, B and C = two waypoints in Springvale: the only quiet places in view on the big map. Limits: a trial pair
+(5 climbs with, 12 without; not counted, the second run knew the first one's map) had been played at Windrise, and Springvale is well
+explored, so little is new there.
