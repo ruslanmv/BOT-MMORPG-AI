@@ -661,7 +661,7 @@ class Fight(Hunted):
             self.hp = before - self.strong
 
 
-def _fight(tmp_path, monkeypatch, seed, level, mine=20, defend=2, **kw):
+def _fight(tmp_path, monkeypatch, seed, level, mine=20, defend=2, focus=False, **kw):
     w = World(seed)
     foe = Fight(w, **kw)
 
@@ -678,10 +678,10 @@ def _fight(tmp_path, monkeypatch, seed, level, mine=20, defend=2, **kw):
             b[:, : round(200 * foe.hp)] = FULL[0, 0]
         return {"health": b}
 
-    monkeypatch.setattr(de.live.healthbar, "find", lambda full: foe.bars())
+    monkeypatch.setattr(de.live.healthbar, "find", lambda full, *_: foe.bars())
     cal = types.SimpleNamespace(crop=w.crop, boxes=bar, layout=None)
     reader = types.SimpleNamespace(look=lambda *_: None, level=lambda now: level)
-    a = types.SimpleNamespace(memory=None, out=tmp_path, seconds=40, defend=defend, level=mine, reader=reader,
+    a = types.SimpleNamespace(memory=None, out=tmp_path, seconds=40, defend=defend, level=mine, reader=reader, focus=focus,
                               book=tmp_path / "fights.jsonl")  # fmt: skip
     s = de.run(a, cal, w.send, types.SimpleNamespace(latest=latest), clock=lambda: w.t, sleep=w.go)  # fmt: skip
     return w, foe, s
@@ -885,3 +885,39 @@ def test_climbing_again_and_again_means_another_place(tmp_path, monkeypatch, eve
     print("CLIMBS", every, s["recoveries"], s["stopped"])
     assert bool(jumps) == jumped and w.held == ()
     assert s["stopped"].startswith("teleported to a new area") == jumped
+
+
+@pytest.mark.parametrize("seed", [1, 2, 3])
+def test_attacked_she_keeps_moving_while_looking_and_while_the_fighter_comes_in(tmp_path, monkeypatch, seed):  # fmt: skip
+    """The owner, 2026-12-27: do not keep frozen while they are attacking you. Longest stand from the first hit to the first click."""
+    longest, now, real = [0.0], [0.0], Fight.tick
+
+    def tick(self):
+        t, p = getattr(self, "then", (self.w.t, self.w.pos.copy()))
+        clicked = any(act == "click" for act, _ in self.w.sent)
+        stood = np.hypot(*(self.w.pos - p)) < 0.05 and self.hp < 1 and not clicked
+        now[0] = now[0] + self.w.t - t if stood else 0.0
+        longest[0] = max(longest[0], now[0])
+        self.then = (self.w.t, self.w.pos.copy())
+        real(self)
+
+    monkeypatch.setattr(Fight, "tick", tick)
+    _, _, s = _fight(tmp_path, monkeypatch, seed, 14)
+    assert s["walked_away"][-1]["fought"]["clicks"] > 0
+    print("LONGEST", seed, round(longest[0], 2))
+    assert longest[0] <= 0.9
+
+
+@pytest.mark.parametrize("seed", [1, 2, 3])
+def test_with_focus_a_weak_enemy_is_beaten_too(tmp_path, monkeypatch, seed):
+    w, foe, s = _fight(tmp_path, monkeypatch, seed, 14, focus=True)
+    f = s["walked_away"][-1]["fought"]
+    print("FOCUS", seed, f)
+    assert foe.at is None and f["end"] == "nobody left" and f["clicks"] >= 8
+
+
+def test_with_focus_a_strong_enemy_ends_the_fight_in_time(tmp_path, monkeypatch):
+    w, foe, s = _fight(tmp_path, monkeypatch, 1, 14, focus=True, hits=999, strong=0.2)
+    f = s["walked_away"][-1]["fought"]
+    print("FOCUS", f)
+    assert f["end"] in ("too weak", "time is up") and foe.team.get(2, 1) > 0
