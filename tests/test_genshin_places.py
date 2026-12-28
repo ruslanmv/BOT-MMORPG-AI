@@ -101,3 +101,11 @@ def test_names_on_the_map_behind_the_panel_do_not_count():
     # no place line was read: names on the map alone are never enough when there are two, or a bad one
     assert not p.safe_lines(["200/200", "Stormbearer Point", "housandWinds"])
     assert not p.safe_lines(["Statues of The Seven -", "Windrise", "Starfell Lake"])
+
+
+def test_a_region_alone_is_only_near():
+    assert p.safe_lines(["Teleport Waypoint", "Starfell Valley,Mondstadt"]) == "near"  # fmt: skip
+    assert p.safe_lines(["Windwail Highland,Mondstadt"]) is False
+    assert p.safe_lines(["Starfell Lake,Mondstadt", "Woods"]) is True
+    assert p.safe_lines(["Starfell Valley"]) is False  # a name on the map itself
+    assert p.safe_lines(["Starfell Valley,Mondstadt", "Cape Oath,Mondstadt"]) is False  # fmt: skip

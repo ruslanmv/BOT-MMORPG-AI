@@ -528,3 +528,23 @@ def test_among_rocks_a_used_up_place_comes_last(tmp_path, monkeypatch):
         a.done = done
         r = t.go(g.send, g.shot, ICONS, a, lambda img: img == "walk", lambda s: None, stuck=True)  # fmt: skip
         assert r["ok"] and r["area"] == want
+
+
+def test_a_region_alone_will_do_only_beside_a_quiet_place(tmp_path, monkeypatch):
+    """Night of 2026-12-28: most panels near her say only "Starfell Valley"; at its far end that is Cape Oath."""
+    _patch(monkeypatch)
+    beside, far = (760.0, 360.0), (340.0, 360.0)
+    monkeypatch.setattr(t, "find_waypoints", lambda img, icons: [far, beside])
+    p = tmp_path / "a.json"
+    a, g = t.Areas(p), _Game()
+    a.moved([0.0, 0.0])
+    a.quiet = [[0.0, 0.0]]
+    r = t.go(g.send, g.shot, ICONS, a, lambda img: img == "walk", lambda s: None, safe=lambda img: "near")  # fmt: skip
+    assert r["ok"] and r["pin"] == [760, 360]
+    b = t.Areas(p)
+    # she landed on a region's name: that is no quiet place to go on from
+    assert b.quiet == [[0.0, 0.0]] and b.later == [[-300.0, 0.0]] and not b.refused
+    # a quiet place beside it later: then it may be asked again
+    assert b.no() == [[-300.0, 0.0]]
+    b.quiet.append([-200.0, 0.0])
+    assert b.no() == []

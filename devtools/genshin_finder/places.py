@@ -28,10 +28,13 @@ QUIET = ("City of Mondstadt", "Springvale", "Windrise", "Dawn Winery", "Starfell
 OTHER = ("Stormterror's Lair", "Wolvendom", "Dadaupa Gorge", "Thousand Winds Temple", "Brightcrown Canyon", "Brightcrown Mountains", "Stormbearer Point",
          "Stormbearer Mountains", "Falcon Coast", "Cape Oath", "Musk Reef", "Stone Gate", "Dragonspine", "Entombed City", "Starglow Cavern", "Skyfrost Nail",
          "Snow-Covered Path", "Wyrmrest Valley", "Windwail Highland", "Millhaven", "Dornman Port", "Windrest Peak", "Starsnatch Cliff")  # fmt: skip
+# many panels name only the region. This one is quiet beside a quiet place, but not at its far end (Cape Oath), so its answer is
+# "near": yes only close to a place whose own name was quiet (teleport.py measures that). Windwail Highland stays no (Wolvendom, Dadaupa Gorge).
+BESIDE = ("Starfell Valley",)
 REGION = "mondstadt"
 LIKE, AHEAD = 0.86, 0.10
 COUNTRIES = (REGION, "liyue", "inazuma", "sumeru", "fontaine", "natlan", "snezhnaya", "nodkrai")
-ALL = {letters(n): n for n in QUIET + OTHER}
+ALL = {letters(n): n for n in QUIET + OTHER + BESIDE}
 
 
 def _place(text: str) -> str:
@@ -71,17 +74,19 @@ def _with_country(text: str):
     return (m[1], c) if difflib.SequenceMatcher(None, letters(m[2]), c, autojunk=False).ratio() >= LIKE else None  # fmt: skip
 
 
-def safe_lines(lines) -> bool:
+def safe_lines(lines):
     """The panel's place line decides: every line with a country must be a quiet place. The panel is half transparent, and names on
     the map shine through (night of 2026-12-28: "Woods" and "Windrise" beside "Starfell Lake,Mondstadt", and every quiet place was refused).
     Without such a line, as before: one quiet place, and nothing that names or contains another one."""
     lines = [t for t in lines or [] if isinstance(t, str)]
     own = [w for w in map(_with_country, lines) if w]
     if own:
+        if all(c == REGION and place_of(place) in BESIDE for place, c in own):
+            return "near"
         return all(c == REGION and safe_place(place) for place, c in own)
     named = {p for p in map(place_of, lines) if p}
     joined = letters(" ".join(lines))
-    if any(letters(n) in joined for n in OTHER):
+    if any(letters(n) in joined for n in OTHER + BESIDE):
         return False
     return len(named) == 1 and named <= set(QUIET)
 
@@ -94,8 +99,8 @@ PANEL = (
 )  # left, top, right, bottom on a 1280x720 picture: the whole panel, until the PC has measured the place line
 
 
-def safe_panel(img, read, where=PANEL) -> bool:
-    """The open teleport panel (waypoint or Statue of the Seven) names one quiet place. ``read(crop) -> [text, ...]``.
+def safe_panel(img, read, where=PANEL):
+    """The open teleport panel (waypoint or Statue of the Seven) names one quiet place; "near": only a region that is quiet beside a quiet place. ``read(crop) -> [text, ...]``.
 
     Reading the whole panel costs a little time, but a second place anywhere on it is seen too. No reader, a reader that fails, nothing readable: False.
     """
@@ -132,11 +137,13 @@ def outside(python, timeout=20.0):
 
     import cv2
 
-    def safe(img) -> bool:
+    def safe(img):
         try:
             ok, png = cv2.imencode(".png", img)
             r = subprocess.run([str(python), __file__, "-"], input=png.tobytes(), capture_output=True, timeout=timeout)
-            return bool(ok) and r.returncode == 0 and r.stdout.split()[-1:] == [b"True"]
+            if not ok or r.returncode != 0:
+                return False
+            return {b"True": True, b"near": "near"}.get((r.stdout.split() or [b""])[-1], False)
         except Exception:
             return False
 
