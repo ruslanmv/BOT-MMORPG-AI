@@ -136,6 +136,13 @@ def test_the_routes(pc):
     assert c.post(u, headers=h, json={"drive": None}).json()["save_to"] == str(data)
 
 
+def test_the_real_drive_list_of_this_machine_works():
+    """No pretend drives: the Windows calls run on the Windows machines that test this project."""
+    for d in rd.drives():
+        assert d["id"] and Path(d["path"]).is_dir() and 0 <= d["free"] <= d["total"]
+        assert not (sys.platform == "win32" and d["id"] == "C:")
+
+
 def test_the_app_asks_and_falls_back():
     rust = (ROOT / "src-tauri/src/main.rs").read_text(encoding="utf-8")
     assert "recording_root(&inner, &local_data_root(&app)).await" in rust
