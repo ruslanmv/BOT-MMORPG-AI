@@ -7,7 +7,13 @@ Each round: look around in 8 camera steps for red enemy bars; read the level ove
 absolute path); attack only a bar whose level was READ and is <= --max-level, and only when at most two bars are in sight.
 Turn towards it, step closer, attack (clicks, skill E). Leave when health < 50 %, more than two bars, or 25 s without the bar
 shrinking; then heal with the healer (slot 4) if her bar is there. Every fight is a line in fights.jsonl (level, health
-before/after, seconds, won/left). Single player only; nothing is picked up (the owner counts monster drops as "never press").
+before/after, seconds, won/left). Single player only.
+
+Level-up additions (the owner, 2026-12-28): "when there is the red triangle follow the mobs", "don't forget the drop", "the chest is
+always an important priority". So each look also checks, in this order: the chest marker (walk to it, open the chest with F), the red
+mark of an enemy that noticed her but is out of sight (attack_warning/mobs.py: turn that way and walk), then bars as before. After a
+won fight she walks to where the enemy was and presses F on the panels that may be pressed: only kinds whose check has passed
+(prompts.py checked.json: items, chests); talking, cooking, statues and everything else are never pressed.
 """
 
 from __future__ import annotations
@@ -24,9 +30,13 @@ import cv2
 ROOT = Path(__file__).resolve().parents[3]
 sys.path[:0] = [
     str(ROOT / "devtools" / d)
-    for d in ("outdoor_map", "enemy_eyes", "pc_control", "survival")
+    for d in ("outdoor_map", "enemy_eyes", "pc_control", "survival", "attack_warning")
 ]
 import calibrate  # noqa: E402
+import chest_marker as cm  # noqa: E402
+import detect  # noqa: E402
+import mobs  # noqa: E402
+import prompts as pr  # noqa: E402
 import explore_live as e  # noqa: E402
 import healthbar  # noqa: E402
 import host  # noqa: E402
@@ -59,6 +69,75 @@ def level(full, bar):
         return lv.parse(r.stdout.decode().strip())
     except Exception:
         return None
+
+
+KINDS_DIR = ROOT / ".dev-data" / "game_sessions" / "prompt_kinds"
+COUNTS_PER_DEGREE = 11.5
+
+
+def turn(degrees: float, why: str) -> None:
+    host.send(
+        "mouse",
+        dx=int(max(-1800, min(1800, degrees * COUNTS_PER_DEGREE))),
+        dy=0,
+        why=why,
+    )
+
+
+def first_mark(marks):
+    """Of several red marks the one closest to straight ahead: that enemy first, the next one after it (the owner: one by one)."""
+    return min(marks, key=lambda m: abs(m[0])) if marks else None
+
+
+def press_panels(tmp, kinds, press, seen, tries: int = 6) -> int:
+    """F on each panel in front whose kind may be pressed (its check passed); stops at the first other panel."""
+    n = 0
+    for _ in range(tries):
+        full = shot(tmp)
+        prompt = detect.f_prompt(full)
+        if prompt is None:
+            break
+        kind = pr.take(detect.prompt_kind(detect.prompt_crop(full, prompt), kinds))
+        if kind not in press:
+            seen["not_pressed"] += 1
+            break
+        host.send("key", name="f", why=f"levelup: pick up ({kind})")
+        seen["picked_" + kind] = seen.get("picked_" + kind, 0) + 1
+        n += 1
+        time.sleep(0.7)
+    return n
+
+
+def loot(tmp, kinds, press, seen) -> None:
+    """After a won fight: to where the enemy was, then the drops (two short looks around)."""
+    host.send("hold", keys=["w"], seconds=1.0, why="levelup: to the drops")
+    for _ in range(3):
+        if not press_panels(tmp, kinds, press, seen):
+            host.send(
+                "hold", keys=["w"], seconds=0.5, why="levelup: look for more drops"
+            )
+            turn(45, "levelup: look for drops")
+
+
+def to_chest(tmp, cal, icon, kinds, press, seen, seconds: float = 40) -> bool:
+    """Walk to the chest marker while it is seen (at most ``seconds``), then open the chest. True when something was pressed."""
+    end = time.time() + seconds
+    while time.time() < end:
+        full = shot(tmp)
+        if (
+            healthbar.find(cv2.resize(full, (1280, 720)))
+            or (e.health(full, cal) or 0) < 0.6
+        ):
+            return False  # an enemy or low health first
+        if press_panels(tmp, kinds, press, seen):
+            seen["chests"] += 1
+            return True
+        m = cm.find(full, icon)
+        if m is None:
+            return False
+        turn(cm.bearing(m[0], m[1]), "levelup: turn to the chest marker")
+        host.send("hold", keys=["w"], seconds=0.8, why="levelup: walk to the chest")
+    return False
 
 
 def heal(slot: int, back: int) -> None:
@@ -145,7 +224,12 @@ def main(argv=None) -> int:
         else {}
     )
     combo = combos.Combo(rows[a.character]) if a.character in rows else None
-    seen = {"looks": 0, "bars": 0, "too_high": 0, "unread": 0, "fights": 0}
+    seen = {"looks": 0, "bars": 0, "too_high": 0, "unread": 0, "fights": 0, "marks_followed": 0, "chest_markers": 0, "chests": 0, "not_pressed": 0}  # fmt: skip
+    kinds = detect.load_kinds(KINDS_DIR)
+    press = pr.checked(
+        KINDS_DIR, kinds
+    )  # what may be pressed: kinds whose check has passed
+    icon = cm.load(ROOT / ".dev-data" / "game_sessions" / "map_icons")
     host.send("key", name=str(a.fighter), why="hunt: the fighter in front")
     while time.time() < end:
         hp = e.health(shot(tmp), cal)
@@ -160,6 +244,27 @@ def main(argv=None) -> int:
             seen["looks"] += 1
             bars = healthbar.find(cv2.resize(full, (1280, 720)))
             seen["bars"] += len(bars)
+            if (
+                not bars
+                and icon is not None
+                and "chest" in press
+                and cm.find(full, icon)
+            ):
+                seen["chest_markers"] += 1  # the chest first (the owner)
+                to_chest(tmp, cal, icon, kinds, press, seen)
+                continue
+            if not bars:
+                marks = mobs.find(full)
+                if marks:  # an enemy noticed her and is out of sight: that way (the owner: "follow the mobs")
+                    seen["marks_followed"] += 1
+                    turn(first_mark(marks)[0], "levelup: turn to the red mark")
+                    host.send(
+                        "hold",
+                        keys=["w"],
+                        seconds=1.2,
+                        why="levelup: walk to the enemy",
+                    )
+                    continue
             if 0 < len(bars) <= 2:
                 for b in bars:
                     lvl = level(full, b)
@@ -176,7 +281,9 @@ def main(argv=None) -> int:
             time.sleep(0.4)
         if target:
             seen["fights"] += 1
-            fight(tmp, cal, target[0], target[1], a.fighter, log, combo)
+            row = fight(tmp, cal, target[0], target[1], a.fighter, log, combo)
+            if row["end"] == "won" and press:
+                loot(tmp, kinds, press, seen)
         else:
             host.send(
                 "hold", keys=["w"], seconds=3, why="hunt: walk on to find enemies"
