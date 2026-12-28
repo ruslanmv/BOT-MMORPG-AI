@@ -214,7 +214,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 for k in ("refused", "another character", "health are gone")
             )  # fmt: skip
         ):
-            jump = tp.go(send, stream.latest, tp.load_icons(ICONS), areas, lambda f: hud.score(f) >= 0.55, sleep, stuck=True, **quiet)  # fmt: skip
+            jump = tp.go(send, stream.latest, tp.load_icons(ICONS), areas, lambda f: hud.score(f) >= 0.55, sleep, stuck=True, known=True, **quiet)  # fmt: skip
             r["jump"] = jump
             with log.open("a") as f:
                 f.write(json.dumps({"t": round(clock() - t_start, 1), "teleport": jump, "fled": True}) + "\n")  # fmt: skip

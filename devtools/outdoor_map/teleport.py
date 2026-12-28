@@ -110,9 +110,10 @@ def find_waypoints(img, icons, thr=0.7) -> list:
 SAME_PX = 12.0  # two pins closer than this are the same one: the map opens centred on her, and she has walked since
 
 
-def pick(points, world, places, near=NEAR, far=FAR, refused=()):
+def pick(points, world, places, near=NEAR, far=FAR, refused=(), known=False):
     """The waypoint that lands furthest from every place explored (``places``, big-map pixels in the world frame), not too
-    close to the character and still well on screen. ``refused``: pins looked at before that were no quiet place. None when no waypoint qualifies."""
+    close to the character and still well on screen. ``refused``: pins looked at before that were no quiet place. ``known``: fleeing, so the other
+    way round: the one closest to a place she has been to before, new ground does not matter. None when no waypoint qualifies."""
     best = None
     for x, y in points:
         off = np.array([x - PLAYER[0], y - PLAYER[1]])
@@ -128,9 +129,10 @@ def pick(points, world, places, near=NEAR, far=FAR, refused=()):
             (float(np.hypot(*(land - np.asarray(p, float)))) for p in places),
             default=math.inf,
         )
+        gap = -gap if known else gap
         if best is None or gap > best[0]:
             best = (gap, (x, y), land)
-    if best is None or best[0] < near:
+    if best is None or (best[0] < near and not known):
         return None
     return best[1], best[2]
 
@@ -168,12 +170,22 @@ class Areas:
 
 
 def go(
-    send, shot, icons, areas: Areas, walking, sleep, wait_s=30.0, stuck=False, safe=None
+    send,
+    shot,
+    icons,
+    areas: Areas,
+    walking,
+    sleep,
+    wait_s=30.0,
+    stuck=False,
+    safe=None,
+    known=False,
 ) -> dict:
     """Open the map, pick a waypoint, teleport, wait for the walking screen. ``shot()`` returns a fresh game picture,
     ``walking(img)`` says whether the normal walking screen is back. Returns {"ok": bool, "why": str, "walking": bool, ...};
     without ``walking`` the run must end: no walking key may go into a map, a menu or a loading screen. ``stuck``: she hangs
     on a rock, so there is no walking screen to come back to: Escape is pressed only while the map itself is seen.
+    ``known``: fleeing, a place she has been to is best (night of 2026-12-28: no new quiet one was found, and she stayed with the enemy).
     ``safe(img)``: asked while a waypoint's panel is open (it names the place); False: another waypoint, at most TRIES. First night,
     2026-12-28: a jump into Stormterror's Lair cost three characters."""
 
@@ -205,7 +217,9 @@ def go(
     pts = find_waypoints(img, icons)
     why = ""
     for n in range(TRIES):
-        choice = pick(pts, areas.world, areas.places, refused=areas.refused)
+        choice = pick(
+            pts, areas.world, areas.places, refused=areas.refused, known=known
+        )
         if choice is None:
             return back(
                 f"no unlocked waypoint far enough from the explored places ({len(pts)} on screen)"

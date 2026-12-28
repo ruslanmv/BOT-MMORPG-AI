@@ -233,3 +233,18 @@ def test_a_refused_pin_is_not_looked_at_again(tmp_path, monkeypatch):
     assert not first["ok"] and second["ok"]
     assert len(clicked) == len(set(clicked)) <= 5
     assert t.Areas(path).area == 1 and len(t.Areas(path).refused) == len(clicked) - 1
+
+
+def test_fleeing_goes_back_to_a_place_she_knows():
+    """Night of 2026-12-28: no new quiet waypoint, so she stayed with the enemy. Back to one she has been to is good enough."""
+    here, before = (
+        [0.0, 0.0],
+        [-340.0, 240.0],
+    )  # the pin at (300, 600) is where she was before
+    pts = [(300.0, 600.0), (800.0, 650.0), (650.0, 365.0)]
+    assert t.pick(pts, here, [before, here])[0] == (800.0, 650.0)
+    assert t.pick(pts, here, [before, here], known=True)[0] == (300.0, 600.0)
+    assert t.pick(pts, here, [before, here], known=True, refused=[before])[0] == (800.0, 650.0)  # fmt: skip
+    assert (
+        t.pick(pts[2:], here, [before, here], known=True) is None
+    )  # where she stands now
