@@ -5155,6 +5155,9 @@ fn premium_route_allowed(method: &str, path: &str) -> bool {
         ("POST", ["capture", "select"]) | ("POST", ["capture", "test"]) | ("POST", ["capture", "screenshot"]) => true,
         // Where recordings go: this PC or a drive from the list the sidecar found (never a free path).
         ("GET", ["recordings", "drive"]) | ("POST", ["recordings", "drive"]) => true,
+        // Game knowledge (optional, WebClone): a game's wiki saved on this PC, and questions to it.
+        ("GET", ["knowledge", "status"]) => true,
+        ("POST", ["knowledge", what]) => ["find", "build", "stop", "search", "ideas"].contains(what),
         // Labeling: collect frames, label a held-out test set by hand.
         ("GET", ["label", "presets"]) | ("GET", ["label", "datasets"]) => true,
         ("POST", ["label", "collect"]) | ("GET", ["label", "collect"]) | ("POST", ["label", "stop"]) => true,
@@ -7773,6 +7776,11 @@ mod tests {
         assert!(!premium_route_allowed("POST", "/premium/store/download/x"));
         assert!(!premium_route_allowed("DELETE", "/premium/store/installed"));
         assert!(!premium_route_allowed("GET", "/premium/store/try"));
+        assert!(premium_route_allowed("GET", "/premium/knowledge/status"));
+        assert!(premium_route_allowed("POST", "/premium/knowledge/search"));
+        assert!(!premium_route_allowed("POST", "/premium/knowledge/status"));
+        assert!(!premium_route_allowed("POST", "/premium/knowledge/build/x"));
+        assert!(!premium_route_allowed("DELETE", "/premium/knowledge/stop"));
         assert!(!premium_route_allowed("DELETE", "/premium/teacher/settings"));
         assert!(!premium_route_allowed("GET", "/premium/teacher/local/models"));
         assert!(!premium_route_allowed("POST", "/premium/teacher/cloud/models"));
