@@ -248,3 +248,32 @@ def test_fleeing_goes_back_to_a_place_she_knows():
     assert (
         t.pick(pts[2:], here, [before, here], known=True) is None
     )  # where she stands now
+
+
+def test_back_at_a_known_waypoint_the_old_memory_is_used_again(tmp_path):
+    p = tmp_path / "area.json"
+    a = t.Areas(p)
+    a.moved([-340.0, 240.0])
+    a.moved([100.0, 200.0])
+    a.moved([-336.0, 243.0])
+    assert a.area == 1 and len(a.places) == 3
+    b = t.Areas(p)
+    assert b.area == 1 and b.memory("main") == "main-area1"
+    b.moved([500.0, 0.0])
+    assert b.area == 3 and t.Areas(p).numbers == [0, 1, 2, 3]
+    # an old file whose places do not fit the area's number: never a wrong memory
+    p.write_text('{"area": 7, "world": [9, 9], "places": [[0, 0], [300, 0], [9, 9]]}')
+    c = t.Areas(p)
+    c.moved([300.0, 0.0])
+    assert c.area == 8
+
+
+def test_among_rocks_a_known_place_is_better_than_staying(tmp_path, monkeypatch):
+    _patch(monkeypatch)
+    walk = dict(walking=lambda img: img == "walk", sleep=lambda s: None)
+    for stuck in (True, False):
+        a = t.Areas(tmp_path / f"{stuck}.json")
+        a.moved([-340.0, 240.0])
+        a.moved([0.0, 0.0])  # the only pin, (300, 600), is where she was before
+        r = t.go(_g := _Game().send, _g.__self__.shot, ICONS, a, stuck=stuck, **walk)
+        assert r["ok"] == stuck and a.area == (1 if stuck else 2)

@@ -146,6 +146,10 @@ class Areas:
         self.area = int(d.get("area", 0))
         self.world = d.get("world", [0.0, 0.0])
         self.places = d.get("places", [[0.0, 0.0]])
+        # which area each place belongs to; unknown for old files that do not fit
+        old = list(range(len(self.places))) if len(self.places) == self.area + 1 else [None] * (len(self.places) - 1) + [self.area]  # fmt: skip
+        self.numbers = d.get("numbers", old)
+        self.top = max([self.area] + [n for n in self.numbers if n is not None])
         self.refused = d.get(
             "refused", []
         )  # pins that were no quiet place: not looked at again
@@ -155,9 +159,16 @@ class Areas:
         return str(base) if self.area == 0 else f"{base}-area{self.area}"
 
     def moved(self, land) -> None:
-        self.area += 1
+        """Landed there. Back at a known waypoint its old memory is used again, so old ground is not counted as new."""
         self.world = [float(land[0]), float(land[1])]
-        self.places.append(self.world)
+        gaps = [(float(np.hypot(*np.subtract(p, self.world))), n) for p, n in zip(self.places[1:], self.numbers[1:]) if n]  # fmt: skip
+        if gaps and min(gaps)[0] < SAME_PX:
+            self.area = min(gaps)[1]
+        else:
+            self.top += 1
+            self.area = self.top
+            self.places.append(self.world)
+            self.numbers.append(self.area)
         self._keep()
 
     def refuse(self, land) -> None:
@@ -166,7 +177,7 @@ class Areas:
 
     def _keep(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.path.write_text(json.dumps({"area": self.area, "world": self.world, "places": self.places, "refused": self.refused}))  # fmt: skip
+        self.path.write_text(json.dumps({"area": self.area, "world": self.world, "places": self.places, "refused": self.refused, "numbers": self.numbers}))  # fmt: skip
 
 
 def go(
@@ -220,6 +231,9 @@ def go(
         choice = pick(
             pts, areas.world, areas.places, refused=areas.refused, known=known
         )
+        if choice is None and stuck and not known:
+            # among rocks, and nothing new is left: a place she knows is better than staying here
+            choice = pick(pts, areas.world, areas.places, refused=areas.refused, known=True)  # fmt: skip
         if choice is None:
             return back(
                 f"no unlocked waypoint far enough from the explored places ({len(pts)} on screen)"
