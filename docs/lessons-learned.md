@@ -415,3 +415,12 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
 - **Keep the compass goal, recompute the keys.** After a right turn the camera faced east but the driver kept D down.
   Correcting that cut non-W commands from 45 to 10 out of 667. Early road hints did not improve coverage in the
   [paired practice trial](../devtools/outdoor_map/checks/ROAD_TRIAL.md).
+
+## Cliff eyes in Luanti (2026-12-28, `devtools/edge_eyes/`)
+
+- **The view matters more than the net.** Through her own eyes 73 % of the edges were found, a much larger depth model stopped at the same number; with the camera behind her 84 %. When two very different nets stop at the same place, change the picture.
+- **Do not aim close to the limit of a rule.** Aimed at 8 % false alarms on ten worlds, the test gave 10.1 % where 10 % was allowed: not passed. Worlds differ from 6 to 26 %; use twenty or more to set a limit, and leave room.
+- **Write down when a one-time test may be played** (here 83 % and 92 % on the choosing worlds). The second attempt stayed below it, and the test worlds are still unseen.
+- **Keep the true ground beside the pictures.** Two labels that looked wrong were right; without the heights they would have been "corrected".
+- **A pass on pictures is not help while walking.** The obstacle eyes passed on Genshin pictures and still made walking worse in the one complete pair (21 climbs against 6). Test the walk too.
+- Recording into memory (`/dev/shm`) saves a full disk, but a restart of the container empties it.
