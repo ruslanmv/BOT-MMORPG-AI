@@ -466,3 +466,7 @@ Made-up lands with seven long walls of rock, four minutes each. About 4 of 10 hi
   explorer, and it writes down the readings, because so many walls in a row may also be a wrong reading.
 - **When a warning gets heavier, check what it now outweighs (2026-12-28).** "Perhaps a wall" went from 1 to 10 points in choosing a way; a place where she had really fallen counted 5. With
   warnings all round she would have gone there. Known falls and enemies now always count more than a doubt.
+
+## Walking a drawn line in practice (2026-12-28)
+
+- **Remember where a direction failed.** A rock blocked one westward step, but a lasting penalty made west less attractive everywhere. Keeping the wall at its location and limiting the extra penalty to the current decision fixed all three reproduced timeouts. [24 of 24 building worlds passed](../devtools/outdoor_map/checks/ROUTE_WALK.md). The final is still pending.
