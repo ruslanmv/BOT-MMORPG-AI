@@ -13,7 +13,7 @@ Plan by the owner, 2026-12-29. **Goal: an AI that learns every new game faster b
 ## Milestones
 | | Goal | Done when | State |
 |---|---|---|---|
-| M1 | Tests that cannot be fooled | comparisons without evidence are refused | **fixed 2026-12-29**, PR #497 waits for the owner |
+| M1 | Tests that cannot be fooled | comparisons without evidence are refused | **done 2026-12-29** (#497) |
 | M2 | Rocks | half as many recoveries, at least 95 % of the new ground | practice only: 55 % fewer with "straight ahead only"; next: remember the rock, keep one side, plan again |
 | M3 | One walking engine | the same engine walks in Luanti and Veloren | not started |
 | M4 | Learning passes from game to game | experiment D needs less Veloren data than B | rule to be written first |
@@ -53,5 +53,10 @@ needs new worlds; 67001-67024 are used up. Practice numbers and Genshin numbers 
 - Pull requests only; merging needs the owner. Safety rules and written limits are not loosened.
 - Tried and dropped, don't repeat: a short look left and right after a rock; a planner on the local map; a larger rock memory
   (20 pixels); carrying a finished picture model from another game into Genshin.
+
+**Genshin recordings (owner, 2026-12-29): only the dataset is uploaded, never videos.** The training features of each run (2 pictures a
+second and labels, `devtools/learning_lab/video_features.py`) go to the PRIVATE dataset `ruslanmv/bot-mmorpg-ai-genshin-private`, so the
+work can go on later. Then its video may be deleted to free the drives, only through `devtools/windows_pc/free_video_space.py`: it
+proves first that every picture and label is online.
 
 Details of the Genshin work: [work board](genshin-work-board.md).
