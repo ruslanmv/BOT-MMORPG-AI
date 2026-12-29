@@ -15,17 +15,13 @@ showed, and what was concluded, so nobody repeats a failed experiment or forgets
 | `learning/` | learned models: datasets, students, pre-training, transfer between games |
 
 ## How to add an entry to LOG.md
+One line per experiment or finding, essentials only:
 ```
-### YYYY-MM-DD · <session> · <short title>
-- Hypothesis: what we expected and why
-- Method: data, split, rule fixed before testing, code (path + branch/commit)
-- Result: the numbers (with what they are compared to)
-- Conclusion: confirmed / not confirmed / inconclusive, and what follows
+- YYYY-MM-DD · <session> · <what> → <key numbers> → <conclusion> (<link to the code or document>)
 ```
-Keep it short: an entry has at most about 6 lines; details belong in a linked document, not in the log. When LOG.md grows past
-about 300 lines, the oldest month is condensed into a few lines in SUMMARY.md ("history by month") and its full text moves to
-`archive/LOG-YYYY-MM.md` unchanged, so nothing is lost and the log stays quick to read. Update SUMMARY.md whenever a conclusion changes.
+Keep the repository small: no long texts, no copies of results, no pictures or weights. Details live where they already are (the linked
+document, the commit, the pull request). LOG.md stays under about 100 lines: when it gets longer, fold the oldest lines into a sentence in
+SUMMARY.md ("History by month") and delete them. Update SUMMARY.md whenever a conclusion changes.
 
-Rules: numbers only (no game pictures, no weights, no private paths beyond `.dev-data`), the rule written down before the test, the
-failures recorded as carefully as the successes, and every claim linked to the code that produced it. Genshin material stays private;
-only its numbers appear here.
+Rules: numbers only; the rule written down before the test; failures recorded as carefully as successes; every claim linked to its
+code. Genshin material stays private; only its numbers appear here.

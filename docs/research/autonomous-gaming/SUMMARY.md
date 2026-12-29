@@ -30,4 +30,4 @@ Last updated 2026-12-29 by the PC session. One page; the details are in LOG.md a
 - Looming with the camera's turn subtracted (PC), as a zero-parameter early warning.
 
 ## History by month
-- 2026-12: first datasets and students, wall eyes checks, ChatGPT review and fixes, BASALT/VPT, mathematics, physics test 1 (LOG.md).
+- 2026-12: first datasets and students, wall eyes checks and review fixes, BASALT/VPT transfer, mathematics, physics test 1.
