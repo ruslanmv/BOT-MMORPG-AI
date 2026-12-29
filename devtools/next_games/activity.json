@@ -6,6 +6,13 @@
    "stage": "DEVELOPING",
    "started": "2026-12-25T04:34Z",
    "heartbeat": "2026-12-25T04:34Z"
+  },
+  "supertux": {
+   "task": "SuperTux player: feasibility passed, rule written",
+   "job": "supertux-2026-12-29T08:05Z",
+   "stage": "DEVELOPING",
+   "started": "2026-12-29T08:05Z",
+   "heartbeat": "2026-12-29T08:05Z"
   }
  },
  "history": [
@@ -326,6 +333,12 @@
    "game_id": "genshin-impact",
    "event": "done",
    "text": "Added the Test 01 trace. All 24 building worlds passed the rock detour check. Final pending."
+  },
+  {
+   "time": "2026-12-29T08:05Z",
+   "game_id": "supertux",
+   "event": "start",
+   "text": "SuperTux player: feasibility passed, rule written"
   }
  ]
 }
