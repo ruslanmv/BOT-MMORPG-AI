@@ -101,7 +101,7 @@ and the core paid 35 copper: fair play works.
    then ring the core with duos fed by copper; repair. 2. Baselines. 3. Design rounds on the 3 design maps. 4. Freeze,
    final, evidence video (renderer from the game's state, as for Robocode / Neural MMO), then package and tutorial.
 
-### Result: PASS (2026-12-25, `docs/mindustry-results/final-v11.jsonl`, 30 valid games, frozen files checked before)
+### Result: PASS (2026-12-25, `docs/mindustry-results/final-v11-scores.jsonl`, 30 valid games, frozen files checked before)
 | Final map | our bot (seed 11, 12) | random | idle |
 |---|---|---|---|
 | Ancient_Caldera | 16, 18 | 5, 5 | 3, 3 |

@@ -7,7 +7,7 @@ the app does not have it yet. This folder is the common memory of all sessions: 
 
 - [HISTORY.md](HISTORY.md): every result in one short line. **Start here.**
 - `entries/`: one small file for each result.
-- `constants.json`: numbers measured per game, such as walking speed (comes with the football study, branch `autonomy-math`). Say how each number was measured.
+- `constants.json`: numbers measured per game, such as walking speed. Say how each number was measured.
 
 ## What we know so far (2026-12-29)
 | | How sure |
