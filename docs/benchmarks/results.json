@@ -1076,7 +1076,7 @@
    "playable": false,
    "download": "https://huggingface.co/ruslanmv/autoteach-xonotic-arena",
    "game_link": "https://xonotic.org/",
-   "cover": "images/catalog/xonotic.jpg",
+   "cover": "images/catalog/xonotic-player.jpg",
    "video": "autoteach-xonotic-arena.mp4",
    "evidence": {
     "library": "games.html#game=xonotic-arena"
