@@ -84,6 +84,18 @@ window.STORE_META = {
   "score": "744/863 right on 3 new matches (86%)",
   "title": "Google Research Football"
  },
+ "ruslanmv/autoteach-gfootball-bot": {
+  "cover": "images/store/autoteach-gfootball-bot.jpg",
+  "line": "Plays a whole football match by itself against the game's own team.",
+  "score": "won 20/20 new matches vs easy; +27 goals in 20 vs medium",
+  "title": "Google Research Football (Striker, the player that runs at goal and shoots)"
+ },
+ "ruslanmv/autoteach-gfootball-neural": {
+  "cover": "images/store/autoteach-gfootball-neural.jpg",
+  "line": "A trained neural network plays a whole football match by itself.",
+  "score": "won 19/20 new matches vs easy; +33 goals vs medium; +11 vs hard",
+  "title": "Google Research Football (a neural network that plays)"
+ },
  "ruslanmv/autoteach-highway-lanes": {
   "cover": "images/store/autoteach-highway-lanes.jpg",
   "line": "Knows which lane your car is in.",

@@ -1,6 +1,6 @@
 {
  "schema": "game-scout.v2",
- "built": "2026-12-28T20:57Z",
+ "built": "2026-12-29T13:23Z",
  "counters": {
   "total_games": 100,
   "available_models": 24,
@@ -10,7 +10,7 @@
   "ready_for_recording": 1,
   "ready_for_studio": 3,
   "published_tutorials": 6,
-  "runnable_games": 20,
+  "runnable_games": 22,
   "official_ai_license": 2,
   "research_only": 8,
   "restricted": 7
@@ -23,6 +23,8 @@
   "ruslanmv/autoteach-carracing-smooth",
   "ruslanmv/autoteach-connectx-bot",
   "ruslanmv/autoteach-flightgear-play",
+  "ruslanmv/autoteach-gfootball-bot",
+  "ruslanmv/autoteach-gfootball-neural",
   "ruslanmv/autoteach-hungry-geese-bot",
   "ruslanmv/autoteach-lux-ai-2021-bot",
   "ruslanmv/autoteach-lux-ai-s3-bot",
@@ -39,24 +41,6 @@
  ],
  "active": [],
  "history": [
-  {
-   "time": "2026-12-21T06:18Z",
-   "game_id": "veloren",
-   "event": "start",
-   "text": "Time-of-day model v1 trained: fresh 39% / macro-F1 0.30, dusk never recognised -> not published; next: 3-4 training worlds"
-  },
-  {
-   "time": "2026-12-21T06:54Z",
-   "game_id": "veloren",
-   "event": "done",
-   "text": "Published autoteach-veloren-time as public: 45% in a new world, macro-F1 0.50 (3 training worlds)"
-  },
-  {
-   "time": "2026-12-24T20:01Z",
-   "game_id": "mindustry",
-   "event": "start",
-   "text": "feasibility PASS: headless server 61 FPS, JS console reads state; rule drafted (docs/mindustry-task.md)"
-  },
   {
    "time": "2026-12-24T20:01Z",
    "game_id": "mindustry",
@@ -218,6 +202,24 @@
    "game_id": "genshin-impact",
    "event": "done",
    "text": "Added the Test 01 trace. All 24 building worlds passed the rock detour check. Final pending."
+  },
+  {
+   "time": "2026-12-29T06:09Z",
+   "game_id": "google-research-football",
+   "event": "start",
+   "text": "New football player: practice matches against the built-in teams"
+  },
+  {
+   "time": "2026-12-29T07:27Z",
+   "game_id": "google-research-football",
+   "event": "done",
+   "text": "Football player passed its final: 20/20 vs easy, +27 goals vs medium"
+  },
+  {
+   "time": "2026-12-29T13:23Z",
+   "game_id": "google-research-football",
+   "event": "done",
+   "text": "Neural network player passed its final: 19/20 vs easy, +33 goals vs medium"
   }
  ],
  "games": [
@@ -4736,8 +4738,8 @@
     "stage": "COMPLETED",
     "current_task": null,
     "active_job": null,
-    "last_activity": "2026-12-20T22:30Z",
-    "latest_milestone": "Owner: made the 'where is the ball' model public (Recommended)",
+    "last_activity": "2026-12-29T13:23Z",
+    "latest_milestone": "Neural network player passed its final: 19/20 vs easy, +33 goals vs medium",
     "next_action": "3D football; 'AI learns football'",
     "blockers": []
    },
@@ -4790,7 +4792,10 @@
     "gameplay": [],
     "replays": [],
     "event_logs": [],
-    "final_results": [],
+    "final_results": [
+     "docs/gfootball-results/final-easy.jsonl",
+     "docs/gfootball-results/final-medium.jsonl"
+    ],
     "tutorial": true,
     "in_studio_handoff": false
    },

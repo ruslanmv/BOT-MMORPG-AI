@@ -74,3 +74,79 @@ every frame: 1,619 of 1,715 scored frames right (frames outside normal play are 
 correlated, so this is not the model card's score). Passed AI Video Studio's `check-presentation`
 (150 distinct frames per 5 s, 135 required). Made with `devtools/showcase/gfb_clean_record.py` (stage 1, gfootball
 venv) + `gfb_clean_finish.py` (stage 2).
+
+## Second try as a player (restarted 2026-12-29)
+
+The goal is a 🎮 Runnable player. **The rule at the top of this page does not change:** at least 14 wins of 20 against
+easy, and a goal difference above 0 over 20 matches against medium, played once on seeds 5001-5020 (still never used).
+
+- Kind of player: `scripted` (our own rules, no learning). Automatic tuning only changes the numbers in the rules.
+- Practice seeds: 1-200 for tuning, as before. Seeds 201-400 are new and only used to choose between versions.
+- `practice.py` plays many practice matches at once and refuses the final seeds.
+- The final starts only when the frozen player has passed both parts on seeds 201-400 with room to spare.
+
+### Practice log (2026-12-29, practice seeds only)
+
+`practice.py`, our player vs the built-in team. W-D-L and goals.
+
+| Player | Seeds | vs easy | vs medium |
+|---|---|---|---|
+| v6 (looks ahead before each move) | 41-56 | 9-5-2 (14:4) | 3-5-8 (3:8) |
+| v6, less passing (pass_bias -1) | 41-56 | 9-6-1 (19:4) | 8-3-5 (15:9) |
+| v6, less passing, shoots from further (shot_d 0.36) | 41-56 | 12-3-1 (21:4) | 4-8-4 (9:9) |
+| v6, less fear of opponents (danger 1.5) | 41-56 | 14-1-1 (34:6) | 7-5-4 (23:15) |
+| v6, slides when near the ball carrier | 41-56 | 5-5-6 (9:9) | 3-4-9 (8:16) |
+| v6, pass_bias -1, shot_d 0.36 | 57-80 | 16-6-2 (27:2) | 10-7-7 (15:13) |
+| v7 (keeps the dribbled ball), same numbers | 57-80 | 18-6-0 (30:0) | 8-10-6 (16:10) |
+| v6, danger 1.5 | 57-80 | 23-1-0 (74:2) | 15-6-3 (36:15) |
+| v6, danger 1.5, shot_d 0.36 | 57-80 | 22-1-1 (70:3) | 15-4-5 (50:23) |
+| v6, danger 0.8, shot_d 0.36 | 57-80 | **24-0-0 (124:2)** | 18-3-3 (45:14) |
+| v7, danger 1.5, shot_d 0.36 | 57-80 | 22-2-0 (69:5) | 15-4-5 (36:17) |
+
+What it shows: the old player was too careful. Running at goal and shooting from a bit further out beats the built-in
+team; sliding tackles give away free kicks. v7's dribble fix did not help, so v6 stays (simpler).
+| v6, danger 0.8, shot_d 0.36 | 81-104 | — | 21-1-2 (58:13) |
+| v6, danger 0.4, shot_d 0.36 | 81-104 | — | 17-6-1 (53:14) |
+| v6, danger 0.0, shot_d 0.36 | 81-104 | — | 18-6-0 (55:15) |
+| v7, danger 0.4, shot_d 0.36 | 81-104 | — | 19-2-3 (52:14) |
+
+Chosen: **v6 with danger 0.8, shot_d 0.36, shot_y 0.25, pass_bias -0.5** (best on both levels), written into `P` in
+`devtools/gfootball/agent_v6.py`.
+
+### Check on unused practice seeds 201-240 (before the freeze)
+
+| Player | vs easy (40) | vs medium (40) |
+|---|---|---|
+| v6 frozen | 39-0-1 (167:6) | 32-6-2 (101:29) |
+
+### Freeze (2026-12-29, before the final)
+
+Files the final runs (sha256):
+- `devtools/gfootball/agent_v6.py` `69dda4785b9fa9a9fbd73c43467282affdc2dfbd4fd14e3689456bd77d2135f8`
+- `devtools/gfootball/agent.py` (action names and helpers) `0697dacddbdfeca20fc286919d87a636bf26c1793d7a69777e79891d8d51a4bd`
+- `devtools/gfootball/duel.py` (the match runner) `59cb1450ee82199f4c0d4267ebbb5b31219ba05a3122bcdfb04d17751955c940`
+
+Final command (once): `duel.py --agent agent_v6 --level easy --seeds 5001-5020` and the same with `--level medium`,
+saved to `docs/gfootball-results/final-{easy,medium}.jsonl`.
+
+## Final result (2026-12-29, played once): PASS
+
+Seeds 5001-5020, frozen v6 (hashes checked again after the run: unchanged).
+
+| Level | Rule | Result | |
+|---|---|---|---|
+| easy | ≥ 14 wins of 20 | **20 won, 0 drawn, 0 lost** (goals 109 : 7) | ✅ |
+| medium | goal difference > 0 | **+27** (12 won, 6 drawn, 2 lost; goals 36 : 9) | ✅ |
+
+Saved games: `docs/gfootball-results/final-easy.jsonl`, `final-medium.jsonl` (one match per line). Baselines vs easy
+from the first try: random 0-0-10 (0 : 25), do nothing 0-6-4 (0 : 6); the old v1 won 9 of 20.
+Honest notes: the player is `scripted` (our own rules, no learning; numbers chosen by hand on practice seeds). It
+controls the active player only; the game moves our other ten players, as in a normal single-player match. Hard level
+was not part of the rule and was not tested.
+
+## Evidence video (2026-12-29)
+
+`devtools/gfootball/film_final.py`: final match 5001 vs easy, replayed **without graphics** (repeatable: it ends 6:2
+like the saved game; checked twice) and drawn from the engine's own positions on a top-down pitch, 55 s around three
+goals. A replay **with 3D graphics** is not repeatable (seed 5001 ended 3:2), so a 3D video can only show a new match;
+that is left to the Studio's presentation capture.
