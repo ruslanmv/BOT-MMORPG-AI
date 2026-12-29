@@ -184,3 +184,32 @@ def test_a_ray_from_a_tipped_view():
     assert walk.ray(568, 180, (640, 360), 248.0, 60.0)[0] == pytest.approx(
         63.4, abs=0.1
     )
+
+
+def test_with_good_eyes_she_does_not_walk_into_a_hole():
+    """2026-12-29: her map said closed and she walked on, through the corner or while still turning."""
+    import eyes_practice as ep
+
+    land = ep.Land(random.Random(0))
+    land.goal, land.wall = (0, 60), []
+    land.hole = [(-6, 12, 25, 32), (-20, -8, 38, 44)]
+    found, alarm, ep.FOUND, ep.ALARM = ep.FOUND, ep.ALARM, 1.0, 0.0
+    try:
+        got = [ep.play(land, s, 40.0, careful=1.0) for s in range(6)]
+    finally:
+        ep.FOUND, ep.ALARM = found, alarm
+    assert "fell" not in got and got.count("arrived") >= 5
+
+
+def test_the_looks_are_added_up_and_a_doubtful_direction_is_left():
+    nav = om.Navigator(weigh=40.0, careful=1.0)
+    nav.t, nav.way = 0.0, 0.0
+    nav.looks.append((0.0, (0.0, 0.0), 0.0, 2.0))
+    nav.looks.append((0.0, (0.0, 0.0), 45.0, -2.0))
+    nav.aside(0.0)
+    assert 20 < abs(nav.way) <= 45
+    # all round closed: the map decides, she does not stand there for ever
+    nav.way = 0.0
+    nav.looks.extend((0.0, (0.0, 0.0), w, 2.0) for w in range(-180, 180, 15))
+    nav.aside(0.0)
+    assert nav.way == 0.0

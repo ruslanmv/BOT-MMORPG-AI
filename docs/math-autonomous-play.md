@@ -79,6 +79,20 @@ time to fall, so falls look a little worse than they are. The three rounds use t
 7. **Teach from her own mistakes.** A copy of a teacher sees only the teacher's places; its errors add up along the way. That fits our
    walking student's 0 of 10. Correcting her where *she* goes (DAgger) is the known remedy.
 
+## First thing the mathematics found (2026-12-29)
+Condition C2 says: seeing the holes must be enough. So we gave her **perfect** eyes in 16 made-up worlds (`eyes_practice.py`). She still fell
+in 12. The fault was not in the eyes but between seeing and walking: she cut corners through places marked closed, and ran on while turning.
+
+| Perfect eyes, same 16 worlds (used while repairing) | Arrived | Fell |
+|---|---|---|
+| before | 4 | 12 |
+| marked places block the straight line, turn first beside them | 10 | 6 |
+| and remember which directions were closed just now | **14** | **0** |
+
+With eyes that err like hers (72 % found, 7 % false alarms) this repair alone gave little: 29 instead of 27 of 61 worlds, 18 without eyes.
+Then what counts is *how sure* the eyes are, and that a missed edge costs the run but a false alarm only seconds. First look, 24 worlds: 12
+arrivals when she obeys yes or no, 15 when she adds up the certainty and is careful. Too few to call it better; 160 new worlds decide.
+
 ## Where the mathematics gives no promise
 Other thinking players (`w` works against her), rules she does not know, goals she cannot recognise in the picture, and a new game without any
 practice. There we can only measure.

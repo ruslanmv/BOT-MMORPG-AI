@@ -26,6 +26,9 @@ HIT, SEEN = 40.0, 6.0  # what a cell costs where she ran into something, where t
 WIDER, WIDE = 12.0, 3  # a wall goes on: so many more cells to each side cost this much, until she has been there
 WATER, SHORE = 15.0, 2.0  # what a cell of water costs, and one beside it: only through it when there is no dry way
 SEEN_FOR = 60.0  # seconds a warning of the eyes stays on the map
+# Navigator(weigh=...): looks are added up as odds (docs/math-autonomous-play.md): what "closed" and "open" weigh, what is believed unseen
+SHUT, OPEN, UNKNOWN, MOST = 2.3, -1.2, -1.5, 4.0
+AGAIN_M, AGAIN_DEG = 1.0, 15.0  # a new look at the same place counts only from another place or in another direction
 PLAN_S = 0.7
 PROOF_S, GOT_ON = 1.2, 2.2  # over so many seconds she must have come so many metres, or she stands
 NEAR = 10.0  # metres: here her own place is not sure enough to walk without the marker
@@ -47,7 +50,12 @@ def cell(p) -> tuple:
 
 
 class Navigator:
-    def __init__(self, late: float = 0.0):
+    def __init__(self, late: float = 0.0, weigh: float = 0.0, careful: float = 0.0):
+        """``weigh``: 0 obeys each look of the eyes; else what a surely closed cell costs, and the looks are weighed.
+        ``careful``: turns away already when the last looks sum up to minus this much (a fall costs the run, a detour only seconds)."""
+        self.careful = careful
+        self.weigh, self.odds = weigh, {}  # cell: (odds, when, from where, which way)
+        self.looks = deque(maxlen=60)  # (when, from where, which way, how closed): the directions round her, just now
         self.p, self.late, self.past = (0.0, 0.0), late, deque(maxlen=60)
         self.t = self.planned = None
         self.first = None  # the marker's direction at the start
@@ -125,6 +133,55 @@ class Navigator:
                 if abs(wrap(math.degrees(math.atan2(-step[0], step[1])) - way)) < 50:
                     self.failed[a, step] = self.failed.get((a, step), 0) + 1
 
+    def _look(self, way: float, t: float, said: float) -> bool:
+        """One answer of the eyes, added to what the map believes. "Open" speaks for the whole strip up to 4 m, "closed" only says
+        that something in it is not: that falls on the cells not yet known to be open. True when a place became doubtful."""
+        strip = {cell(ahead(ahead(self.p, way, f / 2), way + 90, w)) for f in range(3, 10) for w in (-0.6, 0.0, 0.6)}  # fmt: skip
+        strip -= {cell(self.p)} | self.walked
+        now = {}
+        for q in strip:
+            o, when, p, w = self.odds.get(q, (0.0, -1e9, (1e9, 1e9), 0.0))
+            if t - when > SEEN_FOR:
+                o, p = 0.0, (1e9, 1e9)
+            now[q] = o, math.dist(p, self.p) < AGAIN_M and abs(wrap(w - way)) < AGAIN_DEG  # fmt: skip
+        if said > 0:
+            now = {q: v for q, v in now.items() if v[0] > OPEN} or now
+        changed = False
+        for q, (o, same) in now.items():
+            if same:
+                continue
+            n = max(-MOST, min(MOST, o + said))
+            changed |= n > 0 >= o
+            self.odds[q] = n, t, self.p, way
+        return changed
+
+    def around(self, way: float, t: float) -> float:
+        """What the last looks from here say about this direction: above 0 probably closed, 0 nothing known."""
+        o = [said for when, p, w, said in self.looks if t - when < 4 and math.dist(p, self.p) < 1.3 and abs(wrap(w - way)) < 23]  # fmt: skip
+        return max(-MOST, min(MOST, sum(o)))
+
+    def known(self, way: float, t: float) -> bool:
+        return any(t - when < 4 and math.dist(p, self.p) < 1.3 and abs(wrap(w - way)) < 23 for when, p, w, _ in self.looks)  # fmt: skip
+
+    def aside(self, t: float) -> None:
+        """The way she wants is closed here: the nearest direction that is not. All closed: the map decides."""
+        turns = sorted((abs(d), d) for d in range(-165, 181, 15))
+        free = next((d for _, d in turns if self.around(self.way + d, t) <= -self.careful or not self.known(self.way + d, t)), None)
+        if free is not None:
+            self.way = wrap(self.way + free)
+
+    def risky(self, way: float, far: float, t: float) -> bool:
+        """Something probably closed within ``far`` metres in this direction."""
+        return any(self.doubt(cell(ahead(self.p, way, f / 2)), t) > 0.5 for f in range(1, int(far * 2) + 1))  # fmt: skip
+
+    def doubt(self, q, t: float) -> float:
+        """How much more likely than unseen ground this cell is closed, 0 to 1."""
+        o, when, _, _ = self.odds.get(q, (0.0, -1e9, None, 0.0))
+        if o <= 0 or t - when > SEEN_FOR or q in self.walked:
+            return 0.0
+        a, b = (1 / (1 + math.exp(-UNKNOWN - v)) for v in (o, 0.0))
+        return (a - b) / (1 - b)
+
     def ground(self, yaw: float, side, up, wet) -> None:
         """What the round map shows: for every point its metres to the right and ahead of her, and whether it is water."""
         a = math.radians(yaw)
@@ -143,7 +200,10 @@ class Navigator:
             return False
         n = max(1, int(math.dist(self.p, (q[0] * CELL, q[1] * CELL)) / 0.5))
         line = {cell((self.p[0] + (q[0] * CELL - self.p[0]) * i / n, self.p[1] + (q[1] * CELL - self.p[1]) * i / n)) for i in range(1, n + 1)}  # fmt: skip
-        return not any(c in self.hit for c in line - {cell(self.p)})
+        line -= {cell(self.p)}
+        if self.weigh and any(self.doubt(c, self.t) > 0.5 for c in line):
+            return False
+        return not any(c in self.hit for c in line)
 
     def cost(self, q, t: float) -> float:
         c = 0.8 if q in self.walked else 1.0
@@ -156,6 +216,8 @@ class Navigator:
             c += WIDER
         if q in self.seen and t - self.seen[q] < SEEN_FOR and q not in self.walked:
             c += SEEN
+        if self.weigh:
+            c += self.weigh * self.doubt(q, t)
         # a little room to things she ran into
         c += 1.5 * any((q[0] + i, q[1] + k) in self.hit for i in (-1, 0, 1) for k in (-1, 0, 1))  # fmt: skip
         return c
@@ -232,7 +294,12 @@ class Navigator:
             self.seen_at = t
         for side, shut in (closed or {}).items():
             q = cell(ahead(self.p, yaw - side, 3.6))
-            if shut:
+            if self.weigh:
+                # yes or no, or how much the picture speaks for "closed" (the logarithm of the odds)
+                said = (SHUT if shut else OPEN) if isinstance(shut, bool) else shut
+                new |= self._look(yaw - side, t, said)
+                self.looks.append((t, self.p, yaw - side, said))
+            elif shut:
                 new |= q not in self.seen
                 self._wall(yaw - side, t, False)
             else:
@@ -258,4 +325,10 @@ class Navigator:
             self.way = marker  # nearly there: her own place is less sure than the marker
         elif math.hypot(x, z) > 0.5:
             self.way = math.degrees(math.atan2(-x, z))
-        return self.way, abs(wrap(self.way - yaw)) < 40 if self.way is not None else False  # fmt: skip
+        if self.way is None:
+            return None, False
+        if self.weigh:
+            self.aside(t)
+        off = abs(wrap(self.way - yaw))
+        # beside something closed she turns first and walks then: running through the turn led her into it
+        return self.way, off < (6 if self.weigh and self.risky(yaw, 3.0, t) else 40)

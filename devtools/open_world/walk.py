@@ -250,6 +250,12 @@ def ray(x: float, y: float, size, f: float, pitch: float) -> tuple:
     return math.degrees(math.atan2(a, on)), math.degrees(math.atan2(up, math.hypot(a, on)))
 
 
+def speaks(p: float) -> float:
+    """How much a look speaks for "closed", from the answer of eyes trained with both kinds counting the same. Never sure of anything."""
+    p = min(0.97, max(0.03, p))
+    return math.log(p / (1 - p))
+
+
 class WithMap(Simple):
     """The fourth player: an own map (own_map.py), with or without eyes. Sees only the picture; its place comes from its keys and turns."""
 
@@ -279,7 +285,7 @@ class WithMap(Simple):
 
         super().__init__(g, kind, seed)
         self.tip, self.saw = self.LEVEL, 0.0
-        self.nav, self.eyes, self.looked = Navigator(late=Standing.SECONDS), None, -9.0
+        self.nav, self.eyes, self.looked = Navigator(late=Standing.SECONDS, weigh=40.0 if kind == "map-eyes" else 0.0, careful=1.0), None, -9.0
         from metres import Metres
 
         self.round, self.mapped, self.swims = RoundMap(g.size), -9.0, False
@@ -299,7 +305,7 @@ class WithMap(Simple):
         closed = None
         if self.eyes and t - self.looked >= self.EVERY:
             self.looked, a = t, self.eyes.advice(rgb[..., ::-1])
-            closed = a and {w: q["says_closed"] for w, q in a["ways"].items()}
+            closed = a and {w: speaks(q["closed"]) for w, q in a["ways"].items()}
         far = self.metres.read(rgb, m)
         if far is not None:  # over the ground: the marker may be high up or far below
             far *= math.cos(math.radians(high))
