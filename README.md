@@ -9,7 +9,7 @@
 *Farm resources, level up, and dominate your favorite games while you sleep!*
 
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
-[![Python](https://img.shields.io/badge/python-3.8%2B-blue.svg)](https://www.python.org/downloads/)
+[![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/downloads/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.0%2B-ee4c2c.svg)](https://pytorch.org/)
 [![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
 
@@ -173,7 +173,7 @@ Then use `collect_data.py`, `train_model.py` and `test_model.py` in `src/bot_mmo
 
 ### Minimum Requirements
 - **PC**: Windows 10/11 (where you play your game)
-- **Python**: 3.8 or newer (we'll help you install it)
+- **Python**: 3.9 or newer (we'll help you install it)
 - **Space**: 5GB free disk space
 - **RAM**: 8GB minimum, 16GB recommended
 - **Game**: Any supported MMORPG/RPG game
@@ -338,7 +338,9 @@ uv run python launcher/launcher.py
 
 ## 🎥 Complete Tutorial Video
 
-*Coming soon! Subscribe to our YouTube channel for the full walkthrough.*
+**[▶ Watch: An AI plays a free game (1 minute)](https://ruslanmv.com/BOT-MMORPG-AI/games.html#howto)**
+
+More short videos follow, step by step.
 
 For now, check our **[detailed written guide](USAGE.md)** with screenshots!
 
