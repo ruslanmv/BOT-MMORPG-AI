@@ -2867,7 +2867,7 @@ def _explore_extras(a: dict[str, Any]) -> list[str]:
                 "maximum": 1,
                 "description": "the older name of survival_engine; only 1 (Keqing fights)",
             },
-            "fighter_level": {"type": "integer", "minimum": 1, "maximum": 100},
+            "fighter_level": {"type": "integer", "minimum": 1, "maximum": 100, "description": "the level of the fighter"},
             "chests": {
                 "type": "boolean",
                 "default": False,
@@ -2929,10 +2929,6 @@ def _explore_extras(a: dict[str, Any]) -> list[str]:
                 "description": "walk mode: team slot of the fighter who answers when the character is hit: fights when the chance to "
                 "survive is good, otherwise runs, and fights back when running fails. Never starts a fight. Needs fighter_level. "
                 "Only when the owner asked for it.",
-            },
-            "fighter_level": {
-                "type": "integer",
-                "description": "the level of the fighter in defend_slot, 1 to 100",
             },
             "meetings": {
                 "type": "boolean",
