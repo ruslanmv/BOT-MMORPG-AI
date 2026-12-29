@@ -7,7 +7,11 @@ import pytest
 
 np = pytest.importorskip("numpy")
 pytest.importorskip("cv2")
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "devtools" / "rocky"))
+for _folder in (
+    "outdoor_map",
+    "rocky",
+):  # climb_land uses the explorer from outdoor_map
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "devtools" / _folder))
 import climb_land as c  # noqa: E402
 import climb_patch  # noqa: E402
 

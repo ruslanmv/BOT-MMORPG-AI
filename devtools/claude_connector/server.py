@@ -2844,6 +2844,14 @@ def _explore_extras(a: dict[str, Any]) -> list[str]:
                 "description": "survival mode may fight small enemies when every check says yes; stays watching until "
                 "the enemy-bar check and 50 watch-only encounter reviews pass on this PC. Only when the owner asked for it.",
             },
+            "stand_slot": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4,
+                "description": "fight back when hit, with this team slot: heals at 40 % (healer_slot), runs only below 10 %, then explores on. "
+                "Needs fighter_level. Only when the owner asked for it and is at the PC.",
+            },
+            "fighter_level": {"type": "integer", "minimum": 1, "maximum": 100},
             "chests": {
                 "type": "boolean",
                 "default": False,
@@ -2964,6 +2972,10 @@ def t_game_explore(a: dict[str, Any]) -> dict[str, Any]:
         ]
         cmd += ["--healer", str(int(a["healer_slot"]))] if a.get("healer_slot") else []
         cmd += ["--fight"] if a.get("fight") is True else []
+        if a.get("stand_slot"):
+            if not a.get("fighter_level"):
+                raise ToolError("stand_slot needs fighter_level: the level of the one who fights")
+            cmd += ["--stand", "--focus", "--defend", str(int(a["stand_slot"])), "--level", str(int(a["fighter_level"]))]  # fmt: skip
         cmd += ["--chests"] if a.get("chests") is True else []
         cmd += ["--items"] if a.get("items") is True else []
         cmd += ["--teleport"] if a.get("teleport") is True else []

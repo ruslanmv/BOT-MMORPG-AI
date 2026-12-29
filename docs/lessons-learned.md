@@ -486,3 +486,8 @@ Made-up lands with seven long walls of rock, four minutes each. About 4 of 10 hi
 - Before you trust a comparison, feed it two versions that do nothing. Ours passed them: "no rocks in both" counted as better.
 - Ask for a least amount of evidence, count a tie as a tie, and give three answers: passed, failed, cannot be said.
 - Check a limit on the exact number, not the rounded one: 69.97 % reads 70.0 %. Found in three of our tests; no past result changes that we know of.
+
+## Release check, 2026-12-29 (issue #477)
+- **A choice in the app must do something.** "Action space: Combat" was never sent to the trainer, and the recorder saved only W, A, S and D. A new block of 40 keys is now always recorded, last in each row, so older recordings and models keep working.
+- **Stop must let go of keys.** The bot now watches the stop file; before, it was ended while keys were still held down.
+- **Don't ask for an exact patch version from two different servers.** PyPI had torchvision 0.29.2, the graphics-card pages only 0.29.1.

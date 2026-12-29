@@ -17,6 +17,9 @@ BASE_ACTION_COUNT = 29
 #: Width of the mouse block appended by `collect_data --mouse`.
 MOUSE_OUTPUT_SIZE = 10
 
+#: Width of the skill and combat keys block (issue #477), last in the row. See versions/0.01/hotkeys.py.
+KEYS_OUTPUT_SIZE = 40
+
 try:
     from bot_mmorpg.config.action_mapping import (
         DEFAULT_ACTION_SPACE_NAME,
@@ -36,4 +39,9 @@ ACCEPTED_CLASS_COUNTS = (BASE_ACTION_COUNT, BASE_ACTION_COUNT + MOUSE_OUTPUT_SIZ
 
 #: Extra outputs a recording may append to its discrete slots. A blueprint
 #: expecting N discrete classes also accepts a model with N + each of these.
-MOUSE_OUTPUT_SIZES = (0, MOUSE_OUTPUT_SIZE)
+MOUSE_OUTPUT_SIZES = (
+    0,
+    MOUSE_OUTPUT_SIZE,
+    KEYS_OUTPUT_SIZE,
+    MOUSE_OUTPUT_SIZE + KEYS_OUTPUT_SIZE,
+)

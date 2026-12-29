@@ -40,3 +40,9 @@ Training worlds 21201-21224, limits from 21225-21228, tested on 21229-21236, thr
   Added before the first run, after seeing that water is rare: fewer than 100 water ways in the test worlds means no verdict on this point.
 - Only if terrain helps, the final eyes are trained this way and checked once on worlds 22021-22040 with the old rule: 70 % of the closed ways,
   70 % of the edges, at most 10 % false alarms. **Not helped:** no more of this; the next try is eyes that already learned from other games.
+
+### Result, 2026-12-29 (three seeds)
+- **Terrain helps: no.** Edges only 0.003 to 0.004 better (0.01 needed), walls 0.001 better. Knowing the ground height 72 times over did not make the eyes see edges better.
+- **Adding later works: yes for water.** On frozen eyes the water expert is 0.005 below a network of its own (0.02 allowed), on terrain eyes and on plain eyes alike.
+  So eyes that learned walls **and** edges were enough for this new skill. Water is easy to see, a harder skill may still fail. 125 water ways in the test.
+- **As the rule says:** no more of this, no final eyes, worlds 22021-22040 stay unused. Next try: eyes that already learned from other games.

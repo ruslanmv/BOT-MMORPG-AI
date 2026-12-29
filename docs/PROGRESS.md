@@ -11,6 +11,7 @@ Plan by the owner, 2026-12-29. **Goal: an AI that learns every new game faster b
 | Video Studio (cloud, CPU) | shows what passed its test; idle when there is nothing new | 5 % |
 
 **Raw logs are not in git** (owner, 2026-12-29): they are in the private dataset `ruslanmv/bot-mmorpg-ai-backups`, folder `repo-archive/`, under the same path; `python devtools/logs/store.py get <path>`.
+**Research history, all sessions:** [physics/](physics/README.md). Add each result as its own small file, failures too.
 
 ## Milestones
 | | Goal | Done when | State |
