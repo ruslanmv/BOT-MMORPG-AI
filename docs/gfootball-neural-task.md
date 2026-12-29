@@ -65,3 +65,10 @@ PPO try 1 made it worse on hard (-16 against -4): not kept. The copy is close to
 
 **Check on training seeds 800-819 (medium / hard):** DAgger round 3: 17-1-2 (46:13) / 6-7-7 (23:25), total +31.
 DAgger round 4: 11-7-2 (33:15) / 7-8-5 (29:27), total +20. Round 4 is not better: copying v6 has levelled off.
+| 3 PPO, try 2 | from round 3; hard only, 30 iterations x 8 matches, lr 3e-5 | — | seeds 800-819: medium 12-5-3 (43:20), hard 6-7-7 (21:20), total +24 vs round 3's +31 |
+
+**PPO stopped after two tries** (try 1 worse on hard, try 2 not better than its start): two failures with the same idea.
+The final network comes from stage 2.
+
+**Choice of the final network (written before running it):** DAgger round 3 or round 4, whichever has the larger total
+goal difference over medium + hard on validation rounds A and B together (80 matches each). Tie: round 3 (fewer data).
