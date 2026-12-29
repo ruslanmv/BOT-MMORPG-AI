@@ -12,10 +12,24 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "devtools" / "open_
 import own_map as om  # noqa: E402
 
 
-def play(wall, goal, eyes=False, seconds=120.0, seed=1, slip=0.0):
+def play(wall, goal, eyes=False, seconds=120.0, seed=1, slip=0.0, metres=False):
     """wall(x, z) -> bool. Returns (arrived, seconds, navigator, how far her own place is off)."""
-    rnd, nav = random.Random(seed), om.Navigator()
+    rnd, nav = random.Random(seed), om.Navigator(late=0.8 if metres else 0.0)
     p, yaw, held, moving, t = (0.0, 0.0), 0.0, False, True, 0.0
+    was = []
+
+    def steady(yaw, held, moving):
+        """As the round map says it: only after 0.8 seconds with the same view."""
+        if not held or (was and was[-1][0] != yaw):
+            was.clear()
+        was.append((yaw, moving))
+        if len(was) < 9:
+            return None
+        on = sum(m for _, m in was[-8:]) >= 2
+        if not on:
+            was.clear()
+        return on
+
     while t < seconds:
         d = math.dist(p, goal)
         if d <= 4:
@@ -29,9 +43,16 @@ def play(wall, goal, eyes=False, seconds=120.0, seed=1, slip=0.0):
                 for s in (-45, 0, 45)
             }
         way, walk = nav.step(
-            t, yaw, true + rnd.gauss(0, 1) if sees else None, moving, said, held
+            t,
+            yaw,
+            true + rnd.gauss(0, 0.4 if metres else 1) if sees else None,
+            steady(yaw, held, moving) if metres else moving,
+            said,
+            held,
+            round(d) if metres and sees and rnd.random() < 0.5 else None,
         )
-        yaw += 5.5 if way is None else max(-20, min(20, om.wrap(way - yaw)))
+        turn = 5.5 if way is None else max(-20, min(20, om.wrap(way - yaw)))
+        yaw += 0 if metres and walk and abs(turn) < 4 else turn
         held, moving = walk, True
         if walk:
             q = om.ahead(p, yaw, om.SPEED * 0.1 * (1 - slip * rnd.random()))
@@ -85,3 +106,48 @@ def test_a_way_that_failed_here_is_not_tried_again():
         for p, w in nav.tried
     )
     assert worst <= 3
+
+
+def test_steps_against_a_wall_are_taken_back():
+    nav = om.Navigator(late=0.8)
+    for i in range(31):
+        nav.step(i / 10, 0.0, 0.0, True if i < 24 else None, held=i > 0)
+    assert nav.p[1] == pytest.approx(12.0, abs=0.1)
+    nav.step(3.1, 0.0, 0.0, False)
+    assert nav.p[1] == pytest.approx(9.0, abs=0.5) and nav.hit and nav.tried
+    assert all(z * om.CELL <= nav.p[1] + om.CELL for _, z in nav.walked)
+
+
+def test_standing_is_read_from_the_round_map():
+    np = pytest.importorskip("numpy")
+    sys.path.insert(
+        0, str(Path(__file__).resolve().parents[1] / "devtools" / "luanti_wood")
+    )
+    walk = pytest.importorskip("walk")
+    land = np.random.default_rng(0).integers(0, 255, (400, 640, 1), np.uint8)
+    for speed, want in ((0, False), (2, True)):
+        st, said = walk.Standing((640, 360)), []
+        for i in range(12):
+            pic = np.repeat(land[i * speed :][:360], 3, axis=2)
+            said.append(st.moving(i / 10, pic, 0.0, True))
+        assert said[0] is None and want in said and (not want) not in said
+    st = walk.Standing((640, 360))
+    assert {st.moving(i / 10, pic, i * 9.0, True) for i in range(12)} == {None}
+
+
+@pytest.mark.parametrize("wall", [bar, pocket])
+def test_metres_and_the_round_map_are_enough(wall):
+    """As in the game: she is slower than she thinks, and only a steady view says whether she gets on."""
+    got = [
+        play(wall, (3, 85), seconds=240, seed=s, slip=0.4, metres=True)
+        for s in range(2)
+    ]
+    assert all(g[0] for g in got) and max(g[3] for g in got) < 5
+
+
+def test_she_looks_for_a_marker_she_lost():
+    nav = om.Navigator()
+    nav.step(0.0, 0.0, 0.0, True, metres=60)
+    said = [nav.step(i / 10, 0.0, None, True, held=False) for i in range(1, 130)]
+    assert said[20][1] and not said[55][1]  # walks on first, then stops to look
+    assert None in [w for w, _ in said[70:]] and said[-1][0] is not None

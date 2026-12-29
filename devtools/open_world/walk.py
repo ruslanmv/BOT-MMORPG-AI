@@ -193,6 +193,83 @@ class Student(Simple):
         return None
 
 
+class Standing:
+    """Does she get on? Read from the round map over 0.8 seconds (measured 2026-12-29: walking changes at least a tenth of it, standing
+    nothing; the big picture changes in both, she swings her arms). The map turns with her view, half a degree already changes it, so only
+    a steady view counts. None: she turned or just started, nothing can be said."""
+
+    SECONDS, CHANGED, STEADY = 0.8, 0.06, 0.25
+
+    def __init__(self, size):
+        k = size[0] / 640
+        self.box = tuple(int(v * k) for v in (5, 105, 535, 635))
+        self.past, self.disc = [], None
+
+    def moving(self, t, rgb, yaw, walks):
+        a, b, c, d = self.box
+        now = rgb[a:b, c:d].astype(np.float32).mean(-1)
+        if self.disc is None:
+            y, x = np.mgrid[-1 : 1 : now.shape[0] * 1j, -1 : 1 : now.shape[1] * 1j]
+            self.disc = (x * x + y * y < 0.52) & (x * x + y * y > 0.01)  # without the rim and her own mark
+        if not walks:
+            self.past = []
+        self.past = [q for q in self.past if abs(q[2] - yaw) < self.STEADY] + [(t, now, yaw)]
+        old = [q for q in self.past if q[0] <= t - self.SECONDS]
+        if not old:
+            return None
+        self.past = [q for q in self.past if q[0] >= old[-1][0]]
+        on = float((abs(now - old[-1][1]) > 12)[self.disc].mean()) >= self.CHANGED
+        if not on:
+            self.past = []  # said once; the next answer needs new pictures
+        return on
+
+
+class WithMap(Simple):
+    """The fourth player: an own map (own_map.py), with or without eyes. Sees only the picture; its place comes from its keys and turns."""
+
+    EVERY = 0.3  # seconds between two looks of the eyes
+    CALM = 4.0  # degrees
+
+    def __init__(self, g, kind, seed, weights=None):
+        from own_map import Navigator
+
+        super().__init__(g, kind, seed)
+        self.nav, self.eyes, self.looked = Navigator(late=Standing.SECONDS), None, -9.0
+        from metres import Metres
+
+        self.standing, self.metres = Standing(g.size), Metres()
+        if kind == "map-eyes":
+            sys.path.insert(0, str(HERE.parent / "outdoor_obstacles"))
+            from advice import Advice
+
+            self.eyes = Advice(weights)
+
+    def step(self, rgb, t):
+        yaw = -self.hand.now()[0]  # the map's yaw grows to the left
+        m = find_marker(rgb)
+        marker = None if m is None else yaw - math.degrees(math.atan2(m[0] - self.g.size[0] / 2, self.f))  # fmt: skip
+        moving = self.standing.moving(t, rgb, yaw, "w" in self.down)
+        closed = None
+        if self.eyes and t - self.looked >= self.EVERY:
+            self.looked, a = t, self.eyes.advice(rgb[..., ::-1])
+            closed = a and {w: q["says_closed"] for w, q in a["ways"].items()}
+        far = self.metres.read(rgb, m)
+        if far is not None:  # over the ground: the marker may be high up or far below
+            up = math.atan2(self.g.size[1] / 2 - m[1], self.f) - math.radians(self.hand.now()[1])  # fmt: skip
+            far *= math.cos(up)
+        way, walk = self.nav.step(t, yaw, marker, moving, closed, "w" in self.down, far)
+        if way is None:  # no marker: look round
+            if abs(self.hand.gap()[0]) < 3:
+                self.hand.aim(-yaw + 55, 8)
+            self.keys()
+            return m
+        turn = (way - yaw + 180) % 360 - 180
+        if abs(turn) > self.CALM or not walk:  # small corrections would hide whether she stands
+            self.hand.aim(-(yaw + turn), 8)
+        self.keys(*(["w"] if walk else []))
+        return m
+
+
 STUDENT_MODEL = None
 
 
@@ -205,6 +282,8 @@ def one(place, kind, out, display):
         p = (
             Student(g, kind, place["seed"], STUDENT_MODEL)
             if kind in ("student", "supervised")
+            else WithMap(g, kind, place["seed"], STUDENT_MODEL)
+            if kind.startswith("map")
             else Simple(g, kind, place["seed"])
         )
         t0, trace, next_look, steps = time.monotonic(), [], 0.0, 0
@@ -242,6 +321,8 @@ def one(place, kind, out, display):
         w = g.quest("where")
         r = {"seed": place["seed"], "player": kind, "arrived": w["done"] and w["seconds"] <= SECONDS, "seconds": round(w["seconds"], 1),
              "left_m": round(w["dist"], 1), "closest_m": min([q[4] for q in trace]+[w["dist"]]), "straight_m": place["straight_m"], "way_m": place["way_m"]}  # fmt: skip
+        if kind.startswith("map"):
+            r |= {"walls_met": len(p.nav.tried), "walls_on_map": len(p.nav.hit), "looks_a_second": round(steps / max(1.0, w["seconds"]), 1)}  # fmt: skip
         if kind == "supervised":
             r["mode_changes"] = modes
         from PIL import Image
@@ -257,10 +338,11 @@ def main() -> int:
     ap.add_argument("--seeds")
     ap.add_argument("--places")
     ap.add_argument(
-        "--player", choices=("run", "slip", "student", "supervised"), default="run"
+        "--player", choices=("run", "slip", "student", "supervised", "map", "map-eyes"), default="run"
     )
-    ap.add_argument("--model", help="--player student: the trained walker (learn.py)")
+    ap.add_argument("--model", help="student: the trained walker (learn.py); map-eyes: the way eyes (outdoor_obstacles/way_eyes.py)")
     ap.add_argument("--only")
+    ap.add_argument("--final", action="store_true", help="the one final run of the task page")
     ap.add_argument(
         "--worlds",
         type=int,
@@ -281,7 +363,7 @@ def main() -> int:
             rows += [p] if p else []
             out.write_text(json.dumps(rows, indent=1))
         return 0
-    if a.player in ("student", "supervised") and not a.model:
+    if a.player in ("student", "supervised", "map-eyes") and not a.model:
         ap.error("A trained walker is required. Supply --model.")
     out.mkdir(parents=True, exist_ok=True)
     global STUDENT_MODEL
@@ -291,6 +373,8 @@ def main() -> int:
         if only is None or place["seed"] in only:
             if a.player == "supervised" and place["seed"] not in range(23001, 23041):
                 ap.error("The experimental supervisor uses practice seeds 23001–23040")
+            if a.player.startswith("map") and place["seed"] > 23040 and not a.final:
+                ap.error("The final is run once, on purpose: --final")
             r = one(place, a.player, out, a.display)
             print(json.dumps(r), flush=True)
             with open(out / "results.jsonl", "a") as f:
