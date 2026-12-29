@@ -46,12 +46,7 @@ def prepare(data: Path, out: Path) -> tuple:
 
     out.mkdir(parents=True, exist_ok=True)
     runs = sorted(d for d in data.iterdir() if (d / "labels.jsonl").exists())
-    turns = []
-    for d in runs:
-        rows = lines(d / "labels.jsonl")
-        turns += [abs(turn_of(rows, i)) for i in range(len(rows))]
-    scale = float(max(np.percentile(turns, 99), 1.0)) if turns else 1.0
-    files, kept, dropped, still = [], 0, 0, []
+    found, dropped = [], 0  # (run number, moments with the turn still in degrees)
     for k, d in enumerate(runs):
         rows = lines(d / "labels.jsonl")
         keep = []
@@ -69,23 +64,33 @@ def prepare(data: Path, out: Path) -> tuple:
                 interpolation=cv2.INTER_AREA,
             )
             keys = str(r.get("keys") or "")
-            y = float(np.clip(turn_of(rows, i) / scale, -1, 1))
             keep.append(
                 (
                     pic,
                     int(round(r["t"] * 10)),
                     "w" in keys.split("+"),
                     "space" in keys,
-                    y,
+                    turn_of(rows, i),
                 )
             )
         if len(keep) >= 20:
-            f = out / f"run{k:03}.npz"
-            le.save_run(f, keep)
-            files.append(f)
-            kept += len(keep)
-            if len(files) % 5 == 0:  # train() keeps every fifth file aside
-                still += [abs(x[4]) for x in keep]
+            found.append((k, keep))
+    # the scale comes from the runs that are learned from only: train() keeps every fifth file aside (ChatGPT's review)
+    learned = [
+        abs(x[4]) for n, (_, keep) in enumerate(found) if n % 5 != 4 for x in keep
+    ]
+    scale = float(max(np.percentile(learned, 99), 1.0)) if learned else 1.0
+    files, kept, still = [], 0, []
+    for n, (k, keep) in enumerate(found):
+        keep = [
+            (p, t, w, j, float(np.clip(deg / scale, -1, 1))) for p, t, w, j, deg in keep
+        ]
+        f = out / f"run{k:03}.npz"
+        le.save_run(f, keep)
+        files.append(f)
+        kept += len(keep)
+        if n % 5 == 4:
+            still += [abs(x[4]) for x in keep]
     facts = {"runs": len(files), "pictures_kept": kept, "pictures_dropped_bad_teacher": dropped, "turn_scale_deg": round(scale, 1),
              "turn_error_never_turning": round(float(np.mean(still)), 3) if still else None}  # fmt: skip
     return files, facts
