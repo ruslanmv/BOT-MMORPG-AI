@@ -54,23 +54,42 @@ def lines(f: Path) -> list:
 
 
 def area_of(runs: Path, name: str):
+    """The run's area, or None when it cannot be trusted: a teleport that worked means the last line names the NEW area while the
+    pictures were taken in the old one (ChatGPT's review, 2026-12-29: 8 of 41 runs). None runs are used neither to learn nor to test."""
     try:
-        return json.loads((runs / name / "log.txt").read_text(encoding="utf-8", errors="replace").strip().splitlines()[-1]).get("area")  # fmt: skip
-    except (OSError, ValueError, IndexError):
+        last = json.loads(
+            (runs / name / "log.txt")
+            .read_text(encoding="utf-8", errors="replace")
+            .strip()
+            .splitlines()[-1]
+        )
+        if (last.get("teleports") or {}).get("worked"):
+            return None
+        return last.get("area")
+    except (OSError, ValueError, IndexError, AttributeError):
         return None
 
 
 def split(areas: dict) -> set:
+    """Test areas: every fourth known area, sorted (used only at the end)."""
     known = sorted({a for a in areas.values() if a is not None})
     return set(known[3::4])
 
 
+def calibration(areas: dict) -> set:
+    """Calibration areas (the threshold is set here, at a 6 % false-alarm target), apart from the test areas."""
+    known = sorted({a for a in areas.values() if a is not None})
+    return set(known[1::4])
+
+
 def load(data: Path, runs: Path):
-    x, y, unseen, names = [], [], [], []
+    x, y, unseen, names, calib = [], [], [], [], []
     dirs = sorted(d for d in data.iterdir() if (d / "labels.jsonl").exists())
     areas = {d.name: area_of(runs, d.name) for d in dirs}
-    held = split(areas)
+    held, cal = split(areas), calibration(areas)
     for d in dirs:
+        if areas[d.name] is None:
+            continue  # area not to be trusted: neither learned from nor tested
         for r in lines(d / "labels.jsonl"):
             if r.get("stuck_2s"):
                 lab = 1
@@ -90,8 +109,18 @@ def load(data: Path, runs: Path):
             )
             y.append(lab)
             unseen.append(areas[d.name] in held)
+            calib.append(areas[d.name] in cal)
             names.append(d.name)
-    return np.stack(x), np.array(y), np.array(unseen), names, held, areas
+    return (
+        np.stack(x),
+        np.array(y),
+        np.array(unseen),
+        names,
+        held,
+        areas,
+        np.array(calib),
+        cal,
+    )
 
 
 def as_tensor(x: np.ndarray) -> torch.Tensor:
@@ -108,6 +137,23 @@ def scores(model, X: torch.Tensor, dev) -> np.ndarray:
                 .cpu()
                 .numpy()
             )
+    return np.concatenate(out)
+
+
+def deployed(nets, X: torch.Tensor, dev) -> np.ndarray:
+    """What advice.py says for straight ahead: every network and its mirror picture, averaged (mirroring keeps ahead ahead)."""
+    out = []
+    with torch.no_grad():
+        for i in range(0, len(X), 64):
+            ps = []
+            for m in nets:
+                m.eval().to(dev)
+                y = fit(X[i : i + 64], m.wide).to(dev)
+                ps += [
+                    torch.sigmoid(m(y))[:, AHEAD],
+                    torch.sigmoid(m(y.flip(3)))[:, AHEAD],
+                ]
+            out.append(torch.stack(ps).mean(0).cpu().numpy())
     return np.concatenate(out)
 
 
@@ -168,30 +214,41 @@ def main(argv=None) -> int:
     ap.add_argument("--exam", type=Path)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--epochs", type=int, default=8)
-    ap.add_argument("--alarms", type=float, default=0.10)
+    ap.add_argument(
+        "--alarms",
+        type=float,
+        default=0.06,
+        help="false-alarm target on the calibration areas",
+    )
     a = ap.parse_args(argv)
     import gentle
 
     gentle.begin("wall eyes from the Luanti start, areas kept unseen")
     dev = "cuda" if torch.cuda.is_available() else "cpu"
-    x, y, unseen, names, held, areas = load(a.data, a.runs)
+    x, y, unseen, names, held, areas, calib, cal = load(a.data, a.runs)
     X = as_tensor(x)
-    tr, va = ~unseen, unseen
+    va = unseen
+    ca = calib & ~unseen
+    tr = ~unseen & ~calib
     trained_runs = {n for n, u in zip(names, unseen) if not u}
-    report = {"pictures": int(len(y)), "stuck": int(y.sum()), "areas_unseen": sorted(held), "unseen_pictures": int(va.sum()),
-              "unseen_stuck": int(y[va].sum()), "device": dev}  # fmt: skip
+    report = {"pictures": int(len(y)), "stuck": int(y.sum()), "areas_unseen": sorted(held), "areas_calibration": sorted(cal),
+              "runs_left_out_area_unknown": sum(v is None for v in areas.values()), "calibration_pictures": int(ca.sum()),
+              "calibration_stuck": int(y[ca].sum()), "unseen_pictures": int(va.sum()), "unseen_stuck": int(y[va].sum()), "device": dev}  # fmt: skip
 
-    def rate(name, p):
-        limit = we.limit_for(p[tr], y[tr], a.alarms)
-        report[name] = we.numbers(p[va], y[va], limit) | {
-            "limit_from_training_areas": round(limit, 3)
-        }
+    def rate(name, p, fixed=None):
+        limit = we.limit_for(p[ca], y[ca], a.alarms) if fixed is None else fixed
+        report[name] = we.numbers(p[va], y[va], limit) | {"limit": round(float(limit), 3), "limit_from": "calibration areas" if fixed is None else "its own"}  # fmt: skip
         return limit
 
     luanti_nets, _, _ = we.load(a.luanti)
     today_nets, today_limit, _ = we.load(a.today)
     rate("luanti_as_is", scores(luanti_nets[0], X, dev))
     rate("today_as_is", scores(today_nets[0], X, dev))
+    p_dep = deployed(today_nets, X, dev)
+    rate(
+        "today_deployed_own_limit", p_dep, fixed=today_limit
+    )  # all networks + mirror, its own operating threshold
+    rate("today_deployed_recalibrated", p_dep)
     tuned = fine_tune(a.luanti, X[torch.tensor(tr)], y[tr], dev, a.epochs)
     lim = rate("luanti_fine_tuned", scores(tuned, X, dev))
     import student_stuck as s2
@@ -223,7 +280,7 @@ def main(argv=None) -> int:
         ex, closed = exam(a.exam, trained_runs)
         if ex is not None:
             Ex = as_tensor(ex)
-            for name, net, limit in (("today_as_is", today_nets[0], report["today_as_is"]["limit_from_training_areas"]), ("luanti_fine_tuned", tuned, lim)):  # fmt: skip
+            for name, net, limit in (("today_as_is", today_nets[0], report["today_as_is"]["limit"]), ("luanti_fine_tuned", tuned, lim)):  # fmt: skip
                 q = scores(net, Ex, dev) > limit
                 report["owner_marks_" + name] = {"closed": int(closed.sum()), "closed_right": int((q & closed).sum()), "open": int((~closed).sum()), "open_right": int((~q & ~closed).sum())}  # fmt: skip
     (a.out / "report.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
