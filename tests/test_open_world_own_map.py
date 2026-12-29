@@ -148,6 +148,24 @@ def test_metres_and_the_round_map_are_enough(wall):
 def test_she_looks_for_a_marker_she_lost():
     nav = om.Navigator()
     nav.step(0.0, 0.0, 0.0, True, metres=60)
-    said = [nav.step(i / 10, 0.0, None, True, held=False) for i in range(1, 130)]
-    assert said[20][1] and not said[55][1]  # walks on first, then stops to look
-    assert None in [w for w, _ in said[70:]] and said[-1][0] is not None
+    said = [nav.step(i / 10, 0.0, None, True, held=False) for i in range(1, 200)]
+    assert said[90][1] and not said[125][1]  # walks on first, then stops to look
+    assert None in [w for w, _ in said[140:]] and said[-1][0] is not None
+
+
+def test_she_walks_round_a_lake_the_round_map_shows():
+    np = pytest.importorskip("numpy")
+    nav = om.Navigator()
+    nav.step(0.0, 0.0, 0.0, True, metres=60)
+    side, up = (v.ravel() for v in np.meshgrid(np.arange(-50, 51), np.arange(-50, 51)))
+    lake = (abs(side - 5) < 20) & (up > 15) & (up < 35)
+    nav.ground(0.0, side, up, lake)
+    path = nav.plan(1.0)
+    assert path[-1] == om.cell(nav.goal()) and not set(path) & nav.wet
+    assert (
+        min(q[0] for q in path) * om.CELL <= -15
+    )  # the short way round is on the left
+    nav.ground(90.0, side, up, lake)  # turned left: the same lake is now to her left
+    assert (-12, 2) in nav.wet and om.cell((5, 25)) not in nav.wet
+    nav.ground(0.0, side, up, lake & False)
+    assert not nav.wet and not nav.shore

@@ -224,6 +224,25 @@ class Standing:
         return on
 
 
+class RoundMap:
+    """Where the round map shows water. Measured 2026-12-29: a pixel is 1.4 metres, up is where she looks."""
+
+    A_PIXEL = 1.43
+
+    def __init__(self, size):
+        k = size[0] / 640
+        self.box = tuple(int(v * k) for v in (5, 105, 535, 635))
+        n = self.box[1] - self.box[0]
+        y, x = np.mgrid[:n, :n]
+        self.disc = np.hypot(x - n / 2 + 0.5, y - n / 2 + 0.5) < 0.42 * n
+        self.side, self.up = ((x - n / 2 + 0.5)[self.disc] * self.A_PIXEL / k, (n / 2 - 0.5 - y)[self.disc] * self.A_PIXEL / k)
+
+    def water(self, rgb):
+        a, b, c, d = self.box
+        p = rgb[a:b, c:d].astype(int)[self.disc]
+        return (p[:, 2] > 150) & (p[:, 2] - p[:, 0] > 110) & (p[:, 2] - p[:, 1] > 50)
+
+
 class WithMap(Simple):
     """The fourth player: an own map (own_map.py), with or without eyes. Sees only the picture; its place comes from its keys and turns."""
 
@@ -237,6 +256,7 @@ class WithMap(Simple):
         self.nav, self.eyes, self.looked = Navigator(late=Standing.SECONDS), None, -9.0
         from metres import Metres
 
+        self.round, self.mapped, self.swims = RoundMap(g.size), -9.0, False
         self.standing, self.metres = Standing(g.size), Metres()
         if kind == "map-eyes":
             sys.path.insert(0, str(HERE.parent / "outdoor_obstacles"))
@@ -257,6 +277,10 @@ class WithMap(Simple):
         if far is not None:  # over the ground: the marker may be high up or far below
             up = math.atan2(self.g.size[1] / 2 - m[1], self.f) - math.radians(self.hand.now()[1])  # fmt: skip
             far *= math.cos(up)
+        if t - self.mapped >= 0.5:
+            self.mapped, wet = t, self.round.water(rgb)
+            self.nav.ground(yaw, self.round.side, self.round.up, wet)
+            self.swims = wet[np.hypot(self.round.side, self.round.up) < 5].mean() > 0.6
         way, walk = self.nav.step(t, yaw, marker, moving, closed, "w" in self.down, far)
         if way is None:  # no marker: look round
             if abs(self.hand.gap()[0]) < 3:
@@ -266,7 +290,7 @@ class WithMap(Simple):
         turn = (way - yaw + 180) % 360 - 180
         if abs(turn) > self.CALM or not walk:  # small corrections would hide whether she stands
             self.hand.aim(-(yaw + turn), 8)
-        self.keys(*(["w"] if walk else []))
+        self.keys(*(["w"] if walk else []), *(["space"] if self.swims else []))
         return m
 
 

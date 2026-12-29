@@ -24,10 +24,11 @@ SPEED = 4.0  # metres a second, the game's walking speed
 FAR = np.arange(20.0, 171.0, 2.0)  # how far away the marker may be at the start
 HIT, SEEN = 40.0, 6.0  # what a cell costs where she ran into something, where the eyes said closed
 WIDER, WIDE = 12.0, 3  # a wall goes on: so many more cells to each side cost this much, until she has been there
+WATER, SHORE = 15.0, 2.0  # what a cell of water costs, and one beside it: only through it when there is no dry way
 SEEN_FOR = 60.0  # seconds a warning of the eyes stays on the map
 PLAN_S = 0.7
 PROOF_S, GOT_ON = 1.2, 2.2  # over so many seconds she must have come so many metres, or she stands
-UNSEEN, GLANCE, ROUND = 5.0, 1.5, 4.0  # seconds without the marker, then turned to where it should be, then once round
+UNSEEN, KNOWN, GLANCE, ROUND = 5.0, 12.0, 1.5, 4.0  # (KNOWN: the metres told her where it is) seconds without the marker, then turned to where it should be, then once round
 STEPS = [(i, k) for i in (-1, 0, 1) for k in (-1, 0, 1) if i or k]
 
 
@@ -53,6 +54,7 @@ class Navigator:
         self.last_seen = (1e9, 1e9)
         self.hit, self.seen, self.walked = {}, {}, set()
         self.pace = 1.0  # her real speed as a share of SPEED, learned from the metres
+        self.wet, self.shore = set(), set()  # water, from the round map
         self.unproven = []  # (when, cell): walked if she really got on
         self.maybe = set()  # beside a wall she met
         self.pressed = 0.0
@@ -118,6 +120,16 @@ class Navigator:
                 if abs(wrap(math.degrees(math.atan2(-step[0], step[1])) - way)) < 50:
                     self.failed[a, step] = self.failed.get((a, step), 0) + 1
 
+    def ground(self, yaw: float, side, up, wet) -> None:
+        """What the round map shows: for every point its metres to the right and ahead of her, and whether it is water."""
+        a = math.radians(yaw)
+        x = self.p[0] + np.asarray(side) * math.cos(a) - np.asarray(up) * math.sin(a)
+        z = self.p[1] + np.asarray(side) * math.sin(a) + np.asarray(up) * math.cos(a)
+        at = np.stack([np.round(x / CELL), np.round(z / CELL)], 1).astype(int)
+        shown, water = set(map(tuple, at.tolist())), set(map(tuple, at[np.asarray(wet)].tolist()))
+        self.wet = (self.wet - shown) | water
+        self.shore = {(i + a, k + b) for i, k in self.wet for a, b in STEPS} - self.wet
+
     def clear(self, q) -> bool:
         """Nothing she ran into lies on the straight line from here to ``q``, and that way did not fail here before."""
         x, z = q[0] * CELL - self.p[0], q[1] * CELL - self.p[1]
@@ -131,6 +143,10 @@ class Navigator:
     def cost(self, q, t: float) -> float:
         c = 0.8 if q in self.walked else 1.0
         c += HIT if q in self.hit else 0.0
+        if q in self.wet:
+            c += WATER
+        elif q in self.shore:
+            c += SHORE
         if q in self.maybe and q not in self.walked:
             c += WIDER
         if q in self.seen and t - self.seen[q] < SEEN_FOR and q not in self.walked:
@@ -218,7 +234,7 @@ class Navigator:
                 self.seen.pop(q, None)
         if self.first is None:
             return None, False
-        lost = t - self.seen_at
+        lost = t - self.seen_at - (KNOWN - UNSEEN if self.at else 0.0)
         if lost > UNSEEN + GLANCE + ROUND:
             self.seen_at = t  # not found: walk on by the own map and look again later
         elif lost > UNSEEN + GLANCE:
