@@ -7,10 +7,10 @@ import sys
 import cv2
 import numpy as np
 import json
+import os
 from concurrent.futures import ProcessPoolExecutor
 
 sys.path[:0] = ["devtools/floor_eyes", "devtools/outdoor_obstacles"]
-import os
 
 F = os.environ.get("FLOOR", ".dev-data/floor") + "/"
 
