@@ -31,6 +31,16 @@ def main(argv=None) -> int:
         help="fight back with this slot (stand-and-fight survival)",
     )
     ap.add_argument("--fighter-level", type=int)
+    ap.add_argument(
+        "--roam",
+        action="store_true",
+        help="no teleports to quiet places: stay where enemies are (fight drill)",
+    )
+    ap.add_argument(
+        "--restore",
+        action="store_true",
+        help="whole team to full health (restore_team.py) before the run",
+    )
     a = ap.parse_args(argv)
     root = a.explorer
     sys.path[:0] = [
@@ -93,9 +103,22 @@ def main(argv=None) -> int:
             time.sleep(w)
         say(teleport=r.get("why"), health_after=e.health(pic(), cal))
 
+    if a.restore:
+        r = subprocess.run(
+            [sys.executable, str(HERE / "restore_team.py"), "--explorer", str(root)],
+            capture_output=True,
+            text=True,
+        )
+        print(
+            r.stdout.strip().splitlines()[-1] if r.stdout.strip() else r.stderr[-300:],
+            flush=True,
+        )
+        if r.returncode:
+            print(json.dumps({"stop": "team not at full health: no test"}), flush=True)
+            return 1
     t0 = time.time()
-    job = m.t_game_explore({"seconds": a.seconds, "mode": "walk", "play_mode": "exploration", "healer_slot": 4, "teleport": True,
-                            "quiet_places": True, "items": True, "pictures": True, "watch_foes": True, "meetings": True, "fight": True,
+    job = m.t_game_explore({"seconds": a.seconds, "mode": "walk", "play_mode": "exploration", "healer_slot": 4, "teleport": not a.roam,
+                            "quiet_places": not a.roam, "items": True, "pictures": True, "watch_foes": True, "meetings": True, "fight": True,
                             **({"stand_slot": a.stand_slot, "defend_slot": a.stand_slot, "fighter_level": a.fighter_level} if a.stand_slot else {})})["job"]  # fmt: skip
     say(job=job)
     a.videos.mkdir(parents=True, exist_ok=True)

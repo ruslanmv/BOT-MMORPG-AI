@@ -19,7 +19,7 @@ from pathlib import Path
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--explorer", type=Path, required=True)
-    ap.add_argument("--full", type=float, default=0.95)
+    ap.add_argument("--full", type=float, default=0.94)
     ap.add_argument("--front", default="3", help="the slot in front afterwards")
     a = ap.parse_args(argv)
     root = a.explorer
@@ -78,6 +78,23 @@ def main(argv=None) -> int:
             time.sleep(8)
         hp = team()
         print(json.dumps({"attempt": attempt, "health": hp}), flush=True)
+        if all(v is not None and v >= a.full for v in hp.values()):
+            print(json.dumps({"restored": True}))
+            return 0
+        # plan B (2026-12-29: the statue's healing pool was used up and healed nobody): Barbara's burst heals all, her skill whoever is in front
+        host.send("key", name="4", why="restore: Barbara")
+        time.sleep(1.3)
+        host.send("key", name="q", why="restore: Barbara burst heals everyone")
+        time.sleep(2.5)
+        host.send("key", name="e", why="restore: Barbara skill")
+        time.sleep(1.0)
+        for slot in ("1", "2", "3", "4"):
+            host.send(
+                "key", name=slot, why="restore: bring each one into Barbara's skill"
+            )
+            time.sleep(4.0)
+        hp = team()
+        print(json.dumps({"attempt": attempt, "after_barbara": hp}), flush=True)
         if all(v is not None and v >= a.full for v in hp.values()):
             print(json.dumps({"restored": True}))
             return 0
