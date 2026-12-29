@@ -1,0 +1,93 @@
+# The mathematics: can an AI play a game by itself?
+
+Asked by the owner on 2026-12-29: first the mathematics, then the algorithms. Every number of ours comes from
+`devtools/open_world/solvable.py` (`report` and `proof`) and `docs/open-world-results/map-practice-falls.jsonl`.
+
+## The answer
+**Not for every game with a guarantee. Yes for a given game and a given goal, when five conditions hold.** For our marker walk the goal is
+solvable: all 20 practice places have a safe way, the longest takes 46 of the 120 seconds. She fails because she does not know the ground.
+
+## The model
+The game is a machine with a hidden state `s`. She presses `a`, the machine moves, she gets a picture `o`:
+
+    s' = f(s, a, w)     o = h(s)     goal: s in G before time T, without dying
+
+`f` is fixed. `w` is what we cannot foresee: monsters that roll dice, other players, a late key press. When `w` is small the game is
+**deterministic, but only partly seen**. All her doubt is then about *where things are*, not about what a key does. Doubt of that kind
+only shrinks: a wall met once is still there next time. **That is the structure to use: remember, never learn the same thing twice.**
+
+In general (any game, best possible play) planning with hidden state is out of reach for computers; textbooks call it PSPACE-hard for a fixed
+time and undecidable without one. We do not need the best play. We need *arriving often enough*, and that is far easier.
+
+## When it is solvable
+**Claim.** An explorer that (1) believes unknown ground is free, (2) walks the shortest way over it, (3) writes down every obstacle it meets
+and plans again, arrives whenever a way exists, **if**
+
+| | Condition | In our walk |
+|---|---|---|
+| C1 | the area is finite | yes |
+| C2 | every step can be taken back (nothing is final) | **no: falls** |
+| C3 | she knows where she is, better than the width of a way | mostly: the marker's direction and metres correct her |
+| C4 | she notices when a step failed | yes since the proof of getting on, slow at walls |
+| C5 | there is time for the detours | yes when few walls are missed: 46 s of 120 s for the way itself |
+
+**Why:** each failed plan writes down at least one new obstacle. There are finitely many, so finitely many plans fail. After that the plan is right.
+**Why C2 is needed:** two ways look the same and one ends in a hole. No program can do better than 1 in 2. Thinking more does not help,
+only *seeing the hole*, *getting out of it*, or *starting again and remembering*.
+
+**Proof by example** (300 random worlds with walls and holes, each with a safe way):
+
+| Holes she sees beforehand | New starts that remember | Arrived |
+|---|---|---|
+| 0 % | none | 1 % |
+| 70 % | none | 22 % |
+| 95 % | none | 76 % |
+| 100 % | none | **100 %** |
+| 0 % | 3 | 25 % |
+| 70 % | 3 | **87 %** |
+| 0 % | no limit | **100 %** |
+
+Good eyes *and* a few new starts beat much better eyes alone. (These worlds have far more holes than ours. They show the shape, not our score.)
+
+## What our own runs say (60 runs, 3 rounds, map without eyes)
+She fell more than 3 m within a second in 43 % of the runs. After a fall she arrived in 15 %, without one in 50 %.
+
+| If only this changed | Expected arrivals of 20 (range) |
+|---|---|
+| nothing | 7.0 (4.7-9.3) |
+| she sees 70 % of the edges | 9.1 (6.6-11.4) |
+| she gets out of half the holes | 10.0 (8.5-11.5) |
+| she never falls | 10.0 (7.2-12.6) |
+| sees 70 %, out of half, and half as many runs lost to walls | 14.4 (13.1-15.5) |
+| never falls, and half as many runs lost to walls | 15.0 (13.6-16.3) |
+
+- **Edges alone cannot reach 14 of 20.** Walls lose as many runs as falls. Both must improve; the new eyes learn both.
+- To pass the final (15 of 20) four times in five she needs an 80 % chance at each place. Today it is 35 %, and passing would be pure luck (0.03 %).
+- 13 of 20 places were reached at least once; if only luck decided it would be about 14.5. So a few places are really hard, not unlucky.
+
+**Limits of these numbers:** the table assumes that a run without its fall goes like the other runs without a fall. Long failed runs have more
+time to fall, so falls look a little worse than they are. The three rounds use the same places and three slightly different versions.
+
+## What changes in the algorithms
+1. **Weigh the eyes, don't obey them.** One look that says "closed" raises the odds about 10 times (found 72 %, false alarm 7 %), one that says
+   "open" lowers them to 0.3. Add these up per place on the map instead of a fixed warning. Looks a moment apart are alike, so they count less.
+2. **Plan for arriving, not for the shortest way.** Cost of a step = its time + (chance of an edge there) x (what a fall costs).
+3. **Prefer ground she can take back.** A drop is a one-way door: only when no other way is left.
+4. **Turn a fall back into a detour:** the pit search (#503). In games with fast travel, a teleport is the new start of the claim above.
+5. **Keep the map between tries.** Not allowed in our final (one try), but right for real games, whose land never changes. Its own test, its own rule.
+6. **Long missions: check and try again.** Ten steps at 90 % each succeed in 35 %. With a check after each step and one more try: 90 %.
+7. **Teach from her own mistakes.** A copy of a teacher sees only the teacher's places; its errors add up along the way. That fits our
+   walking student's 0 of 10. Correcting her where *she* goes (DAgger) is the known remedy.
+
+## Where the mathematics gives no promise
+Other thinking players (`w` works against her), rules she does not know, goals she cannot recognise in the picture, and a new game without any
+practice. There we can only measure.
+
+## How we will know that the mathematics is right
+It must predict, not explain afterwards. Written down now: with the pit search alone the two practice rounds should give **7 to 11 of 20 on
+average**. With eyes that find 70 % and the pit search: **about 11 to 15**. Results outside these ranges mean that the model misses something.
+
+## Sources
+Opened: [Bonet, Deterministic POMDPs Revisited](https://arxiv.org/abs/1205.2659) and
+[Ross, Gordon, Bagnell, DAgger](https://arxiv.org/abs/1011.0686) (abstracts only). From memory, not opened today: Papadimitriou and Tsitsiklis 1987 and
+Madani, Hanks, Condon 1999 (hardness), Koenig, Tovey, Smirnov 2003 (planning in unknown terrain).
