@@ -46,3 +46,17 @@ error. The verdict tool is checked first with two players that do nothing: they 
 
 Not built yet. It will say honestly whether it is learned, partly learned or hand-written. It reads only the state line
 and presses keys; it never reads game memory.
+
+## Practice log (practice rivals and systems only)
+
+Same 12 duels each (rivals Sparrow, Scrapper, Wasp, Fury x systems Achernar, Acrux, Adhara). W = won, L = lost, D = draw.
+
+| Player | Won of 12 | Sparrow | Scrapper | Wasp | Fury |
+|---|---|---|---|---|---|
+| `assist` (game's auto steer) | 5 | WLW | WWW | LLL | LLL |
+| `assist`, 3 other systems | 5 | WWW | WWL | LLL | LLL |
+| `pilot` v1 (own aiming with lead) | 2 | LLW | DLL | LLL | LWL |
+| `pilot2` (game's auto steer + fire only in beam range + keep 200 units) | 5 | WWW | WLW | LLL | DLL |
+
+v1 aimed worse than the game's own auto steer. Weapon ranges from the game data: our beam 300 units, the rivals'
+Energy Blaster 510 (10.6 x 48 frames), so staying out of reach is not possible.

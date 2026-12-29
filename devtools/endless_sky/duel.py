@@ -271,10 +271,11 @@ class Pilot2:
     """v2, hand-written on top of the game's auto steer (aiming): fires only inside beam range so energy is not
     wasted, and keeps a middle distance instead of flying through the rival."""
 
-    P = {"range": 300.0, "far": 200.0, "select_s": 2.0}
+    P = {"range": 300.0, "far": 200.0, "select_s": 2.0, "aim_tol": 0.0}
 
     def __init__(self):
         self.last_r = 0.0
+        self.P = {**Pilot2.P, **SETTINGS}
 
     def act(self, g, s):
         me, r, P = s["me"], rival_of(s), self.P
@@ -286,13 +287,15 @@ class Pilot2:
             return
         d = math.hypot(r["x"] - me["x"], r["y"] - me["y"])
         keys = {"e"}
-        if d < P["range"]:
+        aligned = P["aim_tol"] <= 0 or abs(bearing(me, r["x"], r["y"])) < P["aim_tol"]
+        if d < P["range"] and aligned:
             keys.add("Tab")
         if d > P["far"]:
             keys.add("Up")
         g.hold(keys)
 
 
+SETTINGS: dict = {}
 PLAYERS = {"pilot2": Pilot2, "pilot": Pilot, "assist": Assist, "idle": Idle}
 
 
@@ -355,12 +358,16 @@ def main() -> None:
     ap.add_argument("--skip", type=int, default=0)
     ap.add_argument("--display", default=":93")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--set", nargs="*", default=[], help="pilot2 numbers for practice, e.g. far=120")
     ap.add_argument(
         "--final",
         action="store_true",
         help="the one final: frozen pilot, final rivals and systems",
     )
     a = ap.parse_args()
+    if a.set and a.final:
+        raise SystemExit("the final runs the frozen numbers only")
+    SETTINGS.update({k: float(v) for k, v in (x.split("=") for x in a.set)})
     allsys = dict(systems())
     if a.final:
         jobs = [(s, allsys[s], r) for r in FINAL_RIVALS for s in FINAL_SYSTEMS]
