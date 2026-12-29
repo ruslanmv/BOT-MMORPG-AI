@@ -326,6 +326,12 @@
    "game_id": "genshin-impact",
    "event": "done",
    "text": "Added the Test 01 trace. All 24 building worlds passed the rock detour check. Final pending."
+  },
+  {
+   "time": "2026-12-29T10:20Z",
+   "game_id": "endless-sky",
+   "event": "done",
+   "text": "Endless Sky duels: live state and duel set-up work; pilot ties the game's auto steer in practice; paused before the final"
   }
  ]
 }

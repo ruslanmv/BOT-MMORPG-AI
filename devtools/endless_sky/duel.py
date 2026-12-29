@@ -315,7 +315,9 @@ def duel(player: str, system: str, planet: str, rival: str, display: str) -> dic
         start, seen_rival, last, last_t = g.state["step"], False, None, time.time()
         while True:
             s = g.state
-            if s is last and time.time() - last_t > 5:  # paused (a message window): close it
+            if (
+                s is last and time.time() - last_t > 5
+            ):  # paused (a message window): close it
                 g.key("Return")
                 if time.time() - last_t > 60:
                     raise RuntimeError("the game clock stopped")
@@ -358,7 +360,9 @@ def main() -> None:
     ap.add_argument("--skip", type=int, default=0)
     ap.add_argument("--display", default=":93")
     ap.add_argument("--out", required=True)
-    ap.add_argument("--set", nargs="*", default=[], help="pilot2 numbers for practice, e.g. far=120")
+    ap.add_argument(
+        "--set", nargs="*", default=[], help="pilot2 numbers for practice, e.g. far=120"
+    )
     ap.add_argument(
         "--final",
         action="store_true",

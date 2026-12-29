@@ -476,3 +476,13 @@ Made-up lands with seven long walls of rock, four minutes each. About 4 of 10 hi
 - **Copies of one search drift apart.** The waypoint search was opened up to x = 1200, the three copies of the statue search stayed at 940 with a guessed icon middle. On 400 made-up maps they missed 95 statues
   and clicked up to 10 pixels beside the others. One shared `statue.find` measures the icon; the 95 are written down for a person to look at, not clicked yet.
 - **No new place means stop.** After three failed jumps the loop went on hunting in the empty place for 30 minutes.
+
+## Endless Sky duels: a small print in our own build gives full state (2026-12-29)
+
+- The packaged game has no live state; one `printf` in `Engine::CalculateStep` of our own build (`devtools/endless_sky/
+  state.patch`) prints every ship 30 times per second. Builds in 2 minutes. A waiting mission written into the save
+  ("available mission", with full ship blocks and a `destination`) is accepted on load: no landing step needed.
+- Help windows pause the game: press Return until the game clock runs.
+- The game's own auto steer aims better than our hand-written lead (5 vs 2 of 12). Tweaks on top of it (fire
+  discipline, distance) stayed within one duel of it. Beating it needs dodging (projectile positions) or learning.
+

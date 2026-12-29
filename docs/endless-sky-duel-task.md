@@ -60,3 +60,18 @@ Same 12 duels each (rivals Sparrow, Scrapper, Wasp, Fury x systems Achernar, Acr
 
 v1 aimed worse than the game's own auto steer. Weapon ranges from the game data: our beam 300 units, the rivals'
 Energy Blaster 510 (10.6 x 48 frames), so staying out of reach is not possible.
+| `pilot2`, fire only when lined up within 8° | 4 | LLW | WWW | LLL | LLL |
+| `pilot2`, keep 120 units instead of 200 | 6 | WWW | WWW | LLL | LLL |
+
+Every version, ours or the game's, beats the Sparrow and Scrapper and loses every duel against the Wasp (homing
+missiles) and the Fury (4 blasters). The best variant is 1 duel ahead of `assist` on 12 practice duels: inside the noise,
+far from the +4 the rule needs. Changing fire discipline and distance on top of the game's auto steer does not give an
+edge.
+
+## Decision (2026-12-29): paused before any final
+
+No final duel was played; the 20 final pairings stay unused and the rule stays as written. To beat the game's own aim
+the pilot needs something the auto steer does not do, e.g. dodging: that needs projectile and missile positions in the
+state line (one more print in `state.patch`), or a learned pilot trained against these rivals. Kept for others:
+`state.patch` + `build.sh` (live state of every ship from the real game), the duel set-up through the game's own
+mission format (any ship against any ship in any system), `compare.py` with tests.
