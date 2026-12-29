@@ -666,6 +666,46 @@ function setSelectOptions(selectEl, items, getLabel, getValue, placeholder = "Se
 // =============================================================================
 
 const GAME_PRESETS = {
+  // Free games first: anyone can start with them today. The default game (DEFAULT_GAME_ID) stays the same.
+  supertuxkart: {
+    id: "supertuxkart",
+    name: "SuperTuxKart",
+    icon: "🏎️",
+    color: "#4CAF50",
+    free: true,
+    resolution: "480x270",
+    action_space: "standard",
+    architecture: "efficientnet_lstm",
+    description: "Free kart racing. A great first game for your AI.",
+    recommended_tasks: ["racing"],
+    notes: "Free from supertuxkart.net. You steer with the arrow keys: teach it in Premium AutoTeach, which learns every key."
+  },
+  veloren: {
+    id: "veloren",
+    name: "Veloren",
+    icon: "🏞️",
+    color: "#26C6DA",
+    free: true,
+    resolution: "480x270",
+    action_space: "standard",
+    architecture: "efficientnet_lstm",
+    description: "Free open-world RPG. Walk, explore and fight.",
+    recommended_tasks: ["exploration", "combat"],
+    notes: "Free from veloren.net. Start with something small, like walking along a path."
+  },
+  luanti: {
+    id: "luanti",
+    name: "Luanti",
+    icon: "⛏️",
+    color: "#A1887F",
+    free: true,
+    resolution: "480x270",
+    action_space: "standard",
+    architecture: "efficientnet_lstm",
+    description: "Free block world, like Minecraft.",
+    recommended_tasks: ["exploration", "farming"],
+    notes: "Free from luanti.org. Start with something small, like walking to a tree."
+  },
   genshin_impact: {
     id: "genshin_impact",
     name: "Genshin Impact",
@@ -922,6 +962,10 @@ function applyGamePreset(gameId) {
   if (teachGameId) teachGameId.value = gameId;
   if (trainGameId) trainGameId.value = gameId;
 
+  // ModelHub's own game box follows too (it used to stay on the game before)
+  const hubGame = getEl("game-select");
+  if (hubGame && [...hubGame.options].some(o => o.value === gameId)) hubGame.value = gameId;
+
   // Update active game pill
   const activeGamePill = getEl("active-game-pill");
   if (activeGamePill) {
@@ -1046,7 +1090,9 @@ async function loadGamesIntoUI() {
       const res = await invoke("modelhub_list_games");
       const fetchedGames = (res && res.games) ? res.games : (Array.isArray(res) ? res : []);
       if (fetchedGames.length > 0) {
-        games = fetchedGames;
+        // the backend lists game profiles; the free games on the Dashboard belong in this list too
+        const known = new Set(fetchedGames.map(valueForGame));
+        games = [...DEFAULT_GAMES.filter(g => GAME_PRESETS[g.id].free && !known.has(g.id)), ...fetchedGames];
       }
     } catch (e) {
       logToTerminal(`Using default games list`, "info");
