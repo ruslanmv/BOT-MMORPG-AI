@@ -4,7 +4,7 @@
 - **Who:** core
 - **Game:** Luanti
 - **Question:** Do eyes that learn metres need fewer pictures?
-- **Result:** did not help
+- **Result:** no
 - **Evidence:** practice
 - **Numbers:** AUC with 4, 8, 16, 32 worlds: metres 0.847, 0.879, 0.889, 0.890; closed 0.850, 0.882, 0.895, 0.898
 - **Rule first:** yes: with 8 worlds at least 0.01 better AUC, above zero in 95 % of the draws
