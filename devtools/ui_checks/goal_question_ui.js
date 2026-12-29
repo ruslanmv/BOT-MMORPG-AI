@@ -7,6 +7,7 @@ const { open } = require('./bridge.js'); const S = (process.env.OUT || '/tmp/ui-
   const start = await page.$('text=Get started →'); if (start) { await start.click(); await page.waitForTimeout(400); }
   await page.waitForSelector('.pm-goal-card', { timeout: 30000 });
   console.log('question:', await page.textContent('#premium-root h2'), '| choices:', await page.$$eval('.pm-goal-card strong', x => x.map(e => e.textContent)));
+  await page.evaluate(() => { const c = document.getElementById('sidecar-status-chip'); if (c) c.hidden = true; });  // the app hides it once the sidecar is ready
   await page.screenshot({ path: S + 'goal-1-question.png' });
   await page.click('[data-goal="see"]'); await page.waitForTimeout(500);
   console.log('see -> stepper:', await page.$$eval('.pm-steps .pm-step-label', x => x.map(e => e.textContent)), '| heading:', await page.textContent('#premium-root h2'));
