@@ -90,8 +90,9 @@ unknown screen was open (there no key is pressed on purpose).
 ## For the worker on the PC
 1. Take this branch, run the tests below. No live run before the owner has said yes and sits at the PC.
 2. `game_explore` with `survival_engine: true` and `teleport: true`. Do **not** run `guarded_run.py` beside it with its own keys or its 35 % stop: only let it watch and write.
-3. First run 60 seconds near one small enemy. Read `summary.json` → `engine` (states, switches, healing) and `needs_person`. If that is set: stop, tell the owner, start nothing new.
-4. Send numbers, not pictures: `switched`, `switch_failed`, `used`, `healed`, `lowest_health`, `counts_per_degree`, `won`, `gone_unconfirmed`.
+3. Before each run: `restore_team.py` (the statue; everybody healthy), as you already do. The engine needs a healthy Barbara or Jean to follow the rule.
+4. First run 60 seconds near one small enemy. Read `summary.json` → `engine` (states, switches, healing) and `needs_person`. If that is set: stop, tell the owner, start nothing new.
+5. Send numbers, not pictures: `switched`, `switch_failed`, `used`, `healed`, `lowest_health`, `counts_per_degree`, `won`, `gone_unconfirmed`.
 
 ## Test it again without the game
 ```
