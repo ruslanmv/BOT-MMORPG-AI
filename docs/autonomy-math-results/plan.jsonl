@@ -6,3 +6,7 @@
 {"mode": "base", "level": "medium", "seed": 668, "ours": 2, "theirs": 0, "every": 15, "horizon": 60, "dice": 0, "changed": 0, "seconds": 18}
 {"mode": "base", "level": "medium", "seed": 666, "ours": 2, "theirs": 0, "every": 15, "horizon": 60, "dice": 0, "changed": 0, "seconds": 22}
 {"mode": "base", "level": "medium", "seed": 665, "ours": 1, "theirs": 1, "every": 15, "horizon": 60, "dice": 0, "changed": 0, "seconds": 22}
+{"mode": "fair", "level": "medium", "seed": 663, "ours": 10, "theirs": 0, "every": 15, "horizon": 60, "dice": 2, "changed": 51, "seconds": 788}
+{"mode": "fair", "level": "medium", "seed": 662, "ours": 9, "theirs": 0, "every": 15, "horizon": 60, "dice": 2, "changed": 68, "seconds": 798}
+{"mode": "fair", "level": "medium", "seed": 664, "ours": 6, "theirs": 0, "every": 15, "horizon": 60, "dice": 2, "changed": 61, "seconds": 799}
+{"mode": "fair", "level": "medium", "seed": 661, "ours": 8, "theirs": 0, "every": 15, "horizon": 60, "dice": 2, "changed": 75, "seconds": 854}
