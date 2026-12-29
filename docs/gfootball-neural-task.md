@@ -49,3 +49,15 @@ that do nothing: they must not pass. Two practice failures with the same idea: c
 While collecting round 1 the copy played easy 13-6-1, medium 3-3-14, hard 1-3-16; round 2's network played easy
 18-2-0, medium 7-6-7, hard 2-2-16. Ten matches per level are a rough check only; the stage is chosen on the
 validation rounds.
+| 2 DAgger round 3 | + 40 matches medium and hard (seeds 640-659) | 83.6 % | 10-0-0 (52:1) / 7-2-1 (26:6) / 4-3-3 (12:11) |
+| 3 PPO, try 1 | from round 3; 30 iterations x 4 matches, medium and hard alternating, lr 1e-4, clip 0.1 | — | — |
+
+**Validation round A (seeds 3001-3020; W-D-L, goals):**
+
+| Player | easy | medium | hard |
+|---|---|---|---|
+| network, DAgger round 3 | 20-0-0 (90:9) | 14-1-5 (44:23) | 6-4-10 (25:29) |
+| network, PPO try 1 | 20-0-0 (69:6) | 12-3-5 (31:13) | 3-5-12 (14:30) |
+| teacher v6 (reference) | 20-0-0 (87:3) | 14-3-3 (41:12) | 9-6-5 (21:16) |
+
+PPO try 1 made it worse on hard (-16 against -4): not kept. The copy is close to v6 on easy and medium, weaker on hard.
