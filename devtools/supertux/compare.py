@@ -28,14 +28,24 @@ def verdict(ours: list[dict], base: list[dict], levels: list[str]) -> dict:
         for r in rows:
             if r["level"] in levels:
                 if r.get("error") or r["level"] in good:
-                    good[r["level"]] = None  # an error or a second run of a level spoils it
+                    good[r["level"]] = (
+                        None  # an error or a second run of a level spoils it
+                    )
                 else:
                     good[r["level"]] = bool(r["finished"])
         if any(good.get(lv) is None for lv in levels):
             missing = [lv for lv in levels if good.get(lv) is None]
-            return {**out, "verdict": "NO VERDICT", "why": f"{who}: no single clean run on {len(missing)} level(s)", "missing": missing}
+            return {
+                **out,
+                "verdict": "NO VERDICT",
+                "why": f"{who}: no single clean run on {len(missing)} level(s)",
+                "missing": missing,
+            }
         out[f"{who}_finished"] = sum(good[lv] for lv in levels)
-    ok = out["ours_finished"] >= NEED_FINISHED and out["ours_finished"] - out["baseline_finished"] >= NEED_MORE_THAN_BASELINE
+    ok = (
+        out["ours_finished"] >= NEED_FINISHED
+        and out["ours_finished"] - out["baseline_finished"] >= NEED_MORE_THAN_BASELINE
+    )
     return {**out, "verdict": "PASS" if ok else "FAIL"}
 
 
@@ -47,7 +57,11 @@ def main() -> None:
     ap.add_argument("baseline")
     ap.add_argument("--split", default="final", choices=["practice", "final"])
     a = ap.parse_args()
-    print(json.dumps(verdict(runs(a.ours), runs(a.baseline), play.split_levels()[a.split])))
+    print(
+        json.dumps(
+            verdict(runs(a.ours), runs(a.baseline), play.split_levels()[a.split])
+        )
+    )
 
 
 if __name__ == "__main__":

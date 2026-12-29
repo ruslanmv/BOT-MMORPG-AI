@@ -476,3 +476,12 @@ Made-up lands with seven long walls of rock, four minutes each. About 4 of 10 hi
 - **Copies of one search drift apart.** The waypoint search was opened up to x = 1200, the three copies of the statue search stayed at 940 with a guessed icon middle. On 400 made-up maps they missed 95 statues
   and clicked up to 10 pixels beside the others. One shared `statue.find` measures the icon; the 95 are written down for a person to look at, not clicked yet.
 - **No new place means stop.** After three failed jumps the loop went on hunting in the empty place for 30 minutes.
+
+## SuperTux: a map of the still tiles is not enough to play (2026-12-29)
+
+- Keys in and Tux's position out work well (`devtools/supertux/harness.py`: one init-script per sector prints the
+  position; a tick restart in the same sector is a death; the level's own `endsequence` trigger is the goal).
+- A hand-written player that reads the level's still tiles finished 1 of 13 practice levels. Deaths repeat at the same
+  x where something moves (platforms on a path, a jumping enemy). Before writing a planner from the level file, list
+  which hazards move and check that the player can know where they are: SuperTux scripting has no enemy positions.
+- Three software-rendered games at once on 4 cores: load ~9. Play at most two at once when the game runs in real time.

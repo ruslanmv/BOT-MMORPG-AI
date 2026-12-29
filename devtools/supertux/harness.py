@@ -45,7 +45,10 @@ def end_x(level_text: str) -> float | None:
 def goal(level_text: str) -> tuple[str, float] | None:
     """(sector, x) of the level's own endsequence trigger."""
     for name, body in sectors(level_text):
-        m = re.search(r'\(sequencetrigger\s*\(sequence "endsequence"\)(?:\s*\([^()]*\))*?\s*\(x ([0-9.]+)\)', body)
+        m = re.search(
+            r'\(sequencetrigger\s*\(sequence "endsequence"\)(?:\s*\([^()]*\))*?\s*\(x ([0-9.]+)\)',
+            body,
+        )
         if m:
             return name, float(m.group(1))
     return None
@@ -72,11 +75,19 @@ def instrument(level: Path, out: Path) -> tuple[str, float] | None:
 class Game:
     def __init__(self, display: str = ":91"):
         self.tmp = Path(tempfile.mkdtemp(prefix="stx-"))
-        self.env = dict(os.environ, DISPLAY=display, SDL_AUDIODRIVER="dummy", HOME=str(self.tmp))
+        self.env = dict(
+            os.environ, DISPLAY=display, SDL_AUDIODRIVER="dummy", HOME=str(self.tmp)
+        )
         self.xvfb = subprocess.Popen(["Xvfb", display, "-screen", "0", "800x600x24"],
                                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)  # fmt: skip
         time.sleep(1.5)
-        self.proc, self.pos, self.deaths, self.goal, self.death_at = None, None, 0, None, []
+        self.proc, self.pos, self.deaths, self.goal, self.death_at = (
+            None,
+            None,
+            0,
+            None,
+            [],
+        )
 
     def key(self, *a: str) -> None:
         subprocess.run(["xdotool", *a], env=self.env, check=False, timeout=10)
@@ -110,7 +121,12 @@ class Game:
                 self.pos = (int(t), float(x), float(y), sec)
 
     def finished(self) -> bool:
-        return self.goal is not None and self.pos is not None and self.pos[3] == self.goal[0] and self.pos[1] >= self.goal[1]
+        return (
+            self.goal is not None
+            and self.pos is not None
+            and self.pos[3] == self.goal[0]
+            and self.pos[1] >= self.goal[1]
+        )
 
     def close(self) -> None:
         if self.proc:

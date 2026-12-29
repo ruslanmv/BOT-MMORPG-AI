@@ -22,13 +22,14 @@ ENEMIES = ("snowball", "mriceblock", "mrbomb", "jumpy", "smartball", "spiky", "s
 
 
 def tokens(text: str):
-    for m in re.finditer(r'\(|\)|"(?:\\.|[^"\\])*"|[^\s()]+', text):
-        yield m.group(0)
+    for m in re.finditer(r';[^\n]*|\(|\)|"(?:\\.|[^"\\])*"|[^\s()]+', text):
+        if not m.group(0).startswith(";"):
+            yield m.group(0)
 
 
 def parse(text: str):
     stack, cur = [], []
-    for t in tokens(re.sub(r";[^\n]*", "", text)):
+    for t in tokens(text):
         if t == "(":
             stack.append(cur)
             cur = []
@@ -79,21 +80,29 @@ class SectorMap:
                 continue
             kind = node[0]
             if kind == "tilemap":
-                if (field(node, "solid") or ["#f"])[0] not in ("#t", "true") or field(node, "path-ref") or field(node, "path"):
+                if (
+                    (field(node, "solid") or ["#f"])[0] not in ("#t", "true")
+                    or field(node, "path-ref")
+                    or field(node, "path")
+                ):
                     continue
                 w, h = int(field(node, "width")[0]), int(field(node, "height")[0])
                 self.w, self.h = max(self.w, w), max(self.h, h)
                 for k, t in enumerate(field(node, "tiles") or []):
                     a = A.get(int(t), 0)
                     if a & (SOLID | UNISOLID | HURTS | FIRE | WATER):
-                        self.cells[(k % w, k // w)] = self.cells.get((k % w, k // w), 0) | a
+                        self.cells[(k % w, k // w)] = (
+                            self.cells.get((k % w, k // w), 0) | a
+                        )
             elif kind in BLOCKS or kind in ENEMIES or kind == "platform":
                 x, y = field(node, "x"), field(node, "y")
                 if not x or not y:
                     continue
                 x, y = float(x[0]), float(y[0])
                 if kind in BLOCKS:
-                    self.cells[(int(x // 32), int(y // 32))] = self.cells.get((int(x // 32), int(y // 32)), 0) | SOLID
+                    self.cells[(int(x // 32), int(y // 32))] = (
+                        self.cells.get((int(x // 32), int(y // 32)), 0) | SOLID
+                    )
                 elif kind == "platform":
                     self.platforms.append((x, y))
                 else:
@@ -102,7 +111,10 @@ class SectorMap:
     def solid(self, c: int, r: int) -> bool:
         if c < 0 or r < 0:
             return True
-        return bool(self.cells.get((c, r), 0) & SOLID) and not self.cells.get((c, r), 0) & SLOPE
+        return (
+            bool(self.cells.get((c, r), 0) & SOLID)
+            and not self.cells.get((c, r), 0) & SLOPE
+        )
 
     def stand(self, c: int, r: int) -> bool:
         """Can Tux stand on top of this cell?"""
@@ -115,4 +127,11 @@ class SectorMap:
 
 def load(level: Path) -> dict[str, SectorMap]:
     root = parse(level.read_text(encoding="utf-8"))[0]
-    return {m.name: m for m in (SectorMap(n) for n in root[1:] if isinstance(n, list) and n and n[0] == "sector")}
+    return {
+        m.name: m
+        for m in (
+            SectorMap(n)
+            for n in root[1:]
+            if isinstance(n, list) and n and n[0] == "sector"
+        )
+    }

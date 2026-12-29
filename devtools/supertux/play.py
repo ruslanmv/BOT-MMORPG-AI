@@ -27,9 +27,18 @@ def split_levels() -> dict[str, list[str]]:
     out = {"practice": [], "final": []}
     for w in ("world1", "world2"):
         for f in sorted((LEVELS / w).glob("*.stl")):
-            if any(s in f.stem for s in SKIP) or not harness.goal(f.read_text(encoding="utf-8")):
+            if any(s in f.stem for s in SKIP) or not harness.goal(
+                f.read_text(encoding="utf-8")
+            ):
                 continue
-            final = int(hashlib.sha256(("stx-play-final:" + f.stem).encode()).hexdigest(), 16) % 4 == 0
+            final = (
+                int(
+                    hashlib.sha256(("stx-play-final:" + f.stem).encode()).hexdigest(),
+                    16,
+                )
+                % 4
+                == 0
+            )
             out["final" if final else "practice"].append(f"{w}/{f.stem}")
     return out
 
@@ -59,7 +68,13 @@ class Planner:
     P = {"jump_s": 0.45, "look": 2, "enemy_cols": 4, "stuck_s": 1.5, "back_s": 4.5}
 
     def start(self, g, maps):
-        self.maps, self.best, self.best_t, self.jump_until, self.passed = maps, -1.0, time.time(), 0.0, set()
+        self.maps, self.best, self.best_t, self.jump_until, self.passed = (
+            maps,
+            -1.0,
+            time.time(),
+            0.0,
+            set(),
+        )
         g.key("keydown", "Right")
         g.key("keydown", "Control_L")  # run
 
@@ -156,18 +171,26 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--player", choices=list(PLAYERS), required=True)
     ap.add_argument("--split", choices=["practice", "final"], default="practice")
-    ap.add_argument("--levels", default="", help="comma list, or a number = first N of the split")
+    ap.add_argument(
+        "--levels", default="", help="comma list, or a number = first N of the split"
+    )
     ap.add_argument("--display", default=":91")
     ap.add_argument("--out", required=True)
-    ap.add_argument("--i-am-the-final", action="store_true", help="needed for --split final")
+    ap.add_argument(
+        "--i-am-the-final", action="store_true", help="needed for --split final"
+    )
     a = ap.parse_args()
     names = split_levels()[a.split]
     if a.split == "final" and not a.i_am_the_final:
-        raise SystemExit("the final levels are played once, by the frozen player: pass --i-am-the-final")
+        raise SystemExit(
+            "the final levels are played once, by the frozen player: pass --i-am-the-final"
+        )
     if a.levels.isdigit():
         names = names[: int(a.levels)]
     elif a.levels:
-        names = [n for n in a.levels.split(",") if n in names] or sys.exit("those levels are not in this split")
+        names = [n for n in a.levels.split(",") if n in names] or sys.exit(
+            "those levels are not in this split"
+        )
     for n in names:
         r = play(a.player, n, a.display)
         print(json.dumps(r), flush=True)

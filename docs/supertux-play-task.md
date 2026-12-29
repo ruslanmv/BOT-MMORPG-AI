@@ -44,3 +44,18 @@ not pass. Counts are compared as whole numbers, never as rounded shares.
 
 Not built yet. It will say honestly whether it is learned, partly learned or hand-written. It may read the level file
 (tiles, enemy start places) and the position line; it never reads game memory.
+
+## Practice log (practice levels only; no final level played)
+
+**v1 `planner` (2026-12-29), hand-written, reads the still tiles of the level file + Tux's position:** finished
+Welcome to Antarctica alone (171 s, 11 deaths). On the first 12 practice levels (3 games at once): **0 of 12 finished**,
+progress 0-27 %, 0-40 deaths per level.
+
+Why (screenshots at the death spots): most deaths repeat at **exactly the same x** (entrance_cave 488, end_of_tunnel
+1658, fork_in_the_road 1139, ice_in_the_hole 796). Those places need **moving things**: a wooden platform that rides up
+and down over a spike pit (entrance_cave), a `jumpy` enemy that jumps in place at the start (above_arctic_skies). The
+level file gives only their start place and path; SuperTux 0.6.3's scripting gives no position for enemies, so the
+player is blind to anything that moves. Three games at once also loaded the 4 cores to ~9.
+
+Not a final: nothing is decided for the rule. Possible next methods: (a) predict platforms from their path in the
+level file and the game clock; (b) see moving things on the screen. Both are bigger than the map reader.

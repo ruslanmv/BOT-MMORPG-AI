@@ -14,7 +14,14 @@ LEVELS = [f"w/l{i}" for i in range(15)]
 
 
 def rows(finished: int, levels=LEVELS, error_at=None):
-    return [{"level": lv, "finished": i < finished, "error": "boom" if lv == error_at else None} for i, lv in enumerate(levels)]
+    return [
+        {
+            "level": lv,
+            "finished": i < finished,
+            "error": "boom" if lv == error_at else None,
+        }
+        for i, lv in enumerate(levels)
+    ]
 
 
 def test_two_players_that_do_nothing_do_not_pass():
@@ -22,14 +29,25 @@ def test_two_players_that_do_nothing_do_not_pass():
 
 
 def test_missing_or_broken_runs_give_no_verdict():
-    assert compare.verdict(rows(15, LEVELS[:14]), rows(0), LEVELS)["verdict"] == "NO VERDICT"
-    assert compare.verdict(rows(15, error_at="w/l3"), rows(0), LEVELS)["verdict"] == "NO VERDICT"
-    assert compare.verdict(rows(15) + rows(15)[:1], rows(0), LEVELS)["verdict"] == "NO VERDICT"  # a second run
+    assert (
+        compare.verdict(rows(15, LEVELS[:14]), rows(0), LEVELS)["verdict"]
+        == "NO VERDICT"
+    )
+    assert (
+        compare.verdict(rows(15, error_at="w/l3"), rows(0), LEVELS)["verdict"]
+        == "NO VERDICT"
+    )
+    assert (
+        compare.verdict(rows(15) + rows(15)[:1], rows(0), LEVELS)["verdict"]
+        == "NO VERDICT"
+    )  # a second run
 
 
 def test_exact_limits():
     assert compare.verdict(rows(8), rows(4), LEVELS)["verdict"] == "PASS"
-    assert compare.verdict(rows(7), rows(0), LEVELS)["verdict"] == "FAIL"  # 7 of 15 is not 8
+    assert (
+        compare.verdict(rows(7), rows(0), LEVELS)["verdict"] == "FAIL"
+    )  # 7 of 15 is not 8
     assert compare.verdict(rows(8), rows(5), LEVELS)["verdict"] == "FAIL"  # only 3 more
 
 
@@ -44,4 +62,4 @@ def test_goal_and_printer_in_every_sector(tmp_path):
     out = tmp_path / "o.stl"
     harness.instrument(src, out)
     s = out.read_text()
-    assert 'a();;\nlocal t=0' in s and "BOTPOS main" in s and "BOTPOS two" in s
+    assert "a();;\nlocal t=0" in s and "BOTPOS main" in s and "BOTPOS two" in s
