@@ -122,6 +122,19 @@ the same information; its advantage would show between games.
 Also written down: is it with half the worlds as good as the other with all? **Not passed:** then the distance may still help the map,
 but it does not make learning cheaper, and we say so.
 
+**Result, 2026-12-29: not passed.** AUC on the 48 exam worlds (28,777 answers), mean of two seeds:
+
+| Training worlds | asked "closed?" | asked for metres | difference |
+|---|---|---|---|
+| 4 | 0.850 | 0.847 | -0.004 |
+| 8 | 0.882 | 0.879 | -0.003 |
+| 16 | 0.895 | 0.889 | -0.006 |
+| 32 | 0.898 | 0.890 | -0.008 |
+
+Metres were never better, and half the worlds were never enough. The PC found no gain in Genshin pictures either. So the eyes are asked "closed?";
+distance, speed and time stay where they are known: on the map and in the planning. Also seen: from 16 to 32 worlds, with the same 500 steps,
+hardly anything was gained.
+
 The design that follows from this page: [autonomous-model-design.md](autonomous-model-design.md).
 
 ## Where the mathematics gives no promise
