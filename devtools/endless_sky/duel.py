@@ -22,7 +22,9 @@ import time
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-SRC = Path(os.environ.get("ES_SRC", REPO / ".dev-data/games/endless-sky/endless-sky-0.10.4"))
+SRC = Path(
+    os.environ.get("ES_SRC", REPO / ".dev-data/games/endless-sky/endless-sky-0.10.4")
+)
 GAME = SRC / "build" / "endless-sky"
 DATA = SRC / "data"
 sys.path.insert(0, str(REPO / "devtools" / "sim_games"))
@@ -34,7 +36,10 @@ GOV = 'government "BotMMO Rival"\n\t"player reputation" -1000\n\tcolor .9 .3 .3\
 
 
 def is_final_system(system: str) -> bool:
-    return int(hashlib.sha256(("es-duel-final:" + system).encode()).hexdigest(), 16) % 5 == 0
+    return (
+        int(hashlib.sha256(("es-duel-final:" + system).encode()).hexdigest(), 16) % 5
+        == 0
+    )
 
 
 def systems() -> list[tuple[str, str]]:
@@ -52,7 +57,11 @@ def systems() -> list[tuple[str, str]]:
 
 def ship_block(model: str) -> str:
     for f in sorted(DATA.glob("*/*.txt")):
-        m = re.search(rf'^ship "?{re.escape(model)}"?\s*\n((?:\t.*\n|\s*\n)+)', f.read_text(encoding="utf-8"), re.M)
+        m = re.search(
+            rf'^ship "?{re.escape(model)}"?\s*\n((?:\t.*\n|\s*\n)+)',
+            f.read_text(encoding="utf-8"),
+            re.M,
+        )
         if m:
             return m.group(1).rstrip("\n") + "\n"
     raise KeyError(model)
@@ -115,7 +124,12 @@ class Game:
 
     def key(self, *keys: str, how: str = "key") -> None:
         if self.win:
-            subprocess.run(["xdotool", how, "--window", self.win, *keys], env=self.env, check=False, timeout=10)
+            subprocess.run(
+                ["xdotool", how, "--window", self.win, *keys],
+                env=self.env,
+                check=False,
+                timeout=10,
+            )
 
     def hold(self, want: set[str]) -> None:
         for k in self.held - want:
@@ -138,7 +152,9 @@ class Game:
                 self.win = w[-1]
                 break
         time.sleep(5)
-        self.key("e")  # main menu: enter ship (landed; the waiting mission is accepted here)
+        self.key(
+            "e"
+        )  # main menu: enter ship (landed; the waiting mission is accepted here)
         time.sleep(3)
         self.key("d")  # depart
         t0 = time.time()
@@ -164,7 +180,11 @@ class Game:
 
 def rival_of(s: dict) -> dict | None:
     hs = [x for x in s["ships"] if x["hostile"]]
-    return min(hs, key=lambda x: math.hypot(x["x"] - s["me"]["x"], x["y"] - s["me"]["y"])) if hs else None
+    return (
+        min(hs, key=lambda x: math.hypot(x["x"] - s["me"]["x"], x["y"] - s["me"]["y"]))
+        if hs
+        else None
+    )
 
 
 def bearing(me: dict, tx: float, ty: float) -> float:
@@ -189,14 +209,24 @@ class Assist:
         if time.time() - self.last_r > 2:
             g.key("r")
             self.last_r = time.time()
-        far = r is not None and math.hypot(r["x"] - s["me"]["x"], r["y"] - s["me"]["y"]) > 250
+        far = (
+            r is not None
+            and math.hypot(r["x"] - s["me"]["x"], r["y"] - s["me"]["y"]) > 250
+        )
         g.hold({"e", "Tab"} | ({"Up"} if far else set()))
 
 
 class Pilot:
     """Hand-written: turn to where the rival will be, fire only when the beam can hit, keep a short distance."""
 
-    P = {"lead_s": 0.15, "range": 290.0, "near": 140.0, "far": 210.0, "turn_tol": 3.0, "thrust_cone": 40.0}
+    P = {
+        "lead_s": 0.15,
+        "range": 290.0,
+        "near": 140.0,
+        "far": 210.0,
+        "turn_tol": 3.0,
+        "thrust_cone": 40.0,
+    }
 
     def act(self, g, s):
         me, r, P = s["me"], rival_of(s), self.P
@@ -204,7 +234,10 @@ class Pilot:
             g.hold(set())
             return
         lead = P["lead_s"] * 60
-        tx, ty = r["x"] + (r["vx"] - me["vx"]) * lead, r["y"] + (r["vy"] - me["vy"]) * lead
+        tx, ty = (
+            r["x"] + (r["vx"] - me["vx"]) * lead,
+            r["y"] + (r["vy"] - me["vy"]) * lead,
+        )
         d = math.hypot(r["x"] - me["x"], r["y"] - me["y"])
         turn = bearing(me, tx, ty)
         keys = set()
@@ -212,10 +245,17 @@ class Pilot:
             keys.add("Right")
         elif turn < -P["turn_tol"]:
             keys.add("Left")
-        if d < P["range"] and abs(turn) < max(4.0, math.degrees(math.atan2(18, max(d, 1)))):
+        if d < P["range"] and abs(turn) < max(
+            4.0, math.degrees(math.atan2(18, max(d, 1)))
+        ):
             keys.add("Tab")
-        closing = ((r["x"] - me["x"]) * (me["vx"] - r["vx"]) + (r["y"] - me["y"]) * (me["vy"] - r["vy"])) / max(d, 1)
-        if abs(turn) < P["thrust_cone"] and (d > P["far"] or (d > P["near"] and closing < 1.0)):
+        closing = (
+            (r["x"] - me["x"]) * (me["vx"] - r["vx"])
+            + (r["y"] - me["y"]) * (me["vy"] - r["vy"])
+        ) / max(d, 1)
+        if abs(turn) < P["thrust_cone"] and (
+            d > P["far"] or (d > P["near"] and closing < 1.0)
+        ):
             keys.add("Up")
         g.hold(keys)
 
@@ -224,7 +264,14 @@ PLAYERS = {"pilot": Pilot, "assist": Assist, "idle": Idle}
 
 
 def duel(player: str, system: str, planet: str, rival: str, display: str) -> dict:
-    row = {"player": player, "system": system, "planet": planet, "rival": rival, "result": None, "error": None}
+    row = {
+        "player": player,
+        "system": system,
+        "planet": planet,
+        "rival": rival,
+        "result": None,
+        "error": None,
+    }
     g = Game(display)
     try:
         g.start(system, planet, rival)
@@ -263,11 +310,19 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--player", choices=list(PLAYERS), required=True)
     ap.add_argument("--rival", default="Sparrow")
-    ap.add_argument("--systems", default="3", help="a number (first N practice systems from --skip) or a comma list")
+    ap.add_argument(
+        "--systems",
+        default="3",
+        help="a number (first N practice systems from --skip) or a comma list",
+    )
     ap.add_argument("--skip", type=int, default=0)
     ap.add_argument("--display", default=":93")
     ap.add_argument("--out", required=True)
-    ap.add_argument("--final", action="store_true", help="the one final: frozen pilot, final rivals and systems")
+    ap.add_argument(
+        "--final",
+        action="store_true",
+        help="the one final: frozen pilot, final rivals and systems",
+    )
     a = ap.parse_args()
     allsys = dict(systems())
     if a.final:
@@ -276,7 +331,11 @@ def main() -> None:
         if a.rival in FINAL_RIVALS:
             raise SystemExit("that rival is kept for the final")
         prac = [s for s in allsys if not is_final_system(s)]
-        names = prac[a.skip : a.skip + int(a.systems)] if a.systems.isdigit() else a.systems.split(",")
+        names = (
+            prac[a.skip : a.skip + int(a.systems)]
+            if a.systems.isdigit()
+            else a.systems.split(",")
+        )
         if any(is_final_system(n) for n in names):
             raise SystemExit("those systems are kept for the final")
         jobs = [(n, allsys[n], a.rival) for n in names]
