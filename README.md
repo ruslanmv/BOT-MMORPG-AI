@@ -562,7 +562,7 @@ weights = [4.5, 0.1, 0.1, 0.1, 1.8, 1.8, 0.5, 0.5, 0.2, ...]
 
 **🎮 New: teach your AI to play.** Pick **To play the game**. You play, your AI copies you, then it plays for you.
 
-<p align="center"><img src="docs/images/teach-goal-question.png" alt="What should your AI learn? To see the game, or to play the game" width="620"></p>
+<p align="center"><img src="docs/images/teach-goal-question.png" alt="What should your AI learn? To see the game, to play it, or to read the missions" width="620"></p>
 
 1. 🙋 **Play your game** for a few minutes. Your keys and mouse are recorded (MMORPG keys too: skills 1–5, Tab, E).
 2. 🧠 **Approve the plan.** Your AI trains on your PC.
