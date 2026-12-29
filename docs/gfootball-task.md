@@ -110,5 +110,5 @@ team; sliding tackles give away free kicks. v7's dribble fix did not help, so v6
 | v6, danger 0.0, shot_d 0.36 | 81-104 | — | 18-6-0 (55:15) |
 | v7, danger 0.4, shot_d 0.36 | 81-104 | — | 19-2-3 (52:14) |
 
-Chosen: **v6 with danger 0.8, shot_d 0.36, shot_y 0.25, pass_bias -0.5** (best on both levels), saved in
-`devtools/gfootball/params_v6.json`.
+Chosen: **v6 with danger 0.8, shot_d 0.36, shot_y 0.25, pass_bias -0.5** (best on both levels), written into `P` in
+`devtools/gfootball/agent_v6.py`.

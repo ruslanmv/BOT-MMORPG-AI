@@ -10,9 +10,7 @@ All numbers are in P. The tuner (tune_v6.py) changes them on practice seeds only
 
 from __future__ import annotations
 
-import json
 import math
-from pathlib import Path
 
 from agent import (
     BOTTOM,
@@ -33,14 +31,14 @@ from agent import (
 )
 
 P = {
-    "shot_d": 0.27,  # shoot when this close to the goal
-    "shot_y": 0.20,  # and not further out than this
+    "shot_d": 0.36,  # shoot when this close to the goal
+    "shot_y": 0.25,  # and not further out than this
     "run_speed": 0.0085,  # our speed with the ball, per step
     "opp_speed": 0.0085,
     "reach": 0.025,  # an opponent this near can take the ball
-    "danger": 3.0,  # how much a blocked direction costs
+    "danger": 0.8,  # how much a blocked direction costs
     "goal_y": 0.35,  # how strongly we drift to the middle
-    "pass_bias": -0.10,  # below 0: prefer running
+    "pass_bias": -0.5,  # below 0: prefer running
     "pass_free": 1.0,
     "pass_lane": 2.0,
     "pass_forward": 0.6,
@@ -52,9 +50,6 @@ P = {
     "slide_d": 0.0,  # slide when this near (0 = never)
     "clear_x": -0.75,  # pressed behind this line: long high ball
 }
-_F = Path(__file__).with_name("params_v6.json")
-if _F.exists():
-    P.update(json.loads(_F.read_text()))
 
 UNIT = {d: (math.cos(math.radians(45 * i)), math.sin(math.radians(45 * i))) for i, d in enumerate(DIRS)}
 PASSES = (SHORT_PASS, LONG_PASS, HIGH_PASS)
