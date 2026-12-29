@@ -72,3 +72,21 @@ The final network comes from stage 2.
 
 **Choice of the final network (written before running it):** DAgger round 3 or round 4, whichever has the larger total
 goal difference over medium + hard on validation rounds A and B together (80 matches each). Tie: round 3 (fewer data).
+
+**Validation rounds, medium + hard goal difference (80 matches each network):**
+
+| Network | Round A (3001-3020) | Round B (3021-3040) | Total |
+|---|---|---|---|
+| DAgger round 3 | medium 14-1-5 (44:23), hard 6-4-10 (25:29): +17 | medium 14-2-4 (33:16), hard 7-5-8 (33:28): +22 | +39 |
+| DAgger round 4 | medium 16-3-1 (47:10), hard 7-6-7 (16:17): +36 | medium 13-3-4 (36:20), hard 8-8-4 (16:13): +19 | **+55** |
+
+Chosen by the rule above: **DAgger round 4**.
+
+## Freeze (2026-12-29, before the final)
+
+- network `stage2-dagger4.pt` sha256 `2455bbca6bf00df9439831df8e45f0c5cb92422171059aeb54d7eac71985b285` (backed up privately)
+- player code `devtools/gfootball/neural.py` sha256 `f676d8b2b340f8b9b45ed60ad6cceff2b36919270a0ef0d991e6fc860eca36da`
+- teacher v6 `devtools/gfootball/agent_v6.py` sha256 `69dda4785b9fa9a9fbd73c43467282affdc2dfbd4fd14e3689456bd77d2135f8` (unchanged since its own final)
+
+Final, once: `neural.py final --net stage2-dagger4.pt --sha256 <above>` and v6 with `duel.py --agent agent_v6`, seeds
+7001-7020, easy, medium and hard.
