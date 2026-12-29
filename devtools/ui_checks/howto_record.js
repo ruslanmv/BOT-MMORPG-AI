@@ -47,6 +47,7 @@ const { chromium } = require('playwright'); const path = require('path'); const 
     await page.waitForSelector('text=Approve and train', { timeout: 30000 });
     await show('the_plan', now4(), 4000);
     await click('approve_click', page.locator('button', { hasText: 'Approve and train' }).first());
+    await page.evaluate(() => { document.getElementById('film-pointer').style.transform = 'translate(1180px,640px)'; }); // not on the score
     note('training', 'wait_start'); let seen = false;
     for (let i = 0; i < 1500; i++) {
       if (!seen && await page.locator('text=/Training: [1-9]/').count()) { seen = true; await show('training_progress', now4(), 4000); }
