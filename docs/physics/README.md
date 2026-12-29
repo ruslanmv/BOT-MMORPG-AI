@@ -15,7 +15,8 @@ the app does not have it yet. This folder is the common memory of all sessions: 
 | Built-in laws save examples when places and speeds are **known** (football) | fairly sure |
 | Physics together with a map and a safety check beats copying keys in made-up worlds | passed, just at the limit |
 | The eyes are the weak point: with perfect eyes our walker arrives almost always | fairly sure, made-up worlds |
-| Asking the eyes for metres or seconds makes them learn from fewer pictures | **not shown**; first test on Genshin pictures unclear, test in Luanti running |
+| Asking the eyes for metres or seconds makes them learn from fewer pictures | **no**: no gain in Luanti (48 exam worlds), unclear on Genshin pictures |
+| One pair of eyes can serve two experts (walls, edges) in half the time | passed in Luanti practice; adding an expert later: not passed |
 | Planning ahead in a saved copy of the game makes a player much stronger | sure for one game and one level; slow: about 14 minutes of one core for a 5 minute match |
 | It works in a real, large game | **not shown** |
 
@@ -42,7 +43,7 @@ Fill in the file and put it into your own pull request. Core AI rebuilds `HISTOR
 - Text without results (plans, ideas) does not belong here; the plan is in [PROGRESS.md](../PROGRESS.md).
 
 ## Next questions
-1. Do eyes that say metres need fewer pictures in Luanti? (running)
+1. Do eyes that also learn the height of the ground see edges better? (running)
 2. Does she arrive more often in Luanti with her own eyes, map and checker?
 3. Which part gives most: map, checker or metres?
 4. The body test as one program for any game, first in Luanti, then in Veloren.
