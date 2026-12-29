@@ -91,7 +91,18 @@ in 12. The fault was not in the eyes but between seeing and walking: she cut cor
 
 With eyes that err like hers (72 % found, 7 % false alarms) this repair alone gave little: 29 instead of 27 of 61 worlds, 18 without eyes.
 Then what counts is *how sure* the eyes are, and that a missed edge costs the run but a false alarm only seconds. First look, 24 worlds: 12
-arrivals when she obeys yes or no, 15 when she adds up the certainty and is careful. Too few to call it better; 160 new worlds decide.
+arrivals when she obeys yes or no, 15 when she adds up the certainty and is careful. Too few to call it better, so the version was frozen and played in
+160 new worlds (seeds 500-659, `open-world-results/eyes-practice-500-659.jsonl`):
+
+| Eyes that err like hers | Arrived of 160 | Fell |
+|---|---|---|
+| no eyes | 51 | 109 |
+| obeys each look (before) | 57 | 103 |
+| repaired, adds up yes and no | 65 | 79 |
+| **repaired, adds up how sure the eyes are, careful** | **111** | **48** |
+
+In 62 worlds only the new version arrived, in 8 only the old one: not luck. **Limits:** made-up worlds, more holes than Luanti, and the
+certainty of the eyes is drawn from a clean bell curve. Real eyes can be sure and wrong. The practice places in the game decide.
 
 ## Where the mathematics gives no promise
 Other thinking players (`w` works against her), rules she does not know, goals she cannot recognise in the picture, and a new game without any
