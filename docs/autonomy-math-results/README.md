@@ -17,3 +17,14 @@ A pilot on seeds 601, 621-623 and 700 only checked the script; it does not count
    everywhere, 5 random draws per size (50 to 3,000 examples). Four players: `all` learns the place itself; `rest` learns only what is left after a fixed law (speed
    goes on, slowed by one friction number fitted on the training examples); `mirror` = `all` plus every example mirrored across the pitch; `rest+mirror` = both.
    `law` = the fixed law alone. Counted: mean error in metres. Question: how many examples does `all` need to be as good as `rest` with 200?
+
+## Results in short (2026-12-29)
+
+| # | Result |
+|---|---|
+| 1 | Exactly deterministic: 65 of 65 goals again at the same step, 0 m off |
+| 2 | Not clear: 31 of 65 goals kept when looking, 27 with blind replay. Ball off by 0.4 m after 1 s, 3.7 m after 3 s, 6.2 m after 5 s (median) |
+| 3 | Better: 70:0 goals against 18:3 without planning (8 of 8 seeds, p = 0.004); knowing the dice 117:0 |
+| 4 | Yes: law + rest with 50 examples 4.1 m off, learning everything with 3,000 4.8 m, so more than 15 times the examples would be needed to match `rest` with 200 |
+
+Only summaries are kept here. The rows of question 2 can be made again with `football_lab.py nudge --level easy --seeds 641-656`.

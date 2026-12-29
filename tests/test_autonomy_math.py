@@ -5,7 +5,9 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location("read_results", ROOT / "devtools/autonomy_math/read_results.py")
+spec = importlib.util.spec_from_file_location(
+    "read_results", ROOT / "devtools/autonomy_math/read_results.py"
+)
 rr = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(rr)
 
