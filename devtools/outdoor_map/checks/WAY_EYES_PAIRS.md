@@ -41,3 +41,13 @@ Played in the land with climbing (`rocky/climb_land.py`; the first try in `eyes_
 at a time. The guard goes in when, on 1941-2000,
 1. with the bad eyes and the guard she has at most as many recoveries as without eyes and at least 95 % of the new squares (a bad place does no harm);
 2. with the good eyes the guard keeps at least 80 % of the saved recoveries and at least 97 % of the new squares.
+
+Practice, lands 1901-1924: the first two ideas failed, both judged by how much is called closed.
+| recoveries / new squares a minute | good eyes | bad eyes |
+|---|---|---|
+| no eyes | 1.37 / 15.5 | |
+| listens always | **0.20** / 16.4 | 0.86 / 12.8 |
+| not where over 35 % is closed, nor when all three are | 0.77 / 16.6 | 1.44 / 15.4 |
+| only when besides nothing new for 6, 10, 15 s | 0.60, 0.60, 0.37 / 16.3-16.4 | 1.11, 1.05, 0.97 / 12.7-13.5 |
+
+In rocky land much closed is often true. Third idea, another kind: **where she has walked is free**, so her own trail examines the eyes (`eyes_guard.py`). The rule and the test lands stay the same.

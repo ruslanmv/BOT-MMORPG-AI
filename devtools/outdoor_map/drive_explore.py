@@ -737,6 +737,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     loc.keys, loc.pos = [(fresh, pos.copy())], pos.copy()
                     restarts, misses, sure_at = restarts + 1, 0, now
                     seen_ways.clear()  # places of the old map
+                    if heed:
+                        heed.forget()
                     way = None
                     continue
                 if misses >= 3 + forward or (misses == 2 and steps_back >= 3 and not forward):  # fmt: skip
@@ -812,7 +814,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
             wet = way is not None and ex.look_ahead(crop, way)[1] > 0.2
             said = eyes.advice(full) if eyes and trust_eyes and way is not None else None
             if heed:
-                said = heed.hear(said, now, news)
+                heed.walked(pos)
+                said = heed.hear(said, pos, cam_now(read, compass))
             for s_, v in said['ways'].items() if said else ():
                 seen_ways.append((pos.copy(), (cam_now(read, compass) + s_) % 360, bool(v['says_closed'])))
             warned = bool(said) and any(v['says_closed'] and abs((cam_now(read, compass) + s_ - way + 180) % 360 - 180) <= 23 for s_, v in said['ways'].items())
@@ -1032,14 +1035,16 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 doubt, says = [], eyes.advice(full) if eyes else None
                 if says is not None:
                     opinions["asked"] += 1
+                    opinions["closed"] += sum(bool(v["says_closed"]) for v in says["ways"].values())
+                    if heed and trust_eyes:  # her own trail is free, whatever they say
+                        says = heed.hear(says, pos, cam, learn=False) or {"ways": {}}
                     # it judges the way the camera looks and 45 degrees to either side, nothing behind
                     doubt = [
                         round((cam + side) / 45) * 45 % 360
                         for side, v in says["ways"].items()
                         if v["says_closed"]
                     ]
-                    opinions["closed"] += len(doubt)
-                    if not trust_eyes or (heed and heed.quiet):
+                    if not trust_eyes:
                         doubt = []
                     opinions["used"] += len(doubt)
                 doubt = sorted(set(doubt) | {w for w in ex.WAYS if remembered(seen_ways, pos, w)}) if trust_eyes and not (heed and heed.quiet) else doubt
@@ -1222,6 +1227,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
             "only_watching": not trust_eyes,
             "stopped_listening": heed.times if heed else None,
             "did_not_count": heed.muted if heed else None,
+            "walked_ways_called_closed": heed.caught if heed else None,
             "closed_share": round(
                 opinions["closed"] / max(1, 3 * opinions["asked"]), 2
             ),  # of the 3 ways in each picture  # fmt: skip

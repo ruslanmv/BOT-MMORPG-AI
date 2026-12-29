@@ -174,8 +174,6 @@ CHANGES: dict = {
     "today": (),
     # she listens to the eyes everywhere, also where they call everything closed (outdoor_map/eyes_guard.py switched off)
     "noguard": (("getattr(a, \"eyes_guard\", True)", "False"),),
-    "stale6": (("    heed = eyes_guard.Guard()", "    eyes_guard.STALE_S = 6.0\n    heed = eyes_guard.Guard()"),),
-    "stale15": (("    heed = eyes_guard.Guard()", "    eyes_guard.STALE_S = 15.0\n    heed = eyes_guard.Guard()"),),
     # after every rock: look round before walking on
     "look": (
         ("def run(a, cal, send, stream", LOOK_ROUND),

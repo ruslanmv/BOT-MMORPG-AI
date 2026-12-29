@@ -541,22 +541,30 @@ def test_the_way_eyes_may_steer_when_real_walks_say_they_are_right(tmp_path):
     assert not de.eyes_approved(w, tmp_path)
 
 
-def test_the_way_eyes_lose_their_say_only_when_she_gets_nowhere():
+def test_her_own_trail_catches_way_eyes_that_are_wrong():
     import eyes_guard
 
     def says(*shut):
         return {"ways": {s: {"says_closed": s in shut} for s in (-45, 0, 45)}}
 
     g = eyes_guard.Guard()
-    assert g.hear(None, 0.0, []) is None
-    for t in range(40):  # rocky land, and she still finds new ground: they are right
-        assert g.hear(says(0, 45), t, list(range(t + 1)))
-    assert not g.hear(says(0, 45), 60.0, [39.0]) and g.times == 1  # 21 seconds of nothing new
-    assert not g.hear(says(0, 45), 61.0, [39.0, 60.5])
-    assert g.hear(says(0, 45), 62.0, [39.0, 60.5, 61.5])  # new ground again
-    for t in range(20):  # little is closed: they count, new ground or not
-        assert g.hear(says(), 100 + t, []) or t < 15
-    assert g.hear(says(0), 130.0, []) and not g.quiet
+    for x in range(60):  # she walks east
+        g.walked((float(x), 0.0))
+    # looking back west: that way is free, and a rock beside it still counts
+    assert g.hear(None, (59.0, 0.0), 270) is None
+    got = g.hear(says(0, 45), (59.0, 0.0), 270)["ways"]
+    assert not got[0]["says_closed"] and got[45]["says_closed"]
+    for _ in range(20):  # the same place again and again is one mistake, not twenty
+        g.hear(says(0), (59.0, 0.0), 270)
+    assert not g.quiet and g.caught == 1
+    for x in (50.0, 42.0, 34.0):  # wrong at four places: nothing they say counts
+        g.hear(says(0), (x, 0.0), 270)
+    assert g.quiet and g.times == 1 and g.hear(says(0), (20.0, 30.0), 0) is None
+    for x in range(50, 8, -3):  # right about her trail again
+        g.hear(says(), (float(x), 0.0), 270)
+    assert not g.quiet and g.hear(says(0), (20.0, 30.0), 0)["ways"][0]["says_closed"]
+    g.walked((500.0, 500.0))  # a teleport
+    assert len(g.trail) == 1 and not g.known
 
 
 @pytest.mark.parametrize("checked", [False, True])
