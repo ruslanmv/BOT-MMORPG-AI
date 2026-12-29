@@ -480,7 +480,7 @@ Made-up lands with seven long walls of rock, four minutes each. About 4 of 10 hi
 
 ## Football played by a neural network (2026-12-29, `docs/gfootball-neural-task.md`)
 
-- PASS: an MLP on the game's 115 numbers + held keys, copied from the hand-written v6 and improved with 3 DAgger rounds,
+- PASS: an MLP on the game's 115 numbers + held keys, copied from the hand-written v6 and improved with 4 DAgger rounds,
   won 19/20 vs easy and +33 vs medium on new seeds, about as good as v6 (+44 vs +47 on medium + hard). Not better.
 - The plain copy (85 % of steps agree with v6) played clearly worse than v6 (medium 3-3-14 while collecting). DAgger was
   what made it work: each round the network plays, the teacher labels its own mistakes.
