@@ -102,6 +102,8 @@ themselves on their own PC with the same pipeline.
 (wins and fails, built from evidence): `devtools/benchmarks/build.py` -> `docs/benchmarks/results.json` ->
 `docs/benchmarks.html`; rebuild it after every final test.
 
+**Physics research for autonomous play (all sessions):** read `docs/physics/README.md` before work on it, and log every result there, also failures: `python devtools/physics/log.py new ...`, then `build`.
+
 **Start here in a new session:** `docs/PROGRESS.md` (who does what, goals, state now), then `docs/lessons-learned.md` (what worked, what failed, the honest-test process; add to it whenever you learn something), then `docs/claude-session-handoff.md` (rebuild the sandbox,
 gotchas, what works and what failed). To add a free game: `docs/adding-a-free-game.md`. First-person games: `docs/first-person-ai-kit.md` (reusable eyes, mouse, test runner; `devtools/first_person_kit/new_game.py`). Saved scripts: `devtools/ui_checks/` (Playwright
 UI checks and screenshots), `devtools/sim_games/batch/` (recording batches, AI-label
