@@ -491,4 +491,8 @@ Made-up lands with seven long walls of rock, four minutes each. About 4 of 10 hi
   but a network copying its key presses (lessons + 2 DAgger rounds) was not better than version 1 on two validation
   rounds (+34 vs +42; better on medium, worse on hard). Agreement with the teacher fell as data grew: labels that
   depend on hidden dice are hard to copy. Ten-match checks pointed the wrong way twice: decide on the 40-match rounds.
+- Tactic chooser (2026-12-29, `docs/gfootball-tactic-chooser-task.md`): the planner's choice of v6 setting stays good
+  with new dice (+0.24 per moment, so it reads the situation, not luck), but a network on the game's 125 numbers could
+  not predict it from 1,140 labelled moments (+0.009 at best on held-out matches). A cheap check before training (value
+  with held-out dice) told us the signal is real; a held-out-match check told us it is not learnable this way.
 

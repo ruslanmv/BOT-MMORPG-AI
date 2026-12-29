@@ -39,3 +39,15 @@ the best setting keeps +0.24 ± 0.045 of value with dice it never saw; no fixed 
 - **Trial after 8 matches (764 moments):** held-out by whole matches (2 matches, 194 moments), the network's choice
   is worse than plain v6 at every margin (two training seeds: -0.08 to 0.00; best possible with perfect knowledge of the
   8-dice values: +0.35). Too little data for a small, noisy signal; collection continues to 24 matches before deciding.
+- **All collected data (12 matches, 1,140 moments; 12 more matches ran past their time limit while the CPU was shared
+  and gave nothing):** 4 folds, 3 whole matches held out each. Mean gain per moment of the network's choice over plain
+  v6: margin 0: -0.022, 0.1: -0.013, 0.2: +0.009, 0.3: -0.003. The look-ahead itself finds +0.24 at the same kind of
+  moments.
+
+## Decision (2026-12-29): stopped before validation and final
+
+The network cannot tell from the game's 125 numbers which setting will be better; its choices are worth about as much
+as plain v6. It cannot beat v6 on the validation rounds, so by the rule above it stops here; the final seeds 8101-8120
+stay unused. What the planner knows that the network does not is the exact future of a copy of the game (where every
+player will run in the next seconds). Learning that would need much more data or a model that predicts the next
+seconds (see the Studio's physics notes); it is not a quick win on this CPU.
