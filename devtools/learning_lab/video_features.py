@@ -35,6 +35,24 @@ def lines(f: Path) -> list:
     )
 
 
+def between(notes: list, t: float):
+    """Camera (unwrapped) and place interpolated between the two notes around ``t``. The notes come about once a second and the
+    pictures twice: taking the nearest note turned a smooth 10 degree-per-half-second turn into 0, 20, 0, 20 (ChatGPT's review,
+    2026-12-29). None outside the notes."""
+    ts = np.array([r["t"] for r in notes], float)
+    if t < ts[0] or t > ts[-1]:
+        return None
+    j = int(np.searchsorted(ts, t))
+    i = max(0, j - 1)
+    j = min(j, len(ts) - 1)
+    w = 0.0 if ts[j] == ts[i] else (t - ts[i]) / (ts[j] - ts[i])
+    ci, cj = notes[i]["camera"], notes[j]["camera"]
+    d = (cj - ci + 180) % 360 - 180
+    cam = (ci + w * d) % 360
+    ai, aj = np.array(notes[i]["at"], float), np.array(notes[j]["at"], float)
+    return round(float(cam), 1), [round(float(v), 2) for v in ai + w * (aj - ai)]
+
+
 def labels(notes: list, incidents: list, t: float) -> dict | None:
     ts = np.array([r["t"] for r in notes], float)
     k = int(np.abs(ts - t).argmin())
@@ -48,6 +66,11 @@ def labels(notes: list, incidents: list, t: float) -> dict | None:
             for x in ("keys", "way", "camera", "at", "health", "walking_hud", "road")
         },
     }
+    b = between(notes, t)
+    if (
+        b is not None
+    ):  # keys and health stay the nearest note's; camera and place move smoothly
+        out["camera"], out["at"] = b
     later = [n for n in notes if t < n["t"] <= t + 2.0 and n.get("at") and r.get("at")]
     out["moved_2s"] = (
         round(float(np.hypot(*(np.array(later[-1]["at"]) - np.array(r["at"])))), 2)
@@ -62,6 +85,25 @@ def labels(notes: list, incidents: list, t: float) -> dict | None:
         else None
     )
     return out
+
+
+def relabel(run: Path, dest: Path) -> dict:
+    """New labels.jsonl for pictures already extracted (their names are the run's seconds): no video is read again."""
+    notes = [
+        r
+        for r in lines(run / "steps.jsonl")
+        if r.get("camera") is not None and r.get("at")
+    ]
+    incidents = lines(run / "not_walking.jsonl")
+    rows = []
+    for f in sorted((dest / "frames").glob("*.jpg")):
+        lab = labels(notes, incidents, float(f.stem))
+        if lab is not None:
+            rows.append({"frame": f"frames/{f.name}", **lab})
+    (dest / "labels.jsonl").write_text(
+        "".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8"
+    )
+    return {"run": run.name, "frames": len(rows)}
 
 
 def one(run: Path, video: Path, read, out: Path, every: float, width: int) -> dict:
@@ -113,7 +155,16 @@ def main(argv=None) -> int:
     ap.add_argument("--every", type=float, default=0.5)
     ap.add_argument("--width", type=int, default=448)
     ap.add_argument("--most", type=int, default=0)
+    ap.add_argument(
+        "--relabel",
+        action="store_true",
+        help="only new labels for pictures already extracted (no video)",
+    )
     a = ap.parse_args(argv)
+    if a.relabel:
+        for d in sorted(x for x in a.out.iterdir() if (x / "frames").exists()):
+            print(json.dumps(relabel(a.runs / d.name, d)), flush=True)
+        return 0
     read = la.camera(a.calibration)
     films = sorted(p for p in a.videos.rglob("*") if p.suffix.lower() in la.VIDEO)
     a.out.mkdir(parents=True, exist_ok=True)
