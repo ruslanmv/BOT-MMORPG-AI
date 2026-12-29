@@ -36,6 +36,29 @@ pub fn fps() -> u32 { if get().is_some_and(|p| p.show) { 60 } else { 30 } }
 
 const SIZE: (u32, u32) = (160, 90);
 
+// Explicit recording mode only. x varies fastest, then y, then z (up).
+// A partial-height sprite is ambiguous for a voxel walker. Never call it air.
+fn ground_sample(client: &Client, pos: Vec3<f32>) -> String {
+    let terrain = client.state().terrain();
+    let centre = pos.map(|v| v.floor() as i32);
+    let mut sample = String::with_capacity(33 * 33 * 33);
+    for z in -16..=16 {
+        for y in -16..=16 {
+            for x in -16..=16 {
+                let p = centre + Vec3::new(x, y, z);
+                sample.push(match terrain.get(p) {
+                    Err(_) => '?',
+                    Ok(b) if b.kind().is_liquid() => '~',
+                    Ok(b) if b.kind().is_filled() => '#',
+                    Ok(b) if b.is_solid() => '?',
+                    Ok(_) => '.',
+                });
+            }
+        }
+    }
+    sample
+}
+
 #[derive(Deserialize, Default)]
 #[serde(default)]
 struct Cmd {
@@ -73,6 +96,7 @@ struct State {
 pub struct Pilot {
     pub server: String,
     pub name: String,
+    ground: bool,
     pub show: bool, // VELOREN_PILOT_SHOW: the window can be seen, for a video
     state: Mutex<State>,
 }
@@ -104,6 +128,7 @@ pub fn get() -> Option<&'static Pilot> {
             Some(Pilot {
                 server,
                 name: std::env::var("VELOREN_PILOT_NAME").unwrap_or_else(|_| "pilot".into()),
+                ground: std::env::var_os("VELOREN_PILOT_GROUND").is_some(),
                 show: std::env::var_os("VELOREN_PILOT_SHOW").is_some(),
                 state: Mutex::default(),
             })
@@ -209,15 +234,19 @@ impl Pilot {
         }
         let fwd = cam.forward_xy();
         let vel = client.current::<comp::Vel>().map_or(Vec3::zero(), |v| v.0);
-        let meta = serde_json::json!({
+        let size = if self.ground { (448, 256) } else { SIZE };
+        let mut meta = serde_json::json!({
             "t": "frame", "tick": s.tick, "pos": [pos.x, pos.y, pos.z], "fwd": [fwd.x, fwd.y], "vel": [vel.x, vel.y, vel.z],
             "pitch": cam.get_orientation().y, "dead": client.current::<comp::Health>().is_some_and(|h| h.is_dead),
-            "teacher": teacher, "keys": s.keys, "bytes": SIZE.0 * SIZE.1 * 3,
+            "teacher": teacher, "keys": s.keys, "bytes": size.0 * size.1 * 3,
         });
+        if self.ground {
+            meta["ground"] = serde_json::Value::String(ground_sample(client, pos));
+        }
         let token = Token::new();
         window.renderer_mut().create_screenshot(move |img| {
             if let Ok(img) = img {
-                let small = image::imageops::resize(&img, SIZE.0, SIZE.1, image::imageops::FilterType::Triangle);
+                let small = image::imageops::resize(&img, size.0, size.1, image::imageops::FilterType::Triangle);
                 let mut o = std::io::stdout().lock();
                 let _ = writeln!(o, "{meta}").and_then(|_| o.write_all(small.as_raw())).and_then(|_| o.flush());
             }

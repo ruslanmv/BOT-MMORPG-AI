@@ -45,6 +45,7 @@ class Frame:
     speed: float
     dead: bool
     tick: int
+    ground: str | None = None
 
 
 def read_frame(stream) -> Frame | None:
@@ -63,9 +64,10 @@ def read_frame(stream) -> Frame | None:
         raw = stream.read(m["bytes"])
         if len(raw) < m["bytes"]:
             return None
-        pic = np.frombuffer(raw, np.uint8).reshape(90, 160, 3)
+        shape = (256, 448, 3) if "ground" in m else (90, 160, 3)
+        pic = np.frombuffer(raw, np.uint8).reshape(shape)
         return Frame(pic, tuple(m["pos"]), heading(*m["fwd"]), tuple(m["teacher"]) if m["teacher"] else None,
-                     math.hypot(*m["vel"][:2]), bool(m["dead"]), int(m["tick"]))  # fmt: skip
+                     math.hypot(*m["vel"][:2]), bool(m["dead"]), int(m["tick"]), m.get("ground"))  # fmt: skip
     return None
 
 
@@ -77,6 +79,7 @@ class Window:
         home: Path,
         log: Path | None = None,
         show: bool = False,
+        ground: bool = False,
     ):
         home = Path(home)
         home.mkdir(parents=True, exist_ok=True)
@@ -86,6 +89,9 @@ class Window:
             cfg.write_text("(audio: (output: Off), show_disclaimer: false)\n", encoding="utf-8")  # fmt: skip
         env = dict(os.environ, VELOREN_PILOT=f"127.0.0.1:{int(port)}", VELOREN_PILOT_NAME=name, RUST_LOG="warn",
                    VELOREN_ASSETS=str(GAME / "assets"), VELOREN_USERDATA=str(home))  # fmt: skip
+        env.pop("VELOREN_PILOT_GROUND", None)
+        if ground:
+            env["VELOREN_PILOT_GROUND"] = "1"
         if show:
             env["VELOREN_PILOT_SHOW"] = "1"
         self.err = open(log, "wb") if log else subprocess.DEVNULL

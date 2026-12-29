@@ -102,9 +102,8 @@ class Server:
             encoding="utf-8",
         )
         t0 = time.time()
-        self.proc, _, self.lines = start_server(
-            str(GAME / "veloren-server-cli.exe"), self.home
-        )
+        exe = "veloren-server-cli.exe" if os.name == "nt" else "veloren-server-cli"
+        self.proc, _, self.lines = start_server(str(GAME / exe), self.home)
         self.start_s = round(time.time() - t0, 1)
 
     def close(self) -> None:
