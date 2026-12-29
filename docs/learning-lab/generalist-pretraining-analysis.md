@@ -34,3 +34,14 @@ PC: download, conversion, GPU training, offline numbers. BOT session: Luanti wor
 - Downloading the BASALT subset (about 5 GB) from OpenAI's server onto the PC (E: has ~13 GB free, H: or F: when plugged in).
 - Use is research and personal: the recordings' pictures belong to Minecraft's makers; no model trained on them is published without
   checking the licences again.
+
+## First result (2026-12-29, basalt_walk.py, GPU)
+55 FindCave recordings (2.05 GB, H: only had room for that), 37,677 pictures at 10 a second, 8 epochs, the 160x90 Veloren walking network.
+Players hold W 86 % of the time. On the unseen recordings: turn error 0.158 against 0.128 for never turning = NOT better; direction of big
+turns right 0.558 (chance 0.5).
+
+Reading: copying a human's camera turn from two small pictures half a second apart is too hard for this small network with this little
+data; humans also look around a lot without walking that way. Before the Luanti comparison is worth running, one of these should change:
+more data (F: needed), larger pictures, a longer history, or a target the picture can tell better (keep walking vs stuck, the way the
+player actually goes over the next seconds instead of the camera). The proven route is OpenAI's own VPT foundation model (trained on
+70,000 hours): use it as the starting network instead of our tiny one. Nothing is sent to the Luanti test yet.
