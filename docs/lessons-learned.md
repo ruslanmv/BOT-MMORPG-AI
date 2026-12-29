@@ -487,4 +487,8 @@ Made-up lands with seven long walls of rock, four minutes each. About 4 of 10 hi
 - PPO from the copy, on CPU, 30 iterations of 4-8 matches: worse or no gain twice. Small batches of full matches are too
   noisy for this game; a learned player that beats v6 needs much more practice (GPU or many hours) or self-play.
 - Judge stages on validation seeds of their own; 10 matches per level swing by 10+ goals.
+- Planner as teacher (2026-12-29, `docs/gfootball-planner-net-task.md`): v6 + planner won 20/20 practice matches 146:1,
+  but a network copying its key presses (lessons + 2 DAgger rounds) was not better than version 1 on two validation
+  rounds (+34 vs +42; better on medium, worse on hard). Agreement with the teacher fell as data grew: labels that
+  depend on hidden dice are hard to copy. Ten-match checks pointed the wrong way twice: decide on the 40-match rounds.
 

@@ -344,6 +344,12 @@
    "game_id": "google-research-football",
    "event": "done",
    "text": "Neural network player passed its final: 19/20 vs easy, +33 goals vs medium"
+  },
+  {
+   "time": "2026-12-29T17:22Z",
+   "game_id": "google-research-football",
+   "event": "done",
+   "text": "Planner-taught network stopped before its final: not better than version 1 on two validation rounds"
   }
  ]
 }

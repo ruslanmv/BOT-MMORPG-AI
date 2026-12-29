@@ -56,3 +56,26 @@ version 1 on the same matches 6-2-2 (19:9) / 3-2-5 (11:14), total +7. Copying th
 
 While labelled, the p1 network played medium 4 won of 8 (9:5), hard 2 of 8 (4:15). Check on 20100-20109: p2 medium
 5-3-2 (12:7), hard 4-3-3 (9:9), total +5 (version 1: +7; p1: -7).
+| p3 DAgger round 2 | + 16 matches the p2 network played, the planner labelled (seeds 20020-20027) | 75.7 % |
+
+While labelled, the p2 network played medium 2 won of 8 (9:9), hard 0 of 8 (5:12). Check on 20100-20109: p3 medium
+5-3-2 (16:5), hard 2-4-4 (9:14), total +6 (version 1: +7).
+
+**Validation rounds (medium / hard; goal difference):**
+
+| Network | Round A (3101-3120) | Round B (3121-3140) | Total |
+|---|---|---|---|
+| p3 (planner-taught) | 15-3-2 (38:8) / 7-4-9 (18:19): +29 | 11-8-1 (30:16) / 5-6-9 (15:24): +5 | +34 |
+| version 1 (copy of v6) | 6-8-6 (19:19) / 12-3-5 (25:14): +11 | 13-3-4 (36:16) / 12-2-6 (29:18): +31 | **+42** |
+
+## Decision (2026-12-29): stopped before any final
+
+Not better than version 1 on two validation rounds (+34 vs +42): stronger on medium in both rounds, weaker on hard in
+both. Two rounds of DAgger with the planner did not give a robust gain, so this method stops (two failures with the
+same idea). The final seeds 8001-8020 stay unused.
+
+Why it may not work (to test next time, not proven): the planner's choice depends on dice the network cannot see, so
+the same picture gets different labels (agreement fell from 82.6 % to 75.7 % as planner data grew), and the planner
+changes v6's numbers only about one decision in three. A better next method: let the network choose **which of the
+five v6 settings** to use every 1.5 s (the planner's real decision, 5 classes) instead of copying every key press,
+with v6 doing the moves: a hybrid, honestly labelled.
