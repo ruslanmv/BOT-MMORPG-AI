@@ -61,6 +61,11 @@ except BaseException as _torch_import_exc:  # noqa: BLE001 -- intentional broad 
 BaseDataset = Dataset if PYTORCH_AVAILABLE else object
 
 # Local imports
+_HERE = str(Path(__file__).resolve().parent)
+if _HERE not in sys.path:  # also when another program loads this file from its own folder
+    sys.path.append(_HERE)
+from hotkeys import SIZE as KEYS_SIZE, layout, loss_weights, same_width  # noqa: E402
+
 try:
     from models_pytorch import (
         get_model, list_models, get_model_info,
@@ -199,7 +204,9 @@ class GameplayDataset(BaseDataset):
         transform=None,
         limit_files: Optional[int] = None,
         file_pattern: str = "training_data-*.npy",
+        with_keys: bool = True,
     ):
+        self.with_keys = with_keys
         self.data_dir = Path(data_dir)
         self.seq_len = seq_len
         self.transform = transform
@@ -252,6 +259,9 @@ class GameplayDataset(BaseDataset):
         if not all_frames:
             raise ValueError("No valid data loaded from files")
 
+        # Recordings of older app versions have no skill keys, and the mouse may be on in one file and off in the
+        # next: fill what is missing instead of failing. (issue #477)
+        all_actions = same_width(all_actions, with_keys=self.with_keys)
         self.frames = np.array(all_frames)
         self.actions = np.array(all_actions, dtype=np.float32)
 
@@ -521,6 +531,7 @@ def train_model(
     model_name: str = "model",
     use_amp: bool = False,
     use_gradient_checkpointing: bool = False,
+    pos_weight=None,
 ) -> nn.Module:
     """Full training loop with validation and checkpointing."""
     model = model.to(device)
@@ -551,7 +562,9 @@ def train_model(
 
     optimizer = optim.AdamW(model.parameters(), lr=learning_rate, weight_decay=0.01)
     scheduler = optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=max(1, epochs))
-    criterion = nn.BCEWithLogitsLoss()
+    criterion = nn.BCEWithLogitsLoss(
+        pos_weight=None if pos_weight is None else torch.as_tensor(pos_weight, device=device)
+    )
 
     best_val_loss = float("inf")
     start_time = time.time()
@@ -669,6 +682,12 @@ def main(argv=None) -> int:
         help="Number of output actions (0 = auto-detect from data; issue #64)",
     )
     parser.add_argument(
+        "--action-space",
+        choices=("basic", "standard", "combat", "extended"),
+        default="combat",
+        help="basic or standard: movement (and gamepad) only; combat or extended: also the recorded skill and combat keys",
+    )
+    parser.add_argument(
         "--amp",
         action="store_true",
         help="Force mixed-precision (fp16) training on CUDA.",
@@ -757,7 +776,12 @@ def main(argv=None) -> int:
     # Create dataset
     LOG.info("Loading data...")
     try:
-        dataset = GameplayDataset(data_dir, seq_len=seq_len, limit_files=args.limit_files)
+        dataset = GameplayDataset(
+            data_dir,
+            seq_len=seq_len,
+            limit_files=args.limit_files,
+            with_keys=args.action_space not in ("basic", "standard"),
+        )
     except ValueError as e:
         LOG.error(f"[Error] {e}")
         return 1
@@ -810,8 +834,8 @@ def main(argv=None) -> int:
     num_actions = args.num_actions if args.num_actions > 0 else dataset.num_actions
     LOG.info(f"Action vector size: {num_actions}")
     if num_actions > 29:
-        mouse_extra = num_actions - 29
-        LOG.info(f"  (keyboard=9 + gamepad=20 + mouse={mouse_extra})")
+        mouse_extra, has_keys = layout(num_actions) or (num_actions - 29, False)
+        LOG.info(f"  (keyboard=9 + gamepad=20 + mouse={mouse_extra} + skill keys={KEYS_SIZE if has_keys else 0})")
 
     # Create model
     LOG.info(f"Creating model: {args.model}")
@@ -837,6 +861,7 @@ def main(argv=None) -> int:
         model_name=args.model,
         use_amp=use_amp,
         use_gradient_checkpointing=use_grad_ckpt,
+        pos_weight=loss_weights(dataset.actions) if num_actions == dataset.num_actions else None,
     )
 
     LOG.info(hr("TRAINING COMPLETE"))
