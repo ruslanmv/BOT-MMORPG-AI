@@ -486,3 +486,7 @@ Made-up lands with seven long walls of rock, four minutes each. About 4 of 10 hi
 - Before you trust a comparison, feed it two versions that do nothing. Ours passed them: "no rocks in both" counted as better.
 - Ask for a least amount of evidence, count a tie as a tie, and give three answers: passed, failed, cannot be said.
 - Check a limit on the exact number, not the rounded one: 69.97 % reads 70.0 %. Found in three of our tests; no past result changes that we know of.
+
+## Pit practice
+
+- [80 synthetic drops](pit-practice.md) taught us to count returning to the same wall separately from testing new positions. The boundary search arrived in 76/80 after 46/80, with fewer repeats but more total contacts. It still fell every time.

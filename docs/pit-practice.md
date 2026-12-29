@@ -28,3 +28,15 @@ paste "$tmp/before" "$tmp/after"
 ```
 
 Columns are generator seed, zero-based index, exit side (−1 left, 0 ahead, 1 right), arrival, falls, detected contacts and repeated contacts. The last column is an additional diagnostic collected after the first comparison. It counts contacts within 1.5 m and 35° of any earlier one in the run, using the referee's positions and the same tolerances as `Navigator.clear`. No telemetry is passed to the player. These are development results on constructed terrain, not a game-world test.
+
+## Results on 80 paired layouts
+
+| Generator seed | Arrived before | Arrived after | Contacts before → after | Repeats before → after |
+|---|---:|---:|---:|---:|
+| 41 | 23/40 | 38/40 | 600 → 667 | 95 → 29 |
+| 73 | 23/40 | 38/40 | 613 → 731 | 113 → 46 |
+| Total | 46/80 | 76/80 | 1,213 → 1,398 | 208 → 75 |
+
+[Paired counts for every layout](pit-practice.csv). 31 misses became arrivals. Seed 41 layout 17 regressed. The other three misses were 41/39, 73/19 and 73/32. All 80 runs fell once in both versions. Total contacts rose by 15.3% as the search probes different places, while repeats fell by 63.9%. This measures recovery in a narrow family of pits with a stepped exit. It tells us nothing about preventing falls or proving performance in Luanti.
+
+During development, snapping the wall to the map axes produced 75/80 arrivals. The actual hand starts at an arbitrary yaw. Estimating the wall direction from contact pairs avoids that assumption. A trial with an earlier trigger and wider probe spacing also got 75/80, with more contacts. All three are development trials on the same layouts. The second version is the one above. A repeat replay with contact diagnostics reproduced every arrival, fall and contact count.
