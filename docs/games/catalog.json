@@ -4117,7 +4117,56 @@
           "src": "autoteach-gfootball-neural.mp4"
         }
       ],
-      "tutorial": null,
+      "tutorial": {
+        "title": "Can a Neural Network Learn Football?",
+        "video": "tutorials/autoteach-gfootball-neural/tutorial-16x9.mp4",
+        "video_sha256": "954384cf298e7347b4439ab5395d847e752e917942a97e632812b65ac2d3f17e",
+        "duration": "2:39",
+        "thumbnail": "tutorials/autoteach-gfootball-neural/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-gfootball-neural/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A real game"
+          ],
+          [
+            19,
+            "What the network sees"
+          ],
+          [
+            35,
+            "Before training"
+          ],
+          [
+            46,
+            "Copying a teacher"
+          ],
+          [
+            60,
+            "Learning from mistakes"
+          ],
+          [
+            85,
+            "The real test"
+          ],
+          [
+            123,
+            "The final test"
+          ],
+          [
+            136,
+            "Good to know"
+          ],
+          [
+            149,
+            "Try it free"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; a trained neural network plays by itself. It learned by copying our hand-written player and from its corrections. It reads positions from the game, not the picture, and controls the player near the ball; the game moves the other ten. The 3:2 match is a real final-test match, drawn in 3D from its exact state; the learning stages show one practice match. Final test, 20 matches per level: won 19 on easy, 14 on medium, 10 on hard. It is not better than its teacher."
+      },
       "listed": true,
       "screenshots": [],
       "cover_small": "images/catalog/640/gfootball.webp"
