@@ -137,6 +137,8 @@ def train(a) -> None:
     cx, cw, cs, _ = pictures(a.data, a.choose, a.wide)
     print(json.dumps({"train": len(x), "not_open": int(shut.sum()), "choose": len(cx), "choose_not_open": int(cs.sum())}), flush=True)  # fmt: skip
     m = WayEyes(pretrained=True, drop=a.drop, wide=a.wide)
+    if a.body:  # a picture network that already learned from something else (open_datasets/school.py)
+        m.body.load_state_dict(torch.load(a.body, map_location="cpu", weights_only=True)["body"])  # fmt: skip
     groups = [{"params": m.body.parameters(), "lr": a.lr / 5}, {"params": m.head.parameters(), "lr": a.lr}]  # fmt: skip
     steps = a.epochs * (len(x) // a.batch)
     opt = torch.optim.AdamW(groups, weight_decay=0.02)
@@ -252,6 +254,7 @@ def main() -> None:
     t.add_argument("--drop", type=float, default=0.4)
     t.add_argument("--seed", type=int, default=0)
     t.add_argument("--wide", type=int, default=W)
+    t.add_argument("--body", help="start from this picture network (open_datasets/school.py) instead of ImageNet alone")
     j = sub.add_parser("join")
     j.add_argument("--weights", nargs="+", required=True)
     j.add_argument("--data", required=True)
