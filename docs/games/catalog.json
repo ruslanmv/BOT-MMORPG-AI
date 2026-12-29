@@ -4046,6 +4046,83 @@
       "cover_small": "images/catalog/640/battlesnake-bot.webp"
     },
     {
+      "id": "gfootball-bot",
+      "repo": "ruslanmv/autoteach-gfootball-bot",
+      "audience": "public",
+      "badge": "🎮 Runnable",
+      "genre": "sports",
+      "title": "Google Research Football (Striker, the player that runs at goal and shoots)",
+      "cover": "images/catalog/gfootball.jpg",
+      "card_line": "Plays a whole football match by itself against the game's own team.",
+      "score_line": "won 20/20 new matches vs easy; +27 goals in 20 vs medium",
+      "pitch": "Google Research Football is a free 3D football game made for AI research. Our bot controls the player nearest the ball: it runs at goal, passes when blocked and shoots.",
+      "verdict": {
+        "headline": "20 / 20 matches",
+        "detail": "won all 20 new matches against the built-in team on easy; on medium 12 won, 6 drawn, 2 lost (36 : 9 goals)",
+        "note": "(a real final test, run once on new seeds; the rule was written first: 14 of 20 on easy and more goals than the opponent on medium)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Controls the player nearest the ball; the game moves the other ten, as in a normal single-player match."
+        ],
+        [
+          "Honest test",
+          "20 new matches per level: easy 20-0-0 (109 : 7), medium 12-6-2 (36 : 9). Hard was not tested."
+        ],
+        [
+          "The video",
+          "A final-test match replayed with 3D graphics; it is kept only because it ends with the same score as the test."
+        ],
+        [
+          "What it is",
+          "A hand-written bot (rules), not a trained network."
+        ],
+        [
+          "Game",
+          "Google Research Football · free · open source · 3D football · Apache-2.0"
+        ]
+      ],
+      "tags": [
+        "Runnable",
+        "Bot",
+        "Sports",
+        "3D football",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-gfootball-bot",
+        "game": "https://github.com/google-research/football"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ],
+        [
+          "Game",
+          "Google Research Football 2.10.2, built from source on Linux (devtools/gfootball/setup.sh).",
+          "https://github.com/google-research/football"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "a final-test match",
+          "poster": "images/catalog/gfootball.jpg",
+          "src": "autoteach-gfootball-bot.mp4"
+        }
+      ],
+      "tutorial": null,
+      "listed": true,
+      "screenshots": [],
+      "cover_small": "images/catalog/640/gfootball.webp"
+    },
+    {
       "id": "robocode-bot",
       "repo": "ruslanmv/autoteach-robocode-bot",
       "audience": "dev",
