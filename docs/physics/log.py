@@ -40,22 +40,22 @@ def problems(e: dict) -> list[str]:
     return bad
 
 
-def entries(folder: Path = HERE / "log") -> list[dict]:
+def entries(folder: Path = HERE / "entries") -> list[dict]:
     return [read(p) for p in sorted(folder.glob("*.md"))]
 
 
 def table(rows: list[dict]) -> str:
     cell = lambda s: s.replace("|", "\\|")  # noqa: E731
-    head = "# History\n\nMade by `python docs/physics/log.py build` from the files in `log/`. Do not edit by hand. Newest first.\n\n"
+    head = "# History\n\nMade by `python docs/physics/log.py build` from the files in `entries/`. Do not edit by hand. Newest first.\n\n"
     head += "| Date | Who | Game | Question | Result | Numbers |\n|---|---|---|---|---|---|\n"
     lines = [
-        f"| {e['date']} | {WHO[e['who']]} | {cell(e['game'])} | [{cell(e['question'])}](log/{e['file']}) | {RESULTS[e['result']]} | {cell(e['numbers'])} |"
+        f"| {e['date']} | {WHO[e['who']]} | {cell(e['game'])} | [{cell(e['question'])}](entries/{e['file']}) | {RESULTS[e['result']]} | {cell(e['numbers'])} |"
         for e in reversed(rows)
     ]
     return head + "\n".join(lines) + "\n"
 
 
-def new(who: str, topic: str, folder: Path = HERE / "log") -> Path:
+def new(who: str, topic: str, folder: Path = HERE / "entries") -> Path:
     day = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
     path = folder / f"{day}-{who}-{re.sub(r'[^a-z0-9]+', '-', topic.lower()).strip('-')}.md"
     if path.exists():

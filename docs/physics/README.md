@@ -6,7 +6,7 @@ the app does not have it yet. This folder is the common memory of all sessions: 
 **The idea in one line:** calculate what is known, remember what was met, learn only what is left.
 
 - [HISTORY.md](HISTORY.md): every result in one table, newest first.
-- `log/`: one small file for each result.
+- `entries/`: one small file for each result.
 
 ## What we know so far (2026-12-29)
 | | How sure |

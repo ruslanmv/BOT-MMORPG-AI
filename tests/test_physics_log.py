@@ -26,5 +26,5 @@ def test_a_new_result_must_be_filled_in_and_is_never_overwritten(tmp_path):
 def test_the_table_has_every_result_newest_first():
     rows = log.entries()
     text = log.table(rows)
-    assert all(f"log/{e['file']}" in text for e in rows)
+    assert all(f"entries/{e['file']}" in text for e in rows)
     assert text.index(rows[-1]["file"]) < text.index(rows[0]["file"])
