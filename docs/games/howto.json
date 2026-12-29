@@ -1,0 +1,17 @@
+{
+  "schema": "how-to-videos.v1",
+  "note": "The How to row on games.html. Add a video here after the owner approved it; the page shows them by number.",
+  "series": "Make your own gaming AI",
+  "base": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/",
+  "videos": [
+    {
+      "number": 2,
+      "folder": "howto-2-watch-an-ai-play",
+      "title": "Watch an AI Play a Game (It's Free)",
+      "text": "Download an AI, press Play and lean back.",
+      "duration": "1:01",
+      "wide_sha256": "d71e48e31eb48c507928a65b846bed367d0d933db8b3ce4bbd5f5a474d6e21db",
+      "phone_sha256": "0776866df136a9d26f3e47a954fd2a8353f208950f95c99044902a17cd9f05ff"
+    }
+  ]
+}
