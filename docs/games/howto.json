@@ -1,6 +1,6 @@
 {
   "schema": "how-to-videos.v1",
-  "note": "The How to row on games.html. Add a video here after the owner approved it; the page shows them by number.",
+  "note": "The How to videos inside the Game library of games.html (button How to, address games.html#howto). Add a video here after the owner approved it; the page shows them by number.",
   "series": "Make your own gaming AI",
   "base": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/",
   "videos": [

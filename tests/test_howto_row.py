@@ -1,4 +1,4 @@
-"""The "How to" row of the Game Library page reads its videos from docs/games/howto.json."""
+"""The "How to" videos inside the Game library read their list from docs/games/howto.json."""
 
 import json
 import re
@@ -22,8 +22,17 @@ def test_every_video_has_what_the_page_shows():
             assert re.fullmatch(r"[0-9a-f]{64}", v[key])
 
 
-def test_the_row_is_hidden_until_there_is_a_video_and_loads_it_only_after_a_click():
-    assert '<section id="howto" aria-label="How to videos" hidden></section>' in HTML
+def test_the_videos_are_inside_the_library_and_not_a_row_of_their_own():
+    library = HTML.split('<section id="library">', 1)[1].split("</section>", 1)[0]
+    assert (
+        '<div id="howto" role="region" aria-label="How to videos" hidden></div>'
+        in library
+    )
+    assert 'data-f="howto" aria-pressed="false" hidden>How to</button>' in library
+    assert HTML.count('id="howto"') == 1 and '<section id="howto"' not in HTML
+
+
+def test_they_are_hidden_until_there_is_a_video_and_load_it_only_after_a_click():
     assert 'src="games/howto.js"' in HTML and "howto-2-" not in HTML
     assert "innerHTML" not in JS  # text from the list is never read as HTML
     before_click = JS.split("fetch(", 1)[1]
