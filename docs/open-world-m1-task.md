@@ -110,3 +110,7 @@ No position from the game, no teacher and no person during a run, as before.
   a change counts only when it holds over at least two rounds.
 - **The main cause (rounds 2 and 3, from the recorded heights):** in 13 of 25 failed runs she fell more than 3 metres at once, in the 15
   arrivals only 2 did. She falls into pits and off edges and cannot climb out. The eyes must see edges, not only walls.
+- **Eyes with edges (written 2026-12-29 before the lessons were recorded):** `outdoor_obstacles/luanti_ground.py` puts her on the ground,
+  takes a picture, and the practice world itself answers for the three ways: open, wall or edge (more than 3 m down). Lessons: worlds
+  21161-21192, the best round chosen on 21193-21198 (21199 was the trial). Check, played once on worlds 22001-22020: the rule for the eyes
+  above (wall and edge together are "closed"), and also at least 70 % of the edges found. Not passed: the eyes do not steer.
