@@ -15,7 +15,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 WHO = {"core": "Core AI", "pc": "PC training", "games": "Games Lab", "studio": "Video Studio", "chatgpt": "ChatGPT", "owner": "Owner"}  # fmt: skip
 RESULTS = {"helped": "✅ helped", "no": "❌ did not help", "unclear": "❔ not clear", "found": "📐 found out", "open": "⏳ still running"}  # fmt: skip
-FIELDS = ("who", "game", "question", "result", "numbers", "rule first", "proof", "learned", "next")  # fmt: skip
+EVIDENCE = ("calculated", "made-up world", "practice", "final test", "real game, offline", "real game, live")  # fmt: skip
+FIELDS = ("who", "game", "question", "result", "evidence", "numbers", "rule first", "proof", "learned", "next")  # fmt: skip
 
 
 def read(path: Path) -> dict:
@@ -35,6 +36,8 @@ def problems(e: dict) -> list[str]:
         bad.append(f"who must be one of {', '.join(WHO)}")
     if e.get("result") not in RESULTS:
         bad.append(f"result must be one of {', '.join(RESULTS)}")
+    if e.get("evidence") not in EVIDENCE:
+        bad.append(f"evidence must be one of {'; '.join(EVIDENCE)}")
     if not re.match(r"\d{4}-\d\d-\d\d-", e["file"]):
         bad.append("file name must start with the date")
     return bad
@@ -45,11 +48,12 @@ def entries(folder: Path = HERE / "entries") -> list[dict]:
 
 
 def table(rows: list[dict]) -> str:
+    old = {e["corrects"] for e in rows if e.get("corrects")}
     cell = lambda s: s.replace("|", "\\|")  # noqa: E731
     head = "# History\n\nMade by `python docs/physics/log.py build` from the files in `entries/`. Do not edit by hand. Newest first.\n\n"
-    head += "| Date | Who | Game | Question | Result | Numbers |\n|---|---|---|---|---|---|\n"
+    head += "| Date | Who | Game | Question | Result | Evidence | Numbers |\n|---|---|---|---|---|---|---|\n"
     lines = [
-        f"| {e['date']} | {WHO[e['who']]} | {cell(e['game'])} | [{cell(e['question'])}](entries/{e['file']}) | {RESULTS[e['result']]} | {cell(e['numbers'])} |"
+        f"| {e['date']} | {WHO[e['who']]} | {cell(e['game'])} | [{cell(e['question'])}](entries/{e['file']}) | {RESULTS[e['result']]}{' (corrected later)' if e['file'] in old else ''} | {e['evidence']} | {cell(e['numbers'])} |"
         for e in reversed(rows)
     ]
     return head + "\n".join(lines) + "\n"
@@ -77,6 +81,9 @@ def main() -> int:
         print(new(a.who, a.topic))
         return 0
     bad = {e["file"]: problems(e) for e in entries()}
+    for e in entries():
+        if e.get("corrects") and e["corrects"] not in bad:
+            bad[e["file"]].append("corrects a file that does not exist")
     bad = {k: v for k, v in bad.items() if v}
     for name, what in bad.items():
         print(f"{name}: {'; '.join(what)}")

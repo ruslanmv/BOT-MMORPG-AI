@@ -4,6 +4,7 @@
 - **Game:** Google Research Football
 - **Question:** Does a built-in law of motion need fewer examples?
 - **Result:** helped
+- **Evidence:** practice
 - **Numbers:** law + learned rest with 50 examples: 4.1 m off; learning everything with 3,000: 4.8 m
 - **Rule first:** yes
 - **Proof:** branch `autonomy-math`: `docs/autonomy-math-results/ball.json`

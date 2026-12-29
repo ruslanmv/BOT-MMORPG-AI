@@ -33,8 +33,9 @@ python docs/physics/log.py check
 Fill in the file and put it into your own pull request. Core AI rebuilds `HISTORY.md`, so two sessions never change the same file.
 
 - Add **failures too**, with the same care.
+- Say how strong the evidence is: calculated; made-up world; practice; final test; real game, offline; real game, live.
 - Say honestly if the rule was written **before** the run.
-- Never change an old result. New numbers mean a new file that names the old one.
+- Never change an old result. A correction is a new file with the line `- **Corrects:** name-of-the-old-file.md`.
 - Numbers only for commercial games: no pictures, recordings, models or player names.
 - Text without results (plans, ideas) does not belong here; the plan is in [PROGRESS.md](../PROGRESS.md).
 

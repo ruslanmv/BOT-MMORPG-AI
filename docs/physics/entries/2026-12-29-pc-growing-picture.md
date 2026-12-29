@@ -4,6 +4,7 @@
 - **Game:** Genshin Impact, recordings only
 - **Question:** Can we see a wall coming only from how the picture grows, without learning?
 - **Result:** no
+- **Evidence:** real game, offline
 - **Numbers:** found 7 %, false alarms 7.7 %, AUC 0.415
 - **Rule first:** no
 - **Proof:** branch `pc/plans-1229`: `docs/learning-lab/math-of-autonomous-play.md`, section 8

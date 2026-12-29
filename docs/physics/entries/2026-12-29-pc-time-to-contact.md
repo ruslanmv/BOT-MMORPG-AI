@@ -4,6 +4,7 @@
 - **Game:** Genshin Impact, recordings only
 - **Question:** Does "seconds until contact" need fewer pictures than yes or no?
 - **Result:** unclear
+- **Evidence:** real game, offline
 - **Numbers:** AUC with 10, 50 and 100 % of the runs: 0.844, 0.846, 0.899 against 0.893, 0.794, 0.935 for yes or no
 - **Rule first:** no
 - **Proof:** branch `pc/plans-1229`: `docs/learning-lab/math-of-autonomous-play.md`, section 8 (numbers only; the recordings stay private)

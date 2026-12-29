@@ -28,3 +28,10 @@ def test_the_table_has_every_result_newest_first():
     text = log.table(rows)
     assert all(f"entries/{e['file']}" in text for e in rows)
     assert text.index(rows[-1]["file"]) < text.index(rows[0]["file"])
+
+
+def test_a_corrected_result_is_marked():
+    rows = [dict(e) for e in log.entries()[:2]]
+    rows[1]["corrects"] = rows[0]["file"]
+    marked = [q for q in log.table(rows).splitlines() if "corrected later" in q]
+    assert len(marked) == 1 and rows[0]["file"] in marked[0]
