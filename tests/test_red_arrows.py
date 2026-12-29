@@ -24,8 +24,8 @@ def test_pinkish_red_arrow_behind_left_gives_a_left_turn_of_about_145_degrees():
 
 def test_hud_marks_are_ignored_and_the_smallest_turn_wins():
     im = _frame(
-        [(86, 26), (1700, 290), (1160, 400)]
-    )  # top icon badge, team list, enemy ahead-right
+        [(86, 26), (1700, 290), (1310, 330)]
+    )  # top icon badge, team list, enemy ahead-right (the ring as measured on 540 pictures)
     t = ra.arrows(im)
     assert len(t) == 1 and 0 < ra.nearest(t) < 90
 

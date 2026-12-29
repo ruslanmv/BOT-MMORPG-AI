@@ -10,6 +10,7 @@ Plan by the owner, 2026-12-29. **Goal: an AI that learns every new game faster b
 | Games Lab (cloud, CPU) | new games, one at a time | 15 % |
 | Video Studio (cloud, CPU) | shows what passed its test; idle when there is nothing new | 5 % |
 
+> **2026-12-29, survival:** one engine decides about fighting, healing and getting away ([how and results](unified-survival-engine.md)). Tested offline only.
 **Research history, all sessions:** [physics/](physics/README.md). Add each result as its own small file, failures too.
 
 ## Milestones

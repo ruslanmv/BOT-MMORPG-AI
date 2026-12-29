@@ -38,6 +38,7 @@ sys.path[:0] = [
 import calibrate  # noqa: E402
 import chest_marker as cm  # noqa: E402
 import detect  # noqa: E402
+from camera import COUNTS_PER_DEGREE, bearing, counts  # noqa: E402
 import mobs  # noqa: E402
 import prompts as pr  # noqa: E402
 import explore_live as e  # noqa: E402
@@ -108,7 +109,6 @@ def level(full, bar):
 
 
 KINDS_DIR = ROOT / ".dev-data" / "game_sessions" / "prompt_kinds"
-COUNTS_PER_DEGREE = 11.5
 CHEST_SURE = 0.8  # live it scores 0.81-0.94 (the explorer asks 0.9 and loses it every other look); the party list is masked
 
 
@@ -378,7 +378,7 @@ def fight(tmp, cal, bar, lvl, back, log, combo=None, ranged=0, many=1, limit=2) 
     hp_last, blind, away, widest, hit = hp0, 0, 0, bar[2] - bar[0], False
     while True:
         bx = (bar[0] + bar[2]) / 2 * 1280
-        act("mouse", dx=int((bx - 640) * 0.9), dy=0, why="hunt: turn to the enemy")
+        act("mouse", dx=counts(bearing(bx / 1280)), dy=0, why="hunt: turn to the enemy")
         # go to the enemy, don't wait for it (the owner): long steps while no hit lands, short ones once it does
         far = (
             time.time() - last_drop > 2.5 and not high
@@ -655,7 +655,7 @@ def main(argv=None) -> int:
                 continue
         if not target and closer is not None:
             turn(
-                ((closer[0] + closer[2]) / 2 * 1280 - 640) * 0.9 / COUNTS_PER_DEGREE,
+                bearing((closer[0] + closer[2]) / 2),
                 "levelup: turn to an enemy too far to read",
             )
             act(
