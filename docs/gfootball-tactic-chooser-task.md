@@ -31,3 +31,11 @@ the best setting keeps +0.24 ± 0.045 of value with dice it never saw; no fixed 
    Otherwise it stops before the final, as written here.
 
 **No verdict** unless all 120 final matches ran once without an error.
+
+## Training log (training seeds 20300-21999 only)
+
+- Value data (`tactic.py collect`): every 30 steps of a plain v6 match, each of the 5 settings tried with 8 new dice.
+  About 95 moments per match, 45 minutes of one core per match.
+- **Trial after 8 matches (764 moments):** held-out by whole matches (2 matches, 194 moments), the network's choice
+  is worse than plain v6 at every margin (two training seeds: -0.08 to 0.00; best possible with perfect knowledge of the
+  8-dice values: +0.35). Too little data for a small, noisy signal; collection continues to 24 matches before deciding.
