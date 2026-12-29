@@ -282,8 +282,25 @@ def test_the_runs_end_waits_for_the_end_of_the_fight(tmp_path, monkeypatch):
 
 
 def test_the_tool_passes_it_on():
-    src = (ROOT / "claude_connector" / "server.py").read_text(encoding="utf-8")
-    assert 'cmd += ["--stand"]' in src and '"survival_engine"' in src
+    sys.path.append(str(ROOT / "claude_connector"))
+    import server as srv
+
+    got = srv._explore_extras
+    assert got({"survival_engine": True}) == ["--stand"]
+    assert got({"stand_slot": 1, "fighter_level": 20}) == [
+        "--stand",
+        "--level",
+        "20",
+    ]  # refused before (PC, 2026-12-29)
+    assert got({"survival_engine": True, "defend_slot": 1, "fighter_level": 20}) == [
+        "--stand",
+        "--level",
+        "20",
+    ]
+    for bad in ({"stand_slot": 3}, {"survival_engine": True, "fighter_level": 0}):
+        with pytest.raises(srv.ToolError):
+            got(bad)
+    assert "survival_engine" in srv.TOOLS["game_explore"]["spec"]["inputSchema"]["properties"]  # fmt: skip
 
 
 def test_the_limits_stand_in_one_place():

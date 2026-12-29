@@ -2797,7 +2797,17 @@ def _explore_extras(a: dict[str, Any]) -> list[str]:
         out += ["--looks", str(float(a["looks"]))]
     if a.get("still_camera") is True:
         out.append("--still-camera")
-    if a.get("defend_slot") is not None or a.get("fighter_level") is not None:
+    engine = a.get("survival_engine") is True or a.get("stand_slot") is not None
+    if engine:  # it knows its team; the level is only for the log and the careful rule
+        if a.get("stand_slot") not in (None, 1):
+            raise ToolError(
+                "the survival engine knows the team Keqing, Jean, Noelle, Barbara: the fighter is slot 1"
+            )
+        level = a.get("fighter_level")
+        if level is not None and (type(level) is not int or not 1 <= level <= 100):
+            raise ToolError("fighter_level: 1 to 100")
+        out += ["--stand"] + (["--level", str(level)] if level else [])
+    elif a.get("defend_slot") is not None or a.get("fighter_level") is not None:
         slot, level = a.get("defend_slot"), a.get("fighter_level")
         if (
             type(slot) is not int
@@ -2978,11 +2988,6 @@ def t_game_explore(a: dict[str, Any]) -> dict[str, Any]:
         ]
         cmd += ["--healer", str(int(a["healer_slot"]))] if a.get("healer_slot") else []
         cmd += ["--fight"] if a.get("fight") is True else []
-        if a.get("survival_engine") is True or a.get("stand_slot"):
-            if a.get("stand_slot") not in (None, 1):
-                raise ToolError("the survival engine knows the team Keqing, Jean, Noelle, Barbara: the fighter is slot 1")
-            cmd += ["--stand"]
-            cmd += ["--level", str(int(a["fighter_level"]))] if a.get("fighter_level") else []
         cmd += ["--chests"] if a.get("chests") is True else []
         cmd += ["--items"] if a.get("items") is True else []
         cmd += ["--teleport"] if a.get("teleport") is True else []
