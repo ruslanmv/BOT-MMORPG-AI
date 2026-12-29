@@ -26,7 +26,7 @@ def main(argv=None) -> int:
     os.chdir(root)  # the statue helpers use paths under the explorer checkout
     sys.path[:0] = [
         str(root / "devtools" / d)
-        for d in ("pc_control", "outdoor_map", "outdoor_map/night")
+        for d in ("pc_control", "outdoor_map", "outdoor_map/night", "genshin_finder")
     ]
     import calibrate
     import cv2
