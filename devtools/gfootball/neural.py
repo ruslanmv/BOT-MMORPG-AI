@@ -198,7 +198,10 @@ def summary(rows) -> str:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["collect", "train", "dagger", "eval"])
+    ap.add_argument("cmd", choices=["collect", "train", "dagger", "eval", "final"])
+    ap.add_argument(
+        "--sha256", help="final: the frozen network's sha256 written in the task doc"
+    )
     ap.add_argument("--seeds", default="300-339")
     ap.add_argument("--levels", default="easy,medium")
     ap.add_argument("--data", default=".dev-data/gfb-neural/data")
@@ -216,6 +219,32 @@ def main() -> None:
         rows = collect(levels, seeds, Path(a.data), net=a.net)
         print("network while collecting:", summary(rows))
         print(json.dumps(train(Path(a.data), Path(a.out), a.epochs, init=a.net)))
+    elif a.cmd == "final":  # once: seeds 7001-7020, all levels, only the frozen network
+        import hashlib
+
+        if hashlib.sha256(Path(a.net).read_bytes()).hexdigest() != a.sha256:
+            raise SystemExit("this is not the frozen network")
+        doc = (
+            Path(__file__).resolve().parents[2] / "docs" / "gfootball-neural-task.md"
+        ).read_text()
+        if a.sha256 not in doc:
+            raise SystemExit(
+                "write the frozen sha256 in docs/gfootball-neural-task.md first"
+            )
+        with Pool(4, maxtasksperchild=10) as pool:
+            rows = list(
+                pool.imap_unordered(
+                    _eval,
+                    [
+                        (a.net, lv, s)
+                        for lv in ("easy", "medium", "hard")
+                        for s in range(7001, 7021)
+                    ],
+                )
+            )
+        print("FINAL", Path(a.net).name, summary(rows))
+        with open(a.out, "a") as f:
+            f.writelines(json.dumps(r) + "\n" for r in rows)
     else:
         rows = evaluate(a.net, levels, seeds)
         print(Path(a.net).name, summary(rows))
