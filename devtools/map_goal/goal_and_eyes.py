@@ -156,7 +156,7 @@ class Told(cl.Told):
 
 
 def run(seed: int, seconds: float, memory: Path, goal: str) -> dict:
-    d, w = cl.explorer("heed+mind+back"), cl.Climb(seed)
+    d, w = cl.explorer("today"), cl.Climb(seed)
     eyes, made = Told(w, *EYES[:2]), []
     real = d.detect.Blocked
 

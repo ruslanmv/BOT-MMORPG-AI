@@ -146,6 +146,7 @@ def _near(q, places, within) -> bool:
 
 
 BESIDE_PX = 150.0  # so close to a place whose own name was quiet, a panel that names only the region will do
+GOOD_GROUND = 5.0  # new squares a minute: so much in a run, and a rocky area is no longer avoided
 AGAIN = 3  # so often a waypoint may be the goal of a way in vain (not found on the picture, not where it was thought)
 
 
@@ -188,6 +189,8 @@ class Areas:
             "on_the_way", False
         )  # landed only to jump on from there
         self.done = d.get("done", [])  # areas that are used up
+        # areas she could only leave by a jump out of the rocks (PC, 2026-12-29: 48, 49, 48, 49, one new square in 5 minutes)
+        self.rough = d.get("rough", [])
         self.top = max([self.area] + [n for n in self.numbers if n is not None])
         # refused before the name check could tell the panel from the map behind it (2026-12-28): asked again
         self.refused = d.get("refused", []) if d.get("rule") == RULE else []
@@ -290,8 +293,16 @@ class Areas:
         self._keep()
 
     def open_places(self) -> list:
-        """Waypoints she knows in areas that are not used up."""
-        return [p for p, n in zip(self.places[1:], self.numbers[1:]) if n and n not in self.done and n != self.area]  # fmt: skip
+        """Waypoints she knows in areas that are not used up and where she did not get stuck in rocks."""
+        return [p for p, n in zip(self.places[1:], self.numbers[1:]) if n and n not in self.done and n not in self.rough and n != self.area]  # fmt: skip
+
+    def among_rocks(self, but=0) -> list:
+        """Waypoints in rocky areas, this one too: only when there is nothing else. ``but``: without those left longest ago."""
+        return [p for p, n in zip(self.places[1:], self.numbers[1:]) if n and n in self.rough[but:]]  # fmt: skip
+
+    def got_stuck(self) -> None:
+        self.rough = [n for n in self.rough if n != self.area] + [self.area]  # the last one at the end
+        self._keep()
 
     def once_more(self, points):
         """Nothing new and no way to anything new: the known place on this map whose last run still brought most, to look there once more
@@ -302,7 +313,7 @@ class Areas:
             land = np.subtract(p, PLAYER) + self.world
             if not clickable(self.world, land) or _near(land, self.no(), SAME_PX):
                 continue
-            here = [n for q, n in zip(self.places[1:], self.numbers[1:]) if n and n != self.area and np.hypot(*(land - q)) < SAME_PX]  # fmt: skip
+            here = [n for q, n in zip(self.places[1:], self.numbers[1:]) if n and n != self.area and n not in self.rough and np.hypot(*(land - q)) < SAME_PX]  # fmt: skip
             if here:
                 y = self.yields.get(here[0], 5.0)
                 if y > best[0]:
@@ -311,6 +322,8 @@ class Areas:
 
     def brought(self, per_minute) -> None:
         self.yields[self.area] = round(float(per_minute), 1)
+        if per_minute >= GOOD_GROUND:  # she did find a way there
+            self.rough = [n for n in self.rough if n != self.area]
         self._keep()
 
     def look_again(self) -> None:
@@ -368,7 +381,7 @@ class Areas:
 
     def _keep(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.path.write_text(json.dumps({"area": self.area, "world": self.her or self.world, "places": self.places, "refused": self.refused, "numbers": self.numbers, "rule": RULE, "pins": self.pins, "done": self.done, "stepped": self.hopped, "on_the_way": self.on_the_way, "quiet": self.quiet, "yields": self.yields, "later": self.later, "missed": self.missed}))  # fmt: skip
+        self.path.write_text(json.dumps({"area": self.area, "world": self.her or self.world, "places": self.places, "refused": self.refused, "numbers": self.numbers, "rule": RULE, "pins": self.pins, "done": self.done, "rough": self.rough, "stepped": self.hopped, "on_the_way": self.on_the_way, "quiet": self.quiet, "yields": self.yields, "later": self.later, "missed": self.missed}))  # fmt: skip
 
 
 # How the open map is moved, one step after the other: once around her, then further out to both sides
@@ -472,6 +485,8 @@ def _go(
         return back("the map did not open")
     pts = find_waypoints(img, icons)
     areas.align(pts)
+    if stuck and not known:
+        areas.got_stuck()
     why = ""
     moves, moved = iter(() if known or stuck else moves), False
     for n in range(
@@ -485,7 +500,8 @@ def _go(
         # fleeing or out of rocks: a known place that is not used up first (05:09 and 05:13 the same night: the closest one was)
         choice = pick(left, areas.world, areas.places, refused=areas.no(), known=True) if to_known else None  # fmt: skip
         if choice is None:
-            choice = pick(pts, areas.world, areas.places, refused=areas.no(), known=to_known)  # fmt: skip
+            bad = [] if known else areas.among_rocks()  # from an enemy any place will do
+            choice = pick(pts, areas.world, areas.places, refused=areas.no() + bad, known=to_known)  # fmt: skip
         if choice is None and not known and not stuck:
             seen = further(send, shot, icons, areas, sleep, moves)
             if seen is not None:
@@ -505,7 +521,9 @@ def _go(
             if choice is None and stuck:
                 # among rocks a used-up place is still better than staying here (04:00 the same night: it came first, and
                 # the next run walked 5 minutes in old ground)
-                choice = pick(pts, areas.world, areas.places, refused=areas.no(), known=True)  # fmt: skip
+                # and among rocky ones the one left longest ago, never to and fro between two
+                for but in range(len(areas.rough) + 1):
+                    choice = choice or pick(pts, areas.world, areas.places, refused=areas.no() + areas.among_rocks(but), known=True)  # fmt: skip
         if choice is None:
             return back(f"{NO_WAY} ({len(pts)} on screen)" if not n else why)
         (x, y), land = choice

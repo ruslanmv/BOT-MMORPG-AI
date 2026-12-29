@@ -7,7 +7,11 @@ import pytest
 
 np = pytest.importorskip("numpy")
 pytest.importorskip("cv2")
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "devtools" / "rocky"))
+for _folder in (
+    "outdoor_map",
+    "rocky",
+):  # climb_land uses the explorer from outdoor_map
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "devtools" / _folder))
 import climb_land as c  # noqa: E402
 import climb_patch  # noqa: E402
 
@@ -55,3 +59,8 @@ def test_the_change_fits_or_is_in_already():
     assert not remembered(
         seen + [(np.array([1.0, 0.0]), 0.0, False)], np.array([0.0, 0.0]), 0
     )  # the newest counts
+
+
+def test_every_change_still_finds_its_lines():
+    for name in [*c.CHANGES, "look+scan"]:
+        c.explorer(name)

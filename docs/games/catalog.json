@@ -4888,6 +4888,136 @@
       "kind": "runnable"
     },
     {
+      "id": "naev-bot",
+      "kind": "experiment",
+      "repo": null,
+      "tutorial_folder": "bot-naev",
+      "audience": "public",
+      "needs_review": false,
+      "listed": true,
+      "badge": "🧪 Experiment · passed",
+      "genre": "flying",
+      "title": "Naev: 40 space duels in a row (an honest test)",
+      "card_line": "Two identical space fighters, one against one. Our AI pilot practised for an hour and then won every duel.",
+      "score_line": "passed: won 40 of 40 new duels; without practice it won 33; the game's own pilot in the same seat won 0",
+      "pitch": "Naev is a free space game. Its ships are flown by small scripts, and our pilot plugs in the same official way. It starts with a simple rule we wrote, and practice made it better.",
+      "verdict": {
+        "headline": "Passed: 40 / 40",
+        "detail": "won all 40 new duels (32 needed); without practice 33 wins and 7 duels where both ships were destroyed",
+        "note": "(a real final test, run once; there is no bot to download)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Flies a small fighter and shoots down one enemy with the same ship and the same guns."
+        ],
+        [
+          "Honest test",
+          "40 new duels against one of the game's own pilots. One ship, one weapon and one careful opponent. Against two enemies at once, our first version won 0 of 16."
+        ],
+        [
+          "What it is",
+          "A simple flying rule we wrote, plus a tiny neural network with 99 numbers that practice changed. It reads the game's numbers, not the picture."
+        ],
+        [
+          "Game",
+          "Naev · free · open source · GPL-3.0"
+        ],
+        [
+          "Credits",
+          "Naev by the Naev team and contributors (GPL-3.0 and free art licences). A fan-made experiment, not connected with the game's makers."
+        ]
+      ],
+      "tags": [
+        "Experiment",
+        "Passed",
+        "Bot",
+        "Space",
+        "Learned by practice",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": null,
+        "game": "https://naev.org"
+      },
+      "requirements": [
+        [
+          "Game",
+          "Naev (free).",
+          "https://naev.org"
+        ],
+        [
+          "Code and results",
+          "docs/naev-task.md in this project.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/blob/ultimate/docs/naev-task.md"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🎓 The video",
+          "sub": "Can AI win 40 space duels in a row?",
+          "poster": "images/catalog/naev-bot.jpg",
+          "src": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/bot-naev/tutorial-16x9.mp4",
+          "abs": true
+        }
+      ],
+      "screenshots": [],
+      "tutorial": {
+        "title": "Can AI Win 40 Space Duels in a Row?",
+        "video": "tutorials/bot-naev/tutorial-16x9.mp4",
+        "video_sha256": "315ffea7d9c3fa20ffbb55c0f5d0778d6b27a927f197cf17c761692f2e958cbd",
+        "duration": "2:02",
+        "thumbnail": "tutorials/bot-naev/thumbnail.jpg",
+        "captions_vtt": "tutorials/bot-naev/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A space duel"
+          ],
+          [
+            16,
+            "The challenge"
+          ],
+          [
+            37,
+            "Without practice"
+          ],
+          [
+            47,
+            "An hour of practice"
+          ],
+          [
+            60,
+            "How it flies"
+          ],
+          [
+            72,
+            "The final test"
+          ],
+          [
+            85,
+            "Look closer"
+          ],
+          [
+            98,
+            "Honest limits"
+          ],
+          [
+            112,
+            "Try it free"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our own bot flies by itself: a simple flying rule that we wrote, plus a tiny neural network (99 numbers) whose numbers were found in an hour of practice duels. It reads the game's numbers, not the picture. The duels shown were flown again for the film; all results come from the final test (40 of 40 won, one ship and one weapon, one enemy)."
+      },
+      "cover": "images/catalog/naev-bot.jpg"
+    },
+    {
       "id": "zero-k-bot",
       "kind": "experiment",
       "repo": null,

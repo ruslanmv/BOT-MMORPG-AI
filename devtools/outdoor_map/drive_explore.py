@@ -38,12 +38,14 @@ import modes  # noqa: E402
 import prompts as pr  # noqa: E402
 import register as rg  # noqa: E402
 import teleport as tp  # noqa: E402
+from camera import COUNTS_PER_DEGREE  # noqa: E402
 
 sys.path += [
     str(HERE.parent / "survival"),
     str(HERE.parent / "chest_eyes"),
     str(HERE.parent / "chase"),
 ]
+import engine as survival_engine  # noqa: E402
 import leave  # noqa: E402
 from berth import Berth  # noqa: E402
 import live  # noqa: E402
@@ -61,6 +63,7 @@ CLIMBS, CLIMBS_S = (
     6,
     90.0,
 )  # so many climbs within so many seconds: this is no place to walk
+FINISH_S = 180.0  # with --stand: at most so long after the end of a run until she is safe or a person is called
 LATE_S = 45.0  # at most so much longer than asked for, while somebody is hitting her
 TELEPORT_AFTER_S = 90.0  # nothing new this long, even after roads and old trails: jump (a new area gives most in its first minute)
 ICONS = HERE.parents[1] / ".dev-data" / "game_sessions" / "map_icons"
@@ -89,7 +92,6 @@ def away(target, pos) -> float:
 # Now one whole turn, then the way is kept for a while.
 TURN_FROM, TURN_MOST, KEEP_WAY_S = 20.0, 135.0, 3.0  # degrees, degrees, seconds
 START_S = 20.0  # lost before this on a new map: begin the map again
-COUNTS_PER_DEGREE = 11.5  # measured in the game: 11.2 over 186 turns, 13.3 once
 
 
 def turn_for(way: float, cam: float) -> int:
@@ -132,8 +134,10 @@ def remembered(seen, pos, way) -> bool:
 
 def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict:
     t_start = clock()
+    stand = bool(getattr(a, "stand", False))  # the survival engine decides everything about health and enemies
+    floor = survival_engine.FLEE_BELOW if stand else HEALTH_FLOOR
     full, hp0 = ex.first_health_frame(stream, cal, stream.latest())
-    if hp0 is None or hp0 < HEALTH_FLOOR:
+    if hp0 is None or hp0 < floor:
         send("drive", keys=[], seconds=0.1)
         return {"stopped": ex.recovery_stop(hp0, hp0)}
     ref = ex.Hud.corner(full)
@@ -225,7 +229,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
 
     def went_down(before, hp) -> str:
         """Hit: get away from there first (owner, 2026-12-27), then end the run."""
-        low = f"health is low ({hp}), " if hp < HEALTH_FLOOR else ""
+        low = f"health is low ({hp}), " if hp < floor else ""
         return f"{low}health went down ({before} -> {hp}): an enemy?" + walk_away()
 
     def remember_danger() -> None:
@@ -265,6 +269,42 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
             said += f"; teleported away (area {jump['area']})" if jump["ok"] else f"; teleport failed: {jump['why']}"  # fmt: skip
         return said
 
+    def engine_eyes():
+        """What the survival engine needs from the explorer's own instruments."""
+        crop = None
+
+        def heading(full):
+            nonlocal crop
+            crop = cal.crop(full)
+            return (view.see(ex.heading_scores(crop)) + compass.fix()) % 360
+
+        def where(full):
+            at = loc.locate(loc.look(crop), near=4.0, reach=leave.REACH_PX)
+            if at is not None:
+                cov.walk(visited[-1], at)
+                visited.append(np.asarray(at, float).copy())
+            return at
+
+        def free(full):
+            shut = walls.near(visited[-1])
+            return [w for w in ex.WAYS if ex.look_ahead(crop, w)[1] <= 0.2 and all(leave.apart(w, b) > 22 for b in shut)]  # fmt: skip
+
+        return survival_engine.Eyes(
+            stream.latest, lambda f: ex.health(f, cal), hud.score, heading, where, free, seen=lambda f: (view.raw + compass.fix()) % 360,
+            can_teleport=lambda: bool(getattr(a, "teleport", False)) and areas is not None)  # fmt: skip
+
+    def engine_jump(_why):
+        jump = tp.go(send, stream.latest, tp.load_icons(ICONS), areas, lambda f: hud.score(f) >= 0.55, sleep, stuck=True, known=True, **quiet)  # fmt: skip
+        fled_jumps.append(jump["why"])
+        with log.open("a") as f:
+            f.write(json.dumps({"t": round(clock() - t_start, 1), "teleport": jump, "fled": True}) + "\n")  # fmt: skip
+        view.forget()
+        if jump["ok"]:
+            fled_to.append(f"teleported away from an enemy (area {jump['area']}): explore again from there")  # fmt: skip
+
+    fled_to, engine_busy, before_it = [], False, None
+    engine = survival_engine.Engine(engine_eyes(), survival_engine.Hands(send, sleep, view.turned, engine_jump), lambda: clock() - t_start) if stand else None  # fmt: skip
+
     def jump_from_rocks(now, hp, last_way_out=False) -> str:
         """At most once a minute (``last_way_out``: the run would end otherwise, so at once), with enough health and nobody attacking. Returns why the run ends, or nothing when she stays."""
         nonlocal next_jump
@@ -290,8 +330,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     tries = getattr(
         a, "tries", None
     )  # labelled pictures for the obstacle detector (outdoor_obstacles/tries.py)
-    guard = live.Live(a.out, ex.look_ahead, lambda f: ex.health(f, cal), lambda f: hud.score(f), fight=getattr(a, "fight", False),
-                      healer=getattr(a, "healer", None), memory=a.out.parent / "fight_costs.json",
+    guard = live.Live(a.out, ex.look_ahead, lambda f: ex.health(f, cal), lambda f: hud.score(f), fight=getattr(a, "fight", False) and not stand,
+                      healer=None if stand else getattr(a, "healer", None), memory=a.out.parent / "fight_costs.json",
                       reader=getattr(a, "reader", None), mine=getattr(a, "level", 0) or 0, t0=t_start,
                       **getattr(a, "mode_says", {}))  # fmt: skip
     avoided, sure_at = -1e9, 0.0
@@ -357,7 +397,37 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
             frame += 1
             now = clock() - t_start
             crop = cal.crop(full)
+            if engine:  # it looks first, always; while it is busy nothing else sends a key
+                act = engine.tick(full)
+                now = clock() - t_start
+                if act.do != "explore" or act.value == "resume":
+                    if not engine_busy:
+                        engine_busy, before_it = True, walked
+                        if tries:
+                            tries.drop()
+                        if diary:
+                            diary.cut(now)
+                    way = keys = anchor = None
+                    bad = ""
+                    walk.reset()
+                    if act.do == "takeover":
+                        why_stop = "a person is needed"
+                        break
+                    if fled_to and act.value == "resume":
+                        why_stop = fled_to[-1]
+                        break
+                    continue
+                if engine_busy:  # back to the way she was on: the target and the route were kept
+                    engine_busy = False
+                    pos, hp0 = visited[-1].copy(), ex.health(full, cal) or hp0
+                    if engine.mind.was_fall and before_it and now - before_it[0] < 60.0:
+                        _, at, went = before_it  # health went and nobody was ever seen: perhaps a fall, this way is closed
+                        walls.add(at, went)
+                        dangers.append({"pos": [round(float(v), 1) for v in at], "way": went})  # fmt: skip
+                    engine.mind.was_fall = False
             hp, ok = ex.health(full, cal), hud.score(full)
+            if engine and hp is not None:
+                hp0 = hp  # what it costs is the engine's business
             if (
                 pictures > 0 and now - last_picture >= PICTURE_S
             ):  # by the clock, never by what the finder thinks
@@ -367,7 +437,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
             # Release on the first unsafe frame. Only a second consecutive
             # low reading confirms low health. Unknown breaks that sequence
             # but cannot extend the wait indefinitely by alternating with low.
-            low = hp is not None and hp < HEALTH_FLOOR
+            low = hp is not None and hp < floor
             if hp is None or low:
                 if (
                     low_pictures < 20
@@ -386,7 +456,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     way = keys = anchor = None
                     bad = ""
                     walk.reset()
-                if low and previous_low:
+                if low and previous_low:  # with --stand and a healer this means below 10 %: get away
                     # just hit: get away from there; low for another reason: only stop
                     why_stop = (
                         went_down(hp0, hp)
@@ -401,14 +471,14 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 sleep(LOOK_S)
                 continue
             unsafe_since, previous_low = None, False
-            if ex.switched_by_itself(hp0, hp):
+            if not stand and ex.switched_by_itself(hp0, hp):
                 why_stop = (
                     f"the health bar jumped up without healing ({hp0} -> {hp}): the game switched character, "
                     "the one exploring may have fallen"
                 )
                 remember_danger()
                 break
-            fell = hp < hp0 - 0.05
+            fell = hp < hp0 - 0.05 and not stand  # the engine has seen it and says "explore"
             recent = [q for q in recent if now - q[0] <= 15.0] + [(now, hp)]
             before = view.jumps
             read = view.see(ex.heading_scores(crop))
@@ -592,6 +662,11 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     if not alarm and (said := jump_from_rocks(now, hp, True)):
                         why_stop = said
                         break
+                    if alarm and engine:  # hurt on the rock: the engine takes over with the next look
+                        way = keys = anchor = None
+                        bad = ""
+                        walk.reset()
+                        continue
                     if alarm:
                         why_stop = alarm
                         if "health went down" in alarm or "health is low" in alarm:
@@ -1080,7 +1155,16 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     except Exception as e:  # noqa: BLE001 - whatever happens, the run's memory and summary are kept (2026-12-27)
         why_stop = f"error: {type(e).__name__}: {e}"
         (a.out / "error.txt").write_text(traceback.format_exc())
+    why_person = ""
     try:
+        if engine:  # whatever ended the run: never while she is attacked
+            if "refused" in why_stop:
+                engine.hands.refused = why_stop
+            ended = engine.finish(FINISH_S)
+            if ended != "safe":
+                why_person = ended
+                why_stop += f"; {ended}"
+                print("\a*** " + ended + " ***", file=sys.stderr, flush=True)
         send("drive", keys=[], seconds=0.1)
     except Exception as e:  # noqa: BLE001 - the helper is gone: driven keys end by themselves; the memory must still be saved
         why_stop += f" (the helper did not answer: {type(e).__name__})"
@@ -1124,6 +1208,9 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
         "looks_sideways": round(sideways / max(1, len(ms)), 2),
         "non_w_share": round(non_w / max(1, len(ms)), 3),
     }
+    if engine:
+        s["engine"] = engine.says()
+        s["needs_person"] = why_person or None
     if left_alone:
         s["walked_away"] = left_alone
     if eyes:
@@ -1304,6 +1391,12 @@ def main(argv=None) -> int:
         type=int,
         choices=(1, 2, 3, 4),
         help="team slot of the fighter: when hit, fight if the chance is good, else run; if running fails, fight back",
+    )
+    ap.add_argument(
+        "--stand",
+        action="store_true",
+        help="the survival engine decides (survival/supervisor.py; the owner's rule, 2026-12-29): fight above 40 %% health, heal and shield down to "
+        "10 %%, get away below, then explore on. Team: Keqing, Jean, Noelle, Barbara in slots 1 to 4. --defend, --healer and --fight say nothing then",
     )
     ap.add_argument(
         "--focus",

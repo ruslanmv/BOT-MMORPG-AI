@@ -3757,6 +3757,15 @@ fn public_version(v: &str) -> &str {
     v.trim().split('+').next().unwrap_or("").trim()
 }
 
+/// "0.29.2" -> "torchvision>=0.29.0,<0.30.0". PyPI sometimes has a patch release that the CUDA indexes never get
+/// (torchvision 0.29.2, issue #477). Every patch of one minor version belongs to the same torch minor version.
+fn torchvision_any_patch(v: &str) -> Option<String> {
+    let mut parts = v.split('.');
+    let major: u32 = parts.next()?.parse().ok()?;
+    let minor: u32 = parts.next()?.parse().ok()?;
+    Some(format!("torchvision>={}.{}.0,<{}.{}.0", major, minor, major, minor + 1))
+}
+
 /// The text after `<tag> ` on the first stdout line that starts with it.
 /// Probe scripts print one tagged JSON line so warnings on stdout
 /// cannot break the parse.
@@ -3970,9 +3979,18 @@ async fn install_gpu_pytorch(
             "-m", "pip", "install", "--upgrade", "--force-reinstall", "--no-deps",
             "--index-url", url.as_str(),
         ];
+        let base_len = args.len();
         args.extend(specs.iter().map(|s| s.as_str()));
         say(format!("[System] pip install from {} ...", idx));
-        if let Err(e) = run_embedded_python(&py, &args, "pip", &window) {
+        let mut outcome = run_embedded_python(&py, &args, "pip", &window);
+        let other_patch = vision_v.as_deref().and_then(torchvision_any_patch).unwrap_or_default();
+        if outcome.is_err() && !other_patch.is_empty() {
+            say(format!("[System] {}: trying the matching torchvision of this index ({}) ...", idx, other_patch));
+            let mut retry: Vec<&str> = args[..base_len].to_vec();
+            retry.extend([specs[0].as_str(), other_patch.as_str()]);
+            outcome = run_embedded_python(&py, &retry, "pip", &window);
+        }
+        if let Err(e) = outcome {
             // Usually "no such version on this index": try the next one.
             say(format!("[System] {}: {} -- trying the next CUDA build.", idx, e));
             last_problem = e;
@@ -4555,6 +4573,16 @@ async fn start_recording(
     Ok(format!("Started collect_data job {}", job_id))
 }
 
+/// The action spaces 2-train_model.py knows; anything else trains with every recorded key.
+fn training_action_space(choice: Option<&str>) -> &'static str {
+    match choice.unwrap_or("").trim() {
+        "basic" => "basic",
+        "standard" => "standard",
+        "extended" => "extended",
+        _ => "combat",
+    }
+}
+
 #[tauri::command]
 async fn start_training(
     state: tauri::State<'_, AppState>,
@@ -4564,11 +4592,14 @@ async fn start_training(
     model_name: Option<String>,
     dataset_id: Option<String>,
     arch: Option<String>,
+    action_space: Option<String>,
 ) -> Result<String, String> {
     let gid = normalize_game_id(game_id);
     let mname = model_name.unwrap_or_else(|| "New Model".to_string());
     let did = dataset_id.unwrap_or_default();
     let a = arch.unwrap_or_else(|| "custom".to_string());
+    // "Action space" in Train Brain: with or without the recorded skill and combat keys (issue #477).
+    let space = training_action_space(action_space.as_deref());
     let local_root = local_data_root(&app);
     let data_dir = find_dataset_dir(&local_root, &gid, did.trim());
     let out_dir = local_root.join("trained_models").join(&gid).join(mname.trim());
@@ -4616,6 +4647,8 @@ async fn start_training(
             &out_dir_s,
             "--model",
             &a,
+            "--action-space",
+            space,
         ],
         // Phase 30: forward enough metadata so the log-bridge worker can
         // emit a `training_finalized` event when the job completes.
@@ -7617,6 +7650,19 @@ mod tests {
         assert!(is_ollabridge_model_name("qwen2.5:1.5b") && is_ollabridge_model_name("homepilot-auto"));
         assert!(is_ollabridge_model_name("openai/gpt-oss-120b"));
         assert!(!is_ollabridge_model_name("") && !is_ollabridge_model_name("bad name") && !is_ollabridge_model_name("x\"y"));
+    }
+
+    #[test]
+    fn gpu_install_accepts_another_torchvision_patch() {
+        assert_eq!(torchvision_any_patch("0.29.2").as_deref(), Some("torchvision>=0.29.0,<0.30.0"));
+        assert_eq!(torchvision_any_patch("nonsense"), None);
+    }
+
+    #[test]
+    fn the_chosen_action_space_reaches_the_trainer() {
+        assert_eq!(training_action_space(Some("standard")), "standard");
+        assert_eq!(training_action_space(None), "combat");
+        assert_eq!(training_action_space(Some("--out")), "combat");
     }
 
     #[test]

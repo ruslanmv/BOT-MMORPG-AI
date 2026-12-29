@@ -459,7 +459,7 @@ helps shows only when she listens, with and without, from the same start. So: pl
 Made-up lands with seven long walls of rock, four minutes each. About 4 of 10 hits were at a place and in a direction already known as a wall.
 - **Not helpful:** joining nearby walls into one mountain side (367 new squares against 379, 149 hits against 137), and forgetting a bad direction 12 pixels on (278 against 379).
 - **Helpful:** three bumps or climbs at one place in 20 s, then out along her own trail, and the path that led there is dropped. Twelve new lands, played once: 643 new squares against
-  590, 137 hits against 194; better in 6, worse in 1, the same in 5 ([numbers](outdoor-corner-results/worlds-511-522.jsonl), `outdoor_map/checks/corner_compare.py`). Practice only.
+  590, 137 hits against 194; better in 6, worse in 1, the same in 5 (numbers (`repo-archive/docs/outdoor-corner-results/worlds-511-522.jsonl` on Hugging Face), `outdoor_map/checks/corner_compare.py`). Practice only.
 - It does not see a mountain before she touches it. That needs a goal from the big map or eyes that passed their check.
 - **Test an improvement on fresh worlds before believing it (2026-12-28).** Looking further ahead when choosing a way: 8 building worlds said fewer sharp turns and half the time stuck; 12 fresh
   worlds (531-542, once) said nothing changed (228 against 232 new squares, 152 against 150 sharp turns, 182 against 184 s stuck). Dropped.
@@ -488,3 +488,17 @@ Made-up lands with seven long walls of rock, four minutes each. About 4 of 10 hi
   noisy for this game; a learned player that beats v6 needs much more practice (GPU or many hours) or self-play.
 - Judge stages on validation seeds of their own; 10 matches per level swing by 10+ goals.
 
+## Small students (2026-12-29)
+- One small network with ONE look, taught on 110 walked Luanti worlds, passed its one test (76 % of the closed ways found, 7 % false alarms, 4.5 ms). More lessons did what a second network did before. Rule and numbers: `devtools/nav_data/STUDENT_1.md`.
+- A student cannot copy what it is not shown: turns made from the map were not learned from the camera picture (the PC's walking student was worse than never turning).
+- File names like `practice.py` or `bench.py` exist twice; in the full test run the wrong one is loaded. Give new files a name of their own, or test them in a Python of their own.
+
+## A test must also be able to say "I can't tell" (2026-12-29)
+- Before you trust a comparison, feed it two versions that do nothing. Ours passed them: "no rocks in both" counted as better.
+- Ask for a least amount of evidence, count a tie as a tie, and give three answers: passed, failed, cannot be said.
+- Check a limit on the exact number, not the rounded one: 69.97 % reads 70.0 %. Found in three of our tests; no past result changes that we know of.
+
+## Release check, 2026-12-29 (issue #477)
+- **A choice in the app must do something.** "Action space: Combat" was never sent to the trainer, and the recorder saved only W, A, S and D. A new block of 40 keys is now always recorded, last in each row, so older recordings and models keep working.
+- **Stop must let go of keys.** The bot now watches the stop file; before, it was ended while keys were still held down.
+- **Don't ask for an exact patch version from two different servers.** PyPI had torchvision 0.29.2, the graphics-card pages only 0.29.1.

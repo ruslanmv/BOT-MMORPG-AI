@@ -445,8 +445,7 @@
    "data": "docs/mindustry-results/",
    "media": {
     "final_results": [
-     "docs/mindustry-results/final-v11-scores.jsonl",
-     "docs/mindustry-results/final-v11.jsonl"
+     "docs/mindustry-results/final-v11-scores.jsonl"
     ],
     "replays": [],
     "event_logs": [],

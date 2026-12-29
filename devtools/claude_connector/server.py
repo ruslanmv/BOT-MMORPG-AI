@@ -2797,7 +2797,17 @@ def _explore_extras(a: dict[str, Any]) -> list[str]:
         out += ["--looks", str(float(a["looks"]))]
     if a.get("still_camera") is True:
         out.append("--still-camera")
-    if a.get("defend_slot") is not None or a.get("fighter_level") is not None:
+    engine = a.get("survival_engine") is True or a.get("stand_slot") is not None
+    if engine:  # it knows its team; the level is only for the log and the careful rule
+        if a.get("stand_slot") not in (None, 1):
+            raise ToolError(
+                "the survival engine knows the team Keqing, Jean, Noelle, Barbara: the fighter is slot 1"
+            )
+        level = a.get("fighter_level")
+        if level is not None and (type(level) is not int or not 1 <= level <= 100):
+            raise ToolError("fighter_level: 1 to 100")
+        out += ["--stand"] + (["--level", str(level)] if level else [])
+    elif a.get("defend_slot") is not None or a.get("fighter_level") is not None:
         slot, level = a.get("defend_slot"), a.get("fighter_level")
         if (
             type(slot) is not int
@@ -2844,6 +2854,20 @@ def _explore_extras(a: dict[str, Any]) -> list[str]:
                 "description": "survival mode may fight small enemies when every check says yes; stays watching until "
                 "the enemy-bar check and 50 watch-only encounter reviews pass on this PC. Only when the owner asked for it.",
             },
+            "survival_engine": {
+                "type": "boolean",
+                "default": False,
+                "description": "one mind for fighting, healing and getting away (docs/unified-survival-engine.md): fights above 40 % health, heals and "
+                "shields down to 10 %, gets away below, explores on; never ends a run while she is attacked, and says when a person is needed. "
+                "Team: Keqing, Jean, Noelle, Barbara. Only when the owner asked for it and is at the PC.",
+            },
+            "stand_slot": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1,
+                "description": "the older name of survival_engine; only 1 (Keqing fights)",
+            },
+            "fighter_level": {"type": "integer", "minimum": 1, "maximum": 100, "description": "the level of the fighter"},
             "chests": {
                 "type": "boolean",
                 "default": False,
@@ -2905,10 +2929,6 @@ def _explore_extras(a: dict[str, Any]) -> list[str]:
                 "description": "walk mode: team slot of the fighter who answers when the character is hit: fights when the chance to "
                 "survive is good, otherwise runs, and fights back when running fails. Never starts a fight. Needs fighter_level. "
                 "Only when the owner asked for it.",
-            },
-            "fighter_level": {
-                "type": "integer",
-                "description": "the level of the fighter in defend_slot, 1 to 100",
             },
             "meetings": {
                 "type": "boolean",
