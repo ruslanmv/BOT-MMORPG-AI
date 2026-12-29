@@ -38,3 +38,13 @@ Questions 2 and 3 are reported whatever they say; only rule 1 decides publishing
 
 **No verdict** unless all 180 final matches ran once without an error (the verdict tool refuses otherwise; tested with
 players that do nothing). Two failures with the same idea: change the method. The final is played once.
+
+## Training log (training seeds 20000-29999 only)
+
+**Teacher lessons** (v6 + planner, `planner_teacher.py`, about 15 minutes of one core per match): seeds 20000-20007
+on medium and hard, 20000-20003 on easy, 20 matches, 60,020 steps. The teacher won all 20: easy 36:0, medium 68:0,
+hard 42:1.
+
+| Stage | Data | Agreement with the teacher (held-out steps) |
+|---|---|---|
+| p1 lessons | version 1's weights, fine-tuned on the 20 teacher matches (lr 3e-4, 6 epochs) | 82.6 % |
