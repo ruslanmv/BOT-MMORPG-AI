@@ -4046,6 +4046,83 @@
       "cover_small": "images/catalog/640/battlesnake-bot.webp"
     },
     {
+      "id": "gfootball-neural",
+      "repo": "ruslanmv/autoteach-gfootball-neural",
+      "audience": "public",
+      "badge": "🎮 Runnable",
+      "genre": "sports",
+      "title": "Google Research Football (a neural network that plays)",
+      "cover": "images/catalog/gfootball.jpg",
+      "card_line": "A trained neural network plays a whole football match by itself.",
+      "score_line": "won 19/20 new matches vs easy; +33 goals vs medium; +11 vs hard",
+      "pitch": "Google Research Football is a free 3D football game made for AI research. This AI is a small neural network: it learned from our hand-written player and from its own mistakes, and now picks every move by itself.",
+      "verdict": {
+        "headline": "19 / 20 matches",
+        "detail": "won 19 of 20 new matches vs easy; medium 14 won, 3 drawn, 3 lost (49 : 16); hard 10-6-4 (27 : 16)",
+        "note": "(a real final test, run once on new seeds; rule written before training. It plays about as well as its teacher, not better.)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "A neural network picks every action for the player nearest the ball; the game moves the other ten."
+        ],
+        [
+          "Honest test",
+          "20 new matches per level: easy 19-0-1, medium +33 goals, hard +11. Its teacher on the same matches: 20-0-0, +40, +7."
+        ],
+        [
+          "How it learned",
+          "Copied our hand-written player, then 4 rounds of learning from its own mistakes (DAgger). Practice from goals did not help."
+        ],
+        [
+          "The video",
+          "Final-test match on hard (seed 7005, 3 : 0), replayed by the engine and drawn from its own positions."
+        ],
+        [
+          "Game",
+          "Google Research Football · free · open source · 3D football · Apache-2.0"
+        ]
+      ],
+      "tags": [
+        "Runnable",
+        "Neural network",
+        "Sports",
+        "3D football",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-gfootball-neural",
+        "game": "https://github.com/google-research/football"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ],
+        [
+          "Game",
+          "Google Research Football 2.10.2, built from source on Linux (devtools/gfootball/setup.sh).",
+          "https://github.com/google-research/football"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "a final-test match",
+          "poster": "images/catalog/gfootball.jpg",
+          "src": "autoteach-gfootball-neural.mp4"
+        }
+      ],
+      "tutorial": null,
+      "listed": true,
+      "screenshots": [],
+      "cover_small": "images/catalog/640/gfootball.webp"
+    },
+    {
       "id": "gfootball-bot",
       "repo": "ruslanmv/autoteach-gfootball-bot",
       "audience": "public",
