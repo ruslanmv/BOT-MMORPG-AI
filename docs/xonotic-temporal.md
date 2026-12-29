@@ -127,7 +127,7 @@ python -m pytest -q tests/test_xonotic_fighter.py tests/test_xonotic_temporal.py
 python -m devtools.xonotic_fighter.temporal.bench
 ```
 
-The [two recorded timing runs](xonotic-results/temporal-forward-cpu.jsonl) used Python 3.12, PyTorch 2.8.0+cpu, two threads, batch one and random FP32 frames. In each run, each variant received 20 warm-up and 100 timed forwards with execution order rotated. The synthetic timing run excludes monitoring, capture, decoding and control. Timings depend on CPU load. The full candidate stays loaded for the spatial ablation.
+The two recorded timing runs (`repo-archive/docs/xonotic-results/temporal-forward-cpu.jsonl` on Hugging Face) used Python 3.12, PyTorch 2.8.0+cpu, two threads, batch one and random FP32 frames. In each run, each variant received 20 warm-up and 100 timed forwards with execution order rotated. The synthetic timing run excludes monitoring, capture, decoding and control. Timings depend on CPU load. The full candidate stays loaded for the spatial ablation.
 
 | Variant | Loaded parameters | Median, runs 1 / 2 | p95, runs 1 / 2 |
 |---|---:|---:|---:|
