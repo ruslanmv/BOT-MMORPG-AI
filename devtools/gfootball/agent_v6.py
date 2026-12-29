@@ -5,7 +5,7 @@ What is new compared with v1 (agent.py):
 - it compares every pass the same way: is the line free, is the teammate free, is he offside, is he further forward
 - without the ball it runs to the first point where it can really meet the ball
 - it handles kick-off, goal kick, free kick, corner, throw-in and penalty
-All numbers are in P. The tuner (tune_v6.py) changes them on practice seeds only; ``params_v6.json`` holds the result.
+All numbers are in P, chosen on practice seeds 41-104 (docs/gfootball-task.md).
 """
 
 from __future__ import annotations
