@@ -453,7 +453,8 @@
       "badge": "✅ Recommended",
       "genre": "shooter",
       "title": "Xonotic",
-      "cover": "images/catalog/xonotic.jpg",
+      "cover": "images/catalog/xonotic-player.jpg",
+      "cover_small": "images/catalog/640/xonotic-player.webp",
       "card_line": "Says which of 5 arenas the match is in.",
       "score_line": "316/494 right in 5 new matches (64%)",
       "pitch": "A free, fast 3D arena shooter with bright sci-fi arenas. Bots fight, our camera follows them, and our AI says which arena it is.",
@@ -504,13 +505,13 @@
           "label": "🎬 Clean capture",
           "sub": "no overlay",
           "src": "presentation/autoteach-xonotic-arena.mp4",
-          "poster": "images/catalog/xonotic.jpg"
+          "poster": "images/catalog/xonotic-player.jpg"
         },
         {
           "kind": "evidence",
           "label": "🔬 Test clip",
           "sub": "the AI on new levels",
-          "poster": "images/catalog/xonotic.jpg",
+          "poster": "images/catalog/xonotic-player.jpg",
           "src": "autoteach-xonotic-arena.mp4"
         }
       ],

@@ -410,3 +410,12 @@ def test_featured_shows_the_best_looking_games_and_a_click_from_our_pages_plays_
     # the picture in the page itself is the first one, so nothing jumps when the list arrives
     assert f'class="feature-link" href="games.html?watch={featured[0]["id"]}"' in HTML
     assert "route(false, fromThisSite())" in JS and "document.referrer" in JS
+
+
+def test_xonotic_has_its_clear_picture_and_a_failed_picture_is_tried_again():
+    docs = Path(__file__).resolve().parents[1] / "docs"
+    xo = next(g for g in CATALOG["games"] if g["id"] == "xonotic-arena")
+    assert xo["cover"] == "images/catalog/xonotic-player.jpg"
+    assert (docs / xo["cover"]).exists() and (docs / xo["cover_small"]).exists()
+    js = (docs / "games" / "store.js").read_text(encoding="utf-8")
+    assert "again = true" in js.split("function recover", 1)[1].split("function hoverPreview", 1)[0]

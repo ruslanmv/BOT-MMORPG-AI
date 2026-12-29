@@ -268,10 +268,15 @@
   }
 
   function recover(img, fallback) {
+    let again = false;
     function retry() {
       if (fallback && (img.srcset || img.getAttribute("src") !== fallback)) {
         img.removeAttribute("srcset");
         img.src = fallback;
+      } else if (!again) {  // a short network hiccup must not leave an empty card
+        again = true;
+        const src = img.src;
+        setTimeout(() => { img.src = src + (src.includes("?") ? "&" : "?") + "again"; }, 1500);
       } else img.hidden = true;
     }
     img.addEventListener("error", retry);
