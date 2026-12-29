@@ -1,5 +1,5 @@
 """Add the pilot (picture out, keys and mouse in) to a Veloren source checkout. Dev only; GPL-3.0 like Veloren.
-usage: patch_client.py <veloren source>     (running it twice changes nothing)"""
+usage: patch_client.py <veloren source> [--lesson-mesh-threads]     (running it twice changes nothing)"""
 
 import os
 import shutil
@@ -58,7 +58,27 @@ EDITS = {
 }  # fmt: skip
 
 
-def main(src: Path) -> None:
+def mesh_dispatch(text: str, enabled: bool) -> str:
+    """Optional dedicated lesson build for a one-worker Veloren slow job pool.
+
+    Keep the upstream active-mesh limit, job body, result channel and terrain.
+    Switching back restores only our own replacement.
+    """
+    before = (
+        "scene_data\n                .state\n                .slow_job_pool()\n"
+        '                .spawn("TERRAIN_MESHING", move || {'
+    )
+    after = "std::thread::spawn(move || { // BOTMMO lesson mesh"
+    if enabled:
+        if after in text:
+            return text
+        if text.count(before) != 1:
+            raise SystemExit("Cannot identify the Veloren terrain mesh job")
+        return text.replace(before, after)
+    return text.replace(after, before)
+
+
+def main(src: Path, mesh_threads: bool = False) -> None:
     vox = src / "voxygen"
     shutil.copy(HERE / "pilot.rs", vox / "src" / "pilot.rs")
     toml = vox / "Cargo.toml"
@@ -78,6 +98,12 @@ def main(src: Path) -> None:
             s = s.replace(old, new)
         if p.read_text(encoding="utf-8") != s:
             p.write_text(s, encoding="utf-8", newline="\n")
+    terrain = vox / "src" / "scene" / "terrain" / "mod.rs"
+    if mesh_threads or terrain.is_file():
+        source = terrain.read_text(encoding="utf-8")
+        patched = mesh_dispatch(source, mesh_threads)
+        if source != patched:
+            terrain.write_text(patched, encoding="utf-8", newline="\n")
     # big files are placeholders in a light checkout: take the window icon from the installed game
     icon = src / "assets" / "voxygen" / "logo.ico"
     game = os.environ.get("BOTMMO_VELOREN", "E:/Veloren/weekly-2026-12-18")
@@ -87,4 +113,4 @@ def main(src: Path) -> None:
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]))
+    main(Path(sys.argv[1]), "--lesson-mesh-threads" in sys.argv[2:])

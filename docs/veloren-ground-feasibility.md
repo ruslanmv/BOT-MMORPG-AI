@@ -18,7 +18,7 @@ export BOTMMO_VELOREN=/path/to/unpacked/game
 export VELOREN_ASSETS="$BOTMMO_VELOREN/assets"
 src=/path/to/matching/veloren/source
 export CARGO_TARGET_DIR=/path/to/build
-python devtools/veloren/pilot/patch_client.py "$src"
+python devtools/veloren/pilot/patch_client.py "$src" --lesson-mesh-threads
 (cd "$src" && cargo build --profile no_overflow -p veloren-voxygen --bin veloren-voxygen --no-default-features --features simd,shaderc-from-source)
 export BOTMMO_VELOREN_PILOT="$CARGO_TARGET_DIR/no_overflow/veloren-voxygen"
 python devtools/outdoor_obstacles/veloren_ground.py --pictures 20 --out .dev-data/nav_data/veloren/first
@@ -32,6 +32,12 @@ The recording mode sends a 33³ voxel cube from the local client's loaded terrai
 
 Each accepted pose produces a 448 × 256 JPEG and three `tries.jsonl` rows with `file`, `label`, `rel`, `metres` and `at`. The latter is the position observed at capture in Veloren's native coordinates. Only a complete batch gets `done.json`. Inspect the log and retry in a new directory if the pilot stops or there are too few usable poses.
 
-## Timing caveat from the local build
+## CPU build and sample
 
 The local matching Voxygen source (ec255cd9) compiled using the dev profile with dependency optimization disabled and system shaderc. The normal build instructions above use Veloren's faster no_overflow profile. On a two-core CPU quota the unoptimized software renderer exceeded eight minutes at startup. The recorder now gives a cold start up to 30 minutes and rejects missing meshes even if the voxel answers are available. The pilot log distinguishes the missing chunk from missing server data. This limit only concerns starting a local capture.
+
+This machine had one background worker. Logs showed terrain work being submitted but never starting. For a **dedicated lesson build**, the optional `--lesson-mesh-threads` patch dispatches the same mesh work on separate threads. Veloren's existing cap on simultaneous terrain jobs still applies. On this machine the cap permits two. This flag affects the whole client build. Use a disposable checkout, keep it separate from the usual pilot, and run patch_client.py without the flag to restore the usual dispatch. The capture test build also printed mesh dispatch, start and completion messages for diagnosis. No gameplay, physics or terrain-generation code changed.
+
+The [20 local examples and their labels](veloren-ground-sample/README.md) come from one neighborhood. Rooftops supply the drop examples. They do not measure performance on natural cliffs or independent worlds. The camera can sit behind the character, so the trace starts at the character's feet rather than at the bottom of the picture. Nearby terrain meshes are checked. Distant scenery, characters and props can still load late on slow machines. Dynamic entities are outside the block labels.
+
+**Observed sample.** The instrumented pilot ran on Xvfb with Mesa Vulkan, two CPU cores of quota and no hardware GPU. With dedicated mesh dispatch, server startup through the twentieth picture took about four minutes after compilation. A local diagnostic wrapper used the same Server, Window and collect functions with sampling seed 41. It logged the available candidate poses before the run. The accepted batch has 20 distinct JPEGs from 20 distinct positions and 60 rows, with 28 open, 12 wall and 20 edge directions. I checked the pictures for missing foreground terrain, verified three directions per file and tested the geometry on fixtures. The labels come from voxel queries, with no independent walk down each ray.

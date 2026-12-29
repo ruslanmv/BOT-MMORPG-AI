@@ -237,11 +237,11 @@ def main():
 
 
 LOW = """(audio: (output: Off), show_disclaimer: false,
-graphics: (window: (size: (896,504), maximised: false),
-terrain_view_distance: 5, entity_view_distance: 6, lod_distance: 0,
+graphics: (window: (size: (640,360), maximised: false),
+terrain_view_distance: 3, entity_view_distance: 6, lod_distance: 0,
 sprite_render_distance: 30, lod_detail: 80, particles_enabled: false,
 render_mode: (aa: r#None, cloud: Flat, reflection: Low, fluid: Low, lighting: Lambertian,
-shadow: r#None, bloom: Off, upscale_mode: (factor: 0.7))))
+shadow: r#None, bloom: Off, upscale_mode: (factor: 0.5))))
 """
 
 if __name__ == "__main__":

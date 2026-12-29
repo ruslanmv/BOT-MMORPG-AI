@@ -164,3 +164,21 @@ def test_survey_reproducible_poses_are_standable_and_have_all_three_labels():
         assert [r["rel"] for r in rows] == [-45, 0, 45]
         labels.update(r["label"] for r in rows)
     assert labels == {"wall", "edge", "open"}
+
+
+def test_dedicated_mesh_build_only_replaces_the_dispatch_and_is_reversible():
+    sys.path.insert(0, str(vg.HERE.parent / "veloren" / "pilot"))
+    import patch_client as pc
+
+    snippet = (
+        "keep the active cap\nscene_data\n                .state\n"
+        '                .slow_job_pool()\n                .spawn("TERRAIN_MESHING", move || {'
+        "generate();});"
+    )
+    new = pc.mesh_dispatch(snippet, True)
+    assert "std::thread::spawn" in new and "generate();" in new
+    assert pc.mesh_dispatch(new, True) == new
+    assert pc.mesh_dispatch(new, False) == snippet
+    assert pc.mesh_dispatch(snippet, False) == snippet
+    with pytest.raises(SystemExit):
+        pc.mesh_dispatch("an incompatible upstream implementation", True)

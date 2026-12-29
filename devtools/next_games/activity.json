@@ -326,6 +326,18 @@
    "game_id": "genshin-impact",
    "event": "done",
    "text": "Added the Test 01 trace. All 24 building worlds passed the rock detour check. Final pending."
+  },
+  {
+   "time": "2026-12-29T09:55Z",
+   "game_id": "veloren",
+   "event": "start",
+   "text": "Offline terrain labels from our loopback practice server"
+  },
+  {
+   "time": "2026-12-29T16:17Z",
+   "game_id": "veloren",
+   "event": "done",
+   "text": "20 views from our loopback Veloren pilot, 60 directions from terrain on CPU. One area only."
   }
  ]
 }
