@@ -44,8 +44,14 @@ def main() -> None:
     if by["same"]:
         exact = all(x["goal_after"] == x["goal_step"] - x["from"] and not any(x["drift_m"].values()) for x in by["same"])
         both = list(zip(by["replay"], by["look"]))
-        print("deterministic:", exact, "| only look scored:", sum(a["goal_after"] is None and b["goal_after"] is not None for a, b in both),
-              "| only replay scored:", sum(b["goal_after"] is None and a["goal_after"] is not None for a, b in both))
+        print(
+            "deterministic:",
+            exact,
+            "| only look scored:",
+            sum(a["goal_after"] is None and b["goal_after"] is not None for a, b in both),
+            "| only replay scored:",
+            sum(b["goal_after"] is None and a["goal_after"] is not None for a, b in both),
+        )
     p = rows(folder / "plan.jsonl")
     for level in sorted({r["level"] for r in p}):
         base = {r["seed"]: r for r in p if r["mode"] == "base" and r["level"] == level}
@@ -55,10 +61,20 @@ def main() -> None:
                 continue
             w, d = sum(r["ours"] > r["theirs"] for r in m.values()), sum(r["ours"] == r["theirs"] for r in m.values())
             diff = [(m[s]["ours"] - m[s]["theirs"]) - (base[s]["ours"] - base[s]["theirs"]) for s in m if s in base]
-            print(f"{level} {mode}: {w}-{d}-{len(m) - w - d}, goals {sum(r['ours'] for r in m.values())}:{sum(r['theirs'] for r in m.values())}",
-                  "" if mode == "base" else f"| per match vs base {st.mean(diff):+.2f} {diff}, p={sign_flip(diff):.3f}")
-    print("20 of 20 wins means a true win rate of at least", round(at_least(20, 20), 3), "| 12 of 20:", round(at_least(12, 20), 3),
-          "| 10 of 10:", round(at_least(10, 10), 3), "| 5 of 10:", round(at_least(5, 10), 3))
+            print(
+                f"{level} {mode}: {w}-{d}-{len(m) - w - d}, goals {sum(r['ours'] for r in m.values())}:{sum(r['theirs'] for r in m.values())}",
+                "" if mode == "base" else f"| per match vs base {st.mean(diff):+.2f} {diff}, p={sign_flip(diff):.3f}",
+            )
+    print(
+        "20 of 20 wins means a true win rate of at least",
+        round(at_least(20, 20), 3),
+        "| 12 of 20:",
+        round(at_least(12, 20), 3),
+        "| 10 of 10:",
+        round(at_least(10, 10), 3),
+        "| 5 of 10:",
+        round(at_least(5, 10), 3),
+    )
 
 
 if __name__ == "__main__":

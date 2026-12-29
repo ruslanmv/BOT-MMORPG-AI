@@ -10,3 +10,15 @@
 {"mode": "fair", "level": "medium", "seed": 662, "ours": 9, "theirs": 0, "every": 15, "horizon": 60, "dice": 2, "changed": 68, "seconds": 798}
 {"mode": "fair", "level": "medium", "seed": 664, "ours": 6, "theirs": 0, "every": 15, "horizon": 60, "dice": 2, "changed": 61, "seconds": 799}
 {"mode": "fair", "level": "medium", "seed": 661, "ours": 8, "theirs": 0, "every": 15, "horizon": 60, "dice": 2, "changed": 75, "seconds": 854}
+{"mode": "fair", "level": "medium", "seed": 668, "ours": 7, "theirs": 0, "every": 15, "horizon": 60, "dice": 2, "changed": 66, "seconds": 914}
+{"mode": "fair", "level": "medium", "seed": 667, "ours": 12, "theirs": 0, "every": 15, "horizon": 60, "dice": 2, "changed": 69, "seconds": 933}
+{"mode": "fair", "level": "medium", "seed": 666, "ours": 9, "theirs": 0, "every": 15, "horizon": 60, "dice": 2, "changed": 64, "seconds": 964}
+{"mode": "fair", "level": "medium", "seed": 665, "ours": 9, "theirs": 0, "every": 15, "horizon": 60, "dice": 2, "changed": 60, "seconds": 966}
+{"mode": "oracle", "level": "medium", "seed": 664, "ours": 14, "theirs": 0, "every": 15, "horizon": 60, "dice": 0, "changed": 60, "seconds": 351}
+{"mode": "oracle", "level": "medium", "seed": 661, "ours": 18, "theirs": 0, "every": 15, "horizon": 60, "dice": 0, "changed": 62, "seconds": 357}
+{"mode": "oracle", "level": "medium", "seed": 662, "ours": 14, "theirs": 0, "every": 15, "horizon": 60, "dice": 0, "changed": 59, "seconds": 365}
+{"mode": "oracle", "level": "medium", "seed": 663, "ours": 13, "theirs": 0, "every": 15, "horizon": 60, "dice": 0, "changed": 60, "seconds": 375}
+{"mode": "oracle", "level": "medium", "seed": 668, "ours": 15, "theirs": 0, "every": 15, "horizon": 60, "dice": 0, "changed": 57, "seconds": 430}
+{"mode": "oracle", "level": "medium", "seed": 665, "ours": 17, "theirs": 0, "every": 15, "horizon": 60, "dice": 0, "changed": 70, "seconds": 443}
+{"mode": "oracle", "level": "medium", "seed": 667, "ours": 14, "theirs": 0, "every": 15, "horizon": 60, "dice": 0, "changed": 63, "seconds": 432}
+{"mode": "oracle", "level": "medium", "seed": 666, "ours": 12, "theirs": 0, "every": 15, "horizon": 60, "dice": 0, "changed": 57, "seconds": 507}

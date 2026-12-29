@@ -143,7 +143,20 @@ For "at least 95 % sure to win 95 %" we need 59 wins in a row. "Solved" should a
 replayed blindly (only looking scored in 7, only replay in 3: not a clear difference). We had expected a clear win. In many cases the ball was already in flight or the wrong
 steps changed nothing.
 
-**Planner against the same player without planning:** still running; results follow.
+**Planning makes the same player far stronger** (medium level, the same 8 practice matches for each, rule written before):
+
+| Player | Won - drawn - lost | Goals | Goal difference per match against row 1 |
+|---|---|---|---|
+| our hand-written player v6 | 6 - 2 - 0 | 18 : 3 | |
+| **v6 + planner, does not know future luck** | **8 - 0 - 0** | **70 : 0** | **+6.9** (better in 8 of 8, p = 0.004) |
+| v6 + planner that knows the dice (upper bound, not a player) | 8 - 0 - 0 | 117 : 0 | +12.8 |
+
+The planner is small: every 1.5 s it saves the game, tries five versions of v6 (more daring, more careful, shoots earlier, ...) for 1.5 s, lets plain v6 play on up to
+6 s ahead, twice with new dice, and keeps the best. It changed v6's plan about 64 times in a match of 200 decisions. This is Theorem 4 at work.
+
+**What it does not say.** The planner has a perfect copy of the game, *including the other team's brain*. A real opponent or a commercial game gives no such copy. It needs
+about 14 minutes of one processor core for a 5 minute match. So it is not a player for the app: it is a **teacher**. A network that learns from it, and then plays from what it sees, is the
+next step, and only that network's own test counts. Eight matches, one level; hard is not tried.
 
 ## 8. Physics as built-in structure: learn only what is left (owner's idea, 2026-12-29)
 
@@ -201,7 +214,7 @@ after the run: PRACTICE in the lab: restore -> search better moves -> the networ
 | 2 | Every player gets memory; one-picture players only for games without hidden information | Theorem 5 | map in the maze and explorer; not in all picture players |
 | 3 | Failed places are written down after **one** failure and avoided | Theorem 2 | partly |
 | 4 | Missions as checkpoints with "did it work?" and retries; report `p` and `d` per stretch | section 5 | Mission Manager has tries and checks; `p` and `d` are not reported |
-| 5 | Teacher = our player **plus search** where a game can be saved and restored; the network then copies the search | Theorem 4 | being measured (section 7) |
+| 5 | Teacher = our player **plus search** where a game can be saved and restored; the network then copies the search | Theorem 4 | search beats the player 70:0 against 18:3 goals in football (section 7); the network that copies it is the next step |
 | 6 | "Come back, then explore" archive for exploring | Theorem 3 | map exists; no archive of best places |
 | 7 | Known laws first (speed, falling, stamina), a small network for the rest; robust constants; mirrored examples | section 8 | walking speed and marker geometry are built in; eyes are learned |
 | 8 | Where no saving is allowed (commercial games): practise in a stand-in world, live only with memory, checkpoints and a stop | sections 1, 5 | that is how the Genshin work runs |
