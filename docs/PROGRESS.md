@@ -10,6 +10,8 @@ Plan by the owner, 2026-12-29. **Goal: an AI that learns every new game faster b
 | Games Lab (cloud, CPU) | new games, one at a time | 15 % |
 | Video Studio (cloud, CPU) | shows what passed its test; idle when there is nothing new | 5 % |
 
+**Raw logs are not in git** (owner, 2026-12-29): they are in the private dataset `ruslanmv/bot-mmorpg-ai-logs` under the same path; `python devtools/logs/store.py get <path>`.
+
 ## Milestones
 | | Goal | Done when | State |
 |---|---|---|---|

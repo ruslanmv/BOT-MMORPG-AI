@@ -92,7 +92,7 @@ Exam: 300, 1,000 and 3,000 lessons, three trainings each, 40 worlds (9000-9039) 
 zero, and is not worse with 3,000. Expected: yes with 1,000 and 3,000; no with 300, because the eyes then find only a quarter; `physics` alone loses.
 
 ### Result (2026-12-29, run once): it helps, just over the line
-120 runs for each player and size ([rows](open-world-results/physics-small.jsonl), `physics_verdict.py`). Arrived:
+120 runs for each player and size (rows on Hugging Face: `docs/open-world-results/physics-small.jsonl`; `physics_verdict.py`). Arrived:
 
 | Lessons | keys | physics | full | full more than keys, of 100 |
 |---|---|---|---|---|
