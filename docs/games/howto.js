@@ -1,9 +1,11 @@
-/* The "How to" row of games.html, from games/howto.json. Pictures first; a video is loaded only after a click.
-   No video in the list, or no list: the row stays hidden. */
+/* The "How to" videos of games.html, from games/howto.json. They live inside the Game library behind the "How to" button
+   (owner, 2026-12-30), not in a row of their own; games.html#howto opens them. Pictures first; a video is loaded only
+   after a click. No video in the list, or no list: the button stays hidden. */
 (function () {
   "use strict";
   const row = document.getElementById("howto");
-  if (!row) return;
+  const library = document.getElementById("library"), chip = document.querySelector('.chip[data-f="howto"]');
+  if (!row || !library || !chip) return;
   const SAFE = /^[a-z0-9-]+$/;
 
   function el(tag, props, ...kids) {
@@ -42,6 +44,21 @@
         card.onclick = () => play(list, v);
         return card;
       })));
-    row.hidden = false;
+    chip.hidden = false;
+    const show = () => {
+      const on = chip.getAttribute("aria-pressed") === "true";
+      row.hidden = !on;
+      library.classList.toggle("howto-on", on);
+    };
+    new MutationObserver(show).observe(chip, { attributes: true, attributeFilter: ["aria-pressed"] });
+    // Searching or choosing a genre is about games: go back to all games.
+    for (const id of ["search", "genre"]) {
+      document.getElementById(id).addEventListener("input", () => {
+        if (chip.getAttribute("aria-pressed") === "true") document.querySelector('.chip[data-f="all"]').click();
+      });
+    }
+    const open = () => { if (location.hash === "#howto") { chip.click(); show(); library.scrollIntoView(); } };
+    window.addEventListener("hashchange", open);
+    open();
   }).catch(() => {});
 })();

@@ -26,7 +26,8 @@ img{max-width:100%;height:auto}
 .pg.on{border-color:var(--cyan);color:#06121a;background:var(--cyan)}
 .pg:disabled{opacity:.4;cursor:default}
 .pg:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
-/* How to row (games/howto.js) */
+/* How to videos: a filter inside the library (games/howto.js) */
+#library.howto-on :is(#readyShelf,#readyShelfPager,#empty){display:none}
 .howto-head{display:flex;align-items:baseline;gap:14px;margin-bottom:14px}
 .howto-list{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(240px,calc((100% - 54px)/4));gap:18px;overflow:auto;padding:4px;scroll-snap-type:x mandatory}
 .howto-card{display:block;padding:0;border:0;background:none;text-align:left;scroll-snap-align:start;font:inherit;color:var(--text)}
@@ -75,11 +76,11 @@ img{max-width:100%;height:auto}
   </a>
   <div class="selectors" role="group" aria-label="Choose a featured game"></div>
 </section>
-<section id="howto" aria-label="How to videos" hidden></section>
 <section id="library"><div class="tools"><h1>Game library</h1>
 <input type="search" id="search" placeholder="Search games" aria-label="Search games">
 <select id="genre" aria-label="Genre"><option value="all">All genres</option></select></div>
-<div class="chips"><button class="chip" data-f="all" aria-pressed="true">All games</button><button class="chip" data-f="tutorial" aria-pressed="false">Tutorials</button><button class="chip" data-f="play" aria-pressed="false">AI plays</button><a href="#soon">Coming soon ↗</a></div>
+<div class="chips"><button class="chip" data-f="all" aria-pressed="true">All games</button><button class="chip" data-f="tutorial" aria-pressed="false">Tutorials</button><button class="chip" data-f="howto" aria-pressed="false" hidden>How to</button><button class="chip" data-f="play" aria-pressed="false">AI plays</button><a href="#soon">Coming soon ↗</a></div>
+<div id="howto" role="region" aria-label="How to videos" hidden></div>
 <p id="empty" role="status" hidden>No matches. Try another title or genre.</p>
 <div class="shelf" id="readyShelf">
       <article class="game" data-genre="driving" data-store="supertuxkart">
