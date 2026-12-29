@@ -1455,8 +1455,8 @@ def main(argv=None) -> int:
     )
     a = ap.parse_args(argv)
     a.mode_says = modes.apply(a, a.mode)
-    if bool(a.defend) != bool(a.level) or (a.level and not 1 <= a.level <= 100):
-        ap.error("--defend SLOT and --level N (1 to 100) belong together")
+    if (a.level is not None and not 1 <= a.level <= 100) or (bool(a.defend) != bool(a.level) and not (a.stand and not a.defend)):  # fmt: skip
+        ap.error("--defend SLOT and --level N (1 to 100) belong together; --stand takes a level alone")
     cal = calibrate.Calibration.load(a.calibration)
     cal.need_confirmed()  # only the owner confirms: calibrate.py confirm <json>
     a.out.mkdir(parents=True, exist_ok=True)

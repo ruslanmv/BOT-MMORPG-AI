@@ -281,6 +281,26 @@ def test_the_runs_end_waits_for_the_end_of_the_fight(tmp_path, monkeypatch):
     assert foe.at is None or s["needs_person"]
 
 
+def test_the_explorer_takes_what_the_tool_passes_on(tmp_path, monkeypatch):
+    """--stand --level 20 was refused by the explorer itself (PC, 2026-12-29)."""
+    import drive_explore as de
+
+    class Began(Exception):
+        pass
+
+    def load(_path):
+        raise Began
+
+    monkeypatch.setattr(de.calibrate.Calibration, "load", load)
+    base = ["--calibration", "c.json", "--out", str(tmp_path)]
+    for good in (["--stand", "--level", "20"], ["--stand"], ["--defend", "1", "--level", "20"], []):  # fmt: skip
+        with pytest.raises(Began):
+            de.main(base + good)
+    for bad in (["--level", "20"], ["--defend", "1"], ["--stand", "--level", "0"]):
+        with pytest.raises(SystemExit):
+            de.main(base + bad)
+
+
 def test_the_tool_passes_it_on():
     sys.path.append(str(ROOT / "claude_connector"))
     import server as srv

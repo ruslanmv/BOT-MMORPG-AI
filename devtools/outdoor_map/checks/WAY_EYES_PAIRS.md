@@ -69,3 +69,6 @@ Since the lost pair the explorer asks at every look and remembers (#483); that h
 1. Offline on the PC: `outdoor_obstacles/walked.py` writes `walked.json` for the weights in use. No pass, no steering.
 2. One run of 60 seconds with the owner at the PC. Then the 6 pairs and the rule at the top of this page, unchanged. Rename the old `.dev-data/way_eyes_pairs` first.
 3. **Stop at once and back to watching** when a run calls more than 35 % of the ways closed (`closed_share`) and climbs more than its partner, or when two pairs are lost.
+
+**Against the good numbers (PC, 2026-12-29):** in the new areas 48 and 49 the same eyes had AUC 0.86 and 30 % false alarms. So at least half of the pairs begin in areas the eyes have not learned. In the rocky practice land eyes with 30 % false
+alarms still saved climbs (`rocky/README.md`, version 2); live that is not known.
