@@ -1,0 +1,3 @@
+survival {"walks": 100, "arrived": 100, "stopped": 0, "time": 0, "fainted": 0, "fights": 385, "won": 349, "left_early": 36, "wrong_fights": 8}
+always {"walks": 100, "arrived": 82, "stopped": 0, "time": 0, "fainted": 18, "fights": 861, "won": 844, "left_early": 0, "wrong_fights": 205}
+never {"walks": 100, "arrived": 100, "stopped": 0, "time": 0, "fainted": 0, "fights": 0, "won": 0, "left_early": 0, "wrong_fights": 0}

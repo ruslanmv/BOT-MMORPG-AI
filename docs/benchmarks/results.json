@@ -2,8 +2,8 @@
  "schema": "benchmark-results.v1",
  "about": "Every AI result we may publish, read from existing evidence by devtools/benchmarks/build.py. Each result belongs to its own game and test; results of different games are never added up into one score.",
  "counts": {
-  "passed": 47,
-  "failed": 8,
+  "passed": 51,
+  "failed": 9,
   "improving": 2,
   "blocked": 1
  },
@@ -324,6 +324,48 @@
    }
   },
   {
+   "id": "gfootball-bot",
+   "game": "Google Research Football",
+   "agent": "Google Research Football (Striker, the player that runs at goal and shoots)",
+   "source": "game-library",
+   "method": "bot (rules)",
+   "verdict": "passed",
+   "headline": "20 / 20 matches",
+   "detail": "won all 20 new matches against the built-in team on easy; on medium 12 won, 6 drawn, 2 lost (36 : 9 goals)",
+   "note": "(a real final test, run once on new seeds; the rule was written first: 14 of 20 on easy and more goals than the opponent on medium)",
+   "what_it_does": "Plays a whole football match by itself against the game's own team.",
+   "maturity": "ready",
+   "playable": true,
+   "download": "https://huggingface.co/ruslanmv/autoteach-gfootball-bot",
+   "game_link": "https://github.com/google-research/football",
+   "cover": "images/catalog/gfootball.jpg",
+   "video": "autoteach-gfootball-bot.mp4",
+   "evidence": {
+    "library": "games.html#game=gfootball-bot"
+   }
+  },
+  {
+   "id": "gfootball-neural",
+   "game": "Google Research Football",
+   "agent": "Google Research Football (a neural network that plays)",
+   "source": "game-library",
+   "method": "learned AI",
+   "verdict": "passed",
+   "headline": "19 / 20 matches",
+   "detail": "won 19 of 20 new matches vs easy; medium 14 won, 3 drawn, 3 lost (49 : 16); hard 10-6-4 (27 : 16)",
+   "note": "(a real final test, run once on new seeds; rule written before training. It plays about as well as its teacher, not better.)",
+   "what_it_does": "A trained neural network plays a whole football match by itself.",
+   "maturity": "ready",
+   "playable": true,
+   "download": "https://huggingface.co/ruslanmv/autoteach-gfootball-neural",
+   "game_link": "https://github.com/google-research/football",
+   "cover": "images/catalog/gfootball.jpg",
+   "video": "autoteach-gfootball-neural.mp4",
+   "evidence": {
+    "library": "games.html#game=gfootball-neural"
+   }
+  },
+  {
    "id": "highway-lanes",
    "game": "highway-env",
    "agent": "highway-env",
@@ -617,6 +659,28 @@
    "video": "autoteach-mujoco-pose.mp4",
    "evidence": {
     "library": "games.html#game=mujoco-pose"
+   }
+  },
+  {
+   "id": "naev",
+   "game": "Naev",
+   "agent": "our bot",
+   "source": "bot-arena",
+   "method": "bot (rules)",
+   "verdict": "passed",
+   "headline": "PASS (40/40 won against the game's own pilot",
+   "detail": "PASS (40/40 won against the game's own pilot; 33/40 without practice)",
+   "note": "",
+   "what_it_does": "offline game, official script interface",
+   "maturity": "research",
+   "playable": false,
+   "download": null,
+   "game_link": null,
+   "cover": null,
+   "video": null,
+   "evidence": {
+    "rule_and_log": "docs/naev-task.md",
+    "data": "docs/naev-results/"
    }
   },
   {
@@ -914,6 +978,27 @@
    "video": null
   },
   {
+   "id": "veloren-picture-walk-long",
+   "game": "Veloren",
+   "agent": "picture walker (longer route)",
+   "method": "learned AI (picture only)",
+   "verdict": "passed",
+   "headline": "11 of 12 walks reached the goal on a 73-second route",
+   "detail": "learned from 8 teacher walks; hold-W 1, fixed turn 0. One route; nothing fights back",
+   "evidence": {
+    "rule_and_log": "docs/veloren-picture-walk-task.md"
+   },
+   "source": "final-test",
+   "note": "",
+   "what_it_does": "",
+   "maturity": "research",
+   "playable": false,
+   "download": null,
+   "game_link": null,
+   "cover": null,
+   "video": null
+  },
+  {
    "id": "veloren-time",
    "game": "Veloren",
    "agent": "Veloren",
@@ -1040,6 +1125,28 @@
     "rule_and_log": "docs/hedgewars-bazooka-task.md",
     "data": null
    }
+  },
+  {
+   "id": "luanti-shooter",
+   "game": "Luanti (Block Assault)",
+   "agent": "team shooter",
+   "method": "hybrid (learned eyes + rules)",
+   "verdict": "failed",
+   "headline": "an enemy down in 11 of 20 new games (14 needed)",
+   "detail": "friends down: 0; colour-blind twin: 14 games but 118 friends down",
+   "video": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/autoteach-luanti-shooter/tutorial-16x9.mp4",
+   "evidence": {
+    "rule_and_log": "docs/luanti-shooter-task.md",
+    "data": "docs/luanti-shooter-results/"
+   },
+   "source": "final-test",
+   "note": "",
+   "what_it_does": "",
+   "maturity": "research",
+   "playable": false,
+   "download": null,
+   "game_link": null,
+   "cover": null
   },
   {
    "id": "mission-effnet_lstm",

@@ -19,15 +19,24 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-GAME = HERE.parents[1] / ".dev-data" / "sims" / "fightingice" / "game" / "DareFightingICE-6.3"
+GAME = (
+    HERE.parents[1]
+    / ".dev-data"
+    / "sims"
+    / "fightingice"
+    / "game"
+    / "DareFightingICE-6.3"
+)
 CP = "FightingICE.jar:./lib/*:./lib/lwjgl/*:./lib/lwjgl/natives/linux/amd64/*:./lib/grpc/*"
 
 
 def make(name: str):
     if name == "fighter":
         from fighter import Fighter
+
         return Fighter("BotMMO")
     from probe import Probe
+
     return Probe()
 
 
@@ -50,13 +59,23 @@ async def play(ours: str, vs: str, games: int, ours_p1: bool, port: int) -> list
 
     rows: list = []
     ai = make(ours)
-    rec = type("Rec", (type(ai),), {"round_end": lambda self, rr: (rows.append(list(rr.remaining_hps)), type(ai).round_end(self, rr))[1]})
+    rec = type(
+        "Rec",
+        (type(ai),),
+        {
+            "round_end": lambda self, rr: (
+                rows.append(list(rr.remaining_hps)),
+                type(ai).round_end(self, rr),
+            )[1]
+        },
+    )
     agent = rec.__new__(rec)
     agent.__dict__.update(ai.__dict__)
     g = Gateway(port=port)
     g.register_ai(agent.name(), agent)
     if vs == "Probe":  # the frozen probe is a Python AI too
         from probe import Probe
+
         g.register_ai("Probe", Probe())
     names = [agent.name(), vs] if ours_p1 else [vs, agent.name()]
     await g.run_game(["ZEN", "ZEN"], names, games)
@@ -72,9 +91,19 @@ def main(argv=None) -> int:
     ap.add_argument("--fast", action="store_true")
     ap.add_argument("--out")
     a = ap.parse_args(argv)
-    sha = hashlib.sha256((HERE / ("fighter.py" if a.ours == "fighter" else "probe.py")).read_bytes()).hexdigest()[:16]
+    sha = hashlib.sha256(
+        (HERE / ("fighter.py" if a.ours == "fighter" else "probe.py")).read_bytes()
+    ).hexdigest()[:16]
     for ours_p1 in (True, False):
-        flags = ["--limithp", "400", "400", "--disable-window", "--mute", "--grey-bg", "--grpc-auto"] + (["--fastmode"] if a.fast else [])
+        flags = [
+            "--limithp",
+            "400",
+            "400",
+            "--disable-window",
+            "--mute",
+            "--grey-bg",
+            "--grpc-auto",
+        ] + (["--fastmode"] if a.fast else [])
         game = subprocess.Popen(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", "java", "-cp", CP, "Main", *flags],
                                 cwd=GAME, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)  # fmt: skip
         time.sleep(12)

@@ -41,6 +41,10 @@ TEACHERS = {
 }
 
 
+class PairBody(BaseModel):
+    code: str
+
+
 class PlanBody(BaseModel):
     selection: dict[str, Any]
 
@@ -90,6 +94,10 @@ class CaptureSelectBody(BaseModel):
     kind: str = "uvc"  # "uvc" (a capture card) or "screen"
     device_index: Optional[int] = None
     name: str = ""
+
+
+class RecordDriveBody(BaseModel):
+    drive: Optional[str] = None  # an id from the list; None: this PC, as always
 
 
 class CaptureTestBody(BaseModel):
@@ -294,13 +302,75 @@ def make_router(
             cd.test_device, body.device_index, 45, capture_source_factory
         )
 
+    @router.post("/capture/screenshot")
+    async def capture_screenshot(
+        body: CaptureTestBody, x_auth_token: Optional[str] = Header(default=None)
+    ):
+        """📸 One picture from the card, kept on this PC (docs/capture-card-troubleshooting.md)."""
+        _auth(x_auth_token, expected_token)
+        if not 0 <= body.device_index <= 64:
+            raise HTTPException(status_code=422, detail="device_index out of range")
+        import asyncio
+
+        from ..platform_bridge import capture_devices as cd
+        from ..platform_bridge.frame_source import CaptureError
+
+        folder = _data_root() / "premium" / "screenshots"
+        try:
+            return await asyncio.to_thread(
+                cd.screenshot, body.device_index, folder, capture_source_factory
+            )
+        except (CaptureError, OSError) as e:
+            raise HTTPException(status_code=409, detail=f"{e}. {cd.TIPS['busy']}") from e  # fmt: skip
+
+    # ---- where recordings go: this PC, or a drive picked in Settings ----
+    @router.get("/recordings/drive")
+    async def recordings_drive(x_auth_token: Optional[str] = Header(default=None)):
+        _auth(x_auth_token, expected_token)
+        import asyncio
+
+        from ..platform_bridge import record_drive as rd
+
+        found = await asyncio.to_thread(rd.drives)
+        return {**await asyncio.to_thread(rd.status, _data_root()), "drives": found}
+
+    @router.post("/recordings/drive")
+    async def recordings_drive_select(
+        body: RecordDriveBody, x_auth_token: Optional[str] = Header(default=None)
+    ):
+        _auth(x_auth_token, expected_token)
+        import asyncio
+
+        from ..platform_bridge import record_drive as rd
+
+        try:
+            return await asyncio.to_thread(rd.select, _data_root(), body.drive)
+        except (ValueError, OSError) as e:
+            raise HTTPException(status_code=422, detail=str(e)) from e
+
     # ---- labeling: collect frames, label a held-out test set by hand ----
     from . import labeling as lab
 
     collector = lab.Collector()
 
-    def _datasets_root() -> Path:
-        return _data_root() / "premium" / "datasets"
+    def _datasets_root(dataset_id: str = "") -> Path:
+        """The recordings folder that holds ``dataset_id`` (normal folder or the chosen Recordings drive)."""
+        from . import storage
+
+        if not dataset_id:
+            return storage.write_root(_data_root())
+        return storage.root_of(_data_root(), dataset_id)
+
+    def _all_labeling_datasets() -> list:
+        from . import storage
+
+        out, seen = [], set()
+        for root in storage.read_roots(_data_root()):
+            for d in lab.list_labeling_datasets(root):
+                if d.get("dataset_id") not in seen:
+                    seen.add(d.get("dataset_id"))
+                    out.append(d)
+        return out
 
     def _default_label_source():
         from ..platform_bridge import capture_devices as cd
@@ -313,7 +383,7 @@ def make_router(
         sel = cd.load_selection(_data_root())
         if sel.get("kind") == "uvc":
             return UVCCaptureSource(
-                int(sel["device_index"]), owner="labeling collect"
+                cd.find_card(sel)["index"], owner="labeling collect"
             ), sel.get("name") or "capture card"
         return WindowCaptureSource(primary_screen_region()), "screen"
 
@@ -335,7 +405,7 @@ def make_router(
     @router.get("/label/datasets")
     async def label_datasets(x_auth_token: Optional[str] = Header(default=None)):
         _auth(x_auth_token, expected_token)
-        return {"datasets": lab.list_labeling_datasets(_datasets_root())}
+        return {"datasets": _all_labeling_datasets()}
 
     @router.post("/label/collect")
     async def label_collect(
@@ -346,7 +416,7 @@ def make_router(
         src, name = make()
         return _label_call(
             collector.start,
-            _datasets_root(),
+            _datasets_root(body.dataset_id),
             body.dataset_id,
             body.classes,
             body.game_id,
@@ -374,14 +444,14 @@ def make_router(
         dataset_id: str, x_auth_token: Optional[str] = Header(default=None)
     ):
         _auth(x_auth_token, expected_token)
-        return _label_call(lab.progress, _datasets_root(), dataset_id)
+        return _label_call(lab.progress, _datasets_root(dataset_id), dataset_id)
 
     @router.get("/label/{dataset_id}/queue")
     async def label_queue(
         dataset_id: str, x_auth_token: Optional[str] = Header(default=None)
     ):
         _auth(x_auth_token, expected_token)
-        items = _label_call(lab.queue, _datasets_root(), dataset_id)
+        items = _label_call(lab.queue, _datasets_root(dataset_id), dataset_id)
         return {"items": [{"episode_id": e, "index": i} for e, i in items]}
 
     @router.get("/label/{dataset_id}/frame/{episode_id}/{index}")
@@ -395,7 +465,7 @@ def make_router(
         import base64
 
         png = _label_call(
-            lab.frame_png, _datasets_root(), dataset_id, episode_id, index
+            lab.frame_png, _datasets_root(dataset_id), dataset_id, episode_id, index
         )
         return {"png_b64": base64.b64encode(png).decode()}
 
@@ -408,7 +478,7 @@ def make_router(
         _auth(x_auth_token, expected_token)
         return _label_call(
             lab.set_label,
-            _datasets_root(),
+            _datasets_root(dataset_id),
             dataset_id,
             body.episode_id,
             body.index,
@@ -420,7 +490,13 @@ def make_router(
         try:
             return fn(*args)
         except GatewayError as e:
-            status = 401 if e.code == "not_signed_in" else 502
+            status = (
+                401
+                if e.code == "not_signed_in"
+                else 400
+                if e.code in ("bad_pairing_code", "pairing_failed")
+                else 502
+            )
             raise HTTPException(
                 status_code=status, detail={"code": e.code, "error": str(e)}
             ) from e
@@ -437,6 +513,18 @@ def make_router(
 
         return await asyncio.to_thread(
             _account_call, account.start_signin, ollabridge_transport
+        )
+
+    @router.post("/ollabridge/pair")
+    async def ollabridge_pair(
+        body: PairBody, x_auth_token: Optional[str] = Header(default=None)
+    ):
+        """Pair this PC with the code shown on app.ollabridge.com ("Pair a device")."""
+        _auth(x_auth_token, expected_token)
+        import asyncio
+
+        return await asyncio.to_thread(
+            _account_call, account.pair_with_code, body.code, ollabridge_transport
         )
 
     @router.get("/ollabridge/signin")

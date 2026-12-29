@@ -230,6 +230,120 @@
    "game_id": "beyond-all-reason",
    "event": "done",
    "text": "Tank Commander bot PASSED its final (13/20 vs BARb medium; AI Video Studio); runnable package ruslanmv/autoteach-bar-tank-commander published, tutorial published (owner 2026-12-26)"
+  },
+  {
+   "time": "2026-12-26T10:49Z",
+   "game_id": "xonotic",
+   "event": "start",
+   "text": "Review temporal fighter prototype and test teammate crossings in offline fixtures"
+  },
+  {
+   "time": "2026-12-26T10:50Z",
+   "game_id": "xonotic",
+   "event": "done",
+   "text": "Temporal prototype validated on synthetic fixtures, including teammate crossings. Training and match evaluation pending."
+  },
+  {
+   "time": "2026-12-26T16:32Z",
+   "game_id": "luanti-minetest",
+   "event": "start",
+   "text": "Add bounded recovery to the picture-only walking student and test the controls offline."
+  },
+  {
+   "time": "2026-12-26T16:35Z",
+   "game_id": "luanti-minetest",
+   "event": "done",
+   "text": "Tested visual stall recovery, backing labels and late arrivals offline. 3D practice remains unmeasured."
+  },
+  {
+   "time": "2026-12-27T12:14Z",
+   "game_id": "naev",
+   "event": "start",
+   "text": "fighter duels: own pilot vs the game's pilots, learns by practice (docs/naev-task.md)"
+  },
+  {
+   "time": "2026-12-27T13:40Z",
+   "game_id": "naev",
+   "event": "done",
+   "text": "final passed 40/40 (33/40 without practice)"
+  },
+  {
+   "time": "2026-12-27T19:40Z",
+   "game_id": "genshin-impact",
+   "event": "start",
+   "text": "Review explorer safety and post-combat scoring with synthetic tests"
+  },
+  {
+   "time": "2026-12-27T19:50Z",
+   "game_id": "genshin-impact",
+   "event": "done",
+   "text": "Tested the health pause and encounter review with synthetic frames. Added long-fight scoring."
+  },
+  {
+   "time": "2026-12-27T20:30Z",
+   "game_id": "genshin-impact",
+   "event": "start",
+   "text": "Compare health readers offline and check the explorer's stop and heal thresholds"
+  },
+  {
+   "time": "2026-12-27T20:35Z",
+   "game_id": "genshin-impact",
+   "event": "done",
+   "text": "Added a private health reader comparison and synthetic checks at the stop and heal thresholds"
+  },
+  {
+   "time": "2026-12-28T06:35Z",
+   "game_id": "genshin-impact",
+   "event": "start",
+   "text": "Compare early road guidance and verify camera-relative movement in practice worlds"
+  },
+  {
+   "time": "2026-12-28T06:40Z",
+   "game_id": "genshin-impact",
+   "event": "done",
+   "text": "Verified the turn correction on eight practice maps. Early road hints found 76 cells against 77 and remain in practice."
+  },
+  {
+   "time": "2026-12-28T10:39Z",
+   "game_id": "genshin-impact",
+   "event": "start",
+   "text": "Speed up private picture reviews and test how to find a gap around walls offline"
+  },
+  {
+   "time": "2026-12-28T10:48Z",
+   "game_id": "genshin-impact",
+   "event": "done",
+   "text": "Added local picture review, bounded video sampling and an offline gap test. No live controls changed."
+  },
+  {
+   "time": "2026-12-28T11:44Z",
+   "game_id": "genshin-impact",
+   "event": "start",
+   "text": "Check the drawn route and rock detours in offline practice worlds"
+  },
+  {
+   "time": "2026-12-28T20:57Z",
+   "game_id": "genshin-impact",
+   "event": "done",
+   "text": "Added the Test 01 trace. All 24 building worlds passed the rock detour check. Final pending."
+  },
+  {
+   "time": "2026-12-29T06:09Z",
+   "game_id": "google-research-football",
+   "event": "start",
+   "text": "New football player: practice matches against the built-in teams"
+  },
+  {
+   "time": "2026-12-29T07:27Z",
+   "game_id": "google-research-football",
+   "event": "done",
+   "text": "Football player passed its final: 20/20 vs easy, +27 goals vs medium"
+  },
+  {
+   "time": "2026-12-29T13:23Z",
+   "game_id": "google-research-football",
+   "event": "done",
+   "text": "Neural network player passed its final: 19/20 vs easy, +33 goals vs medium"
   }
  ]
 }

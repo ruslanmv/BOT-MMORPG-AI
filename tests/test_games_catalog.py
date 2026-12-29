@@ -19,6 +19,9 @@ JS = (ROOT / "docs" / "games" / "store.js").read_text(encoding="utf-8")
 def test_every_store_game_has_the_store_fields_and_a_library_card():
     assert CATALOG["schema"] == "games-catalog.v1"
     for g in CATALOG["games"]:
+        experiment = (
+            g.get("kind") == "experiment"
+        )  # an honest result with a video, no model to download
         for key in (
             "id",
             "repo",
@@ -31,9 +34,17 @@ def test_every_store_game_has_the_store_fields_and_a_library_card():
             "requirements",
             "media",
         ):
+            if experiment and key == "repo":
+                assert (
+                    g["repo"] is None
+                    and g["links"]["ai"] is None
+                    and g["tutorial_folder"]
+                )
+                continue
             assert g.get(key), (g.get("id"), key)
         assert 4 <= len(g["facts"]) <= 5
-        assert g["links"]["ai"] == f"https://huggingface.co/{g['repo']}"
+        if not experiment:
+            assert g["links"]["ai"] == f"https://huggingface.co/{g['repo']}"
         assert f'data-store="{g["id"]}"' in HTML and f'href="#game={g["id"]}"' in HTML
         # media is either the published tutorial or a real file (no placeholders)
         for m in g["media"]:
@@ -329,6 +340,62 @@ def test_the_luanti_wood_video_links_its_model_page_and_says_what_the_app_cannot
         and "Linux" in r[1]
         for r in lu["requirements"]
     )
-    assert not any("luanti-wood" in g["repo"] for g in CATALOG["games"])
+    assert not any("luanti-wood" in (g["repo"] or "") for g in CATALOG["games"])
     v = next(x for x in _gallery("luanti-look")["extra"] if x["kind"] == "video")
     assert v["cc"].endswith("captions-en.vtt")  # its own captions, not the tutorial's
+
+
+def test_an_experiment_card_has_no_download_and_says_it_did_not_pass():
+    """Owner 2026-12-26: a published video of a failed test gets a Library card, with no "Get the AI" (no model)."""
+    g = next(x for x in CATALOG["games"] if x["id"] == "luanti-shooter")
+    assert g["kind"] == "experiment" and g["repo"] is None and g["links"]["ai"] is None
+    assert "not passed" in g["badge"].lower() and "11 of 20" in g["score_line"]
+    card = HTML.split('data-store="luanti-shooter"')[1].split("</article>")[0]
+    assert "Get the AI" not in card and "huggingface.co/ruslanmv/" not in card
+    js = (ROOT / "docs/games/store.js").read_text(encoding="utf-8")
+    assert "g.links.ai ? el(" in js and "if (g.links.ai) acts.push(" in js
+
+
+def test_the_maze_and_torcs_videos_have_honest_cards_and_credits():
+    """Owner 2026-12-27: both videos are public. No model is, and the car and track authors stay named."""
+    by = {g["id"]: g for g in CATALOG["games"]}
+    maze, torcs = by["luanti-maze"], by["torcs-driver"]
+    assert (
+        "19 of 20" in maze["score_line"]
+        and "not passed" in torcs["badge"].lower()
+        and "26 of 27" in torcs["score_line"]
+    )
+    credits = dict(torcs["facts"])["Credits"]
+    assert (
+        "Free Art License" in credits
+        and "Christos Dimitrakakis" in credits
+        and "Torben Thellefsen" in credits
+    )
+    for g in (maze, torcs):
+        card = HTML.split(f'data-store="{g["id"]}"')[1].split("</article>")[0]
+        assert (
+            g["tutorial"]["duration"] in card
+            and "Get the AI" not in card
+            and "huggingface.co/ruslanmv/" not in card
+        )
+
+
+def test_the_zero_k_card_says_how_narrow_it_was():
+    """Owner 2026-12-27: the video is public. No bot is, and 6 of 10 was exactly what the rule asked for."""
+    g = next(x for x in CATALOG["games"] if x["id"] == "zero-k-bot")
+    card = HTML.split('data-store="zero-k-bot"')[1].split("</article>")[0]
+    assert "narrowly" in g["score_line"] and "6 needed" in g["score_line"]
+    assert "not a neural network" in dict(g["facts"])["What it is"]
+    assert g["links"]["ai"] is None and "huggingface.co/ruslanmv/" not in card
+    assert g["tutorial"]["duration"] in card and "6 / 10" in card
+
+
+def test_the_naev_card_says_what_was_tested():
+    """Owner 2026-12-29: the video is public. No bot is; one ship, one weapon, one enemy."""
+    g = next(x for x in CATALOG["games"] if x["id"] == "naev-bot")
+    card = HTML.split('data-store="naev-bot"')[1].split("</article>")[0]
+    facts = dict(g["facts"])
+    assert "0 of 16" in facts["Honest test"] and "one enemy" in card
+    assert "not the picture" in facts["What it is"] and "99" in facts["What it is"]
+    assert g["links"]["ai"] is None and "huggingface.co/ruslanmv/" not in card
+    assert g["tutorial"]["duration"] in card and "40 / 40" in card

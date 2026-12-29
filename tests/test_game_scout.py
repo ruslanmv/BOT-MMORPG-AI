@@ -124,3 +124,37 @@ def test_website_roadmap_is_safe_and_home_page_only_gains_one_section():
     assert 'href="roadmap.html"' in (ROOT / "docs" / "games.html").read_text(
         encoding="utf-8"
     )
+
+
+def test_planned_games_page_keeps_its_art_by_title_when_rebuilt():
+    import re
+
+    import public_roadmap
+    import roadmap_site
+
+    doc = public_roadmap.build()
+    page = roadmap_site.planned_page(doc)
+    cards = re.findall(r'src="images/planned/([^"]+)".*?<h3>(.*?)</h3>', page)
+    planned = [
+        r for r in roadmap_site.games_of(doc) if r["section"] == "planned"
+    ]  # gets shorter with every finished game
+    assert len(cards) == page.count("<article") == len(planned) > 0
+    for art, title in cards:
+        assert art == re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-") + ".jpg"
+        assert (ROOT / "docs" / "images" / "planned" / art).exists()
+    turned = {**doc, "games": doc["games"][::-1]}
+    again = roadmap_site.planned_page(turned)
+    pair = r'src="images/planned/([^"]+)".*?<h3>(.*?)</h3>'
+    assert sorted(re.findall(pair, again)) == sorted(cards)
+    assert "Original concept art" in page
+    roadmap = public_roadmap.site_page(doc)
+    assert 'href="planned.html"' in roadmap and roadmap.count("poster art") == 13
+
+
+def test_rebuilding_the_home_page_keeps_its_buttons():
+    import public_roadmap
+
+    section = public_roadmap.home_section(public_roadmap.build())
+    assert 'href="roadmap.html"' in section and 'href="benchmarks.html"' in section
+    home = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
+    assert section in home  # the page on disk is what a rebuild gives

@@ -70,7 +70,9 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("mode", choices=["frames"])
     p.add_argument("--matches", type=int, default=8)
-    p.add_argument("--steps", type=int, default=3000, help="steps per match (3000 = full match)")
+    p.add_argument(
+        "--steps", type=int, default=3000, help="steps per match (3000 = full match)"
+    )
     p.add_argument("--every", type=int, default=10)
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--out", default=".dev-data/sims/runs/gfb")

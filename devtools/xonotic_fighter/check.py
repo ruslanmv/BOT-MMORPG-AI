@@ -16,6 +16,15 @@ import fight_env as fe  # noqa: E402
 import gentle  # noqa: E402
 
 
+def hold(m, seconds: float, **keys) -> None:
+    """Give the order again and again: the safety timer lets go of the keys after fe.HOLD seconds without one."""
+    end = time.time() + seconds
+    while time.time() < end:
+        m.act(**keys)
+        time.sleep(fe.HOLD / 8)
+    m.act()
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
@@ -30,15 +39,11 @@ def main() -> int:
         n, t = m.n, time.time()
         me, others = m.labels()
         ask = time.time() - t
-        m.act(yaw=90)
-        time.sleep(1.0)
-        m.act()
+        hold(m, 1.0, yaw=90)
         time.sleep(0.2)
         turned = (me.yaw - m.labels()[0].yaw) % 360
         p = m.labels()[0].eye
-        m.act(forward=True)
-        time.sleep(1.0)
-        m.act()
+        hold(m, 1.0, forward=True)
         walked = math.dist(p[:2], m.labels()[0].eye[:2])
         print(json.dumps({"others": len(others), "allies": sum(o.ally for o in others), "ask_ms": round(ask * 1000),
                           "turned_deg": round(turned), "walked": round(walked)}), flush=True)  # fmt: skip

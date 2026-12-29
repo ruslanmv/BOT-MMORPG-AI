@@ -2246,7 +2246,7 @@ def _result_content(value: Any) -> list[dict[str, Any]]:
         meta = {k: v for k, v in value.items() if k != "_image_png"}
         data = base64.b64encode(Path(value["_image_png"]).read_bytes()).decode()
         return [{"type": "text", "text": clip(json.dumps(meta, indent=2, default=str))},
-                {"type": "image", "data": data, "mimeType": "image/png"}]  # fmt: skip
+                {"type": "image", "data": data, "mimeType": "image/jpeg" if str(value["_image_png"]).endswith(".jpg") else "image/png"}]  # fmt: skip
     text = value if isinstance(value, str) else json.dumps(value, indent=2, default=str)
     return [{"type": "text", "text": clip(text)}]
 
@@ -2647,6 +2647,462 @@ def t_pc_screenshot(a: dict[str, Any]) -> Any:
     return {**meta, "_image_png": meta["png"]}
 
 
+# --------------------------------------------------------------------------- live game sessions (devtools/outdoor_map)
+# Design: devtools/outdoor_map/GAME_SESSION_MCP.md. Only the game the owner named on this PC, through the administrator
+# helper the owner approved (devtools/pc_control/host.py); single player; everything the helper does is logged.
+GAME_DIR = DEV_DATA / "game_sessions"
+HOST_DIR = DEV_DATA / "pc_control" / "host"
+OUTDOOR = REPO / "devtools" / "outdoor_map"
+
+
+def _game_calibration(a: dict[str, Any]) -> Path:
+    p = Path(a.get("calibration") or (GAME_DIR / "calibration.json"))
+    if not p.exists():
+        raise ToolError(
+            f"no confirmed calibration at {p}: calibrate first and let the owner confirm the overlay"
+        )
+    return p
+
+
+def _plain_exe(exe: str) -> str:
+    """A program's file name and nothing else: it becomes part of a command that runs as administrator."""
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 _.-]{0,80}\.exe", exe):
+        raise ToolError(
+            f"not a program name: {exe[:60]!r} (for example GenshinImpact.exe)"
+        )
+    return exe
+
+
+def _host_ready() -> dict[str, Any] | None:
+    """The running helper, or None. ``current`` False: only then a restart (and a new Yes of the owner) is worth it."""
+    code = (REPO / "devtools" / "pc_control" / "host.py").read_text(encoding="utf-8")
+    m = re.search(r"^VERSION = (\d+)", code, re.M)
+    f = HOST_DIR / "ready.json"
+    try:
+        r = json.loads(f.read_text())
+        version = int(r.get("version", 1))
+        if version >= 3 and time.time() - f.stat().st_mtime > 60:
+            return None  # left over from a crash or a restart of the PC
+    except (OSError, ValueError):
+        return None
+    return {**r, "current": m is None or version >= int(m[1])}
+
+
+@tool(
+    "game_session",
+    "Start, check or stop a live game session on this Windows PC. start: Windows asks the OWNER to approve the administrator "
+    "helper (games like Genshin Impact run as administrator; that is Windows' rule). It refuses unless the owner switched input "
+    "on for that game (BOTMMO_PC_CONTROL=1, BOTMMO_PC_GAMES=game.exe). stop: lets go of every key and ends the helper (also the "
+    "Pause key, 12 quiet hours, or 15 minutes after the game closed). One Yes lasts across new versions: restart the helper only when status says current: false. Single player only; never chat, shops or co-op.",
+    _obj(
+        {
+            "action": {"type": "string", "enum": ["start", "status", "stop"]},
+            "exe": {"type": "string", "default": "GenshinImpact.exe"},
+        },
+        ["action"],
+    ),  # fmt: skip
+)
+def t_game_session(a: dict[str, Any]) -> dict[str, Any]:
+    exe = a.get("exe") or "GenshinImpact.exe"
+    if a["action"] == "status":
+        return {"helper": _host_ready(), "running": _host_ready() is not None}
+    if a["action"] == "stop":
+        HOST_DIR.mkdir(parents=True, exist_ok=True)
+        (HOST_DIR / "stop").write_text("stop")
+        return {"stopping": True}
+    if os.name != "nt":
+        raise ToolError("live game sessions run on the owner's Windows PC")
+    _plain_exe(exe)
+    if _host_ready():
+        return {"already_running": _host_ready()}
+    args = f"'{REPO / 'devtools' / 'pc_control' / 'host.py'}','serve','--exe','{exe}'"
+    ps = f"Start-Process -FilePath '{project_python()}' -ArgumentList {args} -WorkingDirectory '{REPO}' -Verb RunAs -WindowStyle Minimized"  # fmt: skip
+    subprocess.run(
+        ["powershell", "-NoProfile", "-Command", ps],
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    for _ in range(60):
+        if _host_ready():
+            return {"started": _host_ready()}
+        time.sleep(1)
+    raise ToolError(
+        "the helper did not start: the owner may have said no, or the switch for this game is off"
+    )
+
+
+def _outdoor(script: str, *args: str, timeout: int = 120) -> str:
+    r = subprocess.run([project_python(), str(OUTDOOR / script), *args], capture_output=True, text=True, timeout=timeout, cwd=REPO)  # fmt: skip
+    if r.returncode != 0:
+        raise ToolError((r.stderr or r.stdout).strip()[-600:])
+    return r.stdout
+
+
+@tool(
+    "game_state",
+    "Everything the explorer reads from one picture of the game, without looking at it yourself: camera direction (degrees "
+    "from north), health share, whether the picture is plain walking, and road and water along the 8 compass ways on the "
+    "minimap. Needs a running game_session and a confirmed calibration. picture=true also returns the picture.",
+    _obj(
+        {
+            "calibration": {"type": "string"},
+            "picture": {"type": "boolean", "default": False},
+        },
+        [],
+    ),
+)
+def t_game_state(a: dict[str, Any]) -> dict[str, Any]:
+    if not _host_ready():
+        raise ToolError("no game session: call game_session start first")
+    cal = _game_calibration(a)
+    GAME_DIR.mkdir(parents=True, exist_ok=True)
+    out = json.loads(_outdoor("explore_live.py", "--calibration", str(cal), "--state", str(GAME_DIR / "state.png")).strip().splitlines()[-1])  # fmt: skip
+    if a.get("picture"):
+        out["_image_png"] = str(GAME_DIR / "state.png")
+    return out
+
+
+def _game_running(d: Path) -> bool:
+    """A job runs while its process lives and it has not written its end (Windows gives a dead job's number to others)."""
+    log = d / "log.txt"
+    said = log.read_text(errors="replace") if log.exists() else ""
+    if '{"stopped"' in said:
+        return False
+    # it crashed (the log ends in an error and is quiet): its number may belong to another program by now
+    newest = max((f.stat().st_mtime for f in (log, d / "steps.jsonl") if f.exists()), default=0)  # fmt: skip
+    quiet = time.time() - newest
+    # killed without a word: a living run writes a step every second or so
+    if newest and quiet > 600:
+        return False
+    if "Traceback (most recent call last)" in said[-6000:] and quiet > 120:
+        return False
+    pid = int((d / "pid").read_text() or 0) if (d / "pid").exists() else 0
+    return bool(pid and _alive(pid))
+
+
+WAY_EYES = REPO / ".dev-data" / "outdoor_obstacles" / "way_eyes.pt"
+
+
+def _explore_extras(a: dict[str, Any]) -> list[str]:
+    """The options that keep pictures or only watch. Checked before anything starts."""
+    out = []
+    if a.get("tries"):
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,39}", str(a["tries"])):
+            raise ToolError("tries: a short area name, letters, digits, - and _ only")
+        out += ["--tries", str(a["tries"])]
+    if a.get("looks"):
+        if not 30 <= float(a["looks"]) <= 130:
+            raise ToolError("looks: the picture's width in degrees, 30 to 130")
+        out += ["--looks", str(float(a["looks"]))]
+    if a.get("still_camera") is True:
+        out.append("--still-camera")
+    engine = a.get("survival_engine") is True or a.get("stand_slot") is not None
+    if engine:  # it knows its team; the level is only for the log and the careful rule
+        if a.get("stand_slot") not in (None, 1):
+            raise ToolError(
+                "the survival engine knows the team Keqing, Jean, Noelle, Barbara: the fighter is slot 1"
+            )
+        level = a.get("fighter_level")
+        if level is not None and (type(level) is not int or not 1 <= level <= 100):
+            raise ToolError("fighter_level: 1 to 100")
+        out += ["--stand"] + (["--level", str(level)] if level else [])
+    elif a.get("defend_slot") is not None or a.get("fighter_level") is not None:
+        slot, level = a.get("defend_slot"), a.get("fighter_level")
+        if (
+            type(slot) is not int
+            or type(level) is not int
+            or not (1 <= slot <= 4 and 1 <= level <= 100)
+        ):
+            raise ToolError(
+                "defend_slot (1 to 4) and fighter_level (1 to 100) belong together"
+            )
+        out += ["--defend", str(slot), "--level", str(level)]
+    if a.get("play_mode"):
+        if a["play_mode"] not in ("exploration", "farming", "berserker", "levelup"):
+            raise ToolError("play_mode: exploration, farming, berserker or levelup")
+        out += ["--mode", a["play_mode"]]
+    if a.get("meetings") is True:
+        out += ["--meetings"]
+    if a.get("watch_foes") is True:
+        out += ["--watch-foes"]
+    if a.get("way_eyes") is True:
+        if not WAY_EYES.exists():
+            raise ToolError(f"way_eyes: put the weights at {WAY_EYES} first")
+        out += ["--way-eyes", str(WAY_EYES)]
+    return out
+
+
+@tool(
+    "game_explore",
+    "Let the character explore on its own in the background. Default mode 'walk': it never stops to look (the helper holds "
+    "the keys and lets go by itself unless renewed), picks far reachable targets, keeps a memory between runs, never walks "
+    "into water, leaves rocks towards the nearest road, notices stuck and walls, and stops on swimming, low health, menus or "
+    "when lost. Mode 'steps': the older look-then-step explorer. Returns a job id for game_job; game_session stop ends it.",
+    _obj(
+        {
+            "seconds": {
+                "type": "integer",
+                "minimum": 10,
+                "maximum": 1800,
+                "default": 180,
+            },
+            "mode": {"type": "string", "enum": ["walk", "steps"], "default": "walk"},
+            "fight": {
+                "type": "boolean",
+                "default": False,
+                "description": "survival mode may fight small enemies when every check says yes; stays watching until "
+                "the enemy-bar check and 50 watch-only encounter reviews pass on this PC. Only when the owner asked for it.",
+            },
+            "survival_engine": {
+                "type": "boolean",
+                "default": False,
+                "description": "one mind for fighting, healing and getting away (docs/unified-survival-engine.md): fights above 40 % health, heals and "
+                "shields down to 10 %, gets away below, explores on; never ends a run while she is attacked, and says when a person is needed. "
+                "Team: Keqing, Jean, Noelle, Barbara. Only when the owner asked for it and is at the PC.",
+            },
+            "stand_slot": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1,
+                "description": "the older name of survival_engine; only 1 (Keqing fights)",
+            },
+            "fighter_level": {"type": "integer", "minimum": 1, "maximum": 100, "description": "the level of the fighter"},
+            "chests": {
+                "type": "boolean",
+                "default": False,
+                "description": "open chests with F; stays off until devtools/outdoor_map/prompts.py check has passed on this PC",
+            },
+            "items": {
+                "type": "boolean",
+                "default": False,
+                "description": "pick up things on the ground with F; stays off until prompts.py check has passed for items on this PC",
+            },
+            "room": {
+                "type": "integer",
+                "enum": [0, 1, 2],
+                "default": 0,
+                "description": "leave room for enemies: a health bar on so many looks in a row means another way (0: off)",
+            },
+            "play_mode": {
+                "type": "string",
+                "enum": ["exploration", "farming", "berserker", "levelup"],
+                "description": "how to play: berserker fights more kinds of enemies, still one at a time (only with fight; not tried in the game yet), "
+                "farming is the same as exploration for now",
+            },
+            "quiet_places": {
+                "type": "boolean",
+                "default": False,
+                "description": "with teleport: read the place's name on the panel and jump only to quiet places (needs .dev-data/venv-ocr)",
+            },
+            "teleport": {
+                "type": "boolean",
+                "default": False,
+                "description": "when walking finds nothing new for 90 seconds, teleport through the big map to an unlocked "
+                "waypoint in a new area (own memory per area); the run then stops: start it again to explore there",
+            },
+            "pictures": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 300,
+                "default": 0,
+                "description": "save so many whole pictures on this PC (one in 2 s) to check the health-bar finder",
+            },
+            "tries": {
+                "type": "string",
+                "description": "name of this map area, e.g. mondstadt: keeps small labelled pictures (way open or closed) on "
+                "this PC for the obstacle detector; about 1,000 from 5 areas are needed",
+            },
+            "looks": {
+                "type": "number",
+                "minimum": 30,
+                "maximum": 130,
+                "description": "the picture's width in degrees: keeps small pictures on this PC for the chest detector",
+            },
+            "still_camera": {
+                "type": "boolean",
+                "default": False,
+                "description": "walk mode: do not turn the camera towards the way (old behaviour).",
+            },
+            "defend_slot": {
+                "type": "integer",
+                "description": "walk mode: team slot of the fighter who answers when the character is hit: fights when the chance to "
+                "survive is good, otherwise runs, and fights back when running fails. Never starts a fight. Needs fighter_level. "
+                "Only when the owner asked for it.",
+            },
+            "meetings": {
+                "type": "boolean",
+                "default": False,
+                "description": "walk mode: keep up to 5 pictures of every meeting with an enemy on the PC, so that a person can judge "
+                "them (devtools/meeting_review/review.py); fighting needs 50 judged ones",
+            },
+            "watch_foes": {
+                "type": "boolean",
+                "default": False,
+                "description": "walk mode: write down everybody the enemy finders see (foes.jsonl) and keep up to 60 pictures of red "
+                "enemy marks on the PC; nothing acts on it",
+            },
+            "way_eyes": {
+                "type": "boolean",
+                "default": False,
+                "description": "ask .dev-data/outdoor_obstacles/way_eyes.pt whether the way ahead is closed; only watches "
+                "until its picture test and its check on real walks (outdoor_obstacles/walked.py) have passed for these weights; "
+                "then it steers, as advice",
+            },
+            "healer_slot": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4,
+                "description": "team slot of a healer (e.g. Barbara); heals below half health",
+            },
+            "steps": {"type": "integer", "minimum": 1, "maximum": 300, "default": 40},
+            "calibration": {"type": "string"},
+        },
+        [],
+    ),
+)
+def t_game_explore(a: dict[str, Any]) -> dict[str, Any]:
+    if not _host_ready():
+        raise ToolError("no game session: call game_session start first")
+    for f in GAME_DIR.glob("explore-*/pid"):
+        if _game_running(f.parent):
+            raise ToolError(f"an exploration is still running: {f.parent.name}")
+    more = _explore_extras(a)
+    job = f"explore-{time.strftime('%m%d%H%M%S')}"
+    d = GAME_DIR / job
+    d.mkdir(parents=True)
+    out = open(d / "log.txt", "w")
+    mem = ["--memory", str(GAME_DIR / "memory" / "main")]
+    if (
+        a.get("mode") or "walk"
+    ) == "walk":  # measured 2026-12-27: 14.4 new squares a minute against 6.5 for steps
+        cmd = [
+            str(OUTDOOR / "drive_explore.py"),
+            "--calibration",
+            str(_game_calibration(a)),
+            "--seconds",
+            str(int(a.get("seconds") or 180)),
+        ]
+        cmd += ["--healer", str(int(a["healer_slot"]))] if a.get("healer_slot") else []
+        cmd += ["--fight"] if a.get("fight") is True else []
+        cmd += ["--chests"] if a.get("chests") is True else []
+        cmd += ["--items"] if a.get("items") is True else []
+        cmd += ["--teleport"] if a.get("teleport") is True else []
+        cmd += ["--room", str(int(a["room"]))] if a.get("room") in (1, 2) else []
+        cmd += ["--quiet-places"] if a.get("quiet_places") is True else []
+        cmd += ["--pictures", str(int(a["pictures"]))] if a.get("pictures") else []
+        cmd += more
+    else:
+        cmd = [
+            str(OUTDOOR / "explore_live.py"),
+            "--calibration",
+            str(_game_calibration(a)),
+            "--steps",
+            str(int(a.get("steps") or 40)),
+        ]
+    proc = subprocess.Popen([project_python(), *cmd, "--out", str(d), *mem], cwd=REPO, stdout=out, stderr=subprocess.STDOUT,
+                            stdin=subprocess.DEVNULL)  # fmt: skip
+    (d / "pid").write_text(str(proc.pid))
+    return {"job": job, "next": "game_job with this id; game_map when it has finished"}
+
+
+@tool(
+    "game_job",
+    "Progress or result of an exploration: steps so far, distance on the minimap, the last steps (way, keys, how far it went, "
+    "health, what the detectors said) and why it stopped.",
+    _obj({"job": {"type": "string"}}, ["job"]),
+)
+def t_game_job(a: dict[str, Any]) -> dict[str, Any]:
+    d = GAME_DIR / _job_id(a.get("job"))
+    if not d.exists():
+        raise ToolError(f"no such job: {a.get('job')}")
+    rows = [json.loads(x) for x in (d / "steps.jsonl").read_text().splitlines()] if (d / "steps.jsonl").exists() else []  # fmt: skip
+    log = (
+        (d / "log.txt").read_text(errors="replace").splitlines()
+        if (d / "log.txt").exists()
+        else []
+    )
+    end = next(
+        (json.loads(x) for x in reversed(log) if x.startswith('{"stopped"')), None
+    )
+    return {"job": d.name, "running": _game_running(d), "steps": len(rows),
+            "walked_px": round(sum(r.get("moved_px") or 0 for r in rows), 1), "last": rows[-5:], "end": end}  # fmt: skip
+
+
+@tool(
+    "run_watch",
+    "How is the game going, in one line: what='round' (new ground, fights, chests, what cost the most time, better or worse than "
+    "before), 'alarm' (says something only when somebody must act), 'show' with job and problem (at most 25 rows round the worst "
+    "moment). Use this before reading steps, logs or videos: it saves most of the reading. Guide: devtools/run_watch/README.md.",
+    _obj(
+        {
+            "what": {
+                "type": "string",
+                "enum": ["round", "alarm", "show"],
+                "default": "round",
+            },
+            "minutes": {"type": "number", "default": 30},
+            "job": {"type": "string"},
+            "problem": {
+                "type": "string",
+                "enum": ["stuck", "zigzag", "circles", "old_ground", "paused"],
+            },
+        },
+        [],
+    ),
+)
+def t_run_watch(a: dict[str, Any]) -> dict[str, Any]:
+    what = a.get("what") or "round"
+    if what not in ("round", "alarm", "show"):
+        raise ToolError("what: round, alarm or show")
+    cmd = [project_python(), str(REPO / "devtools" / "run_watch" / "watch.py"), what]
+    if what == "show":
+        if a.get("problem") not in ("stuck", "zigzag", "circles", "old_ground", "paused"):  # fmt: skip
+            raise ToolError("show needs job and problem")
+        cmd += [_job_id(a.get("job")), a["problem"]]
+    else:
+        cmd += ["--minutes", str(float(a.get("minutes") or 30))]
+    r = subprocess.run(cmd, cwd=REPO, capture_output=True, text=True, timeout=60)
+    if r.returncode not in (0, 1) or (r.returncode and what != "alarm"):
+        raise ToolError(r.stderr[-400:])
+    return {"says": r.stdout.strip() or "nothing to do"}
+
+
+@tool(
+    "game_map",
+    "Build the route map from an exploration's minimap recording and return it as a picture: the minimap pieces stitched where "
+    "the mapper placed them, the route on top. Stays on this PC.",
+    _obj({"job": {"type": "string"}}, ["job"]),
+)
+def t_game_map(a: dict[str, Any]) -> dict[str, Any]:
+    d = GAME_DIR / _job_id(a.get("job"))
+    if not (d / "recording" / "manifest.json").exists():
+        raise ToolError(
+            "this job has no finished recording yet: wait until game_job says it stopped"
+        )
+    out = json.loads(_outdoor("live_map.py", str(d / "recording"), "--out", str(d / "map"), timeout=600).strip().splitlines()[-1])  # fmt: skip
+    return {**out, "_image_png": out["map"]}
+
+
+@tool(
+    "card_screenshot",
+    "One picture from the capture card on this PC (Elgato and others: PS5, Switch), returned as an image. The card is found "
+    "by name, never the webcam. Watch only: a card cannot press console buttons. Elgato's own app must be closed, because one "
+    "app at a time uses the card. The PNG stays in .dev-data/mission_watch/screenshots. Help: docs/capture-card-troubleshooting.md.",
+    _obj({}, []),
+)
+def t_card_screenshot(_: dict[str, Any]) -> Any:
+    script = REPO / "devtools" / "windows_pc" / "mission_watch.py"
+    try:
+        r = subprocess.run([project_python(), str(script), "shot"], capture_output=True, text=True, timeout=60)  # fmt: skip
+    except subprocess.TimeoutExpired:
+        raise ToolError("the card did not answer in 60 s: is another app using it?") from None  # fmt: skip
+    out = _last_json(r.stdout)
+    if r.returncode or not isinstance(out, dict) or "file" not in out:
+        raise ToolError((r.stderr or r.stdout).strip()[-400:] or "no picture")
+    return {**out, "_image_png": out["file"]}
+
+
 @tool(
     "pc_click",
     "Click (left, right or middle; double if asked) at (x, y) of the last pc_screenshot (same width) inside a game "
@@ -2892,6 +3348,20 @@ def t_team_messages(a: dict[str, Any]) -> Any:
 
 
 @tool(
+    "console_picture",
+    "The newest picture the Windows PC sent from its capture card (PS5, Switch), returned as an image: for sessions that do "
+    "not run on that PC. Ask for a new one with pc_job_post card_picture. Private: never publish it.",
+    _obj({}, []),
+)
+def t_console_picture(_: dict[str, Any]) -> Any:
+    out = REPO / ".dev-data" / "pc_pictures"
+    meta = _last_json(_team_script(["devtools/windows_pc/card_picture.py", "latest", "--out", str(out)], 180))  # fmt: skip
+    if not isinstance(meta, dict) or "file" not in meta:
+        raise ToolError("no picture from the PC yet")
+    return {**meta, "_image_png": meta["file"]}
+
+
+@tool(
     "pc_capture_check",
     "Check one recording the Windows PC uploaded (pc-captures/<game>/<name>): every sha256, >= 30 fps and "
     "1280x720, the frozen bot's hash; writes checked.json next to it. Only checked captures reach the AI Video "
@@ -2946,6 +3416,87 @@ def t_models_backup(a: dict[str, Any]) -> Any:
     return _team_script(
         args + (["--dry-run"] if act == "dry_run" else []), TEAM_TIMEOUT_S
     )
+
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "labeler"))
+import labeler as _labeler  # noqa: E402
+
+LABELS_DIR = REPO / ".dev-data" / "labels"
+
+
+def _label_task(name: str) -> Path:
+    p = (LABELS_DIR / name).resolve()
+    if LABELS_DIR.resolve() not in p.parents or not (p / "task.json").exists():
+        raise ToolError(
+            f"no labelling task {name!r} under .dev-data/labels (label_tasks lists them)"
+        )
+    return p
+
+
+@tool(
+    "label_tasks",
+    "Labelling tasks on this machine (.dev-data/labels/<name>, made with devtools/labeler/labeler.py new): question, labels, "
+    "how many pictures a person and an AI have labelled, and how often they agree. A person labels in the browser "
+    "(labeler.py serve); an AI labels with label_next and label_answer.",
+)
+def t_label_tasks(a: dict[str, Any]) -> Any:
+    return [dict(t, name=Path(t["task"]).name) for t in _labeler.tasks(LABELS_DIR)]
+
+
+@tool(
+    "label_next",
+    "The next picture of a labelling task that this AI has not labelled yet, as an image, with the question, the labels and "
+    "the task's instructions and example. Answer with label_answer. The picture goes to the AI that asks: with an online AI it "
+    "leaves this machine. So it works only for tasks made with --ai-may-look (the owner's yes for these pictures).",
+    _obj({"task": {"type": "string"}}, ["task"]),
+)
+def t_label_next(a: dict[str, Any]) -> Any:
+    task = _label_task(a["task"])
+    t = json.loads((task / "task.json").read_text(encoding="utf-8"))
+    if t.get("ai_may_look") is not True:
+        raise ToolError(
+            "these pictures are for a person only: an online AI would get them. The owner of the pictures decides; "
+            "then make the task again with --ai-may-look. A person labels with labeler.py serve."
+        )
+    n = _labeler.next_item(task, "ai")
+    head = {k: t[k] for k in ("question", "labels", "instructions", "example")} | {
+        "items": len(t["items"])
+    }
+    if n is None:
+        return head | {"done": True}
+    return head | {"index": n[0], "item": n[1], "_image_png": n[1]}
+
+
+@tool(
+    "label_answer",
+    "Save an AI's label for one picture of a labelling task (item from label_next; label one of the task's keys; model: "
+    "the model's name). Kept apart from a person's answers so the two can be compared.",
+    _obj(
+        {
+            "task": {"type": "string"},
+            "item": {"type": "string"},
+            "label": {"type": "string"},
+            "model": {"type": "string"},
+        },
+        ["task", "item", "label"],
+    ),  # fmt: skip
+)
+def t_label_answer(a: dict[str, Any]) -> Any:
+    try:
+        return _labeler.answer(
+            _label_task(a["task"]),
+            a["item"],
+            a["label"],
+            "ai:" + (a.get("model") or "assistant"),
+        )
+    except ValueError as e:
+        raise ToolError(str(e)) from None
+
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "genshin_finder"))
+from finder import register as _register_loot  # noqa: E402
+
+_register_loot(tool, _obj)
 
 
 if __name__ == "__main__":

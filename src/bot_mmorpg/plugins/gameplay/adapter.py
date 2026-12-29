@@ -21,6 +21,7 @@ ALLOWED_OFFLINE_GAMES = frozenset(
         "lunarlander",
         "crafter",
         "miniworld",
+        "luanti-maze",  # the explorer: our own mazes in a new Luanti world on this PC
         "research_sim",
     }
 )

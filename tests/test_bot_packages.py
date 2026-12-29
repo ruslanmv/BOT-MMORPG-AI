@@ -264,3 +264,19 @@ def test_openttd_rule_counts_maps_beaten_and_mean_cash():
     assert (
         bp.verdict(cfg, {**c, "idle": {**c["idle"], "beaten_by_ours": 7}}) == "FAIL"
     )  # needs >= 8 maps
+
+
+def test_football_rule_needs_easy_wins_and_a_positive_goal_difference_on_medium():
+    import bot_package as bp
+
+    cfg = bp.BOTS["gfootball"]
+    c = bp.count_finals(cfg)
+    assert c["easy"]["wins"] == 20 and c["easy"]["games"] == 20
+    assert c["medium"]["goal_diff"] == 27 and c["medium"]["drawn"] == 6
+    assert bp.verdict(cfg, c) == "PASS"
+    assert (
+        bp.verdict(cfg, {**c, "medium": {**c["medium"], "goal_diff": 0}}) == "FAIL"
+    )  # level is not enough
+    assert (
+        bp.verdict(cfg, {**c, "easy": {**c["easy"], "share": 0.65}}) == "FAIL"
+    )  # 13 of 20 is not enough

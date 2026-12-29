@@ -1,0 +1,1 @@
+Final of lesson 5: network 11 of 12, hold W 1 of 12, fixed turn 0 of 12. final.jsonl has 37 lines: the walk of 'fixed turn' at start 4 was cut off by the game window ('window gone') and played again, by a rule written before.

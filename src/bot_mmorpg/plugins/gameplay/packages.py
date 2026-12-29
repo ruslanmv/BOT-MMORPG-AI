@@ -126,6 +126,31 @@ def _supertuxkart_policy(folder: Path, manifest: Dict[str, Any]) -> PlayPolicy:
     )
 
 
+def _explorer_ready() -> Tuple[bool, str]:
+    from ..explorer import luanti
+
+    ok, why = luanti.ready()
+    if ok and not _have("torch", "mss"):
+        return False, "🔄 Restart the app to finish"
+    return ok, why
+
+
+def _explorer_policy(folder: Path, manifest: Dict[str, Any]) -> PlayPolicy:
+    from ..explorer import luanti
+
+    return PlayPolicy(
+        policy_id=f"store:{folder.name}",
+        game_id="luanti-maze",
+        title="Luanti maze: the AI finds its own way",
+        source="hybrid",
+        evidence=str(folder / "play_manifest.json"),
+        adapter_factory=luanti.LuantiMazeAdapter,
+        policy_factory=luanti.make_policy(folder, manifest),
+        max_steps=luanti.MAX_STEPS,
+        notes="its eyes and legs are learned from pictures; it draws a map while it walks and plans on it",
+    )
+
+
 BOT_REASON = "This AI is a bot program: it plays next to the game, with the game's own engine (see its page)."
 
 # game_id -> (is the game installed here?, how to build its play policy)
@@ -137,6 +162,7 @@ PLAYERS: Dict[
     "miniworld": (_miniworld_ready, _miniworld_policy),
     "flightgear": (_flightgear_ready, _flightgear_policy),
     "supertuxkart": (_supertuxkart_ready, _supertuxkart_policy),
+    "luanti-maze": (_explorer_ready, _explorer_policy),
 }
 
 # Where each game comes from. The app never installs games: the player gets them from the official site.
@@ -146,6 +172,7 @@ GAMES: Dict[str, Dict[str, Any]] = {
                   "site": "https://gymnasium.farama.org/environments/box2d/car_racing/"},
     "miniworld": {"title": "Miniworld", "licence": "Apache-2.0", "site": "https://miniworld.farama.org/"},
     "flightgear": {"title": "FlightGear", "licence": "GPL-2.0", "site": "https://www.flightgear.org/download/"},
+    "luanti-maze": {"title": "Luanti", "licence": "LGPL-2.1", "site": "https://www.luanti.org/downloads/"},
     "supertuxkart": {"title": "SuperTuxKart", "licence": "GPL-3.0", "site": "https://github.com/bpiwowar/pystk2-gymnasium"},  # played through pystk2
 }  # fmt: skip
 
@@ -207,7 +234,7 @@ def scan(data_root: Path) -> List[Dict[str, Any]]:
         else:
             ok, why = PLAYERS[game][0]()
             row["playable"], row["reason"] = ok, why
-            if not ok:
+            if not ok and why == GET_FIRST:
                 row["install"] = {
                     "how": "site",
                     "url": (GAMES.get(game) or {}).get("site"),

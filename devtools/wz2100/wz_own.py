@@ -37,16 +37,32 @@ def write_mod(cfg: Path) -> None:
     d.mkdir(parents=True)
     with zipfile.ZipFile(d / "botmmo.wz", "w") as z:
         z.writestr("multiplay/skirmish/botmmo.js", (HERE / "botmmo.js").read_text())
-        z.writestr("multiplay/skirmish/botmmo.json", json.dumps({"AI": {"js": "botmmo.js", "name": "BotMMO", "tip": "BOT-MMORPG-AI"}}))
+        z.writestr(
+            "multiplay/skirmish/botmmo.json",
+            json.dumps(
+                {"AI": {"js": "botmmo.js", "name": "BotMMO", "tip": "BOT-MMORPG-AI"}}
+            ),
+        )
         z.writestr("multiplay/skirmish/botidle.js", (HERE / "idle.js").read_text())
-        z.writestr("multiplay/skirmish/botidle.json", json.dumps({"AI": {"js": "botidle.js", "name": "BotIdle", "tip": "baseline"}}))
+        z.writestr(
+            "multiplay/skirmish/botidle.json",
+            json.dumps(
+                {"AI": {"js": "botidle.js", "name": "BotIdle", "tip": "baseline"}}
+            ),
+        )
 
 
 def ai_path(name: str) -> str:
     return f"multiplay/skirmish/{OURS[name]}" if name in OURS else AIS[name]
 
 
-def match(map_name: str, slot1: str, slot2: str, difficulty: str = "Medium", timeout: int = 900) -> dict:
+def match(
+    map_name: str,
+    slot1: str,
+    slot2: str,
+    difficulty: str = "Medium",
+    timeout: int = 900,
+) -> dict:
     ch = {"challenge": {"bases": 3, "difficulty": difficulty, "map": map_name, "maxPlayers": 4, "powerLevel": 1,
                         "scavengers": "false", "version": 2},
           "player_0": {"team": 0, "ai": AIS["nb_generic"]},
@@ -63,16 +79,30 @@ def match(map_name: str, slot1: str, slot2: str, difficulty: str = "Medium", tim
                                capture_output=True, text=True, errors="replace", timeout=timeout)  # fmt: skip
             log = p.stdout + p.stderr
         except subprocess.TimeoutExpired as e:
-            log = (e.stdout or b"").decode(errors="replace") if isinstance(e.stdout, bytes) else (e.stdout or "")
+            log = (
+                (e.stdout or b"").decode(errors="replace")
+                if isinstance(e.stdout, bytes)
+                else (e.stdout or "")
+            )
     fin = parse_final(log)
     if DEBUG_LOG:
-        Path(DEBUG_LOG).write_text("\n".join(x for x in log.splitlines() if "BOTMMO" in x or "error" in x.lower()))
+        Path(DEBUG_LOG).write_text(
+            "\n".join(
+                x for x in log.splitlines() if "BOTMMO" in x or "error" in x.lower()
+            )
+        )
     pl = fin.get("players", {})
     a, b = pl.get(1, {}), pl.get(2, {})
     if a.get("defeated") != b.get("defeated"):
         winner = 2 if a.get("defeated") else 1
     else:
-        winner = 1 if a.get("extracted", 0) > b.get("extracted", 0) else 2 if b.get("extracted", 0) > a.get("extracted", 0) else 0
+        winner = (
+            1
+            if a.get("extracted", 0) > b.get("extracted", 0)
+            else 2
+            if b.get("extracted", 0) > a.get("extracted", 0)
+            else 0
+        )
     return {"map": map_name, "slot1": slot1, "slot2": slot2, "winner_slot": winner, "game_time_s": fin.get("game_time_s"),
             "players": pl, "wall_s": round(time.time() - t0, 1)}  # fmt: skip
 
@@ -91,8 +121,30 @@ def main(argv=None) -> int:
         for side in sides:
             s1, s2 = (a.ours, a.vs) if side == 1 else (a.vs, a.ours)
             r = match(m, s1, s2, a.difficulty)
-            row = {**r, "ours": a.ours, "ours_slot": side, "ours_won": r["winner_slot"] == side, "script_sha256": script_sha()[:16]}
-            print(json.dumps({k: row[k] for k in ("map", "ours", "ours_slot", "ours_won", "winner_slot", "game_time_s", "wall_s")}), flush=True)
+            row = {
+                **r,
+                "ours": a.ours,
+                "ours_slot": side,
+                "ours_won": r["winner_slot"] == side,
+                "script_sha256": script_sha()[:16],
+            }
+            print(
+                json.dumps(
+                    {
+                        k: row[k]
+                        for k in (
+                            "map",
+                            "ours",
+                            "ours_slot",
+                            "ours_won",
+                            "winner_slot",
+                            "game_time_s",
+                            "wall_s",
+                        )
+                    }
+                ),
+                flush=True,
+            )
             if a.out:
                 with open(a.out, "a") as f:
                     f.write(json.dumps(row) + "\n")

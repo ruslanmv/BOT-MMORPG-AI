@@ -19,6 +19,7 @@ from typing import Callable, Optional
 
 from .memory import MissionMemory
 from .navigation import StuckDetector
+from .policies import ModelPlayer
 from .report import Report
 from .spec import MissionSpec
 from .world import ACTIONS, MissionWorld
@@ -107,12 +108,21 @@ class MissionManager:
                     end = "time_budget"
                     break
                 t0 = time.perf_counter()
-                if recover:
+                if isinstance(player, ModelPlayer):
+                    proposal = player.propose(frame)
+                    a = recover.pop(0) if recover else proposal
+                elif recover:
                     a = recover.pop(0)
                 else:
                     a = player.act(frame, world if player.sees_truth else None)
                 rep.latency(time.perf_counter() - t0)
+                # Inference itself can use the remaining time.
+                if time.perf_counter() - t_start >= lim.max_seconds:
+                    end = "time_budget"
+                    break
                 frame, _, done, info = world.step(a)
+                if isinstance(player, ModelPlayer):
+                    player.commit(a)
                 mem.data["actions_used"] += 1
                 att["steps"] += 1
                 rep.events(info["events"])

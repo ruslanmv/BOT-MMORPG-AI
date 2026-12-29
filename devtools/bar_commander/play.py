@@ -94,7 +94,9 @@ def start_script(map_name: str, game: str, seed: int, against: str, port: int) -
     ours = seed % 2  # even seeds: our bot has the first start position
     ours = 0 if ours == 0 else 1
     theirs = 1 - ours
-    options = f"\t\t[Options]\n\t\t{{\n\t\t\tprofile={level};\n\t\t}}\n" if level else ""
+    options = (
+        f"\t\t[Options]\n\t\t{{\n\t\t\tprofile={level};\n\t\t}}\n" if level else ""
+    )
     team = "\t[TEAM{n}]\n\t{{\n\t\tTeamLeader=0;\n\t\tAllyTeam={n};\n\t\tSide=Armada;\n\t}}\n"
     return (
         f"[GAME]\n{{\n\tMapName={map_name};\n\tGameType={game};\n\tIsHost=1;\n\tMyPlayerName=Commander;\n"
@@ -122,10 +124,21 @@ def parse(log: str, ours: int) -> dict:
     if end:
         frame, winners = end[-1]
         won = [int(x) for x in winners.split(",") if x]
-        return {"won": won == [ours], "draw": len(won) != 1, "minutes": round(int(frame) / 1800, 1), **extra}
+        return {
+            "won": won == [ours],
+            "draw": len(won) != 1,
+            "minutes": round(int(frame) / 1800, 1),
+            **extra,
+        }
     late = re.findall(r"BOTMMO timeup frame=(\d+)", log)
     if late:
-        return {"won": False, "draw": True, "minutes": round(int(late[-1]) / 1800, 1), "time_up": True, **extra}
+        return {
+            "won": False,
+            "draw": True,
+            "minutes": round(int(late[-1]) / 1800, 1),
+            "time_up": True,
+            **extra,
+        }
     return {"error": "the match did not finish"}
 
 
@@ -140,7 +153,10 @@ def play(home: Path, against: str, seed: int, params: dict, *, map_name: str, ga
         code = (HERE / "commander.lua").read_text()
         assert "local P = {} --@PARAMS@" in code
         (widgets / "botmmo_commander.lua").write_text(
-            code.replace("local P = {} --@PARAMS@", "local P = " + lua_table({**DEFAULTS, **params}))
+            code.replace(
+                "local P = {} --@PARAMS@",
+                "local P = " + lua_table({**DEFAULTS, **params}),
+            )
         )
         (widgets / "botmmo_fast.lua").write_text(FAST % int(minutes * 1800))
         script = work / "start.txt"
@@ -157,8 +173,14 @@ def play(home: Path, against: str, seed: int, params: dict, *, map_name: str, ga
                **parse(log, seed % 2), "real_seconds": round(time.time() - t0)}  # fmt: skip
         if log_dir:
             log_dir.mkdir(parents=True, exist_ok=True)
-            lines = [x for x in log.splitlines() if "BOTMMO" in x or "Error in" in x or "commander.lua" in x]
-            (log_dir / f"{against.replace(':', '-')}-{seed}.log").write_text("\n".join(lines))
+            lines = [
+                x
+                for x in log.splitlines()
+                if "BOTMMO" in x or "Error in" in x or "commander.lua" in x
+            ]
+            (log_dir / f"{against.replace(':', '-')}-{seed}.log").write_text(
+                "\n".join(lines)
+            )
         if keep:
             for demo in (work / "demos").glob("*.sdfz"):
                 if demo.stat().st_size:
@@ -180,16 +202,25 @@ def seeds(text: str) -> list[int]:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("--home", type=Path, required=True)
     ap.add_argument("--against", nargs="+", default=["BARb:easy"])
     ap.add_argument("--seeds", type=seeds, default=[1])
     ap.add_argument("--params", type=Path)
     ap.add_argument("--map", default="Red Comet Remake 1.8")
     ap.add_argument("--game", default="Beyond All Reason test-32347-d46b6e9")
-    ap.add_argument("--minutes", type=float, default=40, help="game minutes; after that it counts as not won")
+    ap.add_argument(
+        "--minutes",
+        type=float,
+        default=40,
+        help="game minutes; after that it counts as not won",
+    )
     ap.add_argument("--wall", type=float, default=1500)
-    ap.add_argument("--parallel", type=int, default=3, help="each match needs about 3 GB of memory")
+    ap.add_argument(
+        "--parallel", type=int, default=3, help="each match needs about 3 GB of memory"
+    )
     ap.add_argument("--port", type=int, default=20000)
     ap.add_argument("--keep-replays", type=Path)
     ap.add_argument("--logs", type=Path)

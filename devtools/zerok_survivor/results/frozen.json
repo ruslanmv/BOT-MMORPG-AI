@@ -1,0 +1,32 @@
+{
+ "sha256": {
+  "survivor.lua": "edb058e9b2fa5cd2c9bc703b45e7a3b6d9b9a2a0d519383e67cfb2638701513a",
+  "play.py": "3374bcdc882142c4b43674257e0a558e9e5d5581101aa52a62b6ebf480aee72a",
+  "final.py": "c36507e5321b1a2a4b1ddd175df94bd7204bc347b5dc68e1b2291ae6405c1cbe"
+ },
+ "numbers": {
+  "gauss": 2.48,
+  "heavy": 3.86,
+  "guard": 0.33,
+  "fusion_after": 12.51,
+  "laser": 1.58,
+  "flak": 0.81,
+  "mine_guns": 0.2
+ },
+ "game": "Zero-K v1.14.12.6",
+ "map": "TitanDuel 2.2",
+ "level": "Chicken: Normal",
+ "seeds": [
+  5001,
+  5002,
+  5003,
+  5004,
+  5005,
+  5006,
+  5007,
+  5008,
+  5009,
+  5010
+ ],
+ "minutes": 30
+}

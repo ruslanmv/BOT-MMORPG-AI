@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -12,6 +13,9 @@ from bot_mmorpg.plugins.platform_bridge import frame_source as fs
 
 
 class FakeCap:
+    def set(self, *a):
+        return True
+
     def __init__(self, frame, opened=True):
         self.frame, self.opened = frame, opened
 
@@ -121,12 +125,71 @@ def test_windows_opens_with_directshow_first_so_numbers_match_the_names(monkeypa
         return FakeCap(None, opened=(backend == "MSMF"))
 
     fake_cv2 = types.SimpleNamespace(
-        CAP_DSHOW="DSHOW", CAP_MSMF="MSMF", VideoCapture=video_capture
+        CAP_DSHOW="DSHOW",
+        CAP_MSMF="MSMF",
+        VideoCapture=video_capture,
+        CAP_PROP_FRAME_WIDTH="w",
+        CAP_PROP_FRAME_HEIGHT="h",
     )
     monkeypatch.setitem(sys.modules, "cv2", fake_cv2)
     monkeypatch.setattr(fs.sys, "platform", "win32")
     cap = fs._default_opener(0)
     assert calls == ["DSHOW", "MSMF"] and cap.isOpened()
+
+
+def test_the_card_is_found_by_name_and_never_the_webcam():
+    pc = lambda: ["Integrated Webcam", "Game Capture HD60 X"]  # noqa: E731
+    assert cd.find_card(names=pc) == {"index": 1, "name": "Game Capture HD60 X"}
+    moved = {"kind": "uvc", "device_index": 0, "name": "Game Capture HD60 X"}
+    assert cd.find_card(moved, pc)["index"] == 1  # its number changed
+    with pytest.raises(ValueError, match="not plugged in"):
+        cd.find_card(moved, lambda: ["Integrated Webcam"])
+    with pytest.raises(ValueError, match="No capture card"):
+        cd.find_card(names=lambda: ["Integrated Webcam", "OBS Virtual Camera"])
+
+
+def test_a_busy_card_is_never_swapped_for_another_device_and_opens_in_full_hd(monkeypatch):  # fmt: skip
+    import types
+
+    calls, size = [], {}
+
+    class Cap(FakeCap):
+        def set(self, k, v):
+            size[k] = v
+
+    def video_capture(index, backend=None):
+        calls.append(backend)
+        return Cap(None, opened=free[0])
+
+    free = [False]
+    fake = types.SimpleNamespace(CAP_DSHOW="DSHOW", CAP_MSMF="MSMF", CAP_PROP_FRAME_WIDTH="w",
+                                 CAP_PROP_FRAME_HEIGHT="h", VideoCapture=video_capture)  # fmt: skip
+    monkeypatch.setitem(sys.modules, "cv2", fake)
+    monkeypatch.setattr(fs.sys, "platform", "win32")
+    monkeypatch.setattr(cd, "device_names", lambda: ["Webcam", "Game Capture HD60 X"])
+    assert fs._default_opener(1) is None and calls == ["DSHOW"]
+    free[0] = True
+    assert fs._default_opener(0) is not None and size == {}  # a webcam is left alone
+    assert fs._default_opener(1) is not None and size == {"w": 1920, "h": 1080}
+
+
+def test_screenshot_is_saved_full_size_and_black_is_explained(tmp_path):
+    good = np.random.default_rng(1).integers(0, 255, (1080, 1920, 3), dtype=np.uint8)
+    for picture, black in ((good, False), (np.zeros_like(good), True)):
+        r = cd.screenshot(3, tmp_path, lambda i: fs.UVCCaptureSource(i, opener=lambda _i: FakeCap(picture)))  # fmt: skip
+        assert (r["width"], r["height"], r["black"]) == (1920, 1080, black)
+        assert Path(r["file"]).is_file() and bool(r["tips"]) == black
+        assert r["picture"].startswith("data:image/jpeg;base64,")
+
+
+def test_the_installed_app_brings_what_reads_the_names():
+    root = Path(__file__).resolve().parents[1]
+    deps = (root / "pyproject.toml").read_text(encoding="utf-8")
+    assert (
+        "pygrabber"
+        in deps.split("dependencies = [")[1].split("project.optional-dependencies")[0]
+    )
+    assert "pygrabber" in (root / "scripts/build_pipeline.ps1").read_text(encoding="utf-8")  # fmt: skip
 
 
 def test_capture_routes(tmp_path):

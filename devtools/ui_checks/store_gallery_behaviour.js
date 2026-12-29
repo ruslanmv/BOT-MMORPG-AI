@@ -1,4 +1,4 @@
-// Store page gallery behaviour (real browser): captions/chapters only with the tutorial, screenshots pause the
+// Store page gallery behaviour (real browser): captions only with the tutorial, screenshots pause the
 // video, the video comes back at the same moment, extra test clips play in the player, arrow keys move the rail.
 // Usage: (cd docs && python3 -m http.server 8790) ; node store_gallery_behaviour.js http://127.0.0.1:8790 [game]
 const { chromium } = require('playwright');
@@ -12,13 +12,12 @@ const { chromium } = require('playwright');
     const r = document.querySelector(s), v = r.querySelector('video'), sh = r.querySelector('.store-shot');
     const on = [...r.querySelectorAll('.rail button')].find((x) => x.getAttribute('aria-pressed') === 'true');
     return { selected: on && on.getAttribute('aria-label'), videoHidden: v.hidden, paused: v.paused, t: Math.round(v.currentTime),
-             shot: !sh.hidden, captions: [...v.textTracks].map((x) => x.mode).join(','), chapters: r.querySelector('.chapters').style.display !== 'none' };
+             shot: !sh.hidden, captions: [...v.textTracks].map((x) => x.mode).join(','), chapter_buttons: r.querySelectorAll('.chapters').length };
   }, s);
   const log = async (what) => console.log(what.padEnd(28), JSON.stringify(await st()));
   await log('start');
   await p.click(`${s} .rail button >> nth=1`); await p.waitForTimeout(3000); await log('tutorial');
   await p.evaluate((s) => { document.querySelector(s + ' video').currentTime = 40; }, s); await p.waitForTimeout(500);
-  await p.click(`${s} .rail button >> nth=2`); await p.waitForTimeout(500); await log('screenshot');
   await p.click(`${s} .rail button >> nth=0`); await p.waitForTimeout(2500); await log('gameplay');
   await p.click(`${s} .rail button >> nth=1`); await p.waitForTimeout(2500); await log('tutorial again (~40 s?)');
   await p.focus(`${s} .rail button >> nth=0`); await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowRight');

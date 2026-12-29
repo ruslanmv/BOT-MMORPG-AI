@@ -47,6 +47,20 @@ class TeachRunBody(BaseModel):
     minutes: float = 10
     accept_responsibility: bool = False
     practice: bool = False  # show what the AI would press, press nothing
+    unstuck: bool = False  # when it is stuck, try another way with keys it learned
+    potion: bool = False  # drink a potion when health is low (needs "bar" first)
+
+
+class BarBody(BaseModel):
+    """Show the app the health bar: take a picture, then keep the box the player drew."""
+
+    window: str = ""
+    ask: bool = False  # only tell what is known
+    box: Optional[List[float]] = (
+        None  # left, top, right, bottom as shares; none = take the picture
+    )
+    key: str = ""
+    at: float = 0.5
 
 
 class TeachDeleteBody(BaseModel):
@@ -260,11 +274,33 @@ def make_play_router(
                 body.minutes,
                 body.accept_responsibility,
                 body.practice,
+                body.unstuck,
+                body.potion,
             )
         except PermissionError as e:
             raise HTTPException(status_code=403, detail=str(e)) from e
         except (ValueError, RuntimeError) as e:
             raise HTTPException(status_code=409, detail=str(e)) from e
+
+    @router.post("/teach/bar")
+    async def teach_bar(
+        body: BarBody, x_auth_token: Optional[str] = Header(default=None)
+    ):
+        """Where is the health bar? Looks only; the picture stays in this PC's memory."""
+        control(x_auth_token)
+        show = getattr(run, "show", None)
+        if show is None:
+            raise HTTPException(
+                status_code=404, detail="playing in your game is not available"
+            )
+        try:
+            if body.ask:
+                return show.about(body.window)
+            if body.box is None:
+                return show.start(body.window)
+            return await run_in_threadpool(show.keep, body.box, body.key, body.at)
+        except ValueError as e:
+            raise HTTPException(status_code=422, detail=str(e)) from e
 
     @router.post("/teach/stop")
     async def teach_stop(x_auth_token: Optional[str] = Header(default=None)):

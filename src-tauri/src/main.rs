@@ -168,6 +168,12 @@ struct AiConfig {
     provider: String,
     gemini_key: String,
     openai_key: String,
+    #[serde(default)]
+    ollabridge_cloud_key: String,
+    #[serde(default)]
+    ollabridge_signed_in: bool,
+    #[serde(default)]
+    ollabridge_model: String,
 }
 
 // ---------------------------
@@ -198,6 +204,52 @@ fn ensure_default_env(app: &AppHandle) {
     let default_content =
         "AI_PROVIDER=\"gemini\"\nGEMINI_API_KEY=\"\"\nOPENAI_API_KEY=\"\"\nPYTHON_PATH=\"\"\n";
     let _ = fs::write(path, default_content);
+}
+
+/// AI chat models are not fixed in the code. Gemini: Google's moving alias for its newest Flash model.
+/// OpenAI: the newest general chat model the provider lists for the user's key (asked once per run);
+/// OPENAI_FALLBACK only if that list cannot be read. OPENAI_MODEL / GEMINI_MODEL in Settings override both.
+const GEMINI_LATEST: &str = "gemini-flash-latest";
+const OPENAI_FALLBACK: &str = "gpt-6-luna";
+static OPENAI_LATEST: Mutex<Option<String>> = Mutex::new(None);
+
+/// A model name from settings is used only if it is a plain name (it can end up in a URL path).
+fn is_plain_model_name(m: &str) -> bool {
+    let m = m.trim();
+    !m.is_empty() && m.len() <= 64 && m.chars().all(|c| c.is_ascii_alphanumeric() || "-._".contains(c))
+}
+
+/// The newest general chat model in OpenAI's /v1/models list: "gpt-" names only, skipping special-purpose
+/// models (audio, realtime, speech, images, search, code, embeddings, moderation, instruct, previews).
+fn pick_newest_openai_chat(list: &Value) -> Option<String> {
+    const SKIP: [&str; 13] = ["audio", "realtime", "tts", "transcribe", "image", "search", "codex", "embedding",
+                              "moderation", "instruct", "preview", "computer-use", "deep-research"];
+    list["data"].as_array()?.iter()
+        .filter_map(|m| Some((m["id"].as_str()?, m["created"].as_i64().unwrap_or(0))))
+        .filter(|(id, _)| id.starts_with("gpt-") && is_plain_model_name(id) && !SKIP.iter().any(|s| id.contains(s)))
+        .max_by_key(|(id, created)| (*created, std::cmp::Reverse(id.len())))
+        .map(|(id, _)| id.to_string())
+}
+
+async fn latest_openai_model(http: &Client, key: &str) -> String {
+    if let Some(m) = OPENAI_LATEST.lock().ok().and_then(|g| g.clone()) {
+        return m;
+    }
+    let listed = async {
+        let v: Value = http.get("https://api.openai.com/v1/models").bearer_auth(key)
+            .timeout(Duration::from_secs(20)).send().await.ok()?.json().await.ok()?;
+        pick_newest_openai_chat(&v)
+    }
+    .await;
+    match listed {
+        Some(m) => {
+            if let Ok(mut g) = OPENAI_LATEST.lock() {
+                *g = Some(m.clone());
+            }
+            m
+        }
+        None => OPENAI_FALLBACK.to_string(),
+    }
 }
 
 fn get_env_var(app: &AppHandle, key: &str) -> String {
@@ -506,6 +558,47 @@ fn probe_writable(dir: &Path) -> bool {
     let ok = fs::write(&probe, b"ok").is_ok();
     let _ = fs::remove_file(&probe);
     ok
+}
+
+/// The folders on drives picked in Settings for recordings (record_drive.py writes the file), when plugged in.
+fn recording_drive_folders(local_root: &Path) -> Vec<PathBuf> {
+    let file = local_root.join("premium").join("recordings_drive.json");
+    let v: Value = fs::read_to_string(file).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or(Value::Null);
+    v["known"].as_array().map(|rows| {
+        rows.iter().filter_map(|r| {
+            let folder = PathBuf::from(r["folder"].as_str()?);
+            let mark: Value = serde_json::from_str(&fs::read_to_string(folder.join(".botmmo-recordings.json")).ok()?).ok()?;
+            if r["mark"].is_string() && mark["id"] == r["mark"] { Some(folder) } else { None }
+        }).collect()
+    }).unwrap_or_default()
+}
+
+/// One recording: in the data folder as always, else on a drive picked in Settings. Missing everywhere: the usual path.
+fn find_dataset_dir(local_root: &Path, gid: &str, name: &str) -> PathBuf {
+    let usual = local_root.join("datasets").join(gid).join(name);
+    if usual.exists() || name.is_empty() {
+        return usual;
+    }
+    recording_drive_folders(local_root).into_iter()
+        .map(|f| f.join("datasets").join(gid).join(name))
+        .find(|p| p.is_dir())
+        .unwrap_or(usual)
+}
+
+/// Where the next recording goes: the drive picked in Settings when it is there and has room, else the data folder.
+/// The second value says why it is not the drive although one was picked.
+async fn recording_root(inner: &Arc<AppStateInner>, local_root: &Path) -> (PathBuf, String) {
+    if !local_root.join("premium").join("recordings_drive.json").exists() {
+        return (local_root.to_path_buf(), String::new());
+    }
+    let s = api_get_with(inner, "/premium/recordings/drive").await.unwrap_or(Value::Null);
+    let to = PathBuf::from(s["save_to"].as_str().unwrap_or(""));
+    let why = s["why"].as_str().unwrap_or("").to_string();
+    if s["on_drive"] == Value::Bool(true) && recording_drive_folders(local_root).contains(&to) {
+        (to, why)
+    } else {
+        (local_root.to_path_buf(), why)
+    }
 }
 
 /// Phase 17: enriched writability check. Distinguishes the four
@@ -3664,6 +3757,15 @@ fn public_version(v: &str) -> &str {
     v.trim().split('+').next().unwrap_or("").trim()
 }
 
+/// "0.29.2" -> "torchvision>=0.29.0,<0.30.0". PyPI sometimes has a patch release that the CUDA indexes never get
+/// (torchvision 0.29.2, issue #477). Every patch of one minor version belongs to the same torch minor version.
+fn torchvision_any_patch(v: &str) -> Option<String> {
+    let mut parts = v.split('.');
+    let major: u32 = parts.next()?.parse().ok()?;
+    let minor: u32 = parts.next()?.parse().ok()?;
+    Some(format!("torchvision>={}.{}.0,<{}.{}.0", major, minor, major, minor + 1))
+}
+
 /// The text after `<tag> ` on the first stdout line that starts with it.
 /// Probe scripts print one tagged JSON line so warnings on stdout
 /// cannot break the parse.
@@ -3877,9 +3979,18 @@ async fn install_gpu_pytorch(
             "-m", "pip", "install", "--upgrade", "--force-reinstall", "--no-deps",
             "--index-url", url.as_str(),
         ];
+        let base_len = args.len();
         args.extend(specs.iter().map(|s| s.as_str()));
         say(format!("[System] pip install from {} ...", idx));
-        if let Err(e) = run_embedded_python(&py, &args, "pip", &window) {
+        let mut outcome = run_embedded_python(&py, &args, "pip", &window);
+        let other_patch = vision_v.as_deref().and_then(torchvision_any_patch).unwrap_or_default();
+        if outcome.is_err() && !other_patch.is_empty() {
+            say(format!("[System] {}: trying the matching torchvision of this index ({}) ...", idx, other_patch));
+            let mut retry: Vec<&str> = args[..base_len].to_vec();
+            retry.extend([specs[0].as_str(), other_patch.as_str()]);
+            outcome = run_embedded_python(&py, &retry, "pip", &window);
+        }
+        if let Err(e) = outcome {
             // Usually "no such version on this index": try the next one.
             say(format!("[System] {}: {} -- trying the next CUDA build.", idx, e));
             last_problem = e;
@@ -3973,7 +4084,179 @@ fn get_provider(app: &AppHandle) -> String {
 fn normalize_provider(p: &str) -> String {
     match p.trim().to_lowercase().as_str() {
         "openai" => "openai".to_string(),
+        "ollabridge" => "ollabridge".to_string(),
+        "ollabridge_cloud" => "ollabridge_cloud".to_string(),
         _ => "gemini".to_string(),
+    }
+}
+
+/// OllaBridge Local: the OpenAI-compatible server on this PC (served by local Ollama). Only a loopback
+/// address is accepted, so a chat sent to "Local" never leaves the computer.
+const OLLABRIDGE_LOCAL_DEFAULT: &str = "http://localhost:11435/v1";
+/// OllaBridge Cloud: the user's own account (a key saved in Settings, or the device signed in from Premium).
+const OLLABRIDGE_CLOUD_BASE: &str = "https://app.ollabridge.com/v1";
+/// OllaBridge Cloud sits behind Cloudflare, which refuses requests without a User-Agent (found in a live test).
+const OLLABRIDGE_UA: &str = "bot-mmorpg-ai/1.0";
+
+fn is_loopback_url(url: &str) -> bool {
+    let rest = url.trim().strip_prefix("http://").or_else(|| url.trim().strip_prefix("https://")).unwrap_or("");
+    let host_port = rest.split('/').next().unwrap_or("");
+    let host = if host_port.starts_with('[') {
+        host_port.split(']').next().unwrap_or("").trim_start_matches('[')
+    } else {
+        host_port.split(':').next().unwrap_or("")
+    };
+    host == "localhost" || host == "::1" || host.starts_with("127.")
+}
+
+fn ollabridge_local_base(app: &AppHandle) -> Result<String, String> {
+    let mut base = get_env_var(app, "OLLABRIDGE_URL");
+    if base.trim().is_empty() {
+        base = std::env::var("BOTMMO_OLLABRIDGE_LOCAL_URL").unwrap_or_default();
+    }
+    let base = if base.trim().is_empty() { OLLABRIDGE_LOCAL_DEFAULT.to_string() } else { base.trim().trim_end_matches('/').to_string() };
+    if !is_loopback_url(&base) {
+        return Err("OllaBridge Local must run on this PC (a localhost address). Use OllaBridge Cloud for a server.".to_string());
+    }
+    Ok(base)
+}
+
+/// The Cloud key: OLLABRIDGE_CLOUD_KEY in Settings, else BOTMMO_OLLABRIDGE_CLOUD_KEY, else the device token that
+/// OllaBridge pairing (Settings → AI Teacher: Connect account or a pairing code) saved in ~/.config/botmmo/pair.json. Never shown or logged.
+fn ollabridge_cloud_key(app: &AppHandle) -> String {
+    let k = get_env_var(app, "OLLABRIDGE_CLOUD_KEY");
+    if !k.trim().is_empty() {
+        return k.trim().to_string();
+    }
+    if let Ok(k) = std::env::var("BOTMMO_OLLABRIDGE_CLOUD_KEY") {
+        if !k.trim().is_empty() {
+            return k.trim().to_string();
+        }
+    }
+    ollabridge_pair_file().and_then(|p| fs::read_to_string(p).ok())
+        .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+        .and_then(|v| v["device_token"].as_str().map(|s| s.trim().to_string()))
+        .unwrap_or_default()
+}
+
+/// Where the OllaBridge device pairing lives (shared with the Premium sidecar: plugins/ai_training/account.py).
+fn ollabridge_pair_file() -> Option<PathBuf> {
+    std::env::var("BOTMMO_PAIR_FILE").ok().filter(|p| !p.trim().is_empty()).map(PathBuf::from).or_else(|| {
+        std::env::var("HOME").or_else(|_| std::env::var("USERPROFILE")).ok()
+            .map(|h| PathBuf::from(h).join(".config").join("botmmo").join("pair.json"))
+    })
+}
+
+/// "ABCD-1234", " abcd1234 " -> "ABCD1234"; None unless it is exactly 8 letters/digits.
+fn normalize_pairing_code(code: &str) -> Option<String> {
+    let raw: String = code.chars().filter(|c| c.is_ascii_alphanumeric()).collect::<String>().to_uppercase();
+    if raw.len() == 8 { Some(raw) } else { None }
+}
+
+/// The simplest way to use OllaBridge Cloud: app.ollabridge.com ("Pair a device") shows a code; the player pastes it
+/// in Settings and this pairs the PC in one step (POST /device/pair-simple). No API key to copy. The device token is
+/// saved in the pair file (owner-only on Linux/macOS) and never sent to the page.
+#[tauri::command]
+async fn ollabridge_pair(state: tauri::State<'_, AppState>, code: String) -> Result<Value, String> {
+    let code = normalize_pairing_code(&code)
+        .ok_or_else(|| "A pairing code has 8 letters and digits, like APGB-5775.".to_string())?;
+    let body = json!({"code": code, "label": "BOT-MMORPG-AI", "client": {"name": "BOT-MMORPG-AI", "version": "1.0"}});
+    let res = state.inner.http.post("https://app.ollabridge.com/device/pair-simple")
+        .header("User-Agent", OLLABRIDGE_UA).timeout(Duration::from_secs(30)).json(&body).send().await
+        .map_err(|_| "Could not reach OllaBridge Cloud. Check your internet connection.".to_string())?;
+    let status = res.status();
+    let v: Value = res.json().await.unwrap_or(Value::Null);
+    let token = v["device_token"].as_str().unwrap_or("").trim().to_string();
+    if !status.is_success() || v["status"].as_str() != Some("ok") || token.is_empty() {
+        let why = v["error"].as_str().or_else(|| v["detail"].as_str()).unwrap_or("the code was not accepted");
+        return Err(format!("OllaBridge did not accept the code ({}). Codes expire after 10 minutes: make a new one on app.ollabridge.com.", why));
+    }
+    let path = ollabridge_pair_file().ok_or_else(|| "No home folder to save the pairing in.".to_string())?;
+    if let Some(dir) = path.parent() {
+        fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    let record = json!({
+        "server": "https://app.ollabridge.com", "device_token": token, "device_id": v["device_id"],
+        "paired_at": chrono_like_now(), "client": "BOT-MMORPG-AI"
+    });
+    let mut opts = fs::OpenOptions::new();
+    opts.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        opts.mode(0o600);
+    }
+    let mut f = opts.open(&path).map_err(|e| e.to_string())?;
+    std::io::Write::write_all(&mut f, record.to_string().as_bytes()).map_err(|e| e.to_string())?;
+    Ok(json!({"paired": true, "device_id": v["device_id"]}))
+}
+
+/// Seconds since 1970 as text (the pair file only needs a rough "when").
+fn chrono_like_now() -> String {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs().to_string()).unwrap_or_default()
+}
+
+/// First model the OllaBridge server lists (its own order), unless OLLABRIDGE_MODEL chooses one.
+async fn ollabridge_model(app: &AppHandle, http: &Client, base: &str, key: Option<&str>) -> Result<String, String> {
+    let configured = get_env_var(app, "OLLABRIDGE_MODEL");
+    if is_ollabridge_model_name(&configured) {
+        return Ok(configured.trim().to_string());
+    }
+    ollabridge_list(http, base, key).await?.into_iter().next()
+        .ok_or_else(|| "OllaBridge lists no models yet. Add one in OllaBridge (for example with Ollama), then try again.".to_string())
+}
+
+/// OllaBridge model ids go in the JSON body (never a URL), so Ollama names like "qwen2.5:1.5b" are fine.
+fn is_ollabridge_model_name(m: &str) -> bool {
+    let m = m.trim();
+    !m.is_empty() && m.len() <= 128 && m.chars().all(|c| c.is_ascii_alphanumeric() || "-._:/@".contains(c))
+}
+
+/// The models the OllaBridge server lists, in its own order.
+async fn ollabridge_list(http: &Client, base: &str, key: Option<&str>) -> Result<Vec<String>, String> {
+    let mut req = http.get(format!("{}/models", base)).header("User-Agent", OLLABRIDGE_UA).timeout(Duration::from_secs(15));
+    if let Some(k) = key {
+        req = req.bearer_auth(k);
+    }
+    let res = req.send().await.map_err(|_| ollabridge_unreachable(key.is_some()))?;
+    if res.status().as_u16() == 401 || res.status().as_u16() == 403 {
+        return Err("OllaBridge Cloud did not accept this PC. Pair it again with a new code from app.ollabridge.com.".to_string());
+    }
+    let v: Value = res.json().await.map_err(|e| e.to_string())?;
+    Ok(v["data"].as_array().map(|a| a.iter().filter_map(|m| m["id"].as_str())
+        .filter(|id| is_ollabridge_model_name(id)).map(|s| s.to_string()).collect()).unwrap_or_default())
+}
+
+/// Settings: list the models of OllaBridge Local or Cloud, so the player can choose one (or keep "Automatic").
+#[tauri::command]
+async fn ollabridge_models(state: tauri::State<'_, AppState>, app: AppHandle, provider: String) -> Result<Vec<String>, String> {
+    if provider == "ollabridge_cloud" {
+        let k = ollabridge_cloud_key(&app);
+        if k.is_empty() {
+            return Err("Pair this PC first (pairing code from app.ollabridge.com).".to_string());
+        }
+        ollabridge_list(&state.inner.http, OLLABRIDGE_CLOUD_BASE, Some(&k)).await
+    } else {
+        ollabridge_list(&state.inner.http, &ollabridge_local_base(&app)?, None).await
+    }
+}
+
+/// Settings: save the chosen OllaBridge model ("" = Automatic, the first one OllaBridge lists).
+#[tauri::command]
+fn save_ollabridge_model(app: AppHandle, model: String) -> Result<bool, String> {
+    let m = model.trim();
+    if !m.is_empty() && !is_ollabridge_model_name(m) {
+        return Err("Not a model name.".to_string());
+    }
+    update_env_file(&app, "OLLABRIDGE_MODEL", m)?;
+    Ok(true)
+}
+
+fn ollabridge_unreachable(cloud: bool) -> String {
+    if cloud {
+        "Could not reach OllaBridge Cloud. Check your internet connection.".to_string()
+    } else {
+        "OllaBridge Local is not running on this PC. Start OllaBridge (with Ollama), or choose another provider in Settings.".to_string()
     }
 }
 
@@ -3989,22 +4272,69 @@ async fn ai_chat(
         return Err("Message is empty.".to_string());
     }
 
+    if provider == "ollabridge" || provider == "ollabridge_cloud" {
+        let cloud = provider == "ollabridge_cloud";
+        let (base, key) = if cloud {
+            let k = ollabridge_cloud_key(&app);
+            if k.is_empty() {
+                return Err("OllaBridge Cloud: pair this PC in Settings → AI Teacher (or paste the pairing code from app.ollabridge.com), or save your key in Settings.".to_string());
+            }
+            (OLLABRIDGE_CLOUD_BASE.to_string(), Some(k))
+        } else {
+            (ollabridge_local_base(&app)?, None)
+        };
+        let http = &state.inner.http;
+        let model = ollabridge_model(&app, http, &base, key.as_deref()).await?;
+        let body = json!({
+            "model": model,
+            "messages": [
+                { "role": "system", "content": "You are a helpful assistant. Reply concisely." },
+                { "role": "user", "content": user_msg }
+            ]
+        });
+        let mut req = http.post(format!("{}/chat/completions", base)).header("User-Agent", OLLABRIDGE_UA)
+            .timeout(Duration::from_secs(120)).json(&body);
+        if let Some(k) = key.as_deref() {
+            req = req.bearer_auth(k);
+        }
+        let res = req.send().await.map_err(|_| ollabridge_unreachable(cloud))?;
+        let status = res.status();
+        let v: Value = res.json().await.map_err(|e| e.to_string())?;
+        if !status.is_success() {
+            return Err(format!("OllaBridge answered with error {}: {}", status.as_u16(), v["error"]["message"].as_str().unwrap_or("")));
+        }
+        let text = v["choices"][0]["message"]["content"].as_str().unwrap_or("").to_string();
+        if text.trim().is_empty() {
+            return Err("OllaBridge returned an empty response.".to_string());
+        }
+        return Ok(text);
+    }
+
     if provider == "openai" {
         let key = get_env_var(&app, "OPENAI_API_KEY");
         if key.trim().is_empty() {
             return Err("OPENAI_API_KEY is empty. Open Settings and save your key.".to_string());
         }
 
-        let body = json!({
-            "model": "gpt-4o-mini",
+        // No model name is fixed here: the newest chat model OpenAI lists for this key is used (set OPENAI_MODEL
+        // in Settings to choose one). reasoning_effort "none" answers without reasoning tokens; models that do not
+        // know it get the request again without it. temperature is left out (newer models refuse it).
+        let configured = get_env_var(&app, "OPENAI_MODEL");
+        let model = if is_plain_model_name(&configured) {
+            configured.trim().to_string()
+        } else {
+            latest_openai_model(&state.inner.http, key.trim()).await
+        };
+        let mut body = json!({
+            "model": model,
+            "reasoning_effort": "none",
             "messages": [
                 { "role": "system", "content": "You are a helpful assistant. Reply concisely." },
                 { "role": "user", "content": user_msg }
-            ],
-            "temperature": 0.7
+            ]
         });
 
-        let res = state
+        let mut res = state
             .inner
             .http
             .post("https://api.openai.com/v1/chat/completions")
@@ -4014,9 +4344,25 @@ async fn ai_chat(
             .send()
             .await
             .map_err(|e| e.to_string())?;
-
-        let status = res.status();
-        let v: Value = res.json().await.map_err(|e| e.to_string())?;
+        let mut status = res.status();
+        let mut v: Value = res.json().await.map_err(|e| e.to_string())?;
+        if status.as_u16() == 400 && v.to_string().contains("reasoning_effort") {
+            if let Some(b) = body.as_object_mut() {
+                b.remove("reasoning_effort");
+            }
+            res = state
+                .inner
+                .http
+                .post("https://api.openai.com/v1/chat/completions")
+                .bearer_auth(key.trim())
+                .timeout(Duration::from_secs(60))
+                .json(&body)
+                .send()
+                .await
+                .map_err(|e| e.to_string())?;
+            status = res.status();
+            v = res.json().await.map_err(|e| e.to_string())?;
+        }
 
         if !status.is_success() {
             return Err(v.to_string());
@@ -4039,9 +4385,14 @@ async fn ai_chat(
         return Err("GEMINI_API_KEY is empty. Open Settings and save your key.".to_string());
     }
 
+    // No version is fixed here: "gemini-flash-latest" is Google's own name for its newest Flash model (it moves with
+    // every release, 2 weeks' notice before breaking changes); GEMINI_MODEL in Settings chooses another.
+    // The key goes in a header, so it is never part of a URL or an error text.
+    let configured = get_env_var(&app, "GEMINI_MODEL");
+    let model = if is_plain_model_name(&configured) { configured.trim().to_string() } else { GEMINI_LATEST.to_string() };
     let url = format!(
-        "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={}",
-        key.trim()
+        "https://generativelanguage.googleapis.com/v1beta/models/{}:generateContent",
+        model
     );
 
     let body = json!({
@@ -4055,6 +4406,7 @@ async fn ai_chat(
         .inner
         .http
         .post(url)
+        .header("x-goog-api-key", key.trim())
         .timeout(Duration::from_secs(60))
         .json(&body)
         .send()
@@ -4089,6 +4441,9 @@ fn get_ai_config(app: AppHandle) -> AiConfig {
         provider: get_env_var(&app, "AI_PROVIDER"),
         gemini_key: get_env_var(&app, "GEMINI_API_KEY"),
         openai_key: get_env_var(&app, "OPENAI_API_KEY"),
+        ollabridge_cloud_key: get_env_var(&app, "OLLABRIDGE_CLOUD_KEY"),
+        ollabridge_signed_in: !ollabridge_cloud_key(&app).is_empty(),
+        ollabridge_model: get_env_var(&app, "OLLABRIDGE_MODEL"),
     }
 }
 
@@ -4106,6 +4461,8 @@ fn save_configuration(app: AppHandle, provider: String, api_key: Option<String>)
     match provider.as_str() {
         "gemini" => update_env_file(&app, "GEMINI_API_KEY", &api_key)?,
         "openai" => update_env_file(&app, "OPENAI_API_KEY", &api_key)?,
+        "ollabridge_cloud" => update_env_file(&app, "OLLABRIDGE_CLOUD_KEY", &api_key)?,
+        "ollabridge" => {} // Local needs no key
         _ => return Err(format!("Unknown provider: {}", provider)),
     }
 
@@ -4185,7 +4542,11 @@ async fn start_recording(
     // #60). Pin the output to the same path the preflight already
     // reserves at src-tauri/src/main.rs:4863 so the recording, the
     // session bookkeeping, and the dataset listing all agree.
-    let dataset_out = local_data_root(&app)
+    let (record_root, drive_note) = recording_root(&inner, &local_data_root(&app)).await;
+    if !drive_note.is_empty() {
+        let _ = window.emit::<String>("terminal_update", format!("[Recording] {}", drive_note));
+    }
+    let dataset_out = record_root
         .join("datasets")
         .join(&gid)
         .join(&name);
@@ -4212,6 +4573,16 @@ async fn start_recording(
     Ok(format!("Started collect_data job {}", job_id))
 }
 
+/// The action spaces 2-train_model.py knows; anything else trains with every recorded key.
+fn training_action_space(choice: Option<&str>) -> &'static str {
+    match choice.unwrap_or("").trim() {
+        "basic" => "basic",
+        "standard" => "standard",
+        "extended" => "extended",
+        _ => "combat",
+    }
+}
+
 #[tauri::command]
 async fn start_training(
     state: tauri::State<'_, AppState>,
@@ -4221,13 +4592,16 @@ async fn start_training(
     model_name: Option<String>,
     dataset_id: Option<String>,
     arch: Option<String>,
+    action_space: Option<String>,
 ) -> Result<String, String> {
     let gid = normalize_game_id(game_id);
     let mname = model_name.unwrap_or_else(|| "New Model".to_string());
     let did = dataset_id.unwrap_or_default();
     let a = arch.unwrap_or_else(|| "custom".to_string());
+    // "Action space" in Train Brain: with or without the recorded skill and combat keys (issue #477).
+    let space = training_action_space(action_space.as_deref());
     let local_root = local_data_root(&app);
-    let data_dir = local_root.join("datasets").join(&gid).join(did.trim());
+    let data_dir = find_dataset_dir(&local_root, &gid, did.trim());
     let out_dir = local_root.join("trained_models").join(&gid).join(mname.trim());
     let data_dir_s = data_dir.display().to_string();
     let out_dir_s = out_dir.display().to_string();
@@ -4273,6 +4647,8 @@ async fn start_training(
             &out_dir_s,
             "--model",
             &a,
+            "--action-space",
+            space,
         ],
         // Phase 30: forward enough metadata so the log-bridge worker can
         // emit a `training_finalized` event when the job completes.
@@ -4805,10 +5181,16 @@ fn premium_route_allowed(method: &str, path: &str) -> bool {
         // Optional "Sign in with OllaBridge": the device token stays in the sidecar.
         ("GET", ["ollabridge", "account"]) | ("DELETE", ["ollabridge", "account"]) => true,
         ("POST", ["ollabridge", "signin"]) | ("GET", ["ollabridge", "signin"]) => true,
+        ("POST", ["ollabridge", "pair"]) => true, // pair with the code shown on app.ollabridge.com
         ("GET", ["ollabridge", "models"]) => true,
         // Capture card chosen in Settings.
         ("GET", ["capture", "devices"]) | ("GET", ["capture", "selected"]) => true,
-        ("POST", ["capture", "select"]) | ("POST", ["capture", "test"]) => true,
+        ("POST", ["capture", "select"]) | ("POST", ["capture", "test"]) | ("POST", ["capture", "screenshot"]) => true,
+        // Where recordings go: this PC or a drive from the list the sidecar found (never a free path).
+        ("GET", ["recordings", "drive"]) | ("POST", ["recordings", "drive"]) => true,
+        // Game knowledge (optional, WebClone): a game's wiki saved on this PC, and questions to it.
+        ("GET", ["knowledge", "status"]) => true,
+        ("POST", ["knowledge", what]) => ["find", "build", "stop", "search", "ideas"].contains(what),
         // Labeling: collect frames, label a held-out test set by hand.
         ("GET", ["label", "presets"]) | ("GET", ["label", "datasets"]) => true,
         ("POST", ["label", "collect"]) | ("GET", ["label", "collect"]) | ("POST", ["label", "stop"]) => true,
@@ -4830,6 +5212,8 @@ fn premium_route_allowed(method: &str, path: &str) -> bool {
         ("GET", ["play", "teach", "status"]) | ("GET", ["play", "teach", "library"]) => true,
         ("POST", ["play", "teach", "record"]) | ("POST", ["play", "teach", "test"]) | ("POST", ["play", "teach", "stop"]) => true,
         ("POST", ["play", "teach", "run"]) => true, // your own taught AI presses W A S D / Space in your game window
+        ("GET", ["mission", "status"]) | ("POST", ["mission", "start"]) | ("POST", ["mission", "stop"]) => true, // reads the goal from the screen, presses nothing
+        ("POST", ["play", "teach", "bar"]) => true, // where the health bar is (looks only)
         ("POST", ["play", "teach", "mmo_plan"]) | ("POST", ["play", "teach", "mmo_train"]) => true, // MMORPG trainer (plan-hash approved)
         ("POST", ["play", "teach", "cancel"]) | ("POST", ["play", "teach", "delete"]) => true, // stop a training; delete your own recording or AI
         _ => false,
@@ -5486,7 +5870,7 @@ async fn preflight_action(
                     final_name
                 ));
             } else {
-                let target = datasets_dir.join(&gid).join(&final_name);
+                let target = find_dataset_dir(&local_root, &gid, &final_name);
                 if target.exists() {
                     reasons.push(format!(
                         "Dataset '{}' already exists for {}. Pick a new name or delete the old one.",
@@ -5542,7 +5926,7 @@ async fn preflight_action(
             if did.trim().is_empty() {
                 reasons.push("No dataset selected. Pick one in the Train tab.".to_string());
             } else {
-                let dataset_path = datasets_dir.join(&gid).join(did.trim());
+                let dataset_path = find_dataset_dir(&local_root, &gid, did.trim());
                 if !dataset_path.exists() {
                     reasons.push(format!(
                         "Dataset '{}' for {} not found at {}. Re-record it or pick another from the Train tab.",
@@ -7201,6 +7585,9 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             get_ai_config,
             save_configuration,
+            ollabridge_pair,
+            ollabridge_models,
+            save_ollabridge_model,
             ai_chat,
             start_recording,
             start_training,
@@ -7258,12 +7645,95 @@ fn main() {
 mod tests {
     use super::*;
 
+    #[test]
+    fn ollabridge_model_names_allow_ollama_tags() {
+        assert!(is_ollabridge_model_name("qwen2.5:1.5b") && is_ollabridge_model_name("homepilot-auto"));
+        assert!(is_ollabridge_model_name("openai/gpt-oss-120b"));
+        assert!(!is_ollabridge_model_name("") && !is_ollabridge_model_name("bad name") && !is_ollabridge_model_name("x\"y"));
+    }
+
+    #[test]
+    fn gpu_install_accepts_another_torchvision_patch() {
+        assert_eq!(torchvision_any_patch("0.29.2").as_deref(), Some("torchvision>=0.29.0,<0.30.0"));
+        assert_eq!(torchvision_any_patch("nonsense"), None);
+    }
+
+    #[test]
+    fn the_chosen_action_space_reaches_the_trainer() {
+        assert_eq!(training_action_space(Some("standard")), "standard");
+        assert_eq!(training_action_space(None), "combat");
+        assert_eq!(training_action_space(Some("--out")), "combat");
+    }
+
+    #[test]
+    fn pairing_codes_are_normalized() {
+        assert_eq!(normalize_pairing_code("APGB-5775").as_deref(), Some("APGB5775"));
+        assert_eq!(normalize_pairing_code(" apgb 5775 ").as_deref(), Some("APGB5775"));
+        assert_eq!(normalize_pairing_code("APGB-577"), None);
+        assert_eq!(normalize_pairing_code(""), None);
+    }
+
+    // --- OllaBridge in the AI chat: Local stays on this PC ---
+    #[test]
+    fn ollabridge_local_accepts_only_this_pc() {
+        assert!(is_loopback_url("http://localhost:11435/v1"));
+        assert!(is_loopback_url("http://127.0.0.1:11435/v1"));
+        assert!(is_loopback_url("http://[::1]:11435/v1"));
+        assert!(!is_loopback_url("https://app.ollabridge.com/v1"));
+        assert!(!is_loopback_url("http://localhost.evil.example/v1"));
+        assert!(!is_loopback_url("http://192.168.1.5:11435/v1"));
+        assert_eq!(normalize_provider("OllaBridge"), "ollabridge");
+        assert_eq!(normalize_provider("ollabridge_cloud"), "ollabridge_cloud");
+        assert_eq!(normalize_provider("something"), "gemini");
+    }
+
+    // --- chat models: picked from the provider's list, not fixed in the code ---
+    #[test]
+    fn newest_openai_chat_model_is_picked_from_the_list() {
+        let list = json!({"data": [
+            {"id": "gpt-4o-mini", "created": 100},
+            {"id": "gpt-6-luna", "created": 300},
+            {"id": "gpt-7-realtime", "created": 900},
+            {"id": "gpt-7-audio-preview", "created": 950},
+            {"id": "dall-e-3", "created": 990},
+            {"id": "gpt-7", "created": 800}
+        ]});
+        assert_eq!(pick_newest_openai_chat(&list).as_deref(), Some("gpt-7"));
+        assert_eq!(pick_newest_openai_chat(&json!({"data": []})), None);
+        assert_eq!(pick_newest_openai_chat(&json!({"error": "bad key"})), None);
+        assert!(is_plain_model_name(" gemini-3.8-flash "));
+        assert!(!is_plain_model_name("x/../y?key=1") && !is_plain_model_name(""));
+    }
+
+    #[test]
+    fn test_a_recording_is_found_on_the_picked_drive_and_never_on_another_one() {
+        let base = std::env::temp_dir().join(format!("botmmo-drive-{}", std::process::id()));
+        let (pc, drive) = (base.join("pc"), base.join("drive"));
+        fs::create_dir_all(pc.join("premium")).unwrap();
+        fs::create_dir_all(drive.join("datasets").join("g").join("walk")).unwrap();
+        let usual = pc.join("datasets").join("g").join("walk");
+        assert_eq!(find_dataset_dir(&pc, "g", "walk"), usual); // nothing picked: as before
+        let cfg = json!({"known": [{"folder": drive.to_str().unwrap(), "mark": "m1"}]});
+        fs::write(pc.join("premium").join("recordings_drive.json"), cfg.to_string()).unwrap();
+        assert_eq!(find_dataset_dir(&pc, "g", "walk"), usual); // no mark: not our drive
+        fs::write(drive.join(".botmmo-recordings.json"), r#"{"id":"m1"}"#).unwrap();
+        assert_eq!(find_dataset_dir(&pc, "g", "walk"), drive.join("datasets").join("g").join("walk"));
+        fs::write(drive.join(".botmmo-recordings.json"), r#"{"id":"other"}"#).unwrap();
+        assert_eq!(find_dataset_dir(&pc, "g", "walk"), usual);
+        fs::create_dir_all(&usual).unwrap();
+        fs::write(drive.join(".botmmo-recordings.json"), r#"{"id":"m1"}"#).unwrap();
+        assert_eq!(find_dataset_dir(&pc, "g", "walk"), usual); // on both: this PC first
+        let _ = fs::remove_dir_all(&base);
+    }
+
     // --- premium_route_allowed ---
 
     #[test]
     fn test_premium_routes_allowlisted() {
         assert!(premium_route_allowed("GET", "/premium/status"));
         assert!(premium_route_allowed("GET", "/premium/catalog"));
+        assert!(premium_route_allowed("POST", "/premium/recordings/drive"));
+        assert!(!premium_route_allowed("DELETE", "/premium/recordings/drive"));
         assert!(premium_route_allowed("POST", "/premium/plan"));
         assert!(premium_route_allowed("POST", "/premium/jobs"));
         assert!(premium_route_allowed("GET", "/premium/jobs/job_abc123"));
@@ -7274,6 +7744,7 @@ mod tests {
         assert!(premium_route_allowed("DELETE", "/premium/ollabridge/account"));
         assert!(premium_route_allowed("POST", "/premium/ollabridge/signin"));
         assert!(premium_route_allowed("GET", "/premium/ollabridge/signin"));
+        assert!(premium_route_allowed("POST", "/premium/ollabridge/pair"));
         assert!(premium_route_allowed("GET", "/premium/ollabridge/models"));
         assert!(premium_route_allowed("GET", "/premium/capture/devices"));
         assert!(premium_route_allowed("GET", "/premium/capture/selected"));
@@ -7296,6 +7767,12 @@ mod tests {
         assert!(premium_route_allowed("POST", "/premium/play/teach/test"));
         assert!(premium_route_allowed("POST", "/premium/play/teach/stop"));
         assert!(premium_route_allowed("POST", "/premium/play/teach/run"));
+        assert!(premium_route_allowed("POST", "/premium/capture/screenshot"));
+        assert!(premium_route_allowed("GET", "/premium/mission/status"));
+        assert!(premium_route_allowed("POST", "/premium/mission/start"));
+        assert!(!premium_route_allowed("GET", "/premium/mission/start"));
+        assert!(premium_route_allowed("POST", "/premium/play/teach/bar"));
+        assert!(!premium_route_allowed("GET", "/premium/play/teach/bar"));
         assert!(premium_route_allowed("POST", "/premium/play/teach/mmo_plan"));
         assert!(premium_route_allowed("POST", "/premium/play/teach/mmo_train"));
         assert!(!premium_route_allowed("GET", "/premium/play/teach/mmo_train"));
@@ -7345,6 +7822,11 @@ mod tests {
         assert!(!premium_route_allowed("POST", "/premium/store/download/x"));
         assert!(!premium_route_allowed("DELETE", "/premium/store/installed"));
         assert!(!premium_route_allowed("GET", "/premium/store/try"));
+        assert!(premium_route_allowed("GET", "/premium/knowledge/status"));
+        assert!(premium_route_allowed("POST", "/premium/knowledge/search"));
+        assert!(!premium_route_allowed("POST", "/premium/knowledge/status"));
+        assert!(!premium_route_allowed("POST", "/premium/knowledge/build/x"));
+        assert!(!premium_route_allowed("DELETE", "/premium/knowledge/stop"));
         assert!(!premium_route_allowed("DELETE", "/premium/teacher/settings"));
         assert!(!premium_route_allowed("GET", "/premium/teacher/local/models"));
         assert!(!premium_route_allowed("POST", "/premium/teacher/cloud/models"));
@@ -7547,6 +8029,9 @@ mod tests {
             provider: "gemini".to_string(),
             gemini_key: "key123".to_string(),
             openai_key: "".to_string(),
+            ollabridge_cloud_key: "".to_string(),
+            ollabridge_signed_in: false,
+            ollabridge_model: "".to_string(),
         };
         let json = serde_json::to_string(&config).unwrap();
         assert!(json.contains("gemini"));

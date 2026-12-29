@@ -562,7 +562,7 @@ class AutoTeachManager:
                 rec,
                 plan,
                 ctx,
-                self.root / "datasets",
+                self._droot(dataset_id),
                 dataset_id,
                 len(COURIER_CLASSES),
                 model,
@@ -678,11 +678,11 @@ class AutoTeachManager:
             dataset_id = self._make_scene_fixture(rec, plan, ctx)
         else:
             raise Blocked("no approved dataset for visual learning")
-        report = ds.inspect_dataset(self.root / "datasets", dataset_id)
+        report = ds.inspect_dataset(self._droot(dataset_id), dataset_id)
         rec.metrics["dataset_report"] = report
         if not report["ok"]:
             raise Blocked("dataset failed inspection: " + "; ".join(report["issues"]))
-        classes = ds.load_manifest(self.root / "datasets", dataset_id)["label_schema"][
+        classes = ds.load_manifest(self._droot(dataset_id), dataset_id)["label_schema"][
             "classes"
         ]
         client = self._gateway_clients.get(rec.job_id)
@@ -723,7 +723,7 @@ class AutoTeachManager:
                 rec,
                 trial_plan,
                 ctx,
-                self.root / "datasets",
+                self._droot(dataset_id),
                 dataset_id,
                 len(classes),
                 None,
@@ -885,7 +885,7 @@ class AutoTeachManager:
         # Still in "collecting": labeling is part of preparing the training data.
         self._progress(rec, phase="teacher labeling training frames")
         split = self._split(plan, dataset_id)
-        tr = ds.collect_split(self.root / "datasets", dataset_id, split["train"])
+        tr = ds.collect_split(self._droot(dataset_id), dataset_id, split["train"])
         budget = max(0, plan.max_teacher_requests - getattr(client, "requests_used", 0))
         picked, labels, log, report = self._ai_label(
             rec,
@@ -917,7 +917,7 @@ class AutoTeachManager:
 
     # ---- real recordings: AI-labeled training, person-labeled test ---------
     def _raw_frames(self, dataset_id, entries):
-        droot = self.root / "datasets"
+        droot = self._droot(dataset_id)
         frames = [ds.load_episode(droot, dataset_id, e)[0] for e in entries]
         return np.concatenate(frames) if frames else np.zeros((0, 1, 1, 3), np.uint8)
 
@@ -930,13 +930,13 @@ class AutoTeachManager:
         the reserved test segments."""
         from . import labeling
 
-        prog = labeling.progress(self.root / "datasets", dataset_id)
+        prog = labeling.progress(self._droot(dataset_id), dataset_id)
         if not prog["ready_for_training"]:
             raise Blocked(
                 f"label at least {prog['min_needed']} test frames (2+ labels used) first; "
                 f"{prog['human_labeled']} labeled"
             )
-        m = ds.load_manifest(self.root / "datasets", dataset_id)
+        m = ds.load_manifest(self._droot(dataset_id), dataset_id)
         tests = [
             e for e in m["episodes"] if (e.get("meta") or {}).get("role") == "test"
         ]
@@ -980,7 +980,7 @@ class AutoTeachManager:
             val_frames[vp], np.asarray(vl, np.int64), [e["episode_id"] for e in val_eps]
         )
         test = ds.collect_split(
-            self.root / "datasets", dataset_id, [e["episode_id"] for e in tests]
+            self._droot(dataset_id), dataset_id, [e["episode_id"] for e in tests]
         )
         rec.artifacts["split_id"] = "labeling:" + ds.split_id(
             {"train": train.episodes, "val": val.episodes, "test": test.episodes}
@@ -990,7 +990,7 @@ class AutoTeachManager:
             rec,
             plan,
             ctx,
-            self.root / "datasets",
+            self._droot(dataset_id),
             dataset_id,
             len(classes),
             None,
@@ -1029,8 +1029,14 @@ class AutoTeachManager:
             rec, plan, model, g, dataset_id, run_dir, parity_sample=test.frames
         )
 
+    def _droot(self, dataset_id: str) -> Path:
+        """The recordings folder holding ``dataset_id``: the normal one or the chosen Recordings drive."""
+        from . import storage
+
+        return storage.root_of(self.data_root, dataset_id)
+
     def _split(self, plan, dataset_id) -> dict[str, builtins.list[str]]:
-        m = ds.load_manifest(self.root / "datasets", dataset_id)
+        m = ds.load_manifest(self._droot(dataset_id), dataset_id)
         return ds.split_episodes(
             [e["episode_id"] for e in m["episodes"]], plan.split, plan.seed
         )
@@ -1049,7 +1055,7 @@ class AutoTeachManager:
         self, plan, dataset_id, model, n_cls, part, ctx, previous=None
     ) -> SplitScores:
         """One verified read for both models, majority labels and export samples."""
-        root = self.root / "datasets"
+        root = self._droot(dataset_id)
         ids = self._split(plan, dataset_id)[part]
         if self.compact_batches:
             batches = ds.iter_split_batches(
@@ -1211,11 +1217,11 @@ class AutoTeachManager:
             return
         self._set(rec, "exporting")
         model_id = f"autoteach-{plan.game_id}-{rec.job_id[4:]}"
-        manifest = ds.load_manifest(self.root / "datasets", dataset_id)
+        manifest = ds.load_manifest(self._droot(dataset_id), dataset_id)
         prov: dict[str, int] = {}
         for e in manifest["episodes"]:
             prov[e["provenance"]] = prov.get(e["provenance"], 0) + e["frames"]
-        shape = ds.dataset_frames_shape(self.root / "datasets", dataset_id)
+        shape = ds.dataset_frames_shape(self._droot(dataset_id), dataset_id)
         prev = lineage.current()
         man = {
             "model_id": model_id,

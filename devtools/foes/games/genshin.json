@@ -1,0 +1,9 @@
+{
+ "view": 80.0,
+ "ways": {
+  "bar": {"kind": "bar", "from": "enemy_eyes/healthbar.py", "passed": "enemy_eyes/bars_checked.json"},
+  "mark": {"kind": "mark", "from": "attack_warning/mobs.py", "passed": "enemy_eyes/marks_checked.json"},
+  "body": {"kind": "body", "from": "enemy_eyes/eyes.py (network of the Luanti shooter)", "every": 3,
+           "settings": {"weights": "enemy_eyes/model/eyes.pt"}, "passed": "enemy_eyes/body_checked.json"}
+ }
+}

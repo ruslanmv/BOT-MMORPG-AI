@@ -117,8 +117,8 @@ Navigate from **Mondstadt** to **Thousand Wind Temple** automatically:
 | 4️⃣ | **ModelHub → Run Bot** | **Set Active** → **START BOT** 🚀 |
 
 <p align="center">
-  <img src="docs/images/guide/1-teach.png" width="49%" alt="Teach: record your gameplay"/>
-  <img src="docs/images/guide/4-run.png" width="49%" alt="Run Bot: one click to play"/>
+  <img src="docs/images/launcher/teach.png" width="49%" alt="Teach: record your gameplay"/>
+  <img src="docs/images/launcher/run-bot.png" width="49%" alt="Run Bot: one click to play"/>
 </p>
 
 ⚡ **NVIDIA card?** Settings → System Tools → **Install GPU PyTorch** for way faster training.
@@ -317,7 +317,7 @@ Ensure you have your API keys set up. Create a `.env` file in the project root (
 GEMINI_API_KEY=your_key_here
 
 ```
-![Settings: choose the AI provider and paste its API key](docs/images/launcher/settings-ai-provider.png)
+![Settings: choose the AI provider. OllaBridge Cloud needs no API key: pair with a short code, then choose a model](docs/images/launcher/settings-ai-provider.png)
 ### 3. How to Run
 
 Launch the dashboard using the following command:
@@ -449,8 +449,8 @@ The bot supports multiple action space configurations for different game types:
 - **UI** (8): Inventory, map, menus
 
 **Game-Specific Recommendations:**
-- **Genshin, Lost Ark, BDO**: `combat` (48 actions, multi-label)
-- **WoW, FFXIV**: `extended` (73 actions, multi-label)
+- **Genshin, Lost Ark, BDO**: `combat` (movement + skill keys 1–0, F1–F12 + combat keys)
+- **WoW, FFXIV**: `extended` (the same recorded keys as `combat`)
 - **RuneScape, Albion**: `standard` (29 actions, single-label)
 
 ### Resolution Settings
@@ -575,9 +575,11 @@ weights = [4.5, 0.1, 0.1, 0.1, 1.8, 1.8, 0.5, 0.5, 0.2, ...]
 
 <p align="center"><img src="docs/images/teach-playing.png" alt="Your AI is playing your game; press Stop or F9 to take over" width="520"></p>
 
-**🎥 Playing on PS5 or Switch?** Plug in a capture card like Elgato, then pick it in **Settings → Capture card**.
+**🎥 Playing on PS5 or Switch?** Plug in a capture card like Elgato, then pick it in **Settings → Capture card**. **[All the steps, one by one](docs/console-setup-guide.md)**. Wondering about your gamepad? [See what is coming](docs/ps5-gamepad.md). The AI can also [read your missions](docs/read-missions.md) from the screen; it only watches.
 
 <p align="center"><img src="tauri-ui/images/diagram-console-capture.svg" alt="Console to capture card, card to TV and PC" width="640"></p>
+
+**📚 Need facts about your game?** Save its whole wiki on your PC and ask it anything. It is an optional extra: **[how to turn it on](docs/game-knowledge.md)**.
 
 **🏷️ Show it what's on screen:** press 1, 2, 3… to tag a few pictures. Your recording then shows **Ready**. Stuck? Open **💡 Game tips**.
 
@@ -602,6 +604,7 @@ weights = [4.5, 0.1, 0.1, 0.1, 1.8, 1.8, 0.5, 0.5, 0.2, ...]
 
 [See all results](https://ruslanmv.com/BOT-MMORPG-AI/premium.html) · [Try it yourself](docs/test-worlds.md) · [All models](docs/images/models-gallery/all-models.jpg) · [🎯 Which AI for my game?](docs/which-model.md)
 
+- 💾 Low on space? Save new recordings on a USB or SSD drive: **Settings → Recordings**. [How it works](docs/recordings-drive.md)
 - 🔒 Works offline. Signing in with OllaBridge is optional.
 - 🎮 On a console it only watches (a capture card can't press buttons).
 - 🤖 **Play my game** runs on your own PC, at your own risk: many online games forbid bots and can ban your account.
@@ -618,11 +621,17 @@ weights = [4.5, 0.1, 0.1, 0.1, 1.8, 1.8, 0.5, 0.5, 0.2, ...]
 **Issue**: Screen capture not working
 - **Solution**: Run game in fullscreen 1920x1080 resolution
 
+**Issue**: Black picture from an Elgato or another capture card (PS5, Switch)
+- **Solution**: Turn off **HDCP**, the copy protection for films. On PS5: **Settings → System → HDMI → Enable HDCP → off**. On Switch it is off for games; restart the console if you just used Netflix or a similar app. Step by step: [Black picture? (HDCP)](docs/capture-card-troubleshooting.md) · [Elgato's own page](https://help.elgato.com/hc/en-us/articles/360040482032-HDCP-and-Elgato-Capture-devices)
+
 **Issue**: Bot getting stuck
 - **Solution**: Adjust `motion_req` threshold in test script
 
 **Issue**: Low FPS during recording
 - **Solution**: Lower capture resolution or use faster storage
+
+**Issue**: Recordings fill up my disk
+- **Solution**: Save new ones on a USB 3 drive or SSD: **Settings → Recordings**. See [how it works](docs/recordings-drive.md)
 
 **Issue**: CUDA out of memory
 - **Solution**: Reduce batch size in training configuration

@@ -93,6 +93,15 @@ All 4,711 pictures are kept in the owner's private archive (`ruslanmv/ai-video-s
 
 More in [lessons-learned.md](lessons-learned.md).
 
+## From the shooter (`devtools/luanti_shooter`, 2026-12-26)
+- **Did my step really happen?** Walls stop you, and then the map in the head is wrong. `steps.py` compares two pictures: full step, only
+  one direction (sliding along a wall), or no step. Without it the position was 50 to 130 blocks off.
+- **Friend or enemy is a second look:** first find people, then cut out each one and look at the sleeves with a small extra network.
+- **Not sure? Don't shoot.** Vote over several looks. In 20 test games it never hit a friend.
+- **Film slowly, play back fast:** without a graphics card, slow down the whole world (`play.py --speed 0.25`). The film is smooth in
+  Full HD, and the AI gets as many looks per second of the game as normal.
+- **Seeing well is not enough:** it failed its test (11 of 20) because it got lost. Test the way-finding alone before the whole game.
+
 ## Package, page and publish
 `package_player.py` and `card.py` in `devtools/luanti_wood/` show how (not copied: write them for your game). If the network
 has a new shape, add it to `load_bundle` (`src/bot_mmorpg/plugins/ai_training/export.py`), like `gameplay/luanti_eyes.py`,

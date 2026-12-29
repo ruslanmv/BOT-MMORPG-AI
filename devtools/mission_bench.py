@@ -4,7 +4,7 @@
   train    one network (--arch mnv3 | mnv3_tcn | effnet_lstm) learns from exactly the same recordings
   dagger   the student plays, the teacher says what it should have pressed (lessons from its own mistakes)
   eval     every player runs the same missions (same seeds, same limits) through the MissionManager
-  events   MobileNetV3 + causal TCN learns to recognise events; F1 on new worlds; reward checks from pictures only
+  events   Train EventNet or replay --model on the selected --test split without training
 
 Seeds never mix: training 100-899, test 900-959 (v1) and 1900-1959 (v2, improved versions) (rule in docs/ai-mission-manager.md, written before any result).
 
@@ -45,23 +45,40 @@ LIMITS = S.Limits(max_attempts=2, max_steps=150, max_seconds=600, max_actions=40
 STEPS, CLIP = 90, 16
 
 
-def play_episode(seed, kind, teacher, student=None, beta=1.0, rnd=None):
-    """One recorded episode: pictures, the teacher's action (the label), events. student+beta: who presses keys."""
+def play_episode(seed, kind, teacher, student=None, beta=1.0, rnd=None, trace=None):
+    """Return frames, teacher labels and events. Optionally save the driving decisions in trace."""
     w = MissionWorld()
     f = w.reset(seed)
     teacher.reset(kind)
     if student is not None:
         student.reset(kind)
     frames, acts, evs = [], [], []
+    proposals, executed, drivers = [], [], []
     for _ in range(STEPS):
         a_t = teacher.act(f, w)
-        a = a_t if student is None or rnd.random() < beta else student.act(f, None)
+        teacher_drives = student is None or rnd.random() < beta
+        # A teacher takeover still contributes one frame to the student's memory.
+        if isinstance(student, P.ModelPlayer):
+            proposal = student.propose(f)
+        elif not teacher_drives:
+            proposal = student.act(f, None)
+        else:
+            proposal = None
+        a = a_t if teacher_drives else proposal
         frames.append(f)
         acts.append(a_t)
         f, _, done, info = w.step(a)
+        if isinstance(student, P.ModelPlayer):
+            student.commit(a)
+        if trace is not None:
+            proposals.append(-1 if proposal is None else proposal)
+            executed.append(a)
+            drivers.append("teacher" if teacher_drives else "student")
         evs.append([int(e in info["events"]) for e in EVENTS])
         if done:
             break
+    if trace is not None:
+        trace.update(proposal=proposals, executed=executed, driver=drivers)
     return np.stack(frames), np.array(acts, np.int64), np.array(evs, np.uint8)
 
 
@@ -183,13 +200,18 @@ def cmd_dagger(a):
     seeds = list(TRAIN)[200 + a.first : 200 + a.first + a.episodes]
     for i, seed in enumerate(seeds):
         kind = KINDS[i % 3]
-        fr, ac, ev = play_episode(seed, kind, P.Teacher(), st, beta=a.beta, rnd=rnd)
+        trace = {}
+        fr, ac, ev = play_episode(
+            seed, kind, P.Teacher(), st, beta=a.beta, rnd=rnd, trace=trace
+        )
         np.savez_compressed(
             out / f"{kind}-{seed}.npz",
             frames=fr,
             acts=ac,
             events=ev,
             kind=KINDS.index(kind),
+            seed=seed,
+            **trace,
         )
     print(json.dumps({"episodes": len(seeds), "out": str(out)}))
 
@@ -242,17 +264,19 @@ def cmd_events(a):
     from bot_mmorpg.plugins.mission.temporal import EventNet, to_input
 
     torch.set_num_threads(a.threads)
-    eps = load(a.data.split(","))
-    net = train(
-        EventNet("mnv3_tcn", size=tuple(a.size), grid=a.grid),
-        eps,
-        a.epochs,
-        target="events",
-        seed=a.seed,
-    )
+    net = EventNet("mnv3_tcn", size=tuple(a.size), grid=a.grid)
+    if a.model:
+        if Path(a.out).resolve() == Path(a.model).resolve():
+            raise ValueError("Choose a separate output for the event report")
+        net.load_state_dict(torch.load(a.model, map_location="cpu", weights_only=True))
+        net.eval()
+    else:
+        eps = load(a.data.split(","))
+        net = train(net, eps, a.epochs, target="events", seed=a.seed)
+    seeds = TESTS[a.test]
     test = [
         play_episode(s, KINDS[i % 3], P.Teacher()) + (i % 3,)
-        for i, s in enumerate(TEST)
+        for i, s in enumerate(seeds)
     ]
     P_, T_ = [], []
     with torch.no_grad():
@@ -271,9 +295,12 @@ def cmd_events(a):
     )
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    torch.save(net.state_dict(), out.with_suffix(".pt"))
+    if not a.model:
+        torch.save(net.state_dict(), out.with_suffix(".pt"))
     out.write_text(
-        json.dumps({"test_seeds": [TEST.start, TEST.stop - 1], "events": res}, indent=1)
+        json.dumps(
+            {"test_seeds": [seeds.start, seeds.stop - 1], "events": res}, indent=1
+        )
     )
     print(json.dumps(res))
 
@@ -317,7 +344,8 @@ def main(argv=None) -> int:
         "--tag", default="", help="eval: added to the network names, e.g. -v2"
     )
     argv = list(sys.argv[1:] if argv is None else argv)
-    if "--tag" in argv and argv.index("--tag") + 1 < len(argv):  # let "--tag -v2" work (a value that starts with "-")
+    # Accept a value starting with a dash, such as --tag -v2.
+    if "--tag" in argv and argv.index("--tag") + 1 < len(argv):
         i = argv.index("--tag")
         argv[i : i + 2] = [f"--tag={argv[i + 1]}"]
     a = ap.parse_args(argv)

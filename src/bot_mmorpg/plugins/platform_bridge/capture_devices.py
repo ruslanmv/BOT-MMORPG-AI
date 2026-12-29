@@ -50,20 +50,89 @@ def capture_card_rank(name: str) -> int:
     return 0
 
 
+def device_names() -> List[str]:
+    """Names in DirectShow order (the numbers OpenCV uses); empty when Windows can't tell them."""
+    if sys.platform != "win32":
+        return []
+    try:
+        import comtypes
+
+        comtypes.CoInitialize()  # each worker thread needs its own; the app lists devices in one
+        from pygrabber.dshow_graph import FilterGraph
+
+        return list(FilterGraph().get_input_devices())
+    except Exception:  # noqa: BLE001 -- fall back to numbered devices
+        return []
+
+
+def find_card(sel: Optional[Dict[str, Any]] = None, names: Optional[Callable[[], List[str]]] = None) -> Dict[str, Any]:  # fmt: skip
+    """The chosen card, found again BY NAME: numbers move when a webcam is plugged in or out.
+
+    Without a saved choice: the best capture card. Never a webcam: that is refused."""
+    sel = sel or {}
+    index, name = sel.get("device_index"), str(sel.get("name") or "")
+    found = list((names or device_names)())
+    if not found:  # no names here: only a saved number can be trusted
+        if isinstance(index, int):
+            return {"index": index, "name": name or f"Video device {index}"}
+        raise ValueError("No capture card found by name. Choose it in Settings → Capture card.")  # fmt: skip
+    if name and not name.startswith("Video device "):
+        same = [i for i, n in enumerate(found) if n == name]
+        if not same:
+            raise ValueError(f"{name} is not plugged in. Check its USB cable, then press ↻ Refresh in Settings → Capture card.")  # fmt: skip
+        return {"index": index if index in same else same[0], "name": name}
+    if isinstance(index, int) and index < len(found):
+        return {"index": index, "name": found[index]}
+    best = max(range(len(found)), key=lambda i: capture_card_rank(found[i]))
+    if capture_card_rank(found[best]) == 0:
+        raise ValueError("No capture card found. Plug its USB cable into this PC.")
+    return {"index": best, "name": found[best]}
+
+
+def picture_url(image: Any, width: int = 640) -> str:
+    """A small JPEG as a data: URL, for the preview in the app. Nothing is written to disk."""
+    import base64
+    import io
+
+    from PIL import Image
+
+    im = Image.fromarray(image)
+    if im.width > width:
+        im = im.resize((width, round(im.height * width / im.width)))
+    buf = io.BytesIO()
+    im.save(buf, "JPEG", quality=85)
+    return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
+
+
+def screenshot(device_index: int, folder: Path, source_factory=None) -> Dict[str, Any]:
+    """One full-size picture from the card, saved as PNG on this PC. The first frames of a card are often black."""
+    from PIL import Image
+
+    from .frame_source import CaptureError, UVCCaptureSource
+
+    make = source_factory or (lambda i: UVCCaptureSource(i, owner="screenshot"))
+    last = None
+    with make(device_index) as src:
+        for f in src.frames(30):
+            last = f.image
+            if src.health.report.frames >= 10 and float(last[::16, ::16].mean()) >= 3:
+                break
+    if last is None:
+        raise CaptureError("the card sent no picture")
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / f"card-{time.strftime('%Y%m%d-%H%M%S')}-{time.time_ns() % 1000:03d}.png"  # fmt: skip
+    Image.fromarray(last).save(path)
+    black = float(last[::16, ::16].mean()) < 3
+    return {"file": str(path), "width": int(last.shape[1]), "height": int(last.shape[0]), "black": black,
+            "tips": [TIPS["black"]] if black else [], "picture": picture_url(last)}  # fmt: skip
+
+
 def list_video_devices(
     names: Optional[Callable[[], List[str]]] = None,
 ) -> List[Dict[str, Any]]:
     """Video devices with DirectShow indices kept, best capture card first."""
-    found: List[str] = []
-    if names is not None:
-        found = list(names())
-    elif sys.platform == "win32":
-        try:
-            from pygrabber.dshow_graph import FilterGraph
-
-            found = list(FilterGraph().get_input_devices())
-        except Exception:  # noqa: BLE001 -- fall back to numbered devices
-            found = []
+    found = list((names or device_names)())
     if found:
         devices = [
             {
@@ -127,8 +196,8 @@ def save_selection(
 
 
 TIPS = {
-    "black": "Black picture: turn the console on, plug its HDMI into the card's HDMI IN, "
-    "and turn HDCP off (PS5: Settings > System > HDMI > Enable HDCP).",
+    "black": "Black picture: is the console on and in the card's HDMI IN? If yes, it is probably HDCP. "
+    'The steps are below, under "Black picture?".',
     "busy": "The card is in use by another app (GamePilot, Elgato 4K Capture Utility or OBS). Close it and test again.",
     "open": "The card could not be opened: check the USB cable (a USB 3 port) and that no other app holds it.",
     "low_fps": "Low frame rate: use a USB 3 port (blue or marked SS) for the card.",
@@ -155,7 +224,7 @@ def test_device(
             out.update(rep.to_dict())
             if last is not None:
                 h, w = last.image.shape[:2]
-                out.update(width=int(w), height=int(h))
+                out.update(width=int(w), height=int(h), picture=picture_url(last.image))
             out["fps"] = round(rep.frames / seconds, 1)
     except DeviceBusyError as e:
         out.update(error=str(e))

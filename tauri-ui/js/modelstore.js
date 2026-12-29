@@ -69,6 +69,7 @@
       await loadPlay();
     } catch (e) { st.error = errInfo(e).text; }
     st.loading = false; render();
+    if (playing()) pollPlay();  // a game was already running when this page opened
   }
 
   // ▶ Play (docs/play-runtime-design.md): only downloaded runnable packages the sidecar says are playable here.
@@ -91,7 +92,7 @@
   async function pollPlay() {
     clearTimeout(st.playTimer);
     try { st.playStatus = await api("GET", "/premium/play/status"); } catch (e) { say(errInfo(e).text, true); return; }
-    if (playing()) { st.playTimer = setTimeout(pollPlay, 2000); render(); return; }
+    if (playing()) { st.playTimer = setTimeout(pollPlay, st.playStatus.live ? 700 : 2000); if (st.playStatus.live && $("ms-map")) $("ms-map").replaceWith(liveMap()); else render(); return; }
     say(playResult(st.playStatus), st.playStatus.state === "error"); render();
   }
   async function startPlay(m) {
@@ -103,6 +104,30 @@
   async function stopPlay() {
     try { st.playStatus = await api("POST", "/premium/play/stop"); } catch (e) { say(errInfo(e).text, true); }
     pollPlay();
+  }
+
+  // The explorer's own map while it plays: places it knows, ways it has not tried yet, where it is going.
+  function liveMap() {
+    const l = (st.playStatus && st.playStatus.live) || {}, m = l.map || {}, P = m.places || [], NS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(NS, "svg");
+    const add = (tag, at) => { const e = document.createElementNS(NS, tag); Object.entries(at).forEach(([k, v]) => e.setAttribute(k, v)); svg.appendChild(e); };
+    const xs = P.map((p) => p.pos[0]), ys = P.map((p) => -p.pos[1]), D = [[1, 0], [-1, 0], [0, -1], [0, 1]];
+    const x0 = Math.min(0, ...xs) - 1, y0 = Math.min(0, ...ys) - 1, w = Math.max(0, ...xs) - x0 + 1, hh = Math.max(0, ...ys) - y0 + 1;
+    svg.setAttribute("viewBox", `${x0} ${y0} ${w} ${hh}`); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", `The AI's own map: ${P.length} places`);
+    const onRoute = new Set((m.route || []).slice(1).map((b, i) => [m.route[i], b].sort().join("-")));
+    P.forEach((p, i) => Object.entries(p.ways || {}).forEach(([d, j]) => {
+      const x = p.pos[0], y = -p.pos[1], shut = (p.closed || []).includes(+d);
+      if (j === null) { if (!shut) add("line", { x1: x, y1: y, x2: x + D[d][0] * 0.45, y2: y + D[d][1] * 0.45, class: "todo" }); return; }
+      if (!P[j] || (j < i && (P[j].ways || {})[d ^ 1] === i)) return;
+      add("line", { x1: x, y1: y, x2: P[j].pos[0], y2: -P[j].pos[1], class: shut ? "shut" : onRoute.has([i, j].sort().join("-")) ? "route" : "way" });
+    }));
+    P.forEach((p, i) => add("circle", { cx: p.pos[0], cy: -p.pos[1], r: i === m.at ? 0.26 : 0.17, class: i === m.at ? "here" : i === m.goal ? "goal" : "place" }));
+    return h("section", { id: "ms-map", class: "ms-map", "aria-label": "Live map" },
+      h("div", {}, h("strong", {}, "🗺️ The AI's own map"), h("p", {}, (l.text || "Starting…")),
+        h("p", { class: "ms-dim" }, l.phase === "searching" ? "It got a photo of a secret place and now looks for it." : l.phase ? `First it explores for ${Math.round((l.explore_seconds || 120) / 60)} minutes. Then it gets a photo of a secret place to find.` : "The game opens in its own window."),
+        h("p", { class: "ms-dim ms-mapkey" }, h("span", { class: "k here" }, "the AI"), h("span", { class: "k todo" }, "not tried yet"), h("span", { class: "k route" }, "its plan")),
+        h("p", { class: "ms-dim" }, "Hands off while it plays. Click any other window to stop it.")),
+      svg);
   }
 
   // offline covers + short honest score lines, generated from the website catalog (devtools/games/app_store_meta.py)
@@ -168,6 +193,7 @@
     const list = visible();
     r.appendChild(h("div", { class: "ms-toolbar" }, chips, st.loaded ? h("span", { class: "ms-dim" }, `${list.length} model${list.length === 1 ? "" : "s"} · tap a card for details`) : null));
     r.appendChild(h("div", { id: "ms-live", class: "ms-msg" + (st.bad ? " bad" : ""), role: "status", "aria-live": "polite" }, st.msg));
+    if (playing() && st.playStatus.live) r.appendChild(liveMap());
     if (st.loading) {
       r.appendChild(h("div", { class: "ms-grid", "aria-busy": "true" }, [0, 1, 2].map(() => h("div", { class: "ms-card ms-skel" }, h("div", { class: "ms-skel-icon" }), h("div", { class: "ms-skel-line" }), h("div", { class: "ms-skel-line short" })))));
     } else if (st.error) {

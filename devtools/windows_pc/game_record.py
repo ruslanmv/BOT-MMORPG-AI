@@ -25,15 +25,28 @@ import zad_windows as zw  # noqa: E402
 
 
 def window_cmd(
-    match: str, by_exe: bool, out: Path, fps: int, size: str, seconds: int
+    match: str,
+    by_exe: bool,
+    out: Path,
+    fps: int,
+    size: str,
+    seconds: int,
+    quality: str = "normal",
 ) -> list:
     """ffmpeg gfxcapture (Windows Graphics Capture): only the matched window's pixels, cursor hidden."""
     key = "window_exe" if by_exe else "window_title"
     w = size.split("x")[0]
     src = (f"gfxcapture={key}={match}:capture_cursor=0:max_framerate={fps},hwdownload,format=bgra,"
            f"scale={w}:-2,format=yuv420p")  # fmt: skip
+    if (
+        quality == "high"
+    ):  # private recordings in video quality: the graphics card encodes, so the CPU stays free
+        enc = ["-c:v", "h264_nvenc", "-preset", "p5", "-tune", "hq", "-rc", "vbr", "-cq", "19", "-b:v", "0",
+               "-profile:v", "high", "-g", str(2 * fps), "-movflags", "+faststart"]  # fmt: skip
+    else:
+        enc = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20"]
     return ["ffmpeg", "-hide_banner", "-v", "error", "-y", "-filter_complex", src, "-t", str(seconds), "-r", str(fps),
-            "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", str(out)]  # fmt: skip
+            *enc, str(out)]  # fmt: skip
 
 
 def python_for_inputs() -> str:
@@ -84,7 +97,7 @@ def record_window(a, out: Path) -> int:
     inputs = start_inputs(a, out)
     t_video = time.time()
     proc = subprocess.Popen(
-        window_cmd(match, bool(a.exe), out, a.fps, a.size, int(a.seconds)),
+        window_cmd(match, bool(a.exe), out, a.fps, a.size, int(a.seconds), a.quality),
         stdin=subprocess.PIPE,
     )
     try:
@@ -141,6 +154,13 @@ def main(argv=None) -> int:
         "--exe",
         default=None,
         help="match the window by executable name (e.g. dota2.exe) instead of its title",
+    )
+    ap.add_argument(
+        "--quality",
+        choices=("normal", "high"),
+        default="normal",
+        help="high: 60 pictures a second at full size, encoded by the NVIDIA card (private recordings that look like "
+        "a real video); use with --size 1920x1080 --fps 60",
     )
     ap.add_argument(
         "--inputs",

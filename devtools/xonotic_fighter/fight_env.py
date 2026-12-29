@@ -58,6 +58,8 @@ class Other:
     )  # (left, top, right, bottom) in the picture, 0..1; None: not in view
     distance: float
     seen: bool
+    who: int = 0
+    team: int = 0
 
 
 def numbers(line: str) -> list:
@@ -96,13 +98,23 @@ def parse(text: str) -> tuple:
                 xs, ys = [p[0] for p in pts], [p[1] for p in pts]
                 if max(xs) > 0 and min(xs) < 1 and max(ys) > 0 and min(ys) < 1:
                     box = (max(0, min(xs)), max(0, min(ys)), min(1, max(xs)), min(1, max(ys)))  # fmt: skip
-            others.append(Other(int(n[1]) == me.team, bool(n[2]), box, math.dist(me.eye, o), bool(n[12])))  # fmt: skip
+            others.append(Other(int(n[1]) == me.team, bool(n[2]), box, math.dist(me.eye, o), bool(n[12]), int(n[0]), int(n[1])))  # fmt: skip
     return me, others
+
+
+TEAMS = {"red": 5, "blue": 14}  # the numbers in the game's labels
+
+
+# time.perf_counter everywhere: on Windows time.monotonic only moves every 16 ms
+# The window is filmed fast and only the newest picture is used. Filmed at the 10 a second that we play with, every step
+# on the way held one picture back: they were 0.25 s old (measured 2026-12-26), and aim and labels were beside the fighter.
+FAST_FPS = 60
+HOLD = 0.4  # seconds without an answer until every key is let go
 
 
 class Match:
     def __init__(self, arena: str, work: Path, *, team: str = "red", side: int = 3, skill: int = 4, minutes: float = 10,
-                 slow: float = 1.0, fps: int = 10, size=(1280, 720), port: int = 26100):  # fmt: skip
+                 slow: float = 1.0, fps: int = 10, size=(1280, 720), port: int = 26100, fresh: bool = False):  # fmt: skip
         self.work, self.port, self.secret = Path(work), port, secrets.token_hex(8)
         data = self.work / "user" / "data"
         data.mkdir(parents=True, exist_ok=True)
@@ -110,13 +122,19 @@ class Match:
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.sock.bind(("127.0.0.1", 0))
         self.sock.settimeout(0.5)
-        self.held, self.team, self.factor = {}, team, 1.0
+        self.held, self.team, self.factor, self.slow, self.side = (
+            {},
+            team,
+            1.0,
+            slow,
+            side,
+        )
         conf = {
             "net_address": "127.0.0.1", "port": port, "sv_public": -1, "rcon_secure": 0, "rcon_password": self.secret,
             "maxplayers": 8, "vid_fullscreen": 0, "vid_width": size[0], "vid_height": size[1], "vid_vsync": 0, "cl_maxfps": 60,
             "cl_maxidlefps": 60, "fov": FOV, "cl_zoomfactor": 1, "g_tdm": 1, "g_dm": 0, "g_tdm_teams": 2, "teamplay_mode": 2,
-            "g_friendlyfire": 1, "g_mirrordamage": 0, "g_warmup": 0, "g_balance_teams": 1, "bot_number": 2 * side - 1,
-            "minplayers": 0, "bot_join_empty": 1, "bot_vs_human": 0, "skill": skill, "timelimit": minutes, "fraglimit": 0, "slowmo": slow,
+            "g_friendlyfire": 1, "g_mirrordamage": 0, "g_warmup": 0, "g_balance_teams": 1, "bot_number": 0,
+            "minplayers": 0, "bot_join_empty": 1, "bot_vs_human": 0, "skill": skill, "timelimit": minutes, "fraglimit": 0, "slowmo": 1,
             "sv_eventlog": 0, "cl_welcome": 0, "_cl_name": "BOTMMO", "cl_autoswitch": 1, "cl_yawspeed": 0, "cl_pitchspeed": 0,
             "cl_forceplayermodels": 0, "cl_forceplayercolors": 0, "mastervolume": 0, "bgmvolume": 0, "sv_vote_call": 0,
             "g_maplist_votable": 0, "cl_curl_enabled": 0, "sv_curl_enabled": 0, "crypto_aeslevel": 0,
@@ -129,13 +147,11 @@ class Match:
         self.game = subprocess.Popen(
             [str(bl.GAME / "xonotic.exe"), "-nosound", "-userdir", str(self.work / "user"), "-condebug", "+map", arena],
             cwd=bl.GAME, stdin=subprocess.DEVNULL, stdout=self.log, stderr=subprocess.STDOUT)  # fmt: skip
-        self.film, self.pic, self.n, self.fps, self.minutes = (
-            None,
-            None,
-            0,
-            fps,
-            minutes,
-        )
+        self.film, self.newest, self.n, self.stamp = None, (None, 0, 0.0), 0, 0.0
+        self.fps, self.minutes, self.due = fps, minutes, 0.0
+        self.fresh = fresh  # answer to the next picture that arrives, not to one that already waited up to 16 ms
+        self.acting, self.moving, self.acted = threading.Lock(), False, 0.0
+        self.closed, self.expired = False, 0
         try:
             self._join()
         except BaseException:
@@ -178,14 +194,27 @@ class Match:
                     break
                 self.console("togglemenu 0")
                 continue
-            self.console("togglemenu 0", f"cmd selectteam {self.team}", "cmd join")
-            time.sleep(1)
+            # one command at a time: the game drops commands that come too fast after each other
+            chosen = me is not None and me.team == TEAMS[self.team]
+            self.console("togglemenu 0", "cmd join" if chosen else f"cmd selectteam {self.team}")  # fmt: skip
+            time.sleep(1.5)
         else:
             raise RuntimeError("our player did not get into the match in 90 s")
-        vf = f"gfxcapture=window_exe=(?i)xonotic\\.exe:capture_cursor=0:max_framerate={self.fps},hwdownload,format=bgra,scale={W}:{H}:flags=area,format=rgb24"  # fmt: skip
-        self.film = subprocess.Popen(["ffmpeg", "-v", "error", "-filter_complex", vf, "-r", str(self.fps), "-f", "rawvideo", "-"],
+        # the others come after us and fill up the teams: when they come first, our team can be full already
+        self.console(f"bot_number {2 * self.side - 1}")
+        end = time.time() + 40
+        while time.time() < end:
+            others = self.labels()[1]
+            if [sum(o.ally for o in others), len(others)] == [self.side - 1, 2 * self.side - 1]:  # fmt: skip
+                break
+            time.sleep(0.5)
+        else:
+            raise RuntimeError(f"the teams are not {self.side} against {self.side}")
+        vf = f"gfxcapture=window_exe=(?i)xonotic\\.exe:capture_cursor=0:max_framerate={FAST_FPS},hwdownload,format=bgra,scale={W}:{H}:flags=area,format=rgb24"  # fmt: skip
+        self.film = subprocess.Popen(["ffmpeg", "-v", "error", "-filter_complex", vf, "-fps_mode", "passthrough", "-flush_packets", "1", "-f", "rawvideo", "-"],
                                      stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=self.log)  # fmt: skip
         threading.Thread(target=self._read, daemon=True).start()
+        threading.Thread(target=self._let_go, daemon=True).start()
         end = time.time() + 15
         while self.pic is None:
             if time.time() > end:
@@ -199,63 +228,115 @@ class Match:
             "g_forced_respawn 1",
             "con_notify 0",
             "con_chat 0",
+            f"slowmo {self.slow}",  # only now: joining in slow motion runs into the limit on commands
         )
-        for _ in range(3):
-            f = self.turn_factor()
-            if 0.3 < f < 5 and f != 1.0:
-                self.factor = f
-                break
+        self.set_turning()
 
     def _read(self) -> None:
         import numpy as np
 
         while len(raw := self.film.stdout.read(W * H * 3)) == W * H * 3:
-            self.pic, self.n = np.frombuffer(raw, np.uint8).reshape(H, W, 3), self.n + 1  # fmt: skip
+            # picture, number and time belong together: they are always replaced in one go
+            self.newest = (np.frombuffer(raw, np.uint8).reshape(H, W, 3), self.newest[1] + 1, time.perf_counter())  # fmt: skip
+
+    @property
+    def pic(self):
+        return self.newest[0]
 
     def picture(self, timeout: float = 3.0):
-        """The next new picture."""
-        n, end = self.n, time.time() + timeout
-        while self.n == n:
+        """The newest picture, `fps` times a second; its number is then in `n`, its arrival in `stamp` (perf_counter)."""
+        now = time.perf_counter()
+        self.due = max(
+            self.due + 1 / self.fps, now - 0.5 / self.fps
+        )  # after a delay: go on, do not catch up
+        if self.due > now:
+            time.sleep(self.due - now)
+        if self.fresh:
+            self.n = self.newest[1]
+        end = time.time() + timeout
+        while self.newest[1] == self.n:
             if time.time() > end:
                 raise RuntimeError("the game stopped sending pictures")
-            time.sleep(0.002)
-        return self.pic
+            time.sleep(0.001)
+        got, self.n, self.stamp = self.newest
+        return got
 
-    def turn_factor(self) -> float:
-        """Real turning speed for an asked one of 1 degree a second (the game multiplies it); measured once."""
+    def _let_go(self) -> None:
+        """A player that stops answering must not keep on running and shooting: after HOLD seconds every key is let go."""
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as own:
+            while not self.closed:
+                time.sleep(0.05)
+                with self.acting:
+                    if self.moving and time.perf_counter() - self.acted > HOLD:
+                        for c in (*(f"-{n}" for n in KEYS.values()), "cl_yawspeed 0", "cl_pitchspeed 0"):  # fmt: skip
+                            own.sendto(HEAD + f"rcon {self.secret} {c}".encode(), ("127.0.0.1", self.port))  # fmt: skip
+                        turning = self.held.get("turning")
+                        self.held, self.moving = {"turning": turning}, False
+                        self.expired += 1
+
+    def turn_factor(self, seconds: float = 0.5) -> float | None:
+        """Real turning speed for an asked one of 1 degree a second (the game multiplies it); None: could not measure.
+        The order is given again all the time: after HOLD seconds without one, the safety timer lets go of everything."""
+
+        def keep(ask: float, long: float) -> None:
+            end = time.time() + long
+            while time.time() < end:
+                self.act(yaw=ask)
+                time.sleep(HOLD / 8)
+
         rates = []
         for ask in (60, -60):
-            self.act(yaw=ask)
-            time.sleep(0.3)
+            keep(ask, 0.3)
             a, t = self.labels()[0], time.time()
-            time.sleep(0.5)
+            keep(ask, seconds)
             b, dt = self.labels()[0], time.time() - t
             self.act()
-            if not (a.dead or b.dead):
+            if a and b and not (a.dead or b.dead):
                 rates.append(((a.yaw - b.yaw + 180) % 360 - 180) / dt / ask)
-        return sum(rates) / len(rates) if rates else self.factor
+        return sum(rates) / len(rates) if len(rates) == 2 else None
+
+    def set_turning(self) -> None:
+        """Measure how fast the game turns, then check that it now turns as asked. Turning 5 times too fast spoiled
+        20 recordings (2026-12-26) and nothing had noticed."""
+        checks = []
+        for _ in range(6):
+            f = self.turn_factor()
+            if f is None or f < 0.05:
+                time.sleep(1.0)
+                continue
+            checks.append(round(f, 2))
+            if len(checks) > 1 and 0.85 < f < 1.15:
+                return
+            self.factor *= f
+        raise RuntimeError(f"the view does not turn as asked: {checks}")
 
     def labels(self) -> tuple:
         return parse(self.console("sv_cmd botmmo", answer=True))
 
     def act(self, yaw: float = 0.0, pitch: float = 0.0, **keys: bool) -> None:
         """Hold these keys (all others are let go) and turn at this speed; right and down are positive."""
-        out = []
-        for k, name in KEYS.items():
-            want = bool(keys.get(k))
-            if self.held.get(k, False) != want:
-                self.held[k] = want
-                out.append(("+" if want else "-") + name)
-        out += [
-            f"cl_yawspeed {-yaw / self.factor:.1f}",
-            f"cl_pitchspeed {pitch / self.factor:.1f}",
-        ]
-        if not self.held.get("turning"):
-            self.held["turning"] = True
-            out += ["+left", "+lookdown"]
-        self.console(*out)
+        with self.acting:
+            out = []
+            for k, name in KEYS.items():
+                want = bool(keys.get(k))
+                if self.held.get(k, False) != want:
+                    self.held[k] = want
+                    out.append(("+" if want else "-") + name)
+            out += [
+                f"cl_yawspeed {-yaw / self.factor:.1f}",
+                f"cl_pitchspeed {pitch / self.factor:.1f}",
+            ]
+            if not self.held.get("turning"):
+                self.held["turning"] = True
+                out += ["+left", "+lookdown"]
+            self.console(*out)
+            self.acted, self.moving = (
+                time.perf_counter(),
+                bool(yaw or pitch or any(keys.values())),
+            )
 
     def close(self) -> None:
+        self.closed = True
         if self.film:
             self.film.kill()
         if self.game.poll() is None:

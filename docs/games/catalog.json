@@ -1567,6 +1567,398 @@
       "cover_small": "images/catalog/640/bar-tank-commander.webp"
     },
     {
+      "id": "luanti-shooter",
+      "kind": "experiment",
+      "repo": null,
+      "tutorial_folder": "autoteach-luanti-shooter",
+      "audience": "public",
+      "needs_review": false,
+      "listed": true,
+      "badge": "🧪 Experiment · not passed",
+      "genre": "shooter",
+      "title": "Block Assault: can AI tell friend from enemy? (an honest test)",
+      "cover": "images/catalog/luanti-shooter.jpg",
+      "card_line": "A small AI plays a free block shooter from the picture alone. Both teams look alike; only the sleeves differ.",
+      "score_line": "not passed: an enemy down in 11 of 20 new games (14 needed), and no friend was ever hit",
+      "pitch": "Block Assault is a free, open-source team shooter on Luanti. Our AI sees only the picture, uses the keyboard and mouse, and must never shoot its own team.",
+      "verdict": {
+        "headline": "Not passed: 11 / 20",
+        "detail": "an enemy down in 11 of 20 new games; the rule, written before training, needed 14. All 22 of its hits were on enemies and no friend was ever hit; a colour-blind copy got 14 games but downed 118 friends",
+        "note": "(a real final test, run once on new games; there is no AI to download)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Its eyes are learned: they find soldiers and tell friend from enemy by the sleeves. Walking and shooting follow a short hand-written rule (a hybrid)."
+        ],
+        [
+          "Honest test",
+          "20 new games on new seeds: an enemy down in 11 (14 needed), 0 friends down. Colour-blind copy: 14 games but 118 friends down. Random player: 0 of 20."
+        ],
+        [
+          "The video",
+          "New games filmed after the test (not the test games), with an AI-generated voice. It shows what worked and what did not."
+        ],
+        [
+          "Why no download",
+          "It did not pass its final test, so we do not publish the AI. The code and results are open for anyone who wants to try to do better."
+        ],
+        [
+          "Game",
+          "Block Assault (CS:MT) on Luanti · free · open source (game LGPL-2.1, guns CC BY-SA 4.0)"
+        ]
+      ],
+      "tags": [
+        "Experiment",
+        "Not passed",
+        "Shooter",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": null,
+        "game": "https://content.luanti.org/packages/KareaGhandTrail/block_assault/"
+      },
+      "requirements": [
+        [
+          "Game",
+          "Block Assault (CS:MT) for Luanti (free).",
+          "https://content.luanti.org/packages/KareaGhandTrail/block_assault/"
+        ],
+        [
+          "Code and results",
+          "devtools/luanti_shooter and docs/luanti-shooter-task.md in this project.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/blob/ultimate/docs/luanti-shooter-task.md"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🎓 The video",
+          "sub": "Can AI tell friend from enemy?",
+          "poster": "images/catalog/luanti-shooter.jpg",
+          "src": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/autoteach-luanti-shooter/tutorial-16x9.mp4",
+          "abs": true
+        }
+      ],
+      "screenshots": [],
+      "tutorial": {
+        "title": "Can AI Tell Friend From Enemy?",
+        "video": "tutorials/autoteach-luanti-shooter/tutorial-16x9.mp4",
+        "video_sha256": "6dc815d6e2f864e00c3f4b64bf9a537f45e3633baa342c6dadb29c6d6c43b8b0",
+        "duration": "2:40",
+        "thumbnail": "tutorials/autoteach-luanti-shooter/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-luanti-shooter/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "Friend or enemy?"
+          ],
+          [
+            17,
+            "Only the sleeves differ"
+          ],
+          [
+            38,
+            "What the AI sees"
+          ],
+          [
+            51,
+            "What it does next"
+          ],
+          [
+            66,
+            "Three enemies in five seconds"
+          ],
+          [
+            77,
+            "The twin that shoots everybody"
+          ],
+          [
+            95,
+            "The test: not passed"
+          ],
+          [
+            114,
+            "Why it lost"
+          ],
+          [
+            125,
+            "What we try next"
+          ],
+          [
+            150,
+            "Try it free"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our AI plays by itself: its seeing is learned, its plan is a hand-written rule. The final test was not passed (11 of 20 games, 14 needed). The clips are new games filmed after the test in slow motion and played at normal speed; the best round is on a practice map. No model is published."
+      }
+    },
+    {
+      "id": "luanti-maze",
+      "kind": "experiment",
+      "repo": null,
+      "tutorial_folder": "autoteach-luanti-maze",
+      "audience": "public",
+      "needs_review": false,
+      "listed": true,
+      "badge": "🧪 Experiment · passed",
+      "genre": "survival",
+      "title": "Maze explorer: an AI that draws its own map (an honest test)",
+      "card_line": "An AI walks through mazes it has never seen, draws its own map and finds a place again from one picture.",
+      "score_line": "passed: found the place in 19 of 20 new mazes (15 needed); 6 without its map, 0 with the old method",
+      "pitch": "Two AIs in the same maze in Luanti, a free block game. One learned a single road by heart. The other explores, remembers where it has been and draws its own map, from the game picture alone.",
+      "verdict": {
+        "headline": "Passed: 19 / 20",
+        "detail": "found the place in 19 of 20 new mazes; the rule, written before the test, needed 15. Without its map: 6. The old method: 0. With a known way closed: 10 of 10 (8 needed)",
+        "note": "(a real final test, run once on new mazes; the AI comes with the next app version)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "It recognises places from the picture, draws a map while it walks, goes back to ways it skipped, and plans a new way when one is closed."
+        ],
+        [
+          "Honest test",
+          "20 new mazes: 19 found (15 needed). Known way closed: 10 of 10; in one of them it never came near the closed way."
+        ],
+        [
+          "What it cannot do yet",
+          "Only flat mazes in this one game were tested. Hills, open land, fights and other games were not."
+        ],
+        [
+          "Can I try it?",
+          "Soon. It is built into the next app version (first on Linux; Windows after its own test), with a live map while it plays."
+        ],
+        [
+          "Game",
+          "Luanti · free · open source (LGPL-2.1, textures CC BY-SA 3.0 and other free licences)"
+        ]
+      ],
+      "tags": [
+        "Experiment",
+        "Passed",
+        "Exploring",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": null,
+        "game": "https://www.luanti.org/"
+      },
+      "requirements": [
+        [
+          "Game",
+          "Luanti (free).",
+          "https://www.luanti.org/"
+        ],
+        [
+          "Code and results",
+          "devtools/explore and docs/explore-engine.md in this project.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/blob/ultimate/docs/explore-engine.md"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🎓 The video",
+          "sub": "Why do game AIs get lost?",
+          "poster": "images/catalog/luanti-maze.jpg",
+          "src": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/autoteach-luanti-maze/tutorial-16x9.mp4",
+          "abs": true
+        }
+      ],
+      "screenshots": [],
+      "tutorial": {
+        "title": "Why Do Game AIs Get Lost?",
+        "video": "tutorials/autoteach-luanti-maze/tutorial-16x9.mp4",
+        "video_sha256": "982a993a6c37c48c9adb59eb1985ed003f548835aa4d7265cb6768d59ca0f821",
+        "duration": "2:52",
+        "thumbnail": "tutorials/autoteach-luanti-maze/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-luanti-maze/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "Two AIs, one maze"
+          ],
+          [
+            17,
+            "The road it learned"
+          ],
+          [
+            42,
+            "Why it gets lost"
+          ],
+          [
+            58,
+            "Going back"
+          ],
+          [
+            71,
+            "Find this place"
+          ],
+          [
+            88,
+            "The way is closed"
+          ],
+          [
+            100,
+            "The long way round"
+          ],
+          [
+            117,
+            "The final test"
+          ],
+          [
+            142,
+            "The one it missed"
+          ],
+          [
+            159,
+            "Try it free"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; both AIs play by themselves from the game picture and press real keys. Final test passed (19 of 20 new mazes, 15 needed), in flat mazes in Luanti only. The first scenes are practice; the closed way and the missed maze were filmed again after the test. No model is published."
+      },
+      "cover": "images/catalog/luanti-maze.jpg"
+    },
+    {
+      "id": "torcs-driver",
+      "kind": "experiment",
+      "repo": null,
+      "tutorial_folder": "autoteach-torcs",
+      "audience": "public",
+      "needs_review": false,
+      "listed": true,
+      "badge": "🧪 Experiment · not passed",
+      "genre": "driving",
+      "title": "TORCS: an AI driver that learns by practice (an honest test)",
+      "card_line": "An AI racing driver practises on hundreds of tracks, then drives 27 test tracks against the clock.",
+      "score_line": "not passed: faster than before practice on 26 of 27 tracks (27 needed); finished all 27",
+      "pitch": "TORCS is a free 3D racing game. Our AI starts knowing nothing and learns by driving. One bad lap on one track cost it the test.",
+      "verdict": {
+        "headline": "Not passed: 26 / 27",
+        "detail": "finished 27 of 27 tracks; faster than at least 3 of the game's 4 drivers on 26; faster than before practice on 26, and the rule, written before this practice, needed all 27",
+        "note": "(a real final test, run once; there is no AI to download)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "A small neural network chooses the speed and the line; fixed code steers. It gets its speed and the shape of the road, not the picture."
+        ],
+        [
+          "Honest test",
+          "27 tracks, 3 laps each, alone on the road. On Ole Road 1 it crashed twice and lost time, but still finished."
+        ],
+        [
+          "Why no download",
+          "It did not pass its final test, so we do not publish the AI. The code and results are open."
+        ],
+        [
+          "Game",
+          "TORCS · free · open source (GPL-2 or later)"
+        ],
+        [
+          "Credits",
+          "TORCS by Eric Espié, Christophe Guionneau, Bernhard Wymann and contributors (GPL-2 or later). Free Art License, shown unchanged: car by Eric Espie, Jean-Christophe Durieu, Bernhard Wymann, Olaf Saßnick; Ole Road 1 by Christos Dimitrakakis, Bernhard Wymann; E-Track 6 by Eric Espie, Andrew Sumner, Hanson Say (signs), Bernhard Wymann; Street 1 by Andrew Sumner, Bernhard Wymann; Aalborg by Torben Thellefsen, Eric Espie, Bernhard Wymann."
+        ]
+      ],
+      "tags": [
+        "Experiment",
+        "Not passed",
+        "Racing",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": null,
+        "game": "https://torcs.sourceforge.net"
+      },
+      "requirements": [
+        [
+          "Game",
+          "TORCS (free).",
+          "https://torcs.sourceforge.net"
+        ],
+        [
+          "Code and results",
+          "docs/torcs-task.md in this project.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/blob/ultimate/docs/torcs-task.md"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🎓 The video",
+          "sub": "It won almost everywhere. It still failed.",
+          "poster": "images/catalog/torcs-driver.jpg",
+          "src": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/autoteach-torcs/tutorial-16x9.mp4",
+          "abs": true
+        }
+      ],
+      "screenshots": [],
+      "tutorial": {
+        "title": "It Won Almost Everywhere. It Still Failed.",
+        "video": "tutorials/autoteach-torcs/tutorial-16x9.mp4",
+        "video_sha256": "89b869b6a6b1ccb369e17ffd9590bafb29c7d191e85282f7bf950c8243be9f3d",
+        "duration": "2:23",
+        "thumbnail": "tutorials/autoteach-torcs/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-torcs/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "26 of 27"
+          ],
+          [
+            16,
+            "How it drives"
+          ],
+          [
+            35,
+            "How it practises"
+          ],
+          [
+            51,
+            "The final test"
+          ],
+          [
+            61,
+            "The bad lap"
+          ],
+          [
+            82,
+            "Lap by lap"
+          ],
+          [
+            98,
+            "The honest result"
+          ],
+          [
+            118,
+            "Why it failed"
+          ],
+          [
+            133,
+            "Try it free"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our AI drives by itself: a small neural network chooses speed and line, fixed code steers. It gets its speed and the shape of the road, not the picture. The final test was not passed (26 of 27 races faster than before practice, 27 needed). The clips are the test drives, driven again. No model is published."
+      },
+      "cover": "images/catalog/torcs-driver.jpg"
+    },
+    {
       "id": "metadrive-traffic",
       "repo": "ruslanmv/autoteach-metadrive-traffic",
       "audience": "dev",
@@ -3654,6 +4046,255 @@
       "cover_small": "images/catalog/640/battlesnake-bot.webp"
     },
     {
+      "id": "gfootball-neural",
+      "repo": "ruslanmv/autoteach-gfootball-neural",
+      "audience": "public",
+      "kind": "runnable",
+      "badge": "🎮 Runnable",
+      "genre": "sports",
+      "title": "Google Research Football (a neural network that plays)",
+      "cover": "images/catalog/gfootball.jpg",
+      "card_line": "A trained neural network plays a whole football match by itself.",
+      "score_line": "won 19/20 new matches vs easy; +33 goals vs medium; +11 vs hard",
+      "pitch": "Google Research Football is a free 3D football game made for AI research. This AI is a small neural network: it learned from our hand-written player and from its own mistakes, and now picks every move by itself.",
+      "verdict": {
+        "headline": "19 / 20 matches",
+        "detail": "won 19 of 20 new matches vs easy; medium 14 won, 3 drawn, 3 lost (49 : 16); hard 10-6-4 (27 : 16)",
+        "note": "(a real final test, run once on new seeds; rule written before training. It plays about as well as its teacher, not better.)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "A neural network picks every action for the player nearest the ball; the game moves the other ten."
+        ],
+        [
+          "Honest test",
+          "20 new matches per level: easy 19-0-1, medium +33 goals, hard +11. Its teacher on the same matches: 20-0-0, +40, +7."
+        ],
+        [
+          "How it learned",
+          "Copied our hand-written player, then 4 rounds of learning from its own mistakes (DAgger). Practice from goals did not help."
+        ],
+        [
+          "The video",
+          "Final-test match on hard (seed 7005, 3 : 0), replayed by the engine and drawn from its own positions."
+        ],
+        [
+          "Game",
+          "Google Research Football · free · open source · 3D football · Apache-2.0"
+        ]
+      ],
+      "tags": [
+        "Runnable",
+        "Neural network",
+        "Sports",
+        "3D football",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-gfootball-neural",
+        "game": "https://github.com/google-research/football"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ],
+        [
+          "Game",
+          "Google Research Football 2.10.2, built from source on Linux (devtools/gfootball/setup.sh).",
+          "https://github.com/google-research/football"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "a final-test match",
+          "poster": "images/catalog/gfootball.jpg",
+          "src": "autoteach-gfootball-neural.mp4"
+        }
+      ],
+      "tutorial": {
+        "title": "Can a Neural Network Learn Football?",
+        "video": "tutorials/autoteach-gfootball-neural/tutorial-16x9.mp4",
+        "video_sha256": "954384cf298e7347b4439ab5395d847e752e917942a97e632812b65ac2d3f17e",
+        "duration": "2:39",
+        "thumbnail": "tutorials/autoteach-gfootball-neural/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-gfootball-neural/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A real game"
+          ],
+          [
+            19,
+            "What the network sees"
+          ],
+          [
+            35,
+            "Before training"
+          ],
+          [
+            46,
+            "Copying a teacher"
+          ],
+          [
+            60,
+            "Learning from mistakes"
+          ],
+          [
+            85,
+            "The real test"
+          ],
+          [
+            123,
+            "The final test"
+          ],
+          [
+            136,
+            "Good to know"
+          ],
+          [
+            149,
+            "Try it free"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; a trained neural network plays by itself. It learned by copying our hand-written player and from its corrections. It reads positions from the game, not the picture, and controls the player near the ball; the game moves the other ten. The 3:2 match is a real final-test match, drawn in 3D from its exact state; the learning stages show one practice match. Final test, 20 matches per level: won 19 on easy, 14 on medium, 10 on hard. It is not better than its teacher."
+      },
+      "listed": true,
+      "screenshots": [],
+      "cover_small": "images/catalog/640/gfootball.webp"
+    },
+    {
+      "id": "gfootball-bot",
+      "repo": "ruslanmv/autoteach-gfootball-bot",
+      "audience": "public",
+      "badge": "🎮 Runnable",
+      "genre": "sports",
+      "title": "Google Research Football (Striker, the player that runs at goal and shoots)",
+      "cover": "images/catalog/gfootball.jpg",
+      "card_line": "Plays a whole football match by itself against the game's own team.",
+      "score_line": "won 20/20 new matches vs easy; +27 goals in 20 vs medium",
+      "pitch": "Google Research Football is a free 3D football game made for AI research. Our bot controls the player nearest the ball: it runs at goal, passes when blocked and shoots.",
+      "verdict": {
+        "headline": "20 / 20 matches",
+        "detail": "won all 20 new matches against the built-in team on easy; on medium 12 won, 6 drawn, 2 lost (36 : 9 goals)",
+        "note": "(a real final test, run once on new seeds; the rule was written first: 14 of 20 on easy and more goals than the opponent on medium)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Controls the player nearest the ball; the game moves the other ten, as in a normal single-player match."
+        ],
+        [
+          "Honest test",
+          "20 new matches per level: easy 20-0-0 (109 : 7), medium 12-6-2 (36 : 9). Hard was not tested."
+        ],
+        [
+          "The video",
+          "Final-test match 5001 (6 : 2), replayed by the engine and drawn from its own positions as a top-down pitch (with 3D graphics on, the engine does not repeat a match exactly)."
+        ],
+        [
+          "What it is",
+          "A hand-written bot (rules), not a trained network."
+        ],
+        [
+          "Game",
+          "Google Research Football · free · open source · 3D football · Apache-2.0"
+        ]
+      ],
+      "tags": [
+        "Runnable",
+        "Bot",
+        "Sports",
+        "3D football",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-gfootball-bot",
+        "game": "https://github.com/google-research/football"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ],
+        [
+          "Game",
+          "Google Research Football 2.10.2, built from source on Linux (devtools/gfootball/setup.sh).",
+          "https://github.com/google-research/football"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "a final-test match",
+          "poster": "images/catalog/gfootball.jpg",
+          "src": "autoteach-gfootball-bot.mp4"
+        }
+      ],
+      "tutorial": {
+        "title": "Can AI Win a Football Match From 2-1 Down?",
+        "video": "tutorials/autoteach-gfootball-bot/tutorial-16x9.mp4",
+        "video_sha256": "337f9b8cb4f7cdf31cc8172e515e42135cb8a0e9f847bbf030968ff72d0b5c5f",
+        "duration": "2:14",
+        "thumbnail": "tutorials/autoteach-gfootball-bot/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-gfootball-bot/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A real game"
+          ],
+          [
+            18,
+            "The game"
+          ],
+          [
+            30,
+            "The first five tries"
+          ],
+          [
+            48,
+            "What version six does"
+          ],
+          [
+            60,
+            "The comeback"
+          ],
+          [
+            97,
+            "The final test"
+          ],
+          [
+            109,
+            "Good to know"
+          ],
+          [
+            124,
+            "Try it free"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our own bot plays by itself: rules that we wrote by hand, not a neural network. It reads positions from the game, not the picture, and controls the player near the ball; the game moves the other ten. The match shown is a real final-test match, drawn in 3D from its exact state. Final test: 20 of 20 won against the easy team; 12 won, 6 drawn, 2 lost against the medium team; the hard team was not tested."
+      },
+      "listed": true,
+      "screenshots": [],
+      "cover_small": "images/catalog/640/gfootball.webp"
+    },
+    {
       "id": "robocode-bot",
       "repo": "ruslanmv/autoteach-robocode-bot",
       "audience": "dev",
@@ -4246,6 +4887,261 @@
         "images/gallery/carracing-smooth-4.jpg"
       ],
       "kind": "runnable"
+    },
+    {
+      "id": "naev-bot",
+      "kind": "experiment",
+      "repo": null,
+      "tutorial_folder": "bot-naev",
+      "audience": "public",
+      "needs_review": false,
+      "listed": true,
+      "badge": "🧪 Experiment · passed",
+      "genre": "flying",
+      "title": "Naev: 40 space duels in a row (an honest test)",
+      "card_line": "Two identical space fighters, one against one. Our AI pilot practised for an hour and then won every duel.",
+      "score_line": "passed: won 40 of 40 new duels; without practice it won 33; the game's own pilot in the same seat won 0",
+      "pitch": "Naev is a free space game. Its ships are flown by small scripts, and our pilot plugs in the same official way. It starts with a simple rule we wrote, and practice made it better.",
+      "verdict": {
+        "headline": "Passed: 40 / 40",
+        "detail": "won all 40 new duels (32 needed); without practice 33 wins and 7 duels where both ships were destroyed",
+        "note": "(a real final test, run once; there is no bot to download)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Flies a small fighter and shoots down one enemy with the same ship and the same guns."
+        ],
+        [
+          "Honest test",
+          "40 new duels against one of the game's own pilots. One ship, one weapon and one careful opponent. Against two enemies at once, our first version won 0 of 16."
+        ],
+        [
+          "What it is",
+          "A simple flying rule we wrote, plus a tiny neural network with 99 numbers that practice changed. It reads the game's numbers, not the picture."
+        ],
+        [
+          "Game",
+          "Naev · free · open source · GPL-3.0"
+        ],
+        [
+          "Credits",
+          "Naev by the Naev team and contributors (GPL-3.0 and free art licences). A fan-made experiment, not connected with the game's makers."
+        ]
+      ],
+      "tags": [
+        "Experiment",
+        "Passed",
+        "Bot",
+        "Space",
+        "Learned by practice",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": null,
+        "game": "https://naev.org"
+      },
+      "requirements": [
+        [
+          "Game",
+          "Naev (free).",
+          "https://naev.org"
+        ],
+        [
+          "Code and results",
+          "docs/naev-task.md in this project.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/blob/ultimate/docs/naev-task.md"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🎓 The video",
+          "sub": "Can AI win 40 space duels in a row?",
+          "poster": "images/catalog/naev-bot.jpg",
+          "src": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/bot-naev/tutorial-16x9.mp4",
+          "abs": true
+        }
+      ],
+      "screenshots": [],
+      "tutorial": {
+        "title": "Can AI Win 40 Space Duels in a Row?",
+        "video": "tutorials/bot-naev/tutorial-16x9.mp4",
+        "video_sha256": "315ffea7d9c3fa20ffbb55c0f5d0778d6b27a927f197cf17c761692f2e958cbd",
+        "duration": "2:02",
+        "thumbnail": "tutorials/bot-naev/thumbnail.jpg",
+        "captions_vtt": "tutorials/bot-naev/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A space duel"
+          ],
+          [
+            16,
+            "The challenge"
+          ],
+          [
+            37,
+            "Without practice"
+          ],
+          [
+            47,
+            "An hour of practice"
+          ],
+          [
+            60,
+            "How it flies"
+          ],
+          [
+            72,
+            "The final test"
+          ],
+          [
+            85,
+            "Look closer"
+          ],
+          [
+            98,
+            "Honest limits"
+          ],
+          [
+            112,
+            "Try it free"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our own bot flies by itself: a simple flying rule that we wrote, plus a tiny neural network (99 numbers) whose numbers were found in an hour of practice duels. It reads the game's numbers, not the picture. The duels shown were flown again for the film; all results come from the final test (40 of 40 won, one ship and one weapon, one enemy)."
+      },
+      "cover": "images/catalog/naev-bot.jpg"
+    },
+    {
+      "id": "zero-k-bot",
+      "kind": "experiment",
+      "repo": null,
+      "tutorial_folder": "bot-zero-k",
+      "audience": "public",
+      "needs_review": false,
+      "listed": true,
+      "badge": "🧪 Experiment · passed",
+      "genre": "strategy",
+      "title": "Zero-K: a bot against an alien invasion (an honest test)",
+      "card_line": "Our bot builds a robot base and tries to keep it alive for 30 minutes while aliens attack in waves.",
+      "score_line": "passed narrowly: alive after 30 minutes in 6 of 10 new games (6 needed); the game's own AI managed 1 of 10",
+      "pitch": "Zero-K is a free robot war game. Aliens attack in waves, and our bot builds the mines, the guns and the robots, then sends fast packs out to destroy the alien nests.",
+      "verdict": {
+        "headline": "Passed: 6 / 10",
+        "detail": "alive after 30 minutes in 6 of 10 new games, exactly the 6 it needed; the game's own AI: 1 of 10",
+        "note": "(a real final test, run once; there is no bot to download)"
+      },
+      "facts": [
+        [
+          "What the bot does",
+          "Builds the whole base by itself: metal, energy, guns and robots. It attacks the alien nests too."
+        ],
+        [
+          "Honest test",
+          "10 new games on one map, level Normal. Four bases fell, one after about 9 minutes. In three of those four, the game's own AI lasted longer. The alien queen comes later and was not tested."
+        ],
+        [
+          "What it is",
+          "Rules we wrote, with numbers tuned in practice games. It is not a neural network, and it reads the game's data, not the picture."
+        ],
+        [
+          "Game",
+          "Zero-K · free · open source · GPL-2.0"
+        ],
+        [
+          "Credits",
+          "Zero-K by the Zero-K team and contributors (GPL-2.0). A fan-made experiment, not connected with the game's makers."
+        ]
+      ],
+      "tags": [
+        "Experiment",
+        "Passed",
+        "Bot",
+        "Strategy",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": null,
+        "game": "https://zero-k.info"
+      },
+      "requirements": [
+        [
+          "Game",
+          "Zero-K (free).",
+          "https://zero-k.info"
+        ],
+        [
+          "Code and results",
+          "docs/zerok-survivor-task.md in this project.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/blob/ultimate/docs/zerok-survivor-task.md"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🎓 The video",
+          "sub": "Can AI survive an alien invasion?",
+          "poster": "images/catalog/zero-k-bot.jpg",
+          "src": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/bot-zero-k/tutorial-16x9.mp4",
+          "abs": true
+        }
+      ],
+      "screenshots": [],
+      "tutorial": {
+        "title": "Can AI Survive an Alien Invasion?",
+        "video": "tutorials/bot-zero-k/tutorial-16x9.mp4",
+        "video_sha256": "9efd5c0324cf9094bd7fefb96a9489896753f5e7049d15f2756294a87a372ea0",
+        "duration": "1:55",
+        "thumbnail": "tutorials/bot-zero-k/thumbnail.jpg",
+        "captions_vtt": "tutorials/bot-zero-k/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A real game"
+          ],
+          [
+            15,
+            "The challenge"
+          ],
+          [
+            25,
+            "Guns alone are not enough"
+          ],
+          [
+            42,
+            "Hunting the nests"
+          ],
+          [
+            59,
+            "The big wave"
+          ],
+          [
+            77,
+            "A lost game"
+          ],
+          [
+            94,
+            "Good to know"
+          ],
+          [
+            105,
+            "Try it free"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our own bot plays by itself; it is not a neural network: we wrote the rules, and practice games found the numbers in them. The games shown are replays from the final test (passed narrowly: 6 of 10 games survived for 30 minutes, 6 needed), on one map, before the alien queen arrives."
+      },
+      "cover": "images/catalog/zero-k-bot.jpg"
     },
     {
       "id": "mindustry-bot",

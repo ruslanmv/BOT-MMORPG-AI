@@ -532,6 +532,11 @@
       text-align: left; cursor: pointer;
       transition: background 0.15s, color 0.15s;
     }
+    .settings-rail-btn[hidden], [data-settings-pane="knowledge"] [hidden] { display: none !important; }
+    .kn-list { list-style: none; margin: 12px 0 0; padding: 0; }
+    .kn-hit { padding: 10px 0; border-top: 1px solid rgba(255,255,255,0.08); font-size: 13px; line-height: 1.5; }
+    .kn-hit p { margin: 4px 0; color: var(--text-dim); white-space: pre-line; overflow-wrap: anywhere; }
+    #kn-ask { margin-top: 10px; }
     .settings-rail-btn:hover { background: rgba(255,255,255,0.04); color: var(--text-main); }
     .settings-rail-btn.active {
       background: linear-gradient(90deg, rgba(187,134,252,0.16), rgba(187,134,252,0.04));
@@ -569,7 +574,12 @@
     .cap-saved { font-size: 12px; color: var(--success); }
     .cap-help { margin-top: 14px; font-size: 13px; color: var(--text-dim); }
     .cap-help summary { cursor: pointer; color: var(--text-main); }
-    .cap-help ol { margin: 10px 0 0 18px; line-height: 1.6; }
+    .cap-help ol, .cap-help ul { margin: 10px 0 0 18px; line-height: 1.6; }
+    .cap-help a { color: var(--primary); }
+    .cap-preview { display: block; width: 100%; max-width: 480px; border-radius: 10px; margin: 10px 0 6px; }
+    .cap-preview[hidden] { display: none; }
+    .cap-shot-note { font-size: 12px; color: var(--text-dim); word-break: break-all; margin: 0 0 8px; }
+    .cap-help p { margin: 10px 0 0; line-height: 1.5; }
     .cap-diagram { display: block; width: 100%; max-width: 560px; margin: 10px 0; }
     .settings-row { display: flex; justify-content: space-between; align-items: center;
       padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.04); font-size: 13px; gap: 12px; }
@@ -2662,10 +2672,10 @@
               <div>
                 <label class="train-label" for="train-action-space">Action space</label>
                 <select class="form-select" id="train-action-space">
-                  <option value="basic">Basic — 9 actions (WASD only)</option>
-                  <option value="standard">Standard — 29 actions (keyboard + gamepad)</option>
-                  <option value="combat" selected>Combat — 48 actions (skills + combat)</option>
-                  <option value="extended">Extended — 73 actions (full MMORPG)</option>
+                  <option value="basic">Basic — movement, no skill keys</option>
+                  <option value="standard">Standard — movement + gamepad, no skill keys</option>
+                  <option value="combat" selected>Combat — movement + skill keys (1–0, F1–F12) + combat keys</option>
+                  <option value="extended">Extended — same keys as Combat</option>
                 </select>
               </div>
 
@@ -3117,6 +3127,13 @@
             <button class="settings-rail-btn" data-settings-tab="capture" role="tab">
               <span class="rail-icon">🎥</span> Capture card
             </button>
+            <button class="settings-rail-btn" data-settings-tab="recordings" role="tab">
+              <span class="rail-icon">💾</span> Recordings
+            </button>
+            <!-- optional: shown only when WebClone is on this PC (js/knowledge.js) -->
+            <button class="settings-rail-btn" data-settings-tab="knowledge" role="tab" hidden>
+              <span class="rail-icon">📚</span> Game knowledge
+            </button>
 
             <div class="settings-rail-divider"></div>
             <div class="settings-rail-section">Status</div>
@@ -3158,12 +3175,38 @@
               <div style="margin-bottom: 18px;">
                 <label class="form-label">Provider</label>
                 <select class="form-select" id="settings-provider">
+                  <option value="ollabridge">OllaBridge Local · free, private (suggested)</option>
+                  <option value="ollabridge_cloud">OllaBridge Cloud · your OllaBridge account</option>
                   <option value="gemini">Google Gemini</option>
                   <option value="openai">OpenAI</option>
                 </select>
+                <p id="settings-provider-hint" style="font-size: 11px; color: var(--text-dim); margin-top: 8px;"></p>
               </div>
 
-              <div style="margin-bottom: 8px;">
+              <div style="margin-bottom: 18px; display: none;" id="settings-pair-row">
+                <label class="form-label" for="settings-pair-code">Pairing code</label>
+                <div style="display: flex; gap: 8px;">
+                  <input type="text" class="form-input" id="settings-pair-code" maxlength="9" placeholder="ABCD-1234"
+                         autocomplete="off" style="flex: 1; text-transform: uppercase;">
+                  <button type="button" class="btn btn-secondary" id="btn-settings-pair">Pair</button>
+                </div>
+                <p id="settings-pair-status" style="font-size: 11px; color: var(--text-dim); margin-top: 8px;">
+                  On app.ollabridge.com choose "Pair a device", copy the code, paste it here and press Pair.
+                </p>
+              </div>
+
+              <div style="margin-bottom: 18px; display: none;" id="settings-ob-model-row">
+                <label class="form-label" for="settings-ob-model">Model</label>
+                <div style="display: flex; gap: 8px;">
+                  <select class="form-select" id="settings-ob-model" style="flex: 1;">
+                    <option value="">Automatic (the first model OllaBridge lists)</option>
+                  </select>
+                  <button type="button" class="btn btn-secondary" id="btn-settings-ob-models" title="Fetch the models again">↻</button>
+                </div>
+                <p id="settings-ob-model-status" style="font-size: 11px; color: var(--text-dim); margin-top: 8px;"></p>
+              </div>
+
+              <div style="margin-bottom: 8px;" id="settings-api-key-row">
                 <label class="form-label">API Key</label>
                 <input type="password" class="form-input" id="settings-api-key"
                        placeholder="Paste your API Key here...">
@@ -3178,6 +3221,75 @@
               <h3 id="tt-title">AI Teacher</h3>
               <p class="tt-intro">Choose how AutoTeach learns from images. Only used by Premium · AutoTeach.</p>
               <div id="tt-root"></div>
+            </section>
+
+            <!-- RECORDINGS DRIVE ===================================== -->
+            <section class="settings-section" data-settings-pane="recordings" aria-labelledby="rec-title">
+              <h3 id="rec-title">Where to save recordings</h3>
+              <p class="cap-intro">Recordings get big. You can save new ones on a USB 3 drive or an external SSD.</p>
+              <div class="cap-card">
+                <label class="form-label" for="rec-drive">Save new recordings on</label>
+                <div class="cap-row">
+                  <select class="form-select" id="rec-drive" aria-describedby="rec-hint"></select>
+                  <button type="button" class="btn btn-secondary" id="rec-refresh" title="Look for drives again">↻ Refresh</button>
+                </div>
+                <p class="cap-hint" id="rec-hint">Plugged it in just now? Press Refresh. An SSD or a USB 3 port (often blue) is best.</p>
+                <div class="cap-status" role="status" aria-live="polite">
+                  <span class="cap-chip" id="rec-chip" data-state="idle">This PC</span>
+                  <span id="rec-text">Recordings are saved on this PC.</span>
+                </div>
+                <div class="cap-actions">
+                  <button type="button" class="btn btn--primary" id="rec-save">Save here</button>
+                  <span class="cap-saved" id="rec-saved" aria-live="polite"></span>
+                </div>
+              </div>
+              <details class="cap-help">
+                <summary>What happens to my files?</summary>
+                <ul>
+                  <li>The app makes one folder on the drive: <b>BOT-MMORPG-AI-recordings</b>. It never touches your other files.</li>
+                  <li>Old recordings stay where they are. Nothing is moved or deleted.</li>
+                  <li>Drive not plugged in? New recordings go to this PC, and the app tells you.</li>
+                  <li>To train with a recording on the drive, plug the drive in first.</li>
+                  <li>It works for the <b>Teach</b> tab and for <b>Premium AutoTeach</b>. One AI trains on recordings from one place.</li>
+                </ul>
+              </details>
+            </section>
+
+            <!-- GAME KNOWLEDGE (optional, WebClone) =================== -->
+            <section class="settings-section" data-settings-pane="knowledge" aria-labelledby="kn-title">
+              <h3 id="kn-title">Game knowledge</h3>
+              <p class="cap-intro">Save your game's wiki on this PC. Then ask it anything, even without internet.</p>
+              <div class="cap-card">
+                <label class="form-label" for="kn-game">Your game</label>
+                <div class="cap-row">
+                  <input class="form-input" id="kn-game" type="text" maxlength="120" placeholder="Genshin Impact" autocomplete="off">
+                  <button type="button" class="btn btn--primary" id="kn-build">⬇ Save this wiki</button>
+                  <button type="button" class="btn btn-secondary" id="kn-stop" hidden>■ Stop</button>
+                </div>
+                <div class="cap-status" role="status" aria-live="polite">
+                  <span class="cap-chip" id="kn-chip" data-state="idle">Empty</span>
+                  <span id="kn-text">No wiki saved yet.</span>
+                </div>
+              </div>
+              <div class="cap-card" id="kn-ask-card" hidden>
+                <label class="form-label" for="kn-wiki">Ask the wiki</label>
+                <div class="cap-row"><select class="form-select" id="kn-wiki"></select>
+                  <button type="button" class="btn btn-secondary" id="kn-ideas" title="Six things every first bot needs to know">💡 Help me plan my AI</button></div>
+                <form class="cap-row" id="kn-ask">
+                  <input class="form-input" id="kn-question" type="text" maxlength="200" placeholder="Where do Windwheel Asters grow?" aria-label="Your question" autocomplete="off">
+                  <button type="submit" class="btn btn--primary">Ask</button>
+                </form>
+                <div id="kn-found" aria-live="polite"></div>
+                <p class="cap-hint" id="kn-licence"></p>
+              </div>
+              <details class="cap-help">
+                <summary>What happens on my PC?</summary>
+                <ul>
+                  <li>A big wiki can take minutes and a few hundred MB. Some wikis only allow about one page a second.</li>
+                  <li>The answers are the wiki's own words. No AI makes them up, and your questions stay on this PC.</li>
+                  <li>People wrote these pages. Name the wiki when you share something from it, and check its licence before you sell anything.</li>
+                </ul>
+              </details>
             </section>
 
             <!-- CAPTURE CARD ========================================= -->
@@ -3197,8 +3309,11 @@
                   <span id="cap-status-text">Press Test to check the picture (about 2 seconds).</span>
                 </div>
                 <ul class="cap-tips" id="cap-tips"></ul>
+                <img class="cap-preview" id="cap-preview" alt="Picture from your capture card" hidden>
+                <p class="cap-shot-note" id="cap-shot-note"></p>
                 <div class="cap-actions">
                   <button type="button" class="btn btn-secondary" id="cap-test">Test</button>
+                  <button type="button" class="btn btn-secondary" id="cap-shot">📸 Take a picture</button>
                   <button type="button" class="btn btn--primary" id="cap-save">Use this source</button>
                   <span class="cap-saved" id="cap-saved" aria-live="polite"></span>
                 </div>
@@ -3209,9 +3324,42 @@
                 <ol>
                   <li>Console <b>HDMI OUT</b> → card <b>HDMI IN</b>. Card <b>HDMI OUT</b> → your TV.</li>
                   <li>Card <b>USB</b> → a USB 3 port on this PC.</li>
-                  <li>PS5: turn off HDCP (Settings → System → HDMI → Enable HDCP).</li>
+                  <li>PS5: first turn off HDCP (Settings → System → HDMI → Enable HDCP). See "Black picture?" below.</li>
                   <li>Close Elgato 4K Capture Utility, OBS or GamePilot if they are using the card.</li>
                 </ol>
+                <p>📖 <a href="https://github.com/ruslanmv/BOT-MMORPG-AI/blob/ultimate/docs/console-setup-guide.md" target="_blank" rel="noreferrer">All the steps, one by one</a> (capture card and PS Remote Play)</p>
+              </details>
+              <details class="cap-help" id="cap-help-hdcp">
+                <summary>🖤 Black picture? (HDCP)</summary>
+                <p><b>What is HDCP?</b> A copy protection for films inside HDMI. An Elgato card can't show a protected picture, so for games it must be off.</p>
+                <p><b>PS5</b></p>
+                <ol>
+                  <li>Plug the PS5 straight into your TV, without the card.</li>
+                  <li>On the PS5: <b>Settings → System → HDMI → Enable HDCP → off</b>.</li>
+                  <li>Connect the card again and press <b>Test</b>.</li>
+                </ol>
+                <p><b>Switch and Switch 2</b></p>
+                <ul>
+                  <li>HDCP is already off for games. Put the Switch in its dock.</li>
+                  <li>Did you just use Netflix or a similar app? Close it and restart the console.</li>
+                </ul>
+                <p>Elgato's help: <a href="https://help.elgato.com/hc/en-us/articles/360040482032-HDCP-and-Elgato-Capture-devices#h_01M6SCB96SMW4AN8H51JYF2TFW" target="_blank" rel="noreferrer">PS5</a> ·
+                  <a href="https://help.elgato.com/hc/en-us/articles/360040482032-HDCP-and-Elgato-Capture-devices#h_01G2MFT16M4G601J97BFRWP8AC" target="_blank" rel="noreferrer">Switch</a> ·
+                  <a href="https://help.elgato.com/hc/en-us/articles/360040482032-HDCP-and-Elgato-Capture-devices" target="_blank" rel="noreferrer">all devices</a> ·
+                  <a href="https://github.com/ruslanmv/BOT-MMORPG-AI/blob/ultimate/docs/capture-card-troubleshooting.md" target="_blank" rel="noreferrer">Still black?</a></p>
+              </details>
+              <details class="cap-help" id="cap-help-gamepad">
+                <summary>🎮 And my PS5 gamepad?</summary>
+                <p>A capture card shows picture and sound, not your buttons. We are looking at two official ways.
+                  <b>Neither is ready yet.</b></p>
+                <ul>
+                  <li><b>👀 Learn from you:</b> play with <a href="https://www.playstation.com/en-us/remote-play/" target="_blank" rel="noreferrer">PS Remote Play</a>
+                    on this PC, with your DualSense plugged into the PC. The AI should then see your buttons and the picture together.
+                    <a href="https://www.playstation.com/en-us/support/games/playstation-remote-play-on-pc-and-mac/" target="_blank" rel="noreferrer">Sony's help page</a></li>
+                  <li><b>✋ Press buttons:</b> Sony's <a href="https://www.playstation.com/en-us/support/hardware/access-expansion/" target="_blank" rel="noreferrer">Access controller</a>
+                    has four ports for outside switches. With a small extra board, the AI could press buttons one day. Please don't buy it for this yet.</li>
+                </ul>
+                <p><a href="https://github.com/ruslanmv/BOT-MMORPG-AI/blob/ultimate/docs/ps5-gamepad.md" target="_blank" rel="noreferrer">Read more</a></p>
               </details>
             </section>
 
@@ -3409,6 +3557,8 @@
       // doesn't have to click anything to see status.
       if (tabId === 'runtime')      populateRuntimeTab();
       if (tabId === 'capture' && window.captureSettings) window.captureSettings.open();
+      if (tabId === 'recordings' && window.recordingsSettings) window.recordingsSettings.open();
+      if (tabId === 'knowledge' && window.gameKnowledge) window.gameKnowledge.open();
       if (tabId === 'ai-teacher' && window.teacherSettings) window.teacherSettings.open();
       if (tabId === 'system-tools') ensureDiagnosisIdle();
     }
@@ -3824,11 +3974,14 @@
   <link rel="stylesheet" href="./styles/premium.css">
   <script src="./js/premium.js"></script>
   <script src="./js/capture-settings.js"></script>
+  <script src="./js/recordings-settings.js"></script>
+  <script src="./js/knowledge.js"></script>
   <script src="./js/labeling.js"></script>
   <script src="./js/store.js"></script>
   <script src="./js/store-meta.js"></script>
   <script src="./js/modelstore.js"></script>
   <script src="./js/teachplay.js"></script>
+  <script src="./js/missionreader.js"></script>
   <script src="./js/teacher-settings.js"></script>
   <!-- IMPORTANT: load main.js LAST. -->
   <script src="./main.js"></script>

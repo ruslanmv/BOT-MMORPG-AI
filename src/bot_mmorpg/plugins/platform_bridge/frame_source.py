@@ -252,15 +252,22 @@ class SimulatorFrameSource(FrameSource):
 
 def _default_opener(index: int):
     """On Windows, DirectShow first: its device numbers match the names listed
-    in Settings (pygrabber). Media Foundation as the fallback. OpenCV's default
-    backend elsewhere."""
+    in Settings (pygrabber). Media Foundation numbers devices in another order,
+    so it is only the fallback when that cannot open the wrong one (a webcam
+    instead of the card). OpenCV's default backend elsewhere."""
     import cv2
+
+    from .capture_devices import capture_card_rank, device_names
 
     if sys.platform != "win32":
         return cv2.VideoCapture(index)
-    for backend in (cv2.CAP_DSHOW, cv2.CAP_MSMF):
+    known = device_names()
+    for backend in (cv2.CAP_DSHOW, cv2.CAP_MSMF)[: 1 if len(known) > 1 else 2]:
         cap = cv2.VideoCapture(index, backend)
         if cap is not None and cap.isOpened():
+            if not known or (index < len(known) and capture_card_rank(known[index]) > 0):  # fmt: skip
+                cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1920)  # OpenCV asks for 640x480
+                cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 1080)
             return cap
         if cap is not None:
             cap.release()

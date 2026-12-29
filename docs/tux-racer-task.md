@@ -1,0 +1,47 @@
+# Extreme Tux Racer: a penguin that learns to slide (rule written 2026-12-27, before any training)
+
+[Extreme Tux Racer](https://sourceforge.net/projects/extremetuxracer/) is a free, open-source downhill race (GPL-2+). Tux slides down a
+snowy mountain, dodges trees and collects fish. Everything runs offline on our own computer with real key presses; the game is not changed.
+
+**What the AI gets:** the game picture only. No position, no course file, no game memory.
+**What it may press:** left, right, forward (paddle), brake.
+
+**Change on 2026-12-27, during practice, before any choosing or final race:** every player, *straight* included, also gets the game's own
+"put me back" key (R). On some courses the penguin falls off the track and slides through empty white forever; a human presses R there. The
+same simple check presses it for all players: the picture stands still, or the speed gauge stays near zero, for 3 seconds. The rule for
+passing is unchanged.
+
+## Courses (they never mix)
+| Use | Courses |
+|---|---|
+| Practice | bunny_hill, twisty_slope, bumpy_ride, this_means_something, holygrail, chinese_wall, downhill_fear, explore_mountains, hippo_run |
+| Choosing between versions | secret_valleys, frozen_lakes, wild_mountains |
+| **Final, once** | **frozen_river, path_of_daggers, milos_castle, challenge_one, quiet_river, in_search_of_vodka** |
+
+Nobody looks at pictures of the final courses before the final.
+
+## The rule for the final test
+Every player runs each of the 6 courses 4 times (24 runs), 5 minutes at most per run. Fish and time come from the game's own numbers.
+
+Compared with: **straight** (only holds forward) and **hand-written** (steers to the nearest fish it sees and around trees, our own rule
+without learning).
+
+**PASS only if the learned player**
+1. reaches the finish in at least 20 of 24 runs,
+2. collects more fish than *straight* on at least 5 of the 6 courses,
+3. collects more fish in total than *hand-written*,
+4. needs at most 25 % more time than *straight* on average (runs that both finish).
+
+Freeze first (checksum written here), one run, no repeats. Four runs on one course are much alike, so results are shown per course.
+
+## Running it here
+- Without a sound card the game writes sound errors without end (660 MB in a minute, the disk was full). Always start it with
+  `ALSOFT_DRIVERS=null` and throw its messages away.
+- 640x360 with software drawing runs well on the processor.
+
+## Where we stopped (2026-12-27, paused by the owner; no result yet)
+- Practice `p2` ended after 4 of 10 rounds. Its numbers are below; `learn.py --out .dev-data/tuxracer/p2` goes on from there.
+- The comparison on the practice courses (`compare.py`, 3 minutes a race) was stopped part-way, so nothing can be said about it.
+- Still weak: Holy Grail (caught between cliffs) and the long courses, where the penguin often needs the "put me back" key.
+- Nothing was chosen, frozen or tested. The final courses are untouched.
+- Numbers after round 4: `{"gain": 1.15, "lead": 0.4249, "dead": 0.0567, "near": 0.5564, "tree": 1.0598, "careful": 0.3708, "home": 0.1087}`
