@@ -2,7 +2,7 @@
 
 2026-12-28, live: among rocks they called 48 and 64 % of all ways closed (in their test 10 % were), she turned back and forth and climbed
 21 times instead of 6. How much is called closed does not show a mistake: in rocky land it is often true (tried twice, checks/WAY_EYES_PAIRS.md).
-But **where she has walked is free**. So her own trail examines the eyes, all the time and without a detour:
+But **where she has walked is free**. So her own trail examines the eyes, all the time and without a detour (not passed in practice: off, it only counts):
 - a way along her trail is never closed, whatever they say;
 - when they call more than ``WRONG`` of the last ``LAST`` such ways closed, nothing they say counts until they are right about her trail again.
 """

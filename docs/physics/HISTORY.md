@@ -19,3 +19,4 @@ Made by `python docs/physics/log.py build` from the files in `entries/`. Do not 
 | 2026-12-29 | ❌ did not help | [Eyes that say metres do not learn from fewer pictures (Luanti, 48 exam worlds)](entries/2026-12-29-core-metres-or-closed-result.md) |
 | 2026-12-29 | ✅ helped | [Using how sure the eyes are, not just yes or no: 111 instead of 57 of 160 arrive](entries/2026-12-29-core-how-sure-are-the-eyes.md) |
 | 2026-12-29 | ❌ did not help | [New floor eyes see walls well (0.95), but the wall eyes we already have see them better (0.97)](entries/2026-12-29-core-floor-eyes.md) |
+| 2026-12-29 | ❌ did not help | [Where she walked is free, so her trail catches eyes that are wrong; good idea, not yet good enough](entries/2026-12-29-core-eyes-guard.md) |

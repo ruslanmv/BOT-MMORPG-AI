@@ -2947,7 +2947,7 @@ def _explore_extras(a: dict[str, Any]) -> list[str]:
                 "default": False,
                 "description": "ask .dev-data/outdoor_obstacles/way_eyes.pt whether the way ahead is closed; only watches "
                 "until its picture test and its check on real walks (outdoor_obstacles/walked.py) have passed for these weights; "
-                "even then its answers do not count where it calls too much closed (eyes_guard.py)",
+                "then it steers, as advice",
             },
             "healer_slot": {
                 "type": "integer",

@@ -51,3 +51,21 @@ Practice, lands 1901-1924: the first two ideas failed, both judged by how much i
 | only when besides nothing new for 6, 10, 15 s | 0.60, 0.60, 0.37 / 16.3-16.4 | 1.11, 1.05, 0.97 / 12.7-13.5 |
 
 In rocky land much closed is often true. Third idea, another kind: **where she has walked is free**, so her own trail examines the eyes (`eyes_guard.py`). The rule and the test lands stay the same.
+
+| third idea, on the same lands | good eyes | bad eyes |
+|---|---|---|
+| **her trail examines them** | **0.29** / 16.3 | 0.94 / 13.5 |
+| the same, deciding sooner | 0.57 / 17.3 | 1.39 / 13.8 |
+| the same, shorter pieces of trail | 0.57 / 17.3 | 1.50 / 13.5 |
+
+**Result: the final test was not started, practice says no (2026-12-29).** The trail guard keeps 92 % of what good eyes save, but with bad eyes she finds 87 % of the new squares, not 95 %. The guard stays off
+(`--eyes-guard`); it only counts. Lands 1941-2000 were not played.
+
+**How bad are the real eyes?** The 21 recorded walks, not steered by them: 15 % of all ways called closed (48 and 64 % on the bad day), and 20 of 196 ways she had walked before (10 %). That is near the good eyes here, but one
+who follows the eyes comes to other places, so only the game can say.
+
+## Live pairs, second time (written 2026-12-29, before any run)
+Since the lost pair the explorer asks at every look and remembers (#483); that has not been tried live. The owner allowed the eyes to steer, beginning with one short run while they are at the PC.
+1. Offline on the PC: `outdoor_obstacles/walked.py` writes `walked.json` for the weights in use. No pass, no steering.
+2. One run of 60 seconds with the owner at the PC. Then the 6 pairs and the rule at the top of this page, unchanged. Rename the old `.dev-data/way_eyes_pairs` first.
+3. **Stop at once and back to watching** when a run calls more than 35 % of the ways closed (`closed_share`) and climbs more than its partner, or when two pairs are lost.

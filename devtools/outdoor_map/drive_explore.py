@@ -363,7 +363,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     eyes = getattr(a, "way_eyes", None)  # "is this way closed?", from the picture
     trust_eyes = bool(eyes) and eyes.checked
     opinions = {"asked": 0, "closed": 0, "used": 0}
-    heed = eyes_guard.Guard() if getattr(a, "eyes_guard", True) else None  # among rocks their answer does not count
+    heed = eyes_guard.Guard() if eyes else None  # her own trail examines the eyes
+    obey = getattr(a, "eyes_guard", False)  # off: it only counts, its practice test was not passed (checks/WAY_EYES_PAIRS.md)
     finds = pr.Finds(own.with_name(own.name + ".finds.jsonl"))
     icon = cm.load(ICONS) if getattr(a, "chest_marker", False) else None
     marker = cm.Follow(icon, own.with_name(own.name + ".markers.jsonl")) if icon is not None else None  # fmt: skip
@@ -815,7 +816,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
             said = eyes.advice(full) if eyes and trust_eyes and way is not None else None
             if heed:
                 heed.walked(pos)
-                said = heed.hear(said, pos, cam_now(read, compass))
+                checked = heed.hear(said, pos, cam_now(read, compass))
+                said = checked if obey else said
             for s_, v in said['ways'].items() if said else ():
                 seen_ways.append((pos.copy(), (cam_now(read, compass) + s_) % 360, bool(v['says_closed'])))
             warned = bool(said) and any(v['says_closed'] and abs((cam_now(read, compass) + s_ - way + 180) % 360 - 180) <= 23 for s_, v in said['ways'].items())
@@ -1036,7 +1038,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 if says is not None:
                     opinions["asked"] += 1
                     opinions["closed"] += sum(bool(v["says_closed"]) for v in says["ways"].values())
-                    if heed and trust_eyes:  # her own trail is free, whatever they say
+                    if heed and trust_eyes and obey:  # her own trail is free, whatever they say
                         says = heed.hear(says, pos, cam, learn=False) or {"ways": {}}
                     # it judges the way the camera looks and 45 degrees to either side, nothing behind
                     doubt = [
@@ -1047,7 +1049,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     if not trust_eyes:
                         doubt = []
                     opinions["used"] += len(doubt)
-                doubt = sorted(set(doubt) | {w for w in ex.WAYS if remembered(seen_ways, pos, w)}) if trust_eyes and not (heed and heed.quiet) else doubt
+                doubt = sorted(set(doubt) | {w for w in ex.WAYS if remembered(seen_ways, pos, w)}) if trust_eyes and not (obey and heed.quiet) else doubt
                 hint = None
                 if (
                     early_roads
@@ -1225,9 +1227,9 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     if eyes:
         s["way_eyes"] = opinions | {
             "only_watching": not trust_eyes,
-            "stopped_listening": heed.times if heed else None,
-            "did_not_count": heed.muted if heed else None,
-            "walked_ways_called_closed": heed.caught if heed else None,
+            "guard_on": obey,
+            "guard_would_stop": heed.times,
+            "walked_ways_called_closed": heed.caught,
             "closed_share": round(
                 opinions["closed"] / max(1, 3 * opinions["asked"]), 2
             ),  # of the 3 ways in each picture  # fmt: skip
@@ -1339,6 +1341,7 @@ def main(argv=None) -> int:
         metavar="WEIGHTS",
         help="ask a network whether the way ahead is closed; only watches until its test on this game's pictures has passed",
     )
+    ap.add_argument("--eyes-guard", action="store_true", help="the way eyes lose their say while they call walked ground closed; practice only, not passed")  # fmt: skip
     ap.add_argument(
         "--chests",
         action="store_true",
