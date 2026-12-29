@@ -61,3 +61,7 @@ validation rounds.
 | teacher v6 (reference) | 20-0-0 (87:3) | 14-3-3 (41:12) | 9-6-5 (21:16) |
 
 PPO try 1 made it worse on hard (-16 against -4): not kept. The copy is close to v6 on easy and medium, weaker on hard.
+| 2 DAgger round 4 | + 40 matches medium and hard (seeds 660-679) | — | check on seeds 800-819 below |
+
+**Check on training seeds 800-819 (medium / hard):** DAgger round 3: 17-1-2 (46:13) / 6-7-7 (23:25), total +31.
+DAgger round 4: 11-7-2 (33:15) / 7-8-5 (29:27), total +20. Round 4 is not better: copying v6 has levelled off.
