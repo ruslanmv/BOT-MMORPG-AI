@@ -16,6 +16,8 @@ const { chromium } = require('playwright'); const path = require('path'); const 
     const r = await fetch(sidecar + p, { method, headers: { 'x-auth-token': token, 'content-type': 'application/json' }, body: method === 'GET' || method === 'DELETE' ? undefined : JSON.stringify(payload || {}) });
     return { ok: r.ok, body: await r.text() };
   });
+  // the game chosen on the Dashboard: a free one, no commercial game may be in a public video
+  await page.addInitScript(id => { localStorage.setItem('selected_game_preset', id); }, game.toLowerCase().replace(/[^a-z0-9]+/g, '_'));
   await page.addInitScript(() => { window.__TAURI__ = { invoke: async (cmd, a) => { if (cmd !== 'premium_api') throw new Error('not mocked: ' + cmd); const r = await window.__bridge(a.method, a.path, a.payload); if (!r.ok) throw new Error(r.body); return JSON.parse(r.body); }, event: { listen: async () => () => {} }, shell: { open: async () => {} } }; });
   await page.goto(url); await page.waitForTimeout(1500);
   // the start-up chip goes away by itself in the real app; a mouse pointer the film can see (the test mouse has none)
