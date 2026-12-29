@@ -31,7 +31,7 @@ Made up: how mountains are drawn (dark, shaded, with lines), that "today" is lik
 ## Next, on the PC, offline
 One picture of the big map (the atlas), one saved map with at least 200 places and 20 walls, four or more pairs for the fit. Then draw `read()` over the map and look: are the mountains dark and the meadows light? Only then anything else.
 
-## The test: passed (2026-12-28, lands 1001-1200, once, [numbers](../../docs/map-goal-results/test-1.json))
+## The test: passed (2026-12-28, lands 1001-1200, once, [numbers](../../docs/LOGS.md))
 | Ten minutes | today | straight, map not read | **goal from the map** |
 |---|---|---|---|
 | stuck | 111 s | 156 s | **41 s** (at most 67 allowed) |
