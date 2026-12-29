@@ -104,6 +104,24 @@ arrivals when she obeys yes or no, 15 when she adds up the certainty and is care
 In 62 worlds only the new version arrived, in 8 only the old one: not luck. **Limits:** made-up worlds, more holes than Luanti, and the
 certainty of the eyes is drawn from a clean bell curve. Real eyes can be sure and wrong. The practice places in the game decide.
 
+## Physics as structure (idea of 2026-12-29, rule written before the experiment)
+**The idea:** learn only what physics does not say already. The picture gives a few quantities (how far, how deep), fixed rules do the rest.
+
+**Already in the walker:** her walking speed, the marker's direction and metres, turning. None of that is learned. The eyes are the part that is.
+
+**What today adds in its favour:** "closed within 4 m" does not say *where*. That was one half of the bug above. A distance says it.
+
+**What must be kept in mind:** the picture still has to be read, and that is the hard part, so few numbers in the state do not by themselves mean
+few pictures. Game physics is not real physics: gliding, climbing, sprinting and fall damage differ, so constants are *measured per game*.
+Mirrored pictures help, but are not worth as much as new ones. In Luanti she walks at one speed, so time to contact is distance / 4 m/s,
+the same information; its advantage would show between games.
+
+**Experiment** (`outdoor_obstacles/physics_eyes.py`): the same pictures, network and 500 steps, two seeds. One is asked "closed?", the other "closed within
+1, 2, 3, 4.5 m?". Training on 4, 8, 16 and 32 worlds (from 21161). Exam once, 48 worlds (21001-21048) that neither saw: "is this way closed?".
+**Passed:** with 8 worlds, asking for metres gives at least 0.01 AUC more, above zero in at least 95 % of 500 draws of whole worlds.
+Also written down: is it with half the worlds as good as the other with all? **Not passed:** then the distance may still help the map,
+but it does not make learning cheaper, and we say so.
+
 ## Where the mathematics gives no promise
 Other thinking players (`w` works against her), rules she does not know, goals she cannot recognise in the picture, and a new game without any
 practice. There we can only measure.
