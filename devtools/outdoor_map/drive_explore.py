@@ -76,6 +76,7 @@ RETHINK_S = (
 )
 DRIVE_S = 1.2  # the helper lets go if not renewed within this time
 HEALTH_FLOOR = ex.HEALTH_FLOOR
+STAND_ROUNDS = 3  # --stand: so many times in a row she turns to fight again before the run ends
 
 
 def away(target, pos) -> float:
@@ -132,8 +133,11 @@ def remembered(seen, pos, way) -> bool:
 
 def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict:
     t_start = clock()
+    stand = bool(getattr(a, "stand", False) and getattr(a, "defend", 0))
+    # with a healer she goes on below 30 % and is healed; without one she stops there as before
+    floor = leave.STAND.weak if stand and getattr(a, "healer", None) else HEALTH_FLOOR
     full, hp0 = ex.first_health_frame(stream, cal, stream.latest())
-    if hp0 is None or hp0 < HEALTH_FLOOR:
+    if hp0 is None or hp0 < floor:
         send("drive", keys=[], seconds=0.1)
         return {"stopped": ex.recovery_stop(hp0, hp0)}
     ref = ex.Hud.corner(full)
@@ -225,7 +229,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
 
     def went_down(before, hp) -> str:
         """Hit: get away from there first (owner, 2026-12-27), then end the run."""
-        low = f"health is low ({hp}), " if hp < HEALTH_FLOOR else ""
+        low = f"health is low ({hp}), " if hp < floor else ""
         return f"{low}health went down ({before} -> {hp}): an enemy?" + walk_away()
 
     def remember_danger() -> None:
@@ -242,7 +246,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
         r = leave.on_map(ex, rg, stream, cal, send, clock, sleep, loc, cov, visited, walls, compass, hud.score,
                          defend=defend, mine=getattr(a, "level", 0) or 0, reader=reader, book=book, view=view,
                          focus=getattr(a, "focus", False),
-                         **({"hurry": leave.JUMP_HURRY_S, "low": leave.JUMP_LOW} if getattr(a, "teleport", False) else {}))  # fmt: skip
+                         **({"rule": leave.STAND, "healer": getattr(a, "healer", None) or 0} if stand else {}),
+                         **({"hurry": leave.JUMP_HURRY_S, "low": floor if stand else leave.JUMP_LOW} if getattr(a, "teleport", False) else {}))  # fmt: skip
         left_alone.append(r)
         with log.open("a") as f:
             f.write(json.dumps({"t": round(clock() - t_start, 1), "walked_away": r}) + "\n")  # fmt: skip
@@ -263,6 +268,20 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
             with log.open("a") as f:
                 f.write(json.dumps({"t": round(clock() - t_start, 1), "teleport": jump, "fled": True}) + "\n")  # fmt: skip
             said += f"; teleported away (area {jump['area']})" if jump["ok"] else f"; teleport failed: {jump['why']}"  # fmt: skip
+        return said
+
+    def fought_on(before, hp) -> str:
+        """--stand: answer every attack, and explore on when it is over. Never ends the run in the middle of a fight while there is
+        health to go on with. Returns why the run ends, or nothing."""
+        nonlocal stood
+        for _ in range(STAND_ROUNDS):
+            said, stood = went_down(before, hp), stood + 1
+            r = left_alone[-1]
+            before, hp = hp, ex.health(stream.latest(), cal)
+            if r["away"]:
+                return "" if hp is not None and hp >= floor else said
+            if hp is None or hp < floor or r.get("jump") or any(k in r["why"] for k in ("gone", "refused", "fallen")):
+                return said
         return said
 
     def jump_from_rocks(now, hp, last_way_out=False) -> str:
@@ -294,7 +313,9 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                       healer=getattr(a, "healer", None), memory=a.out.parent / "fight_costs.json",
                       reader=getattr(a, "reader", None), mine=getattr(a, "level", 0) or 0, t0=t_start,
                       **getattr(a, "mode_says", {}))  # fmt: skip
-    avoided, sure_at = -1e9, 0.0
+    avoided, sure_at, stood = -1e9, 0.0, 0
+    if stand:
+        guard.limits.stop_health = floor  # so low the healer may still come in, once it is calm
     prompts, last_prompt, last_picture, last_new = 0, -1e9, -1e9, 0.0
     folder = (
         Path(a.calibration).parent / "prompt_kinds"
@@ -367,7 +388,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
             # Release on the first unsafe frame. Only a second consecutive
             # low reading confirms low health. Unknown breaks that sequence
             # but cannot extend the wait indefinitely by alternating with low.
-            low = hp is not None and hp < HEALTH_FLOOR
+            low = hp is not None and hp < floor
             if hp is None or low:
                 if (
                     low_pictures < 20
@@ -386,7 +407,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     way = keys = anchor = None
                     bad = ""
                     walk.reset()
-                if low and previous_low:
+                if low and previous_low:  # with --stand and a healer this means below 10 %: get away
                     # just hit: get away from there; low for another reason: only stop
                     why_stop = (
                         went_down(hp0, hp)
@@ -506,6 +527,16 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 walk.reset()
                 continue
             if guard.fighting:
+                if stand and mode == sv.ESCAPE:  # the owner's rule: fight back, do not run
+                    if why_stop := fought_on(hp0, hp):
+                        break
+                    guard.fresh()
+                    view.forget()
+                    hp0, pos = ex.health(stream.latest(), cal) or hp, visited[-1].copy()
+                    way = keys = anchor = None
+                    bad, why_stop = "", "time is up"
+                    walk.reset()
+                    continue
                 if mode in (sv.LOOK, sv.FIGHT, sv.ESCAPE, sv.STOP):
                     if tries:
                         tries.drop()
@@ -550,6 +581,16 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 sleep(LOOK_S)
                 continue
             bad = trouble
+            if trouble == "health" and stand:
+                if why_stop := fought_on(hp0, hp):
+                    break
+                guard.fresh()
+                view.forget()
+                hp0, pos = ex.health(stream.latest(), cal) or hp, visited[-1].copy()
+                way = keys = anchor = None
+                bad, why_stop, recent = "", "time is up", []
+                walk.reset()
+                continue
             if trouble == "health":
                 why_stop = went_down(hp0, hp)
                 break
@@ -1124,6 +1165,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
         "looks_sideways": round(sideways / max(1, len(ms)), 2),
         "non_w_share": round(non_w / max(1, len(ms)), 3),
     }
+    if stood:
+        s["stood"] = stood
     if left_alone:
         s["walked_away"] = left_alone
     if eyes:
@@ -1306,6 +1349,12 @@ def main(argv=None) -> int:
         help="team slot of the fighter: when hit, fight if the chance is good, else run; if running fails, fight back",
     )
     ap.add_argument(
+        "--stand",
+        action="store_true",
+        help="with --defend: fight back every time, heal at 40 %% in the middle of it (--healer), run only below 10 %%; then explore on "
+        "(the owner's rule, 2026-12-29)",
+    )
+    ap.add_argument(
         "--focus",
         action="store_true",
         help="with --defend: one enemy at a time, the weakest first; back away when hit",
@@ -1337,6 +1386,8 @@ def main(argv=None) -> int:
     a.mode_says = modes.apply(a, a.mode)
     if bool(a.defend) != bool(a.level) or (a.level and not 1 <= a.level <= 100):
         ap.error("--defend SLOT and --level N (1 to 100) belong together")
+    if a.stand and (not a.defend or a.healer == a.defend):
+        ap.error("--stand needs --defend SLOT, and --healer must be somebody else")
     cal = calibrate.Calibration.load(a.calibration)
     cal.need_confirmed()  # only the owner confirms: calibrate.py confirm <json>
     a.out.mkdir(parents=True, exist_ok=True)
