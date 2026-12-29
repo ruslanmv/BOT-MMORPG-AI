@@ -27,4 +27,4 @@ A pilot on seeds 601, 621-623 and 700 only checked the script; it does not count
 | 3 | Better: 70:0 goals against 18:3 without planning (8 of 8 seeds, p = 0.004); knowing the dice 117:0 |
 | 4 | Yes: law + rest with 50 examples 4.1 m off, learning everything with 3,000 4.8 m, so more than 15 times the examples would be needed to match `rest` with 200 |
 
-Only summaries are kept here. The rows of question 2 can be made again with `football_lab.py nudge --level easy --seeds 641-656`.
+Only this summary is kept here. All raw rows are in the private dataset `ruslanmv/bot-mmorpg-ai-backups`, folder `repo-archive/docs/autonomy-math-results/`.

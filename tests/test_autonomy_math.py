@@ -1,7 +1,6 @@
-"""The small statistics behind docs/autonomy-math.md, and that its football numbers match the saved results."""
+"""The small statistics behind docs/autonomy-math.md."""
 
 import importlib.util
-import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,13 +19,3 @@ def test_what_a_test_proves():
 def test_sign_flip():
     assert rr.sign_flip([1, 1, 1]) == 1 / 8
     assert rr.sign_flip([1, -1]) > 0.5
-
-
-def test_document_says_what_was_measured():
-    folder = ROOT / "docs/autonomy-math-results"
-    rows = [json.loads(x) for x in (folder / "plan.jsonl").read_text().splitlines()]
-    text = (ROOT / "docs/autonomy-math.md").read_text(encoding="utf-8")
-    for mode in ("base", "fair", "oracle"):
-        m = [r for r in rows if r["mode"] == mode]
-        assert len({r["seed"] for r in m}) == len(m) == 8
-        assert f"{sum(r['ours'] for r in m)} : {sum(r['theirs'] for r in m)}" in text

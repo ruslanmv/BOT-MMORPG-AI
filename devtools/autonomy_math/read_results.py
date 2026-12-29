@@ -1,4 +1,4 @@
-"""Print the answers to the questions in docs/autonomy-math-results/README.md.   python read_results.py docs/autonomy-math-results"""
+"""Print the answers to the questions in docs/autonomy-math-results/README.md.   python read_results.py FOLDER (raw rows: Hugging Face, see the README there)"""
 
 import json
 import math

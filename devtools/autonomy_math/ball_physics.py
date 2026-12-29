@@ -1,6 +1,6 @@
 """Does built-in physics need less data? Question 4 of docs/autonomy-math-results/README.md.
 
-    python ball_physics.py TRACES --out docs/autonomy-math-results/ball.json
+    python ball_physics.py TRACES --out .dev-data/ball.json
 TRACES holds one jsonl per match (ai-video-studio tools/football_record.py trace, seeds 701-712). Needs torch.
 """
 
