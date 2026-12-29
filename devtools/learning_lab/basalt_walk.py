@@ -39,7 +39,7 @@ def ticks(f: Path) -> list:
     return out
 
 
-def one(video: Path, acts: list) -> list:
+def one(video: Path, acts: list, every: int = EVERY) -> list:
     """(picture, at, W, jump, turn in mouse counts) for the usable ticks."""
     dx = np.array(
         [((a or {}).get("mouse") or {}).get("dx", 0.0) or 0.0 for a in acts], float
@@ -51,7 +51,7 @@ def one(video: Path, acts: list) -> list:
         if not ok or i >= len(acts):
             break
         a = acts[i]
-        if i % EVERY == 0 and a and not a.get("isGuiOpen") and i + AHEAD < len(acts):
+        if i % every == 0 and a and not a.get("isGuiOpen") and i + AHEAD < len(acts):
             ok, im = v.retrieve()
             if ok:
                 keys = set((a.get("keyboard") or {}).get("keys") or [])
@@ -60,7 +60,7 @@ def one(video: Path, acts: list) -> list:
                     (160, 90),
                     interpolation=cv2.INTER_AREA,
                 )
-                keep.append((pic, i // EVERY, "key.keyboard.w" in keys, "key.keyboard.space" in keys, float(dx[i + 1 : i + 1 + AHEAD].sum())))  # fmt: skip
+                keep.append((pic, i // 2, "key.keyboard.w" in keys, "key.keyboard.space" in keys, float(dx[i + 1 : i + 1 + AHEAD].sum())))  # fmt: skip
         i += 1
     v.release()
     return keep
@@ -71,6 +71,12 @@ def main(argv=None) -> int:
     ap.add_argument("--data", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--epochs", type=int, default=8)
+    ap.add_argument(
+        "--every",
+        type=int,
+        default=EVERY,
+        help="one picture every so many ticks (2 = 10 a second, 4 = 5 a second)",
+    )
     a = ap.parse_args(argv)
     import gentle
     import picture_lesson as le
@@ -82,7 +88,7 @@ def main(argv=None) -> int:
     for mp4 in sorted(a.data.glob("*.mp4")):
         js = mp4.with_suffix(".jsonl")
         if js.exists():
-            keep = one(mp4, ticks(js))
+            keep = one(mp4, ticks(js), a.every)
             if len(keep) >= 50:
                 found.append((mp4.stem, keep))
                 print(
