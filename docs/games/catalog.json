@@ -453,7 +453,8 @@
       "badge": "✅ Recommended",
       "genre": "shooter",
       "title": "Xonotic",
-      "cover": "images/catalog/xonotic.jpg",
+      "cover": "images/catalog/xonotic-player.jpg",
+      "cover_small": "images/catalog/640/xonotic-player.webp",
       "card_line": "Says which of 5 arenas the match is in.",
       "score_line": "316/494 right in 5 new matches (64%)",
       "pitch": "A free, fast 3D arena shooter with bright sci-fi arenas. Bots fight, our camera follows them, and our AI says which arena it is.",
@@ -504,13 +505,13 @@
           "label": "🎬 Clean capture",
           "sub": "no overlay",
           "src": "presentation/autoteach-xonotic-arena.mp4",
-          "poster": "images/catalog/xonotic.jpg"
+          "poster": "images/catalog/xonotic-player.jpg"
         },
         {
           "kind": "evidence",
           "label": "🔬 Test clip",
           "sub": "the AI on new levels",
-          "poster": "images/catalog/xonotic.jpg",
+          "poster": "images/catalog/xonotic-player.jpg",
           "src": "autoteach-xonotic-arena.mp4"
         }
       ],
@@ -868,113 +869,134 @@
       "featured": 2
     },
     {
-      "id": "connectx-bot",
-      "repo": "ruslanmv/autoteach-connectx-bot",
+      "id": "luanti-wood",
+      "kind": "experiment",
+      "plays": true,
+      "repo": null,
+      "tutorial_folder": "autoteach-luanti-wood",
       "audience": "public",
-      "badge": "🎮 Runnable",
-      "genre": "puzzle",
-      "title": "ConnectX (the bot plays Connect Four)",
-      "cover": "images/catalog/connectx-bot.jpg",
-      "card_line": "A bot that plays Connect Four to win: it looks ahead and blocks every four in a row.",
-      "score_line": "won 99/100 new games vs Kaggle's negamax (100/100 vs random)",
-      "pitch": "Connect Four from Kaggle's free game engine. Our bot looks ahead as many moves as it can in under a second.",
+      "needs_review": false,
+      "listed": true,
+      "badge": "🧪 Experiment · passed",
+      "genre": "survival",
+      "title": "Tree chopper: the AI chops its first trees (Luanti)",
+      "cover": "images/catalog/luanti-wood.jpg",
+      "cover_small": "images/catalog/640/luanti-wood.webp",
+      "card_line": "The AI looks for a tree in a block world it never saw, walks to it and chops wood.",
+      "score_line": "passed: 4 or more logs in 18 of 20 new worlds (15 needed); walk and punch 1, random keys 0",
+      "pitch": "Luanti is a free block game, like Minecraft. Our AI starts in a new world with empty hands and 2 minutes on the clock. It looks around, walks to the nearest tree and punches out wood, like your own first minute.",
       "verdict": {
-        "headline": "99 / 100 games",
-        "detail": "won 99 of 100 new games against Kaggle's negamax bot, and 100 of 100 against random",
-        "note": "(a real final test on new games, run once; it is a hand-written bot, see the model card)"
+        "headline": "Passed: 18 / 20",
+        "detail": "4 or more logs in 18 of 20 new worlds, 17 logs per world on average; the rule, written before training, needed 15. Walk and punch: 1. Random keys: 0",
+        "note": "(a real final test on new worlds; results change a little from run to run, see the model page)"
       },
       "facts": [
         [
           "What the AI does",
-          "Plays Connect Four by itself: looks ahead (search), takes every win, blocks every four in a row."
+          "It finds tree trunks in the game picture, walks to the nearest one and punches out logs, with real keys and a real mouse."
         ],
         [
           "Honest test",
-          "100 new games vs negamax: 99 won. 100 vs random: 100 won. Rule: at least 80% and 95%."
+          "20 new worlds, 2 minutes each: 18 passed (15 needed). It got lost in a desert once and fell into a ravine once."
         ],
         [
           "What it is",
-          "A hand-written bot (rules and search), not a trained network."
+          "Half learned, half programmed: a small network sees the trees, a hand-written rule decides what to do next."
         ],
         [
-          "Runs on",
-          "Your PC, offline, next to the game (Python + kaggle-environments)."
+          "Can I try it?",
+          "Yes, on Linux from the command line (link below). ▶ Play in the app can't do it yet. It doesn't craft, build or fight."
         ],
         [
           "Game",
-          "Kaggle Environments · free · open source · Apache-2.0"
+          "Luanti · free · open source (LGPL-2.1) · Minetest Game media CC BY-SA 3.0"
         ]
       ],
       "tags": [
-        "Runnable",
-        "Bot",
-        "Puzzle",
+        "AI plays",
+        "Passed",
+        "Survival",
         "Free",
         "Open source",
         "Offline"
       ],
       "links": {
-        "ai": "https://huggingface.co/ruslanmv/autoteach-connectx-bot",
-        "game": "https://github.com/Kaggle/kaggle-environments"
+        "ai": null,
+        "game": "https://www.luanti.org/"
       },
       "requirements": [
         [
-          "App",
-          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
-          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+          "Game",
+          "Luanti from its official site.",
+          "https://www.luanti.org/"
+        ],
+        [
+          "The AI",
+          "free to download; Linux only for now, from the command line.",
+          "https://huggingface.co/ruslanmv/autoteach-luanti-wood"
         ]
       ],
       "media": [
         {
           "kind": "evidence",
-          "label": "🔬 Test clip",
-          "sub": "the AI on new levels",
-          "poster": "images/catalog/connectx-bot.jpg",
-          "src": "autoteach-connectx-bot.mp4"
-        },
-        {
-          "kind": "tutorial",
-          "label": "🎓 Tutorial",
-          "sub": "how it works"
+          "label": "🎓 The video",
+          "sub": "Can AI chop its first tree?",
+          "poster": "images/catalog/luanti-wood.jpg",
+          "src": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/autoteach-luanti-wood/tutorial-16x9.mp4",
+          "abs": true
         }
       ],
+      "screenshots": [],
       "tutorial": {
-        "title": "Can My AI Beat the Negamax Bot at ConnectX?",
-        "video": "tutorials/bot-connectx/tutorial-16x9.mp4",
-        "video_sha256": "7abcfd81f3cdcfabd74abf56479d29cd6cf13a1cabcb891f1ecdf5b2361d085e",
-        "duration": "1:22",
-        "thumbnail": "tutorials/bot-connectx/thumbnail.jpg",
-        "captions_vtt": "tutorials/bot-connectx/captions-en.vtt",
+        "title": "Can AI Chop Its First Tree?",
+        "video": "tutorials/autoteach-luanti-wood/tutorial-16x9.mp4",
+        "video_sha256": "d55567003000ee35f4c865a5205ae1c5390b350a1cc353b73fdc4641a62c1490",
+        "duration": "2:23",
+        "thumbnail": "tutorials/autoteach-luanti-wood/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-luanti-wood/captions-en.vtt",
         "chapters": [
           [
             0,
             "A real game"
           ],
           [
-            22,
+            15,
             "The challenge"
           ],
           [
-            38,
+            36,
+            "What the AI sees"
+          ],
+          [
+            53,
+            "The AI plays"
+          ],
+          [
+            71,
+            "A funny mistake"
+          ],
+          [
+            84,
+            "20 new worlds"
+          ],
+          [
+            101,
             "The final test"
           ],
           [
-            55,
-            "Back to the game"
+            118,
+            "Honest limits"
           ],
           [
-            66,
-            "Honest limits"
+            133,
+            "Try it free"
           ]
         ],
-        "short": "tutorials/bot-connectx/tutorial-9x16.mp4",
-        "short_duration": "1:22",
-        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
-        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; real final-test game(s) from the game's official replay viewer; our bot is Player 1, playing the game's built-in bots."
-      },
-      "listed": true,
-      "screenshots": [],
-      "cover_small": "images/catalog/640/connectx-bot.webp"
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our AI plays by itself: its seeing is learned, its plan is a hand-written rule. The big shots are HD re-runs of the frozen AI in the test worlds; the wall of 20 worlds and the misses are the original test."
+      }
     },
     {
       "id": "planet-wars-bot",
@@ -1431,6 +1453,115 @@
       "listed": true,
       "screenshots": [],
       "cover_small": "images/catalog/640/0ad-bot.webp"
+    },
+    {
+      "id": "connectx-bot",
+      "repo": "ruslanmv/autoteach-connectx-bot",
+      "audience": "public",
+      "badge": "🎮 Runnable",
+      "genre": "puzzle",
+      "title": "ConnectX (the bot plays Connect Four)",
+      "cover": "images/catalog/connectx-bot.jpg",
+      "card_line": "A bot that plays Connect Four to win: it looks ahead and blocks every four in a row.",
+      "score_line": "won 99/100 new games vs Kaggle's negamax (100/100 vs random)",
+      "pitch": "Connect Four from Kaggle's free game engine. Our bot looks ahead as many moves as it can in under a second.",
+      "verdict": {
+        "headline": "99 / 100 games",
+        "detail": "won 99 of 100 new games against Kaggle's negamax bot, and 100 of 100 against random",
+        "note": "(a real final test on new games, run once; it is a hand-written bot, see the model card)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Plays Connect Four by itself: looks ahead (search), takes every win, blocks every four in a row."
+        ],
+        [
+          "Honest test",
+          "100 new games vs negamax: 99 won. 100 vs random: 100 won. Rule: at least 80% and 95%."
+        ],
+        [
+          "What it is",
+          "A hand-written bot (rules and search), not a trained network."
+        ],
+        [
+          "Runs on",
+          "Your PC, offline, next to the game (Python + kaggle-environments)."
+        ],
+        [
+          "Game",
+          "Kaggle Environments · free · open source · Apache-2.0"
+        ]
+      ],
+      "tags": [
+        "Runnable",
+        "Bot",
+        "Puzzle",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-connectx-bot",
+        "game": "https://github.com/Kaggle/kaggle-environments"
+      },
+      "requirements": [
+        [
+          "App",
+          "BOT-MMORPG-AI for Windows 10/11 (installer on the Download page); Linux and macOS from source.",
+          "https://github.com/ruslanmv/BOT-MMORPG-AI/releases"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🔬 Test clip",
+          "sub": "the AI on new levels",
+          "poster": "images/catalog/connectx-bot.jpg",
+          "src": "autoteach-connectx-bot.mp4"
+        },
+        {
+          "kind": "tutorial",
+          "label": "🎓 Tutorial",
+          "sub": "how it works"
+        }
+      ],
+      "tutorial": {
+        "title": "Can My AI Beat the Negamax Bot at ConnectX?",
+        "video": "tutorials/bot-connectx/tutorial-16x9.mp4",
+        "video_sha256": "7abcfd81f3cdcfabd74abf56479d29cd6cf13a1cabcb891f1ecdf5b2361d085e",
+        "duration": "1:22",
+        "thumbnail": "tutorials/bot-connectx/thumbnail.jpg",
+        "captions_vtt": "tutorials/bot-connectx/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A real game"
+          ],
+          [
+            22,
+            "The challenge"
+          ],
+          [
+            38,
+            "The final test"
+          ],
+          [
+            55,
+            "Back to the game"
+          ],
+          [
+            66,
+            "Honest limits"
+          ]
+        ],
+        "short": "tutorials/bot-connectx/tutorial-9x16.mp4",
+        "short_duration": "1:22",
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; real final-test game(s) from the game's official replay viewer; our bot is Player 1, playing the game's built-in bots."
+      },
+      "listed": true,
+      "screenshots": [],
+      "cover_small": "images/catalog/640/connectx-bot.webp"
     },
     {
       "id": "bar-tank-commander",
