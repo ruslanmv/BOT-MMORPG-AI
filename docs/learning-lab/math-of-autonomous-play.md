@@ -80,3 +80,26 @@ With (D)+(L) the hard POMDP collapses into an **online mapping and planning prob
   because determinism turns tries into exact map knowledge and the minimap removes most of the pose uncertainty. What remains is a
   learned prior for unseen terrain (the eyes) and safety constraints for irreversible actions (cliffs, strong enemies).
 - Games without a minimap or with a changing world need more: visual odometry / SLAM instead of (L), and a dynamic map instead of (D).
+
+## 8. First test of "physics needs less data" (2026-12-29, physics_eyes.py)
+Same Genshin dataset and rule (teleported runs out; train / calibration 6 % / test areas): 9,492 pictures, test 1,815 (86 soon).
+The same small CNN learns either yes/no (stuck within 2.5 s) or the time to contact in seconds; trained on 10 / 25 / 50 / 100 % of
+the 23 training runs (whole runs). One seed, one draw of runs.
+| Training share | yes/no: found / false / AUC | time to contact: found / false / AUC |
+|---|---|---|
+| 10 % (573 pictures) | 0.570 / 0.050 / 0.893 | 0.709 / 0.099 / 0.844 |
+| 25 % (1,757) | 0.372 / 0.065 / 0.724 | 0.326 / 0.073 / 0.737 |
+| 50 % (3,280) | 0.442 / 0.046 / 0.794 | 0.488 / 0.038 / 0.846 |
+| 100 % (6,501) | 0.570 / 0.043 / 0.935 | 0.570 / 0.061 / 0.899 |
+Looming without learning (optical-flow growth in the middle of the picture): found 0.070, false 0.077, AUC 0.415 (worse than chance).
+
+Reading (honest):
+- No clear winner: time to contact is better at 50 %, worse at 10 % and 100 %; the curve is not even monotonic (10 % > 25 %), so the
+  draw of runs matters more than the target. Several seeds and run draws are needed before any claim.
+- Why the physical TARGET did not help: it is computed from the same incidents as yes/no, and the input is still raw pixels, so the
+  model's degrees of freedom are the same. The real reduction comes from a physical INPUT/intermediate (distances, depth, the ground
+  plane), which these recordings do not give us.
+- Looming failed because the flow on a game screen is dominated by the camera turning and the character in the middle, not by the
+  wall coming closer. Fix to try: subtract the camera's own rotation (its angle is in the notes) and mask the character before
+  measuring growth.
+- The idea stands, the test did not confirm it. Next: 3 seeds x 3 run draws, and ego-motion-compensated looming.
