@@ -48,3 +48,7 @@ hard 42:1.
 | Stage | Data | Agreement with the teacher (held-out steps) |
 |---|---|---|
 | p1 lessons | version 1's weights, fine-tuned on the 20 teacher matches (lr 3e-4, 6 epochs) | 82.6 % |
+
+**Check on training seeds 20100-20109 (medium / hard):** p1 lessons 5-3-2 (13:6) / 2-1-7 (6:20), total -7;
+version 1 on the same matches 6-2-2 (19:9) / 3-2-5 (11:14), total +7. Copying the planner's matches alone made it worse
+(the Studio expected this: copying drifts). Next: DAgger with the planner.
