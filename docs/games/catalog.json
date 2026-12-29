@@ -4047,6 +4047,7 @@
     },
     {
       "id": "gfootball-neural",
+      "kind": "runnable",
       "repo": "ruslanmv/autoteach-gfootball-neural",
       "audience": "public",
       "badge": "🎮 Runnable",
