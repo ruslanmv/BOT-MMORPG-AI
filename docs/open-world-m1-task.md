@@ -119,3 +119,6 @@ No position from the game, no teacher and no person during a run, as before.
   21193-21198. Worlds 22001-22020 are recorded, not looked at. One check, then the answer stands.
 - **Getting out of pits (pull request #503), written before it is played:** the 20 practice places twice. It stays when both rounds together
   reach more than 14 of 40, which is what the map had without it (6, 9 and 6 of 20), and neither round is below 6.
+- **Result, 2026-12-29: it stays.** 8 and 10 of 20, together 18 of 40 (rule: more than 14, neither under 6). Before: 6, 9 and 6 of 20. After a fall
+  35 % still arrived (20 of 40 runs had one), before 15 % (26 of 60). Falls are not rarer, she only gets out more often. Practice, not the final;
+  14 of 20 are needed. Rows: `docs/open-world-results/map-pit-practice.jsonl` on Hugging Face.
