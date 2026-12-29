@@ -1241,3 +1241,31 @@ def test_linux_key_reading_sees_space_and_tab(monkeypatch):
         keys == ["W", " ", "TAB"]
         and tm.keys_to_move(keys, "mmorpg") == "target_nearest"
     )
+
+
+def _through_the_screen(value):
+    """What JavaScript sends back: JSON.stringify(JSON.parse(text)) writes 1.0 as 1."""
+    if isinstance(value, dict):
+        return {k: _through_the_screen(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_through_the_screen(v) for v in value]
+    return int(value) if isinstance(value, float) and value.is_integer() else value
+
+
+def test_an_approved_plan_survives_the_trip_through_the_screen():
+    """2026-12-29: "Approve and train" always answered "the plan changed", because mouse_weight 1.0 came back as 1."""
+    from bot_mmorpg.plugins.gameplay import teach_mmo as tmo
+
+    plan = {
+        "kind": tmo.PLAN_KIND,
+        "epochs": 12,
+        "learning_rate": 1e-3,
+        "mouse_weight": 1.0,
+        "datasets": ["a"],
+    }
+    back = _through_the_screen(json.loads(json.dumps(plan)))
+    assert json.dumps(back) != json.dumps(plan)
+    assert tmo.plan_hash(back) == tmo.plan_hash(plan)
+    # a real change is still noticed
+    assert tmo.plan_hash({**back, "mouse_weight": 1.5}) != tmo.plan_hash(plan)
+    assert tmo.plan_hash({**back, "epochs": 13}) != tmo.plan_hash(plan)

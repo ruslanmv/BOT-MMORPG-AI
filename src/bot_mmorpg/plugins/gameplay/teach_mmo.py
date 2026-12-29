@@ -35,7 +35,13 @@ class PlanError(ValueError):
 
 
 def plan_hash(plan: Dict[str, Any]) -> str:
-    body = {k: v for k, v in plan.items() if k != "plan_hash"}
+    # The plan goes to the screen and comes back with the approval. JavaScript has one kind of number: 1.0 returns as 1.
+    # Both must give the same hash, or no player could ever start a training.
+    body = {
+        k: int(v) if isinstance(v, float) and v.is_integer() else v
+        for k, v in plan.items()
+        if k != "plan_hash"
+    }
     return hashlib.sha256(
         json.dumps(body, sort_keys=True, separators=(",", ":")).encode()
     ).hexdigest()
