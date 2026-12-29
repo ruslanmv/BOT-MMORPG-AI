@@ -26,8 +26,9 @@ USED = (
     | {1001, 1002, 1003, 2001}
     | set(range(5001, 5021))
     | set(range(7001, 7021))
+    | set(range(8001, 8021))
 )
-VALIDATION = set(range(3001, 3041))
+VALIDATION = set(range(3001, 3041)) | set(range(3101, 3141))
 
 
 def features(obs: dict) -> np.ndarray:
@@ -128,7 +129,7 @@ def load(data: Path):
     return np.concatenate(xs), np.concatenate(ys)
 
 
-def train(data: Path, out: Path, epochs=8, init=None, seed=0) -> dict:
+def train(data: Path, out: Path, epochs=8, init=None, seed=0, lr=1e-3) -> dict:
     import torch
 
     torch.manual_seed(seed)
@@ -137,7 +138,7 @@ def train(data: Path, out: Path, epochs=8, init=None, seed=0) -> dict:
     net = make_net()
     if init:
         net.load_state_dict(torch.load(init, weights_only=True))
-    opt = torch.optim.Adam(net.parameters(), lr=1e-3)
+    opt = torch.optim.Adam(net.parameters(), lr=lr)
     Xt, Yt = torch.from_numpy(X), torch.from_numpy(Y)
     n = len(Xt)
     idx = torch.randperm(n)
@@ -208,29 +209,35 @@ def main() -> None:
     ap.add_argument("--net")
     ap.add_argument("--out")
     ap.add_argument("--epochs", type=int, default=8)
+    ap.add_argument(
+        "--doc",
+        default="docs/gfootball-neural-task.md",
+        help="final: the task doc with the frozen sha256",
+    )
+    ap.add_argument("--final-seeds", default="7001-7020")
+    ap.add_argument("--init", help="train: start from these weights (fine-tune)")
+    ap.add_argument("--lr", type=float, default=1e-3)
     a = ap.parse_args()
     levels, seeds = a.levels.split(","), seeds_of(a.seeds)
     if a.cmd == "collect":
         rows = collect(levels, seeds, Path(a.data))
         print("teacher v6:", summary(rows))
     elif a.cmd == "train":
-        print(json.dumps(train(Path(a.data), Path(a.out), a.epochs)))
+        print(
+            json.dumps(train(Path(a.data), Path(a.out), a.epochs, init=a.init, lr=a.lr))
+        )
     elif a.cmd == "dagger":
         rows = collect(levels, seeds, Path(a.data), net=a.net)
         print("network while collecting:", summary(rows))
         print(json.dumps(train(Path(a.data), Path(a.out), a.epochs, init=a.net)))
-    elif a.cmd == "final":  # once: seeds 7001-7020, all levels, only the frozen network
+    elif a.cmd == "final":  # once: the final seeds, all levels, only the frozen network
         import hashlib
 
         if hashlib.sha256(Path(a.net).read_bytes()).hexdigest() != a.sha256:
             raise SystemExit("this is not the frozen network")
-        doc = (
-            Path(__file__).resolve().parents[2] / "docs" / "gfootball-neural-task.md"
-        ).read_text()
+        doc = (Path(__file__).resolve().parents[2] / a.doc).read_text()
         if a.sha256 not in doc:
-            raise SystemExit(
-                "write the frozen sha256 in docs/gfootball-neural-task.md first"
-            )
+            raise SystemExit(f"write the frozen sha256 in {a.doc} first")
         with Pool(4, maxtasksperchild=10) as pool:
             rows = list(
                 pool.imap_unordered(
@@ -238,7 +245,7 @@ def main() -> None:
                     [
                         (a.net, lv, s)
                         for lv in ("easy", "medium", "hard")
-                        for s in range(7001, 7021)
+                        for s in seeds_of(a.final_seeds)
                     ],
                 )
             )

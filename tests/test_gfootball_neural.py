@@ -90,3 +90,27 @@ def test_football_network_loads_through_the_safe_bundle_loader(tmp_path):
         raise AssertionError("a wrong hash must be refused")
     except ex.ExportError:
         pass
+
+
+def test_planner_net_verdict_refuses_and_counts_exactly():
+    import planner_net_verdict as pv
+
+    def make(easy_wins, medium_gd, hard_gd=0):
+        return [{"level": lv, "seed": s, "error": None,
+                 "ours": (1 if (lv == "easy" and i < easy_wins) else medium_gd if (lv == "medium" and i == 0)
+                          else hard_gd if (lv == "hard" and i == 0) else 0),
+                 "theirs": (1 if (lv == "easy" and i >= easy_wins) else 0)}
+                for lv in ("easy", "medium", "hard") for i, s in enumerate(pv.FINAL)]  # fmt: skip
+
+    nothing = make(0, 0)
+    assert pv.verdict(nothing, nothing, nothing)["verdict"] == "FAIL"
+    assert pv.verdict(nothing[:-1], nothing, nothing)["verdict"] == "NO VERDICT"
+    v = pv.verdict(make(14, 1, 9), nothing, nothing)
+    assert (
+        v["verdict"] == "PASS"
+        and v["beats_v6"] == "yes"
+        and v["beats_version1"] == "yes"
+    )
+    v = pv.verdict(make(14, 1, 8), nothing, nothing)
+    assert v["beats_v6"] == "no" and v["beats_version1"] == "no"  # 9 more is not 10
+    assert pv.verdict(make(13, 5), nothing, nothing)["verdict"] == "FAIL"

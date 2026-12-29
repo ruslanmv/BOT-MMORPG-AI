@@ -27,7 +27,10 @@ def table(rows: list[dict]) -> dict | None:
     return got
 
 
-def verdict(net_rows: list[dict], v6_rows: list[dict]) -> dict:
+def verdict(net_rows: list[dict], v6_rows: list[dict], final=None) -> dict:
+    global FINAL
+    if final is not None:
+        FINAL = final
     n, t = table(net_rows), table(v6_rows)
     if n is None or t is None:
         return {
