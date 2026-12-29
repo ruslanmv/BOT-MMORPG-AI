@@ -2,7 +2,7 @@
 
 <div align="center">
 
-![Bot MMORPG AI](./assets/images/posts/README/genshin-impact.jpg)
+![BOT-MMORPG-AI: make your own gaming AI](./assets/images/brand/banner.png)
 
 **🎮 The Ultimate AI-Powered Bot for MMORPG and RPG Games 🤖**
 
