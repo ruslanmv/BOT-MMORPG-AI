@@ -1,0 +1,14 @@
+--- a/src/game_env.cpp
++++ b/src/game_env.cpp
+@@ -298,6 +298,11 @@
+   if (!writer.eos()) {
+     Log(e_FatalError, "football", "main", "corrupted state");
+   }
++  const char* dice = getenv("GFB_NEW_DICE");  // planner: other luck than the real match
++  if (dice && *dice) {
++    randomseed(strtoul(dice, nullptr, 10));
++    GetContext().rng.distribution().reset();
++  }
+   return pickle;
+ }
+ 

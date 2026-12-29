@@ -49,12 +49,14 @@ type of game"): update both together.
 | StarCraft II round 2 | FAIL (Harder 16/24, needed 17; VeryHard 19/24) | design maps showed only Protoss losses, the new maps showed Terran (2/8 vs Harder); a design set can hide a whole weakness. Give each game its own time limit: a per-map batch limit cut off 12 planned games, which had to be finished one by one |
 | Xonotic (design, no final yet) | no version beats stock havocbot yet (best: v1 0.94 kills ratio) | headless works (`bot_join_empty 1`, `slowmo 20`, ~20 s per 5-min match). **Run a stock-vs-stock (A/A) check first:** bot names/list order gave a hidden 11-18 lean; cancel it by alternating which name group runs our code. Kill totals are steadier than match wins. Random strafing and item hoarding made our bots worse |
 | Google Research Football (design, paused) | best hand-written controller 45% wins vs easy (rule needs 70%) | builds on Ubuntu 24.04 from source with Python 3.12 (Boost.Python); 3D renders on CPU. Sticky actions (dribble, sprint, directions) stay on until released: forgetting to release one ruined v4. More hand rules made things worse; next is learning |
+| Google Research Football player v6 (2026-12-29) | **PASS** 20/20 vs easy, +27 goals vs medium (`docs/gfootball-task.md`) | v1-v5 added rules on top of a greedy player and plateaued at 45%. v6 looks ahead before each move (8 run directions and every pass, scored by how much closer to a shot and which opponent gets there first). The biggest jump came from making it **less careful**: lowering the cost of a blocked direction (3.0 → 0.8) took easy from 9/16 to 24/24. Sliding tackles gave away free kicks. A 4-core practice runner (`practice.py`) made 48 matches take ~5 min |
 | Google Research Football "where is the ball" model | PASS fresh test: 744/863 (86%), macro-F1 0.86 on 3 new matches (guess 0.19); published under 🧪 Test worlds | the game's raw state gives exact labels (ball x) with every rendered 640x360 frame at ~18 steps/s on CPU; a screen model was the quick win where hand-written play rules plateaued |
 | MuJoCo Humanoid "standing / falling / down" model | PASS fresh test: 1,022/1,125 (91%), macro-F1 0.88 on 15 new falls (guess 0.27); published under 🧪 Test worlds | render with `MUJOCO_GL=egl` (osmesa fails here); random actions with a per-episode strength give all three poses; "falling" is the weak class (F1 0.74): borderline heights, a gap between classes could help next time |
 | Armagetron Advanced "round phase" model | PASS fresh test: 421/619 (68%), macro-F1 0.69 on 3 new sessions (guess 0.24); 🧪 Test worlds (retro look) | `CONSOLE_LADDER_LOG` streams the game log to stdout, so screen grabs line up with game time without any API; a fresh var dir replays the first-run setup, which starts a local game with three Return presses |
 | OpenArena "which arena" model | PASS fresh test: 506/764 (66%), macro-F1 0.66 on 5 new matches (guess 0.07); 🧪 Test worlds | ioquake3 renders on llvmpipe; spectator `follownext` gives moving bot views; similar-looking stone maps are the weak spot, so pick visually distinct maps |
 | Xonotic "which arena" model | PASS fresh test: 316/494 (64%), macro-F1 0.63 on 5 new matches (guess 0.07); public (modern look, owner rule) | DarkPlaces command-line `+alias` with quoted `;` does not survive: put aliases and `defer` lines in a cfg under the userdir and `+exec` it; send `togglemenu 0` more than once on software GL |
 | Xonotic clean capture | PASS check-presentation (150/135) after a first real-time try failed (59/135) | when software GL renders under 30 fps, slow the game down (`slowmo`) and grab at 30×slowmo fps: every frame is a real game frame and 30 fps playback is real game speed; say so in the provenance |
+| [Xonotic temporal fighter](xonotic-temporal.md) | Synthetic traces caught an ally hidden by a stronger enemy peak one cell away | Find peaks separately for opponents and potential allies. After a missed detection, require two fresh clear frames before firing again. |
 | Veloren time-of-day model | v1 (1 world) not published (dusk F1 0.00); v2 (3 worlds, 562 pictures) PASS: 45%, macro-F1 0.50, public | chat-driven games: Escape, chat key, numeric arguments; more training worlds fixed a missing class (0.30 → 0.50); seed 101 crashed the client |
 | Lab-2 near-duplicate filter (Widelands) | NO WIN: +0.03 mean fresh macro-F1 but within seed spread; both recipes fail the gate on 1 of 3 seeds | small datasets swing a lot between training seeds: always compare challengers over 3+ seeds, and fix data size and variety before sampling tricks |
 | First runnable model (CarRacing play package) | PASS: frozen G05 student replayed the 10 final tracks and reproduced 0.5781 exactly; published as kind runnable | a play package = weights + play_manifest (rule, baselines, verdict) + per-step play logs + re-run command; replay the frozen model, never retrain or re-select on the final tracks |
@@ -257,4 +259,246 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
   before it gave F1 0.11; aligned, the same network got 0.78 on new worlds.
 - **Do not train while the app's own test runs:** the "Quick" plan's 15-minute limit stopped an app test that shared the
   processor with another training (correctly, nothing was saved). Pause other work (kill -STOP / -CONT) for app tests.
+- **Luanti shooter (2026-12-26): it could see, but not find the way.** 12 of 12 practice games with an enemy down, then 11 of 20 on new
+  maps (14 needed): not passed. The practice maps were short; Medieval Town has long, winding ways. Practise on maps as hard as the test.
+- **A stupid player can look better in one number.** The colour-blind twin reached 14 of 20 by shooting everybody, 118 friends included.
+  Always write down what it costs, not only what it wins.
 
+
+## Labels from a running game: check time, turning and what is left (Xonotic, 2026-12-26)
+- **A picture is older than you think.** Filming a window at the 10 pictures a second that we play with held frames back:
+  0.24 s old, so every box was beside its fighter and the first eyes learned from wrong lessons. Film at 60, use only the
+  newest picture (about 0.05 s), and measure the age from the recording (`learn.py delay_of`: where is the team colour?).
+- **A safety timer also stops your own measurement.** Ours lets go of all keys after 0.4 s; the turning speed was measured
+  over 0.8 s, came out 5 times too low, and the player then turned 5 times too fast and swung to and fro (90% of steps).
+  Repeat the order while measuring, then check that the result is right, and refuse to play if it is not.
+- **Count what is left after filtering, before training.** "No pictures while turning" sounded careful and removed 95 of
+  100 fighters, because the player turns exactly when it sees one. A check with 3 enemies in it says nothing.
+- **An estimate from swinging data can be wrong:** compare the asked with the real turning in the game's own log instead.
+- **On Windows `time.monotonic` moves in 16 ms steps**; use `time.perf_counter` for anything about one picture.
+- **QuakeC calls take at most 8 values;** the rest is silently dropped (our kills and damage were always 0).
+- **An interrupted final test can go on fairly** if the rule for it is written first: same frozen network, finished runs
+  count, a fault in our own run counts against us (`docs/veloren-picture-walk-task.md`).
+
+
+## Walking student in Luanti: check the decision rate first (2026-12-26)
+- **A live student must run at its trained rate.** With torch using every core, the Luanti walking student fought the
+  other training job and the lesson recorder fell to about **1 decision a second instead of 10** (131 pictures in 120 s).
+  With `torch.set_num_threads(1)` one decision takes 7 ms. The same DAgger recording went from **4 of 62** walks reaching
+  the marker to **52 of 59**. Walk traces now record the decision count; look at it before judging any live result.
+- **Copying only good walks is not enough.** Round 1 learned from 57 perfect teacher walks and reached **0 of 10** check
+  worlds (closest 15 m): once it drifts it is somewhere it never saw. DAgger (the student drives half the time, the
+  teacher labels every step) is the fix being tried in round 2.
+- **Check the lessons before blaming the network:** `devtools/learning_lab/inspect_recordings.py` found all 68 round-1
+  lessons clean (no black, frozen or one-action walks).
+
+## AI provider model names expire: never hard-code them (2026-12-26)
+- **What happened:** the AI chat used fixed names. `gemini-2.0-flash` (launcher) and `gemini-1.5-flash` (app) were shut
+  down by Google on 2026-06-01, so the Gemini chat, the launcher's default, quietly stopped working for months; OpenAI
+  shuts down `gpt-4o` / `gpt-4o-mini` on 2027-01-14. An outside email about the OpenAI names was what found it.
+- **Rule now (owner):** no model versions in the code. Gemini uses Google's moving alias `gemini-flash-latest`; OpenAI
+  asks `GET /v1/models` with the player's key and takes the newest general chat model; OllaBridge uses the first model
+  its server lists. A plain-name override (`OPENAI_MODEL`, `GEMINI_MODEL`, `OLLABRIDGE_MODEL`) always wins, and a
+  fallback name is used only when a list cannot be read. Tests fail if a shut-down name comes back.
+- **Newer models changed their parameters:** `temperature` is refused by OpenAI's GPT-6 family except at
+  `reasoning_effort: "none"`; the chat sends `reasoning_effort: "none"` and asks again without it if a model refuses it.
+- **Keys never go in URLs:** the Rust Gemini call had `?key=` in the address (it can end up in logs and error texts);
+  it now uses the `x-goog-api-key` header like the launcher.
+- **Before trusting an outside claim, check the provider's own deprecation page.** This one was right, and the code
+  had moved since it was written (the OpenAI call was no longer in the file it named).
+
+## Visual control and DAgger
+
+- Keep the student's visual memory running when the teacher takes over. A
+  mixed MissionWorld regression episode previously showed the model 52 of 90
+  frames. Tick cooldowns with the command that actually ran.
+- Remember where items were before the avatar covered them. In the fixed
+  MissionWorld renderer this saved 52.6% of actions across 59 matched farming
+  successes versus probing after each move. [Protocol and limits](visual-control.md).
+
+## Names of dev files are shared by all tests (2026-12-26)
+- `devtools/explore/record.py` made a Xonotic test fail in CI: tests put their tool folder on `sys.path`, so two files
+  with one name (`record.py`) hide each other when the whole suite runs. The new test alone passed. Give new dev modules
+  a name no other folder has (`maze_record.py`), and run the older tests that import a file of the same name.
+
+### Exploration engine, first weeks of evidence (2026-12-26)
+- **More correction rounds do not rescue a player without memory.** Three DAgger rounds of the open-country walker gave
+  0 of 10, 1 of 30, 0 of 30. Stop after a round that does not beat the one before, and change the design.
+- **Take training pictures where the player will really stand.** Eyes trained up to 0.4 m off the middle read a wall
+  0.3 m away as 1.1 m; the player then pressed itself against walls. Pictures from wall to wall fixed it (0.96 m off
+  the middle to 0.18 m).
+- **Do not judge "did I move?" from far distances.** A guess of 6 m is easily 1 m wrong; the player had walked 2 m and
+  believed the way was shut, and its map split.
+- **A goal picture must be a picture the player never sees again** in the test, or the test only checks equality.
+- **Exact labels:** game positions arrive up to 0.1 s late (40 cm at walking speed). Put the player on exact spots and
+  take the picture there instead of labelling while it moves.
+
+
+## Explore engine: map, memory and fair comparisons (2026-12-27)
+- **A baseline can fail because of us.** The old method started while the game still showed an empty screen; the explorer had waited. The
+  video session saw it on film, not in the numbers. Start every player's clock when the picture is there, and watch one film of each
+  baseline before you trust its score. (Repeated fairly it was still 0 of 10, but only the repeat proves that.)
+- **Recognising a place by what changes is cheating by accident.** Two visits to the same place seconds apart show the same clouds. Visit all places
+  once, then come back for the second round. Look at a sheet of the recorded pictures before recording seventy worlds.
+- **A correction must be remembered.** The player noticed that a lookalike had fooled it, corrected its map and was fooled again, in a circle.
+  Keep a list of what fooled it.
+- **Easy tests hide the difference.** Without its map the same AI reached the first five mazes too; on ten fresh ones it was 5 of 10 against 10 of 10.
+  Compare on the same fresh mazes, and on enough of them.
+- **Dry-run the final script on a practice maze.** Ours stopped at once: the frozen copy missed a helper file.
+- **Keep other heavy jobs away from a timed final.** The player must decide 10 times a second; a training beside it can take that away.
+- **Look at what the network gets wrong before changing it.** Outdoors half of the closed ways were called open. The pictures showed why in a
+  minute: the step was below the edge of the picture, and the label came from a spot beside the player. No bigger network fixes that.
+- **Compare with the lazy answer.** "87% right" sounds good until you see that always saying "open" is right in 83%.
+- **Check labels against pictures before the first training, not after two.** A sheet of 40 pictures with their labels shows in a minute that open
+  snow is marked "closed" (our height map simply ended there). It cost two recordings. Unknown is not the same as closed: leave it out.
+- **A chain of jobs must check its input.** The recorder crashed and the training happily started with 43 of 60 worlds. Count first.
+- **A second home needs a second test.** The app's exact copy of the maze player lost one of its first two games. Ten more on a quiet PC: 10 of 10.
+  Two games say nothing; write how many you need before playing them.
+- **Test the test.** A health bar read 29 % where the truth was 20 %. The reader was right: our helper waited until it saw enough red, and the
+  hero healed meanwhile. Take the truth and the picture at the same moment.
+- **People draw boxes around frames.** A golden frame is as bright as a full bar. Find the coloured part inside the box yourself.
+- **The screen check found what the tests could not:** a new function had the same name as an old one and silently replaced it.
+
+## Consoles and capture cards (2026-12-27)
+- **Open a device by its name, never by its number.** On the owner's PC number 0 is the webcam and 1 is the Elgato. Numbers move when something is
+  plugged in, and Windows' two camera systems count differently, so a "second try" with the other one can open the webcam.
+- **Check that the shipped app brings what the code needs.** Card names came from a package that no installer had. Every test passed, because
+  they all used pretend names.
+- **"Local" gateway does not mean local model.** OllaBridge Local linked to the Cloud lists online models too. Ask where the chosen model runs
+  before the first picture, and ask the player.
+- **One app at a time.** The card may be held by Elgato's own app. Reading that app's window is a second way that needs no closing.
+- **Links die too.** One of the help links jumped nowhere: the maker had renamed that part of the page. Check the target, not only "200 OK".
+
+## Fair duels, safe merges (2026-12-27)
+- **Swap the sides before you believe a win.** Our Naev pilot won 16 of 16. With the sides swapped the other pilot won 10 of 12: the game gave
+  each faction its own hidden engine and hull. Print what both ships really carry, and let a copy fight itself: it must end even.
+- **Look at the opponent too.** Two of the game's cautious pilots never finish a duel. Try several and test against the hardest one.
+- **A regression test must fail on the old code.** Ours passed there twice, once because our own fake answer crashed the old reader.
+  Run it against the old file before you write "fixed".
+- **"No check is running" is not "all tests passed".** The big tests start only after the quick ones, so a merge script saw green too early.
+  `devtools/release/merge_when_green.sh` now waits for all six test runs by name.
+- **Long trainings run from their own copy** (`git archive <branch> <folder> | tar -x -C <copy>`). Changing the branch took the files away from a
+  running one.
+- **Tests must clean up what they load.** Several folders here have a `train.py`. A leftover module or search path breaks a test far away.
+- **Evidence in JSON needs `git add -f`.** `.gitignore` skips `*.json`; a published result had no files behind it.
+
+## Watch before you train (2026-12-27)
+- **Look at the worst case first.** Our penguin practised 40 minutes and caught almost nothing on some courses. Two minutes of pictures showed
+  why: it had fallen off the track and slid through empty white. Practice cannot fix what the player cannot see or press.
+- **Say openly when a rule needs a new key**, before the final, for every player, and leave the bar to pass where it was.
+- **Read a page after rebuilding it.** The roadmap builder wrote the home page from its own template and lost a button that was added by hand.
+  Put such things into the builder, with a test that a rebuild gives the page on disk.
+
+## PS5 on the PC: capture card, Remote Play, controller (2026-12-27)
+
+- **PS Remote Play 9.5.1 crashed right after the login, 18 or more times** (`runtime.dll+0x1`, access violation, always the same place). Pausing Nahimic did not help. With the drivers
+  **Oculus virtual gamepad** (`Oculus_ViGEmBus`) and **Interception** (`keyboard.sys`, `mouse.sys`) both off after a restart it stayed open for more than 3 minutes. Which of the two it was is not
+  known, and a connection to the PS5 was not confirmed yet. **Our own installer installs Interception**: if it turns out to be the one, the app needs a switch to remove it.
+- `Disable-PnpDevice` for the Oculus driver only works after a restart and does not say so; `pnputil /disable-device` does. Never delete Interception's files by hand, the keyboard and mouse run
+  through them: `install-interception.exe /uninstall`, then restart.
+- A DualSense with a cable: Windows' joystick functions gave a frozen middle position. `devtools/windows_pc/gamepad_read.py` reads its own signal, 250 a second, also while Remote Play is open.
+- A capture card must be opened by its **name** (`devtools/windows_pc/capture_card.py`): number 0 was the webcam, and without `pygrabber` the app cannot tell them apart. Only one program at a
+  time can use the card (Elgato 4K Capture Utility keeps it).
+- `devtools/windows_pc/crash_modules.py` shows which other companies' files were inside a crashed program.
+
+## Outdoor explorer safety
+
+- **Test two missing signals together.** In a synthetic walk, hiding both the walking keys and health bar triggered rock recovery.
+  Pause first and drop the pending obstacle label. White digits printed on the bar cut it: "read up to the first gap" was too low in 1,005 of 1,500
+  made-up bars, which would hide a real loss. Test a reader with the digits on. One stray coloured pixel at the far end of a synthetic 20% bar could also read as 100%.
+  See [the explorer regressions](../tests/test_outdoor_drive.py) and [the crop tests](../tests/test_outdoor_explore.py).
+- **Count wrong decisions even inside a five-point error margin.** A synthetic 28.5% bar plus one nearby pixel read 31%,
+  crossing the stop threshold. RapidOCR also skipped all eight tiny 9-pixel bars in one synthetic check.
+  Compare [coverage and threshold errors](../devtools/outdoor_map/HEALTH_REVIEW.md) on the same human labels.
+
+- **"Cannot read it" is not "stop" when stopping is the danger** (2026-12-27, first live hit): 28 of 28 made-up chases passed because the made-up bar
+  was always readable. In the game it was not, and the character stood still beside the enemy. Give every sensor a made-up failure in the chase tests.
+- **Keep the compass goal, recompute the keys.** After a right turn the camera faced east but the driver kept D down.
+  Correcting that cut non-W commands from 45 to 10 out of 667. Early road hints did not improve coverage in the
+  [paired practice trial](../devtools/outdoor_map/checks/ROAD_TRIAL.md).
+- **Judge the detector on independent frames.** A meeting begins after an alert, so its thumbnails alone cannot
+  measure missed enemy bars. Keep [time-based samples and human answers](../devtools/meeting_review/QUICK_START.md)
+  separate from encounter reviews. Count changes of direction at a fork separately from actual climbs.
+
+
+
+## A warning that comes in time does not have to help (Genshin way eyes, 2026-12-28)
+The picture check "is this way closed?" passed its test (77 % found, 4 % false) and had warned before 51 of 55 climbs in saved runs. In the
+first fair pair she climbed 21 times with it and 6 times without. Saved runs show what a detector says to a walker who ignores it. Whether it
+helps shows only when she listens, with and without, from the same start. So: play pairs early, before building more on top of a detector.
+
+## Cliff eyes in Luanti (2026-12-28, `devtools/edge_eyes/`)
+
+- **The view matters more than the net.** Through her own eyes 73 % of the edges were found, a much larger depth model stopped at the same number; with the camera behind her 84 %. When two very different nets stop at the same place, change the picture.
+- **Do not aim close to the limit of a rule.** Aimed at 8 % false alarms on ten worlds, the test gave 10.1 % where 10 % was allowed: not passed. Worlds differ from 6 to 26 %; use twenty or more to set a limit, and leave room.
+- **Write down when a one-time test may be played** (here 83 % and 92 % on the choosing worlds). The second attempt stayed below it, and the test worlds are still unseen.
+- **Keep the true ground beside the pictures.** Two labels that looked wrong were right; without the heights they would have been "corrected".
+- **A pass on pictures is not help while walking.** The obstacle eyes passed on Genshin pictures and still made walking worse in the one complete pair (21 climbs against 6). Test the walk too.
+- Recording into memory (`/dev/shm`) saves a full disk, but a restart of the container empties it.
+
+## Paths, chests and fights in Genshin practice worlds (2026-12-28)
+
+- **Her own arrow cut the path in two.** The player's arrow covers the path in the middle of the small map. The path finder started from whichever half was nearer, so she turned round again and again. Let the path run on under the arrow.
+- **Eight directions are fine for exploring, not for following something.** Towards a chest or along a path they lead round in circles. Use the exact angle there. A marker that stops at the side of the screen says "further round", not where.
+- **Count a win only when something was hit.** She ran past the enemy, lost sight of it and called that "won". In practice no counted win was a beaten enemy, and she learned that fights cost nothing. Now she looks round for it.
+- **Safety last in the chain, not first.** The path line overruled the wish to keep away from a strong enemy, and she walked into it. Whatever is added later must ask the enemy check again.
+- **Put everything into one practice world.** Paths, chests and fights each worked alone; the mistakes showed when all of them ran together (`checks/modes_compare.py`).
+
+## A warning that comes in time does not have to help (Genshin way eyes, 2026-12-28)
+The picture check "is this way closed?" passed its test (77 % found, 4 % false) and had warned before 51 of 55 climbs in saved runs. In the
+first fair pair she climbed 21 times with it and 6 times without. Saved runs show what a detector says to a walker who ignores it. Whether it
+helps shows only when she listens, with and without, from the same start. So: play pairs early, before building more on top of a detector.
+
+## From a planner that passed to a walker that arrives (farming, 2026-12-28)
+- The planner's own test passed, and the first rounds in the walker still missed most things. The walker added its own habits: it walks 3 seconds after each camera turn (circles round a
+  near thing), never turns straight back, and cuts corners into rocks. Test a part again inside the whole.
+- **Two guesses at the cause changed nothing; printing the reason for each refusal showed it in one run.** Print first.
+- One list for "wall" and "she fell here" was too coarse: one may be walked along, the other never. Say which is which when it is written down.
+
+## She knew the wall and walked into it again (corners, 2026-12-28)
+Made-up lands with seven long walls of rock, four minutes each. About 4 of 10 hits were at a place and in a direction already known as a wall.
+- **Not helpful:** joining nearby walls into one mountain side (367 new squares against 379, 149 hits against 137), and forgetting a bad direction 12 pixels on (278 against 379).
+- **Helpful:** three bumps or climbs at one place in 20 s, then out along her own trail, and the path that led there is dropped. Twelve new lands, played once: 643 new squares against
+  590, 137 hits against 194; better in 6, worse in 1, the same in 5 (numbers (`repo-archive/docs/outdoor-corner-results/worlds-511-522.jsonl` on Hugging Face), `outdoor_map/checks/corner_compare.py`). Practice only.
+- It does not see a mountain before she touches it. That needs a goal from the big map or eyes that passed their check.
+- **Test an improvement on fresh worlds before believing it (2026-12-28).** Looking further ahead when choosing a way: 8 building worlds said fewer sharp turns and half the time stuck; 12 fresh
+  worlds (531-542, once) said nothing changed (228 against 232 new squares, 152 against 150 sharp turns, 182 against 184 s stuck). Dropped.
+- **Every loop that gets her out of trouble needs an end.** The level-up hunt let go of a wall 21 times in 4 minutes and looked for enemies twice. After three times it now hands over to the
+  explorer, and it writes down the readings, because so many walls in a row may also be a wrong reading.
+- **When a warning gets heavier, check what it now outweighs (2026-12-28).** "Perhaps a wall" went from 1 to 10 points in choosing a way; a place where she had really fallen counted 5. With
+  warnings all round she would have gone there. Known falls and enemies now always count more than a doubt.
+
+## Walking a drawn line in practice (2026-12-28)
+
+- **Remember where a direction failed.** A rock blocked one westward step, but a lasting penalty made west less attractive everywhere. Keeping the wall at its location and limiting the extra penalty to the current decision fixed all three reproduced timeouts. [24 of 24 building worlds passed](../devtools/outdoor_map/checks/ROUTE_WALK.md). The final is still pending.
+
+- **"It worked" needs a look (2026-12-28).** The third try for a new place always answered "walking", without looking, and a jump was noted after 15 seconds even when nothing had happened. A new area is noted
+  now only after she was seen there twice, and every failure has its own word (`statue.CODES`).
+- **Copies of one search drift apart.** The waypoint search was opened up to x = 1200, the three copies of the statue search stayed at 940 with a guessed icon middle. On 400 made-up maps they missed 95 statues
+  and clicked up to 10 pixels beside the others. One shared `statue.find` measures the icon; the 95 are written down for a person to look at, not clicked yet.
+- **No new place means stop.** After three failed jumps the loop went on hunting in the empty place for 30 minutes.
+
+## Football played by a neural network (2026-12-29, `docs/gfootball-neural-task.md`)
+
+- PASS: an MLP on the game's 115 numbers + held keys, copied from the hand-written v6 and improved with 4 DAgger rounds,
+  won 19/20 vs easy and +33 vs medium on new seeds, about as good as v6 (+44 vs +47 on medium + hard). Not better.
+- The plain copy (85 % of steps agree with v6) played clearly worse than v6 (medium 3-3-14 while collecting). DAgger was
+  what made it work: each round the network plays, the teacher labels its own mistakes.
+- PPO from the copy, on CPU, 30 iterations of 4-8 matches: worse or no gain twice. Small batches of full matches are too
+  noisy for this game; a learned player that beats v6 needs much more practice (GPU or many hours) or self-play.
+- Judge stages on validation seeds of their own; 10 matches per level swing by 10+ goals.
+
+## Small students (2026-12-29)
+- One small network with ONE look, taught on 110 walked Luanti worlds, passed its one test (76 % of the closed ways found, 7 % false alarms, 4.5 ms). More lessons did what a second network did before. Rule and numbers: `devtools/nav_data/STUDENT_1.md`.
+- A student cannot copy what it is not shown: turns made from the map were not learned from the camera picture (the PC's walking student was worse than never turning).
+- File names like `practice.py` or `bench.py` exist twice; in the full test run the wrong one is loaded. Give new files a name of their own, or test them in a Python of their own.
+
+## A test must also be able to say "I can't tell" (2026-12-29)
+- Before you trust a comparison, feed it two versions that do nothing. Ours passed them: "no rocks in both" counted as better.
+- Ask for a least amount of evidence, count a tie as a tie, and give three answers: passed, failed, cannot be said.
+- Check a limit on the exact number, not the rounded one: 69.97 % reads 70.0 %. Found in three of our tests; no past result changes that we know of.
+
+## Release check, 2026-12-29 (issue #477)
+- **A choice in the app must do something.** "Action space: Combat" was never sent to the trainer, and the recorder saved only W, A, S and D. A new block of 40 keys is now always recorded, last in each row, so older recordings and models keep working.
+- **Stop must let go of keys.** The bot now watches the stop file; before, it was ended while keys were still held down.
+- **Don't ask for an exact patch version from two different servers.** PyPI had torchvision 0.29.2, the graphics-card pages only 0.29.1.

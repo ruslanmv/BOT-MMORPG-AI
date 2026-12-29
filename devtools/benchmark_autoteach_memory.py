@@ -35,9 +35,11 @@ def run_mode(sim: str, runs, seed: int, effort: str, compact: bool) -> dict:
     t0 = time.perf_counter()
     p = subprocess.run(cmd, capture_output=True, text=True, env=os.environ.copy())
     wall = time.perf_counter() - t0
-    peak_kb = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss  # max over children so far (Linux: KiB)
+    peak_kb = resource.getrusage(
+        resource.RUSAGE_CHILDREN
+    ).ru_maxrss  # max over children so far (Linux: KiB)
     try:
-        out = json.loads(p.stdout[p.stdout.index("{"):])
+        out = json.loads(p.stdout[p.stdout.index("{") :])
     except ValueError:
         out = {"error": (p.stderr or p.stdout)[-600:]}
     tr = out.get("training", {})
@@ -57,12 +59,21 @@ def main(argv=None) -> int:
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
     res = []
-    for compact in (False, True):  # each in its own process; the parent re-launches itself per mode
+    for compact in (
+        False,
+        True,
+    ):  # each in its own process; the parent re-launches itself per mode
         if os.environ.get("_ATL_MODE") is None:
             env = dict(os.environ, _ATL_MODE="1" if compact else "0")
             p = subprocess.run([sys.executable, __file__, a.sim, *a.runs, "--seed", str(a.seed), "--effort", a.effort,
                                 "--out", a.out + (".compact" if compact else ".eager")], env=env)  # fmt: skip
-            res.append(json.loads(Path(a.out + (".compact" if compact else ".eager")).read_text()) if p.returncode == 0 else {"mode": compact, "error": "failed"})
+            res.append(
+                json.loads(
+                    Path(a.out + (".compact" if compact else ".eager")).read_text()
+                )
+                if p.returncode == 0
+                else {"mode": compact, "error": "failed"}
+            )
         elif os.environ["_ATL_MODE"] == ("1" if compact else "0"):
             r = run_mode(a.sim, a.runs, a.seed, a.effort, compact)
             Path(a.out).write_text(json.dumps(r, indent=1))

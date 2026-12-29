@@ -232,6 +232,17 @@
    "needs": "Node 18+ and npm (pokemon-showdown 0.11.11, MIT)",
    "online": "none: local simulator only; Pokémon IP needs the owner's OK before any public video",
    "next": "use the simulator's random-battle sets to know the opponent's real moves; then the final on seeds [7,7,7,1-500]"
+  },
+  {
+   "id": "naev",
+   "game": "Naev",
+   "kind": "offline game, official script interface",
+   "status": "PASS (40/40 won against the game's own pilot; 33/40 without practice)",
+   "doc": "docs/naev-task.md",
+   "data": "docs/naev-results/",
+   "bot": "devtools/naev/pilot_duelist.lua",
+   "design": "python3 devtools/naev/arena.py --a duelist --b empire_norun --seeds 1-8 --load vulcan --speed 6 --fps 1000",
+   "next": "a video with graphics, then one against two with its own rule"
   }
  ]
 }

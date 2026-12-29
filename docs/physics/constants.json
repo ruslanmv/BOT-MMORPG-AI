@@ -1,0 +1,37 @@
+{
+ "about": "Physics numbers per game, for docs/physics (the shared history of all sessions). Never copy a number from one game to another. Always say how it was found and where the proof is. Take the median and throw out impossible values.",
+ "to_measure_in_every_new_game": [
+  "walking speed",
+  "sprint speed",
+  "degrees per mouse step",
+  "highest step she climbs",
+  "jump length",
+  "fall height that hurts (test worlds only, never with a player's character)"
+ ],
+ "games": {
+  "Luanti": {
+   "walking speed": {
+    "value": 4.0,
+    "unit": "m/s",
+    "how": "constant used by the walker; not measured again by a body test yet",
+    "source": "feature/walk-with-map devtools/open_world/own_map.py"
+   }
+  },
+  "Genshin Impact": {
+   "turning": {
+    "value": "0.07-0.09",
+    "unit": "degrees per mouse count",
+    "how": "view cone on the small map before and after a turn, on the PC",
+    "source": "devtools/outdoor_map/LIVE.md"
+   }
+  },
+  "Google Research Football": {
+   "ball travel in 1 s": {
+    "value": 0.69,
+    "unit": "x its speed now",
+    "how": "least squares over 4,351 examples in open play, one impossible jump thrown out",
+    "source": "docs/autonomy-math.md section 8"
+   }
+  }
+ }
+}

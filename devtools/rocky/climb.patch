@@ -1,0 +1,87 @@
+--- a/devtools/outdoor_map/drive_explore.py
++++ b/devtools/outdoor_map/drive_explore.py
+@@ -115,6 +115,17 @@
+ def used_up(now, news) -> bool:
+     """First night: four runs in one area gave 12.6, 6.4, 5.0 and 7.4 new squares a minute, never 90 seconds without one."""
+     return now >= USED_UP_S and sum(now - t < USED_UP_S for t in news) < USED_UP
++
++
++def cam_now(read, compass):
++    return (read + compass.fix()) % 360
++
++
++def remembered(seen, pos, way):
++    for p, w, shut in reversed(seen[-600:]):
++        if abs((w - way + 180) % 360 - 180) <= 23 and np.hypot(*(p - pos)) <= 6:
++            return shut
++    return False
+ 
+ 
+ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict:
+@@ -294,6 +305,7 @@
+     )  # what may be pressed; every other panel is only collected
+     presses, taken, won, after_fight = [], {}, 0, 0
+     way_out, got_out, climb_times = memory.WayOut(), 0, []
++    seen_ways = []
+     watch = foe_watch.FoeWatch(a.out) if getattr(a, "watch_foes", False) else None
+     corner, corners = memory.Corner(), getattr(a, "leave_corners", True)  # False only to compare in practice worlds
+     dead = de.DeadEnd() if getattr(a, "dead_ends", DEAD_ENDS) else None
+@@ -545,7 +557,7 @@
+                         break
+                     c2 = cal.crop(full)
+                     # the last try: turn round and walk the way we came
+-                    out = ex.escape_way(c2, tried) if n < 3 else (tried[0] + 180) % 360
++                    out = ex.escape_way(c2, tried) if n in (1, 2) or (n == 0 and not trust_eyes) else (tried[0] + 180) % 360
+                     tried.append(out)
+                     send("hold", keys=keys_for(out, view.see(ex.heading_scores(c2)) + compass.fix()), seconds=1.2 if n < 3 else 2.0,
+                          why=f"explore: leave the rock ({out} degrees)", watch=ex.Guard(stream, cal, out, None, hp0))  # fmt: skip
+@@ -703,7 +715,11 @@
+                 or (target is not None and away(target, pos) < 15)
+             )
+             wet = way is not None and ex.look_ahead(crop, way)[1] > 0.2
+-            force = force or seen_one or wet  # water ahead on the way we walk
++            said = eyes.advice(full) if eyes and trust_eyes and way is not None else None
++            for s_, v in said['ways'].items() if said else ():
++                seen_ways.append((pos.copy(), (cam_now(read, compass) + s_) % 360, bool(v['says_closed'])))
++            warned = bool(said) and any(v['says_closed'] and abs((cam_now(read, compass) + s_ - way + 180) % 360 - 180) <= 23 for s_, v in said['ways'].items())
++            force = force or seen_one or wet or warned
+             # The camera has just turned to this way: walk it for a moment. Only trouble changes it, never a slightly better idea.
+             close = bool(farm) and farm.close(pos)
+             held = forward and turned_ok and now - turned_at < KEEP_WAY_S and not close
+@@ -711,7 +727,7 @@
+                 held
+                 and way is not None
+                 and keys
+-                and not (wet or seen_one or seen["stuck"])
++                and not (wet or seen_one or seen["stuck"] or warned)
+             ):
+                 force, last_think = chest_turn, now
+             if seen["wall"] and way is not None:
+@@ -910,6 +926,7 @@
+                     if not trust_eyes:
+                         doubt = []
+                     opinions["used"] += len(doubt)
++                doubt = sorted(set(doubt) | {w for w in ex.WAYS if remembered(seen_ways, pos, w)}) if trust_eyes else doubt
+                 hint = None
+                 if (
+                     early_roads
+@@ -969,6 +986,8 @@
+                         wide = (
+                             -1
+                         )  # an enemy that way: keeping away wins over any path or chest
++                    if any(abs((q - straight + 180) % 360 - 180) <= 23 for q in doubt):
++                        wide = -1
+                     if off <= wide and ex.look_ahead(crop, straight)[1] <= 0.2:
+                         way = straight
+                 keys = keys_for(way, cam)
+--- a/devtools/outdoor_map/explore_live.py
++++ b/devtools/outdoor_map/explore_live.py
+@@ -527,7 +527,7 @@
+     return w if w is not None else (tried[-1] + 180) % 360
+ 
+ 
+-DOUBT = 1.0  # new ground counts 2.0, going straight on 0.6
++DOUBT = 10.0  # more than turning back costs (rocky/README.md, 2026-12-28); new ground counts 2.0, going straight on 0.6
+ 
+ 
+ def choose(

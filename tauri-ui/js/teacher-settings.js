@@ -139,6 +139,11 @@
     if (!a.signed_in && !a.env_key) {
       box.appendChild(h("p", { class: "tt-status" }, "Connect to discover the hosted AI your account can use. Optional: everything else works without it."));
       box.appendChild(h("button", { type: "button", class: "pm-btn pm-btn--primary", onclick: signIn }, "Connect account"));
+      // or: app.ollabridge.com → "Pair a device" shows a code; paste it here
+      const code = h("input", { id: "tt-pair-code", type: "text", maxlength: "9", placeholder: "ABCD-1234", autocomplete: "off", "aria-label": "Pairing code from app.ollabridge.com" });
+      box.appendChild(h("label", { for: "tt-pair-code" }, "Or paste a pairing code from app.ollabridge.com"));
+      box.appendChild(h("div", { class: "tt-row" }, code,
+        h("button", { type: "button", class: "pm-btn", onclick: () => pairWithCode(code.value) }, "Pair")));
       box.appendChild(h("label", { for: "tt-cloud-model" }, "Hosted service / vision model"));
       box.appendChild(h("select", { id: "tt-cloud-model", disabled: true }, h("option", {}, "Connect your account to discover options")));
       box.appendChild(h("p", { class: "tt-status" }, "Vision not tested · Cost not yet known"));
@@ -199,6 +204,13 @@
       if (r.state === "approved") { await loadCloud(); return; }
       st.cloudMsg = r.state === "expired" ? "The code expired. Press Connect account again." : "";
     } catch (e) { clearInterval(st.signinTimer); st.signin = null; st.cloudMsg = errText(e); }
+    render();
+  }
+  async function pairWithCode(value) {
+    try {
+      await api("POST", "/premium/ollabridge/pair", { code: String(value || "").trim() });
+      st.cloudMsg = ""; await loadCloud(); return;
+    } catch (e) { st.cloudMsg = "Pairing did not work: " + errText(e) + " Check the code (it expires after 10 minutes)."; }
     render();
   }
   function cancelSignIn() { clearInterval(st.signinTimer); st.signin = null; render(); }

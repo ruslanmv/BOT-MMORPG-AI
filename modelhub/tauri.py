@@ -178,6 +178,7 @@ try:
 
     # IMPORTANT: SessionManager should operate against DATA_ROOT so new recordings/training appear.
     session_manager = SessionManager(DATA_ROOT)
+    session_manager.recording_roots = lambda: _recording_roots(DATA_ROOT)
     MODELHUB_AVAILABLE = True
 except Exception as e:
     MODELHUB_AVAILABLE = False
@@ -290,6 +291,30 @@ def _scan_versions_builtin_models(resource_root: Path, gid: str) -> List[Dict[st
         "source": "versions",
         "game_id": gid,
     })
+    return out
+
+
+def _recording_roots(data_root: Path) -> List[Path]:
+    """The data folder, and the drives picked in Settings for recordings that are plugged in (optional)."""
+    try:
+        _ensure_src_on_path()
+        from bot_mmorpg.plugins.platform_bridge.record_drive import roots
+
+        return roots(data_root)
+    except Exception:  # noqa: BLE001 - a broken drive never hides the recordings on this PC
+        return [data_root]
+
+
+def _scan_all_datasets(data_root: Path, gid: str) -> List[Dict[str, Any]]:
+    """The recordings on this PC first, then those on the drives; a name that is on both counts once."""
+    out: List[Dict[str, Any]] = []
+    for i, root in enumerate(_recording_roots(data_root)):
+        try:
+            rows = _scan_datasets_fs(root, gid)
+        except OSError:  # pulled out while we looked
+            continue
+        seen = {d["id"] for d in out}
+        out += [d for d in rows if d["id"] not in seen and (i == 0 or d["id"] != "_unsorted")]
     return out
 
 
@@ -903,7 +928,7 @@ def create_app(token: str):
 
         # If registry datasets empty, fallback to filesystem (so recording appears immediately)
         if not datasets:
-            datasets = _scan_datasets_fs(DATA_ROOT, gid)
+            datasets = _scan_all_datasets(DATA_ROOT, gid)
 
         return {
             "ok": True,
@@ -976,7 +1001,7 @@ def create_app(token: str):
         gid = _normalize_game_id(game_id)
         # Filesystem scan -- canonical source of truth, works even
         # without ModelHub registry init.
-        datasets = _scan_datasets_fs(DATA_ROOT, gid)
+        datasets = _scan_all_datasets(DATA_ROOT, gid)
         # Augment with ModelHub registry entries (test fixtures, etc.)
         # that may not be on disk under the standard layout.
         if MODELHUB_AVAILABLE and mh_get_datasets is not None:
@@ -1120,6 +1145,24 @@ def create_app(token: str):
             )
         except Exception as _play_err:  # noqa: BLE001
             print(f"[Sidecar] play routes not mounted: {_play_err}", flush=True)
+        try:  # 📜 Read the missions (docs/read-missions.md); watches only, optional
+            from bot_mmorpg.plugins.mission.api import make_mission_router as _make_mission_router
+            from bot_mmorpg.plugins.mission.live import MissionWatch as _MissionWatch
+
+            app.include_router(
+                _make_mission_router(expected_token=token, watch=_MissionWatch(DATA_ROOT)), prefix="/premium"
+            )
+        except Exception as _mission_err:  # noqa: BLE001
+            print(f"[Sidecar] mission routes not mounted: {_mission_err}", flush=True)
+        try:  # 📚 Game knowledge (docs/game-knowledge.md); optional, needs WebClone on this PC
+            from bot_mmorpg.plugins.knowledge.api import make_knowledge_router as _make_knowledge_router
+            from bot_mmorpg.plugins.knowledge.bridge import Knowledge as _Knowledge
+
+            app.include_router(
+                _make_knowledge_router(expected_token=token, knowledge=_Knowledge()), prefix="/premium"
+            )
+        except Exception as _know_err:  # noqa: BLE001
+            print(f"[Sidecar] knowledge routes not mounted: {_know_err}", flush=True)
     except Exception as _prem_err:  # noqa: BLE001
         print(f"[Sidecar] premium router not mounted: {_prem_err}", flush=True)
         _prem_reason = f"{type(_prem_err).__name__}: {_prem_err}"

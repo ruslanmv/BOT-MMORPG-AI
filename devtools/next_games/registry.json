@@ -1,16 +1,16 @@
 {
  "schema": "game-scout.v2",
- "built": "2026-12-26T07:33Z",
+ "built": "2026-12-29T13:23Z",
  "counters": {
   "total_games": 100,
   "available_models": 24,
   "currently_developing": 0,
   "training": 0,
-  "passed_evaluation": 37,
+  "passed_evaluation": 38,
   "ready_for_recording": 1,
   "ready_for_studio": 3,
   "published_tutorials": 6,
-  "runnable_games": 20,
+  "runnable_games": 22,
   "official_ai_license": 2,
   "research_only": 8,
   "restricted": 7
@@ -23,6 +23,8 @@
   "ruslanmv/autoteach-carracing-smooth",
   "ruslanmv/autoteach-connectx-bot",
   "ruslanmv/autoteach-flightgear-play",
+  "ruslanmv/autoteach-gfootball-bot",
+  "ruslanmv/autoteach-gfootball-neural",
   "ruslanmv/autoteach-hungry-geese-bot",
   "ruslanmv/autoteach-lux-ai-2021-bot",
   "ruslanmv/autoteach-lux-ai-s3-bot",
@@ -39,120 +41,6 @@
  ],
  "active": [],
  "history": [
-  {
-   "time": "2026-12-20T19:18Z",
-   "game_id": "pokemon-showdown-own-server",
-   "event": "done",
-   "text": "Design v9 (real random-battle sets) worse: 83.4%; bot stays v4 (87.9%); next idea: simulator look-ahead"
-  },
-  {
-   "time": "2026-12-20T19:30Z",
-   "game_id": "google-research-football",
-   "event": "start",
-   "text": "Model factory: 'where is the ball' screen model (record 8 train matches + 3 fresh test matches)"
-  },
-  {
-   "time": "2026-12-20T20:18Z",
-   "game_id": "google-research-football",
-   "event": "done",
-   "text": "Screen model 'where is the ball' PASSED fresh test (744/863, 86%) and published: ruslanmv/autoteach-gfootball-ball (Test world)"
-  },
-  {
-   "time": "2026-12-20T20:19Z",
-   "game_id": "google-research-football",
-   "event": "start",
-   "text": "Model factory: 'who has the ball' screen model (ours / theirs / loose), same recordings, new label"
-  },
-  {
-   "time": "2026-12-20T20:26Z",
-   "game_id": "google-research-football",
-   "event": "done",
-   "text": "'Who has the ball' model: v1 barely clears the fresh bar (0.334 vs 0.329, 'theirs' F1 0.06), v2 rejected by the gate; not published"
-  },
-  {
-   "time": "2026-12-20T21:36Z",
-   "game_id": "mujoco-humanoid-gymnasium",
-   "event": "start",
-   "text": "Model factory: humanoid pose (standing / falling / down) screen model"
-  },
-  {
-   "time": "2026-12-20T21:47Z",
-   "game_id": "mujoco-humanoid-gymnasium",
-   "event": "done",
-   "text": "Published autoteach-mujoco-pose (test world): 91% on 15 new falls, macro-F1 0.88"
-  },
-  {
-   "time": "2026-12-20T22:30Z",
-   "game_id": "google-research-football",
-   "event": "done",
-   "text": "Owner: made the 'where is the ball' model public (Recommended)"
-  },
-  {
-   "time": "2026-12-20T22:39Z",
-   "game_id": "armagetron-advanced",
-   "event": "start",
-   "text": "Model factory: round phase (early / mid / late) screen model"
-  },
-  {
-   "time": "2026-12-20T23:00Z",
-   "game_id": "armagetron-advanced",
-   "event": "done",
-   "text": "Published autoteach-armagetron-phase (test world): 68% on 3 new sessions, macro-F1 0.69"
-  },
-  {
-   "time": "2026-12-20T23:38Z",
-   "game_id": "openarena",
-   "event": "start",
-   "text": "Model factory: which arena (map) screen model"
-  },
-  {
-   "time": "2026-12-21T00:00Z",
-   "game_id": "openarena",
-   "event": "done",
-   "text": "Published autoteach-openarena-arena (test world): 66% on 5 new matches, macro-F1 0.66"
-  },
-  {
-   "time": "2026-12-21T01:41Z",
-   "game_id": "xonotic",
-   "event": "start",
-   "text": "Model factory: which arena (map) screen model from bot matches"
-  },
-  {
-   "time": "2026-12-21T02:04Z",
-   "game_id": "xonotic",
-   "event": "done",
-   "text": "Published autoteach-xonotic-arena as public (Recommended): 64% on 5 new matches, macro-F1 0.63; tutorial pending"
-  },
-  {
-   "time": "2026-12-21T02:49Z",
-   "game_id": "xonotic",
-   "event": "done",
-   "text": "Clean 30 fps presentation capture uploaded for the tutorial (passes check-presentation)"
-  },
-  {
-   "time": "2026-12-21T03:47Z",
-   "game_id": "veloren",
-   "event": "start",
-   "text": "Feasibility 2026-12-21: client renders on llvmpipe (WGPU_BACKEND=gl), Spectate World + /time work; recorder devtools/sim_games/veloren_run.py WIP (chat focus race opens the map, dark spawn spots, ~0.4 pictures/s); no model yet"
-  },
-  {
-   "time": "2026-12-21T06:18Z",
-   "game_id": "veloren",
-   "event": "start",
-   "text": "Time-of-day model v1 trained: fresh 39% / macro-F1 0.30, dusk never recognised -> not published; next: 3-4 training worlds"
-  },
-  {
-   "time": "2026-12-21T06:54Z",
-   "game_id": "veloren",
-   "event": "done",
-   "text": "Published autoteach-veloren-time as public: 45% in a new world, macro-F1 0.50 (3 training worlds)"
-  },
-  {
-   "time": "2026-12-24T20:01Z",
-   "game_id": "mindustry",
-   "event": "start",
-   "text": "feasibility PASS: headless server 61 FPS, JS console reads state; rule drafted (docs/mindustry-task.md)"
-  },
   {
    "time": "2026-12-24T20:01Z",
    "game_id": "mindustry",
@@ -218,6 +106,120 @@
    "game_id": "beyond-all-reason",
    "event": "done",
    "text": "Tank Commander bot PASSED its final (13/20 vs BARb medium; AI Video Studio); runnable package ruslanmv/autoteach-bar-tank-commander published, tutorial published (owner 2026-12-26)"
+  },
+  {
+   "time": "2026-12-26T10:49Z",
+   "game_id": "xonotic",
+   "event": "start",
+   "text": "Review temporal fighter prototype and test teammate crossings in offline fixtures"
+  },
+  {
+   "time": "2026-12-26T10:50Z",
+   "game_id": "xonotic",
+   "event": "done",
+   "text": "Temporal prototype validated on synthetic fixtures, including teammate crossings. Training and match evaluation pending."
+  },
+  {
+   "time": "2026-12-26T16:32Z",
+   "game_id": "luanti-minetest",
+   "event": "start",
+   "text": "Add bounded recovery to the picture-only walking student and test the controls offline."
+  },
+  {
+   "time": "2026-12-26T16:35Z",
+   "game_id": "luanti-minetest",
+   "event": "done",
+   "text": "Tested visual stall recovery, backing labels and late arrivals offline. 3D practice remains unmeasured."
+  },
+  {
+   "time": "2026-12-27T12:14Z",
+   "game_id": "naev",
+   "event": "start",
+   "text": "fighter duels: own pilot vs the game's pilots, learns by practice (docs/naev-task.md)"
+  },
+  {
+   "time": "2026-12-27T13:40Z",
+   "game_id": "naev",
+   "event": "done",
+   "text": "final passed 40/40 (33/40 without practice)"
+  },
+  {
+   "time": "2026-12-27T19:40Z",
+   "game_id": "genshin-impact",
+   "event": "start",
+   "text": "Review explorer safety and post-combat scoring with synthetic tests"
+  },
+  {
+   "time": "2026-12-27T19:50Z",
+   "game_id": "genshin-impact",
+   "event": "done",
+   "text": "Tested the health pause and encounter review with synthetic frames. Added long-fight scoring."
+  },
+  {
+   "time": "2026-12-27T20:30Z",
+   "game_id": "genshin-impact",
+   "event": "start",
+   "text": "Compare health readers offline and check the explorer's stop and heal thresholds"
+  },
+  {
+   "time": "2026-12-27T20:35Z",
+   "game_id": "genshin-impact",
+   "event": "done",
+   "text": "Added a private health reader comparison and synthetic checks at the stop and heal thresholds"
+  },
+  {
+   "time": "2026-12-28T06:35Z",
+   "game_id": "genshin-impact",
+   "event": "start",
+   "text": "Compare early road guidance and verify camera-relative movement in practice worlds"
+  },
+  {
+   "time": "2026-12-28T06:40Z",
+   "game_id": "genshin-impact",
+   "event": "done",
+   "text": "Verified the turn correction on eight practice maps. Early road hints found 76 cells against 77 and remain in practice."
+  },
+  {
+   "time": "2026-12-28T10:39Z",
+   "game_id": "genshin-impact",
+   "event": "start",
+   "text": "Speed up private picture reviews and test how to find a gap around walls offline"
+  },
+  {
+   "time": "2026-12-28T10:48Z",
+   "game_id": "genshin-impact",
+   "event": "done",
+   "text": "Added local picture review, bounded video sampling and an offline gap test. No live controls changed."
+  },
+  {
+   "time": "2026-12-28T11:44Z",
+   "game_id": "genshin-impact",
+   "event": "start",
+   "text": "Check the drawn route and rock detours in offline practice worlds"
+  },
+  {
+   "time": "2026-12-28T20:57Z",
+   "game_id": "genshin-impact",
+   "event": "done",
+   "text": "Added the Test 01 trace. All 24 building worlds passed the rock detour check. Final pending."
+  },
+  {
+   "time": "2026-12-29T06:09Z",
+   "game_id": "google-research-football",
+   "event": "start",
+   "text": "New football player: practice matches against the built-in teams"
+  },
+  {
+   "time": "2026-12-29T07:27Z",
+   "game_id": "google-research-football",
+   "event": "done",
+   "text": "Football player passed its final: 20/20 vs easy, +27 goals vs medium"
+  },
+  {
+   "time": "2026-12-29T13:23Z",
+   "game_id": "google-research-football",
+   "event": "done",
+   "text": "Neural network player passed its final: 19/20 vs easy, +33 goals vs medium"
   }
  ],
  "games": [
@@ -550,7 +552,7 @@
     "verdict": null
    },
    "media": {
-    "status": "CAPTURED",
+    "status": "REPLAY_READY",
     "screenshots": [
      {
       "path": "devtools/next_games/media/StarCraft_II__1.jpg",
@@ -615,11 +617,7 @@
       "match_review": "needs human check: does it show this game?"
      }
     ],
-    "gameplay": [
-     "docs/starcraft2-results/mapview/gameplay/skyfleet-AcropolisLE-terran-hard-s9002-mapview.mp4",
-     "docs/starcraft2-results/mapview/gameplay/skyfleet-ThunderbirdLE-zerg-hard-s9001-mapview.mp4",
-     "docs/starcraft2-results/mapview/gameplay/skyfleet-TritonLE-protoss-hard-s9003-mapview.mp4"
-    ],
+    "gameplay": [],
     "replays": [
      "docs/starcraft2-results/demonstrations/skyfleet-AcropolisLE-terran-hard-s9002.SC2Replay",
      "docs/starcraft2-results/demonstrations/skyfleet-ThunderbirdLE-zerg-hard-s9001.SC2Replay",
@@ -1864,8 +1862,8 @@
     "stage": "COMPLETED",
     "current_task": null,
     "active_job": null,
-    "last_activity": "2026-12-21T02:49Z",
-    "latest_milestone": "Clean 30 fps presentation capture uploaded for the tutorial (passes check-presentation)",
+    "last_activity": "2026-12-26T10:50Z",
+    "latest_milestone": "Temporal prototype validated on synthetic fixtures, including teammate crossings. Training and match evaluation pending.",
     "next_action": "+10-15% kills, not yet 70% wins",
     "blockers": []
    },
@@ -2611,8 +2609,8 @@
     "stage": "COMPLETED",
     "current_task": null,
     "active_job": null,
-    "last_activity": "2026-12-25T12:11Z",
-    "latest_milestone": "Runnable wood player: final test PASS, 18 of 20 new worlds (draft video in review)",
+    "last_activity": "2026-12-26T16:35Z",
+    "latest_milestone": "Tested visual stall recovery, backing labels and late arrivals offline. 3D practice remains unmeasured.",
     "next_action": "look model; VoxeLibre next",
     "blockers": []
    },
@@ -4740,8 +4738,8 @@
     "stage": "COMPLETED",
     "current_task": null,
     "active_job": null,
-    "last_activity": "2026-12-20T22:30Z",
-    "latest_milestone": "Owner: made the 'where is the ball' model public (Recommended)",
+    "last_activity": "2026-12-29T13:23Z",
+    "latest_milestone": "Neural network player passed its final: 19/20 vs easy, +33 goals vs medium",
     "next_action": "3D football; 'AI learns football'",
     "blockers": []
    },
@@ -4794,7 +4792,10 @@
     "gameplay": [],
     "replays": [],
     "event_logs": [],
-    "final_results": [],
+    "final_results": [
+     "docs/gfootball-results/final-easy.jsonl",
+     "docs/gfootball-results/final-medium.jsonl"
+    ],
     "tutorial": true,
     "in_studio_handoff": false
    },
@@ -6019,18 +6020,18 @@
    "viral": 3,
    "priority": 19,
    "development": {
-    "stage": "PLANNED",
+    "stage": "COMPLETED",
     "current_task": null,
     "active_job": null,
-    "last_activity": null,
-    "latest_milestone": null,
+    "last_activity": "2026-12-27T13:40Z",
+    "latest_milestone": "final passed 40/40 (33/40 without practice)",
     "next_action": null,
     "blockers": []
    },
    "evaluation": {
-    "status": "NOT_TESTED",
-    "verdict": null,
-    "evidence": null
+    "status": "PASSED",
+    "verdict": "PASS (40/40 won against the game's own pilot; 33/40 without practice)",
+    "evidence": "docs/naev-task.md"
    },
    "model": {
     "repo": null,
@@ -6066,7 +6067,7 @@
     "in_studio_handoff": false
    },
    "release": {
-    "status": "INTERNAL",
+    "status": "UNDER_REVIEW",
     "estimated_date": null
    },
    "notes": "",
@@ -8787,8 +8788,8 @@
     "stage": "PLANNED",
     "current_task": null,
     "active_job": null,
-    "last_activity": null,
-    "latest_milestone": null,
+    "last_activity": "2026-12-28T20:57Z",
+    "latest_milestone": "Added the Test 01 trace. All 24 building worlds passed the rock detour check. Final pending.",
     "next_action": "terms forbid automation: record/describe only",
     "blockers": []
    },

@@ -50,7 +50,7 @@ TASK = {"StarCraft II": "starcraft2", "0 A.D.": "0ad", "Screeps": "screeps", "Ba
         "Neural MMO": "neural-mmo", "OpenTTD": "openttd", "Battle for Wesnoth": "wesnoth", "ConnectX": "connectx",
         "Hungry Geese": "hungry-geese", "Planet Wars": "planet-wars", "Rock Paper Scissors": "rps",
         "Battlecode": "battlecode", "Kore Fleets": "kore-fleets", "Warzone 2100": "warzone2100",
-        "Hedgewars": "hedgewars", "Mindustry": "mindustry", "Endless Sky": "endless-sky"}  # fmt: skip
+        "Hedgewars": "hedgewars", "Mindustry": "mindustry", "Endless Sky": "endless-sky", "Naev": "naev"}  # fmt: skip
 CATALOG = {"SuperTuxKart": "supertuxkart", "FlightGear": "flightgear", "MetaDrive": "metadrive-traffic",
            "Flare": "flare-screens", "SuperTux": "supertux-world", "OpenTTD": "openttd-climate",
            "Luanti (Minetest)": "luanti-look", "Endless Sky": "endless-sky-screens", "Widelands": "widelands-world",
@@ -245,7 +245,13 @@ def build() -> dict:
             and g["media"]["status"] in MEDIA
             and g["release"]["status"] in RELEASE
         )
-    runnable = sorted({g.get("repo") for g in cat.values() if g.get("badge") == "🎮 Runnable" and g.get("repo")})
+    runnable = sorted(
+        {
+            g.get("repo")
+            for g in cat.values()
+            if g.get("badge") == "🎮 Runnable" and g.get("repo")
+        }
+    )
     count = lambda f: sum(1 for g in games if f(g))  # noqa: E731
     counters = {
         "total_games": len(games),

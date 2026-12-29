@@ -52,14 +52,48 @@ def make_net():
             super().__init__()
             self.a = nn.Sequential(c(3, 32, 2), c(32, 48, 2), c(48, 48), c(48, 96, 2), c(96, 96))  # fmt: skip
             self.b = nn.Sequential(c(96, 160, 2), c(160, 160), c(160, 192, 2), c(192, 160))  # fmt: skip
-            self.out = nn.Sequential(c(256, 96), nn.Conv2d(96, 4, 1))
+            self.out = nn.Sequential(c(256 + 160, 96), nn.Conv2d(96, 4, 1))
 
         def forward(self, x):
             a = self.a(x)
-            b = nn.functional.interpolate(self.b(a), a.shape[2:], mode="bilinear", align_corners=False)  # fmt: skip
-            return self.out(torch.cat([a, b], 1))
+            deep = self.b(a)
+            b = nn.functional.interpolate(deep, a.shape[2:], mode="bilinear", align_corners=False)  # fmt: skip
+            # the whole picture in one line: which team are we? (the weapon and the edges have its colour)
+            all_ = deep.mean((2, 3), keepdim=True).expand(-1, -1, *a.shape[2:])
+            return self.out(torch.cat([a, b, all_], 1))
 
     return Eyes()
+
+
+def vary(picture, boxes: list, rng):
+    """Zoom in up to 1.6 times and shift; and sometimes swap red and blue: then it is the other team's match."""
+    import numpy as np
+
+    h, w = picture.shape[:2]
+    if rng.random() < 0.5:
+        z = rng.uniform(1.0, 1.6)
+        ch, cw = int(h / z), int(w / z)
+        y0, x0 = int(rng.integers(0, h - ch + 1)), int(rng.integers(0, w - cw + 1))
+        ys, xs = y0 + (np.arange(h) * ch // h), x0 + (np.arange(w) * cw // w)
+        picture, moved = picture[ys][:, xs], []
+        for ally, left, top, right, bottom in boxes:
+            b = [(left * w - x0) / cw, (top * h - y0) / ch, (right * w - x0) / cw, (bottom * h - y0) / ch]  # fmt: skip
+            if 0 < (b[0] + b[2]) / 2 < 1 and 0 < (b[1] + b[3]) / 2 < 1:
+                moved.append([ally, *(min(1.0, max(0.0, v)) for v in b)])
+        boxes = moved
+    if rng.random() < 0.5:
+        picture = picture[:, :, ::-1]
+    return picture, boxes
+
+
+def focal(o, y, weight, gamma: float = 2.0):
+    """Cross entropy that looks away from what is already easy: nearly all squares are empty."""
+    import torch
+    from torch.nn import functional as F
+
+    ce = F.cross_entropy(o, y, weight, reduction="none", ignore_index=-100)
+    sure = o.detach().softmax(1).gather(1, y.clamp(min=0)[:, None])[:, 0]
+    return ((1 - sure) ** gamma * ce).sum() / torch.clamp((y > 0).sum(), min=8)
 
 
 def load(folder: Path) -> tuple:
@@ -149,34 +183,47 @@ def train(a) -> None:
     torch.manual_seed(0)
     torch.set_num_threads(gentle.threads())
     pics, boxes = load(a.data)
-    kinds, talls = (torch.from_numpy(np.stack(x)) for x in zip(*(target(b) for b in boxes)))  # fmt: skip
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     net, rng = make_net().to(dev), np.random.default_rng(0)
     opt = torch.optim.AdamW(net.parameters(), 1e-3, weight_decay=1e-3)
     steps = a.epochs * (len(pics) // 32)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, 1.5e-3, steps)
+    # half of what it sees has a fighter in it, however rare they are in the matches
+    has = np.array([bool(b) for b in boxes])
+    odds = np.where(has, 0.5 / max(1, has.sum()), 0.5 / max(1, (~has).sum()))
+    odds /= odds.sum()
+    mean = {k: v.detach().clone() for k, v in net.state_dict().items()}
     weight, breathe = torch.tensor([0.3, 2.0, 2.0], device=dev), gentle.Breather()
     for e in range(a.epochs):
-        order, total = rng.permutation(len(pics)), 0.0
+        order, total = rng.choice(len(pics), len(pics), p=odds), 0.0
         for i in range(len(pics) // 32):
             k = order[i * 32 : i * 32 + 32]
-            x = torch.from_numpy(pics[k]).to(dev).permute(0, 3, 1, 2).float() / 127.5 - 1  # fmt: skip
-            y, h = kinds[k].to(dev), talls[k].to(dev)
+            shown = [vary(pics[n], boxes[n], rng) for n in k]
+            x = torch.from_numpy(np.stack([p for p, _ in shown])).to(dev).permute(0, 3, 1, 2).float() / 127.5 - 1  # fmt: skip
+            y, h = (torch.from_numpy(np.stack(v)).to(dev) for v in zip(*(target(b) for _, b in shown)))  # fmt: skip
             if rng.random() < 0.5:
                 x, y, h = x.flip(3), y.flip(2), h.flip(2)
             x = x * (0.7 + 0.6 * torch.rand(len(x), 1, 1, 1, device=dev)) + 0.2 * torch.randn(len(x), 1, 1, 1, device=dev)  # fmt: skip
             o = net(x)
-            loss = F.cross_entropy(o[:, :3], y, weight) + 2 * F.smooth_l1_loss(o[:, 3][y > 0], h[y > 0], beta=0.05, reduction="sum") / max(1, int((y > 0).sum()))  # fmt: skip
+            loss = focal(o[:, :3], y, weight) + 2 * F.smooth_l1_loss(o[:, 3][y > 0], h[y > 0], beta=0.05, reduction="sum") / max(1, int((y > 0).sum()))  # fmt: skip
             opt.zero_grad()
             loss.backward()
             torch.nn.utils.clip_grad_norm_(net.parameters(), 1.0)
             opt.step()
             sched.step()
+            keep = min(0.998, 1 - 1 / (e * (len(pics) // 32) + i + 2))
+            for (
+                n,
+                v,
+            ) in (
+                net.state_dict().items()
+            ):  # the average of the last steps is steadier than the last step
+                mean[n].mul_(keep).add_(v, alpha=1 - keep)
             total += float(loss.detach())
             breathe()
         print(json.dumps({"epoch": e + 1, "loss": round(total / max(1, len(pics) // 32), 4)}), flush=True)  # fmt: skip
     a.out.mkdir(parents=True, exist_ok=True)
-    torch.save(net.state_dict(), a.out / "eyes.pt")
+    torch.save(mean, a.out / "eyes.pt")
 
 
 def main() -> int:

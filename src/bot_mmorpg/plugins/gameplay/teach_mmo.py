@@ -35,7 +35,13 @@ class PlanError(ValueError):
 
 
 def plan_hash(plan: Dict[str, Any]) -> str:
-    body = {k: v for k, v in plan.items() if k != "plan_hash"}
+    # The plan goes to the screen and comes back with the approval. JavaScript has one kind of number: 1.0 returns as 1.
+    # Both must give the same hash, or no player could ever start a training.
+    body = {
+        k: int(v) if isinstance(v, float) and v.is_integer() else v
+        for k, v in plan.items()
+        if k != "plan_hash"
+    }
     return hashlib.sha256(
         json.dumps(body, sort_keys=True, separators=(",", ":")).encode()
     ).hexdigest()
@@ -58,10 +64,14 @@ def make_plan(
 ) -> Dict[str, Any]:
     from ..ai_training import dataset as ds
     from ..ai_training import mmorpg_trainer as mt
+    from ..ai_training import storage
     from ..ai_training.aim_net import ARCHITECTURE as WITH_AIM
 
-    root = Path(data_root) / "premium" / "datasets"
+    # the normal folder or the Recordings drive
+    root = storage.root_of(Path(data_root), ds.safe_id(dataset_id))
     ids = list(dict.fromkeys([ds.safe_id(dataset_id), *(ds.safe_id(m) for m in more)]))
+    # one training reads one folder: recordings kept on the other drive are left out (a missing one still fails)
+    ids = [ids[0], *(d for d in ids[1:] if (root / d).is_dir() or not storage.find(Path(data_root), d).is_dir())]  # fmt: skip
     schema = mt.mmorpg_schema(root, ids[0])  # TrainerError if not such a recording
     pictures = 0
     for did in ids:
@@ -106,9 +116,10 @@ def train_plan(
     """Train, check and (when it passes) save one approved plan. Returns what the screen shows."""
     from ..ai_training import export as ex
     from ..ai_training import mmorpg_trainer as mt
+    from ..ai_training import storage
 
     data_root = Path(data_root)
-    root = data_root / "premium" / "datasets"
+    root = storage.root_of(data_root, plan["dataset_id"])
     extra: Dict[str, Any] = {}
     if train is None:
         extra = {"more_datasets": plan.get("datasets", [])[1:], "on_progress": on_progress}  # fmt: skip
@@ -246,7 +257,9 @@ class MmoTrainer:
             raise PlanError(
                 "the plan changed after you approved it: show the plan again and approve it"
             )
-        root = self.data_root / "premium" / "datasets"
+        from ..ai_training import storage
+
+        root = storage.root_of(self.data_root, str(plan.get("dataset_id", "")))
         for did, sha in (plan.get("fingerprints") or {}).items():
             try:
                 same = fingerprint(root, did) == sha

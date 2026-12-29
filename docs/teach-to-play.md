@@ -128,3 +128,45 @@ closed → walk forward (W) + tap Tab; inventory open → walk back (S) + tap Sp
 - **Honest limit:** after walking 12 s in one direction (further than the 6 s phases it learned from) it said "idle"
   with the panel open: a small model taught for 150 s also learns *where* things happened. Teach longer and in more
   places for real games.
+
+## 🧗 Get unstuck (a switch, off at first)
+
+In **▶ Play my game** you can tick "Get unstuck". If your AI walks against a wall for four seconds, it steps back, goes
+around and plays on. It only uses keys you taught it. After four tries it stops trying and asks you for help.
+
+For developers: `gameplay/unstuck.py`. It compares pictures half a second apart, without the middle (the hero keeps running
+there), and learns how much a normal walk moves the picture in this game. Check with real pictures:
+`devtools/unstuck/check_luanti.py`. Rule written first: at least 9 of 10 walls noticed and no false alarm in three walks.
+Two worlds (100201, 100202): **10 of 10 walls after 4.8 seconds, 0 false alarms** in each. Between the two runs the limit for
+"standing still" went from 1.2 to 0.3, because a walk over plain grass moves the picture by only 0.5 to 0.8.
+
+Not tested yet: whether it always gets out of a corner, and games with moving water, snow or a busy screen around the edge.
+There it may miss that it is stuck.
+
+## 🧪 Drink a potion (a switch, off at first)
+
+Tick "Drink a potion when health is low" and click **Show it my health bar**. Click your game with full health: the app takes
+one picture. Draw a box around the bar, choose your potion key and save. You do this once for each game.
+
+While your AI plays, the app presses that key when health drops below half (you can change it). It waits 10 seconds between
+potions. If three in a row don't help, it stops and tells you. When it can't see the bar (a menu, a loading screen), it
+presses nothing. The picture stays on your PC and is thrown away; only the place of the bar is saved.
+
+For developers: `gameplay/health_bar.py`; no game memory is read. Checked in a real game (Flare) where the true health is
+known: `devtools/health_bar/check_flare.py`. Rule written first: nine readings, each at most 5 points off.
+- Run 1 failed (13 points): the golden frame around the bar counted as health. Now the app finds the coloured part itself.
+- Run 2 failed (9 points at the lowest level): the test's fault. The hero healed before the picture was taken.
+- Run 3 passed: **at most 1 point off**, on the red bar and on the blue one that was not used while fixing.
+
+Not tested yet: round health globes (many action games have them), hearts, bars in other real games, and drinking a real
+potion in a real game. Bars that are full in a very dark colour are refused.
+
+## 📋 Your session
+
+After each run you see what happened: how long your AI played, how often you took over, how many potions it used and how often it
+got stuck. If you took over often, record more play in those places and train again.
+
+## 💾 Save recordings on another drive (optional)
+
+**Settings → Recordings**: pick a USB 3 drive or an SSD, and new recordings go there. [How it works](recordings-drive.md).
+One AI trains on recordings from one place: those on this PC, or those on the drive.

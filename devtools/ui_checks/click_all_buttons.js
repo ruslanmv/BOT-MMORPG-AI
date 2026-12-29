@@ -47,7 +47,7 @@ const SKIP = /premium|ollabridge|sign in|open .*page|github|star on/i; // extern
   }
   // Settings: open it and switch through every tab (including the new AI Teacher pane).
   await page.click("#btn-open-settings");
-  const settingsTabs = await page.$$eval("[data-settings-tab]", (bs) => bs.map((x) => x.dataset.settingsTab));
+  const settingsTabs = await page.$$eval("[data-settings-tab]:not([hidden])", (bs) => bs.map((x) => x.dataset.settingsTab));
   for (const st of settingsTabs) {
     await page.click(`[data-settings-tab="${st}"]`);
     await page.waitForTimeout(150);

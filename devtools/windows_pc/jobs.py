@@ -62,6 +62,15 @@ KINDS = {
     "<params.data> --out <params.out> --rounds <params.rounds> --games <params.games> --difficulties <params.difficulties> "
     "--parallel <params.parallel> (StarCraft II Commander P5, expert iteration on training maps; resumable per round; report "
     "improve.jsonl, upload the champion folder to the handoff dataset sc2-commander/models/<params.name>/, then backup_models)",
+    "elgato_check": "python devtools/windows_pc/mission_watch.py check, then the same with shot (the card is found by name, never the webcam; "
+    "first ask the owner to close Elgato's own app. Report size, fps, black or frozen picture, and look at the screenshot "
+    "yourself: say in words what it shows and if the colours look right. The picture stays on the PC)",
+    "card_picture": "python devtools/windows_pc/mission_watch.py shot, look at the picture yourself, then python "
+    "devtools/windows_pc/hf_ipv4.py devtools/windows_pc/card_picture.py send <its file> (shows the command center the console's "
+    "screen; private dataset only. Do not send it if a chat, a password, a code or a payment page is on the screen)",
+    "mission_watch": "python devtools/windows_pc/mission_watch.py read --model <params.model> --minutes "
+    "<params.minutes> (the OWNER plays on the PS5; a vision model already on this PC reads the missions; watch only; pictures "
+    "stay on the PC; report the numbers and 5 examples in words, upload no pictures)",
     "backup_models": "python devtools/windows_pc/hf_ipv4.py devtools/backup_models.py backup --host windows-pc (every trained model on the PC to the PRIVATE dataset ruslanmv/bot-mmorpg-ai-backups; run after every training job)",
     "upload_capture": "python devtools/windows_pc/pc_capture.py upload --game <params.game> --name <params.name> --job <job id> <the capture's .mp4 + .json (+ .events.jsonl)>; big files go to the private handoff dataset, never public",
     "push_results": "commit result files to a branch pc/<job-id> from ultimate and push (never master/main)",

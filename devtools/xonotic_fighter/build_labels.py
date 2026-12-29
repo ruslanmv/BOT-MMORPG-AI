@@ -41,9 +41,10 @@ void GameCommand_botmmo(int request)
 	if (request != CMD_REQUEST_COMMAND) return;
 	FOREACH_CLIENT(IS_REAL_CLIENT(it), {
 		entity p = it;
-		print(sprintf("BM %f %d %d %d %d %v %v %v %f %f %d %d\\n", time, IS_PLAYER(p), IS_DEAD(p), p.team,
-			GetResource(p, RES_HEALTH), p.origin + p.view_ofs, p.v_angle, p.velocity, p.botmmo_enemy, p.botmmo_ally,
-			p.botmmo_kills, p.botmmo_teamkills));
+		// at most 8 values in one call: the language drops the rest without a word
+		print(sprintf("BM %f %d %d %d %d %v %v", time, IS_PLAYER(p), IS_DEAD(p), p.team,
+			GetResource(p, RES_HEALTH), p.origin + p.view_ofs, p.v_angle));
+		print(sprintf(" %v %f %f %d %d\\n", p.velocity, p.botmmo_enemy, p.botmmo_ally, p.botmmo_kills, p.botmmo_teamkills));
 		FOREACH_CLIENT(IS_PLAYER(it) && it != p, {
 			print(sprintf("BO %d %d %d %v %v %v %d\\n", etof(it), it.team, IS_DEAD(it), it.origin, it.mins, it.maxs, botmmo_sees(p, it)));
 		});

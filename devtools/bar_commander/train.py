@@ -57,7 +57,9 @@ def mutate(params: dict, size: float, rng: random.Random) -> dict:
         v = params[k]
         if rng.random() < 0.5:
             if log:
-                v = math.exp(math.log(max(v, 1e-6)) + rng.gauss(0, size) * math.log(hi / lo))
+                v = math.exp(
+                    math.log(max(v, 1e-6)) + rng.gauss(0, size) * math.log(hi / lo)
+                )
             else:
                 v += rng.gauss(0, size) * (hi - lo)
         out[k] = round(min(hi, max(lo, v)), 4)
@@ -81,7 +83,9 @@ def fitness(row: dict, minutes: float) -> float | None:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("--home", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--against", default="BARb:medium")
@@ -91,7 +95,13 @@ def main() -> int:
     ap.add_argument("--minutes", type=float, default=25)
     ap.add_argument("--wall", type=float, default=400)
     ap.add_argument("--parallel", type=int, default=3)
-    ap.add_argument("--start", type=Path, nargs="*", default=[], help="extra sets of numbers to begin with")
+    ap.add_argument(
+        "--start",
+        type=Path,
+        nargs="*",
+        default=[],
+        help="extra sets of numbers to begin with",
+    )
     ap.add_argument("--map", default="Red Comet Remake 1.8")
     ap.add_argument("--game", default="Beyond All Reason test-32347-d46b6e9")
     ap.add_argument("--seed0", type=int, default=1000)
@@ -109,9 +119,15 @@ def main() -> int:
         people.append(mutate(rng.choice(people[: len(HAND) + len(a.start)]), 0.15, rng))
 
     def score(params: dict) -> tuple[float, int]:
-        got = [fitness(r, a.minutes) for (k, _, o), r in done.items() if k == key(params) and o == a.against]
+        got = [
+            fitness(r, a.minutes)
+            for (k, _, o), r in done.items()
+            if k == key(params) and o == a.against
+        ]
         got = [g for g in got if g is not None]
-        return (sum(got) - 0.0) / (len(got) + 0.6) if got else 0.0, len(got)  # few matches count a little less
+        return (sum(got) - 0.0) / (len(got) + 0.6) if got else 0.0, len(
+            got
+        )  # few matches count a little less
 
     for n in range(a.rounds):
         jobs = [(p, a.seed0 + n * a.games + g) for g in range(a.games) for p in people]
@@ -131,13 +147,24 @@ def main() -> int:
                     f.write(json.dumps(r) + "\n")
         ranked = sorted(sets.values(), key=score, reverse=True)
         for p in ranked[:3]:
-            wins = sum(bool(r.get("won")) for (k, _, o), r in done.items() if k == key(p) and o == a.against)
-            print(f"round {n + 1}: set {key(p)} score {score(p)[0]:.2f} wins {wins} of {score(p)[1]}", flush=True)
+            wins = sum(
+                bool(r.get("won"))
+                for (k, _, o), r in done.items()
+                if k == key(p) and o == a.against
+            )
+            print(
+                f"round {n + 1}: set {key(p)} score {score(p)[0]:.2f} wins {wins} of {score(p)[1]}",
+                flush=True,
+            )
         (a.out / "best.json").write_text(json.dumps(ranked[0], indent=1))
         size = 0.16 * 0.85**n
         people = ranked[:3]
         while len(people) < a.size:
-            child = cross(rng.choice(ranked[:4]), rng.choice(ranked[:4]), rng) if rng.random() < 0.5 else rng.choice(ranked[:3])
+            child = (
+                cross(rng.choice(ranked[:4]), rng.choice(ranked[:4]), rng)
+                if rng.random() < 0.5
+                else rng.choice(ranked[:3])
+            )
             people.append(mutate(child, size, rng))
     return 0
 

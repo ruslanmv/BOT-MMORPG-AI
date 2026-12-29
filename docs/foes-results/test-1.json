@@ -1,0 +1,25 @@
+{
+ "minutes": "1001-1100",
+ "bar": {
+  "known": 0.236,
+  "seconds_with_a_wrong_one_a_minute": 1.81
+ },
+ "bar+mark": {
+  "known": 0.901,
+  "seconds_with_a_wrong_one_a_minute": 2.38
+ },
+ "bar+body": {
+  "known": 0.271,
+  "seconds_with_a_wrong_one_a_minute": 2.37
+ },
+ "bar+mark+body": {
+  "known": 0.942,
+  "seconds_with_a_wrong_one_a_minute": 2.75
+ },
+ "rules": {
+  "bar+mark knows at least 0.75": true,
+  "and 0.25 more than the bar alone": true,
+  "a wrong one at most 6 s a minute": true
+ },
+ "PASS": true
+}

@@ -108,6 +108,34 @@ def _post(send: Transport, path: str, payload: Optional[Dict[str, Any]]):
     return code, data if isinstance(data, dict) else {}
 
 
+def pair_with_code(code: str, transport: Optional[Transport] = None) -> Dict[str, Any]:
+    """The simple way: app.ollabridge.com's "Pair a device" shows a code such as ``APGB-5775``; the player
+    pastes it here and Cloud's one-step ``POST /device/pair-simple`` returns the device token (as in GamePilot)."""
+    raw = "".join(ch for ch in str(code or "") if ch.isalnum()).upper()
+    if len(raw) != 8:
+        raise GatewayError(
+            "bad_pairing_code",
+            "a pairing code has 8 letters and digits, like APGB-5775",
+        )
+    send = transport or _urllib_transport(bypass_proxy=False)
+    payload = {
+        "code": raw,
+        "label": "BOT-MMORPG-AI",
+        "client": {"name": "BOT-MMORPG-AI", "version": "1.0"},
+    }
+    status_code, data = _post(send, "/device/pair-simple", payload)
+    token = data.get("device_token")
+    if status_code != 200 or data.get("status") != "ok" or not token:
+        msg = data.get("error") or data.get("detail") or f"HTTP {status_code}"
+        raise GatewayError(
+            "pairing_failed", f"OllaBridge Cloud did not accept the code: {msg}"
+        )
+    _save(str(token), data.get("device_id"))
+    with _lock:
+        _pending.clear()
+    return status()
+
+
 def start_signin(transport: Optional[Transport] = None) -> Dict[str, Any]:
     send = transport or _urllib_transport(bypass_proxy=False)
     code, data = _post(send, "/device/start", None)

@@ -1,6 +1,6 @@
 {
  "schema": "bot-video-handoff.v1",
- "updated": "2026-12-26T08:52Z",
+ "updated": "2026-12-26T16:45Z",
  "rules": [
   "Quote only the verdict text; a FAIL/paused/blocked task is never shown as a pass.",
   "Gameplay footage: >= 30 fps, >= 1280x720, no overlay.",
@@ -215,6 +215,38 @@
   },
   {
    "game": "veloren",
+   "name": "long5b-1",
+   "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/veloren/long5b-1",
+   "videos": [
+    {
+     "name": "veloren-long-walk-1.mp4",
+     "width": 1920,
+     "height": 1080,
+     "fps": 60.0,
+     "seconds": 90.0
+    }
+   ],
+   "label": "",
+   "result": null
+  },
+  {
+   "game": "veloren",
+   "name": "long5b-2",
+   "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/veloren/long5b-2",
+   "videos": [
+    {
+     "name": "veloren-long-walk-2.mp4",
+     "width": 1920,
+     "height": 1080,
+     "fps": 60.0,
+     "seconds": 90.0
+    }
+   ],
+   "label": "",
+   "result": null
+  },
+  {
+   "game": "veloren",
    "name": "picture-walk-s7001-1",
    "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/veloren/picture-walk-s7001-1",
    "videos": [
@@ -413,8 +445,7 @@
    "data": "docs/mindustry-results/",
    "media": {
     "final_results": [
-     "docs/mindustry-results/final-v11-scores.jsonl",
-     "docs/mindustry-results/final-v11.jsonl"
+     "docs/mindustry-results/final-v11-scores.jsonl"
     ],
     "replays": [],
     "event_logs": [],
@@ -1794,6 +1825,38 @@
     "pc_captures": [
      {
       "game": "veloren",
+      "name": "long5b-1",
+      "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/veloren/long5b-1",
+      "videos": [
+       {
+        "name": "veloren-long-walk-1.mp4",
+        "width": 1920,
+        "height": 1080,
+        "fps": 60.0,
+        "seconds": 90.0
+       }
+      ],
+      "label": "",
+      "result": null
+     },
+     {
+      "game": "veloren",
+      "name": "long5b-2",
+      "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/veloren/long5b-2",
+      "videos": [
+       {
+        "name": "veloren-long-walk-2.mp4",
+        "width": 1920,
+        "height": 1080,
+        "fps": 60.0,
+        "seconds": 90.0
+       }
+      ],
+      "label": "",
+      "result": null
+     },
+     {
+      "game": "veloren",
       "name": "picture-walk-s7001-1",
       "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/veloren/picture-walk-s7001-1",
       "videos": [
@@ -2488,6 +2551,86 @@
     "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our frozen bot plays a demonstration game against StarCraft II's built-in Very Hard AI on the owner's PC; real game footage cut to its fights; only the observer camera was moved; no people play"
    },
    "rights": "official_ai_license"
+  },
+  {
+   "kind": "model",
+   "id": "autoteach-veloren-long-walk",
+   "hf_model": "https://huggingface.co/ruslanmv/autoteach-veloren-long-walk",
+   "audience": "public",
+   "verdict": null,
+   "verdict_note": null,
+   "hf_revision": "87492b059c82dab3dab26235f9c982ca5ed56a6c",
+   "media": {
+    "pc_captures": [
+     {
+      "game": "veloren",
+      "name": "long5b-1",
+      "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/veloren/long5b-1",
+      "videos": [
+       {
+        "name": "veloren-long-walk-1.mp4",
+        "width": 1920,
+        "height": 1080,
+        "fps": 60.0,
+        "seconds": 90.0
+       }
+      ],
+      "label": "",
+      "result": null
+     },
+     {
+      "game": "veloren",
+      "name": "long5b-2",
+      "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/veloren/long5b-2",
+      "videos": [
+       {
+        "name": "veloren-long-walk-2.mp4",
+        "width": 1920,
+        "height": 1080,
+        "fps": 60.0,
+        "seconds": 90.0
+       }
+      ],
+      "label": "",
+      "result": null
+     },
+     {
+      "game": "veloren",
+      "name": "picture-walk-s7001-1",
+      "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/veloren/picture-walk-s7001-1",
+      "videos": [
+       {
+        "name": "veloren-picture-walk-1.mp4",
+        "width": 1920,
+        "height": 1080,
+        "fps": 30.0,
+        "seconds": 42.0
+       }
+      ],
+      "label": "",
+      "result": null
+     },
+     {
+      "game": "veloren",
+      "name": "picture-walk-s7001-2",
+      "folder": "ruslanmv/bot-mmorpg-ai-handoff/pc-captures/veloren/picture-walk-s7001-2",
+      "videos": [
+       {
+        "name": "veloren-picture-walk-2.mp4",
+        "width": 1920,
+        "height": 1080,
+        "fps": 30.0,
+        "seconds": 42.0
+       }
+      ],
+      "label": "",
+      "result": null
+     }
+    ]
+   },
+   "weights_sha256": "bcce7eb52647325a138fd553cc4b393322120be77a8006d66d44f25acf837850",
+   "tutorial": null,
+   "rights": "unknown"
   }
  ],
  "not_ready": [

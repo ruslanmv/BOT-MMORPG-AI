@@ -1,0 +1,189 @@
+{
+ "all": {
+  "pictures": 914,
+  "not_open": 233,
+  "not_open_found": 0.82,
+  "open_called_not_open": 0.115,
+  "right": 0.869,
+  "always_open_right": 0.745,
+  "auc": 0.933
+ },
+ "auc_without_the_picture": 0.517,
+ "limit": 0.4644652485847473,
+ "rules": {
+  "not_open_found >= 0.70": true,
+  "open_called_not_open <= 0.10": false,
+  "better than always open": true
+ },
+ "counts": true,
+ "PASS": false,
+ "worlds": {
+  "62001": {
+   "pictures": 70,
+   "not_open": 4,
+   "not_open_found": 0.75,
+   "open_called_not_open": 0.0,
+   "right": 0.986,
+   "always_open_right": 0.943,
+   "auc": 0.947
+  },
+  "62002": {
+   "pictures": 76,
+   "not_open": 21,
+   "not_open_found": 0.81,
+   "open_called_not_open": 0.109,
+   "right": 0.868,
+   "always_open_right": 0.724,
+   "auc": 0.945
+  },
+  "62003": {
+   "pictures": 74,
+   "not_open": 25,
+   "not_open_found": 0.88,
+   "open_called_not_open": 0.245,
+   "right": 0.797,
+   "always_open_right": 0.662,
+   "auc": 0.872
+  },
+  "62004": {
+   "pictures": 79,
+   "not_open": 25,
+   "not_open_found": 0.84,
+   "open_called_not_open": 0.259,
+   "right": 0.772,
+   "always_open_right": 0.684,
+   "auc": 0.903
+  },
+  "62005": {
+   "pictures": 67,
+   "not_open": 20,
+   "not_open_found": 0.9,
+   "open_called_not_open": 0.128,
+   "right": 0.881,
+   "always_open_right": 0.701,
+   "auc": 0.966
+  },
+  "62006": {
+   "pictures": 75,
+   "not_open": 24,
+   "not_open_found": 0.583,
+   "open_called_not_open": 0.176,
+   "right": 0.747,
+   "always_open_right": 0.68,
+   "auc": 0.789
+  },
+  "62007": {
+   "pictures": 78,
+   "not_open": 11,
+   "not_open_found": 0.727,
+   "open_called_not_open": 0.03,
+   "right": 0.936,
+   "always_open_right": 0.859,
+   "auc": 0.981
+  },
+  "62008": {
+   "pictures": 73,
+   "not_open": 21,
+   "not_open_found": 0.952,
+   "open_called_not_open": 0.269,
+   "right": 0.795,
+   "always_open_right": 0.712,
+   "auc": 0.9
+  },
+  "62009": {
+   "pictures": 83,
+   "not_open": 12,
+   "not_open_found": 0.75,
+   "open_called_not_open": 0.014,
+   "right": 0.952,
+   "always_open_right": 0.855,
+   "auc": 0.941
+  },
+  "62010": {
+   "pictures": 75,
+   "not_open": 19,
+   "not_open_found": 0.789,
+   "open_called_not_open": 0.143,
+   "right": 0.84,
+   "always_open_right": 0.747,
+   "auc": 0.935
+  },
+  "62011": {
+   "pictures": 81,
+   "not_open": 18,
+   "not_open_found": 0.944,
+   "open_called_not_open": 0.063,
+   "right": 0.938,
+   "always_open_right": 0.778,
+   "auc": 0.989
+  },
+  "62012": {
+   "pictures": 83,
+   "not_open": 33,
+   "not_open_found": 0.818,
+   "open_called_not_open": 0.04,
+   "right": 0.904,
+   "always_open_right": 0.602,
+   "auc": 0.953
+  }
+ },
+ "ways": {
+  "-45": {
+   "pictures": 218,
+   "not_open": 51,
+   "not_open_found": 0.824,
+   "open_called_not_open": 0.174,
+   "right": 0.826,
+   "always_open_right": 0.766,
+   "auc": 0.918
+  },
+  "0": {
+   "pictures": 402,
+   "not_open": 107,
+   "not_open_found": 0.785,
+   "open_called_not_open": 0.088,
+   "right": 0.878,
+   "always_open_right": 0.734,
+   "auc": 0.935
+  },
+  "45": {
+   "pictures": 294,
+   "not_open": 75,
+   "not_open_found": 0.867,
+   "open_called_not_open": 0.105,
+   "right": 0.888,
+   "always_open_right": 0.745,
+   "auc": 0.943
+  }
+ },
+ "labels": {
+  "blocked": {
+   "pictures": 195,
+   "not_open": 195,
+   "not_open_found": 0.8,
+   "open_called_not_open": null,
+   "right": 0.8,
+   "always_open_right": 0.0,
+   "auc": 0.0
+  },
+  "climb": {
+   "pictures": 38,
+   "not_open": 38,
+   "not_open_found": 0.921,
+   "open_called_not_open": null,
+   "right": 0.921,
+   "always_open_right": 0.0,
+   "auc": 0.0
+  },
+  "open": {
+   "pictures": 681,
+   "not_open": 0,
+   "not_open_found": null,
+   "open_called_not_open": 0.115,
+   "right": 0.885,
+   "always_open_right": 1.0,
+   "auc": 0.0
+  }
+ },
+ "weights_sha256": "b63f46294857eb4632f69c51fbddd49b41591ecf6c918c66270a2c3c0f63b750"
+}

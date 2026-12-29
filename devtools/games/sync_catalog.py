@@ -36,7 +36,9 @@ from typing import Callable, Optional
 
 REPO = Path(__file__).resolve().parents[2]
 CATALOG = REPO / "docs" / "games" / "catalog.json"
-TUTORIAL_FOLDER = {"bar-tank-commander": "bot-beyond-all-reason"}  # catalog id -> tutorials/<folder> on the Hub
+TUTORIAL_FOLDER = {
+    "bar-tank-commander": "bot-beyond-all-reason"
+}  # catalog id -> tutorials/<folder> on the Hub
 BASE = "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/"
 APPROVED = "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-approved/resolve/main/approved.json"
 MODEL = "https://huggingface.co/{repo}/resolve/main/{path}"
@@ -145,6 +147,11 @@ def sync_released(catalog: dict, approved: list, exists: Callable[[str], bool]) 
             out["games"].append(g)
             by_repo[repo] = g
     for g in out["games"]:
+        if (
+            g.get("kind") == "experiment"
+        ):  # an honest result with a video but no model: kept as written, no download
+            g["listed"] = True
+            continue
         g["listed"] = g["repo"] in aud
         if g["listed"]:
             g["audience"] = aud[g["repo"]]
@@ -235,6 +242,15 @@ def sync(
     for g in out["games"]:
         if not g.get("listed", True):
             continue
+        if (
+            g.get("kind") == "experiment"
+        ):  # no model repo: its tutorial folder is named in the entry
+            g["tutorial"] = tutorial_block(
+                get_json(f"{BASE}tutorials/{g['tutorial_folder']}/tutorial.json"),
+                exists,
+                duration,
+            )
+            continue
         if shots:
             g["screenshots"] = make_screenshots(g, duration)
         name = g["repo"].split("/")[-1]
@@ -245,7 +261,9 @@ def sync(
             tj = get_json(
                 f"{BASE}tutorials/bot-{g['id'].removesuffix('-bot')}/tutorial.json"
             )
-        if tj is None and g["id"] in TUTORIAL_FOLDER:  # a tutorial named after the game, not the repo
+        if (
+            tj is None and g["id"] in TUTORIAL_FOLDER
+        ):  # a tutorial named after the game, not the repo
             tj = get_json(f"{BASE}tutorials/{TUTORIAL_FOLDER[g['id']]}/tutorial.json")
         g["tutorial"] = tutorial_block(tj, exists, duration)
         for m in g["media"]:

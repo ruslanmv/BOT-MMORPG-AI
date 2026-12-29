@@ -51,10 +51,13 @@ def decide(student: crd.Student, image, smooth: dict = None) -> Dict[str, Any]:
     k = int(max(range(len(p)), key=p.__getitem__))
     cls = student.classes[k]
     steer = student.bins[cls]
-    if smooth is not None:  # v2: classes blended by confidence, then eased (cr_drive student_smooth)
+    if (
+        smooth is not None
+    ):  # v2: classes blended by confidence, then eased (cr_drive student_smooth)
         wanted = float(sum(v * student.bins[c] for v, c in zip(p, student.classes)))
         steer = smooth["steer"] = crd.smooth_steer(
-            smooth["steer"], wanted, smooth["previous_weight"], smooth["max_step"], 0.0)
+            smooth["steer"], wanted, smooth["previous_weight"], smooth["max_step"], 0.0
+        )
     return {"steer": steer, "class": cls, "confidence": round(p[k], 4),
             "probabilities": {c: round(v, 4) for c, v in zip(student.classes, p)}}  # fmt: skip
 
@@ -204,7 +207,9 @@ def main(argv=None) -> int:
     r.add_argument("--seeds", required=True)
     r.add_argument("--out", required=True)
     r.add_argument("--video")
-    r.add_argument("--smooth", action="store_true", help="v2 smooth steering (frozen settings)")
+    r.add_argument(
+        "--smooth", action="store_true", help="v2 smooth steering (frozen settings)"
+    )
     k = sub.add_parser("package")
     k.add_argument("--bundle", required=True)
     k.add_argument(

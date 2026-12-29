@@ -165,3 +165,232 @@ def test_an_8_gb_card_counts_as_8_gb(path):
         "2**30" in body[: body.index("\ndef ")]
         and "1e9" not in body[: body.index("\ndef ")]
     )
+
+
+def test_ai_chat_has_no_fixed_model_versions():
+    """Owner 2026-12-26: no hard-coded chat models. gpt-4o / gpt-4o-mini shut down 2027-01-14 and gemini-1.5/2.0-flash
+    are already shut down: the chat now asks the provider for its newest model (Gemini: Google's moving alias)."""
+    import re
+
+    rust = (ROOT / "src-tauri" / "src" / "main.rs").read_text(encoding="utf-8")
+    # the app code, not its unit tests (they use old names as test data)
+    rust = rust.split("#[cfg(test)]")[0]
+    for src in (LAUNCHER, rust):
+        assert not re.search(
+            r'"(gpt-4o(-mini)?|gemini-1\.5-flash|gemini-2\.0-flash)"', src
+        )
+        assert (
+            "gemini-1.5-flash:generateContent" not in src
+            and "gemini-2.0-flash:generateContent" not in src
+        )
+        assert (
+            "https://api.openai.com/v1/models" in src and "gemini-flash-latest" in src
+        )
+    assert '"temperature": 0.7' not in rust  # newer models refuse it
+    assert (
+        "generateContent?key=" not in rust
+    )  # the Gemini key goes in a header, never the URL
+    assert 'header("x-goog-api-key"' in rust
+
+
+def _launcher_ai():
+    """Only the chat helpers of the launcher (the launcher itself needs eel, which the test machine may not have)."""
+    import types
+    import urllib.request
+
+    start = LAUNCHER.index("# AI chat models are not fixed in the code")
+    end = LAUNCHER.index("\n\n\ndef ", LAUNCHER.index("def _ai_request"))
+    ns = {"os": os, "json": json, "urllib": urllib}
+    exec(LAUNCHER[start:end], ns)  # noqa: S102 - our own source file
+    return types.SimpleNamespace(**ns)
+
+
+def test_newest_openai_chat_model_is_picked_from_the_list(monkeypatch):
+    m = _launcher_ai()
+    listing = {"data": [{"id": "gpt-4o-mini", "created": 100}, {"id": "gpt-6-luna", "created": 300},
+                        {"id": "gpt-7-realtime", "created": 900}, {"id": "gpt-7-audio-preview", "created": 950},
+                        {"id": "dall-e-3", "created": 990}, {"id": "gpt-7", "created": 800}]}  # fmt: skip
+    assert m.pick_newest_openai_chat(listing) == "gpt-7"
+    assert (
+        m.pick_newest_openai_chat({"data": []}) is None
+        and m.pick_newest_openai_chat({"error": "x"}) is None
+    )
+    m._latest["openai"] = "gpt-7"  # what the provider listed (asked once per run)
+    monkeypatch.delenv("OPENAI_MODEL", raising=False)
+    body = json.loads(m._ai_request("openai", "k", "hi", "sys").data)
+    assert (
+        body["model"] == "gpt-7"
+        and body["reasoning_effort"] == "none"
+        and "temperature" not in body
+    )
+    monkeypatch.setenv("OPENAI_MODEL", "gpt-6-luna")  # Settings choose one
+    assert (
+        json.loads(m._ai_request("openai", "k", "hi", "sys").data)["model"]
+        == "gpt-6-luna"
+    )
+    m._latest["openai"] = None  # the list could not be read
+    monkeypatch.delenv("OPENAI_MODEL")
+    assert (
+        json.loads(m._ai_request("openai", "k", "hi", "sys").data)["model"]
+        == m.OPENAI_FALLBACK
+    )
+
+
+def test_gemini_uses_the_moving_latest_alias_and_a_safe_override(monkeypatch):
+    m = _launcher_ai()
+    monkeypatch.delenv("GEMINI_MODEL", raising=False)
+    g = m._ai_request("gemini", "k", "hi", "sys")
+    assert (
+        "/models/gemini-flash-latest:generateContent" in g.full_url
+        and "key=" not in g.full_url
+    )
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-3.8-flash")
+    assert (
+        "/models/gemini-3.8-flash:"
+        in m._ai_request("gemini", "k", "hi", "sys").full_url
+    )
+    monkeypatch.setenv("GEMINI_MODEL", "../x?key=1")
+    assert (
+        "/models/gemini-flash-latest:"
+        in m._ai_request("gemini", "k", "hi", "sys").full_url
+    )
+
+
+def test_ollabridge_local_and_cloud_in_the_chat(monkeypatch, tmp_path):
+    """Owner 2026-12-26: OllaBridge in the AI chat. Local: this PC only, no key; Cloud: key or the Premium sign-in."""
+    m = _launcher_ai()
+    for k in (
+        "OLLABRIDGE_URL",
+        "BOTMMO_OLLABRIDGE_LOCAL_URL",
+        "OLLABRIDGE_CLOUD_KEY",
+        "BOTMMO_OLLABRIDGE_CLOUD_KEY",
+    ):
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setenv("OLLABRIDGE_MODEL", "llama3.2:3b")
+    r = m._ai_request("ollabridge", "local", "hi", "sys")
+    assert (
+        r.full_url == "http://localhost:11435/v1/chat/completions"
+        and "Authorization" not in dict(r.header_items())
+    )
+    assert json.loads(r.data)["model"] == "llama3.2:3b"
+    monkeypatch.setenv(
+        "OLLABRIDGE_URL", "http://192.168.1.5:11435/v1"
+    )  # not this PC: refused
+    import pytest
+
+    with pytest.raises(m._SetupError):
+        m._ai_request("ollabridge", "local", "hi", "sys")
+    monkeypatch.delenv("OLLABRIDGE_URL")
+    pair = tmp_path / "pair.json"
+    pair.write_text(json.dumps({"device_token": "dev-token"}), encoding="utf-8")
+    monkeypatch.setenv("BOTMMO_PAIR_FILE", str(pair))
+    assert (
+        m._ollabridge_cloud_key() == "dev-token"
+    )  # the Premium "Sign in with OllaBridge"
+    c = m._ai_request("ollabridge_cloud", m._ollabridge_cloud_key(), "hi", "sys")
+    assert c.full_url == "https://app.ollabridge.com/v1/chat/completions"
+    assert dict(c.header_items())["Authorization"] == "Bearer dev-token"
+    rust = (ROOT / "src-tauri" / "src" / "main.rs").read_text(encoding="utf-8")
+    assert '"ollabridge" => "ollabridge"' in rust and "fn is_loopback_url" in rust
+    for page in (
+        ROOT / "tauri-ui" / "index.html",
+        ROOT / "launcher" / "web" / "main.html",
+    ):
+        html = page.read_text(encoding="utf-8")
+        assert html.index('value="ollabridge"') < html.index(
+            'value="gemini"'
+        )  # suggested first
+
+
+def test_ollabridge_cloud_is_set_up_with_a_pairing_code_not_a_key(
+    monkeypatch, tmp_path
+):
+    """Owner 2026-12-26: the simplest way for players: paste the code from app.ollabridge.com, no API key."""
+    import io
+    import urllib.request
+
+    m = _launcher_ai()
+    start = LAUNCHER.index("def _pair_ollabridge")
+    end = LAUNCHER.index("\n\n\n@eel.expose", start)
+    ns = vars(m)
+    ns["time"] = __import__("time")
+    exec(LAUNCHER[start:end], ns)  # noqa: S102 - our own source file
+    sent = []
+
+    class Resp(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    def fake_urlopen(req, timeout=0):
+        sent.append((req.full_url, json.loads(req.data), dict(req.header_items())))
+        return Resp(
+            json.dumps(
+                {"status": "ok", "device_token": "tok-1", "device_id": "dev-9"}
+            ).encode()
+        )
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setenv("BOTMMO_PAIR_FILE", str(tmp_path / "pair.json"))
+    assert (
+        ns["_pair_ollabridge"]("abc")["ok"] is False
+    )  # not 8 letters/digits: nothing sent
+    assert sent == []
+    r = ns["_pair_ollabridge"](" apgb-5775 ")
+    url, body, headers = sent[0]
+    assert (
+        r == {"ok": True, "device_id": "dev-9"}
+        and url.endswith("/device/pair-simple")
+        and body["code"] == "APGB5775"
+    )
+    assert headers["User-agent"].startswith(
+        "bot-mmorpg-ai"
+    )  # Cloudflare refuses Python's default
+    assert (
+        m._ollabridge_cloud_key() == "tok-1"
+    )  # the chat's OllaBridge Cloud now works without a key
+    for page in (
+        ROOT / "tauri-ui" / "index.html",
+        ROOT / "launcher" / "web" / "main.html",
+    ):
+        assert "app.ollabridge.com" in page.read_text(encoding="utf-8")
+    html = (ROOT / "tauri-ui" / "index.html").read_text(encoding="utf-8")
+    js = (ROOT / "tauri-ui" / "main.js").read_text(encoding="utf-8")
+    assert 'id="settings-pair-code"' in html and 'invoke("ollabridge_pair"' in js
+    assert (
+        'p === "ollabridge" || p === "ollabridge_cloud" ? "none"' in js
+    )  # no API key box for OllaBridge
+    rust = (ROOT / "src-tauri" / "src" / "main.rs").read_text(encoding="utf-8")
+    assert (
+        "async fn ollabridge_pair(" in rust
+        and "ollabridge_pair," in rust
+        and "/device/pair-simple" in rust
+    )
+
+
+def test_after_pairing_the_player_can_choose_an_ollabridge_model():
+    """Owner 2026-12-26: once paired, fetch the models so a special model can be chosen (Automatic stays default)."""
+    html = (ROOT / "tauri-ui" / "index.html").read_text(encoding="utf-8")
+    js = (ROOT / "tauri-ui" / "main.js").read_text(encoding="utf-8")
+    rust = (ROOT / "src-tauri" / "src" / "main.rs").read_text(encoding="utf-8")
+    assert (
+        'id="settings-ob-model"' in html
+        and "Automatic (the first model OllaBridge lists)" in html
+    )
+    assert (
+        'invoke("ollabridge_models", { provider })' in js
+        and 'invoke("save_ollabridge_model", { model })' in js
+    )
+    assert (
+        'p === "ollabridge_cloud" && config.ollabridge_signed_in' in js
+    )  # Cloud: the list appears once paired
+    for name in (
+        "async fn ollabridge_models(",
+        "fn save_ollabridge_model(",
+        "ollabridge_models,",
+        "save_ollabridge_model,",
+    ):
+        assert name in rust
+    assert '"OLLABRIDGE_MODEL"' in rust and "fn is_ollabridge_model_name" in rust

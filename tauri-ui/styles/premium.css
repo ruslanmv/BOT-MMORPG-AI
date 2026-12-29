@@ -487,3 +487,27 @@ div.pm-blockers { padding-left: 14px; }
 .tp-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 14px; margin: 6px 0; border-radius: 12px; border: 1px solid var(--ms-line); background: var(--ms-s1); }
 .tp-rowbtns { display: flex; align-items: center; gap: 14px; }
 .tp-ask { color: var(--ms-bad); font-size: 14px; }
+
+/* the explorer's live map while it plays */
+.ms-map { display: grid; grid-template-columns: minmax(200px, 1fr) minmax(220px, 340px); gap: 16px; align-items: center; padding: 16px; margin: 0 0 16px; border: 1px solid rgba(0, 240, 255, .35); border-radius: 14px; background: rgba(10, 16, 28, .75); }
+.ms-map p { margin: 6px 0; }
+.ms-map svg { width: 100%; height: 240px; }
+.ms-map line { stroke-width: .12; stroke-linecap: round; stroke: #5d6b8c; }
+.ms-map line.todo, .ms-mapkey .todo::before { stroke: #ffb547; background: #ffb547; }
+.ms-map line.route, .ms-mapkey .route::before { stroke: #00e5ff; background: #00e5ff; }
+.ms-map line.shut { stroke: #ff5d6c; stroke-dasharray: .12 .16; }
+.ms-map circle { fill: #f2f5ff; }
+.ms-map circle.here, .ms-mapkey .here::before { fill: #37d67a; background: #37d67a; }
+.ms-map circle.goal { fill: #ffd700; }
+.ms-mapkey .k { margin-right: 12px; white-space: nowrap; }
+.ms-mapkey .k::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; }
+@media (max-width: 640px) { .ms-map { grid-template-columns: 1fr; } }
+.tp-barpic { position: relative; display: inline-block; max-width: 100%; cursor: crosshair; touch-action: none; user-select: none; }
+.tp-barpic img { display: block; max-width: 100%; border-radius: 8px; }
+.tp-barbox { display: none; position: absolute; border: 2px solid #ff4d6d; background: rgba(255, 77, 109, .2); pointer-events: none; }
+.tp-sum { margin: 10px 0; padding: 10px 14px; border-radius: 10px; background: rgba(124, 92, 255, .12); }
+.tp-sum ul { list-style: none; margin: 6px 0 0; padding: 0; line-height: 1.7; }
+.mr-board { margin: 12px 0; padding: 14px 16px; border-radius: 12px; background: rgba(124, 92, 255, .12); }
+.mr-board ul { margin: 6px 0 8px 18px; padding: 0; line-height: 1.6; }
+.mr-mission { margin: 0; opacity: .8; }
+.mr-goal { margin: 4px 0 10px; font-size: 20px; font-weight: 700; }

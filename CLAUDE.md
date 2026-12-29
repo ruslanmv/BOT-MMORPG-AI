@@ -25,10 +25,15 @@ ad-hoc shell commands:
 | Install a free test game (dev agent only, never the app) | `BOTMMO_DEV=1 python devtools/play/install_game.py list` / `install <game> [--with-player]`: approved list, pinned versions, own folder `.dev-data/games/<game>/venv`, audit log `.dev-data/games/install-audit.jsonl`. The app has no install button or route. |
 | Bot arena (online games where bots are allowed, own servers) | `bot_tasks` → `bot_task` (rule doc, results) → change the bot → `bot_arena_run` (design seeds/maps only, local) → `bot_arena_job`; registry `devtools/bot_arena/tasks.json` |
 | See and drive game windows on the Windows PC (remote training; any game; any vision model via OllaBridge) | `pc_windows` → `pc_screenshot` (game pixels only, returned as an image) → `pc_click` (left/right/double) / `pc_key` / `pc_hold` (keys together, e.g. w+shift) / `pc_mouse` (look, scroll, drag) → `pc_move_window`. Owner switches on the PC: `BOTMMO_PC_CONTROL=1`, `BOTMMO_PC_GAMES=game.exe` (or `*`); private apps never; only the game in front; logged. Teacher recordings: find a route with the tools, then `devtools/pc_control/route_walk.py` films it smoothly with exact key labels. Loop for any OllaBridge vision model: `devtools/pc_control/vision_agent.py`; guide `docs/pc-control.md` |
+| See a console (PS5, Switch) through the capture card on the Windows PC | `card_screenshot` (one picture, returned as an image; the card is found by name, never the webcam; Elgato's own app must be closed). Without the connector: `python devtools/windows_pc/mission_watch.py shot`. From the cloud: PC job `card_picture`, then `console_picture` (private dataset only). Reading missions: `docs/read-missions.md` |
+| Live game session on the Windows PC (one game the owner named; administrator helper the owner approves once) | `game_session` (start/status/stop) → `game_state` (camera, health, road and water around, no picture needed) → `game_explore` (background: roads first, never water, stuck and wall detection, stops on swimming, health loss, menus) → `game_job` → `game_map` (stitched minimap and route); guide `devtools/outdoor_map/LIVE.md`, design `devtools/outdoor_map/GAME_SESSION_MCP.md` |
+| How is a live game round going? | `run_watch` (one line: what cost the most time, better or worse; `show` for 25 rows of one problem) BEFORE reading steps, logs or videos; unread messages only: `messages.py read --new bot`; guide `devtools/run_watch/README.md` |
 | Record, check and train on the player's own play (Windows PC, any game; never presses a key) | `own_play` with `what: lesson` (whole chain from one request: opens the game, records with video while the player walks, checks, trains, reports) or step by step: `record` (the player says yes once, then holds W in the game) → `status` → `check` → `train` → `result`; guide `docs/own-play-lessons.md` |
 | Team orchestration (command center, Windows PC worker, AI Video Studio) | `system_health` (this machine's CPU/RAM/GPU/disks + ok/busy/full; check before more heavy work) → `team_status` → `pc_job_post` (fixed kinds; installs need the owner's OK) → `pc_capture_check` → `video_ready_build` → `team_messages`; `models_backup` after training; guide `docs/orchestration.md` |
+| Label pictures (a person in the browser, or an AI through the connector; first page: instructions + one example) | `devtools/labeler/labeler.py new` / `serve`, then `label_tasks` → `label_next` (the picture as an image) → `label_answer`; guide `devtools/labeler/README.md` |
 | What may the AI do with a game? | One file for all games: `game_profiles/permissions.json` (record, train, infer, simulate, execute, publish; yes / ask / owner / no), read by `bot_mmorpg.config.game_permissions` and `devtools/pc_control`. Players add games in `~/.config/botmmo/permissions.json`. Console control, memory reading, anti-cheat work-arounds, private apps and Alt/Win shortcuts can never be switched on |
 | AI Mission Manager (farm / fight / travel missions with limits, memory, recovery, reward checks) | `bot_mmorpg.plugins.mission` (world, spec, memory, skills, navigation, policies, manager, report, temporal); benchmark `devtools/mission_bench.py`; guide and results `docs/ai-mission-manager.md` |
+| Facts about a game (where things grow, enemies, controls) | Optional [WebClone](https://github.com/ruslanmv/webclone) through `bot_mmorpg.plugins.knowledge` (`Knowledge().search` for people, `.for_bots` for bots: empty when the site says no AI). Ask before or between actions, never in a fight; never commit or publish wiki text. Guide `docs/game-knowledge.md` |
 | Model factory (dev only) | **Improve models:** `factory_advise` (what to do next, ranked) → `factory_start` (`make`, `optimize` or `measure`) → `factory_job`; `factory_scores` shows each game's fresh-score history. **Smart Base (optional genre starting points, Apache-2.0):** `smartbase_list`, `smartbase_build` (new version, never overwrites) → `smartbase_job`; design `docs/genre-base-models.md`. **One step:** `factory_status` → `factory_start` (`make` a model or `optimize` the current one; runs in the background) → `factory_job` (gate + fresh-test verdict, `ready_to_publish`, card score). Step by step: `sim_train` → `sim_eval` → `store_search`. Admin only, owner-approved, free games only: `model_publish`, `model_approve` (need `confirm: true`) |
 
 Slash commands: `/debug-sidecar`, `/debug-autoteach-job`, `/check`.
@@ -41,8 +46,12 @@ inspect an app that is already running, set `BOTMMO_SIDECAR_URL` (loopback) and
 come from `BOTMMO_OLLABRIDGE_CLOUD_KEY` or a device paired into
 `~/.config/botmmo/pair.json` — never commit or print them. The Premium tab's
 optional **Sign in with OllaBridge** (`plugins/ai_training/account.py`,
-`/premium/ollabridge/*`) writes that file; it only adds Cloud teacher features,
-and nothing offline depends on it. Voice tools call
+`/premium/ollabridge/*`) writes that file (two ways: approve the app's code on the website, or paste the
+website's "Pair a device" code, `POST /device/pair-simple`); it only adds Cloud features, and nothing offline depends
+on it. The simple AI chat (launcher + desktop app) offers OllaBridge Local first (loopback only, no key), OllaBridge
+Cloud (the same pair file), Gemini and OpenAI, and **never hard-codes model versions** (Gemini `gemini-flash-latest`,
+OpenAI newest from `/v1/models`, OllaBridge first listed; `*_MODEL` overrides). Requests to OllaBridge Cloud need a
+User-Agent (Cloudflare answers 403 without one). Voice tools call
 SonicAgent at `BOTMMO_SONIC_URL` (default the `ruslanmv/SonicAgent` Hugging Face
 Space; https, or http on loopback for a local container) with
 `BOTMMO_SONIC_API_KEY` (the service's `SONIC_API_KEY`). WAVs go to `.dev-data/claude/voice/`.
@@ -93,7 +102,9 @@ themselves on their own PC with the same pipeline.
 (wins and fails, built from evidence): `devtools/benchmarks/build.py` -> `docs/benchmarks/results.json` ->
 `docs/benchmarks.html`; rebuild it after every final test.
 
-**Start here in a new session:** `docs/lessons-learned.md` (what worked, what failed, the honest-test process; add to it whenever you learn something), then `docs/claude-session-handoff.md` (rebuild the sandbox,
+**No models or logs in this repository (owner, 2026-12-29):** they go to Hugging Face. Here only the essentials: short results in the task doc and small final scores that the website reads. See `docs/archive.md`; `tests/test_repo_stays_small.py` checks it.
+
+**Start here in a new session:** `docs/PROGRESS.md` (who does what, goals, state now), then `docs/physics/README.md` (shared research history: physics and maths for an autonomous player; add every result there, failures too), then `docs/lessons-learned.md` (what worked, what failed, the honest-test process; add to it whenever you learn something), then `docs/claude-session-handoff.md` (rebuild the sandbox,
 gotchas, what works and what failed). To add a free game: `docs/adding-a-free-game.md`. First-person games: `docs/first-person-ai-kit.md` (reusable eyes, mouse, test runner; `devtools/first_person_kit/new_game.py`). Saved scripts: `devtools/ui_checks/` (Playwright
 UI checks and screenshots), `devtools/sim_games/batch/` (recording batches, AI-label
 measurements), `devtools/sim_games/{demo_video,gallery,fg_pilot}.py`.

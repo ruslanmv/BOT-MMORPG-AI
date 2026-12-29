@@ -25,6 +25,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import walk as W  # noqa: E402
+from recovery import walk_label  # noqa: E402
 
 sys.path.insert(0, str(HERE.parent / "luanti_wood"))
 
@@ -116,6 +117,7 @@ def lesson(
         hand.start()
         down, k, t0 = set(), 0, time.time()
         pics, acts, trace = [], [], []
+        sent, drivers = [], []
         driven = 0
         if student is not None:
             student.reset_stream()
@@ -180,6 +182,7 @@ def lesson(
                 backing = t < back_until
                 forward = abs(act_turn) < 50 and not backing
                 jump = forward and (ty > w["y"] + 0.4 or still >= 4)
+                driver = "recovery" if backing else "teacher"
                 rgb = g.shot()
                 if (
                     student is not None
@@ -190,17 +193,14 @@ def lesson(
                     if rnd.random() > beta and not backing:
                         act_turn, forward, jump = s_turn, s_walk, s_jump
                         driven += 1
-                label_turn = turn  # the RIGHT action, also during a mistake: the student learns to come back
+                        driver = "student"
+                # Keep the clean action separate from DART noise and student commands.
+                # The existing three outputs cannot encode reverse. Save it alongside.
+                label = walk_label(turn, ty > w["y"] + 0.4 or still >= 4, backing)
                 pics.append(
                     np.asarray(Image.fromarray(rgb).resize(PIC, Image.BILINEAR))
                 )
-                acts.append(
-                    [
-                        label_turn,
-                        float(abs(label_turn) < 50),
-                        float(ty > w["y"] + 0.4 or still >= 4),
-                    ]
-                )
+                acts.append([label.turn, label.longitudinal > 0, label.jump])
                 trace.append(
                     [round(t, 1), round(px, 1), round(pz, 1), round(w["dist"], 1)]
                 )
@@ -215,6 +215,15 @@ def lesson(
                 for key in want_keys - down:
                     g.key_down(key)
                 down = want_keys
+                drivers.append(driver)
+                sent.append(
+                    [
+                        max(-40.0, min(40.0, act_turn)),
+                        "w" in down,
+                        "space" in down,
+                        "s" in down,
+                    ]
+                )
                 time.sleep(max(0.0, 1 / HZ - (time.time() - t0 - t)))
         finally:
             for key in down:
@@ -223,7 +232,11 @@ def lesson(
         w = g.quest("where")
     name = f"{place['seed']}-{seed}"
     np.savez_compressed(
-        out / f"{name}.npz", pics=np.stack(pics), acts=np.array(acts, np.float32)
+        out / f"{name}.npz",
+        pics=np.stack(pics),
+        acts=np.array(acts, np.float32),
+        executed=np.array(sent, np.float32),
+        driver=np.array(drivers),
     )
     res = {"seed": place["seed"], "take": seed, "arrived": w["done"], "seconds": round(w["seconds"], 1), "left_m": round(w["dist"], 1),
            "pictures": len(pics), "way_m": place["way_m"], "replans": replans, "mistakes": mistakes, "student_share": round(driven / max(1, len(pics)), 2)}  # fmt: skip
@@ -259,6 +272,9 @@ def main() -> int:
 
         from learn import Walker
 
+        torch.set_num_threads(
+            1
+        )  # one core: with several, torch fights other jobs and the walk drops to ~1 decision/s
         walker = Walker().eval()
         walker.load_state_dict(torch.load(a.student, weights_only=True))
     for place in json.loads(Path(a.places).read_text()):

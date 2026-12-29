@@ -52,7 +52,9 @@ def _permissions():
     name = "botmmo_game_permissions"
     if name in sys.modules:
         return sys.modules[name]
-    spec = importlib.util.spec_from_file_location(name, REPO / "src/bot_mmorpg/config/game_permissions.py")
+    spec = importlib.util.spec_from_file_location(
+        name, REPO / "src/bot_mmorpg/config/game_permissions.py"
+    )
     mod = importlib.util.module_from_spec(spec)
     sys.modules[name] = mod  # dataclasses look their module up here
     spec.loader.exec_module(mod)
@@ -66,11 +68,22 @@ def load_policy(path: Path = POLICY_FILE) -> dict:
     rules = gp.load()
     p["_gp"], p["_rules"] = gp, rules
     p["_private"] = {e.lower() for e in p.get("private", [])}
-    p["_capture"], p["_input"], p["_owner_only"], p["_never"], p["_levels"] = {}, {}, set(), set(), {}
+    p["_capture"], p["_input"], p["_owner_only"], p["_never"], p["_levels"] = (
+        {},
+        {},
+        set(),
+        set(),
+        {},
+    )
     for gid in rules["games"]:
         perms = gp.for_game(gid, rules)
         g = rules["games"][gid]
-        info = {"game": g.get("name", gid), "game_id": gid, "scope": g.get("scope", ""), "why": g.get("why", "")}
+        info = {
+            "game": g.get("name", gid),
+            "game_id": gid,
+            "scope": g.get("scope", ""),
+            "why": g.get("why", ""),
+        }
         for exe in g.get("executables", []):
             e = exe.lower()
             rec, ex = perms["record"].level, perms["execute"].level
@@ -88,7 +101,11 @@ def load_policy(path: Path = POLICY_FILE) -> dict:
 
 def owner_games() -> set:
     """The games the owner allowed on this PC: BOTMMO_PC_GAMES=a.exe,b.exe or * (every window that is not private)."""
-    return {g.strip().lower() for g in os.environ.get("BOTMMO_PC_GAMES", "").split(",") if g.strip()}
+    return {
+        g.strip().lower()
+        for g in os.environ.get("BOTMMO_PC_GAMES", "").split(",")
+        if g.strip()
+    }
 
 
 def check(exe: str, action: str, policy: dict | None = None) -> dict:
@@ -98,8 +115,12 @@ def check(exe: str, action: str, policy: dict | None = None) -> dict:
     policy = policy or load_policy()
     e = Path(exe).name.lower()
     if e in policy["_private"]:
-        raise ControlError(f"{e} is a private app (policy.json 'private'): it is never seen or driven")
-    rec, ex, info = policy["_levels"].get(e, ("ask", "ask", {"game": e, "game_id": None, "scope": "", "why": ""}))
+        raise ControlError(
+            f"{e} is a private app (policy.json 'private'): it is never seen or driven"
+        )
+    rec, ex, info = policy["_levels"].get(
+        e, ("ask", "ask", {"game": e, "game_id": None, "scope": "", "why": ""})
+    )
     level = rec if action == "capture" else ex
     ability = "record" if action == "capture" else "execute"
     mine = owner_games()
@@ -114,10 +135,18 @@ def check(exe: str, action: str, policy: dict | None = None) -> dict:
     if level == "ask" and not (named or star):
         if action == "capture":
             raise ControlError(f"{e} is not a listed game window; the owner adds a game on this PC with BOTMMO_PC_GAMES={e}")  # fmt: skip
-        raise ControlError(f"{e} may not receive input; the owner allows it on this PC with BOTMMO_PC_GAMES={e}")
+        raise ControlError(
+            f"{e} may not receive input; the owner allows it on this PC with BOTMMO_PC_GAMES={e}"
+        )
     if action == "input" and os.environ.get("BOTMMO_PC_CONTROL") != "1":
-        raise ControlError("input is off: the owner switches it on with BOTMMO_PC_CONTROL=1 on this PC")
-    return {**info, "scope": info.get("scope") or ("owner's choice (BOTMMO_PC_GAMES)" if level != "yes" else "")}
+        raise ControlError(
+            "input is off: the owner switches it on with BOTMMO_PC_CONTROL=1 on this PC"
+        )
+    return {
+        **info,
+        "scope": info.get("scope")
+        or ("owner's choice (BOTMMO_PC_GAMES)" if level != "yes" else ""),
+    }
 
 
 def audit(entry: dict) -> None:
@@ -296,8 +325,10 @@ def _front(exe: str) -> tuple:
     """Bring the game window to the front and make sure it IS in front: input never lands in another app."""
     check(exe, "input")
     w = _find(exe)
-    _focus(w["hwnd"])
     _, _, user32 = _win()
+    # already in front: no Alt tap (it shows the mouse pointer in some games) and no 0.3 s of waiting before every step (2026-12-27)
+    if user32.GetForegroundWindow() != w["hwnd"]:
+        _focus(w["hwnd"])
     if user32.GetForegroundWindow() != w["hwnd"]:
         raise ControlError(
             f"{w['exe']} is not in front (another window kept the focus); nothing was sent"
@@ -359,12 +390,16 @@ def drag(exe: str, x1: float, y1: float, x2: float, y2: float, image_width: int 
     time.sleep(0.05)
     user32.mouse_event(BUTTONS[button][0], 0, 0, 0, 0)
     steps = max(5, int(min(seconds, 3.0) / 0.02))
-    for i in range(1, steps + 1):
-        user32.SetCursorPos(
-            int(a[0] + (b[0] - a[0]) * i / steps), int(a[1] + (b[1] - a[1]) * i / steps)
-        )
-        time.sleep(0.02)
-    user32.mouse_event(BUTTONS[button][1], 0, 0, 0, 0)
+    try:
+        for i in range(1, steps + 1):
+            user32.SetCursorPos(
+                int(a[0] + (b[0] - a[0]) * i / steps),
+                int(a[1] + (b[1] - a[1]) * i / steps),
+            )
+            time.sleep(0.02)
+        time.sleep(0.15)  # stand still before letting go: a map must not slide on
+    finally:  # the button is never left pressed
+        user32.mouse_event(BUTTONS[button][1], 0, 0, 0, 0)
     audit(
         {
             "action": "drag",
@@ -379,14 +414,20 @@ def drag(exe: str, x1: float, y1: float, x2: float, y2: float, image_width: int 
 
 
 def mouse(exe: str, dx: int, dy: int, seconds: float = 0.3, why: str = "") -> dict:
-    """Turn the camera: a relative mouse move (raw counts, like a hand moving the mouse), spread over `seconds`."""
+    """Turn the camera: a relative mouse move (raw counts, like a hand moving the mouse), spread over `seconds`:
+    it starts and ends gently, for a clean picture. It stops when another window comes to the front."""
     dx, dy = max(-3000, min(3000, int(dx))), max(-3000, min(3000, int(dy)))
     w, _ = _front(exe)
     _, _, user32 = _win()
-    steps = max(1, int(min(seconds, 3.0) / 0.01))
+    # by the clock, not by counting waits: a wait of 10 ms takes up to 16 on Windows, so turns took half as long again
+    seconds, start, part = max(0.01, min(seconds, 3.0)), time.perf_counter(), 0.0
     done_x = done_y = 0
-    for i in range(1, steps + 1):
-        tx, ty = round(dx * i / steps), round(dy * i / steps)
+    while part < 1.0:
+        part = min(1.0, (time.perf_counter() - start + 0.01) / seconds)
+        if user32.GetForegroundWindow() != w["hwnd"]:
+            raise ControlError("another window came to the front; the turn was stopped")
+        soft = part * part * (3 - 2 * part)
+        tx, ty = round(dx * soft), round(dy * soft)
         user32.mouse_event(
             0x0001, tx - done_x, ty - done_y, 0, 0
         )  # MOUSEEVENTF_MOVE, relative
@@ -466,8 +507,9 @@ def key(exe: str, name: str, why: str = "") -> dict:
     return {"exe": w["exe"], "key": name.lower()}
 
 
-def hold(exe: str, keys: list, seconds: float, why: str = "") -> dict:
-    """Hold several keys together for a while (W + Shift to run, A + D to strafe), then let go of all of them."""
+def hold(exe: str, keys: list, seconds: float, why: str = "", let_go=None) -> dict:
+    """Hold several keys together for a while (W + Shift to run, A + D to strafe), then let go of all of them. They are let
+    go early when another window comes to the front, or when ``let_go()`` says so (asked about 50 times a second)."""
     names = [k.lower() for k in (keys.split("+") if isinstance(keys, str) else keys)]
     vks = [vk_of(k) for k in names]
     seconds = max(0.05, min(MAX_HOLD, float(seconds)))
@@ -475,20 +517,30 @@ def hold(exe: str, keys: list, seconds: float, why: str = "") -> dict:
     try:
         for vk in vks:
             _send(vk, True)
-        time.sleep(seconds)
+        user32, t0, early = _win()[2], time.perf_counter(), ""
+        while (held := time.perf_counter() - t0) < seconds:
+            if user32.GetForegroundWindow() != w["hwnd"]:
+                early = "another window came to the front"
+            elif let_go is not None and let_go():
+                early = "asked to let go"
+            if early:
+                break
+            time.sleep(min(0.02, seconds - held))
+        seconds = round(min(held, seconds), 3)
     finally:
         for vk in reversed(vks):
             _send(vk, False)
     audit(
         {
             "action": "hold",
+            "early": early,
             "exe": w["exe"],
             "keys": names,
             "seconds": seconds,
             "why": why[:200],
         }
     )
-    return {"exe": w["exe"], "held": names, "seconds": seconds}
+    return {"exe": w["exe"], "held": names, "seconds": seconds, "early": early}
 
 
 def main(argv=None) -> int:
