@@ -28,6 +28,7 @@ WATER, SHORE = 15.0, 2.0  # what a cell of water costs, and one beside it: only 
 SEEN_FOR = 60.0  # seconds a warning of the eyes stays on the map
 PLAN_S = 0.7
 PROOF_S, GOT_ON = 1.2, 2.2  # over so many seconds she must have come so many metres, or she stands
+NEAR = 10.0  # metres: here her own place is not sure enough to walk without the marker
 UNSEEN, KNOWN, GLANCE, ROUND = 5.0, 12.0, 1.5, 4.0  # (KNOWN: the metres told her where it is) seconds without the marker, then turned to where it should be, then once round
 STEPS = [(i, k) for i in (-1, 0, 1) for k in (-1, 0, 1) if i or k]
 
@@ -70,6 +71,10 @@ class Navigator:
         if self.first is None:
             return None
         return ahead((0.0, 0.0), self.first, float(FAR[int(self.error.argmin())]))
+
+    def left(self) -> float:
+        g = self.goal()
+        return math.inf if g is None else math.dist(self.p, g)
 
     def _marker(self, way: float) -> None:
         if self.first is None:
@@ -234,7 +239,7 @@ class Navigator:
                 self.seen.pop(q, None)
         if self.first is None:
             return None, False
-        lost = t - self.seen_at - (KNOWN - UNSEEN if self.at else 0.0)
+        lost = t - self.seen_at - (KNOWN - UNSEEN if self.at and self.left() > NEAR else 0.0)
         if lost > UNSEEN + GLANCE + ROUND:
             self.seen_at = t  # not found: walk on by the own map and look again later
         elif lost > UNSEEN + GLANCE:

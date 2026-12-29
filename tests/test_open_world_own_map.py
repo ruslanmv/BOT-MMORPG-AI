@@ -169,3 +169,18 @@ def test_she_walks_round_a_lake_the_round_map_shows():
     assert (-12, 2) in nav.wet and om.cell((5, 25)) not in nav.wet
     nav.ground(0.0, side, up, lake & False)
     assert not nav.wet and not nav.shore
+
+
+def test_a_ray_from_a_tipped_view():
+    pytest.importorskip("numpy")
+    sys.path.insert(
+        0, str(Path(__file__).resolve().parents[1] / "devtools" / "luanti_wood")
+    )
+    walk = pytest.importorskip("walk")
+    assert walk.ray(320, 180, (640, 360), 248.0, 45.0) == pytest.approx((0, -45))
+    right, up = walk.ray(568, 180, (640, 360), 248.0, 0.0)
+    assert right == pytest.approx(45) and up == pytest.approx(0)
+    # looking 60 degrees down, something at the side is further round than in a level view
+    assert walk.ray(568, 180, (640, 360), 248.0, 60.0)[0] == pytest.approx(
+        63.4, abs=0.1
+    )

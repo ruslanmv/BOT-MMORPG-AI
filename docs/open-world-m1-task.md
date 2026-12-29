@@ -103,4 +103,6 @@ No position from the game, no teacher and no person during a run, as before.
 - **Whether she stands** comes from the round map over 0.8 seconds with a steady view; the big picture changes even when she stands.
 - **Practice round 1, map without eyes: 6 of 20** (`open-world-results/map-practice-1.jsonl`; run and slip had 7). Of nine end pictures looked
   at, she was under water in four and in a dark hole in three. A map made only from walls was not the missing part.
-- **Round 2** sees the water on the round map (1 pixel = 1.4 m) and plans round it. Still open: holes and caves.
+- **Practice round 2, water on the map: 9 of 20** (`map-practice-2.jsonl`), the first time above run and slip (7). It sees water on the round map
+  (1 pixel = 1.4 m) and plans round it. Three misses ended near the marker (2 to 15 m) with it above or below the picture.
+- **Round 3** looks up and down when the marker should be near. Still open: holes, caves and edges she falls over; those need the eyes.

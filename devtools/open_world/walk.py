@@ -243,16 +243,42 @@ class RoundMap:
         return (p[:, 2] > 150) & (p[:, 2] - p[:, 0] > 110) & (p[:, 2] - p[:, 1] > 50)
 
 
+def ray(x: float, y: float, size, f: float, pitch: float) -> tuple:
+    """Where a point of the picture lies: degrees to the right of her view and degrees up. ``pitch``: how far she looks down."""
+    a, b, p = (x - size[0] / 2) / f, (size[1] / 2 - y) / f, math.radians(pitch)
+    on, up = math.cos(p) + b * math.sin(p), b * math.cos(p) - math.sin(p)
+    return math.degrees(math.atan2(a, on)), math.degrees(math.atan2(up, math.hypot(a, on)))
+
+
 class WithMap(Simple):
     """The fourth player: an own map (own_map.py), with or without eyes. Sees only the picture; its place comes from its keys and turns."""
 
     EVERY = 0.3  # seconds between two looks of the eyes
     CALM = 4.0  # degrees
+    LEVEL, TIPS, CLOSE = 8.0, (45.0, -35.0, 8.0), 30.0  # usual view; down, up, level when the marker should be near but is not seen
+
+    def look(self, t, high, yaw) -> float:
+        """How far down she should look. ``high``: how far up the marker is, None when she does not see it."""
+        g = self.nav.goal()
+        if high is not None:
+            self.saw = t
+            if abs(high + self.tip) > 22:
+                self.tip = min(60.0, max(-55.0, -high))
+            elif abs(high + self.LEVEL) < 15:
+                self.tip = self.LEVEL
+        elif self.nav.at is None or self.nav.left() > self.CLOSE:
+            self.tip = self.LEVEL
+        elif t - self.saw > 0.6:
+            way = math.degrees(math.atan2(-(g[0] - self.nav.p[0]), g[1] - self.nav.p[1]))
+            if abs((way - yaw + 180) % 360 - 180) < 45 or self.nav.left() < 10:
+                self.tip = self.TIPS[int((t - self.saw - 0.6) / 0.8) % 3]
+        return self.tip
 
     def __init__(self, g, kind, seed, weights=None):
         from own_map import Navigator
 
         super().__init__(g, kind, seed)
+        self.tip, self.saw = self.LEVEL, 0.0
         self.nav, self.eyes, self.looked = Navigator(late=Standing.SECONDS), None, -9.0
         from metres import Metres
 
@@ -267,7 +293,8 @@ class WithMap(Simple):
     def step(self, rgb, t):
         yaw = -self.hand.now()[0]  # the map's yaw grows to the left
         m = find_marker(rgb)
-        marker = None if m is None else yaw - math.degrees(math.atan2(m[0] - self.g.size[0] / 2, self.f))  # fmt: skip
+        right, high = (None, None) if m is None else ray(*m, self.g.size, self.f, self.hand.now()[1])
+        marker = None if m is None else yaw - right
         moving = self.standing.moving(t, rgb, yaw, "w" in self.down)
         closed = None
         if self.eyes and t - self.looked >= self.EVERY:
@@ -275,21 +302,21 @@ class WithMap(Simple):
             closed = a and {w: q["says_closed"] for w, q in a["ways"].items()}
         far = self.metres.read(rgb, m)
         if far is not None:  # over the ground: the marker may be high up or far below
-            up = math.atan2(self.g.size[1] / 2 - m[1], self.f) - math.radians(self.hand.now()[1])  # fmt: skip
-            far *= math.cos(up)
+            far *= math.cos(math.radians(high))
         if t - self.mapped >= 0.5:
             self.mapped, wet = t, self.round.water(rgb)
             self.nav.ground(yaw, self.round.side, self.round.up, wet)
             self.swims = wet[np.hypot(self.round.side, self.round.up) < 5].mean() > 0.6
         way, walk = self.nav.step(t, yaw, marker, moving, closed, "w" in self.down, far)
+        tip = self.look(t, high, yaw)
         if way is None:  # no marker: look round
             if abs(self.hand.gap()[0]) < 3:
-                self.hand.aim(-yaw + 55, 8)
+                self.hand.aim(-yaw + 55, tip)
             self.keys()
             return m
         turn = (way - yaw + 180) % 360 - 180
-        if abs(turn) > self.CALM or not walk:  # small corrections would hide whether she stands
-            self.hand.aim(-(yaw + turn), 8)
+        if abs(turn) > self.CALM or not walk or abs(tip - self.hand.now()[1]) > 2:  # small corrections would hide whether she stands
+            self.hand.aim(-(yaw + turn), tip)
         self.keys(*(["w"] if walk else []), *(["space"] if self.swims else []))
         return m
 
