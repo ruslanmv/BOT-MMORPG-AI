@@ -23,6 +23,9 @@ import healthbar  # noqa: E402
 import survival as sv  # noqa: E402
 from camera import VIEW, counts  # noqa: E402
 
+# a bar already hit gets short: looked for only in a fight that is going on
+SHORT = healthbar.Bar(short=0.008, wide=1.2)
+
 SMALL_BAR = (
     60 / 1280
 )  # a level-3 hilichurl's bar is 50 of 1280 pixels wide (measured 2026-12-27); wider: not surely small
@@ -143,6 +146,7 @@ class Live:
             "won": 0,
             "left": 0,
             "no contact": 0,
+            "gone": 0,
             "heals": 0,
             "clicks": 0,
             "would_fight": 0,
@@ -165,10 +169,13 @@ class Live:
             sv.EXPLORE,
             0,
         )
-        self.quiet_since = -1e9
+        self.quiet_since = self.bit_at = -1e9
+        self.last_bar = 0.0
 
     def seen(self, full, crop, now, cam, place_known=True) -> sv.Seen:
         foes, bars = [], healthbar.find(full)
+        if not bars and self.before == sv.FIGHT and self.mind.touched:
+            bars = healthbar.find(full, SHORT)
         lvl, self.bars = None, bars
         if bars:  # levels of an earlier meeting say nothing about this enemy
             if now - self.bar_at > 1.0:
@@ -219,10 +226,15 @@ class Live:
             self.widest = max(self.widest, bar)
             # it only grows while she comes closer; shorter means it lost health
             self.mind.touched |= self.tried > 0 and bar < 0.8 * self.widest
+            self.mind.nearly_empty = self.mind.touched and bar < 0.45 * self.widest
+            if bar < 0.95 * self.last_bar and self.tried:
+                self.bit_at = now
+            self.last_bar = bar
         mode = self.mind.decide(s)
         if mode == sv.FIGHT and self.before != sv.FIGHT:
             self.widest, self.tried, self.turned = 0.0, 0, 0
-            self.mind.touched = False
+            self.mind.touched = self.mind.nearly_empty = False
+            self.last_bar, self.bit_at = 0.0, -1e9
             self.began = (now, s.health)
         if mode != self.before:
             self.count["meetings"] += self.before == sv.EXPLORE
@@ -331,6 +343,8 @@ class Live:
                 return r
         if self.mind.last_loss > max(self.mind.since, s.t - 2.5):
             return {"ok": True}  # it just hit her, so it is within reach: a step would lead past it
+        if s.t - self.bit_at < 2.5:
+            return {"ok": True}  # her hits land: the same
         if not any(
             abs(w - side) <= 30 for w in s.ways_out
         ):  # water or a wall there: hit from here

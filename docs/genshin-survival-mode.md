@@ -162,8 +162,7 @@ and review the new version before considering it. A pass never switches on fight
   "Always fight" on the same walks: 15 fainted. Enemies out of reach do not exist in that arena, so it shows only that nothing got worse.
 
 ## Stand and fight (the owner's rule, 2026-12-29)
-"I approve fight is important. The health below 10 ok fleet meanwhile fight." `drive_explore.py --stand --focus --defend SLOT --level N --healer SLOT`
-(connector: `stand_slot`, `fighter_level`, `healer_slot`). Off by default; the careful rule stays as it was.
+> **Newer:** `--stand` now switches on the [survival engine](unified-survival-engine.md). What follows is the first version (#512), kept in `leave.py` to compare with.
 
 - Hit: she turns to the enemy (health bar, else the nearest red arrow, `red_arrows.py`) and fights, also when the level is unknown or there are many.
   Only an enemy known to be more than 8 levels above is run from first.
