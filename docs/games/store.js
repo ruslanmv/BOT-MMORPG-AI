@@ -268,10 +268,15 @@
   }
 
   function recover(img, fallback) {
+    let again = false;
     function retry() {
       if (fallback && (img.srcset || img.getAttribute("src") !== fallback)) {
         img.removeAttribute("srcset");
         img.src = fallback;
+      } else if (!again) {  // a short network hiccup must not leave an empty card
+        again = true;
+        const src = img.src;
+        setTimeout(() => { img.src = src + (src.includes("?") ? "&" : "?") + "again"; }, 1500);
       } else img.hidden = true;
     }
     img.addEventListener("error", retry);
@@ -330,14 +335,14 @@
       el("a", {class: "tile", href: watchURL(g)}, [
         el("div", {class: "cover"}, [img, el("span", {text: "▶  " + label})]),
         el("h3", {text: g.title.split(/:| \(/)[0]}),
-        el("p", {text: g.kind === "experiment" ? g.badge : g.card_line || g.pitch})
+        el("p", {text: g.kind === "experiment" && !g.plays ? g.badge : g.card_line || g.pitch})
       ]),
       el("div", {class: "links"}, acts)
     ]);
     const clip = mediaOf(g).main.find(m => m.kind === "gameplay") || mediaOf(g).main.find(m => !m.img);
     if (clip) hoverPreview(item.querySelector(".cover"), clip.src);
     if (t) item.dataset.tutorial = "";
-    if (runnable.has(g.id) && g.kind !== "experiment") {
+    if (runnable.has(g.id) && (g.kind !== "experiment" || g.plays)) {
       item.dataset.play = "";
       item.querySelector(".cover").append(el("span", {class: "plays", text: "AI plays"}));
     }
