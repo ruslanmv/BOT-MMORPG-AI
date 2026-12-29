@@ -156,7 +156,8 @@ class World(Ring):
 
     # --- what is seen ---
     def look(self, now, refused="", full=None, busy=False):
-        self.idle = max(self.idle, self.t - self.moves if self.foes and not self.on("freeze") else 0)  # fmt: skip
+        near = any(np.hypot(*(f["pos"] - self.pos)) < 6 for f in self.foes)  # standing still far from everybody is resting
+        self.idle = max(self.idle, self.t - self.moves if near and not self.on("freeze") else 0)  # fmt: skip
         if self.on("freeze") and self.t > self.flaw["freeze"][0] + en.FROZEN_S:
             return Obs(now, fresh=False, refused=refused)
         if self.on("menu") or not any(self.everyone.values()):
@@ -176,7 +177,44 @@ class World(Ring):
             ways = [w for w in ways if all(abs(turn(self.face + w - s)) >= 30 for s in shut)]  # fmt: skip
         hp = None if self.on("blind") else round(min(1.0, self.health + self.r.normal(0, 0.004)), 2)  # fmt: skip
         return Obs(now, True, True, hp, s, boxes, self.boxes(0.006) if not boxes and not dark else [], arrows,
-                   (self.face + self.r.normal(0, 4)) % 360, tuple(self.pos), ways, self.flaw.get("map", False), refused)  # fmt: skip
+                   (self.face + self.r.normal(0, 4)) % 360, None, tuple(self.pos), ways, self.flaw.get("map", False), refused)  # fmt: skip
+
+
+def draw(w: World):
+    """The game's screen as the readers know it, drawn: team list, skills, enemy bars, red arrows. To test eyes and mind together."""
+    import cv2
+
+    r = w.r
+    im = np.full((1080, 1920, 3), (70, 110, 80), np.uint8)
+    im[::7, ::5] = r.integers(40, 120, 3)  # a game picture is never quite the same twice
+    o = w.look(w.t, busy=True)
+    if not o.fresh or not o.on_foot:
+        return None if not o.fresh else np.full((1080, 1920, 3), int(r.integers(5, 30)), np.uint8)
+    for s, y in enumerate(tm.ROWS, 1):
+        m, front, el = o.screen.members[s], s == o.screen.active, tm.TEAM[s].element
+        col = tuple(int(v) for v in cv2.cvtColor(np.uint8([[[sum(tm.HUES[el]) // 2, 190, 230]]]), cv2.COLOR_HSV2BGR)[0, 0])  # fmt: skip
+        cv2.rectangle(im, (1857, y - 27), (1887, y - 2), (170,) * 3 if front else (255,) * 3, -1)  # fmt: skip
+        cv2.putText(im, str(s), (1864, y - 7), 0, 0.7, (60, 60, 60), 2)
+        cv2.rectangle(im, (1775, y - 45), (1835, y - 3), (120, 120, 120) if m.up is False else (90, 90, 200), -1)  # fmt: skip
+        cv2.putText(im, tm.TEAM[s].name, (1690, y - 12), 0, 0.6, (255, 255, 255), 2)
+        if not front and m.health:
+            cv2.rectangle(im, (1691, y - 2), (1691 + round(66 * m.health), y + 2), (30, 215, 150) if m.health > 0.3 else (70, 70, 255), -1)  # fmt: skip
+        if m.burst:
+            cv2.circle(im, (1615, y - 15), 26, col, -1)
+            cv2.circle(im, (1615, y - 15), 9, (255, 255, 255), -1)
+        if front:
+            if o.screen.skill:
+                cv2.circle(im, (1699, 992), 14, (255, 255, 255), -1)
+            if o.screen.burst:
+                cv2.circle(im, (1820, 970), 50, col, -1)
+                cv2.circle(im, (1820, 970), 14, (255, 255, 255), -1)
+    for x0, y0, x1, _ in o.boxes or o.short:
+        cv2.rectangle(im, (round(x0 * 1920), round(y0 * 1080)), (round(x1 * 1920), round(y0 * 1080) + 6), (60, 60, 230), -1)  # fmt: skip
+    for a in o.arrows:
+        x, y = 960 + 450 * math.sin(math.radians(a)), 540 - 450 * math.cos(math.radians(a))
+        if y > 250:
+            cv2.circle(im, (round(x), round(y)), 12, (99, 87, 255), -1)
+    return im
 
 
 def play(w: World, mission_s=20.0, longest=240.0, mind=None) -> dict:

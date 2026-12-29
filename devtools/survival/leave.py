@@ -9,9 +9,14 @@ stands and watches; hit or followed again, it goes on. It ends after LONGEST_S a
 from __future__ import annotations
 
 import math
+import sys
+from pathlib import Path
 from typing import NamedTuple
 
 import numpy as np
+
+sys.path.append(str(Path(__file__).resolve().parent.parent / "outdoor_map"))
+from camera import COUNTS_PER_DEGREE as COUNTS  # noqa: E402
 
 LOOK_S, STUCK_S, QUIET_S, WATCH_S, ENOUGH_S, LONGEST_S = 0.1, 1.2, 3.0, 4.0, 20.0, 40.0
 FAR_PX = 20.0  # about 10 seconds of running on the minimap
@@ -24,7 +29,6 @@ JUMP_HURRY_S, JUMP_LOW = 6.0, 0.5
 HURRY_S = 12.0  # still being hit after so long: running does not help, fight back if that is switched on
 FIGHT_S, CALM_S, WEAK = 40.0, 5.0, 0.35
 SKILL_S, BURST_S = 12.0, 20.0  # between two tries: when they are ready is not read yet
-COUNTS = 11.5  # mouse counts per degree, measured in the game (11.2 over 186 turns)
 HIT = 0.025  # a smaller drop is only an unsteady reading
 CHANGED = 0.2  # health jumps up by itself: another character came in, this one fainted
 

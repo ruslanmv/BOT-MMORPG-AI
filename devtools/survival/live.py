@@ -17,11 +17,12 @@ sys.path[:0] = [
     str(HERE.parent / "enemy_eyes"),
     str(HERE.parent / "attack_warning"),
     str(HERE.parent / "combat"),
+    str(HERE.parent / "outdoor_map"),
 ]
 import healthbar  # noqa: E402
 import survival as sv  # noqa: E402
+from camera import VIEW, counts  # noqa: E402
 
-VIEW = 80.0  # degrees the picture shows from left to right: a guess, good enough for "left, ahead, right"
 SMALL_BAR = (
     60 / 1280
 )  # a level-3 hilichurl's bar is 50 of 1280 pixels wide (measured 2026-12-27); wider: not surely small
@@ -287,7 +288,7 @@ class Live:
                 self.turned += 1
                 r = send(
                     "mouse",
-                    dx=round(120 / VIEW * 1280),
+                    dx=counts(120),
                     dy=0,
                     why="explore: where did the enemy go?",
                 )
@@ -322,7 +323,7 @@ class Live:
         if abs(side) > 5:
             r = send(
                 "mouse",
-                dx=round(side / VIEW * 1280),
+                dx=counts(side),
                 dy=0,
                 why="explore: turn towards the enemy",
             )

@@ -19,8 +19,9 @@ import healthbar  # noqa: E402
 import red_arrows  # noqa: E402
 import team as tm  # noqa: E402
 from camera import counts, signed  # noqa: E402
-from supervisor import EXPLORE, Act, Obs, Supervisor  # noqa: E402
+from supervisor import EXPLORE, FLEE_BELOW, TAKEOVER, Act, Obs, Supervisor  # noqa: E402
 
+__all__ = ["FLEE_BELOW", "Engine", "Eyes", "Hands"]
 KEYS = {0: "w", 45: "w+d", 90: "d", 135: "s+d", 180: "s", 225: "s+a", 270: "a", 315: "w+a"}  # fmt: skip
 SPRINT_S, REST_S = 3.0, 3.5  # as in leave.py: sprint in bursts, so that the strength comes back
 FROZEN_S = 1.0  # the game always moves a little; the same picture for longer is a hanging capture
@@ -96,13 +97,14 @@ class Hands:
 
 
 class Eyes:
-    """Everything one look needs, from one picture. ``map_side``: dict of functions of the explorer: ``pos()``, ``ways(cam)`` ..."""
+    """Everything one look needs, from one picture."""
 
-    def __init__(self, latest, health, on_foot, heading=None, where=None, free=None, can_teleport=lambda: False, team=None):  # fmt: skip
+    def __init__(self, latest, health, on_foot, heading=None, where=None, free=None, can_teleport=lambda: False, team=None, seen=None):  # fmt: skip
         """``latest()`` a picture; ``health(full)``; ``on_foot(full)`` 0..1; ``heading(full)`` of the camera; ``where(full)`` place on the small
         map or None; ``free(full)`` compass ways that are free."""
         self.latest, self.health, self.on_foot = latest, health, on_foot
         self.heading, self.where, self.free = heading or (lambda f: None), where or (lambda f: None), free or (lambda f: [])  # fmt: skip
+        self.seen = seen or (lambda f: None)  # the heading of this picture alone
         self.can_teleport, self.reader = can_teleport, tm.Reader(team)
         self.before, self.changed, self.last_hp, self.lost_at = None, None, None, -math.inf  # fmt: skip
 
@@ -126,10 +128,11 @@ class Eyes:
             arrows = [a for a in arrows if all(abs(signed(a - b)) > 20 for b in at)]
         if not boxes and (arrows or now - self.lost_at < 4.0):
             boxes = healthbar.find(full, DIM)
-        cam = self.heading(full)
+        cam = self.heading(full) if busy else None  # while exploring the explorer keeps these itself
         ways = [] if cam is None else [round(signed(w - cam)) for w in self.free(full)]
         return Obs(now, True, self.on_foot(full) >= 0.55 or screen.can_switch, hp, screen, boxes,
-                   healthbar.find(full, SHORT) if busy and not boxes else [], arrows, cam, self.where(full), ways, self.can_teleport(), refused)  # fmt: skip
+                   healthbar.find(full, SHORT) if busy and not boxes else [], arrows, cam, self.seen(full) if busy else None,
+                   self.where(full) if busy else None, ways, self.can_teleport(), refused)  # fmt: skip
 
 
 class Engine:
@@ -144,7 +147,7 @@ class Engine:
         act = self.mind.step(o)
         turn = act.value if act.do == "turn" else act.turn
         if turn:
-            self.mind.turner.ask(turn, o.heading)
+            self.mind.turner.ask(turn, o.heading if o.seen_heading is None else o.seen_heading)
         self.hands.do(act, now, self.mind.turner.per_degree)
         return act
 
@@ -156,14 +159,15 @@ class Engine:
         """The mission's time is up or something ended it: never while she is attacked. Says how it ended."""
         t0 = self.clock()
         self.tick()
-        while self.busy and self.clock() - t0 < longest:
+        while (self.busy or self.mind.threatened(self.clock())) and self.mind.state != TAKEOVER and self.clock() - t0 < longest:
             self.tick()
         m = self.mind
-        if m.state == "HUMAN_TAKEOVER":
+        if m.state == TAKEOVER:
             return f"please take over: {m.why}"
-        if self.busy:
+        if self.busy or m.threatened(self.clock()):
+            m.count["takeovers"] += 1
             self.hands.do(Act("takeover"), self.clock(), m.turner.per_degree)
-            m.go_to("HUMAN_TAKEOVER", "the time after the mission is up and it is not over", self.clock())  # fmt: skip
+            m.go_to(TAKEOVER, "the time after the mission is up and it is not over", self.clock())  # fmt: skip
             return "please take over: still in danger at the very end"
         return "safe"
 

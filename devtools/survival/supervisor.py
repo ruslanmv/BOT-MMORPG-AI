@@ -52,6 +52,7 @@ class Obs:
     short: list = field(default_factory=list)  # the same with a lower limit for the length
     arrows: List[float] = field(default_factory=list)  # red_arrows.arrows: degrees from straight ahead
     heading: Optional[float] = None  # of the camera
+    seen_heading: Optional[float] = None  # as this picture alone shows it, without believing that ordered turns happened
     pos: Optional[tuple] = None  # on the small map; None: not known
     ways: List[int] = field(default_factory=list)  # free ways, degrees from straight ahead
     can_teleport: bool = False
@@ -86,7 +87,7 @@ class Supervisor:
         self.looks = {"arrow": deque(maxlen=3), "bar": deque(maxlen=3)}
         self.failed: List[tuple] = []  # (place, compass way, when) of steps that led nowhere
         self.step_from, self.going = None, None
-        self.safe_place = None
+        self.safe_place, self.was_fall = None, False
         self.reset_fight()
 
     # --- bookkeeping --------------------------------------------------------------------------------------------------------------
@@ -101,6 +102,7 @@ class Supervisor:
         self.life, self.beaten, self.fled_at, self.swapped = None, False, None, False
         self.side_until, self.flank = -math.inf, 90
         self.instead, self.instead_until = None, -math.inf
+        self.met = False  # an enemy or its arrow was really seen, so a loss of health was no fall
         self.hits, self.hardest = 0, 0.0  # the biggest loss at once in this fight
 
     def go_to(self, state, why, t) -> None:
@@ -125,8 +127,11 @@ class Supervisor:
             self.blind = None
         elif o.on_foot:
             self.blind = o.t if self.blind is None else self.blind
+        self.met = self.met or (self.active and bool(o.boxes or o.arrows))
         ignoring = o.t < self.ignore_until
-        near = [b for b in o.boxes if b[2] - b[0] >= self.NEAR_BAR]
+        # while she rests or looks round, every enemy in the picture counts, not only a close one
+        least = 0.0 if self.state in (VERIFY, RECOVER) else self.NEAR_BAR
+        near = [b for b in o.boxes if b[2] - b[0] >= least]
         self.looks["arrow"].append(bool(o.arrows))
         self.looks["bar"].append(bool(near) and not ignoring)
         if any(sum(q) >= 2 for q in self.looks.values()):
@@ -149,7 +154,7 @@ class Supervisor:
         if now_life is not None and now_life != self.life:
             self.useless = self.rounds = 0
         self.life = now_life or self.life
-        missing = self.turner.check(o.heading)
+        missing = self.turner.check(o.heading if o.seen_heading is None else o.seen_heading)
         self.missing = missing if missing is not None and abs(missing) > 15 else None
         self._did_it_move(o)
 
@@ -272,9 +277,10 @@ class Supervisor:
                 self.count["threats"] += 1
                 self.reset_fight()
                 self.focus.see(t, o.boxes)
+                self.met = bool(o.boxes or o.arrows)
                 self.safe_place = o.pos
                 self.go_to(DETECT, "hurt" if self.hurt_at >= self.sign_at else "an enemy has noticed her or is close", t)  # fmt: skip
-            elif self._weak(IN_PEACE) and (self.team.heals(t) or self.hp <= HEAL_AT):
+            elif self._weak(IN_PEACE) and not o.boxes and not o.arrows and (self.team.heals(t) or self.hp <= HEAL_AT):
                 self.go_to(RECOVER, "nobody near and not healthy", t)
             else:
                 if o.pos is not None:
@@ -430,7 +436,8 @@ class Supervisor:
                 act = act or self._engage(o)
                 self.state = RETREAT
                 return act
-        if o.can_teleport and self.jumps < 2 and fled > self.teleport_s * (1 + self.jumps):
+        alone = self.hp < FLEE_BELOW and self._healthiest(t) is None and t - self.team.changed > 1.5  # nobody can take her place
+        if o.can_teleport and self.jumps < 2 and fled > (1.0 if alone else self.teleport_s) * (1 + self.jumps):
             self.jumps += 1
             self.count["teleports"] += 1
             return Act("teleport", None, "running does not help")
@@ -498,6 +505,7 @@ class Supervisor:
         who = self._who(t)
         if who is not None and who != self.team.active:
             return self._switch(o, who, f"{self.team.roles[who].name} in front again")
+        self.was_fall = not self.met  # health went and nobody was ever seen
         self.reset_fight()
         self.go_to(RESUME, "healthy enough and nobody near", t)
         return Act("wait", None, "back to the mission")
@@ -509,6 +517,7 @@ class Supervisor:
         self.hanging = o.t if self.hanging is None else self.hanging
         if o.t - self.hanging < 5.0:
             return Act("climb_down", None, "down, step by step")
+        self.hanging = None  # after the explorer's try she climbs down again
         self.go_to(EXPLORE, "still on the rock: the explorer's own way off", o.t)
         return Act("explore", None, "still on the rock: the explorer's own way off")
 

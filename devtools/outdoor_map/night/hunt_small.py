@@ -25,6 +25,8 @@ sys.path[:0] = [
     str(ROOT / "devtools" / d)
     for d in ("outdoor_map", "enemy_eyes", "pc_control", "survival")
 ]
+from camera import bearing, counts  # noqa: E402
+
 MOST, FLOOR, START, WORST = 2, 0.5, 0.6, 0.25
 NO_PROGRESS_S, LONGEST_S, STEPS = 25.0, 60.0, 12
 
@@ -121,7 +123,7 @@ class Hunt:
                 if bar[2] - bar[0] < size - 0.002:
                     size, last = bar[2] - bar[0], now
                 x = sum(bar[::2]) / 2 * 1280
-                self.send("mouse", dx=int((x - 640) * 0.9), dy=0, why="hunt: turn to the enemy")  # fmt: skip
+                self.send("mouse", dx=counts(bearing(x / 1280)), dy=0, why="hunt: turn to the enemy")  # fmt: skip
                 if steps < STEPS:
                     steps += 1
                     self.send("hold", keys=["w"], seconds=0.35, why="hunt: step closer")
