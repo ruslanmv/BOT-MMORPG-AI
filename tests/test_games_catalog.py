@@ -418,4 +418,7 @@ def test_xonotic_has_its_clear_picture_and_a_failed_picture_is_tried_again():
     assert xo["cover"] == "images/catalog/xonotic-player.jpg"
     assert (docs / xo["cover"]).exists() and (docs / xo["cover_small"]).exists()
     js = (docs / "games" / "store.js").read_text(encoding="utf-8")
-    assert "again = true" in js.split("function recover", 1)[1].split("function hoverPreview", 1)[0]
+    assert (
+        "again = true"
+        in js.split("function recover", 1)[1].split("function hoverPreview", 1)[0]
+    )
