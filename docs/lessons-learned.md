@@ -250,6 +250,9 @@ Converting a full uint8 split to float32 adds four times its frame storage. Norm
 - **Record mistakes and their repair:** every start a little wrong, and a push of the mouse every few seconds.
 - **Put the character at the start with the server's own command** instead of walking back: faster, and no getting stuck.
 - One route learned says nothing about other routes; see the checks after the final in the task page.
+- **Veloren ground lessons.** The server can answer a terrain query before Voxygen draws the ground.
+  The first 20 software-rendered frames had missing terrain despite stationary poses and stable block data.
+  Wait for nearby chunk meshes in the client before accepting any picture. See [the capture notes](veloren-ground-feasibility.md).
 - **Mission Manager v1 (2026-12-26): networks that average the whole picture cannot walk.** MobileNetV3, MobileNetV3 + TCN
   and EfficientNet + LSTM all failed (0-8 % of missions) and got stuck 14-27 times per mission. Keeping a 3 x 3 map of the
   picture instead of one global average (plus bigger pictures and two rounds of lessons from the student's own mistakes)

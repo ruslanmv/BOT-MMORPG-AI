@@ -146,3 +146,21 @@ def test_no_guess_beyond_sample():
     assert g.get(-vg.R - 1, 0, 0) == "?"
     assert g.get(0, 0, vg.R + 1) == "?"
     assert g.answers((0.5, vg.R + 0.5, 0), 0) == []
+
+
+def test_survey_reproducible_poses_are_standable_and_have_all_three_labels():
+    import random
+
+    grid = terrain()
+    grid[vg.R - 5 : vg.R, :, : vg.R] = b"."
+    grid[vg.R : vg.R + 3, vg.R + 3 :, vg.R + 5 :] = b"#"
+    frame = SimpleNamespace(pos=POS, ground=grid.tobytes().decode())
+    pairs = list(vg.candidates(frame, random.Random(41)))
+    assert pairs == list(vg.candidates(frame, random.Random(41)))
+    ground = vg.Ground(POS, frame.ground)
+    labels = set()
+    for pos, angle in pairs:
+        rows = ground.answers(pos, angle)
+        assert [r["rel"] for r in rows] == [-45, 0, 45]
+        labels.update(r["label"] for r in rows)
+    assert labels == {"wall", "edge", "open"}

@@ -10,7 +10,7 @@
 //!   {"go":[x,y,z]}                      ask our own server to put the character there, before a walk only
 //!   {"safe":true}                       nothing can hurt the character for 15 minutes (walking lessons, own server)
 //! Position and teacher are for training and scoring. The player that is tested gets the picture alone.
-use crate::{key_state::KeyState, scene::camera::Camera, window::Window};
+use crate::{key_state::KeyState, scene::Scene, window::Window};
 use client::{Client, WorldExt};
 use common::{
     comp::{self, InputKind},
@@ -197,7 +197,7 @@ impl Pilot {
     }
 
     /// Once per game tick, before the client turns keys into movement.
-    pub fn drive(&self, keys: &mut KeyState, cam: &mut Camera, client: &mut Client, window: &mut Window) {
+    pub fn drive(&self, keys: &mut KeyState, scene: &mut Scene, client: &mut Client, window: &mut Window) {
         let mut guard = self.state.lock().unwrap();
         let s = &mut *guard;
         keys.up = s.keys[0];
@@ -218,8 +218,9 @@ impl Pilot {
         if let Some(to) = s.go.take() {
             client.send_command("goto".into(), to.iter().map(|v| v.to_string()).collect());
         }
+        let cam = scene.camera_mut();
         if let Some([x, y]) = s.look.take() {
-            cam.set_orientation_instant(Vec3::new(x.atan2(y), 0.2, 0.0));
+            cam.set_orientation_instant(Vec3::new(x.atan2(y), if self.ground { 0.44 } else { 0.2 }, 0.0));
         }
         let turn = std::mem::take(&mut s.turn);
         if turn != Vec2::zero() {
@@ -233,11 +234,29 @@ impl Pilot {
             return;
         }
         let fwd = cam.forward_xy();
+        let pitch = cam.get_orientation().y;
+        if self.ground {
+            // Loaded voxels can precede their meshes by many seconds on software renderers.
+            // Wait for all chunks intersecting the camera and six-metre probes.
+            let grid = client.state().terrain();
+            let cell = pos.map(|v| v.floor() as i32);
+            for x in [-10, 0, 10] {
+                for y in [-10, 0, 10] {
+                    let key = grid.pos_key(cell + Vec3::new(x, y, 0));
+                    if scene.terrain().get(key).is_none() {
+                        if s.tick % 30 == 0 {
+                            eprintln!("pilot: waiting for {key:?} near {cell:?}, {} chunks drawn", scene.terrain().chunk_count());
+                        }
+                        return;
+                    }
+                }
+            }
+        }
         let vel = client.current::<comp::Vel>().map_or(Vec3::zero(), |v| v.0);
         let size = if self.ground { (448, 256) } else { SIZE };
         let mut meta = serde_json::json!({
             "t": "frame", "tick": s.tick, "pos": [pos.x, pos.y, pos.z], "fwd": [fwd.x, fwd.y], "vel": [vel.x, vel.y, vel.z],
-            "pitch": cam.get_orientation().y, "dead": client.current::<comp::Health>().is_some_and(|h| h.is_dead),
+            "pitch": pitch, "dead": client.current::<comp::Health>().is_some_and(|h| h.is_dead),
             "teacher": teacher, "keys": s.keys, "bytes": size.0 * size.1 * 3,
         });
         if self.ground {

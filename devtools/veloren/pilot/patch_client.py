@@ -30,7 +30,7 @@ EDITS = {
     "session/mod.rs": [
         ("            let input_vec = self.key_state.dir_vec();\n",
          f"            if let Some(pilot) = {ON} {{\n"
-         "                pilot.drive(\n                    &mut self.key_state,\n                    self.scene.camera_mut(),\n"
+         "                pilot.drive(\n                    &mut self.key_state,\n                    &mut self.scene,\n"
          "                    &mut self.client.borrow_mut(),\n                    &mut global_state.window,\n                );\n"
          "            }\n            let input_vec = self.key_state.dir_vec();\n"),
     ],

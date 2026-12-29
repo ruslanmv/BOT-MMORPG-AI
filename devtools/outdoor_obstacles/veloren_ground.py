@@ -102,10 +102,10 @@ def candidates(frame, rng):
     ground = Ground(frame.pos, frame.ground)
     cx, cy, cz = map(math.floor, frame.pos)
     groups = {k: [] for k in ("edge", "wall", "open")}
-    for _ in range(250):
-        x, y = cx + rng.randint(-9, 9), cy + rng.randint(-9, 9)
+    for _ in range(900):
+        x, y = cx + rng.randint(-14, 14), cy + rng.randint(-14, 14)
         z = next(
-            (h for h in range(cz + 8, cz - 10, -1) if ground.standing(x, y, h)), None
+            (h for h in range(cz + 14, cz - 13, -1) if ground.standing(x, y, h)), None
         )
         if z is None:
             continue
@@ -156,7 +156,7 @@ def settled(window, pos=None, heading=None, timeout=30):
 
 
 def collect(window, out, count, rng):
-    frame = settled(window, timeout=240)
+    frame = settled(window, timeout=1800)
     if frame is None:
         raise RuntimeError("No settled starting position")
     window.send(safe=True)
@@ -170,7 +170,7 @@ def collect(window, out, count, rng):
             window.send(
                 go=[*p[:2], p[2] + 0.25], look=[math.sin(angle), math.cos(angle)]
             )
-            moved = settled(window, p, angle, timeout=12)
+            moved = settled(window, p, angle, timeout=30)
             if moved is None:
                 continue
             # Never label from the candidate position. Use the actual frame.
