@@ -25,6 +25,12 @@ def main(argv=None) -> int:
     ap.add_argument("--seconds", type=int, default=300)
     ap.add_argument("--videos", type=Path, required=True)
     ap.add_argument("--low", type=float, default=0.35)
+    ap.add_argument(
+        "--stand-slot",
+        type=int,
+        help="fight back with this slot (stand-and-fight survival)",
+    )
+    ap.add_argument("--fighter-level", type=int)
     a = ap.parse_args(argv)
     root = a.explorer
     sys.path[:0] = [
@@ -89,7 +95,8 @@ def main(argv=None) -> int:
 
     t0 = time.time()
     job = m.t_game_explore({"seconds": a.seconds, "mode": "walk", "play_mode": "exploration", "healer_slot": 4, "teleport": True,
-                            "quiet_places": True, "items": True, "pictures": True, "watch_foes": True, "meetings": True, "fight": True})["job"]  # fmt: skip
+                            "quiet_places": True, "items": True, "pictures": True, "watch_foes": True, "meetings": True, "fight": True,
+                            **({"stand_slot": a.stand_slot, "fighter_level": a.fighter_level} if a.stand_slot else {})})["job"]  # fmt: skip
     say(job=job)
     a.videos.mkdir(parents=True, exist_ok=True)
     rec = subprocess.Popen([sys.executable, str(root / "devtools" / "windows_pc" / "game_record.py"), "--title", "x", "--exe", "GenshinImpact.exe",
@@ -103,7 +110,13 @@ def main(argv=None) -> int:
         if hp is not None:
             lowest = min(lowest, hp)
         low = low + 1 if hp is not None and hp < a.low else 0
-        falling = hp is not None and last_hp is not None and hp < last_hp - 0.08 and arr
+        falling = (
+            not a.stand_slot
+            and hp is not None
+            and last_hp is not None
+            and hp < last_hp - 0.08
+            and arr
+        )  # stand mode fights instead
         if low >= 2 or falling:
             rescued = (
                 "health under limit"
