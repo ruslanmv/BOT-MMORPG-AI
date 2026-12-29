@@ -812,7 +812,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
             wet = way is not None and ex.look_ahead(crop, way)[1] > 0.2
             said = eyes.advice(full) if eyes and trust_eyes and way is not None else None
             if heed:
-                said = heed.hear(said)
+                said = heed.hear(said, now, news)
             for s_, v in said['ways'].items() if said else ():
                 seen_ways.append((pos.copy(), (cam_now(read, compass) + s_) % 360, bool(v['says_closed'])))
             warned = bool(said) and any(v['says_closed'] and abs((cam_now(read, compass) + s_ - way + 180) % 360 - 180) <= 23 for s_, v in said['ways'].items())
@@ -1039,7 +1039,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                         if v["says_closed"]
                     ]
                     opinions["closed"] += len(doubt)
-                    if not trust_eyes or (heed and (heed.quiet or len(doubt) == len(says["ways"]))):
+                    if not trust_eyes or (heed and heed.quiet):
                         doubt = []
                     opinions["used"] += len(doubt)
                 doubt = sorted(set(doubt) | {w for w in ex.WAYS if remembered(seen_ways, pos, w)}) if trust_eyes and not (heed and heed.quiet) else doubt

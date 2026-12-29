@@ -541,21 +541,22 @@ def test_the_way_eyes_may_steer_when_real_walks_say_they_are_right(tmp_path):
     assert not de.eyes_approved(w, tmp_path)
 
 
-def test_among_rocks_the_way_eyes_lose_their_say_and_get_it_back():
+def test_the_way_eyes_lose_their_say_only_when_she_gets_nowhere():
     import eyes_guard
 
     def says(*shut):
         return {"ways": {s: {"says_closed": s in shut} for s in (-45, 0, 45)}}
 
     g = eyes_guard.Guard()
-    assert g.hear(says(0)) and not g.hear(None)
-    assert not g.hear(says(-45, 0, 45))  # everything closed says nothing
-    for _ in range(20):
-        g.hear(says(0, 45))
-    assert g.quiet and g.times == 1 and g.hear(says(0)) is None
-    for _ in range(20):
-        g.hear(says())
-    assert not g.quiet and g.hear(says(0))
+    assert g.hear(None, 0.0, []) is None
+    for t in range(40):  # rocky land, and she still finds new ground: they are right
+        assert g.hear(says(0, 45), t, list(range(t + 1)))
+    assert not g.hear(says(0, 45), 60.0, [39.0]) and g.times == 1  # 21 seconds of nothing new
+    assert not g.hear(says(0, 45), 61.0, [39.0, 60.5])
+    assert g.hear(says(0, 45), 62.0, [39.0, 60.5, 61.5])  # new ground again
+    for t in range(20):  # little is closed: they count, new ground or not
+        assert g.hear(says(), 100 + t, []) or t < 15
+    assert g.hear(says(0), 130.0, []) and not g.quiet
 
 
 @pytest.mark.parametrize("checked", [False, True])
