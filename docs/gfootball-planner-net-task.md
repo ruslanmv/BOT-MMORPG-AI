@@ -79,3 +79,22 @@ the same picture gets different labels (agreement fell from 82.6 % to 75.7 % as 
 changes v6's numbers only about one decision in three. A better next method: let the network choose **which of the
 five v6 settings** to use every 1.5 s (the planner's real decision, 5 classes) instead of copying every key press,
 with v6 doing the moves: a hybrid, honestly labelled.
+
+## Value check for a tactic chooser (2026-12-29, practice seeds 20200-20203, before any training)
+
+Owner (through the Studio): "Yes try" a simpler version where a network only chooses which of the planner's five v6
+settings to use every 1.5 s. First the Studio's suggested check: plain v6 plays; at every 5th planner moment each
+setting is tried with 8 dice (set A) and 8 other dice (set B). `devtools/gfootball/value_check.py`.
+
+7 matches (medium 20200, 20201, 20203; hard 20200-20203; one medium match hung and was stopped), 271 moments:
+
+| Moments | Best on A differs from default | Gain of A's best, on A | Same choice, on new dice B |
+|---|---|---|---|
+| all 271 | 124 | +0.30 | **+0.24 ± 0.045** |
+| with the ball 93 | 42 | +0.44 | +0.36 ± 0.11 |
+| without the ball 178 | 82 | +0.23 | +0.18 ± 0.04 |
+| medium 117 / hard 154 | | | +0.25 ± 0.05 / +0.24 ± 0.07 |
+
+Always using one other setting is never better than plain v6 (on B: -0.06, -0.20, -0.19, -0.31 vs 0). **So most of the
+planner's edge is in reading the situation, not in knowing the dice**: a chooser has something real to learn. (Value
+units as in `football_lab.value`: 10 per goal, plus ball owner and ball position.)
