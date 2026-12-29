@@ -52,3 +52,7 @@ hard 42:1.
 **Check on training seeds 20100-20109 (medium / hard):** p1 lessons 5-3-2 (13:6) / 2-1-7 (6:20), total -7;
 version 1 on the same matches 6-2-2 (19:9) / 3-2-5 (11:14), total +7. Copying the planner's matches alone made it worse
 (the Studio expected this: copying drifts). Next: DAgger with the planner.
+| p2 DAgger round 1 | + 16 matches the p1 network played, the planner labelled (seeds 20010-20017, medium + hard); fine-tuned from version 1 on all planner lessons | 77.8 % |
+
+While labelled, the p1 network played medium 4 won of 8 (9:5), hard 2 of 8 (4:15). Check on 20100-20109: p2 medium
+5-3-2 (12:7), hard 4-3-3 (9:9), total +5 (version 1: +7; p1: -7).
