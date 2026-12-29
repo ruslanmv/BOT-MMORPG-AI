@@ -36,6 +36,8 @@ def test_constant_speed_predicts_better_than_staying_put_and_repeats_are_counted
 
 
 def test_pressing_without_moving_raises_the_still_signal(tmp_path):
-    steps = [{"t": float(t), "at": [5.0, 5.0], "keys": "w", "way": 0} for t in range(4)]
+    steps = [
+        {"t": float(t), "at": [5.0, 5.0], "keys": "w", "way": 0} for t in range(6)
+    ]  # at least 5 notes make a run
     c = pc.run_checks(_run(tmp_path, steps, []))
     assert c["flags"]
