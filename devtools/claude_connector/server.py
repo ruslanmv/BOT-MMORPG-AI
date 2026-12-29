@@ -2946,7 +2946,8 @@ def _explore_extras(a: dict[str, Any]) -> list[str]:
                 "type": "boolean",
                 "default": False,
                 "description": "ask .dev-data/outdoor_obstacles/way_eyes.pt whether the way ahead is closed; only watches "
-                "until its test on this game's own pictures has passed",
+                "until its picture test and its check on real walks (outdoor_obstacles/walked.py) have passed for these weights; "
+                "then it steers, as advice",
             },
             "healer_slot": {
                 "type": "integer",

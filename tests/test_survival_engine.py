@@ -84,6 +84,22 @@ def test_a_fallen_or_weak_healer_is_never_sent_out():
         assert 4 not in [a.value for a in acts if a.do == "switch"]
 
 
+def test_one_grey_picture_is_no_fall():
+    """PC, 2026-12-29: "fell 1" minutes before the first enemy, and nobody could say what it was."""
+    t = tm.Team()
+    t.see(0.0, _screen(1), 0.9)
+    t.see(0.2, _screen(1, h3=0.0), 0.9)
+    assert t.count["fell"] == 0 and not t.usable(3, 5.0)  # but not sent out meanwhile
+    t.see(0.4, _screen(1), 0.9)
+    assert t.count["fell"] == 0 and t.usable(3, 5.0)
+    for i in range(5):
+        t.see(1.0 + 0.2 * i, _screen(1, h3=0.0), 0.9)
+    assert t.count["fell"] == 1 and t.up[3] is False
+    t.see(3.0, _screen(1), 0.9)
+    assert [x["team"] for x in t.log] == ["fell", "up again"]
+    assert t.log[0]["who"] == 3 and t.log[0]["health"][3] == 0.0
+
+
 def test_a_skill_counts_only_when_the_sign_shows_it():
     t = tm.Team()
     t.see(0.0, _screen(4, skill=True), 0.5)
@@ -279,6 +295,26 @@ def test_the_runs_end_waits_for_the_end_of_the_fight(tmp_path, monkeypatch):
     w, foe, s = _explore(tmp_path, monkeypatch, 1, seconds=12, hits=40)
     assert s["engine"]["state"] in ("EXPLORE", "HUMAN_TAKEOVER")
     assert foe.at is None or s["needs_person"]
+
+
+def test_the_explorer_takes_what_the_tool_passes_on(tmp_path, monkeypatch):
+    """--stand --level 20 was refused by the explorer itself (PC, 2026-12-29)."""
+    import drive_explore as de
+
+    class Began(Exception):
+        pass
+
+    def load(_path):
+        raise Began
+
+    monkeypatch.setattr(de.calibrate.Calibration, "load", load)
+    base = ["--calibration", "c.json", "--out", str(tmp_path)]
+    for good in (["--stand", "--level", "20"], ["--stand"], ["--defend", "1", "--level", "20"], []):  # fmt: skip
+        with pytest.raises(Began):
+            de.main(base + good)
+    for bad in (["--level", "20"], ["--defend", "1"], ["--stand", "--level", "0"]):
+        with pytest.raises(SystemExit):
+            de.main(base + bad)
 
 
 def test_the_tool_passes_it_on():
