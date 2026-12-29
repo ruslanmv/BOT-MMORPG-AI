@@ -14,3 +14,17 @@ Only moments when she walks (a key is held, the walking screen is there). Runs a
 2. **They go into the explorer (off by default)** when besides at least 40 % of the stuck moments are found with at most 15 % false alarms, limit chosen on the first half.
 3. **Floor in the picture:** path pixels on the second half, against the small map, AUC at least 0.05 above the best fixed colour rule.
 Not passed is written down as not passed.
+
+## First half, 2026-12-29: the lines of the map do not steer
+- Straight from the map picture: AUC 0.54. Her blue arrow hides the 9 pixels around her and she walks about 1.3 pixels a second, so the rock was always hidden.
+- From a picture taken earlier, further away: 0.63 (0.56 to 0.71). But **behind** her the lines score the same (0.65): they say "a rocky area", not "the rock is there".
+- One map pixel is several steps. Boulders, houses and trees are not on this map. **Stopped here, not passed; the second half was not used for this.**
+
+## Floor in the picture: her feet are the teacher (written before training)
+A small ready-made picture network (MobileNetV3-small, ImageNet, already used by us) gives numbers for 56 x 32 places of the picture. A small head learns from
+places near her feet only, and is then used on the whole picture:
+- **path / no path:** the ground beside her feet, while the small map (a picture where her arrow is elsewhere) shows a road under her / no road within 3 pixels;
+- **free / closed:** the places just above her head's way ahead, while she walked on well / got stuck within 2.5 s, camera within 30 degrees of her way.
+Trained on the first half of the runs, the last fifth of it to choose. Second half once:
+- rule 3 above for the path (AUC beside her feet, at least 0.05 above the best fixed colour rule chosen on the first half);
+- **free / closed is worth connecting** when the AUC for "stuck soon" is at least 0.80 with a lower end above 0.70, and at least 60 % found at 15 % false alarms.
