@@ -27,7 +27,9 @@ def lines(crop, wide=7) -> np.ndarray:
     out = np.clip(hat / near / 0.45, 0, 1)
     out[(FAR > 78) | (FAR < 9)] = 0  # the rim, her own arrow
     water = ex.colours(crop)[1].astype(np.uint8)
-    out[cv2.dilate(water, np.ones((7, 7), np.uint8)) > 0] = 0  # the shore has a line too, water is known already
+    out[cv2.dilate(water, np.ones((7, 7), np.uint8)) > 0] = (
+        0  # the shore has a line too, water is known already
+    )
     return out
 
 

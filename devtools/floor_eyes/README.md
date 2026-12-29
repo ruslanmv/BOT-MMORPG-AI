@@ -31,3 +31,32 @@ Trained on the first half of the runs, the last fifth of it to choose. Second ha
 
 **Before the test:** on the choosing runs path 0.777 (fixed colour 0.537), closed 0.958. Too good to believe: often she already stands at the wall. So the first moment of each
 time she gets stuck is counted alone too, and that number decides about connecting it (same limits: 0.80, and 60 % found at 15 % false alarms).
+
+## The one test, second half: 21 runs never used before (2026-12-29)
+| | AUC | 95 % range | asked for | |
+|---|---|---|---|---|
+| path in the picture | 0.670 | 0.52 to 0.80 | 0.05 above the colour rule (0.621) | ❌ 0.049, and only 98 moments on a path |
+| closed ahead | 0.949 | 0.92 to 0.98 | 0.80 | ✅ |
+| closed, first moment of each time she gets stuck (38 times) | 0.900 | not counted | 0.80, 60 % found | ✅ 74 % found |
+
+## Then compared with the way eyes we already have (not in the rule, looked at afterwards)
+Same 3704 moments, `compare.py`. The way eyes were saved 2026-12-28 07:34 UTC; these walks were made later that day, perhaps partly in places they had learned.
+| | AUC | first moments | found first, at 15 % false alarms |
+|---|---|---|---|
+| floor eyes | 0.949 | 0.900 | 74 % |
+| **way eyes we have** | **0.967** | **0.948** | **97 %** |
+| both together | 0.970 | 0.943 | 89 % |
+
+With their own limit the way eyes find 89 % of the stuck moments (82 % of the first ones) with 6 % false alarms.
+**So the floor eyes are not connected: they pass, but add nothing.** The walls are seen already. What is missing is that the explorer uses it: the way eyes only watch, because
+`eyes_approved` waits for a person to look at 2 x 100 pictures. Against it: in new rocky areas the PC measured 30 % false alarms (AUC 0.858), and one live comparison on 2026-12-28 went against them.
+
+The way eyes by side, judged by what happened when she walked that way (`sides.py`, same second half, no rule written before):
+| | stuck / walked on | AUC | found | false alarms |
+|---|---|---|---|---|
+| straight ahead | 123 / 2844 | 0.966 | 90 % | 7 % |
+| 45 degrees left or right | 28 / 381 | 0.934 | 89 % | 10 % |
+
+Only 28 stuck moments to the sides: a good sign, not a proof.
+
+A free depth network (Depth Anything 3) was not tried: its older version found the same edges as our small networks (`edge_eyes/README.md`).

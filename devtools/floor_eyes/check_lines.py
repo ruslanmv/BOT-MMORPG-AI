@@ -20,8 +20,21 @@ FARS = (4, 7, 11)  # map pixels ahead of her
 
 
 def one_run(folder: str, run: str) -> list:
-    labels = [json.loads(x) for x in (Path(folder) / "datasets_genshin_walk" / run / "labels.jsonl").read_text().splitlines()]
-    want = [r for r in labels if r.get("keys") and r.get("way") is not None and (r.get("walking_hud") or 0) >= 0.55 and r.get("stuck_2s") is not None and r.get("at")]
+    labels = [
+        json.loads(x)
+        for x in (Path(folder) / "datasets_genshin_walk" / run / "labels.jsonl")
+        .read_text()
+        .splitlines()
+    ]
+    want = [
+        r
+        for r in labels
+        if r.get("keys")
+        and r.get("way") is not None
+        and (r.get("walking_hud") or 0) >= 0.55
+        and r.get("stuck_2s") is not None
+        and r.get("at")
+    ]
     if not want:
         return []
     t = np.array([r["t"] for r in want])
@@ -61,8 +74,15 @@ def auc(y, s) -> float:
 
 
 def halves(folder: str) -> tuple:
-    runs = sorted(p.parent.name for p in (Path(folder) / "datasets_genshin_walk").glob("*/labels.jsonl"))
-    runs = [r for r in runs if any((Path(folder) / "game_sessions" / r / "recording").glob("*.npz"))]
+    runs = sorted(
+        p.parent.name
+        for p in (Path(folder) / "datasets_genshin_walk").glob("*/labels.jsonl")
+    )
+    runs = [
+        r
+        for r in runs
+        if any((Path(folder) / "game_sessions" / r / "recording").glob("*.npz"))
+    ]
     return runs[: len(runs) // 2], runs[len(runs) // 2 :]
 
 
@@ -78,10 +98,19 @@ def main(folder, half) -> None:
     for i, far in enumerate(FARS):
         lows = []
         for _ in range(500):
-            pick = np.concatenate([np.flatnonzero(name == r) for r in draw.choice(runs, len(runs))])
+            pick = np.concatenate(
+                [np.flatnonzero(name == r) for r in draw.choice(runs, len(runs))]
+            )
             lows.append(auc(y[pick], s[pick, i]))
-        found = {f"{fa:.0%}": round(float((s[y, i] > np.quantile(s[~y, i], 1 - fa)).mean()), 2) for fa in (0.05, 0.1, 0.15, 0.3)}
-        print(f"far {far}: AUC {auc(y, s[:, i]):.3f} (95 % {np.nanpercentile(lows, 2.5):.3f} to {np.nanpercentile(lows, 97.5):.3f}), found at false alarms {found}, limit at 15 %: {np.quantile(s[~y, i], 0.85):.3f}")
+        found = {
+            f"{fa:.0%}": round(
+                float((s[y, i] > np.quantile(s[~y, i], 1 - fa)).mean()), 2
+            )
+            for fa in (0.05, 0.1, 0.15, 0.3)
+        }
+        print(
+            f"far {far}: AUC {auc(y, s[:, i]):.3f} (95 % {np.nanpercentile(lows, 2.5):.3f} to {np.nanpercentile(lows, 97.5):.3f}), found at false alarms {found}, limit at 15 %: {np.quantile(s[~y, i], 0.85):.3f}"
+        )
     print("behind her, for comparison:", round(auc(y, [r["back"] for r in rows]), 3))
     json.dump(rows, open(Path(folder) / f"lines_{half}.json", "w"))
 
