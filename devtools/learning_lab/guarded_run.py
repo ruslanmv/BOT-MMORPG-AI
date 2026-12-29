@@ -96,7 +96,7 @@ def main(argv=None) -> int:
     t0 = time.time()
     job = m.t_game_explore({"seconds": a.seconds, "mode": "walk", "play_mode": "exploration", "healer_slot": 4, "teleport": True,
                             "quiet_places": True, "items": True, "pictures": True, "watch_foes": True, "meetings": True, "fight": True,
-                            **({"stand_slot": a.stand_slot, "fighter_level": a.fighter_level} if a.stand_slot else {})})["job"]  # fmt: skip
+                            **({"stand_slot": a.stand_slot, "defend_slot": a.stand_slot, "fighter_level": a.fighter_level} if a.stand_slot else {})})["job"]  # fmt: skip
     say(job=job)
     a.videos.mkdir(parents=True, exist_ok=True)
     rec = subprocess.Popen([sys.executable, str(root / "devtools" / "windows_pc" / "game_record.py"), "--title", "x", "--exe", "GenshinImpact.exe",
