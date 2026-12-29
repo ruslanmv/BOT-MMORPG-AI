@@ -47,6 +47,18 @@ enough. GTA V (about 319 h) and San Andreas (115 h) contain much driving: sort b
 
 What this cannot give: a map, a goal, the way off a rock (good players rarely get stuck), Genshin's own cliffs.
 
+## Result of step A (2026-12-29): failed
+Exam once, 40 worlds, 3,009 pictures, 723 of them closed (`step-a-exam.json`).
+
+| Lessons | Without the school (AUC) | With the school | Gain |
+|---|---|---|---|
+| 20 worlds | 0.8890 | 0.8890 | 0.0001 (above zero in 52 % of the draws) |
+| 100 worlds | 0.9216 | 0.9258 | 0.0043 |
+
+A school on people's Minecraft recordings made the eyes no better. Five times more lessons of our own did (0.889 to 0.922). So steps B, E and F are not
+done in this form. The comparison starts from a network that already knows everyday pictures; the PC's test of the much larger VPT network against
+the *same network untrained* (+0.078) answers another question and does not contradict this.
+
 ## Sharing later
 Two versions stay apart: trained only with our Luanti walks, and with the school. If the first is just as good, only that one is
 offered for publishing. Model cards name every source. Nothing is published before its test and the owner's word.

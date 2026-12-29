@@ -16,7 +16,7 @@ Plan by the owner, 2026-12-29. **Goal: an AI that learns every new game faster b
 | M1 | Tests that cannot be fooled | comparisons without evidence are refused | **fixed 2026-12-29**, PR #497 waits for the owner |
 | M2 | Rocks | half as many recoveries, at least 95 % of the new ground | practice only: 55 % fewer with "straight ahead only". Changing what she does **after** a rock was tried five times and never helped, so the work is now: see it before. PC trains better eyes |
 | M3 | One walking engine | the same engine walks in Luanti and Veloren | **started:** eyes and an own map walk to a marker in Luanti ([rule](open-world-m1-task.md)); lessons are being recorded |
-| M4 | Learning passes from game to game | experiment D needs less Veloren data than B | rule to be written first. Small step before it: do free Minecraft recordings help the Luanti eyes? [Plan and rule](../devtools/open_datasets/PLAN.md), data is being fetched |
+| M4 | Learning passes from game to game | experiment D needs less Veloren data than B | rule to be written first. Small step before it: do free Minecraft recordings help the Luanti eyes? [No: 0.889 with and without](../devtools/open_datasets/PLAN.md), 2026-12-29 |
 | M5 | 25 games of level 3 or higher | each checked on its own | audit of the 19 first |
 | M6 | Candidates are trained and compared by themselves | a worse model is never taken, the old one stays | parts exist |
 | M7, M8 | 50, then 100 games | as M5 | later |

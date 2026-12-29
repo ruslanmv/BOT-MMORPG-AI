@@ -31,3 +31,11 @@ def test_the_shares_and_what_an_improvement_can_give():
 def test_the_chance_to_pass():
     assert abs(s.at_least(15, 20, 0.5) - 0.0207) < 1e-3
     assert abs(s.at_least(15, 20, s.needed(15, 20, 0.8)) - 0.8) < 1e-6
+
+
+def test_the_failure_budget():
+    row = {"way_m": 100, "fell_at_s": None}
+    rows = [row | {"seed": i, "arrived": i < 5} for i in range(10)]
+    b = s.budget(rows, target=0.5)
+    assert b["share of today's failures to avoid"] == 0 and b["of it with a fall"] == 0
+    assert s.budget(rows, target=0.8, steps=10)["each of the steps must succeed with"] == 0.978  # fmt: skip

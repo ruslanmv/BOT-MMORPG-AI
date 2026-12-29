@@ -122,6 +122,8 @@ the same information; its advantage would show between games.
 Also written down: is it with half the worlds as good as the other with all? **Not passed:** then the distance may still help the map,
 but it does not make learning cheaper, and we say so.
 
+The design that follows from this page: [autonomous-model-design.md](autonomous-model-design.md).
+
 ## Where the mathematics gives no promise
 Other thinking players (`w` works against her), rules she does not know, goals she cannot recognise in the picture, and a new game without any
 practice. There we can only measure.

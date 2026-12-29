@@ -99,6 +99,16 @@ def report(rows, draws: int = 4000) -> dict:
     }
 
 
+def budget(rows, target: float = 0.8, steps: int = 1) -> dict:
+    """Chances multiply, so their logarithms add up: what failing may "cost" for the target, and what each cause costs today."""
+    p = sum(r["arrived"] for r in rows) / len(rows)
+    lost = [r for r in rows if not r["arrived"]]
+    falls = sum(r["fell_at_s"] is not None for r in lost) / max(1, len(lost))
+    now, may = -math.log(p), -math.log(target)
+    return {"today": round(now, 2), "of it with a fall": round(now * falls, 2), "of it without": round(now * (1 - falls), 2), "allowed": round(may, 2),
+            "share of today's failures to avoid": round(1 - may / now, 2), "each of the steps must succeed with": round(target ** (1 / steps), 3)}  # fmt: skip
+
+
 # -- the proof by example --------------------------------------------------------------------------------------------
 def world(rng, n=24, walls=0.25, holes=0.06):
     """A square world with walls and holes and a safe way from corner to corner."""
@@ -174,7 +184,7 @@ def proof(worlds: int = 300) -> list:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("what", choices=["collect", "report", "proof"])
+    ap.add_argument("what", choices=["collect", "report", "proof", "budget"])
     ap.add_argument("--runs", nargs="*", default=[])
     ap.add_argument("--out")
     a = ap.parse_args()
@@ -185,7 +195,7 @@ def main() -> None:
             print(json.dumps(r))
         return None
     rows = [json.loads(x) for f in a.runs for x in Path(f).read_text().splitlines()]
-    print(json.dumps(report(rows), indent=1))
+    print(json.dumps(budget(rows) if a.what == "budget" else report(rows), indent=1))
 
 
 if __name__ == "__main__":
