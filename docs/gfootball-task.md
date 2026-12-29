@@ -128,3 +128,18 @@ Files the final runs (sha256):
 
 Final command (once): `duel.py --agent agent_v6 --level easy --seeds 5001-5020` and the same with `--level medium`,
 saved to `docs/gfootball-results/final-{easy,medium}.jsonl`.
+
+## Final result (2026-12-29, played once): PASS
+
+Seeds 5001-5020, frozen v6 (hashes checked again after the run: unchanged).
+
+| Level | Rule | Result | |
+|---|---|---|---|
+| easy | ≥ 14 wins of 20 | **20 won, 0 drawn, 0 lost** (goals 109 : 7) | ✅ |
+| medium | goal difference > 0 | **+27** (12 won, 6 drawn, 2 lost; goals 36 : 9) | ✅ |
+
+Saved games: `docs/gfootball-results/final-easy.jsonl`, `final-medium.jsonl` (one match per line). Baselines vs easy
+from the first try: random 0-0-10 (0 : 25), do nothing 0-6-4 (0 : 6); the old v1 won 9 of 20.
+Honest notes: the player is `scripted` (our own rules, no learning; numbers chosen by hand on practice seeds). It
+controls the active player only; the game moves our other ten players, as in a normal single-player match. Hard level
+was not part of the rule and was not tested.
