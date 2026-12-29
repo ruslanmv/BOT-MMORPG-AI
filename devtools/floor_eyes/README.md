@@ -51,7 +51,7 @@ With their own limit the way eyes find 89 % of the stuck moments (82 % of the fi
 **So the floor eyes are not connected: they pass, but add nothing.** The walls are seen already. What is missing is that the explorer uses it: the way eyes only watch, because
 `eyes_approved` waits for a person to look at 2 x 100 pictures. Against it: in new rocky areas the PC measured 30 % false alarms (AUC 0.858), and one live comparison on 2026-12-28 went against them.
 
-The way eyes by side, judged by what happened when she walked that way (`sides.py`, same second half, no rule written before):
+The way eyes by side, judged by what happened when she walked that way (`outdoor_obstacles/walked.py`, same second half, no rule written before):
 | | stuck / walked on | AUC | found | false alarms |
 |---|---|---|---|---|
 | straight ahead | 123 / 2844 | 0.966 | 90 % | 7 % |

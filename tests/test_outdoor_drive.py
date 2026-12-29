@@ -513,6 +513,51 @@ def test_the_way_eyes_need_every_approval_for_exactly_these_weights(tmp_path):
     assert not de.eyes_approved(w, tmp_path)
 
 
+def test_the_way_eyes_may_steer_when_real_walks_say_they_are_right(tmp_path):
+    import hashlib
+
+    sys.path.append(str(Path(de.__file__).resolve().parents[1] / "outdoor_obstacles"))
+    import walked
+
+    good = [(0, True, True)] * 90 + [(0, True, False)] * 10 + [(0, False, False)] * 200
+    good += [(45, True, True)] * 25 + [(-45, False, False)] * 90 + [(-45, False, True)] * 10  # fmt: skip
+    w = tmp_path / "way_eyes.pt"
+    w.write_bytes(b"weights")
+    sha = {"sha256": hashlib.sha256(b"weights").hexdigest()}
+    (tmp_path / "passed.json").write_text(json.dumps(sha | {"pass": True}))
+
+    def approved(rows):
+        ways = walked.judge(rows)
+        yes = all(x["pass"] for x in ways.values())
+        (tmp_path / "walked.json").write_text(json.dumps(sha | {"pass": yes, "ways": ways}))  # fmt: skip
+        return de.eyes_approved(w, tmp_path)
+
+    assert approved(good)
+    assert not approved([r for r in good if r[0] == 0])  # nothing known about the sides
+    assert not approved(good + [(0, False, True)] * 60)  # too many false alarms
+    assert not approved(good[5:])  # fewer than 100 stuck moments
+    assert approved(good)
+    w.write_bytes(b"trained again")
+    assert not de.eyes_approved(w, tmp_path)
+
+
+def test_among_rocks_the_way_eyes_lose_their_say_and_get_it_back():
+    import eyes_guard
+
+    def says(*shut):
+        return {"ways": {s: {"says_closed": s in shut} for s in (-45, 0, 45)}}
+
+    g = eyes_guard.Guard()
+    assert g.hear(says(0)) and not g.hear(None)
+    assert not g.hear(says(-45, 0, 45))  # everything closed says nothing
+    for _ in range(20):
+        g.hear(says(0, 45))
+    assert g.quiet and g.times == 1 and g.hear(says(0)) is None
+    for _ in range(20):
+        g.hear(says())
+    assert not g.quiet and g.hear(says(0))
+
+
 @pytest.mark.parametrize("checked", [False, True])
 def test_the_way_eyes_only_watch_until_their_test_has_passed(tmp_path, checked):
     eyes = types.SimpleNamespace(

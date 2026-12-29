@@ -32,3 +32,12 @@ the test were taken by a walker who ignored the eyes; one who follows them comes
 closed, here they called 48 % and 64 % closed. Guess, not shown: among rocks everything is called closed, she turns to ways the eyes do not
 see, and back again. In the pretend world the same (`eyes_compare.py rocks`, 8 worlds) gave 10 recoveries against 5 and no fewer new
 squares, so it does not show clearly there. Asked from the PC, from the saved runs: how often all three ways were closed, and which ways the climbs were on.
+
+## The eyes may steer (owner's yes, 2026-12-29), with a guard. Rule for the practice test, written before worlds 2101-2140 were played
+The owner allowed the way eyes to steer, judged by 21 recorded walks instead of a person looking at 200 pictures. But the loss above was the listening, not the seeing. So `eyes_guard.py`: an answer
+does not count when all three ways are called closed, or in a place where more than 35 % of the ways are; again below 20 %.
+Played in the land with climbing (`rocky/climb_land.py`; the first try in `eyes_compare.py` was stopped after 9 runs, nobody ever climbs there). Since the lost pair the explorer also got its repair
+(#483: it asks at every look and remembers). Lands 1901-1924 to look at, 1941-2000 once. Eyes: good ones (`see90x10`) and `see80f50x10hill`, for which half of the good land looks closed, whole hillsides
+at a time. The guard goes in when, on 1941-2000,
+1. with the bad eyes and the guard she has at most as many recoveries as without eyes and at least 95 % of the new squares (a bad place does no harm);
+2. with the good eyes the guard keeps at least 80 % of the saved recoveries and at least 97 % of the new squares.
