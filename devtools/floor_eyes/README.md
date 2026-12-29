@@ -28,3 +28,6 @@ places near her feet only, and is then used on the whole picture:
 Trained on the first half of the runs, the last fifth of it to choose. Second half once:
 - rule 3 above for the path (AUC beside her feet, at least 0.05 above the best fixed colour rule chosen on the first half);
 - **free / closed is worth connecting** when the AUC for "stuck soon" is at least 0.80 with a lower end above 0.70, and at least 60 % found at 15 % false alarms.
+
+**Before the test:** on the choosing runs path 0.777 (fixed colour 0.537), closed 0.958. Too good to believe: often she already stands at the wall. So the first moment of each
+time she gets stuck is counted alone too, and that number decides about connecting it (same limits: 0.80, and 60 % found at 15 % false alarms).
