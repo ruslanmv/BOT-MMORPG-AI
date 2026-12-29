@@ -11,6 +11,7 @@ import numpy as np
 from grabscreen import grab_screen
 from getkeys import key_check
 from getgamepad import gamepad_check
+from hotkeys import SIZE as KEYS_SIZE, KeyReader
 
 # Optional mouse capture (issues #21, #33, #36)
 # Enable via: set BOTMMO_CAPTURE_MOUSE=true (Windows) or --mouse flag
@@ -258,6 +259,10 @@ def main(argv=None):
             print("        Install with: pip install pynput")
             print("        Continuing without mouse recording.")
 
+    # Skill and combat keys: 1-0, F1-F12, Space, Shift, Q, E, R ... (issue #477)
+    key_reader = KeyReader()
+    print(f"[Keys] Recording {KEYS_SIZE} skill and combat keys (1-0, F1-F12, Space, Shift, Q, E, R, ...)")
+
     # Countdown (kept from your original behavior)
     for i in range(4, 0, -1):
         print(i)
@@ -288,6 +293,7 @@ def main(argv=None):
         print(f"[Info] Cooperative stop enabled; flag={stop_flag_path}")
 
     print("STARTING!!!")
+    key_reader.read()  # keys tapped during the countdown do not count
 
     # FPS limiter
     frame_interval = 1.0 / max(1, TARGET_FPS)
@@ -315,6 +321,7 @@ def main(argv=None):
                 time.sleep(0.1)
 
             if paused:
+                key_reader.read()  # nor do keys tapped during a pause
                 time.sleep(0.05)
                 continue
 
@@ -354,7 +361,10 @@ def main(argv=None):
                     mouse_state = mouse_capturer.snapshot()
                     parts.append(mouse_state.to_array())  # float32, shape (10,)
                 except Exception:
-                    pass  # Mouse failure must never break recording
+                    # Mouse failure must never break recording, nor shift the keys block
+                    parts.append(np.zeros(10, dtype=np.float32))
+
+            parts.append(key_reader.read())  # skill and combat keys, always last
 
             output = np.concatenate(parts, axis=None)
 

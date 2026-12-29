@@ -93,6 +93,8 @@ else:
         _keyboard = Controller()
         _PYNPUT_AVAILABLE = True
 
+        from hotkeys import KEYS as _HOTKEYS
+
         # Map scan codes to pynput keys
         _SCANCODE_TO_PYNPUT = {
             0x11: 'w',
@@ -103,6 +105,7 @@ else:
             0x4B: Key.num_lock,
             0x4D: Key.num_lock,
             0x48: Key.num_lock,
+            **{code: getattr(Key, name.lower()) if len(name) > 1 else name.lower() for name, (code, _) in _HOTKEYS.items()},
         }
 
         def PressKey(hexKeyCode):

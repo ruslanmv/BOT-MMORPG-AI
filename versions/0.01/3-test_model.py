@@ -47,6 +47,8 @@ try:
 except ImportError:
     DIRECTKEYS_AVAILABLE = False
 
+from hotkeys import KeyPresser, layout, split
+
 # Local imports - key checking
 try:
     from getkeys import key_check
@@ -148,7 +150,10 @@ def build_action_weights(num_actions: int) -> np.ndarray:
     if num_actions <= 29:
         return _BASE_ACTION_WEIGHTS[:num_actions].copy()
 
-    mouse_size = num_actions - 29
+    mouse_size, has_keys = layout(num_actions) or (num_actions - 29, False)
+    if has_keys:
+        # Models with skill keys do what they saw: no push towards walking forward (issue #477).
+        return np.ones(num_actions)
     if mouse_size == 10:
         mouse_w = _MOUSE_WEIGHTS_10
     elif mouse_size == 6:
@@ -248,12 +253,9 @@ def reverse_right():
         ReleaseKey(A)
 
 def no_keys():
-    """Release all keys (occasionally move forward)."""
+    """Release all keys: stand still."""
     if DIRECTKEYS_AVAILABLE:
-        if random.randrange(0, 3) == 1:
-            PressKey(W)
-        else:
-            ReleaseKey(W)
+        ReleaseKey(W)
         ReleaseKey(A)
         ReleaseKey(S)
         ReleaseKey(D)
@@ -327,7 +329,10 @@ class InferenceEngine:
         self.num_actions = int(
             self.metadata.get('num_actions', getattr(self.model, 'num_actions', 29))
         )
-        self.has_mouse_output = self.num_actions > 29
+        mouse_size, self.has_keys = layout(self.num_actions) or (self.num_actions - 29, False)
+        self.has_mouse_output = mouse_size > 0
+        # Presses skill and combat keys (None for older models, which have none)
+        self.keys = KeyPresser(PressKey, ReleaseKey) if self.has_keys and DIRECTKEYS_AVAILABLE else None
         self._action_weights = build_action_weights(self.num_actions)
 
         # Check if model is temporal
@@ -352,7 +357,7 @@ class InferenceEngine:
         print(f"  Device: {self.device}")
         print(
             f"  Actions: {self.num_actions} "
-            f"(mouse={'on' if self.has_mouse_output else 'off'})"
+            f"(mouse={'on' if self.has_mouse_output else 'off'}, skill keys={'on' if self.has_keys else 'off'})"
         )
         print(f"  Temporal: {self.is_temporal} (frames={self.temporal_frames})")
         print(f"  Gamepad: {'Enabled' if self.enable_gamepad else 'Disabled'}")
@@ -447,6 +452,9 @@ class InferenceEngine:
             action_val: Value/confidence of the action
         """
         # Keyboard actions (0-8)
+        if self.keys is not None and action_idx in KEYBOARD_ACTIONS:
+            self.keys.move(action_idx)
+            return
         if action_idx in KEYBOARD_ACTIONS:
             KEYBOARD_ACTIONS[action_idx]()
             return
@@ -488,6 +496,25 @@ class InferenceEngine:
             button_X()
         elif action_idx == 28:
             button_Y()
+
+    def press_keys(self, predictions: np.ndarray) -> List[str]:
+        """Press the skill and combat keys the model wants. Returns their names."""
+        if self.keys is None:
+            return []
+        return self.keys.step(split(predictions)[1])
+
+    def release_keys(self):
+        """Let go of every key this bot holds."""
+        release_all_keys()
+        if self.keys is not None:
+            self.keys.release_all()
+
+    def is_stuck(self, action_idx: int, delta_count: int) -> bool:
+        """check_stuck, but standing still on purpose (to cast a skill) is not being stuck."""
+        if self.has_keys and action_idx not in range(8):
+            self.motion_log.clear()
+            return False
+        return self.check_stuck(delta_count)
 
     def check_stuck(self, delta_count: int) -> bool:
         """
@@ -572,7 +599,7 @@ class MouseReplayer:
     @staticmethod
     def parse(predictions: np.ndarray):
         """(x, y, lmb, rmb) from a prediction vector, or None without mouse slots."""
-        m = np.asarray(predictions)[29:]
+        m = split(predictions)[0][29:]
         if len(m) >= 10:
             return float(m[0]), float(m[1]), float(m[6]), float(m[7])
         if len(m) >= 6:
@@ -733,12 +760,19 @@ def main(argv=None) -> int:
     t_now = prev
     t_plus = prev
 
+    # The Stop button writes this file and waits a few seconds, so that the bot can let go of its keys first.
+    stop_flag = os.environ.get("BOTMMO_STOP_FLAG", "").strip()
+
     print("Running inference... (Press T to pause, ESC to quit)")
     print("-" * 60)
 
     try:
         while True:
             loop_start = time.time()
+
+            if stop_flag and os.path.exists(stop_flag):
+                print("[Info] Stop requested; letting go of all keys...")
+                break
 
             if not paused:
                 # Capture screen
@@ -762,6 +796,7 @@ def main(argv=None) -> int:
 
                 # Execute action
                 engine.execute_action(action_idx, action_val)
+                pressed = engine.press_keys(predictions)
                 mouse_label = mouse.step(predictions) if mouse is not None else None
 
                 # Get action name
@@ -769,8 +804,11 @@ def main(argv=None) -> int:
                 if mouse_label:
                     action_name = f"{action_name} + {mouse_label}"
 
+                if pressed:
+                    action_name = f"{action_name} + {' '.join(pressed)}"
+
                 # Check if stuck
-                if engine.check_stuck(delta_count):
+                if engine.is_stuck(action_idx, delta_count):
                     engine.evasive_maneuver()
 
                 # Logging
@@ -800,7 +838,7 @@ def main(argv=None) -> int:
                         time.sleep(0.5)
                     else:
                         paused = True
-                        release_all_keys()
+                        engine.release_keys()
                         if mouse is not None:
                             mouse.release_all()
                         print("PAUSED (press T to resume)")
@@ -811,7 +849,7 @@ def main(argv=None) -> int:
 
     finally:
         # Clean up
-        release_all_keys()
+        engine.release_keys()
         if mouse is not None:
             mouse.release_all()
         if VJOY_AVAILABLE:

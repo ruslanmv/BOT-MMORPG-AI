@@ -449,8 +449,8 @@ The bot supports multiple action space configurations for different game types:
 - **UI** (8): Inventory, map, menus
 
 **Game-Specific Recommendations:**
-- **Genshin, Lost Ark, BDO**: `combat` (48 actions, multi-label)
-- **WoW, FFXIV**: `extended` (73 actions, multi-label)
+- **Genshin, Lost Ark, BDO**: `combat` (movement + skill keys 1–0, F1–F12 + combat keys)
+- **WoW, FFXIV**: `extended` (the same recorded keys as `combat`)
 - **RuneScape, Albion**: `standard` (29 actions, single-label)
 
 ### Resolution Settings

@@ -19,7 +19,7 @@ import time
 from collections import deque
 from pathlib import Path
 from statistics import mean
-from typing import Optional, Tuple
+from typing import List, Optional, Tuple
 
 import cv2
 import numpy as np
@@ -92,6 +92,11 @@ except ImportError:
 
 
 # Local imports - gamepad (vJoy)
+try:
+    from . import hotkeys
+except ImportError:
+    import hotkeys
+
 try:
     from .vjoy2 import (
         button_A,
@@ -332,6 +337,10 @@ def build_action_weights(num_actions: int) -> np.ndarray:
     if num_actions <= _BASE_ACTION_COUNT:
         return _BASE_ACTION_WEIGHTS[:num_actions].copy()
 
+    known = hotkeys.layout(num_actions)
+    if known and known[1]:  # with skill keys (issue #477): play what was learned
+        return np.ones(num_actions)
+
     mouse_size = num_actions - _BASE_ACTION_COUNT
     if mouse_size == MOUSE_OUTPUT_SIZE:
         mouse_w = _MOUSE_WEIGHTS_10
@@ -471,12 +480,9 @@ def reverse_right():
 
 
 def no_keys():
-    """Release all keys (occasionally move forward)."""
+    """Release all keys: stand still."""
     if DIRECTKEYS_AVAILABLE:
-        if random.randrange(0, 3) == 1:
-            PressKey(W)
-        else:
-            ReleaseKey(W)
+        ReleaseKey(W)
         ReleaseKey(A)
         ReleaseKey(S)
         ReleaseKey(D)
@@ -723,8 +729,14 @@ class InferenceEngine:
 
         # Detect model output size and mouse support
         self.num_actions = self.metadata.get("num_actions", _BASE_ACTION_COUNT)
-        self.has_mouse_output = self.num_actions > _BASE_ACTION_COUNT
-        self.mouse_output_size = max(0, self.num_actions - _BASE_ACTION_COUNT)
+        known = hotkeys.layout(self.num_actions)
+        extra = self.num_actions - _BASE_ACTION_COUNT
+        self.mouse_output_size = known[0] if known else max(0, extra)
+        self.has_mouse_output = self.mouse_output_size > 0
+        # Presses skill and combat keys; None for models without them
+        self.keys = None
+        if known and known[1] and DIRECTKEYS_AVAILABLE:
+            self.keys = hotkeys.KeyPresser(PressKey, ReleaseKey)
 
         # Slots the model selected but that have no vJoy binding (warned once)
         self._warned_unmapped_actions = set()
@@ -851,6 +863,9 @@ class InferenceEngine:
             action_val: Value/confidence of the action
         """
         # Keyboard actions (0-8)
+        if self.keys is not None and action_idx in KEYBOARD_ACTIONS:
+            self.keys.move(action_idx)
+            return
         if action_idx in KEYBOARD_ACTIONS:
             KEYBOARD_ACTIONS[action_idx]()
             return
@@ -888,6 +903,18 @@ class InferenceEngine:
             f"in _GAMEPAD_ACTION_HANDLERS to enable it."
         )
 
+    def press_keys(self, predictions: np.ndarray) -> List[str]:
+        """Press the skill and combat keys the model wants. Returns their names."""
+        if self.keys is None:
+            return []
+        return self.keys.step(hotkeys.split(predictions)[1])
+
+    def release_keys(self) -> None:
+        """Let go of every key this bot holds."""
+        release_all_keys()
+        if self.keys is not None:
+            self.keys.release_all()
+
     def execute_mouse(self, predictions: np.ndarray):
         """Execute mouse actions from model predictions (optional, additive).
 
@@ -911,7 +938,7 @@ class InferenceEngine:
             # holds which mouse value, so decline rather than guess.
             return
 
-        mouse_preds = predictions[_BASE_ACTION_COUNT:]
+        mouse_preds = hotkeys.split(predictions)[0][_BASE_ACTION_COUNT:]
         if len(mouse_preds) >= MOUSE_OUTPUT_SIZE:
             # Current format: prefer the recorded delta for the camera, which
             # is smoother than moving to the absolute cursor position.
@@ -1160,6 +1187,7 @@ def main(argv=None) -> int:
 
                 # Execute action
                 engine.execute_action(action_idx, action_val)
+                engine.press_keys(predictions)
 
                 # Execute mouse output if model supports it (additive)
                 if engine.has_mouse_output:
@@ -1173,7 +1201,10 @@ def main(argv=None) -> int:
                 )
 
                 # Check if stuck or reset counter when moving normally
-                if engine.check_stuck(delta_count):
+                standing = engine.keys is not None and action_idx not in range(8)
+                if standing:  # on purpose, for example to cast a skill
+                    engine.motion_log.clear()
+                elif engine.check_stuck(delta_count):
                     engine.evasive_maneuver()
                 else:
                     engine.reset_stuck_counter()
@@ -1209,7 +1240,7 @@ def main(argv=None) -> int:
                         time.sleep(0.5)
                     else:
                         paused = True
-                        release_all_keys()
+                        engine.release_keys()
                         print("PAUSED (press T to resume)")
                         time.sleep(0.5)
 
@@ -1218,7 +1249,7 @@ def main(argv=None) -> int:
 
     finally:
         # Clean up
-        release_all_keys()
+        engine.release_keys()
         if VJOY_AVAILABLE:
             ultimate_release()
         print("\nInference stopped.")
