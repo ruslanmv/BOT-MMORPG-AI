@@ -59,7 +59,10 @@ _F = Path(__file__).with_name("params_v7.json")
 if _F.exists():
     P.update(json.loads(_F.read_text()))
 
-UNIT = {d: (math.cos(math.radians(45 * i)), math.sin(math.radians(45 * i))) for i, d in enumerate(DIRS)}
+UNIT = {
+    d: (math.cos(math.radians(45 * i)), math.sin(math.radians(45 * i)))
+    for i, d in enumerate(DIRS)
+}
 _mem = {"steps_left": 0, "since": 99, "who": -1}
 
 
@@ -91,7 +94,9 @@ def _run(me, opps, opp_dirs, facing):
                 if gap < 0:
                     danger = max(danger, min(1.0, -gap / 0.05) * (1.0 - t / 40))
         x, y = me[0] + ux * P["run_speed"] * 22, me[1] + uy * P["run_speed"] * 22
-        s = (_place_value(x, y) - _place_value(*me[:2])) / (P["run_speed"] * 22) - P["danger"] * danger
+        s = (_place_value(x, y) - _place_value(*me[:2])) / (P["run_speed"] * 22) - P[
+            "danger"
+        ] * danger
         s += P["keep"] * 4 * (ux * facing[0] + uy * facing[1])
         if s > best_s:
             best, best_s, best_danger = d, s, danger
@@ -100,7 +105,9 @@ def _run(me, opps, opp_dirs, facing):
 
 def _best_pass(obs, me_i, me):
     opps = obs["right_team"]
-    line = max(sorted((o[0] for o in opps), reverse=True)[1], obs["ball"][0], 0.0)  # offside line
+    line = max(
+        sorted((o[0] for o in opps), reverse=True)[1], obs["ball"][0], 0.0
+    )  # offside line
     best = (-99.0, None, None)
     for j, t in enumerate(obs["left_team"]):
         if j == me_i or j == 0 or t[0] > line - 0.005 or not obs["left_team_active"][j]:
@@ -111,8 +118,15 @@ def _best_pass(obs, me_i, me):
             continue
         aim = (t[0] + v[0] * 8, t[1] + v[1] * 8)
         free = min(dist(aim, o) for o in opps)
-        lane = min((_seg_dist(me, aim, o)[0] / (0.4 + _seg_dist(me, aim, o)[1]) for o in opps), default=1)
-        s = P["pass_free"] * min(free, 0.15) * 4 + P["pass_lane"] * min(lane, 0.06) * 8 - 1.2
+        lane = min(
+            (_seg_dist(me, aim, o)[0] / (0.4 + _seg_dist(me, aim, o)[1]) for o in opps),
+            default=1,
+        )
+        s = (
+            P["pass_free"] * min(free, 0.15) * 4
+            + P["pass_lane"] * min(lane, 0.06) * 8
+            - 1.2
+        )
         s += P["pass_forward"] * (_place_value(*aim) - _place_value(*me[:2])) * 3
         kind = SHORT_PASS if d < 0.30 else LONG_PASS
         if lane < 0.02:
@@ -151,7 +165,9 @@ def act(obs: dict) -> int:
         _mem.update(since=99, who=-1)
     _mem["steps_left"] = obs["steps_left"]
     if obs["ball_owned_team"] != -1:
-        _mem.update(since=0, who=obs["ball_owned_player"] if obs["ball_owned_team"] == 0 else -1)
+        _mem.update(
+            since=0, who=obs["ball_owned_player"] if obs["ball_owned_team"] == 0 else -1
+        )
     else:
         _mem["since"] += 1
     dribbling = (
@@ -169,11 +185,15 @@ def act(obs: dict) -> int:
         near = min(dist(me, o) for o in opps)
         if me_i == 0:  # keeper: kick it far
             return _aim_then(obs, RIGHT, HIGH_PASS)
-        if (dist(me, (1, 0)) < P["shot_d"] and abs(me[1]) < P["shot_y"]) or (me[0] > 0.93 and abs(me[1]) < 0.12):
+        if (dist(me, (1, 0)) < P["shot_d"] and abs(me[1]) < P["shot_y"]) or (
+            me[0] > 0.93 and abs(me[1]) < 0.12
+        ):
             return SHOT
         facing = obs["left_team_direction"][me_i]
         n = math.hypot(*facing) or 1.0
-        way, run_s, danger = _run(me, opps, obs["right_team_direction"], (facing[0] / n, facing[1] / n))
+        way, run_s, danger = _run(
+            me, opps, obs["right_team_direction"], (facing[0] / n, facing[1] / n)
+        )
         if near < P["pressed"] or danger > 0.5:
             s, aim, kind = _best_pass(obs, me_i, me)
             if aim is not None and s > run_s / 4 - P["pass_bias"]:

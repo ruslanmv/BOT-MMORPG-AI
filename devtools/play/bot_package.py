@@ -313,6 +313,32 @@ BOTS = {
         "requirements": {"game": "Mindustry v8 build 160.9 server (free, github.com/Anuken/Mindustry/releases) and Java 21", "pip": []},
         "needs_note": "the free Mindustry server v160.9 and Java 21",
     },
+    "gfootball": {
+        "repo": "autoteach-gfootball-bot",
+        "title": "Google Research Football: Striker, the player that runs at goal and shoots",
+        "game": "Google Research Football 2.10.2 (Google Research, Apache-2.0; full 11 vs 11 match against the built-in AI)",
+        "game_id": "google-research-football",
+        "genre": "sports",
+        "site": "https://github.com/google-research/football",
+        "files": ["devtools/gfootball/agent_v6.py", "devtools/gfootball/agent.py", "devtools/gfootball/duel.py"],
+        "frozen": "69dda4785b9fa9a9",
+        "doc": "docs/gfootball-task.md",
+        "finals": {"easy": "docs/gfootball-results/final-easy.jsonl",
+                   "medium": "docs/gfootball-results/final-medium.jsonl"},
+        "opponent_key": "level",
+        "rule": {"easy": 0.70},
+        "min_goal_diff": {"medium": 1},
+        "rule_text": "wins >= 14 of 20 new matches against the built-in AI on easy, and a goal difference above 0 over 20 new matches on medium",
+        "how": "Controls the player nearest the ball (the game moves the other ten). Before every move it compares 8 running directions and every pass: how much closer to a shot, which opponents could get there first, is the teammate free and onside. Shoots from inside about a third of the half; handles kick-offs, corners, free kicks, throw-ins and penalties.",
+        "rerun": "sh devtools/gfootball/setup.sh && .dev-data/sims/venv-gfootball/bin/python devtools/gfootball/duel.py --agent agent_v6 --level easy --seeds 5001-5020",
+        "video": {"kind": "engine_replay", "tool": "devtools/gfootball/film_final.py (replays a saved final match with 3D graphics, films only if the score matches)"},
+        "rights": "distribution_eligible",
+        "audience": "public",
+        "limit": "it controls one player at a time and the game moves the rest; the opponents are the game's built-in AI on easy and medium (hard was not tested). Hand-written rules, numbers chosen on practice matches.",
+        "requirements": {"python": "3.12", "pip": ["gfootball==2.10.2 (built from source: devtools/gfootball/setup.sh)"],
+                         "engine": "Google Research Football 2.10.2 (Linux build from source)"},
+        "needs_note": "Google Research Football 2.10.2, built from source on Linux (`sh devtools/gfootball/setup.sh`)",
+    },
     "robocode": {
         "repo": "autoteach-robocode-bot",
         "title": "Robocode Tank Royale: Hunter, the tank that never stops aiming",
@@ -478,6 +504,13 @@ def count_finals(cfg: dict) -> dict:
             ),  # = wins/games when there are no draws
             "per_game": per,
         }
+        if rows and "ours" in rows[0] and "theirs" in rows[0]:
+            out[opp].update(
+                goals_ours=sum(r["ours"] for r in rows),
+                goals_vs=sum(r["theirs"] for r in rows),
+                drawn=sum(r["ours"] == r["theirs"] for r in rows),
+            )
+            out[opp]["goal_diff"] = out[opp]["goals_ours"] - out[opp]["goals_vs"]
         if (
             cfg.get("min_ratio") and rows and "mean_life_a" in rows[0]
         ):  # Neural MMO: mean life ours vs theirs
@@ -548,6 +581,10 @@ def verdict(cfg: dict, counted: dict) -> str:
             and counted[cfg["score_rows"]["vs"]]["ratio"]
             >= cfg["score_rows"]["min_ratio"]
         )
+    for o, m in (
+        cfg.get("min_goal_diff") or {}
+    ).items():  # football: total goal difference per level
+        ok = ok and counted[o].get("goal_diff", -(10**9)) >= m
     for o, m in (
         cfg.get("min_ratio") or {}
     ).items():  # Neural MMO: and the mean-life ratio per opponent
@@ -655,7 +692,7 @@ def card(cfg: dict, counted: dict, man: dict) -> str:
             for o, c in counted.items()
         )
         head = "| Opponent | Games won | Needed |\n|---|---|---|"
-        rows = "\n".join(f"| {o.replace('_', ' ')} | **{c['wins']} / {c['games']}** | {(str(int(cfg['rule'][o] * 100)) + '%') if cfg['rule'][o] else '—'} |"
+        rows = "\n".join(f"| {o.replace('_', ' ')} | **{c['wins']} / {c['games']}** | {(str(int(cfg['rule'][o] * 100)) + '%') if cfg['rule'].get(o) else '—'} |"
                          for o, c in counted.items())  # fmt: skip
     for o, m in (
         cfg.get("min_ratio") or {}
@@ -663,10 +700,17 @@ def card(cfg: dict, counted: dict, man: dict) -> str:
         c = counted[o]
         rows += f"\n| mean life vs {o}: {c['mean_ours']:,} vs {c['mean_vs']:,} ticks | **{c['ratio']:.2f}x** | {m}x |"
         score += f", {c['ratio']:.2f}x the life vs {o}"
+    for o, m in (
+        cfg.get("min_goal_diff") or {}
+    ).items():  # football: the goal difference is part of the rule
+        c = counted[o]
+        rows += f"\n| goals vs {o}: {c['goals_ours']} : {c['goals_vs']} ({c['drawn']} drawn) | **{c['goal_diff']:+d}** | above 0 |"
+        score += f", goal difference {c['goal_diff']:+d} vs {o}"
     if cfg.get("score_rows"):  # Screeps: the points ratio is part of the rule
         sr, c = cfg["score_rows"], counted[cfg["score_rows"]["vs"]]
         rows += f"\n| mean points: {sr['ours']} {c['mean_ours']:,} vs {sr['vs']} {c['mean_vs']:,} | **{c['ratio']:.2f}x** | {sr['min_ratio']}x |"
         score += f", {c['ratio']:.2f}x the points"
+    public = cfg.get("audience") == "public"
     return f"""---
 title: "{cfg["title"]} (runnable bot)"
 game_name: "{cfg["game"].split(" (")[0]}"
@@ -681,13 +725,13 @@ tags:
   - research
   - bot
   - {cfg["genre"]}
-  - dev-test-world
+  - {"recommended" if public else "dev-test-world"}
 ---
-# 🎮 AutoTeach · {cfg["title"]} (runnable bot, test world)
+# 🎮 AutoTeach · {cfg["title"]} (runnable bot{"" if public else ", test world"})
 
 > 🎮 **Runnable:** this AI really plays the game by itself.
 > 🤖 It is a **hand-written bot** (rules and search), not a trained network.
-> 🧪 Test world: a simple free practice game, not yet a recommended model.
+> {"✅ Recommended: a good-looking free game." if public else "🧪 Test world: a simple free practice game, not yet a recommended model."}
 
 Game: **[{cfg["game"].split(" (")[0]}]({cfg["site"]})** — {cfg["game"]}. The game is not included here; get it from its
 official page.

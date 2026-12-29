@@ -23,7 +23,7 @@ def one(job):
     ctrl = importlib.import_module(module)
     env = fe.create_environment(env_name=duel.LEVELS[level], representation="raw", render=False,
                                 other_config_options={"game_engine_random_seed": seed})  # fmt: skip
-    obs, done, c, last_owner, last_a, where = env.reset(), False, Counter(), -1, None, (0, 0)
+    obs, done, c, last_owner, where = env.reset(), False, Counter(), -1, (0, 0)
     names = {9: "long", 10: "high", 11: "short", 12: "shot"}
     kick, kick_t, step, score = None, -99, 0, [0, 0]
     while not done:
@@ -52,7 +52,11 @@ def one(job):
         obs, _r, done, _i = env.step([a])
         step += 1
         if obs[0]["score"] != score:
-            c["GOAL " + ("ours" if obs[0]["score"][0] > score[0] else "theirs") + f" after {kick if step - kick_t < 40 else 'run'}"] += 1
+            c[
+                "GOAL "
+                + ("ours" if obs[0]["score"][0] > score[0] else "theirs")
+                + f" after {kick if step - kick_t < 40 else 'run'}"
+            ] += 1
             score = list(obs[0]["score"])
     env.close()
     return c
@@ -67,7 +71,9 @@ if __name__ == "__main__":
     lo, hi = (int(x) for x in a.seeds.split("-"))
     total = Counter()
     with Pool(4) as pool:
-        for c in pool.imap_unordered(one, [(a.agent, a.level, s) for s in range(lo, hi + 1)]):
+        for c in pool.imap_unordered(
+            one, [(a.agent, a.level, s) for s in range(lo, hi + 1)]
+        ):
             total += c
     for k, v in sorted(total.items()):
         print(f"{k:28s} {v / (hi - lo + 1):.1f}")
