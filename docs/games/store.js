@@ -1,7 +1,7 @@
 /* Game Library store pages (Steam-style, simpler), rendered from games/catalog.json.
  * One renderer for every game: the static #stkStore block in games.html stays as the
  * no-JavaScript fallback. Text goes in with textContent only (never innerHTML).
- * Thumbnail clicks play with sound. Direct visits only preview muted video when motion and data settings allow. */
+ * Thumbnail clicks play with sound, also when the click was on another page of this site. Other direct visits only preview muted video when motion and data settings allow. */
 (function () {
   "use strict";
   var holder = document.getElementById("watch-panel");
@@ -46,7 +46,17 @@
   }
   var LONG = 60;  // facts longer than this move to "AI performance & testing"
 
-  function render(g, clicked) {
+  // A visitor who asked for less motion or less data gets no video that starts by itself.
+  function calm() {
+    return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) || !!(navigator.connection && navigator.connection.saveData);
+  }
+
+  // Came here with a click on another page of this site (the Lab, the roadmap): browsers then usually allow sound.
+  function fromThisSite() {
+    try { return !!document.referrer && new URL(document.referrer).origin === location.origin; } catch (_) { return false; }
+  }
+
+  function render(g, clicked, arrived) {
     var gal = mediaOf(g), t = g.tutorial;
     var media = gal.main.filter(m => !m.img);
     if (!media.length) media = gal.main;
@@ -69,11 +79,15 @@
       }
       playButton.hidden = true;
       video.play().catch(error => {
-        if (error.name === "NotAllowedError" && video.paused) playButton.hidden = false;
+        if (error.name !== "NotAllowedError" || !video.paused) return;
+        playButton.hidden = false;
+        // The browser wants a click first: show the video moving without sound, with the sound button on top.
+        if (arrived && !calm()) { video.muted = mutedPreview = true; video.play().catch(() => {}); }
       });
     }
-    playButton.onclick = () => { video.muted = false; playClip(); };
-    video.addEventListener("playing", () => { playButton.hidden = true; });
+    playButton.onclick = () => { video.muted = false; mutedPreview = false; playClip(); };
+    video.addEventListener("playing", () => { playButton.hidden = !mutedPreview; });
+    video.addEventListener("volumechange", () => { if (!video.muted) { mutedPreview = false; playButton.hidden = true; } });
     var track = el("track", {kind: "captions", srclang: "en", label: "English", src: t ? url(t.captions_vtt) : null});
     // captions belong to the video that has them (tutorial, or an extra video with its own file): shown only while it plays
     if (t || gal.extra.some(function (m) { return m.cc; })) video.appendChild(track);
@@ -215,8 +229,6 @@
     holder.querySelector(".section-inner").replaceChildren(store);
     document.title = g.title + " | BOT-MMORPG-AI";
     store.querySelectorAll("img[data-fallback]").forEach(img => recover(img, img.dataset.fallback));
-    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    var save = navigator.connection && navigator.connection.saveData;
     activeVideo = video;
     // Keep play() on the click stack, before any asynchronous work.
     if (clicked && !video.hidden) {
@@ -224,7 +236,8 @@
       playClip();
       return;
     }
-    if (!reduce && !save && "IntersectionObserver" in window) {
+    if (arrived && !calm() && !video.hidden) { playClip(); return; }
+    if (!calm() && "IntersectionObserver" in window) {
       observer = new IntersectionObserver(function (es) {
         es.forEach(function (e) {
           if (e.isIntersecting && video.paused && video.muted && !video.dataset.started) { video.dataset.started = "1"; video.play().catch(function () {}); }
@@ -333,7 +346,7 @@
 
   function renderFeatured() {
     const panel = document.getElementById("featured");
-    const games = listed.filter(g => g.featured || g.id === "flightgear-play");
+    const games = listed.filter(g => g.featured).sort((a, b) => a.featured - b.featured);  // the best-looking first
     if (!games.length) { panel.hidden = true; return; }
     const link = panel.querySelector(".feature-link");
     const img = link.querySelector("img");
@@ -341,7 +354,7 @@
     const toggle = panel.querySelector(".toggle");
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     let paused = reduced.matches || !!navigator.connection?.saveData;
-    let index = Math.max(0, games.findIndex(g => g.id === "flare-screens"));
+    let index = 0;
     let timer;
     let explicitlyPlaying = false;
 
@@ -434,7 +447,7 @@
     }
   }
 
-  function route(clicked = false) {
+  function route(clicked = false, arrived = false) {
     const id = new URLSearchParams(location.hash.slice(1)).get("game") ||
       new URLSearchParams(location.search).get("watch");
     if (!id && !document.documentElement.classList.contains("watch")) return;
@@ -455,7 +468,7 @@
       return;
     }
     const game = listed.find(g => g.id === id);
-    if (game) { render(game, clicked); window.scrollTo(0, 0); }
+    if (game) { render(game, clicked, arrived); window.scrollTo(0, 0); }
     else box.replaceChildren("Video unavailable. ", el("a", {href: "games.html", text: "Browse games"}));
   }
 
@@ -478,7 +491,7 @@
     listed = catalog.games.filter(g => g.listed !== false || runnable.has(g.id) ||
       (roadmap && document.querySelector('a[href="games.html?watch=' + CSS.escape(g.id) + '"]')));
     if (!roadmap && !new URLSearchParams(location.search).has("watch") && !location.hash.startsWith("#game=")) browse();
-    else route();
+    else route(false, fromThisSite());
     document.addEventListener("click", openWatch);
     window.addEventListener("popstate", () => route());
     window.addEventListener("hashchange", () => {
