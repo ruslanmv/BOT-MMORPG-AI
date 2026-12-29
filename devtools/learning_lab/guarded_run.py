@@ -31,7 +31,11 @@ def main(argv=None) -> int:
         help="fight back with this slot (stand-and-fight survival)",
     )
     ap.add_argument("--fighter-level", type=int)
-    ap.add_argument("--any-places", action="store_true", help="teleports on, but to any waypoint (not only quiet ones): to meet enemies")
+    ap.add_argument(
+        "--any-places",
+        action="store_true",
+        help="teleports on, but to any waypoint (not only quiet ones): to meet enemies",
+    )
     ap.add_argument(
         "--play-mode",
         default="exploration",
@@ -114,6 +118,9 @@ def main(argv=None) -> int:
             time.sleep(w)
         say(teleport=r.get("why"), health_after=e.health(pic(), cal))
 
+    a.videos.mkdir(
+        parents=True, exist_ok=True
+    )  # BEFORE the explorer starts: a missing drive must stop the run, not leave it unguarded
     if a.restore:
         r = subprocess.run(
             [sys.executable, str(HERE / "restore_team.py"), "--explorer", str(root)],
@@ -142,7 +149,6 @@ def main(argv=None) -> int:
                             "quiet_places": not (a.roam or a.any_places), "items": True, "pictures": True, "watch_foes": True, "meetings": True, "fight": True,
                             **({"stand_slot": a.stand_slot, "fighter_level": a.fighter_level} if a.stand_slot else {})})["job"]  # fmt: skip
     say(job=job)
-    a.videos.mkdir(parents=True, exist_ok=True)
     rec = subprocess.Popen([sys.executable, str(root / "devtools" / "windows_pc" / "game_record.py"), "--title", "x", "--exe", "GenshinImpact.exe",
                             "--seconds", str(a.seconds + 10), "--out", str(a.videos / f"{job}.mp4"), "--size", "1920x1080", "--fps", "30"],
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)  # fmt: skip
