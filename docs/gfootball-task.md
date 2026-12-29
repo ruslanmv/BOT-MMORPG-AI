@@ -112,3 +112,19 @@ team; sliding tackles give away free kicks. v7's dribble fix did not help, so v6
 
 Chosen: **v6 with danger 0.8, shot_d 0.36, shot_y 0.25, pass_bias -0.5** (best on both levels), written into `P` in
 `devtools/gfootball/agent_v6.py`.
+
+### Check on unused practice seeds 201-240 (before the freeze)
+
+| Player | vs easy (40) | vs medium (40) |
+|---|---|---|
+| v6 frozen | 39-0-1 (167:6) | 32-6-2 (101:29) |
+
+### Freeze (2026-12-29, before the final)
+
+Files the final runs (sha256):
+- `devtools/gfootball/agent_v6.py` `69dda4785b9fa9a9fbd73c43467282affdc2dfbd4fd14e3689456bd77d2135f8`
+- `devtools/gfootball/agent.py` (action names and helpers) `0697dacddbdfeca20fc286919d87a636bf26c1793d7a69777e79891d8d51a4bd`
+- `devtools/gfootball/duel.py` (the match runner) `59cb1450ee82199f4c0d4267ebbb5b31219ba05a3122bcdfb04d17751955c940`
+
+Final command (once): `duel.py --agent agent_v6 --level easy --seeds 5001-5020` and the same with `--level medium`,
+saved to `docs/gfootball-results/final-{easy,medium}.jsonl`.
