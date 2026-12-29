@@ -478,6 +478,16 @@ Made-up lands with seven long walls of rock, four minutes each. About 4 of 10 hi
   and clicked up to 10 pixels beside the others. One shared `statue.find` measures the icon; the 95 are written down for a person to look at, not clicked yet.
 - **No new place means stop.** After three failed jumps the loop went on hunting in the empty place for 30 minutes.
 
+## Football played by a neural network (2026-12-29, `docs/gfootball-neural-task.md`)
+
+- PASS: an MLP on the game's 115 numbers + held keys, copied from the hand-written v6 and improved with 4 DAgger rounds,
+  won 19/20 vs easy and +33 vs medium on new seeds, about as good as v6 (+44 vs +47 on medium + hard). Not better.
+- The plain copy (85 % of steps agree with v6) played clearly worse than v6 (medium 3-3-14 while collecting). DAgger was
+  what made it work: each round the network plays, the teacher labels its own mistakes.
+- PPO from the copy, on CPU, 30 iterations of 4-8 matches: worse or no gain twice. Small batches of full matches are too
+  noisy for this game; a learned player that beats v6 needs much more practice (GPU or many hours) or self-play.
+- Judge stages on validation seeds of their own; 10 matches per level swing by 10+ goals.
+
 ## Small students (2026-12-29)
 - One small network with ONE look, taught on 110 walked Luanti worlds, passed its one test (76 % of the closed ways found, 7 % false alarms, 4.5 ms). More lessons did what a second network did before. Rule and numbers: `devtools/nav_data/STUDENT_1.md`.
 - A student cannot copy what it is not shown: turns made from the map were not learned from the camera picture (the PC's walking student was worse than never turning).

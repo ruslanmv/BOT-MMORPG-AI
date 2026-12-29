@@ -123,3 +123,7 @@ new runnable games with their play scores.
   the rule written on 2026-12-20, played once on seeds 5001-5020: **20/20 wins vs easy (109:7), +27 goals vs medium
   (12-6-2)**. The old v1 won 9 of 20. Package `autoteach-gfootball-bot` (✅ public, owner rule for this game). Runnable
   count: 20 models for 19 games before → **21 models for 20 games**.
+- 2026-12-29 (games session): **Google Research Football, neural network** (`learned`): an MLP on the game's numbers,
+  copied from v6 + 4 DAgger rounds, final once on seeds 7001-7020: **19/20 vs easy, +33 vs medium, +11 vs hard**
+  (v6 on the same matches: 20/20, +40, +7; not better than its teacher). Package `autoteach-gfootball-neural`
+  (✅ public). The first fully learned runnable player. **22 runnable models.**

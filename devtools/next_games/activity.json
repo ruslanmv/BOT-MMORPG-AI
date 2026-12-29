@@ -338,6 +338,12 @@
    "game_id": "google-research-football",
    "event": "done",
    "text": "Football player passed its final: 20/20 vs easy, +27 goals vs medium"
+  },
+  {
+   "time": "2026-12-29T13:23Z",
+   "game_id": "google-research-football",
+   "event": "done",
+   "text": "Neural network player passed its final: 19/20 vs easy, +33 goals vs medium"
   }
  ]
 }
