@@ -117,6 +117,10 @@ No position from the game, no teacher and no person during a run, as before.
   First training (2026-12-29, 38 worlds): on the choosing worlds 72 % of the closed ways and 71 % of the edges found, 7 % false alarms.
   Only just over the bar and still rising, so before the check is played: 48 more lesson worlds (21001-21048), two networks, a new choice on
   21193-21198. Worlds 22001-22020 are recorded, not looked at. One check, then the answer stands.
+- **The one check, 2026-12-29: NOT passed, by a hair.** 20 unseen worlds, 12,065 answers: 76.5 % of the closed ways found (rule 70), 6.4 % false
+  alarms (rule at most 10), but only **69.8 % of the edges** (rule 70; walls 81.7 %). The answer stands: these eyes do not steer. (A first start of
+  the check ran out of time before it wrote or showed any number.) Raw result: Hugging Face `repo-archive/docs/open-world-results/eyes-ground-check.json`.
+  The next eyes change the method instead of adding more of the same lessons, with new check worlds (22021-22040) and a rule written first.
 - **Getting out of pits (pull request #503), written before it is played:** the 20 practice places twice. It stays when both rounds together
   reach more than 14 of 40, which is what the map had without it (6, 9 and 6 of 20), and neither round is below 6.
 - **Result, 2026-12-29: it stays.** 8 and 10 of 20, together 18 of 40 (rule: more than 14, neither under 6). Before: 6, 9 and 6 of 20. After a fall
