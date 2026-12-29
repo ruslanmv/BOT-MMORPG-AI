@@ -57,3 +57,15 @@ frame by frame at 20 a second with its memory:
 Reading: the big pre-trained model has learned something general that our small network could not learn from 2 GB. Next experiment:
 VPT as a FROZEN picture backbone with a small head on our own tasks (Genshin stuck_2s with the area split; Luanti walking with the BOT
 session), against the same head on a backbone without pre-training.
+
+## VPT as frozen eyes for Genshin walls (2026-12-29, vpt_eyes.py)
+Same data and rule as run 2 of the wall eyes: 9,549 pictures, test areas 18/42/46 (1,826 pictures, 91 stuck), calibration areas at 6 %.
+VPT's picture part (ImpalaCNN, 1,024-number description, frozen, no memory) + the same small head:
+| Backbone | found | false alarms | AUC |
+|---|---|---|---|
+| VPT with OpenAI's training (Minecraft only) | 0.780 | 0.108 | 0.931 |
+| The same network, random weights | 0.593 | 0.093 | 0.853 |
+| Today's deployed Genshin eyes (run 2, for scale) | 0.934 | 0.085 | 0.968 |
+Reading: OpenAI's Minecraft training transfers to Genshin pictures: +0.078 AUC and +19 points of found over the same network without
+it, with no Genshin picture in VPT's training. It does not beat the eyes trained on Genshin itself. One split, 91 test positives.
+Next useful step: fine-tune the VPT backbone a little (lower layers frozen) on the training areas, with the same 6 % rule.
