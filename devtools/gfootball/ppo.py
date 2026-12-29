@@ -105,7 +105,7 @@ def main() -> None:
     opt = torch.optim.Adam(list(pol.parameters()) + list(val.parameters()), lr=a.lr)
     levels = a.level.split(",")
     out = Path(a.out)
-    with Pool(a.matches, maxtasksperchild=4) as pool:
+    with Pool(min(4, a.matches), maxtasksperchild=4) as pool:
         for it in range(a.iters):
             t0 = time.time()
             level = levels[it % len(levels)]
