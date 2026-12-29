@@ -108,3 +108,36 @@ Raw report: `.dev-data/learning-lab/eyes-from-luanti/report.json` on the PC (cop
  }
 }
 ```
+
+---
+
+# Run 2, after ChatGPT's review (commit dd4244b)
+
+Changes: runs whose teleport worked have no trusted area (9 of 41 left out entirely); areas split into training / calibration / test;
+every threshold set on the calibration areas at a 6 % false-alarm target (except "own limit"); the deployed eyes measured as advice.py
+uses them (all networks + mirror); labels recomputed with camera and place interpolated between notes.
+
+Data: 9,549 pictures, 527 stuck. Calibration areas 14, 40, 44 (1,182 pictures, 67 stuck). Test areas 18, 42, 46 (1,826 pictures, 91 stuck).
+
+## Test areas
+| Model | found | false alarms | AUC | limit |
+|---|---|---|---|---|
+| Luanti network as is (no Genshin training) | 0.769 | 0.114 | 0.902 | calibration |
+| Today's eyes, one network | 0.857 | 0.058 | 0.953 | calibration |
+| **Today's eyes as deployed, own limit 0.342** | **0.934** | **0.085** | **0.968** | its own |
+| Today's eyes as deployed, recalibrated | 0.879 | 0.058 | 0.968 | calibration |
+| Luanti fine-tuned (training areas only) | 0.824 | 0.108 | 0.942 | calibration |
+| Student 2, same areas | 0.495 | 0.044 | 0.880 | calibration |
+
+Owner's marks (pictures from training/calibration runs left out): today's eyes (one network) closed 31/35, open 42/43; Luanti fine-tuned closed 29/35, open 38/43.
+
+## Student 1 with the timing fix
+turn scale 46.3 deg (from learned runs only; run 1 had 111 deg from the jumpy labels, so errors are not comparable across runs);
+held-out turn error 0.169 vs never turning 0.174: now slightly BETTER than never turning; direction of big turns right 0.717 (run 1: 0.639).
+
+## Reading of run 2
+- The deployed eyes meet the proposed targets on these test areas (found >= 85 %, false alarms <= 10 %, AUC >= 0.95) - but they were
+  trained earlier on Genshin runs that may include these areas, so this is not yet an independent result.
+- Luanti -> Genshin transfer without any Genshin data: AUC 0.902 (run 1: 0.851, the difference is mostly the wrongly-filed runs).
+- Fine-tuning from Luanti still does not beat the deployed eyes and stays just over 10 % false alarms.
+- Still one split, 91 test positives, no confidence intervals: P1 (grouped folds, area bootstrap) is next.
