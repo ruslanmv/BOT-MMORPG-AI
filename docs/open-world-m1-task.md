@@ -81,3 +81,18 @@ no win. More corrections of the same kind did not help.
 owner also asked for an engine that explores and remembers ([explore-engine.md](explore-engine.md)). Models and runs are
 kept (backed up) as the example of what does not work. Open country comes back as a test world for the new engine.
 
+
+## Fourth player: eyes and a map of its own (written 2026-12-29, before any lesson or practice)
+Three students without a map failed (0 of 30). A map without eyes hits every wall first. This player has both:
+- **Eyes:** one small network says for the ways 45 degrees left, straight ahead and 45 degrees right whether they are open
+  (`outdoor_obstacles/way_eyes.py`), taught with pictures seen from behind (`luanti_walk.py --third`, worlds 21001-21120).
+- **Its own map:** where it is comes only from its own keys and turns; walls it saw or ran into stay on the map, with their place.
+- **A plan:** the shortest way over its own map to the marker, chosen again when something new is known. A detour keeps its side
+  until it is nearer to the marker than where the detour began.
+No position from the game, no teacher and no person during a run, as before.
+
+**Three players on the same practice worlds (23001-23040), to see what each part brings:** run and slip; map without eyes; map with eyes.
+**The pass rule is the one above, unchanged:** at least 15 of 20 final worlds and at least 6 more than the better simple player; the final once.
+**The final is started only if** map with eyes reaches at least 14 of 20 practice worlds. The eyes are used only if they pass on worlds
+22001-22020 first: at least 70 % of the closed ways found, at most 10 % false alarms, better than always saying "open".
+**Two failures with this idea, and the method changes again.**

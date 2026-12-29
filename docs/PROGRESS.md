@@ -14,8 +14,8 @@ Plan by the owner, 2026-12-29. **Goal: an AI that learns every new game faster b
 | | Goal | Done when | State |
 |---|---|---|---|
 | M1 | Tests that cannot be fooled | comparisons without evidence are refused | **fixed 2026-12-29**, PR #497 waits for the owner |
-| M2 | Rocks | half as many recoveries, at least 95 % of the new ground | practice only: 55 % fewer with "straight ahead only"; next: remember the rock, keep one side, plan again |
-| M3 | One walking engine | the same engine walks in Luanti and Veloren | not started |
+| M2 | Rocks | half as many recoveries, at least 95 % of the new ground | practice only: 55 % fewer with "straight ahead only". Changing what she does **after** a rock was tried five times and never helped, so the work is now: see it before. PC trains better eyes |
+| M3 | One walking engine | the same engine walks in Luanti and Veloren | **started:** eyes and an own map walk to a marker in Luanti ([rule](open-world-m1-task.md)); lessons are being recorded |
 | M4 | Learning passes from game to game | experiment D needs less Veloren data than B | rule to be written first |
 | M5 | 25 games of level 3 or higher | each checked on its own | audit of the 19 first |
 | M6 | Candidates are trained and compared by themselves | a worse model is never taken, the old one stays | parts exist |
@@ -51,7 +51,7 @@ needs new worlds; 67001-67024 are used up. Practice numbers and Genshin numbers 
 - A fault gets a test that fails, then the repair. Failed ideas go to [lessons-learned](lessons-learned.md).
 - Read what changed, not everything. Long programs run alone and write short JSON.
 - Pull requests only; merging needs the owner. Safety rules and written limits are not loosened.
-- Tried and dropped, don't repeat: a short look left and right after a rock; a planner on the local map; a larger rock memory
+- Tried and dropped, don't repeat: another way off a rock (back first, along the slope, one side, giving up the goal); a short look left and right after a rock; a planner on the local map; a larger rock memory
   (20 pixels); carrying a finished picture model from another game into Genshin.
 
 Details of the Genshin work: [work board](genshin-work-board.md).

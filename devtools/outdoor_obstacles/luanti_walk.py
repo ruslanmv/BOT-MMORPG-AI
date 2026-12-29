@@ -104,7 +104,11 @@ def main() -> None:
     ap.add_argument("--display", default=":81")
     ap.add_argument("--places", type=int, default=2, help="pieces of land a world")
     ap.add_argument("--seconds", type=float, default=70, help="of walking in each")
+    ap.add_argument("--third", action="store_true", help="seen from behind, with the round map, as in open_world/walk.py")
     a = ap.parse_args()
+    if a.third:
+        sys.path.insert(0, str(HERE.parent / "open_world"))
+        from world import World as Game  # noqa: F811
     lo, hi = map(int, (a.seeds + "-" + a.seeds).split("-")[:2])
     for seed in range(lo, hi + 1):
         out = Path(a.out) / str(seed)
