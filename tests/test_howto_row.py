@@ -24,7 +24,10 @@ def test_every_video_has_what_the_page_shows():
 
 def test_the_videos_are_inside_the_library_and_not_a_row_of_their_own():
     library = HTML.split('<section id="library">', 1)[1].split("</section>", 1)[0]
-    assert '<div id="howto" role="region" aria-label="How to videos" hidden></div>' in library
+    assert (
+        '<div id="howto" role="region" aria-label="How to videos" hidden></div>'
+        in library
+    )
     assert 'data-f="howto" aria-pressed="false" hidden>How to</button>' in library
     assert HTML.count('id="howto"') == 1 and '<section id="howto"' not in HTML
 
