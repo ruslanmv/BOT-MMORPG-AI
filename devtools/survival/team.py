@@ -135,6 +135,7 @@ class Team:
     SWITCH_S, USE_S, HEAL_S = 0.8, 1.6, 4.0  # so long a change may take to show
     REST_S = 1.1  # the game allows one change a second
     AGAIN_S = 8.0  # after two failures in a row: something else first
+    FALL_S = 0.5  # a grey face must stay so long: one odd picture is no fall
     SICK = 0.25  # a helper with less health than this is not sent out
 
     def __init__(self, team=None):
@@ -147,12 +148,13 @@ class Team:
         self.blocked: Dict[int, float] = {}  # slot -> no switch to it before
         self.switching = self.using = self.healing = None
         self.fails: Dict[object, int] = {}
+        self.grey: Dict[int, float] = {}  # slot -> since when the face is grey
         self.shield_until = self.changed = -math.inf
         self.log: List[dict] = []
         self.count = {"switched": 0, "switch_failed": 0, "used": 0, "use_failed": 0, "healed": 0, "heal_failed": 0, "fell": 0}  # fmt: skip
 
     def _note(self, t, what, **more):
-        self.log.append({"t": round(t, 1), "team": what, **more})
+        self.log.append({"t": round(t, 1), "team": what, **more, "front": self.active, "health": dict(self.health)})
 
     def _failed(self, what, key, t, limit=2) -> bool:
         self.count[what] += 1
@@ -170,12 +172,19 @@ class Team:
             if s == self.active:
                 self.health[s] = self.health[s] if front is None else front
                 self.up[s] = True if front else self.up[s]
+                self.grey.pop(s, None)
             else:
                 self.health[s] = m.health if m.health is not None or m.up is not False else 0.0  # fmt: skip
-                if m.up is False and self.up[s] is not False:
-                    self.count["fell"] += 1
-                    self._note(t, "fell", who=s)
-                self.up[s] = self.up[s] if m.up is None else m.up
+                if m.up is False:  # not sent out from the first look on (health 0), called fallen only when it stays
+                    if self.up[s] is not False and t - self.grey.setdefault(s, t) >= self.FALL_S:
+                        self.up[s] = False
+                        self.count["fell"] += 1
+                        self._note(t, "fell", who=s)
+                elif m.up:
+                    self.grey.pop(s, None)
+                    if self.up[s] is False:  # revived, or it never was a fall
+                        self._note(t, "up again", who=s)
+                    self.up[s] = True
         if self.switching:
             slot, at = self.switching
             if self.active == slot:
@@ -201,11 +210,11 @@ class Team:
             now = {s: h for s, h in self.health.items() if h is not None}
             if any(h >= before.get(s, 9) + 0.03 for s, h in now.items()):
                 self.count["healed"] += 1
-                self.healing, self.fails["heal", key] = None, 0
+                self.healing, self.fails[("heal", *key)] = None, 0
             elif t - at > self.HEAL_S:
                 self.healing = None
-                if self._failed("heal_failed", ("heal", key), t):
-                    self.until[key], self.fails["heal", key] = t + 30.0, 0
+                if self._failed("heal_failed", ("heal", *key), t):
+                    self.until[key], self.fails[("heal", *key)] = t + 30.0, 0
 
     def _went_off(self, slot, key, t, before) -> None:
         self.using, self.fails[slot, key] = None, 0

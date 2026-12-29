@@ -84,6 +84,22 @@ def test_a_fallen_or_weak_healer_is_never_sent_out():
         assert 4 not in [a.value for a in acts if a.do == "switch"]
 
 
+def test_one_grey_picture_is_no_fall():
+    """PC, 2026-12-29: "fell 1" minutes before the first enemy, and nobody could say what it was."""
+    t = tm.Team()
+    t.see(0.0, _screen(1), 0.9)
+    t.see(0.2, _screen(1, h3=0.0), 0.9)
+    assert t.count["fell"] == 0 and not t.usable(3, 5.0)  # but not sent out meanwhile
+    t.see(0.4, _screen(1), 0.9)
+    assert t.count["fell"] == 0 and t.usable(3, 5.0)
+    for i in range(5):
+        t.see(1.0 + 0.2 * i, _screen(1, h3=0.0), 0.9)
+    assert t.count["fell"] == 1 and t.up[3] is False
+    t.see(3.0, _screen(1), 0.9)
+    assert [x["team"] for x in t.log] == ["fell", "up again"]
+    assert t.log[0]["who"] == 3 and t.log[0]["health"][3] == 0.0
+
+
 def test_a_skill_counts_only_when_the_sign_shows_it():
     t = tm.Team()
     t.see(0.0, _screen(4, skill=True), 0.5)

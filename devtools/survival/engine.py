@@ -174,4 +174,4 @@ class Engine:
     def says(self) -> dict:
         m = self.mind
         return {"state": m.state, "why": m.why, "lowest_health": m.lowest, **m.count, "team": m.team.count,
-                "counts_per_degree": round(m.turner.per_degree, 2), "log": (m.log + m.team.log)[-60:]}  # fmt: skip
+                "counts_per_degree": round(m.turner.per_degree, 2), "log": sorted(m.log + m.team.log, key=lambda x: x["t"])[-200:]}  # fmt: skip
