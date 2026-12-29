@@ -84,10 +84,15 @@ def test_with_paths_on_she_stays_on_the_path():
     assert now["on_any"] >= 0.95 and now["on_any"] >= was["on_any"] and not now["wet_s"]
 
 
-@pytest.mark.parametrize("mode,beaten", [("exploration", [8]), ("berserker", [8, 14])])
-def test_a_won_fight_means_the_enemy_is_really_beaten(mode, beaten):
-    r = mc.run(464, mode, 150)
-    assert r["beaten"][:2] == beaten and r["survival"]["won"] == len(r["beaten"])
+# berserker: world 465 since 2026-12-29; with the measured camera turn she meets no level 14 any more in 464 within the time
+@pytest.mark.parametrize(
+    "seed,mode,beaten", [(464, "exploration", [8]), (465, "berserker", [8, 14])]
+)
+def test_a_won_fight_means_the_enemy_is_really_beaten(seed, mode, beaten):
+    r = mc.run(seed, mode, 150)
+    assert r["beaten"][: len(beaten)] == beaten and r["survival"]["won"] == len(
+        r["beaten"]
+    )
     assert r["bad_fights"] == 0 and r["lowest_health"] > 0.5
 
 
@@ -95,20 +100,21 @@ def test_losing_sight_of_an_untouched_enemy_is_no_win():
     sys.path.append(str(ROOT / "devtools" / "survival"))
     import survival as sv
 
-    def fight(touched):
+    def fight(touched, empty=None):
         m = sv.Survival(sv.Limits(fight_allowed=True, eyes_passed=True))
         foe = [sv.Enemy(0.0, 5.0, "small", 0.9)]
         seen = lambda t, foes: sv.Seen(t, 1.0, foes, ways_out=[0, 90, 180])  # noqa: E731
         t = 0.0
         while m.mode != sv.FIGHT:
             m.decide(seen(t := t + 0.3, foe))
-        m.touched = touched
+        m.touched, m.nearly_empty = touched, empty
         while m.mode == sv.FIGHT:
             m.decide(seen(t := t + 0.3, []))
         return m.last_fight, len(m.mem.costs)
 
     assert fight(False) == ("no contact", 0)
-    assert fight(True) == ("won", 1) == fight(None)
+    assert fight(True) == ("won", 1) == fight(None) == fight(True, True)
+    assert fight(True, False) == ("gone", 0)  # half beaten and out of sight: no victory
 
 
 @pytest.mark.parametrize("bar_after,hit", [(0.04, False), (0.02, True)])

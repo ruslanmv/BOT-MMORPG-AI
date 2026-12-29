@@ -846,7 +846,7 @@ const DEFAULT_TASKS = [
 
 // Action space configurations
 const ACTION_SPACES = {
-  basic: { id: "basic", name: "Basic (9 actions)", actions: 9, description: "WASD movement only" },
+  basic: { id: "basic", name: "Basic (9 actions)", actions: 9, description: "Movement, without skill keys" },
   standard: { id: "standard", name: "Standard (29 actions)", actions: 29, description: "Keyboard + full gamepad" },
   combat: { id: "combat", name: "Combat (48 actions)", actions: 48, description: "Movement + skills + combat" },
   extended: { id: "extended", name: "Extended (73 actions)", actions: 73, description: "Full MMORPG action space" }
@@ -1928,6 +1928,8 @@ window.startTraining = async function () {
       dataset_id,
       datasetId: dataset_id,
       arch,
+      action_space: getEl("train-action-space")?.value || "combat",
+      actionSpace: getEl("train-action-space")?.value || "combat",
     });
     logToTerminal(res, "success");
     window.notifyInfo?.("Training started", `${model_name} • ${arch} on dataset ${dataset_id || "(default)"}`);

@@ -436,7 +436,7 @@ def test_it_turns_to_the_enemy_and_steps_closer_but_not_into_water(tmp_path, rev
 
     right = acts("right", 940)
     turns = [kw["dx"] for a, kw in right if a == "mouse"]
-    assert turns and all(300 < dx < 350 for dx in turns)
+    assert turns and all(210 < dx < 260 for dx in turns)  # 20 degrees
     assert ("hold", "w") in [(a, kw.get("keys")) for a, kw in right]
     ahead = acts("ahead", 615)
     assert "mouse" not in [a for a, _ in ahead] and "hold" in [a for a, _ in ahead]

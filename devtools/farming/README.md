@@ -28,7 +28,7 @@ BOT: survival, water and cliffs come first as always. `f.start` may be asked at 
 Practice, lands 1-40: 6.2 things of 12.7 known; nearest 5.8, straight 5.2, wandering 0.7; 8 pixels at most; 85 % of the promise.
 Made up: the rocks, the drops, that she always knows where she is, that every thing in reach is picked. In the game those four will cost most.
 
-## The test: passed (2026-12-28, lands 1001-1200, once, [numbers](../../docs/farming-results/test-1.json))
+## The test: passed (2026-12-28, lands 1001-1200, once, numbers (`repo-archive/docs/farming-results/test-1.json` on Hugging Face))
 Things collected in 5 minutes: **round 5.6**, nearest 5.2, straight 5.0, wandering 0.5 (12.8 known).
 1. +0.39 against nearest (95 % range +0.21 to +0.55): yes. 2. Not fewer than straight: yes. 3. At most 9.1 pixels from known ground: yes. 4. 81 % of the promise: yes, just (80 needed).
 
@@ -42,4 +42,4 @@ Whatever an older map calls a wall counts as such a place, because those maps do
 
 **Practice, eight new made-up worlds (491-498, played once, no enemies, a quarter of the things gone):** 39 things in 2.5 minutes each against 18 for exploring on, for less
 new ground (198 squares against 313). Better in 3 worlds, worse in 2, the same in 3 (in two of those she knew nothing, so there was no round). 36 of 38 planned things were reached
-or found gone. [Numbers](../../docs/farming-results/explorer-491-498.jsonl), `checks/farm_compare.py`. With enemies (4 worlds, two of them used for building): not less safe than exploring. **Not tried in the game.**
+or found gone. Numbers (`repo-archive/docs/farming-results/explorer-491-498.jsonl` on Hugging Face), `checks/farm_compare.py`. With enemies (4 worlds, two of them used for building): not less safe than exploring. **Not tried in the game.**

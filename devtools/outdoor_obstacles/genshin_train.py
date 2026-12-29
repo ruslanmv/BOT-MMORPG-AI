@@ -156,11 +156,11 @@ def sheet(rows, out) -> None:
 
 
 def verdict(p, rows, shut, way, limit: float, blind) -> dict:
-    n = we.numbers(p, shut, limit)
+    n, exact = we.numbers(p, shut, limit), we.numbers(p, shut, limit, digits=15)
     areas = np.array([r["area"] for r in rows])
-    rules = {f"not open found >= {FOUND}": n["not_open_found"] is not None and n["not_open_found"] >= FOUND,
-             f"open called not open <= {FALSE}": n["open_called_not_open"] is not None and n["open_called_not_open"] <= FALSE,
-             "more right than always open": n["right"] > n["always_open_right"]}  # fmt: skip
+    rules = {f"not open found >= {FOUND}": exact["not_open_found"] is not None and exact["not_open_found"] >= FOUND,
+             f"open called not open <= {FALSE}": exact["open_called_not_open"] is not None and exact["open_called_not_open"] <= FALSE,
+             "more right than always open": exact["right"] > exact["always_open_right"]}  # fmt: skip
     counts = n["not_open"] >= TEST_NOT_OPEN and len(set(areas)) >= TEST_AREAS
     return {"all": n, "auc_without_the_picture": we.numbers(np.array(blind)[way], shut, 1.0)["auc"], "limit": limit, "rules": rules, "counts": counts,
             "pass": all(rules.values()) and counts, "areas": we.split(p, shut, limit, areas), "labels": we.split(p, shut, limit, np.array([r["label"] for r in rows]))}  # fmt: skip

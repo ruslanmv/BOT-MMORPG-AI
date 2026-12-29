@@ -92,7 +92,7 @@ MobileNetV3 + causal TCN, the same training recordings, the label bug fixed (the
 
 Above the 0.70 bar, so the event recognizer counts as **useful**. (On the old test worlds 900-959, where the buggy
 version had been scored, it got 0.78 too.) Files: `docs/mission-results/events-fixed-v2worlds.json`,
-`events-fixed.json`, weights `events-fixed.pt`.
+`events-fixed.json`, weights `events-fixed.pt` (Hugging Face, see `docs/archive.md`).
 
 ### Version 2 (2026-12-26): MobileNetV3 + TCN passes farming
 
