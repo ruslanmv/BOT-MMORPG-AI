@@ -344,3 +344,8 @@ The picture check "is this way closed?" passed its test on Genshin and is truste
 - From the Windrise statue: 5 min, 78 new = 15.6 a minute, 7 climbs, closed 71 of 570 ways. The run without them began at another statue
   and was stopped: no fair comparison yet.
 - Speed on the PC by threads: 1: 78 ms, 2: 76, 4: 64, 8: 64, 24: 140. It is set to 4 now.
+
+## Not back into the rocks (2026-12-29)
+Live she jumped out of the rocks from area 48 to 49 and back again, one new square in 5 minutes. An area left by such a jump is now remembered as rocky
+(`rough` in `area.json`). Order for the next jump: a new quiet place, a known one without rocks, a step towards a far new one, and only then a rocky one, the one left longest ago.
+Five new squares a minute in an area take it off that list. Only names on the quiet list are used, as before. Tested in made-up maps, not live yet.
