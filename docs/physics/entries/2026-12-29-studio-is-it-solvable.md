@@ -1,5 +1,6 @@
 # Is autonomous gaming solvable?
 
+- **Short:** Playing every game perfectly: impossible. One kind of game, with memory and retries: possible
 - **Who:** studio
 - **Game:** all games
 - **Question:** Can one AI play every game by itself?

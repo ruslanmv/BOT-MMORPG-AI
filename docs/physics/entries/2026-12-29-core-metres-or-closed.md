@@ -1,5 +1,6 @@
 # Eyes that say metres, or open and closed
 
+- **Short:** Do eyes that say metres learn from fewer pictures? Test in Luanti
 - **Who:** core
 - **Game:** Luanti
 - **Question:** Do eyes that learn metres need fewer pictures?

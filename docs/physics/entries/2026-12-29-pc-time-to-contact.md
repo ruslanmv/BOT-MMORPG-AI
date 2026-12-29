@@ -1,5 +1,6 @@
 # Eyes that say the time to contact
 
+- **Short:** Eyes that say seconds until the wall, Genshin pictures: no clear gain
 - **Who:** pc
 - **Game:** Genshin Impact, recordings only
 - **Question:** Does "seconds until contact" need fewer pictures than yes or no?

@@ -1,5 +1,6 @@
 # Adding up how sure the eyes are
 
+- **Short:** Using how sure the eyes are, not just yes or no: 111 instead of 57 of 160 arrive
 - **Who:** core
 - **Game:** made-up worlds
 - **Question:** Is "how sure" on the map better than plain yes or no?

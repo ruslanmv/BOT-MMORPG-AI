@@ -1,5 +1,6 @@
 # Where is the ball in one second?
 
+- **Short:** Predicting the ball: 50 examples with physics beat 3,000 without
 - **Who:** studio
 - **Game:** Google Research Football
 - **Question:** Does a built-in law of motion need fewer examples?

@@ -1,5 +1,6 @@
 # A large network that already knows Minecraft
 
+- **Short:** A big Minecraft network helps with Genshin pictures, but our own eyes are better
 - **Who:** pc
 - **Game:** Genshin Impact, recordings only
 - **Question:** Does its knowledge pass over to Genshin pictures?

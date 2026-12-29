@@ -1,5 +1,6 @@
 # Why does the walker fail?
 
+- **Short:** Our walker arrives in 35 % of the runs; falls are the biggest problem
 - **Who:** core
 - **Game:** Luanti
 - **Question:** Which causes stop her on the way to the marker?

@@ -1,5 +1,6 @@
 # Is a game exactly repeatable?
 
+- **Short:** Football repeats exactly, but a small mistake grows to 6 m in 5 seconds
 - **Who:** studio
 - **Game:** Google Research Football
 - **Question:** Do the same keys from the same saved moment give the same result, and how fast does a small mistake grow?

@@ -5,7 +5,7 @@ the app does not have it yet. This folder is the common memory of all sessions: 
 
 **The idea in one line:** calculate what is known, remember what was met, learn only what is left.
 
-- [HISTORY.md](HISTORY.md): every result in one table, newest first.
+- [HISTORY.md](HISTORY.md): every result in one short line. **Start here.**
 - `entries/`: one small file for each result.
 - `constants.json`: numbers measured per game, such as walking speed (comes with the football study, branch `autonomy-math`). Say how each number was measured.
 
@@ -33,6 +33,7 @@ python docs/physics/log.py check
 ```
 Fill in the file and put it into your own pull request. Core AI rebuilds `HISTORY.md`, so two sessions never change the same file.
 
+- **Keep it short:** one line for the table (at most 110 characters), a few lines in the file. No long logs.
 - Add **failures too**, with the same care.
 - Say how strong the evidence is: calculated; made-up world; practice; final test; real game, offline; real game, live.
 - Say honestly if the rule was written **before** the run.

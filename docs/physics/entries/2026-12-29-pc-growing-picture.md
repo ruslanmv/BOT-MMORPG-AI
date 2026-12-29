@@ -1,5 +1,6 @@
 # A wall grows in the picture
 
+- **Short:** Seeing a wall only by how it grows in the picture: does not work
 - **Who:** pc
 - **Game:** Genshin Impact, recordings only
 - **Question:** Can we see a wall coming only from how the picture grows, without learning?

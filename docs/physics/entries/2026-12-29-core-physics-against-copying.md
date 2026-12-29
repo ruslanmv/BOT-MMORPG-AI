@@ -1,5 +1,6 @@
 # Physics, map and checker against copying keys
 
+- **Short:** Physics, map and checker: 43 instead of 19 of 120 arrive (made-up world)
 - **Who:** core
 - **Game:** made-up worlds
 - **Question:** From the same pictures: does a player with built-in physics arrive more often?

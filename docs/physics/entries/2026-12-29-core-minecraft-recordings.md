@@ -1,5 +1,6 @@
 # Lessons from free Minecraft recordings
 
+- **Short:** Free Minecraft recordings did not make the eyes better
 - **Who:** core
 - **Game:** Luanti
 - **Question:** Do recordings of people in another game make the eyes better?

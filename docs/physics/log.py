@@ -16,7 +16,7 @@ HERE = Path(__file__).resolve().parent
 WHO = {"core": "Core AI", "pc": "PC training", "games": "Games Lab", "studio": "Video Studio", "chatgpt": "ChatGPT", "owner": "Owner"}  # fmt: skip
 RESULTS = {"helped": "✅ helped", "no": "❌ did not help", "unclear": "❔ not clear", "found": "📐 found out", "open": "⏳ still running"}  # fmt: skip
 EVIDENCE = ("calculated", "made-up world", "practice", "final test", "real game, offline", "real game, live")  # fmt: skip
-FIELDS = ("who", "game", "question", "result", "evidence", "numbers", "rule first", "proof", "learned", "next")  # fmt: skip
+FIELDS = ("short", "who", "game", "question", "result", "evidence", "numbers", "rule first", "proof", "learned", "next")  # fmt: skip
 
 
 def read(path: Path) -> dict:
@@ -32,6 +32,8 @@ def read(path: Path) -> dict:
 
 def problems(e: dict) -> list[str]:
     bad = [f for f in ("title", *FIELDS) if not e.get(f) or e[f] == "..."]
+    if len(e.get("short", "")) > 110:
+        bad.append("short must fit in 110 characters")
     if e.get("who") not in WHO:
         bad.append(f"who must be one of {', '.join(WHO)}")
     if e.get("result") not in RESULTS:
@@ -51,9 +53,9 @@ def table(rows: list[dict]) -> str:
     old = {e["corrects"] for e in rows if e.get("corrects")}
     cell = lambda s: s.replace("|", "\\|")  # noqa: E731
     head = "# History\n\nMade by `python docs/physics/log.py build` from the files in `entries/`. Do not edit by hand. Newest first.\n\n"
-    head += "| Date | Who | Game | Question | Result | Evidence | Numbers |\n|---|---|---|---|---|---|---|\n"
+    head += "| Date | Result | In short |\n|---|---|---|\n"
     lines = [
-        f"| {e['date']} | {WHO[e['who']]} | {cell(e['game'])} | [{cell(e['question'])}](entries/{e['file']}) | {RESULTS[e['result']]}{' (corrected later)' if e['file'] in old else ''} | {e['evidence']} | {cell(e['numbers'])} |"
+        f"| {e['date']} | {RESULTS[e['result']]}{' (corrected later)' if e['file'] in old else ''} | [{cell(e['short'])}](entries/{e['file']}) |"
         for e in reversed(rows)
     ]
     return head + "\n".join(lines) + "\n"

@@ -1,5 +1,6 @@
 # Planning ahead with saved moments
 
+- **Short:** Trying moves ahead in a saved football game: 70:0 goals instead of 18:3
 - **Who:** studio
 - **Game:** Google Research Football
 - **Question:** Does trying options ahead in a copy of the game make our player stronger?
