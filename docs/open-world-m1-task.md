@@ -105,4 +105,8 @@ No position from the game, no teacher and no person during a run, as before.
   at, she was under water in four and in a dark hole in three. A map made only from walls was not the missing part.
 - **Practice round 2, water on the map: 9 of 20** (`map-practice-2.jsonl`), the first time above run and slip (7). It sees water on the round map
   (1 pixel = 1.4 m) and plans round it. Three misses ended near the marker (2 to 15 m) with it above or below the picture.
-- **Round 3** looks up and down when the marker should be near. Still open: holes, caves and edges she falls over; those need the eyes.
+- **Practice round 3, she also looks up and down for a near marker: 6 of 20** (`map-practice-3.jsonl`). So the 9 of round 2 was partly luck:
+  6, 9 and 6 are 7 on average, the same as run and slip. **The map without eyes is not better.** One round of 20 cannot tell 6 from 9;
+  a change counts only when it holds over at least two rounds.
+- **The main cause (rounds 2 and 3, from the recorded heights):** in 13 of 25 failed runs she fell more than 3 metres at once, in the 15
+  arrivals only 2 did. She falls into pits and off edges and cannot climb out. The eyes must see edges, not only walls.
