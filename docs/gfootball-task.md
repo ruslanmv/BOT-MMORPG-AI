@@ -74,3 +74,13 @@ every frame: 1,619 of 1,715 scored frames right (frames outside normal play are 
 correlated, so this is not the model card's score). Passed AI Video Studio's `check-presentation`
 (150 distinct frames per 5 s, 135 required). Made with `devtools/showcase/gfb_clean_record.py` (stage 1, gfootball
 venv) + `gfb_clean_finish.py` (stage 2).
+
+## Second try as a player (restarted 2026-12-29)
+
+The goal is a 🎮 Runnable player. **The rule at the top of this page does not change:** at least 14 wins of 20 against
+easy, and a goal difference above 0 over 20 matches against medium, played once on seeds 5001-5020 (still never used).
+
+- Kind of player: `scripted` (our own rules, no learning). Automatic tuning only changes the numbers in the rules.
+- Practice seeds: 1-200 for tuning, as before. Seeds 201-400 are new and only used to choose between versions.
+- `practice.py` plays many practice matches at once and refuses the final seeds.
+- The final starts only when the frozen player has passed both parts on seeds 201-400 with room to spare.
