@@ -1,0 +1,48 @@
+# Endless Sky: can our pilot win a dogfight? (rule written 2026-12-29, before any pilot exists)
+
+**Game:** Endless Sky 0.10.4 (GPL-3.0, https://endless-sky.github.io/), built here from its source with one small
+added print (`devtools/endless_sky/state.patch`), offline, a private Xvfb window, CPU only. 🟢 distribution eligible.
+Earlier probe (`docs/g09-endless-sky.md`): no live state in the packaged game, so it stayed watch-only.
+
+## Feasibility check (2026-12-29): passed
+
+- **State from the game itself:** with `BOTMMO_STATE=1` our build prints, 30 times per game second, our ship and every
+  other ship in the system: model, hostile or not, position, velocity, facing, shields, hull, disabled/destroyed. The
+  game is unchanged otherwise (the print only reads values the engine already has).
+- **Control:** keys into the game window (arrows, Tab = fire, `r` = select nearest hostile, `e` = the game's auto steer).
+- **The duel:** the save file holds one waiting mission (the game's own mission format, accepted automatically on load)
+  whose NPC is one rival ship of our own government "BotMMO Rival" (hostile only to us, so other ships stay out of it).
+  After takeoff the rival appears about 500 units away and attacks. Checked in Sol.
+- Builds in about 2 minutes on 4 cores (`devtools/endless_sky/build.sh`).
+
+## Task
+
+Our ship is always a stock **Sparrow** (2 beam lasers). One rival ship, both start after takeoff from the same planet.
+A duel ends when one ship is disabled or destroyed (that side loses) or after **120 s** (draw = not a win).
+
+## Splits (systems by `sha256("es-duel-final:" + system) % 5 == 0`; rival ship models fixed here)
+
+- **Practice:** rivals Sparrow, Scrapper, Wasp, Fury; any of the 103 other human systems with a spaceport. Any number of
+  duels.
+- **Final (20 duels, once, after the pilot is frozen):** rival models never used in practice: **Dagger, Finch, Lance,
+  Barb**, each in 5 systems never used in practice: Aldhibain (Charon Station), Algorel (New Wales), Alheka (Shroud),
+  Alnitak (Farpoint), Castor (Geminus).
+
+## Baselines (same 20 duels)
+
+- `idle`: presses nothing.
+- `assist`: the game's own help: select the nearest hostile, hold the game's **auto steer** and fire, thrust when farther
+  than 250 units.
+
+## Pass rule (pre-declared, whole numbers)
+
+1. Our pilot wins **at least 12 of 20** final duels, AND
+2. **at least 4 more** than `assist`, AND more than `idle`.
+
+**No verdict** (neither PASS nor FAIL) unless every one of the 60 final duels (3 players x 20) ran once without a harness
+error. The verdict tool is checked first with two players that do nothing: they must not pass.
+
+## Player
+
+Not built yet. It will say honestly whether it is learned, partly learned or hand-written. It reads only the state line
+and presses keys; it never reads game memory.

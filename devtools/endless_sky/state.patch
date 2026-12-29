@@ -1,0 +1,40 @@
+--- a/source/Engine.cpp	2023-10-21 20:01:54.000000000 +0000
++++ b/source/Engine.cpp	2026-12-29 09:20:20.636870262 +0000
+@@ -71,6 +71,8 @@
+ #include "text/WrappedText.h"
+ 
+ #include <algorithm>
++#include <cstdio>
++#include <cstdlib>
+ #include <cmath>
+ #include <string>
+ 
+@@ -1465,6 +1467,28 @@
+ 	// Move all the ships.
+ 	for(const shared_ptr<Ship> &it : ships)
+ 		MoveShip(it);
++	// BOT-MMORPG-AI dev build: print the game's own state for an outside player (only with BOTMMO_STATE set).
++	static const bool botmmoState = getenv("BOTMMO_STATE") != nullptr;
++	if(botmmoState && flagship && step % 2 == 0)
++	{
++		const Government *mine = flagship->GetGovernment();
++		printf("BOTSTATE %d %s|F %.1f %.1f %.2f %.2f %.1f %.3f %.3f %d",
++			step, playerSystem->Name().c_str(),
++			flagship->Position().X(), flagship->Position().Y(),
++			flagship->Velocity().X(), flagship->Velocity().Y(),
++			flagship->Facing().Degrees(), flagship->Shields(), flagship->Hull(),
++			flagship->IsDestroyed() ? 2 : (flagship->IsDisabled() ? 1 : 0));
++		for(const shared_ptr<Ship> &it : ships)
++			if(it.get() != flagship && it->GetSystem() == playerSystem && !it->IsYours())
++				printf("|S %s %d %.1f %.1f %.2f %.2f %.1f %.3f %.3f %d",
++					it->TrueModelName().empty() ? "?" : it->TrueModelName().c_str(),
++					(mine && it->GetGovernment() && it->GetGovernment()->IsEnemy(mine)) ? 1 : 0,
++					it->Position().X(), it->Position().Y(), it->Velocity().X(), it->Velocity().Y(),
++					it->Facing().Degrees(), it->Shields(), it->Hull(),
++					it->IsDestroyed() ? 2 : (it->IsDisabled() ? 1 : 0));
++		printf("\n");
++		fflush(stdout);
++	}
+ 	// If the flagship just began jumping, play the appropriate sound.
+ 	if(!wasHyperspacing && flagship && flagship->IsEnteringHyperspace())
+ 	{
