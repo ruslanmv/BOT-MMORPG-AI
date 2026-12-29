@@ -399,3 +399,14 @@ def test_the_naev_card_says_what_was_tested():
     assert "not the picture" in facts["What it is"] and "99" in facts["What it is"]
     assert g["links"]["ai"] is None and "huggingface.co/ruslanmv/" not in card
     assert g["tutorial"]["duration"] in card and "40 / 40" in card
+
+
+def test_featured_shows_the_best_looking_games_and_a_click_from_our_pages_plays_with_sound():
+    featured = sorted(
+        (g for g in CATALOG["games"] if g.get("featured")), key=lambda g: g["featured"]
+    )
+    assert [g["featured"] for g in featured] == list(range(1, len(featured) + 1))
+    assert all(g["audience"] == "public" and g.get("tutorial") for g in featured)
+    # the picture in the page itself is the first one, so nothing jumps when the list arrives
+    assert f'class="feature-link" href="games.html?watch={featured[0]["id"]}"' in HTML
+    assert "route(false, fromThisSite())" in JS and "document.referrer" in JS

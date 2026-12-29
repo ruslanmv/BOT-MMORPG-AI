@@ -162,8 +162,7 @@
         "images/gallery/supertuxkart-2.jpg",
         "images/gallery/supertuxkart-3.jpg",
         "images/gallery/supertuxkart-4.jpg"
-      ],
-      "featured": true
+      ]
     },
     {
       "id": "flightgear",
@@ -331,8 +330,7 @@
         "images/gallery/flightgear-2.jpg",
         "images/gallery/flightgear-3.jpg",
         "images/gallery/flightgear-4.jpg"
-      ],
-      "featured": true
+      ]
     },
     {
       "id": "gfootball-ball",
@@ -739,7 +737,8 @@
       },
       "listed": true,
       "screenshots": [],
-      "kind": "runnable"
+      "kind": "runnable",
+      "featured": 5
     },
     {
       "id": "supertuxkart-play",
@@ -865,7 +864,8 @@
         "images/gallery/supertuxkart-play-4.jpg"
       ],
       "kind": "runnable",
-      "cover_small": "images/catalog/640/supertuxkart-play.webp"
+      "cover_small": "images/catalog/640/supertuxkart-play.webp",
+      "featured": 2
     },
     {
       "id": "connectx-bot",
@@ -1314,7 +1314,8 @@
       },
       "listed": true,
       "screenshots": [],
-      "cover_small": "images/catalog/640/starcraft2-bot.webp"
+      "cover_small": "images/catalog/640/starcraft2-bot.webp",
+      "featured": 1
     },
     {
       "id": "0ad-bot",
@@ -1564,7 +1565,8 @@
       },
       "listed": true,
       "screenshots": [],
-      "cover_small": "images/catalog/640/bar-tank-commander.webp"
+      "cover_small": "images/catalog/640/bar-tank-commander.webp",
+      "featured": 4
     },
     {
       "id": "luanti-shooter",
@@ -1956,7 +1958,8 @@
         "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
         "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our AI drives by itself: a small neural network chooses speed and line, fixed code steers. It gets its speed and the shape of the road, not the picture. The final test was not passed (26 of 27 races faster than before practice, 27 needed). The clips are the test drives, driven again. No model is published."
       },
-      "cover": "images/catalog/torcs-driver.jpg"
+      "cover": "images/catalog/torcs-driver.jpg",
+      "featured": 7
     },
     {
       "id": "metadrive-traffic",
@@ -2043,8 +2046,7 @@
         "images/gallery/metadrive-traffic-2.jpg",
         "images/gallery/metadrive-traffic-3.jpg",
         "images/gallery/metadrive-traffic-4.jpg"
-      ],
-      "featured": true
+      ]
     },
     {
       "id": "flare-screens",
@@ -2131,8 +2133,7 @@
         "images/gallery/flare-screens-2.jpg",
         "images/gallery/flare-screens-3.jpg",
         "images/gallery/flare-screens-4.jpg"
-      ],
-      "featured": true
+      ]
     },
     {
       "id": "supertux-world",
@@ -2449,8 +2450,7 @@
         "images/gallery/luanti-look-2.jpg",
         "images/gallery/luanti-look-3.jpg",
         "images/gallery/luanti-look-4.jpg"
-      ],
-      "featured": true
+      ]
     },
     {
       "id": "endless-sky-screens",
@@ -2624,8 +2624,7 @@
         "images/gallery/widelands-world-2.jpg",
         "images/gallery/widelands-world-3.jpg",
         "images/gallery/widelands-world-4.jpg"
-      ],
-      "featured": true
+      ]
     },
     {
       "id": "crafter-facing",
@@ -4170,7 +4169,8 @@
       },
       "listed": true,
       "screenshots": [],
-      "cover_small": "images/catalog/640/gfootball.webp"
+      "cover_small": "images/catalog/640/gfootball.webp",
+      "featured": 3
     },
     {
       "id": "gfootball-bot",
@@ -5141,7 +5141,8 @@
         "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
         "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our own bot plays by itself; it is not a neural network: we wrote the rules, and practice games found the numbers in them. The games shown are replays from the final test (passed narrowly: 6 of 10 games survived for 30 minutes, 6 needed), on one map, before the alien queen arrives."
       },
-      "cover": "images/catalog/zero-k-bot.jpg"
+      "cover": "images/catalog/zero-k-bot.jpg",
+      "featured": 6
     },
     {
       "id": "mindustry-bot",
@@ -5385,7 +5386,6 @@
         "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; the game's own AI plays both sides; our AI only picked side 1's army (the Rebels)"
       },
       "screenshots": [],
-      "featured": false,
       "listed": false,
       "kind": null,
       "cover_small": "images/catalog/640/wesnoth-picker.webp"
