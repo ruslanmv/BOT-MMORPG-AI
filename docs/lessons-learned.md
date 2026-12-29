@@ -49,6 +49,7 @@ type of game"): update both together.
 | StarCraft II round 2 | FAIL (Harder 16/24, needed 17; VeryHard 19/24) | design maps showed only Protoss losses, the new maps showed Terran (2/8 vs Harder); a design set can hide a whole weakness. Give each game its own time limit: a per-map batch limit cut off 12 planned games, which had to be finished one by one |
 | Xonotic (design, no final yet) | no version beats stock havocbot yet (best: v1 0.94 kills ratio) | headless works (`bot_join_empty 1`, `slowmo 20`, ~20 s per 5-min match). **Run a stock-vs-stock (A/A) check first:** bot names/list order gave a hidden 11-18 lean; cancel it by alternating which name group runs our code. Kill totals are steadier than match wins. Random strafing and item hoarding made our bots worse |
 | Google Research Football (design, paused) | best hand-written controller 45% wins vs easy (rule needs 70%) | builds on Ubuntu 24.04 from source with Python 3.12 (Boost.Python); 3D renders on CPU. Sticky actions (dribble, sprint, directions) stay on until released: forgetting to release one ruined v4. More hand rules made things worse; next is learning |
+| Google Research Football player v6 (2026-12-29) | **PASS** 20/20 vs easy, +27 goals vs medium (`docs/gfootball-task.md`) | v1-v5 added rules on top of a greedy player and plateaued at 45%. v6 looks ahead before each move (8 run directions and every pass, scored by how much closer to a shot and which opponent gets there first). The biggest jump came from making it **less careful**: lowering the cost of a blocked direction (3.0 → 0.8) took easy from 9/16 to 24/24. Sliding tackles gave away free kicks. A 4-core practice runner (`practice.py`) made 48 matches take ~5 min |
 | Google Research Football "where is the ball" model | PASS fresh test: 744/863 (86%), macro-F1 0.86 on 3 new matches (guess 0.19); published under 🧪 Test worlds | the game's raw state gives exact labels (ball x) with every rendered 640x360 frame at ~18 steps/s on CPU; a screen model was the quick win where hand-written play rules plateaued |
 | MuJoCo Humanoid "standing / falling / down" model | PASS fresh test: 1,022/1,125 (91%), macro-F1 0.88 on 15 new falls (guess 0.27); published under 🧪 Test worlds | render with `MUJOCO_GL=egl` (osmesa fails here); random actions with a per-episode strength give all three poses; "falling" is the weak class (F1 0.74): borderline heights, a gap between classes could help next time |
 | Armagetron Advanced "round phase" model | PASS fresh test: 421/619 (68%), macro-F1 0.69 on 3 new sessions (guess 0.24); 🧪 Test worlds (retro look) | `CONSOLE_LADDER_LOG` streams the game log to stdout, so screen grabs line up with game time without any API; a fresh var dir replays the first-run setup, which starts a local game with three Return presses |
@@ -476,6 +477,16 @@ Made-up lands with seven long walls of rock, four minutes each. About 4 of 10 hi
 - **Copies of one search drift apart.** The waypoint search was opened up to x = 1200, the three copies of the statue search stayed at 940 with a guessed icon middle. On 400 made-up maps they missed 95 statues
   and clicked up to 10 pixels beside the others. One shared `statue.find` measures the icon; the 95 are written down for a person to look at, not clicked yet.
 - **No new place means stop.** After three failed jumps the loop went on hunting in the empty place for 30 minutes.
+
+## Football played by a neural network (2026-12-29, `docs/gfootball-neural-task.md`)
+
+- PASS: an MLP on the game's 115 numbers + held keys, copied from the hand-written v6 and improved with 4 DAgger rounds,
+  won 19/20 vs easy and +33 vs medium on new seeds, about as good as v6 (+44 vs +47 on medium + hard). Not better.
+- The plain copy (85 % of steps agree with v6) played clearly worse than v6 (medium 3-3-14 while collecting). DAgger was
+  what made it work: each round the network plays, the teacher labels its own mistakes.
+- PPO from the copy, on CPU, 30 iterations of 4-8 matches: worse or no gain twice. Small batches of full matches are too
+  noisy for this game; a learned player that beats v6 needs much more practice (GPU or many hours) or self-play.
+- Judge stages on validation seeds of their own; 10 matches per level swing by 10+ goals.
 
 ## Small students (2026-12-29)
 - One small network with ONE look, taught on 110 walked Luanti worlds, passed its one test (76 % of the closed ways found, 7 % false alarms, 4.5 ms). More lessons did what a second network did before. Rule and numbers: `devtools/nav_data/STUDENT_1.md`.
