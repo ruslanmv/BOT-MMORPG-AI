@@ -134,9 +134,50 @@ For "at least 95 % sure to win 95 %" we need 59 wins in a row. "Solved" should a
 
 ## 7. Measured in football (2026-12-29)
 
-*(The planner matches are still running; results follow in the next commit.)*
+**The game is exactly deterministic.** From a saved state, the same keys gave the same goal at the same step in 65 of 65 cases, 0 m drift.
 
-## 8. What to change in our programs
+**A small mistake grows.** Six seconds before a goal our player ran half a second the wrong way. Then the ball was off by (median / worst tenth): after 1 s 0.4 / 5 m,
+3 s 3.7 / 17 m, 5 s 6.2 / 34 m. So a plan made from an inexact picture of the world is good for about 1 to 2 seconds, then we must look again.
+
+**Looking again helped less than expected:** a goal still came in 31 of 65 cases when the player looked and decided again, 27 of 65 when the recorded keys were
+replayed blindly (only looking scored in 7, only replay in 3: not a clear difference). We had expected a clear win. In many cases the ball was already in flight or the wrong
+steps changed nothing.
+
+**Planner against the same player without planning:** still running; results follow.
+
+## 8. Physics as built-in structure: learn only what is left (owner's idea, 2026-12-29)
+
+If a law is built in, the network only has to learn the rest. We tested it where it is quick to test: **where is the football in one second?**
+Known: places and speeds of the ball and all players. Exam: four matches never trained on. Mean error in metres, five random draws:
+
+| Training examples | learns everything | everything + mirrored | **law + learned rest** | law + rest + mirrored | law alone |
+|---|---|---|---|---|---|
+| 50 | 9.2 | 8.2 | **4.1** | 4.1 | 3.8 |
+| 200 | 7.6 | 7.1 | **3.9** | 3.7 | 3.9 |
+| 500 | 6.6 | 5.9 | **3.9** | 3.7 | 4.3 |
+| 1,000 | 5.8 | 5.3 | **3.8** | 3.8 | 4.3 |
+| 3,000 | 4.8 | 4.2 | **3.7** | 3.7 | 5.1 |
+
+(Guessing that the ball stays where it is: 6.9 m. The law: the speed goes on, slowed by one measured friction number.)
+
+- **Yes, built-in physics saves a lot of data here.** With 3,000 examples the network that learns everything is still worse than law + rest with 50.
+- **Mirroring is worth about twice the data** (500 mirrored: 5.9 m; 1,000 plain: 5.8 m). On top of the law it adds little.
+- **The learned rest is small:** 3.7 m against 3.8 m for a clean law alone. What remains is what players decide (kicks, tackles). No law of physics knows that.
+- **A law is only as good as its constant.** The law alone gets *worse* with more examples. Reason, found afterwards: in one single example of 4,352 the game had
+  just moved the ball, which looks like 551 m/s, and that spoiled the friction number (0.39 instead of 0.69). Without it: 3.8 m. The learned rest had repaired the
+  wrong constant by itself. So: measure constants robustly, throw out impossible values, and always keep a small learned rest.
+
+**What does not follow from this**
+- Here the quantities were *given*. From pictures they must be read first, and that is the harder half. "10 numbers instead of 86,000" makes the
+  decision small, not the eyes.
+- Game physics is not real physics: climbing, gliding and fall damage have their own rules. Constants are measured per game. "Always right" is true only
+  inside the limits where they were measured.
+- Mirroring is right for the world, not for everything: words, and a hero who strikes from the right, do not mirror.
+
+**For walls** the same question ("open or closed?" against "how many metres?") is being tested by the BOT session with a rule written first:
+`devtools/outdoor_obstacles/physics_eyes.py`. At one walking speed, time to contact = metres / speed, the same information. It is not repeated here.
+
+## 9. What to change in our programs
 
 The structure that uses all of this:
 
@@ -160,11 +201,12 @@ after the run: PRACTICE in the lab: restore -> search better moves -> the networ
 | 2 | Every player gets memory; one-picture players only for games without hidden information | Theorem 5 | map in the maze and explorer; not in all picture players |
 | 3 | Failed places are written down after **one** failure and avoided | Theorem 2 | partly |
 | 4 | Missions as checkpoints with "did it work?" and retries; report `p` and `d` per stretch | section 5 | Mission Manager has tries and checks; `p` and `d` are not reported |
-| 5 | Teacher = our player **plus search** where a game can be saved and restored; the network then copies the search | Theorem 4 | being measured |
+| 5 | Teacher = our player **plus search** where a game can be saved and restored; the network then copies the search | Theorem 4 | being measured (section 7) |
 | 6 | "Come back, then explore" archive for exploring | Theorem 3 | map exists; no archive of best places |
-| 7 | Where no saving is allowed (commercial games): practise in a stand-in world, live only with memory, checkpoints and a stop | sections 1, 5 | that is how the Genshin work runs |
+| 7 | Known laws first (speed, falling, stamina), a small network for the rest; robust constants; mirrored examples | section 8 | walking speed and marker geometry are built in; eyes are learned |
+| 8 | Where no saving is allowed (commercial games): practise in a stand-in world, live only with memory, checkpoints and a stop | sections 1, 5 | that is how the Genshin work runs |
 
-## 9. Honest limits
+## 10. Honest limits
 
 - The theorems are standard results or short proofs; the numbers are from our own tests with few games.
 - Theorem 4 needs the exact simulator. With a learned model its error grows quickly (section 7), so plan only a short way ahead.
