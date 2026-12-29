@@ -160,3 +160,28 @@ and review the new version before considering it. A pass never switches on fight
   teaches nothing about costs; before, it counted as an expensive loss and could have stopped all later fights.
 - Checked again on 100 new made-up walks (9401-9500): 0 fainted, 99 arrived, 1 stopped to heal or ask, 400 fights, 359 won, 10 wrong ones.
   "Always fight" on the same walks: 15 fainted. Enemies out of reach do not exist in that arena, so it shows only that nothing got worse.
+
+## Stand and fight (the owner's rule, 2026-12-29)
+"I approve fight is important. The health below 10 ok fleet meanwhile fight." `drive_explore.py --stand --focus --defend SLOT --level N --healer SLOT`
+(connector: `stand_slot`, `fighter_level`, `healer_slot`). Off by default; the careful rule stays as it was.
+
+- Hit: she turns to the enemy (health bar, else the nearest red arrow, `red_arrows.py`) and fights, also when the level is unknown or there are many.
+  Only an enemy known to be more than 8 levels above is run from first.
+- 40 %: the healer comes in during the fight, heals and goes back out, at most every 15 s. A healer below 25 % goes out at once; a fallen one gets no key.
+- Below 10 %: she gets away (teleport when it is on). Won: she explores on in the same run. In peace she still heals at 70 %.
+- In the dark a dimmer bar is believed only while an arrow or a fresh loss says somebody is there. **Not measured on evening pictures yet.**
+
+**A mistake found on the way:** the opening skill left the enemy a bar too short to be believed, and before the first click a hit did not count as
+"somebody is here". She turned round and round beside it, for up to two minutes. One small enemy: won 27 % before the fix, 100 % after.
+
+`combat/stand_test.py`, 30 made-up fights each, the real fight code (won / somebody fell):
+
+| Hard world | Careful (35 %) | **Owner's (10 %, heal 40 %)** | Owner's, no healer | Away below 20 % |
+|---|---|---|---|---|
+| 1 small | 100 / 0 | **100 / 0** | 100 / 0 | 100 / 0 |
+| 4 small | 47 / 0 | **100 / 0** | 93 / 4 | 100 / 0 |
+| 1 strong | 0 / 0 | **70 / 4** | 14 / 0 | 57 / 0 |
+| 1 strong, 2 small | 0 / 0 | **67 / 17** | 7 / 37 | 50 / 7 |
+
+Made-up enemies: it says which rule is better, not how often somebody falls in Genshin. The price of 10 % shows only against a strong enemy with helpers;
+without a healer the rule should not be used there.
