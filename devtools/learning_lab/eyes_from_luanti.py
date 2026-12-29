@@ -33,6 +33,18 @@ sys.path[:0] = [
 import way_eyes as we  # noqa: E402
 
 AHEAD = we.WAYS.index(0)
+BIG = (
+    320,
+    180,
+)  # pictures are kept this size; each network gets its own (the Luanti one was trained --wide 320, today's 256)
+
+
+def fit(xb: torch.Tensor, wide: int) -> torch.Tensor:
+    if xb.shape[-1] == wide:
+        return xb
+    return torch.nn.functional.interpolate(
+        xb.float(), size=(wide * 9 // 16, wide), mode="area"
+    )
 
 
 def lines(f: Path) -> list:
@@ -72,7 +84,7 @@ def load(data: Path, runs: Path):
             x.append(
                 cv2.resize(
                     cv2.cvtColor(im, cv2.COLOR_BGR2RGB),
-                    (we.W, we.H),
+                    BIG,
                     interpolation=cv2.INTER_AREA,
                 )
             )
@@ -92,7 +104,9 @@ def scores(model, X: torch.Tensor, dev) -> np.ndarray:
     with torch.no_grad():
         for i in range(0, len(X), 128):
             out.append(
-                torch.sigmoid(model(X[i : i + 128].to(dev)))[:, AHEAD].cpu().numpy()
+                torch.sigmoid(model(fit(X[i : i + 128], model.wide).to(dev)))[:, AHEAD]
+                .cpu()
+                .numpy()
             )
     return np.concatenate(out)
 
@@ -111,7 +125,7 @@ def fine_tune(start: Path, X, y, dev, epochs: int, seed: int = 0):
         order = torch.randperm(len(X), generator=g)
         for i in range(0, len(X), 64):
             idx = order[i : i + 64]
-            xb, wb = we.varied(X[idx], ways[idx], g)
+            xb, wb = we.varied(fit(X[idx], m.wide), ways[idx], g)
             out = m(xb.to(dev))
             logit = out[torch.arange(len(idx)), wb.to(dev)]
             loss = torch.nn.functional.binary_cross_entropy_with_logits(logit, torch.tensor(y[idx.numpy()], dtype=torch.float32, device=dev), pos_weight=pos)  # fmt: skip
@@ -137,7 +151,7 @@ def exam(folder: Path, trained_runs: set):
             pics.append(
                 cv2.resize(
                     cv2.cvtColor(cell, cv2.COLOR_BGR2RGB),
-                    (we.W, we.H),
+                    BIG,
                     interpolation=cv2.INTER_AREA,
                 )
             )
@@ -204,7 +218,7 @@ def main(argv=None) -> int:
         p2 = np.concatenate([torch.sigmoid(m2(small[i : i + 256].to(dev) / 127.5 - 1)).cpu().numpy()[:, 0] for i in range(0, len(small), 256)])  # fmt: skip
     rate("student2_same_areas", p2)
     a.out.mkdir(parents=True, exist_ok=True)
-    torch.save({"state": tuned.cpu().state_dict(), "settings": {"wide": we.W, "from": str(a.luanti)}, "limit": lim, "blind": None}, a.out / "eyes_from_luanti.pt")  # fmt: skip
+    torch.save({"state": tuned.cpu().state_dict(), "settings": {"wide": tuned.wide, "from": str(a.luanti)}, "limit": lim, "blind": None}, a.out / "eyes_from_luanti.pt")  # fmt: skip
     if a.exam and (a.exam / "page_marks.json").exists():
         ex, closed = exam(a.exam, trained_runs)
         if ex is not None:
