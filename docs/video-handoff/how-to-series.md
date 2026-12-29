@@ -74,7 +74,7 @@ gives the facts and the app recordings, the AI Video Studio makes the videos, th
 
 | Recording | Where | State |
 |---|---|---|
-| App screens of video 2 and ▶ Play of FlightGear | BOT session, cloud (`devtools/ui_checks/howto_record.js`) | recorded 2026-12-29, in the private handoff dataset `how-to/video2/`; the flight looks smooth only on a real PC: film it there |
+| App screens of video 2 and ▶ Play of FlightGear | BOT session, cloud (`devtools/ui_checks/howto_record.js`) | recorded 2026-12-29, in the private handoff dataset `how-to/video2/`; the smooth flight is the PC film of 2026-12-23 (job 2026-12-23-ea1e9c); "You need the game first" is in `how-to/video2/missing/` |
 | Video 4: a real training and its score | BOT session, cloud, with the practice game | can be made now |
 | Video 1: installing on real Windows | owner's PC, after the new release | waits for the release |
 | Videos 3 and 5: real person, real keys, real game | owner's PC with a free game from a normal download (SuperTuxKart from its own website, or Veloren) | waits for the owner's first full run; **if the AI does not play well enough, we say so and improve it before filming** |

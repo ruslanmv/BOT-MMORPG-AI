@@ -45,6 +45,9 @@ const { chromium } = require('playwright'); const path = require('path'); const 
   note('download', 'wait_end'); await show('downloaded', page.locator('#ms-live'), 1500);
   if (await card().locator('.ms-btn--play').count()) {
     await click('play_click', card().locator('.ms-btn--play').first());
+    const need = page.locator('[role="dialog"]').last(); // MISSING=1: the game is not installed, film the "get the game" box and stop
+    if (process.env.MISSING) { await show('get_the_game', need, 6000); }
+    else {
     note('game_starts', 'wait_start');
     await page.waitForFunction(() => !!document.querySelector('.ms-btn--stop'), null, { timeout: 60000 }).catch(() => {});
     const state = async () => page.evaluate(async () => (await window.__bridge('GET', '/premium/play/status')).body);
@@ -52,6 +55,7 @@ const { chromium } = require('playwright'); const path = require('path'); const 
     note('game_starts', 'wait_end'); await page.waitForTimeout(1000 * (Number(playS) || 25));
     if (await page.locator('.ms-btn--stop').count()) { await page.bringToFront(); await click('stop_click', page.locator('.ms-btn--stop').first()); await page.waitForTimeout(3000); }
     console.log('end', (await state()).slice(0, 400));
+    }
   } else console.log('no play button:', await text(card()));
   ff.stdin.write('q'); await new Promise(r => ff.on('close', r));
   fs.writeFileSync(path.join(OUT, 'events.json'), JSON.stringify(events, null, 1)); console.log('page errors', errors.length ? errors : 'none'); await b.close(); fs.rmSync(profile, { recursive: true, force: true });
