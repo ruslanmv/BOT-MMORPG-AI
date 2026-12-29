@@ -160,10 +160,17 @@ class Game:
         t0 = time.time()
         while self.state is None and time.time() - t0 < 30:
             time.sleep(0.2)
-        time.sleep(1)
-        self.key("Return")  # close a help message if one is shown
         if self.state is None:
             raise RuntimeError("no state line after takeoff")
+        # help windows pause the game: press Return until the game clock really runs for 2 s
+        t0 = time.time()
+        while time.time() - t0 < 30:
+            self.key("Return")
+            a = self.state["step"]
+            time.sleep(2)
+            if self.state["step"] - a > 90:
+                return
+        raise RuntimeError("the game clock does not run after takeoff")
 
     def _read(self) -> None:
         for line in self.proc.stdout:
@@ -260,7 +267,33 @@ class Pilot:
         g.hold(keys)
 
 
-PLAYERS = {"pilot": Pilot, "assist": Assist, "idle": Idle}
+class Pilot2:
+    """v2, hand-written on top of the game's auto steer (aiming): fires only inside beam range so energy is not
+    wasted, and keeps a middle distance instead of flying through the rival."""
+
+    P = {"range": 300.0, "far": 200.0, "select_s": 2.0}
+
+    def __init__(self):
+        self.last_r = 0.0
+
+    def act(self, g, s):
+        me, r, P = s["me"], rival_of(s), self.P
+        if time.time() - self.last_r > P["select_s"]:
+            g.key("r")
+            self.last_r = time.time()
+        if r is None:
+            g.hold(set())
+            return
+        d = math.hypot(r["x"] - me["x"], r["y"] - me["y"])
+        keys = {"e"}
+        if d < P["range"]:
+            keys.add("Tab")
+        if d > P["far"]:
+            keys.add("Up")
+        g.hold(keys)
+
+
+PLAYERS = {"pilot2": Pilot2, "pilot": Pilot, "assist": Assist, "idle": Idle}
 
 
 def duel(player: str, system: str, planet: str, rival: str, display: str) -> dict:
@@ -276,11 +309,15 @@ def duel(player: str, system: str, planet: str, rival: str, display: str) -> dic
     try:
         g.start(system, planet, rival)
         p = PLAYERS[player]()
-        start, seen_rival, last = g.state["step"], False, None
+        start, seen_rival, last, last_t = g.state["step"], False, None, time.time()
         while True:
             s = g.state
+            if s is last and time.time() - last_t > 5:  # paused (a message window): close it
+                g.key("Return")
+                if time.time() - last_t > 60:
+                    raise RuntimeError("the game clock stopped")
             if s is not last:
-                last = s
+                last, last_t = s, time.time()
                 r = rival_of(s)
                 seen_rival |= r is not None
                 if s["me"]["st"] > 0:
@@ -298,7 +335,7 @@ def duel(player: str, system: str, planet: str, rival: str, display: str) -> dic
                 raise RuntimeError("the game stopped")
             time.sleep(0.005)
         row.update(seconds=round((s["step"] - start) / 60, 1), me_shields=s["me"]["sh"], me_hull=s["me"]["hu"],
-                   rival_hull=(r or {}).get("hu"))  # fmt: skip
+                   rival_shields=(r or {}).get("sh"), rival_hull=(r or {}).get("hu"))  # fmt: skip
     except Exception as e:
         row["error"] = f"{type(e).__name__}: {e}"
     finally:
