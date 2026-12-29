@@ -209,7 +209,7 @@ def main(argv=None) -> dict:
         torch.set_num_threads(min(4, torch.get_num_threads()))
         eyes, read = Advice(a.weights), la.camera(a.calibration)
         films = {p.stem: p for p in a.videos.rglob("*") if p.suffix.lower() in la.VIDEO}
-    n, first, laid, ms, looked, shut = Counter(), 0, 0, [], 0, 0
+    n, first, laid, ms, looked, shut, ahead = Counter(), 0, 0, [], 0, 0, 0
     for run in a.runs:
         found = lines(run / "not_walking.jsonl")
         looks = None
@@ -221,13 +221,14 @@ def main(argv=None) -> dict:
                 looked + len(looks or ()),
                 shut + s,
             )
+        ahead += sum(bool(w.get(0)) for _, _, w in looks or ())
         n.update(causes(found, lines(run / "steps.jsonl"), looks))
         first += sum(
             bool(e.get("left")) and len(e.get("scores", [])) == 2 for e in found
         )
     total = sum(n.values())
     say = {"runs": len(a.runs), "with_recording": laid, "incidents": total, "causes": dict(n.most_common()), "off_at_once": first,
-           "ms_a_look": round(float(np.median(ms)), 1) if ms else None, "all_three_closed_share": round(shut / looked, 3) if looked else None}  # fmt: skip
+           "ms_a_look": round(float(np.median(ms)), 1) if ms else None, "all_three_closed_share": round(shut / looked, 3) if looked else None, "straight_ahead_closed_share": round(ahead / looked, 3) if looked else None}  # fmt: skip
     print(json.dumps(say))
     run_ = 0
     for k, v in n.most_common():

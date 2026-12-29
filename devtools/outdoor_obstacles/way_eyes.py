@@ -111,7 +111,8 @@ def limit_for(p, shut, alarms: float = FALSE_ALARMS) -> float:
     return float(np.quantile(p[shut == 0], 1 - alarms))
 
 
-def numbers(p, shut, limit: float) -> dict:
+def numbers(p, shut, limit: float, digits: int = 3) -> dict:
+    """Rounded for reading. A rule is checked with ``digits=15``: 69.97 % is not 70 %."""
     said = p > limit
     a, b = shut == 1, shut == 0
     pairs = p[a][:, None] - p[b][None]
@@ -121,11 +122,11 @@ def numbers(p, shut, limit: float) -> dict:
     return {
         "pictures": len(p),
         "not_open": int(a.sum()),
-        "not_open_found": round(float(said[a].mean()), 3) if a.any() else None,
-        "open_called_not_open": round(float(said[b].mean()), 3) if b.any() else None,
-        "right": round(float((said == a).mean()), 3),
-        "always_open_right": round(float(b.mean()), 3),
-        "auc": round(float(auc), 3),
+        "not_open_found": round(float(said[a].mean()), digits) if a.any() else None,
+        "open_called_not_open": round(float(said[b].mean()), digits) if b.any() else None,
+        "right": round(float((said == a).mean()), digits),
+        "always_open_right": round(float(b.mean()), digits),
+        "auc": round(float(auc), digits),
     }
 
 
@@ -215,12 +216,12 @@ def test(a) -> None:
     models, limit, blind = load(a.weights)
     x, way, shut, rows = pictures(a.data, a.worlds, max(m.wide for m in models))
     p, s = together(models, x, way), shut.numpy()
-    n = numbers(p, s, limit)
+    n, exact = numbers(p, s, limit), numbers(p, s, limit, digits=15)
     world = np.array([Path(r["path"]).parent.name for r in rows])
     passed = {
-        "not_open_found >= 0.70": n["not_open_found"] >= 0.70,
-        "open_called_not_open <= 0.10": n["open_called_not_open"] <= 0.10,
-        "better than always open": n["right"] > n["always_open_right"],
+        "not_open_found >= 0.70": exact["not_open_found"] >= 0.70,
+        "open_called_not_open <= 0.10": exact["open_called_not_open"] <= 0.10,
+        "better than always open": exact["right"] > exact["always_open_right"],
     }
     r = {"all": n, "auc_without_the_picture": numbers(np.array(blind)[way.numpy()], s, 1.0)["auc"], "limit": limit, "rules": passed, "counts": n["not_open"] >= 150, "PASS": all(passed.values()) and n["not_open"] >= 150,
          "worlds": split(p, s, limit, world), "ways": split(p, s, limit, np.array([r["rel"] for r in rows])), "labels": split(p, s, limit, np.array([r["label"] for r in rows])),

@@ -193,3 +193,64 @@ Straight ahead alone keeps about **40 % of the fewer recoveries** (half is asked
 On lands 1301-1340 `ultimate` bdcbbd0 gives the same three averages as the version of the test, today and with eyes: BOT's two additions change nothing there. Lands 1511-1534 are easier: all three ways brought 1.54 -> 1.00 there, and
 2 new squares fewer (24 lands only).
 **What it needs: the sides checked as well.** `outdoor_obstacles/looked_at.py pick --sides` does that with moments where she turned by 45 degrees on the spot. Both checks passed = all three ways may steer.
+
+## How good must the eyes be? (practice, 2026-12-28 night, lands 1559-1582, 90 s, `docs/rocky-results/how-good-eyes-practice.jsonl`)
+Where the rest comes from, on 24 other lands (1535-1558): without eyes 68 recoveries, 27 needed more than one try, and 49 more climbs happened while she was leaving a rock. With eyes (80 % found, 10 % false) 26 recoveries, **every one on the first try**, 4 of 26 within
+12 s of the one before. So the way off a rock is no longer what costs; the slopes the eyes do not see are.
+
+| eyes: slopes found / open called closed | recoveries a run (95 % range of the difference to today) | new squares |
+|---|---|---|
+| none (today) | 1.83 | 24.7 |
+| 40 % / 10 % | 1.62 (-0.88 to +0.42) | 24.3 |
+| 60 % / 10 % | 1.04 (-1.42 to -0.21) | 25.3 |
+| 80 % / 10 % | 0.71 (-2.00 to -0.33) | 24.1 |
+| 90 % / 10 % | 0.42 (-2.17 to -0.75) | 24.4 |
+| 100 % / 0 % | 0.08 (-2.58 to -1.00) | 26.8 |
+| 60 % / 10 %, wrong for whole hillsides | 0.67 (-1.96 to -0.46) | 24.0 |
+| 80 % / 10 %, wrong for whole hillsides | 0.25 (-2.38 to -0.92) | 24.5 |
+
+- Eyes that find fewer than about 60 % are hardly worth it. Mistakes for a whole hillside (40 pixels) do no more harm than mistakes by chance. A first run of those two rows drew the same mistakes on every land; thrown away and run again.
+- "wide" (a climbed slope is remembered as wide) brings nothing on top: 0.54, 0.71 and 0.25. No final test was started.
+- **The real eyes, straight ahead, from the 100 marked pictures** (closed right 44 of 50, open right 49 of 50): how many closed ways they find depends on how often they say "closed". At 20 %: 87 % found (70 to 97 %), 3 % false; at 48 % (as in the counted
+  pair): 96 % found, 11 % false. That would be as good as the best rows above. **It does not explain the lost pair** (21 climbs against 6): that one was played before the repair, and the sides have not been checked. Only pictures that could be judged count here (9 could not).
+
+## A short look left and right (2026-12-28, night)
+**Why:** on the PC 188 of 480 recoveries came less than 8 s after the one before (`wall_incidents/README.md`); in this land without eyes 29 of 68. With eyes that see to three sides these chains are nearly gone, but only "straight ahead" has passed
+its check with pictures. So she looks straight ahead three times: when the eyes warn on her way and she does not know the ways 45 degrees left and right of it at this place (6 pixels), she stands, turns the camera 45 degrees one way and 90 the other, asks the eyes
+about straight ahead each time (about 0.7 s), remembers it, and then chooses. `glance` in `climb_land.py`.
+
+Practice, 40 lands (1583-1598 and 1401-1424), eyes 80 % found and 10 % false (`docs/rocky-results/look-round-practice.jsonl`): recoveries a run today 1.80, straight ahead alone 0.90, all three ways 0.87, **straight ahead with the short look 0.60**; new squares 22.7, 23.7, 23.3, 23.9.
+Once round in eight steps (2.5 s) was tried first on 16 lands: after a rock only, nothing more (1.38 against 1.44); at every warning 0.94, but 13 % less new ground than without it.
+
+**The test, written before any of its lands was opened:** lands 1701-1800, once, 90 s, the same eyes: today, straight ahead alone, with the short look, all three ways. Passed when all hold for the short look:
+1. at least 50 % fewer recoveries than today, and the 95 % range of the difference lies below 0;
+2. fewer recoveries than straight ahead alone, and the 95 % range of that difference lies below 0;
+3. at least 95 % of today's new squares;
+4. at most 3 more runs that end early than today.
+
+Passing means: worth offering to the explorer, switched off. It approves no eyes: whether straight ahead alone may steer is the owner's decision.
+**Made up:** the camera turns exactly and at once, eyes err by chance, no enemies come while she looks.
+
+**Played once, 2026-12-28 23:00 UTC: not passed** (`docs/rocky-results/look-test-1.jsonl`, code 180660c). 100 lands, 95 % ranges:
+
+| | recoveries a run | new squares | ended early |
+|---|---|---|---|
+| today | 2.18 | 21.9 | 10 |
+| straight ahead alone | 0.99 (-1.61 to -0.76) | 23.4 (+0.1 to +3.0) | 4 |
+| straight ahead with the short look | 0.87 (-1.74 to -0.91) | 21.9 (-1.3 to +1.4) | 3 |
+| all three ways | 0.86 (-1.75 to -0.91) | 24.0 (+1.0 to +3.4) | 2 |
+
+Points 1, 3 and 4 hold (60 % fewer than today). **Point 2 does not:** -0.12 against straight ahead alone, range -0.37 to +0.11, and it costs 1.5 squares (-2.6 to -0.4). The 40 practice lands had promised a third fewer; that was luck. The short look is not offered.
+**Beside the rule:** straight ahead alone brings here 90 % of the fewer recoveries that all three ways bring (55 % fewer than today), and no less new ground. On 64 practice lands it had been about 40 %. This was not a question of this test, so it is a hint for the owner's decision,
+not a pass. Lands 1701-1800 are used up.
+
+### Straight ahead alone with worse eyes (practice, 40 lands 1425-1464, `docs/rocky-results/worse-eyes-practice.jsonl`)
+| found / false | recoveries a run (95 % range against today's 2.52) | new squares (today 21.5) |
+|---|---|---|
+| 80 / 10 % | 1.02 (-2.20 to -0.85) | 23.3 |
+| 80 / 30 % | 1.12 (-2.23 to -0.65) | 20.6 |
+| 80 / 10 %, wrong for whole hillsides | 1.43 (-2.02 to -0.15) | 21.5 |
+| 60 / 10 % | 1.80 (-1.35 to -0.15) | 23.2 |
+| 60 / 30 % | 1.98 (-1.43 to +0.25) | 19.7 |
+
+Missed slopes cost recoveries, false alarms cost new ground. The approved net had 78 % found and 7 % false straight ahead in its second Luanti test (`outdoor_obstacles/advice.py`).

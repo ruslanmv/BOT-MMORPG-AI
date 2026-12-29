@@ -33,6 +33,7 @@ MOST = 0.85  # the steepest land has this share of slopes; how much a land has i
 class Climb(pretend.World):
     def __init__(self, seed: int):
         super().__init__(seed, rocks=8)
+        self.seed = seed
         r = np.random.default_rng(seed + 50_000_000)
         n = pretend.SIZE
         h = np.zeros((n, n), np.float32)
@@ -143,8 +144,59 @@ ALONG = """                climb_times.append(now)
                         hug['turn'] = 1 if aim_at >= 0 else -1
                     hug.update(way=round((way + 90 * hug['turn']) / 45) * 45 % 360, till=clock() - t_start + 6.0, last=clock() - t_start)
 """
+# standing still she turns the camera once round, 45 degrees at a time, and asks the eyes about the way straight ahead only (the part of their check that passed)
+LOOK_ROUND = """def look_round(eyes, send, sleep, stream, cal, view, compass, seen, pos, turns=(0, 45, 45, 45, 45, 45, 45, 45)):
+    send("drive", keys=[], seconds=0.1)
+    for turn in turns:
+        if turn:
+            send("mouse", dx=round(turn * COUNTS_PER_DEGREE), dy=0, why="explore: look which ways are open")
+            view.turned(turn)
+            sleep(0.3)
+        full = stream.latest()
+        cam = (view.see(ex.heading_scores(cal.crop(full))) + compass.fix()) % 360
+        said = eyes.advice(full)
+        if said and 0 in said["ways"]:
+            seen.append((pos.copy(), cam, bool(said["ways"][0]["says_closed"])))
+
+
+def knows(seen, pos, way):
+    return any(np.hypot(*(p - pos)) <= 6 and abs((w - way + 180) % 360 - 180) <= 23 for p, w, _ in seen[-600:])
+
+
+def looked(seen, pos):
+    # how many of the eight ways are known at this place, open or closed
+    near = [w for p, w, _ in seen[-600:] if np.hypot(*(p - pos)) <= 6]
+    return sum(any(abs((w - x + 180) % 360 - 180) <= 23 for w in near) for x in ex.WAYS)
+
+
+def run(a, cal, send, stream"""
 CHANGES: dict = {
     "today": (),
+    # after every rock: look round before walking on
+    "look": (
+        ("def run(a, cal, send, stream", LOOK_ROUND),
+        (
+            "                climb_times.append(now)\n",
+            "                climb_times.append(now)\n                if trust_eyes:\n                    look_round(eyes, send, sleep, stream, cal, view, compass, seen_ways, pos)\n",
+        ),
+    ),
+    # when the eyes warn: only a short look 45 degrees left and right, if one of the two is not known at this place
+    "glance": (
+        (
+            "            force = force or seen_one or wet or warned\n",
+            "            if warned and not all(knows(seen_ways, pos, cam_now(read, compass) + d) for d in (-45, 45)):\n                look_round(eyes, send, sleep, stream, cal, view, compass, seen_ways, pos, (45, -90))\n                way = keys = anchor = None\n                walk.reset()\n                continue\n"
+            "            force = force or seen_one or wet or warned\n",
+        ),
+        ("def run(a, cal, send, stream", LOOK_ROUND),
+    ),
+    # and also when the eyes warn at a place where fewer than five ways are known
+    "scan": (
+        (
+            "            force = force or seen_one or wet or warned\n",
+            "            if warned and looked(seen_ways, pos) < 5:\n                look_round(eyes, send, sleep, stream, cal, view, compass, seen_ways, pos)\n                way = keys = anchor = None\n                walk.reset()\n                continue\n"
+            "            force = force or seen_one or wet or warned\n",
+        ),
+    ),
     # the way through the small map of what is around her (local_map/local_map.py) in the place of the best of eight ways, whenever she has a target
     "plan": (
         (
@@ -171,8 +223,6 @@ CHANGES: dict = {
         ),
     ),
     "plain": (),  # leave_corners=False
-    # off the rock the way she came first, then towards a road (rocky/quick.py; live no gain on its own)
-    "back": (("out = ex.escape_way(c2, tried) if n < 3 else (tried[0] + 180) % 360", "out = ex.escape_way(c2, tried) if n in (1, 2) else (tried[0] + 180) % 360"),),
     # the goal behind the slope is given up after the first climb, not the second
     "drop": (("if target is not None and (climbs_to_target >= 2 or n == 3):",
               "if target is not None and (climbs_to_target >= 2 or n == 3 or (way is not None and abs((math.degrees(math.atan2(target[0] - pos[0], -(target[1] - pos[1]))) - way + 180) % 360 - 180) <= 70)):"),),
@@ -191,28 +241,24 @@ CHANGES: dict = {
               ("                climb_times.append(now)\n", ALONG),
               ("                if way is None or force or best[1] != way:\n                    way = best[1]\n",
                "                if now < hug['till'] and ex.look_ahead(crop, hug['way'])[1] <= 0.2:\n                    best = (best[0], hug['way'], *best[2:])\n                if way is None or force or best[1] != way:\n                    way = best[1]\n")),
-    # the eyes are asked at every look, and a warning on the way she walks makes her choose again at once: no 3 seconds of holding, no path over it
-    "heed": (("            force = force or seen_one or wet  # water ahead on the way we walk\n",
-              "            said = eyes.advice(full) if eyes and trust_eyes and way is not None else None\n"
-              "            warned = bool(said) and any(v['says_closed'] and abs((cam_now(read, compass) + s_ - way + 180) % 360 - 180) <= 23 for s_, v in said['ways'].items())\n"
-              "            force = force or seen_one or wet or warned\n"),
-             ("                and not (wet or seen_one or seen[\"stuck\"])\n", "                and not (wet or seen_one or seen[\"stuck\"] or warned)\n"),
-             ("                    if off <= wide and ex.look_ahead(crop, straight)[1] <= 0.2:\n", "                    if any(abs((q - straight + 180) % 360 - 180) <= 23 for q in doubt):\n                        wide = -1\n                    if off <= wide and ex.look_ahead(crop, straight)[1] <= 0.2:\n"),
-             ("def run(a, cal, send, stream", "def cam_now(read, compass):\n    return (read + compass.fix()) % 360\n\n\ndef run(a, cal, send, stream")),
-    # what the eyes said is remembered for the place and the compass way (within 6 pixels; the newest counts), so turning round does not forget the wall
-    "mind": (("            said = eyes.advice(full) if eyes and trust_eyes and way is not None else None\n",
-              "            said = eyes.advice(full) if eyes and trust_eyes and way is not None else None\n"
-              "            for s_, v in said['ways'].items() if said else ():\n"
-              "                seen_ways.append((pos.copy(), (cam_now(read, compass) + s_) % 360, bool(v['says_closed'])))\n"),
-             ("                hint = None\n                if (\n                    early_roads", "                doubt = sorted(set(doubt) | {w for w in ex.WAYS if remembered(seen_ways, pos, w)}) if trust_eyes else doubt\n                hint = None\n                if (\n                    early_roads"),
-             ("climb_times = memory.WayOut(), 0, []\n", "climb_times = memory.WayOut(), 0, []\n    seen_ways = []\n"),
-             ("def run(a, cal, send, stream", "def remembered(seen, pos, way):\n    for p, w, shut in reversed(seen[-600:]):\n        if abs((w - way + 180) % 360 - 180) <= 23 and np.hypot(*(p - pos)) <= 6:\n            return shut\n    return False\n\n\ndef run(a, cal, send, stream")),
+    # "back", "heed" and "mind" (the climbing repair) are in drive_explore.py since #483 and no longer here
 }  # fmt: skip
 FILE = Path(drive_explore.__file__)
 # "eyes" that are told the truth about the land, or part of it: (finds this share of the slopes, calls this share of the open ways closed, how much a closed way costs)
 EYES = {
     "see80x10": (0.8, 0.1, 10.0),
     "see80x5": (0.8, 0.1, 5.0),
+    "ahead60x10": (0.6, 0.1, 10.0),
+    "ahead80f30x10": (0.8, 0.3, 10.0),
+    "ahead60f30x10": (0.6, 0.3, 10.0),
+    "ahead80x10hill": (0.8, 0.1, 10.0),
+    "see40x10": (0.4, 0.1, 10.0),
+    "see60x10": (0.6, 0.1, 10.0),
+    "see90x10": (0.9, 0.1, 10.0),
+    "see100x10": (1.0, 0.0, 10.0),
+    # wrong for whole pieces of land (40 map pixels, all ways) and not by chance at every spot: real eyes err like that
+    "see80x10hill": (0.8, 0.1, 10.0),
+    "see60x10hill": (0.6, 0.1, 10.0),
     "ahead80x10": (
         0.8,
         0.1,
@@ -234,10 +280,12 @@ class Told:
 
     checked = True
 
-    def __init__(self, world, finds, false, sides=(-45, 0, 45)):
-        self.sides = sides
+    def __init__(self, world, finds, false, sides=(-45, 0, 45), hill=False):
+        self.sides, self.hill = sides, hill
         self.w, self.finds, self.false, self.said = world, finds, false, {}
-        self.dice = np.random.default_rng(1)
+        self.dice = np.random.default_rng(
+            world.seed + 1 if hill else 1
+        )  # few draws a land with whole hillsides: each land its own
 
     def advice(self, _full):
         out = {}
@@ -248,6 +296,8 @@ class Told:
                 self.w.slope(self.w.pos + v * k) for k in np.arange(1, SEES + 0.1)
             )
             key = (*(self.w.pos // 6).astype(int), round(way / 45) % 8, near)
+            if self.hill:
+                key = (*((self.w.pos + v * SEES / 2) // 40).astype(int), near)
             if key not in self.said:
                 self.said[key] = bool(
                     self.dice.random() < (self.finds if near else self.false)
@@ -304,7 +354,12 @@ def one(job) -> dict:
             leave_corners=name != "plain",
             paths=True,
             room=1,
-            way_eyes=Told(w, *eyes[:2], (0,) if "ahead" in name else (-45, 0, 45))
+            way_eyes=Told(
+                w,
+                *eyes[:2],
+                (0,) if "ahead" in name else (-45, 0, 45),
+                name.endswith("hill"),
+            )
             if eyes
             else None,
         )
