@@ -12,6 +12,8 @@ and decides again. How often does the goal still happen, and how fast do the two
 Needs the engine of BOT's devtools/gfootball/setup.sh, with new_dice.patch applied (fair mode), and agent_v6.py (--players).
 """
 
+from __future__ import annotations
+
 import argparse
 import importlib.util
 import json
