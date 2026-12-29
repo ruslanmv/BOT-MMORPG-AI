@@ -11,6 +11,14 @@ The owner asked for this on 2026-12-27, so that no two sessions build the same t
 
 **Sessions:** BOT = orchestrator in the cloud. PC = local session on the owner's Windows PC, the only one that touches the game. Studio = AI Video Studio session in the cloud.
 
+**Work divided (owner, 2026-12-29):** Studio makes videos only. Every open row below that names Studio belongs to BOT
+from now on; finished rows keep the name of who did them. A new games session makes more playable games and does not
+work on this board. PC trains on the owner's recordings with its graphics card.
+
+**Practice lands already used, never test on them again** (`climb_land`): 902-1000, 1101-1160, 1201-1256, 1301-1598,
+1701-1800. Free: 1599-1700 and 1801-1900; 1901-2000 are kept for one final test. Luanti seeds used: 61001-61140,
+62001-62012, 65001-65024, 66001-66120, 67001-67024, 67101-67112; never looked at: 66201-66216.
+
 | Work | Owner | State | Branch or commit |
 |---|---|---|---|
 | Walking explorer, safety, compass use, keys, helper, calibration, merging | BOT | working | `feature/outdoor-walk`, PR 421 and 422 |
