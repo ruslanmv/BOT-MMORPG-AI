@@ -37,5 +37,6 @@ Training worlds 21201-21224, limits from 21225-21228, tested on 21229-21236, thr
 - **Terrain helps** when the mean edge AUC is at least 0.01 higher than plain, higher in all three seeds, and walls at most 0.01 lower.
 - **Adding later works** when a water expert, a skill neither kind ever learned, on frozen terrain eyes is at most 0.02 below a water network
   that trained its own eyes. Reported next to it: the same on frozen plain eyes.
+  Added before the first run, after seeing that water is rare: fewer than 100 water ways in the test worlds means no verdict on this point.
 - Only if terrain helps, the final eyes are trained this way and checked once on worlds 22021-22040 with the old rule: 70 % of the closed ways,
   70 % of the edges, at most 10 % false alarms. **Not helped:** no more of this; the next try is eyes that already learned from other games.

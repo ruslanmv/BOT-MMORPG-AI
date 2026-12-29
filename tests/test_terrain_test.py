@@ -11,14 +11,14 @@ sys.path.insert(0, str(Path(__file__).parents[1] / "devtools" / "outdoor_obstacl
 import terrain_test as t  # noqa: E402
 
 
-def _run(edge=0.93, wall=0.92, water=0.95):
+def _run(edge=0.93, wall=0.92, water=0.95, ways=150):
     a = lambda v: {"auc": v}  # noqa: E731
     return {
         "plain": {"wall": a(0.92), "edge": a(0.91)},
         "terrain": {"wall": a(wall), "edge": a(edge)},
         "water on plain": {"water": a(0.90)},
         "water on terrain": {"water": a(water)},
-        "water alone": {"water": a(0.96)},
+        "water alone": {"water": {"auc": 0.96, "not_open": ways}},
     }
 
 
@@ -30,6 +30,7 @@ def test_the_rule():
     assert not t.verdict([_run(edge=0.97), _run(edge=0.97), _run(edge=0.90)])["terrain helps"]  # fmt: skip
     assert not t.verdict([_run(wall=0.90)] * 3)["terrain helps"]
     assert not t.verdict([_run(water=0.93)] * 3)["adding later works"]
+    assert "no verdict" in t.verdict([_run(ways=40)] * 3)["adding later works"]
 
 
 def test_a_height_becomes_four_answers():

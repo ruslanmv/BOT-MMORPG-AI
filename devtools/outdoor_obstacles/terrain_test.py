@@ -24,7 +24,7 @@ from way_eyes import WayEyes, folders, limit_for, numbers  # noqa: E402
 
 TRAIN, CHOOSE, TEST = "21201-21224", "21225-21228", "21229-21236"
 ASKED = (1, 2, -2, -4)  # metres: so much up or more, so much down or more
-BETTER, WALLS, CLOSE = 0.01, 0.01, 0.02
+BETTER, WALLS, CLOSE, ENOUGH = 0.01, 0.01, 0.02, 100
 
 
 def high(cell):
@@ -153,6 +153,7 @@ def verdict(runs) -> dict:
     walls = each("terrain", "wall") - each("plain", "wall")
     behind = each("water alone", "water") - each("water on terrain", "water")
     plain = each("water alone", "water") - each("water on plain", "water")
+    water = min(r["water alone"]["water"]["not_open"] for r in runs)
     return {
         "seeds": len(runs),
         "edge gain": [round(float(v), 4) for v in gain],
@@ -160,7 +161,7 @@ def verdict(runs) -> dict:
         "water behind on terrain eyes": round(float(behind.mean()), 4),
         "water behind on plain eyes": round(float(plain.mean()), 4),
         "terrain helps": bool(len(runs) == 3 and gain.mean() >= BETTER and (gain > 0).all() and walls.mean() >= -WALLS),  # fmt: skip
-        "adding later works": bool(len(runs) == 3 and behind.mean() <= CLOSE),
+        "adding later works": bool(len(runs) == 3 and behind.mean() <= CLOSE) if water >= ENOUGH else f"no verdict, only {water} water ways",  # fmt: skip
     }
 
 
