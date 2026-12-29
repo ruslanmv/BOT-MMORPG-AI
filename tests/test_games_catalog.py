@@ -388,3 +388,14 @@ def test_the_zero_k_card_says_how_narrow_it_was():
     assert "not a neural network" in dict(g["facts"])["What it is"]
     assert g["links"]["ai"] is None and "huggingface.co/ruslanmv/" not in card
     assert g["tutorial"]["duration"] in card and "6 / 10" in card
+
+
+def test_the_naev_card_says_what_was_tested():
+    """Owner 2026-12-29: the video is public. No bot is; one ship, one weapon, one enemy."""
+    g = next(x for x in CATALOG["games"] if x["id"] == "naev-bot")
+    card = HTML.split('data-store="naev-bot"')[1].split("</article>")[0]
+    facts = dict(g["facts"])
+    assert "0 of 16" in facts["Honest test"] and "one enemy" in card
+    assert "not the picture" in facts["What it is"] and "99" in facts["What it is"]
+    assert g["links"]["ai"] is None and "huggingface.co/ruslanmv/" not in card
+    assert g["tutorial"]["duration"] in card and "40 / 40" in card

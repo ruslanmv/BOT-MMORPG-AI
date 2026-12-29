@@ -119,6 +119,7 @@ in `attempts.jsonl` and aggregates in `summary.json`.
 
 ```bash
 python -m devtools.mission_compare --out .dev-data/mission/visual-check
+python devtools/logs/store.py get docs/mission-results/events-fixed.pt   # from Hugging Face, do not commit
 python devtools/mission_bench.py events --model docs/mission-results/events-fixed.pt --test v1 --threads 1 --out .dev-data/mission/events-v1.json
 python devtools/mission_bench.py events --model docs/mission-results/events-fixed.pt --test v2 --threads 1 --out .dev-data/mission/events-v2.json
 python -m pytest -q tests/test_mission_alignment.py tests/test_mission_pixels.py tests/test_walk_recovery.py
