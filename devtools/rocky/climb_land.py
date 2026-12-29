@@ -172,6 +172,8 @@ def looked(seen, pos):
 def run(a, cal, send, stream"""
 CHANGES: dict = {
     "today": (),
+    # the way eyes lose their say while they call her own trail closed (outdoor_map/eyes_guard.py)
+    "guard": (("getattr(a, \"eyes_guard\", False)", "True"),),
     # after every rock: look round before walking on
     "look": (
         ("def run(a, cal, send, stream", LOOK_ROUND),
@@ -265,6 +267,7 @@ EYES = {
         10.0,
     ),  # the same eyes, but only what they say about the way straight ahead reaches her
     "see80f30x10": (0.8, 0.3, 10.0),
+    "see80f50x10hill": (0.8, 0.5, 10.0),  # half of the good land looks closed, as live on 2026-12-28
     "see": (1.0, 0.0, 1.0),
     "see5": (1.0, 0.0, 5.0),
     "see80": (0.8, 0.1, 5.0),

@@ -32,6 +32,7 @@ import detect  # noqa: E402
 import dead_ends as de  # noqa: E402
 import route as routes  # noqa: E402
 import explore_live as ex  # noqa: E402
+import eyes_guard  # noqa: E402
 import foe_watch  # noqa: E402
 import memory  # noqa: E402
 import modes  # noqa: E402
@@ -362,6 +363,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     eyes = getattr(a, "way_eyes", None)  # "is this way closed?", from the picture
     trust_eyes = bool(eyes) and eyes.checked
     opinions = {"asked": 0, "closed": 0, "used": 0}
+    heed = eyes_guard.Guard() if eyes else None  # her own trail examines the eyes
+    obey = getattr(a, "eyes_guard", False)  # off: it only counts, its practice test was not passed (checks/WAY_EYES_PAIRS.md)
     finds = pr.Finds(own.with_name(own.name + ".finds.jsonl"))
     icon = cm.load(ICONS) if getattr(a, "chest_marker", False) else None
     marker = cm.Follow(icon, own.with_name(own.name + ".markers.jsonl")) if icon is not None else None  # fmt: skip
@@ -735,6 +738,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     loc.keys, loc.pos = [(fresh, pos.copy())], pos.copy()
                     restarts, misses, sure_at = restarts + 1, 0, now
                     seen_ways.clear()  # places of the old map
+                    if heed:
+                        heed.forget()
                     way = None
                     continue
                 if misses >= 3 + forward or (misses == 2 and steps_back >= 3 and not forward):  # fmt: skip
@@ -809,6 +814,10 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
             )
             wet = way is not None and ex.look_ahead(crop, way)[1] > 0.2
             said = eyes.advice(full) if eyes and trust_eyes and way is not None else None
+            if heed:
+                heed.walked(pos)
+                checked = heed.hear(said, pos, cam_now(read, compass))
+                said = checked if obey else said
             for s_, v in said['ways'].items() if said else ():
                 seen_ways.append((pos.copy(), (cam_now(read, compass) + s_) % 360, bool(v['says_closed'])))
             warned = bool(said) and any(v['says_closed'] and abs((cam_now(read, compass) + s_ - way + 180) % 360 - 180) <= 23 for s_, v in said['ways'].items())
@@ -1028,17 +1037,19 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 doubt, says = [], eyes.advice(full) if eyes else None
                 if says is not None:
                     opinions["asked"] += 1
+                    opinions["closed"] += sum(bool(v["says_closed"]) for v in says["ways"].values())
+                    if heed and trust_eyes and obey:  # her own trail is free, whatever they say
+                        says = heed.hear(says, pos, cam, learn=False) or {"ways": {}}
                     # it judges the way the camera looks and 45 degrees to either side, nothing behind
                     doubt = [
                         round((cam + side) / 45) * 45 % 360
                         for side, v in says["ways"].items()
                         if v["says_closed"]
                     ]
-                    opinions["closed"] += len(doubt)
                     if not trust_eyes:
                         doubt = []
                     opinions["used"] += len(doubt)
-                doubt = sorted(set(doubt) | {w for w in ex.WAYS if remembered(seen_ways, pos, w)}) if trust_eyes else doubt
+                doubt = sorted(set(doubt) | {w for w in ex.WAYS if remembered(seen_ways, pos, w)}) if trust_eyes and not (obey and heed.quiet) else doubt
                 hint = None
                 if (
                     early_roads
@@ -1216,6 +1227,9 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     if eyes:
         s["way_eyes"] = opinions | {
             "only_watching": not trust_eyes,
+            "guard_on": obey,
+            "guard_would_stop": heed.times,
+            "walked_ways_called_closed": heed.caught,
             "closed_share": round(
                 opinions["closed"] / max(1, 3 * opinions["asked"]), 2
             ),  # of the 3 ways in each picture  # fmt: skip
@@ -1252,14 +1266,26 @@ def eyes_approved(weights, folder: Path = EYES) -> bool:
     """May the way eyes steer? Three files must name exactly these weights: passed.json (their picture test, written by the training),
     looked_at.json and looked_at_sides.json (50 "closed" and 50 "open" answers of real walks each, looked at by a person, 40 right
     of each: straight ahead, and 45 degrees to either side). The first alone was not enough: with it the pairs of 2026-12-28 went
-    against them. Straight ahead alone is not enough either: in practice it kept 40 % of the gain (rocky/README.md)."""
+    against them. Straight ahead alone is not enough either: in practice it kept 40 % of the gain (rocky/README.md).
+    Or, since the owner's yes of 2026-12-29, walked.json in place of the two looked-at ones: judged by what happened on walks recorded
+    after the training, ahead and to the sides (outdoor_obstacles/walked.py)."""
     import hashlib
 
     try:
         sha = hashlib.sha256(Path(weights).read_bytes()).hexdigest()
-        said = [json.loads((Path(folder) / f).read_text()) for f in ("passed.json", "looked_at.json", "looked_at_sides.json")]  # fmt: skip
-        ways = [x.get("ways", "") for x in said[1:]]
-        return all(x["pass"] is True and x["sha256"] == sha for x in said) and ways[0] == "straight ahead" and ways[1].startswith("45 degrees")  # fmt: skip
+
+        def said(name):
+            f = Path(folder) / name
+            x = json.loads(f.read_text()) if f.exists() else {}
+            return x if x.get("pass") is True and x.get("sha256") == sha else None
+
+        if not said("passed.json"):
+            return False
+        walked = said("walked.json")
+        if walked and len(walked["ways"]) == 2 and all(w["pass"] is True for w in walked["ways"].values()):  # fmt: skip
+            return True
+        ahead, sides = said("looked_at.json"), said("looked_at_sides.json")
+        return bool(ahead and sides) and ahead.get("ways") == "straight ahead" and sides.get("ways", "").startswith("45 degrees")  # fmt: skip
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return False
 
@@ -1315,6 +1341,7 @@ def main(argv=None) -> int:
         metavar="WEIGHTS",
         help="ask a network whether the way ahead is closed; only watches until its test on this game's pictures has passed",
     )
+    ap.add_argument("--eyes-guard", action="store_true", help="the way eyes lose their say while they call walked ground closed; practice only, not passed")  # fmt: skip
     ap.add_argument(
         "--chests",
         action="store_true",
@@ -1428,8 +1455,8 @@ def main(argv=None) -> int:
     )
     a = ap.parse_args(argv)
     a.mode_says = modes.apply(a, a.mode)
-    if bool(a.defend) != bool(a.level) or (a.level and not 1 <= a.level <= 100):
-        ap.error("--defend SLOT and --level N (1 to 100) belong together")
+    if (a.level is not None and not 1 <= a.level <= 100) or (bool(a.defend) != bool(a.level) and not (a.stand and not a.defend)):  # fmt: skip
+        ap.error("--defend SLOT and --level N (1 to 100) belong together; --stand takes a level alone")
     cal = calibrate.Calibration.load(a.calibration)
     cal.need_confirmed()  # only the owner confirms: calibrate.py confirm <json>
     a.out.mkdir(parents=True, exist_ok=True)
