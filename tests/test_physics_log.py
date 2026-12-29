@@ -41,5 +41,7 @@ def test_the_folder_stays_small():
     """Essential results only: no raw rows, pictures or recordings (owner, 2026-12-29)."""
     files = [p for p in ROOT.rglob("*") if p.is_file() and "__pycache__" not in p.parts]
     assert {p.suffix for p in files} <= {".md", ".py", ".json"}
-    assert [p.name for p in (ROOT / "entries").iterdir() if p.stat().st_size > 2000] == []
+    assert [
+        p.name for p in (ROOT / "entries").iterdir() if p.stat().st_size > 2000
+    ] == []
     assert sum(p.stat().st_size for p in files) < 200_000
