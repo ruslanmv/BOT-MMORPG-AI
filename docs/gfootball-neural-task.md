@@ -36,3 +36,16 @@ Anything less is reported as "not better than its teacher".
 
 **No verdict** unless all 120 final matches ran once without an error. The verdict tool is checked first with players
 that do nothing: they must not pass. Two practice failures with the same idea: change the method.
+
+## Training log (training seeds only)
+
+| Stage | Data | Agreement with v6 (held-out steps) | Check on seeds 500-509 (easy / medium / hard, W-D-L, goals) |
+|---|---|---|---|
+| teacher v6 | 120 matches, seeds 300-339, all levels | — | (on its own matches: easy 37-2-1, medium 32-7-1, hard 15-12-13, +8) |
+| 1 copy | 360,120 steps of v6 | 85.1 % | 7-2-1 (18:9) / 2-6-2 (9:7) / 2-5-3 (8:13) |
+| 2 DAgger round 1 | + 60 matches the copy played, v6 labels (seeds 600-619) | 81.8 % | 9-1-0 (28:7) / 5-1-4 (11:10) / 3-2-5 (7:10) |
+| 2 DAgger round 2 | + 60 matches (seeds 620-639) | 82.5 % | 7-2-1 (41:7) / 6-3-1 (18:6) / 3-1-6 (8:12) |
+
+While collecting round 1 the copy played easy 13-6-1, medium 3-3-14, hard 1-3-16; round 2's network played easy
+18-2-0, medium 7-6-7, hard 2-2-16. Ten matches per level are a rough check only; the stage is chosen on the
+validation rounds.
