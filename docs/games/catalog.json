@@ -4117,7 +4117,52 @@
           "src": "autoteach-gfootball-bot.mp4"
         }
       ],
-      "tutorial": null,
+      "tutorial": {
+        "title": "Can AI Win a Football Match From 2-1 Down?",
+        "video": "tutorials/autoteach-gfootball-bot/tutorial-16x9.mp4",
+        "video_sha256": "337f9b8cb4f7cdf31cc8172e515e42135cb8a0e9f847bbf030968ff72d0b5c5f",
+        "duration": "2:14",
+        "thumbnail": "tutorials/autoteach-gfootball-bot/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-gfootball-bot/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A real game"
+          ],
+          [
+            18,
+            "The game"
+          ],
+          [
+            30,
+            "The first five tries"
+          ],
+          [
+            48,
+            "What version six does"
+          ],
+          [
+            60,
+            "The comeback"
+          ],
+          [
+            97,
+            "The final test"
+          ],
+          [
+            109,
+            "Good to know"
+          ],
+          [
+            124,
+            "Try it free"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our own bot plays by itself: rules that we wrote by hand, not a neural network. It reads positions from the game, not the picture, and controls the player near the ball; the game moves the other ten. The match shown is a real final-test match, drawn in 3D from its exact state. Final test: 20 of 20 won against the easy team; 12 won, 6 drawn, 2 lost against the medium team; the hard team was not tested."
+      },
       "listed": true,
       "screenshots": [],
       "cover_small": "images/catalog/640/gfootball.webp"
