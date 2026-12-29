@@ -75,3 +75,15 @@ AUC 0.90 on Genshin pictures, not enough alone. Whether asking for metres makes 
 6. Missions of several steps, after G6.
 
 Stop rule: two failed tries with the same idea, then another idea. Genshin stays offline until the owner says otherwise.
+
+## A small experiment: does it really help? (rule written before the run)
+`devtools/open_world/physics_test.py`, made-up worlds with holes, walls, harmless shadows and new colours in each world; pictures of 40 x 20 points.
+Three players learn from the **same pictures** with the same small network and the same number of steps:
+- **keys**: picture and direction of the marker -> which way to go, copied from a teacher who knows the whole map. Usual imitation, no physics, no memory.
+- **physics**: picture -> metres to something closed. A fixed rule walks the freest way near the marker. No memory.
+- **full**: the same eyes, plus body, map and checker (parts 2 to 5 above).
+
+Ceilings on 20 trial worlds with perfect answers instead of a network: keys 18, physics 9, full 20.
+Exam: 300, 1,000 and 3,000 lessons, three trainings each, 40 worlds (9000-9039) never used before, played once.
+**It helps if** `full` arrives in at least 20 of 100 more runs than `keys` with 1,000 lessons, in at least 95 % of 2,000 draws of the worlds more than
+zero, and is not worse with 3,000. Expected: yes with 1,000 and 3,000; no with 300, because the eyes then find only a quarter; `physics` alone loses.
