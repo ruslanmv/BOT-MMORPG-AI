@@ -46,6 +46,53 @@ def cell(p) -> tuple:
     return round(p[0] / CELL), round(p[1] / CELL)
 
 
+class RimSearch:
+    """Keep one hand on a suspected enclosure. Test an exit every few metres.
+
+    The motion detector needs a steady camera. Finish turning before walking.
+    A collision while tracing the boundary is a corner. A collision while
+    probing is the expected wall, so continue along the same side.
+    """
+
+    # Allow time to rejoin the ordinary planner before the 120 s practice limit.
+    BUDGET = 78.0
+    SPACING = 3.2  # m along the rim before probing
+    CLEARANCE = 9.0  # m of uninterrupted forward command before replanning
+
+    def __init__(self, t, normal, side, p):
+        self.anchor = p
+        self.until = t + self.BUDGET
+        self.normal, self.side = normal, side
+        self.probing = False
+        self.distance = 0.0
+
+    def advance(self, hit, dt, p):
+        if hit:
+            if self.probing:
+                # The two contacts tell us the tangent, even if the axes
+                # of the map and the world disagree. Ignore tiny baselines.
+                x, z = p[0] - self.anchor[0], p[1] - self.anchor[1]
+                if math.hypot(x, z) > 1.5:
+                    tangent = math.degrees(math.atan2(-x, z))
+                    estimate = tangent - self.side * 90
+                    self.normal += max(-45, min(45, wrap(estimate - self.normal)))
+            else:
+                # The last tangent ran into a wall. It may be a corner,
+                # or a glancing hit on the same face. Turn out in stages.
+                self.normal += self.side * 40
+            self.anchor = p
+            self.probing = False
+            self.distance = 0.0
+        else:
+            self.distance += dt * SPEED
+            if not self.probing and self.distance >= self.SPACING:
+                self.probing = True
+                self.distance = 0.0
+
+    def heading(self):
+        return self.normal if self.probing else self.normal + self.side * 100
+
+
 class Navigator:
     def __init__(self, late: float = 0.0):
         self.p, self.late, self.past = (0.0, 0.0), late, deque(maxlen=60)
@@ -64,6 +111,9 @@ class Navigator:
         self.way, self.path, self.still_since = None, [], None
         self.at, self.fixes = None, deque(maxlen=40)  # the goal's place from metres; her own places from it
         self.seen_at = self.sure_at = 0.0
+        self.pits = set()  # suspected trap cells, never measured heights
+        self.bumps = deque(maxlen=6)
+        self.rim = None
 
     def goal(self):
         if self.at is not None:
@@ -158,7 +208,50 @@ class Navigator:
             c += SEEN
         # a little room to things she ran into
         c += 1.5 * any((q[0] + i, q[1] + k) in self.hit for i in (-1, 0, 1) for k in (-1, 0, 1))  # fmt: skip
+        if q in self.pits:
+            c += WIDER
         return c
+
+    def _escape(self, t, yaw, hit, dt, closed):
+        """Infer confinement from confirmed contacts only. Never read world height.
+
+        A blocked view or known water ends this override. The ordinary planner
+        then handles its own warnings and the costs of returning to the trap.
+        """
+        if self.rim is None and hit:
+            self.bumps.append((t, self.p))
+            nearby = [
+                p
+                for when, p in self.bumps
+                if t - when < 25 and math.dist(self.p, p) < 16
+            ]
+            if len(nearby) >= 3:
+                side = min(
+                    (1, -1),
+                    key=lambda k: self.cost(cell(ahead(self.p, yaw + 90 * k, 3)), t),
+                )
+                self.rim = RimSearch(t, yaw, side, self.p)
+                self.pits.update(map(cell, nearby))
+                self.bumps.clear()
+                hit = False
+                dt = 0
+        if self.rim is None:
+            return None
+        rim = self.rim
+        rim.advance(hit, dt, self.p)
+        if hit:
+            self.pits.add(cell(self.p))
+        way = rim.heading()
+        aligned = abs(wrap(way - yaw)) < 4
+        if (
+            t >= rim.until
+            or (rim.probing and rim.distance >= rim.CLEARANCE)
+            or (aligned and (closed or {}).get(0))
+            or any(cell(ahead(self.p, way, d)) in self.wet for d in (1, 2))
+        ):
+            self.rim = self.planned = None
+            return None
+        return way, aligned
 
     def plan(self, t: float, most: int = 6000) -> list:
         a, b = cell(self.p), cell(self.goal())
@@ -227,6 +320,7 @@ class Navigator:
             if t - self.still_since >= 0.4:  # she stands against something
                 self._wall(yaw, t, True)
                 self.still_since, new = None, True
+        hit = new  # visual warnings below are not physical contact
         if marker is not None:
             self._marker(marker)
             self.seen_at = t
@@ -239,6 +333,9 @@ class Navigator:
                 self.seen.pop(q, None)
         if self.first is None:
             return None, False
+        escape = self._escape(t, yaw, hit, dt if held else 0, closed)
+        if escape is not None:
+            return escape
         lost = t - self.seen_at - (KNOWN - UNSEEN if self.at and self.left() > NEAR else 0.0)
         if lost > UNSEEN + GLANCE + ROUND:
             self.seen_at = t  # not found: walk on by the own map and look again later

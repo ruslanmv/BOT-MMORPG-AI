@@ -43,7 +43,8 @@ def play(land, seed, trace=False):
     nav = om.Navigator(late=0.8)
     p, yaw, held, moved = (0.0, 0.0), 0.0, False, True
     motion = deque(maxlen=8)
-    hits = falls = 0
+    contacts = []
+    falls = 0
     # Water samples from a simulated north-facing round map taken at the start.
     water = [
         (i, j) for i in range(-24, 25, 2) for j in range(20, 69, 2) if land.wet((i, j))
@@ -52,7 +53,7 @@ def play(land, seed, trace=False):
     for tick in range(1200):
         d = math.dist(p, land.goal)
         if d <= 4:
-            return True, falls, nav
+            return True, falls, nav, contacts
         true = math.degrees(math.atan2(p[0] - land.goal[0], land.goal[1] - p[1]))
         sees = abs(om.wrap(true - yaw)) < 45
         noise, read, slip = rng.gauss(0, 0.4), rng.random(), rng.uniform(0, 0.18)
@@ -67,14 +68,11 @@ def play(land, seed, trace=False):
             held=held,
             metres=round(d) if sees and read < 0.5 else None,
         )
-        if trace and hits != len(nav.tried):
-            hits = len(nav.tried)
-            print(
-                tick / 10,
-                *(tuple(round(v, 1) for v in q) for q in (p, nav.p)),
-                round(yaw % 360),
-                round(way % 360) if way is not None else None,
-            )
+        if len(contacts) != len(nav.tried):
+            # Score against referee positions. These never enter the navigator.
+            contacts.append((p, yaw))
+            if trace:
+                print(tick / 10, p, nav.p, yaw, way)
         turn = 5.5 if way is None else max(-20, min(20, om.wrap(way - yaw)))
         if not walk or abs(turn) >= 4:
             yaw += turn
@@ -88,15 +86,23 @@ def play(land, seed, trace=False):
                 falls += up < -3
                 p = q
             motion.append(moved)
-    return False, falls, nav
+    return False, falls, nav, contacts
 
 
 def batch(seed):
     rng = random.Random(seed)
     for i in range(40):
         land = Land(rng)
-        ok, falls, nav = play(land, 100 * seed + i)
-        print(seed, i, land.side, int(ok), falls, len(nav.tried), flush=True)
+        ok, falls, _, contacts = play(land, 100 * seed + i)
+        # Same tolerances as Navigator.clear, measured at the actual location.
+        repeats = sum(
+            any(
+                math.dist(p, q) < 1.5 and abs(om.wrap(w - v)) < 35
+                for q, v in contacts[:k]
+            )
+            for k, (p, w) in enumerate(contacts)
+        )
+        print(seed, i, land.side, int(ok), falls, len(contacts), repeats, flush=True)
 
 
 if __name__ == "__main__":
