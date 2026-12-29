@@ -48,3 +48,45 @@ def test_exact_limits():
     )  # level is not above 0
     assert nv.verdict(rows(make(14, 10)), rows(NOTHING))["beats_teacher"] == "yes"
     assert nv.verdict(rows(make(14, 9)), rows(NOTHING))["beats_teacher"] == "no"
+
+
+def test_football_network_loads_through_the_safe_bundle_loader(tmp_path):
+    import hashlib
+    import json
+
+    import torch
+
+    from bot_mmorpg.plugins.ai_training import export as ex
+    from bot_mmorpg.plugins.gameplay import football_net
+
+    net = football_net.build_model()
+    torch.save({"model_state_dict": net.state_dict()}, tmp_path / "model.pth")
+    sha = hashlib.sha256((tmp_path / "model.pth").read_bytes()).hexdigest()
+    (tmp_path / "student_manifest.json").write_text(
+        json.dumps(
+            {
+                "architecture": "gfootball_mlp",
+                "weights_file": "model.pth",
+                "weights_sha256": sha,
+            }
+        )
+    )
+    back, man = ex.load_bundle(tmp_path)
+    x = torch.zeros(1, football_net.N_IN)
+    assert (
+        torch.equal(back(x), net.eval()(x)) and man["architecture"] == "gfootball_mlp"
+    )
+    (tmp_path / "student_manifest.json").write_text(
+        json.dumps(
+            {
+                "architecture": "gfootball_mlp",
+                "weights_file": "model.pth",
+                "weights_sha256": "0" * 64,
+            }
+        )
+    )
+    try:
+        ex.load_bundle(tmp_path)
+        raise AssertionError("a wrong hash must be refused")
+    except ex.ExportError:
+        pass
