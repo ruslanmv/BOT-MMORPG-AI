@@ -45,3 +45,15 @@ data; humans also look around a lot without walking that way. Before the Luanti 
 more data (F: needed), larger pictures, a longer history, or a target the picture can tell better (keep walking vs stuck, the way the
 player actually goes over the next seconds instead of the camera). The proven route is OpenAI's own VPT foundation model (trained on
 70,000 hours): use it as the starting network instead of our tiny one. Nothing is sent to the Luanti test yet.
+
+## VPT foundation model, no training of ours (2026-12-29, vpt_check.py)
+OpenAI's foundation-model-1x (71 M parameters, 284 MB; code MIT from minerllabs/basalt-benchmark; its extra packages kept apart from
+the app in H:/botmmo/basalt/pydeps, MineRL replaced by a one-line stand-in). The same 11 unseen FindCave recordings, 9,042 ticks, fed
+frame by frame at 20 a second with its memory:
+- presses forward like the player on 92.7 % of the ticks (players hold W about 86 % of the time, so "always forward" would get ~86 %);
+- on 3,000 ticks where the player clearly turns the camera, VPT turns the same way 63.2 % (our small network 55.8 % on half-second
+  turns; chance 50 %). Not the identical measure, but the same recordings.
+
+Reading: the big pre-trained model has learned something general that our small network could not learn from 2 GB. Next experiment:
+VPT as a FROZEN picture backbone with a small head on our own tasks (Genshin stuck_2s with the area split; Luanti walking with the BOT
+session), against the same head on a backbone without pre-training.
