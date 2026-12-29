@@ -31,6 +31,7 @@ def main(argv=None) -> int:
         help="fight back with this slot (stand-and-fight survival)",
     )
     ap.add_argument("--fighter-level", type=int)
+    ap.add_argument("--any-places", action="store_true", help="teleports on, but to any waypoint (not only quiet ones): to meet enemies")
     ap.add_argument(
         "--play-mode",
         default="exploration",
@@ -137,8 +138,8 @@ def main(argv=None) -> int:
         if not r0.get("walking", True):
             return 1
     t0 = time.time()
-    job = m.t_game_explore({"seconds": a.seconds, "mode": "walk", "play_mode": a.play_mode, "healer_slot": 4, "teleport": not a.roam,
-                            "quiet_places": not a.roam, "items": True, "pictures": True, "watch_foes": True, "meetings": True, "fight": True,
+    job = m.t_game_explore({"seconds": a.seconds, "mode": "walk", "play_mode": a.play_mode, "healer_slot": 4, "teleport": a.any_places or not a.roam,
+                            "quiet_places": not (a.roam or a.any_places), "items": True, "pictures": True, "watch_foes": True, "meetings": True, "fight": True,
                             **({"stand_slot": a.stand_slot, "fighter_level": a.fighter_level} if a.stand_slot else {})})["job"]  # fmt: skip
     say(job=job)
     a.videos.mkdir(parents=True, exist_ok=True)
