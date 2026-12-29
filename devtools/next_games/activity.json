@@ -6,13 +6,6 @@
    "stage": "DEVELOPING",
    "started": "2026-12-25T04:34Z",
    "heartbeat": "2026-12-25T04:34Z"
-  },
-  "supertux": {
-   "task": "SuperTux player: feasibility passed, rule written",
-   "job": "supertux-2026-12-29T08:05Z",
-   "stage": "DEVELOPING",
-   "started": "2026-12-29T08:05Z",
-   "heartbeat": "2026-12-29T08:05Z"
   }
  },
  "history": [
@@ -339,6 +332,12 @@
    "game_id": "supertux",
    "event": "start",
    "text": "SuperTux player: feasibility passed, rule written"
+  },
+  {
+   "time": "2026-12-29T09:01Z",
+   "game_id": "supertux",
+   "event": "done",
+   "text": "SuperTux player stopped after 2 practice tries (0 levels finished); final levels unused; harness kept"
   }
  ]
 }

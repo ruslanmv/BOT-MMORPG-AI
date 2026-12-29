@@ -484,4 +484,6 @@ Made-up lands with seven long walls of rock, four minutes each. About 4 of 10 hi
 - A hand-written player that reads the level's still tiles finished 1 of 13 practice levels. Deaths repeat at the same
   x where something moves (platforms on a path, a jumping enemy). Before writing a planner from the level file, list
   which hazards move and check that the player can know where they are: SuperTux scripting has no enemy positions.
+- v2 predicted moving platforms from their paths and the game clock and waited at edges: still 0 of 6 practice levels;
+  enemies kill it. Two failures with the same method: stopped (no final played). Next time start from seeing enemies.
 - Three software-rendered games at once on 4 cores: load ~9. Play at most two at once when the game runs in real time.

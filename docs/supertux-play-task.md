@@ -59,3 +59,18 @@ player is blind to anything that moves. Three games at once also loaded the 4 co
 
 Not a final: nothing is decided for the rule. Possible next methods: (a) predict platforms from their path in the
 level file and the game clock; (b) see moving things on the screen. Both are bigger than the map reader.
+
+**v2 `planner2` (2026-12-29), hand-written, adds moving platforms predicted from their paths in the level file and the
+game clock, and waits at an edge until a place to land is in reach:** on 6 practice levels (2 games at once; the batch
+was stopped after 6 of 8): **0 of 6 finished**. Progress per level, v1 → v2: above_arctic_skies 9.6 → 4.9 %,
+crystal_mine 0 → 0 %, end_of_tunnel 10.8 → 16.4 %, entrance_cave 3.0 → 9.8 %, fork_in_the_road 7.5 → 7.5 %,
+frosted_fields 19.6 → 3.8 %. Deaths stay at 14-41 per level, mostly where enemies move.
+
+## Decision (2026-12-29): stopped before any final
+
+Two tries with the same method (a hand-written player that knows only the level file and Tux's position) failed on
+practice levels. The owner allowed one more try, then Endless Sky. **The final levels were never played and stay
+unused**; the rule above stays as written for a future try. What would be needed next is a different method: seeing
+moving enemies on the screen (a picture model or pixel tracking) or a learned player. Kept for others:
+`harness.py` (keys in, position, deaths and goal out of any SuperTux level), `levelmap.py` (tiles, enemies, platform
+paths), `compare.py` (whole-number verdict that refuses without full evidence, with tests).

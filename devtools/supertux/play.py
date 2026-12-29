@@ -140,7 +140,104 @@ class Planner:
             time.sleep(0.03)
 
 
-PLAYERS = {"planner": Planner, "hold-right": HoldRight, "idle": Idle}
+class Planner2(Planner):
+    """v2: also predicts moving platforms from their paths and the game clock, and waits at an edge until a place to
+    land is in reach (instead of jumping into the gap)."""
+
+    P = {**Planner.P, "reach_cols": 5, "wait_max_s": 6.0, "lead_s": 0.5}
+
+    def start(self, g, maps):
+        super().start(g, maps)
+        self.waiting_since, self.holding = None, True
+
+    def landable(self, m, c, r, t):
+        plats = m.platform_cells(t)
+        return (m.stand(c, r) and not m.solid(c, r - 1)) or (c, r) in plats
+
+    def step(self, g):
+        tick, x, y, sec = g.pos
+        m = self.maps.get(sec)
+        now = time.time()
+        if x > self.best + 8:
+            self.best, self.best_t = x, now
+        if m is None:
+            time.sleep(0.05)
+            return
+        P, t = self.P, tick * 0.05
+        c = int((x + 16) // 32)
+        plats_now = m.platform_cells(t)
+        fr = self.feet_row(m, c, y)
+        for r in range(int(y // 32), int(y // 32) + 3):  # standing on a platform?
+            if (c, r) in plats_now or (int(x // 32), r) in plats_now:
+                fr = r
+                break
+        wall = any(
+            m.solid(cc, fr - 1) or m.solid(cc, fr - 2)
+            for cc in range(c + 1, c + 1 + P["look"])
+        )
+        ahead = c + 1
+        gap = m.bad(ahead, fr) or not any(
+            self.landable(m, ahead, r, t) for r in range(fr, fr + 4)
+        )
+        enemy = False
+        for kind, ex, ey in m.enemies:
+            key = (sec, kind, ex, ey)
+            if key in self.passed:
+                continue
+            if ex < x - 32:
+                self.passed.add(key)
+            elif (ex - x) < 32 * P["enemy_cols"] and abs(ey - y) < 32 * 3:
+                enemy = True
+                break
+        if gap:
+            # land somewhere within reach a moment from now: still tiles or a predicted platform
+            target = any(self.landable(m, cc, r, t + P["lead_s"])
+                         for cc in range(c + 2, c + 1 + P["reach_cols"]) for r in range(fr - 3, fr + 3))  # fmt: skip
+            if target or (
+                self.waiting_since and now - self.waiting_since > P["wait_max_s"]
+            ):
+                self.go(g)
+                self.waiting_since = None
+                self.jump(g, P["jump_s"])
+            else:
+                self.wait(g, now)
+            return
+        self.waiting_since = None
+        self.go(g)
+        if wall or enemy or now - self.best_t > P["stuck_s"]:
+            if now - self.best_t > P["back_s"]:
+                g.key("keyup", "Right")
+                g.key("keydown", "Left")
+                time.sleep(0.5)
+                g.key("keyup", "Left")
+                g.key("keydown", "Right")
+                self.best_t = now
+            self.jump(g, P["jump_s"])
+        else:
+            time.sleep(0.03)
+
+    def go(self, g):
+        if not self.holding:
+            g.key("keydown", "Right")
+            self.holding = True
+
+    def wait(self, g, now):
+        if self.holding:
+            g.key("keyup", "Right")
+            g.key("key", "--delay", "60", "Left")  # brake (ice)
+            self.holding = False
+        if self.waiting_since is None:
+            self.waiting_since = now
+        self.best_t = now  # waiting is not being stuck
+        time.sleep(0.05)
+
+
+PLAYERS = {
+    "planner2": Planner2,
+    "planner": Planner,
+    "hold-right": HoldRight,
+    "idle": Idle,
+}
 
 
 def play(player: str, name: str, display: str) -> dict:
