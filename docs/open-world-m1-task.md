@@ -114,3 +114,8 @@ No position from the game, no teacher and no person during a run, as before.
   takes a picture, and the practice world itself answers for the three ways: open, wall or edge (more than 3 m down). Lessons: worlds
   21161-21192, the best round chosen on 21193-21198 (21199 was the trial). Check, played once on worlds 22001-22020: the rule for the eyes
   above (wall and edge together are "closed"), and also at least 70 % of the edges found. Not passed: the eyes do not steer.
+  First training (2026-12-29, 38 worlds): on the choosing worlds 72 % of the closed ways and 71 % of the edges found, 7 % false alarms.
+  Only just over the bar and still rising, so before the check is played: 48 more lesson worlds (21001-21048), two networks, a new choice on
+  21193-21198. Worlds 22001-22020 are recorded, not looked at. One check, then the answer stands.
+- **Getting out of pits (pull request #503), written before it is played:** the 20 practice places twice. It stays when both rounds together
+  reach more than 14 of 40, which is what the map had without it (6, 9 and 6 of 20), and neither round is below 6.
