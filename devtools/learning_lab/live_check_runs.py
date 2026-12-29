@@ -28,6 +28,16 @@ def main(argv=None) -> int:
     ap.add_argument("--runs", type=int, default=4)
     ap.add_argument("--seconds", type=int, default=300)
     ap.add_argument("--videos", type=Path, required=True)
+    ap.add_argument(
+        "--known-place",
+        action="store_true",
+        help="first teleport to a quiet place she already knows (a SEEN area)",
+    )
+    ap.add_argument(
+        "--no-teleport",
+        action="store_true",
+        help="the explorer stays in the area (no jumps out of it)",
+    )
     a = ap.parse_args(argv)
     root = a.explorer
     sys.path[:0] = [str(root / "devtools" / d) for d in ("pc_control", "outdoor_map")]
@@ -51,6 +61,28 @@ def main(argv=None) -> int:
         return e.health(cv2.imread(str(shot)), cal)
 
     a.videos.mkdir(parents=True, exist_ok=True)
+    if (
+        a.known_place
+    ):  # an area the models were trained on, to compare with the fresh areas
+        import teleport as tpm
+
+        icons = tpm.load_icons(root / ".dev-data" / "game_sessions" / "map_icons")
+        host.send("screenshot", out=str(shot), width=1920)
+        hud = e.Hud(e.Hud.corner(cv2.imread(str(shot))))
+
+        def pic():
+            host.send("screenshot", out=str(shot), width=1920)
+            return cv2.imread(str(shot))
+
+        r = tpm.go(host.send, pic, icons, tpm.Areas(root / ".dev-data" / "game_sessions" / "memory" / "area.json"), lambda im: hud.score(im) >= 0.55, time.sleep, known=True)  # fmt: skip
+        print(
+            json.dumps(
+                {"known_place": {k: r.get(k) for k in ("ok", "why", "walking")}}
+            ),
+            flush=True,
+        )
+        if not r.get("walking", True):
+            return 1
     done = []
     for k in range(1, a.runs + 1):
         hp = health()
@@ -64,7 +96,7 @@ def main(argv=None) -> int:
                     json.dumps({"stop": "health stays low", "health": hp}), flush=True
                 )
                 break
-        j = m.t_game_explore({"seconds": a.seconds, "mode": "walk", "play_mode": "exploration", "healer_slot": 4, "teleport": True,
+        j = m.t_game_explore({"seconds": a.seconds, "mode": "walk", "play_mode": "exploration", "healer_slot": 4, "teleport": not a.no_teleport,
                               "quiet_places": True, "items": True, "pictures": True, "watch_foes": True, "meetings": True})  # fmt: skip
         rec = subprocess.Popen([sys.executable, str(root / "devtools" / "windows_pc" / "game_record.py"), "--title", "x", "--exe", "GenshinImpact.exe",
                                 "--seconds", str(a.seconds + 5), "--out", str(a.videos / f"{j['job']}.mp4"), "--size", "1920x1080", "--fps", "30"],
