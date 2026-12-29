@@ -96,3 +96,11 @@ No position from the game, no teacher and no person during a run, as before.
 **The final is started only if** map with eyes reaches at least 14 of 20 practice worlds. The eyes are used only if they pass on worlds
 22001-22020 first: at least 70 % of the closed ways found, at most 10 % false alarms, better than always saying "open".
 **Two failures with this idea, and the method changes again.**
+
+### Changed in practice (2026-12-29; the pass rule and the bar for the final stay as they are)
+- **Her place** now also comes from the marker itself: its direction and the metres written under it (`metres.py`). Still only the picture.
+  Read in about half of the pictures; of those read, 98.9 % within 1.6 m, none more than 3 m wrong (1,292 pictures).
+- **Whether she stands** comes from the round map over 0.8 seconds with a steady view; the big picture changes even when she stands.
+- **Practice round 1, map without eyes: 6 of 20** (`open-world-results/map-practice-1.jsonl`; run and slip had 7). Of nine end pictures looked
+  at, she was under water in four and in a dark hole in three. A map made only from walls was not the missing part.
+- **Round 2** sees the water on the round map (1 pixel = 1.4 m) and plans round it. Still open: holes and caves.
