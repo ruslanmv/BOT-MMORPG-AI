@@ -4049,6 +4049,7 @@
       "id": "gfootball-neural",
       "repo": "ruslanmv/autoteach-gfootball-neural",
       "audience": "public",
+      "kind": "runnable",
       "badge": "🎮 Runnable",
       "genre": "sports",
       "title": "Google Research Football (a neural network that plays)",
