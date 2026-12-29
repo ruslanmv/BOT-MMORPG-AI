@@ -41,7 +41,7 @@ def px(x: float, y: float) -> tuple[int, int]:
     )
 
 
-def replay(level: str, seed: int) -> tuple[list, list]:
+def replay(level: str, seed: int, player=None) -> tuple[list, list]:
     import gfootball.env as fe
 
     env = fe.create_environment(env_name=duel.LEVELS[level], representation="raw", render=False,
@@ -53,9 +53,12 @@ def replay(level: str, seed: int) -> tuple[list, list]:
                        "right": [list(map(float, p)) for p in o["right_team"]],
                        "ball": [float(v) for v in o["ball"]], "active": int(o["active"]),
                        "score": [int(v) for v in o["score"]]})  # fmt: skip
-        obs, _r, done, _i = env.step([agent_v6.act(o)])
+        obs, _r, done, _i = env.step([(player or agent_v6).act(o)])
     env.close()
     return states, [int(v) for v in obs[0]["score"]]
+
+
+WHO = ["Our bot"]
 
 
 def draw(s: dict, title: str) -> np.ndarray:
@@ -79,7 +82,7 @@ def draw(s: dict, title: str) -> np.ndarray:
     cv2.circle(img, px(bx, by), 6 + int(min(bz, 3)), WHITE, -1)
     cv2.putText(
         img,
-        f"Our bot {s['score'][0]} : {s['score'][1]} built-in AI",
+        f"{WHO[0]} {s['score'][0]} : {s['score'][1]} built-in AI",
         (M, 45),
         cv2.FONT_HERSHEY_SIMPLEX,
         1.1,
@@ -107,13 +110,28 @@ def main() -> None:
     ap.add_argument("--log", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--seconds", type=int, default=55)
+    ap.add_argument(
+        "--net",
+        help="film the neural network player (neural.NeuralAgent) instead of v6",
+    )
+    ap.add_argument("--who", default="Our bot")
     a = ap.parse_args()
-    saved = next(r for r in map(json.loads, open(a.log)) if r["seed"] == a.seed)
-    states, score = replay(a.level, a.seed)
+    saved = next(
+        r
+        for r in map(json.loads, open(a.log))
+        if r["seed"] == a.seed and r.get("level", a.level) == a.level
+    )
+    player = None
+    if a.net:
+        import neural
+
+        player = neural.NeuralAgent(a.net)
+    states, score = replay(a.level, a.seed, player)
     if score != [saved["ours"], saved["theirs"]]:
         raise SystemExit(
             f"replay ended {score}, saved {saved['ours']}:{saved['theirs']}: no evidence video from it"
         )
+    WHO[0] = a.who
     n = a.seconds * 10
     goals = [
         i for i in range(1, len(states)) if states[i]["score"] != states[i - 1]["score"]
@@ -124,7 +142,7 @@ def main() -> None:
     )
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    mp4 = out / f"final-{a.level}-{a.seed}.mp4"
+    mp4 = out / f"final-{'net-' if a.net else ''}{a.level}-{a.seed}.mp4"
     title = (f"Final-test match, seed {a.seed}, vs built-in AI ({a.level}); ended {score[0]}:{score[1]}. "
              f"Drawn from the engine's positions, steps {start}-{start + n}")  # fmt: skip
     enc = subprocess.Popen(["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24",
