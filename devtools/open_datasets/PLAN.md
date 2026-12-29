@@ -38,6 +38,12 @@ numbers.** Costs nothing, runs on the CPU here, publishes nothing.
 | C | the key guesser is right on players it never saw, clearly better than "always forward" | it labels recordings without keys, for example our 42 Genshin runs, on the PC, private |
 | D | B walks better | practise, train, exam, keep the better one, as one program without a person (M6) |
 | E | A passed | the same exam in Veloren: does the school also help in a second game (M4)? |
+| F | A passed | the same school with **Open P2P** ([dataset](https://huggingface.co/datasets/elefantai/p2p-full-data)), on the PC: 20 to 50 hours of games seen from behind the character, then this exam again with new worlds |
+
+**Step F, already found out:** one sample was read and converted (2,456 pictures, keys and mouse complete). `annotation.proto`: message 3 per
+frame; in it 1 = the player: 2.1 keys, 4.1 mouse place, 4.3 mouse movement (x, y), 4.9 mouse buttons. The list of games does not say in which of
+the 545 packages (4 to 32 GB) a recording is, so packages are read as a stream, only walking games are kept, and it stops when there is
+enough. GTA V (about 319 h) and San Andreas (115 h) contain much driving: sort by what is seen. Everything trained on them stays private.
 
 What this cannot give: a map, a goal, the way off a rock (good players rarely get stuck), Genshin's own cliffs.
 
