@@ -543,16 +543,20 @@ def choose(
     doubt=(),
     room=None,
     road_hint=None,
+    follow=False,
 ) -> tuple | None:
     """The best compass way and its keys, or None when every way has water close by. ``boxed``: nothing new for a while,
     so roads and the far aim count three times as much (2026-12-27: walking 450 pixels over known ground between a lake
     and cliffs found 2 new squares a minute; roads lead out of such places). ``doubt``: ways the picture calls closed
     (outdoor_obstacles/advice.py). Each costs more than turning back: another way wins, none is ever
     forbidden, and water, walls and "stuck" stay as they are.
+    ``follow``: a drawn route (route.py): the aim decides, new ground and roads count nothing; water and walls stay as they are.
     ``room``: gets the ways without water and gives back those that keep away from enemies (chase/berth.py)."""
     road_w, aim_w = (6.0, 4.5) if boxed else (2.0, 1.5)
+    if follow:
+        road_w, aim_w = 0.0, 6.0
     wall_w = (
-        3.0 if boxed else 1.0
+        3.0 if boxed or follow else 1.0
     )  # known walls grow with them, or it walks into the same wall where it is boxed in
     best = None
     ways = WAYS
@@ -567,14 +571,15 @@ def choose(
             + np.array([math.sin(math.radians(way)), -math.cos(math.radians(way))]) * 30
         )
         new = (
-            1.0 if tuple(ahead // cov.cell) not in cov.cells else 0.0
+            1.0 if not follow and tuple(ahead // cov.cell) not in cov.cells else 0.0
         )  # unexplored square 30 pixels ahead
         turn = abs((way - last_way + 180) % 360 - 180) if last_way is not None else 0
         keep = (
-            0.6 if turn == 0 else (-4.0 if turn >= 135 else 0.0)
+            0.6 if turn == 0 else (-4.0 if turn >= 135 and not follow else 0.0)
         )  # keep going; never straight back (it swung 90/270)
         toward = aim_w * math.cos(math.radians(way - aim)) if aim is not None else 0.0
-        blocked = walls.blocked(pos, way)
+        # on a drawn route the plan around rocks (route.py) already keeps clear: only straight into the wall is shut
+        blocked = walls.blocked(pos, way, 25.0) if follow else walls.blocked(pos, way)
         bonus = 0.0
         if (
             road_hint is not None
