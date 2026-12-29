@@ -4,7 +4,7 @@
     python devtools/logs/store.py get docs/my-game-results/practice.jsonl ...   # bring files back to the same place
     python devtools/logs/store.py list [docs/my-game-results]
 
-Paths in the dataset are the same as in the project. Needs huggingface_hub and a token of the owner.
+In the dataset the files are in repo-archive/, below it with the same paths as in the project. Needs huggingface_hub and a token of the owner.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ import hashlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-REPO = "ruslanmv/bot-mmorpg-ai-logs"
+REPO, FOLDER = "ruslanmv/bot-mmorpg-ai-backups", "repo-archive/"
 
 
 def git_id(data: bytes) -> str:
@@ -35,8 +35,8 @@ def same(info, data: bytes) -> bool:
 def missing(api, paths) -> list[str]:
     there = {}
     for i in range(0, len(paths), 100):
-        for f in api.get_paths_info(REPO, paths[i : i + 100], repo_type="dataset"):
-            there[f.path] = f
+        for f in api.get_paths_info(REPO, [FOLDER + p for p in paths[i : i + 100]], repo_type="dataset"):  # fmt: skip
+            there[f.path[len(FOLDER) :]] = f
     return [
         p
         for p in paths
@@ -48,13 +48,12 @@ def put(paths) -> int:
     from huggingface_hub import CommitOperationAdd, HfApi
 
     api = HfApi()
-    api.create_repo(REPO, repo_type="dataset", private=True, exist_ok=True)
     if not api.dataset_info(REPO).private:
         raise SystemExit(f"{REPO} is not private: nothing uploaded")
     paths = sorted({inside(p) for p in paths})
     todo = missing(api, paths)
     if todo:
-        api.create_commit(REPO, [CommitOperationAdd(p, str(ROOT / p)) for p in todo], commit_message=f"{len(todo)} logs", repo_type="dataset")  # fmt: skip
+        api.create_commit(REPO, [CommitOperationAdd(FOLDER + p, str(ROOT / p)) for p in todo], commit_message=f"{len(todo)} logs", repo_type="dataset")  # fmt: skip
     left = missing(api, paths)
     print(f"{len(paths)} files, {len(todo)} new, {len(left)} not the same afterwards")
     for p in left:
@@ -72,11 +71,13 @@ def main() -> int:
     from huggingface_hub import HfApi, hf_hub_download
 
     if a.what == "list":
-        start = tuple(a.paths) or ("",)
-        print("\n".join(f for f in HfApi().list_repo_files(REPO, repo_type="dataset") if f.startswith(start)))  # fmt: skip
+        start = tuple(FOLDER + p for p in a.paths) or (FOLDER,)
+        print("\n".join(f[len(FOLDER) :] for f in HfApi().list_repo_files(REPO, repo_type="dataset") if f.startswith(start)))  # fmt: skip
         return 0
     for p in map(inside, a.paths):
-        hf_hub_download(REPO, p, repo_type="dataset", local_dir=ROOT)
+        data = Path(hf_hub_download(REPO, FOLDER + p, repo_type="dataset")).read_bytes()  # fmt: skip
+        (ROOT / p).parent.mkdir(parents=True, exist_ok=True)
+        (ROOT / p).write_bytes(data)
         print(p)
     return 0
 
