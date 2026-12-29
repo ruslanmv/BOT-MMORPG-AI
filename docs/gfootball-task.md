@@ -84,3 +84,31 @@ easy, and a goal difference above 0 over 20 matches against medium, played once 
 - Practice seeds: 1-200 for tuning, as before. Seeds 201-400 are new and only used to choose between versions.
 - `practice.py` plays many practice matches at once and refuses the final seeds.
 - The final starts only when the frozen player has passed both parts on seeds 201-400 with room to spare.
+
+### Practice log (2026-12-29, practice seeds only)
+
+`practice.py`, our player vs the built-in team. W-D-L and goals.
+
+| Player | Seeds | vs easy | vs medium |
+|---|---|---|---|
+| v6 (looks ahead before each move) | 41-56 | 9-5-2 (14:4) | 3-5-8 (3:8) |
+| v6, less passing (pass_bias -1) | 41-56 | 9-6-1 (19:4) | 8-3-5 (15:9) |
+| v6, less passing, shoots from further (shot_d 0.36) | 41-56 | 12-3-1 (21:4) | 4-8-4 (9:9) |
+| v6, less fear of opponents (danger 1.5) | 41-56 | 14-1-1 (34:6) | 7-5-4 (23:15) |
+| v6, slides when near the ball carrier | 41-56 | 5-5-6 (9:9) | 3-4-9 (8:16) |
+| v6, pass_bias -1, shot_d 0.36 | 57-80 | 16-6-2 (27:2) | 10-7-7 (15:13) |
+| v7 (keeps the dribbled ball), same numbers | 57-80 | 18-6-0 (30:0) | 8-10-6 (16:10) |
+| v6, danger 1.5 | 57-80 | 23-1-0 (74:2) | 15-6-3 (36:15) |
+| v6, danger 1.5, shot_d 0.36 | 57-80 | 22-1-1 (70:3) | 15-4-5 (50:23) |
+| v6, danger 0.8, shot_d 0.36 | 57-80 | **24-0-0 (124:2)** | 18-3-3 (45:14) |
+| v7, danger 1.5, shot_d 0.36 | 57-80 | 22-2-0 (69:5) | 15-4-5 (36:17) |
+
+What it shows: the old player was too careful. Running at goal and shooting from a bit further out beats the built-in
+team; sliding tackles give away free kicks. v7's dribble fix did not help, so v6 stays (simpler).
+| v6, danger 0.8, shot_d 0.36 | 81-104 | — | 21-1-2 (58:13) |
+| v6, danger 0.4, shot_d 0.36 | 81-104 | — | 17-6-1 (53:14) |
+| v6, danger 0.0, shot_d 0.36 | 81-104 | — | 18-6-0 (55:15) |
+| v7, danger 0.4, shot_d 0.36 | 81-104 | — | 19-2-3 (52:14) |
+
+Chosen: **v6 with danger 0.8, shot_d 0.36, shot_y 0.25, pass_bias -0.5** (best on both levels), saved in
+`devtools/gfootball/params_v6.json`.
