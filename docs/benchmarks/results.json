@@ -2,7 +2,7 @@
  "schema": "benchmark-results.v1",
  "about": "Every AI result we may publish, read from existing evidence by devtools/benchmarks/build.py. Each result belongs to its own game and test; results of different games are never added up into one score.",
  "counts": {
-  "passed": 49,
+  "passed": 50,
   "failed": 9,
   "improving": 2,
   "blocked": 1
@@ -321,6 +321,27 @@
    "video": "autoteach-gfootball-ball.mp4",
    "evidence": {
     "library": "games.html#game=gfootball-ball"
+   }
+  },
+  {
+   "id": "gfootball-bot",
+   "game": "Google Research Football",
+   "agent": "Google Research Football (Striker, the player that runs at goal and shoots)",
+   "source": "game-library",
+   "method": "bot (rules)",
+   "verdict": "passed",
+   "headline": "20 / 20 matches",
+   "detail": "won all 20 new matches against the built-in team on easy; on medium 12 won, 6 drawn, 2 lost (36 : 9 goals)",
+   "note": "(a real final test, run once on new seeds; the rule was written first: 14 of 20 on easy and more goals than the opponent on medium)",
+   "what_it_does": "Plays a whole football match by itself against the game's own team.",
+   "maturity": "ready",
+   "playable": true,
+   "download": "https://huggingface.co/ruslanmv/autoteach-gfootball-bot",
+   "game_link": "https://github.com/google-research/football",
+   "cover": "images/catalog/gfootball.jpg",
+   "video": "autoteach-gfootball-bot.mp4",
+   "evidence": {
+    "library": "games.html#game=gfootball-bot"
    }
   },
   {

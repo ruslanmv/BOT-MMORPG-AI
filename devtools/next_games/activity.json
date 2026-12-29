@@ -326,6 +326,18 @@
    "game_id": "genshin-impact",
    "event": "done",
    "text": "Added the Test 01 trace. All 24 building worlds passed the rock detour check. Final pending."
+  },
+  {
+   "time": "2026-12-29T06:09Z",
+   "game_id": "google-research-football",
+   "event": "start",
+   "text": "New football player: practice matches against the built-in teams"
+  },
+  {
+   "time": "2026-12-29T07:27Z",
+   "game_id": "google-research-football",
+   "event": "done",
+   "text": "Football player passed its final: 20/20 vs easy, +27 goals vs medium"
   }
  ]
 }

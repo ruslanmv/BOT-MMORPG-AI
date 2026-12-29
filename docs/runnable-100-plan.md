@@ -118,3 +118,8 @@ new runnable games with their play scores.
   test worlds; 0 A.D. goes public with its tutorial) → **runnable 17**. **Wesnoth is not counted:** its "player" only picks
   the faction before the game and the game's own AI plays both sides, so our AI does not play. Next: tier C official AI
   interfaces of good-looking games not started yet (Warzone 2100 first), then tier E (Procgen etc., plain-looking, last).
+
+- 2026-12-29 (games session): **Google Research Football** player (`scripted`, `devtools/gfootball/agent_v6.py`) passed
+  the rule written on 2026-12-20, played once on seeds 5001-5020: **20/20 wins vs easy (109:7), +27 goals vs medium
+  (12-6-2)**. The old v1 won 9 of 20. Package `autoteach-gfootball-bot` (✅ public, owner rule for this game). Runnable
+  count: 20 models for 19 games before → **21 models for 20 games**.
