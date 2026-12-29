@@ -7,6 +7,7 @@ the app does not have it yet. This folder is the common memory of all sessions: 
 
 - [HISTORY.md](HISTORY.md): every result in one table, newest first.
 - `entries/`: one small file for each result.
+- `constants.json`: numbers measured per game, such as walking speed (comes with the football study, branch `autonomy-math`). Say how each number was measured.
 
 ## What we know so far (2026-12-29)
 | | How sure |
@@ -15,7 +16,7 @@ the app does not have it yet. This folder is the common memory of all sessions: 
 | Physics together with a map and a safety check beats copying keys in made-up worlds | passed, just at the limit |
 | The eyes are the weak point: with perfect eyes our walker arrives almost always | fairly sure, made-up worlds |
 | Asking the eyes for metres or seconds makes them learn from fewer pictures | **not shown**; first test on Genshin pictures unclear, test in Luanti running |
-| Planning ahead in a saved copy of the game makes a player much stronger | sure for one game and one level |
+| Planning ahead in a saved copy of the game makes a player much stronger | sure for one game and one level; slow: about 14 minutes of one core for a 5 minute match |
 | It works in a real, large game | **not shown** |
 
 ## For every new game
