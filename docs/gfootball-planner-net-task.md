@@ -1,0 +1,40 @@
+# Google Research Football: a neural network taught by the planner (rule written 2026-12-29, before any training)
+
+**Owner (2026-12-29, through the Studio, then "Start planner version" in this session):** "Train with the planner".
+Version 1 (`docs/gfootball-neural-task.md`, published) copied the hand-written v6 and plays about as well as v6
+(+44 vs +47 on medium + hard). This version learns from a stronger teacher, to try to go beyond v6.
+
+## Teacher and player (said honestly)
+
+- **Teacher: v6 + the planner** (`devtools/gfootball/football_lab.py`, from the Studio's `devtools/autonomy_math/`).
+  Every 1.5 s it saves the exact game state, tries five versions of v6 for 1.5 s on a copy of the game, lets v6 play
+  on to 6 s ahead, twice with **new dice** (it cannot know future luck), and keeps the best. Needs the engine with
+  `new_dice.patch`. Measured by the Studio on medium practice seeds 661-668: v6 18:3, v6 + planner 70:0. It uses a
+  perfect copy of the game including the other team: it is a teacher only, never a player.
+- **Player: the same small network as version 1** (125 numbers in, 19 actions out), starting from version 1's frozen
+  weights. At play time it is alone: no saved games, no planner, no rules.
+- **Stages:** (1) lessons: the teacher plays practice matches, every step is saved (what the player sees, the action
+  the teacher took); the network is fine-tuned on them. (2) DAgger with the planner: the network plays, the planner
+  says at every step what the teacher would do there. Every stage is saved and backed up privately; raw lessons go to
+  the private backup dataset, never into git.
+
+## Seeds
+
+- Never used here: 1-240, 300-999 (v6 and version 1 training), 1001-1003, 2001, 3001-3040 (version 1 validation),
+  5001-5020, 7001-7020 (finals), and the Studio's practice seeds 601, 621-623, 641-656, 661-668, 700-712.
+- **Training:** 20000-29999.
+- **Validation (choosing between stages, two rounds):** round A 3101-3120, round B 3121-3140.
+- **Final, once, after the network is frozen (sha256 written here first):** seeds **8001-8020** against easy, medium
+  and hard, for this network, for version 1 (frozen `2455bbca…`) and for v6: 180 matches.
+
+## Pass rule (pre-declared, whole numbers)
+
+1. Runnable only if on the final seeds: **at least 14 of 20 wins vs easy**, AND **total goal difference above 0 over 20
+   matches vs medium**.
+2. **"Beats its teacher v6?"**: its total goal difference over the 40 medium + hard matches is **at least 10 more** than
+   v6's on the same matches.
+3. **"Better than version 1?"**: the same comparison against version 1 (at least 10 more).
+Questions 2 and 3 are reported whatever they say; only rule 1 decides publishing.
+
+**No verdict** unless all 180 final matches ran once without an error (the verdict tool refuses otherwise; tested with
+players that do nothing). Two failures with the same idea: change the method. The final is played once.
