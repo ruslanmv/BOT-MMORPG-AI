@@ -458,7 +458,7 @@ helps shows only when she listens, with and without, from the same start. So: pl
 Made-up lands with seven long walls of rock, four minutes each. About 4 of 10 hits were at a place and in a direction already known as a wall.
 - **Not helpful:** joining nearby walls into one mountain side (367 new squares against 379, 149 hits against 137), and forgetting a bad direction 12 pixels on (278 against 379).
 - **Helpful:** three bumps or climbs at one place in 20 s, then out along her own trail, and the path that led there is dropped. Twelve new lands, played once: 643 new squares against
-  590, 137 hits against 194; better in 6, worse in 1, the same in 5 ([numbers](outdoor-corner-results/worlds-511-522.jsonl), `outdoor_map/checks/corner_compare.py`). Practice only.
+  590, 137 hits against 194; better in 6, worse in 1, the same in 5 (numbers (`repo-archive/docs/outdoor-corner-results/worlds-511-522.jsonl` on Hugging Face), `outdoor_map/checks/corner_compare.py`). Practice only.
 - It does not see a mountain before she touches it. That needs a goal from the big map or eyes that passed their check.
 - **Test an improvement on fresh worlds before believing it (2026-12-28).** Looking further ahead when choosing a way: 8 building worlds said fewer sharp turns and half the time stuck; 12 fresh
   worlds (531-542, once) said nothing changed (228 against 232 new squares, 152 against 150 sharp turns, 182 against 184 s stuck). Dropped.
