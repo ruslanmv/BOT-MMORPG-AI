@@ -143,3 +143,10 @@ from the first try: random 0-0-10 (0 : 25), do nothing 0-6-4 (0 : 6); the old v1
 Honest notes: the player is `scripted` (our own rules, no learning; numbers chosen by hand on practice seeds). It
 controls the active player only; the game moves our other ten players, as in a normal single-player match. Hard level
 was not part of the rule and was not tested.
+
+## Evidence video (2026-12-29)
+
+`devtools/gfootball/film_final.py`: final match 5001 vs easy, replayed **without graphics** (repeatable: it ends 6:2
+like the saved game; checked twice) and drawn from the engine's own positions on a top-down pitch, 55 s around three
+goals. A replay **with 3D graphics** is not repeatable (seed 5001 ended 3:2), so a 3D video can only show a new match;
+that is left to the Studio's presentation capture.

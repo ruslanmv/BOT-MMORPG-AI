@@ -331,7 +331,7 @@ BOTS = {
         "rule_text": "wins >= 14 of 20 new matches against the built-in AI on easy, and a goal difference above 0 over 20 new matches on medium",
         "how": "Controls the player nearest the ball (the game moves the other ten). Before every move it compares 8 running directions and every pass: how much closer to a shot, which opponents could get there first, is the teammate free and onside. Shoots from inside about a third of the half; handles kick-offs, corners, free kicks, throw-ins and penalties.",
         "rerun": "sh devtools/gfootball/setup.sh && .dev-data/sims/venv-gfootball/bin/python devtools/gfootball/duel.py --agent agent_v6 --level easy --seeds 5001-5020",
-        "video": {"kind": "engine_replay", "tool": "devtools/gfootball/film_final.py (replays a saved final match with 3D graphics, films only if the score matches)"},
+        "video": {"kind": "engine_replay", "tool": "devtools/gfootball/film_final.py (replays final match 5001 without graphics, films only if it ends 6:2, draws the engine positions top-down)"},
         "rights": "distribution_eligible",
         "audience": "public",
         "limit": "it controls one player at a time and the game moves the rest; the opponents are the game's built-in AI on easy and medium (hard was not tested). Hand-written rules, numbers chosen on practice matches.",
