@@ -62,6 +62,9 @@ or a check and a second try after each.
 
 G4 was the missing question: it separates "sees badly" from "acts badly", and found the bug of today within an hour.
 
+Fits for the body numbers must be robust: the football study (branch `autonomy-math`, `docs/autonomy-math.md`) saw one impossible speed, after the game
+had moved the ball, spoil a law's constant (3.8 to 5.1 m error). So: the median, and impossible jumps thrown out.
+
 ## What is cheaper this way, and what is not
 Parts 2 to 6 have no training and few numbers, so they move to a new game in days. The eyes must learn each game's look; Luanti-only eyes reached
 AUC 0.90 on Genshin pictures, not enough alone. Whether asking for metres makes the eyes cheaper is being tested. Free recordings of people did not help.
