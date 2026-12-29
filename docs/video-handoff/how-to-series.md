@@ -39,7 +39,8 @@ gives the facts and the app recordings, the AI Video Studio makes the videos, th
 
 ### 2 · Watch an AI play
 1. **ModelHub → Download models**. "Every card is an AI somebody already trained."
-2. Tap **🎮 Runnable**, choose one, **Download**.
+2. Tap **🎮 Runnable**, choose **FlightGear**, **Download**. Why FlightGear: of our published AIs with a ▶ Play button it is the only one whose game is a normal Windows download ([flightgear.org](https://www.flightgear.org/download/)). SuperTuxKart, CarRacing and
+   Miniworld need a Python add-on: a beginner would be stuck there. Football has no ▶ Play in the app yet.
 3. The app says if the game itself is missing and gives the link. Show that honestly.
 4. **▶ Play**. "Now lean back." Then **■ Stop**.
 
@@ -47,11 +48,11 @@ gives the facts and the app recordings, the AI Video Studio makes the videos, th
 1. **Premium · AutoTeach** → "What should your AI learn?" → **🎮 To play the game**.
 2. "How long": 5 minutes. **Start (5 second countdown)**, click your game, a sound says go.
 3. Play normally. "Do ONE thing again and again. One track. One farm route."
-4. "It saves your game picture and your keys. Not your chat. Nothing leaves your PC."
+4. "It saves your game picture and your keys. Not your chat. Your recording stays on your PC."
 
 ### 4 · Train it. Is it any good?
 1. **Approve and train**. "Your PC practises now." Cut: "a while later".
-2. The score: "**86 points** means: it presses the keys you would press." Next to it: the score without looking at the picture.
+2. The score: "**100 points** would be: the same keys as you, every moment. A wrong key costs points, a forgotten key too." Next to it: the score without looking at the picture.
 3. "Not yet"? Show that screen too. "Not a fail. It needs more of your play."
 4. "Checked on play it never saw. No cheating."
 
@@ -73,10 +74,10 @@ gives the facts and the app recordings, the AI Video Studio makes the videos, th
 
 | Recording | Where | State |
 |---|---|---|
-| App screens of video 2 and ▶ Play of a free game | BOT session, cloud | can be made now |
+| App screens of video 2 and ▶ Play of FlightGear | BOT session, cloud (`devtools/ui_checks/howto_record.js`) | recorded 2026-12-29, in the private handoff dataset `how-to/video2/`; the flight looks smooth only on a real PC: film it there |
 | Video 4: a real training and its score | BOT session, cloud, with the practice game | can be made now |
 | Video 1: installing on real Windows | owner's PC, after the new release | waits for the release |
-| Videos 3 and 5: real person, real keys, real game | owner's PC with SuperTuxKart or Veloren (free) | waits for the owner's first full run; **if the AI does not play well enough, we say so and improve it before filming** |
+| Videos 3 and 5: real person, real keys, real game | owner's PC with a free game from a normal download (SuperTuxKart from its own website, or Veloren) | waits for the owner's first full run; **if the AI does not play well enough, we say so and improve it before filming** |
 | Videos 0 and 6 | from the recordings above | last |
 
 **Order:** video 2 first, as the sample for style. The owner says yes or changes it. Then 4, 1, 3, 5, 6, 0.
