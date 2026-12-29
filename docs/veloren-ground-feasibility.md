@@ -1,0 +1,5 @@
+# Veloren ground lessons · feasibility before capture
+
+Use our own loopback server and the existing Voxygen pilot. The pilot already has placement, camera direction, RGB frames and access to loaded terrain. Add an opt-in lesson mode with a higher-resolution picture and a small block sample around the feet, taken at the same tick. The ordinary picture player must never receive the sample. In Python, wait for a settled pose, trace three body-width paths, omit unknowns and write the Luanti records. Check the labels independently on simple terrain fixtures, then inspect 20 real, distinct local frames with their answers.
+
+Budget estimate on a cold machine: 1–3 hours for dependencies and a client build, 2–4 hours for implementation and review, minutes for a sample after the server and renderer are ready. No training or GPU is necessary. A software OpenGL driver with a virtual screen can render the client more slowly. Main risks are availability of the matching Rust dependencies, loading gaps and camera-to-world alignment. A simulator-only illustration cannot validate capture.
