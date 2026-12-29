@@ -13,6 +13,11 @@ Plan by the owner, 2026-12-29. **Goal: an AI that learns every new game faster b
 > **2026-12-29, survival:** one engine decides about fighting, healing and getting away ([how and results](unified-survival-engine.md)). Tested offline only.
 **Research history, all sessions:** [physics/](physics/README.md). Add each result as its own small file, failures too.
 
+
+> **Genshin is paused (owner, 2026-12-29).** "Then stop doing for now more simulations of genwshin impact and ve more concrete in feasible things that work". No runs, practice worlds or training for it until the owner says so.
+> Work now: (1) the release, (2) [short videos for beginners](video-handoff/how-to-series.md), (3) one complete beginner run of the app with a free game, (4) more free games an AI can really play.
+> To resume Genshin later: `devtools/outdoor_map/checks/WAY_EYES_PAIRS.md` (last part) and [the work board](genshin-work-board.md).
+
 ## Milestones
 | | Goal | Done when | State |
 |---|---|---|---|
