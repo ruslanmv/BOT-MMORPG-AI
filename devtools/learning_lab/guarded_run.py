@@ -32,6 +32,11 @@ def main(argv=None) -> int:
     )
     ap.add_argument("--fighter-level", type=int)
     ap.add_argument(
+        "--known-start",
+        action="store_true",
+        help="after the restore, teleport to a known (seen) waypoint before the run",
+    )
+    ap.add_argument(
         "--roam",
         action="store_true",
         help="no teleports to quiet places: stay where enemies are (fight drill)",
@@ -116,10 +121,20 @@ def main(argv=None) -> int:
         if r.returncode:
             print(json.dumps({"stop": "team not at full health: no test"}), flush=True)
             return 1
+    if a.known_start:
+        icons0 = tpm.load_icons(root / ".dev-data" / "game_sessions" / "map_icons")
+        hud0 = e.Hud(e.Hud.corner(pic()))
+        r0 = tpm.go(host.send, pic, icons0, tpm.Areas(root / ".dev-data" / "game_sessions" / "memory" / "area.json"), lambda x: hud0.score(x) >= 0.55, time.sleep, known=True)  # fmt: skip
+        print(
+            json.dumps({"known_start": r0.get("why"), "walking": r0.get("walking")}),
+            flush=True,
+        )
+        if not r0.get("walking", True):
+            return 1
     t0 = time.time()
     job = m.t_game_explore({"seconds": a.seconds, "mode": "walk", "play_mode": "exploration", "healer_slot": 4, "teleport": not a.roam,
                             "quiet_places": not a.roam, "items": True, "pictures": True, "watch_foes": True, "meetings": True, "fight": True,
-                            **({"stand_slot": a.stand_slot, "defend_slot": a.stand_slot, "fighter_level": a.fighter_level} if a.stand_slot else {})})["job"]  # fmt: skip
+                            **({"stand_slot": a.stand_slot, "fighter_level": a.fighter_level} if a.stand_slot else {})})["job"]  # fmt: skip
     say(job=job)
     a.videos.mkdir(parents=True, exist_ok=True)
     rec = subprocess.Popen([sys.executable, str(root / "devtools" / "windows_pc" / "game_record.py"), "--title", "x", "--exe", "GenshinImpact.exe",
