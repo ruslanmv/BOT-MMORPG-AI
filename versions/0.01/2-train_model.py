@@ -61,7 +61,10 @@ except BaseException as _torch_import_exc:  # noqa: BLE001 -- intentional broad 
 BaseDataset = Dataset if PYTORCH_AVAILABLE else object
 
 # Local imports
-from hotkeys import SIZE as KEYS_SIZE, layout, loss_weights, same_width
+_HERE = str(Path(__file__).resolve().parent)
+if _HERE not in sys.path:  # also when another program loads this file from its own folder
+    sys.path.append(_HERE)
+from hotkeys import SIZE as KEYS_SIZE, layout, loss_weights, same_width  # noqa: E402
 
 try:
     from models_pytorch import (
