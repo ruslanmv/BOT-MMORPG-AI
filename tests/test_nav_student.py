@@ -30,6 +30,17 @@ def test_the_four_limits():
     assert not st.verdict(GOOD, 10.1)["one look <= 10 ms"]
 
 
+def test_a_rounded_number_does_not_pass():
+    """699 of 999 found is 69.97 %: under the limit, though it reads 70.0 %."""
+    import numpy as np
+
+    p, shut = np.zeros(1999), np.zeros(1999)
+    shut[:999], p[:699] = 1, 1
+    assert st.we.numbers(p, shut, 0.5)["not_open_found"] == 0.7
+    exact = st.we.numbers(p, shut, 0.5, digits=15)
+    assert not st.verdict(exact, 5)["not_open_found >= 0.70"]
+
+
 def test_it_is_played_once(tmp_path, monkeypatch):
     out = tmp_path / "r.json"
     out.write_text("{}")

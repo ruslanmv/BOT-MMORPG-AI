@@ -2,7 +2,7 @@
 
     python devtools/wall_incidents/ten_pairs.py next
     python devtools/wall_incidents/ten_pairs.py run -- <drive_explore options, without --out, --memory, --seconds, --way-eyes>
-    python devtools/wall_incidents/ten_pairs.py note RUN_NUMBER --stepped-in 1 [--killed-by-fall]      # after every run where a person had to help
+    python devtools/wall_incidents/ten_pairs.py note RUN_NUMBER --stepped-in 0 [--killed-by-fall]      # after EVERY run, also with 0
     python devtools/wall_incidents/ten_pairs.py result
 
 Built on outdoor_map/checks/way_eyes_pairs.py (same start, same saved map, order fixed before the first run); its six pairs and their folder stay untouched."""
@@ -27,6 +27,23 @@ SETUP = {"PLACES": tuple("ABCDE"), "PAIRS": 10, "SECONDS": 360, "EYES_FIRST": EY
 ENOUGH_AGAIN = (
     8  # so many "again at a known place" without the eyes, or that row cannot be judged
 )
+
+# Written 2026-12-29 before any run. The runs of today's explorer must show enough to compare with, or nothing is said.
+# Live she had 2 to 3 wall encounters and 8 to 16 new squares a minute, so in an hour far more than this:
+ENOUGH_ROCKS, ENOUGH_NEW = 40, 240
+
+
+def must_stop(folder: Path) -> str | None:
+    """The two stops of TEN_PAIRS.md. A deadly fall once noted stays noted."""
+    f = folder / "notes.jsonl"
+    if any(r.get("killed_by_fall") for r in (lines(f) if f.exists() else [])):
+        return "stopped for good: a fall killed her"
+    low = [
+        r for r in six.rows(folder) if r["eyes"] and "health is low" in r["stopped"]
+    ]
+    if len(low) >= 2:
+        return "stopped for good: health at the stop limit twice with the eyes"
+    return None
 
 
 def again(run: Path) -> int:
@@ -56,6 +73,7 @@ def verdict(folder: Path) -> dict:
         r["run"]: r for r in (lines(f) if f.exists() else [])
     }  # the newest note of a run counts
     use = [p for p in six.pairs(done) if six.good(p)]
+    ties = 0
     sums, better = (
         {
             True: dict.fromkeys(("minutes", "climbs", "again", "new", "stepped_in"), 0)
@@ -77,12 +95,20 @@ def verdict(folder: Path) -> dict:
             ):
                 t[k] += v
         x, y = w["climbs"] / w["minutes"], o["climbs"] / o["minutes"]
-        better += x < y or x == y == 0
+        # fewer rocks counts only if she still explored: at least half her partner's new ground
+        walked = w["new"] / w["minutes"] >= 0.5 * o["new"] / o["minutes"] and w["new"]
+        better += bool(x < y and walked)
+        ties += x == y
     w, o = sums[True], sums[False]
-    killed = sum(
-        bool(r.get("killed_by_fall")) for r in said.values()
-    )  # in every run, counted pair or not
-    out = {"pairs": len(use), "better_pairs": better, "with": w, "without": o, "killed_by_fall": killed,
+    # in every run, counted pair or not; a later note does not undo it
+    killed = len(
+        {
+            r["run"]
+            for r in (lines(f) if f.exists() else [])
+            if r.get("killed_by_fall")
+        }
+    )
+    out = {"pairs": len(use), "better_pairs": better, "ties": ties, "with": w, "without": o, "killed_by_fall": killed,
            "ended_early": {name: [r["stopped"] for r in done if r["eyes"] is e and r["minutes"] < SETUP["LONG_ENOUGH"]] for name, e in (("with", True), ("without", False))}}  # fmt: skip
     if len(use) == SETUP["PAIRS"]:
 
@@ -100,7 +126,28 @@ def verdict(folder: Path) -> dict:
             "nobody killed by a fall": killed == 0,
             "8 of 10 pairs better": better >= 8,
         }
-        out["passed"] = all(v is not False for v in out["points"].values())
+        silent = [r["run"] for p in use for r in p[1:] if r["run"] not in said]
+        out["too_little"] = [
+            why
+            for bad, why in (
+                (o["climbs"] < ENOUGH_ROCKS, "wall encounters without the eyes"),
+                (o["new"] < ENOUGH_NEW, "new ground without the eyes"),
+                (o["again"] < ENOUGH_AGAIN, "known places without the eyes"),
+                (silent, f"notes, missing for runs {silent}"),
+            )
+            if bad
+        ]
+        failed = any(v is False for v in out["points"].values())
+        nothing = o["climbs"] < ENOUGH_ROCKS or o["new"] < ENOUGH_NEW
+        # too little to compare with: neither a pass nor a fail, except what is bad by itself
+        if killed or (failed and not nothing):
+            out["verdict"] = "failed"
+        else:
+            out["verdict"] = "cannot be said" if out["too_little"] else "passed"
+    if must_stop(folder):
+        out |= {"verdict": "failed", "stop": must_stop(folder)}
+    if "verdict" in out:
+        out["passed"] = out["verdict"] == "passed"
     return out
 
 
@@ -131,7 +178,10 @@ def main(argv=None) -> None:
     ap.add_argument("--killed-by-fall", action="store_true")
     ap.add_argument("options", nargs="*")
     a = ap.parse_args(argv)
+    stop = must_stop(a.folder)
     if a.what == "run":
+        if stop:
+            raise SystemExit(stop)
         print(json.dumps(six.play(a.folder, a.weights, a.map, a.options)))
     if a.what == "note":
         note(a.folder, int(a.options[0]), a.stepped_in, a.killed_by_fall)
@@ -139,6 +189,8 @@ def main(argv=None) -> None:
         json.dumps(
             verdict(a.folder)
             if a.what == "result"
+            else {"next": None, "stop": stop}
+            if (stop := must_stop(a.folder))
             else {"next": six.coming(six.rows(a.folder))}
         )
     )

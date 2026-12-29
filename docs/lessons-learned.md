@@ -481,3 +481,8 @@ Made-up lands with seven long walls of rock, four minutes each. About 4 of 10 hi
 - One small network with ONE look, taught on 110 walked Luanti worlds, passed its one test (76 % of the closed ways found, 7 % false alarms, 4.5 ms). More lessons did what a second network did before. Rule and numbers: `devtools/nav_data/STUDENT_1.md`.
 - A student cannot copy what it is not shown: turns made from the map were not learned from the camera picture (the PC's walking student was worse than never turning).
 - File names like `practice.py` or `bench.py` exist twice; in the full test run the wrong one is loaded. Give new files a name of their own, or test them in a Python of their own.
+
+## A test must also be able to say "I can't tell" (2026-12-29)
+- Before you trust a comparison, feed it two versions that do nothing. Ours passed them: "no rocks in both" counted as better.
+- Ask for a least amount of evidence, count a tie as a tie, and give three answers: passed, failed, cannot be said.
+- Check a limit on the exact number, not the rounded one: 69.97 % reads 70.0 %. Found in three of our tests; no past result changes that we know of.

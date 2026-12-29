@@ -53,7 +53,7 @@ def main() -> None:
     x, way, shut, rows = we.pictures(walks, worlds, m.wide)
     p, s = we.judge(m, x, way), shut.numpy()
     n, ms = we.numbers(p, s, limit), look_ms(m, x)
-    rules = verdict(n, ms)
+    rules = verdict(we.numbers(p, s, limit, digits=15), ms)
     world = np.array([Path(r["path"]).parent.name for r in rows])
     r = {"all": n, "ms_a_look": round(ms, 1), "limit": round(limit, 4), "rules": rules, "counts": n["not_open"] >= 150,
          "PASS": all(rules.values()) and n["not_open"] >= 150,

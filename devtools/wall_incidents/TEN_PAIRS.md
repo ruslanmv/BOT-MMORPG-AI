@@ -17,7 +17,7 @@ Written 2026-12-28, before any run. A new experiment beside [the six pairs](../o
 | new squares a minute | at least 95 % |
 | times a person had to step in | at least 50 % fewer, or none in both |
 | falls that kill | 0 |
-| better pairs | at least 8 of 10: fewer wall encounters than its partner, or none in both |
+| better pairs | at least 8 of 10: fewer wall encounters than its partner, and at least half its partner's new ground. Equal is a tie, not better |
 
 Also written down: seconds to get off a rock, early ends, lost health, milliseconds a look, share of looks with all three ways closed (0.48 and 0.64 in the six pairs: the sign to watch).
 
@@ -35,3 +35,10 @@ Runs of 90 s would throw a good repair away every second time. 6 minutes are 2 h
 "Again at a place she knew" counts every such rock, also those a few seconds after the last one (`incidents.py` gives these another cause first). It changes no limit.
 **If only "straight ahead" may steer** (the owner's decision, open): on 180 practice lands that brings 55 % fewer recoveries, close to the asked 50 %. Drawn 4,000 times, a repair that works like that passes the three rows above in **70 %** of the cases, not 85 %. The limits stay as the
 owner set them; a near miss is told with its numbers and not turned into a pass.
+
+## Made stricter (2026-12-29, still before any run)
+A review found that two versions that walk nowhere would have passed: no encounters in both counted as "better". Now:
+- **Enough to compare with:** without the eyes at least 40 wall encounters, 240 new squares and 8 known places in all, and a note for every counted run (also "0 times helped"). Otherwise the answer is "cannot be said", neither passed nor failed. "Too few to say" in one row no longer passes.
+- What is bad by itself still fails: a fall that kills, or a missed limit when there was enough to compare.
+- `run` refuses to go on after a noted deadly fall, or after health at the stop limit twice with the eyes.
+- Drawn again 4,000 times from 140 practice lands ("straight ahead only", 6 minutes): passes 66 % instead of 67 %, enough to compare in 99.9 %. The stricter rule hardly costs a good repair anything.

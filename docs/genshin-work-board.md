@@ -11,6 +11,8 @@ The owner asked for this on 2026-12-27, so that no two sessions build the same t
 
 **Sessions:** BOT = orchestrator in the cloud. PC = local session on the owner's Windows PC, the only one that touches the game. Studio = AI Video Studio session in the cloud.
 
+**All sessions together: [PROGRESS.md](PROGRESS.md).**
+
 **Work divided (owner, 2026-12-29):** Studio makes videos only. Every open row below that names Studio belongs to BOT
 from now on; finished rows keep the name of who did them. A new games session makes more playable games and does not
 work on this board. PC trains on the owner's recordings with its graphics card.
