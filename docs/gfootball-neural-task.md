@@ -90,3 +90,22 @@ Chosen by the rule above: **DAgger round 4**.
 
 Final, once: `neural.py final --net stage2-dagger4.pt --sha256 <above>` and v6 with `duel.py --agent agent_v6`, seeds
 7001-7020, easy, medium and hard.
+
+## Final result (2026-12-29, played once): PASS; not better than its teacher
+
+Seeds 7001-7020, the frozen network and v6 on the same matches (fingerprints checked again after the run: unchanged).
+
+| Level | Network (learned) | Teacher v6 (hand-written) |
+|---|---|---|
+| easy | **19 won, 0 drawn, 1 lost** (88 : 6) | 20-0-0 (93 : 3) |
+| medium | **14-3-3, +33** (49 : 16) | 16-3-1, +40 (53 : 13) |
+| hard | **10-6-4, +11** (27 : 16) | 9-7-4, +7 (25 : 18) |
+
+- Pass rule: 19 ≥ 14 wins vs easy ✅, +33 > 0 vs medium ✅ → **PASS**.
+- "Beats its teacher?" needs medium + hard goal difference at least 10 more than v6: **+44 vs +47 → no.** It was a
+  little better on hard (+11 vs +7) and a little worse on medium.
+- Honest summary: a neural network that only copied v6 and then learned from its own mistakes (DAgger) plays about as
+  well as its teacher on new matches. Practice by reward (PPO, two tries) did not make it better; stopped.
+
+Saved matches: `docs/gfootball-neural-results/final-network.jsonl`, `final-v6.jsonl`. Stages 0-3 are backed up
+privately (`devtools/backup_models.py`).
