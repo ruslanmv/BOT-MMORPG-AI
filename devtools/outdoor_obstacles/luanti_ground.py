@@ -5,6 +5,9 @@
 She is put on the ground, looks somewhere, and for the ways 45 degrees left, ahead and 45 degrees right the world says what a walker meets:
 open (nothing for 6 m), wall (higher than one step within 4 m) or edge (down more than 3 m within 4.5 m). Anything else gets no answer:
 water (the round map shows it), a wall a little further away, unloaded land. Written like the walking lessons (tries.jsonl).
+heights.json adds for each picture: is there water on each of the three ways, and the height of the ground (metres against her feet, "wet" is
+water, null is not known) after 1 to 8 m in nine directions (TURNS). The worlds are not the same twice (trees), so pictures and answers belong
+to one visit.
 """
 
 from __future__ import annotations
@@ -73,7 +76,41 @@ function ops.ways(id, o) -- what a body 0.6 m wide meets first
   end
   answer(id, {ways = out})
 end
+function ops.heights(id, o) -- follow the ground: up over what stands there, down to what is below
+  local out = {}
+  for _, q in ipairs(o.at) do
+    local all = {}
+    for _, rel in ipairs(o.turns) do
+      local yaw, row, h = q[4] - math.rad(rel), {}, 0
+      local dead = nil
+      for i = 1, o.steps * 2 do
+        if not dead then
+          local a, b, y = q[1] - math.sin(yaw) * i * 0.5, q[3] + math.cos(yaw) * i * 0.5, q[2] + 1
+          local u = stops(a, y + h, b)
+          if u == nil then dead = "none"
+          elseif u == "wet" then dead = "wet"
+          elseif u == true then
+            while u == true and h < o.far do h = h + 1; u = stops(a, y + h, b) end
+          else
+            while h > -o.far do
+              u = stops(a, y + h - 1, b)
+              if u == nil then dead = "none" break end
+              if u == "wet" then dead = "wet" break end
+              if u == true then break end
+              h = h - 1
+            end
+          end
+        end
+        if i % 2 == 0 then row[#row + 1] = dead or h end
+      end
+      all[#all + 1] = row
+    end
+    out[#out + 1] = all
+  end
+  answer(id, {heights = out})
+end
 """
+TURNS, STEPS, FAR = (-60, -45, -30, -15, 0, 15, 30, 45, 60), 8, 9
 NEAR = {"wall": 4.0, "edge": 4.5}
 RELS = (-45, 0, 45)
 
@@ -105,9 +142,10 @@ def with_ways(g):
     return g
 
 
-def land(g, spots, dice, out: Path, rows: list, most: int) -> None:
+def land(g, spots, dice, out: Path, rows: list, most: int, more: dict) -> None:
     at = [[x + 0.0, y, z + 0.0, float(dice.uniform(0, 2 * math.pi))] for x, y, z, _ in spots for _ in range(6)]  # fmt: skip
     ways = g.cmd("ways", at=at, timeout=60)["ways"]
+    seen = []
     for i in choose(ways, dice, most):
         x, y, z, yaw = at[i]
         if not g.cmd("place", x=x, y=y + 0.51, z=z, yaw=yaw, pitch=float(dice.uniform(0.08, 0.3)))["ok"]:  # fmt: skip
@@ -116,6 +154,11 @@ def land(g, spots, dice, out: Path, rows: list, most: int) -> None:
         name = f"{len(rows):06d}.jpg"
         cv2.imwrite(str(out / name), cv2.resize(g.shot()[..., ::-1], SIZE, interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 90])  # fmt: skip
         rows.append([{"file": name, "label": n, "rel": r, "metres": w[1], "at": [round(x, 1), y, round(z, 1)]} for r, w in zip(RELS, ways[i]) if (n := label(*w))])  # fmt: skip
+        seen.append((name, at[i], [w[0] == "wet" for w in ways[i]]))
+    if seen:
+        got = g.cmd("heights", at=[s[1] for s in seen], turns=list(TURNS), steps=STEPS, far=FAR, timeout=90)["heights"]  # fmt: skip
+        for (name, _, wet), h in zip(seen, got):
+            more[name] = {"wet": wet, "heights": [[None if v == "none" else v for v in way] for way in h]}  # fmt: skip
 
 
 def main() -> None:
@@ -134,7 +177,7 @@ def main() -> None:
         if (out / "done.json").exists():
             continue
         out.mkdir(parents=True)  # half finished: look why, then remove it
-        t, dice, rows = time.time(), np.random.default_rng(seed), []
+        t, dice, rows, more = time.time(), np.random.default_rng(seed), [], {}
         with tempfile.TemporaryDirectory(prefix="ground-") as tmp:
             with with_ways(World(tmp, seed, display=a.display, port=30000 + int(a.display[1:]))) as g:  # fmt: skip
                 g.cmd("hold", item="")
@@ -150,10 +193,11 @@ def main() -> None:
                     x, y, z, _ = spots[0]
                     g.cmd("place", x=x, y=y + 0.51, z=z, yaw=0.0, pitch=0.2)
                     time.sleep(2.5)  # the land there appears
-                    land(g, spots, dice, out, rows, a.pictures)
+                    land(g, spots, dice, out, rows, a.pictures, more)
                     left -= 1
         flat = [r for row in rows for r in row]
         (out / "tries.jsonl").write_text("".join(json.dumps(r) + "\n" for r in flat))
+        (out / "heights.json").write_text(json.dumps(more))
         n = {k: sum(r["label"] == k for r in flat) for k in ("open", "wall", "edge")}
         (out / "done.json").write_text(json.dumps(n))
         print(json.dumps({"world": seed, "pictures": len(rows), **n, "seconds": round(time.time() - t)}), flush=True)  # fmt: skip

@@ -54,7 +54,7 @@ New seeds, never used before:
 
 | Use | World seeds |
 |---|---|
-| Training pictures and lessons | 21001-21199 |
+| Training pictures and lessons | 21001-21199, since 2026-12-29 also 21200-21299 |
 | Checking what was learned | 22001-22020 |
 | Practice for the whole player (tuning allowed) | 23001-23040 |
 | **Final test (run once)** | the first 20 valid worlds from 27001 upwards |

@@ -27,3 +27,15 @@ It is a feasibility test with few pictures, not a final. Code: `devtools/outdoor
 - **What we learn:** the shared eyes must learn from many different things first. Eyes that only ever saw "wall or not" have thrown away part
   of what an edge expert needs. Next test, with its own rule first: eyes taught several skills together, then a new skill added while frozen.
 - **Limits:** one game, two related skills, few pictures. Nothing here shows that it works in Genshin Impact.
+
+## Second test: eyes that learn the terrain (rule written 2026-12-29, before any picture for it was used)
+The edge eyes missed their check with 69.8 % of the edges, and frozen wall eyes were too narrow for a new expert. Same cure for both? The world
+knows more than "wall, edge or open": the height of the ground after 1 to 8 m in nine directions (`luanti_ground.py`, heights.json).
+Both kinds of eyes get the same pictures, steps and walls-and-edges experts. **Plain** eyes learn only these. **Terrain** eyes also answer, for each
+of the 72 places: 1 m up or more, 2 m up or more, 2 m down or more, 4 m down or more.
+Training worlds 21201-21224, limits from 21225-21228, tested on 21229-21236, three seeds (`terrain_test.py`).
+- **Terrain helps** when the mean edge AUC is at least 0.01 higher than plain, higher in all three seeds, and walls at most 0.01 lower.
+- **Adding later works** when a water expert, a skill neither kind ever learned, on frozen terrain eyes is at most 0.02 below a water network
+  that trained its own eyes. Reported next to it: the same on frozen plain eyes.
+- Only if terrain helps, the final eyes are trained this way and checked once on worlds 22021-22040 with the old rule: 70 % of the closed ways,
+  70 % of the edges, at most 10 % false alarms. **Not helped:** no more of this; the next try is eyes that already learned from other games.
