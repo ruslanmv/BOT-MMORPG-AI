@@ -33,7 +33,7 @@ python docs/physics/log.py check
 ```
 Fill in the file and put it into your own pull request. Core AI rebuilds `HISTORY.md`, so two sessions never change the same file.
 
-- **Keep it short:** one line for the table (at most 110 characters), a few lines in the file. No long logs.
+- **Keep it short:** one line for the table (at most 110 characters), a few lines in the file. No raw rows, logs or pictures: at most 2 KB for each result (a test checks it).
 - Add **failures too**, with the same care.
 - Say how strong the evidence is: calculated; made-up world; practice; final test; real game, offline; real game, live.
 - Say honestly if the rule was written **before** the run.
