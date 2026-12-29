@@ -87,3 +87,19 @@ Ceilings on 20 trial worlds with perfect answers instead of a network: keys 18, 
 Exam: 300, 1,000 and 3,000 lessons, three trainings each, 40 worlds (9000-9039) never used before, played once.
 **It helps if** `full` arrives in at least 20 of 100 more runs than `keys` with 1,000 lessons, in at least 95 % of 2,000 draws of the worlds more than
 zero, and is not worse with 3,000. Expected: yes with 1,000 and 3,000; no with 300, because the eyes then find only a quarter; `physics` alone loses.
+
+### Result (2026-12-29, run once): it helps, just over the line
+120 runs for each player and size ([rows](open-world-results/physics-small.jsonl), `physics_verdict.py`). Arrived:
+
+| Lessons | keys | physics | full | full more than keys, of 100 |
+|---|---|---|---|---|
+| 300 | 17 | 17 | **38** | 17.5 |
+| 1,000 | 19 | 28 | **43** | **20.0** (limit 20; above zero in 99.9 %) |
+| 3,000 | 8 | 30 | **44** | 30.0 |
+
+- About twice as many arrivals from the same pictures, and more already with 300 lessons. My expectation "not with 300" was wrong.
+- **`full` still falls in 63 % of its runs** (keys 36 %, which instead gets stuck: about half are "too late"). It walks further, and meets more holes.
+- With perfect answers `full` arrived in 20 of 20 trial worlds. So what is missing is the seeing, not the rules. More lessons (1,000 to 3,000) hardly helped
+  these tiny eyes on 40 x 20 points.
+- What it does not show: which part gives most (memory, checker or metres), whether a larger copying network with memory would do better, or
+  anything about a real game. The copier learns from a teacher who sees more than the picture shows.
