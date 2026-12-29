@@ -32,6 +32,11 @@ def main(argv=None) -> int:
     )
     ap.add_argument("--fighter-level", type=int)
     ap.add_argument(
+        "--play-mode",
+        default="exploration",
+        choices=["exploration", "farming", "berserker", "levelup"],
+    )
+    ap.add_argument(
         "--known-start",
         action="store_true",
         help="after the restore, teleport to a known (seen) waypoint before the run",
@@ -132,7 +137,7 @@ def main(argv=None) -> int:
         if not r0.get("walking", True):
             return 1
     t0 = time.time()
-    job = m.t_game_explore({"seconds": a.seconds, "mode": "walk", "play_mode": "exploration", "healer_slot": 4, "teleport": not a.roam,
+    job = m.t_game_explore({"seconds": a.seconds, "mode": "walk", "play_mode": a.play_mode, "healer_slot": 4, "teleport": not a.roam,
                             "quiet_places": not a.roam, "items": True, "pictures": True, "watch_foes": True, "meetings": True, "fight": True,
                             **({"stand_slot": a.stand_slot, "fighter_level": a.fighter_level} if a.stand_slot else {})})["job"]  # fmt: skip
     say(job=job)
