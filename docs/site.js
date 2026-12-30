@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   if (!/^(www\.)?ruslanmv\.com$/.test(location.hostname)) return;
-  var ID = "G-88BDP322XW", KEY = "botmmo-count-visits", YEAR = 365 * 24 * 3600 * 1000, started = false;
+  var ID = "G-88BDP322XW", KEY = "rmv-analytics", YEAR = 365 * 24 * 3600 * 1000, started = false;
 
   /* The answer: "yes", "no" or "" (not asked yet, or a year ago). */
   function answer() {
