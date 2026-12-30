@@ -8,7 +8,11 @@
 <meta property="og:title" content="BOT-MMORPG-AI Game Library">
 <meta property="og:description" content="Free games. Ready AI. Get the game from its maker, the AI from us.">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://ruslanmv.github.io/BOT-MMORPG-AI/games.html">
+<link rel="canonical" href="https://ruslanmv.com/BOT-MMORPG-AI/games.html">
+<meta property="og:url" content="https://ruslanmv.com/BOT-MMORPG-AI/games.html">
+<meta property="og:image" content="https://ruslanmv.com/BOT-MMORPG-AI/images/brand/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<script defer src="site.js"></script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>">
 <link rel="stylesheet" href="games/cinema.css">
 <style>
@@ -26,6 +30,25 @@ img{max-width:100%;height:auto}
 .pg.on{border-color:var(--cyan);color:#06121a;background:var(--cyan)}
 .pg:disabled{opacity:.4;cursor:default}
 .pg:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+/* How to videos: a filter inside the library (games/howto.js) */
+#library.howto-on :is(#readyShelf,#readyShelfPager,#empty){display:none}
+.howto-head{display:flex;align-items:baseline;gap:14px;margin-bottom:14px}
+.howto-list{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(240px,calc((100% - 54px)/4));gap:18px;overflow:auto;padding:4px;scroll-snap-type:x mandatory}
+.howto-card{display:block;padding:0;border:0;background:none;text-align:left;scroll-snap-align:start;font:inherit;color:var(--text)}
+.howto-pic{display:block;position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:var(--bg-card)}
+.howto-pic img{width:100%;height:100%;object-fit:cover;display:block}
+.howto-pic span{position:absolute;left:8px;bottom:8px;background:#0A0E17e8;color:#fff;border-radius:5px;font:650 12px/1.5 system-ui;padding:3px 8px}
+.howto-pic i{position:absolute;inset:0;margin:auto;width:54px;height:54px;border-radius:50%;background:#0A0E17cc;color:#fff;display:grid;place-items:center;font:20px system-ui;padding-left:4px}
+.howto-card:hover .howto-pic,.howto-card:focus-visible .howto-pic{box-shadow:0 0 0 2px var(--cyan)}
+.howto-card strong{display:block;margin:11px 0 4px;font-size:17px;color:var(--text-bright)}
+.howto-card small{font-size:14px}
+.howto-dialog{border:1px solid var(--border);border-radius:14px;background:var(--bg-card);color:var(--text);padding:12px;width:min(94vw,1100px)}
+.howto-dialog.phone{width:min(94vw,48vh)}
+.howto-dialog::backdrop{background:#000c}
+.howto-dialog video{width:100%;aspect-ratio:16/9;border-radius:8px;background:#000;display:block}
+.howto-dialog.phone video{aspect-ratio:9/16}
+.howto-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+.howto-close{min-width:44px;min-height:44px}
 .pg-gap{align-self:center;color:var(--text-dim,#9aa4b8);padding:0 4px}
 </style>
 <script>if (location.search.includes("watch=") || location.hash.startsWith("#game=")) document.documentElement.classList.add("watch")</script>
@@ -46,12 +69,12 @@ img{max-width:100%;height:auto}
       <button type="button" class="next-slide" aria-label="Next featured game">›</button>
     </div>
   </div>
-  <a class="feature-link" href="games.html?watch=flare-screens">
-    <img src="images/gallery/flare-screens-1.jpg" width="1280" height="720" alt="" fetchpriority="high">
+  <a class="feature-link" href="games.html?watch=starcraft2-bot">
+    <img src="images/catalog/starcraft2-bot.jpg" width="1280" height="720" alt="" fetchpriority="high">
     <div class="feature-copy">
-      <small>Gameplay</small>
-      <strong>Flare</strong>
-      <p>Watch the AI recognize different screens in this action RPG.</p>
+      <small>Tutorial</small>
+      <strong>StarCraft II</strong>
+      <p>A Protoss bot that defends, builds a fleet of void rays and wipes out Blizzard&#39;s built-in AI.</p>
       <span class="btn btn-primary">▶  Watch gameplay</span>
     </div>
   </a>
@@ -60,7 +83,8 @@ img{max-width:100%;height:auto}
 <section id="library"><div class="tools"><h1>Game library</h1>
 <input type="search" id="search" placeholder="Search games" aria-label="Search games">
 <select id="genre" aria-label="Genre"><option value="all">All genres</option></select></div>
-<div class="chips"><button class="chip" data-f="all" aria-pressed="true">All games</button><button class="chip" data-f="tutorial" aria-pressed="false">Tutorials</button><button class="chip" data-f="play" aria-pressed="false">AI plays</button><a href="#soon">Coming soon ↗</a></div>
+<div class="chips"><button class="chip" data-f="all" aria-pressed="true">All games</button><button class="chip" data-f="tutorial" aria-pressed="false">Tutorials</button><button class="chip" data-f="howto" aria-pressed="false" hidden>How to</button><button class="chip" data-f="play" aria-pressed="false">AI plays</button><a href="#soon">Coming soon ↗</a></div>
+<div id="howto" role="region" aria-label="How to videos" hidden></div>
 <p id="empty" role="status" hidden>No matches. Try another title or genre.</p>
 <div class="shelf" id="readyShelf">
       <article class="game" data-genre="driving" data-store="supertuxkart">
@@ -94,7 +118,7 @@ img{max-width:100%;height:auto}
           <div class="acts"><a href="https://www.openttd.org/" rel="noopener">Get the game</a><a href="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/showcase/autoteach-openttd-climate.mp4" rel="noopener">▶ Watch</a><a class="ai" href="https://huggingface.co/ruslanmv/autoteach-openttd-climate" rel="noopener">Get the AI</a></div></div>
       </article>
       <article class="game" data-store="xonotic-arena" data-genre="shooter">
-        <div class="cover"><img src="images/catalog/xonotic.jpg" alt="Xonotic screenshot" loading="lazy" width="640" height="360"><span class="badge ready">✅ Recommended</span></div>
+        <div class="cover"><img src="images/catalog/640/xonotic-player.webp" alt="Xonotic screenshot" loading="lazy" width="640" height="360"><span class="badge ready">✅ Recommended</span></div>
         <div class="body"><h4><a href="#game=xonotic-arena">Xonotic</a></h4><div class="meta">3D arena shooter · GPL</div><p>Says which of 5 arenas the match is in.</p><div class="score">🏆 316/494 right in 5 new matches (64%)</div>
           <div class="acts"><a href="https://xonotic.org/" rel="noopener">Get the game</a><a href="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-xonotic-arena.mp4" rel="noopener">▶ Watch</a><a class="ai" href="https://huggingface.co/ruslanmv/autoteach-xonotic-arena" rel="noopener">Get the AI</a></div></div>
       </article>
@@ -224,6 +248,16 @@ img{max-width:100%;height:auto}
         <div class="body"><h4><a href="#game=battlesnake-bot">Battlesnake</a></h4><div class="meta">Snake arena · 🧪 test world · 🤖 bot</div><p>A bot snake that always keeps room to move and never risks a head-on crash with a bigger snake.</p><div class="score">🏆 194 / 200 new games won (vs the 'safe' snake)</div>
           <div class="acts"><a href="https://play.battlesnake.com/" rel="noopener">Get the game</a><a href="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-battlesnake-bot.mp4" rel="noopener">▶ Watch it play</a><a class="ai" href="https://huggingface.co/ruslanmv/autoteach-battlesnake-bot" rel="noopener">Get the AI</a></div></div>
       </article>
+      <article class="game" data-store="gfootball-neural" data-genre="sports">
+        <div class="cover"><img src="images/catalog/640/gfootball.jpg" srcset="images/catalog/640/gfootball.webp 640w, images/catalog/gfootball.jpg 1280w" sizes="(max-width: 700px) 100vw, 360px" alt="Google Research Football: a 3D football match" loading="lazy" width="640" height="360"><span class="badge run">🎮 Runnable</span></div>
+        <div class="body"><h4><a href="#game=gfootball-neural">Google Research Football</a></h4><div class="meta">3D football · Apache-2.0 · ✅ Recommended · 🧠 neural network</div><p>A trained neural network plays a whole match by itself. It learned from our bot and from its own mistakes.</p><div class="score">🏆 19 / 20 new matches won vs easy; +33 goals vs medium</div>
+          <div class="acts"><a href="https://github.com/google-research/football" rel="noopener">Get the game</a><a href="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/autoteach-gfootball-neural/tutorial-16x9.mp4" rel="noopener">🎓 Video · 2:39</a><a href="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-gfootball-neural.mp4" rel="noopener">▶ Watch it play</a><a class="ai" href="https://huggingface.co/ruslanmv/autoteach-gfootball-neural" rel="noopener">Get the AI</a></div></div>
+      </article>
+      <article class="game" data-store="gfootball-bot" data-genre="sports">
+        <div class="cover"><img src="images/catalog/640/gfootball.jpg" srcset="images/catalog/640/gfootball.webp 640w, images/catalog/gfootball.jpg 1280w" sizes="(max-width: 700px) 100vw, 360px" alt="Google Research Football: a 3D football match" loading="lazy" width="640" height="360"><span class="badge run">🎮 Runnable</span></div>
+        <div class="body"><h4><a href="#game=gfootball-bot">Google Research Football</a></h4><div class="meta">3D football · Apache-2.0 · ✅ Recommended · 🤖 bot</div><p>Plays a whole football match by itself: runs at goal, passes when blocked, shoots.</p><div class="score">🏆 20 / 20 new matches won vs easy; +27 goals vs medium</div>
+          <div class="acts"><a href="https://github.com/google-research/football" rel="noopener">Get the game</a><a href="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/autoteach-gfootball-bot/tutorial-16x9.mp4" rel="noopener">🎓 Video · 2:14</a><a href="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/autoteach-gfootball-bot.mp4" rel="noopener">▶ Watch it play</a><a class="ai" href="https://huggingface.co/ruslanmv/autoteach-gfootball-bot" rel="noopener">Get the AI</a></div></div>
+      </article>
       <article class="game" data-store="0ad-bot" data-genre="strategy">
         <div class="cover"><img src="images/catalog/640/0ad-bot.jpg" srcset="images/catalog/640/0ad-bot.webp 640w, images/catalog/0ad-bot.jpg 1280w" sizes="(max-width: 700px) 100vw, 360px" alt="0 A.D.: our Spartan soldiers fighting cavalry on a hillside" loading="lazy" width="640" height="360"><span class="badge run">🎮 Runnable</span></div>
         <div class="body"><h4><a href="#game=0ad-bot">0 A.D.</a></h4><div class="meta">Historical strategy · GPL / CC-BY-SA · ✅ Recommended · 🤖 bot</div><p>An army rule for the free historical RTS: hit the weakest enemy nearby, pull hurt soldiers back.</p><div class="score">🏆 Passed narrowly (2 of 10 fights won, better than both simpler rules)</div>
@@ -258,6 +292,11 @@ img{max-width:100%;height:auto}
         <div class="cover"><img src="images/catalog/640/luanti-shooter.jpg" srcset="images/catalog/640/luanti-shooter.webp 640w, images/catalog/luanti-shooter.jpg 1280w" sizes="(max-width: 700px) 100vw, 360px" alt="Block Assault on Luanti: our AI aims at a soldier; friends and enemies differ only by their sleeves" loading="lazy" width="640" height="360"><span class="badge test">🧪 Experiment · not passed</span></div>
         <div class="body"><h4><a href="#game=luanti-shooter">Block Assault</a></h4><div class="meta">Team shooter on Luanti · LGPL · 🧪 honest test</div><p>Can a small AI tell friend from enemy by the sleeves alone? An honest test, with no AI to download.</p><div class="score">Not passed: an enemy down in 11 / 20 new games (14 needed), and no friend was ever hit</div>
           <div class="acts"><a href="https://content.luanti.org/packages/KareaGhandTrail/block_assault/" rel="noopener">Get the game</a><a href="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/autoteach-luanti-shooter/tutorial-16x9.mp4" rel="noopener">🎓 Video · 2:40</a></div></div>
+      </article>
+      <article class="game" data-store="luanti-wood" data-genre="survival">
+        <div class="cover"><img src="images/catalog/640/luanti-wood.jpg" srcset="images/catalog/640/luanti-wood.webp 640w, images/catalog/luanti-wood.jpg 1280w" sizes="(max-width: 700px) 100vw, 360px" alt="Luanti: a tree on a green hill, seen by the AI" loading="lazy" width="640" height="360"><span class="badge test">🧪 Experiment · passed</span></div>
+        <div class="body"><h4><a href="#game=luanti-wood">Tree chopper</a></h4><div class="meta">Block world on Luanti · LGPL · 🧪 honest test</div><p>The AI looks for a tree in a block world it never saw, walks to it and chops wood.</p><div class="score">Passed: 18 / 20 new worlds (15 needed); walk and punch got 1</div>
+          <div class="acts"><a href="https://www.luanti.org/" rel="noopener">Get the game</a><a href="https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/autoteach-luanti-wood/tutorial-16x9.mp4" rel="noopener">🎓 Video · 2:23</a></div></div>
       </article>
       <article class="game" data-store="luanti-maze" data-genre="survival">
         <div class="cover"><img src="images/catalog/640/luanti-maze.jpg" srcset="images/catalog/640/luanti-maze.webp 640w, images/catalog/luanti-maze.jpg 1280w" sizes="(max-width: 700px) 100vw, 360px" alt="Luanti maze: the AI looks down a corridor, next to the map it drew itself" loading="lazy" width="640" height="360"><span class="badge test">🧪 Experiment · passed</span></div>
@@ -383,10 +422,11 @@ img{max-width:100%;height:auto}
       </aside>
     </div>
   </noscript></div></main>
-<footer><a href="https://ruslanmv.com/ai-gaming/">AI Gaming Lab</a> · <a href="benchmarks.html">Benchmarks</a> · <a href="premium.html">Premium</a> · <a href="games.html#how">How to play</a><p>Games belong to their creators and are never bundled.</p></footer>
+<footer><a href="https://ruslanmv.com/ai-gaming/">AI Gaming Lab</a> · <a href="benchmarks.html">Benchmarks</a> · <a href="premium.html">Premium</a> · <a href="games.html#how">How to play</a> · <a href="privacy.html">Privacy</a><p>Games belong to their creators and are never bundled.</p></footer>
 <script src="games/gallery.js" defer></script>
 <script src="games/store.js" defer></script>
 <script src="games/pager.js" defer></script>
+<script src="games/howto.js" defer></script>
 <script>
 document.querySelectorAll('.chip').forEach(button => button.onclick = () => {
   const f = button.dataset.f;

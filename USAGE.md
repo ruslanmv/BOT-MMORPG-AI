@@ -2,387 +2,192 @@
 
 **Welcome, Gamer!** 👋
 
-This guide will help you set up your AI bot step-by-step, even if you've never coded before. We'll use simple language and lots of screenshots. Let's get your bot farming for you!
+This guide shows you, step by step, how to get your own gaming AI. You don't need to code. You install an app, watch an AI play, and then teach your own.
+
+| | Part | Time |
+|---|---|---|
+| 1 | [Install the app](#-part-1-install-the-app) | a few minutes |
+| 2 | [Watch an AI play](#-part-2-watch-an-ai-play) | 10 minutes |
+| 3 | [Get your game ready](#-part-3-get-your-game-ready) | 5 minutes |
+| 4 | [Teach your AI](#-part-4-teach-your-ai) | 10 minutes |
+| 5 | [Train it and check it](#-part-5-train-it-and-check-it) | depends on your PC |
+| 6 | [Let it play](#-part-6-let-it-play) | as long as you like |
+| 7 | [The classic way](#-part-7-the-classic-way) | if you want every setting |
+| 8 | [Tips](#-part-8-tips) | |
+
+🎬 **Rather watch?** Short videos are in our [Game Library](https://ruslanmv.com/BOT-MMORPG-AI/games.html).
 
 ---
 
 ## 📋 What You'll Need (Checklist)
 
-Before we start, make sure you have:
-
 - [ ] A Windows PC (Windows 10 or 11)
-- [ ] Your game installed (Genshin Impact recommended)
-- [ ] At least 5GB of free disk space
-- [ ] About 1 hour of free time for setup
-- [ ] Your game controller (optional, but helpful)
-- [ ] A cup of coffee ☕ (optional, but recommended!)
+- [ ] A game. No game yet? [SuperTuxKart](https://supertuxkart.net/) and [FlightGear](https://www.flightgear.org/) are free.
+- [ ] At least 5 GB of free disk space
+- [ ] An NVIDIA graphics card makes training much faster, but you can start without one
+
+You do **not** need to install Python. The app brings its own.
 
 ---
 
-## 🚀 Part 1: Installing Python (The Brain)
+## 🚀 Part 1: Install The App
 
-Python is the programming language that powers the AI. Don't worry - you won't need to learn it!
+1. Open the [Releases](https://github.com/ruslanmv/BOT-MMORPG-AI/releases) page.
+2. Under the newest version, download the file that ends with **`setup.exe`**.
+3. Double-click it and follow the steps.
+4. Start **BOT-MMORPG-AI**.
 
-### Step 1: Download Python
+**Windows shows a warning?** Our app has no paid signature yet, so Windows doesn't know it. Check that you downloaded it from the page above. Then click **More info** → **Run anyway**.
 
-1. Go to: [https://www.python.org/downloads/](https://www.python.org/downloads/)
-2. Click the big yellow "Download Python 3.11" button
-3. Save the file to your Downloads folder
+![The app's start page](docs/images/launcher/dashboard.png)
 
-### Step 2: Install Python
-
-1. Double-click the downloaded file
-2. **IMPORTANT**: Check the box that says "Add Python to PATH" ✅
-3. Click "Install Now"
-4. Wait for it to finish (2-3 minutes)
-5. Click "Close"
-
-### Step 3: Verify It Worked
-
-1. Press `Windows Key + R`
-2. Type `cmd` and press Enter
-3. In the black window, type: `python --version`
-4. You should see something like: `Python 3.11.x`
-
-✅ **Success!** Python is installed!
+✅ **Success!** The app is running.
 
 ---
 
-## 📥 Part 2: Getting The Bot Files
+## 🍿 Part 2: Watch An AI Play
 
-Now we'll download the bot software to your computer.
+See what an AI can do before you make your own. We take **FlightGear**, a free flying game.
 
-### Step 1: Install Git (Download Manager)
+1. Install [FlightGear](https://www.flightgear.org/download/) (it's a big download).
+2. In our app, open **ModelHub** → **Download models** → **🎮 Runnable**.
+3. Find **FlightGear** and click **Download**.
+4. Click **▶ Play**. The game opens and the AI keeps the wings level, even in the wind.
+5. Click **■ Stop** any time.
 
-1. Go to: [https://git-scm.com/download/win](https://git-scm.com/download/win)
-2. Download will start automatically
-3. Run the installer
-4. Click "Next" through all options (defaults are fine)
-5. Click "Finish"
+![Download models: the Runnable AIs can really play](docs/images/model-store/store-runnable.png)
 
-### Step 2: Download The Bot
+This AI does one job: it keeps the wings level. It can't take off or land.
 
-1. Press `Windows Key + R`
-2. Type `cmd` and press Enter
-3. Copy and paste this command (right-click to paste in cmd):
-
-```bash
-cd Desktop
-```
-
-Press Enter. This moves to your Desktop.
-
-4. Now paste this command:
-
-```bash
-git clone https://github.com/ruslanmv/BOT-MMORPG-AI.git
-```
-
-Press Enter and wait. You'll see text scrolling - that's normal!
-
-5. When it's done, you'll have a new folder on your Desktop called "BOT-MMORPG-AI"
-
-✅ **Success!** You've downloaded the bot!
+✅ **Success!** You've seen a real AI play.
 
 ---
 
-## 🔧 Part 3: Installing The Bot
+## 🎮 Part 3: Get Your Game Ready
 
-Now we'll install all the AI components.
+Your AI learns best when the game always looks the same.
 
-> **Easiest option:** Download the `.exe` installer from the [Releases](https://github.com/ruslanmv/BOT-MMORPG-AI/releases) page. No command line needed!
->
-> **For the desktop UI (Tauri):** You also need [Rust](https://rustup.rs/). This is NOT required for the training pipeline (data collection, training, testing).
+1. **Open your game** and log in.
+2. **Choose one thing to teach:** one lap, one path or one farming spot. Start small!
+3. **Always start at the same place.**
+4. **Keep the same graphics settings and window size** when you teach and when the AI plays.
 
-### Step 1: Open Command Prompt in Bot Folder
-
-1. Open the "BOT-MMORPG-AI" folder on your Desktop
-2. Hold `Shift` and right-click in the empty space
-3. Click "Open PowerShell window here" or "Open command window here"
-
-### Step 2: Install UV Package Manager
-
-Paste this command:
-
-```bash
-curl -LsSf https://astral.sh/uv/install.sh | sh
-```
-
-If that doesn't work (on Windows), use this instead:
-
-```bash
-powershell -c "irm https://astral.sh/uv/install.ps1 | iex"
-```
-
-Wait for it to finish (1-2 minutes).
-
-### Step 3: Install The Bot
-
-Paste this command:
-
-```bash
-make install
-```
-
-**Don't have `make`?** No problem! Use this instead:
-
-```bash
-pip install -e .
-```
-
-This will take 5-10 minutes. You'll see lots of text - that's normal! The AI is installing all its components.
-
-☕ **Pro Tip**: This is a good time for that coffee!
-
-✅ **Success!** The bot is installed!
-
----
-
-## 🎮 Part 4: Setting Up Your Game
-
-Let's prepare your game for the bot to learn.
-
-### Step 1: Game Settings
-
-1. **Open your game** (Genshin Impact)
-2. **Set resolution**:
-   - Press `ESC` → Settings → Graphics
-   - Set to `1920 x 1080` (fullscreen)
-   - Apply and restart if needed
-
-### Step 2: Position Your Character
+**Example with Genshin Impact:** start at the bridge of Mondstadt and look towards Thousand Winds Temple.
 
 ![Starting Position](./assets/images/posts/README/step-0.png)
 
-1. **Teleport to Mondstadt**
-2. **Go to the bridge** (see screenshot above)
-3. **Face towards Thousand Wind Temple**
-
-### Step 3: Set The Time
+Set the time in the game to **12:00**, so the light is always the same.
 
 ![Time Setting](./assets/images/posts/README/step-2.png)
 
-1. Open your menu
-2. Set in-game time to **12:00** (noon)
-3. This keeps lighting consistent for the AI
+> ⚠️ **Many online games forbid bots and can ban your account.** Genshin Impact is one of them. Read the rules of your game first. You use the app on your own PC and at your own responsibility.
 
-### Step 4: Controller Check (Optional)
-
-![Controller](./assets/images/posts/README/step-1.png)
-
-If using a controller:
-1. **Plug it in before starting**
-2. **Verify it works** in game settings
-3. **Set it to controller mode** in game
-
-✅ **Success!** Your game is ready!
+✅ **Success!** Your game is ready.
 
 ---
 
-## 🎓 Part 5: Teaching The AI (Data Collection)
+## 🎓 Part 4: Teach Your AI
 
-Now the fun part - teaching the AI how YOU play!
+Now you play and the AI watches.
 
-### Step 1: Start Recording
+1. On the **Dashboard**, choose your game.
+2. Open **Premium · AutoTeach**. ("Premium" is only its name. It's free.)
+3. Click **Get started** → **To play the game**.
 
-In your command prompt (in the BOT-MMORPG-AI folder), type:
+![What should your AI learn?](docs/images/teach-goal-question.png)
 
-```bash
-make collect-data
-```
+4. **How long:** 5 minutes is a good start. **Keys:** leave "All my keys + mouse".
+5. Click **Start (5 second countdown)**, then click your game. A sound tells you when it begins.
+6. Play! Do the same thing again and again.
 
-Or if that doesn't work:
+**Good to teach:** the same route a few times, the same enemies, the same lap.
 
-```bash
-python versions/0.01/1-collect_data.py
-```
+**Better not:** menus, cutscenes, or standing around.
 
-### Step 2: Play Normally
+The app looks only at your game window. It doesn't save what you type in the chat, and your recording stays on your PC.
 
-1. **You'll see a countdown**: 4... 3... 2... 1...
-2. **Switch to your game window**
-3. **Play normally for 10-15 minutes**:
-   - Walk around your farming route
-   - Fight some enemies
-   - Collect items
-   - Jump, run, use skills
+💡 **Tip:** record a few times. Your AI learns from all your recordings of this game.
 
-**The bot is watching and learning from you!** 👀
-
-### Step 3: Recording Controls
-
-While recording:
-- Press `T` to **pause/resume** (if you need a break)
-- Press `Q` to **stop and save** (when done)
-
-### Step 4: What To Record
-
-**Good recordings include:**
-- Walking your farming route 2-3 times
-- Fighting the same enemies repeatedly
-- Collecting items
-- Normal gameplay patterns
-
-**Avoid:**
-- Opening menus
-- Checking inventory
-- Cutscenes
-- AFK time
-
-### Step 5: Check Your Data
-
-After recording, you should see files like:
-- `preprocessed_training_data-1.npy`
-- `preprocessed_training_data-2.npy`
-- etc.
-
-**More files = Better training!** Aim for at least 5-10 files (about 15 minutes of gameplay).
-
-💡 **Pro Tip**: You can run this multiple times to collect more data!
-
-✅ **Success!** You've taught the AI!
+✅ **Success!** Your AI has something to learn from.
 
 ---
 
-## 🧠 Part 6: Training The AI (The Magic Happens)
+## 🧠 Part 5: Train It And Check It
 
-Now we'll train the AI on your gameplay.
+1. Click **Show the training plan**.
+2. Choose **Quick**, **Normal** or **Long (best)**. Take Quick the first time.
+3. Click **Approve and train**. The app shows how much time is left. You can close your game: that makes it faster.
 
-### Step 1: Start Training
+Then the app tests your AI on parts of your play it has never seen:
 
-In your command prompt, type:
+| The app says | What it means |
+|---|---|
+| ✓ **Your AI plays like you** | Good! Go to Part 6. |
+| **Not yet** | It needs more practice. Record 10 minutes more of the same thing and train again. |
 
-```bash
-make train-model
-```
+"Not yet" is normal the first time. The points say how well your AI copies you. They don't say that it wins the game.
 
-Or:
+⚡ **NVIDIA card?** Open **Settings** → **System Tools** → **Install GPU PyTorch**. Training gets much faster.
 
-```bash
-python versions/0.01/2-train_model.py
-```
-
-### Step 2: Wait For Training
-
-You'll see text scrolling with numbers and progress. This is NORMAL!
-
-**Training Time:**
-- With NVIDIA GPU: 30-60 minutes ⚡
-- Without GPU: 2-4 hours 🐌
-
-**What's happening:**
-- The AI is studying your gameplay
-- It's learning which buttons to press
-- It's building a "brain" (neural network)
-
-### Step 3: You'll Know It's Done When...
-
-You see messages like:
-- `SAVING MODEL!`
-- Training completes without errors
-- You're back at the command prompt
-
-**Don't close the window!** Let it finish completely.
-
-✅ **Success!** Your AI is trained!
+✅ **Success!** Your AI is trained.
 
 ---
 
-## 🚀 Part 7: Running The Bot (Time To Farm!)
+## 🤖 Part 6: Let It Play
 
-The moment you've been waiting for - let's run your bot!
+1. Open your game and go to **the same starting place**.
+2. In our app, look at step **4 ▶ Play**. Check that the name of your game window is right.
+3. Try **👀 Practice** first: the app shows what the AI would press, but presses nothing.
+4. Read the sentence about online games and tick the box.
+5. Click **▶ Play my game** and go to your game.
 
-### Step 1: Position Your Character
+![Step 4: Practice or Play my game](docs/images/teach-to-play.png)
 
-1. **Open your game**
-2. **Go to the bridge of Mondstadt** (same starting position)
-3. **Set time to 12:00**
-4. **Make sure controller is connected** (if you used one)
+**You are always the boss:**
 
-### Step 2: Start The Bot
+- **Touch your keys or mouse:** the AI lets go at once. It goes on two seconds after you stop.
+- **Click another window:** the AI waits.
+- **■ Stop** ends it. The app also shows a stop key, for example **F9**.
 
-In command prompt:
+![Your AI is playing](docs/images/teach-playing.png)
 
-```bash
-make test-model
-```
+**It doesn't work well yet?**
 
-Or:
+| Problem | Try this |
+|---|---|
+| It stands still | Start at the same place and with the same graphics settings as in your recording |
+| It gets stuck | Tick **🧗 Get unstuck**, and record how you walk around obstacles |
+| It does strange things | Record more play of the same thing and train again |
 
-```bash
-python versions/0.01/3-test_model.py
-```
-
-### Step 3: Watch The Magic
-
-1. **You'll see a countdown**: 4... 3... 2... 1...
-2. **Switch to your game window**
-3. **Take your hands OFF the controls!** 🙌
-4. **Watch the AI play!**
-
-![Bot Playing](./assets/images/posts/README/bot.gif)
-
-### Step 4: Bot Controls
-
-While the bot is running:
-- Press `T` to **pause/resume** the AI
-- Press `ESC` to **stop** the bot completely
-
-### Step 5: Troubleshooting
-
-**Bot is stuck?**
-- It will auto-escape after a few seconds
-- Or press `T` to pause, reposition manually, press `T` again
-
-**Bot not moving?**
-- Make sure you're at the starting position
-- Make sure time is set to 12:00
-- Try recording more training data
-
-**Bot doing weird things?**
-- Normal at first! It learns from mistakes
-- Record more training data
-- Try training again
-
-✅ **Success!** Your bot is farming for you!
+✅ **Success!** Your own AI is playing.
 
 ---
 
-## 🎯 Part 8: Advanced Tips
+## 🔧 Part 7: The Classic Way
 
-### Making Your Bot Better
+The app has a second way, with every setting in your hands. You choose the type of AI, and you judge yourself if it's good. New here? Take Part 4 first.
 
-**1. More Training Data = Smarter Bot**
-- Record 30+ minutes of gameplay
-- Play the same route multiple times
-- Be consistent with your actions
+1. **Teach (Record)** → **Start recording**, play 10 to 15 minutes, then stop.
+2. **Train Brain** → choose your recording and start the training.
+3. **ModelHub** → **My models** → **Set Active**.
+4. **Run Bot** → **START BOT**.
 
-**2. Retrain Periodically**
-- If bot behaves badly, collect more data
-- Retrain with: `make train-model`
-- Each training session improves the AI
+![Teach (Record): record your play](docs/images/launcher/teach.png)
 
-**3. Multiple Routes**
-- You can train different bots for different routes
-- Rename your model files to keep them separate
-- Example: `model/mondstadt`, `model/liyue`
+![Run Bot: start your AI](docs/images/launcher/run-bot.png)
 
-### Running 24/7
+More pictures: [Gamer Guide](GAMER_GUIDE.md).
 
-**Safety First:**
-- Don't leave completely unattended
-- Check every few hours
-- Respect the game's ToS (Terms of Service)
+---
 
-**Power Settings:**
-- Set PC to never sleep
-- Disable screen timeout
-- Keep game in fullscreen
+## 🎯 Part 8: Tips
 
-**Performance:**
-- Close other programs
-- Use a wired controller (more stable)
-- Lower graphics settings if needed
+- **One job for each AI.** An AI for one route learns faster than an AI for everything.
+- **More play of the same thing = smarter AI.**
+- **Play the way you want it to play.** It copies your mistakes too!
+- **Stay nearby** while your AI plays.
+- **Close other programs** if your PC gets slow.
+- **Little space on your disk?** In **Settings** → **Recordings** you can save new recordings on another drive.
 
 ---
 
@@ -392,19 +197,16 @@ While the bot is running:
 **A:** Nope! Just follow this guide.
 
 ### Q: Will I get banned?
-**A:** Use at your own risk. Read your game's Terms of Service. We recommend using this for educational purposes only.
+**A:** It can happen. Many online games forbid bots. Read the rules of your game, and use the app at your own risk. Free offline games are the safe way to learn.
 
-### Q: Can I use this for PvP?
-**A:** Not recommended. This is designed for farming/grinding, not competitive play.
+### Q: Can I use this against other players?
+**A:** Please don't. It's not fair to them, unless the game is made for bots.
 
-### Q: My game is not in the supported list. Will it work?
-**A:** Possibly! Any 3D RPG/MMORPG might work. You'll need to experiment.
+### Q: My game is not in the list. Will it work?
+**A:** Type the name of your game and try it. The app isn't limited to certain games. How well it works depends on the game and on your recordings.
 
-### Q: The bot keeps getting stuck!
-**A:** Record more training data showing how to navigate obstacles. The AI learns from you!
-
-### Q: Can I use this on console?
-**A:** No, this only works on PC (Windows).
+### Q: Can I use this with a PlayStation or a Switch?
+**A:** The AI can **watch** a console through a capture card and learn to see what's on the screen. It can't press the buttons of a console. "To play the game" works with PC games.
 
 ### Q: How much does this cost?
 **A:** FREE! It's open source (Apache 2.0 license).
@@ -418,7 +220,7 @@ While the bot is running:
 
 ### If Something Goes Wrong
 
-1. **Read error messages** - they usually tell you what's wrong
+1. **Read the message** - it usually tells you what's wrong
 2. **Check our GitHub Issues**: [Issues Page](https://github.com/ruslanmv/BOT-MMORPG-AI/issues)
 3. **Ask in Slack**: [#bot-mmorpg-ai](https://ruslanmv.slack.com/archives/C0A5N63DKSS)
 4. **Email**: contact@ruslanmv.com
@@ -426,10 +228,36 @@ While the bot is running:
 ### When Asking For Help, Include:
 
 - What you were trying to do
-- The exact error message (screenshot helps!)
-- Your Windows version
-- Your Python version (`python --version`)
+- The exact message (a screenshot helps!)
+- Your Windows version and the version of our app
 - What you've already tried
+
+---
+
+## 👨‍💻 For Coders: Without The Installer
+
+<details>
+<summary>Click to open the command-line way</summary>
+
+You need [Python](https://www.python.org/downloads/) 3.9, 3.10 or 3.11 (tick "Add Python to PATH") and [Git](https://git-scm.com/download/win).
+
+```bash
+git clone https://github.com/ruslanmv/BOT-MMORPG-AI.git
+cd BOT-MMORPG-AI
+pip install -e .
+```
+
+| Step | Command | Keys |
+|---|---|---|
+| Record | `python versions/0.01/1-collect_data.py` | `T` pause, `Q` stop and save |
+| Train | `python versions/0.01/2-train_model.py` | |
+| Play | `python versions/0.01/3-test_model.py` | `T` pause, `ESC` stop |
+
+With `make`: `make install`, `make collect-data`, `make train-model`, `make test-model`.
+
+To start the whole app from the source code you also need [Rust](https://rustup.rs/). See the [README](README.md).
+
+</details>
 
 ---
 
@@ -437,11 +265,11 @@ While the bot is running:
 
 You've successfully set up your AI gaming bot! Here's what you accomplished:
 
-- ✅ Installed Python and all dependencies
-- ✅ Downloaded the bot software
+- ✅ Installed the app
+- ✅ Watched an AI play
 - ✅ Recorded your gameplay
 - ✅ Trained an AI on your playstyle
-- ✅ Got the bot running and farming for you!
+- ✅ Let your own AI play!
 
 **Welcome to the future of gaming!** 🚀
 

@@ -32,18 +32,21 @@ import detect  # noqa: E402
 import dead_ends as de  # noqa: E402
 import route as routes  # noqa: E402
 import explore_live as ex  # noqa: E402
+import eyes_guard  # noqa: E402
 import foe_watch  # noqa: E402
 import memory  # noqa: E402
 import modes  # noqa: E402
 import prompts as pr  # noqa: E402
 import register as rg  # noqa: E402
 import teleport as tp  # noqa: E402
+from camera import COUNTS_PER_DEGREE  # noqa: E402
 
 sys.path += [
     str(HERE.parent / "survival"),
     str(HERE.parent / "chest_eyes"),
     str(HERE.parent / "chase"),
 ]
+import engine as survival_engine  # noqa: E402
 import leave  # noqa: E402
 from berth import Berth  # noqa: E402
 import live  # noqa: E402
@@ -61,6 +64,7 @@ CLIMBS, CLIMBS_S = (
     6,
     90.0,
 )  # so many climbs within so many seconds: this is no place to walk
+FINISH_S = 180.0  # with --stand: at most so long after the end of a run until she is safe or a person is called
 LATE_S = 45.0  # at most so much longer than asked for, while somebody is hitting her
 TELEPORT_AFTER_S = 90.0  # nothing new this long, even after roads and old trails: jump (a new area gives most in its first minute)
 ICONS = HERE.parents[1] / ".dev-data" / "game_sessions" / "map_icons"
@@ -89,7 +93,6 @@ def away(target, pos) -> float:
 # Now one whole turn, then the way is kept for a while.
 TURN_FROM, TURN_MOST, KEEP_WAY_S = 20.0, 135.0, 3.0  # degrees, degrees, seconds
 START_S = 20.0  # lost before this on a new map: begin the map again
-COUNTS_PER_DEGREE = 11.5  # measured in the game: 11.2 over 186 turns, 13.3 once
 
 
 def turn_for(way: float, cam: float) -> int:
@@ -132,8 +135,10 @@ def remembered(seen, pos, way) -> bool:
 
 def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict:
     t_start = clock()
+    stand = bool(getattr(a, "stand", False))  # the survival engine decides everything about health and enemies
+    floor = survival_engine.FLEE_BELOW if stand else HEALTH_FLOOR
     full, hp0 = ex.first_health_frame(stream, cal, stream.latest())
-    if hp0 is None or hp0 < HEALTH_FLOOR:
+    if hp0 is None or hp0 < floor:
         send("drive", keys=[], seconds=0.1)
         return {"stopped": ex.recovery_stop(hp0, hp0)}
     ref = ex.Hud.corner(full)
@@ -225,7 +230,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
 
     def went_down(before, hp) -> str:
         """Hit: get away from there first (owner, 2026-12-27), then end the run."""
-        low = f"health is low ({hp}), " if hp < HEALTH_FLOOR else ""
+        low = f"health is low ({hp}), " if hp < floor else ""
         return f"{low}health went down ({before} -> {hp}): an enemy?" + walk_away()
 
     def remember_danger() -> None:
@@ -265,6 +270,42 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
             said += f"; teleported away (area {jump['area']})" if jump["ok"] else f"; teleport failed: {jump['why']}"  # fmt: skip
         return said
 
+    def engine_eyes():
+        """What the survival engine needs from the explorer's own instruments."""
+        crop = None
+
+        def heading(full):
+            nonlocal crop
+            crop = cal.crop(full)
+            return (view.see(ex.heading_scores(crop)) + compass.fix()) % 360
+
+        def where(full):
+            at = loc.locate(loc.look(crop), near=4.0, reach=leave.REACH_PX)
+            if at is not None:
+                cov.walk(visited[-1], at)
+                visited.append(np.asarray(at, float).copy())
+            return at
+
+        def free(full):
+            shut = walls.near(visited[-1])
+            return [w for w in ex.WAYS if ex.look_ahead(crop, w)[1] <= 0.2 and all(leave.apart(w, b) > 22 for b in shut)]  # fmt: skip
+
+        return survival_engine.Eyes(
+            stream.latest, lambda f: ex.health(f, cal), hud.score, heading, where, free, seen=lambda f: (view.raw + compass.fix()) % 360,
+            can_teleport=lambda: bool(getattr(a, "teleport", False)) and areas is not None)  # fmt: skip
+
+    def engine_jump(_why):
+        jump = tp.go(send, stream.latest, tp.load_icons(ICONS), areas, lambda f: hud.score(f) >= 0.55, sleep, stuck=True, known=True, **quiet)  # fmt: skip
+        fled_jumps.append(jump["why"])
+        with log.open("a") as f:
+            f.write(json.dumps({"t": round(clock() - t_start, 1), "teleport": jump, "fled": True}) + "\n")  # fmt: skip
+        view.forget()
+        if jump["ok"]:
+            fled_to.append(f"teleported away from an enemy (area {jump['area']}): explore again from there")  # fmt: skip
+
+    fled_to, engine_busy, before_it = [], False, None
+    engine = survival_engine.Engine(engine_eyes(), survival_engine.Hands(send, sleep, view.turned, engine_jump), lambda: clock() - t_start) if stand else None  # fmt: skip
+
     def jump_from_rocks(now, hp, last_way_out=False) -> str:
         """At most once a minute (``last_way_out``: the run would end otherwise, so at once), with enough health and nobody attacking. Returns why the run ends, or nothing when she stays."""
         nonlocal next_jump
@@ -290,8 +331,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     tries = getattr(
         a, "tries", None
     )  # labelled pictures for the obstacle detector (outdoor_obstacles/tries.py)
-    guard = live.Live(a.out, ex.look_ahead, lambda f: ex.health(f, cal), lambda f: hud.score(f), fight=getattr(a, "fight", False),
-                      healer=getattr(a, "healer", None), memory=a.out.parent / "fight_costs.json",
+    guard = live.Live(a.out, ex.look_ahead, lambda f: ex.health(f, cal), lambda f: hud.score(f), fight=getattr(a, "fight", False) and not stand,
+                      healer=None if stand else getattr(a, "healer", None), memory=a.out.parent / "fight_costs.json",
                       reader=getattr(a, "reader", None), mine=getattr(a, "level", 0) or 0, t0=t_start,
                       **getattr(a, "mode_says", {}))  # fmt: skip
     avoided, sure_at = -1e9, 0.0
@@ -322,6 +363,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     eyes = getattr(a, "way_eyes", None)  # "is this way closed?", from the picture
     trust_eyes = bool(eyes) and eyes.checked
     opinions = {"asked": 0, "closed": 0, "used": 0}
+    heed = eyes_guard.Guard() if eyes else None  # her own trail examines the eyes
+    obey = getattr(a, "eyes_guard", False)  # off: it only counts, its practice test was not passed (checks/WAY_EYES_PAIRS.md)
     finds = pr.Finds(own.with_name(own.name + ".finds.jsonl"))
     icon = cm.load(ICONS) if getattr(a, "chest_marker", False) else None
     marker = cm.Follow(icon, own.with_name(own.name + ".markers.jsonl")) if icon is not None else None  # fmt: skip
@@ -357,7 +400,37 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
             frame += 1
             now = clock() - t_start
             crop = cal.crop(full)
+            if engine:  # it looks first, always; while it is busy nothing else sends a key
+                act = engine.tick(full)
+                now = clock() - t_start
+                if act.do != "explore" or act.value == "resume":
+                    if not engine_busy:
+                        engine_busy, before_it = True, walked
+                        if tries:
+                            tries.drop()
+                        if diary:
+                            diary.cut(now)
+                    way = keys = anchor = None
+                    bad = ""
+                    walk.reset()
+                    if act.do == "takeover":
+                        why_stop = "a person is needed"
+                        break
+                    if fled_to and act.value == "resume":
+                        why_stop = fled_to[-1]
+                        break
+                    continue
+                if engine_busy:  # back to the way she was on: the target and the route were kept
+                    engine_busy = False
+                    pos, hp0 = visited[-1].copy(), ex.health(full, cal) or hp0
+                    if engine.mind.was_fall and before_it and now - before_it[0] < 60.0:
+                        _, at, went = before_it  # health went and nobody was ever seen: perhaps a fall, this way is closed
+                        walls.add(at, went)
+                        dangers.append({"pos": [round(float(v), 1) for v in at], "way": went})  # fmt: skip
+                    engine.mind.was_fall = False
             hp, ok = ex.health(full, cal), hud.score(full)
+            if engine and hp is not None:
+                hp0 = hp  # what it costs is the engine's business
             if (
                 pictures > 0 and now - last_picture >= PICTURE_S
             ):  # by the clock, never by what the finder thinks
@@ -367,7 +440,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
             # Release on the first unsafe frame. Only a second consecutive
             # low reading confirms low health. Unknown breaks that sequence
             # but cannot extend the wait indefinitely by alternating with low.
-            low = hp is not None and hp < HEALTH_FLOOR
+            low = hp is not None and hp < floor
             if hp is None or low:
                 if (
                     low_pictures < 20
@@ -386,7 +459,7 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     way = keys = anchor = None
                     bad = ""
                     walk.reset()
-                if low and previous_low:
+                if low and previous_low:  # with --stand and a healer this means below 10 %: get away
                     # just hit: get away from there; low for another reason: only stop
                     why_stop = (
                         went_down(hp0, hp)
@@ -401,14 +474,14 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 sleep(LOOK_S)
                 continue
             unsafe_since, previous_low = None, False
-            if ex.switched_by_itself(hp0, hp):
+            if not stand and ex.switched_by_itself(hp0, hp):
                 why_stop = (
                     f"the health bar jumped up without healing ({hp0} -> {hp}): the game switched character, "
                     "the one exploring may have fallen"
                 )
                 remember_danger()
                 break
-            fell = hp < hp0 - 0.05
+            fell = hp < hp0 - 0.05 and not stand  # the engine has seen it and says "explore"
             recent = [q for q in recent if now - q[0] <= 15.0] + [(now, hp)]
             before = view.jumps
             read = view.see(ex.heading_scores(crop))
@@ -592,6 +665,11 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     if not alarm and (said := jump_from_rocks(now, hp, True)):
                         why_stop = said
                         break
+                    if alarm and engine:  # hurt on the rock: the engine takes over with the next look
+                        way = keys = anchor = None
+                        bad = ""
+                        walk.reset()
+                        continue
                     if alarm:
                         why_stop = alarm
                         if "health went down" in alarm or "health is low" in alarm:
@@ -660,6 +738,8 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                     loc.keys, loc.pos = [(fresh, pos.copy())], pos.copy()
                     restarts, misses, sure_at = restarts + 1, 0, now
                     seen_ways.clear()  # places of the old map
+                    if heed:
+                        heed.forget()
                     way = None
                     continue
                 if misses >= 3 + forward or (misses == 2 and steps_back >= 3 and not forward):  # fmt: skip
@@ -734,6 +814,10 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
             )
             wet = way is not None and ex.look_ahead(crop, way)[1] > 0.2
             said = eyes.advice(full) if eyes and trust_eyes and way is not None else None
+            if heed:
+                heed.walked(pos)
+                checked = heed.hear(said, pos, cam_now(read, compass))
+                said = checked if obey else said
             for s_, v in said['ways'].items() if said else ():
                 seen_ways.append((pos.copy(), (cam_now(read, compass) + s_) % 360, bool(v['says_closed'])))
             warned = bool(said) and any(v['says_closed'] and abs((cam_now(read, compass) + s_ - way + 180) % 360 - 180) <= 23 for s_, v in said['ways'].items())
@@ -953,17 +1037,19 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
                 doubt, says = [], eyes.advice(full) if eyes else None
                 if says is not None:
                     opinions["asked"] += 1
+                    opinions["closed"] += sum(bool(v["says_closed"]) for v in says["ways"].values())
+                    if heed and trust_eyes and obey:  # her own trail is free, whatever they say
+                        says = heed.hear(says, pos, cam, learn=False) or {"ways": {}}
                     # it judges the way the camera looks and 45 degrees to either side, nothing behind
                     doubt = [
                         round((cam + side) / 45) * 45 % 360
                         for side, v in says["ways"].items()
                         if v["says_closed"]
                     ]
-                    opinions["closed"] += len(doubt)
                     if not trust_eyes:
                         doubt = []
                     opinions["used"] += len(doubt)
-                doubt = sorted(set(doubt) | {w for w in ex.WAYS if remembered(seen_ways, pos, w)}) if trust_eyes else doubt
+                doubt = sorted(set(doubt) | {w for w in ex.WAYS if remembered(seen_ways, pos, w)}) if trust_eyes and not (obey and heed.quiet) else doubt
                 hint = None
                 if (
                     early_roads
@@ -1080,7 +1166,16 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
     except Exception as e:  # noqa: BLE001 - whatever happens, the run's memory and summary are kept (2026-12-27)
         why_stop = f"error: {type(e).__name__}: {e}"
         (a.out / "error.txt").write_text(traceback.format_exc())
+    why_person = ""
     try:
+        if engine:  # whatever ended the run: never while she is attacked
+            if "refused" in why_stop:
+                engine.hands.refused = why_stop
+            ended = engine.finish(FINISH_S)
+            if ended != "safe":
+                why_person = ended
+                why_stop += f"; {ended}"
+                print("\a*** " + ended + " ***", file=sys.stderr, flush=True)
         send("drive", keys=[], seconds=0.1)
     except Exception as e:  # noqa: BLE001 - the helper is gone: driven keys end by themselves; the memory must still be saved
         why_stop += f" (the helper did not answer: {type(e).__name__})"
@@ -1124,11 +1219,17 @@ def run(a, cal, send, stream, clock=time.perf_counter, sleep=time.sleep) -> dict
         "looks_sideways": round(sideways / max(1, len(ms)), 2),
         "non_w_share": round(non_w / max(1, len(ms)), 3),
     }
+    if engine:
+        s["engine"] = engine.says()
+        s["needs_person"] = why_person or None
     if left_alone:
         s["walked_away"] = left_alone
     if eyes:
         s["way_eyes"] = opinions | {
             "only_watching": not trust_eyes,
+            "guard_on": obey,
+            "guard_would_stop": heed.times,
+            "walked_ways_called_closed": heed.caught,
             "closed_share": round(
                 opinions["closed"] / max(1, 3 * opinions["asked"]), 2
             ),  # of the 3 ways in each picture  # fmt: skip
@@ -1165,14 +1266,26 @@ def eyes_approved(weights, folder: Path = EYES) -> bool:
     """May the way eyes steer? Three files must name exactly these weights: passed.json (their picture test, written by the training),
     looked_at.json and looked_at_sides.json (50 "closed" and 50 "open" answers of real walks each, looked at by a person, 40 right
     of each: straight ahead, and 45 degrees to either side). The first alone was not enough: with it the pairs of 2026-12-28 went
-    against them. Straight ahead alone is not enough either: in practice it kept 40 % of the gain (rocky/README.md)."""
+    against them. Straight ahead alone is not enough either: in practice it kept 40 % of the gain (rocky/README.md).
+    Or, since the owner's yes of 2026-12-29, walked.json in place of the two looked-at ones: judged by what happened on walks recorded
+    after the training, ahead and to the sides (outdoor_obstacles/walked.py)."""
     import hashlib
 
     try:
         sha = hashlib.sha256(Path(weights).read_bytes()).hexdigest()
-        said = [json.loads((Path(folder) / f).read_text()) for f in ("passed.json", "looked_at.json", "looked_at_sides.json")]  # fmt: skip
-        ways = [x.get("ways", "") for x in said[1:]]
-        return all(x["pass"] is True and x["sha256"] == sha for x in said) and ways[0] == "straight ahead" and ways[1].startswith("45 degrees")  # fmt: skip
+
+        def said(name):
+            f = Path(folder) / name
+            x = json.loads(f.read_text()) if f.exists() else {}
+            return x if x.get("pass") is True and x.get("sha256") == sha else None
+
+        if not said("passed.json"):
+            return False
+        walked = said("walked.json")
+        if walked and len(walked["ways"]) == 2 and all(w["pass"] is True for w in walked["ways"].values()):  # fmt: skip
+            return True
+        ahead, sides = said("looked_at.json"), said("looked_at_sides.json")
+        return bool(ahead and sides) and ahead.get("ways") == "straight ahead" and sides.get("ways", "").startswith("45 degrees")  # fmt: skip
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return False
 
@@ -1228,6 +1341,7 @@ def main(argv=None) -> int:
         metavar="WEIGHTS",
         help="ask a network whether the way ahead is closed; only watches until its test on this game's pictures has passed",
     )
+    ap.add_argument("--eyes-guard", action="store_true", help="the way eyes lose their say while they call walked ground closed; practice only, not passed")  # fmt: skip
     ap.add_argument(
         "--chests",
         action="store_true",
@@ -1306,6 +1420,12 @@ def main(argv=None) -> int:
         help="team slot of the fighter: when hit, fight if the chance is good, else run; if running fails, fight back",
     )
     ap.add_argument(
+        "--stand",
+        action="store_true",
+        help="the survival engine decides (survival/supervisor.py; the owner's rule, 2026-12-29): fight above 40 %% health, heal and shield down to "
+        "10 %%, get away below, then explore on. Team: Keqing, Jean, Noelle, Barbara in slots 1 to 4. --defend, --healer and --fight say nothing then",
+    )
+    ap.add_argument(
         "--focus",
         action="store_true",
         help="with --defend: one enemy at a time, the weakest first; back away when hit",
@@ -1335,8 +1455,8 @@ def main(argv=None) -> int:
     )
     a = ap.parse_args(argv)
     a.mode_says = modes.apply(a, a.mode)
-    if bool(a.defend) != bool(a.level) or (a.level and not 1 <= a.level <= 100):
-        ap.error("--defend SLOT and --level N (1 to 100) belong together")
+    if (a.level is not None and not 1 <= a.level <= 100) or (bool(a.defend) != bool(a.level) and not (a.stand and not a.defend)):  # fmt: skip
+        ap.error("--defend SLOT and --level N (1 to 100) belong together; --stand takes a level alone")
     cal = calibrate.Calibration.load(a.calibration)
     cal.need_confirmed()  # only the owner confirms: calibrate.py confirm <json>
     a.out.mkdir(parents=True, exist_ok=True)

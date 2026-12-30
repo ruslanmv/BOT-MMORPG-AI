@@ -18,6 +18,7 @@ OUT=/tmp/ui-checks node devtools/ui_checks/readme_shots.js http://127.0.0.1:8798
 | `premium_sidecar.py` | Minimal sidecar app with the `/premium/*` router (`ROOT TOKEN PORT`) |
 | `label_sidecar.py` | Sidecar variant used for the labelling screen |
 | `launcher_shots.js` | README pictures of the launcher with example data: Dashboard, Teach, Run Bot, Settings (OllaBridge pairing and model choice). Run with `CLEAN_SHOTS=1` |
+| `howto_record.js` | Films the real app for the beginner videos (1920x1080, 30 pictures a second, `events.json` with every click); usage in the file |
 | `readme_shots.js` | README pictures: Premium steps 1-3 + a real training run + ModelHub store (Test worlds) |
 | `mstore.js` | ModelHub → Download models end to end (search, filters, details, download, Try it); extra arg: an image |
 | `tabs.js` | Screenshot of every original tab (regression check) |
@@ -37,3 +38,5 @@ The app's own tutorial video recorder is `devtools/sim_games/tutorial_video.js`.
 
 
 Game Library checks: `game_library_check.js` (cards, store pages, media) and `game_library_banner_check.js` (rotating Featured banner, desktop + iPhone 13); serve `docs/` on port 8765 first.
+
+Website privacy check: `consent_ui.js <screenshot folder>` (no server needed): nothing from Google before OK, No and OK look the same, the choice can be changed, all pages on a phone.

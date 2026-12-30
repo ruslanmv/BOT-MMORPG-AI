@@ -723,3 +723,41 @@ def test_a_very_slow_map_never_gets_the_menu_on_top(tmp_path, monkeypatch):
     g, areas = Slow(panel=False), t.Areas(tmp_path / "area.json")
     r = t.go(g.send, g.shot, ICONS, areas, lambda im: im == "walk", lambda s: now.__setitem__(0, now[0] + s))  # fmt: skip
     assert not r["ok"] and r["walking"] and g.state == "walk"
+
+
+def _rocks(tmp_path, monkeypatch, places, jumps, on_map=None):
+    """She gets stuck in rocks again and again: the areas she lands in."""
+    _patch(monkeypatch)
+    a = t.Areas(tmp_path / "a.json")
+    for p in places:
+        a.moved(p)
+
+    def shown(*_):
+        return [tuple(np.subtract(p, a.world) + t.PLAYER) for p in on_map or places]
+
+    monkeypatch.setattr(t, "find_waypoints", shown)
+    out = []
+    for _ in range(jumps):
+        g = _Game()
+        r = t.go(g.send, g.shot, ICONS, a, lambda img: img == "walk", lambda s: None, stuck=True)  # fmt: skip
+        out.append(a.area if r["ok"] else None)
+        a = t.Areas(a.path)  # each run reads it again
+    return out, a
+
+
+def test_out_of_the_rocks_never_leads_back_into_the_rocks_just_left(tmp_path, monkeypatch):  # fmt: skip
+    """Live, 2026-12-29: 48, 49, 48, 49, and one new square in 5 minutes."""
+    places = [[0.0, 0.0], [150.0, 0.0], [0.0, 220.0]]
+    out, a = _rocks(tmp_path, monkeypatch, places, 5)
+    assert None not in out
+    assert all(out[i] != out[i + 2] for i in range(3)), (
+        out
+    )  # all rocky: in turn, not to and fro
+    a.brought(12.0)  # she found a way here after all
+    assert a.area not in a.rough
+
+
+def test_out_of_the_rocks_a_new_place_comes_before_a_rocky_one(tmp_path, monkeypatch):
+    places = [[0.0, 0.0], [150.0, 0.0]]
+    out, _ = _rocks(tmp_path, monkeypatch, places, 1, on_map=[*places, [150.0, 200.0]])
+    assert out == [3]

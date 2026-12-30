@@ -32,6 +32,7 @@ import detect  # noqa: E402
 import leave  # noqa: E402
 import memory  # noqa: E402
 import register as rg  # noqa: E402
+from camera import COUNTS_PER_DEGREE  # noqa: E402
 
 # the keys that walk a way relative to where the camera looks (0 = straight ahead, 90 = to the right)
 WAYS = {
@@ -450,7 +451,7 @@ def heading(crop) -> int:
     return int(np.argmax(heading_scores(crop))) * 3
 
 
-def face_north(cal, tmp, tries=6, per_degree=13) -> int:
+def face_north(cal, tmp, tries=6, per_degree=COUNTS_PER_DEGREE) -> int:
     """Turn the camera until it looks north (within 12 degrees), so W walks north. Returns the last heading."""
     from host import send
 

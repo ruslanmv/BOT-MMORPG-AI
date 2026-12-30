@@ -345,6 +345,28 @@ def test_the_luanti_wood_video_links_its_model_page_and_says_what_the_app_cannot
     assert v["cc"].endswith("captions-en.vtt")  # its own captions, not the tutorial's
 
 
+def test_xonotic_has_its_clear_picture_and_a_failed_picture_is_tried_again():
+    docs = Path(__file__).resolve().parents[1] / "docs"
+    xo = next(g for g in CATALOG["games"] if g["id"] == "xonotic-arena")
+    assert xo["cover"] == "images/catalog/xonotic-player.jpg"
+    assert (docs / xo["cover"]).exists() and (docs / xo["cover_small"]).exists()
+    js = (docs / "games" / "store.js").read_text(encoding="utf-8")
+    assert (
+        "again = true"
+        in js.split("function recover", 1)[1].split("function hoverPreview", 1)[0]
+    )
+
+
+def test_the_tree_chopper_has_its_own_card_with_the_ai_plays_label():
+    """Owner 2026-12-30: "Add tree video card". The AI plays, but only on Linux, outside the app."""
+    g = next(x for x in CATALOG["games"] if x["id"] == "luanti-wood")
+    card = HTML.split('data-store="luanti-wood"')[1].split("</article>")[0]
+    assert g["plays"] is True and "18 of 20" in g["score_line"] and "18 / 20" in card
+    assert "Linux" in dict(g["facts"])["Can I try it?"]
+    assert g["tutorial"]["duration"] in card and "Get the AI" not in card
+    assert 'g.kind !== "experiment" || g.plays' in JS
+
+
 def test_an_experiment_card_has_no_download_and_says_it_did_not_pass():
     """Owner 2026-12-26: a published video of a failed test gets a Library card, with no "Get the AI" (no model)."""
     g = next(x for x in CATALOG["games"] if x["id"] == "luanti-shooter")
@@ -399,3 +421,14 @@ def test_the_naev_card_says_what_was_tested():
     assert "not the picture" in facts["What it is"] and "99" in facts["What it is"]
     assert g["links"]["ai"] is None and "huggingface.co/ruslanmv/" not in card
     assert g["tutorial"]["duration"] in card and "40 / 40" in card
+
+
+def test_featured_shows_the_best_looking_games_and_a_click_from_our_pages_plays_with_sound():
+    featured = sorted(
+        (g for g in CATALOG["games"] if g.get("featured")), key=lambda g: g["featured"]
+    )
+    assert [g["featured"] for g in featured] == list(range(1, len(featured) + 1))
+    assert all(g["audience"] == "public" and g.get("tutorial") for g in featured)
+    # the picture in the page itself is the first one, so nothing jumps when the list arrives
+    assert f'class="feature-link" href="games.html?watch={featured[0]["id"]}"' in HTML
+    assert "route(false, fromThisSite())" in JS and "document.referrer" in JS

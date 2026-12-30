@@ -2,14 +2,14 @@
 
 <div align="center">
 
-![Bot MMORPG AI](./assets/images/posts/README/genshin-impact.jpg)
+![BOT-MMORPG-AI: make your own gaming AI](./assets/images/brand/banner.png)
 
 **🎮 The Ultimate AI-Powered Bot for MMORPG and RPG Games 🤖**
 
 *Farm resources, level up, and dominate your favorite games while you sleep!*
 
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
-[![Python](https://img.shields.io/badge/python-3.8%2B-blue.svg)](https://www.python.org/downloads/)
+[![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/downloads/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.0%2B-ee4c2c.svg)](https://pytorch.org/)
 [![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
 
@@ -173,7 +173,7 @@ Then use `collect_data.py`, `train_model.py` and `test_model.py` in `src/bot_mmo
 
 ### Minimum Requirements
 - **PC**: Windows 10/11 (where you play your game)
-- **Python**: 3.8 or newer (we'll help you install it)
+- **Python**: 3.9 or newer (we'll help you install it)
 - **Space**: 5GB free disk space
 - **RAM**: 8GB minimum, 16GB recommended
 - **Game**: Any supported MMORPG/RPG game
@@ -338,7 +338,9 @@ uv run python launcher/launcher.py
 
 ## 🎥 Complete Tutorial Video
 
-*Coming soon! Subscribe to our YouTube channel for the full walkthrough.*
+**[▶ Watch: An AI plays a free game (1 minute)](https://ruslanmv.com/BOT-MMORPG-AI/games.html#howto)**
+
+More short videos follow, step by step.
 
 For now, check our **[detailed written guide](USAGE.md)** with screenshots!
 
@@ -449,8 +451,8 @@ The bot supports multiple action space configurations for different game types:
 - **UI** (8): Inventory, map, menus
 
 **Game-Specific Recommendations:**
-- **Genshin, Lost Ark, BDO**: `combat` (48 actions, multi-label)
-- **WoW, FFXIV**: `extended` (73 actions, multi-label)
+- **Genshin, Lost Ark, BDO**: `combat` (movement + skill keys 1–0, F1–F12 + combat keys)
+- **WoW, FFXIV**: `extended` (the same recorded keys as `combat`)
 - **RuneScape, Albion**: `standard` (29 actions, single-label)
 
 ### Resolution Settings
@@ -562,7 +564,7 @@ weights = [4.5, 0.1, 0.1, 0.1, 1.8, 1.8, 0.5, 0.5, 0.2, ...]
 
 **🎮 New: teach your AI to play.** Pick **To play the game**. You play, your AI copies you, then it plays for you.
 
-<p align="center"><img src="docs/images/teach-goal-question.png" alt="What should your AI learn? To see the game, or to play the game" width="620"></p>
+<p align="center"><img src="docs/images/teach-goal-question.png" alt="What should your AI learn? To see the game, to play it, or to read the missions" width="620"></p>
 
 1. 🙋 **Play your game** for a few minutes. Your keys and mouse are recorded (MMORPG keys too: skills 1–5, Tab, E).
 2. 🧠 **Approve the plan.** Your AI trains on your PC.

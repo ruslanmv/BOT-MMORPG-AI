@@ -155,11 +155,24 @@ def planned_page(doc: dict) -> str:
     )
 
 
-def shell(title: str, about: str, main: str, scripts: str = "") -> str:
+SITE = "https://ruslanmv.com/BOT-MMORPG-AI/"
+
+
+def shell(
+    title: str, about: str, main: str, scripts: str = "", file: str = "planned.html"
+) -> str:
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>{title} | BOT-MMORPG-AI</title>
 <meta name="description" content="{about}">
+<link rel="canonical" href="{SITE}{file}">
+<meta property="og:title" content="{title} | BOT-MMORPG-AI">
+<meta property="og:description" content="{about}">
+<meta property="og:type" content="website">
+<meta property="og:url" content="{SITE}{file}">
+<meta property="og:image" content="{SITE}images/brand/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<script defer src="site.js"></script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗺️</text></svg>">
 <link rel="stylesheet" href="games/cinema.css"></head><body class="road">
 <nav class="top"><div class="wrap">
@@ -170,7 +183,7 @@ def shell(title: str, about: str, main: str, scripts: str = "") -> str:
 <main class="wrap">
 {main}
 <footer style="text-align:center;padding:40px 20px;color:var(--text-dim);font-size:14px">Games belong to their creators and are never bundled. Plans can change.
-<br><a href="index.html">Home</a> &middot; <a href="games.html">Game Library</a> &middot; <a href="https://github.com/ruslanmv/BOT-MMORPG-AI">GitHub</a></footer>
+<br><a href="index.html">Home</a> &middot; <a href="games.html">Game Library</a> &middot; <a href="https://github.com/ruslanmv/BOT-MMORPG-AI">GitHub</a> &middot; <a href="privacy.html">Privacy</a></footer>
 </main>
 {scripts}<script src="games/roadmap.js" defer></script>
 </body></html>
@@ -236,4 +249,4 @@ def page(doc: dict, sections: list, docs: Path) -> str:
 <span>▶ &nbsp; Watch tutorial &nbsp; · &nbsp; 2:16</span></div></a></section>
 {"".join(shelves)}</div>"""
     return shell("Game Roadmap", "The free games our AI plays, learns and gets tested in: available now, in development and coming next.", main,
-                 '<script src="games/gallery.js" defer></script>\n<script src="games/store.js" defer></script>\n')  # fmt: skip
+                 '<script src="games/gallery.js" defer></script>\n<script src="games/store.js" defer></script>\n', file="roadmap.html")  # fmt: skip
