@@ -129,6 +129,12 @@ class Reader:
         return float(of[inside].mean()) >= share and float(sign[inside].mean()) >= 0.04
 
 
+@dataclass(frozen=True)
+class _Recipient:
+    slot: int
+    before: Optional[float]
+
+
 class Team:
     """What is known about the four over time. A change counts only when a later picture shows it."""
 
@@ -142,6 +148,7 @@ class Team:
         self.roles = team or TEAM
         self.active: Optional[int] = None
         self.health: Dict[int, Optional[float]] = {s: None for s in self.roles}
+        self._fresh: Dict[int, float] = {}  # living slots actually read in this frame
         self.up: Dict[int, Optional[bool]] = {s: None for s in self.roles}
         self.can_switch, self.screen = False, Screen()
         self.until: Dict[Tuple[int, str], float] = {}  # not ready before, or not to be tried before
@@ -156,23 +163,36 @@ class Team:
     def _note(self, t, what, **more):
         self.log.append({"t": round(t, 1), "team": what, **more, "front": self.active, "health": dict(self.health)})
 
-    def _failed(self, what, key, t, limit=2) -> bool:
+    def _failed(self, what, key, t, limit=2, **details) -> bool:
         self.count[what] += 1
         self.fails[key] = self.fails.get(key, 0) + 1
-        self._note(t, what, who=key)
+        self._note(t, what, who=key, **details)
         return self.fails[key] >= limit
 
     def see(self, t: float, screen: Screen, front: Optional[float]) -> None:
         """``front``: the big health bar, of the one in front."""
         self.screen, self.can_switch = screen, screen.can_switch
+        self._fresh.clear()
+        # A missing portrait breaks the evidence for a continuous grey streak.
+        for s in list(self.grey):
+            member = screen.members.get(s)
+            if (
+                screen.active is None
+                or s == screen.active
+                or member is None
+                or member.up is not False
+            ):
+                del self.grey[s]
         if screen.active is None:
+            self._check_effects(t)
             return
         self.active = screen.active
+        if front is not None and front > 0:
+            self._fresh[self.active] = front
         for s, m in screen.members.items():
             if s == self.active:
                 self.health[s] = self.health[s] if front is None else front
                 self.up[s] = True if front else self.up[s]
-                self.grey.pop(s, None)
             else:
                 self.health[s] = m.health if m.health is not None or m.up is not False else 0.0  # fmt: skip
                 if m.up is False:  # not sent out from the first look on (health 0), called fallen only when it stays
@@ -181,13 +201,22 @@ class Team:
                         self.count["fell"] += 1
                         self._note(t, "fell", who=s)
                 elif m.up:
-                    self.grey.pop(s, None)
+                    if m.health is not None and m.health > 0:
+                        self._fresh[s] = m.health
                     if self.up[s] is False:  # revived, or it never was a fall
                         self._note(t, "up again", who=s)
                     self.up[s] = True
+        self._check_effects(t)
+
+    def observed_health(self, slot):
+        """Current-frame evidence only, never the HP of an earlier active slot."""
+        return self._fresh.get(slot)
+
+    def _check_effects(self, t):
+        """A missing team list gives no evidence, but time still passes."""
         if self.switching:
             slot, at = self.switching
-            if self.active == slot:
+            if self.screen.active == slot:
                 self.count["switched"] += 1
                 self.switching, self.fails[slot], self.changed = None, 0, at
             elif t - at > self.SWITCH_S:
@@ -195,34 +224,36 @@ class Team:
                 if self._failed("switch_failed", slot, t):
                     self.blocked[slot], self.fails[slot] = t + self.AGAIN_S, 0
         if self.using:
-            slot, key, at, was, before = self.using
-            sign = screen.skill if key == "e" else screen.burst
-            if self.active != slot:
-                self.using = None
-            elif was and sign is False and t > at:  # it was ready and is not any more: it really went off
-                self._went_off(slot, key, t, before)
-            elif t - at > self.USE_S:
+            slot, key, at, was, recipient = self.using
+            sign = self.screen.skill if key == "e" else self.screen.burst
+            if t - at > self.USE_S or self.screen.active not in (slot, None):
                 self.using = None
                 if self._failed("use_failed", (slot, key), t):
                     self.until[slot, key], self.fails[slot, key] = t + self.AGAIN_S, 0
+            elif self.screen.active == slot and was and sign is False and t > at:
+                self._went_off(slot, key, t, recipient)
         if self.healing:
-            key, at, before = self.healing
-            now = {s: h for s, h in self.health.items() if h is not None}
-            if any(h >= before.get(s, 9) + 0.03 for s, h in now.items()):
+            key, at, recipient = self.healing
+            target, before = recipient.slot, recipient.before
+            now = self._fresh.get(target)
+            if t - at > self.HEAL_S or self.up.get(target) is False:
+                self.healing = None
+                if self._failed("heal_failed", ("heal", *key), t, target=target):
+                    self.until[key], self.fails[("heal", *key)] = t + 30.0, 0
+            elif before is not None and now is not None and now >= before + 0.03:
                 self.count["healed"] += 1
                 self.healing, self.fails[("heal", *key)] = None, 0
-            elif t - at > self.HEAL_S:
-                self.healing = None
-                if self._failed("heal_failed", ("heal", *key), t):
-                    self.until[key], self.fails[("heal", *key)] = t + 30.0, 0
+                self._note(
+                    t, "healed", who=key, target=target, before=before, after=now
+                )
 
-    def _went_off(self, slot, key, t, before) -> None:
+    def _went_off(self, slot, key, t, recipient) -> None:
         self.using, self.fails[slot, key] = None, 0
         self.count["used"] += 1
         role = self.roles[slot]
         self.until[slot, key] = t + (role.skill_s if key == "e" else role.burst_s)
-        if key in role.heals_with:
-            self.healing = ((slot, key), t, before)
+        if recipient is not None:
+            self.healing = ((slot, key), t, recipient)
         if key == "e" and "shield" in role.does:
             self.shield_until = t + 10.0
 
@@ -230,12 +261,32 @@ class Team:
     def busy(self) -> bool:
         return bool(self.switching or self.using)
 
+    def interrupt_attack(self) -> None:
+        """A low-HP switch must not wait for attack confirmation. Keep heal evidence."""
+        if self.using and self.heal_target is None:
+            self.using = None
+
     def switch(self, slot, t) -> None:
         self.switching = (slot, t)
 
-    def use(self, key, t) -> None:
-        self.using = (self.active, key, t, bool(self.screen.skill if key == "e" else self.screen.burst),
-                      {s: h for s, h in self.health.items() if h is not None})  # fmt: skip
+    @property
+    def heal_target(self) -> Optional[int]:
+        pending = self.healing or self.using
+        return pending[-1].slot if pending and pending[-1] is not None else None
+
+    def use(self, key, t, target: Optional[int] = None) -> None:
+        """Keep the intended recipient through the cast and any subsequent switch."""
+        if self.using or self.active is None:
+            return
+        recipient = None
+        if key in self.roles[self.active].heals_with:
+            if self.healing:
+                return
+            if target is None:  # legacy calls choose once, before anyone gains HP
+                target = min(self._fresh, key=self._fresh.get, default=self.active)
+            recipient = _Recipient(target, self._fresh.get(target))
+        was = bool(self.screen.skill if key == "e" else self.screen.burst)
+        self.using = (self.active, key, t, was, recipient)
 
     def usable(self, slot, t, least=None) -> bool:
         """May this one be sent out? Only with a health that was read, never fallen or badly hurt."""
@@ -246,6 +297,11 @@ class Team:
                     and t - self.changed >= self.REST_S and t >= self.blocked.get(slot, -math.inf))  # fmt: skip
 
     def ready(self, slot, key, t) -> bool:
+        if slot not in self.roles:
+            return False
+        if self.heal_target is not None and key in self.roles[slot].heals_with:
+            # Wait for the first heal's result. Shielding and switching stay available.
+            return False
         if t < self.until.get((slot, key), -math.inf):
             # the sign of the one in front is better than a known time, but not than two failures
             return False

@@ -157,21 +157,36 @@ class Engine:
 
     def finish(self, longest: float = 180.0) -> str:
         """The mission's time is up or something ended it: never while she is attacked. Says how it ended."""
-        t0 = self.clock()
-        self.tick()
-        while (self.busy or self.mind.threatened(self.clock())) and self.mind.state != TAKEOVER and self.clock() - t0 < longest:
-            self.tick()
-        m = self.mind
-        if m.state == TAKEOVER:
-            return f"please take over: {m.why}"
-        if self.busy or m.threatened(self.clock()):
-            m.count["takeovers"] += 1
-            self.hands.do(Act("takeover"), self.clock(), m.turner.per_degree)
-            m.go_to(TAKEOVER, "the time after the mission is up and it is not over", self.clock())  # fmt: skip
-            return "please take over: still in danger at the very end"
-        return "safe"
+        m, deadline = self.mind, self.clock() + longest
+        unclear_since = None
+        while True:
+            act = self.tick()
+            now = self.clock()
+            if m.state == TAKEOVER:
+                return f"please take over: {m.why}"
+            # A pending low-HP or grey-portrait check can still be in EXPLORE.
+            # Only a fresh, resolved observation authorizes a safe exit.
+            if act.do == "explore" and not self.busy and not m.threatened(now):
+                possible_threat = any(q and q[-1] for q in m.looks.values())
+                if all(m.team_up.values()) and not m.team.count["fell"] and not possible_threat:
+                    return "safe"
+                if unclear_since is None:
+                    unclear_since = now
+                if now - unclear_since >= 6.0:
+                    break
+            else:
+                unclear_since = None
+            if now >= deadline:
+                break
+            if act.do == "explore":
+                # During finish no explorer is driving the clock or releasing keys.
+                self.hands.do(Act("wait"), now, m.turner.per_degree)
+        action = m._takeover(Obs(now), "could not verify safety at the end of the mission")
+        self.hands.do(action, now, m.turner.per_degree)
+        return f"please take over: {m.why}"
 
     def says(self) -> dict:
         m = self.mind
         return {"state": m.state, "why": m.why, "lowest_health": m.lowest, **m.count, "team": m.team.count,
+                "health_samples": m.health_samples, "team_up": dict(m.team_up),
                 "counts_per_degree": round(m.turner.per_degree, 2), "log": sorted(m.log + m.team.log, key=lambda x: x["t"])[-200:]}  # fmt: skip

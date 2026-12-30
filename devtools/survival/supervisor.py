@@ -81,8 +81,12 @@ class Supervisor:
         self.log: List[dict] = []
         self.count = {"threats": 0, "won": 0, "gone_unconfirmed": 0, "unreachable": 0, "retreats": 0, "teleports": 0, "takeovers": 0, "walls": 0, "look_rounds": 0}  # fmt: skip
         self.hp, self.lowest = None, 1.0
+        self.health_samples = 0
+        self.team_up = dict.fromkeys(self.team.roles)
+        self.patient_blind = None
+        self.patient = None  # keep the intended recipient through helper switches
         self.raw = deque(maxlen=2)
-        self.hurt_at = self.sign_at = self.seen_at = self.hit_at = self.ignore_until = -math.inf  # fmt: skip
+        self.hurt_at = self.sign_at = self.seen_at = self.ignore_until = -math.inf  # fmt: skip
         self.frozen = self.blank = self.blind = self.hanging = None
         self.looks = {"arrow": deque(maxlen=3), "bar": deque(maxlen=3)}
         self.failed: List[tuple] = []  # (place, compass way, when) of steps that led nowhere
@@ -98,6 +102,7 @@ class Supervisor:
 
     def reset_fight(self) -> None:
         self.focus = self.new_focus()
+        self.struck = {}  # target ID -> last strike while it was visible
         self.useless = self.rounds = self.turned = self.jumps = 0
         self.life, self.beaten, self.fled_at, self.swapped = None, False, None, False
         self.side_until, self.flank = -math.inf, 90
@@ -113,9 +118,23 @@ class Supervisor:
 
     def _see(self, o: Obs) -> None:
         self.team.see(o.t, o.screen, o.health)
+        if o.screen.active is not None:
+            for slot, member in o.screen.members.items():
+                if slot != o.screen.active:
+                    # An isolated grey portrait is inconclusive until confirmed.
+                    if member.up is True or self.team.up.get(slot) is False:
+                        self.team_up[slot] = member.up
+            if o.health is not None:
+                self.team_up[o.screen.active] = o.health > 0
+        if self.patient is not None and self.team.observed_health(self.patient) is None:
+            if self.patient_blind is None:
+                self.patient_blind = o.t
+        else:
+            self.patient_blind = None
         if self.raw and self.raw[-1][1] != self.team.active:
             self.raw.clear()  # another character: the readings do not compare
         if o.health is not None:
+            self.health_samples += 1
             self.raw.append((o.health, self.team.active))
             # two looks must agree before health counts as lower; more health is believed at once
             steady = max(h for h, _ in self.raw)
@@ -129,11 +148,12 @@ class Supervisor:
             self.blind = o.t if self.blind is None else self.blind
         self.met = self.met or (self.active and bool(o.boxes or o.arrows))
         ignoring = o.t < self.ignore_until
-        # while she rests or looks round, every enemy in the picture counts, not only a close one
-        least = 0.0 if self.state in (VERIFY, RECOVER) else self.NEAR_BAR
+        # A distant bar cannot both block quiet healing and fail the threat test.
+        protect = self._weak(HEAL_AT) or bool(self.team.grey) or self.team.count["fell"]
+        least = 0.0 if protect or self.state in (VERIFY, RECOVER) else self.NEAR_BAR
         near = [b for b in o.boxes if b[2] - b[0] >= least]
         self.looks["arrow"].append(bool(o.arrows))
-        self.looks["bar"].append(bool(near) and not ignoring)
+        self.looks["bar"].append(bool(near) and (not ignoring or bool(protect)))
         if any(sum(q) >= 2 for q in self.looks.values()):
             self.sign_at = o.t
         # who is seen: also far bars, once something is going on
@@ -145,7 +165,8 @@ class Supervisor:
         self.focus.see(o.t, o.boxes or self.focus.near(o.short))
         for k in known - set(self.focus.foes):
             # its bar had run nearly empty under our hits, then it went: only this counts as beaten
-            if life[k][0] <= 0.35 and life[k][1] - self.hit_at < 3.0:
+            last = self.struck.pop(k, -math.inf)
+            if life[k][0] <= 0.35 and 0 <= life[k][1] - last < 3.0:
                 self.beaten = True
         if self.focus.foes:
             self.seen_at = o.t
@@ -208,10 +229,8 @@ class Supervisor:
         self.team.switch(slot, o.t)
         return Act("switch", slot, why)
 
-    def _press(self, o, key, why) -> Act:
-        self.team.use(key, o.t)
-        if key == "q" or "heal" not in self.team.roles.get(self.team.active, tm.Role("", "geo")).does:  # fmt: skip
-            self.hit_at = o.t
+    def _press(self, o, key, why, target=None) -> Act:
+        self.team.use(key, o.t, target=target)
         return Act("skill" if key == "e" else "burst", None, why)
 
     def _takeover(self, o, why) -> Act:
@@ -244,6 +263,7 @@ class Supervisor:
 
     # --- the policy -----------------------------------------------------------------------------------------------------------------
     def step(self, o: Obs) -> Act:
+        self.team_up = dict.fromkeys(self.team.roles)
         stop = self._interlock(o) if (o.refused or not o.fresh) else None
         if stop:
             return stop
@@ -265,22 +285,42 @@ class Supervisor:
             return self._hanging(o, danger)
         self.hanging = None
 
-        # below 10 %: away. Two looks agreed on it (_see)
-        if self.hp < FLEE_BELOW and self.state != RETREAT and (danger or self.active) and not self.team.switching:  # fmt: skip
+        # The filter still requires two low readings. Do not start another attack
+        # or walk forward while the first one is being checked.
+        if o.health is not None and o.health <= HEAL_AT < self.hp:
+            return self._past(o, "check the health drop") if danger else Act("wait", None, "check the health drop")
+
+        if self.hp <= HEAL_AT and self.state == ENGAGE:
+            self.team.interrupt_attack()
+
+        if self.state in (EXPLORE, RESUME) and not danger:
+            if self._weak(HEAL_AT) or self.team.count["fell"]:
+                if o.boxes or o.arrows:
+                    # Resolve a possible threat before starting a quiet recovery.
+                    return Act("wait", None, "check the enemy before recovery")
+                self.go_to(RECOVER, "health first", t)
+            elif self.team.grey:
+                return Act("wait", None, "verify a grey portrait")
+
+        if self.state == EXPLORE and danger:
+            self.count["threats"] += 1
+            self.reset_fight()
+            self.focus.see(t, o.boxes)
+            self.met = bool(o.boxes or o.arrows)
+            self.safe_place = o.pos
+            self.go_to(DETECT, "hurt" if self.hurt_at >= self.sign_at else "an enemy has noticed her or is close", t)  # fmt: skip
+
+        # A low reading in a quiet place needs recovery, not an endless
+        # RETREAT -> VERIFY -> RETREAT loop.
+        exposed = danger or self.state in (DETECT, FACE, ENGAGE, HEAL, SHIELD)
+        if self.hp < FLEE_BELOW and self.state != RETREAT and exposed and not self.team.switching:
             self.count["retreats"] += 1
             self.fled_at, self.swapped, self.jumps = t, False, 0
             self.go_to(RETREAT, f"health below 10 % ({self.hp})", t)
         if self.state == RETREAT:
             return self._retreat(o)
         if self.state == EXPLORE:
-            if danger:
-                self.count["threats"] += 1
-                self.reset_fight()
-                self.focus.see(t, o.boxes)
-                self.met = bool(o.boxes or o.arrows)
-                self.safe_place = o.pos
-                self.go_to(DETECT, "hurt" if self.hurt_at >= self.sign_at else "an enemy has noticed her or is close", t)  # fmt: skip
-            elif self._weak(IN_PEACE) and not o.boxes and not o.arrows and (self.team.heals(t) or self.hp <= HEAL_AT):
+            if self._weak(IN_PEACE) and not o.boxes and not o.arrows and self.team.heals(t):
                 self.go_to(RECOVER, "nobody near and not healthy", t)
             else:
                 if o.pos is not None:
@@ -304,14 +344,24 @@ class Supervisor:
         if self.instead is not None and t < self.instead_until and self.team.usable(self.instead, t, FLEE_BELOW):  # fmt: skip
             return self.instead
         # who could fall from one more hit like the hardest so far does not stay in front while a healthier one can fight
-        enough = max(FLEE_BELOW, 1.2 * self.hardest)
+        enough = max(HEAL_AT if self._weak(HEAL_AT) else FLEE_BELOW, 1.2 * self.hardest)
         return self.team.fighter(t, least=enough) or self.team.fighter(t, least=FLEE_BELOW)
 
+    def _wounded(self, limit) -> Optional[int]:
+        """Protect the fighter and remember an injured helper after switching."""
+        team = self.team
+        fighter = next((s for s, r in team.roles.items() if "fight" in r.does and team.up.get(s)), None)
+        wounded = {}
+        for slot in (self.patient, team.active, fighter):
+            if slot is None or team.up.get(slot) is False:
+                continue
+            hp = self.hp if slot == team.active else team.health.get(slot)
+            if hp is not None and 0 < hp <= limit:
+                wounded[slot] = hp
+        return min(wounded, key=wounded.get, default=None)
+
     def _weak(self, limit) -> bool:
-        """The one in front, or the fighter behind a helper, has this much health or less."""
-        w = next((s for s, r in self.team.roles.items() if "fight" in r.does and self.team.up.get(s)), self.team.active)  # fmt: skip
-        h = [self.hp, self.team.health.get(w)] if w != self.team.active else [self.hp]
-        return any(x is not None and x <= limit for x in h)
+        return (self.hp is not None and self.hp <= limit) or self._wounded(limit) is not None
 
     def _fight(self, o) -> Act:
         t = o.t
@@ -337,21 +387,26 @@ class Supervisor:
     def _mend(self, o, shield, state=HEAL) -> Optional[Act]:
         """Shield, then heal, with whatever is ready. None: nothing is ready now, so fight on."""
         t, tm_ = o.t, self.team
+        if tm_.healing or self.patient_blind is not None:
+            return None
+        self.patient = self._wounded(IN_PEACE)
         ready = tm_.heals(t)
-        urgent = self.hp < URGENT and ready  # one more hit may be too much: no time for the shield first
-        if shield and not urgent and self.threatened(t) and t > tm_.shield_until:
-            s = tm_.shielder(t)
-            if s is not None:
-                self.go_to(SHIELD, f"health {self.hp}: the shield first", t)
-                if s != tm_.active:
-                    return self._switch(o, s, f"{tm_.roles[s].name} comes in for the shield")  # fmt: skip
-                return self._press(o, "e", "the shield")
+        # When a switch to the shielder failed, use the next opportunity
+        # for healing instead of spending two switch timeouts on the same slot.
+        shielder = tm_.shielder(t)
+        urgent = ready and (self.hp < URGENT or tm_.fails.get(shielder, 0))
+        if (shield and shielder is not None and not urgent
+                and self.threatened(t) and t > tm_.shield_until):
+            self.go_to(SHIELD, f"health {self.hp}: the shield first", t)
+            if shielder != tm_.active:
+                return self._switch(o, shielder, f"{tm_.roles[shielder].name} comes in for the shield")
+            return self._press(o, "e", "the shield")
         if ready:
             s, key = ready[0]
             self.go_to(state, f"health {self.hp}: heal", t)
             if s != tm_.active:
                 return self._switch(o, s, f"{tm_.roles[s].name} comes in to heal")
-            return self._press(o, key, "heal")
+            return self._press(o, key, "heal", target=self.patient)
         return None
 
     def _engage(self, o) -> Act:
@@ -393,9 +448,12 @@ class Supervisor:
         if do in ("walk", "dash"):
             self.useless += do == "walk" and v == 0  # coming closer is a try too
             return self._go(o, v, "back away" if do == "dash" else "a step", dash=do == "dash")  # fmt: skip
+        target = f.foes.get(f.target)
+        if target is not None and target.seen == t and do in ("hit", "skill", "burst"):
+            self.struck[target.id] = t
         if do in ("skill", "burst"):
             return self._press(o, "e" if do == "skill" else "q", "use it")
-        self.useless, self.hits, self.hit_at = self.useless + 1, self.hits + 1, t
+        self.useless, self.hits = self.useless + 1, self.hits + 1
         return Act("hit", None, "hit")
 
     def _search(self, o) -> Act:
@@ -489,11 +547,22 @@ class Supervisor:
 
     def _recover(self, o) -> Act:
         t = o.t
-        up = [r for s, r in self.team.roles.items() if self.team.up.get(s) is not False]
-        if self.team.up.get(1) is False or not any("heal" in r.does for r in up):  # nothing is confirmed or spent to bring somebody back
-            return self._takeover(o, "safe, but the fighter or every healer has fallen: a statue is needed")  # fmt: skip
+        # A confirmed loss fails this trial permanently. Fight off immediate
+        # danger first, then hand over even if a different healer is still up.
+        if self.team.count["fell"] or any(up is False for up in self.team.up.values()):
+            return self._takeover(o, "safe, but a team member fell: check the whole team")
+        if self.team.grey:
+            return Act("wait", None, "verify a grey portrait")
         if self.team.busy() or self.team.healing:
+            recipient = self.team.heal_target
+            if (self.team.healing and not self.team.busy() and recipient != self.team.active
+                    and self.team.usable(recipient, t, least=FLEE_BELOW)):
+                return self._switch(o, recipient, "let the injured member receive the heal")
             return Act("wait", None, "waits for the healing to show")
+        if self.patient_blind is not None:
+            if t - self.patient_blind >= 6.0:
+                return self._takeover(o, "cannot verify the injured member's health")
+            return Act("wait", None, "check the injured member after the switch")
         if self._weak(IN_PEACE):
             act = self._mend(o, shield=False, state=RECOVER)
             if act:
@@ -505,6 +574,7 @@ class Supervisor:
         who = self._who(t)
         if who is not None and who != self.team.active:
             return self._switch(o, who, f"{self.team.roles[who].name} in front again")
+        self.patient = None
         self.was_fall = not self.met  # health went and nobody was ever seen
         self.reset_fight()
         self.go_to(RESUME, "healthy enough and nobody near", t)
@@ -512,11 +582,15 @@ class Supervisor:
 
     def _hanging(self, o, danger) -> Act:
         """Climbing or swimming. She is never simply let go: with enemies there she climbs down step by step, else the explorer's own careful way."""
-        if not danger and not self.active:
+        if self.team.count["fell"] and not danger:
+            return self._takeover(o, "a team member fell while climbing or swimming")
+        if not danger and not self.active and not self._weak(HEAL_AT):
             return Act("explore", None, "climbing or swimming: the explorer's own way off")
         self.hanging = o.t if self.hanging is None else self.hanging
         if o.t - self.hanging < 5.0:
             return Act("climb_down", None, "down, step by step")
+        if self.team.count["fell"] or self._weak(HEAL_AT):
+            return self._takeover(o, "cannot safely return to walking")
         self.hanging = None  # after the explorer's try she climbs down again
         self.go_to(EXPLORE, "still on the rock: the explorer's own way off", o.t)
         return Act("explore", None, "still on the rock: the explorer's own way off")
