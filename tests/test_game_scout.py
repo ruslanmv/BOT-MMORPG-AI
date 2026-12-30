@@ -114,6 +114,7 @@ def test_website_roadmap_is_safe_and_home_page_only_gains_one_section():
         assert bad not in site, bad
     urls = set(re.findall(r"https?://[^\"' <>)]+", site))
     assert urls <= {"https://github.com/ruslanmv/BOT-MMORPG-AI/releases", "https://github.com/ruslanmv/BOT-MMORPG-AI",
+                    "https://ruslanmv.com/BOT-MMORPG-AI/roadmap.html", "https://ruslanmv.com/BOT-MMORPG-AI/images/brand/share.jpg",
                     "http://www.w3.org/2000/svg"}, urls  # fmt: skip
     for r in doc["games"]:
         if r["image"]:
