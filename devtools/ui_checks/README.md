@@ -38,3 +38,5 @@ The app's own tutorial video recorder is `devtools/sim_games/tutorial_video.js`.
 
 
 Game Library checks: `game_library_check.js` (cards, store pages, media) and `game_library_banner_check.js` (rotating Featured banner, desktop + iPhone 13); serve `docs/` on port 8765 first.
+
+Website privacy check: `consent_ui.js <screenshot folder>` (no server needed): nothing from Google before OK, No and OK look the same, the choice can be changed, all pages on a phone.

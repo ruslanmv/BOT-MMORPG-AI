@@ -183,7 +183,7 @@ def shell(
 <main class="wrap">
 {main}
 <footer style="text-align:center;padding:40px 20px;color:var(--text-dim);font-size:14px">Games belong to their creators and are never bundled. Plans can change.
-<br><a href="index.html">Home</a> &middot; <a href="games.html">Game Library</a> &middot; <a href="https://github.com/ruslanmv/BOT-MMORPG-AI">GitHub</a></footer>
+<br><a href="index.html">Home</a> &middot; <a href="games.html">Game Library</a> &middot; <a href="https://github.com/ruslanmv/BOT-MMORPG-AI">GitHub</a> &middot; <a href="privacy.html">Privacy</a></footer>
 </main>
 {scripts}<script src="games/roadmap.js" defer></script>
 </body></html>

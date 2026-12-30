@@ -5,7 +5,7 @@ from pathlib import Path
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 SITE = "https://ruslanmv.com/BOT-MMORPG-AI/"
-PAGES = ["index", "games", "premium", "benchmarks", "roadmap", "planned"]
+PAGES = ["index", "games", "premium", "benchmarks", "roadmap", "planned", "privacy"]
 
 
 def read(name):
@@ -28,6 +28,43 @@ def test_counting_runs_only_on_the_owners_website():
     js = read("site.js")
     guard = js.index("ruslanmv\\.com$/.test(location.hostname)) return;")
     assert guard < js.index("googletagmanager.com")
+
+
+def test_nothing_is_counted_before_the_visitor_says_ok():
+    js = read("site.js")
+    start = js[js.index("function start()") : js.index("function stop()")]
+    assert js.count("googletagmanager.com") == start.count("googletagmanager.com") == 1
+    assert (
+        js.count('addEventListener("playing"')
+        == start.count('addEventListener("playing"')
+        == 1
+    )
+    calls = [
+        line.strip()
+        for line in js.splitlines()
+        if re.search(r"(?<!function )start\(\)", line)
+    ]
+    assert calls == [
+        'if (say === "yes") start(); else stop();',
+        'if (said === "yes") start();',
+    ]
+    assert (
+        "allow_google_signals: false" in start
+        and "allow_ad_personalization_signals: false" in start
+    )
+    for page in PAGES:
+        html = read(page + ".html")
+        assert "googletagmanager" not in html and "google-analytics" not in html
+        assert page == "privacy" or 'href="privacy.html"' in html
+
+
+def test_the_choice_can_be_changed_later():
+    page = read("privacy.html")
+    assert (
+        'id="count-choice"' in page
+        and 'data-say="no"' in page
+        and 'data-say="yes"' in page
+    )
 
 
 def test_the_model_table_becomes_cards_on_a_phone():
