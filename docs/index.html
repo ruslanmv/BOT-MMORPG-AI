@@ -8,7 +8,11 @@
 <meta property="og:title" content="BOT-MMORPG-AI - AI-Powered MMORPG Bot">
 <meta property="og:description" content="Record your gameplay. Train a neural network. Let the AI grind for you 24/7.">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://ruslanmv.github.io/BOT-MMORPG-AI/">
+<link rel="canonical" href="https://ruslanmv.com/BOT-MMORPG-AI/">
+<meta property="og:url" content="https://ruslanmv.com/BOT-MMORPG-AI/">
+<meta property="og:image" content="https://ruslanmv.com/BOT-MMORPG-AI/images/brand/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<script defer src="site.js"></script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>">
 <style>
 /* ================================================================
@@ -331,6 +335,7 @@ h2{font-size:clamp(1.8rem,4vw,2.8rem);font-weight:800;margin-bottom:16px;color:v
   display:flex;align-items:center;justify-content:center;
   font-size:18px;font-weight:900;color:#000;
 }
+.step-body{flex:1;min-width:0;max-width:100%}
 .step-body h3{font-size:16px;font-weight:700;color:var(--text-bright);margin-bottom:6px}
 .step-body p{font-size:14px;color:var(--text-dim)}
 pre.code-block{
@@ -474,7 +479,28 @@ footer a{color:var(--gold)}
   .rec-grid{grid-template-columns:1fr}
   .step{flex-direction:column}
   .arch-diagram{padding:20px 12px}
+  /* Phones: every model is a small card, so the page is never wider than the screen. */
+  .model-table,.model-table tbody,.model-table tr,.model-table td{display:block;width:100%}
+  .model-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .model-table tr{padding:14px 18px;border-bottom:1px solid var(--border)}
+  .model-table tr:last-child{border-bottom:none}
+  .model-table td{display:flex;justify-content:space-between;gap:16px;padding:5px 0;border:0;text-align:right}
+  .model-table td::before{color:var(--text-dim);text-align:left;flex:none}
+  .model-table td:first-child{font-size:17px;padding-bottom:8px}
+  .model-table td:nth-child(2)::before{content:"Params"}
+  .model-table td:nth-child(3)::before{content:"Temporal"}
+  .model-table td:nth-child(4)::before{content:"Speed"}
+  .model-table td:nth-child(5)::before{content:"Best for"}
+  .model-table td:nth-child(6)::before{content:"Tier"}
 }
+.story-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;text-align:left}
+.story-grid a{display:block;padding:22px;border:1px solid var(--border);border-radius:16px;background:var(--bg-glass);color:var(--text);transition:border-color .2s}
+.story-grid a:hover{border-color:var(--gold);color:var(--text)}
+.story-grid small{color:var(--cyan);font-size:13px;font-weight:600}
+.story-grid h3{margin:8px 0;font-size:1.1rem;line-height:1.35;color:var(--text-bright)}
+.story-grid p{font-size:15px;color:var(--text-dim)}
+@media(max-width:1000px){.story-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){.story-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -649,6 +675,24 @@ footer a{color:var(--gold)}
     <p class="section-desc">Get the game from its makers and the AI from us. Driving, RPG, shooter, strategy and flying games, with more good-looking games coming.</p>
     <p style="margin:18px auto 0;max-width:820px"><img src="images/catalog/metadrive.jpg" alt="MetaDrive" width="240" style="border-radius:12px;margin:4px"> <img src="images/catalog/stk.jpg" alt="SuperTuxKart" width="240" style="border-radius:12px;margin:4px"> <img src="images/catalog/flare.jpg" alt="Flare" width="240" style="border-radius:12px;margin:4px"></p>
     <a class="btn btn-primary" href="games.html" style="margin-top:20px">Open the Game Library &rarr;</a>
+  </div>
+</section>
+
+<!-- ============================================================
+     STORIES (the AI Gaming posts on ruslanmv.com)
+     ============================================================ -->
+<section id="stories">
+  <div class="section-inner reveal" style="text-align:center">
+    <span class="section-label cyan">Real Tests</span>
+    <h2>How Our AIs Really Did</h2>
+    <p class="section-desc" style="margin:0 auto 32px">Four experiments with videos, scores and the mistakes too.</p>
+    <div class="story-grid">
+      <a href="https://ruslanmv.com/blog/supertuxkart-confidence"><small>SuperTuxKart</small><h3>My AI Was 100% Sure, and Wrong</h3><p>It saw a kart that wasn't there. What that says about trusting an AI.</p></a>
+      <a href="https://ruslanmv.com/blog/flightgear-level-flight"><small>FlightGear</small><h3>Can a Picture Keep a Plane Level?</h3><p>Gusts every eight seconds, and the AI only sees the screen.</p></a>
+      <a href="https://ruslanmv.com/blog/skyfleet-starcraft-ii"><small>StarCraft II</small><h3>My Bot Won All 48 Test Matches</h3><p>And the hidden building that changed how it searches.</p></a>
+      <a href="https://ruslanmv.com/blog/ai-really-plays"><small>CarRacing + Miniworld</small><h3>When the AI Really Plays</h3><p>It steers and walks by itself, on tracks and rooms it has never seen.</p></a>
+    </div>
+    <a class="btn btn-secondary" href="https://ruslanmv.com/ai-gaming/" style="margin-top:28px">Watch the AIs play &rarr;</a>
   </div>
 </section>
 
