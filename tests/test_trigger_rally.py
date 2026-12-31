@@ -1,5 +1,6 @@
 """Small synthetic roads and telemetry, no game downloads or stage data needed."""
 
+import json
 import math
 
 import pytest
@@ -96,3 +97,11 @@ def test_private_assets_cannot_escape_or_silently_change(tmp_path, monkeypatch):
     monkeypatch.delenv("BOTMMO_DEV", raising=False)
     with pytest.raises(SystemExit):
         fetch.require_dev()
+
+
+def test_local_build_has_pinned_inputs_without_any_download():
+    packages = json.loads((fetch.HERE / "packages.json").read_text())
+    assert {"libtinyxml2-dev", "libtinyxml2-11", "libsdl2-dev"} <= packages.keys()
+    for path, digest in packages.values():
+        assert path.startswith("pool/main/") and path.endswith("_amd64.deb")
+        assert len(bytes.fromhex(digest)) == 32

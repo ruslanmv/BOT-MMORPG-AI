@@ -11,6 +11,7 @@ For the private neural player workflow, see [Game Model Factory](docs/foobillard
 Run `./factory --help` for the eight stages. Both FooBillard++ finals are already scored.
 Make a [private review clip](docs/foobillard-factory.md#private-review-video) for each new playable model.
 Show the owner the exact videos before any public release.
+Use the [ten-game production order](docs/factory-first-ten.md) for this series.
 After each factory milestone, [commit, push and verify the working branch](docs/foobillard-factory.md#save-progress).
 
 ## The project connector (MCP)

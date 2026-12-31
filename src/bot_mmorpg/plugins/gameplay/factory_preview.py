@@ -19,7 +19,7 @@ PINS: Dict[str, Tuple[str, str]] = {
     "foobillard": (
         "87fff7cf4e10c39e6a48ee2f162162919c02a3747a79bd8e9487a9eef44d733b",
         "871d16f2fdc0501ba07f6480479deb73f7012bc02a0e480a6b65e5c768dd7aa5",
-    )
+    ),
 }
 
 
