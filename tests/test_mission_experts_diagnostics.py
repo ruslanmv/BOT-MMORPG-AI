@@ -50,6 +50,21 @@ def test_latency_uses_unrounded_medians():
     assert not diag._summary(times)["passed"]
 
 
+def test_active_top1_keeps_single_class_traces():
+    labels = np.zeros(3, dtype=int)
+    scores = {
+        (arm, seed): np.eye(len(diag.ACTIONS))[acts]
+        for seed in diag.SEEDS
+        for arm, acts in (("shared", [0, 0, 1]), ("separate", [0, 1, 1]))
+    }
+    active = diag._active_metrics(labels, scores)
+    assert active["mean_shared"] is None
+    assert active["mean_shared_top1"] == 2 / 3
+    assert active["mean_separate_top1"] == 1 / 3
+    assert active["by_seed"]["29"]["shared_top1"] == 2 / 3
+    assert active["by_seed"]["29"]["separate_top1"] == 1 / 3
+
+
 class ToyNet(torch.nn.Module):
     def __init__(self, value=1):
         super().__init__()
@@ -79,10 +94,11 @@ def _models():
 def test_paired_raw_episodes_and_fresh_reads(monkeypatch):
     visits = []
 
-    def fake_episode(world, kind):
+    def fake_episode(world, kind, *, with_cut):
+        assert with_cut
         visits.append((world, kind))
         y = np.arange(19) % 2
-        return y[:, None, None, None].astype(np.uint8), y
+        return y[:, None, None, None].astype(np.uint8), y, 2
 
     monkeypatch.setattr(diag, "lesson", fake_episode)
     models = _models()
@@ -110,11 +126,42 @@ def test_paired_raw_episodes_and_fresh_reads(monkeypatch):
     assert out["timing_pass"] == (out["timing"]["shared_ratio"] <= 0.7)
 
 
+def test_active_auc_reuses_full_predictions_and_cannot_pass_the_gate(monkeypatch):
+    class PostWinErrors(ToyNet):
+        def logits(self, seq, kinds):
+            return super().logits(seq.masked_fill(seq == 2, 0), kinds)
+
+    def fake_episode(world, kind, *, with_cut):
+        # The first wins on action 1 at step two. The other never wins.
+        y = np.array([0, 1, 2, 2, 2] if world == -2 else [0, 1, 0])
+        return y[:, None, None, None].astype(np.uint8), y, 2 if world == -2 else len(y)
+
+    monkeypatch.setattr(diag, "lesson", fake_episode)
+    models = _models()
+    for seed in diag.SEEDS:
+        models["experts", seed] = PostWinErrors()
+    out = diag.diagnostics(models, ToyNet(), [-2, -1])
+    assert not out["auc_pass"]
+    for kind in diag.KINDS:
+        full = out["auc"][kind]
+        assert full["mean_delta"] < -0.02 and sum(full["support"].values()) == 8
+        active = out["active_auc"][kind]
+        assert "passed" not in active
+        assert list(active["support"].values())[:3] == [3, 2, 0]
+        assert active["excluded"] == list(diag.ACTIONS[2:])
+        assert active["mean_shared"] == active["mean_separate"] == 1
+        assert active["mean_shared_top1"] == active["mean_separate_top1"] == 1
+        assert active["mean_delta"] == 0
+    for seed in diag.SEEDS:
+        assert len(models["experts", seed].routes) == 2 * len(diag.KINDS)
+
+
 def test_fail_closed_before_reading_any_teacher(monkeypatch):
     monkeypatch.setattr(diag, "lesson", lambda *_: pytest.fail("unexpected teacher"))
     models, archive = _models(), ToyNet()
     out = diag.diagnostics(models, archive, [])
     assert not out["auc_pass"] and not out["timing_pass"]
+    assert out["active_auc"]["farm"]["mean_shared_top1"] is None
     with pytest.raises(ValueError, match="Duplicate"):
         diag.diagnostics(models, archive, [-1, -1])
     models["travel", 43] = ToyNet(value=2)

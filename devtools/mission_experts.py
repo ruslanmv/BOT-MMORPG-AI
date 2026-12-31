@@ -1,4 +1,4 @@
-"""Private, offline MissionWorld training. Protocol in docs/mission-experts-task.md."""
+"""Private, offline MissionWorld training. Protocol in docs/mission-active-task.md."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ import copy
 import hashlib
 import json
 import random
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import torch
@@ -22,8 +23,10 @@ INITIAL = "4e17fb510141bd654d68cd91737caf17f8ed5ebf136c190248e3e8fc88775608"
 ARCHIVED = "99c43f7f21fa2a733b41a26e07e4448b9765e380852fc7e3ee29172736d7ff57"
 SEEDS = (17, 29, 43)
 LESSONS = (range(100, 280), range(300, 390), range(390, 480))
-DEV, CHECK = range(3600, 3620), range(3900, 3960)
-ARMS = ("single", "experts", *KINDS)
+DEV, CHECK = range(3600, 3620), range(4600, 4660)
+SHARED = ("experts", "unmasked")
+ARMS = ("single", *SHARED, *KINDS)
+IGNORE = -100
 
 
 def digest(path):
@@ -36,7 +39,15 @@ def write(path, data):
 
 
 def check_splits():
-    ids = [*LESSONS, DEV, CHECK, range(900, 960), range(1900, 1960), range(2900, 2960)]
+    ids = [
+        *LESSONS,
+        DEV,
+        CHECK,
+        range(900, 960),
+        range(1900, 1960),
+        range(2900, 2960),
+        range(3900, 3960),
+    ]
     seen = set()
     for seeds in ids:
         # Never instantiate a world here. Manager retries resolve to distinct seeds.
@@ -97,7 +108,7 @@ def load_model(path, experts=False, expected=None, fork=False):
 
 def start_model(root, arm):
     return load_model(
-        root / (INITIAL[:16] + ".pt"), arm == "experts", INITIAL, arm == "experts"
+        root / (INITIAL[:16] + ".pt"), arm in SHARED, INITIAL, arm in SHARED
     )
 
 
@@ -112,10 +123,21 @@ def teacher_check():
     return results
 
 
-def lesson(seed, kind, student=None):
-    return play_episode(
-        seed, kind, policies.Teacher(), student, beta=0.5, rnd=random.Random(seed)
-    )[0:2]
+def lesson(seed, kind, student=None, *, with_cut=False):
+    trace = {}
+    frames, labels, _ = play_episode(
+        seed,
+        kind,
+        policies.Teacher(),
+        student,
+        beta=0.5,
+        rnd=random.Random(seed),
+        trace=trace,
+    )
+    keep = trace["active_steps"]
+    if with_cut:
+        return frames, labels, keep
+    return frames[:keep], labels[:keep]
 
 
 @torch.no_grad()
@@ -138,7 +160,8 @@ def corrections(models, seeds):
         # Alternate groups of three so each driver contributes equally per kind.
         indices = [i for i in range(len(seeds)) if (i // 3) % len(models) == j]
         jobs = [
-            lambda player, i=i: lesson(seeds[i], KINDS[i % 3], player) for i in indices
+            lambda player, i=i: lesson(seeds[i], KINDS[i % 3], player, with_cut=True)
+            for i in indices
         ]
         for i, episode in zip(indices, run_jobs(model, jobs, 24)):
             pool[i] = (*episode, i % 3)
@@ -146,24 +169,55 @@ def corrections(models, seeds):
 
 
 def batches(episodes, seed):
-    """One shuffled clip stream per mission. Three clips each per full update."""
+    """Schedule every clip once, ensuring active supervision per mission and update."""
     rng = random.Random(seed)
-    groups = [[] for _ in KINDS]
-    for i, (x, _, k) in enumerate(episodes):
-        groups[k].extend(
-            (i, j) for j in range(rng.randrange(CLIP), len(x) - CLIP + 1, CLIP)
-        )
-    for group in groups:
-        rng.shuffle(group)
-    # Use all clips. Cycle the shortest stream at the tail if lengths differ.
-    if not all(groups):
+    active, tail = ([[] for _ in KINDS] for _ in range(2))
+    for i, (x, y, k, keep) in enumerate(episodes):
+        if not 0 < keep <= len(x) == len(y):
+            raise ValueError("Invalid active prefix")
+        for start in range(0, len(x), CLIP):
+            (active if start < keep else tail)[k].append((i, start))
+
+    if not all(active):
         raise ValueError("Need labeled clips for every mission")
-    n = max(map(len, groups))
-    for first in range(0, n, 3):
-        yield [
-            [group[i % len(group)] for i in range(first, min(first + 3, n))]
-            for group in groups
-        ]
+    longest = max(len(a) + len(t) for a, t in zip(active, tail))
+    updates = min(min(map(len, active)), (longest + 2) // 3)
+    groups = []
+    for a, t in zip(active, tail):
+        rng.shuffle(a)
+        rng.shuffle(t)
+        groups.append(a + t)
+    for i in range(updates):
+        yield [group[i::updates] for group in groups]
+
+
+def training_batch(data, groups, arm):
+    """Drop unscored pixels as well as labels. Only the control uses full recordings."""
+    xs, ys, kinds = [], [], []
+    for k, clips in enumerate(groups):
+        if arm in KINDS and KINDS[k] != arm:
+            continue
+        for i, start in clips:
+            x, y, _, keep = data[i]
+            stop = min(start + CLIP, len(y) if arm == "unmasked" else keep)
+            if start >= stop:
+                continue
+            pad = CLIP - (stop - start)
+            xs.append(F.pad(x[start:stop], (0, 0, 0, pad)))
+            ys.append(F.pad(y[start:stop], (0, pad), value=IGNORE))
+            kinds.append(k)
+    return torch.stack(xs), torch.stack(ys), torch.tensor(kinds)
+
+
+def balanced_loss(pred, y, kinds):
+    """Each mission has equal weight regardless of the number of short clips."""
+    terms = F.cross_entropy(
+        pred.transpose(1, 2), y, ignore_index=IGNORE, reduction="none"
+    )
+    valid = y != IGNORE
+    return torch.stack(
+        [terms[valid & (kinds == k)[:, None]].mean() for k in kinds.unique()]
+    ).mean()
 
 
 def fit(model, data, arm, seed):
@@ -176,19 +230,33 @@ def fit(model, data, arm, seed):
     for epoch in range(6):
         total = count = 0
         for groups in batches(data, 100 * seed + epoch):
-            chosen = groups[KINDS.index(arm)] if arm in KINDS else sum(groups, [])
-            x = torch.stack([data[i][0][s : s + CLIP] for i, s in chosen])
-            y = torch.stack([data[i][1][s : s + CLIP] for i, s in chosen])
-            kinds = torch.tensor([data[i][2] for i, s in chosen])
-            pred = model.logits(x, kinds)
-            loss = F.cross_entropy(pred.flatten(0, 1), y.flatten())
+            x, y, kinds = training_batch(data, groups, arm)
+            loss = balanced_loss(model.logits(x, kinds), y, kinds)
             opt.zero_grad(set_to_none=True)
             loss.backward()
             opt.step()
-            total += loss.item() * len(y)
-            count += len(y)
+            total += loss.item()
+            count += 1
         losses.append(total / count)
     return losses
+
+
+def lesson_stats(raw):
+    """Fingerprint both the paired data and the exact supervised prefixes."""
+    full, active = hashlib.sha256(), hashlib.sha256()
+    by_kind = {k: {"total": 0, "kept": 0} for k in KINDS}
+    for frames, labels, keep, k in raw:
+        for h, n in ((full, len(labels)), (active, keep)):
+            part = hashlib.sha256(frames[:n].tobytes() + labels[:n].tobytes())
+            h.update(part.hexdigest().encode())
+        by_kind[KINDS[k]]["total"] += len(labels)
+        by_kind[KINDS[k]]["kept"] += keep
+    return {
+        "count": len(raw),
+        "by_kind": by_kind,
+        "sha256": full.hexdigest(),
+        "active_sha256": active.hexdigest(),
+    }
 
 
 def train(root):
@@ -203,33 +271,37 @@ def train(root):
     episodes = []
     for index, seeds in enumerate(LESSONS):
         if index == 0:
-            raw = [(*lesson(s, KINDS[i % 3]), i % 3) for i, s in enumerate(seeds)]
+            raw = [
+                (*lesson(s, KINDS[i % 3], with_cut=True), i % 3)
+                for i, s in enumerate(seeds)
+            ]
         else:
             drivers = [cnn] if index == 1 else [cnn, models["experts", SEEDS[0]]]
             raw = corrections(drivers, seeds)
-        fingerprints = [
-            hashlib.sha256(fr.tobytes() + ac.tobytes()).hexdigest() for fr, ac, k in raw
-        ]
-        stats["episodes"].append(
-            {
-                "count": len(raw),
-                "frames": sum(len(r[0]) for r in raw),
-                "sha256": hashlib.sha256("".join(fingerprints).encode()).hexdigest(),
-            }
-        )
-        print("lessons", index, stats["episodes"][-1], flush=True)
-        episodes.extend(encode(cnn, raw))
-        del raw
+        info = lesson_stats(raw)
+        stats["episodes"].append(info)
+        print("lessons", index, info, flush=True)
+        encoded = encode(cnn, [(fr, ac, k) for fr, ac, _, k in raw])
+        episodes.extend((*row, source[2]) for row, source in zip(encoded, raw))
+        del raw, encoded
         if index:
-            for (arm, seed), net in models.items():
-                key = f"{arm}-{seed}"
-                losses = fit(net, episodes, arm, seed)
-                stats["losses"].setdefault(key, []).append(losses)
-                print("round", index, key, losses[-1], flush=True)
-                if index == 2:
-                    path = out / (key + ".pt")
-                    torch.save(net.state_dict(), path)
-                    stats["hashes"][key] = digest(path)
+            info["updates_per_epoch"] = sum(1 for _ in batches(episodes, 0))
+            # Independent optimizers read the same immutable features. Wait for
+            # the entire round before collecting any new student trajectories.
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                tasks = {
+                    key: pool.submit(fit, net, episodes, *key)
+                    for key, net in models.items()
+                }
+                for (arm, seed), task in tasks.items():
+                    key = f"{arm}-{seed}"
+                    losses = task.result()
+                    stats["losses"].setdefault(key, []).append(losses)
+                    print("round", index, key, losses[-1], flush=True)
+                    if index == 2:
+                        path = out / (key + ".pt")
+                        torch.save(models[arm, seed].state_dict(), path)
+                        stats["hashes"][key] = digest(path)
     write(out / "training.json", stats)
 
 

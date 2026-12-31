@@ -58,6 +58,25 @@ def _mission_auc(labels, scores):
     return result
 
 
+def _active_metrics(labels, scores):
+    result = _mission_auc(labels, scores)
+    del result["passed"]
+    for arm in ("shared", "separate"):
+        total = 0
+        for seed in SEEDS:
+            if not len(labels):
+                continue
+            correct = int((scores[arm, seed].argmax(axis=1) == labels).sum())
+            total += correct
+            result["by_seed"].setdefault(str(seed), {})[arm + "_top1"] = correct / len(
+                labels
+            )
+        result[f"mean_{arm}_top1"] = (
+            total / (len(labels) * len(SEEDS)) if len(labels) else None
+        )
+    return result
+
+
 def _encoder(models, archived):
     reference = models["single", SEEDS[0]]
     frozen = reference.backbone.state_dict()
@@ -85,6 +104,7 @@ def _encoder(models, archived):
 def _traces(models, archived, ids):
     cnn = _encoder(models, archived)
     auc = {}
+    active_auc = {}
     samples = {}
     for index, kind in enumerate(KINDS):
         nets = {
@@ -94,13 +114,17 @@ def _traces(models, archived, ids):
         }
         predictions = {key: [] for key in nets}
         targets = []
+        active = []
         for world in ids:
-            frames, labels = lesson(world, kind)
+            frames, labels, keep = lesson(world, kind, with_cut=True)
             if not len(labels) or len(frames) != len(labels):
                 raise ValueError("Incomplete teacher trace")
+            if not 1 <= keep <= len(labels):
+                raise ValueError("Invalid active teacher length")
             # A causal forward pass per episode resets history at every boundary.
             [(x, _, _)] = encode(cnn, [(frames, labels, index)])
             targets.append(labels)
+            active.append(np.arange(len(labels)) < keep)
             for key, net in nets.items():
                 logits = net.logits(x[None], torch.tensor([index]))[0]
                 predictions[key].append(logits.double().softmax(-1).numpy())
@@ -111,11 +135,18 @@ def _traces(models, archived, ids):
                     x[:14].clone(),
                     archived.features(frames[:14]),
                 )
-        auc[kind] = _mission_auc(
-            np.concatenate(targets) if targets else np.array([], dtype=int),
-            {key: np.concatenate(parts) for key, parts in predictions.items() if parts},
+        labels = np.concatenate(targets) if targets else np.array([], dtype=int)
+        scores = {
+            key: np.concatenate(parts) for key, parts in predictions.items() if parts
+        }
+        auc[kind] = _mission_auc(labels, scores)
+        # Descriptive only. Retain the winning action in each episode and
+        # reuse the exact same predictions as the full-trace gate.
+        mask = np.concatenate(active) if active else np.array([], dtype=bool)
+        active_auc[kind] = _active_metrics(
+            labels[mask], {key: p[mask] for key, p in scores.items()}
         )
-    return auc, samples
+    return auc, active_auc, samples
 
 
 def _read(net, frame, history, kinds):
@@ -171,7 +202,7 @@ def diagnostics(models, archived, ids):
     threads = torch.get_num_threads()
     try:
         torch.set_num_threads(1)
-        auc, samples = _traces(models, archived, ids)
+        auc, active_auc, samples = _traces(models, archived, ids)
         timing = {"passed": False, "pairs_per_seed": 0}
         if len(samples) == len(KINDS):
             runs = {
@@ -187,6 +218,7 @@ def diagnostics(models, archived, ids):
         return {
             "auc": auc,
             "auc_pass": all(row["passed"] for row in auc.values()),
+            "active_auc": active_auc,
             "timing": timing,
             "timing_pass": timing["passed"],
         }
