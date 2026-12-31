@@ -1,4 +1,4 @@
-"""Private, offline model factory for pool shots and rally driving."""
+"""Private, offline model factory for pool shots and driving."""
 
 from __future__ import annotations
 
@@ -24,6 +24,12 @@ PLAY_BACKEND = tuple(
     for name in ("adapter", "api", "packages", "play", "factory_preview")
 )
 PLAY_SOURCES = {
+    "dust_racing": (
+        "src/bot_mmorpg/plugins/gameplay/games/dust_racing.py",
+        "src/bot_mmorpg/plugins/gameplay/dust_driver.py",
+        "devtools/dust_racing/app_check.py",
+        "tauri-ui/js/factorypreview.js",
+    ),
     multi.ID: (
         "src/bot_mmorpg/plugins/gameplay/games/foobillard.py",
         "src/bot_mmorpg/plugins/gameplay/games/foobillard_multi.py",
@@ -464,7 +470,7 @@ def main():
         "instead. Its benchmark checks archived development results only.",
     )
     parser.add_argument("stage", choices=(*STAGES, "drive", "trace"))
-    parser.add_argument("game", choices=sorted((*GAMES, RALLY)))
+    parser.add_argument("game", choices=sorted((*GAMES, RALLY, "dust_racing")))
     parser.add_argument(
         "--output", type=Path, help="MP4 for prepare-video trigger_rally"
     )
@@ -488,7 +494,14 @@ def main():
             if a.stage not in STAGES:
                 parser.error(f"{a.stage} is only for trigger_rally")
             work = a.work or ROOT / ".dev-data" / "factory"
-            result = Factory(GAMES[a.game], work, a.app_root).run(a.stage)
+            if a.game == "dust_racing":
+                from devtools.dust_racing import pilot as dust
+                from devtools.dust_racing.stages import DustFactory
+
+                factory = DustFactory(dust, work, a.app_root)
+            else:
+                factory = Factory(GAMES[a.game], work, a.app_root)
+            result = factory.run(a.stage)
         print(json.dumps(result, indent=2, allow_nan=False))
         return 1 if result.get("verdict") == "FAIL" else 0
     except (OSError, ValueError, TypeError, KeyError, ImportError, RuntimeError) as exc:
