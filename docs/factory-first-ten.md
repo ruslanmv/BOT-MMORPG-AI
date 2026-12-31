@@ -81,8 +81,23 @@ commands. A new training run alone has no archived result.
 These commands check the recorded comparison without driving again. The last
 uses FFmpeg to make a private replay from the first recorded trajectories.
 Choose a new MP4 outside the run folder. No game window was recorded.
-The full client, camera driving, unseen terrain and desktop Play remain
-untested. This pilot has no app export or public release.
+The [private app check](../devtools/trigger_rally/app_check.py) drives the
+same simulator through the authenticated Play and Stop API. With access
+to the private archive, run the following from the repository root with the
+native build in place. Start with **no** existing student directory. The
+copy step refuses to overwrite an experiment.
+
+```sh
+python devtools/backup_models.py restore 61a94ecff7b8cd42 .dev-data/restore-rally
+python -c "import shutil; shutil.copytree('.dev-data/restore-rally/models/61a94ecff7b8cd42', '.dev-data/trigger-rally-student')"
+BOTMMO_DEV=1 PYTHONPATH=src python -m devtools.trigger_rally.app_check
+```
+
+The undisturbed demo finished all four checkpoints in 74.4 simulated
+seconds with 2.0 seconds off road. A second drive stopped on request.
+It rejected unauthenticated and online requests. This is a private backend
+test. The full client, camera driving, unseen terrain and desktop Play
+remain untested. This pilot has no app export or public release.
 
 [pool]: https://metadata.ftp-master.debian.org/changelogs/main/f/foobillardplus/foobillardplus_3.43~svn170+dfsg-7_copyright
 [trigger]: https://metadata.ftp-master.debian.org/changelogs/main/t/trigger-rally/trigger-rally_0.6.6.1-4_copyright

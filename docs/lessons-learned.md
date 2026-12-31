@@ -506,3 +506,12 @@ Made-up lands with seven long walls of rock, four minutes each. About 4 of 10 hi
 - **A choice in the app must do something.** "Action space: Combat" was never sent to the trainer, and the recorder saved only W, A, S and D. A new block of 40 keys is now always recorded, last in each row, so older recordings and models keep working.
 - **Stop must let go of keys.** The bot now watches the stop file; before, it was ended while keys were still held down.
 - **Don't ask for an exact patch version from two different servers.** PyPI had torchvision 0.29.2, the graphics-card pages only 0.29.1.
+
+## Trigger Rally on Warm Up
+
+- Changing when a car gets knocked off course tests recovery on that road.
+  The neural player, its teacher and a simple steering rule all finished
+  10/10. Compare on entire unseen stages before claiming the player learned
+  to drive new roads.
+- Keep one complete trajectory with the frozen result. The factory can
+  make a labelled replay without reusing the spent comparison schedules.
