@@ -2763,6 +2763,39 @@ def t_game_state(a: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+@tool(
+    "game_readiness",
+    "Check the Genshin helper, active explorer, calibration, capture tools and four "
+    "party health readings. Local game pixels only. No input or returned pictures. "
+    "The 98 percent trial is separate from the full-health default.",
+    _obj({}),
+)
+def t_game_readiness(_: dict[str, Any]) -> dict[str, Any]:
+    helper = _host_ready()
+    result = {
+        "helper_current": bool(helper and helper.get("current")),
+        "genshin_session": bool(
+            helper and str(helper.get("exe")).lower() == "genshinimpact.exe"
+        ),
+        "calibration_present": (GAME_DIR / "calibration.json").is_file(),
+        "ffmpeg_present": shutil.which("ffmpeg") is not None,
+        "explorer_idle": not any(
+            _game_running(p.parent) for p in GAME_DIR.glob("explore-*/pid")
+        ),
+    }
+    if not all(result.values()):
+        return {**result, "party": None}
+    try:
+        party = json.loads(_outdoor("party_status.py", timeout=30))
+    except (ToolError, ValueError, OSError, subprocess.TimeoutExpired):
+        return {
+            **result,
+            "party": None,
+            "error": "Cannot verify the party from a fresh frame",
+        }
+    return {**result, "party": party}
+
+
 def _game_running(d: Path) -> bool:
     """A job runs while its process lives and it has not written its end (Windows gives a dead job's number to others)."""
     log = d / "log.txt"
@@ -2867,7 +2900,12 @@ def _explore_extras(a: dict[str, Any]) -> list[str]:
                 "maximum": 1,
                 "description": "the older name of survival_engine; only 1 (Keqing fights)",
             },
-            "fighter_level": {"type": "integer", "minimum": 1, "maximum": 100, "description": "the level of the fighter"},
+            "fighter_level": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100,
+                "description": "the level of the fighter",
+            },
             "chests": {
                 "type": "boolean",
                 "default": False,

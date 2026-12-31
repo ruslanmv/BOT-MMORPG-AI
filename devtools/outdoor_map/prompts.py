@@ -124,6 +124,7 @@ class Finds:
         elif not pressed:
             return
         old["pressed"] = time.time() if pressed else old["pressed"]
+        self.file.parent.mkdir(parents=True, exist_ok=True)
         part = self.file.with_name(self.file.name + ".part")
         part.write_text(
             "".join(json.dumps(f) + "\n" for f in self.all), encoding="utf-8"

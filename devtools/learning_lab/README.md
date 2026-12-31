@@ -13,8 +13,26 @@ existing data read-only and write only to `.dev-data/learning-lab/<experiment>/`
 
 `guarded_run.py` and `restore_team.py` are separate PC tools that can start a game job or send inputs.
 Use the offline tests for review. This worker requires `--stand-slot 1` and ignores the old `--low` option.
-It verifies that all four slots are at full health
-at the start, including after any restoration or relocation. During the job only the survival engine controls
+Use the worker and explorer from the same checkout. By default all four slots must be at
+100% after any restoration or relocation. For an attended exploration trial only,
+`--start-health 98` accepts four confirmed readings of at least 98%. A missing reading
+still blocks startup. The report includes the minimum. Keep these trials separate from
+the full-health benchmark. Restoration itself still aims for 100%.
+
+The read-only MCP tool `game_readiness` checks the current Genshin helper, calibration
+file, FFmpeg and local exploration jobs. While idle it reads the four health estimates
+from one temporary game frame. A null party means the check could not verify readiness.
+FFmpeg presence alone does not verify drive space or successful recording.
+
+Use `--leave-exhausted` for exploration when an earlier run marked the
+current area depleted. This checks the party before departure and again
+at the landing, before starting the timer. The worker looks for a quiet
+waypoint with the local place reader. Only a confirmed lack of destinations
+with the walking screen restored allows a quiet statue attempt. A refusal,
+unknown screen, missing reader or unverified destination stops preparation.
+This option cannot be combined with unrestricted destinations or roaming.
+
+During the job only the survival engine controls
 the character. The worker reads the final `game_job.end.engine` report.
 
 A `complete` report describes a finished run. Check the threat and win counts separately.

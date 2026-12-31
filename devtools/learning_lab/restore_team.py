@@ -14,16 +14,21 @@ import time
 from pathlib import Path
 
 
-def verified_team(screen, front_hp):
+def verified_team(screen, front_hp, minimum=1.0):
     """The active slot has no side bar. Its health comes from the same frame's large bar."""
+
+    def enough(value):
+        return type(value) in (float, int) and minimum <= value <= 1.0
+
     return (
-        screen.can_switch
+        minimum in (0.98, 1.0)
+        and screen.can_switch
         and screen.active in (1, 2, 3, 4)
-        and front_hp == 1.0
+        and enough(front_hp)
         and all(
             slot in screen.members
             and screen.members[slot].up is True
-            and screen.members[slot].health == 1.0
+            and enough(screen.members[slot].health)
             for slot in (1, 2, 3, 4)
             if slot != screen.active
         )

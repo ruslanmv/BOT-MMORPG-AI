@@ -126,8 +126,16 @@ def test_full_team_verification_needs_the_front_and_three_others():
     assert not restore.verified_team(SimpleNamespace(active=None, can_switch=True), 1.0)
 
 
+@pytest.mark.parametrize("invalid", [False, "", [], 0])
+def test_ambiguous_handoff_cannot_certify_completion(invalid):
+    end = _end()
+    end["needs_person"] = invalid
+    assert guard.engine_result(end)["status"] == "incomplete"
+
+
 @pytest.fixture()
 def pc(tmp_path, monkeypatch):
+    monkeypatch.setattr(guard, "HERE", tmp_path / "devtools" / "learning_lab")
     # All device calls are intercepted, including the module lookup by absolute path.
     mods = {
         name: Mock()
@@ -203,6 +211,94 @@ def test_stand_mode_leaves_the_engine_in_charge(pc, capsys, fallen):
     pc.process.run.assert_not_called()
 
 
+@pytest.mark.parametrize("value", [None, False, 0.979, 1.01, float("nan")])
+def test_trial_checks_each_reading(pc, value):
+    assert not restore.verified_team(pc.screen, value, 0.98)
+    pc.screen.members[4].health = value
+    assert not restore.verified_team(pc.screen, 0.98, 0.98)
+
+
+def test_mixed_checkout_is_refused_before_any_input(pc, tmp_path):
+    with pytest.raises(SystemExit):
+        guard.main(pc.args + ["--explorer", str(tmp_path / "other")])
+    pc.host.send.assert_not_called()
+    pc.server.t_game_explore.assert_not_called()
+
+
+def test_trial_is_explicit_and_inclusive(pc):
+    pc.explore_live.health.return_value = 0.98
+    pc.screen.members[3].health = 0.98
+    assert guard.main(pc.args) == 1
+    pc.server.t_game_explore.assert_not_called()
+    pc.server.t_game_job.return_value = {"running": False, "end": _end()}
+    assert guard.main(pc.args + ["--start-health", "98"]) == 0
+    pc.server.t_game_explore.assert_called_once()
+    pc.screen.members[3].up = False
+    assert not restore.verified_team(pc.screen, 1.0, 0.98)
+
+
+@pytest.mark.parametrize("landing", ["fresh", "exhausted", "unreadable", "menu"])
+def test_quiet_escape_before_recording(pc, tmp_path, landing):
+    reader = tmp_path / ".dev-data" / "venv-ocr" / "Scripts" / "python.exe"
+    reader.parent.mkdir(parents=True)
+    reader.touch()
+    areas = SimpleNamespace(area=0, done=[0], on_the_way=False)
+    pc.teleport.Areas.return_value = areas
+
+    def land(*args, **kwargs):
+        assert kwargs["safe"] is pc.places.outside.return_value
+        assert kwargs["known"] is False
+        if landing != "exhausted":
+            areas.area = 1
+        if landing == "unreadable":
+            pc.screen.members[3].health = None
+        return {"ok": True, "walking": landing != "menu"}
+
+    pc.teleport.go.side_effect = land
+    pc.server.t_game_job.return_value = {"running": False, "end": _end()}
+    assert guard.main(pc.args + ["--leave-exhausted"]) == int(landing != "fresh")
+    pc.teleport.go.assert_called_once()
+    assert pc.server.t_game_explore.called == (landing == "fresh")
+    assert pc.process.Popen.called == (landing == "fresh")
+
+
+@pytest.mark.parametrize(
+    "why,walking,allowed",
+    [
+        ("no waypoint in a place known to be quiet", True, True),
+        ("no distant waypoint (3 on screen)", True, True),
+        ("no distant waypoint", False, False),
+        ("the helper refused the click", True, False),
+    ],
+)
+def test_statue_fallback_only_for_no_destination(pc, tmp_path, why, walking, allowed):
+    reader = tmp_path / ".dev-data" / "venv-ocr" / "Scripts" / "python.exe"
+    reader.parent.mkdir(parents=True)
+    reader.touch()
+    areas = SimpleNamespace(area=0, done=[0], on_the_way=False)
+    pc.teleport.Areas.return_value = areas
+    pc.teleport.NO_WAY = "no distant waypoint"
+    pc.teleport.go.return_value = {"ok": False, "walking": walking, "why": why}
+
+    def statue(*args, **kwargs):
+        assert args[7] is pc.places.outside.return_value
+        areas.area = 1
+        return {"ok": True, "walking": True}
+
+    pc.statue.jump.side_effect = statue
+    pc.server.t_game_job.return_value = {"running": False, "end": _end()}
+    assert guard.main(pc.args + ["--leave-exhausted"]) == int(not allowed)
+    assert pc.statue.jump.called == allowed
+    assert pc.server.t_game_explore.called == allowed
+
+
+def test_fresh_area_needs_no_jump(pc):
+    pc.teleport.Areas.return_value = SimpleNamespace(area=1, done=[0])
+    pc.server.t_game_job.return_value = {"running": False, "end": _end()}
+    assert guard.main(pc.args + ["--leave-exhausted"]) == 0
+    pc.teleport.go.assert_not_called()
+
+
 def test_restore_does_not_certify_health_after_teleport(pc):
     pc.screen.members[4].health = 0.7
     assert guard.main(pc.args + ["--restore", "--known-start"]) != 0
@@ -214,6 +310,7 @@ def test_restore_does_not_certify_health_after_teleport(pc):
 def test_missing_final_record_causes_a_nonzero_exit(pc):
     pc.server.t_game_job.return_value = {"running": False, "end": None}
     assert guard.main(pc.args) != 0
+    assert pc.process.Popen.return_value.wait.call_args.kwargs["timeout"] >= 310
 
 
 def test_a_failed_switch_never_casts_with_another_member(pc, tmp_path):
