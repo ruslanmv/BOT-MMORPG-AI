@@ -73,9 +73,11 @@ def test_archive_keeps_only_expected_inputs_and_detects_tampering(local, monkeyp
 
 
 def test_sdk_hash_covers_contents_and_file_names(local, monkeypatch):
-    source = Path("sdk/usr/include/toy.h")
+    # The fixture runs on Windows too. The builder hashes native relative paths.
+    relative = Path("usr", "include", "toy.h")
+    source = Path("sdk") / relative
     build.install(source, b"example")
-    pin = build.digest((build.digest(b"example") + "  usr/include/toy.h\n").encode())
+    pin = build.digest(f"{build.digest(b'example')}  {relative}\n".encode())
     monkeypatch.setattr(build, "SDK_SHA", pin)
     build.sdk(False)
     source.write_bytes(b"changed")
