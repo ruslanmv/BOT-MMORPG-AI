@@ -153,7 +153,7 @@ def passed(scores, n):
         and 100 * (wins - scores["smallest_cut"]["wins"]) >= 10 * n
         and sum(s["powers"]) == sum(s["targets"]) == n
         and sum(10 * k >= n for k in s["powers"]) >= 2
-        and min(s["targets"]) > 0
+        and 10 * min(s["targets"]) >= n
     )
 
 
