@@ -8,6 +8,13 @@ Open [scout.html](scout.html) in a browser from a local checkout. Keep its sibli
 
 Use **Ready to record** once the run or replay can be captured. Use **Ready for Studio** after reviewing the footage, events and evidence against the [tutorial handoff](../../docs/video-tutorials-handoff.md). These are manual planning labels. They never change the test verdict, certify a model, upload footage or approve publication.
 
+## Filter players and videos
+
+From the repository root, run `python -m devtools.video_handoff.board --out release-board.html`
+and open the saved file in a browser. The two tabs separate registered games from
+proposed player tasks. Follow the [release review](../../docs/video-release-filter.md)
+for each proposed video. No file is uploaded by this command.
+
 ## Share a plan
 
 Changes are local to the browser and page location. **Export plan** downloads a JSON snapshot of all planning stages, tasks and favorites. **Import plan** validates game titles and replaces local planning data after confirmation. Export before switching machines, moving the checkout or clearing browser storage. There is no live team sync. Avoid secrets in task notes.

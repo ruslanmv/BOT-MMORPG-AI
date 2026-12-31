@@ -15,10 +15,16 @@ import argparse
 import datetime as dt
 import json
 import os
+import sys
 import urllib.request
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
+if not __package__:
+    sys.path.insert(0, str(REPO))
+
+from devtools.video_handoff import release_filter  # noqa: E402
+
 OUT = REPO / "docs" / "video-handoff" / "ready.json"
 HANDOFF_DATASET = "ruslanmv/bot-mmorpg-ai-handoff"  # private, shared by both sessions
 APPROVED = "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-approved/resolve/main/approved.json"
@@ -55,8 +61,9 @@ def approved_models() -> list[dict]:
     try:
         with urllib.request.urlopen(req, timeout=30) as r:
             data = json.load(r)
-    except Exception as e:  # noqa: BLE001
-        return [{"error": f"approved list not readable: {e}"}]
+    except (OSError, ValueError) as e:
+        # Never overwrite the saved handoff with an incomplete list.
+        raise RuntimeError("Could not read the approved models") from e
     cat = json.loads((REPO / "docs" / "games" / "catalog.json").read_text())
     by_repo = {
         g.get("repo"): g
@@ -79,6 +86,7 @@ def approved_models() -> list[dict]:
                 or None,
                 "verdict_note": v.get("note"),
                 "hf_revision": m.get("revision"),
+                **{k: m[k] for k in ("status", "passed", "evaluation") if k in m},
                 "media": {
                     x.get("kind"): f"{VIDEOS}/resolve/main/{x['src']}"
                     for x in g.get("media", [])
@@ -89,30 +97,6 @@ def approved_models() -> list[dict]:
             }
         )
     return rows
-
-
-def rights_by_id() -> dict:
-    """Publishing guardrail: rights per bot task id / catalog id (from devtools/next_games/rights.py via rights.json)."""
-    ng = REPO / "devtools" / "next_games"
-    rj = (
-        json.loads((ng / "rights.json").read_text())
-        if (ng / "rights.json").exists()
-        else {}
-    )
-    import sys
-
-    sys.path.insert(0, str(ng))
-    import registry
-
-    out = {}
-    for table in (
-        registry.TASK,
-        registry.CATALOG,
-    ):  # a game can have both a bot task and a catalog model
-        for title, tid in table.items():
-            if title in rj:
-                out[tid] = rj[title]
-    return out
 
 
 def pc_captures() -> list[dict]:
@@ -136,9 +120,9 @@ def pc_captures() -> list[dict]:
             )
         except Exception:  # noqa: BLE001
             continue
-        if c.get("ok"):
+        if c.get("ok") is True:
             base = f.rsplit("/", 1)[0]
-            out.append({"game": c["game"], "name": c["name"], "folder": f"{HANDOFF_DATASET}/{base}",
+            out.append({"game": c["game"], "source_id": c.get("source_id"), "name": c["name"], "folder": f"{HANDOFF_DATASET}/{base}",
                         "videos": c.get("videos", []), "label": c.get("label"), "result": c.get("result")})  # fmt: skip
     return out
 
@@ -162,29 +146,42 @@ def build() -> dict:
         }
         (ready if status.lower().startswith("pass") else not_ready).append(row)
     ready += approved_models()
-    # guardrail: only distribution-eligible games may become public videos; the rest need the owner's review
-    rights = rights_by_id()
-    needs_review = []
-    keep = []
-    for r in ready:
-        key = r["id"].replace("autoteach-", "") if r["kind"] == "model" else r["id"]
-        rr = rights.get(key) or next(
-            (v for k, v in rights.items() if key.startswith(k)), None
-        )
-        r["rights"] = (rr or {}).get("category", "unknown")
-        (keep if r["rights"] == "distribution_eligible" else needs_review).append(r)
-    ready = keep
-    # checked recordings from the owner's Windows PC join the row of their game (rights decide ready vs needs_review)
+    # Resolve exact game IDs before attaching either evidence or permission.
+    index = release_filter.Index(REPO)
     pcs = pc_captures()
-    for r in ready + needs_review:
-        key = r["id"].replace("autoteach-", "") if r["kind"] == "model" else r["id"]
-        mine = [c for c in pcs if key == c["game"] or key.startswith(c["game"])]
+    unique = release_filter.unique_by(ready + not_ready, "id")
+    keep, needs_review = [], []
+    for r in ready:
+        title = index.title_for(r)
+        screen = index.screen(title)
+        r["rights"] = screen["category"]
+        r["game_id"] = screen["game_id"]
+        evidence = index.evidence(r) if screen["video_eligible"] else None
+        if evidence and unique.get(r["id"]) is r:
+            r["editorial_only"] = evidence["grade"] == "editorial"
+            keep.append(r)
+        else:
+            needs_review.append(r)
+        # Legacy captures identify a game only. Keep those in the top-level list for assignment.
+        mine = [
+            c
+            for c in pcs
+            if title
+            and unique.get(r["id"]) is r
+            and c.get("source_id") == r["id"]
+            and index.capture_title(c.get("game")) == title
+        ]
         if mine:
             r.setdefault("media", {})["pc_captures"] = mine
+    ready = keep
     return {
         "schema": "bot-video-handoff.v1",
         "updated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
         "rules": [
+            "Editorial-only entries have a recorded score without an explicit pass. Keep drafts private.",
+            "PC captures without a verified source ID need manual assignment before use.",
+            "Ready is a production queue. Dev models get evidence clips only. Run release_filter.py "
+            "with the final video and owner decision before considering YouTube or monetization.",
             "Quote only the verdict text; a FAIL/paused/blocked task is never shown as a pass.",
             "Gameplay footage: >= 30 fps, >= 1280x720, no overlay.",
             "demo-*.events.jsonl / rows with demonstration=true are demonstrations, not the final test.",
