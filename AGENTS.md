@@ -9,6 +9,7 @@ failed, the honest-test process) and add what you learn to it.
 
 For the private neural player workflow, see [Game Model Factory](docs/foobillard-factory.md).
 Run `./factory --help` for the eight stages. The FooBillard++ final is already scored.
+After each factory milestone, [commit, push and verify the working branch](docs/foobillard-factory.md#save-progress).
 
 ## The project connector (MCP)
 

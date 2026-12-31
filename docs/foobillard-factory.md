@@ -40,6 +40,22 @@ all in the student's favor. This is weak evidence of an advantage over simple ge
 A better follow-up task would add blockers and vary power, with a new rule and new
 layouts. The narrow private pass earns no credit toward 100 public playable games.
 
+## Save progress
+
+Codex and Claude Code should use the current PR branch for each checkpoint.
+
+1. After each meaningful change, run the relevant checks. Commit the scoped code,
+   tests and documentation together. Record failures and the next step if unfinished.
+2. Push that commit to the same working branch before starting the next milestone.
+   Compare `git rev-parse HEAD` with `git ls-remote origin "refs/heads/$(git branch --show-current)"`.
+   Report the branch and short commit ID once the hashes match. If a push fails,
+   preserve the local commit and report that the remote copy is still pending.
+3. For training runs, keep weights, lessons and logs in the private backup.
+   Verify the backup and record the model key so another session can restore it.
+   Never repeat a spent final to reconstruct lost evidence.
+4. Resume from the last verified checkpoint. Keep the review PR open and leave
+   `ultimate` unchanged until the owner authorizes a merge.
+
 ## Reproduce from a source checkout
 
 Use the project's backend environment with NumPy, Pillow, FastAPI and httpx. The
