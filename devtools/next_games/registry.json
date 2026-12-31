@@ -1,6 +1,6 @@
 {
  "schema": "game-scout.v2",
- "built": "2026-12-31T08:59Z",
+ "built": "2026-12-31T09:39Z",
  "counters": {
   "total_games": 100,
   "available_models": 24,
@@ -42,30 +42,6 @@
  ],
  "active": [],
  "history": [
-  {
-   "time": "2026-12-25T12:11Z",
-   "game_id": "luanti-minetest",
-   "event": "done",
-   "text": "Runnable wood player: final test PASS, 18 of 20 new worlds (draft video in review)"
-  },
-  {
-   "time": "2026-12-25T17:45Z",
-   "game_id": "mindustry",
-   "event": "done",
-   "text": "Final PASS: 10/10 vs random and idle on 5 new maps (2.77x)"
-  },
-  {
-   "time": "2026-12-25T19:10Z",
-   "game_id": "torcs",
-   "event": "start",
-   "text": "AI race driver: learns the racing line and speed by practice (docs/torcs-task.md)"
-  },
-  {
-   "time": "2026-12-25T20:09Z",
-   "game_id": "torcs",
-   "event": "done",
-   "text": "Race driver v1: final test FAIL (6/7 tracks finished); v2 with many generated practice tracks next"
-  },
   {
    "time": "2026-12-25T22:14Z",
    "game_id": "mindustry",
@@ -221,6 +197,30 @@
    "game_id": "crafter",
    "event": "done",
    "text": "Published the pickaxe player and both tutorials on Hugging Face. Verified the public download on two demo worlds."
+  },
+  {
+   "time": "2026-12-31T09:18Z",
+   "game_id": "crafter",
+   "event": "start",
+   "text": "Learn actions from the existing offline teacher and compare on separate practice worlds."
+  },
+  {
+   "time": "2026-12-31T09:39Z",
+   "game_id": "crafter",
+   "event": "done",
+   "text": "Action model passed 19 of 20 practice worlds. Tested Play, Stop and restart in a local preview."
+  },
+  {
+   "time": "2026-12-31T09:39Z",
+   "game_id": "minigrid",
+   "event": "start",
+   "text": "Check the shared action trainer on MiniGrid DoorKey."
+  },
+  {
+   "time": "2026-12-31T09:39Z",
+   "game_id": "minigrid",
+   "event": "done",
+   "text": "Private DoorKey practice passed on both room sizes with full map observations."
   }
  ],
  "games": [
@@ -3371,8 +3371,8 @@
     "stage": "COMPLETED",
     "current_task": null,
     "active_job": null,
-    "last_activity": "2026-12-31T08:59Z",
-    "latest_milestone": "Published the pickaxe player and both tutorials on Hugging Face. Verified the public download on two demo worlds.",
+    "last_activity": "2026-12-31T09:39Z",
+    "latest_milestone": "Action model passed 19 of 20 practice worlds. Tested Play, Stop and restart in a local preview.",
     "next_action": "test world",
     "blockers": []
    },

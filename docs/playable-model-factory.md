@@ -27,6 +27,11 @@ These are separate hybrid players. The MiniWorld audit reused its existing
 [release](https://huggingface.co/ruslanmv/autoteach-miniworld-play/tree/8f6ebdda16ed59c427ca9804d65089bfbe8bb0a7).
 Neither result measures transfer to another game.
 
+The [shared student factory](student-factory.md) trains small action
+models on CPU. The Crafter student matched its teacher on 19 of 20
+practice worlds. A separate DoorKey student solved all 80 rooms with
+access to the full map. Both are private practice results.
+
 ## 1. Teach from code
 
 Implement one trusted offline `GameAdapter` and an observation-to-action

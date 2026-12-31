@@ -125,3 +125,40 @@ def test_student_only_gets_frame_and_local_action_map(monkeypatch, tmp_path):
     man["label_schema"]["classes"].reverse()
     with pytest.raises(ValueError, match="class order"):
         lessons.student(PLAN, tmp_path)
+
+
+def test_context_is_explicit_pre_action_and_ranker_cannot_see_future(tmp_path):
+    from devtools.play import ranker
+
+    lessons.collect(
+        PLAN,
+        tmp_path,
+        "demo",
+        Tiny,
+        teacher,
+        context=lambda obs: {"clock": obs.frame_id},
+    )
+    base = tmp_path / "premium/datasets"
+    entries = lessons.checked_episodes(PLAN, tmp_path, "demo")
+    assert entries[0]["meta"]["context"] == [{"clock": 0}, {"clock": 1}]
+
+    class Encoder:
+        def __init__(self):
+            self.seen = []
+
+        def encode(self, image, context):
+            tick = context["clock"]
+            assert tick == len(self.seen) == image[0, 0, 0]
+            return np.array([[1 - tick], [tick]])
+
+        def advance(self, index):
+            self.seen.append(index)
+
+    _, report = ranker.train(PLAN, tmp_path, "demo", 2, ["match"], Encoder)
+    assert report["train"]["correct"] == 4 and report["diagnostic"]["correct"] == 2
+    with pytest.raises(ValueError, match="whole"):
+        ranker.train(PLAN, tmp_path, "demo", 3, ["match"], Encoder)
+    path = base / "demo" / entries[-1]["file"]
+    path.write_bytes(b"changed")
+    with pytest.raises(ValueError, match="hash mismatch"):
+        ranker.train(PLAN, tmp_path, "demo", 2, ["match"], Encoder)

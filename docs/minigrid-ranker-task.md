@@ -29,3 +29,25 @@ practice experiment, with no change to the library or release count.
   least 8 more than random. No exclusions, retries or tuning on these
   paired worlds. No claim of superiority over the script or transfer to
   other games.
+
+## Practice results
+
+| Size | Student | Teacher | Random | Mean moves, student / teacher / random |
+|---|---:|---:|---:|---:|
+| 8×8 | 40/40 | 40/40 | 0/40 | 15.65 / 15.95 / 100 |
+| 16×16 | 40/40 | 40/40 | 0/40 | 35.175 / 35.475 / 100 |
+
+Both checks passed. The training script collected 709 decisions. The
+13 learned weights were fixed before testing either size. The original
+freeze was saved locally before comparison. Its hash is pinned in the
+[verifier](../devtools/play/student_factory.py) for future checks.
+Weights SHA-256 `25717bb968615ec9199117f2412cb9a6538f45818f6f7fefcd57a777eeb81a8c`.
+Results SHA-256 `93e79d7de5f0f3302ba4d7c124220f3a0864f15a13c508f03eeb27544bd9369e`
+covers all 240 trial rows. The model used a full symbolic map and computed
+path distances. No Crafter weights were reused. This demonstrates that
+the trainer works in two games. It does not show how a camera-only model
+would perform. This game has no desktop adapter or public release yet.
+
+[Separate demo captures](../devtools/minigrid/demo.py) use rooms 601
+and 602. The model reached the goal in 13 and 33 moves. Next, measure
+performance with partial observations and learned memory on new rooms.

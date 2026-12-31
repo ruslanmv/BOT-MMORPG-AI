@@ -116,8 +116,10 @@ class PlayManager:
                 run.adapter = p.adapter_factory()
                 run.loop = ControlLoop(run.adapter, p.policy_factory(run.adapter), p.source, rec,
                                        max_steps=p.max_steps, max_decision_s=p.max_decision_s)  # fmt: skip
-                if run.state == "stopping":  # Stop pressed while the game was starting
+                # Stop may arrive before the adapter is ready.
+                if run.state == "stopping":
                     run.loop.cancel()
+                    _cancel_startup(run.adapter)
                 run.state = "running" if run.state == "starting" else run.state
                 run.result = run.loop.run(run.seed, "play")
                 run.state = (
@@ -142,6 +144,7 @@ class PlayManager:
         run.state = "stopping"
         if run.loop is not None:
             run.loop.cancel()
+            _cancel_startup(run.adapter)
         if run.thread is not None:
             run.thread.join(self.stop_timeout_s)
         if run.thread is not None and run.thread.is_alive():
@@ -170,6 +173,16 @@ class PlayManager:
         if run.error:
             out["error"] = run.error
         return out
+
+
+def _cancel_startup(adapter: Optional[GameAdapter]) -> None:
+    # Only opt-in adapters. Preserve the timeout and neutral release for all games.
+    cancel = getattr(adapter, "cancel_startup", None)
+    if callable(cancel):
+        try:
+            cancel()
+        except Exception:  # noqa: BLE001 -- still enforce the timeout and neutral release
+            pass
 
 
 def _release(adapter: Optional[GameAdapter]) -> None:

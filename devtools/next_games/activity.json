@@ -6,13 +6,6 @@
    "stage": "DEVELOPING",
    "started": "2026-12-25T04:34Z",
    "heartbeat": "2026-12-25T04:34Z"
-  },
-  "crafter": {
-   "task": "Learn actions from the existing offline teacher and compare on separate practice worlds.",
-   "job": "crafter-2026-12-31T09:18Z",
-   "stage": "DEVELOPING",
-   "started": "2026-12-31T09:18Z",
-   "heartbeat": "2026-12-31T09:18Z"
   }
  },
  "history": [
@@ -381,6 +374,24 @@
    "game_id": "crafter",
    "event": "start",
    "text": "Learn actions from the existing offline teacher and compare on separate practice worlds."
+  },
+  {
+   "time": "2026-12-31T09:39Z",
+   "game_id": "crafter",
+   "event": "done",
+   "text": "Action model passed 19 of 20 practice worlds. Tested Play, Stop and restart in a local preview."
+  },
+  {
+   "time": "2026-12-31T09:39Z",
+   "game_id": "minigrid",
+   "event": "start",
+   "text": "Check the shared action trainer on MiniGrid DoorKey."
+  },
+  {
+   "time": "2026-12-31T09:39Z",
+   "game_id": "minigrid",
+   "event": "done",
+   "text": "Private DoorKey practice passed on both room sizes with full map observations."
   }
  ]
 }

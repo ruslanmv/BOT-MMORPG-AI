@@ -46,3 +46,39 @@ Every initial picture matched the earlier 942-decision capture. Later
 pictures differed in seven worlds and the actions diverged on 12520
 and 12528. Use each new episode's own pre-action wood. Never splice in
 observations from a separate recording of the same seed.
+
+## Practice results
+
+All 80 trials counted. The model passed its practice rule.
+
+| Player | Pickaxes | Deaths | Median moves on wins | Mean moves including failures |
+|---|---:|---:|---:|---:|
+| Action student | 19/20 | 1 | 14 | 28.95 |
+| Original hybrid teacher | 19/20 | 1 | 14 | 29.00 |
+| Blind gatherer | 13/20 | 7 | 94 | 164.70 |
+| Uniform random | 0/20 | 20 | — | 300.00 |
+
+Both student and teacher died in world 17516. The student died at move 169.
+Twenty worlds give a rough estimate for one recipe. The tie says little
+about longer survival. The winning model has 37 learned action weights
+plus the 63 frozen terrain weights. For each move the code calculates
+distances and visit history on the visible tiles. For each interaction
+it encodes the current inventory, recent spending and facing tile. The
+model scores all seven rows and picks the highest. The teacher never
+chooses a move during student play. This is imitation learning with
+engineered inputs. There is no transformer or online learning.
+
+On a separate demo world (18501) the local preview made the pickaxe in
+44 moves with the teacher disabled. The test used the real launcher UI
+in Chromium, a bridge to the ModelHub FastAPI app and an SDL dummy display
+on Linux. The initial Stop request timed out during map generation under
+load. A cancellable startup now detaches the window and controls from
+one pending map. Two Stop requests during startup returned in 57 and
+29 milliseconds on this host. Between them a restart finished in 44
+moves. The background computation may finish after Stop. The app can
+reuse this one untouched start state on restart.
+
+This preview requires a prepared test build. The Windows installer and a
+clean public ModelHub download still need testing. For handoff use the
+[shared commands](student-factory.md). Keep the two existing public cuts
+and standalone release separate from this private review.

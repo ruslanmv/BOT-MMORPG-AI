@@ -77,7 +77,8 @@ GENRE_RECIPES: dict[str, dict[str, Any]] = {
         "avoid": "Rare ground types: sand and some trees stayed weak in Luanti "
         "because new worlds had almost none. Go and record them on purpose, or "
         "merge them into 'ground'.",
-        "record": "Many world seeds, including deserts and forests.",
+        "record": "Try different worlds. For crafting, keep the picture and wood count "
+        "together before each move. Include times when a move fails.",
         "evidence": [
             "Crafter pickaxe with a planner and wood count on 40/40 new worlds",
             "Crafter facing: 3601/3610 in new worlds",
