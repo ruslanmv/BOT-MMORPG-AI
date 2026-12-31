@@ -13,3 +13,6 @@ docs/videos/*.gif !filter !diff !merge -text
 *.as text eol=lf
 devtools/bar/profiles/**/*.json text eol=lf
 devtools/pc_control/**/*.json text eol=lf
+
+docs/foobillard-task.md text eol=lf
+devtools/foobillard/native/*.c text eol=lf
