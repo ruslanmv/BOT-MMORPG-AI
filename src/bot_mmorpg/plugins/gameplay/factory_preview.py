@@ -89,15 +89,40 @@ def _foobillard(folder: Path, challenge: str) -> PlayPolicy:
     )
 
 
+def _dust_racing(folder: Path, challenge: str) -> PlayPolicy:
+    from .games import dust_racing as player
+
+    def make(_adapter):
+        return player.make_policy(checked_model(folder, challenge))
+
+    make(None)  # Verify files, engine and dependencies without launching a game.
+    return PlayPolicy(
+        policy_id=f"factory-{challenge}",
+        game_id=challenge,
+        title="Dust Racing 2D · Time trial",
+        source="policy",
+        evidence=str(folder / "report.json"),
+        adapter_factory=player.DustAdapter,
+        policy_factory=make,
+        max_steps=player.MAX_STEPS,
+        notes="Watch the AI steer, accelerate and brake for one practice lap.",
+    )
+
+
 def register(manager: PlayManager, root: Path) -> List[Dict[str, Any]]:
     """Local only. Never accept a path, executable, adapter or policy ID from a bundle."""
     rows = []
-    for challenge in ("foobillard", "foobillard_multi"):
+    previews = {
+        "foobillard": _foobillard,
+        "foobillard_multi": _foobillard,
+        "dust_racing": _dust_racing,
+    }
+    for challenge, create_policy in previews.items():
         folder = Path(root) / FOLDER / challenge
         if challenge not in PINS or not folder.is_dir():
             continue
         try:
-            policy = _foobillard(folder, challenge)
+            policy = create_policy(folder, challenge)
         except (ValueError, ImportError, OSError):
             continue
         manager.register(policy)

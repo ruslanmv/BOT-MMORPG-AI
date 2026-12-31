@@ -27,11 +27,12 @@
     const img = own() && (state.live?.image || state.game?.image);
     frame.hidden = typeof img !== "string" || !img.startsWith("data:image/png;base64,");
     if (!frame.hidden && frame.getAttribute("src") !== img) frame.src = img;
-    message.textContent = running() && !own() ? "Finish your other game first."
+    const label = running() && !own() ? "Finish your other game first."
       : !own() ? "" : state.state === "stopped" ? "Stopped."
       : state.state === "stopping" ? "Stopping…"
-      : stop ? "Playing…" : state.state === "error" || state.reason !== "done"
+      : stop ? state.live?.progress_label || "Playing…" : state.state === "error" || state.reason !== "done"
         ? "Couldn’t finish. Check the game and practice files." : state.game?.outcome || "Finished.";
+    if (message.textContent !== label) message.textContent = label;
   }
 
   async function poll() {
