@@ -20,7 +20,8 @@ def wins(rows, starts):
         a, b = row["score"], row["rival"]
         over = max(a, b) >= target and abs(a - b) >= 2
         if (
-            any(row[k] != v for k, v in start.items())
+            row.get("points", 3) != target
+            or any(row[k] != v for k, v in start.items())
             or any(type(n) is not int or n < 0 for n in (a, b, row["ticks"]))
             or not 1 <= row["ticks"] <= limit
             or row["timeout"] is not (not over)

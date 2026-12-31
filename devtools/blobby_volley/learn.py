@@ -4,21 +4,29 @@ import numpy as np
 from bot_mmorpg.plugins.gameplay.volley_driver import FIELDS
 
 
-def fit(rows, epochs=42):
+def fit(rows, epochs=65):
+    rows = np.asarray(rows, dtype=np.float32)
+    if (
+        rows.ndim != 2
+        or len(rows) == 0
+        or rows.shape[1] != len(FIELDS) + 2
+        or not np.isfinite(rows).all()
+        or not np.isin(rows[:, -2], (0, 1, 2)).all()
+        or not np.isin(rows[:, -1], (0, 1)).all()
+    ):
+        raise ValueError("Invalid training rows")
     import torch
     from torch import nn
 
     torch.set_num_threads(1)
     torch.manual_seed(75)
-    data = torch.as_tensor(np.asarray(rows, dtype=np.float32))
-    if data.shape[1] != len(FIELDS) + 2 or not torch.isfinite(data).all():
-        raise ValueError("Invalid training rows")
+    data = torch.as_tensor(rows)
     net = nn.Sequential(
-        nn.Linear(len(FIELDS), 32),
+        nn.Linear(len(FIELDS), 64),
         nn.ReLU(),
-        nn.Linear(32, 32),
+        nn.Linear(64, 64),
         nn.ReLU(),
-        nn.Linear(32, 5),
+        nn.Linear(64, 5),
     )
 
     def export():
@@ -31,12 +39,12 @@ def fit(rows, epochs=42):
         )
 
     initial = export()
-    optimizer = torch.optim.AdamW(net.parameters(), lr=0.005)
+    optimizer = torch.optim.AdamW(net.parameters(), lr=0.003)
     # Serves are rare and timing is critical. Balance the demonstration
     # sampler rather than relaxing the win condition.
     serve = data[:, 9] > 0
     contacts = (data[:, 16] == 1) & (data[:, 6] > 2.4 / 13) & (data[:, 6] < 2.5 / 13)
-    weights = 1 + 80 * serve.float() + 12 * contacts.float()
+    weights = 1 + 50 * serve.float() + 8 * contacts.float()
     loss = nn.CrossEntropyLoss()
     for epoch in range(epochs):
         if epoch == int(epochs * 0.75):

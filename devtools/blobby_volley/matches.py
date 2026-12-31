@@ -38,7 +38,13 @@ def teacher(s):
     # jump from the observed ball velocity, never from the game clock.
     low, high, when = approaches(bx, by, vx, vy)
     touches = s["raw"][16 if s["side"] == "left" else 17]
-    if live and touches == 1 and 2.4 < vx < 2.5 and bx < 425:
+    if (
+        live
+        and touches == 1
+        and 2.4 < vx < 2.5
+        and bx < 425
+        and abs(bx - 200 - (vy + 12.89) / 0.287 * vx) < 5
+    ):
         target = 330.5 if bx < 400 else 360
         jump = vy > 2.2
     elif live and landing < 400 and touches == 0:
@@ -65,6 +71,14 @@ def simple(s):
 
 
 def match(config, policy, examples=None, trace=None):
+    if examples is not None and (
+        config["opponent"] not in PRACTICE or not 100 <= config["seed"] <= 999
+    ):
+        raise ValueError("Use training fixtures for lessons")
+    if trace is not None and (
+        config["opponent"] not in PRACTICE or not 17 <= config["seed"] <= 99
+    ):
+        raise ValueError("Use practice fixtures for replays")
     session = Session(**config)
     try:
         s = session.state

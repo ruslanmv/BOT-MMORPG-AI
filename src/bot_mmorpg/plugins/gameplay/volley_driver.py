@@ -38,6 +38,14 @@ FIELDS = (
     "high approach distance",
     "high approach time",
     "horizontal set speed",
+    "horizontal set origin error",
+    "high contact relative to net",
+    "low approach horizontal velocity",
+    "low approach horizontal separation",
+    "height above baseline",
+    "first touch available",
+    "time to apex",
+    "high contact forecourt",
 )
 ASSETS = "615d2ca86917e5077b57ce7c35eae9ff0c256592dd1dac825952cca91689aa61"
 
@@ -232,10 +240,18 @@ def features(state):
         max(-2, min(2, (high - x) / 45)),
         when / 40,
         min(2, abs(vx - 2.45)),
+        min(2, abs(bx - 200 - (vy + 12.89) / 0.287 * vx) / 25),
+        max(-2, min(2, (high - 400) / 50)),
+        max(-2, min(2, vx / 3)),
+        max(-2, min(2, (low - x) / 6)),
+        (455.5 - y) / 50,
+        float(raw[16 if state["side"] == "left" else 17] == 0),
+        max(-2, min(2, vy / 2)),
+        float(135 < high < 390),
     )
 
 
-SHAPES = ((len(FIELDS), 32), (32,), (32, 32), (32,), (32, 5), (5,))
+SHAPES = ((len(FIELDS), 64), (64,), (64, 64), (64,), (64, 5), (5,))
 
 
 def load_model(student):
