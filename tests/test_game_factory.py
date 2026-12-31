@@ -78,10 +78,19 @@ def test_second_adapter_learns_and_exports_only_data(factory, monkeypatch):
         f.run("prepare-video")
     assert f.run("verify-play")["verdict"] == "PASS"
     assert not f.run("prepare-video")["publish"]
-    assert cli.require(f.work / "video-brief.json")["approval"] == "required"
+    brief = cli.require(f.work / "video-brief.json")
+    assert brief["approval"] == "required" and brief["matching_engine"]
     f.game.engine().write_bytes(b"changed")
     with pytest.raises(ValueError, match="verification"):
         f.run("prepare-video")
+    f.run("verify-play")
+    f.run("prepare-video")
+    for filename in ("latest-play.json", "video-brief.json"):
+        proof = cli.require(f.work / filename)
+        assert not proof["matching_engine"]
+        assert proof["engine_sha256"] == cli.sha(f.game.engine())
+        assert proof["frozen_engine_sha256"] == brief["engine_sha256"]
+    assert f.game.calls == ["check", "final"]
 
 
 def test_failed_retry_invalidates_play_receipt(factory, monkeypatch):
@@ -138,16 +147,20 @@ def test_an_interrupted_comparison_is_spent(factory):
         factory.run("benchmark")
 
 
-def test_recorded_foobillard_hashes_and_pass_rule(tmp_path):
-    f = cli.Factory(pilot, tmp_path, tmp_path)
+@pytest.mark.parametrize("game", [pilot, cli.multi], ids=["last-nine", "five-ball"])
+def test_recorded_foobillard_hashes_and_pass_rule(tmp_path, game):
+    f = cli.Factory(game, tmp_path, tmp_path)
     assert f.identity()["rights"] == "research_only"
     pin, score = cli.require(f.pins), cli.require(f.result)
-    assert cli.PINS[pilot.ID] == (pin["weights_sha256"], cli.sha(f.result))
+    assert cli.PINS[game.ID] == (pin["weights_sha256"], cli.sha(f.result))
     assert score["freeze_sha256"] == cli.sha(f.pins)
-    for path in (*pilot.SOURCES, *cli.SHARED[1:]):
+    assert pin["plan_sha256"] == game.PLAN_SHA256 == score["plan_sha256"]
+    assert score["weights_sha256"] == pin["weights_sha256"]
+    assert score["trials"] == game.COUNTS["final"]
+    for path in (*game.SOURCES, *cli.SHARED[1:]):
         assert cli.sha(cli.ROOT / path) == pin["sources"][path]
-    assert pilot.passed(score["scores"], score["trials"])
-    assert pilot.passed(pin["check"], pilot.COUNTS["check"])
+    assert game.passed(score["scores"], score["trials"])
+    assert game.passed(pin["check"], game.COUNTS["check"])
 
 
 @pytest.mark.parametrize(

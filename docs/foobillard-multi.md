@@ -74,6 +74,10 @@ For playback from the review ZIP, extract into the app data root so that
 `report.json`. Keep the native helper variable set for the app. No executable
 is in the ZIP. A built Windows installer has not been tested.
 
+Check `matching_engine` in the Play receipt and brief. If it is false, report
+that practice used a different binary and keep the original score attached to
+the frozen helper. Rebuilt binaries can differ across platforms.
+
 Both students potted practice 17–19 and cancelled 20 using authenticated Play.
 The Chromium walkthrough used the actual UI and FastAPI backend with a test
 bridge for Tauri IPC. It verified missing and modified data, compact layout,

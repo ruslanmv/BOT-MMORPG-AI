@@ -104,7 +104,11 @@ class FoobillardAdapter(table.FoobillardAdapter):
             return {"done": False}
         result = self.result
         target, pocket, power = game.decode(self.choice)
-        if result.scratch:
+        if -2 in result.pockets:
+            number = game.BALLS[result.pockets.index(-2)]
+            ball = f"Ball {number}" if number else "The cue ball"
+            outcome = f"Foul! {ball} flew off the table."
+        elif result.scratch:
             outcome = "Scratch! The cue ball went in."
         elif result.won:
             outcome = f"Ball {target} in the {POCKET_NAMES[pocket].lower()} pocket!"

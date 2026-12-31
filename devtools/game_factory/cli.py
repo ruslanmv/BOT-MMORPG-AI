@@ -327,9 +327,13 @@ class Factory:
                     brief_path, {"state": "withdrawn", "publish": False}
                 )
         proof = self.check_export()
+        engine = sha(g.engine())
+        frozen_engine = require(self.pins)["engine_sha256"]
         binding = dict(
             report_sha256=proof,
-            engine_sha256=sha(g.engine()),
+            engine_sha256=engine,
+            frozen_engine_sha256=frozen_engine,
+            matching_engine=engine == frozen_engine,
             runtime={
                 name: sha(ROOT / name) for name in (*PLAY_BACKEND, *PLAY_SOURCES[g.ID])
             },
@@ -357,6 +361,9 @@ class Factory:
             approval="required",
             publish=False,
             audience="private review",
+            engine_sha256=engine,
+            frozen_engine_sha256=frozen_engine,
+            matching_engine=binding["matching_engine"],
             results=require(self.result)["scores"],
             trials=g.COUNTS["final"],
             play=play["result"],

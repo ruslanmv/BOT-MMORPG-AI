@@ -111,6 +111,9 @@ def test_one_ranked_call_one_engine_shot_then_motion_only(practice):
     "first, pockets, reason",
     [
         (1, (4, 0, -1, -1, -1), "Scratch"),
+        (1, (-2, 0, -1, -1, -1), "cue ball flew off"),
+        (1, (-1, 0, -1, -1, -2), "Ball 8 flew off"),
+        (1, (-1, -1, -2, -1, -1), "Ball 2 flew off"),
         (1, (-1, 0, -1, 2, -1), "blocker"),
         (4, POT, "first contact"),
         (1, (-1,) * 5, "stayed"),
