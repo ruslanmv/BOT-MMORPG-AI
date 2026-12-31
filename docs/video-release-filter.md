@@ -22,9 +22,9 @@ python devtools/video_handoff/release_filter.py --game-id crafter
 | `youtube_monetize` | The same upload check passes and the review also confirms commercial rights and owner approval to monetize. |
 
 For example, the `crafter` game has a development model named `autoteach-crafter-facing`.
-Its score describes a visual classifier. The new `autoteach-crafter-play` needs its own test,
-catalog entry and approved model revision before the Studio can use it for a public tutorial.
-A local model can be built and evaluated independently.
+Its score describes a visual classifier. The [standalone pickaxe player](crafter-play.md)
+has its own benchmark, model revision and two separately approved Game Library
+cuts. Desktop approval, YouTube upload and monetization remain separate decisions.
 
 ## Review a final cut
 

@@ -21,7 +21,7 @@ from devtools.next_games import registry, rights  # noqa: E402
 SECONDARY = {
     "supertuxkart-play": "SuperTuxKart",
     "flightgear-play": "FlightGear",
-    "crafter-play": "Crafter",
+    "crafter-facing": "Crafter",
 }
 FILTERS = {
     "model": "model_eligible",

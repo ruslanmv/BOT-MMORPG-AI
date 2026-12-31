@@ -1,6 +1,6 @@
 {
  "schema": "game-scout.v2",
- "built": "2026-12-31T08:11Z",
+ "built": "2026-12-31T08:59Z",
  "counters": {
   "total_games": 100,
   "available_models": 24,
@@ -9,8 +9,8 @@
   "passed_evaluation": 38,
   "ready_for_recording": 1,
   "ready_for_studio": 3,
-  "published_tutorials": 6,
-  "runnable_games": 22,
+  "published_tutorials": 7,
+  "runnable_games": 23,
   "official_ai_license": 2,
   "research_only": 8,
   "restricted": 7
@@ -22,6 +22,7 @@
   "ruslanmv/autoteach-carracing-play",
   "ruslanmv/autoteach-carracing-smooth",
   "ruslanmv/autoteach-connectx-bot",
+  "ruslanmv/autoteach-crafter-play",
   "ruslanmv/autoteach-flightgear-play",
   "ruslanmv/autoteach-gfootball-bot",
   "ruslanmv/autoteach-gfootball-neural",
@@ -41,18 +42,6 @@
  ],
  "active": [],
  "history": [
-  {
-   "time": "2026-12-25T04:34Z",
-   "game_id": "flare",
-   "event": "start",
-   "text": "Flare quest M1: teacher 10/10 accepts; student (pictures only) reached the harbour 8/10 but accepted 0/10 (same-screen-different-goal); next: quest-step input"
-  },
-  {
-   "time": "2026-12-25T10:41Z",
-   "game_id": "carracing",
-   "event": "done",
-   "text": "CarRacing v2 (smooth) published: PASS, narrow"
-  },
   {
    "time": "2026-12-25T12:11Z",
    "game_id": "luanti-minetest",
@@ -220,6 +209,18 @@
    "game_id": "crafter",
    "event": "done",
    "text": "Local hybrid crafted a wooden pickaxe on 40/40 reserved worlds vs 22/40 blind. Awaiting review."
+  },
+  {
+   "time": "2026-12-31T08:53Z",
+   "game_id": "crafter",
+   "event": "start",
+   "text": "Package the verified player for the public Game Library"
+  },
+  {
+   "time": "2026-12-31T08:59Z",
+   "game_id": "crafter",
+   "event": "done",
+   "text": "Published the pickaxe player and both tutorials on Hugging Face. Verified the public download on two demo worlds."
   }
  ],
  "games": [
@@ -3370,23 +3371,23 @@
     "stage": "COMPLETED",
     "current_task": null,
     "active_job": null,
-    "last_activity": "2026-12-31T08:11Z",
-    "latest_milestone": "Local hybrid crafted a wooden pickaxe on 40/40 reserved worlds vs 22/40 blind. Awaiting review.",
+    "last_activity": "2026-12-31T08:59Z",
+    "latest_milestone": "Published the pickaxe player and both tutorials on Hugging Face. Verified the public download on two demo worlds.",
     "next_action": "test world",
     "blockers": []
    },
    "evaluation": {
     "status": "PASSED",
-    "verdict": "3601/3610 in new worlds",
+    "verdict": "40 of 40 new worlds",
     "evidence": "docs/games/catalog.json"
    },
    "model": {
-    "repo": "ruslanmv/autoteach-crafter-facing",
-    "audience": "dev",
-    "verdict": "3601/3610 in new worlds"
+    "repo": "ruslanmv/autoteach-crafter-play",
+    "audience": "public",
+    "verdict": "40 of 40 new worlds Median of 16 actions to craft a wooden pickaxe."
    },
    "media": {
-    "status": "SCREENSHOTS_READY",
+    "status": "VIDEO_COMPLETED",
     "screenshots": [
      {
       "path": "docs/images/catalog/crafter.jpg",
@@ -3489,11 +3490,11 @@
     "replays": [],
     "event_logs": [],
     "final_results": [],
-    "tutorial": false,
+    "tutorial": true,
     "in_studio_handoff": false
    },
    "release": {
-    "status": "AVAILABLE",
+    "status": "PUBLISHED",
     "estimated_date": null
    },
    "notes": "test world",

@@ -71,16 +71,19 @@ def _verdict_of(status: str) -> str:
     return "improving"  # design, paused, tuning: not finished yet
 
 
-def from_catalog():
-    """Every model and bot in the public Game Library: already reviewed for publishing when it was listed."""
-    cat = json.loads((ROOT / "docs/games/catalog.json").read_text(encoding="utf-8"))[
-        "games"
-    ]
+def from_catalog(cat=None):
+    """Use the public Game Library snapshot, including its standalone packages."""
+    if cat is None:
+        cat = json.loads(
+            (ROOT / "docs/games/catalog.json").read_text(encoding="utf-8")
+        )["games"]
     out = []
     for g in cat:
         if (
             g.get("kind") == "experiment"
         ):  # a failed test with a video: its result comes from its own files (finals)
+            continue
+        if g.get("standalone") and not g.get("listed"):
             continue
         v = g.get("verdict") or {}
         media = [
@@ -90,11 +93,11 @@ def from_catalog():
         ]
         out.append({
             "id": g["id"], "game": g["title"].split(" (")[0], "agent": g["title"], "source": "game-library",
-            "method": "bot (rules)" if "Bot" in g.get("tags", []) else "learned AI",
+            "method": "hybrid" if "Hybrid" in g.get("tags", []) else ("bot (rules)" if "Bot" in g.get("tags", []) else "learned AI"),
             "verdict": "passed", "headline": v.get("headline") or g.get("score_line", ""),
             "detail": v.get("detail") or g.get("score_line", ""), "note": v.get("note", ""),
             "what_it_does": g.get("card_line", ""), "maturity": {"public": "ready", "dev": "test world"}.get(g.get("audience"), "research"),
-            "playable": "Runnable" in (g.get("badge") or ""),
+            "playable": "Runnable" in (g.get("badge") or "") or bool(g.get("standalone") and g.get("kind") == "runnable"),
             "download": (g.get("links") or {}).get("ai"), "game_link": (g.get("links") or {}).get("game"),
             "cover": g.get("cover"), "video": None if g.get("needs_review") else (media[0]["src"] if media else None),
             "evidence": {"library": f"games.html#game={g['id']}"},
@@ -302,13 +305,31 @@ def from_finals():
 
 def build():
     rights, left_out = _rights(), []
-    lib = from_catalog()
-    covered = {e["id"] for e in lib}
+    catalog = json.loads(
+        (ROOT / "docs/games/catalog.json").read_text(encoding="utf-8")
+    )["games"]
+    lib = from_catalog(catalog)
+    by_id = {e["id"]: e for e in lib}
+    standalone = {g["id"] for g in catalog if g.get("standalone")}
+    covered = set(by_id)
     finals = []
     for e in from_finals():
-        if (
-            e["id"] in covered
-        ):  # already a Game Library card (published): one entry per result
+        if e["id"] in covered:
+            # Preserve the measured result when a standalone player is released.
+            card = by_id[e["id"]]
+            if e["id"] in standalone:
+                card["evidence"].update(e["evidence"])
+                for key in (
+                    "game",
+                    "agent",
+                    "method",
+                    "verdict",
+                    "headline",
+                    "detail",
+                    "note",
+                ):
+                    if e.get(key):
+                        card[key] = e[key]
             continue
         title = RIGHTS_TITLE.get(e["game"], e["game"])
         cat = rights.get(

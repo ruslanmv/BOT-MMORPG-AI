@@ -503,3 +503,8 @@ Made-up lands with seven long walls of rock, four minutes each. About 4 of 10 hi
 - **A choice in the app must do something.** "Action space: Combat" was never sent to the trainer, and the recorder saved only W, A, S and D. A new block of 40 keys is now always recorded, last in each row, so older recordings and models keep working.
 - **Stop must let go of keys.** The bot now watches the stop file; before, it was ended while keys were still held down.
 - **Don't ask for an exact patch version from two different servers.** PyPI had torchvision 0.29.2, the graphics-card pages only 0.29.1.
+
+## Verify the download, 31 December 2026
+
+- A player can work inside a repository because it imports files missing from the ZIP. Run a downloaded copy in a fresh environment. The [Crafter release](playable-model-factory.md) completed two demo worlds in 15 and 33 actions.
+- Pin the whole revision. Identical weights can have different action rules or test reports. Match both videos to the exact player and give the Short its own captions.

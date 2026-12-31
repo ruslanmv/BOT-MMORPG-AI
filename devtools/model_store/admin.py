@@ -344,6 +344,12 @@ def show(a) -> None:
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = p.add_subparsers(dest="cmd", required=True)
+    player = sub.add_parser(
+        "stage-player", help="build a verified standalone Hub folder locally"
+    )
+    player.add_argument("--game", required=True)
+    for param in ("--root", "--demo", "--player", "--out"):
+        player.add_argument(param, type=Path, required=True)
     pub = sub.add_parser("publish")
     pub.add_argument("bundle")
     for f in (
@@ -397,6 +403,12 @@ def main(argv=None) -> int:
     fs = sub.add_parser("search")
     fs.add_argument("query", nargs="?", default="")
     a = p.parse_args(argv)
+    if a.cmd == "stage-player":
+        sys.path.insert(0, str(REPO))
+        from devtools.model_store.standalone import stage
+
+        stage(a)
+        return 0
     cmds = {
         "publish": publish,
         "approve": approve,

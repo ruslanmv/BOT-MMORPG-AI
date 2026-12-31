@@ -1,5 +1,10 @@
 # Crafter · make the first pickaxe
 
+[Download the public player](https://huggingface.co/ruslanmv/autoteach-crafter-play/resolve/c63a9e7ebab0e8a89f3f41e943451ab9fdf0da36/player.zip?download=true)
+or open the [model card and both tutorials](https://huggingface.co/ruslanmv/autoteach-crafter-play).
+See the [playable model factory](playable-model-factory.md) for standalone
+verification and the separate action imitation experiment.
+
 ## Rule written before training, 31 December 2026
 
 A separate **hybrid** player for the local Crafter 1.8.3 environment. The existing

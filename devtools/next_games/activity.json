@@ -356,6 +356,18 @@
    "game_id": "crafter",
    "event": "done",
    "text": "Local hybrid crafted a wooden pickaxe on 40/40 reserved worlds vs 22/40 blind. Awaiting review."
+  },
+  {
+   "time": "2026-12-31T08:53Z",
+   "game_id": "crafter",
+   "event": "start",
+   "text": "Package the verified player for the public Game Library"
+  },
+  {
+   "time": "2026-12-31T08:59Z",
+   "game_id": "crafter",
+   "event": "done",
+   "text": "Published the pickaxe player and both tutorials on Hugging Face. Verified the public download on two demo worlds."
   }
  ]
 }

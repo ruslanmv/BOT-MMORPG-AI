@@ -54,6 +54,12 @@ window.STORE_META = {
   "score": "3601/3610 in new worlds",
   "title": "Crafter"
  },
+ "ruslanmv/autoteach-crafter-play": {
+  "cover": "images/store/autoteach-crafter-play.jpg",
+  "line": "Find trees, gather wood and craft a first pickaxe. Standalone Python player.",
+  "score": "40/40 new worlds · blind gatherer 22/40",
+  "title": "Crafter · First pickaxe"
+ },
  "ruslanmv/autoteach-endless-sky-screens": {
   "cover": "images/store/autoteach-endless-sky-screens.jpg",
   "line": "Knows which screen is open: landed, flying, map or pilot info.",
