@@ -32,7 +32,16 @@ img{max-width:100%;height:auto}
 .pg:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
 /* How to videos: a filter inside the library (games/howto.js) */
 #library.howto-on :is(#readyShelf,#readyShelfPager,#empty){display:none}
-.howto-head{display:flex;align-items:baseline;gap:14px;margin-bottom:14px}
+.tested-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:16px}
+.tested-film{display:flex;flex-direction:column;gap:12px;padding:16px;background:var(--bg-card);border:1px solid var(--border);border-radius:12px}
+.tested-film h3{display:flex;align-items:center;gap:10px;font-size:20px}
+.tested-film small{font:600 14px var(--mono);letter-spacing:0;color:var(--gold)}
+.tested-film p{color:var(--text);font-size:15px}
+.tested-cuts{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
+.tested-cuts button{flex:1;min-height:44px;padding:8px 6px;white-space:nowrap}
+.tested-cuts button:first-child{color:var(--cyan);background:#00f0ff0c;border-color:#00f0ff47}
+.tested-cuts button:hover{border-color:var(--cyan)}
+.howto-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:14px;margin-bottom:14px}
 .howto-list{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(240px,calc((100% - 54px)/4));gap:18px;overflow:auto;padding:4px;scroll-snap-type:x mandatory}
 .howto-card{display:block;padding:0;border:0;background:none;text-align:left;scroll-snap-align:start;font:inherit;color:var(--text)}
 .howto-pic{display:block;position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:var(--bg-card)}
@@ -45,7 +54,7 @@ img{max-width:100%;height:auto}
 .howto-dialog{border:1px solid var(--border);border-radius:14px;background:var(--bg-card);color:var(--text);padding:12px;width:min(94vw,1100px)}
 .howto-dialog.phone{width:min(94vw,48vh)}
 .howto-dialog::backdrop{background:#000c}
-.howto-dialog video{width:100%;aspect-ratio:16/9;border-radius:8px;background:#000;display:block}
+.howto-dialog video{width:100%;max-height:calc(100dvh - 130px);object-fit:contain;aspect-ratio:16/9;border-radius:8px;background:#000;display:block}
 .howto-dialog.phone video{aspect-ratio:9/16}
 .howto-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
 .howto-close{min-width:44px;min-height:44px}
@@ -83,7 +92,8 @@ img{max-width:100%;height:auto}
 <section id="library"><div class="tools"><h1>Game library</h1>
 <input type="search" id="search" placeholder="Search games" aria-label="Search games">
 <select id="genre" aria-label="Genre"><option value="all">All genres</option></select></div>
-<div class="chips"><button class="chip" data-f="all" aria-pressed="true">All games</button><button class="chip" data-f="tutorial" aria-pressed="false">Tutorials</button><button class="chip" data-f="howto" aria-pressed="false" hidden>How to</button><button class="chip" data-f="play" aria-pressed="false">AI plays</button><a href="#soon">Coming soon ↗</a></div>
+<div class="chips"><button class="chip" data-f="all" aria-pressed="true">All games</button><button class="chip" data-f="honestly-tested" aria-pressed="false" aria-controls="honestly-tested" hidden>Honestly Tested</button><button class="chip" data-f="tutorial" aria-pressed="false">Tutorials</button><button class="chip" data-f="howto" aria-pressed="false" hidden>How to</button><button class="chip" data-f="play" aria-pressed="false">AI plays</button><a href="#soon">Coming soon ↗</a></div>
+<div id="honestly-tested" role="region" aria-label="Honestly Tested videos" hidden></div>
 <div id="howto" role="region" aria-label="How to videos" hidden></div>
 <p id="empty" role="status" hidden>No matches. Try another title or genre.</p>
 <div class="shelf" id="readyShelf">

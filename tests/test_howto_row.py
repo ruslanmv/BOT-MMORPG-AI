@@ -39,3 +39,31 @@ def test_they_are_hidden_until_there_is_a_video_and_load_it_only_after_a_click()
     assert "createElement" not in before_click and ".mp4" not in before_click
     # captions can be switched on; the videos already show the words, so they are not on twice
     assert 'kind: "captions"' in JS and "default: true" not in JS
+
+
+def test_honestly_tested_is_a_separate_video_filter():
+    library = HTML.split('<section id="library">', 1)[1].split('id="readyShelf"', 1)[0]
+    assert 'data-f="honestly-tested"' in library
+    assert 'id="honestly-tested" role="region"' in library
+    assert 'location.hash === "#" + panel.id' in JS
+    assert "Videos only." in JS and "data-store" not in JS
+    episodes = LIST["tested"]["episodes"]
+    assert {v["folder"] for v in episodes} == {
+        "howto-honestly-tested-" + game
+        for game in ("foobillard", "crafter", "minigrid")
+    }
+    assert len(episodes) == 3
+    for v in episodes:
+        assert v["title"] and v["hook"] and len(set(v["shorts"])) == 2
+
+
+def test_honestly_tested_selects_each_approved_cut_and_its_own_captions():
+    assert LIST["tested"]["revision"] == "d46711f9837a24c47cce0b7ac43b51e7e62c213a"
+    assert '"/tutorials/" + v.folder' in JS
+    for label, video, track in (
+        ("Episode", "tutorial-16x9", "captions-en"),
+        ("Short 1", "tutorial-9x16", "captions-short-en"),
+        ("Short 2", "tutorial-9x16-2", "captions-short-2-en"),
+    ):
+        assert f'["{label}", "{video}.mp4", "{track}.vtt"]' in JS
+    assert "button.onclick = () => watch(" in JS  # no device-based cut substitution
