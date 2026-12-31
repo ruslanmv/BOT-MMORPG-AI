@@ -81,6 +81,7 @@ class Supervisor:
         self.log: List[dict] = []
         self.count = {"threats": 0, "won": 0, "gone_unconfirmed": 0, "unreachable": 0, "retreats": 0, "teleports": 0, "takeovers": 0, "walls": 0, "look_rounds": 0}  # fmt: skip
         self.hp, self.lowest = None, 1.0
+        self.tracking = dict(corrected=0, short=0, approach=0, strikes=0, lost=0)
         self.health_samples = 0
         self.team_up = dict.fromkeys(self.team.roles)
         self.patient_blind = None
@@ -101,6 +102,8 @@ class Supervisor:
         return self.state not in (EXPLORE, TAKEOVER)
 
     def reset_fight(self) -> None:
+        self.search_since = self.leaving_since = None
+        self.exit_bar = None
         self.focus = self.new_focus()
         self.struck = {}  # target ID -> last strike while it was visible
         self.useless = self.rounds = self.turned = self.jumps = 0
@@ -162,7 +165,46 @@ class Supervisor:
         if self.active and not self.focus.foes and o.t - self.hurt_at < 1.0:
             self.focus.weak_until = o.t + 12.0  # somebody hits her and no bar is long enough: believe the short ones too
         self.focus.now = o.t
-        self.focus.see(o.t, o.boxes or self.focus.near(o.short))
+        # Focus already subtracted the ordered turn. Undo the part the
+        # independent minimap reading says did not happen, before matching.
+        heading = o.heading if o.seen_heading is None else o.seen_heading
+        requested = self.turner.asked
+        missing = self.turner.check(heading)
+        self.missing = missing if missing is not None and abs(missing) > 15 else None
+        if (
+            self.active
+            and o.seen_heading is not None
+            and requested
+            and missing is not None
+        ):
+            want, before = requested
+            actual = signed(o.seen_heading - before)
+            error = want - actual
+            target = self.focus.foes.get(self.focus.target)
+            if (
+                target
+                and 0 < o.t - target.seen <= 1
+                and abs(error) >= 8
+                and -5 <= actual * math.copysign(1, want) <= abs(want) + 25
+            ):
+                self.focus.turned(-error)
+                self.tracking["corrected"] += 1
+        bars = o.boxes or self.focus.near(o.short)
+        if self.active and o.boxes and o.short:
+            extra = self.focus.continue_target(o.t, o.boxes, o.short)
+            if extra is not None:
+                bars = [*o.boxes, extra]
+                self.tracking["short"] += 1
+        if not bars and not self.focus.foes and self.leaving_since is not None:
+            bars = self._pursuer(o)
+        prior_target = self.focus.target
+        self.focus.see(o.t, bars)
+        if (
+            self.active
+            and prior_target is not None
+            and prior_target not in self.focus.foes
+        ):
+            self.tracking["lost"] += 1
         for k in known - set(self.focus.foes):
             # its bar had run nearly empty under our hits, then it went: only this counts as beaten
             last = self.struck.pop(k, -math.inf)
@@ -175,9 +217,32 @@ class Supervisor:
         if now_life is not None and now_life != self.life:
             self.useless = self.rounds = 0
         self.life = now_life or self.life
-        missing = self.turner.check(o.heading if o.seen_heading is None else o.seen_heading)
-        self.missing = missing if missing is not None and abs(missing) > 15 else None
         self._did_it_move(o)
+
+    def _pursuer(self, o):
+        """Only trust a short bar twice in the direction we just checked."""
+        if self.last_exit_look <= self.leaving_since or o.t - self.last_exit_look > 1.5:
+            return []
+        if o.arrows or not o.short:
+            return []
+        bar = min(o.short, key=lambda b: abs(b[0] + b[2] - 1))
+        if abs((bar[0] + bar[2]) / 2 - 0.5) > 0.1:
+            return []
+        prior = self.exit_bar
+        self.exit_bar = o.t, bar
+        if prior is None:
+            return []
+        when, prev = prior
+        if (
+            0 < o.t - when <= 0.6
+            and abs(bar[0] - prev[0]) < 0.04
+            and abs(bar[1] - prev[1]) < 0.04
+        ):
+            # Give Focus both real sightings so near() can follow this bar
+            # without accepting unrelated red spots elsewhere in the image.
+            self.focus.see(when, [prev])
+            return [bar]
+        return []
 
     def _did_it_move(self, o) -> None:
         if self.step_from is None:
@@ -229,8 +294,8 @@ class Supervisor:
         self.team.switch(slot, o.t)
         return Act("switch", slot, why)
 
-    def _press(self, o, key, why, target=None) -> Act:
-        self.team.use(key, o.t, target=target)
+    def _press(self, o, key, why, target=None, *, attack=False) -> Act:
+        self.team.use(key, o.t, target=target, attack=attack)
         return Act("skill" if key == "e" else "burst", None, why)
 
     def _takeover(self, o, why) -> Act:
@@ -411,6 +476,12 @@ class Supervisor:
 
     def _engage(self, o) -> Act:
         t, f = o.t, self.focus
+        if f.foes or o.boxes:
+            self.search_since = self.leaving_since = None
+        elif self.search_since is not None and (
+            self.leaving_since is not None or t - self.search_since >= 12
+        ):
+            return self._search(o)
         if self.missing and self.turner.fails < 3 and not f.foes and not o.arrows:
             return self._turn(self.missing, "the turn did not happen: again")
         if t < self.side_until:
@@ -438,21 +509,57 @@ class Supervisor:
         self.turned = 0 if f.foes else self.turned
         if f.foes and t < self.ignore_until and not self.threatened(t):
             f.foes.clear()
-        do, v = f.act(t, t - self.hurt_at < 1.0, self.ways(o), self.team.ready(self.team.active, "e", t), self.team.ready(self.team.active, "q", t), self.useless < 3)  # fmt: skip
+        free = self.ways(o)
+        hurt = t - self.hurt_at < 1.0
+        current = f.foes.get(f.target)
+        # When a centered foe is already hitting us, moving past it for
+        # several frames loses the target. Dodge first, then strike back.
+        # Alternate one approach with strikes. Five consecutive advances
+        # after a missed combo could carry us straight past a stationary foe.
+        close = self.useless not in (3, 6) or (
+            hurt
+            and current is not None
+            and current.seen == t
+            and abs(current.bearing) <= f.AIM
+            and not o.arrows
+        )
+        do, v = f.act(t, hurt, free, self.team.ready(self.team.active, "e", t), self.team.ready(self.team.active, "q", t), close)  # fmt: skip
         if do == "search":
             return self._search(o)
         if do == "turn" and self.turner.fails < 3:
             self.go_to(FACE, "turn to the enemy", t)
             return self._turn(v, "face the enemy")
         self.go_to(ENGAGE, "fight", t)
-        if do in ("walk", "dash"):
-            self.useless += do == "walk" and v == 0  # coming closer is a try too
-            return self._go(o, v, "back away" if do == "dash" else "a step", dash=do == "dash")  # fmt: skip
         target = f.foes.get(f.target)
+        if do in ("walk", "dash"):
+            if do == "walk" and v == 0:
+                self.useless += 1
+                # The nearest free compass direction is rarely exactly 0.
+                forward = min(free, key=abs, default=None)
+                if (
+                    target is None
+                    or target.seen != t
+                    or target.looks < 2
+                    or abs(target.bearing) > f.AIM
+                    or forward is None
+                    or abs(forward) > 23
+                    or o.health is None
+                    or o.health <= HEAL_AT
+                    or t - self.hurt_at < 1
+                    or o.arrows
+                ):
+                    side = min((w for w in free if abs(w) >= 60), key=abs, default=None)
+                    if side is None:
+                        return Act("wait", None, "no verified approach to target")
+                    return self._go(o, side, "move sideways to reacquire the target")
+                v = forward
+                self.tracking["approach"] += 1
+            return self._go(o, v, "back away" if do == "dash" else "a step", dash=do == "dash")  # fmt: skip
         if target is not None and target.seen == t and do in ("hit", "skill", "burst"):
             self.struck[target.id] = t
+            self.tracking["strikes"] += 1
         if do in ("skill", "burst"):
-            return self._press(o, "e" if do == "skill" else "q", "use it")
+            return self._press(o, "e" if do == "skill" else "q", "use it", attack=True)
         self.useless, self.hits = self.useless + 1, self.hits + 1
         return Act("hit", None, "hit")
 
@@ -464,10 +571,44 @@ class Supervisor:
             self.turned = 0
             return self._verify(o)
         self.go_to(DETECT, "where is the enemy?", t)
+        if self.search_since is None:
+            self.search_since = t
+        if not self.focus.foes and not o.boxes and t - self.search_since >= 12:
+            # Keep moving away between frames. A new target cancels this
+            # choice; actual calm still requires the normal verification.
+            if self.leaving_since is None:
+                self.leaving_since = t
+                self.last_exit_look = t
+                self.log.append({"t": round(t, 1), "search_exit": True})
+            if t - self.leaving_since >= 30:
+                return self._takeover(o, "cannot clear an unseen threat")
+            # Face the source once per six-second leg. Otherwise an enemy
+            # following directly behind stays invisible indefinitely.
+            if o.arrows and t - self.last_exit_look >= 6.0:
+                self.last_exit_look = t
+                self.exit_bar = None
+                return self._turn(min(o.arrows, key=abs), "check behind while leaving")
+            if self.ways(o):
+                move = self._run(o, "leave unseen threat")
+                if o.heading is not None:
+                    self.going = (o.heading + move.value) % 360
+                return move
+            return Act("wait", None, "no verified exit")
         by = min(o.arrows, key=abs) if o.arrows else 70.0
         self.turned += 1
-        if self.turned % 6 == 0 and t - self.hurt_at < 3.0 and self.ways(o):
-            return self._past(o, "hit by somebody out of sight: off this spot")
+        # Repeated arrows can keep the search alive while each individual
+        # loss is smaller than HIT. Break the turn cycle on a verified way.
+        if self.turned % 6 == 0 and self.ways(o):
+            if t - self.hurt_at < 3.0:
+                return self._past(o, "hit by somebody out of sight: off this spot")
+            if (
+                self.turned >= 12
+                and t - self.seen_at >= 6.0
+                and o.arrows
+                and self.threatened(t)
+                and not self.focus.foes
+            ):
+                return self._past(o, "still searching: change the viewing angle")
         self.focus.turned(by)
         return self._past(o, "look for the enemy on the move", turn=by) if t - self.hurt_at < 3.0 else Act("turn", by, "look for the enemy")  # fmt: skip
 
@@ -492,7 +633,8 @@ class Supervisor:
             if act or self.focus.foes or o.arrows:
                 self.go_to(RETREAT, "no way out: heal or fight on the spot", t)
                 act = act or self._engage(o)
-                self.state = RETREAT
+                if self.state != TAKEOVER:
+                    self.state = RETREAT
                 return act
         alone = self.hp < FLEE_BELOW and self._healthiest(t) is None and t - self.team.changed > 1.5  # nobody can take her place
         if o.can_teleport and self.jumps < 2 and fled > (1.0 if alone else self.teleport_s) * (1 + self.jumps):

@@ -41,6 +41,25 @@ class Screen:
     skill: Optional[bool] = None
     burst: Optional[bool] = None
     can_switch: bool = False  # the list is not faded
+    climbing: bool = False  # both keyboard climbing prompts, not just faded bars
+
+
+def climb_controls(frame) -> bool:
+    """Look for the X glyph and adjacent wide Space key at the known HUD scale."""
+    h, w = frame.shape[:2]
+    if w < 1280 or abs(h / w - 9 / 16) > 0.01:
+        return False
+    k = w / 1920
+    strip = frame[round(1027 * k) : round(1052 * k), round(1595 * k) : round(1747 * k)]
+    grey = cv2.resize(cv2.cvtColor(strip, cv2.COLOR_BGR2GRAY), (152, 25))
+    for cap in (grey[2:23, 2:28], grey[2:23, 90:150]):
+        if (cap > 190).mean() < 0.65 or (cap < 150).mean() < 0.06:
+            return False
+        if min((cap[:3] > 190).mean(), (cap[-3:] > 190).mean()) < 0.8:
+            return False
+    y, x = np.indices((13, 12))
+    cross = np.abs(np.abs(x - 5.5) - 0.72 * np.abs(y - 6)) < 1.9
+    return bool(((grey[5:18, 9:21] < 170) == cross).mean() >= 0.8)
 
 
 @dataclass
@@ -92,6 +111,7 @@ class Reader:
             out.active = next(s for s, on in white.items() if not on)
             out.members[out.active] = Member()
             out.can_switch = not all(v for s, v in pale.items() if s != out.active)
+            out.climbing = not out.can_switch and climb_controls(full)
             x, y, r = SKILL
             hsv = cv2.cvtColor(part(x - r, y - r, x + r, y + r), cv2.COLOR_BGR2HSV)
             sign = (hsv[..., 1] < 45) & (hsv[..., 2] >= 205)
@@ -274,17 +294,20 @@ class Team:
         pending = self.healing or self.using
         return pending[-1].slot if pending and pending[-1] is not None else None
 
-    def use(self, key, t, target: Optional[int] = None) -> None:
-        """Keep the intended recipient through the cast and any subsequent switch."""
+    def use(self, key, t, target: Optional[int] = None, *, attack=False) -> None:
+        """Check every cast. A dual-purpose attack has no intended heal recipient."""
         if self.using or self.active is None:
             return
         recipient = None
         if key in self.roles[self.active].heals_with:
             if self.healing:
                 return
-            if target is None:  # legacy calls choose once, before anyone gains HP
+            if (
+                target is None and not attack
+            ):  # legacy calls choose before anyone gains HP
                 target = min(self._fresh, key=self._fresh.get, default=self.active)
-            recipient = _Recipient(target, self._fresh.get(target))
+            if target is not None:
+                recipient = _Recipient(target, self._fresh.get(target))
         was = bool(self.screen.skill if key == "e" else self.screen.burst)
         self.using = (self.active, key, t, was, recipient)
 

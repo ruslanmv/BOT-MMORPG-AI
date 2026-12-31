@@ -8,6 +8,12 @@ type of game"): update both together.
 
 ## 1. The process that keeps results honest
 
+- [Forward camera on Test 01](../devtools/outdoor_map/CAMERA_FOLLOW.md), 2026-12-31.
+  Bright roads can hide the minimap view cone. Subtract the clean map
+  and steer toward the road interior. Keep scoring on the drawing.
+  A to B passed on the third attempt, with 84/86 views within 30
+  degrees of travel. There was no live fight on that leg.
+
 1. **Write the pass rule first** (`docs/<game>-task.md`): opponent/baseline, design
    seeds or maps, final seeds or maps, the exact bar. Commit it before any test.
 2. **Tune only on design seeds/maps/tracks.** Choose between variants on a
