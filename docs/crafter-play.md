@@ -28,3 +28,17 @@ There are no keyboard events or network services.
 
 A pass certifies this one recipe. It does not certify general survival, approve
 an upload, or count as a new release. Models, logs and video stay outside Git.
+
+## Freeze before the final test
+
+Training used 57,078 labeled tiles from 32 training worlds. Validation passed.
+- hybrid reached 19/20.
+- blind reached 11/20.
+- random reached 0/20.
+
+Frozen SHA-256 values and dependency versions are in [freeze.json](../devtools/crafter/freeze.json).
+
+- weights `10a8a2b34b7fc31d33c45287df28081e3c601fb431d57f287599119a3bc101f8`
+- controller `ab378d144eb2aa980711132af7c979c5b914785cbad95b31cd3295cf9af4db4a`
+- trainer `df936ce6a0525478be472c0f513d9b6849aa3749e16cc325ba0526a3fe53d0ab`
+- evaluator `aae4e9387cbc7b79c109e0462b1a5db775e4945b42b625b1ff015254638d660b`
