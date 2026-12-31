@@ -8,7 +8,7 @@ work in place. Count one game once, even if it has several students.
 | # | Game and proposed challenge | Evidence so far | Next playable test |
 | ---: | --- | --- | --- |
 | 1 | [FooBillard++][pool] · Can AI master nine-ball? | Two private one-shot players passed. The second scored [256/300](foobillard-multi.md) with blockers. | Show **Split the pack** now. Reserve “master nine-ball” for legal full racks with lowest-ball contact, fouls, turns and an opponent. |
-| 2 | [Trigger Rally][trigger] · Can AI survive a mountain rally? | A [scripted driver](../devtools/trigger_rally/README.md) completed Warm Up in headless vehicle physics. | Collect steering, throttle and braking lessons. Hold out entire stages. Require a real mountain finish before using that title. |
+| 2 | [Trigger Rally][trigger] · Can AI survive a mountain rally? | The [neural driver](trigger-rally-student.md) passed 10/10 recovery trials on Warm Up, tying both its teacher and a simple steering rule. | Hold out entire stages. Require a real mountain finish before using that title. |
 | 3 | [Dust Racing 2D][dust] · Can AI beat experienced drivers? | Prior CPU check reached Play and listed 16 tracks. | First complete a timed lap. Compare races on new tracks at matched starting positions. Name the opponent difficulty and show the actual result. |
 | 4 | [Blobby Volley 2][blobby] · Can AI win a volleyball match? | Main menu reached. | Track ball and jump timing, switch court sides, play full local matches against a fixed opponent. |
 | 5 | [X-Moto][xmoto] · Can AI master impossible jumps? | Clean profile reached loading. | Complete a stock level. Test balance, landings and retries on unseen jumps. |
@@ -42,19 +42,47 @@ with unclear rights. This list leaves the public catalog and permissions unchang
    for the existing series. Show the owner the exact cuts privately. Review
    rights and get approval before public release.
 
-## What Trigger Rally needs next
+## Trigger Rally in the factory
 
-Warm Up is an easy development stage. Its map and full car state are available
-to the teacher. Agree on the inputs the final player can actually see before
-collecting a dataset. Compare a compact network on local road direction and
-vehicle motion against a speed-matched driver, a steering heuristic and its
-teacher. Test a short history only if a single step loses control on bends.
+The [Warm Up experiment](trigger-rally-student.md) uses the offline vehicle
+simulator. A road planner and simulator telemetry supply three numbers to a
+small network. It controls steering, throttle and braking at 10 Hz. The ten
+practice trials changed the driving disturbances on a single familiar road.
 
-The pool trainer ranks discrete choices. Rally driving needs a new adapter for
-continuous commands. Keep steering in [-1, 1] and both pedals in [0, 1]. Log
-ordered checkpoints, time off road, rollovers, resets and adjusted finish time.
-Use new terrain families for the final. Multiple starts on one course measure
-repeatability only. Keep the full game and headless simulation results separate.
+First follow the [native setup](../devtools/trigger_rally/README.md) through
+the build step on Linux x86-64. The factory uses the same Python environment
+with NumPy and Pillow. Use a fresh work folder to reproduce the training.
+
+```sh
+export BOTMMO_DEV=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+./factory register trigger_rally --work .dev-data/reproduction
+./factory validate trigger_rally --work .dev-data/reproduction
+./factory teach trigger_rally --work .dev-data/reproduction
+./factory train trigger_rally --work .dev-data/reproduction
+./factory drive trigger_rally --work .dev-data/reproduction
+```
+
+With `--work BASE` or `BOTMMO_FACTORY_HOME=BASE`, files live under
+`BASE/trigger_rally/`. Without either setting, the default is the trainer's
+`.dev-data/trigger-rally-student/`. The `drive` command checks the saved
+weights, training evidence, code and engine before one undisturbed demo.
+It reports checkpoint times, resets, time off road and adjusted time.
+
+The comparison schedules are spent. Restore the original private run folder,
+including the training files, freeze, report and trace, before using these
+commands. A new training run alone has no archived result.
+
+```sh
+./factory benchmark trigger_rally
+./factory trace trigger_rally
+./factory prepare-video trigger_rally --output .dev-data/warm-up-review.mp4
+```
+
+These commands check the recorded comparison without driving again. The last
+uses FFmpeg to make a private replay from the first recorded trajectories.
+Choose a new MP4 outside the run folder. No game window was recorded.
+The full client, camera driving, unseen terrain and desktop Play remain
+untested. This pilot has no app export or public release.
 
 [pool]: https://metadata.ftp-master.debian.org/changelogs/main/f/foobillardplus/foobillardplus_3.43~svn170+dfsg-7_copyright
 [trigger]: https://metadata.ftp-master.debian.org/changelogs/main/t/trigger-rally/trigger-rally_0.6.6.1-4_copyright

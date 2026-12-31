@@ -1,4 +1,4 @@
-"""One private, offline pipeline for discrete action-ranking pilots."""
+"""Private, offline model factory for pool shots and rally driving."""
 
 from __future__ import annotations
 
@@ -9,7 +9,6 @@ import os
 import tempfile
 from pathlib import Path
 
-from bot_mmorpg.plugins.gameplay.adapter import AdapterError
 from bot_mmorpg.plugins.gameplay.factory_preview import PINS
 from bot_mmorpg.plugins.gameplay.neural_ranker import NeuralRanker
 from devtools.foobillard import pilot
@@ -36,6 +35,8 @@ PLAY_SOURCES = {
         "devtools/foobillard/app_check.py",
     ),
 }
+RALLY = "trigger_rally"
+RALLY_REPORT = "82e30d759b225c2277fb52934c7546b78e3020ebe40a4251c1537d723f5b6db8"
 STAGES = (
     "register",
     "validate",
@@ -373,14 +374,104 @@ class Factory:
         return {"brief": str(brief_path), "publish": False}
 
 
+def run_rally(stage, work, output=None):
+    """Warm Up has continuous controls, a native simulator and no Play adapter."""
+    from devtools.trigger_rally import smoke, student, teacher
+    from devtools.trigger_rally.fetch import require_dev
+
+    if stage in ("export", "verify-play"):
+        raise ValueError("No Trigger Rally app player. Use drive for offline PSim")
+    require_dev()
+    work = work / RALLY if work is not None else student.WORK
+    if work.is_symlink():
+        raise ValueError("Refusing a linked rally folder")
+    rights = rights_for({"title": "Trigger Rally"})["category"]
+    if rights == "restricted":
+        raise ValueError("Restricted game")
+    meta = dict(
+        game=RALLY,
+        scope="Warm Up development only",
+        runtime="PSim",
+        rights=rights,
+        publish=False,
+    )
+    if stage in ("register", "validate", "teach", "train"):
+        record = work / "registration.json"
+        if stage == "register":
+            save(record, meta)
+            return meta
+        if require(record) != meta:
+            raise ValueError("Registration changed")
+        source = student._inputs()
+        validation = work / "validation.json"
+        if stage == "validate":
+            if not smoke.smoke()["planned_route_pass"]:
+                raise ValueError("Warm Up road check failed")
+            check = teacher.compare()
+            if not check["ok"]:
+                raise ValueError("Warm Up teacher check failed")
+            # Measured wall time varies. Bind only the verified build and code.
+            save(validation, source)
+            return dict(meta, verdict="PASS", **check)
+        if require(validation) != source:
+            raise ValueError("The validated rally code or engine changed")
+        result = student.teach(work) if stage == "teach" else student.train(work)
+        return dict(meta, **result)
+
+    # A restored freeze is sufficient to drive. Never import code from a bundle.
+    if stage == "drive":
+        run = student.drive_student(work)
+        return dict(
+            meta, demo=run, verdict="PASS" if student.qualified(run) else "FAIL"
+        )
+    if stage not in ("benchmark", "trace", "prepare-video"):
+        raise ValueError("Unknown rally stage")
+    # These schedules are spent, including in an empty --work folder.
+    path = work / "report.json"
+    if path.is_symlink() or not path.is_file() or sha(path) != RALLY_REPORT:
+        raise ValueError("Restore the original Warm Up report. No rescoring allowed")
+    trace = student.trace(work)
+    report = require(path)
+    if stage == "benchmark":
+        return dict(
+            report,
+            archived=True,
+            reran_drives=False,
+            publish=False,
+            verdict="PASS" if report["passed"] else "FAIL",
+        )
+    if stage == "trace":
+        return dict(meta, **trace)
+    if not report["passed"]:
+        raise ValueError("Only a passing development run can be filmed")
+    if output is None or output.suffix.lower() != ".mp4":
+        raise ValueError("Provide --output for a private .mp4")
+    if (
+        output.is_symlink()
+        or output.exists()
+        or work.resolve() in output.resolve().parents
+    ):
+        raise ValueError("Use a new MP4 outside the rally work folder")
+    from devtools.game_factory.rally_clip import render
+
+    return dict(meta, **trace, clip=render(work / "trace.json", output))
+
+
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=STAGES)
-    parser.add_argument("game", choices=sorted(GAMES))
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        epilog="Pool uses export and verify-play. Trigger Rally uses drive and trace "
+        "instead. Its benchmark checks archived development results only.",
+    )
+    parser.add_argument("stage", choices=(*STAGES, "drive", "trace"))
+    parser.add_argument("game", choices=sorted((*GAMES, RALLY)))
+    parser.add_argument(
+        "--output", type=Path, help="MP4 for prepare-video trigger_rally"
+    )
     parser.add_argument(
         "--work",
         type=Path,
-        default=os.environ.get("BOTMMO_FACTORY_HOME", ROOT / ".dev-data" / "factory"),
+        default=os.environ.get("BOTMMO_FACTORY_HOME"),
     )
     parser.add_argument(
         "--app-root",
@@ -389,8 +480,16 @@ def main():
     )
     a = parser.parse_args()
     try:
-        result = Factory(GAMES[a.game], a.work, a.app_root).run(a.stage)
+        if a.output is not None and (a.game, a.stage) != (RALLY, "prepare-video"):
+            parser.error("--output is only for prepare-video trigger_rally")
+        if a.game == RALLY:
+            result = run_rally(a.stage, a.work, a.output)
+        else:
+            if a.stage not in STAGES:
+                parser.error(f"{a.stage} is only for trigger_rally")
+            work = a.work or ROOT / ".dev-data" / "factory"
+            result = Factory(GAMES[a.game], work, a.app_root).run(a.stage)
         print(json.dumps(result, indent=2, allow_nan=False))
         return 1 if result.get("verdict") == "FAIL" else 0
-    except (OSError, ValueError, TypeError, KeyError, ImportError, AdapterError) as exc:
+    except (OSError, ValueError, TypeError, KeyError, ImportError, RuntimeError) as exc:
         parser.exit(1, f"factory {a.game} {a.stage}: {exc}\n")
