@@ -230,6 +230,27 @@ def from_finals():
                     "headline": f"accepted the quest in {ok} of {n} runs",
                     "detail": f"blind replay of a lesson: {rep}; the rule needed at least 6 and more than replay. It has no memory yet",
                     "evidence": {"rule_and_log": "docs/flare-quest-v2.md", "data": "docs/flare-quest-results/"}})  # fmt: skip
+    crafter = ROOT / "docs/crafter-results/summary.json"
+    if crafter.is_file():
+        report = json.loads(crafter.read_text(encoding="utf-8"))
+        scores = report["scores"]
+        hybrid = scores["hybrid"]
+        out.append(
+            {
+                "id": "crafter-play",
+                "game": "Crafter",
+                "agent": "First wooden pickaxe",
+                "method": "hybrid (learned tiles, inventory and fixed planner)",
+                "verdict": "passed" if report["verdict"] == "PASS" else "failed",
+                "headline": f"crafted a pickaxe in {hybrid['successes']} of {len(report['seeds'])} worlds",
+                "detail": f"Blind gatherer {scores['blind']['successes']}, random {scores['random']['successes']}. Up to 300 actions per world.",
+                "note": "One crafting task. No claim about long-term survival.",
+                "evidence": {
+                    "rule_and_log": "docs/crafter-play.md",
+                    "data": "docs/crafter-results/summary.json",
+                },
+            }
+        )
     # Mission Manager (our own test world)
     for name in ("bench-v2-early.json", "bench.json"):
         p = ROOT / "docs/mission-results" / name

@@ -29,6 +29,7 @@ type of game"): update both together.
 | Fewer than ~40 pictures of a class means a weak class | Luanti sand 0.06; Widelands wasteland; SuperTux night |
 | Re-estimate BatchNorm after short training (MobileNetV3 BN momentum 0.01), or eval collapses to one answer | `runner.recalibrate_batchnorm`; Smart Base B0 first run was an artefact |
 | Always compare with guessing (most common answer) | every model card |
+| Teach the model to find walkable tiles and trees, then plan the route and apply the recipe | [Crafter](crafter-play.md) crafted a pickaxe on 40/40 new worlds vs 22/40 for the blind gatherer |
 | Driving: let a simple rule set the speed, learn only steering | CarRacing student 58% of new tracks, never on grass |
 | Warm up the model before a real-time control loop, or the safety watchdog stops it | CarRacing G05 |
 | Shared "Smart Base" models did not help (18/18 runs worse than from zero); gentler training on top of the base made it worse, so the base features themselves are the problem | `docs/genre-base-models.md` (three tries, all FAIL) |

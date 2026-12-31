@@ -2,7 +2,7 @@
  "schema": "benchmark-results.v1",
  "about": "Every AI result we may publish, read from existing evidence by devtools/benchmarks/build.py. Each result belongs to its own game and test; results of different games are never added up into one score.",
  "counts": {
-  "passed": 51,
+  "passed": 52,
   "failed": 9,
   "improving": 2,
   "blocked": 1
@@ -217,6 +217,28 @@
    "evidence": {
     "library": "games.html#game=crafter-facing"
    }
+  },
+  {
+   "id": "crafter-play",
+   "game": "Crafter",
+   "agent": "First wooden pickaxe",
+   "method": "hybrid (learned tiles, inventory and fixed planner)",
+   "verdict": "passed",
+   "headline": "crafted a pickaxe in 40 of 40 worlds",
+   "detail": "Blind gatherer 22, random 0. Up to 300 actions per world.",
+   "note": "One crafting task. No claim about long-term survival.",
+   "evidence": {
+    "rule_and_log": "docs/crafter-play.md",
+    "data": "docs/crafter-results/summary.json"
+   },
+   "source": "final-test",
+   "what_it_does": "",
+   "maturity": "research",
+   "playable": false,
+   "download": null,
+   "game_link": null,
+   "cover": null,
+   "video": null
   },
   {
    "id": "endless-sky-screens",

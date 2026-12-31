@@ -344,6 +344,18 @@
    "game_id": "google-research-football",
    "event": "done",
    "text": "Neural network player passed its final: 19/20 vs easy, +33 goals vs medium"
+  },
+  {
+   "time": "2026-12-31T07:53Z",
+   "game_id": "crafter",
+   "event": "start",
+   "text": "Learn to find trees and craft a pickaxe in local worlds"
+  },
+  {
+   "time": "2026-12-31T08:11Z",
+   "game_id": "crafter",
+   "event": "done",
+   "text": "Local hybrid crafted a wooden pickaxe on 40/40 reserved worlds vs 22/40 blind. Awaiting review."
   }
  ]
 }

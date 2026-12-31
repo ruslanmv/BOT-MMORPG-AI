@@ -42,3 +42,57 @@ Frozen SHA-256 values and dependency versions are in [freeze.json](../devtools/c
 - controller `ab378d144eb2aa980711132af7c979c5b914785cbad95b31cd3295cf9af4db4a`
 - trainer `df936ce6a0525478be472c0f513d9b6849aa3749e16cc325ba0526a3fe53d0ab`
 - evaluator `aae4e9387cbc7b79c109e0462b1a5db775e4945b42b625b1ff015254638d660b`
+
+## Result on the 40 reserved worlds
+
+**PASS.** The player made its first wooden pickaxe in 40 worlds, 18 more than
+the stronger baseline. All 120 trials counted. [Frozen scores](crafter-results/summary.json)
+include the exact seeds and hashes. The median includes successful trials only.
+Each failure costs 300 actions in the mean.
+
+| Controller | Successes | Deaths | Timeouts | Median actions | Mean with failures |
+|---|---:|---:|---:|---:|---:|
+| Hybrid | 40 | 0 | 0 | 16 | 25.575 |
+| Blind gatherer | 22 | 18 | 0 | 114 | 190.3 |
+| Random actions | 0 | 39 | 1 | — | 300 |
+
+Two successes took 174 and 168 actions. On validation, one hybrid player died
+in world 13519. Zero deaths in the final sample gives no guarantee of safety.
+Each trial ended as soon as the recipe succeeded.
+
+The model learns three classes (open, blocked and tree) from the colour and
+brightness of each visible 7 × 7 pixel tile. It fits 63 coefficients by
+class-balanced ridge regression. Breadth-first search finds a path through
+visible open tiles. Rules handle collecting wood, placing the table and
+crafting. The inventory input is the wood count. The comparison measures this
+combination of perception and planning, without isolating their individual effects.
+
+## Reproduce the setup and review the evidence
+
+Use an isolated Python 3.12 environment. The game and its dependencies are installed
+separately. From the repository root on Linux, use the following commands for a
+fresh training and validation experiment only.
+
+```bash
+BOTMMO_DEV=1 python3.12 devtools/play/install_game.py install crafter --with-player
+source .dev-data/games/crafter/venv/bin/activate
+export PYTHONPATH=src
+python -m devtools.crafter.train --out .dev-data/new-study/model
+python -m devtools.crafter.evaluate validation --root .dev-data/new-study
+```
+
+The one final run is complete. Do not run these final seeds again. Reviewers
+can rebuild the ZIP contents from the archived model, validation and final
+directories without running new trials. The bundle command checks the freeze,
+logs and both verdicts. Use an empty output path. The private demo requires
+FFmpeg, uses demonstration seed 15501 and slows each observation to two seconds.
+
+```bash
+python -m devtools.crafter.bundle --root .dev-data/crafter --out .dev-data/Crafter-player
+python -m devtools.crafter.demo --model .dev-data/crafter/model --out .dev-data/crafter-demo
+```
+
+The ZIP includes instructions for Windows and Linux, the runtime, a plain JSON
+model in the store's `model.pth` slot and the trial records. The simulator is
+installed by the user. Keep publication decisions separate through the
+[video release review](video-release-filter.md).

@@ -13,6 +13,7 @@ consoles; those stay observation-only.
 
 from __future__ import annotations
 
+import re
 import threading
 import time
 from dataclasses import dataclass, field
@@ -106,7 +107,9 @@ class PlayManager:
             self._run = run
         log_dir = self.root / "play"
         log_dir.mkdir(parents=True, exist_ok=True)
-        rec = EventRecorder(log_dir / f"{policy_id}-{int(time.time())}.jsonl")
+        # Store policy IDs contain a colon, which Windows forbids in filenames.
+        log_name = re.sub(r"[^a-zA-Z0-9._-]", "_", policy_id)
+        rec = EventRecorder(log_dir / f"{log_name}-{time.time_ns()}.jsonl")
 
         def work() -> None:
             try:

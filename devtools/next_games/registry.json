@@ -1,6 +1,6 @@
 {
  "schema": "game-scout.v2",
- "built": "2026-12-29T13:23Z",
+ "built": "2026-12-31T08:11Z",
  "counters": {
   "total_games": 100,
   "available_models": 24,
@@ -41,18 +41,6 @@
  ],
  "active": [],
  "history": [
-  {
-   "time": "2026-12-24T20:01Z",
-   "game_id": "mindustry",
-   "event": "start",
-   "text": "feasibility PASS: headless server 61 FPS, JS console reads state; rule drafted (docs/mindustry-task.md)"
-  },
-  {
-   "time": "2026-12-24T20:50Z",
-   "game_id": "mindustry",
-   "event": "start",
-   "text": "design rounds 0-2: runner + miner bot v2 (Fortress 7, Labyrinth 9, Tendrils 8 waves; random 5 on Fortress); next v3 spends copper on more turrets"
-  },
   {
    "time": "2026-12-25T04:34Z",
    "game_id": "flare",
@@ -220,6 +208,18 @@
    "game_id": "google-research-football",
    "event": "done",
    "text": "Neural network player passed its final: 19/20 vs easy, +33 goals vs medium"
+  },
+  {
+   "time": "2026-12-31T07:53Z",
+   "game_id": "crafter",
+   "event": "start",
+   "text": "Learn to find trees and craft a pickaxe in local worlds"
+  },
+  {
+   "time": "2026-12-31T08:11Z",
+   "game_id": "crafter",
+   "event": "done",
+   "text": "Local hybrid crafted a wooden pickaxe on 40/40 reserved worlds vs 22/40 blind. Awaiting review."
   }
  ],
  "games": [
@@ -3370,8 +3370,8 @@
     "stage": "COMPLETED",
     "current_task": null,
     "active_job": null,
-    "last_activity": null,
-    "latest_milestone": null,
+    "last_activity": "2026-12-31T08:11Z",
+    "latest_milestone": "Local hybrid crafted a wooden pickaxe on 40/40 reserved worlds vs 22/40 blind. Awaiting review.",
     "next_action": "test world",
     "blockers": []
    },

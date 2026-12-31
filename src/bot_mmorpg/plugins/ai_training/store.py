@@ -14,8 +14,9 @@ player confirms that it is not approved or signed by BOT-MMORPG-AI and that they
 install it at their own risk. If ``signing.TRUSTED_KEYS`` is set, the list must
 also carry a valid admin signature. A download fetches
 ``model.pth`` and ``student_manifest.json`` from one exact revision, checks the
-weights' SHA-256 and loads them with ``torch.load(weights_only=True)`` before
-anything is kept, then registers the model in ModelHub as a *testing* candidate
+weights' SHA-256 and loads them with ``torch.load(weights_only=True)`` or
+the Crafter player's JSON reader before anything is kept. The store registers
+the model in ModelHub as a *testing* candidate
 (never activated). The only host contacted is huggingface.co.
 """
 
@@ -504,7 +505,6 @@ def try_image(repo_id: str, data_root: Path, image_bytes: bytes) -> Dict[str, An
     import io
 
     import numpy as np
-    import torch
     from PIL import Image
 
     if not compatible_name(repo_id):
@@ -526,7 +526,11 @@ def try_image(repo_id: str, data_root: Path, image_bytes: bytes) -> Dict[str, An
         img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
     except Exception as e:  # noqa: BLE001 -- any decoding problem
         raise StoreError("that file is not a picture we can read (PNG or JPG)") from e
-    if man.get("architecture") in ("kart_pilot", "luanti_maze_explorer"):
+    if man.get("architecture") in (
+        "kart_pilot",
+        "luanti_maze_explorer",
+        "crafter_policy",
+    ):
         raise StoreError(
             "this AI drives the game itself: press ▶ Play to watch it (one picture is not enough)"
         )
@@ -535,6 +539,8 @@ def try_image(repo_id: str, data_root: Path, image_bytes: bytes) -> Dict[str, An
             "this AI plays the game itself, one picture is not enough. The app can't play Luanti yet: "
             "the model's page shows how to run it"
         )
+    import torch
+
     h, w = man["preprocessing"]["input_shape"][:2]
     x = np.asarray(img.resize((w, h)), np.float32) / 255.0
     with torch.no_grad():
