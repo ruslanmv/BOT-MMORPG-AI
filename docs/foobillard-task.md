@@ -8,7 +8,7 @@ separate future target. No public release, video or portfolio credit here.
 
 ## Rules fixed before training
 
-Use the original FooBillard++ 3.43~svn170 pool physics, 8 ft table, no spin.
+Use the original FooBillard++ 3.43~svn170 pool physics, 7 ft table (2.1336 × 1.0668 m), no spin.
 Use a small local command-line build, without modifying a running game.
 Take the complete shot outcome from that engine. A win requires contact,
 a potted nine and no scratch. Score all layouts including difficult cuts.
