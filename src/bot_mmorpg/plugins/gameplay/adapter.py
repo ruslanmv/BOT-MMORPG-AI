@@ -19,6 +19,7 @@ ALLOWED_OFFLINE_GAMES = frozenset(
         "flightgear",
         "foobillard",  # private last-ball practice with the offline FooBillard++ engine
         "dust_racing",  # private time trial with the local Dust Racing 2D engine
+        "blobby_volley",  # private Blobby Volley 2 matches against a local opponent
         "carracing",
         "lunarlander",
         "crafter",

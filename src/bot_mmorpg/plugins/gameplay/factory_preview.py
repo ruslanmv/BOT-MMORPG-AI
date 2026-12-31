@@ -113,6 +113,26 @@ def _dust_racing(folder: Path, challenge: str) -> PlayPolicy:
     )
 
 
+def _blobby_volley(folder: Path, challenge: str) -> PlayPolicy:
+    from .games import blobby_volley as player
+
+    def make(_adapter):
+        return player.make_policy(checked_model(folder, challenge))
+
+    make(None)  # Check the model, engine and renderer before offering Play.
+    return PlayPolicy(
+        policy_id=f"factory-{challenge}",
+        game_id=challenge,
+        title="Blobby Volley 2 · Practice match",
+        source="policy",
+        evidence=str(folder / "report.json"),
+        adapter_factory=player.VolleyAdapter,
+        policy_factory=make,
+        max_steps=player.MAX_STEPS,
+        notes="Watch the AI move and jump. First to 3, win by 2.",
+    )
+
+
 def register(manager: PlayManager, root: Path) -> List[Dict[str, Any]]:
     """Local only. Never accept a path, executable, adapter or policy ID from a bundle."""
     rows = []
@@ -120,6 +140,7 @@ def register(manager: PlayManager, root: Path) -> List[Dict[str, Any]]:
         "foobillard": _foobillard,
         "foobillard_multi": _foobillard,
         "dust_racing": _dust_racing,
+        "blobby_volley": _blobby_volley,
     }
     for challenge, create_policy in previews.items():
         folder = Path(root) / FOLDER / challenge
