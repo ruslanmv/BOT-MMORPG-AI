@@ -21,3 +21,7 @@ devtools/foobillard/*.json text eol=lf
 docs/foobillard-multi-task.md text eol=lf
 devtools/foobillard_multi/native/*.c text eol=lf
 devtools/foobillard_multi/*.json text eol=lf
+
+docs/dust-racing-2d.md text eol=lf
+devtools/dust_racing/*.inc text eol=lf
+devtools/dust_racing/*.json text eol=lf
