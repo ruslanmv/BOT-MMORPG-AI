@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Run the private model factory from a source checkout."""
+
 import sys
 from pathlib import Path
 

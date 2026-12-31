@@ -19,6 +19,8 @@ type of game"): update both together.
    class), say so and design a new final with new seeds.
 6. Save the script that did it (`devtools/...`) and add it to a README table.
 
+Compare neural players with the strongest cheap rule too. The [FooBillard++ student](foobillard-factory.md) made 219/240 clean pots, far above random (64) and close to smallest cut (215). The two chose the same pocket 232 times.
+
 ## 2. Picture models (AutoTeach)
 
 | Lesson | Evidence |

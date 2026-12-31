@@ -17,6 +17,7 @@ ALLOWED_OFFLINE_GAMES = frozenset(
     {
         "supertuxkart",
         "flightgear",
+        "foobillard",  # private last-ball practice with the offline FooBillard++ engine
         "carracing",
         "lunarlander",
         "crafter",

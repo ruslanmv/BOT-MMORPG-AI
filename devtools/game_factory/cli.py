@@ -10,6 +10,7 @@ import tempfile
 from pathlib import Path
 
 from bot_mmorpg.plugins.gameplay.adapter import AdapterError
+from bot_mmorpg.plugins.gameplay.factory_preview import PINS
 from bot_mmorpg.plugins.gameplay.neural_ranker import NeuralRanker
 from devtools.foobillard import pilot
 from devtools.next_games.rights import rights_for
@@ -18,6 +19,16 @@ from devtools.play.neural_fit import fit
 ROOT = Path(__file__).resolve().parents[2]
 # Game IDs select reviewed code only. Never import modules named by a bundle.
 GAMES = {pilot.ID: pilot}
+PLAY_BACKEND = tuple(
+    f"src/bot_mmorpg/plugins/gameplay/{name}.py"
+    for name in ("adapter", "api", "packages", "play", "factory_preview")
+)
+PLAY_SOURCES = {
+    pilot.ID: (
+        "src/bot_mmorpg/plugins/gameplay/games/foobillard.py",
+        "devtools/foobillard/app_check.py",
+    )
+}
 STAGES = (
     "register",
     "validate",
@@ -156,8 +167,15 @@ class Factory:
     def benchmark(self):
         g = self.game
         # A reviewed score is immutable. Replay its checks, never its layouts.
-        if self.result.exists():
-            return self.reviewed()[1]
+        if self.result.exists() or g.ID in PINS:
+            report = self.reviewed(for_export=False)[1]
+            pin = require(self.pins)
+            return dict(
+                report,
+                archived=True,
+                reran_layouts=False,
+                matching_engine=sha(g.engine()) == pin["engine_sha256"],
+            )
         source = self.validated()["source"]
         frozen = require(self.pins)
         w = self.work
@@ -192,23 +210,40 @@ class Factory:
         save(w / "report.json", report)
         return report
 
-    def reviewed(self):
+    def reviewed(self, *, for_export=True):
         g = self.game
         student = require(self.work / "student.json")
         report = require(self.result)
         pin = require(self.pins)
+        # Keep negative results available even though failed models are never pinned.
+        verdict = "PASS" if g.passed(report["scores"], report["trials"]) else "FAIL"
+        if verdict == "PASS" and PINS.get(g.ID) != (
+            digest(encode(student)),
+            digest(encode(report)),
+        ):
+            raise ValueError("No matching app pins for this score")
+        if for_export and verdict != "PASS":
+            raise ValueError("Only a passing score can be exported")
+        # Match the game, teacher, native sources and model code. The CLI
+        # itself can evolve after the frozen evaluation (e.g. delivery fixes).
         if (
-            report["game"] != g.ID
+            report["schema"] != "factory-score.v1"
+            or report["game"] != g.ID
             or pin["game"] != g.ID
+            or pin["plan_sha256"] != g.PLAN_SHA256
+            or any(
+                sha(ROOT / name) != pin["sources"][name]
+                for name in (*g.SOURCES, *SHARED)
+                if name != "devtools/game_factory/cli.py"
+            )
             or report["plan_sha256"] != g.PLAN_SHA256
             or report["freeze_sha256"] != sha(self.pins)
             or pin["weights_sha256"] != digest(encode(student))
             or report["weights_sha256"] != pin["weights_sha256"]
             or report["trials"] != g.COUNTS["final"]
-            or report["verdict"] != "PASS"
-            or not g.passed(report["scores"], report["trials"])
+            or report["verdict"] != verdict
         ):
-            raise ValueError("No matching passing student")
+            raise ValueError("No matching archived score")
         NeuralRanker(student, actions=g.ACTIONS, features=g.FEATURES)
         return student, report
 
@@ -247,6 +282,13 @@ class Factory:
             raise ValueError("Preview does not match the reviewed pair of data files")
         return digest(encode(files["report.json"]))
 
+    @staticmethod
+    def _replace_latest(path, data):
+        with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
+            fresh = Path(tmp) / path.name
+            save(fresh, data)
+            fresh.replace(path)
+
     def run(self, stage):
         identity = self.identity()
         record = self.work / "registration.json"
@@ -266,17 +308,38 @@ class Factory:
             return result
         if stage in ("teach", "train", "benchmark", "export"):
             return getattr(self, stage)()
+        # A failed retry must not leave the old Play pass eligible for a new brief.
+        receipt = self.work / "latest-play.json"
+        brief_path = self.work / "video-brief.json"
+        if stage == "verify-play":
+            self._replace_latest(receipt, {"state": "checking"})
+            # Withdraw a stale handoff until the new delivery has been verified.
+            if brief_path.exists():
+                self._replace_latest(
+                    brief_path, {"state": "withdrawn", "publish": False}
+                )
         proof = self.check_export()
+        binding = dict(
+            report_sha256=proof,
+            engine_sha256=sha(g.engine()),
+            runtime={
+                name: sha(ROOT / name) for name in (*PLAY_BACKEND, *PLAY_SOURCES[g.ID])
+            },
+            app_root=str(self.app.resolve()),
+        )
         if stage == "verify-play":
             result = g.verify_play(self.app)
             if result.get("verdict") != "PASS":
                 raise ValueError(f"Play failed: {result}")
-            save(self.work / "play.json", dict(report_sha256=proof, result=result))
+            self._replace_latest(receipt, dict(**binding, result=result))
             return result
         if stage != "prepare-video":
             raise ValueError("Unknown stage")
-        play = require(self.work / "play.json")
-        if play["report_sha256"] != proof or play["result"]["verdict"] != "PASS":
+        play = require(receipt)
+        if (
+            any(play.get(k) != v for k, v in binding.items())
+            or play["result"]["verdict"] != "PASS"
+        ):
             raise ValueError("No matching Play verification")
         brief = dict(
             game=g.TITLE,
@@ -291,8 +354,8 @@ class Factory:
             play=play["result"],
             guidance=g.VIDEO,
         )
-        save(self.work / "video-brief.json", brief)
-        return {"brief": str(self.work / "video-brief.json"), "publish": False}
+        self._replace_latest(brief_path, brief)
+        return {"brief": str(brief_path), "publish": False}
 
 
 def main():
@@ -307,9 +370,7 @@ def main():
     parser.add_argument(
         "--app-root",
         type=Path,
-        default=os.environ.get(
-            "BOTMMO_FACTORY_APP_ROOT", ROOT / ".dev-data" / "factory-preview"
-        ),
+        default=os.environ.get("BOTMMO_FACTORY_APP_ROOT", ROOT / ".dev-data"),
     )
     a = parser.parse_args()
     try:

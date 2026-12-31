@@ -7,6 +7,9 @@ Then `docs/claude-session-handoff.md` (how to rebuild the sandbox, what works, w
 Before improving a model or bot, read `docs/lessons-learned.md` (what worked, what
 failed, the honest-test process) and add what you learn to it.
 
+For the private neural player workflow, see [Game Model Factory](docs/foobillard-factory.md).
+Run `./factory --help` for the eight stages. The FooBillard++ final is already scored.
+
 ## The project connector (MCP)
 
 `devtools/claude_connector/server.py` is a standard MCP server (stdio, Python standard library

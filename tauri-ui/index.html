@@ -1665,6 +1665,16 @@
     .mh-active-meta { color: var(--text-dim); font-size: 13px; }
     .mh-active-actions { margin-top: 14px; display: flex; gap: 8px; }
 
+    #mh-factory[hidden], #tab-models.mh-store-on #mh-factory { display: none; }
+    #mh-factory { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; cursor: default;
+      border: 1px solid #28605d; background: linear-gradient(110deg, #163334, var(--bg-panel)); }
+    #mh-factory > div { flex: 1 1 228px; }
+    #mh-factory h3 { margin: 8px 0 4px; font-size: 21px; }
+    #mh-factory .mh-active-eyebrow { color: #76eedb; }
+    #mh-factory-choice { margin-bottom: 10px; }
+    #mh-factory-frame { width: min(100%, 560px); max-height: 340px; object-fit: contain; border-radius: 12px; }
+    #mh-factory-status { min-height: 20px; }
+
     /* Models gallery */
     .mh-models-card { cursor: default; margin-top: 14px; }
     .mh-models-head {
@@ -2909,6 +2919,20 @@
         <button type="button" class="mh-subtab" role="tab" data-sub="store" aria-selected="false" tabindex="-1" aria-controls="mh-store-view">Download models <span class="mh-new">New</span></button>
       </div>
 
+      <section id="mh-factory" class="card" hidden aria-labelledby="mh-factory-title">
+        <div>
+          <select id="mh-factory-choice" class="form-select" aria-label="Practice game" hidden></select>
+          <div class="mh-active-eyebrow">On this PC · Neural player</div>
+          <h3 id="mh-factory-title"></h3>
+          <p class="ms-dim" id="mh-factory-notes"></p>
+          <div class="mh-active-actions">
+            <button type="button" class="ms-btn ms-btn--play" id="mh-factory-toggle" disabled>▶ Play</button>
+          </div>
+          <p class="ms-msg" role="status" id="mh-factory-status"></p>
+        </div>
+        <img id="mh-factory-frame" alt="The AI playing its practice challenge" hidden>
+      </section>
+
       <!-- Just-trained celebration banner. Hidden by default; main.js reveals
            it on the training_finalized event with a CTA pointing at the
            freshly trained model in the gallery below. -->
@@ -3980,6 +4004,7 @@
   <script src="./js/store.js"></script>
   <script src="./js/store-meta.js"></script>
   <script src="./js/modelstore.js"></script>
+  <script src="./js/factorypreview.js"></script>
   <script src="./js/teachplay.js"></script>
   <script src="./js/missionreader.js"></script>
   <script src="./js/teacher-settings.js"></script>
