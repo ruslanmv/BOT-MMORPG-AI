@@ -158,3 +158,29 @@ def test_pedal_correction_brakes_before_tight_bends_without_overwriting_teacher(
     turn, fast = brake_labels([row, straight])
     assert turn == [*row[:-1], 0] and row[-1] == 1
     assert fast == [*straight[:-1], 2]
+
+
+def test_interrupted_native_comparison_cannot_resume(tmp_path, monkeypatch):
+    from devtools.game_factory.cli import save
+
+    work = tmp_path / "fake"
+    game = stages.DustFactory(pilot, work, tmp_path / "app")
+    monkeypatch.setattr(stages, "ROOT", tmp_path)
+    monkeypatch.setattr(stages, "PINS", {})
+    monkeypatch.setattr(game, "frozen", lambda: {})
+    save(game.pins, {})
+    for name in ("student", "untrained"):
+        save(game.work / (name + ".json"), model())
+    save(
+        tmp_path / "devtools/dust_racing/review.json", {"freeze_sha256": sha(game.pins)}
+    )
+
+    def abort(track, policy):
+        raise RuntimeError("interrupted")
+
+    monkeypatch.setattr(stages, "lap", abort)
+    with pytest.raises(RuntimeError, match="interrupted"):
+        game.evaluate_once()
+    with pytest.raises(FileExistsError):
+        game.evaluate_once()
+    assert not game.result.exists()
