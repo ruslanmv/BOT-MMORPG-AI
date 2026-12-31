@@ -148,3 +148,11 @@ is checked exactly the same way. Try it: `bot-ai mission "collect 10 herbs" --ru
 
 See [visual control](visual-control.md) for the pixel planner, aligned DAgger
 recordings, EventNet checkpoint replay and an experiment on hidden herbs.
+
+## Mission-specific action heads
+
+[The joint training experiment](mission-experts.md) kept the v2 reference
+player. Three small heads saved time when all three answers were needed,
+but each trained player completed fewer missions than archived v2 on fresh
+worlds. The next check should measure how many useful decisions the
+demonstrations contain before the goal is reached.

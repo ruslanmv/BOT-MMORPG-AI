@@ -502,3 +502,13 @@ Made-up lands with seven long walls of rock, four minutes each. About 4 of 10 hi
 - **A choice in the app must do something.** "Action space: Combat" was never sent to the trainer, and the recorder saved only W, A, S and D. A new block of 40 keys is now always recorded, last in each row, so older recordings and models keep working.
 - **Stop must let go of keys.** The bot now watches the stop file; before, it was ended while keys were still held down.
 - **Don't ask for an exact patch version from two different servers.** PyPI had torchvision 0.29.2, the graphics-card pages only 0.29.1.
+
+## MissionWorld action heads (2026-12-31)
+
+- [Sharing passed the speed and ranking checks but failed in play](mission-experts.md).
+  The three players completed 84, 99 and 71 of 180 missions, below archived
+  v2 at 105. Computing all three answers used 36.4% of the time of three
+  separate networks. One mission was slightly slower than v2.
+- Check **when the lesson should end**. Of 5,400 initial travel frames,
+  3,929 came after the last flag. The next controlled comparison should
+  mask those labels, keep the winning action and use new IDs.
