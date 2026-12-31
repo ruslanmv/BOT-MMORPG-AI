@@ -6,6 +6,13 @@
    "stage": "DEVELOPING",
    "started": "2026-12-25T04:34Z",
    "heartbeat": "2026-12-25T04:34Z"
+  },
+  "crafter": {
+   "task": "Learn actions from the existing offline teacher and compare on separate practice worlds.",
+   "job": "crafter-2026-12-31T09:18Z",
+   "stage": "DEVELOPING",
+   "started": "2026-12-31T09:18Z",
+   "heartbeat": "2026-12-31T09:18Z"
   }
  },
  "history": [
@@ -368,6 +375,12 @@
    "game_id": "crafter",
    "event": "done",
    "text": "Published the pickaxe player and both tutorials on Hugging Face. Verified the public download on two demo worlds."
+  },
+  {
+   "time": "2026-12-31T09:18Z",
+   "game_id": "crafter",
+   "event": "start",
+   "text": "Learn actions from the existing offline teacher and compare on separate practice worlds."
   }
  ]
 }
