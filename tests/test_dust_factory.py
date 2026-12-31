@@ -147,3 +147,14 @@ def test_no_automatic_final_or_unscored_export(tmp_path, monkeypatch):
     for stage in ("benchmark", "export", "prepare-video"):
         with pytest.raises((ValueError, FileNotFoundError)):
             game.run(stage)
+
+
+def test_pedal_correction_brakes_before_tight_bends_without_overwriting_teacher():
+    from devtools.dust_racing.learn import brake_labels
+
+    row = [0, 0, 0.62, 0, 0.5, 1, 1, 2, 1]
+    straight = row.copy()
+    straight[5:7] = [0, 0]
+    turn, fast = brake_labels([row, straight])
+    assert turn == [*row[:-1], 0] and row[-1] == 1
+    assert fast == [*straight[:-1], 2]

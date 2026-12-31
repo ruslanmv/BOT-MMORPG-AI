@@ -3,6 +3,20 @@
 from bot_mmorpg.plugins.gameplay.dust_driver import WIDTHS
 
 
+def brake_labels(rows):
+    """Re-label pedal decisions, preserving the original states and steering.
+
+    The first driver got pinned after overshooting a hairpin on a development
+    circuit. Teach earlier braking on tight bends without adding any of those
+    development frames to the data.
+    """
+    for row in rows:
+        _, magnitude, speed, _, distance, _, bend = row[:7]
+        severity = max(magnitude * 2.5, bend * max(0, 1.8 - distance))
+        limit = 1.13 - 0.64 * min(severity, 1)
+        yield [*row[:-1], 1 + int(speed < limit) - int(speed > limit + 0.07)]
+
+
 def fit(rows):
     import torch
     from torch import nn
@@ -29,7 +43,7 @@ def fit(rows):
 
     control = export()
     # Reflect the local coordinate system and swap left/right actions.
-    data = torch.tensor(rows, dtype=torch.float32)
+    data = torch.tensor(list(brake_labels(rows)), dtype=torch.float32)
     mirror = data.clone()
     mirror[:, [0, 3, 5]] *= -1
     mirror[:, 7] = 2 - mirror[:, 7]
