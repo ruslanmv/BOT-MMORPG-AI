@@ -7,7 +7,7 @@ import time
 from pathlib import Path
 
 
-def verify_play(data_root: Path) -> dict:
+def verify_play(data_root: Path, policy_id: str = "factory-foobillard") -> dict:
     """Test delivery, playback and Stop. Shot outcomes are separate from transport success."""
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
@@ -28,7 +28,6 @@ def verify_play(data_root: Path) -> dict:
         prefix="/premium",
     )
     shots = []
-    policy_id = "factory-foobillard"
 
     def request(name, body=None):
         response = client.request(

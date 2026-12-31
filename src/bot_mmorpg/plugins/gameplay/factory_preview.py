@@ -53,45 +53,54 @@ def checked_model(directory: Path, game: str) -> dict:
     return _read(directory / "student.json", weights)
 
 
-def _foobillard(folder: Path) -> PlayPolicy:
-    from .games import foobillard
+def _foobillard(folder: Path, challenge: str) -> PlayPolicy:
+    if challenge == "foobillard_multi":
+        from .games import foobillard_multi as player
+
+        title = "FooBillard++ · Split the pack"
+        notes = "The AI picks a ball, a pocket and how hard to hit."
+    else:
+        from .games import foobillard as player
+
+        title = "FooBillard++ · Sink the 9"
+        notes = "The AI picks a pocket. Watch the shot from above."
 
     def make(_adapter):
         # A long-lived sidecar must not trust the earlier package scan.
-        if not foobillard.ready():
+        if not player.ready():
             raise ValueError("The offline FooBillard++ engine is unavailable")
-        return foobillard.make_policy(checked_model(folder, "foobillard"))
+        return player.make_policy(checked_model(folder, challenge))
 
     make(None)  # Reject incompatible weights before offering Play.
     return PlayPolicy(
-        policy_id="factory-foobillard",
+        policy_id=f"factory-{challenge}",
         game_id="foobillard",
-        title="FooBillard++ · Sink the 9",
+        title=title,
         source="policy",
         evidence=str(folder / "report.json"),
-        adapter_factory=foobillard.FoobillardAdapter,
+        adapter_factory=player.FoobillardAdapter,
         policy_factory=make,
-        max_steps=foobillard.MAX_STEPS,
-        notes="The AI picks a pocket. Watch the shot from above.",
+        max_steps=player.MAX_STEPS,
+        notes=notes,
     )
 
 
 def register(manager: PlayManager, root: Path) -> List[Dict[str, Any]]:
     """Local only. Never accept a path, executable, adapter or policy ID from a bundle."""
     rows = []
-    for game, build in (("foobillard", _foobillard),):
-        folder = Path(root) / FOLDER / game
-        if game not in PINS or not folder.is_dir():
+    for challenge in ("foobillard", "foobillard_multi"):
+        folder = Path(root) / FOLDER / challenge
+        if challenge not in PINS or not folder.is_dir():
             continue
         try:
-            policy = build(folder)
+            policy = _foobillard(folder, challenge)
         except (ValueError, ImportError, OSError):
             continue
         manager.register(policy)
         rows.append(
             {
                 "origin": "factory",
-                "game_id": game,
+                "game_id": policy.game_id,
                 "policy_id": policy.policy_id,
                 "title": policy.title,
                 "notes": policy.notes,
