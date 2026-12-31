@@ -173,10 +173,11 @@ def shell(
 <meta property="og:image" content="{SITE}images/brand/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <script defer src="site.js"></script>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗺️</text></svg>">
+<link rel="icon" type="image/png" sizes="128x128" href="images/brand/logo-a.png">
+<link rel="stylesheet" href="brand.css">
 <link rel="stylesheet" href="games/cinema.css"></head><body class="road">
 <nav class="top"><div class="wrap">
-<a class="brand" href="index.html"><i>▶</i> BOT-MMORPG-AI</a>
+<a class="brand" href="index.html"><img class="bot-logo" src="images/brand/logo-a.png" alt="" width="40" height="40"><span>BOT-MMORPG-<b>AI</b></span></a>
 <a href="games.html">Game Library</a><a href="roadmap.html" aria-current="page">Roadmap</a>
 <a class="download" href="https://github.com/ruslanmv/BOT-MMORPG-AI/releases">↓ Download</a>
 </div></nav>
