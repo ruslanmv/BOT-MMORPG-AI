@@ -18,8 +18,8 @@ def clamp(value, lower, upper):
     return min(upper, max(lower, value))
 
 
-def action(route, index, state, steer=True):
-    """Aim 15 m ahead along the road, damp yaw, and hold about 14 m/s."""
+def features(route, index, state):
+    """Road angle, yaw rate and normalized speed. No teacher actions."""
     if len(state) != 10 or not all(map(math.isfinite, state)):
         raise ValueError("Expected ten finite native state values")
     if not 0 <= index < len(route):
@@ -35,14 +35,25 @@ def action(route, index, state, steer=True):
         aim += 1
     tx, ty = route[aim][0] - x, route[aim][1] - y
     angle = math.atan2(dy * tx - dx * ty, dx * tx + dy * ty)
+    return index, (angle, yaw, (math.hypot(vx, vy) - 14.0) / 3.0)
+
+
+def controls(observation, steer=True):
+    """Aim 15 m ahead along the road, damp yaw, and hold about 14 m/s."""
+    angle, yaw, speed = observation
     turn = clamp(0.64 * angle - 0.15 * yaw, -1, 1) if steer else 0
-    error = 14.0 - math.hypot(vx, vy)
+    error = -3.0 * speed
     gas = clamp(0.24 + 0.45 * error, 0, 1)
     brake = clamp(-0.4 * error - 0.32, 0, 1)
-    return index, (turn, gas, brake)
+    return turn, gas, brake
 
 
-def drive(route, goals, steer=True):
+def action(route, index, state, steer=True):
+    index, observation = features(route, index, state)
+    return index, controls(observation, steer)
+
+
+def drive(route, goals, steer=True, *, policy=None, frames=None):
     """One fresh PSim per drive. Limit of 150 s in simulation time."""
     require_dev()
     verify_runtime()
@@ -67,15 +78,20 @@ def drive(route, goals, steer=True):
             peak = max(peak, math.hypot(vx, vy))
             if i and not onroad:
                 off += 1
-            if reset:
-                break
-            if math.dist((x, y), goals[len(checkpoints)]) < RADIUS:
+            if not reset and math.dist((x, y), goals[len(checkpoints)]) < RADIUS:
                 checkpoints.append(i / HZ)
-                if len(checkpoints) == len(goals):
-                    break
-            if i >= LIMIT:
+            if reset or len(checkpoints) == len(goals) or i >= LIMIT:
+                if frames is not None:
+                    frames.append([*values, 0, 0, 0, len(checkpoints)])
                 break
-            index, (turn, gas, brake) = action(route, index, values, steer)
+            index, observation = features(route, index, values)
+            turn, gas, brake = (
+                controls(observation, steer)
+                if policy is None
+                else policy(i, observation)
+            )
+            if frames is not None:
+                frames.append([*values, turn, gas, brake, len(checkpoints)])
             proc.stdin.write(f"{turn} {gas} {brake}\n")
             proc.stdin.flush()
         proc.stdin.close()

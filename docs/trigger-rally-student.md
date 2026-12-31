@@ -38,3 +38,17 @@ Clip each control to its legal range. No teacher corrections during scoring.
   least as many passes as the heuristic, and 10 of 10 teacher passes.
   A tie shows no advantage over the cheap rule. Failing any condition
   blocks advancement. Never count these runs as a final or a release.
+## Reproduction
+
+The initial nine teacher episodes all passed. Their 6,641 clean labels
+were mirrored left/right for training. Fit all weights with Adam for
+60 epochs, batch size 128, seed 42. The hidden layer has 24 units.
+The 171 learned parameters alone determine all three controls before
+the scheduled disturbances. No scripted driving fallback is used.
+
+Frozen before development scoring, SHA-256
+
+- Neural weights `61a94ecff7b8cd42b36c31ce0772a597ddce5bd168781357777e6416814259c9`
+- Protocol and sources `05277d2faa9628fefec741ddf0852acbafe1a3143f68d809b174fde7feff52f4`
+- Native driver `63678bc74e04693d1a530d4f4490b1ba766299ca51f7b574579b21f187d9b264`
+- Lessons `929c4a6ce2f39fdefaf22a11675cbc4721af03749d803b1d29305a530a3953b5`
