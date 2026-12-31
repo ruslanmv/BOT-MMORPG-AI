@@ -13,5 +13,37 @@
       "wide_sha256": "d71e48e31eb48c507928a65b846bed367d0d933db8b3ce4bbd5f5a474d6e21db",
       "phone_sha256": "0776866df136a9d26f3e47a954fd2a8353f208950f95c99044902a17cd9f05ff"
     }
-  ]
+  ],
+  "tested": {
+    "revision": "d46711f9837a24c47cce0b7ac43b51e7e62c213a",
+    "episodes": [
+      {
+        "folder": "howto-honestly-tested-foobillard",
+        "title": "FooBillard++",
+        "hook": "Can AI sink the ball and still lose?",
+        "shorts": [
+          "Can a Softer Pool Shot Save Our AI in FooBillard++?",
+          "Can AI Sink the Ball and Still Lose in FooBillard++?"
+        ]
+      },
+      {
+        "folder": "howto-honestly-tested-crafter",
+        "title": "Crafter",
+        "hook": "Can AI craft a pickaxe in 20 new worlds?",
+        "shorts": [
+          "How Much Wood Does One Pickaxe Take?",
+          "Can You Make a Pickaxe Without Seeing Trees?"
+        ]
+      },
+      {
+        "folder": "howto-honestly-tested-minigrid",
+        "title": "MiniGrid",
+        "hook": "Can AI escape a room four times as big?",
+        "shorts": [
+          "Why Does MiniGrid AI Turn Away From the Finish?",
+          "Can the Same AI Unlock Every New MiniGrid Room?"
+        ]
+      }
+    ]
+  }
 }
