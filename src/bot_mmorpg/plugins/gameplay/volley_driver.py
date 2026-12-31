@@ -25,6 +25,19 @@ FIELDS = (
     "serving",
     "rally",
     "self height",
+    "distance from centre",
+    "distance from net",
+    "ball to net",
+    "vertical speed",
+    "our touches",
+    "forecast on our side",
+    "ball height",
+    "short range home dx",
+    "player above floor",
+    "low approach distance",
+    "high approach distance",
+    "high approach time",
+    "horizontal set speed",
 )
 ASSETS = "615d2ca86917e5077b57ce7c35eae9ff0c256592dd1dac825952cca91689aa61"
 
@@ -88,7 +101,7 @@ class Session:
     ):
         if opponent is None:
             seed = 17 + (int(seed) - 17) % 83
-            opponent = PRACTICE[(seed - 17) % 3]
+            opponent = PRACTICE[(seed - 15) % 3]
         self.player = player
         self.opponent = opponent
         self.points = points
@@ -181,8 +194,18 @@ def situation(state):
     return x, y, bx, by, vx, vy, t, landing, serve, live
 
 
+def approaches(bx, by, vx, vy):
+    # A tick-rounded low contact and an upper contact near jump apex.
+    low = math.ceil((math.sqrt(max(0, vy * vy + 0.574 * (381 - by))) - vy) / 0.287)
+    at_floor = 768.5 - abs((bx + vx * low - 31.5) % 1474 - 737)
+    high = (math.sqrt(max(0, vy * vy + 0.574 * (175 - by))) - vy) / 0.287
+    return at_floor, bx + vx * high, high
+
+
 def features(state):
-    x, y, bx, _, vx, vy, t, landing, serve, live = situation(state)
+    x, y, bx, by, vx, vy, t, landing, serve, live = situation(state)
+    raw = state["raw"]
+    low, high, when = approaches(bx, by, vx, vy)
     return (
         (bx - x) / 200,
         abs(bx - x) / 200,
@@ -196,6 +219,19 @@ def features(state):
         float(serve),
         float(live),
         (455.5 - y) / 250,
+        (x - 200) / 50,
+        (360 - x) / 32,
+        (400 - bx) / 45,
+        raw[4 if state["side"] == "left" else 8] / 15,
+        raw[16 if state["side"] == "left" else 17],
+        float(landing < 400),
+        (300.5 - by) / 200,
+        max(-2, min(2, (200 - x) / 9)),
+        min(2, (455.5 - y) / 20),
+        max(-2, min(2, (low - x) / 16)),
+        max(-2, min(2, (high - x) / 45)),
+        when / 40,
+        min(2, abs(vx - 2.45)),
     )
 
 
