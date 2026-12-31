@@ -13,21 +13,28 @@ from bot_mmorpg.plugins.gameplay.adapter import AdapterError
 from bot_mmorpg.plugins.gameplay.factory_preview import PINS
 from bot_mmorpg.plugins.gameplay.neural_ranker import NeuralRanker
 from devtools.foobillard import pilot
+from devtools.foobillard_multi import pilot as multi
 from devtools.next_games.rights import rights_for
 from devtools.play.neural_fit import fit
 
 ROOT = Path(__file__).resolve().parents[2]
 # Game IDs select reviewed code only. Never import modules named by a bundle.
-GAMES = {pilot.ID: pilot}
+GAMES = {pilot.ID: pilot, multi.ID: multi}
 PLAY_BACKEND = tuple(
     f"src/bot_mmorpg/plugins/gameplay/{name}.py"
     for name in ("adapter", "api", "packages", "play", "factory_preview")
 )
 PLAY_SOURCES = {
+    multi.ID: (
+        "src/bot_mmorpg/plugins/gameplay/games/foobillard.py",
+        "src/bot_mmorpg/plugins/gameplay/games/foobillard_multi.py",
+        "devtools/foobillard/app_check.py",
+        "devtools/foobillard_multi/app_check.py",
+    ),
     pilot.ID: (
         "src/bot_mmorpg/plugins/gameplay/games/foobillard.py",
         "devtools/foobillard/app_check.py",
-    )
+    ),
 }
 STAGES = (
     "register",
@@ -149,7 +156,8 @@ class Factory:
         if len(lessons) != g.COUNTS["teach"]:
             raise ValueError("Wrong number of lessons")
         rows, labels, _ = zip(*lessons)
-        student = fit(rows, labels, g.ACTIONS, g.FEATURES)
+        trainer = getattr(g, "fit", fit)
+        student = trainer(rows, labels, g.ACTIONS, g.FEATURES)
         save(self.work / "student.json", student)
         scores, _ = g.benchmark(student, "check")
         if not g.passed(scores, g.COUNTS["check"]):
