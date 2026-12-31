@@ -8,6 +8,12 @@ type of game"): update both together.
 
 ## 1. The process that keeps results honest
 
+- [Minimap practice](../devtools/outdoor_map/checks/ROCK_RISK.md), 2026-12-31.
+  Remembering visual evidence alone raised arrivals from 18 to 41 out
+  of 60 but also raised falls from 6 to 17. Pricing a fall as a lost
+  attempt gave 47 arrivals and 4 falls. Track bumps separately, as
+  they rose from 24 to 53 even with zero exact repeats.
+
 1. **Write the pass rule first** (`docs/<game>-task.md`): opponent/baseline, design
    seeds or maps, final seeds or maps, the exact bar. Commit it before any test.
 2. **Tune only on design seeds/maps/tracks.** Choose between variants on a
