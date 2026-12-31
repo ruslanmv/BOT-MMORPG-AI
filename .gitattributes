@@ -17,3 +17,7 @@ devtools/pc_control/**/*.json text eol=lf
 docs/foobillard-task.md text eol=lf
 devtools/foobillard/native/*.c text eol=lf
 devtools/foobillard/*.json text eol=lf
+
+docs/foobillard-multi-task.md text eol=lf
+devtools/foobillard_multi/native/*.c text eol=lf
+devtools/foobillard_multi/*.json text eol=lf
