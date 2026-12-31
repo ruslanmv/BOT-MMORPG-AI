@@ -47,9 +47,9 @@ def test_modelhub_uses_only_the_verified_local_player_and_its_demo_world():
                 if (path.endsWith('/policies')) return {policies};
                 if (path.endsWith('/start')) {
                   if (window.fail) throw Error('Could not open the game');
-                  state = {...policy, state:'running'};
+                  state = {...payload, state:'running'};
                 }
-                if (path.endsWith('/stop')) state = {...policy, state:'stopped'};
+                if (path.endsWith('/stop')) state = {...state, state:'stopped'};
                 return state;
               }};
               window.showModels = on => document.getElementById('tab-models').classList.toggle('active', on);
@@ -85,6 +85,57 @@ def test_modelhub_uses_only_the_verified_local_player_and_its_demo_world():
         )
         page.wait_for_selector('#mh-local-status:text("17 moves")')
         assert button.is_enabled() and button.inner_text() == "▶ Play"
+        # No model selector until two verified local players are available.
+        picker = page.locator("#mh-local-choice")
+        assert picker.is_hidden()
+        page.evaluate(
+            """policies.push(
+              {policy_id:'mine:minigrid-neural', game_id:'crafter', source:'policy'},
+              {policy_id:'mine:crafter-neural', game_id:'crafter', source:'teacher'},
+              {policy_id:'store:other', game_id:'crafter', source:'policy'}
+            )"""
+        )
+        page.locator("#mh-refresh").click()
+        assert picker.is_hidden()
+        page.evaluate(
+            """policies.push(
+              {policy_id:'mine:minigrid-neural', game_id:'minigrid', source:'policy'},
+              {policy_id:'mine:crafter-neural', game_id:'crafter', source:'policy'}
+            )"""
+        )
+        page.locator("#mh-refresh").click()
+        picker.wait_for(state="visible")
+        assert picker.input_value() == "mine:crafter-student"
+        assert picker.locator("option").count() == 3
+        assert (
+            picker.locator("option:checked").inner_text()
+            == "Crafter · Original student"
+        )
+        for game, seed in (("crafter", 19581), ("minigrid", 881)):
+            policy_id = f"mine:{game}-neural"
+            picker.select_option(policy_id)
+            assert page.locator("#mh-local-player img").is_hidden() == (
+                game == "minigrid"
+            )
+            assert "Neural network" in picker.locator("option:checked").inner_text()
+            button.click()
+            page.wait_for_selector('#mh-local-toggle:text("Stop")')
+            assert picker.is_disabled()
+            assert page.evaluate(
+                "calls.filter(([p]) => p.endsWith('/start')).pop()[1]"
+            ) == {
+                "policy_id": policy_id,
+                "seed": seed,
+            }
+            if game == "crafter":
+                button.click()
+                page.wait_for_selector('#mh-local-status:text("Stopped")')
+            else:
+                page.evaluate(
+                    "state = {...state, state:'finished', game:{success:true}, steps:24}"
+                )
+                page.wait_for_selector('#mh-local-status:text("Green square reached")')
+            assert picker.is_enabled()
         page.evaluate("state = {policy_id:'other', state:'running'}")
         page.locator("#mh-refresh").click()
         page.wait_for_selector('#mh-local-status:text("other game")')

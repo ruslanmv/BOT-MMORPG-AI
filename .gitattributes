@@ -13,3 +13,6 @@ docs/videos/*.gif !filter !diff !merge -text
 *.as text eol=lf
 devtools/bar/profiles/**/*.json text eol=lf
 devtools/pc_control/**/*.json text eol=lf
+# The training plan and evaluation pins are also reviewed byte for byte.
+docs/neural-students-task.md text eol=lf
+devtools/play/neural_freeze.json text eol=lf

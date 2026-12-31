@@ -73,25 +73,46 @@
     if (playing()) pollPlay();  // a game was already running when this page opened
   }
 
-  // The local preview is independent of the store and never changes the active model.
-  const LOCAL_ID = "mine:crafter-student";
-  let localBusy = false, localError = "", pollId = 0, localRequest = 0;
+  // The local sidecar checks the model and practice report. The app supplies
+  // all labels, policy IDs and demo worlds. No store or active-model changes.
+  const PREVIEWS = [
+    { id: "mine:crafter-neural", game: "crafter", seed: 19581, name: "Crafter · Neural network", worlds: 24 },
+    { id: "mine:minigrid-neural", game: "minigrid", seed: 881, name: "MiniGrid · Neural network", worlds: 40 },
+    { id: "mine:crafter-student", game: "crafter", seed: 18501, name: "Crafter · Original student", worlds: 24 },
+  ];
+  let available = [], localBusy = false, localError = "", pollId = 0, localRequest = 0;
   function showLocal() {
     const card = $("mh-local-player");
     if (!card || card.hidden) return;
-    const s = st.playStatus || {}, game = s.game || {};
-    const mine = s.policy_id === LOCAL_ID, running = mine && playing();
+    const s = st.playStatus || {}, game = s.game || {}, picker = $("mh-local-choice");
+    const active = playing() && available.find(p => p.id === s.policy_id);
+    const choice = active || available.find(p => p.id === picker.value);
+    if (!choice) return;
+    picker.value = choice.id;
+    picker.disabled = localBusy || playing() || !st.playStatus;
+    const grid = choice.game === "minigrid";
+    if (card.dataset.policy !== choice.id) {
+      card.dataset.policy = choice.id;
+      card.querySelector("img").hidden = grid;
+      const label = picker.hidden ? choice.name : "On this PC";
+      card.querySelector(".mh-local-label").textContent = label + " · Learned from " + choice.worlds + " practice worlds";
+      $("mh-local-title").textContent = grid ? "MiniGrid · Unlock the door" : "Crafter · Make a wooden pickaxe";
+      card.querySelector("p").textContent = grid
+        ? "Watch the AI use the map to find the key, unlock the door and reach the green square."
+        : "Watch the AI gather three pieces of wood, place a table and craft a pickaxe.";
+    }
+    const mine = s.policy_id === choice.id, running = mine && playing();
     const btn = $("mh-local-toggle"), status = $("mh-local-status");
     btn.disabled = localBusy || !st.playStatus || (playing() && !mine) || s.state === "stopping";
     btn.textContent = running ? "■ Stop" : "▶ Play";
     btn.className = "ms-btn " + (running ? "ms-btn--stop" : "ms-btn--play");
     status.classList.toggle("bad", !!localError || (mine && s.state === "error"));
     if (localError) status.textContent = localError;
-    else if (localBusy || (mine && s.state === "stopping")) status.textContent = running ? "Stopping…" : "Opening Crafter…";
+    else if (localBusy || (mine && s.state === "stopping")) status.textContent = running ? "Stopping…" : "Opening the game…";
     else if (running) status.textContent = "Playing in a separate window. Stop any time.";
     else if (playing()) status.textContent = "Finish your other game first.";
     else if (mine && s.state === "finished" && game.success) {
-      status.textContent = "Pickaxe made!" + (s.steps ? ` The AI took ${s.steps} moves.` : "");
+      status.textContent = (grid ? "Green square reached!" : "Pickaxe made!") + (s.steps ? ` The AI took ${s.steps} moves.` : "");
     } else if (mine && s.state !== "idle") status.textContent = playResult(s);
     else status.textContent = "";
   }
@@ -99,29 +120,36 @@
     const card = $("mh-local-player");
     if (!card) return;
     const request = ++localRequest;
-    let available = false;
+    let matches = [];
     try {
       const { policies } = await api("GET", "/premium/play/policies");
-      available = policies.some(p => p.policy_id === LOCAL_ID && p.game_id === "crafter" && p.source === "policy");
+      matches = PREVIEWS.filter(choice => policies.some(p => p.policy_id === choice.id && p.game_id === choice.game && p.source === "policy"));
     } catch (_) { /* Older versions have no local players. */ }
     if (request !== localRequest || localBusy) return;
-    // Keep Stop available if a refresh fails during a run.
-    if (!available && !(playing() && st.playStatus.policy_id === LOCAL_ID)) card.hidden = true;
-    if (available) {
-      card.hidden = false;
-      if (!playing()) $("mh-local-toggle").disabled = true;
-      pollPlay(true);
-    }
+    // Keep Stop available if the sidecar temporarily fails during a run.
+    if (playing() && available.some(p => p.id === st.playStatus.policy_id) && !matches.some(p => p.id === st.playStatus.policy_id)) return;
+    available = matches;
+    card.hidden = !available.length;
+    if (card.hidden) return;
+    const picker = $("mh-local-choice"), previous = picker.value;
+    picker.hidden = available.length === 1;
+    picker.replaceChildren(...available.map(p => h("option", { value: p.id }, p.name)));
+    if (available.some(p => p.id === previous)) picker.value = previous;
+    delete card.dataset.policy;
+    showLocal();
+    if (!playing()) $("mh-local-toggle").disabled = true;
+    pollPlay(true);
   }
   async function toggleLocal() {
-    if (localBusy || $("mh-local-player").hidden || !st.playStatus) return;
+    const choice = available.find(p => p.id === $("mh-local-choice").value);
+    if (!choice || localBusy || $("mh-local-player").hidden || !st.playStatus) return;
     const stop = playing();
-    if (stop && st.playStatus.policy_id !== LOCAL_ID) return;
+    if (stop && st.playStatus.policy_id !== choice.id) return;
     localBusy = true; localError = ""; ++localRequest;
     clearTimeout(st.playTimer); ++pollId; showLocal();
     try {
       st.playStatus = stop ? await api("POST", "/premium/play/stop")
-        : await api("POST", "/premium/play/start", { policy_id: LOCAL_ID, seed: 18501 });
+        : await api("POST", "/premium/play/start", { policy_id: choice.id, seed: choice.seed });
     } catch (e) { localError = errInfo(e).text; }
     localBusy = false; showLocal();
     pollPlay(true);
@@ -469,6 +497,9 @@
   // ------------------------------------------------------------ init
   function init() {
     const bar = $("mh-subtabs"); if (!bar) return;
+    const picker = h("select", { id: "mh-local-choice", class: "form-select", hidden: true,
+      "aria-label": "Choose a local AI player", onchange: () => { localError = ""; showLocal(); } });
+    $("mh-local-status").after(picker);
     $("mh-local-toggle").addEventListener("click", toggleLocal);
     const tab = $("tab-models");
     function refreshLocal() {

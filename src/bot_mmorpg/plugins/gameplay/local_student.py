@@ -18,11 +18,12 @@ FOLDER = Path("premium") / "practice" / "crafter-student"
 ID = "mine:crafter-student"
 
 
-def _read(path, digest):
-    if path.is_symlink() or not path.is_file() or path.stat().st_size > 65536:
+def _read(path, digest, *, limit=65536):
+    if path.is_symlink() or not path.is_file() or path.stat().st_size > limit:
         raise ValueError("Missing or invalid practice files")
-    raw = path.read_bytes()
-    if hashlib.sha256(raw).hexdigest() != digest:
+    with path.open("rb") as stream:
+        raw = stream.read(limit + 1)
+    if len(raw) > limit or hashlib.sha256(raw).hexdigest() != digest:
         raise ValueError("Practice files changed")
     return json.loads(raw)
 
@@ -41,6 +42,7 @@ class PreviewAdapter(CrafterAdapter):
     finish and be claimed by the next run of this fixed demo.
     """
 
+    demo_seed = 18501
     _lock = threading.Lock()
     _pending = None
 
@@ -51,17 +53,17 @@ class PreviewAdapter(CrafterAdapter):
     def cancel_startup(self):
         self._cancel.set()
 
-    @staticmethod
-    def _load(future):
+    @classmethod
+    def _load(cls, future):
         try:
             source = CrafterAdapter("headless")
-            source.reset(18501, "play")
+            source.reset(cls.demo_seed, "play")
             future.set_result(source)
         except Exception as exc:
             future.set_exception(exc)
 
     def reset(self, seed, challenge):
-        if seed != 18501:
+        if seed != self.demo_seed:
             raise ValueError("This private preview has one demonstration world")
         cls = type(self)
         with cls._lock:
@@ -93,6 +95,9 @@ class PreviewAdapter(CrafterAdapter):
 
 
 def register(manager, root):
+    from . import neural_preview
+
+    neural_preview.register(manager, root)
     folder = root / FOLDER
     if not folder.is_dir():
         return

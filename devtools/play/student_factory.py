@@ -11,7 +11,7 @@ import json
 import tempfile
 from pathlib import Path
 
-from bot_mmorpg.plugins.gameplay import local_student
+from bot_mmorpg.plugins.gameplay import local_student, neural_preview
 from devtools.crafter import student_check
 from devtools.minigrid import doorkey, pilot
 
@@ -119,11 +119,18 @@ def main():
     if args.command == "status":
         report = {
             name: dict(
-                plan=plan,
-                trainer=module,
-                app=app,
+                plan="docs/neural-students-task.md",
+                trainer="devtools.play.neural_students",
+                architecture="action-mlp-tanh32.v1",
+                app="Local neural preview"
+                if name in neural_preview.PINS
+                else "No reviewed neural preview",
                 published=False,
-                next_step="Verify saved practice results. Do not repeat the held-out worlds.",
+                weights_sha256=neural_preview.PINS.get(name, (None,))[0],
+                next_step="Verify saved practice results. Do not repeat the held-out worlds."
+                if name in neural_preview.PINS
+                else "Review the training plan before a run.",
+                linear_experiment=dict(plan=plan, trainer=module, app=app),
             )
             for name, (plan, module, app) in GAMES.items()
         }
