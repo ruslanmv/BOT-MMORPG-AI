@@ -34,13 +34,22 @@ def reports():
     for seed in trial.SEEDS:
         rows[f"experts-{seed}"] = player(36)
         rows[f"single-{seed}"] = player(33)
+        rows[f"unmasked-{seed}"] = player(38)
     return rows
 
 
 def test_a_tie_or_single_miss_is_no_pass():
     data = reports()
     checks = {"auc_pass": True, "timing_pass": True}
-    assert trial.score(data, checks)["passed"]
+    result = trial.score(data, checks)
+    assert result["passed"]
+    assert result["gates"]["experts-17"]["vs_unmasked"]["farm"] == {
+        "gained": 0,
+        "lost": 2,
+    }
+    timed_out = reports()
+    timed_out["experts-17"]["travel"][-1]["status"] = "time_budget"
+    assert not trial.score(timed_out, checks)["passed"]
     assert not trial.score(data, dict(checks, auc_pass=False))["passed"]
     assert not trial.score(data, dict(checks, timing_pass=False))["passed"]
     data["single-29"] = data["experts-29"]

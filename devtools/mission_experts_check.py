@@ -1,10 +1,11 @@
-"""One fixed paired MissionWorld check. See docs/mission-experts-task.md."""
+"""One fixed paired MissionWorld check. See docs/mission-active-task.md."""
 
 from __future__ import annotations
 
 import argparse
 import json
 import random
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import torch
@@ -19,6 +20,7 @@ from devtools.mission_experts import (
     CHECK,
     KINDS,
     SEEDS,
+    SHARED,
     check_splits,
     digest,
     load_model,
@@ -27,7 +29,7 @@ from devtools.mission_experts import (
 from devtools.mission_experts_diagnostics import diagnostics
 
 ROOT = Path(__file__).resolve().parents[1]
-LOCK = ROOT / "docs/mission-experts-freeze.json"
+LOCK = ROOT / "docs/mission-active-freeze.json"
 
 
 class RandomScores(policies.ModelPlayer):
@@ -61,6 +63,7 @@ def freeze(root):
         *sorted((ROOT / "devtools").glob("mission*.py")),
         *sorted((ROOT / "src/bot_mmorpg/plugins/mission").glob("*.py")),
         ROOT / "docs/mission-experts-task.md",
+        ROOT / "docs/mission-active-task.md",
         ROOT / "src/bot_mmorpg/config/game_permissions.py",
         ROOT / "game_profiles/permissions.json",
     ]
@@ -108,7 +111,8 @@ def score(rows, diagnostic):
             by_kind[kind] = {
                 "passes": wins >= 36
                 and wins >= scores["random"][kind]["completed"] + 18
-                and not stats["action_attempt_step_violations"],
+                and not stats["action_attempt_step_violations"]
+                and not stats["timeouts"],
                 "paired": {
                     other: paired(rows[name][kind], rows[other][kind])
                     for other in rivals
@@ -125,6 +129,9 @@ def score(rows, diagnostic):
         gates[name] = {
             "per_kind": by_kind,
             "beats": better,
+            "vs_unmasked": {
+                k: paired(rows[name][k], rows[f"unmasked-{seed}"][k]) for k in KINDS
+            },
             "passed": all(g["passes"] for g in by_kind.values())
             and all(better.values()),
         }
@@ -149,7 +156,7 @@ def evaluate(root):
     models = {
         (arm, seed): load_model(
             trained / f"{arm}-{seed}.pt",
-            arm == "experts",
+            arm in SHARED,
             stamp["models"][f"{arm}-{seed}"],
         )
         for arm in ARMS
@@ -166,21 +173,28 @@ def evaluate(root):
         **{
             f"{arm}-{seed}": models[arm, seed]
             for seed in SEEDS
-            for arm in ("single", "experts")
+            for arm in ("single", *SHARED)
         },
     }
-    rows = {}
-    for name in (*controls, *neural):
-        rows[name] = {}
+
+    def play(name):
+        by_kind = {}
         for kind in KINDS:
             data = (
                 [run(controls[name], kind, s) for s in CHECK]
                 if name in controls
                 else run_batch(neural[name], name, kind, CHECK)
             )
-            rows[name][kind] = data
+            by_kind[kind] = data
             write(result / f"{name}-{kind}.json", data)
             print(name, kind, summarize(data), flush=True)
+        return by_kind
+
+    rows = {name: play(name) for name in controls}
+    # Each worker owns a complete player. Preserve per-player order and
+    # join both workers before the single-thread timing measurements.
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        rows.update(zip(neural, pool.map(play, neural)))
     diagnostic = diagnostics(models, archived, CHECK)
     summary = score(rows, diagnostic)
     if freeze(root) != stamp:
