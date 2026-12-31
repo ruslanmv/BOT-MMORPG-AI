@@ -12,6 +12,10 @@ from .play import PlayManager, PlayPolicy
 FOLDER = "factory-previews"
 # Add a student and report digest here only after its frozen gameplay test passes.
 PINS: Dict[str, Tuple[str, str]] = {
+    "foobillard_multi": (
+        "f61c32cc241d5ef30d7583e4cdb04ed21ce482eb1db1a6d0dbb40017a1d24800",
+        "666a3d0985dea8138aca6c7e5013de8920023a3f2505c0865ea96838dc9a3f26",
+    ),
     "foobillard": (
         "87fff7cf4e10c39e6a48ee2f162162919c02a3747a79bd8e9487a9eef44d733b",
         "871d16f2fdc0501ba07f6480479deb73f7012bc02a0e480a6b65e5c768dd7aa5",
