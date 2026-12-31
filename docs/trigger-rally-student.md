@@ -52,3 +52,58 @@ Frozen before development scoring, SHA-256
 - Protocol and sources `05277d2faa9628fefec741ddf0852acbafe1a3143f68d809b174fde7feff52f4`
 - Native driver `63678bc74e04693d1a530d4f4490b1ba766299ca51f7b574579b21f187d9b264`
 - Lessons `929c4a6ce2f39fdefaf22a11675cbc4721af03749d803b1d29305a530a3953b5`
+
+Prepare [PSim and Warm Up](../devtools/trigger_rally/README.md) once. Run
+from the repository root with the project installed or with `src` on
+`PYTHONPATH`. This check used Python 3.12.14, NumPy 1.26.4 and a single
+BLAS thread on Linux x86-64. Different builds can yield different hashes.
+
+```bash
+export BOTMMO_DEV=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+python -m devtools.trigger_rally.student teach
+python -m devtools.trigger_rally.student train
+python -m devtools.trigger_rally.student benchmark
+python -m devtools.trigger_rally.student trace
+```
+
+All files stay private under `.dev-data/trigger-rally-student/`. Each
+`lessons.npz` row holds the three observations, clean controls, executed
+controls, seed and step. `lessons.json` holds the corresponding drive
+outcomes. `freeze.json` records hashes including the rule above this section,
+source files and local driver. `benchmark` creates a start marker before
+scoring. On a completed run it reads the existing report. If interrupted,
+preserve the directory and report the interruption.
+
+`trace` verifies the saved trajectories without another drive. The JSON
+stores the route, ordered goals and seed 801. Both the student and teacher
+have ten samples per simulated second. Each frame contains x, y, z, forward
+x and y, velocity x and y, yaw rate, on-road flag, reset timer, executed
+turn, throttle, brake and the number of post-start checkpoints reached.
+The last frame has no next action, recorded as zeros. Label any animation
+as a telemetry replay. It contains no rendered game footage.
+
+## Development result
+
+The network cleared all four checkpoints within the limit on all ten new
+disturbance schedules. The teacher and the simple steering rule did too.
+The neural driver averaged 1.24 seconds quicker than the rule on adjusted
+time and 0.225 seconds slower than the teacher. This supports the practice
+gate, with no advantage in completion rate over either competent baseline.
+
+| Driver | Passes | Mean checkpoints | Mean raw finish (s) | Mean adjusted finish (s) | Mean off road (s) | Resets |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Neural student | 10/10 | 4 | 73.92 | 74.045 | 0.05 | 0 |
+| Teacher | 10/10 | 4 | 73.82 | 73.820 | 0 | 0 |
+| Steering heuristic | 10/10 | 4 | 74.66 | 75.285 | 0.25 | 0 |
+| Straight | 0/10 | 0.1 | — | — | 120.86 | 2 |
+| Random weights | 0/10 | 0.1 | — | — | 22.03 | 0 |
+
+All 50 drives are included. Off-road time and checkpoint means include
+failures. An idle car on the road can time out with zero off-road time.
+The student briefly went off-road on seeds 802, 803 and 808, up to 0.3 s.
+The probe sees reset state at 10 Hz. It cannot count rolls independently
+or guarantee that a short off-road excursion was observed. Generalization
+to an unseen road and operation in the rendered game remain untested.
+
+- Report SHA-256 `82e30d759b225c2277fb52934c7546b78e3020ebe40a4251c1537d723f5b6db8`
+- Trajectories SHA-256 `f6a57bcf2a5a9c0fd1a48b1c9029d8ef859f75ba802158696bcb57cf5d32f6b5`

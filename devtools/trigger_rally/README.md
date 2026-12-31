@@ -4,8 +4,9 @@ A scripted teacher drove the Cordo Kitcar through all four post-start
 checkpoints in **73.8 simulated seconds** using Trigger Rally 0.6.6.1 vehicle
 physics. The same speed controller with steering held at zero reached none.
 This is one development course with access to the road map and exact car state.
-It establishes a way to generate driving lessons. Neural training, a held-out
-test, Play support and video approval are still pending.
+It establishes a way to generate driving lessons. The [neural student](../../docs/trigger-rally-student.md) subsequently passed
+10 of 10 new disturbance schedules here. The teacher and a simple steering
+rule also passed all ten. Testing on unseen stages is still pending.
 
 ## Reproduce locally
 
