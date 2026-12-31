@@ -23,6 +23,11 @@ Compare neural players with the strongest cheap rule too. The [FooBillard++ stud
 
 Isolate each decision. On [five-ball tables](foobillard-multi.md), holding the student's target and pocket fixed showed exactly what variable power added, 17 wins gained and one lost across 300 layouts.
 
+Teach braking as well as turning when the engine gives you checkpoint geometry.
+In [Dust Racing 2D](dust-racing-results.md) earlier braking labels on the same
+examples fixed a development timeout. The student finished 4/5 new circuits,
+the full-throttle rule 2/5 and the teacher 5/5. Keep the time limit visible.
+
 ## 2. Picture models (AutoTeach)
 
 | Lesson | Evidence |

@@ -184,3 +184,16 @@ def test_interrupted_native_comparison_cannot_resume(tmp_path, monkeypatch):
     with pytest.raises(FileExistsError):
         game.evaluate_once()
     assert not game.result.exists()
+
+
+def test_delivery_matches_the_scored_freeze():
+    from bot_mmorpg.plugins.gameplay.factory_preview import PINS
+    from devtools.game_factory.cli import require
+
+    review = require(ROOT / "devtools/dust_racing/review.json")
+    weights, report = PINS[pilot.ID]
+    assert report == review["report_sha256"]
+    results = (ROOT / "docs/dust-racing-results.md").read_text(encoding="utf-8")
+    for value in (weights, report, review["freeze_sha256"]):
+        assert len(bytes.fromhex(value)) == 32
+        assert value in results

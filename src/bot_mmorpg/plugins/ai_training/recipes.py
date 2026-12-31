@@ -34,12 +34,13 @@ GENRE_RECIPES: dict[str, dict[str, Any]] = {
         "teach": "Other cars or karts close ahead, which lane you are in, a turn "
         "coming up.",
         "avoid": "Reading the exact road shape to steer: it did not carry over to "
-        "new tracks. Let a simple rule handle speed and teach only steering.",
+        "new tracks. Try simple speed rules first. If you have checkpoints, teach when to brake too.",
         "record": "At least 8 tracks; keep 2 aside to test.",
         "evidence": [
             "SuperTuxKart kart close ahead: 72% right on 6 new tracks",
             "MetaDrive traffic: 93% right on new maps",
             "highway-env lanes: 300/300 on new drives",
+            "Dust Racing 2D with checkpoint data: 4 of 5 new solo laps finished",
         ],
     },
     "flying": {

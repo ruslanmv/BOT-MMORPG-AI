@@ -105,3 +105,8 @@ Check the upstream GPL and Creative Commons attribution and share-alike
 terms for the exact material before release. No game files, models, private
 logs, music or public download listing are part of this PR. No change to
 the public game count. The owner reviews the exact model and cut separately.
+
+For the reviewer with access to the private model backup, the restore key is
+`models/fc14c7e895c8a1ab/` at revision `18aef150b9b070edfdaaf4d1094506d909ab9257`.
+Restore its eight files with the original names. Do not copy the weights
+or training data into Git.

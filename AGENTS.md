@@ -9,6 +9,7 @@ failed, the honest-test process) and add what you learn to it.
 
 For the private neural player workflow, see [Game Model Factory](docs/foobillard-factory.md).
 Run `./factory --help` for the eight stages. Both FooBillard++ finals are already scored.
+The [Dust Racing 2D factory](docs/dust-racing-factory.md) uses `dust_racing`. Its five final circuits are spent. Use archived scores and practice laps only.
 Make a [private review clip](docs/foobillard-factory.md#private-review-video) for each new playable model.
 Show the owner the exact videos before any public release.
 Use the [ten-game production order](docs/factory-first-ten.md) for this series.
