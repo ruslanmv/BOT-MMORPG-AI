@@ -3,7 +3,11 @@
 Start with [the preregistered rules](mission-experts-task.md).
 The study is offline. The weights and raw reports are private.
 
-## Decision after the one-time comparison
+**Follow-up.** [Training through the winning action](mission-active-results.md)
+improved travel across three seeds against matched unmasked controls.
+Farming got worse and the corrected players failed the gameplay gate.
+
+## First study on IDs 3900–3959
 
 **Fail. Keep archived v2 as the reference.** No three-head run reached 36/60
 in every mission or beat archived v2 overall. Do not advance to Luanti or
@@ -103,14 +107,9 @@ It may explain why travel is unstable. The comparison cannot identify the
 cause on its own. It also shows why a teacher-action score that includes
 finished episodes can overstate navigation quality.
 
-**Next experiment.** Register new IDs before collecting any new results.
-Keep the winning step, mask the later steps from training and report the
-number of useful labels per objective. Compare masked and unmasked losses
-on the same raw traces with the same optimizer budget. Measure active
-teacher-action accuracy separately and keep the original gameplay gates.
-Record failure to reach the first flag, route completion and recoveries.
-Then test unfreezing the last visual block separately. Only after that
-comparison consider adding a visited-cell map or a learned router.
+The [follow-up protocol](mission-active-task.md) fixed the goal boundary
+and tested the change on new worlds. The frozen experiment in this section
+remains unchanged at 8f253846.
 
 ## What changes in the factory
 

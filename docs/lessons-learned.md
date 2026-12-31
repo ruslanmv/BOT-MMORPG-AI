@@ -510,5 +510,8 @@ Made-up lands with seven long walls of rock, four minutes each. About 4 of 10 hi
   v2 at 105. Computing all three answers used 36.4% of the time of three
   separate networks. One mission was slightly slower than v2.
 - Check **when the lesson should end**. Of 5,400 initial travel frames,
-  3,929 came after the last flag. The next controlled comparison should
-  mask those labels, keep the winning action and use new IDs.
+  3,929 came after the last flag. The [follow-up](mission-active-results.md)
+  kept winning steps and padded short clips. Removing 11,828 post-goal
+  labels improved travel by 22, 6 and 2 wins on the same recordings.
+  Farming fell by 4, 14 and 27 wins. Check each skill and seed separately.
+  The stronger total against v2 did not satisfy the per-mission rule.
