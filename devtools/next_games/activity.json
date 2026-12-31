@@ -392,6 +392,30 @@
    "game_id": "minigrid",
    "event": "done",
    "text": "Private DoorKey practice passed on both room sizes with full map observations."
+  },
+  {
+   "time": "2026-12-31T10:08Z",
+   "game_id": "crafter",
+   "event": "start",
+   "text": "Neural action student from offline demonstrations"
+  },
+  {
+   "time": "2026-12-31T10:08Z",
+   "game_id": "minigrid",
+   "event": "start",
+   "text": "Neural DoorKey student and offline Play preview"
+  },
+  {
+   "time": "2026-12-31T10:23Z",
+   "game_id": "crafter",
+   "event": "done",
+   "text": "Teacher-free neural factory and local preview code tested. Training pending plan approval."
+  },
+  {
+   "time": "2026-12-31T10:23Z",
+   "game_id": "minigrid",
+   "event": "done",
+   "text": "DoorKey neural training path and preview code tested. No new game score yet."
   }
  ]
 }

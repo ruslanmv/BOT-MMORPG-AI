@@ -1,6 +1,6 @@
 {
  "schema": "game-scout.v2",
- "built": "2026-12-31T09:39Z",
+ "built": "2026-12-31T10:23Z",
  "counters": {
   "total_games": 100,
   "available_models": 24,
@@ -42,30 +42,6 @@
  ],
  "active": [],
  "history": [
-  {
-   "time": "2026-12-25T22:14Z",
-   "game_id": "mindustry",
-   "event": "done",
-   "text": "Bot, tutorial video and Game Library card published"
-  },
-  {
-   "time": "2026-12-25T23:57Z",
-   "game_id": "torcs",
-   "event": "done",
-   "text": "v2 final FAIL 26/27 (Ole Road 1 slower than before practice); nothing published"
-  },
-  {
-   "time": "2026-12-26T07:29Z",
-   "game_id": "beyond-all-reason",
-   "event": "done",
-   "text": "Tank Commander bot PASSED its final (13/20 vs BARb medium; AI Video Studio); runnable package ruslanmv/autoteach-bar-tank-commander published, tutorial published (owner 2026-12-26)"
-  },
-  {
-   "time": "2026-12-26T10:49Z",
-   "game_id": "xonotic",
-   "event": "start",
-   "text": "Review temporal fighter prototype and test teammate crossings in offline fixtures"
-  },
   {
    "time": "2026-12-26T10:50Z",
    "game_id": "xonotic",
@@ -221,6 +197,30 @@
    "game_id": "minigrid",
    "event": "done",
    "text": "Private DoorKey practice passed on both room sizes with full map observations."
+  },
+  {
+   "time": "2026-12-31T10:08Z",
+   "game_id": "crafter",
+   "event": "start",
+   "text": "Neural action student from offline demonstrations"
+  },
+  {
+   "time": "2026-12-31T10:08Z",
+   "game_id": "minigrid",
+   "event": "start",
+   "text": "Neural DoorKey student and offline Play preview"
+  },
+  {
+   "time": "2026-12-31T10:23Z",
+   "game_id": "crafter",
+   "event": "done",
+   "text": "Teacher-free neural factory and local preview code tested. Training pending plan approval."
+  },
+  {
+   "time": "2026-12-31T10:23Z",
+   "game_id": "minigrid",
+   "event": "done",
+   "text": "DoorKey neural training path and preview code tested. No new game score yet."
   }
  ],
  "games": [
@@ -3371,8 +3371,8 @@
     "stage": "COMPLETED",
     "current_task": null,
     "active_job": null,
-    "last_activity": "2026-12-31T09:39Z",
-    "latest_milestone": "Action model passed 19 of 20 practice worlds. Tested Play, Stop and restart in a local preview.",
+    "last_activity": "2026-12-31T10:23Z",
+    "latest_milestone": "Teacher-free neural factory and local preview code tested. Training pending plan approval.",
     "next_action": "test world",
     "blockers": []
    },
