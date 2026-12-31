@@ -189,3 +189,8 @@ For a new ML player or handoff between Codex, ChatGPT and Claude Code,
 start with [the shared student factory](docs/student-factory.md).
 Run `python -m devtools.play.student_factory status` with `src` on PYTHONPATH.
 Verify saved scores without repeating held-out worlds.
+
+For new playable models, follow [Release the student](docs/neural-student-factory.md).
+Use full game scripts for lessons and baselines only. Ship the tested neural
+action model as data on Hugging Face. Keep executable teachers out of player
+downloads. Preserve the existing release gates and historical packages.

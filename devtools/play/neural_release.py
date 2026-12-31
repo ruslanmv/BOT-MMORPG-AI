@@ -60,6 +60,13 @@ def check_export(game, source):
 def stage(game, source, data_root):
     """Copy only pinned student data. Never copy a teacher or overwrite user data."""
     verify(game, source)
+    return install_pair(game, source, data_root)
+
+
+def install_pair(game, source, data_root):
+    """Only install exact pinned data that already passed developer review."""
+    if game not in neural_preview.PINS:
+        raise ValueError("unknown or unreviewed game")
     parent = data_root / neural_preview.FOLDER
     if parent.is_symlink():
         raise ValueError("invalid preview folder")

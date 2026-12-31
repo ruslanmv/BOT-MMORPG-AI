@@ -97,3 +97,72 @@ def test_fake_evidence_cannot_turn_linear_into_neural(tmp_path, monkeypatch):
     preview.PINS["minigrid"] = (h, run.sha(source / "report.json"))
     with pytest.raises(ValueError, match="invalid neural player"):
         export.verify("minigrid", source)
+
+
+def test_private_storage_preserves_neighbors_and_skips_scripts(tmp_path, monkeypatch):
+    from devtools.play import neural_hub as hub
+
+    source = candidate(tmp_path, monkeypatch)
+    h = run.sha(source / "student.json")
+    (source / "training.json").write_text(
+        json.dumps(dict(game="minigrid", weights_sha256=h))
+    )
+    (source / "teacher.py").write_text("raise AssertionError()")
+    repo = tmp_path / "backup"
+    repo.mkdir()
+    run.write_once(
+        repo / "index.json",
+        dict(schema="model-backups.v1", models={"other": {"preserve": True}}),
+    )
+
+    def fake_git(repo, *args):
+        return {"rev-parse": "remote", "remote": hub.STORE, "status": ""}[args[0]]
+
+    monkeypatch.setattr(hub, "git", fake_git)
+    monkeypatch.setattr(hub, "private_head", lambda: "stale")
+    with pytest.raises(ValueError):
+        hub.prepare("minigrid", source, repo)
+    assert not (repo / "models").exists()
+    monkeypatch.setattr(hub, "private_head", lambda: "remote")
+    key = hub.prepare("minigrid", source, repo)
+    assert key == h[:16]
+    assert hub.prepare("minigrid", source, repo) == key
+    index = run.read(repo / "index.json")["models"]
+    assert index["other"] == {"preserve": True}
+    assert index[key]["sha256"] == h
+    assert "teacher.py" not in index[key]["files"]
+    (source / "report.json").write_text("{}")
+    with pytest.raises(ValueError, match="replace"):
+        hub.prepare("minigrid", source, repo)
+
+
+def test_pinned_download_fetches_only_data_and_checks_both_files(tmp_path, monkeypatch):
+    import sys
+    from types import SimpleNamespace
+    from devtools.play import neural_hub as hub
+
+    source = candidate(tmp_path, monkeypatch)
+    monkeypatch.setattr(hub, "private_head", lambda: "1" * 40)
+    seen = []
+
+    def download(dataset, file, repo_type, revision):
+        assert (
+            dataset == hub.DATASET and repo_type == "dataset" and revision == "a" * 40
+        )
+        assert file.startswith("models/" + preview.PINS["minigrid"][0][:16] + "/")
+        seen.append(file.rsplit("/", 1)[1])
+        return source / seen[-1]
+
+    monkeypatch.setitem(
+        sys.modules, "huggingface_hub", SimpleNamespace(hf_hub_download=download)
+    )
+    with pytest.raises(ValueError):
+        hub.fetch("minigrid", "main", tmp_path / "app")
+    assert not seen
+    out = hub.fetch("minigrid", "a" * 40, tmp_path / "app")
+    assert set(seen) == set(export.FILES)
+    assert export.check_export("minigrid", out) == preview.PINS["minigrid"][0]
+    (source / "student.json").write_text("{}")
+    with pytest.raises(ValueError):
+        hub.fetch("minigrid", "a" * 40, tmp_path / "second")
+    assert not (tmp_path / "second" / preview.FOLDER / "minigrid").exists()

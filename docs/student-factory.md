@@ -4,7 +4,14 @@ For Codex, ChatGPT with a code workspace, and Claude Code. The current
 players are **private practice builds**. The first public Crafter ZIP
 uses the earlier hybrid. Keep its downloads, scores and videos unchanged.
 
-## Pick up the session
+## New players
+
+Start with [the neural student workflow](neural-student-factory.md) and
+[the two-game plan](neural-students-task.md). Only verified neural students
+qualify for new game releases. A teacher script stays in the development
+tools. The commands below refer to the **earlier linear experiments**.
+
+## Review historical experiments
 
 Read the task and the latest result for [Crafter](crafter-student-task.md)
 or [MiniGrid](minigrid-ranker-task.md). Work from a branch, keep the git
@@ -27,7 +34,7 @@ folders separate. Read model data as JSON, including MiniGrid's
 The first Crafter experiment, `4adcf67aa9187b7a`, is archived for
 diagnosis only.
 
-## Preview with the actual app
+## Preview the earlier linear model in the app
 
 On a prepared development machine with this code, Crafter 1.8.3 and
 pygame installed in the sidecar environment, stage the private student.
@@ -58,11 +65,11 @@ continues to require its usual approval and evidence checks.
    Record whole episodes and avoid mixing separate recordings by seed.
    MiniGrid uses a separate symbolic collector.
 3. **Teach choices.** Describe every action with a row of observations.
-   Use `ranker.train` with an encoder for recorded episodes, or
-   `ranker.fit` for precomputed rows of shape [examples, actions, features].
-   Include a label for every action in training. Record the ordered names.
-   `ActionRanker.predict` picks the largest learned score. Keep the script
-   out of inference. Check that changing weights changes the decisions.
+   For the current discrete tasks, call `neural_fit.fit` on a tensor of
+   shape [examples, actions, features] and ordered labels. Record the
+   action order and complete feature list. Verify that changing the
+   neural weights changes the decisions. Keep script imports out of the
+   student and check it in an isolated runtime.
 4. **Play the test.** Measure decisions on withheld recordings, then run
    on the student's own decisions against teacher and simple controls.
    Freeze code, environment versions and weights. Count every attempt.
@@ -75,7 +82,7 @@ continues to require its usual approval and evidence checks.
    viewers to guess a move, then show what happened. Label practice
    previews. Keep both drafts private until reviewed.
 
-For a new Crafter design, use a fresh folder and the unpacked **original**
+For historical linear development only, use a fresh folder and the **original**
 teacher. These commands create development data only. Do not overwrite
 either practice freeze or rerun its comparison.
 
@@ -96,7 +103,7 @@ for any subsequent comparison.
 > Read AGENTS.md, CLAUDE.md and docs/student-factory.md. Run the status
 > command and verify the chosen private folder offline. Keep the approved
 > releases unchanged. Choose one open problem from the latest result,
-> write the rule before the run, use the existing trainer and measure
+> write the rule before the run, follow the neural student workflow and measure
 > the model against its teacher on separate worlds. Report successes,
 > failures, controls, model hash and the next step. Keep the handoff short.
 > Save code in a PR to ultimate and keep model and video drafts private.

@@ -7,6 +7,12 @@ Python 3.12 environment and run `python play.py`. The simulator is installed
 separately. The ZIP includes the model, local controller and trial evidence.
 The desktop app has its own release and approval process.
 
+## New releases
+
+Use the [neural student workflow](neural-student-factory.md). Store the
+trained action network on Hugging Face. Keep the complete teacher in
+the development tools. The hybrid examples below document older players.
+
 ## What counts toward 100
 
 Track unique playable tasks by game, goal, controller, frozen weights and release
@@ -28,7 +34,7 @@ These are separate hybrid players. The MiniWorld audit reused its existing
 Neither result measures transfer to another game.
 
 The [shared student factory](student-factory.md) trains small action
-models on CPU. The Crafter student matched its teacher on 19 of 20
+models on CPU. The original linear Crafter student matched its teacher on 19 of 20
 practice worlds. A separate DoorKey student solved all 80 rooms with
 access to the full map. Both are private practice results.
 

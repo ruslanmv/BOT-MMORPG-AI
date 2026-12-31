@@ -175,3 +175,14 @@ def test_resume_only_matching_pairs_and_do_not_repeat_a_finished_check(
     assert seen == [100, "resume", 101, 102]
     with pytest.raises(FileExistsError):
         run.evaluate_saved("minigrid", tmp_path, False)
+
+
+def test_optimizer_learns_synthetic_xor_and_reloads_without_any_game():
+    # A linear action scorer cannot separate these four rows. This is a
+    # mathematical unit test, with no simulation, recordings or saved model.
+    points = np.array([[0, 0], [1, 0], [0, 1], [1, 1]], dtype=float)
+    x = np.stack((points, np.full_like(points, 0.5)), axis=1)
+    y = [1, 0, 0, 1]
+    result = neural_fit.fit(x, y, ACTIONS, COLUMNS)
+    net = load(json.loads(json.dumps(result)))
+    assert [net.predict(row) for row in x] == y

@@ -31,6 +31,7 @@ type of game"): update both together.
 | Always compare with guessing (most common answer) | every model card |
 | Teach the model to find walkable tiles and trees, then plan the route and apply the recipe | [Crafter](crafter-play.md) crafted a pickaxe on 40/40 new worlds vs 22/40 for the blind gatherer |
 | Learn action scores from the script and test on new worlds. Record the inventory before each move. | [Crafter](crafter-student-task.md) 19/20, one death. [DoorKey](minigrid-ranker-task.md) 80/80 with full maps and separate weights. |
+| Verify neural players without their teachers. Test the saved inputs and weights in isolation. | [Two-game factory](neural-student-factory.md) checks parity, control order and exports with no scripts. Game success still requires fresh trials. |
 | Driving: let a simple rule set the speed, learn only steering | CarRacing student 58% of new tracks, never on grass |
 | Warm up the model before a real-time control loop, or the safety watchdog stops it | CarRacing G05 |
 | Shared "Smart Base" models did not help (18/18 runs worse than from zero); gentler training on top of the base made it worse, so the base features themselves are the problem | `docs/genre-base-models.md` (three tries, all FAIL) |
