@@ -29,3 +29,20 @@ world number, lookup of recorded actions or fallback in the student.
   replace the original player's independent release checks.
 
 Do not run the published player's validation, final or demo worlds here.
+
+## Freeze
+
+The fixed student SHA-256 is
+`c31a56b6f07f5c1439372717ca9df7c9c73c2456de7a47a0e410bcfd29bb1b4f`.
+[All hashes](../devtools/crafter/student_freeze.json) include the evaluator,
+trainer and both controllers. The first design got 4/4 but took 152 turns
+on world 16501. Using relative tree distance and separating frontier
+features from tree features brought the four-world mean from 49.25 to
+13 actions (4/4 again). The action model fit 626 of 636 decisions and
+matched 286 of 291 on the eight other recordings (98.46% mean per world).
+
+The fresh recordings contain 927 decisions, including one failed run.
+Every initial picture matched the earlier 942-decision capture. Later
+pictures differed in seven worlds and the actions diverged on 12520
+and 12528. Use each new episode's own pre-action wood. Never splice in
+observations from a separate recording of the same seed.

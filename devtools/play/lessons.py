@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Mapping, Tuple
+from typing import Callable, Mapping, Optional, Tuple
 
 import numpy as np
 
@@ -18,6 +18,7 @@ from bot_mmorpg.plugins.gameplay.adapter import (
     ControlLoop,
     EventRecorder,
     GameAdapter,
+    Observation,
     Policy,
 )
 
@@ -52,9 +53,9 @@ class LessonPlan:
             raise ValueError("each discrete class needs a distinct action")
 
 
-def _episode(plan, adapter, teacher, seed):
+def _episode(plan, adapter, teacher, seed, context):
     """Match the image *before* each decision to the action actually applied."""
-    frames, labels = [], []
+    frames, labels, readings = [], [], []
     moves = list(plan.actions.values())
 
     def observe(obs):
@@ -62,6 +63,21 @@ def _episode(plan, adapter, teacher, seed):
         if image.dtype != np.uint8 or image.ndim != 3 or image.shape[-1] != 3:
             raise ValueError("expected an RGB uint8 frame")
         frames.append(image.copy())  # Some simulators reuse a single framebuffer.
+        if context is not None:
+            values = dict(context(obs))
+            if (
+                not values
+                or (readings and values.keys() != readings[0].keys())
+                or any(
+                    type(k) is not str
+                    or not k
+                    or type(v) not in (int, float)
+                    or not np.isfinite(v)
+                    for k, v in values.items()
+                )
+            ):
+                raise ValueError("use consistent named, finite numeric observations")
+            readings.append(values)
         return teacher(obs)
 
     events = EventRecorder()
@@ -82,6 +98,7 @@ def _episode(plan, adapter, teacher, seed):
         np.stack(frames),
         np.asarray(labels, dtype=np.int64),
         result["status"].get("success"),
+        readings,
     )
 
 
@@ -91,6 +108,8 @@ def collect(
     dataset_id: str,
     make_adapter: Callable[[], GameAdapter],
     make_teacher: Callable[[GameAdapter], Policy],
+    *,
+    context: Optional[Callable[[Observation], Mapping[str, float]]] = None,
 ):
     """Record whole episodes, including failed attempts. Reject partial data on training."""
     plan.validate()
@@ -117,7 +136,9 @@ def collect(
         except Exception:
             adapter.stop()
             raise
-        frames, labels, success = _episode(plan, adapter, teacher, seed)
+        frames, labels, success, readings = _episode(
+            plan, adapter, teacher, seed, context
+        )
         writer.add_episode(
             f"world-{seed}",
             frames,
@@ -129,15 +150,14 @@ def collect(
                 "challenge": plan.challenge,
                 "success": success,
                 "actions": dict(plan.actions),
+                **({"context": readings} if readings else {}),
             },
         )
     return ds.inspect_dataset(base, dataset_id)
 
 
-def train(plan: LessonPlan, root: Path, dataset_id: str, *, seed=42, effort="balanced"):
-    """Use the existing offline trainer and gates. A passing classifier still needs play tests."""
-    from devtools.sim_games import train_from_sim
-
+def checked_episodes(plan: LessonPlan, root: Path, dataset_id: str):
+    """Check all seeds, label meanings and provenance before splitting worlds."""
     plan.validate()
     base = Path(root) / "premium/datasets"
     manifest = ds.load_manifest(base, dataset_id)
@@ -154,6 +174,14 @@ def train(plan: LessonPlan, root: Path, dataset_id: str, *, seed=42, effort="bal
         )
     ):
         raise ValueError("incomplete or incompatible lessons")
+    return episodes
+
+
+def train(plan: LessonPlan, root: Path, dataset_id: str, *, seed=42, effort="balanced"):
+    """Use the existing offline trainer and gates. A passing classifier still needs play tests."""
+    from devtools.sim_games import train_from_sim
+
+    checked_episodes(plan, root, dataset_id)
     return train_from_sim.train(
         root, dataset_id, effort, seed=seed, compact_batches=True
     )

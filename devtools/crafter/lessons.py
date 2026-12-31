@@ -32,22 +32,31 @@ PLAN = lessons.LessonPlan(
 )
 
 
+CONTEXT_DATASET = "crafter-actions-v2"
+
+
+def wood(obs):
+    return {"wood": int(obs.info.get("inventory", {}).get("wood", 0))}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["collect", "train"])
+    parser.add_argument("command", choices=["collect", "collect-context", "train"])
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--teacher", type=Path, help="Local verified Crafter bundle")
     args = parser.parse_args()
     dataset = "crafter-actions-v1"
-    if args.command == "collect":
+    if args.command in ("collect", "collect-context"):
+        record_wood = args.command == "collect-context"
         if not args.teacher:
             parser.error("collect requires --teacher")
         result = lessons.collect(
             PLAN,
             args.root,
-            dataset,
+            CONTEXT_DATASET if record_wood else dataset,
             lambda: crafter.CrafterAdapter("headless"),
             crafter.make_policy(args.teacher),
+            context=wood if record_wood else None,
         )
     else:
         result = lessons.train(PLAN, args.root, dataset)
