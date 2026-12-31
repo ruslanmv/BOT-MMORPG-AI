@@ -21,6 +21,8 @@ type of game"): update both together.
 
 Compare neural players with the strongest cheap rule too. The [FooBillard++ student](foobillard-factory.md) made 219/240 clean pots, far above random (64) and close to smallest cut (215). The two chose the same pocket 232 times.
 
+Isolate each decision. On [five-ball tables](foobillard-multi.md), holding the student's target and pocket fixed showed exactly what variable power added, 17 wins gained and one lost across 300 layouts.
+
 ## 2. Picture models (AutoTeach)
 
 | Lesson | Evidence |

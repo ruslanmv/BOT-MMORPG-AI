@@ -37,8 +37,8 @@ checks on 128 layouts with 126 and 114 clean pots. Commit `4489a488` froze
 The student passed the preset pot, scratch, random and nearest gates. It picked the
 same pocket as smallest cut on 232 layouts. Only four outcomes differed in wins,
 all in the student's favor. This is weak evidence of an advantage over simple geometry.
-A better follow-up task would add blockers and vary power, with a new rule and new
-layouts. The narrow private pass earns no credit toward 100 public playable games.
+The [five-ball follow-up](foobillard-multi.md) adds two blockers and learns shot power
+on separate layouts. The narrow private pass earns no credit toward 100 public playable games.
 
 ## Save progress
 
@@ -128,6 +128,26 @@ python -m pytest -q tests/test_game_factory.py tests/test_factory_preview.py
 
 Choose a private output folder outside the app root. Omit `--chromium` to use
 Playwright's browser. Keep any screenshots out of Git.
+
+## Private review video
+
+For every new playable model, generate a private clip after verify-play. Keep
+the misses. If verification fails, report the failure and withhold the tutorial.
+Install FFmpeg with H.264 support. Run from the checkout with the same app
+root and engine settings. Choose a new output file outside the repository.
+
+```sh
+python -m devtools.game_factory.review_clip foobillard_multi --app-root .dev-data --output "$HOME/split-the-pack.mp4"
+```
+
+The two pool adapters support this command. Use `foobillard` for Sink the 9.
+The clip shows all three practice shots in order, without audio, from the
+actual Play traces. This is separate from fresh-test evidence. For each pass,
+give the studio the prepare-video brief for a narrated landscape and vertical
+review. Label selected shots, retain a failure and show what the app actually
+does. Follow [the series guide](video-handoff/how-to-series.md), close on the
+app and omit QR codes. Send private links to the owner before publication.
+A new adapter needs its own practice capture and failure tests.
 
 ## Adding the next game with Claude Code or Codex
 

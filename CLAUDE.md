@@ -80,7 +80,9 @@ Space; https, or http on loopback for a local container) with
 ## Model factory rules
 
 For the private neural player workflow, see [Game Model Factory](docs/foobillard-factory.md).
-Run `./factory --help` for the eight stages. The FooBillard++ final is already scored.
+Run `./factory --help` for the eight stages. Both FooBillard++ finals are already scored.
+Make a [private review clip](docs/foobillard-factory.md#private-review-video) for each new playable model.
+Show the owner the exact videos before any public release.
 After each factory milestone, [commit, push and verify the working branch](docs/foobillard-factory.md#save-progress).
 
 Official models are made here for free, open-source test games only (never GTA or

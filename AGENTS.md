@@ -8,7 +8,9 @@ Before improving a model or bot, read `docs/lessons-learned.md` (what worked, wh
 failed, the honest-test process) and add what you learn to it.
 
 For the private neural player workflow, see [Game Model Factory](docs/foobillard-factory.md).
-Run `./factory --help` for the eight stages. The FooBillard++ final is already scored.
+Run `./factory --help` for the eight stages. Both FooBillard++ finals are already scored.
+Make a [private review clip](docs/foobillard-factory.md#private-review-video) for each new playable model.
+Show the owner the exact videos before any public release.
 After each factory milestone, [commit, push and verify the working branch](docs/foobillard-factory.md#save-progress).
 
 ## The project connector (MCP)
