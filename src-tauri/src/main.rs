@@ -8212,6 +8212,8 @@ mod tests {
             ollabridge_cloud_key: "".to_string(),
             ollabridge_signed_in: false,
             ollabridge_model: "".to_string(),
+            ollabridge_device_id: "".to_string(),
+            ollabridge_local_url: "".to_string(),
         };
         let json = serde_json::to_string(&config).unwrap();
         assert!(json.contains("gemini"));
