@@ -63,7 +63,8 @@ def build():
     flags = ["-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_CXX_FLAGS=-w -include memory", "-DENABLE_OPENGL=OFF"]
     subprocess.run(["cmake", "..", *flags], cwd=made, check=True, stdout=subprocess.DEVNULL)
     subprocess.run(["nice", "-n", "15", "make", "-j4"], cwd=made, check=True)
-    shutil.copy(made / "supertux2", PROGRAM)
+    shutil.copy(made / "supertux2", PROGRAM.with_suffix(".new"))
+    PROGRAM.with_suffix(".new").replace(PROGRAM)  # a running game keeps its old file
     print("ready:", PROGRAM)
 
 

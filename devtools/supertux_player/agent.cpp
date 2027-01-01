@@ -4,9 +4,13 @@
 //
 // Commands on stdin (text):   L <random seed> <x> <y> <level file>  load a level
 //                             A <buttons> <ticks>                  hold buttons for some ticks
+//                             S   remember this moment      B   go back to it
 // Answer on stdout: 16 floats, then a picture of what is around Tux (ROWS x COLS bytes).
 // Buttons: 1 left, 2 right, 4 jump, 8 action, 16 down, 32 up. One tick is 1/64 second.
 #include <iostream>
+#include <queue>
+#include <sys/wait.h>
+#include <unistd.h>
 
 #include "badguy/badguy.hpp"
 #include "control/codecontroller.hpp"
@@ -36,6 +40,8 @@ struct Game {
   CodeController pad;
   bool over = false;
   float goal = 0;
+  std::vector<float> far;  // blocks still to go to the finish from every place, around walls
+  int wide = 0, high = 0;
 
   explicit Game(Savegame& s) : save(s) {}
 
@@ -58,6 +64,61 @@ struct Game {
       if (auto t = dynamic_cast<SequenceTrigger*>(o.get()))
         goal = std::max(goal, t->get_bbox().get_left());
     if (goal == 0) goal = sector().get_width();
+    measure();
+  }
+
+  // Only for lessons and scores: the neural player never gets this number.
+  void measure() {
+    wide = (int)(sector().get_width() / 32);
+    high = (int)(sector().get_height() / 32);
+    std::vector<float> cost(wide * high, 1.0f);
+    for (TileMap* tiles : sector().get_solid_tilemaps()) {
+      if (tiles->get_offset().x != 0 || tiles->get_offset().y != 0) continue;
+      for (int r = 0; r < std::min(high, tiles->get_height()); ++r)
+        for (int k = 0; k < std::min(wide, tiles->get_width()); ++k) {
+          const uint32_t a = tiles->get_tile(k, r).get_attributes();
+          if ((a & Tile::SOLID) && !(a & (Tile::UNISOLID | Tile::SLOPE))) cost[r * wide + k] = -1;
+          else if (a & (Tile::HURTS | Tile::FIRE)) cost[r * wide + k] = std::max(cost[r * wide + k], 15.f);
+        }
+    }
+    far.assign(wide * high, 1e9f);
+    typedef std::pair<float, int> Spot;
+    std::priority_queue<Spot, std::vector<Spot>, std::greater<Spot>> next;
+    for (const auto& o : sector().get_objects())
+      if (auto t = dynamic_cast<SequenceTrigger*>(o.get()))
+        for (int r = (int)(t->get_bbox().get_top() / 32); r < t->get_bbox().get_bottom() / 32; ++r)
+          for (int k = (int)(t->get_bbox().get_left() / 32); k < t->get_bbox().get_right() / 32; ++k)
+            if (r >= 0 && k >= 0 && r < high && k < wide && cost[r * wide + k] >= 0) {
+              far[r * wide + k] = 0;
+              next.push(Spot(0, r * wide + k));
+            }
+    while (!next.empty()) {
+      const Spot s = next.top();
+      next.pop();
+      if (s.first > far[s.second]) continue;
+      const int r = s.second / wide, k = s.second % wide;
+      const int step[4][2] = {{0, 1}, {0, -1}, {1, 0}, {-1, 0}};
+      for (const auto& d : step) {
+        const int a = r + d[0], b = k + d[1];
+        if (a < 0 || b < 0 || a >= high || b >= wide || cost[a * wide + b] < 0) continue;
+        // this runs from the finish back to Tux: a step down here is a climb for him
+        const float there = s.first + cost[a * wide + b] * (d[0] > 0 ? 1.3f : 1.0f);
+        if (there < far[a * wide + b]) {
+          far[a * wide + b] = there;
+          next.push(Spot(there, a * wide + b));
+        }
+      }
+    }
+  }
+
+  float to_go(float x, float y) {
+    const int k = (int)(x / 32), r = (int)(y / 32);
+    float best = 1e9f;
+    for (int a = std::max(0, r - 1); a <= std::min(high - 1, r); ++a)
+      for (int b = std::max(0, k - 1); b <= std::min(wide - 1, k + 1); ++b)
+        if (far[a * wide + b] < 1e8f)
+          best = std::min(best, far[a * wide + b] + std::abs(b * 32 + 16 - x) / 32 + std::abs(a * 32 + 16 - y) / 32);
+    return best;
   }
 
   void play(int buttons, int ticks) {
@@ -129,7 +190,7 @@ struct Game {
     const float state = tux.is_winning() ? 1.f : tux.is_dying() || tux.is_dead() ? -1.f : 0.f;
     const float facts[16] = {state, mx, me.get_bottom(), v.x, v.y, (float)tux.on_ground(),
                              (float)tux.is_big(), (float)tux.is_swimming(), (mx - x0) / 32 - LEFT,
-                             (me.get_bottom() - y0) / 32 - ABOVE, goal, g_game_time,
+                             (me.get_bottom() - y0) / 32 - ABOVE, goal, to_go(mx, my),
                              foe[0], foe[1], foe[2], foe[3]};
     std::cout.write(reinterpret_cast<const char*>(facts), sizeof facts);
     std::cout.write(reinterpret_cast<const char*>(map), sizeof map);
@@ -153,7 +214,17 @@ void run(Savegame& save) {
       int buttons, ticks;
       std::cin >> buttons >> ticks;
       game.play(buttons, ticks);
-    } else return;
+    } else if (what == "S") {
+      // a copy of the whole program plays on; this one waits here until the copy is done
+      const pid_t copy = fork();
+      if (copy < 0) return;
+      if (copy > 0) {
+        int how = 0;
+        waitpid(copy, &how, 0);
+        if (!WIFEXITED(how) || WEXITSTATUS(how) != 7) _exit(1);
+      }
+    } else if (what == "B") _exit(7);
+    else return;
     game.tell();
   }
 }

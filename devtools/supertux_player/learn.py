@@ -1,9 +1,10 @@
 """SuperTux: a neural network learns to play by playing (reinforcement learning, PPO).
 
-It earns points for new ground to the right and for the finish, and loses points for being lost.
+It earns points for getting closer to the finish and for the finish, and loses points for being lost.
 Practice often starts at a place reached before, so late parts of a level get practised too.
 
     python -m devtools.supertux_player.learn train OUT.pt MINUTES [FROM.pt]
+    python -m devtools.supertux_player.learn copy LESSONS_FOLDER OUT.pt MINUTES [FROM.pt]
     python -m devtools.supertux_player.learn test MODEL.pt check
 """
 
@@ -75,7 +76,7 @@ class Try:
                 self.world.close()
                 self.world, at = World(), (0, 0)
         self.before, self.last = self.map, 0
-        self.start = self.best = self.f["x"]
+        self.start = self.best = self.f["to_go"]
         self.idle = self.steps = 0
         self.spots, self.end = [], None
 
@@ -93,13 +94,12 @@ class Try:
             self.world = World()
             self.end = "broken"
             return 0.0, True
-        # a jump to another place (a respawn) is not new ground
-        gain = f["x"] - self.best if abs(f["x"] - self.f["x"]) < 200 else 0.0
+        gain = self.best - f["to_go"]
         self.f = f
         pay = -0.01
         if gain > 0:
-            self.best, self.idle = f["x"], 0
-            pay += min(gain, 64) / 32 * 0.2
+            self.best, self.idle = f["to_go"], 0
+            pay += min(gain, 3) * 0.2
         else:
             self.idle += 1
         if f["ground"] and self.steps % 24 == 0:
@@ -155,7 +155,7 @@ def play(job):
                 if ends[k, j]:
                     # a place counts only if Tux lived on for a while after it
                     good = t.spots[:-2] if t.end == "lost" else t.spots
-                    told.append((t.name, t.end, t.best - t.start, good))
+                    told.append((t.name, t.end, t.start - t.best, good))
                     t.restart()
     gain, run = np.zeros(shape, np.float32), np.zeros(count, np.float32)
     for k in range(steps - 1, -1, -1):
@@ -181,7 +181,7 @@ def one_game(job):
             logits, _ = net(torch.from_numpy(m)[None], torch.from_numpy(n)[None])
             _, over = t.act(int(logits[0].argmax()))
     t.world.close()
-    way = (t.best - t.start) / max(1.0, t.f["goal"] - t.start)
+    way = 1 - t.best / max(1.0, t.start)
     end = t.end or "time"
     return dict(level=name, end=end, way=1.0 if end == "finish" else round(min(way, 1), 3), seconds=round(t.steps / 16, 1))
 
@@ -193,6 +193,62 @@ def test(pool, state, part, seed=11):
 def line(games):
     done = sum(g["end"] == "finish" for g in games)
     return f"finished {done}/{len(games)}, mean way {np.mean([g['way'] for g in games]):.3f}"
+
+
+def lesson(file):
+    """Play one of the teacher's games again and write down what Tux saw and what it did."""
+    game = json.loads(open(file).read())
+    moves = game["moves"]
+    if game["end"] != "finish":
+        moves = moves[: max(0, len(moves) - 32)]  # the end of an unfinished game may be a trap
+    if len(moves) < 40:
+        return None
+    t = Try([game["level"]], np.random.default_rng(0))
+    t.restart(game["level"], game["seed"])
+    maps, nums = [], []
+    for move in moves:
+        m, n = t.see()
+        maps.append(m)
+        nums.append(n)
+        t.before, t.last = t.map, move
+        t.f, t.map = t.world.act(MOVES[move])
+    t.world.close()
+    return np.stack(maps), np.stack(nums), np.array(moves)
+
+
+def copy(pool, folder, out, minutes, start=None):
+    """The network learns to do what the teacher did, from what it sees itself."""
+    from pathlib import Path
+
+    got = [g for g in pool.map(lesson, sorted(map(str, Path(folder).glob("*.json")))) if g]
+    m, n, a = (torch.from_numpy(np.concatenate([g[i] for g in got])) for i in range(3))
+    print(len(got), "games,", len(m), "moments", flush=True)
+    torch.manual_seed(1)
+    torch.set_num_threads(4)
+    net = Player()
+    if start:
+        net.load_state_dict(torch.load(start, weights_only=True))
+    opt = torch.optim.AdamW(net.parameters(), 1e-3, weight_decay=0.01)
+    begin, best, passed = time.time(), -1.0, 0
+    while time.time() - begin < 60 * minutes:
+        right = 0
+        for p in torch.randperm(len(m)).split(512):
+            keep = torch.ones(len(p), NUMBERS)
+            keep[torch.rand(len(p)) < 0.5, 13:] = 0  # not just "the same as before"
+            logits, _ = net(m[p], n[p] * keep)
+            loss = nn.functional.cross_entropy(logits, a[p], label_smoothing=0.05)
+            opt.zero_grad()
+            loss.backward()
+            opt.step()
+            right += (logits.argmax(1) == a[p]).sum().item()
+        passed += 1
+        if passed % 5 == 0:
+            games = test(pool, net.state_dict(), "check")
+            print(passed, f"{(time.time() - begin) / 60:.1f} min, same move {right / len(m):.2f}, check:", line(games), flush=True)
+            score = float(np.mean([g["way"] + (g["end"] == "finish") for g in games]))
+            if score > best:
+                best = score
+                torch.save(net.state_dict(), out)
 
 
 def train(pool, out, minutes, start=None, workers=4, count=12, steps=128):
@@ -249,6 +305,8 @@ if __name__ == "__main__":
     with ProcessPoolExecutor(4) as pool:
         if sys.argv[1] == "train":
             train(pool, sys.argv[2], float(sys.argv[3]), sys.argv[4] if len(sys.argv) > 4 else None)
+        elif sys.argv[1] == "copy":
+            copy(pool, sys.argv[2], sys.argv[3], float(sys.argv[4]), (sys.argv + [None])[5])
         elif sys.argv[1] == "test" and sys.argv[3] in ("practice", "check"):
             games = test(pool, torch.load(sys.argv[2], weights_only=True), sys.argv[3])
             print(line(games))

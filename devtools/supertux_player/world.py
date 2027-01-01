@@ -15,7 +15,7 @@ LEFT, RIGHT, JUMP, RUN, DOWN, UP = 1, 2, 4, 8, 16, 32
 MOVES = (0, RIGHT, RIGHT | RUN, RIGHT | JUMP, RIGHT | RUN | JUMP, JUMP, LEFT, LEFT | JUMP, DOWN)
 SIZE = 64 + ROWS * COLS
 FACTS = (
-    "state x y vx vy ground big swim fx fy goal time foe_x foe_y foe_vx foe_vy".split()
+    "state x y vx vy ground big swim fx fy goal to_go foe_x foe_y foe_vx foe_vy".split()
 )  # state: 1 finished, -1 lost
 
 
@@ -43,6 +43,13 @@ class World:
 
     def act(self, buttons, ticks=TICKS):
         return self._ask(f"A {buttons} {ticks}\n")
+
+    def save(self):
+        """Remember this moment. Works several times; back() returns to the newest one."""
+        return self._ask("S\n")
+
+    def back(self):
+        return self._ask("B\n")
 
     def close(self):
         self.proc.kill()
