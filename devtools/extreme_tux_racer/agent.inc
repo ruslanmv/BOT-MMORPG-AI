@@ -139,6 +139,7 @@ static Act choose(const std::string& who, const float* w, const CControl* c, dou
 	}
 	static std::vector<Fish> fish, trees;
 	near_things(c, h, fish, trees);
+	static std::ofstream lesson(getenv("ETR_LESSON") ? getenv("ETR_LESSON") : "/dev/null", std::ios::binary);
 	if (who == "rule") {                       // steer to the nearest fish, around trees, back to the valley line otherwise
 		double yaw = std::atan2(h.fx, -h.fz), want = -yaw * 0.7;
 		for (auto& f : fish) { want = std::atan2(f.r, f.f); break; }
@@ -154,6 +155,11 @@ static Act choose(const std::string& who, const float* w, const CControl* c, dou
 		}
 		a.turn = clamp(-1.0, pick * rule_p[1], 1.0);
 		a.paddle = h.speed < rule_p[2];
+		if (getenv("ETR_LESSON")) {
+			float o[2 * NOBS + 2];
+			observe(c, h, fish, trees, 1, lastturn, o); observe(c, h, fish, trees, -1, lastturn, o + NOBS);
+			o[2 * NOBS] = a.turn; o[2 * NOBS + 1] = a.paddle; lesson.write((char*)o, sizeof o); lesson.flush();
+		}
 		return a;
 	}
 	float o[NOBS], m[NOBS];
@@ -187,7 +193,7 @@ static void restart(double shift) {
 	Act none = {0, false, false, false}; press(none); trick_modifier = left_turn = right_turn = false; charge_start_time = 0;
 }
 
-static Result play(const std::string& who, const float* w, double shift, bool film, std::ostream* log) {
+static Result play(const std::string& who, const float* w, double shift, bool film, std::ostream* log, double patience = 15, double limit = 900) {
 	CControl* c = g_game.player->ctrl;
 	param.perf_level = film ? 4 : 1;
 	g_practice = !film;
@@ -212,7 +218,8 @@ static Result play(const std::string& who, const float* w, double shift, bool fi
 		double d = -c->cpos.z;
 		if (g_game.finish || d >= goal) { r.finished = 1; r.why = "finish"; best = goal; if (g_game.finish) g_game.time += DT; break; }
 		if (d > best + 3) { best = d; mark = g_game.time; }
-		if (g_game.time - mark > 15) { r.why = "stuck"; break; }
+		if (g_game.time > limit) { r.why = "slow"; break; }
+		if (g_game.time - mark > patience) { r.why = "stuck"; break; }
 	}
 	if (film && r.finished) { g_game.finish = true; for (int i = 0; i < 90; i++) Racing.Loop(DT); g_game.finish = false; }
 	r.time = g_game.time; r.dist = best; r.fish = g_game.herring;
@@ -258,12 +265,12 @@ void RunAgent() {
 			std::ofstream l; if (!out.empty()) l.open(out);
 			say(play(who, weights.data(), shift, false, out.empty() ? nullptr : &l));
 		} else if (cmd == "batch") {                     // many brains on this course: file with n x NPAR floats
-			std::string f; int n; double shift = 0; in >> f >> n >> shift;
+			std::string f; int n; double shift = 0, limit = 900; in >> f >> n >> shift >> limit;
 			std::ifstream i(f, std::ios::binary); std::vector<float> w(NPAR);
 			std::string res = "[";
 			for (int k = 0; k < n; k++) {
 				i.read((char*)w.data(), NPAR * 4);
-				Result r = play("net", w.data(), shift, false, nullptr);
+				Result r = play("net", w.data(), shift, false, nullptr, 6, limit);
 				char b[120]; snprintf(b, 120, "%s[%d,%.2f,%d,%.1f]", k ? "," : "", r.finished, r.time, r.fish, r.dist); res += b;
 			}
 			printf("%s]\n", res.c_str()); fflush(stdout);

@@ -53,8 +53,8 @@ class Game:
             f.flush()
             return self.ask(f"{command} {f.name} {rest}", answer)
 
-    def batch(self, brains, shift):
-        return np.array(json.loads(self._file("batch", brains, f"{len(brains)} {shift}", "[")), float)
+    def batch(self, brains, shift, limit):
+        return np.array(json.loads(self._file("batch", brains, f"{len(brains)} {shift} {limit}", "[")), float)
 
     def weights(self, brain):
         self._file("weights", brain, "", "ok")
@@ -120,9 +120,10 @@ def main():
     rule = {k: exam(games, c, "rule") for k, c in (("practice", PRACTICE), ("check", CHECK))}
     say("hand-written rule: practice", brief(rule["practice"]), "| check", brief(rule["check"]))
     old = {**rule["practice"], **rule["check"]}
+    limit = {k: 1.4 * r["time"] + 10 if r["finished"] else 300 for k, r in old.items()}  # a practice run much slower than the rule is stopped
     m, v, t0, best, g, bag = np.zeros(n), np.zeros(n), time.time(), -1e9, 0, []
     while time.time() - t0 < a.minutes * 60:
-        if g % 20 == 0:
+        if g % 10 == 0:
             p, c = exam(games, PRACTICE, "net", brain), exam(games, CHECK, "net", brain)
             both = {**p, **c}
             wins = sum(both[k]["points"] > old[k]["points"] for k in both)
@@ -147,7 +148,7 @@ def main():
                 except IndexError:
                     break
                 games[k].load(course, mirror)
-                s += ranks(value(games[k].batch(pop, shift), games[k].length))
+                s += ranks(value(games[k].batch(pop, shift, limit[course[1]]), games[k].length))
             return s
 
         with ThreadPoolExecutor(4) as pool:

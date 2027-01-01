@@ -21,3 +21,9 @@ One run on each final course, from the normal start, no second try. The AI passe
 2. it reaches the finish on at least **10 of 12**.
 
 Reported too, but not part of the rule: bronze, silver and gold by the game's own limits on the five cup races.
+
+## How it learns
+1. It copies the hand-written rule (97,222 choices on practice mountains; 99% the same paddling).
+2. Then practice (`practice.py`): 64 slightly different brains race on 8 practice mountains each round; changes that bring more points stay.
+The program is the unchanged game physics without a picture (`practice.patch`, `agent.inc`); trees are looked up by place, with the same results.
+Tree sizes: on the first load of a course the game invents them and saves them in `items.lst`; the practice program does this with one fixed seed.
