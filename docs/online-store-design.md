@@ -123,7 +123,7 @@ short texts, and **the program code that plays each game**. Three levels solve t
 
 Players need **one last normal app update** for step 1. After it, new games need none.
 
-With step 1, the 46 covers and the text list now inside the app (about 0.5 MB) go away. Players keep every AI they have
+With step 1, the 47 covers and the text list now inside the app (about 0.5 MB) go away. Players keep every AI they have
 downloaded.
 
 ## Why not the other ways
