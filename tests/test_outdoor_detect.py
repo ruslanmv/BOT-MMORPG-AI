@@ -195,6 +195,15 @@ def test_one_wrong_panel_keeps_everything_unpressed(tmp_path):
     assert s["others_pressed"] == 1 and not s["item"]["pass"] and not s["chest"]["pass"]
 
 
+def test_first_find_before_first_map_save(tmp_path):
+    import prompts
+
+    path = tmp_path / "memory" / "main.finds.jsonl"
+    prompts.Finds(path).note("item", (10, 10))
+    assert prompts.Finds(path).all[0]["kind"] == "item"
+    assert not path.with_name(path.name + ".part").exists()
+
+
 def test_finds_are_kept_once_per_spot_and_remember_the_press(tmp_path):
     import prompts
 

@@ -8,6 +8,12 @@ type of game"): update both together.
 
 ## 1. The process that keeps results honest
 
+- [Forward camera on Test 01](../devtools/outdoor_map/CAMERA_FOLLOW.md), 2026-12-31.
+  Bright roads can hide the minimap view cone. Subtract the clean map
+  and steer toward the road interior. Keep scoring on the drawing.
+  A to B passed on the third attempt, with 84/86 views within 30
+  degrees of travel. There was no live fight on that leg.
+
 1. **Write the pass rule first** (`docs/<game>-task.md`): opponent/baseline, design
    seeds or maps, final seeds or maps, the exact bar. Commit it before any test.
 2. **Tune only on design seeds/maps/tracks.** Choose between variants on a
@@ -502,3 +508,7 @@ Made-up lands with seven long walls of rock, four minutes each. About 4 of 10 hi
 - **A choice in the app must do something.** "Action space: Combat" was never sent to the trainer, and the recorder saved only W, A, S and D. A new block of 40 keys is now always recorded, last in each row, so older recordings and models keep working.
 - **Stop must let go of keys.** The bot now watches the stop file; before, it was ended while keys were still held down.
 - **Don't ask for an exact patch version from two different servers.** PyPI had torchvision 0.29.2, the graphics-card pages only 0.29.1.
+
+## Survival at low health
+
+Check health before deciding whether a threat is close. A distant bar blocked recovery while the explorer still walked at 9% HP. Verify healing on the injured slot across switches and count handoffs separately. [Replaying the same 560 cases](unified-survival-engine.md#offline-p0-replay) cut new falls from three to zero, with handoffs up from 58 to 136.

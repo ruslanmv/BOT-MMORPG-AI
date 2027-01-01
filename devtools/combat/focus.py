@@ -100,6 +100,26 @@ class Focus:
         for f in self.foes.values():
             f.left = (f.left - degrees + 180) % 360 - 180
 
+    def continue_target(self, now, boxes, short):
+        """Only extend the current target. Never seed a new foe from clutter."""
+        f = self.foes.get(self.target)
+        if f is None or f.looks < 2 or not 0 < now - f.seen <= 1:
+            return None
+
+        def distance(b):
+            return apart((b[0] - 0.5) * VIEW, f.left) + 60 * abs(b[1] - f.y)
+
+        if any(distance(b) <= 6 for b in boxes):
+            return None
+        nearby = [
+            b
+            for b in short
+            if 0 < b[2] - b[0] <= f.wide
+            and distance(b) <= 3
+            and abs(b[1] - f.y) < 0.035
+        ]
+        return nearby[0] if len(nearby) == 1 else None
+
     # --- whom ---------------------------------------------------------------------------------------------------------------------
     def choose(self) -> Optional[Foe]:
         """The weakest, with a little for what is nearly straight ahead. The target stays until it is gone: health taken from two enemies stops
