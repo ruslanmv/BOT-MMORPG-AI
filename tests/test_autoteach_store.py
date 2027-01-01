@@ -266,6 +266,25 @@ def test_download_verifies_registers_testing_and_try_it(tmp_path, bundle):
         store.try_image("me/autoteach-missing", tmp_path, buf.getvalue())
 
 
+def test_an_update_keeps_the_older_model_in_my_models(tmp_path, bundle):
+    """docs/online-store-design.md: ⬆ Update brings the new files; the player's older copy stays."""
+    hub = FakeHub([hub_entry(GOOD)], bundle)
+    first = store.download(GOOD, tmp_path, fetch=hub, accept_community=True)
+    from pathlib import Path
+
+    old = Path(first["modelhub_dir"]) / "student_manifest.json"
+    man = json.loads(old.read_text())
+    old.write_text(json.dumps({**man, "weights_sha256": "0" * 64}))  # an older AI
+    second = store.download(GOOD, tmp_path, fetch=hub, accept_community=True)
+    assert second["modelhub_dir"] == f"{first['modelhub_dir']}-{SHA[:7]}"
+    assert json.loads(old.read_text())["weights_sha256"] == "0" * 64
+    assert not second["already_installed"]
+    again = store.download(GOOD, tmp_path, fetch=hub, accept_community=True)
+    assert (
+        again["modelhub_dir"] == second["modelhub_dir"] and again["already_installed"]
+    )
+
+
 def test_download_refuses_tampered_untagged_unprefixed_and_bad_names(tmp_path, bundle):
     with pytest.raises(store.StoreError, match="safety check"):
         store.download(

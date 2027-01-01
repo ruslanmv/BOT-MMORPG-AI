@@ -286,7 +286,7 @@ def _model_info(
     # A new HEAD can reuse approved weights with a different play manifest.
     # Older approvals without a revision retain their hash-only check.
     pin = None
-    if entry and kind_of(entry) == "runnable" and "revision" in entry:
+    if entry and "revision" in entry:
         pin = entry["revision"]
         if not isinstance(pin, str) or not _SHA.fullmatch(pin):
             raise StoreError("the approved player revision is invalid")
@@ -675,6 +675,14 @@ def download(
         except ex.ExportError:
             already = True
             dest = register_root / "trained_models" / game_id / model_id
+            if _other_weights(dest, man["weights_sha256"]):
+                # an update: the older model stays in My models, the new one gets its own place
+                name = f"{model_id}-{sha[:7]}"
+                try:
+                    dest = ex.register_candidate(bundle, register_root, game_id, name)
+                    already = False
+                except ex.ExportError:  # this very update was added before
+                    dest = register_root / "trained_models" / game_id / name
         keep = store / repo_id.replace("/", "__")
         if keep.exists():
             shutil.rmtree(keep)
@@ -690,6 +698,14 @@ def download(
         "approved": approved,
         "already_installed": already,
     }
+
+
+def _other_weights(folder: Path, sha256: str) -> bool:
+    try:
+        man = json.loads((folder / "student_manifest.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return man.get("weights_sha256") != sha256
 
 
 def installed(data_root: Path) -> List[Dict[str, Any]]:

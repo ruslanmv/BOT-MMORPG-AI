@@ -22,6 +22,7 @@ OUT=/tmp/ui-checks node devtools/ui_checks/readme_shots.js http://127.0.0.1:8798
 | `launcher_shots.js` | README pictures of the launcher with example data: Dashboard, Teach, Run Bot, Settings (OllaBridge pairing and model choice). Run with `CLEAN_SHOTS=1` |
 | `howto_record.js` | Films the real app for the beginner videos (1920x1080, 30 pictures a second, `events.json` with every click); usage in the file |
 | `readme_shots.js` | README pictures: Premium steps 1-3 + a real training run + ModelHub store (Test worlds) |
+| `online_store.js` | The online game store with the real sidecar (`store_sidecar.py`) and a list from a folder: new game without a new app, covers, search, download, My games, update, offline, bad list |
 | `mstore.js` | ModelHub → Download models end to end (search, filters, details, download, Try it); extra arg: an image |
 | `tabs.js` | Screenshot of every original tab (regression check) |
 | `click_all_buttons.js` | Clicks every original button and reports page errors (no-regression check) |

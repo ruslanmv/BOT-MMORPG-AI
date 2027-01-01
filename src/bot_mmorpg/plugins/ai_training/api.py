@@ -8,6 +8,7 @@ user approved.
 
 from __future__ import annotations
 
+import functools
 import os
 from pathlib import Path
 from typing import Any, Callable, Optional
@@ -78,6 +79,14 @@ class TeacherPrefsBody(BaseModel):
 class StoreSearchBody(BaseModel):
     query: str = ""
     include_dev: bool = False  # developer test-world models (hidden from players)
+
+
+class StoreListBody(BaseModel):
+    refresh: bool = False
+
+
+class StoreCoverBody(BaseModel):
+    sha: str
 
 
 class StoreDownloadBody(BaseModel):
@@ -675,6 +684,27 @@ def make_router(
             return {"models": store_mod.search(body.query, **kw)}
         except store_mod.StoreError as e:
             raise HTTPException(status_code=502, detail=str(e)) from e
+
+    @router.post("/store/list")
+    def store_list(
+        body: StoreListBody, x_auth_token: Optional[str] = Header(default=None)
+    ):
+        """The online game list: covers, texts and updates without a new app version."""
+        _auth(x_auth_token, expected_token)
+        from . import store_index
+
+        return _store_call(
+            functools.partial(store_index.load, refresh=body.refresh), _data_root()
+        )
+
+    @router.post("/store/cover")
+    def store_cover(
+        body: StoreCoverBody, x_auth_token: Optional[str] = Header(default=None)
+    ):
+        _auth(x_auth_token, expected_token)
+        from . import store_index
+
+        return _store_call(store_index.cover, body.sha, _data_root())
 
     @router.post("/store/download")
     def store_download(

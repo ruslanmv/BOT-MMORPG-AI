@@ -69,6 +69,9 @@ class PlayManager:
         self.root = Path(data_root)
         self.stop_timeout_s = stop_timeout_s
         self._policies: Dict[str, PlayPolicy] = {}
+        self.store_versions: set = (
+            set()
+        )  # (policy_id, revision) registered from the store
         self._run: Optional[_Run] = None
         self._lock = threading.Lock()
 
@@ -83,6 +86,9 @@ class PlayManager:
                 "a play policy needs the evidence of its passed closed-loop test"
             )
         self._policies[p.policy_id] = p
+
+    def unregister(self, policy_id: str) -> None:
+        self._policies.pop(policy_id, None)
 
     def policies(self) -> List[Dict[str, Any]]:
         return [

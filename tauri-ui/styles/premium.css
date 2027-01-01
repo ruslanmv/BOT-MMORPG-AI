@@ -524,3 +524,19 @@ div.pm-blockers { padding-left: 14px; }
 .mr-board ul { margin: 6px 0 8px 18px; padding: 0; line-height: 1.6; }
 .mr-mission { margin: 0; opacity: .8; }
 .mr-goal { margin: 4px 0 10px; font-size: 20px; font-weight: 700; }
+
+/* online game store: the games come first, so the "manage your models" box (and its game picker) is hidden here */
+#tab-models.mh-store-on > .hero-status { display: none; }
+.ms-views { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--ms-s2); border: 1px solid var(--ms-line); }
+.ms-view { border: 0; border-radius: 9px; padding: 0 16px; background: none; color: var(--ms-dim); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.ms-view.on { background: #2f2547; color: var(--ms-text); }
+.ms-view:focus-visible { outline: 2px solid var(--ms-p); outline-offset: 2px; }
+.ms-h { margin: 18px 0 8px; font-size: 18px; color: var(--ms-text); }
+.ms-featured { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.ms-featured .ms-card { border-color: #5a4a7a; }
+.ms-coverbox { position: relative; width: 100%; aspect-ratio: 16 / 9; display: grid; place-items: center; overflow: hidden; background: #1b1530; font-size: 40px; }
+.ms-coverbox img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ms-drawer .ms-coverbox { border-radius: 12px; flex: none; }
+.ms-badge.new { background: rgba(3,218,198,.16); color: #5eead4; border: 1px solid rgba(3,218,198,.55); }
+.ms-offline { margin: 4px 0 8px; padding: 10px 14px; border-radius: 10px; border: 1px solid #7a6a2a; background: rgba(255,216,77,.06); font-size: 14px; }
+@media (max-width: 760px) { .ms-searchrow { flex-wrap: wrap; } .ms-views { width: 100%; } .ms-view { flex: 1; min-height: 40px; } }

@@ -1,6 +1,6 @@
 # Online Game Store: new games without a new app version
 
-**Status: design, nothing built yet (2027-01-01).**
+**Status (2027-01-01): step 1 is built. The list is not online yet, and no signing key is set.**
 
 **Goal:** the app is small and ships no game list. Games live online. When we add a game, every player sees it
 within an hour, without updating the app.
@@ -42,15 +42,15 @@ flowchart LR
   "kind": "runnable", "place": "app", "state": "live", "featured": 1, "added": "2027-01-01",
   "repo": "ruslanmv/autoteach-…", "revision": "<exact version>", "sha256": "<fingerprint>", "size": 4200000,
   "cover": "covers/<fingerprint>.jpg", "site": "https://…official website…",
-  "engine": "window-player.v1", "needs_app": "0.4.0"
+  "needs": ["play.v1"]
 }
 ```
 
 - `place`: `app` (good-looking games) or `web` (simple-looking ones: website, videos and Hugging Face only). This is the
   owner's rule, and the publishing command enforces it.
 - `state`: `live`, `retired` (no new downloads, whoever has it keeps it) or `blocked` (broken or unsafe: Play stops too).
-- `engine`: what the app needs to play it (see below). If the app is too old, the game is still shown, with "Update the
-  app to play".
+- `needs`: what the app must be able to do (`watch.v1`, `play.v1`, `bot.v1`; `window-player.v1` comes with step 2). If
+  the app is too old, the game is still shown, with "Update the app to get this AI".
 
 **Size, measured on our 53 games today:** about 580 bytes per game. 1,000 games are about 570 KB, far less when
 compressed. So the app downloads the whole list once and searches it on the PC: instant, private, and it works
@@ -106,12 +106,13 @@ short texts, and **the program code that plays each game**. Three levels solve t
 
 ## Adding a game (one command)
 
-`python devtools/model_store/admin.py store-publish`
+`python devtools/model_store/admin.py store-publish` (shows what changes), then the same with `--upload`
 
 1. Takes the games from `docs/games/catalog.json` and the approved list.
-2. Checks each: final test passed, rights allow it, cover, licence, official website, fingerprint, `place`.
+2. Points out what is missing: a cover, a catalog text, a tutorial for a featured game. Tests, rights and fingerprint
+   were checked when the AI was approved; an AI that is not approved stays internet only.
 3. Shows what changes: "+2 new, 1 updated, 0 removed".
-4. After the owner's yes: signs and uploads list and covers together, then reads them back to check.
+4. After the owner's yes: signs (`--key`) and uploads list and covers together, then reads them back to check.
 
 ## Build order
 
@@ -134,3 +135,12 @@ downloaded.
   anyway.
 - **Only the live Hugging Face search, as today:** no covers, no featured games, needs internet for every search, and
   cannot tell good-looking games from test worlds.
+
+## Where the code is
+
+- App: `plugins/ai_training/store_index.py` (list, covers, updates), `tauri-ui/js/modelstore.js` (the page).
+- Publishing: `devtools/model_store/store_list.py`. Take an AI back: `admin.py state REPO retired|blocked --why "…"`, then
+  `store-publish`.
+- Tests: `tests/test_store_index.py`; in a browser with the real sidecar: `devtools/ui_checks/online_store.js`.
+- If the list is not online or can't be reached and there is no copy, the page searches Hugging Face directly, as before
+  (without covers). So **put the list online before the first release with this page**.
