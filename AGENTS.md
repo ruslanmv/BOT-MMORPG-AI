@@ -7,6 +7,9 @@ Then `docs/claude-session-handoff.md` (how to rebuild the sandbox, what works, w
 Before improving a model or bot, read `docs/lessons-learned.md` (what worked, what
 failed, the honest-test process) and add what you learn to it.
 
+To make an AI that plays by thinking ahead (learned world model, planning, built-in physics), start with
+[the world-model kit](docs/world-model-kit.md): commands, reusable parts, what failed and when to stop.
+
 For the private neural player workflow, see [Game Model Factory](docs/foobillard-factory.md).
 Run `./factory --help` for the eight stages. Both FooBillard++ finals are already scored.
 The [Dust Racing 2D factory](docs/dust-racing-factory.md) uses `dust_racing`. Its five final circuits are spent. Use archived scores and practice laps only.
