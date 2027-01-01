@@ -6,7 +6,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parents[2] / "devtools/learning_lab/source_snapshot.py"
+ROOT = Path(__file__).resolve().parents[2]
+SCRIPT = ROOT / "devtools/learning_lab/source_snapshot.py"
 spec = importlib.util.spec_from_file_location("source_snapshot", SCRIPT)
 tool = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(tool)
