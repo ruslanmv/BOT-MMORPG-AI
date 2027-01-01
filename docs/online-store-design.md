@@ -1,6 +1,6 @@
 # Online Game Store: new games without a new app version
 
-**Status (2027-01-01): step 1 is built. The list is not online yet, and no signing key is set.**
+**Status (2027-01-01): step 1 is built and the first list is online. No signing key is set yet.**
 
 **Goal:** the app is small and ships no game list. Games live online. When we add a game, every player sees it
 within an hour, without updating the app.
