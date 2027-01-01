@@ -3,7 +3,7 @@
 It earns points for getting closer to the finish and for the finish, and loses points for being lost.
 Practice often starts at a place reached before, so late parts of a level get practised too.
 
-    python -m devtools.supertux_player.learn train OUT.pt MINUTES [FROM.pt]
+    python -m devtools.supertux_player.learn train OUT.pt MINUTES [FROM.pt [LESSONS_FOLDER]]
     python -m devtools.supertux_player.learn copy LESSONS_FOLDER OUT.pt MINUTES [FROM.pt]
     python -m devtools.supertux_player.learn test MODEL.pt check
 """
@@ -39,10 +39,13 @@ class Player(nn.Module):
         with torch.no_grad():
             self.move.bias[2] = self.move.bias[4] = 1.0  # first idea: run right, jump sometimes
 
-    def forward(self, seen, numbers):
+    def hidden(self, seen, numbers):
         bits = torch.tensor(BITS, dtype=torch.uint8)[None, :, None, None]
         planes = torch.cat([(seen[:, :1] & bits) > 0, (seen[:, 1:] & 16) > 0], 1).float()
-        x = self.mind(torch.cat([self.eyes(planes), numbers], 1))
+        return self.mind(torch.cat([self.eyes(planes), numbers], 1))
+
+    def forward(self, seen, numbers):
+        x = self.hidden(seen, numbers)
         return self.move(x), self.worth(x)[:, 0]
 
 
@@ -103,7 +106,7 @@ class Try:
         else:
             self.idle += 1
         if f["ground"] and self.steps % 24 == 0:
-            self.spots.append((round(f["x"] - 16), round(f["y"] - 70)))
+            self.spots.append((round(f["x"] - 16), round(f["y"] - 34)))
         if f["state"] > 0:
             self.end = "finish"
             return pay + 10, True
@@ -251,14 +254,34 @@ def copy(pool, folder, out, minutes, start=None):
                 torch.save(net.state_dict(), out)
 
 
-def train(pool, out, minutes, start=None, workers=4, count=12, steps=128):
+def stops(file):
+    """Places on the ground along one of the teacher's games: good spots to start practice."""
+    game = json.loads(open(file).read())
+    world, found = World(), []
+    world.load(game["level"], game["seed"])
+    for k, move in enumerate(game["moves"][: None if game["end"] == "finish" else -32]):
+        f, _ = world.act(MOVES[move])
+        if k % 16 == 15 and f["ground"] and not f["state"]:
+            found.append((round(f["x"] - 16), round(f["y"] - 34)))
+    world.close()
+    return game["level"], found
+
+
+def train(pool, out, minutes, start=None, folder=None, workers=4, count=12, steps=128):
     torch.manual_seed(5)
     net = Player()
     if start:
         net.load_state_dict(torch.load(start, weights_only=True))
-    opt = torch.optim.Adam(net.parameters(), 3e-4, eps=1e-5)
+    opt = torch.optim.Adam(net.parameters(), 2e-4 if start else 3e-4, eps=1e-5)
+    first = torch.optim.Adam(net.worth.parameters(), 1e-3)
     begin, checked, r, total, best = time.time(), time.time(), 0, 0, -1.0
-    names, places, ends = levels("practice"), {}, []
+    names, places, known, ends = levels("practice"), {}, {}, []
+    if folder:
+        from pathlib import Path
+
+        for name, found in pool.map(stops, sorted(map(str, Path(folder).glob("*.json")))):
+            known[name] = known.get(name, []) + found
+        places = {k: list(v) for k, v in known.items()}
     while time.time() - begin < 60 * minutes:
         torch.set_num_threads(1)
         state = {k: v.detach().clone() for k, v in net.state_dict().items()}
@@ -270,11 +293,23 @@ def train(pool, out, minutes, start=None, workers=4, count=12, steps=128):
         for g in got:
             for name, end, way, spots in g[6]:
                 ends.append((end, way))
-                places[name] = (places.get(name, []) + spots)[-60:]
+                k = len(known.get(name, []))
+                mine = places.get(name, [])
+                places[name] = mine[:k] + (mine[k:] + spots)[-40:]
         total += len(m)
         torch.set_num_threads(4)
         adv = (adv - adv.mean()) / (adv.std() + 1e-6)
-        for _ in range(3):
+        if start and r < 12:
+            # a copied player has no feeling yet for what a place is worth: learn that first
+            for _ in range(6):
+                for p in torch.randperm(len(m)).split(1024):
+                    with torch.no_grad():
+                        hidden = net.hidden(m[p], n[p])
+                    loss = nn.functional.smooth_l1_loss(net.worth(hidden)[:, 0], goal[p])
+                    first.zero_grad()
+                    loss.backward()
+                    first.step()
+        for _ in range(0 if start and r < 12 else 3):
             for p in torch.randperm(len(m)).split(1024):
                 logits, value = net(m[p], n[p])
                 pick = torch.distributions.Categorical(logits=logits)
@@ -304,7 +339,7 @@ def train(pool, out, minutes, start=None, workers=4, count=12, steps=128):
 if __name__ == "__main__":
     with ProcessPoolExecutor(4) as pool:
         if sys.argv[1] == "train":
-            train(pool, sys.argv[2], float(sys.argv[3]), sys.argv[4] if len(sys.argv) > 4 else None)
+            train(pool, sys.argv[2], float(sys.argv[3]), *sys.argv[4:6])
         elif sys.argv[1] == "copy":
             copy(pool, sys.argv[2], sys.argv[3], float(sys.argv[4]), (sys.argv + [None])[5])
         elif sys.argv[1] == "test" and sys.argv[3] in ("practice", "check"):
