@@ -50,7 +50,7 @@ def _api():
     return HfApi()
 
 
-def card_front_matter(a) -> str:
+def card_front_matter(a, *, architecture=None) -> str:
     fields = {
         "title": a.title,
         "game_name": a.game,
@@ -61,6 +61,10 @@ def card_front_matter(a) -> str:
         "library_name": "pytorch",
         "pipeline_tag": "image-classification",
     }
+    if architecture == "crafter_policy":
+        # JSON ridge coefficients plus a local planner, no torch checkpoint.
+        fields.pop("library_name")
+        fields.pop("pipeline_tag")
     lines = ["---"] + [
         f'{k}: "{v}"'
         if k in ("title", "game_name", "summary", "score")
@@ -89,7 +93,9 @@ def publish(a) -> None:
     if video.suffix.lower() != ".mp4" or not video.is_file():
         raise SystemExit(f"--video must be an existing .mp4 file: {video}")
     bundle = Path(a.bundle)
-    ex.load_bundle(bundle)  # refuse anything that would not load safely in the app
+    _, manifest = ex.load_bundle(
+        bundle
+    )  # refuse anything that would not load safely in the app
     repo_id = f"{ADMIN}/{a.name}"
     with tempfile.TemporaryDirectory() as tmp:
         t = Path(tmp)
@@ -111,7 +117,10 @@ def publish(a) -> None:
                 "\n<!-- evidence-video -->\n## ▶ Watch it work\n\n"
                 "[A short video of this AI on a recording it never saw](evidence.mp4).\n"
             )
-        (t / "README.md").write_text(card_front_matter(a) + body, encoding="utf-8")
+        (t / "README.md").write_text(
+            card_front_matter(a, architecture=manifest.get("architecture")) + body,
+            encoding="utf-8",
+        )
         for name in getattr(a, "also", []):
             src = (bundle / name).resolve()
             if bundle.resolve() not in src.parents:
@@ -335,6 +344,12 @@ def show(a) -> None:
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = p.add_subparsers(dest="cmd", required=True)
+    player = sub.add_parser(
+        "stage-player", help="build a verified standalone Hub folder locally"
+    )
+    player.add_argument("--game", required=True)
+    for param in ("--root", "--demo", "--player", "--out"):
+        player.add_argument(param, type=Path, required=True)
     pub = sub.add_parser("publish")
     pub.add_argument("bundle")
     for f in (
@@ -388,6 +403,12 @@ def main(argv=None) -> int:
     fs = sub.add_parser("search")
     fs.add_argument("query", nargs="?", default="")
     a = p.parse_args(argv)
+    if a.cmd == "stage-player":
+        sys.path.insert(0, str(REPO))
+        from devtools.model_store.standalone import stage
+
+        stage(a)
+        return 0
     cmds = {
         "publish": publish,
         "approve": approve,

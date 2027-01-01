@@ -192,3 +192,13 @@ Read [docs/next-generation-model-factory.md](docs/next-generation-model-factory.
 **Game Scout / Mission Control (2026-12-20):** `devtools/next_games/` is the dashboard of all 100 games. When you start or finish real work on a game, run `python3 devtools/next_games/registry.py activity start|done <game_id> "..."`, then rebuild (`registry.py build`, `mission.py`, `public_roadmap.py`). Statuses come from evidence only; never type a status by hand. See `devtools/next_games/README.md`.
 
 **Publishing guardrail (owner, 2026-12-20):** before publishing any video, model, screenshot, page or promotion, check the game's rights category in `devtools/next_games/rights.py`: 🟢 distribution_eligible (normal rules), 🔵 official_ai_license (e.g. StarCraft II: develop and train freely, publish only after the owner reviews each item), 🟡 research_only (local work fine; nothing public until the owner approves the exact material), 🔴 restricted (we publish nothing for it). It only limits what we publish: the app keeps working with every game, which players use on their own PC at their own responsibility; our sessions send bot input to games whose rules forbid bots only as the owner decided on 2026-12-26 (above: the owner names the exact game on their own PC; single player; never published). See `docs/publishing-guardrails.md`.
+
+For a new ML player or handoff between Codex, ChatGPT and Claude Code,
+start with [the shared student factory](docs/student-factory.md).
+Run `python -m devtools.play.student_factory status` with `src` on PYTHONPATH.
+Verify saved scores without repeating held-out worlds.
+
+For new playable models, follow [Release the student](docs/neural-student-factory.md).
+Use full game scripts for lessons and baselines only. Ship the tested neural
+action model as data on Hugging Face. Keep executable teachers out of player
+downloads. Preserve the existing release gates and historical packages.

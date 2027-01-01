@@ -54,7 +54,7 @@ TASK = {"StarCraft II": "starcraft2", "0 A.D.": "0ad", "Screeps": "screeps", "Ba
 CATALOG = {"SuperTuxKart": "supertuxkart", "FlightGear": "flightgear", "MetaDrive": "metadrive-traffic",
            "Flare": "flare-screens", "SuperTux": "supertux-world", "OpenTTD": "openttd-climate",
            "Luanti (Minetest)": "luanti-look", "Endless Sky": "endless-sky-screens", "Widelands": "widelands-world",
-           "Crafter": "crafter-facing", "ViZDoom (Freedoom)": "vizdoom-monster", "CarRacing": "carracing-road",
+           "Crafter": "crafter-play", "ViZDoom (Freedoom)": "vizdoom-monster", "CarRacing": "carracing-road",
            "NetHack": "nethack-neighbours", "Knights Archers Zombies": "kaz-danger", "Miniworld": "miniworld-box",
            "LunarLander": "lunar-pad", "Google Research Football": "gfootball-ball", "MuJoCo humanoid (Gymnasium)": "mujoco-pose", "Armagetron Advanced": "armagetron-phase", "OpenArena": "openarena-arena", "Xonotic": "xonotic-arena", "Veloren": "veloren-time", "highway-env": "highway-lanes", "Beyond All Reason": "bar-tank-commander"}  # fmt: skip
 EXTRA_DOCS = {"Xonotic": "docs/xonotic-task.md", "Google Research Football": "docs/gfootball-task.md",
@@ -249,7 +249,12 @@ def build() -> dict:
         {
             g.get("repo")
             for g in cat.values()
-            if g.get("badge") == "🎮 Runnable" and g.get("repo")
+            if g.get("repo")
+            and g.get("listed", True)
+            and (
+                g.get("badge") == "🎮 Runnable"
+                or (g.get("standalone") and g.get("kind") == "runnable")
+            )
         }
     )
     count = lambda f: sum(1 for g in games if f(g))  # noqa: E731

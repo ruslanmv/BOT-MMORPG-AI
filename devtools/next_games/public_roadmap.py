@@ -33,7 +33,7 @@ SECTIONS = [
     (
         "available",
         "Available now",
-        "AI models you can download in the app's Model Store today.",
+        "AI models and players available from the Game Library.",
     ),
     (
         "in_development",

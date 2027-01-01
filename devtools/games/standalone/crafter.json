@@ -1,0 +1,51 @@
+{
+  "badge": "🎮 Standalone player",
+  "genre": "survival",
+  "title": "Crafter · First pickaxe",
+  "cover": "images/catalog/crafter.jpg",
+  "card_line": "Find trees, gather wood and craft a first pickaxe. Standalone Python player.",
+  "score_line": "40/40 new worlds · blind gatherer 22/40",
+  "pitch": "Watch a tile classifier and a planner work together to craft a wooden pickaxe. Download the standalone Python player to try it locally.",
+  "verdict": {
+    "headline": "40 of 40 new worlds",
+    "detail": "Median of 16 actions to craft a wooden pickaxe.",
+    "note": "A blind gatherer succeeded in 22 of 40. Trials ended after the first pickaxe or 300 actions."
+  },
+  "facts": [
+    [
+      "What the AI does",
+      "Finds trees, gathers wood, places a table and makes a wooden pickaxe."
+    ],
+    [
+      "How it works",
+      "A learned classifier reads the tiles. A planner picks actions using those predictions and the wood count."
+    ],
+    [
+      "Honest test",
+      "40 of 40 new worlds, with 0 deaths. A blind gatherer succeeded in 22 of 40, random actions in 0 of 40."
+    ],
+    [
+      "Runs on",
+      "Standalone Python player on CPU. Install the game separately."
+    ]
+  ],
+  "tags": [
+    "Survival",
+    "Standalone",
+    "Offline",
+    "Hybrid"
+  ],
+  "requirements": [
+    [
+      "Player",
+      "Download and unzip player.zip, then follow the model card setup instructions for Python 3.12.",
+      "https://huggingface.co/ruslanmv/autoteach-crafter-play"
+    ],
+    [
+      "Game",
+      "Crafter 1.8.3, installed separately.",
+      "https://github.com/danijar/crafter"
+    ]
+  ],
+  "game_url": "https://github.com/danijar/crafter"
+}

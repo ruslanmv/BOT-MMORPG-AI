@@ -2907,6 +2907,18 @@
         <img id="mh-factory-frame" alt="The AI playing its practice challenge" hidden>
       </section>
 
+      <!-- Appears only when the local backend has verified the learned player. -->
+      <section id="mh-local-player" aria-labelledby="mh-local-title" hidden>
+        <img src="./images/store/autoteach-crafter-play.jpg" alt="A player next to a tree in Crafter" width="192" height="108">
+        <div>
+          <div class="mh-local-label">On this PC &middot; Learned from 24 practice worlds</div>
+          <h3 id="mh-local-title">Crafter &middot; Make a wooden pickaxe</h3>
+          <p>Watch the AI gather three pieces of wood, place a table and craft a pickaxe.</p>
+          <p id="mh-local-status" role="status" aria-live="polite"></p>
+        </div>
+        <button id="mh-local-toggle" class="ms-btn ms-btn--play" type="button" disabled>▶ Play</button>
+      </section>
+
       <!-- Just-trained celebration banner. Hidden by default; main.js reveals
            it on the training_finalized event with a CTA pointing at the
            freshly trained model in the gallery below. -->

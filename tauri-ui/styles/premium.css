@@ -218,6 +218,19 @@ div.pm-blockers { padding-left: 14px; }
 .mh-subtab.active { color: var(--ms-text); border-bottom-color: var(--ms-p); font-weight: 800; }
 .mh-subtab:focus-visible { outline: 2px solid var(--ms-t); outline-offset: 2px; border-radius: 4px; }
 .mh-new { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: #2f2547; color: var(--ms-p); font-size: 11px; font-weight: 800; vertical-align: 2px; }
+#mh-local-player:not([hidden]) {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-bottom: 18px;
+  padding: 16px; background: var(--ms-s1); border: 1px solid #34716c; border-radius: 16px;
+}
+#mh-local-player img { width: min(22%, 192px); min-width: 90px; height: auto; border-radius: 10px; }
+#mh-local-player > div { flex: 1 1 260px; overflow-wrap: anywhere; }
+#mh-local-player .mh-local-label { color: var(--ms-t); font-size: 13px; font-weight: 700; }
+#mh-local-player h3 { margin: 4px 0; color: var(--ms-text); font-size: 19px; }
+#mh-local-player p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--ms-dim); }
+#mh-local-player #mh-local-status { color: var(--ms-text); }
+#mh-local-player #mh-local-status.bad { color: var(--ms-bad); }
+#mh-local-toggle { min-width: 110px; min-height: 44px; }
+#mh-local-toggle.ms-btn--play { background: #14743f; border-color: #319962; }
 #mh-store-view { display: none; color: var(--ms-text); }
 #tab-models.mh-store-on #mh-store-view { display: block; }
 #tab-models.mh-store-on > :not(.hero-status):not(.mh-subtabs):not(#mh-store-view) { display: none !important; }

@@ -1,0 +1,10 @@
+{
+ "controller": "ab378d144eb2aa980711132af7c979c5b914785cbad95b31cd3295cf9af4db4a",
+ "crafter": "1.8.3",
+ "evaluator": "aae4e9387cbc7b79c109e0462b1a5db775e4945b42b625b1ff015254638d660b",
+ "numpy": "1.26.4",
+ "opensimplex": "0.4.5.1",
+ "pillow": "13.0.0",
+ "trainer": "df936ce6a0525478be472c0f513d9b6849aa3749e16cc325ba0526a3fe53d0ab",
+ "weights": "10a8a2b34b7fc31d33c45287df28081e3c601fb431d57f287599119a3bc101f8"
+}

@@ -57,3 +57,13 @@ Without MCP, every tool has a plain command behind it (see `devtools/bot_arena/t
 PC control (see and drive game windows on the Windows PC; any vision model, also through OllaBridge): `system_health`, `pc_windows`, `pc_screenshot` (returns the image), `pc_click`, `pc_key`, `pc_move_window`; OllaBridge loop `devtools/pc_control/vision_agent.py`. What each game allows (record, train, infer, simulate, execute, publish) is in one file, `game_profiles/permissions.json`; input only with the owner's `BOTMMO_PC_CONTROL=1` and named games (`BOTMMO_PC_GAMES`), games whose rules forbid bots only when the owner names them exactly, never competitive anti-cheat games. AI Mission Manager: `bot_mmorpg.plugins.mission`, `docs/ai-mission-manager.md`; guide `docs/pc-control.md`.
 
 Team orchestration (command center, Windows PC worker, AI Video Studio): connector tools `team_status`, `pc_job_post`, `pc_capture_check`, `video_ready_build`, `team_messages`, `models_backup`; guide `docs/orchestration.md`.
+
+For a new ML player or handoff between Codex, ChatGPT and Claude Code,
+start with [the shared student factory](docs/student-factory.md).
+Run `python -m devtools.play.student_factory status` with `src` on PYTHONPATH.
+Verify saved scores without repeating held-out worlds.
+
+For new playable models, follow [Release the student](docs/neural-student-factory.md).
+Use full game scripts for lessons and baselines only. Ship the tested neural
+action model as data on Hugging Face. Keep executable teachers out of player
+downloads. Preserve the existing release gates and historical packages.

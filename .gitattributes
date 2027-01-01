@@ -25,3 +25,7 @@ devtools/foobillard_multi/*.json text eol=lf
 docs/dust-racing-2d.md text eol=lf
 devtools/dust_racing/*.inc text eol=lf
 devtools/dust_racing/*.json text eol=lf
+
+# The training plan and evaluation pins are also reviewed byte for byte.
+docs/neural-students-task.md text eol=lf
+devtools/play/neural_freeze.json text eol=lf

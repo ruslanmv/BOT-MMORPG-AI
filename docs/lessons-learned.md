@@ -50,6 +50,9 @@ the full-throttle rule 2/5 and the teacher 5/5. Keep the time limit visible.
 | Fewer than ~40 pictures of a class means a weak class | Luanti sand 0.06; Widelands wasteland; SuperTux night |
 | Re-estimate BatchNorm after short training (MobileNetV3 BN momentum 0.01), or eval collapses to one answer | `runner.recalibrate_batchnorm`; Smart Base B0 first run was an artefact |
 | Always compare with guessing (most common answer) | every model card |
+| Teach the model to find walkable tiles and trees, then plan the route and apply the recipe | [Crafter](crafter-play.md) crafted a pickaxe on 40/40 new worlds vs 22/40 for the blind gatherer |
+| Learn action scores from the script and test on new worlds. Record the inventory before each move. | [Crafter](crafter-student-task.md) 19/20, one death. [DoorKey](minigrid-ranker-task.md) 80/80 with full maps and separate weights. |
+| Verify neural players without their teachers. Test the saved inputs and weights in isolation. | [Two-game factory](neural-student-factory.md) checks parity, control order and exports with no scripts. Game success still requires fresh trials. |
 | Driving: let a simple rule set the speed, learn only steering | CarRacing student 58% of new tracks, never on grass |
 | Warm up the model before a real-time control loop, or the safety watchdog stops it | CarRacing G05 |
 | Shared "Smart Base" models did not help (18/18 runs worse than from zero); gentler training on top of the base made it worse, so the base features themselves are the problem | `docs/genre-base-models.md` (three tries, all FAIL) |
@@ -536,3 +539,8 @@ Check health before deciding whether a threat is close. A distant bar blocked re
   to drive new roads.
 - Keep one complete trajectory with the frozen result. The factory can
   make a labelled replay without reusing the spent comparison schedules.
+
+## Verify the download, 31 December 2026
+
+- A player can work inside a repository because it imports files missing from the ZIP. Run a downloaded copy in a fresh environment. The [Crafter release](playable-model-factory.md) completed two demo worlds in 15 and 33 actions.
+- Pin the whole revision. Identical weights can have different action rules or test reports. Match both videos to the exact player and give the Short its own captions.

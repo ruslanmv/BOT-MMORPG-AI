@@ -4,6 +4,121 @@
   "videos_base": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/",
   "games": [
     {
+      "badge": "🎮 Standalone player",
+      "genre": "survival",
+      "title": "Crafter · First pickaxe",
+      "cover": "images/catalog/crafter.jpg",
+      "card_line": "Find trees, gather wood and craft a first pickaxe. Standalone Python player.",
+      "score_line": "40/40 new worlds · blind gatherer 22/40",
+      "pitch": "Watch a tile classifier and a planner work together to craft a wooden pickaxe. Download the standalone Python player to try it locally.",
+      "verdict": {
+        "headline": "40 of 40 new worlds",
+        "detail": "Median of 16 actions to craft a wooden pickaxe.",
+        "note": "A blind gatherer succeeded in 22 of 40. Trials ended after the first pickaxe or 300 actions."
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Finds trees, gathers wood, places a table and makes a wooden pickaxe."
+        ],
+        [
+          "How it works",
+          "A learned classifier reads the tiles. A planner picks actions using those predictions and the wood count."
+        ],
+        [
+          "Honest test",
+          "40 of 40 new worlds, with 0 deaths. A blind gatherer succeeded in 22 of 40, random actions in 0 of 40."
+        ],
+        [
+          "Runs on",
+          "Standalone Python player on CPU. Install the game separately."
+        ]
+      ],
+      "tags": [
+        "Survival",
+        "Standalone",
+        "Offline",
+        "Hybrid"
+      ],
+      "requirements": [
+        [
+          "Player",
+          "Download and unzip player.zip, then follow the model card setup instructions for Python 3.12.",
+          "https://huggingface.co/ruslanmv/autoteach-crafter-play"
+        ],
+        [
+          "Game",
+          "Crafter 1.8.3, installed separately.",
+          "https://github.com/danijar/crafter"
+        ]
+      ],
+      "id": "crafter-play",
+      "repo": "ruslanmv/autoteach-crafter-play",
+      "kind": "runnable",
+      "audience": "public",
+      "listed": true,
+      "links": {
+        "ai": "https://huggingface.co/ruslanmv/autoteach-crafter-play",
+        "game": "https://github.com/danijar/crafter"
+      },
+      "screenshots": [],
+      "standalone": {
+        "revision": "c63a9e7ebab0e8a89f3f41e943451ab9fdf0da36",
+        "weights_sha256": "10a8a2b34b7fc31d33c45287df28081e3c601fb431d57f287599119a3bc101f8",
+        "player_sha256": "218990b7ca196e3949c3966708f321435f6b15492f3964265964fab6a0e6e04e",
+        "video_revision": "ce83b858620f2f7ff06e7e702179d092d8522079"
+      },
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "Gameplay",
+          "sub": "Demonstration world",
+          "poster": "images/catalog/crafter.jpg",
+          "src": "https://huggingface.co/ruslanmv/autoteach-crafter-play/resolve/c63a9e7ebab0e8a89f3f41e943451ab9fdf0da36/evidence.mp4",
+          "abs": true
+        },
+        {
+          "kind": "short"
+        }
+      ],
+      "tutorial": {
+        "title": "Can a Tiny AI Craft a Pickaxe? Crafter in 40 Worlds",
+        "video": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/ce83b858620f2f7ff06e7e702179d092d8522079/tutorials/autoteach-crafter-play/tutorial-16x9.mp4",
+        "video_sha256": "8767b6245703b16fe0a3dc98e4cdebb7ed3cb27b0900fd157841b00042654adf",
+        "duration": "1:25",
+        "thumbnail": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/ce83b858620f2f7ff06e7e702179d092d8522079/tutorials/autoteach-crafter-play/thumbnail.jpg",
+        "captions_vtt": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/ce83b858620f2f7ff06e7e702179d092d8522079/tutorials/autoteach-crafter-play/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "Can it make a pickaxe?"
+          ],
+          [
+            13,
+            "How the AI finds a tree"
+          ],
+          [
+            26,
+            "Watch all three pieces turn into a tool"
+          ],
+          [
+            38,
+            "Three players on the same 40 worlds"
+          ],
+          [
+            62,
+            "Try the preview on Windows"
+          ]
+        ],
+        "short": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/ce83b858620f2f7ff06e7e702179d092d8522079/tutorials/autoteach-crafter-play/tutorial-9x16.mp4",
+        "short_duration": "0:29",
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template crafter_tutorial",
+        "disclosure": "AI narration by Kokoro (am_michael). The hybrid player controls the game. The replay shows its 15 actions as a sequence of enlarged 64 × 64 game observations in a separate demo world. The setup cards show PowerShell commands.",
+        "short_captions_vtt": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/ce83b858620f2f7ff06e7e702179d092d8522079/tutorials/autoteach-crafter-play/captions-short-en.vtt",
+        "short_thumbnail": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/ce83b858620f2f7ff06e7e702179d092d8522079/tutorials/autoteach-crafter-play/thumbnail-short.jpg"
+      }
+    },
+    {
       "id": "supertuxkart",
       "repo": "ruslanmv/autoteach-supertuxkart-karts",
       "badge": "✅ Recommended",
