@@ -50,12 +50,16 @@ def back_out(road, index, s, action, state):
     return action
 
 
-def drive(road, policy, *, car="fox_wrc", slack=1.0, frames=None):
-    """One fresh run. Pass = every checkpoint in order, no reset, inside the game's time."""
+def drive(road, policy, *, car="fox_wrc", slack=1.0, frames=None, ahead=None):
+    """One fresh run. Pass = every checkpoint in order, no reset, inside the game's time.
+
+    `ahead`: notes for the look-ahead teacher; the state then ends with the teacher's move.
+    """
     info, route, goals = road.info, road.route, road.info["goals"]
     args = [info["pixels"], info["tile"], info["hz"], info["vt"], *info["start"], info["degrees"]]
     args.append(f"../../cars/{car}.vehicle")
     args.append(250 // HZ)
+    args += [ahead] if ahead else []
     stop = int(info["target_s"] * slack * HZ)
     index = got = off = moved = 0
     broke = False
@@ -70,7 +74,7 @@ def drive(road, policy, *, car="fox_wrc", slack=1.0, frames=None):
     ) as proc:
         for i in range(stop + 1):
             line = proc.stdout.readline().split()
-            if len(line) != 10 or not all(math.isfinite(float(v)) for v in line):
+            if len(line) != (13 if ahead else 10) or not all(math.isfinite(float(v)) for v in line):
                 if not i:
                     raise RuntimeError(f"{road.key}: the physics program did not start")
                 broke = True  # counts as a failed run
@@ -90,7 +94,7 @@ def drive(road, policy, *, car="fox_wrc", slack=1.0, frames=None):
             if not done:
                 action = back_out(road, index, s, policy(road, index, s), helper)
             if frames is not None:
-                frames.append([*s, *action, index, got])
+                frames.append([*s[:10], *action, index, got])
             if done:
                 break
             proc.stdin.write("%.7g %.7g %.7g\n" % tuple(action))
