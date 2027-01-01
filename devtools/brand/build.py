@@ -46,6 +46,9 @@ def icons():
     png = {n: square(n) for n in (16, 24, 32, 48, 64, 128, 256, 512, 1024)}
     for size in (32, 128):
         (ICONS / f"{size}x{size}.png").write_bytes(png[size])
+    # The same robot as real shapes, for the app windows: sharp at every size.
+    for folder in ("tauri-ui/images", "launcher/web/images"):
+        shutil.copyfile(BRAND / "logo-a.svg", ROOT / folder / "logo-a.svg")
     for path in (WEB / "logo-a.png", ROOT / "tauri-ui/images/logo-a.png"):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(png[128])
