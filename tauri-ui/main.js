@@ -2128,44 +2128,7 @@ window.installDrivers = async function () {
   }
 };
 
-// AI STRATEGIST: Chat
-window.sendChatMessage = async function () {
-  if (!invoke) return alert("Tauri backend not found.");
-  const input = document.getElementById("chat-input");
-  const history = document.getElementById("chat-history");
-  const spinner = document.getElementById("chat-spinner");
-  const sendBtn = document.getElementById("btnSendChat");
-  if (!input || !history) return;
-  const msg = input.value.trim();
-  if (!msg) return;
-
-  const userBubble = document.createElement("div");
-  userBubble.className = "chat-bubble bubble-user";
-  userBubble.textContent = msg;
-  history.appendChild(userBubble);
-  input.value = "";
-  history.scrollTop = history.scrollHeight;
-
-  if (spinner) spinner.style.display = "block";
-  if (sendBtn) sendBtn.disabled = true;
-
-  try {
-    const reply = await invoke("ai_chat", { message: msg });
-    const aiBubble = document.createElement("div");
-    aiBubble.className = "chat-bubble bubble-ai";
-    aiBubble.textContent = reply;
-    history.appendChild(aiBubble);
-  } catch (e) {
-    const aiBubble = document.createElement("div");
-    aiBubble.className = "chat-bubble bubble-ai";
-    aiBubble.textContent = `⚠️ AI error: ${e}`;
-    history.appendChild(aiBubble);
-  } finally {
-    if (spinner) spinner.style.display = "none";
-    if (sendBtn) sendBtn.disabled = false;
-    history.scrollTop = history.scrollHeight;
-  }
-};
+// AI STRATEGIST: the chat lives in js/robotchat.js
 
 // ------------------------------------------------------------
 // EVENTS FROM RUST
@@ -2963,14 +2926,6 @@ function wireEvents() {
           const keyInput = getEl("settings-api-key");
           if(keyInput) keyInput.value = "";
       });
-  }
-
-  // Chat Input
-  const chatInput = getEl("chat-input");
-  if (chatInput) {
-    chatInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") window.sendChatMessage();
-    });
   }
 
   // ModelHub UI wiring

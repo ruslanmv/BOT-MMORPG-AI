@@ -4260,17 +4260,71 @@ fn ollabridge_unreachable(cloud: bool) -> String {
     }
 }
 
+/// One line of the chat, as the window sends it.
+#[derive(Clone, Deserialize)]
+struct ChatTurn {
+    role: String,
+    content: String,
+}
+
+/// What the robot knows before the first question: who it talks to, which game is chosen, and what it cannot do.
+fn chat_system(game: Option<&str>) -> String {
+    let game: String = game.unwrap_or("").chars().filter(|c| !c.is_control()).take(60).collect();
+    let mut text = "You are the friendly robot of BOT-MMORPG-AI, a free app where players teach, train and run their own \
+        gaming AI. Players are often about 15: use plain words and short answers, and steps when they help. \
+        In the app: Teach records how they play, Train Brain makes the AI learn from it, Run Bot lets it play, and \
+        Premium AutoTeach guides all of it. You cannot see the game or press anything. \
+        Say so when you are not sure; never invent game facts."
+        .to_string();
+    if !game.trim().is_empty() {
+        text.push_str(&format!(" The player's chosen game is: {}.", game.trim()));
+    }
+    text
+}
+
+/// The newest turns (at most 12, each cut to 4000 letters) and the new question last. Providers want the first turn to
+/// be the player's, and never two of the same side in a row.
+fn chat_turns(history: Vec<ChatTurn>, message: &str) -> Vec<ChatTurn> {
+    let skip = history.len().saturating_sub(12);
+    let question = ChatTurn { role: "user".to_string(), content: message.to_string() };
+    let mut turns: Vec<ChatTurn> = Vec::new();
+    for t in history.into_iter().skip(skip).chain(std::iter::once(question)) {
+        let content: String = t.content.trim().chars().take(4000).collect();
+        if content.is_empty() || !(t.role == "user" || t.role == "assistant") {
+            continue;
+        }
+        if turns.last().map(|l| l.role == t.role).unwrap_or(t.role == "assistant") {
+            if t.role == "user" {
+                turns.pop();
+            } else {
+                continue;
+            }
+        }
+        turns.push(ChatTurn { role: t.role, content });
+    }
+    turns
+}
+
+fn chat_messages(system: &str, turns: &[ChatTurn]) -> Vec<Value> {
+    let mut out = vec![json!({ "role": "system", "content": system })];
+    out.extend(turns.iter().map(|t| json!({ "role": t.role, "content": t.content })));
+    out
+}
+
 #[tauri::command]
 async fn ai_chat(
     app: AppHandle,
     state: tauri::State<'_, AppState>,
     message: String,
+    history: Option<Vec<ChatTurn>>,
+    game: Option<String>,
 ) -> Result<String, String> {
     let provider = normalize_provider(&get_provider(&app));
-    let user_msg = message.trim().to_string();
-    if user_msg.is_empty() {
+    if message.trim().is_empty() {
         return Err("Message is empty.".to_string());
     }
+    let system = chat_system(game.as_deref());
+    let turns = chat_turns(history.unwrap_or_default(), &message);
 
     if provider == "ollabridge" || provider == "ollabridge_cloud" {
         let cloud = provider == "ollabridge_cloud";
@@ -4287,10 +4341,7 @@ async fn ai_chat(
         let model = ollabridge_model(&app, http, &base, key.as_deref()).await?;
         let body = json!({
             "model": model,
-            "messages": [
-                { "role": "system", "content": "You are a helpful assistant. Reply concisely." },
-                { "role": "user", "content": user_msg }
-            ]
+            "messages": chat_messages(&system, &turns)
         });
         let mut req = http.post(format!("{}/chat/completions", base)).header("User-Agent", OLLABRIDGE_UA)
             .timeout(Duration::from_secs(120)).json(&body);
@@ -4328,10 +4379,7 @@ async fn ai_chat(
         let mut body = json!({
             "model": model,
             "reasoning_effort": "none",
-            "messages": [
-                { "role": "system", "content": "You are a helpful assistant. Reply concisely." },
-                { "role": "user", "content": user_msg }
-            ]
+            "messages": chat_messages(&system, &turns)
         });
 
         let mut res = state
@@ -4396,10 +4444,11 @@ async fn ai_chat(
     );
 
     let body = json!({
-        "contents": [{
-            "role": "user",
-            "parts": [{ "text": user_msg }]
-        }]
+        "systemInstruction": { "parts": [{ "text": system }] },
+        "contents": turns.iter().map(|t| json!({
+            "role": if t.role == "assistant" { "model" } else { "user" },
+            "parts": [{ "text": t.content }]
+        })).collect::<Vec<_>>()
     });
 
     let res = state
@@ -7644,6 +7693,25 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_chat_remembers_the_last_turns_in_order() {
+        let t = |role: &str, content: &str| ChatTurn { role: role.into(), content: content.into() };
+        let mut old: Vec<ChatTurn> = Vec::new();
+        for n in 0..10 {
+            old.push(t("user", &format!("q{}", n)));
+            old.push(t("assistant", &format!("a{}", n)));
+        }
+        let turns = chat_turns(old, " next ");
+        assert_eq!((turns.len(), turns[0].content.as_str(), turns[12].content.as_str()), (13, "q4", "next"));
+        // A question without an answer (an error) is replaced; strange roles and a leading answer are left out.
+        let turns = chat_turns(vec![t("assistant", "hi"), t("system", "x"), t("user", "lost"), t("user", "")], "again");
+        assert_eq!((turns.len(), turns[0].role.as_str(), turns[0].content.as_str()), (1, "user", "again"));
+        let sent = chat_messages(&chat_system(Some("Flare\n")), &turns);
+        assert!(sent[0]["content"].as_str().unwrap().ends_with("chosen game is: Flare."));
+        assert_eq!((sent.len(), sent[1]["content"].as_str()), (2, Some("again")));
+        assert!(!chat_system(None).contains("chosen game"));
+    }
 
     #[test]
     fn ollabridge_model_names_allow_ollama_tags() {
