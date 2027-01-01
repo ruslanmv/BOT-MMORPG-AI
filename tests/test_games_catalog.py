@@ -432,3 +432,51 @@ def test_featured_shows_the_best_looking_games_and_a_click_from_our_pages_plays_
     # the picture in the page itself is the first one, so nothing jumps when the list arrives
     assert f'class="feature-link" href="games.html?watch={featured[0]["id"]}"' in HTML
     assert "route(false, fromThisSite())" in JS and "document.referrer" in JS
+
+
+def test_new_tutorials_can_be_linked_without_touching_other_games():
+    from devtools.games import sync_catalog as sc
+
+    def tj(url):
+        name = url.split("/tutorials/")[1].split("/")[0]
+        if name == "autoteach-none":
+            return None
+        f = f"tutorials/{name}/"
+        return {
+            "schema": "library-tutorial.v1",
+            "model_repo": f"ruslanmv/{name}",
+            "videos": [
+                {
+                    "path": f + "tutorial-16x9.mp4",
+                    "sha256": "a" * 64,
+                    "title": "New",
+                    "approval": {"decision": "owner_approved_editorial"},
+                }
+            ],
+            "captions": {"path": f + "captions-en.srt"},
+            "thumbnail": f + "thumbnail.jpg",
+        }
+
+    def games():
+        return {
+            "games": [
+                {"id": i, "repo": f"ruslanmv/autoteach-{i}", "tutorial": None}
+                for i in ("a", "b", "none")
+            ]
+        }
+
+    def link(ids):
+        return sc.link_tutorials(games(), ids, tj, lambda u: True, lambda u: 65.0)
+
+    a, b, _ = link(["a"])["games"]
+    assert a["tutorial"]["duration"] == "1:05" and b == games()["games"][1]
+    old = {**tj("x/tutorials/autoteach-a/tutorial.json"), "model_repo": None}
+    args = (lambda u: True, lambda u: 65.0)
+    assert sc.tutorial_block(old, *args, expected_repo="ruslanmv/autoteach-a")
+    with pytest.raises(SystemExit, match="mismatch"):
+        sc.tutorial_block(
+            {**old, "model_repo": "x/y"}, *args, expected_repo="ruslanmv/autoteach-a"
+        )
+    for wrong in (["none"], ["unknown"]):
+        with pytest.raises(SystemExit):
+            link(wrong)
