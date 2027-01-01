@@ -52,3 +52,7 @@ Freeze first (checksum written here), one run, no repeats. Four runs on one cour
 - Before reading this page the same session had begun a second version with other inputs and another split. It practised on milos_castle,
   challenge_one and in_search_of_vodka and ran simple players on frozen_river and path_of_daggers. That brain is thrown away, no picture of a
   final course was looked at, and nothing from it is used here ([details](extreme-tux-racer-task.md)).
+- **How the version is chosen (written during practice round 7 or earlier, before choosing):** two candidates, the numbers after round 4 and after
+  round 10. Each runs the three choosing courses twice with the full 5 minutes. More finishes win; with equal finishes, more fish.
+- **The final** is `devtools/tuxracer/final.py`: it takes only the frozen numbers, every race that was played counts, and only a game that
+  does not start is started again.
