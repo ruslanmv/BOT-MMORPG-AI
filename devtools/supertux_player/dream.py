@@ -28,6 +28,9 @@ from .levels import levels
 from .search import idea
 from .world import COLS, JUMP, MOVES, ROWS
 
+# for the comparison in docs/supertux-paper-plan.md: switch off one built-in law at a time (touch, walls, holes)
+OFF = frozenset(os.environ.get("TUX_WITHOUT", "").split(","))
+SEED = int(os.environ.get("TUX_SEED", "3"))
 os.environ["TUX_PIT"] = "1"  # the bottom of the level is shown as danger
 
 LEFT, ABOVE = 7, 9  # where Tux is in the picture (agent.cpp)
@@ -77,7 +80,10 @@ class Dream(nn.Module):
 
     def forward(self, cells, nums):
         """Step sideways and down (blocks), new speed; then on the ground? lost? big?"""
-        return self.net(torch.cat([bits_of(cells), nums, contact(nums)], 1))
+        touch = contact(nums)
+        if "touch" in OFF:
+            touch = torch.zeros_like(touch)  # the network keeps its size, so the comparison is fair
+        return self.net(torch.cat([bits_of(cells), nums, touch], 1))
 
 
 class Foes(nn.Module):
@@ -254,7 +260,7 @@ def learn(file, out, minutes):
     follow(both.foes, *(torch.from_numpy(d[k]) for k in ("area", "see", "kind", "go")), minutes / 4)
     minutes *= 3 / 4
     cells, nums, step = (torch.from_numpy(d[k]) for k in ("cells", "nums", "step"))
-    torch.manual_seed(3)
+    torch.manual_seed(SEED)
     torch.set_num_threads(4)
     n = len(cells)
     held = n // 20  # the newest moments are never learned from
@@ -283,7 +289,7 @@ def learn(file, out, minutes):
 
 def follow(net, area, see, kind, go, minutes):
     """The enemies' half: where they walk, fly and jump."""
-    torch.manual_seed(4)
+    torch.manual_seed(SEED + 1)
     torch.set_num_threads(4)
     n, begin, total = len(see), time.time(), 60 * minutes
     held, opt = n // 20, torch.optim.AdamW(net.parameters(), 2e-3, weight_decay=1e-4)
@@ -360,10 +366,14 @@ class Thinker:
         self.land = np.lib.stride_tricks.sliding_window_view(np.pad(land, ((0, 0), (2, 2))), 5, 1).any(2)
 
     def wall(self, x, y):
+        if "walls" in OFF:
+            return np.zeros(len(x), bool)
         m = self.memory.map[np.clip(y // 32, 0, HIGH - 1).astype(int), np.clip(x // 32, 0, WIDE - 1).astype(int)]
         return ((m & (SOLID | BOX)) > 0) & ((m & PLATFORM) == 0)
 
     def falls(self, x, y):
+        if "holes" in OFF:
+            return np.zeros(len(x), bool)
         _, top, left = self.way
         r, c = ((y - 16) // 32 - top).astype(int), (x // 32 - left).astype(int)
         # past the known edge it is thought to go on as it ends

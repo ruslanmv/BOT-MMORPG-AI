@@ -17,6 +17,7 @@ only recognises the world in a picture. This one plays.
 - **The AI passes** if, on the 22 final levels, it wins at least 5 levels more than each simple player (random
   buttons, only run right, simple jump rule, untrained network) with the same 3 tries.
 - **Halloween** is reported separately and does not decide the pass: it is the story of the video.
+- **The comparison for the paper** is planned in [supertux-paper-plan.md](supertux-paper-plan.md).
 - **The final runs once**, after the model and the code are frozen by hash.
 
 ## What we learned
