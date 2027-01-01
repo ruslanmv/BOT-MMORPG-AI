@@ -2796,6 +2796,11 @@ def t_game_readiness(_: dict[str, Any]) -> dict[str, Any]:
     return {**result, "party": party}
 
 
+def _running_exploration() -> str | None:
+    """The exploration that controls the game now, or None."""
+    return next((p.parent.name for p in GAME_DIR.glob("explore-*/pid") if _game_running(p.parent)), None)  # fmt: skip
+
+
 def _game_running(d: Path) -> bool:
     """A job runs while its process lives and it has not written its end (Windows gives a dead job's number to others)."""
     log = d / "log.txt"
@@ -3002,9 +3007,9 @@ def _explore_extras(a: dict[str, Any]) -> list[str]:
 def t_game_explore(a: dict[str, Any]) -> dict[str, Any]:
     if not _host_ready():
         raise ToolError("no game session: call game_session start first")
-    for f in GAME_DIR.glob("explore-*/pid"):
-        if _game_running(f.parent):
-            raise ToolError(f"an exploration is still running: {f.parent.name}")
+    busy = _running_exploration()
+    if busy:
+        raise ToolError(f"an exploration is still running: {busy}")
     more = _explore_extras(a)
     job = f"explore-{time.strftime('%m%d%H%M%S')}"
     d = GAME_DIR / job

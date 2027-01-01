@@ -83,11 +83,37 @@ def test_a_heal_needs_fresh_evidence_on_both_sides_of_the_cast(missing):
     assert team.count["healed"] == 0 and team.count["heal_failed"] == 1
 
 
-def test_missing_cast_confirmation_times_out_even_with_no_team_list():
+def test_a_burst_that_hides_the_team_list_is_confirmed_when_the_list_is_back():
     team = tm.Team()
     team.see(0, _screen(ready=True), 0.85)
     team.use("q", 0, target=1)
-    team.see(2.0, tm.Screen(), None)
+    for t in (0.3, 1.7, 2.6):
+        team.see(t, tm.Screen(), None)
+        assert team.busy()
+    team.see(2.8, _screen(), 0.85)
+    assert team.count["used"] == 1 and team.count["use_failed"] == 0
+    assert team.heal_target == 1 and not team.ready(4, "q", 2.8)
+    team.see(3.2, _screen(keqing=0.6), 0.85)
+    assert team.count["healed"] == 1
+
+
+@pytest.mark.parametrize("hidden", [True, False])
+def test_a_burst_that_is_still_ready_afterwards_did_not_go_off(hidden):
+    team = tm.Team()
+    team.see(0, _screen(ready=True), 0.85)
+    team.use("q", 0, target=1)
+    if hidden:
+        team.see(0.3, tm.Screen(), None)
+    team.see(1.7, _screen(ready=True), 0.85)
+    assert team.count["use_failed"] == 1 and not team.busy()
+
+
+@pytest.mark.parametrize("key,wait", [("e", 2.0), ("q", 4.5)])
+def test_missing_cast_confirmation_times_out_even_with_no_team_list(key, wait):
+    team = tm.Team()
+    team.see(0, _screen(ready=True), 0.85)
+    team.use(key, 0, target=1)
+    team.see(wait, tm.Screen(), None)
     assert team.count["use_failed"] == 1
     assert team.heal_target is None and not team.busy()
     assert team.count["used"] == team.count["healed"] == 0

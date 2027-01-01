@@ -169,6 +169,12 @@ def main(argv=None) -> int:
     )
     shot = root / ".dev-data" / "genshin_map" / "guard.png"
 
+    # Restoring and relocating press keys too: never while another run controls the game.
+    busy = m._running_exploration()
+    if busy:
+        print(json.dumps({"stop": f"an exploration is still running: {busy}"}), flush=True)  # fmt: skip
+        return 1
+
     def pic():
         if not host.send("screenshot", out=str(shot), width=1920).get("ok"):
             raise RuntimeError("guard screenshot was refused")

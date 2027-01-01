@@ -61,6 +61,17 @@ def test_open_ground_then_a_failed_direction(kind):
     assert step and not m.blocked((0, 0), step.way)
 
 
+def test_a_diagonal_bump_does_not_close_the_target_cell():
+    m = memory()
+    m.add((0, 0), 45, bump=True)
+    assert (1, -1) not in m.contacts
+    assert m.blocked((0, 0), 45)
+    step = rr.plan(m, (0, 0), (8, -8), 0, {}, risk=True)
+    assert step is not None and step.way != 45
+    m.add((0, 0), 90, bump=True)
+    assert (1, 0) in m.contacts
+
+
 def test_no_corner_cut_and_brake_before_a_turn_next_to_an_edge():
     m = memory()
     step = rr.plan(m, (0, 0), (16, -16), 90, {(1, 0): (False, True)}, risk=True)
