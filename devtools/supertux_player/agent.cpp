@@ -190,7 +190,7 @@ struct Game {
           if (at.x < 0 || at.y < 0 || at.x >= tiles->get_width() || at.y >= tiles->get_height()) continue;
           const uint32_t a = tiles->get_tile((int)at.x, (int)at.y).get_attributes();
           unsigned char& cell = map[r * COLS + k];
-          if (a & Tile::SOLID) cell |= a & Tile::UNISOLID ? PLATFORM : SOLID;
+          if (a & Tile::SOLID) cell |= a & Tile::UNISOLID ? PLATFORM : pit && (a & Tile::SLOPE) ? SOLID | PLATFORM : SOLID;
           if (a & (Tile::HURTS | Tile::FIRE)) cell |= HURT;
           if (a & Tile::WATER) cell |= WATER;
         }

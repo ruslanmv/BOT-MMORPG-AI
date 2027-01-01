@@ -13,7 +13,6 @@
 
 import heapq
 import json
-import math
 import os
 import sys
 import time
@@ -290,13 +289,17 @@ class Thinker:
             floor = np.where(box[k] & (SOLID | PLATFORM | BOX), 0, floor + 1)
             cost[k] += np.where(floor > 5, 3, 0)
         cost[(box & HURT) > 0] = 15
-        cost[(box & (SOLID | BOX)) > 0] = 1e9
+        cost[((box & (SOLID | BOX)) > 0) & ((box & PLATFORM) == 0)] = 1e9  # a slope is both: Tux walks through its square
         cost[~seen] = 6
         far = np.full((high, wide), 1e6, np.float32)
         goal = np.argwhere(box & GOAL)
-        heap = [(0.0, int(a), int(b)) for a, b in goal] if len(goal) else [(0.0, k, wide - 1) for k in range(high) if cost[k, -1] < 1e8]
-        for _, a, b in heap:
-            far[a, b] = 0
+        self.goal = len(goal) > 0
+        # a finish or a door in sight is best, but it may be out of reach: the edge of the known map counts too
+        heap = [(0.0, int(a), int(b)) for a, b in goal]
+        heap += [(30.0 if len(goal) else 0.0, k, wide - 1) for k in range(high) if cost[k, -1] < 1e8]
+        for d, a, b in heap:
+            far[a, b] = min(far[a, b], d)
+        heapq.heapify(heap)
         while heap:
             d, a, b = heapq.heappop(heap)
             if d > far[a, b]:
@@ -313,11 +316,15 @@ class Thinker:
             land[k] = now
         self.land = np.lib.stride_tricks.sliding_window_view(np.pad(land, ((0, 0), (2, 2))), 5, 1).any(2)
 
+    def wall(self, x, y):
+        m = self.memory.map[np.clip(y // 32, 0, HIGH - 1).astype(int), np.clip(x // 32, 0, WIDE - 1).astype(int)]
+        return ((m & (SOLID | BOX)) > 0) & ((m & PLATFORM) == 0)
+
     def falls(self, x, y):
         _, top, left = self.way
         r, c = ((y - 16) // 32 - top).astype(int), (x // 32 - left).astype(int)
-        ok = (r >= 0) & (c >= 0) & (r < self.land.shape[0]) & (c < self.land.shape[1])
-        return ok & ~self.land[np.clip(r, 0, self.land.shape[0] - 1), np.clip(c, 0, self.land.shape[1] - 1)]
+        # past the known edge it is thought to go on as it ends
+        return (r >= self.land.shape[0]) | ~self.land[np.clip(r, 0, self.land.shape[0] - 1), np.clip(c, 0, self.land.shape[1] - 1)]
 
     def crowd(self, foes, f, steps):
         """Where the enemies will be after each choice. Tux is thought to run on as he does now."""
@@ -344,7 +351,7 @@ class Thinker:
                 v = np.where(ok, far[np.clip(p, 0, far.shape[0] - 1), np.clip(q, 0, far.shape[1] - 1)], 1e6)
                 best = np.minimum(best, v + np.abs(p - r) + np.abs(q - c))
         past = c - (far.shape[1] - 1)  # beyond what we have seen
-        return np.where(past > 0, -past, np.minimum(best, 2000))
+        return np.where(past > 0, (30 if self.goal else 0) - past, np.minimum(best, 2000))
 
     def ideas(self):
         plans = [[2] * AHEAD, [1] * AHEAD, [0] * AHEAD, [6] * AHEAD]
@@ -370,26 +377,48 @@ class Thinker:
         alive, crowd = np.ones((n, len(foes)), bool), self.crowd(foes, f, plans.shape[1])
         nearest, when = np.full(n, 1e9, np.float32), np.zeros(n)
         start = self.togo(x[:1], y[:1])[0]
+        hold = np.full(n, start, np.float32)
         for k in range(plans.shape[1]):
             move, foes = plans[:, k], crowd[k]
             nums = nums_of(x, y, vx, vy, ground, big, swim, last, move, foes, alive)
-            s = self.net(torch.from_numpy(self.memory.around(x, y) & STILL), torch.from_numpy(nums)).numpy()
+            cells = self.memory.around(x, y) & STILL
+            s = self.net(torch.from_numpy(cells), torch.from_numpy(nums)).numpy()
+            risk = 1 / (1 + np.exp(np.minimum(50, -s[:, 5])))
+            at = 9 + 2 * len(MOVES)
+            near = np.flatnonzero(np.abs(nums[:, at]) + np.abs(nums[:, at + 1]) < 3)
+            if len(near):  # a jump on an enemy has to work with a little bad luck too
+                worse = nums[near]
+                worse[:, at] -= 0.2 * np.sign(worse[:, at])
+                worse[:, at + 1] -= 0.15
+                more = self.net(torch.from_numpy(cells[near]), torch.from_numpy(worse)).numpy()[:, 5]
+                risk[near] = np.maximum(risk[near], 1 / (1 + np.exp(np.minimum(50, -more))))
             down = vy > 0
-            x, y, vx, vy = x + s[:, 0] * 32, y + s[:, 1] * 32, s[:, 2] * SPEED[0], s[:, 3] * SPEED[1]
+            # one law is built in: nobody goes through a wall (small mistakes would add up to that)
+            side = x + s[:, 0] * 32
+            edge = side + np.where(s[:, 0] > 0, 15, -15)
+            stop = self.wall(edge, y - 6) | self.wall(edge, y - 26)
+            x, vx = np.where(stop, x, side), np.where(stop, 0, s[:, 2] * SPEED[0])
+            fall = y + s[:, 1] * 32
+            floor = (s[:, 1] > 0) & (self.wall(x - 12, fall - 2) | self.wall(x + 12, fall - 2))
+            roof = (s[:, 1] < 0) & (self.wall(x - 10, fall - 28) | self.wall(x + 10, fall - 28))
+            y = np.where(floor, np.floor((fall - 2) / 32) * 32, np.where(roof, y, fall)).astype(np.float32)
+            vy = np.where(floor | roof, 0, s[:, 3] * SPEED[1]).astype(np.float32)
+            x, vx = x.astype(np.float32), vx.astype(np.float32)
             if len(foes):  # jumped on: that enemy is gone in this future
                 under = (np.abs(foes[:, 0] - x[:, None]) < 16 * foes[:, 5] + 24) & (np.abs(foes[:, 1] - 16 * foes[:, 6] - y[:, None]) < 28)
                 alive &= ~(under & (down & (vy < -100))[:, None])
-            ground, last = (s[:, 4] > 0).astype(np.float32), move
+            ground, last = ((s[:, 4] > 0) | floor).astype(np.float32), move
             big = np.where(s[:, 6] > 0, big, 0)
-            risk = 1 / (1 + np.exp(np.minimum(50, math.log(CARE) - s[:, 5])))
-            safe *= 1 - np.where(risk > 0.03, risk, 0)
-            far = self.togo(x, y)
+            safe *= 1 - np.where(risk > 0.01, risk, 0)
+            far, lost = self.togo(x, y), self.falls(x, y)
+            far = np.where(lost, hold, np.minimum(far, start + 40))  # over a hole nothing counts until the other side
+            hold = far
             better = (far < nearest - 0.05) & (safe > 0.6)
             nearest, when = np.where(better, far, nearest), np.where(better, k, when)
-        end = np.minimum(self.togo(x, y), 2000)
+        end, nearest = hold, np.minimum(nearest, start)
         # where it ends counts, and a little how near it came; being lost is far worse than being slow
         air = np.where((ground == 0) & (vy > 250), 1.5, 0) + np.where((ground == 0) & self.falls(x, y), 12, 0)
-        return safe * (start - 0.7 * end - 0.3 * np.minimum(nearest, 2000) + 20) - 0.02 * when - air - 25 * (1 - safe)
+        return safe * (start - 0.7 * end - 0.3 * nearest + 20) - 0.02 * when - air - 25 * (1 - safe)
 
     def move(self, f, seen, last):
         self.memory.add(seen, f["x"], f["y"])
