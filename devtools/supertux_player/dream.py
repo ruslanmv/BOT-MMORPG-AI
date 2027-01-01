@@ -201,6 +201,38 @@ def all_moves(t, rows):
         t.world.back()
 
 
+def note(f, seen, foes, last, move, g, memory, rows, walks):
+    """One moment for Tux, and every second time one for each enemy that is still there."""
+    rows += moment(f, seen, foes, last, move, g)
+    if len(foes) and g["state"] >= 0 and len(rows) % 2:
+        new, area, see = foes_of(g), memory.around(foes[:, 0], foes[:, 1] + 16, AREA), foe_nums(foes, f["x"], f["y"])
+        there = {int(n): k for k, n in enumerate(new[:, 8])}
+        for k, foe in enumerate(foes):
+            if (j := there.get(int(foe[8]))) is not None and np.abs(new[j, :2] - foe[:2]).max() < 64:
+                go = np.r_[(new[j, :2] - foe[:2]) / 32, new[j, 2:4] / 8].astype(np.float32)
+                walks.append((area[k] & STILL, see[k], np.int64(foe[7]), go))
+
+
+def come_true(t, head, rows, walks):
+    """Play what the thinker imagined in a copy of the game: its best plan and the best one that begins differently.
+
+    The thinker picks the plans its dream is most wrong about in a good way (it sees no danger there), so these moments teach
+    the dream more than moments from other players do."""
+    first = head.plan[0]
+    other = np.where(head.plans[:, 0] != first, head.points, -1e9).argmax()
+    for plan in (head.plan, head.plans[other]):
+        t.world.save()
+        f, seen, last = t.f, t.map.copy(), t.last
+        for move in plan:
+            g, new = t.world.act(MOVES[int(move)])
+            if f["state"] == 0:
+                note(f, seen, foes_of(f), last, int(move), g, head.memory, rows, walks)
+            if g["state"] != 0:
+                break
+            f, seen, last = g, new.copy(), int(move)
+        t.world.back()
+
+
 def watch(job):
     """Mixed players collect moments: the trained one, and random ideas that make many mistakes."""
     state, dream, names, seed, seconds = job
@@ -221,6 +253,11 @@ def watch(job):
         if head and style < 0.85:  # the thinker itself: it learns from its own mistakes
             move = head.move(f, seen, t.last)
             plan.pop(0)
+            if head.turn % 2:
+                try:
+                    come_true(t, head, rows, walks)
+                except (RuntimeError, BrokenPipeError):
+                    pass
         elif style < 0.4:
             with torch.inference_mode():
                 m, n = t.see()
@@ -240,15 +277,7 @@ def watch(job):
         _, over = t.act(move)
         g = t.f
         if t.end != "broken" and f["state"] == 0:
-            foes = foes_of(f)
-            rows += moment(f, seen, foes, last, move, g)
-            if len(foes) and g["state"] >= 0 and len(rows) % 2:
-                new, area, see = foes_of(g), memory.around(foes[:, 0], foes[:, 1] + 16, AREA), foe_nums(foes, f["x"], f["y"])
-                there = {int(n): k for k, n in enumerate(new[:, 8])}
-                for k, foe in enumerate(foes):
-                    if (j := there.get(int(foe[8]))) is not None and np.abs(new[j, :2] - foe[:2]).max() < 64:
-                        go = np.r_[(new[j, :2] - foe[:2]) / 32, new[j, 2:4] / 8].astype(np.float32)
-                        walks.append((area[k] & STILL, see[k], np.int64(foe[7]), go))
+            note(f, seen, foes_of(f), last, move, g, memory, rows, walks)
         if over:
             places.setdefault(t.name, []).extend(t.spots[:-2])
             places[t.name] = places[t.name][-12:]
@@ -491,6 +520,7 @@ class Thinker:
         plans = self.ideas()
         with torch.inference_mode():
             points = self.imagine(f, foes_of(f), last, plans)
+        self.plans, self.points = plans, points
         self.plan = plans[int(points.argmax())]
         self.sure = self.safe[int(points.argmax())]  # how sure it is to live through this plan
         return int(self.plan[0])
