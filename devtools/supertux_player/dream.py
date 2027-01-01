@@ -26,7 +26,7 @@ from .build import ROOT
 from .learn import Player, Try, line
 from .levels import levels
 from .search import idea
-from .world import COLS, MOVES, ROWS
+from .world import COLS, JUMP, MOVES, ROWS
 
 os.environ["TUX_PIT"] = "1"  # the bottom of the level is shown as danger
 
@@ -42,17 +42,42 @@ CARE = 3  # being lost is rare, so it counts this much more while learning
 SPEED = np.array([320.0, 600.0], np.float32)
 
 
+TOUCH = 6  # numbers about the touch with each near enemy
+JUMPS, SPAN = torch.tensor([float(m & JUMP > 0) for m in MOVES]), torch.linspace(0, 1, 9)
+
+
+def contact(nums):
+    """Physics given to the network: will Tux and a near enemy touch during this choice, when, and from which side?
+
+    Both fly on as they move now (Tux with gravity, or with the speed of a new jump); each is a box.
+    """
+    at = 9 + 2 * len(MOVES)
+    f = nums[:, at:].view(len(nums), NEAR, EACH)
+    jump = (nums[:, 9 + len(MOVES) : at] @ JUMPS) * (1 - nums[:, 9 : 9 + len(MOVES)] @ JUMPS) * nums[:, 2] > 0
+    vy, air = torch.where(jump, -0.9, nums[:, 1]), ((nums[:, 2] == 0) & (nums[:, 4] == 0)) | jump
+    dx = f[:, :, 0, None] + (f[:, :, 2, None] / 4 - nums[:, None, None, 0] * 0.625) * SPAN  # in blocks
+    dy = f[:, :, 1, None] + (f[:, :, 3, None] / 4 - vy[:, None, None] * 1.172) * SPAN - 0.06 * air[:, None, None] * SPAN**2
+    high = (f[:, :, 6] + 0.97) / 2
+    gap = torch.maximum(dx.abs() - (f[:, :, 5, None] + 0.99) / 2, dy.abs() - high[:, :, None]).clamp(-1, 1.5)
+    low, closest = gap.min(2)
+    hit = gap < 0.03
+    first = torch.where(hit.any(2), hit.float().argmax(2), closest)[:, :, None]
+    dx, dy = dx.gather(2, first)[:, :, 0].clamp(-3, 3), dy.gather(2, first)[:, :, 0].clamp(-3, 3)
+    above = ((dy - high) * 4).clamp(-4, 4)
+    return torch.stack([low * 4, hit.any(2).float(), SPAN[first[:, :, 0]], dx, dy, above], 2).flatten(1)
+
+
 class Dream(nn.Module):
     def __init__(self):
         super().__init__()
         self.net = nn.Sequential(
-            nn.Linear(len(BITS) * len(PH) + NUMS, 384), nn.ReLU(), nn.Linear(384, 256), nn.ReLU(),
+            nn.Linear(len(BITS) * len(PH) + NUMS + TOUCH * NEAR, 384), nn.ReLU(), nn.Linear(384, 256), nn.ReLU(),
             nn.Linear(256, 256), nn.ReLU(), nn.Linear(256, 7),
         )  # fmt: skip
 
     def forward(self, cells, nums):
         """Step sideways and down (blocks), new speed; then on the ground? lost? big?"""
-        return self.net(torch.cat([bits_of(cells), nums], 1))
+        return self.net(torch.cat([bits_of(cells), nums, contact(nums)], 1))
 
 
 class Foes(nn.Module):
