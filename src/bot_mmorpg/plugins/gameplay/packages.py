@@ -245,6 +245,8 @@ def scan(data_root: Path) -> List[Dict[str, Any]]:
 
 def register_installed(manager: PlayManager, data_root: Path) -> List[Dict[str, Any]]:
     """Register every playable package with the Play manager; return the scan (playable or not, with reasons)."""
+    from . import factory_preview
+
     rows = scan(data_root)
     known = {p["policy_id"] for p in manager.policies()}
     for r in rows:
@@ -253,6 +255,8 @@ def register_installed(manager: PlayManager, data_root: Path) -> List[Dict[str, 
             man = _read(folder / "play_manifest.json") or {}
             manager.register(PLAYERS[r["game_id"]][1](folder, man))
     register_mine(manager, data_root, known)
+    # Private previews have no repo_id and never appear in store search or downloads.
+    rows.extend(factory_preview.register(manager, data_root))
     return rows
 
 

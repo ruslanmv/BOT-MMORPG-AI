@@ -31,6 +31,15 @@ type of game"): update both together.
    class), say so and design a new final with new seeds.
 6. Save the script that did it (`devtools/...`) and add it to a README table.
 
+Compare neural players with the strongest cheap rule too. The [FooBillard++ student](foobillard-factory.md) made 219/240 clean pots, far above random (64) and close to smallest cut (215). The two chose the same pocket 232 times.
+
+Isolate each decision. On [five-ball tables](foobillard-multi.md), holding the student's target and pocket fixed showed exactly what variable power added, 17 wins gained and one lost across 300 layouts.
+
+Teach braking as well as turning when the engine gives you checkpoint geometry.
+In [Dust Racing 2D](dust-racing-results.md) earlier braking labels on the same
+examples fixed a development timeout. The student finished 4/5 new circuits,
+the full-throttle rule 2/5 and the teacher 5/5. Keep the time limit visible.
+
 ## 2. Picture models (AutoTeach)
 
 | Lesson | Evidence |
@@ -518,3 +527,12 @@ Made-up lands with seven long walls of rock, four minutes each. About 4 of 10 hi
 ## Survival at low health
 
 Check health before deciding whether a threat is close. A distant bar blocked recovery while the explorer still walked at 9% HP. Verify healing on the injured slot across switches and count handoffs separately. [Replaying the same 560 cases](unified-survival-engine.md#offline-p0-replay) cut new falls from three to zero, with handoffs up from 58 to 136.
+
+## Trigger Rally on Warm Up
+
+- Changing when a car gets knocked off course tests recovery on that road.
+  The neural player, its teacher and a simple steering rule all finished
+  10/10. Compare on entire unseen stages before claiming the player learned
+  to drive new roads.
+- Keep one complete trajectory with the frozen result. The factory can
+  make a labelled replay without reusing the spent comparison schedules.

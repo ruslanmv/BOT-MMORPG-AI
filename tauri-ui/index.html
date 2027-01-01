@@ -13,6 +13,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <link rel="icon" type="image/png" href="./images/logo-a.png">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <!-- Phase 22: defeat WebView2 / browser-cache. Without these, Tauri 1.x
@@ -120,37 +121,10 @@
       transform: rotate(18deg);
     }
 
-    .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 40px; padding-left: 10px; }
-    .brand-icon {
-      width: 36px; height: 36px;
-      background: linear-gradient(135deg, var(--primary), var(--secondary));
-      border-radius: 8px;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 20px;
-      box-shadow: 0 0 15px rgba(187, 134, 252, 0.4);
-      position: relative;
-      overflow: hidden;
-    }
-    .brand-icon::after{
-      content:"";
-      position:absolute;
-      inset:-60%;
-      background: linear-gradient(120deg, transparent 35%, rgba(255,255,255,0.25), transparent 65%);
-      transform: translateX(-40%) rotate(10deg);
-      animation: shimmer 5.5s ease-in-out infinite;
-      opacity: .7;
-    }
-    @keyframes shimmer {
-      0%, 35% { transform: translateX(-65%) rotate(10deg); opacity:.2; }
-      55% { opacity: .7; }
-      100% { transform: translateX(65%) rotate(10deg); opacity:.2; }
-    }
-
-    .brand-text {
-      font-weight: 700; font-size: 18px; letter-spacing: 0.5px;
-      background: linear-gradient(90deg, #fff, #ccc);
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-    }
+    .brand { display:flex; align-items:center; gap:9px; margin-bottom:40px; isolation:isolate; }
+    .brand-icon { width:42px; height:42px; flex:none; }
+    .brand-text { color:#f6f9ff; font-weight:800; font-size:16px; white-space:nowrap; }
+    .brand-text b { color:#27dfed; font-weight:inherit; }
 
     .nav-menu { display: flex; flex-direction: column; gap: 8px; flex: 1; }
     .nav-btn {
@@ -1665,6 +1639,16 @@
     .mh-active-meta { color: var(--text-dim); font-size: 13px; }
     .mh-active-actions { margin-top: 14px; display: flex; gap: 8px; }
 
+    #mh-factory[hidden], #tab-models.mh-store-on #mh-factory { display: none; }
+    #mh-factory { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; cursor: default;
+      border: 1px solid #28605d; background: linear-gradient(110deg, #163334, var(--bg-panel)); }
+    #mh-factory > div { flex: 1 1 228px; }
+    #mh-factory h3 { margin: 8px 0 4px; font-size: 21px; }
+    #mh-factory .mh-active-eyebrow { color: #76eedb; }
+    #mh-factory-choice { margin-bottom: 10px; }
+    #mh-factory-frame { width: min(100%, 560px); max-height: 340px; object-fit: contain; border-radius: 12px; }
+    #mh-factory-status { min-height: 20px; }
+
     /* Models gallery */
     .mh-models-card { cursor: default; margin-top: 14px; }
     .mh-models-head {
@@ -2049,8 +2033,8 @@
 <body>
   <aside class="sidebar">
     <div class="brand">
-      <div class="brand-icon">🤖</div>
-      <div class="brand-text">BOT-MMORPG-AI</div>
+      <img class="brand-icon" src="./images/logo-a.png" width="42" height="42" alt="">
+      <div class="brand-text">BOT-MMORPG-<b>AI</b></div>
     </div>
 
     <!-- IMPORTANT: data-tab attributes required by UI smoke tests + main.js routing -->
@@ -2908,6 +2892,20 @@
         <button type="button" class="mh-subtab active" role="tab" data-sub="mine" aria-selected="true" aria-controls="tab-models">My models</button>
         <button type="button" class="mh-subtab" role="tab" data-sub="store" aria-selected="false" tabindex="-1" aria-controls="mh-store-view">Download models <span class="mh-new">New</span></button>
       </div>
+
+      <section id="mh-factory" class="card" hidden aria-labelledby="mh-factory-title">
+        <div>
+          <select id="mh-factory-choice" class="form-select" aria-label="Practice game" hidden></select>
+          <div class="mh-active-eyebrow">On this PC · Neural player</div>
+          <h3 id="mh-factory-title"></h3>
+          <p class="ms-dim" id="mh-factory-notes"></p>
+          <div class="mh-active-actions">
+            <button type="button" class="ms-btn ms-btn--play" id="mh-factory-toggle" disabled>▶ Play</button>
+          </div>
+          <p class="ms-msg" role="status" id="mh-factory-status"></p>
+        </div>
+        <img id="mh-factory-frame" alt="The AI playing its practice challenge" hidden>
+      </section>
 
       <!-- Just-trained celebration banner. Hidden by default; main.js reveals
            it on the training_finalized event with a CTA pointing at the
@@ -3980,6 +3978,7 @@
   <script src="./js/store.js"></script>
   <script src="./js/store-meta.js"></script>
   <script src="./js/modelstore.js"></script>
+  <script src="./js/factorypreview.js"></script>
   <script src="./js/teachplay.js"></script>
   <script src="./js/missionreader.js"></script>
   <script src="./js/teacher-settings.js"></script>

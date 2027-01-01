@@ -42,6 +42,23 @@ ICON = {
 
 # Explicit decisions. Anything not listed here falls back to `default_rights`.
 OVERRIDES: dict[str, dict] = {
+    # Private factory pilot, outside the fixed 100-game roadmap.
+    "FooBillard++": {
+        "category": "research_only",
+        "software_license": "GPL-2.0-only (main code)",
+        "franchise_ip": "project_or_open",
+        "research_status": "local_only",
+        "model_distribution": "pending_review",
+        "public_screenshots": False,
+        "public_gameplay": "owner_review",
+        "commercial_promotion": False,
+        "youtube_clearance": "owner_review",
+        "reason": "The Debian build omits non-free music. Check the selected build's assets and credits. "
+        "The owner must review the model and each video before release.",
+        "source": "https://metadata.ftp-master.debian.org/changelogs/main/f/foobillardplus/foobillardplus_3.43~svn170+dfsg-7_copyright",
+    },
+    "foobillard": {"same_as": "FooBillard++"},
+    "foobillardplus": {"same_as": "FooBillard++"},
     "Pokemon Showdown (own server)": {
         "category": "research_only",
         "software_license": "MIT (simulator code)",

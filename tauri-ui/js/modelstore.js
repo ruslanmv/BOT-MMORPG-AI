@@ -193,7 +193,7 @@
     const list = visible();
     r.appendChild(h("div", { class: "ms-toolbar" }, chips, st.loaded ? h("span", { class: "ms-dim" }, `${list.length} model${list.length === 1 ? "" : "s"} · tap a card for details`) : null));
     r.appendChild(h("div", { id: "ms-live", class: "ms-msg" + (st.bad ? " bad" : ""), role: "status", "aria-live": "polite" }, st.msg));
-    if (playing() && st.playStatus.live) r.appendChild(liveMap());
+    if (playing() && st.playStatus.live?.map) r.appendChild(liveMap());
     if (st.loading) {
       r.appendChild(h("div", { class: "ms-grid", "aria-busy": "true" }, [0, 1, 2].map(() => h("div", { class: "ms-card ms-skel" }, h("div", { class: "ms-skel-icon" }), h("div", { class: "ms-skel-line" }), h("div", { class: "ms-skel-line short" })))));
     } else if (st.error) {
