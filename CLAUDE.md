@@ -105,6 +105,11 @@ for models of good, modern free games, and only on the owner's word. Models for
 commercial games (GTA, Genshin Impact, …) are never published: players train those
 themselves on their own PC with the same pipeline.
 
+**New games (owner, 2027-01-01):** "In our app only we share premium games only" / "On internet all" / "Keep as it is
+now but for future versions". The games in the app today stay. From now on only good-looking (premium) games are
+added to the app. Simple-looking ones (Crafter, MiniGrid, …) go online only: Hugging Face, videos, website. Do not
+approve those, and leave the tag `bot-mmorpg-ai` off their model card, because the app lists every model with that tag.
+
 **Our aim (owner, 2026-12-26):** "Create your own gaming AI. Teach it. Train it. Challenge it. Share it." A platform a
 15-year-old can use without code, honest enough for researchers: [docs/vision.md](docs/vision.md). Public results page
 (wins and fails, built from evidence): `devtools/benchmarks/build.py` -> `docs/benchmarks/results.json` ->
