@@ -65,20 +65,33 @@ class Try:
 
     def __init__(self, names, rng, places=None):
         self.world, self.names, self.rng, self.places = World(), names, rng, places
+        self.end, self.left = None, 0  # tries left in this level before the next one is loaded
         self.restart()
 
     def restart(self, name=None, seed=None):
-        self.name = name or self.names[self.rng.integers(len(self.names))]
+        fixed = name is not None
+        if fixed or self.left <= 0 or self.end == "broken":
+            self.name, self.left = name or self.names[self.rng.integers(len(self.names))], 0
         spots = (self.places or {}).get(self.name)
         at = spots[self.rng.integers(len(spots))] if spots and self.rng.random() < 0.5 else (0, 0)
         seed = int(self.rng.integers(1 << 30)) if seed is None else seed
         for _ in range(3):
             try:
-                self.f, self.map = self.world.load(self.name, seed, at)
+                if fixed:
+                    self.f, self.map = self.world.load(self.name, seed, at)
+                    break
+                if self.left > 0:
+                    self.world.back()
+                else:  # load once, then go back to this moment for the next tries
+                    self.world.load(self.name, seed)
+                    self.left = 8
+                self.left -= 1
+                self.world.save()
+                self.f, self.map = self.world.again(seed, at)
                 break
             except (RuntimeError, BrokenPipeError):  # the game itself stopped: open it again
                 self.world.close()
-                self.world, at = World(), (0, 0)
+                self.world, at, self.left = World(), (0, 0), 0
         self.before, self.last = self.map, 0
         self.start = self.best = self.f["to_go"]
         self.idle = self.steps = 0
@@ -95,7 +108,7 @@ class Try:
             f, self.map = self.world.act(MOVES[move])
         except (RuntimeError, BrokenPipeError):
             self.world.close()
-            self.world = World()
+            self.world, self.left = World(), 0
             self.end = "broken"
             return 0.0, True
         gain = self.best - f["to_go"]

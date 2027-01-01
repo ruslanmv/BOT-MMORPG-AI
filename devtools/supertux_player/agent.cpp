@@ -16,6 +16,7 @@
 #include "badguy/badguy.hpp"
 #include "control/codecontroller.hpp"
 #include "object/block.hpp"
+#include "object/camera.hpp"
 #include "object/coin.hpp"
 #include "object/music_object.hpp"
 #include "object/player.hpp"
@@ -224,6 +225,16 @@ void run(Savegame& save) {
         int how = 0;
         waitpid(copy, &how, 0);
         if (!WIFEXITED(how) || WEXITSTATUS(how) != 7) _exit(1);
+      }
+    } else if (what == "R") {  // R <random seed> <x> <y>: other luck, another place to start
+      int seed;
+      float x, y;
+      std::cin >> seed >> x >> y;
+      gameRandom.seed(seed);
+      if (x > 0) {
+        game.sector().get_player().set_pos(Vector(x, y));
+        game.sector().get_camera().reset(Vector(x, y));
+        game.play(0, 12);
       }
     } else if (what == "B") _exit(7);
     else return;

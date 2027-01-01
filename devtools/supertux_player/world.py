@@ -45,6 +45,10 @@ class World:
     def act(self, buttons, ticks=TICKS):
         return self._ask(f"A {buttons} {ticks}\n")
 
+    def again(self, seed, at=(0, 0)):
+        """Other luck, and maybe another place to start, without loading the level again."""
+        return self._ask(f"R {seed} {at[0]} {at[1]}\n")
+
     def save(self):
         """Remember this moment. Works several times; back() returns to the newest one."""
         return self._ask("S\n")
@@ -53,6 +57,7 @@ class World:
         return self._ask("B\n")
 
     def close(self):
+        self.proc.stdin.close()  # copies of the game that wait for orders end too
         self.proc.kill()
         self.proc.wait()
         self.home.cleanup()
