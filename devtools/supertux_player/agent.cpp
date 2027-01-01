@@ -28,6 +28,7 @@
 #include "object/powerup.hpp"
 #include "object/tilemap.hpp"
 #include "supertux/constants.hpp"
+#include "sprite/sprite.hpp"
 #include "supertux/game_session.hpp"
 #include "supertux/globals.hpp"
 #include "supertux/player_status.hpp"
@@ -154,6 +155,7 @@ struct Game {
       g_game_time += dt;
       SquirrelVirtualMachine::current()->update(g_game_time);
       session->update(dt, pad);
+      Sprite::update_all();  // drawing would do this, see build.py
       Player& tux = sector().get_player();
       over = tux.is_winning() || tux.is_dying() || tux.is_dead();
     }

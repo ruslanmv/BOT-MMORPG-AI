@@ -9,7 +9,7 @@ For the next session (Claude Code, ChatGPT or a person) that makes a playing AI.
 |---|---|
 | Build the game without a window | `python -m devtools.supertux_player.build` |
 | Collect moments | `python -m devtools.supertux_player.dream watch OUT.npz MINUTES PLAYER.pt [DREAM.pt]` |
-| Learn what happens next | `python -m devtools.supertux_player.dream learn A.npz,B.npz DREAM.pt MINUTES` |
+| Learn what happens next | `python -m devtools.supertux_player.dream learn A.npz,B.npz DREAM.pt STEPS` (36000 is a full training, about 12 minutes) |
 | Play | `python -m devtools.supertux_player.dream test DREAM.pt practice > result.txt` |
 | Find out why it loses | `python -m devtools.supertux_player.checks missed / foes / deaths` |
 | Is the new one better? | `python -m devtools.supertux_player.checks compare NEW.txt OLD.txt` |
@@ -31,7 +31,9 @@ For the next session (Claude Code, ChatGPT or a person) that makes a playing AI.
 - **Copying and practice by reward alone** finished about 1 of the 39 check levels. Planning in a
   learned model finished 6 of 84 practice levels so far; the two numbers are from different levels.
 - **Every kind of enemy needs its own number.** Two kinds that shared one could not be told apart.
-- **A fair comparison:** same data, same training, nothing else running on the computer, all levels, saved in a file.
+- **Is the game without a window the real game?** SuperTux moves its animations only while drawing, so enemies that wait
+  for one stood still. Compare a run with and without the picture before you record anything.
+- **A fair comparison:** same data, same number of training steps, nothing else running on the computer, all levels, saved in a file.
 
 ## When to stop
 

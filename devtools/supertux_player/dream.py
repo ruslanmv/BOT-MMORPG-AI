@@ -260,13 +260,13 @@ def watch(job):
     return [np.stack([r[k] for r in rows]) for k in range(3)] + [np.stack([r[k] for r in walks]) for k in range(4)]
 
 
-def learn(file, out, minutes):
+def learn(file, out, total):
+    """total: how many steps. Steps, not minutes, so that two versions learn equally much on a busy computer."""
     # "-FILE": an older recording, used for Tux only (its enemies were numbered differently)
     files = [(f[0] == "-", np.load(f.lstrip("-"))) for f in file.split(",")]
     d = {k: np.concatenate([f[k] for old, f in files if not (old and k in ("area", "see", "kind", "go"))]) for k in files[0][1].files}
     both = Both()
-    follow(both.foes, *(torch.from_numpy(d[k]) for k in ("area", "see", "kind", "go")), minutes / 4)
-    minutes *= 3 / 4
+    follow(both.foes, *(torch.from_numpy(d[k]) for k in ("area", "see", "kind", "go")), total)
     cells, nums, step = (torch.from_numpy(d[k]) for k in ("cells", "nums", "step"))
     torch.manual_seed(SEED)
     torch.set_num_threads(4)
@@ -274,11 +274,11 @@ def learn(file, out, minutes):
     held = n // 20  # the newest moments are never learned from
     net = both.tux
     opt = torch.optim.AdamW(net.parameters(), 2e-3, weight_decay=1e-4)
-    begin, k, total = time.time(), 0, 60 * minutes
+    begin = time.time()
     lost, care = step[:, 5], torch.tensor([1.0, CARE, 1.0])
     print(n, "moments, lost in", f"{lost.mean():.4f}", flush=True)
-    while (now := time.time() - begin) < total:
-        opt.param_groups[0]["lr"] = 2e-3 * (1 - now / total) + 2e-5
+    for k in range(1, total + 1):
+        opt.param_groups[0]["lr"] = 2e-3 * (1 - k / total) + 2e-5
         p = torch.randint(n - held, (2048,))
         y = net(cells[p], nums[p])
         t = step[p]
@@ -288,21 +288,22 @@ def learn(file, out, minutes):
         loss.backward()
         nn.utils.clip_grad_norm_(net.parameters(), 1.0)
         opt.step()
-        k += 1
         if k % 2000 == 0:
-            report(net, cells[-held:], nums[-held:], step[-held:], f"{now / 60:.1f} min, {k} steps:")
+            report(net, cells[-held:], nums[-held:], step[-held:], f"{(time.time() - begin) / 60:.1f} min, {k} steps:")
+        if k % (total // 4) == 0 and k < total:  # for a curve: how good after how much learning
+            torch.save(both.state_dict(), f"{out}.{k}")
     torch.save(both.state_dict(), out)
     report(net, cells[-held:], nums[-held:], step[-held:], "end:")
 
 
-def follow(net, area, see, kind, go, minutes):
+def follow(net, area, see, kind, go, total):
     """The enemies' half: where they walk, fly and jump."""
     torch.manual_seed(SEED + 1)
     torch.set_num_threads(4)
-    n, begin, total = len(see), time.time(), 60 * minutes
+    n = len(see)
     held, opt = n // 20, torch.optim.AdamW(net.parameters(), 2e-3, weight_decay=1e-4)
-    while (now := time.time() - begin) < total:
-        opt.param_groups[0]["lr"] = 2e-3 * (1 - now / total) + 2e-5
+    for k in range(total):
+        opt.param_groups[0]["lr"] = 2e-3 * (1 - k / total) + 2e-5
         p = torch.randint(n - held, (2048,))
         loss = nn.functional.smooth_l1_loss(net(area[p], see[p], kind[p]), go[p], beta=0.02)
         opt.zero_grad()
@@ -513,7 +514,7 @@ def one_game(job):
 if __name__ == "__main__":
     what = sys.argv[1]
     if what == "learn":
-        learn(sys.argv[2], sys.argv[3], float(sys.argv[4]))
+        learn(sys.argv[2], sys.argv[3], int(sys.argv[4]))
         raise SystemExit
     with ProcessPoolExecutor(4) as pool:
         if what == "watch":

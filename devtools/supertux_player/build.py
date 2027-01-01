@@ -38,6 +38,37 @@ def fetch():
     pack.unlink()
 
 
+def patch(name, *changes):
+    """Change a file of the game's source, always starting from the original."""
+    file = SOURCE / name
+    keep = file.with_name(file.name + ".original")
+    if not keep.exists():
+        shutil.copy(file, keep)
+    text = keep.read_text()
+    for old, new in changes:
+        if text.count(old) != 1:
+            raise SystemExit(f"{name} is not the expected version")
+        text = text.replace(old, new)
+    if text != file.read_text():
+        file.write_text(text)
+
+
+def moving_pictures():
+    """Without a window nothing is drawn, and the game moves its animations on only while drawing.
+
+    Enemies that wait for the end of an animation would then wait for ever: another game than people play.
+    So every animation that exists is moved on once per tick (found by the AI Video Studio session).
+    """
+    patch("src/sprite/sprite.hpp", ("  ~Sprite();\n", "  ~Sprite();\n  static void update_all();\n"))
+    patch(
+        "src/sprite/sprite.cpp",
+        ('#include "video/surface.hpp"\n', '#include "video/surface.hpp"\n#include <unordered_set>\n\nstatic std::unordered_set<Sprite*> s_all;\n\nvoid\nSprite::update_all()\n{\n  for (Sprite* one : s_all) one->update();\n}\n'),
+        ('  m_action(m_data.get_action("normal"))\n{\n', '  m_action(m_data.get_action("normal"))\n{\n  s_all.insert(this);\n'),
+        ("  m_action(other.m_action)\n{\n", "  m_action(other.m_action)\n{\n  s_all.insert(this);\n"),
+        ("Sprite::~Sprite()\n{\n", "Sprite::~Sprite()\n{\n  s_all.erase(this);\n"),
+    )
+
+
 def build():
     if os.environ.get("BOTMMO_DEV") != "1":
         raise SystemExit("set BOTMMO_DEV=1: this is a developer tool")
@@ -58,6 +89,7 @@ def build():
     text = text.replace(last, '  if (getenv("TUX_AGENT")) return agent::run(*m_savegame);\n\n' + last)
     text = text.replace("void\n" + first, f'#include "{HERE.resolve()}/agent.cpp"\n\nvoid\n' + first)
     main.write_text(text)
+    moving_pictures()
     made = SOURCE / "build"
     made.mkdir(exist_ok=True)
     flags = ["-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_CXX_FLAGS=-w -include memory", "-DENABLE_OPENGL=OFF"]
