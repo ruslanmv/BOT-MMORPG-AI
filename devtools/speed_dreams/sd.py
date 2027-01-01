@@ -86,6 +86,8 @@ class Bench:
     def run(self, track, cat, drivers, laps, env=None, timeout=90) -> str:
         if not self.user.exists():  # a first start would put the game's own race file over ours
             shutil.copytree(ROOT / "home/.speed-dreams-2", self.user)
+            v = self.user / "version.xml"  # it names every file with its full path
+            v.write_text(v.read_text().replace(str(ROOT / "home"), str(self.home)))
         self._race(track, cat, drivers, laps)
         shutil.rmtree(self.user / "results", ignore_errors=True)
         p = subprocess.run([str(GAME / "games/speed-dreams-2"), "-s", "quickrace", "-x"], env={**self.env, **(env or {})}, capture_output=True, text=True, errors="replace", timeout=timeout)
@@ -102,6 +104,10 @@ class Bench:
         if not files:
             return {**r, "why": "no result", "log": log[-300:]}
         text = re.sub(r"<!DOCTYPE.*?(\]>|>)", "", files[-1].read_text(encoding="latin1"), count=1, flags=re.S)
+        about = (SHARE / "tracks" / cat / track / f"{track}.xml").read_text(encoding="latin1")
+        name = (re.search(r'name="name"\s+val="([^"]*)"', about) or re.search(r'<params name="([^"]*)"', about))[1]
+        if f'val="{driver}"' not in text or f'<section name="{name}">' not in text:
+            raise RuntimeError("the game drove another race than the one we asked for")
         rank = next(x for x in ET.fromstring(text).iter("section") if x.get("name") == "Rank")
         n = {a.get("name"): a.get("val") for a in rank[0].iter() if a.tag in ("attnum", "attstr")}
         done = int(float(n["laps"])) >= laps
