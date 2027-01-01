@@ -179,6 +179,22 @@ def test_recovery_protects_the_specific_wounded_helper_across_a_switch():
     assert s.team.heal_target == 2
 
 
+@pytest.mark.parametrize("hardest,wanted", [(0.0, 1), (0.35, 3)])
+def test_a_heal_under_way_brings_its_recipient_back_in_combat(hardest, wanted):
+    """Barbara's skill heals whoever is in front. A recipient one hit from falling stays away."""
+    s = sup.Supervisor()
+    s.step(look(0.0, 0.9, active=4))
+    s.team.use("e", 0.0, target=1)
+    gone = look(0.4, 0.9, active=4)
+    gone.screen.skill = False
+    s.team.see(0.4, gone.screen, 0.9)
+    assert s.team.healing and s.team.heal_target == 1
+    s.hardest = hardest
+    assert s._who(1.5) == wanted
+    s.team.active, s.hp = 1, 0.37  # once in front she is not sent away again
+    assert s._who(3.0) == wanted
+
+
 def test_summary_distinguishes_unseen_hp_from_full_health():
     e = engine.Engine(None, None, None)
     assert e.says()["health_samples"] == 0

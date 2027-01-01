@@ -93,7 +93,9 @@ class RiskMap(Blocked):
             q = x + dx, y + dy
             # A missed step into previously walked ground can be a bad
             # approach. Retain the directional failure without erasing the trail.
-            if q not in self.walked:
+            # A diagonal bump may come from either corner cell, so it only
+            # proves that this direction fails, not that the target is a wall.
+            if q not in self.walked and not (dx and dy):
                 self.contacts.add(q)
                 self.prob[q] = (1.0, 0.0)
 

@@ -54,6 +54,11 @@ planner. In the simulator a fall ends the attempt immediately. The turn
 rate is 450 degrees/s with an extra half second stationary before turning
 by an edge. These are assumptions. Timeouts and holds count as misses.
 
+**After the comparison (2027-01-01):** a bump on a diagonal step no longer
+marks the target cell as a wall, because either corner cell can cause it.
+The direction is still remembered. The frozen numbers and the hash above
+belong to the version before this fix. The comparison was not run again.
+
 Run `python devtools/outdoor_map/checks/rock_risk_compare.py --comparison --workers 4`.
 Omit `--comparison` for development only.
 

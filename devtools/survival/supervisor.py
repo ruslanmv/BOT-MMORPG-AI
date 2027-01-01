@@ -406,6 +406,13 @@ class Supervisor:
 
     def _who(self, t) -> Optional[int]:
         """The one who fights: Keqing, unless she is not well enough or her hits do nothing."""
+        # A heal that is under way reaches whoever is in front: the injured one it was cast for stays or comes there,
+        # unless one more hit like the hardest so far could make her fall.
+        hurt = self.team.heal_target if self.team.healing else None
+        if hurt is not None and self.team.usable(hurt, t, FLEE_BELOW):
+            hp = self.hp if hurt == self.team.active else self.team.health.get(hurt)
+            if hp is not None and hp >= max(FLEE_BELOW, 1.2 * self.hardest):
+                return hurt
         if self.instead is not None and t < self.instead_until and self.team.usable(self.instead, t, FLEE_BELOW):  # fmt: skip
             return self.instead
         # who could fall from one more hit like the hardest so far does not stay in front while a healthier one can fight

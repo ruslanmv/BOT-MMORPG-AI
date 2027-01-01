@@ -87,6 +87,27 @@ def start_inputs(a, out: Path):
     return subprocess.Popen(cmd)
 
 
+def finish(proc, seconds: float) -> bool:
+    """Wait for ffmpeg and close the video. True when it ended well or was stopped by us."""
+    stopped = False
+    try:
+        proc.wait(timeout=seconds + 60)
+    except (KeyboardInterrupt, subprocess.TimeoutExpired):
+        stopped = True
+    finally:
+        if proc.poll() is None:
+            proc.communicate(b"q", timeout=30)
+    return stopped or proc.returncode == 0
+
+
+def usable(out: Path, ended_well: bool) -> bool:
+    """A file alone is no recording: ffmpeg can fail and leave an empty or broken one."""
+    good = ended_well and out.exists() and out.stat().st_size > 0
+    if not good:
+        print(f"ERROR: no usable recording in {out.name}", file=sys.stderr)
+    return good
+
+
 def record_window(a, out: Path) -> int:
     import re
 
@@ -100,15 +121,9 @@ def record_window(a, out: Path) -> int:
         window_cmd(match, bool(a.exe), out, a.fps, a.size, int(a.seconds), a.quality),
         stdin=subprocess.PIPE,
     )
-    try:
-        proc.wait(timeout=a.seconds + 60)
-    except (KeyboardInterrupt, subprocess.TimeoutExpired):
-        pass
-    finally:
-        if proc.poll() is None:
-            proc.communicate(b"q", timeout=30)
+    good = usable(out, finish(proc, a.seconds))
     meta = {"schema": "pc-game-capture.v1", "method": "windows-graphics-capture (window pixels only)",
-            "window": a.exe or a.title, "size": a.size, "fps": a.fps, "seconds": a.seconds, "video": out.name,
+            "window": a.exe or a.title, "size": a.size, "fps": a.fps, "seconds": a.seconds, "video": out.name, "usable": good,
             "video_sha256": hashlib.sha256(out.read_bytes()).hexdigest() if out.exists() else None,
             "note": "the game window's own pixels; no desktop, no cursor, no overlay, no input sent to the game",
             "video_t_start": t_video}  # fmt: skip
@@ -125,7 +140,7 @@ def record_window(a, out: Path) -> int:
             print("WARNING: " + meta["inputs_error"], file=sys.stderr)
     out.with_suffix(".json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
     print(json.dumps(meta))
-    return 0 if out.exists() else 1
+    return 0 if good else 1
 
 
 def main(argv=None) -> int:
@@ -184,13 +199,7 @@ def main(argv=None) -> int:
     proc = subprocess.Popen(
         zw.desktop_cmd(rect, out, a.fps, a.size, int(a.seconds)), stdin=subprocess.PIPE
     )
-    try:
-        proc.wait(timeout=a.seconds + 60)
-    except (KeyboardInterrupt, subprocess.TimeoutExpired):
-        pass
-    finally:
-        if proc.poll() is None:
-            proc.communicate(b"q", timeout=30)
+    good = usable(out, finish(proc, a.seconds))
     meta = {
         "schema": "pc-game-capture.v1",
         "window_title": a.title,
@@ -199,6 +208,7 @@ def main(argv=None) -> int:
         "fps": a.fps,
         "seconds": a.seconds,
         "video": out.name,
+        "usable": good,
         "video_sha256": hashlib.sha256(out.read_bytes()).hexdigest()
         if out.exists()
         else None,
@@ -206,7 +216,7 @@ def main(argv=None) -> int:
     }
     out.with_suffix(".json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
     print(json.dumps(meta))
-    return 0
+    return 0 if good else 1
 
 
 if __name__ == "__main__":

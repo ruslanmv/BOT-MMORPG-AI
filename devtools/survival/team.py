@@ -159,6 +159,7 @@ class Team:
     """What is known about the four over time. A change counts only when a later picture shows it."""
 
     SWITCH_S, USE_S, HEAL_S = 0.8, 1.6, 4.0  # so long a change may take to show
+    BURST_S = 4.0  # a burst hides the team list for 2 to 3 seconds
     REST_S = 1.1  # the game allows one change a second
     AGAIN_S = 8.0  # after two failures in a row: something else first
     FALL_S = 0.5  # a grey face must stay so long: one odd picture is no fall
@@ -174,6 +175,7 @@ class Team:
         self.until: Dict[Tuple[int, str], float] = {}  # not ready before, or not to be tried before
         self.blocked: Dict[int, float] = {}  # slot -> no switch to it before
         self.switching = self.using = self.healing = None
+        self._hidden = False  # the team list went away since the last cast
         self.fails: Dict[object, int] = {}
         self.grey: Dict[int, float] = {}  # slot -> since when the face is grey
         self.shield_until = self.changed = -math.inf
@@ -246,7 +248,11 @@ class Team:
         if self.using:
             slot, key, at, was, recipient = self.using
             sign = self.screen.skill if key == "e" else self.screen.burst
-            if t - at > self.USE_S or self.screen.active not in (slot, None):
+            self._hidden |= self.screen.active is None
+            most = self.BURST_S if key == "q" and self._hidden else self.USE_S
+            # back after the animation with the burst still ready: it never went off
+            unused = t - at > self.USE_S and self.screen.active == slot and sign is not False
+            if t - at > most or unused or self.screen.active not in (slot, None):
                 self.using = None
                 if self._failed("use_failed", (slot, key), t):
                     self.until[slot, key], self.fails[slot, key] = t + self.AGAIN_S, 0
@@ -310,6 +316,7 @@ class Team:
                 recipient = _Recipient(target, self._fresh.get(target))
         was = bool(self.screen.skill if key == "e" else self.screen.burst)
         self.using = (self.active, key, t, was, recipient)
+        self._hidden = False
 
     def usable(self, slot, t, least=None) -> bool:
         """May this one be sent out? Only with a health that was read, never fallen or badly hurt."""

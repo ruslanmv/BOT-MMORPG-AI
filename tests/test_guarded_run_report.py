@@ -160,6 +160,7 @@ def pc(tmp_path, monkeypatch):
     monkeypatch.setattr(restore, "time", guard.time)
     monkeypatch.chdir(tmp_path)
     server = Mock()
+    server._running_exploration.return_value = None
     loader = Mock()
     loader.util.module_from_spec.return_value = server
     monkeypatch.setattr(guard, "importlib", loader)
@@ -216,6 +217,17 @@ def test_trial_checks_each_reading(pc, value):
     assert not restore.verified_team(pc.screen, value, 0.98)
     pc.screen.members[4].health = value
     assert not restore.verified_team(pc.screen, 0.98, 0.98)
+
+
+@pytest.mark.parametrize("option", ["--restore", "--known-start", "--leave-exhausted"])
+def test_nothing_is_pressed_while_another_run_controls_the_game(pc, capsys, option):
+    pc.server._running_exploration.return_value = "explore-1"
+    assert guard.main(pc.args + [option]) == 1
+    assert "still running: explore-1" in capsys.readouterr().out
+    pc.host.send.assert_not_called()
+    pc.process.run.assert_not_called()
+    pc.teleport.go.assert_not_called()
+    pc.server.t_game_explore.assert_not_called()
 
 
 def test_mixed_checkout_is_refused_before_any_input(pc, tmp_path):
