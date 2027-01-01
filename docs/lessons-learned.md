@@ -544,3 +544,16 @@ Check health before deciding whether a threat is close. A distant bar blocked re
 
 - A player can work inside a repository because it imports files missing from the ZIP. Run a downloaded copy in a fresh environment. The [Crafter release](playable-model-factory.md) completed two demo worlds in 15 and 33 actions.
 - Pin the whole revision. Identical weights can have different action rules or test reports. Match both videos to the exact player and give the Short its own captions.
+
+## MissionWorld action heads (2026-12-31)
+
+- [Sharing passed the speed and ranking checks but failed in play](mission-experts.md).
+  The three players completed 84, 99 and 71 of 180 missions, below archived
+  v2 at 105. Computing all three answers used 36.4% of the time of three
+  separate networks. One mission was slightly slower than v2.
+- Check **when the lesson should end**. Of 5,400 initial travel frames,
+  3,929 came after the last flag. The [follow-up](mission-active-results.md)
+  kept winning steps and padded short clips. Removing 11,828 post-goal
+  labels improved travel by 22, 6 and 2 wins on the same recordings.
+  Farming fell by 4, 14 and 27 wins. Check each skill and seed separately.
+  The stronger total against v2 did not satisfy the per-mission rule.
