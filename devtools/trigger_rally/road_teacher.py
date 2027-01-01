@@ -12,10 +12,10 @@ START = (7.0, 0.7, 1.2, 0.12, 11.0, 4.5, 45.0, 0.0, 0.4, 0.3, 14.0)
 
 def speeds(road, grip, brake, top, air=14.0):
     """Fastest safe speed at each route point (2 m apart), braking in time for bends."""
-    v = np.minimum(top, np.sqrt(grip / np.maximum(np.abs(road.bend), 1e-4)))
+    v = np.minimum(top, np.sqrt(max(grip, 0.5) / np.maximum(np.abs(road.bend), 1e-4)))
     v = np.minimum(v, np.sqrt(max(air, 1.0) / np.maximum(road.crest, 1e-4)))
     for i in range(len(v) - 2, -1, -1):
-        v[i] = min(v[i], math.sqrt(v[i + 1] ** 2 + 4.0 * brake))
+        v[i] = min(v[i], math.sqrt(v[i + 1] ** 2 + 4.0 * max(brake, 0.5)))
     return v
 
 
