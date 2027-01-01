@@ -1059,6 +1059,17 @@
           "poster": "images/catalog/luanti-wood.jpg",
           "src": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/autoteach-luanti-wood/tutorial-16x9.mp4",
           "abs": true
+        },
+        {
+          "kind": "watch",
+          "label": "▶ Watch it play",
+          "sub": "An AI Starts With Empty Hands",
+          "src": "tutorials/autoteach-luanti-wood-gameplay/tutorial-16x9.mp4",
+          "sha256": "145f7084fe42c3b79332c4178325c5a65d338542db7cf5bc9a7b2aa8b88f8122",
+          "duration": "1:07",
+          "captions": "tutorials/autoteach-luanti-wood-gameplay/captions-en.vtt",
+          "poster": "images/catalog/luanti-wood.jpg",
+          "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our AI plays by itself: its seeing is learned, its plan is a hand-written rule. The scenes are re-runs of the same AI in worlds of the final test (18 of 20 passed, 15 needed)."
         }
       ],
       "screenshots": [],
@@ -1749,6 +1760,17 @@
           "poster": "images/catalog/bar-tank-commander.jpg",
           "src": "https://huggingface.co/ruslanmv/autoteach-bar-tank-commander/resolve/main/evidence.mp4",
           "abs": true
+        },
+        {
+          "kind": "watch",
+          "label": "▶ Watch it play",
+          "sub": "One Robot War in One Minute",
+          "src": "tutorials/bot-beyond-all-reason-gameplay/tutorial-16x9.mp4",
+          "sha256": "0a51d835098684965feb00c5aa8de910b4a89288ce938e40b57c2a956f6e9fe4",
+          "duration": "1:22",
+          "captions": "tutorials/bot-beyond-all-reason-gameplay/captions-en.vtt",
+          "poster": "images/catalog/bar-tank-commander.jpg",
+          "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our own bot plays by itself; it is not a neural network: we wrote the rules, and practice wars found the numbers in them. The wars shown are replays from the final test (13 of 20 won, 12 needed), on one map."
         }
       ],
       "tutorial": {
@@ -1888,6 +1910,17 @@
           "poster": "images/catalog/luanti-shooter.jpg",
           "src": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/autoteach-luanti-shooter/tutorial-16x9.mp4",
           "abs": true
+        },
+        {
+          "kind": "watch",
+          "label": "▶ Watch it play",
+          "sub": "Don't Shoot Your Friends",
+          "src": "tutorials/autoteach-luanti-shooter-gameplay/tutorial-16x9.mp4",
+          "sha256": "33f73839c9da0a02d42427085ec5f6712f3cff0ddb9bf844826d3f4d64b79e80",
+          "duration": "0:59",
+          "captions": "tutorials/autoteach-luanti-shooter-gameplay/captions-en.vtt",
+          "poster": "images/catalog/luanti-shooter.jpg",
+          "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our AI plays by itself: its seeing is learned, its plan is a hand-written rule. The final test was not passed (11 of 20 games, 14 needed). The clips are new games filmed after the test; the fight is on a practice map. No model is published."
         }
       ],
       "screenshots": [],
@@ -2019,6 +2052,17 @@
           "poster": "images/catalog/luanti-maze.jpg",
           "src": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/autoteach-luanti-maze/tutorial-16x9.mp4",
           "abs": true
+        },
+        {
+          "kind": "watch",
+          "label": "▶ Watch it play",
+          "sub": "This AI Draws Its Own Map",
+          "src": "tutorials/autoteach-luanti-maze-gameplay/tutorial-16x9.mp4",
+          "sha256": "9cd2a0a9c9593c96daf81884e73e3396c4a529057fa0424f764e5f89dedb13ae",
+          "duration": "1:09",
+          "captions": "tutorials/autoteach-luanti-maze-gameplay/captions-en.vtt",
+          "poster": "images/catalog/luanti-maze.jpg",
+          "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our AI plays by itself from the game picture and presses real keys. The run shown is practice; the final test was passed (19 of 20 new mazes, 15 needed), in flat mazes in Luanti only. No model is published."
         }
       ],
       "screenshots": [],
@@ -2151,6 +2195,17 @@
           "poster": "images/catalog/torcs-driver.jpg",
           "src": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/autoteach-torcs/tutorial-16x9.mp4",
           "abs": true
+        },
+        {
+          "kind": "watch",
+          "label": "▶ Watch it play",
+          "sub": "Ride Along With an AI Racing Driver",
+          "src": "tutorials/autoteach-torcs-gameplay/tutorial-16x9.mp4",
+          "sha256": "244ac5404f1497ddbe2a4298711dbd2a922ee9ef56202f634bf633c7acdfa751",
+          "duration": "1:14",
+          "captions": "tutorials/autoteach-torcs-gameplay/captions-en.vtt",
+          "poster": "images/catalog/torcs-driver.jpg",
+          "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our AI drives by itself: a small neural network chooses speed and line, fixed code steers. It gets its speed and the shape of the road, not the picture. The final test was not passed (26 of 27 races faster than before practice, 27 needed). The films are the test drives, driven again. No model is published."
         }
       ],
       "screenshots": [],
@@ -5905,6 +5960,17 @@
           "poster": "images/catalog/naev-bot.jpg",
           "src": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/bot-naev/tutorial-16x9.mp4",
           "abs": true
+        },
+        {
+          "kind": "watch",
+          "label": "▶ Watch it play",
+          "sub": "Three Space Duels, One AI Pilot",
+          "src": "tutorials/bot-naev-gameplay/tutorial-16x9.mp4",
+          "sha256": "30dba26bc21ac1db292689811415206a19e62f7f01473ed5644ed482ca305449",
+          "duration": "1:05",
+          "captions": "tutorials/bot-naev-gameplay/captions-en.vtt",
+          "poster": "images/catalog/naev-bot.jpg",
+          "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our own bot flies by itself: a simple flying rule that we wrote, plus a tiny neural network with 99 numbers. It reads the game's numbers, not the picture. The duels were flown again for the film and are shown at half speed; the results come from the final test (40 of 40 won, one ship, one weapon, one enemy)."
         }
       ],
       "screenshots": [],
@@ -6034,6 +6100,17 @@
           "poster": "images/catalog/zero-k-bot.jpg",
           "src": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/bot-zero-k/tutorial-16x9.mp4",
           "abs": true
+        },
+        {
+          "kind": "watch",
+          "label": "▶ Watch it play",
+          "sub": "Hold the Base for Thirty Minutes",
+          "src": "tutorials/bot-zero-k-gameplay/tutorial-16x9.mp4",
+          "sha256": "2921f1ef20ddaa8c00c66cee8e87bda964096c437253372a9d37190cff33b7b6",
+          "duration": "1:10",
+          "captions": "tutorials/bot-zero-k-gameplay/captions-en.vtt",
+          "poster": "images/catalog/zero-k-bot.jpg",
+          "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our own bot plays by itself; it is not a neural network: we wrote the rules, and practice games found the numbers in them. The games shown are replays from the final test (6 of 10 games survived for 30 minutes, 6 needed), on one map, before the alien queen arrives."
         }
       ],
       "screenshots": [],

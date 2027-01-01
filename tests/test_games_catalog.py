@@ -480,3 +480,58 @@ def test_new_tutorials_can_be_linked_without_touching_other_games():
     for wrong in (["none"], ["unknown"]):
         with pytest.raises(SystemExit):
             link(wrong)
+
+
+def test_a_narrated_gameplay_video_joins_the_tutorial_on_the_same_card():
+    from devtools.games import sync_catalog as sc
+
+    f = "tutorials/bot-a-gameplay/"
+    tj = {
+        "schema": "library-tutorial.v1",
+        "videos": [
+            {
+                "path": f + "tutorial-16x9.mp4",
+                "sha256": "b" * 64,
+                "title": "Ride along",
+                "approval": {"decision": "owner_approved_editorial"},
+            }
+        ],
+        "captions": {"path": f + "captions-en.srt"},
+        "thumbnail": f + "thumbnail.jpg",
+        "disclosure": "AI voice; our bot plays",
+    }
+    before = {
+        "games": [
+            {"id": "a", "cover": "c.jpg", "tutorial": {"video": "t"}, "media": []}
+        ]
+    }
+    for _ in range(2):  # a second run does not add it twice
+        before = sc.link_gameplay(
+            before,
+            {"a": "bot-a-gameplay"},
+            lambda u: tj,
+            lambda u: True,
+            lambda u: 74.0,
+        )
+    (g,) = before["games"]
+    (m,) = g["media"]
+    assert g["tutorial"] == {"video": "t"} and m["kind"] == "watch"
+    assert m["poster"] == "c.jpg" and m["disclosure"] == "AI voice; our bot plays"
+    assert "watch" not in sc.AUTO_KINDS  # a later full run keeps it
+
+
+def test_every_narrated_gameplay_video_is_approved_material_with_its_disclosure():
+    games = json.loads(
+        (ROOT / "docs" / "games" / "catalog.json").read_text(encoding="utf-8")
+    )["games"]
+    watch = [(g, m) for g in games for m in g["media"] if m["kind"] == "watch"]
+    assert len(watch) >= 7
+    for g, m in watch:
+        assert g["tutorial"] and m["src"] != g["tutorial"]["video"]
+        assert "AI-generated voice" in m["disclosure"] and m["captions"]
+
+
+def test_switching_videos_clears_the_old_subtitle_first():
+    js = (ROOT / "docs" / "games" / "store.js").read_text(encoding="utf-8")
+    off, gone = js.index('old.track.mode = "disabled"'), js.index("old.remove()")
+    assert off < gone  # removed while showing, its last line stays on the picture

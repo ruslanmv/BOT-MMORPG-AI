@@ -42,6 +42,7 @@
     // Some experiments publish one narrated clip as both evidence and tutorial.
     if (g.tutorial) gallery.main = gallery.main.filter(m =>
       m.kind !== "gameplay" || m.src !== url(g.tutorial.video));
+    if (g.tutorial) gallery.extra = gallery.extra.filter(m => m.src !== url(g.tutorial.video));
     return gallery;
   }
   var LONG = 60;  // facts longer than this move to "AI performance & testing"
@@ -91,7 +92,11 @@
     // Chromium can retain the old cues when only a track's src changes.
     // Use a fresh track per clip and remove it entirely for silent gameplay.
     function captions(src) {
-      video.querySelector("track")?.remove();
+      const old = video.querySelector("track");
+      if (old) {
+        old.track.mode = "disabled";  // else its last line stays on the picture
+        old.remove();
+      }
       if (!src) return;
       var track = el("track", {kind: "captions", srclang: "en", label: "English", src: src});
       video.appendChild(track);
@@ -198,7 +203,9 @@
       gal.extra.length ? el("p", {"class": "fine", text: "More videos: test clips and captures from the honest tests."}) : null,
       gal.extra.length ? clips : null,
       el("div", {"class": "tags"}, g.tags.map(function (x) { return el("span", {text: x}); })),
-      fine
+      fine,
+      // who plays in each narrated video: a watching model, a program with rules or an AI
+      ...Array.from(new Set([t && t.disclosure].concat(gal.main.map(m => m.disclosure)).filter(Boolean)), text => el("p", {"class": "fine", text: text}))
     ]);
     var sys = fold(screen, "System requirements", [req]);
 
