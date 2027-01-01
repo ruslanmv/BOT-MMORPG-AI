@@ -101,6 +101,11 @@ def _read(archive, name):
             for c in race.findall("checkpoint")
             if not c.get("notes")
         ],
+        # checkpoints with driving notes do not count, but they show the intended road
+        guide=[
+            [*_pair(c.get("coords"), scale), not c.get("notes")]
+            for c in race.findall("checkpoint")
+        ],
         target_s=float(race.get("targettime")),
         blur=blur or None,
     ), raw
@@ -177,15 +182,38 @@ def _edge_distance(road):
     return depth
 
 
+def heights(key, info):
+    """Ground height in metres, smoothed with the same filter the game uses."""
+    n = info["pixels"]
+    raw = np.fromfile(ROADS / key / "h.raw", np.uint8).reshape(n, n).astype(float)
+    rows = (ROADS / key / "blur.txt").read_text().splitlines()
+    blur = [[float(v) for v in row.split()] for row in rows] or [
+        [0.03, 0.12, 0.03],
+        [0.12, 0.40, 0.12],
+        [0.03, 0.12, 0.03],
+    ]
+    out = np.zeros_like(raw)
+    for y, row in enumerate(blur):
+        for x, share in enumerate(row):
+            shift = ((len(blur) - 1) // 2 - y, (len(row) - 1) // 2 - x)
+            out += share * np.roll(raw, shift, (0, 1))
+    return out * info["vt"]
+
+
 def plan(key, info):
-    """Route over the road through every checkpoint. Off the road costs six times more."""
+    """Route over the road through every checkpoint. Off-road and steep ground cost more."""
     store = ROADS / key / "route.json"
     if store.exists():
         return json.loads(store.read_text())
     n, hz = info["pixels"], info["hz"]
     road = np.fromfile(ROADS / key / "r.raw", np.uint8).reshape(n, n) == 255
     depth = _edge_distance(road)
-    cost = np.choose(depth, [6.0, 1.6, 1.15, 1.0]).tolist()
+    high = heights(key, info)
+    steep = np.hypot(
+        np.roll(high, -1, 1) - np.roll(high, 1, 1), np.roll(high, -1, 0) - np.roll(high, 1, 0)
+    ) / (2 * hz)
+    cost = np.choose(depth, [6.0, 1.6, 1.15, 1.0]) + 8.0 * np.clip(steep - 0.2, 0, 2)
+    cost = cost.tolist()
 
     def snap(p):
         """The nearest road cell within reach of the checkpoint, else the spot itself."""
@@ -203,7 +231,7 @@ def plan(key, info):
         return cx + best[1], cy + best[2]
 
     nodes = [(round(info["start"][0] / hz), round(info["start"][1] / hz))]
-    nodes += [snap(g) for g in info["goals"]]
+    nodes += [snap(g) for g in info["guide"]]
     cells = [nodes[0]]
     for a, b in zip(nodes, nodes[1:]):
         parent, costs, heap = {a: None}, {a: 0.0}, [(0.0, 0.0, a)]
@@ -235,7 +263,17 @@ def plan(key, info):
     at = np.arange(0, s[-1], 2.0)
     route = np.c_[np.interp(at, s, path[:, 0]), np.interp(at, s, path[:, 1])]
     ij = np.floor(route / hz + 0.5).astype(int) % n
+    f = route / hz - np.floor(route / hz)
+    lo = np.floor(route / hz).astype(int)
+    z = sum(
+        high[(lo[:, 1] + b) % n, (lo[:, 0] + a) % n]
+        * np.abs(1 - a - f[:, 0])
+        * np.abs(1 - b - f[:, 1])
+        for a in (0, 1)
+        for b in (0, 1)
+    )
     out = dict(
+        z=z.round(2).tolist(),
         route=route.round(2).tolist(),
         length_m=round(float(s[-1]), 1),
         off_share=round(1 - float(road[ij[:, 1], ij[:, 0]].mean()), 3),

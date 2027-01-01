@@ -27,6 +27,24 @@ class Road:
         u, v = b - a, c - b
         turn = np.arctan2(u[:, 0] * v[:, 1] - u[:, 1] * v[:, 0], (u * v).sum(1))
         self.bend = np.pad(turn / (2.0 * k), (k, k))
+        # slope, and how sharply the road falls away (a crest lifts the car off the ground)
+        z = np.convolve(np.pad(made["z"], 2, "edge"), np.ones(5) / 5, "valid")
+        self.slope = np.gradient(z, 2.0)
+        self.crest = np.maximum(0.0, -np.gradient(self.slope, 2.0))
+
+
+def back_out(road, index, s, action, state):
+    """Stuck for 1.5 s: reverse for 1.6 s, wheels turned the other way. Same for every driver."""
+    if state["back"] > 0:
+        state["back"] -= 1
+        return state["turn"], -1.0, 0.0
+    slow = math.hypot(s[5], s[6]) < 1.2
+    state["slow"] = state["slow"] + 1 if slow else 0
+    if state["slow"] > 1.5 * HZ:
+        aim = road.route[min(index + 6, len(road.route) - 1)]
+        side = s[3] * (aim[1] - s[1]) - s[4] * (aim[0] - s[0])
+        state.update(slow=-HZ, back=int(1.6 * HZ), turn=-0.8 if side > 0 else 0.8)
+    return action
 
 
 def drive(road, policy, *, car="fox_wrc", slack=1.0, frames=None):
@@ -38,6 +56,7 @@ def drive(road, policy, *, car="fox_wrc", slack=1.0, frames=None):
     stop = int(info["target_s"] * slack * HZ)
     index = got = off = moved = 0
     broke = False
+    helper = dict(slow=-2 * HZ, back=0, turn=0.0)
     peak = 0.0
     with subprocess.Popen(
         [str(ROOT / "drive-road"), *map(str, args)],
@@ -66,7 +85,7 @@ def drive(road, policy, *, car="fox_wrc", slack=1.0, frames=None):
             action = (0, 0, 0)
             done = s[9] or got == len(goals) or i >= stop or i - moved > 20 * HZ
             if not done:
-                action = policy(road, index, s)
+                action = back_out(road, index, s, policy(road, index, s), helper)
             if frames is not None:
                 frames.append([*s, *action, index, got])
             if done:

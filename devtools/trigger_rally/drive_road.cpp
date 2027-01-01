@@ -92,7 +92,7 @@ int main(int argc, char **argv) {
                   << terrain.getRmapOnRoad(pos) << " " << car->reset_time << std::endl;
         float turn, gas, brake;
         if (!(std::cin >> turn >> gas >> brake)) break;
-        if (!(std::abs(turn) <= 1 && gas >= 0 && gas <= 1 && brake >= 0 && brake <= 1))
+        if (!(std::abs(turn) <= 1 && gas >= -1 && gas <= 1 && brake >= 0 && brake <= 1))
             return 4;
         car->ctrl.turn.z = turn;
         car->ctrl.throttle = gas;

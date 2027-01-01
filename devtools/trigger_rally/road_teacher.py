@@ -4,27 +4,28 @@ import math
 
 import numpy as np
 
-NAMES = "base per gain damp grip brake top slide pedal ease".split()
+NAMES = "base per gain damp grip brake top slide pedal ease air".split()
 # look-ahead base and per m/s, steering gain, yaw damping, grip, braking, top speed,
-# steering into a slide, hardest brake pedal, less gas while sliding
-START = (7.0, 0.7, 1.2, 0.12, 11.0, 4.5, 45.0, 0.0, 0.4, 0.3)
+# steering into a slide, hardest brake pedal, less gas while sliding, jump limit
+START = (7.0, 0.7, 1.2, 0.12, 11.0, 4.5, 45.0, 0.0, 0.4, 0.3, 14.0)
 
 
-def speeds(road, grip, brake, top):
+def speeds(road, grip, brake, top, air=14.0):
     """Fastest safe speed at each route point (2 m apart), braking in time for bends."""
     v = np.minimum(top, np.sqrt(grip / np.maximum(np.abs(road.bend), 1e-4)))
+    v = np.minimum(v, np.sqrt(max(air, 1.0) / np.maximum(road.crest, 1e-4)))
     for i in range(len(v) - 2, -1, -1):
         v[i] = min(v[i], math.sqrt(v[i + 1] ** 2 + 4.0 * brake))
     return v
 
 
 def teacher(params=START):
-    base, per, gain, damp, grip, brake, top, slide, pedal, ease = params
+    base, per, gain, damp, grip, brake, top, slide, pedal, ease, air = params
     cache = {}
 
     def policy(road, i, s):
         if road.key not in cache:
-            cache[road.key] = speeds(road, grip, brake, top)
+            cache[road.key] = speeds(road, grip, brake, top, air)
         want = cache[road.key]
         v = math.hypot(s[5], s[6])
         n = len(road.route)
