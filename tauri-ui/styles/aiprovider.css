@@ -1,0 +1,38 @@
+/* Settings -> AI Provider */
+.ap-intro { color: var(--text-dim); font-size: 14px; margin: -6px 0 14px; }
+.ap-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.ap-card { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 16px 10px; cursor: pointer; text-align: center;
+  color: var(--text-main); font: inherit; background: rgba(255,255,255,.03); border: 2px solid rgba(255,255,255,.08); border-radius: 14px; }
+.ap-card:hover { border-color: rgba(255,255,255,.2); }
+.ap-card.on { border-color: var(--accent, #bb86fc); background: rgba(187,134,252,.12); }
+.ap-card:focus-visible, .ap-seg button:focus-visible { outline: 2px solid #2fe0e0; outline-offset: 2px; }
+.ap-icon { font-size: 26px; line-height: 1.2; }
+.ap-card strong { font-size: 15px; }
+.ap-card small { color: var(--text-dim); font-size: 12px; }
+.ap-box { display: flex; flex-direction: column; gap: 16px; margin-top: 14px; padding: 18px; border: 1px solid rgba(255,255,255,.08); border-radius: 14px; background: rgba(255,255,255,.02); }
+.ap-seg { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: rgba(0,0,0,.35); }
+.ap-seg button { flex: 1; padding: 10px; border: 0; border-radius: 9px; cursor: pointer; font: inherit; font-weight: 700; font-size: 14px; color: var(--text-dim); background: none; }
+.ap-seg button.on { color: var(--text-main); background: rgba(187,134,252,.28); }
+.ap-text { margin: 0; color: var(--text-dim); font-size: 14px; line-height: 1.5; }
+.ap-steps { display: flex; flex-direction: column; gap: 12px; }
+.ap-step { display: flex; align-items: center; gap: 12px; font-size: 14px; }
+.ap-step > b { flex: 0 0 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; font-size: 13px; background: rgba(187,134,252,.28); }
+.ap-step > span, .ap-step > input { flex: 1; min-width: 0; }
+.ap-step .btn, .ap-row .btn { white-space: nowrap; }
+#settings-pair-code { text-align: center; font-size: 18px; letter-spacing: .25em; text-transform: uppercase; }
+#settings-pair-code::placeholder { opacity: .4; }
+.ap-paired { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid rgba(34,197,94,.4); border-radius: 12px; background: rgba(34,197,94,.09); }
+.ap-paired strong { display: block; color: #4ade80; font-size: 14px; }
+.ap-paired small { color: var(--text-dim); font-size: 12px; }
+.ap-row { display: flex; gap: 8px; }
+.ap-row select { flex: 1; min-width: 0; }
+.ap-wide { width: 100%; justify-content: center; }
+.ap-msg { margin: 8px 0 0; color: var(--text-dim); font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+.ap-msg:empty { display: none; }
+.ap-msg.ok { color: #4ade80; } .ap-msg.bad, #settings-footer-hint.bad { color: #ffb38a !important; }
+.ap-more summary { cursor: pointer; color: var(--text-dim); font-size: 13px; }
+.ap-more .form-label { margin-top: 12px; }
+.tt-box .ap-more { margin-top: 14px; }
+.tt-box > :first-child { margin-top: 0; }
+.tt-pair { flex-wrap: nowrap; }
+.tt-pair input { flex: 1; text-align: center; letter-spacing: .2em; text-transform: uppercase; }

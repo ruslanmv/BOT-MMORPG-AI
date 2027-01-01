@@ -389,36 +389,6 @@
       min-height: 300px;
     }
 
-    /* Chat */
-    .chat-container {
-      display: flex; flex-direction: column; height: 100%;
-      background: var(--bg-card); border-radius: 12px; border: 1px solid var(--border); overflow: hidden;
-      box-shadow: var(--shadow-soft);
-    }
-    .chat-messages {
-      flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 15px;
-    }
-    .chat-bubble {
-      max-width: 80%; padding: 12px 16px; border-radius: 12px; font-size: 14px; line-height: 1.5; user-select: text;
-      animation: bubbleIn .22s ease;
-    }
-    @keyframes bubbleIn { from { transform: translateY(6px); opacity: .0; } to { transform: translateY(0); opacity: 1; } }
-    .bubble-ai {
-      align-self: flex-start; background: rgba(187, 134, 252, 0.1); border: 1px solid var(--primary);
-      color: #fff; border-bottom-left-radius: 2px;
-    }
-    .bubble-user {
-      align-self: flex-end; background: var(--secondary); color: #000; font-weight: 600; border-bottom-right-radius: 2px;
-    }
-    .chat-input-area {
-      padding: 20px; background: var(--bg-panel); border-top: 1px solid var(--border); display: flex; gap: 10px;
-    }
-    .chat-input {
-      flex: 1; background: var(--bg-dark); border: 1px solid var(--border); border-radius: 10px;
-      padding: 12px; color: white; font-family: 'Inter', sans-serif;
-    }
-    .chat-input:focus { outline: none; border-color: var(--secondary); box-shadow: 0 0 16px rgba(3,218,198,0.15); }
-
     /* Buttons */
     .btn {
       background: var(--primary); color: #000; border: none; padding: 12px 24px;
@@ -3094,17 +3064,66 @@
 
     <!-- STRATEGIST -->
     <div id="tab-strategist" class="tab-content">
-      <div class="chat-container">
-        <div class="chat-messages" id="chat-history">
-          <div class="chat-bubble bubble-ai">
-            Hello! I am your AI Strategist UI placeholder. Hook me to a Rust command if you want real chat responses.
-          </div>
+      <!-- Chat with our robot (js/robotchat.js, styles/robotchat.css). One robot: big on the start page, small while chatting. -->
+      <div class="rc" id="robot-chat" data-stage="start">
+        <div class="rc-top">
+          <span class="rc-game" id="rc-game" hidden></span>
+          <button type="button" class="rc-new" id="rc-new" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z" /></svg>New chat</button>
         </div>
-        <div class="chat-input-area">
-          <input type="text" id="chat-input" class="chat-input" placeholder="Ask about farming routes..." onkeypress="handleChatEnter(event)">
-          <button class="btn" id="btnSendChat" type="button">Send</button>
-          <div class="spinner" id="chat-spinner" style="display:none;"></div>
+        <div class="rc-hero">
+          <button type="button" class="rc-bot" id="rc-bot" data-mood="calm" data-doing="" aria-label="Say hi to the robot">
+          <svg viewBox="-60 -40 1432 1290" aria-hidden="true">
+            <defs>
+    <linearGradient id="a-shell" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfe5f2"/><stop offset=".12" stop-color="#eef1f9"/><stop offset=".6" stop-color="#edf1fa"/><stop offset="1" stop-color="#c3cfe6"/></linearGradient>
+    <linearGradient id="a-side" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a9b6d2" stop-opacity=".55"/><stop offset=".1" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset=".88" stop-color="#c5d0e6" stop-opacity=".25"/><stop offset="1" stop-color="#a3b1cf" stop-opacity=".7"/></linearGradient>
+    <linearGradient id="a-base" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a7b2c5"/><stop offset=".13" stop-color="#8f9db4"/><stop offset=".21" stop-color="#c9d2de"/><stop offset=".34" stop-color="#8593aa"/><stop offset=".5" stop-color="#76859d"/><stop offset=".66" stop-color="#8593aa"/><stop offset=".8" stop-color="#c9d2de"/><stop offset=".88" stop-color="#8f9db4"/><stop offset="1" stop-color="#a7b2c5"/></linearGradient>
+    <linearGradient id="a-rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9b6cf"/><stop offset=".3" stop-color="#c3cde2"/><stop offset=".8" stop-color="#e6ebf6"/><stop offset="1" stop-color="#fff"/></linearGradient>
+    <linearGradient id="a-screen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#040e3a"/><stop offset=".5" stop-color="#030a36"/><stop offset="1" stop-color="#02062c"/></linearGradient>
+    <linearGradient id="a-ear" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#02d9dc"/><stop offset=".25" stop-color="#01eff1"/><stop offset=".6" stop-color="#02cdd2"/><stop offset="1" stop-color="#029da5"/></linearGradient>
+    <linearGradient id="a-stem" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#01c3cb"/><stop offset=".3" stop-color="#02f0f4"/><stop offset=".7" stop-color="#02d3da"/><stop offset="1" stop-color="#01a5ae"/></linearGradient>
+    <linearGradient id="a-collar" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#cfd8ea"/><stop offset=".25" stop-color="#fff"/><stop offset=".65" stop-color="#fdfdff"/><stop offset="1" stop-color="#c3cee4"/></linearGradient>
+    <radialGradient id="a-ball" cx=".46" cy=".36" r=".66"><stop offset="0" stop-color="#ffec0d"/><stop offset=".45" stop-color="#ffd205"/><stop offset=".8" stop-color="#fdb401"/><stop offset="1" stop-color="#dd9400"/></radialGradient>
+    <linearGradient id="a-shine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity=".25"/></linearGradient>
+  </defs>
+            <ellipse class="rc-shadow" cx="656" cy="1212" rx="330" ry="24"/>
+            <g class="rc-head">
+              <g class="rc-antenna"><path fill="url(#a-stem)" d="M616 225H690V322Q690 329 653 329T616 322Z"/><g class="rc-ball"><circle cx="653" cy="158" r="83" fill="url(#a-ball)"/>
+  <path fill="url(#a-shine)" d="M597 142C594 112 622 95 646 95C662 97 652 112 640 120C622 132 616 148 606 151C600 152 598 148 597 142Z"/></g></g>
+              <path fill="url(#a-base)" d="M220 1020C262 1075 320 1115 400 1127Q650 1146 903 1127C982 1115 1040 1075 1082 1020Z"/>
+              <path id="a-head" fill="url(#a-shell)" d="M528 358C420 367 346 392 297 426C232 470 190 530 166 600C150 660 146 720 146 775C147 880 172 965 224 1024Q400 1090 650 1094Q900 1090 1078 1024C1130 965 1154 880 1155 775C1155 720 1151 660 1136 600C1112 530 1070 470 1006 426C958 392 884 367 776 358Z"/>
+  <use href="#a-head" style="fill:url(#a-side)"/>
+  <path fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="4" d="M226 1027Q400 1091 650 1095Q900 1091 1076 1027"/>
+              <path fill="url(#a-collar)" d="M528 358C550 330 566 314 606 313H700C738 314 756 330 776 358Q720 368 652 368T528 358Z"/>
+              <path fill="#fff" fill-opacity=".92" d="M284 467C290 440 350 408 406 396C440 390 466 394 458 406C446 426 392 446 352 464C318 480 286 486 284 467Z"/>
+  <g id="a-seam" fill="none" stroke-linejoin="round" stroke-linecap="round"><path stroke="#a9b6d0" stroke-width="13" d="M244 479L282 517L236 572" stroke-opacity=".8"/><path stroke="#f8faff" stroke-width="5" d="M254 472L290 515L246 566"/></g>
+  <use href="#a-seam" transform="matrix(-1 0 0 1 1304 0)"/>
+  <path fill="url(#a-rim)" d="M648 476C480 476 374 488 314 540C240 604 219 690 219 768C219 860 236 930 290 982C350 1030 450 1042 648 1042S946 1030 1006 982C1060 930 1078 860 1078 768C1078 690 1056 604 982 540C922 488 816 476 648 476Z"/>
+  <path fill="url(#a-screen)" d="M648 498C494 498 394 508 332 552C262 606 239 690 239 768C239 850 252 914 302 964C354 1010 460 1021 648 1021S942 1010 994 964C1044 914 1057 850 1057 768C1057 690 1034 606 964 552C902 508 802 498 648 498Z"/>
+              <g class="rc-eyes">
+                <g class="rc-open"><path class="rc-eye" d="M456 623C506 623 535 668 535 734C535 800 502 845 456 845S377 800 377 734C377 668 406 623 456 623Z"/><path class="rc-eye" d="M840 623C890 623 919 668 919 734C919 800 886 845 840 845S761 800 761 734C761 668 790 623 840 623Z"/></g>
+                <path class="rc-joy" d="M382 776Q456 650 530 776M766 776Q840 650 914 776"/>
+                <path class="rc-nap" d="M382 752Q456 800 530 752M766 752Q840 800 914 752"/>
+                <path class="rc-brow" d="M372 640L520 590M924 640L776 590"/>
+              </g>
+              <path class="rc-smile" d="M547 884Q592 923 649 923T751 884"/>
+              <path class="rc-flat" d="M572 914Q649 884 726 914"/>
+              <ellipse class="rc-talk" cx="649" cy="902" rx="66" ry="40"/>
+              <g id="a-side-ear"><path fill="url(#a-ear)" d="M160 627C174 626 182 640 182 662V884C182 908 174 920 158 917C104 908 70 850 70 776C70 694 110 636 160 627Z"/><path fill="url(#a-shine)" fill-opacity=".8" d="M91 722C90 690 114 664 136 662C154 664 146 682 134 692C114 708 110 728 101 729C94 730 92 728 91 722Z"/></g>
+  <use href="#a-side-ear" transform="matrix(-1 0 0 1 1299 0)"/>
+            </g>
+          </svg>
+          </button>
+          <p class="rc-state" id="rc-state" role="status"></p>
+          <h2 class="rc-hello">What are we building today?</h2>
+          <p class="rc-sub" id="rc-sub">Ask me about your game, or how to teach your own AI.</p>
         </div>
+        <div class="rc-log" id="chat-history" aria-live="polite"></div>
+        <div class="rc-chips" id="rc-chips"></div>
+        <div class="rc-write">
+          <textarea id="chat-input" rows="1" maxlength="4000" placeholder="Message your robot" aria-label="Message your robot"></textarea>
+          <button class="rc-send" id="btnSendChat" type="button" aria-label="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 7-7 7 7" /><path d="M12 19V5" /></svg></button>
+        </div>
+        <p class="rc-note">The robot can be wrong, and it can't see your game.</p>
       </div>
     </div>
   </main>
@@ -3184,55 +3203,15 @@
 
             <!-- AI PROVIDER ========================================== -->
             <section class="settings-section" data-settings-pane="ai-provider">
-              <h3>LLM Provider</h3>
-              <div style="margin-bottom: 18px;">
-                <label class="form-label">Provider</label>
-                <select class="form-select" id="settings-provider">
-                  <option value="ollabridge">OllaBridge Local · free, private (suggested)</option>
-                  <option value="ollabridge_cloud">OllaBridge Cloud · your OllaBridge account</option>
-                  <option value="gemini">Google Gemini</option>
-                  <option value="openai">OpenAI</option>
-                </select>
-                <p id="settings-provider-hint" style="font-size: 11px; color: var(--text-dim); margin-top: 8px;"></p>
-              </div>
-
-              <div style="margin-bottom: 18px; display: none;" id="settings-pair-row">
-                <label class="form-label" for="settings-pair-code">Pairing code</label>
-                <div style="display: flex; gap: 8px;">
-                  <input type="text" class="form-input" id="settings-pair-code" maxlength="9" placeholder="ABCD-1234"
-                         autocomplete="off" style="flex: 1; text-transform: uppercase;">
-                  <button type="button" class="btn btn-secondary" id="btn-settings-pair">Pair</button>
-                </div>
-                <p id="settings-pair-status" style="font-size: 11px; color: var(--text-dim); margin-top: 8px;">
-                  On app.ollabridge.com choose "Pair a device", copy the code, paste it here and press Pair.
-                </p>
-              </div>
-
-              <div style="margin-bottom: 18px; display: none;" id="settings-ob-model-row">
-                <label class="form-label" for="settings-ob-model">Model</label>
-                <div style="display: flex; gap: 8px;">
-                  <select class="form-select" id="settings-ob-model" style="flex: 1;">
-                    <option value="">Automatic (the first model OllaBridge lists)</option>
-                  </select>
-                  <button type="button" class="btn btn-secondary" id="btn-settings-ob-models" title="Fetch the models again">↻</button>
-                </div>
-                <p id="settings-ob-model-status" style="font-size: 11px; color: var(--text-dim); margin-top: 8px;"></p>
-              </div>
-
-              <div style="margin-bottom: 8px;" id="settings-api-key-row">
-                <label class="form-label">API Key</label>
-                <input type="password" class="form-input" id="settings-api-key"
-                       placeholder="Paste your API Key here...">
-                <p style="font-size: 11px; color: var(--text-dim); margin-top: 8px;">
-                  Stored locally in <code>.env</code> (dev: repo root, prod: app config dir).
-                </p>
-              </div>
+              <h3>AI Provider</h3>
+              <p class="ap-intro">Which AI should your robot use to answer you?</p>
+              <div id="ap-root"></div>
             </section>
 
             <!-- AI TEACHER (Premium AutoTeach only) ===================== -->
             <section class="settings-section tt-pane" data-settings-pane="ai-teacher" aria-labelledby="tt-title">
               <h3 id="tt-title">AI Teacher</h3>
-              <p class="tt-intro">Choose how AutoTeach learns from images. Only used by Premium · AutoTeach.</p>
+              <p class="tt-intro">Who helps your AI understand the pictures of your game?</p>
               <div id="tt-root"></div>
             </section>
 
@@ -3554,6 +3533,7 @@
     // Minimal modal controls
     function openSettings() {
       document.getElementById('settings-modal-overlay').classList.add('open');
+      if (window.loadSettingsIntoModal) window.loadSettingsIntoModal();
     }
     function closeSettings() {
       document.getElementById('settings-modal-overlay').classList.remove('open');
@@ -3923,10 +3903,6 @@
     // Save Configuration is handled once, in main.js (window.saveSettings).
 
     // Legacy handlers referenced by HTML (main.js will usually provide these too)
-    function handleChatEnter(e) {
-      if (e.key === 'Enter') document.getElementById('btnSendChat')?.click();
-    }
-
     // Navigation fallback (main.js should override with richer routing)
     window.showTab = window.showTab || function(tabId) {
       const titles = {
@@ -3985,6 +3961,8 @@
        own examples use. -->
   <script src="./js/wizard.js"></script>
   <link rel="stylesheet" href="./styles/premium.css">
+  <link rel="stylesheet" href="./styles/robotchat.css">
+  <link rel="stylesheet" href="./styles/aiprovider.css">
   <script src="./js/premium.js"></script>
   <script src="./js/capture-settings.js"></script>
   <script src="./js/recordings-settings.js"></script>
@@ -3997,6 +3975,8 @@
   <script src="./js/teachplay.js"></script>
   <script src="./js/missionreader.js"></script>
   <script src="./js/teacher-settings.js"></script>
+  <script src="./js/aiprovider.js"></script>
+  <script src="./js/robotchat.js"></script>
   <!-- IMPORTANT: load main.js LAST. -->
   <script src="./main.js"></script>
 
