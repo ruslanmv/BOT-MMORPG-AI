@@ -23,6 +23,7 @@ class Session:
         self.seed = seed
         self.actions = []
         self.closed = False
+        self.look = None  # called with the tick before a step
         self.state = dict(
             track="ring" if seed == 17 else "infinity",
             route=((0, 0), (100, 0), (100, 200), (0, 200)),
@@ -41,6 +42,8 @@ class Session:
 
     def step(self, steer, gas, brake):
         assert not self.closed
+        if self.look:
+            self.look(self.state["tick"])
         self.actions.append((steer, gas, brake))
         tick = self.state["tick"] + 2
         done = tick >= 54 and self.seed != 18
@@ -102,9 +105,29 @@ def practice(tmp_path, monkeypatch):
     return SimpleNamespace(folder=folder, sessions=sessions)
 
 
-def test_private_authenticated_play_lap_then_stop(tmp_path, practice):
+def test_private_authenticated_play_lap_then_stop(tmp_path, practice, monkeypatch):
+    """The lap waits at two places until the app has shown it, so a slow computer sees it move too."""
     pytest.importorskip("fastapi")
     pytest.importorskip("httpx")
+    shown = {20: threading.Event(), 40: threading.Event()}
+    live = dust_racing.DustAdapter.live
+
+    def watched(adapter):
+        view = live(adapter)
+        if view.get("tick") in shown:
+            shown[view["tick"]].set()
+        return view
+
+    monkeypatch.setattr(dust_racing.DustAdapter, "live", watched)
+    launch = dust_driver.Session
+
+    def patient(seed, **kwargs):
+        session = launch(seed, **kwargs)
+        if seed == 17:
+            session.look = lambda tick: tick in shown and shown[tick].wait(60)
+        return session
+
+    monkeypatch.setattr(dust_driver, "Session", patient)
     result = verify_play(tmp_path)
     assert result["verdict"] == "PASS", result
     assert result["practice"]["seconds"] == 0.9 and result["live_motion"]
