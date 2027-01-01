@@ -83,7 +83,11 @@ class Dream(nn.Module):
         touch = contact(nums)
         if "touch" in OFF:
             touch = torch.zeros_like(touch)  # the network keeps its size, so the comparison is fair
-        return self.net(torch.cat([bits_of(cells), nums, touch], 1))
+        out = self.net(torch.cat([bits_of(cells), nums, touch], 1))
+        if "inertia" in OFF:
+            return out
+        go = nums[:, :2] * torch.tensor([0.625, 1.172]), nums[:, :2], torch.zeros(len(nums), 3)
+        return out + torch.cat(go, 1)
 
 
 class Foes(nn.Module):
@@ -91,13 +95,16 @@ class Foes(nn.Module):
 
     def __init__(self):
         super().__init__()
-        self.kind = nn.Embedding(64, 8)
+        self.kind = nn.Embedding(256, 8)
         self.net = nn.Sequential(
             nn.Linear(len(BITS) * AREA.shape[1] + 8 + 11, 128), nn.ReLU(), nn.Linear(128, 128), nn.ReLU(), nn.Linear(128, 4)
         )
 
     def forward(self, cells, nums, kind):
-        return self.net(torch.cat([bits_of(cells), nums, self.kind(kind)], 1))
+        out = self.net(torch.cat([bits_of(cells), nums, self.kind(kind)], 1))
+        if "inertia" in OFF:
+            return out
+        return out + torch.cat([nums[:, :2] / 4, nums[:, :2]], 1)  # it goes on as it moves; only changes are learned
 
 
 class Both(nn.Module):
@@ -254,8 +261,9 @@ def watch(job):
 
 
 def learn(file, out, minutes):
-    files = [np.load(f) for f in file.split(",")]
-    d = {k: np.concatenate([f[k] for f in files]) for k in files[0].files}
+    # "-FILE": an older recording, used for Tux only (its enemies were numbered differently)
+    files = [(f[0] == "-", np.load(f.lstrip("-"))) for f in file.split(",")]
+    d = {k: np.concatenate([f[k] for old, f in files if not (old and k in ("area", "see", "kind", "go"))]) for k in files[0][1].files}
     both = Both()
     follow(both.foes, *(torch.from_numpy(d[k]) for k in ("area", "see", "kind", "go")), minutes / 4)
     minutes *= 3 / 4

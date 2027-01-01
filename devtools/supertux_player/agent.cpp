@@ -217,10 +217,10 @@ struct Game {
         }
         float dx = (box.get_left() + box.get_right()) / 2 - mx, dy = (box.get_top() + box.get_bottom()) / 2 - my;
         unsigned kind = 7;
-        for (char letter : bad->get_class()) kind = (kind * 31 + letter) % 65521;
+        for (char letter : bad->get_class()) kind = (kind * 1349 + letter) % 65521;  // 1349: no two enemies share a number
         const int number = names.insert({bad, (int)names.size()}).first->second;
         foes.push_back({dx * dx + dy * dy, dx / 32, dy / 32, go.x, go.y, (float)spiky(bad), box.get_width() / 32,
-                        box.get_height() / 32, (float)(kind % 64), (float)number});
+                        box.get_height() / 32, (float)(kind % 256), (float)number});
       } else if (dynamic_cast<Coin*>(thing) || dynamic_cast<PowerUp*>(thing)) mark(map, box, x0, y0, GOOD);
       else if (dynamic_cast<Block*>(thing)) mark(map, box, x0, y0, BOX);
       else if (dynamic_cast<SequenceTrigger*>(thing) || dynamic_cast<Door*>(thing)) mark(map, box, x0, y0, GOAL);
