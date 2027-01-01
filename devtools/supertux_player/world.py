@@ -1,7 +1,6 @@
 """One running SuperTux without a window. The AI sees blocks and enemies around Tux."""
 
 import os
-import struct
 import subprocess
 import tempfile
 
@@ -13,15 +12,16 @@ from .levels import path
 ROWS, COLS, TICKS = 18, 24, 4  # 16 choices each second
 LEFT, RIGHT, JUMP, RUN, DOWN, UP = 1, 2, 4, 8, 16, 32
 MOVES = (0, RIGHT, RIGHT | RUN, RIGHT | JUMP, RIGHT | RUN | JUMP, JUMP, LEFT, LEFT | JUMP, DOWN)
-SIZE = 64 + ROWS * COLS
+FOES = 4
+SIZE = 4 * (12 + 5 * FOES) + 3 * ROWS * COLS
 FACTS = (
-    "state x y vx vy ground big swim fx fy goal to_go foe_x foe_y foe_vx foe_vy".split()
+    "state x y vx vy ground big swim fx fy goal to_go".split()
 )  # state: 1 finished, -1 lost
 
 
 class World:
     def __init__(self):
-        self.home = tempfile.TemporaryDirectory(prefix="tux-")
+        self.home = tempfile.TemporaryDirectory(prefix="tux-", ignore_cleanup_errors=True)
         env = dict(os.environ, TUX_AGENT="1", SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy")
         env["TUX_LEVELS"] = str(ROOT / "made")
         args = [PROGRAM, "--datadir", DATA, "--userdir", self.home.name, "--renderer", "null"]
@@ -36,8 +36,9 @@ class World:
         data = self.proc.stdout.read(SIZE)
         if len(data) != SIZE:
             raise RuntimeError("SuperTux stopped")
-        facts = dict(zip(FACTS, struct.unpack("16f", data[:64])))
-        return facts, np.frombuffer(data, np.uint8, offset=64).reshape(ROWS, COLS)
+        row = np.frombuffer(data, np.float32, count=12 + 5 * FOES)
+        facts = dict(zip(FACTS, row[:12].tolist()), foes=row[12:])
+        return facts, np.frombuffer(data, np.uint8, offset=row.nbytes).reshape(3, ROWS, COLS)
 
     def load(self, name, seed=0, at=(0, 0)):
         return self._ask(f"L {seed} {at[0]} {at[1]} {path(name)}\n")

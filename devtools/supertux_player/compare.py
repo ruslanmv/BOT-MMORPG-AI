@@ -26,7 +26,7 @@ def simple(job):
         elif kind == "only run right":
             move = 2
         else:  # a simple rule: jump at walls, holes, spikes and enemies right ahead
-            m = t.map
+            m = t.map[0]
             ahead = m[6:10, 8:11] & (1 | 4 | 16)
             hole = not (m[10:, 8:10] & 3).any()
             move = 4 if ahead.any() or hole or (not t.f["ground"] and t.f["vy"] < 0) else 2

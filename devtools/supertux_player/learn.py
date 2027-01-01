@@ -19,18 +19,19 @@ from torch import nn
 
 from .build import ROOT
 from .levels import levels
-from .world import COLS, MOVES, ROWS, World
+from .world import COLS, FOES, MOVES, ROWS, World
 
 PATIENCE = 16 * 10  # choices without new ground before a try ends
 BITS = (1, 2, 4, 8, 16, 32, 64, 128)
-NUMBERS = 13 + len(MOVES)
+PLAIN = 9 + 5 * FOES
+NUMBERS = PLAIN + len(MOVES)
 
 
 class Player(nn.Module):
     def __init__(self):
         super().__init__()
         self.eyes = nn.Sequential(
-            nn.Conv2d(9, 24, 3, padding=1), nn.ReLU(), nn.Conv2d(24, 32, 3, stride=2, padding=1),
+            nn.Conv2d(10, 32, 3, padding=1), nn.ReLU(), nn.Conv2d(32, 32, 3, stride=2, padding=1),
             nn.ReLU(), nn.Conv2d(32, 32, 3, stride=2, padding=1), nn.ReLU(), nn.Flatten(),
         )  # fmt: skip
         self.mind = nn.Sequential(nn.Linear(32 * 5 * 6 + NUMBERS, 256), nn.ReLU())
@@ -42,7 +43,8 @@ class Player(nn.Module):
 
     def hidden(self, seen, numbers):
         bits = torch.tensor(BITS, dtype=torch.uint8)[None, :, None, None]
-        planes = torch.cat([(seen[:, :1] & bits) > 0, (seen[:, 1:] & 16) > 0], 1).float()
+        speed = seen[:, 1:].to(torch.int8).float() / 32
+        planes = torch.cat([((seen[:, :1] & bits) > 0).float(), speed], 1)
         return self.mind(torch.cat([self.eyes(planes), numbers], 1))
 
     def forward(self, seen, numbers):
@@ -51,12 +53,14 @@ class Player(nn.Module):
 
 
 def numbers(f, last):
-    foe = f["foe_x"], f["foe_y"], f["foe_vx"], f["foe_vy"]
-    x = [f["vx"] / 320, f["vy"] / 600, f["ground"], f["big"], f["swim"], f["fx"], f["fy"]]
-    x += [foe[0] / 10, foe[1] / 10, foe[2] / 3, foe[3] / 3, float(f["x"] > f["goal"]), 1.0]
     row = np.zeros(NUMBERS, np.float32)
-    row[:13] = np.clip(x, -4, 4)
-    row[13 + last] = 1
+    row[:9] = (
+        f["vx"] / 320, f["vy"] / 600, f["ground"], f["big"], f["swim"], f["fx"], f["fy"],
+        float(f["x"] > f["goal"]), 1.0,
+    )  # fmt: skip
+    row[9:PLAIN] = f["foes"] * np.tile([0.1, 0.1, 0.3, 0.3, 1.0], FOES)
+    np.clip(row, -4, 4, out=row)
+    row[PLAIN + last] = 1
     return row
 
 
@@ -92,17 +96,17 @@ class Try:
             except (RuntimeError, BrokenPipeError):  # the game itself stopped: open it again
                 self.world.close()
                 self.world, at, self.left = World(), (0, 0), 0
-        self.before, self.last = self.map, 0
+        self.last = 0
         self.start = self.best = self.f["to_go"]
         self.idle = self.steps = 0
         self.spots, self.end = [], None
 
     def see(self):
-        return np.stack([self.map, self.before]), numbers(self.f, self.last)
+        return self.map, numbers(self.f, self.last)
 
     def act(self, move):
         """Returns points and whether the try is over."""
-        self.before, self.last = self.map, move
+        self.last = move
         self.steps += 1
         try:
             f, self.map = self.world.act(MOVES[move])
@@ -150,7 +154,7 @@ def play(job):
     for t in _tries:
         t.places = places
     shape = (steps, count)
-    maps = np.zeros((*shape, 2, ROWS, COLS), np.uint8)
+    maps = np.zeros((*shape, 3, ROWS, COLS), np.uint8)
     nums = np.zeros((*shape, NUMBERS), np.float32)
     acts, pays = np.zeros(shape, np.int64), np.zeros(shape, np.float32)
     ends, logs = np.zeros(shape, bool), np.zeros(shape, np.float32)
@@ -227,7 +231,7 @@ def lesson(file):
         m, n = t.see()
         maps.append(m)
         nums.append(n)
-        t.before, t.last = t.map, move
+        t.last = move
         t.f, t.map = t.world.act(MOVES[move])
     t.world.close()
     return np.stack(maps), np.stack(nums), np.array(moves)
@@ -251,7 +255,7 @@ def copy(pool, folder, out, minutes, start=None):
         right = 0
         for p in torch.randperm(len(m)).split(512):
             keep = torch.ones(len(p), NUMBERS)
-            keep[torch.rand(len(p)) < 0.5, 13:] = 0  # not just "the same as before"
+            keep[torch.rand(len(p)) < 0.5, PLAIN:] = 0  # not just "the same as before"
             logits, _ = net(m[p], n[p] * keep)
             loss = nn.functional.cross_entropy(logits, a[p], label_smoothing=0.05)
             opt.zero_grad()
@@ -281,7 +285,7 @@ def stops(file):
     return game["level"], found
 
 
-def train(pool, out, minutes, start=None, folder=None, workers=4, count=12, steps=128):
+def train(pool, out, minutes, start=None, folder=None, workers=4, count=16, steps=128):
     torch.manual_seed(5)
     net = Player()
     if start:
@@ -291,7 +295,7 @@ def train(pool, out, minutes, start=None, folder=None, workers=4, count=12, step
     begin, checked, r, total, best = time.time(), time.time(), 0, 0, -1.0
     # 84 levels are far too few to learn from (arXiv 2611.16175): thousands of made ones help
     made = tuple(f"made/{f.stem}" for f in sorted((ROOT / "made/made").glob("*.stl")))
-    names, places, known, ends = made + levels("practice") * max(1, len(made) // 400), {}, {}, []
+    names, places, known, ends = made + levels("practice") * max(1, len(made) // 1500), {}, {}, []
     print(len(made), "made levels and", len(levels("practice")), "original ones", flush=True)
     if folder:
         from pathlib import Path
@@ -326,7 +330,7 @@ def train(pool, out, minutes, start=None, folder=None, workers=4, count=12, step
                     first.zero_grad()
                     loss.backward()
                     first.step()
-        for _ in range(0 if start and r < 12 else 3):
+        for _ in range(0 if start and r < 12 else 2):
             for p in torch.randperm(len(m)).split(1024):
                 logits, value = net(m[p], n[p])
                 pick = torch.distributions.Categorical(logits=logits)

@@ -5,10 +5,14 @@
 // Commands on stdin (text):   L <random seed> <x> <y> <level file>  load a level
 //                             A <buttons> <ticks>                  hold buttons for some ticks
 //                             S   remember this moment      B   go back to it
-// Answer on stdout: 16 floats, then a picture of what is around Tux (ROWS x COLS bytes).
+// Answer on stdout: FACTS floats, a picture of what is around Tux (ROWS x COLS bytes), and two
+// more pictures with the speed of the enemies, sideways and up or down.
 // Buttons: 1 left, 2 right, 4 jump, 8 action, 16 down, 32 up. One tick is 1/64 second.
+#include <algorithm>
+#include <array>
 #include <iostream>
 #include <queue>
+#include <set>
 #include <sys/wait.h>
 #include <physfs.h>
 #include <unistd.h>
@@ -33,8 +37,19 @@
 
 namespace agent {
 
+const int FOES = 4, FACTS = 12 + 5 * FOES;
 const int COLS = 24, ROWS = 18, LEFT = 7, ABOVE = 9;  // blocks of 32 pixels around Tux
 enum { AIR = 0, SOLID = 1, PLATFORM = 2, HURT = 4, WATER = 8, ENEMY = 16, GOOD = 32, BOX = 64, GOAL = 128 };
+
+// Enemies without a collision_squished() in the game's source: Tux must not jump on them. A human sees the spikes or the fire; the AI gets one bit for it.
+bool spiky(const MovingObject* thing) {
+  static const std::set<std::string> names = {
+    "angrystone", "dart", "darttrap", "fish", "flame", "ghostflame", "ghosttree", "icecrusher",
+    "iceflame", "jumpy", "livefire", "livefire_asleep", "livefire_dormant", "mole_rock",
+    "plant", "rcrystallo", "spiky", "sspiky", "stalactite", "walking_candle", "willowisp",
+    "yeti_stalactite"};
+  return names.count(thing->get_class()) > 0;
+}
 
 struct Game {
   Savegame& save;
@@ -156,6 +171,8 @@ struct Game {
     // the map is fixed to the level's own grid, so blocks do not flicker
     const float x0 = (std::floor(mx / 32) - LEFT) * 32, y0 = (std::floor(my / 32) - ABOVE) * 32;
     unsigned char map[ROWS * COLS] = {0};
+    signed char moves[2][ROWS * COLS] = {{0}};  // how fast the enemy in this square moves
+    std::vector<std::array<float, 6>> foes;     // distance, place, speed, spikes
     for (TileMap* tiles : sector().get_solid_tilemaps())
       for (int r = 0; r < ROWS; ++r)
         for (int k = 0; k < COLS; ++k) {
@@ -167,7 +184,6 @@ struct Game {
           if (a & (Tile::HURTS | Tile::FIRE)) cell |= HURT;
           if (a & Tile::WATER) cell |= WATER;
         }
-    float foe[4] = {20, 20, 0, 0}, near = 1e9f;
     for (const auto& o : sector().get_objects()) {
       auto thing = dynamic_cast<MovingObject*>(o.get());
       if (!thing || thing == &tux) continue;
@@ -175,13 +191,17 @@ struct Game {
       if (box.get_right() < x0 || box.get_left() > x0 + COLS * 32) continue;
       if (auto bad = dynamic_cast<BadGuy*>(thing)) {
         if (bad->get_group() == COLGROUP_DISABLED || bad->is_frozen()) continue;
-        mark(map, box, x0, y0, ENEMY);
-        float dx = (box.get_left() + box.get_right()) / 2 - mx, dy = (box.get_top() + box.get_bottom()) / 2 - my;
-        if (dx * dx + dy * dy < near) {
-          near = dx * dx + dy * dy;
-          foe[0] = dx / 32; foe[1] = dy / 32;
-          foe[2] = bad->get_movement().x; foe[3] = bad->get_movement().y;
+        mark(map, box, x0, y0, spiky(bad) ? ENEMY | HURT : ENEMY);
+        const Vector go = bad->get_movement();
+        for (int axis = 0; axis < 2; ++axis) {
+          unsigned char here[ROWS * COLS] = {0};
+          mark(here, box, x0, y0, 1);
+          const float v = std::max(-7.f, std::min(7.f, axis ? go.y : go.x)) * 16;
+          for (int n = 0; n < ROWS * COLS; ++n)
+            if (here[n]) moves[axis][n] = (signed char)v;
         }
+        float dx = (box.get_left() + box.get_right()) / 2 - mx, dy = (box.get_top() + box.get_bottom()) / 2 - my;
+        foes.push_back({dx * dx + dy * dy, dx / 32, dy / 32, go.x, go.y, (float)spiky(bad)});
       } else if (dynamic_cast<Coin*>(thing) || dynamic_cast<PowerUp*>(thing)) mark(map, box, x0, y0, GOOD);
       else if (dynamic_cast<Block*>(thing)) mark(map, box, x0, y0, BOX);
       else if (dynamic_cast<SequenceTrigger*>(thing) || dynamic_cast<Door*>(thing)) mark(map, box, x0, y0, GOAL);
@@ -190,12 +210,16 @@ struct Game {
     }
     const Vector v = tux.get_velocity();
     const float state = tux.is_winning() ? 1.f : tux.is_dying() || tux.is_dead() ? -1.f : 0.f;
-    const float facts[16] = {state, mx, me.get_bottom(), v.x, v.y, (float)tux.on_ground(),
+    std::sort(foes.begin(), foes.end());
+    float facts[FACTS] = {state, mx, me.get_bottom(), v.x, v.y, (float)tux.on_ground(),
                              (float)tux.is_big(), (float)tux.is_swimming(), (mx - x0) / 32 - LEFT,
-                             (me.get_bottom() - y0) / 32 - ABOVE, goal, to_go(mx, my),
-                             foe[0], foe[1], foe[2], foe[3]};
+                             (me.get_bottom() - y0) / 32 - ABOVE, goal, to_go(mx, my)};
+    for (int n = 0; n < FOES; ++n)
+      for (int k = 0; k < 5; ++k)
+        facts[12 + 5 * n + k] = n < (int)foes.size() ? foes[n][k + 1] : k < 2 ? 20.f : 0.f;
     std::cout.write(reinterpret_cast<const char*>(facts), sizeof facts);
     std::cout.write(reinterpret_cast<const char*>(map), sizeof map);
+    std::cout.write(reinterpret_cast<const char*>(moves), sizeof moves);
     std::cout.flush();
   }
 };
@@ -237,9 +261,10 @@ void run(Savegame& save) {
         game.play(0, 12);
       }
     } else if (what == "B") _exit(7);
-    else return;
+    else break;
     game.tell();
   }
+  _exit(0);  // nothing to save: no settings, no save game
 }
 
 }  // namespace agent
