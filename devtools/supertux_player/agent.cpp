@@ -1,0 +1,161 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Lets a program play SuperTux 0.6.3 without a window, one step at a time.
+// build.py adds this to the game's own main.cpp; the game's rules are not changed.
+//
+// Commands on stdin (text):   L <random seed> <x> <y> <level file>  load a level
+//                             A <buttons> <ticks>                  hold buttons for some ticks
+// Answer on stdout: 16 floats, then a picture of what is around Tux (ROWS x COLS bytes).
+// Buttons: 1 left, 2 right, 4 jump, 8 action, 16 down, 32 up. One tick is 1/64 second.
+#include <iostream>
+
+#include "badguy/badguy.hpp"
+#include "control/codecontroller.hpp"
+#include "object/block.hpp"
+#include "object/coin.hpp"
+#include "object/music_object.hpp"
+#include "object/player.hpp"
+#include "object/powerup.hpp"
+#include "object/tilemap.hpp"
+#include "supertux/constants.hpp"
+#include "supertux/game_session.hpp"
+#include "supertux/globals.hpp"
+#include "supertux/player_status.hpp"
+#include "supertux/sector.hpp"
+#include "supertux/tile.hpp"
+#include "trigger/door.hpp"
+#include "trigger/sequence_trigger.hpp"
+
+namespace agent {
+
+const int COLS = 24, ROWS = 18, LEFT = 7, ABOVE = 9;  // blocks of 32 pixels around Tux
+enum { AIR = 0, SOLID = 1, PLATFORM = 2, HURT = 4, WATER = 8, ENEMY = 16, GOOD = 32, BOX = 64, GOAL = 128 };
+
+struct Game {
+  Savegame& save;
+  std::unique_ptr<GameSession> session;
+  CodeController pad;
+  bool over = false;
+  float goal = 0;
+
+  explicit Game(Savegame& s) : save(s) {}
+
+  Sector& sector() { return session->get_current_sector(); }
+
+  void load(const std::string& file, int seed, float x, float y) {
+    session.reset();
+    save.get_player_status().reset();
+    gameRandom.seed(seed);
+    g_game_time = 0;
+    session.reset(new GameSession(file, save));
+    if (session->restart_level() < 0) throw std::runtime_error("no such level " + file);
+    if (x > 0) sector().get_player().set_pos(Vector(x, y));
+    over = false;
+    for (int c = 0; c < static_cast<int>(Control::CONTROLCOUNT); ++c)
+      pad.press(static_cast<Control>(c), false);
+    pad.update();
+    goal = 0;
+    for (const auto& o : sector().get_objects())
+      if (auto t = dynamic_cast<SequenceTrigger*>(o.get()))
+        goal = std::max(goal, t->get_bbox().get_left());
+    if (goal == 0) goal = sector().get_width();
+  }
+
+  void play(int buttons, int ticks) {
+    static const Control keys[] = {Control::LEFT, Control::RIGHT, Control::JUMP,
+                                   Control::ACTION, Control::DOWN, Control::UP};
+    const float dt = 1.0f / LOGICAL_FPS;
+    for (int t = 0; t < ticks && !over; ++t) {
+      pad.update();
+      for (int k = 0; k < 6; ++k) pad.press(keys[k], buttons >> k & 1);
+      sector().get_player().set_controller(&pad);
+      g_real_time += dt;
+      g_game_time += dt;
+      SquirrelVirtualMachine::current()->update(g_game_time);
+      session->update(dt, pad);
+      Player& tux = sector().get_player();
+      over = tux.is_winning() || tux.is_dying() || tux.is_dead();
+    }
+  }
+
+  void mark(unsigned char* map, const Rectf& box, float x0, float y0, int what) {
+    int a = std::max(0, (int)std::floor((box.get_left() - x0 + 6) / 32));
+    int b = std::min(COLS - 1, (int)std::floor((box.get_right() - x0 - 6) / 32));
+    int c = std::max(0, (int)std::floor((box.get_top() - y0 + 6) / 32));
+    int d = std::min(ROWS - 1, (int)std::floor((box.get_bottom() - y0 - 6) / 32));
+    for (int r = c; r <= d; ++r)
+      for (int k = a; k <= b; ++k) map[r * COLS + k] |= what;
+  }
+
+  void tell() {
+    Player& tux = sector().get_player();
+    const Rectf& me = tux.get_bbox();
+    const float mx = me.get_left() + me.get_width() / 2, my = me.get_bottom() - 16;
+    // the map is fixed to the level's own grid, so blocks do not flicker
+    const float x0 = (std::floor(mx / 32) - LEFT) * 32, y0 = (std::floor(my / 32) - ABOVE) * 32;
+    unsigned char map[ROWS * COLS] = {0};
+    for (TileMap* tiles : sector().get_solid_tilemaps())
+      for (int r = 0; r < ROWS; ++r)
+        for (int k = 0; k < COLS; ++k) {
+          const Vector at = (Vector(x0 + k * 32 + 16, y0 + r * 32 + 16) - tiles->get_offset()) * (1.0f / 32);
+          if (at.x < 0 || at.y < 0 || at.x >= tiles->get_width() || at.y >= tiles->get_height()) continue;
+          const uint32_t a = tiles->get_tile((int)at.x, (int)at.y).get_attributes();
+          unsigned char& cell = map[r * COLS + k];
+          if (a & Tile::SOLID) cell |= a & Tile::UNISOLID ? PLATFORM : SOLID;
+          if (a & (Tile::HURTS | Tile::FIRE)) cell |= HURT;
+          if (a & Tile::WATER) cell |= WATER;
+        }
+    float foe[4] = {20, 20, 0, 0}, near = 1e9f;
+    for (const auto& o : sector().get_objects()) {
+      auto thing = dynamic_cast<MovingObject*>(o.get());
+      if (!thing || thing == &tux) continue;
+      const Rectf& box = thing->get_bbox();
+      if (box.get_right() < x0 || box.get_left() > x0 + COLS * 32) continue;
+      if (auto bad = dynamic_cast<BadGuy*>(thing)) {
+        if (bad->get_group() == COLGROUP_DISABLED || bad->is_frozen()) continue;
+        mark(map, box, x0, y0, ENEMY);
+        float dx = (box.get_left() + box.get_right()) / 2 - mx, dy = (box.get_top() + box.get_bottom()) / 2 - my;
+        if (dx * dx + dy * dy < near) {
+          near = dx * dx + dy * dy;
+          foe[0] = dx / 32; foe[1] = dy / 32;
+          foe[2] = bad->get_movement().x; foe[3] = bad->get_movement().y;
+        }
+      } else if (dynamic_cast<Coin*>(thing) || dynamic_cast<PowerUp*>(thing)) mark(map, box, x0, y0, GOOD);
+      else if (dynamic_cast<Block*>(thing)) mark(map, box, x0, y0, BOX);
+      else if (dynamic_cast<SequenceTrigger*>(thing) || dynamic_cast<Door*>(thing)) mark(map, box, x0, y0, GOAL);
+      else if (thing->get_group() == COLGROUP_STATIC || thing->get_group() == COLGROUP_MOVING_STATIC)
+        mark(map, box, x0, y0, SOLID);
+    }
+    const Vector v = tux.get_velocity();
+    const float state = tux.is_winning() ? 1.f : tux.is_dying() || tux.is_dead() ? -1.f : 0.f;
+    const float facts[16] = {state, mx, me.get_bottom(), v.x, v.y, (float)tux.on_ground(),
+                             (float)tux.is_big(), (float)tux.is_swimming(), (mx - x0) / 32 - LEFT,
+                             (me.get_bottom() - y0) / 32 - ABOVE, goal, g_game_time,
+                             foe[0], foe[1], foe[2], foe[3]};
+    std::cout.write(reinterpret_cast<const char*>(facts), sizeof facts);
+    std::cout.write(reinterpret_cast<const char*>(map), sizeof map);
+    std::cout.flush();
+  }
+};
+
+void run(Savegame& save) {
+  Game game(save);
+  std::string what;
+  while (std::cin >> what) {
+    if (what == "L") {
+      std::string file;
+      int seed;
+      float x, y;
+      std::cin >> seed >> x >> y >> std::ws;
+      std::getline(std::cin, file);
+      game.load(file, seed, x, y);
+      game.play(0, 16);  // Tux lands on the ground
+    } else if (what == "A") {
+      int buttons, ticks;
+      std::cin >> buttons >> ticks;
+      game.play(buttons, ticks);
+    } else return;
+    game.tell();
+  }
+}
+
+}  // namespace agent

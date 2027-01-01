@@ -1,0 +1,256 @@
+"""SuperTux: a neural network learns to play by playing (reinforcement learning, PPO).
+
+It earns points for new ground to the right and for the finish, and loses points for being lost.
+Practice often starts at a place reached before, so late parts of a level get practised too.
+
+    python -m devtools.supertux_player.learn train OUT.pt MINUTES [FROM.pt]
+    python -m devtools.supertux_player.learn test MODEL.pt check
+"""
+
+import json
+import sys
+import time
+from concurrent.futures import ProcessPoolExecutor
+
+import numpy as np
+import torch
+from torch import nn
+
+from .levels import levels
+from .world import COLS, MOVES, ROWS, World
+
+PATIENCE = 16 * 10  # choices without new ground before a try ends
+BITS = (1, 2, 4, 8, 16, 32, 64, 128)
+NUMBERS = 13 + len(MOVES)
+
+
+class Player(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.eyes = nn.Sequential(
+            nn.Conv2d(9, 24, 3, padding=1), nn.ReLU(), nn.Conv2d(24, 32, 3, stride=2, padding=1),
+            nn.ReLU(), nn.Conv2d(32, 32, 3, stride=2, padding=1), nn.ReLU(), nn.Flatten(),
+        )  # fmt: skip
+        self.mind = nn.Sequential(nn.Linear(32 * 5 * 6 + NUMBERS, 256), nn.ReLU())
+        self.move, self.worth = nn.Linear(256, len(MOVES)), nn.Linear(256, 1)
+        nn.init.orthogonal_(self.move.weight, 0.01)
+        nn.init.zeros_(self.move.bias)
+        with torch.no_grad():
+            self.move.bias[2] = self.move.bias[4] = 1.0  # first idea: run right, jump sometimes
+
+    def forward(self, seen, numbers):
+        bits = torch.tensor(BITS, dtype=torch.uint8)[None, :, None, None]
+        planes = torch.cat([(seen[:, :1] & bits) > 0, (seen[:, 1:] & 16) > 0], 1).float()
+        x = self.mind(torch.cat([self.eyes(planes), numbers], 1))
+        return self.move(x), self.worth(x)[:, 0]
+
+
+def numbers(f, last):
+    foe = f["foe_x"], f["foe_y"], f["foe_vx"], f["foe_vy"]
+    x = [f["vx"] / 320, f["vy"] / 600, f["ground"], f["big"], f["swim"], f["fx"], f["fy"]]
+    x += [foe[0] / 10, foe[1] / 10, foe[2] / 3, foe[3] / 3, float(f["x"] > f["goal"]), 1.0]
+    row = np.zeros(NUMBERS, np.float32)
+    row[:13] = np.clip(x, -4, 4)
+    row[13 + last] = 1
+    return row
+
+
+class Try:
+    """One player in one level."""
+
+    def __init__(self, names, rng, places=None):
+        self.world, self.names, self.rng, self.places = World(), names, rng, places
+        self.restart()
+
+    def restart(self, name=None, seed=None):
+        self.name = name or self.names[self.rng.integers(len(self.names))]
+        spots = (self.places or {}).get(self.name)
+        at = spots[self.rng.integers(len(spots))] if spots and self.rng.random() < 0.6 else (0, 0)
+        seed = int(self.rng.integers(1 << 30)) if seed is None else seed
+        for _ in range(3):
+            try:
+                self.f, self.map = self.world.load(self.name, seed, at)
+                break
+            except (RuntimeError, BrokenPipeError):  # the game itself stopped: open it again
+                self.world.close()
+                self.world, at = World(), (0, 0)
+        self.before, self.last = self.map, 0
+        self.start = self.best = self.f["x"]
+        self.idle = self.steps = 0
+        self.spots, self.end = [], None
+
+    def see(self):
+        return np.stack([self.map, self.before]), numbers(self.f, self.last)
+
+    def act(self, move):
+        """Returns points and whether the try is over."""
+        self.before, self.last = self.map, move
+        self.steps += 1
+        try:
+            f, self.map = self.world.act(MOVES[move])
+        except (RuntimeError, BrokenPipeError):
+            self.world.close()
+            self.world = World()
+            self.end = "broken"
+            return 0.0, True
+        # a jump to another place (a respawn) is not new ground
+        gain = f["x"] - self.best if abs(f["x"] - self.f["x"]) < 200 else 0.0
+        self.f = f
+        pay = -0.01
+        if gain > 0:
+            self.best, self.idle = f["x"], 0
+            pay += min(gain, 64) / 32 * 0.2
+        else:
+            self.idle += 1
+        if f["ground"] and self.steps % 24 == 0:
+            self.spots.append((round(f["x"] - 16), round(f["y"] - 70)))
+        if f["state"] > 0:
+            self.end = "finish"
+            return pay + 10, True
+        if f["state"] < 0:
+            self.end = "lost"
+            return pay - 3, True
+        if self.idle > PATIENCE:
+            self.end = "stuck"
+            return pay - 1, True
+        return pay, False
+
+
+_tries = None
+
+
+def play(job):
+    """Several tries at once in this process, for a fixed number of choices each."""
+    global _tries
+    state, names, places, seed, count, steps = job
+    torch.set_num_threads(1)
+    torch.manual_seed(seed)
+    net = Player()
+    net.load_state_dict(state)
+    if _tries is None or len(_tries) != count:
+        rng = np.random.default_rng(seed)
+        _tries = [Try(names, rng, places) for _ in range(count)]
+    for t in _tries:
+        t.places = places
+    shape = (steps, count)
+    maps = np.zeros((*shape, 2, ROWS, COLS), np.uint8)
+    nums = np.zeros((*shape, NUMBERS), np.float32)
+    acts, pays = np.zeros(shape, np.int64), np.zeros(shape, np.float32)
+    ends, logs = np.zeros(shape, bool), np.zeros(shape, np.float32)
+    worth = np.zeros((steps + 1, count), np.float32)
+    told = []
+    with torch.no_grad():
+        for k in range(steps + 1):
+            seen = [t.see() for t in _tries]
+            m, n = np.stack([s[0] for s in seen]), np.stack([s[1] for s in seen])
+            logits, value = net(torch.from_numpy(m), torch.from_numpy(n))
+            worth[k] = value.numpy()
+            if k == steps:
+                break
+            pick = torch.distributions.Categorical(logits=logits)
+            a = pick.sample()
+            maps[k], nums[k], acts[k], logs[k] = m, n, a.numpy(), pick.log_prob(a).numpy()
+            for j, t in enumerate(_tries):
+                pays[k, j], ends[k, j] = t.act(int(a[j]))
+                if ends[k, j]:
+                    # a place counts only if Tux lived on for a while after it
+                    good = t.spots[:-2] if t.end == "lost" else t.spots
+                    told.append((t.name, t.end, t.best - t.start, good))
+                    t.restart()
+    gain, run = np.zeros(shape, np.float32), np.zeros(count, np.float32)
+    for k in range(steps - 1, -1, -1):
+        on = 1.0 - ends[k]
+        run = pays[k] + 0.99 * worth[k + 1] * on - worth[k] + 0.99 * 0.95 * on * run
+        gain[k] = run
+    flat = [v.reshape(steps * count, *v.shape[2:]) for v in (maps, nums, acts, logs, gain)]
+    return (*flat, (gain + worth[:-1]).reshape(-1), told)
+
+
+def one_game(job):
+    """One honest game from the start: how far, and did it finish?"""
+    state, name, seed = job
+    torch.set_num_threads(1)
+    net = Player()
+    net.load_state_dict(state)
+    t = Try([name], np.random.default_rng(seed))
+    t.restart(name, seed)
+    over = False
+    with torch.no_grad():
+        while not over and t.steps < 16 * 240:
+            m, n = t.see()
+            logits, _ = net(torch.from_numpy(m)[None], torch.from_numpy(n)[None])
+            _, over = t.act(int(logits[0].argmax()))
+    t.world.close()
+    way = (t.best - t.start) / max(1.0, t.f["goal"] - t.start)
+    end = t.end or "time"
+    return dict(level=name, end=end, way=1.0 if end == "finish" else round(min(way, 1), 3), seconds=round(t.steps / 16, 1))
+
+
+def test(pool, state, part, seed=11):
+    return list(pool.map(one_game, [(state, n, seed) for n in levels(part)]))
+
+
+def line(games):
+    done = sum(g["end"] == "finish" for g in games)
+    return f"finished {done}/{len(games)}, mean way {np.mean([g['way'] for g in games]):.3f}"
+
+
+def train(pool, out, minutes, start=None, workers=4, count=12, steps=128):
+    torch.manual_seed(5)
+    net = Player()
+    if start:
+        net.load_state_dict(torch.load(start, weights_only=True))
+    opt = torch.optim.Adam(net.parameters(), 3e-4, eps=1e-5)
+    begin, checked, r, total, best = time.time(), time.time(), 0, 0, -1.0
+    names, places, ends = levels("practice"), {}, []
+    while time.time() - begin < 60 * minutes:
+        torch.set_num_threads(1)
+        state = {k: v.detach().clone() for k, v in net.state_dict().items()}
+        jobs = [(state, names, places, 31 * r + w, count, steps) for w in range(workers)]
+        got = list(pool.map(play, jobs))
+        m, n, a, old, adv, goal = (
+            torch.from_numpy(np.concatenate([g[i] for g in got])) for i in range(6)
+        )
+        for g in got:
+            for name, end, way, spots in g[6]:
+                ends.append((end, way))
+                places[name] = (places.get(name, []) + spots)[-60:]
+        total += len(m)
+        torch.set_num_threads(4)
+        adv = (adv - adv.mean()) / (adv.std() + 1e-6)
+        for _ in range(3):
+            for p in torch.randperm(len(m)).split(1024):
+                logits, value = net(m[p], n[p])
+                pick = torch.distributions.Categorical(logits=logits)
+                ratio = (pick.log_prob(a[p]) - old[p]).exp()
+                loss = -torch.min(ratio * adv[p], ratio.clamp(0.8, 1.2) * adv[p]).mean()
+                loss = loss + 0.5 * nn.functional.smooth_l1_loss(value, goal[p])
+                loss = loss - 0.01 * pick.entropy().mean()
+                opt.zero_grad()
+                loss.backward()
+                nn.utils.clip_grad_norm_(net.parameters(), 0.5)
+                opt.step()
+        r += 1
+        if time.time() - checked > 300 or r == 2:
+            checked = time.time()
+            games = test(pool, net.state_dict(), "check")
+            last = ends[-600:]
+            share = {e: round(sum(x[0] == e for x in last) / len(last), 2) for e in ("finish", "lost", "stuck", "broken")} if last else {}
+            print(r, f"{total / 1e6:.2f}M choices, {(time.time() - begin) / 60:.0f} min, practice {share},",
+                  f"places {sum(map(len, places.values()))}, check:", line(games), flush=True)  # fmt: skip
+            torch.save(net.state_dict(), str(out).replace(".pt", "-last.pt"))
+            score = np.mean([g["way"] for g in games]) + np.mean([g["end"] == "finish" for g in games])
+            if score > best:
+                best = score
+                torch.save(net.state_dict(), out)
+
+
+if __name__ == "__main__":
+    with ProcessPoolExecutor(4) as pool:
+        if sys.argv[1] == "train":
+            train(pool, sys.argv[2], float(sys.argv[3]), sys.argv[4] if len(sys.argv) > 4 else None)
+        elif sys.argv[1] == "test" and sys.argv[3] in ("practice", "check"):
+            games = test(pool, torch.load(sys.argv[2], weights_only=True), sys.argv[3])
+            print(line(games))
+            for g in games:
+                print(json.dumps(g))

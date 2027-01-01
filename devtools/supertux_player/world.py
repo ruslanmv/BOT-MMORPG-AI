@@ -1,0 +1,50 @@
+"""One running SuperTux without a window. The AI sees blocks and enemies around Tux."""
+
+import os
+import struct
+import subprocess
+import tempfile
+
+import numpy as np
+
+from .build import DATA, PROGRAM
+from .levels import path
+
+ROWS, COLS, TICKS = 18, 24, 4  # 16 choices each second
+LEFT, RIGHT, JUMP, RUN, DOWN, UP = 1, 2, 4, 8, 16, 32
+MOVES = (0, RIGHT, RIGHT | RUN, RIGHT | JUMP, RIGHT | RUN | JUMP, JUMP, LEFT, LEFT | JUMP, DOWN)
+SIZE = 64 + ROWS * COLS
+FACTS = (
+    "state x y vx vy ground big swim fx fy goal time foe_x foe_y foe_vx foe_vy".split()
+)  # state: 1 finished, -1 lost
+
+
+class World:
+    def __init__(self):
+        self.home = tempfile.TemporaryDirectory(prefix="tux-")
+        env = dict(os.environ, TUX_AGENT="1", SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy")
+        args = [PROGRAM, "--datadir", DATA, "--userdir", self.home.name, "--renderer", "null"]
+        self.proc = subprocess.Popen(
+            [*map(str, args), "--disable-sound", "--disable-music"],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=env,
+        )  # fmt: skip
+
+    def _ask(self, line):
+        self.proc.stdin.write(line.encode())
+        self.proc.stdin.flush()
+        data = self.proc.stdout.read(SIZE)
+        if len(data) != SIZE:
+            raise RuntimeError("SuperTux stopped")
+        facts = dict(zip(FACTS, struct.unpack("16f", data[:64])))
+        return facts, np.frombuffer(data, np.uint8, offset=64).reshape(ROWS, COLS)
+
+    def load(self, name, seed=0, at=(0, 0)):
+        return self._ask(f"L {seed} {at[0]} {at[1]} {path(name)}\n")
+
+    def act(self, buttons, ticks=TICKS):
+        return self._ask(f"A {buttons} {ticks}\n")
+
+    def close(self):
+        self.proc.kill()
+        self.proc.wait()
+        self.home.cleanup()
