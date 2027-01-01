@@ -38,7 +38,7 @@ EACH, AREA = 7, np.mgrid[-3:4, -3:4].reshape(2, -1)  # what decides where an ene
 NEAR, AHEAD, HIGH, WIDE = 3, 26, 400, 3000
 BITS = np.array([SOLID, PLATFORM, HURT, WATER, BOX], np.uint8)
 NUMS = 9 + 2 * len(MOVES) + EACH * NEAR
-CARE = 8  # being lost is rare, so it counts this much more while learning
+CARE = 3  # being lost is rare, so it counts this much more while learning
 SPEED = np.array([320.0, 600.0], np.float32)
 
 
@@ -142,6 +142,27 @@ def nums_of(x, y, vx, vy, ground, big, swim, last, move, foes, alive=None):
     return out
 
 
+def moment(f, seen, foes, last, move, g):
+    """What the dream has to learn: this moment and this move, and what came of it."""
+    x, y, vx, vy = (np.array([f[k]], np.float32) for k in ("x", "y", "vx", "vy"))
+    nums = nums_of(x, y, vx, vy, f["ground"], f["big"], f["swim"], np.array([last]), np.array([move]), foes)[0]
+    near = seen[0][ABOVE + PH, LEFT + PW]
+    cells = np.where(near & ENEMY, 0, near & STILL).astype(np.uint8)
+    step = np.array([(g["x"] - f["x"]) / 32, (g["y"] - f["y"]) / 32, g["vx"] / SPEED[0], g["vy"] / SPEED[1],
+                     g["ground"], g["state"] < 0, g["big"]], np.float32)  # fmt: skip
+    return [(cells, nums, step)] if abs(step[0]) < 2 and abs(step[1]) < 2 else []
+
+
+def all_moves(t, rows):
+    """Close to danger: try every move in a copy of the game and go back each time."""
+    f, seen, foes = t.f, t.map.copy(), foes_of(t.f)
+    for move in range(len(MOVES)):
+        t.world.save()
+        g, _ = t.world.act(MOVES[move])
+        rows += moment(f, seen, foes, t.last, move, g)
+        t.world.back()
+
+
 def watch(job):
     """Mixed players collect moments: the trained one, and random ideas that make many mistakes."""
     state, dream, names, seed, seconds = job
@@ -170,22 +191,19 @@ def watch(job):
             plan.pop(0)
         else:
             move = plan.pop(0)
-        last = t.last
+        last, close = t.last, f["foes"][0, :2]
+        if np.abs(close).max() < 2.3 or (rng.random() < 0.3 and (seen[0][ABOVE - 1 : ABOVE + 3, LEFT - 1 : LEFT + 2] & HURT).any()):
+            try:
+                all_moves(t, rows)
+            except (RuntimeError, BrokenPipeError):
+                pass  # the game stopped; the next move starts a new one
         memory.add(seen, f["x"], f["y"])
         seen = seen.copy()
         _, over = t.act(move)
         g = t.f
         if t.end != "broken" and f["state"] == 0:
-            one = lambda v: np.array([v], np.float32)  # noqa: E731
             foes = foes_of(f)
-            nums = nums_of(one(f["x"]), one(f["y"]), one(f["vx"]), one(f["vy"]), f["ground"], f["big"], f["swim"],
-                           np.array([last]), np.array([move]), foes)[0]  # fmt: skip
-            r = ABOVE + PH
-            cells = np.where(seen[0][r, LEFT + PW] & ENEMY, 0, seen[0][r, LEFT + PW] & STILL).astype(np.uint8)
-            step = np.array([(g["x"] - f["x"]) / 32, (g["y"] - f["y"]) / 32, g["vx"] / SPEED[0], g["vy"] / SPEED[1],
-                             g["ground"], g["state"] < 0, g["big"]], np.float32)  # fmt: skip
-            if abs(step[0]) < 2 and abs(step[1]) < 2:
-                rows.append((cells, nums, step))
+            rows += moment(f, seen, foes, last, move, g)
             if len(foes) and g["state"] >= 0 and len(rows) % 2:
                 new, area, see = foes_of(g), memory.around(foes[:, 0], foes[:, 1] + 16, AREA), foe_nums(foes, f["x"], f["y"])
                 there = {int(n): k for k, n in enumerate(new[:, 8])}
@@ -418,6 +436,7 @@ class Thinker:
         end, nearest = hold, np.minimum(nearest, start)
         # where it ends counts, and a little how near it came; being lost is far worse than being slow
         air = np.where((ground == 0) & (vy > 250), 1.5, 0) + np.where((ground == 0) & self.falls(x, y), 12, 0)
+        self.safe = safe
         return safe * (start - 0.7 * end - 0.3 * nearest + 20) - 0.02 * when - air - 25 * (1 - safe)
 
     def move(self, f, seen, last):
@@ -429,6 +448,7 @@ class Thinker:
         with torch.inference_mode():
             points = self.imagine(f, foes_of(f), last, plans)
         self.plan = plans[int(points.argmax())]
+        self.sure = self.safe[int(points.argmax())]  # how sure it is to live through this plan
         return int(self.plan[0])
 
 
