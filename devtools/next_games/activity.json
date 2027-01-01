@@ -6,6 +6,13 @@
    "stage": "DEVELOPING",
    "started": "2026-12-25T04:34Z",
    "heartbeat": "2026-12-25T04:34Z"
+  },
+  "speed-dreams": {
+   "task": "port the TORCS driver, then practice",
+   "job": "speed-dreams-2027-01-01T22:19Z",
+   "stage": "DEVELOPING",
+   "started": "2027-01-01T22:19Z",
+   "heartbeat": "2027-01-01T22:19Z"
   }
  },
  "history": [
@@ -416,6 +423,12 @@
    "game_id": "minigrid",
    "event": "done",
    "text": "DoorKey neural training path and preview code tested. No new game score yet."
+  },
+  {
+   "time": "2027-01-01T22:19Z",
+   "game_id": "speed-dreams",
+   "event": "start",
+   "text": "port the TORCS driver, then practice"
   }
  ]
 }
