@@ -20,9 +20,9 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "torcs"))
 sys.path.insert(0, str(HERE))
-import sd
-import tracks
-from practice import CMA, NPAR, scales, start_net  # the one made for TORCS
+import sd  # noqa: E402
+import tracks  # noqa: E402
+from practice import CMA, NPAR, scales, start_net  # noqa: E402 - the one made for TORCS
 
 GEN_TIMES = sd.ROOT / "game-drivers-generated.json"
 
