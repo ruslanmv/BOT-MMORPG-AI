@@ -2,7 +2,7 @@
 
 Only for practice roads. It writes down good moves, which the neural driver then learns.
 
-    python -m devtools.trigger_rally.road_ahead TEACHER.json practice
+    python -m devtools.trigger_rally.road_ahead TEACHER.json practice [EVERY_NTH] [OUT.json]
 """
 
 import json
@@ -43,9 +43,20 @@ def notes_file(rd, params):
 
 
 def lap(job):
+    """One lap, and how fast the teacher drove at each route point (0 = never got there)."""
     params, car, key = job
-    rd = road(key)
-    return drive(rd, lambda r, i, s: s[10:13], car=car, ahead=notes_file(rd, params))
+    rd, frames = road(key), []
+    result = drive(
+        rd, lambda r, i, s: s[10:13], car=car, slack=1.3, frames=frames,
+        ahead=notes_file(rd, params),
+    )
+    f = np.array(frames)
+    at, v = f[:, 13].astype(int), np.hypot(f[:, 5], f[:, 6])
+    first = np.r_[True, np.diff(at) > 0]
+    speed = np.zeros(len(rd.route))
+    reached = at[first]
+    speed[: reached[-1] + 1] = np.interp(np.arange(reached[-1] + 1), reached, v[first])
+    return dict(result, speed=speed.round(2).tolist(), frames=f.round(3).tolist())
 
 
 if __name__ == "__main__":
@@ -55,6 +66,9 @@ if __name__ == "__main__":
         raise SystemExit("only practice and check roads")
     with ProcessPoolExecutor() as pool:
         laps = list(pool.map(lap, [(given["params"], given["car"], k) for k in names]))
+    if len(sys.argv) > 4:
+        with open(sys.argv[4], "w") as file:
+            json.dump(laps, file)
     print(line(laps))
     for r in laps:
         print(r["road"], r["passed"], r["reset"], r["done"], r["adjusted_s"], r["limit_s"])

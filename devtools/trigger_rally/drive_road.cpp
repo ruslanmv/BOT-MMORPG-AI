@@ -149,13 +149,16 @@ struct Ahead {
         car->ctrl.brake1 = m.brake;
         for (int i = 0; i < ticks; ++i) sim.tick(0.004f);
     }
-    float value(int i, float pace, float side, Move &first) {
+    // `shake`: small steering mistakes and a late foot, as a real driver has
+    float value(int i, float pace, float side, float shake, Move &first) {
         const int steps = seconds * 250 / ticks, start = i;
         float cost = 0, v = 0;
         size_t g = gate;
         for (int t = 0; t < steps; ++t) {
             Move m = rule(i, pace, side);
             if (!t) first = m;
+            m.turn = std::max(-1.f, std::min(1.f, m.turn + ((t / 5) % 2 ? shake : -shake)));
+            if (shake != 0 && t % 10 < 2) m.brake = 0;
             step(m);
             i = follow(i);
             auto &b = car->getBody();
@@ -184,7 +187,7 @@ struct Ahead {
                - 15.f * std::max(0.f, slip - 0.3f);
     }
     Move think() {
-        static const float paces[] = {1.f, 0.8f, 0.6f, 1.25f, 1.6f, 2.5f}, sides[] = {0, 3.5f, -3.5f};
+        static const float paces[] = {1.f, 0.75f, 1.35f, 2.f}, sides[] = {0, 3.5f, -3.5f};
         index = follow(index);
         auto p = car->getBody().getPosition();
         if (gate < gates.size() && std::hypot(gates[gate].x - p.x, gates[gate].y - p.y) < 30.f) ++gate;
@@ -194,9 +197,14 @@ struct Ahead {
         int pick = 0, c = 0;
         for (float side : sides)
             for (float pace : paces) {
-                Move m;
-                float got = value(index, pace, side, m) + (c == last ? 1.5f : 0.f) + (c ? 0.f : 0.5f);
+                Move m, same;
+                // a good choice must also survive small mistakes, to either side
+                float a = value(index, pace, side, 0.12f, same);
                 load(now);
+                float b = value(index, pace, side, -0.12f, same);
+                load(now);
+                m = rule(index, pace, side);
+                float got = 0.5f * std::min(a, b) + 0.25f * (a + b) + (c == last ? 3.f : 0.f) + (c ? 0.f : 1.f);
                 if (got > top) top = got, pick = c, best = m;
                 ++c;
             }
