@@ -1059,6 +1059,17 @@
           "poster": "images/catalog/luanti-wood.jpg",
           "src": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/autoteach-luanti-wood/tutorial-16x9.mp4",
           "abs": true
+        },
+        {
+          "kind": "watch",
+          "label": "▶ Watch it play",
+          "sub": "An AI Starts With Empty Hands",
+          "src": "tutorials/autoteach-luanti-wood-gameplay/tutorial-16x9.mp4",
+          "sha256": "145f7084fe42c3b79332c4178325c5a65d338542db7cf5bc9a7b2aa8b88f8122",
+          "duration": "1:07",
+          "captions": "tutorials/autoteach-luanti-wood-gameplay/captions-en.vtt",
+          "poster": "images/catalog/luanti-wood.jpg",
+          "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our AI plays by itself: its seeing is learned, its plan is a hand-written rule. The scenes are re-runs of the same AI in worlds of the final test (18 of 20 passed, 15 needed)."
         }
       ],
       "screenshots": [],
@@ -1749,6 +1760,17 @@
           "poster": "images/catalog/bar-tank-commander.jpg",
           "src": "https://huggingface.co/ruslanmv/autoteach-bar-tank-commander/resolve/main/evidence.mp4",
           "abs": true
+        },
+        {
+          "kind": "watch",
+          "label": "▶ Watch it play",
+          "sub": "One Robot War in One Minute",
+          "src": "tutorials/bot-beyond-all-reason-gameplay/tutorial-16x9.mp4",
+          "sha256": "0a51d835098684965feb00c5aa8de910b4a89288ce938e40b57c2a956f6e9fe4",
+          "duration": "1:22",
+          "captions": "tutorials/bot-beyond-all-reason-gameplay/captions-en.vtt",
+          "poster": "images/catalog/bar-tank-commander.jpg",
+          "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our own bot plays by itself; it is not a neural network: we wrote the rules, and practice wars found the numbers in them. The wars shown are replays from the final test (13 of 20 won, 12 needed), on one map."
         }
       ],
       "tutorial": {
@@ -1888,6 +1910,17 @@
           "poster": "images/catalog/luanti-shooter.jpg",
           "src": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/autoteach-luanti-shooter/tutorial-16x9.mp4",
           "abs": true
+        },
+        {
+          "kind": "watch",
+          "label": "▶ Watch it play",
+          "sub": "Don't Shoot Your Friends",
+          "src": "tutorials/autoteach-luanti-shooter-gameplay/tutorial-16x9.mp4",
+          "sha256": "33f73839c9da0a02d42427085ec5f6712f3cff0ddb9bf844826d3f4d64b79e80",
+          "duration": "0:59",
+          "captions": "tutorials/autoteach-luanti-shooter-gameplay/captions-en.vtt",
+          "poster": "images/catalog/luanti-shooter.jpg",
+          "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our AI plays by itself: its seeing is learned, its plan is a hand-written rule. The final test was not passed (11 of 20 games, 14 needed). The clips are new games filmed after the test; the fight is on a practice map. No model is published."
         }
       ],
       "screenshots": [],
@@ -2019,6 +2052,17 @@
           "poster": "images/catalog/luanti-maze.jpg",
           "src": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/autoteach-luanti-maze/tutorial-16x9.mp4",
           "abs": true
+        },
+        {
+          "kind": "watch",
+          "label": "▶ Watch it play",
+          "sub": "This AI Draws Its Own Map",
+          "src": "tutorials/autoteach-luanti-maze-gameplay/tutorial-16x9.mp4",
+          "sha256": "9cd2a0a9c9593c96daf81884e73e3396c4a529057fa0424f764e5f89dedb13ae",
+          "duration": "1:09",
+          "captions": "tutorials/autoteach-luanti-maze-gameplay/captions-en.vtt",
+          "poster": "images/catalog/luanti-maze.jpg",
+          "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our AI plays by itself from the game picture and presses real keys. The run shown is practice; the final test was passed (19 of 20 new mazes, 15 needed), in flat mazes in Luanti only. No model is published."
         }
       ],
       "screenshots": [],
@@ -2151,6 +2195,17 @@
           "poster": "images/catalog/torcs-driver.jpg",
           "src": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/autoteach-torcs/tutorial-16x9.mp4",
           "abs": true
+        },
+        {
+          "kind": "watch",
+          "label": "▶ Watch it play",
+          "sub": "Ride Along With an AI Racing Driver",
+          "src": "tutorials/autoteach-torcs-gameplay/tutorial-16x9.mp4",
+          "sha256": "244ac5404f1497ddbe2a4298711dbd2a922ee9ef56202f634bf633c7acdfa751",
+          "duration": "1:14",
+          "captions": "tutorials/autoteach-torcs-gameplay/captions-en.vtt",
+          "poster": "images/catalog/torcs-driver.jpg",
+          "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our AI drives by itself: a small neural network chooses speed and line, fixed code steers. It gets its speed and the shape of the road, not the picture. The final test was not passed (26 of 27 races faster than before practice, 27 needed). The films are the test drives, driven again. No model is published."
         }
       ],
       "screenshots": [],
@@ -2285,7 +2340,44 @@
           "src": "autoteach-metadrive-traffic.mp4"
         }
       ],
-      "tutorial": null,
+      "tutorial": {
+        "title": "Why Doesn't This AI See the Car?",
+        "video": "tutorials/autoteach-metadrive-traffic/tutorial-16x9.mp4",
+        "video_sha256": "a36efa8b193458d0214c7946f7524760922c519a93935f17cc04f9c2b932ed35",
+        "duration": "1:29",
+        "thumbnail": "tutorials/autoteach-metadrive-traffic/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-metadrive-traffic/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "The question"
+          ],
+          [
+            17,
+            "How it works"
+          ],
+          [
+            31,
+            "The honest test"
+          ],
+          [
+            48,
+            "A false alarm"
+          ],
+          [
+            61,
+            "Why it happens"
+          ],
+          [
+            79,
+            "Try it free"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; the AI only watches and names what it sees; it does not play and presses no keys."
+      },
       "listed": true,
       "screenshots": [
         "images/gallery/metadrive-traffic-1.jpg",
@@ -2372,7 +2464,48 @@
           "src": "autoteach-flare-screens.mp4"
         }
       ],
-      "tutorial": null,
+      "tutorial": {
+        "title": "Why Did a Bigger Window Break This AI?",
+        "video": "tutorials/autoteach-flare-screens/tutorial-16x9.mp4",
+        "video_sha256": "794aa2738df54396264c52ec55e8bd86479028e34c8fdb2b68f061ff67370eee",
+        "duration": "1:39",
+        "thumbnail": "tutorials/autoteach-flare-screens/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-flare-screens/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "The question"
+          ],
+          [
+            15,
+            "How it works"
+          ],
+          [
+            30,
+            "What it gets right"
+          ],
+          [
+            41,
+            "Where it goes wrong"
+          ],
+          [
+            53,
+            "The honest test"
+          ],
+          [
+            68,
+            "Why it happens"
+          ],
+          [
+            89,
+            "Try it free"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; the AI only watches and names what it sees; it does not play and presses no keys."
+      },
       "listed": true,
       "screenshots": [
         "images/gallery/flare-screens-1.jpg",
@@ -2459,7 +2592,48 @@
           "src": "autoteach-supertux-world.mp4"
         }
       ],
-      "tutorial": null,
+      "tutorial": {
+        "title": "Why Does This AI Miss Halloween?",
+        "video": "tutorials/autoteach-supertux-world/tutorial-16x9.mp4",
+        "video_sha256": "f4b6bd17dd013f464d2fc6b14215f7124a39d21c949ac6a0ffafdba5720dfd73",
+        "duration": "1:28",
+        "thumbnail": "tutorials/autoteach-supertux-world/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-supertux-world/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "The question"
+          ],
+          [
+            17,
+            "How it works"
+          ],
+          [
+            31,
+            "Ice and forest"
+          ],
+          [
+            47,
+            "The Halloween level"
+          ],
+          [
+            58,
+            "The honest test"
+          ],
+          [
+            68,
+            "Why it happens"
+          ],
+          [
+            78,
+            "Try it free"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; the AI only watches and names what it sees; it does not play and presses no keys."
+      },
       "listed": true,
       "screenshots": [
         "images/gallery/supertux-world-1.jpg",
@@ -2546,7 +2720,44 @@
           "src": "autoteach-openttd-climate.mp4"
         }
       ],
-      "tutorial": null,
+      "tutorial": {
+        "title": "Why Does This AI Call a Farm Toyland?",
+        "video": "tutorials/autoteach-openttd-climate/tutorial-16x9.mp4",
+        "video_sha256": "53e5dbe847b102f6310f547b4adec67d6d69cd4d5dd8da3f22d76aa67b993028",
+        "duration": "1:43",
+        "thumbnail": "tutorials/autoteach-openttd-climate/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-openttd-climate/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "The question"
+          ],
+          [
+            17,
+            "How it works"
+          ],
+          [
+            31,
+            "What it gets right"
+          ],
+          [
+            53,
+            "Where it goes wrong"
+          ],
+          [
+            80,
+            "Why it happens"
+          ],
+          [
+            93,
+            "Try it free"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; the AI only watches and names what it sees; it does not play and presses no keys."
+      },
       "listed": true,
       "screenshots": [
         "images/gallery/openttd-climate-1.jpg",
@@ -2776,7 +2987,48 @@
           "src": "autoteach-endless-sky-screens.mp4"
         }
       ],
-      "tutorial": null,
+      "tutorial": {
+        "title": "Why Can't This AI Find the Star Map?",
+        "video": "tutorials/autoteach-endless-sky-screens/tutorial-16x9.mp4",
+        "video_sha256": "527562cc17b146f8e4cd2042cc3b55ab1aa0cafde3ffc54c77bccbf56ab34edd",
+        "duration": "1:40",
+        "thumbnail": "tutorials/autoteach-endless-sky-screens/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-endless-sky-screens/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "The question"
+          ],
+          [
+            15,
+            "How it works"
+          ],
+          [
+            32,
+            "What it gets right"
+          ],
+          [
+            44,
+            "Where it goes wrong"
+          ],
+          [
+            56,
+            "The honest test"
+          ],
+          [
+            70,
+            "Why it happens"
+          ],
+          [
+            90,
+            "Try it free"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; the AI only watches and names what it sees; it does not play and presses no keys."
+      },
       "listed": true,
       "screenshots": [
         "images/gallery/endless-sky-screens-1.jpg",
@@ -2863,7 +3115,48 @@
           "src": "autoteach-widelands-world.mp4"
         }
       ],
-      "tutorial": null,
+      "tutorial": {
+        "title": "Why Does This AI Think Lava Is Winter?",
+        "video": "tutorials/autoteach-widelands-world/tutorial-16x9.mp4",
+        "video_sha256": "85eba538e70e7dff1ed15c94a73f963da1f0119a02a9897282c76b06ca9a9013",
+        "duration": "1:44",
+        "thumbnail": "tutorials/autoteach-widelands-world/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-widelands-world/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "The question"
+          ],
+          [
+            16,
+            "How it works"
+          ],
+          [
+            37,
+            "What it gets right"
+          ],
+          [
+            51,
+            "Where it goes wrong"
+          ],
+          [
+            61,
+            "The honest test"
+          ],
+          [
+            80,
+            "Why it happens"
+          ],
+          [
+            94,
+            "Try it free"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; the AI only watches and names what it sees; it does not play and presses no keys."
+      },
       "listed": true,
       "screenshots": [
         "images/gallery/widelands-world-1.jpg",
@@ -2950,7 +3243,40 @@
           "src": "autoteach-crafter-facing.mp4"
         }
       ],
-      "tutorial": null,
+      "tutorial": {
+        "title": "Does This AI Know a Tree From Grass?",
+        "video": "tutorials/autoteach-crafter-facing/tutorial-16x9.mp4",
+        "video_sha256": "22fc5f706ca3f04124f8eea0cbb15d4229d05a28a50e184d3281e0f657f609a0",
+        "duration": "1:02",
+        "thumbnail": "tutorials/autoteach-crafter-facing/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-crafter-facing/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "The question"
+          ],
+          [
+            15,
+            "How it works"
+          ],
+          [
+            29,
+            "The honest test"
+          ],
+          [
+            41,
+            "Why it happens"
+          ],
+          [
+            52,
+            "Try it free"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; the AI only watches and names what it sees; it does not play and presses no keys."
+      },
       "listed": true,
       "screenshots": [
         "images/gallery/crafter-facing-1.jpg",
@@ -3037,7 +3363,40 @@
           "src": "autoteach-vizdoom-monster.mp4"
         }
       ],
-      "tutorial": null,
+      "tutorial": {
+        "title": "Where's the Monster?",
+        "video": "tutorials/autoteach-vizdoom-monster/tutorial-16x9.mp4",
+        "video_sha256": "ad33b31adc098e8a80d196ff585460c20d153749b5be11f3cb04f8745564ae8d",
+        "duration": "1:09",
+        "thumbnail": "tutorials/autoteach-vizdoom-monster/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-vizdoom-monster/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "The question"
+          ],
+          [
+            14,
+            "How it works"
+          ],
+          [
+            26,
+            "Where it goes wrong"
+          ],
+          [
+            36,
+            "The honest test"
+          ],
+          [
+            50,
+            "Why it happens"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; the AI only watches and names what it sees; it does not play and presses no keys."
+      },
       "listed": true,
       "screenshots": [
         "images/gallery/vizdoom-monster-1.jpg",
@@ -3124,7 +3483,40 @@
           "src": "autoteach-carracing-road.mp4"
         }
       ],
-      "tutorial": null,
+      "tutorial": {
+        "title": "Can AI See the Next Turn?",
+        "video": "tutorials/autoteach-carracing-road/tutorial-16x9.mp4",
+        "video_sha256": "62076a5ab7968cdae9d6c6f8c9466eb8dd5c19c47f7c19df3be7043a77ec5d9b",
+        "duration": "1:01",
+        "thumbnail": "tutorials/autoteach-carracing-road/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-carracing-road/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "The question"
+          ],
+          [
+            14,
+            "How it works"
+          ],
+          [
+            26,
+            "The honest test"
+          ],
+          [
+            40,
+            "Why it happens"
+          ],
+          [
+            51,
+            "Try it free"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; the AI only watches and names what it sees; it does not play and presses no keys."
+      },
       "listed": true,
       "screenshots": [
         "images/gallery/carracing-road-1.jpg",
@@ -3211,7 +3603,40 @@
           "src": "autoteach-nethack-neighbours.mp4"
         }
       ],
-      "tutorial": null,
+      "tutorial": {
+        "title": "Can AI Read This Old Dungeon?",
+        "video": "tutorials/autoteach-nethack-neighbours/tutorial-16x9.mp4",
+        "video_sha256": "c03b4920ca83af511ec821f1a42d54376391e40c8549d04b91e7e70b3fc64482",
+        "duration": "1:01",
+        "thumbnail": "tutorials/autoteach-nethack-neighbours/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-nethack-neighbours/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "The question"
+          ],
+          [
+            14,
+            "How it works"
+          ],
+          [
+            26,
+            "The honest test"
+          ],
+          [
+            40,
+            "Why it happens"
+          ],
+          [
+            51,
+            "Try it free"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; the AI only watches and names what it sees; it does not play and presses no keys."
+      },
       "listed": true,
       "screenshots": [
         "images/gallery/nethack-neighbours-1.jpg",
@@ -3298,7 +3723,40 @@
           "src": "autoteach-kaz-danger.mp4"
         }
       ],
-      "tutorial": null,
+      "tutorial": {
+        "title": "Does This AI See Danger Coming?",
+        "video": "tutorials/autoteach-kaz-danger/tutorial-16x9.mp4",
+        "video_sha256": "f8767e6484c04b3d2bca35d1a1f99004b45812dd1dc25f7d9d14dc0efc142ebe",
+        "duration": "1:01",
+        "thumbnail": "tutorials/autoteach-kaz-danger/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-kaz-danger/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "The question"
+          ],
+          [
+            16,
+            "How it works"
+          ],
+          [
+            27,
+            "The honest test"
+          ],
+          [
+            41,
+            "Why it happens"
+          ],
+          [
+            51,
+            "Try it free"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; the AI only watches and names what it sees; it does not play and presses no keys."
+      },
       "listed": true,
       "screenshots": [
         "images/gallery/kaz-danger-1.jpg",
@@ -3385,7 +3843,36 @@
           "src": "autoteach-miniworld-box.mp4"
         }
       ],
-      "tutorial": null,
+      "tutorial": {
+        "title": "Can AI Find the Red Box?",
+        "video": "tutorials/autoteach-miniworld-box/tutorial-16x9.mp4",
+        "video_sha256": "bf1dd0ebd5291b93aec002e12cc4481192afcae095db7fb1d12980f82d63f588",
+        "duration": "1:00",
+        "thumbnail": "tutorials/autoteach-miniworld-box/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-miniworld-box/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "The question"
+          ],
+          [
+            15,
+            "How it works"
+          ],
+          [
+            38,
+            "Why it happens"
+          ],
+          [
+            50,
+            "Try it free"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; the AI only watches and names what it sees; it does not play and presses no keys."
+      },
       "listed": true,
       "screenshots": [
         "images/gallery/miniworld-box-1.jpg",
@@ -3472,7 +3959,36 @@
           "src": "autoteach-lunar-pad.mp4"
         }
       ],
-      "tutorial": null,
+      "tutorial": {
+        "title": "Can AI Find the Landing Pad?",
+        "video": "tutorials/autoteach-lunar-pad/tutorial-16x9.mp4",
+        "video_sha256": "b039d37e28599ca887ae2a63387e652c76546e00089d659c4139bbc852313aa0",
+        "duration": "1:01",
+        "thumbnail": "tutorials/autoteach-lunar-pad/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-lunar-pad/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "The question"
+          ],
+          [
+            14,
+            "How it works"
+          ],
+          [
+            38,
+            "Why it happens"
+          ],
+          [
+            51,
+            "Try it free"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; the AI only watches and names what it sees; it does not play and presses no keys."
+      },
       "listed": true,
       "screenshots": [
         "images/gallery/lunar-pad-1.jpg",
@@ -3559,7 +4075,40 @@
           "src": "autoteach-highway-lanes.mp4"
         }
       ],
-      "tutorial": null,
+      "tutorial": {
+        "title": "Why Isn't a Perfect Score Impressive?",
+        "video": "tutorials/autoteach-highway-lanes/tutorial-16x9.mp4",
+        "video_sha256": "3b880ed3222a13617f04fcca83ed1fe764b8dd5c644f2ab7fd6b2a9105933c34",
+        "duration": "0:59",
+        "thumbnail": "tutorials/autoteach-highway-lanes/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-highway-lanes/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "The question"
+          ],
+          [
+            15,
+            "How it works"
+          ],
+          [
+            25,
+            "The honest test"
+          ],
+          [
+            36,
+            "Why it happens"
+          ],
+          [
+            49,
+            "Try it free"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; the AI only watches and names what it sees; it does not play and presses no keys."
+      },
       "listed": true,
       "screenshots": [
         "images/gallery/highway-lanes-1.jpg",
@@ -3629,7 +4178,36 @@
           "src": "autoteach-mujoco-pose.mp4"
         }
       ],
-      "tutorial": null,
+      "tutorial": {
+        "title": "Can AI See You Falling?",
+        "video": "tutorials/autoteach-mujoco-pose/tutorial-16x9.mp4",
+        "video_sha256": "bac0416be1ffee72b6efda7d65ac4e6a352173d05454fc80b93a006b079ec5ed",
+        "duration": "1:01",
+        "thumbnail": "tutorials/autoteach-mujoco-pose/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-mujoco-pose/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "The question"
+          ],
+          [
+            14,
+            "How it works"
+          ],
+          [
+            27,
+            "The honest test"
+          ],
+          [
+            42,
+            "Why it happens"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; the AI only watches and names what it sees; it does not play and presses no keys."
+      },
       "listed": true,
       "screenshots": [
         "images/gallery/mujoco-pose-1.jpg",
@@ -3698,7 +4276,44 @@
           "src": "autoteach-armagetron-phase.mp4"
         }
       ],
-      "tutorial": null,
+      "tutorial": {
+        "title": "Why Is the Middle So Hard for This AI?",
+        "video": "tutorials/autoteach-armagetron-phase/tutorial-16x9.mp4",
+        "video_sha256": "692c26087779b531f02623f74255fd3a0910f0825f54095a099cf05ab339b8a8",
+        "duration": "1:43",
+        "thumbnail": "tutorials/autoteach-armagetron-phase/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-armagetron-phase/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "The question"
+          ],
+          [
+            17,
+            "How it works"
+          ],
+          [
+            35,
+            "What it gets right"
+          ],
+          [
+            58,
+            "The honest test"
+          ],
+          [
+            75,
+            "Why it happens"
+          ],
+          [
+            93,
+            "Try it free"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; the AI only watches and names what it sees; it does not play and presses no keys."
+      },
       "listed": true,
       "screenshots": [
         "images/gallery/armagetron-phase-1.jpg",
@@ -3767,7 +4382,44 @@
           "src": "autoteach-openarena-arena.mp4"
         }
       ],
-      "tutorial": null,
+      "tutorial": {
+        "title": "Can AI Tell Where This Fight Is?",
+        "video": "tutorials/autoteach-openarena-arena/tutorial-16x9.mp4",
+        "video_sha256": "f897bb10467875e602914e541a8354abedbb198dcc0bdec3246a6dc11c580cbf",
+        "duration": "1:38",
+        "thumbnail": "tutorials/autoteach-openarena-arena/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-openarena-arena/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "The question"
+          ],
+          [
+            16,
+            "How it works"
+          ],
+          [
+            32,
+            "What it gets right"
+          ],
+          [
+            53,
+            "The honest test"
+          ],
+          [
+            74,
+            "Why it happens"
+          ],
+          [
+            88,
+            "Try it free"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; the AI only watches and names what it sees; it does not play and presses no keys."
+      },
       "listed": true,
       "screenshots": [
         "images/gallery/openarena-arena-1.jpg",
@@ -4180,7 +4832,40 @@
           "src": "autoteach-rps-bot.mp4"
         }
       ],
-      "tutorial": null,
+      "tutorial": {
+        "title": "Can You Beat a Bot at Rock Paper Scissors?",
+        "video": "tutorials/autoteach-rps-bot/tutorial-16x9.mp4",
+        "video_sha256": "56352a8fc8df1b858dc311c33d4255baa61594901d3ce9a616ac6610b3129ee4",
+        "duration": "1:08",
+        "thumbnail": "tutorials/autoteach-rps-bot/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-rps-bot/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "The question"
+          ],
+          [
+            15,
+            "How it works"
+          ],
+          [
+            29,
+            "Round by round"
+          ],
+          [
+            46,
+            "Why it happens"
+          ],
+          [
+            58,
+            "Try it free"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; a small program with fixed rules plays; it is not a trained AI."
+      },
       "listed": true,
       "screenshots": [],
       "cover_small": "images/catalog/640/rps-bot.webp"
@@ -4611,7 +5296,40 @@
           "src": "autoteach-robocode-bot.mp4"
         }
       ],
-      "tutorial": null,
+      "tutorial": {
+        "title": "Why Did Our Tank Keep Losing?",
+        "video": "tutorials/autoteach-robocode-bot/tutorial-16x9.mp4",
+        "video_sha256": "b2a213ef69699b6353e87051a1953f8bdbd4fedaa60bcba89860ab0d0440c207",
+        "duration": "1:12",
+        "thumbnail": "tutorials/autoteach-robocode-bot/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-robocode-bot/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "The question"
+          ],
+          [
+            17,
+            "How it works"
+          ],
+          [
+            30,
+            "The bug"
+          ],
+          [
+            42,
+            "The honest test"
+          ],
+          [
+            62,
+            "Try it free"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; a small program with fixed rules plays; it is not a trained AI."
+      },
       "listed": true,
       "screenshots": [],
       "cover_small": "images/catalog/640/robocode-bot.webp"
@@ -4687,7 +5405,36 @@
           "src": "autoteach-lux-ai-s3-bot.mp4"
         }
       ],
-      "tutorial": null,
+      "tutorial": {
+        "title": "Can AI Play Lux AI Season 3?",
+        "video": "tutorials/bot-luxai-s3/tutorial-16x9.mp4",
+        "video_sha256": "86c7c8a20c23c7a9cca139a4037af7f5f05db06a011232ff5f304bfeb729cc93",
+        "duration": "1:14",
+        "thumbnail": "tutorials/bot-luxai-s3/thumbnail.jpg",
+        "captions_vtt": "tutorials/bot-luxai-s3/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A real game"
+          ],
+          [
+            24,
+            "The challenge"
+          ],
+          [
+            41,
+            "Back to the game"
+          ],
+          [
+            58,
+            "Honest limits"
+          ]
+        ],
+        "short": "tutorials/bot-luxai-s3/tutorial-9x16.mp4",
+        "short_duration": "1:14",
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; real final-test games drawn by Lux AI Season 3's own renderer; our bot is the red team (Player 0), playing the seeker bot."
+      },
       "listed": true,
       "screenshots": [],
       "cover_small": "images/catalog/640/lux-ai-s3-bot.webp"
@@ -4762,7 +5509,40 @@
           "src": "autoteach-screeps-bot.mp4"
         }
       ],
-      "tutorial": null,
+      "tutorial": {
+        "title": "Why Did the Bigger Team Lose?",
+        "video": "tutorials/autoteach-screeps-bot/tutorial-16x9.mp4",
+        "video_sha256": "1e50ca4a422b0926a17b26b61c1f711b45471345b4663d998b341203660cf649",
+        "duration": "1:14",
+        "thumbnail": "tutorials/autoteach-screeps-bot/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-screeps-bot/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "The question"
+          ],
+          [
+            16,
+            "How it works"
+          ],
+          [
+            29,
+            "The lost match"
+          ],
+          [
+            45,
+            "The honest test"
+          ],
+          [
+            55,
+            "Why it happens"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; a small program with fixed rules plays; it is not a trained AI."
+      },
       "listed": true,
       "screenshots": [],
       "cover_small": "images/catalog/640/screeps-bot.webp"
@@ -5209,6 +5989,17 @@
           "poster": "images/catalog/naev-bot.jpg",
           "src": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/bot-naev/tutorial-16x9.mp4",
           "abs": true
+        },
+        {
+          "kind": "watch",
+          "label": "▶ Watch it play",
+          "sub": "Three Space Duels, One AI Pilot",
+          "src": "tutorials/bot-naev-gameplay/tutorial-16x9.mp4",
+          "sha256": "30dba26bc21ac1db292689811415206a19e62f7f01473ed5644ed482ca305449",
+          "duration": "1:05",
+          "captions": "tutorials/bot-naev-gameplay/captions-en.vtt",
+          "poster": "images/catalog/naev-bot.jpg",
+          "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our own bot flies by itself: a simple flying rule that we wrote, plus a tiny neural network with 99 numbers. It reads the game's numbers, not the picture. The duels were flown again for the film and are shown at half speed; the results come from the final test (40 of 40 won, one ship, one weapon, one enemy)."
         }
       ],
       "screenshots": [],
@@ -5338,6 +6129,17 @@
           "poster": "images/catalog/zero-k-bot.jpg",
           "src": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/bot-zero-k/tutorial-16x9.mp4",
           "abs": true
+        },
+        {
+          "kind": "watch",
+          "label": "▶ Watch it play",
+          "sub": "Hold the Base for Thirty Minutes",
+          "src": "tutorials/bot-zero-k-gameplay/tutorial-16x9.mp4",
+          "sha256": "2921f1ef20ddaa8c00c66cee8e87bda964096c437253372a9d37190cff33b7b6",
+          "duration": "1:10",
+          "captions": "tutorials/bot-zero-k-gameplay/captions-en.vtt",
+          "poster": "images/catalog/zero-k-bot.jpg",
+          "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our own bot plays by itself; it is not a neural network: we wrote the rules, and practice games found the numbers in them. The games shown are replays from the final test (6 of 10 games survived for 30 minutes, 6 needed), on one map, before the alien queen arrives."
         }
       ],
       "screenshots": [],

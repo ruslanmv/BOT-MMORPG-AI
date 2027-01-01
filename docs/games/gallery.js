@@ -1,12 +1,13 @@
 /* Store page media gallery rules (Steam-style), the same for every game in games/catalog.json.
  * Main rail, at most 6 items, in this order: Gameplay (the "showcase" video), Tutorial (when published),
- * then the Short for standalone players and up to 4 screenshots. A game without a showcase video uses its first other real video as "Gameplay".
+ * then the Short for standalone players and up to 4 screenshots. A game without a showcase video uses its narrated
+ * gameplay video ("watch") or its first other real video as "Gameplay".
  * Everything else (clean capture, test clips, the vertical short, the pilot clip) is kept, with its metadata,
  * for the collapsed "AI performance & testing" section. Pure function: no DOM, so tests can run it in Node. */
 (function (root) {
   "use strict";
   var MAX = 6, MAX_SHOTS = 4;
-  var FALLBACK = ["clean", "evidence", "test", "pilot"];  // a real video to show when there is no showcase
+  var FALLBACK = ["watch", "clean", "evidence", "test", "pilot"];  // a real video to show when there is no showcase
 
   function split(g, url) {
     var t = g.tutorial, media = g.media || [], used = {};
@@ -19,7 +20,7 @@
         src: url(t.short), poster: url(t.short_thumbnail || t.thumbnail), cc: url(t.short_captions_vtt || t.captions_vtt)} : null;
       if (!m.src) return null;
       return {kind: m.kind, label: (m.label || "Video").replace(/^[^A-Za-z0-9]+\s*/, ""), duration: m.duration || null,
-              src: url(m.src, m.local), poster: url(m.poster || g.cover, true), cc: url(m.captions) || null, note: m.sub || ""};
+              src: url(m.src, m.local), poster: url(m.poster || g.cover, true), cc: url(m.captions) || null, note: m.sub || "", disclosure: m.disclosure || ""};
     }
 
     var show = media.filter(function (m) { return m.kind === "showcase" && m.src; })[0];

@@ -24,6 +24,8 @@ tutorial gets ``"tutorial": null`` and its page shows only the other media. Noth
 
     python3 devtools/games/sync_catalog.py            # writes docs/games/catalog.json
     python3 devtools/games/sync_catalog.py --check    # exit 1 if the file would change
+    python3 devtools/games/sync_catalog.py --tutorials rps-bot,screeps-bot   # only link the tutorials of these games
+    python3 devtools/games/sync_catalog.py --watch naev-bot=bot-naev-gameplay   # a second, narrated gameplay video
 """
 
 from __future__ import annotations
@@ -35,13 +37,15 @@ import subprocess
 import sys
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Callable, Optional
 
 REPO = Path(__file__).resolve().parents[2]
 CATALOG = REPO / "docs" / "games" / "catalog.json"
 TUTORIAL_FOLDER = {
-    "bar-tank-commander": "bot-beyond-all-reason"
+    "bar-tank-commander": "bot-beyond-all-reason",
+    "lux-ai-s3-bot": "bot-luxai-s3",
 }  # catalog id -> tutorials/<folder> on the Hub
 BASE = "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/"
 APPROVED = "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-approved/resolve/main/approved.json"
@@ -259,7 +263,7 @@ def tutorial_block(
     if tj.get("schema") != "library-tutorial.v1":
         raise SystemExit(f"unexpected tutorial schema {tj.get('schema')!r}")
     if expected_repo and (
-        (expected_weights or "model_repo" in tj)
+        (expected_weights or tj.get("model_repo"))  # older bot videos name no model
         and tj.get("model_repo") != expected_repo
     ):
         raise SystemExit("tutorial model repository mismatch")
@@ -387,12 +391,58 @@ def sync(
     return out
 
 
+def link_tutorials(catalog: dict, ids: list, get_json=_get_json, exists=_exists, duration=_duration) -> dict:
+    """Add or refresh only the tutorial block of these games; everything else stays as it is."""
+    games = {g["id"]: g for g in catalog["games"]}
+    unknown = [i for i in ids if i not in games]
+    if unknown:
+        raise SystemExit(f"not in the catalog: {', '.join(unknown)}")
+
+    def one(gid):
+        repo = games[gid]["repo"]
+        folder = TUTORIAL_FOLDER.get(gid, repo.split("/")[-1])
+        tj = get_json(f"{BASE}tutorials/{folder}/tutorial.json")
+        if tj is None:
+            raise SystemExit(f"{gid}: no published tutorial")
+        return tutorial_block(tj, exists, duration, expected_repo=repo)
+
+    with ThreadPoolExecutor(6) as pool:
+        for gid, block in zip(ids, list(pool.map(one, ids))):
+            games[gid]["tutorial"] = block
+    return catalog
+
+
+def link_gameplay(catalog: dict, folders: dict, get_json=_get_json, exists=_exists, duration=_duration) -> dict:
+    """A narrated gameplay video (tutorials/<folder>/) as a game's Gameplay video; its tutorial stays."""
+    games = {g["id"]: g for g in catalog["games"]}
+    for gid, folder in folders.items():
+        if gid not in games:
+            raise SystemExit(f"not in the catalog: {gid}")
+        tj = get_json(f"{BASE}tutorials/{folder}/tutorial.json")
+        if tj is None:
+            raise SystemExit(f"{gid}: nothing published in tutorials/{folder}")
+        t, g = tutorial_block(tj, exists, duration), games[gid]
+        g["media"] = [m for m in g["media"] if m.get("kind") != "watch"] + [
+            {"kind": "watch", "label": "▶ Watch it play", "sub": t["title"], "src": t["video"], "sha256": t["video_sha256"],
+             "duration": t["duration"], "captions": t["captions_vtt"], "poster": g.get("cover"), "disclosure": t["disclosure"]}
+        ]  # fmt: skip
+    return catalog
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--check", action="store_true")
+    p.add_argument("--tutorials", default="", help="only these games, separated by commas")
+    p.add_argument("--watch", default="", help="game=folder, separated by commas")
     a = p.parse_args(argv)
     before = CATALOG.read_text(encoding="utf-8")
-    after = json.dumps(sync(json.loads(before)), indent=2, ensure_ascii=False) + "\n"
+    only = [i for i in a.tutorials.split(",") if i]
+    watch = dict(w.split("=") for w in a.watch.split(",") if w)
+    if only or watch:
+        new = link_gameplay(link_tutorials(json.loads(before), only), watch)
+    else:
+        new = sync(json.loads(before))
+    after = json.dumps(new, indent=2, ensure_ascii=False) + "\n"
     if a.check:
         print("up to date" if after == before else "catalog.json is out of date")
         return 0 if after == before else 1
