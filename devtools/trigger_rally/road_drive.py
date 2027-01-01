@@ -30,7 +30,8 @@ class Road:
         # slope, and how sharply the road falls away (a crest lifts the car off the ground)
         z = np.convolve(np.pad(made["z"], 2, "edge"), np.ones(5) / 5, "valid")
         self.slope = np.gradient(z, 2.0)
-        self.crest = np.maximum(0.0, -np.gradient(self.slope, 2.0))
+        lift = np.gradient(self.slope, 2.0)
+        self.crest, self.ramp = np.maximum(0.0, -lift), np.maximum(0.0, lift)
 
 
 def back_out(road, index, s, action, state):

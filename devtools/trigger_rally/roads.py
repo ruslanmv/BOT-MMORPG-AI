@@ -11,6 +11,7 @@ import heapq
 import io
 import json
 import math
+import os
 import subprocess
 import sys
 import tarfile
@@ -35,6 +36,7 @@ from .fetch import (
 
 ROADS = ROOT / "roads"
 RADIUS = 30
+MARGIN = float(os.environ.get("RALLY_MARGIN", 5))  # metres kept to the road edge
 SPENT = {"warmup"}  # the one road every earlier lesson came from
 
 
@@ -182,6 +184,71 @@ def _edge_distance(road):
     return depth
 
 
+def edge_metres(road, hz, most=8):
+    """Metres from each map cell to the edge of the road, up to `most` cells."""
+    far = np.where(road, float(most), 0.0)
+    for _ in range(most):
+        for axis in (0, 1):
+            for step in (1, -1):
+                near = np.roll(far, step, axis)
+                far = np.minimum(far, near + 1)
+                far = np.minimum(far, np.roll(near, 1, 1 - axis) + 1.4142)
+                far = np.minimum(far, np.roll(near, -1, 1 - axis) + 1.4142)
+    return far * hz
+
+
+def racing_line(route, room, hz, goals, margin):
+    """Straighten the line as far as the road is wide: outside, inside, outside.
+
+    Every step makes the line less bent. Near the edge of the road it is pushed back.
+    """
+    n = len(room)
+    push_x = (np.roll(room, -1, 1) - np.roll(room, 1, 1)) / (2 * hz)
+    push_y = (np.roll(room, -1, 0) - np.roll(room, 1, 0)) / (2 * hz)
+
+    def look(field, p):
+        q = p / hz
+        lo = np.floor(q).astype(int)
+        f = q - lo
+        return sum(
+            field[(lo[:, 1] + b) % n, (lo[:, 0] + a) % n]
+            * np.abs(1 - a - f[:, 0])
+            * np.abs(1 - b - f[:, 1])
+            for a in (0, 1)
+            for b in (0, 1)
+        )
+
+    p = route.copy()
+    tied, first = [], 0
+    for goal in goals:
+        ahead = np.hypot(*(p[first:] - goal).T)
+        hit = np.flatnonzero(ahead < 26)
+        if len(hit):
+            stop = hit[0] + np.argmax(np.r_[ahead[hit[0] :] >= 26, True])
+            first += hit[0] + int(ahead[hit[0] : stop].argmin())
+            tied.append((first, goal))
+    at = np.array([a for a, _ in tied], int)
+    spot = np.array([g for _, g in tied], float).reshape(-1, 2)
+    for h, rounds in ((16, 300), (8, 400), (4, 400), (2, 300), (1, 100)):
+        if len(p) <= 4 * h + 1:
+            continue
+        for _ in range(rounds):
+            bend = p[: -4 * h] - 4 * p[h : -3 * h] + 6 * p[2 * h : -2 * h]
+            bend += -4 * p[3 * h : -h] + p[4 * h :]
+            step = np.zeros_like(p)
+            step[2 * h : -2 * h] = -0.06 * bend
+            lack = np.clip(margin - look(room, p), 0, margin)
+            push = np.c_[look(push_x, p), look(push_y, p)] * lack[:, None]
+            push = np.stack([np.convolve(v, np.ones(5) / 5, "same") for v in push.T], 1)
+            push[:2] = push[-2:] = 0
+            if len(at):  # the checkpoint collects within 30 m, so stay inside 22 m
+                gap = spot - p[at]
+                far = np.hypot(*gap.T)
+                push[at] += gap * np.clip(far - 22, 0, None)[:, None] / np.maximum(far, 1)[:, None]
+            p += np.clip(step, -1, 1) + 0.3 * push
+    return p
+
+
 def heights(key, info):
     """Ground height in metres, smoothed with the same filter the game uses."""
     n = info["pixels"]
@@ -259,9 +326,15 @@ def plan(key, info):
         pad = np.pad(path, ((k, k), (0, 0)), "edge")
         path = np.stack([pad[i : len(pad) - 2 * k + i] for i in range(2 * k + 1)])
         path = path.mean(0)
-    s = np.r_[0, np.cumsum(np.hypot(*np.diff(path, axis=0).T))]
-    at = np.arange(0, s[-1], 2.0)
-    route = np.c_[np.interp(at, s, path[:, 0]), np.interp(at, s, path[:, 1])]
+
+    def even(path):
+        s = np.r_[0, np.cumsum(np.hypot(*np.diff(path, axis=0).T))]
+        at = np.arange(0, s[-1], 2.0)
+        return np.c_[np.interp(at, s, path[:, 0]), np.interp(at, s, path[:, 1])], s[-1]
+
+    grid, length = even(path)
+    room = edge_metres(road, hz)
+    route, length = even(racing_line(grid, room, hz, info["goals"], MARGIN))
     ij = np.floor(route / hz + 0.5).astype(int) % n
     f = route / hz - np.floor(route / hz)
     lo = np.floor(route / hz).astype(int)
@@ -275,7 +348,7 @@ def plan(key, info):
     out = dict(
         z=z.round(2).tolist(),
         route=route.round(2).tolist(),
-        length_m=round(float(s[-1]), 1),
+        length_m=round(float(length), 1),
         off_share=round(1 - float(road[ij[:, 1], ij[:, 0]].mean()), 3),
     )
     store.write_text(json.dumps(out))
