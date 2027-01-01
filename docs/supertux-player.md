@@ -23,3 +23,7 @@ only recognises the world in a picture. This one plays.
 ## What we learned
 
 (filled in as we go)
+
+Proof of the animation fix (Video Studio session, 2027-01-01): the same buttons for Its_Halloween_Time end at choice 129 in the
+game with pictures and in the corrected practice game; the old practice game went another way from choice 126 on. Two other winning
+runs are the same at every choice.
