@@ -3203,55 +3203,15 @@
 
             <!-- AI PROVIDER ========================================== -->
             <section class="settings-section" data-settings-pane="ai-provider">
-              <h3>LLM Provider</h3>
-              <div style="margin-bottom: 18px;">
-                <label class="form-label">Provider</label>
-                <select class="form-select" id="settings-provider">
-                  <option value="ollabridge">OllaBridge Local · free, private (suggested)</option>
-                  <option value="ollabridge_cloud">OllaBridge Cloud · your OllaBridge account</option>
-                  <option value="gemini">Google Gemini</option>
-                  <option value="openai">OpenAI</option>
-                </select>
-                <p id="settings-provider-hint" style="font-size: 11px; color: var(--text-dim); margin-top: 8px;"></p>
-              </div>
-
-              <div style="margin-bottom: 18px; display: none;" id="settings-pair-row">
-                <label class="form-label" for="settings-pair-code">Pairing code</label>
-                <div style="display: flex; gap: 8px;">
-                  <input type="text" class="form-input" id="settings-pair-code" maxlength="9" placeholder="ABCD-1234"
-                         autocomplete="off" style="flex: 1; text-transform: uppercase;">
-                  <button type="button" class="btn btn-secondary" id="btn-settings-pair">Pair</button>
-                </div>
-                <p id="settings-pair-status" style="font-size: 11px; color: var(--text-dim); margin-top: 8px;">
-                  On app.ollabridge.com choose "Pair a device", copy the code, paste it here and press Pair.
-                </p>
-              </div>
-
-              <div style="margin-bottom: 18px; display: none;" id="settings-ob-model-row">
-                <label class="form-label" for="settings-ob-model">Model</label>
-                <div style="display: flex; gap: 8px;">
-                  <select class="form-select" id="settings-ob-model" style="flex: 1;">
-                    <option value="">Automatic (the first model OllaBridge lists)</option>
-                  </select>
-                  <button type="button" class="btn btn-secondary" id="btn-settings-ob-models" title="Fetch the models again">↻</button>
-                </div>
-                <p id="settings-ob-model-status" style="font-size: 11px; color: var(--text-dim); margin-top: 8px;"></p>
-              </div>
-
-              <div style="margin-bottom: 8px;" id="settings-api-key-row">
-                <label class="form-label">API Key</label>
-                <input type="password" class="form-input" id="settings-api-key"
-                       placeholder="Paste your API Key here...">
-                <p style="font-size: 11px; color: var(--text-dim); margin-top: 8px;">
-                  Stored locally in <code>.env</code> (dev: repo root, prod: app config dir).
-                </p>
-              </div>
+              <h3>AI Provider</h3>
+              <p class="ap-intro">Which AI should your robot use to answer you?</p>
+              <div id="ap-root"></div>
             </section>
 
             <!-- AI TEACHER (Premium AutoTeach only) ===================== -->
             <section class="settings-section tt-pane" data-settings-pane="ai-teacher" aria-labelledby="tt-title">
               <h3 id="tt-title">AI Teacher</h3>
-              <p class="tt-intro">Choose how AutoTeach learns from images. Only used by Premium · AutoTeach.</p>
+              <p class="tt-intro">Who helps your AI understand the pictures of your game?</p>
               <div id="tt-root"></div>
             </section>
 
@@ -3573,6 +3533,7 @@
     // Minimal modal controls
     function openSettings() {
       document.getElementById('settings-modal-overlay').classList.add('open');
+      if (window.loadSettingsIntoModal) window.loadSettingsIntoModal();
     }
     function closeSettings() {
       document.getElementById('settings-modal-overlay').classList.remove('open');
@@ -4001,6 +3962,7 @@
   <script src="./js/wizard.js"></script>
   <link rel="stylesheet" href="./styles/premium.css">
   <link rel="stylesheet" href="./styles/robotchat.css">
+  <link rel="stylesheet" href="./styles/aiprovider.css">
   <script src="./js/premium.js"></script>
   <script src="./js/capture-settings.js"></script>
   <script src="./js/recordings-settings.js"></script>
@@ -4013,6 +3975,7 @@
   <script src="./js/teachplay.js"></script>
   <script src="./js/missionreader.js"></script>
   <script src="./js/teacher-settings.js"></script>
+  <script src="./js/aiprovider.js"></script>
   <script src="./js/robotchat.js"></script>
   <!-- IMPORTANT: load main.js LAST. -->
   <script src="./main.js"></script>
