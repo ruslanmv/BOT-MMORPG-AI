@@ -509,6 +509,7 @@ def _download_bot(
                     "approved": approved,
                     "kind": kind_of(entry) if approved else "watch",
                     "package": "bot",
+                    "weights_sha256": digest,
                     "community_notice_accepted": not approved,
                     "downloaded_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                 },
@@ -675,6 +676,14 @@ def download(
         except ex.ExportError:
             already = True
             dest = register_root / "trained_models" / game_id / model_id
+            if _other_weights(dest, man["weights_sha256"]):
+                # an update: the older model stays in My models, the new one gets its own place
+                name = f"{model_id}-{sha[:7]}"
+                try:
+                    dest = ex.register_candidate(bundle, register_root, game_id, name)
+                    already = False
+                except ex.ExportError:  # this very update was added before
+                    dest = register_root / "trained_models" / game_id / name
         keep = store / repo_id.replace("/", "__")
         if keep.exists():
             shutil.rmtree(keep)
@@ -692,6 +701,14 @@ def download(
     }
 
 
+def _other_weights(folder: Path, sha256: str) -> bool:
+    try:
+        man = json.loads((folder / "student_manifest.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return man.get("weights_sha256") != sha256
+
+
 def installed(data_root: Path) -> List[Dict[str, Any]]:
     out = []
     store = _store_dir(data_root)
@@ -701,7 +718,16 @@ def installed(data_root: Path) -> List[Dict[str, Any]]:
         src = d / "store_source.json"
         if src.is_file():
             try:
-                out.append(json.loads(src.read_text(encoding="utf-8")))
+                got = json.loads(src.read_text(encoding="utf-8"))
             except ValueError:
                 continue
+            if isinstance(got, dict) and not got.get("weights_sha256"):
+                try:  # a model's fingerprint is in the manifest beside it
+                    man = json.loads(
+                        (d / "student_manifest.json").read_text(encoding="utf-8")
+                    )
+                    got["weights_sha256"] = str(man.get("weights_sha256") or "")
+                except (OSError, ValueError, AttributeError):
+                    pass
+            out.append(got)
     return out

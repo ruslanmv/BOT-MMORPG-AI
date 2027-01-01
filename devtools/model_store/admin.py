@@ -315,6 +315,25 @@ def set_audience(a) -> None:
     print(f"{a.repo_id}: audience {a.value}")
 
 
+def set_state(a) -> None:
+    """live, retired (no new downloads) or blocked (▶ Play stops too); players see it after store-publish."""
+    api = _api()
+    data = _read_list(api)
+    hit = [m for m in data.get("models", []) if m.get("repo_id") == a.repo_id]
+    if not hit:
+        raise SystemExit(f"{a.repo_id} is not on the approved list")
+    hit[0].update(state=a.value, why=a.why or "")
+    _write_list(api, data, a.key)
+    print(f"{a.repo_id}: {a.value}. Now run store-publish.")
+
+
+def publish_store(a) -> None:
+    sys.path.insert(0, str(REPO))
+    from devtools.model_store.store_list import publish as publish_list
+
+    publish_list(a, _api() if a.upload else None, LIST_REPO)
+
+
 def unapprove(a) -> None:
     api = _api()
     data = _read_list(api)
@@ -399,6 +418,15 @@ def main(argv=None) -> int:
     au.add_argument("repo_id")
     au.add_argument("value", choices=store.AUDIENCES)
     au.add_argument("--key")
+    se = sub.add_parser("state", help="take an AI out of the store, or back in")
+    se.add_argument("repo_id")
+    se.add_argument("value", choices=("live", "retired", "blocked"))
+    se.add_argument("--why", help="shown to players who have a blocked AI")
+    se.add_argument("--key")
+    sp = sub.add_parser("store-publish", help="build the online game list")
+    sp.add_argument("--upload", action="store_true", help="put it online (after the owner's yes)")
+    sp.add_argument("--out", default=".dev-data/store-v1")
+    sp.add_argument("--key")
     sub.add_parser("list")
     fs = sub.add_parser("search")
     fs.add_argument("query", nargs="?", default="")
@@ -415,6 +443,8 @@ def main(argv=None) -> int:
         "unapprove": unapprove,
         "list": show,
         "audience": set_audience,
+        "state": set_state,
+        "store-publish": publish_store,
         "search": find,
     }
     cmds[a.cmd](a)

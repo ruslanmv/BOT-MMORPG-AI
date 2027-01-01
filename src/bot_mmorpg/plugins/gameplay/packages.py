@@ -212,6 +212,9 @@ def scan(data_root: Path) -> List[Dict[str, Any]]:
     store = _store_dir(data_root)
     if not store.is_dir():
         return out
+    from ..ai_training import store_index
+
+    taken_back = store_index.blocked(data_root)
     for d in sorted(p for p in store.iterdir() if p.is_dir()):
         man = _read(d / "play_manifest.json")
         if man is None:
@@ -230,11 +233,15 @@ def scan(data_root: Path) -> List[Dict[str, Any]]:
                 k: (man.get("evidence") or {}).get(k)
                 for k in ("metric", "verdict", "pass_rule")
             },
+            "revision": src.get("revision"),
             "playable": False,
             "reason": "",
             "install": None,
         }
-        if man.get("schema") != "play-package.v1" or man.get("kind") != "runnable":
+        if src.get("repo_id") in taken_back:
+            why = taken_back[src["repo_id"]]
+            row["reason"] = "⚠️ We took this AI back" + (f": {why}" if why else ".")
+        elif man.get("schema") != "play-package.v1" or man.get("kind") != "runnable":
             row["reason"] = "not a play package"
         elif (man.get("evidence") or {}).get("verdict") != "PASS":
             row["reason"] = "its playing test did not pass"
@@ -272,7 +279,12 @@ def register_installed(manager: PlayManager, data_root: Path) -> List[Dict[str, 
     rows = scan(data_root)
     known = {p["policy_id"] for p in manager.policies()}
     for r in rows:
-        if r["playable"] and r["policy_id"] not in known:
+        if r["reason"].startswith("⚠️"):
+            manager.unregister(r["policy_id"])
+        # after an update the same AI has new files: play those, not the ones from before
+        new = (r["policy_id"], r["revision"]) not in manager.store_versions
+        if r["playable"] and (r["policy_id"] not in known or new):
+            manager.store_versions.add((r["policy_id"], r["revision"]))
             folder = _store_dir(data_root) / r["folder"]
             man = _read(folder / "play_manifest.json") or {}
             manager.register(PLAYERS[r["game_id"]][1](folder, man))

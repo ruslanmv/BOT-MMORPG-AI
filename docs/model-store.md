@@ -3,6 +3,11 @@
 Open **ModelHub → Download models** in the app to find free models for free games,
 download them and try them on a screenshot.
 
+New games appear here without a new app version: the app reads an online list
+([how it works](online-store-design.md)). **My games** shows what is on your PC.
+
+![The online game store](images/model-store/online-store.jpg)
+
 | Browse | Details |
 |---|---|
 | ![Browse](images/model-store/mh-1-browse.jpg) | ![Details](images/model-store/mh-2-details.jpg) |

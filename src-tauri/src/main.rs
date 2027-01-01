@@ -5343,6 +5343,7 @@ fn premium_route_allowed(method: &str, path: &str) -> bool {
         // Model Store: search and download models tagged bot-mmorpg-ai on Hugging Face.
         ("POST", ["store", "search"]) | ("POST", ["store", "download"]) | ("GET", ["store", "installed"]) => true,
         ("POST", ["store", "details"]) | ("POST", ["store", "try"]) => true,
+        ("POST", ["store", "list"]) | ("POST", ["store", "cover"]) => true, // the online game list and its covers
         // AutoTeach AI Teacher settings: non-secret preferences, local model discovery.
         ("GET", ["teacher", "settings"]) | ("POST", ["teacher", "settings"]) | ("POST", ["teacher", "local", "models"]) => true,
         // ▶ Play for downloaded runnable packages: free offline games only, Stop always allowed.
@@ -7937,6 +7938,9 @@ mod tests {
         assert!(premium_route_allowed("GET", "/premium/label/gta_run1/frame/seg-0004/12"));
         assert!(premium_route_allowed("POST", "/premium/store/search"));
         assert!(premium_route_allowed("POST", "/premium/store/download"));
+        assert!(premium_route_allowed("POST", "/premium/store/list"));
+        assert!(premium_route_allowed("POST", "/premium/store/cover"));
+        assert!(!premium_route_allowed("GET", "/premium/store/cover"));
         assert!(premium_route_allowed("GET", "/premium/play/packages"));
         assert!(premium_route_allowed("GET", "/premium/play/status"));
         assert!(premium_route_allowed("POST", "/premium/play/start"));
