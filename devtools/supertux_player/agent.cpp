@@ -10,6 +10,7 @@
 #include <iostream>
 #include <queue>
 #include <sys/wait.h>
+#include <physfs.h>
 #include <unistd.h>
 
 #include "badguy/badguy.hpp"
@@ -200,6 +201,7 @@ struct Game {
 
 void run(Savegame& save) {
   Game game(save);
+  if (const char* more = getenv("TUX_LEVELS")) PHYSFS_mount(more, nullptr, 1);
   std::string what;
   while (std::cin >> what) {
     if (what == "L") {

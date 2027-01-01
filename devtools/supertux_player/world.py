@@ -7,7 +7,7 @@ import tempfile
 
 import numpy as np
 
-from .build import DATA, PROGRAM
+from .build import DATA, PROGRAM, ROOT
 from .levels import path
 
 ROWS, COLS, TICKS = 18, 24, 4  # 16 choices each second
@@ -23,6 +23,7 @@ class World:
     def __init__(self):
         self.home = tempfile.TemporaryDirectory(prefix="tux-")
         env = dict(os.environ, TUX_AGENT="1", SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy")
+        env["TUX_LEVELS"] = str(ROOT / "made")
         args = [PROGRAM, "--datadir", DATA, "--userdir", self.home.name, "--renderer", "null"]
         self.proc = subprocess.Popen(
             [*map(str, args), "--disable-sound", "--disable-music"],

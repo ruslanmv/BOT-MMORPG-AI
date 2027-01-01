@@ -39,4 +39,6 @@ def levels(part):
 
 
 def path(name):
+    if name.startswith("made/"):
+        return f"{name}.stl"  # from our own level maker
     return f"levels/{name}.stl"  # inside the game's own data folder

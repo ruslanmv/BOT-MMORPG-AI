@@ -17,6 +17,7 @@ import numpy as np
 import torch
 from torch import nn
 
+from .build import ROOT
 from .levels import levels
 from .world import COLS, MOVES, ROWS, World
 
@@ -69,7 +70,7 @@ class Try:
     def restart(self, name=None, seed=None):
         self.name = name or self.names[self.rng.integers(len(self.names))]
         spots = (self.places or {}).get(self.name)
-        at = spots[self.rng.integers(len(spots))] if spots and self.rng.random() < 0.6 else (0, 0)
+        at = spots[self.rng.integers(len(spots))] if spots and self.rng.random() < 0.5 else (0, 0)
         seed = int(self.rng.integers(1 << 30)) if seed is None else seed
         for _ in range(3):
             try:
@@ -275,7 +276,10 @@ def train(pool, out, minutes, start=None, folder=None, workers=4, count=12, step
     opt = torch.optim.Adam(net.parameters(), 2e-4 if start else 3e-4, eps=1e-5)
     first = torch.optim.Adam(net.worth.parameters(), 1e-3)
     begin, checked, r, total, best = time.time(), time.time(), 0, 0, -1.0
-    names, places, known, ends = levels("practice"), {}, {}, []
+    # 84 levels are far too few to learn from (arXiv 2611.16175): thousands of made ones help
+    made = tuple(f"made/{f.stem}" for f in sorted((ROOT / "made/made").glob("*.stl")))
+    names, places, known, ends = made + levels("practice") * max(1, len(made) // 400), {}, {}, []
+    print(len(made), "made levels and", len(levels("practice")), "original ones", flush=True)
     if folder:
         from pathlib import Path
 
@@ -295,7 +299,7 @@ def train(pool, out, minutes, start=None, folder=None, workers=4, count=12, step
                 ends.append((end, way))
                 k = len(known.get(name, []))
                 mine = places.get(name, [])
-                places[name] = mine[:k] + (mine[k:] + spots)[-40:]
+                places[name] = mine[:k] + (mine[k:] + spots)[-4 if name.startswith("made/") else -40 :]
         total += len(m)
         torch.set_num_threads(4)
         adv = (adv - adv.mean()) / (adv.std() + 1e-6)
