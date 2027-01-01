@@ -5915,6 +5915,126 @@
       "kind": "runnable"
     },
     {
+      "id": "supertux-player",
+      "kind": "experiment",
+      "repo": null,
+      "tutorial_folder": "autoteach-supertux-world-gameplay",
+      "audience": "public",
+      "needs_review": false,
+      "listed": true,
+      "badge": "🧪 Experiment · still learning",
+      "genre": "platformer",
+      "title": "SuperTux: this AI dreams before it jumps",
+      "card_line": "Before every move it imagines 96 futures and takes the best one.",
+      "score_line": "practice only: finished 6 of 84 levels, 30% of the way on average; an AI that learned from rewards finished 0, 16%",
+      "pitch": "SuperTux is a free jump-and-run game. Our AI watched many tries and learned how the game moves. Now it plays the next second and a half in its head before every jump.",
+      "verdict": {
+        "headline": "Still learning: 6 / 84",
+        "detail": "finished 6 of 84 practice levels with one try each, and got 30% of the way on average",
+        "note": "(practice levels; the final test on new levels is still to come; there is no AI to download)"
+      },
+      "facts": [
+        [
+          "What the AI does",
+          "Plays by itself: it runs and jumps to the finish. It gets blocks and enemies as numbers, not the picture, and the game waits while it thinks."
+        ],
+        [
+          "Practice result",
+          "Finished 6, lost 59, got stuck in 19 of 84 levels. On average a simple jump rule gets 14% of the way, and only running right 4%. Neither finished a level."
+        ],
+        [
+          "Honest note",
+          "With the same button presses, five of the six wins also work in the normal game."
+        ],
+        [
+          "Our other SuperTux AI",
+          "It doesn't play, it names the world it sees: search for SuperTux in the library."
+        ],
+        [
+          "Game",
+          "SuperTux · free · open source · GPL-3.0, art CC-BY-SA and GPL"
+        ]
+      ],
+      "tags": [
+        "Experiment",
+        "Still learning",
+        "Platformer",
+        "Thinks ahead",
+        "Free",
+        "Open source",
+        "Offline"
+      ],
+      "links": {
+        "ai": null,
+        "game": "https://www.supertux.org/"
+      },
+      "requirements": [
+        [
+          "Game",
+          "SuperTux (free).",
+          "https://www.supertux.org/"
+        ]
+      ],
+      "media": [
+        {
+          "kind": "evidence",
+          "label": "🎓 The video",
+          "sub": "This AI Dreams Before It Jumps",
+          "poster": "images/catalog/supertux-player.jpg",
+          "src": "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/tutorials/autoteach-supertux-world-gameplay/tutorial-16x9.mp4",
+          "abs": true
+        }
+      ],
+      "screenshots": [],
+      "tutorial": {
+        "title": "This AI Dreams Before It Jumps",
+        "video": "tutorials/autoteach-supertux-world-gameplay/tutorial-16x9.mp4",
+        "video_sha256": "95be8cd8237d9fdb2d35a1e06f3d246b04ec9b6a28068e0c2df4e0fe14c50d65",
+        "duration": "2:05",
+        "thumbnail": "tutorials/autoteach-supertux-world-gameplay/thumbnail.jpg",
+        "captions_vtt": "tutorials/autoteach-supertux-world-gameplay/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "The start"
+          ],
+          [
+            10,
+            "The question"
+          ],
+          [
+            32,
+            "It thinks ahead"
+          ],
+          [
+            42,
+            "How it works"
+          ],
+          [
+            61,
+            "Where it goes wrong"
+          ],
+          [
+            74,
+            "Who gets how far"
+          ],
+          [
+            92,
+            "The honest test"
+          ],
+          [
+            115,
+            "Try it free"
+          ]
+        ],
+        "short": null,
+        "short_duration": null,
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template luanti_wood_tutorial",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; our AI plays by itself: before every move a neural network imagines 96 futures and it takes the best one. It gets blocks and enemies as numbers, not the picture, and the game waits while it thinks. Practice levels only (6 of 84 finished, one try each); the final test is not played yet. The films are its real runs, drawn again. No model is published."
+      },
+      "cover": "images/catalog/supertux-player.jpg"
+    },
+    {
       "id": "naev-bot",
       "kind": "experiment",
       "repo": null,

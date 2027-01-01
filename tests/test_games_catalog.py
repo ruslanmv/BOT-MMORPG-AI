@@ -423,6 +423,19 @@ def test_the_naev_card_says_what_was_tested():
     assert g["tutorial"]["duration"] in card and "40 / 40" in card
 
 
+def test_the_supertux_player_card_says_it_is_still_learning():
+    """Only practice levels so far: the card must not look like a passed test."""
+    g = next(x for x in CATALOG["games"] if x["id"] == "supertux-player")
+    card = HTML.split('data-store="supertux-player"')[1].split("</article>")[0]
+    assert "still learning" in g["badge"] and "passed" not in json.dumps(g).lower()
+    assert (
+        "practice" in g["score_line"] and "still to come" in card and "6 / 84" in card
+    )
+    assert "not the picture" in dict(g["facts"])["What the AI does"]
+    assert g["links"]["ai"] is None and "huggingface.co/ruslanmv/" not in card
+    assert g["tutorial"]["duration"] in card
+
+
 def test_featured_shows_the_best_looking_games_and_a_click_from_our_pages_plays_with_sound():
     featured = sorted(
         (g for g in CATALOG["games"] if g.get("featured")), key=lambda g: g["featured"]
@@ -480,6 +493,16 @@ def test_new_tutorials_can_be_linked_without_touching_other_games():
     for wrong in (["none"], ["unknown"]):
         with pytest.raises(SystemExit):
             link(wrong)
+    # an experiment without a model repo: the entry names its tutorial folder
+    test = {"id": "x", "repo": None, "tutorial_folder": "autoteach-a", "tutorial": None}
+    got = sc.link_tutorials(
+        {"games": [test]},
+        ["x"],
+        lambda u: {**tj(u), "model_repo": None},
+        lambda u: True,
+        lambda u: 65.0,
+    )
+    assert got["games"][0]["tutorial"]["video"].startswith("tutorials/autoteach-a/")
 
 
 def test_a_narrated_gameplay_video_joins_the_tutorial_on_the_same_card():

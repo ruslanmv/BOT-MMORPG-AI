@@ -400,7 +400,8 @@ def link_tutorials(catalog: dict, ids: list, get_json=_get_json, exists=_exists,
 
     def one(gid):
         repo = games[gid]["repo"]
-        folder = TUTORIAL_FOLDER.get(gid, repo.split("/")[-1])
+        # an experiment has no model repo: its tutorial folder is named in the entry
+        folder = games[gid].get("tutorial_folder") or TUTORIAL_FOLDER.get(gid, (repo or gid).split("/")[-1])
         tj = get_json(f"{BASE}tutorials/{folder}/tutorial.json")
         if tj is None:
             raise SystemExit(f"{gid}: no published tutorial")
