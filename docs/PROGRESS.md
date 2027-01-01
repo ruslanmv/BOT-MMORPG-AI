@@ -29,6 +29,10 @@ Plan by the owner, 2026-12-29. **Goal: an AI that learns every new game faster b
 | M6 | Candidates are trained and compared by themselves | a worse model is never taken, the old one stays | parts exist |
 | M7, M8 | 50, then 100 games | as M5 | later |
 
+**How we count to 100 (owner, 2027-01-01):** only AIs that really play, approved and in the app's list
+(`kind: runnable` in `approved.json`). On that day: 22 AIs in 20 different games. Models that only watch, scripts that
+were not published and the 50 games on the results page do not count.
+
 ## M4: the experiment (Core AI)
 A simple rules; B trained on Veloren only; C the Luanti model as it is; D the Luanti model plus a little Veloren. Same unseen
 Veloren ways and the same training budget for all. The rule, the ways and the amounts of data are written down before any training.
