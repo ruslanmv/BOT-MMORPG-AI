@@ -12,8 +12,8 @@ from .levels import path
 ROWS, COLS, TICKS = 18, 24, 4  # 16 choices each second
 LEFT, RIGHT, JUMP, RUN, DOWN, UP = 1, 2, 4, 8, 16, 32
 MOVES = (0, RIGHT, RIGHT | RUN, RIGHT | JUMP, RIGHT | RUN | JUMP, JUMP, LEFT, LEFT | JUMP, DOWN)
-FOES = 4
-SIZE = 4 * (12 + 5 * FOES) + 3 * ROWS * COLS
+FOES, EACH = 10, 9  # of each enemy: place, speed, spikes, size, kind, number
+SIZE = 4 * (12 + EACH * FOES) + 3 * ROWS * COLS
 FACTS = (
     "state x y vx vy ground big swim fx fy goal to_go".split()
 )  # state: 1 finished, -1 lost
@@ -36,8 +36,8 @@ class World:
         data = self.proc.stdout.read(SIZE)
         if len(data) != SIZE:
             raise RuntimeError("SuperTux stopped")
-        row = np.frombuffer(data, np.float32, count=12 + 5 * FOES)
-        facts = dict(zip(FACTS, row[:12].tolist()), foes=row[12:])
+        row = np.frombuffer(data, np.float32, count=12 + EACH * FOES)
+        facts = dict(zip(FACTS, row[:12].tolist()), foes=row[12:].reshape(FOES, EACH))
         return facts, np.frombuffer(data, np.uint8, offset=row.nbytes).reshape(3, ROWS, COLS)
 
     def load(self, name, seed=0, at=(0, 0)):

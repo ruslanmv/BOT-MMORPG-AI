@@ -19,10 +19,11 @@ from torch import nn
 
 from .build import ROOT
 from .levels import levels
-from .world import COLS, FOES, MOVES, ROWS, World
+from .world import COLS, MOVES, ROWS, World
 
 PATIENCE = 16 * 10  # choices without new ground before a try ends
 BITS = (1, 2, 4, 8, 16, 32, 64, 128)
+FOES = 4
 PLAIN = 9 + 5 * FOES
 NUMBERS = PLAIN + len(MOVES)
 
@@ -58,7 +59,7 @@ def numbers(f, last):
         f["vx"] / 320, f["vy"] / 600, f["ground"], f["big"], f["swim"], f["fx"], f["fy"],
         float(f["x"] > f["goal"]), 1.0,
     )  # fmt: skip
-    row[9:PLAIN] = f["foes"] * np.tile([0.1, 0.1, 0.3, 0.3, 1.0], FOES)
+    row[9:PLAIN] = f["foes"][:FOES, :5].ravel() * np.tile([0.1, 0.1, 0.3, 0.3, 1.0], FOES)
     np.clip(row, -4, 4, out=row)
     row[PLAIN + last] = 1
     return row

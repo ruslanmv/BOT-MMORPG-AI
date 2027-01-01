@@ -6,8 +6,8 @@
 3. play: before each move the AI imagines about a hundred short futures in its dream and takes the best. It uses only
    what Tux has seen so far (its own map of the level), never the real game's future and never where the finish is.
 
-    python -m devtools.supertux_player.dream watch OUT.npz MINUTES PLAYER.pt
-    python -m devtools.supertux_player.dream learn DATA.npz OUT.pt MINUTES
+    python -m devtools.supertux_player.dream watch OUT.npz MINUTES PLAYER.pt [DREAM.pt]
+    python -m devtools.supertux_player.dream learn DATA.npz[,MORE.npz] OUT.pt MINUTES
     python -m devtools.supertux_player.dream test DREAM.pt check
 """
 
@@ -35,9 +35,10 @@ LEFT, ABOVE = 7, 9  # where Tux is in the picture (agent.cpp)
 SOLID, PLATFORM, HURT, WATER, ENEMY, GOOD, BOX, GOAL = 1, 2, 4, 8, 16, 32, 64, 128
 STILL = SOLID | PLATFORM | HURT | WATER | BOX
 PH, PW = np.mgrid[-4:4, -3:4].reshape(2, -1)  # the blocks around Tux that decide what happens next
+EACH, AREA = 7, np.mgrid[-3:4, -3:4].reshape(2, -1)  # what decides where an enemy goes next
 NEAR, AHEAD, HIGH, WIDE = 3, 26, 400, 3000
 BITS = np.array([SOLID, PLATFORM, HURT, WATER, BOX], np.uint8)
-NUMS = 9 + 2 * len(MOVES) + 5 * NEAR
+NUMS = 9 + 2 * len(MOVES) + EACH * NEAR
 CARE = 8  # being lost is rare, so it counts this much more while learning
 SPEED = np.array([320.0, 600.0], np.float32)
 
@@ -52,16 +53,46 @@ class Dream(nn.Module):
 
     def forward(self, cells, nums):
         """Step sideways and down (blocks), new speed; then on the ground? lost? big?"""
-        bits = ((cells[:, :, None] & torch.from_numpy(BITS)) > 0).flatten(1).float()
-        return self.net(torch.cat([bits, nums], 1))
+        return self.net(torch.cat([bits_of(cells), nums], 1))
 
 
-def foes_of(seen, x, y):
-    """Enemies in the picture as points: where, how fast, spiky? (one point for each block they cover)."""
-    r, c = np.nonzero(seen[0] & ENEMY)
-    col, row = int(np.floor(x / 32)) - LEFT, int(np.floor((y - 16) / 32)) - ABOVE
-    v = seen[1:, r, c].astype(np.int8).astype(np.float32) / 16 * 4  # pixels each choice
-    return np.stack([(c + col) * 32 + 16.0, (r + row) * 32 + 16.0, v[0], v[1], (seen[0, r, c] & HURT) > 0], 1).astype(np.float32)
+class Foes(nn.Module):
+    """Where an enemy is after the next choice: step in blocks, new speed."""
+
+    def __init__(self):
+        super().__init__()
+        self.kind = nn.Embedding(64, 8)
+        self.net = nn.Sequential(
+            nn.Linear(len(BITS) * AREA.shape[1] + 8 + 11, 128), nn.ReLU(), nn.Linear(128, 128), nn.ReLU(), nn.Linear(128, 4)
+        )
+
+    def forward(self, cells, nums, kind):
+        return self.net(torch.cat([bits_of(cells), nums, self.kind(kind)], 1))
+
+
+class Both(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.tux, self.foes = Dream(), Foes()
+
+
+def bits_of(cells):
+    return ((cells[:, :, None] & torch.from_numpy(BITS)) > 0).flatten(1).float()
+
+
+def foes_of(f):
+    """Enemies: middle x and y (pixels), speed (pixels each choice), spiky, size (blocks), kind, number."""
+    foes = f["foes"][np.abs(f["foes"][:, 0]) < 19].copy()
+    foes[:, 0], foes[:, 1] = foes[:, 0] * 32 + f["x"], foes[:, 1] * 32 + f["y"] - 16
+    foes[:, 2:4] *= 4
+    return foes
+
+
+def foe_nums(foes, x, y):
+    """What the enemy network sees as numbers; x and y: where Tux is."""
+    dx, dy = (x - foes[:, 0]) / 32, (y - 16 - foes[:, 1]) / 32
+    return np.stack([foes[:, 2] / 8, foes[:, 3] / 8, foes[:, 4], foes[:, 5], foes[:, 6], foes[:, 0] / 32 % 1, foes[:, 1] / 32 % 1,
+                     np.clip(dx / 8, -2, 2), np.clip(dy / 8, -2, 2), np.sign(dx), np.abs(dx) < 1.5], 1).astype(np.float32)  # fmt: skip
 
 
 class Memory:
@@ -81,14 +112,14 @@ class Memory:
             self.seen[r + a : r + e, c + b : c + g] = True
             self.right = max(self.right, c + g - 1)
 
-    def around(self, x, y):
-        r = np.clip(np.floor((y - 16) / 32).astype(np.int64)[:, None] + PH, 0, HIGH - 1)
-        c = np.clip(np.floor(x / 32).astype(np.int64)[:, None] + PW, 0, WIDE - 1)
+    def around(self, x, y, what=(PH, PW)):
+        r = np.clip(np.floor((y - 16) / 32).astype(np.int64)[:, None] + what[0], 0, HIGH - 1)
+        c = np.clip(np.floor(x / 32).astype(np.int64)[:, None] + what[1], 0, WIDE - 1)
         return self.map[r, c]
 
 
 def nums_of(x, y, vx, vy, ground, big, swim, last, move, foes, alive=None):
-    """Numbers for many futures at once. foes: (how many, 5) or (futures, how many, 5)."""
+    """Numbers for many futures at once. foes: see foes_of."""
     n = len(x)
     out = np.zeros((n, NUMS), np.float32)
     out[:, 0], out[:, 1] = vx / SPEED[0], vy / SPEED[1]
@@ -99,7 +130,7 @@ def nums_of(x, y, vx, vy, ground, big, swim, last, move, foes, alive=None):
     out[k, 9 + last] = 1
     out[k, 9 + len(MOVES) + move] = 1
     part = out[:, 9 + 2 * len(MOVES) :]
-    part[:, 0::5] = 4  # nobody near
+    part[:, 0::EACH] = 4  # nobody near
     if len(foes):
         dx, dy = (foes[:, 0] - x[:, None]) / 32, (foes[:, 1] - (y[:, None] - 16)) / 32
         far = dx * dx + dy * dy
@@ -107,19 +138,21 @@ def nums_of(x, y, vx, vy, ground, big, swim, last, move, foes, alive=None):
             far = np.where(alive, far, 1e9)
         for i, f in enumerate(np.argsort(far, 1)[:, :NEAR].T):
             ok = far[k, f] < 16
-            row = np.stack([dx[k, f], dy[k, f], foes[f, 2] / 8, foes[f, 3] / 8, foes[f, 4]], 1)
-            part[ok, 5 * i : 5 * i + 5] = row[ok]
+            row = np.stack([dx[k, f], dy[k, f], foes[f, 2] / 8, foes[f, 3] / 8, foes[f, 4], foes[f, 5], foes[f, 6]], 1)
+            part[ok, EACH * i : EACH * i + EACH] = row[ok]
     return out
 
 
 def watch(job):
     """Mixed players collect moments: the trained one, and random ideas that make many mistakes."""
-    state, names, seed, seconds = job
+    state, dream, names, seed, seconds = job
     torch.set_num_threads(1)
     torch.manual_seed(seed)
     rng, net, until = np.random.default_rng(seed), Player().eval(), time.time() + seconds
     net.load_state_dict(state)
-    places, rows = {}, []
+    places, rows, walks = {}, [], []
+    head = Thinker(dream, seed) if dream else None
+    memory = head.memory if head else Memory()
     t = Try(names, rng, places)
     plan, style = [], 0
     while time.time() < until:
@@ -127,7 +160,10 @@ def watch(job):
         if not plan:
             style = rng.random()
             plan = idea(rng, t.last)[: int(rng.integers(8, 40))]
-        if style < 0.4:
+        if head and style < 0.85:  # the thinker itself: it learns from its own mistakes
+            move = head.move(f, seen, t.last)
+            plan.pop(0)
+        elif style < 0.4:
             with torch.inference_mode():
                 m, n = t.see()
                 logits, _ = net(torch.tensor(m)[None], torch.from_numpy(n)[None])
@@ -136,11 +172,13 @@ def watch(job):
         else:
             move = plan.pop(0)
         last = t.last
+        memory.add(seen, f["x"], f["y"])
+        seen = seen.copy()
         _, over = t.act(move)
         g = t.f
         if t.end != "broken" and f["state"] == 0:
             one = lambda v: np.array([v], np.float32)  # noqa: E731
-            foes = foes_of(seen, f["x"], f["y"])
+            foes = foes_of(f)
             nums = nums_of(one(f["x"]), one(f["y"]), one(f["vx"]), one(f["vy"]), f["ground"], f["big"], f["swim"],
                            np.array([last]), np.array([move]), foes)[0]  # fmt: skip
             r = ABOVE + PH
@@ -149,23 +187,36 @@ def watch(job):
                              g["ground"], g["state"] < 0, g["big"]], np.float32)  # fmt: skip
             if abs(step[0]) < 2 and abs(step[1]) < 2:
                 rows.append((cells, nums, step))
+            if len(foes) and g["state"] >= 0 and len(rows) % 2:
+                new, area, see = foes_of(g), memory.around(foes[:, 0], foes[:, 1] + 16, AREA), foe_nums(foes, f["x"], f["y"])
+                there = {int(n): k for k, n in enumerate(new[:, 8])}
+                for k, foe in enumerate(foes):
+                    if (j := there.get(int(foe[8]))) is not None and np.abs(new[j, :2] - foe[:2]).max() < 64:
+                        go = np.r_[(new[j, :2] - foe[:2]) / 32, new[j, 2:4] / 8].astype(np.float32)
+                        walks.append((area[k] & STILL, see[k], np.int64(foe[7]), go))
         if over:
             places.setdefault(t.name, []).extend(t.spots[:-2])
             places[t.name] = places[t.name][-12:]
             plan = []
             t.restart()
+            head = Thinker(dream, int(rng.integers(1 << 30))) if dream else None
+            memory = head.memory if head else Memory()
     t.world.close()
-    return [np.stack([r[k] for r in rows]) for k in range(3)]
+    return [np.stack([r[k] for r in rows]) for k in range(3)] + [np.stack([r[k] for r in walks]) for k in range(4)]
 
 
 def learn(file, out, minutes):
-    d = np.load(file)
+    files = [np.load(f) for f in file.split(",")]
+    d = {k: np.concatenate([f[k] for f in files]) for k in files[0].files}
+    both = Both()
+    follow(both.foes, *(torch.from_numpy(d[k]) for k in ("area", "see", "kind", "go")), minutes / 4)
+    minutes *= 3 / 4
     cells, nums, step = (torch.from_numpy(d[k]) for k in ("cells", "nums", "step"))
     torch.manual_seed(3)
     torch.set_num_threads(4)
     n = len(cells)
     held = n // 20  # the newest moments are never learned from
-    net = Dream()
+    net = both.tux
     opt = torch.optim.AdamW(net.parameters(), 2e-3, weight_decay=1e-4)
     begin, k, total = time.time(), 0, 60 * minutes
     lost, care = step[:, 5], torch.tensor([1.0, CARE, 1.0])
@@ -184,8 +235,27 @@ def learn(file, out, minutes):
         k += 1
         if k % 2000 == 0:
             report(net, cells[-held:], nums[-held:], step[-held:], f"{now / 60:.1f} min, {k} steps:")
-    torch.save(net.state_dict(), out)
+    torch.save(both.state_dict(), out)
     report(net, cells[-held:], nums[-held:], step[-held:], "end:")
+
+
+def follow(net, area, see, kind, go, minutes):
+    """The enemies' half: where they walk, fly and jump."""
+    torch.manual_seed(4)
+    torch.set_num_threads(4)
+    n, begin, total = len(see), time.time(), 60 * minutes
+    held, opt = n // 20, torch.optim.AdamW(net.parameters(), 2e-3, weight_decay=1e-4)
+    while (now := time.time() - begin) < total:
+        opt.param_groups[0]["lr"] = 2e-3 * (1 - now / total) + 2e-5
+        p = torch.randint(n - held, (2048,))
+        loss = nn.functional.smooth_l1_loss(net(area[p], see[p], kind[p]), go[p], beta=0.02)
+        opt.zero_grad()
+        loss.backward()
+        opt.step()
+    with torch.inference_mode():
+        off = (net(area[-held:], see[-held:], kind[-held:]) - go[-held:])[:, :2].abs() * 32
+        straight = (see[-held:, :2] / 4 - go[-held:, :2]).abs() * 32
+    print(n, f"enemy steps: wrong by {off.mean():.2f} pixels (just going straight on: {straight.mean():.2f})", flush=True)
 
 
 def report(net, cells, nums, step, text):
@@ -201,8 +271,9 @@ def report(net, cells, nums, step, text):
 
 class Thinker:
     def __init__(self, state, seed=0, futures=96):
-        self.net, self.rng, self.many = Dream().eval(), np.random.default_rng(seed), futures
-        self.net.load_state_dict(state)
+        both = Both().eval()
+        self.net, self.foes, self.rng, self.many = both.tux, both.foes, np.random.default_rng(seed), futures
+        both.load_state_dict(state)
         self.memory, self.plan, self.way, self.turn = Memory(), None, None, 0
 
     def route(self, x, y):
@@ -235,6 +306,32 @@ class Thinker:
                     far[p, q] = d + cost[p, q] * w
                     heapq.heappush(heap, (float(far[p, q]), p, q))
         self.way = far, top, left
+        # is there something to stand on below? (danger or nothing known: no)
+        land, now = np.zeros((high, wide), bool), np.zeros(wide, bool)
+        for k in range(high - 1, -1, -1):
+            now = np.where(box[k] & (SOLID | PLATFORM | BOX), True, np.where(box[k] & HURT, False, now))
+            land[k] = now
+        self.land = np.lib.stride_tricks.sliding_window_view(np.pad(land, ((0, 0), (2, 2))), 5, 1).any(2)
+
+    def falls(self, x, y):
+        _, top, left = self.way
+        r, c = ((y - 16) // 32 - top).astype(int), (x // 32 - left).astype(int)
+        ok = (r >= 0) & (c >= 0) & (r < self.land.shape[0]) & (c < self.land.shape[1])
+        return ok & ~self.land[np.clip(r, 0, self.land.shape[0] - 1), np.clip(c, 0, self.land.shape[1] - 1)]
+
+    def crowd(self, foes, f, steps):
+        """Where the enemies will be after each choice. Tux is thought to run on as he does now."""
+        out, x, y = [foes], f["x"], f["y"]
+        for _ in range(steps):
+            foes = foes.copy()
+            if len(foes):
+                cells = self.memory.around(foes[:, 0], foes[:, 1] + 16, AREA) & STILL
+                go = self.foes(torch.from_numpy(cells), torch.from_numpy(foe_nums(foes, x, y)), torch.from_numpy(foes[:, 7]).long()).numpy()
+                foes[:, :2] += go[:, :2] * 32
+                foes[:, 2:4] = go[:, 2:] * 8
+            x += f["vx"] / 16
+            out.append(foes)
+        return out
 
     def togo(self, x, y):
         far, top, left = self.way
@@ -270,29 +367,28 @@ class Thinker:
         x, y, vx, vy = (np.full(n, f[k], np.float32) for k in ("x", "y", "vx", "vy"))
         ground, big, swim = (np.full(n, f[k], np.float32) for k in ("ground", "big", "swim"))
         last, safe = np.full(n, last), np.ones(n, np.float32)
-        alive, foes = np.ones((n, len(foes)), bool), foes.copy()
+        alive, crowd = np.ones((n, len(foes)), bool), self.crowd(foes, f, plans.shape[1])
         nearest, when = np.full(n, 1e9, np.float32), np.zeros(n)
         start = self.togo(x[:1], y[:1])[0]
         for k in range(plans.shape[1]):
-            move = plans[:, k]
+            move, foes = plans[:, k], crowd[k]
             nums = nums_of(x, y, vx, vy, ground, big, swim, last, move, foes, alive)
             s = self.net(torch.from_numpy(self.memory.around(x, y) & STILL), torch.from_numpy(nums)).numpy()
             down = vy > 0
             x, y, vx, vy = x + s[:, 0] * 32, y + s[:, 1] * 32, s[:, 2] * SPEED[0], s[:, 3] * SPEED[1]
             if len(foes):  # jumped on: that enemy is gone in this future
-                under = (np.abs(foes[:, 0] - x[:, None]) < 40) & (foes[:, 1] > y[:, None] - 24) & (foes[:, 1] < y[:, None] + 44)
+                under = (np.abs(foes[:, 0] - x[:, None]) < 16 * foes[:, 5] + 24) & (np.abs(foes[:, 1] - 16 * foes[:, 6] - y[:, None]) < 28)
                 alive &= ~(under & (down & (vy < -100))[:, None])
-                foes[:, :2] += foes[:, 2:4]
             ground, last = (s[:, 4] > 0).astype(np.float32), move
             big = np.where(s[:, 6] > 0, big, 0)
-            risk = 1 / (1 + np.exp(-s[:, 5] + math.log(CARE)))
+            risk = 1 / (1 + np.exp(np.minimum(50, math.log(CARE) - s[:, 5])))
             safe *= 1 - np.where(risk > 0.03, risk, 0)
             far = self.togo(x, y)
             better = (far < nearest - 0.05) & (safe > 0.6)
             nearest, when = np.where(better, far, nearest), np.where(better, k, when)
         end = np.minimum(self.togo(x, y), 2000)
         # where it ends counts, and a little how near it came; being lost is far worse than being slow
-        air = np.where((ground == 0) & (vy > 250), 1.5, 0)
+        air = np.where((ground == 0) & (vy > 250), 1.5, 0) + np.where((ground == 0) & self.falls(x, y), 12, 0)
         return safe * (start - 0.7 * end - 0.3 * np.minimum(nearest, 2000) + 20) - 0.02 * when - air - 25 * (1 - safe)
 
     def move(self, f, seen, last):
@@ -302,7 +398,7 @@ class Thinker:
         self.turn += 1
         plans = self.ideas()
         with torch.inference_mode():
-            points = self.imagine(f, foes_of(seen, f["x"], f["y"]), last, plans)
+            points = self.imagine(f, foes_of(f), last, plans)
         self.plan = plans[int(points.argmax())]
         return int(self.plan[0])
 
@@ -332,8 +428,9 @@ if __name__ == "__main__":
             made = tuple(f"made/{f.stem}" for f in sorted((ROOT / "made/made").glob("*.stl")))
             names = made + levels("practice") * max(1, len(made) // 300)
             state = torch.load(sys.argv[4], weights_only=True)
-            got = list(pool.map(watch, [(state, names, 70 + w, 60 * float(sys.argv[3])) for w in range(4)]))
-            parts = {k: np.concatenate([g[i] for g in got]) for i, k in enumerate(("cells", "nums", "step"))}
+            dream = torch.load(sys.argv[5], weights_only=True) if len(sys.argv) > 5 else None
+            got = list(pool.map(watch, [(state, dream, names, 70 + w, 60 * float(sys.argv[3])) for w in range(4)]))
+            parts = {k: np.concatenate([g[i] for g in got]) for i, k in enumerate(("cells", "nums", "step", "area", "see", "kind", "go"))}
             np.savez(sys.argv[2], **parts)
             print({k: v.shape for k, v in parts.items()})
         elif what == "test" and sys.argv[3] in ("practice", "check"):

@@ -38,7 +38,7 @@
 
 namespace agent {
 
-const int FOES = 4, FACTS = 12 + 5 * FOES;
+const int FOES = 10, EACH = 9, FACTS = 12 + EACH * FOES;
 const int COLS = 24, ROWS = 18, LEFT = 7, ABOVE = 9;  // blocks of 32 pixels around Tux
 enum { AIR = 0, SOLID = 1, PLATFORM = 2, HURT = 4, WATER = 8, ENEMY = 16, GOOD = 32, BOX = 64, GOAL = 128 };
 
@@ -159,6 +159,8 @@ struct Game {
     }
   }
 
+  std::map<const void*, int> names;  // the same enemy keeps its number
+
   void mark(unsigned char* map, const Rectf& box, float x0, float y0, int what) {
     int a = std::max(0, (int)std::floor((box.get_left() - x0 + 6) / 32));
     int b = std::min(COLS - 1, (int)std::floor((box.get_right() - x0 - 6) / 32));
@@ -177,7 +179,7 @@ struct Game {
     unsigned char map[ROWS * COLS] = {0};
     signed char moves[2][ROWS * COLS] = {{0}};  // how fast the enemy in this square moves
     std::map<const void*, Vector> now;
-    std::vector<std::array<float, 6>> foes;     // distance, place, speed, spikes
+    std::vector<std::array<float, 10>> foes;    // distance, then place, speed, spikes, size, kind, number
     for (TileMap* tiles : sector().get_solid_tilemaps())
       for (int r = 0; r < ROWS; ++r)
         for (int k = 0; k < COLS; ++k) {
@@ -214,7 +216,11 @@ struct Game {
             if (here[n]) moves[axis][n] = (signed char)v;
         }
         float dx = (box.get_left() + box.get_right()) / 2 - mx, dy = (box.get_top() + box.get_bottom()) / 2 - my;
-        foes.push_back({dx * dx + dy * dy, dx / 32, dy / 32, go.x, go.y, (float)spiky(bad)});
+        unsigned kind = 7;
+        for (char letter : bad->get_class()) kind = (kind * 31 + letter) % 65521;
+        const int number = names.insert({bad, (int)names.size()}).first->second;
+        foes.push_back({dx * dx + dy * dy, dx / 32, dy / 32, go.x, go.y, (float)spiky(bad), box.get_width() / 32,
+                        box.get_height() / 32, (float)(kind % 64), (float)number});
       } else if (dynamic_cast<Coin*>(thing) || dynamic_cast<PowerUp*>(thing)) mark(map, box, x0, y0, GOOD);
       else if (dynamic_cast<Block*>(thing)) mark(map, box, x0, y0, BOX);
       else if (dynamic_cast<SequenceTrigger*>(thing) || dynamic_cast<Door*>(thing)) mark(map, box, x0, y0, GOAL);
@@ -229,8 +235,8 @@ struct Game {
                              (float)tux.is_big(), (float)tux.is_swimming(), (mx - x0) / 32 - LEFT,
                              (me.get_bottom() - y0) / 32 - ABOVE, goal, to_go(mx, my)};
     for (int n = 0; n < FOES; ++n)
-      for (int k = 0; k < 5; ++k)
-        facts[12 + 5 * n + k] = n < (int)foes.size() ? foes[n][k + 1] : k < 2 ? 20.f : 0.f;
+      for (int k = 0; k < EACH; ++k)
+        facts[12 + EACH * n + k] = n < (int)foes.size() ? foes[n][k + 1] : k < 2 ? 20.f : 0.f;
     std::cout.write(reinterpret_cast<const char*>(facts), sizeof facts);
     std::cout.write(reinterpret_cast<const char*>(map), sizeof map);
     std::cout.write(reinterpret_cast<const char*>(moves), sizeof moves);
@@ -271,6 +277,7 @@ void run(Savegame& save) {
       std::cin >> seed >> x >> y;
       gameRandom.seed(seed);
       game.was.clear();
+      game.names.clear();
       if (x > 0) {
         game.sector().get_player().set_pos(Vector(x, y));
         game.sector().get_camera().reset(Vector(x, y));
