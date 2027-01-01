@@ -64,10 +64,23 @@ class Coach:
             fine, near, moves = self.attempt(f, seen, last, plan, len(plan) + AHEAD + TAIL, calm)
             self.w.back()
             if fine and near < need and (best is None or near < best[0] - 2):
-                best = near, moves
+                best = near, moves, plan
                 if k > tries // 2:
                     break
-        return best and best[1]
+        if not best:
+            return None
+        # random plans hold many moves that change nothing: keep only the shortest start that still helps
+        _, moves, plan = best
+        for n in (1, 2, 4, 6, 9, 12, 16, 20, 25, 30, 35):
+            if n >= len(plan):
+                break
+            self.w.save()
+            fine, near, short = self.attempt(f, seen, last, plan[:n], n + AHEAD + TAIL)
+            self.w.back()
+            if fine and near < need:
+                moves, plan = short, plan[:n]
+                break
+        return moves, len(plan) or len(moves) - TAIL
 
     def game(self, name, seed, limit=45.0):
         """One level with going back. Returns what Tux saw, the moves, which were fixes, and how it went."""
@@ -79,11 +92,13 @@ class Coach:
         seens, nums, moves, fixed, closest, quick = [], [], [], [], [], []
         lost = stuck = 0
         alone = None  # how far the network came before the first help
-        idle, end = 0, "time"
+        idle, end, helped = 0, "time", 0
         while start < 1e8 and time.time() - begin < limit and len(moves) < 16 * 240:
-            last = quick.pop(0) if quick else None
-            help_ = last is not None
-            if not help_:
+            help_ = helped > 0
+            helped -= 1
+            if quick:
+                last = quick.pop(0)
+            else:
                 last = self.own(f, seen, moves[-1] if moves else 0)
             seens.append(seen)
             nums.append(numbers(f, moves[-1] if moves else 0))
@@ -120,7 +135,7 @@ class Coach:
                 del seens[base:], nums[base:], moves[base:], fixed[base:]
                 break
             del seens[at:], nums[at:], moves[at:], fixed[at:], closest[at:]
-            best, idle, quick = closest[-1] if closest else start, 0, got[:-TAIL]
+            best, idle, quick, helped = closest[-1] if closest else start, 0, got[0][:-TAIL], got[1]
         if end != "finish":  # the last moments may already be a trap
             cut = max(0, len(moves) - 40)
             del seens[cut:], moves[cut:], nums[cut:], fixed[cut:]
