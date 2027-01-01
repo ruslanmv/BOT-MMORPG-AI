@@ -119,11 +119,11 @@ def _watched(job):
 
     def policy(rd, i, s):
         x = see(rd, i, s)
-        rows.append(np.r_[x, s[10:13]])
+        rows.append(np.r_[x, s[15:18]])
         t = len(rows)
         if t % 15 == 1:
             own[0] = layers is not None and rng.random() < share
-        act = think(layers, x) if own[0] else s[10:13]
+        act = think(layers, x) if own[0] else s[15:18]
         if (t // 8) % 9 == 5:
             act = (max(-1, min(1, act[0] + push[t // 72])), act[1], act[2])
         return act

@@ -251,6 +251,10 @@ int main(int argc, char **argv) {
         std::cout << pos.x << " " << pos.y << " " << pos.z << " " << dir.x << " "
                   << dir.y << " " << vel.x << " " << vel.y << " " << yaw << " "
                   << terrain.getRmapOnRoad(pos) << " " << car->reset_time;
+        // what a driver feels: rising or falling, nose up or down, leaning, tipping over
+        auto turning = body.getWorldToLocVector(body.getAngularVel());
+        std::cout << " " << vel.z << " " << dir.z << " " << turning.x << " " << turning.y
+                  << " " << body.getInverseOrientationMatrix().row[2].z;
         if (ahead) {
             auto m = ahead->think();
             std::cout << " " << m.turn << " " << m.gas << " " << m.brake;

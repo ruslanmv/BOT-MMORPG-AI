@@ -27,14 +27,7 @@ def notes_file(rd, params):
     path = folder / f"{rd.key}.txt"
     rows = [f"{len(want)} {SECONDS} {base} {per} {gain} {damp} {slide} {pedal} {ease}"]
     rows += [f"{x:.2f} {y:.2f} {w:.2f}" for (x, y), w in zip(rd.route, want)]
-    # where the line passes each checkpoint, in driving order
-    gates, first = [], 0
-    for goal in np.array(rd.info["goals"], float):
-        away = np.hypot(*(rd.route[first:] - goal).T)
-        near = int(np.argmax(away < 28)) if (away < 28).any() else int(away.argmin())
-        end = near + int(np.argmax(np.r_[away[near:] >= 28, True]))
-        first += near + int(away[near : max(end, near + 1)].argmin())
-        gates.append(f"{first} {goal[0]:.2f} {goal[1]:.2f}")
+    gates = [f"{at} {x:.2f} {y:.2f}" for at, x, y in gates_of(rd)]
     rows += [str(len(gates)), *gates]
     text = "\n".join(rows) + "\n"
     if not path.exists() or path.read_text() != text:
@@ -42,12 +35,24 @@ def notes_file(rd, params):
     return str(path.resolve())
 
 
+def gates_of(rd):
+    """Where the line passes each checkpoint, in driving order."""
+    gates, first = [], 0
+    for goal in np.array(rd.info["goals"], float):
+        away = np.hypot(*(rd.route[first:] - goal).T)
+        near = int(np.argmax(away < 28)) if (away < 28).any() else int(away.argmin())
+        end = near + int(np.argmax(np.r_[away[near:] >= 28, True]))
+        first += near + int(away[near : max(end, near + 1)].argmin())
+        gates.append((first, *goal))
+    return gates
+
+
 def lap(job):
     """One lap, and how fast the teacher drove at each route point (0 = never got there)."""
     params, car, key = job
     rd, frames = road(key), []
     result = drive(
-        rd, lambda r, i, s: s[10:13], car=car, slack=1.3, frames=frames,
+        rd, lambda r, i, s: s[15:18], car=car, slack=1.3, frames=frames,
         ahead=notes_file(rd, params),
     )
     f = np.array(frames)
