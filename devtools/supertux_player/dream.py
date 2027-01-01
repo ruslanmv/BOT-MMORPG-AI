@@ -31,6 +31,7 @@ from .world import COLS, JUMP, MOVES, ROWS
 # for the comparison in docs/supertux-paper-plan.md: switch off one built-in law at a time (touch, walls, holes)
 OFF = frozenset(os.environ.get("TUX_WITHOUT", "").split(","))
 SEED = int(os.environ.get("TUX_SEED", "3"))
+THREADS = int(os.environ.get("TUX_THREADS", 4))  # for learning; more threads than free cores makes it many times slower
 os.environ["TUX_PIT"] = "1"  # the bottom of the level is shown as danger
 
 LEFT, ABOVE = 7, 9  # where Tux is in the picture (agent.cpp)
@@ -298,7 +299,7 @@ def learn(file, out, total):
     follow(both.foes, *(torch.from_numpy(d[k]) for k in ("area", "see", "kind", "go")), total)
     cells, nums, step = (torch.from_numpy(d[k]) for k in ("cells", "nums", "step"))
     torch.manual_seed(SEED)
-    torch.set_num_threads(4)
+    torch.set_num_threads(THREADS)
     n = len(cells)
     held = n // 20  # the newest moments are never learned from
     net = both.tux
@@ -328,7 +329,7 @@ def learn(file, out, total):
 def follow(net, area, see, kind, go, total):
     """The enemies' half: where they walk, fly and jump."""
     torch.manual_seed(SEED + 1)
-    torch.set_num_threads(4)
+    torch.set_num_threads(THREADS)
     n = len(see)
     held, opt = n // 20, torch.optim.AdamW(net.parameters(), 2e-3, weight_decay=1e-4)
     for k in range(total):
