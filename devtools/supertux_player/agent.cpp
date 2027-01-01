@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <array>
 #include <iostream>
+#include <map>
 #include <queue>
 #include <set>
 #include <sys/wait.h>
@@ -59,6 +60,8 @@ struct Game {
   float goal = 0;
   std::vector<float> far;  // blocks still to go to the finish from every place, around walls
   int wide = 0, high = 0;
+  std::map<const void*, Vector> was;  // where each enemy was at the last look
+  int waited = 1;
 
   explicit Game(Savegame& s) : save(s) {}
 
@@ -73,6 +76,7 @@ struct Game {
     if (session->restart_level() < 0) throw std::runtime_error("no such level " + file);
     if (x > 0) sector().get_player().set_pos(Vector(x, y));
     over = false;
+    was.clear();
     for (int c = 0; c < static_cast<int>(Control::CONTROLCOUNT); ++c)
       pad.press(static_cast<Control>(c), false);
     pad.update();
@@ -172,6 +176,7 @@ struct Game {
     const float x0 = (std::floor(mx / 32) - LEFT) * 32, y0 = (std::floor(my / 32) - ABOVE) * 32;
     unsigned char map[ROWS * COLS] = {0};
     signed char moves[2][ROWS * COLS] = {{0}};  // how fast the enemy in this square moves
+    std::map<const void*, Vector> now;
     std::vector<std::array<float, 6>> foes;     // distance, place, speed, spikes
     for (TileMap* tiles : sector().get_solid_tilemaps())
       for (int r = 0; r < ROWS; ++r)
@@ -192,7 +197,12 @@ struct Game {
       if (auto bad = dynamic_cast<BadGuy*>(thing)) {
         if (bad->get_group() == COLGROUP_DISABLED || bad->is_frozen()) continue;
         mark(map, box, x0, y0, spiky(bad) ? ENEMY | HURT : ENEMY);
-        const Vector go = bad->get_movement();
+        const Vector place = box.p1();
+        const auto old = was.find(bad);
+        Vector go(0, 0);  // pixels each tick
+        if (old != was.end()) go = (place - old->second) * (1.0f / waited);
+        if (std::abs(go.x) > 20 || std::abs(go.y) > 20) go = Vector(0, 0);
+        now[bad] = place;
         for (int axis = 0; axis < 2; ++axis) {
           unsigned char here[ROWS * COLS] = {0};
           mark(here, box, x0, y0, 1);
@@ -210,6 +220,7 @@ struct Game {
     }
     const Vector v = tux.get_velocity();
     const float state = tux.is_winning() ? 1.f : tux.is_dying() || tux.is_dead() ? -1.f : 0.f;
+    was.swap(now);
     std::sort(foes.begin(), foes.end());
     float facts[FACTS] = {state, mx, me.get_bottom(), v.x, v.y, (float)tux.on_ground(),
                              (float)tux.is_big(), (float)tux.is_swimming(), (mx - x0) / 32 - LEFT,
@@ -241,6 +252,7 @@ void run(Savegame& save) {
       int buttons, ticks;
       std::cin >> buttons >> ticks;
       game.play(buttons, ticks);
+      game.waited = std::max(1, ticks);
     } else if (what == "S") {
       // a copy of the whole program plays on; this one waits here until the copy is done
       const pid_t copy = fork();
@@ -255,6 +267,7 @@ void run(Savegame& save) {
       float x, y;
       std::cin >> seed >> x >> y;
       gameRandom.seed(seed);
+      game.was.clear();
       if (x > 0) {
         game.sector().get_player().set_pos(Vector(x, y));
         game.sector().get_camera().reset(Vector(x, y));
