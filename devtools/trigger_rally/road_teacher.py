@@ -7,16 +7,16 @@ import numpy as np
 NAMES = "base per gain damp grip brake top slide pedal ease air ramp".split()
 # look-ahead base and per m/s, steering gain, yaw damping, grip, braking, top speed,
 # steering into a slide, hardest brake pedal, less gas while sliding, jump and ramp limit
-START = (7.0, 0.7, 1.2, 0.12, 11.0, 4.5, 45.0, 0.0, 0.4, 0.3, 14.0, 30.0)
+START = (9.4, 0.71, 1.19, 0.23, 12.0, 6.5, 52.0, 0.0, 0.3, 0.3, 8.0, 20.0)
 
 
 def speeds(road, grip, brake, top, air=14.0, ramp=1e9):
     """Fastest safe speed at each route point (2 m apart), braking in time for bends."""
-    v = np.minimum(top, np.sqrt(max(grip, 0.5) / np.maximum(np.abs(road.bend), 1e-4)))
+    v = np.minimum(top, np.sqrt(max(grip, 0.5) * road.hold / np.maximum(np.abs(road.bend), 1e-4)))
     v = np.minimum(v, np.sqrt(max(air, 1.0) / np.maximum(road.crest, 1e-4)))
     v = np.minimum(v, np.sqrt(max(ramp, 1.0) / np.maximum(road.ramp, 1e-4)))
     for i in range(len(v) - 2, -1, -1):
-        v[i] = min(v[i], math.sqrt(v[i + 1] ** 2 + 4.0 * max(brake, 0.5)))
+        v[i] = min(v[i], math.sqrt(v[i + 1] ** 2 + 4.0 * max(brake, 0.5) * min(1.2, road.hold[i])))
     return v
 
 

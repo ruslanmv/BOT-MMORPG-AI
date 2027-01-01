@@ -21,6 +21,8 @@ class Road:
         self.route = np.array(made["route"])
         self.length = made["length_m"]
         self.limit = info["target_s"]
+        # the ground under the line: its grip (tarmac 1.5, ice 0.2) and how much it slows the car
+        self.hold, self.drag = np.array(made["hold"]), np.array(made["drag"])
         # curvature over a 12 m window: turning angle per metre
         r, k = self.route, 3
         a, b, c = r[: -2 * k], r[k:-k], r[2 * k :]

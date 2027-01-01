@@ -184,6 +184,38 @@ def _edge_distance(road):
     return depth
 
 
+# the game's own table (terrainmap.h): colour of the ground, grip, drag
+GROUND = (
+    ((80, 60, 100), 1.5, 0.0),
+    ((140, 80, 180), 1.2, 0.0),
+    ((200, 140, 255), 0.5, 0.0),
+    ((180, 220, 255), 0.2, 0.0),
+    ((255, 255, 255), 0.3, 0.5),
+    ((255, 220, 0), 1.0, 0.05),
+    ((255, 255, 140), 0.75, 0.55),
+    ((255, 200, 200), 0.9, 0.05),
+    ((255, 140, 140), 0.7, 0.25),
+    ((255, 0, 0), 1.1, 0.15),
+    ((160, 0, 0), 0.6, 0.4),
+    ((140, 140, 140), 0.9, 0.1),
+    ((0, 0, 0), 0.6, 0.2),
+    ((0, 180, 0), 0.4, 0.1),
+    ((0, 90, 0), 0.4, 0.7),
+    ((0, 0, 255), 0.2, 0.6),
+)
+
+
+def ground(key, n):
+    """Grip and drag of every map cell. Colours outside the table count as plain road."""
+    rgb = np.fromfile(ROADS / key / "t.raw", np.uint8).reshape(n, n, 3).astype(int)
+    code = rgb @ np.array([65536, 256, 1])
+    hold, drag = np.ones((n, n)), np.zeros((n, n))
+    for (r, g, b), friction, resistance in GROUND:
+        here = code == r * 65536 + g * 256 + b
+        hold[here], drag[here] = friction, resistance
+    return hold, drag
+
+
 def edge_metres(road, hz, most=8):
     """Metres from each map cell to the edge of the road, up to `most` cells."""
     far = np.where(road, float(most), 0.0)
@@ -280,7 +312,8 @@ def plan(key, info):
         np.roll(high, -1, 1) - np.roll(high, 1, 1), np.roll(high, -1, 0) - np.roll(high, 1, 0)
     ) / (2 * hz)
     cost = np.choose(depth, [6.0, 1.6, 1.15, 1.0]) + 8.0 * np.clip(steep - 0.2, 0, 2)
-    cost = cost.tolist()
+    hold, drag = ground(key, n)
+    cost = (cost * (1 + drag) / np.clip(hold, 0.2, 1.2) ** 0.5).tolist()
 
     def snap(p):
         """The nearest road cell within reach of the checkpoint, else the spot itself."""
@@ -347,6 +380,8 @@ def plan(key, info):
     )
     out = dict(
         z=z.round(2).tolist(),
+        hold=hold[ij[:, 1], ij[:, 0]].round(2).tolist(),
+        drag=drag[ij[:, 1], ij[:, 0]].round(2).tolist(),
         route=route.round(2).tolist(),
         length_m=round(float(length), 1),
         off_share=round(1 - float(road[ij[:, 1], ij[:, 0]].mean()), 3),
