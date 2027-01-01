@@ -1,0 +1,277 @@
+// Practice mode for Extreme Tux Racer: the real physics without a picture, with the players inside.
+// Included at the end of racing.cpp so that it presses the same controls as a person. Commands come on stdin.
+#include "font.h"
+#include "score.h"
+#include "translation.h"
+#include "event.h"
+#include "particles.h"
+#include "spx.h"
+#include <cstdio>
+#include <cmath>
+#include <iostream>
+#include <sstream>
+#include <fstream>
+#include <GL/gl.h>
+
+bool g_coll_reset = false;
+extern bool g_practice;
+static FILE* film_pipe = nullptr;
+static const float DT = 1.f / 60.f;
+static const int EVERY = 6;            // ten choices a second
+static const int HID = 24, ACT = 4;
+static const double PI = 3.14159265358979;
+static const int NANG = 7, NDIST = 4, NFISH = 4, NOBS = 10 + NANG * NDIST * 2 + NANG + NFISH * 3;
+static const double ANG[NANG] = {-50, -28, -12, 0, 12, 28, 50};
+static const double DIST[NDIST] = {5, 11, 20, 34};
+static const int NPAR = NOBS * HID + HID + HID * ACT + ACT;
+static std::vector<float> weights(NPAR, 0.f);
+
+void agent_frame() {
+	if (!film_pipe) return;
+	static std::vector<unsigned char> buf;
+	int w = Winsys.resolution.width, h = Winsys.resolution.height;
+	buf.resize(w * h * 3);
+	glPixelStorei(GL_PACK_ALIGNMENT, 1);
+	glReadPixels(0, 0, w, h, GL_RGB, GL_UNSIGNED_BYTE, buf.data());
+	fwrite(buf.data(), 1, buf.size(), film_pipe);
+}
+
+struct Heading { double fx, fz, rx, rz, speed; };
+static Heading heading(const CControl* c) {
+	Heading h;
+	double n = std::hypot(c->cvel.x, c->cvel.z);
+	if (n < 0.3) { h.fx = 0; h.fz = -1; } else { h.fx = c->cvel.x / n; h.fz = c->cvel.z / n; }
+	h.rx = -h.fz; h.rz = h.fx; h.speed = c->cvel.Length();
+	return h;
+}
+
+struct Fish { double f, r, cost; };
+void map_course();
+void things_ahead(double z, std::vector<int>& trees, std::vector<int>& items);
+static void near_things(const CControl* c, const Heading& h, std::vector<Fish>& fish, std::vector<Fish>& trees) {
+	fish.clear(); trees.clear();
+	static std::vector<int> ti, ii;
+	things_ahead(c->cpos.z, ti, ii);
+	for (int i : ii) {
+		auto& it = Course.NocollArr[i];
+		if (it.collectable != 1) continue;
+		double dx = it.pt.x - c->cpos.x, dz = it.pt.z - c->cpos.z;
+		if (std::fabs(dz) > 45 || std::fabs(dx) > 45) continue;
+		double f = dx * h.fx + dz * h.fz, r = dx * h.rx + dz * h.rz;
+		if (f < 0.5 || f > 45) continue;
+		double a = std::fabs(std::atan2(r, f));
+		if (a > 1.1) continue;
+		fish.push_back({f, r, std::hypot(f, r) * (1 + 2 * a)});
+	}
+	std::sort(fish.begin(), fish.end(), [](const Fish& a, const Fish& b) { return a.cost < b.cost; });
+	for (int i : ti) {
+		auto& it = Course.CollArr[i];
+		double dx = it.pt.x - c->cpos.x, dz = it.pt.z - c->cpos.z;
+		if (std::fabs(dz) > 36 || std::fabs(dx) > 36) continue;
+		double f = dx * h.fx + dz * h.fz, r = dx * h.rx + dz * h.rz;
+		if (f < -1 || f > 36) continue;
+		trees.push_back({f, r, it.diam / 2 + 0.9});
+	}
+}
+
+static double friction(double x, double z) {
+	int t = Course.GetTerrainIdx(x, z, 0.5);
+	return t < 0 ? 0.3 : Course.TerrList[t].friction;
+}
+
+static void observe(const CControl* c, const Heading& h, const std::vector<Fish>& fish, const std::vector<Fish>& trees, double s, double lastturn, float* o) {
+	int k = 0;
+	const TVector2d& size = Course.GetDimensions();
+	double bw = (size.x - Course.GetPlayDimensions().x) / 2;
+	double left = (c->cpos.x - bw) / 20, right = (size.x - bw - c->cpos.x) / 20;
+	double ground = Course.FindYCoord(c->cpos.x, c->cpos.z);
+	double yaw = std::atan2(h.fx, -h.fz);
+	o[k++] = h.speed / 20; o[k++] = c->cvel.y / 10; o[k++] = c->cairborne ? 1 : 0; o[k++] = std::min(3.0, (c->cpos.y - ground) / 3);
+	o[k++] = std::sin(yaw) * s; o[k++] = std::cos(yaw);
+	o[k++] = std::min(1.0, s > 0 ? left : right); o[k++] = std::min(1.0, s > 0 ? right : left);
+	o[k++] = lastturn * s; o[k++] = c->jump_charging ? 1 : 0;
+	for (int a = 0; a < NANG; a++) {
+		double w = ANG[a] * s * PI / 180, dx = h.fx * std::cos(w) + h.rx * std::sin(w), dz = h.fz * std::cos(w) + h.rz * std::sin(w);
+		double clear = 35;
+		for (auto& t : trees) {
+			double f = t.f * std::cos(w) + t.r * std::sin(w), r = -t.f * std::sin(w) + t.r * std::cos(w);
+			if (f > 0 && std::fabs(r) < t.cost) clear = std::min(clear, f);
+		}
+		o[k++] = 1 - clear / 35;
+		for (int d = 0; d < NDIST; d++) {
+			double x = clamp(0.01, c->cpos.x + dx * DIST[d], size.x - 0.01), z = clamp(-size.y + 0.01, c->cpos.z + dz * DIST[d], -0.01);
+			o[k++] = clamp(-3.0, (Course.FindYCoord(x, z) - ground) / DIST[d] * 2 + 1, 3.0);
+			o[k++] = friction(x, z) * 2;
+		}
+	}
+	for (int i = 0; i < NFISH; i++) {
+		bool is = i < (int)fish.size();
+		o[k++] = is ? 1 : 0; o[k++] = is ? fish[i].f / 20 : 0; o[k++] = is ? s * fish[i].r / 8 : 0;
+	}
+}
+
+static void forward(const float* w, const float* o, double* out) {
+	double hid[HID];
+	for (int j = 0; j < HID; j++) {
+		double v = w[NOBS * HID + j];
+		const float* row = w + j * NOBS;
+		for (int i = 0; i < NOBS; i++) v += row[i] * o[i];
+		hid[j] = std::tanh(v);
+	}
+	const float* w2 = w + NOBS * HID + HID;
+	for (int a = 0; a < ACT; a++) {
+		double v = w2[HID * ACT + a];
+		for (int j = 0; j < HID; j++) v += w2[a * HID + j] * hid[j];
+		out[a] = v;
+	}
+}
+
+struct Act { double turn; bool paddle, brake, charge; };
+static double rule_p[6] = {12, 3.0, 14, 60, 1, 0};   // look-ahead, gain, paddle below this speed, unused ...
+
+static Act choose(const std::string& who, const float* w, const CControl* c, double lastturn, unsigned& rng) {
+	Act a = {0, false, false, false};
+	Heading h = heading(c);
+	if (who == "straight") { a.paddle = h.speed < 14; a.turn = clamp(-1.0, -2 * std::atan2(h.fx, -h.fz), 1.0); return a; }
+	if (who == "random") {
+		auto r = [&]() { rng = rng * 1103515245u + 12345u; return ((rng >> 16) & 32767) / 32767.0; };
+		a.turn = r() * 2 - 1; a.paddle = r() < 0.5; a.brake = r() < 0.1; a.charge = r() < 0.2; return a;
+	}
+	static std::vector<Fish> fish, trees;
+	near_things(c, h, fish, trees);
+	if (who == "rule") {                       // steer to the nearest fish, around trees, back to the valley line otherwise
+		double yaw = std::atan2(h.fx, -h.fz), want = -yaw * 0.7;
+		for (auto& f : fish) { want = std::atan2(f.r, f.f); break; }
+		double best = 1e9, pick = want;
+		for (double b = -1.2; b <= 1.2; b += 0.1) {
+			double t = want + b, clear = 30;
+			for (auto& q : trees) {
+				double ff = q.f * std::cos(t) + q.r * std::sin(t), rr = -q.f * std::sin(t) + q.r * std::cos(t);
+				if (ff > 0 && std::fabs(rr) < q.cost + 0.2) clear = std::min(clear, ff);
+			}
+			double cost = std::fabs(b) + (clear < rule_p[0] ? (rule_p[0] - clear) * 0.3 : 0);
+			if (cost < best) { best = cost; pick = t; }
+		}
+		a.turn = clamp(-1.0, pick * rule_p[1], 1.0);
+		a.paddle = h.speed < rule_p[2];
+		return a;
+	}
+	float o[NOBS], m[NOBS];
+	double p[ACT], q[ACT];
+	observe(c, h, fish, trees, 1, lastturn, o);
+	observe(c, h, fish, trees, -1, lastturn, m);
+	forward(w, o, p); forward(w, m, q);
+	a.turn = std::tanh(p[0] - q[0]);
+	a.paddle = p[1] + q[1] > 0; a.brake = p[2] + q[2] > 1; a.charge = p[3] + q[3] > 1;
+	return a;
+}
+
+struct Result { int finished; double time, dist, length; int fish; std::string why; };
+
+static void press(const Act& a) {
+	stick_turn = std::fabs(a.turn) > 0.2; stick_turnfact = stick_turn ? (float)a.turn : 0.f;    // the joystick's own dead zone
+	key_paddling = a.paddle; key_braking = a.brake; key_charging = a.charge;
+}
+
+static void restart(double shift) {
+	CControl* c = g_game.player->ctrl;
+	const TVector2d& p = Course.GetStartPoint();
+	g_coll_reset = true;
+	Course.FindYCoord(1.2345, -1.2345); Course.FindCourseNormal(1.2345, -1.2345);
+	c->cpos.x = p.x + shift; c->cpos.z = p.y;
+	g_game.herring = 0; g_game.score = 0; g_game.time = 0; g_game.race_result = -1; g_game.raceaborted = false; g_game.finish = false;
+	for (auto& it : Course.NocollArr) if (it.collectable != -1) it.collectable = 1;
+	c->begin_jump = false; c->jump_start_time = 0; c->paddle_time = 0; c->view_init = false; c->is_paddling = false;
+	c->turn_fact = c->turn_animation = 0;
+	c->Init();
+	Act none = {0, false, false, false}; press(none); trick_modifier = left_turn = right_turn = false; charge_start_time = 0;
+}
+
+static Result play(const std::string& who, const float* w, double shift, bool film, std::ostream* log) {
+	CControl* c = g_game.player->ctrl;
+	param.perf_level = film ? 4 : 1;
+	g_practice = !film;
+	restart(shift);
+	if (film) {
+		clear_particles(); set_view_mode(c, FOLLOW); SetCameraDistance(4.0); SetStationaryCamera(false); update_view(c, EPS);
+		InitSnow(c); InitWind(); param.show_hud = true;
+	}
+	double goal = Course.GetPlayDimensions().y, best = 0, mark = 0, last = 0;
+	unsigned rng = 7 + (unsigned)std::lround(std::fabs(shift) * 1000);
+	Result r = {0, 0, 0, goal, 0, "time"};
+	for (int n = 0; n < (getenv("ETR_TICKS") ? atoi(getenv("ETR_TICKS")) : 60 * 900); n++) {
+		if (n % EVERY == 0) { Act a = choose(who, w, c, last, rng); last = a.turn; press(a); if (log) *log << n << ' ' << c->cpos.x << ' ' << c->cpos.y << ' ' << c->cpos.z << ' ' << c->cvel.Length() << ' ' << a.turn << ' ' << a.paddle << a.brake << a.charge << ' ' << g_game.herring << '\n'; }
+		if (film) Racing.Loop(DT);
+		else {
+			double y = Course.FindYCoord(c->cpos.x, c->cpos.z);
+			CalcTrickControls(c, DT, c->cpos.y > y + JUMP_MAX_START_HEIGHT);
+			CalcSteeringControls(c, DT);
+			c->UpdatePlayerPos(DT);
+			if (!g_game.finish) g_game.time += DT;
+		}
+		double d = -c->cpos.z;
+		if (g_game.finish || d >= goal) { r.finished = 1; r.why = "finish"; best = goal; if (g_game.finish) g_game.time += DT; break; }
+		if (d > best + 3) { best = d; mark = g_game.time; }
+		if (g_game.time - mark > 15) { r.why = "stuck"; break; }
+	}
+	if (film && r.finished) { g_game.finish = true; for (int i = 0; i < 90; i++) Racing.Loop(DT); g_game.finish = false; }
+	r.time = g_game.time; r.dist = best; r.fish = g_game.herring;
+	return r;
+}
+
+static void say(const Result& r) {
+	double pts = r.fish * 10 + Course.GetDimensions().y - r.time * 10;
+	printf("{\"finished\":%d,\"why\":\"%s\",\"time\":%.3f,\"fish\":%d,\"dist\":%.1f,\"length\":%.1f,\"points\":%d}\n", r.finished, r.why.c_str(), r.time, r.fish, r.dist, r.length, r.finished ? std::max(0, (int)pts) : 0);
+	fflush(stdout);
+}
+
+void RunAgent() {
+	Trans.LoadTranslations(param.language);
+	Course.MakeStandardPolyhedrons();
+	Sound.LoadSoundList();
+	Char.LoadCharacterList(); Course.LoadObjectTypes(); Course.LoadTerrainTypes(); Env.LoadEnvironmentList(); Course.LoadCourseList();
+	Players.LoadAvatars(); Players.LoadPlayers();
+	Players.ResetControls(); Players.AllocControl(0); g_game.player = Players.GetPlayer(0); g_game.character = &Char.CharList[0];
+	init_ui_snow();
+	printf("ready %d %d\n", NPAR, NOBS); fflush(stdout);
+	std::string line;
+	while (std::getline(std::cin, line)) {
+		std::istringstream in(line);
+		std::string cmd; in >> cmd;
+		if (cmd == "load") {
+			std::string group, dir; int light = 0, mirror = 0; in >> group >> dir >> light >> mirror;
+			srand(1);
+			Course.currentCourseList = &Course.CourseLists[group];
+			g_game.course = &(*Course.currentCourseList)[dir];
+			g_game.light_id = light; g_game.mirrorred = mirror; g_game.snow_id = g_game.wind_id = 0; g_game.theme_id = g_game.course->music_theme;
+			bool ok = Course.LoadCourse(g_game.course);
+			map_course();
+			g_game.location_id = Course.GetEnv();
+			if (getenv("ETR_FILM")) Env.LoadEnvironment(g_game.location_id, g_game.light_id);
+			int all = 0; for (auto& it : Course.NocollArr) all += it.collectable == 1 || it.collectable == 0;
+			printf("loaded %d trees %zu fish %d length %.0f\n", ok, Course.CollArr.size(), all, Course.GetPlayDimensions().y); fflush(stdout);
+		} else if (cmd == "weights") {
+			std::string f; in >> f; std::ifstream i(f, std::ios::binary); i.read((char*)weights.data(), NPAR * 4); printf("ok %ld\n", (long)i.gcount()); fflush(stdout);
+		} else if (cmd == "rule") { for (double& x : rule_p) if (!(in >> x)) break; printf("ok\n"); fflush(stdout);
+		} else if (cmd == "play") {
+			std::string who, out; double shift = 0; in >> who >> shift >> out;
+			std::ofstream l; if (!out.empty()) l.open(out);
+			say(play(who, weights.data(), shift, false, out.empty() ? nullptr : &l));
+		} else if (cmd == "batch") {                     // many brains on this course: file with n x NPAR floats
+			std::string f; int n; double shift = 0; in >> f >> n >> shift;
+			std::ifstream i(f, std::ios::binary); std::vector<float> w(NPAR);
+			std::string res = "[";
+			for (int k = 0; k < n; k++) {
+				i.read((char*)w.data(), NPAR * 4);
+				Result r = play("net", w.data(), shift, false, nullptr);
+				char b[120]; snprintf(b, 120, "%s[%d,%.2f,%d,%.1f]", k ? "," : "", r.finished, r.time, r.fish, r.dist); res += b;
+			}
+			printf("%s]\n", res.c_str()); fflush(stdout);
+		} else if (cmd == "film") {
+			std::string who, out, lg; double shift = 0; in >> who >> shift >> out >> lg;
+			char c[600]; snprintf(c, 600, "ffmpeg -nostdin -v error -y -f rawvideo -pix_fmt rgb24 -s %dx%d -r 60 -i - -vf vflip,format=yuv420p -c:v libx264 -preset veryfast -crf 14 %s", (int)Winsys.resolution.width, (int)Winsys.resolution.height, out.c_str());
+			film_pipe = popen(c, "w"); std::ofstream l; if (!lg.empty()) l.open(lg);
+			Result r = play(who, weights.data(), shift, true, lg.empty() ? nullptr : &l); pclose(film_pipe); film_pipe = nullptr; say(r);
+		} else if (cmd == "quit") break;
+	}
+}
