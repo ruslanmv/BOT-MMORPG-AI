@@ -45,3 +45,10 @@ Freeze first (checksum written here), one run, no repeats. Four runs on one cour
 - Still weak: Holy Grail (caught between cliffs) and the long courses, where the penguin often needs the "put me back" key.
 - Nothing was chosen, frozen or tested. The final courses are untouched.
 - Numbers after round 4: `{"gain": 1.15, "lead": 0.4249, "dead": 0.0567, "near": 0.5564, "tree": 1.0598, "careful": 0.3708, "home": 0.1087}`
+
+## Continued (2027-01-01, AI Video Studio session)
+- Practice goes on from round 5 with the numbers above; courses, rule and player are unchanged. The spread of the changes was not written down
+  on 2026-12-27, so it starts again at 60 % of its first size.
+- Before reading this page the same session had begun a second version with other inputs and another split. It practised on milos_castle,
+  challenge_one and in_search_of_vodka and ran simple players on frozen_river and path_of_daggers. That brain is thrown away, no picture of a
+  final course was looked at, and nothing from it is used here ([details](extreme-tux-racer-task.md)).
