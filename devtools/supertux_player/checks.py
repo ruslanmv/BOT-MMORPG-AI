@@ -4,6 +4,7 @@
     python -m devtools.supertux_player.checks missed DATA.npz DREAM.pt     # which deaths did it not see coming?
     python -m devtools.supertux_player.checks foes DATA.npz DREAM.pt       # which enemies does it predict badly?
     python -m devtools.supertux_player.checks deaths DREAM.pt              # play 21 levels: how sure was it before it lost?
+    python -m devtools.supertux_player.checks real DREAM.pt [EVERY_NTH] [SECONDS]  # same planner, but it looks into the real game
     python -m devtools.supertux_player.checks compare NEW.txt OLD.txt      # two `dream test` outputs, level by level
 
 Save the WHOLE output of `dream test` in a file (never through `| head`: that cut one result off).
@@ -21,6 +22,7 @@ import torch
 from . import dream as D
 from .learn import Try
 from .levels import levels
+from .world import MOVES
 
 
 def _load(data, model):
@@ -84,6 +86,65 @@ def deaths(model):
             print(text)
 
 
+class RealThinker(D.Thinker):
+    """The same ideas and the same points, but each future is played in a copy of the game.
+
+    Only a check (the player may not do this): if it plays much better, the imagination is the weak part;
+    if not, the planning is.
+    """
+
+    world = None
+
+    def imagine(self, f, foes, last, plans):
+        n, steps = plans.shape
+        start = self.togo(np.array([f["x"]], np.float32), np.array([f["y"]], np.float32))[0]
+        hold, nearest = np.full(n, start, np.float32), np.full(n, 1e9, np.float32)
+        when, safe, air = np.zeros(n), np.ones(n, np.float32), np.zeros(n)
+        for i, plan in enumerate(plans):
+            self.world.save()
+            for k, move in enumerate(plan):
+                g, _ = self.world.act(MOVES[move])
+                if g["state"]:
+                    safe[i] = g["state"] > 0
+                    if g["state"] > 0:
+                        hold[i] = nearest[i] = -50
+                    break
+                x, y = np.array([g["x"]], np.float32), np.array([g["y"]], np.float32)
+                hole = self.falls(x, y)[0]
+                hold[i] = hold[i] if hole else min(self.togo(x, y)[0], start + 40)
+                if hold[i] < nearest[i] - 0.05:
+                    nearest[i], when[i] = hold[i], k
+                air[i] = 0 if g["ground"] else 1.5 * (g["vy"] > 250) + 12 * hole
+            self.world.back()
+        self.safe = safe
+        return safe * (start - 0.7 * hold - 0.3 * np.minimum(nearest, start) + 20) - 0.02 * when - air - 25 * (1 - safe)
+
+
+def _real(job):
+    model, name, seconds = job
+    torch.set_num_threads(1)
+    t, over, begin = Try([name], np.random.default_rng(11)), False, time.time()
+    t.restart(name, 11)
+    head = RealThinker(torch.load(model, weights_only=True), 11)
+    while not over and t.steps < 16 * 240 and time.time() - begin < seconds:
+        head.world = t.world
+        head.move(t.f, t.map, t.last)
+        for move in head.plan[:4]:  # the real game is slow to look into: think again after four choices
+            _, over = t.act(int(move))
+            head.memory.add(t.map, t.f["x"], t.f["y"])
+            if over:
+                break
+    t.world.close()
+    way = 1.0 if t.end == "finish" else round(min(1 - t.best / max(1.0, t.start), 1), 3)
+    return dict(level=name, end=t.end or "time", way=way, seconds=round(t.steps / 16, 1), ms=round((time.time() - begin) / max(1, t.steps) * 1000))
+
+
+def real(model, every=4, seconds=600):
+    with ProcessPoolExecutor(4) as pool:
+        for g in pool.map(_real, [(model, n, float(seconds)) for n in levels("practice")[:: int(every)]]):
+            print(json.dumps(g), flush=True)
+
+
 def _read(file):
     return {(g := json.loads(text))["level"]: g for text in open(file) if text.startswith('{"level"')}
 
@@ -101,4 +162,4 @@ def compare(new, old):
 
 
 if __name__ == "__main__":
-    {"missed": missed, "foes": foes, "deaths": deaths, "compare": compare}[sys.argv[1]](*sys.argv[2:])
+    {"missed": missed, "foes": foes, "deaths": deaths, "real": real, "compare": compare}[sys.argv[1]](*sys.argv[2:])
