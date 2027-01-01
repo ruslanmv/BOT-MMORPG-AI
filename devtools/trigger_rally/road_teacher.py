@@ -1,0 +1,42 @@
+"""A rule-based driver for any road: look further ahead when fast, brake before bends."""
+
+import math
+
+import numpy as np
+
+NAMES = "base per gain damp grip brake top slide pedal ease".split()
+# look-ahead base and per m/s, steering gain, yaw damping, grip, braking, top speed,
+# steering into a slide, hardest brake pedal, less gas while sliding
+START = (7.0, 0.7, 1.2, 0.12, 11.0, 4.5, 45.0, 0.0, 0.4, 0.3)
+
+
+def speeds(road, grip, brake, top):
+    """Fastest safe speed at each route point (2 m apart), braking in time for bends."""
+    v = np.minimum(top, np.sqrt(grip / np.maximum(np.abs(road.bend), 1e-4)))
+    for i in range(len(v) - 2, -1, -1):
+        v[i] = min(v[i], math.sqrt(v[i + 1] ** 2 + 4.0 * brake))
+    return v
+
+
+def teacher(params=START):
+    base, per, gain, damp, grip, brake, top, slide, pedal, ease = params
+    cache = {}
+
+    def policy(road, i, s):
+        if road.key not in cache:
+            cache[road.key] = speeds(road, grip, brake, top)
+        want = cache[road.key]
+        v = math.hypot(s[5], s[6])
+        n = len(road.route)
+        j = min(n - 1, i + max(2, round((base + per * v) / 2)))
+        tx, ty = road.route[j] - s[:2]
+        dx, dy = s[3:5]
+        angle = math.atan2(dy * tx - dx * ty, dx * tx + dy * ty)
+        slip = math.atan2(dx * s[6] - dy * s[5], dx * s[5] + dy * s[6]) if v > 3 else 0.0
+        turn = max(-1.0, min(1.0, gain * angle - damp * s[7] + slide * slip))
+        error = want[min(n - 1, i + round(v * 0.15 / 2))] - v
+        gas = max(0.0, min(1.0, 0.5 + 0.6 * error) - ease * max(0.0, abs(slip) - 0.1))
+        press = max(0.0, min(pedal, -0.35 * error - 0.25))
+        return turn, max(0.0, gas), press
+
+    return policy

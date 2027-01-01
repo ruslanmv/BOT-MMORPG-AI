@@ -1,0 +1,259 @@
+"""All original Trigger Rally roads for private, headless driving tests.
+
+    python -m devtools.trigger_rally.roads fetch    # data, native driver, road list
+    python -m devtools.trigger_rally.roads list
+
+The split is fixed by map name before any driving: see docs/trigger-rally-new-roads.md.
+"""
+
+import hashlib
+import heapq
+import io
+import json
+import math
+import subprocess
+import sys
+import tarfile
+import zipfile
+from concurrent.futures import ProcessPoolExecutor
+from xml.etree import ElementTree
+
+import numpy as np
+from PIL import Image
+
+from .build import replace, translation_unit
+from .fetch import (
+    PKG,
+    ROOT,
+    SHA,
+    download,
+    require_dev,
+    target,
+    verify_runtime,
+    verify_sources,
+)
+
+ROADS = ROOT / "roads"
+RADIUS = 30
+SPENT = {"warmup"}  # the one road every earlier lesson came from
+
+
+def split(folder):
+    """A third of the map folders is kept for the final, a quarter of the rest for checks.
+
+    Decided by the folder name alone, before any driving.
+    """
+    a, b = hashlib.sha256(folder.encode()).digest()[:2]
+    return "final" if a % 3 == 0 else "check" if b % 4 == 0 else "practice"
+
+
+def _pair(text, scale):
+    return [float(v) * s for v, s in zip(text.split(","), scale)]
+
+
+def _read(archive, name):
+    """One road as plain data, or the reason why this program cannot load it."""
+    try:
+        level = ElementTree.fromstring(archive.read(name))
+    except ElementTree.ParseError:
+        return "unreadable file"
+    land, race = level.find("terrain"), level.find("race")
+    if race.get("laps"):
+        return "several laps"
+    here = name.rsplit("/", 1)[0] + "/"
+    images = {}
+    for key, attr in (("h", "heightmap"), ("r", "roadmap"), ("t", "terrainmap")):
+        file = land.get(attr)
+        if not file or here + file not in archive.namelist():
+            return "no " + attr
+        images[key] = Image.open(io.BytesIO(archive.read(here + file)))
+    n = images["h"].width
+    if {i.size for i in images.values()} != {(n, n)}:
+        return "maps of different sizes"
+    if images["r"].mode != "L" or images["t"].mode != "RGB":
+        return "other image format"
+    scale = [float(v) for v in race.get("coordscale").split(",")]
+    begin = race.find("startposition")
+    if begin is None or not begin.get("oridegrees"):
+        return "no start direction"
+    node = land.find("blurfilter")
+    blur = node and [
+        [float(v) for v in row.get("data").split()] for row in node.findall("row")
+    ]
+    flip = Image.Transpose.FLIP_TOP_BOTTOM
+    raw = {
+        # the game reads the first channel of the height picture
+        "h": np.asarray(images["h"].transpose(flip)).reshape(n, n, -1)[:, :, 0],
+        "r": np.asarray(images["r"].transpose(flip)),
+        "t": np.asarray(images["t"].transpose(flip)),
+    }
+    return dict(
+        name=level.get("name"),
+        file=name,
+        pixels=n,
+        tile=int(land.get("tilesize", 32)),
+        hz=float(land.get("horizontalscale", 1)),
+        vt=float(land.get("verticalscale", 1)),
+        start=_pair(begin.get("pos"), scale)[:2],
+        degrees=float(begin.get("oridegrees")),
+        goals=[
+            _pair(c.get("coords"), scale)
+            for c in race.findall("checkpoint")
+            if not c.get("notes")
+        ],
+        target_s=float(race.get("targettime")),
+        blur=blur or None,
+    ), raw
+
+
+def _compile(out):
+    unit = translation_unit("drive_road.cpp")
+    # a road may bring its own height filter: blur.txt in its folder
+    first = "  totsizesq = totsize * totsize;"
+    unit = replace(unit, first, "  own_blur(blurfilter);\n" + first)
+    libs = "-Isrc/include -Iusr/include -Iusr/include/SDL2 -Iusr/include/x86_64-linux-gnu"
+    subprocess.run(
+        ["g++", "-std=gnu++17", "-O2", "-ffunction-sections", "-fdata-sections"]
+        + libs.split()
+        + ["-Wl,--gc-sections", f"-Wl,-rpath,{ROOT}", "-o", str(out), "-x", "c++", "-"]
+        + ["-x", "none", "libtinyxml2.so.11"],
+        cwd=ROOT,
+        input=unit.encode(),
+        check=True,
+    )
+
+
+def fetch():
+    require_dev()
+    verify_sources()
+    verify_runtime()
+    with tarfile.open(fileobj=io.BytesIO(download(PKG, SHA))) as tar:
+        member = next(m for m in tar if m.name.endswith("/data/data.zip"))
+        archive = zipfile.ZipFile(io.BytesIO(tar.extractfile(member).read()))
+    _compile(ROOT / "drive-road")
+    for name in archive.namelist():
+        if name.endswith(".vehicle"):
+            folder = target("cars")
+            folder.mkdir(exist_ok=True)
+            (folder / name.rsplit("/", 1)[1]).write_bytes(archive.read(name))
+    found, left_out = {}, {}
+    for name in sorted(n for n in archive.namelist() if n.endswith(".level")):
+        key = name.rsplit("/", 1)[1][:-6]
+        result = _read(archive, name)
+        if isinstance(result, str):
+            left_out[key] = result
+            continue
+        info, raw = result
+        folder = target("roads/" + key)
+        folder.mkdir(parents=True, exist_ok=True)
+        for channel, data in raw.items():
+            (folder / f"{channel}.raw").write_bytes(data.tobytes())
+        rows = info.pop("blur") or []
+        (folder / "blur.txt").write_text(
+            "\n".join(" ".join(map(str, row)) for row in rows)
+        )
+        info["folder"] = name.rsplit("/", 2)[1]
+        info["split"] = "spent" if info["folder"] in SPENT else split(info["folder"])
+        found[key] = info
+    (ROADS / "roads.json").write_text(json.dumps(found))
+    (ROADS / "left_out.json").write_text(json.dumps(left_out, indent=1))
+    return found, left_out
+
+
+def load():
+    return json.loads((ROADS / "roads.json").read_text())
+
+
+def _edge_distance(road):
+    """Cells to the nearest off-road cell, capped at 3. The map repeats at its borders."""
+    depth = road.astype(np.int8)
+    inner = road
+    for _ in range(2):
+        s = inner
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            s = s & np.roll(inner, (dy, dx), (0, 1))
+        inner = s
+        depth = depth + inner
+    return depth
+
+
+def plan(key, info):
+    """Route over the road through every checkpoint. Off the road costs six times more."""
+    store = ROADS / key / "route.json"
+    if store.exists():
+        return json.loads(store.read_text())
+    n, hz = info["pixels"], info["hz"]
+    road = np.fromfile(ROADS / key / "r.raw", np.uint8).reshape(n, n) == 255
+    depth = _edge_distance(road)
+    cost = np.choose(depth, [6.0, 1.6, 1.15, 1.0]).tolist()
+
+    def snap(p):
+        """The nearest road cell within reach of the checkpoint, else the spot itself."""
+        cx, cy = round(p[0] / hz), round(p[1] / hz)
+        reach = int(20 / hz)
+        best = min(
+            (
+                (math.hypot(dx, dy) - 0.5 * depth[(cy + dy) % n, (cx + dx) % n], dx, dy)
+                for dx in range(-reach, reach + 1)
+                for dy in range(-reach, reach + 1)
+                if depth[(cy + dy) % n, (cx + dx) % n]
+            ),
+            default=(0, 0, 0),
+        )
+        return cx + best[1], cy + best[2]
+
+    nodes = [(round(info["start"][0] / hz), round(info["start"][1] / hz))]
+    nodes += [snap(g) for g in info["goals"]]
+    cells = [nodes[0]]
+    for a, b in zip(nodes, nodes[1:]):
+        parent, costs, heap = {a: None}, {a: 0.0}, [(0.0, 0.0, a)]
+        while heap:
+            _, c, node = heapq.heappop(heap)
+            if c != costs[node]:
+                continue
+            if node == b:
+                break
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+                q = (node[0] + dx, node[1] + dy)
+                g = c + cost[q[1] % n][q[0] % n] * (1.41421 if dx and dy else 1)
+                if g < costs.get(q, math.inf):
+                    costs[q], parent[q] = g, node
+                    heapq.heappush(heap, (g + math.dist(q, b), g, q))
+        leg = []
+        while node is not None:
+            leg.append(node)
+            node = parent[node]
+        cells += leg[::-1][1:]
+    path = np.array(cells, float) * hz
+    # smooth the grid's stair steps, then space the points evenly (2 m)
+    k = max(1, round(8 / hz))
+    for _ in range(3):
+        pad = np.pad(path, ((k, k), (0, 0)), "edge")
+        path = np.stack([pad[i : len(pad) - 2 * k + i] for i in range(2 * k + 1)])
+        path = path.mean(0)
+    s = np.r_[0, np.cumsum(np.hypot(*np.diff(path, axis=0).T))]
+    at = np.arange(0, s[-1], 2.0)
+    route = np.c_[np.interp(at, s, path[:, 0]), np.interp(at, s, path[:, 1])]
+    ij = np.floor(route / hz + 0.5).astype(int) % n
+    out = dict(
+        route=route.round(2).tolist(),
+        length_m=round(float(s[-1]), 1),
+        off_share=round(1 - float(road[ij[:, 1], ij[:, 0]].mean()), 3),
+    )
+    store.write_text(json.dumps(out))
+    return out
+
+
+if __name__ == "__main__":
+    require_dev()
+    if sys.argv[1:] == ["fetch"]:
+        found, left = fetch()
+        print(len(found), "roads,", len(left), "left out")
+    roads = load()
+    with ProcessPoolExecutor() as pool:
+        routes = list(pool.map(plan, roads, roads.values()))
+    for (k, v), r in zip(roads.items(), routes):
+        print(
+            f"{k:22}{v['split']:9}{r['length_m']:8.0f} m  needs "
+            f"{r['length_m'] / v['target_s']:5.1f} m/s  off {r['off_share']:.2f}"
+        )
