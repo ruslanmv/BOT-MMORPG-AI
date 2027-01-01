@@ -287,30 +287,32 @@
     return byRank(live.filter((m) => (m.audience === "dev" ? false : st.chip === "all" ? true : st.chip === "runnable" ? m.kind === "runnable" : m.genre === st.chip) && found(m)));
   }
 
+  // a trained model keeps its older copy; a bot is replaced
+  const upToDate = (m) => `✓ ${m.title} is up to date.${m.package === "bot" ? "" : " Your older model stays in My models."}`;
   async function download(m, accepted) {
     if (!m.approved && !accepted) { st.confirm = m; st.accept = false; render(); return; }
+    const updated = m.update;
     st.confirm = null; st.busy.add(m.repo_id); say(`Downloading and checking ${m.title}…`); render();
     try {
       const out = await api("POST", "/premium/store/download", { repo_id: m.repo_id, accept_community: !!accepted });
-      const updated = m.update;
       st.installed.add(m.repo_id); m.installed = true; m.update = false;
-      say(updated ? `✓ ${m.title} is up to date. Your older model stays in My models.` : out.already_installed ? `${m.title} is already in My models.` : `✓ ${m.title} added to My models as testing. Your active model did not change.`);
+      say(updated ? upToDate(m) : out.already_installed ? `${m.title} is already in My models.` : `✓ ${m.title} added to My models as testing. Your active model did not change.`);
     } catch (e) {
       const info = errInfo(e);
       if (info.code === "community_ok_needed") { st.confirm = m; st.accept = false; }
       say(info.code === "community_ok_needed" ? "" : "Download refused: " + info.text, info.code !== "community_ok_needed");
     }
     st.busy.delete(m.repo_id); render();
-    if (m.kind === "runnable" && st.installed.has(m.repo_id)) await afterRunnableDownload(m);
+    if (m.kind === "runnable" && st.installed.has(m.repo_id)) await afterRunnableDownload(m, updated);
   }
 
   // after Download of a runnable model: get the Play state right away and say the next step
-  async function afterRunnableDownload(m) {
+  async function afterRunnableDownload(m, updated) {
     await loadPlay(); render();
-    const p = st.play.get(m.repo_id);
-    if (p && p.playable) say("✓ AI downloaded. Press ▶ Play to watch it play.");
-    else if (p && p.install) say("✓ AI downloaded. Press ▶ Play.");
-    else if (p) say("✓ AI downloaded. " + p.reason);
+    const p = st.play.get(m.repo_id), done = updated ? upToDate(m) : "✓ AI downloaded.";
+    if (p && p.playable) say(done + " Press ▶ Play to watch it play.");
+    else if (p && p.install) say(done + " Press ▶ Play.");
+    else if (p) say(done + " " + p.reason);
   }
 
   async function openDetails(m) {

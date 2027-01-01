@@ -87,6 +87,16 @@ def _row(g: Any) -> Optional[Dict[str, Any]]:
     return out
 
 
+def _newer(mine: Dict[str, Any], row: Dict[str, Any], listed: Any) -> bool:
+    """A player is pinned to its approved version. A watching AI keeps its newest card, so only other weights count."""
+    if row["kind"] == "runnable":
+        return mine.get("revision") != row["revision"]
+    have = str(mine.get("weights_sha256") or "")
+    return bool(
+        _SHA256.match(have) and _SHA256.match(str(listed or "")) and have != listed
+    )
+
+
 def check(raw: bytes, newest: int = 0) -> Dict[str, Any]:
     """Refuse a list that is broken, not signed by the admin, or older than the one we already had."""
     try:
@@ -160,7 +170,7 @@ def load(
         row["installed"] = bool(mine)
         row["update"] = bool(
             mine and row["state"] == "live" and not row["needs_update"]
-            and mine.get("revision") != row["revision"]
+            and _newer(mine, row, g.get("sha256"))
         )  # fmt: skip
         games.append(row)
     return {

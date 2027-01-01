@@ -140,6 +140,14 @@ def test_update_retired_and_ai_for_a_newer_app(tmp_path):
     assert g["future"]["needs_update"] and not g["kart"]["needs_update"]
 
 
+def test_a_new_card_is_no_update_for_a_watching_ai_but_new_weights_are(tmp_path):
+    have(tmp_path, revision="b" * 40, kind="watch", weights_sha256="c" * 64)
+    for number, sha, update in ((1, "c" * 64, False), (2, "d" * 64, True)):
+        net = Net(game(kind="watch", sha256=sha), number=number)
+        (g,) = store_index.load(tmp_path, net, refresh=True)["games"]
+        assert g["installed"] and g["update"] is update
+
+
 def test_a_blocked_ai_cannot_be_played_any_more(tmp_path):
     d = have(tmp_path)
     man = {

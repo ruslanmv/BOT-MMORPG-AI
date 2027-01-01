@@ -272,6 +272,11 @@ def test_an_update_keeps_the_older_model_in_my_models(tmp_path, bundle):
     first = store.download(GOOD, tmp_path, fetch=hub, accept_community=True)
     from pathlib import Path
 
+    (mine,) = store.installed(tmp_path)  # the list compares this with its own
+    assert (
+        mine["weights_sha256"]
+        == json.loads((bundle / "student_manifest.json").read_text())["weights_sha256"]
+    )
     old = Path(first["modelhub_dir"]) / "student_manifest.json"
     man = json.loads(old.read_text())
     old.write_text(json.dumps({**man, "weights_sha256": "0" * 64}))  # an older AI

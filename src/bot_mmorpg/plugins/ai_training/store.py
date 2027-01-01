@@ -286,7 +286,7 @@ def _model_info(
     # A new HEAD can reuse approved weights with a different play manifest.
     # Older approvals without a revision retain their hash-only check.
     pin = None
-    if entry and "revision" in entry:
+    if entry and kind_of(entry) == "runnable" and "revision" in entry:
         pin = entry["revision"]
         if not isinstance(pin, str) or not _SHA.fullmatch(pin):
             raise StoreError("the approved player revision is invalid")
@@ -509,6 +509,7 @@ def _download_bot(
                     "approved": approved,
                     "kind": kind_of(entry) if approved else "watch",
                     "package": "bot",
+                    "weights_sha256": digest,
                     "community_notice_accepted": not approved,
                     "downloaded_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                 },
@@ -717,7 +718,16 @@ def installed(data_root: Path) -> List[Dict[str, Any]]:
         src = d / "store_source.json"
         if src.is_file():
             try:
-                out.append(json.loads(src.read_text(encoding="utf-8")))
+                got = json.loads(src.read_text(encoding="utf-8"))
             except ValueError:
                 continue
+            if isinstance(got, dict) and not got.get("weights_sha256"):
+                try:  # a model's fingerprint is in the manifest beside it
+                    man = json.loads(
+                        (d / "student_manifest.json").read_text(encoding="utf-8")
+                    )
+                    got["weights_sha256"] = str(man.get("weights_sha256") or "")
+                except (OSError, ValueError, AttributeError):
+                    pass
+            out.append(got)
     return out

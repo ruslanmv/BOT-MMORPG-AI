@@ -73,7 +73,8 @@ their own warning, as today.
    and the last good one stays.
 3. Covers come one by one through the app's own local service, checked by fingerprint and kept on the PC. The app's
    window itself still may not load anything from the internet.
-4. A download always takes the exact version in the list and checks its fingerprint, as today.
+4. A download always checks the AI's fingerprint. An AI that plays is taken in the exact approved version; an AI that
+   only watches keeps its newest card, so it shows **Update** only when the AI itself changed.
 
 Nothing about the player is sent: no account, no search words.
 
