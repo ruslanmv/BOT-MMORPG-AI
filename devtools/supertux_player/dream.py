@@ -28,7 +28,7 @@ from .levels import levels
 from .search import idea
 from .world import COLS, JUMP, MOVES, ROWS
 
-# for the comparison in docs/supertux-paper-plan.md: switch off one built-in law at a time (touch, walls, holes)
+# to measure what each brings: switch off one built-in law at a time (touch, walls, holes)
 OFF = frozenset(os.environ.get("TUX_WITHOUT", "").split(","))
 SEED = int(os.environ.get("TUX_SEED", "3"))
 THREADS = int(os.environ.get("TUX_THREADS", 4))  # for learning; more threads than free cores makes it many times slower
