@@ -44,7 +44,8 @@ from typing import Callable, Optional
 REPO = Path(__file__).resolve().parents[2]
 CATALOG = REPO / "docs" / "games" / "catalog.json"
 TUTORIAL_FOLDER = {
-    "bar-tank-commander": "bot-beyond-all-reason"
+    "bar-tank-commander": "bot-beyond-all-reason",
+    "lux-ai-s3-bot": "bot-luxai-s3",
 }  # catalog id -> tutorials/<folder> on the Hub
 BASE = "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-videos/resolve/main/"
 APPROVED = "https://huggingface.co/datasets/ruslanmv/bot-mmorpg-ai-approved/resolve/main/approved.json"
@@ -399,7 +400,8 @@ def link_tutorials(catalog: dict, ids: list, get_json=_get_json, exists=_exists,
 
     def one(gid):
         repo = games[gid]["repo"]
-        tj = get_json(f"{BASE}tutorials/{repo.split('/')[-1]}/tutorial.json")
+        folder = TUTORIAL_FOLDER.get(gid, repo.split("/")[-1])
+        tj = get_json(f"{BASE}tutorials/{folder}/tutorial.json")
         if tj is None:
             raise SystemExit(f"{gid}: no published tutorial")
         return tutorial_block(tj, exists, duration, expected_repo=repo)

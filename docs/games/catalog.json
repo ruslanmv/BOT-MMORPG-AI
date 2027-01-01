@@ -5405,7 +5405,36 @@
           "src": "autoteach-lux-ai-s3-bot.mp4"
         }
       ],
-      "tutorial": null,
+      "tutorial": {
+        "title": "Can AI Play Lux AI Season 3?",
+        "video": "tutorials/bot-luxai-s3/tutorial-16x9.mp4",
+        "video_sha256": "86c7c8a20c23c7a9cca139a4037af7f5f05db06a011232ff5f304bfeb729cc93",
+        "duration": "1:14",
+        "thumbnail": "tutorials/bot-luxai-s3/thumbnail.jpg",
+        "captions_vtt": "tutorials/bot-luxai-s3/captions-en.vtt",
+        "chapters": [
+          [
+            0,
+            "A real game"
+          ],
+          [
+            24,
+            "The challenge"
+          ],
+          [
+            41,
+            "Back to the game"
+          ],
+          [
+            58,
+            "Honest limits"
+          ]
+        ],
+        "short": "tutorials/bot-luxai-s3/tutorial-9x16.mp4",
+        "short_duration": "1:14",
+        "made_with": "AI Video Studio (github.com/ruslanmv/ai-video-studio), template bot-1",
+        "disclosure": "Narration is an AI-generated voice (Kokoro, am_michael). Footage is real gameplay; real final-test games drawn by Lux AI Season 3's own renderer; our bot is the red team (Player 0), playing the seeker bot."
+      },
       "listed": true,
       "screenshots": [],
       "cover_small": "images/catalog/640/lux-ai-s3-bot.webp"
