@@ -182,6 +182,9 @@ struct Game {
       for (int r = 0; r < ROWS; ++r)
         for (int k = 0; k < COLS; ++k) {
           const Vector at = (Vector(x0 + k * 32 + 16, y0 + r * 32 + 16) - tiles->get_offset()) * (1.0f / 32);
+          // under the level there is only the fall (the thinking player sees it as danger; older players were taught without)
+          static const bool pit = getenv("TUX_PIT") != nullptr;
+          if (pit && at.y >= tiles->get_height() && at.x >= 0 && at.x < tiles->get_width()) map[r * COLS + k] |= HURT;
           if (at.x < 0 || at.y < 0 || at.x >= tiles->get_width() || at.y >= tiles->get_height()) continue;
           const uint32_t a = tiles->get_tile((int)at.x, (int)at.y).get_attributes();
           unsigned char& cell = map[r * COLS + k];
