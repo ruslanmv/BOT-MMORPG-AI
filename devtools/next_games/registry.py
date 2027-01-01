@@ -284,6 +284,10 @@ def activity_cmd(args: list[str]) -> None:
     op, gid, text = args[0], args[1], args[2]
     opts = dict(zip(args[3::2], args[4::2]))
     if op == "start":
+        import held_out
+
+        if held_out.held_out(gid):
+            raise SystemExit(f"{gid} is a held-out game: no AI is built for it (held_out.py)")
         a["active"][gid] = {"task": text, "job": opts.get("--job", f"{gid}-{now()}"), "stage": opts.get("--stage", "DEVELOPING"),
                             "started": now(), "heartbeat": now()}  # fmt: skip
         a["history"].append(

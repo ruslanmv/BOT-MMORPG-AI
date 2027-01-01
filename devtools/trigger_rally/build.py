@@ -35,7 +35,7 @@ def between(data, start, end):
     return data[begin : data.index(end, begin)]
 
 
-def translation_unit():
+def translation_unit(main="drive.cpp"):
     # Link the original vehicle simulation without constructing a renderer or a window.
     render = replace(
         read("include/render.h"),
@@ -74,7 +74,7 @@ def translation_unit():
         pix, "PImage::~PImage()", "void PImage::load (const std::string"
     ) + between(pix, "void PImage::load (int", "void PTexture::unload()")
     drive = replace(
-        (HERE / "drive.cpp").read_text(), "//LOAD_HEIGHTS", blur + "\n" + height
+        (HERE / main).read_text(), "//LOAD_HEIGHTS", blur + "\n" + height
     )
     unit = "\n".join(
         [

@@ -19,6 +19,12 @@ for each proposed video. No file is uploaded by this command.
 
 Changes are local to the browser and page location. **Export plan** downloads a JSON snapshot of all planning stages, tasks and favorites. **Import plan** validates game titles and replaces local planning data after confirmation. Export before switching machines, moving the checkout or clearing browser storage. There is no live team sync. Avoid secrets in task notes.
 
+## Held-out games
+
+One free game in five gets no AI, so that later an AI can be tested on a game it never saw (owner, 2027-01-01).
+`held_out.py` has the fixed rule and the list; `registry.py activity start` refuses these games. Check every new game
+with `python3 devtools/next_games/held_out.py GAME_ID` before any work on it.
+
 ## Maintenance
 
 Run `python3 devtools/next_games/plan_100.py` from the repository root after changing the game list. Commit the regenerated JSON and HTML together. Keep titles unique and stable because they identify planning records. Update preview keys and exported plans when renaming a game.

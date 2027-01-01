@@ -1,0 +1,49 @@
+# Speed Dreams: a race driver that learns by practice
+
+Speed Dreams 2.3.0 is a free, good-looking 3D racing game (code GPL-2 or later; some cars and tracks have their own licences:
+read their readme files before using pictures). It has an official interface for robot drivers. We never bundle the game.
+
+## Why this game
+It is a younger relative of TORCS, where our driver already learned. So we can measure something we need for an AI that learns
+new games by itself: **does knowledge from an older game make learning a new one faster?**
+
+## The task
+Alone on the track, 3 laps from a standing start, car `sc-boxer-96`. Score: the total time. The driver gets what the robot
+interface gives every driver: its own car and the shape of the road (no pictures). It is a **hybrid**: a small neural network
+chooses the speed, the braking and how far to leave the racing line; fixed code turns the wheel and the pedals. The code is the
+one made for TORCS (`devtools/torcs/driver/botmmo.cpp`), with this car's setup.
+
+## Tracks (fixed on 2027-01-01, before any training)
+`devtools/speed_dreams/tracks.py`: asphalt circuits and roads that at least two of the three game drivers finish; tracks that also
+exist in TORCS are never final tracks; the others are divided by a hash of their name.
+- **Practice:** 19 game tracks and generated roads, seeds 1-400. **Check:** 8 game tracks and generated roads 5001-5024.
+- **Final (our AI never drives them before):** hidden-valley, melbourne, sao-paulo, inuksuk, lombaro, prenzlau, and 20 new
+  generated roads: from seed 9501 up, the first 20 that all three game drivers finish. They are made only when the final runs.
+
+Not used: speedways (ovals) and dirt roads. The driver is not made for them and we say so.
+
+## Rule (fixed on 2027-01-01, before any training)
+Opponents, same car, same 3 laps, alone on the track: the game's own drivers simplix, dandroid and shadow. PASS when all hold:
+1. our AI finishes all 26 final tracks;
+2. it is faster than at least 2 of the 3 game drivers on at least 4 of the 6 game tracks and at least 14 of the 20 generated roads;
+3. over all 26 tracks it is faster than itself before practice (the average of time / time before).
+
+Car damage is shown in the results. The final runs once, after code and weights are frozen. Racing against other cars is not part
+of this task.
+
+## Before practice (one basic track and three generated roads, seconds for 3 laps)
+| Track | Our driver, network silent | With the TORCS weights | simplix | dandroid | shadow |
+|---|---|---|---|---|---|
+| espie | 335.7 | 400.2 | 313.1 | 319.6 | 320.8 |
+| gen-1 | 310.6 | - | 302.4 | 309.5 | 303.8 |
+| gen-2 | 225.6 | - | 243.6 | 234.9 | 242.7 |
+| gen-3 | 163.3 | - | 149.0 | 161.0 | 158.9 |
+
+The fixed code works in the new game at once. The TORCS weights do not fit this car: the driver goes too fast into corners.
+
+## Does TORCS help? (plan)
+Two practice runs with the same number of races, the same tracks and the same random numbers: one from a silent network, one from
+the TORCS weights. We compare the check score after every 10 rounds.
+
+## Results
+None yet.
