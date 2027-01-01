@@ -8,6 +8,18 @@ type of game"): update both together.
 
 ## 1. The process that keeps results honest
 
+- [Forward camera on Test 01](../devtools/outdoor_map/CAMERA_FOLLOW.md), 2026-12-31.
+  Bright roads can hide the minimap view cone. Subtract the clean map
+  and steer toward the road interior. Keep scoring on the drawing.
+  A to B passed on the third attempt, with 84/86 views within 30
+  degrees of travel. There was no live fight on that leg.
+
+- [Minimap practice](../devtools/outdoor_map/checks/ROCK_RISK.md), 2026-12-31.
+  Remembering visual evidence alone raised arrivals from 18 to 41 out
+  of 60 but also raised falls from 6 to 17. Pricing a fall as a lost
+  attempt gave 47 arrivals and 4 falls. Track bumps separately, as
+  they rose from 24 to 53 even with zero exact repeats.
+
 1. **Write the pass rule first** (`docs/<game>-task.md`): opponent/baseline, design
    seeds or maps, final seeds or maps, the exact bar. Commit it before any test.
 2. **Tune only on design seeds/maps/tracks.** Choose between variants on a
@@ -19,6 +31,15 @@ type of game"): update both together.
    class), say so and design a new final with new seeds.
 6. Save the script that did it (`devtools/...`) and add it to a README table.
 
+Compare neural players with the strongest cheap rule too. The [FooBillard++ student](foobillard-factory.md) made 219/240 clean pots, far above random (64) and close to smallest cut (215). The two chose the same pocket 232 times.
+
+Isolate each decision. On [five-ball tables](foobillard-multi.md), holding the student's target and pocket fixed showed exactly what variable power added, 17 wins gained and one lost across 300 layouts.
+
+Teach braking as well as turning when the engine gives you checkpoint geometry.
+In [Dust Racing 2D](dust-racing-results.md) earlier braking labels on the same
+examples fixed a development timeout. The student finished 4/5 new circuits,
+the full-throttle rule 2/5 and the teacher 5/5. Keep the time limit visible.
+
 ## 2. Picture models (AutoTeach)
 
 | Lesson | Evidence |
@@ -29,6 +50,9 @@ type of game"): update both together.
 | Fewer than ~40 pictures of a class means a weak class | Luanti sand 0.06; Widelands wasteland; SuperTux night |
 | Re-estimate BatchNorm after short training (MobileNetV3 BN momentum 0.01), or eval collapses to one answer | `runner.recalibrate_batchnorm`; Smart Base B0 first run was an artefact |
 | Always compare with guessing (most common answer) | every model card |
+| Teach the model to find walkable tiles and trees, then plan the route and apply the recipe | [Crafter](crafter-play.md) crafted a pickaxe on 40/40 new worlds vs 22/40 for the blind gatherer |
+| Learn action scores from the script and test on new worlds. Record the inventory before each move. | [Crafter](crafter-student-task.md) 19/20, one death. [DoorKey](minigrid-ranker-task.md) 80/80 with full maps and separate weights. |
+| Verify neural players without their teachers. Test the saved inputs and weights in isolation. | [Two-game factory](neural-student-factory.md) checks parity, control order and exports with no scripts. Game success still requires fresh trials. |
 | Driving: let a simple rule set the speed, learn only steering | CarRacing student 58% of new tracks, never on grass |
 | Warm up the model before a real-time control loop, or the safety watchdog stops it | CarRacing G05 |
 | Shared "Smart Base" models did not help (18/18 runs worse than from zero); gentler training on top of the base made it worse, so the base features themselves are the problem | `docs/genre-base-models.md` (three tries, all FAIL) |
@@ -502,3 +526,34 @@ Made-up lands with seven long walls of rock, four minutes each. About 4 of 10 hi
 - **A choice in the app must do something.** "Action space: Combat" was never sent to the trainer, and the recorder saved only W, A, S and D. A new block of 40 keys is now always recorded, last in each row, so older recordings and models keep working.
 - **Stop must let go of keys.** The bot now watches the stop file; before, it was ended while keys were still held down.
 - **Don't ask for an exact patch version from two different servers.** PyPI had torchvision 0.29.2, the graphics-card pages only 0.29.1.
+
+## Survival at low health
+
+Check health before deciding whether a threat is close. A distant bar blocked recovery while the explorer still walked at 9% HP. Verify healing on the injured slot across switches and count handoffs separately. [Replaying the same 560 cases](unified-survival-engine.md#offline-p0-replay) cut new falls from three to zero, with handoffs up from 58 to 136.
+
+## Trigger Rally on Warm Up
+
+- Changing when a car gets knocked off course tests recovery on that road.
+  The neural player, its teacher and a simple steering rule all finished
+  10/10. Compare on entire unseen stages before claiming the player learned
+  to drive new roads.
+- Keep one complete trajectory with the frozen result. The factory can
+  make a labelled replay without reusing the spent comparison schedules.
+
+## Verify the download, 31 December 2026
+
+- A player can work inside a repository because it imports files missing from the ZIP. Run a downloaded copy in a fresh environment. The [Crafter release](playable-model-factory.md) completed two demo worlds in 15 and 33 actions.
+- Pin the whole revision. Identical weights can have different action rules or test reports. Match both videos to the exact player and give the Short its own captions.
+
+## MissionWorld action heads (2026-12-31)
+
+- [Sharing passed the speed and ranking checks but failed in play](mission-experts.md).
+  The three players completed 84, 99 and 71 of 180 missions, below archived
+  v2 at 105. Computing all three answers used 36.4% of the time of three
+  separate networks. One mission was slightly slower than v2.
+- Check **when the lesson should end**. Of 5,400 initial travel frames,
+  3,929 came after the last flag. The [follow-up](mission-active-results.md)
+  kept winning steps and padded short clips. Removing 11,828 post-goal
+  labels improved travel by 22, 6 and 2 wins on the same recordings.
+  Farming fell by 4, 14 and 27 wins. Check each skill and seed separately.
+  The stronger total against v2 did not satisfy the per-mission rule.

@@ -54,6 +54,7 @@ def play_episode(seed, kind, teacher, student=None, beta=1.0, rnd=None, trace=No
         student.reset(kind)
     frames, acts, evs = [], [], []
     proposals, executed, drivers = [], [], []
+    goal_step = None
     for _ in range(STEPS):
         a_t = teacher.act(f, w)
         teacher_drives = student is None or rnd.random() < beta
@@ -71,6 +72,10 @@ def play_episode(seed, kind, teacher, student=None, beta=1.0, rnd=None, trace=No
         if isinstance(student, P.ModelPlayer):
             student.commit(a)
         if trace is not None:
+            # Count the action that actually reached the target, even on a
+            # student takeover or a skill that defeats two monsters at once.
+            if goal_step is None and w.state()[S.GOAL_FIELD[kind]] >= TARGET[kind]:
+                goal_step = len(acts)
             proposals.append(-1 if proposal is None else proposal)
             executed.append(a)
             drivers.append("teacher" if teacher_drives else "student")
@@ -78,7 +83,12 @@ def play_episode(seed, kind, teacher, student=None, beta=1.0, rnd=None, trace=No
         if done:
             break
     if trace is not None:
-        trace.update(proposal=proposals, executed=executed, driver=drivers)
+        trace.update(
+            proposal=proposals,
+            executed=executed,
+            driver=drivers,
+            active_steps=goal_step if goal_step is not None else len(acts),
+        )
     return np.stack(frames), np.array(acts, np.int64), np.array(evs, np.uint8)
 
 

@@ -1,0 +1,30 @@
+{
+  "libgl-dev": [
+    "pool/main/libg/libglvnd/libgl-dev_1.7.0-1+b2_amd64.deb",
+    "2c5044a44bc7cd7a196d554ca6ff78ae0358fbb98b7d2cce49176bdc6a816fe4"
+  ],
+  "libglew-dev": [
+    "pool/main/g/glew/libglew-dev_2.2.0-4+b2_amd64.deb",
+    "a969c1cafdf853192354ce7ff098b0bd35502c7a2bc64083507b9e29bf11054a"
+  ],
+  "libglu1-mesa-dev": [
+    "pool/main/libg/libglu/libglu1-mesa-dev_9.0.2-1.1+b3_amd64.deb",
+    "365a0576d95edf7b8052608bcbebe69ead0bb9aa8475b27174558961a58db70f"
+  ],
+  "libphysfs-dev": [
+    "pool/main/libp/libphysfs/libphysfs-dev_3.0.2-6+b2_amd64.deb",
+    "b4f5f53cae20798136d253f9d50ab6a90b19aa300959cf5a00d4138d874c4d21"
+  ],
+  "libsdl2-dev": [
+    "pool/main/libs/libsdl2/libsdl2-dev_2.32.4+dfsg-1_amd64.deb",
+    "277dc6373473df2079ed44ac8661575b97b39fa263bfa424b0324c1501d21413"
+  ],
+  "libtinyxml2-11": [
+    "pool/main/t/tinyxml2/libtinyxml2-11_11.0.0+dfsg-1+b1_amd64.deb",
+    "6b61fb15444bcd6b516163f661d6af85eb98f4e89b880060889e9ec8e4e3ad64"
+  ],
+  "libtinyxml2-dev": [
+    "pool/main/t/tinyxml2/libtinyxml2-dev_11.0.0+dfsg-1+b1_amd64.deb",
+    "e0c4ab5f64de4238d31603ee13ebb185b32353feb150d1832ec70bf9d948b783"
+  ]
+}

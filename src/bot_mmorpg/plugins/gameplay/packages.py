@@ -42,6 +42,10 @@ def _carracing_ready() -> Tuple[bool, str]:
     return (True, "") if _have("gymnasium", "Box2D", "torch") else (False, GET_FIRST)
 
 
+def _crafter_ready() -> Tuple[bool, str]:
+    return (True, "") if _have("crafter", "pygame") else (False, GET_FIRST)
+
+
 def _miniworld_ready() -> Tuple[bool, str]:
     return (
         (True, "") if _have("gymnasium", "miniworld", "torch") else (False, GET_FIRST)
@@ -69,6 +73,22 @@ def _carracing_policy(folder: Path, manifest: Dict[str, Any]) -> PlayPolicy:
         policy_factory=carracing.make_policy(folder, manifest),
         max_steps=carracing.STEPS + 5,
         notes="the model steers from the picture; gas and brake follow a simple shared speed rule",
+    )
+
+
+def _crafter_policy(folder: Path, manifest: Dict[str, Any]) -> PlayPolicy:
+    from .games import crafter
+
+    return PlayPolicy(
+        policy_id=f"store:{folder.name}",
+        game_id="crafter",
+        title="Crafter · Make a wooden pickaxe",
+        source="hybrid",
+        evidence=str(folder / "play_manifest.json"),
+        adapter_factory=crafter.CrafterAdapter,
+        policy_factory=crafter.make_policy(folder),
+        max_steps=crafter.MAX_STEPS,
+        notes="The AI uses the picture and inventory to collect wood and craft a pickaxe.",
     )
 
 
@@ -159,6 +179,7 @@ PLAYERS: Dict[
     Tuple[Callable[[], Tuple[bool, str]], Callable[[Path, Dict[str, Any]], PlayPolicy]],
 ] = {
     "carracing": (_carracing_ready, _carracing_policy),
+    "crafter": (_crafter_ready, _crafter_policy),
     "miniworld": (_miniworld_ready, _miniworld_policy),
     "flightgear": (_flightgear_ready, _flightgear_policy),
     "supertuxkart": (_supertuxkart_ready, _supertuxkart_policy),
@@ -170,6 +191,7 @@ PLAYERS: Dict[
 GAMES: Dict[str, Dict[str, Any]] = {
     "carracing": {"title": "CarRacing", "licence": "MIT",
                   "site": "https://gymnasium.farama.org/environments/box2d/car_racing/"},
+    "crafter": {"title": "Crafter", "licence": "MIT", "site": "https://github.com/danijar/crafter"},
     "miniworld": {"title": "Miniworld", "licence": "Apache-2.0", "site": "https://miniworld.farama.org/"},
     "flightgear": {"title": "FlightGear", "licence": "GPL-2.0", "site": "https://www.flightgear.org/download/"},
     "luanti-maze": {"title": "Luanti", "licence": "LGPL-2.1", "site": "https://www.luanti.org/downloads/"},
@@ -245,6 +267,8 @@ def scan(data_root: Path) -> List[Dict[str, Any]]:
 
 def register_installed(manager: PlayManager, data_root: Path) -> List[Dict[str, Any]]:
     """Register every playable package with the Play manager; return the scan (playable or not, with reasons)."""
+    from . import factory_preview
+
     rows = scan(data_root)
     known = {p["policy_id"] for p in manager.policies()}
     for r in rows:
@@ -253,6 +277,8 @@ def register_installed(manager: PlayManager, data_root: Path) -> List[Dict[str, 
             man = _read(folder / "play_manifest.json") or {}
             manager.register(PLAYERS[r["game_id"]][1](folder, man))
     register_mine(manager, data_root, known)
+    # Private previews have no repo_id and never appear in store search or downloads.
+    rows.extend(factory_preview.register(manager, data_root))
     return rows
 
 

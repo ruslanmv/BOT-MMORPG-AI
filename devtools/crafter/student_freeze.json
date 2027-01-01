@@ -1,0 +1,22 @@
+{
+ "original": {
+  "controller": "ab378d144eb2aa980711132af7c979c5b914785cbad95b31cd3295cf9af4db4a",
+  "crafter": "1.8.3",
+  "evaluator": "aae4e9387cbc7b79c109e0462b1a5db775e4945b42b625b1ff015254638d660b",
+  "numpy": "1.26.4",
+  "opensimplex": "0.4.5.1",
+  "pillow": "13.0.0",
+  "trainer": "df936ce6a0525478be472c0f513d9b6849aa3749e16cc325ba0526a3fe53d0ab",
+  "weights": "10a8a2b34b7fc31d33c45287df28081e3c601fb431d57f287599119a3bc101f8"
+ },
+ "sources": {
+  "devtools/crafter/lessons.py": "8206834bb082ddbec82120a13ea0254621556b3e956efaf82843dbf261ab9b46",
+  "devtools/crafter/student.py": "efd7e435a6a41c964c074ffd505fce6710db9f09ecd8d573731eb756def70450",
+  "devtools/crafter/student_check.py": "91471953e75241e87fc7b82806df5a62eb46478c882c48e2aa437437e8820a0a",
+  "devtools/play/lessons.py": "6c99ecefde8ed2b0c0e2025f20ee5942148090e9f3f462bfb820723d4ed3efae",
+  "devtools/play/ranker.py": "87928803c835a60e04298bb2077f241d4da0b53822aede4803747e72ed738782",
+  "src/bot_mmorpg/plugins/gameplay/action_ranker.py": "0aa8901d9185270f6e14f1554d929adf6a5f6d6aae97e0a221f1aa2d7712a52c",
+  "src/bot_mmorpg/plugins/gameplay/crafter_student.py": "f56df0bfdcb08e6d3938afd517a7ac919f980fa786e480ad8b633645bcac2fc1"
+ },
+ "student": "c31a56b6f07f5c1439372717ca9df7c9c73c2456de7a47a0e410bcfd29bb1b4f"
+}

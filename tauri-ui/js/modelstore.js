@@ -1,4 +1,4 @@
-/* ModelHub -> "Download models" sub-tab.
+/* ModelHub -> "Download models" and the local challenge in "My models".
  *
  * Lists compatible models from Hugging Face (repo name starts with "autoteach-",
  * tagged bot-mmorpg-ai). "Official" models are on the admin's approved list and
@@ -56,6 +56,7 @@
       b.classList.toggle("active", on); b.setAttribute("aria-selected", on ? "true" : "false"); b.tabIndex = on ? 0 : -1;
     });
     if (store && !st.loaded && !st.loading) search("");
+    else if (store && st.loaded) render();
   }
 
   // ------------------------------------------------------------ data
@@ -70,6 +71,88 @@
     } catch (e) { st.error = errInfo(e).text; }
     st.loading = false; render();
     if (playing()) pollPlay();  // a game was already running when this page opened
+  }
+
+  // The local sidecar checks the model and practice report. The app supplies
+  // all labels, policy IDs and demo worlds. No store or active-model changes.
+  const PREVIEWS = [
+    { id: "mine:crafter-neural", game: "crafter", seed: 19581, name: "Crafter · Neural network", worlds: 24 },
+    { id: "mine:minigrid-neural", game: "minigrid", seed: 881, name: "MiniGrid · Neural network", worlds: 40 },
+    { id: "mine:crafter-student", game: "crafter", seed: 18501, name: "Crafter · Original student", worlds: 24 },
+  ];
+  let available = [], localBusy = false, localError = "", pollId = 0, localRequest = 0;
+  function showLocal() {
+    const card = $("mh-local-player");
+    if (!card || card.hidden) return;
+    const s = st.playStatus || {}, game = s.game || {}, picker = $("mh-local-choice");
+    const active = playing() && available.find(p => p.id === s.policy_id);
+    const choice = active || available.find(p => p.id === picker.value);
+    if (!choice) return;
+    picker.value = choice.id;
+    picker.disabled = localBusy || playing() || !st.playStatus;
+    const grid = choice.game === "minigrid";
+    if (card.dataset.policy !== choice.id) {
+      card.dataset.policy = choice.id;
+      card.querySelector("img").hidden = grid;
+      const label = picker.hidden ? choice.name : "On this PC";
+      card.querySelector(".mh-local-label").textContent = label + " · Learned from " + choice.worlds + " practice worlds";
+      $("mh-local-title").textContent = grid ? "MiniGrid · Unlock the door" : "Crafter · Make a wooden pickaxe";
+      card.querySelector("p").textContent = grid
+        ? "Watch the AI use the map to find the key, unlock the door and reach the green square."
+        : "Watch the AI gather three pieces of wood, place a table and craft a pickaxe.";
+    }
+    const mine = s.policy_id === choice.id, running = mine && playing();
+    const btn = $("mh-local-toggle"), status = $("mh-local-status");
+    btn.disabled = localBusy || !st.playStatus || (playing() && !mine) || s.state === "stopping";
+    btn.textContent = running ? "■ Stop" : "▶ Play";
+    btn.className = "ms-btn " + (running ? "ms-btn--stop" : "ms-btn--play");
+    status.classList.toggle("bad", !!localError || (mine && s.state === "error"));
+    if (localError) status.textContent = localError;
+    else if (localBusy || (mine && s.state === "stopping")) status.textContent = running ? "Stopping…" : "Opening the game…";
+    else if (running) status.textContent = "Playing in a separate window. Stop any time.";
+    else if (playing()) status.textContent = "Finish your other game first.";
+    else if (mine && s.state === "finished" && game.success) {
+      status.textContent = (grid ? "Green square reached!" : "Pickaxe made!") + (s.steps ? ` The AI took ${s.steps} moves.` : "");
+    } else if (mine && s.state !== "idle") status.textContent = playResult(s);
+    else status.textContent = "";
+  }
+  async function loadLocal() {
+    const card = $("mh-local-player");
+    if (!card) return;
+    const request = ++localRequest;
+    let matches = [];
+    try {
+      const { policies } = await api("GET", "/premium/play/policies");
+      matches = PREVIEWS.filter(choice => policies.some(p => p.policy_id === choice.id && p.game_id === choice.game && p.source === "policy"));
+    } catch (_) { /* Older versions have no local players. */ }
+    if (request !== localRequest || localBusy) return;
+    // Keep Stop available if the sidecar temporarily fails during a run.
+    if (playing() && available.some(p => p.id === st.playStatus.policy_id) && !matches.some(p => p.id === st.playStatus.policy_id)) return;
+    available = matches;
+    card.hidden = !available.length;
+    if (card.hidden) return;
+    const picker = $("mh-local-choice"), previous = picker.value;
+    picker.hidden = available.length === 1;
+    picker.replaceChildren(...available.map(p => h("option", { value: p.id }, p.name)));
+    if (available.some(p => p.id === previous)) picker.value = previous;
+    delete card.dataset.policy;
+    showLocal();
+    if (!playing()) $("mh-local-toggle").disabled = true;
+    pollPlay(true);
+  }
+  async function toggleLocal() {
+    const choice = available.find(p => p.id === $("mh-local-choice").value);
+    if (!choice || localBusy || $("mh-local-player").hidden || !st.playStatus) return;
+    const stop = playing();
+    if (stop && st.playStatus.policy_id !== choice.id) return;
+    localBusy = true; localError = ""; ++localRequest;
+    clearTimeout(st.playTimer); ++pollId; showLocal();
+    try {
+      st.playStatus = stop ? await api("POST", "/premium/play/stop")
+        : await api("POST", "/premium/play/start", { policy_id: choice.id, seed: choice.seed });
+    } catch (e) { localError = errInfo(e).text; }
+    localBusy = false; showLocal();
+    pollPlay(true);
   }
 
   // ▶ Play (docs/play-runtime-design.md): only downloaded runnable packages the sidecar says are playable here.
@@ -89,11 +172,29 @@
     if (typeof g.progress === "number") return `Finished: the AI covered ${Math.round(g.progress * 100)}% of the track` + (typeof g.grass_share === "number" ? `, on grass ${Math.round(g.grass_share * 100)}% of the time.` : ".");
     return "Finished.";
   }
-  async function pollPlay() {
+  async function pollPlay(quiet = false) {
     clearTimeout(st.playTimer);
-    try { st.playStatus = await api("GET", "/premium/play/status"); } catch (e) { say(errInfo(e).text, true); return; }
-    if (playing()) { st.playTimer = setTimeout(pollPlay, st.playStatus.live ? 700 : 2000); if (st.playStatus.live && $("ms-map")) $("ms-map").replaceWith(liveMap()); else render(); return; }
-    say(playResult(st.playStatus), st.playStatus.state === "error"); render();
+    const id = ++pollId;
+    try {
+      const result = await api("GET", "/premium/play/status");
+      if (id !== pollId) return;
+      st.playStatus = result;
+    } catch (e) {
+      if (id !== pollId) return;
+      if (!quiet) say(errInfo(e).text, true);
+      $("mh-local-status").textContent = "Can't reach the game. Checking again…";
+      if (playing() || $("tab-models").classList.contains("active")) st.playTimer = setTimeout(() => pollPlay(quiet), 2000);
+      return;
+    }
+    showLocal();
+    if (playing()) {
+      st.playTimer = setTimeout(() => pollPlay(quiet), st.playStatus.live ? 700 : 2000);
+      if (st.playStatus.live && $("ms-map")) $("ms-map").replaceWith(liveMap());
+      else if (!quiet) render();
+      return;
+    }
+    if (!quiet) say(playResult(st.playStatus), st.playStatus.state === "error");
+    if (st.loaded && (!quiet || $("tab-models").classList.contains("mh-store-on"))) render();
   }
   async function startPlay(m) {
     const p = st.play.get(m.repo_id); if (!p || !p.playable) return;
@@ -193,7 +294,7 @@
     const list = visible();
     r.appendChild(h("div", { class: "ms-toolbar" }, chips, st.loaded ? h("span", { class: "ms-dim" }, `${list.length} model${list.length === 1 ? "" : "s"} · tap a card for details`) : null));
     r.appendChild(h("div", { id: "ms-live", class: "ms-msg" + (st.bad ? " bad" : ""), role: "status", "aria-live": "polite" }, st.msg));
-    if (playing() && st.playStatus.live) r.appendChild(liveMap());
+    if (playing() && st.playStatus.live?.map) r.appendChild(liveMap());
     if (st.loading) {
       r.appendChild(h("div", { class: "ms-grid", "aria-busy": "true" }, [0, 1, 2].map(() => h("div", { class: "ms-card ms-skel" }, h("div", { class: "ms-skel-icon" }), h("div", { class: "ms-skel-line" }), h("div", { class: "ms-skel-line short" })))));
     } else if (st.error) {
@@ -295,7 +396,10 @@
         // macro-F1 is a 0-1 score, not a percentage or "accuracy"; success rate is a share of runs
         const f1 = t.metric !== "success_rate";
         panel.appendChild(bar(f1 ? "Held-out pictures (macro-F1)" : "Success on test runs", t.candidate, "new", f1));
-        if (typeof t.baseline === "number") panel.appendChild(bar("Guessing", t.baseline, "base", f1));
+        if (typeof t.baseline === "number") {
+          panel.appendChild(f1 ? bar("Guessing", t.baseline, "base", f1)
+            : bar(t.baseline_label || "Guessing", t.baseline, "base", f1));
+        }
         panel.appendChild(h("p", { class: "ms-dim" }, (t.samples ? (f1 ? `Training check: ${t.samples} held-out pictures not used for training (0 to 1, higher is better). ` : `Tested on ${t.samples} runs it never saw. `) : "") + (m.score ? `The honest test on new levels (model page): ${m.score}.` : "")));
       }
       if (!i.compatible) panel.appendChild(h("p", { class: "ms-msg bad" }, "This model was made for a different version of the app."));
@@ -393,6 +497,19 @@
   // ------------------------------------------------------------ init
   function init() {
     const bar = $("mh-subtabs"); if (!bar) return;
+    const picker = h("select", { id: "mh-local-choice", class: "form-select", hidden: true,
+      "aria-label": "Choose a local AI player", onchange: () => { localError = ""; showLocal(); } });
+    $("mh-local-status").after(picker);
+    $("mh-local-toggle").addEventListener("click", toggleLocal);
+    const tab = $("tab-models");
+    function refreshLocal() {
+      if (tab.classList.contains("active") && !tab.classList.contains("mh-store-on")) {
+        localError = ""; loadLocal();
+      }
+    }
+    new MutationObserver(refreshLocal).observe(tab, { attributes: true, attributeFilter: ["class"] });
+    $("mh-refresh").addEventListener("click", refreshLocal);
+    refreshLocal();
     bar.addEventListener("click", (e) => { const b = e.target.closest(".mh-subtab"); if (b) setSub(b.dataset.sub); });
     bar.addEventListener("keydown", (e) => {
       if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;

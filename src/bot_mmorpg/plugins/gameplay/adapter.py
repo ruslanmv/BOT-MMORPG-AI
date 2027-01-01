@@ -17,10 +17,13 @@ ALLOWED_OFFLINE_GAMES = frozenset(
     {
         "supertuxkart",
         "flightgear",
+        "foobillard",  # private last-ball practice with the offline FooBillard++ engine
+        "dust_racing",  # private time trial with the local Dust Racing 2D engine
         "carracing",
         "lunarlander",
         "crafter",
         "miniworld",
+        "minigrid",  # MIT, local DoorKey simulation only
         "luanti-maze",  # the explorer: our own mazes in a new Luanti world on this PC
         "research_sim",
     }
@@ -84,6 +87,9 @@ class GameAdapter:
 
     def evaluator_truth(self) -> Dict[str, Any]:
         return {}
+
+    def request_cancel(self) -> None:
+        """Wake a blocking local game, if supported. The loop still owns cleanup."""
 
     def stop(self) -> None:
         raise NotImplementedError
@@ -176,6 +182,7 @@ class ControlLoop:
 
     def cancel(self) -> None:
         self._cancel = True
+        self.adapter.request_cancel()
 
     def run(self, seed: int, challenge: str) -> Dict[str, Any]:
         ad, rec = self.adapter, self.rec
@@ -221,7 +228,7 @@ class ControlLoop:
                     reason = "done"
                     break
         except AdapterError as e:
-            reason = f"refused: {e}"
+            reason = "cancelled" if self._cancel else f"refused: {e}"
         finally:
             try:
                 ad.step(ad.neutral_action())  # release the controls

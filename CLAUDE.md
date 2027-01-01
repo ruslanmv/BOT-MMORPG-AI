@@ -79,6 +79,14 @@ Space; https, or http on loopback for a local container) with
 
 ## Model factory rules
 
+For the private neural player workflow, see [Game Model Factory](docs/foobillard-factory.md).
+Run `./factory --help` for the eight stages. Both FooBillard++ finals are already scored.
+The [Dust Racing 2D factory](docs/dust-racing-factory.md) uses `dust_racing`. Its five final circuits are spent. Use archived scores and practice laps only.
+Make a [private review clip](docs/foobillard-factory.md#private-review-video) for each new playable model.
+Show the owner the exact videos before any public release.
+Use the [ten-game production order](docs/factory-first-ten.md) for this series.
+After each factory milestone, [commit, push and verify the working branch](docs/foobillard-factory.md#save-progress).
+
 Official models are made here for free, open-source test games only (never GTA or
 other commercial games). Publish one only after it passes AutoTeach's gate AND a
 fresh recording with a new seed (`sim_eval`); write the honest fresh-data score on
@@ -184,3 +192,13 @@ Read [docs/next-generation-model-factory.md](docs/next-generation-model-factory.
 **Game Scout / Mission Control (2026-12-20):** `devtools/next_games/` is the dashboard of all 100 games. When you start or finish real work on a game, run `python3 devtools/next_games/registry.py activity start|done <game_id> "..."`, then rebuild (`registry.py build`, `mission.py`, `public_roadmap.py`). Statuses come from evidence only; never type a status by hand. See `devtools/next_games/README.md`.
 
 **Publishing guardrail (owner, 2026-12-20):** before publishing any video, model, screenshot, page or promotion, check the game's rights category in `devtools/next_games/rights.py`: 🟢 distribution_eligible (normal rules), 🔵 official_ai_license (e.g. StarCraft II: develop and train freely, publish only after the owner reviews each item), 🟡 research_only (local work fine; nothing public until the owner approves the exact material), 🔴 restricted (we publish nothing for it). It only limits what we publish: the app keeps working with every game, which players use on their own PC at their own responsibility; our sessions send bot input to games whose rules forbid bots only as the owner decided on 2026-12-26 (above: the owner names the exact game on their own PC; single player; never published). See `docs/publishing-guardrails.md`.
+
+For a new ML player or handoff between Codex, ChatGPT and Claude Code,
+start with [the shared student factory](docs/student-factory.md).
+Run `python -m devtools.play.student_factory status` with `src` on PYTHONPATH.
+Verify saved scores without repeating held-out worlds.
+
+For new playable models, follow [Release the student](docs/neural-student-factory.md).
+Use full game scripts for lessons and baselines only. Ship the tested neural
+action model as data on Hugging Face. Keep executable teachers out of player
+downloads. Preserve the existing release gates and historical packages.

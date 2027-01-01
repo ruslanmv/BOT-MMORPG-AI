@@ -4,6 +4,9 @@
    entry; a newly approved model gets a starter entry (``needs_review: true``) built from its repo
    name, so it shows up in the Game Library at once. Its audience (public / dev) comes from the
    list; an entry whose model left the list is hidden (``listed: false``), never deleted.
+   Website-only standalone ZIPs are explicitly curated in the catalog. They pin a Hub revision
+   and the hashes of both weights and player, and can be withdrawn by setting listed to false.
+   They do not add a package to the desktop app.
 2. Each entry's videos are refreshed from what is really on the Hub: the 30 fps showcase
    (``showcase/<name>.mp4``), the clean capture (``presentation/<name>.mp4``) and the evidence
    video (``<name>.mp4`` at the top of the videos dataset, else ``evidence.mp4`` in the model
@@ -27,6 +30,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 import urllib.error
@@ -136,6 +140,36 @@ def make_screenshots(g: dict, duration=None) -> list:
     return want
 
 
+def standalone_media(g: dict, exists: Callable[[str], bool]) -> list:
+    """Check a reviewed standalone release independently of the desktop registry."""
+    spec = g["standalone"]
+    if (
+        g.get("kind") != "runnable"
+        or not re.fullmatch(r"ruslanmv/autoteach-[a-z0-9][a-z0-9-]*", g["repo"])
+        or not re.fullmatch(r"[a-f0-9]{40}", spec.get("revision", ""))
+        or not all(
+            re.fullmatch(r"[a-f0-9]{64}", spec.get(key, ""))
+            for key in ("weights_sha256", "player_sha256")
+        )
+    ):
+        raise SystemExit(f"{g['id']}: invalid standalone release")
+    base = f"https://huggingface.co/{g['repo']}/resolve/{spec['revision']}/"
+    for filename in ("player.zip", "evidence.mp4"):
+        if not exists(base + filename):
+            raise SystemExit(f"{g['id']}: missing {filename} at pinned revision")
+    return [
+        {
+            "kind": "evidence",
+            "label": "Gameplay",
+            "sub": "Demonstration world",
+            "poster": g.get("cover"),
+            "src": base + "evidence.mp4",
+            "abs": True,
+        },
+        {"kind": "short"},
+    ]
+
+
 def sync_released(catalog: dict, approved: list, exists: Callable[[str], bool]) -> dict:
     """Add/flag entries from the approved list and refresh their released videos (tested)."""
     out = json.loads(json.dumps(catalog))
@@ -151,6 +185,12 @@ def sync_released(catalog: dict, approved: list, exists: Callable[[str], bool]) 
             g.get("kind") == "experiment"
         ):  # an honest result with a video but no model: kept as written, no download
             g["listed"] = True
+            continue
+        if "standalone" in g:
+            if g.get("listed") is True:
+                g["media"] = standalone_media(g, exists)
+            else:
+                g["listed"] = False
             continue
         g["listed"] = g["repo"] in aud
         if g["listed"]:
@@ -195,13 +235,36 @@ def _duration(url: str) -> float:
     return float(r.stdout.strip())
 
 
-def tutorial_block(tj: Optional[dict], exists: Callable[[str], bool],
-                   duration: Callable[[str], float]) -> Optional[dict]:  # fmt: skip
+def video_base(revision: Optional[str]) -> str:
+    """Resolve tutorial metadata and all its assets at a single dataset commit."""
+    if revision is None:
+        return BASE
+    if not re.fullmatch(r"[a-f0-9]{40}", revision):
+        raise SystemExit("invalid video revision")
+    return BASE.replace("/main/", f"/{revision}/")
+
+
+def tutorial_block(
+    tj: Optional[dict],
+    exists: Callable[[str], bool],
+    duration: Callable[[str], float],
+    *,
+    expected_repo: Optional[str] = None,
+    expected_weights: Optional[str] = None,
+    video_revision: Optional[str] = None,
+) -> Optional[dict]:
     """The store page's tutorial block from a library-tutorial.v1 file (pure, tested)."""
     if tj is None:
         return None
     if tj.get("schema") != "library-tutorial.v1":
         raise SystemExit(f"unexpected tutorial schema {tj.get('schema')!r}")
+    if expected_repo and (
+        (expected_weights or "model_repo" in tj)
+        and tj.get("model_repo") != expected_repo
+    ):
+        raise SystemExit("tutorial model repository mismatch")
+    if expected_weights and tj.get("weights_sha256") != expected_weights:
+        raise SystemExit("tutorial weights mismatch")
     videos = tj.get("videos") or []
     wide = next((v for v in videos if v["path"].endswith("16x9.mp4")), None)
     tall = next((v for v in videos if v["path"].endswith("9x16.mp4")), None)
@@ -215,22 +278,60 @@ def tutorial_block(tj: Optional[dict], exists: Callable[[str], bool],
     files = [wide["path"], tj["thumbnail"], tj["captions"]["path"], vtt] + (
         [tall["path"]] if tall else []
     )
-    missing = [f for f in files if not exists(BASE + f)]
+    short_vtt = short_image = None
+    if tall and expected_weights:
+        if (
+            not (tall.get("approval") or {})
+            .get("decision", "")
+            .startswith("owner_approved")
+        ):
+            raise SystemExit("the vertical tutorial is not owner-approved")
+        captions = tall.get("captions") or tj.get("short_captions") or {}
+        short_vtt = (captions.get("vtt") or {}).get("path")
+        short_image = tall.get("thumbnail") or tj.get("short_thumbnail")
+        if not short_vtt or short_vtt == vtt:
+            raise SystemExit("provide separate captions for the vertical tutorial")
+        files.append(short_vtt)
+        if short_image:
+            files.append(short_image)
+    if expected_weights and expected_repo:
+        folder = "tutorials/" + expected_repo.split("/")[-1] + "/"
+        if not all(
+            re.fullmatch(re.escape(folder) + r"[A-Za-z0-9_-][A-Za-z0-9_.-]*", f)
+            for f in files
+        ):
+            raise SystemExit("tutorial file outside the model's folder")
+    base = video_base(video_revision)
+    missing = [f for f in files if not exists(base + f)]
     if missing:
         raise SystemExit(f"listed in tutorial.json but not on the Hub: {missing}")
     block = {
         "title": wide["title"],
         "video": wide["path"],
         "video_sha256": wide["sha256"],
-        "duration": mmss(duration(BASE + wide["path"])),
+        "duration": mmss(duration(base + wide["path"])),
         "thumbnail": tj["thumbnail"],
         "captions_vtt": vtt,
         "chapters": [[c["t"], c["title"]] for c in (wide.get("chapters") or [])],
         "short": tall["path"] if tall else None,
-        "short_duration": mmss(duration(BASE + tall["path"])) if tall else None,
+        "short_duration": mmss(duration(base + tall["path"])) if tall else None,
         "made_with": tj.get("made_with", ""),
         "disclosure": tj.get("disclosure", ""),
     }
+    if short_vtt:
+        block["short_captions_vtt"] = short_vtt
+        block["short_thumbnail"] = short_image
+    if video_revision:
+        for key in (
+            "video",
+            "short",
+            "captions_vtt",
+            "short_captions_vtt",
+            "thumbnail",
+            "short_thumbnail",
+        ):
+            if block.get(key):
+                block[key] = base + block[key]
     return block
 
 
@@ -254,18 +355,27 @@ def sync(
         if shots:
             g["screenshots"] = make_screenshots(g, duration)
         name = g["repo"].split("/")[-1]
-        tj = get_json(f"{BASE}tutorials/{name}/tutorial.json")
-        if tj is None and name.endswith(
-            "-bot"
+        standalone = g.get("standalone")
+        revision = (standalone or {}).get("video_revision")
+        tj = get_json(f"{video_base(revision)}tutorials/{name}/tutorial.json")
+        if (
+            tj is None and not standalone and name.endswith("-bot")
         ):  # bot tutorials live under tutorials/bot-<game>/
             tj = get_json(
                 f"{BASE}tutorials/bot-{g['id'].removesuffix('-bot')}/tutorial.json"
             )
         if (
-            tj is None and g["id"] in TUTORIAL_FOLDER
+            tj is None and not standalone and g["id"] in TUTORIAL_FOLDER
         ):  # a tutorial named after the game, not the repo
             tj = get_json(f"{BASE}tutorials/{TUTORIAL_FOLDER[g['id']]}/tutorial.json")
-        g["tutorial"] = tutorial_block(tj, exists, duration)
+        g["tutorial"] = tutorial_block(
+            tj,
+            exists,
+            duration,
+            expected_repo=g["repo"],
+            expected_weights=(standalone or {}).get("weights_sha256"),
+            video_revision=revision,
+        )
         for m in g["media"]:
             if (
                 m.get("src")
