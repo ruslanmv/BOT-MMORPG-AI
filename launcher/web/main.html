@@ -1155,8 +1155,8 @@
         <div class="form-group">
           <label class="form-label">LLM Intelligence Provider</label>
           <select class="form-select" id="settings-provider">
-            <option value="ollabridge">OllaBridge Local · free, private (suggested)</option>
-            <option value="ollabridge_cloud">OllaBridge Cloud · your OllaBridge account</option>
+            <option value="ollabridge_cloud">OllaBridge online · pair once, no key (suggested)</option>
+            <option value="ollabridge">OllaBridge on this PC · free, private</option>
             <option value="gemini">Google Gemini</option>
             <option value="openai">OpenAI</option>
           </select>
@@ -1283,7 +1283,7 @@
     // Global Config / State
     // -------------------------
     // The keys stay in Python (issue #97); this page only knows whether one is saved.
-    let aiConfig = { provider: "gemini", gemini_set: false, openai_set: false, ollabridge_set: true, ollabridge_cloud_set: false };
+    let aiConfig = { provider: "ollabridge_cloud", gemini_set: false, openai_set: false, ollabridge_set: true, ollabridge_cloud_set: false };
 
     // default game id
     const DEFAULT_GAME = "genshin_impact";

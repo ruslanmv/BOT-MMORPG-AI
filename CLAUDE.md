@@ -48,7 +48,8 @@ come from `BOTMMO_OLLABRIDGE_CLOUD_KEY` or a device paired into
 optional **Sign in with OllaBridge** (`plugins/ai_training/account.py`,
 `/premium/ollabridge/*`) writes that file (two ways: approve the app's code on the website, or paste the
 website's "Pair a device" code, `POST /device/pair-simple`); it only adds Cloud features, and nothing offline depends
-on it. The simple AI chat (launcher + desktop app) offers OllaBridge Local first (loopback only, no key), OllaBridge
+on it. The simple AI chat (launcher + desktop app) starts on OllaBridge (owner, 2027-01-01: one simple
+setup in `tauri-ui/js/aiprovider.js`, Online or On this PC, every field with a default value): OllaBridge Local (loopback only, no key), OllaBridge
 Cloud (the same pair file), Gemini and OpenAI, and **never hard-codes model versions** (Gemini `gemini-flash-latest`,
 OpenAI newest from `/v1/models`, OllaBridge first listed; `*_MODEL` overrides). Requests to OllaBridge Cloud need a
 User-Agent (Cloudflare answers 403 without one). Voice tools call

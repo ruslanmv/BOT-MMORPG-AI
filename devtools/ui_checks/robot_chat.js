@@ -1,0 +1,41 @@
+// Checks and pictures of the chat with our robot (made-up answers, no AI is called).
+// OUT=folder node devtools/ui_checks/robot_chat.js SIDECAR_URL TOKEN REPO_ROOT
+const { open } = require('./bridge.js'); const S = (process.env.OUT || '/tmp/ui-checks') + '/';
+(async () => {
+  const { b, page, errors } = await open(process.argv[2], process.argv[3], process.argv[4], { viewport: { width: 1360, height: 860 }, dsf: 1.25, canned: { app_info: {} } });
+  let bad = 0; const check = (name, ok) => { if (!ok) bad++; console.log((ok ? 'ok   ' : 'FAIL ') + name); };
+  const shot = (n) => page.screenshot({ path: S + n + '.png' });
+  const mood = () => page.evaluate(() => document.getElementById('rc-bot').dataset.mood + '/' + document.getElementById('rc-bot').dataset.doing);
+  await page.evaluate(() => { window.__asked = []; window.__next = []; const old = window.__TAURI__.invoke;
+    window.__TAURI__.invoke = (cmd, args) => cmd !== 'ai_chat' ? old(cmd, args) : (window.__asked.push(JSON.parse(JSON.stringify(args))), new Promise((ok, no) => setTimeout(() => { const a = window.__next.shift(); a && a.error ? no(a.error) : ok(a); }, 700))); });
+  await page.evaluate(() => { localStorage.setItem('selected_game_preset', 'veloren'); document.getElementById('active-game-pill').textContent = '🏞️ Veloren'; });
+  await page.click('[data-tab="strategist"]'); await page.waitForTimeout(700);
+  check('start page: big robot, four questions, no old placeholder', await page.evaluate(() => document.querySelectorAll('#rc-chips button').length === 4 && document.getElementById('rc-bot').getBoundingClientRect().width > 120 && !document.body.textContent.includes('placeholder. Hook')));
+  check('the chosen game is shown', await page.evaluate(() => document.getElementById('rc-game').textContent.includes('Veloren')));
+  check('send is off while the box is empty', await page.isDisabled('#btnSendChat'));
+  check('the writing box and the whole panel are visible', await page.evaluate(() => { const t = document.getElementById('chat-input'), r = document.getElementById('robot-chat').getBoundingClientRect(), m = document.querySelector('#tab-strategist').getBoundingClientRect(); return t.clientHeight >= 36 && t.clientHeight >= t.scrollHeight && r.bottom <= m.bottom + 1 && r.bottom <= innerHeight; }));
+  await shot('chat-1-start');
+  const text = 'Start small! Three steps:\n\n1. Pick **Veloren** and press `Teach (Record)`.\n2. Walk one short path, 5 times.\n3. Press **Train Brain**.\n\n<img src=x onerror="window.__hacked=1">';
+  await page.evaluate((t) => window.__next.push(t), text);
+  await page.click('#rc-chips button'); await page.waitForTimeout(300);
+  check('it thinks while the AI works', await mood() === 'calm/think'); await shot('chat-2-think');
+  await page.waitForTimeout(900); check('it talks while the answer appears', await mood() === 'calm/talk');
+  await page.waitForFunction(() => document.getElementById('rc-bot').dataset.mood === 'happy'); check('it smiles after a real answer', true); await page.waitForTimeout(250); await shot('chat-3-happy');
+  check('steps and bold are shown, HTML from the AI stays text', await page.evaluate(() => document.querySelectorAll('.rc-msg.bot ol li').length === 3 && document.querySelectorAll('.rc-msg strong').length === 2 && !document.querySelector('.rc-msg img') && !window.__hacked));
+  await page.evaluate(() => window.__next.push('About 10 minutes is a good start.'));
+  await page.fill('#chat-input', 'How long should I record?'); await page.keyboard.press('Shift+Enter'); await page.keyboard.press('Enter'); await page.waitForTimeout(100);
+  check('one Enter sends one question', await page.evaluate(() => window.__asked.length === 2));
+  check('the AI gets the earlier turns and the game', await page.evaluate(() => { const a = window.__asked[1]; return a.history.length === 2 && a.history[0].role === 'user' && a.history[1].role === 'assistant' && a.game === 'Veloren' && window.__asked[0].history.length === 0; }));
+  await page.waitForFunction(() => document.getElementById('rc-bot').dataset.mood === 'happy');
+  await page.evaluate(() => window.__next.push({ error: 'OllaBridge Cloud: pair this PC in Settings' }));
+  await page.fill('#chat-input', 'Which route is best?'); await page.click('#btnSendChat'); await page.waitForSelector('.rc-msg.err');
+  check('an error looks worried and offers help', await mood() === 'worried/' && await page.evaluate(() => [...document.querySelectorAll('.rc-acts button')].map((x) => x.textContent).join() === 'Try again,Choose an AI')); await page.waitForTimeout(600); await shot('chat-4-error');
+  await page.evaluate(() => window.__next.push('The north road.')); await page.click('.rc-acts button'); await page.waitForFunction(() => !document.querySelector('.rc-msg.err') && document.getElementById('rc-bot').dataset.mood === 'happy');
+  check('Try again asks the same question once', await page.evaluate(() => window.__asked[3].message === 'Which route is best?' && window.__asked[3].history.length === 4 && document.querySelectorAll('.rc-msg.you').length === 3));
+  await page.evaluate(() => window.__next.push('too late')); await page.fill('#chat-input', 'x'); await page.keyboard.press('Enter'); await page.waitForTimeout(100); await page.click('#rc-new'); await page.waitForTimeout(1200);
+  check('New chat forgets everything, a late answer stays away', await page.evaluate(() => !document.querySelector('.rc-msg') && document.getElementById('robot-chat').dataset.stage === 'start'));
+  await page.setViewportSize({ width: 1000, height: 640 }); await page.waitForTimeout(600);
+  check('fits a small window', await page.evaluate(() => { const r = document.querySelector('.rc-write').getBoundingClientRect(), h = document.querySelector('.rc-hello').getBoundingClientRect(), c = document.getElementById('rc-chips').getBoundingClientRect(); return r.bottom < innerHeight && h.bottom < c.top; })); await shot('chat-5-small');
+  check('no script errors', errors.length === 0); if (errors.length) console.log(errors);
+  await b.close(); process.exit(bad ? 1 : 0);
+})();
