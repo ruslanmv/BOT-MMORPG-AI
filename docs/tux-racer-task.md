@@ -116,3 +116,6 @@ Next, cheapest first:
 1. Measure the scores: ask the teacher twice at the same moment and compare. If it disagrees with itself, no network can learn from it.
 2. Look at the place near 1075 m on frozen_lakes, in pictures, before any new training.
 3. Only then a new round. n2.pt, n4.pt and n5.pt are kept outside the repository.
+
+To run n2 or n4 again, take `devtools/tuxracer/look.py` from commit `ed8f9aa0`: they have five steering answers, the present file expects nine ways.
+Keep the present `play.py`, it has the fix for being put back.
