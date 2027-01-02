@@ -23,7 +23,7 @@ int  hmd_stat(void) { return 0; }
 
 /* ---- numbers that practice may change ---- */
 enum { N_COIN, N_EDGE, N_SPEED, N_UP, N_BRAKE, N_TIME, N_CALM, N_NUM };
-static double num[N_NUM] = { 6.0, 1.2, 0.25, 6.0, 0.7, 0.3, 3.0 };
+static double num[N_NUM] = { 6.0, 1.2, 0.25, 6.0, 0.7, 0.3, 1.0 };
 
 /* ---- copy and restore the whole state ---- */
 struct snap {
@@ -318,12 +318,16 @@ static void follow(float sp, int fresh_look, float *mx, float *mz)   /* the tilt
 static long steps_done; static float last_mv[2];
 static double future_(const struct plan *p, int *swapped)
 {
-    int i, c0 = coins, k, took = 0, H = horizon; float *sw; double v = 0, w, turn = 0; float t = 0, fx = 0, fz = 0; int moving; 
+    int i, c0 = coins, k, took = 0, H = horizon; float *sw; double v = 0, w, turn = 0; int over = 0; float before = 1e9, t = 0, fx = 0, fz = 0; int moving; 
     if (p->back > 0) H = (int) (p->back * UPS) + 640;
     for (i = 0; i < H && status == GAME_NONE; i++, t += DT) {
         if (!took && near_hv >= 0 && vary.hv[near_hv].t != ITEM_COIN) { took = 1; sw = field; field = field2; field2 = sw; }
         float s = t; for (k = 0; k < SEG - 1 && s > p->t[k]; k++) s -= p->t[k];
-        if (p->line > 0) { if (i % 9 == 0) on_line(p, i < p->back * UPS, &fx, &fz); step(fx, fz); }
+        if (p->line > 0) { if (i % 9 == 0) {
+                if (over < 2 && i >= p->back * UPS) { int c = floor_at(vary.uv->p[0], vary.uv->p[1] - br, vary.uv->p[2]); float q = c >= 0 ? field[c] : 1e9f;   /* over the hard part? then calm again */
+                    if (c >= 0 && q < 1e8 && before < 1e8 && before - q > 8) over = 1; if (c >= 0) before = q;
+                    if (over == 1 && c >= 0 && nd[c].ny > 0.88f && vary.uv->p[1] - br - nd[c].y < 0.15f) over = 2, H = MIN(H, i + 200); }
+                if (over == 2) follow(3, 1, &fx, &fz); else on_line(p, i < p->back * UPS, &fx, &fz); } step(fx, fz); }
         else if (p->sp > 0) { if (i % 9 == 0) { float ox = i ? fx : last_mv[0], oz = i ? fz : last_mv[1]; follow(i < p->back * UPS ? -p->sp : p->sp, 1, &fx, &fz); turn += sqrtf((fx - ox) * (fx - ox) + (fz - oz) * (fz - oz)); } step(fx, fz); }
         else step(p->m[k] * cosf(p->a[k]), p->m[k] * sinf(p->a[k]));
         steps_done++;
@@ -353,7 +357,7 @@ static double future(const struct plan *p)
 
 static void mutate(struct plan *p, double k)
 {
-    int i; if (p->line > 0) { p->back = MAX(0, p->back + k * (rnd() - 0.5)); return; } if (p->sp > 0) { p->sp *= 1 + k * (rnd() - 0.5); return; } for (i = 0; i < SEG; i++) { if (rnd() < 0.6) p->a[i] += k * (rnd() + rnd() - 1) * 2.5; if (rnd() < 0.4) p->m[i] = MIN(1, MAX(0, p->m[i] + k * (rnd() * 2 - 1))); if (rnd() < 0.3) p->t[i] = MAX(0.1, p->t[i] + k * (rnd() - 0.5)); }
+    int i; if (p->line > 0) { float b = p->back + k * (rnd() - 0.5); p->back = b > 0 ? b : 0; return; } if (p->sp > 0) { p->sp *= 1 + k * (rnd() - 0.5); return; } for (i = 0; i < SEG; i++) { if (rnd() < 0.6) p->a[i] += k * (rnd() + rnd() - 1) * 2.5; if (rnd() < 0.4) p->m[i] = MIN(1, MAX(0, p->m[i] + k * (rnd() * 2 - 1))); if (rnd() < 0.3) p->t[i] = MAX(0.1, p->t[i] + k * (rnd() - 0.5)); }
 }
 static void fresh(struct plan *p, double dir)
 {
