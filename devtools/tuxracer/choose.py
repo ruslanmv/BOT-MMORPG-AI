@@ -22,7 +22,7 @@ def main() -> None:
     ap.add_argument("--out", required=True)
     ap.add_argument("--display", type=int, default=90)
     a = ap.parse_args()
-    numbers = {n: json.loads(Path(f).read_text()) for n, f in (v.split("=") for v in a.versions)}
+    numbers = dict(v.split("=") for v in a.versions)
     jobs = [(c, n, k) for k in range(2) for c in compare.CHOOSE for n in numbers]
     rows = []
 
@@ -30,7 +30,7 @@ def main() -> None:
         for c, n, k in jobs[s::3]:
             for _ in range(3):
                 try:
-                    r = {"version": n, "run": k, **play.run(c, play.Hand(numbers[n]), f":{a.display + s}", 300)}  # fmt: skip
+                    r = {"version": n, "run": k, **play.run(c, play.learned(numbers[n]), f":{a.display + s}", 300)}  # fmt: skip
                     break
                 except Exception as e:  # noqa: BLE001
                     r = {"version": n, "run": k, "course": c, "error": repr(e)}

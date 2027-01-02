@@ -57,8 +57,7 @@ def main() -> None:
         raise SystemExit("these are not the frozen numbers")
     out = Path(a.out)
     done = {(r["course"], r["player"], r["run"]) for r in map(json.loads, out.read_text().splitlines()) if "error" not in r} if out.exists() else set()  # fmt: skip
-    learned = json.loads(raw)
-    make = {"straight": play.Straight, "hand": play.Hand, "learned": lambda: play.Hand(learned)}  # fmt: skip
+    make = {"straight": play.Straight, "hand": play.Hand, "learned": lambda: play.learned(a.numbers)}  # fmt: skip
     jobs = [(c, p, k) for k in range(4) for c in sorted(play.FINAL) for p in ORDER if (c, p, k) not in done]  # fmt: skip
 
     def slot(s):

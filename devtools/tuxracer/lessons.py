@@ -69,10 +69,10 @@ class World:
             data += part
         return data
 
-    def drive(self, course, mirror, shift, driver, limit=200):
+    def drive(self, course, mirror, shift, driver, limit=200, start=0.0, patience=25):
         """driver(picture, teacher's choice, race time) -> (turn, paddle, brake); gives what was seen and what the teacher said."""
-        self.ask(f"load {course[0]} {course[1]} 0 {mirror}", "loaded 1")
-        self.say(f"see {shift} 8 {limit}")
+        length = float(self.ask(f"load {course[0]} {course[1]} 0 {mirror}", "loaded 1").split()[-1])
+        self.say(f"see {shift} {patience} {limit} {start * length:.1f}")
         if self.eyes is None:
             self.eyes = open(self.fifo, "rb")
         seen, said = [], []
@@ -105,12 +105,14 @@ class Teacher:
 class Student:
     def __init__(self, net, rng, share):
         self.eye, self.rng, self.share, self.mine, self.until = look.Eye(net), rng, share, True, 0.0
+        self.pulse = look.Pulse()
 
     def __call__(self, img, act, t):
         if t > self.until:  # takes turns with the teacher
             self.mine, self.until = self.rng.random() < self.share, t + self.rng.uniform(1, 4)
         turn, paddle, brake = self.eye(img)
-        return (turn, paddle, brake) if self.mine else tuple(act)
+        key = self.pulse(turn)  # presses keys as in the real game
+        return (key, paddle, brake) if self.mine else tuple(act)
 
 
 def main() -> None:
@@ -122,19 +124,19 @@ def main() -> None:
     ap.add_argument("--tag", default="r0")
     ap.add_argument("--runs", type=int, default=2, help="of every practice course")
     ap.add_argument("--procs", type=int, default=4)
-    ap.add_argument("--limit", type=float, default=200)
+    ap.add_argument("--limit", type=float, default=60)
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     rng = np.random.default_rng(abs(hash(a.tag)) % 2**31 if not a.tag[1:].isdigit() else int(a.tag[1:]))
-    jobs = [(c, k % 2, round(float(rng.uniform(-2, 2)), 2), int(rng.integers(1e9)), k) for k in range(a.runs) for c in PRACTICE]
+    jobs = [(c, int(rng.integers(2)), round(float(rng.uniform(-2, 2)), 2), int(rng.integers(1e9)), k, float(rng.uniform(0, 0.9)) * (k > 0)) for k in range(a.runs) for c in PRACTICE]  # fmt: skip
 
     def work(s):
         w = World(a.teacher)
-        for course, mirror, shift, seed, k in jobs[s :: a.procs]:
+        for course, mirror, shift, seed, k, start in jobs[s :: a.procs]:
             r = np.random.default_rng(seed)
             t0 = time.time()
-            seen, said, end = w.drive(course, mirror, shift, Student(a.student, r, a.share) if a.student else Teacher(r), a.limit)  # fmt: skip
+            seen, said, end = w.drive(course, mirror, shift, Student(a.student, r, a.share) if a.student else Teacher(r), a.limit, start)  # fmt: skip
             np.savez(out / f"{a.tag}-{course[1]}-{k}.npz", seen=seen, said=said)
             print(json.dumps({"course": course[1], "mirror": mirror, "pictures": len(seen), "s": round(time.time() - t0), **end}), flush=True)  # fmt: skip
         w.say("quit")

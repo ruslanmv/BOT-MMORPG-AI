@@ -41,6 +41,22 @@ def ready(now, before) -> torch.Tensor:
     return torch.from_numpy(x.astype(np.float32) / 127.5 - 1).movedim(-1, -3)
 
 
+class Pulse:
+    """Keys are only on or off: half steering becomes short presses, on half of the time."""
+
+    def __init__(self):
+        self.owed = 0.0
+
+    def __call__(self, turn: float) -> int:
+        if abs(turn) < 0.08:
+            self.owed = 0.0
+            return 0
+        self.owed += turn
+        key = 1 if self.owed > 0.5 else -1 if self.owed < -0.5 else 0
+        self.owed -= key
+        return key
+
+
 class Eye:
     """Drives: one small picture -> (steer -1..1, paddle, brake)."""
 
