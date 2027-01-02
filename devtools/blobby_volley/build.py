@@ -29,7 +29,7 @@ import argparse
 import hashlib
 import io
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import platform
 import shutil
 import subprocess
@@ -143,10 +143,17 @@ def unpack(work, tree, data):
         for member in archive:
             if not member.isfile():
                 continue
-            path = Path(member.name)
-            if path.is_absolute() or ".." in path.parts:
+            # Tar paths always use POSIX separators, even on a Windows host.
+            # Reject drive names and backslashes before joining to a local path.
+            path = PurePosixPath(member.name)
+            if (
+                path.is_absolute()
+                or ".." in path.parts
+                or "\\" in member.name
+                or ":" in member.name
+            ):
                 raise ValueError("Unsafe archive entry")
-            rel = (path if tree == "sdk" else Path(*path.parts[1:])).as_posix()
+            rel = (path if tree == "sdk" else PurePosixPath(*path.parts[1:])).as_posix()
             if not wanted(tree, rel):
                 continue
             dst = work / tree / rel

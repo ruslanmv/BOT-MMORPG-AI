@@ -31,7 +31,7 @@ from bot_mmorpg.plugins.gameplay.volley_second import (
 from . import build as original
 
 DEFAULT = original.DEFAULT.with_name("blobby-volley-v2")
-RECIPE = "4d92b06de0f3b476978fbce51f229d48e2ea484fc714c94281265f13f701a82b"
+RECIPE = "155dead0cf433fed7309d0a65b4ad967b41dc2fe3057ac62e18d610e4936f492"
 BRIDGE = "818c113e3dccedfae6269508e7d2560bf4a5487c980eb7d174a0e36045d4a8e9"
 OPPONENTS = ("old/com_10eB2", "old/gintonicV7")
 REPLACE = dict(zip(("com_11", "gintonicV9"), OPPONENTS))

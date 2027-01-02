@@ -17,7 +17,7 @@ def engine(tmp_path, monkeypatch):
     binary.chmod(0o700)
     digest = second.original.digest
     sha = digest(binary.read_bytes())
-    (root / "engine.sha256").write_text(sha + "\n")
+    (root / "engine.sha256").write_bytes((sha + "\n").encode("ascii"))
     lines = []
     for name in second.LUA:
         path = root / "engine/data" / name
@@ -62,7 +62,16 @@ def test_second_build_is_separate(engine):
 def test_changed_files_rejected(engine, name):
     (engine / name).write_bytes(b"changed")
     if name == "blobby-play":
-        (engine / "engine.sha256").write_text(second.original.digest(b"changed") + "\n")
+        (engine / "engine.sha256").write_bytes(
+            (second.original.digest(b"changed") + "\n").encode("ascii")
+        )
+    with pytest.raises(ValueError, match="Unexpected"):
+        second.checked_engine()
+
+
+def test_checksum_requires_the_exact_native_bytes(engine):
+    path = engine / "engine.sha256"
+    path.write_bytes(path.read_bytes().replace(b"\n", b"\r\n"))
     with pytest.raises(ValueError, match="Unexpected"):
         second.checked_engine()
 

@@ -69,7 +69,17 @@ def test_unpack_selects_only_code_and_stock_lua(tmp_path):
     assert changed.read_bytes() == b"edited"
 
 
-@pytest.mark.parametrize("name", ["game/src/../../file.h", "/root/path.h"])
+@pytest.mark.parametrize(
+    "name",
+    [
+        "game/src/../../file.h",
+        "/root/path.h",
+        "C:/root/path.h",
+        "game/C:src/path.h",
+        r"game\src\..\..\file.h",
+        r"\\server\share\src\file.h",
+    ],
+)
 def test_unpack_blocks_unsafe_paths(tmp_path, name):
     with pytest.raises(ValueError, match="Unsafe"):
         build.unpack(tmp_path.resolve(), "engine", sample({name: b"header"}))
