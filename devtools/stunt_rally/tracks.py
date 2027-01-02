@@ -6,6 +6,10 @@ import re
 LINE = re.compile(r"^\s*(\d+),(\S+)\s+v\S+.*?:(\S+)\s*\|(.*?)\|?\s*!\s*(\d+)\s*\*\s*(\d+)\s+T=\s*([\d.]+)")
 
 
+# loaded once for a first picture before the split existed (nobody drove): used for nothing, not practice, not final
+SEEN = {"Isl12-Beach"}
+
+
 def is_final(name):
     return int(hashlib.sha256(("stunt-final:" + name).encode()).hexdigest(), 16) % 5 == 0
 
@@ -14,7 +18,7 @@ def load(path):
     out = {}
     for line in open(path, encoding="utf-8"):
         m = LINE.match(line)
-        if not m or m[2].startswith("Test"):
+        if not m or m[2].startswith("Test") or m[2] in SEEN:
             continue
         r = {k: int(v) for k, v in re.findall(r"([ocwJLPsunl~/])(\d)", m[4])}
         out[m[2]] = {"scenery": m[3], "hard": int(m[5]), "stars": int(m[6]), "human": float(m[7]), "final": is_final(m[2]), **r}

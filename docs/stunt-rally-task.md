@@ -14,11 +14,12 @@ Needs in `ogre.cfg`: `Render System=OpenGL 3+ Rendering Subsystem`; in `game.cfg
 - Single player, offline, our own copy. No ladder, no network.
 - **Practice and final tracks are split by name** before the first drive: a track is a **final track** when
   `int(sha256("stunt-final:"+name),16) % 5 == 0`, without the 'Test' tracks: 43 of 238. Final tracks are never loaded in practice.
-- **Scope:** tracks without loops (185 of 238: 154 practice, 31 final). The 12 final tracks with loops are not part of the test and stay unused.
+  `Isl12-Beach` was loaded once for a first picture before this split existed (nobody drove). It is taken out of both groups: 42 of 237 left.
+- **Scope:** tracks without loops (184 of 237: 154 practice, 30 final). The 12 final tracks with loops are not part of the test and stay unused.
 - **A track is done** when the AI finishes one full lap by itself (the game counts it: every checkpoint in order), within **twice the time in the
   game's own list** (`config/tracks.ini`, `T=`: a person's first clean lap with the same car, ES, same "normal" physics, no boost), using the
   game's "back to the last checkpoint" key at most 3 times. The clock keeps running.
-- **Pass:** at least 60 % of the final tracks done (19 of 31), and more than the simple comparison driver: same steering, but one fixed speed
+- **Pass:** at least 60 % of the final tracks done (18 of 30), and more than the simple comparison driver: same steering, but one fixed speed
   (the best of 10, 15, 20 and 25 m/s on practice), never looking at bends.
 - No boost, no rewind, no changed physics. The driver reads the road's middle line, its own position and speed, not pictures: it is a program
   with rules, not a trained AI, and is called that.

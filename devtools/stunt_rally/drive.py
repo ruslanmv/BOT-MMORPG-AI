@@ -1,0 +1,97 @@
+"""Drive practice tracks: python3 drive.py OUT TRACK... [--jobs 2] (dev only). Final tracks are refused without --final."""
+
+import argparse
+import json
+import os
+import re
+import shutil
+import signal
+import subprocess
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from tracks import load
+
+ROOT = Path(os.environ.get("SR_ROOT", "/dev/shm/sr"))
+GAME = ROOT / "src"
+
+
+def setting(text, key, value, section=None):
+    start = 0
+    if section:
+        start = text.index(f"[ {section} ]")
+    head, tail = text[:start], text[start:]
+    tail, n = re.subn(rf"(?m)^{re.escape(key)} = .*$", f"{key} = {value}", tail, count=1)
+    assert n == 1, (section, key)
+    return head + tail
+
+
+def drive(job):
+    i, track, out, human, args = job
+    home = out / f"home{i}"
+    cfg = home / ".config/stuntrally3"
+    shutil.copytree(ROOT / "home/.config/stuntrally3", cfg, dirs_exist_ok=True, ignore=shutil.ignore_patterns("replays", "ghosts", "*.log"))
+    g = (cfg / "game.cfg").read_text()
+    g = setting(g, "car", "ES", "car1")
+    for k, v in {"track": track, "rewind_type": 0, "boost_type": 0, "num_laps": 1, "sim_mode": "normal", "trk_reverse": "off"}.items():
+        g = setting(g, k, v)
+    (cfg / "game.cfg").write_text(g)
+    o = (cfg / "ogre.cfg").read_text()
+    (cfg / "ogre.cfg").write_text(re.sub(r"(?m)^Video Mode=.*$", f"Video Mode={args.size}", o))
+    log = out / f"{track}.jsonl"
+    log.unlink(missing_ok=True)
+    env = dict(os.environ, HOME=str(home), SR_AI="1", SR_OUT=str(log), SR_LIMIT=str(2 * human + 5), SDL_AUDIODRIVER="dummy", ALSOFT_DRIVERS="null",
+               LIBGL_ALWAYS_SOFTWARE="1", LP_NUM_THREADS=str(args.threads))
+    env.pop("XDG_CONFIG_HOME", None)
+    if args.fixdt:
+        env["SR_FIXDT"] = str(args.fixdt)
+    t0 = time.time()
+    p = subprocess.Popen(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24 +extension GLX", str(GAME / "bin/Release/stuntrally3")],
+                         cwd=GAME / "bin/Release", env=env, stdout=open(out / f"{track}.out", "w"), stderr=subprocess.STDOUT, start_new_session=True)
+    end = {"done": 0, "why": "no start"}
+    while time.time() - t0 < args.wall and p.poll() is None:
+        time.sleep(2)
+        if log.exists():
+            lines = log.read_text().splitlines()
+            e = [x for x in lines if '"ev":"end"' in x]
+            if e:
+                end = json.loads(e[-1])
+                break
+            if lines:
+                end = {"done": 0, "why": "wall clock", "last": lines[-1][:150]}
+    if p.poll() is not None and "t" not in end:
+        end["why"] = f"game ended {p.returncode}"
+    try:
+        os.killpg(p.pid, signal.SIGTERM)
+        time.sleep(2)
+        os.killpg(p.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+    p.wait()
+    end.update(track=track, human=human, wall=round(time.time() - t0), ok=bool(end.get("done")) and end["t"] <= 2 * human and end["resets"] <= 3)
+    print(json.dumps(end), flush=True)
+    with open(out / "results.jsonl", "a") as f:
+        f.write(json.dumps(end) + "\n")
+    return end
+
+
+if __name__ == "__main__":
+    a = argparse.ArgumentParser()
+    a.add_argument("out", type=Path)
+    a.add_argument("track", nargs="+")
+    a.add_argument("--jobs", type=int, default=1)
+    a.add_argument("--threads", type=int, default=1)
+    a.add_argument("--wall", type=int, default=900)
+    a.add_argument("--size", default="320 x 180")
+    a.add_argument("--fixdt", type=float, default=0)
+    a.add_argument("--final", action="store_true")
+    args = a.parse_args()
+    args.out.mkdir(parents=True, exist_ok=True)
+    info = load(GAME / "config/tracks.ini")
+    for t in args.track:
+        assert args.final == info[t]["final"], f"{t}: final track {info[t]['final']}"
+    jobs = [(i, t, args.out, info[t]["human"], args) for i, t in enumerate(args.track)]
+    with ThreadPoolExecutor(args.jobs) as ex:
+        r = list(ex.map(drive, jobs))
+    print(sum(x["ok"] for x in r), "of", len(r), "done")
