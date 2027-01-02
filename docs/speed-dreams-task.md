@@ -63,5 +63,25 @@ The TORCS weights drove worst at the start and still got to 32 of 32 in half the
 On 87 practice and check tracks: the silent start after round 60 beats at least 2 of 3 on 87, the TORCS start after round 20 on 84;
 both finish all. Frozen: the silent start, round 60 (`speed-dreams-results/frozen.json`). The weights are in the private backup.
 
-## Results
-The final comes next.
+## Final test v1 (2027-01-02, run once): **PASS**
+| Rule | Needed | Result |
+|---|---|---|
+| Finished | 26 of 26 | **26 of 26** |
+| Faster than at least 2 of the 3 game drivers, game tracks | 4 of 6 | **5 of 6** |
+| The same on new generated roads | 14 of 20 | **20 of 20** |
+| Time compared with itself before practice | below 1 | **0.951** |
+
+On 19 of the 26 tracks it was faster than all three game drivers; on average its time was 0.981 of the fastest game driver's.
+Seconds for 3 laps (all 26 in `speed-dreams-results/final.json`):
+
+| Track | Our AI | Before practice | simplix | dandroid | shadow | Damage |
+|---|---|---|---|---|---|---|
+| hidden-valley | **545.3** | 580.6 | 561.1 | 585.1 | 566.3 | 0 |
+| melbourne | **379.6** | 392.0 | 375.6 | 406.5 | 387.9 | 0 |
+| sao-paulo | **324.5** | 331.8 | 333.0 | 326.9 | 339.6 | 0 |
+| inuksuk | **354.6** | 359.7 | 379.9 | 382.0 | 386.5 | 0 |
+| lombaro | 278.3 | 288.4 | 257.0 | 279.0 | 262.5 | 159 |
+| prenzlau | **253.0** | 280.9 | 245.8 | 268.7 | 265.4 | 155 |
+
+**What it does not show:** racing among other cars, other cars than `sc-boxer-96`, ovals, dirt roads or rain. The AI gets the shape of
+the road from the game, not a picture. The generated roads are like the ones it practised on; the six game tracks are not.

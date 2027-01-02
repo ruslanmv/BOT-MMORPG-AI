@@ -6,13 +6,6 @@
    "stage": "DEVELOPING",
    "started": "2026-12-25T04:34Z",
    "heartbeat": "2026-12-25T04:34Z"
-  },
-  "speed-dreams": {
-   "task": "port the TORCS driver, then practice",
-   "job": "speed-dreams-2027-01-01T22:19Z",
-   "stage": "DEVELOPING",
-   "started": "2027-01-01T22:19Z",
-   "heartbeat": "2027-01-01T22:19Z"
   }
  },
  "history": [
@@ -429,6 +422,12 @@
    "game_id": "speed-dreams",
    "event": "start",
    "text": "port the TORCS driver, then practice"
+  },
+  {
+   "time": "2027-01-02T00:32Z",
+   "game_id": "speed-dreams",
+   "event": "done",
+   "text": "driver v1 passed its final: 26 of 26 finished, 5 of 6 game tracks, 20 of 20 new roads"
   }
  ]
 }
