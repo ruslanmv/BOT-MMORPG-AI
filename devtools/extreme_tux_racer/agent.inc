@@ -160,6 +160,7 @@ static double future(const Look& k, double seconds, const CControl& c0, double t
 	return wild ? 0.3 * v - far - 0.1 * c->cpos.z : v - 0.7 * c->cpos.z - 0.3 * far + 1.0 * -c->cvel.z;
 }
 static unsigned plan_rng = 1;
+static double plan_calm = std::getenv("ETR_CALM") ? std::atof(std::getenv("ETR_CALM")) : 0;   // metres charged for every radian of turning
 static std::vector<std::pair<double, double>> plan_tried;      // (heading, value) of every future tried at the last look ahead
 static void plan_ways(const CControl* c, float* out) {         // how good are nine ways, seen from where the penguin slides now: shares that add up to 1
 	static const double WAY[9] = {-80, -50, -30, -15, 0, 15, 30, 50, 80};
@@ -202,7 +203,7 @@ static Act plan() {
 		if (now - new_at >= 34) new_at = far_at = now;
 		auto attempt = [&](const Look& k, double seconds, double bonus) {
 			g_coll_reset = true;
-			double v = future(k, seconds, c0, 0, her0, goal, wild) + bonus;
+			double v = future(k, seconds, c0, 0, her0, goal, wild) + bonus - (wild ? 0 : plan_calm * (std::fabs(k.first) + std::fabs(k.second) + std::fabs(k.second - k.first)));
 			if (g_game.herring != her0) for (size_t i = 0; i < items.size(); i++) Course.NocollArr[i].collectable = items[i];
 			*c = c0; g_game.time = time0; g_game.herring = her0; g_game.finish = fin0;
 			if (v > top) { top = v; pick = k; }
