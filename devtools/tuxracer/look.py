@@ -66,18 +66,60 @@ class Pulse:
         return key
 
 
+def gauge(small_img) -> int:
+    """How far the round speed gauge is filled, read from the small picture: about 20 at walking pace, 110 at full speed."""
+    p = small_img[40:72, 126:160].astype(np.int16)
+    return int((np.maximum(p[..., 0], p[..., 1]) - p[..., 2] > 90).sum())
+
+
+class Wander:
+    """Slow for a long time means caught in a pit: turn away for a moment, go straight on, then let the network drive again."""
+
+    SLOW, AFTER = 38, 120  # gauge; looks (twenty a second)
+
+    def __init__(self):
+        self.rng, self.slow, self.plan = np.random.default_rng(1), 0, []
+        self.looks, self.side, self.backs, self.back_at = 0, 1.0, 0, -9999
+
+    def put_back(self):
+        """Put back before the same fork: start to the other side this time, further on every repeat (up to three seconds)."""
+        self.backs = self.backs + 1 if self.looks - self.back_at < 800 else 1
+        self.back_at, self.slow, self.side = self.looks, 0, -self.side
+        turn = min(24, 6 + 5 * self.backs)
+        self.plan = [0.0] * min(45, 10 + 10 * self.backs) + [self.side] * turn
+
+    def __call__(self, img):
+        self.looks += 1
+        if self.plan:
+            return self.plan.pop()
+        self.slow = self.slow + 1 if gauge(img) < self.SLOW else max(0, self.slow - 3)
+        if self.slow > self.AFTER:
+            self.slow = self.AFTER // 2
+            side, turn, go = self.rng.choice([-1.0, 1.0]), int(self.rng.integers(10, 50)), int(self.rng.integers(20, 90))
+            self.plan = [0.0] * go + [float(side)] * turn
+        return None
+
+
 class Eye:
     """Drives: one small picture -> (steer -1..1, paddle, brake)."""
 
-    def __init__(self, file, gap=4):
+    def __init__(self, file, gap=4, wander=True):
+        self.wander = Wander() if wander else lambda img: None
         torch.set_num_threads(1)
         self.net = Net()
         self.net.load_state_dict(torch.load(file, weights_only=True, map_location="cpu"))
         self.net.eval()
         self.old = deque(maxlen=gap + 1)
 
+    def put_back(self):
+        if isinstance(self.wander, Wander):
+            self.wander.put_back()
+
     def __call__(self, img):
         self.old.append(img)
+        away = self.wander(img)
+        if away is not None:
+            return away, True, False
         with torch.inference_mode():
             t, p, b = self.net(ready(img, self.old[0])[None])
         return steer(t[0].numpy()), bool(p[0] > 0), bool(b[0] > 0)

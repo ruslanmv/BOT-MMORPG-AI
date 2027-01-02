@@ -76,12 +76,16 @@ class World:
         self.say(f"see {shift} {patience} {limit} {start * length:.1f}")
         if self.eyes is None:
             self.eyes = open(self.fifo, "rb")
+        backs = 0
         seen, said, waiting = [], [], [(0.0, 0, 0)] * late  # keys arrive a picture or two later, as in the real game
         while True:
             head = np.frombuffer(self.read(40), np.float32)
             img = np.frombuffer(self.read(SIZE), np.uint8).reshape(360, 640, 3)[::-1]
             if head[0]:
                 break
+            if head[9] > backs and hasattr(driver, "put_back"):  # the player knows when it pressed that key
+                driver.put_back()
+            backs = head[9]
             small, act = look.small(img), head[6:9]
             turn, paddle, brake = driver(small, act, float(head[2]))
             if len(said) % 2 == 0:  # keeps ten of the twenty pictures a second
@@ -109,6 +113,9 @@ class Student:
     def __init__(self, net, rng, share):
         self.eye, self.rng, self.share, self.mine, self.until = look.Eye(net), rng, share, True, 0.0
         self.pulse = look.Pulse()
+
+    def put_back(self):
+        self.eye.put_back()
 
     def __call__(self, img, act, t):
         if t > self.until:  # takes turns with the teacher

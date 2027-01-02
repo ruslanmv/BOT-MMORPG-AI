@@ -86,6 +86,9 @@ class Net:
 
         self.look, self.eye, self.pulse, self.next, self.keys = look, look.Eye(file), look.Pulse(), 0.0, ()
 
+    def put_back(self, t):
+        self.eye.put_back()
+
     def act(self, img, t):
         if t < self.next:  # twenty looks a second, as in its lessons
             return self.keys

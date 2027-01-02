@@ -349,7 +349,7 @@ static Result see(double shift, FILE* eyes, double patience, double limit, doubl
 		r.why = r.finished ? "finish" : g_game.time > limit ? "slow" : end ? "stuck" : "";
 		static const std::string teacher = getenv("ETR_TEACHER") ? getenv("ETR_TEACHER") : "net";
 		Act t = choose(teacher, weights.data(), c, last, rng);
-		float head[10] = {end ? 1.f : 0.f, (float)r.finished, g_game.time, (float)g_game.herring, (float)best, (float)c->cvel.Length(), (float)t.turn, t.paddle ? 1.f : 0.f, t.brake ? 1.f : 0.f, (float)goal};
+		float head[10] = {end ? 1.f : 0.f, (float)r.finished, g_game.time, (float)g_game.herring, (float)best, (float)c->cvel.Length(), (float)t.turn, t.paddle ? 1.f : 0.f, t.brake ? 1.f : 0.f, (float)r.back};
 		glPixelStorei(GL_PACK_ALIGNMENT, 1);
 		glReadPixels(0, 0, Winsys.resolution.width, Winsys.resolution.height, GL_RGB, GL_UNSIGNED_BYTE, buf.data());
 		fwrite(head, 4, 10, eyes); fwrite(buf.data(), 1, buf.size(), eyes); fflush(eyes);

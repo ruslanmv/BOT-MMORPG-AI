@@ -86,3 +86,9 @@ holygrail. It was not run on a final course.
 **First picture player (2027-01-02):** after one lesson round (52,000 pictures, 9 minutes of training) the network alone finished 22 of 32 courses in the lesson
 world, but none of the three choosing courses. Its teacher swung hard from side to side, so the labels were noisy; the teacher now steers more calmly and
 the network chooses between five ways to steer instead of averaging them (left or right around a tree, never the middle).
+
+**Second and third lesson rounds (2027-01-02):** the network n2 finished 28 of 32 courses in the lesson world, 2 of the 3 choosing courses among them. In the
+**real game it finished 0 of 6** choosing runs (71 fish, put back 110 times). Two differences were found and corrected in the lesson world: keys arrive a picture or two
+later in the real game, and the "put me back" check already acts below about 3.5 m/s (the lesson world used 2.5). The player now also does what the hand-written
+one already did: after being put back it starts to the other side, and when it has been slow for six seconds it turns away for a moment (read from the speed gauge in
+the picture). On secret_valleys that took it from 27 m to 1166 m.

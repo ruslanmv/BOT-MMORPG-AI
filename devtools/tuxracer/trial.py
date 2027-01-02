@@ -28,7 +28,7 @@ def main() -> None:
         w = lessons.World("plan", quiet=True)
         for course in jobs[s :: a.procs]:
             player = lessons.Student(a.net, np.random.default_rng(0), 1.1)
-            _, _, end = w.drive(course, 0, 0.0, player, a.limit, patience=60)
+            _, _, end = w.drive(course, 0, 0.0, player, a.limit, patience=a.limit)
             rows.append(end)
             print(json.dumps({"course": course[1], **end}), flush=True)
         w.say("quit")
