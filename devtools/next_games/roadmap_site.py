@@ -90,6 +90,7 @@ COMPLETED_IDS = {
     "Lux AI 2021": "lux-ai-2021-bot",
     "Lux AI S3": "lux-ai-s3-bot",
     "Mindustry": "mindustry-bot",
+    "Naev": "naev-bot",
     "Neural MMO": "neural-mmo-bot",
     "Planet Wars": "planet-wars-bot",
     "Robocode Tank Royale": "robocode-bot",
