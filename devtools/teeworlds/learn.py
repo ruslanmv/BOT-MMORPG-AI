@@ -2,7 +2,7 @@
 
     python -m devtools.teeworlds.learn copy  OUT.pt [minutes] [wide]     lessons on made-up arenas; wide = numbers in each layer
     python -m devtools.teeworlds.learn play  IN.pt OUT.pt [minutes] [mirror] [made]     practice matches against the scripted fighter and older selves
-    python -m devtools.teeworlds.learn test  NET.pt practice|check [first seed]
+    python -m devtools.teeworlds.learn test  NET.pt practice|check|made [vary]     vary: play as in practice, not always the favourite
 """
 
 import json
@@ -337,28 +337,29 @@ def copy(dst, minutes, wide=512):
 
 
 def _test(job):
-    path, name, seed, side = job
+    path, name, seed, side, vary = job
     torch.set_num_threads(1)
     torch.manual_seed(5)
     net = Net(SEEN) if path == "random" else load(path)
 
     def me(obs):
         with torch.no_grad():
-            return choose(net, torch.from_numpy(obs[None]), best=True)[0][0].numpy()
+            return choose(net, torch.from_numpy(obs[None]), best=not vary)[0][0].numpy()
 
     p = [me, SCRIPT]
     r = match(name, seed, p if side == 0 else p[::-1])
     return {**r, "side": side, "won": r["points"][side] > r["points"][1 - side]}
 
 
-def test(path, maps, first):
-    jobs = [(path, maps[i % len(maps)], first + i, (i // len(maps)) % 2) for i in range(48)]
+def test(path, maps, first, vary=False):
+    jobs = [(path, maps[i % len(maps)], first + i, (i // len(maps)) % 2, vary) for i in range(48)]
     with mp.get_context("spawn").Pool(4, maxtasksperchild=6) as pool:
         rows = pool.map(_test, jobs, chunksize=1)
     by = {m: [(r["points"][r["side"]], r["points"][1 - r["side"]]) for r in rows if r["map"] == m] for m in maps}
     for m, v in by.items():
         print(m, v)
-    print("won", sum(r["won"] for r in rows), "of", len(rows))
+    mine, his = (round(float(np.mean([v[q] for m in by.values() for v in m])), 1) for q in (0, 1))
+    print("won", sum(r["won"] for r in rows), "of", len(rows), "points", mine, "to", his)
 
 
 if __name__ == "__main__":
@@ -368,4 +369,4 @@ if __name__ == "__main__":
     elif what == "play":
         play(a[0], a[1], float(a[2]) if len(a) > 2 else 60, "mirror" in a, 560 if "made" in a else 0, "nomap" not in a)
     else:
-        test(a[0], {"practice": PRACTICE, "check": CHECK, "made": [f"../made/{k}" for k in range(560, 584)]}[a[1]], int(a[2]) if len(a) > 2 else 3000)
+        test(a[0], {"practice": PRACTICE, "check": CHECK, "made": [f"../made/{k}" for k in range(560, 584)]}[a[1]], 3000, "vary" in a)
