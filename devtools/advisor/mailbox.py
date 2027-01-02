@@ -364,9 +364,16 @@ def checkpoint(hub, a: dict) -> dict:
     if sum(map(len, note.values())) > LONG_NOTE:
         raise Refused(f"a checkpoint has at most {LONG_NOTE} characters")
     safe("\n".join(note.values()))
-    made = stamp()
-    message = {"schema": "advisor.v1", "from": sender, **note, "time": made}
-    return _add(hub, lambda _: (f"advisor/checkpoints/{sender}-{re.sub('[^0-9]', '', made)}.json", message, None))
+
+    def make(_: dict):
+        digits = re.sub("[^0-9]", "", stamp())
+        before = [m[1] for n in hub.look()[1] if (m := re.match(rf"^advisor/checkpoints/{sender}-(\d{{20}})\.json$", n))]
+        if before and max(before) >= digits:  # the same clock time twice: always a new name, always the newest
+            digits = f"{int(max(before)) + 1:020d}"
+        message = {"schema": "advisor.v1", "from": sender, **note, "time": stamp()}
+        return f"advisor/checkpoints/{sender}-{digits}.json", message, None
+
+    return _add(hub, make)
 
 
 def checkpoints(hub) -> dict:

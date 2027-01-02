@@ -330,7 +330,9 @@ def test_a_clock_that_stands_still_keeps_the_order(hub, monkeypatch):
     assert [r["text"] for r in mail.status(hub, key)["replies"]] == list("012345")
 
 
-def test_a_checkpoint_tells_the_next_session_where_to_go_on(hub):
+def test_a_checkpoint_tells_the_next_session_where_to_go_on(hub, monkeypatch):
+    fixed = mail.now()  # the Windows clock can give the same time twice
+    monkeypatch.setattr(mail, "now", lambda: fixed)
     mail.checkpoint(hub, {"goal": "Trigger Rally", "next": "round 1", "commit": "a1"})
     mail.checkpoint(hub, {"goal": "Trigger Rally", "next": "round 2", "commit": "a2"})
     mail.checkpoint(hub, {"from": "codex", "goal": "Blobby Volley", "next": "review"})
