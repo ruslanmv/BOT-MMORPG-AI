@@ -13,6 +13,11 @@ FINAL = [("default", c) for c in CUP] + _rest[:7]   # 12: never used for practic
 CHECK = _rest[7:13]                                  # 6: only to choose the best brain
 PRACTICE = _rest[13:]                                # 26
 
+if __import__("os").environ.get("ETR_TASK") == "tux-racer":   # the split of docs/tux-racer-task.md: nothing of its six final courses is loaded
+    PRACTICE = [("default", c) for c in "bunny_hill twisty_slope bumpy_ride this_means_something holygrail chinese_wall downhill_fear explore_mountains hippo_run".split()]
+    CHECK = [("default", c) for c in "secret_valleys frozen_lakes wild_mountains".split()]
+    FINAL = [("default", c) for c in "frozen_river path_of_daggers milos_castle challenge_one quiet_river in_search_of_vodka".split()]
+
 if __name__ == "__main__":
     for name in ("FINAL", "CHECK", "PRACTICE"):
         print(name, len(globals()[name]), " ".join(c for _, c in globals()[name]))
