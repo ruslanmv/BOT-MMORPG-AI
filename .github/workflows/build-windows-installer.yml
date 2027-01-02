@@ -257,3 +257,39 @@ jobs:
         run: |
           $exe = Get-ChildItem -Path ./installer-test -Recurse -Filter "*.exe" | Select-Object -First 1
           powershell -NoProfile -ExecutionPolicy Bypass -File scripts/installed_app_smoke.ps1 -Installer $exe.FullName
+
+  # What most players do: install the new version over the one they have. Their models, recordings and settings
+  # must stay, and the app must really run the new version's code.
+  test-update:
+    name: Test Update over the last release
+    needs: build-windows
+    runs-on: windows-latest
+    if: "!startsWith(github.ref, 'refs/tags/')"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Download installer
+        uses: actions/download-artifact@v7
+        with:
+          pattern: windows-installer-*
+          path: ./installer-test
+          merge-multiple: true
+
+      - name: Download the last public release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          New-Item -ItemType Directory -Force older | Out-Null
+          gh release download --repo ${{ github.repository }} --pattern "*_x64-setup.exe" --dir older
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Install over it and run the real app
+        shell: pwsh
+        timeout-minutes: 30
+        run: |
+          $exe = Get-ChildItem -Path ./installer-test -Recurse -Filter "*.exe" | Select-Object -First 1
+          $old = Get-ChildItem -Path ./older -Filter "*.exe" | Select-Object -First 1
+          powershell -NoProfile -ExecutionPolicy Bypass -File scripts/installed_app_smoke.ps1 -Installer $exe.FullName -UpdateFrom $old.FullName -SkipSelftest

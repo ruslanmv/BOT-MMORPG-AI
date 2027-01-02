@@ -12,6 +12,9 @@
          MMORPG self-test (record -> train -> check -> play, no game, no keys sent).
       5. Close the window and check that no backend process is left behind.
       6. Uninstall.
+    With -UpdateFrom <older setup.exe> the older version is installed and started first,
+    a player's files are put in place, and the new version is installed over it. Then the
+    app must run the NEW Python code and every file must be unchanged.
     Used by .github/workflows/build-windows-installer.yml (job "Test Installer").
 
 .EXAMPLE
@@ -24,6 +27,8 @@ param(
   [Parameter(Mandatory=$true)][string]$Installer,
   [string]$InstallDir = "",
   [int]$StartTimeoutSec = 600,
+  [string]$UpdateFrom = "",
+  [switch]$SkipSelftest,
   [switch]$KeepInstalled
 )
 
@@ -41,11 +46,52 @@ if (-not $InstallDir) {
 }
 if (Test-Path $InstallDir) { throw "the install folder already exists: $InstallDir" }
 
+$exe = Join-Path $InstallDir "BOT-MMORPG-AI.exe"
+function Get-Backend {
+  Get-CimInstance Win32_Process -Filter "Name='python.exe'" -ErrorAction SilentlyContinue |
+    Where-Object { $_.CommandLine -match "entry_main\.py" -and $_.CommandLine -match "--token" } |
+    Select-Object -First 1
+}
+
+# ---- 0. An older version with a player's files ----
+$mine = @{}
+if ($UpdateFrom) {
+  Say "Installing the older version first: $UpdateFrom"
+  $p = Start-Process -FilePath (Resolve-Path $UpdateFrom).Path -ArgumentList "/S", "/D=$InstallDir" -Wait -PassThru
+  if ($p.ExitCode -ne 0 -or -not (Test-Path $exe)) { throw "the older version did not install (exit $($p.ExitCode))" }
+  $app = Start-Process -FilePath $exe -PassThru
+  $t0 = Get-Date; $old = $null; $ready = $false
+  while (-not $ready -and ((Get-Date) - $t0).TotalSeconds -lt $StartTimeoutSec) {
+    Start-Sleep -Seconds 2
+    $old = Get-Backend
+    if ($old) { $ready = [bool](Get-NetTCPConnection -State Listen -OwningProcess $old.ProcessId -ErrorAction SilentlyContinue) }
+  }
+  if (-not $ready) { throw "the older version did not start" }
+  if ($old.CommandLine -notmatch '--data-root\s+"?([^"]+?)"?\s*$') { throw "no data folder on the older backend's command line" }
+  $data = $Matches[1]
+  Ok "the older version runs, its data folder is $data"
+  $ErrorActionPreference = "Continue"   # must report differences here, or this test could not see old code later
+  & $old.ExecutablePath (Join-Path $PSScriptRoot "installed_code_check.py") (Join-Path (Split-Path -Parent $PSScriptRoot) "src\bot_mmorpg") 2>&1 |
+    Select-Object -First 4 | ForEach-Object { Write-Host "       older version: $_" }
+  $ErrorActionPreference = "Stop"
+  $null = $app.CloseMainWindow()
+  if (-not $app.WaitForExit(30000)) { Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue }
+  Start-Sleep -Seconds 3
+  Get-Process -Id $old.ProcessId -ErrorAction SilentlyContinue | Stop-Process -Force
+  foreach ($f in "models\my_game\my_ai\model.pth", "datasets\my_game\my_play\frames.npz", "premium\plans\mine.json", "content\note.txt") {
+    $path = Join-Path $data $f
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $path) | Out-Null
+    [IO.File]::WriteAllText($path, "my own file: $f")
+    $mine[$path] = (Get-FileHash $path).Hash
+  }
+  $envFile = Join-Path $data ".env"   # Settings
+  [IO.File]::AppendAllText($envFile, "`nUPDATE_TEST_SETTING=keep-me`n")
+}
+
 # ---- 1. Install ----
 Say "Installing $Installer into $InstallDir"
 $p = Start-Process -FilePath $Installer -ArgumentList "/S", "/D=$InstallDir" -Wait -PassThru
 if ($p.ExitCode -ne 0) { throw "silent install failed (exit $($p.ExitCode))" }
-$exe = Join-Path $InstallDir "BOT-MMORPG-AI.exe"
 if (-not (Test-Path $exe)) { throw "BOT-MMORPG-AI.exe is missing after the install" }
 Ok ("installed, main exe {0:N1} MB" -f ((Get-Item $exe).Length / 1MB))
 
@@ -56,9 +102,7 @@ $backend = $null
 $port = 0
 $t0 = Get-Date
 while (((Get-Date) - $t0).TotalSeconds -lt $StartTimeoutSec) {
-  $backend = Get-CimInstance Win32_Process -Filter "Name='python.exe'" -ErrorAction SilentlyContinue |
-    Where-Object { $_.CommandLine -match "entry_main\.py" -and $_.CommandLine -match "--token" } |
-    Select-Object -First 1
+  $backend = Get-Backend
   if ($backend) {
     $conn = Get-NetTCPConnection -State Listen -OwningProcess $backend.ProcessId -ErrorAction SilentlyContinue |
       Select-Object -First 1
@@ -127,9 +171,14 @@ if ($port -eq 0) {
     $rc = RunPy @("-c", "import $m")
     if ($rc -eq 0) { Ok "import $m" } else { Fail "the bundled Python cannot import $m" }
   }
-  Say "MMORPG self-test with the bundled Python (record, train, check, play; no game, no keys sent)"
-  $rc = RunPy @("-u", "-m", "bot_mmorpg.plugins.gameplay.selftest")
-  if ($rc -eq 0) { Ok "MMORPG self-test passed" } else { Fail "MMORPG self-test failed (exit $rc)" }
+  # Our own code lies inside the unpacked Python: after an update it was still the older version's code.
+  $rc = RunPy @((Join-Path $PSScriptRoot "installed_code_check.py"), (Join-Path (Split-Path -Parent $PSScriptRoot) "src\bot_mmorpg"))
+  if ($rc -eq 0) { Ok "the app runs the code of this version" } else { Fail "the app runs code of another version" }
+  if (-not $SkipSelftest) {
+    Say "MMORPG self-test with the bundled Python (record, train, check, play; no game, no keys sent)"
+    $rc = RunPy @("-u", "-m", "bot_mmorpg.plugins.gameplay.selftest")
+    if ($rc -eq 0) { Ok "MMORPG self-test passed" } else { Fail "MMORPG self-test failed (exit $rc)" }
+  }
 }
 
 # ---- 5. Close the window: nothing may stay behind ----
@@ -147,6 +196,15 @@ if (-not $app.HasExited) {
   }
 }
 if ($backend) { Stop-Process -Id $backend.ProcessId -Force -ErrorAction SilentlyContinue }
+
+if ($UpdateFrom) {
+  foreach ($path in $mine.Keys) {
+    if ((Test-Path $path) -and (Get-FileHash $path).Hash -eq $mine[$path]) { Ok "still there and unchanged: $path" }
+    else { Fail "the update lost or changed $path" }
+  }
+  if ((Test-Path $envFile) -and (Get-Content $envFile) -contains "UPDATE_TEST_SETTING=keep-me") { Ok "the settings are still there" }
+  else { Fail "the update lost the settings" }
+}
 
 # ---- 6. Uninstall ----
 if (-not $KeepInstalled) {
