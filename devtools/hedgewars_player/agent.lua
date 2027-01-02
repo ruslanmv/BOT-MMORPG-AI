@@ -5,9 +5,10 @@ local OURS, MODE, EXPLORE, LEVEL, HOGS, WALK = @OURS@, "@MODE@", @EXPLORE@, @LEV
 local NET = @NET@
 math.randomseed(@LUCK@)
 local GRAV, WIND = 0.0005, 0.0000025  -- per millisecond; measured in the game, the same for every shell
-local AMMO = {bazooka = amBazooka, grenade = amGrenade, mortar = amMortar, shotgun = amShotgun}
+local AMMO = {bazooka = amBazooka, grenade = amGrenade, mortar = amMortar, shotgun = amShotgun, deagle = amDEagle, sniper = amSniperRifle, air = amAirAttack}
+local GUN = {shotgun = 2, deagle = 4, sniper = 2}  -- straight shots, and how many of them one turn has
 local hogs, plan, state, t0, turns, before, thought, walked = {}, nil, "wait", 0, 0, nil, 0, false
-local stood, jump, tries, again = nil, false, 0, false
+local stood, jump, tries, shots, scoped = nil, nil, 0, 1, false
 
 local function say(s)  -- three copies with a check number: two threads write to this screen and mix lines
     local n = 0
@@ -146,7 +147,7 @@ end
 
 -- What the network sees of one imagined shot.
 local function features(me, all, c, x, y, t, steady, wind)
-    local f = {1, c.weapon == "bazooka" and 1 or 0, c.weapon == "grenade" and 1 or 0, c.weapon == "mortar" and 1 or 0, c.weapon == "shotgun" and 1 or 0,
+    local f = {1, c.weapon == "bazooka" and 1 or 0, c.weapon == "grenade" and 1 or 0, c.weapon == "mortar" and 1 or 0, GUN[c.weapon] and 1 or 0,
                c.power, t / 3000, wind / 100, math.min(1, math.sqrt((x - me.x) ^ 2 + (y - me.y) ^ 2) / 300), me.hp / 100, steady}
     local near = {}
     for _, h in ipairs(all) do near[#near + 1] = {d = math.sqrt((h.x - x) ^ 2 + (h.y - y) ^ 2), h = h} end
@@ -164,13 +165,27 @@ local function features(me, all, c, x, y, t, steady, wind)
     return f
 end
 
-local function simple(all, x, y, weapon)  -- the plain rule: points by distance, no learning
+local bombs  -- where the six bombs of an air strike would land
+local function simple(all, x, y, weapon)
     local v = 0
     for _, h in ipairs(all) do
-        local d = math.sqrt((h.x - x) ^ 2 + (h.y - y) ^ 2)
-        local hit = weapon == "shotgun" and 2 * math.max(0, math.min(25, 31 - d)) or math.max(0, 50 - d / 2)
+        local d, hit = math.sqrt((h.x - x) ^ 2 + (h.y - y) ^ 2), 0
+        if weapon == "shotgun" then hit = 2 * math.max(0, math.min(25, 31 - d))
+        elseif weapon == "deagle" then hit = d < 12 and 28 or 0
+        elseif weapon == "sniper" then hit = d < 12 and 50 or 0
+        elseif weapon == "air" then  -- six bombs in a row, 30 apart, straight down
+            for k = -2.5, 2.5 do
+                local bx, by = x + k * 30, h.y - 1e9
+                if bombs and bombs[k] then by = bombs[k] end
+                hit = hit + math.max(0, 30 - math.sqrt((h.x - bx) ^ 2 + (h.y - by) ^ 2) / 2)
+            end
+        else hit = math.max(0, 50 - d / 2) end
         v = v + math.min(h.hp, hit) * (h.ours and -1.2 or 1)
     end
+    if weapon == "mortar" then  -- its pieces fly on and hit whoever is near, also us
+        for _, h in ipairs(all) do if h.ours and math.abs(h.x - x) < 160 and y - h.y > -200 and y - h.y < 260 then v = v - 25 end end
+    end
+    if weapon == "deagle" or weapon == "sniper" or weapon == "air" then v = v - 12 end  -- we have only a few of these
     return v
 end
 
@@ -198,7 +213,21 @@ local function search(me, all, wind, coarse, only)
     local function try(c)
         if c.angle < 0 or c.angle > 1900 or c.power < 0.1 or c.power > 1 then return end
         tried = tried + 1
-        if c.weapon == "shotgun" then
+        if c.weapon == "air" then
+            bombs = {}
+            for k = -2.5, 2.5 do
+                local bx, by = c.tx + k * 30, -300
+                local landed = false
+                while by < LAND_HEIGHT and not landed do
+                    by = by + 8
+                    landed = solid(bx, by, 4)
+                    for _, h in ipairs(all) do landed = landed or math.abs(h.x - bx) < 12 and math.abs(h.y - by) < 12 end
+                end
+                bombs[k] = by
+            end
+            add(c, c.tx, c.ty, 0); return
+        end
+        if GUN[c.weapon] then
             local x, y = pellet(me, all, c.side, c.angle)
             if x then add(c, x, y, 0) end
             return
@@ -218,6 +247,13 @@ local function search(me, all, wind, coarse, only)
                 local dx, dy = h.x - me.x, h.y + k - me.y
                 local angle = math.floor(math.atan2(math.abs(dx), -dy) * 2048 / math.pi + 0.5)
                 try({weapon = "shotgun", side = dx < 0 and -1 or 1, angle = angle, power = 0.5})
+                if not only then
+                    if GetAmmoCount(me.g, amDEagle) > 0 then try({weapon = "deagle", side = dx < 0 and -1 or 1, angle = angle, power = 0.5}) end
+                    if GetAmmoCount(me.g, amSniperRifle) > 0 then try({weapon = "sniper", side = dx < 0 and -1 or 1, angle = angle, power = 0.5}) end
+                end
+            end
+            if not only and GetAmmoCount(me.g, amAirAttack) > 0 then
+                for k = -60, 60, 30 do try({weapon = "air", side = 1, angle = 500, power = 0.5, tx = h.x + k, ty = h.y}) end
             end
         end
     end
@@ -235,7 +271,7 @@ local function search(me, all, wind, coarse, only)
         order()
         for i = 1, math.min(coarse and 12 or 24, #good) do
             local c = good[i].c
-            for _ = 1, c.fuse and 4 or c.weapon == "shotgun" and 0 or 8 do
+            for _ = 1, c.fuse and 4 or (GUN[c.weapon] or c.weapon == "air") and 0 or 8 do
                 try({weapon = c.weapon, side = c.side, fuse = c.fuse, angle = c.angle + math.random(-36, 36),
                      power = c.weapon == "mortar" and 1 or c.power + (math.random() - 0.5) * 0.06})
             end
@@ -257,9 +293,11 @@ local function walk(me, dir, far, every)
         while up < 6 and wall(y - up) and not box(x - 8, y - up - 10, x + 8, y - up - 10) do up = up + 1 end
         if wall(y - up) then  -- a wall: would a jump get over it?
             local free
-            for d = 7, 20 do if not wall(y - d) and not box(x - 8, y - d - 9, x + 8, y - d - 9) then free = d; break end end
+            for d = 7, 54 do  -- a small jump, or a backflip for a high wall
+                if box(x - 8, y - d - 9, x + 8, y - d - 9) then break end
+                if not wall(y - d) and not box(x - 8, y - d - 9, x + 8, y - d - 9) then free = d; break end end
             jumps = jumps + 1
-            if not free or jumps > 2 then break end
+            if not free or jumps > 4 then break end
             up = free
         end
         x = x + dir; y = y - up
@@ -288,14 +326,16 @@ local function think(me, walked)
         end
         if to then return {to = to} end
     end
+    if #good == 0 then return nil end
     local any = good[math.random(#good)]
     -- Would it still work if things go a little differently? Look at the best ones again, with small steps and small mistakes.
     for i = 1, math.min(30, #good) do
         local g, sum, same = good[i], 0, 0
-        for k = -1, 1 do
+        if g.c.weapon == "air" then sum, same = 3 * g.s, 3 end
+        for k = -1, g.c.weapon == "air" and -2 or 1 do
             local c = {weapon = g.c.weapon, side = g.c.side, angle = g.c.angle + k, power = math.min(1, g.c.power + k * 0.001)}
             local x, y
-            if c.weapon == "shotgun" then x, y = pellet(me, all, c.side, c.angle) else x, y = imagine(me, all, wind, c) end
+            if GUN[c.weapon] then x, y = pellet(me, all, c.side, c.angle) else x, y = imagine(me, all, wind, c) end
             if g.c.fuse then local p = x[g.c.fuse]; x, y = p and p[1], p and p[2] end
             if x then
                 sum = sum + simple(all, x, y, c.weapon)
@@ -339,7 +379,7 @@ function onNewTurn()
     report()
     turns = turns + 1
     plan, state, t0, walked = nil, GetHogLevel(CurrentHedgehog) == 0 and "wait" or "over", GameTime, false
-    again = false
+    shots, scoped = 1, false
 end
 
 function onGameTick()
@@ -355,7 +395,7 @@ function onGameTick()
         local clock = RealMs()
         plan = think({x = x, y = y, g = me, hp = GetHealth(me)}, walked)
         say(string.format("thinks %.0f turn %d tried %s", RealMs() - clock, turns, tostring(plan and plan.tried)))
-        if plan and plan.to then state, t0, stood, jump, tries = "walk", GameTime, nil, false, 0; return end
+        if plan and plan.to then state, t0, stood, jump, tries = "walk", GameTime, nil, nil, 0; return end
         if not plan then SetWeapon(amSkip); state, t0 = "skip", GameTime; return end
         local e, en = total(false)
         local o, on = total(true)
@@ -363,41 +403,60 @@ function onGameTick()
         SetWeapon(AMMO[plan.c.weapon]); state, t0 = "turn", GameTime
     elseif state == "walk" then
         local x = GetGearPosition(me)
-        if t % 500 == 0 then
-            jump = stood and math.abs(x - stood) < 3
-            stood = x
-            if jump then tries = tries + 1 end
+        local left = plan.to < x
+        if jump then  -- in the air or getting ready: first a long jump, next time a backflip (turned away from the wall)
+            local j = GameTime - jump
+            if tries % 2 == 1 then if j == 1 then SetGearMessage(me, gmLJump) elseif j == 2 then SetGearMessage(me, 0) end
+            else
+                if j == 1 then HogTurnLeft(me, not left) elseif j == 20 or j == 220 then SetGearMessage(me, gmHJump)
+                elseif j == 21 or j == 221 then SetGearMessage(me, 0) end
+            end
+            if j > 1500 then jump = nil; stood = nil end
+            return
         end
-        if math.abs(x - plan.to) < 4 or t > 16000 or tries > 6 then
+        if t % 400 == 0 then
+            if stood and math.abs(x - stood) < 3 then tries = tries + 1; jump = GameTime; SetGearMessage(me, 0); return end
+            stood = x
+        end
+        if math.abs(x - plan.to) < 4 or t > 20000 or tries > 8 then
             SetGearMessage(me, 0); walked, state, t0 = true, "wait", GameTime
-        elseif jump then
-            SetGearMessage(me, gmLJump); jump = false
-        else SetGearMessage(me, plan.to < x and gmLeft or gmRight) end
+        else SetGearMessage(me, left and gmLeft or gmRight) end
     elseif state == "turn" and t > 100 then
         if plan.c.fuse then ParseCommand("timer " .. plan.c.fuse) end
-        HogTurnLeft(me, plan.c.side < 0); state = "aim"
+        if plan.c.tx then ParseCommand("put") end
+        HogTurnLeft(me, plan.c.side < 0); state, shots = "aim", 1
     elseif state == "aim" then
         local now = GetGearValues(me)
         local want = math.floor(plan.c.angle + 0.5)
         if now > want then SetGearMessage(me, gmUp) elseif now < want then SetGearMessage(me, gmDown)
         else SetGearMessage(me, 0); state, t0 = "fire", GameTime end
     elseif state == "fire" then
-        if t < ((plan.c.weapon == "mortar" or plan.c.weapon == "shotgun") and 30 or plan.c.power * 1500) then SetGearMessage(me, gmAttack) else
+        if t < ((plan.c.weapon == "mortar" or GUN[plan.c.weapon] or plan.c.tx) and 30 or plan.c.power * 1500) then SetGearMessage(me, gmAttack) else
             SetGearMessage(me, 0)
-            if again then state = "fly" else before = plan; state, t0 = plan.c.weapon == "shotgun" and "second" or "fly", GameTime end
+            if not before then before = plan end
+            -- the rifle first puts up its scope and then needs a second press
+            if plan.c.weapon == "sniper" and not scoped then scoped = true; state, t0 = "scope", GameTime
+            else scoped = false; state, t0 = shots < (GUN[plan.c.weapon] or 1) and "second" or "fly", GameTime end
         end
+    elseif state == "scope" and t > 300 then state, t0 = "aim", GameTime
     elseif state == "second" and t > 1200 then  -- the shotgun has two shots: aim again, everybody may have moved
         local x, y = GetGearPosition(me)
         local here = {x = x, y = y, g = me, hp = GetHealth(me)}
-        local good = search(here, look(), GetWind(), true, true)
-        if #good > 0 and good[1].s > 0 then plan = good[1] end
-        again = true; HogTurnLeft(me, plan.c.side < 0); state, t0 = "aim", GameTime
+        if plan.c.weapon == "shotgun" then
+            local good = search(here, look(), GetWind(), true, true)
+            if #good > 0 and good[1].s > 0 then plan = good[1] end
+        end
+        shots = shots + 1; HogTurnLeft(me, plan.c.side < 0); state, t0 = "aim", GameTime
     elseif state == "skip" and t > 200 then
         SetGearMessage(me, gmAttack); if t > 260 then SetGearMessage(me, 0); state = "fly" end
     end
 end
 
-local SHELL = {[gtShell] = true, [gtGrenade] = true, [gtMortar] = true, [gtShotgunShot] = true}
+function onGearAdd(g)
+    if GetGearType(g) == gtAirAttack and plan and plan.c and plan.c.tx and GetHogLevel(CurrentHedgehog) == 0 then SetGearTarget(g, plan.c.tx, plan.c.ty) end
+end
+
+local SHELL = {[gtShell] = true, [gtGrenade] = true, [gtMortar] = true, [gtShotgunShot] = true, [gtDEagleShot] = true, [gtSniperRifleShot] = true, [gtAirBomb] = true}
 function onGearDelete(g)
     if before and SHELL[GetGearType(g)] and not before.bx then before.bx, before.by = GetGearPosition(g) end
     for _, h in ipairs(hogs) do if h.g == g then h.g = nil end end
