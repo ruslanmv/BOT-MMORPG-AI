@@ -20,7 +20,7 @@ from devtools.teeworlds.duel import CHECK, HOLD, PRACTICE, SCRIPT, Arena, match
 
 KINDS = [3, 2, 2, 2, 6]  # direction, jump, hook, fire, weapon (0 = keep)
 CUTS = np.cumsum(KINDS).tolist()
-WORKERS, PER, STEPS = 4, 32, 128
+WORKERS, PER, STEPS = 4, 32, 256
 GAMMA, LAM = 0.9975, 0.97
 SHAKE = -2.5  # the aim never shakes by more than 0.08 (about 5 degrees) while it practises
 LONG = 12000 // HOLD  # decisions until an arena starts again (4 minutes)
@@ -213,7 +213,8 @@ def save(net, path):
     Path(str(path) + ".new").replace(path)
 
 
-def play(src, dst, minutes, flips=False, made=0, maps=True, old_share=0.3, lr=3e-4):
+def play(src, dst, minutes, flips=False, made=0, maps=True, old_share=0.3, lr=1e-4, first=12):
+    # first: so many rounds only the judge of the situation learns, then the player too
     Net.maps = maps
     size = Arena(PRACTICE[0], 1).obs.shape[1]
     net = Net(size)
@@ -243,7 +244,9 @@ def play(src, dst, minutes, flips=False, made=0, maps=True, old_share=0.3, lr=3e
             for j in torch.randperm(len(X)).split(1024):
                 lp, ent, v = judge(net, X[j], I[j], A[j])
                 up = (lp - P[j]).exp()
-                loss = -torch.min(up * G[j], up.clamp(0.8, 1.2) * G[j]).mean() + 0.5 * F.mse_loss(v, T[j]) - 0.001 * ent.mean()
+                loss = 0.5 * F.mse_loss(v, T[j])
+                if n >= first:
+                    loss = loss - torch.min(up * G[j], up.clamp(0.8, 1.2) * G[j]).mean() - 0.001 * ent.mean()
                 opt.zero_grad()
                 loss.backward()
                 nn.utils.clip_grad_norm_(net.parameters(), 0.5)
@@ -252,13 +255,13 @@ def play(src, dst, minutes, flips=False, made=0, maps=True, old_share=0.3, lr=3e
             if kl > 0.03:
                 break
         n, learn = n + 1, learn + time.time() - t1
-        if n % 20 == 0:
+        if n % 10 == 0:
             f, a, s, falls = tally
             print(json.dumps({"min": round((time.time() - t0) / 60, 1), "moments": n * len(X), "for": round(f / s * 60, 2), "against": round(a / s * 60, 2),
                               "falls": round(falls / s * 60, 2), "kl": round(kl, 4), "learn_share": round(learn / (time.time() - t0), 2), "noise": round(float(net(X[:2000])[2].exp().mean()), 3)}), flush=True)  # fmt: skip
             tally = np.zeros(4)
             save(net, dst)
-        if n % 150 == 0:
+        if n % 75 == 0:
             past = (past + [{k: v.clone() for k, v in net.state_dict().items()}])[-12:]
     save(net, dst)
 
