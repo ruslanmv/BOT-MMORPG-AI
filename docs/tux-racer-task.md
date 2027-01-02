@@ -123,3 +123,15 @@ Next, cheapest first:
 
 To run n2 or n4 again, take `devtools/tuxracer/look.py` from commit `ed8f9aa0`: they have five steering answers, the present file expects nine ways.
 Keep the present `play.py`, it has the fix for being put back.
+
+**The calmer teacher (2027-01-02, 07:20 UTC), measured before any training.** Every future is now charged some metres per radian of turning (`ETR_CALM`). One drive each on
+bunny_hill, this_means_something, secret_valleys and frozen_lakes, up to 150 seconds:
+
+| Charge | Finished | Fish | Seconds on the four | Straight on is best (above 10 m/s) |
+|---|---|---|---|---|
+| 0 (before) | 3 of 4 | 113 | 28, stopped, 117, 83 | 13 % |
+| 3 | 4 of 4 | 114 | 28, 42, 116, 85 | 28 % |
+| 8 | 4 of 4 | 84 | 29, 50, 140, 104 | 39 % |
+| 20 | 2 of 4 | 45 | 40, 63, stopped, stopped | 58 % |
+
+The next round (n6) uses 8: easier to copy, though 3 is faster and gets more fish. If 8 is learned well, 3 is the next thing to try. One drive each, so small differences mean nothing.
