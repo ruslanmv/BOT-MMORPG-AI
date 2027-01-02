@@ -5,7 +5,7 @@ import tarfile
 
 import pytest
 
-from bot_mmorpg.plugins.gameplay import volley_driver
+from bot_mmorpg.plugins.gameplay import volley_driver, volley_second
 from devtools.blobby_volley import second_engine as second
 
 
@@ -27,7 +27,8 @@ def engine(tmp_path, monkeypatch):
     listing = "".join(lines).encode()
     (root / "assets.sha256").write_bytes(listing)
     monkeypatch.setenv("BOTMMO_BLOBBY_ENGINE", str(binary))
-    monkeypatch.setattr(second, "ENGINE", sha)
+    monkeypatch.setattr(volley_second, "ENGINE", sha)
+    monkeypatch.setattr(volley_second, "ASSETS", digest(listing))
     monkeypatch.setattr(second, "ASSETS", digest(listing))
     return root
 

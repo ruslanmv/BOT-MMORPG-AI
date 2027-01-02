@@ -48,6 +48,10 @@ PLAY_SOURCES = {
         "devtools/foobillard/app_check.py",
     ),
 }
+PLAY_SOURCES["blobby_volley_v2"] = PLAY_SOURCES["blobby_volley"] + (
+    "src/bot_mmorpg/plugins/gameplay/volley_second.py",
+    "src/bot_mmorpg/plugins/gameplay/volley_attack.py",
+)
 RALLY = "trigger_rally"
 RALLY_REPORT = "82e30d759b225c2277fb52934c7546b78e3020ebe40a4251c1537d723f5b6db8"
 STAGES = (
@@ -478,7 +482,10 @@ def main():
     )
     parser.add_argument("stage", choices=(*STAGES, "drive", "trace"))
     parser.add_argument(
-        "game", choices=sorted((*GAMES, RALLY, "dust_racing", "blobby_volley"))
+        "game",
+        choices=sorted(
+            (*GAMES, RALLY, "dust_racing", "blobby_volley", "blobby_volley_v2")
+        ),
     )
     parser.add_argument(
         "--output", type=Path, help="MP4 for prepare-video trigger_rally"
@@ -503,7 +510,12 @@ def main():
             if a.stage not in STAGES:
                 parser.error(f"{a.stage} is only for trigger_rally")
             work = a.work or ROOT / ".dev-data" / "factory"
-            if a.game == "blobby_volley":
+            if a.game == "blobby_volley_v2":
+                from devtools.blobby_volley import second
+                from devtools.blobby_volley.stages import VolleyFactory
+
+                factory = VolleyFactory(second, work, a.app_root)
+            elif a.game == "blobby_volley":
                 from devtools.blobby_volley import pilot as volley
                 from devtools.blobby_volley.stages import VolleyFactory
 

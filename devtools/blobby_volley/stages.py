@@ -1,8 +1,10 @@
 """Private volleyball stages. Only the original frozen run may spend the test."""
 
 from functools import partial
+from types import SimpleNamespace
 import numpy as np
-from bot_mmorpg.plugins.gameplay.volley_driver import MAX_TICKS, load_model, predict
+from bot_mmorpg.plugins.gameplay import volley_driver
+from bot_mmorpg.plugins.gameplay.volley_driver import MAX_TICKS
 from devtools.game_factory.cli import Factory, PINS, ROOT, require, save, sha
 from .learn import fit
 from .matches import DEVELOPMENT, FINAL, EXHIBITION, LESSONS, match, simple, teacher
@@ -33,26 +35,51 @@ def wins(rows, starts):
     return sum(row["won"] for row in rows)
 
 
-def passed(scores):
+def passed(scores, starts=FINAL):
     if set(scores) != set(DRIVERS):
         raise ValueError("Missing or unexpected comparison")
-    counts = {key: wins(rows, FINAL) for key, rows in scores.items()}
+    counts = {key: wins(rows, starts) for key, rows in scores.items()}
     return (
         counts["student"] >= 24
         and counts["student"] - counts["untrained"] >= 12
         and {r["opponent"] for r in scores["student"] if r["won"]}
-        == {r["opponent"] for r in FINAL}
+        == {r["opponent"] for r in starts}
     )
 
 
 class VolleyFactory(Factory):
     def __init__(self, game, work, app):
         super().__init__(game, work, app)
+        # Match policies, datasets and approval records are bound to a fixed
+        # challenge in code. Never select modules from downloaded data.
+        if game.ID == "blobby_volley_v2":
+            from . import attacks
+            from bot_mmorpg.plugins.gameplay import volley_attack
+
+            self.matches = attacks
+            self.driver = volley_attack
+            self.book = BOOK.with_name("review-v2.json")
+            self.fit = partial(fit, attack=True)
+        elif game.ID == "blobby_volley":
+            self.driver = volley_driver
+            self.matches = SimpleNamespace(
+                LESSONS=LESSONS,
+                FINAL=FINAL,
+                EXHIBITION=EXHIBITION,
+                teacher=teacher,
+                match=lambda *a: match(*a),
+            )
+            self.book = BOOK
+            self.fit = lambda rows: fit(rows)
+        else:
+            raise ValueError("Unknown volleyball challenge")
         self.pins = self.work / "freeze.json"
         self.result = self.work / "report.json"
         self.lessons = self.work / "lessons.npz"
 
     def source(self):
+        if sha(ROOT / self.game.PLAN) != self.game.PLAN_SHA256:
+            raise ValueError("Unreviewed training plan")
         return dict(
             sources={name: sha(ROOT / name) for name in self.game.SOURCES},
             engine_sha256=sha(self.game.engine()),
@@ -62,7 +89,10 @@ class VolleyFactory(Factory):
     def teach(self):
         source = self.validated()["source"]
         examples = []
-        trials = [match(c, teacher, examples) for c in LESSONS]
+        trials = [
+            self.matches.match(c, self.matches.teacher, examples)
+            for c in self.matches.LESSONS
+        ]
         with self.lessons.open("xb") as f:
             np.savez_compressed(f, rows=np.asarray(examples, dtype=np.float32))
         meta = dict(
@@ -80,7 +110,7 @@ class VolleyFactory(Factory):
         if (
             meta["source"] != source
             or sha(self.lessons) != meta["lessons_sha256"]
-            or not wins(meta["trials"], LESSONS)
+            or not wins(meta["trials"], self.matches.LESSONS)
         ):
             raise ValueError("Unverified practice lessons")
         with np.load(self.lessons, allow_pickle=False) as f:
@@ -89,10 +119,11 @@ class VolleyFactory(Factory):
             t["ticks"] for t in meta["trials"]
         ):
             raise ValueError("Lesson count changed")
-        initial, student = fit(rows)
+        initial, student = self.fit(rows)
         save(self.work / "untrained.json", initial)
         save(self.work / "student.json", student)
-        checks = [match(c, partial(predict, load_model(student))) for c in DEVELOPMENT]
+        policy = partial(self.driver.predict, self.driver.load_model(student))
+        checks = [self.matches.match(c, policy) for c in DEVELOPMENT]
         pin = dict(
             **source,
             game=self.game.ID,
@@ -125,37 +156,38 @@ class VolleyFactory(Factory):
         return pin
 
     def evaluate_once(self):
-        """For the original experiment only. Never called by the CLI or Play."""
+        """Consume one matching preregistered freeze. Never called by CLI or Play."""
         pin = self.frozen()
         if (
             self.game.ID in PINS
             or self.result.exists()
-            or require(BOOK) != {"freeze_sha256": sha(self.pins)}
+            or require(self.book) != {"freeze_sha256": sha(self.pins)}
         ):
             raise ValueError("No unused reviewed freeze")
-        drivers = dict(teacher=teacher, simple=simple)
+        drivers = dict(teacher=self.matches.teacher, simple=simple)
         for key in ("student", "untrained"):
             drivers[key] = partial(
-                predict, load_model(require(self.work / f"{key}.json"))
+                self.driver.predict,
+                self.driver.load_model(require(self.work / f"{key}.json")),
             )
         with (self.work / "started").open("x") as guard:
             guard.write(sha(self.pins))
         scores = {key: [] for key in drivers}
-        for i, c in enumerate(FINAL):
+        for i, c in enumerate(self.matches.FINAL):
             for name, policy in drivers.items():
-                row = match(c, policy)
+                row = self.matches.match(c, policy)
                 scores[name].append(row)
                 save(self.work / f"trial-{i}-{name}.json", row)
-        exhibition = match(EXHIBITION, drivers["student"])
+        exhibition = self.matches.match(self.matches.EXHIBITION, drivers["student"])
         self.frozen()
-        wins([exhibition], [EXHIBITION])
+        wins([exhibition], [self.matches.EXHIBITION])
         report = dict(
             schema="factory-score.v1",
             game=self.game.ID,
-            verdict="PASS" if passed(scores) else "FAIL",
+            verdict="PASS" if passed(scores, self.matches.FINAL) else "FAIL",
             weights_sha256=pin["weights_sha256"],
             freeze_sha256=sha(self.pins),
-            trials=len(FINAL),
+            trials=len(self.matches.FINAL),
             scores=scores,
             exhibition=exhibition,
         )
@@ -163,7 +195,7 @@ class VolleyFactory(Factory):
         return report
 
     def benchmark(self):
-        book = require(BOOK)
+        book = require(self.book)
         if (
             sha(self.result) != book.get("report_sha256")
             or sha(self.pins) != book["freeze_sha256"]
@@ -177,11 +209,12 @@ class VolleyFactory(Factory):
             or pin["plan_sha256"] != self.game.PLAN_SHA256
             or wins(pin["check"], DEVELOPMENT) < 8
             or report["game"] != self.game.ID
-            or report["trials"] != len(FINAL)
-            or report["verdict"] != ("PASS" if passed(report["scores"]) else "FAIL")
+            or report["trials"] != len(self.matches.FINAL)
+            or report["verdict"]
+            != ("PASS" if passed(report["scores"], self.matches.FINAL) else "FAIL")
         ):
             raise ValueError("Inconsistent match evidence")
-        wins([report["exhibition"]], [EXHIBITION])
+        wins([report["exhibition"]], [self.matches.EXHIBITION])
         return report
 
     def reviewed(self):
@@ -194,5 +227,5 @@ class VolleyFactory(Factory):
         ):
             raise ValueError("Unreviewed student or driver")
         student = require(model)
-        load_model(student)
+        self.driver.load_model(student)
         return student, report

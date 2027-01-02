@@ -13,14 +13,21 @@ HZ = 75
 MAX_STEPS = HZ * 180
 
 
-def make_policy(student):
-    from .. import volley_driver
+def make_policy(student, *, attack=False):
+    if attack:
+        from .. import volley_attack as network
+        from .. import volley_render, volley_second
 
-    volley_driver.ready()
-    model = volley_driver.load_model(student)
+        volley_second.checked_engine()
+        volley_render.ready()
+    else:
+        from .. import volley_driver as network
+
+        network.ready()
+    model = network.load_model(student)
 
     def policy(obs):
-        move, jump = volley_driver.predict(model, obs.info)
+        move, jump = network.predict(model, obs.info)
         return dict(play=True, move=move, jump=jump)
 
     return policy
@@ -29,8 +36,9 @@ def make_policy(student):
 class VolleyAdapter(GameAdapter):
     game_id = "blobby_volley"
 
-    def __init__(self):
+    def __init__(self, *, attack=False):
         super().__init__()
+        self.attack = attack
         self.session = self.state = None
         self.cancelled = threading.Event()
 
@@ -38,13 +46,16 @@ class VolleyAdapter(GameAdapter):
         self.cancelled.set()
 
     def reset(self, seed, challenge):
-        from .. import volley_driver
+        if self.attack:
+            from .. import volley_second as driver
+        else:
+            from .. import volley_driver as driver
 
         self.stop()
         if self.cancelled.is_set():
             raise AdapterError("Cancelled")
         try:
-            self.session = volley_driver.Session(seed, cancel=self.cancelled.is_set)
+            self.session = driver.Session(seed, cancel=self.cancelled.is_set)
         except RuntimeError as exc:
             raise AdapterError(str(exc)) from exc
         self.state = dict(self.session.state)

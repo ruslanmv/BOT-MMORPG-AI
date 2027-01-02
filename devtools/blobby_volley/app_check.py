@@ -7,10 +7,20 @@ import time
 from pathlib import Path
 
 POLICY = "factory-blobby_volley"
+POLICY_V2 = "factory-blobby_volley_v2"
+PRACTICE_V2 = {17: "axji-0-2", 18: "reduced"}
 PLAY = "/premium/play/"
 
 
 def verify_play(data_root: Path) -> dict:
+    return _verify_play(data_root, POLICY)
+
+
+def verify_play_v2(data_root: Path) -> dict:
+    return _verify_play(data_root, POLICY_V2)
+
+
+def _verify_play(data_root: Path, policy_id: str) -> dict:
     """See the game move, finish one match (win or loss), then stop a fresh one."""
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
@@ -30,7 +40,7 @@ def verify_play(data_root: Path) -> dict:
         ),
         prefix="/premium",
     )
-    result = {"verdict": "FAIL", "policy_id": POLICY}
+    result = {"verdict": "FAIL", "policy_id": policy_id}
 
     def request(name, body=None):
         response = client.request(
@@ -45,7 +55,7 @@ def verify_play(data_root: Path) -> dict:
     def play(seed, cancel=False):
         first = None
         deadline = time.monotonic() + (30 if cancel else 195)
-        status = request("start", dict(policy_id=POLICY, seed=seed))
+        status = request("start", dict(policy_id=policy_id, seed=seed))
         while status["state"] in ("starting", "running"):
             if time.monotonic() >= deadline:
                 raise TimeoutError("Practice match timed out")
@@ -55,6 +65,8 @@ def verify_play(data_root: Path) -> dict:
                 and live.get("progress_label")
                 and live.get("image", "").startswith("data:image/jpeg;base64,")
             ):
+                if policy_id == POLICY_V2 and live.get("opponent") != PRACTICE_V2[seed]:
+                    raise ValueError("Unexpected practice opponent")
                 if cancel:
                     status = request("stop", {})
                     break
@@ -65,7 +77,7 @@ def verify_play(data_root: Path) -> dict:
             time.sleep(0.09)
             status = request("status")
         if (
-            status.get("policy_id") != POLICY
+            status.get("policy_id") != policy_id
             or status.get("seed") != seed
             or status.get("error")
         ):
@@ -76,12 +88,12 @@ def verify_play(data_root: Path) -> dict:
         with TestClient(app) as client:
             for name in ("start", "stop"):
                 if (
-                    client.post(PLAY + name, json={"policy_id": POLICY}).status_code
+                    client.post(PLAY + name, json={"policy_id": policy_id}).status_code
                     != 401
                 ):
                     raise ValueError(f"Unexpected unauthenticated {name}")
             if not any(
-                row["policy_id"] == POLICY
+                row["policy_id"] == policy_id
                 and row["playable"]
                 and row.get("origin") == "factory"
                 and not row.get("repo_id")
@@ -110,6 +122,7 @@ def verify_play(data_root: Path) -> dict:
                 or status["state"] != "finished"
                 or not result.get("live_motion")
                 or not game.get("done")
+                or (policy_id == POLICY_V2 and game.get("opponent") != PRACTICE_V2[17])
                 or game.get("timeout") is not False
                 or not game.get("outcome")
                 or not game.get("image", "").startswith("data:image/jpeg;base64,")

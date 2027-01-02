@@ -4,12 +4,19 @@ import numpy as np
 from bot_mmorpg.plugins.gameplay.volley_driver import FIELDS
 
 
-def fit(rows, epochs=65):
+def fit(rows, epochs=65, *, attack=False):
+    if attack:
+        from bot_mmorpg.plugins.gameplay.volley_attack import (
+            FIELDS as fields,
+            SCHEMA as schema,
+        )
+    else:
+        fields, schema = FIELDS, "blobby-volley.mlp.v1"
     rows = np.asarray(rows, dtype=np.float32)
     if (
         rows.ndim != 2
         or len(rows) == 0
-        or rows.shape[1] != len(FIELDS) + 2
+        or rows.shape[1] != len(fields) + 2
         or not np.isfinite(rows).all()
         or not np.isin(rows[:, -2], (0, 1, 2)).all()
         or not np.isin(rows[:, -1], (0, 1)).all()
@@ -22,7 +29,7 @@ def fit(rows, epochs=65):
     torch.manual_seed(75)
     data = torch.as_tensor(rows)
     net = nn.Sequential(
-        nn.Linear(len(FIELDS), 64),
+        nn.Linear(len(fields), 64),
         nn.ReLU(),
         nn.Linear(64, 64),
         nn.ReLU(),
@@ -31,8 +38,8 @@ def fit(rows, epochs=65):
 
     def export():
         return dict(
-            schema="blobby-volley.mlp.v1",
-            features=list(FIELDS),
+            schema=schema,
+            features=list(fields),
             layers=[
                 (v.T if v.ndim == 2 else v).detach().tolist() for v in net.parameters()
             ],
@@ -45,6 +52,21 @@ def fit(rows, epochs=65):
     serve = data[:, 9] > 0
     contacts = (data[:, 16] == 1) & (data[:, 6] > 2.4 / 13) & (data[:, 6] < 2.5 / 13)
     weights = 1 + 50 * serve.float() + 8 * contacts.float()
+    if attack:
+        # Learn both tosses. A single mistimed direction change can turn
+        # an ace into a lob, so oversample the last approach to contact.
+        toss = (
+            (data[:, 16] == 1)
+            & (data[:, 6] > 2.15 / 13)
+            & (data[:, 6] < 2.61 / 13)
+            & (data[:, 41] < 0.5)
+        )
+        weights = (
+            1
+            + 55 * serve.float()
+            + 10 * toss.float()
+            + 20 * (toss & (data[:, 7] > 9 / 13)).float()
+        )
     loss = nn.CrossEntropyLoss()
     for epoch in range(epochs):
         if epoch == int(epochs * 0.75):

@@ -19,13 +19,18 @@ import sys
 import tarfile
 import tempfile
 
-from bot_mmorpg.plugins.gameplay import volley_driver
+from bot_mmorpg.plugins.gameplay import volley_second
+from bot_mmorpg.plugins.gameplay.volley_second import (
+    ASSETS as ASSETS,
+    ENGINE as ENGINE,
+    Session as Session,
+    checked_engine as checked_engine,
+    read_file as _read,
+)
 
 from . import build as original
 
 DEFAULT = original.DEFAULT.with_name("blobby-volley-v2")
-ENGINE = "df54040a53c7503eccd3337ce5aeee5c054d9d02e601d4810a422e6ff61ff38c"
-ASSETS = "2fa8b28723992320e8f0a42e4690e75d4e79f0d1aa5b1388b136c13ccd394bf9"
 RECIPE = "4d92b06de0f3b476978fbce51f229d48e2ea484fc714c94281265f13f701a82b"
 BRIDGE = "bfaa374872c9ea9876e2993ecce585d902adc0b2cc66f57d26ea44d21d3997e7"
 OPPONENTS = ("old/com_10hB1", "old/gintonicV8")
@@ -34,12 +39,6 @@ LUA = tuple(
     f"scripts/{REPLACE[Path(name).stem]}.lua" if Path(name).stem in REPLACE else name
     for name in original.LUA
 )
-
-
-def _read(file):
-    if file.resolve() != file or not file.is_file():
-        raise ValueError(f"Missing or linked Blobby file {file}")
-    return file.read_bytes()
 
 
 def _manifest(work):
@@ -51,27 +50,6 @@ def _manifest(work):
     if original.digest(listing) != ASSETS:
         raise ValueError("Unexpected stock rules or opponent")
     return listing
-
-
-def _ready(binary):
-    if (
-        not os.access(binary, os.X_OK)
-        or original.digest(_read(binary)) != ENGINE
-        or _read(binary.with_name("engine.sha256")) != (ENGINE + "\n").encode()
-        or _read(binary.with_name("assets.sha256")) != _manifest(binary.parent)
-    ):
-        raise ValueError("Unexpected second Blobby Volley 2 build")
-    return binary
-
-
-def checked_engine():
-    return _ready(volley_driver.engine_path())
-
-
-class Session(volley_driver.Session):
-    @staticmethod
-    def _checked_engine():
-        return checked_engine()
 
 
 def _stage_inputs(source, tmp):
@@ -139,7 +117,7 @@ def build(source, work, fetch=False):
         )
         for name in ("blobby-play", "engine.sha256"):
             (tmp / name).rename(output / name)
-        _ready(output / "blobby-play")
+        volley_second.verify(output / "blobby-play")
         output.rename(work)
     return work / "blobby-play"
 
