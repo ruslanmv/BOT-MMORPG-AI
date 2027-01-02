@@ -434,6 +434,18 @@
    "game_id": "speed-dreams",
    "event": "done",
    "text": "Passed its final test and published as a download, Linux only"
+  },
+  {
+   "time": "2027-01-02T14:19Z",
+   "game_id": "blobby-volley-2",
+   "event": "start",
+   "text": "Testing a second neural player against new stock opponents."
+  },
+  {
+   "time": "2027-01-02T14:47Z",
+   "game_id": "blobby-volley-2",
+   "event": "done",
+   "text": "Attack student failed 8/48 with 32 timeouts. Private weights restored and developer Play checked. Release blocked."
   }
  ]
 }

@@ -1,5 +1,7 @@
 # Blobby Volley 2 · private model factory
 
+For the second student see the [attack results and restore instructions](blobby-volley-v2-results.md). Both students failed. The guide below covers version one.
+
 [Protocol](blobby-volley-task.md) · [Results and limitations](blobby-volley-results.md)
 
 The student failed its one-time test. Keep it out of the public catalog and

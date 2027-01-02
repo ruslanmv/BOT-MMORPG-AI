@@ -84,7 +84,7 @@ Space; https, or http on loopback for a local container) with
 For the private neural player workflow, see [Game Model Factory](docs/foobillard-factory.md).
 Run `./factory --help` for the eight stages. Both FooBillard++ finals are already scored.
 The [Dust Racing 2D factory](docs/dust-racing-factory.md) uses `dust_racing`. Its five final circuits are spent. Use archived scores and practice laps only.
-The [Blobby Volley 2 factory](docs/blobby-volley-factory.md) uses `blobby_volley`. Its sealed comparison failed. Read the archive only and keep the student out of Play.
+The [Blobby Volley 2 factory](docs/blobby-volley-factory.md) includes `blobby_volley` and [the attack student](docs/blobby-volley-v2-results.md) `blobby_volley_v2`. Both failed. Keep the tests closed and these students out of Play. Run `./factory eligibility "X-Moto"` with each new title before building an adapter.
 Make a [private review clip](docs/foobillard-factory.md#private-review-video) for each new playable model.
 Show the owner the exact videos before any public release.
 Use the [ten-game production order](docs/factory-first-ten.md) for this series.

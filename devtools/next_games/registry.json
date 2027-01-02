@@ -1,6 +1,6 @@
 {
  "schema": "game-scout.v2",
- "built": "2027-01-02T08:12Z",
+ "built": "2027-01-02T14:47Z",
  "counters": {
   "total_games": 100,
   "available_models": 25,
@@ -43,18 +43,6 @@
  ],
  "active": [],
  "history": [
-  {
-   "time": "2026-12-27T12:14Z",
-   "game_id": "naev",
-   "event": "start",
-   "text": "fighter duels: own pilot vs the game's pilots, learns by practice (docs/naev-task.md)"
-  },
-  {
-   "time": "2026-12-27T13:40Z",
-   "game_id": "naev",
-   "event": "done",
-   "text": "final passed 40/40 (33/40 without practice)"
-  },
   {
    "time": "2026-12-27T19:40Z",
    "game_id": "genshin-impact",
@@ -222,6 +210,18 @@
    "game_id": "speed-dreams",
    "event": "done",
    "text": "Passed its final test and published as a download, Linux only"
+  },
+  {
+   "time": "2027-01-02T14:19Z",
+   "game_id": "blobby-volley-2",
+   "event": "start",
+   "text": "Testing a second neural player against new stock opponents."
+  },
+  {
+   "time": "2027-01-02T14:47Z",
+   "game_id": "blobby-volley-2",
+   "event": "done",
+   "text": "Attack student failed 8/48 with 32 timeouts. Private weights restored and developer Play checked. Release blocked."
   }
  ],
  "games": [
