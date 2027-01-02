@@ -6,6 +6,13 @@
    "stage": "DEVELOPING",
    "started": "2026-12-25T04:34Z",
    "heartbeat": "2026-12-25T04:34Z"
+  },
+  "blobby-volley-2": {
+   "task": "Train a third volley player with corrected returns",
+   "job": "blobby-volley-2-2027-01-02T16:55Z",
+   "stage": "DEVELOPING",
+   "started": "2027-01-02T16:55Z",
+   "heartbeat": "2027-01-02T16:55Z"
   }
  },
  "history": [
@@ -446,6 +453,12 @@
    "game_id": "blobby-volley-2",
    "event": "done",
    "text": "Attack student failed 8/48 with 32 timeouts. Private weights restored and developer Play checked. Release blocked."
+  },
+  {
+   "time": "2027-01-02T16:55Z",
+   "game_id": "blobby-volley-2",
+   "event": "start",
+   "text": "Train a third volley player with corrected returns"
   }
  ]
 }
