@@ -83,5 +83,8 @@ Seconds for 3 laps (all 26 in `speed-dreams-results/final.json`):
 | lombaro | 278.3 | 288.4 | 257.0 | 279.0 | 262.5 | 159 |
 | prenzlau | **253.0** | 280.9 | 245.8 | 268.7 | 265.4 | 155 |
 
+**Not exactly repeatable:** the same driver on the same track can get a slightly different time. Four more drives after the final: inuksuk
+354.8 each time (final 354.6); lombaro 278.3 three times, leaving the road, and 253.0 once. The final counts as it was driven, once.
+
 **What it does not show:** racing among other cars, other cars than `sc-boxer-96`, ovals, dirt roads or rain. The AI gets the shape of
 the road from the game, not a picture. The generated roads are like the ones it practised on; the six game tracks are not.
